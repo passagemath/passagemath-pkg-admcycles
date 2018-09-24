@@ -5035,27 +5035,11 @@ def hodge_chern_char(g,n,d):
     
     contrib=kappaclass(d,g,n)-sum([psiclass(i,g,n)**d for i in range(1,n+1)])
     
-    global sum1, sum2, sum3, sum4, pol, ibd
-    pol=deepcopy(psipsisum_onevert)
-    ibd=deepcopy(irrbdry)
-    sum1=kappaclass(d,g,n)-sum([psiclass(i,g,n)**d for i in range(1,n+1)])
-    print irrbdry
-    print psipsisum_onevert
-    print type(psipsisum_onevert)
-    print 1/2
-    print QQ(1)/2
-    sum2=(QQ(1)/2)*tautclass([decstratum(irrbdry,poly=psipsisum_onevert)])
-    print sum2
-    sum3=sum([(1/autos[ind])*tautclass([decstratum(bdries[ind], poly=psipsisum_twovert)])for ind in range(len(bdries))])
-    sum4=[(1/autos[ind])*tautclass([decstratum(bdries[ind], poly=psipsisum_twovert)])for ind in range(len(bdries))]
 
     # old: contrib=kappaclass(d,g,n)-sum([psiclass(i,g,n) for i in range(1,n+1)])
     contrib+=(QQ(1)/2)*tautclass([decstratum(irrbdry,poly=psipsisum_onevert)])
     contrib+=sum([(QQ(1)/autos[ind])*tautclass([decstratum(bdries[ind], poly=psipsisum_twovert)])for ind in range(len(bdries))])    
 
-    global testcontrib
-    testcontrib=deepcopy(contrib)
-    
     contrib.dimension_filter()
     
     return (bernoulli(d+1)/factorial(d+1) ) * contrib
