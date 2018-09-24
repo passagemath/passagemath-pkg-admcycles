@@ -44,7 +44,8 @@ def dicunion(*dicts):
 # G.g() = total genus of G
 
 class stgraph:
-  """Represents a stable graph by a list of genera of its vertices, 
+  r"""
+  Represents a stable graph by a list of genera of its vertices, 
   a list of legs at each vertex and a list of pairs of legs forming edges.
   
   Parameters
@@ -118,6 +119,17 @@ class stgraph:
   
   # returns the list of markings (non-edge legs) of self at vertex v
   def list_markings(self,v=None):  
+    r"""
+    Return the list of markings (non-edge legs) of self at vertex v.
+    
+    EXAMPLES::
+    
+      sage: gam = stgraph([3,5],[[1,3,7],[2,4]],[(1,2)])
+      sage: gam.list_markings(0)
+      (3, 7)
+      sage: gam.list_markings()
+      (3, 7, 4)
+    """
     if v==None:
       return tuple([j for v in range(len(self.genera)) for j in self.list_markings(v) ])
     s=set(self.legs[v])
@@ -3605,8 +3617,8 @@ class prodtautclass:
 # tries to reconstruct g,n,r from first nonzero term on the first decstratum
 # if they are explicitly given, only extract the part of D that lies in right degree, ignore others
 def converttoTautvect(D,g=None,n=None,r=None):
-  global copyD
-  copyD=(D,g,n,r)
+  #global copyD
+  #copyD=(D,g,n,r)
   if isinstance(D,tautclass):
     if len(D.terms)==0:
       if (g==None or n==None or r==None):
