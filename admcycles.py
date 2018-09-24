@@ -558,7 +558,7 @@ class stgraph:
     if vpos==None or vpos==[]:
       default_vpos=[(0,0)]
       for i in range(1,len(self.genera)):
-        default_vpos+=[(default_vpos[i-1][0]+mark_dx*(len(reord_self.list_markings(i-1))+2*len(reord_self.edges_between(i-1,i-1))+len(reord_self.list_markings(i))+2*len(reord_self.edges_between(i,i)))/2+v_dxmin,0)]
+        default_vpos+=[(default_vpos[i-1][0]+mark_dx*(len(reord_self.list_markings(i-1))+2*len(reord_self.edges_between(i-1,i-1))+len(reord_self.list_markings(i))+2*len(reord_self.edges_between(i,i)))/QQ(2)+v_dxmin,0)]
       if vpos==None:
         vpos=default_vpos
       if vpos==[]:
@@ -590,8 +590,8 @@ class stgraph:
       ver1=reord_self.vertex(e[0])
       ver2=reord_self.vertex(e[1])
       if ver1!=ver2:    
-        x=(vpos[ver1][0]+vpos[ver2][0])/2
-        y=(vpos[ver1][1]+vpos[ver2][1])/2+eheight[e]
+        x=(vpos[ver1][0]+vpos[ver2][0])/QQ(2)
+        y=(vpos[ver1][1]+vpos[ver2][1])/QQ(2)+eheight[e]
         edge_graph+=[bezier_path([[vpos[ver1], (x,y) ,vpos[ver2] ]],color='black',zorder=1)]      
     
     marking_graph=[]
@@ -599,7 +599,7 @@ class stgraph:
     for v in range(len(reord_self.genera)):
       se_list=reord_self.edges_between(v,v)
       m_list=reord_self.list_markings(v)
-      v_x0=vpos[v][0]-(2*len(se_list)+len(m_list)-1)*mark_dx/2
+      v_x0=vpos[v][0]-(2*len(se_list)+len(m_list)-1)*mark_dx/QQ(2)
       
       for e in se_list:
         edge_graph+=[bezier_path([[vpos[v], (v_x0,-mark_dy), (v_x0+mark_dx,-mark_dy) ,vpos[v] ]],zorder=1)]
@@ -1288,7 +1288,7 @@ class Gstgraph:
         for g in spaces[v][1].G:
           for gprime in quotrep:
             masterdicl[ self.legact[(gprime*g,l)] ]  = tGraph.legact[(g,n)]
-        n+=floor(gord/self.character[l][1])
+        n+=floor(QQ(gord)/self.character[l][1])
       
     
     vertdata=[]
@@ -1465,9 +1465,9 @@ class Gstgraph:
     quot_genera=[]
     for v in range(countv):
       Gv=self.vstabilizer(dicvinv[v]).order()
-      b=sum([1-1/(self.character[l][1]) for l in quot_leg[v] ])  # self.character[l][1] = e = order of Stab_l
+      b=sum([1-QQ(1)/(self.character[l][1]) for l in quot_leg[v] ])  # self.character[l][1] = e = order of Stab_l
       # genus of quotient vertex by Riemann-Hurwitz formula, floor to achieve integer (should not round anything)
-      quot_genera+=[floor(((2*self.gamma.genera[dicvinv[v]]-2)/Gv+2-b)/2)]  
+      quot_genera+=[floor(((2*self.gamma.genera[dicvinv[v]]-2)/QQ(Gv)+2-b)/QQ(2))]  
     
     quot_edges=[]
     for e in self.gamma.edges:
@@ -1499,13 +1499,13 @@ class Gstgraph:
     n=self.G.order()
     
     # compute number of homomorphisms of pi_1(punctured base curve) to G giving correct Hurwitz datum by inclusion-exclusion type formula
-    sigmagcd=ceil(n/lcm([self.character[l][1] for l in quotgr.legs[0]]))
+    sigmagcd=ceil(QQ(n)/lcm([self.character[l][1] for l in quotgr.legs[0]]))
     primfac=set(sigmagcd.prime_factors())
     numhom=0
     for S in Subsets(primfac):
-      numhom+=(-1)**len(S)*(n/prod(S))**(2*gprime)    
+      numhom+=(-1)**len(S)*(QQ(n)/prod(S))**(2*gprime)    
     
-    return numhom*prod([n/self.character[l][1] for l in quotgr.legs[0]])/n  #TODO: why not divide by gcd([self.character[l][1] for l in quotgr.legs[0]]) instead???
+    return numhom*prod([QQ(n)/self.character[l][1] for l in quotgr.legs[0]])/QQ(n)  #TODO: why not divide by gcd([self.character[l][1] for l in quotgr.legs[0]]) instead???
   
   # reconstructs action of G on vertices from action on legs. Always possible for connected stable graphs
   def vertact_reconstruct(self):
@@ -1574,7 +1574,7 @@ class Gstgraph:
           # all legs in dege come from legs of self, except the one added by the degeneration, which is last in the list dege.edges
           for alpha in (set(dege.leglist())-set(dege.edges[len(dege.edges)-1])):  
             e[alpha]=self.character[alpha][1]
-            r=floor(GtoNum[self.character[alpha][0]]*e[alpha]/n)
+            r=floor(GtoNum[self.character[alpha][0]]*e[alpha]/QQ(n))
             k[alpha]=(self.character[alpha][2]*r.inverse_mod(e[alpha]))% e[alpha]
             nu[alpha]=k[alpha].inverse_mod(e[alpha])  # case e[alpha]=1 works, produces nu[alpha]=0
                   
@@ -1591,17 +1591,17 @@ class Gstgraph:
                         
             
             #TODO: following for-loop has great optimization potential, but current form should be sufficient for now
-            for n1_add in range(1,n/n1_min +1):
-              for n2_add in range(1,n/n2_min+1):
+            for n1_add in range(1,QQ(n)/n1_min +1):
+              for n2_add in range(1,QQ(n)/n2_min+1):
                 n1=n1_add*n1_min  # nj is the order of the stabilizer of the preimage of vertex j-1 in dege
                 n2=n2_add*n2_min
                 if n1.divides(n) and n2.divides(n) and lcm(n1,n2)==n:  # lcm condition from connectedness of final graph
                   # we must make sure that the order e of the stabilizer of the preimage of the separating edge and the 
                   # corresponding characters (described by k1,k2) at the legs produce nonempty Hurwitz spaces
                   # this amounts to a congruence relation mod n1, n2, which can be explicitly solved
-                  A1=-floor(sum([n1/e[alpha]*nu[alpha] for alpha in I1]))
-                  e_new=floor(n1/gcd(n1,A1))
-                  nu1=floor((A1%n1)/(n1/e_new))
+                  A1=-floor(sum([QQ(n1)/e[alpha]*nu[alpha] for alpha in I1]))
+                  e_new=floor(QQ(n1)/gcd(n1,A1))
+                  nu1=floor(QQ(A1%n1)/(QQ(n1)/e_new))
                   nu2=e_new-nu1
                   k1=nu1.inverse_mod(e_new)
                   k2=nu2.inverse_mod(e_new)
@@ -1616,16 +1616,16 @@ class Gstgraph:
                     possi[I1[0]]=[0]  # use G-action to move marking I1[0] to zeroth vertex on the left
                     I1_temp.pop(0)
                     if len(I2)>0: # if there is one more leg on the other vertex, use stabilizer of zeroth left vertex to move 
-                      possi[I2[0]]=range(gcd(n1,n/n2))
+                      possi[I2[0]]=range(gcd(n1,QQ(n)/n2))
                       I2_temp.pop(0)
                   else:
                     if len(I2)>0:
                       possi[I2[0]]=[0]
                       I2_temp.pop(0)
                   for i in I1_temp:
-                    possi[i]=range(n/n1)    
+                    possi[i]=range(QQ(n)/n1)    
                   for i in I2_temp:
-                    possi[i]=range(n/n2)
+                    possi[i]=range(QQ(n)/n2)
                   
                   #print 'possi = ' + repr(possi)
                   
@@ -1634,15 +1634,15 @@ class Gstgraph:
                   
                   # now all choices are made, and we construct the degenerated graph, to add it to degen
                   # first: use Riemann-Hurwitz to compute the genera of the vertices above 0,1
-                  g1=floor((n1*(2*dege.genera[0]-2)+n1*(sum([1-1/e[alpha] for alpha in I1])+1-1/e_new))/2+1 )
-                  g2=floor((n2*(2*dege.genera[1]-2)+n2*(sum([1-1/e[alpha] for alpha in I2])+1-1/e_new))/2+1 )
+                  g1=floor((n1*(2*dege.genera[0]-2)+n1*(sum([1-QQ(1)/e[alpha] for alpha in I1])+1-QQ(1)/e_new))/QQ(2)+1 )
+                  g2=floor((n2*(2*dege.genera[1]-2)+n2*(sum([1-QQ(1)/e[alpha] for alpha in I2])+1-QQ(1)/e_new))/QQ(2)+1 )
                   
                   # nonemptyness condition #TODO: is this the only thing you need to require?
                   if g1<0 or g2<0:
                     continue
                   
-                  new_genera=[g1 for j in range(n/n1)]+[g2 for j in range(n/n2)]
-                  new_legs=[[] for j in range(n/n1+n/n2)]
+                  new_genera=[g1 for j in range(QQ(n)/n1)]+[g2 for j in range(QQ(n)/n2)]
+                  new_legs=[[] for j in range(QQ(n)/n1+QQ(n)/n2)]
                   new_legact=deepcopy(self.legact)
                   new_edges=deepcopy(self.gamma.edges)
                   new_character=deepcopy(self.character)
@@ -1651,14 +1651,14 @@ class Gstgraph:
                   m0=self.gamma.maxleg+1
                   m=self.gamma.maxleg+1
                   
-                  for j in range(n/e_new):
-                    new_legs[j % (n/n1)]+=[m]
-                    new_legs[(j % (n/n2))+(n/n1)]+=[m+1]
+                  for j in range(QQ(n)/e_new):
+                    new_legs[j % (QQ(n)/n1)]+=[m]
+                    new_legs[(j % (QQ(n)/n2))+(QQ(n)/n1)]+=[m+1]
                     new_edges+=[(m,m+1)]
-                    new_legact[(sigma,m)]=m0+((m+2-m0)%(2*n/e_new))
+                    new_legact[(sigma,m)]=m0+((m+2-m0)%(2*QQ(n)/e_new))
                     new_legact[(sigma,m+1)]=new_legact[(sigma,m)]+1
-                    new_character[m]=(NumtoG[(n/e_new)%n],e_new, k1)
-                    new_character[m+1]=(NumtoG[(n/e_new)%n],e_new, k2)
+                    new_character[m]=(NumtoG[(QQ(n)/e_new)%n],e_new, k1)
+                    new_character[m+1]=(NumtoG[(QQ(n)/e_new)%n],e_new, k2)
                     
                     m+=2
                   
@@ -1666,17 +1666,17 @@ class Gstgraph:
                   
                   # take care of remaining actions of g in G-{sigma} on legs belonging to orbit of new edge  
                   for jplus in range(2,n+1):
-                    for m in range(m0,m0+2*n/e_new):
+                    for m in range(m0,m0+2*QQ(n)/e_new):
                       new_legact[(NumtoG[jplus%n],m)]=new_legact[(sigma,new_legact[(NumtoG[(jplus-1)%n],m)])]
                                       
                   for md in mark_dist:
                     new_legs_plus=deepcopy(new_legs)
                     for alpha in range(len(I1)):
-                      for j in range(n/e[I[alpha]]):
-                        new_legs_plus[(md[alpha]+j)%(n/n1)]+=[self.legact[(NumtoG[j],I[alpha])]]
+                      for j in range(QQ(n)/e[I[alpha]]):
+                        new_legs_plus[(md[alpha]+j)%(QQ(n)/n1)]+=[self.legact[(NumtoG[j],I[alpha])]]
                     for alpha in range(len(I1),len(I)):
-                      for j in range(n/e[I[alpha]]):
-                        new_legs_plus[(md[alpha]+j)%(n/n2)+(n/n1)]+=[self.legact[(NumtoG[j],I[alpha])]]   
+                      for j in range(QQ(n)/e[I[alpha]]):
+                        new_legs_plus[(md[alpha]+j)%(QQ(n)/n2)+(QQ(n)/n1)]+=[self.legact[(NumtoG[j],I[alpha])]]   
                         
                     # all the data is now ready to generate the new graph
                     new_Ggraph=Gstgraph(G,stgraph(new_genera,new_legs_plus,new_edges),{},new_legact,new_character,hdata=self.hdata)
@@ -1691,14 +1691,14 @@ class Gstgraph:
             n0_min=lcm([e[alpha] for alpha in I])
             
             #TODO: following for-loop has great optimization potential, but current form should be sufficient for now
-            for n0_add in range(1,n/n0_min +1):
+            for n0_add in range(1,QQ(n)/n0_min +1):
               n0=n0_add*n0_min  # n0 is the order of the stabilizer of any of the vertices
               if n0.divides(n):  
                 for e_new in n0.divisors():
-                  for g0 in [x for x in range(n/(2*n0)+1) if gcd(x,n/n0)==1]:
+                  for g0 in [x for x in range(QQ(n)/(2*n0)+1) if gcd(x,QQ(n)/n0)==1]:
                     for nu1 in [j for j in range(e_new) if gcd(j,e_new)==1]:
                       #print '(g0,n,n0,e_new,nu1) = ' + repr((g0,n,n0,e_new,nu1)) 
-                      if g0==0 and nu1>e_new/2:  # g0==0 means only one vertex and then there is a symmetry inverting edges
+                      if g0==0 and nu1>QQ(e_new)/2:  # g0==0 means only one vertex and then there is a symmetry inverting edges
                         continue
                       nu2=e_new-nu1
                       k1=Integer(nu1).inverse_mod(e_new)
@@ -1713,7 +1713,7 @@ class Gstgraph:
                         possi[I[0]]=[0] # use G-action to move marking I1[0] to zeroth vertex
                         I_temp.pop(0)
                       for i in I_temp:
-                        possi[i]=range(n/n0)
+                        possi[i]=range(QQ(n)/n0)
                       
                       #print 'possi = ' + repr(possi)
                       
@@ -1723,14 +1723,14 @@ class Gstgraph:
                   
                       # now all choices are made, and we construct the degenerated graph, to add it to degen
                       # first: use Riemann-Hurwitz to compute the genera of the vertices above 0,1
-                      gen0=floor((n0*(2*dege.genera[0]-2)+n0*(sum([1-1/e[alpha] for alpha in I])+2-2/e_new))/2+1 )
+                      gen0=floor((n0*(2*dege.genera[0]-2)+n0*(sum([1-QQ(1)/e[alpha] for alpha in I])+2-QQ(2)/e_new))/QQ(2)+1 )
                       
                       # nonemptyness condition #TODO: is this the only thing you need to require?
                       if gen0<0:
                         continue
                     
-                      new_genera=[gen0 for j in range(n/n0)]
-                      new_legs=[[] for j in range(n/n0)]
+                      new_genera=[gen0 for j in range(QQ(n)/n0)]
+                      new_legs=[[] for j in range(QQ(n)/n0)]
                       new_legact=deepcopy(self.legact)
                       new_edges=deepcopy(self.gamma.edges)
                       new_character=deepcopy(self.character)
@@ -1739,14 +1739,14 @@ class Gstgraph:
                       m0=self.gamma.maxleg+1
                       m=self.gamma.maxleg+1
                   
-                      for j in range(n/e_new):
-                        new_legs[j % (n/n0)]+=[m]
-                        new_legs[(j+g0) % (n/n0)]+=[m+1]
+                      for j in range(QQ(n)/e_new):
+                        new_legs[j % (QQ(n)/n0)]+=[m]
+                        new_legs[(j+g0) % (QQ(n)/n0)]+=[m+1]
                         new_edges+=[(m,m+1)]
-                        new_legact[(sigma,m)]=m0+((m+2-m0)%(2*n/e_new))
+                        new_legact[(sigma,m)]=m0+((m+2-m0)%(2*QQ(n)/e_new))
                         new_legact[(sigma,m+1)]=new_legact[(sigma,m)]+1
-                        new_character[m]=(NumtoG[(n/e_new)%n],e_new, k1)
-                        new_character[m+1]=(NumtoG[(n/e_new)%n],e_new, k2)
+                        new_character[m]=(NumtoG[(QQ(n)/e_new)%n],e_new, k1)
+                        new_character[m+1]=(NumtoG[(QQ(n)/e_new)%n],e_new, k2)
                     
                         m+=2
                   
@@ -1754,14 +1754,14 @@ class Gstgraph:
                   
                       # take care of remaining actions of g in G-{sigma} on legs belonging to orbit of new edge  
                       for jplus in range(2,n+1):
-                        for m in range(m0,m0+2*n/e_new):
+                        for m in range(m0,m0+2*QQ(n)/e_new):
                           new_legact[(NumtoG[jplus%n],m)]=new_legact[(sigma,new_legact[(NumtoG[(jplus-1)%n],m)])]
                                       
                       for md in mark_dist:
                         new_legs_plus=deepcopy(new_legs)
                         for alpha in range(len(I)):
-                          for j in range(n/e[I[alpha]]):
-                            new_legs_plus[(md[alpha]+j)%(n/n0)]+=[self.legact[(NumtoG[j],I[alpha])]]
+                          for j in range(QQ(n)/e[I[alpha]]):
+                            new_legs_plus[(md[alpha]+j)%(QQ(n)/n0)]+=[self.legact[(NumtoG[j],I[alpha])]]
                         
                         
                         # all the data is now ready to generate the new graph
@@ -1835,7 +1835,7 @@ class HurwitzData:
     return HurwitzData(self.G,deepcopy(self.l))  
   def nummarks(self):
     g=self.G.order()
-    N=sum([g/r[1] for r in self.l])
+    N=sum([QQ(g)/r[1] for r in self.l])
     return floor(N)
 
 # HurData takes a group G and a list l of group elements (giving monodromy around the corresponding markings) and gives back the corresponding Hurwitz data 
@@ -1958,7 +1958,7 @@ def cyclicGstgraph(Gr,n,perm,cha,sigma=None):
   character={}
   
   for cycleno in range(len(perm)):
-    e=floor(n/len(perm[cycleno])) # order of stabilizer
+    e=floor(QQ(n)/len(perm[cycleno])) # order of stabilizer
     for j in range(len(perm[cycleno])):
       perm_dic[perm[cycleno][j]] = perm[cycleno][(j+1)%len(perm[cycleno])]
       character[perm[cycleno][j]]=(sigma**(len(perm[cycleno])), e, cha[cycleno] )
@@ -2046,21 +2046,39 @@ class tautclass:
     return self.__rmul__(other)    
   
   def __rmul__(self,other): 
-    if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
-      new=deepcopy(self)
-      for i in range(len(new.terms)):
-        new.terms[i]=other*new.terms[i]
-      return new
     if isinstance(other,tautclass):
       result=tautclass([])
       for t1 in self.terms:
         for t2 in other.terms:
           result+=t1*t2
-      return result
+      return result  
+    #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
+    else:
+      new=deepcopy(self)
+      for i in range(len(new.terms)):
+        new.terms[i]=other*new.terms[i]
+      return new
+
 
   def __pow__(self,exponent):
     if isinstance(exponent,sage.rings.integer.Integer) or isinstance(exponent,sage.rings.rational.Rational) or isinstance(exponent,int):
       return prod(exponent*[self])
+  
+  def coeff_subs(self,dic):
+    r"""
+    If coefficients of self are polynomials, it tries to substitute variable assignments given by dic.
+    """
+    safetycopy=deepcopy(self)
+    try:
+      for t in self.terms:
+        coelist=t.poly.coeff
+        for i in range(len(coelist)):
+          coelist[i]=coelist[i].subs(dic)
+      return self
+    except:
+      print 'Substitution failed!'      
+      return safetycopy
+      
       
   def __repr__(self):
     s=''
@@ -2223,17 +2241,20 @@ class kppoly:
   def __mul__(self,other):
     if isinstance(other,kppoly):
       return kppoly([([kappaadd(kappa1[i],kappa2[i]) for i in range(len(kappa1))],{l:psi1.get(l,0)+psi2.get(l,0) for l in set(psi1.keys()+psi2.keys())}) for (kappa1,psi1) in self.monom for (kappa2,psi2) in other.monom],[a*b for a in self.coeff for b in other.coeff]).consolidate()
-    if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational):
+    #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational):
+    else:
       return self.__rmul__(other)  
     
   def __rmul__(self,other): 
-    if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
+    if isinstance(other,kppoly):
+      return self.__mul__(other)    
+    #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
+    else:
       new=deepcopy(self)
       for i in range(len(self)):
         new.coeff[i]*=other
       return new
-    if isinstance(other,kppoly):
-      return self.__mul__(other)  
+
   
   def __pow__(self,exponent):
     if isinstance(exponent,sage.rings.integer.Integer) or isinstance(exponent,sage.rings.rational.Rational) or isinstance(exponent,int):
@@ -2317,10 +2338,12 @@ class decstratum:
     if poly==None:  
       self.poly=kppoly([(kappa,psi)],[1])
     else:
-      if isinstance(poly,sage.rings.integer.Integer) or isinstance(poly,sage.rings.rational.Rational):
-        self.poly=poly*onekppoly(len(gamma.genera))
-      else:  
+      if isinstance(poly,kppoly):
         self.poly=poly
+      #if isinstance(poly,sage.rings.integer.Integer) or isinstance(poly,sage.rings.rational.Rational):
+      else:
+        self.poly=poly*onekppoly(len(gamma.genera))
+        
   #def deg(self):
     #return len(self.gamma.edges)+sum([sum([k[i]*(i+1) for i in range(len(k))]) for k in kappa])+sum(psi.values())
   
@@ -2360,10 +2383,6 @@ class decstratum:
     return self.__rmul__(other)  
 
   def __rmul__(self,other):
-    if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational):
-      new=deepcopy(self)
-      new.poly*=other
-      return new     
     if isinstance(other,Hdecstratum):   
       return other.__mul__(self)
     
@@ -2378,6 +2397,11 @@ class decstratum:
       p2=self.gamma.boundary_pullback(other)
       p=p1*p2
       return p.pushforward()
+    #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational):
+    else:
+      new=deepcopy(self)
+      new.poly*=other
+      return new           
 
   def toTautvect(self,g=None,n=None,r=None):
     return converttoTautvect(self,g,n,r)
@@ -2704,7 +2728,7 @@ class Htautclass:
     Gord=hdata.G.order()
     deltadeg=trivGg.delta_degree(0)
     
-    push=(1/deltadeg)*self.quotient_pushforward()
+    push=(QQ(1)/deltadeg)*self.quotient_pushforward()
     pro=push*other
     pro.dimension_filter()
     
@@ -2727,7 +2751,7 @@ class Htautclass:
         # this corresponds to a Gstgraph, which needs to be decorated by pullbacks of t.poly and added to result
         newGr=deepcopy(Hstrata[r][j])
         numvert=len(newGr.gamma.genera)
-        multiplicity=prod([newGr.lstabilizer(e0).order() for (e0,e1) in Hquots[r][j][0].edges])*len(GraphIsom(t.gamma,t.gamma))/len(equiGraphIsom(newGr,newGr))
+        multiplicity=prod([newGr.lstabilizer(e0).order() for (e0,e1) in Hquots[r][j][0].edges])*len(GraphIsom(t.gamma,t.gamma))/QQ(len(equiGraphIsom(newGr,newGr)))
         (quotientgraph,inde,dicv,dicvinv,dicl,diclinv) = Hquots[r][j]
         
         # dv is a dictionary associating to vertex numbers in t.gamma a preimage vertex in newGr
@@ -2739,7 +2763,7 @@ class Htautclass:
           newkappa=[[] for u in range(numvert)]
           for v in range(len(kappa)):
             newkappa[dicvinv[tdicv[v]]]=kappa[v]
-            newcoeff*=(1/newGr.vstabilizer(dicvinv[tdicv[v]]).order())**(sum(kappa[v]))
+            newcoeff*=(QQ(1)/newGr.vstabilizer(dicvinv[tdicv[v]]).order())**(sum(kappa[v]))
           newpsi={diclinv[tdicl[l]]:psi[l] for l in psi}  
           newcoeff*=prod([(newGr.lstabilizer(diclinv[tdicl[l]]).order())**(psi[l]) for l in psi])
           
@@ -2778,12 +2802,14 @@ class Hdecstratum:
     return (-1)*self  
 
   def __rmul__(self,other):
-    if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational):
+    if isinstance(other,decstratum):   
+      return self.__mul__(other)
+    #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational):
+    else:
       new=deepcopy(self)
       new.poly*=other
       return new     
-    if isinstance(other,decstratum):   
-      return self.__mul__(other)
+
   
   def to_decHstratum(self):
     result=self.Gr.to_decHstratum()
@@ -2798,7 +2824,7 @@ class Hdecstratum:
       #   * vdict1, vdict2 are the vertex-maps from vertices of Gamma3 to self.Gr.gamma and other.gamma
       #   * ldict1, ldict2 are the leg-maps from legs of self.Gr.gamma, other.gamma to Gamma3
       if self.Gr.gamma.edges==[]:  # TODO: implement intersection with non-trivial Gstgraph
-        mindeg=ceil(len(other.gamma.edges)/self.Gr.G.order())  # minimal number of edge-orbits to hope for generic graph
+        mindeg=ceil(QQ(len(other.gamma.edges))/self.Gr.G.order())  # minimal number of edge-orbits to hope for generic graph
         maxdeg=len(other.gamma.edges)
         numotheraut=len(GraphIsom(other.gamma,other.gamma))
         
@@ -2838,7 +2864,7 @@ class Hdecstratum:
               #print Gamma3.gamma
               if set(Gamma3.gamma.halfedges()).issubset(coveredlegs):       
                 currentdeg+=[({v:0 for v in range(len(Gamma3.gamma.genera))},{l:l for l in self.Gr.gamma.leglist()},dicvcurr,diclcurr)] 
-                multiplicity*=1/len(AutGr) #1*numotheraut/len(AutGr)
+                multiplicity*=QQ(1)/len(AutGr) #1*numotheraut/len(AutGr)
                 currentmultiplicity+=[multiplicity]
             commdeg+=[(Gamma3,currentdeg)]    
             multiplicityvector+=[currentmultiplicity] 
@@ -2952,10 +2978,10 @@ class Hdecstratum:
         for v in preimlist[w]:
           kappatemp=kappaadd(kappatemp,kappa[v])
         kappanew+=[kappatemp]
-        coeffnew*=(Gord/len(preimlist[w]))**sum(kappatemp)  # Gord/len(preimlist[w]) is the order of the stabilizer of any preimage v of w
+        coeffnew*=(QQ(Gord)/len(preimlist[w]))**sum(kappatemp)  # Gord/len(preimlist[w]) is the order of the stabilizer of any preimage v of w
       for l in psi:
         psinew[qdicl[l]]=psinew.get(qdicl[l],0)+psi[l]
-        coeffnew*=(1/self.Gr.character[l][1])**psi[l]
+        coeffnew*=(QQ(1)/self.Gr.character[l][1])**psi[l]
       coeffnew*=prod(deltadeg.values())
       resultpoly+=kppoly([(kappanew,psinew)],[coeffnew]) 
     return tautclass([decstratum(quotgr,poly=resultpoly)])
@@ -3038,7 +3064,7 @@ def Graphtodecstratum(G):
 # however, if r is greater than half the dimension of \bar M_{g,n} and all cohomology is tautological, we rather compute a generating set using Poincare duality and the intersection pairing            
 def generating_indices(g,n,r,FZ=False):          
   #fbprint 'generating_indices'+repr((g,n,r,FZ))
-  if FZ or r<=(3*g-3+n)/2 or not (g <=1 or (g==2 and n <= 19)):
+  if FZ or r<=(3*g-3+n)/QQ(2) or not (g <=1 or (g==2 and n <= 19)):
     rel=DRpython.FZ_matrix(g,r,tuple(range(1,n+1)))
     #fbprint 'rel obtained'
     relconv=matrix([DRpython.convert_vector_to_monomial_basis(rel.row(i),g,r,tuple(range(1,n+1))) for i in range(rel.nrows())])
@@ -3514,11 +3540,6 @@ class prodtautclass:
     return self
       
   def __rmul__(self,other): 
-    if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
-      new=deepcopy(self)
-      for t in new.terms:
-        t[0]=other*t[0]
-      return new
     if isinstance(other,prodtautclass):
       #print 'prodtautclass multiplication of'
       #print self
@@ -3541,6 +3562,13 @@ class prodtautclass:
           for choice in itertools.product(*vertextautcl):
             result+=prodtautclass(self.gamma,[list(choice)])
       return result      
+    #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
+    else:
+      new=deepcopy(self)
+      for t in new.terms:
+        t[0]=other*t[0]
+      return new
+
 
   def dimension_filter(self):
     for t in self.terms:
@@ -3661,7 +3689,11 @@ def converttoTautvect(D,g=None,n=None,r=None):
     graphdegree=len(D.gamma.edges)
     for (kappa,psi,coeff) in D.poly:
       if graphdegree + sum([sum((j+1)*kvec[j] for j in range(len(kvec)) ) for kvec in kappa])+sum(psi.values()) == r:
-        result+=vector(QQ,length,{DRpython.num_of_stratum(Pixtongraph(D.gamma,kappa,psi),g,r,markings):coeff})
+        try:
+          pare=coeff.parent()
+        except:
+          pare=QQ          
+        result+=vector(pare,length,{DRpython.num_of_stratum(Pixtongraph(D.gamma,kappa,psi),g,r,markings):coeff})
     return result
 
 # returns a Pixton-style graph given a stgraph G and data kappa and psi as in kppoly    
@@ -3790,20 +3822,17 @@ class prodHclass:
     return self
   
   def __mul__(self,other): 
-    if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
+    if isinstance(other,tautclass) or isinstance(other,decstratum):
+      return self.__rmul__(other)  
+    #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
+    else:
       new=deepcopy(self)
       for t in new.terms:
         t[0]=other*t[0]
       return new
-    if isinstance(other,tautclass) or isinstance(other,decstratum):
-      return self.__rmul__(other)
+
       
   def __rmul__(self,other): 
-    if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
-      new=deepcopy(self)
-      for t in new.terms:
-        t[0]=other*t[0]
-      return new
     if isinstance(other,tautclass) or isinstance(other,decstratum):
       pbother = self.gamma0.boundary_pullback(other)  # this is a prodtautclass on self.gamma0 now
       pbother = pbother.toprodHclass()  # this is a prodHclass with gamma0 = self.gamma0 now, but we know that all spaces are \bar M_{g_i,n_i}, which we use below!
@@ -3823,7 +3852,14 @@ class prodHclass:
           s.dicv0={v : t.dicv0[s.dicv0[v]] for v in s.dicv0}
           s.dicl0={l : s.dicl0[t.dicl0[l]] for l in t.dicl0}
         result.terms+=temppullback.terms
-      return result    
+      return result  
+    #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
+    else:
+      new=deepcopy(self)
+      for t in new.terms:
+        t[0]=other*t[0]
+      return new
+  
   
   # evaluates self against the fundamental class of the ambient space (of self.gamma0), returns a rational number
   def evaluate(self):
@@ -4219,8 +4255,8 @@ def preHbdrystructures(g,H):
         # it remains a self-loop
         if not result.has_key((g)):
           result[(g)]=[]
-        result[(g)].append([Gr,multiplicity/len(AutGr),{j:0 for j in range(len(Gr.gamma.genera))},{N+1:econtr[0],N+2:econtr[1]}])
-        result[(g)].append([Gr,multiplicity/len(AutGr),{j:0 for j in range(len(Gr.gamma.genera))},{N+2:econtr[0],N+1:econtr[1]}])
+        result[(g)].append([Gr,QQ(multiplicity)/len(AutGr),{j:0 for j in range(len(Gr.gamma.genera))},{N+1:econtr[0],N+2:econtr[1]}])
+        result[(g)].append([Gr,QQ(multiplicity)/len(AutGr),{j:0 for j in range(len(Gr.gamma.genera))},{N+2:econtr[0],N+1:econtr[1]}])
         
       else:
         # we obtain a separating boundary; now we must distinguish cases to ensure that g' <= g-g' and for equality m_1=1
@@ -4242,13 +4278,13 @@ def preHbdrystructures(g,H):
         #print diccv
         
         try:
-          result[(gprime,markns)].append([Gr,multiplicity/len(AutGr),{v:(diccv[v]+switched)%2 for v in diccv},{N+1:econtr[eswitched], N+2:econtr[1-eswitched]}])
+          result[(gprime,markns)].append([Gr,QQ(multiplicity)/len(AutGr),{v:(diccv[v]+switched)%2 for v in diccv},{N+1:econtr[eswitched], N+2:econtr[1-eswitched]}])
         except KeyError:
-          result[(gprime,markns)]=[[Gr,multiplicity/len(AutGr),{v:(diccv[v]+switched)%2 for v in diccv},{N+1:econtr[eswitched], N+2:econtr[1-eswitched]}]]
+          result[(gprime,markns)]=[[Gr,QQ(multiplicity)/len(AutGr),{v:(diccv[v]+switched)%2 for v in diccv},{N+1:econtr[eswitched], N+2:econtr[1-eswitched]}]]
         
         if contrGr.genera[0] == contrGr.genera[1] and N==0:
           # in this case the resulting boundary divisor has an automorphism, so we need to record also the switched version of the above bdry-structure
-          result[(gprime,markns)].append([Gr,multiplicity/len(AutGr),{v:(diccv[v]+1-switched)%2 for v in diccv},{N+2:econtr[eswitched], N+1:econtr[1-eswitched]}])
+          result[(gprime,markns)].append([Gr,QQ(multiplicity)/len(AutGr),{v:(diccv[v]+1-switched)%2 for v in diccv},{N+2:econtr[eswitched], N+1:econtr[1-eswitched]}])
            
         #print 'Now'  
   
@@ -4295,7 +4331,7 @@ class decHstratum:
     return (-1)*self  
 
   def __rmul__(self,other):
-    if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
+    #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
       new=deepcopy(self)
       new.poly*=other
       return new   
@@ -4565,7 +4601,7 @@ def forgetful_diagonal(g,n,leglists,legdics,T=None):
 
 
 def inverseintmat(g,n,gi1,gi2,deg):
-  if deg <= (3*g-3+n)/2:
+  if deg <= QQ(3*g-3+n)/2:
     intmat=matrix(capply(DRpython.pairing_submatrix,gi1,gi2,g,deg,tuple(range(1,n+1))))
   else:
     intmat=matrix(capply(DRpython.pairing_submatrix,gi2,gi1,g,3*g-3+n-deg,tuple(range(1,n+1)))).transpose()  
@@ -4765,7 +4801,7 @@ def Hdb_lookup(g,dat,markings):
   num_marks=0
   Gord=dat.G.order()
   for count in range(len(li)):
-    new_marks=Gord/li[count][1]
+    new_marks=QQ(Gord)/li[count][1]
     mn_list.append(range(num_marks+1,num_marks+new_marks+1))
   
   mn_reord=[]  
@@ -4882,6 +4918,88 @@ def DR_cycle(g,dvector,r=None,k=0):
   v1=vector([QQ(a) for a in DRpython.convert_vector_to_monomial_basis(v,g,r,tuple(range(1,n+1)),DRpython.MODULI_ST)])
   return Tautv_to_tautclass(v1,g,n,r)
 
+####
+## Beta-version of DR polynomial
+####
+
+
+# takes a vector/number-valued function f on n variables and returns the unique linear combination of monomial terms v_A X^A 
+# [where v_A are vector-coefficients, A=(a1, ..., an) and max a_j <=d ] agreeing with f on the grid gridwidth*({0,1,...,d}^n)
+# using brute-force Lagrangian interpolation 
+# if R is given, it is supposed to be a polynomial ring in n variables
+def multivariate_interpolate(f,d,n,gridwidth=1,R=None):
+  if R==None:
+    R=PolynomialRing(QQ,'z',n)
+  generator=R.gens()
+  
+  points=itertools.product(*[[j for j in range(d+1)] for i in range(n)])
+  result=0
+  
+  for p in points:
+    # compute Lagrange polynomial not vanishing exactly at gridwidth*p
+    lagr=prod([prod([generator[i]-j*gridwidth for j in range(d+1) if j!=p[i]]) for i in range(n)])
+    pval=[gridwidth*coord for coord in p]
+    result+=f(*pval)/lagr(*pval)*lagr
+  return result  
+
+# returns a tautclass with polynomial-valued coefficients, which evaluated at a point (d_1, ..., d_n) with sum d_i = k(2g-2) gives 
+# DR_compute(g,r,n,(d_1, ..., d_n), k)
+# this uses that the latter is a polynomial in the d_i of degree 2g
+# if basis=true is set, the program will use FZ relations to give out the DR cycle in a basis of the tautological ring (the vector v1 will have fewer entries), possibly speeding up computations
+# if tautout=false, it returns a polynomial-valued vector (in all generators for basis=false, in the basis of the ring for basis=true)
+# so the function DRpoly returns a polynomial-valued vector which evaluated at a point (d_1, ..., d_n) returns Tautvecttobasis( DR_compute(g,r,n,(d_1, ..., d_n), k) , g,n,r)
+# dplus can be used as a consistency check: the program uses more points to fit DR_compute to a degree 2g+dplus polynomial
+# if result is the same, we have consistency
+#
+# Use the functions Tautv_to_tautclass(v,g,n,r) [basis=false] and Tautvb_to_tautclass(v,g,n,r) to convert values of the polynomial back to tautclasses
+def DRpoly(g,r,n,dplus=0,tautout=True,basis=False):
+  def f(*dvector):
+    k=floor(QQ(sum(dvector))/(2*g-2+n))      
+    return vector([QQ(e) for e in DR_red(g,r,n,dvector, k, basis)])
+    #return vector(DR_compute(g,r,n,dvector, k))
+  
+  gridwidth=2*g-2+n 
+  interp=multivariate_interpolate(f,2*g+dplus,n,gridwidth)
+  
+  if tautout==False:
+    return interp
+  else:
+    if basis==False:
+      return Tautv_to_tautclass(interp,g,n,r)
+    else:
+      return Tautvb_to_tautclass(interp,g,n,r)   
+
+def DR_red(g,r,n,dvector, k, basis=False):
+  vec = DRpython.DR_compute(g,r,n,dvector,k)
+  v1=vector([QQ(a) for a in DRpython.convert_vector_to_monomial_basis(vec,g,r,tuple(range(1,n+1)),DRpython.MODULI_ST)])
+  
+  if basis:
+    v1 = Tautvecttobasis(v1,g,n,r)
+  
+  return v1
+  
+#  rels = capply(FZ_rels,g,r,tuple(range(1,n+1)),moduli_type)
+#  vec2 = reduce_with_rels(rels,vec)
+#  return vec2
+
+# takes a vector of polynomials in several variables and returns a vector containing the (total) degree d part of these polynomials
+def degree_filter(polyvec,d):
+  resultvec=deepcopy(polyvec)
+  for i in range(len(polyvec)):
+    s=0
+    for (c,m) in polyvec[i]:
+      if m.degree()==d:
+        s+=c*m
+    resultvec[i]=s
+  return resultvec  
+
+
+####
+####
+
+
+  
+
 # tries to return the class lambda_d on \bar M_{g,n}. We hope that this is a variant of the DR-cycle
 def lambdaish(d,g,n):
   dvector=vector([0 for i in range(n)])
@@ -4904,9 +5022,27 @@ def hodge_chern_char(g,n,d):
     psipsisum_twovert=sum([((-1)**i)*(psicl(n+1,2)**i)*(psicl(n+2,2)**(d-1-i)) for i in range(d)])
     
     contrib=kappaclass(d,g,n)-sum([psiclass(i,g,n)**d for i in range(1,n+1)])
+    
+    global sum1, sum2, sum3, sum4, pol, ibd
+    pol=deepcopy(psipsisum_onevert)
+    ibd=deepcopy(irrbdry)
+    sum1=kappaclass(d,g,n)-sum([psiclass(i,g,n)**d for i in range(1,n+1)])
+    print irrbdry
+    print psipsisum_onevert
+    print type(psipsisum_onevert)
+    print 1/2
+    print QQ(1)/2
+    sum2=(QQ(1)/2)*tautclass([decstratum(irrbdry,poly=psipsisum_onevert)])
+    print sum2
+    sum3=sum([(1/autos[ind])*tautclass([decstratum(bdries[ind], poly=psipsisum_twovert)])for ind in range(len(bdries))])
+    sum4=[(1/autos[ind])*tautclass([decstratum(bdries[ind], poly=psipsisum_twovert)])for ind in range(len(bdries))]
+
     # old: contrib=kappaclass(d,g,n)-sum([psiclass(i,g,n) for i in range(1,n+1)])
-    contrib+=(1/2)*tautclass([decstratum(irrbdry,poly=psipsisum_onevert)])
-    contrib+=sum([(1/autos[ind])*tautclass([decstratum(bdries[ind], poly=psipsisum_twovert)])for ind in range(len(bdries))])    
+    contrib+=(QQ(1)/2)*tautclass([decstratum(irrbdry,poly=psipsisum_onevert)])
+    contrib+=sum([(QQ(1)/autos[ind])*tautclass([decstratum(bdries[ind], poly=psipsisum_twovert)])for ind in range(len(bdries))])    
+
+    global testcontrib
+    testcontrib=deepcopy(contrib)
     
     contrib.dimension_filter()
     
@@ -4923,7 +5059,7 @@ def chern_char_to_poly(chclass,dmax,g,n):
   for m in range(2, dmax+1):
     expo*=argum
     expo.degree_cap(dmax)
-    result+=(1/factorial(m))*expo
+    result+=(QQ(1)/factorial(m))*expo
   
   return result
 
@@ -4976,7 +5112,7 @@ def Hyperell(g,n=0,m=0):
   G=PermutationGroup([(1,2)])
   H=HurData(G,[G[1] for i in range(2*g+2)]+[G[0] for i in range(m)])
   marks=range(1,n+1)+range(2*g+2+1,2*g+2+1+2*m)
-  factor=1/factorial(2*g+2-n)
+  factor=QQ(1)/factorial(2*g+2-n)
   result= factor*Hidentify(g,H,markings=marks)
   
   # currently, the markings on result are named 1,2,..,n, 2*g+3, ..., 2*g+2+2*m
