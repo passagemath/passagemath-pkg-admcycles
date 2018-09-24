@@ -2029,6 +2029,8 @@ class tautclass:
     return self + (-1)*other  
 
   def __iadd__(self,other):
+    if other==0:
+      return self
     if isinstance(other,tautclass):
       self.terms+=other.terms  
       return self
@@ -2671,6 +2673,8 @@ class Htautclass:
     return (-1)*self  
 
   def __add__(self,other):        # TODO: add += operation
+    if other==0:
+      return deepcopy(self)
     new=deepcopy(self)
     new.terms+=deepcopy(other.terms)
     return new.consolidate()
@@ -3518,7 +3522,9 @@ class prodtautclass:
   def __neg__(self):
     return (-1)*self  
 
-  def __add__(self,other):        
+  def __add__(self,other):      
+    if other==0:
+      return deepcopy(self)    
     new=deepcopy(self)
     new.terms+=deepcopy(other.terms)
     return new.consolidate()
@@ -3529,6 +3535,8 @@ class prodtautclass:
       return self+other  
   
   def __iadd__(self,other):
+    if other==0:
+      return self
     if (not isinstance(other,prodtautclass)) or (not (other.gamma == self.gamma)):
       print 'Error, summing two prodtautclasses on different graphs!'
       print self.gamma
@@ -3801,6 +3809,8 @@ class prodHclass:
     return (-1)*self  
 
   def __add__(self,other):        
+    if other==0:
+      return deepcopy(self)  
     if isinstance(other,prodHclass) and other.gamma0==self.gamma0:
       new=deepcopy(self)
       new.terms+=deepcopy(other.terms)
@@ -3812,6 +3822,8 @@ class prodHclass:
       return self+other  
   
   def __iadd__(self,other):
+    if other==0:
+      return self
     if isinstance(other,prodHclass) and other.gamma0==self.gamma0:
       self.terms+=other.terms  #TODO: should we use a deepcopy here?
     else:
