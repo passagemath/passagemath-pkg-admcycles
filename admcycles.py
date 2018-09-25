@@ -2265,7 +2265,10 @@ class kppoly:
   def __repr__(self):
     s=''
     for (kappa,psi,coeff) in self:
-       s+=repr(coeff)+'*'
+       coestring=repr(coeff)
+       if coestring.find('+')!=-1 or coestring.find('-')!=-1: # coefficient contains sum or minus (sign)
+         coestring='('+coestring+')'
+       s+=coestring+'*'
        count=-1
        for l in kappa:
          count+=1
@@ -4944,6 +4947,9 @@ def multivariate_interpolate(f,d,n,gridwidth=1,R=None):
     R=PolynomialRing(QQ,'z',n)
   generator=R.gens()
   
+  if n==0: # return constant
+    return R.one()*f()
+  
   points=itertools.product(*[[j for j in range(d+1)] for i in range(n)])
   result=0
   
@@ -4951,7 +4957,15 @@ def multivariate_interpolate(f,d,n,gridwidth=1,R=None):
     # compute Lagrange polynomial not vanishing exactly at gridwidth*p
     lagr=prod([prod([generator[i]-j*gridwidth for j in range(d+1) if j!=p[i]]) for i in range(n)])
     pval=[gridwidth*coord for coord in p]
-    result+=f(*pval)/lagr(*pval)*lagr
+    global fex,lagrex, pvalex
+    fex=f
+    lagrex=lagr
+    pvalex=pval
+    if n==1: # avoid problems with multiplication of polynomial with vector
+      mult=lagr/lagr(*pval)
+      result+=vector((e*mult for e in f(*pval)))
+    else:  
+      result+=f(*pval)/lagr(*pval)*lagr
   return result  
 
 # returns a tautclass with polynomial-valued coefficients, which evaluated at a point (d_1, ..., d_n) with sum d_i = k(2g-2) gives 
