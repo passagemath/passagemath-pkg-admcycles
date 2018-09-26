@@ -796,7 +796,7 @@ def list_strata(g,n,r):
 #   * boundaries is a list [i0,i1,i2,...] of indices such that the Graphs in Lk with invariant number N (in invariants) are G(i(N)+1), ..., G(i(N+1))
 
 def degeneration_graph(g,n,rmax=None):
-  #print 'degeneration_graph'+repr((g,n,rmax))
+  print 'degeneration_graph'+repr((g,n,rmax))
   if rmax==None:
     rmax = 3*g-3+n
   if rmax>3*g-3+n:
@@ -814,6 +814,8 @@ def degeneration_graph(g,n,rmax=None):
         break
       except:
         pass  
+  
+  print 'r0 ='+repr(r0)
   
   if r0==-1:  # function has not been called before
     deglist=[[[stgraph([g],[range(1,n+1)],[]), (), set(), set() ]]]
@@ -912,6 +914,8 @@ def degeneration_graph(g,n,rmax=None):
 def deggrfind(Gr,markdic=None):
   global Graph1
   global Graph2
+  global Grdeggrfind
+  Grdeggrfind = deepcopy(Gr)
   g = Gr.g()
   n = len(Gr.list_markings())
   r = len(Gr.edges)
@@ -5040,7 +5044,7 @@ def hodge_chern_char(g,n,d):
   result  = tautgens(g,n,0)[0] #=1
   
   if d==0:
-    return tautgens(g,n,0)[0]
+    return deepcopy(tautgens(g,n,0)[0])
   elif (d%2 == 0) or (d<0):
     return tautclass([])
   else:  
@@ -5060,7 +5064,7 @@ def hodge_chern_char(g,n,d):
 
 # converts the function chclass (sending m to ch_m) to the corresponding chern polynomial, up to degree dmax
 def chern_char_to_poly(chclass,dmax,g,n):
-  result=tautgens(g,n,0)[0]
+  result=deepcopy(tautgens(g,n,0)[0])
   
   argum=sum([factorial(m-1)*chclass(m) for m in range(1,dmax+1)])
   expo=deepcopy(argum)
@@ -5073,9 +5077,13 @@ def chern_char_to_poly(chclass,dmax,g,n):
   
   return result
 
+def test():  
+  print degeneration_graph(1,3,1)[1][1][0]  
+
 # returns lambda-class lambda_d on \bar M_{g,n}
+#  r"""Returns lambda-class lambda_d on \\bar M_{gloc,nloc}"""
 def lambdaclass(d,gloc=None,nloc=None):  
-  """Returns lambda-class lambda_d on \\bar M_{gloc,nloc}"""
+  print degeneration_graph(1,3,1)[1][1][0]  
   if gloc==None:
     global g
     gloc=g
@@ -5088,7 +5096,9 @@ def lambdaclass(d,gloc=None,nloc=None):
     
   def chcl(m):
     return capply(hodge_chern_char,gloc,nloc,m)
+  
   cherpoly=chern_char_to_poly(chcl,d,gloc,nloc)
+  
   result=cherpoly.degree_part(d)
   result.simplify(gloc,nloc,d)
   return result
