@@ -4945,11 +4945,13 @@ def DR_cycle(g,dvector,r=None,k=0):
 # takes a vector/number-valued function f on n variables and returns the unique linear combination of monomial terms v_A X^A 
 # [where v_A are vector-coefficients, A=(a1, ..., an) and max a_j <=d ] agreeing with f on the grid gridwidth*({0,1,...,d}^n)
 # using brute-force Lagrangian interpolation 
-# if R is given, it is supposed to be a polynomial ring in n variables
-def multivariate_interpolate(f,d,n,gridwidth=1,R=None):
+# if R is given, it is supposed to be a polynomial ring in at least n variables
+# with generator a collection of n variables in R can also be specified that should be used
+def multivariate_interpolate(f,d,n,gridwidth=1,R=None,generator=None):
   if R==None:
     R=PolynomialRing(QQ,'z',n)
-  generator=R.gens()
+  if generator==None:  
+    generator=R.gens()
   
   if n==0: # return constant
     return R.one()*f()
@@ -4961,15 +4963,16 @@ def multivariate_interpolate(f,d,n,gridwidth=1,R=None):
     # compute Lagrange polynomial not vanishing exactly at gridwidth*p
     lagr=prod([prod([generator[i]-j*gridwidth for j in range(d+1) if j!=p[i]]) for i in range(n)])
     pval=[gridwidth*coord for coord in p]
-    global fex,lagrex, pvalex
-    fex=f
-    lagrex=lagr
-    pvalex=pval
+    #global fex,lagrex, pvalex
+    #fex=f
+    #lagrex=lagr
+    #pvalex=pval
+    value=lagr.subs({generator[i]:pval[i] for i in range(n)})
     if n==1: # avoid problems with multiplication of polynomial with vector
-      mult=lagr/lagr(*pval)
+      mult=lagr/value
       result+=vector((e*mult for e in f(*pval)))
     else:  
-      result+=f(*pval)/lagr(*pval)*lagr
+      result+=f(*pval)/value*lagr
   return result  
 
 # returns a tautclass with polynomial-valued coefficients, which evaluated at a point (d_1, ..., d_n) with sum d_i = k(2g-2) gives 
@@ -4982,14 +4985,16 @@ def multivariate_interpolate(f,d,n,gridwidth=1,R=None):
 # if result is the same, we have consistency
 #
 # Use the functions Tautv_to_tautclass(v,g,n,r) [basis=false] and Tautvb_to_tautclass(v,g,n,r) to convert values of the polynomial back to tautclasses
-def DRpoly(g,r,n,dplus=0,tautout=True,basis=False):
+# if ring is given, it is supposed to be a polynomial ring in at least n variables
+# with gens a collection of n variables in R can also be specified that should be used
+def DRpoly(g,r,n,dplus=0,tautout=True,basis=False,ring=None,gens=None):
   def f(*dvector):
     k=floor(QQ(sum(dvector))/(2*g-2+n))      
     return vector([QQ(e) for e in DR_red(g,r,n,dvector, k, basis)])
     #return vector(DR_compute(g,r,n,dvector, k))
   
   gridwidth=2*g-2+n 
-  interp=multivariate_interpolate(f,2*g+dplus,n,gridwidth)
+  interp=multivariate_interpolate(f,2*g+dplus,n,gridwidth,R=ring,generator=gens)
   
   if tautout==False:
     return interp
