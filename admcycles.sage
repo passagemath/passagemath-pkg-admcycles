@@ -5052,6 +5052,42 @@ def degree_filter(polyvec,d):
   return resultvec  
 
 
+def Hain_divisor(g,A):
+  r"""
+  Returns a divisor class D extending the pullback of the theta-divisor under the Abel-Jacobi map (on compact type) given by partition A of zero.
+  Note: D^g/g! agrees with the Double-Ramification cycle in compact type.
+  
+  EXAMPLES::
+    sage: R=PolynomialRing(QQ,'z',3)
+    sage: z0,z1,z2=R.gens()
+    sage: u=Hain_divisor(2,(z0,z1,z2))
+    sage: g=DRpoly(2,1,3) #u,g should agree inside compact type
+    sage: (u.toTautvect()-g.toTautvect()).subs({z0:-z1-z2})
+    (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1/24)
+  """
+  n=len(A)
+  def delt(l,g,n,I):
+    # takes genus l and subset I of markings 1,...,n and returns generalized boundary divisor Delta_{l,I}
+    I=set(I)
+    if l==0 and len(I)==1:
+      return -psiclass(list(I)[0],g,n)
+    if l==g and len(I)==n-1:
+      i_set=set(range(1,n+1))-I  
+      return -psiclass(list(i_set)[0],g,n)
+    if (l==0 and len(I)==0) or (l==g and len(I)==n):
+      return tautclass([])
+    
+    Icomp=set(range(1,n+1))-I  
+    gra=stgraph([l,g-l],[list(I)+[n+1],list(Icomp)+[n+2]],[(n+1,n+2)]) 
+    return (1/len(GraphIsom(gra,gra)))*gra.to_tautclass()
+  
+  result=(-1/4)*sum([sum([(sum([A[i-1] for i in I])**2)*delt(l,g,n,I) for I in Subsets(range(1,n+1))]) for l in range(0,g+1)])
+  # note index i-1 since I subset {1,...,n} but array indices subset {0,...,n-1}
+  
+  return result
+    
+    
+
 ####
 ####
 
