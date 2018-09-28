@@ -2134,6 +2134,29 @@ class tautclass:
     newself=Tautv_to_tautclass(self.toTautvect(g,n,r),g,n,r)
     self.terms=newself.terms
     return self
+  
+  # uses FZ relations to convert self in a sum of the basis tautclasses
+  def FZsimplify(self,r=None):
+    r"""
+    Returns representation of self as a tautclass formed by a linear combination of the preferred tautological basis.
+    If r is given, only take degree r part.
+    """   
+    L=self.gnr_list()
+    if len(L)==0:
+      return deepcopy(self)
+    
+
+    
+    if r!=None:
+      # Assume that self is not combination from different g,n
+      g=L[0][0]
+      n=L[0][1]      
+      return Tautvb_to_tautclass(self.toTautbasis(g,n,r),g,n,r)
+    else:
+      result=tautclass([])
+      for gnr in L:
+        result+=Tautvb_to_tautclass(self.toTautbasis(*gnr),*gnr)
+      return result  
     
   def consolidate(self):  #TODO: Check for isomorphisms of stgraphs for terms, add corresponding kppolys
     revrange=range(len(self.terms))
