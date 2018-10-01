@@ -43,6 +43,14 @@ def dicunion(*dicts):
 #
 # G.g() = total genus of G
 
+#  Examples
+#  --------
+#  Creating a stgraph with two vertices of genera 3,5 joined 
+#  by an edge with a self-loop at the genus 3 vertex.
+#     sage: stgraph([3,5],[[1,3,5],[2]],[(1,2),(3,5)])
+#     [3, 5] [[1, 3, 5], [2]] [(1, 2), (3, 5)]
+     
+
 class stgraph:
   r"""
   Represents a stable graph by a list of genera of its vertices, 
@@ -57,13 +65,6 @@ class stgraph:
      By convention, legs are unique positive integers.
   edges : list
      List of edges of the graph. Each edge is a 2-tuple of legs.   
-  
-  Examples
-  --------
-  Creating a stgraph with two vertices of genera 3,5 joined 
-  by an edge with a self-loop at the genus 3 vertex.
-  >>> gam = stgraph([3,5],[[1,3,5],[2]],[(1,2),(3,5)])   
-  
   """
   def __init__(self,genera,legs,edges):
     self.genera=genera
@@ -4862,29 +4863,8 @@ def Hdb_lookup(g,dat,markings):
       found=True
       #TODO: potentially include this result in Hdb
   
-############
-#
-# Emily's relations
-#
-############
 
-#bernoulli_polynomial(x, n)
-"""
-# takes genus g, Hurwitz data H, degree d and gives back relation from [Clader - Relations on \bar M_{g,n} via orbifold stable maps]
-# result is a Htautclass that is zero
-# TODO: since this uses products of classes on Hurwitz spaces for relations of degree > 1, only d=1 functional at the moment
-def emilyrelation(g,H,d):
-  result=Htautclass([])
-  for dvec in OrderedPartitions(d):
-    m=len(dvec)
-    mult=1/(factorial(m)*prod([i*(i+1) for i in dvec]))
-    factors=[]
-    for i in range(m):
-      fact=Htautclass([])
-      
-      factors.append(fact)
-    result+=mult*factors[0] #TODO: here we would need the product of all elements in factors
-  return result    """
+
 
 ############
 #
