@@ -53,11 +53,13 @@ def dicunion(*dicts):
 
 class stgraph:
   r"""
+  Create a stable graph.
+  
   Represents a stable graph by a list of genera of its vertices, 
   a list of legs at each vertex and a list of pairs of legs forming edges.
   
-  Parameters
-  ----------
+  INPUT:
+  
   genera : list
      List of genera of the vertices of length m.
   legs : list
@@ -65,6 +67,23 @@ class stgraph:
      By convention, legs are unique positive integers.
   edges : list
      List of edges of the graph. Each edge is a 2-tuple of legs.   
+     
+  EXAMPLES:
+  
+  Creating a stable graph with two vertices of genera 3,5 joined by an edge with a self-loop at the genus 3 vertex::
+  
+    sage: stgraph([3,5],[[1,3,5],[2]],[(1,2),(3,5)])
+    [3, 5] [[1, 3, 5], [2]] [(1, 2), (3, 5)]
+    
+  It is also possible to create graphs which are not neccesarily stable::
+  
+    sage: stgraph([1,0],[[1],[2,3]],[(1,2)])
+    [1, 0] [[1], [2, 3]] [(1, 2)]
+  
+  ::
+  
+    sage: stgraph([0],[[1]],[])
+    [0] [[1]] []
   """
   def __init__(self,genera,legs,edges):
     self.genera=genera
@@ -78,9 +97,25 @@ class stgraph:
     return (self.genera==other.genera) and (self.legs == other.legs) and (self.edges==other.edges)
   
   def g(self):
+    r"""
+    Returns the genus of the stable graph.
+    
+    EXAMPLES::
+    
+      sage: G=stgraph([1,2],[[1,2],[3,4]],[(1,3),(2,4)]);G.g()
+      4
+    """
     return sum(self.genera)+len(self.edges)-len(self.genera)+1
   
   def n(self):
+    r"""
+    Return the number of legs of the stable graph.
+    
+    EXAMPLES::
+    
+      sage: G=stgraph([1,2],[[1,2],[3,4,5,6]],[(1,3),(2,4)]);G.n()
+      2
+    """
     return len(self.list_markings())  
   
   def numvert(self):
@@ -88,7 +123,7 @@ class stgraph:
 
   # returns dimension of moduli space at vertex v; if v==None, return dimension of entire stratum for self
   def dim(self,v=None):  
-    """Returns dimension of moduli space at vertex v. 
+    """Return dimension of moduli space at vertex v. 
     If v=None, return dimension of entire stratum parametrized by graph.
     """
     if v==None:
@@ -2009,10 +2044,52 @@ class tautclass:
   # returns the pullback of self under the forgetful map which forgot the markings in the list newmark
   # rename: if True, checks if newmark contains leg names already taken for edges
   def forgetful_pullback(self,newmark,rename=True):
+    r"""
+    Returns the pullback of a given tautological class under the map pi : \bar M_{g,A cup B} --> \bar M_{g,A}.
+    
+    INPUT:
+          
+    legs : list
+      List B of legs that are forgotten by the map pi.
+
+      
+    EXAMPLES::
+    
+      sage: psiclass(2,1,2).forgetful_pullback([3])
+      Graph :      [1] [[1, 2, 3]] []
+      Polynomial : 1*psi_2^1 
+      
+      Graph :      [1, 0] [[1, 4], [5, 3, 2]] [(4, 5)]
+      Polynomial : (-1)*
+    """
     return sum([tautclass([])]+[c.forgetful_pullback(newmark,rename) for c in self.terms])      
 
   # computes the pushforward under the map forgetting the given markings
   def forgetful_pushforward(self,markings):
+    r"""
+    Returns the pushforward of a given tautological class under the map pi : \bar M_{g,n} --> \bar M_{g,{1,...,n} \ A}.
+    
+    INPUT:
+    
+    legs : list
+      List A of legs that are forgotten by the map pi.
+      
+    EXAMPLES::
+    
+      sage: s1=psiclass(3,1,3)^2;s1.forgetful_pushforward([2,3])
+      Graph :      [1] [[1]] []
+      Polynomial : 1*
+    
+    ::
+    
+      sage: t=tautgens(2,2,1)[1]+2*tautgens(2,2,1)[3]
+      sage: t.forgetful_pushforward([1])
+      Graph :      [2] [[2]] []
+      Polynomial : 3*
+      
+      Graph :      [2] [[2]] []
+      Polynomial : 2*
+    """
     return tautclass([t.forgetful_pushforward(markings) for t in self.terms]).consolidate()
     
   def rename_legs(self,dic,rename=False):
@@ -4875,6 +4952,35 @@ def Hdb_lookup(g,dat,markings):
 # returns a list of generators of R^r(\bar M_{g,n}) as tautclasses in the order of Pixton's program
 # if decst=True, returns generators as decstrata, else as tautclasses
 def tautgens(g,n,r,decst=False):
+  r"""
+  Returns a lists of all tautological classes of degree d on \bar M_{g,n}.
+  
+  INPUT:
+  
+  genus : integer
+    Genus g of curves in \bar M_{g,n}.
+  markings : integer
+    Number of markings n of curves in \bar M_{g,n}.
+  degree : integer
+    The degree d of of the classes.
+  decst
+    If set to True returns generators as decorated strata, else as tautological classes.
+    
+  EXAMPLES::
+  
+    sage: tautgens(2,0,2)[1]
+    Graph :      [2] [[]] []
+    Polynomial : 1*(kappa_1^2 )_0
+    
+  ::
+  
+    sage: L=tautgens(2,0,2);2*L[3]+L[4]
+    Graph :      [1, 1] [[2], [3]] [(2, 3)]
+    Polynomial : 2*psi_2^1
+    
+    Graph :      [1] [[2, 3]] [(2, 3)]
+    Polynomial : 1*(kappa_1^1 )_0
+  """
   L=capply(DRpython.all_strata,g,r,tuple(range(1,n+1)))
   if decst:
     return [Graphtodecstratum(l) for l in L]
@@ -4883,12 +4989,72 @@ def tautgens(g,n,r,decst=False):
 
 # prints a list of generators of R^r(\bar M_{g,n}) as tautclasses in the order of Pixton's program
 def list_tautgens(g,n,r):
+  r"""
+  Lists all tautological classes of degree d on \bar M_{g,n}.
+  
+  INPUT:
+  
+  genus : integer
+    Genus g of curves in \bar M_{g,n}.
+  markings : integer
+    Number of markings n of curves in \bar M_{g,n}.
+  degree : integer
+    The degree d of of the classes.
+    
+  EXAMPLES::
+  
+    sage: list_tautgens(2,0,2)
+    [0] : Graph :      [2] [[]] []
+    Polynomial : 1*(kappa_2^1 )_0 
+    [1] : Graph :      [2] [[]] []
+    Polynomial : 1*(kappa_1^2 )_0 
+    [2] : Graph :      [1, 1] [[2], [3]] [(2, 3)]
+    Polynomial : 1*(kappa_1^1 )_0 
+    [3] : Graph :      [1, 1] [[2], [3]] [(2, 3)]
+    Polynomial : 1*psi_2^1 
+    [4] : Graph :      [1] [[2, 3]] [(2, 3)]
+    Polynomial : 1*(kappa_1^1 )_0 
+    [5] : Graph :      [1] [[2, 3]] [(2, 3)]
+    Polynomial : 1*psi_2^1 
+    [6] : Graph :      [0, 1] [[3, 4, 5], [6]] [(3, 4), (5, 6)]
+    Polynomial : 1*
+    [7] : Graph :      [0] [[3, 4, 5, 6]] [(3, 4), (5, 6)]
+    Polynomial : 1*
+  """
   L=tautgens(g,n,r)
   for i in range(len(L)):
     print '['+repr(i)+'] : '+repr(L[i])
 
 # returns kappa_d on \bar M_{gloc,nloc}
 def kappaclass(d,gloc=None,nloc=None):
+  r"""
+  Returns the (Arbarello-Cornalba) kappa-class kappa_a on \bar M_{g,n} defined by 
+  
+    kappa_a= pi_*(psi_{n+1}^{a+1})
+  
+  where pi is the morphism \bar M_{g,n+1} --> \bar M_{g,n}.
+  
+  INPUT:
+  
+  degree : integer
+    The degree a of the kappa class.
+  genus : integer
+    Genus g of curves in \bar M_{g,n}.
+  markings : integer
+    Number of markings n of curves in \bar M_{g,n}.  
+      
+  EXAMPLES::
+  
+    sage: kappaclass(2,3,1)
+    Graph :      [3] [[1]] []
+    Polynomial : 1*(kappa_2^1 )_0 
+    
+  When working with fixed g and n for the moduli space \bar M_{g,n} it is possible specify the desired value of the global variables g and n to avoid giving them as an argument each time::
+  
+    sage: g=1;n=2;kappaclass(1)
+    Graph :      [1] [[1, 2]] []
+    Polynomial : 1*(kappa_1^1 )_0 
+  """
   if gloc==None:
     global g
     gloc=g
@@ -4899,6 +5065,30 @@ def kappaclass(d,gloc=None,nloc=None):
 
 # returns psi_i on \bar M_{gloc,nloc}
 def psiclass(i,gloc=None,nloc=None):
+  r"""
+  Returns the class psi_i on \bar M_{g,n}.
+  
+  INPUT:
+  
+  leg : integer
+    The leg i associated to the psi class.
+  genus : integer
+    Genus g of curves in \bar M_{g,n}.
+  markings : integer
+    Number of markings n of curves in \bar M_{g,n}.  
+      
+  EXAMPLES::
+  
+    sage: psiclass(2,2,3)
+    Graph :      [2] [[1, 2, 3]] []
+    Polynomial : 1*psi_2^1
+    
+  When working with fixed g and n for the moduli space \bar M_{g,n} it is possible specify the desired value of the global variables g and n to avoid giving them as an argument each time::
+  
+    sage: g=3;n=2;psiclass(1)
+    Graph :      [3] [[1, 2]] []
+    Polynomial : 1*psi_1^1
+  """
   if gloc==None:
     global g
     gloc=g
@@ -4910,6 +5100,32 @@ def psiclass(i,gloc=None,nloc=None):
 
 # returns the pushforward of the fundamental class under the boundary gluing map to \bar M_{gloc,nloc} associated to the partition (g1,mark1|gloc-g1, {1,...,nloc} \ mark1) of (gloc,nloc)
 def sepbdiv(g1,mark1,gloc=None,nloc=None):
+  r"""
+  Returns the pushforward of the fundamental class under the boundary gluing map \bar M_{g1,A} X \bar M_{g-g1,{1,...,n} \ A}  -->  \bar M_{g,n}.
+  
+  INPUT:
+  
+  genus1 : integer
+    The genus g1 of the first vertex.
+  markings1: list
+    The list A of markings on the first vertex.
+  genustotal : integer
+    The total genus g of the graph.
+  markingstotal : integer
+    The total number of markings n of the graph.  
+      
+  EXAMPLES::
+  
+    sage: sepbdiv(1,(1,3,4),2,5)
+    Graph :      [1, 1] [[1, 3, 4, 6], [2, 5, 7]] [(6, 7)]
+    Polynomial : 1*
+    
+  When working with fixed g and n for the moduli space \bar M_{g,n} it is possible specify the desired value of the global variables g and n to avoid giving them as an argument each time::
+  
+    sage: g=3;n=3;sepbdiv(1,(2,))
+    Graph :      [1, 2] [[2, 4], [1, 3, 5]] [(4, 5)]
+    Polynomial : 1*
+  """
   if gloc==None:
     global g
     gloc=g
@@ -4920,6 +5136,28 @@ def sepbdiv(g1,mark1,gloc=None,nloc=None):
 
 # returns the pushforward of the fundamental class under the irreducible boundary gluing map \bar M_{g-1,n+2} -> \bar M_{g,n}
 def irrbdiv(gloc=None, nloc=None):
+  r"""
+  Returns the pushforward of the fundamental class under the irreducible boundar gluing mapM_{g-1,n+2} -> \bar M_{g,n}.
+  
+  INPUT:
+  
+  genustotal : integer
+    The total genus g of the graph.
+  markingstotal : integer
+    The total number of markings n of the graph.  
+      
+  EXAMPLES::
+  
+    sage: irrbdiv(2,5)
+    Graph :      [1] [[1, 2, 3, 4]] [(3, 4)]
+    Polynomial : 1*
+    
+  When working with fixed g and n for the moduli space \bar M_{g,n} it is possible specify the desired value of the global variables g and n to avoid giving them as an argument each time::
+  
+    sage: g=3;n=0;irrbdiv()
+    Graph :      [2] [[1, 2]] [(1, 2)]
+    Polynomial : 1*
+  """
   if gloc==None:
     global g
     gloc=g
@@ -5127,7 +5365,50 @@ def chern_char_to_poly(chclass,dmax,g,n):
 # returns lambda-class lambda_d on \bar M_{g,n}
 #  r"""Returns lambda-class lambda_d on \\bar M_{gloc,nloc}"""
 def lambdaclass(d,gloc=None,nloc=None):  
-  #print degeneration_graph(1,3,1)[1][1][0]  
+  #print degeneration_graph(1,3,1)[1][1][0] 
+  r"""
+  Returns the tautological class lambda_d on \bar M_{g,n} defined as the d-th Chern class
+  
+    lambda_d = c_d(E)
+    
+  of the hodge bundle E. The result is represented as a sum of stable graphs with kappa and psi classes.
+  
+  INPUT:
+  
+  degree : integer
+    The degree d.
+  genus : integer
+    Genus g of curves in \bar M_{g,n}.
+  markings : integer
+    Number of markings n of curves in \bar M_{g,n}.  
+      
+  EXAMPLES::
+  
+    sage: lambdaclass(1,2,1)
+    Graph :      [2] [[1]] []
+    Polynomial : 1/12*(kappa_1^1 )_0 
+    
+    Graph :      [2] [[1]] []
+    Polynomial : (-1/12)*psi_1^1 
+    
+    Graph :      [1, 1] [[3], [1, 4]] [(3, 4)]
+    Polynomial : 1/12*
+    
+    Graph :      [1] [[3, 4, 1]] [(3, 4)]
+    Polynomial : 1/24*
+    
+  When working with fixed g and n for the moduli space \bar M_{g,n} it is possible specify the desired value of the global variables g and n to avoid giving them as an argument each time::
+  
+    sage: g=1;n=1;lambdaclass(1)
+    Graph :      [1] [[1]] []
+    Polynomial : 1/12*(kappa_1^1 )_0 
+    
+    Graph :      [1] [[1]] []
+    Polynomial : (-1/12)*psi_1^1 
+    
+    Graph :      [0] [[3, 4, 1]] [(3, 4)]
+    Polynomial : 1/24*
+  """ 
   if gloc==None:
     global g
     gloc=g
