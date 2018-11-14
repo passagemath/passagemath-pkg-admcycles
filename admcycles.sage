@@ -1,7 +1,10 @@
 # -*- coding: utf-8 -*-
 import itertools
-import DR as DRpython
+
 import sys
+sys.path.append(".") #temporarily needed for doctests
+
+import DR as DRpython
 
 from sage.all import *
 from sage.groups.perm_gps.permgroup import PermutationGroup
@@ -2058,7 +2061,7 @@ class tautclass:
       sage: psiclass(2,1,2).forgetful_pullback([3])
       Graph :      [1] [[1, 2, 3]] []
       Polynomial : 1*psi_2^1 
-      
+      <BLANKLINE>
       Graph :      [1, 0] [[1, 4], [5, 3, 2]] [(4, 5)]
       Polynomial : (-1)*
     """
@@ -2086,7 +2089,7 @@ class tautclass:
       sage: t.forgetful_pushforward([1])
       Graph :      [2] [[2]] []
       Polynomial : 3*
-      
+      <BLANKLINE>
       Graph :      [2] [[2]] []
       Polynomial : 2*
     """
@@ -2429,8 +2432,8 @@ def onekppoly(numvert):
 #  def clean(self):
 #    for k in self.coeff.keys():
 #      if self.coeff[k]==0:
-#        self.coeff.pop(k)	
-#    return self	
+#        self.coeff.pop(k)
+#    return self
   #TODO: Multiplication with other kppoly  
 
 # tautological class given by boundary stratum, decorated by a polynomial in kappa-classes on the vertices and psi-classes on the legs (i.e. half-edges and markings)
@@ -4977,7 +4980,7 @@ def tautgens(g,n,r,decst=False):
     sage: L=tautgens(2,0,2);2*L[3]+L[4]
     Graph :      [1, 1] [[2], [3]] [(2, 3)]
     Polynomial : 2*psi_2^1
-    
+    <BLANKLINE>
     Graph :      [1] [[2, 3]] [(2, 3)]
     Polynomial : 1*(kappa_1^1 )_0
   """
@@ -5051,7 +5054,7 @@ def kappaclass(a,g=None,n=None):
     
   When working with fixed g and n for the moduli space \bar M_{g,n} it is possible specify the desired value of the global variables g and n to avoid giving them as an argument each time::
   
-    sage: g=1;n=2;kappaclass(1)
+    sage: g=1;n=2;kappaclass(1) #doctest: +SKIP
     Graph :      [1] [[1, 2]] []
     Polynomial : 1*(kappa_1^1 )_0 
   """
@@ -5083,7 +5086,7 @@ def psiclass(i,g=None,n=None):
     
   When working with fixed g and n for the moduli space \bar M_{g,n} it is possible specify the desired value of the global variables g and n to avoid giving them as an argument each time::
   
-    sage: g=3;n=2;psiclass(1)
+    sage: g=3;n=2;psiclass(1) #doctest: +SKIP
     Graph :      [3] [[1, 2]] []
     Polynomial : 1*psi_1^1
   """
@@ -5118,7 +5121,7 @@ def sepbdiv(g1,A,g=None,n=None):
     
   When working with fixed g and n for the moduli space \bar M_{g,n} it is possible specify the desired value of the global variables g and n to avoid giving them as an argument each time::
   
-    sage: g=3;n=3;sepbdiv(1,(2,))
+    sage: g=3;n=3;sepbdiv(1,(2,)) #doctest: +SKIP
     Graph :      [1, 2] [[2, 4], [1, 3, 5]] [(4, 5)]
     Polynomial : 1*
   """
@@ -5148,7 +5151,7 @@ def irrbdiv(g=None, n=None):
     
   When working with fixed g and n for the moduli space \bar M_{g,n} it is possible specify the desired value of the global variables g and n to avoid giving them as an argument each time::
   
-    sage: g=3;n=0;irrbdiv()
+    sage: g=3; n=0; irrbdiv() #doctest: +SKIP
     Graph :      [2] [[1, 2]] [(1, 2)]
     Polynomial : 1*
   """
@@ -5378,19 +5381,19 @@ def lambdaclass(d,g=None,n=None):
     sage: lambdaclass(1,2,1)
     Graph :      [2] [[1]] []
     Polynomial : 1/12*(kappa_1^1 )_0 
-    
+    <BLANKLINE>
     Graph :      [2] [[1]] []
     Polynomial : (-1/12)*psi_1^1 
-    
+    <BLANKLINE>
     Graph :      [1, 1] [[3], [1, 4]] [(3, 4)]
     Polynomial : 1/12*
-    
+    <BLANKLINE>
     Graph :      [1] [[3, 4, 1]] [(3, 4)]
     Polynomial : 1/24*
     
   When working with fixed g and n for the moduli space \bar M_{g,n} it is possible specify the desired value of the global variables g and n to avoid giving them as an argument each time::
   
-    sage: g=1;n=1;lambdaclass(1)
+    sage: g=1;n=1;lambdaclass(1) #doctest: +SKIP
     Graph :      [1] [[1]] []
     Polynomial : 1/12*(kappa_1^1 )_0 
     
