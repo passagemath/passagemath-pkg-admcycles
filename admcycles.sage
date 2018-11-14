@@ -1283,9 +1283,9 @@ class Gstgraph:
   # returns the stabilizer group of leg j
   def lstabilizer(self,j):      
     try:
-      return G.ambient_group().subgroup([self.character[j][0]])
+      return self.G.ambient_group().subgroup([self.character[j][0]])
     except AttributeError:  
-      return G.subgroup([self.character[j][0]])
+      return self.G.subgroup([self.character[j][0]])
     
   
   # converts self into a prodHclass (with gamma0 being the corresponding trivial graph)
@@ -2211,10 +2211,33 @@ class tautclass:
       result+=self.terms[i].degree_part(d)
     return result.consolidate()
   
-  def simplify(self,g,n,r):
-    newself=Tautv_to_tautclass(self.toTautvect(g,n,r),g,n,r)
-    self.terms=newself.terms
-    return self
+  def simplify(self,g=None,n=None,r=None):
+    r"""
+    Simplifies self by combining terms with same tautological generator, returns self.
+    """
+    L=self.gnr_list()
+    if len(L)==0:
+      return self
+    
+
+    
+    if r!=None:
+      # Assume that self is not combination from different g,n
+      g=L[0][0]
+      n=L[0][1]   
+      self.terms= Tautv_to_tautclass(self.toTautvect(g,n,r),g,n,r).terms
+      return self
+    else:
+      result=tautclass([])
+      for gnr in L:
+        result+=Tautv_to_tautclass(self.toTautvect(*gnr),*gnr)
+      self.terms=result.terms
+      return self  
+
+    
+    #newself=Tautv_to_tautclass(self.toTautvect(g,n,r),g,n,r)
+    #self.terms=newself.terms
+    #return self
   
   # uses FZ relations to convert self in a sum of the basis tautclasses
   def FZsimplify(self,r=None):
@@ -5274,8 +5297,8 @@ def Hain_divisor(g,A):
     sage: R=PolynomialRing(QQ,'z',3)
     sage: z0,z1,z2=R.gens()
     sage: u=Hain_divisor(2,(z0,z1,z2))
-    sage: g=DRpoly(2,1,3) #u,g should agree inside compact type
-    sage: (u.toTautvect()-g.toTautvect()).subs({z0:-z1-z2})
+    sage: g=DRpoly(2,1,3) #u,g should agree inside compact type # long time
+    sage: (u.toTautvect()-g.toTautvect()).subs({z0:-z1-z2}) # long time
     (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1/24)
   """
   n=len(A)
@@ -5438,7 +5461,13 @@ def barH(g,dat,markings=None):
 
 
 def Hyperell(g,n=0,m=0):
-  """Returns the cycle class of the hyperelliptic locus of genus g curves with n marked fixed points and m pairs of conjugate points in \\barM_{g,n+2m}."""
+  """Returns the cycle class of the hyperelliptic locus of genus g curves with n marked fixed points and m pairs of conjugate points in \\barM_{g,n+2m}.
+  
+  TESTS::
+    sage: H=Hyperell(3) # long time
+    sage: H.toTautbasis() # long time
+    (3/4, -9/4, -1/8)
+  """
   if n>2*g+2:
     print 'A hyperelliptic curve of genus '+repr(g)+' can only have '+repr(2*g+2)+' fixed points!'
     return 0
@@ -5461,7 +5490,14 @@ def Hyperell(g,n=0,m=0):
   return result
 
 def Biell(g,n=0,m=0):
-  """Returns the cycle class of the bielliptic locus of genus g curves with n marked fixed points and m pairs of conjugate points in \\barM_{g,n+2m}."""
+  r"""Returns the cycle class of the bielliptic locus of genus g curves with n marked fixed points and m pairs of conjugate points in \\barM_{g,n+2m}.
+  
+  TESTS::
+  
+  sage: B=Biell(2) # long time
+  sage: B.toTautbasis() # long time
+  (15/2, -9/4)
+  """
   if g==0:
     print 'There are no bielliptic curves of genus 0!'
     return 0    
@@ -5519,7 +5555,16 @@ def insertvec(w,length,positions):
     v[positions[j]]=w[j]
   return v        
 
+############
+#
+# Test routines
+#
+############
+
+
 def pullpushtest(g,dat,r):
+  r"""Test if for Hurwitz space specified by (g,dat), pulling back codimension r relations under the source map and pushing forward under the target map gives relations.
+  """
   Gr=trivGgraph(g,dat)
   n=Gr.gamma.n()
   
@@ -5538,3 +5583,142 @@ def pullpushtest(g,dat,r):
       alpha=Tautv_to_tautclass(v,g,n,r)
       pb=Hpullpush(g,dat,alpha)
       print pb.is_zero()
+
+
+# compares intersection numbers of Pixton generators computed by Pixton's program and by own program
+# computes all numbers between generators for \bar M_{g,n} in degrees r, 3g-3+n-r, respectively
+def checkintnum(g,n,r):
+  markings=tuple(range(1,n+1))
+  Mpixton=DRpython.pairing_matrix(g,r,markings)
+  
+  strata1=[Graphtodecstratum(Grr) for Grr in DRpython.all_strata(g,r,markings)]
+  strata2=[Graphtodecstratum(Grr) for Grr in DRpython.all_strata(g,3*g-3+n-r,markings)]
+  #for i1 in range(len(strata1)):
+  #  for i2 in range(len(strata2)):
+  #    print repr((i1,i2)) +' : '+ repr((strata1[i1]*strata2[i2]).evaluate()) +' vs. ' + repr(Mpixton[i1][i2])
+  Mself=[[(s1*s2).evaluate() for s2 in strata2] for s1 in strata1]
+  
+  return Mpixton==Mself
+  
+
+# pulls back all generators of degree r to the boundary divisors and identifies them, checks if results are compatible with FZ-relations between generators
+def pullandidentify(g,n,r):
+  markings=tuple(range(1,n+1))
+  M=DRpython.FZ_matrix(g,r,markings)
+  Mconv=matrix([DRpython.convert_vector_to_monomial_basis(M.row(i),g,r,markings) for i in range(M.nrows())])  
+  
+  L=list_strata(g,n,1)
+  strata=capply(DRpython.all_strata, g,r,markings)
+  decst=[Graphtodecstratum(Grr) for Grr in strata] 
+  
+  for l in L:
+    #print 'pulling back to '+repr(l)
+    pullbacks=[((l.boundary_pullback(st)).dimension_filter()).totensorTautbasis(r,true) for st in decst]
+    for i in range(Mconv.nrows()):
+      vec=0*pullbacks[0]
+      for j in range(Mconv.ncols()):
+        if Mconv[i,j]!=0:
+          vec+=Mconv[i,j]*pullbacks[j]
+      if not vec.is_zero():
+        return false
+  return true
+        
+        #print 'failure for ' + repr((l,i))
+        #print vec
+        #print Mconv.row(0)
+        #for j in range(Mconv.ncols()):
+        #  print Mconv[i,j]*pullbacks[j]  
+        
+
+# computes all intersection numbers of generators of R^(r1)(\bar M_{g,n1}) with pushforwards of generators of R^(r2)(\bar M_{g,n2}), where n1<n2
+# compares with result when pulling back and intersecting
+# condition: r1 + r2- (n2-n1) = 3*g-3+n1
+def pushpullcompat(g,n1,n2,r1):
+  #global cu
+  #global cd
+  
+  r2=3*g-3+n2-r1
+  
+  strata_down=[tautclass([Graphtodecstratum(Grr)]) for Grr in DRpython.all_strata(g,r1,tuple(range(1,n1+1)))]
+  strata_up=[tautclass([Graphtodecstratum(Grr)]) for Grr in DRpython.all_strata(g,r2,tuple(range(1,n2+1)))]
+  
+  fmarkings=range(n1+1,n2+1)
+  
+  for class_down in strata_down:
+    for class_up in strata_up:
+      intersection_down = (class_down*class_up.forgetful_pushforward(fmarkings)).evaluate()
+      intersection_up = (class_down.forgetful_pullback(fmarkings) * class_up).evaluate()
+      
+      if not intersection_down == intersection_up:
+        return false
+  return true      
+
+
+# test delta-pullback composed with delta-pushforward is multiplication with delta-degree for classes in R^r(\bar M_{g',b}) on space of quotient curves
+def deltapullpush(g,H,r):
+  trivGg=trivGgraph(g,H)
+  trivGclass=Htautclass([Hdecstratum(trivGg)])
+  ddeg=trivGg.delta_degree(0)
+  quotgr=trivGg.quotient_graph()
+  gprime=quotgr.genera[0]
+  bprime=len(quotgr.legs[0])
+  
+  gens=tautgens(gprime,bprime,r)
+  
+  for cl in gens:
+    #print trivGclass.quotient_pullback(cl)
+    clpp=trivGclass.quotient_pullback(cl).quotient_pushforward()
+    #print 'cl = \n' + repr(cl)
+    #print 'clp = \n' + repr(trivGclass.quotient_pullback(cl))
+    #print 'clpp = \n' + repr(clpp)
+    if not (clpp.toTautvect(gprime,bprime,r)==ddeg*cl.toTautvect(gprime,bprime,r)):
+      return false
+    
+    #print 'The class \n'+repr(cl)+'\npulls back to\n'+repr(trivGclass.quotient_pullback(cl))+'\nunder delta*.\n'
+  return true
+
+
+## Lambda-classes must satisfy this:
+def lambdaintnumcheck(g):
+  intnum=((lambdaclass(g,g,0)*lambdaclass(g-1,g,0)).simplify()*lambdaclass(g-2,g,0)).evaluate()
+  result=-1/2*(1/factorial(2*(g-1)))*bernoulli(2*(g-1))/(2*(g-1))*bernoulli(2*g)/(2*g)
+  return intnum==result
+
+        
+############
+#
+# Further doctests
+#
+############
+r"""
+sage: G=PermutationGroup([(1,2)])
+sage: H=HurData(G,[G[1],G[1]])
+sage: pullpushtest(2,H,1)
+True
+sage: pullpushtest(2,H,2) # long time
+True
+sage: deltapullpush(2,H,1)
+True
+sage: deltapullpush(2,H,2) # long time
+True
+sage: G=PermutationGroup([(1,2,3)])
+sage: H=HurData(G,[G[0]])
+sage: c=Hidentify(1,H)
+sage: c.toTautbasis()
+(5, -3, 2, 2, 2)
+sage: checkintnum(2,0,1)
+True
+sage: checkintnum(2,1,2)
+True
+sage: pullandidentify(2,1,2)
+True
+sage: pullandidentify(3,0,2)
+True
+sage: pushpullcompat(2,0,1,2) # long time
+True
+sage: lambdaintnumcheck(2)
+True
+sage: lambdaintnumcheck(3) # long time
+True
+
+"""      
