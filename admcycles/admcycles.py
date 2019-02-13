@@ -1,15 +1,20 @@
 # -*- coding: utf-8 -*-
 from __future__ import absolute_import
 
-from sage.all_cmdline import *   # import sage library
-
-_sage_const_3 = Integer(3); _sage_const_2 = Integer(2); _sage_const_1 = Integer(1); _sage_const_0 = Integer(0); _sage_const_10 = Integer(10); _sage_const_5 = Integer(5); _sage_const_4 = Integer(4); _sage_const_11 = Integer(11); _sage_const_0p2 = RealNumber('0.2'); _sage_const_0p4 = RealNumber('0.4'); _sage_const_0p7 = RealNumber('0.7'); _sage_const_20 = Integer(20); _sage_const_19 = Integer(19)
 import itertools
+from copy import copy, deepcopy
 
-from sage.all import *
+from sage.rings.all import Integer, Rational, RealNumber, PolynomialRing, QQ
 from sage.groups.perm_gps.permgroup import PermutationGroup
 from sage.matrix.constructor import matrix
+from sage.matrix.special import block_matrix
 from sage.modules.free_module_element import vector
+from sage.combinat.all import Permutations, Subsets
+from sage.functions.other import floor, ceil
+from sage.arith.all import factorial, bernoulli, gcd, lcm
+from sage.misc.misc_c import prod
+
+_sage_const_3 = Integer(3); _sage_const_2 = Integer(2); _sage_const_1 = Integer(1); _sage_const_0 = Integer(0); _sage_const_10 = Integer(10); _sage_const_5 = Integer(5); _sage_const_4 = Integer(4); _sage_const_11 = Integer(11); _sage_const_0p2 = RealNumber('0.2'); _sage_const_0p4 = RealNumber('0.4'); _sage_const_0p7 = RealNumber('0.7'); _sage_const_20 = Integer(20); _sage_const_19 = Integer(19)
 
 from . import DR
 
@@ -2163,7 +2168,7 @@ class tautclass:
 
 
   def __pow__(self,exponent):
-    if isinstance(exponent,sage.rings.integer.Integer) or isinstance(exponent,sage.rings.rational.Rational) or isinstance(exponent,int):
+    if isinstance(exponent,Integer) or isinstance(exponent,Rational) or isinstance(exponent,int):
       return prod(exponent*[self])
   
   def coeff_subs(self,dic):
@@ -2405,7 +2410,7 @@ class kppoly:
 
   
   def __pow__(self,exponent):
-    if isinstance(exponent,sage.rings.integer.Integer) or isinstance(exponent,sage.rings.rational.Rational) or isinstance(exponent,int):
+    if isinstance(exponent,Integer) or isinstance(exponent,Rational) or isinstance(exponent,int):
       return prod(exponent*[self])
       
   def __repr__(self):
@@ -5522,13 +5527,14 @@ def Hyperell(g,n=_sage_const_0 ,m=_sage_const_0 ):
   return result
 
 def Biell(g,n=_sage_const_0 ,m=_sage_const_0 ):
-  r"""Returns the cycle class of the bielliptic locus of genus g curves with n marked fixed points and m pairs of conjugate points in \\barM_{g,n+2m}.
+  r"""
+  Returns the cycle class of the bielliptic locus of genus ``g`` curves with ``n`` marked fixed points and ``m`` pairs of conjugate points in `\bar M_{g,n+2m}`.
   
   TESTS::
   
-  sage: B=Biell(2) # long time
-  sage: B.toTautbasis() # long time
-  (15/2, -9/4)
+      sage: B=Biell(2) # long time
+      sage: B.toTautbasis() # long time
+      (15/2, -9/4)
   """
   if g==_sage_const_0 :
     print 'There are no bielliptic curves of genus 0!'
@@ -5645,15 +5651,15 @@ def pullandidentify(g,n,r):
   
   for l in L:
     #print 'pulling back to '+repr(l)
-    pullbacks=[((l.boundary_pullback(st)).dimension_filter()).totensorTautbasis(r,true) for st in decst]
+    pullbacks=[((l.boundary_pullback(st)).dimension_filter()).totensorTautbasis(r,True) for st in decst]
     for i in range(Mconv.nrows()):
       vec=_sage_const_0 *pullbacks[_sage_const_0 ]
       for j in range(Mconv.ncols()):
         if Mconv[i,j]!=_sage_const_0 :
           vec+=Mconv[i,j]*pullbacks[j]
       if not vec.is_zero():
-        return false
-  return true
+        return False
+  return True
         
         #print 'failure for ' + repr((l,i))
         #print vec
@@ -5682,8 +5688,8 @@ def pushpullcompat(g,n1,n2,r1):
       intersection_up = (class_down.forgetful_pullback(fmarkings) * class_up).evaluate()
       
       if not intersection_down == intersection_up:
-        return false
-  return true      
+        return False
+  return True
 
 
 # test delta-pullback composed with delta-pushforward is multiplication with delta-degree for classes in R^r(\bar M_{g',b}) on space of quotient curves
@@ -5704,10 +5710,10 @@ def deltapullpush(g,H,r):
     #print 'clp = \n' + repr(trivGclass.quotient_pullback(cl))
     #print 'clpp = \n' + repr(clpp)
     if not (clpp.toTautvect(gprime,bprime,r)==ddeg*cl.toTautvect(gprime,bprime,r)):
-      return false
+      return False
     
     #print 'The class \n'+repr(cl)+'\npulls back to\n'+repr(trivGclass.quotient_pullback(cl))+'\nunder delta*.\n'
-  return true
+  return True
 
 
 ## Lambda-classes must satisfy this:
