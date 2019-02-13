@@ -15,7 +15,7 @@ Then you have two choices:
 
 - or you install the package via::
 
-      sage -pip install git+https://gitlab.com/jo314schmitt/admcycles --user
+      $ sage -pip install git+https://gitlab.com/jo314schmitt/admcycles --user
 
   the option ``--user`` is optional but installs the module in the
   user space instead of on the system.
@@ -35,10 +35,17 @@ A simple computation::
    Graph :      [3] [[1, 2, 3, 4]] []
    Polynomial : (-1)*psi_4^2
 
-Documentation
--------------
+Build documentation
+-------------------
 
-to come
+To build the documentation, go in the repository docs/ and
+then run in a console
+
+    $ sage -sh
+    (sage-sh)$ make html
+    (sage-sh)$ exit
+
+The documentation is then available in docs/build/
 
 Running doctests
 ----------------
