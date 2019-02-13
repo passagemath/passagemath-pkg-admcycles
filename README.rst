@@ -59,3 +59,18 @@ If it succeeds, you should see a message
     ----------------------------------------------------------------------
     All tests passed!
     ----------------------------------------------------------------------
+
+License
+-------
+
+admcycles is distributed under the terms of the GNU General Public License (GPL)
+published by the Free Software Foundation; either version 2 of
+the License, or (at your option) any later version. See http://www.gnu.org/licenses/.
+
+Authors
+-------
+
+- `Aaron Pixton http://math.mit.edu/~apixton/`_
+- `Johannes Schmitt https://people.math.ethz.ch/~schmittj/`_
+- `Vincent Delecroix http://www.labri.fr/perso/vdelecro/`_
+- `Jason van Zelm https://sites.google.com/view/jasonvanzelm`_

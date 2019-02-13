@@ -15,7 +15,7 @@ setup(
     description="admcycles",
     long_description=readfile("README.rst"), # get the long description from the README
     url="https://gitlab.com/jo314schmitt/admcycles",
-    author="Vincent Delecroix, Johannes Schmidt, Jason van Zelm",
+    author="Vincent Delecroix, Aaron Pixton, Johannes Schmitt, Jason van Zelm",
     author_email="noemail@gmail.com",
     license="GPLv2+",
     classifiers=[
