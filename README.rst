@@ -4,8 +4,8 @@ admcycles
 admcycles is a `SageMath https://www.sagemath.org`_ module to compute with
 the tautological ring of the moduli spaces of complex curves.
 
-Usage, installation
--------------------
+Installation
+------------
 
 If you want to install the package, you first need to clone the project.
 Then you have two choices:
@@ -13,12 +13,35 @@ Then you have two choices:
 - either you run ``sage`` inside the admcycles repository any time you
   want to use ``admcycles``
 
-- or you install the package via::
+If you want to install the package, the method depends on how you did
+install Sage. First you can either clone the repository::
 
-      $ sage -pip install git+https://gitlab.com/jo314schmitt/admcycles --user
+  $ git clone https://gitlab.com/jo314schmitt/admcycles
 
-  the option ``--user`` is optional but installs the module in the
-  user space instead of on the system.
+and replace ``ADMCYCLES`` by ``admcycles`` in the commands below or
+replace ``ADMCYCLES`` by ``git+https://gitlab.com/jo314schmitt/admcycles``.
+
+Now:
+
+- if you manually installed Sage by downloading it from the website or
+  compiled it your self, then run::
+
+      $ sage -pip install ADMCYCLES --user
+
+- if you have archlinux and installed the sagemath package (via pacman),
+  then run::
+
+     $ pip2 install ADMCYCLES --user
+
+- if you have Ubuntu or Debian and installed the sagemath package (via
+  apt) then run::
+  
+     $ source /usr/share/sagemath/bin/sage-env
+     $ pip install ADMCYCLES --user
+
+In all the commands above, the option ``--user`` is optional and makes it so that
+it will install the module into your user space. If you want a system install,
+remove this option.
 
 Example
 -------
@@ -52,7 +75,7 @@ Running doctests
 
 To run doctests, use the following command
 
-    $ sage -t --force-lib admcycles/
+    $ sage -t --force-lib admcycles/ docs/source
 
 If it succeeds, you should see a message
 
