@@ -260,15 +260,25 @@ class LevelGraph(stgraph):
             return self
 
         v = self.vertex(e[0])
+        w = self.vertex(e[1])
         newgenera = deepcopy(self.genera)
         newlegs = deepcopy(self.legs)
         newedges = deepcopy(self.edges)
         newpoleorders = deepcopy(self.poleorders)
         newlevels = deepcopy(self.levels)
-        if v == self.vertex(e[1]):
+        if v == w:
             # --horizontal loop getting contracted---
             # add genus to node:
             newgenera[v] += 1
+        else:
+            # --horizontal edge getting contracted---
+            # transfer genus and legs from w to v:
+            newgenera[v] += newgenera[w]
+            newlegs[v] += newlegs[w]
+            # remove all traces of w
+            newgenera.pop(w)
+            newlegs.pop(w)
+            newlevels.pop(w)
         # remove edge:
         newedges.remove(e)
         # remove legs
