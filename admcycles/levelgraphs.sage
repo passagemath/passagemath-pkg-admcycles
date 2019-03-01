@@ -61,6 +61,9 @@ class LevelGraph(stgraph):
     def __init__(self,genera,legs,edges,poleorders,levels):
         stgraph.__init__(self,genera,legs,edges)
         self.poleorders = poleorders
+        # we sort the pole orders into a dictionary of the form
+        # leg marking : pole order
+        self.orderdict = self.gen_orderdict()
         self.levels = levels # what is the best way to encode them??
         # maxlevel is named a bit misleading, as it is the LOWEST level
         # (the max of the absolute values...)
@@ -114,8 +117,7 @@ class LevelGraph(stgraph):
     def levelofleg(self,leg):
         return self.levelofvertex(self.vertex(leg))
     def orderatleg(self,leg):
-        # dangerous!
-        return self.poleorders[leg-1]
+        return self.orderdict[leg]
     def ordersonvertex(self,v):
         return [self.orderatleg(leg) for leg in self.legs[v]]
     def verticesonlevel(self,level):
@@ -221,6 +223,34 @@ class LevelGraph(stgraph):
         else:
             return False
 
+    def gen_orderdict(self):
+        """
+        Generate the dictionary leg label : pole order.
+        To do this, we bring the legs in order and match them up with the
+        (original) list of pole orders.
+        """
+        sortedlegs = sorted(flatten(self.legs))
+        if len(sortedlegs) != len(self.poleorders):
+            raise ValueError("Numbers of legs and pole orders do not agree!"+
+                    " Legs: " + repr(len(sortedlegs)) + " Pole orders: " + repr(len(self.poleorders)))
+        return { sortedlegs[i] : self.poleorders[i] for i in range(len(sortedlegs)) }
+
+    # overloaded from admcycles
+    def tidy_up(self):
+        """
+        Make sure everything is in order, in particular:
+        * edges respect markings
+        * maxleg is fine
+        * maxlevel is fine
+        * orderdict is fine
+        """
+        for e in self.edges:
+            if e[0] > e[1]:
+                e = (e[1],e[0])
+        self.maxleg = max([max(j+[0]) for j in self.legs])
+        self.maxlevel = max([abs(l) for l in self.levels])
+        self.orderdict = self.gen_orderdict()
+
     def squishhorizontal(self,e):
         """
         Squish the horizontal edge e and return the new graph.
@@ -245,11 +275,9 @@ class LevelGraph(stgraph):
         newlegs[v].remove(e[0])
         newlegs[v].remove(e[1])
         # remove poleorders
-        if e[0] < e[1] :
-            index = [e[0],e[1]]
-        else:
-            index = [e[1],e[0]]
-        newpoleorders.pop(index[1])
-        newpoleorders.pop(index[0])
+        # not too happy with this yet :/
+        sortedlegs = sorted(self.orderdict)
+        newpoleorders.pop(sortedlegs.index(e[1]))
+        newpoleorders.pop(sortedlegs.index(e[0]))
 
-        return (newgenera,newlegs,newedges,newpoleorders,newlevels)
+        return LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels)
