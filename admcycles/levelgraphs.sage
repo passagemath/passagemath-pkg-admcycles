@@ -66,12 +66,6 @@ class LevelGraph(stgraph):
         # (the max of the absolute values...)
         self.maxlevel = max([abs(l) for l in self.levels])
         self.k = 1 # in case we want to implement k-differentials
-        # Next we sort the list of pole orders by the component (vertex)
-        # they lie on. For each vertex they must add up to k*2g-2.
-        self.ordersbygenera = [[self.poleorders[i-1] for i in self.legs[v]]
-                                    for v in range(len(self.genera))]
-        self.sortbylevel() # initialise generabylevel and leglevels
-        self.sortedges() # initialise horizontaledges
         self.checkadmissible()
 
     def __repr__(self):
@@ -108,6 +102,12 @@ class LevelGraph(stgraph):
     ####    * genus :
     ####            INPUT : index of genera
     ####            returns : genus
+    ####    * edgesatlevel :
+    ####            INPUT : level number (negative)
+    ####            returns : list of edges going up from that level (or horizontal)
+    ####    * horizontaledgesatlevel :
+    ####            INPUT : level number (negative)
+    ####            returns : list of horizontal edges
     #########################################################
     def levelofvertex(self,v):
         return self.levels[v]
@@ -117,7 +117,7 @@ class LevelGraph(stgraph):
         # dangerous!
         return self.poleorders[leg-1]
     def ordersonvertex(self,v):
-        return [orderatleg(leg) for leg in self.legs[v]]
+        return [self.orderatleg(leg) for leg in self.legs[v]]
     def verticesonlevel(self,level):
         return [v for v in range(self.numvert()) if self.levelofvertex(v) == level]
     def edgesatvertex(self,v):
@@ -126,6 +126,10 @@ class LevelGraph(stgraph):
         return self.legs[v]
     def genus(self,v):
         return self.genera[v]
+    def edgesatlevel(self,level):
+        return [e for e in self.edges if self.levelofleg(e[1]) == level]
+    def horizontaledgesatlevel(self,level):
+        return [e for e in self.edgesatlevel(level) if self.is_horizontal(e)]
     #########################################################
     #### end interface
     #########################################################
@@ -205,30 +209,6 @@ class LevelGraph(stgraph):
     ### End checks
     #################################################################
 
-    def sortbylevel(self):
-        """
-        Sort vertices and legs by level.
-
-        Initialising:
-
-        * generabylevel : list of length maxlevel + 1
-        * leglevels : list of length maxleg
-
-        Note that the generabylevel is a nested list of length maxlevel where
-        each element consists of a list of the indices of the vertices on that
-        level.
-        By contrast, leglevels is  a list of length maxleg where the lth entry
-        is the level of the leg marked l+1.
-        """
-        self.generabylevel = [[] for l in range(self.maxlevel + 1)]
-        for v in range(len(self.genera)):
-            self.generabylevel[abs(self.levels[v])].append(v)
-
-        self.leglevels = range(self.maxleg)
-        for l in range(len(self.legs)):
-            for leg in self.legs[l]:
-                self.leglevels[leg-1] = self.levels[l]
-
     def is_horizontal(self,e):
         """
         Check if edge e is a horizontal edge.
@@ -236,31 +216,10 @@ class LevelGraph(stgraph):
         if not (e in self.edges):
             print ("Warning: " + repr(e) + " is not an edge of this graph!")
             return False
-        if self.leglevels[e[0]-1] == self.leglevels[e[1]-1]:
+        if self.levelofleg(e[0]) == self.levelofleg(e[1]):
             return True
         else:
             return False
-
-    def sortedges(self):
-        """
-        Sort edges by level.
-
-        * horizontaledges : list of length maxlevel + 1
-        * levelcrossingedges : list non-horizontal edges
-
-        horizontaledges is a nested list containing only horizontal edges
-        sorted by level.
-        levelcrossingedges is a nested list of non-horizontal edges and tuples
-        of the levels the edge connects.
-        """
-        self.horizontaledges = [[] for l in range(self.maxlevel + 1)]
-        self.levelcrossingedges = []
-        for e in self.edges:
-            if self.is_horizontal(e):
-                self.horizontaledges[abs(self.leglevels[e[0]-1])].append(e)
-            else:
-                self.levelcrossingedges.append([e,
-                        (self.leglevels[e[0]-1],self.leglevels[e[1]-1])])
 
     def squishhorizontal(self,e):
         """
