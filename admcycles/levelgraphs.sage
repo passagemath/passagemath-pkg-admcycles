@@ -1,5 +1,12 @@
 #!  /usr/local/bin/sage
 
+##### TODO:
+## * squish vertical
+## * split horizontal
+## * split vertical
+## * residue space
+#####
+
 from admcycles import *
 from copy import deepcopy
 
@@ -61,10 +68,12 @@ class LevelGraph(stgraph):
     def __init__(self,genera,legs,edges,poleorders,levels):
         stgraph.__init__(self,genera,legs,edges)
         self.poleorders = poleorders
+        self.levels = levels # what is the best way to encode them??
         # we sort the pole orders into a dictionary of the form
         # leg marking : pole order
         self.orderdict = self.gen_orderdict()
-        self.levels = levels # what is the best way to encode them??
+        # the prong orders are stored in a dictionary edge : prong order
+        self.prongs = self.gen_prongs()
         # maxlevel is named a bit misleading, as it is the LOWEST level
         # (the max of the absolute values...)
         self.maxlevel = max([abs(l) for l in self.levels])
@@ -107,10 +116,22 @@ class LevelGraph(stgraph):
     ####            returns : genus
     ####    * edgesatlevel :
     ####            INPUT : level number (negative)
-    ####            returns : list of edges going up from that level (or horizontal)
+    ####            returns : list of edges with at least one node at that level (or horizontal)
     ####    * horizontaledgesatlevel :
     ####            INPUT : level number (negative)
     ####            returns : list of horizontal edges
+    ####    * prong :
+    ####            INPUT : edge
+    ####            returns : prong order at edge
+    ####    * nextlowerlevel :
+    ####            INPUT : level number
+    ####            returns : level number of next lower level
+    ####    * renameleg :
+    ####            INPUT : oldlegnumber, newlegnumber
+    ####            returns : boolean success
+    ####    * renumbervertex :
+    ####            INPUT : oldvertexindex, newvertexindex
+    ####            returns : boolean success
     #########################################################
     def levelofvertex(self,v):
         return self.levels[v]
@@ -126,12 +147,114 @@ class LevelGraph(stgraph):
         return [e for e in self.edges if self.vertex(e[0]) == v]
     def legsatvertex(self,v):
         return self.legs[v]
-    def genus(self,v):
-        return self.genera[v]
+    def genus(self,v=None):
+        """
+        Return the genus of vertex v.
+        If v=None, return genus of the complete LevelGraph.
+        """
+        if v == None:
+            return self.g() # from admcycles
+        else:
+            return self.genera[v]
     def edgesatlevel(self,level):
-        return [e for e in self.edges if self.levelofleg(e[1]) == level]
+        return [e for e in self.edges if self.levelofleg(e[0]) == level or
+                                        self.levelofleg(e[1]) == level]
     def horizontaledgesatlevel(self,level):
         return [e for e in self.edgesatlevel(level) if self.is_horizontal(e)]
+    def prong(self,e):
+        """
+        The prong order is the pole order of the higher-level pole +1
+        """
+        if self.levelofleg(e[0]) > self.levelofleg(e[1]):
+            return self.orderatleg(e[0]) + 1
+        else:
+            return self.orderatleg(e[1]) + 1
+    def nextlowerlevel(self,l):
+        """
+        Return the next lower level number or  False if no legal level
+        (e.g. lowest level) is given as input.
+
+        Point of discussion: Is it better to tidy up the level numbers
+        to be directly ascending or not?
+
+        Pro tidy: * this becomes obsolete ;)
+                  * easier to check isomorphisms?
+        Con tidy: * we "see" where we came from
+                  * easier to undo/glue back in after cutting
+        """
+        sortedlevels = sorted(self.levels)
+        try:
+            llindex = sortedlevels.index(l) - 1
+        except ValueError:
+            return False
+        if llindex == -1:
+            return False
+        else:
+            return sortedlevels[llindex]
+    def renameleg(self,l,lnew):
+        """
+        Replace leg l by lnew.
+        Note that this affects the names of edges and poleorders.
+
+        Todo: Maybe this is better/more effective with a dictionary as in
+        admcycles? (But then checking is more subtle...)
+        """
+        leglist = flatten(self.legs)
+        if lnew in leglist:
+            print "Error: leg", lnew, "is already a leg: ", self.legs
+            print "No replacement made!"
+            return False
+        elif l not in leglist:
+            print "Error: leg", l, "not a leg: ", self.legs
+            print "No replacement made!"
+            return False
+        else:
+            v = self.vertex(l)
+            i = self.legs[v].index(l)
+            self.legs[v][i] = lnew
+            # check edges:
+            for i, e in enumerate(self.edges):
+                # note that start and end edge must be distinct!
+                if e[0] == l:
+                    self.edges[i] = (lnew,e[1])
+                elif e[1] == l:
+                    self.edges[i] = (e[0],lnew)
+            # renumber poleorders
+            temp = self.poleorders[l-1]
+            self.poleorders[l-1] = self.poleorders[lnew-1]
+            self.poleorders[lnew-1] = temp
+            # clean up
+            self.tidy_up()
+            return True
+    def renumbervertex(self,i,j):
+        """
+        Switch vertices at place i and j.
+        Note that this afffects the numbering of levels and legs.
+        """
+        if i not in range(len(self.genera)):
+            print "Error: no vertex", i, "Vertices:", self.genera
+            print "No replacement made!"
+            return False
+        elif j not in range(len(self.genera)):
+            print "Error: no vertex", j, "Vertices:", self.genera
+            print "No replacement made!"
+            return False
+        else:
+            # vertices
+            temp = self.genera[i]
+            self.genera[i] = self.genera[j]
+            self.genera[j] = temp
+            # levels
+            temp = self.levels[i]
+            self.levels[i] = self.levels[j]
+            self.levels[j] = temp
+            # edges
+            temp = self.edges[i]
+            self.edges[i] = self.edges[j]
+            self.edges[j] = temp
+            # clean up
+            self.tidy_up()
+            return True
     #########################################################
     #### end interface
     #########################################################
@@ -176,6 +299,13 @@ class LevelGraph(stgraph):
         """
         Check if graph is stable.
         """
+        # total graph:
+        e = 2*self.genus() - 2 + len(flatten(self.legs))
+        if e < 0:
+            print ("Warning: Total graph not stable! 2g-2+n = " + repr(e))
+            return False
+
+        # components:
         for v in range(self.numvert()):
             if 3*self.genus(v) - 3 + len(self.legsatvertex(v)) < 0:
                 print("Warning: Component " + repr(v) + " is not stable: g = "
@@ -235,6 +365,13 @@ class LevelGraph(stgraph):
                     " Legs: " + repr(len(sortedlegs)) + " Pole orders: " + repr(len(self.poleorders)))
         return { sortedlegs[i] : self.poleorders[i] for i in range(len(sortedlegs)) }
 
+    def gen_prongs(self):
+        """
+        Generate the dictionary edge : prong order.
+        The prong order is the pole order of the higher-level pole +1
+        """
+        return { e : self.prong(e) for e in self.edges }
+
     # overloaded from admcycles
     def tidy_up(self):
         """
@@ -243,6 +380,7 @@ class LevelGraph(stgraph):
         * maxleg is fine
         * maxlevel is fine
         * orderdict is fine
+        * prongs are fine
         """
         for e in self.edges:
             if e[0] > e[1]:
@@ -250,17 +388,48 @@ class LevelGraph(stgraph):
         self.maxleg = max([max(j+[0]) for j in self.legs])
         self.maxlevel = max([abs(l) for l in self.levels])
         self.orderdict = self.gen_orderdict()
+        self.prongs = self.gen_prongs()
 
-    def squishhorizontal(self,e):
+    def squishhorizontal(self,e,adddata=False):
         """
         Squish the horizontal edge e and return the new graph.
-        """
-        if not self.is_horizontal(e):
-            print ("Warning: " + repr(e) + " is not a horizontal edge -- Not contracting.")
-            return self
+        If addata=True is specified, we additionally return the level graph
+        that was removed together with the data needed to glue it back in.
 
+        More precisely: return a tuple (G,v,G',l) consisting of
+         * the contracted LevelGraph G
+         * a list v of tuples consisting of the number of the vertex and its
+           level that the edge was attached to
+         * the one-edge LevelGraph G'
+         * a list l consisting of the legs the edge was attached to
+        """
         v = self.vertex(e[0])
         w = self.vertex(e[1])
+
+        # generate extra data
+        if adddata:
+            if v == w:
+                vert = deepcopy([(v,self.levelofvertex(v))])
+                levels = [deepcopy(self.levelofvertex(v))]
+                legs = deepcopy([[e[0],e[1]]])
+            else:
+                vert = deepcopy([(v,self.levelofvertex(v)),
+                                (w,self.levelofvertex(w))])
+                levels = deepcopy([self.levelofvertex(v),self.levelofvertex(w)])
+                legs = deepcopy([[e[0]],[e[1]]])
+            edgegraph = LevelGraph([self.genus(v) for (v,l) in vert],
+                                legs,[deepcopy(e)],
+                                deepcopy([self.orderatleg(e[0]),self.orderatleg(e[1])]),
+                                levels)
+            extradata = (vert,edgegraph,deepcopy([e[0],e[1]]))
+
+        if not self.is_horizontal(e):
+            print ("Warning: " + repr(e) + " is not a horizontal edge -- Not contracting.")
+            if adddata:
+                return (self,extradata)
+            else:
+                return self
+
         newgenera = deepcopy(self.genera)
         newlegs = deepcopy(self.legs)
         newedges = deepcopy(self.edges)
@@ -290,4 +459,87 @@ class LevelGraph(stgraph):
         newpoleorders.pop(sortedlegs.index(e[1]))
         newpoleorders.pop(sortedlegs.index(e[0]))
 
-        return LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels)
+        returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels)
+
+        if adddata:
+            return (returngraph,extradata)
+        else:
+            return returngraph
+
+    def squishvertical(self,l,adddata=False):
+        """
+        Squish the level l (to the next lower level!) and return the new graph.
+        If addata=True is specified, we additionally return the level graph
+        that was removed together with the data needed to glue it back in.
+
+        TODO: What happens if this guy has lots of components???
+
+        TODO:
+        More precisely: return a tuple (G,v,G',l) consisting of
+         * the contracted LevelGraph G
+         * a list v of tuples consisting of the number of the vertex and its
+           level that the edge was attached to
+         * the one-edge LevelGraph G'
+         * a list l consisting of the legs the edge was attached to
+
+         Implementation:
+         At the moment, we remember all the edges (ee) that connect level l to
+         level l-1. We then create a new LevelGraph with the same data as self,
+         the only difference being that all vertices of level l have now been
+         assigned level l-1. We then remmove all (now horizontal!) edges in ee.
+
+         Downside: At the moment we get a warning for each edge in ee, as these
+         don't have legal pole orders for being horizontal (so checkedgeorders
+         complains each time the constructor is called :/).
+        """
+        ll = self.nextlowerlevel(l)
+        if ll == False:
+            print ("Warning: Illegal level to contract: " + repr(l))
+            return self
+
+        print "Squishing levels", l, "and", ll
+
+        vv = self.verticesonlevel(l)
+        # edges that go to next lower level, i.e. will be contracted
+        ee = [e for e in self.edgesatlevel(l) if self.levelofleg(e[1]) == ll
+                                                and not self.is_horizontal(e)]
+
+        print "Contracting edges", ee
+
+        newgenera = deepcopy(self.genera)
+        newlegs = deepcopy(self.legs)
+        newedges = deepcopy(self.edges)
+        newpoleorders = deepcopy(self.poleorders)
+        newlevels = deepcopy(self.levels)
+
+        # reduce level
+        for v in vv:
+            newlevels[v] = ll
+        returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels)
+        # contract edges that are now horizontal:
+        for e in ee:
+            returngraph = returngraph.squishhorizontal(e)
+
+        # generate extra data
+        # if adddata:
+        #     vert = deepcopy([(v,self.levelofvertex(v)),
+        #                     (w,self.levelofvertex(w))])
+        #     levels = deepcopy([self.levelofvertex(v),self.levelofvertex(w)])
+        #     legs = deepcopy([[e[0]],[e[1]]])
+        #     edgegraph = LevelGraph([self.genus(v) for (v,l) in vert],
+        #                         legs,[deepcopy(e)],
+        #                         deepcopy([self.orderatleg(e[0]),self.orderatleg(e[1])]),
+        #                         levels)
+        #     extradata = (vert,edgegraph,deepcopy([e[0],e[1]]))
+
+        return returngraph
+
+    def gluein(self,v,G):
+        """
+        Glue LevelGraph G into vertex v of self.
+        """
+        newgenera = deepcopy(self.genera)
+        newlegs = deepcopy(self.legs)
+        newedges = deepcopy(self.edges)
+        newpoleorders = deepcopy(self.poleorders)
+        newlevels = deepcopy(self.levels)
