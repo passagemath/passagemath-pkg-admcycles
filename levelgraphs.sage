@@ -81,17 +81,23 @@ class LevelGraph(stgraph):
     def __init__(self,genera,legs,edges,poleorders,levels):
         stgraph.__init__(self,genera,legs,edges)
         self.poleorders = poleorders
-        self.levels = levels # what is the best way to encode them??
+        self.levels = levels
         # the prong orders are stored in a dictionary edge : prong order
         self.prongs = self.gen_prongs()
         # maxlevel is named a bit misleading, as it is the LOWEST level
         # (the max of the absolute values...)
         self.maxlevel = max([abs(l) for l in self.levels])
+        # legs is a nested list:
+        self.leglist = flatten(self.legs)
         self.k = 1 # in case we want to implement k-differentials
         self.checkadmissible()
 
     @classmethod
     def fromPOlist(cls,genera,legs,edges,poleordersaslist,levels):
+        """
+        This gives a LevelGraph where the poleorders are given as a list, not
+        directly as a dictionary.
+        """
         # translate poleorder list to dictionary:
         sortedlegs = sorted(flatten(legs))
         if len(sortedlegs) != len(poleordersaslist):
@@ -99,7 +105,7 @@ class LevelGraph(stgraph):
                             " Legs: " + repr(len(sortedlegs)) +
                             " Pole orders: " + repr(len(poleordersaslist)))
         poleorderdict = { sortedlegs[i] : poleordersaslist[i] for i in range(len(sortedlegs)) }
-        return LevelGraph(genera,legs,edges,poleorderdict,levels)
+        return cls(genera,legs,edges,poleorderdict,levels)
 
     def __repr__(self):
         return (repr(self.genera)+ ' ' + repr(self.legs) + ' '
@@ -109,7 +115,8 @@ class LevelGraph(stgraph):
     ##########################################################
     #### Interface:
     ####   --- provide a series of methods that translate various data
-    ####   (maybe this can be optimised by smart caching later...)
+    ####   (maybe this can be optimised by smart caching later, so only
+    ####    these should be used...)
     #### up to now, we have:
     ####    * levelofvertex :
     ####            INPUT : index of genera
@@ -164,7 +171,7 @@ class LevelGraph(stgraph):
     def orderatleg(self,leg):
         return self.poleorders[leg]
     def ordersonvertex(self,v):
-        return [self.orderatleg(leg) for leg in self.legs[v]]
+        return [self.orderatleg(leg) for leg in self.legsatvertex(v)]
     def verticesonlevel(self,level):
         return [v for v in range(self.numvert()) if self.levelofvertex(v) == level]
     def edgesatvertex(self,v):
@@ -181,6 +188,9 @@ class LevelGraph(stgraph):
         else:
             return self.genera[v]
     def edgesatlevel(self,level):
+        """
+        Return list of edges with at least one node at level.
+        """
         return [e for e in self.edges if self.levelofleg(e[0]) == level or
                                         self.levelofleg(e[1]) == level]
     def horizontaledgesatlevel(self,level):
@@ -223,12 +233,11 @@ class LevelGraph(stgraph):
         Todo: Maybe this is better/more effective with a dictionary as in
         admcycles? (But then checking is more subtle...)
         """
-        leglist = flatten(self.legs)
-        if lnew in leglist:
+        if lnew in self.leglist:
             print "Error: leg", lnew, "is already a leg: ", self.legs
             print "No replacement made!"
             return False
-        elif l not in leglist:
+        elif l not in self.leglist:
             print "Error: leg", l, "not a leg: ", self.legs
             print "No replacement made!"
             return False
@@ -243,10 +252,9 @@ class LevelGraph(stgraph):
                     self.edges[i] = (lnew,e[1])
                 elif e[1] == l:
                     self.edges[i] = (e[0],lnew)
-            # renumber poleorders
-            temp = self.poleorders[l]
-            self.poleorders[l] = self.poleorders[lnew]
-            self.poleorders[lnew] = temp
+            # "move" poleorder
+            self.poleorders[lnew] = self.poleorders[l]
+            del self.poleorders[l]
             # clean up
             self.tidy_up()
             return True
@@ -268,14 +276,14 @@ class LevelGraph(stgraph):
             temp = self.genera[i]
             self.genera[i] = self.genera[j]
             self.genera[j] = temp
+            # legs
+            temp = self.legs[i]
+            self.legs[i] = self.legs[j]
+            self.legs[j] = temp
             # levels
             temp = self.levels[i]
             self.levels[i] = self.levels[j]
             self.levels[j] = temp
-            # edges
-            temp = self.edges[i]
-            self.edges[i] = self.edges[j]
-            self.edges[j] = temp
             # clean up
             self.tidy_up()
             return True
@@ -286,7 +294,7 @@ class LevelGraph(stgraph):
         """
         leg = self.maxleg + 1
         self.legs[v] += [leg]
-        self.poleorders[leg] = -1
+        self.poleorders[leg] = p
         self.tidy_up()
         return leg
     #########################################################
@@ -320,8 +328,7 @@ class LevelGraph(stgraph):
         """
         Check if the orders add up to k*(2g-2) on each component.
         """
-        for v in range(self.numvert()):
-            g = self.genus(v)
+        for v, g in enumerate(self.genera):
             if sum(self.ordersonvertex(v)) != self.k*(2*g-2):
                 print ("Warning: Component " + repr(v) + " orders add up to " +
                         repr(sum(self.ordersonvertex(v))) +
@@ -334,7 +341,7 @@ class LevelGraph(stgraph):
         Check if graph is stable.
         """
         # total graph:
-        e = 2*self.genus() - 2 + len(flatten(self.legs))
+        e = 2*self.genus() - 2 + len(self.leglist)
         if e < 0:
             print ("Warning: Total graph not stable! 2g-2+n = " + repr(e))
             return False
@@ -387,17 +394,19 @@ class LevelGraph(stgraph):
         else:
             return False
 
+    #################################################################
+    ### Cleanup functions
+    #################################################################
     def clean_poleorders(self):
         """
         Remove any poleorders that don't belong to legs.
         """
-        leglist = flatten(self.legs)
-        if len(leglist) != len(self.poleorders):
+        if len(self.leglist) != len(self.poleorders):
             raise ValueError("Numbers of legs and pole orders do not agree!"+
-                    " Legs: " + repr(len(leglist)) +
+                    " Legs: " + repr(len(self.leglist)) +
                     " Pole orders: " + repr(len(self.poleorders)))
         for l in self.poleorders:
-            if not l in leglist:
+            if not l in self.leglist:
                 del self.poleorders[l]
 
     def gen_prongs(self):
@@ -416,6 +425,7 @@ class LevelGraph(stgraph):
         * maxlevel is fine
         * only poleorders for legs that exist
         * prongs are fine
+        * leglist is fine
         """
         for e in self.edges:
             if e[0] > e[1]:
@@ -424,6 +434,7 @@ class LevelGraph(stgraph):
         self.maxlevel = max([abs(l) for l in self.levels])
         self.clean_poleorders()
         self.prongs = self.gen_prongs()
+        self.leglist = flatten(self.legs)
 
     #################################################################
     #### Extract a subgraph
@@ -454,7 +465,7 @@ class LevelGraph(stgraph):
     def squishhorizontal(self,e,adddata=False):
         """
         Squish the horizontal edge e and return the new graph.
-        If addata=True is specified, we additionally return the level graph
+        If adddata=True is specified, we additionally return the level graph
         that was removed together with the data needed to glue it back in.
 
         More precisely: return a tuple (G,v,G',l) consisting of
@@ -463,8 +474,6 @@ class LevelGraph(stgraph):
            level that the edge was attached to
          * the one-edge LevelGraph G'
          * a list l consisting of the legs the edge was attached to
-
-        TODO: Squish going up instead of down!
         """
         v = self.vertex(e[0])
         w = self.vertex(e[1])
@@ -552,6 +561,8 @@ class LevelGraph(stgraph):
          Downside: At the moment we get a warning for each edge in ee, as these
          don't have legal pole orders for being horizontal (so checkedgeorders
          complains each time the constructor is called :/).
+
+        TODO: Squish going up instead of down!
         """
         ll = self.nextlowerlevel(l)
         if ll == False:
