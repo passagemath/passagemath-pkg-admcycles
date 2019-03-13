@@ -440,7 +440,7 @@ class LevelGraph(stgraph):
         TODO: add checks?
         """
         newvertices = deepcopy([self.genera[i] for i in vertices])
-        newlegs = [deepcopy(self.legs[i]) for i in vertices]
+        newlegs = deepcopy([self.legs[i] for i in vertices])
         newedges = deepcopy(edges)
         newpoleorders = deepcopy({l : self.orderatleg(l)
                                     for l in flatten(newlegs)})
