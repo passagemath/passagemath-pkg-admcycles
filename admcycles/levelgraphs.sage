@@ -10,6 +10,14 @@
 from admcycles import *
 from copy import deepcopy
 
+# graphics:
+# from sage.repl.rich_output.pretty_print import show
+# from sage.plot.polygon import polygon2d
+# from sage.plot.text import text
+# from sage.plot.bezier_path import bezier_path
+# from sage.plot.line import line
+# from sage.plot.circle import circle
+
 class LevelGraph(stgraph):
     r"""
     Create a (stable) level graph.
@@ -132,6 +140,9 @@ class LevelGraph(stgraph):
     ####    * renumbervertex :
     ####            INPUT : oldvertexindex, newvertexindex
     ####            returns : boolean success
+    ####    * newleg :
+    ####            INPUT : vertex, pole order
+    ####            returns : number of new leg (~ maxleg + 1)
     #########################################################
     def levelofvertex(self,v):
         return self.levels[v]
@@ -255,6 +266,16 @@ class LevelGraph(stgraph):
             # clean up
             self.tidy_up()
             return True
+    def newleg(self,v,p):
+        """
+        Add a new leg with pole order p at vertex v.
+        Returns number of new leg (essentially maxleg + 1).
+        """
+        leg = self.maxleg + 1
+        self.legs[v] += [leg]
+        self.poleorders += [-1]
+        self.tidy_up()
+        return leg
     #########################################################
     #### end interface
     #########################################################
@@ -389,6 +410,10 @@ class LevelGraph(stgraph):
         self.maxlevel = max([abs(l) for l in self.levels])
         self.orderdict = self.gen_orderdict()
         self.prongs = self.gen_prongs()
+
+    #################################################################
+    #### Squishing ---- i.e. going up
+    #################################################################
 
     def squishhorizontal(self,e,adddata=False):
         """
@@ -534,9 +559,45 @@ class LevelGraph(stgraph):
 
         return returngraph
 
+    #################################################################
+    #### end Squishing
+    #################################################################
+
+    #################################################################
+    #### Degenerations ---- i.e. going down
+    #################################################################
+    #################################################################
+    #### The idea is that we explicitly do all 1-dim degenerations
+    #### (and only those!)
+    #################################################################
+
+    def addloop(self,v):
+        """
+        Add a (horizontal) loop at vertex v.
+        """
+        if self.genus(v) == 0:
+            print "Error! Can't add a loop to a genus 0 component."
+            return self
+        returngraph = deepcopy(self)
+        # create new legs
+        #### How many choices for this are there??
+        #### This should tell us the multiplicities...
+        startleg = returngraph.newleg(v,-1)
+        endleg = returngraph.newleg(v,-1)
+        # add edge
+        returngraph.edges.append((startleg,endleg))
+        # reduce genus
+        returngraph.genera[v] -= 1
+        # clean up
+        returngraph.tidy_up()
+        return returngraph
+
     def gluein(self,v,G):
         """
         Glue LevelGraph G into vertex v of self.
+
+        TODO:
+        * Check if this is legitimate
         """
         newgenera = deepcopy(self.genera)
         newlegs = deepcopy(self.legs)
