@@ -436,13 +436,15 @@ class LevelGraph(stgraph):
         Returns the levelgraph consisting of vertices, edges and all legs on
         vertices (of self) with their original poleorders and the original
         level structure.
+
+        TODO: add checks?
         """
-        newvertices = [self.genera[i] for i in vertices]
+        newvertices = deepcopy([self.genera[i] for i in vertices])
         newlegs = [deepcopy(self.legs[i]) for i in vertices]
         newedges = deepcopy(edges)
         newpoleorders = deepcopy({l : self.orderatleg(l)
                                     for l in flatten(newlegs)})
-        newlevels = [self.levels[i] for i in vertices]
+        newlevels = deepcopy([self.levels[i] for i in vertices])
         return LevelGraph(newvertices,newlegs,newedges,newpoleorders,newlevels)
 
     #################################################################
