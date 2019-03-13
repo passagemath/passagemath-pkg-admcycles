@@ -82,14 +82,8 @@ class LevelGraph(stgraph):
         stgraph.__init__(self,genera,legs,edges)
         self.poleorders = poleorders
         self.levels = levels
-        # the prong orders are stored in a dictionary edge : prong order
-        self.prongs = self.gen_prongs()
-        # maxlevel is named a bit misleading, as it is the LOWEST level
-        # (the max of the absolute values...)
-        self.maxlevel = max([abs(l) for l in self.levels])
-        # legs is a nested list:
-        self.leglist = flatten(self.legs)
         self.k = 1 # in case we want to implement k-differentials
+        self.tidy_up() # initiate some things and make sure all is in order
         self.checkadmissible()
 
     @classmethod
@@ -157,12 +151,18 @@ class LevelGraph(stgraph):
     ####    * renameleg :
     ####            INPUT : oldlegnumber, newlegnumber
     ####            returns : boolean success
+    ####    * is_horizontal :
+    ####            INPUT : edge
+    ####            returns : boolean success
     ####    * renumbervertex :
     ####            INPUT : oldvertexindex, newvertexindex
     ####            returns : boolean success
     ####    * newleg :
     ####            INPUT : vertex, pole order
     ####            returns : number of new leg (~ maxleg + 1)
+    ####    * edgesgoingupfromlevel :
+    ####            INPUT : level
+    ####            returns : list of edges with e[1] on level
     #########################################################
     def levelofvertex(self,v):
         return self.levels[v]
@@ -258,6 +258,17 @@ class LevelGraph(stgraph):
             # clean up
             self.tidy_up()
             return True
+    def is_horizontal(self,e):
+        """
+        Check if edge e is a horizontal edge.
+        """
+        if not (e in self.edges):
+            print ("Warning: " + repr(e) + " is not an edge of this graph!")
+            return False
+        if self.levelofleg(e[0]) == self.levelofleg(e[1]):
+            return True
+        else:
+            return False
     def renumbervertex(self,i,j):
         """
         Switch vertices at place i and j.
@@ -297,6 +308,15 @@ class LevelGraph(stgraph):
         self.poleorders[leg] = p
         self.tidy_up()
         return leg
+    def edgesgoingupfromlevel(self,l):
+        """
+        Return the edges going up from level l.
+
+        This uses that e[0] is not on a lower level than e[1]!
+        (ensured by tidy_up??)
+        """
+        return [e for e in self.edges if self.levelofleg(e[1])==l and
+                                        not self.is_horizontal(e)]
     #########################################################
     #### end interface
     #########################################################
@@ -382,18 +402,6 @@ class LevelGraph(stgraph):
     ### End checks
     #################################################################
 
-    def is_horizontal(self,e):
-        """
-        Check if edge e is a horizontal edge.
-        """
-        if not (e in self.edges):
-            print ("Warning: " + repr(e) + " is not an edge of this graph!")
-            return False
-        if self.levelofleg(e[0]) == self.levelofleg(e[1]):
-            return True
-        else:
-            return False
-
     #################################################################
     ### Cleanup functions
     #################################################################
@@ -420,21 +428,25 @@ class LevelGraph(stgraph):
     def tidy_up(self):
         """
         Make sure everything is in order, in particular:
-        * edges respect markings
-        * maxleg is fine
-        * maxlevel is fine
-        * only poleorders for legs that exist
         * prongs are fine
         * leglist is fine
+        * maxleg is fine
+        * maxlevel is fine
+        * edges respect level structure
+        * only poleorders for legs that exist
         """
-        for e in self.edges:
-            if e[0] > e[1]:
-                e = (e[1],e[0])
-        self.maxleg = max([max(j+[0]) for j in self.legs])
-        self.maxlevel = max([abs(l) for l in self.levels])
-        self.clean_poleorders()
+        # the prong orders are stored in a dictionary edge : prong order
         self.prongs = self.gen_prongs()
+        # legs is a nested list:
         self.leglist = flatten(self.legs)
+        self.maxleg = max([max(j+[0]) for j in self.legs])
+        # maxlevel is named a bit misleading, as it is the LOWEST level
+        # (the max of the absolute values...)
+        self.maxlevel = max([abs(l) for l in self.levels])
+        for i, e in enumerate(self.edges):
+            if self.levelofleg(e[0]) < self.levelofleg(e[1]):
+                self.edges[i] = (e[1],e[0])
+        self.clean_poleorders()
 
     #################################################################
     #### Extract a subgraph
