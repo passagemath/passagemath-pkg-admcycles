@@ -18,6 +18,14 @@ _sage_const_3 = Integer(3); _sage_const_2 = Integer(2); _sage_const_1 = Integer(
 
 from . import DR
 
+# graphics:
+from sage.repl.rich_output.pretty_print import show
+from sage.plot.polygon import polygon2d
+from sage.plot.text import text
+from sage.plot.bezier_path import bezier_path
+from sage.plot.line import line
+from sage.plot.circle import circle
+
 cache_dict = {}
 initialized = True
 g=_sage_const_0 
