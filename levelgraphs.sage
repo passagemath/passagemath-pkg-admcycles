@@ -30,7 +30,7 @@ class LevelGraph(stgraph):
     graph is not stable or the pole orders at separating nodes across levels do
     not add up to -2 or -1 on the same level.
 
-    TODO : Implement check for grc and residues in general...
+    TODO : * Implement check for grc and residues in general...
 
     INPUT:
 
@@ -41,45 +41,47 @@ class LevelGraph(stgraph):
         By convention, legs are unique positive integers.
     edges : list
         List of edges of the graph. Each edge is a 2-tuple of legs.
-    poleorders : list
-        List of order of the zero (+) or pole (-) at each leg. The ith element
-        of the list corresponds to the order at the leg with the marking i+1
-        (because lists start at 0 and the legs are positive integers).
+    poleorders : dictionary
+        Dictionary of the form leg number : poleorder
     levels : list
         List of length m, where the ith entry corresponds to the level of
         vertex i.
         By convention, top level is 0 and levels go down by 1, in particular
         they are NEGATIVE numbers!
 
+    ALTERNATIVELY, the pole orders can be supplied as a list by calling
+    LevelGraph.fromPOlist:
+    poleorders : list
+        List of order of the zero (+) or pole (-) at each leg. The ith element
+        of the list corresponds to the order at the leg with the marking i+1
+        (because lists start at 0 and the legs are positive integers).
+
     EXAMPLES:
 
     Creating a level graph with three components on different levels of genus 1,
     3 and 0. The bottom level has a horizontal node.
 
-    sage: G = LevelGraph([1,3,0],[[1,2],[3,4,5],[6,7,8,9]],[(2,3),(5,6),(7,8)],[2,-2,0,6,-2,0,-1,-1,0],[0,-1,-2]); G
-    [1, 3, 0] [[1, 2], [3, 4, 5], [6, 7, 8, 9]] [(2, 3), (5, 6), (7, 8)] [2, -2, 0, 6, -2, 0, -1, -1, 0] [0, -1, -2]
+    sage: G = LevelGraph.fromPOlist([1,3,0],[[1,2],[3,4,5],[6,7,8,9]],[(2,3),(5,6),(7,8)],[2,-2,0,6,-2,0,-1,-1,0],[-2,-1,0]); G
+    [1, 3, 0] [[1, 2], [3, 4, 5], [6, 7, 8, 9]] [(2, 3), (5, 6), (7, 8)] {1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0} [-2, -1, 0]
 
     We get a warning if the pole orders don't add up on each component:
 
-    sage: G = LevelGraph([1,3,0],[[1,2],[3,4,5],[6,7,8,9]],[(2,3),(5,6),(7,8)],[0,-2,0,10,-2,0,-1,-1,0],[0,-1,-2]); G
+    sage: G = LevelGraph.fromPOlist([1,3,0],[[1,2],[3,4,5],[6,7,8,9]],[(2,3),(5,6),(7,8)],[0,-2,0,10,-2,0,-1,-1,0],[-2,-1,0]); G
     Warning: Component 0 orders add up to -2 but component is of genus 1
     Warning: Illegal orders!
-    [1, 3, 0] [[1, 2], [3, 4, 5], [6, 7, 8, 9]] [(2, 3), (5, 6), (7, 8)] [0, -2, 0, 10, -2, 0, -1, -1, 0] [0, -1, -2]
+    [1, 3, 0] [[1, 2], [3, 4, 5], [6, 7, 8, 9]] [(2, 3), (5, 6), (7, 8)] {1: 0, 2: -2, 3: 0, 4: 10, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0} [-2, -1, 0]
 
     We get a warning if the graph has non-stable components:
 
-    sage: G = LevelGraph([1,3,0,0],[[1,2],[3,4,5],[6,7,8,9],[10]],[(2,3),(5,6),(7,8),(9,10)],[2,-2,0,6,-2,0,-1,-1,0,-2],[0,-1,-2,-3]); G
+    sage: G = LevelGraph.fromPOlist([1,3,0,0],[[1,2],[3,4,5],[6,7,8,9],[10]],[(2,3),(5,6),(7,8),(9,10)],[2,-2,0,6,-2,0,-1,-1,0,-2],[-3,-2,0,-1]); G
     Warning: Component 3 is not stable: g = 0 but only 1 leg(s)!
     Warning: Graph not stable!
-    [1, 3, 0, 0] [[1, 2], [3, 4, 5], [6, 7, 8, 9], [10]] [(2, 3), (5, 6), (7, 8), (9, 10)] [2, -2, 0, 6, -2, 0, -1, -1, 0, -2] [0, -1, -2, -3]
+    [1, 3, 0, 0] [[1, 2], [3, 4, 5], [6, 7, 8, 9], [10]] [(2, 3), (5, 6), (7, 8), (9, 10)] {1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0, 10: -2} [-3, -2, 0, -1]
     """
     def __init__(self,genera,legs,edges,poleorders,levels):
         stgraph.__init__(self,genera,legs,edges)
         self.poleorders = poleorders
         self.levels = levels # what is the best way to encode them??
-        # we sort the pole orders into a dictionary of the form
-        # leg marking : pole order
-        self.orderdict = self.gen_orderdict()
         # the prong orders are stored in a dictionary edge : prong order
         self.prongs = self.gen_prongs()
         # maxlevel is named a bit misleading, as it is the LOWEST level
@@ -87,6 +89,17 @@ class LevelGraph(stgraph):
         self.maxlevel = max([abs(l) for l in self.levels])
         self.k = 1 # in case we want to implement k-differentials
         self.checkadmissible()
+
+    @classmethod
+    def fromPOlist(cls,genera,legs,edges,poleordersaslist,levels):
+        # translate poleorder list to dictionary:
+        sortedlegs = sorted(flatten(legs))
+        if len(sortedlegs) != len(poleordersaslist):
+             raise ValueError("Numbers of legs and pole orders do not agree!"+
+                            " Legs: " + repr(len(sortedlegs)) +
+                            " Pole orders: " + repr(len(poleordersaslist)))
+        poleorderdict = { sortedlegs[i] : poleordersaslist[i] for i in range(len(sortedlegs)) }
+        return LevelGraph(genera,legs,edges,poleorderdict,levels)
 
     def __repr__(self):
         return (repr(self.genera)+ ' ' + repr(self.legs) + ' '
@@ -149,7 +162,7 @@ class LevelGraph(stgraph):
     def levelofleg(self,leg):
         return self.levelofvertex(self.vertex(leg))
     def orderatleg(self,leg):
-        return self.orderdict[leg]
+        return self.poleorders[leg]
     def ordersonvertex(self,v):
         return [self.orderatleg(leg) for leg in self.legs[v]]
     def verticesonlevel(self,level):
@@ -231,9 +244,9 @@ class LevelGraph(stgraph):
                 elif e[1] == l:
                     self.edges[i] = (e[0],lnew)
             # renumber poleorders
-            temp = self.poleorders[l-1]
-            self.poleorders[l-1] = self.poleorders[lnew-1]
-            self.poleorders[lnew-1] = temp
+            temp = self.poleorders[l]
+            self.poleorders[l] = self.poleorders[lnew]
+            self.poleorders[lnew] = temp
             # clean up
             self.tidy_up()
             return True
@@ -273,7 +286,7 @@ class LevelGraph(stgraph):
         """
         leg = self.maxleg + 1
         self.legs[v] += [leg]
-        self.poleorders += [-1]
+        self.poleorders[leg] = -1
         self.tidy_up()
         return leg
     #########################################################
@@ -374,17 +387,18 @@ class LevelGraph(stgraph):
         else:
             return False
 
-    def gen_orderdict(self):
+    def clean_poleorders(self):
         """
-        Generate the dictionary leg label : pole order.
-        To do this, we bring the legs in order and match them up with the
-        (original) list of pole orders.
+        Remove any poleorders that don't belong to legs.
         """
-        sortedlegs = sorted(flatten(self.legs))
-        if len(sortedlegs) != len(self.poleorders):
+        leglist = flatten(self.legs)
+        if len(leglist) != len(self.poleorders):
             raise ValueError("Numbers of legs and pole orders do not agree!"+
-                    " Legs: " + repr(len(sortedlegs)) + " Pole orders: " + repr(len(self.poleorders)))
-        return { sortedlegs[i] : self.poleorders[i] for i in range(len(sortedlegs)) }
+                    " Legs: " + repr(len(leglist)) +
+                    " Pole orders: " + repr(len(self.poleorders)))
+        for l in self.poleorders:
+            if not l in leglist:
+                del self.poleorders[l]
 
     def gen_prongs(self):
         """
@@ -400,7 +414,7 @@ class LevelGraph(stgraph):
         * edges respect markings
         * maxleg is fine
         * maxlevel is fine
-        * orderdict is fine
+        * only poleorders for legs that exist
         * prongs are fine
         """
         for e in self.edges:
@@ -408,8 +422,28 @@ class LevelGraph(stgraph):
                 e = (e[1],e[0])
         self.maxleg = max([max(j+[0]) for j in self.legs])
         self.maxlevel = max([abs(l) for l in self.levels])
-        self.orderdict = self.gen_orderdict()
+        self.clean_poleorders()
         self.prongs = self.gen_prongs()
+
+    #################################################################
+    #### Extract a subgraph
+    #################################################################
+    def extract(self,vertices,edges):
+        """
+        Extract the subgraph of self (as a LevelGraph) consisting of vertices
+        (as list of indices) and edges (as list of edges).
+
+        Returns the levelgraph consisting of vertices, edges and all legs on
+        vertices (of self) with their original poleorders and the original
+        level structure.
+        """
+        newvertices = [self.genera[i] for i in vertices]
+        newlegs = [deepcopy(self.legs[i]) for i in vertices]
+        newedges = deepcopy(edges)
+        newpoleorders = deepcopy({l : self.orderatleg(l)
+                                    for l in flatten(newlegs)})
+        newlevels = [self.levels[i] for i in vertices]
+        return LevelGraph(newvertices,newlegs,newedges,newpoleorders,newlevels)
 
     #################################################################
     #### Squishing ---- i.e. going up
@@ -427,6 +461,8 @@ class LevelGraph(stgraph):
            level that the edge was attached to
          * the one-edge LevelGraph G'
          * a list l consisting of the legs the edge was attached to
+
+        TODO: Squish going up instead of down!
         """
         v = self.vertex(e[0])
         w = self.vertex(e[1])
@@ -479,10 +515,8 @@ class LevelGraph(stgraph):
         newlegs[v].remove(e[0])
         newlegs[v].remove(e[1])
         # remove poleorders
-        # not too happy with this yet :/
-        sortedlegs = sorted(self.orderdict)
-        newpoleorders.pop(sortedlegs.index(e[1]))
-        newpoleorders.pop(sortedlegs.index(e[0]))
+        del newpoleorders[e[1]]
+        del newpoleorders[e[0]]
 
         returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels)
 
