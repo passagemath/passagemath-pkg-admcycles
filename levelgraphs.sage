@@ -538,7 +538,7 @@ class LevelGraph(stgraph):
 
     def squishvertical(self,l,adddata=False):
         """
-        Squish the level l (to the next lower level!) and return the new graph.
+        Squish the level l (and the next lower level!) and return the new graph.
         If addata=True is specified, we additionally return the level graph
         that was removed together with the data needed to glue it back in.
 
@@ -555,8 +555,8 @@ class LevelGraph(stgraph):
          Implementation:
          At the moment, we remember all the edges (ee) that connect level l to
          level l-1. We then create a new LevelGraph with the same data as self,
-         the only difference being that all vertices of level l have now been
-         assigned level l-1. We then remmove all (now horizontal!) edges in ee.
+         the only difference being that all vertices of level l-1 have now been
+         assigned level l. We then remmove all (now horizontal!) edges in ee.
 
          Downside: At the moment we get a warning for each edge in ee, as these
          don't have legal pole orders for being horizontal (so checkedgeorders
@@ -571,7 +571,7 @@ class LevelGraph(stgraph):
 
         print "Squishing levels", l, "and", ll
 
-        vv = self.verticesonlevel(l)
+        vv = self.verticesonlevel(ll)
         # edges that go to next lower level, i.e. will be contracted
         ee = [e for e in self.edgesatlevel(l) if self.levelofleg(e[1]) == ll
                                                 and not self.is_horizontal(e)]
@@ -584,9 +584,9 @@ class LevelGraph(stgraph):
         newpoleorders = deepcopy(self.poleorders)
         newlevels = deepcopy(self.levels)
 
-        # reduce level
+        # raise level
         for v in vv:
-            newlevels[v] = ll
+            newlevels[v] = l
         returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels)
         # contract edges that are now horizontal:
         for e in ee:
