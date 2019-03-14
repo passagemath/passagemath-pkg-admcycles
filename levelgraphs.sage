@@ -112,6 +112,9 @@ class LevelGraph(stgraph):
     ####   (maybe this can be optimised by smart caching later, so only
     ####    these should be used...)
     #### up to now, we have:
+    ####    * vertex : (overloaded from admcycles)
+    ####            INPUT : leg
+    ####            returns : vertex of leg (index of genera)
     ####    * levelofvertex :
     ####            INPUT : index of genera
     ####            returns : level number (negative)
@@ -163,7 +166,15 @@ class LevelGraph(stgraph):
     ####    * edgesgoingupfromlevel :
     ####            INPUT : level
     ####            returns : list of edges with e[1] on level
+    ####    * verticesabove :
+    ####            INPUT : level
+    ####            returns : list of vertices with level > l
+    ####    * edgesabove :
+    ####            INPUT : level
+    ####            returns : list of edges with level of each vertex > l
     #########################################################
+    def vertex(self,leg):
+        return self.legdict[leg]
     def levelofvertex(self,v):
         return self.levels[v]
     def levelofleg(self,leg):
@@ -317,6 +328,24 @@ class LevelGraph(stgraph):
         """
         return [e for e in self.edges if self.levelofleg(e[1])==l and
                                         not self.is_horizontal(e)]
+    def verticesabove(self,l):
+        """
+        Return list of all vertices above level l.
+        """
+        return [v for v in range(len(self.genera)) if self.levelofvertex(v) > l]
+    def edgesabove(self,l):
+        """
+        Return a list of all edges above level l, i.e. start and end vertex
+        have level > l.
+        """
+        return [e for e in self.edges if self.levelofleg(e[0]) > l
+                                        and self.levelofleg(e[1]) > l]
+    def edgesgoingpastlevel(self,l):
+        """
+        Return list of edges that go from above level l to below level l.
+        """
+        return [e for e in self.edges if self.levelofleg(e[0]) > l
+                                        and self.levelofleg(e[1]) < l]
     #########################################################
     #### end interface
     #########################################################
@@ -435,14 +464,18 @@ class LevelGraph(stgraph):
         * edges respect level structure
         * only poleorders for legs that exist
         """
-        # the prong orders are stored in a dictionary edge : prong order
-        self.prongs = self.gen_prongs()
         # legs is a nested list:
         self.leglist = flatten(self.legs)
+        # legs as dictionary
+        self.legdict = { l:v for v in range(len(self.genera))
+                             for l in self.legs[v] }
         self.maxleg = max([max(j+[0]) for j in self.legs])
         # maxlevel is named a bit misleading, as it is the LOWEST level
         # (the max of the absolute values...)
         self.maxlevel = max([abs(l) for l in self.levels])
+        # the prong orders are stored in a dictionary edge : prong order
+        self.prongs = self.gen_prongs()
+        # make sure that e[0] is not of lower level than e[1]
         for i, e in enumerate(self.edges):
             if self.levelofleg(e[0]) < self.levelofleg(e[1]):
                 self.edges[i] = (e[1],e[0])
@@ -621,6 +654,50 @@ class LevelGraph(stgraph):
     #################################################################
     #### end Squishing
     #################################################################
+
+    def connectedcompabovelevel(self,l,adddata=False):
+        """
+        Return the number of connected components of self above level l.
+        Setting adddata=True returns a list [G,ee,ee'] where:
+        * G is a list of the connected components as a list of LevelGraphs
+        * ee is the edges going up from level l
+        * ee' is the edges going by level l (without stopping)
+        """
+        ee = self.edgesgoingupfromlevel(l)
+        # total graph is connected, so if there is only one edge going up,
+        # we are done!
+        if len(ee) == 1:
+            if not adddata:
+                return 1
+            else:
+                return ([self.extract(self.verticesabove(l),self.edgesabove(l))],
+                        ee,self.edgesgoingpastlevel(l))
+        va = self.verticesabove(l)
+        ea = self.edgesabove(l)
+        # construct the "underlying graph" (as a sage graph)
+        G = Graph([va,[(self.vertex(e[0]),self.vertex(e[1]),e) for e in ea]],
+                    format='vertices_and_edges', loops=True, multiedges=True)
+        if not adddata:
+            return G.connected_components_number()
+        else:
+            # reconstruct LevelGraphs from connected components of G:
+            conn_comp = []
+            # note that connected_components gives a list of the vertices of
+            # each connected components
+            for V in G.connected_components():
+                # connected component as (sage) graph:
+                cc_graph = G.subgraph(V)
+                conn_comp += [self.extract(V,cc_graph.edge_labels())]
+            return (conn_comp,ee,self.edgesgoingpastlevel(l))
+
+    def is_inconvenient(self,v):
+        """
+        Check if vertex is inconvenient.
+        * check if there are two seperate edges to the same connected component above (i.e. loop above)
+        * check if this happens for a horizontal friend (i.e. loop through horizontal friend above)
+        * residue condition?
+        """
+        pass
 
     #################################################################
     #### Degenerations ---- i.e. going down
