@@ -457,12 +457,14 @@ class LevelGraph(stgraph):
     def tidy_up(self):
         """
         Make sure everything is in order, in particular:
-        * prongs are fine
         * leglist is fine
+        * legdict is fine
         * maxleg is fine
         * maxlevel is fine
+        * prongs are fine
         * edges respect level structure
         * only poleorders for legs that exist
+        * underlying graph is fine
         """
         # legs is a nested list:
         self.leglist = flatten(self.legs)
@@ -480,6 +482,12 @@ class LevelGraph(stgraph):
             if self.levelofleg(e[0]) < self.levelofleg(e[1]):
                 self.edges[i] = (e[1],e[0])
         self.clean_poleorders()
+        # construct the "underlying graph" (as a sage graph)
+        # the edges are labeled by their "real" name
+        self.underlying_graph = Graph([self.genera,
+                    [(self.vertex(e[0]),self.vertex(e[1]),e)
+                                        for e in self.edges]],
+                    format='vertices_and_edges', loops=True, multiedges=True)
 
     #################################################################
     #### Extract a subgraph
@@ -503,6 +511,12 @@ class LevelGraph(stgraph):
         newlevels = deepcopy([self.levels[i] for i in vertices])
         return LevelGraph(newvertices,newlegs,newedges,newpoleorders,newlevels)
 
+    def levelGraph_from_subgraph(self,G):
+        """
+        Returns the LevelGraph associated to a subgraph of underlying_graph
+        (with the level structure induced by self)
+        """
+        return self.extract(G.vertices(),G.edge_labels())
     #################################################################
     #### Squishing ---- i.e. going up
     #################################################################
@@ -672,11 +686,8 @@ class LevelGraph(stgraph):
             else:
                 return ([self.extract(self.verticesabove(l),self.edgesabove(l))],
                         ee,self.edgesgoingpastlevel(l))
-        va = self.verticesabove(l)
-        ea = self.edgesabove(l)
-        # construct the "underlying graph" (as a sage graph)
-        G = Graph([va,[(self.vertex(e[0]),self.vertex(e[1]),e) for e in ea]],
-                    format='vertices_and_edges', loops=True, multiedges=True)
+        # construct the associated subgraph of underlying_graph
+        G = self.underlying_graph.subgraph(self.verticesabove(l))
         if not adddata:
             return G.connected_components_number()
         else:
@@ -685,9 +696,7 @@ class LevelGraph(stgraph):
             # note that connected_components gives a list of the vertices of
             # each connected components
             for V in G.connected_components():
-                # connected component as (sage) graph:
-                cc_graph = G.subgraph(V)
-                conn_comp += [self.extract(V,cc_graph.edge_labels())]
+                conn_comp += [self.levelGraph_from_subgraph(G.subgraph(V))]
             return (conn_comp,ee,self.edgesgoingpastlevel(l))
 
     def is_inconvenient(self,v):
