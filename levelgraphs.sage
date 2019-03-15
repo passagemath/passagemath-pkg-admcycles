@@ -136,6 +136,9 @@ class LevelGraph(stgraph):
     ####    * legsatvertex :
     ####            INPUT : index of genera
     ####            returns : list of legs
+    ####    * simplepolesatvertex :
+    ####            INPUT : index of genera
+    ####            returns : list of legs with pole order -1
     ####    * genus :
     ####            INPUT : index of genera
     ####            returns : genus
@@ -189,6 +192,8 @@ class LevelGraph(stgraph):
         return [e for e in self.edges if self.vertex(e[0]) == v]
     def legsatvertex(self,v):
         return self.legs[v]
+    def simplepolesatvertex(self,v):
+        return [l for l in self.legsatvertex(v) if self.orderatleg(l) == -1]
     def genus(self,v=None):
         """
         Return the genus of vertex v.
@@ -695,18 +700,24 @@ class LevelGraph(stgraph):
             conn_comp = []
             # note that connected_components gives a list of the vertices of
             # each connected components
-            for V in G.connected_components():
-                conn_comp += [self.levelGraph_from_subgraph(G.subgraph(V))]
+            for c in G.connected_components_subgraphs():
+                conn_comp += [self.levelGraph_from_subgraph(c)]
             return (conn_comp,ee,self.edgesgoingpastlevel(l))
 
-    def is_inconvenient(self,v):
+    def is_inconvenient_vertex(self,v):
         """
-        Check if vertex is inconvenient.
-        * check if there are two seperate edges to the same connected component above (i.e. loop above)
-        * check if this happens for a horizontal friend (i.e. loop through horizontal friend above)
-        * residue condition?
+        Check if vertex is inconvenient, i.e.
+        * g=0
+        * there are no two seperate edges to the same connected component above (i.e. loop above)
+        Return boolean
         """
-        pass
+        # inconvenient vertices are of genus 0 and have no simple poles.
+        if self.genus(v) > 0 or len(self.simplepolesatvertex(v)) > 0:
+            return False
+        l = self.levelofvertex(v)
+        ### TODO!!!
+        # self.underlying_graph.connected_component_containing_vertex(v)
+        #                 if self.levelofvertex(w) >= l]
 
     #################################################################
     #### Degenerations ---- i.e. going down
