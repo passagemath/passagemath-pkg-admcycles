@@ -760,3 +760,27 @@ class LevelGraph(stgraph):
         newedges = deepcopy(self.edges)
         newpoleorders = deepcopy(self.poleorders)
         newlevels = deepcopy(self.levels)
+
+    #################################################################
+    #### Plotting
+    #################################################################
+    def plot_obj(self): # overloaded from admcycles
+        """
+        Return a sage graphics object generated from a sage graph.
+
+        TODO: Some things that are still ugly:
+        * currently the vertices have labels (index,genus)
+        * loops are vertical not horizontal
+        """
+        # Create the underlying graph with vertex label genus and edge label prong order.
+        G = Graph([self.genera,
+                    [(self.vertex(e[0]),self.vertex(e[1]),self.prong(e))
+                                        for e in self.edges]],
+                    format='vertices_and_edges', loops=True, multiedges=True)
+        # unfortunately, sage insists of displaying the vertex name (index)
+        # and not only the label (genus), so we display both...
+        G.relabel(list(enumerate(self.genera)))
+        h={l:[(v,self.genus(v)) for v in self.verticesonlevel(l)]
+                                for l in self.levels}
+        return G.plot(edge_labels=True, vertex_size=1000,
+                    heights=h, layout='ranked')
