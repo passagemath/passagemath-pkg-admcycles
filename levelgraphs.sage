@@ -1,8 +1,9 @@
 #!  /usr/local/bin/sage
 
 ##### TODO:
-## * split horizontal
+## * isomorphisms
 ## * split vertical
+## * split genus 1 (2 horitzontal/vertical edges)
 ## * residue space
 #####
 
@@ -535,14 +536,16 @@ class LevelGraph(stgraph):
         """
         Squish the horizontal edge e and return the new graph.
         If adddata=True is specified, we additionally return the level graph
-        that was removed together with the data needed to glue it back in.
+        that was removed together with the data needed to glue it back in,
+        i.e. such that composition with splithorizontal is the identity.
 
-        More precisely: return a tuple (G,v,G',l) consisting of
+        More precisely: return a tuple (G,(v,dl,lg,loop)) consisting of
          * the contracted LevelGraph G
-         * a list v of tuples consisting of the number of the vertex and its
-           level that the edge was attached to
-         * the one-edge LevelGraph G'
-         * a list l consisting of the legs the edge was attached to
+         * the "remaining" vertex v
+         * a dictionary dl remembering how the legs were split between the
+            original vertices
+         * a list lg consisting of the genera of the original vertices
+         * a boolean loop
         """
         v = self.vertex(e[0])
         w = self.vertex(e[1])
@@ -550,19 +553,16 @@ class LevelGraph(stgraph):
         # generate extra data
         if adddata:
             if v == w:
-                vert = deepcopy([(v,self.levelofvertex(v))])
-                levels = [deepcopy(self.levelofvertex(v))]
-                legs = deepcopy([[e[0],e[1]]])
+                loop = True
+                lg = [self.genus(v)]
             else:
-                vert = deepcopy([(v,self.levelofvertex(v)),
-                                (w,self.levelofvertex(w))])
-                levels = deepcopy([self.levelofvertex(v),self.levelofvertex(w)])
-                legs = deepcopy([[e[0]],[e[1]]])
-            edgegraph = LevelGraph([self.genus(v) for (v,l) in vert],
-                                legs,[deepcopy(e)],
-                                deepcopy([self.orderatleg(e[0]),self.orderatleg(e[1])]),
-                                levels)
-            extradata = (vert,edgegraph,deepcopy([e[0],e[1]]))
+                loop = False
+                lg = [self.genus(v),self.genus(w)]
+            dl = dict([(l,0) for l in self.legsatvertex(v)] +
+                      [(l,1) for l in self.legsatvertex(w)])
+            del dl[e[0]]
+            del dl[e[1]]
+            extradata = (v,dl,lg,loop)
 
         if not self.is_horizontal(e):
             print ("Warning: " + repr(e) + " is not a horizontal edge -- Not contracting.")
@@ -770,18 +770,20 @@ class LevelGraph(stgraph):
     def is_illegal_edge(self,e):
         """
         Check if edge is illegal, i.e. if
-        * e is horizontal and
+        * e is horizontal (not loop) and
         * there no simple loop over e
         Return boolean
         """
-        if not self.is_horizontal(e):
+        if not self.is_horizontal(e) or (e[0] == e[1]):
             return False
         # check if there is a simple loop above e, i.e. if the subgraph
         # above e is still connected after e is removed (e is not a bridge)
         l = self.levelofleg(e[0])
         # note that verticesabove checks for >l
         abovegraph = self.underlying_graph.subgraph(self.verticesabove(l-1))
-        return abovegraph.is_cut_edge(e)
+        # edges are encoded by (self.vertex(e[0]),self.vertex(e[1]),e) in
+        # underlying_graph!
+        return abovegraph.is_cut_edge((self.vertex(e[0]),self.vertex(e[1]),e))
         # True = e is a cut-edge, i.e. connected components increase when removing e, i.e. no loop above, i.e. illegal
 
     def is_legal(self):
@@ -791,9 +793,11 @@ class LevelGraph(stgraph):
         """
         for v in self.genera:
             if self.is_illegal_vertex(v):
+                print "Vertex", v, "is illegal!"
                 return False
         for e in self.edges:
             if self.is_illegal_edge(e):
+                print "Edge", e, "is illegal!"
                 return False
         return True
 
@@ -825,6 +829,49 @@ class LevelGraph(stgraph):
         # clean up
         returngraph.tidy_up()
         return returngraph
+
+    def splithorizontal(self,v,dl,lg=[0,0]):
+        """
+        Split the node v horizontally.
+        If genus(v)=g > 0, lg should be a list [g_1,g_2] with g_1 + g_2 = g.
+        dl should be a dictionary {leg:component} where the component is
+        0 for the left vertex and 1 for the right vertex for all the legs at v.
+
+        Returns the new graph or a copy of self if there was a problem.
+        """
+        # check input:
+        if sum(lg) != self.genus(v):
+            print "Illegal splitting of genus!", lg, self.genus(v)
+            return deepcopy(self)
+        if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
+                    not all(dl[k] in [0,1] for k in dl)):
+            print "Illegal dictionary of legs:", dl
+            return deepcopy(self)
+        newgenera = deepcopy(self.genera)
+        newlegs = deepcopy(self.legs)
+        newedges = deepcopy(self.edges)
+        newpoleorders = deepcopy(self.poleorders)
+        newlevels = deepcopy(self.levels)
+        # new node and level
+        newgenera.append(lg[1])
+        newlevels.append(self.levelofvertex(v))
+        # adjust genus
+        newgenera[v] = lg[0]
+        # split legs
+        newlegs[v] = [l for l in dl if dl[l] == 0]
+        newlegs.append([l for l in dl if dl[l] == 1])
+        returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels)
+        # add horizontal edge
+        e0 = returngraph.newleg(v,-1)
+        e1 = returngraph.newleg(-1,-1) # last entry
+        returngraph.edges.append((e0,e1))
+        returngraph.tidy_up()
+        # check if this was legal!
+        if returngraph.is_legal():
+            return returngraph
+        else:
+            print "Illegal split attempted!"
+            return deepcopy(self)
 
     def gluein(self,v,G):
         """
