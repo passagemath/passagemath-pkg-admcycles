@@ -1,7 +1,6 @@
 #!  /usr/local/bin/sage
 
 ##### TODO:
-## * squish vertical
 ## * split horizontal
 ## * split vertical
 ## * residue space
@@ -189,7 +188,8 @@ class LevelGraph(stgraph):
     def verticesonlevel(self,level):
         return [v for v in range(self.numvert()) if self.levelofvertex(v) == level]
     def edgesatvertex(self,v):
-        return [e for e in self.edges if self.vertex(e[0]) == v]
+        return [e for e in self.edges if self.vertex(e[0]) == v or
+                                        self.vertex(e[1]) == v]
     def legsatvertex(self,v):
         return self.legs[v]
     def simplepolesatvertex(self,v):
@@ -203,6 +203,11 @@ class LevelGraph(stgraph):
             return self.g() # from admcycles
         else:
             return self.genera[v]
+    def codim(self):
+        """
+        Return the codim = No. of levels of self.
+        """
+        return len(set(self.levels))
     def edgesatlevel(self,level):
         """
         Return list of edges with at least one node at level.
@@ -674,6 +679,10 @@ class LevelGraph(stgraph):
     #### end Squishing
     #################################################################
 
+    #################################################################
+    #### Check Residue condition (via inconvenient vertices/edges)
+    #################################################################
+
     def connectedcompabovelevel(self,l,adddata=False):
         """
         Return the number of connected components of self above level l.
@@ -704,20 +713,89 @@ class LevelGraph(stgraph):
                 conn_comp += [self.levelGraph_from_subgraph(c)]
             return (conn_comp,ee,self.edgesgoingpastlevel(l))
 
-    def is_inconvenient_vertex(self,v):
+    def is_inconcenient_vertex(self,v):
         """
         Check if vertex is inconvenient, i.e.
-        * g=0
-        * there are no two seperate edges to the same connected component above (i.e. loop above)
+        * g = 0
+        * no simple poles
+        * there exists a pole order m_i such that m_i > sum(m_j)-p-1
         Return boolean
         """
         # inconvenient vertices are of genus 0 and have no simple poles.
         if self.genus(v) > 0 or len(self.simplepolesatvertex(v)) > 0:
             return False
+        # check inequality
+        ll = self.legsatvertex(v)
+        poles = [l for l in ll if self.orderatleg(l) < 0]
+        polesum = sum([-self.orderatleg(l) for l in poles])
+        p = len(poles)
+        for l in ll:
+            if self.orderatleg(l) > polesum - p - 1:
+                return True
+        return False
+
+    def is_illegal_vertex(self,v):
+        """
+        Check if vertex is inconvenient and is not redeemed, i.e.
+        * v is inconvenient
+        * there are no two seperate edges to the same connected component above (i.e. loop above)
+        Return boolean
+        """
+        if not self.is_inconcenient_vertex(v):
+            return False
         l = self.levelofvertex(v)
-        ### TODO!!!
-        # self.underlying_graph.connected_component_containing_vertex(v)
-        #                 if self.levelofvertex(w) >= l]
+        # edges not going down from v:
+        ee = [e for e in self.edgesatvertex(v) if self.levelofleg(e[0]) >= l
+                                                and self.levelofleg(e[1]) >= l]
+        # legal inconvenient vertices need at least two edges not going down
+        if len(ee) < 1:
+            return True
+        # check if v has two edges into one connected component that lies above,
+        # i.e. if v can be redeemed:
+        abovegraph = self.underlying_graph.subgraph(self.verticesabove(l)+[v])
+        cc = self.underlying_graph.subgraph([w
+                for w in abovegraph.connected_component_containing_vertex(v)
+                        if self.levelofvertex(w) >= l])
+        cc.delete_vertex(v)
+        conn_comp = cc.connected_components_subgraphs()
+        for G in conn_comp:
+            # edges from v to G:
+            eeG = [e for e in ee if (self.vertex(e[0]) in G.vertices())
+                            or (self.vertex(e[1]) in G.vertices())]
+            if len(eeG) > 1:
+                # redeemed :-)
+                return False
+        return True
+
+    def is_illegal_edge(self,e):
+        """
+        Check if edge is illegal, i.e. if
+        * e is horizontal and
+        * there no simple loop over e
+        Return boolean
+        """
+        if not self.is_horizontal(e):
+            return False
+        # check if there is a simple loop above e, i.e. if the subgraph
+        # above e is still connected after e is removed (e is not a bridge)
+        l = self.levelofleg(e[0])
+        # note that verticesabove checks for >l
+        abovegraph = self.underlying_graph.subgraph(self.verticesabove(l-1))
+        return abovegraph.is_cut_edge(e)
+        # True = e is a cut-edge, i.e. connected components increase when removing e, i.e. no loop above, i.e. illegal
+
+    def is_legal(self):
+        """
+        Check if self has illegal vertices or edges.
+        Return boolean
+        """
+        for v in self.genera:
+            if self.is_illegal_vertex(v):
+                return False
+        for e in self.edges:
+            if self.is_illegal_edge(e):
+                return False
+        return True
 
     #################################################################
     #### Degenerations ---- i.e. going down
@@ -769,10 +847,11 @@ class LevelGraph(stgraph):
         Return a sage graphics object generated from a sage graph.
 
         TODO: Some things that are still ugly:
+        * No legs!!
         * currently the vertices have labels (index,genus)
         * loops are vertical not horizontal
         """
-        # Create the underlying graph with vertex label genus and edge label prong order.
+        # Create the underlying graph with edge label prong order.
         G = Graph([self.genera,
                     [(self.vertex(e[0]),self.vertex(e[1]),self.prong(e))
                                         for e in self.edges]],
