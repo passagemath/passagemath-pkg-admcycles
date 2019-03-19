@@ -1,9 +1,8 @@
 #!  /usr/local/bin/sage
 
 ##### TODO:
-## * isomorphisms
 ## * split vertical
-## * split genus 1 (2 horitzontal/vertical edges)
+## * split genus 1 (2 vertical edges)
 ## * residue space
 #####
 
@@ -105,6 +104,10 @@ class LevelGraph(stgraph):
         return (repr(self.genera)+ ' ' + repr(self.legs) + ' '
                 + repr(self.edges) + ' ' + repr(self.poleorders) + ' '
                 + repr(self.levels))
+    def __eq__(self,other):
+        if not isinstance(other,LevelGraph):
+            return False
+        return (self.genera==other.genera) and (self.levels == other.levels) and (self.legs == other.legs) and (self.edges==other.edges) and (self.poleorders == other.poleorders)
 
     ##########################################################
     #### Interface:
@@ -238,15 +241,14 @@ class LevelGraph(stgraph):
         Con tidy: * we "see" where we came from
                   * easier to undo/glue back in after cutting
         """
-        sortedlevels = sorted(self.levels)
         try:
-            llindex = sortedlevels.index(l) - 1
+            llindex = self.sortedlevels.index(l) - 1
         except ValueError:
             return False
         if llindex == -1:
             return False
         else:
-            return sortedlevels[llindex]
+            return self.sortedlevels[llindex]
     def renameleg(self,l,lnew):
         """
         Replace leg l by lnew.
@@ -468,6 +470,7 @@ class LevelGraph(stgraph):
     def tidy_up(self):
         """
         Make sure everything is in order, in particular:
+        * sortedlevels is fine
         * leglist is fine
         * legdict is fine
         * maxleg is fine
@@ -477,6 +480,7 @@ class LevelGraph(stgraph):
         * only poleorders for legs that exist
         * underlying graph is fine
         """
+        self.sortedlevels = sorted(self.levels)
         # legs is a nested list:
         self.leglist = flatten(self.legs)
         # legs as dictionary
@@ -678,6 +682,73 @@ class LevelGraph(stgraph):
     #################################################################
     #### end Squishing
     #################################################################
+
+    #################################################################
+    #### Isomorphisms
+    #################################################################
+    def invariant(self): # overloaded from admcycles
+        """
+        Compute a bunch of invariants (as a quick check for not isommorphic).
+        Up to now we have:
+        * sorted list of genera (by level)
+        * number of edges
+        * number of levels
+        * names and pole orders of marked points
+        * sorted list of pole orders
+        """
+        return ([sorted(self.verticesonlevel(l)) for l in self.levels],
+                len(self.edges),
+                self.codim(),
+                [(l,self.orderatleg(l)) for l in sorted(self.list_markings())],
+                sorted([self.orderatleg(l) for l in self.leglist]))
+
+    def genisom_preserves_levels(self,other,dV):
+        """
+        Check if a "vertex isomorphism" preserves the (relative) level structure
+        """
+        return all([self.sortedlevels.index(self.levelofvertex(sv))
+                    == other.sortedlevels.index(other.levelofvertex(ov))
+                        for sv,ov in dV.items()])
+
+    def legisom_preserves_poleorders(self,other,dL):
+        """
+        Check if a "leg isomorphism" preserves pole orders.
+        """
+        return all([self.orderatleg(sl)==other.orderatleg(ol)
+                    for sl,ol in dL.items()])
+
+    def leveliso(self,other,dV):
+        """
+        Give a dictionary translating the levels of self to other in accordance
+        with the dictionary of vertices dV.
+        """
+        return {l : other.levelofvertex(dV[self.verticesonlevel(l)[0]])
+                    for l in self.levels}
+
+    def is_isomorphic(self,other,adddata=False):
+        """
+        Check if self is isomorphic to other.
+        Return boolean + list of isomorphisms if adddata=True.
+
+        Note that our isomorphisms are stgraph isomorphisms plus a dictionary
+        translating the level structure of self into that of other.
+
+        At the moment we use admcycles.GraphIsom and check which of these
+        preserve the LevelGraph structure (using the above invariants, though!)
+        Probably it would be much faster to reimplement this for LevelGraphs
+        as it seems quite redundant as is...
+        """
+        isoms = admcycles.GraphIsom(self,other)
+        # check if the stable graph isomorphisms preserve level structure
+        # GraphIsoms consist of a tuple (dV,dL), where dV is a dictionary
+        # translating the vertices and dL is one for the legs.
+        levelisoms = [[dV,dL,self.leveliso(other,dV)] for [dV,dL] in isoms
+                            if self.genisom_preserves_levels(other,dV)
+                            and self.legisom_preserves_poleorders(other,dL)]
+        if adddata:
+            return (levelisoms != [], levelisoms)
+        else:
+            return (levelisoms != [])
 
     #################################################################
     #### Check Residue condition (via inconvenient vertices/edges)
