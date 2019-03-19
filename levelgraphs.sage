@@ -1,9 +1,8 @@
 #!  /usr/local/bin/sage
 
 ##### TODO:
-## * split vertical
-## * split genus 1 (2 vertical edges)
-## * residue space
+## * residue space ??
+## * algorithm for stratum!!
 #####
 
 from admcycles import *
