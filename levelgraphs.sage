@@ -121,7 +121,7 @@ class LevelGraph(stgraph):
     ####    * levelofleg :
     ####            INPUT : leg label (given as positive integer)
     ####            returns : level number (negative)
-    ####    * orderofleg :
+    ####    * orderatleg :
     ####            INPUT : leg label (given as positive integer)
     ####            returns : poleorder (integer)
     ####    * ordersonvertex :
@@ -142,6 +142,8 @@ class LevelGraph(stgraph):
     ####    * genus :
     ####            INPUT : index of genera
     ####            returns : genus
+    ####    * codim :
+    ####            returns : codimension
     ####    * edgesatlevel :
     ####            INPUT : level number (negative)
     ####            returns : list of edges with at least one node at that level (or horizontal)
@@ -175,6 +177,10 @@ class LevelGraph(stgraph):
     ####    * edgesabove :
     ####            INPUT : level
     ####            returns : list of edges with level of each vertex > l
+    ####    * edgesgoingpastlevel :
+    ####            INPUT : level
+    ####            returns : list of edges with start level > l and
+    ####                      end level < l
     #########################################################
     def vertex(self,leg):
         return self.legdict[leg]
@@ -376,7 +382,7 @@ class LevelGraph(stgraph):
         if not self.checkorders():
             print "Warning: Illegal orders!"
             admissible = False
-        if not self.isstable():
+        if not self.is_stable():
             print "Warning: Graph not stable!"
             admissible = False
         if not self.checkedgeorders():
@@ -396,7 +402,7 @@ class LevelGraph(stgraph):
                 return False
         return True
 
-    def isstable(self):
+    def is_stable(self):
         """
         Check if graph is stable.
         """
@@ -782,7 +788,7 @@ class LevelGraph(stgraph):
                 conn_comp += [self.levelGraph_from_subgraph(c)]
             return (conn_comp,ee,self.edgesgoingpastlevel(l))
 
-    def is_inconcenient_vertex(self,v):
+    def is_inconvenient_vertex(self,v):
         """
         Check if vertex is inconvenient, i.e.
         * g = 0
@@ -810,7 +816,7 @@ class LevelGraph(stgraph):
         * there are no two seperate edges to the same connected component above (i.e. loop above)
         Return boolean
         """
-        if not self.is_inconcenient_vertex(v):
+        if not self.is_inconvenient_vertex(v):
             return False
         l = self.levelofvertex(v)
         # edges not going down from v:
