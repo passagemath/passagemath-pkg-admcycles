@@ -638,8 +638,6 @@ class LevelGraph(stgraph):
          Downside: At the moment we get a warning for each edge in ee, as these
          don't have legal pole orders for being horizontal (so checkedgeorders
          complains each time the constructor is called :/).
-
-        TODO: Squish going up instead of down!
         """
         ll = self.nextlowerlevel(l)
         if ll == False:
