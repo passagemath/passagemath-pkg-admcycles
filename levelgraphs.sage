@@ -201,7 +201,7 @@ class LevelGraph(stgraph):
     def genus(self,v=None):
         """
         Return the genus of vertex v.
-        If v=None, return genus of the complete LevelGraph.
+        If v==None, return genus of the complete LevelGraph.
         """
         if v == None:
             return self.g() # from admcycles
