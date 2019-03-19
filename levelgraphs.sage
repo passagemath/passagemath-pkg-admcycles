@@ -209,9 +209,10 @@ class LevelGraph(stgraph):
             return self.genera[v]
     def codim(self):
         """
-        Return the codim = No. of levels of self.
+        Return the codim = No. of levels of self + horizontal edges.
         """
-        return len(set(self.levels))
+        return (len(set(self.levels)) - 1
+                    + len([e for e in self.edges if self.is_horizontal(e)]))
     def edgesatlevel(self,level):
         """
         Return list of edges with at least one node at level.
