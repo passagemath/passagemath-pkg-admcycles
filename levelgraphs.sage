@@ -944,18 +944,124 @@ class LevelGraph(stgraph):
             print "Illegal split attempted!"
             return deepcopy(self)
 
-    def gluein(self,v,G):
+    def splitvertical(self,v,dl,lp=[0,-2],lg=[0,0]):
         """
-        Glue LevelGraph G into vertex v of self.
+        Split the node v vertically (with one edge!).
+        If genus(v)=g > 0, lg should be a list [g_1,g_2] with g_1 + g_2 = g.
+        lp should be a list of poleorders for the new edge.
+        dl should be a dictionary {leg:component} where the component is
+        0 for the top vertex and 1 for the bottom vertex for all the legs at v.
 
-        TODO:
-        * Check if this is legitimate
+        Returns the new graph or a copy of self if there was a problem.
         """
+        # check input:
+        if sum(lg) != self.genus(v):
+            print "Illegal splitting of genus!", lg, self.genus(v)
+            return deepcopy(self)
+        if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
+                    not all(dl[k] in [0,1] for k in dl)):
+            print "Illegal dictionary of legs:", dl
+            return deepcopy(self)
+        if sum(lp) != -2 or (
+                (sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0]
+                    != self.k*(2*lg[0]-2)) or
+                (sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[1]
+                    != self.k*(2*lg[1]-2))
+                ):
+            print "Illegal poleorders for new edge:", lp
+            return deepcopy(self)
         newgenera = deepcopy(self.genera)
         newlegs = deepcopy(self.legs)
         newedges = deepcopy(self.edges)
         newpoleorders = deepcopy(self.poleorders)
         newlevels = deepcopy(self.levels)
+        # new node and adjust genus:
+        newgenera[v] = lg[0]
+        newgenera.append(lg[1])
+        # split legs
+        newlegs[v] = [l for l in dl if dl[l] == 0]
+        newlegs.append([l for l in dl if dl[l] == 1])
+        # adjust levels: insert new level below current and move all
+        # lower levels down by 1
+        l = self.levelofvertex(v)
+        for i,lev in enumerate(newlevels):
+            if lev < l:
+                newlevels[i] -= 1
+        newlevels.append(l-1)
+
+        returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels)
+        # add vertical edge
+        e0 = returngraph.newleg(v,lp[0])
+        e1 = returngraph.newleg(-1,lp[1]) # last entry
+        returngraph.edges.append((e0,e1))
+        returngraph.tidy_up()
+        # check if this was legal!
+        if returngraph.is_legal():
+            return returngraph
+        else:
+            print "Illegal split attempted!"
+            return deepcopy(self)
+
+    def splitverticalloop(self,v,dl,lp=[[0,-2],[0,-2]],lg=[0,0]):
+        """
+        Split the node v as a vertical banana (with two edges!).
+        If genus(v)=g > 0, lg should be a list [g_1,g_2] with g_1 + g_2 = g-1.
+        lp should be a list of poleorders for the new edges.
+        dl should be a dictionary {leg:component} where the component is
+        0 for the top vertex and 1 for the bottom vertex for all the legs at v.
+
+        Returns the new graph or a copy of self if there was a problem.
+        """
+        # check input:
+        if sum(lg) != self.genus(v)-1:
+            print "Illegal splitting of genus!", lg, self.genus(v)
+            return deepcopy(self)
+        if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
+                    not all(dl[k] in [0,1] for k in dl)):
+            print "Illegal dictionary of legs:", dl
+            return deepcopy(self)
+        if sum(lp[0]) != -2 or sum(lp[1]) != -2 or (
+                (sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0][0] + lp[1][0]
+                    != self.k*(2*lg[0]-2)) or
+                (sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[0][1] + lp[1][1]
+                    != self.k*(2*lg[1]-2))
+                ):
+            print "Illegal poleorders for new edges:", lp
+            return deepcopy(self)
+        newgenera = deepcopy(self.genera)
+        newlegs = deepcopy(self.legs)
+        newedges = deepcopy(self.edges)
+        newpoleorders = deepcopy(self.poleorders)
+        newlevels = deepcopy(self.levels)
+        # new node and adjust genus:
+        newgenera[v] = lg[0]
+        newgenera.append(lg[1])
+        # split legs
+        newlegs[v] = [l for l in dl if dl[l] == 0]
+        newlegs.append([l for l in dl if dl[l] == 1])
+        # adjust levels: insert new level below current and move all
+        # lower levels down by 1
+        l = self.levelofvertex(v)
+        for i,lev in enumerate(newlevels):
+            if lev < l:
+                newlevels[i] -= 1
+        newlevels.append(l-1)
+
+        returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels)
+        # add vertical edges
+        e0 = returngraph.newleg(v,lp[0][0])
+        e1 = returngraph.newleg(-1,lp[0][1]) # last entry
+        returngraph.edges.append((e0,e1))
+        e0 = returngraph.newleg(v,lp[1][0])
+        e1 = returngraph.newleg(-1,lp[1][1]) # last entry
+        returngraph.edges.append((e0,e1))
+        returngraph.tidy_up()
+        # check if this was legal!
+        if returngraph.is_legal():
+            return returngraph
+        else:
+            print "Illegal split attempted!"
+            return deepcopy(self)
 
     #################################################################
     #### Plotting
