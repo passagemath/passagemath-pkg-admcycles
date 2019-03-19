@@ -28,8 +28,6 @@ class LevelGraph(stgraph):
     graph is not stable or the pole orders at separating nodes across levels do
     not add up to -2 or -1 on the same level.
 
-    TODO : * Implement check for grc and residues in general...
-
     INPUT:
 
     genera : list
