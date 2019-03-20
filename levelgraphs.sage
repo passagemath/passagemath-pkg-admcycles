@@ -45,6 +45,8 @@ class LevelGraph(stgraph):
         vertex i.
         By convention, top level is 0 and levels go down by 1, in particular
         they are NEGATIVE numbers!
+    quiet : optional boolean (default = False)
+        Suppresses most error messages.
 
     ALTERNATIVELY, the pole orders can be supplied as a list by calling
     LevelGraph.fromPOlist:
@@ -75,16 +77,16 @@ class LevelGraph(stgraph):
     Warning: Graph not stable!
     [1, 3, 0, 0] [[1, 2], [3, 4, 5], [6, 7, 8, 9], [10]] [(2, 3), (5, 6), (7, 8), (9, 10)] {1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0, 10: -2} [-3, -2, 0, -1]
     """
-    def __init__(self,genera,legs,edges,poleorders,levels):
+    def __init__(self,genera,legs,edges,poleorders,levels,quiet=False):
         stgraph.__init__(self,genera,legs,edges)
         self.poleorders = poleorders
         self.levels = levels
         self.k = 1 # in case we want to implement k-differentials
         self.tidy_up() # initiate some things and make sure all is in order
-        self.checkadmissible()
+        self.checkadmissible(quiet)
 
     @classmethod
-    def fromPOlist(cls,genera,legs,edges,poleordersaslist,levels):
+    def fromPOlist(cls,genera,legs,edges,poleordersaslist,levels,quiet=False):
         """
         This gives a LevelGraph where the poleorders are given as a list, not
         directly as a dictionary.
@@ -96,7 +98,7 @@ class LevelGraph(stgraph):
                             " Legs: " + repr(len(sortedlegs)) +
                             " Pole orders: " + repr(len(poleordersaslist)))
         poleorderdict = { sortedlegs[i] : poleordersaslist[i] for i in range(len(sortedlegs)) }
-        return cls(genera,legs,edges,poleorderdict,levels)
+        return cls(genera,legs,edges,poleorderdict,levels,quiet)
 
     def __repr__(self):
         return (repr(self.genera)+ ' ' + repr(self.legs) + ' '
@@ -392,7 +394,7 @@ class LevelGraph(stgraph):
     #########################################################
     #### Checks
     #########################################################
-    def checkadmissible(self):
+    def checkadmissible(self,quiet=False):
         """
         Run all kinds of checks on the level graph. Currently:
          * Check if orders on each komponent add up to k*(2g-2)
@@ -401,49 +403,55 @@ class LevelGraph(stgraph):
          * Check if orders respect level crossing
         """
         admissible = True
-        if not self.checkorders():
-            print "Warning: Illegal orders!"
+        if not self.checkorders(quiet):
+            if not quiet:
+                print "Warning: Illegal orders!"
             admissible = False
-        if not self.is_stable():
-            print "Warning: Graph not stable!"
+        if not self.is_stable(quiet):
+            if not quiet:
+                print "Warning: Graph not stable!"
             admissible = False
-        if not self.checkedgeorders():
-            print "Warning: Illegal orders at a node!"
+        if not self.checkedgeorders(quiet):
+            if not quiet:
+                print "Warning: Illegal orders at a node!"
             admissible = False
         return admissible
 
-    def checkorders(self):
+    def checkorders(self,quiet=False):
         """
         Check if the orders add up to k*(2g-2) on each component.
         """
         for v, g in enumerate(self.genera):
             if sum(self.ordersonvertex(v)) != self.k*(2*g-2):
-                print ("Warning: Component " + repr(v) + " orders add up to " +
+                if not quiet:
+                    print ("Warning: Component " + repr(v) + " orders add up to " +
                         repr(sum(self.ordersonvertex(v))) +
                         " but component is of genus " + repr(g))
                 return False
         return True
 
-    def is_stable(self):
+    def is_stable(self,quiet=False):
         """
         Check if graph is stable.
         """
         # total graph:
         e = 2*self.genus() - 2 + len(self.leglist)
         if e < 0:
-            print ("Warning: Total graph not stable! 2g-2+n = " + repr(e))
+            if not quiet:
+                print ("Warning: Total graph not stable! 2g-2+n = " + repr(e))
             return False
 
         # components:
         for v in range(self.numvert()):
             if 3*self.genus(v) - 3 + len(self.legsatvertex(v)) < 0:
-                print("Warning: Component " + repr(v) + " is not stable: g = "
+                if not quiet:
+                    print("Warning: Component " + repr(v) + " is not stable: g = "
                         + repr(self.genus(v)) + " but only "
                         + repr(len(self.legsatvertex(v))) + " leg(s)!")
                 return False
         return True
 
-    def checkedgeorders(self):
+    def checkedgeorders(self,quiet=False):
         """
         Check that the orders at nodes (i.e. edges) sum to -1 and that lower
         level has lower order.
@@ -451,17 +459,20 @@ class LevelGraph(stgraph):
         for e in self.edges:
             orders = self.orderatleg(e[0]) + self.orderatleg(e[1])
             if orders != -2:
-                print ("Warning: Orders at edge " + repr(e) + " add up to " +
+                if not quiet:
+                    print ("Warning: Orders at edge " + repr(e) + " add up to " +
                         repr(orders) + " instead of -2!")
                 return False
             # if the pole order at e[0] is > the poleorder at e[1], e[0] should be on a higher level than e[1]
             if self.orderatleg(e[0]) > self.orderatleg(e[1]) and self.levelofleg(e[0]) <= self.levelofleg(e[1]):
-                print ("Warning: Orders at edge " + repr(e) +
+                if not quiet:
+                    print ("Warning: Orders at edge " + repr(e) +
                         " do not respect level crossing!")
                 return False
             # dual check
             if self.orderatleg(e[1]) > self.orderatleg(e[0]) and self.levelofleg(e[1]) <= self.levelofleg(e[0]):
-                print ("Warning: Orders at edge " + repr(e) +
+                if not quiet:
+                    print ("Warning: Orders at edge " + repr(e) +
                         " do not respect level crossing!")
                 return False
         return True
@@ -635,7 +646,7 @@ class LevelGraph(stgraph):
         else:
             return returngraph
 
-    def squish_vertical(self,l,adddata=False):
+    def squish_vertical(self,l,adddata=False,quiet=False):
         """
         Squish the level l (and the next lower level!) and return the new graph.
         If addata=True is specified, we additionally return the level graph
@@ -666,14 +677,16 @@ class LevelGraph(stgraph):
             print ("Warning: Illegal level to contract: " + repr(l))
             return self
 
-        print "Squishing levels", l, "and", ll
+        if not quiet:
+            print "Squishing levels", l, "and", ll
 
         vv = self.verticesonlevel(ll)
         # edges that go to next lower level, i.e. will be contracted
         ee = [e for e in self.edgesatlevel(l) if self.levelofleg(e[1]) == ll
                                                 and not self.is_horizontal(e)]
 
-        print "Contracting edges", ee
+        if not quiet:
+            print "Contracting edges", ee
 
         newgenera = deepcopy(self.genera)
         newlegs = deepcopy(self.legs)
@@ -881,18 +894,20 @@ class LevelGraph(stgraph):
         return abovegraph.is_cut_edge((self.vertex(e[0]),self.vertex(e[1]),e))
         # True = e is a cut-edge, i.e. connected components increase when removing e, i.e. no loop above, i.e. illegal
 
-    def is_legal(self):
+    def is_legal(self,quiet=False):
         """
         Check if self has illegal vertices or edges.
         Return boolean
         """
-        for v in self.genera:
+        for v in range(len(self.genera)):
             if self.is_illegal_vertex(v):
-                print "Vertex", v, "is illegal!"
+                if not quiet:
+                    print "Vertex", v, "is illegal!"
                 return False
         for e in self.edges:
             if self.is_illegal_edge(e):
-                print "Edge", e, "is illegal!"
+                if not quiet:
+                    print "Edge", e, "is illegal!"
                 return False
         return True
 
@@ -904,12 +919,13 @@ class LevelGraph(stgraph):
     #### (and only those!)
     #################################################################
 
-    def add_loop(self,v):
+    def add_loop(self,v,quiet=False):
         """
         Add a (horizontal) loop at vertex v.
         """
         if self.genus(v) == 0:
-            print "Error! Can't add a loop to a genus 0 component."
+            if not quiet:
+                print "Error! Can't add a loop to a genus 0 component."
             return self
         returngraph = deepcopy(self)
         # create new legs
@@ -925,7 +941,7 @@ class LevelGraph(stgraph):
         returngraph.tidy_up()
         return returngraph
 
-    def split_horizontal(self,v,dl,lg=[0,0]):
+    def split_horizontal(self,v,dl,lg=[0,0],quiet=False):
         """
         Split the node v horizontally.
         If genus(v)=g > 0, lg should be a list [g_1,g_2] with g_1 + g_2 = g.
@@ -936,11 +952,13 @@ class LevelGraph(stgraph):
         """
         # check input:
         if sum(lg) != self.genus(v):
-            print "Illegal splitting of genus!", lg, self.genus(v)
+            if not quiet:
+                print "Illegal splitting of genus!", lg, self.genus(v)
             return deepcopy(self)
         if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
                     not all(dl[k] in [0,1] for k in dl)):
-            print "Illegal dictionary of legs:", dl
+            if not quiet:
+                print "Illegal dictionary of legs:", dl
             return deepcopy(self)
         newgenera = deepcopy(self.genera)
         newlegs = deepcopy(self.legs)
@@ -955,20 +973,21 @@ class LevelGraph(stgraph):
         # split legs
         newlegs[v] = [l for l in dl if dl[l] == 0]
         newlegs.append([l for l in dl if dl[l] == 1])
-        returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels)
+        returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels,quiet)
         # add horizontal edge
         e0 = returngraph.newleg(v,-1)
         e1 = returngraph.newleg(-1,-1) # last entry
         returngraph.edges.append((e0,e1))
         returngraph.tidy_up()
         # check if this was legal!
-        if returngraph.is_legal():
+        if returngraph.is_legal(quiet) and returngraph.is_stable(quiet):
             return returngraph
         else:
-            print "Illegal split attempted!"
+            if not quiet:
+                print "Illegal split attempted!"
             return deepcopy(self)
 
-    def split_vertical(self,v,dl,lp=[0,-2],lg=[0,0],adddata=False):
+    def split_vertical(self,v,dl,lp=[0,-2],lg=[0,0],adddata=False,quiet=False):
         """
         Split the node v vertically (with one edge!).
         If genus(v)=g > 0, lg should be a list [g_1,g_2] with g_1 + g_2 = g.
@@ -983,14 +1002,16 @@ class LevelGraph(stgraph):
         """
         # check input:
         if sum(lg) != self.genus(v):
-            print "Illegal splitting of genus!", lg, self.genus(v)
+            if not quiet:
+                print "Illegal splitting of genus!", lg, self.genus(v)
             if adddata:
                 return (deepcopy(self),())
             else:
                 return deepcopy(self)
         if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
                     not all(dl[k] in [0,1] for k in dl)):
-            print "Illegal dictionary of legs:", dl
+            if not quiet:
+                print "Illegal dictionary of legs:", dl
             if adddata:
                 return (deepcopy(self),())
             else:
@@ -1001,9 +1022,10 @@ class LevelGraph(stgraph):
                 (sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[1]
                     != self.k*(2*lg[1]-2))
                 ):
-            print "Illegal poleorders for new edge:", lp
-            print "Top: ", sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0]
-            print "Bottom: ", sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[1]
+            if not quiet:
+                print "Illegal poleorders for new edge:", lp
+                print "Top: ", sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0]
+                print "Bottom: ", sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[1]
             if adddata:
                 return (deepcopy(self),())
             else:
@@ -1027,26 +1049,27 @@ class LevelGraph(stgraph):
                 newlevels[i] -= 1
         newlevels.append(l-1)
 
-        returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels)
+        returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels,quiet)
         # add vertical edge
         e0 = returngraph.newleg(v,lp[0])
         e1 = returngraph.newleg(-1,lp[1]) # last entry
         returngraph.edges.append((e0,e1))
         returngraph.tidy_up()
         # check if this was legal!
-        if returngraph.is_legal():
+        if returngraph.is_legal(quiet) and returngraph.is_stable(quiet):
             if adddata:
                 return (returngraph,(e0,e1))
             else:
                 return returngraph
         else:
-            print "Illegal split attempted!"
+            if not quiet:
+                print "Illegal split attempted!"
             if adddata:
                 return (deepcopy(self),())
             else:
                 return deepcopy(self)
 
-    def split_vertical_loop(self,v,dl,lp=[[0,-2],[0,-2]],lg=[0,0]):
+    def split_vertical_loop(self,v,dl,lp=[[0,-2],[0,-2]],lg=[0,0],quiet=False):
         """
         Split the node v as a vertical banana (with two edges!).
         If genus(v)=g > 0, lg should be a list [g_1,g_2] with g_1 + g_2 = g-1.
@@ -1058,11 +1081,13 @@ class LevelGraph(stgraph):
         """
         # check input:
         if sum(lg) != self.genus(v)-1:
-            print "Illegal splitting of genus!", lg, self.genus(v)
+            if not quiet:
+                print "Illegal splitting of genus!", lg, self.genus(v)
             return deepcopy(self)
         if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
                     not all(dl[k] in [0,1] for k in dl)):
-            print "Illegal dictionary of legs:", dl
+            if not quiet:
+                print "Illegal dictionary of legs:", dl
             return deepcopy(self)
         if sum(lp[0]) != -2 or sum(lp[1]) != -2 or (
                 (sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0][0] + lp[1][0]
@@ -1070,7 +1095,8 @@ class LevelGraph(stgraph):
                 (sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[0][1] + lp[1][1]
                     != self.k*(2*lg[1]-2))
                 ):
-            print "Illegal poleorders for new edges:", lp
+            if not quiet:
+                print "Illegal poleorders for new edges:", lp
             return deepcopy(self)
         newgenera = deepcopy(self.genera)
         newlegs = deepcopy(self.legs)
@@ -1091,7 +1117,7 @@ class LevelGraph(stgraph):
                 newlevels[i] -= 1
         newlevels.append(l-1)
 
-        returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels)
+        returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels,quiet)
         # add vertical edges
         e0 = returngraph.newleg(v,lp[0][0])
         e1 = returngraph.newleg(-1,lp[0][1]) # last entry
@@ -1101,10 +1127,11 @@ class LevelGraph(stgraph):
         returngraph.edges.append((e0,e1))
         returngraph.tidy_up()
         # check if this was legal!
-        if returngraph.is_legal():
+        if returngraph.is_legal(quiet) and returngraph.is_stable(quiet):
             return returngraph
         else:
-            print "Illegal split attempted!"
+            if not quiet:
+                print "Illegal split attempted!"
             return deepcopy(self)
 
     #################################################################
@@ -1245,7 +1272,7 @@ class Stratum(SageObject):
     #########################################################
     #### Build maximal degenerate graph (on lowest level)
     #########################################################
-    def dig_down(self):
+    def dig_down(self,quiet=False):
         """
         Returns a LevelGraph on lowest level (codim = dim).
         """
@@ -1266,16 +1293,23 @@ class Stratum(SageObject):
                 raise RuntimeError("Oops, bottom vertex not of genus 0!")
             # all legs except for e and the one going up go to bottom level
             dL = {l : 1 for l in G.legsatvertex(v) if l not in e}
+            # check if bottom component will be stable (this can only go wrong at the last edge...)
+            # note that one point is added later...
+            if len(dL) < 2:
+                break
             dL[e[0]] = 0
             dL[e[1]] = 0
             if last > 0:
                 dL[last] = 0
-            print "Attempting vertical split of", G, "at vertex", v, dL, [2*(i+1)-2,-2*(i+2)+2]
+            if not quiet:
+                print "Attempting vertical split of", G, "at vertex", v, dL, [2*(i+1)-2,-2*(i+2)+2]
             (next_graph, e) = G.split_vertical(v,dL,[2*(i+1)-2,-2*(i+2)+2],
-                                                adddata=True)
-            graph_list += [next_graph]
+                                                adddata=True,quiet=True)
+            if not(graph_list[-1] == next_graph):
+                graph_list += [next_graph]
             if e == ():
                 last = -1
             else:
                 last = e[1]
+        # todo: split off points on lowest level...
         return graph_list
