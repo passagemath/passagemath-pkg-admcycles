@@ -1,6 +1,7 @@
 #!  /usr/local/bin/sage
 
 ##### TODO:
+## * cherry split!
 ## * residue space ??
 ## * algorithm for stratum!!
 #####
@@ -156,6 +157,10 @@ class LevelGraph(stgraph):
     ####    * nextlowerlevel :
     ####            INPUT : level number
     ####            returns : level number of next lower level
+    ####    * lowest_level :
+    ####            returns : level number of lowest level
+    ####    * lowest_vertex :
+    ####            returns : (a) vertex on lowest level
     ####    * renameleg :
     ####            INPUT : oldlegnumber, newlegnumber
     ####            returns : boolean success
@@ -253,6 +258,13 @@ class LevelGraph(stgraph):
             return False
         else:
             return self.sortedlevels[llindex]
+    def lowest_level(self):
+        return self.sortedlevels[0]
+    def lowest_vertex(self):
+        """
+        Return (a) vertex on lowest level.
+        """
+        return self.verticesonlevel(self.lowest_level())[0]
     def renameleg(self,l,lnew):
         """
         Replace leg l by lnew.
@@ -540,12 +552,12 @@ class LevelGraph(stgraph):
     #### Squishing ---- i.e. going up
     #################################################################
 
-    def squishhorizontal(self,e,adddata=False):
+    def squish_horizontal(self,e,adddata=False):
         """
         Squish the horizontal edge e and return the new graph.
         If adddata=True is specified, we additionally return the level graph
         that was removed together with the data needed to glue it back in,
-        i.e. such that composition with splithorizontal is the identity.
+        i.e. such that composition with split_horizontal is the identity.
 
         More precisely: return a tuple (G,(v,dl,lg,loop)) consisting of
          * the contracted LevelGraph G
@@ -613,7 +625,7 @@ class LevelGraph(stgraph):
         else:
             return returngraph
 
-    def squishvertical(self,l,adddata=False):
+    def squish_vertical(self,l,adddata=False):
         """
         Squish the level l (and the next lower level!) and return the new graph.
         If addata=True is specified, we additionally return the level graph
@@ -665,7 +677,7 @@ class LevelGraph(stgraph):
         returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels)
         # contract edges that are now horizontal:
         for e in ee:
-            returngraph = returngraph.squishhorizontal(e)
+            returngraph = returngraph.squish_horizontal(e)
 
         # generate extra data
         # if adddata:
@@ -882,7 +894,7 @@ class LevelGraph(stgraph):
     #### (and only those!)
     #################################################################
 
-    def addloop(self,v):
+    def add_loop(self,v):
         """
         Add a (horizontal) loop at vertex v.
         """
@@ -903,7 +915,7 @@ class LevelGraph(stgraph):
         returngraph.tidy_up()
         return returngraph
 
-    def splithorizontal(self,v,dl,lg=[0,0]):
+    def split_horizontal(self,v,dl,lg=[0,0]):
         """
         Split the node v horizontally.
         If genus(v)=g > 0, lg should be a list [g_1,g_2] with g_1 + g_2 = g.
@@ -946,7 +958,7 @@ class LevelGraph(stgraph):
             print "Illegal split attempted!"
             return deepcopy(self)
 
-    def splitvertical(self,v,dl,lp=[0,-2],lg=[0,0]):
+    def split_vertical(self,v,dl,lp=[0,-2],lg=[0,0],adddata=False):
         """
         Split the node v vertically (with one edge!).
         If genus(v)=g > 0, lg should be a list [g_1,g_2] with g_1 + g_2 = g.
@@ -955,15 +967,24 @@ class LevelGraph(stgraph):
         0 for the top vertex and 1 for the bottom vertex for all the legs at v.
 
         Returns the new graph or a copy of self if there was a problem.
+
+        If adddata = True, we return a tuple (G,e) where G is the above
+        graph and e is the edge that was inserted.
         """
         # check input:
         if sum(lg) != self.genus(v):
             print "Illegal splitting of genus!", lg, self.genus(v)
-            return deepcopy(self)
+            if adddata:
+                return (deepcopy(self),())
+            else:
+                return deepcopy(self)
         if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
                     not all(dl[k] in [0,1] for k in dl)):
             print "Illegal dictionary of legs:", dl
-            return deepcopy(self)
+            if adddata:
+                return (deepcopy(self),())
+            else:
+                return deepcopy(self)
         if sum(lp) != -2 or (
                 (sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0]
                     != self.k*(2*lg[0]-2)) or
@@ -971,7 +992,12 @@ class LevelGraph(stgraph):
                     != self.k*(2*lg[1]-2))
                 ):
             print "Illegal poleorders for new edge:", lp
-            return deepcopy(self)
+            print "Top: ", sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0]
+            print "Bottom: ", sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[1]
+            if adddata:
+                return (deepcopy(self),())
+            else:
+                return deepcopy(self)
         newgenera = deepcopy(self.genera)
         newlegs = deepcopy(self.legs)
         newedges = deepcopy(self.edges)
@@ -999,12 +1025,18 @@ class LevelGraph(stgraph):
         returngraph.tidy_up()
         # check if this was legal!
         if returngraph.is_legal():
-            return returngraph
+            if adddata:
+                return (returngraph,(e0,e1))
+            else:
+                return returngraph
         else:
             print "Illegal split attempted!"
-            return deepcopy(self)
+            if adddata:
+                return (deepcopy(self),())
+            else:
+                return deepcopy(self)
 
-    def splitverticalloop(self,v,dl,lp=[[0,-2],[0,-2]],lg=[0,0]):
+    def split_vertical_loop(self,v,dl,lp=[[0,-2],[0,-2]],lg=[0,0]):
         """
         Split the node v as a vertical banana (with two edges!).
         If genus(v)=g > 0, lg should be a list [g_1,g_2] with g_1 + g_2 = g-1.
@@ -1089,3 +1121,138 @@ class LevelGraph(stgraph):
                                 for l in self.levels}
         return G.plot(edge_labels=True, vertex_size=1000,
                     heights=h, layout='ranked')
+
+#################################################################
+#################################################################
+#################################################################
+#################################################################
+#################################################################
+#### Class Stratum
+#################################################################
+#################################################################
+#################################################################
+#################################################################
+## this should go in an extra file, but then LevelGraph should
+## be a proper module and not just a sage script...
+#################################################################
+class Stratum(SageObject):
+    """
+    Strata of meromorphic differentials
+    (used for calculating LevelGraphs in the boundary).
+
+    INPUT:
+
+    sig : tuple
+        tuple of zero and pole orders (entries may be 0)
+    """
+    def __init__(self,sig):
+        if type(sig) != tuple:
+            raise ValueError("Please provide a tuple as signature!")
+        self._sig = sig
+        self._g = (sum(sig) + 2)/2
+        if self._g not in ZZ:
+            raise ValueError("Error! Illegal signature: Genus not an integer")
+        # MMW notation
+        self._r = len(self.zeros())
+        self._s = len(self.marked_points())
+        self._p = len(self.poles())
+        self._n = len(self._sig)
+        if self._n != self._r + self._s + self._p:
+            raise ValueError("Aargh!!")
+        # list of boundary components
+        self._graphs = []
+
+    def __repr__(self):
+        return "Projective stratum of signature " + repr(self._sig)
+    def __eq__(self,other):
+        if not isinstance(other,Stratum):
+            return False
+        return self._sig == other._sig
+
+    ##########################################################
+    #### Interface:
+    ####   --- provide a series of methods that translate various data
+    ####   (maybe this can be optimised by smart caching later, so only
+    ####    these should be used...)
+    #### up to now, we have:
+    ####    * genus :
+    ####        returns: genus
+    ####    * signature :
+    ####        returns: signature (as tuple)
+    ####    * poles :
+    ####        returns: poleorders (as list)
+    ####    * zeros :
+    ####        returns: zeros (as list)
+    ####    * marked_points :
+    ####        returns: marked points (as list of 0s)
+    ####    * dim :
+    ####        returns: dimension
+    ##########################################################
+    def genus(self):
+        return self._g
+    def signature(self):
+        return self._sig
+    def poles(self):
+        """
+        The poleorders of sig.
+        """
+        return [k for k in self.signature() if k < 0]
+    def zeros(self):
+        """
+        The orders of zeros of sig.
+        """
+        return [k for k in self.signature() if k > 0]
+    def marked_points(self):
+        """
+        The marked points of sig.
+        """
+        return [k for k in self.signature() if k == 0]
+    def dim(self):
+        """
+        The dimension of self as a projective stratum.
+        """
+        if self._p > 0:
+            return 2*self._g - 3 + self._n
+        else:
+            return 2*self._g - 2 + self._n
+    #########################################################
+    #### end interface
+    #########################################################
+
+    #########################################################
+    #### Build maximal degenerate graph (on lowest level)
+    #########################################################
+    def dig_down(self):
+        """
+        Returns a LevelGraph on lowest level (codim = dim).
+        """
+        graph_list = [] # use _graphs directly? sort by codim??
+        # we start with the "smooth graph"
+        G = LevelGraph.fromPOlist([self._g],[range(1,self._n+1)],[],self._sig,[0])
+        graph_list += [G]
+        # add g loops and remember all intermediate graphs
+        for i in range(self._g):
+            graph_list += [graph_list[-1].add_loop(0)]
+        # split loops to different levels leaving all points on bottom level
+        loops = graph_list[-1].edges
+        last = -1
+        for i, e in enumerate(loops):
+            G = graph_list[-1]
+            v = G.lowest_vertex()
+            if G.genus(v) != 0:
+                raise RuntimeError("Oops, bottom vertex not of genus 0!")
+            # all legs except for e and the one going up go to bottom level
+            dL = {l : 1 for l in G.legsatvertex(v) if l not in e}
+            dL[e[0]] = 0
+            dL[e[1]] = 0
+            if last > 0:
+                dL[last] = 0
+            print "Attempting vertical split of", G, "at vertex", v, dL, [2*(i+1)-2,-2*(i+2)+2]
+            (next_graph, e) = G.split_vertical(v,dL,[2*(i+1)-2,-2*(i+2)+2],
+                                                adddata=True)
+            graph_list += [next_graph]
+            if e == ():
+                last = -1
+            else:
+                last = e[1]
+        return graph_list
