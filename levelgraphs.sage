@@ -186,6 +186,9 @@ class LevelGraph(stgraph):
     ####            INPUT : level
     ####            returns : list of edges with start level > l and
     ####                      end level < l
+    ####    * pointtype :
+    ####            INPUT : order (integer)
+    ####            returns : pole/marked point/zero (string)
     #########################################################
     def vertex(self,leg):
         return self.legdict[leg]
@@ -375,6 +378,13 @@ class LevelGraph(stgraph):
         """
         return [e for e in self.edges if self.levelofleg(e[0]) > l
                                         and self.levelofleg(e[1]) < l]
+    def pointtype(self,order):
+        if order < 0:
+            return "pole"
+        elif order == 0:
+            return "marked point"
+        else:
+            return "zero"
     #########################################################
     #### end interface
     #########################################################
@@ -1119,8 +1129,21 @@ class LevelGraph(stgraph):
         G.relabel(list(enumerate(self.genera)))
         h={l:[(v,self.genus(v)) for v in self.verticesonlevel(l)]
                                 for l in self.levels}
+        # at the moment we just display a list of legs and orders at the bottom
+        legtext = "Marked points: "
+        for l in self.levels:
+            points_at_level = [leg for leg in self.list_markings()
+                                        if self.levelofleg(leg) == l]
+            if points_at_level == []:
+                continue
+            legtext += "\nAt level %s: "%l
+            for leg in points_at_level:
+                legtext += "\n" + self.pointtype(leg)
+                legtext += " of order " + repr(self.orderatleg(leg))
+        print legtext
         return G.plot(edge_labels=True, vertex_size=1000,
-                    heights=h, layout='ranked')
+                    heights=h, layout='ranked') + text(legtext,(0,-0.1),
+                    vertical_alignment='top',axis_coords=True,axes=False)
 
 #################################################################
 #################################################################
