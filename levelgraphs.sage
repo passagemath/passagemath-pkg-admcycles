@@ -118,6 +118,8 @@ class LevelGraph(stgraph):
     ####    * vertex : (overloaded from admcycles)
     ####            INPUT : leg
     ####            returns : vertex of leg (index of genera)
+    ####    * vertex_list :
+    ####            returns : list of vertices (index of genera)
     ####    * levelofvertex :
     ####            INPUT : index of genera
     ####            returns : level number (negative)
@@ -169,6 +171,9 @@ class LevelGraph(stgraph):
     ####    * is_horizontal :
     ####            INPUT : edge
     ####            returns : boolean success
+    ####    * has_loop :
+    ####            INPUT : vertex
+    ####            returns : boolean success
     ####    * renumbervertex :
     ####            INPUT : oldvertexindex, newvertexindex
     ####            returns : boolean success
@@ -194,6 +199,8 @@ class LevelGraph(stgraph):
     #########################################################
     def vertex(self,leg):
         return self.legdict[leg]
+    def vertex_list(self):
+        return list(range(len(self.genera)))
     def levelofvertex(self,v):
         return self.levels[v]
     def levelofleg(self,leg):
@@ -314,6 +321,14 @@ class LevelGraph(stgraph):
             return True
         else:
             return False
+    def has_loop(self,v):
+        """
+        Check if vertex v has a loop.
+        """
+        for e in self.edgesatvertex(v):
+            if self.vertex(e[0]) == self.vertex(e[1]):
+                return True
+        return False
     def renumbervertex(self,i,j):
         """
         Switch vertices at place i and j.
@@ -463,17 +478,13 @@ class LevelGraph(stgraph):
                     print ("Warning: Orders at edge " + repr(e) + " add up to " +
                         repr(orders) + " instead of -2!")
                 return False
-            # if the pole order at e[0] is > the poleorder at e[1], e[0] should be on a higher level than e[1]
-            if self.orderatleg(e[0]) > self.orderatleg(e[1]) and self.levelofleg(e[0]) <= self.levelofleg(e[1]):
+            # iff the pole order at e[0] is > the poleorder at e[1], e[0] should be on a higher level than e[1]
+            if (sign(self.orderatleg(e[0]) - self.orderatleg(e[1]))
+                    != sign(self.levelofleg(e[0]) - self.levelofleg(e[1]))):
                 if not quiet:
                     print ("Warning: Orders at edge " + repr(e) +
                         " do not respect level crossing!")
-                return False
-            # dual check
-            if self.orderatleg(e[1]) > self.orderatleg(e[0]) and self.levelofleg(e[1]) <= self.levelofleg(e[0]):
-                if not quiet:
-                    print ("Warning: Orders at edge " + repr(e) +
-                        " do not respect level crossing!")
+                    print "Poleorders are", (self.orderatleg(e[0]),self.orderatleg(e[1])), "but levels are",  (self.levelofleg(e[0]),self.levelofleg(e[1]))
                 return False
         return True
 
@@ -588,8 +599,8 @@ class LevelGraph(stgraph):
          * a list lg consisting of the genera of the original vertices
          * a boolean loop
         """
-        v = self.vertex(e[0])
-        w = self.vertex(e[1])
+        # make sure v <= w
+        [v,w] = sorted([self.vertex(e[0]),self.vertex(e[1])])
 
         # generate extra data
         if adddata:
@@ -652,6 +663,10 @@ class LevelGraph(stgraph):
         If addata=True is specified, we additionally return the level graph
         that was removed together with the data needed to glue it back in.
 
+        At the moment, adddata=True returns ONLY a tuple (G,boolean) where
+        * G is the (possibly non-contracted) graph and
+        * boolean tells us if a level was squished
+
         TODO: What happens if this guy has lots of components???
 
         TODO:
@@ -674,8 +689,12 @@ class LevelGraph(stgraph):
         """
         ll = self.nextlowerlevel(l)
         if ll == False:
-            print ("Warning: Illegal level to contract: " + repr(l))
-            return self
+            if not quiet:
+                print ("Warning: Illegal level to contract: " + repr(l))
+            if adddata:
+                return (self,False)
+            else:
+                return self
 
         if not quiet:
             print "Squishing levels", l, "and", ll
@@ -697,7 +716,7 @@ class LevelGraph(stgraph):
         # raise level
         for v in vv:
             newlevels[v] = l
-        returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels)
+        returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels,True)
         # contract edges that are now horizontal:
         for e in ee:
             returngraph = returngraph.squish_horizontal(e)
@@ -713,8 +732,10 @@ class LevelGraph(stgraph):
         #                         deepcopy([self.orderatleg(e[0]),self.orderatleg(e[1])]),
         #                         levels)
         #     extradata = (vert,edgegraph,deepcopy([e[0],e[1]]))
-
-        return returngraph
+        if adddata:
+            return (returngraph,True)
+        else:
+            return returngraph
 
     #################################################################
     #### end Squishing
@@ -941,7 +962,7 @@ class LevelGraph(stgraph):
         returngraph.tidy_up()
         return returngraph
 
-    def split_horizontal(self,v,dl,lg=[0,0],quiet=False):
+    def split_horizontal(self,v,dl,lg=[0,0],adddata=False,quiet=False):
         """
         Split the node v horizontally.
         If genus(v)=g > 0, lg should be a list [g_1,g_2] with g_1 + g_2 = g.
@@ -949,17 +970,39 @@ class LevelGraph(stgraph):
         0 for the left vertex and 1 for the right vertex for all the legs at v.
 
         Returns the new graph or a copy of self if there was a problem.
+
+        If adddata = True, we return a tuple (G,bool) where G is the above
+        graph and bool is a boolean success.
         """
         # check input:
         if sum(lg) != self.genus(v):
             if not quiet:
                 print "Illegal splitting of genus!", lg, self.genus(v)
-            return deepcopy(self)
+            if adddata:
+                return (deepcopy(self),False)
+            else:
+                return deepcopy(self)
+        # this is potentially long and not really necessary...
         if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
                     not all(dl[k] in [0,1] for k in dl)):
             if not quiet:
                 print "Illegal dictionary of legs:", dl
-            return deepcopy(self)
+            if adddata:
+                return (deepcopy(self),False)
+            else:
+                return deepcopy(self)
+        # check if dl gives legitimate pole orders (we add a -1 at each node)
+        if ((sum([self.orderatleg(k) for k in dl if dl[k]==0]) - 1
+                    != self.k*(2*lg[0]-2)) or
+                (sum([self.orderatleg(k) for k in dl if dl[k]==1]) - 1
+                    != self.k*(2*lg[1]-2))):
+            if not quiet:
+                print "Dictionary of legs", dl, "gives illegal poleorders!"
+            if adddata:
+                return (deepcopy(self),False)
+            else:
+                return deepcopy(self)
+
         newgenera = deepcopy(self.genera)
         newlegs = deepcopy(self.legs)
         newedges = deepcopy(self.edges)
@@ -980,12 +1023,18 @@ class LevelGraph(stgraph):
         returngraph.edges.append((e0,e1))
         returngraph.tidy_up()
         # check if this was legal!
-        if returngraph.is_legal(quiet) and returngraph.is_stable(quiet):
-            return returngraph
+        if returngraph.is_legal(quiet) and returngraph.checkadmissible(quiet):
+            if adddata:
+                return (returngraph,True)
+            else:
+                return returngraph
         else:
             if not quiet:
                 print "Illegal split attempted!"
-            return deepcopy(self)
+            if adddata:
+                return (deepcopy(self),False)
+            else:
+                return deepcopy(self)
 
     def split_vertical(self,v,dl,lp=[0,-2],lg=[0,0],adddata=False,quiet=False):
         """
@@ -1008,6 +1057,7 @@ class LevelGraph(stgraph):
                 return (deepcopy(self),())
             else:
                 return deepcopy(self)
+        # this is potentially long and not really necessary...
         if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
                     not all(dl[k] in [0,1] for k in dl)):
             if not quiet:
@@ -1016,6 +1066,7 @@ class LevelGraph(stgraph):
                 return (deepcopy(self),())
             else:
                 return deepcopy(self)
+        # check if dl gives legitimate pole orders on each new vertex
         if sum(lp) != -2 or (
                 (sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0]
                     != self.k*(2*lg[0]-2)) or
@@ -1056,7 +1107,7 @@ class LevelGraph(stgraph):
         returngraph.edges.append((e0,e1))
         returngraph.tidy_up()
         # check if this was legal!
-        if returngraph.is_legal(quiet) and returngraph.is_stable(quiet):
+        if returngraph.is_legal(quiet) and returngraph.checkadmissible(quiet):
             if adddata:
                 return (returngraph,(e0,e1))
             else:
@@ -1069,7 +1120,7 @@ class LevelGraph(stgraph):
             else:
                 return deepcopy(self)
 
-    def split_vertical_loop(self,v,dl,lp=[[0,-2],[0,-2]],lg=[0,0],quiet=False):
+    def split_banana(self,v,dl,lp=[[0,-2],[0,-2]],lg=[0,0],adddata=False, quiet=False):
         """
         Split the node v as a vertical banana (with two edges!).
         If genus(v)=g > 0, lg should be a list [g_1,g_2] with g_1 + g_2 = g-1.
@@ -1077,18 +1128,31 @@ class LevelGraph(stgraph):
         dl should be a dictionary {leg:component} where the component is
         0 for the top vertex and 1 for the bottom vertex for all the legs at v.
 
+        Note: This does not give a triangle (for the 1-dim case), that's a cherry splitting...
+
         Returns the new graph or a copy of self if there was a problem.
+
+        If adddata = True, we return a tuple (G,bool) where G is the above
+        graph and bool is a boolean success.
         """
         # check input:
         if sum(lg) != self.genus(v)-1:
             if not quiet:
                 print "Illegal splitting of genus!", lg, self.genus(v)
-            return deepcopy(self)
+            if adddata:
+                return (deepcopy(self),False)
+            else:
+                return deepcopy(self)
+        # this is potentially long and not really necessary...
         if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
                     not all(dl[k] in [0,1] for k in dl)):
             if not quiet:
                 print "Illegal dictionary of legs:", dl
-            return deepcopy(self)
+            if adddata:
+                return (deepcopy(self),False)
+            else:
+                return deepcopy(self)
+        # check if dl gives legitimate pole orders (after split)
         if sum(lp[0]) != -2 or sum(lp[1]) != -2 or (
                 (sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0][0] + lp[1][0]
                     != self.k*(2*lg[0]-2)) or
@@ -1097,7 +1161,10 @@ class LevelGraph(stgraph):
                 ):
             if not quiet:
                 print "Illegal poleorders for new edges:", lp
-            return deepcopy(self)
+            if adddata:
+                return (deepcopy(self),False)
+            else:
+                return deepcopy(self)
         newgenera = deepcopy(self.genera)
         newlegs = deepcopy(self.legs)
         newedges = deepcopy(self.edges)
@@ -1127,12 +1194,117 @@ class LevelGraph(stgraph):
         returngraph.edges.append((e0,e1))
         returngraph.tidy_up()
         # check if this was legal!
-        if returngraph.is_legal(quiet) and returngraph.is_stable(quiet):
-            return returngraph
+        if returngraph.is_legal(quiet) and returngraph.checkadmissible(quiet):
+            if adddata:
+                return (returngraph,True)
+            else:
+                return returngraph
         else:
             if not quiet:
                 print "Illegal split attempted!"
-            return deepcopy(self)
+            if adddata:
+                return (deepcopy(self),False)
+            else:
+                return deepcopy(self)
+
+    def split_cherry(self,v,dl,lp=[[0,-2],[0,-2]],lg=[0,0,0],adddata=False, quiet=False):
+        """
+        Split the node v as a cherry (inserting two edges and two  vertices!).
+        If genus(v)=g > 0, lg should be a (legal) list [g_1,g_2,g_3], where g_1 is the genus of the higher vertex and g_2,g_3 are the two on lower level.
+        lp should be a list of poleorders for the new edges.
+        dl should be a dictionary {leg:component} where the component is
+        0 for the top vertex and 1 or 2 for the corresponding bottom vertex for all the legs at v.
+
+        Note: This can result in a triangle if v has a loop!
+
+        Returns the new graph or a copy of self if there was a problem.
+
+        If adddata = True, we return a tuple (G,bool) where G is the above
+        graph and bool is a boolean success.
+        """
+        # check input:
+        if sum(lg) != self.genus(v):
+            if not quiet:
+                print "Illegal splitting of genus!", lg, self.genus(v)
+            if adddata:
+                return (deepcopy(self),False)
+            else:
+                return deepcopy(self)
+        # this is potentially long and not really necessary...
+        if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
+                    not all(dl[k] in [0,1,2] for k in dl)):
+            if not quiet:
+                print "Illegal dictionary of legs:", dl
+            if adddata:
+                return (deepcopy(self),False)
+            else:
+                return deepcopy(self)
+        # check if dl gives legitimate pole orders (after split)
+        if sum(lp[0]) != -2 or sum(lp[1]) != -2 or (
+                (sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0][0] + lp[1][0]
+                    != self.k*(2*lg[0]-2)) or
+                (sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[0][1]
+                    != self.k*(2*lg[1]-2)) or
+                (sum([self.orderatleg(k) for k in dl if dl[k]==2]) + lp[1][1]
+                    != self.k*(2*lg[2]-2))
+                ):
+            if not quiet:
+                print "Illegal poleorders for new edges:", lp
+                print "Top:", sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0][0] + lp[1][0]
+                print "Bottom left:", sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[0][1]
+                print "Bottom right:", sum([self.orderatleg(k) for k in dl if dl[k]==2]) + lp[1][1]
+            if adddata:
+                return (deepcopy(self),False)
+            else:
+                return deepcopy(self)
+        newgenera = deepcopy(self.genera)
+        newlegs = deepcopy(self.legs)
+        newedges = deepcopy(self.edges)
+        newpoleorders = deepcopy(self.poleorders)
+        newlevels = deepcopy(self.levels)
+        # new nodes and adjust genus:
+        newgenera[v] = lg[0]
+        newgenera.append(lg[1])
+        newgenera.append(lg[2])
+        # split legs
+        newlegs[v] = [l for l in dl if dl[l] == 0]
+        newlegs.append([l for l in dl if dl[l] == 1])
+        newlegs.append([l for l in dl if dl[l] == 2])
+        # adjust levels: insert new level below current and move all
+        # lower levels down by 1
+        l = self.levelofvertex(v)
+        for i,lev in enumerate(newlevels):
+            if lev < l:
+                newlevels[i] -= 1
+        newlevels.append(l-1)
+        newlevels.append(l-1)
+
+        returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels,quiet)
+        # add vertical edges
+        e0 = returngraph.newleg(v,lp[0][0])
+        e1 = returngraph.newleg(-2,lp[0][1]) # second to last entry
+        if not quiet:
+            print "Adding edge", (e0,e1)
+        returngraph.edges.append((e0,e1))
+        e0 = returngraph.newleg(v,lp[1][0])
+        e1 = returngraph.newleg(-1,lp[1][1]) # last entry
+        if not quiet:
+            print "Adding edge", (e0,e1)
+        returngraph.edges.append((e0,e1))
+        returngraph.tidy_up()
+        # check if this was legal!
+        if returngraph.is_legal(quiet) and returngraph.checkadmissible(quiet):
+            if adddata:
+                return (returngraph,True)
+            else:
+                return returngraph
+        else:
+            if not quiet:
+                print "Illegal split attempted!"
+            if adddata:
+                return (deepcopy(self),False)
+            else:
+                return deepcopy(self)
 
     #################################################################
     #### Plotting
@@ -1158,7 +1330,7 @@ class LevelGraph(stgraph):
                                 for l in self.levels}
         # at the moment we just display a list of legs and orders at the bottom
         legtext = "Marked points: "
-        for l in self.levels:
+        for l in sorted(set(self.levels)):
             points_at_level = [leg for leg in self.list_markings()
                                         if self.levelofleg(leg) == l]
             if points_at_level == []:
@@ -1209,8 +1381,8 @@ class Stratum(SageObject):
         self._n = len(self._sig)
         if self._n != self._r + self._s + self._p:
             raise ValueError("Aargh!!")
-        # list of boundary components
-        self._graphs = []
+        # list of boundary components as nested list by codimension
+        self._graphs = [[] for i in range(self.dim()+1)]
 
     def __repr__(self):
         return "Projective stratum of signature " + repr(self._sig)
@@ -1237,6 +1409,11 @@ class Stratum(SageObject):
     ####        returns: marked points (as list of 0s)
     ####    * dim :
     ####        returns: dimension
+    ####    * graph_list :
+    ####        returns: graphs found so far (as a nested list by codimension)
+    ####    * addtolist :
+    ####        input: list of LevelGraphs
+    ####        returns: number of graphs added
     ##########################################################
     def genus(self):
         return self._g
@@ -1265,6 +1442,26 @@ class Stratum(SageObject):
             return 2*self._g - 3 + self._n
         else:
             return 2*self._g - 2 + self._n
+    def graph_list(self):
+        return self._graphs
+    def addtolist(self,graph_list,main_list=None):
+        """
+        Add new graphs in graph_list to main_list, a nested list sorted by codimension (e.g. _graphs).
+        """
+        if main_list == None:
+            main_list = self._graphs
+        count = 0
+        for G in graph_list:
+            i = G.codim()
+            found = False
+            for H in main_list[i]:
+                if G.is_isomorphic(H):
+                    found = True
+                    break
+            if not found:
+                main_list[i].append(G)
+                count += 1
+        return count
     #########################################################
     #### end interface
     #########################################################
@@ -1274,9 +1471,10 @@ class Stratum(SageObject):
     #########################################################
     def dig_down(self,quiet=False):
         """
-        Returns a LevelGraph on lowest level (codim = dim).
+        Returns a list of LevelGraphs down to the lowest level (codim = dim)
+        and adds everything we find on the way to _graphs.
         """
-        graph_list = [] # use _graphs directly? sort by codim??
+        graph_list = [] # we keep our own list and add this to _graphs at the end
         # we start with the "smooth graph"
         G = LevelGraph.fromPOlist([self._g],[range(1,self._n+1)],[],self._sig,[0])
         graph_list += [G]
@@ -1302,14 +1500,246 @@ class Stratum(SageObject):
             if last > 0:
                 dL[last] = 0
             if not quiet:
-                print "Attempting vertical split of", G, "at vertex", v, dL, [2*(i+1)-2,-2*(i+2)+2]
+                print "Attempting vertical split of", G, "at vertex", v, dL, [2*(i+1)-2,-2*(i+2)+2], "...",
             (next_graph, e) = G.split_vertical(v,dL,[2*(i+1)-2,-2*(i+2)+2],
                                                 adddata=True,quiet=True)
             if not(graph_list[-1] == next_graph):
+                if not quiet:
+                    print "Success."
                 graph_list += [next_graph]
+            else:
+                if not quiet:
+                    print "That didn't work..."
             if e == ():
                 last = -1
             else:
                 last = e[1]
         # todo: split off points on lowest level...
+        if not quiet:
+            if graph_list[-1].codim() != self.dim():
+                print "Help! I don't know what do do! Dug down, but still only of codimension", graph_list[-1].codim()
+            else:
+                print "Yay! Found a graph of (top) codimension", graph_list[-1].codim()
+        # sort graph_list into _graphs:
+        newgraphs = self.addtolist(graph_list)
+        if not quiet:
+            print "Found", newgraphs, "new graphs."
         return graph_list
+
+    #########################################################
+    #### Find all possible graphs above G
+    #########################################################
+    def _go_up_by_one(self,G,quiet=False):
+        """
+        Return a list of graphs with codim codim(G)-1 that degenerate to G.
+        """
+        graph_list = []
+        # codimension is reduced by squishing a level or a horizontal edge (e.g. a loop)
+        for l in G.levels:
+            (new,success) = G.squish_vertical(l,True,True)
+            if success:
+                graph_list += [new]
+            for e in G.horizontaledgesatlevel(l):
+                graph_list += [G.squish_horizontal(e)]
+        return graph_list
+
+    def go_up(self,G,quiet=False):
+        """
+        Return all possible graphs above G in self and add these to _graphs
+        """
+        # we first make a list of all preimages of G and then sort it into _graphs
+        graph_list = [[] for i in range(G.codim()+1)]
+        graph_list[G.codim()] = [G]
+        # go through graph_list by codimension:
+        for i in reversed(range(G.codim()+1)):
+            for H in graph_list[i]:
+                self.addtolist(self._go_up_by_one(H),graph_list)
+        # sort graph_list into _graphs:
+        # careful: nested!
+        newgraphs = 0
+        for comp in graph_list:
+            newgraphs += self.addtolist(comp)
+        if not quiet:
+            print "Found", newgraphs, "new graphs."
+        return graph_list
+
+    #########################################################
+    #### Find all possible one-dim degenerations
+    #########################################################
+    def _dL_list_simple_bin(self,legs):
+        """
+        Generate possible binary leg dictionaries for a single vertical split,
+        i.e. maps legs -> {0,1} so that at least two are mapped to 0 and two to 1
+        """
+        # not sure, if this is the most elegant/efficient way,
+        # but we zip the legs with binary numbers.
+        n = len(legs)
+        dL_list = []
+        # Note that there need to be at least 2 zeros and
+        # at least 2 1s, i.e. i should not be a power of 2
+        # (only one 1) or 2^n-1-a power of 2 (only one 0)
+        illegal = sorted([2^k for k in range(n)] + [0,2^n-1] +
+                         [2^n-1-2^k for k in range(n)])
+        for i in range(2^n):
+            if i in illegal:
+                continue
+            dL_list.append(dict(zip(legs,self._bary_iter(i,n,2))))
+        return dL_list
+
+    def _dL_list_loop_bin(self,legs):
+        """
+        Generate possible binary leg dictionaries for a single vertical split,
+        i.e. maps legs -> {0,1} so that at least two are mapped to 0 and two to 1
+        """
+        # not sure, if this is the most elegant/efficient way,
+        # but we zip the legs with binary numbers.
+        n = len(legs)
+        dL_list = []
+        # only restriction here is that 1 point must be on top and 1 on bottom
+        # i.e. only 0 and 2^n-1 are illegal
+        illegal = [0,2^n-1]
+        for i in range(2^n):
+            if i in illegal:
+                continue
+            dL_list.append(dict(zip(legs,self._bary_iter(i,n,2))))
+        return dL_list
+
+    def _dL_list_tri(self,legs):
+        """
+        Generate possible cherry leg dictionaries, i.e. maps legs -> {0,1,2}
+        so that at least one leg is mapped to 0 and at least two each are
+        mapped to 1 and 2.
+        """
+        # not sure, if this is the most elegant/efficient way,
+        # but we zip the legs with tertiary numbers.
+        n = len(legs)
+        dL_list = []
+        # Note that there need to be at least 1 zero and
+        # at least 2 1s and 2s
+        # this is quite brute force for now, maybe we can improve it later?
+        for i in range(3^n):
+            cand = list(self._bary_iter(i,n,3))
+            zeros = 0
+            ones = 0
+            twos = 0
+            legal = False
+            for x in cand:
+                if x == 0:
+                    zeros += 1
+                elif x == 1:
+                    ones += 1
+                elif x == 2:
+                    twos += 1
+                if zeros >= 1 and ones >= 2 and twos >= 2:
+                    legal = True
+                    break
+            if legal:
+                dL_list.append(dict(zip(legs,cand)))
+        return dL_list
+
+    def _bary_iter(self,n,m,b):
+        """
+        Yield n as a reverse m-digit binary (filling up with 0s)
+        """
+        x = n
+        for i in range(m):
+            d = x%b
+            if x > 0:
+                yield  d
+            else:
+                yield 0
+            x = (x-d)/b
+
+    def go_down_by_one(self,G,quiet=False):
+        """
+        Return (hopefully!) all possible 1  level degenerations of G.
+        THIS SHOULD ONLY BE USED ON 1-dim GRAPHS!
+        """
+        if G.codim() != self.dim()-1:
+            print "Not touching this! (only 1-dim allowed)"
+            return []
+        graph_list = []
+        # first try: add loops and bananas:
+        for v in G.vertex_list():
+            legs = G.legsatvertex(v)
+            n =  len(legs)
+            if G.genus(v) == 1:
+                print "loop added at", v, G.add_loop(v)
+                graph_list += [G.add_loop(v)]
+                # attempt banana split if there at least two legs:
+                if n > 1:
+                    # compute possible leg-splitting dictionaries
+                    dL_list = self._dL_list_loop_bin(legs)
+                    for dL in dL_list:
+                        # for a banana split, the sum of the pole orders (on top level) can vary between 0 and  -2 -  sum(leg orders on higher level) (higher level is of genus 0)
+                        maxorder = -2 - sum([G.orderatleg(k)
+                                                for k in dL if dL[k]==0])
+                        # we test arbitrary sums a+b=maxorder
+                        # if this is actually sensible is tested by split_banana
+                        for a in range(maxorder+1):
+                            b = maxorder - a
+                            lp=[[a,-2-a],[b,-2-b]]
+                            (H,success) = G.split_banana(v,dL,lp,adddata=True,quiet=True)
+                            if success:
+                                print "Banana split at", v, "with dictionary", dL, "and new pole orders", lp, "gives graph"
+                                print H
+                                graph_list += [H]
+            # next try: vertical/horizontal splits and cherries:
+            else:
+                # 2 legs must remain on every component!
+                if n > 3:
+                    # compute possible leg-splitting dictionaries
+                    dL_list = self._dL_list_simple_bin(legs)
+                    for dL in dL_list:
+                        (H,success) = G.split_horizontal(v,dL,adddata=True,quiet=True)
+                        if success:
+                            print "Horizontal split at", v, "with", dL, H
+                            graph_list += [H]
+                        # for a single vertical edge, the pole order (on top level) can vary between 0 and  -2 -  sum(leg orders on higher level) (higher level is of genus 0)
+                        maxorder = -2 - sum([G.orderatleg(k)
+                                                for k in dL if dL[k]==0])
+                        for toporder in range(maxorder + 1):
+                            lp=[toporder,-2-toporder]
+                            (H,e) = G.split_vertical(v,dL,lp,adddata=True,quiet=True)
+                            if e != ():
+                                print "Vertical split at", v, "with dictionary", dL, "and new pole orders", lp, "gives graph"
+                                print H
+                                graph_list += [H]
+                # for cherry split, we need at least 5 legs!
+                if n > 4:
+                    # compute possible leg-splitting dictionaries
+                    dL_list = self._dL_list_tri(legs)
+                    for dL in dL_list:
+                        # for a cherry split, the sum of the pole orders (on top level) can vary between 0 and  -2 -  sum(leg orders on higher level) (higher level is of genus 0)
+                        maxorder = -2 - sum([G.orderatleg(k)
+                                                for k in dL if dL[k]==0])
+                        # we test arbitrary sums a+b=maxorder
+                        # if this is actually sensible is tested by split_cherry
+                        for a in range(maxorder+1):
+                            b = maxorder - a
+                            lp=[[a,-2-a],[b,-2-b]]
+                            (H,success) = G.split_cherry(v,dL,lp,adddata=True,quiet=True)
+                            if success:
+                                print "Cherry split at", v, "with dictionary", dL, "and new pole orders", lp, "gives graph"
+                                print H
+                                graph_list += [H]
+
+        # sort graph_list into _graphs:
+        newgraphs = self.addtolist(graph_list)
+        if not quiet:
+            print "Found", newgraphs, "new graphs."
+        return graph_list
+
+    #########################################################
+    #### Do zig-zag search
+    #########################################################
+    def zigzag(self):
+        """
+        Perform a zigzag search for graphs, i.e. starting at lowest level,
+        find all preimages, degenerate the 1-dim graphs and take all preimages
+        of the graphs thus obtained.
+        """
+        if self.graph_list[self.dim()] == []:
+            print "No graphs of top codimension found yet, please find one first!"
+            return 0
+        # todo
