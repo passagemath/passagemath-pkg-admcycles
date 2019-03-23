@@ -119,6 +119,10 @@ class LevelGraph(stgraph):
     ####            returns : vertex of leg (index of genera)
     ####    * vertex_list :
     ####            returns : list of vertices (index of genera)
+    ####    * edges_list :
+    ####            returns : list of edges
+    ####    * prongs_list :
+    ####            returns : list of tuples (edge,prong)
     ####    * levelofvertex :
     ####            INPUT : index of genera
     ####            returns : level number (negative)
@@ -195,11 +199,17 @@ class LevelGraph(stgraph):
     ####    * pointtype :
     ####            INPUT : order (integer)
     ####            returns : pole/marked point/zero (string)
+    ####    * automorphisms :
+    ####            returns : list of automorphisms of self
     #########################################################
     def vertex(self,leg):
         return self.legdict[leg]
     def vertex_list(self):
         return list(range(len(self.genera)))
+    def edges_list(self):
+        return self.edges
+    def prongs_list(self):
+        return [(e,p) for e,p in self.prongs.items()]
     def levelofvertex(self,v):
         return self.levels[v]
     def levelofleg(self,leg):
@@ -502,7 +512,7 @@ class LevelGraph(stgraph):
     #################################################################
     ### Cleanup functions
     #################################################################
-    def clean_poleorders(self):
+    def _clean_poleorders(self):
         """
         Remove any poleorders that don't belong to legs.
         """
@@ -514,7 +524,7 @@ class LevelGraph(stgraph):
             if not l in self.leglist:
                 del self.poleorders[l]
 
-    def gen_prongs(self):
+    def _gen_prongs(self):
         """
         Generate the dictionary edge : prong order.
         The prong order is the pole order of the higher-level pole +1
@@ -546,12 +556,12 @@ class LevelGraph(stgraph):
         # (the max of the absolute values...)
         self.maxlevel = max([abs(l) for l in self.levels])
         # the prong orders are stored in a dictionary edge : prong order
-        self.prongs = self.gen_prongs()
+        self.prongs = self._gen_prongs()
         # make sure that e[0] is not of lower level than e[1]
         for i, e in enumerate(self.edges):
             if self.levelofleg(e[0]) < self.levelofleg(e[1]):
                 self.edges[i] = (e[1],e[0])
-        self.clean_poleorders()
+        self._clean_poleorders()
         # construct the "underlying graph" (as a sage graph)
         # the edges are labeled by their "real" name
         self.underlying_graph = Graph([self.genera,
