@@ -1,7 +1,6 @@
 #!  /usr/local/bin/sage
 
 ##### TODO:
-## * cherry split!
 ## * residue space ??
 ## * algorithm for stratum!!
 #####
@@ -402,6 +401,14 @@ class LevelGraph(stgraph):
             return "marked point"
         else:
             return "zero"
+    def automorphisms(self):
+        """
+        Return list of automorphisms of self.
+
+        Todo: not really sure which ones these are exactly ;) Discuss...
+        """
+        (success,auto) = self.is_isomorphic(self,adddata=True)
+        return auto
     #########################################################
     #### end interface
     #########################################################
@@ -1739,7 +1746,7 @@ class Stratum(SageObject):
         find all preimages, degenerate the 1-dim graphs and take all preimages
         of the graphs thus obtained.
         """
-        if self.graph_list[self.dim()] == []:
+        if self.graph_list()[self.dim()] == []:
             print "No graphs of top codimension found yet, please find one first!"
             return 0
         # todo
