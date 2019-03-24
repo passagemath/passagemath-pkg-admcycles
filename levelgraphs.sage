@@ -1826,7 +1826,7 @@ class Stratum(SageObject):
             print "Calculating all one-dimensional degenerations of the codimension", G.codim()-1, "graphs:"
             newlowestgraphs = 0 # better safe than sorry ;)
             for g in self.graph_list()[-2][secondhighestcodimlength:]:
-                print "Degenerating", g
+                print "Degenerating", g, "..."
                 (graph_list,new) = self.go_down_by_one(g,adddata=True,quiet=True)
                 newgraphs += new
                 newlowestgraphs += new
@@ -1837,7 +1837,7 @@ class Stratum(SageObject):
                 break
             print "Determining all graphs that degenerate to the newly found graphs of top codimension..."
             for g in self.graph_list()[-1][highestcodimlength:]:
-                print g
+                print "Going up from", g, "..."
                 (graph_list,new) = self.go_up(g,adddata=True,quiet=True)
                 newgraphs += new
                 print "Found", new, "new", _graph_word(new) + "."
