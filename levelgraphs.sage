@@ -1,8 +1,9 @@
 #!  /usr/local/bin/sage
 
 ##### TODO:
+## * dig deeper
+## * double entries/isomorphisms???
 ## * residue space ??
-## * algorithm for stratum!!
 #####
 
 from admcycles import *
@@ -780,7 +781,7 @@ class LevelGraph(stgraph):
                 [(l,self.orderatleg(l)) for l in sorted(self.list_markings())],
                 sorted([self.orderatleg(l) for l in self.leglist]))
 
-    def genisom_preserves_levels(self,other,dV):
+    def _genisom_preserves_levels(self,other,dV):
         """
         Check if a "vertex isomorphism" preserves the (relative) level structure
         """
@@ -788,14 +789,14 @@ class LevelGraph(stgraph):
                     == other.sortedlevels.index(other.levelofvertex(ov))
                         for sv,ov in dV.items()])
 
-    def legisom_preserves_poleorders(self,other,dL):
+    def _legisom_preserves_poleorders(self,other,dL):
         """
         Check if a "leg isomorphism" preserves pole orders.
         """
         return all([self.orderatleg(sl)==other.orderatleg(ol)
                     for sl,ol in dL.items()])
 
-    def leveliso(self,other,dV):
+    def _leveliso(self,other,dV):
         """
         Give a dictionary translating the levels of self to other in accordance
         with the dictionary of vertices dV.
@@ -820,9 +821,9 @@ class LevelGraph(stgraph):
         # check if the stable graph isomorphisms preserve level structure
         # GraphIsoms consist of a tuple (dV,dL), where dV is a dictionary
         # translating the vertices and dL is one for the legs.
-        levelisoms = [[dV,dL,self.leveliso(other,dV)] for [dV,dL] in isoms
-                            if self.genisom_preserves_levels(other,dV)
-                            and self.legisom_preserves_poleorders(other,dL)]
+        levelisoms = [[dV,dL,self._leveliso(other,dV)] for [dV,dL] in isoms
+                            if self._genisom_preserves_levels(other,dV)
+                            and self._legisom_preserves_poleorders(other,dL)]
         if adddata:
             return (levelisoms != [], levelisoms)
         else:
@@ -1864,5 +1865,3 @@ class Stratum(SageObject):
         for c in range(self.dim()+1):
             print len(self.graph_list()[c]), "graphs of codimension", c
         print "All graphs found are stored in .graph_list()"
-
-    ## TODO: double entries/isomorphisms???
