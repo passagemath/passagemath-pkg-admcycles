@@ -28,6 +28,9 @@ class LevelGraph(stgraph):
     graph is not stable or the pole orders at separating nodes across levels do
     not add up to -2 or -1 on the same level.
 
+    NOTE: In practice, you probably don't want to call this class directly
+    but use the class Stratum to generate LevelGraphs automatically.
+
     INPUT:
 
     genera : list
@@ -667,7 +670,7 @@ class LevelGraph(stgraph):
         del newpoleorders[e[1]]
         del newpoleorders[e[0]]
 
-        returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels)
+        returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels,True)
 
         if adddata:
             return (returngraph,extradata)
@@ -1366,6 +1369,107 @@ class LevelGraph(stgraph):
 #################################################################
 #################################################################
 #################################################################
+#### Some random module methods
+#################################################################
+#################################################################
+#################################################################
+#################################################################
+#################################################################
+def _dL_list_simple_bin(legs):
+    """
+    Generate possible binary leg dictionaries for a single vertical split,
+    i.e. maps legs -> {0,1} so that at least two are mapped to 0 and two to 1
+    """
+    # not sure, if this is the most elegant/efficient way,
+    # but we zip the legs with binary numbers.
+    n = len(legs)
+    dL_list = []
+    # Note that there need to be at least 2 zeros and
+    # at least 2 1s, i.e. i should not be a power of 2
+    # (only one 1) or 2^n-1-a power of 2 (only one 0)
+    illegal = sorted([2^k for k in range(n)] + [0,2^n-1] +
+                     [2^n-1-2^k for k in range(n)])
+    for i in range(2^n):
+        if i in illegal:
+            continue
+        dL_list.append(dict(zip(legs,_bary_iter(i,n,2))))
+    return dL_list
+
+def _dL_list_loop_bin(legs):
+    """
+    Generate possible binary leg dictionaries for a single vertical split,
+    i.e. maps legs -> {0,1} so that at least two are mapped to 0 and two to 1
+    """
+    # not sure, if this is the most elegant/efficient way,
+    # but we zip the legs with binary numbers.
+    n = len(legs)
+    dL_list = []
+    # only restriction here is that 1 point must be on top and 1 on bottom
+    # i.e. only 0 and 2^n-1 are illegal
+    illegal = [0,2^n-1]
+    for i in range(2^n):
+        if i in illegal:
+            continue
+        dL_list.append(dict(zip(legs,_bary_iter(i,n,2))))
+    return dL_list
+
+def _dL_list_tri(legs):
+    """
+    Generate possible cherry leg dictionaries, i.e. maps legs -> {0,1,2}
+    so that at least one leg is mapped to 0 and at least two each are
+    mapped to 1 and 2.
+    """
+    # not sure, if this is the most elegant/efficient way,
+    # but we zip the legs with tertiary numbers.
+    n = len(legs)
+    dL_list = []
+    # Note that there need to be at least 1 zero and
+    # at least 2 1s and 2s
+    # this is quite brute force for now, maybe we can improve it later?
+    for i in range(3^n):
+        cand = list(_bary_iter(i,n,3))
+        zeros = 0
+        ones = 0
+        twos = 0
+        legal = False
+        for x in cand:
+            if x == 0:
+                zeros += 1
+            elif x == 1:
+                ones += 1
+            elif x == 2:
+                twos += 1
+            if zeros >= 1 and ones >= 2 and twos >= 2:
+                legal = True
+                break
+        if legal:
+            dL_list.append(dict(zip(legs,cand)))
+    return dL_list
+
+def _bary_iter(n,m,b):
+    """
+    Yield n as a reverse m-digit binary (filling up with 0s)
+    """
+    x = n
+    for i in range(m):
+        d = x%b
+        if x > 0:
+            yield  d
+        else:
+            yield 0
+        x = (x-d)/b
+
+def _graph_word(n):
+    if n == 1:
+        return "graph"
+    else:
+        return "graphs"
+
+#################################################################
+#################################################################
+#################################################################
+#################################################################
+#################################################################
 #### Class Stratum
 #################################################################
 #################################################################
@@ -1379,12 +1483,16 @@ class Stratum(SageObject):
     Strata of meromorphic differentials
     (used for calculating LevelGraphs in the boundary).
 
+    By default, we call find_all() to (try to) calculate all boundary graphs.
+
     INPUT:
 
     sig : tuple
         tuple of zero and pole orders (entries may be 0)
+    bare : boolean = False
+        set to True to initialise without calculating any LevelGraphs
     """
-    def __init__(self,sig):
+    def __init__(self,sig,bare=False):
         if type(sig) != tuple:
             raise ValueError("Please provide a tuple as signature!")
         self._sig = sig
@@ -1400,6 +1508,9 @@ class Stratum(SageObject):
             raise ValueError("Aargh!!")
         # list of boundary components as nested list by codimension
         self._graphs = [[] for i in range(self.dim()+1)]
+        print self
+        if not bare:
+            self.find_all()
 
     def __repr__(self):
         return "Projective stratum of signature " + repr(self._sig)
@@ -1486,10 +1597,13 @@ class Stratum(SageObject):
     #########################################################
     #### Build maximal degenerate graph (on lowest level)
     #########################################################
-    def dig_down(self,quiet=False):
+    def dig_down(self,adddata=True,quiet=False):
         """
         Returns a list of LevelGraphs down to the lowest level (codim = dim)
         and adds everything we find on the way to _graphs.
+
+        If adddata=True, we return a tuple (graph_list,n), where n is the
+        number of newly found graphs.
         """
         graph_list = [] # we keep our own list and add this to _graphs at the end
         # we start with the "smooth graph"
@@ -1540,8 +1654,11 @@ class Stratum(SageObject):
         # sort graph_list into _graphs:
         newgraphs = self.addtolist(graph_list)
         if not quiet:
-            print "Found", newgraphs, "new graphs."
-        return graph_list
+            print "Found", newgraphs, "new", _graph_word(newgraphs) + "."
+        if adddata:
+            return (graph_list,newgraphs)
+        else:
+            return graph_list
 
     #########################################################
     #### Find all possible graphs above G
@@ -1560,9 +1677,12 @@ class Stratum(SageObject):
                 graph_list += [G.squish_horizontal(e)]
         return graph_list
 
-    def go_up(self,G,quiet=False):
+    def go_up(self,G,adddata=False,quiet=False):
         """
         Return all possible graphs above G in self and add these to _graphs
+
+        If adddata=True, we return a tuple (graph_list,n), where n is the
+        number of newly found graphs.
         """
         # we first make a list of all preimages of G and then sort it into _graphs
         graph_list = [[] for i in range(G.codim()+1)]
@@ -1577,97 +1697,16 @@ class Stratum(SageObject):
         for comp in graph_list:
             newgraphs += self.addtolist(comp)
         if not quiet:
-            print "Found", newgraphs, "new graphs."
-        return graph_list
+            print "Found", newgraphs, "new", _graph_word(newgraphs) + "."
+        if adddata:
+            return (graph_list,newgraphs)
+        else:
+            return graph_list
 
     #########################################################
     #### Find all possible one-dim degenerations
     #########################################################
-    def _dL_list_simple_bin(self,legs):
-        """
-        Generate possible binary leg dictionaries for a single vertical split,
-        i.e. maps legs -> {0,1} so that at least two are mapped to 0 and two to 1
-        """
-        # not sure, if this is the most elegant/efficient way,
-        # but we zip the legs with binary numbers.
-        n = len(legs)
-        dL_list = []
-        # Note that there need to be at least 2 zeros and
-        # at least 2 1s, i.e. i should not be a power of 2
-        # (only one 1) or 2^n-1-a power of 2 (only one 0)
-        illegal = sorted([2^k for k in range(n)] + [0,2^n-1] +
-                         [2^n-1-2^k for k in range(n)])
-        for i in range(2^n):
-            if i in illegal:
-                continue
-            dL_list.append(dict(zip(legs,self._bary_iter(i,n,2))))
-        return dL_list
-
-    def _dL_list_loop_bin(self,legs):
-        """
-        Generate possible binary leg dictionaries for a single vertical split,
-        i.e. maps legs -> {0,1} so that at least two are mapped to 0 and two to 1
-        """
-        # not sure, if this is the most elegant/efficient way,
-        # but we zip the legs with binary numbers.
-        n = len(legs)
-        dL_list = []
-        # only restriction here is that 1 point must be on top and 1 on bottom
-        # i.e. only 0 and 2^n-1 are illegal
-        illegal = [0,2^n-1]
-        for i in range(2^n):
-            if i in illegal:
-                continue
-            dL_list.append(dict(zip(legs,self._bary_iter(i,n,2))))
-        return dL_list
-
-    def _dL_list_tri(self,legs):
-        """
-        Generate possible cherry leg dictionaries, i.e. maps legs -> {0,1,2}
-        so that at least one leg is mapped to 0 and at least two each are
-        mapped to 1 and 2.
-        """
-        # not sure, if this is the most elegant/efficient way,
-        # but we zip the legs with tertiary numbers.
-        n = len(legs)
-        dL_list = []
-        # Note that there need to be at least 1 zero and
-        # at least 2 1s and 2s
-        # this is quite brute force for now, maybe we can improve it later?
-        for i in range(3^n):
-            cand = list(self._bary_iter(i,n,3))
-            zeros = 0
-            ones = 0
-            twos = 0
-            legal = False
-            for x in cand:
-                if x == 0:
-                    zeros += 1
-                elif x == 1:
-                    ones += 1
-                elif x == 2:
-                    twos += 1
-                if zeros >= 1 and ones >= 2 and twos >= 2:
-                    legal = True
-                    break
-            if legal:
-                dL_list.append(dict(zip(legs,cand)))
-        return dL_list
-
-    def _bary_iter(self,n,m,b):
-        """
-        Yield n as a reverse m-digit binary (filling up with 0s)
-        """
-        x = n
-        for i in range(m):
-            d = x%b
-            if x > 0:
-                yield  d
-            else:
-                yield 0
-            x = (x-d)/b
-
-    def go_down_by_one(self,G,quiet=False):
+    def go_down_by_one(self,G,adddata=False,quiet=False):
         """
         Return (hopefully!) all possible 1  level degenerations of G.
         THIS SHOULD ONLY BE USED ON 1-dim GRAPHS!
@@ -1679,14 +1718,15 @@ class Stratum(SageObject):
         # first try: add loops and bananas:
         for v in G.vertex_list():
             legs = G.legsatvertex(v)
-            n =  len(legs)
+            n = len(legs)
             if G.genus(v) == 1:
-                print "loop added at", v, G.add_loop(v)
+                if not quiet:
+                    print "loop added at", v, G.add_loop(v)
                 graph_list += [G.add_loop(v)]
                 # attempt banana split if there at least two legs:
                 if n > 1:
                     # compute possible leg-splitting dictionaries
-                    dL_list = self._dL_list_loop_bin(legs)
+                    dL_list = _dL_list_loop_bin(legs)
                     for dL in dL_list:
                         # for a banana split, the sum of the pole orders (on top level) can vary between 0 and  -2 -  sum(leg orders on higher level) (higher level is of genus 0)
                         maxorder = -2 - sum([G.orderatleg(k)
@@ -1698,19 +1738,21 @@ class Stratum(SageObject):
                             lp=[[a,-2-a],[b,-2-b]]
                             (H,success) = G.split_banana(v,dL,lp,adddata=True,quiet=True)
                             if success:
-                                print "Banana split at", v, "with dictionary", dL, "and new pole orders", lp, "gives graph"
-                                print H
+                                if not quiet:
+                                    print "Banana split at", v, "with dictionary", dL, "and new pole orders", lp, "gives graph"
+                                    print H
                                 graph_list += [H]
             # next try: vertical/horizontal splits and cherries:
             else:
                 # 2 legs must remain on every component!
                 if n > 3:
                     # compute possible leg-splitting dictionaries
-                    dL_list = self._dL_list_simple_bin(legs)
+                    dL_list = _dL_list_simple_bin(legs)
                     for dL in dL_list:
                         (H,success) = G.split_horizontal(v,dL,adddata=True,quiet=True)
                         if success:
-                            print "Horizontal split at", v, "with", dL, H
+                            if not quiet:
+                                print "Horizontal split at", v, "with", dL, H
                             graph_list += [H]
                         # for a single vertical edge, the pole order (on top level) can vary between 0 and  -2 -  sum(leg orders on higher level) (higher level is of genus 0)
                         maxorder = -2 - sum([G.orderatleg(k)
@@ -1719,13 +1761,14 @@ class Stratum(SageObject):
                             lp=[toporder,-2-toporder]
                             (H,e) = G.split_vertical(v,dL,lp,adddata=True,quiet=True)
                             if e != ():
-                                print "Vertical split at", v, "with dictionary", dL, "and new pole orders", lp, "gives graph"
-                                print H
+                                if not quiet:
+                                    print "Vertical split at", v, "with dictionary", dL, "and new pole orders", lp, "gives graph"
+                                    print H
                                 graph_list += [H]
                 # for cherry split, we need at least 5 legs!
                 if n > 4:
                     # compute possible leg-splitting dictionaries
-                    dL_list = self._dL_list_tri(legs)
+                    dL_list = _dL_list_tri(legs)
                     for dL in dL_list:
                         # for a cherry split, the sum of the pole orders (on top level) can vary between 0 and  -2 -  sum(leg orders on higher level) (higher level is of genus 0)
                         maxorder = -2 - sum([G.orderatleg(k)
@@ -1737,15 +1780,19 @@ class Stratum(SageObject):
                             lp=[[a,-2-a],[b,-2-b]]
                             (H,success) = G.split_cherry(v,dL,lp,adddata=True,quiet=True)
                             if success:
-                                print "Cherry split at", v, "with dictionary", dL, "and new pole orders", lp, "gives graph"
-                                print H
+                                if not quiet:
+                                    print "Cherry split at", v, "with dictionary", dL, "and new pole orders", lp, "gives graph"
+                                    print H
                                 graph_list += [H]
 
         # sort graph_list into _graphs:
         newgraphs = self.addtolist(graph_list)
         if not quiet:
-            print "Found", newgraphs, "new graphs."
-        return graph_list
+            print "Found", newgraphs, "new", _graph_word(newgraphs) + "."
+        if adddata:
+            return (graph_list,newgraphs)
+        else:
+            return graph_list
 
     #########################################################
     #### Do zig-zag search
@@ -1758,5 +1805,64 @@ class Stratum(SageObject):
         """
         if self.graph_list()[self.dim()] == []:
             print "No graphs of top codimension found yet, please find one first!"
-            return 0
-        # todo
+            return -1
+        newgraphs = 0
+        G = self.graph_list()[self.dim()][0]
+        print "Starting in codimension", G.codim(), "with graph"
+        print G
+        print "Determining all graphs that degenerate to this one..."
+        (graph_list,new) = self.go_up(G,adddata=True,quiet=True)
+        newgraphs += new
+        print "Found", new, "new", _graph_word(new) + "."
+        # loop until we find no new top-codim degenerations:
+        # record the number of graphs in top codim that we have already taken
+        # preimages of
+        highestcodimlength = 1
+        # record the number of graphs in top-1 codim that we have already
+        # degenerated
+        secondhighestcodimlength = 0
+        while True:
+            print "Calculating all one-dimensional degenerations of the codimension", G.codim()-1, "graphs:"
+            newlowestgraphs = 0 # better safe than sorry ;)
+            for g in self.graph_list()[-2][secondhighestcodimlength:]:
+                print "Degenerating", g
+                (graph_list,new) = self.go_down_by_one(g,adddata=True,quiet=True)
+                newgraphs += new
+                newlowestgraphs += new
+                print "Found", new, "new", _graph_word(new) + "."
+            secondhighestcodimlength = len(self.graph_list()[-2])
+            if newlowestgraphs == 0:
+                print "No new graphs found on lowest level ---- done!"
+                break
+            print "Determining all graphs that degenerate to the newly found graphs of top codimension..."
+            for g in self.graph_list()[-1][highestcodimlength:]:
+                print g
+                (graph_list,new) = self.go_up(g,adddata=True,quiet=True)
+                newgraphs += new
+                print "Found", new, "new", _graph_word(new) + "."
+            highestcodimlength = len(self.graph_list()[-1])
+        print "Zigzag search produced a total of", newgraphs, "new graphs. Hopefully we have all now ;-)"
+        return newgraphs
+
+    def find_all(self):
+        """
+        Attempt to find all boundary components in self (via zigzag search)
+        """
+        print "Searching for boundary components..."
+        print "Digging...",
+        (graph_list,new) = self.dig_down(True,True)
+        if len(self.graph_list()[-1]) > 0:
+            print "Found graph of (top) codimension", self.dim(), "and a total of", new, "new", _graph_word(new) + "."
+        print "Performing zigzag search..."
+        newz = self.zigzag()
+        if newz == -1:
+            # no bottom level graph found ...
+            return new
+        new += newz
+        print "Total graphs found:", new
+        print "More precisely, we now have"
+        for c in range(self.dim()+1):
+            print len(self.graph_list()[c]), "graphs of codimension", c
+        print "All graphs found are stored in .graph_list()"
+
+    ## TODO: double entries/isomorphisms???
