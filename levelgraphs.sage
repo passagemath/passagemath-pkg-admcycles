@@ -205,6 +205,8 @@ class LevelGraph(stgraph):
     ####            returns : pole/marked point/zero (string)
     ####    * automorphisms :
     ####            returns : list of automorphisms of self
+    ####    * is_meromorphic :
+    ####            returns : boolean (check for pole among marked points)
     #########################################################
     def vertex(self,leg):
         return self.legdict[leg]
@@ -423,6 +425,14 @@ class LevelGraph(stgraph):
         """
         (success,auto) = self.is_isomorphic(self,adddata=True)
         return auto
+    def is_meromorphic(self):
+        """
+        Returns True iff at least one of the MARKED POINTS is a pole.
+        """
+        if len([l for l in self.list_markings() if self.orderatleg(l) < 0]) > 0:
+            return True
+        else:
+            return False
     #########################################################
     #### end interface
     #########################################################
@@ -884,11 +894,24 @@ class LevelGraph(stgraph):
                 return True
         return False
 
+    def _redeemed_by_merom_in_comp(self,G):
+        """
+        Check if there is a pole in the subgraph G (intended to be a connected component above a vertex).
+
+        Returns boolean (True = exists a pole)
+        """
+        for w in G.vertices():
+            for l in self.list_markings(w):
+                if self.orderatleg(l) < 0:
+                    return True
+        return False
+
     def is_illegal_vertex(self,v):
         """
         Check if vertex is inconvenient and is not redeemed, i.e.
         * v is inconvenient
         * there are no two seperate edges to the same connected component above (i.e. loop above)
+        * if meromorphic: v is not connected to a higher order marked pole
         Return boolean
         """
         if not self.is_inconvenient_vertex(v):
@@ -897,8 +920,8 @@ class LevelGraph(stgraph):
         # edges not going down from v:
         ee = [e for e in self.edgesatvertex(v) if self.levelofleg(e[0]) >= l
                                                 and self.levelofleg(e[1]) >= l]
-        # legal inconvenient vertices need at least two edges not going down
-        if len(ee) < 1:
+        # in the holomorphic case, legal inconvenient vertices need at least two edges not going down
+        if len(ee) < 1 and not self.is_meromorphic():
             return True
         # check if v has two edges into one connected component that lies above,
         # i.e. if v can be redeemed:
@@ -915,6 +938,10 @@ class LevelGraph(stgraph):
             if len(eeG) > 1:
                 # redeemed :-)
                 return False
+            # in the meromorphic case, we also check if a "free" pole exists in a connected component above v
+            if self.is_meromorphic() and self._redeemed_by_merom_in_comp(G):
+                # redeemed :-)
+                return False
         return True
 
     def is_illegal_edge(self,e):
@@ -922,6 +949,7 @@ class LevelGraph(stgraph):
         Check if edge is illegal, i.e. if
         * e is horizontal (not loop) and
         * there no simple loop over e
+        * there is no "free" pole over each end point
         Return boolean
         """
         if not self.is_horizontal(e) or (e[0] == e[1]):
@@ -933,8 +961,26 @@ class LevelGraph(stgraph):
         abovegraph = self.underlying_graph.subgraph(self.verticesabove(l-1))
         # edges are encoded by (self.vertex(e[0]),self.vertex(e[1]),e) in
         # underlying_graph!
-        return abovegraph.is_cut_edge((self.vertex(e[0]),self.vertex(e[1]),e))
-        # True = e is a cut-edge, i.e. connected components increase when removing e, i.e. no loop above, i.e. illegal
+        cut = abovegraph.is_cut_edge((self.vertex(e[0]),self.vertex(e[1]),e))
+        # True = e is a cut-edge, i.e. connected components increase when removing e, i.e. no loop above, i.e. illegal unless also meromorphic
+        # False = graph has a loop, i.e. not illegal
+        if not cut:
+            return False
+        else:
+            if self.is_meromorphic():
+                # if there are "free" poles above the endpoints, we are still fine
+                abovegraph.delete_edge((self.vertex(e[0]),self.vertex(e[1]),e))
+                polesfound = 0
+                for l in e:
+                    v = self.vertex(l)
+                    G = abovegraph.connected_component_containing_vertex(v)
+                    if self._redeemed_by_merom_in_comp(abovegraph.subgraph(G)):
+                        polesfound += 1
+                if polesfound == 2:
+                    # we are fine
+                    return False
+        # no redemption :/
+        return True
 
     def is_legal(self,quiet=False):
         """
