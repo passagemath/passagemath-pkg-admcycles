@@ -2087,7 +2087,7 @@ class Stratum(SageObject):
         print "Searching for preimages of", bottom_level_graphs, "one-dimensional graphs..."
         try:
             for i, g in enumerate(self.graph_list()[-2]):
-                print "Going up: Graph", i+1, "/", bottom_level_graphs, g
+                print "Going up all the way: Graph", i+1, "/", bottom_level_graphs, g
                 (graph_list,newfound) = self.go_up(g,adddata=True,quiet=False)
                 new += newfound
         except KeyboardInterrupt:
