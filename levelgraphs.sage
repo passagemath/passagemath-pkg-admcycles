@@ -976,7 +976,7 @@ class LevelGraph(stgraph):
         Check if vertex is inconvenient and is not redeemed, i.e.
         * v is inconvenient
         * there are no two seperate edges to the same connected component above (i.e. loop above)
-        * if meromorphic: v is not connected to a higher order marked pole
+        * if meromorphic: v is not connected to higher level marked poles
         Return boolean
         """
         if not self.is_inconvenient_vertex(v):
@@ -996,6 +996,7 @@ class LevelGraph(stgraph):
                         if self.levelofvertex(w) >= l])
         cc.delete_vertex(v)
         conn_comp = cc.connected_components_subgraphs()
+        freepoles = 0
         for G in conn_comp:
             # edges from v to G:
             eeG = [e for e in ee if (self.vertex(e[0]) in G.vertices())
@@ -1005,8 +1006,10 @@ class LevelGraph(stgraph):
                 return False
             # in the meromorphic case, we also check if a "free" pole exists in a connected component above v
             if self.is_meromorphic() and self._redeemed_by_merom_in_comp(G):
-                # redeemed :-)
-                return False
+                freepoles += 1
+        if freepoles >= 2:
+            # redeemed :-)
+            return False
         return True
 
     def is_illegal_edge(self,e):
