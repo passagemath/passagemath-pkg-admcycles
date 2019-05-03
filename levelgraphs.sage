@@ -365,30 +365,28 @@ class LevelGraph(stgraph):
         Switch vertices at place i and j.
         Note that this afffects the numbering of levels and legs.
         """
-        if i not in range(len(self.genera)):
-            print "Error: no vertex", i, "Vertices:", self.genera
-            print "No replacement made!"
-            return False
-        elif j not in range(len(self.genera)):
-            print "Error: no vertex", j, "Vertices:", self.genera
-            print "No replacement made!"
-            return False
-        else:
-            # vertices
-            temp = self.genera[i]
-            self.genera[i] = self.genera[j]
-            self.genera[j] = temp
-            # legs
-            temp = self.legs[i]
-            self.legs[i] = self.legs[j]
-            self.legs[j] = temp
-            # levels
-            temp = self.levels[i]
-            self.levels[i] = self.levels[j]
-            self.levels[j] = temp
-            # clean up
-            self.tidy_up()
-            return True
+        # if i not in range(len(self.genera)):
+        #     print "Error: no vertex", i, "Vertices:", self.genera
+        #     print "No replacement made!"
+        #     return False
+        # elif j not in range(len(self.genera)):
+        #     print "Error: no vertex", j, "Vertices:", self.genera
+        #     print "No replacement made!"
+        #     return False
+        # else:
+        # vertices
+        temp = self.genera[i]
+        self.genera[i] = self.genera[j]
+        self.genera[j] = temp
+        # legs
+        temp = self.legs[i]
+        self.legs[i] = self.legs[j]
+        self.legs[j] = temp
+        # levels
+        temp = self.levels[i]
+        self.levels[i] = self.levels[j]
+        self.levels[j] = temp
+        return True
     def newleg(self,v,p):
         """
         Add a new leg with pole order p at vertex v.
@@ -571,6 +569,29 @@ class LevelGraph(stgraph):
         The prong order is the pole order of the higher-level pole +1
         """
         return { e : self.prong(e) for e in self.edges }
+
+    def _sort_levels(self):
+        """
+        Make sure levels are 0,-1,-2,...
+        """
+        sorted_levels = list(reversed(sorted(self.levels)))
+        set_levels = set(self.levels)
+        if sorted_levels == self.levels:
+            if set_levels == set(range(-self.maxlevel,1)):
+                return True
+            # rename
+            ordered_levels = list(reversed(sorted(list(set_levels))))
+            levelmap = { ordered_levels[i]:-i for i in range(len(set_levels)) }
+            self.levels = [levelmap[l] for l in self.levels]
+            return True
+        else:
+            # reorder
+            for i in range(1,len(self.levels)):
+                j = i
+                while j > 0 and self.levels[j] > self.levels[j-1]:
+                    self.renumbervertex(j,j-1)
+                    j -= 1
+            return self._sort_levels()
 
     # overloaded from admcycles
     def tidy_up(self):
@@ -794,6 +815,23 @@ class LevelGraph(stgraph):
             return (returngraph,True)
         else:
             return returngraph
+
+    def delta(self,k):
+        """
+        Squish all levels except for k.
+
+        Return the corresponding divisor.
+        """
+        k = abs(k)
+        G = deepcopy(self)
+        if self.is_horizontal():
+            print "Error: Cannot delta a graph with horizontal edges!"
+            return G
+        for l in reversed(range(1,len(self.levels))):
+            if l == k:
+                continue
+            G = G.squish_vertical(self.levels[l+1])
+        return G
 
     #################################################################
     #### end Squishing
@@ -1138,7 +1176,7 @@ class LevelGraph(stgraph):
         dl should be a dictionary {leg:component} where the component is
         0 for the top vertex and 1 for the bottom vertex for all the legs at v.
 
-        Returns the new graph or a copy of self if there was a problem.
+        Returns the new graph or None if there was a problem.
 
         If adddata = True, we return a tuple (G,e) where G is the above
         graph and e is the edge that was inserted.
@@ -1148,18 +1186,18 @@ class LevelGraph(stgraph):
             if not quiet:
                 print "Illegal splitting of genus!", lg, self.genus(v)
             if adddata:
-                return (deepcopy(self),())
+                return (None,())
             else:
-                return deepcopy(self)
+                return None
         # this is potentially long and not really necessary...
         if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
                     not all(dl[k] in [0,1] for k in dl)):
             if not quiet:
                 print "Illegal dictionary of legs:", dl
             if adddata:
-                return (deepcopy(self),())
+                return (None,())
             else:
-                return deepcopy(self)
+                return None
         # check if dl gives legitimate pole orders on each new vertex
         if sum(lp) != -2 or (
                 (sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0]
@@ -1172,9 +1210,9 @@ class LevelGraph(stgraph):
                 print "Top: ", sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0]
                 print "Bottom: ", sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[1]
             if adddata:
-                return (deepcopy(self),())
+                return (None,())
             else:
-                return deepcopy(self)
+                return None
         newgenera = deepcopy(self.genera)
         newlegs = deepcopy(self.legs)
         newedges = deepcopy(self.edges)
@@ -1210,9 +1248,9 @@ class LevelGraph(stgraph):
             if not quiet:
                 print "Illegal split attempted!"
             if adddata:
-                return (deepcopy(self),())
+                return (None,())
             else:
-                return deepcopy(self)
+                return None
 
     def split_banana(self,v,dl,lp=[[0,-2],[0,-2]],lg=[0,0],adddata=False, quiet=False):
         """
@@ -1224,7 +1262,7 @@ class LevelGraph(stgraph):
 
         Note: This does not give a triangle (for the 1-dim case), that's a cherry splitting...
 
-        Returns the new graph or a copy of self if there was a problem.
+        Returns the new graph or None if there was a problem.
 
         If adddata = True, we return a tuple (G,bool) where G is the above
         graph and bool is a boolean success.
@@ -1234,18 +1272,18 @@ class LevelGraph(stgraph):
             if not quiet:
                 print "Illegal splitting of genus!", lg, self.genus(v)
             if adddata:
-                return (deepcopy(self),False)
+                return (None,False)
             else:
-                return deepcopy(self)
+                return None
         # this is potentially long and not really necessary...
         if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
                     not all(dl[k] in [0,1] for k in dl)):
             if not quiet:
                 print "Illegal dictionary of legs:", dl
             if adddata:
-                return (deepcopy(self),False)
+                return (None,False)
             else:
-                return deepcopy(self)
+                return None
         # check if dl gives legitimate pole orders (after split)
         if sum(lp[0]) != -2 or sum(lp[1]) != -2 or (
                 (sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0][0] + lp[1][0]
@@ -1256,9 +1294,9 @@ class LevelGraph(stgraph):
             if not quiet:
                 print "Illegal poleorders for new edges:", lp
             if adddata:
-                return (deepcopy(self),False)
+                return (None,False)
             else:
-                return deepcopy(self)
+                return None
         newgenera = deepcopy(self.genera)
         newlegs = deepcopy(self.legs)
         newedges = deepcopy(self.edges)
@@ -1297,9 +1335,9 @@ class LevelGraph(stgraph):
             if not quiet:
                 print "Illegal split attempted!"
             if adddata:
-                return (deepcopy(self),False)
+                return (None,False)
             else:
-                return deepcopy(self)
+                return None
 
     def split_cherry(self,v,dl,lp=[[0,-2],[0,-2]],lg=[0,0,0],adddata=False, quiet=False):
         """
@@ -1311,7 +1349,7 @@ class LevelGraph(stgraph):
 
         Note: This can result in a triangle if v has a loop!
 
-        Returns the new graph or a copy of self if there was a problem.
+        Returns the new graph or None if there was a problem.
 
         If adddata = True, we return a tuple (G,bool) where G is the above
         graph and bool is a boolean success.
@@ -1321,18 +1359,18 @@ class LevelGraph(stgraph):
             if not quiet:
                 print "Illegal splitting of genus!", lg, self.genus(v)
             if adddata:
-                return (deepcopy(self),False)
+                return (None,False)
             else:
-                return deepcopy(self)
+                return None
         # this is potentially long and not really necessary...
         if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
                     not all(dl[k] in [0,1,2] for k in dl)):
             if not quiet:
                 print "Illegal dictionary of legs:", dl
             if adddata:
-                return (deepcopy(self),False)
+                return (None,False)
             else:
-                return deepcopy(self)
+                return None
         # check if dl gives legitimate pole orders (after split)
         if sum(lp[0]) != -2 or sum(lp[1]) != -2 or (
                 (sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0][0] + lp[1][0]
@@ -1348,9 +1386,9 @@ class LevelGraph(stgraph):
                 print "Bottom left:", sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[0][1]
                 print "Bottom right:", sum([self.orderatleg(k) for k in dl if dl[k]==2]) + lp[1][1]
             if adddata:
-                return (deepcopy(self),False)
+                return (None,False)
             else:
-                return deepcopy(self)
+                return None
         newgenera = deepcopy(self.genera)
         newlegs = deepcopy(self.legs)
         newedges = deepcopy(self.edges)
@@ -1396,9 +1434,9 @@ class LevelGraph(stgraph):
             if not quiet:
                 print "Illegal split attempted!"
             if adddata:
-                return (deepcopy(self),False)
+                return (None,False)
             else:
-                return deepcopy(self)
+                return None
 
     #################################################################
     #### Plotting
@@ -1682,6 +1720,11 @@ class Stratum(SageObject):
             return 2*self._g - 2 + self._n
     def graph_list(self):
         return self._graphs
+    def nh_graphs(self):
+        """
+        Graphs with no horizontal edges.
+        """
+        return [[g for g in G if not g.is_horizontal()] for G in self._graphs]
     def addtolist(self,graph_list,main_list=None):
         """
         Add new graphs in graph_list to main_list, a nested list sorted by codimension (e.g. _graphs).
@@ -1757,7 +1800,7 @@ class Stratum(SageObject):
             (next_graph, e) = G.split_vertical(v,dL,
                                 [2*(i+1)-2-poleorder,-2*(i+2)+2+poleorder],
                                                 adddata=True,quiet=True)
-            if not(graph_list[-1] == next_graph):
+            if next_graph != None:
                 if not quiet:
                     print "Success."
                 graph_list += [next_graph]
@@ -1802,7 +1845,7 @@ class Stratum(SageObject):
                 print "Attempting vertical split of", G, "at vertex", v, dL, orders, "...",
             (next_graph, e) = G.split_vertical(v,dL,orders,
                                                 adddata=True,quiet=True)
-            if not(graph_list[-1] == next_graph):
+            if next_graph != None:
                 if not quiet:
                     print "Success."
                 graph_list += [next_graph]
