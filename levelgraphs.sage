@@ -11,12 +11,12 @@ from copy import deepcopy
 import time
 
 # graphics:
-# from sage.repl.rich_output.pretty_print import show
-# from sage.plot.polygon import polygon2d
-# from sage.plot.text import text
-# from sage.plot.bezier_path import bezier_path
-# from sage.plot.line import line
-# from sage.plot.circle import circle
+from sage.repl.rich_output.pretty_print import show
+from sage.plot.polygon import polygon2d
+from sage.plot.text import text
+from sage.plot.bezier_path import bezier_path
+from sage.plot.line import line
+from sage.plot.circle import circle
 
 class LevelGraph(stgraph):
     r"""
@@ -1478,6 +1478,14 @@ class LevelGraph(stgraph):
         return G.plot(edge_labels=True, vertex_size=1000,
                     heights=h, layout='ranked') + text(legtext,(0,-0.1),
                     vertical_alignment='top',axis_coords=True,axes=False)
+
+    def myplot(self):
+        G = deepcopy(self)
+        G._sort_levels()
+        p = (0,0)
+        r = 0.0001
+        pl = circle(p,r,edgecolor='black') + text('1', p, fontsize=24) + circle((0,-1),r,fill=True)
+        return pl.show(axes=False,figsize=[2,2])
 
 #################################################################
 #################################################################
