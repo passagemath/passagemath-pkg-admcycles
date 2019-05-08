@@ -256,11 +256,13 @@ class LevelGraph(stgraph):
             return self.g() # from admcycles
         else:
             return self.genera[v]
+    def numberoflevels(self):
+        return len(set(self.levels))
     def codim(self):
         """
         Return the codim = No. of levels of self + horizontal edges.
         """
-        return (len(set(self.levels)) - 1
+        return (self.numberoflevels() - 1
                     + len([e for e in self.edges if self.is_horizontal(e)]))
     def edgesatlevel(self,level):
         """
@@ -299,6 +301,47 @@ class LevelGraph(stgraph):
             return False
         else:
             return self.sortedlevels[llindex]
+    def internal_level_number(self,i):
+        """
+        Return the internal i-th level, e.g.
+
+        self.levels = [0,-2,-5,-3]
+
+        then
+
+        internal_level_number(0) is 0
+        internal_level_number(1) is -2
+        internal_level_number(2) is -3
+        internal_level_number(3) is -4
+
+        Returns None if the level does not exist.
+        """
+        reference_levels = list(reversed(sorted(list(set(self.levels)))))
+        i = abs(i)
+        if i >= len(reference_levels):
+            return None
+        else:
+            return reference_levels[i]
+    def level_number(self,l):
+        """
+        Return the relative level number (positive!) of l, e.g.
+
+        self.levels = [0,-2,-5,-3]
+
+        then
+
+        level_number(0) is 0
+        level_number(-2) is 1
+        level_number(-3) is 2
+        level_number(-5) is 3
+
+        Returns None if the level does not exist.
+        """
+        reference_levels = list(reversed(sorted(list(set(self.levels)))))
+        try:
+            return reference_levels.index(l)
+        except ValueError:
+            return None
     def lowest_level(self):
         return self.sortedlevels[0]
     def lowest_vertex(self):
@@ -770,10 +813,14 @@ class LevelGraph(stgraph):
          the only difference being that all vertices of level l-1 have now been
          assigned level l. We then remmove all (now horizontal!) edges in ee.
 
+         WARNING: Level l-1 does not exist anymore afterwards!!!
+
          Downside: At the moment we get a warning for each edge in ee, as these
          don't have legal pole orders for being horizontal (so checkedgeorders
          complains each time the constructor is called :/).
         """
+        if l == None:
+            return self
         ll = self.nextlowerlevel(l)
         if ll == False:
             if not quiet:
@@ -826,21 +873,32 @@ class LevelGraph(stgraph):
 
     def delta(self,k,quiet=False):
         """
-        Squish all levels except for k.
+        Squish all levels except for the k-th.
 
-        Note that delta(1) contracts everything except top-level (assuming the levels are numbered 0,-1,...)
+        Note that delta(1) contracts everything except top-level and that the argument is interpreted via internal_level_number
+
+        WARNING: Currently giving an out of range level (e.g. 0 or >= maxlevel) squishes the entire graph!!!
 
         Return the corresponding divisor.
         """
-        k = abs(k)
+        l = self.internal_level_number(k)
         G = deepcopy(self)
         if self.is_horizontal():
             print "Error: Cannot delta a graph with horizontal edges!"
             return G
-        for i,l in enumerate(self.sortedlevels[:-1]):
-            if abs(l) == k:
+        # recursive squishing forces us to go backwards, as the lower squished
+        # level is always removed.
+        for i in reversed(range(self.numberoflevels()-1)):
+            # unfortunately delta and squish use slightly incompatible level
+            # numbering, as the "illegal" squish here is k-1
+            if abs(k)-1 == i:
                 continue
-            G = G.squish_vertical(self.sortedlevels[i+1],quiet=quiet)
+            if not quiet:
+                print "Squishing level", i
+            # note that it is important that internal_level_number of
+            # self and not G is called in the argument, as the relative
+            # numbering of levels in G changes, but the internal names don't
+            G = G.squish_vertical(self.internal_level_number(i),quiet=quiet)
         return G
 
     #################################################################
@@ -917,32 +975,47 @@ class LevelGraph(stgraph):
     #################################################################
     #### Twist groups
     #################################################################
-    def twist_group(self):
+    def twist_group(self,quiet=True):
         """
         Calculate twist group (well, not really, because we actually return the index, which seems to be what we want...)
         """
+        # horizontal edges => trivial twist group :-)
+        if self.is_horizontal():
+            return 1
         N = len(self.edges)
         M = ZZ^N
-        # levels -1,...,lowest
-        levellist = list(reversed(self.sortedlevels[:-1]))
         # kernel of projections to Z/prong Z
         K = M.submodule([M.basis()[i]*self.prong(e)
                             for i,e in enumerate(self.edges)])
+        if not quiet:
+            print "kernel:", K
         # submodule generated by edges crossing level i
         t_basis = [sum([M.basis()[i] for i,e in enumerate(self.edges)
-                        if self.crosseslevel(e,l)])
-                                for l in levellist]
+                        if self.crosseslevel(e,self.internal_level_number(l))])
+                                for l in range(1,self.numberoflevels())]
         E = M.submodule(t_basis)
+        if not quiet:
+            print "t-module:", E
         # simple twist group: lcm of delta(l) edge prongs*t_i
-        deltas = [self.delta(l,True) for l in levellist]
+        deltas = [self.delta(l,True) for l in range(1,self.numberoflevels())]
+        if not quiet:
+            print "deltas:", deltas
         ll = [lcm([d.prong(e) for e in d.edges]) for d in deltas]
-        st_basis = [sum([ll[j] * M.basis()[i]
-                        for i,e in enumerate(self.edges)
-                            if self.crosseslevel(e,l)])
-                                for j,l in enumerate(levellist)]
+        if not quiet:
+            print "lcms:", ll
+        st_basis = [sum([ll[l-1] * M.basis()[i] for i,e in enumerate(self.edges)
+                        if self.crosseslevel(e,self.internal_level_number(l))])
+                                for l in range(1,self.numberoflevels())]
         S = M.submodule(st_basis)
+        if not quiet:
+            print "simple twist group:"
+            print S
+            print "Intersection:"
+            print K.intersection(E)
         return S.index_in(K.intersection(E))
 
+    def orbifoldorder(self):
+        return self.twist_group()*len(self.automorphisms())
     #################################################################
     #### Check Residue condition (via inconvenient vertices/edges)
     #################################################################
