@@ -1,3 +1,5 @@
 *.pyc
 docs/build
 sage_history.txt
+Stratum\(*
+Stratum22.txt
