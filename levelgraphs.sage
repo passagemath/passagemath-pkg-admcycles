@@ -86,6 +86,7 @@ class LevelGraph(stgraph):
         self.poleorders = poleorders
         self.levels = levels
         self.k = 1 # in case we want to implement k-differentials
+        self._parent_stratum = None
         self.tidy_up() # initiate some things and make sure all is in order
         self.checkadmissible(quiet)
 
@@ -103,6 +104,15 @@ class LevelGraph(stgraph):
                             " Pole orders: " + repr(len(poleordersaslist)))
         poleorderdict = { sortedlegs[i] : poleordersaslist[i] for i in range(len(sortedlegs)) }
         return cls(genera,legs,edges,poleorderdict,levels,quiet)
+
+    @classmethod
+    def insideStratum(cls,genera,legs,edges,poleorders,levels,quiet=False,stratum=None):
+        G = cls(genera,legs,edges,poleorders,levels,False)
+        G._parent_stratum = stratum
+        return G
+
+    def adopt(self,stratum):
+        self._parent_stratum = stratum
 
     def __repr__(self):
         return (repr(self.genera)+ ' ' + repr(self.legs) + ' '
@@ -342,6 +352,16 @@ class LevelGraph(stgraph):
             return reference_levels.index(l)
         except ValueError:
             return None
+    def is_long(self,e):
+        """
+        Check if edge e is long, i.e. passes through more than one level.
+        """
+        return abs(self.level_number(self.levelofleg(e[0])) - self.level_number(self.levelofleg(e[1]))) > 1
+    def has_long_edge(self):
+        for e in self.edges:
+            if self.is_long(e):
+                return True
+        return False
     def lowest_level(self):
         return self.sortedlevels[0]
     def lowest_vertex(self):
@@ -813,6 +833,8 @@ class LevelGraph(stgraph):
          the only difference being that all vertices of level l-1 have now been
          assigned level l. We then remmove all (now horizontal!) edges in ee.
 
+         In particular, all points and edges retain their numbering (only the level might have changed).
+
          WARNING: Level l-1 does not exist anymore afterwards!!!
 
          Downside: At the moment we get a warning for each edge in ee, as these
@@ -899,11 +921,61 @@ class LevelGraph(stgraph):
             # self and not G is called in the argument, as the relative
             # numbering of levels in G changes, but the internal names don't
             G = G.squish_vertical(self.internal_level_number(i),quiet=quiet)
+        G.adopt(self._parent_stratum)
         return G
 
     #################################################################
     #### end Squishing
     #################################################################
+
+    #################################################################
+    #### Normal bundles
+    #################################################################
+    def normal_bundle_degree(self,e):
+        """
+        Calculate the degree of the normal bundle of a divisor using the edge e (the result should be independent of e!)
+
+        Note that this only works if self is inside a stratum!
+        """
+        if not self.codim() == 1:
+            print "Error:", self, "is not a divisor!"
+            return False
+        if self._parent_stratum == None:
+            print "Error: No parent stratum!"
+            return False
+        # THIS IS SUPER PRIMITIVE AND SLOW, IT SHOULD BE SERIOUSLY RETHOUGHT!!!
+        gg1 = [] # delta(1) should be applied
+        gg2 = [] # delta(2) should be applied
+        ll = [] # collection of lcm's
+        for g in self._parent_stratum.nh_graphs()[2]:
+            if not g.has_long_edge():
+                continue
+            if self.became_long(e,g,1,True):
+                gg1 += [g]
+                D = g.delta(2,True)
+                ll += [lcm([l for ee,l in D.prongs_list()])]
+            elif self.became_long(e,g,2,True):
+                gg2 += [g]
+                D = g.delta(1,True)
+                ll += [lcm([l for ee,l in D.prongs_list()])]
+        return ll
+
+    def became_long(self,e,g,i,quiet=False):
+        """
+        Check if edge e became long in graph g, where delta(i) of g is isomorphic to self.
+        """
+        D = g.delta(i,True)
+        check, isoms = self.is_isomorphic(D,True)
+        if not check:
+            if not quiet:
+                print "Error: delta(%s) of" % i, g, "should be isomorphic to", self, "but isn't!"
+            return False
+        for phi in isoms:
+            # phi consists of [vertex dictionary, leg dictionary, level dictionary]
+            if g.is_long((phi[1][e[0]],phi[1][e[1]])):
+                return True
+        return False
+
 
     #################################################################
     #### Isomorphisms
@@ -1774,7 +1846,7 @@ class Stratum(SageObject):
             i = int(istr)
             for line in strip_comments(file):
                 if line[0] == '[':
-                    X._graphs[i] += [LevelGraph(*eval(line))]
+                    X._graphs[i] += [LevelGraph.insideStratum(*eval(line),stratum=X)]
                 elif line.isdigit():
                     i = int(line)
                 else:
@@ -2262,8 +2334,18 @@ class Stratum(SageObject):
             return -1
         print "All preimages calculated!"
         self._print_graphs(new)
+        print "Adopting graphs...."
+        self._adopt_all()
         self.write_to_file()
         return new
+
+    def _adopt_all(self):
+        """
+        Adopt graph_list()
+        """
+        for graphs in self.graph_list():
+            for g in graphs:
+                g.adopt(self)
 
     def write_to_file(self,filename=None):
         if filename == None:
