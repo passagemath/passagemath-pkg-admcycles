@@ -255,6 +255,14 @@ class LevelGraph(stgraph):
                                         self.vertex(e[1]) == v]
     def legsatvertex(self,v):
         return self.legs[v]
+    def is_halfedge(self,leg):
+        """
+        Check if leg has an edge attached to it.
+        """
+        for e in self.edges:
+            if e[0] == leg or e[1] == leg:
+                return True
+        return False
     def simplepolesatvertex(self,v):
         return [l for l in self.legsatvertex(v) if self.orderatleg(l) == -1]
     def genus(self,v=None):
@@ -730,6 +738,205 @@ class LevelGraph(stgraph):
         (with the level structure induced by self)
         """
         return self.extract(G.vertices(),G.edge_labels())
+
+    def stratum_from_level(self,l):
+        """
+        Return the LevelStratum at (relative) level l.
+        """
+        if self.is_horizontal():
+            print "Error: Cannot extract levels of a graph with horizontal edges!"
+            return None
+        internal_l = self.internal_level_number(l)
+        vv = self.verticesonlevel(internal_l)
+        legs_on_level = []
+        sigs = []
+        res_cond = []
+        # stackiness = self.orbifoldorder() # this can slow things down, maybe remove?
+        ee = self.edgesgoingupfromlevel(internal_l)
+        G = self.underlying_graph.subgraph(self.verticesabove(internal_l))
+        conn_comp = G.connected_components_subgraphs()
+        for v in vv:
+            legs_on_level += [deepcopy(self.legsatvertex(v))]
+            sig_v = tuple(self.orderatleg(leg) for leg in legs_on_level[-1])
+            sigs += [sig_v]
+        # sort poles on level by attached connected component
+        for c in conn_comp:
+            # if there is a free pole in c, we ignore this component
+            if self._redeemed_by_merom_in_comp(c):
+                continue
+            res_cond_c = []
+            for e in ee:
+                if self.vertex(e[0]) in c:
+                    # res_cond contains tuples (i,j) where i is the index of the component and j the index of the pole in sig_i
+                    i = vv.index(self.vertex(e[1]))
+                    res_cond_c += [(i,legs_on_level[i].index(e[1]))]
+            if res_cond_c != []:
+                res_cond += [res_cond_c]
+        return LevelStratum(sigs,res_cond)
+
+    #################################################################
+    #### Check Residue condition (via inconvenient vertices/edges)
+    #################################################################
+
+    def connectedcompabovelevel(self,l,adddata=False):
+        """
+        Return the number of connected components of self above level l.
+        Setting adddata=True returns a list [G,ee,ee'] where:
+        * G is a list of the connected components as a list of LevelGraphs
+        * ee is the edges going up from level l
+        * ee' is the edges going by level l (without stopping)
+        """
+        ee = self.edgesgoingupfromlevel(l)
+        # total graph is connected, so if there is only one edge going up,
+        # we are done!
+        if len(ee) == 1:
+            if not adddata:
+                return 1
+            else:
+                return ([self.extract(self.verticesabove(l),self.edgesabove(l))],
+                        ee,self.edgesgoingpastlevel(l))
+        # construct the associated subgraph of underlying_graph
+        G = self.underlying_graph.subgraph(self.verticesabove(l))
+        if not adddata:
+            return G.connected_components_number()
+        else:
+            # reconstruct LevelGraphs from connected components of G:
+            conn_comp = []
+            # note that connected_components gives a list of the vertices of
+            # each connected components
+            for c in G.connected_components_subgraphs():
+                conn_comp += [self.levelGraph_from_subgraph(c)]
+            return (conn_comp,ee,self.edgesgoingpastlevel(l))
+
+    def is_inconvenient_vertex(self,v):
+        """
+        Check if vertex is inconvenient, i.e.
+        * g = 0
+        * no simple poles
+        * there exists a pole order m_i such that m_i > sum(m_j)-p-1
+        Return boolean
+        """
+        # inconvenient vertices are of genus 0 and have no simple poles.
+        if self.genus(v) > 0 or len(self.simplepolesatvertex(v)) > 0:
+            return False
+        # check inequality
+        ll = self.legsatvertex(v)
+        poles = [l for l in ll if self.orderatleg(l) < 0]
+        polesum = sum([-self.orderatleg(l) for l in poles])
+        p = len(poles)
+        for l in ll:
+            if self.orderatleg(l) > polesum - p - 1:
+                return True
+        return False
+
+    def _redeemed_by_merom_in_comp(self,G):
+        """
+        Check if there is a pole in the subgraph G (intended to be a connected component above a vertex).
+
+        Returns boolean (True = exists a pole)
+        """
+        for w in G.vertices():
+            for l in self.list_markings(w):
+                if self.orderatleg(l) < 0:
+                    return True
+        return False
+
+    def is_illegal_vertex(self,v):
+        """
+        Check if vertex is inconvenient and is not redeemed, i.e.
+        * v is inconvenient
+        * there are no two seperate edges to the same connected component above (i.e. loop above)
+        * if meromorphic: v is not connected to higher level marked poles
+        Return boolean
+        """
+        if not self.is_inconvenient_vertex(v):
+            return False
+        l = self.levelofvertex(v)
+        # edges not going down from v:
+        ee = [e for e in self.edgesatvertex(v) if self.levelofleg(e[0]) >= l
+                                                and self.levelofleg(e[1]) >= l]
+        # in the holomorphic case, legal inconvenient vertices need at least two edges not going down
+        if len(ee) < 1 and not self.is_meromorphic():
+            return True
+        # check if v has two edges into one connected component that don't lie below v,
+        # i.e. if v can be redeemed:
+        abovegraph = self.underlying_graph.subgraph(self.verticesabove(l-1))
+        cc = self.underlying_graph.subgraph([w
+                for w in abovegraph.connected_component_containing_vertex(v)
+                        if self.levelofvertex(w) >= l])
+        cc.delete_vertex(v)
+        conn_comp = cc.connected_components_subgraphs()
+        freepoles = 0
+        for G in conn_comp:
+            # edges from v to G:
+            eeG = [e for e in ee if (self.vertex(e[0]) in G.vertices())
+                            or (self.vertex(e[1]) in G.vertices())]
+            if len(eeG) > 1:
+                # redeemed :-)
+                return False
+            # in the meromorphic case, we also check if a "free" pole exists in a connected component above v
+            if self.is_meromorphic() and self._redeemed_by_merom_in_comp(G):
+                freepoles += 1
+        if freepoles >= 2:
+            # redeemed :-)
+            return False
+        return True
+
+    def is_illegal_edge(self,e):
+        """
+        Check if edge is illegal, i.e. if
+        * e is horizontal (not loop) and
+        * there no simple loop over e
+        * there is no "free" pole over each end point
+        Return boolean
+        """
+        if not self.is_horizontal(e) or (e[0] == e[1]):
+            return False
+        # check if there is a simple loop above e, i.e. if the subgraph
+        # above e is still connected after e is removed (e is not a bridge)
+        l = self.levelofleg(e[0])
+        # note that verticesabove checks for >l
+        abovegraph = self.underlying_graph.subgraph(self.verticesabove(l-1))
+        # edges are encoded by (self.vertex(e[0]),self.vertex(e[1]),e) in
+        # underlying_graph!
+        cut = abovegraph.is_cut_edge((self.vertex(e[0]),self.vertex(e[1]),e))
+        # True = e is a cut-edge, i.e. connected components increase when removing e, i.e. no loop above, i.e. illegal unless also meromorphic
+        # False = graph has a loop, i.e. not illegal
+        if not cut:
+            return False
+        else:
+            if self.is_meromorphic():
+                # if there are "free" poles above the endpoints, we are still fine
+                abovegraph.delete_edge((self.vertex(e[0]),self.vertex(e[1]),e))
+                polesfound = 0
+                for l in e:
+                    v = self.vertex(l)
+                    G = abovegraph.connected_component_containing_vertex(v)
+                    if self._redeemed_by_merom_in_comp(abovegraph.subgraph(G)):
+                        polesfound += 1
+                if polesfound == 2:
+                    # we are fine
+                    return False
+        # no redemption :/
+        return True
+
+    def is_legal(self,quiet=False):
+        """
+        Check if self has illegal vertices or edges.
+        Return boolean
+        """
+        for v in range(len(self.genera)):
+            if self.is_illegal_vertex(v):
+                if not quiet:
+                    print "Vertex", v, "is illegal!"
+                return False
+        for e in self.edges:
+            if self.is_illegal_edge(e):
+                if not quiet:
+                    print "Edge", e, "is illegal!"
+                return False
+        return True
+
     #################################################################
     #### Squishing ---- i.e. going up
     #################################################################
@@ -1088,169 +1295,6 @@ class LevelGraph(stgraph):
 
     def orbifoldorder(self):
         return self.twist_group()*len(self.automorphisms())
-    #################################################################
-    #### Check Residue condition (via inconvenient vertices/edges)
-    #################################################################
-
-    def connectedcompabovelevel(self,l,adddata=False):
-        """
-        Return the number of connected components of self above level l.
-        Setting adddata=True returns a list [G,ee,ee'] where:
-        * G is a list of the connected components as a list of LevelGraphs
-        * ee is the edges going up from level l
-        * ee' is the edges going by level l (without stopping)
-        """
-        ee = self.edgesgoingupfromlevel(l)
-        # total graph is connected, so if there is only one edge going up,
-        # we are done!
-        if len(ee) == 1:
-            if not adddata:
-                return 1
-            else:
-                return ([self.extract(self.verticesabove(l),self.edgesabove(l))],
-                        ee,self.edgesgoingpastlevel(l))
-        # construct the associated subgraph of underlying_graph
-        G = self.underlying_graph.subgraph(self.verticesabove(l))
-        if not adddata:
-            return G.connected_components_number()
-        else:
-            # reconstruct LevelGraphs from connected components of G:
-            conn_comp = []
-            # note that connected_components gives a list of the vertices of
-            # each connected components
-            for c in G.connected_components_subgraphs():
-                conn_comp += [self.levelGraph_from_subgraph(c)]
-            return (conn_comp,ee,self.edgesgoingpastlevel(l))
-
-    def is_inconvenient_vertex(self,v):
-        """
-        Check if vertex is inconvenient, i.e.
-        * g = 0
-        * no simple poles
-        * there exists a pole order m_i such that m_i > sum(m_j)-p-1
-        Return boolean
-        """
-        # inconvenient vertices are of genus 0 and have no simple poles.
-        if self.genus(v) > 0 or len(self.simplepolesatvertex(v)) > 0:
-            return False
-        # check inequality
-        ll = self.legsatvertex(v)
-        poles = [l for l in ll if self.orderatleg(l) < 0]
-        polesum = sum([-self.orderatleg(l) for l in poles])
-        p = len(poles)
-        for l in ll:
-            if self.orderatleg(l) > polesum - p - 1:
-                return True
-        return False
-
-    def _redeemed_by_merom_in_comp(self,G):
-        """
-        Check if there is a pole in the subgraph G (intended to be a connected component above a vertex).
-
-        Returns boolean (True = exists a pole)
-        """
-        for w in G.vertices():
-            for l in self.list_markings(w):
-                if self.orderatleg(l) < 0:
-                    return True
-        return False
-
-    def is_illegal_vertex(self,v):
-        """
-        Check if vertex is inconvenient and is not redeemed, i.e.
-        * v is inconvenient
-        * there are no two seperate edges to the same connected component above (i.e. loop above)
-        * if meromorphic: v is not connected to higher level marked poles
-        Return boolean
-        """
-        if not self.is_inconvenient_vertex(v):
-            return False
-        l = self.levelofvertex(v)
-        # edges not going down from v:
-        ee = [e for e in self.edgesatvertex(v) if self.levelofleg(e[0]) >= l
-                                                and self.levelofleg(e[1]) >= l]
-        # in the holomorphic case, legal inconvenient vertices need at least two edges not going down
-        if len(ee) < 1 and not self.is_meromorphic():
-            return True
-        # check if v has two edges into one connected component that lies above,
-        # i.e. if v can be redeemed:
-        abovegraph = self.underlying_graph.subgraph(self.verticesabove(l)+[v])
-        cc = self.underlying_graph.subgraph([w
-                for w in abovegraph.connected_component_containing_vertex(v)
-                        if self.levelofvertex(w) >= l])
-        cc.delete_vertex(v)
-        conn_comp = cc.connected_components_subgraphs()
-        freepoles = 0
-        for G in conn_comp:
-            # edges from v to G:
-            eeG = [e for e in ee if (self.vertex(e[0]) in G.vertices())
-                            or (self.vertex(e[1]) in G.vertices())]
-            if len(eeG) > 1:
-                # redeemed :-)
-                return False
-            # in the meromorphic case, we also check if a "free" pole exists in a connected component above v
-            if self.is_meromorphic() and self._redeemed_by_merom_in_comp(G):
-                freepoles += 1
-        if freepoles >= 2:
-            # redeemed :-)
-            return False
-        return True
-
-    def is_illegal_edge(self,e):
-        """
-        Check if edge is illegal, i.e. if
-        * e is horizontal (not loop) and
-        * there no simple loop over e
-        * there is no "free" pole over each end point
-        Return boolean
-        """
-        if not self.is_horizontal(e) or (e[0] == e[1]):
-            return False
-        # check if there is a simple loop above e, i.e. if the subgraph
-        # above e is still connected after e is removed (e is not a bridge)
-        l = self.levelofleg(e[0])
-        # note that verticesabove checks for >l
-        abovegraph = self.underlying_graph.subgraph(self.verticesabove(l-1))
-        # edges are encoded by (self.vertex(e[0]),self.vertex(e[1]),e) in
-        # underlying_graph!
-        cut = abovegraph.is_cut_edge((self.vertex(e[0]),self.vertex(e[1]),e))
-        # True = e is a cut-edge, i.e. connected components increase when removing e, i.e. no loop above, i.e. illegal unless also meromorphic
-        # False = graph has a loop, i.e. not illegal
-        if not cut:
-            return False
-        else:
-            if self.is_meromorphic():
-                # if there are "free" poles above the endpoints, we are still fine
-                abovegraph.delete_edge((self.vertex(e[0]),self.vertex(e[1]),e))
-                polesfound = 0
-                for l in e:
-                    v = self.vertex(l)
-                    G = abovegraph.connected_component_containing_vertex(v)
-                    if self._redeemed_by_merom_in_comp(abovegraph.subgraph(G)):
-                        polesfound += 1
-                if polesfound == 2:
-                    # we are fine
-                    return False
-        # no redemption :/
-        return True
-
-    def is_legal(self,quiet=False):
-        """
-        Check if self has illegal vertices or edges.
-        Return boolean
-        """
-        for v in range(len(self.genera)):
-            if self.is_illegal_vertex(v):
-                if not quiet:
-                    print "Vertex", v, "is illegal!"
-                return False
-        for e in self.edges:
-            if self.is_illegal_edge(e):
-                if not quiet:
-                    print "Edge", e, "is illegal!"
-                return False
-        return True
-
     #################################################################
     #### Degenerations ---- i.e. going down
     #################################################################
@@ -1780,6 +1824,15 @@ def strip_comments(file):
         if line[0] == '#':
             continue
         yield line.strip()
+
+def one_zero(b):
+    """
+    Return 1 if b==True, else 0.
+    """
+    if b:
+        return 1
+    else:
+        return 0
 
 #################################################################
 #################################################################
@@ -2372,3 +2425,209 @@ class Stratum(SageObject):
                 file.write('%i' % i + '\n')
                 for g in graphs:
                     file.write(g.input_as_string() + '\n')
+
+    def check_dims(self,codim=None,quiet=False):
+        """
+        Check if, for each non-horizontal level graph of codimension codim the dimensions of the levels add up to the dimension of the level graph (dim of stratum - codim).
+
+        If codim is ommitted, check the entire stratum.
+        """
+        return_value = True
+        if codim == None:
+            codims = range(self.dim())
+        else:
+            codims = [codim]
+        for c in codims:
+            for i,g in enumerate(self.nh_graphs()[c]):
+                dimsum = 0
+                if not quiet:
+                    print "Codimension", c, "Graph", repr(i) + ":",
+                for l in range(g.numberoflevels()):
+                    L = g.stratum_from_level(l)
+                    if L.dim() == -1:
+                        if quiet:
+                            print "Codimension", c, "Graph", repr(i) + ":",
+                        print "Error: Level", l, "is of dimension -1!"
+                        return_value = False
+                    dimsum += L.dim()
+                if dimsum != self.dim() - c:
+                    if quiet:
+                        print "Codimension", c, "Graph", repr(i) + ":",
+                    print "Error: Level dimensions add up to", dimsum, "not", self.dim() - c, "!"
+                    return_value = False
+                else:
+                    if not quiet:
+                        print "Level sums ok!"
+        return return_value
+
+#################################################################
+#################################################################
+#################################################################
+#################################################################
+
+class ClutchableStratum(Stratum):
+    """
+    PROBABLY WE DON'T WANT/NEED THIS!!!
+    USE LevelStratum FOR NOW!!!
+
+
+    A (possibly disconnected) stratum that can occur as a subgraph of a levelgraph and can therefore be clutched together to give another level graph.
+
+    INPUT :
+
+    * str_list : list of strata signature for each connected component, i.e. of the form [(sig_1),(sig_2),...,(sig_n)] where sig_i is a signature tuple to be passed to Stratum.
+
+    * attached_points : nested list of indices. For each stratum in str_list, the subset of the signature tuple that is not free (i.e. can be clutched to another stratum).
+
+    * levels : list of a level for each connected component. By default the list is empty and all components will be placed on the same level.
+
+    * res_cond : list of residue conditions, i.e. a subdivision of attached_points that are attached to the same connected component (is this enough??). Default is [], i.e. no extra conditions.
+
+    * stackiness : fraction that remembers the stackiness of a larger graph (default 1).
+    """
+    def __init__(self,str_list,attached_points=[],levels=[],res_cond=[],stackiness=1):
+        self._h0 = len(str_list)
+        self._str_list = []
+        for sig in str_list:
+            # we take bare strata for now, otherwise this could take a long time....
+            self._str_list += [Stratum(sig,True)]
+        # all other properties are assigned to the connected components
+        if attached_points == []:
+            for X in self._str_list:
+                X._attached_points = []
+        else:
+            if len(attached_points) != self._h0:
+                raise RuntimeError("Error:", self._h0, "connected components of strata, but only", len(attached_points), "attached points provided!")
+            for i,X in enumerate(self._str_list):
+                X._attached_points = attached_points[i]
+        self._levels = levels
+        if levels == []:
+            for X in self._str_list:
+                X._level = 0
+                self._levels += [0]
+        else:
+            if len(levels) != self._h0:
+                raise RuntimeError("Error:", self._h0, "connected components of strata, but only", len(levels), "levels provided!")
+            for i,X in enumerate(self._str_list):
+                X._level = levels[i]
+        if res_cond == []:
+            for X in self._str_list:
+                X._res_cond = []
+        else:
+            if len(res_cond) != self._h0:
+                raise RuntimeError("Error:", self._h0, "connected components of strata, but only", len(res_cond), "residue conditions provided!")
+            for i,X in enumerate(self._str_list):
+                X._res_cond = res_cond[i]
+        self._initpoly()
+
+    def _initpoly(self):
+        """
+        Initialise polynomial rings to model chow ring??
+        """
+        pass
+
+    def dim(self):
+        """
+        The dimension is the sum of the the dimensions of the connected components minus their residue conditions (and something with the number of connected components - levels?)
+        """
+        d = 0
+        for X in self._str_list:
+            d += X.dim() + 1 # projective should be undone
+            if len(X._res_cond) >= 1:
+                d -= (len(X._res_cond)-1)
+            d += 1 # connected components for level contribution
+        d -= len(set(self._levels))
+        d -= 1 # projective
+        return d
+
+#################################################################
+#################################################################
+#################################################################
+#################################################################
+
+class LevelStratum(SageObject):
+    """
+    A stratum that appears as a level of a levelgraph.
+
+    However, this is not really a stratum, but only carries the information of top products of classes associated to some stratum.
+
+    A LevelStratum should be uniquely identified by the following information:
+
+    * sig_list : list of signatures [sig_1,...,sig_n], where sig_i is a tuple of poleorders of the component i,
+
+    * res_cond : list of residue conditions, i.e. [R_1,...,R_n] where each R_l is a list of tuples (i,j), corresponding to the j-th component of sig_i, that share a residue condition (i.e. the residues at these poles add up to 0).
+    Note that the residue theorem for each component will be added automatically.
+
+    * xi_top : the top power of xi
+
+    * TODO: Stackiness
+    """
+    def __init__(self,sig_list,res_cond=[],xi_top=None):
+        self._h0 = len(sig_list)
+        self._sig_list = sig_list
+        self._g = [(sum(sig)+2)/2 for sig in sig_list]
+        # remember poles as (i,j) where i is the component and j is the index in sig_i
+        self._polelist = [(i,j) for i,sig in enumerate(self._sig_list) for j,a in enumerate(sig) if a < 0]
+        self._p = len(self._polelist)
+        self._res_cond = res_cond
+        # add the conditions for the residue theorem (in the worst case, this becomes redundant....)
+        for i,sig in enumerate(sig_list):
+            self._res_cond += [[(i,j) for j,p in enumerate(sig) if p < 0]]
+        self._xi_top = xi_top
+
+    def __repr__(self):
+        rep = ''
+        if self._h0 > 1:
+            rep += 'Product of Strata:\n'
+        else:
+            rep += 'Stratum: '
+        for i, sig in enumerate(self._sig_list):
+            rep += repr(sig) + ' with residue conditions ' + repr(self._res_cond[i]) + '\n'
+        rep += 'xi_top = ' + repr(self._xi_top)
+        return rep
+
+    def __eq__(self,other):
+        if not isinstance(other,LevelStratum):
+            return False
+        return self._uid() == other._uid()
+
+    def _uid(self):
+        # determine unique identifier:
+        # * sort signatures by length
+        # * orders in each signature ascendingly
+        # * res_cond sorted by length of conditions
+        # * indices in each res_cond ascendingly
+        sorted_sigs = sorted(self._sig_list, key=len)
+        # apply same sort to res_list
+        # TODO: FIX!!!
+        sorted_res = [k for i,k in sorted(enumerate(self._res_cond),key=lambda x: len(self._sig_list[x[0]]))]
+        # sort each signature
+        for i,sig in enumerate(sorted_sigs):
+            # sort signatures and keep track of original list indices
+            ssig = sorted(enumerate(sig), key=lambda k: k[1])
+            sorted_sigs[i] = tuple([a for j,a in ssig])
+            sig_idx = [j for j,a in ssig]
+            sorted_res[i] = sorted(sorted_res[i], key=len)
+            # adjust indices according to resorting of sig and sort
+            for j,cond in enumerate(sorted_res[i]):
+                sorted_res[i][j] = sorted([sig_idx.index(c) for c in cond])
+        return (sorted_sigs,sorted_res)
+
+    def residue_matrix(self):
+        """
+        Calculate the matrix associated to the residue space, i.e. a matrix with a line for every residue condition and a column for every pole of self.
+
+        The residue conditions consist of the ones coming from the GRC (in _res_cond) and the residue theorem on each component.
+        """
+        res_vec = []
+        for res_c in self._res_cond:
+            res_vec += [[one_zero(p in res_c) for p in self._polelist]]
+        return matrix(res_vec)
+
+    def dim(self):
+        """
+        Return the dimension of the stratum, that is the sum of 2g_i + n_i - 1 - residue conditions for each component -1 for projective.
+
+        The residue conditions are given by the rank of the residue matrix.
+        """
+        return sum([2*self._g[i] + len(self._sig_list[i]) - 1 for i in range(self._h0)]) - self.residue_matrix().rank() - 1
