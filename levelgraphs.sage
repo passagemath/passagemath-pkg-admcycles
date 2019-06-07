@@ -1908,6 +1908,14 @@ class Stratum(SageObject):
         X._print_graphs()
         return X
 
+    def _adopt_all(self):
+        """
+        Adopt graph_list()
+        """
+        for graphs in self.graph_list():
+            for g in graphs:
+                g.adopt(self)
+
     def __repr__(self):
         return "Projective stratum of signature " + repr(self._sig)
     def __eq__(self,other):
@@ -2339,21 +2347,6 @@ class Stratum(SageObject):
         print "Zigzag search produced a total of", newgraphs, "new graphs. Hopefully we have all low-dimensional graphs now ;-)"
         return newgraphs
 
-    def _print_graphs(self,n=None,fh=None):
-        if fh == None:
-            fh = sys.stdout
-            pre = ''
-        else:
-            pre = '## '
-        fh.write(pre+' '.join(("Stratum", str(self._sig)))+'\n')
-        if n != None:
-            fh.write(pre+' '.join(("Total graphs found:", str(n)))+'\n')
-        fh.write(pre+"More precisely, we now have"+'\n')
-        for c in range(self.dim()+1):
-            fh.write(pre+' '.join((str(len(self.graph_list()[c])), "graphs of codimension", str(c), "; of these", str(len([g for g in self.graph_list()[c] if g.is_horizontal()])), "have a horizontal edge."))+'\n')
-        fh.write(pre+' '.join(("Total graphs:", str(len(flatten(self.graph_list())))))+'\n')
-        fh.write(pre+"All graphs found are stored in .graph_list()"+'\n')
-
     def find_all(self):
         """
         Attempt to find all boundary components in self (via zigzag search)
@@ -2392,13 +2385,24 @@ class Stratum(SageObject):
         self.write_to_file()
         return new
 
-    def _adopt_all(self):
-        """
-        Adopt graph_list()
-        """
-        for graphs in self.graph_list():
-            for g in graphs:
-                g.adopt(self)
+    #########################################################
+    #### Output routines
+    #########################################################
+
+    def _print_graphs(self,n=None,fh=None):
+        if fh == None:
+            fh = sys.stdout
+            pre = ''
+        else:
+            pre = '## '
+        fh.write(pre+' '.join(("Stratum", str(self._sig)))+'\n')
+        if n != None:
+            fh.write(pre+' '.join(("Total graphs found:", str(n)))+'\n')
+        fh.write(pre+"More precisely, we now have"+'\n')
+        for c in range(self.dim()+1):
+            fh.write(pre+' '.join((str(len(self.graph_list()[c])), "graphs of codimension", str(c), "; of these", str(len([g for g in self.graph_list()[c] if g.is_horizontal()])), "have a horizontal edge."))+'\n')
+        fh.write(pre+' '.join(("Total graphs:", str(len(flatten(self.graph_list())))))+'\n')
+        fh.write(pre+"All graphs found are stored in .graph_list()"+'\n')
 
     def write_to_file(self,filename=None):
         if filename == None:
@@ -2425,6 +2429,10 @@ class Stratum(SageObject):
                 file.write('%i' % i + '\n')
                 for g in graphs:
                     file.write(g.input_as_string() + '\n')
+
+    #########################################################
+    #### Checks
+    #########################################################
 
     def check_dims(self,codim=None,quiet=False):
         """
@@ -2459,6 +2467,22 @@ class Stratum(SageObject):
                     if not quiet:
                         print "Level sums ok!"
         return return_value
+
+    #########################################################
+    #### ALTERNATIVE APPROACH:
+    #### Try to construct BIC
+    #########################################################
+    def gen_bic(self):
+        """
+        Attempt to generate all non-horizontal divisors (this is hopefully faster than a full zigzag search.)
+
+        Result is stored in self.bic
+        """
+        self.bic = []
+        # nested list by codim
+        smooth_stratum = LevelGraph.fromPOlist([self._g],[range(1,self._n+1)],[],list(self._sig),[0],quiet=True)
+        smooth_stratum.adopt(self)
+        self._bic_list = [smooth_stratum,self.bic]
 
 #################################################################
 #################################################################
@@ -2581,36 +2605,46 @@ class LevelStratum(SageObject):
             rep += 'Product of Strata:\n'
         else:
             rep += 'Stratum: '
-        for i, sig in enumerate(self._sig_list):
-            rep += repr(sig) + ' with residue conditions ' + repr(self._res_cond[i]) + '\n'
+        for sig in self._sig_list:
+            rep += repr(sig) + '\n'
+        rep += 'with residue conditions: '
+        for res in self._res_cond:
+            rep += repr(res) + '\n'
         rep += 'xi_top = ' + repr(self._xi_top)
         return rep
 
     def __eq__(self,other):
         if not isinstance(other,LevelStratum):
             return False
-        return self._uid() == other._uid()
+        return self.uid() == other.uid()
 
-    def _uid(self):
-        # determine unique identifier:
-        # * sort signatures by length
-        # * orders in each signature ascendingly
-        # * res_cond sorted by length of conditions
-        # * indices in each res_cond ascendingly
-        sorted_sigs = sorted(self._sig_list, key=len)
-        # apply same sort to res_list
-        # TODO: FIX!!!
-        sorted_res = [k for i,k in sorted(enumerate(self._res_cond),key=lambda x: len(self._sig_list[x[0]]))]
+    def uid(self):
+        """
+        Determine a unique identifier by:
+        * sorting the orders in each signature ascendingly
+        * lexicographically sort signatures
+        * lexicographically sort residue conditions
+
+        Returns (sorted signatures,sorted residue conditions)
+        """
+        sorted_sigs = deepcopy(self._sig_list)
+        sig_idx = []
         # sort each signature
         for i,sig in enumerate(sorted_sigs):
             # sort signatures and keep track of original list indices
             ssig = sorted(enumerate(sig), key=lambda k: k[1])
             sorted_sigs[i] = tuple([a for j,a in ssig])
-            sig_idx = [j for j,a in ssig]
-            sorted_res[i] = sorted(sorted_res[i], key=len)
-            # adjust indices according to resorting of sig and sort
-            for j,cond in enumerate(sorted_res[i]):
-                sorted_res[i][j] = sorted([sig_idx.index(c) for c in cond])
+            # lookup list for renaming residue conditions
+            sig_idx += [[j for j,a in ssig]]
+        # sort signature list
+        sorted_sigs_data = sorted(enumerate(sorted_sigs), key=lambda k: k[1])
+        sorted_sigs[:] = [s for i,s in sorted_sigs_data]
+        # lookup list for renaming residue conditions
+        sigs_idx = [i for i,s in sorted_sigs_data]
+        sorted_res = []
+        for res in self._res_cond:
+            sorted_res += [sorted([(sigs_idx[i],sig_idx[i][j]) for i,j in res])]
+        sorted_res = sorted(sorted_res)
         return (sorted_sigs,sorted_res)
 
     def residue_matrix(self):
