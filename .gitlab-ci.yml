@@ -1,0 +1,11 @@
+before_script:
+  - export MAKEFLAGS="-j2"
+
+test:
+  image: sagemath/sagemath-dev:8.7
+  script:
+    - sage -pip install .
+    - sage -t --force-lib --long admcycles
+    - cd doc/
+    - sage -sh
+    - make html
