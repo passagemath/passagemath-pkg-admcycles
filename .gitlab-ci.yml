@@ -16,5 +16,4 @@ test:
     - cd $DIR
     # build documentation
     - sage -sh
-    - make html
   coverage: '/^Global score: (\d+.\d+)\%/'
