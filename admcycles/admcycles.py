@@ -5335,7 +5335,7 @@ def Hain_divisor(g,A):
   
   EXAMPLES::
 
-    sage: from admcycles import *
+    sage: from admcycles.admcycles import *
 
     sage: R=PolynomialRing(QQ,'z',3)
     sage: z0,z1,z2=R.gens()
@@ -5509,6 +5509,7 @@ def Hyperell(g,n=_sage_const_0 ,m=_sage_const_0 ):
   """Returns the cycle class of the hyperelliptic locus of genus g curves with n marked fixed points and m pairs of conjugate points in \\barM_{g,n+2m}.
   
   TESTS::
+    sage: from admcycles.admcycles import *  
     sage: H=Hyperell(3) # long time
     sage: H.toTautbasis() # long time
     (3/4, -9/4, -1/8)
@@ -5539,7 +5540,7 @@ def Biell(g,n=_sage_const_0 ,m=_sage_const_0 ):
   Returns the cycle class of the bielliptic locus of genus ``g`` curves with ``n`` marked fixed points and ``m`` pairs of conjugate points in `\bar M_{g,n+2m}`.
   
   TESTS::
-  
+      sage: from admcycles.admcycles import *  
       sage: B=Biell(2) # long time
       sage: B.toTautbasis() # long time
       (15/2, -9/4)
@@ -5739,7 +5740,7 @@ def lambdaintnumcheck(g):
 r"""
 EXAMPLES::
 
-    sage: from admcycles import *
+    sage: from admcycles.admcycles import *
     sage: G=PermutationGroup([(1,2)])
     sage: H=HurData(G,[G[1],G[1]])
     sage: pullpushtest(2,H,1)
