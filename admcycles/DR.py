@@ -4,10 +4,13 @@ from __future__ import absolute_import
 from copy import copy, deepcopy
 
 from sage.rings.all import Integer, RealNumber, PolynomialRing, ZZ
+from sage.rings.rational_field import QQ
 from sage.arith.all import factorial, binomial, bernoulli
-from sage.matrix.constructor import matrix
+from sage.matrix.constructor import matrix, Matrix
 from sage.combinat.all import Combinations, IntegerVectors, Partitions, Permutations, Subsets
-from sage.functions.other import floor
+from sage.functions.other import floor,ceil
+from sage.symbolic.ring import SR
+from sage.modules.free_module_element import vector
 
 _sage_const_3 = Integer(3); _sage_const_2 = Integer(2); _sage_const_1 = Integer(1); _sage_const_0 = Integer(0); _sage_const_7 = Integer(7); _sage_const_6 = Integer(6); _sage_const_5 = Integer(5); _sage_const_4 = Integer(4); _sage_const_8 = Integer(8); _sage_const_28 = Integer(28); _sage_const_40 = Integer(40); _sage_const_2520 = Integer(2520); _sage_const_84 = Integer(84); _sage_const_112 = Integer(112); _sage_const_420 = Integer(420); _sage_const_90 = Integer(90); _sage_const_840 = Integer(840); _sage_const_12 = Integer(12); _sage_const_10 = Integer(10); _sage_const_1000 = Integer(1000); _sage_const_15 = Integer(15); _sage_const_30 = Integer(30); _sage_const_70 = Integer(70); _sage_const_168 = Integer(168); _sage_const_100 = Integer(100); _sage_const_280 = Integer(280)# Sage code by Aaron Pixton (apixton@mit.edu)
 #
@@ -2882,7 +2885,7 @@ def interpolate(A,B):
   M.append(vector(B))
   ker = Matrix(M).kernel().basis()[_sage_const_0 ]
   for i in range(l):
-    poly += QQ((-ker[i],ker[-_sage_const_1 ]))*X**i
+    poly += (QQ(-ker[i])/QQ(ker[-_sage_const_1 ]))*X**i
   return poly
 
 def DR_compute(g,r,n=_sage_const_0 ,dvector=(),kval=_sage_const_0 ,moduli_type=MODULI_ST):

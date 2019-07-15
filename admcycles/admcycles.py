@@ -10,7 +10,7 @@ from sage.matrix.constructor import matrix
 from sage.matrix.special import block_matrix
 from sage.modules.free_module_element import vector
 from sage.combinat.all import Permutations, Subsets
-from sage.functions.other import floor, ceil
+from sage.functions.other import floor, ceil, binomial
 from sage.arith.all import factorial, bernoulli, gcd, lcm
 from sage.misc.misc_c import prod
 
