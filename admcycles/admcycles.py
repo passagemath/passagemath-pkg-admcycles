@@ -14,6 +14,7 @@ from sage.combinat.all import Permutations, Subsets
 from sage.functions.other import floor, ceil, binomial
 from sage.arith.all import factorial, bernoulli, gcd, lcm
 from sage.misc.misc_c import prod
+from sage.graphs.graph import Graph
 
 _sage_const_3 = Integer(3); _sage_const_2 = Integer(2); _sage_const_1 = Integer(1); _sage_const_0 = Integer(0); _sage_const_10 = Integer(10); _sage_const_5 = Integer(5); _sage_const_4 = Integer(4); _sage_const_11 = Integer(11); _sage_const_0p2 = RealNumber('0.2'); _sage_const_0p4 = RealNumber('0.4'); _sage_const_0p7 = RealNumber('0.7'); _sage_const_20 = Integer(20); _sage_const_19 = Integer(19)
 
@@ -143,6 +144,28 @@ class stgraph:
       2
     """
     return len(self.list_markings())  
+  
+  def _graph_(self):
+    r"""Return Sage graph object encoding the stable graph.
+    This inserts a vertex with label (i,j) in the middle of the edge (i,j).
+    Also inserts a vertex with label ('L',i) at the end of each leg l.   
+    
+    EXAMPLES::
+      sage: from admcycles import *
+      sage: Gr=stgraph([3,5],[[1,3,5,7],[2]],[(1,2),(3,5)])
+      sage: SageGr=Gr._graph_()
+      sage: SageGr.vertices()
+      [0, 1, ('L', 7), (1, 2), (3, 5)]
+    """
+    G = Graph(multiedges=True)
+    for i, j in  self.edges:
+        G.add_vertex((i, j))
+        G.add_edge((i, j), self.vertex(i))
+        G.add_edge((i, j), self.vertex(j))
+    for i in self.list_markings():
+        G.add_edge(('L', i), self.vertex(i))
+    return G   
+  
   
   def numvert(self):
     return len(self.genera)  
