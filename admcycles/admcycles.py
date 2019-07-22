@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from __future__ import absolute_import
+from __future__ import absolute_import, print_function
 
 import itertools
 from copy import copy, deepcopy
@@ -1000,9 +1000,9 @@ def deggrfind(Gr,markdic=None):
       dicl={l:Isom[_sage_const_0 ][_sage_const_1 ][markdic[l]] for l in markdic}
       dicl.update({l:Isom[_sage_const_0 ][_sage_const_1 ][l] for l in Gr.halfedges()})
       return (r,i,Isom[_sage_const_0 ][_sage_const_0 ],dicl)
-  print 'Help, cannot find ' + repr(Gr)  
-  print (g,n,r)
-  print (Inv,list_strata(_sage_const_2 ,_sage_const_2 ,_sage_const_0 )[_sage_const_0 ].invariant())
+  print('Help, cannot find ' + repr(Gr))
+  print((g, n, r))
+  print((Inv,list_strata(_sage_const_2 ,_sage_const_2 ,_sage_const_0 )[_sage_const_0 ].invariant()))
 
 
 # returns the list of all A-structures on Gamma, for two stgraphs A,Gamma
@@ -1019,13 +1019,13 @@ def Astructures(Gamma,A,identGamma=None,identA=None):
   n=len(mark)
   
   if g != A.g():
-    print 'Error, Astructuring graphs of different genera'
-    print Gamma
-    print A
+    print('Error, Astructuring graphs of different genera')
+    print(Gamma)
+    print(A)
     raise ValueError('A very specific bad thing happened')
     return []
   if set(mark) != set(A.list_markings()):
-    print 'Error, Astructuring graphs with different markings'  
+    print('Error, Astructuring graphs with different markings')
     return []
   markdic={mark[i-_sage_const_1 ]:i for i in range(_sage_const_1 ,n+_sage_const_1 )}
   
@@ -1837,7 +1837,7 @@ class Gstgraph:
                         degen+=[new_Ggraph]
         return degen    
       else:
-        print 'Degenerations for non-cyclic groups not implemented!'  
+        print('Degenerations for non-cyclic groups not implemented!')
         return []
         
 # returns the list of all G-isomorphisms of the Gstgraphs Gr1 and Gr2 
@@ -2191,7 +2191,7 @@ class tautclass:
           coelist[i]=coelist[i].subs(dic)
       return self
     except:
-      print 'Substitution failed!'      
+      print('Substitution failed!')
       return safetycopy
       
       
@@ -3209,8 +3209,8 @@ def Graphtodecstratum(G):
         legname+=_sage_const_2 
       if G.M[i,j][_sage_const_0 ] == _sage_const_1 :  #edge to different vertex
         if G.M.nrows()<=i+_sage_const_1 :
-          print 'Attention'
-          print G.M
+          print('Attention')
+          print(G.M)
         for k in range(i+_sage_const_1 ,G.M.nrows()):
           if G.M[k,j] != _sage_const_0 :
             break
@@ -3297,10 +3297,10 @@ def Hintnumbers(g,dat,indices=None, redundancy=False):
   Mconv=matrix([DR.convert_vector_to_monomial_basis(M.row(i),g,dimens,markins) for i in range(M.nrows())])
   relcheck= Mconv*vector(intnumbers)
   if relcheck==_sage_const_2 *relcheck:  # lazy way to check relcheck==(0,0,...,0)
-    print 'Intersection numbers are consistent, number of checks: '+repr(len(relcheck))
+    print('Intersection numbers are consistent, number of checks: '+repr(len(relcheck)))
   else:
-    print 'Intersection numbers not consistent for '+repr((g,dat.G,dat.l))
-    print 'relcheck = '+repr(relcheck)
+    print('Intersection numbers not consistent for '+repr((g,dat.G,dat.l)))
+    print('relcheck = '+repr(relcheck))
   
   if indices==None:
     return intnumbers
