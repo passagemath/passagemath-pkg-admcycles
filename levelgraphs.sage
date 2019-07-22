@@ -1,11 +1,5 @@
 #!  /usr/local/bin/sage
 
-##### TODO:
-## * dig deeper
-## * double entries/isomorphisms???
-## * residue space ??
-#####
-
 from admcycles import *
 from copy import deepcopy
 import time
@@ -115,7 +109,9 @@ class LevelGraph(stgraph):
         self._parent_stratum = stratum
 
     def __repr__(self):
-        return (repr(self.genera)+ ' ' + repr(self.legs) + ' '
+        return "LevelGraph("+self.input_as_string()+")"
+    def __str__(self):
+        return ("LevelGraph " + repr(self.genera)+ ' ' + repr(self.legs) + ' '
                 + repr(self.edges) + ' ' + repr(self.poleorders) + ' '
                 + repr(self.levels))
     def input_as_string(self):
@@ -751,12 +747,14 @@ class LevelGraph(stgraph):
         legs_on_level = []
         sigs = []
         res_cond = []
+        leg_dict = {}
         # stackiness = self.orbifoldorder() # this can slow things down, maybe remove?
         ee = self.edgesgoingupfromlevel(internal_l)
         G = self.underlying_graph.subgraph(self.verticesabove(internal_l))
         conn_comp = G.connected_components_subgraphs()
-        for v in vv:
+        for i,v in enumerate(vv):
             legs_on_level += [deepcopy(self.legsatvertex(v))]
+            leg_dict.update([(n,(i,j)) for j,n in enumerate(self.legsatvertex(v))])
             sig_v = tuple(self.orderatleg(leg) for leg in legs_on_level[-1])
             sigs += [sig_v]
         # sort poles on level by attached connected component
@@ -772,7 +770,7 @@ class LevelGraph(stgraph):
                     res_cond_c += [(i,legs_on_level[i].index(e[1]))]
             if res_cond_c != []:
                 res_cond += [res_cond_c]
-        return LevelStratum(sigs,res_cond)
+        return LevelStratum(sigs,res_cond,leg_dict)
 
     #################################################################
     #### Check Residue condition (via inconvenient vertices/edges)
@@ -1017,36 +1015,26 @@ class LevelGraph(stgraph):
     def squish_vertical(self,l,adddata=False,quiet=False):
         """
         Squish the level l (and the next lower level!) and return the new graph.
-        If addata=True is specified, we additionally return the level graph
-        that was removed together with the data needed to glue it back in.
+        If addata=True is specified, we additionally return a boolean that tells us if a level was squished and the legs that no longer exist.
 
-        At the moment, adddata=True returns ONLY a tuple (G,boolean) where
+        More precisely, adddata=True returns a tuple (G,boolean,legs) where
         * G is the (possibly non-contracted) graph and
         * boolean tells us if a level was squished
+        * legs is the (possibly empty) list of legs that don't exist anymore
 
-        TODO: What happens if this guy has lots of components???
+        Implementation:
+        At the moment, we remember all the edges (ee) that connect level l to
+        level l-1. We then create a new LevelGraph with the same data as self,
+        the only difference being that all vertices of level l-1 have now been
+        assigned level l. We then remmove all (now horizontal!) edges in ee.
 
-        TODO:
-        More precisely: return a tuple (G,v,G',l) consisting of
-         * the contracted LevelGraph G
-         * a list v of tuples consisting of the number of the vertex and its
-           level that the edge was attached to
-         * the one-edge LevelGraph G'
-         * a list l consisting of the legs the edge was attached to
+        In particular, all points and edges retain their numbering (only the level might have changed).
 
-         Implementation:
-         At the moment, we remember all the edges (ee) that connect level l to
-         level l-1. We then create a new LevelGraph with the same data as self,
-         the only difference being that all vertices of level l-1 have now been
-         assigned level l. We then remmove all (now horizontal!) edges in ee.
+        WARNING: Level l-1 does not exist anymore afterwards!!!
 
-         In particular, all points and edges retain their numbering (only the level might have changed).
-
-         WARNING: Level l-1 does not exist anymore afterwards!!!
-
-         Downside: At the moment we get a warning for each edge in ee, as these
-         don't have legal pole orders for being horizontal (so checkedgeorders
-         complains each time the constructor is called :/).
+        Downside: At the moment we get a warning for each edge in ee, as these
+        don't have legal pole orders for being horizontal (so checkedgeorders
+        complains each time the constructor is called :/).
         """
         if l == None:
             return self
@@ -1084,19 +1072,8 @@ class LevelGraph(stgraph):
         for e in ee:
             returngraph = returngraph.squish_horizontal(e)
 
-        # generate extra data
-        # if adddata:
-        #     vert = deepcopy([(v,self.levelofvertex(v)),
-        #                     (w,self.levelofvertex(w))])
-        #     levels = deepcopy([self.levelofvertex(v),self.levelofvertex(w)])
-        #     legs = deepcopy([[e[0]],[e[1]]])
-        #     edgegraph = LevelGraph([self.genus(v) for (v,l) in vert],
-        #                         legs,[deepcopy(e)],
-        #                         deepcopy([self.orderatleg(e[0]),self.orderatleg(e[1])]),
-        #                         levels)
-        #     extradata = (vert,edgegraph,deepcopy([e[0],e[1]]))
         if adddata:
-            return (returngraph,True)
+            return (returngraph,True,flatten(ee))
         else:
             return returngraph
 
@@ -1746,6 +1723,20 @@ def _dL_list_simple_bin(legs):
         dL_list.append(dict(zip(legs,_bary_iter(i,n,2))))
     return dL_list
 
+# maybe it's worthwhile to cythonise this for speedup?
+def _dL_legal_splits(genera,legorders,numedges):
+    """
+    Generate all legal splits of legorders between two vertices of genera with numedges between them.
+
+    TODO!!
+    """
+    if len(genera) != 2:
+        raise RuntimeError("Only two vertices accepted!")
+    n = len(legorders)
+    dL_list = []
+    for i in range(2^n):
+        pass
+
 def _dL_list_loop_bin(legs):
     """
     Generate possible binary leg dictionaries for a single vertical split,
@@ -1866,10 +1857,12 @@ class Stratum(SageObject):
     bare : boolean = False
         set to True to initialise without calculating any LevelGraphs
     """
-    def __init__(self,sig,bare=False):
+    def __init__(self,sig,bare=False,is_from_file=False):
         if type(sig) != tuple:
             raise ValueError("Please provide a tuple as signature!")
         self._sig = sig
+        self._bare = bare
+        self._is_from_file = is_from_file
         self._g = (sum(sig) + 2)/2
         if self._g not in ZZ:
             raise ValueError("Error! Illegal signature: Genus not an integer")
@@ -1892,7 +1885,7 @@ class Stratum(SageObject):
             print "Reading from file", filename, "..."
             # first line is stratum
             stratstring = next(strip_comments(file))
-            X = cls(eval(stratstring),bare=True)
+            X = cls(eval(stratstring),bare=True,is_from_file=True)
             istr = next(strip_comments(file))
             if not istr.isdigit():
                 raise RuntimeError("Error: File", filename, "corrupted!")
@@ -1917,6 +1910,8 @@ class Stratum(SageObject):
                 g.adopt(self)
 
     def __repr__(self):
+        return "Stratum(sig=%r,bare=%r,is_from_file=%r)" % (self._sig,self._bare,self._is_from_file)
+    def __str__(self):
         return "Projective stratum of signature " + repr(self._sig)
     def __eq__(self,other):
         if not isinstance(other,Stratum):
@@ -2140,7 +2135,7 @@ class Stratum(SageObject):
         graph_list = []
         # codimension is reduced by squishing a level or a horizontal edge (e.g. a loop)
         for l in G.levels:
-            (new,success) = G.squish_vertical(l,True,True)
+            (new,success,legs) = G.squish_vertical(l,True,True)
             if success:
                 graph_list += [new]
             for e in G.horizontaledgesatlevel(l):
@@ -2483,6 +2478,162 @@ class Stratum(SageObject):
         smooth_stratum = LevelGraph.fromPOlist([self._g],[range(1,self._n+1)],[],list(self._sig),[0],quiet=True)
         smooth_stratum.adopt(self)
         self._bic_list = [smooth_stratum,self.bic]
+        ############
+        ## We now try to find all graphs in BIC.
+        ####
+        ## Step 0:
+        # collect some data for later
+        ones = [i for i,a in enumerate(self._sig) if a == 1]
+        higher_zeros = [i for i,a in enumerate(self._sig) if a > 1]
+        meromorphic = (self._p > 0) # boolean
+        ## Step 1: Bottom level vertices
+        # Note that:
+        # * Every component on bottom level needs at least one zero to survive.
+        # * The zeros on every BL component must add up to >= 2
+        # * for holomorphic strata: at least one genus lives on top
+        # Therefore, we start with only one vertex on bottom level and iterate over all vertices on top level.
+        # First, we look at graphs with only one edge and increasing genus:
+        # generate possible distributions of the legs:
+        legal_splits = _dL_legal_splits([gtop,gbot],list(self._sig),1)
+
+
+
+    #########################################################
+    #### Attempt to construct HUGE polynomial ring
+    #########################################################
+    def init_poly(self):
+        """
+        Values that can be obtained inside the stratum:
+            m = dim of Stratum
+            bic = number of divisors
+            bicB = list of list of complements of D_j > D_i (...)
+            divdim = list of dimensions of top components of BIC
+            L = list of l_i's
+        We then have the following variables:
+            y = class of xi (deg 1)
+            x_i = l_i D_i for i in bic (deg 1)
+            z_ij = i_i_* (ch(E_i^top)_j) for i in bic and j until dimension of the top component (divdim[i]) (each of deg j+1)
+        """
+        ###### WARNING! This should be VERY memory intensive!!
+        ### First, we put all non-horizontal graphs into a big list
+        self._nh_list = flatten(self.nh_graphs())
+        ### Then, we extract all levels
+        self._level_list = [[g.stratum_from_level(l) for l in range(g.numberoflevels())] for g in self._nh_list]
+        ### For simplicity, we save all their dimensions
+        self._level_dims = [[lev.dim() for lev in g] for g in self._level_list]
+
+        #### EXACTLY WHAT VARIABLES DO WE WANT NOW???
+        self._m = self.dim()
+        self._bic = len(self.nh_graphs()[1])
+        self._bicB = []
+        self._divdim = []
+        self._l = []
+        self.R = PolynomialRing(QQ, flatten(['y'] + ['x_%s' % i for i in range(self._bic)] +
+                                            ['z_%s%s' % (i,j) for i in range(self._bic) for j in range(self._divdim[i])]),
+                                            1+self._bic+sum(self._divdim),
+                                    order = TermOrder('wdeglex',
+                                            tuple(flatten([1]+[1 for i in range(self._bic)] + [j+1 for d in self._divdim for j in range(d)]))))
+        # extract generators:
+        self.y = self.R.gens()[0]
+        self.x = [self.R.gens()[i+1] for i in range(self._bic)]
+        self.z = [[self.R.gens()[i+j+self._bic+1] for j in range(d)] for i,d in enumerate(self._divdim)]
+
+        # big formula
+        self.ch = (self._m+1) * listToPol(self.my_exp(self.y))
+        for x_i in self.x:
+            self.ch *= listToPol(self.my_exp(x_i))
+        for i in range(self._bic):
+            temp = sum([self.z[i][j] for j in range(self._divdim[i])])
+            temp *= listToPol(self.cotodd(i))
+            for k in bicB[i]:
+                temp *= listToPol(self.my_exp(self.x[k]))
+            self.ch -= temp
+
+        self.ch = trunc(m, self.ch)
+
+        # polynomial (as list)
+        self.c = charToPol(polToList(self.ch),m,m)
+        # substitutions:
+        # * z[i][0] = x[i] (push-pull)
+        self.c = [p.subs({self.z[i][0]:self.x[i] for i in range(self._bic)}) for p in self.c]
+
+        self.ctop = self.c[-1]
+        # * simplify: y^k * x_i = 0 if k > divdim[i]
+        for i in range(bic):
+            self.ctop = sum([self.ctop.monomial_coefficient(m)*m for m in self.ctop.monomials() if not (self.y^(self._divdim[i]+1)*self.x[i]).divides(m)])
+            for j in range(divdim[i]):
+                self.ctop = sum([self.ctop.monomial_coefficient(m)*m for m in self.ctop.monomials() if not (self.y^(self._divdim[i]+1)*self.z[i][j]).divides(m)])
+
+
+    ## Helper methods (this is not very safe!)
+    def my_exp(self,x):
+        return [x^d/factorial(d) for d in range(self._m+1)]
+
+    def cotodd(self,i):
+        """
+        l_i*(1-e^(-x_i))/x_i
+        i in range(bic)
+        """
+        return [(-1)^d * self._l[i] * self.x[i]^d / factorial(d+1) for d in range(self._m+1)]
+
+# Helper methods for polynomial manipulation
+def listToPol(l):
+    '''We assume this is already a list that just needs to be summed!'''
+    return sum(l)
+
+def polToList(f):
+    '''returns list of components indexed by degree'''
+    return [deg(d,f) for d in range(f.degree()+1)]
+
+def deg (d, f):
+    '''Return degree d part of (multivariate) polynomial f'''
+    mon = f.monomials()
+    fd = 0
+    for x in mon:
+        if x.degree() == d:
+            fd += f.monomial_coefficient(x)*x
+    return fd
+
+def trunc(n,f):
+    '''truncate f at degree n+1'''
+    return sum([deg(d,f) for d in range(n+1)])
+
+def  polToChar(c, r, n):
+    '''eats a chern polynomial (as a list), the rank of the bundle (numer of variables)
+    and the dimension (degree at which to truncate) and spits out a character (as a list)'''
+    # calculate recurively using Newton's identity:
+    p = []
+    # degree is dimension of base space
+    for k in range(n):
+        if k >= r:
+            pk = 0
+        else:
+            pk = (-1)^(k) * (k+1) * c[k+1]
+        for i in range(k):
+            if (k-i) < r:
+                pk += (-1)^(k-i+1) * p[i]*c[k-i]
+        p.append(pk)
+    # print (p)
+    ch = [r]
+    for k in range(len(p)):
+        ch.append(1/factorial(k+1) * (p[k]))
+    return ch
+
+def charToPol(ch, r, n):
+    '''eats a chern character (as a list), the rank of the bundle (numer of variables)
+    and the dimension (degree at which to truncate) and spits out a chern polynomial (as a list)'''
+    # throw out factorials:
+    p = [factorial(k)*ch[k] for k in range(len(ch))]
+    # calculate recursively using Newton's identity:
+    E = [1]
+    # degree is rank of bundle
+    for k in range(1,r+1):
+        ek = 0
+        for i in range(1,k+1):
+            ek += (-1)^(i-1)*E[k-i]*p[i]
+        E.append(1/k*ek)
+    return (E)
+
 
 #################################################################
 #################################################################
@@ -2582,24 +2733,40 @@ class LevelStratum(SageObject):
     * res_cond : list of residue conditions, i.e. [R_1,...,R_n] where each R_l is a list of tuples (i,j), corresponding to the j-th component of sig_i, that share a residue condition (i.e. the residues at these poles add up to 0).
     Note that the residue theorem for each component will be added automatically.
 
+    * leg_list : a (bijective!) dictionary mapping the leg numbers of a graph to the corresponing tuple (i,j), i.e. the point j on the component i.
+
     * xi_top : the top power of xi
 
     * TODO: Stackiness
     """
-    def __init__(self,sig_list,res_cond=[],xi_top=None):
+    def __init__(self,sig_list,res_cond=[],leg_dict=None,xi_top=None):
         self._h0 = len(sig_list)
         self._sig_list = sig_list
+        self._n = len(flatten(sig_list)) # total number of points
         self._g = [(sum(sig)+2)/2 for sig in sig_list]
         # remember poles as (i,j) where i is the component and j is the index in sig_i
         self._polelist = [(i,j) for i,sig in enumerate(self._sig_list) for j,a in enumerate(sig) if a < 0]
         self._p = len(self._polelist)
+        self._res_cond_orig = res_cond
         self._res_cond = res_cond
         # add the conditions for the residue theorem (in the worst case, this becomes redundant....)
         for i,sig in enumerate(sig_list):
             self._res_cond += [[(i,j) for j,p in enumerate(sig) if p < 0]]
         self._xi_top = xi_top
+        if leg_dict == None:
+            # assume the points were numbered 1...n
+            self._leg_dict = {}
+            for i in range(len(sig_list)):
+                for j in range(len(sig_list[i])):
+                    self._leg_dict[i+j+1] = (i,j)
+        else:
+            self._leg_dict = leg_dict
+        # build inverse dictonary
+        self._inv_leg_dict = dict([(v,k) for k,v in self._leg_dict.items()])
 
     def __repr__(self):
+        return "LevelStratum(sig_list=%r,res_cond=%r,leg_dict=%r,xi_top=%r)" % (self._sig_list,self._res_cond_orig,self._leg_dict,self._xi_top)
+    def __str__(self):
         rep = ''
         if self._h0 > 1:
             rep += 'Product of Strata:\n'
@@ -2610,6 +2777,7 @@ class LevelStratum(SageObject):
         rep += 'with residue conditions: '
         for res in self._res_cond:
             rep += repr(res) + '\n'
+        rep += 'leg dictionary: ' + repr(self._leg_dict) + '\n'
         rep += 'xi_top = ' + repr(self._xi_top)
         return rep
 
@@ -2665,3 +2833,396 @@ class LevelStratum(SageObject):
         The residue conditions are given by the rank of the residue matrix.
         """
         return sum([2*self._g[i] + len(self._sig_list[i]) - 1 for i in range(self._h0)]) - self.residue_matrix().rank() - 1
+
+    ## Psi classes are numbered according to the points of the stratum, but we want to use them for the points of the graph. The leg_dicts translate between these, we make this a little more user friendly.
+    def psi_number(self,n):
+        """
+        Returns a tuple (i,j) for the point j on the component i that corresponds to the leg n of the graph.
+        """
+        return self._leg_dict[n]
+    def leg_number(self,n):
+        """
+        Returns the leg number (of the graph G) that corresponds to the psi class number n.
+        """
+        return self._inv_leg_dict[n]
+    def psi(self,n):
+        """
+        Return psi class for *leg number* n.
+
+        Note that this implies that the psi classes have been initialised!
+        """
+        return self._psi_classes[self.psi_number(n)]
+
+    def init_psi_classes(self,G):
+        """
+        Build LGPsiClasses for all marked points.
+
+        For this, G should be LGTautClass of the graph that this is a level of.
+
+        Retiurn number of classes created.
+        """
+        self._psi_classes = {}
+        tot = 0
+        for k in list(self._inv_leg_dict):
+            self._psi_classes[k] = LGPsiClass(self,G,self.leg_number(k))
+            tot += 1
+        return tot
+
+#################################################################
+#################################################################
+#################################################################
+#################################################################
+
+class StratTautRing (SageObject):
+    """
+    The tautological ring of the Stratum X.
+
+    This class will contain objects LGTautClass for every BIC in X and other tautological classes ;-)
+
+    INPUT:
+
+    * X : Stratum
+
+    Note that we implicitly assume that X knows all its non-horizontal divisors, i.e. that X.nh_graphs() has been generated!
+
+    The main reason to have this as a separate class is that we don't care how nh_graphs() was calculated and can extract once and for all the stuff we need to calculate with the LGTautClasses.
+    """
+    def __init__(self,X):
+        self._X = X
+        print "Setting up", self
+        # data of X that we need in LGTautClasses
+        self._BIC_list = [[g,g.invariant()] for g in X.nh_graphs()[1]] # maybe do this through caching like in admcycles?
+        # We number the Divisors sorted by their invariants:
+        self._BIC_list = sorted(self._BIC_list,key=lambda k: k[1])
+        self._BIC = [g for g,inv in self._BIC_list]
+        self._BIC_inv = [inv for g,inv in self._BIC_list]
+        self._n = X.dim()
+        self._N = len(self._BIC)
+        print "We have", self._N, "(non-horizontal) divisors."
+        print "Writing each level graph as a product of divisors..."
+        self._graphs = [] # only nh graphs considered!
+        self._graph_prods = [] # record [indices of BIC,uniqueness]
+        self._setup_graph_lists()
+        print "Done."
+        print "Recomputing undegenerations..."
+        for gl in self._graphs:
+            for g in gl:
+                g._find_undegenerations()
+        print "Done."
+        print "Initialsing all psi classes"
+        print self._init_psis(), "psi classes created."
+
+    def __repr__(self):
+        return "StratTautRing(X=%r)" % self._X
+    def __str__(self):
+        return "Tautological ring for %s" % self._X
+
+    def _find_in_BICs(self,G):
+        """
+        Find index of G in BIC.
+
+        Returns a tuple (i,iso), where i is the index in _BIC and iso is the isomorphism G -> _BIC[i], or False (+ printed warning) if graph not found.
+
+        This is a reimplementation of admcycles deggrfind; as we don't have caching yet, this lives inside this class where the invariants of BIC were computed once in the constructor.
+        """
+        Ginv = G.invariant()
+        for i,inv in enumerate(self._BIC_inv):
+            if Ginv == inv:
+                (isobool,isos) = G.is_isomorphic(self._BIC[i],adddata=True)
+                if isobool:
+                    return (i,isos[0])
+        # none found:
+        print "Oops,", G, "does not seem to be in BIC!"
+        return False
+
+    def _setup_graph_lists(self):
+        """
+        To each element of X.nh_graphs(), we create and save an LGTautClass object as well as a list of their product representations. We flag these, if they are not unique (i.e. if the product of divisors has several irreducible components).
+        """
+        ## generate and save LGTautClasses for all graphs
+        # first element is smooth stratum:
+        self._graphs = [[LGTautClass(self._X.graph_list()[0][0],self)]]
+        # for divisors we use ordering of BIC, not of _X.graph_list() !!!
+        self._graphs += [[LGTautClass(g,self) for g in self._BIC]]
+        for l in range(2,len(self._X.nh_graphs())):
+            self._graphs += [[LGTautClass(g,self) for g in self._X.nh_graphs()[l]]]
+        ## generate nested list of prod_lists
+        # note that here the prod_lists are sorted, as we only want them for lookup purposes.
+        self._graph_prods = [[[sorted(g._prod_list),True] for g in gl] for gl in self._graphs]
+        ## mark those as False that appear multiple times
+        for pl in self._graph_prods:
+            n = len(pl)
+            for i in range(n):
+                if pl[i][1] == False:
+                    continue
+                for j in range(i+1,n):
+                    if pl[j][1] == True and pl[j][0] == pl[i][0]:
+                        pl[i][1] = False
+                        pl[j][1] = False
+
+    def _init_psis(self):
+        """
+        Create psi classes for all levels of all graphs in _graphs.
+
+        Return the total number of classes created.
+        """
+        tot = 0
+        for gl in self._graphs:
+            for g in gl:
+                tot += g.init_psi_list()
+        return tot
+
+    def find_graph_as_prod(self,prod):
+        """
+        Given a list/set of indices of BIC, return a (possibly empty) list of the indices where to find the product of these in _graphs
+        """
+        prod = sorted(list(prod))
+        codim = len(prod)
+        # search for graphs with _prod_set==union
+        iter = ([i,[pr,unique]] for i,[pr,unique] in enumerate(self._graph_prods[codim]) if pr == prod)
+        try:
+            [i,[pr,unique]] = next(iter)
+        except StopIteration:
+            # none found
+            return []
+        if unique:
+            return [(codim,i)]
+        else:
+            # pick up rest:
+            components = [[i,[pr,unique]]] + list(iter)
+            return [(codim,i) for i,[pr,unique] in components]
+
+#################################################################
+#################################################################
+#################################################################
+#################################################################
+
+class LGTautClass (SageObject):
+    """
+    The class of a LevelGraph in the tautological ring of the stratum.
+
+    This is similar to tautclass of admcycles but probably not close enough to justify inheritance...
+
+    INPUT:
+
+      * G : LevelGraph
+      * R : Tautological ring of some stratum (preferably the _paren_stratum of G)
+      * coefficient : the coefficient (default=1)
+    """
+    def __init__(self, G, R, coefficient=1):
+        self._G = G
+        self._R = R
+        self._coefficient = coefficient
+        self._l = G.numberoflevels()
+        self._levels = [] # initialised later
+        self._prod_list = []
+        self._prod_isoms = []
+        self._compute_prod()
+        self._prod_set = set(self._prod_list)
+        self._undegenerations = [] # initialised later
+        self._leg_maps = [] # initialised later
+
+    def __repr__(self):
+        return "LGTautClass(G=%r,R=%r,coefficient=%r)" % (self._G,self._R,self._coefficient)
+    def __str__(self):
+        return ''.join([str(coeffiecient), "*", str(self._G), " as class in the Tautological Ring ", str(self._R)])
+
+    ## comparisons are based on _prod_set, i.e. writing G as a product of divisors
+    ## Note that these are "inverted", as Gamma_1 < Gamma_2 if Gamma_2 is over Gamma_1, i.e. is the product of a subset of divisors
+    def __le__(self,other):
+        # overload <=
+        if isinstance(other,LGTautClass):
+            return self._prod_set >= other._prod_set
+        else:
+            return NotImplemented
+    def __lt__(self,other):
+        # overload <
+        if isinstance(other,LGTautClass):
+            return self._prod_set > other._prod_set
+        else:
+            return NotImplemented
+    def __ge__(self,other):
+        # overload >=
+        if isinstance(other,LGTautClass):
+            return self._prod_set <= other._prod_set
+        else:
+            return NotImplemented
+    def __gt__(self,other):
+        # overload >
+        if isinstance(other,LGTautClass):
+            return self._prod_set < other._prod_set
+        else:
+            return NotImplemented
+    def __eq__(self,other):
+        # overload ==
+        if isinstance(other,LGTautClass):
+            return self._prod_set == other._prod_set
+        else:
+            return NotImplemented
+
+    ## Multiplication
+    def __mul__(self,other):
+        if isinstance(other,LGTautClass):
+            # Multiplication of two graphs works by combining their prod_sets and adding normal bundles for divisors that appear in both graphs
+            # Note that we have to be more careful in case the product of divisors consists of several graphs (i.e. the prod_list is not unique)
+            union = self._prod_set.union(other._prod_set)
+            isec = self._prod_set.intersection(other._prod_set)
+            # sort these
+            union = sorted(list(union))
+            isec = sorted(list(isec))
+            ## TODO!!!
+
+        elif isinstance(other,Integer) or isinstance(other,RationalNumber):
+            # This currently doesn't really work, as Sage raises a TypeError instead of returning NotImplemented...
+            # to be precise: self*3 is ok, 3*self raises TypeError :-/
+            self._coefficient *= other
+        else:
+            return NotImplemented
+    def __rmul__(self,other):
+        return self.__mul__(other)
+
+    def _compute_prod(self):
+        """
+        Find the indices of delta(i) in BIC and the appropriate isomorphisms.
+        """
+        for i in range(1,self._l):
+            D = self._G.delta(i,quiet=True)
+            try:
+                (index,isom) = self._R._find_in_BICs(D)
+            except TypeError:
+                raise RuntimeError("delta(%i) of"%i, G, "is not in BIC!")
+            self._prod_list += [index]
+            self._prod_isoms += [isom]
+
+    def _find_undegenerations(self):
+        """
+        Initialise the list _undegenerations consisting of the l-1 codimension l-1 graphs obtained by squish_vertical and _und_isoms consisting of the isomorphisms
+
+        More precisely:
+        _undegenerations = [x_0,...,x_l-1]
+        where x_i is the tuple (c,j) such that the graph of R._graphs[c][j] is isomorphic to self._G.squish_vertical(internal_level_number(i))
+        _leg_maps = [f_0,...,f_l-1]
+        where f_i is the leg map of the (first) isomorphism squish_vertical(i) -> R._graphs[x_i] with all squished legs of self._G assigned None
+        """
+        self._undegenerations = []
+        self._leg_maps = []
+        for l in range(self._l-1):
+            # squish
+            (G,success,legs_lost) = self._G.squish_vertical(self._G.internal_level_number(l),quiet=True,adddata=True)
+            # record squished edges
+            leg_map = dict(zip(legs_lost,len(legs_lost)*[None]))
+            # find candidates:
+            # the prod_list of squish_horizontal(l) is the prod_list of self with the l-th item removed (this is the only divisor that's obtained by NOT squishing the l-th level)
+            prod_list = deepcopy(self._prod_list)
+            prod_list.pop(l)
+            candidates = self._R.find_graph_as_prod(prod_list)
+            found = False
+            for cand in candidates:
+                candidate = self._R._graphs[cand[0]][cand[1]]._G
+                if candidate == G:
+                    # leg_map is the identity
+                    leg_map.update([(n,n) for n in G.leglist])
+                    found = True
+                    break
+                # calculate isomorphisms
+                (iso,isos) = G.is_isomorphic(candidate,adddata=True)
+                if iso:
+                    # isomorphisms consist of a dictionary of vertices, legs and levels
+                    # pick first
+                    (dV,dL,dLev) = isos[0]
+                    leg_map.update(dL)
+                    found = True
+                    break
+            if not found:
+                raise RuntimeError("Oops, squishing level", l, "of", self, "does not seem to yield a known level graph, but", G)
+            self._undegenerations += [cand]
+            self._leg_maps += [leg_map]
+
+    def as_product(self):
+        """
+        Write G as a product of divisors.
+
+        Returns a list of indices of self._BIC.
+        Note that these are not sorted, but correspond to the delta(i) that was applied (so essentially [delta(i) for i in levels])
+        """
+        return self._prod_list
+
+    def _init_level_list(self):
+        """
+        Initialise the level list with the LevelStrata for all levels.
+        """
+        self._levels = [self._G.stratum_from_level(l) for l in range(self._l)]
+
+    def init_psi_list(self):
+        """
+        Create psi classes for all LevelStrata in _levels.
+
+        Return number of classes created.
+        """
+        self._init_level_list()
+        tot = 0
+        for ls in self._levels:
+            tot += ls.init_psi_classes(self)
+        return tot
+
+#################################################################
+#################################################################
+#################################################################
+#################################################################
+
+class LGPsiClass (SageObject):
+    """
+    A Psi class on a LevelStratum of a LevelGraph G for the marked point n.
+
+    INPUT :
+
+      * X : LevelStratum Psi lives on
+      * G : LGTautClass associated to some LevelGraph
+      * n : Marked point of the LevelStratum
+    """
+    def __init__(self,X,G,n):
+        self._X = X
+        self._LG = G
+        self._G = G._G # LevelGraph
+        self._n = n # note that this will usually be a tuple (!)
+        self._R = G._R # StratTautRing
+        self._l = self._G.levelofleg(n)
+
+    def __repr__(self):
+        return "LGPsiClass(X=%r,G=%r,n=%r)" % (self._X,self._G, self._n)
+    def __str__(self):
+        return "Psi class of point %s on %s of Graph %s" % (self._n,self._X,self._G)
+
+    def get_prod(self):
+        """
+        Return associated level graph as a product of BICs.
+        """
+        return self._LG.as_product()
+
+#################################################################
+#################################################################
+#################################################################
+#################################################################
+
+class PsiProd(SageObject):
+    """
+    A (formal) product of Psi classes.
+
+    INPUT :
+
+      * R : Tautological Ring of some stratum
+      * Psis : List of LGPsiClass objects in R
+      * coefficient (default = 1)
+    """
+    def __init__(self,R,Psis=[],coefficient=1):
+        self._R = R
+        self._Psis = Psis
+        self._coefficient = coefficient
+
+    def __repr__(self):
+        return "PsiProd(R=%r,Psis=%r,coefficient=%r)" % (self._R,self._Psis,self._coefficient)
+    def __str__(self):
+        str = "Product of Psi classes in %s: %s" % (self._R,self._coefficient)
+        for psi in self._Psis:
+            str += "*" + str(psi)
+        return str
