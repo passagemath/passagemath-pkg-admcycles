@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from __future__ import absolute_import
+from __future__ import absolute_import, print_function
 
 import itertools
 from copy import copy, deepcopy
@@ -1000,9 +1000,9 @@ def deggrfind(Gr,markdic=None):
       dicl={l:Isom[_sage_const_0 ][_sage_const_1 ][markdic[l]] for l in markdic}
       dicl.update({l:Isom[_sage_const_0 ][_sage_const_1 ][l] for l in Gr.halfedges()})
       return (r,i,Isom[_sage_const_0 ][_sage_const_0 ],dicl)
-  print 'Help, cannot find ' + repr(Gr)  
-  print (g,n,r)
-  print (Inv,list_strata(_sage_const_2 ,_sage_const_2 ,_sage_const_0 )[_sage_const_0 ].invariant())
+  print('Help, cannot find ' + repr(Gr))  
+  print((g,n,r))
+  print((Inv,list_strata(_sage_const_2 ,_sage_const_2 ,_sage_const_0 )[_sage_const_0 ].invariant()))
 
 
 # returns the list of all A-structures on Gamma, for two stgraphs A,Gamma

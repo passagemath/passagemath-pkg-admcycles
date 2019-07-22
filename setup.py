@@ -10,7 +10,7 @@ def readfile(filename):
         return f.read()
 
 setup(
-    name="sage_sample",
+    name="admcycles",
     version=readfile("VERSION").strip(), # the VERSION file is shared with the documentation
     description="admcycles",
     long_description=readfile("README.rst"), # get the long description from the README

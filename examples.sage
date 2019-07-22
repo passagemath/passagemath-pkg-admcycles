@@ -1,9 +1,9 @@
 # Getting started
-load("admcycles.sage")
+from admcycles import *
 
 # Entering tautological classes - combinations of divisors
 t1=3*sepbdiv(1,(1,2),3,4)-psiclass(4,3,4)^2  # classes live on \Mbar_{3,4}
-g=2;n=1;
+reset_g_n(2,1)
 t2=-1/3*irrbdiv()*lambdaclass(1) # classes live on \Mbar_{2,1}
 
 # Entering tautological classes - listing generators in given degree
@@ -33,10 +33,10 @@ generating_indices(2,0,2) # gives list of indices of tautgens(2,0,2) forming a b
 t3.toTautbasis(2,0,2) # expresses class t3 in terms of this basis
 
 # Verifying the divisor relation kappa - psi + delta_0 on \bar M_{1,4}
-g=1;n=4;
-bgraphs=[bd for bd in list_strata(g,n,1) if bd.numvert()>1]
+reset_g_n(1,4)
+bgraphs=[bd for bd in list_strata(1,4,1) if bd.numvert()>1]
 del0=sum([bd.to_tautclass() for bd in bgraphs]) # sum of boundary classes with separating node
-psisum=sum([psiclass(i) for i in range(1,n+1)]) # sum of psi-classes
+psisum=sum([psiclass(i) for i in range(1,4+1)]) # sum of psi-classes
 rel=kappaclass(1)-psisum+del0
 rel.is_zero()
 
@@ -52,10 +52,9 @@ H=Hyperell(3,0,0)
 # the cycle of hyperell. curves of genus 3 with 0 marked fixed points of the involution and 0 marked pairs of conjugate points
 H.toTautbasis()
 # we compare with the known expression H=9*lambda-delta_0-3*delta_1
-g=3; n=0;
+reset_g_n(3,0)
 H2=9*lambdaclass(1)-(1/2)*irrbdiv()-3*sepbdiv(1,())
 H2.toTautbasis()
-
 
 # Specifying Hurwitz cycles
 G=PermutationGroup([(1,2)]) # G=Z/2Z
@@ -71,7 +70,7 @@ H=HurData(G,[G[1],G[1]])
 Biell=Hidentify(2,H,markings=[]) # identify the locus of bielliptic curves C, remembering none of the marked ramification points, inside \Mbar_{2,0}
 Biell.toTautbasis(2,0,1) # represent it in the basis of R^1(\Mbar_{2,0})
 
-g=2;n=0
+reset_g_n(2,0)
 Biell2=3/4*irrbdiv()+ 3*sepbdiv(1,()) # this is the formula for the bielliptic locus known from the literature
 Biell2.toTautbasis(2,0,1)
 
