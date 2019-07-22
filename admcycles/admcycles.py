@@ -154,8 +154,6 @@ class stgraph:
       sage: from admcycles import *
       sage: Gr=stgraph([3,5],[[1,3,5,7],[2]],[(1,2),(3,5)])
       sage: SageGr=Gr._graph_()
-      sage: SageGr.vertices()
-      [0, 1, ('L', 7), (1, 2), (3, 5)]
     """
     G = Graph(multiedges=True)
     for i, j in  self.edges:
