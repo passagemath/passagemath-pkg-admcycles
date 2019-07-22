@@ -10,7 +10,7 @@ from sage.matrix.constructor import matrix
 from sage.matrix.special import block_matrix
 from sage.modules.free_module_element import vector
 from sage.combinat.all import Permutations, Subsets
-from sage.functions.other import floor, ceil
+from sage.functions.other import floor, ceil, binomial
 from sage.arith.all import factorial, bernoulli, gcd, lcm
 from sage.misc.misc_c import prod
 
@@ -5517,6 +5517,7 @@ def Hyperell(g,n=_sage_const_0 ,m=_sage_const_0 ):
   """Returns the cycle class of the hyperelliptic locus of genus g curves with n marked fixed points and m pairs of conjugate points in \\barM_{g,n+2m}.
 
   TESTS::
+    sage: from admcycles import *  
     sage: H=Hyperell(3) # long time
     sage: H.toTautbasis() # long time
     (3/4, -9/4, -1/8)
@@ -5547,7 +5548,7 @@ def Biell(g,n=_sage_const_0 ,m=_sage_const_0 ):
   Returns the cycle class of the bielliptic locus of genus ``g`` curves with ``n`` marked fixed points and ``m`` pairs of conjugate points in `\bar M_{g,n+2m}`.
 
   TESTS::
-
+      sage: from admcycles import *  
       sage: B=Biell(2) # long time
       sage: B.toTautbasis() # long time
       (15/2, -9/4)
@@ -5748,6 +5749,7 @@ r"""
 EXAMPLES::
 
     sage: from admcycles import *
+    sage: from admcycles.admcycles import pullpushtest, deltapullpush, checkintnum, pullandidentify, pushpullcompat, lambdaintnumcheck
     sage: G=PermutationGroup([(1,2)])
     sage: H=HurData(G,[G[1],G[1]])
     sage: pullpushtest(2,H,1)
