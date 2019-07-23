@@ -12,10 +12,10 @@ def readfile(filename):
 setup(
     name="admcycles",
     version=readfile("VERSION").strip(), # the VERSION file is shared with the documentation
-    description="admcycles",
+    description="admcycles and diffstrata",
     long_description=readfile("README.rst"), # get the long description from the README
     url="https://gitlab.com/jo314schmitt/admcycles",
-    author="Vincent Delecroix, Aaron Pixton, Johannes Schmitt, Jason van Zelm",
+    author="Vincent Delecroix, Aaron Pixton, Johannes Schmitt, Jason van Zelm, Jonathan Zachhuber",
     author_email="noemail@gmail.com",
     license="GPLv2+",
     classifiers=[
@@ -27,5 +27,5 @@ setup(
       "Programming Language :: Python :: 2.7",
     ], # classifiers list: https://pypi.python.org/pypi?%3Aaction=list_classifiers
     keywords = "SageMath geometry moduli space curve",
-    packages = ["admcycles"],
+    packages = ["admcycles", "admcycles/diffstrata"],
 )
