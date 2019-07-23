@@ -64,25 +64,26 @@ class LevelGraph(stgraph):
 
     EXAMPLES ::
 
-    Creating a level graph with three components on different levels of genus 1,
-    3 and 0. The bottom level has a horizontal node.
+        Creating a level graph with three components on different levels of genus 1,
+        3 and 0. The bottom level has a horizontal node.
 
-    sage: G = LevelGraph.fromPOlist([1,3,0],[[1,2],[3,4,5],[6,7,8,9]],[(2,3),(5,6),(7,8)],[2,-2,0,6,-2,0,-1,-1,0],[-2,-1,0]); G
-    [1, 3, 0] [[1, 2], [3, 4, 5], [6, 7, 8, 9]] [(2, 3), (5, 6), (7, 8)] {1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0} [-2, -1, 0]
+        sage: from admcycles.diffstrata import *
+        sage: G = LevelGraph.fromPOlist([1,3,0],[[1,2],[3,4,5],[6,7,8,9]],[(2,3),(5,6),(7,8)],[2,-2,0,6,-2,0,-1,-1,0],[-2,-1,0]); G
+        LevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0},[-2, -1, 0],True)
 
-    We get a warning if the pole orders don't add up on each component:
+        We get a warning if the pole orders don't add up on each component:
 
-    sage: G = LevelGraph.fromPOlist([1,3,0],[[1,2],[3,4,5],[6,7,8,9]],[(2,3),(5,6),(7,8)],[0,-2,0,10,-2,0,-1,-1,0],[-2,-1,0]); G
-    Warning: Component 0 orders add up to -2 but component is of genus 1
-    Warning: Illegal orders!
-    [1, 3, 0] [[1, 2], [3, 4, 5], [6, 7, 8, 9]] [(2, 3), (5, 6), (7, 8)] {1: 0, 2: -2, 3: 0, 4: 10, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0} [-2, -1, 0]
+        sage: G = LevelGraph.fromPOlist([1,3,0],[[1,2],[3,4,5],[6,7,8,9]],[(2,3),(5,6),(7,8)],[0,-2,0,10,-2,0,-1,-1,0],[-2,-1,0]); G
+        Warning: Component 0 orders add up to -2 but component is of genus 1
+        Warning: Illegal orders!
+        LevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 0, 2: -2, 3: 0, 4: 10, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0},[-2, -1, 0],True)
 
-    We get a warning if the graph has non-stable components:
+        We get a warning if the graph has non-stable components:
 
-    sage: G = LevelGraph.fromPOlist([1,3,0,0],[[1,2],[3,4,5],[6,7,8,9],[10]],[(2,3),(5,6),(7,8),(9,10)],[2,-2,0,6,-2,0,-1,-1,0,-2],[-3,-2,0,-1]); G
-    Warning: Component 3 is not stable: g = 0 but only 1 leg(s)!
-    Warning: Graph not stable!
-    [1, 3, 0, 0] [[1, 2], [3, 4, 5], [6, 7, 8, 9], [10]] [(2, 3), (5, 6), (7, 8), (9, 10)] {1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0, 10: -2} [-3, -2, 0, -1]
+        sage: G = LevelGraph.fromPOlist([1,3,0,0],[[1,2],[3,4,5],[6,7,8,9],[10]],[(2,3),(5,6),(7,8),(9,10)],[2,-2,0,6,-2,0,-1,-1,0,-2],[-3,-2,0,-1]); G
+        Warning: Component 3 is not stable: g = 0 but only 1 leg(s)!
+        Warning: Graph not stable!
+        LevelGraph([1, 3, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9], [10]],[(3, 2), (6, 5), (7, 8), (9, 10)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0, 10: -2},[-3, -2, 0, -1],True)
     """
     def __init__(self,genera,legs,edges,poleorders,levels,quiet=False):
         stgraph.__init__(self,genera,legs,edges)
