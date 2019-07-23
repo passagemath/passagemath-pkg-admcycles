@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 from __future__ import absolute_import, print_function
+from six.moves import range
 
 import itertools
 from copy import copy, deepcopy
@@ -265,7 +266,7 @@ class stgraph:
   def stabilize(self):
     markings=self.list_markings()
     stable=False
-    verteximages=range(len(self.genera))
+    verteximages=list(range(len(self.genera)))
     dicl={}
     dich={}
     while not stable:
@@ -624,7 +625,7 @@ class stgraph:
     
     # vord==None: no parameter vord given, take default; vord==[]: use this parameter to give back the order via the parameter vord
     if vord==None or vord==[]:
-      default_vord=range(len(self.genera))
+      default_vord=list(range(len(self.genera)))
       if vord==None:
         vord=default_vord
       if vord==[]:
@@ -693,7 +694,7 @@ class stgraph:
 
 # returns the trivial graph in genus g with n markings
 def trivgraph(g,n):
-  return stgraph([g],[range(_sage_const_1 ,n+_sage_const_1 )],[])
+  return stgraph([g],[list(range(_sage_const_1 ,n+_sage_const_1 ))],[])
 
 # returns the list of all isomorphisms of the stgraphs G and H    
 # isomorphisms must respect markings (=legs that don't appear in edges)
@@ -750,7 +751,7 @@ def GraphIsom(G,H,check=False):
     if len(gdG[gd]) != len(gdH[gd]):
       return []
     P=Permutations(len(gdG[gd]))
-    ind=range(len(gdG[gd]))
+    ind=list(range(len(gdG[gd])))
     VertIm+=[ [ {gdG[gd][i]:gdH[gd][p[i]-_sage_const_1 ] for i in ind} for p in P] ]
   
   
@@ -777,7 +778,7 @@ def GraphIsom(G,H,check=False):
       
       # P gives the ways to biject from EdG to EdH, but additionally for each edge we have to decide to which of the two legs of the target edge it goes
       P=Permutations(len(EdG))
-      ran=range(len(EdG))
+      ran=list(range(len(EdG)))
       choic=len(EdG)*[[_sage_const_0 ,_sage_const_1 ]]
       for p in P:
         for o in itertools.product(*choic):
@@ -804,7 +805,7 @@ def GraphIsom(G,H,check=False):
       
         # P gives the ways to biject from EdG to EdH
         P=Permutations(len(EdG))
-        ran=range(len(EdG))
+        ran=list(range(len(EdG)))
         for p in P:
           #Example: EdG=[(1,2),(3,4)], EdH=[(6,7),(9,11)], p=[2,1] -> {1:9, 2:11, 3:6, 4:7}
           di=dicunion({EdG[i][_sage_const_0 ] : EdH[p[i]-_sage_const_1 ][_sage_const_0 ] for i in ran},{EdG[i][_sage_const_1 ] : EdH[p[i]-_sage_const_1 ][_sage_const_1 ] for i in ran})
@@ -828,7 +829,7 @@ def GraphIsom(G,H,check=False):
 #TODO: Huge potential for optimization, at the moment consecutively degenerate and check for isomorphisms
 def list_strata(g,n,r):
   if r==_sage_const_0 :
-    return [stgraph([g],[range(_sage_const_1 ,n+_sage_const_1 )],[])]
+    return [stgraph([g],[list(range(_sage_const_1 ,n+_sage_const_1 ))],[])]
   Lold=list_strata(g,n,r-_sage_const_1 )
   Lnew=[]
   for G in Lold:
@@ -890,7 +891,7 @@ def degeneration_graph(g,n,rmax=None):
   
   
   if r0==-_sage_const_1 :  # function has not been called before
-    deglist=[[[stgraph([g],[range(_sage_const_1 ,n+_sage_const_1 )],[]), (), set(), set() ]]]
+    deglist=[[[stgraph([g],[list(range(_sage_const_1 ,n+_sage_const_1 ))],[]), (), set(), set() ]]]
     invlist=[[[deglist[_sage_const_0 ][_sage_const_0 ][_sage_const_0 ].invariant()],[-_sage_const_1 ,_sage_const_0 ]]]
   
 
@@ -1485,7 +1486,7 @@ class Gstgraph:
     dicvinv.clear()
     dicl.clear()
     
-    vertlist=range(len(self.gamma.genera))
+    vertlist=list(range(len(self.gamma.genera)))
     leglist=[]
     for v in vertlist:
       leglist+=self.gamma.legs[v]
@@ -1667,16 +1668,16 @@ class Gstgraph:
                     possi[I1[_sage_const_0 ]]=[_sage_const_0 ]  # use G-action to move marking I1[0] to zeroth vertex on the left
                     I1_temp.pop(_sage_const_0 )
                     if len(I2)>_sage_const_0 : # if there is one more leg on the other vertex, use stabilizer of zeroth left vertex to move 
-                      possi[I2[_sage_const_0 ]]=range(gcd(n1,QQ(n)/n2))
+                      possi[I2[_sage_const_0 ]]=list(range(gcd(n1,QQ(n)/n2)))
                       I2_temp.pop(_sage_const_0 )
                   else:
                     if len(I2)>_sage_const_0 :
                       possi[I2[_sage_const_0 ]]=[_sage_const_0 ]
                       I2_temp.pop(_sage_const_0 )
                   for i in I1_temp:
-                    possi[i]=range(QQ(n)/n1)    
+                    possi[i]=list(range(QQ(n)/n1))    
                   for i in I2_temp:
-                    possi[i]=range(QQ(n)/n2)
+                    possi[i]=list(range(QQ(n)/n2))
                   
                   
                   # mark_dist is a list of the form [(v1,v2,...), ...] where leg I[0] goes to vertex number v1 in its orbit, ....
@@ -1761,7 +1762,7 @@ class Gstgraph:
                         possi[I[_sage_const_0 ]]=[_sage_const_0 ] # use G-action to move marking I1[0] to zeroth vertex
                         I_temp.pop(_sage_const_0 )
                       for i in I_temp:
-                        possi[i]=range(QQ(n)/n0)
+                        possi[i]=list(range(QQ(n)/n0))
                       
                       
                       # mark_dist is a list of the form [(v1,v2,...), ...] where leg I[0] goes to vertex number v1 in its orbit, ....
@@ -1916,7 +1917,7 @@ def trivGgraph(gen,D):
     n+=len(L)
     
     
-  gamma=stgraph([gen],[range(_sage_const_1 ,n+_sage_const_1 )],[])  
+  gamma=stgraph([gen],[list(range(_sage_const_1 ,n+_sage_const_1 ))],[])  
   
   return Gstgraph(G,gamma,vertact,legact,character,hdata=D)
 
@@ -2197,7 +2198,7 @@ class tautclass:
     return Tautvecttobasis(converttoTautvect(self,g,n,r),g,n,r)
   
   def toprodtautclass(self,g,n):
-    return prodtautclass(stgraph([g],[range(_sage_const_1 ,n+_sage_const_1 )],[]), [[t] for t in deepcopy(self.terms)])
+    return prodtautclass(stgraph([g],[list(range(_sage_const_1 ,n+_sage_const_1 ))],[]), [[t] for t in deepcopy(self.terms)])
   
   def dimension_filter(self):
     for i in range(len(self.terms)):
@@ -2269,7 +2270,7 @@ class tautclass:
       return result  
     
   def consolidate(self):  #TODO: Check for isomorphisms of stgraphs for terms, add corresponding kppolys
-    revrange=range(len(self.terms))
+    revrange=list(range(len(self.terms)))
     revrange.reverse()
     for i in revrange:
       self.terms[i].consolidate()
@@ -2608,7 +2609,7 @@ class decstratum:
   def forgetful_pushforward(self,markings,dicv=False):
     result=deepcopy(self)
     result.dimension_filter()
-    vertim=range(len(self.gamma.genera))
+    vertim=list(range(len(self.gamma.genera)))
     for m in markings:
       # take current result and forget m
       v = result.gamma.vertex(m)
@@ -2660,7 +2661,7 @@ class decstratum:
           
           cposs=[]
           for b in kappav:
-            cposs.append(range(b+_sage_const_1 ))
+            cposs.append(list(range(b+_sage_const_1 )))
           # if kappav=[3,0,1] then cposs = [[0,1,2,3],[0],[0,1]]
           
           currpoly=kppoly([],[])
@@ -2720,7 +2721,7 @@ class decstratum:
     
     
     # TODO: change recursive definition to explicit, direct definition? 
-    # mdist = itertools.product(*[range(len(rnself.gamma.genera)) for j in range(len(newmark))])
+    # mdist = itertools.product(*[list(range(len(rnself.gamma.genera))) for j in range(len(newmark))])
     
     # Strategy: first compute pullback under forgetting newmark[0], then by recursion pull this back under forgetting other elements of newmark
     a=newmark[_sage_const_0 ]
@@ -2740,7 +2741,7 @@ class decstratum:
       # polyv is the underlying kppoly
       polyv=kppoly([],[])
       for (kappa,psi,coeff) in rnself.poly:
-        binomdist=[range(_sage_const_0 ,m+_sage_const_1 ) for m in kappa[v]]  # for kappa[v]=(3,0,2) gives [[0,1,2,3],[0],[0,1,2]]
+        binomdist=[list(range(_sage_const_0 ,m+_sage_const_1 )) for m in kappa[v]]  # for kappa[v]=(3,0,2) gives [[0,1,2,3],[0],[0,1,2]]
       
         for bds in itertools.product(*binomdist):
           kappa_new=deepcopy(kappa)
@@ -2790,7 +2791,7 @@ class decstratum:
       currterm=[]
       for v in range(len(self.gamma.genera)):
         psiv={(lnum+_sage_const_1 ):psi[self.gamma.legs[v][lnum]] for lnum in range(len(self.gamma.legs[v])) if self.gamma.legs[v][lnum] in psi}
-        currterm.append(decstratum(stgraph([self.gamma.genera[v]],[range(_sage_const_1 ,len(self.gamma.legs[v])+_sage_const_1 )] ,[]),kappa=[kappa[v]],psi=psiv))
+        currterm.append(decstratum(stgraph([self.gamma.genera[v]],[list(range(_sage_const_1 ,len(self.gamma.legs[v])+_sage_const_1 ))] ,[]),kappa=[kappa[v]],psi=psiv))
       currterm[_sage_const_0 ].poly*=coeff  
       terms.append(currterm)
     return prodtautclass(self.gamma,terms)  
@@ -3200,7 +3201,7 @@ def generating_indices(g,n,r,FZ=False):
     rel=DR.FZ_matrix(g,r,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
     relconv=matrix([DR.convert_vector_to_monomial_basis(rel.row(i),g,r,tuple(range(_sage_const_1 ,n+_sage_const_1 ))) for i in range(rel.nrows())])
     del(rel)
-    reverseindices=range(relconv.ncols())
+    reverseindices=list(range(relconv.ncols()))
     reverseindices.reverse()
     reordrelconv=relconv.matrix_from_columns(reverseindices)
     del(relconv)
@@ -3242,7 +3243,7 @@ def Hintnumbers(g,dat,indices=None, redundancy=False):
   intnumbers=[]
   
   if indices==None or redundancy:
-    effindices=range(len(strata))
+    effindices=list(range(len(strata)))
   else:
     effindices=indices
   
@@ -3286,7 +3287,7 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
   #Hexam=(g,dat,method,vecout,redundancy,markings)
   
   if markings==None:
-    markings=range(_sage_const_1 ,n+_sage_const_1 )
+    markings=list(range(_sage_const_1 ,n+_sage_const_1 ))
 
   N=len(markings)
   msorted=sorted(markings)
@@ -3298,7 +3299,7 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
     if len(markings)<n:
       return tautclass([])
     else:
-      return tautclass([decstratum(stgraph([g],[range(_sage_const_1 ,n+_sage_const_1 )],[]))])  
+      return tautclass([decstratum(stgraph([g],[list(range(_sage_const_1 ,n+_sage_const_1 ))],[]))])  
   
   
   if not cohom_is_taut(g,len(markings),_sage_const_2 *(_sage_const_3 *g-_sage_const_3 +len(markings)-r)):
@@ -3361,7 +3362,7 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
     A=pullback_matrix(g,N,_sage_const_3 *g-_sage_const_3 +N-r,irrbdry=False)
 
     irrpullback=False
-    irrbd=stgraph([g-_sage_const_1 ],[range(_sage_const_1 ,N+_sage_const_3 )],[(N+_sage_const_1 ,N+_sage_const_2 )])
+    irrbd=stgraph([g-_sage_const_1 ],[list(range(_sage_const_1 ,N+_sage_const_3 ))],[(N+_sage_const_1 ,N+_sage_const_2 )])
     if (g>=_sage_const_1 ) and (A.rank()<ngens or redundancy):
       irrpullback=True
       A=block_matrix([[A],[pullback_matrix(g,N,_sage_const_3 *g-_sage_const_3 +N-r,bdry=irrbd )]],subdivide=False)
@@ -3384,7 +3385,7 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
     # if kpinters, we also must compute the intersection numbers with polynomials in kppolynomials and concatenate to b
     b=[]
     forgetmarks=list(set(range(_sage_const_1 ,n+_sage_const_1 ))-set(markings))
-    bar_H=prodHclass(stgraph([g],[range(_sage_const_1 ,N+_sage_const_1 )],[]),[decHstratum(stgraph([g],[range(_sage_const_1 ,N+_sage_const_1 )],[]), {_sage_const_0 :(g,dat)}, [[_sage_const_0 ,markingdictionary]])])
+    bar_H=prodHclass(stgraph([g],[list(range(_sage_const_1 ,N+_sage_const_1 ))],[]),[decHstratum(stgraph([g],[list(range(_sage_const_1 ,N+_sage_const_1 ))],[]), {_sage_const_0 :(g,dat)}, [[_sage_const_0 ,markingdictionary]])])
     
     for bdry in bdrydiv:
       if len(bdry.genera)!=_sage_const_1 :
@@ -3455,7 +3456,7 @@ def kpintersection_matrix(g,n,d):
   genindices = capply(generating_indices,g,n,d)  # indices of generators corresponding to columns of A
   strata = capply(DR.all_strata,g,d,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
   opstrata = capply(DR.all_strata,g,_sage_const_3 *g-_sage_const_3 +n-d,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
-  opgenindices = range(len(opstrata)) #capply(generating_indices,g,n,3*g-3+n-d)  # indices of generators in opposite degree
+  opgenindices = list(range(len(opstrata))) #capply(generating_indices,g,n,3*g-3+n-d)  # indices of generators in opposite degree
   
   gens=[Graphtodecstratum(strata[i]) for i in genindices]
   ngens=len(genindices)
@@ -3480,7 +3481,7 @@ class prodtautclass:
       declists=[t.terms for t in protaut]
       self.terms=[deepcopy(list(c)) for c in itertools.product(*declists)]
     else:
-      self.terms = [[decstratum(stgraph([self.gamma.genera[i]],[range(_sage_const_1 ,len(self.gamma.legs[i])+_sage_const_1 )],[])) for i in range(len(self.gamma.genera))]]
+      self.terms = [[decstratum(stgraph([self.gamma.genera[i]],[list(range(_sage_const_1 ,len(self.gamma.legs[i])+_sage_const_1 ))],[])) for i in range(len(self.gamma.genera))]]
     
   # returns the pullback of self under the forgetful map which forgot the markings in the list newmark
   # rename: if True, checks if newmark contains leg names already taken for edges
@@ -3686,7 +3687,7 @@ class prodtautclass:
     return self.consolidate()
   
   def consolidate(self):
-    revrange=range(len(self.terms))
+    revrange=list(range(len(self.terms)))
     revrange.reverse()
     for i in revrange:
       for s in self.terms[i]:
@@ -4045,7 +4046,7 @@ class prodHclass:
       global exampullb
       exampullb=(deepcopy(self),deepcopy(gamma1),deepcopy(dicv),deepcopy(dicl))
       raise ValueError('Edge numbers')
-    edgeorder=range(delta_e)
+    edgeorder=list(range(delta_e))
     contredges=[extraedges[i] for i in edgeorder]
     
     contrgraph=[gamma1]
@@ -4424,7 +4425,7 @@ class decHstratum:
    # find number of markings of spaces M_i
    N={a: self.spaces[a][_sage_const_1 ].nummarks() for a in spacelist}
    forgetlegs=[list(set(range(_sage_const_1 ,N[self.vertdata[v][_sage_const_0 ]]+_sage_const_1 ))-set(self.vertdata[v][_sage_const_1 ].values())) for v in range(len(self.gamma.genera))]
-   resultgraph=stgraph([self.spaces[a][_sage_const_0 ] for a in spacelist],[range(_sage_const_1 ,N[a]+_sage_const_1 ) for a in N],[])
+   resultgraph=stgraph([self.spaces[a][_sage_const_0 ] for a in spacelist],[list(range(_sage_const_1 ,N[a]+_sage_const_1 )) for a in N],[])
    
    # rename splitted kppolys to match the standard names of markings on the M_i and wrap them in decstrata
    trivgraphs=[stgraph([self.gamma.genera[i]],[self.vertdata[i][_sage_const_1 ].values()],[]) for i in range(len(self.gamma.genera))]
@@ -4596,10 +4597,10 @@ def forgetful_diagonal(g,n,leglists,legdics,T=None):
   #inpu = (g,n,leglists,legdics,T)
   r=len(leglists)
   if T==None:
-    T=tautclass([decstratum(stgraph([g],[range(_sage_const_1 ,n+_sage_const_1 )],[]))])
+    T=tautclass([decstratum(stgraph([g],[list(range(_sage_const_1 ,n+_sage_const_1 ))],[]))])
   
-  gamma=stgraph([g for i in range(r)],[range(_sage_const_1 ,n+_sage_const_1 ) for i in range(r)],[])
-  result=prodtautclass(gamma,[[decstratum(stgraph([g],[range(_sage_const_1 ,n+_sage_const_1 )],[])) for i in range(r)]])
+  gamma=stgraph([g for i in range(r)],[list(range(_sage_const_1 ,n+_sage_const_1 )) for i in range(r)],[])
+  result=prodtautclass(gamma,[[decstratum(stgraph([g],[list(range(_sage_const_1 ,n+_sage_const_1 ))],[])) for i in range(r)]])
   
   # We want to obtain small diagonal by intersecting Delta_12, Delta_13, ..., Delta_1r
   # since we will forget markings in the factors 2,..,r, only components of Delta_1i are relevant which have sufficient cohomological degree in the second factor (all others vanish in the pushforward having positive-dimensional fibres)
@@ -4615,7 +4616,7 @@ def forgetful_diagonal(g,n,leglists,legdics,T=None):
         print("In computation of diagonal : H^%s(bar M_%s,%n) not necessarily tautological" % (rdeg,g,n))
       
     # now compute diagonal 
-    Dgamma=stgraph([g,g],[range(_sage_const_1 ,n+_sage_const_1 ),range(_sage_const_1 ,n+_sage_const_1 )],[])
+    Dgamma=stgraph([g,g],[list(range(_sage_const_1 ,n+_sage_const_1 )),list(range(_sage_const_1 ,n+_sage_const_1 ))],[])
     Delta=prodtautclass(Dgamma,[])
     for deg in range(_sage_const_0 ,(_sage_const_3 *g-_sage_const_3 +n)+_sage_const_1 ):
       gi1=capply(generating_indices,g,n,deg)
@@ -4850,7 +4851,7 @@ def Hdb_lookup(g,dat,markings):
   Gord=dat.G.order()
   for count in range(len(li)):
     new_marks=QQ(Gord)/li[count][_sage_const_1 ]
-    mn_list.append(range(num_marks+_sage_const_1 ,num_marks+new_marks+_sage_const_1 ))
+    mn_list.append(list(range(num_marks+_sage_const_1 ,num_marks+new_marks+_sage_const_1 )))
   
   mn_reord=[]  
   for i in ind_reord:
@@ -5096,7 +5097,7 @@ def irrbdiv(g=None, n=None):
     g=globals()['g']
   if n==None:
     n=globals()['n']
-  return tautclass([decstratum(stgraph([g-_sage_const_1 ], [range(_sage_const_1 ,n+_sage_const_3 )], [(n+_sage_const_1 ,n+_sage_const_2 )]))])  
+  return tautclass([decstratum(stgraph([g-_sage_const_1 ], [list(range(_sage_const_1 ,n+_sage_const_3 ))], [(n+_sage_const_1 ,n+_sage_const_2 )]))])  
 
 
 
@@ -5234,7 +5235,7 @@ def Hain_divisor(g,A):
     gra=stgraph([l,g-l],[list(I)+[n+_sage_const_1 ],list(Icomp)+[n+_sage_const_2 ]],[(n+_sage_const_1 ,n+_sage_const_2 )]) 
     return (_sage_const_1 /len(GraphIsom(gra,gra)))*gra.to_tautclass()
   
-  result=(-_sage_const_1 /_sage_const_4 )*sum([sum([(sum([A[i-_sage_const_1 ] for i in I])**_sage_const_2 )*delt(l,g,n,I) for I in Subsets(range(_sage_const_1 ,n+_sage_const_1 ))]) for l in range(_sage_const_0 ,g+_sage_const_1 )])
+  result=(-_sage_const_1 /_sage_const_4 )*sum([sum([(sum([A[i-_sage_const_1 ] for i in I])**_sage_const_2 )*delt(l,g,n,I) for I in Subsets(list(range(_sage_const_1 ,n+_sage_const_1 )))]) for l in range(_sage_const_0 ,g+_sage_const_1 )])
   # note index i-1 since I subset {1,...,n} but array indices subset {0,...,n-1}
   
   return result
@@ -5368,12 +5369,12 @@ def barH(g,dat,markings=None):
   #Hexam=(g,dat,method,vecout,redundancy,markings)
   
   if markings==None:
-    markings=range(_sage_const_1 ,n+_sage_const_1 )
+    markings=list(range(_sage_const_1 ,n+_sage_const_1 ))
 
   N=len(markings)
   msorted=sorted(markings)
   markingdictionary={i+_sage_const_1 :msorted[i] for i in range(N)}  
-  return prodHclass(stgraph([g],[range(_sage_const_1 ,N+_sage_const_1 )],[]),[decHstratum(stgraph([g],[range(_sage_const_1 ,N+_sage_const_1 )],[]), {_sage_const_0 :(g,dat)}, [[_sage_const_0 ,markingdictionary]])])
+  return prodHclass(stgraph([g],[list(range(_sage_const_1 ,N+_sage_const_1 ))],[]),[decHstratum(stgraph([g],[list(range(_sage_const_1 ,N+_sage_const_1 ))],[]), {_sage_const_0 :(g,dat)}, [[_sage_const_0 ,markingdictionary]])])
 
 
 def Hyperell(g,n=_sage_const_0 ,m=_sage_const_0 ):
@@ -5394,7 +5395,7 @@ def Hyperell(g,n=_sage_const_0 ,m=_sage_const_0 ):
   
   G=PermutationGroup([(_sage_const_1 ,_sage_const_2 )])
   H=HurData(G,[G[_sage_const_1 ] for i in range(_sage_const_2 *g+_sage_const_2 )]+[G[_sage_const_0 ] for i in range(m)])
-  marks=range(_sage_const_1 ,n+_sage_const_1 )+range(_sage_const_2 *g+_sage_const_2 +_sage_const_1 ,_sage_const_2 *g+_sage_const_2 +_sage_const_1 +_sage_const_2 *m)
+  marks=list(range(_sage_const_1 ,n+_sage_const_1 ))+list(range(_sage_const_2 *g+_sage_const_2 +_sage_const_1 ,_sage_const_2 *g+_sage_const_2 +_sage_const_1 +_sage_const_2 *m))
   factor=QQ(_sage_const_1 )/factorial(_sage_const_2 *g+_sage_const_2 -n)
   result= factor*Hidentify(g,H,markings=marks)
   
@@ -5428,7 +5429,7 @@ def Biell(g,n=_sage_const_0 ,m=_sage_const_0 ):
   
   G=PermutationGroup([(_sage_const_1 ,_sage_const_2 )])
   H=HurData(G,[G[_sage_const_1 ] for i in range(_sage_const_2 *g-_sage_const_2 )]+[G[_sage_const_0 ] for i in range(m)])
-  marks=range(_sage_const_1 ,n+_sage_const_1 )+range(_sage_const_2 *g-_sage_const_2 +_sage_const_1 ,_sage_const_2 *g-_sage_const_2 +_sage_const_1 +_sage_const_2 *m)
+  marks=list(range(_sage_const_1 ,n+_sage_const_1 ))+list(range(_sage_const_2 *g-_sage_const_2 +_sage_const_1 ,_sage_const_2 *g-_sage_const_2 +_sage_const_1 +_sage_const_2 *m))
   factor=_sage_const_1 /factorial(_sage_const_2 *g-_sage_const_2 -n)
   if g==_sage_const_2  and n==_sage_const_0  and m==_sage_const_0 :
     factor/=_sage_const_2 
@@ -5550,7 +5551,7 @@ def pushpullcompat(g,n1,n2,r1):
   strata_down=[tautclass([Graphtodecstratum(Grr)]) for Grr in DR.all_strata(g,r1,tuple(range(_sage_const_1 ,n1+_sage_const_1 )))]
   strata_up=[tautclass([Graphtodecstratum(Grr)]) for Grr in DR.all_strata(g,r2,tuple(range(_sage_const_1 ,n2+_sage_const_1 )))]
   
-  fmarkings=range(n1+_sage_const_1 ,n2+_sage_const_1 )
+  fmarkings=list(range(n1+_sage_const_1 ,n2+_sage_const_1 ))
   
   for class_down in strata_down:
     for class_up in strata_up:
