@@ -1,6 +1,5 @@
 from __future__ import absolute_import
 
-import admcycles.diffstrata.stratum
 from admcycles.diffstrata.stratatautring import LGPsiClass
 
 from sage.structure.sage_object import SageObject
@@ -86,6 +85,16 @@ from copy import deepcopy
 #         d -= len(set(self._levels))
 #         d -= 1 # projective
 #         return d
+
+def one_zero(b):
+    """
+    Return 1 if b==True, else 0.
+    """
+    if b:
+        return 1
+    else:
+        return 0
+
 
 #################################################################
 #################################################################
@@ -195,7 +204,7 @@ class LevelStratum(SageObject):
         """
         res_vec = []
         for res_c in self._res_cond:
-            res_vec += [[admcycles.diffstrata.stratum.one_zero(p in res_c) for p in self._polelist]]
+            res_vec += [[one_zero(p in res_c) for p in self._polelist]]
         return matrix(res_vec)
 
     def dim(self):
