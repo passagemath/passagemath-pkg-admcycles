@@ -283,7 +283,7 @@ def graph_isomorphic(G1,G2):
 
 def isomorphic(M1,M2,group1,group2):
   nr,nc = M1.nrows(),M1.ncols()
-  PermList = [Permutations(range(len(group))) for group in group1]
+  PermList = [Permutations(list(range(len(group)))) for group in group1]
   for sigma_data in itertools.product(*PermList):
     sigma = [_sage_const_0  for i in range(nr-_sage_const_1 )]
     for i in range(len(group1)):
@@ -319,7 +319,7 @@ def graph_count_automorphisms(G,vertex_orbits=False):
 def count_automorphisms(M,grouping,vertex_orbits=False):
   nr,nc = M.nrows(),M.ncols()
   count = _sage_const_0
-  PermList = [Permutations(range(len(group))) for group in grouping]
+  PermList = [Permutations(list(range(len(group)))) for group in grouping]
   if vertex_orbits:
     isom_list = []
   for sigma_data in itertools.product(*PermList):
@@ -395,7 +395,7 @@ def list_isomorphisms(M1,M2,group1,group2,only_one=False):
   # Warning: does not count loops!
   # If this is too slow, we can probably improve by caching a list of automorphisms and applying those to the first isom found.
   nr,nc = M1.nrows(),M2.ncols()
-  PermList = [Permutations(range(len(group))) for group in group1]
+  PermList = [Permutations(list(range(len(group)))) for group in group1]
   isom_list = []
   for sigma_data in itertools.product(*PermList):
     sigma = [_sage_const_0  for i in range(nr-_sage_const_1 )]
@@ -438,7 +438,7 @@ def list_isomorphisms(M1,M2,group1,group2,only_one=False):
               used1.append(k)
             if cols2[k-_sage_const_1 ] == cols1[j-_sage_const_1 ]:
               edge_group2[-_sage_const_1 ].append(k)
-      edge_PermList = [Permutations(range(len(edge_group))) for edge_group in edge_group1]
+      edge_PermList = [Permutations(list(range(len(edge_group)))) for edge_group in edge_group1]
       for edge_sigma_data in itertools.product(*edge_PermList):
         edge_sigma = [_sage_const_0  for i in range(nc-_sage_const_1 )]
         for i in range(len(edge_group1)):
@@ -745,7 +745,7 @@ def kappa_coeff(sigma,kappa_0,target_partition):
   total = _sage_const_0
   num_ones = sum(_sage_const_1  for i in sigma if i == _sage_const_1 )
   for i in range(_sage_const_0 ,num_ones+_sage_const_1 ):
-    for injection in Permutations(range(len(target_partition)),len(sigma)-i):
+    for injection in Permutations(list(range(len(target_partition))),len(sigma)-i):
       term = binomial(num_ones,i)*binomial(kappa_0 + len(target_partition) + i-_sage_const_1 , i)*factorial(i)
       for j in range(len(sigma)-i):
         term *= C_coeff(sigma[j+i],target_partition[injection[j]])
@@ -1687,7 +1687,7 @@ def STrecur_calc(psi):
   psicopy = [_sage_const_0 ,_sage_const_0 ,_sage_const_0 ] + list(psi)
   total -= (_sage_const_2 *g+n-_sage_const_1 )/_sage_const_6  * STrecur(psicopy)
 
-  for I in Subsets(range(n-_sage_const_1 )):
+  for I in Subsets(list(range(n-_sage_const_1 ))):
     psi3 = [_sage_const_0 ,_sage_const_0 ] + [psi[i] for i in I]
     x = STrecur(psi3)
     if x == _sage_const_0 :
@@ -1760,7 +1760,7 @@ def goren_rels(g,r,markings=(),moduli_type=MODULI_ST):
   gorenstein_precompute(g,r,markings,moduli_type)
   r3 = dim_form(g,len(markings),moduli_type)
   r2 = r3-r
-  S1 = range(num_strata(g,r,markings,moduli_type))
+  S1 = list(range(num_strata(g,r,markings,moduli_type)))
   S2 = capply(good_generator_list,g,r2,markings,moduli_type)
   M = pairing_submatrix(S1,S2,g,r,markings,moduli_type)
   return Matrix(M).kernel().basis()
@@ -1960,7 +1960,7 @@ def single_kappa_multiple(num,which_kappa,g,r,n=_sage_const_0 ,moduli_type=MODUL
           answer.append((num_of_stratum(GG,g,r+which_kappa,markings,moduli_type),-G.M[i,_sage_const_0 ][j]))
   return answer
 
-# Only doing this for markings=range(1,n+1) right now.
+# Only doing this for markings=list(range(1,n+1)) right now.
 # Also, this function uses the monomial basis.
 def single_kappa_psi_multiple(num,kappa_partition,psi_exps,g,r,n=_sage_const_0 ,moduli_type=MODULI_ST):
   markings = tuple(range(_sage_const_1 ,n+_sage_const_1 ))
@@ -1974,7 +1974,7 @@ def single_kappa_psi_multiple(num,kappa_partition,psi_exps,g,r,n=_sage_const_0 ,
           break
   rnew = r+sum(kappa_partition)+sum(psi_exps)
   answer = []
-  kappa_options = [range(_sage_const_1 ,G.M.nrows()) for i in range(len(kappa_partition))]
+  kappa_options = [list(range(_sage_const_1 ,G.M.nrows())) for i in range(len(kappa_partition))]
   for kappa_distrib in itertools.product(*kappa_options):
     GGG = Graph(GG.M)
     for i in range(len(kappa_partition)):
@@ -2231,7 +2231,7 @@ def pullback_derived_rels(g,r,n=_sage_const_0 ,moduli_type=MODULI_ST):
     if dim_form(g,n0,moduli_type) >= r:
       basic_rels = capply(choose_basic_rels,g,r,n0,moduli_type)
       for rel in basic_rels:
-        for vec in subsequences(range(_sage_const_1 ,n+_sage_const_1 ),n-n0):
+        for vec in subsequences(list(range(_sage_const_1 ,n+_sage_const_1 )),n-n0):
           rel2 = copy(rel)
           for i in range(n-n0):
             rel2 = insertion_pullback(rel2,g,r,n0+i,vec[i],moduli_type)
@@ -2240,8 +2240,8 @@ def pullback_derived_rels(g,r,n=_sage_const_0 ,moduli_type=MODULI_ST):
       basic_rels = capply(choose_basic_rels,g,r,n0,MODULI_SMALL)
       k = r - dim_form(g,n0,moduli_type)
       for rel in basic_rels:
-        for vec in subsequences(range(_sage_const_1 ,n0+k-_sage_const_1 +_sage_const_1 ),k-_sage_const_1 ):
-          for vec2 in subsequences(range(_sage_const_1 ,n+_sage_const_1 ),n-n0-k+_sage_const_1 ):
+        for vec in subsequences(list(range(_sage_const_1 ,n0+k-_sage_const_1 +_sage_const_1 )),k-_sage_const_1 ):
+          for vec2 in subsequences(list(range(_sage_const_1 ,n+_sage_const_1 )),n-n0-k+_sage_const_1 ):
             rel2 = copy(rel)
             for i in range(k-_sage_const_1 ):
               rel2 = insertion_pullback(rel2,g,r,n0+i,vec[i],MODULI_SMALL)
