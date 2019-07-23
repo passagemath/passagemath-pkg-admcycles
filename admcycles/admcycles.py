@@ -55,7 +55,7 @@ Hdatabase={}
 def capply(f,*args):
   global cache_dict
   key = (f.func_name,args)
-  if not cache_dict.has_key(key):
+  if key not in cache_dict:
     cache_dict[key] = apply(f,args)
 # DEBUG
 #    print("admcycles capply", len(cache_dict))
@@ -742,16 +742,16 @@ def GraphIsom(G,H,check=False):
   #print IsoV
 
   for v in range(len(G.genera)):
-    if not IsoV.has_key(v):
+    if v not in IsoV:
       gd=(G.genera[v],len(G.legs[v]))
-      if gdG.has_key(gd):
+      if gd in gdG:
         gdG[gd]+=[v]
       else:
         gdG[gd]=[v]
   for v in range(len(H.genera)):
     if not v in IsoV.values():
       gd=(H.genera[v],len(H.legs[v]))
-      if gdH.has_key(gd):
+      if gd in gdH:
         gdH[gd]+=[v]
       else:
         gdH[gd]=[v]
@@ -4457,7 +4457,7 @@ def preHbdrystructures(g,H):
 
       if len(contrGr.genera)==_sage_const_1 :
         # it remains a self-loop
-        if not result.has_key((g)):
+        if g not in result:
           result[(g)]=[]
         result[(g)].append([Gr,QQ(multiplicity)/len(AutGr),{j:_sage_const_0  for j in range(len(Gr.gamma.genera))},{N+_sage_const_1 :econtr[_sage_const_0 ],N+_sage_const_2 :econtr[_sage_const_1 ]}])
         result[(g)].append([Gr,QQ(multiplicity)/len(AutGr),{j:_sage_const_0  for j in range(len(Gr.gamma.genera))},{N+_sage_const_2 :econtr[_sage_const_0 ],N+_sage_const_1 :econtr[_sage_const_1 ]}])
