@@ -19,6 +19,33 @@ class StratTautRing (SageObject):
     Note that we implicitly assume that X knows all its non-horizontal divisors, i.e. that X.nh_graphs() has been generated!
 
     The main reason to have this as a separate class is that we don't care how nh_graphs() was calculated and can extract once and for all the stuff we need to calculate with the LGTautClasses.
+
+    EXAMPLES ::
+
+        sage: from admcycles.diffstrata import *
+        sage: X=Stratum((1,1),bare=True); X.find_all(quiet=True)
+        Projective stratum of signature (1, 1)
+        All preimages calculated!
+        Stratum (1, 1)
+        Total graphs found: 41
+        More precisely, we now have
+        1 graphs of codimension 0 ; of these 0 have a horizontal edge.
+        5 graphs of codimension 1 ; of these 1 have a horizontal edge.
+        11 graphs of codimension 2 ; of these 7 have a horizontal edge.
+        15 graphs of codimension 3 ; of these 14 have a horizontal edge.
+        9 graphs of codimension 4 ; of these 9 have a horizontal edge.
+        Total graphs: 41
+        All graphs found are stored in .graph_list()
+        Adopting graphs....
+        sage: R=StratTautRing(X)
+        Setting up Tautological ring for Projective stratum of signature (1, 1)
+        We have 4 (non-horizontal) divisors.
+        Writing each level graph as a product of divisors...
+        Done.
+        Recomputing undegenerations...
+        Done.
+        Initialsing all psi classes
+        60 psi classes created.
     """
     def __init__(self,X):
         self._X = X
