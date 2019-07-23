@@ -170,6 +170,44 @@ class Stratum(SageObject):
         tuple of zero and pole orders (entries may be 0)
     bare : boolean = False
         set to True to initialise without calculating any LevelGraphs
+
+    EXAMPLES ::
+
+        sage: from admcycles.diffstrata import *
+        sage: X=Stratum((1,1),bare=True)
+        Projective stratum of signature (1, 1)
+        sage: X.find_all(quiet=True)
+        All preimages calculated!
+        Stratum (1, 1)
+        Total graphs found: 41
+        More precisely, we now have
+        1 graphs of codimension 0 ; of these 0 have a horizontal edge.
+        5 graphs of codimension 1 ; of these 1 have a horizontal edge.
+        11 graphs of codimension 2 ; of these 7 have a horizontal edge.
+        15 graphs of codimension 3 ; of these 14 have a horizontal edge.
+        9 graphs of codimension 4 ; of these 9 have a horizontal edge.
+        Total graphs: 41
+        All graphs found are stored in .graph_list()
+        Adopting graphs....
+
+        Note that one would usually not set bare=True and then both steps are done in one with many intermediate steps (good for longer calculations!) and the final result is written to a file.
+
+        To check if extracting levels and calculating their dimension works:
+
+        sage: X.check_dims()
+        Codimension 0 Graph 0: Level sums ok!
+        Codimension 1 Graph 0: Level sums ok!
+        Codimension 1 Graph 1: Level sums ok!
+        Codimension 1 Graph 2: Level sums ok!
+        Codimension 1 Graph 3: Level sums ok!
+        Codimension 2 Graph 0: Level sums ok!
+        Codimension 2 Graph 1: Level sums ok!
+        Codimension 2 Graph 2: Level sums ok!
+        Codimension 2 Graph 3: Level sums ok!
+        Codimension 3 Graph 0: Level sums ok!
+        True
+        sage: X.check_dims(quiet=True)
+        True
     """
     def __init__(self,sig,bare=False,is_from_file=False):
         if type(sig) != tuple:
@@ -442,7 +480,7 @@ class Stratum(SageObject):
     #########################################################
     #### Find all possible graphs above G
     #########################################################
-    def _go_up_by_one(self,G,quiet=False):
+    def _go_up_by_one(self,G):
         """
         Return a list of graphs with codim codim(G)-1 that degenerate to G.
         """
@@ -596,11 +634,13 @@ class Stratum(SageObject):
     #########################################################
     #### Do zig-zag search
     #########################################################
-    def zigzag(self):
+    def zigzag(self,quiet=False):
         """
         Perform a zigzag search for graphs, i.e. starting at lowest level,
         go up one level, degenerate these 1-dim graphs and continue this
         process until no new graphs are found.
+
+        quiet=True suppresses (almost) all output.
 
         Returns the list of newly found graphs.
         """
@@ -609,12 +649,14 @@ class Stratum(SageObject):
             return -1
         newgraphs = 0
         G = self.graph_list()[self.dim()][0]
-        print "Starting in codimension", G.codim(), "with graph"
-        print G
-        print "Determining all one-dimensional graphs that degenerate to this one..."
+        if not quiet:
+            print "Starting in codimension", G.codim(), "with graph"
+            print G
+            print "Determining all one-dimensional graphs that degenerate to this one..."
         (graph_list,new) = self.go_up_by_one(G,adddata=True,quiet=True)
         newgraphs += new
-        print "Found", new, "new", _graph_word(new) + "."
+        if not quiet:
+            print "Found", new, "new", _graph_word(new) + "."
         # loop until we find no new top-codim degenerations:
         # record the number of graphs in top codim that we have already taken
         # preimages of
@@ -625,49 +667,62 @@ class Stratum(SageObject):
         # count iterations
         i = 1
         while True:
-            print "Iteration", i
-            print "Calculating all zero-dimensional degenerations of the codimension", G.codim()-1, "graphs:"
+            if not quiet:
+                print "Iteration", i
+                print "Calculating all zero-dimensional degenerations of the codimension", G.codim()-1, "graphs:"
             newlowestgraphs = 0 # better safe than sorry ;)
             num_of_new_graphs = len(self.graph_list()[-2][secondhighestcodimlength:])
             localcount = 0
             for j,g in enumerate(self.graph_list()[-2][secondhighestcodimlength:]):
-                print "Iteration", i, ": Degenerating graph", j+1, "/", num_of_new_graphs, g, "..."
+                if not quiet:
+                    print "Iteration", i, ": Degenerating graph", j+1, "/", num_of_new_graphs, g, "..."
                 (graph_list,new) = self.go_down_by_one(g,adddata=True,quiet=True)
                 newgraphs += new
                 localcount += new
                 newlowestgraphs += new
-                print "Found", new, "new", _graph_word(new) + ". (Total found in this iteration: ", localcount, ")"
+                if not quiet:
+                    print "Found", new, "new", _graph_word(new) + ". (Total found in this iteration: ", localcount, ")"
             secondhighestcodimlength = len(self.graph_list()[-2])
             if newlowestgraphs == 0:
-                print "No new graphs found on lowest level ---- done!"
+                if not quiet:
+                    print "No new graphs found on lowest level ---- done!"
                 break
-            print "Iteration", i
+            if not quiet:
+                print "Iteration", i
             num_of_new_graphs = len(self.graph_list()[-1][highestcodimlength:])
             localcount = 0
-            print "Determining all one-dimensional graphs that degenerate to the", num_of_new_graphs, "newly found graphs of top codimension..."
+            if not quiet:
+                print "Determining all one-dimensional graphs that degenerate to the", num_of_new_graphs, "newly found graphs of top codimension..."
             for j,g in enumerate(self.graph_list()[-1][highestcodimlength:]):
-                print "Iteration", i, ": Graph", j+1, "/", num_of_new_graphs, ": Going up one level from", g, "..."
+                if not quiet:
+                    print "Iteration", i, ": Graph", j+1, "/", num_of_new_graphs, ": Going up one level from", g, "..."
                 (graph_list,new) = self.go_up_by_one(g,adddata=True,quiet=True)
                 newgraphs += new
                 localcount += new
-                print "Found", new, "new", _graph_word(new) + ". (Total found in this iteration: ", localcount, ")"
+                if not quiet:
+                    print "Found", new, "new", _graph_word(new) + ". (Total found in this iteration: ", localcount, ")"
             highestcodimlength = len(self.graph_list()[-1])
             i += 1
-        print "Zigzag search produced a total of", newgraphs, "new graphs. Hopefully we have all low-dimensional graphs now ;-)"
+        if not quiet:
+            print "Zigzag search produced a total of", newgraphs, "new graphs. Hopefully we have all low-dimensional graphs now ;-)"
         return newgraphs
 
-    def find_all(self):
+    def find_all(self,quiet=False):
         """
-        Attempt to find all boundary components in self (via zigzag search)
+        Attempt to find all boundary components in self (via zigzag search) and write these to file.
+
+        If quiet=True, only the final list is printed, no in-between information, nothing is written to file (mainly for the doctest)
         """
-        print "Searching for boundary components..."
-        print "Digging...",
+        if not quiet:
+            print "Searching for boundary components..."
+            print "Digging...",
         (graph_list,new) = self.dig_down(True,True)
-        if len(self.graph_list()[-1]) > 0:
-            print "Found graph of (top) codimension", self.dim(), "and a total of", new, "new", _graph_word(new) + "."
-        print "Performing zigzag search..."
+        if not quiet:
+            if len(self.graph_list()[-1]) > 0:
+                print "Found graph of (top) codimension", self.dim(), "and a total of", new, "new", _graph_word(new) + "."
+            print "Performing zigzag search..."
         try:
-            newz = self.zigzag()
+            newz = self.zigzag(quiet)
         except KeyboardInterrupt:
             print "\n-------Keyboard Interrupt!-----\n"
             self._print_graphs(len(flatten(self.graph_list())))
@@ -677,11 +732,13 @@ class Stratum(SageObject):
             return new
         new += newz
         bottom_level_graphs = len(self.graph_list()[-2])
-        print "Searching for preimages of", bottom_level_graphs, "one-dimensional graphs..."
+        if not quiet:
+            print "Searching for preimages of", bottom_level_graphs, "one-dimensional graphs..."
         try:
             for i, g in enumerate(self.graph_list()[-2]):
-                print "Going up all the way: Graph", i+1, "/", bottom_level_graphs, g
-                (graph_list,newfound) = self.go_up(g,adddata=True,quiet=False)
+                if not quiet:
+                    print "Going up all the way: Graph", i+1, "/", bottom_level_graphs, g
+                (graph_list,newfound) = self.go_up(g,adddata=True,quiet=quiet)
                 new += newfound
         except KeyboardInterrupt:
             print "\n-------Keyboard Interrupt!-----\n"
@@ -691,8 +748,11 @@ class Stratum(SageObject):
         self._print_graphs(new)
         print "Adopting graphs...."
         self._adopt_all()
-        self.write_to_file()
-        return new
+        if not quiet:
+            self.write_to_file()
+            return new
+        else:
+            return None
 
     #########################################################
     #### Output routines
