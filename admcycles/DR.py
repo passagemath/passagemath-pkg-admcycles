@@ -586,7 +586,7 @@ def remove_isomorphic(G_list):
   count = _sage_const_0
   for G1 in G_list:
     G1.compute_invariant()
-    if not inv_dict.has_key(G1.invariant):
+    if G1.invariant not in inv_dict:
       inv_dict[G1.invariant] = []
     good = True
     for i in inv_dict[G1.invariant]:
@@ -633,7 +633,7 @@ def unpurify_map(g,r,markings=(),moduli_type=MODULI_ST):
         break
     if not found:
       print("ERROR! Purification failed.")
-    if not unpurify.has_key(G_key):
+    if G_key not in unpurify:
       unpurify[G_key] = []
     unpurify[G_key].append(i)
   return unpurify
@@ -1099,7 +1099,7 @@ def contraction_table(g,r,markings=(),moduli_type=MODULI_ST):
         else:
           dict_entry = [(r0,ii),B,contract1[_sage_const_2 ],contract2[_sage_const_2 ]] + dict_entry
         dict_key = tuple(dict_key)
-        if not contraction_dict.has_key(dict_key):
+        if dict_key not in contraction_dict:
           contraction_dict[dict_key] = []
         contraction_dict[dict_key].append(dict_entry)
         if dict_key[_sage_const_0 ] == dict_key[_sage_const_1 ]:
@@ -1140,7 +1140,7 @@ def multiply(r1,i1,r2,i2,g,rmax,markings=(),moduli_type=MODULI_ST):
   if G1_key > G2_key:
     return capply(multiply,r2,i2,r1,i1,g,rmax,markings,moduli_type)
 
-  if not contraction_dict.has_key((G1_key,G2_key)):
+  if (G1_key, G2_key) not in contraction_dict:
     return answer
   for L in contraction_dict[(G1_key,G2_key)]:
     H = pure_strata[L[_sage_const_0 ][_sage_const_0 ]][L[_sage_const_0 ][_sage_const_1 ]]
@@ -1883,7 +1883,7 @@ def strata_invariant_lookup(g,r,markings=(),moduli_type=MODULI_ST):
   inv_dict = {}
   L = capply(all_strata,g,r,markings,moduli_type)
   for i in range(len(L)):
-    if not inv_dict.has_key(L[i].invariant):
+    if L[i].invariant not in inv_dict:
       inv_dict[L[i].invariant] = []
     inv_dict[L[i].invariant].append(i)
   return inv_dict
@@ -2440,7 +2440,7 @@ def compute_rank_sparse(D,row_order,col_order):
     for k in S[_sage_const_1 :]:
       rat = QQ((D[i,k], D[i,j]))
       for ii in T:
-        if not D.has_key((ii,k)):
+        if (ii,k) not in D:
           D[ii,k] = _sage_const_0
           row_contents[ii].add(k)
           col_contents[k].add(ii)
