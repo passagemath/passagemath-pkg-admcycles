@@ -48,7 +48,7 @@ def capply(f,*args):
   global cache_dict
   key = (f.func_name,args)
   if key not in cache_dict:
-    cache_dict[key] = apply(f,args)
+    cache_dict[key] = f(*args) #apply(f,args)
   return cache_dict[key]
 
 #computes union of dictionaries
