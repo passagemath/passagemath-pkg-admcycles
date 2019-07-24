@@ -45,7 +45,6 @@ def reset_g_n(gloc, nloc):
 
 Hdatabase={}
 
-
 #computes union of dictionaries
 def dicunion(*dicts):
     return dict(itertools.chain.from_iterable(dct.items() for dct in dicts))
@@ -2377,7 +2376,7 @@ class kppoly:
   
   def __mul__(self,other):
     if isinstance(other,kppoly):
-      return kppoly([([kappaadd(kappa1[i],kappa2[i]) for i in range(len(kappa1))],{l:psi1.get(l,_sage_const_0 )+psi2.get(l,_sage_const_0 ) for l in set(psi1.keys()+psi2.keys())}) for (kappa1,psi1) in self.monom for (kappa2,psi2) in other.monom],[a*b for a in self.coeff for b in other.coeff]).consolidate()
+      return kppoly([([kappaadd(kappa1[i],kappa2[i]) for i in range(len(kappa1))],{l:psi1.get(l,_sage_const_0 )+psi2.get(l,_sage_const_0 ) for l in set(list(psi1.keys())+list(psi2.keys()))}) for (kappa1,psi1) in self.monom for (kappa2,psi2) in other.monom],[a*b for a in self.coeff for b in other.coeff]).consolidate()
     #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational):
     else:
       return self.__rmul__(other)  
@@ -4422,7 +4421,7 @@ class decHstratum:
   # it returns the pullback of self.poly under pf, which is a prodtautclass on a stgraph being the disjoint union of M_1, ..., M_r (in the order of spacelist.keys())
   # this function is meant as an auxilliary function for self.evaluate()
   def prodforgetpullback(self,spacelist):
-   alist=spacelist.keys()
+   alist=list(spacelist.keys())
    decs=decstratum(self.gamma,poly=self.poly)
    splitdecs=decs.split()
    
@@ -4456,7 +4455,7 @@ class decHstratum:
     for a in spacelist:
       if spacelist[a]==[]:
         spacelist.pop(a)
-    alist=spacelist.keys()
+    alist=list(spacelist.keys())
     
     
     pfp=self.prodforgetpullback(spacelist)
@@ -4488,7 +4487,7 @@ class decHstratum:
     gluein=Gr.to_decHstratum()
     
     
-    maxspacelabel=max(self.spaces.keys())
+    maxspacelabel=max(list(self.spaces.keys()))
     self.spaces.pop(a)
     self.spaces.update({l+maxspacelabel+_sage_const_1 :gluein.spaces[l] for l in gluein.spaces})
     
@@ -4511,7 +4510,7 @@ class decHstratum:
       
       # now we must rename the legs in gluegraph so they fit with the leg-names in self.gamma, using the inverse of dicl_v
       dicl_v_inverse={dicl_v[l]:l for l in dicl_v}
-      shift=max(dicl_v.keys()+[_sage_const_0 ])+_sage_const_1 
+      shift=max(list(dicl_v.keys())+[_sage_const_0 ])+_sage_const_1 
       gluegraph.rename_legs(dicl_v_inverse,shift)
       
       
