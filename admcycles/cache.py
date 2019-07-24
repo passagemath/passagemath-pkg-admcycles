@@ -10,7 +10,7 @@ def capply(f, *args):
   global cache_dict
   key = (f.func_name, args)
   if not cache_dict.has_key(key):
-    cache_dict[key] = apply(f, args)
+    cache_dict[key] = f(*args) #apply(f, args)
   return cache_dict[key]
 
 def clear_cache():
