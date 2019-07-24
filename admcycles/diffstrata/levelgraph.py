@@ -98,6 +98,7 @@ class LevelGraph(stgraph):
         self._parent_stratum = None
         self.tidy_up() # initiate some things and make sure all is in order
         self.checkadmissible(quiet)
+        self._init_invariant()
 
     @classmethod
     def fromPOlist(cls,genera,legs,edges,poleordersaslist,levels,quiet=False):
@@ -533,10 +534,7 @@ class LevelGraph(stgraph):
         """
         Returns True iff at least one of the MARKED POINTS is a pole.
         """
-        if len([l for l in self.list_markings() if self.orderatleg(l) < 0]) > 0:
-            return True
-        else:
-            return False
+        return any(self.orderatleg(l) < 0 for l in self.list_markings())
     def highestorderpole(self,v):
         """
         Returns the leg with the highest order free pole at v, -1 if no poles found.
@@ -1179,7 +1177,7 @@ class LevelGraph(stgraph):
     #################################################################
     #### Isomorphisms
     #################################################################
-    def invariant(self): # overloaded from admcycles
+    def _init_invariant(self): # overloaded from admcycles
         """
         Compute a bunch of invariants (as a quick check for not isommorphic).
         Up to now we have:
@@ -1189,11 +1187,13 @@ class LevelGraph(stgraph):
         * names and pole orders of marked points
         * sorted list of pole orders
         """
-        return ([sorted(self.verticesonlevel(l)) for l in self.levels],
+        self._invariant = ([sorted(self.verticesonlevel(l)) for l in self.levels],
                 len(self.edges),
                 self.codim(),
                 [(l,self.orderatleg(l)) for l in sorted(self.list_markings())],
                 sorted([self.orderatleg(l) for l in self.leglist]))
+    def invariant(self):
+        return self._invariant
 
     def _genisom_preserves_levels(self,other,dV):
         """
