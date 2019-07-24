@@ -9,7 +9,7 @@ cache_dict = {}
 def capply(f, *args):
   global cache_dict
   key = (f.__name__, args)
-  if not cache_dict.has_key(key):
+  if key not in cache_dict:
     cache_dict[key] = f(*args) #apply(f, args)
   return cache_dict[key]
 
