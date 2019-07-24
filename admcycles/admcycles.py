@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from __future__ import absolute_import, print_function
 from six.moves import range
+from sage.misc.cachefunc import cached_function
 
 import itertools
 from copy import copy, deepcopy
@@ -870,6 +871,7 @@ def list_strata(g,n,r):
 #   * invariants is a list of all Gr.invariant() for Gr in Lk
 #   * boundaries is a list [i0,i1,i2,...] of indices such that the Graphs in Lk with invariant number N (in invariants) are G(i(N)+1), ..., G(i(N+1))
 
+@cached_function
 def degeneration_graph(g,n,rmax=None):
   if rmax==None:
     rmax = _sage_const_3 *g-_sage_const_3 +n
@@ -995,7 +997,7 @@ def deggrfind(Gr,markdic=None):
     markdic={i:i for i in range(_sage_const_1 ,n+_sage_const_1 )}
     Gr_rename=Gr
   Inv=Gr_rename.invariant()
-  (deglist,invlist) = capply(degeneration_graph,g,n,r)
+  (deglist,invlist) = degeneration_graph(g,n,r)
    
   InvIndex=invlist[r][_sage_const_0 ].index(Inv)
   for i in range(invlist[r][_sage_const_1 ][InvIndex]+_sage_const_1 ,invlist[r][_sage_const_1 ][InvIndex+_sage_const_1 ]+_sage_const_1 ):
@@ -1036,7 +1038,7 @@ def Astructures(Gamma,A,identGamma=None,identA=None):
   
   
   # first identify A and Gamma inside the degeneration graph  
-  (deglist,invlist) = capply(degeneration_graph,g,n,len(Gamma.edges))
+  (deglist,invlist) = degeneration_graph(g,n,len(Gamma.edges))
   
   if identA==None:
     (rA,iA,dicvA,diclA)=deggrfind(A,markdic)
@@ -1175,7 +1177,7 @@ def common_degenerations(G1,G2,modiso=False,rename=False):
   (r1,i1,dicv1,dicl1)=deggrfind(G1)
   (r2,i2,dicv2,dicl2)=deggrfind(G2)
   
-  (deglist,invlist)=capply(degeneration_graph,g,n,r1+r2)
+  (deglist,invlist)=degeneration_graph(g,n,r1+r2)
   
   commdeg=[]
   
@@ -1924,10 +1926,12 @@ def trivGgraph(gen,D):
 
 # gives a (duplicate-free) list of Gstgraphs for the Hurwitz space of genus g with HurwitzData H in codimension r
 #TODO: Huge potential for optimization, at the moment consecutively degenerate and check for isomorphisms
+
+@cached_function
 def list_Hstrata(g,H,r):
   if r==_sage_const_0 :
     return [trivGgraph(g,H)]
-  Lold=capply(list_Hstrata,g,H,r-_sage_const_1 )
+  Lold=list_Hstrata(g,H,r-_sage_const_1 )
   Lnew=[]
   for Gr in Lold:
     for v in range(len(Gr.gamma.genera)):
@@ -1962,8 +1966,10 @@ def list_Hstrata(g,H,r):
 #   * dicvinv gives a section of dicv
 #   * dicl sends leg names in Gr to leg names IN THE STANDARD GRAPH
 #   * diclinv gives a section of dicl
+
+@cached_function
 def list_quotgraphs(g,H,r,localize=True):
-  Hgr=capply(list_Hstrata,g,H,r)
+  Hgr=list_Hstrata(g,H,r)
   result=[]
   for gr in Hgr:
     dicv={}
@@ -2880,8 +2886,8 @@ class Htautclass:
     # result = quotient pullback of pro to trivGg
     result=Htautclass([])
     edgenums=set([len(t.gamma.edges) for t in pro.terms])
-    Hstrata={i:capply(list_Hstrata,g,hdata,i) for i in edgenums}
-    Hquots={i:capply(list_quotgraphs,g,hdata,i,True) for i in edgenums}
+    Hstrata={i:list_Hstrata(g,hdata,i) for i in edgenums}
+    Hquots={i:list_quotgraphs(g,hdata,i,True) for i in edgenums}
     
     
     for t in pro.terms:
@@ -2972,7 +2978,7 @@ class Hdecstratum:
         maxdeg=len(other.gamma.edges)
         numotheraut=len(GraphIsom(other.gamma,other.gamma))
         
-        Ggrdegenerations=[capply(list_Hstrata,self.Gr.gamma.g(),self.Gr.hdata, r) for r in range(maxdeg+_sage_const_1 )]
+        Ggrdegenerations=[list_Hstrata(self.Gr.gamma.g(),self.Gr.hdata, r) for r in range(maxdeg+_sage_const_1 )]
        
         commdeg=[]
         multiplicityvector=[]  # gives for every entry in commdeg the number of degenerations isomorphic to this entry via Aut_G(Gamma3)
@@ -3196,6 +3202,8 @@ def Graphtodecstratum(G):
 # returns the indices of a generating set of R^r \bar M_{g,n} in Pixton's all_strata(g,r,(1,..,n),MODULI_ST)  
 # usually this is computed by using the FZ-relations
 # however, if r is greater than half the dimension of \bar M_{g,n} and all cohomology is tautological, we rather compute a generating set using Poincare duality and the intersection pairing            
+
+@cached_function
 def generating_indices(g,n,r,FZ=False):          
   if FZ or r<=(_sage_const_3 *g-_sage_const_3 +n)/QQ(_sage_const_2 ) or not (g <=_sage_const_1  or (g==_sage_const_2  and n <= _sage_const_19 )):
     rel=DR.FZ_matrix(g,r,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
@@ -3325,8 +3333,8 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
   if method=='pair' and not found:
     if not (g <=_sage_const_1  or (g==_sage_const_2  and n <= _sage_const_19 )):
       print('Careful, potentially outside of Gorenstein range!\n')
-    genscompl= capply(generating_indices,g,n,r)      # indices of generators in rank with which \bar H will be paired
-    gens = capply(generating_indices,g,n,_sage_const_3 *g-_sage_const_3 +n-r)  # indices of generators in rank in which \bar H sits
+    genscompl= generating_indices(g,n,r)      # indices of generators in rank with which \bar H will be paired
+    gens = generating_indices(g,n,_sage_const_3 *g-_sage_const_3 +n-r)  # indices of generators in rank in which \bar H sits
     
     intnumbers = Hintnumbers(g,dat,indices=genscompl,redundancy=redundancy)
     Mpairing = matrix(DR.pairing_submatrix(genscompl,gens,g,r,tuple(range(_sage_const_1 ,n+_sage_const_1 ))))
@@ -3353,7 +3361,7 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
     if len(markings)<n:
       result=Hidentify(g,dat,method,False,redundancy,markings)
   if method=='pull' and not found:   
-    gens = capply(generating_indices,g,N,_sage_const_3 *g-_sage_const_3 +N-r)  # indices of generators in rank in which forgetful_* \bar H sits
+    gens = generating_indices(g,N,_sage_const_3 *g-_sage_const_3 +N-r)  # indices of generators in rank in which forgetful_* \bar H sits
     ngens=len(gens)
     bdrydiv=list_strata(g,N,_sage_const_1 )
     
@@ -3433,7 +3441,7 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
 # if bdry=None, concatenate all matrices for all possible boundary divisors (in their order inside list_strata(g,n,1))
 # if additionally irrbdry=False, omit the pullback to the irreducible boundary, since there computations get more complicated
 def pullback_matrix(g,n,d,bdry=None,irrbdry=True):
-  genindices = capply(generating_indices,g,n,d)  # indices of generators corresponding to columns of A
+  genindices = generating_indices(g,n,d)  # indices of generators corresponding to columns of A
   strata = capply(DR.all_strata,g,d,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
   gens=[Graphtodecstratum(strata[i]) for i in genindices]
   ngens=len(genindices)
@@ -3453,10 +3461,10 @@ def pullback_matrix(g,n,d,bdry=None,irrbdry=True):
 # computes the matrix B whose columns are the intersection numbers of our preferred generating_indices(g,n,d) with the list kppolynomials of kappa-psi-polynomials that conveniently are exactly those generating_indices of opposite degree having underlying trivial graph
 # returns the tuple (B,kppolynomials), where the latter are decstrata
 def kpintersection_matrix(g,n,d):
-  genindices = capply(generating_indices,g,n,d)  # indices of generators corresponding to columns of A
+  genindices = generating_indices(g,n,d)  # indices of generators corresponding to columns of A
   strata = capply(DR.all_strata,g,d,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
   opstrata = capply(DR.all_strata,g,_sage_const_3 *g-_sage_const_3 +n-d,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
-  opgenindices = list(range(len(opstrata))) #capply(generating_indices,g,n,3*g-3+n-d)  # indices of generators in opposite degree
+  opgenindices = list(range(len(opstrata))) #generating_indices(g,n,3*g-3+n-d)  # indices of generators in opposite degree
   
   gens=[Graphtodecstratum(strata[i]) for i in genindices]
   ngens=len(genindices)
@@ -3713,7 +3721,7 @@ class prodtautclass:
     if len(self.gamma.genera)==_sage_const_1 :
       g=self.gamma.genera[_sage_const_0 ]
       n=len(self.gamma.legs[_sage_const_0 ])
-      result = vector(QQ,len(capply(generating_indices,g,n,r)))
+      result = vector(QQ,len(generating_indices(g,n,r)))
       for t in self.terms:
         # t is a one-element list containing a decstratum
         result+=t[_sage_const_0 ].toTautbasis(g,n,r)
@@ -3732,7 +3740,7 @@ class prodtautclass:
       result=[matrix(QQ,_sage_const_0 ,_sage_const_0 ) for i in range(rmin)]
       
       for r1 in range(rmin,rmax+_sage_const_1 ):
-        M=matrix(QQ,len(capply(generating_indices,g1,n1,r1)),len(capply(generating_indices,g2,n2,r-r1)))
+        M=matrix(QQ,len(generating_indices(g1,n1,r1)),len(generating_indices(g2,n2,r-r1)))
         for t in self.terms:
           # t is a list [d1,d2] of two decstratums
           vec1=t[_sage_const_0 ].toTautbasis(g1,n1,r1)
@@ -3857,7 +3865,7 @@ def Pixtongraph(G,kappa,psi):
 def Tautvecttobasis(v,g,n,r):  
   if (_sage_const_2 *g-_sage_const_2 +n<=_sage_const_0 ) or (r<_sage_const_0 ) or (r>_sage_const_3 *g-_sage_const_3 +n):
     return vector([])
-  vecs=capply(genstobasis,g,n,r)
+  vecs=genstobasis(g,n,r)
   res=vector(QQ,len(vecs[_sage_const_0 ]))
   for i in range(len(v)):
     if v[i]!=_sage_const_0 :
@@ -3865,11 +3873,12 @@ def Tautvecttobasis(v,g,n,r):
   return res
 
 # gives a list whose ith entry is the representation of the ith generator in all_strata(g,r,(1,..,n)) in the preferred basis computed by generating_indices(g,n,r)
+@cached_function
 def genstobasis(g,n,r):
   try:
     return cache_dict[('genstobasis',(g,n,r))]
   except:  
-    capply(generating_indices,g,n,r,True)
+    generating_indices(g,n,r,True)
     return cache_dict[('genstobasis',(g,n,r))]
 
 # converts Tautvector to tautclass
@@ -3887,7 +3896,7 @@ def Tautv_to_tautclass(v,g,n,r):
 
 # converts vector in generating_indices-basis to tautclass
 def Tautvb_to_tautclass(v,g,n,r):
-  genind=capply(generating_indices, g,n,r )
+  genind=generating_indices(g,n,r )
   strata=capply(DR.all_strata, g,r,  tuple(range(_sage_const_1 ,n+_sage_const_1 ))  )
   stratmod=[]
   for i in range(len(v)):
@@ -4163,7 +4172,7 @@ class prodHclass:
             (gsp,Hsp)=t.spaces[a]
             numHmarks=len(trivGgraph(gsp,Hsp).gamma.legs[_sage_const_0 ])
             
-            #Hbdry=capply(list_Hstrata,gsp,Hsp,1)  # these are the Gstgraphs which might get glued in at vertex vactive (+ other vertices accessing space a)
+            #Hbdry=list_Hstrata(gsp,Hsp,1)  # these are the Gstgraphs which might get glued in at vertex vactive (+ other vertices accessing space a)
             #if Hbdry==[]:
             #  continue  # we would require a degeneration, but none can occur
             #numHmarks=len(Hbdry[0].gamma.list_markings())
@@ -4295,7 +4304,7 @@ def Hbdrystructures(g,H,bdry):
 # Convention: we choose the key above such that g'<=g-g'. If there is equality, either there are no markings OR we ask that m_1=1. Note that m_1, ... are assumed to be ordered
 # For the unique boundary divisor parametrizing irreducible curves (having a self-node), we reserve the key (g)
 def preHbdrystructures(g,H):
-  Hbdry=capply(list_Hstrata,g,H,_sage_const_1 )
+  Hbdry=list_Hstrata(g,H,_sage_const_1 )
   if len(Hbdry)==_sage_const_0 :
     return ({},len(trivGgraph(g,H).gamma.list_markings()))
   N=len(Hbdry[_sage_const_0 ].gamma.list_markings())  
@@ -4619,15 +4628,15 @@ def forgetful_diagonal(g,n,leglists,legdics,T=None):
     Dgamma=stgraph([g,g],[list(range(_sage_const_1 ,n+_sage_const_1 )),list(range(_sage_const_1 ,n+_sage_const_1 ))],[])
     Delta=prodtautclass(Dgamma,[])
     for deg in range(_sage_const_0 ,(_sage_const_3 *g-_sage_const_3 +n)+_sage_const_1 ):
-      gi1=capply(generating_indices,g,n,deg)
-      gi2=capply(generating_indices,g,n,_sage_const_3 *g-_sage_const_3 +n-deg)
+      gi1=generating_indices(g,n,deg)
+      gi2=generating_indices(g,n,_sage_const_3 *g-_sage_const_3 +n-deg)
       strata1=capply(DR.all_strata,g,deg,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
       gens1=[Graphtodecstratum(strata1[j]) for j in gi1]
       strata2=capply(DR.all_strata,g,_sage_const_3 *g-_sage_const_3 +n-deg,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
       gens2=[Graphtodecstratum(strata2[j]) for j in gi2]    
     
       # compute inverse of intersection matrix
-      invintmat=capply(inverseintmat,g,n,tuple(gi1),tuple(gi2),deg)
+      invintmat=inverseintmat(g,n,tuple(gi1),tuple(gi2),deg)
       for a in range(len(gi1)):
         for b in range(len(gi2)):
           if invintmat[a,b] != _sage_const_0 :
@@ -4648,7 +4657,7 @@ def forgetful_diagonal(g,n,leglists,legdics,T=None):
   return result.consolidate() 
       
 
-
+@cached_function
 def inverseintmat(g,n,gi1,gi2,deg):
   if deg <= QQ(_sage_const_3 *g-_sage_const_3 +n)/_sage_const_2 :
     intmat=matrix(capply(DR.pairing_submatrix,gi1,gi2,g,deg,tuple(range(_sage_const_1 ,n+_sage_const_1 ))))
@@ -5455,8 +5464,8 @@ def Hpullpush(g,dat,alpha):
   return Hb.quotient_pushforward()
 
 def FZreconstruct(g,n,r):
-  genind=capply(generating_indices,g,n,r)
-  gentob=capply(genstobasis,g,n,r)
+  genind=generating_indices(g,n,r)
+  gentob=genstobasis(g,n,r)
   numgens=len(gentob)
   M=[]
   
