@@ -10,7 +10,7 @@ class StratTautRing (SageObject):
     """
     The tautological ring of the Stratum X.
 
-    This class will contain objects LGTautClass for every BIC in X and other tautological classes ;-)
+    This class will contain objects DegLG for every BIC in X and other tautological classes ;-)
 
     INPUT:
 
@@ -18,7 +18,7 @@ class StratTautRing (SageObject):
 
     Note that we implicitly assume that X knows all its non-horizontal divisors, i.e. that X.nh_graphs() has been generated!
 
-    The main reason to have this as a separate class is that we don't care how nh_graphs() was calculated and can extract once and for all the stuff we need to calculate with the LGTautClasses.
+    The main reason to have this as a separate class is that we don't care how nh_graphs() was calculated and can extract once and for all the stuff we need to calculate with the DegLGes.
 
     EXAMPLES ::
 
@@ -50,7 +50,7 @@ class StratTautRing (SageObject):
     def __init__(self,X):
         self._X = X
         print "Setting up", self
-        # data of X that we need in LGTautClasses
+        # data of X that we need in DegLGes
         self._BIC_list = [[g,g.invariant()] for g in X.nh_graphs()[1]] # maybe do this through caching like in admcycles?
         # We number the Divisors sorted by their invariants:
         self._BIC_list = sorted(self._BIC_list,key=lambda k: k[1])
@@ -97,15 +97,15 @@ class StratTautRing (SageObject):
 
     def _setup_graph_lists(self):
         """
-        To each element of X.nh_graphs(), we create and save an LGTautClass object as well as a list of their product representations. We flag these, if they are not unique (i.e. if the product of divisors has several irreducible components).
+        To each element of X.nh_graphs(), we create and save an DegLG object as well as a list of their product representations. We flag these, if they are not unique (i.e. if the product of divisors has several irreducible components).
         """
-        ## generate and save LGTautClasses for all graphs
+        ## generate and save DegLGes for all graphs
         # first element is smooth stratum:
-        self._graphs = [[LGTautClass(self._X.graph_list()[0][0],self)]]
+        self._graphs = [[DegLG(self._X.graph_list()[0][0],self)]]
         # for divisors we use ordering of BIC, not of _X.graph_list() !!!
-        self._graphs += [[LGTautClass(g,self) for g in self._BIC]]
+        self._graphs += [[DegLG(g,self) for g in self._BIC]]
         for l in range(2,len(self._X.nh_graphs())):
-            self._graphs += [[LGTautClass(g,self) for g in self._X.nh_graphs()[l]]]
+            self._graphs += [[DegLG(g,self) for g in self._X.nh_graphs()[l]]]
         ## generate nested list of prod_lists
         # note that here the prod_lists are sorted, as we only want them for lookup purposes.
         self._graph_prods = [[[sorted(g._prod_list),True] for g in gl] for gl in self._graphs]
@@ -157,22 +157,19 @@ class StratTautRing (SageObject):
 #################################################################
 #################################################################
 
-class LGTautClass (SageObject):
+class DegLG (SageObject):
     """
-    The class of a LevelGraph in the tautological ring of the stratum.
-
-    This is similar to tautclass of admcycles but probably not close enough to justify inheritance...
+    This is essentially just a wrapper for a LevelGraph but knows about the
+    degeneration graph of the Stratum (in R)
 
     INPUT:
 
       * G : LevelGraph
       * R : Tautological ring of some stratum (preferably the _paren_stratum of G)
-      * coefficient : the coefficient (default=1)
     """
-    def __init__(self, G, R, coefficient=1):
+    def __init__(self, G, R):
         self._G = G
         self._R = R
-        self._coefficient = coefficient
         self._l = G.numberoflevels()
         self._levels = [] # initialised later
         self._prod_list = []
@@ -183,7 +180,7 @@ class LGTautClass (SageObject):
         self._leg_maps = [] # initialised later
 
     def __repr__(self):
-        return "LGTautClass(G=%r,R=%r,coefficient=%r)" % (self._G,self._R,self._coefficient)
+        return "DegLG(G=%r,R=%r)" % (self._G,self._R)
     def __str__(self):
         return ''.join([str(coeffiecient), "*", str(self._G), " as class in the Tautological Ring ", str(self._R)])
 
@@ -191,53 +188,46 @@ class LGTautClass (SageObject):
     ## Note that these are "inverted", as Gamma_1 < Gamma_2 if Gamma_2 is over Gamma_1, i.e. is the product of a subset of divisors
     def __le__(self,other):
         # overload <=
-        if isinstance(other,LGTautClass):
+        if isinstance(other,DegLG):
             return self._prod_set >= other._prod_set
         else:
             return NotImplemented
     def __lt__(self,other):
         # overload <
-        if isinstance(other,LGTautClass):
+        if isinstance(other,DegLG):
             return self._prod_set > other._prod_set
         else:
             return NotImplemented
     def __ge__(self,other):
         # overload >=
-        if isinstance(other,LGTautClass):
+        if isinstance(other,DegLG):
             return self._prod_set <= other._prod_set
         else:
             return NotImplemented
     def __gt__(self,other):
         # overload >
-        if isinstance(other,LGTautClass):
+        if isinstance(other,DegLG):
             return self._prod_set < other._prod_set
         else:
             return NotImplemented
     def __eq__(self,other):
         # overload ==
-        if isinstance(other,LGTautClass):
+        if isinstance(other,DegLG):
             return self._prod_set == other._prod_set
         else:
             return NotImplemented
 
     ## Multiplication
     def __mul__(self,other):
-        if isinstance(other,LGTautClass):
-            # Multiplication of two graphs works by combining their prod_sets and adding normal bundles for divisors that appear in both graphs
-            # Note that we have to be more careful in case the product of divisors consists of several graphs (i.e. the prod_list is not unique)
-            union = self._prod_set.union(other._prod_set)
-            isec = self._prod_set.intersection(other._prod_set)
-            # sort these
-            union = sorted(list(union))
-            isec = sorted(list(isec))
-            ## TODO!!!
+        if isinstance(other,DegLG) and self._R == other._R:
+            # this should be a coercion to DecLGTautClass
+            # the actual work of finding the product is in self.find_common_degenerations()
+            pass
 
-        elif isinstance(other,Integer) or isinstance(other,RationalNumber):
-            # This currently doesn't really work, as Sage raises a TypeError instead of returning NotImplemented...
-            # to be precise: self*3 is ok, 3*self raises TypeError :-/
-            self._coefficient *= other
         else:
-            return NotImplemented
+            prod = deepcopy(self)
+            prod._coefficient *= other
+            return prod
     def __rmul__(self,other):
         return self.__mul__(other)
 
@@ -325,6 +315,33 @@ class LGTautClass (SageObject):
             tot += ls.init_psi_classes(self)
         return tot
 
+    def find_common_degenerations(self,other):
+        """
+        Find the common degenerations of self and other.
+
+        INPUT :
+
+        other : DegLG
+
+        Returns a list of DegLGs and graph morphisms?
+        """
+        # Multiplication of two graphs works by combining their prod_sets and adding normal bundles for divisors that appear in both graphs
+        # Note that we have to be more careful in case the product of divisors consists of several graphs (i.e. the prod_list is not unique)
+        union = self._prod_set.union(other._prod_set)
+        isec = self._prod_set.intersection(other._prod_set)
+        # sort these
+        union = sorted(list(union))
+        isec = sorted(list(isec))
+        # the underlying graph is (almost) determined by union:
+        graph_coords = self._R.find_graph_as_prod(union)
+        if graph_coords == []:
+            raise RuntimeError("No graph corresponding to divisor product %s found!" % union)
+        intersection_graphs = [self._R._graphs[c[0]][c[1]]
+                                    for c in graph_coords]
+        # TODO : Graph morphisms...
+        return intersection_graph
+
+
 #################################################################
 #################################################################
 #################################################################
@@ -337,7 +354,7 @@ class LGPsiClass (SageObject):
     INPUT :
 
       * X : LevelStratum Psi lives on
-      * G : LGTautClass associated to some LevelGraph
+      * G : DegLG associated to some LevelGraph
       * n : Marked point of the LevelStratum
     """
     def __init__(self,X,G,n):
@@ -364,25 +381,25 @@ class LGPsiClass (SageObject):
 #################################################################
 #################################################################
 
-class PsiProd(SageObject):
+class DecLGTautClass (SageObject):
     """
-    A (formal) product of Psi classes.
+    A (formal) product of Psi classes on an DegLG.
 
     INPUT :
 
-      * R : Tautological Ring of some stratum
+      * cG : the DegLG that we live on
       * Psis : List of LGPsiClass objects in R
       * coefficient (default = 1)
     """
-    def __init__(self,R,Psis=[],coefficient=1):
-        self._R = R
+    def __init__(self,cG,Psis=[],coefficient=1):
+        self._cG = cG
         self._Psis = Psis
         self._coefficient = coefficient
 
     def __repr__(self):
-        return "PsiProd(R=%r,Psis=%r,coefficient=%r)" % (self._R,self._Psis,self._coefficient)
+        return "DecLGTautClass(cG=%r,Psis=%r,coefficient=%r)" % (self._cG,self._Psis,self._coefficient)
     def __str__(self):
-        str = "Product of Psi classes in %s: %s" % (self._R,self._coefficient)
+        str = "Product of Psi classes on %s: %s" % (self._cG,self._coefficient)
         for psi in self._Psis:
             str += "*" + str(psi)
         return str

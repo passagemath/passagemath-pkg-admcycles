@@ -8,4 +8,4 @@ import admcycles.diffstrata.stratatautring
 from .levelgraph import LevelGraph
 from .stratum import Stratum
 from .levelstratum import LevelStratum
-from .stratatautring import StratTautRing, LGTautClass, LGPsiClass, PsiProd
+from .stratatautring import StratTautRing, DegLG, LGPsiClass, DecLGTautClass
