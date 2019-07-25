@@ -12,11 +12,11 @@ def readfile(filename):
 setup(
     name="admcycles",
     version=readfile("VERSION").strip(), # the VERSION file is shared with the documentation
-    description="admcycles",
+    description="Tautological ring on Mbar_g,n",
     long_description=readfile("README.rst"), # get the long description from the README
     url="https://gitlab.com/jo314schmitt/admcycles",
     author="Vincent Delecroix, Aaron Pixton, Johannes Schmitt, Jason van Zelm",
-    author_email="noemail@gmail.com",
+    author_email="jo314schmitt@gmail.com",
     license="GPLv2+",
     classifiers=[
       "Development Status :: 4 - Beta",
