@@ -715,7 +715,7 @@ def GraphIsom(G,H,check=False):
     
     # if vertices containing j have different genera or degrees in G, there is no automorphism
     # also if the markings give contradictory information where the vertices go, there is no automorphism
-    if (G.genera[vG] != H.genera[vH]) or (len(G.legs[vG]) != len(H.legs[vH])) or (vG in IsoV.keys() and IsoV[vG] != vH):
+    if (G.genera[vG] != H.genera[vH]) or (len(G.legs[vG]) != len(H.legs[vH])) or (vG in IsoV and IsoV[vG] != vH):
       return []
     # otherwise add known association of vertices to IsoV
     IsoV[vG]=vH
@@ -741,13 +741,13 @@ def GraphIsom(G,H,check=False):
         gdH[gd]=[v]    
   
   
-  if set(gdG.keys()) != set(gdH.keys()):
+  if set(gdG) != set(gdH):
     return []
   
   VertIm=[]  # list (for all keys (g,d) of gdG) of lists of all possible dictionary-bijections from gdG(gd) to gdH(gd)
   
   
-  for gd in gdG.keys():
+  for gd in gdG:
     if len(gdG[gd]) != len(gdH[gd]):
       return []
     P=Permutations(len(gdG[gd]))
@@ -1102,10 +1102,9 @@ def Astructures(Gamma,A,identGamma=None,identA=None):
       # TODO: do we want to avoid this reconstruction by more bookkeeping?
       
       dicv={Gamma.vertex(dicl[h]) : A.vertex(h) for h in dicl}
-      remaining_vertices=set(range(len(Gamma.genera)))-set(dicv.keys())
+      remaining_vertices=set(range(len(Gamma.genera)))-set(dicv)
       remaining_edges=set([e for e in Gamma.edges if e[_sage_const_0 ] not in dicl.values()])
-      current_vertices=set(dicv.keys())
-      
+      current_vertices=set(dicv)
       
       while remaining_vertices!=set():
         newcurrent_vertices=set()
@@ -1279,10 +1278,10 @@ class Gstgraph:
     self.gamma.rename_legs(di)
     temp_legact={}
     temp_character={}
-    for k in self.legact.keys():
+    for k in self.legact:
       # the operation temp_legact[(k[0],k[1])]=self.legact[k] would produce copy of self.legact, di.get replaces legs by new name, if applicable, and leaves leg invariant otherwise
       temp_legact[(k[_sage_const_0 ],di.get(k[_sage_const_1 ],k[_sage_const_1 ]))]=di.get(self.legact[k],self.legact[k])
-    for k in self.character.keys():
+    for k in self.character:
       temp_character[di.get(k,k)]=self.character[k]
     
   
@@ -1443,7 +1442,7 @@ class Gstgraph:
       
       # update various dictionaries now
       divs.pop(self.vertact[(g,i)])  # no longer needed
-      for j in divs.keys():
+      for j in divs:
         divs[j]=divs_temp[divs[j]]
       legdiclist.update({(g,j):dil_temp[j] for j in dil_temp})  
     
@@ -2010,12 +2009,12 @@ def cyclicGstgraph(Gr,n,perm,cha,sigma=None):
       character[perm[cycleno][j]]=(sigma**(len(perm[cycleno])), e, cha[cycleno] )
      
   
-  legact={(sigma,k):perm_dic[k] for k in perm_dic.keys()}
+  legact={(sigma,k):perm_dic[k] for k in perm_dic}
   
   mu=sigma
   for j in range(_sage_const_2 ,n+_sage_const_1 ):
     mu2=mu*sigma
-    legact.update({(mu2,k):perm_dic[legact[(mu,k)]] for k in perm_dic.keys()})
+    legact.update({(mu2,k):perm_dic[legact[(mu,k)]] for k in perm_dic})
     mu=mu2
   
   #TODO: insert appropriate hdata
@@ -2380,7 +2379,7 @@ class kppoly:
   
   def __mul__(self,other):
     if isinstance(other,kppoly):
-      return kppoly([([kappaadd(kappa1[i],kappa2[i]) for i in range(len(kappa1))],{l:psi1.get(l,_sage_const_0 )+psi2.get(l,_sage_const_0 ) for l in set(list(psi1.keys())+list(psi2.keys()))}) for (kappa1,psi1) in self.monom for (kappa2,psi2) in other.monom],[a*b for a in self.coeff for b in other.coeff]).consolidate()
+      return kppoly([([kappaadd(kappa1[i],kappa2[i]) for i in range(len(kappa1))],{l:psi1.get(l,_sage_const_0 )+psi2.get(l,_sage_const_0 ) for l in set(list(psi1)+list(psi2))}) for (kappa1,psi1) in self.monom for (kappa2,psi2) in other.monom],[a*b for a in self.coeff for b in other.coeff]).consolidate()
     #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational):
     else:
       return self.__rmul__(other)  
@@ -2430,8 +2429,8 @@ class kppoly:
     for (kappa,psi) in self.monom:
       for k in range(len(kappa)):
         kappa[k]=remove_trailing_zeroes(kappa[k])
-      for l in psi.keys():
-        if psi[l]==_sage_const_0 :
+      for l in list(psi):
+        if psi[l] == _sage_const_0 :
           psi.pop(l)
     # now we must check for newly identified duplicates
     newself=kppoly([],[])+self
@@ -2770,7 +2769,7 @@ class decstratum:
       polyl={l:kppoly([],[]) for l in rnself.gamma.legs[v]}     
       
       for (kappa,psi,coeff) in rnself.poly:
-        for j in set(psi.keys()).intersection(set(rnself.gamma.legs[v])):
+        for j in set(psi).intersection(set(rnself.gamma.legs[v])):
           if psi[j]==_sage_const_0 :  # no real psi class here
             continue
           kappa_new=deepcopy(kappa)+[[]] # rational component, which is placed last in the graphs above, doesn't get kappa classes
@@ -4418,7 +4417,7 @@ class decHstratum:
   # it returns the pullback of self.poly under pf, which is a prodtautclass on a stgraph being the disjoint union of M_1, ..., M_r (in the order of spacelist.keys())
   # this function is meant as an auxilliary function for self.evaluate()
   def prodforgetpullback(self,spacelist):
-   alist=list(spacelist.keys())
+   alist=list(spacelist)
    decs=decstratum(self.gamma,poly=self.poly)
    splitdecs=decs.split()
    
@@ -4452,8 +4451,7 @@ class decHstratum:
     for a in spacelist:
       if spacelist[a]==[]:
         spacelist.pop(a)
-    alist=list(spacelist.keys())
-    
+    alist=list(spacelist)
     
     pfp=self.prodforgetpullback(spacelist)
     Gr=[trivGgraph(*self.spaces[a]) for a in spacelist]
@@ -4484,7 +4482,7 @@ class decHstratum:
     gluein=Gr.to_decHstratum()
     
     
-    maxspacelabel=max(list(self.spaces.keys()))
+    maxspacelabel=max(self.spaces)
     self.spaces.pop(a)
     self.spaces.update({l+maxspacelabel+_sage_const_1 :gluein.spaces[l] for l in gluein.spaces})
     
@@ -4507,7 +4505,7 @@ class decHstratum:
       
       # now we must rename the legs in gluegraph so they fit with the leg-names in self.gamma, using the inverse of dicl_v
       dicl_v_inverse={dicl_v[l]:l for l in dicl_v}
-      shift=max(list(dicl_v.keys())+[_sage_const_0 ])+_sage_const_1 
+      shift=max(list(dicl_v)+[_sage_const_0 ])+_sage_const_1 
       gluegraph.rename_legs(dicl_v_inverse,shift)
       
       
@@ -4730,9 +4728,9 @@ def dicv_reconstruct(Gamma,A,dicl):
     return {ver:_sage_const_0  for ver in range(len(Gamma.genera))}
   else:  
     dicv={Gamma.vertex(dicl[h]) : A.vertex(h) for h in dicl}
-    remaining_vertices=set(range(len(Gamma.genera)))-set(dicv.keys())
+    remaining_vertices=set(range(len(Gamma.genera)))-set(dicv)
     remaining_edges=set([e for e in Gamma.edges if e[_sage_const_0 ] not in dicl.values()])
-    current_vertices=set(dicv.keys())
+    current_vertices=set(dicv)
 
     while remaining_vertices!=set():
       newcurrent_vertices=set()

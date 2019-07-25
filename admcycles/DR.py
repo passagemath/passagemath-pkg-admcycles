@@ -775,7 +775,7 @@ def FZ_kappa_factor(num,sigma,g,r,markings=(),moduli_type=MODULI_ST):
     LL.append(L[min])
   factor_dict = capply(FZ_kappa_factor2,tuple(LL),sigma)
   factor_vec = [_sage_const_0  for i in range(_sage_const_1  << nv)]
-  for parity_key in factor_dict.keys():
+  for parity_key in factor_dict:
     parity = _sage_const_0
     for i in range(nv):
       if parity_key[i] == _sage_const_1 :
@@ -1497,7 +1497,7 @@ def compute_rank(L):
 def choose_orders_sparse(D,nrows,ncols):
   row_nums = [_sage_const_0  for i in range(nrows)]
   col_nums = [_sage_const_0  for j in range(ncols)]
-  for key in D.keys():
+  for key in D:
     row_nums[key[_sage_const_0 ]] += _sage_const_1
     col_nums[key[_sage_const_1 ]] += _sage_const_1
   row_order = list(range(nrows))
@@ -2420,7 +2420,7 @@ def compute_rank_sparse(D,row_order,col_order):
 
   row_contents = [set() for i in range(nrows)]
   col_contents = [set() for i in range(ncols)]
-  for x in D.keys():
+  for x in D:
     row_contents[x[_sage_const_0 ]].add(x[_sage_const_1 ])
     col_contents[x[_sage_const_1 ]].add(x[_sage_const_0 ])
 
