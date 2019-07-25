@@ -1202,7 +1202,7 @@ def common_degenerations(G1,G2,modiso=False,rename=False):
       numlegs=len(Gamma.leglist())
       for (dv1,dl1) in G1structures:
         for (dv2,dl2) in G2structures:
-          numcoveredlegs=len(set(dl1.values()+dl2.values()))
+          numcoveredlegs=len(set(list(dl1.values())+list(dl2.values())))
           if numcoveredlegs==numlegs:
             if switched:
               if rename:
@@ -1643,8 +1643,8 @@ class Gstgraph:
                         
             
             #TODO: following for-loop has great optimization potential, but current form should be sufficient for now
-            for n1_add in range(_sage_const_1 ,QQ(n)/n1_min +_sage_const_1 ):
-              for n2_add in range(_sage_const_1 ,QQ(n)/n2_min+_sage_const_1 ):
+            for n1_add in range(_sage_const_1 ,floor(QQ(n)/n1_min +_sage_const_1) ):
+              for n2_add in range(_sage_const_1 ,floor(QQ(n)/n2_min+_sage_const_1) ):
                 n1=n1_add*n1_min  # nj is the order of the stabilizer of the preimage of vertex j-1 in dege
                 n2=n2_add*n2_min
                 if n1.divides(n) and n2.divides(n) and lcm(n1,n2)==n:  # lcm condition from connectedness of final graph
@@ -1740,11 +1740,11 @@ class Gstgraph:
             n0_min=lcm([e[alpha] for alpha in I])
             
             #TODO: following for-loop has great optimization potential, but current form should be sufficient for now
-            for n0_add in range(_sage_const_1 ,QQ(n)/n0_min +_sage_const_1 ):
+            for n0_add in range(_sage_const_1 ,floor(QQ(n)/n0_min +_sage_const_1) ):
               n0=n0_add*n0_min  # n0 is the order of the stabilizer of any of the vertices
               if n0.divides(n):  
                 for e_new in n0.divisors():
-                  for g0 in [x for x in range(QQ(n)/(_sage_const_2 *n0)+_sage_const_1 ) if gcd(x,QQ(n)/n0)==_sage_const_1 ]:
+                  for g0 in [x for x in range(floor(QQ(n)/(_sage_const_2 *n0)+_sage_const_1) ) if gcd(x,QQ(n)/n0)==_sage_const_1 ]:
                     for nu1 in [j for j in range(e_new) if gcd(j,e_new)==_sage_const_1 ]:
                       if g0==_sage_const_0  and nu1>QQ(e_new)/_sage_const_2 :  # g0==0 means only one vertex and then there is a symmetry inverting edges
                         continue
@@ -2492,7 +2492,7 @@ class decstratum:
   def rename_legs(self,dic,rename=False):
     if rename:
       legl=self.gamma.leglist()
-      shift=max(legl+dic.values()+[_sage_const_0 ])+_sage_const_1 
+      shift=max(legl+list(dic.values())+[_sage_const_0 ])+_sage_const_1 
       dicenh={l:dic.get(l,l+shift) for l in legl}
     else:
       dicenh=dic  
@@ -3651,6 +3651,9 @@ class prodtautclass:
       
     self.terms+=other.terms  
     return self
+  
+  def __mul__(self,other):
+    return self.__rmul__(other)    
       
   def __rmul__(self,other): 
     if isinstance(other,prodtautclass):
@@ -4113,7 +4116,7 @@ class prodHclass:
         # Step 2.2: find the common degenerations of this preimage and the one-edge graph relevant for this step
         # We need to rename edgegraphs[edgenumber] to match the leg-names in gammaprime
         egraph=deepcopy(edgegraphs[edgenumber])
-        eshift=max(t.dicl0.values()+[_sage_const_0 ])+_sage_const_1 
+        eshift=max(list(t.dicl0.values())+[_sage_const_0 ])+_sage_const_1 
         egraph.rename_legs(t.dicl0,shift=eshift)
         
         #(gammaprime,dicvextract,diclextract) =gamma.extract_subgraph(actvertices,outgoing_legs=[l for l in egraph.list_markings()],rename=False)
@@ -4427,7 +4430,7 @@ class decHstratum:
    resultgraph=stgraph([self.spaces[a][_sage_const_0 ] for a in spacelist],[list(range(_sage_const_1 ,N[a]+_sage_const_1 )) for a in N],[])
    
    # rename splitted kppolys to match the standard names of markings on the M_i and wrap them in decstrata
-   trivgraphs=[stgraph([self.gamma.genera[i]],[self.vertdata[i][_sage_const_1 ].values()],[]) for i in range(len(self.gamma.genera))]
+   trivgraphs=[stgraph([self.gamma.genera[i]],[list(self.vertdata[i][_sage_const_1 ].values())],[]) for i in range(len(self.gamma.genera))]
    splitdecs=[[s[i].rename_legs(self.vertdata[i][_sage_const_1 ]) for i in range(len(s))] for s in splitdecs]
    splitdecs=[[decstratum(trivgraphs[i],poly=s[i]) for i in range(len(s))] for s in splitdecs]
    

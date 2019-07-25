@@ -79,9 +79,7 @@ To run doctests, use the following command
 
 If it succeeds, you should see a message
 
-    ----------------------------------------------------------------------
     All tests passed!
-    ----------------------------------------------------------------------
 
 License
 -------
