@@ -6,7 +6,8 @@ from exceptions import RuntimeError
 
 from copy import deepcopy
 
-class StratTautRing (SageObject):
+# TODO : Rename this to DegenerationGraph?
+class DegenerationGraph (SageObject):
     """
     The tautological ring of the Stratum X.
 
@@ -37,7 +38,7 @@ class StratTautRing (SageObject):
         Total graphs: 41
         All graphs found are stored in .graph_list()
         Adopting graphs....
-        sage: R=StratTautRing(X)
+        sage: R=DegenerationGraph(X)
         Setting up Tautological ring for Projective stratum of signature (1, 1)
         We have 4 (non-horizontal) divisors.
         Writing each level graph as a product of divisors...
@@ -73,7 +74,7 @@ class StratTautRing (SageObject):
         print self._init_psis(), "psi classes created."
 
     def __repr__(self):
-        return "StratTautRing(X=%r)" % self._X
+        return "DegenerationGraph(X=%r)" % self._X
     def __str__(self):
         return "Tautological ring for %s" % self._X
 
@@ -84,6 +85,8 @@ class StratTautRing (SageObject):
         Returns a tuple (i,iso), where i is the index in _BIC and iso is the isomorphism G -> _BIC[i], or False (+ printed warning) if graph not found.
 
         This is a reimplementation of admcycles deggrfind; as we don't have caching yet, this lives inside this class where the invariants of BIC were computed once in the constructor.
+
+        TODO : sort out isomorphisms!
         """
         Ginv = G.invariant()
         for i,inv in enumerate(self._BIC_inv):
@@ -100,12 +103,15 @@ class StratTautRing (SageObject):
         To each element of X.nh_graphs(), we create and save an DegLG object as well as a list of their product representations. We flag these, if they are not unique (i.e. if the product of divisors has several irreducible components).
         """
         ## generate and save DegLGes for all graphs
+        ## we use the coordinates in the list as a hash
         # first element is smooth stratum:
-        self._graphs = [[DegLG(self._X.graph_list()[0][0],self)]]
+        self._graphs = [[DegLG.hashable(self._X.graph_list()[0][0],self,(0,0))]]
         # for divisors we use ordering of BIC, not of _X.graph_list() !!!
-        self._graphs += [[DegLG(g,self) for g in self._BIC]]
+        self._graphs += [[DegLG.hashable(g,self,(1,i))
+                                for i,g in enumerate(self._BIC)]]
         for l in range(2,len(self._X.nh_graphs())):
-            self._graphs += [[DegLG(g,self) for g in self._X.nh_graphs()[l]]]
+            self._graphs += [[DegLG.hashable(g,self,(l,i))
+                                for i,g in enumerate(self._X.nh_graphs()[l])]]
         ## generate nested list of prod_lists
         # note that here the prod_lists are sorted, as we only want them for lookup purposes.
         self._graph_prods = [[[sorted(g._prod_list),True] for g in gl] for gl in self._graphs]
@@ -178,6 +184,11 @@ class DegLG (SageObject):
         self._prod_set = set(self._prod_list)
         self._undegenerations = [] # initialised later
         self._leg_maps = [] # initialised later
+    @classmethod
+    def hashable(cls,G,R,hash):
+        g = cls(G,R)
+        g._hash = hash
+        return g
 
     def __repr__(self):
         return "DegLG(G=%r,R=%r)" % (self._G,self._R)
@@ -321,7 +332,7 @@ class DegLG (SageObject):
 
         INPUT :
 
-        other : DegLG
+            other : DegLG
 
         Returns a list of DegLGs and graph morphisms?
         """
@@ -362,7 +373,7 @@ class LGPsiClass (SageObject):
         self._LG = G
         self._G = G._G # LevelGraph
         self._n = n # note that this will usually be a tuple (!)
-        self._R = G._R # StratTautRing
+        self._R = G._R # DegenerationGraph
         self._l = self._G.levelofleg(n)
 
     def __repr__(self):
