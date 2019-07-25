@@ -192,7 +192,7 @@ class Graph:
     #i should have degree d, there should be no classes near i, and G should have markings 1,...,d and genus equal to the genus of i
     hedge_list = []
     for k in range(_sage_const_1 ,self.M.ncols()):
-      for j in range(self.M[i,k]):
+      for j in range(int(self.M[i,k])):
         hedge_list.append(k)
     self.del_vertex(i)
     for j in range(G.num_edges() - len(hedge_list)):
@@ -564,7 +564,7 @@ def decorate(G_list,r,moduli_type=MODULI_ST):
         for i in range(a):
           S_list.append(Partitions(vec[i]))
         for i in range(a,a+b):
-          S_list.append([[vec[i]-j,j] for j in range(vec[i]/_sage_const_2  + _sage_const_1 )])
+          S_list.append([[vec[i]-j,j] for j in range(vec[i]//_sage_const_2  + _sage_const_1 )])
         S = itertools.product(*S_list)
         for vec2 in S:
           G_copy = Graph(G.M)
@@ -1036,7 +1036,7 @@ def FZ_param_list(n,markings=()):
   for i in range(mmm):
     if markings_grouped[i] > _sage_const_0 :
       markings_best.append([i+_sage_const_1 ,markings_grouped[i]])
-  for j in range(n/_sage_const_2  + _sage_const_1 ):
+  for j in range(n//_sage_const_2  + _sage_const_1 ):
     for n_vec in IntegerVectors(n-_sage_const_2 *j,_sage_const_1 +len(markings_best)):
       S_list = [[list(sigma) for sigma in Partitions(n_vec[_sage_const_0 ]).list() if sum(_sage_const_1  for l in sigma if (l % _sage_const_3 ) == _sage_const_2 ) == _sage_const_0 ]]
       for i in range(len(markings_best)):
