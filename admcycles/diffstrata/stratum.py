@@ -748,6 +748,7 @@ class Stratum(SageObject):
         self._print_graphs(new)
         print "Adopting graphs...."
         self._adopt_all()
+        self._bare = False # if it was initialised bare, it's not really anymore...
         if not quiet:
             self.write_to_file()
             return new
