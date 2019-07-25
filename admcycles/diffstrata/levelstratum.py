@@ -238,9 +238,9 @@ class LevelStratum(SageObject):
         """
         Build LGPsiClasses for all marked points.
 
-        For this, G should be LGTautClass of the graph that this is a level of.
+        For this, G should be DegLG of the graph that this is a level of.
 
-        Retiurn number of classes created.
+        Return number of classes created.
         """
         self._psi_classes = {}
         tot = 0
