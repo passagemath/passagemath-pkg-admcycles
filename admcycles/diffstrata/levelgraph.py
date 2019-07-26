@@ -1193,6 +1193,8 @@ class LevelGraph(stgraph):
                 [(l,self.orderatleg(l)) for l in sorted(self.list_markings())],
                 sorted([self.orderatleg(l) for l in self.leglist]))
     def invariant(self):
+        # TODO!!! Check why this is sometimes not OK!!!
+        self._init_invariant()
         return self._invariant
 
     def _genisom_preserves_levels(self,other,dV):

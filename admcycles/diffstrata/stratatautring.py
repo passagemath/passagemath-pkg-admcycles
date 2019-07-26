@@ -44,7 +44,7 @@ class DegenerationGraph (SageObject):
         All graphs found are stored in .graph_list()
         Adopting graphs....
         sage: R=DegenerationGraph(X)
-        Setting up Tautological ring for Projective stratum of signature (1, 1)
+        Setting up Degeneration graph for Projective stratum of signature (1, 1)
         We have 4 (non-horizontal) divisors.
         Writing each level graph as a product of divisors...
         Done.
