@@ -1,17 +1,22 @@
 from __future__ import absolute_import
 
 from sage.structure.sage_object import SageObject
+from sage.structure.formal_sum import FormalSum, FormalSums
+from sage.rings.rational_field import QQ
+from sage.misc.cachefunc import cached_function
 
 from exceptions import RuntimeError
+
+from .stratum import Stratum
 
 from copy import deepcopy
 
 # TODO : Rename this to DegenerationGraph?
 class DegenerationGraph (SageObject):
     """
-    The tautological ring of the Stratum X.
+    The degeneration graph of the Stratum X.
 
-    This class will contain objects DegLG for every BIC in X and other tautological classes ;-)
+    This class will contain objects DegLG for every graph in X together with the graph morphisms that give the (un)degenerations.
 
     INPUT:
 
@@ -76,7 +81,7 @@ class DegenerationGraph (SageObject):
     def __repr__(self):
         return "DegenerationGraph(X=%r)" % self._X
     def __str__(self):
-        return "Tautological ring for %s" % self._X
+        return "Degeneration graph for %s" % self._X
 
     def _find_in_BICs(self,G):
         """
@@ -171,11 +176,13 @@ class DegLG (SageObject):
     INPUT:
 
       * G : LevelGraph
-      * R : Tautological ring of some stratum (preferably the _paren_stratum of G)
+      * DG : DegenerationGraph ring of some stratum (preferably the _paren_stratum of G)
+
+    Alternatively, we can call DegLG.hashable to add a hash (default are the coordinates inside the degeneration graph).
     """
-    def __init__(self, G, R):
+    def __init__(self, G, DG):
         self._G = G
-        self._R = R
+        self._DG = DG
         self._l = G.numberoflevels()
         self._levels = [] # initialised later
         self._prod_list = []
@@ -184,16 +191,20 @@ class DegLG (SageObject):
         self._prod_set = set(self._prod_list)
         self._undegenerations = [] # initialised later
         self._leg_maps = [] # initialised later
+        self._hash = (0,0)
     @classmethod
-    def hashable(cls,G,R,hash):
-        g = cls(G,R)
+    def hashable(cls,G,DG,hash):
+        g = cls(G,DG)
         g._hash = hash
         return g
 
+    def __hash__(self):
+        return hash(self._hash)
+
     def __repr__(self):
-        return "DegLG(G=%r,R=%r)" % (self._G,self._R)
+        return "DegLG(G=%r,DG=%r)" % (self._G,self._DG)
     def __str__(self):
-        return ''.join([str(coeffiecient), "*", str(self._G), " as class in the Tautological Ring ", str(self._R)])
+        return ''.join([str(coeffiecient), "*", str(self._G), " as class in the Tautological Ring ", str(self._DG)])
 
     ## comparisons are based on _prod_set, i.e. writing G as a product of divisors
     ## Note that these are "inverted", as Gamma_1 < Gamma_2 if Gamma_2 is over Gamma_1, i.e. is the product of a subset of divisors
@@ -230,7 +241,7 @@ class DegLG (SageObject):
 
     ## Multiplication
     def __mul__(self,other):
-        if isinstance(other,DegLG) and self._R == other._R:
+        if isinstance(other,DegLG) and self._DG == other._DG:
             # this should be a coercion to DecLGTautClass
             # the actual work of finding the product is in self.find_common_degenerations()
             pass
@@ -249,7 +260,7 @@ class DegLG (SageObject):
         for i in range(1,self._l):
             D = self._G.delta(i,quiet=True)
             try:
-                (index,isom) = self._R._find_in_BICs(D)
+                (index,isom) = self._DG._find_in_BICs(D)
             except TypeError:
                 raise RuntimeError("delta(%i) of"%i, G, "is not in BIC!")
             self._prod_list += [index]
@@ -276,10 +287,10 @@ class DegLG (SageObject):
             # the prod_list of squish_horizontal(l) is the prod_list of self with the l-th item removed (this is the only divisor that's obtained by NOT squishing the l-th level)
             prod_list = deepcopy(self._prod_list)
             prod_list.pop(l)
-            candidates = self._R.find_graph_as_prod(prod_list)
+            candidates = self._DG.find_graph_as_prod(prod_list)
             found = False
             for cand in candidates:
-                candidate = self._R._graphs[cand[0]][cand[1]]._G
+                candidate = self._DG._graphs[cand[0]][cand[1]]._G
                 if candidate == G:
                     # leg_map is the identity
                     leg_map.update([(n,n) for n in G.leglist])
@@ -344,10 +355,10 @@ class DegLG (SageObject):
         union = sorted(list(union))
         isec = sorted(list(isec))
         # the underlying graph is (almost) determined by union:
-        graph_coords = self._R.find_graph_as_prod(union)
+        graph_coords = self._DG.find_graph_as_prod(union)
         if graph_coords == []:
             raise RuntimeError("No graph corresponding to divisor product %s found!" % union)
-        intersection_graphs = [self._R._graphs[c[0]][c[1]]
+        intersection_graphs = [self._DG._graphs[c[0]][c[1]]
                                     for c in graph_coords]
         # TODO : Graph morphisms...
         return intersection_graph
@@ -373,7 +384,7 @@ class LGPsiClass (SageObject):
         self._LG = G
         self._G = G._G # LevelGraph
         self._n = n # note that this will usually be a tuple (!)
-        self._R = G._R # DegenerationGraph
+        self._DG = G._DG # DegenerationGraph
         self._l = self._G.levelofleg(n)
 
     def __repr__(self):
@@ -392,7 +403,38 @@ class LGPsiClass (SageObject):
 #################################################################
 #################################################################
 
-class DecLGTautClass (SageObject):
+@cached_function
+def gen_DG_from_file(filename):
+    X=Stratum.from_file(filename)
+    return DegenerationGraph(X)
+
+#################################################################
+#################################################################
+#################################################################
+#################################################################
+
+class TautRing (FormalSums):
+    """
+    The Tautological Ring for the stratum with degeneration graph DG.
+
+    Elements are formal sums of DecLGTautClasses.
+    """
+    def __init__(self,filename):
+        FormalSums.__init__(self,QQ)
+        self._DG = gen_DG_from_file(filename)
+
+    def __repr__(self):
+        return "TautRing(DG=%r)" % self._DG
+
+    def dec_class(self,cG,Psis=[],coefficient=1):
+        return DecLGTautClass(self,cG,Psis,coefficient)
+
+#################################################################
+#################################################################
+#################################################################
+#################################################################
+
+class DecLGTautClass (FormalSum):
     """
     A (formal) product of Psi classes on an DegLG.
 
@@ -402,7 +444,11 @@ class DecLGTautClass (SageObject):
       * Psis : List of LGPsiClass objects in R
       * coefficient (default = 1)
     """
-    def __init__(self,cG,Psis=[],coefficient=1):
+    def __init__(self,parent,cG,Psis=[],coefficient=1):
+        # parent is TautRing of DegenerationGraph of cG
+        # "summand" is hash of cG
+        FormalSum.__init__(self,[(coefficient,cG._hash)],parent=parent)
+        self._hash = cG._hash
         self._cG = cG
         self._Psis = Psis
         self._coefficient = coefficient
