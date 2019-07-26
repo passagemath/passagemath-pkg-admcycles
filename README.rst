@@ -1,7 +1,7 @@
 admcycles
 =========
 
-admcycles is a `SageMath https://www.sagemath.org`_ module to compute with
+admcycles is a `SageMath <https://www.sagemath.org>`_ module to compute with
 the tautological ring of the moduli spaces of complex curves.
 
 Installation
@@ -91,7 +91,7 @@ the License, or (at your option) any later version. See http://www.gnu.org/licen
 Authors
 -------
 
-- `Aaron Pixton http://math.mit.edu/~apixton/`_
-- `Johannes Schmitt https://people.math.ethz.ch/~schmittj/`_
-- `Vincent Delecroix http://www.labri.fr/perso/vdelecro/`_
-- `Jason van Zelm https://sites.google.com/view/jasonvanzelm`_
+- `Aaron Pixton <http://math.mit.edu/~apixton/>`_
+- `Johannes Schmitt <https://people.math.ethz.ch/~schmittj/>`_
+- `Vincent Delecroix <http://www.labri.fr/perso/vdelecro/>`_
+- `Jason van Zelm <https://sites.google.com/view/jasonvanzelm>`_
