@@ -1,4 +1,9 @@
+from copy import deepcopy
+
+from sage.misc.misc_c import prod
+from sage.combinat.subset import Subsets
 from sage.rings.integer_ring import ZZ
+from sage.functions.other import floor
 
 class StableGraph(object):
     r"""
@@ -46,10 +51,13 @@ class StableGraph(object):
 
     def __eq__(self,other):
         if type(self) is not type(other):
-            raise TypeError("incomparable with stable graph")
+            return False
         return self.genera == other.genera and \
                self.legs == other.legs and \
                self.edges == other.edges
+
+    def __ne__(self, other):
+        return not (self == other)
 
     def g(self):
         r"""
@@ -530,13 +538,20 @@ class StableGraph(object):
         r"""
         pulls back the tautclass/decstratum other to self and returns a prodtautclass with gamma=self
         """
+        from .admcycles import tautclass, decstratum
+
         if isinstance(other,tautclass):
+            from .admcycles import prodtautclass
             result=prodtautclass(self,[])
             for t in other.terms:
                 result+=self.boundary_pullback(t)
             return result
         if isinstance(other,decstratum):
-            commdeg=common_degenerations(self,other.gamma,modiso=True)
+            # NOTE: this is using much more than just stable graphs
+            # I would suggest to move it out of this class
+            from .admcycles import (common_degenerations, prodtautclass,
+                    onekppoly, kppoly, kappacl, psicl)
+            commdeg = common_degenerations(self,other.gamma,modiso=True)
             result=prodtautclass(self,[])
 
             for (Gamma,dicv1,dicl1,dicv2,dicl2) in commdeg:
@@ -594,6 +609,7 @@ class StableGraph(object):
         r"""
         Returns pure boundary stratum associated to self; note: does not divide by automorphisms!
         """
+        from .admcycles import tautclass, decstratum
         return tautclass([decstratum(deepcopy(self))])
 
     def plot(self):
