@@ -5,20 +5,20 @@ import itertools
 
 def SageGraph(gr):
 	# converts stgraph gr in Sage graph
-	legdic={i:v for v in gr.legs for i in v}
+	legdic={i:vnum for vnum in range(len(gr.legs)) for i in gr.legs[vnum]}
 	return Graph([(legdic[a], legdic[b]) for (a,b) in gr.edges],loops=True, multiedges=True)
 
 def bics(g,orders):
 	n=len(orders)
 	bound=g+n
 	result=[] # list of levelgraphs
-	orderdict={i:orders[i] for i in range(n)}
+	orderdict={i+1:orders[i] for i in range(n)}
   
 	for e in range(1,bound+1):
 		# look at which stgraphs in Mbar_g,n with e edges are bipartite
 		for gr in list_strata(g,n,e):
 			check=SageGraph(gr).is_bipartite(True)
-			if check:
+			if check[0]:
 				# check[1] contains dictionary {vertices: 0 or 1}
 				vert1=[v for v in check[1] if check[1][v]==0]
 				vert2=[v for v in check[1] if check[1][v]==1]
@@ -43,24 +43,27 @@ def bics_on_bipgr(gr,vertup,vertdown,orderdict):
 	helist=[[l for l in ll if l in halfedges] for ll in gr.legs] #list of half-edges of each vertex
 	degs=[] # list (with len numvert) of orders that need to be provided by pole orders of half-edges (not legs)
 	for v in range(numvert):	
-		degs.append(2*gr.genera[v]-2-sum([orders[l-1] for l in gr.list_markings(v)]))
+		degs.append(2*gr.genera[v]-2-sum([orderdict[l] for l in gr.list_markings(v)]))
 		if degs<0:
 			return []
 	
 	weightparts=[]
-	for v in range(numvert):
+	for v in vertup:
 		vweightpart=[]
-		for part in OrderedPartitions(degs[v],len(helist[v])):
+		for part in OrderedPartitions(degs[v]+len(helist[v]),len(helist[v])):
 			# dictionary of weights from edges connected to vertex v
-			vdic={helist[v][i]:part[i] for i in range(len(helist[v]))}
-			vdic.update({halfedgeinvers[helist[v][i]]:-part[i]-2 for i in range(len(helist[v]))})
-			vweightpart+=vdic
-		weightparts+=vweightpart
+			vdic={helist[v][i]:part[i]-1 for i in range(len(helist[v]))}
+			vdic.update({halfedgeinvers[helist[v][i]]:-part[i]-1 for i in range(len(helist[v]))})
+			#print vdic
+			vweightpart.append(vdic)
+		weightparts+=[vweightpart]
+		#print weightparts
 	
-	for parts in itertools.product(weightparts):
-		poleorders=dicunion(orderdict,*parts)
-		CandGraph=Levelgraph(gr.genera,gr.legs,gr.edges,poleorders,levels,quiet=True)
-		if CandGraph.checkadmissible(True):
+	for parts in itertools.product(*weightparts):
+		#print parts
+		poleorders=admcycles.admcycles.dicunion(orderdict,*parts)
+		CandGraph=LevelGraph(gr.genera,gr.legs,gr.edges,poleorders,levels,quiet=True)
+		if CandGraph.is_legal(True) and CandGraph.checkadmissible(True):
 			result.append(CandGraph)
 	return result		
 	
