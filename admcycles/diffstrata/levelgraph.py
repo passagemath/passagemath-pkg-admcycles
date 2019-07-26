@@ -1187,7 +1187,7 @@ class LevelGraph(stgraph):
         * names and pole orders of marked points
         * sorted list of pole orders
         """
-        self._invariant = ([sorted(self.verticesonlevel(l)) for l in self.levels],
+        self._invariant = (
                 len(self.edges),
                 self.codim(),
                 [(l,self.orderatleg(l)) for l in sorted(self.list_markings())],
