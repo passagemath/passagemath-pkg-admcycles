@@ -4820,19 +4820,27 @@ def FZ_conjecture_holds(g,n,d):
 #
 ############
 
+PICKLED_FUNCTIONS = [generating_indices, genstobasis]
+
+
 def save_FZrels():
-  with open('geninddb.pkl','wb') as output:
-      dumpdic = {k.__name__: dict(k.cache)
-                 for k in (generating_indices, genstobasis)}
-      pickle.dump(dumpdic, output)
+    """
+    Saving values
+    """
+    with open('geninddb.pkl', 'wb') as file:
+        dumped = {fun: dict(fun.cache)
+                   for fun in enumerate(PICKLED_FUNCTIONS)}
+        pickle.dump(dumped, file)
 
 
 def load_FZrels():
-    # not yet ready
-  with open('geninddb.pkl','rb') as pkl_file:
-      pick = pickle.load(pkl_file)
-      for k in pick:
-          k.cache.update(pick[k])
+    """
+    Loading values
+    """
+    with open('geninddb.pkl', 'rb') as file:
+        dumped = pickle.load(file)
+        for k, cache in dumped.items():
+            PICKLED_FUNCTIONS[k].cache.update(cache)
 
 # looks up if the Hurwitz cycle for (g,dat) has already been computed. If yes, returns a fresh tautclass representing this
 # it takes care of the necessary reordering and possible pushforwards by forgetting markings
