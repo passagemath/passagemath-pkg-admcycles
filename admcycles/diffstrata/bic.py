@@ -16,7 +16,7 @@ def bics(g,orders):
   
 	for e in range(1,bound+1):
 		# look at which stgraphs in Mbar_g,n with e edges are bipartite
-		for gr in list_strata(g,n,e):
+		for gr in new_list_strata(g,n,e):
 			check=SageGraph(gr).is_bipartite(True)
 			if check[0]:
 				# check[1] contains dictionary {vertices: 0 or 1}
@@ -67,5 +67,6 @@ def bics_on_bipgr(gr,vertup,vertdown,orderdict):
 			result.append(CandGraph)
 	return result		
 	
-			
+def new_list_strata(g,n,r):
+	return [lis[0] for lis in admcycles.admcycles.degeneration_graph(g,n,r)[0][r] ]			
     
