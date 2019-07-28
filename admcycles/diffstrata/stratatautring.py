@@ -363,6 +363,18 @@ class DegLG (SageObject):
         # TODO : Graph morphisms...
         return intersection_graph
 
+    def get_undegeneration_maps(self,other):
+        """
+        Returns a list of undegeneration maps (leg_maps) from other to self (where self is a degeneration of other)
+
+        THE LEGMAP SHOULD GO FROM other TO self!!!
+
+        TODO : Implement
+
+        Q : What should happen if self is not a degeneration of other?
+        """
+        return []
+
 
 #################################################################
 #################################################################
@@ -460,3 +472,19 @@ class DecLGTautClass (FormalSum):
         for psi in self._Psis:
             str += "*" + str(psi)
         return str
+
+    def _add_(left,right):
+        return DecLGTautClass(left.parent(), left + right)
+
+    def pull_back(self,other):
+        """
+        Pull back the decoration to the DegLG other (which should be a degeneration of self!)
+        """
+        leg_maps = other.get_undegeneration_maps(self)
+        psi_pullbacks = []
+        for leg_map in leg_maps:
+            psi_pullback = {leg_map[i]:self._Psis[i]
+                                        for i in self._Psis.keys()}
+            psi_pullbacks.append(psi_pullback)
+        # Todo: return sum?
+        return sum([self.parent().dec_class(other,psi) for psi in psi_pullbacks])
