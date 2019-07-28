@@ -6,5 +6,5 @@ from .admcycles import (reset_g_n,
         list_tautgens, tautgens, stgraph, generating_indices,
         list_strata,
         HurData, Hain_divisor, 
-        Hidentify, DR_cycle, Biell, Hyperell, DRpoly, save_FZrels, load_FZrels)
+        Hidentify, DR_cycle, Biell, Hyperell, DRpoly, save_FZrels, load_FZrels, old_load_FZrels)
 

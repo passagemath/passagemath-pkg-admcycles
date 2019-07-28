@@ -1475,7 +1475,7 @@ def gorenstein(g,r,marked_points=(),moduli_type=MODULI_ST):
   r2 = r3-r
   S1 = capply(good_generator_list,g,r,marked_points,moduli_type)
   S2 = capply(good_generator_list,g,r2,marked_points,moduli_type)
-  M = pairing_submatrix(S1,S2,g,r,marked_points,moduli_type)
+  M = pairing_submatrix(tuple(S1),tuple(S2),g,r,marked_points,moduli_type)
   #print "Computing rank"
   return matrix(M).rank()
 

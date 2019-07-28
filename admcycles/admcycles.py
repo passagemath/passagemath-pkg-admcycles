@@ -4820,15 +4820,32 @@ def FZ_conjecture_holds(g,n,d):
 #
 ############
 
+# To ensure future compatibility: only append functions to this list! Do not change order of existing functions.
 PICKLED_FUNCTIONS = [generating_indices, genstobasis]
 
 
 def save_FZrels():
     """
-    Saving values
+    Saving previously computed Faber-Zagier relations to file new_geninddb.pkl.
+    TESTS::
+        sage: from admcycles import *
+        sage: generating_indices(0,3,0)
+        [0]
+        sage: admcycles.genstobasis(0,3,0)
+        [(1)]
+        sage: cache1=deepcopy(dict(generating_indices.cache))
+        sage: cache2=deepcopy(dict(admcycles.genstobasis.cache))
+        sage: save_FZrels()
+        sage: generating_indices.clear_cache()
+        sage: admcycles.genstobasis.clear_cache()
+        sage: load_FZrels()
+        sage: cache1==dict(generating_indices.cache)
+        True
+        sage: cache2==dict(admcycles.genstobasis.cache)
+        True
     """
-    with open('geninddb.pkl', 'wb') as file:
-        dumped = {fun: dict(fun.cache)
+    with open('new_geninddb.pkl', 'wb') as file:
+        dumped = {fun[0]: dict(fun[1].cache)
                    for fun in enumerate(PICKLED_FUNCTIONS)}
         pickle.dump(dumped, file)
 
@@ -4837,10 +4854,32 @@ def load_FZrels():
     """
     Loading values
     """
-    with open('geninddb.pkl', 'rb') as file:
-        dumped = pickle.load(file)
-        for k, cache in dumped.items():
-            PICKLED_FUNCTIONS[k].cache.update(cache)
+    try:
+        with open('new_geninddb.pkl', 'rb') as file:
+            dumped = pickle.load(file)
+            for k, cache in dumped.items():
+                PICKLED_FUNCTIONS[k].cache.update(cache)
+    except IOError:
+          raise IOError('Could not find file new_geninddb.pkl\nIf you previously saved FZ relations in geninddb.pkl, try old_load_FZrels() followed by save_FZrels() to go to new format.\nType old_load_FZrels? for more info.')          
+
+def old_load_FZrels():
+    """
+    Loading values from old format in 'geninddb.pkl'.
+    If you previously saved FZ relations to this file, you should first call old_load_FZrels(), followed by save_FZrels() to save them to the new location 'new_geninddb.pkl'. From now on, you can load the relations from this new file using load_FZrels().
+    Once you are certain that the transfer worked, you can delete the file 'geninddb.pkl'.
+    """    
+    pkl_file=open('geninddb.pkl','rb')
+    dumpdic=pickle.load(pkl_file) 
+    # Dictionary of the form
+    # {('generating_indices', (0, 3, 0)): [0],
+    # ('genstobasis', (2, 1, 0)): [(1)], ... }
+    for k, cache in dumpdic.items():
+        if k[0]=='generating_indices':
+            generating_indices.set_cache(cache, *(k[1]))
+        if k[1]=='genstobasis':
+            genstobasis.set_cache(cache, *(k[1]))
+    pkl_file.close()
+    
 
 # looks up if the Hurwitz cycle for (g,dat) has already been computed. If yes, returns a fresh tautclass representing this
 # it takes care of the necessary reordering and possible pushforwards by forgetting markings
