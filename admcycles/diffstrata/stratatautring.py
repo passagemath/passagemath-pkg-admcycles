@@ -33,14 +33,14 @@ class DegenerationGraph (SageObject):
         Projective stratum of signature (1, 1)
         All preimages calculated!
         Stratum (1, 1)
-        Total graphs found: 41
+        Total graphs found: 37
         More precisely, we now have
         1 graphs of codimension 0 ; of these 0 have a horizontal edge.
         5 graphs of codimension 1 ; of these 1 have a horizontal edge.
         11 graphs of codimension 2 ; of these 7 have a horizontal edge.
-        15 graphs of codimension 3 ; of these 14 have a horizontal edge.
-        9 graphs of codimension 4 ; of these 9 have a horizontal edge.
-        Total graphs: 41
+        14 graphs of codimension 3 ; of these 13 have a horizontal edge.
+        6 graphs of codimension 4 ; of these 6 have a horizontal edge.
+        Total graphs: 37
         All graphs found are stored in .graph_list()
         Adopting graphs....
         sage: R=DegenerationGraph(X)
