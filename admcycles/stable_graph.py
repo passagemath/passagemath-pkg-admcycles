@@ -5,6 +5,16 @@ from sage.combinat.subset import Subsets
 from sage.rings.integer_ring import ZZ
 from sage.functions.other import floor
 
+# graphics:
+from sage.repl.rich_output.pretty_print import show
+from sage.plot.polygon import polygon2d
+from sage.plot.text import text
+from sage.plot.bezier_path import bezier_path
+from sage.plot.line import line
+from sage.plot.circle import circle
+
+
+
 class StableGraph(object):
     r"""
     Stable graph.
