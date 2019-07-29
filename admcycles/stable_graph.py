@@ -227,8 +227,8 @@ class StableGraph(object):
         for e in self.edges:
             if e[0]==l:
                 return e[1]
-        if e[1]==l:
-            return e[0]
+            if e[1]==l:
+                return e[0]
         return l
 
     def stabilize(self):
