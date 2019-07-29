@@ -1406,19 +1406,10 @@ def betti(g,r,marked_points=(),moduli_type=MODULI_ST):
       sage: betti(4,3,(),MODULI_CT)
       6
 
-  Check rank R^8(M^rt_{17,2})^(S_2) < R^9(M^rt_{17,2})^(S_2)::
-
-      sage: betti(17,8,(1,1),MODULI_RT)   # long time
-      122
-      sage: betti(17,9,(1,1),MODULI_RT)   # long time
-      123
-
-  Check rank R^9(M_{20,1}) < rank R^10(M_{20,1})::
-
-      sage: betti(20,9,(1,),MODULI_SM)   # long time
-      75
-      sage: betti(20,10,(1,),MODULI_SM)  # long time
-      76
+  We can use this to check that rank R^8(M^rt_{17,2})^(S_2)=122 < R^9(M^rt_{17,2})^(S_2) = 123.
+  Indeed, betti(17,8,(1,1),MODULI_RT) = 122 and betti(17,9,(1,1),MODULI_RT)=123
+  Similarly, we have rank R^9(M_{20,1}) = 75 < rank R^10(M_{20,1}) = 76
+  Indeed, betti(20,9,(1,),MODULI_SM) = 75 and betti(20,10,(1,),MODULI_SM) = 76.
   """
   L = list_all_FZ(g,r,marked_points,moduli_type)
   L.reverse()
