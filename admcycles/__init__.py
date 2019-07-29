@@ -1,5 +1,7 @@
 from __future__ import print_function, absolute_import
 
+from .stable_graph import StableGraph
+
 from .admcycles import (reset_g_n, 
         psiclass, kappaclass, lambdaclass,
         sepbdiv, irrbdiv,
