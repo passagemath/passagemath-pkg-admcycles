@@ -726,6 +726,7 @@ def C_coeff(m,term):
   else:
     return B_list[n]
 
+@cached_function
 def dual_C_coeff(i,j,parity):
   total = _sage_const_0
   k = parity % _sage_const_2
@@ -745,6 +746,7 @@ def poly_to_partition(F):
       target_partition.append(i)
   return tuple(target_partition)
 
+@cached_function
 def kappa_coeff(sigma,kappa_0,target_partition):
   total = _sage_const_0
   num_ones = sum(_sage_const_1  for i in sigma if i == _sage_const_1 )
@@ -815,6 +817,7 @@ def FZ_marking_factor(num,marking_vec,g,r,markings=(),moduli_type=MODULI_ST):
     marking_factors[parity] += marking_factor
   return marking_factors
 
+@cached_function
 def FZ_kappa_factor2(L,sigma):
   nv = len(L)
   mmm = max((_sage_const_0 ,)+sigma)
@@ -1783,6 +1786,7 @@ def kappa_conversion_inverse(sigma):
     answer.append([poly,coeff])
   return answer
 
+@cached_function
 def convert_to_monomial_basis(num,g,r,markings=(),moduli_type=MODULI_ST):
   answer = []
   G = single_stratum(num,g,r,markings,moduli_type)
@@ -1875,6 +1879,7 @@ def insertion_pullback2(vec,g,r,n=_sage_const_0 ,new_mark=_sage_const_1 ,moduli_
   vec2 = simplify_sparse(vec2)
   return vec2
 
+@cached_function
 def strata_invariant_lookup(g,r,markings=(),moduli_type=MODULI_ST):
   inv_dict = {}
   L = all_strata(g,r,markings,moduli_type)
@@ -1884,6 +1889,7 @@ def strata_invariant_lookup(g,r,markings=(),moduli_type=MODULI_ST):
     inv_dict[L[i].invariant].append(i)
   return inv_dict
 
+@cached_function
 def num_of_stratum(G,g,r,markings=(),moduli_type=MODULI_ST):
   G.compute_invariant()
   L = all_strata(g,r,markings,moduli_type)

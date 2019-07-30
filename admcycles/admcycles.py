@@ -2577,7 +2577,7 @@ def Graphtodecstratum(G):
 @cached_function
 def generating_indices(g,n,r,FZ=False):          
   if FZ or r<=(_sage_const_3 *g-_sage_const_3 +n)/QQ(_sage_const_2 ) or not (g <=_sage_const_1  or (g==_sage_const_2  and n <= _sage_const_19 )):
-    rel=DR.FZ_matrix(g,r,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
+    rel=matrix(DR.list_all_FZ(g,r,tuple(range(_sage_const_1 ,n+_sage_const_1 ))))
     relconv=matrix([DR.convert_vector_to_monomial_basis(rel.row(i),g,r,tuple(range(_sage_const_1 ,n+_sage_const_1 ))) for i in range(rel.nrows())])
     del(rel)
     reverseindices=list(range(relconv.ncols()))
