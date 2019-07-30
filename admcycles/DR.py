@@ -612,12 +612,15 @@ def single_stratum(num,g,r,markings=(),moduli_type=MODULI_ST):
 def single_pure_stratum(num,g,r,markings=(),moduli_type=MODULI_ST):
   return capply(all_pure_strata,g,r,markings,moduli_type)[num]
 
+@cached_function
 def autom_count(num,g,r,markings=(),moduli_type=MODULI_ST):
   return graph_count_automorphisms(single_stratum(num,g,r,markings,moduli_type))
 
+@cached_function
 def pure_strata_autom_count(num,g,r,markings=(),moduli_type=MODULI_ST):
   return graph_count_automorphisms(single_pure_stratum(num,g,r,markings,moduli_type))
 
+@cached_function
 def unpurify_map(g,r,markings=(),moduli_type=MODULI_ST):
   unpurify = {}
   pure_strata = [capply(all_pure_strata,g,r0,markings,moduli_type) for r0 in range(r+_sage_const_1 )]
@@ -681,6 +684,7 @@ def all_strata(g,r,markings=(),moduli_type=MODULI_ST):
     G.set_target_parity()
   return combined_list
 
+@cached_function
 def all_pure_strata(g,r,markings=(),moduli_type=MODULI_ST):
   big_list = [[] for i in range(moduli_type+_sage_const_1 )]
   for loops in range(g+_sage_const_1 ):
@@ -763,6 +767,7 @@ def kappa_coeff(sigma,kappa_0,target_partition):
   total = (-_sage_const_1 )**(len(target_partition)+len(sigma))*total/aut(list(target_partition))
   return total
 
+@cached_function
 def FZ_kappa_factor(num,sigma,g,r,markings=(),moduli_type=MODULI_ST):
   G = single_stratum(num,g,r,markings,moduli_type)
   L = []
@@ -788,6 +793,7 @@ def FZ_kappa_factor(num,sigma,g,r,markings=(),moduli_type=MODULI_ST):
     factor_vec[parity] = factor_dict[parity_key]
   return factor_vec
 
+@cached_function
 def FZ_marking_factor(num,marking_vec,g,r,markings=(),moduli_type=MODULI_ST):
   G = single_stratum(num,g,r,markings,moduli_type)
   nv = G.num_vertices()
@@ -848,6 +854,7 @@ def FZ_kappa_factor2(L,sigma):
     kappa_factors[tuple(parity)] += kappa_factor/sigma_auts
   return kappa_factors
 
+@cached_function
 def FZ_hedge_factor(num,g,r,markings=(),moduli_type=MODULI_ST):
   G = single_stratum(num,g,r,markings,moduli_type)
   nv = G.num_vertices()
@@ -878,6 +885,7 @@ def FZ_hedge_factor(num,g,r,markings=(),moduli_type=MODULI_ST):
     hedge_factors[parity] += hedge_factor
   return hedge_factors
 
+@cached_function
 def FZ_coeff(num,FZ_param,g,r,markings=(),moduli_type=MODULI_ST):
   sigma = FZ_param[_sage_const_0 ]
   marking_vec = FZ_param[_sage_const_1 ]
@@ -901,6 +909,7 @@ def FZ_coeff(num,FZ_param,g,r,markings=(),moduli_type=MODULI_ST):
   total /= h1_factor*graph_auts
   return total
 
+@cached_function
 def interior_FZ(g,r,markings=(),moduli_type=MODULI_ST):
   ngen = num_strata(g,r,markings,moduli_type)
   #print "%s generators" % ngen
@@ -943,7 +952,7 @@ def possibly_new_FZ(g,r,n=_sage_const_0 ,moduli_type=MODULI_ST):
   dprint("End FZ (%s,%s,%s,%s): %s",g,r,n,moduli_type,floor(get_memory_usage()))
   return relations
 
-
+@cached_function
 def boundary_FZ(g,r,markings=(),moduli_type=MODULI_ST):
   if moduli_type <= MODULI_SM:
     return []
@@ -1057,6 +1066,7 @@ def FZ_matrix(g,r,markings=(),moduli_type=MODULI_ST):
 
 #####################################
 
+@cached_function
 def contraction_table(g,r,markings=(),moduli_type=MODULI_ST):
   contraction_dict = {}
   pure_strata = [capply(all_pure_strata,g,r0,markings,moduli_type) for r0 in range(r+_sage_const_1 )]
@@ -1112,6 +1122,7 @@ def contraction_table(g,r,markings=(),moduli_type=MODULI_ST):
           contraction_dict[dict_key].append(dict_entry[:_sage_const_2 ] + [dict_entry[_sage_const_3 ],dict_entry[_sage_const_2 ],dict_entry[_sage_const_5 ],dict_entry[_sage_const_4 ]])
   return contraction_dict
 
+@cached_function
 def multiply(r1,i1,r2,i2,g,rmax,markings=(),moduli_type=MODULI_ST):
   unpurify = capply(unpurify_map,g,r1+r2,markings,moduli_type)
   gens = all_strata(g,r1+r2,markings,moduli_type)
@@ -1658,6 +1669,7 @@ def STrecur(psi):
   psi.sort()
   return capply(STrecur_calc,tuple(psi))
 
+@cached_function
 def STrecur_calc(psi):
   n = len(psi)
   if n == _sage_const_0 :
@@ -1699,6 +1711,7 @@ def STrecur_calc(psi):
   total /= (_sage_const_2 *g+n-_sage_const_1 )*(_sage_const_2 *g+n-_sage_const_2 )
   return total
 
+@cached_function
 def good_generator_list(g,r,markings=(),moduli_type=MODULI_ST):
   gens = all_strata(g,r,markings,moduli_type)
   good_gens = []
@@ -1727,6 +1740,7 @@ def good_generator_list(g,r,markings=(),moduli_type=MODULI_ST):
       good_gens.append(num)
   return good_gens
 
+@cached_function
 def automorphism_cosets(num,g,r,markings=(),moduli_type=MODULI_ST):
   G = single_stratum(num,g,r,markings,moduli_type)
   pureG = Graph(G.M)
@@ -1765,6 +1779,7 @@ def goren_rels(g,r,markings=(),moduli_type=MODULI_ST):
   M = pairing_submatrix(S1,S2,g,r,markings,moduli_type)
   return Matrix(M).kernel().basis()
 
+@cached_function
 def kappa_conversion(sigma):
   answer = []
   for spart in setparts_with_auts(list(sigma)):
@@ -1776,6 +1791,7 @@ def kappa_conversion(sigma):
     answer.append([poly,coeff])
   return answer
 
+@cached_function
 def kappa_conversion_inverse(sigma):
   answer = []
   for spart in setparts_with_auts(list(sigma)):
@@ -1808,6 +1824,7 @@ def convert_to_monomial_basis(num,g,r,markings=(),moduli_type=MODULI_ST):
     answer.append((num_of_stratum(GG,g,r,markings,moduli_type), coeff))
   return answer
 
+@cached_function
 def convert_to_pushforward_basis(num,g,r,markings=(),moduli_type=MODULI_ST):
   answer = []
   G = single_stratum(num,g,r,markings,moduli_type)
@@ -1915,6 +1932,7 @@ def num_of_stratum(G,g,r,markings=(),moduli_type=MODULI_ST):
   print((g,r,markings,moduli_type))
   print(G.M)
 
+@cached_function
 def single_psi_multiple(num,which_psi,g,r,n=_sage_const_0 ,moduli_type=MODULI_ST):
   markings = tuple(range(_sage_const_1 ,n+_sage_const_1 ))
   G = single_stratum(num,g,r,markings,moduli_type)
@@ -1939,6 +1957,7 @@ def single_psi_multiple(num,which_psi,g,r,n=_sage_const_0 ,moduli_type=MODULI_ST
       break
   return answer
 
+@cached_function
 def single_kappa_multiple(num,which_kappa,g,r,n=_sage_const_0 ,moduli_type=MODULI_ST):
   markings = tuple(range(_sage_const_1 ,n+_sage_const_1 ))
   G = single_stratum(num,g,r,markings,moduli_type)
@@ -1999,6 +2018,7 @@ def single_kappa_psi_multiple(num,kappa_partition,psi_exps,g,r,n=_sage_const_0 ,
     answer.append((num_of_stratum(GGG,g,rnew,markings,moduli_type), _sage_const_1 ))
   return answer
 
+@cached_function
 def single_insertion_pullback(num,g,r,n=_sage_const_0 ,new_mark=_sage_const_1 ,moduli_type=MODULI_ST):
   markings = tuple(range(_sage_const_1 ,n+_sage_const_1 ))
   new_markings = tuple(range(_sage_const_1 ,n+_sage_const_2 ))
@@ -2057,6 +2077,7 @@ def single_insertion_pullback(num,g,r,n=_sage_const_0 ,new_mark=_sage_const_1 ,m
             answer.append((num_of_stratum(GGG,g,r,new_markings,moduli_type), -_sage_const_1 ))
   return answer
 
+@cached_function
 def single_insertion_pullback2(num,g,r,n=_sage_const_0 ,new_mark=_sage_const_1 ,moduli_type=MODULI_ST):
   markings = tuple(range(_sage_const_1 ,n+_sage_const_1 ))
   new_markings = tuple(range(_sage_const_1 ,n+_sage_const_2 ))
@@ -2096,6 +2117,7 @@ def single_insertion_pullback2(num,g,r,n=_sage_const_0 ,new_mark=_sage_const_1 ,
 def num_new_rels(g,r,n=_sage_const_0 ,moduli_type=MODULI_ST):
   return len(capply(choose_basic_rels,g,r,n,moduli_type))
 
+@cached_function
 def choose_basic_rels(g,r,n=_sage_const_0 ,moduli_type=MODULI_ST):
   if _sage_const_3 *r < g+n+_sage_const_1 :
     return []
@@ -2225,6 +2247,7 @@ def subsequences(seq,l):
     answer.append([seq[i] for i in range(m) if vec[i] == _sage_const_1 ])
   return answer
 
+@cached_function
 def pullback_derived_rels(g,r,n=_sage_const_0 ,moduli_type=MODULI_ST):
   if r == _sage_const_0 :
     return []
@@ -2255,6 +2278,7 @@ def pullback_derived_rels(g,r,n=_sage_const_0 ,moduli_type=MODULI_ST):
   dprint("End pullback_derived (%s,%s,%s,%s): %s",g,r,n,moduli_type,floor(get_memory_usage()))
   return answer
 
+@cached_function
 def interior_derived_rels(g,r,n=_sage_const_0 ,moduli_type=MODULI_ST):
   dprint("Start interior_derived (%s,%s,%s,%s): %s",g,r,n,moduli_type,floor(get_memory_usage()))
   markings = tuple(range(_sage_const_1 ,n+_sage_const_1 ))
@@ -2279,6 +2303,7 @@ def interior_derived_rels(g,r,n=_sage_const_0 ,moduli_type=MODULI_ST):
   dprint("End interior_derived (%s,%s,%s,%s): %s",g,r,n,moduli_type,floor(get_memory_usage()))
   return answer
 
+@cached_function
 def symmetrize_map(g,r,markings=(),moduli_type=MODULI_ST):
   markings2 = tuple([_sage_const_1  for i in markings])
   gens = all_strata(g,r,markings,moduli_type)
@@ -2291,6 +2316,7 @@ def symmetrize_map(g,r,markings=(),moduli_type=MODULI_ST):
     map.append(num_of_stratum(GG,g,r,markings2,moduli_type))
   return map
 
+@cached_function
 def partial_symmetrize_map(g,r,markings=(),moduli_type=MODULI_ST):
   markings1 = tuple(range(_sage_const_1 ,len(markings)+_sage_const_1 ))
   gens = all_strata(g,r,markings1,moduli_type)
@@ -2303,6 +2329,7 @@ def partial_symmetrize_map(g,r,markings=(),moduli_type=MODULI_ST):
     map.append(num_of_stratum(GG,g,r,markings,moduli_type))
   return map
 
+@cached_function
 def unsymmetrize_map(g,r,markings=(),moduli_type=MODULI_ST):
   markings2 = tuple([_sage_const_1  for i in markings])
   sym_map = capply(symmetrize_map,g,r,markings,moduli_type)
