@@ -2584,7 +2584,7 @@ def generating_indices(g,n,r,FZ=False):
     reverseindices.reverse()
     reordrelconv=relconv.matrix_from_columns(reverseindices)
     del(relconv)
-    reordrelconv.echelonize()
+    reordrelconv.echelonize() #(algorithm='classical')
     
     reordnongens=reordrelconv.pivots()
     nongens=[reordrelconv.ncols()-i-_sage_const_1  for i in reordnongens]
