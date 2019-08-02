@@ -126,6 +126,8 @@ class LevelGraph(stgraph):
 
     def __repr__(self):
         return "LevelGraph("+self.input_as_string()+")"
+    def __hash__(self):
+        return hash(repr(self))
     def __str__(self):
         return ("LevelGraph " + repr(self.genera)+ ' ' + repr(self.legs) + ' '
                 + repr(self.edges) + ' ' + repr(self.poleorders) + ' '
