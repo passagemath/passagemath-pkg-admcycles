@@ -1,7 +1,11 @@
 from admcycles import *
 from admcycles.diffstrata import *
 from sage.graphs.graph import Graph
+from sage.graphs.generators.basic import CompleteBipartiteGraph
 import itertools
+from sage.combinat.composition import Compositions as sage_part #sage documentation says this is better than OrderedPartitions, no idea why....
+# from sage.combinat.partition import Partitions 
+from sympy.utilities.iterables import partitions, permutations, multiset_partitions
 
 def SageGraph(gr):
     # converts stgraph gr in Sage graph
@@ -69,3 +73,297 @@ def bics_on_bipgr(gr,vertup,vertdown,orderdict):
     
 def new_list_strata(g,n,r):
     return [lis[0] for lis in admcycles.admcycles.degeneration_graph(g,n,r)[0][r] ]
+
+def bic_alt(sig):
+    """
+    Construct all non-horizontal divisors in the stratum sig.
+
+    TODO: Check stability!
+
+    TODO: At the moment it seems to find everyone at least twice!
+    """
+    zeros = [i+1 for i,a in enumerate(sig) if a > 0] # for keeping track of the numbered half-edges, we remember the index
+    z = len(zeros)
+    poles = [i+1 for i,a in enumerate(sig) if a < 0]
+    p = len(poles)
+    marked_points = [i+1 for i,a in enumerate(sig) if a == 0]
+    g = (sum(sig) + 2)/2
+    orders = {i+1 : ord for i,ord in enumerate(sig)}
+
+    n = len(sig) 
+
+    # As every g=0 top component needs at least one pole, the bottom max depends on this:
+    if p > 0:
+        g_bot_max = g
+        g_top_min = 0
+    else:
+        g_bot_max = g - 1
+        g_top_min = 1
+    
+    found = set()
+
+    for bot_comp_len in range(1,z+1):
+        # every component on bottom level needs at least one zero
+        # Therefore, we split the zeros into top and bottom and distribute these:
+        for parts in itertools.chain(multiset_partitions(zeros,2), iter([[zeros,[]]])):
+            for i in [0,1]:
+                if len(parts[i]) >= bot_comp_len:
+                    bottom_zeros = parts[i]
+                    top_zeros = parts[1-i]
+                else:
+                    next
+                for distr_bot_zeros in _distribute_fully(bottom_zeros,bot_comp_len):
+                    # partition genus into top, bottom and graph:
+                    for total_g_bot in range(g_bot_max+1):
+                        for total_g_top in range(g_top_min, g - total_g_bot + 1):
+                            total_g_graph = g - total_g_bot - total_g_top
+                            # partition bottom genus into components
+                            for distr_bot_g in _distribute_part_ordered(total_g_bot,bot_comp_len):
+                                # first test:
+                                # orders on each component must add up to 2g-2, from now on only poles get
+                                # added and we need at least one edge going up (adding at least a pole of order 2)
+                                # So if sum(zeros) < 2g, we're screwed
+                                if not all(sum(orders[bz] for bz in distr_bot_zeros[c]) 
+                                            >= 2*distr_bot_g[c] for c in range(bot_comp_len)):
+                                    next
+                                # start distributing poles, first between top and bottom:
+                                for pole_parts in itertools.chain(multiset_partitions(poles,2), iter([[poles,[]]])):
+                                    for ip in [0,1]:
+                                        bottom_poles = pole_parts[ip]
+                                        top_poles = pole_parts[1-ip]
+                                        # poles on top necessary for g=0 components
+                                        if total_g_top == 0 and len(top_poles) == 0:
+                                            next
+                                        # poles are optional (i.e. not every vertex needs a pole)
+                                        for distr_bot_poles in _distribute_points(bottom_poles,bot_comp_len):
+                                            # we save the "space" left to distribute among poles from half-edges:
+                                            spaces_bot = [(-sum(orders[tz] for tz in distr_bot_zeros[c]) 
+                                                        - sum(orders[tp] for tp in distr_bot_poles[c]) 
+                                                                + 2*distr_bot_g[c] - 2) for c in range(bot_comp_len)]
+                                            # retest: each space must be at least -2
+                                            if not all(s <= -2 for s in spaces_bot):
+                                                next
+                                            # iterate over top components
+                                            for top_comp_len in range(1,total_g_top+len(top_poles)+1):
+                                                # now we know all vertices and the genus distribution, we know the number of edges:
+                                                num_of_edges = top_comp_len + bot_comp_len + total_g_graph - 1
+                                                # "global" condition on bottom: 
+                                                # for each edge there will be at least another pole of order 2
+                                                if (sum(sum(orders[bz] for bz in distr_bot_zeros[c]) 
+                                                        + sum(orders[bp] for bp in distr_bot_poles[c]) 
+                                                            for c in range(bot_comp_len))
+                                                        - 2*num_of_edges >= 2*total_g_bot - 2*bot_comp_len):
+                                                    next
+                                                # distribute genus and poles
+                                                for distr_top_g in _distribute_part_ordered(total_g_top,top_comp_len):
+                                                    for distr_top_poles in _distribute_points(top_poles,top_comp_len):
+                                                        # test: if orders add up to more than 2g-2 this won't work
+                                                        # (effectively this should only concern g=0 components here...)
+                                                        if not all(sum(orders[tp] for tp in distr_top_poles[c]) 
+                                                                            <= 2*distr_top_g[c] - 2
+                                                                                    for c in range(top_comp_len)):
+                                                            next
+                                                        # distribute remaining zeros optionally
+                                                        for distr_top_zeros in _distribute_points(top_zeros,top_comp_len):
+                                                            # again, we record the spaces:
+                                                            spaces_top = [-sum(orders[tp] for tp in distr_top_poles[c]) 
+                                                                        - sum(orders[tz] for tz in distr_top_zeros[c])
+                                                                                 + 2*distr_top_g[c] - 2
+                                                                                        for c in range(top_comp_len)]
+                                                            # retest:
+                                                            if not all(s >= 0 for s in spaces_top):
+                                                                next
+                                                            # We distribute the edges together with their prongs/poleorders
+                                                            # before we check for connectednes
+                                                            # We start on bottom level, because there each half-edge
+                                                            # comes with a mandatory pole:
+                                                            for half_edges_bot, orders_he in _place_legs_on_bot(spaces_bot, num_of_edges, n+num_of_edges):
+                                                                # note for the numbering of half-edges:
+                                                                # * the HE on bot are numbered n+num_of_edges+1,...,n+2*num_of_edges
+                                                                # * the HE on top are numbered the same for now, i.e. edges are (l,l) ,
+                                                                #   (and will be renumbered n+1,...,n+num_of_edges in a moment)
+                                                                for half_edges_top in _place_legs_on_top(spaces_top,orders_he):
+                                                                    # check if graph is connected!
+                                                                    # We create the associated sage graph
+                                                                    # this doesn't have multiple edges, but we only
+                                                                    # care about connectedness
+                                                                    # For this, we build a dictionary {leg: comp bottom}
+                                                                    edge_dict = {}
+                                                                    for j, c in enumerate(half_edges_bot):
+                                                                        for l in c:
+                                                                            # note that the vertices of G will be numbered
+                                                                            # 0,...,top_comp_len+bot_comp_len-1
+                                                                            # so the bot components are numbered by their index
+                                                                            # offset by top_comp_len
+                                                                            edge_dict[l] = j + top_comp_len
+                                                                            # add in the orders for top edges (note the offset)
+                                                                            orders_he[l-num_of_edges] = -2 - orders_he[l]
+                                                                    G = Graph([(l,edge_dict[l]) for c in half_edges_top
+                                                                                                        for l in c])
+                                                                    if not G.is_connected():
+                                                                        next
+                                                                    # TODO: Distribute order 0 marked points
+                                                                    # combine nested lists of legs:
+                                                                    legs = ([distr_top_zeros[c] + distr_top_poles[c]
+                                                                                # renumber top HE
+                                                                                + [l-num_of_edges for l in half_edges_top[c]]
+                                                                                for c in range(top_comp_len)] # top component
+                                                                            + [distr_bot_zeros[c] + distr_bot_poles[c]
+                                                                                + half_edges_bot[c]
+                                                                                for c in range(bot_comp_len)] # bot component
+                                                                        )
+                                                                    lg_data = (distr_top_g+distr_bot_g,# genera
+                                                                        legs, 
+                                                                        [(l,l+num_of_edges) for l in range(n+1,n+num_of_edges+1)],
+                                                                        _merge_dicts(orders,orders_he), # orders as dict
+                                                                        [0]*top_comp_len + [-1]*bot_comp_len, # levels
+                                                                        True
+                                                                    )
+                                                                    LG = LevelGraph(*lg_data)
+                                                                    if LG.checkadmissible(True):
+                                                                        if LG.is_legal(True):
+                                                                            found = found.union({LG}) # set for now
+                                                                    # else:
+                                                                        # print("Not admissible(!): ", LG)
+    return found
+
+def _merge_dicts(x,y):
+    z = x.copy()
+    z.update(y)
+    return z
+
+def _place_legs_on_bot(space,num_of_points,start):
+    ## iterator distributing n legs with pole orders on (bottom) components according to space (each pole order is at least -2)
+    ## here space is a list of 2g-2-stuff we already placed on each bottom component
+    ## return a pair (pointlist,orderdict) where
+    ## * pointlist is a nested list of points (numbered start+1,...,n)
+    ## * orderdict is a dictionary leg number : order
+    legal_splits = []
+    distr = [] # list to hold the current distribution
+    def split(n):
+        ## distribute n points onto space and add to distr
+        # note that space and distr are accessed from back to front...
+        if n==0:
+            # done
+            # correct signs and reverse order
+            legal_splits.append([[-a for a in c] for c in reversed(distr)])
+            return
+        else:
+            if not space: # check if empty
+                return
+            current = space.pop()
+            remaining_comp = len(space)
+            # there is a sign issue here: partitions are of positive integers, our pole orders are negative
+            # each leg has pole order at least 2, so we only list these partitions
+            # moreover, we may place at most n-remaining_comp points on this component
+            possibilities = sage_part(-current,min_part=2,max_length=n-remaining_comp).list()
+            if possibilities: # check if non-empty
+                for possibility in possibilities:
+                    distr.append(possibility)
+                    # recursion
+                    split(n-len(possibility))
+                    # undo damage
+                    distr.pop()
+            space.append(current)
+    # generate splits:
+    split(num_of_points)
+    # we now convert the generated lists (of pole orders) into the format: nested list of numbered legs
+    # Note: 
+    # * the legs are numbered starting from start+1 to start+num_of_points+1
+    # * the orders are saved in the list of dictionaries edge_orders_bot
+    for dist in legal_splits:
+        order_dic = {} 
+        p = start + 1
+        for c in range(len(dist)):
+            for a in range(len(dist[c])):
+                order_dic[p] = dist[c][a]
+                dist[c][a] = p
+                p += 1
+        yield (dist, order_dic)
+
+def _place_legs_on_top(space,orders_bot):
+    ## iterator distributing n legs with zero orders (determined by their friends on the bottom component)
+    ## onto the top components according to space
+    ## here space is a list of 2g-2-stuff we already placed on each top component
+    ## return a pointlist (numbered according to keys of orders_bot for now...)
+    legal_splits = []
+    distr = [[] for _ in space] # list to hold current distribution
+    # we sort the points by order, as the ones with the highest order are the hardest to place
+    # note that this is actually reverse sorted, as the top order is -2-bottom order, but this 
+    # is good, as we want to manipulate the list from the end
+    ordered_keys = [k for k,v in sorted(orders_bot.iteritems(), key=lambda o: o[1])]
+    def splits(keys):
+        # distribute the points (keys) onto spaces
+        if not keys:
+            # done if we hit all components and all spaces are 0
+            if all(distr) and all(s == 0 for s in space):
+                # reverse order
+                legal_splits.append([[a for a in c] for c in reversed(distr)])
+            return
+        else:
+            # check if there are enough points left
+            remaining_comp = len([hit for hit in distr if not hit]) # components that don't have a point yet
+            if remaining_comp > len(keys):
+                return
+            current = keys.pop()
+            current_order = -2 - orders_bot[current]
+            # try to place current on all components
+            for i in range(len(space)):
+                if space[i] >= current_order:
+                    space[i] -= current_order
+                    distr[i].append(current)
+                    splits(keys) # recursion
+                    # undo changes:
+                    space[i] += current_order
+                    distr[i].pop()
+            keys.append(current)
+    # generate splits:
+    splits(ordered_keys)
+    return legal_splits
+
+def _distribute_fully(points,n):
+    ## iterator distributing list of points onto n components, where each component gets at least one point
+    ## return a nested list of points
+    # we need to consider all permutations of points
+    for permuted_points in set(permutations(points)):
+        # generate partitions into n subsets of permuted_points:
+        for part in multiset_partitions(list(permuted_points), n):
+            yield part
+
+def _b_ary_gen(x,b,n):
+    ## generator for reverse b-ary integers x of length n
+    for _ in itertools.repeat(None,n):
+        r = x % b
+        x = (x-r)/b
+        yield r
+
+def _distribute_points(points,n):
+    ## iterator distributing list of points onto n components (some might not receive any)
+    ## return a nested list of points
+    l = len(points)
+    # n^l possibilities:
+    for i in range(n**l):
+        point_list = [[] for j in range(n)]
+        # n-ary representation of i tells us where the points should go
+        for pos,d in enumerate(_b_ary_gen(i,n,l)):
+            point_list[d].append(points[pos])
+        yield point_list
+
+def _distribute_part_ordered(g,n):
+    ## iterator of partitions (g_1,...,g_k) of g of length k <= n distributed onto n points
+    ## return a list of length n (that sums to g)
+    if n < g:
+        maxi = n
+    else:
+        maxi = None
+    for part_dict in partitions(g,m=maxi):
+        # partitions are dictionaries {g_i : multiplicity}
+        part = []
+        for k in part_dict.keys():
+            part += [k]*part_dict[k]
+        # fill up with zeros:
+        part += (n-len(part))*[0]
+        yield part
+        # we do not have to permute if everything else is permuted....
+        # for perm_part in set(permutations(part)):
+        #     yield perm_part
