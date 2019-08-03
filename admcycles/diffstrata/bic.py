@@ -79,16 +79,13 @@ def new_list_strata(g,n,r):
 def bic_alt(sig):
     """
     Construct all non-horizontal divisors in the stratum sig.
-
-    TODO: Check stability!
-
-    TODO: At the moment it seems to find everyone at least twice!
     """
     zeros = [i+1 for i,a in enumerate(sig) if a > 0] # for keeping track of the numbered half-edges, we remember the index
     z = len(zeros)
     poles = [i+1 for i,a in enumerate(sig) if a < 0]
     p = len(poles)
     marked_points = [i+1 for i,a in enumerate(sig) if a == 0]
+    mp = len(marked_points)
     g = (sum(sig) + 2)/2
     orders = {i+1 : ord for i,ord in enumerate(sig)}
 
@@ -104,20 +101,26 @@ def bic_alt(sig):
         g_top_min = 1
         pole_ind = [0] # poles don't need to be distributed...
     
-    # found = set()
     found = []
 
-    for bot_comp_len in range(1,z+1):
-        # every component on bottom level needs at least one zero
+    for bot_comp_len in range(1,z+mp+1):
+        # every component on bottom level needs at least one zero or two marked points 
+        # (in case it's genus 0 and has only one edge with a double pole going up...)
         # Therefore, we split the zeros into top and bottom and distribute these:
         for parts in itertools.chain(multiset_partitions(zeros,2), iter([[zeros,[]]])):
             for i in [0,1]:
-                if len(parts[i]) >= bot_comp_len:
+                if mp > 0 or len(parts[i]) >= bot_comp_len:
                     bottom_zeros = parts[i]
                     top_zeros = parts[1-i]
                 else:
                     continue
-                for distr_bot_zeros in _distribute_fully(bottom_zeros,bot_comp_len):
+                # if there are no marked points, every component needs a zero
+                # otherwise we are more flexible (this could be improved, but is good enoug for now)
+                if mp == 0:
+                    bot_zero_gen = _distribute_fully(bottom_zeros,bot_comp_len)
+                else:
+                    bot_zero_gen = _distribute_points(bottom_zeros,bot_comp_len)
+                for distr_bot_zeros in bot_zero_gen:
                     # partition genus into top, bottom and graph:
                     for total_g_bot in range(g_bot_max+1):
                         for total_g_top in range(g_top_min, g - total_g_bot + 1):
@@ -205,36 +208,39 @@ def bic_alt(sig):
                                                                             orders_he[l-num_of_edges] = -2 - orders_he[l]
                                                                     G = Graph([(j,edge_dict[l]) for j,c in enumerate(half_edges_top)
                                                                                                         for l in c], multiedges=False)
-                                                                    if not G.is_connected(): # This does not seem to work!!!!
+                                                                    if not G.is_connected():
                                                                         continue
-                                                                    # TODO: Distribute order 0 marked points
-                                                                    # combine nested lists of legs:
-                                                                    legs = ([distr_top_zeros[c] + distr_top_poles[c]
-                                                                                # renumber top HE
-                                                                                + [l-num_of_edges for l in half_edges_top[c]]
-                                                                                for c in range(top_comp_len)] # top component
-                                                                            + [distr_bot_zeros[c] + distr_bot_poles[c]
-                                                                                + half_edges_bot[c]
-                                                                                for c in range(bot_comp_len)] # bot component
-                                                                        )
                                                                     genera = distr_top_g+distr_bot_g
-                                                                    # check stability:
-                                                                    if any(len(ls) < 3 for c,ls in enumerate(legs) 
-                                                                                            if genera[c] == 0):
-                                                                        continue
-                                                                    lg_data = (genera, legs, 
-                                                                        [(l,l+num_of_edges) for l in range(n+1,n+num_of_edges+1)],
-                                                                        _merge_dicts(orders,orders_he), # orders as dict
-                                                                        [0]*top_comp_len + [-1]*bot_comp_len, # levels
-                                                                        # True # quiet
-                                                                    )
-                                                                    LG = LevelGraph(*lg_data)
-                                                                    if LG.checkadmissible(quiet=True):
-                                                                        if LG.is_legal(quiet=True):
-                                                                            # found = found.union({LG}) # set for now
-                                                                            found.append(LG)
-                                                                    else:
-                                                                        print("Not admissible(!): ", LG)
+                                                                    # Distribute order 0 marked points
+                                                                    for distr_mp in _distribute_points(marked_points,len(genera)):
+                                                                        # combine nested lists of legs:
+                                                                        legs = ([distr_top_zeros[c] + distr_top_poles[c]
+                                                                                    + distr_mp[c]
+                                                                                    # renumber top HE
+                                                                                    + [l-num_of_edges for l in half_edges_top[c]]
+                                                                                    for c in range(top_comp_len)] # top component
+                                                                                + [distr_bot_zeros[c] + distr_bot_poles[c]
+                                                                                    + distr_mp[c+top_comp_len] # offset
+                                                                                    + half_edges_bot[c]
+                                                                                    for c in range(bot_comp_len)] # bot component
+                                                                            )
+                                                                        # check stability:
+                                                                        if any(len(ls) < 3 for c,ls in enumerate(legs) 
+                                                                                                if genera[c] == 0):
+                                                                            continue
+                                                                        lg_data = (genera, legs, 
+                                                                            [(l,l+num_of_edges) for l in range(n+1,n+num_of_edges+1)],
+                                                                            _merge_dicts(orders,orders_he), # orders as dict
+                                                                            [0]*top_comp_len + [-1]*bot_comp_len, # levels
+                                                                            # True # quiet
+                                                                        )
+                                                                        LG = LevelGraph(*lg_data)
+                                                                        if LG.checkadmissible(quiet=True):
+                                                                            if LG.is_legal(quiet=True):
+                                                                                found.append(LG)
+                                                                        else:
+                                                                            # this should not happen!
+                                                                            print("Not admissible(!): ", LG)
     found = list(set(found)) # remove duplicates
     return isom_rep(found) # remove duplicates up to iso
 
@@ -387,3 +393,12 @@ def isom_rep(L):
         if all(not g.is_isomorphic(h) for h in dist_list):
             dist_list.append(g)
     return dist_list
+
+def comp_list(L,H):
+    r"""
+    Compare two lists of LevelGraphs (up to isomorphism).
+
+    Returns a tuple: (list L\H, list H\L)
+    """
+    return ([g for g in L if not any(g.is_isomorphic(h) for h in H)],
+            [g for g in H if not any(g.is_isomorphic(h) for h in L)])
