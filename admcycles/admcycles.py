@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from __future__ import absolute_import, print_function
 from six.moves import range
+from sage.misc.cachefunc import cached_function
 
 import itertools
 from copy import copy, deepcopy
@@ -15,6 +16,7 @@ from sage.functions.other import floor, ceil, binomial
 from sage.arith.all import factorial, bernoulli, gcd, lcm
 from sage.misc.misc_c import prod
 from sage.graphs.graph import Graph
+import pickle
 
 _sage_const_3 = Integer(3); _sage_const_2 = Integer(2); _sage_const_1 = Integer(1); _sage_const_0 = Integer(0); _sage_const_10 = Integer(10); _sage_const_5 = Integer(5); _sage_const_4 = Integer(4); _sage_const_11 = Integer(11); _sage_const_0p2 = RealNumber('0.2'); _sage_const_0p4 = RealNumber('0.4'); _sage_const_0p7 = RealNumber('0.7'); _sage_const_20 = Integer(20); _sage_const_19 = Integer(19)
 
@@ -36,7 +38,6 @@ from sage.plot.bezier_path import bezier_path
 from sage.plot.line import line
 from sage.plot.circle import circle
 
-cache_dict = {}
 initialized = True
 g=_sage_const_0
 n=_sage_const_3
@@ -51,13 +52,6 @@ def reset_g_n(gloc, nloc):
     n = nloc
 
 Hdatabase={}
-
-def capply(f,*args):
-  global cache_dict
-  key = (f.__name__,args)
-  if key not in cache_dict:
-    cache_dict[key] = f(*args) #apply(f,args)
-  return cache_dict[key]
 
 #computes union of dictionaries
 def dicunion(*dicts):
@@ -79,626 +73,8 @@ def dicunion(*dicts):
 #  by an edge with a self-loop at the genus 3 vertex.
 #     sage: stgraph([3,5],[[1,3,5],[2]],[(1,2),(3,5)])
 #     [3, 5] [[1, 3, 5], [2]] [(1, 2), (3, 5)]
-
-
-class stgraph:
-  r"""
-  Create a stable graph.
-
-  Represents a stable graph by a list of genera of its vertices,
-  a list of legs at each vertex and a list of pairs of legs forming edges.
-
-  INPUT:
-
-  genera : list
-     List of genera of the vertices of length m.
-  legs : list
-     List of length m, where ith entry is list of legs attached to vertex i.
-     By convention, legs are unique positive integers.
-  edges : list
-     List of edges of the graph. Each edge is a 2-tuple of legs.
-
-  EXAMPLES:
-
-  Creating a stable graph with two vertices of genera 3,5 joined by an edge with a self-loop at the genus 3 vertex::
-
-    sage: from admcycles import *
-    sage: stgraph([3,5],[[1,3,5],[2]],[(1,2),(3,5)])
-    [3, 5] [[1, 3, 5], [2]] [(1, 2), (3, 5)]
-
-  It is also possible to create graphs which are not neccesarily stable::
-
-    sage: stgraph([1,0],[[1],[2,3]],[(1,2)])
-    [1, 0] [[1], [2, 3]] [(1, 2)]
-
-  ::
-
-    sage: stgraph([0],[[1]],[])
-    [0] [[1]] []
-  """
-  def __init__(self,genera,legs,edges):
-    self.genera=genera
-    self.legs=legs
-    self.edges=edges
-    self.maxleg=max([max(j+[_sage_const_0 ]) for j in self.legs]) #highest leg-label that occurs
-
-  def __eq__(self,other):
-    if not isinstance(other,stgraph):
-      return False
-    return (self.genera==other.genera) and (self.legs == other.legs) and (self.edges==other.edges)
-
-  def g(self):
-    r"""
-    Returns the genus of the stable graph.
-
-    EXAMPLES::
-
-      sage: from admcycles import *
-      sage: G=stgraph([1,2],[[1,2],[3,4]],[(1,3),(2,4)]);G.g()
-      4
-    """
-    return sum(self.genera)+len(self.edges)-len(self.genera)+_sage_const_1
-
-  def n(self):
-    r"""
-    Return the number of legs of the stable graph.
-
-    EXAMPLES::
-
-      sage: from admcycles import *
-      sage: G=stgraph([1,2],[[1,2],[3,4,5,6]],[(1,3),(2,4)]);G.n()
-      2
-    """
-    return len(self.list_markings())
-
-  def _graph_(self):
-    r"""Return Sage graph object encoding the stable graph.
-    This inserts a vertex with label (i,j) in the middle of the edge (i,j).
-    Also inserts a vertex with label ('L',i) at the end of each leg l.
-
-    EXAMPLES::
-      sage: from admcycles import *
-      sage: Gr=stgraph([3,5],[[1,3,5,7],[2]],[(1,2),(3,5)])
-      sage: SageGr=Gr._graph_()
-    """
-    G = Graph(multiedges=True)
-    for i, j in  self.edges:
-        G.add_vertex((i, j))
-        G.add_edge((i, j), self.vertex(i))
-        G.add_edge((i, j), self.vertex(j))
-    for i in self.list_markings():
-        G.add_edge(('L', i), self.vertex(i))
-    return G
-
-
-  def numvert(self):
-    return len(self.genera)
-
-  # returns dimension of moduli space at vertex v; if v==None, return dimension of entire stratum for self
-  def dim(self,v=None):
-    """Return dimension of moduli space at vertex v.
-    If v=None, return dimension of entire stratum parametrized by graph.
-    """
-    if v==None:
-      return sum([self.dim(v) for v in range(len(self.genera))])
-    return _sage_const_3 *self.genera[v]-_sage_const_3 +len(self.legs[v])
-
-  # returns a graph-invariant in form of a tuple of integers or tuples
-  # at the moment this assumes that we only compare stgraphs with same total g and set of markings
-  # currently returns sorted list of (genus,degree) for vertices
-  # IDEAS:
-  #  * number of self-loops for each vertex
-  def invariant(self):
-    return tuple(sorted([(self.genera[v], len(self.legs[v]),tuple(sorted(self.list_markings(v)))) for v in range(len(self.genera))]))
-
-  # makes sure edges are in correct form and markings, maxleg is fine
-  def tidy_up(self):
-    for e in range(len(self.edges)):
-      if self.edges[e][_sage_const_0 ]>self.edges[e][_sage_const_1 ]:
-        self.edges[e]=(self.edges[e][_sage_const_1 ],self.edges[e][_sage_const_0 ])
-    #TODO: sorting edges ascendingly
-    self.maxleg=max([max(j+[_sage_const_0 ]) for j in self.legs])
-
-  # returns vertex number of leg l
-  def vertex(self,l):
-    for v in range(len(self.legs)):
-      if l in self.legs[v]:
-        return v
-    return -_sage_const_1  #self does not have leg l
-
-  # returns the list of markings (non-edge legs) of self at vertex v
-  def list_markings(self,v=None):
-    r"""
-    Return the list of markings (non-edge legs) of self at vertex v.
-
-    EXAMPLES::
-
-      sage: from admcycles import *
-
-      sage: gam = stgraph([3,5],[[1,3,7],[2,4]],[(1,2)])
-      sage: gam.list_markings(0)
-      (3, 7)
-      sage: gam.list_markings()
-      (3, 7, 4)
-    """
-    if v==None:
-      return tuple([j for v in range(len(self.genera)) for j in self.list_markings(v) ])
-    s=set(self.legs[v])
-    for e in self.edges:
-      s-=set(e)
-    return tuple(s)
-
-  # returns list containing all legs
-  def leglist(self):
-    l=[]
-    for j in self.legs:
-      l+=j
-    return l
-
-  # returns tuple containing all half-edges, i.e. legs belonging to an edge
-  def halfedges(self):
-    s=()
-    for e in self.edges:
-      s=s+e
-    return s
-
-  # returns the list [(l1,k1),(l2,k2), ...] of edges from i to j, where l1 in i, l2 in j; for i==j return each edge only once
-  def edges_between(self,i,j):
-    if i == j:
-      return [e for e in self.edges if (e[_sage_const_0 ] in self.legs[i] and e[_sage_const_1 ] in self.legs[j] ) ]
-    else:
-      return [e for e in self.edges if (e[_sage_const_0 ] in self.legs[i] and e[_sage_const_1 ] in self.legs[j] ) ]+ [(e[_sage_const_1 ],e[_sage_const_0 ]) for e in self.edges if (e[_sage_const_0 ] in self.legs[j] and e[_sage_const_1 ] in self.legs[i] ) ]
-
-  # erase all legs in the list markings, do not check if this gives well-defined graph
-  def forget_markings(self,markings):
-    for m in markings:
-      self.legs[self.vertex(m)].remove(m)
-    return self
-
-  # returns l' if l and l' form an edge, otherwise returns l
-  def leginversion(self,l):
-    for e in self.edges:
-      if e[_sage_const_0 ]==l:
-        return e[_sage_const_1 ]
-      if e[_sage_const_1 ]==l:
-        return e[_sage_const_0 ]
-    return l
-
-  # stabilizes stgraph self (all vertices with genus 0 have at least three markings) and returns (dicv,dicl,dich), with
-  #   * dicv a dictionary sending new vertex numbers to the corresponding old vertex numbers
-  #   * dicl a dictionary sending new marking names to the label of the last half-edge that they replaced during the stabilization
-  #     this happens for instance if a g=0 vertex with marking m and half-edge l (belonging to edge (l,l')) is stabilized: l' is replaced by m, so dicl[m]=l'
-  #   * dich a dictionary sending half-edges that vanished in the stabilization process to the last half-edge that replaced them
-  #     this happens if a g=0 vertex with two half-edges a,b (whose corresponding half-edges are c,d) is stabilized: we obtain an edge (c,d) and a -> d, b -> d
-  # we assume here that a stabilization exists (all connected components have 2g-2+n>0)
-  def stabilize(self):
-    markings=self.list_markings()
-    stable=False
-    verteximages=list(range(len(self.genera)))
-    dicl={}
-    dich={}
-    while not stable:
-      numvert=len(self.genera)
-      count=_sage_const_0
-      stable=True
-      while count<numvert:
-        if self.genera[count]==_sage_const_0  and len(self.legs[count])==_sage_const_1 :
-          stable=False
-          e0=self.legs[count][_sage_const_0 ]
-          e1=self.leginversion(e0)
-          v1=self.vertex(e1)
-          self.genera.pop(count)
-          verteximages.pop(count)
-          numvert-=_sage_const_1
-          self.legs[v1].remove(e1)
-          self.legs.pop(count)
-          try:
-            self.edges.remove((e0,e1))
-          except:
-            self.edges.remove((e1,e0))
-        elif self.genera[count]==_sage_const_0  and len(self.legs[count])==_sage_const_2 :
-          stable=False
-          e0=self.legs[count][_sage_const_0 ]
-          e1=self.legs[count][_sage_const_1 ]
-
-          if e1 in markings:
-            swap=e0
-            e0=e1
-            e1=swap
-
-          e1prime=self.leginversion(e1)
-          v1=self.vertex(e1prime)
-          self.genera.pop(count)
-          verteximages.pop(count)
-          numvert-=_sage_const_1
-
-          if e0 in markings:
-            dicl[e0]=e1prime
-            self.legs[v1].remove(e1prime)
-            self.legs[v1].append(e0)
-            self.legs.pop(count)
-            try:
-              self.edges.remove((e1,e1prime))
-            except:
-              self.edges.remove((e1prime,e1))
-          else:
-            e0prime=self.leginversion(e0)
-            v0=self.vertex(e0prime)
-            self.legs.pop(count)
-            try:
-              self.edges.remove((e0,e0prime))
-            except:
-              self.edges.remove((e0prime,e0))
-            try:
-              self.edges.remove((e1,e1prime))
-            except:
-              self.edges.remove((e1prime,e1))
-            self.edges.append((e0prime,e1prime))
-
-            #update dich
-            dich[e0]=e1prime
-            dich[e1]=e0prime
-            dich.update({h:e1prime for h in dich if dich[h]==e0})
-            dich.update({h:e0prime for h in dich if dich[h]==e1})
-        else:
-          count+=_sage_const_1
-    return ({i:verteximages[i] for i in range(len(verteximages))},dicl,dich)
-
-
-
-
-
-  # return list of all possible degenerations of the graph G by adding an edge at v or splitting it into two vertices connected by an edge
-  # the new edge always comes last in the list of edges
-  # if v==None, return all degenerations at all vertices
-  def degenerations(self,v=None):
-    if v==None:
-      return [j for v in range(len(self.genera)) for j in self.degenerations(v) ]
-    delist=[] # list of degenerated graphs
-
-    g=self.genera[v]
-    l=len(self.legs[v])
-
-    # for positive genus: add loop to v and decrease genus
-    if g>_sage_const_0 :
-      G=deepcopy(self)
-      G.degenerate_nonsep(v)
-      delist.append(G)
-
-    # now all graphs with separating edge : separate in (g1,M) and (g-g1,legs[v]-M), take note of symmetry and stability
-    for g1 in range(floor(g/_sage_const_2 )+_sage_const_1 ):
-      for M in Subsets(set(self.legs[v])):
-        if (g1==_sage_const_0  and len(M)<_sage_const_2 ) or (g-g1==_sage_const_0  and l-len(M)<_sage_const_2 ) or (g1==g/_sage_const_2  and l>_sage_const_0  and (not self.legs[v][_sage_const_0 ] in M) ):
-          continue
-        G=deepcopy(self)
-        G.degenerate_sep(v,g1,M)
-        delist.append(G)
-    return delist
-
-  # creates two new leg-indices that can be used to create an edge
-  def newleg(self):
-    self.maxleg+=_sage_const_2
-    return (self.maxleg-_sage_const_1 ,self.maxleg)
-
-  # renames legs according to dictionary di, all other leg labels are shifted by shift (useful to keep half-edge labels separate from legs)
-  # TODO: no check that this renaming is legal, i.e. produces well-defined graph
-  def rename_legs(self,di,shift=_sage_const_0 ):
-    for v in self.legs:
-      for j in range(len(v)):
-        v[j]=di.get(v[j],v[j]+shift)  #replace v[j] by di[v[j]] if v[j] in di and leave at v[j] otherwise
-    for e in range(len(self.edges)):
-      self.edges[e]=(di.get(self.edges[e][_sage_const_0 ],self.edges[e][_sage_const_0 ]+shift) ,di.get(self.edges[e][_sage_const_1 ],self.edges[e][_sage_const_1 ]+shift))
-    self.tidy_up()
-
-  # degenerate vertex v into two vertices with genera g1 and g(v)-g1 and legs M and complement
-  # add new edge (e[0],e[1]) such that e[0] is in new vertex v, e[1] in last vertex, which is added
-  def degenerate_sep(self,v,g1,M):
-    g=self.genera[v]
-    oldleg=self.legs[v]
-    e=self.newleg()
-
-    self.genera[v]=g1
-    self.genera+=[g-g1]
-    self.legs[v]=list(M)+[e[_sage_const_0 ]]
-    self.legs+=[list(set(oldleg)-set(M))+[e[_sage_const_1 ]]]
-    self.edges+=[e]
-
-  def degenerate_nonsep(self,v):
-    e=self.newleg()
-    self.genera[v]-=_sage_const_1
-    self.legs[v]+=[e[_sage_const_0 ],e[_sage_const_1 ]]
-    self.edges+=[e]
-
-  # contracts the edge e=(e0,e1) and returns the contracted graph
-  # if adddata=True, instead returns a tuple (gammatild,av,edgegraph,vnum) giving
-  #  * the contracted graph gammatild
-  #  * the number av of the vertex in gammatild on which previously the edge e had been attached
-  #  * the graph edgegraph induced in self by the edge e (1-edge graph, all legs at the ends of this edge are considered as markings)
-  #  * the numbers vnum (one or two) of the vertices to which e was attached (in the order in which they appear in edgegraph)
-  #  * a surjective dictionary diccv sending old vertex numbers to new vertex numbers
-  def contract_edge(self,e,adddata=False):
-    v0=self.vertex(e[_sage_const_0 ])
-    v1=self.vertex(e[_sage_const_1 ])
-    newgraph=deepcopy(self)
-
-    if v0==v1:  # contracting a loop
-      newgraph.genera[v0]+=_sage_const_1
-      newgraph.legs[v0].remove(e[_sage_const_0 ])
-      newgraph.legs[v0].remove(e[_sage_const_1 ])
-      newgraph.edges.remove(e)
-
-      if adddata:
-        return (newgraph,v0,stgraph([self.genera[v0]],[deepcopy(self.legs[v0])],[deepcopy(e)]),[v0],{v:v for v in range(len(self.genera))})
-      else:
-        return newgraph
-    else:  # contracting an edge between different vertices
-      if v0>v1:
-        swap=v0
-        v0=v1
-        v1=swap
-      g1=newgraph.genera.pop(v1)
-      newgraph.genera[v0]+=g1
-      l1=newgraph.legs.pop(v1)
-      newgraph.legs[v0]+=l1
-      newgraph.legs[v0].remove(e[_sage_const_0 ])
-      newgraph.legs[v0].remove(e[_sage_const_1 ])
-      newgraph.edges.remove(e)
-
-      if adddata:
-        diccv={v:v for v in range(v1)}
-        diccv[v1]=v0
-        diccv.update({v:v-_sage_const_1  for v in range(v1+_sage_const_1 ,len(self.genera)+_sage_const_1 )})
-        return (newgraph, v0, stgraph([self.genera[v0],g1],[deepcopy(self.legs[v0]),deepcopy(self.legs[v1])],[e]), [v0,v1],diccv)
-      else:
-        return newgraph
-
-
-  # glues the stgraph Gr at the vertex i of a Gstgraph self
-  # optional arguments: if divGr/dil are given they are supposed to be a dictionary, which will be cleared and updated with the renaming-convention to pass from leg/vertex-names in Gr to leg/vertex-names in the glued graph
-  # similarly, divs will be a dictionary assigning vertex numbers in the old self the corresponding number in the new self
-  # necessary condition:
-  #   * every leg of i is also a leg in Gr
-  # every leg of Gr that is not a leg of i in self gets a new name
-  def glue_vertex(self,i,Gr,divGr={},divs={},dil={}):
-    divGr.clear()
-    divs.clear()
-    dil.clear()
-
-    # remove vertex i, legs corresponding to it and all self-edges
-    selfedges_old=self.edges_between(i,i)
-    self.genera.pop(i)
-    legs_old=self.legs.pop(i)
-    for e in selfedges_old:
-      self.edges.remove(e)
-
-    # when gluing in Gr, make sure that new legs corresponding to edges inside Gr
-    # or legs in Gr which are already attached to a vertex different from i in self get a new unique label in the glued graph
-    m=max(self.maxleg,Gr.maxleg)  #largest index used in either graph, new labels m+1, m+2, ...
-
-    Gr_new=deepcopy(Gr) #here legs will be renamed before gluing in
-
-    a=[]
-    for l in Gr.legs:
-      a+=l
-    a=set(a)  # legs of Gr
-
-    b=set(legs_old) # legs of self at vertex i
-
- #   c=[]
- #   for e in Gr.edges:
- #     c+=[e[0],e[1]]
- #   c=set(c) # legs of Gr that are in edge within Gr
-
-    # set of legs of Gr that need to be relabeled: all legs of Gr that are not attached to vertex i in self
-    e=a-b
-
-    for l in e:
-      m+=_sage_const_1
-      dil[l]=m
-
-    Gr_new.rename_legs(dil)
-
-    # vertex dictionaries
-    for j in range(i):
-      divs[j]=j
-    for j in range(i+_sage_const_1 ,len(self.genera)+_sage_const_1 ):
-      divs[j]=j-_sage_const_1
-    for j in range(len(Gr.genera)):
-      divGr[j]=len(self.genera)+j
-
-    self.genera+= Gr_new.genera
-    self.legs+=Gr_new.legs
-    self.edges+=Gr_new.edges
-
-    self.tidy_up()
-
-  # reorders vertices according to tuple given (permutation of range(len(self.genera)))
-  def reorder_vertices(self,vord):
-    new_genera=[self.genera[j] for j in vord]
-    new_legs=[self.legs[j] for j in vord]
-    self.genera=new_genera
-    self.legs=new_legs
-
-  # extracts from self a subgraph induced by the list vertices
-  # if the list outgoing_legs is given, the markings of the subgraph are called 1,2,..,m corresponding to the elements of outgoing_legs
-  # in this case, all edges involving outgoing edges should be cut
-  # returns a triple (Gamma,dicv,dicl), where
-  #   * Gamma is the induced subgraph
-  #   * dicv, dicl are (surjective) dictionaries associating vertex/leg labels in self to the vertex/leg labels in Gamma
-  # if rename=False, do not rename any legs when extracting
-  def extract_subgraph(self,vertices,outgoing_legs=None,rename=True):
-    attachedlegs=set([l for v in vertices for l in self.legs[v]])
-    if outgoing_legs==None:
-      alllegs=copy(attachedlegs)
-      for (e0,e1) in self.edges:
-        if e0 in alllegs and e1 in alllegs:
-          alllegs.remove(e0)
-          alllegs.remove(e1)
-      outgoing_legs=list(alllegs)
-
-    shift = len(outgoing_legs)+_sage_const_1
-    if rename:
-      dicl={outgoing_legs[i]:i+_sage_const_1  for i in range(shift-_sage_const_1 )}
-    else:
-      dicl={l:l for l in self.leglist()}
-
-    genera = [self.genera[v] for v in vertices]
-    legs = [[dicl.setdefault(l,l+shift) for l in self.legs[v]] for v in vertices]
-    edges = [(dicl[e0],dicl[e1]) for (e0,e1) in self.edges if (e0 in attachedlegs and e1 in attachedlegs and (e0 not in outgoing_legs) and (e1 not in outgoing_legs))]
-    dicv={vertices[i]:i for i in range(len(vertices))}
-
-    return (stgraph(genera,legs,edges),dicv,dicl)
-
-  # pulls back the tautclass/decstratum other to self and returns a prodtautclass with gamma=self
-  def boundary_pullback(self,other):
-    if isinstance(other,tautclass):
-      result=prodtautclass(self,[])
-      for t in other.terms:
-        result+=self.boundary_pullback(t)
-      return result
-    if isinstance(other,decstratum):
-      commdeg=common_degenerations(self,other.gamma,modiso=True)
-      result=prodtautclass(self,[])
-
-      for (Gamma,dicv1,dicl1,dicv2,dicl2) in commdeg:
-        numvert=len(Gamma.genera)
-        # first determine edges that are covered by self and other - for excess int. terms
-        legcount={l:_sage_const_0  for l in Gamma.leglist()}
-        for l in dicl1.values():
-          legcount[l]+=_sage_const_1
-        for l in dicl2.values():
-          legcount[l]+=_sage_const_1
-
-        excesspoly=onekppoly(numvert)
-        for e in Gamma.edges:
-          if legcount[e[_sage_const_0 ]]==_sage_const_2 :
-            excesspoly*=( (-_sage_const_1 )*(psicl(e[_sage_const_0 ],numvert)+psicl(e[_sage_const_1 ],numvert)) )
-
-
-        # partition vertices of Gamma according to where they go in self
-        v1preim=[[] for v in range(len(self.genera))]
-        for w in dicv1:
-          v1preim[dicv1[w]].append(w)
-        
-        graphpartition=[Gamma.extract_subgraph(v1preim[v],outgoing_legs=[dicl1[l] for l in self.legs[v]]) for v in range(len(self.genera))]  
-
-        v2preim=[[] for v in range(len(other.gamma.genera))]
-        for w in dicv2:
-          v2preim[dicv2[w]].append(w)
-
-        resultpoly=kppoly([],[])
-        # now the stage is set to go through the polynomial of other term by term, pull them back according to dicv2, dicl2 and also add the excess-intersection terms
-        for (kappa,psi,coeff) in other.poly:
-          # psi-classes are transferred by dicl2, but kappa-classes might be split up if dicv2 has multiple preimages of same vertex
-          # multiply everything together in a kppoly on Gamma, then split up this polynomial according to graphpartition
-          psipolydict={dicl2[l]: psi[l] for l in psi}
-          psipoly=kppoly([([[] for i in range(numvert)],psipolydict)],[_sage_const_1 ])
-
-          kappapoly=prod([prod([sum([kappacl(w,k+_sage_const_1 ,numvert) for w in v2preim[v] ])**kappa[v][k] for k in range(len(kappa[v]))])  for v in range(len(other.gamma.genera))])
-
-
-          resultpoly+=coeff*psipoly*kappapoly
-
-        resultpoly*=excesspoly
-        #TODO: filter for terms that vanish by dimension reasons?
-
-        # now fiddle the terms of resultpoly apart and distribute them to graphpartition
-        for (kappa,psi,coeff) in resultpoly:
-          decstratlist=[]
-          for v in range(len(self.genera)):
-            kappav=[kappa[w] for w in v1preim[v]]
-            psiv={graphpartition[v][_sage_const_2 ][l] : psi[l] for l in graphpartition[v][_sage_const_2 ] if l in psi}
-            decstratlist.append(decstratum(graphpartition[v][_sage_const_0 ],kappa=kappav,psi=psiv))
-          result+=(coeff*prodtautclass(self,[decstratlist]))
-      return result
-
-  # Returns pure boundary stratum associated to self; note: does not divide by automorphisms!
-  def to_tautclass(self):
-    return tautclass([decstratum(deepcopy(self))])
-
-
-  def plot(self):
-    show(self.plot_obj(),axes=False)
-
-  # returns a graphics object in which the self is plotted
-  def plot_obj(self,vord=None,vpos=None,eheight=None):
-    # some parameters
-    mark_dx=_sage_const_1   # x-distance of different markings
-    mark_dy=_sage_const_1   # y-distance of markings from vertices
-    mark_rad=_sage_const_0p2  # radius of marking-circles
-    v_dxmin=_sage_const_1   # minimal x-distance of two vertices
-    ed_dy=_sage_const_0p7   # max y-distance of different edges between same vertex-pair
-
-    vsize=_sage_const_0p4   # (half the) size of boxes representing vertices
-
-    # vord==None: no parameter vord given, take default; vord==[]: use this parameter to give back the order via the parameter vord
-    if vord==None or vord==[]:
-      default_vord=list(range(len(self.genera)))
-      if vord==None:
-        vord=default_vord
-      if vord==[]:
-        vord+=default_vord
-    reord_self=deepcopy(self)
-    reord_self.reorder_vertices(vord)
-
-
-    if vpos==None or vpos==[]:
-      default_vpos=[(_sage_const_0 ,_sage_const_0 )]
-      for i in range(_sage_const_1 ,len(self.genera)):
-        default_vpos+=[(default_vpos[i-_sage_const_1 ][_sage_const_0 ]+mark_dx*(len(reord_self.list_markings(i-_sage_const_1 ))+_sage_const_2 *len(reord_self.edges_between(i-_sage_const_1 ,i-_sage_const_1 ))+len(reord_self.list_markings(i))+_sage_const_2 *len(reord_self.edges_between(i,i)))/QQ(_sage_const_2 )+v_dxmin,_sage_const_0 )]
-      if vpos==None:
-        vpos=default_vpos
-      if vpos==[]:
-        vpos+=default_vpos
-
-    if eheight==None or eheight=={}:
-      ned={(i,j): _sage_const_0  for i in range(len(reord_self.genera)) for j in range(i+_sage_const_1 ,len(reord_self.genera))}
-      default_eheight={}
-      for e in reord_self.edges:
-        ver1=reord_self.vertex(e[_sage_const_0 ])
-        ver2=reord_self.vertex(e[_sage_const_1 ])
-        if ver1!=ver2:
-          default_eheight[e]=abs(ver1-ver2)-_sage_const_1 +ned[(min(ver1,ver2), max(ver1,ver2))]*ed_dy
-          ned[(min(ver1,ver2), max(ver1,ver2))]+=_sage_const_1
-
-      if eheight==None:
-        eheight=default_eheight
-      if eheight=={}:
-        eheight.update(default_eheight)
-
-    # now the drawing starts
-    # vertices
-    vertex_graph=[polygon2d([[vpos[i][_sage_const_0 ]-vsize,vpos[i][_sage_const_1 ]-vsize],[vpos[i][_sage_const_0 ]+vsize,vpos[i][_sage_const_1 ]-vsize],[vpos[i][_sage_const_0 ]+vsize,vpos[i][_sage_const_1 ]+vsize],[vpos[i][_sage_const_0 ]-vsize,vpos[i][_sage_const_1 ]+vsize]], color='white',fill=True, edgecolor='black', thickness=_sage_const_1 ,zorder=_sage_const_2 ) + text('g='+repr(reord_self.genera[i]), vpos[i], fontsize=_sage_const_20 , color='black',zorder=_sage_const_3 ) for i in range(len(reord_self.genera))]
-
-
-    # non-self edges
-    edge_graph=[]
-    for e in reord_self.edges:
-      ver1=reord_self.vertex(e[_sage_const_0 ])
-      ver2=reord_self.vertex(e[_sage_const_1 ])
-      if ver1!=ver2:
-        x=(vpos[ver1][_sage_const_0 ]+vpos[ver2][_sage_const_0 ])/QQ(_sage_const_2 )
-        y=(vpos[ver1][_sage_const_1 ]+vpos[ver2][_sage_const_1 ])/QQ(_sage_const_2 )+eheight[e]
-        edge_graph+=[bezier_path([[vpos[ver1], (x,y) ,vpos[ver2] ]],color='black',zorder=_sage_const_1 )]
-
-    marking_graph=[]
-
-    for v in range(len(reord_self.genera)):
-      se_list=reord_self.edges_between(v,v)
-      m_list=reord_self.list_markings(v)
-      v_x0=vpos[v][_sage_const_0 ]-(_sage_const_2 *len(se_list)+len(m_list)-_sage_const_1 )*mark_dx/QQ(_sage_const_2 )
-
-      for e in se_list:
-        edge_graph+=[bezier_path([[vpos[v], (v_x0,-mark_dy), (v_x0+mark_dx,-mark_dy) ,vpos[v] ]],zorder=_sage_const_1 )]
-        v_x0+=_sage_const_2 *mark_dx
-      for l in m_list:
-        marking_graph+=[line([vpos[v],(v_x0,-mark_dy)],color='black',zorder=_sage_const_1 )+circle((v_x0,-mark_dy),mark_rad, fill=True, facecolor='white', edgecolor='black',zorder=_sage_const_2 )+text(repr(l),(v_x0,-mark_dy), fontsize=_sage_const_10 , color='black',zorder=_sage_const_3 )]
-        v_x0+=mark_dx
-    return sum(marking_graph)+sum(edge_graph)+sum(vertex_graph)
-
-
-  def __repr__(self):
-    return repr(self.genera)+ ' ' + repr(self.legs) + ' ' + repr(self.edges)
+     
+from .stable_graph import StableGraph as stgraph
 
 # returns the trivial graph in genus g with n markings
 def trivgraph(g,n):
@@ -867,7 +243,7 @@ def list_strata(g,n,r):
 
 # degeneration_graph computes a data structure containing all isomorphism classes of stable graphs of genus g with n markings 1,...,n and the information about one-edge degenerations between them as well as a lookup table for graph-invariants, to quickly identify the index of a given graph
 # optional argument: rmax = maximal number of edges that should be computed (so rmax < 3*g-3+n means only a partial degeneration graph is computed - if function had been called with higher rmax before, a larger degeneration_graph will be returned
-# the function will look for previous calls in the dictionary of capply and restart from there
+# the function will look for previous calls in the dictionary of cached_function and restart from there
 # output = (deglist,invlist)
 # deglist is a list [L0,L1,L2,...] where Lk is itself a list [G0,G1,G2,...] with all isomorphism classes of stable graphs having k edges
 # the entries Gj have the form [stgraph Gr, (tuple of the half-edges of Gr), set of morphisms to L(j-1), set of morphisms from L(j+1)]
@@ -878,6 +254,7 @@ def list_strata(g,n,r):
 #   * invariants is a list of all Gr.invariant() for Gr in Lk
 #   * boundaries is a list [i0,i1,i2,...] of indices such that the Graphs in Lk with invariant number N (in invariants) are G(i(N)+1), ..., G(i(N+1))
 
+@cached_function
 def degeneration_graph(g,n,rmax=None):
   if rmax==None:
     rmax = _sage_const_3 *g-_sage_const_3 +n
@@ -885,19 +262,17 @@ def degeneration_graph(g,n,rmax=None):
     rmax = _sage_const_3 *g-_sage_const_3 +n
 
   # initialize deglist and invlist
-  global cache_dict
   try:
-    (deglist,invlist)=cache_dict[('degeneration_graph',(g,n))]
-    r0=_sage_const_3 *g-_sage_const_3 +n
-  except:
-    for r0 in range(_sage_const_3 *g-_sage_const_3 +n,-_sage_const_2 ,-_sage_const_1 ):
+    deglist, invlist = degeneration_graph.cached(g,n)
+    r0 = _sage_const_3 *g-_sage_const_3 +n
+  except KeyError:  
+    for r0 in range(_sage_const_3 *g-_sage_const_3 +n,-_sage_const_2 ,-_sage_const_1 ):    
       try:
-        (deglist,invlist)=cache_dict[('degeneration_graph',(g,n,r0))]
+        deglist, invlist = degeneration_graph.cached(g,n,r0)
         break
-      except:
+      except KeyError:
         pass  
-  
-  
+    
   if r0==-_sage_const_1 :  # function has not been called before
     deglist=[[[stgraph([g],[list(range(_sage_const_1 ,n+_sage_const_1 ))],[]), (), set(), set() ]]]
     invlist=[[[deglist[_sage_const_0 ][_sage_const_0 ][_sage_const_0 ].invariant()],[-_sage_const_1 ,_sage_const_0 ]]]
@@ -976,12 +351,11 @@ def degeneration_graph(g,n,rmax=None):
     
     invlist[r][_sage_const_1 ]+=[count-_sage_const_1 ]  
   
-  
-  # remove old entry from capply-dict if more has been computed now
+  # remove old entry from cache_function dict if more has been computed now
   if rmax > r0 and r0!=-_sage_const_1 :
-    cache_dict.pop(('degeneration_graph',(g,n,r0)))
-
-  return (deglist,invlist)
+    degeneration_graph.cache.pop(((g,n,r0),()))
+  
+  return (deglist,invlist)          
 
 # finds Gr in the degeneration_graph of the corresponding (g,n), where markdic is a dictionary sending markings of Gr to 1,2,..,n
 # returns a tuple (r,i,dicv,dicl), where
@@ -1003,8 +377,8 @@ def deggrfind(Gr,markdic=None):
     markdic={i:i for i in range(_sage_const_1 ,n+_sage_const_1 )}
     Gr_rename=Gr
   Inv=Gr_rename.invariant()
-  (deglist,invlist) = capply(degeneration_graph,g,n,r)
-
+  (deglist,invlist) = degeneration_graph(g,n,r)
+   
   InvIndex=invlist[r][_sage_const_0 ].index(Inv)
   for i in range(invlist[r][_sage_const_1 ][InvIndex]+_sage_const_1 ,invlist[r][_sage_const_1 ][InvIndex+_sage_const_1 ]+_sage_const_1 ):
     #(Graph1,Graph2)= (Gr_rename,deglist[r][i][0])
@@ -1044,7 +418,7 @@ def Astructures(Gamma,A,identGamma=None,identA=None):
   
   
   # first identify A and Gamma inside the degeneration graph  
-  (deglist,invlist) = capply(degeneration_graph,g,n,len(Gamma.edges))
+  (deglist,invlist) = degeneration_graph(g,n,len(Gamma.edges))
   
   if identA==None:
     (rA,iA,dicvA,diclA)=deggrfind(A,markdic)
@@ -1181,9 +555,9 @@ def common_degenerations(G1,G2,modiso=False,rename=False):
 
   (r1,i1,dicv1,dicl1)=deggrfind(G1)
   (r2,i2,dicv2,dicl2)=deggrfind(G2)
-
-  (deglist,invlist)=capply(degeneration_graph,g,n,r1+r2)
-
+  
+  (deglist,invlist)=degeneration_graph(g,n,r1+r2)
+  
   commdeg=[]
 
   descendants1=set([i1])
@@ -1931,10 +1305,12 @@ def trivGgraph(gen,D):
 
 # gives a (duplicate-free) list of Gstgraphs for the Hurwitz space of genus g with HurwitzData H in codimension r
 #TODO: Huge potential for optimization, at the moment consecutively degenerate and check for isomorphisms
+
+@cached_function
 def list_Hstrata(g,H,r):
   if r==_sage_const_0 :
     return [trivGgraph(g,H)]
-  Lold=capply(list_Hstrata,g,H,r-_sage_const_1 )
+  Lold=list_Hstrata(g,H,r-_sage_const_1 )
   Lnew=[]
   for Gr in Lold:
     for v in range(len(Gr.gamma.genera)):
@@ -1969,8 +1345,10 @@ def list_Hstrata(g,H,r):
 #   * dicvinv gives a section of dicv
 #   * dicl sends leg names in Gr to leg names IN THE STANDARD GRAPH
 #   * diclinv gives a section of dicl
+
+@cached_function
 def list_quotgraphs(g,H,r,localize=True):
-  Hgr=capply(list_Hstrata,g,H,r)
+  Hgr=list_Hstrata(g,H,r)
   result=[]
   for gr in Hgr:
     dicv={}
@@ -2887,10 +2265,10 @@ class Htautclass:
     # result = quotient pullback of pro to trivGg
     result=Htautclass([])
     edgenums=set([len(t.gamma.edges) for t in pro.terms])
-    Hstrata={i:capply(list_Hstrata,g,hdata,i) for i in edgenums}
-    Hquots={i:capply(list_quotgraphs,g,hdata,i,True) for i in edgenums}
-
-
+    Hstrata={i:list_Hstrata(g,hdata,i) for i in edgenums}
+    Hquots={i:list_quotgraphs(g,hdata,i,True) for i in edgenums}
+    
+    
     for t in pro.terms:
       # t is a decstratum on \bar M_{g',b} living on a graph t.gamma
       # list all Hstrata having quotient graph t.gamma, then pull back t.poly and scale by right multiplicity
@@ -2978,9 +2356,9 @@ class Hdecstratum:
         mindeg=ceil(QQ(len(other.gamma.edges))/self.Gr.G.order())  # minimal number of edge-orbits to hope for generic graph
         maxdeg=len(other.gamma.edges)
         numotheraut=len(GraphIsom(other.gamma,other.gamma))
-
-        Ggrdegenerations=[capply(list_Hstrata,self.Gr.gamma.g(),self.Gr.hdata, r) for r in range(maxdeg+_sage_const_1 )]
-
+        
+        Ggrdegenerations=[list_Hstrata(self.Gr.gamma.g(),self.Gr.hdata, r) for r in range(maxdeg+_sage_const_1 )]
+       
         commdeg=[]
         multiplicityvector=[]  # gives for every entry in commdeg the number of degenerations isomorphic to this entry via Aut_G(Gamma3)
         for deg in range(mindeg,maxdeg+_sage_const_1 ):
@@ -3203,16 +2581,18 @@ def Graphtodecstratum(G):
 # returns the indices of a generating set of R^r \bar M_{g,n} in Pixton's all_strata(g,r,(1,..,n),MODULI_ST)
 # usually this is computed by using the FZ-relations
 # however, if r is greater than half the dimension of \bar M_{g,n} and all cohomology is tautological, we rather compute a generating set using Poincare duality and the intersection pairing            
+
+@cached_function
 def generating_indices(g,n,r,FZ=False):          
   if FZ or r<=(_sage_const_3 *g-_sage_const_3 +n)/QQ(_sage_const_2 ) or not (g <=_sage_const_1  or (g==_sage_const_2  and n <= _sage_const_19 )):
-    rel=DR.FZ_matrix(g,r,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
+    rel=matrix(DR.list_all_FZ(g,r,tuple(range(_sage_const_1 ,n+_sage_const_1 ))))
     relconv=matrix([DR.convert_vector_to_monomial_basis(rel.row(i),g,r,tuple(range(_sage_const_1 ,n+_sage_const_1 ))) for i in range(rel.nrows())])
     del(rel)
     reverseindices=list(range(relconv.ncols()))
     reverseindices.reverse()
     reordrelconv=relconv.matrix_from_columns(reverseindices)
     del(relconv)
-    reordrelconv.echelonize()
+    reordrelconv.echelonize() #(algorithm='classical')
     
     reordnongens=reordrelconv.pivots()
     nongens=[reordrelconv.ncols()-i-_sage_const_1  for i in reordnongens]
@@ -3222,7 +2602,8 @@ def generating_indices(g,n,r,FZ=False):
     gtob={gens[j] : vector(QQ,len(gens),{j:_sage_const_1 }) for j in range(len(gens))}
     for i in range(len(reordnongens)):
       gtob[nongens[i]]=vector([-reordrelconv[i,reordrelconv.ncols()-j-_sage_const_1 ]  for j in gens])
-    cache_dict[('genstobasis',(g,n,r))] = [gtob[i] for i in range(reordrelconv.ncols())]
+    genstobasis.set_cache([gtob[i] for i in range(reordrelconv.ncols())],
+                          *(g,n,r))
     return gens
   else:
     gencompdeg=generating_indices(g,n,_sage_const_3 *g-_sage_const_3 +n-r,True)
@@ -3232,7 +2613,7 @@ def generating_indices(g,n,r,FZ=False):
     gens=[]
     count=_sage_const_0
     while currrank<maxrank:
-      Mnew=block_matrix([[M,matrix(DR.pairing_submatrix(gencompdeg,[count],g,_sage_const_3 *g-_sage_const_3 +n-r,tuple(range(_sage_const_1 ,n+_sage_const_1 ))))]],subdivide=False)
+      Mnew=block_matrix([[M,matrix(DR.pairing_submatrix(tuple(gencompdeg),(count,),g,_sage_const_3 *g-_sage_const_3 +n-r,tuple(range(_sage_const_1 ,n+_sage_const_1 ))))]],subdivide=False)
       if Mnew.rank()>currrank:
         gens.append(count)
         M=Mnew
@@ -3244,8 +2625,8 @@ def Hintnumbers(g,dat,indices=None, redundancy=False):
   Hbar = Htautclass([Hdecstratum(trivGgraph(g,dat),poly=onekppoly(_sage_const_1 ))])
   dimens = Hbar.terms[_sage_const_0 ].Gr.dim()
   markins=tuple(range(_sage_const_1 ,_sage_const_1 +len(Hbar.terms[_sage_const_0 ].Gr.gamma.list_markings())))
-
-  strata=capply(DR.all_strata, g,dimens,markins)
+  
+  strata=DR.all_strata(g,dimens,markins)
   decst=[Graphtodecstratum(Grr) for Grr in strata]
   intnumbers=[]
 
@@ -3332,18 +2713,18 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
   if method=='pair' and not found:
     if not (g <=_sage_const_1  or (g==_sage_const_2  and n <= _sage_const_19 )):
       print('Careful, potentially outside of Gorenstein range!\n')
-    genscompl= capply(generating_indices,g,n,r)      # indices of generators in rank with which \bar H will be paired
-    gens = capply(generating_indices,g,n,_sage_const_3 *g-_sage_const_3 +n-r)  # indices of generators in rank in which \bar H sits
-
+    genscompl= generating_indices(g,n,r)      # indices of generators in rank with which \bar H will be paired
+    gens = generating_indices(g,n,_sage_const_3 *g-_sage_const_3 +n-r)  # indices of generators in rank in which \bar H sits
+    
     intnumbers = Hintnumbers(g,dat,indices=genscompl,redundancy=redundancy)
-    Mpairing = matrix(DR.pairing_submatrix(genscompl,gens,g,r,tuple(range(_sage_const_1 ,n+_sage_const_1 ))))
-
+    Mpairing = matrix(DR.pairing_submatrix(tuple(genscompl),tuple(gens),g,r,tuple(range(_sage_const_1 ,n+_sage_const_1 ))))
+    
     # in Mpairing, the rows correspond to generators in genscompl, the columns to generators in gens
     # we want to solve the equation Mpairing * x = intnumbers, which should have a unique solution
     # then \bar H = sum_i x_i * generator(gens[i]) in R^(3g-3+n-r) \bar M_{g,n}
     x = Mpairing.solve_right(vector(intnumbers))
-
-    strata=capply(DR.all_strata, g,_sage_const_3 *g-_sage_const_3 +n-r,  tuple(range(_sage_const_1 ,n+_sage_const_1 ))  )
+    
+    strata = DR.all_strata(g,_sage_const_3 *g-_sage_const_3 +n-r,  tuple(range(_sage_const_1 ,n+_sage_const_1 ))  )
     stratmod=[]
     for i in range(len(gens)):
       if x[i]==_sage_const_0 :
@@ -3359,8 +2740,8 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
 
     if len(markings)<n:
       result=Hidentify(g,dat,method,False,redundancy,markings)
-  if method=='pull' and not found:
-    gens = capply(generating_indices,g,N,_sage_const_3 *g-_sage_const_3 +N-r)  # indices of generators in rank in which forgetful_* \bar H sits
+  if method=='pull' and not found:   
+    gens = generating_indices(g,N,_sage_const_3 *g-_sage_const_3 +N-r)  # indices of generators in rank in which forgetful_* \bar H sits
     ngens=len(gens)
     bdrydiv=list_strata(g,N,_sage_const_1 )
 
@@ -3440,8 +2821,8 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
 # if bdry=None, concatenate all matrices for all possible boundary divisors (in their order inside list_strata(g,n,1))
 # if additionally irrbdry=False, omit the pullback to the irreducible boundary, since there computations get more complicated
 def pullback_matrix(g,n,d,bdry=None,irrbdry=True):
-  genindices = capply(generating_indices,g,n,d)  # indices of generators corresponding to columns of A
-  strata = capply(DR.all_strata,g,d,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
+  genindices = generating_indices(g,n,d)  # indices of generators corresponding to columns of A
+  strata = DR.all_strata(g, d, tuple(range(_sage_const_1 ,n+_sage_const_1 )))
   gens=[Graphtodecstratum(strata[i]) for i in genindices]
   ngens=len(genindices)
 
@@ -3460,10 +2841,10 @@ def pullback_matrix(g,n,d,bdry=None,irrbdry=True):
 # computes the matrix B whose columns are the intersection numbers of our preferred generating_indices(g,n,d) with the list kppolynomials of kappa-psi-polynomials that conveniently are exactly those generating_indices of opposite degree having underlying trivial graph
 # returns the tuple (B,kppolynomials), where the latter are decstrata
 def kpintersection_matrix(g,n,d):
-  genindices = capply(generating_indices,g,n,d)  # indices of generators corresponding to columns of A
-  strata = capply(DR.all_strata,g,d,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
-  opstrata = capply(DR.all_strata,g,_sage_const_3 *g-_sage_const_3 +n-d,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
-  opgenindices = list(range(len(opstrata))) #capply(generating_indices,g,n,3*g-3+n-d)  # indices of generators in opposite degree
+  genindices = generating_indices(g,n,d)  # indices of generators corresponding to columns of A
+  strata = DR.all_strata(g,d,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
+  opstrata = DR.all_strata(g,_sage_const_3 *g-_sage_const_3 +n-d,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
+  opgenindices = list(range(len(opstrata))) #generating_indices(g,n,3*g-3+n-d)  # indices of generators in opposite degree
   
   gens=[Graphtodecstratum(strata[i]) for i in genindices]
   ngens=len(genindices)
@@ -3723,7 +3104,7 @@ class prodtautclass:
     if len(self.gamma.genera)==_sage_const_1 :
       g=self.gamma.genera[_sage_const_0 ]
       n=len(self.gamma.legs[_sage_const_0 ])
-      result = vector(QQ,len(capply(generating_indices,g,n,r)))
+      result = vector(QQ,len(generating_indices(g,n,r)))
       for t in self.terms:
         # t is a one-element list containing a decstratum
         result+=t[_sage_const_0 ].toTautbasis(g,n,r)
@@ -3742,7 +3123,7 @@ class prodtautclass:
       result=[matrix(QQ,_sage_const_0 ,_sage_const_0 ) for i in range(rmin)]
 
       for r1 in range(rmin,rmax+_sage_const_1 ):
-        M=matrix(QQ,len(capply(generating_indices,g1,n1,r1)),len(capply(generating_indices,g2,n2,r-r1)))
+        M=matrix(QQ,len(generating_indices(g1,n1,r1)),len(generating_indices(g2,n2,r-r1)))
         for t in self.terms:
           # t is a list [d1,d2] of two decstratums
           vec1=t[_sage_const_0 ].toTautbasis(g1,n1,r1)
@@ -3867,7 +3248,7 @@ def Pixtongraph(G,kappa,psi):
 def Tautvecttobasis(v,g,n,r):
   if (_sage_const_2 *g-_sage_const_2 +n<=_sage_const_0 ) or (r<_sage_const_0 ) or (r>_sage_const_3 *g-_sage_const_3 +n):
     return vector([])
-  vecs=capply(genstobasis,g,n,r)
+  vecs=genstobasis(g,n,r)
   res=vector(QQ,len(vecs[_sage_const_0 ]))
   for i in range(len(v)):
     if v[i]!=_sage_const_0 :
@@ -3875,16 +3256,16 @@ def Tautvecttobasis(v,g,n,r):
   return res
 
 # gives a list whose ith entry is the representation of the ith generator in all_strata(g,r,(1,..,n)) in the preferred basis computed by generating_indices(g,n,r)
-def genstobasis(g,n,r):
-  try:
-    return cache_dict[('genstobasis',(g,n,r))]
-  except:
-    capply(generating_indices,g,n,r,True)
-    return cache_dict[('genstobasis',(g,n,r))]
+
+@cached_function
+def genstobasis(g, n, r):
+    generating_indices(g, n, r, True)
+    return genstobasis(g, n, r)
+
 
 # converts Tautvector to tautclass
 def Tautv_to_tautclass(v,g,n,r):
-  strata=capply(DR.all_strata, g,r,  tuple(range(_sage_const_1 ,n+_sage_const_1 ))  )
+  strata = DR.all_strata(g,r,  tuple(range(_sage_const_1 ,n+_sage_const_1 ))  )
   stratmod=[]
   for i in range(len(v)):
     if v[i]==_sage_const_0 :
@@ -3897,8 +3278,8 @@ def Tautv_to_tautclass(v,g,n,r):
 
 # converts vector in generating_indices-basis to tautclass
 def Tautvb_to_tautclass(v,g,n,r):
-  genind=capply(generating_indices, g,n,r )
-  strata=capply(DR.all_strata, g,r,  tuple(range(_sage_const_1 ,n+_sage_const_1 ))  )
+  genind=generating_indices(g,n,r )
+  strata = DR.all_strata(g, r,  tuple(range(_sage_const_1 ,n+_sage_const_1 ))  )
   stratmod=[]
   for i in range(len(v)):
     if v[i]==_sage_const_0 :
@@ -4172,8 +3553,8 @@ class prodHclass:
             (a,spacedicl)=t.vertdata[vactive]
             (gsp,Hsp)=t.spaces[a]
             numHmarks=len(trivGgraph(gsp,Hsp).gamma.legs[_sage_const_0 ])
-
-            #Hbdry=capply(list_Hstrata,gsp,Hsp,1)  # these are the Gstgraphs which might get glued in at vertex vactive (+ other vertices accessing space a)
+            
+            #Hbdry=list_Hstrata(gsp,Hsp,1)  # these are the Gstgraphs which might get glued in at vertex vactive (+ other vertices accessing space a)
             #if Hbdry==[]:
             #  continue  # we would require a degeneration, but none can occur
             #numHmarks=len(Hbdry[0].gamma.list_markings())
@@ -4252,8 +3633,8 @@ class prodHclass:
 #   * dicv is a surjective dictionary of the vertices of Gr.gamma to the vertices of bdry
 #   * dicl is an injection from the legs of bdry to the legs of Gr.gamma
 def Hbdrystructures(g,H,bdry):
-  (preHbdry,N)=capply(preHbdrystructures,g,H)
-
+  preHbdry, N = preHbdrystructures(g, H)
+  
   if len(bdry.genera)==_sage_const_1 :
     try:
       tempresult=preHbdry[(g)]
@@ -4304,8 +3685,10 @@ def Hbdrystructures(g,H,bdry):
 # returns (result,N), where N is the number of markings in Gstgraphs with (g,H) and result is a dictionary sending some tuples (g',(m_1, ..., m_l)), which correspond to boundary divisors, to the list of all entries of the form [Gr,mult,dicv,dicl] like in the definition of Hbdrystructures. Here dicv and dicl assume that the boundary divisor bdry is of the form stgraph([g',g-g'],[[m_1, ..., m_l,N+1],[complementary legs, N+2],[(N+1,N+2)]]
 # Convention: we choose the key above such that g'<=g-g'. If there is equality, either there are no markings OR we ask that m_1=1. Note that m_1, ... are assumed to be ordered
 # For the unique boundary divisor parametrizing irreducible curves (having a self-node), we reserve the key (g)
-def preHbdrystructures(g,H):
-  Hbdry=capply(list_Hstrata,g,H,_sage_const_1 )
+
+@cached_function
+def preHbdrystructures(g, H):
+  Hbdry=list_Hstrata(g,H,_sage_const_1 )
   if len(Hbdry)==_sage_const_0 :
     return ({},len(trivGgraph(g,H).gamma.list_markings()))
   N=len(Hbdry[_sage_const_0 ].gamma.list_markings())
@@ -4628,15 +4011,15 @@ def forgetful_diagonal(g,n,leglists,legdics,T=None):
     Dgamma=stgraph([g,g],[list(range(_sage_const_1 ,n+_sage_const_1 )),list(range(_sage_const_1 ,n+_sage_const_1 ))],[])
     Delta=prodtautclass(Dgamma,[])
     for deg in range(_sage_const_0 ,(_sage_const_3 *g-_sage_const_3 +n)+_sage_const_1 ):
-      gi1=capply(generating_indices,g,n,deg)
-      gi2=capply(generating_indices,g,n,_sage_const_3 *g-_sage_const_3 +n-deg)
-      strata1=capply(DR.all_strata,g,deg,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
+      gi1=generating_indices(g,n,deg)
+      gi2=generating_indices(g,n,_sage_const_3 *g-_sage_const_3 +n-deg)
+      strata1 = DR.all_strata(g,deg,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
       gens1=[Graphtodecstratum(strata1[j]) for j in gi1]
-      strata2=capply(DR.all_strata,g,_sage_const_3 *g-_sage_const_3 +n-deg,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
-      gens2=[Graphtodecstratum(strata2[j]) for j in gi2]
-
+      strata2 = DR.all_strata(g,_sage_const_3 *g-_sage_const_3 +n-deg,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
+      gens2=[Graphtodecstratum(strata2[j]) for j in gi2]    
+    
       # compute inverse of intersection matrix
-      invintmat=capply(inverseintmat,g,n,tuple(gi1),tuple(gi2),deg)
+      invintmat=inverseintmat(g,n,tuple(gi1),tuple(gi2),deg)
       for a in range(len(gi1)):
         for b in range(len(gi2)):
           if invintmat[a,b] != _sage_const_0 :
@@ -4657,14 +4040,14 @@ def forgetful_diagonal(g,n,leglists,legdics,T=None):
   return result.consolidate()
 
 
-
+@cached_function
 def inverseintmat(g,n,gi1,gi2,deg):
   if deg <= QQ(_sage_const_3 *g-_sage_const_3 +n)/_sage_const_2 :
-    intmat=matrix(capply(DR.pairing_submatrix,gi1,gi2,g,deg,tuple(range(_sage_const_1 ,n+_sage_const_1 ))))
+    intmat=matrix(DR.pairing_submatrix(gi1,gi2,g,deg,tuple(range(_sage_const_1 ,n+_sage_const_1 ))))
   else:
-    intmat=matrix(capply(DR.pairing_submatrix,gi2,gi1,g,_sage_const_3 *g-_sage_const_3 +n-deg,tuple(range(_sage_const_1 ,n+_sage_const_1 )))).transpose()
-  return intmat.transpose().inverse()
-
+    intmat=matrix(DR.pairing_submatrix(gi2,gi1,g,_sage_const_3 *g-_sage_const_3 +n-deg,tuple(range(_sage_const_1 ,n+_sage_const_1 )))).transpose()  
+  return intmat.transpose().inverse()      
+  
 def inverseintmat2(g,n,gi1,gi2,deg):
   tg1=tautgens(g,n,deg)
   tg2=tautgens(g,n,_sage_const_3 *g-_sage_const_3 +n-deg)
@@ -4827,21 +4210,66 @@ def FZ_conjecture_holds(g,n,d):
 #
 ############
 
+# To ensure future compatibility: only append functions to this list! Do not change order of existing functions.
+PICKLED_FUNCTIONS = [generating_indices, genstobasis]
+
+
 def save_FZrels():
-  import pickle
-  output=open('geninddb.pkl','wb')
+    """
+    Saving previously computed Faber-Zagier relations to file new_geninddb.pkl.
+    TESTS::
+        sage: from admcycles import *
+        sage: generating_indices(0,3,0)
+        [0]
+        sage: admcycles.genstobasis(0,3,0)
+        [(1)]
+        sage: cache1=deepcopy(dict(generating_indices.cache))
+        sage: cache2=deepcopy(dict(admcycles.genstobasis.cache))
+        sage: save_FZrels()
+        sage: generating_indices.clear_cache()
+        sage: admcycles.genstobasis.clear_cache()
+        sage: load_FZrels()
+        sage: cache1==dict(generating_indices.cache)
+        True
+        sage: cache2==dict(admcycles.genstobasis.cache)
+        True
+    """
+    with open('new_geninddb.pkl', 'wb') as file:
+        dumped = {fun[0]: dict(fun[1].cache)
+                   for fun in enumerate(PICKLED_FUNCTIONS)}
+        pickle.dump(dumped, file)
 
-  dumpdic={k:cache_dict[k] for k in cache_dict if k[_sage_const_0 ]=='generating_indices' or k[_sage_const_0 ]=='genstobasis'}
-
-  pickle.dump(dumpdic,output)
-  output.close()
 
 def load_FZrels():
-  import pickle
-  pkl_file=open('geninddb.pkl','rb')
-  global cache_dict
-  cache_dict.update(pickle.load(pkl_file))
-  pkl_file.close()
+    """
+    Loading values
+    """
+    try:
+        with open('new_geninddb.pkl', 'rb') as file:
+            dumped = pickle.load(file)
+            for k, cache in dumped.items():
+                PICKLED_FUNCTIONS[k].cache.update(cache)
+    except IOError:
+          raise IOError('Could not find file new_geninddb.pkl\nIf you previously saved FZ relations in geninddb.pkl, try old_load_FZrels() followed by save_FZrels() to go to new format.\nType old_load_FZrels? for more info.')          
+
+def old_load_FZrels():
+    """
+    Loading values from old format in 'geninddb.pkl'.
+    If you previously saved FZ relations to this file, you should first call old_load_FZrels(), followed by save_FZrels() to save them to the new location 'new_geninddb.pkl'. From now on, you can load the relations from this new file using load_FZrels().
+    Once you are certain that the transfer worked, you can delete the file 'geninddb.pkl'.
+    """    
+    pkl_file=open('geninddb.pkl','rb')
+    dumpdic=pickle.load(pkl_file) 
+    # Dictionary of the form
+    # {('generating_indices', (0, 3, 0)): [0],
+    # ('genstobasis', (2, 1, 0)): [(1)], ... }
+    for k, cache in dumpdic.items():
+        if k[0]=='generating_indices':
+            generating_indices.set_cache(cache, *(k[1]))
+        if k[1]=='genstobasis':
+            genstobasis.set_cache(cache, *(k[1]))
+    pkl_file.close()
+    
 
 # looks up if the Hurwitz cycle for (g,dat) has already been computed. If yes, returns a fresh tautclass representing this
 # it takes care of the necessary reordering and possible pushforwards by forgetting markings
@@ -4921,7 +4349,7 @@ def tautgens(g,n,r,decst=False):
     Graph :      [1] [[2, 3]] [(2, 3)]
     Polynomial : 1*(kappa_1^1 )_0
   """
-  L=capply(DR.all_strata,g,r,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
+  L = DR.all_strata(g,r,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
   if decst:
     return [Graphtodecstratum(l) for l in L]
   else:
@@ -5195,8 +4623,8 @@ def DR_red(g,r,n,dvector, k, basis=False):
     v1 = Tautvecttobasis(v1,g,n,r)
 
   return v1
-
-#  rels = capply(FZ_rels,g,r,tuple(range(1,n+1)),moduli_type)
+  
+#  rels = FZ_rels(g,r,tuple(range(1,n+1)),moduli_type)
 #  vec2 = reduce_with_rels(rels,vec)
 #  return vec2
 
@@ -5264,7 +4692,9 @@ def lambdaish(d,g,n):
 
 # Returns the chern character ch_d(EE) of the Hodge bundle EE on \bar M_{g,n} as a mixed degree tautological class (up to maxim. degree dmax)
 # implements the formula from [Mumford - Towards an enumerative geometry ...]
-def hodge_chern_char(g,n,d):
+
+@cached_function
+def hodge_chern_char(g, n, d):
   bdries=list_strata(g,n,_sage_const_1 )
   irrbdry=bdries.pop(_sage_const_0 )
   autos=[len(GraphIsom(bd,bd)) for bd in bdries]
@@ -5361,8 +4791,8 @@ def lambdaclass(d,g=None,n=None):
     return tautclass([])
 
   def chcl(m):
-    return capply(hodge_chern_char,g,n,m)
-
+    return hodge_chern_char(g,n,m)
+  
   cherpoly=chern_char_to_poly(chcl,d,g,n)
 
   result=cherpoly.degree_part(d)
@@ -5464,8 +4894,8 @@ def Hpullpush(g,dat,alpha):
   return Hb.quotient_pushforward()
 
 def FZreconstruct(g,n,r):
-  genind=capply(generating_indices,g,n,r)
-  gentob=capply(genstobasis,g,n,r)
+  genind=generating_indices(g,n,r)
+  gentob=genstobasis(g,n,r)
   numgens=len(gentob)
   M=[]
 
@@ -5533,9 +4963,9 @@ def pullandidentify(g,n,r):
   Mconv=matrix([DR.convert_vector_to_monomial_basis(M.row(i),g,r,markings) for i in range(M.nrows())])
 
   L=list_strata(g,n,_sage_const_1 )
-  strata=capply(DR.all_strata, g,r,markings)
-  decst=[Graphtodecstratum(Grr) for Grr in strata]
-
+  strata = DR.all_strata(g, r, markings)
+  decst=[Graphtodecstratum(Grr) for Grr in strata] 
+  
   for l in L:
     pullbacks=[((l.boundary_pullback(st)).dimension_filter()).totensorTautbasis(r,True) for st in decst]
     for i in range(Mconv.nrows()):
