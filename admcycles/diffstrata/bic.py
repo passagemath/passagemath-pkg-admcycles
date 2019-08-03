@@ -1,6 +1,6 @@
 import admcycles
 from admcycles import StableGraph as stgraph
-from admcycles.diffstrata import LevelGraph
+from admcycles.diffstrata.levelgraph import LevelGraph
 from sage.graphs.graph import Graph
 from sage.graphs.generators.basic import CompleteBipartiteGraph
 import itertools
@@ -398,7 +398,32 @@ def comp_list(L,H):
     r"""
     Compare two lists of LevelGraphs (up to isomorphism).
 
-    Returns a tuple: (list L\H, list H\L)
+    Returns a tuple: (list L without H, list H without L)
     """
     return ([g for g in L if not any(g.is_isomorphic(h) for h in H)],
             [g for g in H if not any(g.is_isomorphic(h) for h in L)])
+
+def test_bic_algs(sig_list=None):
+    """
+    Compare output of bics and bic_alt.
+
+    EXAMPLES ::
+
+        sage: from admcycles.diffstrata import *
+        sage: test_bic_algs()
+        (1, 1): ([], [])
+        (1, 1, 0, 0, -2): ([], [])
+        (2, 0, -2): ([], [])
+        (1, 0, 0, 1): ([], [])
+        (1, -2, 2, 1): ([], [])
+        (2, 2): ([], [])
+
+        sage: test_bic_algs([(0,0),(2,1,1)])
+        (0, 0): ([], [])
+        (2, 1, 1): ([], [])
+    """
+    if sig_list == None:
+        sig_list = [(1,1),(1,1,0,0,-2),(2,0,-2),(1,0,0,1),(1,-2,2,1),(2,2)]
+    for sig in sig_list:
+        g = sum(sig)/2 + 1
+        print("%r: %r" % (sig, comp_list(bics(g,sig),bic_alt(sig)))) 
