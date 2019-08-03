@@ -1,5 +1,5 @@
 import admcycles
-from admcycles import stgraph
+from admcycles import StableGraph as stgraph
 from admcycles.diffstrata import LevelGraph
 from sage.graphs.graph import Graph
 from sage.graphs.generators.basic import CompleteBipartiteGraph

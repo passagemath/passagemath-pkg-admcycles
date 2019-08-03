@@ -1,6 +1,7 @@
 from __future__ import absolute_import
 
-from admcycles.admcycles import stgraph, GraphIsom
+from admcycles.admcycles import GraphIsom
+from admcycles.stable_graph import StableGraph as stgraph
 from admcycles.diffstrata import levelstratum
 
 from copy import deepcopy
