@@ -1,4 +1,5 @@
 from __future__ import absolute_import
+from __future__ import print_function
 
 import admcycles.diffstrata.levelgraph
 
@@ -7,6 +8,7 @@ from sage.structure.sage_object import SageObject
 from sage.rings.integer_ring import ZZ
 from sage.rings.rational_field import QQ
 from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
+from sage.rings.polynomial.term_order import TermOrder
 from sage.functions.other import factorial
 
 from sage.misc.flatten import flatten
@@ -45,20 +47,6 @@ def _dL_list_simple_bin(legs):
             continue
         dL_list.append(dict(zip(legs,_bary_iter(i,n,2))))
     return dL_list
-
-# maybe it's worthwhile to cythonise this for speedup?
-def _dL_legal_splits(genera,legorders,numedges):
-    """
-    Generate all legal splits of legorders between two vertices of genera with numedges between them.
-
-    TODO!!
-    """
-    if len(genera) != 2:
-        raise RuntimeError("Only two vertices accepted!")
-    n = len(legorders)
-    dL_list = []
-    for i in range(2**n):
-        pass
 
 def _dL_list_loop_bin(legs):
     """
@@ -116,7 +104,7 @@ def _bary_iter(n,m,b):
     Yield n as a reverse m-digit binary (filling up with 0s)
     """
     x = n
-    for i in range(m):
+    for _ in range(m):
         d = x%b
         if x > 0:
             yield  d
@@ -227,14 +215,14 @@ class Stratum(SageObject):
             raise ValueError("Aargh!!")
         # list of boundary components as nested list by codimension
         self._graphs = [[] for i in range(self.dim()+1)]
-        print self
+        print(self)
         if not bare:
             self.find_all()
 
     @classmethod
     def from_file(cls,filename):
         with open(filename) as file:
-            print "Reading from file", filename, "..."
+            print("Reading from file", filename, "...")
             # first line is stratum
             stratstring = next(strip_comments(file))
             X = cls(eval(stratstring),bare=True,is_from_file=True)
@@ -249,7 +237,7 @@ class Stratum(SageObject):
                     i = int(line)
                 else:
                     raise RuntimeError("Error: File", filename, "corrupted!")
-        print "Succesfully read", X, "from", filename
+        print("Succesfully read", X, "from", filename)
         X._print_graphs()
         return X
 
@@ -363,7 +351,7 @@ class Stratum(SageObject):
         """
         graph_list = [] # we keep our own list and add this to _graphs at the end
         # we start with the "smooth graph"
-        G = admcycles.diffstrata.levelgraph.LevelGraph.fromPOlist([self._g],[range(1,self._n+1)],[],self._sig,[0])
+        G = admcycles.diffstrata.levelgraph.LevelGraph.fromPOlist([self._g],[list(range(1,self._n+1))],[],self._sig,[0])
         graph_list += [G]
         # add g loops and remember all intermediate graphs
         for i in range(self._g):
@@ -399,17 +387,18 @@ class Stratum(SageObject):
                 if poleorder != G.orderatleg(G.highestorderpole(v)):
                     RuntimeError("Oops! Highest pole order not pole of highest order!")
             if not quiet:
-                print "Attempting vertical split of", G, "at vertex", v, dL, [2*(i+1)-2-poleorder,-2*(i+2)+2+poleorder], "...",
+                print("Attempting vertical split of", G, "at vertex", v, dL, 
+                        [2*(i+1)-2-poleorder,-2*(i+2)+2+poleorder], "...", end=" ")
             (next_graph, e) = G.split_vertical(v,dL,
                                 [2*(i+1)-2-poleorder,-2*(i+2)+2+poleorder],
                                                 adddata=True,quiet=True)
             if next_graph != None:
                 if not quiet:
-                    print "Success."
+                    print("Success.")
                 graph_list += [next_graph]
             else:
                 if not quiet:
-                    print "That didn't work..."
+                    print("That didn't work...")
             if e == ():
                 last = -1
             else:
@@ -445,16 +434,17 @@ class Stratum(SageObject):
             poleorder += G.orderatleg(p)
             orders = [-2-poleorder,+poleorder]
             if not quiet:
-                print "Attempting vertical split of", G, "at vertex", v, dL, orders, "...",
+                print("Attempting vertical split of", G, "at vertex", v, dL, 
+                        orders, "...", end=" ")
             (next_graph, e) = G.split_vertical(v,dL,orders,
                                                 adddata=True,quiet=True)
             if next_graph != None:
                 if not quiet:
-                    print "Success."
+                    print("Success.")
                 graph_list += [next_graph]
             else:
                 if not quiet:
-                    print "That didn't work..."
+                    print("That didn't work...")
                 break
             if e == ():
                 break
@@ -465,13 +455,13 @@ class Stratum(SageObject):
         # now we should have reached top codimension!
         if not quiet:
             if graph_list[-1].codim() != self.dim():
-                print "Help! I don't know what do do! Dug down, but still only of codimension", graph_list[-1].codim()
+                print("Help! I don't know what do do! Dug down, but still only of codimension", graph_list[-1].codim())
             else:
-                print "Yay! Found a graph of (top) codimension", graph_list[-1].codim()
+                print("Yay! Found a graph of (top) codimension", graph_list[-1].codim())
         # sort graph_list into _graphs:
         newgraphs = self.addtolist(graph_list)
         if not quiet:
-            print "Found", newgraphs, "new", _graph_word(newgraphs) + "."
+            print("Found", newgraphs, "new", _graph_word(newgraphs) + ".")
         if adddata:
             return (graph_list,newgraphs)
         else:
@@ -487,7 +477,7 @@ class Stratum(SageObject):
         graph_list = []
         # codimension is reduced by squishing a level or a horizontal edge (e.g. a loop)
         for l in G.levels:
-            (new,success,legs) = G.squish_vertical(l,True,True)
+            (new,success,_legs) = G.squish_vertical(l,True,True)
             if success:
                 graph_list += [new]
             for e in G.horizontaledgesatlevel(l):
@@ -508,7 +498,7 @@ class Stratum(SageObject):
         # we sort _go_up_by_one into _graphs via addtolist
         newgraphs = self.addtolist(graph_list[-2])
         if not quiet:
-            print "Found", newgraphs, "new", _graph_word(newgraphs) + "."
+            print("Found", newgraphs, "new", _graph_word(newgraphs) + ".")
         if adddata:
             return (graph_list,newgraphs)
         else:
@@ -534,7 +524,7 @@ class Stratum(SageObject):
         for comp in graph_list:
             newgraphs += self.addtolist(comp)
         if not quiet:
-            print "Found", newgraphs, "new", _graph_word(newgraphs) + "."
+            print("Found", newgraphs, "new", _graph_word(newgraphs) + ".")
         if adddata:
             return (graph_list,newgraphs)
         else:
@@ -549,7 +539,7 @@ class Stratum(SageObject):
         THIS SHOULD ONLY BE USED ON 1-dim GRAPHS!
         """
         if G.codim() != self.dim()-1:
-            print "Not touching this! (only 1-dim allowed)"
+            print("Not touching this! (only 1-dim allowed)")
             return []
         graph_list = []
         # first try: add loops and bananas:
@@ -558,7 +548,7 @@ class Stratum(SageObject):
             n = len(legs)
             if G.genus(v) == 1:
                 if not quiet:
-                    print "loop added at", v, G.add_loop(v)
+                    print("loop added at", v, G.add_loop(v))
                 graph_list += [G.add_loop(v)]
                 # attempt banana split if there at least two legs:
                 if n > 1:
@@ -576,8 +566,8 @@ class Stratum(SageObject):
                             (H,success) = G.split_banana(v,dL,lp,adddata=True,quiet=True)
                             if success:
                                 if not quiet:
-                                    print "Banana split at", v, "with dictionary", dL, "and new pole orders", lp, "gives graph"
-                                    print H
+                                    print("Banana split at", v, "with dictionary", dL, "and new pole orders", lp, "gives graph")
+                                    print(H)
                                 graph_list += [H]
             # next try: vertical/horizontal splits and cherries:
             else:
@@ -589,7 +579,7 @@ class Stratum(SageObject):
                         (H,success) = G.split_horizontal(v,dL,adddata=True,quiet=True)
                         if success:
                             if not quiet:
-                                print "Horizontal split at", v, "with", dL, H
+                                print("Horizontal split at", v, "with", dL, H)
                             graph_list += [H]
                         # for a single vertical edge, the pole order (on top level) can vary between 0 and  -2 -  sum(leg orders on higher level) (higher level is of genus 0)
                         maxorder = -2 - sum([G.orderatleg(k)
@@ -599,8 +589,8 @@ class Stratum(SageObject):
                             (H,e) = G.split_vertical(v,dL,lp,adddata=True,quiet=True)
                             if e != ():
                                 if not quiet:
-                                    print "Vertical split at", v, "with dictionary", dL, "and new pole orders", lp, "gives graph"
-                                    print H
+                                    print("Vertical split at", v, "with dictionary", dL, "and new pole orders", lp, "gives graph")
+                                    print(H)
                                 graph_list += [H]
                 # for cherry split, we need at least 5 legs!
                 if n > 4:
@@ -618,14 +608,14 @@ class Stratum(SageObject):
                             (H,success) = G.split_cherry(v,dL,lp,adddata=True,quiet=True)
                             if success:
                                 if not quiet:
-                                    print "Cherry split at", v, "with dictionary", dL, "and new pole orders", lp, "gives graph"
-                                    print H
+                                    print("Cherry split at", v, "with dictionary", dL, "and new pole orders", lp, "gives graph")
+                                    print(H)
                                 graph_list += [H]
 
         # sort graph_list into _graphs:
         newgraphs = self.addtolist(graph_list)
         if not quiet:
-            print "Found", newgraphs, "new", _graph_word(newgraphs) + "."
+            print("Found", newgraphs, "new", _graph_word(newgraphs) + ".")
         if adddata:
             return (graph_list,newgraphs)
         else:
@@ -645,18 +635,18 @@ class Stratum(SageObject):
         Returns the list of newly found graphs.
         """
         if self.graph_list()[self.dim()] == []:
-            print "No graphs of top codimension found yet, please find one first!"
+            print("No graphs of top codimension found yet, please find one first!")
             return -1
         newgraphs = 0
         G = self.graph_list()[self.dim()][0]
         if not quiet:
-            print "Starting in codimension", G.codim(), "with graph"
-            print G
-            print "Determining all one-dimensional graphs that degenerate to this one..."
-        (graph_list,new) = self.go_up_by_one(G,adddata=True,quiet=True)
+            print("Starting in codimension", G.codim(), "with graph")
+            print(G)
+            print("Determining all one-dimensional graphs that degenerate to this one...")
+        (_graph_list,new) = self.go_up_by_one(G,adddata=True,quiet=True)
         newgraphs += new
         if not quiet:
-            print "Found", new, "new", _graph_word(new) + "."
+            print("Found", new, "new", _graph_word(new) + ".")
         # loop until we find no new top-codim degenerations:
         # record the number of graphs in top codim that we have already taken
         # preimages of
@@ -668,43 +658,43 @@ class Stratum(SageObject):
         i = 1
         while True:
             if not quiet:
-                print "Iteration", i
-                print "Calculating all zero-dimensional degenerations of the codimension", G.codim()-1, "graphs:"
+                print("Iteration", i)
+                print("Calculating all zero-dimensional degenerations of the codimension", G.codim()-1, "graphs:")
             newlowestgraphs = 0 # better safe than sorry ;)
             num_of_new_graphs = len(self.graph_list()[-2][secondhighestcodimlength:])
             localcount = 0
             for j,g in enumerate(self.graph_list()[-2][secondhighestcodimlength:]):
                 if not quiet:
-                    print "Iteration", i, ": Degenerating graph", j+1, "/", num_of_new_graphs, g, "..."
-                (graph_list,new) = self.go_down_by_one(g,adddata=True,quiet=True)
+                    print("Iteration", i, ": Degenerating graph", j+1, "/", num_of_new_graphs, g, "...")
+                (_graph_list,new) = self.go_down_by_one(g,adddata=True,quiet=True)
                 newgraphs += new
                 localcount += new
                 newlowestgraphs += new
                 if not quiet:
-                    print "Found", new, "new", _graph_word(new) + ". (Total found in this iteration: ", localcount, ")"
+                    print("Found", new, "new", _graph_word(new) + ". (Total found in this iteration: ", localcount, ")")
             secondhighestcodimlength = len(self.graph_list()[-2])
             if newlowestgraphs == 0:
                 if not quiet:
-                    print "No new graphs found on lowest level ---- done!"
+                    print("No new graphs found on lowest level ---- done!")
                 break
             if not quiet:
-                print "Iteration", i
+                print("Iteration", i)
             num_of_new_graphs = len(self.graph_list()[-1][highestcodimlength:])
             localcount = 0
             if not quiet:
-                print "Determining all one-dimensional graphs that degenerate to the", num_of_new_graphs, "newly found graphs of top codimension..."
+                print("Determining all one-dimensional graphs that degenerate to the", num_of_new_graphs, "newly found graphs of top codimension...")
             for j,g in enumerate(self.graph_list()[-1][highestcodimlength:]):
                 if not quiet:
-                    print "Iteration", i, ": Graph", j+1, "/", num_of_new_graphs, ": Going up one level from", g, "..."
-                (graph_list,new) = self.go_up_by_one(g,adddata=True,quiet=True)
+                    print("Iteration", i, ": Graph", j+1, "/", num_of_new_graphs, ": Going up one level from", g, "...")
+                (_graph_list,new) = self.go_up_by_one(g,adddata=True,quiet=True)
                 newgraphs += new
                 localcount += new
                 if not quiet:
-                    print "Found", new, "new", _graph_word(new) + ". (Total found in this iteration: ", localcount, ")"
+                    print("Found", new, "new", _graph_word(new) + ". (Total found in this iteration: ", localcount, ")")
             highestcodimlength = len(self.graph_list()[-1])
             i += 1
         if not quiet:
-            print "Zigzag search produced a total of", newgraphs, "new graphs. Hopefully we have all low-dimensional graphs now ;-)"
+            print("Zigzag search produced a total of", newgraphs, "new graphs. Hopefully we have all low-dimensional graphs now ;-)")
         return newgraphs
 
     def find_all(self,quiet=False):
@@ -714,17 +704,17 @@ class Stratum(SageObject):
         If quiet=True, only the final list is printed, no in-between information, nothing is written to file (mainly for the doctest)
         """
         if not quiet:
-            print "Searching for boundary components..."
-            print "Digging...",
-        (graph_list,new) = self.dig_down(True,True)
+            print("Searching for boundary components...")
+            print("Digging...", end=" ")
+        (_graph_list,new) = self.dig_down(True,True)
         if not quiet:
             if len(self.graph_list()[-1]) > 0:
-                print "Found graph of (top) codimension", self.dim(), "and a total of", new, "new", _graph_word(new) + "."
-            print "Performing zigzag search..."
+                print("Found graph of (top) codimension", self.dim(), "and a total of", new, "new", _graph_word(new) + ".")
+            print("Performing zigzag search...")
         try:
             newz = self.zigzag(quiet)
         except KeyboardInterrupt:
-            print "\n-------Keyboard Interrupt!-----\n"
+            print("\n-------Keyboard Interrupt!-----\n")
             self._print_graphs(len(flatten(self.graph_list())))
             return -1
         if newz == -1:
@@ -733,20 +723,20 @@ class Stratum(SageObject):
         new += newz
         bottom_level_graphs = len(self.graph_list()[-2])
         if not quiet:
-            print "Searching for preimages of", bottom_level_graphs, "one-dimensional graphs..."
+            print("Searching for preimages of", bottom_level_graphs, "one-dimensional graphs...")
         try:
             for i, g in enumerate(self.graph_list()[-2]):
                 if not quiet:
-                    print "Going up all the way: Graph", i+1, "/", bottom_level_graphs, g
-                (graph_list,newfound) = self.go_up(g,adddata=True,quiet=quiet)
+                    print("Going up all the way: Graph", i+1, "/", bottom_level_graphs, g)
+                (_graph_list,newfound) = self.go_up(g,adddata=True,quiet=quiet)
                 new += newfound
         except KeyboardInterrupt:
-            print "\n-------Keyboard Interrupt!-----\n"
+            print("\n-------Keyboard Interrupt!-----\n")
             self._print_graphs(len(flatten(self.graph_list())))
             return -1
-        print "All preimages calculated!"
+        print("All preimages calculated!")
         self._print_graphs(new)
-        print "Adopting graphs...."
+        print("Adopting graphs....")
         self._adopt_all()
         self._bare = False # if it was initialised bare, it's not really anymore...
         if not quiet:
@@ -777,7 +767,7 @@ class Stratum(SageObject):
     def write_to_file(self,filename=None):
         if filename == None:
             filename = './' + 'Stratum' + str(self._sig).replace(' ','') + '-' + time.strftime("%Y-%m-%d-%H:%M:%S") + '.txt'
-        print "Writing everything to file", filename, "..."
+        print("Writing everything to file", filename, "...")
         with open(filename, 'w') as file:
             file.write('#############################################\n')
             file.write('#############################################\n')
@@ -819,23 +809,23 @@ class Stratum(SageObject):
             for i,g in enumerate(self.nh_graphs()[c]):
                 dimsum = 0
                 if not quiet:
-                    print "Codimension", c, "Graph", repr(i) + ":",
+                    print("Codimension", c, "Graph", repr(i) + ":", end=" ")
                 for l in range(g.numberoflevels()):
                     L = g.stratum_from_level(l)
                     if L.dim() == -1:
                         if quiet:
-                            print "Codimension", c, "Graph", repr(i) + ":",
-                        print "Error: Level", l, "is of dimension -1!"
+                            print("Codimension", c, "Graph", repr(i) + ":", end=" ")
+                        print("Error: Level", l, "is of dimension -1!")
                         return_value = False
                     dimsum += L.dim()
                 if dimsum != self.dim() - c:
                     if quiet:
-                        print "Codimension", c, "Graph", repr(i) + ":",
-                    print "Error: Level dimensions add up to", dimsum, "not", self.dim() - c, "!"
+                        print("Codimension", c, "Graph", repr(i) + ":", end=" ")
+                    print("Error: Level dimensions add up to", dimsum, "not", self.dim() - c, "!")
                     return_value = False
                 else:
                     if not quiet:
-                        print "Level sums ok!"
+                        print("Level sums ok!")
         return return_value
 
     #########################################################
@@ -848,29 +838,7 @@ class Stratum(SageObject):
 
         Result is stored in self.bic
         """
-        self.bic = []
-        # nested list by codim
-        smooth_stratum = admcycles.diffstrata.levelgraph.LevelGraph.fromPOlist([self._g],[range(1,self._n+1)],[],list(self._sig),[0],quiet=True)
-        smooth_stratum.adopt(self)
-        self._bic_list = [smooth_stratum,self.bic]
-        ############
-        ## We now try to find all graphs in BIC.
-        ####
-        ## Step 0:
-        # collect some data for later
-        ones = [i for i,a in enumerate(self._sig) if a == 1]
-        higher_zeros = [i for i,a in enumerate(self._sig) if a > 1]
-        meromorphic = (self._p > 0) # boolean
-        ## Step 1: Bottom level vertices
-        # Note that:
-        # * Every component on bottom level needs at least one zero to survive.
-        # * The zeros on every BL component must add up to >= 2
-        # * for holomorphic strata: at least one genus lives on top
-        # Therefore, we start with only one vertex on bottom level and iterate over all vertices on top level.
-        # First, we look at graphs with only one edge and increasing genus:
-        # generate possible distributions of the legs:
-        legal_splits = _dL_legal_splits([gtop,gbot],list(self._sig),1)
-
+        pass
 
 
     #########################################################
@@ -917,27 +885,27 @@ class Stratum(SageObject):
         self.ch = (self._m+1) * listToPol(self.my_exp(self.y))
         for x_i in self.x:
             self.ch *= listToPol(self.my_exp(x_i))
-        for i in range(self._bic):
-            temp = sum([self.z[i][j] for j in range(self._divdim[i])])
-            temp *= listToPol(self.cotodd(i))
-            for k in bicB[i]:
-                temp *= listToPol(self.my_exp(self.x[k]))
-            self.ch -= temp
+        # for i in range(self._bic):
+        #     temp = sum([self.z[i][j] for j in range(self._divdim[i])])
+        #     temp *= listToPol(self.cotodd(i))
+        #     for k in bicB[i]:
+        #         temp *= listToPol(self.my_exp(self.x[k]))
+        #     self.ch -= temp
 
-        self.ch = trunc(m, self.ch)
+        # self.ch = trunc(m, self.ch)
 
-        # polynomial (as list)
-        self.c = charToPol(polToList(self.ch),m,m)
-        # substitutions:
-        # * z[i][0] = x[i] (push-pull)
-        self.c = [p.subs({self.z[i][0]:self.x[i] for i in range(self._bic)}) for p in self.c]
+        # # polynomial (as list)
+        # self.c = charToPol(polToList(self.ch),m,m)
+        # # substitutions:
+        # # * z[i][0] = x[i] (push-pull)
+        # self.c = [p.subs({self.z[i][0]:self.x[i] for i in range(self._bic)}) for p in self.c]
 
-        self.ctop = self.c[-1]
-        # * simplify: y**k * x_i = 0 if k > divdim[i]
-        for i in range(bic):
-            self.ctop = sum([self.ctop.monomial_coefficient(m)*m for m in self.ctop.monomials() if not (self.y**(self._divdim[i]+1)*self.x[i]).divides(m)])
-            for j in range(divdim[i]):
-                self.ctop = sum([self.ctop.monomial_coefficient(m)*m for m in self.ctop.monomials() if not (self.y**(self._divdim[i]+1)*self.z[i][j]).divides(m)])
+        # self.ctop = self.c[-1]
+        # # * simplify: y**k * x_i = 0 if k > divdim[i]
+        # for i in range(bic):
+        #     self.ctop = sum([self.ctop.monomial_coefficient(m)*m for m in self.ctop.monomials() if not (self.y**(self._divdim[i]+1)*self.x[i]).divides(m)])
+        #     for j in range(divdim[i]):
+        #         self.ctop = sum([self.ctop.monomial_coefficient(m)*m for m in self.ctop.monomials() if not (self.y**(self._divdim[i]+1)*self.z[i][j]).divides(m)])
 
 
     ## Helper methods (this is not very safe!)

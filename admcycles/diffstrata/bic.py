@@ -1,3 +1,5 @@
+from __future__ import print_function
+
 import admcycles
 from admcycles import StableGraph as stgraph
 from admcycles.diffstrata.levelgraph import LevelGraph

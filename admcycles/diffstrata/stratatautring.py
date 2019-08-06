@@ -1,11 +1,10 @@
 from __future__ import absolute_import
+from __future__ import print_function
 
 from sage.structure.sage_object import SageObject
 from sage.structure.formal_sum import FormalSum, FormalSums
 from sage.rings.rational_field import QQ
 from sage.misc.cachefunc import cached_function
-
-from exceptions import RuntimeError
 
 from .stratum import Stratum
 
@@ -55,7 +54,7 @@ class DegenerationGraph (SageObject):
     """
     def __init__(self,X):
         self._X = X
-        print "Setting up", self
+        print("Setting up", self)
         # data of X that we need in DegLGes
         self._BIC_list = [[g,g.invariant()] for g in X.nh_graphs()[1]] # maybe do this through caching like in admcycles?
         # We number the Divisors sorted by their invariants:
@@ -64,19 +63,19 @@ class DegenerationGraph (SageObject):
         self._BIC_inv = [inv for g,inv in self._BIC_list]
         self._n = X.dim()
         self._N = len(self._BIC)
-        print "We have", self._N, "(non-horizontal) divisors."
-        print "Writing each level graph as a product of divisors..."
+        print("We have", self._N, "(non-horizontal) divisors.")
+        print("Writing each level graph as a product of divisors...")
         self._graphs = [] # only nh graphs considered!
         self._graph_prods = [] # record [indices of BIC,uniqueness]
         self._setup_graph_lists()
-        print "Done."
-        print "Recomputing undegenerations..."
+        print("Done.")
+        print("Recomputing undegenerations...")
         for gl in self._graphs:
             for g in gl:
                 g._find_undegenerations()
-        print "Done."
-        print "Initialsing all psi classes"
-        print self._init_psis(), "psi classes created."
+        print("Done.")
+        print("Initialsing all psi classes")
+        print(self._init_psis(), "psi classes created.")
 
     def __repr__(self):
         return "DegenerationGraph(X=%r)" % self._X
@@ -100,7 +99,7 @@ class DegenerationGraph (SageObject):
                 if isobool:
                     return (i,isos[0])
         # none found:
-        print "Oops,", G, "does not seem to be in BIC!"
+        print("Oops,", G, "does not seem to be in BIC!")
         return False
 
     def _setup_graph_lists(self):
@@ -204,7 +203,7 @@ class DegLG (SageObject):
     def __repr__(self):
         return "DegLG(G=%r,DG=%r)" % (self._G,self._DG)
     def __str__(self):
-        return ''.join([str(coeffiecient), "*", str(self._G), " as class in the Tautological Ring ", str(self._DG)])
+        return ''.join([str(self._G), " as class in the Tautological Ring ", str(self._DG)])
 
     ## comparisons are based on _prod_set, i.e. writing G as a product of divisors
     ## Note that these are "inverted", as Gamma_1 < Gamma_2 if Gamma_2 is over Gamma_1, i.e. is the product of a subset of divisors
@@ -262,7 +261,7 @@ class DegLG (SageObject):
             try:
                 (index,isom) = self._DG._find_in_BICs(D)
             except TypeError:
-                raise RuntimeError("delta(%i) of"%i, G, "is not in BIC!")
+                raise RuntimeError("delta(%i) of"%i, self._G, "is not in BIC!")
             self._prod_list += [index]
             self._prod_isoms += [isom]
 
@@ -280,7 +279,7 @@ class DegLG (SageObject):
         self._leg_maps = []
         for l in range(self._l-1):
             # squish
-            (G,success,legs_lost) = self._G.squish_vertical(self._G.internal_level_number(l),quiet=True,adddata=True)
+            (G,_success,legs_lost) = self._G.squish_vertical(self._G.internal_level_number(l),quiet=True,adddata=True)
             # record squished edges
             leg_map = dict(zip(legs_lost,len(legs_lost)*[None]))
             # find candidates:
@@ -301,7 +300,7 @@ class DegLG (SageObject):
                 if iso:
                     # isomorphisms consist of a dictionary of vertices, legs and levels
                     # pick first
-                    (dV,dL,dLev) = isos[0]
+                    (_dV,dL,_dLev) = isos[0]
                     leg_map.update(dL)
                     found = True
                     break
@@ -361,7 +360,7 @@ class DegLG (SageObject):
         intersection_graphs = [self._DG._graphs[c[0]][c[1]]
                                     for c in graph_coords]
         # TODO : Graph morphisms...
-        return intersection_graph
+        return intersection_graphs
 
     def get_undegeneration_maps(self,other):
         """

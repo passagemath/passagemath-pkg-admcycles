@@ -1,12 +1,11 @@
 from __future__ import absolute_import
+from __future__ import print_function
 
 from admcycles.diffstrata.stratatautring import LGPsiClass
 
 from sage.structure.sage_object import SageObject
 from sage.matrix.constructor import matrix
 from sage.misc.flatten import flatten
-
-from exceptions import RuntimeError
 
 from copy import deepcopy
 
