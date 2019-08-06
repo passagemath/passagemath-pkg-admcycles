@@ -79,6 +79,35 @@ def new_list_strata(g,n,r):
 def bic_alt(sig):
     """
     Construct all non-horizontal divisors in the stratum sig.
+
+    EXAMPLES ::
+
+        sage: from admcycles.diffstrata import *
+        sage: bic_alt((1,1))
+        [LevelGraph([1, 0],[[3, 4], [1, 2, 5, 6]],[(3, 5), (4, 6)],{1: 1, 2: 1, 3: 0, 4: 0, 5: -2, 6: -2},[0, -1],True),
+        LevelGraph([1, 1, 0],[[4], [3], [1, 2, 5, 6]],[(3, 5), (4, 6)],{1: 1, 2: 1, 3: 0, 4: 0, 5: -2, 6: -2},[0, 0, -1],True),
+        LevelGraph([1, 1],[[3], [1, 2, 4]],[(3, 4)],{1: 1, 2: 1, 3: 0, 4: -2},[0, -1],True),
+        LevelGraph([2, 0],[[3], [1, 2, 4]],[(3, 4)],{1: 1, 2: 1, 3: 2, 4: -4},[0, -1],True)]
+
+        sage: bic_alt((2,))
+        [LevelGraph([1, 1],[[2], [1, 3]],[(2, 3)],{1: 2, 2: 0, 3: -2},[0, -1],True),
+        LevelGraph([1, 0],[[2, 3], [1, 4, 5]],[(2, 4), (3, 5)],{1: 2, 2: 0, 3: 0, 4: -2, 5: -2},[0, -1],True)]
+
+        sage: bic_alt((4,))
+        [LevelGraph([1, 1, 0],[[2, 4], [3], [1, 5, 6, 7]],[(2, 5), (3, 6), (4, 7)],{1: 4, 2: 0, 3: 0, 4: 0, 5: -2, 6: -2, 7: -2},[0, 0, -1],True),
+        LevelGraph([1, 1, 1],[[3], [2], [1, 4, 5]],[(2, 4), (3, 5)],{1: 4, 2: 0, 3: 0, 4: -2, 5: -2},[0, 0, -1],True),
+        LevelGraph([2, 0],[[2, 3], [1, 4, 5]],[(2, 4), (3, 5)],{1: 4, 2: 2, 3: 0, 4: -4, 5: -2},[0, -1],True),
+        LevelGraph([2, 0],[[2, 3], [1, 4, 5]],[(2, 4), (3, 5)],{1: 4, 2: 1, 3: 1, 4: -3, 5: -3},[0, -1],True),
+        LevelGraph([1, 0],[[2, 3, 4], [1, 5, 6, 7]],[(2, 5), (3, 6), (4, 7)],{1: 4, 2: 0, 3: 0, 4: 0, 5: -2, 6: -2, 7: -2},[0, -1],True),
+        LevelGraph([1, 2],[[2], [1, 3]],[(2, 3)],{1: 4, 2: 0, 3: -2},[0, -1],True),
+        LevelGraph([2, 1],[[2], [1, 3]],[(2, 3)],{1: 4, 2: 2, 3: -4},[0, -1],True),
+        LevelGraph([1, 1],[[2, 3], [1, 4, 5]],[(2, 4), (3, 5)],{1: 4, 2: 0, 3: 0, 4: -2, 5: -2},[0, -1],True)]
+
+        sage: len(bic_alt((1,1,1,1))) # long time (2 seconds)
+        102
+
+        sage: len(bic_alt((2,2,0,-2)))
+        61
     """
     zeros = [i+1 for i,a in enumerate(sig) if a > 0] # for keeping track of the numbered half-edges, we remember the index
     z = len(zeros)
@@ -410,7 +439,7 @@ def test_bic_algs(sig_list=None):
     EXAMPLES ::
 
         sage: from admcycles.diffstrata import *
-        sage: test_bic_algs()
+        sage: test_bic_algs()  # long time (85 seconds)
         (1, 1): ([], [])
         (1, 1, 0, 0, -2): ([], [])
         (2, 0, -2): ([], [])
@@ -418,9 +447,15 @@ def test_bic_algs(sig_list=None):
         (1, -2, 2, 1): ([], [])
         (2, 2): ([], [])
 
-        sage: test_bic_algs([(0,0),(2,1,1)])
+        sage: test_bic_algs([(0,0),(2,1,1)])  # long time (131 seconds)
         (0, 0): ([], [])
         (2, 1, 1): ([], [])
+
+        sage: test_bic_algs([(1,0,-1),(2,),(4,),(1,-1)])
+        (1, 0, -1): ([], [])
+        (2,): ([], [])
+        (4,): ([], [])
+        (1, -1): ([], [])
     """
     if sig_list == None:
         sig_list = [(1,1),(1,1,0,0,-2),(2,0,-2),(1,0,0,1),(1,-2,2,1),(2,2)]
