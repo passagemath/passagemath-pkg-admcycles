@@ -11,6 +11,8 @@ from sage.combinat.partition import OrderedPartitions
 # from sage.combinat.partition import Partitions 
 from sympy.utilities.iterables import partitions, permutations, multiset_partitions
 
+from sage.misc.cachefunc import cached_function
+
 def SageGraph(gr):
     # converts stgraph gr in Sage graph
     legdic={i:vnum for vnum in range(len(gr.legs)) for i in gr.legs[vnum]}
@@ -78,6 +80,7 @@ def bics_on_bipgr(gr,vertup,vertdown,orderdict):
 def new_list_strata(g,n,r):
     return [lis[0] for lis in admcycles.admcycles.degeneration_graph(g,n,r)[0][r] ]
 
+@cached_function
 def bic_alt(sig):
     """
     Construct all non-horizontal divisors in the stratum sig.
