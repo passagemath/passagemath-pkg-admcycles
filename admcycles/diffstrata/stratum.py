@@ -1,18 +1,19 @@
 from __future__ import absolute_import
 from __future__ import print_function
 
-import admcycles.diffstrata.levelgraph
+from admcycles.diffstrata import levelgraph, levelstratum
 
-from sage.structure.sage_object import SageObject
+# pylint does not know sage
+from sage.structure.sage_object import SageObject # pylint: disable=import-error
 
-from sage.rings.integer_ring import ZZ
-from sage.rings.rational_field import QQ
-from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
-from sage.rings.polynomial.term_order import TermOrder
-from sage.functions.other import factorial
+from sage.rings.integer_ring import ZZ # pylint: disable=import-error
+from sage.rings.rational_field import QQ # pylint: disable=import-error
+from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing # pylint: disable=import-error
+from sage.rings.polynomial.term_order import TermOrder # pylint: disable=import-error
+from sage.functions.other import factorial # pylint: disable=import-error
 
-from sage.misc.flatten import flatten
-from sage.functions.generalized import sign
+from sage.misc.flatten import flatten # pylint: disable=import-error
+from sage.functions.generalized import sign # pylint: disable=import-error
 
 import sys
 import time
@@ -136,10 +137,6 @@ def strip_comments(file):
 #################################################################
 #################################################################
 #################################################################
-#################################################################
-## this should go in an extra file, but then LevelGraph should
-## be a proper module and not just a sage script...
-#################################################################
 class Stratum(SageObject):
     """
     Strata of meromorphic differentials
@@ -232,7 +229,7 @@ class Stratum(SageObject):
             i = int(istr)
             for line in strip_comments(file):
                 if line[0] == '[':
-                    X._graphs[i] += [admcycles.diffstrata.levelgraph.LevelGraph.insideStratum(*eval(line),stratum=X)]
+                    X._graphs[i] += [levelgraph.LevelGraph.insideStratum(*eval(line),stratum=X)]
                 elif line.isdigit():
                     i = int(line)
                 else:
@@ -351,7 +348,7 @@ class Stratum(SageObject):
         """
         graph_list = [] # we keep our own list and add this to _graphs at the end
         # we start with the "smooth graph"
-        G = admcycles.diffstrata.levelgraph.LevelGraph.fromPOlist([self._g],[list(range(1,self._n+1))],[],self._sig,[0])
+        G = levelstratum.smooth_LG(self._sig)
         graph_list += [G]
         # add g loops and remember all intermediate graphs
         for i in range(self._g):
@@ -827,19 +824,6 @@ class Stratum(SageObject):
                     if not quiet:
                         print("Level sums ok!")
         return return_value
-
-    #########################################################
-    #### ALTERNATIVE APPROACH:
-    #### Try to construct BIC
-    #########################################################
-    def gen_bic(self):
-        """
-        Attempt to generate all non-horizontal divisors (this is hopefully faster than a full zigzag search.)
-
-        Result is stored in self.bic
-        """
-        pass
-
 
     #########################################################
     #### Attempt to construct HUGE polynomial ring

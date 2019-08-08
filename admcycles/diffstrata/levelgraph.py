@@ -7,22 +7,22 @@ from admcycles.diffstrata import levelstratum
 
 from copy import deepcopy
 
+# pylint does not know sage
+from sage.modules.free_module import FreeModule # pylint: disable=import-error
+from sage.rings.integer_ring import ZZ # pylint: disable=import-error
+from sage.arith.functions import lcm # pylint: disable=import-error
+
+from sage.misc.flatten import flatten # pylint: disable=import-error
+from sage.functions.generalized import sign # pylint: disable=import-error
+
+from sage.graphs.graph import Graph # pylint: disable=import-error
 # graphics:
-from sage.repl.rich_output.pretty_print import show
-from sage.plot.polygon import polygon2d
-from sage.plot.text import text
-from sage.plot.bezier_path import bezier_path
-from sage.plot.line import line
-from sage.plot.circle import circle
-
-from sage.modules.free_module import FreeModule
-from sage.rings.integer_ring import ZZ
-from sage.arith.functions import lcm
-
-from sage.misc.flatten import flatten
-from sage.functions.generalized import sign
-
-from sage.graphs.graph import Graph
+from sage.repl.rich_output.pretty_print import show # pylint: disable=import-error
+from sage.plot.polygon import polygon2d # pylint: disable=import-error
+from sage.plot.text import text # pylint: disable=import-error
+from sage.plot.bezier_path import bezier_path # pylint: disable=import-error
+from sage.plot.line import line # pylint: disable=import-error
+from sage.plot.circle import circle # pylint: disable=import-error
 
 class LevelGraph(stgraph):
     r"""

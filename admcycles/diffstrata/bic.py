@@ -2,16 +2,19 @@ from __future__ import print_function
 
 import admcycles
 from admcycles import StableGraph as stgraph
-from admcycles.diffstrata.levelgraph import LevelGraph
-from sage.graphs.graph import Graph
-from sage.graphs.generators.basic import CompleteBipartiteGraph
-import itertools
-from sage.combinat.composition import Compositions as sage_part #sage documentation says this is better than OrderedPartitions, no idea why....
-from sage.combinat.partition import OrderedPartitions
-# from sage.combinat.partition import Partitions 
-from sympy.utilities.iterables import partitions, permutations, multiset_partitions
+from admcycles.diffstrata import levelgraph
 
-from sage.misc.cachefunc import cached_function
+# pylint does not know sage
+from sage.graphs.graph import Graph # pylint: disable=import-error
+from sage.graphs.generators.basic import CompleteBipartiteGraph # pylint: disable=import-error
+# sage documentation says compositions are better than OrderedPartitions, no idea why....
+from sage.combinat.composition import Compositions as sage_part # pylint: disable=import-error
+from sage.combinat.partition import OrderedPartitions # pylint: disable=import-error
+from sage.misc.cachefunc import cached_function # pylint: disable=import-error
+
+import itertools
+
+from sympy.utilities.iterables import partitions, permutations, multiset_partitions
 
 def SageGraph(gr):
     # converts stgraph gr in Sage graph
@@ -72,7 +75,7 @@ def bics_on_bipgr(gr,vertup,vertdown,orderdict):
     for parts in itertools.product(*weightparts):
         #print parts
         poleorders=admcycles.admcycles.dicunion(orderdict,*parts)
-        CandGraph=LevelGraph(gr.genera,gr.legs,gr.edges,poleorders,levels,quiet=True)
+        CandGraph=levelgraph.LevelGraph(gr.genera,gr.legs,gr.edges,poleorders,levels,quiet=True)
         if CandGraph.is_legal(True) and CandGraph.checkadmissible(True):
             result.append(CandGraph)
     return result
@@ -84,7 +87,13 @@ def new_list_strata(g,n,r):
 def bic_alt(sig):
     """
     Construct all non-horizontal divisors in the stratum sig.
-
+    
+    Args:
+        sig (tuple): Signature of the stratum.
+    
+    Returns:
+        list: list of 2-level non-horizontal LevelGraphs.
+ 
     EXAMPLES ::
 
         sage: from admcycles.diffstrata import *
@@ -209,9 +218,9 @@ def bic_alt(sig):
                                                         for distr_top_zeros in _distribute_points(top_zeros,top_comp_len):
                                                             # again, we record the spaces:
                                                             spaces_top = [-sum(orders[tp] for tp in distr_top_poles[c]) 
-                                                                        - sum(orders[tz] for tz in distr_top_zeros[c])
+                                                                          - sum(orders[tz] for tz in distr_top_zeros[c])
                                                                                  + 2*distr_top_g[c] - 2
-                                                                                        for c in range(top_comp_len)]
+                                                                                        for c in range(top_comp_len)] # yapf: disable
                                                             # retest:
                                                             if not all(s >= 0 for s in spaces_top):
                                                                 continue
@@ -257,7 +266,7 @@ def bic_alt(sig):
                                                                                     + distr_mp[c+top_comp_len] # offset
                                                                                     + half_edges_bot[c]
                                                                                     for c in range(bot_comp_len)] # bot component
-                                                                            )
+                                                                            ) # yapf: disable
                                                                         # check stability:
                                                                         if any(len(ls) < 3 for c,ls in enumerate(legs) 
                                                                                                 if genera[c] == 0):
@@ -268,7 +277,7 @@ def bic_alt(sig):
                                                                             [0]*top_comp_len + [-1]*bot_comp_len, # levels
                                                                             # True # quiet
                                                                         )
-                                                                        LG = LevelGraph(*lg_data)
+                                                                        LG = levelgraph.LevelGraph(*lg_data)
                                                                         if LG.checkadmissible(quiet=True):
                                                                             if LG.is_legal(quiet=True):
                                                                                 found.append(LG)

@@ -1,11 +1,16 @@
 from __future__ import absolute_import
 from __future__ import print_function
 
+import admcycles.diffstrata.levelgraph
 from admcycles.diffstrata.stratatautring import LGPsiClass
+from admcycles.diffstrata.bic import bic_alt as bic
 
-from sage.structure.sage_object import SageObject
-from sage.matrix.constructor import matrix
-from sage.misc.flatten import flatten
+# pylint does not know sage
+from sage.structure.sage_object import SageObject # pylint: disable=import-error
+from sage.matrix.constructor import matrix # pylint: disable=import-error
+from sage.misc.flatten import flatten # pylint: disable=import-error
+
+from sage.misc.cachefunc import cached_function # pylint: disable=import-error
 
 from copy import deepcopy
 
