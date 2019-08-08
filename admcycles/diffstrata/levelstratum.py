@@ -99,32 +99,41 @@ def one_zero(b):
     else:
         return 0
 
-
-#################################################################
-#################################################################
-#################################################################
-#################################################################
-
-class LevelStratum(SageObject):
+def smooth_LG(sig):
     """
-    A stratum that appears as a level of a levelgraph.
+    The smooth (i.e. one vertex) LevelGraph in the stratum (sig).
+    
+    Args:
+        sig (tuple): signature of the stratum.
+    
+    Returns:
+        LevelGraph: The smooth graph in the stratum.
+    """
+    g = sum(sig)/2 + 1
+    n = len(sig)
+    return admcycles.diffstrata.levelgraph.LevelGraph.fromPOlist([g],[list(range(1,n+1))],[],sig,[0])
 
-    However, this is not really a stratum, but only carries the information of top products of classes associated to some stratum.
+#################################################################
+#################################################################
+#################################################################
+#################################################################
 
-    A LevelStratum should be uniquely identified by the following information:
+class GeneralisedStratum(SageObject):
+    """
+    A union of strata with residue conditions (and possibly a top power of xi).
+
+    A GeneralisedStratum should be uniquely identified by the following information:
 
     * sig_list : list of signatures [sig_1,...,sig_n], where sig_i is a tuple of poleorders of the component i,
 
     * res_cond : list of residue conditions, i.e. [R_1,...,R_n] where each R_l is a list of tuples (i,j), corresponding to the j-th component of sig_i, that share a residue condition (i.e. the residues at these poles add up to 0).
     Note that the residue theorem for each component will be added automatically.
 
-    * leg_list : a (bijective!) dictionary mapping the leg numbers of a graph to the corresponing tuple (i,j), i.e. the point j on the component i.
-
     * xi_top : the top power of xi
 
     * TODO: Stackiness
     """
-    def __init__(self,sig_list,res_cond=[],leg_dict=None,xi_top=None):
+    def __init__(self,sig_list,res_cond=None,xi_top=None):
         self._h0 = len(sig_list)
         self._sig_list = sig_list
         self._n = len(flatten(sig_list)) # total number of points
@@ -132,12 +141,112 @@ class LevelStratum(SageObject):
         # remember poles as (i,j) where i is the component and j is the index in sig_i
         self._polelist = [(i,j) for i,sig in enumerate(self._sig_list) for j,a in enumerate(sig) if a < 0]
         self._p = len(self._polelist)
+        if res_cond is None:
+            res_cond = []
         self._res_cond_orig = res_cond
         self._res_cond = res_cond
         # add the conditions for the residue theorem (in the worst case, this becomes redundant....)
         for i,sig in enumerate(sig_list):
             self._res_cond += [[(i,j) for j,p in enumerate(sig) if p < 0]]
         self._xi_top = xi_top
+        self._bics = []
+
+    def __repr__(self):
+        return "GeneralisedStratum(sig_list=%r,res_cond=%r,xi_top=%r)" % (self._sig_list,self._res_cond_orig,self._xi_top)
+    def __str__(self):
+        rep = ''
+        if self._h0 > 1:
+            rep += 'Product of Strata:\n'
+        else:
+            rep += 'Stratum: '
+        for sig in self._sig_list:
+            rep += repr(sig) + '\n'
+        rep += 'with residue conditions: '
+        for res in self._res_cond:
+            rep += repr(res) + '\n'
+        rep += 'xi_top = ' + repr(self._xi_top)
+        return rep
+
+    @cached_function
+    def uid(self):
+        """
+        Determine a unique identifier by:
+        * sorting the orders in each signature ascendingly
+        * lexicographically sort signatures
+        * lexicographically sort residue conditions
+
+        Returns (sorted signatures,sorted residue conditions)
+
+        TODO: Recheck!
+        """
+        sorted_sigs = deepcopy(self._sig_list)
+        sig_idx = []
+        # sort each signature
+        for i,sig in enumerate(sorted_sigs):
+            # sort signatures and keep track of original list indices
+            ssig = sorted(enumerate(sig), key=lambda k: k[1])
+            sorted_sigs[i] = tuple([a for j,a in ssig])
+            # lookup list for renaming residue conditions
+            sig_idx += [[j for j,a in ssig]]
+        # sort signature list
+        sorted_sigs_data = sorted(enumerate(sorted_sigs), key=lambda k: k[1])
+        sorted_sigs[:] = [s for i,s in sorted_sigs_data]
+        # lookup list for renaming residue conditions
+        sigs_idx = [i for i,s in sorted_sigs_data]
+        sorted_res = []
+        for res in self._res_cond:
+            sorted_res += [sorted([(sigs_idx[i],sig_idx[i][j]) for i,j in res])]
+        sorted_res = sorted(sorted_res)
+        return (sorted_sigs,sorted_res)
+
+    @cached_function
+    def residue_matrix(self):
+        """
+        Calculate the matrix associated to the residue space, i.e. a matrix with a line for every residue condition and a column for every pole of self.
+
+        The residue conditions consist of the ones coming from the GRC (in _res_cond) and the residue theorem on each component.
+        """
+        res_vec = []
+        for res_c in self._res_cond:
+            res_vec += [[one_zero(p in res_c) for p in self._polelist]]
+        return matrix(res_vec)
+
+    @cached_function
+    def dim(self):
+        """
+        Return the dimension of the stratum, that is the sum of 2g_i + n_i - 1 - residue conditions for each component -1 for projective.
+
+        The residue conditions are given by the rank of the residue matrix.
+        """
+        return (sum([2*self._g[i] + len(self._sig_list[i]) - 1 for i in range(self._h0)]) 
+                    - self.residue_matrix().rank() - 1)
+    
+    def gen_bic(self):
+        """
+        Generates all BICs (using bic) as EmbeddedLevelGraphs.
+        """
+        
+        if self._h0 > 1:
+            # we need the smooth component on each level
+            pass
+    
+#################################################################
+#################################################################
+#################################################################
+#################################################################
+
+class LevelStratum(GeneralisedStratum):
+    """
+    A stratum that appears as a level of a levelgraph.
+
+    This is a GeneralisedStratum together with a dictionary mapping the
+    leg numbers of the (big) graph to the legs of the Generalisedstratum.
+
+    * leg_dict : a (bijective!) dictionary mapping the leg numbers of a graph to the corresponing tuple (i,j), i.e. the point j on the component i.
+
+    """
+    def __init__(self,sig_list,res_cond=None,leg_dict=None,xi_top=None):
+        super(LevelStratum,self).__init__(sig_list,res_cond,xi_top)
         if leg_dict == None:
             # assume the points were numbered 1...n
             self._leg_dict = {}
@@ -170,54 +279,6 @@ class LevelStratum(SageObject):
         if not isinstance(other,LevelStratum):
             return False
         return self.uid() == other.uid()
-
-    def uid(self):
-        """
-        Determine a unique identifier by:
-        * sorting the orders in each signature ascendingly
-        * lexicographically sort signatures
-        * lexicographically sort residue conditions
-
-        Returns (sorted signatures,sorted residue conditions)
-        """
-        sorted_sigs = deepcopy(self._sig_list)
-        sig_idx = []
-        # sort each signature
-        for i,sig in enumerate(sorted_sigs):
-            # sort signatures and keep track of original list indices
-            ssig = sorted(enumerate(sig), key=lambda k: k[1])
-            sorted_sigs[i] = tuple([a for j,a in ssig])
-            # lookup list for renaming residue conditions
-            sig_idx += [[j for j,a in ssig]]
-        # sort signature list
-        sorted_sigs_data = sorted(enumerate(sorted_sigs), key=lambda k: k[1])
-        sorted_sigs[:] = [s for i,s in sorted_sigs_data]
-        # lookup list for renaming residue conditions
-        sigs_idx = [i for i,s in sorted_sigs_data]
-        sorted_res = []
-        for res in self._res_cond:
-            sorted_res += [sorted([(sigs_idx[i],sig_idx[i][j]) for i,j in res])]
-        sorted_res = sorted(sorted_res)
-        return (sorted_sigs,sorted_res)
-
-    def residue_matrix(self):
-        """
-        Calculate the matrix associated to the residue space, i.e. a matrix with a line for every residue condition and a column for every pole of self.
-
-        The residue conditions consist of the ones coming from the GRC (in _res_cond) and the residue theorem on each component.
-        """
-        res_vec = []
-        for res_c in self._res_cond:
-            res_vec += [[one_zero(p in res_c) for p in self._polelist]]
-        return matrix(res_vec)
-
-    def dim(self):
-        """
-        Return the dimension of the stratum, that is the sum of 2g_i + n_i - 1 - residue conditions for each component -1 for projective.
-
-        The residue conditions are given by the rank of the residue matrix.
-        """
-        return sum([2*self._g[i] + len(self._sig_list[i]) - 1 for i in range(self._h0)]) - self.residue_matrix().rank() - 1
 
     ## Psi classes are numbered according to the points of the stratum, but we want to use them for the points of the graph. The leg_dicts translate between these, we make this a little more user friendly.
     def psi_number(self,n):
@@ -252,3 +313,34 @@ class LevelStratum(SageObject):
             self._psi_classes[k] = LGPsiClass(self,G,self.leg_number(k))
             tot += 1
         return tot
+
+#################################################################
+#################################################################
+#################################################################
+#################################################################
+
+class EmbeddedLevelGraph(object):
+    """
+    LevelGraph inside a generalised stratum.
+    
+    Attributes:
+        LG (LevelGraph): underlying LevelGraph
+        dmp (dictionary): (bijective!) dictionary marked points of LG -> new numbering
+        dmp_inv (dictionary): inverse of dmp
+        dlevels (dictionary): (bijective!) dictionary levels of LG -> new level numbering
+        dlevels_inv (dictionary): inverse of dlevels
+    """
+    def __init__(self,LG,dmp,dlevels):
+        """
+        Initialises EmbeddedLevelGraph.
+        
+        Args:
+            LG (LevelGraph): underlying LevelGraph
+            dmp (dictionary): (bijective!) dictionary marked points of LG -> new numbering
+            dlevels (dictionary): (bijective!) dictionary levels of LG -> new level numbering
+        """
+        self.LG = LG
+        self.dmp = dmp
+        self.dmp_inv = {value: key for key, value in dmp.items()}
+        self.dlevels = dlevels
+        self.dleves_inv = {value: key for key, value in dlevels.items()}
