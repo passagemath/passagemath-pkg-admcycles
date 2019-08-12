@@ -24,6 +24,12 @@ from sage.plot.bezier_path import bezier_path # pylint: disable=import-error
 from sage.plot.line import line # pylint: disable=import-error
 from sage.plot.circle import circle # pylint: disable=import-error
 
+
+# TODO: Maybe it would be nicer to not have LevelGraph inherit from stgraph
+#   but instead consist of vertices and edges that are classes that know the 
+#   level structure and enhancements....
+
+
 class LevelGraph(stgraph):
     r"""
     Create a (stable) level graph.
