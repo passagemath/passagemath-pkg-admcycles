@@ -1,103 +1,20 @@
 from __future__ import absolute_import
 from __future__ import print_function
 
+import itertools
+
 import admcycles.diffstrata.levelgraph
 from admcycles.diffstrata.stratatautring import LGPsiClass
-from admcycles.diffstrata.bic import bic_alt as bic
+from admcycles.diffstrata.bic import bic_alt as bic_generator
 
 # pylint does not know sage
 from sage.structure.sage_object import SageObject # pylint: disable=import-error
 from sage.matrix.constructor import matrix # pylint: disable=import-error
 from sage.misc.flatten import flatten # pylint: disable=import-error
 
-from sage.misc.cachefunc import cached_function # pylint: disable=import-error
+from sage.misc.cachefunc import cached_method # pylint: disable=import-error
 
 from copy import deepcopy
-
-
-# class ClutchableStratum(stratum.Stratum):
-#     """
-#     PROBABLY WE DON'T WANT/NEED THIS!!!
-#     USE LevelStratum FOR NOW!!!
-#
-#
-#     A (possibly disconnected) stratum that can occur as a subgraph of a levelgraph and can therefore be clutched together to give another level graph.
-#
-#     INPUT :
-#
-#     * str_list : list of strata signature for each connected component, i.e. of the form [(sig_1),(sig_2),...,(sig_n)] where sig_i is a signature tuple to be passed to Stratum.
-#
-#     * attached_points : nested list of indices. For each stratum in str_list, the subset of the signature tuple that is not free (i.e. can be clutched to another stratum).
-#
-#     * levels : list of a level for each connected component. By default the list is empty and all components will be placed on the same level.
-#
-#     * res_cond : list of residue conditions, i.e. a subdivision of attached_points that are attached to the same connected component (is this enough??). Default is [], i.e. no extra conditions.
-#
-#     * stackiness : fraction that remembers the stackiness of a larger graph (default 1).
-#     """
-#     def __init__(self,str_list,attached_points=[],levels=[],res_cond=[],stackiness=1):
-#         self._h0 = len(str_list)
-#         self._str_list = []
-#         for sig in str_list:
-#             # we take bare strata for now, otherwise this could take a long time....
-#             self._str_list += [Stratum(sig,True)]
-#         # all other properties are assigned to the connected components
-#         if attached_points == []:
-#             for X in self._str_list:
-#                 X._attached_points = []
-#         else:
-#             if len(attached_points) != self._h0:
-#                 raise RuntimeError("Error:", self._h0, "connected components of strata, but only", len(attached_points), "attached points provided!")
-#             for i,X in enumerate(self._str_list):
-#                 X._attached_points = attached_points[i]
-#         self._levels = levels
-#         if levels == []:
-#             for X in self._str_list:
-#                 X._level = 0
-#                 self._levels += [0]
-#         else:
-#             if len(levels) != self._h0:
-#                 raise RuntimeError("Error:", self._h0, "connected components of strata, but only", len(levels), "levels provided!")
-#             for i,X in enumerate(self._str_list):
-#                 X._level = levels[i]
-#         if res_cond == []:
-#             for X in self._str_list:
-#                 X._res_cond = []
-#         else:
-#             if len(res_cond) != self._h0:
-#                 raise RuntimeError("Error:", self._h0, "connected components of strata, but only", len(res_cond), "residue conditions provided!")
-#             for i,X in enumerate(self._str_list):
-#                 X._res_cond = res_cond[i]
-#         self._initpoly()
-#
-#     def _initpoly(self):
-#         """
-#         Initialise polynomial rings to model chow ring??
-#         """
-#         pass
-#
-#     def dim(self):
-#         """
-#         The dimension is the sum of the the dimensions of the connected components minus their residue conditions (and something with the number of connected components - levels?)
-#         """
-#         d = 0
-#         for X in self._str_list:
-#             d += X.dim() + 1 # projective should be undone
-#             if len(X._res_cond) >= 1:
-#                 d -= (len(X._res_cond)-1)
-#             d += 1 # connected components for level contribution
-#         d -= len(set(self._levels))
-#         d -= 1 # projective
-#         return d
-
-def one_zero(b):
-    """
-    Return 1 if b==True, else 0.
-    """
-    if b:
-        return 1
-    else:
-        return 0
 
 def smooth_LG(sig):
     """
@@ -167,7 +84,7 @@ class GeneralisedStratum(SageObject):
         rep += 'xi_top = ' + repr(self._xi_top)
         return rep
 
-    @cached_function
+    @cached_method
     def uid(self):
         """
         Determine a unique identifier by:
@@ -199,7 +116,7 @@ class GeneralisedStratum(SageObject):
         sorted_res = sorted(sorted_res)
         return (sorted_sigs,sorted_res)
 
-    @cached_function
+    @cached_method
     def residue_matrix(self):
         """
         Calculate the matrix associated to the residue space, i.e. a matrix with a line for every residue condition and a column for every pole of self.
@@ -208,28 +125,77 @@ class GeneralisedStratum(SageObject):
         """
         res_vec = []
         for res_c in self._res_cond:
-            res_vec += [[one_zero(p in res_c) for p in self._polelist]]
+            # note: int(True)=1, int(False)=0
+            res_vec += [[int(p in res_c) for p in self._polelist]]
         return matrix(res_vec)
 
-    @cached_function
+    @cached_method
     def dim(self):
         """
         Return the dimension of the stratum, that is the sum of 2g_i + n_i - 1 - residue conditions for each component -1 for projective.
 
         The residue conditions are given by the rank of the residue matrix.
         """
-        return (sum([2*self._g[i] + len(self._sig_list[i]) - 1 for i in range(self._h0)]) 
+        return (sum([2*self._g[i] + len(self._sig_list[i]) - 1 for i in range(self._h0)])
                     - self.residue_matrix().rank() - 1)
-    
+
     def gen_bic(self):
         """
         Generates all BICs (using bic) as EmbeddedLevelGraphs.
-        """
         
-        if self._h0 > 1:
-            # we need the smooth component on each level
-            pass
-    
+        Returns:
+            list: self._bics i.e. a list of tuples of EmbeddedLevelGraphs
+                (each tuple consists of one EmbeddedLevelGraph for every
+                connected component).
+        """
+        ## The BICs are the products of BICs for each connected component
+        ## (satisfying the residue condition).
+        ## Moreover, if there are several connected components, we also need
+        ## to include the smooth stratum on each level.
+        emb_bic_list = []
+
+        ## First, we establish the dictionaries for the EmbeddedLevelGraphs:
+        ## * the marked points of the stratum are numbered 1,...,n
+        ## * we number the marked points of the first connected component
+        ##      1,...,n_1, the points of the second n_1+1,....,n_1+n_2, etc.
+        sub_total = 0  # sums of the n_i
+        for sig in self._sig_list:
+            # TODO: Not sure if it is good to hard-code this!!
+            # currently this relies on bic_generator to number the points correctly!
+            mp_dict = {i : i + sub_total for i in range(1,len(sig)+1)}
+            sub_total += len(sig)
+            # TODO: Residue conditions!!
+            # Current idea: take all BICs at this point and check for legality
+            # later (i.e. when glueing/clutching)
+            # Ideally, we should impose the conditions at this point, but this 
+            # implies figuring out what extra residue conditions we have on BICs...
+            emb_bic_list_cur = []
+            for g in bic_generator(sig):
+                level_dict = {g.internal_level_number(0): 0,
+                              g.internal_level_number(-1): -1}
+                emb_bic_list_cur.append(EmbeddedLevelGraph(g,mp_dict,level_dict))
+            if self._h0 > 1:
+                # we need the smooth component on each level
+                for l in [0,-1]:
+                    emb_bic_list_cur.append(
+                        EmbeddedLevelGraph(
+                            smooth_LG(sig),
+                            mp_dict,
+                            {0 : l}  # one for each level
+                        )
+                    )
+            emb_bic_list.append(emb_bic_list_cur)
+        # The elements of _bics are now products of the (embedded) bics of the components
+        # Careful: The only ones that are not allowed are those, where all
+        #       components are on one level!!
+        prod_bics = itertools.product(*emb_bic_list)
+        for prod_graph in prod_bics:
+            if (any(0 in g.dlevels_inv for g in prod_graph) and
+                any(-1 in g.dlevels_inv for g in prod_graph)
+            ):
+                self._bics.append(prod_graph)
+        return self._bics
+
 #################################################################
 #################################################################
 #################################################################
@@ -343,4 +309,10 @@ class EmbeddedLevelGraph(object):
         self.dmp = dmp
         self.dmp_inv = {value: key for key, value in dmp.items()}
         self.dlevels = dlevels
-        self.dleves_inv = {value: key for key, value in dlevels.items()}
+        self.dlevels_inv = {value: key for key, value in dlevels.items()}
+
+    def __repr__(self):
+        return "EmbeddedLevelGraph(LG=%r,dmp=%r,dlevels=%r)" % (self.LG, self.dmp, self.dlevels)
+    def __str__(self):
+        return ("Embedded Level Graph consisting of %s with point dictionary %s and level dictionary %s"
+                    % (self.LG, self.dmp, self.dlevels))
