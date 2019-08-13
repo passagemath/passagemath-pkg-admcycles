@@ -7,7 +7,7 @@ from sage.structure.formal_sum import FormalSum, FormalSums # pylint: disable=im
 from sage.rings.rational_field import QQ # pylint: disable=import-error
 from sage.misc.cachefunc import cached_function # pylint: disable=import-error
 
-from admcycles.diffstrata import stratum
+import admcycles.diffstrata.stratum
 
 from copy import deepcopy
 
@@ -417,7 +417,7 @@ class LGPsiClass (SageObject):
 
 @cached_function
 def gen_DG_from_file(filename):
-    X=stratum.Stratum.from_file(filename)
+    X=admcycles.diffstrata.stratum.Stratum.from_file(filename)
     return DegenerationGraph(X)
 
 #################################################################

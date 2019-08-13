@@ -1,13 +1,10 @@
 from __future__ import absolute_import
 
-import admcycles.diffstrata.levelgraph
-import admcycles.diffstrata.stratum
-import admcycles.diffstrata.levelstratum
-import admcycles.diffstrata.stratatautring
-import admcycles.diffstrata.bic
+from admcycles.diffstrata import levelgraph, stratum, levelstratum, stratatautring, bic, sig
 
-from .levelgraph import LevelGraph
-from .stratum import Stratum
-from .levelstratum import LevelStratum
-from .stratatautring import DegenerationGraph, DegLG, LGPsiClass, DecLGTautClass, TautRing, gen_DG_from_file
-from .bic import bics, bic_alt, comp_list, test_bic_algs
+from admcycles.diffstrata.levelgraph import LevelGraph
+from admcycles.diffstrata.stratum import Stratum
+from admcycles.diffstrata.levelstratum import LevelStratum
+from admcycles.diffstrata.stratatautring import DegenerationGraph, DegLG, LGPsiClass, DecLGTautClass, TautRing, gen_DG_from_file
+from admcycles.diffstrata.bic import bics, bic_alt, comp_list, test_bic_algs
+from admcycles.diffstrata.sig import Signature

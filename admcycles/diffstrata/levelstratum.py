@@ -3,32 +3,45 @@ from __future__ import print_function
 
 import itertools
 
-import admcycles.diffstrata.levelgraph
-from admcycles.diffstrata.stratatautring import LGPsiClass
-from admcycles.diffstrata.bic import bic_alt as bic_generator
-
 # pylint does not know sage
 from sage.structure.sage_object import SageObject # pylint: disable=import-error
 from sage.matrix.constructor import matrix # pylint: disable=import-error
 from sage.misc.flatten import flatten # pylint: disable=import-error
-
 from sage.misc.cachefunc import cached_method # pylint: disable=import-error
 
 from copy import deepcopy
+
+import admcycles.diffstrata.levelgraph
+from admcycles.diffstrata.stratatautring import LGPsiClass
+from admcycles.diffstrata.bic import bic_alt as bic_generator
 
 def smooth_LG(sig):
     """
     The smooth (i.e. one vertex) LevelGraph in the stratum (sig).
     
     Args:
-        sig (tuple): signature of the stratum.
+        sig (Signature): signature of the stratum.
     
     Returns:
         LevelGraph: The smooth graph in the stratum.
     """
-    g = sum(sig)/2 + 1
-    n = len(sig)
-    return admcycles.diffstrata.levelgraph.LevelGraph.fromPOlist([g],[list(range(1,n+1))],[],sig,[0])
+    return admcycles.diffstrata.levelgraph.LevelGraph.fromPOlist([sig.g],[list(range(1,sig.n+1))],[],sig.sig,[0])
+
+def generate_clutchings(sig_top,sig_bot):
+    """
+    Generate all legal dictionaries of clutchings of the (gen.) strata sig_top and sig_bot.
+
+    TODO: Check for residue conditions
+    
+    Args:
+        sig_top (tuple of int): signature of the top stratum
+        sig_bot (tuple of int): signature of the bottom stratum
+    
+    Returns:
+        list (dictionary): dict sig_top indices->sig_bot indices
+    """
+    pass
+
 
 #################################################################
 #################################################################
@@ -41,7 +54,7 @@ class GeneralisedStratum(SageObject):
 
     A GeneralisedStratum should be uniquely identified by the following information:
 
-    * sig_list : list of signatures [sig_1,...,sig_n], where sig_i is a tuple of poleorders of the component i,
+    * sig_list : list of signatures [sig_1,...,sig_n], where sig_i is the Signature of the component i,
 
     * res_cond : list of residue conditions, i.e. [R_1,...,R_n] where each R_l is a list of tuples (i,j), corresponding to the j-th component of sig_i, that share a residue condition (i.e. the residues at these poles add up to 0).
     Note that the residue theorem for each component will be added automatically.
@@ -53,10 +66,10 @@ class GeneralisedStratum(SageObject):
     def __init__(self,sig_list,res_cond=None,xi_top=None):
         self._h0 = len(sig_list)
         self._sig_list = sig_list
-        self._n = len(flatten(sig_list)) # total number of points
-        self._g = [(sum(sig)+2)/2 for sig in sig_list]
+        self._n = sum([sig.n for sig in sig_list]) # total number of points
+        self._g = [sig.g for sig in sig_list]
         # remember poles as (i,j) where i is the component and j is the index in sig_i
-        self._polelist = [(i,j) for i,sig in enumerate(self._sig_list) for j,a in enumerate(sig) if a < 0]
+        self._polelist = [(i,j) for i,sig in enumerate(sig_list) for j in sig.pole_ind]
         self._p = len(self._polelist)
         if res_cond is None:
             res_cond = []
@@ -64,7 +77,7 @@ class GeneralisedStratum(SageObject):
         self._res_cond = res_cond
         # add the conditions for the residue theorem (in the worst case, this becomes redundant....)
         for i,sig in enumerate(sig_list):
-            self._res_cond += [[(i,j) for j,p in enumerate(sig) if p < 0]]
+            self._res_cond += [[(i,j) for j in sig.pole_ind]]
         self._xi_top = xi_top
         self._bics = []
 
@@ -77,14 +90,14 @@ class GeneralisedStratum(SageObject):
         else:
             rep += 'Stratum: '
         for sig in self._sig_list:
-            rep += repr(sig) + '\n'
+            rep += repr(sig.sig) + '\n'
         rep += 'with residue conditions: '
         for res in self._res_cond:
             rep += repr(res) + '\n'
         rep += 'xi_top = ' + repr(self._xi_top)
         return rep
 
-    @cached_method
+    # @cached_method
     def uid(self):
         """
         Determine a unique identifier by:
@@ -101,7 +114,7 @@ class GeneralisedStratum(SageObject):
         # sort each signature
         for i,sig in enumerate(sorted_sigs):
             # sort signatures and keep track of original list indices
-            ssig = sorted(enumerate(sig), key=lambda k: k[1])
+            ssig = sorted(enumerate(sig.sig), key=lambda k: k[1])
             sorted_sigs[i] = tuple([a for j,a in ssig])
             # lookup list for renaming residue conditions
             sig_idx += [[j for j,a in ssig]]
@@ -116,7 +129,7 @@ class GeneralisedStratum(SageObject):
         sorted_res = sorted(sorted_res)
         return (sorted_sigs,sorted_res)
 
-    @cached_method
+    # @cached_method
     def residue_matrix(self):
         """
         Calculate the matrix associated to the residue space, i.e. a matrix with a line for every residue condition and a column for every pole of self.
@@ -129,14 +142,14 @@ class GeneralisedStratum(SageObject):
             res_vec += [[int(p in res_c) for p in self._polelist]]
         return matrix(res_vec)
 
-    @cached_method
+    # @cached_method
     def dim(self):
         """
-        Return the dimension of the stratum, that is the sum of 2g_i + n_i - 1 - residue conditions for each component -1 for projective.
+        Return the dimension of the stratum, that is the sum of 2g_i + n_i - 1 - residue conditions -1 for projective.
 
         The residue conditions are given by the rank of the residue matrix.
         """
-        return (sum([2*self._g[i] + len(self._sig_list[i]) - 1 for i in range(self._h0)])
+        return (sum([2*sig.g + sig.n - 1 for sig in self._sig_list])
                     - self.residue_matrix().rank() - 1)
 
     def gen_bic(self):
@@ -163,14 +176,14 @@ class GeneralisedStratum(SageObject):
             # TODO: Not sure if it is good to hard-code this!!
             # currently this relies on bic_generator to number the points correctly!
             mp_dict = {i : i + sub_total for i in range(1,len(sig)+1)}
-            sub_total += len(sig)
+            sub_total += sig.n
             # TODO: Residue conditions!!
             # Current idea: take all BICs at this point and check for legality
             # later (i.e. when glueing/clutching)
             # Ideally, we should impose the conditions at this point, but this 
             # implies figuring out what extra residue conditions we have on BICs...
             emb_bic_list_cur = []
-            for g in bic_generator(sig):
+            for g in bic_generator(sig.sig): # TODO: Adjust for Signature!!
                 level_dict = {g.internal_level_number(0): 0,
                               g.internal_level_number(-1): -1}
                 emb_bic_list_cur.append(EmbeddedLevelGraph(g,mp_dict,level_dict))

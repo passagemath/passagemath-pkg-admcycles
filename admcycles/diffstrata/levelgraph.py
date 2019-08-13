@@ -1,10 +1,6 @@
 from __future__ import absolute_import
 from __future__ import print_function
 
-from admcycles.admcycles import GraphIsom
-from admcycles.stable_graph import StableGraph as stgraph
-from admcycles.diffstrata import levelstratum
-
 from copy import deepcopy
 
 # pylint does not know sage
@@ -24,6 +20,10 @@ from sage.plot.bezier_path import bezier_path # pylint: disable=import-error
 from sage.plot.line import line # pylint: disable=import-error
 from sage.plot.circle import circle # pylint: disable=import-error
 
+from admcycles.admcycles import GraphIsom
+from admcycles.stable_graph import StableGraph as stgraph
+import admcycles.diffstrata.levelstratum
+from admcycles.diffstrata.sig import Signature
 
 # TODO: Maybe it would be nicer to not have LevelGraph inherit from stgraph
 #   but instead consist of vertices and edges that are classes that know the 
@@ -766,6 +766,23 @@ class LevelGraph(stgraph):
     def stratum_from_level(self,l):
         """
         Return the LevelStratum at (relative) level l.
+
+        Args:
+            l (int): relative level number (0,...,codim)
+
+        Returns:
+            LevelStratum: the LevelStratum, i.e. 
+                * a list of Signatures (one for each vertex on the level)
+                * a list of residue conditions, i.e. a list [res_1,...,res_r]
+                    where each res_k is a list of tuples [(i_1,j_1),...,(i_n,j_n)]
+                    where each tuple (i,j) refers to the point j (i.e. index) on the
+                    component i and such that the residues at these points add up
+                    to 0.
+                * a dictionary of legs, i.e. n -> (i,j) where n is the original
+                    number of the point (on the LevelGraph self) and i is the 
+                    number of the component, j the index of the point in the signature tuple.
+                Note that LevelStratum is a GeneralisedStratum together with
+                a leg dictionary.
         """
         if self.is_horizontal():
             print("Error: Cannot extract levels of a graph with horizontal edges!")
@@ -783,7 +800,7 @@ class LevelGraph(stgraph):
         for i,v in enumerate(vv):
             legs_on_level += [deepcopy(self.legsatvertex(v))]
             leg_dict.update([(n,(i,j)) for j,n in enumerate(self.legsatvertex(v))])
-            sig_v = tuple(self.orderatleg(leg) for leg in legs_on_level[-1])
+            sig_v = Signature(tuple(self.orderatleg(leg) for leg in legs_on_level[-1]))
             sigs += [sig_v]
         # sort poles on level by attached connected component
         for c in conn_comp:
@@ -793,12 +810,13 @@ class LevelGraph(stgraph):
             res_cond_c = []
             for e in ee:
                 if self.vertex(e[0]) in c:
-                    # res_cond contains tuples (i,j) where i is the index of the component and j the index of the pole in sig_i
+                    # res_cond contains tuples (i,j) where i is the index of the 
+                    # component and j the index of the pole in sig_i
                     i = vv.index(self.vertex(e[1]))
                     res_cond_c += [(i,legs_on_level[i].index(e[1]))]
-            if res_cond_c != []:
+            if res_cond_c:
                 res_cond += [res_cond_c]
-        return levelstratum.LevelStratum(sigs,res_cond,leg_dict)
+        return admcycles.diffstrata.levelstratum.LevelStratum(sigs,res_cond,leg_dict)
 
     #################################################################
     #### Check Residue condition (via inconvenient vertices/edges)

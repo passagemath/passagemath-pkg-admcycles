@@ -1,8 +1,8 @@
 from __future__ import print_function
 
-import admcycles
-from admcycles import StableGraph as stgraph
-from admcycles.diffstrata import levelgraph
+import itertools
+
+from sympy.utilities.iterables import partitions, permutations, multiset_partitions
 
 # pylint does not know sage
 from sage.graphs.graph import Graph # pylint: disable=import-error
@@ -12,9 +12,10 @@ from sage.combinat.composition import Compositions as sage_part # pylint: disabl
 from sage.combinat.partition import OrderedPartitions # pylint: disable=import-error
 from sage.misc.cachefunc import cached_function # pylint: disable=import-error
 
-import itertools
+from admcycles.stable_graph import StableGraph as stgraph
+import admcycles.diffstrata.levelgraph
+from admcycles.diffstrata.sig import Signature
 
-from sympy.utilities.iterables import partitions, permutations, multiset_partitions
 
 def SageGraph(gr):
     # converts stgraph gr in Sage graph
@@ -75,7 +76,7 @@ def bics_on_bipgr(gr,vertup,vertdown,orderdict):
     for parts in itertools.product(*weightparts):
         #print parts
         poleorders=admcycles.admcycles.dicunion(orderdict,*parts)
-        CandGraph=levelgraph.LevelGraph(gr.genera,gr.legs,gr.edges,poleorders,levels,quiet=True)
+        CandGraph=admcycles.diffstrata.levelgraph.LevelGraph(gr.genera,gr.legs,gr.edges,poleorders,levels,quiet=True)
         if CandGraph.is_legal(True) and CandGraph.checkadmissible(True):
             result.append(CandGraph)
     return result
@@ -89,7 +90,7 @@ def bic_alt(sig):
     Construct all non-horizontal divisors in the stratum sig.
     
     Args:
-        sig (tuple): Signature of the stratum.
+        sig (Signature): Signature of the stratum.
     
     Returns:
         list: list of 2-level non-horizontal LevelGraphs.
@@ -97,17 +98,17 @@ def bic_alt(sig):
     EXAMPLES ::
 
         sage: from admcycles.diffstrata import *
-        sage: bic_alt((1,1))
+        sage: bic_alt(Signature((1,1)))
         [LevelGraph([1, 0],[[3, 4], [1, 2, 5, 6]],[(3, 5), (4, 6)],{1: 1, 2: 1, 3: 0, 4: 0, 5: -2, 6: -2},[0, -1],True),
         LevelGraph([1, 1, 0],[[4], [3], [1, 2, 5, 6]],[(3, 5), (4, 6)],{1: 1, 2: 1, 3: 0, 4: 0, 5: -2, 6: -2},[0, 0, -1],True),
         LevelGraph([1, 1],[[3], [1, 2, 4]],[(3, 4)],{1: 1, 2: 1, 3: 0, 4: -2},[0, -1],True),
         LevelGraph([2, 0],[[3], [1, 2, 4]],[(3, 4)],{1: 1, 2: 1, 3: 2, 4: -4},[0, -1],True)]
 
-        sage: bic_alt((2,))
+        sage: bic_alt(Signature((2,)))
         [LevelGraph([1, 1],[[2], [1, 3]],[(2, 3)],{1: 2, 2: 0, 3: -2},[0, -1],True),
         LevelGraph([1, 0],[[2, 3], [1, 4, 5]],[(2, 4), (3, 5)],{1: 2, 2: 0, 3: 0, 4: -2, 5: -2},[0, -1],True)]
 
-        sage: bic_alt((4,))
+        sage: bic_alt(Signature((4,)))
         [LevelGraph([1, 1, 0],[[2, 4], [3], [1, 5, 6, 7]],[(2, 5), (3, 6), (4, 7)],{1: 4, 2: 0, 3: 0, 4: 0, 5: -2, 6: -2, 7: -2},[0, 0, -1],True),
         LevelGraph([1, 1, 1],[[3], [2], [1, 4, 5]],[(2, 4), (3, 5)],{1: 4, 2: 0, 3: 0, 4: -2, 5: -2},[0, 0, -1],True),
         LevelGraph([2, 0],[[2, 3], [1, 4, 5]],[(2, 4), (3, 5)],{1: 4, 2: 2, 3: 0, 4: -4, 5: -2},[0, -1],True),
@@ -117,22 +118,27 @@ def bic_alt(sig):
         LevelGraph([2, 1],[[2], [1, 3]],[(2, 3)],{1: 4, 2: 2, 3: -4},[0, -1],True),
         LevelGraph([1, 1],[[2, 3], [1, 4, 5]],[(2, 4), (3, 5)],{1: 4, 2: 0, 3: 0, 4: -2, 5: -2},[0, -1],True)]
 
-        sage: len(bic_alt((1,1,1,1))) # long time (2 seconds)
+        sage: len(bic_alt(Signature((1,1,1,1)))) # long time (2 seconds)
         102
+
+        sage: len(bic_alt(Signature((2,2,0,-2))))
+        61
 
         sage: len(bic_alt((2,2,0,-2)))
         61
     """
-    zeros = [i+1 for i,a in enumerate(sig) if a > 0] # for keeping track of the numbered half-edges, we remember the index
-    z = len(zeros)
-    poles = [i+1 for i,a in enumerate(sig) if a < 0]
-    p = len(poles)
-    marked_points = [i+1 for i,a in enumerate(sig) if a == 0]
+    if isinstance(sig, tuple):
+        sig = Signature(sig)
+    zeros = [i+1 for i,a in enumerate(sig.sig) if a > 0] # for keeping track of the numbered half-edges, we remember the index
+    z = sig.z
+    poles = [i+1 for i,a in enumerate(sig.sig) if a < 0]
+    p = sig.p
+    marked_points = [i+1 for i,a in enumerate(sig.sig) if a == 0]
     mp = len(marked_points)
-    g = (sum(sig) + 2)/2
-    orders = {i+1 : ord for i,ord in enumerate(sig)}
+    g = sig.g
+    orders = {i+1 : ord for i,ord in enumerate(sig.sig)}
 
-    n = len(sig) 
+    n = sig.n
 
     # As every g=0 top component needs at least one pole, the bottom max depends on this:
     if p > 0:
@@ -277,7 +283,7 @@ def bic_alt(sig):
                                                                             [0]*top_comp_len + [-1]*bot_comp_len, # levels
                                                                             # True # quiet
                                                                         )
-                                                                        LG = levelgraph.LevelGraph(*lg_data)
+                                                                        LG = admcycles.diffstrata.levelgraph.LevelGraph(*lg_data)
                                                                         if LG.checkadmissible(quiet=True):
                                                                             if LG.is_legal(quiet=True):
                                                                                 found.append(LG)
@@ -474,5 +480,5 @@ def test_bic_algs(sig_list=None):
     if sig_list == None:
         sig_list = [(1,1),(1,1,0,0,-2),(2,0,-2),(1,0,0,1),(1,-2,2,1),(2,2)]
     for sig in sig_list:
-        g = sum(sig)/2 + 1
-        print("%r: %r" % (sig, comp_list(bics(g,sig),bic_alt(sig)))) 
+        Sig = Signature(sig)
+        print("%r: %r" % (Sig.sig, comp_list(bics(Sig.g,Sig.sig),bic_alt(Sig)))) 

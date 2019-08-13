@@ -1,7 +1,9 @@
 from __future__ import absolute_import
 from __future__ import print_function
 
-from admcycles.diffstrata import levelgraph, levelstratum
+import admcycles.diffstrata.levelgraph
+import admcycles.diffstrata.levelstratum
+from admcycles.diffstrata.sig import Signature
 
 # pylint does not know sage
 from sage.structure.sage_object import SageObject # pylint: disable=import-error
@@ -195,19 +197,15 @@ class Stratum(SageObject):
         True
     """
     def __init__(self,sig,bare=False,is_from_file=False):
-        if type(sig) != tuple:
-            raise ValueError("Please provide a tuple as signature!")
-        self._sig = sig
+        self._sig = Signature(sig)
         self._bare = bare
         self._is_from_file = is_from_file
-        self._g = (sum(sig) + 2)/2
-        if self._g not in ZZ:
-            raise ValueError("Error! Illegal signature: Genus not an integer")
+        self._g = self._sig.g
         # MMW notation
-        self._r = len(self.zeros())
+        self._r = self._sig.z
         self._s = len(self.marked_points())
-        self._p = len(self.poles())
-        self._n = len(self._sig)
+        self._p = self._sig.p
+        self._n = self._sig.n
         if self._n != self._r + self._s + self._p:
             raise ValueError("Aargh!!")
         # list of boundary components as nested list by codimension
@@ -229,7 +227,7 @@ class Stratum(SageObject):
             i = int(istr)
             for line in strip_comments(file):
                 if line[0] == '[':
-                    X._graphs[i] += [levelgraph.LevelGraph.insideStratum(*eval(line),stratum=X)]
+                    X._graphs[i] += [admcycles.diffstrata.levelgraph.LevelGraph.insideStratum(*eval(line),stratum=X)]
                 elif line.isdigit():
                     i = int(line)
                 else:
@@ -247,13 +245,13 @@ class Stratum(SageObject):
                 g.adopt(self)
 
     def __repr__(self):
-        return "Stratum(sig=%r,bare=%r,is_from_file=%r)" % (self._sig,self._bare,self._is_from_file)
+        return "Stratum(sig=%r,bare=%r,is_from_file=%r)" % (self._sig.sig,self._bare,self._is_from_file)
     def __str__(self):
-        return "Projective stratum of signature " + repr(self._sig)
+        return "Projective stratum of signature " + repr(self._sig.sig)
     def __eq__(self,other):
         if not isinstance(other,Stratum):
             return False
-        return self._sig == other._sig
+        return self._sig.sig == other._sig.sig
 
     ##########################################################
     #### Interface:
@@ -282,22 +280,22 @@ class Stratum(SageObject):
     def genus(self):
         return self._g
     def signature(self):
-        return self._sig
+        return self._sig.sig
     def poles(self):
         """
         The poleorders of sig.
         """
-        return [k for k in self.signature() if k < 0]
+        return self._sig.poles
     def zeros(self):
         """
         The orders of zeros of sig.
         """
-        return [k for k in self.signature() if k > 0]
+        return self._sig.zeroes
     def marked_points(self):
         """
         The marked points of sig.
         """
-        return [k for k in self.signature() if k == 0]
+        return self._sig.marked_points
     def dim(self):
         """
         The dimension of self as a projective stratum.
@@ -348,7 +346,7 @@ class Stratum(SageObject):
         """
         graph_list = [] # we keep our own list and add this to _graphs at the end
         # we start with the "smooth graph"
-        G = levelstratum.smooth_LG(self._sig)
+        G = admcycles.diffstrata.levelstratum.smooth_LG(self._sig)
         graph_list += [G]
         # add g loops and remember all intermediate graphs
         for i in range(self._g):
@@ -752,7 +750,7 @@ class Stratum(SageObject):
             pre = ''
         else:
             pre = '## '
-        fh.write(pre+' '.join(("Stratum", str(self._sig)))+'\n')
+        fh.write(pre+' '.join(("Stratum", str(self._sig.sig)))+'\n')
         if n != None:
             fh.write(pre+' '.join(("Total graphs found:", str(n)))+'\n')
         fh.write(pre+"More precisely, we now have"+'\n')
@@ -763,7 +761,7 @@ class Stratum(SageObject):
 
     def write_to_file(self,filename=None):
         if filename == None:
-            filename = './' + 'Stratum' + str(self._sig).replace(' ','') + '-' + time.strftime("%Y-%m-%d-%H:%M:%S") + '.txt'
+            filename = './' + 'Stratum' + str(self._sig.sig).replace(' ','') + '-' + time.strftime("%Y-%m-%d-%H:%M:%S") + '.txt'
         print("Writing everything to file", filename, "...")
         with open(filename, 'w') as file:
             file.write('#############################################\n')
