@@ -91,6 +91,8 @@ class StableGraph(object):
     def __ne__(self, other):
         return not (self == other)
 
+    # TODO: if this stable graph is mutated, this graph will become invalid!
+    # find a way to sort this problem out...
     @cached_method
     def _graph(self):
         # TODO: it should be much faster to build this graph...
@@ -126,6 +128,8 @@ class StableGraph(object):
 
         return G, vertex_data, dict(legs), partition
 
+    # TODO: if this stable graph is mutated, this graph will become invalid!
+    # find a way to sort this problem out...
     @cached_method
     def _canonical_label(self):
         G, _, _, partition = self._graph()
@@ -136,6 +140,9 @@ class StableGraph(object):
 
         return (H, phi)
 
+    # TODO: to keep consistancy with reorder_vertices and rename_legs, should
+    # we do the relabeling inplace?
+    # (sage graphs do not do inplace by default)
     def relabel(self, vm, lm):
         r"""
         INPUT:
@@ -352,6 +359,7 @@ class StableGraph(object):
             return sum([self.dim(v) for v in range(len(self.genera))])
         return 3 * self.genera[v] - 3 + len(self.legs[v])
 
+    # TODO: deprecate and remove
     def invariant(self):
         r"""
         Return a graph-invariant in form of a tuple of integers or tuples
@@ -581,6 +589,7 @@ class StableGraph(object):
         self.maxleg += 2
         return (self.maxleg-1, self.maxleg)
 
+    # TODO: this overlaps with relabel
     def rename_legs(self,di,shift=0):
         r"""
         Renames legs according to dictionary di, all other leg labels are shifted by shift (useful to keep half-edge labels separate from legs)
@@ -721,6 +730,7 @@ class StableGraph(object):
 
         self.tidy_up()
 
+    # TODO: overlaps with relabel
     def reorder_vertices(self,vord):
         r"""
         Reorders vertices according to tuple given (permutation of range(len(self.genera)))
@@ -921,17 +931,21 @@ class StableGraph(object):
                 v_x0+=mark_dx
         return sum(marking_graph)+sum(edge_graph)+sum(vertex_graph)
 
-# This function is about to be deprecated. Instead use
+# Thes function is about to be deprecated. Instead use
 #   - StableGraph.is_isomorphic
 #   - StableGraph.automorphism_number
+
+from sage.combinat.permutation import Permutations
+import itertools
+
+#computes union of dictionaries
+def dicunion(*dicts):
+    return dict(itertools.chain.from_iterable(dct.items() for dct in dicts))
+
 def GraphIsom(G,H,check=False):
     #TODO: Insert quick hash-check if G,H can be isomorphic at all
     if (G.invariant() != H.invariant()):
         return []
-
-    from sage.combinat.permutation import Permutations
-    import itertools
-    from .admcycles import dicunion
 
     Isomlist=[]    # list of isomorphisms that will be returned
     IsoV={} # working vertex-dictionary

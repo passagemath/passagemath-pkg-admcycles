@@ -45,10 +45,6 @@ def reset_g_n(gloc, nloc):
 
 Hdatabase={}
 
-#computes union of dictionaries
-def dicunion(*dicts):
-    return dict(itertools.chain.from_iterable(dct.items() for dct in dicts))
-
 # stgraph is a class modelling stable graphs G
 # all vertices and all legs are uniquely globally numbered by integers, vertices numbered by 1,2...,m
 # G.genera = list of genera of m vertices
