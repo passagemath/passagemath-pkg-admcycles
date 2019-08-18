@@ -146,7 +146,10 @@ class StableGraph(object):
 
         EXAMPLES::
 
-            sage:
+            sage: from admcycles import StableGraph
+            sage: G = StableGraph([3,5], [[1,3,5,4],[2]],  [(1,2),(3,5)])
+            sage: G.relabel({0:1, 1:0}, {1:3, 2:5, 3:7, 4:9, 5: 5})
+            [5, 3] [[5], [3, 5, 7, 9]] [(3, 5), (5, 7)]
         """
         m = len(self.genera)
         genera = [None] * m
