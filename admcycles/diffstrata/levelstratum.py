@@ -27,21 +27,64 @@ def smooth_LG(sig):
     """
     return admcycles.diffstrata.levelgraph.LevelGraph.fromPOlist([sig.g],[list(range(1,sig.n+1))],[],sig.sig,[0])
 
-def generate_clutchings(sig_top,sig_bot):
+def unite_embedded_graphs(gen_LGs):
     """
-    Generate all legal dictionaries of clutchings of the (gen.) strata sig_top and sig_bot.
+    Create a (disconnected) EmbeddedLevelGraph from a tuple of EmbeddedLevelGraphs.
 
-    TODO: Check for residue conditions
+    This should be used on (products) of BICs in generalised strata.
     
     Args:
-        sig_top (tuple of int): signature of the top stratum
-        sig_bot (tuple of int): signature of the bottom stratum
+        gen_LGs (tuple): tuple of EmbeddedLevelGraphs
     
     Returns:
-        list (dictionary): dict sig_top indices->sig_bot indices
+        EmbeddedLevelGraph: The (disconnected) LevelGraph obtained from the input with
+            the legs renumbered (continuously, starting with 1), and the levels numbered
+            according to the embedding. 
     """
-    pass
-
+    newgenera = []
+    newlevels = []
+    newlegs = []
+    newpoleorders = {}
+    newedges = []
+    newdmp = {}
+    newdlevels = {}
+    max_leg_number = 0
+    for emb_g in gen_LGs:
+        # the genera are just appended
+        newgenera += emb_g.LG.genera
+        # same for the levels, but while we're at it, we might just as well
+        # replace them by their embedding (then newdlevels will be trivial)
+        # and these should be consistens for all graphs in the tuple.
+        # Thus, newdlevels will be the identity.
+        newlevels += [emb_g.dlevels[l] for l in emb_g.LG.levels]
+        # the legs will have to be renumbered
+        leg_dict = {}  # old number -> new number
+        legs = 0
+        for i, l in enumerate(flatten(emb_g.LG.legs)):
+            newlegnumber = max_leg_number + i + 1
+            leg_dict[l] = newlegnumber
+            # while we're at it, we add the pole orders:
+            newpoleorders[newlegnumber] = emb_g.LG.poleorders[l]
+            # For the dictionary of marked points (for the embedding), we
+            # must distinguish if this is a marked point or a half-edge.
+            # Marked points are simply the ones for which we have a key
+            # in dmp :-)
+            try:
+                newdmp[newlegnumber] = emb_g.dmp[l]
+            except KeyError:
+                pass
+            legs += 1
+        max_leg_number += legs
+        # append (nested) list of legs:
+        newlegs += [[leg_dict[l] for l in comp] for comp in emb_g.LG.legs]
+        # finally, the edges are renumbered accordingly:
+        newedges += [(leg_dict[e[0]], leg_dict[e[1]]) for e in emb_g.LG.edges]
+    # the levels are already numbered according to the embedding dict
+    newdlevels = {l:l for l in newlevels}
+    newLG = admcycles.diffstrata.levelgraph.LevelGraph(
+        newgenera, newlegs, newedges, newpoleorders, newlevels
+    )
+    return EmbeddedLevelGraph(newLG, newdmp, newdlevels)
 
 #################################################################
 #################################################################
@@ -79,7 +122,20 @@ class GeneralisedStratum(SageObject):
         for i,sig in enumerate(sig_list):
             self._res_cond += [[(i,j) for j in sig.pole_ind]]
         self._xi_top = xi_top
-        self._bics = []
+        self._bics = None
+    
+    @property
+    def bics(self):
+        """
+        Initialise BIC list on first call.
+        
+        Note that _bics is a list of tuples of EmbeddedLevelGraphs
+        (each tuple consists of one EmbeddedLevelGraph for every
+        connected component).
+        """
+        if self._bics is None:
+            return self.gen_bic()
+        return self._bics
 
     def __repr__(self):
         return "GeneralisedStratum(sig_list=%r,res_cond=%r,xi_top=%r)" % (self._sig_list,self._res_cond_orig,self._xi_top)
@@ -157,10 +213,13 @@ class GeneralisedStratum(SageObject):
         Generates all BICs (using bic) as EmbeddedLevelGraphs.
         
         Returns:
-            list: self._bics i.e. a list of tuples of EmbeddedLevelGraphs
-                (each tuple consists of one EmbeddedLevelGraph for every
-                connected component).
+            list: self._bics i.e. a list of (possibly disconnected) 
+                EmbeddedLevelGraphs.
+                (More precisely, each one is a tuple consisting of one 
+                EmbeddedLevelGraph for every connected component that has
+                been fed to unite_embedded_graphs).
         """
+        self._bics = []
         ## The BICs are the products of BICs for each connected component
         ## (satisfying the residue condition).
         ## Moreover, if there are several connected components, we also need
@@ -168,15 +227,13 @@ class GeneralisedStratum(SageObject):
         emb_bic_list = []
 
         ## First, we establish the dictionaries for the EmbeddedLevelGraphs:
-        ## * the marked points of the stratum are numbered 1,...,n
-        ## * we number the marked points of the first connected component
-        ##      1,...,n_1, the points of the second n_1+1,....,n_1+n_2, etc.
-        sub_total = 0  # sums of the n_i
-        for sig in self._sig_list:
-            # TODO: Not sure if it is good to hard-code this!!
-            # currently this relies on bic_generator to number the points correctly!
-            mp_dict = {i : i + sub_total for i in range(1,len(sig)+1)}
-            sub_total += sig.n
+        ## * the marked points of the stratum are numbered (i,j) where (i,j)
+        ##      is the j-th point on the i-th connected component.
+        ##      Note that j is the index in sig, i.e. starts at 0.
+        ## * on each BIC, the i-th point of the signature is the point i+1
+        ## mp_dict maps the points on the BIC to the points of the stratum
+        for i, sig in enumerate(self._sig_list):
+            mp_dict = {j : (i,j-1) for j in range(1,sig.n+1)}
             # TODO: Residue conditions!!
             # Current idea: take all BICs at this point and check for legality
             # later (i.e. when glueing/clutching)
@@ -206,7 +263,7 @@ class GeneralisedStratum(SageObject):
             if (any(0 in g.dlevels_inv for g in prod_graph) and
                 any(-1 in g.dlevels_inv for g in prod_graph)
             ):
-                self._bics.append(prod_graph)
+                self._bics.append(unite_embedded_graphs(prod_graph))
         return self._bics
 
 #################################################################
@@ -226,11 +283,11 @@ class LevelStratum(GeneralisedStratum):
     """
     def __init__(self,sig_list,res_cond=None,leg_dict=None,xi_top=None):
         super(LevelStratum,self).__init__(sig_list,res_cond,xi_top)
-        if leg_dict == None:
+        if leg_dict is None:
             # assume the points were numbered 1...n
             self._leg_dict = {}
             for i in range(len(sig_list)):
-                for j in range(len(sig_list[i])):
+                for j in range(sig_list[i].n):
                     self._leg_dict[i+j+1] = (i,j)
         else:
             self._leg_dict = leg_dict
@@ -259,8 +316,25 @@ class LevelStratum(GeneralisedStratum):
             return False
         return self.uid() == other.uid()
 
+    def smooth_LG(self):
+        """
+        The smooth EmbeddedLevelGraph inside a LevelStratum.
+
+        Note that the graph might be disconnected!
+        
+        Returns:
+            EmbeddedLevelGraph: The output of unite_embedded_graphs applied to
+                the (embedded) smooth_LGs of each component of self.
+        """
+        graph_list = []
+        for i,sig in enumerate(self._sig_list):
+            g = smooth_LG(sig)
+            dmp = {j:(i,j-1) for j in range(1,sig.n+1)}
+            graph_list.append(EmbeddedLevelGraph(g,dmp,{0:0}))
+        return unite_embedded_graphs(tuple(graph_list))
+
     ## Psi classes are numbered according to the points of the stratum, but we want to use them for the points of the graph. The leg_dicts translate between these, we make this a little more user friendly.
-    def psi_number(self,n):
+    def stratum_number(self,n):
         """
         Returns a tuple (i,j) for the point j on the component i that corresponds to the leg n of the graph.
         """
@@ -301,13 +375,30 @@ class LevelStratum(GeneralisedStratum):
 class EmbeddedLevelGraph(object):
     """
     LevelGraph inside a generalised stratum.
-    
+
+    Note that the points of the enveloping GeneralisedStratum are of the form
+    (i,j) where i is the component and j the index of sig of that component,
+    while the points of the level graph are numbers 1,...,n.
+
+    Thus, dmp is a dictionary mapping integers to tuples of integers.
+
     Attributes:
         LG (LevelGraph): underlying LevelGraph
-        dmp (dictionary): (bijective!) dictionary marked points of LG -> new numbering
-        dmp_inv (dictionary): inverse of dmp
-        dlevels (dictionary): (bijective!) dictionary levels of LG -> new level numbering
-        dlevels_inv (dictionary): inverse of dlevels
+        dmp (dict): (bijective!) dictionary marked points of LG -> points of stratum
+        dmp_inv (dict): inverse of dmp
+        dlevels (dict): (bijective!) dictionary levels of LG -> new level numbering
+        dlevels_inv (dict): inverse of dlevels
+        top (GeneralisedStratum): (if self is a BIC) top component
+        bot (GeneralisedStratum): (if self is a BIC) bottom component
+        clutch_dict (dict): (if self is a BIC) dictionary mapping points of top
+            stratum to points of bottom stratum where there is an edge in self.
+        emb_top (dict): (if self is a BIC) dictionary mapping points of stratum top
+            to the corresponding points of the enveloping stratum.
+        emb_bot (dict): (if self is a BIC) dictionary mapping points of stratum bot
+            to the corresponding points of the enveloping stratum.
+    
+    Note that attempting to access any of the attributes top, bot, clutch_dict,
+    emb_top or emb_bot will raise a ValueError if self is not a BIC.
     """
     def __init__(self,LG,dmp,dlevels):
         """
@@ -315,7 +406,7 @@ class EmbeddedLevelGraph(object):
         
         Args:
             LG (LevelGraph): underlying LevelGraph
-            dmp (dictionary): (bijective!) dictionary marked points of LG -> new numbering
+            dmp (dictionary): (bijective!) dictionary marked points of LG -> points of stratum
             dlevels (dictionary): (bijective!) dictionary levels of LG -> new level numbering
         """
         self.LG = LG
@@ -323,9 +414,109 @@ class EmbeddedLevelGraph(object):
         self.dmp_inv = {value: key for key, value in dmp.items()}
         self.dlevels = dlevels
         self.dlevels_inv = {value: key for key, value in dlevels.items()}
+        self._top = None
+        self._bot = None
+        self._clutch_dict = None
+        self._emb_top = None
+        self._emb_bot = None
 
     def __repr__(self):
         return "EmbeddedLevelGraph(LG=%r,dmp=%r,dlevels=%r)" % (self.LG, self.dmp, self.dlevels)
     def __str__(self):
         return ("Embedded Level Graph consisting of %s with point dictionary %s and level dictionary %s"
                     % (self.LG, self.dmp, self.dlevels))
+    
+    def __eq__(self,other):
+        if not isinstance(other, EmbeddedLevelGraph):
+            return False
+        return self.LG == other.LG and self.dmp == other.dmp and self.dlevels == other.dlevels
+    
+    def is_bic(self):
+        return self.LG.is_bic()
+
+    def is_isomorphic(self,other):
+        # TODO: Rethink isomorphisms of embedded graphs!!!
+        pass
+
+    @property
+    def top(self):
+        if self._top is None:
+            self.split()
+        return self._top
+
+    @property
+    def bot(self):
+        if self._bot is None:
+            self.split()
+        return self._bot
+
+    @property
+    def clutch_dict(self):
+        if self._clutch_dict is None:
+            self.split()
+        return self._clutch_dict
+
+    @property
+    def emb_bot(self):
+        if self._emb_bot is None:
+            self.split()
+        return self._emb_bot
+
+    @property
+    def emb_top(self):
+        if self._emb_top is None:
+            self.split()
+        return self._emb_top
+
+    def split(self):
+        """
+        Splits embedded BIC self into top and bottom component.
+        
+        Raises:
+            ValueError: Raised if self is not a BIC.
+        
+        Returns:
+            tuple: tuple consising of
+                    * LevelStratum: top component
+                    * LevelStratum: bottom component
+                    * clutch_dict: clutching dictionary mapping ex-half-edges on 
+                        top to their partners on bottom (both as points in the 
+                        respective strata!)
+                    * emb_top: a dictionary embedding top into the stratum of self
+                    * emb_bot: a dictionary embedding bot into the stratum of self
+        
+        Note that clutch_dict, emb_top and emb_bot are dictionaries between 
+        points of strata, i.e. after applying dmp to the points!
+        """
+        if not self.is_bic:
+            raise ValueError(
+                    "Error: %s is not a BIC! Cannot be split into Top and Bottom component!"
+                    % self)
+        self._top = self.LG.stratum_from_level(0)
+        self._bot = self.LG.stratum_from_level(-1)
+        # To construct emb_top and emb_bot, we have to combine self.dmp with the
+        # the leg_dicts of top and bot.
+        # More precisely: emb_top is the composition of the inverse of the leg_dict
+        # of top, i.e. top.stratum_number, and self.dmp
+        # (giving a map from the points of top to the points of the enveloping
+        # stratum of self) and the same for bot.
+        # We implement this by iterating over the marked points of self on top level,
+        # which are exactly the keys of self.dmp that are on top level.
+        # Note that we make extra sure that we didn't mess up the level numbering by
+        # using the relative level numbering (where the top level is guaranteed to be 0
+        # and the bottom level is 1 (positive!)).
+        self._emb_top = {self._top.stratum_number(l) : self.dmp[l]
+                            for l in iter(self.dmp)
+                                if self.LG.level_number(self.LG.levelofleg(l)) == 0}
+        self._emb_bot = {self._bot.stratum_number(l) : self.dmp[l]
+                            for l in iter(self.dmp)
+                                if self.LG.level_number(self.LG.levelofleg(l)) == 1}
+        # Because this is a BIC, all edges of self are cut in this process
+        # and this is exactly the dictionary we must remember
+        # WARNING: Here we assume that e[0] is on top level and e[1] is on bottom
+        #   This is assured by tidy_up, e.g. after initialisation!
+        # Note that all these dictionaries map points of GeneralisedStrata to each
+        # other so we must take the corresponding stratum_number!
+        self._clutch_dict = {self._top.stratum_number(e[0]) : self._bot.stratum_number(e[1])
+                                    for e in self.LG.edges}
+        return (self._top,self._bot,self._clutch_dict,self._emb_top,self._emb_bot)

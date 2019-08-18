@@ -88,6 +88,10 @@ def new_list_strata(g,n,r):
 def bic_alt(sig):
     """
     Construct all non-horizontal divisors in the stratum sig.
+
+    More precisely, each BIC is LevelGraph with two levels numbered 0, -1
+    and marked points 1,...,n where the i-th point corresponds to the element
+    i-1 of the signature.
     
     Args:
         sig (Signature): Signature of the stratum.

@@ -197,6 +197,8 @@ class LevelGraph(stgraph):
     ####            returns : genus
     ####    * codim :
     ####            returns : codimension
+    ####    * is_bic :
+    ####            returns : boolean
     ####    * edgesatlevel :
     ####            INPUT : level number (negative)
     ####            returns : list of edges with at least one node at that level (or horizontal)
@@ -299,6 +301,8 @@ class LevelGraph(stgraph):
             return self.genera[v]
     def numberoflevels(self):
         return len(set(self.levels))
+    def is_bic(self):
+        return self.numberoflevels() == 1 and not self.is_horizontal()
     def codim(self):
         """
         Return the codim = No. of levels of self + horizontal edges.
@@ -799,7 +803,7 @@ class LevelGraph(stgraph):
         conn_comp = G.connected_components_subgraphs()
         for i,v in enumerate(vv):
             legs_on_level += [deepcopy(self.legsatvertex(v))]
-            leg_dict.update([(n,(i,j)) for j,n in enumerate(self.legsatvertex(v))])
+            leg_dict.update([(n,(i,j)) for j,n in enumerate(legs_on_level[-1])])
             sig_v = Signature(tuple(self.orderatleg(leg) for leg in legs_on_level[-1]))
             sigs += [sig_v]
         # sort poles on level by attached connected component

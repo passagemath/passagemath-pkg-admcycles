@@ -6,12 +6,175 @@ from sage.structure.sage_object import SageObject # pylint: disable=import-error
 from sage.structure.formal_sum import FormalSum, FormalSums # pylint: disable=import-error
 from sage.rings.rational_field import QQ # pylint: disable=import-error
 from sage.misc.cachefunc import cached_function # pylint: disable=import-error
+from sage.misc.flatten import flatten # pylint: disable=import-error
 
 import admcycles.diffstrata.stratum
 
 from copy import deepcopy
 
-# TODO : Rename this to DegenerationGraph?
+#######################################################################
+#######################################################################
+###### Point Dictionaries
+#######################################################################
+## * Points on generalised strata are of the form (i,j) where i is the
+##      index of the component and j is the index in the signature of
+##      the component.
+## * An EmbeddedLevelGraph is a LevelGraph together with a dictionary
+##      mapping all non-half-edges (i.e. marked points) to the the points
+##      of the associated stratum.
+##      Note that the numbering of points starts with 1 while the indices
+##      of the signatures start with 0. I.e. in the case of a gen. stratum
+##      with only one component, the dictionary is i -> (0,i-1).
+## * For clutching, we need dictionaries that map points of strata to
+##      points of other strata. This allows us to embed clutched LevelGraphs
+##      by composition.
+## * When splitting a BIC into top and bottom, we consequently need to
+##      remember the dictionary that maps marked points of the top and
+##      bottom  gen. stratum into the points of stratum the BIC was
+##      embedded into.
+##
+## Thus, a splitting of a BIC inside stratum X must result in two generalised 
+## strata, top and bottom, as well as three dictionaries:
+##      * emb_top: points of top -> points of X
+##      * emb_bot: points of bottom -> points of X
+##      * clutching: points of top -> points of bottom
+## All of these dictionaries are injective, the keys of emp_top and clutching
+## give a partition of the points of top, the keys of emb_bot and the values
+## of clutching give a partition of the points of bottom and the values of
+## emb_top and emb_bot give a partition of the points of X.
+#######################################################################
+#######################################################################
+
+def clutch(top, bottom, clutch_dict, emb_dict_top, emb_dict_bot):
+    """
+    Clutch EmbeddedLevelGraphs top and bottom to get a new EmbeddedLevelGraph.
+
+    This is the inverse procedure to EmbeddedLevelGraph.split().
+    
+    Args:
+        top (EmbeddedLevelGraph): Top component to be clutched
+        bottom (EmbeddedLevelGraph): Bottom component to be clutched
+        clutch_dict (dict): dictionary point on top stratum -> point on bottom stratum
+            giving the clutching.
+        emb_dict_top (dict): dictionary giving the embedding of the resulting
+            EmbeddedLevelGraph, i.e. points on top stratum -> point on
+            enveloping stratum.
+        emb_dict_bot (dict): dictionary giving the embedding of the resulting
+            EmbeddedLevelGraph, i.e. points on bottom stratum -> point on
+            enveloping stratum.
+    
+    Returns:
+        EmbeddedLevelGraph: Clutched LevelGraph together with embedding.
+    """
+    ## Build new EmbeddedLevelGraph:
+    ## This is somewhat similar to levelstratum's unite_embedded_graphs
+    ## but here the result is embedded into a _different_ stratum!
+    # In case top or bottom are LevelStrata, we replace them by their smooth
+    # component (this is mainly to allow clutch to eat the output of split...)
+    if isinstance(top, admcycles.diffstrata.levelstratum.LevelStratum):
+        top = top.smooth_LG()
+    if isinstance(bottom, admcycles.diffstrata.levelstratum.LevelStratum):
+        bottom = bottom.smooth_LG()
+    # genera simply get combined
+    newgenera = top.LG.genera + bottom.LG.genera
+    # We renumber the levels consecutively starting at 0.
+    top_levels = top.LG.numberoflevels()
+    top_level_dict = {top.LG.internal_level_number(l) : -l for l in range(top_levels)}
+    newlevels = [top_level_dict[l] for l in top.LG.levels]
+    bot_levels = bottom.LG.numberoflevels()
+    # The levels of the bottom component have to be shifted.
+    bot_level_dict = {bottom.LG.internal_level_number(l) : -l - top_levels 
+                                for l in range(bot_levels)}
+    newlevels += [bot_level_dict[l] for l in bottom.LG.levels]
+    # TODO: What is a sensible level dictionary?
+    # At the moment, we choose the identity.
+    newdlevels = {-l : -l for l in range(top_levels + bot_levels)}
+    # The legs have to be renumbered in analogy to levelstratum's unite_embedded_graphs:
+    newlegs = []
+    newedges = []
+    newpoleorders = {}
+    newdmp = {}  # the new embedding is given by the emb_dicts
+    clutch_edges = []  # the new edges to be added
+    top_leg_number = 0  # the shift for renumbering legs
+    legs = 0  # leg counter
+    # We go through the two components, starting with the top:
+    # Note that we also have to choose the appropriate embedding dictionary
+    # as well as the keys (top) and values (bottom) of clutch_dict as the points
+    # that are to be clutched.
+    for emb_g, emb_dict, clutch_points in ((top,emb_dict_top, clutch_dict.keys()), 
+                                            (bottom, emb_dict_bot, clutch_dict.values())):
+        leg_dict = {}  # old number -> new number
+        for i, l in enumerate(flatten(emb_g.LG.legs)):
+            # the point numbers on bottom component are shifted by the top number
+            newlegnumber = top_leg_number + i + 1
+            leg_dict[l] = newlegnumber
+            # while we're at it, we add the pole orders:
+            newpoleorders[newlegnumber] = emb_g.LG.poleorders[l]
+            legs += 1
+            # For the dictionary of marked points (for the embedding), we
+            # must distinguish if this is a marked point or a half-edge.
+            # Marked points are simply the ones for which we have a key
+            # in emb_dict :-)
+            # The newdmp must then map this point to the image of its dmp in
+            # the new stratum, i.e. the image under emb_dict:
+            # Note that emb_dict eats stratum points, i.e. the image of the 
+            # leg under dmp.
+            try:
+                newdmp[newlegnumber] = emb_dict[emb_g.dmp[l]]
+            except KeyError:
+                pass
+        top_leg_number = legs
+        # build (nested) list of legs:
+        newlegs += [[leg_dict[l] for l in comp] for comp in emb_g.LG.legs]
+        # finally, the edges are renumbered accordingly:
+        newedges += [(leg_dict[e[0]], leg_dict[e[1]]) for e in emb_g.LG.edges]
+        # because everything was renamed with leg_dict, we need to remember
+        # the edges to clutch:
+        # Note that the points to be clutched are points on the Stratum!
+        clutch_edges.append(tuple(leg_dict[emb_g.dmp_inv[p]] for p in clutch_points))
+    # Now the actual clutching happens, i.e. adding in the extra edges between  
+    # the points of clutch_dict:
+    newedges += zip(*clutch_edges)
+
+    LG = admcycles.diffstrata.levelgraph.LevelGraph(
+        newgenera, newlegs, newedges, newpoleorders, newlevels
+    )
+
+    return admcycles.diffstrata.levelstratum.EmbeddedLevelGraph(LG, newdmp, newdlevels)
+
+class GenDegenerationGraph(SageObject):
+    """
+    The degeneration graph of the Generalised Stratum X.
+
+    A degeneration graph of a (generalised) stratum is built recursively.
+    For that we need to know:
+        * The BICs inside X
+        * For each BIC its top and bottom component (generalised strata)
+        * For each BIC the clutching map of these components
+        * For each top and bottom component of each BIC an embedding of their 
+            respective BICs into BIC(X)
+    This allows us to translate products of BICs on X into clutchings of
+    products of BICs on top and bottom components and gives a recursive
+    procedure to compute the LevelGraph(s) for any product of BICs in X.
+    
+    Args:
+        X (GeneralisedStratum): The GeneralisedStratum we give the degeneration
+            graph of.
+    """
+    def __init__(self,X):
+        self.X = X
+
+    def __repr__(self):
+        return "GenDegenerationGraph(X=%r)" % self.X
+
+    def generate_data(self):
+        for B in self.X.bics:
+            # TODO: implement top_to_bic and bot_to_bic
+            pass
+        # TODO: Save profile of 3-level graphs that we created on the fly
+
+
+
 class DegenerationGraph (SageObject):
     """
     The degeneration graph of the Stratum X.
