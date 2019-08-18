@@ -13,8 +13,6 @@ from sage.plot.bezier_path import bezier_path
 from sage.plot.line import line
 from sage.plot.circle import circle
 
-
-
 class StableGraph(object):
     r"""
     Stable graph.
@@ -39,27 +37,47 @@ class StableGraph(object):
         sage: StableGraph([0], [[1]], [])
         [0] [[1]] []
     """
-    def __init__(self,genera,legs,edges):
+    def __init__(self, genera, legs, edges):
         """
         INPUT:
 
-      genera : list
-         List of genera of the vertices of length m.
-      legs : list
-         List of length m, where ith entry is list of legs attached to vertex i.
-         By convention, legs are unique positive integers.
-      edges : list
-         List of edges of the graph. Each edge is a 2-tuple of legs.
-    """
+        - ``genera`` -- (list) List of genera of the vertices of length m.
+
+        - ``legs`` -- (list) List of length m, where ith entry is list of legs
+          attached to vertex i. By convention, legs are unique positive integers.
+
+        - ``edges`` -- (list) List of edges of the graph. Each edge is a 2-tuple of legs.
+        """
+        if not isinstance(genera, (tuple, list)) or \
+           not isinstance(legs, (tuple, list)) or \
+           not isinstance(edges, (tuple, list)):
+               raise TypeError('genera, legs, edges must be lists')
+        if len(genera) != len(legs):
+            raise ValueError('genera and legs must have the same length')
+
         self.genera = list(map(ZZ, genera))
-        self.legs = legs
-        self.edges = edges
+        self.legs = [sorted(l) for l in legs]
+        self.edges = [tuple(sorted(e)) for e in edges]
+        self.edges.sort()
         self.maxleg = max([max(j+[0]) for j in self.legs]) #highest leg-label that occurs
 
     def __repr__(self):
         return repr(self.genera)+ ' ' + repr(self.legs) + ' ' + repr(self.edges)
 
     def __eq__(self,other):
+        r"""
+        TESTS::
+
+            sage: from admcycles import StableGraph
+            sage: G1 = StableGraph([3,5], [[1,3,5],[2]], [(1,2),(3,5)])
+            sage: G2 = StableGraph([3,5], [[3,5,1],[2]], [(2,1),(3,5)])
+            sage: G3 = StableGraph([2,2], [[1,3,5],[2]], [(1,2),(3,5)])
+            sage: G4 = StableGraph([3,5], [[1,4,5],[2]], [(1,2),(4,5)])
+            sage: G1 == G2
+            True
+            sage: G1 == G3 or G1 == G4
+            False
+        """
         if type(self) is not type(other):
             return False
         return self.genera == other.genera and \
