@@ -15,6 +15,71 @@ import admcycles.diffstrata.levelgraph
 from admcycles.diffstrata.stratatautring import LGPsiClass
 from admcycles.diffstrata.bic import bic_alt as bic_generator
 
+#######################################################################
+#######################################################################
+###### Recursive Calculations and Degeneration Graphs
+#######################################################################
+## The idea is to do all calculations recursively.
+## In particular, the Degeneration Graph is itself a recursive object.
+##
+## The key observation is that:
+## * Each 3-level graph arises by either clutching a top component of
+##      a BIC to a BIC of its bottom component of a BIC of the top
+##      component to the bottom component.
+## * On the other hand, each 3-level graph is the intersection of
+##      two (different) BICs of the Stratum.
+## * Therefore, for each BIC B of the Stratum, every BIC Bt in the top
+##      component corresponds to a unique BIC B' of the stratum, so
+##      that the 3-level graph (Bt clutched to the bottom component of B)
+##      is B*B' (i.e. delta_1 of this graph is B', delta_2 is B).
+##      The same is true for the BICs of the bottom component.
+## * We thus obtain two maps, for each BIC B of the stratum:
+##      * top_to_bic mapping BICs of the top component to BICs of
+##          the stratum
+##      * bot_to_bic mapping BICs of the bottom component to BICs of
+##          the stratum
+## * These maps have disjoint images.
+## * These maps fail to be embeddings precisely when the intersection
+##      of two BICs is not irreducible (i.e. clutching different BICs
+##      to a component results in the intersection with the same divisor).
+## We can thereby express the clutching of a product of BICs in the top
+## and bottom components of a BIC in our stratum as a product of BICs of
+## our stratum. Hence the procedure is recursive.
+##
+## Therefore, the GenDegenerationGraph needs to remember only the BICs
+## together with, for each BIC, top and bottom components and the two maps.
+##
+## More precisely, the Degeneration Graph of a GeneralisedStratum
+## consists of the following information:
+## * The BICs inside the Stratum.
+## * For each BIC, its top and bottom component (GeneralisedStratum
+##      together with a dictionary Stratum points -> LevelGraph points)
+## * For each BIC, the BICs of its top and bottom component, together
+##      with the maps top_to_bic and bot_to_bic.
+##
+## We can now calculate the GenDegenerationGraph:
+## * Step 1: Calculate all BICs in a GeneralisedStratum.
+## * Step 2: Separate these into top an bottom component.
+## * Step 3: Calculate all BICs in every top and bottom component.
+## * Step 4: Calculate top_to_bic and bot_to_bic for each BIC in the
+##      Stratum (as dictioaries: index of BIC in top/bottom ->
+##      index of BIC in stratum)
+##
+## In particular, we this implies the following recursive algorithm for
+## the EmbeddedLevelGraph of an arbitrary product of BICs in the stratum:
+## INPUT: Product of BICs.
+## OUTPUT: EmbeddedLevelGraph.
+## * Step 1: Choose a BIC B from the product (e.g. the first).
+## * Step 2: Find the preimages of the other BICs in the product under
+##      top_to_bic and bot_to_bic of B.
+## * This gives (possibly multiple) products of BICs in the top and bottom
+##      stratum of B.
+## * Step 3: Apply to product in top an bottom to get two EmbeddedLevelGraphs
+## * Step 4: Return the clutching of the top and bottom graph.
+#######################################################################
+#######################################################################
+
+
 def smooth_LG(sig):
     """
     The smooth (i.e. one vertex) LevelGraph in the stratum (sig).
@@ -434,10 +499,6 @@ class EmbeddedLevelGraph(object):
     def is_bic(self):
         return self.LG.is_bic()
 
-    def is_isomorphic(self,other):
-        # TODO: Rethink isomorphisms of embedded graphs!!!
-        pass
-
     @property
     def top(self):
         if self._top is None:
@@ -520,3 +581,289 @@ class EmbeddedLevelGraph(object):
         self._clutch_dict = {self._top.stratum_number(e[0]) : self._bot.stratum_number(e[1])
                                     for e in self.LG.edges}
         return (self._top,self._bot,self._clutch_dict,self._emb_top,self._emb_bot)
+
+    def is_isomorphic(self,other):
+        """
+        Check if self and other are isomorphic (as EmbeddedLevelGraphs).
+        
+        Args:
+            other (EmbeddedLevelGraph): Graph to check isomorphism.
+        
+        Returns:
+            bool: True if there exists at least one isomorphism.
+        """
+        # TODO: Maybe include a way to check against unembedded LGs
+        if not isinstance(other, EmbeddedLevelGraph):
+            return False
+        try:
+            next(self.isomorphisms(other))
+            return True
+        except StopIteration:
+            return False
+
+    def isomorphisms(self,other):
+        """
+        Generator yielding the "next" isomorphism of self and other.
+
+        Note that while this gives an "isomorphism" from self.LG to other.LG, this
+        is not necessarily an isomorphism of the LevelGraphs (the numbered points may
+        be permuted if this is "fixed" by the embedding).
+        
+        Args:
+            other (EmbeddedLevelGraph): The (potentially) isomorphic EmbeddedLevelGraph.
+        
+        Yields:
+            tuple: The next compatible isomorphism:
+                dict: vertices of self.LG -> vertices of other.LG
+                dict: legs of self.LG -> legs of other.LG
+        """
+        #### Isomorphisms of EmbeddedLevelGraphs:
+        ## An isomorphism of EmbeddedLevelGraph is a set of compatible level isomorphisms.
+        ## We iterate through the isomorphisms on each level and yield whenever we find
+        ## compatible levelisomorphisms for all levels.
+        ## Note that we use dlevels for this, as these should be compatible.
+        # There are (at least) two ways in which this can be optimised:
+        # * don't go through the entire product before checking edge compatibility!
+        # * choose a smart ordering of levels (e.g. number of vertices)
+        isom_vertices = {}
+        isom_legs = {}
+        for level_isos in itertools.product(*[self._level_iso(other,l) for l in self.dlevels.values()]):
+            for level_iso_v, level_iso_l in level_isos:
+                isom_vertices.update(level_iso_v)
+                isom_legs.update(level_iso_l)
+            # check edge compatibility
+            for e in self.LG.edges:
+                if (isom_legs[e[0]],isom_legs[e[1]]) not in other.LG.edges:
+                    break
+            else:  # no break
+                yield isom_vertices.copy(), isom_legs.copy()
+
+    def _level_iso(self,other,l):
+        """
+        Generator yielding the "next" isomorphism of level l of self and other.
+
+        Here, l is a value of dlevels (this should be compatible).
+
+        Note that we require the graph to have no horizontal edges, i.e. the level
+        contains no edges!
+
+        TODO: Maybe add future horizontal support?
+        
+        Args:
+            other (EmbeddedLevelGraph): The embedded graph we are checking for isomorphism.
+            l (int): Level number (embedded into the stratum, i.e. value of dlevels).
+        
+        Yields:
+            tuple: the next isomorphism of levels:
+                dict: vertices of self.LG -> vertices of other.LG
+                dict: legs of self.LG -> legs of other.LG
+        """
+        #### Isomorphisms of levels:
+        ## An isomorphism of levels consist of
+        ## * a map: vertices to vertices
+        ## * a map: legs to legs
+        ## respecting:
+        ## * the genus,
+        ## * the number of legs on every vertex,
+        ## * the order at every leg,
+        ## * the marked points of the stratum (via dmp).
+        ####
+        # First, we extract the data for level l from self and other.
+        # Note that we do not use stratum_from_level to avoid all the overhead.
+        l_self = self.LG.internal_level_number(l)
+        l_other = other.LG.internal_level_number(l)
+        # we need to be careful to distinguish the indices in the list of genera
+        # of the LevelGraph from the actual genera.
+        vv_self_idx = self.LG.verticesonlevel(l_self)  # list of indices
+        vv_self = [self.LG.genus(i) for i in vv_self_idx]  # list of genera
+        vv_other_idx = other.LG.verticesonlevel(l_other)  # list of indices
+        vv_other = [other.LG.genus(i) for i in vv_other_idx]  # list of genera
+        # extract the legs: (nested lists)
+        legs_self = [self.LG.legsatvertex(v) for v in vv_self_idx]
+        legs_other = [other.LG.legsatvertex(v) for v in vv_other_idx]
+        # build dictionary: leg -> index in vv
+        leg_dict_self = {l:i for i,legs in enumerate(legs_self) for l in legs}
+        leg_dict_other = {l:i for i, legs in enumerate(legs_other) for l in legs}
+        # for quick checks, we create sorted lists of the orders at each vertex
+        order_sorted_self = [sorted([self.LG.orderatleg(l)]) 
+                                for legs in legs_self for l in legs]
+        order_sorted_other = [sorted([other.LG.orderatleg(l)]) 
+                                for legs in legs_other for l in legs]
+        # We create the two maps as dictionaries:
+        # index of vv_self -> index of vv_other
+        isom_vert = {}
+        # leg number (on self.LG) -> leg number (on other.LG)
+        isom_legs = {}
+        # We also want to keep track of whom we've already mapped:
+        # source is a dictionary: genus -> list of indices of vv_self
+        source = {}
+        for i, g in enumerate(vv_self):
+            try:
+                source[g].append(i)
+            except KeyError:
+                source[g] = [i]
+        # target is a dictionary: genus -> list of indices of vv_other
+        target = {}
+        for i, g in enumerate(vv_other):
+            try:
+                target[g].append(i)
+            except KeyError:
+                target[g] = [i]
+        # for the legs we build copies of the nested lists to manipulate
+        legs_source = [legs[:] for legs in legs_self]
+        legs_target = [legs[:] for legs in legs_other]
+        # Next, we exclude some deal-breakers:
+        # * The same genera must appear.
+        if sorted(vv_self) != sorted(vv_other):
+            return
+        # * The same embedded points have to be on this level (they have to be
+        # mapped to each other!)
+        # In particular, this gives a part of the leg map (and thus also of the
+        # vertex map).
+        for p_self, p in self.dmp.items():  # p is the "shared" point of the stratum
+            p_other = other.dmp_inv[p]
+            # If neither point is on this level, we continue:
+            if not (p_self in leg_dict_self or p_other in leg_dict_other):
+                continue
+            # The vertex of p_self must map to that of p_other.
+            # Three things can fail here:
+            # * only one of the two points is on this level.
+            if ((p_self in leg_dict_self and p_other not in leg_dict_other) or
+                (p_self not in leg_dict_self and p_other in leg_dict_other)):
+                return
+            v_self = leg_dict_self[p_self]
+            v_other = leg_dict_other[p_other]
+            # * the points are on incompatible vertices (genus or numbers/orders of legs!)
+            if (vv_self[v_self] != vv_other[v_other] or
+                len(legs_self[v_self]) != len(legs_other[v_other]) or
+                order_sorted_self[v_self] != order_sorted_other[v_other]):
+                return
+            # * two points are on the same vertex in one case, but on different vertices
+            #   in the other. I.e. v_self is already being mapped somewhere other than v_other
+            #   or v_other is already being mapped to (by someone else)
+            try:
+                if isom_vert[v_self] != v_other:
+                    return
+            except KeyError:  # v_self not being mapped yet, i.e. still in source
+                g = vv_other[v_other]
+                if v_other in target[g]:  # make sure v_other is still a possible target
+                    isom_vert[v_self] = v_other
+                    source[g].remove(v_self)
+                    target[g].remove(v_other)
+                else:
+                    return
+            # now we can safely map the legs:
+            isom_legs[p_self] = p_other
+            # and remove them from source and target (so they won't be reassigned later)
+            legs_source[v_self].remove(p_self)
+            legs_target[v_other].remove(p_other)
+        # Next, we construct maps of the remaining vertices.
+        # For this, we use a small recursive function:
+        curr_v_map = {}
+        legal_v_maps = []
+        def vertex_maps(sl,tl):
+            if not sl:
+                # all entries of tl should be None at this point:
+                assert(all(tv is None for tv in tl))
+                legal_v_maps.append(curr_v_map.copy())
+                return
+            curr_v = sl.pop()
+            curr_legs = len(legs_self[curr_v])
+            # try to map curr_v to tl:
+            for i,tv in enumerate(tl):
+                # we temporarily set "hit" targets to None so we don't have to worry
+                # about indexing...
+                if tv is None:  
+                    continue
+                # check if legs _can_ be compatible:
+                if (curr_legs != len(legs_other[tv]) or 
+                    order_sorted_self[curr_v] != order_sorted_other[tv]):
+                    continue
+                tl[i] = None
+                curr_v_map[curr_v] = tv
+                vertex_maps(sl,tl)
+                # undo
+                del curr_v_map[curr_v]
+                tl[i] = tv
+            # undo
+            sl.append(curr_v)
+        # the function for the legs is almost the same, just the condition is different:
+        curr_l_map = {}
+        legal_l_maps = []
+        def leg_maps(sl,tl):
+            if not sl:
+                # all entries of tl should be None at this point:
+                assert(all(tleg is None for tleg in tl))
+                legal_l_maps.append(curr_l_map.copy())
+                return
+            curr_l = sl.pop()
+            # try to map curr_l to tl:
+            for i, tleg in enumerate(tl):
+                # we temporarily set "hit" targets to None so we don't have to worry
+                # about indexing...
+                if tleg is None:
+                    continue
+                # check if orders are compatible:
+                if self.LG.orderatleg(curr_l) == other.LG.orderatleg(tleg):
+                    tl[i] = None
+                    curr_l_map[curr_l] = tleg
+                    leg_maps(sl,tl)
+                    # undo
+                    del curr_l_map[curr_l]
+                    tl[i] = tleg
+            # undo
+            sl.append(curr_l)
+        # Now we build the list of all vertex isomorphisms going through the vertices by genus
+        v_isom_list = []
+        for g in source:
+            legal_v_maps = []  # will get filled by vertex_maps
+            vertex_maps(source[g],target[g])
+            v_isom_list.append(legal_v_maps[:])  # copy!
+        # v_isom_list is now a nested list of maps for each genus.
+        # the product consists of tuples, one map for every genus.
+        for v_maps in itertools.product(*v_isom_list):
+            for v_map in v_maps:
+                # this overwrites exactly the vertices in source.
+                isom_vert.update(v_map)
+            # Finally, the returned vertex map should use the indexing of the
+            # LevelGraph, not of the level:
+            return_isom_vert = {vv_self_idx[k] : vv_other_idx[v]
+                                    for k,v in isom_vert.items()}
+            # Now we build all leg maps, again as a product of all maps at vertices.
+            # Note: This also included the previously assigned vertices (with marked points...)
+            l_isom_list = []
+            for v in isom_vert:  
+                # Construct leg maps:
+                # We work with legs_source and legs_target, i.e. the list
+                # of legs with the marked points removed.
+                legal_l_maps = []
+                leg_maps(legs_source[v],legs_target[isom_vert[v]])
+                l_isom_list.append(legal_l_maps[:])  # copy!
+            for l_maps in itertools.product(*l_isom_list):
+                for l_map in l_maps:
+                    isom_legs.update(l_map)
+                yield return_isom_vert.copy(), isom_legs.copy()
+
+def sort_with_dict(l):
+    """
+    Sort a list and provide a dictionary relating old and new indices.
+
+    If x had index i in l, then x has index sorted_dict[i] in the sorted l.
+    
+    Args:
+        l (list): List to be sorted.
+    
+    Returns:
+        tuple: A tuple consisting of:
+            list: The sorted list l.
+            dict: A dictionary old index -> new index.
+    """
+    sorted_list = []
+    sorted_dict = {}
+    for i,(j,v) in enumerate(sorted(enumerate(l),key=lambda w:w[1])):
+        sorted_list.append(v)
+        sorted_dict[j] = i
+    return sorted_list, sorted_dict
+
+class ELGIsomorphism (object):
+    pass
