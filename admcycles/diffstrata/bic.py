@@ -14,6 +14,7 @@ from sage.misc.cachefunc import cached_function # pylint: disable=import-error
 
 from admcycles.stable_graph import StableGraph as stgraph
 import admcycles.diffstrata.levelgraph
+import admcycles.diffstrata.levelstratum
 from admcycles.diffstrata.sig import Signature
 
 
@@ -85,7 +86,7 @@ def new_list_strata(g,n,r):
     return [lis[0] for lis in admcycles.admcycles.degeneration_graph(g,n,r)[0][r] ]
 
 @cached_function
-def bic_alt(sig):
+def bic_alt_noiso(sig):
     """
     Construct all non-horizontal divisors in the stratum sig.
 
@@ -295,7 +296,20 @@ def bic_alt(sig):
                                                                             # this should not happen!
                                                                             print("Not admissible(!): ", LG)
     found = list(set(found)) # remove duplicates
-    return isom_rep(found) # remove duplicates up to iso
+    return found
+
+def bic_alt(sig):
+    return isom_rep(bic_alt_noiso(sig)) # remove duplicates up to iso
+
+def bic_emb(sig):
+    # convert bics to EmbeddedGraphs:
+    if isinstance(sig,tuple):
+        sig = Signature(sig)
+    bics = bic_alt_noiso(sig)
+    dlevels = {0: 0, -1: -1}
+    dmp = {i+1:(0,i) for i in range(sig.n)}
+    bics_emb = [admcycles.diffstrata.levelstratum.EmbeddedLevelGraph(g,dmp,dlevels) for g in bics]
+    return isom_rep(bics_emb)
 
 def _merge_dicts(x,y):
     z = x.copy()

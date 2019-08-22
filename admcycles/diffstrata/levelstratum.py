@@ -685,10 +685,10 @@ class EmbeddedLevelGraph(object):
         leg_dict_self = {l:i for i,legs in enumerate(legs_self) for l in legs}
         leg_dict_other = {l:i for i, legs in enumerate(legs_other) for l in legs}
         # for quick checks, we create sorted lists of the orders at each vertex
-        order_sorted_self = [sorted([self.LG.orderatleg(l)]) 
-                                for legs in legs_self for l in legs]
-        order_sorted_other = [sorted([other.LG.orderatleg(l)]) 
-                                for legs in legs_other for l in legs]
+        order_sorted_self = [sorted([self.LG.orderatleg(l) for l in legs]) 
+                                for legs in legs_self]
+        order_sorted_other = [sorted([other.LG.orderatleg(l) for l in legs]) 
+                                for legs in legs_other]
         # We create the two maps as dictionaries:
         # index of vv_self -> index of vv_other
         isom_vert = {}
