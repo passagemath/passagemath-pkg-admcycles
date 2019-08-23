@@ -102,7 +102,6 @@ def PRvZ(l,d,a,dmax=None,g=None,n=None):
   EXAMPLES::
      
     sage: from admcycles import *
-      
     sage: g=1;n=2
     sage: l=0;d=[1,-1];a=[[1,[],-1]] 
     sage: PRvZ(l,d,a,1,g,n)
@@ -162,7 +161,6 @@ def PRvZ_single(t,l,d,a,g=None,n=None):
   EXAMPLES::
       
     sage: from admcycles import *
-    
     sage: g=1;n=2;l=0;d=[1,-1];a=[[1,[],-1]] 
     sage: PRvZ_single(1,l,d,a,g,n)
     Graph :      [1] [[1, 2]] []
@@ -403,7 +401,6 @@ def chern_char_to_class(t,char,g=None,n=None):
     
     
     sage: from admcycles import *
-    
     sage: g=2;n=2;l=0;d=[1,-1];a=[[1,[1],-1]]
     sage: chern_char_to_class(1,pagani_ricolfi(l,d,a,1))
     Graph :      [2] [[1, 2]] []
@@ -512,7 +509,6 @@ def DR_PRvZ(g,d):
   Examples::
     
     sage: from admcycles import *
-    
     sage: DR_PRvZ(1,[1,-1])
     Graph :      [1] [[1, 2]] []
     Polynomial : (-1/12)*(kappa_1^1 )_0 
@@ -531,12 +527,14 @@ def DR_PRvZ(g,d):
   
   The different ways of computing the DR cycle coincide when d is of the form [0,...,\pm 1,...,\mp 1,...,0]
   
+    sage: from admcycles import *
     sage: g=2;d=[1,-1]
     sage: (DR_PRvZ(g,d)-DR_cycle(g,d)).FZsimplify()
     <BLANKLINE>
     
   But not for other values of d
   
+    sage: from admcycles import *
     sage: (DR_PRvZ(g,d)-DR_cycle(g,d)).FZsimplify()
     Graph :      [1] [[1, 2]] []
     Polynomial : 16*(kappa_1^1 )_0 
