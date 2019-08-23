@@ -1,31 +1,4 @@
-## File to change GRRcomp into python code
-##
-
-## These are also in the admcycles file, don't need to copy
-from sage.rings.all import Integer, Rational, RealNumber, PolynomialRing, QQ
-from sage.groups.perm_gps.permgroup import PermutationGroup
-from sage.matrix.constructor import matrix
-from sage.matrix.special import block_matrix
-from sage.modules.free_module_element import vector
-from sage.combinat.all import Permutations, Subsets
-from sage.functions.other import floor, ceil, binomial
-from sage.arith.all import factorial, bernoulli, gcd, lcm
-
-from .admcycles import *
-
-_sage_const_3 = Integer(3); _sage_const_2 = Integer(2); _sage_const_1 = Integer(1); _sage_const_0 = Integer(0); _sage_const_10 = Integer(10); _sage_const_5 = Integer(5); _sage_const_4 = Integer(4); _sage_const_11 = Integer(11); _sage_const_0p2 = RealNumber('0.2'); _sage_const_0p4 = RealNumber('0.4'); _sage_const_0p7 = RealNumber('0.7'); _sage_const_20 = Integer(20); _sage_const_19 = Integer(19)
-
-
-##
-## Functions I do need to import
-from sage.misc.misc import powerset
-from sage.arith.misc import multinomial
-from sage.combinat.all import bernoulli_polynomial, IntegerVectors, Partitions, Partition
-
-
-
-
-## In this file I implemented the formula of Theorem 1 from the paper [PRvZ].
+## In this file we implemented the formula of Theorem 1 from the paper [PRvZ].
 ## It runs on sage together with the admcycles.sage I wrote with Aaron Pixton, Johannes Schmitt and Vincent Delecroix (in the near future everything in this file should be incorporated in this sage program). 
 ## 
 ## The formula itself is computed by the function PRvZ(l,d,a,dmax,g,n) where using the notaion from [PRvZ]:
@@ -55,21 +28,98 @@ from sage.combinat.all import bernoulli_polynomial, IntegerVectors, Partitions, 
 ##    (DR_PRvZ(g,d)-DR_cycle(g,d)).simplify()
 ##
 ## is not zero.
+
+
+
+
+
 ##
-## -Jason van Zelm
-
-
+## From the main file we use:
+from .admcycles import tautclass, decstratum, stgraph, psicl, kappacl, psiclass, kappaclass, trivgraph, Tautv_to_tautclass
+from .admcycles import converttoTautvect
+#from .admcycles import *
 
 ##
-## To be able to sort for multiple arguments
+## Functions I do need to import
+from sage.rings.all import Integer, Rational, RealNumber, PolynomialRing, QQ
+from sage.matrix.constructor import matrix
+from sage.modules.free_module_element import vector
+from sage.misc.misc import powerset
+from sage.misc.misc_c import prod
+from sage.arith.all import factorial, bernoulli, gcd, lcm, multinomial
+from sage.combinat.all import bernoulli_polynomial, IntegerVectors, Partitions, Partition
+from sage.functions.other import floor, ceil, binomial
+
+## 
+## From python libraries I need: (To be able to sort for multiple arguments)
 import operator
 from collections import defaultdict
+
+
+_sage_const_3 = Integer(3); _sage_const_2 = Integer(2); _sage_const_1 = Integer(1); _sage_const_0 = Integer(0)
+
+initialized = True
+g=_sage_const_0 
+n=_sage_const_3 
+
+
+
+
+
+
 
 
 ##
 ##
 ## The main formula
 def PRvZ(l,d,a,dmax=None,g=None,n=None):
+  r"""
+  A divisor in the universal curve C_g,n up to pullbacks from M_g,n takes the form
+  
+    D = l \tilde{K} + sum_{i\in P} d_i \sigma_i  +  \sum_{h,S} a_{h,S} C_{h,S}
+    
+  for such a divisor this function computes the chern character 
+  
+    ch(R^\bullet \pi_* \O(D)) 
+    
+  up to codimension dmax using the formula given in [Pagani-Ricolfi-van Zelm].    
+  
+  INPUT:
+    
+  l : integer
+    the coefcient in front of \tilde{K}
+  d : list 
+    vector of integers (d_1,...,d_n)
+  a : list
+    list of triples [h,S,a_{h,S}] where a_{h,S} is nonzero (and S is a subset of [1,...,n] ) 
+  dmax : integer
+    maximum codimension, set to 3g+3-n by default
+  g : interger
+    genus
+  n : integer
+    number of markings
+    
+  EXAMPLES::
+     
+    sage: g=1;n=2
+    sage: l=0;d=[1,-1];a=[[1,[],-1]] 
+    sage: PRvZ(l,d,a,1,g,n)
+    Graph :      [1] [[1, 2]] []
+    Polynomial : 1/12*(kappa_1^1 )_0 
+
+    Graph :      [1] [[1, 2]] []
+    Polynomial : (-13/12)*psi_1^1 
+
+    Graph :      [1] [[1, 2]] []
+    Polynomial : (-1/12)*psi_2^1 
+
+    Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
+    Polynomial : (-11/12)*
+
+    Graph :      [0] [[1, 2, 4, 5]] [(4, 5)]
+    Polynomial : 1/24*
+
+  """
   if g==None:
     g=globals()['g']
   if n==None:
@@ -81,6 +131,52 @@ def PRvZ(l,d,a,dmax=None,g=None,n=None):
 
 
 def PRvZ_single(t,l,d,a,g=None,n=None):
+  r"""
+  A divisor in the universal curve C_g,n up to pullbacks from M_g,n takes the form
+  
+    D = l \tilde{K} + sum_{i\in P} d_i \sigma_i  +  \sum_{h,S} a_{h,S} C_{h,S}
+    
+  for such a divisor this function computes degree t part of the chern character 
+  
+    ch(R^\bullet \pi_* \O(D)) 
+    
+  using the formula given in [Pagani-Ricolfi-van Zelm].    
+  
+  INPUT:
+  
+  t : integer
+    desired degree of the chern  character 
+  l : integer
+    the coefcient in front of \tilde{K}
+  d : list 
+    vector of integers (d_1,...,d_n)
+  a : list
+    list of triples [h,S,a_{h,S}] where a_{h,S} is nonzero (and S is a subset of [1,...,n] ) 
+  g : interger
+    genus
+  n : integer
+    number of markings
+    
+  EXAMPLES::
+      
+    sage: g=1;n=2;l=0;d=[1,-1];a=[[1,[],-1]] 
+    sage: PRvZ_single(1,l,d,a,g,n)
+    Graph :      [1] [[1, 2]] []
+    Polynomial : 1/12*(kappa_1^1 )_0 
+
+    Graph :      [1] [[1, 2]] []
+    Polynomial : (-13/12)*psi_1^1 
+
+    Graph :      [1] [[1, 2]] []
+    Polynomial : (-1/12)*psi_2^1 
+
+    Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
+    Polynomial : (-11/12)*
+
+    Graph :      [0] [[1, 2, 4, 5]] [(4, 5)]
+    Polynomial : 1/24*
+
+  """
   if g==None:
     g=globals()['g']
   if n==None:
@@ -299,7 +395,7 @@ def chern_char_to_class(t,char,g=None,n=None):
     Chern character represented as a tautological class
     
   EXAMPLES::
-  Note that the output of pagani_ricolfi takes the form of a chern character
+  Note that the output of PRvZ takes the form of a chern character
   
     sage: g=2;n=2;l=0;d=[1,-1];a=[[1,[1],-1]]
     sage: chern_char_to_class(1,pagani_ricolfi(l,d,a,1))
@@ -396,6 +492,50 @@ def twist_div_to_zero(l,d,g=None,n=None):
 
 
 def DR_PRvZ(g,d):
+  r"""
+  Computes the double ramification cycle DR(g,d) in the case d=[0,...,\pm 1,...,\mp 1,...,0] as described in the paper [Pagani-Ricolfi-van Zelm]. 
+  
+  Input:
+  
+  g : integer
+    the genus
+  d : vector
+    the vector d
+  
+  Examples::
+  
+    sage: DR_PRvZ(1,[1,-1])
+    Graph :      [1] [[1, 2]] []
+    Polynomial : (-1/12)*(kappa_1^1 )_0 
+    
+    Graph :      [1] [[1, 2]] []
+    Polynomial : 13/12*psi_1^1 
+
+    Graph :      [1] [[1, 2]] []
+    Polynomial : 1/12*psi_2^1 
+
+    Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
+    Polynomial : (-1/12)*
+
+    Graph :      [0] [[1, 2, 4, 5]] [(4, 5)]
+    Polynomial : (-1/24)*
+  
+  The different ways of computing the DR cycle coincide when d is of the form [0,...,\pm 1,...,\mp 1,...,0]
+  
+    sage: g=2;d=[1,-1]
+    sage: (DR_PRvZ(g,d)-DR_cycle(g,d)).FZsimplify()
+    
+    
+  But not for other values of d
+  
+    sage: (DR_PRvZ(g,d)-DR_cycle(g,d)).FZsimplify()
+    Graph :      [1] [[1, 2]] []
+    Polynomial : 16*(kappa_1^1 )_0 
+    
+    Graph :      [1] [[1, 2]] []
+    Polynomial : (-14)*psi_1^1 
+      
+  """
   n=len(d)
   a=twist_div_to_zero(_sage_const_0,d,g,n)
   return  chern_char_to_class(g,-PRvZ(_sage_const_0,d,a,g,g,n))  
@@ -430,6 +570,7 @@ def simple(taut,r=None):
 
 ##
 ## The following part is to push things to the boundary
+## ToDo: !!!!Doesn't work anymore at the moment, needs to be incorporated in the main file
 
 
 
