@@ -405,15 +405,15 @@ def chern_char_to_class(t,char,g=None,n=None):
     sage: from admcycles import *
     
     sage: g=2;n=2;l=0;d=[1,-1];a=[[1,[1],-1]]
-    sage: chern_char_to_class(1,pagani_ricolfi(l,d,a,1))
+    sage: chern_char_to_class(1,PRvZ(l,d,a,1,g,n))
     Graph :      [2] [[1, 2]] []
     Polynomial : 1/12*(kappa_1^1 )_0 
     <BLANKLINE>
     Graph :      [2] [[1, 2]] []
-    Polynomial : (-1/12)*psi_1^1 
+    Polynomial : (-13/12)*psi_1^1 
     <BLANKLINE>
     Graph :      [2] [[1, 2]] []
-    Polynomial : (-13/12)*psi_2^1 
+    Polynomial : (-1/12)*psi_2^1 
     <BLANKLINE>
     Graph :      [0, 2] [[1, 2, 4], [5]] [(4, 5)]
     Polynomial : 1/12*
@@ -422,10 +422,11 @@ def chern_char_to_class(t,char,g=None,n=None):
     Polynomial : 1/12*
     <BLANKLINE>
     Graph :      [1, 1] [[2, 4], [1, 5]] [(4, 5)]
-    Polynomial : (-41/12)*
+    Polynomial : 13/12*
     <BLANKLINE>
-    Graph :      [1] [[4, 5, 1, 2]] [(4, 5)]
+    Graph :      [1] [[1, 2, 4, 5]] [(4, 5)]
     Polynomial : 1/24*
+
   """ 
   if g==None:
     g=globals()['g']
@@ -537,6 +538,7 @@ def DR_PRvZ(g,d):
     
   But not for other values of d
   
+    sage: g=1;d=[2,0]
     sage: (DR_PRvZ(g,d)-DR_cycle(g,d)).FZsimplify()
     Graph :      [1] [[1, 2]] []
     Polynomial : 16*(kappa_1^1 )_0 
