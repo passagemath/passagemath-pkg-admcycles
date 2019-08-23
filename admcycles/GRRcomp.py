@@ -101,21 +101,23 @@ def PRvZ(l,d,a,dmax=None,g=None,n=None):
     
   EXAMPLES::
      
+    sage: from admcycles import *
+      
     sage: g=1;n=2
     sage: l=0;d=[1,-1];a=[[1,[],-1]] 
     sage: PRvZ(l,d,a,1,g,n)
     Graph :      [1] [[1, 2]] []
     Polynomial : 1/12*(kappa_1^1 )_0 
-
+    <BLANKLINE>
     Graph :      [1] [[1, 2]] []
     Polynomial : (-13/12)*psi_1^1 
-
+    <BLANKLINE>
     Graph :      [1] [[1, 2]] []
     Polynomial : (-1/12)*psi_2^1 
-
+    <BLANKLINE>
     Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
     Polynomial : (-11/12)*
-
+    <BLANKLINE>
     Graph :      [0] [[1, 2, 4, 5]] [(4, 5)]
     Polynomial : 1/24*
 
@@ -159,20 +161,22 @@ def PRvZ_single(t,l,d,a,g=None,n=None):
     
   EXAMPLES::
       
+    sage: from admcycles import *
+    
     sage: g=1;n=2;l=0;d=[1,-1];a=[[1,[],-1]] 
     sage: PRvZ_single(1,l,d,a,g,n)
     Graph :      [1] [[1, 2]] []
     Polynomial : 1/12*(kappa_1^1 )_0 
-
+    <BLANKLINE>
     Graph :      [1] [[1, 2]] []
     Polynomial : (-13/12)*psi_1^1 
-
+    <BLANKLINE>
     Graph :      [1] [[1, 2]] []
     Polynomial : (-1/12)*psi_2^1 
-
+    <BLANKLINE>
     Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
     Polynomial : (-11/12)*
-
+    <BLANKLINE>
     Graph :      [0] [[1, 2, 4, 5]] [(4, 5)]
     Polynomial : 1/24*
 
@@ -396,27 +400,30 @@ def chern_char_to_class(t,char,g=None,n=None):
     
   EXAMPLES::
   Note that the output of PRvZ takes the form of a chern character
-  
+    
+    
+    sage: from admcycles import *
+    
     sage: g=2;n=2;l=0;d=[1,-1];a=[[1,[1],-1]]
     sage: chern_char_to_class(1,pagani_ricolfi(l,d,a,1))
     Graph :      [2] [[1, 2]] []
     Polynomial : 1/12*(kappa_1^1 )_0 
-
+    <BLANKLINE>
     Graph :      [2] [[1, 2]] []
     Polynomial : (-1/12)*psi_1^1 
-
+    <BLANKLINE>
     Graph :      [2] [[1, 2]] []
     Polynomial : (-13/12)*psi_2^1 
-
+    <BLANKLINE>
     Graph :      [0, 2] [[1, 2, 4], [5]] [(4, 5)]
     Polynomial : 1/12*
-
+    <BLANKLINE>
     Graph :      [1, 1] [[4], [1, 2, 5]] [(4, 5)]
     Polynomial : 1/12*
-
+    <BLANKLINE>
     Graph :      [1, 1] [[2, 4], [1, 5]] [(4, 5)]
     Polynomial : (-41/12)*
-
+    <BLANKLINE>
     Graph :      [1] [[4, 5, 1, 2]] [(4, 5)]
     Polynomial : 1/24*
   """ 
@@ -503,20 +510,22 @@ def DR_PRvZ(g,d):
     the vector d
   
   Examples::
-  
+    
+    sage: from admcycles import *
+    
     sage: DR_PRvZ(1,[1,-1])
     Graph :      [1] [[1, 2]] []
     Polynomial : (-1/12)*(kappa_1^1 )_0 
-    
+    <BLANKLINE>
     Graph :      [1] [[1, 2]] []
     Polynomial : 13/12*psi_1^1 
-
+    <BLANKLINE>
     Graph :      [1] [[1, 2]] []
     Polynomial : 1/12*psi_2^1 
-
+    <BLANKLINE>
     Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
     Polynomial : (-1/12)*
-
+    <BLANKLINE>
     Graph :      [0] [[1, 2, 4, 5]] [(4, 5)]
     Polynomial : (-1/24)*
   
@@ -524,14 +533,14 @@ def DR_PRvZ(g,d):
   
     sage: g=2;d=[1,-1]
     sage: (DR_PRvZ(g,d)-DR_cycle(g,d)).FZsimplify()
-    
+    <BLANKLINE>
     
   But not for other values of d
   
     sage: (DR_PRvZ(g,d)-DR_cycle(g,d)).FZsimplify()
     Graph :      [1] [[1, 2]] []
     Polynomial : 16*(kappa_1^1 )_0 
-    
+    <BLANKLINE>
     Graph :      [1] [[1, 2]] []
     Polynomial : (-14)*psi_1^1 
       
