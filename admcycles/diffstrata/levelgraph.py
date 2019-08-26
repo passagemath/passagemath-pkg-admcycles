@@ -1137,11 +1137,10 @@ class LevelGraph(stgraph):
 
         Return the corresponding divisor.
         """
-        l = self.internal_level_number(k)
-        G = deepcopy(self)
+        G = self
         if self.is_horizontal():
             print("Error: Cannot delta a graph with horizontal edges!")
-            return G
+            return deepcopy(G)
         # recursive squishing forces us to go backwards, as the lower squished
         # level is always removed.
         for i in reversed(range(self.numberoflevels()-1)):
@@ -1214,7 +1213,7 @@ class LevelGraph(stgraph):
     #################################################################
     #### Isomorphisms
     #################################################################
-    def _init_invariant(self): # overloaded from admcycles
+    def _init_invariant(self):
         """
         Compute a bunch of invariants (as a quick check for not isommorphic).
         Up to now we have:
@@ -1229,7 +1228,7 @@ class LevelGraph(stgraph):
                 self.codim(),
                 [(l,self.orderatleg(l)) for l in sorted(self.list_markings())],
                 sorted([self.orderatleg(l) for l in self.leglist]))
-    def invariant(self):
+    def invariant(self): # overloaded from admcycles
         # TODO!!! Check why this is sometimes not OK!!!
         self._init_invariant()
         return self._invariant

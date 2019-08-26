@@ -12,6 +12,8 @@ from sage.misc.cachefunc import cached_method # pylint: disable=import-error
 from copy import deepcopy
 
 import admcycles.diffstrata.levelgraph
+import admcycles.diffstrata.bic
+import admcycles.diffstrata.stratum
 from admcycles.diffstrata.stratatautring import LGPsiClass
 from admcycles.diffstrata.bic import bic_alt as bic_generator
 
@@ -41,7 +43,9 @@ from admcycles.diffstrata.bic import bic_alt as bic_generator
 ## * These maps have disjoint images.
 ## * These maps fail to be embeddings precisely when the intersection
 ##      of two BICs is not irreducible (i.e. clutching different BICs
-##      to a component results in the intersection with the same divisor).
+##      to a component results in the intersection with the same divisor)
+##      or when there are automorphisms involved (i.e. several ways of
+##      undegenerating to the same BIC).
 ## We can thereby express the clutching of a product of BICs in the top
 ## and bottom components of a BIC in our stratum as a product of BICs of
 ## our stratum. Hence the procedure is recursive.
@@ -62,7 +66,7 @@ from admcycles.diffstrata.bic import bic_alt as bic_generator
 ## * Step 2: Separate these into top an bottom component.
 ## * Step 3: Calculate all BICs in every top and bottom component.
 ## * Step 4: Calculate top_to_bic and bot_to_bic for each BIC in the
-##      Stratum (as dictioaries: index of BIC in top/bottom ->
+##      Stratum (as dictionaries: index of BIC in top/bottom ->
 ##      index of BIC in stratum)
 ##
 ## In particular, we this implies the following recursive algorithm for
@@ -76,6 +80,22 @@ from admcycles.diffstrata.bic import bic_alt as bic_generator
 ##      stratum of B.
 ## * Step 3: Apply to product in top an bottom to get two EmbeddedLevelGraphs
 ## * Step 4: Return the clutching of the top and bottom graph.
+##
+## Moreover, we can generate the "lookup list", consisting of the non-empty
+## products of BICs in each stratum.
+## For this, we record all intersections that give 3-level graphs in each
+## GenDegenerationGraph (i.e. (2,1) means that there exists a 3-level graph
+## C such that delta(1) of C is bics[2] and delta(2) of C is bics[1]).
+## Note that this is equivalent to 2 being in the image of top_to_bic(1).
+##
+## The key observation here is that any profile (i_1,...,i_n) can be
+## written as a "domino" of 3-level graphs, i.e. (i_1,i_2)(i_2,_3)...(i_n-1,i_n).
+##
+## However, for the recursive generation of the lookup list, it is enough
+## to take a profile and add the top generations of the first bic and the
+## bottom degenerations of the last bic to obtain a profile with length
+## increased by one (see the implementation below for more details.)
+##
 #######################################################################
 #######################################################################
 
@@ -188,20 +208,9 @@ class GeneralisedStratum(SageObject):
             self._res_cond += [[(i,j) for j in sig.pole_ind]]
         self._xi_top = xi_top
         self._bics = None
+        self._all_graphs = None
+        self.DG = admcycles.diffstrata.stratatautring.GenDegenerationGraph(self)
     
-    @property
-    def bics(self):
-        """
-        Initialise BIC list on first call.
-        
-        Note that _bics is a list of tuples of EmbeddedLevelGraphs
-        (each tuple consists of one EmbeddedLevelGraph for every
-        connected component).
-        """
-        if self._bics is None:
-            return self.gen_bic()
-        return self._bics
-
     def __repr__(self):
         return "GeneralisedStratum(sig_list=%r,res_cond=%r,xi_top=%r)" % (self._sig_list,self._res_cond_orig,self._xi_top)
     def __str__(self):
@@ -217,6 +226,160 @@ class GeneralisedStratum(SageObject):
             rep += repr(res) + '\n'
         rep += 'xi_top = ' + repr(self._xi_top)
         return rep
+    
+    def info(self):
+        """
+        Print facts about self.
+
+        This calculates everything, so could take long(!)
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((1,1))])
+            sage: X.info()
+            Stratum: (1, 1)
+            with residue conditions: []
+            xi_top = None
+            Genus: [2]
+            Dimension: 4
+            Boundary Graphs (without horizontal edges):
+            Codimension 0: 1 graph
+            Codimension 1: 4 graphs
+            Codimension 2: 4 graphs
+            Codimension 3: 1 graph
+            Total graphs: 10
+
+            sage: X=GeneralisedStratum([Signature((4,))])
+            sage: X.info()
+            Stratum: (4,)
+            with residue conditions: []
+            xi_top = None
+            Genus: [3]
+            Dimension: 5
+            Boundary Graphs (without horizontal edges):
+            Codimension 0: 1 graph
+            Codimension 1: 8 graphs
+            Codimension 2: 19 graphs
+            Codimension 3: 16 graphs
+            Codimension 4: 4 graphs
+            Total graphs: 48
+        """
+        print(self)
+        print("Genus: %s" % self._g)
+        print("Dimension: %s" % self.dim())
+        print("Boundary Graphs (without horizontal edges):")
+        tot = 0
+        for c, graphs in enumerate(self.all_graphs):
+            n = len(graphs)
+            print("Codimension %s: %s %s" % (c,n,admcycles.diffstrata.stratum._graph_word(n)))
+            tot += n
+        print("Total graphs: %s" % tot)
+
+    @property
+    def bics(self):
+        """
+        Initialise BIC list on first call.
+        
+        Note that _bics is a list of tuples of EmbeddedLevelGraphs
+        (each tuple consists of one EmbeddedLevelGraph for every
+        connected component).
+        """
+        if self._bics is None:
+            return self.gen_bic()
+        return self._bics
+    
+    @property
+    def all_graphs(self):
+        """
+        Nested list of all EmbeddedLevelGraphs in self.
+
+        This list is built on first call.
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((1,1))])
+            sage: X.all_graphs
+            [[EmbeddedLevelGraph(LG=LevelGraph([2],[[1, 2]],[],{1: 1, 2: 1},[0],True),dmp={1: (0, 0), 2: (0, 1)},dlevels={0: 0})],
+            [EmbeddedLevelGraph(LG=LevelGraph([1, 0],[[1, 2], [3, 4, 5, 6]],[(2, 6), (1, 5)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2], [3, 4, 5, 6]],[(2, 5), (1, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, 0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1],[[1], [2, 3, 4]],[(1, 4)],{1: 0, 2: 1, 3: 1, 4: -2},[0, -1],True),dmp={2: (0, 0), 3: (0, 1)},dlevels={0: 0, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([2, 0],[[1], [2, 3, 4]],[(1, 4)],{1: 2, 2: 1, 3: 1, 4: -4},[0, -1],True),dmp={2: (0, 0), 3: (0, 1)},dlevels={0: 0, -1: -1})],
+            [EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0],[[1], [2, 3, 4], [5, 6, 7, 8]],[(1, 4), (3, 8), (2, 7)],{1: 0, 2: 0, 3: 0, 4: -2, 5: 1, 6: 1, 7: -2, 8: -2},[0, -1, -2],True),dmp={5: (0, 0), 6: (0, 1)},dlevels={0: 0, -2: -2, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8]],[(2, 5), (1, 4), (3, 8)],{1: 0, 2: 0, 3: 2, 4: -2, 5: -2, 6: 1, 7: 1, 8: -4},[0, -1, -2],True),dmp={6: (0, 0), 7: (0, 1)},dlevels={0: 0, -2: -2, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2, 3], [4, 5, 6]],[(1, 3), (2, 6)],{1: 0, 2: 2, 3: -2, 4: 1, 5: 1, 6: -4},[0, -1, -2],True),dmp={4: (0, 0), 5: (0, 1)},dlevels={0: 0, -2: -2, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2], [3, 4, 5, 6]],[(2, 5), (1, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, -1, -2],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -2: -2, -1: -1})],
+            [EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0, 0],[[1], [2, 3, 4], [5, 6, 7], [8, 9, 10]],[(1, 4), (3, 7), (2, 6), (5, 10)],{1: 0, 2: 0, 3: 0, 4: -2, 5: 2, 6: -2, 7: -2, 8: 1, 9: 1, 10: -4},[0, -1, -2, -3],True),dmp={8: (0, 0), 9: (0, 1)},dlevels={0: 0, -2: -2, -1: -1, -3: -3})]]
+        """
+        if self._all_graphs is None:
+            # First, we build the "lookup-list", i.e. the list of all profiles:
+            # the non-empty profiles can be found recursively:
+            # given a profile, we create new profiles by adding top and bottom
+            # degenerations of the corresponding bic to the begining and end.
+            self._lookup_list = [[tuple()]]  # only one with 0 levels
+            n = len(self.bics)
+            self._lookup_list += [[(i,) for i in range(n)]]  # bics
+            new_profiles = n
+            while new_profiles:
+                # we temporarily work with a set to avoid duplicates
+                self._lookup_list.append(set())
+                for profile in self._lookup_list[-2]:
+                    first = profile[0]
+                    for i in self.DG.top_to_bic(first).values():
+                        if i not in profile:
+                            self._lookup_list[-1].add((i,)+profile)
+                    if len(profile) > 1:
+                        last = profile[-1]
+                        for i in self.DG.bot_to_bic(last).values():
+                            if i not in profile:
+                                self._lookup_list[-1].add(profile+(i,))
+                self._lookup_list[-1] = list(self._lookup_list[-1])
+                new_profiles = len(self._lookup_list[-1])
+            self._lookup_list.pop()
+            # Now we build the graph list from the lookup list:
+            # Note that lookup returns a list of graphs.
+            self._all_graphs = []
+            for l in self._lookup_list:
+                self._all_graphs.append(
+                    list(itertools.chain.from_iterable(self.lookup(g) 
+                        for g in l))
+                )
+        return self._all_graphs
+
+
+    @cached_method
+    def smooth_LG(self):
+        """
+        The smooth EmbeddedLevelGraph inside a LevelStratum.
+
+        Note that the graph might be disconnected!
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((1,1))])
+            sage: X.smooth_LG()
+            EmbeddedLevelGraph(LG=LevelGraph([2],[[1, 2]],[],{1: 1, 2: 1},[0],True),dmp={1: (0, 0), 2: (0, 1)},dlevels={0: 0})
+
+            Note that we get a single disconnected graph if the stratum is
+            disconnected:
+
+            sage: g=X.bics[1]; g
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2], [3, 4, 5, 6]],[(2, 5), (1, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, 0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1})
+            sage: g.top.smooth_LG()
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1],[[1], [2]],[],{1: 0, 2: 0},[0, 0],True),dmp={1: (0, 0), 2: (1, 0)},dlevels={0: 0})
+        
+        Returns:
+            EmbeddedLevelGraph: The output of unite_embedded_graphs applied to
+                the (embedded) smooth_LGs of each component of self.
+        """
+        graph_list = []
+        for i,sig in enumerate(self._sig_list):
+            g = smooth_LG(sig)
+            dmp = {j:(i,j-1) for j in range(1,sig.n+1)}
+            graph_list.append(EmbeddedLevelGraph(g,dmp,{0:0}))
+        return unite_embedded_graphs(tuple(graph_list))
 
     # @cached_method
     def uid(self):
@@ -269,6 +432,13 @@ class GeneralisedStratum(SageObject):
         Return the dimension of the stratum, that is the sum of 2g_i + n_i - 1 - residue conditions -1 for projective.
 
         The residue conditions are given by the rank of the residue matrix.
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((4,))])
+            sage: all(B.top.dim() + B.bot.dim() == X.dim()-1 for B in X.bics)
+            True
         """
         return (sum([2*sig.g + sig.n - 1 for sig in self._sig_list])
                     - self.residue_matrix().rank() - 1)
@@ -330,6 +500,95 @@ class GeneralisedStratum(SageObject):
             ):
                 self._bics.append(unite_embedded_graphs(prod_graph))
         return self._bics
+    
+    def lookup(self,bic_list):
+        """
+        Take a profile (i.e. a list of indices of BIC) and return the corresponding
+        EmbeddedLevelGraphs (i.e. the product of these BICs).
+
+        Note that this will be a one element list "most of the time", but
+        it can happen that this is not irreducible:
+
+        Args:
+            bic_list (list): list of indices of bics
+        
+        Returns:
+            list: The list of EmbeddedLevelGraphs corresponding to the profile.
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((4,))])
+            sage: X.lookup((5,3))
+            [EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2, 3, 4], [5, 6, 7]],[(1, 4), (3, 7), (2, 6)],{1: 0, 2: 1, 3: 1, 4: -2, 5: 4, 6: -3, 7: -3},[0, -1, -2],True),dmp={5: (0, 0)},dlevels={0: 0, -2: -2, -1: -1})]
+
+            Note that the profile can be empty or reducible:
+
+            sage: X.lookup((2,7))
+            []
+            sage: X.lookup((7,2))
+            [EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1, 2], [3, 4], [5, 6, 7]],[(2, 4), (1, 7), (3, 6)],{1: 0, 2: 0, 3: 2, 4: -2, 5: 4, 6: -4, 7: -2},[0, -1, -2],True),dmp={5: (0, 0)},dlevels={0: 0, -2: -2, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0],[[1, 2], [3, 4, 5, 6], [7, 8, 9]],[(2, 6), (1, 5), (4, 9), (3, 8)],{1: 0, 2: 0, 3: 2, 4: 0, 5: -2, 6: -2, 7: 4, 8: -4, 9: -2},[0, -1, -2],True),dmp={7: (0, 0)},dlevels={0: 0, -2: -2, -1: -1})]
+        """
+        if not bic_list:  # empty
+            return [self.smooth_LG()]
+        bic_list = list(bic_list)  # in case we are passed a tuple...
+        # otherwise, making a copy if we're about to manipulate is also not
+        # such a bad idea...
+        i = bic_list.pop()  # index in self.bics
+        B = self.bics[i]  # this might build bics (!)
+        # We split the remainder of bic_list into those coming from
+        # degenerations of the top component and those from bottom.
+        # Note that these lists will contain their indices in B.top
+        # and B.bot, respectively.
+        # Moreover, they have to be nested in case there are multiple components.
+        top_lists = [[]]
+        bot_lists = [[]]
+        for j in bic_list:
+            # a bic is either in the image of top_to_bic
+            # or bot_to_bic.
+            # If it isn't in any image, the intersection is empty
+            # and we return None.
+            # Note that again this might build the maps.
+            try:
+                top_bics = self.DG.top_to_bic_inv(i)[j]
+                for top_list in top_lists:
+                    top_list.append(top_bics[0])
+                # if there are several components, we "branch out":
+                if len(top_bics) > 1:
+                    for b in top_bics[1:]:
+                        for top_list in list(top_lists):
+                            copy_list = top_list[:]
+                            copy_list[-1] = b
+                            top_lists.append(copy_list)
+            except KeyError:
+                try:
+                    bot_bics = self.DG.bot_to_bic_inv(i)[j]
+                    for bot_list in bot_lists:
+                        bot_list.append(bot_bics[0])
+                    # if there are several components, we "branch out":
+                    if len(bot_bics) > 1:
+                        for b in bot_bics[1:]:
+                            for bot_list in list(bot_lists):
+                                copy_list = bot_list[:]
+                                copy_list[-1] = b
+                                bot_lists.append(copy_list)
+                except KeyError:
+                    # Intersection empty.
+                    return []
+        graph_list = [admcycles.diffstrata.stratatautring.clutch(
+                top,
+                bot,
+                B.clutch_dict,
+                B.emb_top,
+                B.emb_bot
+            )   
+            for top_list, bot_list in itertools.product(top_lists,bot_lists)
+            for top in B.top.lookup(top_list)
+            for bot in B.bot.lookup(bot_list)
+        ]
+        # we might have picked up isomorphic guys (e.g. v-graph)
+        return admcycles.diffstrata.bic.isom_rep(graph_list)
 
 #################################################################
 #################################################################
@@ -380,23 +639,6 @@ class LevelStratum(GeneralisedStratum):
         if not isinstance(other,LevelStratum):
             return False
         return self.uid() == other.uid()
-
-    def smooth_LG(self):
-        """
-        The smooth EmbeddedLevelGraph inside a LevelStratum.
-
-        Note that the graph might be disconnected!
-        
-        Returns:
-            EmbeddedLevelGraph: The output of unite_embedded_graphs applied to
-                the (embedded) smooth_LGs of each component of self.
-        """
-        graph_list = []
-        for i,sig in enumerate(self._sig_list):
-            g = smooth_LG(sig)
-            dmp = {j:(i,j-1) for j in range(1,sig.n+1)}
-            graph_list.append(EmbeddedLevelGraph(g,dmp,{0:0}))
-        return unite_embedded_graphs(tuple(graph_list))
 
     ## Psi classes are numbered according to the points of the stratum, but we want to use them for the points of the graph. The leg_dicts translate between these, we make this a little more user friendly.
     def stratum_number(self,n):
@@ -528,6 +770,28 @@ class EmbeddedLevelGraph(object):
         if self._emb_top is None:
             self.split()
         return self._emb_top
+    
+    def delta(self,i):
+        """
+        Squish all levels except for i.
+        
+        Note that delta(1) contracts everything except top-level and that the 
+        argument is interpreted via internal_level_number (i.e. a relative level number).
+
+        Moreover, dlevels is set to map to 0 and -1(!).
+
+        Args:
+            i (int): Level not to be squished.
+        
+        Returns:
+            EmbeddedLevelGraph: Embedded BIC (result of applying delta to the 
+                underlying LevelGraph)
+        """
+        newLG = self.LG.delta(i,quiet=True)
+        newdmp = self.dmp.copy()
+        # level_number is (positive!) relative level number.
+        newdlevels = {l:-newLG.level_number(l) for l in newLG.levels}
+        return EmbeddedLevelGraph(newLG,newdmp,newdlevels)
 
     def split(self):
         """
@@ -548,6 +812,19 @@ class EmbeddedLevelGraph(object):
         
         Note that clutch_dict, emb_top and emb_bot are dictionaries between 
         points of strata, i.e. after applying dmp to the points!
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((2,))])
+            sage: X.bics[0]
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1],[[1], [2, 3]],[(1, 3)],{1: 0, 2: 2, 3: -2},[0, -1],True),dmp={2: (0, 0)},dlevels={0: 0, -1: -1})
+            sage: X.bics[0].split()
+            (LevelStratum(sig_list=[Signature((0,))],res_cond=[[]],leg_dict={1: (0, 0)},xi_top=None),
+            LevelStratum(sig_list=[Signature((2, -2))],res_cond=[[(0, 1)], [(0, 1)]],leg_dict={2: (0, 0), 3: (0, 1)},xi_top=None),
+            {(0, 0): (0, 1)},
+            {},
+            {(0, 0): (0, 0)})
         """
         if not self.is_bic:
             raise ValueError(
@@ -600,6 +877,17 @@ class EmbeddedLevelGraph(object):
             return True
         except StopIteration:
             return False
+    
+    def automorphisms(self):
+        """
+        The automorphisms of self.
+        
+        Returns:
+            list: list of tuples:
+                dict: map of vertices
+                dict: map of legs
+        """
+        return list(self.isomorphisms(self))
 
     def isomorphisms(self,other):
         """
@@ -670,6 +958,7 @@ class EmbeddedLevelGraph(object):
         ####
         # First, we extract the data for level l from self and other.
         # Note that we do not use stratum_from_level to avoid all the overhead.
+        # TODO: All this should be cached!!
         l_self = self.LG.internal_level_number(l)
         l_other = other.LG.internal_level_number(l)
         # we need to be careful to distinguish the indices in the list of genera
@@ -865,5 +1154,3 @@ def sort_with_dict(l):
         sorted_dict[j] = i
     return sorted_list, sorted_dict
 
-class ELGIsomorphism (object):
-    pass

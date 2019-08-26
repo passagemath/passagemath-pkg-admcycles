@@ -454,6 +454,8 @@ def _distribute_part_ordered(g,n):
 def isom_rep(L):
     """
     Return a list of representatives of isomorphism classes of L.
+
+    TODO: optimise!
     """
     dist_list = []
     for g in L:

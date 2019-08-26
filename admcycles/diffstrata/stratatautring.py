@@ -50,6 +50,8 @@ def clutch(top, bottom, clutch_dict, emb_dict_top, emb_dict_bot):
     Clutch EmbeddedLevelGraphs top and bottom to get a new EmbeddedLevelGraph.
 
     This is the inverse procedure to EmbeddedLevelGraph.split().
+
+    Note that if top or bottom is None, we return None.
     
     Args:
         top (EmbeddedLevelGraph): Top component to be clutched
@@ -66,6 +68,8 @@ def clutch(top, bottom, clutch_dict, emb_dict_top, emb_dict_bot):
     Returns:
         EmbeddedLevelGraph: Clutched LevelGraph together with embedding.
     """
+    if top is None or bottom is None:
+        return None
     ## Build new EmbeddedLevelGraph:
     ## This is somewhat similar to levelstratum's unite_embedded_graphs
     ## but here the result is embedded into a _different_ stratum!
@@ -163,16 +167,202 @@ class GenDegenerationGraph(SageObject):
     """
     def __init__(self,X):
         self.X = X
+        self.n = len(self.X.bics)  # possibly generates all bics of X (!)
+        self._top_to_bic = [None for _ in range(self.n)]  # initialise on demand
+        self._bot_to_bic = [None for _ in range(self.n)]  # initialise on demand
+        self._top_to_bic_inv = [None for _ in range(self.n)]  # initialise on demand
+        self._bot_to_bic_inv = [None for _ in range(self.n)]  # initialise on demand
+        # Note that while top_to_bic and bot_to_bic aren't injective, their
+        # images are disjoint, i.e. we can remove the guys we found for top
+        # from the ones we're searching through for bot (and vice versa).
+        # This happens for every bic, though.
+        self._unused_bics_top = [[i for i in range(self.n)] for _ in range(self.n)]
+        self._unused_bics_bot = [[i for i in range(self.n)] for _ in range(self.n)]
+        # To build all LevelGraphs inside a (generalised) stratum, we store all
+        # tuples of indices of bics that give a (non-empty!) 3-level graph:
+        # Note that the multiplicities tell us something about automorphisms
+        # so we keep track of them and the set in parallel (use _append_tripe_prod() !!)
+        self._triple_prods = []
+        self._triple_prod_set = set()
+        self._triple_prod_set_list = None
 
     def __repr__(self):
         return "GenDegenerationGraph(X=%r)" % self.X
+    
+    def _append_triple_prod(self,t):
+        ## append the tuple t to _triple_prods (both the list and the set...)
+        self._triple_prods.append(t)
+        self._triple_prod_set.add(t)
+    
+    @property
+    def triple_prods(self):
+        """
+        A list of profiles of the 3-level graphs in X.
 
-    def generate_data(self):
-        for B in self.X.bics:
-            # TODO: implement top_to_bic and bot_to_bic
-            pass
-        # TODO: Save profile of 3-level graphs that we created on the fly
+        Note that this is generated on first call.
+        
+        Returns:
+            list: list of tuples of length two of indices of X.bics.
+        """
+        if self._triple_prod_set_list is None:
+            # the easiest way to initialise is to initialise all bic maps:
+            for i in range(self.n):
+                self.top_to_bic(i)
+                self.bot_to_bic(i)
+            self._triple_prod_set_list = list(self._triple_prod_set)
+        return self._triple_prod_set_list
+    
+    def top_to_bic(self,i):
+        """
+        A dictionary indices of BICs of X.bic[i].top -> indices of X.bics.
 
+        Note that this is created once and then reused.
+        
+        Args:
+            i (int): Index of X.bics
+        
+        Raises:
+            RuntimeError: Raised if the squish of the clutching of a degeneration of 
+                the top component with X.bic[i].bot is not found in X.bics.
+        
+        Returns:
+            dict: Dictionary mapping BICs of X.bic[i].top to indices of X.bics.
+        """
+        if self._top_to_bic[i] is None:
+            B = self.X.bics[i]
+            top_to_bic = {}  # index of B.top.bics -> index of X.bics
+            for j, Bt in enumerate(B.top.bics):
+                # Note that Bt is embedded (as a Graph) into B.top
+                # B.top is embedded (as a stratum) into B (via B.emb_top)
+                G = clutch(Bt,B.bot,B.clutch_dict,B.emb_top,B.emb_bot)
+                # Because the degeneration is clutched on top, squishing the
+                # bottom level gives a new divisor (i.e. delta(1))
+                squished_bic = G.delta(1)
+                for im_j in self._unused_bics_top[i]:
+                    if im_j == i: 
+                        continue  # B^2 is empty
+                    if squished_bic.is_isomorphic(self.X.bics[im_j]):
+                        top_to_bic[j] = im_j
+                        # Record profile of the 3-level graph:
+                        self._append_triple_prod((im_j,i))
+                        if self._bot_to_bic[i] is None:
+                            # otherwise bot_to_bic has already been constructed and
+                            # this is futile...
+                            try:
+                                self._unused_bics_bot[i].remove(im_j)
+                            except ValueError:
+                                # this is a case where the map is non-injective
+                                pass
+                        break
+                else:  # no break
+                    raise RuntimeError("delta(1) of %s, %s, not found in list of BICs of %s"
+                        % (B,G,self.X)
+                    )
+            self._top_to_bic[i] = top_to_bic.copy()
+        return self._top_to_bic[i]
+
+    def bot_to_bic(self,i):
+        """
+        A dictionary indices of BICs of X.bic[i].bot -> indices of X.bics.
+
+        Note that this is created once and then reused.
+        
+        Args:
+            i (int): Index of X.bics
+        
+        Raises:
+            RuntimeError: Raised if the squish of the clutching of a degeneration of 
+                the bottom component with X.bic[i].top is not found in X.bics.
+        
+        Returns:
+            dict: Dictionary mapping BICs of X.bic[i].bot to indices of X.bics.
+        """
+        if self._bot_to_bic[i] is None:
+            B = self.X.bics[i]
+            bot_to_bic = {}  # index of B.top.bics -> index of X.bics
+            for j, Bb in enumerate(B.bot.bics):
+                # Note that Bb is embedded (as a Graph) into B.bot
+                # B.bot is embedded (as a stratum) into B (via B.emb_bot)
+                G = clutch(B.top,Bb,B.clutch_dict,B.emb_top,B.emb_bot)
+                # Because the degeneration is clutched on bottom, squishing the
+                # top level gives a new divisor (i.e. delta(2))
+                squished_bic = G.delta(2)
+                for im_j in self._unused_bics_bot[i]:
+                    if im_j == i: 
+                        continue  # B^2 is empty
+                    if squished_bic.is_isomorphic(self.X.bics[im_j]):
+                        bot_to_bic[j] = im_j
+                        # Record profile of the 3-level graph:
+                        self._append_triple_prod((i,im_j))
+                        if self._top_to_bic[i] is None:
+                            # otherwise top_to_bic has already been constructed and
+                            # this is futile...
+                            try:
+                                self._unused_bics_top[i].remove(im_j)
+                            except ValueError:
+                                # this is a case where the map is non-injective
+                                pass
+                        break
+                else:  # no break
+                    raise RuntimeError("delta(2) of %s, %s, not found in list of BICs of %s"
+                        % (B,G,self.X)
+                    )
+            self._bot_to_bic[i] = bot_to_bic.copy()
+        return self._bot_to_bic[i]
+    
+    def top_to_bic_inv(self,i):
+        """
+        Inverse of top_to_bic.
+
+        More Precisely: A dictionary assigning indices of X.bics a list of indices of
+        X.top.bics. Note that this can be more than one (if the intersection is not
+        irreducible).
+
+        Note also that not all indices of X.bics are keys (but if not, they should be
+        keys of bot_to_bic_inv)!
+        
+        Args:
+            i (int): index of X.bics
+        
+        Returns:
+            dict: index of X.bics -> list of indices of X.top.bics.
+        """
+        if self._top_to_bic_inv[i] is None:
+            self._top_to_bic_inv[i] = {}
+            d = self.top_to_bic(i)  # possibly built here (!)
+            for j, im_j in d.items():
+                try: 
+                    self._top_to_bic_inv[i][im_j].append(j)
+                except KeyError:
+                    self._top_to_bic_inv[i][im_j] = [j]
+        return self._top_to_bic_inv[i]
+
+    def bot_to_bic_inv(self,i):
+        """
+        Inverse of bot_to_bic.
+
+        More Precisely: A dictionary assigning indices of X.bics a list of indices of
+        X.bot.bics. Note that this can be more than one (if the intersection is not
+        irreducible).
+
+        Note also that not all indices of X.bics are keys (but if not, they should be
+        keys of top_to_bic_inv)!
+        
+        Args:
+            i (int): index of X.bics
+        
+        Returns:
+            dict: index of X.bics -> list of indices of X.bot.bics.
+        """
+        if self._bot_to_bic_inv[i] is None:
+            self._bot_to_bic_inv[i] = {}
+            d = self.bot_to_bic(i)  # possibly built here (!)
+            for j, im_j in d.items():
+                try: 
+                    self._bot_to_bic_inv[i][im_j].append(j)
+                except KeyError:
+                    self._bot_to_bic_inv[i][im_j] = [j]
+        return self._bot_to_bic_inv[i]
 
 
 class DegenerationGraph (SageObject):
@@ -636,8 +826,8 @@ class DecLGTautClass (FormalSum):
             str += "*" + str(psi)
         return str
 
-    def _add_(left,right):
-        return DecLGTautClass(left.parent(), left + right)
+    def _add_(self,other):
+        return DecLGTautClass(self.parent(), self + other)
 
     def pull_back(self,other):
         """
