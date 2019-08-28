@@ -60,9 +60,8 @@ class StableGraph(object):
             raise ValueError('genera and legs must have the same length')
 
         self.genera = list(map(ZZ, genera))
-        self.legs = [sorted(l) for l in legs]
-        self.edges = [tuple(sorted(e)) for e in edges]
-        self.edges.sort()
+        self.legs = legs
+        self.edges = edges
         self.maxleg = max([max(j+[0]) for j in self.legs]) #highest leg-label that occurs
 
     def __repr__(self):
@@ -147,9 +146,9 @@ class StableGraph(object):
         r"""
         INPUT:
 
-        - ``vm`` - a vertex map (from the label of this graph to the new labels)
+        - ``vm`` - a vertex map (vm[i]=j means old vertex i becomes new vertex j)
 
-        - ``lm`` - a leg map (idem)
+        - ``lm`` - a leg map (lm[i]=j means old half-edge/leg i becomes new half-edge/leg j)
 
         EXAMPLES::
 
@@ -731,14 +730,14 @@ class StableGraph(object):
         self.tidy_up()
 
     # TODO: overlaps with relabel
-    def reorder_vertices(self,vord):
-        r"""
-        Reorders vertices according to tuple given (permutation of range(len(self.genera)))
-        """
-        new_genera=[self.genera[j] for j in vord]
-        new_legs=[self.legs[j] for j in vord]
-        self.genera=new_genera
-        self.legs=new_legs
+    #def reorder_vertices(self,vord):
+    #    r"""
+    #    Reorders vertices according to tuple given (permutation of range(len(self.genera)))
+    #    """
+    #    new_genera=[self.genera[j] for j in vord]
+    #    new_legs=[self.legs[j] for j in vord]
+    #    self.genera=new_genera
+    #    self.legs=new_legs
 
     def extract_subgraph(self,vertices,outgoing_legs=None,rename=True):
         r"""
@@ -873,8 +872,8 @@ class StableGraph(object):
                 vord=default_vord
             if vord==[]:
                 vord+=default_vord
-        reord_self=deepcopy(self)
-        reord_self.reorder_vertices(vord)
+        reord_self=self.relabel({j:i for (i,j) in enumerate(vord)},{a:a for a in self.leglist()}) #deepcopy(self)
+        #reord_self.reorder_vertices(vord)
 
 
         if vpos==None or vpos==[]:
