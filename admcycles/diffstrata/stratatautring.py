@@ -45,7 +45,7 @@ from copy import deepcopy
 #######################################################################
 #######################################################################
 
-def clutch(top, bottom, clutch_dict, emb_dict_top, emb_dict_bot):
+def clutch(top, bottom, clutch_dict, emb_dict_top, emb_dict_bot, adddata=False):
     """
     Clutch EmbeddedLevelGraphs top and bottom to get a new EmbeddedLevelGraph.
 
@@ -64,9 +64,36 @@ def clutch(top, bottom, clutch_dict, emb_dict_top, emb_dict_bot):
         emb_dict_bot (dict): dictionary giving the embedding of the resulting
             EmbeddedLevelGraph, i.e. points on bottom stratum -> point on
             enveloping stratum.
-    
+        adddata (bool, optional): Return leg dictionary (see below for details).
+            Defaults to False.
+  
     Returns:
         EmbeddedLevelGraph: Clutched LevelGraph together with embedding.
+    
+    If adddata=True:
+
+    Returns:
+        tuple: EmbeddedLevelGraph: as above
+            leg_dictionaries: tuple consisting of two 
+            NO!!! TRY TO ONLY WORK WITH STRATA POINTS and top/bot_to_bic...
+    
+    EXAMPLES ::
+
+        sage: from admcycles.diffstrata import *
+        sage: X=GeneralisedStratum([Signature((1,1))])
+        sage: X.bics[1]
+        EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2], [3, 4, 5, 6]],[(2, 5), (1, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, 0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1})
+        sage: X.bics[1].split()
+        (LevelStratum(sig_list=[Signature((0,)), Signature((0,))],res_cond=[[], []],leg_dict={1: (0, 0), 2: (1, 0)},xi_top=None),
+        LevelStratum(sig_list=[Signature((1, 1, -2, -2))],res_cond=[[(0, 3)], [(0, 2)], [(0, 2), (0, 3)]],leg_dict={3: (0, 0), 4: (0, 1), 5: (0, 2), 6: (0, 3)},xi_top=None),
+        {(0, 0): (0, 3), (1, 0): (0, 2)},
+        {},
+        {(0, 0): (0, 0), (0, 1): (0, 1)})
+        sage: clutch(*X.bics[1].split())
+        EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2], [3, 4, 5, 6]],[(2, 5), (1, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, 0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1})
+
+        sage: all(clutch(*B.split()).is_isomorphic(B) for B in X.bics)
+        True
     """
     if top is None or bottom is None:
         return None
@@ -101,6 +128,9 @@ def clutch(top, bottom, clutch_dict, emb_dict_top, emb_dict_bot):
     clutch_edges = []  # the new edges to be added
     top_leg_number = 0  # the shift for renumbering legs
     legs = 0  # leg counter
+    # we remember the leg dictionary if required:
+    if adddata:
+        leg_dictionaries = []
     # We go through the two components, starting with the top:
     # Note that we also have to choose the appropriate embedding dictionary
     # as well as the keys (top) and values (bottom) of clutch_dict as the points
@@ -136,6 +166,9 @@ def clutch(top, bottom, clutch_dict, emb_dict_top, emb_dict_bot):
         # the edges to clutch:
         # Note that the points to be clutched are points on the Stratum!
         clutch_edges.append(tuple(leg_dict[emb_g.dmp_inv[p]] for p in clutch_points))
+        # save leg dictionary:
+        if adddata:
+            leg_dictionaries.append(leg_dict.copy())
     # Now the actual clutching happens, i.e. adding in the extra edges between  
     # the points of clutch_dict:
     newedges += zip(*clutch_edges)
@@ -144,7 +177,16 @@ def clutch(top, bottom, clutch_dict, emb_dict_top, emb_dict_bot):
         newgenera, newlegs, newedges, newpoleorders, newlevels
     )
 
-    return admcycles.diffstrata.levelstratum.EmbeddedLevelGraph(LG, newdmp, newdlevels)
+    # TODO: Check for R-GRC first!
+    if not LG.is_legal():
+        return None
+
+    ELG = admcycles.diffstrata.levelstratum.EmbeddedLevelGraph(LG, newdmp, newdlevels)
+
+    if adddata:
+        return ELG, leg_dictionaries
+    else:
+        return ELG
 
 class GenDegenerationGraph(SageObject):
     """
@@ -235,6 +277,10 @@ class GenDegenerationGraph(SageObject):
                 # Note that Bt is embedded (as a Graph) into B.top
                 # B.top is embedded (as a stratum) into B (via B.emb_top)
                 G = clutch(Bt,B.bot,B.clutch_dict,B.emb_top,B.emb_bot)
+                if G is None:
+                    # illegal clutch:
+                    # TODO: Check R-GRC before!
+                    continue
                 # Because the degeneration is clutched on top, squishing the
                 # bottom level gives a new divisor (i.e. delta(1))
                 squished_bic = G.delta(1)
@@ -256,7 +302,7 @@ class GenDegenerationGraph(SageObject):
                         break
                 else:  # no break
                     raise RuntimeError("delta(1) of %s, %s, not found in list of BICs of %s"
-                        % (B,G,self.X)
+                        % (G,squished_bic,self.X)
                     )
             self._top_to_bic[i] = top_to_bic.copy()
         return self._top_to_bic[i]
@@ -284,6 +330,10 @@ class GenDegenerationGraph(SageObject):
                 # Note that Bb is embedded (as a Graph) into B.bot
                 # B.bot is embedded (as a stratum) into B (via B.emb_bot)
                 G = clutch(B.top,Bb,B.clutch_dict,B.emb_top,B.emb_bot)
+                if G is None:
+                    # illegal clutch:
+                    # TODO: Check R-GRC before!
+                    continue
                 # Because the degeneration is clutched on bottom, squishing the
                 # top level gives a new divisor (i.e. delta(2))
                 squished_bic = G.delta(2)
@@ -305,7 +355,7 @@ class GenDegenerationGraph(SageObject):
                         break
                 else:  # no break
                     raise RuntimeError("delta(2) of %s, %s, not found in list of BICs of %s"
-                        % (B,G,self.X)
+                        % (G,squished_bic,self.X)
                     )
             self._bot_to_bic[i] = bot_to_bic.copy()
         return self._bot_to_bic[i]
