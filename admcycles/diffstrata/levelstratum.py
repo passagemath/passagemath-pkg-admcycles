@@ -99,6 +99,10 @@ from admcycles.diffstrata.bic import bic_alt as bic_generator
 #######################################################################
 #######################################################################
 
+# TODO: Edge maps from Gamma -> deg of Gamma.
+# TODO: Check which edges become long.
+# TODO: Pullback of psi classes.
+
 
 def smooth_LG(sig):
     """
@@ -345,6 +349,10 @@ class GeneralisedStratum(SageObject):
                     list(itertools.chain.from_iterable(self.lookup(g) 
                         for g in l))
                 )
+            # Ensure that degenerations of top and bottom match up:
+            assert all(k in self.DG.bot_to_bic(j).values() 
+                            for k in range(self.DG.n) 
+                            for j in self.DG.top_to_bic(k).values())
         return self._all_graphs
 
 

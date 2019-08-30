@@ -914,7 +914,7 @@ class LevelGraph(stgraph):
                         if self.levelofvertex(w) >= l])
         cc.delete_vertex(v)
         conn_comp = cc.connected_components_subgraphs()
-        freepoles = 0
+        freepoles = len([l for l in self.list_markings(v) if self.orderatleg(l) < 0])
         for G in conn_comp:
             # edges from v to G:
             eeG = [e for e in ee if (self.vertex(e[0]) in G.vertices())
