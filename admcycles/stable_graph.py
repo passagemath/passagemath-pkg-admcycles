@@ -1,7 +1,6 @@
 from copy import deepcopy
 
 from sage.misc.misc_c import prod
-from sage.misc.cachefunc import cached_method
 
 from sage.combinat.subset import Subsets
 from sage.rings.integer_ring import ZZ
@@ -60,9 +59,8 @@ class StableGraph(object):
             raise ValueError('genera and legs must have the same length')
 
         self.genera = list(map(ZZ, genera))
-        self.legs = [sorted(l) for l in legs]
-        self.edges = [tuple(sorted(e)) for e in edges]
-        self.edges.sort()
+        self.legs = legs
+        self.edges = edges
         self.maxleg = max([max(j+[0]) for j in self.legs]) #highest leg-label that occurs
 
     def __repr__(self):
@@ -74,12 +72,13 @@ class StableGraph(object):
 
             sage: from admcycles import StableGraph
             sage: G1 = StableGraph([3,5], [[1,3,5],[2]], [(1,2),(3,5)])
-            sage: G2 = StableGraph([3,5], [[3,5,1],[2]], [(2,1),(3,5)])
-            sage: G3 = StableGraph([2,2], [[1,3,5],[2]], [(1,2),(3,5)])
-            sage: G4 = StableGraph([3,5], [[1,4,5],[2]], [(1,2),(4,5)])
+            sage: G2 = StableGraph([3,5], [[1,3,5],[2]], [(1,2),(3,5)])
+            sage: G3 = StableGraph([3,5], [[3,5,1],[2]], [(2,1),(3,5)])
+            sage: G4 = StableGraph([2,2], [[1,3,5],[2]], [(1,2),(3,5)])
+            sage: G5 = StableGraph([3,5], [[1,4,5],[2]], [(1,2),(4,5)])
             sage: G1 == G2
             True
-            sage: G1 == G3 or G1 == G4
+            sage: G1 == G3 or G1 == G4 or G1 == G5
             False
         """
         if type(self) is not type(other):
@@ -91,9 +90,6 @@ class StableGraph(object):
     def __ne__(self, other):
         return not (self == other)
 
-    # TODO: if this stable graph is mutated, this graph will become invalid!
-    # find a way to sort this problem out...
-    @cached_method
     def _graph(self):
         # TODO: it should be much faster to build this graph...
         from collections import defaultdict
@@ -128,15 +124,16 @@ class StableGraph(object):
 
         return G, vertex_data, dict(legs), partition
 
-    # TODO: if this stable graph is mutated, this graph will become invalid!
-    # find a way to sort this problem out...
-    @cached_method
     def _canonical_label(self):
         G, _, _, partition = self._graph()
 
+        # NOTE: we explicitely set algorithm='sage' since bliss got confused
+        # with edge labeled graphs. See
+        # https://trac.sagemath.org/ticket/28531
         H, phi = G.canonical_label(partition=partition,
                                    edge_labels=True,
-                                   certificate=True)
+                                   certificate=True,
+                                   algorithm='sage')
 
         return (H, phi)
 
@@ -156,7 +153,7 @@ class StableGraph(object):
             sage: from admcycles import StableGraph
             sage: G = StableGraph([3,5], [[1,3,5,4],[2]],  [(1,2),(3,5)])
             sage: G.relabel({0:1, 1:0}, {1:3, 2:5, 3:7, 4:9, 5: 5})
-            [5, 3] [[5], [3, 5, 7, 9]] [(3, 5), (5, 7)]
+            [5, 3] [[5], [3, 7, 5, 9]] [(3, 5), (7, 5)]
         """
         m = len(self.genera)
         genera = [None] * m
@@ -205,7 +202,8 @@ class StableGraph(object):
             True
             sage: ans, (vm, lm) = G.is_isomorphic(H, certificate=True)
             sage: assert ans
-            sage: assert G.relabel(vm, lm) == H
+            sage: G.relabel(vm, lm)
+            [0, 0] [[6, 2, 1], [5, 7, 4, 3]] [(7, 6)]
 
             sage: G = StableGraph([0, 0], [[4, 8, 2], [3, 9, 1]], [(8, 9)])
             sage: H = StableGraph([0, 0], [[1, 3, 5], [2, 4, 6]], [(5, 6)])
@@ -213,7 +211,12 @@ class StableGraph(object):
             True
             sage: ans, (vm, lm) = G.is_isomorphic(H, certificate=True)
             sage: assert ans
-            sage: assert G.relabel(vm, lm) == H
+            sage: G.relabel(vm, lm)
+            [0, 0] [[3, 5, 1], [4, 6, 2]] [(6, 5)]
+
+            sage: G = StableGraph([0, 1, 1], [[1, 3, 5], [2, 4], [6]], [(1, 2), (3, 4), (5, 6)])
+            sage: H = StableGraph([1, 0, 1], [[1], [2, 3, 5], [4, 6]], [(1, 2), (3, 4), (5, 6)])
+            sage: _ = G.is_isomorphic(H, certificate=True)
         """
         if type(self) != type(other):
             raise TypeError
@@ -232,11 +235,12 @@ class StableGraph(object):
             return (False, None) if certificate else False
 
         if certificate:
-            ophi_inv = {j:i for i,j in ophi.items()}
+            ophi_inv = {j: i for i,j in ophi.items()}
             vertex_map = {i: ophi_inv[sphi[i]] for i in range(len(self.genera))}
 
             legs_map = {}
             # legs that are not part of edges are untouched
+            # (slot zero in the list is the genus)
             for l in svdat:
                 for i in l[1:]:
                     legs_map[i] = i
@@ -244,7 +248,7 @@ class StableGraph(object):
             # pair of legs that form edges have moved
             for (i,j),sl in slegs.items():
                 m = sG.edge_label(i, j)
-                assert len(sl) == m
+                assert len(sl) == m, (m, sl, self, other)
 
                 ii = ophi_inv[sphi[i]]
                 jj = ophi_inv[sphi[j]]
@@ -252,7 +256,7 @@ class StableGraph(object):
                     ol = olegs[ii,jj]
                 else:
                     ol = [(b,a) for (a,b) in olegs[jj,ii]]
-                assert len(ol) == m
+                assert len(ol) == m, (m, sl, ol, self, other)
 
                 for (a,b),(c,d) in zip(sl,ol):
                     legs_map[a] = c
