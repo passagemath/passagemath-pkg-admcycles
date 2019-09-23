@@ -4627,7 +4627,7 @@ def lambdaclass(d,g=None,n=None):
     Graph :      [1, 1] [[3], [1, 4]] [(3, 4)]
     Polynomial : 1/12*
     <BLANKLINE>
-    Graph :      [1] [[1, 3, 4]] [(3, 4)]
+    Graph :      [1] [[3, 4, 1]] [(3, 4)]
     Polynomial : 1/24*
     
   When working with fixed g and n for the moduli space \bar M_{g,n} it is possible specify the desired value of the global variables g and n to avoid giving them as an argument each time::
