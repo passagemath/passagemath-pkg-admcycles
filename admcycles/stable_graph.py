@@ -873,21 +873,24 @@ class StableGraph(object):
 
         - ``root`` - optional vertex for the root of the spanning tree
 
-        OUTPUT: a pair
+        OUTPUT: a triple
         - list of triples ``(vertex ancestor, sign, edge index)`` where the
           triple at position ``i`` correspond to vertex ``i``.
         - the set of indices of extra edges not in the tree
+        - vertices sorted according to their heights in the tree (first element is the root
+          and the end of the list are the leaves). In other words, a topological sort of
+          the vertices with respect to the spanning tree.
 
         EXAMPLES::
 
             sage: from admcycles import StableGraph
             sage: G = StableGraph([0,0,0], [[1,2],[3,4,5],[6,7]], [(1,3),(4,6),(5,7)])
             sage: G.spanning_tree()
-            ([None, (0, -1, 0), (1, -1, 1)], {2})
+            ([None, (0, -1, 0), (1, -1, 1)], {2}, [0, 1, 2])
             sage: G.spanning_tree(1)
-            ([(1, 1, 0), None, (1, -1, 1)], {2})
+            ([(1, 1, 0), None, (1, -1, 1)], {2}, [1, 0, 2])
             sage: G.spanning_tree(2)
-            ([(1, 1, 0), (2, 1, 1), None], {2})
+            ([(1, 1, 0), (2, 1, 1), None], {2}, [2, 1, 0])
         """
         from collections import deque
 
@@ -898,26 +901,29 @@ class StableGraph(object):
         for i,(lu,lv) in enumerate(self.edges):
             u = self.vertex(lu)
             v = self.vertex(lv)
-            out_edges[u].append((-1, v, i))
-            out_edges[v].append((1, u, i))
+            out_edges[u].append((v, -1, i))
+            out_edges[v].append((u, 1, i))
 
         ancestors = [None] * nv
+        ancestors[root] = None
         unseen = [True] * nv
         unseen[root] = False
         todo = deque()
         todo.append(root)
         extra_edges = set(range(ne))
+        vertices = [root]
 
         while todo:
             u = todo.popleft()
-            for s,v,i in out_edges[u]:
+            for v,s,i in out_edges[u]:
                 if unseen[v]:
                     ancestors[v] = (u,s,i)
                     todo.append(v)
                     unseen[v] = False
                     extra_edges.remove(i)
+                    vertices.append(v)
 
-        return ancestors, extra_edges
+        return ancestors, extra_edges, vertices
 
     def cycle_basis(self):
         r"""
@@ -937,7 +943,7 @@ class StableGraph(object):
         ne = len(self.edges)
         V = self._edge_module()
 
-        ancestors, extra_edges = self.spanning_tree()
+        ancestors, extra_edges, _ = self.spanning_tree()
         basis = []
 
         for i in extra_edges:
@@ -952,12 +958,12 @@ class StableGraph(object):
 
             # contribution of the path from root to u
             while ancestors[u] is not None:
-                u,s,i = ancestors[u]
+                u, s, i = ancestors[u]
                 vec[i] -= s
 
             # contribution of the path from v to root
             while ancestors[v] is not None:
-                v,s,i = ancestors[v]
+                v, s, i = ancestors[v]
                 vec[i] += s
 
             basis.append(V(vec))
@@ -1020,13 +1026,11 @@ class StableGraph(object):
             sage: from admcycles import StableGraph
 
             sage: G = StableGraph([0,0,0], [[1,2,3], [4,5,6], [7,8]], [(1,4),(5,2),(3,7),(6,8)])
-
             sage: flow = G.flow_solve((-3, 2, 1))
             sage: flow
             (-2, 0, -1, 0)
             sage: G.flow_divergence(flow)
             (-3, 2, 1)
-
             sage: div = vector((-34, 27, 7))
             sage: flow = G.flow_solve(div)
             sage: G.flow_divergence(flow) == div
@@ -1035,32 +1039,62 @@ class StableGraph(object):
             sage: G.flow_divergence(flow + C.random_element()) == div
             True
         
-        TESTS::
-        
-            sage: from admcycles import StableGraph
-            
-            sage: G=StableGraph([0,0,0],[[1],[2,3],[4]],[(1,2),(3,4)])
-            
-            sage: G.flow_solve((-1,0,1))
+            sage: G = StableGraph([0,0,0], [[1],[2,3],[4]], [(1,2),(3,4)])
+            sage: G.flow_solve((-1, 0, 1))
             (-1, -1)
+            sage: G.flow_divergence((-1, -1))
+            (-1, 0, 1)
+            sage: G.flow_solve((-1, 3, -2))
+            (-1, 2)
+            sage: G.flow_divergence((-1, 2))
+            (-1, 3, -2)
+
+        TESTS::
+
+            sage: V = ZZ**4
+            sage: vectors = [V((-1, 0, 0, 1)), V((-3, 1, -2, 4)), V((5, 2, -13, 6))]
+            sage: G1 = StableGraph([0,0,0,0], [[1], [2,3], [4,5], [6]], [(1,2), (3,4), (5,6)])
+            sage: G2 = StableGraph([0,0,0,0], [[1], [2,3], [4,5], [6]], [(1,2), (3,4), (6,5)])
+            sage: G3 = StableGraph([0,0,0,0], [[1], [2,3], [4,5], [6]], [(2,1), (3,4), (6,5)])
+            sage: G4 = StableGraph([0,0,0,0], [[1], [2,3], [4,5], [6]], [(1,2), (4,3), (5,6)])
+            sage: for G in [G1,G2,G3,G4]:
+            ....:     for v in vectors:
+            ....:         flow = G.flow_solve(v)
+            ....:         assert G.flow_divergence(flow) == v, (v,flow,G)
+
+            sage: V = ZZ**6
+            sage: G = StableGraph([0,0,0,0,0,0], [[1,5], [2,3], [4,6,7,10], [8,9,11,13], [14,16], [12,15]], [(1,2),(4,3),(5,6),(7,8),(9,10),(12,11),(13,14),(15,16)])
+            sage: for _ in range(10):
+            ....:     v0 = V.random_element()
+            ....:     for u in V.basis():
+            ....:         v = v0 - sum(v0) * u
+            ....:         flow = G.flow_solve(v)
+            ....:         assert G.flow_divergence(flow) == v, (v, flow)
         """
         # NOTE: if we compute the divergence matrix, one can also use solve_right
         # directly. It might be faster on some large instances.
+        from collections import deque
+
         ne = len(self.edges)
         nv = len(self.genera)
         if len(vertex_weights) != nv or sum(vertex_weights) != 0:
             raise ValueError("vertex_weights must have length nv and sum up to zero")
 
+        ancestors, _, vertices = self.spanning_tree()
+        vertices.reverse()   # move leaves first and root last
+        vertices.pop()       # remove the root
+
+        new_vertex_weights = self._vertex_module()(vertex_weights)
+        if new_vertex_weights is vertex_weights and vertex_weights.is_mutable():
+            new_vertex_weights = vertex_weights.__copy__()
+        vertex_weights = new_vertex_weights
+
         V = self._edge_module()
-
-        ancestors, _ = self.spanning_tree()
-
         vec = V()
-        for u in range(nv):
-            uu=u
-            while ancestors[uu] is not None:
-                uu, s, i = ancestors[uu]
-                vec[i] += s * vertex_weights[u]
+        for u in vertices:
+            v, s, i = ancestors[u]
+            vec[i] += s * vertex_weights[u]
+            vertex_weights[v] += vertex_weights[u]
 
         return vec
 
