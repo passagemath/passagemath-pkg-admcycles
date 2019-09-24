@@ -4888,6 +4888,117 @@ def lambdaintnumcheck(g):
   result=-_sage_const_1 /_sage_const_2 *(_sage_const_1 /factorial(_sage_const_2 *(g-_sage_const_1 )))*bernoulli(_sage_const_2 *(g-_sage_const_1 ))/(_sage_const_2 *(g-_sage_const_1 ))*bernoulli(_sage_const_2 *g)/(_sage_const_2 *g)
   return intnum==result
 
+############
+#
+# New DR-cycle implementation
+#
+############
+
+# returns the Pixton cycle on genus g, with n markings with respect to the partition dvector of k*(2g-2+n)
+# in the notation of the [JPPZ]-paper, this is P_g^{r,k}(dvector)
+def DR_cycle_new(g,dvector,r=None,k=_sage_const_0 ):
+  if r==None:
+    r=g
+  n=len(dvector)  
+  gens=tautgens(g,n,r,decst=True)
+  numgen=len(gens)
+  v=vector([DR_coeff_new(decs,g,n,r,dvector,k) for decs in gens])/_sage_const_2 **r
+  #v1=vector([QQ(a) for a in DR.convert_vector_to_monomial_basis(v,g,r,tuple(range(_sage_const_1 ,n+_sage_const_1 )),DR.MODULI_ST)])
+  return Tautv_to_tautclass(v,g,n,r)
+
+
+def interpolate(A,B):
+  X=SR.var('X')
+  l = len(A)
+  poly = _sage_const_0
+  M = []
+  for i in range(l):
+    M.append(vector([a**i for a in A]))
+  M.append(vector(B))
+  ker = Matrix(M).kernel().basis()[_sage_const_0 ]
+  for i in range(l):
+    poly += (QQ(-ker[i])/QQ(ker[-_sage_const_1 ]))*X**i
+  return poly
+
+def DR_compute(g,r,n=_sage_const_0 ,dvector=(),kval=_sage_const_0 ,moduli_type=MODULI_ST):
+  answer = []
+  markings = tuple(range(_sage_const_1 ,n+_sage_const_1 ))
+  for i in range(num_strata(g,r,markings,moduli_type)):
+    answer.append(DR_coeff_new(i,g,r,n,dvector,kval,moduli_type))
+  return vector(answer)/_sage_const_2 **r
+
+
+def DR_coeff_setup(G,g,n,r,dvector,k):
+  gamma=G.gamma
+  edge_list = []
+  exp_list = []
+  scalar_factor = _sage_const_1 /gamma.automorphism_number()
+  for i in range(_sage_const_1 ,nr):
+    for j in range(_sage_const_1 ,G.M[i,_sage_const_0 ].degree()+_sage_const_1 ):
+      scalar_factor /= factorial(G.M[i,_sage_const_0 ][j])
+      scalar_factor /= factorial(j)**G.M[i,_sage_const_0 ][j]
+      scalar_factor *= (-_sage_const_1 )**G.M[i,_sage_const_0 ][j]
+      scalar_factor *= (kval**_sage_const_2 )**(j*G.M[i,_sage_const_0 ][j])
+  
+  given_weights = [-k*(2*gv - 2 + len(gamma.legs[i]) for i,gv in enumerate(gamma.genera)]
+  
+  for j in range(_sage_const_1 ,nc):
+    ilist = [i for i in range(_sage_const_1 ,nr) if G.M[i,j] != _sage_const_0 ]
+    if G.M[_sage_const_0 ,j] == _sage_const_0 :
+      if len(ilist) == _sage_const_1 :
+        i1 = ilist[_sage_const_0 ]
+        i2 = ilist[_sage_const_0 ]
+        exp1 = G.M[i1,j][_sage_const_1 ]
+        exp2 = G.M[i1,j][_sage_const_2 ]
+      else:
+        i1 = ilist[_sage_const_0 ]
+        i2 = ilist[_sage_const_1 ]
+        exp1 = G.M[i1,j][_sage_const_1 ]
+        exp2 = G.M[i2,j][_sage_const_1 ]
+      edge_list.append([i1-_sage_const_1 ,i2-_sage_const_1 ])
+      exp_list.append(exp1 + exp2 + _sage_const_1 )
+      scalar_factor /= -factorial(exp1)*factorial(exp2)*(exp1+exp2+_sage_const_1 )
+    else:
+      exp1 = G.M[ilist[_sage_const_0 ],j][_sage_const_1 ]
+      scalar_factor *= dvector[G.M[_sage_const_0 ,j][_sage_const_0 ]-_sage_const_1 ]**(_sage_const_2 *exp1)/factorial(exp1)
+      given_weights[ilist[_sage_const_0 ] - _sage_const_1 ] += dvector[G.M[_sage_const_0 ,j][_sage_const_0 ] - _sage_const_1 ]
+  return edge_list,exp_list,given_weights,scalar_factor
+
+def DR_coeff_new(G,g,n,r,dvector,k):
+  gamma=G.gamma # underlying stable graph of decstratum G
+  kappa,psi=G.poly.monom[0]
+  # kappa is a list of lenght = # vertices, of entries like [3,0,2] meaning that at this vertex there is a kappa_1^3 * kappa_3^2
+  # psi is a dictionary and psi[3]=4 means there is a decoration psi^4 at marking/half-edge 3
+  
+  m0 = ceil(sum([abs(i) for i in dvector])/_sage_const_2 ) + g*abs(kval) # value from which on the Pixton-sum below will be polynomial in m
+  h0 = len(gamma.edges)-len(gamma.genera)+1 # first Betti number of the graph Gamma
+  edge_list,exp_list,given_weights,scalar_factor = DR_coeff_setup(G,g,n,r,dvector,k)
+  
+  nr = G.M.nrows()
+  nc = G.M.ncols()
+  
+  
+  
+  deg = _sage_const_2 *sum(exp_list)
+  mrange = list(range(m0 + _sage_const_1 , m0 + deg + _sage_const_2 ))
+  mvalues = []
+  for m in mrange:
+    total = _sage_const_0
+    for weight_data in itertools.product(*[list(range(m)) for i in range(len(edge_list))]):
+      vertex_weights = copy(given_weights)
+      for i in range(len(edge_list)):
+        vertex_weights[edge_list[i][_sage_const_0 ]] += weight_data[i]
+        vertex_weights[edge_list[i][_sage_const_1 ]] -= weight_data[i]
+      if len([i for i in vertex_weights if i % m != _sage_const_0 ]) > _sage_const_0 :
+        continue
+      term = _sage_const_1
+      for i in range(len(edge_list)):
+        term *= weight_data[i]**(_sage_const_2 *exp_list[i])
+      total += term
+    mvalues.append(QQ(total)/m**h0)
+  mpoly = interpolate(mrange, mvalues)
+  return mpoly.subs(X = _sage_const_0 )*scalar_factor
+
         
 ############
 #
