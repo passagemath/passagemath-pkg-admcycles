@@ -857,17 +857,17 @@ class StableGraph(object):
 
     def _vertex_module(self):
         nv = len(self.genera)
-        return FreeModule(ZZ, len(self.genera))
+        return FreeModule(ZZ, nv)
 
     def _edge_module(self):
         ne = len(self.edges)
-        return FreeModule(ZZ, len(self.edges))
+        return FreeModule(ZZ, ne)
 
     # TODO: implement cache as this is used intensively in the flow code below
     # See https://gitlab.com/jo314schmitt/admcycles/issues/14
     def spanning_tree(self, root=0):
         r"""
-        Return a spanning tree
+        Return a spanning tree.
 
         INPUT:
 
@@ -924,7 +924,8 @@ class StableGraph(object):
         Return a basis of the cycles as vectors of length the number of edges in the graph.
 
         The coefficient at a given index in a vector corresponds to the edge
-        position in this stable graph.
+        of this index in the list of edges of the stable graph. The coefficient is
+        +1 or -1 depending on the orientation of the edge in the cycle.
 
         EXAMPLES::
 
@@ -1033,13 +1034,22 @@ class StableGraph(object):
             sage: C = G.cycle_space()
             sage: G.flow_divergence(flow + C.random_element()) == div
             True
+        
+        TESTS::
+        
+            sage: from admcycles import StableGraph
+            
+            sage: G=StableGraph([0,0,0],[[1],[2,3],[4]],[(1,2),(3,4)])
+            
+            sage: G.flow_solve((-1,0,1))
+            (-1, -1)
         """
         # NOTE: if we compute the divergence matrix, one can also use solve_right
         # directly. It might be faster on some large instances.
         ne = len(self.edges)
         nv = len(self.genera)
         if len(vertex_weights) != nv or sum(vertex_weights) != 0:
-            raise ValueError("vertex_weights must have length nv that sum up to zero")
+            raise ValueError("vertex_weights must have length nv and sum up to zero")
 
         V = self._edge_module()
 
@@ -1047,10 +1057,10 @@ class StableGraph(object):
 
         vec = V()
         for u in range(nv):
-            while ancestors[u] is not None:
-                uu, s, i = ancestors[u]
+            uu=u
+            while ancestors[uu] is not None:
+                uu, s, i = ancestors[uu]
                 vec[i] += s * vertex_weights[u]
-                u = uu
 
         return vec
 
