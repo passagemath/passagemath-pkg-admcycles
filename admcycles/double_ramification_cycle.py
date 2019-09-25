@@ -42,7 +42,7 @@ def DR_cycle_old(g,Avector,d=None,k=_sage_const_0 ):
 #
 ############
 
-def DR_cycle(g,Avector,d=None,k=None,rpoly=False):
+def DR_cycle(g,Avector,d=None,k=None,rpoly=False,tautout=True,basis=False):
   r"""Returns the k-twisted Double ramification cycle in genus g and codimension d 
   for the partition Avector of k*(2g-2+n).
   
@@ -53,8 +53,12 @@ def DR_cycle(g,Avector,d=None,k=None,rpoly=False):
   
   INPUT:
   
-  - ``rpoly`` - (optional) if rpoly=True, return tautclass 2^(-d) * P_g^{d,r,k}(Avector) 
-                whose coefficients are polynomials in the variable r.
+  - ``rpoly`` -  (optional) if rpoly=True, return tautclass 2^(-d) * P_g^{d,r,k}(Avector) 
+                 whose coefficients are polynomials in the variable r.
+  - ``tautout` - (optional) if False, returns a vector (in all generators for basis=false, 
+                 in the basis of the ring for basis=true)    
+  - ``basis` -   (optional) if True, use FZ relations to give out the DR cycle in a 
+                 basis of the tautological ring                
   
   EXAMPLES::
     
@@ -80,8 +84,12 @@ def DR_cycle(g,Avector,d=None,k=None,rpoly=False):
     <BLANKLINE>
     Graph :      [0] [[5, 6, 1, 2, 3]] [(5, 6)]
     Polynomial : (-1/24)*
-    
-
+    sage: D=DR_cycle(1,(1,3,-4),d=2)
+    sage: D2=DR_cycle_old(1,(1,3,-4),d=2)
+    sage: D.toTautvect()==D2.toTautvect()
+    True
+    sage: D.is_zero() # Clader-Janda: P_g^{d,k}(Avector)=0 for d>g
+    True  
                   
   TESTS::
   
@@ -110,8 +118,18 @@ def DR_cycle(g,Avector,d=None,k=None,rpoly=False):
   numgen=len(gens)
   v=vector([DR_coeff_new(decs,g,n,d,Avector,k,rpoly) for decs in gens])/_sage_const_2 **d
   #v1=vector([QQ(a) for a in DR.convert_vector_to_monomial_basis(v,g,d,tuple(range(_sage_const_1 ,n+_sage_const_1 )),DR.MODULI_ST)])
-  return Tautv_to_tautclass(v,g,n,d)
-
+  
+  if basis:
+    v1 = Tautvecttobasis(v1,g,n,d)
+    if tautout:
+      return Tautvb_to_tautclass(v1,g,n,d)
+    else:
+      return v1  
+  else:
+    if tautout:
+      return Tautv_to_tautclass(v,g,n,d)
+    else:   
+      return v
 
 def interpolate(A,B):
   r=SR.var('r')
@@ -285,18 +303,38 @@ def multivariate_interpolate(f,d,n,gridwidth=_sage_const_1 ,R=None,generator=Non
 # if ring is given, it is supposed to be a polynomial ring in at least n variables
 # with gens a collection of n variables in R can also be specified that should be used
 def DRpoly(g,d,n,dplus=_sage_const_0 ,tautout=True,basis=False,ring=None,gens=None):
+  r"""
+  Returns the Double ramification cycle in genus g with n markings in degree d as a
+  tautclass with polynomial coefficients. Evaluated at a point (a_1, ..., a_n) with 
+  sum a_i = k(2g-2+n) it equals DR_cycle(g,(a_1, ..., a_n),d).
+  
+  The computation uses interpolation and the fact that DR is a polynomial in the a_i
+  of degree 2*d.
+  
+  INPUT:
+  
+  - ``dplus``  - (optional) if dplus>0, the interpolation is 
+                 performed on a larger grid as a consistency check
+  - ``tautout` - (optional) if False, returns a polynomial-valued vector (in all 
+                 generators for basis=false, in the basis of the ring for basis=true)    
+  - ``basis` -   (optional) if True, use FZ relations to give out the DR cycle in a 
+                 basis of the tautological ring
+                
+  
+  """
   def f(*Avector):
-    k=floor(QQ(sum(Avector))/(_sage_const_2 *g-_sage_const_2 +n))      
-    return vector([QQ(e) for e in DR_red(g,d,n,Avector, k, basis)])
+    return DR_cycle(g,Avector,d,tautout=False,basis=basis)
+    #k=floor(QQ(sum(Avector))/(_sage_const_2 *g-_sage_const_2 +n))      
+    #return vector([QQ(e) for e in DR_red(g,d,n,Avector, k, basis)])
     #return vector(DR_compute(g,d,n,Avector, k))
   
   gridwidth=_sage_const_2 *g-_sage_const_2 +n 
-  interp=multivariate_interpolate(f,_sage_const_2 *g+dplus,n,gridwidth,R=ring,generator=gens)
+  interp=multivariate_interpolate(f,_sage_const_2 *d+dplus,n,gridwidth,R=ring,generator=gens)
   
-  if tautout==False:
+  if not tautout:
     return interp
   else:
-    if basis==False:
+    if not basis:
       return Tautv_to_tautclass(interp,g,n,d)
     else:
       return Tautvb_to_tautclass(interp,g,n,d)   
