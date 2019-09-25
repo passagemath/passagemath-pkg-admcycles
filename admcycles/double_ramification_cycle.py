@@ -62,7 +62,7 @@ def DR_cycle(g,Avector,d=None,k=None,rpoly=False,tautout=True,basis=False):
   
   EXAMPLES::
     
-    sage: from admcycles import DR_cycle
+    sage: from admcycles import DR_cycle, DR_cycle_old
     sage: DR_cycle(1,(2,3,-5))
     Graph :      [1] [[1, 2, 3]] []
     Polynomial : 2*psi_1^1 
