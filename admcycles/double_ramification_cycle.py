@@ -1,3 +1,24 @@
+from __future__ import absolute_import, print_function
+from six.moves import range
+from admcycles.admcycles import Tautv_to_tautclass, Tautvb_to_tautclass, tautgens, psiclass, tautclass
+from admcycles.stable_graph import StableGraph
+import admcycles.DR as DR
+
+import itertools
+from copy import copy, deepcopy
+
+from sage.combinat.subset import Subsets
+from sage.arith.all import factorial, bernoulli, gcd, lcm
+from sage.functions.other import floor, ceil, binomial
+from sage.misc.misc_c import prod
+from sage.rings.all import Integer, Rational, RealNumber, PolynomialRing, QQ
+from sage.modules.free_module_element import vector
+from sage.symbolic.ring import SR
+from sage.matrix.constructor import matrix
+
+_sage_const_3 = Integer(3); _sage_const_2 = Integer(2); _sage_const_1 = Integer(1); _sage_const_0 = Integer(0); _sage_const_10 = Integer(10); _sage_const_5 = Integer(5); _sage_const_4 = Integer(4); _sage_const_11 = Integer(11); _sage_const_0p2 = RealNumber('0.2'); _sage_const_0p4 = RealNumber('0.4'); _sage_const_0p7 = RealNumber('0.7'); _sage_const_20 = Integer(20); _sage_const_19 = Integer(19)
+
+
 ############
 #
 # Old DR-cycle implementation
@@ -27,7 +48,7 @@ def DR_cycle_new(g,dvector,r=None,k=_sage_const_0 ):
   r"""
   TESTS::
   
-    sage: from admcycles.admcycles import DR_cycle_new
+    sage: from admcycles import DR_cycle_new
     sage: from admcycles import DR_cycle
     sage: D2=DR_cycle(2,(3,4,-2),k=1)
     sage: D=DR_cycle_new(2,(3,4,-2),k=1)
@@ -291,7 +312,7 @@ def Hain_divisor(g,A):
       return tautclass([])
     
     Icomp=set(range(_sage_const_1 ,n+_sage_const_1 ))-I  
-    gra=stgraph([l,g-l],[list(I)+[n+_sage_const_1 ],list(Icomp)+[n+_sage_const_2 ]],[(n+_sage_const_1 ,n+_sage_const_2 )]) 
+    gra=StableGraph([l,g-l],[list(I)+[n+_sage_const_1 ],list(Icomp)+[n+_sage_const_2 ]],[(n+_sage_const_1 ,n+_sage_const_2 )]) 
     return (_sage_const_1 / gra.automorphism_number()) * gra.to_tautclass()
   
   result=(-_sage_const_1 /_sage_const_4 )*sum([sum([(sum([A[i-_sage_const_1 ] for i in I])**_sage_const_2 )*delt(l,g,n,I) for I in Subsets(list(range(_sage_const_1 ,n+_sage_const_1 )))]) for l in range(_sage_const_0 ,g+_sage_const_1 )])
