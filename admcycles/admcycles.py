@@ -5005,26 +5005,49 @@ def DR_coeff_new(G,g,n,r,dvector,k):
   d0=R.gens()[0]
   P=prod([(di*(d0-di))**exp_list[i] for i,di in enumerate(R.gens()[1:])])/(d0**h0)
   u=gamma.flow_solve(given_weights)
-  V=gamma.cycle_space()
+  Vbasis=gamma.cycle_basis()
   
-  mpoly = mpoly_affine_sum(P, u, V,m0+1,deg)
-  
+  #mpoly = mpoly_affine_sum(P, u, Vbasis,m0+1,deg)
+  mpoly = mpoly_special(exp_list,h0, u, Vbasis,m0+1,deg)
 
     
   # mpoly = interpolate(mrange, mvalues)
   return mpoly.subs(r = _sage_const_0 )*scalar_factor
 
-
-def mpoly_affine_sum(P, u, V,start,degr):
+def mpoly_special(exp_list, h0, u, Vbasis,start,degr):
   r"""
-  Return the sum of the polynomial P in variables r, d1, ..., dn over the 
+  Return the sum of the rational function in DR_coeff_new over the 
   affine space u + V modulo r in ZZ^n as a univariate polynomial in r.
+  V is the lattice with basis Vbasis.
   Use that this sum is polynomial in r starting from r=start and the polynomial has
   degree degr (for now).
   """
   mrange = list(range(start , start + degr + _sage_const_2 ))
   mvalues = []
-  Vbasis=V.basis()
+  rank=len(Vbasis)
+  ulen=len(u)
+  
+  for m in mrange:
+    total = _sage_const_0
+    for coeff in itertools.product(*[list(range(m)) for i in range(rank)]):
+      v=u+sum([coeff[i]*Vbasis[i] for i in range(rank)])
+      v=[vi % m for vi in v]
+      total+=prod([(v[i]*(m-v[i]))**exp_list[i] for i in range(ulen)])
+    mvalues.append(total/QQ(m**h0))
+  
+  return interpolate(mrange, mvalues)
+
+
+def mpoly_affine_sum(P, u, Vbasis,start,degr):
+  r"""
+  Return the sum of the polynomial P in variables r, d1, ..., dn over the 
+  affine space u + V modulo r in ZZ^n as a univariate polynomial in r.
+  V is the lattice with basis Vbasis.
+  Use that this sum is polynomial in r starting from r=start and the polynomial has
+  degree degr (for now).
+  """
+  mrange = list(range(start , start + degr + _sage_const_2 ))
+  mvalues = []
   rank=len(Vbasis)
   
   for m in mrange:
@@ -5033,7 +5056,6 @@ def mpoly_affine_sum(P, u, V,start,degr):
       v=u+sum([coeff[i]*Vbasis[i] for i in range(rank)])
       v=[vi % m for vi in v]
       total+=P(m,*v)
-      term = _sage_const_1
     mvalues.append(total)
   
   return interpolate(mrange, mvalues)  
