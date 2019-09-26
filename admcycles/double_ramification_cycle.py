@@ -27,13 +27,45 @@ _sage_const_3 = Integer(3); _sage_const_2 = Integer(2); _sage_const_1 = Integer(
 
 # returns the Pixton cycle on genus g, with n markings with respect to the partition Avector of k*(2g-2+n)
 # in the notation of the [JPPZ]-paper, this is P_g^{d,k}(Avector)
-def DR_cycle_old(g,Avector,d=None,k=_sage_const_0 ):
+def DR_cycle_old(g,Avector,d=None,k=None,tautout=True,basis=False):
+  r"""Returns the k-twisted Double ramification cycle in genus g and codimension d 
+  for the partition Avector of k*(2g-2+n).
+  
+  In the notation of the [JPPZ]-paper, the output is 2^(-d) * P_g^{d,k}(Avector).
+  
+  Note: This is based on the old implementation DR_compute by Pixton. A new one, 
+  which can be faster in many examples is DR_cycle. 
+  
+  INPUT:
+
+  - ``tautout` -- bool (default: `True`); if False, returns a vector 
+    (in all generators for basis=false, in the basis of the ring for basis=true)    
+    
+  - ``basis`   -- bool (default: `False`); if True, use FZ relations to give out the 
+    DR cycle in a basis of the tautological ring                             
+  """
   if d==None:
     d=g
-  n=len(Avector)  
+  n=len(Avector)    
+  if k==None:
+    k=floor(sum(Avector)/(2*g-2+n))
+  if not sum(Avector)==k*(2*g-2+n):
+    raise ValueError('2g-2+n must divide the sum of entries of Avector.')
+    
   v=DR.DR_compute(g,d,n,Avector,k)
   v1=vector([QQ(a) for a in DR.convert_vector_to_monomial_basis(v,g,d,tuple(range(_sage_const_1 ,n+_sage_const_1 )),DR.MODULI_ST)])
-  return Tautv_to_tautclass(v1,g,n,d)
+  
+  if basis:
+    v2 = Tautvecttobasis(v1,g,n,d)
+    if tautout:
+      return Tautvb_to_tautclass(v2,g,n,d)
+    else:
+      return v2  
+  else:
+    if tautout:
+      return Tautv_to_tautclass(v1,g,n,d)
+    else:   
+      return v1
 
 
 ############
@@ -53,12 +85,14 @@ def DR_cycle(g,Avector,d=None,k=None,rpoly=False,tautout=True,basis=False):
   
   INPUT:
   
-  - ``rpoly`` -  (optional) if rpoly=True, return tautclass 2^(-d) * P_g^{d,r,k}(Avector) 
-                 whose coefficients are polynomials in the variable r.
-  - ``tautout` - (optional) if False, returns a vector (in all generators for basis=false, 
-                 in the basis of the ring for basis=true)    
-  - ``basis` -   (optional) if True, use FZ relations to give out the DR cycle in a 
-                 basis of the tautological ring                
+  - ``rpoly``  -- bool (default: `False`); if True, return tautclass 2^(-d) * P_g^{d,r,k}(Avector) 
+    whose coefficients are polynomials in the variable r.
+
+  - ``tautout` -- bool (default: `True`); if False, returns a vector 
+    (in all generators for basis=false, in the basis of the ring for basis=true)    
+    
+  - ``basis`   -- bool (default: `False`); if True, use FZ relations to give out the 
+    DR cycle in a basis of the tautological ring                             
   
   EXAMPLES::
     
@@ -191,7 +225,7 @@ def DR_coeff_new(G,g,n,d,Avector,k,rpoly):
   deg = _sage_const_2 *sum(exp_list)  # degree of polynomial in m
   R=PolynomialRing(QQ,len(gamma.edges)+1,'d')
   d0=R.gens()[0]
-  P=prod([(di*(d0-di))**exp_list[i] for i,di in enumerate(R.gens()[1:])])/(d0**h0)
+  #P=prod([(di*(d0-di))**exp_list[i] for i,di in enumerate(R.gens()[1:])])/(d0**h0)
   u=gamma.flow_solve(given_weights)
   Vbasis=gamma.cycle_basis()
   
@@ -304,7 +338,7 @@ def multivariate_interpolate(f,d,n,gridwidth=_sage_const_1 ,R=None,generator=Non
 # with gens a collection of n variables in R can also be specified that should be used
 def DRpoly(g,d,n,dplus=_sage_const_0 ,tautout=True,basis=False,ring=None,gens=None):
   r"""
-  Returns the Double ramification cycle in genus g with n markings in degree d as a
+  Return the Double ramification cycle in genus g with n markings in degree d as a
   tautclass with polynomial coefficients. Evaluated at a point (a_1, ..., a_n) with 
   sum a_i = k(2g-2+n) it equals DR_cycle(g,(a_1, ..., a_n),d).
   
@@ -313,12 +347,20 @@ def DRpoly(g,d,n,dplus=_sage_const_0 ,tautout=True,basis=False,ring=None,gens=No
   
   INPUT:
   
-  - ``dplus``  - (optional) if dplus>0, the interpolation is 
-                 performed on a larger grid as a consistency check
-  - ``tautout` - (optional) if False, returns a polynomial-valued vector (in all 
-                 generators for basis=false, in the basis of the ring for basis=true)    
-  - ``basis` -   (optional) if True, use FZ relations to give out the DR cycle in a 
-                 basis of the tautological ring
+  - ``dplus``  -- integer (default: `0`); if dplus>0, the interpolation is performed 
+    on a larger grid as a consistency check
+  
+  - ``tautout` -- bool (default: `True`); if False, returns a polynomial-valued vector 
+    (in all generators for basis=false, in the basis of the ring for basis=true)    
+    
+  - ``basis`   -- bool (default: `False`); if True, use FZ relations to give out the 
+    DR cycle in a basis of the tautological ring
+    
+  - ``ring`    -- polynomial ring (default: `None`); expected to be polynomial ring in
+    at least n variables; if None, use ring over QQ in variables a1,...,an
+
+  - ``gens`    -- list (default: `None`); list of n variables in the above polynomial
+    ring to be used in output; if None, use first n generators of ring
                 
   
   """
@@ -327,6 +369,9 @@ def DRpoly(g,d,n,dplus=_sage_const_0 ,tautout=True,basis=False,ring=None,gens=No
     #k=floor(QQ(sum(Avector))/(_sage_const_2 *g-_sage_const_2 +n))      
     #return vector([QQ(e) for e in DR_red(g,d,n,Avector, k, basis)])
     #return vector(DR_compute(g,d,n,Avector, k))
+  
+  if ring==None:
+    ring = PolynomialRing(QQ, ['a%s'%i for i in range(1,n+1)])
   
   gridwidth=_sage_const_2 *g-_sage_const_2 +n 
   interp=multivariate_interpolate(f,_sage_const_2 *d+dplus,n,gridwidth,R=ring,generator=gens)
@@ -339,14 +384,14 @@ def DRpoly(g,d,n,dplus=_sage_const_0 ,tautout=True,basis=False,ring=None,gens=No
     else:
       return Tautvb_to_tautclass(interp,g,n,d)   
 
-def DR_red(g,d,n,Avector, k, basis=False):
-  vec = DR.DR_compute(g,d,n,Avector,k)
-  v1=vector([QQ(a) for a in DR.convert_vector_to_monomial_basis(vec,g,d,tuple(range(_sage_const_1 ,n+_sage_const_1 )),DR.MODULI_ST)])
+#def DR_red(g,d,n,Avector, k, basis=False):
+#  vec = DR.DR_compute(g,d,n,Avector,k)
+#  v1=vector([QQ(a) for a in DR.convert_vector_to_monomial_basis(vec,g,d,tuple(range(_sage_const_1 ,n+_sage_const_1 )),DR.MODULI_ST)])
   
-  if basis:
-    v1 = Tautvecttobasis(v1,g,n,d)
+#  if basis:
+#    v1 = Tautvecttobasis(v1,g,n,d)
   
-  return v1
+#  return v1
   
 #  rels = FZ_rels(g,d,tuple(range(1,n+1)),moduli_type)
 #  vec2 = reduce_with_rels(rels,vec)
@@ -376,7 +421,7 @@ def Hain_divisor(g,A):
     sage: R=PolynomialRing(QQ,'z',3)
     sage: z0,z1,z2=R.gens()
     sage: u=Hain_divisor(2,(z0,z1,z2))
-    sage: g=DRpoly(2,1,3) #u,g should agree inside compact type # long time
+    sage: g=DRpoly(2,1,3,ring=R,gens=[z0,z1,z2]) #u,g should agree inside compact type # long time
     sage: (u.toTautvect()-g.toTautvect()).subs({z0:-z1-z2}) # long time
     (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1/24)
   """
