@@ -1,6 +1,6 @@
 from __future__ import absolute_import, print_function
 from six.moves import range
-from admcycles.admcycles import Tautv_to_tautclass, Tautvb_to_tautclass, tautgens, psiclass, tautclass
+from admcycles.admcycles import Tautv_to_tautclass, Tautvb_to_tautclass, Tautvecttobasis, tautgens, psiclass, tautclass
 from admcycles.stable_graph import StableGraph
 import admcycles.DR as DR
 
@@ -124,6 +124,9 @@ def DR_cycle(g,Avector,d=None,k=None,rpoly=False,tautout=True,basis=False):
     True
     sage: D.is_zero() # Clader-Janda: P_g^{d,k}(Avector)=0 for d>g
     True  
+    sage: v=DR_cycle(2,(3,),d=4,rpoly=true).evaluate()
+    sage: v  # Conjecture by Longting Wu predicts that r^1-term vanishes
+    -1/1728*r^6 + 1/576*r^5 + 37/34560*r^4 - 13/6912*r^3 - 1/1152*r^2
                   
   TESTS::
   
@@ -140,6 +143,14 @@ def DR_cycle(g,Avector,d=None,k=None,rpoly=False,tautout=True,basis=False):
     sage: D2=DR_cycle_old(3,(2,4),k=1)
     sage: D.toTautvect()==D2.toTautvect()
     True
+    sage: D=DR_cycle(2,(3,),tautout=False); D
+    (0, 1/8, -9/4, 81/8, 1/4, -9/4, -1/8, 1/8, 1/4, -1/8, 1/48, 1/240, -3/16, -41/240, 1/48, 1/48, 1/1152)
+    sage: D2=DR_cycle_old(2,(3,),tautout=False); D2
+    (0, 1/8, -9/4, 81/8, 1/4, -9/4, -1/8, 1/8, 1/4, -1/8, 1/48, 1/240, -3/16, -41/240, 1/48, 1/48, 1/1152)
+    sage: D3=DR_cycle(2,(3,),tautout=False,basis=True); D3
+    (-5, 2, -8, 18, 3/2)
+    sage: D4=DR_cycle_old(2,(3,),tautout=False,basis=True); D4
+    (-5, 2, -8, 18, 3/2)    
   """
   if d==None:
     d=g
@@ -154,7 +165,7 @@ def DR_cycle(g,Avector,d=None,k=None,rpoly=False,tautout=True,basis=False):
   #v1=vector([QQ(a) for a in DR.convert_vector_to_monomial_basis(v,g,d,tuple(range(_sage_const_1 ,n+_sage_const_1 )),DR.MODULI_ST)])
   
   if basis:
-    v1 = Tautvecttobasis(v1,g,n,d)
+    v1 = Tautvecttobasis(v,g,n,d)
     if tautout:
       return Tautvb_to_tautclass(v1,g,n,d)
     else:
@@ -306,12 +317,14 @@ def multivariate_interpolate(f,d,n,gridwidth=_sage_const_1 ,R=None,generator=Non
     return R.one()*f()
   
   points=itertools.product(*[[j for j in range(d+_sage_const_1 )] for i in range(n)])
+  # shift cube containing evaluation points in negative direction to reduce abs value of evaluation points
+  shift=floor((d+1)/QQ(2))*gridwidth 
   result=_sage_const_0 
   
   for p in points:
     # compute Lagrange polynomial not vanishing exactly at gridwidth*p
-    lagr=prod([prod([generator[i]-j*gridwidth for j in range(d+_sage_const_1 ) if j!=p[i]]) for i in range(n)])
-    pval=[gridwidth*coord for coord in p]
+    lagr=prod([prod([generator[i]-(j*gridwidth-shift) for j in range(d+_sage_const_1 ) if j!=p[i]]) for i in range(n)])
+    pval=[gridwidth*coord-shift for coord in p]
     #global fex,lagrex, pvalex
     #fex=f
     #lagrex=lagr
@@ -336,7 +349,7 @@ def multivariate_interpolate(f,d,n,gridwidth=_sage_const_1 ,R=None,generator=Non
 # Use the functions Tautv_to_tautclass(v,g,n,d) [basis=false] and Tautvb_to_tautclass(v,g,n,d) to convert values of the polynomial back to tautclasses
 # if ring is given, it is supposed to be a polynomial ring in at least n variables
 # with gens a collection of n variables in R can also be specified that should be used
-def DRpoly(g,d,n,dplus=_sage_const_0 ,tautout=True,basis=False,ring=None,gens=None):
+def DRpoly(g,d,n,dplus=_sage_const_0 ,tautout=True,basis=False,ring=None,gens=None,gensout=False):
   r"""
   Return the Double ramification cycle in genus g with n markings in degree d as a
   tautclass with polynomial coefficients. Evaluated at a point (a_1, ..., a_n) with 
@@ -362,7 +375,36 @@ def DRpoly(g,d,n,dplus=_sage_const_0 ,tautout=True,basis=False,ring=None,gens=No
   - ``gens`    -- list (default: `None`); list of n variables in the above polynomial
     ring to be used in output; if None, use first n generators of ring
                 
+  - ``gensout` -- bool (default: `False`); if True, return (DR polynomial, list of generators
+    of coefficient ring)
+      
+  EXAMPLES::
+
+    sage: from admcycles import DRpoly, DR_cycle, psiclass
+    sage: D,(a1,a2)=DRpoly(1,1,2,gensout=True)
+    sage: D.coeff_subs({a2:-a1}).simplify()
+    Graph :      [1] [[1, 2]] []
+    Polynomial : 1/2*a1^2*psi_1^1 
+    <BLANKLINE>
+    Graph :      [1] [[1, 2]] []
+    Polynomial : 1/2*a1^2*psi_2^1 
+    <BLANKLINE>
+    Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
+    Polynomial : (-1/24)*
+    sage: (D*psiclass(1,1,2)).evaluate() # intersection number with psi_1
+    1/24*a1^2 - 1/24
+    sage: (D.coeff_subs({a1:4})-DR_cycle(1,(4,-4))).is_zero() # polynomial agrees with DR_cycle at (4,-4)
+    True
+    sage: DRpoly(1,2,2).is_zero() # Clader-Janda: DR vanishes in degree d>g
+    True
   
+  TESTS::
+    sage: R.<a1,a2,a3,b1,b2,b3>=PolynomialRing(QQ,6)
+    sage: D=DRpoly(1,1,3,ring=R,gens=[a1,a2,a3])
+    sage: Da=deepcopy(D)
+    sage: Db=deepcopy(D).coeff_subs({a1:b1,a2:b2,a3:b3})
+    sage: Dab=deepcopy(D).coeff_subs({a1:a1+b1,a2:a2+b2,a3:a3+b3})
+    sage: diff=Da*Db-Da*Dab    # later: insert doctest checking this is zero restricted to compact type
   """
   def f(*Avector):
     return DR_cycle(g,Avector,d,tautout=False,basis=basis)
@@ -372,17 +414,23 @@ def DRpoly(g,d,n,dplus=_sage_const_0 ,tautout=True,basis=False,ring=None,gens=No
   
   if ring==None:
     ring = PolynomialRing(QQ, ['a%s'%i for i in range(1,n+1)])
+  if gens==None:
+    gens= ring.gens()[0:n]
   
   gridwidth=_sage_const_2 *g-_sage_const_2 +n 
   interp=multivariate_interpolate(f,_sage_const_2 *d+dplus,n,gridwidth,R=ring,generator=gens)
   
   if not tautout:
-    return interp
+    ans= interp
   else:
     if not basis:
-      return Tautv_to_tautclass(interp,g,n,d)
+      ans= Tautv_to_tautclass(interp,g,n,d)
     else:
-      return Tautvb_to_tautclass(interp,g,n,d)   
+      ans= Tautvb_to_tautclass(interp,g,n,d) 
+  if gensout:
+    return (ans,gens)
+  else:
+    return ans        
 
 #def DR_red(g,d,n,Avector, k, basis=False):
 #  vec = DR.DR_compute(g,d,n,Avector,k)
