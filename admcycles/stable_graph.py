@@ -1098,12 +1098,35 @@ class StableGraph(object):
 
         return vec
 
-    def plot(self):
-        show(self.plot_obj(),axes=False)
+    def show(self):
+        """
+        Display the graph.
+        """
+        show(self.plot(), axes=False)
 
-    def plot_obj(self,vord=None,vpos=None,eheight=None):
+    def plot(self, vord=None, vpos=None, eheight=None):
         r"""
-        returns a graphics object in which the self is plotted
+        Return a graphics object in which ``self`` is plotted.
+
+        If ``vord`` is ``None``, the method uses the default vertex order.
+
+        If ``vord`` is ``[]``, the parameter ``vord`` is used to give back the vertex order.
+
+        EXAMPLES::
+
+            sage: from admcycles import *
+            sage: G = StableGraph([1,2],[[1,2],[3,4,5,6]],[(1,3),(2,4)])
+            sage: G.plot()
+            Graphics object consisting of 12 graphics primitives 
+
+        TESTS::
+
+            sage: from admcycles import *
+            sage: G = StableGraph([1,2],[[1,2],[3,4,5,6]],[(1,3),(2,4)])
+            sage: vertex_order = []
+            sage: P =  G.plot(vord=vertex_order)
+            sage: vertex_order
+            [0, 1]
         """
         # some parameters
         mark_dx = 1       # x-distance of different markings
@@ -1114,29 +1137,27 @@ class StableGraph(object):
 
         vsize = 0.4       # (half the) size of boxes representing vertices
 
-        # vord==None: no parameter vord given, take default; vord==[]: use this parameter to give back the order via the parameter vord
-        if vord==None or vord==[]:
-            default_vord=list(range(len(self.genera)))
-            if vord==None:
-                vord=default_vord
-            if vord==[]:
-                vord+=default_vord
-        reord_self=deepcopy(self)
+        if not vord:
+            default_vord = list(range(len(self.genera)))
+            if vord is None:
+                vord = default_vord
+            else:
+                vord += default_vord
+        reord_self = deepcopy(self)
         reord_self.reorder_vertices(vord)
 
+        if not vpos:
+            default_vpos = [(0, 0)]
+            for i in range(1, len(self.genera)):
+                default_vpos+=[(default_vpos[i-1][0]+mark_dx*(len(reord_self.list_markings(i-1))+2 *len(reord_self.edges_between(i-1 ,i-1 ))+len(reord_self.list_markings(i))+2 *len(reord_self.edges_between(i,i)))/ZZ(2)+v_dxmin,0)]
+            if vpos is None:
+                vpos = default_vpos
+            else:
+                vpos += default_vpos
 
-        if vpos==None or vpos==[]:
-            default_vpos = [(0,0)]
-            for i in range(1 ,len(self.genera)):
-                default_vpos+=[(default_vpos[i-1][0]+mark_dx*(len(reord_self.list_markings(i-1))+2 *len(reord_self.edges_between(i-1 ,i-1 ))+len(reord_self.list_markings(i))+2 *len(reord_self.edges_between(i,i)))/QQ(2)+v_dxmin,0)]
-            if vpos==None:
-                vpos=default_vpos
-            if vpos==[]:
-                vpos+=default_vpos
-
-        if eheight==None or eheight=={}:
+        if not eheight:
             ned={(i,j): 0  for i in range(len(reord_self.genera)) for j in range(i+1 ,len(reord_self.genera))}
-            default_eheight={}
+            default_eheight = {}
             for e in reord_self.edges:
                 ver1=reord_self.vertex(e[0])
                 ver2=reord_self.vertex(e[1])
@@ -1144,15 +1165,14 @@ class StableGraph(object):
                     default_eheight[e]=abs(ver1-ver2)-1+ned[(min(ver1,ver2), max(ver1,ver2))]*ed_dy
                     ned[(min(ver1,ver2), max(ver1,ver2))]+=1
 
-            if eheight==None:
-                eheight=default_eheight
-            if eheight=={}:
+            if eheight is None:
+                eheight = default_eheight
+            else:
                 eheight.update(default_eheight)
 
         # now the drawing starts
         # vertices
-        vertex_graph=[polygon2d([[vpos[i][0]-vsize,vpos[i][1]-vsize],[vpos[i][0]+vsize,vpos[i][1]-vsize],[vpos[i][0]+vsize,vpos[i][1]+vsize],[vpos[i][0]-vsize,vpos[i][1]+vsize]], color='white',fill=True, edgecolor='black', thickness=1,zorder=2) + text('g='+repr(reord_self.genera[i]), vpos[i], fontsize=20 , color='black',zorder=3) for i in range(len(reord_self.genera))]
-
+        vertex_graph = [polygon2d([[vpos[i][0]-vsize,vpos[i][1]-vsize],[vpos[i][0]+vsize,vpos[i][1]-vsize],[vpos[i][0]+vsize,vpos[i][1]+vsize],[vpos[i][0]-vsize,vpos[i][1]+vsize]], color='white',fill=True, edgecolor='black', thickness=1,zorder=2) + text('g='+repr(reord_self.genera[i]), vpos[i], fontsize=20 , color='black',zorder=3) for i in range(len(reord_self.genera))]
 
         # non-self edges
         edge_graph=[]
@@ -1160,8 +1180,8 @@ class StableGraph(object):
             ver1=reord_self.vertex(e[0])
             ver2=reord_self.vertex(e[1])
             if ver1!=ver2:
-                x=(vpos[ver1][0]+vpos[ver2][0])/QQ(2)
-                y=(vpos[ver1][1]+vpos[ver2][1])/QQ(2)+eheight[e]
+                x=(vpos[ver1][0]+vpos[ver2][0])/ZZ(2)
+                y=(vpos[ver1][1]+vpos[ver2][1])/ZZ(2)+eheight[e]
                 edge_graph+=[bezier_path([[vpos[ver1], (x,y) ,vpos[ver2] ]],color='black',zorder=1)]
 
         marking_graph=[]
@@ -1169,7 +1189,7 @@ class StableGraph(object):
         for v in range(len(reord_self.genera)):
             se_list=reord_self.edges_between(v,v)
             m_list=reord_self.list_markings(v)
-            v_x0=vpos[v][0]-(2*len(se_list)+len(m_list)-1)*mark_dx/QQ(2)
+            v_x0=vpos[v][0]-(2*len(se_list)+len(m_list)-1)*mark_dx/ZZ(2)
 
             for e in se_list:
                 edge_graph+=[bezier_path([[vpos[v], (v_x0,-mark_dy), (v_x0+mark_dx,-mark_dy) ,vpos[v] ]],zorder=1)]
@@ -1177,7 +1197,7 @@ class StableGraph(object):
             for l in m_list:
                 marking_graph+=[line([vpos[v],(v_x0,-mark_dy)],color='black',zorder=1)+circle((v_x0,-mark_dy),mark_rad, fill=True, facecolor='white', edgecolor='black',zorder=2)+text(repr(l),(v_x0,-mark_dy), fontsize=10, color='black',zorder=3)]
                 v_x0+=mark_dx
-        return sum(marking_graph)+sum(edge_graph)+sum(vertex_graph)
+        return sum(marking_graph) + sum(edge_graph) + sum(vertex_graph)
 
 
 # Thes function is about to be deprecated. Instead use
