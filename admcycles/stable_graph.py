@@ -4,7 +4,6 @@ from sage.misc.misc_c import prod
 
 from sage.combinat.subset import Subsets
 from sage.rings.integer_ring import ZZ
-from sage.rings.rational_field import QQ
 from sage.modules.free_module import FreeModule
 from sage.functions.other import floor
 from sage.graphs.graph import Graph
@@ -1099,22 +1098,23 @@ class StableGraph(object):
 
         return vec
 
-    def plot(self):
+    def show(self):
         """
         Display the graph.
+        .
+        """
+        show(self.plot_obj(),axes=False)
+
+    def plot(self, vord=None, vpos=None, eheight=None):
+        r"""
+        Return a graphics object in which ``self`` is plotted.
         
         EXAMPLES::
         
             sage: from admcycles import *
             sage: G = StableGraph([1,2],[[1,2],[3,4,5,6]],[(1,3),(2,4)])
             sage: G.plot()
-            Graphics object...
-        """
-        show(self.plot_obj(),axes=False)
-
-    def plot_obj(self,vord=None,vpos=None,eheight=None):
-        r"""
-        returns a graphics object in which the self is plotted
+            Graphics object..
         """
         # some parameters
         mark_dx = 1       # x-distance of different markings
@@ -1139,7 +1139,7 @@ class StableGraph(object):
         if vpos==None or vpos==[]:
             default_vpos = [(0,0)]
             for i in range(1 ,len(self.genera)):
-                default_vpos+=[(default_vpos[i-1][0]+mark_dx*(len(reord_self.list_markings(i-1))+2 *len(reord_self.edges_between(i-1 ,i-1 ))+len(reord_self.list_markings(i))+2 *len(reord_self.edges_between(i,i)))/QQ(2)+v_dxmin,0)]
+                default_vpos+=[(default_vpos[i-1][0]+mark_dx*(len(reord_self.list_markings(i-1))+2 *len(reord_self.edges_between(i-1 ,i-1 ))+len(reord_self.list_markings(i))+2 *len(reord_self.edges_between(i,i)))/ZZ(2)+v_dxmin,0)]
             if vpos==None:
                 vpos=default_vpos
             if vpos==[]:
@@ -1171,8 +1171,8 @@ class StableGraph(object):
             ver1=reord_self.vertex(e[0])
             ver2=reord_self.vertex(e[1])
             if ver1!=ver2:
-                x=(vpos[ver1][0]+vpos[ver2][0])/QQ(2)
-                y=(vpos[ver1][1]+vpos[ver2][1])/QQ(2)+eheight[e]
+                x=(vpos[ver1][0]+vpos[ver2][0])/ZZ(2)
+                y=(vpos[ver1][1]+vpos[ver2][1])/ZZ(2)+eheight[e]
                 edge_graph+=[bezier_path([[vpos[ver1], (x,y) ,vpos[ver2] ]],color='black',zorder=1)]
 
         marking_graph=[]
@@ -1180,7 +1180,7 @@ class StableGraph(object):
         for v in range(len(reord_self.genera)):
             se_list=reord_self.edges_between(v,v)
             m_list=reord_self.list_markings(v)
-            v_x0=vpos[v][0]-(2*len(se_list)+len(m_list)-1)*mark_dx/QQ(2)
+            v_x0=vpos[v][0]-(2*len(se_list)+len(m_list)-1)*mark_dx/ZZ(2)
 
             for e in se_list:
                 edge_graph+=[bezier_path([[vpos[v], (v_x0,-mark_dy), (v_x0+mark_dx,-mark_dy) ,vpos[v] ]],zorder=1)]
