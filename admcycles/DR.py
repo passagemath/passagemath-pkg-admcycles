@@ -13,6 +13,7 @@ from sage.combinat.all import Combinations, IntegerVectors, Partitions, Permutat
 from sage.functions.other import floor,ceil
 from sage.symbolic.ring import SR
 from sage.modules.free_module_element import vector
+from sage.modules.free_module import span
 
 _sage_const_3 = Integer(3); _sage_const_2 = Integer(2); _sage_const_1 = Integer(1); _sage_const_0 = Integer(0); _sage_const_7 = Integer(7); _sage_const_6 = Integer(6); _sage_const_5 = Integer(5); _sage_const_4 = Integer(4); _sage_const_8 = Integer(8); _sage_const_28 = Integer(28); _sage_const_40 = Integer(40); _sage_const_2520 = Integer(2520); _sage_const_84 = Integer(84); _sage_const_112 = Integer(112); _sage_const_420 = Integer(420); _sage_const_90 = Integer(90); _sage_const_840 = Integer(840); _sage_const_12 = Integer(12); _sage_const_10 = Integer(10); _sage_const_1000 = Integer(1000); _sage_const_15 = Integer(15); _sage_const_30 = Integer(30); _sage_const_70 = Integer(70); _sage_const_168 = Integer(168); _sage_const_100 = Integer(100); _sage_const_280 = Integer(280)# Sage code by Aaron Pixton (apixton@mit.edu)
 #
@@ -1424,9 +1425,9 @@ def betti(g,r,marked_points=(),moduli_type=MODULI_ST):
   Similarly, we have rank R^9(M_{20,1}) = 75 < rank R^10(M_{20,1}) = 76
   Indeed, betti(20,9,(1,),MODULI_SM) = 75 and betti(20,10,(1,),MODULI_SM) = 76.
   """
-  L = list_all_FZ(g,r,marked_points,moduli_type)
+  L = list_all_FZ(g, r, marked_points, moduli_type)
   L.reverse()
-  return (len(L[_sage_const_0 ]) - compute_rank(L))
+  return len(L[0]) - compute_rank(L)
 
 def gorenstein(g,r,marked_points=(),moduli_type=MODULI_ST):
   """
@@ -2917,51 +2918,71 @@ def interpolate(A,B):
     poly += (QQ(-ker[i])/QQ(ker[-_sage_const_1 ]))*X**i
   return poly
 
-def DR_compute(g,r,n=_sage_const_0 ,dvector=(),kval=_sage_const_0 ,moduli_type=MODULI_ST):
-  answer = []
-  markings = tuple(range(_sage_const_1 ,n+_sage_const_1 ))
-  for i in range(num_strata(g,r,markings,moduli_type)):
-    answer.append(DR_coeff_new(i,g,r,n,dvector,kval,moduli_type))
-  return vector(answer)/_sage_const_2 **r
 
-def DR_compute_m(m,g,r,n=_sage_const_0 ,dvector=(),kval=_sage_const_0 ,moduli_type=MODULI_ST):
+def DR_compute(g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
   answer = []
-  markings = tuple(range(_sage_const_1 ,n+_sage_const_1 ))
-  for i in range(num_strata(g,r,markings,moduli_type)):
-    answer.append(DR_coeff_m(m,i,g,r,n,dvector,kval,moduli_type))
+  markings = tuple(range(1, n + 1))
+  for i in range(num_strata(g, r, markings, moduli_type)):
+    answer.append(DR_coeff_new(i, g, r, n, dvector, kval, moduli_type))
+  return vector(answer) / Integer(2)**r
+
+
+def DR_compute_m(m, g, r, n=0 ,dvector=(), kval=0, moduli_type=MODULI_ST):
+  answer = []
+  markings = tuple(range(1, n + 1))
+  for i in range(num_strata(g, r, markings, moduli_type)):
+    answer.append(DR_coeff_m(m, i, g, r, n, dvector, kval, moduli_type))
   return vector(answer)
 
-def DR_sparse(g,r,n=_sage_const_0 ,dvector=(),kval=_sage_const_0 ,moduli_type=MODULI_ST):
-  vec = DR_compute(g,r,n,dvector,kval,moduli_type)
-  sparse_vec = []
-  for i in range(len(vec)):
-    if vec[i] != _sage_const_0 :
-      sparse_vec.append([i,vec[i]])
-  return sparse_vec
 
-def DR_psi_check(g,n,dvector,which_psi):
-  vec = DR_sparse(g,g,n,dvector,_sage_const_0 )
+def DR_sparse(g, r, n=0 ,dvector=(), kval=0, moduli_type=MODULI_ST):
+  vec = DR_compute(g, r, n, dvector, kval, moduli_type)
+  return [[i, vec_i] for i, vec_i in enumerate(vec)]
+
+
+def DR_psi_check(g, n, dvector, which_psi):
+  vec = DR_sparse(g, g, n, dvector, 0)
   r = g
-  while (r < _sage_const_3 *g-_sage_const_3 +n):
-    vec = psi_multiple(vec,which_psi,g,r,n)
-    r += _sage_const_1
-  total = _sage_const_0
-  for pair in vec:
-    total += pair[_sage_const_1 ]*socle_evaluation(pair[_sage_const_0 ],g,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
-  return total/_sage_const_2 **g
+  while r < 3 * g - 3 + n:
+    vec = psi_multiple(vec, which_psi, g, r, n)
+    r += 1
+  total = 0
+  for p0, p1 in vec:
+    total += p1 * socle_evaluation(p0, g, tuple(range(1, n + 1)))
+  return total / Integer(2)**g
 
-def DR_reduced(g,dvector=()):
+
+def DR_reduced(g, dvector=()):
   n = len(dvector)
   r = g
-  kval = ZZ(sum(dvector)/(_sage_const_2 *g-_sage_const_2 +n))
-  vec = DR_compute(g,r,n,dvector,kval)
-  rels = FZ_rels(g,r,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
-  vec2 = reduce_with_rels(rels,vec)
-  return vec2
+  kval = ZZ(sum(dvector) / Integer(2 * g - 2 + n))
+  vec = DR_compute(g, r, n, dvector, kval)
+  rels = FZ_rels(g, r, tuple(range(1, n + 1)))
+  return reduce_with_rels(rels, vec)
 
-def list_strata(g,r,n=_sage_const_0 ,moduli_type=MODULI_ST):
-  L = all_strata(g,r,tuple(range(_sage_const_1 ,n+_sage_const_1 )),moduli_type)
-  for i in range(len(L)):
+
+def list_strata(g, r, n=0, moduli_type=MODULI_ST):
+  """
+  EXAMPLES::
+
+      sage: from admcycles.DR import *
+      sage: list_strata(2,1)
+      generator 0
+      [   -1]
+      [X + 2]
+      -------------------------
+      generator 1
+      [-1  0]
+      [ 1  1]
+      [ 1  1]
+      -------------------------
+      generator 2
+      [-1  0]
+      [ 1  2]
+      -------------------------
+  """
+  L = all_strata(g, r, range(1, n + 1), moduli_type)
+  for i, L_i in enumerate(L):
     print("generator %s" % i)
-    print(L[i].M)
+    print(L_i.M)
     print("-------------------------")
