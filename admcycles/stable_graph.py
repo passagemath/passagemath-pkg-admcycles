@@ -1126,7 +1126,7 @@ class StableGraph(object):
 
         # vord is None: no parameter vord given, take default;
         # vord is []: use this parameter to give back the order via the parameter vord
-        if vord is None or not vord:
+        if not vord:
             default_vord = list(range(len(self.genera)))
             if vord is None:
                 vord = default_vord
@@ -1135,7 +1135,7 @@ class StableGraph(object):
         reord_self = deepcopy(self)
         reord_self.reorder_vertices(vord)
 
-        if vpos is None or not vpos:
+        if not vpos:
             default_vpos = [(0, 0)]
             for i in range(1, len(self.genera)):
                 default_vpos+=[(default_vpos[i-1][0]+mark_dx*(len(reord_self.list_markings(i-1))+2 *len(reord_self.edges_between(i-1 ,i-1 ))+len(reord_self.list_markings(i))+2 *len(reord_self.edges_between(i,i)))/ZZ(2)+v_dxmin,0)]
@@ -1144,9 +1144,9 @@ class StableGraph(object):
             else:
                 vpos += default_vpos
 
-        if eheight is None or not eheight:
+        if not eheight:
             ned={(i,j): 0  for i in range(len(reord_self.genera)) for j in range(i+1 ,len(reord_self.genera))}
-            default_eheight={}
+            default_eheight = {}
             for e in reord_self.edges:
                 ver1=reord_self.vertex(e[0])
                 ver2=reord_self.vertex(e[1])
@@ -1155,13 +1155,13 @@ class StableGraph(object):
                     ned[(min(ver1,ver2), max(ver1,ver2))]+=1
 
             if eheight is None:
-                eheight=default_eheight
-            if not eheight:
+                eheight = default_eheight
+            else:
                 eheight.update(default_eheight)
 
         # now the drawing starts
         # vertices
-        vertex_graph=[polygon2d([[vpos[i][0]-vsize,vpos[i][1]-vsize],[vpos[i][0]+vsize,vpos[i][1]-vsize],[vpos[i][0]+vsize,vpos[i][1]+vsize],[vpos[i][0]-vsize,vpos[i][1]+vsize]], color='white',fill=True, edgecolor='black', thickness=1,zorder=2) + text('g='+repr(reord_self.genera[i]), vpos[i], fontsize=20 , color='black',zorder=3) for i in range(len(reord_self.genera))]
+        vertex_graph = [polygon2d([[vpos[i][0]-vsize,vpos[i][1]-vsize],[vpos[i][0]+vsize,vpos[i][1]-vsize],[vpos[i][0]+vsize,vpos[i][1]+vsize],[vpos[i][0]-vsize,vpos[i][1]+vsize]], color='white',fill=True, edgecolor='black', thickness=1,zorder=2) + text('g='+repr(reord_self.genera[i]), vpos[i], fontsize=20 , color='black',zorder=3) for i in range(len(reord_self.genera))]
 
         # non-self edges
         edge_graph=[]
