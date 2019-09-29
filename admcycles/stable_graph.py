@@ -1106,7 +1106,7 @@ class StableGraph(object):
         EXAMPLES::
         
             sage: from admcycles import *
-            sage: G = stgraph([1,2],[[1,2],[3,4,5,6]],[(1,3),(2,4)])
+            sage: G = StableGraph([1,2],[[1,2],[3,4,5,6]],[(1,3),(2,4)])
             sage: G.plot()
             Graphics object...
         """
