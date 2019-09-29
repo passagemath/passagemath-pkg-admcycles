@@ -146,14 +146,26 @@ class stgraph:
   def numvert(self):
     return len(self.genera)  
 
-  # returns dimension of moduli space at vertex v; if v==None, return dimension of entire stratum for self
-  def dim(self,v=None):  
-    """Return dimension of moduli space at vertex v. 
-    If v=None, return dimension of entire stratum parametrized by graph.
+  # returns dimension of moduli space at vertex v;
+  # if v is None, return dimension of entire stratum for self
+  def dim(self, v=None):  
     """
-    if v==None:
-      return sum([self.dim(v) for v in range(len(self.genera))])
-    return _sage_const_3 *self.genera[v]-_sage_const_3 +len(self.legs[v]) 
+    Return dimension of moduli space at vertex ``v``. 
+
+    If ``v`` is ``None``, return dimension of entire stratum parametrized by graph.
+
+    EXAMPLES::
+    
+        sage: from admcycles import *
+        sage: G = stgraph([1,2],[[1,2],[3,4,5,6]],[(1,3),(2,4)])
+        sage: G.dim()
+        9
+        sage: G.dim(1)
+        7
+    """
+    if v is None:
+      return sum(self.dim(v) for v in range(len(self.genera)))
+    return 3 * self.genera[v] - 3 + len(self.legs[v])
   
   # returns a graph-invariant in form of a tuple of integers or tuples
   # at the moment this assumes that we only compare stgraphs with same total g and set of markings
