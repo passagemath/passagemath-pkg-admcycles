@@ -1108,12 +1108,25 @@ class StableGraph(object):
         r"""
         Return a graphics object in which ``self`` is plotted.
 
+        If ``vord`` is ``None``, the method uses the default vertex order.
+
+        If ``vord`` is ``[]``, the parameter ``vord`` is used to give back the vertex order.
+
         EXAMPLES::
 
             sage: from admcycles import *
             sage: G = StableGraph([1,2],[[1,2],[3,4,5,6]],[(1,3),(2,4)])
             sage: G.plot()
             Graphics object consisting of 12 graphics primitives 
+
+        TESTS::
+
+            sage: from admcycles import *
+            sage: G = StableGraph([1,2],[[1,2],[3,4,5,6]],[(1,3),(2,4)])
+            sage: vertex_order = []
+            sage: P =  G.plot(vord=vertex_order)
+            sage: vertex_order
+            ?
         """
         # some parameters
         mark_dx = 1       # x-distance of different markings
@@ -1124,8 +1137,6 @@ class StableGraph(object):
 
         vsize = 0.4       # (half the) size of boxes representing vertices
 
-        # vord is None: no parameter vord given, take default;
-        # vord is []: use this parameter to give back the order via the parameter vord
         if not vord:
             default_vord = list(range(len(self.genera)))
             if vord is None:
