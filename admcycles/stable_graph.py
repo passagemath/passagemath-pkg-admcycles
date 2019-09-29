@@ -1102,7 +1102,7 @@ class StableGraph(object):
         """
         Display the graph.
         """
-        show(self.plot_obj(), axes=False)
+        show(self.plot(), axes=False)
 
     def plot(self, vord=None, vpos=None, eheight=None):
         r"""
@@ -1125,9 +1125,9 @@ class StableGraph(object):
         vsize = 0.4       # (half the) size of boxes representing vertices
 
         # vord==None: no parameter vord given, take default; vord==[]: use this parameter to give back the order via the parameter vord
-        if vord==None or vord==[]:
+        if vord is None or vord==[]:
             default_vord=list(range(len(self.genera)))
-            if vord==None:
+            if vord is None:
                 vord=default_vord
             if vord==[]:
                 vord+=default_vord
@@ -1135,16 +1135,16 @@ class StableGraph(object):
         reord_self.reorder_vertices(vord)
 
 
-        if vpos==None or vpos==[]:
+        if vpos is None or vpos==[]:
             default_vpos = [(0,0)]
             for i in range(1 ,len(self.genera)):
                 default_vpos+=[(default_vpos[i-1][0]+mark_dx*(len(reord_self.list_markings(i-1))+2 *len(reord_self.edges_between(i-1 ,i-1 ))+len(reord_self.list_markings(i))+2 *len(reord_self.edges_between(i,i)))/ZZ(2)+v_dxmin,0)]
-            if vpos==None:
+            if vpos is None:
                 vpos=default_vpos
             if vpos==[]:
                 vpos+=default_vpos
 
-        if eheight==None or eheight=={}:
+        if eheight is None or eheight=={}:
             ned={(i,j): 0  for i in range(len(reord_self.genera)) for j in range(i+1 ,len(reord_self.genera))}
             default_eheight={}
             for e in reord_self.edges:
@@ -1154,7 +1154,7 @@ class StableGraph(object):
                     default_eheight[e]=abs(ver1-ver2)-1+ned[(min(ver1,ver2), max(ver1,ver2))]*ed_dy
                     ned[(min(ver1,ver2), max(ver1,ver2))]+=1
 
-            if eheight==None:
+            if eheight is None:
                 eheight=default_eheight
             if eheight=={}:
                 eheight.update(default_eheight)
@@ -1187,7 +1187,7 @@ class StableGraph(object):
             for l in m_list:
                 marking_graph+=[line([vpos[v],(v_x0,-mark_dy)],color='black',zorder=1)+circle((v_x0,-mark_dy),mark_rad, fill=True, facecolor='white', edgecolor='black',zorder=2)+text(repr(l),(v_x0,-mark_dy), fontsize=10, color='black',zorder=3)]
                 v_x0+=mark_dx
-        return sum(marking_graph)+sum(edge_graph)+sum(vertex_graph)
+        return sum(marking_graph) + sum(edge_graph) + sum(vertex_graph)
 
 
 # Thes function is about to be deprecated. Instead use
