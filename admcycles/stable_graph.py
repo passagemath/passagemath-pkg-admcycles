@@ -4,6 +4,7 @@ from sage.misc.misc_c import prod
 
 from sage.combinat.subset import Subsets
 from sage.rings.integer_ring import ZZ
+from sage.rings.rational_field import QQ
 from sage.modules.free_module import FreeModule
 from sage.functions.other import floor
 from sage.graphs.graph import Graph
@@ -1099,6 +1100,16 @@ class StableGraph(object):
         return vec
 
     def plot(self):
+        """
+        Display the graph.
+        
+        EXAMPLES::
+        
+            sage: from admcycles import *
+            sage: G = stgraph([1,2],[[1,2],[3,4,5,6]],[(1,3),(2,4)])
+            sage: G.plot()
+            Graphics object...
+        """
         show(self.plot_obj(),axes=False)
 
     def plot_obj(self,vord=None,vpos=None,eheight=None):
