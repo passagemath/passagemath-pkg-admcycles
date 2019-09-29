@@ -6,7 +6,7 @@ from sage.misc.cachefunc import cached_function
 import itertools
 from copy import copy, deepcopy
 
-from sage.rings.all import Integer, Rational, RealNumber, PolynomialRing, QQ
+from sage.rings.all import Integer, Rational, RealNumber, PolynomialRing, QQ, ZZ
 from sage.groups.perm_gps.permgroup import PermutationGroup
 from sage.matrix.constructor import matrix
 from sage.matrix.special import block_matrix
@@ -2407,7 +2407,7 @@ def Graphtodecstratum(G):
         break
     # now i is the index of the first nonzero entry in column j
     if G.M[_sage_const_0 ,j] != _sage_const_0 :  # this is a marking
-      legs[i-_sage_const_1 ].append(G.M[_sage_const_0 ,j])
+      legs[i-_sage_const_1 ].append(ZZ(G.M[_sage_const_0 ,j]))
       if G.M[i,j].degree()>=_sage_const_1 :
         psi[G.M[_sage_const_0 ,j]]=G.M[i,j][1]
         
