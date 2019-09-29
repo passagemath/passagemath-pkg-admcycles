@@ -1101,20 +1101,19 @@ class StableGraph(object):
     def show(self):
         """
         Display the graph.
-        .
         """
-        show(self.plot_obj(),axes=False)
+        show(self.plot_obj(), axes=False)
 
     def plot(self, vord=None, vpos=None, eheight=None):
         r"""
         Return a graphics object in which ``self`` is plotted.
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles import *
             sage: G = StableGraph([1,2],[[1,2],[3,4,5,6]],[(1,3),(2,4)])
             sage: G.plot()
-            Graphics object..
+            Graphics object consisting of 12 graphics primitives 
         """
         # some parameters
         mark_dx = 1       # x-distance of different markings
