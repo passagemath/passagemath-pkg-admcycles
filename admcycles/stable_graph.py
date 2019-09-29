@@ -1126,7 +1126,7 @@ class StableGraph(object):
             sage: vertex_order = []
             sage: P =  G.plot(vord=vertex_order)
             sage: vertex_order
-            ?
+            [0, 1]
         """
         # some parameters
         mark_dx = 1       # x-distance of different markings
