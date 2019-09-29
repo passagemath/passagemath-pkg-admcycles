@@ -1125,26 +1125,26 @@ class StableGraph(object):
         vsize = 0.4       # (half the) size of boxes representing vertices
 
         # vord==None: no parameter vord given, take default; vord==[]: use this parameter to give back the order via the parameter vord
-        if vord is None or vord==[]:
+        if vord is None or not vord:
             default_vord=list(range(len(self.genera)))
             if vord is None:
                 vord=default_vord
-            if vord==[]:
+            if not vord:
                 vord+=default_vord
         reord_self=deepcopy(self)
         reord_self.reorder_vertices(vord)
 
 
-        if vpos is None or vpos==[]:
+        if vpos is None or not vpos:
             default_vpos = [(0,0)]
             for i in range(1 ,len(self.genera)):
                 default_vpos+=[(default_vpos[i-1][0]+mark_dx*(len(reord_self.list_markings(i-1))+2 *len(reord_self.edges_between(i-1 ,i-1 ))+len(reord_self.list_markings(i))+2 *len(reord_self.edges_between(i,i)))/ZZ(2)+v_dxmin,0)]
             if vpos is None:
                 vpos=default_vpos
-            if vpos==[]:
+            if not vpos:
                 vpos+=default_vpos
 
-        if eheight is None or eheight=={}:
+        if eheight is None or not eheight:
             ned={(i,j): 0  for i in range(len(reord_self.genera)) for j in range(i+1 ,len(reord_self.genera))}
             default_eheight={}
             for e in reord_self.edges:
@@ -1156,7 +1156,7 @@ class StableGraph(object):
 
             if eheight is None:
                 eheight=default_eheight
-            if eheight=={}:
+            if not eheight:
                 eheight.update(default_eheight)
 
         # now the drawing starts
