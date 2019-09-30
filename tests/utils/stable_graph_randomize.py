@@ -62,7 +62,7 @@ def randomly_multiply_edges(G, max_mult, repeat):
                 v = leg_to_vertex[e[1]]
                 legs[u].extend(range(leg, leg + k))
                 legs[v].extend(range(leg + k, leg + 2*k))
-                edges.extend((l, l+1) for l in range(leg, leg + 2*k, 2))
+                edges.extend((l, l+k) for l in range(leg, leg + k))
                 leg += 2*k
 
         yield StableGraph(genera, legs, edges)
@@ -88,7 +88,7 @@ def randomly_add_loops(G, p, repeat):
         leg = orig_leg
 
         for v in range(len(genera)):
-            if random() > p:
+            if random() < p:
                 legs[v].append(leg)
                 legs[v].append(leg + 1)
                 edges.append((leg, leg + 1))
