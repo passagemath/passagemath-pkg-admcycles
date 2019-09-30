@@ -28,25 +28,25 @@ _sage_const_3 = Integer(3); _sage_const_2 = Integer(2); _sage_const_1 = Integer(
 # returns the Pixton cycle on genus g, with n markings with respect to the partition Avector of k*(2g-2+n)
 # in the notation of the [JPPZ]-paper, this is P_g^{d,k}(Avector)
 def DR_cycle_old(g,Avector,d=None,k=None,tautout=True,basis=False):
-    r"""Returns the k-twisted Double ramification cycle in genus g and codimension d 
+    r"""Returns the k-twisted Double ramification cycle in genus g and codimension d
     for the partition Avector of k*(2g-2+n).
 
     In the notation of the [JPPZ]-paper, the output is 2^(-d) * P_g^{d,k}(Avector).
 
-    Note: This is based on the old implementation DR_compute by Pixton. A new one, 
-    which can be faster in many examples is DR_cycle. 
+    Note: This is based on the old implementation DR_compute by Pixton. A new one,
+    which can be faster in many examples is DR_cycle.
 
     INPUT:
 
-    - ``tautout` -- bool (default: `True`); if False, returns a vector 
-      (in all generators for basis=false, in the basis of the ring for basis=true)    
+    - ``tautout` -- bool (default: `True`); if False, returns a vector
+      (in all generators for basis=false, in the basis of the ring for basis=true)
 
-    - ``basis`   -- bool (default: `False`); if True, use FZ relations to give out the 
-      DR cycle in a basis of the tautological ring                             
+    - ``basis`   -- bool (default: `False`); if True, use FZ relations to give out the
+      DR cycle in a basis of the tautological ring
     """
     if d==None:
         d=g
-    n=len(Avector)    
+    n=len(Avector)
     if k==None:
         k=floor(sum(Avector)/(2*g-2+n))
     if not sum(Avector)==k*(2*g-2+n):
@@ -60,11 +60,11 @@ def DR_cycle_old(g,Avector,d=None,k=None,tautout=True,basis=False):
         if tautout:
             return Tautvb_to_tautclass(v2,g,n,d)
         else:
-            return v2  
+            return v2
     else:
         if tautout:
             return Tautv_to_tautclass(v1,g,n,d)
-        else:   
+        else:
             return v1
 
 
@@ -75,7 +75,7 @@ def DR_cycle_old(g,Avector,d=None,k=None,tautout=True,basis=False):
 ############
 
 def DR_cycle(g,Avector,d=None,k=None,rpoly=False,tautout=True,basis=False):
-    r"""Returns the k-twisted Double ramification cycle in genus g and codimension d 
+    r"""Returns the k-twisted Double ramification cycle in genus g and codimension d
     for the partition Avector of k*(2g-2+n).
 
     In the notation of the [JPPZ]-paper, the output is 2^(-d) * P_g^{d,k}(Avector).
@@ -85,27 +85,27 @@ def DR_cycle(g,Avector,d=None,k=None,rpoly=False,tautout=True,basis=False):
 
     INPUT:
 
-    - ``rpoly``  -- bool (default: `False`); if True, return tautclass 2^(-d) * P_g^{d,r,k}(Avector) 
+    - ``rpoly``  -- bool (default: `False`); if True, return tautclass 2^(-d) * P_g^{d,r,k}(Avector)
       whose coefficients are polynomials in the variable r.
 
-    - ``tautout` -- bool (default: `True`); if False, returns a vector 
-      (in all generators for basis=false, in the basis of the ring for basis=true)    
+    - ``tautout` -- bool (default: `True`); if False, returns a vector
+      (in all generators for basis=false, in the basis of the ring for basis=true)
 
-    - ``basis`   -- bool (default: `False`); if True, use FZ relations to give out the 
-      DR cycle in a basis of the tautological ring                             
+    - ``basis`   -- bool (default: `False`); if True, use FZ relations to give out the
+      DR cycle in a basis of the tautological ring
 
     EXAMPLES::
 
       sage: from admcycles import DR_cycle, DR_cycle_old
       sage: DR_cycle(1,(2,3,-5))
       Graph :      [1] [[1, 2, 3]] []
-      Polynomial : 2*psi_1^1 
+      Polynomial : 2*psi_1^1
       <BLANKLINE>
       Graph :      [1] [[1, 2, 3]] []
-      Polynomial : 9/2*psi_2^1 
+      Polynomial : 9/2*psi_2^1
       <BLANKLINE>
       Graph :      [1] [[1, 2, 3]] []
-      Polynomial : 25/2*psi_3^1 
+      Polynomial : 25/2*psi_3^1
       <BLANKLINE>
       Graph :      [0, 1] [[2, 3, 5], [1, 6]] [(5, 6)]
       Polynomial : (-2)*
@@ -123,7 +123,7 @@ def DR_cycle(g,Avector,d=None,k=None,rpoly=False,tautout=True,basis=False):
       sage: D.toTautvect()==D2.toTautvect()
       True
       sage: D.is_zero() # Clader-Janda: P_g^{d,k}(Avector)=0 for d>g
-      True  
+      True
       sage: v=DR_cycle(2,(3,),d=4,rpoly=true).evaluate()
       sage: v  # Conjecture by Longting Wu predicts that r^1-term vanishes
       -1/1728*r^6 + 1/576*r^5 + 37/34560*r^4 - 13/6912*r^3 - 1/1152*r^2
@@ -136,7 +136,7 @@ def DR_cycle(g,Avector,d=None,k=None,rpoly=False,tautout=True,basis=False):
       sage: D.toTautvect()==D2.toTautvect()
       True
       sage: D=DR_cycle(2,(1,4,5),k=2)
-      sage: D2=DR_cycle_old(2,(1,4,5),k=2)    
+      sage: D2=DR_cycle_old(2,(1,4,5),k=2)
       sage: D.toTautvect()==D2.toTautvect()
       True
       sage: D=DR_cycle(3,(2,4),k=1)
@@ -150,11 +150,11 @@ def DR_cycle(g,Avector,d=None,k=None,rpoly=False,tautout=True,basis=False):
       sage: D3=DR_cycle(2,(3,),tautout=False,basis=True); D3
       (-5, 2, -8, 18, 3/2)
       sage: D4=DR_cycle_old(2,(3,),tautout=False,basis=True); D4
-      (-5, 2, -8, 18, 3/2)    
+      (-5, 2, -8, 18, 3/2)
     """
     if d==None:
         d=g
-    n=len(Avector)    
+    n=len(Avector)
     if k==None:
         k=floor(sum(Avector)/(2*g-2+n))
     if not sum(Avector)==k*(2*g-2+n):
@@ -169,11 +169,11 @@ def DR_cycle(g,Avector,d=None,k=None,rpoly=False,tautout=True,basis=False):
         if tautout:
             return Tautvb_to_tautclass(v1,g,n,d)
         else:
-            return v1  
+            return v1
     else:
         if tautout:
             return Tautv_to_tautclass(v,g,n,d)
-        else:   
+        else:
             return v
 
 def interpolate(A,B):
@@ -247,12 +247,12 @@ def DR_coeff_new(G,g,n,d,Avector,k,rpoly):
     # mpoly = interpolate(mrange, mvalues)
     if rpoly:
         return mpoly*scalar_factor
-    else:  
+    else:
         return mpoly.subs(r = _sage_const_0 )*scalar_factor
 
 def mpoly_special(exp_list, h0, u, Vbasis,start,degr):
     r"""
-    Return the sum of the rational function in DR_coeff_new over the 
+    Return the sum of the rational function in DR_coeff_new over the
     affine space u + V modulo r in ZZ^n as a univariate polynomial in r.
     V is the lattice with basis Vbasis.
     Use that this sum is polynomial in r starting from r=start and the polynomial has
@@ -276,7 +276,7 @@ def mpoly_special(exp_list, h0, u, Vbasis,start,degr):
 
 def mpoly_affine_sum(P, u, Vbasis,start,degr):
     r"""
-    Return the sum of the polynomial P in variables r, d1, ..., dn over the 
+    Return the sum of the polynomial P in variables r, d1, ..., dn over the
     affine space u + V modulo r in ZZ^n as a univariate polynomial in r.
     V is the lattice with basis Vbasis.
     Use that this sum is polynomial in r starting from r=start and the polynomial has
@@ -294,7 +294,7 @@ def mpoly_affine_sum(P, u, Vbasis,start,degr):
             total+=P(m,*v)
         mvalues.append(total)
 
-    return interpolate(mrange, mvalues)  
+    return interpolate(mrange, mvalues)
 
 ############
 #
@@ -310,27 +310,27 @@ def multivariate_interpolate(f,d,n,gridwidth=_sage_const_1 ,R=None,generator=Non
 
     - ``d``        -- integer; maximal degree of output-polynomial in any of the variables
 
-    - ``gridwidth` -- integer (default: `1`); width of the grid used for interpolation   
+    - ``gridwidth` -- integer (default: `1`); width of the grid used for interpolation
 
     - ``R`         -- polynomial ring (default: `None`); expected to be polynomial ring in
       at least n variables; if None, use ring over QQ in variables z0,...,z(n-1)
 
     - ``generator` -- list (default: `None`); list of n variables in the above polynomial
       ring to be used in output; if None, use first n generators of ring
-    
+
     EXAMPLES::
 
         sage: from admcycles.double_ramification_cycle import multivariate_interpolate
         sage: from sage.modules.free_module_element import vector
         sage: def foo(x,y):
         ....:     return vector((x**2+y,2*x*y))
-        ....: 
+        ....:
         sage: multivariate_interpolate(foo,2,2)
         (z0^2 + z1, 2*z0*z1)
     """
     if R==None:
         R=PolynomialRing(QQ,'z',n)
-    if generator==None:  
+    if generator==None:
         generator=R.gens()
 
     if n==_sage_const_0 : # return constant
@@ -338,8 +338,8 @@ def multivariate_interpolate(f,d,n,gridwidth=_sage_const_1 ,R=None,generator=Non
 
     points=itertools.product(*[[j for j in range(d+_sage_const_1 )] for i in range(n)])
     # shift cube containing evaluation points in negative direction to reduce abs value of evaluation points
-    shift=floor((d+1)/QQ(2))*gridwidth 
-    result=_sage_const_0 
+    shift=floor((d+1)/QQ(2))*gridwidth
+    result=_sage_const_0
 
     for p in points:
         # compute Lagrange polynomial not vanishing exactly at gridwidth*p
@@ -353,14 +353,14 @@ def multivariate_interpolate(f,d,n,gridwidth=_sage_const_1 ,R=None,generator=Non
         if n==_sage_const_1 : # avoid problems with multiplication of polynomial with vector
             mult=lagr/value
             result+=vector((e*mult for e in f(*pval)))
-        else:  
+        else:
             result+=f(*pval)/value*lagr
-    return result  
+    return result
 
 def DRpoly(g,d,n,dplus=_sage_const_0 ,tautout=True,basis=False,ring=None,gens=None,gensout=False):
     r"""
     Return the Double ramification cycle in genus g with n markings in degree d as a
-    tautclass with polynomial coefficients. Evaluated at a point (a_1, ..., a_n) with 
+    tautclass with polynomial coefficients. Evaluated at a point (a_1, ..., a_n) with
     sum a_i = k(2g-2+n) it equals DR_cycle(g,(a_1, ..., a_n),d).
 
     The computation uses interpolation and the fact that DR is a polynomial in the a_i
@@ -368,13 +368,13 @@ def DRpoly(g,d,n,dplus=_sage_const_0 ,tautout=True,basis=False,ring=None,gens=No
 
     INPUT:
 
-    - ``dplus``  -- integer (default: `0`); if dplus>0, the interpolation is performed 
+    - ``dplus``  -- integer (default: `0`); if dplus>0, the interpolation is performed
       on a larger grid as a consistency check
 
-    - ``tautout` -- bool (default: `True`); if False, returns a polynomial-valued vector 
-      (in all generators for basis=false, in the basis of the ring for basis=true)    
+    - ``tautout` -- bool (default: `True`); if False, returns a polynomial-valued vector
+      (in all generators for basis=false, in the basis of the ring for basis=true)
 
-    - ``basis`   -- bool (default: `False`); if True, use FZ relations to give out the 
+    - ``basis`   -- bool (default: `False`); if True, use FZ relations to give out the
       DR cycle in a basis of the tautological ring
 
     - ``ring`    -- polynomial ring (default: `None`); expected to be polynomial ring in
@@ -392,10 +392,10 @@ def DRpoly(g,d,n,dplus=_sage_const_0 ,tautout=True,basis=False,ring=None,gens=No
       sage: D,(a1,a2)=DRpoly(1,1,2,gensout=True)
       sage: D.coeff_subs({a2:-a1}).simplify()
       Graph :      [1] [[1, 2]] []
-      Polynomial : 1/2*a1^2*psi_1^1 
+      Polynomial : 1/2*a1^2*psi_1^1
       <BLANKLINE>
       Graph :      [1] [[1, 2]] []
-      Polynomial : 1/2*a1^2*psi_2^1 
+      Polynomial : 1/2*a1^2*psi_2^1
       <BLANKLINE>
       Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
       Polynomial : (-1/24)*
@@ -407,7 +407,7 @@ def DRpoly(g,d,n,dplus=_sage_const_0 ,tautout=True,basis=False,ring=None,gens=No
       True
 
     TESTS::
-    
+
       sage: R.<a1,a2,a3,b1,b2,b3>=PolynomialRing(QQ,6)
       sage: D=DRpoly(1,1,3,ring=R,gens=[a1,a2,a3])
       sage: Da=deepcopy(D)
@@ -417,7 +417,7 @@ def DRpoly(g,d,n,dplus=_sage_const_0 ,tautout=True,basis=False,ring=None,gens=No
     """
     def f(*Avector):
         return DR_cycle(g,Avector,d,tautout=False,basis=basis)
-        #k=floor(QQ(sum(Avector))/(_sage_const_2 *g-_sage_const_2 +n))      
+        #k=floor(QQ(sum(Avector))/(_sage_const_2 *g-_sage_const_2 +n))
         #return vector([QQ(e) for e in DR_red(g,d,n,Avector, k, basis)])
         #return vector(DR_compute(g,d,n,Avector, k))
 
@@ -426,7 +426,7 @@ def DRpoly(g,d,n,dplus=_sage_const_0 ,tautout=True,basis=False,ring=None,gens=No
     if gens==None:
         gens= ring.gens()[0:n]
 
-    gridwidth=_sage_const_2 *g-_sage_const_2 +n 
+    gridwidth=_sage_const_2 *g-_sage_const_2 +n
     interp=multivariate_interpolate(f,_sage_const_2 *d+dplus,n,gridwidth,R=ring,generator=gens)
 
     if not tautout:
@@ -435,20 +435,20 @@ def DRpoly(g,d,n,dplus=_sage_const_0 ,tautout=True,basis=False,ring=None,gens=No
         if not basis:
             ans= Tautv_to_tautclass(interp,g,n,d)
         else:
-            ans= Tautvb_to_tautclass(interp,g,n,d) 
+            ans= Tautvb_to_tautclass(interp,g,n,d)
     if gensout:
         return (ans,gens)
     else:
-        return ans        
+        return ans
 
 
-# 
+#
 def degree_filter(polyvec,d):
-    r"""Takes a vector of polynomials in several variables and returns a vector containing the (total) 
+    r"""Takes a vector of polynomials in several variables and returns a vector containing the (total)
     degree d part of these polynomials.
-    
+
     EXAMPLES::
-    
+
         sage: from admcycles.double_ramification_cycle import degree_filter
         sage: from sage.modules.free_module_element import vector
         sage: from sage.rings.all import PolynomialRing, QQ
@@ -456,16 +456,16 @@ def degree_filter(polyvec,d):
         sage: v=vector((x+y**2+2*x*y,1+x**3+x*y))
         sage: degree_filter(v,2)
         (2*x*y + y^2, x*y)
-    
+
     """
     resultvec=deepcopy(polyvec)
     for i in range(len(polyvec)):
-        s=_sage_const_0 
+        s=_sage_const_0
         for (c,m) in polyvec[i]:
             if m.degree()==d:
                 s+=c*m
         resultvec[i]=s
-    return resultvec  
+    return resultvec
 
 
 def Hain_divisor(g,A):
@@ -491,13 +491,13 @@ def Hain_divisor(g,A):
         if l==_sage_const_0  and len(I)==_sage_const_1 :
             return -psiclass(list(I)[0],g,n)
         if l==g and len(I)==n-_sage_const_1 :
-            i_set=set(range(_sage_const_1 ,n+_sage_const_1 ))-I  
+            i_set=set(range(_sage_const_1 ,n+_sage_const_1 ))-I
             return -psiclass(list(i_set)[0],g,n)
         if (l==_sage_const_0  and len(I)==_sage_const_0 ) or (l==g and len(I)==n):
             return tautclass([])
 
-        Icomp=set(range(_sage_const_1 ,n+_sage_const_1 ))-I  
-        gra=StableGraph([l,g-l],[list(I)+[n+_sage_const_1 ],list(Icomp)+[n+_sage_const_2 ]],[(n+_sage_const_1 ,n+_sage_const_2 )]) 
+        Icomp=set(range(_sage_const_1 ,n+_sage_const_1 ))-I
+        gra=StableGraph([l,g-l],[list(I)+[n+_sage_const_1 ],list(Icomp)+[n+_sage_const_2 ]],[(n+_sage_const_1 ,n+_sage_const_2 )])
         return (_sage_const_1 / gra.automorphism_number()) * gra.to_tautclass()
 
     result=(-_sage_const_1 /_sage_const_4 )*sum([sum([(sum([A[i-_sage_const_1 ] for i in I])**_sage_const_2 )*delt(l,g,n,I) for I in Subsets(list(range(_sage_const_1 ,n+_sage_const_1 )))]) for l in range(_sage_const_0 ,g+_sage_const_1 )])
