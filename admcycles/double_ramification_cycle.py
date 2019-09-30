@@ -17,7 +17,6 @@ from sage.functions.other import floor, ceil
 from sage.misc.misc_c import prod
 from sage.rings.all import PolynomialRing, QQ, ZZ
 from sage.modules.free_module_element import vector
-from sage.matrix.constructor import matrix
 from sage.rings.polynomial.polynomial_ring import polygen
 
 ############
@@ -25,6 +24,7 @@ from sage.rings.polynomial.polynomial_ring import polygen
 # Old DR-cycle implementation
 #
 ############
+
 
 def DR_cycle_old(g, Avector, d=None, k=None, tautout=True, basis=False):
     r"""Returns the k-twisted Double ramification cycle in genus g and codimension d
@@ -176,6 +176,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False)
         else:
             return v
 
+
 def interpolate(A, B):
     r"""
     Univariate Lagrange interpolation over the rationals.
@@ -197,18 +198,9 @@ def interpolate(A, B):
         sage: parent(interpolate([], []))
         Univariate Polynomial Ring in r over Rational Field
     """
-    # TODO: just use sage interpolation (much more efficient!)
-    r = polygen(QQ, 'r')
-    l = len(A)
-    poly = r.parent().zero()
-    M = []
-    for i in range(l):
-        M.append(vector([a**i for a in A]))
-    M.append(vector(B))
-    ker = matrix(M).kernel().basis()[0]
-    for i in range(l):
-        poly += -ker[i] / ker[-1] * r**i
-    return poly
+    R = polygen(QQ, 'r').parent()
+    return R.lagrange_polynomial(zip(A, B))
+
 
 def DR_coeff_setup(G, g, n, d, Avector, k):
     gamma = G.gamma
@@ -238,6 +230,7 @@ def DR_coeff_setup(G, g, n, d, Avector, k):
 
     return exp_list, given_weights, scalar_factor
 
+
 def DR_coeff_new(G, g, n, d, Avector, k, rpoly):
     gamma = G.gamma # underlying stable graph of decstratum G
     kappa, psi = G.poly.monom[0]
@@ -252,8 +245,8 @@ def DR_coeff_new(G, g, n, d, Avector, k, rpoly):
     exp_list, given_weights, scalar_factor = DR_coeff_setup(G, g, n, d, Avector, k)
 
     deg = 2 * sum(exp_list)  # degree of polynomial in m
-    R = PolynomialRing(QQ, len(gamma.edges) + 1, 'd')
-    #P=prod([(di*(d0-di))**exp_list[i] for i,di in enumerate(R.gens()[1:])])/(d0**h0)
+    # R = PolynomialRing(QQ, len(gamma.edges) + 1, 'd')
+    # P=prod([(di*(d0-di))**exp_list[i] for i,di in enumerate(R.gens()[1:])])/(d0**h0)
     u = gamma.flow_solve(given_weights)
     Vbasis = gamma.cycle_basis()
 
@@ -265,6 +258,7 @@ def DR_coeff_new(G, g, n, d, Avector, k, rpoly):
         return mpoly * scalar_factor
     else:
         return mpoly.subs(r=0) * scalar_factor
+
 
 def mpoly_special(exp_list, h0, u, Vbasis, start, degr):
     r"""
@@ -317,6 +311,7 @@ def mpoly_affine_sum(P, u, Vbasis, start, degr):
 # DR polynomial
 #
 ############
+
 
 def multivariate_interpolate(f, d, n, gridwidth=1, R=None, generator=None):
     r"""Takes a vector/number-valued function f on n variables and interpolates it on a grid around 0.
@@ -372,6 +367,7 @@ def multivariate_interpolate(f, d, n, gridwidth=1, R=None, generator=None):
         else:
             result += f(*pval) / value * lagr
     return result
+
 
 def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, gensout=False):
     r"""
@@ -453,7 +449,7 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
         else:
             ans = Tautvb_to_tautclass(interp, g, n, d)
     if gensout:
-        return (ans,gens)
+        return (ans, gens)
     else:
         return ans
 
@@ -497,6 +493,7 @@ def Hain_divisor(g, A):
       (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1/24)
     """
     n = len(A)
+
     def delt(l, g, n, I):
         # takes genus l and subset I of markings 1,...,n and returns generalized boundary divisor Delta_{l,I}
         I = set(I)
