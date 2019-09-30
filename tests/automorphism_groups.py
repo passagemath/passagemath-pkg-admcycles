@@ -86,7 +86,9 @@ class TestAutomorphisms(unittest.TestCase):
             self.assertCorrectlyLiftsAndProjects(G)
 
     def test_automorphisms(self):
-        for G in self.random_iterator():
+        for G in self.random_iterator(add_loop_proba=0.2, add_loop_repeat=2,
+            multiply_edge_mult=2, multiply_edge_repeat=3,
+            genera_max=5, genera_repeat=2):
             self.assertOldAndNewCoincide(G)
 
 if __name__ == '__main__':
