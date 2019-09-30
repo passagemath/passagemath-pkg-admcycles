@@ -10,6 +10,7 @@ from sage.functions.other import floor
 from sage.graphs.graph import Graph
 from sage.rings.all import Integer
 from sage.arith.all import factorial
+from sage.groups.perm_gps.permgroup_named import SymmetricGroup
 
 # graphics:
 from sage.repl.rich_output.pretty_print import show
@@ -335,36 +336,264 @@ class StableGraph(object):
         else:
             return True
 
-    def _graph_automorphism_group(self, **kwds):
+    def vertex_automorphism_group(self, *args, **kwds):
         r"""
+        Return the action of the automorphism group on the vertices.
+
+        All arguments provided are forwarded to the method `automorphism_group`
+        of Sage graphs.
+
         EXAMPLES::
 
             sage: from admcycles import StableGraph
 
             sage: G = StableGraph([0], [[1, 2, 3, 4, 5, 6]], [(3, 4), (5, 6)])
-            sage: G._graph_automorphism_group()
+            sage: G.vertex_automorphism_group()
             Permutation Group with generators [()]
 
             sage: G = StableGraph([0, 0], [[1, 1, 2], [1, 1, 3]], [(2, 3)])
-            sage: G._graph_automorphism_group()
+            sage: G.vertex_automorphism_group()
             Permutation Group with generators [(0,1)]
             sage: G = StableGraph([0, 0], [[4, 1, 2], [1, 3, 4]], [(3, 2)])
-            sage: G._graph_automorphism_group()
+            sage: G.vertex_automorphism_group()
             Permutation Group with generators [(0,1)]
+
+            sage: G = StableGraph([0, 0, 0], [[1,2], [3,4], [5,6]],
+            ....:                 [(2,3),(4,5),(6,1)])
+            sage: A = G.vertex_automorphism_group()
+            sage: A
+            Permutation Group with generators [(1,2), (0,1)]
+            sage: A.cardinality()
+            6
+
+        Using extra arguments::
+
+            sage: G.vertex_automorphism_group(algorithm='sage')
+            Permutation Group with generators [(1,2), (0,1)]
+            sage: G.vertex_automorphism_group(algorithm='bliss')   # optional - bliss
+            Permutation Group with generators [(1,2), (0,1)]
         """
         G, _, _, partition = self._graph()
         return G.automorphism_group(partition=partition,
                                     edge_labels=True,
-                                    **kwds)
+                                    *args, **kwds)
 
-    def automorphism_number(self, **kwds):
+    def leg_automorphism_induce(self, g, A=None, check=True):
         r"""
-        EXAMPLE::
+        Given a leg automorphism ``g`` return its action on the vertices.
+
+        Note that there is no check that the element ``g`` is a valid automorphism.
+
+        INPUT:
+
+        - ``g`` - a permutation acting on the legs
+
+        - ``A`` - ambient permutation group for the result
+
+        - ``check`` - (default ``True``) parameter forwarded to the constructor
+          of the permutation group acting on vertices.
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+            sage: G = StableGraph([0, 0, 0, 0], [[1,8,9,16], [2,3,10,11], [4,5,12,13], [6,7,14,15]],
+            ....:                 [(1,2),(3,4),(5,6),(7,8),(9,10),(11,12),(13,14),(15,16)])
+            sage: Averts = G.vertex_automorphism_group()
+            sage: Alegs = G.leg_automorphism_group()
+            sage: g = Alegs('(1,14)(2,13)(3,4)(5,10)(6,9)(7,8)(11,12)(15,16)')
+            sage: assert G.leg_automorphism_induce(g) == Averts('(0,3)(1,2)')
+            sage: g = Alegs('(3,11)(4,12)(5,13)(6,14)')
+            sage: assert G.leg_automorphism_induce(g) == Averts('')
+            sage: g = Alegs('(1,11,13,15,9,3,5,7)(2,12,14,16,10,4,6,8)')
+            sage: assert G.leg_automorphism_induce(g) == Averts('(0,1,2,3)')
+
+        TESTS::
+
+            sage: G = StableGraph([3], [[]], [])
+            sage: S = SymmetricGroup([0])
+            sage: G.leg_automorphism_induce(S(''))
+            ()
+        """
+        if A is None:
+            A = SymmetricGroup(list(range(len(self.genera))))
+        if len(self.genera) == 1:
+            return A('')
+        p = [self.vertex(g(self.legs[u][0])) for u in range(len(self.genera))]
+        return A(p, check=check)
+
+    def vertex_automorphism_lift(self, g, A=None, check=True):
+        r"""
+        Provide a canonical lift of vertex automorphism to leg automorphism.
+
+        Note that there is no check that ``g`` defines a valid automorphism of
+        the vertices.
+
+        INPUT::
+
+        - ``g`` - permutation automorphism of the vertices
+
+        - ``A`` - an optional permutation group in which the result belongs to
+
+        - ``check`` -- (default ``True``) parameter forwarded to the constructor
+          of the permutation group
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+            sage: G = StableGraph([0, 0, 0, 0], [[1,8,9,16], [2,3,10,11], [4,5,12,13], [6,7,14,15]],
+            ....:                 [(1,2),(3,4),(5,6),(7,8),(9,10),(11,12),(13,14),(15,16)])
+            sage: Averts = G.vertex_automorphism_group()
+            sage: G.vertex_automorphism_lift(Averts(''))
+            ()
+            sage: G.vertex_automorphism_lift(Averts('(0,3)(1,2)'))
+            (1,6)(2,5)(3,4)(7,8)(9,14)(10,13)(11,12)(15,16)
+            sage: G.vertex_automorphism_lift(Averts('(0,1,2,3)'))
+            (1,3,5,7)(2,4,6,8)(9,11,13,15)(10,12,14,16)
+        """
+        p = sorted(sum(self.legs, []))
+        if A is None:
+            A = SymmetricGroup(p)
+        leg_pos = {j:i for i,j in enumerate(p)}
+
+        G, _, edge_to_legs, partition = self._graph()
+
+        # promote automorphisms of G as automorphisms of the stable graph
+        for u,v,lab in G.edges():
+            gu = g(u)
+            gv = g(v)
+
+            if u < v:
+                start = edge_to_legs[u,v]
+            else:
+                start = [(t,s) for s,t in edge_to_legs[v,u]]
+
+            if gu < gv:
+                end = edge_to_legs[gu,gv]
+            else:
+                end = [(t,s) for s,t in edge_to_legs[gv,gu]]
+
+            for (lu, lv), (glu, glv) in zip(start, end):
+                p[leg_pos[lu]] = glu
+                p[leg_pos[lv]] = glv
+
+        return A(p, check=check)
+
+    def leg_automorphism_group_vertex_stabilizer(self, *args, **kwds):
+        r"""
+        Return the group of automorphisms of this stable graph stabilizing the vertices.
+
+        All arguments are forwarded to the subgroup method of the Sage symmetric group.
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+            sage: G = StableGraph([0],[[1,2,3,4,5,6,7,8]], [(1,2),(3,4),(5,6),(7,8)])
+            sage: G.leg_automorphism_group_vertex_stabilizer()
+            Subgroup generated by [(1,2), (1,3)(2,4), (1,3,5,7)(2,4,6,8)] of (Symmetric group of order 8! as a permutation group)
+
+            sage: G = StableGraph([1,1],[[1,2],[3,4]], [(1,3),(2,4)])
+            sage: G.leg_automorphism_group_vertex_stabilizer()
+            Subgroup generated by [(1,2)(3,4)] of (Symmetric group of order 4! as a permutation group)
+        """
+        legs = sorted(sum(self.legs, []))
+        leg_pos = {j:i for i,j in enumerate(legs)}
+
+        G, _, edge_to_legs, partition = self._graph()
+
+        S = SymmetricGroup(legs)
+        gens = []
+        for u,v,lab in G.edges():
+            if lab == 1 and u != v:
+                continue
+
+            if u < v:
+                multiedge = edge_to_legs[u,v]
+            else:
+                multiedge = edge_to_legs[v,u]
+
+            if lab >= 2:
+                (lu0, lv0) = multiedge[0]
+                (lu1, lv1) = multiedge[1]
+                gens.append( S.element_class([(lu0, lu1), (lv0, lv1)], S, check=False) )
+                if lab >= 3:
+                    gens.append( S.element_class([ tuple(x for x,y in multiedge),
+                                     tuple(y for x,y in multiedge) ], S, check=False) )
+            if u == v:
+                (lu, lv) = multiedge[0]
+                gens.append( S.element_class([ (lu, lv) ], S, check=False) )
+
+        return S.subgroup(gens, *args, **kwds)
+
+    def leg_automorphism_group(self, *args, **kwds):
+        r"""
+        Return the action of the automorphism group on the legs.
+
+        The arguments provided to this function are forwarded to the
+        constructor of the subgroup of the symmetric group.
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+
+        A triangle::
+
+            sage: G = StableGraph([0, 0, 0], [[1,2], [3,4], [5,6]],
+            ....:                 [(2,3),(4,5),(6,1)])
+            sage: Alegs = G.leg_automorphism_group()
+            sage: assert Alegs.cardinality() == G.automorphism_number()
+
+        A vertex with four loops::
+
+            sage: G = StableGraph([0], [[1,2,3,4,5,6,7,8]], [(1,2),(3,4),(5,6),(7,8)])
+            sage: Alegs = G.leg_automorphism_group()
+            sage: assert Alegs.cardinality() == G.automorphism_number()
+            sage: a = Alegs.random_element()
+
+        Using extra arguments::
+
+            sage: G = StableGraph([0,0,0], [[6,1,7,8],[2,3,9,10],[4,5,11,12]],
+            ....:       [(1,2), (3,4), (5,6), (7,8), (9,10), (11,12)])
+            sage: G.leg_automorphism_group()
+            Subgroup generated by [(11,12), (9,10), (7,8), (1,2)(3,6)(4,5)(7,9)(8,10), (1,6)(2,5)(3,4)(9,11)(10,12)] of (Symmetric group of order 12! as a permutation group)
+            sage: G.leg_automorphism_group(canonicalize=False)
+            Subgroup generated by [(1,6)(2,5)(3,4)(9,11)(10,12), (1,2)(3,6)(4,5)(7,9)(8,10), (11,12), (9,10), (7,8)] of (Symmetric group of order 12! as a permutation group)
+        """
+        legs = sorted(sum(self.legs, []))
+        leg_pos = {j:i for i,j in enumerate(legs)}
+
+        G, _, edge_to_legs, partition = self._graph()
+        A = G.automorphism_group(partition=partition,
+                                    edge_labels=True)
+
+        # NOTE: this is too much generators. It is enough to move around the multiple
+        # edges in each orbit of the vertex automorphism group.
+        S = SymmetricGroup(legs)
+        gens = []
+        for g in self.vertex_automorphism_group().gens():
+            gens.append(self.vertex_automorphism_lift(g, S))
+        for g in self.leg_automorphism_group_vertex_stabilizer().gens():
+            gens.append(g)
+
+        return S.subgroup(gens, *args, **kwds)
+
+    def automorphism_number(self):
+        r"""
+        Return the size of the automorphism group (acting on legs).
+
+        EXAMPLES::
 
             sage: from admcycles import StableGraph
             sage: G = StableGraph([0, 2], [[1, 2, 4], [3, 5]], [(4, 5)])
             sage: G.automorphism_number()
             1
+
+            sage: G = StableGraph([0, 0, 0], [[1,2,7,8], [3,4,9,10], [5,6,11,12]],
+            ....:                 [(2,3),(4,5),(6,1),(8,9),(10,11),(12,7)])
+            sage: G.automorphism_number()
+            48
+            sage: G.leg_automorphism_group().cardinality()
+            48
+
             sage: G = StableGraph([0, 0], [[1, 1, 2], [1, 1, 3]], [(2, 3)])
             sage: G.automorphism_number()
             Traceback (most recent call last):
@@ -372,7 +601,7 @@ class StableGraph(object):
             NotImplementedError: automorphism_number not valid for repeated marking
         """
         G, _, _, _ = self._graph()
-        aut = self._graph_automorphism_group().cardinality()
+        aut = self.vertex_automorphism_group().cardinality()
 
         # edge automorphism
         for i,j,lab in G.edges():
@@ -1125,7 +1354,7 @@ class StableGraph(object):
             sage: C = G.cycle_space()
             sage: G.flow_divergence(flow + C.random_element()) == div
             True
-        
+
             sage: G = StableGraph([0,0,0], [[1],[2,3],[4]], [(1,2),(3,4)])
             sage: G.flow_solve((-1, 0, 1))
             (-1, -1)
