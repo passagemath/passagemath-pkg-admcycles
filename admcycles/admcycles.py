@@ -2609,15 +2609,14 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
     # NEW: omit pullback to irreducible boundary, since this leads to computing FZ-relations on spaces with many markings
     A=pullback_matrix(g,N,_sage_const_3 *g-_sage_const_3 +N-r,irrbdry=False)
 
-    irrpullback=False
-    irrbd=stgraph([g-_sage_const_1 ],[list(range(_sage_const_1 ,N+_sage_const_3 ))],[(N+_sage_const_1 ,N+_sage_const_2 )])
-    if (g>=_sage_const_1 ) and (A.rank()<ngens or redundancy):
-      irrpullback=True
-      A=block_matrix([[A],[pullback_matrix(g,N,_sage_const_3 *g-_sage_const_3 +N-r,bdry=irrbd )]],subdivide=False)
+    irrpullback = False
+    if g >= 1 and (A.rank() < ngens or redundancy):
+      irrpullback = True
+      irrbd = stgraph([g-1], [list(range(1 ,N+3))], [(N+1, N+2)])
+      A = block_matrix([[A], [pullback_matrix(g, N, 3*g - 3 + N - r, bdry=irrbd)]], subdivide=False)
 
-    
     kpinters=False
-    if A.rank()<ngens or redundancy:
+    if A.rank() < ngens or redundancy:
       # pullback to boundary not injective, try to throw in intersection numbers with kappa-psi-polynomials of complementary degree as well
       kpinters=True
       (B,kppolynomials)=kpintersection_matrix(g,N,_sage_const_3 *g-_sage_const_3 +N-r)
