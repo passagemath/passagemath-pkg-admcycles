@@ -26,8 +26,6 @@ from sage.rings.polynomial.polynomial_ring import polygen
 #
 ############
 
-# returns the Pixton cycle on genus g, with n markings with respect to the partition Avector of k*(2g-2+n)
-# in the notation of the [JPPZ]-paper, this is P_g^{d,k}(Avector)
 def DR_cycle_old(g, Avector, d=None, k=None, tautout=True, basis=False):
     r"""Returns the k-twisted Double ramification cycle in genus g and codimension d
     for the partition Avector of k*(2g-2+n).
@@ -98,7 +96,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False)
     EXAMPLES::
 
       sage: from admcycles import DR_cycle, DR_cycle_old
-      sage: DR_cycle(1,(2,3,-5))
+      sage: DR_cycle(1, (2, 3, -5))
       Graph :      [1] [[1, 2, 3]] []
       Polynomial : 2*psi_1^1
       <BLANKLINE>
@@ -120,7 +118,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False)
       Graph :      [0] [[5, 6, 1, 2, 3]] [(5, 6)]
       Polynomial : (-1/24)*
       sage: D = DR_cycle(1, (1, 3, -4), d=2)
-      sage: D2 = DR_cycle_old(1,(1, 3, -4), d=2)  # long time
+      sage: D2 = DR_cycle_old(1, (1, 3, -4), d=2)  # long time
       sage: D.toTautvect() == D2.toTautvect()     # long time
       True
       sage: D.is_zero() # Clader-Janda: P_g^{d,k}(Avector)=0 for d>g
@@ -407,7 +405,7 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
     EXAMPLES::
 
       sage: from admcycles import DRpoly, DR_cycle, psiclass
-      sage: D, (a1,a2) = DRpoly(1,1,2,gensout=True)
+      sage: D, (a1, a2) = DRpoly(1, 1, 2, gensout=True)
       sage: D.coeff_subs({a2:-a1}).simplify()
       Graph :      [1] [[1, 2]] []
       Polynomial : 1/2*a1^2*psi_1^1
@@ -460,7 +458,6 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
         return ans
 
 
-#
 def degree_filter(polyvec, d):
     r"""Takes a vector of polynomials in several variables and returns a vector containing the (total)
     degree d part of these polynomials.
@@ -468,9 +465,9 @@ def degree_filter(polyvec, d):
     EXAMPLES::
 
         sage: from admcycles.double_ramification_cycle import degree_filter
-        sage: R.<x,y> = PolynomialRing(QQ,2)
+        sage: R.<x,y> = PolynomialRing(QQ, 2)
         sage: v = vector((x+y**2+2*x*y,1+x**3+x*y))
-        sage: degree_filter(v,2)
+        sage: degree_filter(v, 2)
         (2*x*y + y^2, x*y)
     """
     resultvec = deepcopy(polyvec)
@@ -492,7 +489,7 @@ def Hain_divisor(g, A):
 
       sage: from admcycles import *
 
-      sage: R = PolynomialRing(QQ,'z',3)
+      sage: R = PolynomialRing(QQ, 'z', 3)
       sage: z0, z1, z2 = R.gens()
       sage: u = Hain_divisor(2, (z0, z1, z2))
       sage: g = DRpoly(2, 1, 3, ring=R, gens=[z0, z1, z2]) #u,g should agree inside compact type
