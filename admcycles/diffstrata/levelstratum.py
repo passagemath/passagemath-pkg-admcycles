@@ -517,6 +517,9 @@ class GeneralisedStratum(SageObject):
         Note that this will be a one element list "most of the time", but
         it can happen that this is not irreducible:
 
+        This implementation is not dependent on the order (!) (we look in top and
+        bottom degenerations...)
+
         Args:
             bic_list (list): list of indices of bics
         
@@ -532,7 +535,7 @@ class GeneralisedStratum(SageObject):
 
             Note that the profile can be empty or reducible:
 
-            sage: X.lookup((2,7))
+            sage: X.lookup((1,2))
             []
             sage: X.lookup((7,2))
             [EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1, 2], [3, 4], [5, 6, 7]],[(2, 4), (1, 7), (3, 6)],{1: 0, 2: 0, 3: 2, 4: -2, 5: 4, 6: -4, 7: -2},[0, -1, -2],True),dmp={5: (0, 0)},dlevels={0: 0, -2: -2, -1: -1}),

@@ -178,7 +178,10 @@ def clutch(top, bottom, clutch_dict, emb_dict_top, emb_dict_bot, adddata=False):
     )
 
     # TODO: Check for R-GRC first!
-    if not LG.is_legal():
+    if not LG.is_legal(quiet=True):
+        # This should not happen if R-GRC is checked!
+        # temporarily remove to not mess up tests ;)
+        # print("Illegal clutch attempted: %r, %r" % (top,bottom))
         return None
 
     ELG = admcycles.diffstrata.levelstratum.EmbeddedLevelGraph(LG, newdmp, newdlevels)
