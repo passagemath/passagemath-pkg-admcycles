@@ -120,8 +120,8 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False)
       Graph :      [0] [[5, 6, 1, 2, 3]] [(5, 6)]
       Polynomial : (-1/24)*
       sage: D = DR_cycle(1, (1, 3, -4), d=2)
-      sage: D2 = DR_cycle_old(1,(1, 3, -4), d=2)
-      sage: D.toTautvect() == D2.toTautvect()
+      sage: D2 = DR_cycle_old(1,(1, 3, -4), d=2)  # long time
+      sage: D.toTautvect() == D2.toTautvect()     # long time
       True
       sage: D.is_zero() # Clader-Janda: P_g^{d,k}(Avector)=0 for d>g
       True
@@ -132,25 +132,26 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False)
     TESTS::
 
       sage: from admcycles import DR_cycle, DR_cycle_old
-      sage: D = DR_cycle(2, (3, 4, -2), k=1)
-      sage: D2 = DR_cycle_old(2, (3, 4, -2), k=1)
-      sage: D.toTautvect() == D2.toTautvect()
+      sage: D = DR_cycle(2, (3, 4, -2), k=1)       # long time
+      sage: D2 = DR_cycle_old(2, (3, 4, -2), k=1)  # long time
+      sage: D.toTautvect() == D2.toTautvect()      # long time
       True
-      sage: D = DR_cycle(2, (1, 4, 5),k=2)
-      sage: D2 = DR_cycle_old(2, (1, 4, 5),k=2)
-      sage: D.toTautvect() == D2.toTautvect()
+      sage: D = DR_cycle(2, (1, 4, 5), k=2)        # long time
+      sage: D2 = DR_cycle_old(2, (1, 4, 5), k=2)   # long time
+      sage: D.toTautvect() == D2.toTautvect()      # long time
       True
-      sage: D = DR_cycle(3,(2,4),k=1)
-      sage: D2 = DR_cycle_old(3,(2,4),k=1)
-      sage: D.toTautvect() == D2.toTautvect()
+      sage: D = DR_cycle(3, (2,4), k=1)            # long time
+      sage: D2 = DR_cycle_old(3, (2,4), k=1)       # long time
+      sage: D.toTautvect() == D2.toTautvect()      # long time
       True
+
       sage: D = DR_cycle(2, (3,),tautout=False); D
       (0, 1/8, -9/4, 81/8, 1/4, -9/4, -1/8, 1/8, 1/4, -1/8, 1/48, 1/240, -3/16, -41/240, 1/48, 1/48, 1/1152)
-      sage: D2=DR_cycle_old(2, (3,),tautout=False); D2
+      sage: D2=DR_cycle_old(2, (3,), tautout=False); D2
       (0, 1/8, -9/4, 81/8, 1/4, -9/4, -1/8, 1/8, 1/4, -1/8, 1/48, 1/240, -3/16, -41/240, 1/48, 1/48, 1/1152)
-      sage: D3 = DR_cycle(2, (3,),tautout=False,basis=True); D3
+      sage: D3 = DR_cycle(2, (3,), tautout=False, basis=True); D3
       (-5, 2, -8, 18, 3/2)
-      sage: D4 = DR_cycle_old(2, (3,),tautout=False,basis=True); D4
+      sage: D4 = DR_cycle_old(2, (3,), tautout=False, basis=True); D4
       (-5, 2, -8, 18, 3/2)
     """
     if d is None:
@@ -494,8 +495,8 @@ def Hain_divisor(g, A):
       sage: R = PolynomialRing(QQ,'z',3)
       sage: z0, z1, z2 = R.gens()
       sage: u = Hain_divisor(2, (z0, z1, z2))
-      sage: g = DRpoly(2, 1, 3, ring=R, gens=[z0, z1, z2]) #u,g should agree inside compact type # long time
-      sage: (u.toTautvect() - g.toTautvect()).subs({z0: -z1-z2}) # long time
+      sage: g = DRpoly(2, 1, 3, ring=R, gens=[z0, z1, z2]) #u,g should agree inside compact type
+      sage: (u.toTautvect() - g.toTautvect()).subs({z0: -z1-z2})
       (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1/24)
     """
     n = len(A)
