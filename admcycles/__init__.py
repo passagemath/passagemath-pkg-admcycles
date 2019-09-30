@@ -7,6 +7,7 @@ from .admcycles import (reset_g_n,
         sepbdiv, irrbdiv,
         list_tautgens, tautgens, stgraph, generating_indices,
         list_strata,
-        HurData, Hain_divisor, 
-        Hidentify, DR_cycle, Biell, Hyperell, DRpoly, save_FZrels, load_FZrels, old_load_FZrels)
+        HurData, 
+        Hidentify, Biell, Hyperell, save_FZrels, load_FZrels, old_load_FZrels)
 
+from .double_ramification_cycle import (Hain_divisor, DR_cycle, DR_cycle_old, DRpoly)
