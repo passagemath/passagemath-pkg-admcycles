@@ -1,4 +1,5 @@
 from copy import deepcopy
+from collections import defaultdict
 
 from sage.misc.misc_c import prod
 
@@ -7,6 +8,7 @@ from sage.rings.integer_ring import ZZ
 from sage.modules.free_module import FreeModule
 from sage.functions.other import floor
 from sage.graphs.graph import Graph
+from sage.rings.all import Integer
 from sage.arith.all import factorial
 
 # graphics:
@@ -21,8 +23,13 @@ class StableGraph(object):
     r"""
     Stable graph.
 
-    A stable graph is represented by a list of genera of its vertices,
-    a list of legs at each vertex and a list of pairs of legs forming edges.
+    A stable graph is a graph (with allowed loops and multiple edges) that
+    has "genus" and "marking" decorations at its vertices. It is represented
+    as a list of genera of its vertices, a list of legs at each vertex and a
+    list of pairs of legs forming edges.
+
+    The markings (the legs that are not part of edges) are allowed to have
+    repetitions.
 
     EXAMPLES:
 
@@ -33,6 +40,11 @@ class StableGraph(object):
         sage: StableGraph([3,5], [[1,3,5],[2]], [(1,2),(3,5)])
         [3, 5] [[1, 3, 5], [2]] [(1, 2), (3, 5)]
 
+    The markings can have repetitions::
+
+         sage: StableGraph([1,0], [[1,2], [3,2]], [(1,3)])
+         [1, 0] [[1, 2], [3, 2]] [(1, 3)]
+
     It is also possible to create graphs which are not neccesarily stable::
 
         sage: StableGraph([1,0], [[1], [2,3]], [(1,2)])
@@ -40,26 +52,69 @@ class StableGraph(object):
 
         sage: StableGraph([0], [[1]], [])
         [0] [[1]] []
+
+    If the input is invalid a ``ValueError`` is raised::
+
+        sage: StableGraph([0, 0], [[1], [2], [3]], [])
+        Traceback (most recent call last):
+        ...
+        ValueError: genera and legs must have the same length
+
+        sage: StableGraph([0, 'hello'], [[1], [2]], [(1,2)])
+        Traceback (most recent call last):
+        ...
+        ValueError: genera must be a list of non-negative integers
+
+        sage: StableGraph([0, 0], [[1,2], [3]], [(3,4)])
+        Traceback (most recent call last):
+        ...
+        ValueError: the edge (3, 4) uses invalid legs
+
+        sage: StableGraph([0, 0], [[2,3], [2]], [(2,3)])
+        Traceback (most recent call last):
+        ...
+        ValueError: the edge (2, 3) uses invalid legs
     """
-    def __init__(self, genera, legs, edges):
+    def __init__(self, genera, legs, edges, check=True):
         """
         INPUT:
 
         - ``genera`` -- (list) List of genera of the vertices of length m.
 
         - ``legs`` -- (list) List of length m, where ith entry is list of legs
-          attached to vertex i. By convention, legs are unique positive integers.
+          attached to vertex i.
 
         - ``edges`` -- (list) List of edges of the graph. Each edge is a 2-tuple of legs.
         """
-        if not isinstance(genera, (tuple, list)) or \
-           not isinstance(legs, (tuple, list)) or \
-           not isinstance(edges, (tuple, list)):
-               raise TypeError('genera, legs, edges must be lists')
-        if len(genera) != len(legs):
-            raise ValueError('genera and legs must have the same length')
+        if check:
+            if not isinstance(genera, list) or \
+               not isinstance(legs, list) or \
+               not isinstance(edges, list):
+                   raise TypeError('genera, legs, edges must be lists')
 
-        self.genera = list(map(ZZ, genera))
+            if len(genera) != len(legs):
+                raise ValueError('genera and legs must have the same length')
+
+            if not all(isinstance(g, (int, Integer)) and g >= 0 for g in genera):
+                raise ValueError("genera must be a list of non-negative integers")
+
+            mlegs = defaultdict(int)
+            for v,l in enumerate(legs):
+                if not isinstance(l, list):
+                    raise ValueError("legs must be a list of lists")
+                for i in l:
+                    if not isinstance(i, (int, Integer)) or i <= 0:
+                        raise ValueError("legs must be positive integers")
+                    mlegs[i] += 1
+
+            half_edges = []
+            for e in edges:
+                if not isinstance(e, tuple) or len(e) != 2:
+                    raise ValueError("invalid edge {}".format(e))
+                if mlegs.get(e[0], 0) != 1 or mlegs.get(e[1], 0) != 1:
+                    raise ValueError("the edge {} uses invalid legs".format(e))
+
+        self.genera = genera
         self.legs = legs
         self.edges = edges
         self.maxleg = max([max(j+[0]) for j in self.legs]) #highest leg-label that occurs
@@ -153,8 +208,8 @@ class StableGraph(object):
 
             sage: from admcycles import StableGraph
             sage: G = StableGraph([3,5], [[1,3,5,4],[2]],  [(1,2),(3,5)])
-            sage: G.relabel({0:1, 1:0}, {1:3, 2:5, 3:7, 4:9, 5: 5})
-            [5, 3] [[5], [3, 7, 5, 9]] [(3, 5), (7, 5)]
+            sage: G.relabel({0:1, 1:0}, {1:3, 2:5, 3:7, 4:9, 5:15})
+            [5, 3] [[5], [3, 7, 15, 9]] [(3, 5), (7, 15)]
         """
         m = len(self.genera)
         genera = [None] * m
@@ -187,11 +242,23 @@ class StableGraph(object):
             sage: G1.is_isomorphic(G2) and G1.is_isomorphic(G3)
             True
 
-        Graphs with distinct legs are not isomorphic::
+        Graphs with distinct markings are not isomorphic::
 
             sage: G4 = StableGraph([3,5], [[1,3,5,4],[2]],  [(1,2),(3,4)])
             sage: G1.is_isomorphic(G4) or G2.is_isomorphic(G4) or G3.is_isomorphic(G4)
             False
+
+        Graph with marking multiplicities::
+
+            sage: H1 = StableGraph([0], [[1,1]], [])
+            sage: H2 = StableGraph([0], [[1,1]], [])
+            sage: H1.is_isomorphic(H2)
+            True
+
+            sage: H3 = StableGraph([0,0], [[1,2,4],[1,3]], [(2,3)])
+            sage: H4 = StableGraph([0,0], [[1,2],[1,3,4]], [(2,3)])
+            sage: H3.is_isomorphic(H4)
+            True
 
         TESTS::
 
@@ -277,6 +344,13 @@ class StableGraph(object):
             sage: G = StableGraph([0], [[1, 2, 3, 4, 5, 6]], [(3, 4), (5, 6)])
             sage: G._graph_automorphism_group()
             Permutation Group with generators [()]
+
+            sage: G = StableGraph([0, 0], [[1, 1, 2], [1, 1, 3]], [(2, 3)])
+            sage: G._graph_automorphism_group()
+            Permutation Group with generators [(0,1)]
+            sage: G = StableGraph([0, 0], [[4, 1, 2], [1, 3, 4]], [(3, 2)])
+            sage: G._graph_automorphism_group()
+            Permutation Group with generators [(0,1)]
         """
         G, _, _, partition = self._graph()
         return G.automorphism_group(partition=partition,
@@ -291,13 +365,26 @@ class StableGraph(object):
             sage: G = StableGraph([0, 2], [[1, 2, 4], [3, 5]], [(4, 5)])
             sage: G.automorphism_number()
             1
+            sage: G = StableGraph([0, 0], [[1, 1, 2], [1, 1, 3]], [(2, 3)])
+            sage: G.automorphism_number()
+            Traceback (most recent call last):
+            ...
+            NotImplementedError: automorphism_number not valid for repeated marking
         """
         G, _, _, _ = self._graph()
         aut = self._graph_automorphism_group().cardinality()
+
+        # edge automorphism
         for i,j,lab in G.edges():
             aut *= factorial(lab)
             if i == j:
                 aut *= 2**lab
+
+        # explicitly forbid marking multiplicity
+        markings = self.list_markings()
+        if len(markings) != len(set(markings)):
+            raise NotImplementedError("automorphism_number not valid for repeated marking")
+
         return aut
 
     def g(self):

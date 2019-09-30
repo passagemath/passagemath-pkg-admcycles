@@ -6,7 +6,7 @@ from sage.misc.cachefunc import cached_function
 import itertools
 from copy import copy, deepcopy
 
-from sage.rings.all import Integer, Rational, RealNumber, PolynomialRing, QQ
+from sage.rings.all import Integer, Rational, RealNumber, PolynomialRing, QQ, ZZ
 from sage.groups.perm_gps.permgroup import PermutationGroup
 from sage.matrix.constructor import matrix
 from sage.matrix.special import block_matrix
@@ -2407,7 +2407,7 @@ def Graphtodecstratum(G):
         break
     # now i is the index of the first nonzero entry in column j
     if G.M[_sage_const_0 ,j] != _sage_const_0 :  # this is a marking
-      legs[i-_sage_const_1 ].append(G.M[_sage_const_0 ,j])
+      legs[i-_sage_const_1 ].append(ZZ(G.M[_sage_const_0 ,j]))
       if G.M[i,j].degree()>=_sage_const_1 :
         psi[G.M[_sage_const_0 ,j]]=G.M[i,j][1]
         
@@ -2609,15 +2609,14 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
     # NEW: omit pullback to irreducible boundary, since this leads to computing FZ-relations on spaces with many markings
     A=pullback_matrix(g,N,_sage_const_3 *g-_sage_const_3 +N-r,irrbdry=False)
 
-    irrpullback=False
-    irrbd=stgraph([g-_sage_const_1 ],[list(range(_sage_const_1 ,N+_sage_const_3 ))],[(N+_sage_const_1 ,N+_sage_const_2 )])
-    if (g>=_sage_const_1 ) and (A.rank()<ngens or redundancy):
-      irrpullback=True
-      A=block_matrix([[A],[pullback_matrix(g,N,_sage_const_3 *g-_sage_const_3 +N-r,bdry=irrbd )]],subdivide=False)
+    irrpullback = False
+    if g >= 1 and (A.rank() < ngens or redundancy):
+      irrpullback = True
+      irrbd = stgraph([g-1], [list(range(1 ,N+3))], [(N+1, N+2)])
+      A = block_matrix([[A], [pullback_matrix(g, N, 3*g - 3 + N - r, bdry=irrbd)]], subdivide=False)
 
-    
     kpinters=False
-    if A.rank()<ngens or redundancy:
+    if A.rank() < ngens or redundancy:
       # pullback to boundary not injective, try to throw in intersection numbers with kappa-psi-polynomials of complementary degree as well
       kpinters=True
       (B,kppolynomials)=kpintersection_matrix(g,N,_sage_const_3 *g-_sage_const_3 +N-r)
