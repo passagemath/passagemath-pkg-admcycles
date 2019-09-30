@@ -302,12 +302,32 @@ def mpoly_affine_sum(P, u, Vbasis,start,degr):
 #
 ############
 
-# takes a vector/number-valued function f on n variables and returns the unique linear combination of monomial terms v_A X^A 
-# [where v_A are vector-coefficients, A=(a1, ..., an) and max a_j <=d ] agreeing with f on the grid gridwidth*({0,1,...,d}^n)
-# using brute-force Lagrangian interpolation 
-# if R is given, it is supposed to be a polynomial ring in at least n variables
-# with generator a collection of n variables in R can also be specified that should be used
 def multivariate_interpolate(f,d,n,gridwidth=_sage_const_1 ,R=None,generator=None):
+    r"""Takes a vector/number-valued function f on n variables and interpolates it on a grid around 0.
+    Returns a vector with entries in a polynomial ring.
+
+    INPUT:
+
+    - ``d``        -- integer; maximal degree of output-polynomial in any of the variables
+
+    - ``gridwidth` -- integer (default: `1`); width of the grid used for interpolation   
+
+    - ``R`         -- polynomial ring (default: `None`); expected to be polynomial ring in
+      at least n variables; if None, use ring over QQ in variables z0,...,z(n-1)
+
+    - ``generator` -- list (default: `None`); list of n variables in the above polynomial
+      ring to be used in output; if None, use first n generators of ring
+    
+    EXAMPLES::
+
+        sage: from admcycles.double_ramification_cycle import multivariate_interpolate
+        sage: from sage.modules.free_module_element import vector
+        sage: def foo(x,y):
+        ....:     return vector((x**2+y,2*x*y))
+        ....: 
+        sage: multivariate_interpolate(foo,2,2)
+        (z0^2 + z1, 2*z0*z1)
+    """
     if R==None:
         R=PolynomialRing(QQ,'z',n)
     if generator==None:  
@@ -337,18 +357,6 @@ def multivariate_interpolate(f,d,n,gridwidth=_sage_const_1 ,R=None,generator=Non
             result+=f(*pval)/value*lagr
     return result  
 
-# returns a tautclass with polynomial-valued coefficients, which evaluated at a point (d_1, ..., d_n) with sum d_i = k(2g-2) gives 
-# DR_compute(g,d,n,(d_1, ..., d_n), k)
-# this uses that the latter is a polynomial in the d_i of degree 2g
-# if basis=true is set, the program will use FZ relations to give out the DR cycle in a basis of the tautological ring (the vector v1 will have fewer entries), possibly speeding up computations
-# if tautout=false, it returns a polynomial-valued vector (in all generators for basis=false, in the basis of the ring for basis=true)
-# so the function DRpoly returns a polynomial-valued vector which evaluated at a point (d_1, ..., d_n) returns Tautvecttobasis( DR_compute(g,d,n,(d_1, ..., d_n), k) , g,n,d)
-# dplus can be used as a consistency check: the program uses more points to fit DR_compute to a degree 2g+dplus polynomial
-# if result is the same, we have consistency
-#
-# Use the functions Tautv_to_tautclass(v,g,n,d) [basis=false] and Tautvb_to_tautclass(v,g,n,d) to convert values of the polynomial back to tautclasses
-# if ring is given, it is supposed to be a polynomial ring in at least n variables
-# with gens a collection of n variables in R can also be specified that should be used
 def DRpoly(g,d,n,dplus=_sage_const_0 ,tautout=True,basis=False,ring=None,gens=None,gensout=False):
     r"""
     Return the Double ramification cycle in genus g with n markings in degree d as a
@@ -399,6 +407,7 @@ def DRpoly(g,d,n,dplus=_sage_const_0 ,tautout=True,basis=False,ring=None,gens=No
       True
 
     TESTS::
+    
       sage: R.<a1,a2,a3,b1,b2,b3>=PolynomialRing(QQ,6)
       sage: D=DRpoly(1,1,3,ring=R,gens=[a1,a2,a3])
       sage: Da=deepcopy(D)
@@ -432,21 +441,23 @@ def DRpoly(g,d,n,dplus=_sage_const_0 ,tautout=True,basis=False,ring=None,gens=No
     else:
         return ans        
 
-#def DR_red(g,d,n,Avector, k, basis=False):
-#  vec = DR.DR_compute(g,d,n,Avector,k)
-#  v1=vector([QQ(a) for a in DR.convert_vector_to_monomial_basis(vec,g,d,tuple(range(_sage_const_1 ,n+_sage_const_1 )),DR.MODULI_ST)])
 
-#  if basis:
-#    v1 = Tautvecttobasis(v1,g,n,d)
-
-#  return v1
-
-#  rels = FZ_rels(g,d,tuple(range(1,n+1)),moduli_type)
-#  vec2 = reduce_with_rels(rels,vec)
-#  return vec2
-
-# takes a vector of polynomials in several variables and returns a vector containing the (total) degree d part of these polynomials
+# 
 def degree_filter(polyvec,d):
+    r"""Takes a vector of polynomials in several variables and returns a vector containing the (total) 
+    degree d part of these polynomials.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.double_ramification_cycle import degree_filter
+        sage: from sage.modules.free_module_element import vector
+        sage: from sage.rings.all import PolynomialRing, QQ
+        sage: R.<x,y>=PolynomialRing(QQ,2)
+        sage: v=vector((x+y**2+2*x*y,1+x**3+x*y))
+        sage: degree_filter(v,2)
+        (2*x*y + y^2, x*y)
+    
+    """
     resultvec=deepcopy(polyvec)
     for i in range(len(polyvec)):
         s=_sage_const_0 
