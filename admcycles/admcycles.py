@@ -4185,6 +4185,16 @@ def Hdb_lookup(g,dat,markings):
 #
 ############
 
+def fundclass(g,n):
+  r"""
+  Return the fundamental class of \Mbar_g,n.
+  """
+  if not all(isinstance(i, (int, Integer)) and i >= 0 for i in (g,n)):
+    raise ValueError("g,n must be non-negative integers")  
+  if 2*g-2+n <= 0:
+    raise ValueError("g,n must satisfy 2g-2+n>0")
+  return trivgraph(g,n).to_tautclass()
+
 # returns a list of generators of R^r(\bar M_{g,n}) as tautclasses in the order of Pixton's program
 # if decst=True, returns generators as decstrata, else as tautclasses
 def tautgens(g,n,r,decst=False):

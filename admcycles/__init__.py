@@ -7,7 +7,7 @@ from .stable_graph import StableGraph
 
 from .admcycles import (reset_g_n, 
         psiclass, kappaclass, lambdaclass,
-        sepbdiv, irrbdiv,
+        sepbdiv, irrbdiv, fundclass,
         list_tautgens, tautgens, stgraph, generating_indices,
         list_strata,
         HurData, 
