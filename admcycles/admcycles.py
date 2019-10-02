@@ -4136,7 +4136,7 @@ def old_load_FZrels():
     for k, cache in dumpdic.items():
         if k[0]=='generating_indices':
             generating_indices.set_cache(cache, *(k[1]))
-        if k[1]=='genstobasis':
+        if k[0]=='genstobasis':
             genstobasis.set_cache(cache, *(k[1]))
     pkl_file.close()
     
