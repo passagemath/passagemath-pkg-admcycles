@@ -796,7 +796,7 @@ class Stratum(SageObject):
         If codim is ommitted, check the entire stratum.
         """
         return_value = True
-        if codim == None:
+        if codim is None:
             codims = range(self.dim())
         else:
             codims = [codim]

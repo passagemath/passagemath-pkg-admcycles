@@ -601,6 +601,88 @@ class GeneralisedStratum(SageObject):
         # we might have picked up isomorphic guys (e.g. v-graph)
         return admcycles.diffstrata.bic.isom_rep(graph_list)
 
+    #########################################################
+    #### Checks
+    #########################################################
+
+    def check_dims(self,codim=None,quiet=False):
+        """
+        Check if, for each non-horizontal level graph of codimension codim the dimensions of the levels add up to the dimension of the level graph (dim of stratum - codim).
+
+        If codim is ommitted, check the entire stratum.
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((1,1))])
+            sage: X.check_dims()
+            Codimension 0 Graph 0: Level sums ok!
+            Codimension 1 Graph 0: Level sums ok!
+            Codimension 1 Graph 1: Level sums ok!
+            Codimension 1 Graph 2: Level sums ok!
+            Codimension 1 Graph 3: Level sums ok!
+            Codimension 2 Graph 0: Level sums ok!
+            Codimension 2 Graph 1: Level sums ok!
+            Codimension 2 Graph 2: Level sums ok!
+            Codimension 2 Graph 3: Level sums ok!
+            Codimension 3 Graph 0: Level sums ok!
+            True
+
+            sage: X=GeneralisedStratum([Signature((4,))])
+            sage: X.check_dims(quiet=True)
+            True
+
+            sage: X=GeneralisedStratum([Signature((10,0,-10))])
+            sage: X.check_dims()
+            Codimension 0 Graph 0: Level sums ok!
+            Codimension 1 Graph 0: Level sums ok!
+            Codimension 1 Graph 1: Level sums ok!
+            Codimension 1 Graph 2: Level sums ok!
+            Codimension 1 Graph 3: Level sums ok!
+            Codimension 1 Graph 4: Level sums ok!
+            Codimension 1 Graph 5: Level sums ok!
+            Codimension 1 Graph 6: Level sums ok!
+            Codimension 1 Graph 7: Level sums ok!
+            Codimension 1 Graph 8: Level sums ok!
+            Codimension 1 Graph 9: Level sums ok!
+            Codimension 1 Graph 10: Level sums ok!
+            Codimension 1 Graph 11: Level sums ok!
+            True
+
+            sage: X=GeneralisedStratum([Signature((2,2,-2))])
+            sage: X.check_dims(quiet=True)  # long time (3 seconds)
+            True
+        """
+        return_value = True
+        if codim is None:
+            codims = range(self.dim())
+        else:
+            codims = [codim]
+        for c in codims:
+            for i,emb_g in enumerate(self.all_graphs[c]):
+                g = emb_g.LG
+                dimsum = 0
+                if not quiet:
+                    print("Codimension", c, "Graph", repr(i) + ":", end=" ")
+                for l in range(g.numberoflevels()):
+                    L = g.stratum_from_level(l)
+                    if L.dim() == -1:
+                        if quiet:
+                            print("Codimension", c, "Graph", repr(i) + ":", end=" ")
+                        print("Error: Level", l, "is of dimension -1!")
+                        return_value = False
+                    dimsum += L.dim()
+                if dimsum != self.dim() - c:
+                    if quiet:
+                        print("Codimension", c, "Graph", repr(i) + ":", end=" ")
+                    print("Error: Level dimensions add up to", dimsum, "not", self.dim() - c, "!")
+                    return_value = False
+                else:
+                    if not quiet:
+                        print("Level sums ok!")
+        return return_value
+
+
 #################################################################
 #################################################################
 #################################################################
