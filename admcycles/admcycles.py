@@ -2913,7 +2913,17 @@ class prodtautclass:
   
   def __mul__(self,other):
     return self.__rmul__(other)    
-      
+  
+  def __imul__(self,other): 
+    if isinstance(other,prodtautclass):
+      self.terms=(self.__rmul__(other)).terms
+      return self
+    #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
+    else:
+      for t in self.terms:
+        t[0]*=other 
+      return self  
+    
   def __rmul__(self,other): 
     if isinstance(other,prodtautclass):
       # multiply the decstratums on each vertex together separately

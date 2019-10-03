@@ -1198,7 +1198,9 @@ class StableGraph(object):
                         kappav=[kappa[w] for w in v1preim[v]]
                         psiv={graphpartition[v][2][l] : psi[l] for l in graphpartition[v][2] if l in psi}
                         decstratlist.append(decstratum(graphpartition[v][0],kappa=kappav,psi=psiv))
-                    result+=(coeff*prodtautclass(self,[decstratlist]))
+                    tempresu=prodtautclass(self,[decstratlist])
+                    tempresu*=coeff
+                    result+=tempresu
             return result
 
     def to_tautclass(self):
