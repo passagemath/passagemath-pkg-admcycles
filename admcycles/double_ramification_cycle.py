@@ -469,7 +469,9 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
       sage: Da = deepcopy(D)
       sage: Db = deepcopy(D).coeff_subs({a1:b1, a2:b2, a3:b3})
       sage: Dab = deepcopy(D).coeff_subs({a1:a1+b1, a2:a2+b2, a3:a3+b3})
-      sage: diff = Da*Db - Da*Dab    # later: insert doctest checking this is zero restricted to compact type
+      sage: diff = Da*Db - Da*Dab    # this should vanish in compact type by [Holmes-Pixton-Schmitt]
+      sage: diff.toTautbasis(moduli='ct')
+      (0)
     """
     def f(*Avector):
         return DR_cycle(g, Avector, d, tautout=False, basis=basis)
