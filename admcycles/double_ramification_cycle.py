@@ -18,6 +18,7 @@ from sage.misc.misc_c import prod
 from sage.rings.all import PolynomialRing, QQ, ZZ
 from sage.modules.free_module_element import vector
 from sage.rings.polynomial.polynomial_ring import polygen
+from sage.rings.polynomial.multi_polynomial_element import MPolynomial
 
 ############
 #
@@ -45,7 +46,7 @@ def DR_cycle_old(g, Avector, d=None, k=None, tautout=True, basis=False):
     """
     if d is None:
         d = g
-    n = len(Avector)
+    n = len(Avector)    
     if k is None:
         k = floor(sum(Avector)/(2*g-2+n))
     if sum(Avector) != k*(2*g-2+n):
@@ -75,7 +76,9 @@ def DR_cycle_old(g, Avector, d=None, k=None, tautout=True, basis=False):
 
 def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False):
     r"""Returns the k-twisted Double ramification cycle in genus g and codimension d
-    for the partition Avector of k*(2g-2+n).
+    for the partition Avector of k*(2g-2+n). If some elements of Avector are elements of a
+    polynomial ring, compute DR-polynomial and substitute the entries of Avector - the result
+    then has coefficients in a polynomial ring.
 
     In the notation of the [JPPZ]-paper, the output is 2^(-d) * P_g^{d,k}(Avector).
 
@@ -126,6 +129,34 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False)
       sage: v = DR_cycle(2, (3,), d=4, rpoly=true).evaluate()
       sage: v  # Conjecture by Longting Wu predicts that r^1-term vanishes
       -1/1728*r^6 + 1/576*r^5 + 37/34560*r^4 - 13/6912*r^3 - 1/1152*r^2
+      
+    We can create a polynomial ring and use an Avector with entries in this ring.
+    The result is a tautological class with polynomial coefficients::
+      
+      sage: R.<a1,a2>=PolynomialRing(QQ,2)
+      sage: Q=DR_cycle(1,(a1,a2,-a1-a2))
+      sage: Q
+      Graph :      [1] [[1, 2, 3]] []
+      Polynomial : 1/2*a1^2*psi_1^1 
+      <BLANKLINE>
+      Graph :      [1] [[1, 2, 3]] []
+      Polynomial : 1/2*a2^2*psi_2^1 
+      <BLANKLINE>
+      Graph :      [1] [[1, 2, 3]] []
+      Polynomial : (1/2*a1^2 + a1*a2 + 1/2*a2^2)*psi_3^1 
+      <BLANKLINE>
+      Graph :      [0, 1] [[2, 3, 5], [1, 6]] [(5, 6)]
+      Polynomial : (-1/2*a1^2)*
+      <BLANKLINE>
+      Graph :      [0, 1] [[1, 3, 5], [2, 6]] [(5, 6)]
+      Polynomial : (-1/2*a2^2)*
+      <BLANKLINE>
+      Graph :      [0, 1] [[1, 2, 5], [3, 6]] [(5, 6)]
+      Polynomial : (-1/2*a1^2 - a1*a2 - 1/2*a2^2)*
+      <BLANKLINE>
+      Graph :      [0] [[5, 6, 1, 2, 3]] [(5, 6)]
+      Polynomial : (-1/24)*
+      
 
     TESTS::
 
@@ -155,6 +186,19 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False)
     if d is None:
         d = g
     n = len(Avector)
+    
+    if any(isinstance(ai,MPolynomial) for ai in Avector):
+        # compute DRpoly and substitute the ai in there
+        pol, gens = DRpoly(g, d, n, tautout=tautout, basis=basis, gensout=True)
+        subsdict={gens[i] : Avector[i] for i in range(n)}
+        
+        if tautout:
+            pol.coeff_subs(subsdict)
+            pol.simplify()
+            return pol
+        else:
+            return pol.apply_map(lambda x: x.subs(subsdict))
+    
     if k is None:
         k = floor(sum(Avector)/(2*g-2+n))
     if sum(Avector) != k*(2*g-2+n):
@@ -425,7 +469,9 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
       sage: Da = deepcopy(D)
       sage: Db = deepcopy(D).coeff_subs({a1:b1, a2:b2, a3:b3})
       sage: Dab = deepcopy(D).coeff_subs({a1:a1+b1, a2:a2+b2, a3:a3+b3})
-      sage: diff = Da*Db - Da*Dab    # later: insert doctest checking this is zero restricted to compact type
+      sage: diff = Da*Db - Da*Dab    # this should vanish in compact type by [Holmes-Pixton-Schmitt]
+      sage: diff.toTautbasis(moduli='ct')
+      (0)
     """
     def f(*Avector):
         return DR_cycle(g, Avector, d, tautout=False, basis=basis)

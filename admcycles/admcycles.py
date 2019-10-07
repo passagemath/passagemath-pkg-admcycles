@@ -1435,14 +1435,25 @@ class tautclass:
         n=l[0][1]
         r=l[0][2]    
     return converttoTautvect(self,g,n,r)
-  def toTautbasis(self,g=None,n=None,r=None):
+  def toTautbasis(self,g=None,n=None,r=None,moduli='st'):
+    r"""
+    TESTS::
+    
+      sage: from admcycles import StableGraph
+      sage: b=StableGraph([1],[[1,2,3]],[(2,3)]).to_tautclass()
+      sage: b.toTautbasis()
+      (10, -10, -14)
+      sage: b.toTautbasis(moduli='ct')
+      (0, 0)
+
+    """
     if g==None or n==None or r==None:
       l=self.gnr_list()
       if len(l)==_sage_const_1 :
         g=l[0][0]
         n=l[0][1]
         r=l[0][2]      
-    return Tautvecttobasis(converttoTautvect(self,g,n,r),g,n,r)
+    return Tautvecttobasis(converttoTautvect(self,g,n,r),g,n,r,moduli)
   
   def toprodtautclass(self,g,n):
     return prodtautclass(stgraph([g],[list(range(_sage_const_1 ,n+_sage_const_1 ))],[]), [[t] for t in deepcopy(self.terms)])
@@ -2913,7 +2924,17 @@ class prodtautclass:
   
   def __mul__(self,other):
     return self.__rmul__(other)    
-      
+  
+  def __imul__(self,other): 
+    if isinstance(other,prodtautclass):
+      self.terms=(self.__rmul__(other)).terms
+      return self
+    #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
+    else:
+      for t in self.terms:
+        t[0]*=other 
+      return self  
+    
   def __rmul__(self,other): 
     if isinstance(other,prodtautclass):
       # multiply the decstratums on each vertex together separately
@@ -3115,7 +3136,7 @@ def Pixtongraph(G,kappa,psi):
   return DR.Graph(M)
 
 # converts vector v in generating set all_strata(g,r,(1,..,n)) to preferred basis computed by generating_indices(g,n,r)
-def Tautvecttobasis(v,g,n,r):  
+def Tautvecttobasis(v,g,n,r,moduli='st'):  
   if (_sage_const_2 *g-_sage_const_2 +n<=_sage_const_0 ) or (r<_sage_const_0 ) or (r>_sage_const_3 *g-_sage_const_3 +n):
     return vector([])
   vecs=genstobasis(g,n,r)
@@ -3123,7 +3144,14 @@ def Tautvecttobasis(v,g,n,r):
   for i in range(len(v)):
     if v[i]!=_sage_const_0 :
       res+=v[i]*vecs[i]
-  return res
+  if moduli == 'st':
+    return res
+  if moduli == 'ct':
+    W=ct_space(g,n,r)
+    reslen=len(res)
+    veclist=[res[i] * W( vector(QQ,reslen,{i:1}) ) for i in range(reslen) if not res[i].is_zero()]  
+    # this strange form is necessary if entries of v are not in QQ, but polynomials etc.
+    return sum(veclist)
 
 # gives a list whose ith entry is the representation of the ith generator in all_strata(g,r,(1,..,n)) in the preferred basis computed by generating_indices(g,n,r)
 
@@ -4136,7 +4164,7 @@ def old_load_FZrels():
     for k, cache in dumpdic.items():
         if k[0]=='generating_indices':
             generating_indices.set_cache(cache, *(k[1]))
-        if k[1]=='genstobasis':
+        if k[0]=='genstobasis':
             genstobasis.set_cache(cache, *(k[1]))
     pkl_file.close()
     
@@ -4184,6 +4212,16 @@ def Hdb_lookup(g,dat,markings):
 # Library of interesting cycle classes
 #
 ############
+
+def fundclass(g,n):
+  r"""
+  Return the fundamental class of \Mbar_g,n.
+  """
+  if not all(isinstance(i, (int, Integer)) and i >= 0 for i in (g,n)):
+    raise ValueError("g,n must be non-negative integers")  
+  if 2*g-2+n <= 0:
+    raise ValueError("g,n must satisfy 2g-2+n>0")
+  return trivgraph(g,n).to_tautclass()
 
 # returns a list of generators of R^r(\bar M_{g,n}) as tautclasses in the order of Pixton's program
 # if decst=True, returns generators as decstrata, else as tautclasses
@@ -4756,8 +4794,24 @@ def lambdaintnumcheck(g):
   result=-_sage_const_1 /_sage_const_2 *(_sage_const_1 /factorial(_sage_const_2 *(g-_sage_const_1 )))*bernoulli(_sage_const_2 *(g-_sage_const_1 ))/(_sage_const_2 *(g-_sage_const_1 ))*bernoulli(_sage_const_2 *g)/(_sage_const_2 *g)
   return intnum==result
 
-
-
+@cached_function
+def ct_space(g,n,r):
+  r"""
+  Returns a vector space W over QQ which is the quotient W = V / U, where
+  V = space of vectors representing classes in R^r(\Mbar_{g,n}) in a basis
+  U = subspace of vectors representing classes supported outside the compact-type locus M^{ct}_{g,n}
+  Thus for v in V, the vector W(v) is the representation of the class represented by v
+  in a basis of R^r(M^{ct}_{g,n}).
+  """
+  Msm=[]
+  for t in tautgens(g,n,r):
+    if len(t.terms[0].gamma.edges)-len(t.terms[0].gamma.genera)+1!=0:
+      # t is supported on a graph outside the compact type locus (not a tree)
+      Msm.append(t.toTautbasis()) 
+  MsmM=matrix(QQ,Msm)
+  U=MsmM.row_space()
+  W=U.ambient_vector_space()/U
+  return W       
         
 ############
 #
