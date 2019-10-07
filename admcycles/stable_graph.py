@@ -1093,6 +1093,43 @@ class StableGraph(object):
 
         return (StableGraph(genera,legs,edges),dicv,dicl)
 
+    def boundary_pushforward(self, classes=None):
+        r"""
+        Computes the pushforward of a product of tautological classes (one for each vertex) under the 
+        boundary gluing map for this stable graph.
+        
+        INPUT:
+        
+        - ``classes``  -- list (default: `None`); list of tautclasses, one for each vertex of the stable
+          graph. The genus of the ith class is assumed to be the genus of the ith vertex, the markings
+          of the ith class are supposed to be 1, ..., ni where ni is the number of legs at the ith vertex.
+          Note: the jth leg at vertex i corresponds to the marking j of the ith class.
+          For classes=None, place the fundamental class at each vertex.
+        
+        EXAMPLES::
+        
+            sage: from admcycles import StableGraph, psiclass, fundclass
+            sage: B=StableGraph([2,1],[[4,1,2],[3,5]],[(4,5)])
+            sage: Bclass=B.boundary_pushforward() # class of undecorated boundary divisor
+            sage: Bclass*Bclass
+            Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
+            Polynomial : (-1)*psi_5^1 
+            <BLANKLINE>
+            Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
+            Polynomial : (-1)*psi_4^1 
+            sage: si1=B.boundary_pushforward([fundclass(2,3),-psiclass(2,1,2)]); si1
+            Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
+            Polynomial : (-1)*psi_5^1 
+            sage: si2=B.boundary_pushforward([-psiclass(1,2,3),fundclass(1,2)]); si2
+            Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
+            Polynomial : (-1)*psi_4^1 
+            sage: (Bclass*Bclass-si1-si2).simplify()
+            <BLANKLINE>
+              
+        """
+        from .admcycles import prodtautclass
+        return prodtautclass(deepcopy(self),protaut=classes).pushforward()
+    
     def boundary_pullback(self,other):
         r"""
         pulls back the tautclass/decstratum other to self and returns a prodtautclass with gamma=self
@@ -1161,7 +1198,9 @@ class StableGraph(object):
                         kappav=[kappa[w] for w in v1preim[v]]
                         psiv={graphpartition[v][2][l] : psi[l] for l in graphpartition[v][2] if l in psi}
                         decstratlist.append(decstratum(graphpartition[v][0],kappa=kappav,psi=psiv))
-                    result+=(coeff*prodtautclass(self,[decstratlist]))
+                    tempresu=prodtautclass(self,[decstratlist])
+                    tempresu*=coeff
+                    result+=tempresu
             return result
 
     def to_tautclass(self):
