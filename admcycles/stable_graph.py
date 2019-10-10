@@ -155,7 +155,7 @@ class StableGraph(object):
 
         # the multiplicity of edges is stored as integral labels
         # on the graph
-        G = Graph(len(self.genera), loops=True, multiedges=False)
+        G = Graph(len(self.genera), loops=True, multiedges=False, weighted=True)
         for li,lj in self.edges:
             i = self.vertex(li)
             j = self.vertex(lj)
@@ -286,6 +286,13 @@ class StableGraph(object):
             sage: G = StableGraph([0, 1, 1], [[1, 3, 5], [2, 4], [6]], [(1, 2), (3, 4), (5, 6)])
             sage: H = StableGraph([1, 0, 1], [[1], [2, 3, 5], [4, 6]], [(1, 2), (3, 4), (5, 6)])
             sage: _ = G.is_isomorphic(H, certificate=True)
+
+        Check for https://gitlab.com/jo314schmitt/admcycles/issues/22::
+
+            sage: g1 = StableGraph([0, 0], [[1, 3], [2,4]], [(1, 2), (3, 4)])
+            sage: g2 = StableGraph([0, 0], [[1], [2]], [(1, 2)])
+            sage: g1.is_isomorphic(g2)
+            False
         """
         if type(self) != type(other):
             raise TypeError
