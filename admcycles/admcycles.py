@@ -1403,7 +1403,15 @@ class tautclass:
 
   def __pow__(self,exponent):
     if isinstance(exponent,Integer) or isinstance(exponent,Rational) or isinstance(exponent,int):
-      return prod(exponent*[self])
+      if exponent == 0:
+        L=self.gnr_list()
+        gnset=set([(g,n) for g,n,r in L])
+        if len(gnset) == 1:
+          return fundclass(*gnset.pop())
+        else:
+          return 1  
+      else:  
+        return prod(exponent*[self])
   
   def coeff_subs(self,dic):
     r"""
