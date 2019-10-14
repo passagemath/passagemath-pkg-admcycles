@@ -171,8 +171,8 @@ def DR11_graphs(g):
             legs=copy(gr.legs)+[[j] for j in range(maxleg+1,maxleg+n+1)]
             edges=copy(gr.edges)+[(j-maxleg+2,j) for j in range(maxleg+1,maxleg+n+1)]
             grlist.append(StableGraph(genera,legs,edges))
-        removedups(grlist,lambda a,b : a.is_isomorphic(b))
         result+=[(gam,None) for gam in grlist]
+    removedups(result,lambda a,b : a[0].is_isomorphic(b[0]))
     return result    
 
 def removedups(li, comp=None,inplace=True):
