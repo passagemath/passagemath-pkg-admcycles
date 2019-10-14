@@ -46,6 +46,11 @@ def graph_sum(g,n,decgraphs=None,globalfact=None, vertterm=None,legterm=None,edg
     - ``edgeterm`` -- function; edgeterm(maxdeg,**kwargs) takes keyworded arguments gamma,dec,e,maxdeg
       it gives a generating series s in x0,x1 such that the insertion at edge
       e=(h0,h1) is given by s(psi_h0, psi_h1)
+
+    - ``termsout`` -- parameter; if termsout=False, return sum of all terms
+      if termsout = 'coarse', return tuple of terms, one for each pair (gamma,dec)
+      if termsout = 'fine', return tuple of terms, one for each pair (gamma,dec) and each distribution 
+      of cohomological degrees to vertices and half-edges
     """
     if maxdeg == None:
         if deg == None:
@@ -74,6 +79,8 @@ def graph_sum(g,n,decgraphs=None,globalfact=None, vertterm=None,legterm=None,edg
         restdeg = maxdeg - len(gamma.edges)
         if restdeg < 0:
             continue
+        
+        gammadectermlist=[]
         
         numvert = gamma.numvert()
         gnvect=[(gamma.genera[i],len(gamma.legs[i])) for i in range(numvert)]
@@ -131,8 +138,12 @@ def graph_sum(g,n,decgraphs=None,globalfact=None, vertterm=None,legterm=None,edg
                     tempres.simplify()
                     if(len(tempres.terms))>0:
                         tempres*=globalfact(gamma,dec)
-                        termlist.append(tempres)
+                        gammadectermlist.append(tempres)
                     #print(termlist)
+        if termsout=='coarse':
+            termlist.append(sum(gammadectermlist))
+        else:
+            termlist+=gammadectermlist    
     if termsout:
         return termlist
     else:
