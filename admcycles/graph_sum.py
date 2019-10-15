@@ -169,7 +169,7 @@ def DR11_tree_test(gr):
         return True
     
 def DR11_trees(g):
-    return [gr for n in range(1,g+1) for e in range(min(n,g-n+1)) for gr in list_strata(0,2+n,e) if DR11_tree_test(gr)]
+    return [gr for n in range(1,g+1) for e in range(n) for gr in list_strata(0,2+n,e) if DR11_tree_test(gr)]
 
 def DR11_graphs(g):
     result=[]
@@ -222,7 +222,7 @@ def DR11_vterm(gv, nv, maxdeg,**kwargs):
 def DR11_eterm(maxdeg,**kwargs): # smarter: edterm(maxdeg=None,gamma=None,dec=None,e=None, *args, *kwds)
     S=PowerSeriesRing(QQ,'x0,x1',default_prec=maxdeg+1)
     x0,x1 = S.gens()
-    return 1/(1-x0-x1)
+    return 1/(1-x0-x1+x0*x1)
 
 # Final conjectural graph sum expressing DR_g(1,-1)
 def DR11_sum(g,deg=None,**kwds):
