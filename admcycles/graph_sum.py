@@ -168,12 +168,16 @@ def DR11_tree_test(gr):
     else:
         return True
     
-def DR11_trees(g):
-    return [gr for n in range(1,g+1) for e in range(n) for gr in list_strata(0,2+n,e) if DR11_tree_test(gr)]
+def DR11_trees(g,maxdeg=None):
+    if maxdeg==None:
+        maxdeg = 3*g-3+n
+    return [gr for n in range(1,g+1) for e in range(min(n,maxdeg-n+1)) for gr in list_strata(0,2+n,e) if DR11_tree_test(gr)]
 
-def DR11_graphs(g):
+def DR11_graphs(g,maxdeg=None):
+    if maxdeg==None:
+        maxdeg = 3*g-3+n
     result=[]
-    for gr in DR11_trees(g):
+    for gr in DR11_trees(g,maxdeg):
         n=len(gr.list_markings())-2
         maxleg=max([max(j+[0]) for j in gr.legs])
         grlist=[]
@@ -228,4 +232,4 @@ def DR11_eterm(maxdeg,**kwargs): # smarter: edterm(maxdeg=None,gamma=None,dec=No
 def DR11_sum(g,deg=None,**kwds):
     if deg == None:
         deg = g
-    return graph_sum(g,2,decgraphs=DR11_graphs(g),globalfact=divbyaut,vertterm=DR11_vterm,edgeterm=DR11_eterm,deg=deg,**kwds)                  
+    return graph_sum(g,2,decgraphs=DR11_graphs(g,maxdeg=deg),globalfact=divbyaut,vertterm=DR11_vterm,edgeterm=DR11_eterm,deg=deg,**kwds)                  
