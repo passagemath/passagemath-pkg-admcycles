@@ -175,7 +175,7 @@ def DR11_trees(g,maxdeg=None):
 
 def DR11_graphs(g,maxdeg=None):
     if maxdeg==None:
-        maxdeg = 3*g-3+n
+        maxdeg = 3*g-3+2
     result=[]
     for gr in DR11_trees(g,maxdeg):
         n=len(gr.list_markings())-2
@@ -233,3 +233,56 @@ def DR11_sum(g,deg=None,**kwds):
     if deg == None:
         deg = g
     return graph_sum(g,2,decgraphs=DR11_graphs(g,maxdeg=deg),globalfact=divbyaut,vertterm=DR11_vterm,edgeterm=DR11_eterm,deg=deg,**kwds)                  
+    
+# decorate the graphs of DR11_graphs(g) with a choice of half-edge at each non-root vertex
+def DR11_decgraphs(g,maxdeg=None):
+    if maxdeg==None:
+        maxdeg=3*g-3+2
+    graphs = DR11_graphs(g)
+    result = []
+    for gr in graphs:
+        L = [v for v in gr[0].legs if not (1 in v)]
+        for choice in itertools.product(*L):
+            result.append((gr[0],choice))
+    return result
+
+def divbyaut_new(gamma,dec):
+    zeroverts=gamma.genera.count(0)
+    return factorial(zeroverts-1)/gamma.automorphism_number()
+    
+# Vertex- and edgeterms for DR11
+def DR11_vterm_new(gv, nv, maxdeg,**kwargs):
+    if gv==0:
+        gamma = kwargs['gamma']
+        v = kwargs['v']
+        if not 1 in gamma.legs[v]:
+            # we are in genus zero vertex not equal to base
+            return -1 * fundclass(gv,nv)
+        else:
+            # we are at the base vertex
+            return fundclass(gv,nv)
+    else:
+        return sum([(-1)**j * lambdaclass(j,gv,nv) for j in range(maxdeg+1)])
+
+def DR11_eterm_new(maxdeg,**kwargs): # smarter: edterm(maxdeg=None,gamma=None,dec=None,e=None, *args, *kwds)
+    S=PowerSeriesRing(QQ,'x0,x1',default_prec=maxdeg+1)
+    x0,x1 = S.gens()
+    e = kwargs['e']
+    dec = kwargs['dec']
+    ex = 0
+    for i in e:
+        if i in dec:
+            ex += 1
+    return 1/((1-x0-x1)**ex)
+
+# Final conjectural graph sum expressing DR_g(1,-1)
+def DR11_sum_new(g,deg=None,**kwds):
+    if deg == None:
+        deg = g
+    return graph_sum(g,2,decgraphs=DR11_decgraphs(g,maxdeg=deg),globalfact=divbyaut_new,vertterm=DR11_vterm_new,edgeterm=DR11_eterm_new,deg=deg,**kwds)
+
+
+
+
+
+         
