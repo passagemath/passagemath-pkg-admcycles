@@ -238,7 +238,7 @@ def DR11_sum(g,deg=None,**kwds):
 def DR11_decgraphs(g,maxdeg=None):
     if maxdeg==None:
         maxdeg=3*g-3+2
-    graphs = DR11_graphs(g)
+    graphs = DR11_graphs(g,maxdeg)
     result = []
     for gr in graphs:
         L = [v for v in gr[0].legs if not (1 in v)]
