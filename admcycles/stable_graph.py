@@ -258,7 +258,7 @@ class StableGraph(object):
 
             sage: H3 = StableGraph([0,0], [[1,2,4],[1,3]], [(2,3)])
             sage: H4 = StableGraph([0,0], [[1,2],[1,3,4]], [(2,3)])
-            sage: H3.is_isomorphic(H4)
+            sage: H3.is_isomorphic(H4)  # marking multiplicities currently not supported anymore
             False
 
         TESTS::
@@ -293,6 +293,14 @@ class StableGraph(object):
             sage: g2 = StableGraph([0, 0], [[1], [2]], [(1, 2)])
             sage: g1.is_isomorphic(g2)
             False
+
+        Check for https://gitlab.com/jo314schmitt/admcycles/issues/24::
+
+            sage: gr1 = StableGraph([0, 0, 0, 2, 1, 2], [[1, 2, 6], [3, 7, 8], [4, 5, 9], [10], [11], [12]], [(6, 7), (8, 9), (3, 10), (4, 11), (5, 12)])
+            sage: gr2 = StableGraph([0, 0, 1, 1, 1, 2], [[1, 2, 5, 6, 7], [3, 4, 8], [9], [10], [11], [12]], [(7, 8), (3, 9), (4, 10), (5, 11), (6, 12)])
+            sage: gr1.is_isomorphic(gr2)
+            False
+           
         """
         if type(self) != type(other):
             raise TypeError
@@ -612,6 +620,15 @@ class StableGraph(object):
             Traceback (most recent call last):
             ...
             NotImplementedError: automorphism_number not valid for repeated marking
+        
+        TESTS::
+        
+            sage: from sage.combinat.permutation import Permutations
+            sage: glist=[1,1,2,2]
+            sage: for p in Permutations([0,1,2,3]):
+            ....:     gr = StableGraph([0]+[glist[i] for i in p],[[1,2,3,4],[5],[6],[7],[8]],[(1,5),(2,6),(3,7),(4,8)])
+            ....:     assert gr.automorphism_number() == 4, (gr, gr.automorphism_number())
+            ....:     
         """
         G, _, _, _ = self._graph()
         aut = self.vertex_automorphism_group().cardinality()
