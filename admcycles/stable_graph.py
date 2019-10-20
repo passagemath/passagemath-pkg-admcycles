@@ -293,18 +293,28 @@ class StableGraph(object):
             sage: g2 = StableGraph([0, 0], [[1], [2]], [(1, 2)])
             sage: g1.is_isomorphic(g2)
             False
+
+        Check for https://gitlab.com/jo314schmitt/admcycles/issues/24::
+
+            sage: gr1 = StableGraph([0, 0, 0, 2, 1, 2], [[1, 2, 6], [3, 7, 8], [4, 5, 9], [10], [11], [12]], [(6, 7), (8, 9), (3, 10), (4, 11), (5, 12)])
+            sage: gr2 = StableGraph([0, 0, 1, 1, 1, 2], [[1, 2, 5, 6, 7], [3, 4, 8], [9], [10], [11], [12]], [(7, 8), (3, 9), (4, 10), (5, 11), (6, 12)])
+            sage: gr1.is_isomorphic(gr2)
+            False
         """
         if type(self) != type(other):
             raise TypeError
 
-        sG, svdat, slegs, _ = self._graph()
-        oG, ovdat, olegs, _ = other._graph()
+        sG, svdat, slegs, spart = self._graph()
+        oG, ovdat, olegs, opart = other._graph()
 
-        # first compare vertex data
-        if svdat != ovdat:
+        # first compare vertex data partitions
+        if svdat != ovdat or any(len(p) != len(q) for p,q in zip(spart, opart)):
             return (False, None) if certificate else False
 
         # next, graph isomorphism
+        # NOTE: since canonical label maps the first atom of the partition to
+        # {0, ..., m_1 - 1} the second to {m_1, ..., m_1 + m_2 - 1}, etc we are
+        # guaranteed that the partitions match when the graphs are isomorphic.
         sH, sphi = self._canonical_label()
         oH, ophi = other._canonical_label()
         if sH != oH:
