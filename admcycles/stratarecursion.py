@@ -59,16 +59,21 @@ def classes(l):
 
 #returns a list of partitions of the set S into the disjoint union of s sets; a partition is a list of sets
 def SetPart(S,s):
-   if s<=0:
+   if s<0:
       return []
+   if s==0:
+      if len(S)>0:
+         return []
+      else:
+         return [[]]   
    if s==1:
-      return [[S]]	   
+      return [[S]]   
    
    l=[]
    for T in subsets(S):
       for r in SetPart(S-set(T),s-1):
-      	l.append([set(T)]+r)
-   return l   	
+         l.append([set(T)]+r)
+   return l
 
 
 def twistenum(g,k,mu):
@@ -159,31 +164,47 @@ def twistenum(g,k,mu):
                      twicla=classes(grap)
                      #print((twicla,len(twicla)-1,Brest))
                      
-                     mpar=[]
                      for pa in SetPart(set(Brest),len(twicla)-1):
-                        mpar+=[SetPart(pa[c], len(twicla[c+1])) for c in range(len(twicla)-1)]
-                     if mpar==[] and not Brest==[]:
-                        continue   
-                     for part in itertools.product(*mpar):
-                        #part is now of the form [ [ set([0,2]), set([1]) ]  , [ set([3]) ] , ...  ]  
-                        graph=deepcopy(grap)
-                        count=1
-                        adm=True  #check if graph satisfies twist conditions at all vertices
-                        for i in part:
-                           for j in i:
-                              #we are now at the vertex v_count and need to check if the twist-condition is satisfied
-                              graph[count][1]=list(j)
-                              if not (2*graph[count][0]-2)*k + k*sum([-l+1 for l in graph[count][3]])==sum([mu[l] for l in graph[count][1] ]):
-                                 adm=False
-                              count+=1   
-                        if adm:      
-                           sgraph=((graph[0][0],tuple(sorted((m+1 for m in graph[0][1])))),)
-                           sgraph+=tuple(sorted(  ((gv,tuple(sorted((m+1 for m in marki))),tuple(sorted((k*t for t in etwist)))) for gv, marki, enu, etwist in graph[1:])  ))
-                           lis+=[sgraph]         
+                        mpar=[SetPart(pa[c], len(twicla[c+1])) for c in range(len(twicla)-1)]
+                        if mpar==[] and not Brest==[]:
+                           continue   
+                        for part in itertools.product(*mpar):
+                           #part is now of the form [ [ set([0,2]), set([1]) ]  , [ set([3]) ] , ...  ]  
+                           graph=deepcopy(grap)
+                           count=1
+                           adm=True  #check if graph satisfies twist conditions at all vertices
+                           for i in part:
+                              for j in i:
+                                 #we are now at the vertex v_count and need to check if the twist-condition is satisfied
+                                 graph[count][1]=list(j)
+                                 if not (2*graph[count][0]-2)*k + k*sum([-l+1 for l in graph[count][3]])==sum([mu[l] for l in graph[count][1] ]):
+                                    adm=False
+                                 count+=1   
+                           #print (graph,adm)
+                           if adm:      
+                              sgraph=((graph[0][0],tuple(sorted((m+1 for m in graph[0][1])))),)
+                              sgraph+=tuple(sorted(  ((gv,tuple(sorted((m+1 for m in marki))),tuple(sorted((k*t for t in etwist)))) for gv, marki, enu, etwist in graph[1:])  ))
+                              lis+=[sgraph]         
                            
    return list(set(lis))
             
 def Strataclass(g,k,mu,virt=False):
+   r"""
+   Returns the fundamental class of the closure of the stratum of k-differentials in genus g in Mbar_{g,n}
+   with vanishing and pole orders mu. Here mu is a partition of k*(2g-2) of length n.
+   
+   The class is computed using a conjectural formula from papers by Farkas-Pandharipande and Schmitt.
+   
+   TESTS::
+      sage: from admcycles import Hyperell
+      sage: from admcycles.stratarecursion import Strataclass   
+      sage: L=Strataclass(2,1,(3,-1)); L.is_zero()
+      True
+      sage: L=Strataclass(3,1,(5,-1)); L.is_zero()
+      True
+      sage: L=Strataclass(2,1,(2,)); (L-Hyperell(2,1)).is_zero()
+      True      
+   """
    n = len(mu)
    k=ZZ(k)
    if not sum(mu)==k*(2*g-2):
@@ -259,10 +280,10 @@ def Strataclass(g,k,mu,virt=False):
       
       
       
-def Strataboundarysum(g,k,mu,bdry_list):
+def Strataboundarysum(g,k,mu,bdry_list,termsout=False):
    r""" Returns sum of boundary terms in Conjecture A for entries of bdry_list. These entries have the format from the output of twistenum, but might be a subset of these.
    """
-   result=tautclass([])
+   resultterms=[]
    n=len(mu)
    for vdata in bdry_list:
       genera = [b[0] for b in vdata]
@@ -284,15 +305,39 @@ def Strataboundarysum(g,k,mu,bdry_list):
       vertterms+= [Strataclass(genera[v],1,[floor(twist[l]/k) for l in legs[v]]) for v in range(1,len(genera))]
       
       bdry_term = bdry_graph.boundary_pushforward(vertterms)
-      coeff = prod([I for (_,_,twistvect) in vdata[1:] for I in twistvect]) / k**(len(genera)-1) / bdry_graph.automorphism_number()
-      result+=coeff*bdry_term
-   result.simplify()
-   return result
+      coeff = prod([I for (_,_,twistvect) in vdata[1:] for I in twistvect]) / k**(len(genera)-1) / automorphism_number_fixing_twist(bdry_graph,twist)
+      resultterms+=[coeff*bdry_term]
+   if termsout:
+      return resultterms
+   else:
+      result=sum(resultterms)   
+      result.simplify()
+      return result
 
 @cached_function
 def StrataDB(g,k,mu):
    raise NotImplementedError('StrataDB is just an internal database for strata classes, use Strataclass instead')
 
-
+def automorphism_number_fixing_twist(gr,I):
+   r"""
+   Return number of automorphisms of gr leaving the twist I on gr invariant.
+   
+   EXAMPLES::
+      sage: from admcycles import StableGraph
+      sage: from admcycles.stratarecursion import automorphism_number_fixing_twist
+      sage: gr=StableGraph([0,0],[[1,2,3],[4,5,6]],[(1,2),(3,4),(5,6)])  
+      sage: twist={i:0 for i in range(7)}
+      sage: automorphism_number_fixing_twist(gr,twist)
+      8
+      sage: twist[1]=1
+      sage: automorphism_number_fixing_twist(gr,twist)
+      2
+      sage: twist[2]=1
+      sage: automorphism_number_fixing_twist(gr,twist)
+      4
+   """
+   halfedges=gr.halfedges()
+   G=gr.leg_automorphism_group()
+   return len([1 for g in G if all(I[g(h)]==I[h] for h in halfedges)])
 
          
