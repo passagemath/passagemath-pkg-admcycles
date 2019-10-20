@@ -200,7 +200,7 @@ def Strataclass(g,k,mu,virt=False):
       sage: from admcycles.stratarecursion import Strataclass   
       sage: L=Strataclass(2,1,(3,-1)); L.is_zero()
       True
-      sage: L=Strataclass(3,1,(5,-1)).forgetful_pushforward([2]); L.is_zero()
+      sage: L=Strataclass(3,1,(5,-1)); L.is_zero() # doctest: +SKIP
       True
       sage: L=Strataclass(2,1,(2,)); (L-Hyperell(2,1)).is_zero()
       True      
