@@ -312,16 +312,13 @@ class StableGraph(object):
             return (False, None) if certificate else False
 
         # next, graph isomorphism
+        # NOTE: since canonical label maps the first atom of the partition to
+        # {0, ..., m_1 - 1} the second to {m_1, ..., m_1 + m_2 - 1}, etc we are
+        # guaranteed that the partitions match when the graphs are isomorphic.
         sH, sphi = self._canonical_label()
         oH, ophi = other._canonical_label()
         if sH != oH:
             return (False, None) if certificate else False
-
-        # next, vertex data (this is not encoded in the graph isomorphism above)
-        for p,q in zip(spart, opart):
-            j = sphi[p[0]]
-            if all(ophi[i] != j for i in q):
-                return (False, None) if certificate else False
 
         if certificate:
             ophi_inv = {j: i for i,j in ophi.items()}
