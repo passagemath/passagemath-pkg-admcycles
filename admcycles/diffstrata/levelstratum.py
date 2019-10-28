@@ -213,6 +213,7 @@ class GeneralisedStratum(SageObject):
         self._xi_top = xi_top
         self._bics = None
         self._all_graphs = None
+        self._lookup_list = None
         self.DG = admcycles.diffstrata.stratatautring.GenDegenerationGraph(self)
     
     def __repr__(self):
@@ -292,31 +293,26 @@ class GeneralisedStratum(SageObject):
         if self._bics is None:
             return self.gen_bic()
         return self._bics
-    
+
     @property
-    def all_graphs(self):
+    def lookup_list(self):
         """
-        Nested list of all EmbeddedLevelGraphs in self.
-
-        This list is built on first call.
-
+        The list of all (ordered) profiles.
+        
+        Returns:
+            list: Nested list of tuples.
+        
         EXAMPLES ::
 
             sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((2,))])
+            sage: X.lookup_list
+            [[()], [(0,), (1,)], [(0, 1)]]
             sage: X=GeneralisedStratum([Signature((1,1))])
-            sage: X.all_graphs
-            [[EmbeddedLevelGraph(LG=LevelGraph([2],[[1, 2]],[],{1: 1, 2: 1},[0],True),dmp={1: (0, 0), 2: (0, 1)},dlevels={0: 0})],
-            [EmbeddedLevelGraph(LG=LevelGraph([1, 0],[[1, 2], [3, 4, 5, 6]],[(2, 6), (1, 5)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1}),
-            EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2], [3, 4, 5, 6]],[(2, 5), (1, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, 0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1}),
-            EmbeddedLevelGraph(LG=LevelGraph([1, 1],[[1], [2, 3, 4]],[(1, 4)],{1: 0, 2: 1, 3: 1, 4: -2},[0, -1],True),dmp={2: (0, 0), 3: (0, 1)},dlevels={0: 0, -1: -1}),
-            EmbeddedLevelGraph(LG=LevelGraph([2, 0],[[1], [2, 3, 4]],[(1, 4)],{1: 2, 2: 1, 3: 1, 4: -4},[0, -1],True),dmp={2: (0, 0), 3: (0, 1)},dlevels={0: 0, -1: -1})],
-            [EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0],[[1], [2, 3, 4], [5, 6, 7, 8]],[(1, 4), (3, 8), (2, 7)],{1: 0, 2: 0, 3: 0, 4: -2, 5: 1, 6: 1, 7: -2, 8: -2},[0, -1, -2],True),dmp={5: (0, 0), 6: (0, 1)},dlevels={0: 0, -2: -2, -1: -1}),
-            EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8]],[(2, 5), (1, 4), (3, 8)],{1: 0, 2: 0, 3: 2, 4: -2, 5: -2, 6: 1, 7: 1, 8: -4},[0, -1, -2],True),dmp={6: (0, 0), 7: (0, 1)},dlevels={0: 0, -2: -2, -1: -1}),
-            EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2, 3], [4, 5, 6]],[(1, 3), (2, 6)],{1: 0, 2: 2, 3: -2, 4: 1, 5: 1, 6: -4},[0, -1, -2],True),dmp={4: (0, 0), 5: (0, 1)},dlevels={0: 0, -2: -2, -1: -1}),
-            EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2], [3, 4, 5, 6]],[(2, 5), (1, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, -1, -2],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -2: -2, -1: -1})],
-            [EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0, 0],[[1], [2, 3, 4], [5, 6, 7], [8, 9, 10]],[(1, 4), (3, 7), (2, 6), (5, 10)],{1: 0, 2: 0, 3: 0, 4: -2, 5: 2, 6: -2, 7: -2, 8: 1, 9: 1, 10: -4},[0, -1, -2, -3],True),dmp={8: (0, 0), 9: (0, 1)},dlevels={0: 0, -2: -2, -1: -1, -3: -3})]]
+            sage: X.lookup_list
+            [[()], [(0,), (1,), (2,), (3,)], [(2, 0), (0, 3), (2, 3), (2, 1)], [(2, 0, 3)]]
         """
-        if self._all_graphs is None:
+        if self._lookup_list is None:
             # First, we build the "lookup-list", i.e. the list of all profiles:
             # the non-empty profiles can be found recursively:
             # given a profile, we create new profiles by adding top and bottom
@@ -341,10 +337,36 @@ class GeneralisedStratum(SageObject):
                 self._lookup_list[-1] = list(self._lookup_list[-1])
                 new_profiles = len(self._lookup_list[-1])
             self._lookup_list.pop()
-            # Now we build the graph list from the lookup list:
+        return self._lookup_list
+
+    @property
+    def all_graphs(self):
+        """
+        Nested list of all EmbeddedLevelGraphs in self.
+
+        This list is built on first call.
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((1,1))])
+            sage: X.all_graphs
+            [[EmbeddedLevelGraph(LG=LevelGraph([2],[[1, 2]],[],{1: 1, 2: 1},[0],True),dmp={1: (0, 0), 2: (0, 1)},dlevels={0: 0})],
+            [EmbeddedLevelGraph(LG=LevelGraph([1, 0],[[1, 2], [3, 4, 5, 6]],[(2, 6), (1, 5)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2], [3, 4, 5, 6]],[(2, 5), (1, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, 0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1],[[1], [2, 3, 4]],[(1, 4)],{1: 0, 2: 1, 3: 1, 4: -2},[0, -1],True),dmp={2: (0, 0), 3: (0, 1)},dlevels={0: 0, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([2, 0],[[1], [2, 3, 4]],[(1, 4)],{1: 2, 2: 1, 3: 1, 4: -4},[0, -1],True),dmp={2: (0, 0), 3: (0, 1)},dlevels={0: 0, -1: -1})],
+            [EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0],[[1], [2, 3, 4], [5, 6, 7, 8]],[(1, 4), (3, 8), (2, 7)],{1: 0, 2: 0, 3: 0, 4: -2, 5: 1, 6: 1, 7: -2, 8: -2},[0, -1, -2],True),dmp={5: (0, 0), 6: (0, 1)},dlevels={0: 0, -2: -2, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8]],[(2, 5), (1, 4), (3, 8)],{1: 0, 2: 0, 3: 2, 4: -2, 5: -2, 6: 1, 7: 1, 8: -4},[0, -1, -2],True),dmp={6: (0, 0), 7: (0, 1)},dlevels={0: 0, -2: -2, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2, 3], [4, 5, 6]],[(1, 3), (2, 6)],{1: 0, 2: 2, 3: -2, 4: 1, 5: 1, 6: -4},[0, -1, -2],True),dmp={4: (0, 0), 5: (0, 1)},dlevels={0: 0, -2: -2, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2], [3, 4, 5, 6]],[(2, 5), (1, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, -1, -2],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -2: -2, -1: -1})],
+            [EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0, 0],[[1], [2, 3, 4], [5, 6, 7], [8, 9, 10]],[(1, 4), (3, 7), (2, 6), (5, 10)],{1: 0, 2: 0, 3: 0, 4: -2, 5: 2, 6: -2, 7: -2, 8: 1, 9: 1, 10: -4},[0, -1, -2, -3],True),dmp={8: (0, 0), 9: (0, 1)},dlevels={0: 0, -2: -2, -1: -1, -3: -3})]]
+        """
+        if self._all_graphs is None:
+            # We build the graph list from the lookup list:
             # Note that lookup returns a list of graphs.
             self._all_graphs = []
-            for l in self._lookup_list:
+            for l in self.lookup_list:
                 self._all_graphs.append(
                     list(itertools.chain.from_iterable(self.lookup(g) 
                         for g in l))
@@ -508,6 +530,255 @@ class GeneralisedStratum(SageObject):
             ):
                 self._bics.append(unite_embedded_graphs(prod_graph))
         return self._bics
+
+    #### Edge maps:
+    ## Def: An edge is a tuple consisting of:
+    ## * an enhanced profile (of a levelgraph)
+    ## * the levelstratum inside the profile (e.g. for the profile (1,2,3) this would
+    ##   be either 1^top, 3^bot, (12) or (23)). These were computed for the stratum anyway.
+    ## * an orbit of a marked point of this gen levelstratum, which corresponds to an edge
+    ##   of the corresponding graph
+    ##   i.e. an ordered tuple of marked points equivalent by automorphisms of the corresponding
+    ##   BIC or 3-level graph (which should be also an automorphism of the full graph??!!)
+    ##
+    ## Then:
+    ## INPUT: (edge, enhanced profile)
+    ## The enhanced profile should be that of a degeneration of the graph of edge (!)
+    ##
+    ## OUTPUT: edge (on the second profile)
+    ##
+    ## Case 1:
+    ##   The levelstratum of the edge is unchanged by the degeneration.
+    ##   i.e.: (1,2) and (1,2,3) for an edge on (1,2).
+    ##   In this case the output is trivially the same edge embedded into (1,2,3)
+    ##   (because (1,2) is still a level of (1,2,3)).
+    ##
+    ## Case 2:
+    ##   The levelstratum is degenerated,
+    ##   i.e.: (1,2) and (1,3,2) for an edge e on (1,2).
+    ##   In this case we know that e (by checking the sign of the order) is either
+    ##   an edge on 1^bot or 2^top and the degeneration is given by top_to_bic_inv (or
+    ##   bot_to_bic_inv) of 3, where we can then track the marked point associated to e.
+    ####
+
+    #####
+    ### Common degenerations:
+    ## This should eat two graphs, i.e. things we can feed to graph_lookup (a
+    ## list of BICs and a con)
+
+    ### Naive approach:
+    ## do a (set-wise) degeneration of the profile and just go through the list
+    ## checking which ones are actually degenerations:
+    ## INPUT: Profile + index
+    ## OUTPUT: List of profiles + indices
+
+    ## TODO: There should be a smart way! For that one has to understand
+    ## how to correctly encode the irreducible components of the profiles.
+
+    def common_degenerations(self,s_enh_profile,o_enh_profile):
+        """
+        Find common degenerations of two graphs.
+        
+        Args:
+            s_enh_profile (tuple): Enhanced profile, i.e. a tuple (p,k) consisting of
+                * a sorted (!) profile p
+                * an index in self.lookup(p)
+                thus giving the information of an EmbeddedLevelGraph in self.
+            o_enh_profile (tuple): Enhanced profile.
+        
+        Returns:
+            list: list of EmbeddedLevelGraphs (that undegenerate to the two given graphs).
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((4,))])
+            sage: X.common_degenerations(([5,7],0),([6,3],0))
+            EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0, 0, 0],[[1], [2, 3, 4], [5, 6, 7], [8, 9, 10], [11, 12, 13]],[(1, 4), (3, 7), (2, 6), (5, 10), (9, 13), (8, 12)],{1: 0, 2: 0, 3: 0, 4: -2, 5: 2, 6: -2, 7: -2, 8: 1, 9: 1, 10: -4, 11: 4, 12: -3, 13: -3},[0, -1, -2, -3, -4],True),dmp={11: (0, 0)},dlevels={0: 0, -4: -4, -2: -2, -1: -1, -3: -3})
+            sage: X.common_degenerations(([5,7],0),([6,3],0)).is_isomorphic(X.lookup_graph([5,7,6,3]))
+            True
+            sage: X.common_degenerations(([7],0),([2],0))
+            [EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1, 2], [3, 4], [5, 6, 7]],[(2, 4), (1, 7), (3, 6)],{1: 0, 2: 0, 3: 2, 4: -2, 5: 4, 6: -4, 7: -2},[0, -1, -2],True),dmp={5: (0, 0)},dlevels={0: 0, -2: -2, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0],[[1, 2], [3, 4, 5, 6], [7, 8, 9]],[(2, 6), (1, 5), (4, 9), (3, 8)],{1: 0, 2: 0, 3: 2, 4: 0, 5: -2, 6: -2, 7: 4, 8: -4, 9: -2},[0, -1, -2],True),dmp={7: (0, 0)},dlevels={0: 0, -2: -2, -1: -1})]
+            sage: X.common_degenerations(([7],0),([4,2],0))
+            [EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11]],[(2, 5), (3, 7), (4, 8), (1, 11), (6, 10)],{1: 0, 2: 0, 3: 0, 4: 0, 5: -2, 6: 2, 7: -2, 8: -2, 9: 4, 10: -4, 11: -2},[0, -1, -2, -3],True),dmp={9: (0, 0)},dlevels={0: 0, -2: -2, -1: -1, -3: -3}),
+            EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11]],[(2, 5), (4, 7), (1, 8), (3, 11), (6, 10)],{1: 0, 2: 0, 3: 0, 4: 0, 5: -2, 6: 2, 7: -2, 8: -2, 9: 4, 10: -4, 11: -2},[0, -1, -2, -3],True),dmp={9: (0, 0)},dlevels={0: 0, -2: -2, -1: -1, -3: -3})]
+            sage: g=X.common_degenerations(([7,2],0),([4],0)); g
+            [EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11]],[(2, 5), (3, 7), (4, 8), (1, 11), (6, 10)],{1: 0, 2: 0, 3: 0, 4: 0, 5: -2, 6: 2, 7: -2, 8: -2, 9: 4, 10: -4, 11: -2},[0, -1, -2, -3],True),dmp={9: (0, 0)},dlevels={0: 0, -2: -2, -1: -1, -3: -3})]
+            sage: h=X.common_degenerations(([7,2],1),([4],0)); h
+            [EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11]],[(2, 5), (4, 7), (1, 8), (3, 11), (6, 10)],{1: 0, 2: 0, 3: 0, 4: 0, 5: -2, 6: 2, 7: -2, 8: -2, 9: 4, 10: -4, 11: -2},[0, -1, -2, -3],True),dmp={9: (0, 0)},dlevels={0: 0, -2: -2, -1: -1, -3: -3})]
+            sage: g[0].is_isomorphic(h[0])
+            False
+
+            Note that the number of components can also go down:
+
+            sage: X.common_degenerations(([0],0),([5],0))
+            [EmbeddedLevelGraph(LG=LevelGraph([1, 0, 1, 0],[[1], [2, 3, 4], [5], [6, 7, 8, 9]],[(1, 4), (3, 9), (5, 8), (2, 7)],{1: 0, 2: 0, 3: 0, 4: -2, 5: 0, 6: 4, 7: -2, 8: -2, 9: -2},[0, -1, -1, -2],True),dmp={6: (0, 0)},dlevels={0: 0, -2: -2, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2, 3], [4, 5, 6, 7]],[(3, 7), (1, 6), (2, 5)],{1: 0, 2: 0, 3: 0, 4: 4, 5: -2, 6: -2, 7: -2},[0, -1, -2],True),dmp={4: (0, 0)},dlevels={0: 0, -2: -2, -1: -1})]
+            sage: X.common_degenerations(([7],0),([5,0],0))
+            EmbeddedLevelGraph(LG=LevelGraph([1, 0, 1, 0],[[1], [2, 3, 4], [5], [6, 7, 8, 9]],[(1, 4), (3, 9), (5, 8), (2, 7)],{1: 0, 2: 0, 3: 0, 4: -2, 5: 0, 6: 4, 7: -2, 8: -2, 9: -2},[0, -1, -2, -3],True),dmp={6: (0, 0)},dlevels={0: 0, -2: -2, -1: -1, -3: -3})
+        """
+        s_profile = s_enh_profile[0]
+        o_profile = o_enh_profile[0]
+        deg_profile = self.merge_profiles(s_profile,o_profile)
+        if not deg_profile:
+            return None
+        # get graph lists:
+        gs = self.lookup(s_profile)
+        hs = self.lookup(o_profile)
+        ghs = self.lookup(deg_profile)
+        # if the profile is irreducible, we are done:
+        if len(ghs) == 1:
+            return ghs[0]
+        else:
+            # return only those components that actually degenerate to input
+            g = gs[s_enh_profile[1]]
+            h = hs[o_enh_profile[1]]
+            returnlist = []
+            for gh in ghs:
+                # to obtain g, we have to squish at the places in the profile
+                # correspdoning to the entries of the profile of h.
+                # We work from right to left to avoid confusion with the level numbering.
+                g_squish = gh
+                for hl in o_profile[::-1]:
+                    l = deg_profile.index(hl)
+                    g_squish = g_squish.squish_vertical(l)
+                if not g_squish.is_isomorphic(g):
+                    continue
+                h_squish = gh
+                for gl in s_profile[::-1]:
+                    l = deg_profile.index(gl)
+                    h_squish = h_squish.squish_vertical(l)
+                if h_squish.is_isomorphic(h):
+                    returnlist.append(gh)
+            assert returnlist,\
+                "No graphs in profile %r found, that are common degenerations of %r and %r"\
+                    % (deg_profile, g, h)
+            return returnlist
+
+    ### Partial order
+    ## The lookup graph gives a partial order on the BICs (the 3-level graph (i,j)
+    ## implies i > j).
+    def lies_over (self,i,j):
+        """
+        Determine if (i,j) is a 3-level graph.
+        
+        Args:
+            i (int): Index of BIC.
+            j (int): Index of BIC.
+        
+        Returns:
+            bool: True if (i,j) is a 3-level graph, False otherwise.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((1,1))])
+            sage: X.lies_over(2,0)
+            True
+            sage: X.lies_over(0,2)
+            False
+        """
+        if j in self.DG.bot_to_bic(i).values():
+            assert i in self.DG.top_to_bic(j).values(),\
+                "%r is a bottom degeneration of %r, but %r is not a top degeneration of %r!"\
+                    % (j,i,i,j)
+            return True
+        else:
+            assert i not in self.DG.top_to_bic(j).values(),\
+                "%r is not a bottom degeneration of %r, but %r is a top degeneration of %r!"\
+                    % (j,i,i,j)
+            return False
+
+    ### Merging profiles (with respect to lies_over)
+    def merge_profiles(self,p,q):
+        """
+        Merge profiles with respect to the ordering "lies_over".
+        
+        Args:
+            p (iterable): sorted profile
+            q (iterable): sorted profile
+        
+        Returns:
+            list: sorted profile or None if no such sorted profile exists.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((4,))])
+            sage: X.merge_profiles([5,7,2],[0])
+            sage: X.merge_profiles([5,7,2],[6])
+            [5, 7, 6, 2]
+            sage: X.merge_profiles([5,7,2],[2])
+            sage: X.merge_profiles([5,7,2],[4])
+            [5, 7, 4, 2]
+            sage: X.merge_profiles([5,2],[7,4])
+            [5, 7, 4, 2]
+        """
+        # input profiles should be sorted:
+        assert all(self.lies_over(p[i],p[i+1]) for i in range(len(p)-1)),\
+            "Profile %r not sorted!" % (p,)
+        assert all(self.lies_over(q[i],q[i+1]) for i in range(len(q)-1)),\
+            "Profile %r not sorted!" % (q,)
+        new_profile = []
+        next_p = 0
+        next_q = 0
+        while next_p < len(p) and next_q < len(q):
+            if self.lies_over(p[next_p],q[next_q]):
+                new_profile.append(p[next_p])
+                next_p += 1
+            else:
+                if self.lies_over(q[next_q],p[next_p]):
+                    new_profile.append(q[next_q])
+                else:
+                    return None
+                next_q += 1
+        # pick up rest (one of these is empty!):
+        new_profile += p[next_p:]
+        new_profile += q[next_q:]
+        return new_profile
+
+    ### Better graph lookup:
+    ## Here we should really work with "enhanced dominos", because
+    ## otherwise it's not clear how the list indices of degenerations are related
+    ## to each other.
+    ## Therefore, arguments are:
+    ##   * a sorted(!) list of BICs, i.e. an element of the lookup_list
+    ##   * a (consistent) choice of components of the involved 3-level graph (i.e.
+    ##      enhanced dominos)
+    ## This can consistently produce a graph.
+    ##
+    ## For now, we use the workaround to forcably only work with sorted profiles
+    ## where the indexing is at least consistent.
+    ###
+
+    def lookup_graph(self,bic_list,index=0):
+        """
+        Return the graph associated to an enhanced profile.
+        
+        Args:
+            bic_list (iterable): (sorted!) tuple/list of indices of bics.
+            index (int, optional): Index in lookup list. Defaults to 0.
+
+        Returns:
+            EmbeddedLevelGraph: graph associated to the enhanced (sorted) profile
+                (None if empty).
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((4,))])
+            sage: X.lookup_graph([5,2])
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2, 3, 4], [5, 6, 7]],[(1, 4), (3, 7), (2, 6)],{1: 0, 2: 2, 3: 0, 4: -2, 5: 4, 6: -4, 7: -2},[0, -1, -2],True),dmp={5: (0, 0)},dlevels={0: 0, -2: -2, -1: -1})
+            sage: X.lookup_graph([2,5])
+            sage: X.lookup_graph([5,7,4,2],0).is_isomorphic(X.lookup_graph([5,7,4,2],1))
+            False
+        """
+        # this is a bit stupid, but whatever...
+        if all(self.lies_over(bic_list[i],bic_list[i+1]) for i in range(len(bic_list)-1)):
+            return self.lookup(bic_list)[index]
+        else:
+            return None
     
     def lookup(self,bic_list):
         """
@@ -518,10 +789,10 @@ class GeneralisedStratum(SageObject):
         it can happen that this is not irreducible:
 
         This implementation is not dependent on the order (!) (we look in top and
-        bottom degenerations...)
+        bottom degenerations and clutch...)
 
         Args:
-            bic_list (list): list of indices of bics
+            bic_list (iterable): list of indices of bics
         
         Returns:
             list: The list of EmbeddedLevelGraphs corresponding to the profile.
@@ -890,6 +1161,58 @@ class EmbeddedLevelGraph(object):
         # level_number is (positive!) relative level number.
         newdlevels = {l:-newLG.level_number(l) for l in newLG.levels}
         return EmbeddedLevelGraph(newLG,newdmp,newdlevels)
+    
+    def squish_vertical(self,level):
+        """
+        Squish level crossing below level 'level'.
+
+        Note that in contrast to the levelgraph method, we work with relative
+        level numbers here!
+        
+        Args:
+            level (int): relative (!) level number.
+        
+        Returns:
+            EmbeddedLevelGraph: Result of squishing.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((4,))])
+            sage: g=X.lookup_graph([5,7,6,3]); g
+            EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0, 0, 0],[[1], [2, 3, 4], [5, 6, 7], [8, 9, 10], [11, 12, 13]],[(1, 4), (3, 7), (2, 6), (5, 10), (9, 13), (8, 12)],{1: 0, 2: 0, 3: 0, 4: -2, 5: 2, 6: -2, 7: -2, 8: 1, 9: 1, 10: -4, 11: 4, 12: -3, 13: -3},[0, -1, -2, -3, -4],True),dmp={11: (0, 0)},dlevels={0: 0, -4: -4, -2: -2, -1: -1, -3: -3})
+            sage: g.squish_vertical(1)
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0, 0],[[1], [4, 5], [8, 9, 10], [11, 12, 13]],[(1, 4), (5, 10), (9, 13), (8, 12)],{1: 0, 4: -2, 5: 2, 8: 1, 9: 1, 10: -4, 11: 4, 12: -3, 13: -3},[0, -1, -3, -4],True),dmp={11: (0, 0)},dlevels={0: 0, -4: -3, -3: -2, -1: -1})
+
+            lookup_graph uses the sorted profile:
+
+            sage: g.squish_vertical(1).is_isomorphic(X.lookup_graph([5,6,3]))
+            True
+            sage: g.squish_vertical(0).is_isomorphic(X.lookup_graph([7,6,3]))
+            True
+            sage: g.squish_vertical(1).is_isomorphic(X.lookup_graph([7,6,3]))
+            False
+            sage: g.squish_vertical(2).is_isomorphic(X.lookup_graph([5,7,3]))
+            True
+            sage: g.squish_vertical(3).is_isomorphic(X.lookup_graph([5,7,6]))
+            True
+
+            Squishing outside the range of levels does nothing:
+
+            sage: g.squish_vertical(4)
+            EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0, 0, 0],[[1], [2, 3, 4], [5, 6, 7], [8, 9, 10], [11, 12, 13]],[(1, 4), (3, 7), (2, 6), (5, 10), (9, 13), (8, 12)],{1: 0, 2: 0, 3: 0, 4: -2, 5: 2, 6: -2, 7: -2, 8: 1, 9: 1, 10: -4, 11: 4, 12: -3, 13: -3},[0, -1, -2, -3, -4],True),dmp={11: (0, 0)},dlevels={0: 0, -4: -4, -2: -2, -1: -1, -3: -3})
+
+            Recursive squishing removes larger parts of the profile:
+
+            sage: g.squish_vertical(3).squish_vertical(2).is_isomorphic(X.lookup_graph([5,7]))
+            True
+        """
+        newLG = self.LG.squish_vertical(self.LG.internal_level_number(level),quiet=True)
+        newdmp = self.dmp.copy()
+        # level_number is (positive!) relative level number.
+        newdlevels = {l:-newLG.level_number(l) for l in newLG.levels}
+        return EmbeddedLevelGraph(newLG,newdmp,newdlevels)
+
 
     def split(self):
         """
@@ -968,6 +1291,7 @@ class EmbeddedLevelGraph(object):
             bool: True if there exists at least one isomorphism.
         """
         # TODO: Maybe include a way to check against unembedded LGs
+        # TODO: Check embedding!
         if not isinstance(other, EmbeddedLevelGraph):
             return False
         try:
