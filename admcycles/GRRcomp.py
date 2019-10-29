@@ -549,6 +549,24 @@ def DR_PRvZ(g,d):
   a=twist_div_to_zero(_sage_const_0,d,g,n)
   return  chern_char_to_class(g,-PRvZ(_sage_const_0,d,a,g,g,n))  
   
+
+def hodge_chern_class_matrix(char,p,q,g=None,n=None):
+  if g==None:
+    g=globals()['g']
+  if n==None:
+    n=globals()['n']
+  c=[chern_char_to_class(t,char,g,n) for t in range(q-p+1,q+p)]
+  return matrix([[c[i+p-1-j] for i in range(p)] for j in range(p)])
+
+def generalized_brill_noether_class(r,deg,l,d,a,g=None,n=None):
+  if g==None:
+    g=globals()['g']
+  if n==None:
+    n=globals()['n']
+  p=r+1
+  q=g-deg+r
+  char = tautclass([]) + PRvZ(l,d,a,q+p-1,g,n)
+  return hodge_chern_class_matrix(char,p,q,g,n).det()
   
   
   
