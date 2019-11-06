@@ -563,8 +563,9 @@ class GeneralisedStratum(SageObject):
 
     #####
     ### Common degenerations:
-    ## This should eat two graphs, i.e. things we can feed to graph_lookup (a
-    ## list of BICs and a con)
+    ## This should eat two graphs, given by their "enhanced profile" i.e. things we can 
+    ## feed to graph_lookup (a list of BICs and an index) and also return a list of
+    ## enhanced profiles.
 
     ### Naive approach:
     ## do a (set-wise) degeneration of the profile and just go through the list
@@ -587,40 +588,44 @@ class GeneralisedStratum(SageObject):
             o_enh_profile (tuple): Enhanced profile.
         
         Returns:
-            list: list of EmbeddedLevelGraphs (that undegenerate to the two given graphs).
+            list: list of enhanced profiles, i.e. entries of type [tuple profile, index] 
+                    (that undegenerate to the two given graphs).
 
         EXAMPLES ::
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((4,))])
             sage: X.common_degenerations(([5,7],0),([6,3],0))
-            EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0, 0, 0],[[1], [2, 3, 4], [5, 6, 7], [8, 9, 10], [11, 12, 13]],[(1, 4), (3, 7), (2, 6), (5, 10), (9, 13), (8, 12)],{1: 0, 2: 0, 3: 0, 4: -2, 5: 2, 6: -2, 7: -2, 8: 1, 9: 1, 10: -4, 11: 4, 12: -3, 13: -3},[0, -1, -2, -3, -4],True),dmp={11: (0, 0)},dlevels={0: 0, -4: -4, -2: -2, -1: -1, -3: -3})
-            sage: X.common_degenerations(([5,7],0),([6,3],0)).is_isomorphic(X.lookup_graph([5,7,6,3]))
+            [[(5, 7, 6, 3), 0]]
+
+            To retrieve the actual EmbeddedLevelGraphs, we must use lookup_graph:
+
+            sage: g=[X.lookup_graph(*ep) for ep in X.common_degenerations(([5,7],0),([6,3],0))]; g
+            [EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0, 0, 0],[[1], [2, 3, 4], [5, 6, 7], [8, 9, 10], [11, 12, 13]],[(1, 4), (3, 7), (2, 6), (5, 10), (9, 13), (8, 12)],{1: 0, 2: 0, 3: 0, 4: -2, 5: 2, 6: -2, 7: -2, 8: 1, 9: 1, 10: -4, 11: 4, 12: -3, 13: -3},[0, -1, -2, -3, -4],True),dmp={11: (0, 0)},dlevels={0: 0, -4: -4, -2: -2, -1: -1, -3: -3})]
+
+            sage: g[0].is_isomorphic(X.lookup_graph([5,7,6,3]))
             True
             sage: X.common_degenerations(([7],0),([2],0))
-            [EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1, 2], [3, 4], [5, 6, 7]],[(2, 4), (1, 7), (3, 6)],{1: 0, 2: 0, 3: 2, 4: -2, 5: 4, 6: -4, 7: -2},[0, -1, -2],True),dmp={5: (0, 0)},dlevels={0: 0, -2: -2, -1: -1}),
-            EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0],[[1, 2], [3, 4, 5, 6], [7, 8, 9]],[(2, 6), (1, 5), (4, 9), (3, 8)],{1: 0, 2: 0, 3: 2, 4: 0, 5: -2, 6: -2, 7: 4, 8: -4, 9: -2},[0, -1, -2],True),dmp={7: (0, 0)},dlevels={0: 0, -2: -2, -1: -1})]
+            [[(7, 2), 0], [(7, 2), 1]]
             sage: X.common_degenerations(([7],0),([4,2],0))
-            [EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11]],[(2, 5), (3, 7), (4, 8), (1, 11), (6, 10)],{1: 0, 2: 0, 3: 0, 4: 0, 5: -2, 6: 2, 7: -2, 8: -2, 9: 4, 10: -4, 11: -2},[0, -1, -2, -3],True),dmp={9: (0, 0)},dlevels={0: 0, -2: -2, -1: -1, -3: -3}),
-            EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11]],[(2, 5), (4, 7), (1, 8), (3, 11), (6, 10)],{1: 0, 2: 0, 3: 0, 4: 0, 5: -2, 6: 2, 7: -2, 8: -2, 9: 4, 10: -4, 11: -2},[0, -1, -2, -3],True),dmp={9: (0, 0)},dlevels={0: 0, -2: -2, -1: -1, -3: -3})]
+            [[(7, 4, 2), 0], [(7, 4, 2), 1]]
             sage: g=X.common_degenerations(([7,2],0),([4],0)); g
-            [EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11]],[(2, 5), (3, 7), (4, 8), (1, 11), (6, 10)],{1: 0, 2: 0, 3: 0, 4: 0, 5: -2, 6: 2, 7: -2, 8: -2, 9: 4, 10: -4, 11: -2},[0, -1, -2, -3],True),dmp={9: (0, 0)},dlevels={0: 0, -2: -2, -1: -1, -3: -3})]
+            [[(7, 4, 2), 0]]
             sage: h=X.common_degenerations(([7,2],1),([4],0)); h
-            [EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11]],[(2, 5), (4, 7), (1, 8), (3, 11), (6, 10)],{1: 0, 2: 0, 3: 0, 4: 0, 5: -2, 6: 2, 7: -2, 8: -2, 9: 4, 10: -4, 11: -2},[0, -1, -2, -3],True),dmp={9: (0, 0)},dlevels={0: 0, -2: -2, -1: -1, -3: -3})]
-            sage: g[0].is_isomorphic(h[0])
+            [[(7, 4, 2), 1]]
+            sage: X.lookup_graph(*g[0]).is_isomorphic(X.lookup_graph(*h[0]))
             False
 
             Note that the number of components can also go down:
 
             sage: X.common_degenerations(([0],0),([5],0))
-            [EmbeddedLevelGraph(LG=LevelGraph([1, 0, 1, 0],[[1], [2, 3, 4], [5], [6, 7, 8, 9]],[(1, 4), (3, 9), (5, 8), (2, 7)],{1: 0, 2: 0, 3: 0, 4: -2, 5: 0, 6: 4, 7: -2, 8: -2, 9: -2},[0, -1, -1, -2],True),dmp={6: (0, 0)},dlevels={0: 0, -2: -2, -1: -1}),
-            EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2, 3], [4, 5, 6, 7]],[(3, 7), (1, 6), (2, 5)],{1: 0, 2: 0, 3: 0, 4: 4, 5: -2, 6: -2, 7: -2},[0, -1, -2],True),dmp={4: (0, 0)},dlevels={0: 0, -2: -2, -1: -1})]
+            [[(5, 0), 0], [(5, 0), 1]]
             sage: X.common_degenerations(([7],0),([5,0],0))
-            EmbeddedLevelGraph(LG=LevelGraph([1, 0, 1, 0],[[1], [2, 3, 4], [5], [6, 7, 8, 9]],[(1, 4), (3, 9), (5, 8), (2, 7)],{1: 0, 2: 0, 3: 0, 4: -2, 5: 0, 6: 4, 7: -2, 8: -2, 9: -2},[0, -1, -2, -3],True),dmp={6: (0, 0)},dlevels={0: 0, -2: -2, -1: -1, -3: -3})
+            [[(5, 7, 0), 0]]
         """
         s_profile = s_enh_profile[0]
         o_profile = o_enh_profile[0]
-        deg_profile = self.merge_profiles(s_profile,o_profile)
+        deg_profile = tuple(self.merge_profiles(s_profile,o_profile))
         if not deg_profile:
             return None
         # get graph lists:
@@ -629,13 +634,13 @@ class GeneralisedStratum(SageObject):
         ghs = self.lookup(deg_profile)
         # if the profile is irreducible, we are done:
         if len(ghs) == 1:
-            return ghs[0]
+            return [[deg_profile,0]]
         else:
             # return only those components that actually degenerate to input
             g = gs[s_enh_profile[1]]
             h = hs[o_enh_profile[1]]
             returnlist = []
-            for gh in ghs:
+            for i, gh in enumerate(ghs):
                 # to obtain g, we have to squish at the places in the profile
                 # correspdoning to the entries of the profile of h.
                 # We work from right to left to avoid confusion with the level numbering.
@@ -650,7 +655,7 @@ class GeneralisedStratum(SageObject):
                     l = deg_profile.index(gl)
                     h_squish = h_squish.squish_vertical(l)
                 if h_squish.is_isomorphic(h):
-                    returnlist.append(gh)
+                    returnlist.append([deg_profile,i])
             assert returnlist,\
                 "No graphs in profile %r found, that are common degenerations of %r and %r"\
                     % (deg_profile, g, h)
