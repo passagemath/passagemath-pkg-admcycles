@@ -1089,6 +1089,7 @@ class EmbeddedLevelGraph(object):
             to the corresponding points of the enveloping stratum.
         emb_bot (dict): (if self is a BIC) dictionary mapping points of stratum bot
             to the corresponding points of the enveloping stratum.
+        automorphisms (list of dicts): automorphisms
     
     Note that attempting to access any of the attributes top, bot, clutch_dict,
     emb_top or emb_bot will raise a ValueError if self is not a BIC.
@@ -1112,6 +1113,7 @@ class EmbeddedLevelGraph(object):
         self._clutch_dict = None
         self._emb_top = None
         self._emb_bot = None
+        self._automorphisms = None
 
     def __repr__(self):
         return "EmbeddedLevelGraph(LG=%r,dmp=%r,dlevels=%r)" % (self.LG, self.dmp, self.dlevels)
@@ -1317,6 +1319,7 @@ class EmbeddedLevelGraph(object):
         except StopIteration:
             return False
     
+    @property
     def automorphisms(self):
         """
         The automorphisms of self.
@@ -1325,8 +1328,30 @@ class EmbeddedLevelGraph(object):
             list: list of tuples:
                 dict: map of vertices
                 dict: map of legs
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((1,1))])
+            sage: X.bics
+            [EmbeddedLevelGraph(LG=LevelGraph([1, 0],[[1, 2], [3, 4, 5, 6]],[(1, 5), (2, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2], [3, 4, 5, 6]],[(2, 5), (1, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, 0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1],[[1], [2, 3, 4]],[(1, 4)],{1: 0, 2: 1, 3: 1, 4: -2},[0, -1],True),dmp={2: (0, 0), 3: (0, 1)},dlevels={0: 0, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([2, 0],[[1], [2, 3, 4]],[(1, 4)],{1: 2, 2: 1, 3: 1, 4: -4},[0, -1],True),dmp={2: (0, 0), 3: (0, 1)},dlevels={0: 0, -1: -1})]
+            sage: X.bics[0].automorphisms
+            [({0: 0, 1: 1}, {1: 2, 2: 1, 3: 3, 4: 4, 5: 6, 6: 5}),
+            ({0: 0, 1: 1}, {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6})]
+            sage: X.bics[1].automorphisms
+            [({0: 1, 1: 0, 2: 2}, {1: 2, 2: 1, 3: 3, 4: 4, 5: 6, 6: 5}),
+            ({0: 0, 1: 1, 2: 2}, {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6})]
+            sage: X.bics[2].automorphisms
+            [({0: 0, 1: 1}, {1: 1, 2: 2, 3: 3, 4: 4})]
+            sage: X.bics[3].automorphisms
+            [({0: 0, 1: 1}, {1: 1, 2: 2, 3: 3, 4: 4})]
         """
-        return list(self.isomorphisms(self))
+        if not self._automorphisms:
+            self._automorphisms = list(self.isomorphisms(self))
+        return self._automorphisms
 
     def isomorphisms(self,other):
         """
