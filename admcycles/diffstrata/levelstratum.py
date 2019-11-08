@@ -212,8 +212,10 @@ class GeneralisedStratum(SageObject):
             self._res_cond += [[(i,j) for j in sig.pole_ind]]
         self._xi_top = xi_top
         self._bics = None
+        self._smooth_LG = None
         self._all_graphs = None
         self._lookup_list = None
+        self._lookup = {}
         self.DG = admcycles.diffstrata.stratatautring.GenDegenerationGraph(self)
     
     def __repr__(self):
@@ -378,7 +380,7 @@ class GeneralisedStratum(SageObject):
         return self._all_graphs
 
 
-    @cached_method
+    @property
     def smooth_LG(self):
         """
         The smooth EmbeddedLevelGraph inside a LevelStratum.
@@ -389,7 +391,7 @@ class GeneralisedStratum(SageObject):
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((1,1))])
-            sage: X.smooth_LG()
+            sage: X.smooth_LG
             EmbeddedLevelGraph(LG=LevelGraph([2],[[1, 2]],[],{1: 1, 2: 1},[0],True),dmp={1: (0, 0), 2: (0, 1)},dlevels={0: 0})
 
             Note that we get a single disconnected graph if the stratum is
@@ -397,19 +399,21 @@ class GeneralisedStratum(SageObject):
 
             sage: g=X.bics[1]; g
             EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2], [3, 4, 5, 6]],[(2, 5), (1, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, 0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1})
-            sage: g.top.smooth_LG()
+            sage: g.top.smooth_LG
             EmbeddedLevelGraph(LG=LevelGraph([1, 1],[[1], [2]],[],{1: 0, 2: 0},[0, 0],True),dmp={1: (0, 0), 2: (1, 0)},dlevels={0: 0})
         
         Returns:
             EmbeddedLevelGraph: The output of unite_embedded_graphs applied to
                 the (embedded) smooth_LGs of each component of self.
         """
-        graph_list = []
-        for i,sig in enumerate(self._sig_list):
-            g = smooth_LG(sig)
-            dmp = {j:(i,j-1) for j in range(1,sig.n+1)}
-            graph_list.append(EmbeddedLevelGraph(g,dmp,{0:0}))
-        return unite_embedded_graphs(tuple(graph_list))
+        if not self._smooth_LG:
+            graph_list = []
+            for i,sig in enumerate(self._sig_list):
+                g = smooth_LG(sig)
+                dmp = {j:(i,j-1) for j in range(1,sig.n+1)}
+                graph_list.append(EmbeddedLevelGraph(g,dmp,{0:0}))
+            self._smooth_LG = unite_embedded_graphs(tuple(graph_list))
+        return self._smooth_LG
 
     # @cached_method
     def uid(self):
@@ -532,7 +536,7 @@ class GeneralisedStratum(SageObject):
         return self._bics
 
     #### Edge maps:
-    ## Def: An edge is a tuple consisting of:
+    ## Def: A leg is a tuple consisting of:
     ## * an enhanced profile (of a levelgraph)
     ## * the levelstratum inside the profile (e.g. for the profile (1,2,3) this would
     ##   be either 1^top, 3^bot, (12) or (23)). These were computed for the stratum anyway.
@@ -542,22 +546,22 @@ class GeneralisedStratum(SageObject):
     ##   BIC or 3-level graph (which should be also an automorphism of the full graph??!!)
     ##
     ## Then:
-    ## INPUT: (edge, enhanced profile)
-    ## The enhanced profile should be that of a degeneration of the graph of edge (!)
+    ## INPUT: (leg, enhanced profile)
+    ## The enhanced profile should be that of a degeneration of the graph of leg (!)
     ##
-    ## OUTPUT: edge (on the second profile)
+    ## OUTPUT: leg (on the second profile)
     ##
     ## Case 1:
-    ##   The levelstratum of the edge is unchanged by the degeneration.
+    ##   The levelstratum of the leg is unchanged by the degeneration.
     ##   i.e.: (1,2) and (1,2,3) for an edge on (1,2).
     ##   In this case the output is trivially the same edge embedded into (1,2,3)
     ##   (because (1,2) is still a level of (1,2,3)).
     ##
     ## Case 2:
     ##   The levelstratum is degenerated,
-    ##   i.e.: (1,2) and (1,3,2) for an edge e on (1,2).
+    ##   i.e.: (1,2) and (1,3,2) for an leg e on (1,2).
     ##   In this case we know that e (by checking the sign of the order) is either
-    ##   an edge on 1^bot or 2^top and the degeneration is given by top_to_bic_inv (or
+    ##   a leg on 1^bot or 2^top and the degeneration is given by top_to_bic_inv (or
     ##   bot_to_bic_inv) of 3, where we can then track the marked point associated to e.
     ####
 
@@ -629,20 +633,19 @@ class GeneralisedStratum(SageObject):
         if not deg_profile:
             return None
         # get graph lists:
-        gs = self.lookup(s_profile)
-        hs = self.lookup(o_profile)
         ghs = self.lookup(deg_profile)
         # if the profile is irreducible, we are done:
         if len(ghs) == 1:
             return [[deg_profile,0]]
         else:
             # return only those components that actually degenerate to input
-            g = gs[s_enh_profile[1]]
-            h = hs[o_enh_profile[1]]
+            # For this, we have to work with the actual graphs.
+            g = self.lookup_graph(*s_enh_profile)
+            h = self.lookup_graph(*o_enh_profile)
             returnlist = []
             for i, gh in enumerate(ghs):
                 # to obtain g, we have to squish at the places in the profile
-                # correspdoning to the entries of the profile of h.
+                # corresponding to the entries of the profile of h.
                 # We work from right to left to avoid confusion with the level numbering.
                 g_squish = gh
                 for hl in o_profile[::-1]:
@@ -785,6 +788,7 @@ class GeneralisedStratum(SageObject):
         else:
             return None
     
+    ## TODO: Cache this, i.e. write it into a dictionary whose item is created first time round.
     def lookup(self,bic_list):
         """
         Take a profile (i.e. a list of indices of BIC) and return the corresponding
@@ -795,6 +799,8 @@ class GeneralisedStratum(SageObject):
 
         This implementation is not dependent on the order (!) (we look in top and
         bottom degenerations and clutch...)
+
+        However, for caching purposes, it makes sense to use only the sorted profiles...
 
         Args:
             bic_list (iterable): list of indices of bics
@@ -822,65 +828,71 @@ class GeneralisedStratum(SageObject):
             [EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1, 2], [3, 4], [5, 6, 7]],[(2, 4), (1, 7), (3, 6)],{1: 0, 2: 0, 3: 2, 4: -2, 5: 4, 6: -4, 7: -2},[0, -1, -2],True),dmp={5: (0, 0)},dlevels={0: 0, -2: -2, -1: -1}),
             EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0],[[1, 2], [3, 4, 5, 6], [7, 8, 9]],[(2, 6), (1, 5), (4, 9), (3, 8)],{1: 0, 2: 0, 3: 2, 4: 0, 5: -2, 6: -2, 7: 4, 8: -4, 9: -2},[0, -1, -2],True),dmp={7: (0, 0)},dlevels={0: 0, -2: -2, -1: -1})]
         """
+        lookup_key = tuple(bic_list)
         if not bic_list:  # empty
-            return [self.smooth_LG()]
-        bic_list = list(bic_list)  # in case we are passed a tuple...
-        # otherwise, making a copy if we're about to manipulate is also not
-        # such a bad idea...
-        i = bic_list.pop()  # index in self.bics
-        B = self.bics[i]  # this might build bics (!)
-        # We split the remainder of bic_list into those coming from
-        # degenerations of the top component and those from bottom.
-        # Note that these lists will contain their indices in B.top
-        # and B.bot, respectively.
-        # Moreover, they have to be nested in case there are multiple components.
-        top_lists = [[]]
-        bot_lists = [[]]
-        for j in bic_list:
-            # a bic is either in the image of top_to_bic
-            # or bot_to_bic.
-            # If it isn't in any image, the intersection is empty
-            # and we return None.
-            # Note that again this might build the maps.
-            try:
-                top_bics = self.DG.top_to_bic_inv(i)[j]
-                for top_list in top_lists:
-                    top_list.append(top_bics[0])
-                # if there are several components, we "branch out":
-                if len(top_bics) > 1:
-                    for b in top_bics[1:]:
-                        for top_list in list(top_lists):
-                            copy_list = top_list[:]
-                            copy_list[-1] = b
-                            top_lists.append(copy_list)
-            except KeyError:
+            return [self.smooth_LG]
+        try:
+            return self._lookup[lookup_key]
+        except KeyError:
+            bic_list = list(bic_list)  # in case we are passed a tuple...
+            # otherwise, making a copy if we're about to manipulate is also not
+            # such a bad idea...
+            i = bic_list.pop()  # index in self.bics
+            B = self.bics[i]  # this might build bics (!)
+            # We split the remainder of bic_list into those coming from
+            # degenerations of the top component and those from bottom.
+            # Note that these lists will contain their indices in B.top
+            # and B.bot, respectively.
+            # Moreover, they have to be nested in case there are multiple components.
+            top_lists = [[]]
+            bot_lists = [[]]
+            for j in bic_list:
+                # a bic is either in the image of top_to_bic
+                # or bot_to_bic.
+                # If it isn't in any image, the intersection is empty
+                # and we return None.
+                # Note that again this might build the maps.
                 try:
-                    bot_bics = self.DG.bot_to_bic_inv(i)[j]
-                    for bot_list in bot_lists:
-                        bot_list.append(bot_bics[0])
+                    top_bics = self.DG.top_to_bic_inv(i)[j]
+                    for top_list in top_lists:
+                        top_list.append(top_bics[0])
                     # if there are several components, we "branch out":
-                    if len(bot_bics) > 1:
-                        for b in bot_bics[1:]:
-                            for bot_list in list(bot_lists):
-                                copy_list = bot_list[:]
+                    if len(top_bics) > 1:
+                        for b in top_bics[1:]:
+                            for top_list in list(top_lists):
+                                copy_list = top_list[:]
                                 copy_list[-1] = b
-                                bot_lists.append(copy_list)
+                                top_lists.append(copy_list)
                 except KeyError:
-                    # Intersection empty.
-                    return []
-        graph_list = [admcycles.diffstrata.stratatautring.clutch(
-                top,
-                bot,
-                B.clutch_dict,
-                B.emb_top,
-                B.emb_bot
-            )   
-            for top_list, bot_list in itertools.product(top_lists,bot_lists)
-            for top in B.top.lookup(top_list)
-            for bot in B.bot.lookup(bot_list)
-        ]
-        # we might have picked up isomorphic guys (e.g. v-graph)
-        return admcycles.diffstrata.bic.isom_rep(graph_list)
+                    try:
+                        bot_bics = self.DG.bot_to_bic_inv(i)[j]
+                        for bot_list in bot_lists:
+                            bot_list.append(bot_bics[0])
+                        # if there are several components, we "branch out":
+                        if len(bot_bics) > 1:
+                            for b in bot_bics[1:]:
+                                for bot_list in list(bot_lists):
+                                    copy_list = bot_list[:]
+                                    copy_list[-1] = b
+                                    bot_lists.append(copy_list)
+                    except KeyError:
+                        # Intersection empty.
+                        return []
+            graph_list = [admcycles.diffstrata.stratatautring.clutch(
+                    top,
+                    bot,
+                    B.clutch_dict,
+                    B.emb_top,
+                    B.emb_bot
+                )   
+                for top_list, bot_list in itertools.product(top_lists,bot_lists)
+                for top in B.top.lookup(top_list)
+                for bot in B.bot.lookup(bot_list)
+            ]
+            # we might have picked up isomorphic guys (e.g. v-graph)
+            rep_list = admcycles.diffstrata.bic.isom_rep(graph_list)
+            self._lookup[lookup_key] = rep_list
+            return rep_list
 
     #########################################################
     #### Checks

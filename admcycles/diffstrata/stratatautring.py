@@ -103,9 +103,9 @@ def clutch(top, bottom, clutch_dict, emb_dict_top, emb_dict_bot, adddata=False):
     # In case top or bottom are LevelStrata, we replace them by their smooth
     # component (this is mainly to allow clutch to eat the output of split...)
     if isinstance(top, admcycles.diffstrata.levelstratum.LevelStratum):
-        top = top.smooth_LG()
+        top = top.smooth_LG
     if isinstance(bottom, admcycles.diffstrata.levelstratum.LevelStratum):
-        bottom = bottom.smooth_LG()
+        bottom = bottom.smooth_LG
     # genera simply get combined
     newgenera = top.LG.genera + bottom.LG.genera
     # We renumber the levels consecutively starting at 0.
