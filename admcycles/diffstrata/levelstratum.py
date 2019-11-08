@@ -1114,6 +1114,7 @@ class EmbeddedLevelGraph(object):
         self._emb_top = None
         self._emb_bot = None
         self._automorphisms = None
+        self._level = {}
 
     def __repr__(self):
         return "EmbeddedLevelGraph(LG=%r,dmp=%r,dlevels=%r)" % (self.LG, self.dmp, self.dlevels)
@@ -1158,6 +1159,114 @@ class EmbeddedLevelGraph(object):
         if self._emb_top is None:
             self.split()
         return self._emb_top
+    
+    def level(self,l):
+        """
+        The generalised stratum on level l.
+        
+        Args:
+            l (int): relative level number (0,...,codim)
+        
+        Returns:
+            LevelStratum: the LevelStratum, i.e. 
+                * a list of Signatures (one for each vertex on the level)
+                * a list of residue conditions, i.e. a list [res_1,...,res_r]
+                    where each res_k is a list of tuples [(i_1,j_1),...,(i_n,j_n)]
+                    where each tuple (i,j) refers to the point j (i.e. index) on the
+                    component i and such that the residues at these points add up
+                    to 0.
+                * a dictionary of legs, i.e. n -> (i,j) where n is the original
+                    number of the point (on the LevelGraph self) and i is the 
+                    number of the component, j the index of the point in the signature tuple.
+                Note that LevelStratum is a GeneralisedStratum together with
+                a leg dictionary.
+                Here, we provide an additional attribute:
+                * leg_orbits, a nested list giving the orbits of the points on the level
+                    under the automorphism group of self.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((1,1))])
+            sage: X.bics
+            [EmbeddedLevelGraph(LG=LevelGraph([1, 0],[[1, 2], [3, 4, 5, 6]],[(1, 5), (2, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2], [3, 4, 5, 6]],[(2, 5), (1, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, 0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1],[[1], [2, 3, 4]],[(1, 4)],{1: 0, 2: 1, 3: 1, 4: -2},[0, -1],True),dmp={2: (0, 0), 3: (0, 1)},dlevels={0: 0, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([2, 0],[[1], [2, 3, 4]],[(1, 4)],{1: 2, 2: 1, 3: 1, 4: -4},[0, -1],True),dmp={2: (0, 0), 3: (0, 1)},dlevels={0: 0, -1: -1})]
+
+            For the banana graph, the automorphisms fix the marked points but permute
+            the edges:
+
+            sage: g=X.bics[0]; g
+            EmbeddedLevelGraph(LG=LevelGraph([1, 0],[[1, 2], [3, 4, 5, 6]],[(1, 5), (2, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1})
+            sage: g.level(1)
+            LevelStratum(sig_list=[Signature((1, 1, -2, -2))],res_cond=[[(0, 2), (0, 3)], [(0, 2), (0, 3)]],leg_dict={3: (0, 0), 4: (0, 1), 5: (0, 2), 6: (0, 3)},xi_top=None)
+            sage: g.level(1).leg_orbits
+            [[(0, 0)], [(0, 1)], [(0, 3), (0, 2)]]
+
+            For the V-graph, the automorphisms permute edges on different components:
+
+            sage: g=X.bics[1]; g
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2], [3, 4, 5, 6]],[(2, 5), (1, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, 0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1})
+            sage: g.level(0)
+            LevelStratum(sig_list=[Signature((0,)), Signature((0,))],res_cond=[[], []],leg_dict={1: (0, 0), 2: (1, 0)},xi_top=None)
+            sage: g.level(0).leg_orbits
+            [[(1, 0), (0, 0)]]
+
+            In the stratum (4), there are more complicated examples:
+
+            sage: X=GeneralisedStratum([Signature((4,))])
+            sage: X.bics
+            [EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1, 2], [3], [4, 5, 6, 7]],[(1, 5), (3, 6), (2, 7)],{1: 0, 2: 0, 3: 0, 4: 4, 5: -2, 6: -2, 7: -2},[0, 0, -1],True),dmp={4: (0, 0)},dlevels={0: 0, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1, 1],[[1], [2], [3, 4, 5]],[(2, 4), (1, 5)],{1: 0, 2: 0, 3: 4, 4: -2, 5: -2},[0, 0, -1],True),dmp={3: (0, 0)},dlevels={0: 0, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([2, 0],[[1, 2], [3, 4, 5]],[(1, 4), (2, 5)],{1: 2, 2: 0, 3: 4, 4: -4, 5: -2},[0, -1],True),dmp={3: (0, 0)},dlevels={0: 0, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([2, 0],[[1, 2], [3, 4, 5]],[(1, 4), (2, 5)],{1: 1, 2: 1, 3: 4, 4: -3, 5: -3},[0, -1],True),dmp={3: (0, 0)},dlevels={0: 0, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([1, 0],[[1, 2, 3], [4, 5, 6, 7]],[(1, 5), (2, 6), (3, 7)],{1: 0, 2: 0, 3: 0, 4: 4, 5: -2, 6: -2, 7: -2},[0, -1],True),dmp={4: (0, 0)},dlevels={0: 0, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([1, 2],[[1], [2, 3]],[(1, 3)],{1: 0, 2: 4, 3: -2},[0, -1],True),dmp={2: (0, 0)},dlevels={0: 0, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([2, 1],[[1], [2, 3]],[(1, 3)],{1: 2, 2: 4, 3: -4},[0, -1],True),dmp={2: (0, 0)},dlevels={0: 0, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1],[[1, 2], [3, 4, 5]],[(1, 4), (2, 5)],{1: 0, 2: 0, 3: 4, 4: -2, 5: -2},[0, -1],True),dmp={3: (0, 0)},dlevels={0: 0, -1: -1})]
+            sage: g=X.bics[0]; g
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1, 2], [3], [4, 5, 6, 7]],[(1, 5), (3, 6), (2, 7)],{1: 0, 2: 0, 3: 0, 4: 4, 5: -2, 6: -2, 7: -2},[0, 0, -1],True),dmp={4: (0, 0)},dlevels={0: 0, -1: -1})
+            sage: g.level(0)
+            LevelStratum(sig_list=[Signature((0, 0)), Signature((0,))],res_cond=[[], []],leg_dict={1: (0, 0), 2: (0, 1), 3: (1, 0)},xi_top=None)
+            sage: g.level(0).leg_orbits
+            [[(0, 1), (0, 0)], [(1, 0)]]
+            sage: g=X.bics[2]; g
+            EmbeddedLevelGraph(LG=LevelGraph([2, 0],[[1, 2], [3, 4, 5]],[(1, 4), (2, 5)],{1: 2, 2: 0, 3: 4, 4: -4, 5: -2},[0, -1],True),dmp={3: (0, 0)},dlevels={0: 0, -1: -1})
+            sage: g.level(0)
+            LevelStratum(sig_list=[Signature((2, 0))],res_cond=[[]],leg_dict={1: (0, 0), 2: (0, 1)},xi_top=None)
+            sage: g.level(0).leg_orbits
+            [[(0, 0)], [(0, 1)]]
+            sage: g=X.bics[3]; g
+            EmbeddedLevelGraph(LG=LevelGraph([2, 0],[[1, 2], [3, 4, 5]],[(1, 4), (2, 5)],{1: 1, 2: 1, 3: 4, 4: -3, 5: -3},[0, -1],True),dmp={3: (0, 0)},dlevels={0: 0, -1: -1})
+            sage: g.level(0)
+            LevelStratum(sig_list=[Signature((1, 1))],res_cond=[[]],leg_dict={1: (0, 0), 2: (0, 1)},xi_top=None)
+            sage: g.level(0).leg_orbits
+            [[(0, 1), (0, 0)]]
+            sage: g=X.bics[1]; g
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1, 1],[[1], [2], [3, 4, 5]],[(2, 4), (1, 5)],{1: 0, 2: 0, 3: 4, 4: -2, 5: -2},[0, 0, -1],True),dmp={3: (0, 0)},dlevels={0: 0, -1: -1})
+            sage: g.level(0)
+            LevelStratum(sig_list=[Signature((0,)), Signature((0,))],res_cond=[[], []],leg_dict={1: (0, 0), 2: (1, 0)},xi_top=None)
+            sage: g.level(0).leg_orbits
+            [[(1, 0), (0, 0)]]
+        """
+        try:
+            LS = self._level[l]
+        except KeyError:
+            LS = self.LG.stratum_from_level(l)
+            # add automorphism info
+            LS.leg_orbits = []
+            seen = set()
+            for l in LS._leg_dict:
+                if l in seen:
+                    continue
+                curr_orbit = [LS._leg_dict[l]]
+                for v_map, l_map in self.automorphisms:
+                    curr_orbit.append(LS._leg_dict[l_map[l]])
+                    seen.update([l_map[l]])
+                LS.leg_orbits.append(list(set(curr_orbit)))  # remove duplicates
+            self._level[l] = LS
+        return LS
     
     def delta(self,i):
         """
@@ -1322,7 +1431,8 @@ class EmbeddedLevelGraph(object):
     @property
     def automorphisms(self):
         """
-        The automorphisms of self.
+        The automorphisms of self (as automorphisms of the underlying LevelGraph,
+        respecting the embedding, see doc of isomorphisms).
         
         Returns:
             list: list of tuples:
