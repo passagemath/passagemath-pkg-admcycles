@@ -565,6 +565,54 @@ class GeneralisedStratum(SageObject):
     ##   bot_to_bic_inv) of 3, where we can then track the marked point associated to e.
     ####
 
+    # TODO: This should work "smarter", see above.
+    def explicit_leg_maps(self,enh_profile,enh_deg_profile):
+        """
+        Provide an explicit leg map (as dictionary: legs of LG to legs of LG), from
+        the graph associated to enh_profile to the one associated to enh_deg_profile.
+
+        If enh_deg_profile is not a degeneration (on the level of profiles), None is
+        returned.
+        
+        Args:
+            enh_profile (enhanced profile): tuple (profile, index).
+            enh_deg_profile (enhanced profile): tuple (profile, index).
+        
+        Returns:
+            list of dicts: List of the leg isomorphisms, None if not a degeneration.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((4,))])
+            sage: X.explicit_leg_maps([(2,),0],[(7,2),0])
+            [{1: 3, 2: 1, 3: 5, 4: 6, 5: 7}]
+            sage: X.explicit_leg_maps([(2,),0],[(7,2),1])
+            [{1: 3, 2: 4, 3: 7, 4: 8, 5: 9}]
+            sage: X.explicit_leg_maps([(3,),0],[(7,3),0])
+            [{1: 4, 2: 3, 3: 7, 4: 9, 5: 8}, {1: 3, 2: 4, 3: 7, 4: 8, 5: 9}]
+            sage: X.explicit_leg_maps([(3,),0],[(5,7,6,3),0])
+            [{1: 9, 2: 8, 3: 11, 4: 13, 5: 12}, {1: 8, 2: 9, 3: 11, 4: 12, 5: 13}]
+        """
+        profile = enh_profile[0]
+        deg_profile = enh_deg_profile[0]
+        # check if deg_profile is actually a degeneration:
+        if not set(profile).issubset(set(deg_profile)):
+            return None
+        g = self.lookup_graph(*enh_profile)
+        degen = self.lookup_graph(*enh_deg_profile)
+        # To obtain g, we have to squish degen at the places in the profile
+        # of degen that are not in the profile of g.
+        # We work from right to left to avoid confusion with the level numbering.
+        degen_squish = degen
+        for level, bic_index in list(enumerate(deg_profile))[::-1]:
+            if bic_index in profile:
+                continue
+            degen_squish = degen_squish.squish_vertical(level)
+        isoms = [l_iso for v_iso, l_iso in g.isomorphisms(degen_squish)]
+        assert isoms, "Squish of %r not isomorphic to %r!" % (enh_deg_profile, enh_profile)
+        return isoms
+
     #####
     ### Common degenerations:
     ## This should eat two graphs, given by their "enhanced profile" i.e. things we can 
@@ -663,6 +711,80 @@ class GeneralisedStratum(SageObject):
                 "No graphs in profile %r found, that are common degenerations of %r and %r"\
                     % (deg_profile, g, h)
             return returnlist
+
+    ## TODO: Check when edges become long!!!
+
+    ### Finding codimension one degenerations:
+    # This is not very fancy yet.
+    # At the moment, we take a profile and check at which places we can compatibly
+    # insert a BIC (similarly to creating the lookup_list).
+    # We then check "by hand", if this is ok with the enhanced structure, i.e.
+    # on connected components.
+    # Note that this check is bypassed if the input profile is connected.
+    def codim_one_degenerations(self,enh_profile):
+        """
+        Degenerations with one more level.
+        
+        Args:
+            enh_profile (enhanced profile): tuple (profile, index)
+        
+        Raises:
+            RuntimeError: Error if we find a degeneration that doesn't squish
+                back to the graph we started with.
+        
+        Returns:
+            list: list of enhanced profiles.
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((4,))])
+            sage: X.codim_one_degenerations([(2,),0])
+            [[(4, 2), 0], [(6, 2), 0], [(5, 2), 0], [(7, 2), 0], [(7, 2), 1]]
+            sage: X.codim_one_degenerations([(7,2),0])
+            [[(7, 4, 2), 0], [(5, 7, 2), 0]]
+            sage: X.codim_one_degenerations([(7,2),1])
+            [[(7, 4, 2), 1], [(7, 6, 2), 0], [(5, 7, 2), 1]]
+        """
+        profile = list(enh_profile[0])
+        deg_list = []
+        # build all length 1 profile extensions:
+        # The first and last entry don't have any compatibility conditions:
+        # add all top degenerations of the first guy
+        for bic in self.DG.top_to_bic(profile[0]).values():
+            deg_list.append(tuple([bic] + profile[:]))
+        # and all bottom degenerations of the last gut
+        for bic in self.DG.bot_to_bic(profile[-1]).values():
+            deg_list.append(tuple(profile[:] + [bic]))
+        # For the "middle" entries of the profile, we have to check compatibility
+        for i in range(len(profile)-1):
+            for bic in self.DG.bot_to_bic(profile[i]).values():  # candidates
+                if bic in self.DG.top_to_bic(profile[i+1]).values():
+                    deg_list.append(tuple(profile[:i+1] + [bic] + profile[i+1:]))
+        deg_list = list(set(deg_list))  # remove duplicates
+        # We now build the list of enhanced profiles:
+        enh_list = []
+        ## This is pretty stupid and could probably be done smarter...:
+        if len(self.lookup(profile)) > 1:
+            # If profile has several components, we have to check which of
+            # the found profiles are actually degenerations
+            g = self.lookup_graph(*enh_profile)
+            for p in deg_list:
+                for l, bic in enumerate(p):
+                    if bic not in profile:
+                        squish_level = l
+                        break
+                else:
+                    raise RuntimeError("No level to squish: %r, %r" % (profile, p))
+                for i, h in enumerate(self.lookup(p)):
+                    if g.is_isomorphic(h.squish_vertical(squish_level)):
+                        enh_list.append([p,i])
+        else:
+            # otherwise we just add all enhanced profiles:
+            for p in deg_list:
+                for i in range(len(self.lookup(p))):
+                    enh_list.append([p,i])
+        return enh_list
 
     ### Partial order
     ## The lookup graph gives a partial order on the BICs (the 3-level graph (i,j)
@@ -788,7 +910,6 @@ class GeneralisedStratum(SageObject):
         else:
             return None
     
-    ## TODO: Cache this, i.e. write it into a dictionary whose item is created first time round.
     def lookup(self,bic_list):
         """
         Take a profile (i.e. a list of indices of BIC) and return the corresponding
@@ -1089,7 +1210,7 @@ class EmbeddedLevelGraph(object):
             to the corresponding points of the enveloping stratum.
         emb_bot (dict): (if self is a BIC) dictionary mapping points of stratum bot
             to the corresponding points of the enveloping stratum.
-        automorphisms (list of dicts): automorphisms
+        automorphisms (list of list of dicts): automorphisms
     
     Note that attempting to access any of the attributes top, bot, clutch_dict,
     emb_top or emb_bot will raise a ValueError if self is not a BIC.
@@ -1163,6 +1284,9 @@ class EmbeddedLevelGraph(object):
     def level(self,l):
         """
         The generalised stratum on level l.
+
+        Note that this is cached, i.e. on first call, it is stored in the dictionary
+        _level.
         
         Args:
             l (int): relative level number (0,...,codim)
