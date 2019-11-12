@@ -712,7 +712,71 @@ class GeneralisedStratum(SageObject):
                     % (deg_profile, g, h)
             return returnlist
 
-    ## TODO: Check when edges become long!!!
+    ## TODO: There should be a better way for this, using just BICs and where
+    ## marked points go ... (see discussion above)
+    def explicit_edge_becomes_long(self,enh_profile,edge):
+        """
+        A list of enhanced profiles where the (explicit) edge 'edge' became long.
+
+        We go through the codim one degenerations of enh_profile and check
+        each graph, if edge became long (under any degeneration).
+
+        However, we count each graph only once, even if there are several ways
+        to undegenerate (see examples).
+        
+        Args:
+            enh_profile (tuple): enhanced profile: (profile, index).
+            edge (tuple): edge of the LevelGraph associated to enh_profile: 
+                (start leg, end leg).
+        
+        Raises:
+            RuntimeError: Raised if the leg is not a leg of the graph of enh_profile.
+        
+        Returns:
+            list: list of enhanced profiles.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((4,))])
+            sage: X.bics[2]
+            EmbeddedLevelGraph(LG=LevelGraph([2, 0],[[1, 2], [3, 4, 5]],[(1, 4), (2, 5)],{1: 2, 2: 0, 3: 4, 4: -4, 5: -2},[0, -1],True),dmp={3: (0, 0)},dlevels={0: 0, -1: -1})
+            sage: X.explicit_edge_becomes_long([(2,),0],(1,4))
+            []
+            sage: X.explicit_edge_becomes_long([(2,),0],(2,5))
+            [[(4, 2), 0], [(7, 2), 0]]
+
+            Automorphisms are seen:
+
+            sage: X.bics[1]
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1, 1],[[1], [2], [3, 4, 5]],[(2, 4), (1, 5)],{1: 0, 2: 0, 3: 4, 4: -2, 5: -2},[0, 0, -1],True),dmp={3: (0, 0)},dlevels={0: 0, -1: -1})
+            sage: X.explicit_edge_becomes_long([(1,),0],(1,5))
+            [[(5, 1), 0], [(1, 0), 0]]
+            sage: X.explicit_edge_becomes_long([(1,),0],(2,4))
+            [[(5, 1), 0], [(1, 0), 0]]
+
+            But only once each:
+
+            sage: X.bics[7]
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1],[[1, 2], [3, 4, 5]],[(1, 4), (2, 5)],{1: 0, 2: 0, 3: 4, 4: -2, 5: -2},[0, -1],True),dmp={3: (0, 0)},dlevels={0: 0, -1: -1})
+            sage: X.explicit_edge_becomes_long([(7,),0],(2,5))
+            [[(7, 0), 0], [(7, 4), 0], [(7, 2), 0]]
+            sage: X.explicit_edge_becomes_long([(7,),0],(1,4))
+            [[(7, 0), 0], [(7, 4), 0], [(7, 2), 0]]
+        """
+        ep_list = []
+        for ep in self.codim_one_degenerations(enh_profile):
+            g = self.lookup_graph(*ep)
+            if g.LG.has_long_edge:
+                for leg_map in self.explicit_leg_maps(enh_profile,ep):
+                    try:
+                        if g.LG.is_long((leg_map[edge[0]],leg_map[edge[1]])):
+                            ep_list.append(ep)
+                            break  # Not sure, if we want to record several occurences...
+                    except KeyError:
+                        raise RuntimeError("%r does not seem to be an edge of %r"
+                            % (edge, enh_profile))
+        return ep_list
 
     ### Finding codimension one degenerations:
     # This is not very fancy yet.
