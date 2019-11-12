@@ -10,6 +10,7 @@ from sage.arith.all import factorial, bernoulli, gcd, lcm
 from sage.combinat.all import Subsets
 from sage.functions.other import floor, ceil, binomial
 from sage.groups.perm_gps.permgroup import PermutationGroup
+from sage.groups.perm_gps.permgroup_named import SymmetricGroup
 from sage.matrix.constructor import matrix
 from sage.matrix.special import block_matrix
 from sage.misc.cachefunc import cached_function
@@ -17,8 +18,8 @@ from sage.misc.misc_c import prod
 from sage.modules.free_module_element import vector
 from sage.rings.all import Integer, Rational, QQ, ZZ
 
+
 from . import DR
-#from . import double_ramification_cycle
 
 initialized = True
 g = Integer(0)
@@ -52,8 +53,7 @@ Hdatabase = {}
 #     sage: stgraph([3,5],[[1,3,5],[2]],[(1,2),(3,5)])
 #     [3, 5] [[1, 3, 5], [2]] [(1, 2), (3, 5)]
 
-from .stable_graph import StableGraph as stgraph, GraphIsom
-
+from .stable_graph import StableGraph as stgraph
 
 def trivgraph(g, n):
     """
@@ -307,16 +307,22 @@ def Astructures(Gamma,A,identGamma=None,identA=None):
   morphisms=new_morphisms
 
   # at the end we have to precompose with the automorphisms of Gamma
-  Auto = GraphIsom(deglist[rG][iG][0],deglist[rG][iG][0])
-  new_morphisms=set()
-  for (Autov,Autol) in Auto:
-    for mor in morphisms:
-      # now composition is no longer of the format above
-      # instead composition[i] is the label of the half-edge in deglist[rG][iG][0] to which half-edge number i in the target corresponds
-      composition=tuple((Autol[deglist[rG][iG][1][j]] for j in mor[1]))
-      new_morphisms.add((mor[0],composition))
-  morphisms=new_morphisms
-
+  sg = deglist[rG][iG][0]
+  data = deglist[rG][iG][1]
+  Aut = sg.vertex_automorphism_group()
+  Stab = sg.leg_automorphism_group_vertex_stabilizer()
+  AmbientSym = SymmetricGroup(Stab.domain())
+  new_morphisms = set()
+  for gv in Aut:
+    gl = sg.vertex_automorphism_lift(gv, AmbientSym)
+    for s in Stab:
+      autol = gl * s
+      for mor in morphisms:
+        # now composition is no longer of the format above
+        # instead composition[i] is the label of the half-edge in deglist[rG][iG][0] to which half-edge number i in the target corresponds
+        composition = tuple(autol(data[j]) for j in mor[1])
+        new_morphisms.add((mor[0], composition))
+  morphisms = new_morphisms
 
   # now we must translate everything back to the original graphs Gamma,A and their labels,
   # also reconstructing the vertex-action from the half-edge action
@@ -432,9 +438,20 @@ def common_degenerations(G1,G2,modiso=False,rename=False):
       G1structures=Astructures(Gamma,G1,identGamma=Gammafind,identA=(r1,i1,dicv1,dicl1))
       G2structures=Astructures(Gamma,G2,identGamma=Gammafind,identA=(r2,i2,dicv2,dicl2))
 
-      if modiso is True:
-        AutGamma=GraphIsom(Gamma,Gamma)
-        AutGammatild=[(dicv,{dicl[l]:l for l in dicl}) for (dicv,dicl) in AutGamma]
+      if modiso:
+        Autv = Gamma.vertex_automorphism_group()
+        Stab = Gamma.leg_automorphism_group_vertex_stabilizer()
+        Domv = Autv.domain()
+        Doml = Stab.domain()
+        AmbientSym = SymmetricGroup(Doml)
+        AutGammatild = []
+        for gv in Autv:
+          dicv = {v: gv(v) for v in Domv}
+          gl = Gamma.vertex_automorphism_lift(gv, AmbientSym)
+          for s in Stab:
+            autol = gl * s
+            dicl = {autol(l): l for l in Doml}
+            AutGammatild.append((dicv, dicl))
       tempdeg=[]
 
       # now need to identify the generic G1,G2-structures
@@ -1061,38 +1078,59 @@ class Gstgraph:
 # isomorphisms must respect markings (=legs that don't appear in edges)
 # they are given as [dictionary of images of vertices, dictionary of images of legs]
 #TODO:IDEA: first take quotients, compute isomorphisms between them, then lift??
-def equiGraphIsom(Gr1,Gr2):
+def equiGraphIsom(Gr1, Gr2):
   if Gr1.G != Gr2.G:
     return []
-  Iso = GraphIsom(Gr1.gamma,Gr2.gamma)  # list of all isomorphisms of underlying dual graphs
+
+  ans, certif = Gr1.gamma.is_isomorphic(Gr2.gamma, certificate=True)
+  if not ans:
+    return []
+
+  vmap, lmap = certif
+
   GIso=[]
+
+  Verts1 = range(len(Gr1.gamma.genera))
+  Legs1 = Gr1.gamma.leglist()
 
   #TODO: once Gequiv=False, can abort other loops
   #TODO: check character data!!
-  for I in Iso:
-    Gequiv=True
-    for g in Gr1.G.gens():
-      # check if isomorphism I is equivariant with respect to g: I o g = g o I
-      # action on vertices:
-      for v in I[0]:
-        if I[0][Gr1.vertact[(g,v)]] != Gr2.vertact[(g,I[0][v])]:
-          Gequiv=False
-          break
-      # action on legs:
-      for l in I[1]:
-        if I[1][Gr1.legact[(g,l)]] != Gr2.legact[(g,I[1][l])]:
-          Gequiv=False
-          break
-      # character:
-      for l in I[1]:
-        if not Gequiv:
-          break
-        for j in [t for t in range(Gr1.character[l][1]) if gcd(t,Gr1.character[l][1])==1]:
-          if Gr1.character[l][0]**j == Gr2.character[I[1][l]][0] and not ((j*Gr1.character[l][2]-Gr2.character[I[1][l]][2])%Gr1.character[l][1])==0:
-            Gequiv=False
+  Autv = Gr2.gamma.vertex_automorphism_group()
+  Stab = Gr2.gamma.leg_automorphism_group_vertex_stabilizer()
+  AmbientSym = SymmetricGroup(Stab.domain())
+  for gv in Autv:
+    isov = {v: gv(vmap[v]) for v in Verts1}
+    gl = Gr2.gamma.vertex_automorphism_lift(gv, AmbientSym)
+    for s in Stab:
+      autol = gl * s
+      isol = {l: autol(lmap[l]) for l in Legs1}
+
+      I = [isov, isol]
+
+      Gequiv=True
+      for g in Gr1.G.gens():
+        # check if isomorphism I is equivariant with respect to g: I o g = g o I
+        # action on vertices:
+        for v in I[0]:
+          if I[0][Gr1.vertact[(g,v)]] != Gr2.vertact[(g,I[0][v])]:
+            Gequiv = False
             break
-    if Gequiv:
-      GIso+=[I]
+        # action on legs:
+        for l in I[1]:
+          if I[1][Gr1.legact[(g,l)]] != Gr2.legact[(g,I[1][l])]:
+            Gequiv = False
+            break
+        # character:
+        for l in I[1]:
+          if not Gequiv:
+            break
+          for j in [t for t in range(Gr1.character[l][1]) if gcd(t,Gr1.character[l][1]) == 1]:
+            if Gr1.character[l][0]**j == Gr2.character[I[1][l]][0] and \
+               not ((j*Gr1.character[l][2]-Gr2.character[I[1][l]][2])%Gr1.character[l][1]) == 0:
+              Gequiv = False
+              break
+      if Gequiv:
+        GIso.append(I)
 
   return GIso
 
@@ -2416,51 +2454,52 @@ def kappaadd(a,b):
 # assume that markings on Graph are called 1,2,3,...,n
 def Graphtodecstratum(G):
   # first care about vertices, i.e. genera and kappa-classes
-  genera=[]
-  kappa=[]
+  genera = []
+  kappa = []
   for i in range(1, G.M.nrows()):
     genera.append(G.M[i,0][0])
     kappa.append([G.M[i,0][j] for j in range(1, G.M[i,0].degree()+1)])
   # now care about markings as well as edges together with the corresponding psi-classes
-  legs=[[] for i in genera]
-  edges=[]
-  psi={}
-  legname=G.M.ncols()   # legs corresponding to edges are named legname, legname+1, ...; cannot collide with marking-names
+  legs = [[] for i in genera]
+  edges = []
+  psi = {}
+  legname = G.M.ncols()   # legs corresponding to edges are named legname, legname+1, ...; cannot collide with marking-names
   for j in range(1, G.M.ncols()):
     for i in range(1, G.M.nrows()):
-      if G.M[i,j] != 0:
+      if G.M[i,j]:
         break
     # now i is the index of the first nonzero entry in column j
     if G.M[0,j] != 0:  # this is a marking
-      legs[i-1].append(ZZ(G.M[0,j]))
-      if G.M[i,j].degree()>=1:
-        psi[G.M[0,j]]=G.M[i,j][1]
+      legs[i-1].append(int(G.M[0,j]))
+      if G.M[i,j].degree() >= 1:
+        psi[G.M[0,j]] = G.M[i,j][1]
 
     if G.M[0,j] == 0:  # this is a leg, possibly self-node
       if G.M[i,j][0] == 2:  #self-node
-        legs[i-1]+=[legname, legname+1]
-        edges.append((legname,legname+1))
-        if G.M[i,j].degree()>=1:
-          psi[legname]=G.M[i,j][1]
-        if G.M[i,j].degree()>=2:
-          psi[legname+1]=G.M[i,j][2]
+        legs[i-1].append(legname)
+        legs[i-1].append(legname+1)
+        edges.append((legname, legname+1))
+        if G.M[i,j].degree() >= 1:
+          psi[legname] = G.M[i,j][1]
+        if G.M[i,j].degree() >= 2:
+          psi[legname+1] = G.M[i,j][2]
         legname+=2
       if G.M[i,j][0] == 1:  #edge to different vertex
-        if G.M.nrows()<=i+1:
+        if G.M.nrows() <= i+1:
           print('Attention')
           print(G.M)
         for k in range(i+1, G.M.nrows()):
           if G.M[k,j] != 0:
             break
         # now k is the index of the second nonzero entry in column j
-        legs[i-1]+=[legname]
-        legs[k-1]+=[legname+1]
-        edges.append((legname,legname+1))
-        if G.M[i,j].degree()>=1:
+        legs[i-1].append(legname)
+        legs[k-1].append(legname+1)
+        edges.append((legname, legname+1))
+        if G.M[i,j].degree() >= 1:
           psi[legname]=G.M[i,j][1]
-        if G.M[k,j].degree()>=1:
-          psi[legname+1]=G.M[k,j][1]
-        legname+=2
+        if G.M[k,j].degree() >= 1:
+          psi[legname+1] = G.M[k,j][1]
+        legname += 2
   return decstratum(stgraph(genera,legs,edges),kappa=kappa,psi=psi)
 
 # returns the indices of a generating set of R^r \bar M_{g,n} in Pixton's all_strata(g,r,(1,..,n),MODULI_ST)
