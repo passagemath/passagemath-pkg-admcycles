@@ -108,6 +108,9 @@ class LevelGraph(stgraph):
         self.tidy_up() # initiate some things and make sure all is in order
         self.checkadmissible(quiet)
         self._init_invariant()
+        self._has_long_edge = None
+        self._is_long = {}
+        self._is_bic = None
 
     @classmethod
     def fromPOlist(cls,genera,legs,edges,poleordersaslist,levels,quiet=False):
@@ -302,7 +305,9 @@ class LevelGraph(stgraph):
     def numberoflevels(self):
         return len(set(self.levels))
     def is_bic(self):
-        return self.numberoflevels() == 1 and not self.is_horizontal()
+        if self._is_bic is None:
+            self._is_bic = self.numberoflevels() == 1 and not self.is_horizontal()
+        return self._is_bic
     def codim(self):
         """
         Return the codim = No. of levels of self + horizontal edges.
@@ -391,12 +396,21 @@ class LevelGraph(stgraph):
         """
         Check if edge e is long, i.e. passes through more than one level.
         """
-        return abs(self.level_number(self.levelofleg(e[0])) - self.level_number(self.levelofleg(e[1]))) > 1
+        try:
+            return self._is_long[e]
+        except KeyError:
+            il = abs(self.level_number(self.levelofleg(e[0])) - self.level_number(self.levelofleg(e[1]))) > 1
+            self._is_long[e] = il
+            return il
     def has_long_edge(self):
-        for e in self.edges:
-            if self.is_long(e):
-                return True
-        return False
+        if self._has_long_edge is None:
+            for e in self.edges:
+                if self.is_long(e):
+                    self._has_long_edge = True
+                    break
+            else:
+                self._has_long_edge = False
+        return self._has_long_edge
     def lowest_level(self):
         return self.sortedlevels[0]
     def lowest_vertex(self):
