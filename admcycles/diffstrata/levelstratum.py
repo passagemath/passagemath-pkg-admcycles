@@ -678,14 +678,24 @@ class GeneralisedStratum(SageObject):
             sage: X.common_degenerations(([7],0),([5,0],0))
             [[(5, 7, 0), 0]]
 
-            Providing the same graph returns None:
+            Providing common graphs works:
 
-            sage: print(X.common_degenerations([(2,),0],[(2,),0]))
-            None
+            sage: X.common_degenerations([(2,),0],[(2,),0])
+            [[(2,), 0]]
+            sage: X.common_degenerations([(5,7,2),0],[(5,2),0])
+            [[(5, 7, 2), 0]]
+            sage: X.common_degenerations([(2,),0],[(2,),0])
+            [[(2,), 0]]
+            sage: X.common_degenerations([(5,7,2),0],[(5,4),0])
+            [[(5, 7, 4, 2), 0]]
+            sage: X.common_degenerations([(5,7,2),0],[(5,4,2),0])
+            [[(5, 7, 4, 2), 0]]
+            sage: X.common_degenerations([(5,7,2),1],[(5,4,2),0])
+            [[(5, 7, 4, 2), 1]]
         """
-        # TODO: graph with itself should be
         s_profile = s_enh_profile[0]
         o_profile = o_enh_profile[0]
+        intersection = set(s_profile) & set(o_profile)
         try:
             deg_profile = tuple(self.merge_profiles(s_profile,o_profile))
         except TypeError:
@@ -703,16 +713,21 @@ class GeneralisedStratum(SageObject):
             returnlist = []
             for i, gh in enumerate(ghs):
                 # to obtain g, we have to squish at the places in the profile
-                # corresponding to the entries of the profile of h.
+                # corresponding to the entries of the profile of h, as long as
+                # these aren't in the intersection!
                 # We work from right to left to avoid confusion with the level numbering.
                 g_squish = gh
                 for hl in o_profile[::-1]:
+                    if hl in intersection:
+                        continue
                     l = deg_profile.index(hl)
                     g_squish = g_squish.squish_vertical(l)
                 if not g_squish.is_isomorphic(g):
                     continue
                 h_squish = gh
                 for gl in s_profile[::-1]:
+                    if gl in intersection:
+                        continue
                     l = deg_profile.index(gl)
                     h_squish = h_squish.squish_vertical(l)
                 if h_squish.is_isomorphic(h):
@@ -1001,12 +1016,16 @@ class GeneralisedStratum(SageObject):
             sage: X.merge_profiles([5,7,2],[6])
             [5, 7, 6, 2]
             sage: X.merge_profiles([5,7,2],[2])
+            [5, 7, 2]
             sage: X.merge_profiles([5,7,2],[4])
             [5, 7, 4, 2]
             sage: X.merge_profiles([5,2],[7,4])
             [5, 7, 4, 2]
+            sage: X.merge_profiles([5],[5])
+            [5]
+            sage: X.merge_profiles([5,7],[5,0])
+            [5, 7, 0]
         """
-        # TODO: Fix!! Common bics don't work!
         # input profiles should be sorted:
         assert all(self.lies_over(p[i],p[i+1]) for i in range(len(p)-1)),\
             "Profile %r not sorted!" % (p,)
@@ -1016,15 +1035,20 @@ class GeneralisedStratum(SageObject):
         next_p = 0
         next_q = 0
         while next_p < len(p) and next_q < len(q):
-            if self.lies_over(p[next_p],q[next_q]):
+            if p[next_p] == q[next_q]:
                 new_profile.append(p[next_p])
                 next_p += 1
-            else:
-                if self.lies_over(q[next_q],p[next_p]):
-                    new_profile.append(q[next_q])
-                else:
-                    return None
                 next_q += 1
+            else:
+                if self.lies_over(p[next_p],q[next_q]):
+                    new_profile.append(p[next_p])
+                    next_p += 1
+                else:
+                    if self.lies_over(q[next_q],p[next_p]):
+                        new_profile.append(q[next_q])
+                    else:
+                        return None
+                    next_q += 1
         # pick up rest (one of these is empty!):
         new_profile += p[next_p:]
         new_profile += q[next_q:]
