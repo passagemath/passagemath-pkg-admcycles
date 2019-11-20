@@ -844,8 +844,23 @@ class GeneralisedStratum(SageObject):
             [[(7, 4, 2), 0], [(5, 7, 2), 0]]
             sage: X.codim_one_degenerations([(7,2),1])
             [[(7, 4, 2), 1], [(7, 6, 2), 0], [(5, 7, 2), 1]]
+
+            Empty profile gives all bics:
+
+            sage: X.codim_one_degenerations([(),0])
+            [[(0,), 0],
+            [(1,), 0],
+            [(2,), 0],
+            [(3,), 0],
+            [(4,), 0],
+            [(5,), 0],
+            [(6,), 0],
+            [(7,), 0]]
         """
         profile = list(enh_profile[0])
+        # empty profile gives all bics:
+        if not profile:
+            return [[(b,),0] for b in range(len(self.bics))]
         deg_list = []
         # build all length 1 profile extensions:
         # The first and last entry don't have any compatibility conditions:
@@ -900,7 +915,12 @@ class GeneralisedStratum(SageObject):
         
         EXAMPLES ::
 
-
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((4,))])
+            sage: X.codim_one_common_undegenerations([(5,7,4,2),0],[(5,7,6),0],[(),0])
+            [[(5,), 0], [(7,), 0]]
+            sage: X.codim_one_common_undegenerations([(5,7,4,2),0],[(5,7,6,2),0],[(5,),0])
+            [[(5, 7), 0], [(5, 2), 0]]
         """
         profile_list = []
         for ep in self.codim_one_degenerations(amb_enh_profile):
