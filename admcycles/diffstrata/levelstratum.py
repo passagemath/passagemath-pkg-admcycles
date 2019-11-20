@@ -8,13 +8,16 @@ from sage.structure.sage_object import SageObject # pylint: disable=import-error
 from sage.matrix.constructor import matrix # pylint: disable=import-error
 from sage.misc.flatten import flatten # pylint: disable=import-error
 from sage.misc.cachefunc import cached_method # pylint: disable=import-error
+from sage.structure.formal_sum import FormalSum, FormalSums # pylint: disable=import-error
+from sage.rings.rational_field import QQ # pylint: disable=import-error
 
 from copy import deepcopy
 
 import admcycles.diffstrata.levelgraph
 import admcycles.diffstrata.bic
 import admcycles.diffstrata.stratum
-from admcycles.diffstrata.stratatautring import LGPsiClass
+import admcycles.diffstrata.sig
+#from admcycles.diffstrata.stratatautring import LGPsiClass
 from admcycles.diffstrata.bic import bic_alt as bic_generator
 
 #######################################################################
@@ -99,8 +102,6 @@ from admcycles.diffstrata.bic import bic_alt as bic_generator
 #######################################################################
 #######################################################################
 
-# TODO: Edge maps from Gamma -> deg of Gamma.
-# TODO: Check which edges become long.
 # TODO: Pullback of psi classes.
 
 
@@ -568,7 +569,7 @@ class GeneralisedStratum(SageObject):
     # TODO: This should work "smarter", see above.
     def explicit_leg_maps(self,enh_profile,enh_deg_profile):
         """
-        Provide an explicit leg map (as dictionary: legs of LG to legs of LG), from
+        Provide explicit leg maps (as list of dictionaries: legs of LG to legs of LG), from
         the graph associated to enh_profile to the one associated to enh_deg_profile.
 
         If enh_deg_profile is not a degeneration (on the level of profiles), None is
@@ -601,6 +602,8 @@ class GeneralisedStratum(SageObject):
             return None
         g = self.lookup_graph(*enh_profile)
         degen = self.lookup_graph(*enh_deg_profile)
+        if not degen:
+            raise RuntimeError ("%r is not a degeneration of %r!" % (enh_deg_profile,enh_profile))
         # To obtain g, we have to squish degen at the places in the profile
         # of degen that are not in the profile of g.
         # We work from right to left to avoid confusion with the level numbering.
@@ -674,11 +677,18 @@ class GeneralisedStratum(SageObject):
             [[(5, 0), 0], [(5, 0), 1]]
             sage: X.common_degenerations(([7],0),([5,0],0))
             [[(5, 7, 0), 0]]
+
+            Providing the same graph returns None:
+
+            sage: print(X.common_degenerations([(2,),0],[(2,),0]))
+            None
         """
+        # TODO: graph with itself should be
         s_profile = s_enh_profile[0]
         o_profile = o_enh_profile[0]
-        deg_profile = tuple(self.merge_profiles(s_profile,o_profile))
-        if not deg_profile:
+        try:
+            deg_profile = tuple(self.merge_profiles(s_profile,o_profile))
+        except TypeError:
             return None
         # get graph lists:
         ghs = self.lookup(deg_profile)
@@ -711,6 +721,16 @@ class GeneralisedStratum(SageObject):
                 "No graphs in profile %r found, that are common degenerations of %r and %r"\
                     % (deg_profile, g, h)
             return returnlist
+    
+    # TODO: Excess intersection of two graphs in an ambient graph
+    def intersection(self,enh_profile,o_enh_profile,ambient_enh_profile=None):
+        pass
+
+    # TODO: Common Normal bundle of two graphs in an ambient graph
+    # This is an element of CH^s(ambient) where s is the cardinality of the intersection of profiles
+    # or equivalently in CH^(c+s)(B) where c is the codimension of ambient.
+    def cnb(self,enh_profile,o_enh_profile,ambient_enh_profile=None):
+        pass
 
     ## TODO: There should be a better way for this, using just BICs and where
     ## marked points go ... (see discussion above)
@@ -850,6 +870,83 @@ class GeneralisedStratum(SageObject):
                     enh_list.append([p,i])
         return enh_list
 
+    def codim_one_common_undegenerations(self,s_enh_profile,o_enh_profile,amb_enh_profile):
+        """
+        Profiles that are 1-level degenerations of amb_enh_profile and include
+        s_enh_profile and o_enh_profile.
+        
+        Args:
+            s_enh_profile (tuple): enhanced profile
+            o_enh_profile (tuple): enhanced profile
+            amb_enh_profile (tuple): enhanced profile
+        
+        Returns:
+            list: list of enhanced profiles
+        
+        EXAMPLES ::
+
+
+        """
+        profile_list = []
+        for ep in self.codim_one_degenerations(amb_enh_profile):
+            if self.is_degeneration(s_enh_profile,ep) and self.is_degeneration(o_enh_profile,ep):
+                profile_list.append(ep)
+        return profile_list
+
+    def is_degeneration(self,s_enh_profile,o_enh_profile):
+        """
+        Check if s_enh_profile is a degeneration of o_enh_profile.
+        
+        Args:
+            s_enh_profile (tuple): enhanced profile
+            o_enh_profile (tuple): enhanced profile
+        
+        Returns:
+            bool: True if the graph associated to s_enh_profile is a degeneration
+                of the graph associated to o_enh_profile, False otherwise.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((4,))])
+            sage: X.is_degeneration([(7,2),0],[(7,2),0])
+            True
+            sage: X.is_degeneration([(7,2),0],[(2,),0])
+            True
+            sage: X.is_degeneration([(7,2),0],[(7,),0])
+            True
+            sage: X.is_degeneration([(7,2),0],[(7,2),1])
+            False
+            sage: X.is_degeneration([(7,2),0],[(3,),0])
+            False
+            sage: X.is_degeneration([(5,7,4,2),0],[(7,2),0])
+            True
+            sage: X.is_degeneration([(5,7,4,2),0],[(7,2),1])
+            False
+
+            The empty tuple corresponds to the stratum:
+
+            sage: X.is_degeneration([(5,7,4,2),0],[(),0])
+            True
+        """
+        s_profile = s_enh_profile[0]
+        o_profile = o_enh_profile[0]
+        # first check: subset:
+        if not set(o_profile) <= set(s_profile):
+            return False
+        # in the irreducible case, we are done:
+        if len(self.lookup(s_profile)) == len(self.lookup(o_profile)) == 1:
+            return True
+        else:
+            # otherwise: check if an undegeneration map exists:
+            try:
+                if self.explicit_leg_maps(o_enh_profile,s_enh_profile) is None:
+                    return False
+                else:
+                    return True
+            except AssertionError:
+                return False
+
     ### Partial order
     ## The lookup graph gives a partial order on the BICs (the 3-level graph (i,j)
     ## implies i > j).
@@ -909,6 +1006,7 @@ class GeneralisedStratum(SageObject):
             sage: X.merge_profiles([5,2],[7,4])
             [5, 7, 4, 2]
         """
+        # TODO: Fix!! Common bics don't work!
         # input profiles should be sorted:
         assert all(self.lies_over(p[i],p[i+1]) for i in range(len(p)-1)),\
             "Profile %r not sorted!" % (p,)
@@ -1173,6 +1271,10 @@ class LevelStratum(GeneralisedStratum):
     This is a GeneralisedStratum together with a dictionary mapping the
     leg numbers of the (big) graph to the legs of the Generalisedstratum.
 
+    Note that if this is initialised from an EmbeddedLevelGraph, we also
+    have the attribute leg_orbits, a nested list giving the orbits of
+    the points under the automorphism group of the graph.
+
     * leg_dict : a (bijective!) dictionary mapping the leg numbers of a graph to the corresponing tuple (i,j), i.e. the point j on the component i.
 
     """
@@ -1202,7 +1304,12 @@ class LevelStratum(GeneralisedStratum):
         rep += 'with residue conditions: '
         for res in self._res_cond:
             rep += repr(res) + '\n'
+        rep += 'dimension: ' + repr(self.dim()) + '\n'
         rep += 'leg dictionary: ' + repr(self._leg_dict) + '\n'
+        try:
+            rep += 'leg orbits: ' + repr(self.leg_orbits) + '\n'
+        except AttributeError:
+            pass
         rep += 'xi_top = ' + repr(self._xi_top)
         return rep
 
@@ -1230,6 +1337,7 @@ class LevelStratum(GeneralisedStratum):
         """
         return self._psi_classes[self.psi_number(n)]
 
+    # not really sure if we still want this...
     def init_psi_classes(self,G):
         """
         Build LGPsiClasses for all marked points.
@@ -1241,7 +1349,7 @@ class LevelStratum(GeneralisedStratum):
         self._psi_classes = {}
         tot = 0
         for k in list(self._inv_leg_dict):
-            self._psi_classes[k] = LGPsiClass(self,G,self.leg_number(k))
+            # self._psi_classes[k] = LGPsiClass(self,G,self.leg_number(k))
             tot += 1
         return tot
 
@@ -1449,12 +1557,85 @@ class EmbeddedLevelGraph(object):
                 if l in seen:
                     continue
                 curr_orbit = [LS._leg_dict[l]]
-                for v_map, l_map in self.automorphisms:
+                for _v_map, l_map in self.automorphisms:
                     curr_orbit.append(LS._leg_dict[l_map[l]])
                     seen.update([l_map[l]])
                 LS.leg_orbits.append(list(set(curr_orbit)))  # remove duplicates
             self._level[l] = LS
         return LS
+    
+    def legs_are_isomorphic(self,leg,other_leg):
+        """
+        Check if leg and other_leg are in the same Aut-orbit of self.
+        
+        Args:
+            leg (int): leg on self.LG
+            other_leg (int): leg on self.LG
+        
+        Raises:
+            RuntimeError: If leg is not in any aut-orbit of the level it should be on.
+        
+        Returns:
+            bool: True if they are in the same orbit of self.level(levelofleg),
+                    Fales, otherwise.
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((4,))])
+            sage: g=X.bics[1]; g
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1, 1],[[1], [2], [3, 4, 5]],[(2, 4), (1, 5)],{1: 0, 2: 0, 3: 4, 4: -2, 5: -2},[0, 0, -1],True),dmp={3: (0, 0)},dlevels={0: 0, -1: -1})
+            sage: g.legs_are_isomorphic(1,2)
+            True
+            sage: g.legs_are_isomorphic(1,3)
+            False
+
+            Note the assymetric banana graph:
+
+            sage: g=X.bics[2]; g
+            EmbeddedLevelGraph(LG=LevelGraph([2, 0],[[1, 2], [3, 4, 5]],[(1, 4), (2, 5)],{1: 2, 2: 0, 3: 4, 4: -4, 5: -2},[0, -1],True),dmp={3: (0, 0)},dlevels={0: 0, -1: -1})
+            sage: g.legs_are_isomorphic(1,2)
+            False
+
+            The symmetric one has isomorphisms:
+
+            sage: g=X.bics[3]; g
+            EmbeddedLevelGraph(LG=LevelGraph([2, 0],[[1, 2], [3, 4, 5]],[(1, 4), (2, 5)],{1: 1, 2: 1, 3: 4, 4: -3, 5: -3},[0, -1],True),dmp={3: (0, 0)},dlevels={0: 0, -1: -1})
+            sage: g.legs_are_isomorphic(1,2)
+            True
+            sage: g.legs_are_isomorphic(4,5)
+            True
+            sage: g.legs_are_isomorphic(4,3)
+            False
+            sage: g.legs_are_isomorphic(4,2)
+            False
+
+            Legs are isomorphic to themselves:
+
+            sage: g.legs_are_isomorphic(4,4)
+            True
+
+            It's symmetric:
+
+            sage: g.legs_are_isomorphic(5,4)
+            True
+        """
+        level = self.LG.level_number(self.LG.levelofleg(leg))
+        other_level = self.LG.level_number(self.LG.levelofleg(other_leg))
+        if level != other_level:
+            return False
+        assert(level == other_level)
+        emb_leg = self.level(level)._leg_dict[leg]
+        emb_other_leg = self.level(level)._leg_dict[other_leg]
+        for orbit in self.level(level).leg_orbits:
+            if emb_leg in orbit:
+                if emb_other_leg in orbit:
+                    return True
+                else:
+                    return False
+        else:
+            raise RuntimeError ("leg %r not in any orbit %r of %r" %
+                                (leg,self.level(level).leg_orbits,self.level(level)))
     
     def delta(self,i):
         """
@@ -1916,3 +2097,264 @@ def sort_with_dict(l):
         sorted_dict[j] = i
     return sorted_list, sorted_dict
 
+#################################################################
+#################################################################
+#################################################################
+#################################################################
+
+
+# TODO: one-dimensional common guys (see mail) (returns codim 1 guys in common graph)
+# TODO: Normal bundle (enh_profile, enh_profile):
+class AdditiveGenerator (SageObject):
+    """
+    Product of Psi classes on an EmbeddedLevelGraph (of a stratum X).
+
+    The information of a product of psi-class on an EmbeddedLevelGraph, i.e. a
+    leg_dict and an enhanced_profile, where leg_dict is a dictionary on the legs
+    leg -> exponent of the LevelGraph associated to the enhanced profile, i.e. 
+    (profile,index) or None if we refer to the class of the graph.
+
+    We (implicitly) work inside some stratum X, where the enhanced profile
+    makes sense.
+    """
+    def __init__ (self,X,enh_profile,leg_dict=None):
+        # the hash-tuple is (leg-tuple,profile,index), where profile is
+        # changed to a tuple and leg-tuple is a nested tuple consisting of
+        # tuples (leg,exponent) (or None)
+        self._hash = (tuple(leg_dict.items()),tuple(enh_profile[0]),enh_profile[1])
+        self._enh_profile = [tuple(enh_profile[0]),enh_profile[1]]
+        self._leg_dict = leg_dict
+        self._X = X
+    
+    @classmethod
+    def from_hash(cls,X,hash):
+        return cls(X,[hash[1],hash[2]],dict(hash[0]))
+
+    def __repr__(self):
+        return "AdditiveGenerator(X=%r,enh_profile=%r,leg_dict=%r)"\
+             % (self._X, self._enh_profile, self._leg_dict)
+    def __str__(self):
+        str = ""
+        for l in self._leg_dict:
+            str += "Psi class %r with exponent %r\n" % (l, self._leg_dict[l])
+        str += "Graph %r\n" % self._enh_profile
+        return str
+    
+    def __mul__(self,other):
+        """
+        Multiply to psi products on the same graph (add dictioaries).
+        
+        Args:
+            other (AdditiveGenerator): Product of psi classes on same graph.
+        
+        Returns:
+            AdditiveGenerator: Product of psi classes on same graph.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((4,))])
+            sage: X.bics[2]
+            EmbeddedLevelGraph(LG=LevelGraph([2, 0],[[1, 2], [3, 4, 5]],[(1, 4), (2, 5)],{1: 2, 2: 0, 3: 4, 4: -4, 5: -2},[0, -1],True),dmp={3: (0, 0)},dlevels={0: 0, -1: -1})
+            sage: k=AdditiveGenerator(X,[(2,),0],{1:1}); k
+            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[[]],xi_top=None),enh_profile=[(2,), 0],leg_dict={1: 1})
+            sage: k*k
+            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[[]],xi_top=None),enh_profile=[(2,), 0],leg_dict={1: 2})
+            sage: l=AdditiveGenerator(X,[(2,),0],{4:1}); l
+            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[[]],xi_top=None),enh_profile=[(2,), 0],leg_dict={4: 1})
+            sage: k*k*l
+            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[[]],xi_top=None),enh_profile=[(2,), 0],leg_dict={1: 2, 4: 1})
+        """
+        # Check that other is an AdditiveGenerator for the same graph:
+        try:
+            if self._X != other._X or self._enh_profile != other._enh_profile:
+                return NotImplemented
+            other_leg_dict = other._leg_dict
+        except AttributeError:
+            return NotImplemented
+        # "unite" the leg_dicts:
+        new_leg_dict = {l:self._leg_dict.get(l,0) + other_leg_dict.get(l,0)
+                            for l in set(self._leg_dict) | set(other_leg_dict)}
+        return AdditiveGenerator(self._X,self._enh_profile,new_leg_dict)
+    def __rmul__(self,other):
+        self.__mul__(other)
+
+    def as_taut (self):
+        """
+        Helper method, returns [(1,self)] as default input to ELGTautClass.
+        """
+        return ELGTautClass(self._X,[(1,self)])
+    
+    def is_in_ambient(self,ambient_enh_profile):
+        """
+        Check if ambient_enh_profile is an ambient graph, i.e. self is a degeneration
+        of ambient_enh_profile.
+        
+        Args:
+            ambient_enh_profile (tuple): enhanced profile.
+        
+        Returns:
+            bool: True if there exists a leg map, False otherwise.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((4,))])
+            sage: k=AdditiveGenerator(X,[(7,2),0],{1:1}); k
+            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[[]],xi_top=None),enh_profile=[(7, 2), 0],leg_dict={1: 1})
+            sage: k.is_in_ambient([(7,2),0])
+            True
+            sage: k.is_in_ambient([(7,2),1])
+            False
+            sage: k.is_in_ambient([(7,),0])
+            True
+            sage: k.is_in_ambient([(2,),0])
+            True
+            sage: k.is_in_ambient([(3,),0])
+            False
+            sage: l=AdditiveGenerator(X,[(5,7,4,2),0],{1:1}); l
+            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[[]],xi_top=None),enh_profile=[(5, 7, 4, 2), 0],leg_dict={1: 1})
+            sage: l.is_in_ambient([(7,2),0])
+            True
+            sage: l.is_in_ambient([(7,2),1])
+            False
+        """
+        return self._X.is_degeneration(self._enh_profile,ambient_enh_profile)
+
+    def pull_back(self,deg_enh_profile):
+        """
+        Pull back self to the graph associated to deg_enh_profile.
+
+        Note that this returns an ELGTautClass as there could be several maps.
+        """
+        # TODO: Is this really what we want? This returns a sum over the Aut-orbit
+        if self._leg_dict is None:
+            # trivial pullback
+            return ELGTautClass(self._X,[(1,AdditiveGenerator(self._X,deg_enh_profile))])
+        else:
+            leg_maps = self._X.explicit_leg_maps(self._enh_profile,deg_enh_profile)
+            if leg_maps is None:
+                raise RuntimeError ("Pullback failed: %r is not a degeneration of %r")\
+                    % (deg_enh_profile,self._enh_profile)
+            psi_list = []
+            for leg_map in leg_maps:
+                new_leg_dict = {leg_map[l]:e for l, e in self._leg_dict.items()}
+                psi_list.append((1,AdditiveGenerator(self._X,deg_enh_profile,new_leg_dict)))
+            return ELGTautClass(self._X,psi_list)
+
+
+#################################################################
+#################################################################
+#################################################################
+#################################################################
+
+class ELGTautClass (SageObject):
+    """
+    A Tautological class of a stratum X, i.e. a formal sum of of psi classes on
+    EmbeddedLevelGraphs.
+
+    This is encoded by a list of summands.
+
+    Each summand corresponds to an AdditiveGenerator with coefficient.
+
+    Thus an ELGTautClass is a list with entries tuples (coefficient, AdditiveGenerator).
+
+    These can be added, multiplied and reduced (simplified).
+
+    INPUT :
+
+      * X : GeneralisedStratum that we are on
+      * psi_list : list of tuples (coefficient, AdditiveGenerator) as
+            described above.
+      * reduce=True : call self.reduce() on initialisation
+    """
+    def __init__(self,X,psi_list,reduce=True):
+        self._psi_list = psi_list
+        # This list is the actual object we want
+        self._list = [(QQ(coeff), psi._hash) for coeff, psi in psi_list]
+        self._X = X
+        if reduce:
+            self.reduce()
+
+    @classmethod
+    def from_hash_list(cls,X,hash_list):
+        # This does not reduce!
+        return cls(X,[(c, AdditiveGenerator.from_hash(X,h)) for c,h in hash_list], reduce=False)
+
+    def __repr__(self):
+        return "ELGTautClass(X=%r,psi_list=%r)"\
+             % (self._X,self._psi_list)
+    def __str__(self):
+        str = "Tautological class on %s:\n" % self._X
+        for coeff, psi in self._psi_list:
+            str += "%s * %s" % (coeff, psi)
+        return str
+    
+    def __eq__(self,other):
+        try:
+            return self._list == other._list
+        except AttributeError:
+            return False
+    
+    def __add__(self,other):
+        # TODO: sum not working
+        try:
+            if not self._X == other._X:
+                return NotImplemented
+            new_psis = self._psi_list + other._psi_list
+            return ELGTautClass(self._X,new_psis)
+        except AttributeError:
+            return NotImplemented
+    def __iadd__(self,other):
+        return self.__add__(other)
+    def __radd__(self,other):
+        return self.__add__(other)
+   
+    def __mul__ (self, other):
+        try:
+            # check if other is a tautological class
+            other_psi_list = other._psi_list
+            if not self._X == other._X:
+                return NotImplemented
+        except AttributeError:
+            # attempt scalar multiplication:
+            new_psis = [(coeff * other, psi) for coeff, psi in self._psi_list]
+            return ELGTautClass(self._X,new_psis)
+        # assuming other is a tautological class
+        new_list = []
+        for self_coeff, self_psi in self._psi_list:
+            for other_coeff, other_psi in other_psi_list:
+                new_c = self_coeff * other_coeff
+                if self_psi._enh_profile == other_psi._enh_profile:
+                    # unite the additive generators:
+                    new_psi = self_psi * other_psi
+                    new_list.append(new_c * new_psi.as_taut())
+                else:
+                    # the product lives on the (sum of the) common degenerations:
+                    for enh_profile in self._X.common_degenerations(
+                                                    self_psi._enh_profile, 
+                                                    other_psi._enh_profile
+                        ):
+                        new_list.append(new_c * self_psi.pull_back(enh_profile))
+                        new_list.append(new_c * other_psi.pull_back(enh_profile))
+                        # TODO: Normal bundles!!
+        # for some reason, sum does not work here...
+        if new_list:
+            my_sum = new_list[0]
+            for tc in new_list[1:]:
+                my_sum += tc
+            return my_sum
+        else:
+            return None
+    def __rmul__(self,other):
+        return self.__mul__(other)
+
+    def reduce(self,isom=False):
+        # TODO: reduce isomorphic points
+        reduced_list = []
+        # pretty inefficient, but good enough for now:
+        for _hash in list(set(h for _c, h in self._list)):
+            reduced_list.append((sum(c for c,_h in self._list if _hash == _h),_hash))
+        self._list = sorted(reduced_list, key=lambda h: h[1])
+        self._psi_list = [(c,AdditiveGenerator.from_hash(self._X,h)) for c,h in self._list]
+    

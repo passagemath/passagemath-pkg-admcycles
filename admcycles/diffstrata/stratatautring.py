@@ -3,7 +3,6 @@ from __future__ import print_function
 
 # pylint does not know sage
 from sage.structure.sage_object import SageObject # pylint: disable=import-error
-from sage.structure.formal_sum import FormalSum, FormalSums # pylint: disable=import-error
 from sage.rings.rational_field import QQ # pylint: disable=import-error
 from sage.misc.cachefunc import cached_function # pylint: disable=import-error
 from sage.misc.flatten import flatten # pylint: disable=import-error
@@ -576,6 +575,8 @@ class DegenerationGraph (SageObject):
 
 class DegLG (SageObject):
     """
+    DEPRECATED!!! ESSENTIALLY REPLACED BY EmbeddedLevelGraph!!!
+
     This is essentially just a wrapper for a LevelGraph but knows about the
     degeneration graph of the Stratum (in R)
 
@@ -831,66 +832,66 @@ def gen_DG_from_file(filename):
 #################################################################
 #################################################################
 
-class TautRing (FormalSums):
-    """
-    The Tautological Ring for the stratum with degeneration graph DG.
+# class TautRing (FormalSums):
+#     """
+#     The Tautological Ring for the stratum with degeneration graph DG.
 
-    Elements are formal sums of DecLGTautClasses.
-    """
-    def __init__(self,filename):
-        FormalSums.__init__(self,QQ)
-        self._DG = gen_DG_from_file(filename)
+#     Elements are formal sums of DecLGTautClasses.
+#     """
+#     def __init__(self,filename):
+#         FormalSums.__init__(self,QQ)
+#         self._DG = gen_DG_from_file(filename)
 
-    def __repr__(self):
-        return "TautRing(DG=%r)" % self._DG
+#     def __repr__(self):
+#         return "TautRing(DG=%r)" % self._DG
 
-    def dec_class(self,cG,Psis=[],coefficient=1):
-        return DecLGTautClass(self,cG,Psis,coefficient)
+#     def dec_class(self,cG,Psis=[],coefficient=1):
+#         return DecLGTautClass(self,cG,Psis,coefficient)
 
-#################################################################
-#################################################################
-#################################################################
-#################################################################
+# #################################################################
+# #################################################################
+# #################################################################
+# #################################################################
 
-class DecLGTautClass (FormalSum):
-    """
-    A (formal) product of Psi classes on an DegLG.
+# class DecLGTautClass (FormalSum):
+#     """
+#     A (formal) product of Psi classes on an DegLG.
 
-    INPUT :
+#     INPUT :
 
-      * cG : the DegLG that we live on
-      * Psis : List of LGPsiClass objects in R
-      * coefficient (default = 1)
-    """
-    def __init__(self,parent,cG,Psis=[],coefficient=1):
-        # parent is TautRing of DegenerationGraph of cG
-        # "summand" is hash of cG
-        FormalSum.__init__(self,[(coefficient,cG._hash)],parent=parent)
-        self._hash = cG._hash
-        self._cG = cG
-        self._Psis = Psis
-        self._coefficient = coefficient
+#       * cG : the DegLG that we live on
+#       * Psis : List of LGPsiClass objects in R
+#       * coefficient (default = 1)
+#     """
+#     def __init__(self,parent,cG,Psis=[],coefficient=1):
+#         # parent is TautRing of DegenerationGraph of cG
+#         # "summand" is hash of cG
+#         FormalSum.__init__(self,[(coefficient,cG._hash)],parent=parent)
+#         self._hash = cG._hash
+#         self._cG = cG
+#         self._Psis = Psis
+#         self._coefficient = coefficient
 
-    def __repr__(self):
-        return "DecLGTautClass(cG=%r,Psis=%r,coefficient=%r)" % (self._cG,self._Psis,self._coefficient)
-    def __str__(self):
-        str = "Product of Psi classes on %s: %s" % (self._cG,self._coefficient)
-        for psi in self._Psis:
-            str += "*" + str(psi)
-        return str
+#     def __repr__(self):
+#         return "DecLGTautClass(cG=%r,Psis=%r,coefficient=%r)" % (self._cG,self._Psis,self._coefficient)
+#     def __str__(self):
+#         str = "Product of Psi classes on %s: %s" % (self._cG,self._coefficient)
+#         for psi in self._Psis:
+#             str += "*" + str(psi)
+#         return str
 
-    def _add_(self,other):
-        return DecLGTautClass(self.parent(), self + other)
+#     def _add_(self,other):
+#         return DecLGTautClass(self.parent(), self + other)
 
-    def pull_back(self,other):
-        """
-        Pull back the decoration to the DegLG other (which should be a degeneration of self!)
-        """
-        leg_maps = other.get_undegeneration_maps(self)
-        psi_pullbacks = []
-        for leg_map in leg_maps:
-            psi_pullback = {leg_map[i]:self._Psis[i]
-                                        for i in self._Psis.keys()}
-            psi_pullbacks.append(psi_pullback)
-        # Todo: return sum?
-        return sum([self.parent().dec_class(other,psi) for psi in psi_pullbacks])
+#     def pull_back(self,other):
+#         """
+#         Pull back the decoration to the DegLG other (which should be a degeneration of self!)
+#         """
+#         leg_maps = other.get_undegeneration_maps(self)
+#         psi_pullbacks = []
+#         for leg_map in leg_maps:
+#             psi_pullback = {leg_map[i]:self._Psis[i]
+#                                         for i in self._Psis.keys()}
+#             psi_pullbacks.append(psi_pullback)
+#         # Todo: return sum?
+#         return sum([self.parent().dec_class(other,psi) for psi in psi_pullbacks])
