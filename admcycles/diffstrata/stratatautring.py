@@ -448,16 +448,19 @@ class DegenerationGraph (SageObject):
         Total graphs: 37
         All graphs found are stored in .graph_list()
         Adopting graphs....
-        sage: R=DegenerationGraph(X)
-        Setting up Degeneration graph for Projective stratum of signature (1, 1)
-        We have 4 (non-horizontal) divisors.
-        Writing each level graph as a product of divisors...
-        Done.
-        Recomputing undegenerations...
-        Done.
-        Initialsing all psi classes
-        60 psi classes created.
     """
+
+    ### old test:
+        # sage: R=DegenerationGraph(X)
+        # Setting up Degeneration graph for Projective stratum of signature (1, 1)
+        # We have 4 (non-horizontal) divisors.
+        # Writing each level graph as a product of divisors...
+        # Done.
+        # Recomputing undegenerations...
+        # Done.
+        # Initialsing all psi classes
+        # 60 psi classes created.
+
     def __init__(self,X):
         self._X = X
         print("Setting up", self)
@@ -740,8 +743,8 @@ class DegLG (SageObject):
         """
         self._init_level_list()
         tot = 0
-        for ls in self._levels:
-            tot += ls.init_psi_classes(self)
+        # for ls in self._levels:
+        #     tot += ls.init_psi_classes(self)
         return tot
 
     def find_common_degenerations(self,other):
