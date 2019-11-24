@@ -223,7 +223,7 @@ def todd_inv_sigma(t,g,n):
     seprange = [[h,[]] for h in range(_sage_const_1,floor(g/_sage_const_2)+_sage_const_1)]
   #The list [h,S] of possible nonisomorphic irreducible codimension 1 graphs 
   decsum = sum((-psicl(n+_sage_const_1,n+_sage_const_2))**i*psicl(n+_sage_const_2,n+_sage_const_2)**(t-_sage_const_1-i) for i in range(t)) ## The decoration 
-  tautclass1 = tautclass([decstratum(stgraph([g-_sage_const_1],[range(_sage_const_1,n+_sage_const_3)],[(n+_sage_const_1,n+_sage_const_2)]),poly=decsum)]) ## The irreducible graph
+  tautclass1 = tautclass([decstratum(stgraph([g-_sage_const_1],[list(range(_sage_const_1,n+_sage_const_3))],[(n+_sage_const_1,n+_sage_const_2)]),poly=decsum)]) ## The irreducible graph
   tautclass2 = sum(tautclass([decstratum(stgraph([ahS[0],g-ahS[0]],[ahS[1]+[n+_sage_const_1],list(set(range(_sage_const_1,n+_sage_const_1))-set(ahS[1]))+[n+_sage_const_2]],[(n+_sage_const_1,n+_sage_const_2)]),poly=decsum)]) for ahS in seprange) ## The separating graphs
   
     
