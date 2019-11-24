@@ -1,7 +1,7 @@
 ## In this file we implemented the formula of Theorem 1 from the paper [PRvZ].
 ## It runs on sage together with the admcycles.sage I wrote with Aaron Pixton, Johannes Schmitt and Vincent Delecroix (in the near future everything in this file should be incorporated in this sage program). 
 ## 
-## The formula itself is computed by the function PRvZ(l,d,a,dmax,g,n) where using the notaion from [PRvZ]:
+## The formula itself is computed by the function PRvZ(l,d,a,dmax,g,n) where using the notation from [PRvZ]:
 ## 
 ##    l is the integer l from equation (0.1)
 ##    d is a list [d_1,...,d_n] 
@@ -37,6 +37,7 @@
 ## From the main file we use:
 from .admcycles import tautclass, decstratum, stgraph, psicl, kappacl, psiclass, kappaclass, trivgraph, Tautv_to_tautclass
 from .admcycles import converttoTautvect
+from .admcycles import chern_char_to_poly
 #from .admcycles import *
 
 ##
@@ -494,7 +495,18 @@ def twist_div_to_zero(l,d,g=None,n=None):
   return a
   
   
-
+def generalized_lambda(deg,l,d,a,g=None,n=None):
+  if g==None:
+    g=globals()['g']
+  if n==None:
+    n=globals()['n']
+  
+  def chclass(m):
+    return PRvZ_single(m,l,d,a,g,n)
+  
+  chpoly = chern_char_to_poly(chclass,deg,g,n)
+  chpoly.simplify(g,n,deg)
+  return chpoly
 
 def DR_PRvZ(g,d):
   r"""
