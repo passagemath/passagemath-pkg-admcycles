@@ -3168,9 +3168,12 @@ def Tautvecttobasis(v,g,n,r,moduli='st'):
   else:
     W=op_subset_space(g,n,r,moduli)
     reslen=len(res)
-    veclist=[W.zero()]+[res[i] * W( vector(QQ,reslen,{i:1}) ) for i in range(reslen) if not res[i].is_zero()]  
+    veclist=[res[i] * W( vector(QQ,reslen,{i:1}) ) for i in range(reslen) if not res[i].is_zero()]  
     # this strange form is necessary if entries of v are not in QQ, but polynomials etc.
-    return sum(veclist)
+    if len(veclist)==0:
+      return W.zero()
+    else:  
+      return sum(veclist)
 
 # gives a list whose ith entry is the representation of the ith generator in all_strata(g,r,(1,..,n)) in the preferred basis computed by generating_indices(g,n,r)
 
