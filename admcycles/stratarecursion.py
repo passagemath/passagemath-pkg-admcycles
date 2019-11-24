@@ -195,6 +195,9 @@ def Strataclass(g,k,mu,virt=False):
    
    The class is computed using a conjectural formula from papers by Farkas-Pandharipande and Schmitt.
    
+   For virt = True, k=1 and all entries of mu nonnegative, this computes the virtual codimension g class supported
+   on the codimension g-1 stratum of holomorphic 1-differentials.
+   
    TESTS::
       sage: from admcycles import Hyperell
       sage: from admcycles.stratarecursion import Strataclass   
