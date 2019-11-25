@@ -1,13 +1,18 @@
-from __future__ import print_function, absolute_import
+from __future__ import absolute_import
+
+# to avoid running into trouble when admcycles is run from Python
+import sage.all
 
 from .stable_graph import StableGraph
 
 from .admcycles import (reset_g_n, 
         psiclass, kappaclass, lambdaclass,
-        sepbdiv, irrbdiv,
+        sepbdiv, irrbdiv, fundclass,
         list_tautgens, tautgens, stgraph, generating_indices,
         list_strata,
-        HurData, Hain_divisor, 
-        Hidentify, DR_cycle, Biell, Hyperell, DRpoly, save_FZrels, load_FZrels, old_load_FZrels)
+        HurData, 
+        Hidentify, Biell, Hyperell, save_FZrels, load_FZrels, old_load_FZrels)
+
 
 from .GRRcomp import chern_char_to_class, DR_PRvZ, PRvZ, PRvZ_single
+from .double_ramification_cycle import (Hain_divisor, DR_cycle, DR_cycle_old, DRpoly)

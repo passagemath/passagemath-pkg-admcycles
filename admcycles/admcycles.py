@@ -6,7 +6,7 @@ from sage.misc.cachefunc import cached_function
 import itertools
 from copy import copy, deepcopy
 
-from sage.rings.all import Integer, Rational, RealNumber, PolynomialRing, QQ
+from sage.rings.all import Integer, Rational, RealNumber, PolynomialRing, QQ, ZZ
 from sage.groups.perm_gps.permgroup import PermutationGroup
 from sage.matrix.constructor import matrix
 from sage.matrix.special import block_matrix
@@ -16,11 +16,13 @@ from sage.functions.other import floor, ceil, binomial
 from sage.arith.all import factorial, bernoulli, gcd, lcm
 from sage.misc.misc_c import prod
 from sage.graphs.graph import Graph
+from sage.symbolic.ring import SR
 import pickle
 
 _sage_const_3 = Integer(3); _sage_const_2 = Integer(2); _sage_const_1 = Integer(1); _sage_const_0 = Integer(0); _sage_const_10 = Integer(10); _sage_const_5 = Integer(5); _sage_const_4 = Integer(4); _sage_const_11 = Integer(11); _sage_const_0p2 = RealNumber('0.2'); _sage_const_0p4 = RealNumber('0.4'); _sage_const_0p7 = RealNumber('0.7'); _sage_const_20 = Integer(20); _sage_const_19 = Integer(19)
 
 from . import DR
+#from . import double_ramification_cycle
 
 # graphics:
 from sage.repl.rich_output.pretty_print import show
@@ -1433,14 +1435,25 @@ class tautclass:
         n=l[0][1]
         r=l[0][2]    
     return converttoTautvect(self,g,n,r)
-  def toTautbasis(self,g=None,n=None,r=None):
+  def toTautbasis(self,g=None,n=None,r=None,moduli='st'):
+    r"""
+    TESTS::
+    
+      sage: from admcycles import StableGraph
+      sage: b=StableGraph([1],[[1,2,3]],[(2,3)]).to_tautclass()
+      sage: b.toTautbasis()
+      (10, -10, -14)
+      sage: b.toTautbasis(moduli='ct')
+      (0, 0)
+
+    """
     if g==None or n==None or r==None:
       l=self.gnr_list()
       if len(l)==_sage_const_1 :
         g=l[0][0]
         n=l[0][1]
         r=l[0][2]      
-    return Tautvecttobasis(converttoTautvect(self,g,n,r),g,n,r)
+    return Tautvecttobasis(converttoTautvect(self,g,n,r),g,n,r,moduli)
   
   def toprodtautclass(self,g,n):
     return prodtautclass(stgraph([g],[list(range(_sage_const_1 ,n+_sage_const_1 ))],[]), [[t] for t in deepcopy(self.terms)])
@@ -1734,6 +1747,15 @@ class decstratum:
         
   #def deg(self):
     #return len(self.gamma.edges)+sum([sum([k[i]*(i+1) for i in range(len(k))]) for k in kappa])+sum(psi.values())
+  
+  def automorphism_number(self):
+    r"""Returns number of automorphisms of underlying graph fixing decorations by kappa and psi-classes.
+    Currently assumes that self has exaclty one nonzero term."""
+    kappa,psi=self.poly.monom[0]
+    g,n,r = self.gnr_list()[0]
+    markings=range(1,n+1)
+    num=DR.num_of_stratum(Pixtongraph(self.gamma,kappa,psi),g,r,markings)
+    return DR.autom_count(num,g,r,markings,DR.MODULI_ST)
   
   def rename_legs(self,dic,rename=False):
     if rename:
@@ -2407,7 +2429,7 @@ def Graphtodecstratum(G):
         break
     # now i is the index of the first nonzero entry in column j
     if G.M[_sage_const_0 ,j] != _sage_const_0 :  # this is a marking
-      legs[i-_sage_const_1 ].append(G.M[_sage_const_0 ,j])
+      legs[i-_sage_const_1 ].append(ZZ(G.M[_sage_const_0 ,j]))
       if G.M[i,j].degree()>=_sage_const_1 :
         psi[G.M[_sage_const_0 ,j]]=G.M[i,j][1]
         
@@ -2609,15 +2631,14 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
     # NEW: omit pullback to irreducible boundary, since this leads to computing FZ-relations on spaces with many markings
     A=pullback_matrix(g,N,_sage_const_3 *g-_sage_const_3 +N-r,irrbdry=False)
 
-    irrpullback=False
-    irrbd=stgraph([g-_sage_const_1 ],[list(range(_sage_const_1 ,N+_sage_const_3 ))],[(N+_sage_const_1 ,N+_sage_const_2 )])
-    if (g>=_sage_const_1 ) and (A.rank()<ngens or redundancy):
-      irrpullback=True
-      A=block_matrix([[A],[pullback_matrix(g,N,_sage_const_3 *g-_sage_const_3 +N-r,bdry=irrbd )]],subdivide=False)
+    irrpullback = False
+    if g >= 1 and (A.rank() < ngens or redundancy):
+      irrpullback = True
+      irrbd = stgraph([g-1], [list(range(1 ,N+3))], [(N+1, N+2)])
+      A = block_matrix([[A], [pullback_matrix(g, N, 3*g - 3 + N - r, bdry=irrbd)]], subdivide=False)
 
-    
     kpinters=False
-    if A.rank()<ngens or redundancy:
+    if A.rank() < ngens or redundancy:
       # pullback to boundary not injective, try to throw in intersection numbers with kappa-psi-polynomials of complementary degree as well
       kpinters=True
       (B,kppolynomials)=kpintersection_matrix(g,N,_sage_const_3 *g-_sage_const_3 +N-r)
@@ -2903,7 +2924,17 @@ class prodtautclass:
   
   def __mul__(self,other):
     return self.__rmul__(other)    
-      
+  
+  def __imul__(self,other): 
+    if isinstance(other,prodtautclass):
+      self.terms=(self.__rmul__(other)).terms
+      return self
+    #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
+    else:
+      for t in self.terms:
+        t[0]*=other 
+      return self  
+    
   def __rmul__(self,other): 
     if isinstance(other,prodtautclass):
       # multiply the decstratums on each vertex together separately
@@ -3105,7 +3136,7 @@ def Pixtongraph(G,kappa,psi):
   return DR.Graph(M)
 
 # converts vector v in generating set all_strata(g,r,(1,..,n)) to preferred basis computed by generating_indices(g,n,r)
-def Tautvecttobasis(v,g,n,r):  
+def Tautvecttobasis(v,g,n,r,moduli='st'):  
   if (_sage_const_2 *g-_sage_const_2 +n<=_sage_const_0 ) or (r<_sage_const_0 ) or (r>_sage_const_3 *g-_sage_const_3 +n):
     return vector([])
   vecs=genstobasis(g,n,r)
@@ -3113,7 +3144,14 @@ def Tautvecttobasis(v,g,n,r):
   for i in range(len(v)):
     if v[i]!=_sage_const_0 :
       res+=v[i]*vecs[i]
-  return res
+  if moduli == 'st':
+    return res
+  if moduli == 'ct':
+    W=ct_space(g,n,r)
+    reslen=len(res)
+    veclist=[res[i] * W( vector(QQ,reslen,{i:1}) ) for i in range(reslen) if not res[i].is_zero()]  
+    # this strange form is necessary if entries of v are not in QQ, but polynomials etc.
+    return sum(veclist)
 
 # gives a list whose ith entry is the representation of the ith generator in all_strata(g,r,(1,..,n)) in the preferred basis computed by generating_indices(g,n,r)
 
@@ -4126,7 +4164,7 @@ def old_load_FZrels():
     for k, cache in dumpdic.items():
         if k[0]=='generating_indices':
             generating_indices.set_cache(cache, *(k[1]))
-        if k[1]=='genstobasis':
+        if k[0]=='genstobasis':
             genstobasis.set_cache(cache, *(k[1]))
     pkl_file.close()
     
@@ -4174,6 +4212,16 @@ def Hdb_lookup(g,dat,markings):
 # Library of interesting cycle classes
 #
 ############
+
+def fundclass(g,n):
+  r"""
+  Return the fundamental class of \Mbar_g,n.
+  """
+  if not all(isinstance(i, (int, Integer)) and i >= 0 for i in (g,n)):
+    raise ValueError("g,n must be non-negative integers")  
+  if 2*g-2+n <= 0:
+    raise ValueError("g,n must satisfy 2g-2+n>0")
+  return trivgraph(g,n).to_tautclass()
 
 # returns a list of generators of R^r(\bar M_{g,n}) as tautclasses in the order of Pixton's program
 # if decst=True, returns generators as decstrata, else as tautclasses
@@ -4398,157 +4446,15 @@ def irrbdiv(g=None, n=None):
 
 
 
-# returns the Pixton cycle on genus g, with n markings with respect to the partition dvector of k*(2g-2+n)
-# in the notation of the [JPPZ]-paper, this is P_g^{r,k}(dvector)
-def DR_cycle(g,dvector,r=None,k=_sage_const_0 ):
-  if r==None:
-    r=g
-  n=len(dvector)  
-  v=DR.DR_compute(g,r,n,dvector,k)
-  v1=vector([QQ(a) for a in DR.convert_vector_to_monomial_basis(v,g,r,tuple(range(_sage_const_1 ,n+_sage_const_1 )),DR.MODULI_ST)])
-  return Tautv_to_tautclass(v1,g,n,r)
 
-####
-## Beta-version of DR polynomial
-####
-
-
-# takes a vector/number-valued function f on n variables and returns the unique linear combination of monomial terms v_A X^A 
-# [where v_A are vector-coefficients, A=(a1, ..., an) and max a_j <=d ] agreeing with f on the grid gridwidth*({0,1,...,d}^n)
-# using brute-force Lagrangian interpolation 
-# if R is given, it is supposed to be a polynomial ring in at least n variables
-# with generator a collection of n variables in R can also be specified that should be used
-def multivariate_interpolate(f,d,n,gridwidth=_sage_const_1 ,R=None,generator=None):
-  if R==None:
-    R=PolynomialRing(QQ,'z',n)
-  if generator==None:  
-    generator=R.gens()
-  
-  if n==_sage_const_0 : # return constant
-    return R.one()*f()
-  
-  points=itertools.product(*[[j for j in range(d+_sage_const_1 )] for i in range(n)])
-  result=_sage_const_0 
-  
-  for p in points:
-    # compute Lagrange polynomial not vanishing exactly at gridwidth*p
-    lagr=prod([prod([generator[i]-j*gridwidth for j in range(d+_sage_const_1 ) if j!=p[i]]) for i in range(n)])
-    pval=[gridwidth*coord for coord in p]
-    #global fex,lagrex, pvalex
-    #fex=f
-    #lagrex=lagr
-    #pvalex=pval
-    value=lagr.subs({generator[i]:pval[i] for i in range(n)})
-    if n==_sage_const_1 : # avoid problems with multiplication of polynomial with vector
-      mult=lagr/value
-      result+=vector((e*mult for e in f(*pval)))
-    else:  
-      result+=f(*pval)/value*lagr
-  return result  
-
-# returns a tautclass with polynomial-valued coefficients, which evaluated at a point (d_1, ..., d_n) with sum d_i = k(2g-2) gives 
-# DR_compute(g,r,n,(d_1, ..., d_n), k)
-# this uses that the latter is a polynomial in the d_i of degree 2g
-# if basis=true is set, the program will use FZ relations to give out the DR cycle in a basis of the tautological ring (the vector v1 will have fewer entries), possibly speeding up computations
-# if tautout=false, it returns a polynomial-valued vector (in all generators for basis=false, in the basis of the ring for basis=true)
-# so the function DRpoly returns a polynomial-valued vector which evaluated at a point (d_1, ..., d_n) returns Tautvecttobasis( DR_compute(g,r,n,(d_1, ..., d_n), k) , g,n,r)
-# dplus can be used as a consistency check: the program uses more points to fit DR_compute to a degree 2g+dplus polynomial
-# if result is the same, we have consistency
-#
-# Use the functions Tautv_to_tautclass(v,g,n,r) [basis=false] and Tautvb_to_tautclass(v,g,n,r) to convert values of the polynomial back to tautclasses
-# if ring is given, it is supposed to be a polynomial ring in at least n variables
-# with gens a collection of n variables in R can also be specified that should be used
-def DRpoly(g,r,n,dplus=_sage_const_0 ,tautout=True,basis=False,ring=None,gens=None):
-  def f(*dvector):
-    k=floor(QQ(sum(dvector))/(_sage_const_2 *g-_sage_const_2 +n))      
-    return vector([QQ(e) for e in DR_red(g,r,n,dvector, k, basis)])
-    #return vector(DR_compute(g,r,n,dvector, k))
-  
-  gridwidth=_sage_const_2 *g-_sage_const_2 +n 
-  interp=multivariate_interpolate(f,_sage_const_2 *g+dplus,n,gridwidth,R=ring,generator=gens)
-  
-  if tautout==False:
-    return interp
-  else:
-    if basis==False:
-      return Tautv_to_tautclass(interp,g,n,r)
-    else:
-      return Tautvb_to_tautclass(interp,g,n,r)   
-
-def DR_red(g,r,n,dvector, k, basis=False):
-  vec = DR.DR_compute(g,r,n,dvector,k)
-  v1=vector([QQ(a) for a in DR.convert_vector_to_monomial_basis(vec,g,r,tuple(range(_sage_const_1 ,n+_sage_const_1 )),DR.MODULI_ST)])
-  
-  if basis:
-    v1 = Tautvecttobasis(v1,g,n,r)
-  
-  return v1
-  
-#  rels = FZ_rels(g,r,tuple(range(1,n+1)),moduli_type)
-#  vec2 = reduce_with_rels(rels,vec)
-#  return vec2
-
-# takes a vector of polynomials in several variables and returns a vector containing the (total) degree d part of these polynomials
-def degree_filter(polyvec,d):
-  resultvec=deepcopy(polyvec)
-  for i in range(len(polyvec)):
-    s=_sage_const_0 
-    for (c,m) in polyvec[i]:
-      if m.degree()==d:
-        s+=c*m
-    resultvec[i]=s
-  return resultvec  
-
-
-def Hain_divisor(g,A):
-  r"""
-  Returns a divisor class D extending the pullback of the theta-divisor under the Abel-Jacobi map (on compact type) given by partition A of zero.
-  Note: D^g/g! agrees with the Double-Ramification cycle in compact type.
-  
-  EXAMPLES::
-
-    sage: from admcycles import *
-
-    sage: R=PolynomialRing(QQ,'z',3)
-    sage: z0,z1,z2=R.gens()
-    sage: u=Hain_divisor(2,(z0,z1,z2))
-    sage: g=DRpoly(2,1,3) #u,g should agree inside compact type # long time
-    sage: (u.toTautvect()-g.toTautvect()).subs({z0:-z1-z2}) # long time
-    (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1/24)
-  """
-  n=len(A)
-  def delt(l,g,n,I):
-    # takes genus l and subset I of markings 1,...,n and returns generalized boundary divisor Delta_{l,I}
-    I=set(I)
-    if l==_sage_const_0  and len(I)==_sage_const_1 :
-      return -psiclass(list(I)[0],g,n)
-    if l==g and len(I)==n-_sage_const_1 :
-      i_set=set(range(_sage_const_1 ,n+_sage_const_1 ))-I  
-      return -psiclass(list(i_set)[0],g,n)
-    if (l==_sage_const_0  and len(I)==_sage_const_0 ) or (l==g and len(I)==n):
-      return tautclass([])
-    
-    Icomp=set(range(_sage_const_1 ,n+_sage_const_1 ))-I  
-    gra=stgraph([l,g-l],[list(I)+[n+_sage_const_1 ],list(Icomp)+[n+_sage_const_2 ]],[(n+_sage_const_1 ,n+_sage_const_2 )]) 
-    return (_sage_const_1 / gra.automorphism_number()) * gra.to_tautclass()
-  
-  result=(-_sage_const_1 /_sage_const_4 )*sum([sum([(sum([A[i-_sage_const_1 ] for i in I])**_sage_const_2 )*delt(l,g,n,I) for I in Subsets(list(range(_sage_const_1 ,n+_sage_const_1 )))]) for l in range(_sage_const_0 ,g+_sage_const_1 )])
-  # note index i-1 since I subset {1,...,n} but array indices subset {0,...,n-1}
-  
-  return result
-    
-    
-
-####
-####
 
 
   
 
 # tries to return the class lambda_d on \bar M_{g,n}. We hope that this is a variant of the DR-cycle
-def lambdaish(d,g,n):
-  dvector=vector([_sage_const_0  for i in range(n)])
-  return (-_sage_const_2 )**(-g) * DR_cycle(g,dvector,d)
+# def lambdaish(d,g,n):
+#   dvector=vector([_sage_const_0  for i in range(n)])
+#   return (-_sage_const_2 )**(-g) * DR_cycle(g,dvector,d)
 
 # Returns the chern character ch_d(EE) of the Hodge bundle EE on \bar M_{g,n} as a mixed degree tautological class (up to maxim. degree dmax)
 # implements the formula from [Mumford - Towards an enumerative geometry ...]
@@ -4627,7 +4533,7 @@ def lambdaclass(d,g=None,n=None):
     Graph :      [1, 1] [[3], [1, 4]] [(3, 4)]
     Polynomial : 1/12*
     <BLANKLINE>
-    Graph :      [1] [[1, 3, 4]] [(3, 4)]
+    Graph :      [1] [[3, 4, 1]] [(3, 4)]
     Polynomial : 1/24*
     
   When working with fixed g and n for the moduli space \bar M_{g,n} it is possible specify the desired value of the global variables g and n to avoid giving them as an argument each time::
@@ -4888,6 +4794,24 @@ def lambdaintnumcheck(g):
   result=-_sage_const_1 /_sage_const_2 *(_sage_const_1 /factorial(_sage_const_2 *(g-_sage_const_1 )))*bernoulli(_sage_const_2 *(g-_sage_const_1 ))/(_sage_const_2 *(g-_sage_const_1 ))*bernoulli(_sage_const_2 *g)/(_sage_const_2 *g)
   return intnum==result
 
+@cached_function
+def ct_space(g,n,r):
+  r"""
+  Returns a vector space W over QQ which is the quotient W = V / U, where
+  V = space of vectors representing classes in R^r(\Mbar_{g,n}) in a basis
+  U = subspace of vectors representing classes supported outside the compact-type locus M^{ct}_{g,n}
+  Thus for v in V, the vector W(v) is the representation of the class represented by v
+  in a basis of R^r(M^{ct}_{g,n}).
+  """
+  Msm=[]
+  for t in tautgens(g,n,r):
+    if len(t.terms[0].gamma.edges)-len(t.terms[0].gamma.genera)+1!=0:
+      # t is supported on a graph outside the compact type locus (not a tree)
+      Msm.append(t.toTautbasis()) 
+  MsmM=matrix(QQ,Msm)
+  U=MsmM.row_space()
+  W=U.ambient_vector_space()/U
+  return W       
         
 ############
 #
