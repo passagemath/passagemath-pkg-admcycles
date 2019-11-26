@@ -98,7 +98,7 @@ def PRvZ(l,d,a,dmax=None,g=None,n=None):
   g : interger
     genus
   n : integer
-    number of markings
+    number of markings, for the formula to work we need at least one
     
   EXAMPLES::
      
@@ -157,7 +157,7 @@ def PRvZ_single(t,l,d,a,g=None,n=None):
   g : interger
     genus
   n : integer
-    number of markings
+    number of markings, for the formula to work we need at least one
     
   EXAMPLES::
       
@@ -184,6 +184,9 @@ def PRvZ_single(t,l,d,a,g=None,n=None):
     g=globals()['g']
   if n==None:
     n=globals()['n']
+  
+  if n==0:
+    raise ValueError('There needs to be at least one marked point for PRvZ_single to work')
     
   a.sort(key=operator.itemgetter(1,2)) #Order a to our convention 
   result =  PRvZ_K(t,l,a,g,n) + PRvZ_S(t,l,d,a,g,n) + todd_inv_exp(a,t,g,n) # -PRvZ_exp(t,a,g,n)
@@ -496,6 +499,20 @@ def twist_div_to_zero(l,d,g=None,n=None):
   
   
 def generalized_lambda(deg,l,d,a,g=None,n=None):
+  r"""
+  When l=1, d=[0,...,0], a=[] tis coincides with the lambda class.
+  
+  EXAMPLES::
+  
+    sage: from admcycles import *
+    sage: from admcycles.GRRcomp import *
+    sage: l=1;d=[0];a=[]
+    sage: s=lambdaclass(1,2,1)
+    sage: t=generalized_lambda(1,l,d,a,2,1)
+    sage: (s-t).simplify()
+    <BLANKLINE>
+    
+  """
   if g==None:
     g=globals()['g']
   if n==None:
@@ -551,10 +568,10 @@ def DR_PRvZ(g,d):
     sage: g=1;d=[2,0]
     sage: (DR_PRvZ(g,d)-DR_cycle(g,d)).FZsimplify()
     Graph :      [1] [[1, 2]] []
-    Polynomial : 16*(kappa_1^1 )_0 
+    Polynomial : (-1)*(kappa_1^1 )_0 
     <BLANKLINE>
     Graph :      [1] [[1, 2]] []
-    Polynomial : (-14)*psi_1^1 
+    Polynomial : 4*psi_1^1 
       
   """
   n=len(d)
