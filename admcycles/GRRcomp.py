@@ -589,7 +589,6 @@ def DR_phi(g,d):
     sage: from admcycles import *
     sage: from admcycles.GRRcomp import *
     sage: DR_phi(1,[1,-1])
-    sage: DR_phi(1,[1,-1])
     Graph :      [1] [[1, 2]] []
     Polynomial : (-1/12)*(kappa_1^1 )_0 
     <BLANKLINE>
