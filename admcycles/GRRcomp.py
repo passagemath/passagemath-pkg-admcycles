@@ -119,7 +119,7 @@ def generalized_hodge_chern(l,d,a,dmax=None,g=None,n=None):
     Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
     Polynomial : (-11/12)*
     <BLANKLINE>
-    Graph :      [0] [[1, 2, 4, 5]] [(4, 5)]
+    Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
     Polynomial : 1/24*
 
   """
@@ -178,8 +178,9 @@ def generalized_hodge_chern_single(t,l,d,a,g=None,n=None):
     Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
     Polynomial : (-11/12)*
     <BLANKLINE>
-    Graph :      [0] [[1, 2, 4, 5]] [(4, 5)]
+    Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
     Polynomial : 1/24*
+
 
   """
   if g==None:
@@ -418,7 +419,7 @@ def chern_char_to_class(t,char,g=None,n=None):
     <BLANKLINE>
     Graph :      [2] [[1, 2]] []
     Polynomial : (-1/12)*psi_2^1 
-    <BLANKLINE>
+    <BLANKLINE> 
     Graph :      [0, 2] [[1, 2, 4], [5]] [(4, 5)]
     Polynomial : 1/12*
     <BLANKLINE>
@@ -428,8 +429,9 @@ def chern_char_to_class(t,char,g=None,n=None):
     Graph :      [1, 1] [[2, 4], [1, 5]] [(4, 5)]
     Polynomial : 13/12*
     <BLANKLINE>
-    Graph :      [1] [[1, 2, 4, 5]] [(4, 5)]
+    Graph :      [1] [[4, 5, 1, 2]] [(4, 5)]
     Polynomial : 1/24*
+
 
   """ 
   if g==None:
@@ -552,8 +554,8 @@ def generalized_lambda(deg,l,d,a,g=None,n=None):
     sage: from admcycles.GRRcomp import *
     sage: g=3;n=1
     sage: l=1;d=[0];a=[]
-    sage: s=lambdaclass(2)
-    sage: t=generalized_lambda(2,l,d,a)
+    sage: s=lambdaclass(2,g,n)
+    sage: t=generalized_lambda(2,l,d,a,g,n)
     sage: (s-t).simplify()
     <BLANKLINE>
     
@@ -587,6 +589,7 @@ def DR_phi(g,d):
     sage: from admcycles import *
     sage: from admcycles.GRRcomp import *
     sage: DR_phi(1,[1,-1])
+    sage: DR_phi(1,[1,-1])
     Graph :      [1] [[1, 2]] []
     Polynomial : (-1/12)*(kappa_1^1 )_0 
     <BLANKLINE>
@@ -599,8 +602,9 @@ def DR_phi(g,d):
     Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
     Polynomial : (-1/12)*
     <BLANKLINE>
-    Graph :      [0] [[1, 2, 4, 5]] [(4, 5)]
+    Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
     Polynomial : (-1/24)*
+
   
   The different ways of computing the DR cycle coincide when d is of the form [0,...,\pm 1,...,\mp 1,...,0]
   
