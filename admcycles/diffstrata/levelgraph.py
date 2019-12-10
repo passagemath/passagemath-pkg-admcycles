@@ -100,7 +100,7 @@ class LevelGraph(stgraph):
         LevelGraph([1, 3, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9], [10]],[(3, 2), (6, 5), (7, 8), (9, 10)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0, 10: -2},[-3, -2, 0, -1],True)
     """
     def __init__(self,genera,legs,edges,poleorders,levels,quiet=False):
-        stgraph.__init__(self,genera,legs,edges)
+        stgraph.__init__(self,[int(g) for g in genera],[[int(l) for l in leg_list] for leg_list in legs],edges)
         self.poleorders = poleorders
         self.levels = levels
         self.k = 1 # in case we want to implement k-differentials

@@ -45,6 +45,11 @@ def bics_on_bipgr(gr,vertup,vertdown,orderdict):
     # takes stable graph and partition of range(len(gr.genera)) into vertup, vertdown
     # creates list of possible pole orders at edges
     result=[]
+
+    # removed from admcycles so reinserted here for legacy purposes:
+    def dicunion(*dicts):
+        return dict(itertools.chain.from_iterable(dct.items() for dct in dicts))
+
     
     numvert=len(gr.genera)
     halfedges=gr.halfedges()
@@ -76,14 +81,14 @@ def bics_on_bipgr(gr,vertup,vertdown,orderdict):
     
     for parts in itertools.product(*weightparts):
         #print parts
-        poleorders=admcycles.admcycles.dicunion(orderdict,*parts)
+        poleorders=dicunion(orderdict,*parts)
         CandGraph=admcycles.diffstrata.levelgraph.LevelGraph(gr.genera,gr.legs,gr.edges,poleorders,levels,quiet=True)
         if CandGraph.is_legal(True) and CandGraph.checkadmissible(True):
             result.append(CandGraph)
     return result
     
 def new_list_strata(g,n,r):
-    return [lis[0] for lis in admcycles.admcycles.degeneration_graph(g,n,r)[0][r] ]
+    return [lis[0] for lis in admcycles.admcycles.degeneration_graph(int(g),n,r)[0][r] ]
 
 @cached_function
 def bic_alt_noiso(sig):
