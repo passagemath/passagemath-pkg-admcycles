@@ -7,13 +7,14 @@ test:
     - sage -pip install .
     # coverage
     - sage -coverage --summary admcycles/*py | head -n1
-    # tests
+    # doctests
     # NOTE: we do move since sage -t refuses to run doctests if
     # other have write access to the repo
     - export DIR=`pwd`
     - cd
     - sage -t --force-lib --long ${DIR}/admcycles
-    - cd $DIR
+    # unittests
+    - ${DIR}/tests/run_tests.sh
     # build documentation
     - sage -sh
   coverage: '/^Global score: (\d+.\d+)\%/'
