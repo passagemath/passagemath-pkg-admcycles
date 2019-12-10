@@ -767,8 +767,8 @@ class GeneralisedStratum(SageObject):
         # unpack tautological classes:
         for s_coeff, s_add_gen in s_taut_class.psi_list:
             for o_coeff, o_add_gen in o_taut_class.psi_list:
-                s_enh_profile = s_add_gen._enh_profile
-                o_enh_profile = o_add_gen._enh_profile
+                s_enh_profile = s_add_gen.enh_profile
+                o_enh_profile = o_add_gen.enh_profile
                 new_coeff = s_coeff * o_coeff
                 if not self.is_degeneration(s_enh_profile,amb_enh_profile):
                     raise RuntimeError("%r is not a degeneration of %r" % (s_enh_profile,amb_enh_profile))
@@ -932,7 +932,7 @@ class GeneralisedStratum(SageObject):
             amb_enh_profile = ((),0)
         if not self.is_degeneration(o_enh_profile,amb_enh_profile):
             raise RuntimeError("%r is not a degeneration of %r" % (o_enh_profile,amb_enh_profile))
-        s_enh_profile = add_gen._enh_profile
+        s_enh_profile = add_gen.enh_profile
         if not self.is_degeneration(s_enh_profile,amb_enh_profile):
             raise RuntimeError("%r is not a degeneration of %r" % (s_enh_profile,amb_enh_profile))
         degenerations = self.common_degenerations(s_enh_profile,o_enh_profile)
@@ -2692,7 +2692,7 @@ class AdditiveGenerator (SageObject):
             leg_dict = None
         else:
             leg_dict = dict(hash[0])
-        return cls(X,[hash[1],hash[2]],leg_dict)
+        return cls(X,(hash[1],hash[2]),leg_dict)
 
     def __hash__(self):
         return hash(self._hash)
@@ -2773,6 +2773,10 @@ class AdditiveGenerator (SageObject):
         self.__mul__(other)
 
     @property
+    def enh_profile(self):
+        return self._enh_profile
+
+    @property
     def psi_degree(self):
         """
         Sum of powers of psi classes of self.
@@ -2783,11 +2787,78 @@ class AdditiveGenerator (SageObject):
             return sum(self._leg_dict.values())
 
     @property
+    def codim(self):
+        return len(self._enh_profile[0])
+
+    @property
     def degree(self):
         # degree = codim of graph + powers of psi classes
-        return len(self._enh_profile[0]) + self.psi_degree
+        return self.codim + self.psi_degree
 
-    def as_taut (self):
+    @property
+    def level_dict(self):
+        """
+        The dictionary mapping leg -> level
+        """
+        return self._level_dict
+
+    @property
+    def inv_level_dict(self):
+        """
+        The dictionary mapping level -> list of legs on level.
+        
+        Returns:
+            dict: level -> list of legs.
+        """
+        return self._inv_level_dict
+
+    def degree_on_level(self,level):
+        """
+        Total degree of psi classes on level.
+        
+        Args:
+            level (int): (relative) level number (i.e. 0...codim)
+        
+        Raises:
+            RuntimeError: Raised for level number out of range.
+        
+        Returns:
+            int: sum of exponents of psis appearing on this level.
+        """
+        if level not in range(self.codim + 1):
+            raise RuntimeError("Illegal level number: %r on %r" % (level, self))
+        try:
+            return sum(self._leg_dict[leg] for leg in self._inv_level_dict[level])
+        except KeyError:
+            # no psis on this level
+            return 0
+    
+    def level(self,level_number):
+        """
+        Level of underlying graph.
+        
+        Args:
+            level_number (int): (relative) level number (0...codim)
+        
+        Returns:
+            LevelStratum: Stratum at level level_number of self._G.
+        """
+        return self._G.level(level_number)
+
+    def level_dim(self,level_number):
+        """
+        Dimension of level level_number.
+        
+        Args:
+            level_number (int): (relative) level number (i.e. 0...codim)
+        
+        Returns:
+            int: dimension of GeneralisedLevelStratum
+        """
+        level = self._G.level(level_number)
+        return level.dim()
+
+    def as_taut(self):
         """
         Helper method, returns [(1,self)] as default input to ELGTautClass.
         """
@@ -2977,24 +3048,43 @@ class ELGTautClass (SageObject):
                 self._list.pop(i)
                 self._psi_list.pop(i)
                 continue
+            if AG.codim == 0:
+                # Avoid crazy infinite recursion for smooth graph :-)
+                continue
             # for each level, check if psi product on level exceeds level dimension
-            for level_number in range(AG._G.codim + 1):
-                try:
-                    psi_deg = sum(AG._leg_dict[leg] for leg in AG._inv_level_dict[level_number])
-                except KeyError:
-                    # no psis on this level
-                    continue
-                level = AG._G.level(level_number)
-                if psi_deg > level.dim():
+            for level_number in range(AG.codim + 1):
+                if AG.degree_on_level(level_number) > AG.level_dim(level_number):
                     # remove the whole AG
                     self._list.pop(i)
                     self._psi_list.pop(i)
                     break
 
-    def to_adm_tautclass(self):
-        # admcycles' tautclass consists of a list of decorated strata
-        # each decorated stratum corresponds to one of our AdditiveGenerators
-        return admcycles.admcycles.tautclass([c * AG.to_decstratum() for c, AG in self.psi_list])
+    # To evaluate, we go through the AdditiveGenerators.
+    # To evaluate an AdditiveGenerator, we
+    # * Split AG into levels
+    # * Convert each level to an admcycles.tautclass
+    # * Multiply with the class of the apropriate stratum (in admcycles)
+    # * evaluate in admcycles
+    # * Take the product of all these numbers
+    # * Divide by the order of Aut(LevelGraph)
+    # * Take the (weighted) sum of the AdditiveGenerators.
+    def evaluate(self):
+        DS_list = []
+        for c, AG in self.psi_list:
+            if AG.degree < self._X.dim():
+                print("Warning: %r is not of top degree: %r" % (AG,AG.degree))
+                return 0
+            for l in range(AG.codim + 1):
+                if AG.degree_on_level(l) < AG.level_dim(l):
+                    raise RuntimeError("%r is of top degree, but not on level %r" % (AG,l))
+                # the decstratum consists of the smooth_LG inside the level
+                # and the psi classes on this level
+                G = AG.level(l).smooth_LG.LG  # underlying LevelGraph
+                # TODO: Disconnected strata????
+                psis = {leg : AG.leg_dict[leg] for leg in AG.inv_level_dict[l]}
+                DS = admcycles.admcycles.decstratum(G,psi=psis)
+                DS_list.append(c*DS)
+        return sum(DS_list)
     
     def extract(self,i):
         """
