@@ -987,6 +987,8 @@ class LevelGraph(stgraph):
         Check if self has illegal vertices or edges.
         Return boolean
         """
+        if not self.edges:
+            return True
         for v in range(len(self.genera)):
             if self.is_illegal_vertex(v):
                 if not quiet:

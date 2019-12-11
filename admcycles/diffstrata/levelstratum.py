@@ -21,6 +21,7 @@ import admcycles.diffstrata.levelgraph
 import admcycles.diffstrata.bic
 import admcycles.diffstrata.stratum
 import admcycles.diffstrata.sig
+import admcycles.stratarecursion
 #from admcycles.diffstrata.stratatautring import LGPsiClass
 from admcycles.diffstrata.bic import bic_alt as bic_generator
 
@@ -2796,6 +2797,10 @@ class AdditiveGenerator (SageObject):
         return self.codim + self.psi_degree
 
     @property
+    def leg_dict(self):
+        return self._leg_dict
+
+    @property
     def level_dict(self):
         """
         The dictionary mapping leg -> level
@@ -3074,6 +3079,7 @@ class ELGTautClass (SageObject):
             if AG.degree < self._X.dim():
                 print("Warning: %r is not of top degree: %r" % (AG,AG.degree))
                 return 0
+            level_list = []
             for l in range(AG.codim + 1):
                 if AG.degree_on_level(l) < AG.level_dim(l):
                     raise RuntimeError("%r is of top degree, but not on level %r" % (AG,l))
@@ -3081,10 +3087,17 @@ class ELGTautClass (SageObject):
                 # and the psi classes on this level
                 G = AG.level(l).smooth_LG.LG  # underlying LevelGraph
                 # TODO: Disconnected strata????
-                psis = {leg : AG.leg_dict[leg] for leg in AG.inv_level_dict[l]}
+                try:
+                    psis = {leg : AG.leg_dict[leg] for leg in AG.inv_level_dict[l]}
+                except KeyError:
+                    # no psis on this level
+                    psis = {}
                 DS = admcycles.admcycles.decstratum(G,psi=psis)
-                DS_list.append(c*DS)
-        return sum(DS_list)
+                Stratum_class = admcycles.stratarecursion.Strataclass(G.g(),1,AG.level(l)._sig_list[0].sig)
+                level_list.append(c*(DS*Stratum_class).evaluate())
+            # TODO: product
+            DS_list.append(level_list)
+        return DS_list
     
     def extract(self,i):
         """
