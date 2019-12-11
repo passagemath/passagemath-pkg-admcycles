@@ -380,7 +380,7 @@ def _place_legs_on_top(space,orders_bot):
     # we sort the points by order, as the ones with the highest order are the hardest to place
     # note that this is actually reverse sorted, as the top order is -2-bottom order, but this 
     # is good, as we want to manipulate the list from the end
-    ordered_keys = [k for k,v in reversed(sorted(orders_bot.iteritems(), key=lambda o: o[1]))]
+    ordered_keys = [k for k,v in reversed(sorted(orders_bot.items(), key=lambda o: o[1]))]
     def splits(keys):
         # distribute the points (keys) onto spaces
         if not keys:
