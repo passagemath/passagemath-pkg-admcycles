@@ -44,9 +44,10 @@ class Signature(object):
             sig (tuple): signature tuple of integers adding up to 2g-2
         """
         self.sig = sig
-        self.g = sum(sig)/2 + 1
-        if self.g not in ZZ:
+        sum_sig = sum(sig)
+        if sum_sig % 2 != 0:
             raise ValueError("Error! Illegal signature: Genus not an integer")
+        self.g = int(sum_sig/2) + 1
         self.n = len(sig)
         self.poles = tuple(p for p in sig if p < 0)
         self.zeroes = tuple(z for z in sig if z > 0)
