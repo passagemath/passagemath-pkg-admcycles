@@ -64,8 +64,8 @@ def bics_on_bipgr(gr,vertup,vertdown,orderdict):
     degs=[] # list (with len numvert) of orders that need to be provided by pole orders of half-edges (not legs)
     for v in range(numvert):
         degs.append(2*gr.genera[v]-2-sum([orderdict[l] for l in gr.list_markings(v)]))
-        if degs<0:
-            return []
+        # if degs<0:
+        #     return []
     
     weightparts=[]
     for v in vertup:
