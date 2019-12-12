@@ -4,12 +4,15 @@ from __future__ import print_function
 from copy import deepcopy
 
 # pylint does not know sage
+from sage.structure.sage_object import SageObject # pylint: disable=import-error
 from sage.modules.free_module import FreeModule # pylint: disable=import-error
 from sage.rings.integer_ring import ZZ # pylint: disable=import-error
 from sage.arith.functions import lcm # pylint: disable=import-error
 
 from sage.misc.flatten import flatten # pylint: disable=import-error
 from sage.functions.generalized import sign # pylint: disable=import-error
+
+from sage.misc.cachefunc import cached_method # pylint: disable=import-error
 
 from sage.graphs.graph import Graph # pylint: disable=import-error
 # graphics:
@@ -30,9 +33,12 @@ from admcycles.diffstrata.sig import Signature
 #   level structure and enhancements....
 
 
-class LevelGraph(stgraph):
+class LevelGraph(SageObject):
     r"""
     Create a (stable) level graph.
+
+    NOTE: We don't inherit from stgraph/StableGraph anymore, as LevelGraphs
+    should be static objects!
 
     Extends admcycles stgraph to represent a level graph as a stdgraph,
     i.e. a list of genera, a list of legs and a list of edges, plus a list of
@@ -85,13 +91,6 @@ class LevelGraph(stgraph):
         sage: LevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0},[-2, -1, 0],True)
         LevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0},[-2, -1, 0],True)
 
-        We get a warning if the pole orders don't add up on each component:
-
-        sage: G = LevelGraph.fromPOlist([1,3,0],[[1,2],[3,4,5],[6,7,8,9]],[(2,3),(5,6),(7,8)],[0,-2,0,10,-2,0,-1,-1,0],[-2,-1,0]); G
-        Warning: Component 0 orders add up to -2 but component is of genus 1
-        Warning: Illegal orders!
-        LevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 0, 2: -2, 3: 0, 4: 10, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0},[-2, -1, 0],True)
-
         We get a warning if the graph has non-stable components:
 
         sage: G = LevelGraph.fromPOlist([1,3,0,0],[[1,2],[3,4,5],[6,7,8,9],[10]],[(2,3),(5,6),(7,8),(9,10)],[2,-2,0,6,-2,0,-1,-1,0,-2],[-3,-2,0,-1]); G
@@ -100,9 +99,19 @@ class LevelGraph(stgraph):
         LevelGraph([1, 3, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9], [10]],[(3, 2), (6, 5), (7, 8), (9, 10)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0, 10: -2},[-3, -2, 0, -1],True)
     """
     def __init__(self,genera,legs,edges,poleorders,levels,quiet=False):
-        stgraph.__init__(self,[int(g) for g in genera],[[int(l) for l in leg_list] for leg_list in legs],edges)
+        # stgraph.__init__(self,[int(g) for g in genera],[[int(l) for l in leg_list] for leg_list in legs],edges)
+        if len(genera) != len(legs):
+            raise ValueError('genera and legs must have the same length')
+        self.genera = genera
+        self.legs = legs
+        self.edges = edges
         self.poleorders = poleorders
         self.levels = levels
+        # the signature consists of the marked points that are not half-edges
+        sig_list = tuple(poleorders[l] for l in self.list_markings())
+        self.sig = Signature(sig_list)
+        # associated stgraph...
+        self.stgraph = stgraph([int(g) for g in genera],[[int(l) for l in leg_list] for leg_list in legs],edges)
         self.k = 1 # in case we want to implement k-differentials
         self._parent_stratum = None
         self.tidy_up() # initiate some things and make sure all is in order
@@ -155,6 +164,25 @@ class LevelGraph(stgraph):
         if not isinstance(other,LevelGraph):
             return False
         return (self.genera==other.genera) and (self.levels == other.levels) and (self.legs == other.legs) and (self.edges==other.edges) and (self.poleorders == other.poleorders)
+
+    ## reimplementing the admcycles stuff we use:
+    @cached_method
+    def g(self):
+        genus = sum(self.genera) + len(self.edges) - len(self.genera) + ZZ.one()
+        assert genus == self.sig.g, "Signature %r does not match %r!" % (self.sig,self)
+        return genus
+
+    @cached_method
+    def list_markings(self,v=None):
+        r"""
+        Return the list of markings (non-edge legs) of self at vertex v.
+        """
+        if v is None:
+            return tuple([j for v in range(len(self.genera)) for j in self.list_markings(v) ])
+        s = set(self.legs[v])
+        for e in self.edges:
+            s -= set(e)
+        return tuple(s)
 
     ##########################################################
     #### Interface:
@@ -277,7 +305,7 @@ class LevelGraph(stgraph):
     def ordersonvertex(self,v):
         return [self.orderatleg(leg) for leg in self.legsatvertex(v)]
     def verticesonlevel(self,level):
-        return [v for v in range(self.numvert()) if self.levelofvertex(v) == level]
+        return [v for v in range(len(self.genera)) if self.levelofvertex(v) == level]
     def edgesatvertex(self,v):
         return [e for e in self.edges if self.vertex(e[0]) == v or
                                         self.vertex(e[1]) == v]
@@ -630,7 +658,7 @@ class LevelGraph(stgraph):
             return False
 
         # components:
-        for v in range(self.numvert()):
+        for v in range(len(self.genera)):
             if 3*self.genus(v) - 3 + len(self.legsatvertex(v)) < 0:
                 if not quiet:
                     print("Warning: Component " + repr(v) + " is not stable: g = "
@@ -1285,7 +1313,7 @@ class LevelGraph(stgraph):
         Probably it would be much faster to reimplement this for LevelGraphs
         as it seems quite redundant as is...
         """
-        isoms = GraphIsom(self,other)
+        isoms = GraphIsom(self.stgraph,other.stgraph)
         # check if the stable graph isomorphisms preserve level structure
         # GraphIsoms consist of a tuple (dV,dL), where dV is a dictionary
         # translating the vertices and dL is one for the legs.

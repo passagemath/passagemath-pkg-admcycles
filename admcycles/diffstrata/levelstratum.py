@@ -19,11 +19,11 @@ import admcycles.admcycles
 
 import admcycles.diffstrata.levelgraph
 import admcycles.diffstrata.bic
-import admcycles.diffstrata.stratum
+# import admcycles.diffstrata.stratum
 import admcycles.diffstrata.sig
 import admcycles.stratarecursion
 #from admcycles.diffstrata.stratatautring import LGPsiClass
-from admcycles.diffstrata.bic import bic_alt as bic_generator
+# from admcycles.diffstrata.bic import bic_alt as bic_generator
 
 #######################################################################
 #######################################################################
@@ -287,7 +287,7 @@ class GeneralisedStratum(SageObject):
         tot = 0
         for c, graphs in enumerate(self.all_graphs):
             n = len(graphs)
-            print("Codimension %s: %s %s" % (c,n,admcycles.diffstrata.stratum._graph_word(n)))
+            print("Codimension %s: %s %s" % (c,n,_graph_word(n)))
             tot += n
         print("Total graphs: %s" % tot)
 
@@ -516,10 +516,12 @@ class GeneralisedStratum(SageObject):
             # Ideally, we should impose the conditions at this point, but this 
             # implies figuring out what extra residue conditions we have on BICs...
             emb_bic_list_cur = []
-            for g in bic_generator(sig.sig): # TODO: Adjust for Signature!!
+            for g in admcycles.diffstrata.bic.bic_alt_noiso(sig.sig): # TODO: Adjust for Signature!!
                 level_dict = {g.internal_level_number(0): 0,
                               g.internal_level_number(-1): -1}
                 emb_bic_list_cur.append(EmbeddedLevelGraph(g,mp_dict,level_dict))
+            # isomorphism classes:
+            emb_bic_list_cur = admcycles.diffstrata.bic.isom_rep(emb_bic_list_cur)
             if self._h0 > 1:
                 # we need the smooth component on each level
                 for l in [0,-1]:
@@ -2651,6 +2653,12 @@ def get_squished_level(deg_ep,ep):
     else:
         raise RuntimeError("%r is not a degeneration of %r!" % (deg_ep, p))
     return i
+
+def _graph_word(n):
+    if n == 1:
+        return "graph"
+    else:
+        return "graphs"
 
 #################################################################
 #################################################################
