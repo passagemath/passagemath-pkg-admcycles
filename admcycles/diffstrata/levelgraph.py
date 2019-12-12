@@ -288,29 +288,41 @@ class LevelGraph(SageObject):
     ####            INPUT : vertex
     ####            returns : leg name (at v) or -1 if none found
     #########################################################
+    @cached_method
     def vertex(self,leg):
         return self.legdict[leg]
+    @cached_method
     def vertex_list(self):
         return list(range(len(self.genera)))
+    @cached_method
     def edges_list(self):
         return self.edges
+    @cached_method
     def prongs_list(self):
         return [(e,p) for e,p in self.prongs.items()]
+    @cached_method
     def levelofvertex(self,v):
         return self.levels[v]
+    @cached_method
     def levelofleg(self,leg):
         return self.levelofvertex(self.vertex(leg))
+    @cached_method
     def orderatleg(self,leg):
         return self.poleorders[leg]
+    @cached_method
     def ordersonvertex(self,v):
         return [self.orderatleg(leg) for leg in self.legsatvertex(v)]
+    @cached_method
     def verticesonlevel(self,level):
         return [v for v in range(len(self.genera)) if self.levelofvertex(v) == level]
+    @cached_method
     def edgesatvertex(self,v):
         return [e for e in self.edges if self.vertex(e[0]) == v or
                                         self.vertex(e[1]) == v]
+    @cached_method
     def legsatvertex(self,v):
         return self.legs[v]
+    @cached_method
     def is_halfedge(self,leg):
         """
         Check if leg has an edge attached to it.
@@ -319,8 +331,10 @@ class LevelGraph(SageObject):
             if e[0] == leg or e[1] == leg:
                 return True
         return False
+    @cached_method
     def simplepolesatvertex(self,v):
         return [l for l in self.legsatvertex(v) if self.orderatleg(l) == -1]
+    @cached_method
     def genus(self,v=None):
         """
         Return the genus of vertex v.
@@ -330,26 +344,32 @@ class LevelGraph(SageObject):
             return self.g() # from admcycles
         else:
             return self.genera[v]
+    @cached_method
     def numberoflevels(self):
         return len(set(self.levels))
+    @cached_method
     def is_bic(self):
         if self._is_bic is None:
             self._is_bic = self.numberoflevels() == 1 and not self.is_horizontal()
         return self._is_bic
+    @cached_method
     def codim(self):
         """
         Return the codim = No. of levels of self + horizontal edges.
         """
         return (self.numberoflevels() - 1
                     + len([e for e in self.edges if self.is_horizontal(e)]))
+    @cached_method
     def edgesatlevel(self,level):
         """
         Return list of edges with at least one node at level.
         """
         return [e for e in self.edges if self.levelofleg(e[0]) == level or
                                         self.levelofleg(e[1]) == level]
+    @cached_method
     def horizontaledgesatlevel(self,level):
         return [e for e in self.edgesatlevel(level) if self.is_horizontal(e)]
+    @cached_method
     def prong(self,e):
         """
         The prong order is the pole order of the higher-level pole +1
@@ -358,6 +378,7 @@ class LevelGraph(SageObject):
             return self.orderatleg(e[0]) + 1
         else:
             return self.orderatleg(e[1]) + 1
+    @cached_method
     def nextlowerlevel(self,l):
         """
         Return the next lower level number or  False if no legal level
@@ -379,6 +400,7 @@ class LevelGraph(SageObject):
             return False
         else:
             return self.sortedlevels[llindex]
+    @cached_method
     def internal_level_number(self,i):
         """
         Return the internal i-th level, e.g.
@@ -400,6 +422,7 @@ class LevelGraph(SageObject):
             return None
         else:
             return reference_levels[i]
+    @cached_method
     def level_number(self,l):
         """
         Return the relative level number (positive!) of l, e.g.
@@ -420,6 +443,7 @@ class LevelGraph(SageObject):
             return reference_levels.index(l)
         except ValueError:
             return None
+    @cached_method
     def is_long(self,e):
         """
         Check if edge e is long, i.e. passes through more than one level.
@@ -430,6 +454,7 @@ class LevelGraph(SageObject):
             il = abs(self.level_number(self.levelofleg(e[0])) - self.level_number(self.levelofleg(e[1]))) > 1
             self._is_long[e] = il
             return il
+    @cached_method
     def has_long_edge(self):
         if self._has_long_edge is None:
             for e in self.edges:
@@ -439,8 +464,10 @@ class LevelGraph(SageObject):
             else:
                 self._has_long_edge = False
         return self._has_long_edge
+    @cached_method
     def lowest_level(self):
         return self.sortedlevels[0]
+    @cached_method
     def lowest_vertex(self):
         """
         Return (a) vertex on lowest level.
@@ -448,6 +475,8 @@ class LevelGraph(SageObject):
         return self.verticesonlevel(self.lowest_level())[0]
     def renameleg(self,l,lnew):
         """
+        DEPRECATED!!! DO NOT USE!!!!
+
         Replace leg l by lnew.
         Note that this affects the names of edges and poleorders.
 
@@ -479,6 +508,7 @@ class LevelGraph(SageObject):
             # clean up
             self.tidy_up()
             return True
+    @cached_method
     def is_horizontal(self,e=None):
         """
         Check if edge e is a horizontal edge or if self has a horizontal edge.
@@ -495,6 +525,7 @@ class LevelGraph(SageObject):
             return True
         else:
             return False
+    @cached_method
     def has_loop(self,v):
         """
         Check if vertex v has a loop.
@@ -505,6 +536,9 @@ class LevelGraph(SageObject):
         return False
     def renumbervertex(self,i,j):
         """
+        DEPRECATED!!!! DO NOT USE!!! EVER!!!
+
+
         Switch vertices at place i and j.
         Note that this afffects the numbering of levels and legs.
         """
@@ -540,6 +574,7 @@ class LevelGraph(SageObject):
         self.poleorders[leg] = p
         self.tidy_up()
         return leg
+    @cached_method
     def edgesgoingupfromlevel(self,l):
         """
         Return the edges going up from level l.
@@ -549,11 +584,13 @@ class LevelGraph(SageObject):
         """
         return [e for e in self.edges if self.levelofleg(e[1])==l and
                                         not self.is_horizontal(e)]
+    @cached_method
     def verticesabove(self,l):
         """
         Return list of all vertices above level l.
         """
         return [v for v in range(len(self.genera)) if self.levelofvertex(v) > l]
+    @cached_method
     def edgesabove(self,l):
         """
         Return a list of all edges above level l, i.e. start and end vertex
@@ -561,17 +598,20 @@ class LevelGraph(SageObject):
         """
         return [e for e in self.edges if self.levelofleg(e[0]) > l
                                         and self.levelofleg(e[1]) > l]
+    @cached_method
     def crosseslevel(self,e,l):
         """
         Check if e crosses level l (i.e. starts > l and ends <= l)
         """
         return self.levelofleg(e[0]) > l and self.levelofleg(e[1]) <= l
+    @cached_method
     def edgesgoingpastlevel(self,l):
         """
         Return list of edges that go from above level l to below level l.
         """
         return [e for e in self.edges if self.levelofleg(e[0]) > l
                                         and self.levelofleg(e[1]) < l]
+    @cached_method
     def pointtype(self,order):
         if order < 0:
             return "pole"
@@ -579,6 +619,7 @@ class LevelGraph(SageObject):
             return "marked point"
         else:
             return "zero"
+    @cached_method
     def automorphisms(self):
         """
         Return list of automorphisms of self.
@@ -587,11 +628,13 @@ class LevelGraph(SageObject):
         """
         (_success,auto) = self.is_isomorphic(self,adddata=True)
         return auto
+    @cached_method
     def is_meromorphic(self):
         """
         Returns True iff at least one of the MARKED POINTS is a pole.
         """
         return any(self.orderatleg(l) < 0 for l in self.list_markings())
+    @cached_method
     def highestorderpole(self,v):
         """
         Returns the leg with the highest order free pole at v, -1 if no poles found.
@@ -610,6 +653,7 @@ class LevelGraph(SageObject):
     #########################################################
     #### Checks
     #########################################################
+    @cached_method
     def checkadmissible(self,quiet=False):
         """
         Run all kinds of checks on the level graph. Currently:
@@ -633,6 +677,7 @@ class LevelGraph(SageObject):
             admissible = False
         return admissible
 
+    @cached_method
     def checkorders(self,quiet=False):
         """
         Check if the orders add up to k*(2g-2) on each component.
@@ -646,6 +691,7 @@ class LevelGraph(SageObject):
                 return False
         return True
 
+    @cached_method
     def is_stable(self,quiet=False):
         """
         Check if graph is stable.
@@ -667,6 +713,7 @@ class LevelGraph(SageObject):
                 return False
         return True
 
+    @cached_method
     def checkedgeorders(self,quiet=False):
         """
         Check that the orders at nodes (i.e. edges) sum to -1 and that lower
@@ -721,6 +768,8 @@ class LevelGraph(SageObject):
 
     def _sort_levels(self):
         """
+        DEPRECATED!!! DO NOT USE!!! EVER!!!!
+
         Make sure levels are 0,-1,-2,...
         """
         sorted_levels = list(reversed(sorted(self.levels)))
