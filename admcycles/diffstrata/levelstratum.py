@@ -1681,16 +1681,16 @@ class GeneralisedStratum(SageObject):
             Tautological class on Stratum: (4,)
             with residue conditions: []
             xi_top = None:
-            -5 * Psi class 1 with exponent 1 on level 0 *
+            5 * Psi class 1 with exponent 1 on level 0 *
             Graph ((), 0) +
-            1 * Graph ((0,), 0) +
-            1 * Graph ((1,), 0) +
-            3 * Graph ((2,), 0) +
-            4 * Graph ((3,), 0) +
-            1 * Graph ((4,), 0) +
-            1 * Graph ((5,), 0) +
-            3 * Graph ((6,), 0) +
-            1 * Graph ((7,), 0) +
+            -1 * Graph ((0,), 0) +
+            -1 * Graph ((1,), 0) +
+            -3 * Graph ((2,), 0) +
+            -4 * Graph ((3,), 0) +
+            -1 * Graph ((4,), 0) +
+            -1 * Graph ((5,), 0) +
+            -3 * Graph ((6,), 0) +
+            -1 * Graph ((7,), 0) +
 
             sage: X=GeneralisedStratum([Signature((-1,-1,2))])
             sage: print(X.xi)
@@ -1699,8 +1699,8 @@ class GeneralisedStratum(SageObject):
             Tautological class on Stratum: (-1, -1, 2)
             with residue conditions: [(0, 0), (0, 1)]
             xi_top = None:
-            2 * Graph ((2,), 0) +
-            1 * Graph ((4,), 0) +
+            -2 * Graph ((2,), 0) +
+            -1 * Graph ((4,), 0) +
 
             sage: X=GeneralisedStratum([Signature((-1,-1,-1,-1,2))])
             sage: print(X.xi)
@@ -1709,10 +1709,10 @@ class GeneralisedStratum(SageObject):
             Tautological class on Stratum: (-1, -1, -1, -1, 2)
             with residue conditions: [(0, 0), (0, 1), (0, 2), (0, 3)]
             xi_top = None:
-            1 * Graph ((2,), 0) +
-            2 * Graph ((6,), 0) +
-            1 * Graph ((7,), 0) +
-            1 * Graph ((12,), 0) +
+            -1 * Graph ((2,), 0) +
+            -2 * Graph ((6,), 0) +
+            -1 * Graph ((7,), 0) +
+            -1 * Graph ((12,), 0) +
 
         """
         try:
@@ -1735,7 +1735,7 @@ class GeneralisedStratum(SageObject):
             add_gens = [AdditiveGenerator(self,[(b,),0]) for b in bot_bic_list]
             self._xi = xi + sum([_prod_prongs(bot_bic_list[i])*AG.as_taut() \
                                     for i, AG in enumerate(add_gens)])
-            return self._xi
+            return -1 * self._xi  # Adrien's different sign convention...
 
     def _choose_leg_for_adrien_relation(self):
         """
@@ -2350,6 +2350,16 @@ class EmbeddedLevelGraph(object):
         if not self._automorphisms:
             self._automorphisms = list(self.isomorphisms(self))
         return self._automorphisms
+
+    @property
+    def deg_stack_factor(self):
+        try:
+            return self._deg_stack_factor
+        except AttributeError:
+            (e,g) = self.LG.twist_group(with_degree=True)
+            stackiness = QQ(e*len(self.automorphisms))
+            self._deg_stack_factor = QQ(g)/stackiness
+            return self._deg_stack_factor
 
     def isomorphisms(self,other):
         """
@@ -3078,7 +3088,7 @@ class ELGTautClass (SageObject):
         for c, AG in self.psi_list:
             if AG.degree < self._X.dim():
                 print("Warning: %r is not of top degree: %r" % (AG,AG.degree))
-                return 0
+                continue
             level_list = []
             for l in range(AG.codim + 1):
                 if AG.degree_on_level(l) < AG.level_dim(l):
@@ -3094,9 +3104,16 @@ class ELGTautClass (SageObject):
                     psis = {}
                 DS = admcycles.admcycles.decstratum(G,psi=psis)
                 Stratum_class = admcycles.stratarecursion.Strataclass(G.g(),1,AG.level(l)._sig_list[0].sig)
-                level_list.append(c*(DS*Stratum_class).evaluate())
-            # TODO: product
-            DS_list.append(level_list)
+                print("DS: %r\n Stratum_class: %r" % (DS,Stratum_class))
+                product = Stratum_class*DS
+                print("Product: %r" % product.evaluate())
+                level_list.append(c*(product.evaluate()))
+            # product:
+            prod = 1
+            for p in level_list:
+                prod *= p
+            prod *= AG._G.deg_stack_factor
+            DS_list.append(prod)
         return DS_list
     
     def extract(self,i):
