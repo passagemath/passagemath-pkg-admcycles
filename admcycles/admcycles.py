@@ -1810,6 +1810,8 @@ class decstratum:
       p=p1*p2
       return p.pushforward()
     #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational):
+    if isinstance(other,tautclass):
+      return tautclass([self*t for t in other.terms])
     else:
       new=deepcopy(self)
       new.poly*=other
