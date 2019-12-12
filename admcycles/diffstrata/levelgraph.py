@@ -1430,377 +1430,378 @@ class LevelGraph(SageObject):
         return self.twist_group()*len(self.automorphisms())
     #################################################################
     #### Degenerations ---- i.e. going down
+    #### DEPRECATED!!! DO NOT USE!!! EVER!!!
     #################################################################
     #################################################################
     #### The idea is that we explicitly do all 1-dim degenerations
     #### (and only those!)
     #################################################################
 
-    def add_loop(self,v,quiet=False):
-        """
-        Add a (horizontal) loop at vertex v.
-        """
-        if self.genus(v) == 0:
-            if not quiet:
-                print("Error! Can't add a loop to a genus 0 component.")
-            return self
-        returngraph = deepcopy(self)
-        # create new legs
-        #### How many choices for this are there??
-        #### This should tell us the multiplicities...
-        startleg = returngraph.newleg(v,-1)
-        endleg = returngraph.newleg(v,-1)
-        # add edge
-        returngraph.edges.append((startleg,endleg))
-        # reduce genus
-        returngraph.genera[v] -= 1
-        # clean up
-        returngraph.tidy_up()
-        return returngraph
+    # def add_loop(self,v,quiet=False):
+    #     """
+    #     Add a (horizontal) loop at vertex v.
+    #     """
+    #     if self.genus(v) == 0:
+    #         if not quiet:
+    #             print("Error! Can't add a loop to a genus 0 component.")
+    #         return self
+    #     returngraph = deepcopy(self)
+    #     # create new legs
+    #     #### How many choices for this are there??
+    #     #### This should tell us the multiplicities...
+    #     startleg = returngraph.newleg(v,-1)
+    #     endleg = returngraph.newleg(v,-1)
+    #     # add edge
+    #     returngraph.edges.append((startleg,endleg))
+    #     # reduce genus
+    #     returngraph.genera[v] -= 1
+    #     # clean up
+    #     returngraph.tidy_up()
+    #     return returngraph
 
-    def split_horizontal(self,v,dl,lg=[0,0],adddata=False,quiet=False):
-        """
-        Split the node v horizontally.
-        If genus(v)=g > 0, lg should be a list [g_1,g_2] with g_1 + g_2 = g.
-        dl should be a dictionary {leg:component} where the component is
-        0 for the left vertex and 1 for the right vertex for all the legs at v.
+    # def split_horizontal(self,v,dl,lg=[0,0],adddata=False,quiet=False):
+    #     """
+    #     Split the node v horizontally.
+    #     If genus(v)=g > 0, lg should be a list [g_1,g_2] with g_1 + g_2 = g.
+    #     dl should be a dictionary {leg:component} where the component is
+    #     0 for the left vertex and 1 for the right vertex for all the legs at v.
 
-        Returns the new graph or a copy of self if there was a problem.
+    #     Returns the new graph or a copy of self if there was a problem.
 
-        If adddata = True, we return a tuple (G,bool) where G is the above
-        graph and bool is a boolean success.
-        """
-        # check input:
-        if sum(lg) != self.genus(v):
-            if not quiet:
-                print("Illegal splitting of genus!", lg, self.genus(v))
-            if adddata:
-                return (deepcopy(self),False)
-            else:
-                return deepcopy(self)
-        # this is potentially long and not really necessary...
-        if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
-                    not all(dl[k] in [0,1] for k in dl)):
-            if not quiet:
-                print("Illegal dictionary of legs:", dl)
-            if adddata:
-                return (deepcopy(self),False)
-            else:
-                return deepcopy(self)
-        # check if dl gives legitimate pole orders (we add a -1 at each node)
-        if ((sum([self.orderatleg(k) for k in dl if dl[k]==0]) - 1
-                    != self.k*(2*lg[0]-2)) or
-                (sum([self.orderatleg(k) for k in dl if dl[k]==1]) - 1
-                    != self.k*(2*lg[1]-2))):
-            if not quiet:
-                print("Dictionary of legs", dl, "gives illegal poleorders!")
-            if adddata:
-                return (deepcopy(self),False)
-            else:
-                return deepcopy(self)
+    #     If adddata = True, we return a tuple (G,bool) where G is the above
+    #     graph and bool is a boolean success.
+    #     """
+    #     # check input:
+    #     if sum(lg) != self.genus(v):
+    #         if not quiet:
+    #             print("Illegal splitting of genus!", lg, self.genus(v))
+    #         if adddata:
+    #             return (deepcopy(self),False)
+    #         else:
+    #             return deepcopy(self)
+    #     # this is potentially long and not really necessary...
+    #     if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
+    #                 not all(dl[k] in [0,1] for k in dl)):
+    #         if not quiet:
+    #             print("Illegal dictionary of legs:", dl)
+    #         if adddata:
+    #             return (deepcopy(self),False)
+    #         else:
+    #             return deepcopy(self)
+    #     # check if dl gives legitimate pole orders (we add a -1 at each node)
+    #     if ((sum([self.orderatleg(k) for k in dl if dl[k]==0]) - 1
+    #                 != self.k*(2*lg[0]-2)) or
+    #             (sum([self.orderatleg(k) for k in dl if dl[k]==1]) - 1
+    #                 != self.k*(2*lg[1]-2))):
+    #         if not quiet:
+    #             print("Dictionary of legs", dl, "gives illegal poleorders!")
+    #         if adddata:
+    #             return (deepcopy(self),False)
+    #         else:
+    #             return deepcopy(self)
 
-        newgenera = deepcopy(self.genera)
-        newlegs = deepcopy(self.legs)
-        newedges = deepcopy(self.edges)
-        newpoleorders = deepcopy(self.poleorders)
-        newlevels = deepcopy(self.levels)
-        # new node and level
-        newgenera.append(lg[1])
-        newlevels.append(self.levelofvertex(v))
-        # adjust genus
-        newgenera[v] = lg[0]
-        # split legs
-        newlegs[v] = [l for l in dl if dl[l] == 0]
-        newlegs.append([l for l in dl if dl[l] == 1])
-        returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels,quiet)
-        # add horizontal edge
-        e0 = returngraph.newleg(v,-1)
-        e1 = returngraph.newleg(-1,-1) # last entry
-        returngraph.edges.append((e0,e1))
-        returngraph.tidy_up()
-        # check if this was legal!
-        if returngraph.is_legal(quiet) and returngraph.checkadmissible(quiet):
-            if adddata:
-                return (returngraph,True)
-            else:
-                return returngraph
-        else:
-            if not quiet:
-                print("Illegal split attempted!")
-            if adddata:
-                return (deepcopy(self),False)
-            else:
-                return deepcopy(self)
+    #     newgenera = deepcopy(self.genera)
+    #     newlegs = deepcopy(self.legs)
+    #     newedges = deepcopy(self.edges)
+    #     newpoleorders = deepcopy(self.poleorders)
+    #     newlevels = deepcopy(self.levels)
+    #     # new node and level
+    #     newgenera.append(lg[1])
+    #     newlevels.append(self.levelofvertex(v))
+    #     # adjust genus
+    #     newgenera[v] = lg[0]
+    #     # split legs
+    #     newlegs[v] = [l for l in dl if dl[l] == 0]
+    #     newlegs.append([l for l in dl if dl[l] == 1])
+    #     returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels,quiet)
+    #     # add horizontal edge
+    #     e0 = returngraph.newleg(v,-1)
+    #     e1 = returngraph.newleg(-1,-1) # last entry
+    #     returngraph.edges.append((e0,e1))
+    #     returngraph.tidy_up()
+    #     # check if this was legal!
+    #     if returngraph.is_legal(quiet) and returngraph.checkadmissible(quiet):
+    #         if adddata:
+    #             return (returngraph,True)
+    #         else:
+    #             return returngraph
+    #     else:
+    #         if not quiet:
+    #             print("Illegal split attempted!")
+    #         if adddata:
+    #             return (deepcopy(self),False)
+    #         else:
+    #             return deepcopy(self)
 
-    def split_vertical(self,v,dl,lp=[0,-2],lg=[0,0],adddata=False,quiet=False):
-        """
-        Split the node v vertically (with one edge!).
-        If genus(v)=g > 0, lg should be a list [g_1,g_2] with g_1 + g_2 = g.
-        lp should be a list of poleorders for the new edge.
-        dl should be a dictionary {leg:component} where the component is
-        0 for the top vertex and 1 for the bottom vertex for all the legs at v.
+    # def split_vertical(self,v,dl,lp=[0,-2],lg=[0,0],adddata=False,quiet=False):
+    #     """
+    #     Split the node v vertically (with one edge!).
+    #     If genus(v)=g > 0, lg should be a list [g_1,g_2] with g_1 + g_2 = g.
+    #     lp should be a list of poleorders for the new edge.
+    #     dl should be a dictionary {leg:component} where the component is
+    #     0 for the top vertex and 1 for the bottom vertex for all the legs at v.
 
-        Returns the new graph or None if there was a problem.
+    #     Returns the new graph or None if there was a problem.
 
-        If adddata = True, we return a tuple (G,e) where G is the above
-        graph and e is the edge that was inserted.
-        """
-        # check input:
-        if sum(lg) != self.genus(v):
-            if not quiet:
-                print("Illegal splitting of genus!", lg, self.genus(v))
-            if adddata:
-                return (None,())
-            else:
-                return None
-        # this is potentially long and not really necessary...
-        if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
-                    not all(dl[k] in [0,1] for k in dl)):
-            if not quiet:
-                print("Illegal dictionary of legs:", dl)
-            if adddata:
-                return (None,())
-            else:
-                return None
-        # check if dl gives legitimate pole orders on each new vertex
-        if sum(lp) != -2 or (
-                (sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0]
-                    != self.k*(2*lg[0]-2)) or
-                (sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[1]
-                    != self.k*(2*lg[1]-2))
-                ):
-            if not quiet:
-                print("Illegal poleorders for new edge:", lp)
-                print("Top: ", sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0])
-                print("Bottom: ", sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[1])
-            if adddata:
-                return (None,())
-            else:
-                return None
-        newgenera = deepcopy(self.genera)
-        newlegs = deepcopy(self.legs)
-        newedges = deepcopy(self.edges)
-        newpoleorders = deepcopy(self.poleorders)
-        newlevels = deepcopy(self.levels)
-        # new node and adjust genus:
-        newgenera[v] = lg[0]
-        newgenera.append(lg[1])
-        # split legs
-        newlegs[v] = [l for l in dl if dl[l] == 0]
-        newlegs.append([l for l in dl if dl[l] == 1])
-        # adjust levels: insert new level below current and move all
-        # lower levels down by 1
-        l = self.levelofvertex(v)
-        for i,lev in enumerate(newlevels):
-            if lev < l:
-                newlevels[i] -= 1
-        newlevels.append(l-1)
+    #     If adddata = True, we return a tuple (G,e) where G is the above
+    #     graph and e is the edge that was inserted.
+    #     """
+    #     # check input:
+    #     if sum(lg) != self.genus(v):
+    #         if not quiet:
+    #             print("Illegal splitting of genus!", lg, self.genus(v))
+    #         if adddata:
+    #             return (None,())
+    #         else:
+    #             return None
+    #     # this is potentially long and not really necessary...
+    #     if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
+    #                 not all(dl[k] in [0,1] for k in dl)):
+    #         if not quiet:
+    #             print("Illegal dictionary of legs:", dl)
+    #         if adddata:
+    #             return (None,())
+    #         else:
+    #             return None
+    #     # check if dl gives legitimate pole orders on each new vertex
+    #     if sum(lp) != -2 or (
+    #             (sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0]
+    #                 != self.k*(2*lg[0]-2)) or
+    #             (sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[1]
+    #                 != self.k*(2*lg[1]-2))
+    #             ):
+    #         if not quiet:
+    #             print("Illegal poleorders for new edge:", lp)
+    #             print("Top: ", sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0])
+    #             print("Bottom: ", sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[1])
+    #         if adddata:
+    #             return (None,())
+    #         else:
+    #             return None
+    #     newgenera = deepcopy(self.genera)
+    #     newlegs = deepcopy(self.legs)
+    #     newedges = deepcopy(self.edges)
+    #     newpoleorders = deepcopy(self.poleorders)
+    #     newlevels = deepcopy(self.levels)
+    #     # new node and adjust genus:
+    #     newgenera[v] = lg[0]
+    #     newgenera.append(lg[1])
+    #     # split legs
+    #     newlegs[v] = [l for l in dl if dl[l] == 0]
+    #     newlegs.append([l for l in dl if dl[l] == 1])
+    #     # adjust levels: insert new level below current and move all
+    #     # lower levels down by 1
+    #     l = self.levelofvertex(v)
+    #     for i,lev in enumerate(newlevels):
+    #         if lev < l:
+    #             newlevels[i] -= 1
+    #     newlevels.append(l-1)
 
-        returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels,quiet)
-        # add vertical edge
-        e0 = returngraph.newleg(v,lp[0])
-        e1 = returngraph.newleg(-1,lp[1]) # last entry
-        returngraph.edges.append((e0,e1))
-        returngraph.tidy_up()
-        # check if this was legal!
-        if returngraph.is_legal(quiet) and returngraph.checkadmissible(quiet):
-            if adddata:
-                return (returngraph,(e0,e1))
-            else:
-                return returngraph
-        else:
-            if not quiet:
-                print("Illegal split attempted!")
-            if adddata:
-                return (None,())
-            else:
-                return None
+    #     returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels,quiet)
+    #     # add vertical edge
+    #     e0 = returngraph.newleg(v,lp[0])
+    #     e1 = returngraph.newleg(-1,lp[1]) # last entry
+    #     returngraph.edges.append((e0,e1))
+    #     returngraph.tidy_up()
+    #     # check if this was legal!
+    #     if returngraph.is_legal(quiet) and returngraph.checkadmissible(quiet):
+    #         if adddata:
+    #             return (returngraph,(e0,e1))
+    #         else:
+    #             return returngraph
+    #     else:
+    #         if not quiet:
+    #             print("Illegal split attempted!")
+    #         if adddata:
+    #             return (None,())
+    #         else:
+    #             return None
 
-    def split_banana(self,v,dl,lp=[[0,-2],[0,-2]],lg=[0,0],adddata=False, quiet=False):
-        """
-        Split the node v as a vertical banana (with two edges!).
-        If genus(v)=g > 0, lg should be a list [g_1,g_2] with g_1 + g_2 = g-1.
-        lp should be a list of poleorders for the new edges.
-        dl should be a dictionary {leg:component} where the component is
-        0 for the top vertex and 1 for the bottom vertex for all the legs at v.
+    # def split_banana(self,v,dl,lp=[[0,-2],[0,-2]],lg=[0,0],adddata=False, quiet=False):
+    #     """
+    #     Split the node v as a vertical banana (with two edges!).
+    #     If genus(v)=g > 0, lg should be a list [g_1,g_2] with g_1 + g_2 = g-1.
+    #     lp should be a list of poleorders for the new edges.
+    #     dl should be a dictionary {leg:component} where the component is
+    #     0 for the top vertex and 1 for the bottom vertex for all the legs at v.
 
-        Note: This does not give a triangle (for the 1-dim case), that's a cherry splitting...
+    #     Note: This does not give a triangle (for the 1-dim case), that's a cherry splitting...
 
-        Returns the new graph or None if there was a problem.
+    #     Returns the new graph or None if there was a problem.
 
-        If adddata = True, we return a tuple (G,bool) where G is the above
-        graph and bool is a boolean success.
-        """
-        # check input:
-        if sum(lg) != self.genus(v)-1:
-            if not quiet:
-                print("Illegal splitting of genus!", lg, self.genus(v))
-            if adddata:
-                return (None,False)
-            else:
-                return None
-        # this is potentially long and not really necessary...
-        if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
-                    not all(dl[k] in [0,1] for k in dl)):
-            if not quiet:
-                print("Illegal dictionary of legs:", dl)
-            if adddata:
-                return (None,False)
-            else:
-                return None
-        # check if dl gives legitimate pole orders (after split)
-        if sum(lp[0]) != -2 or sum(lp[1]) != -2 or (
-                (sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0][0] + lp[1][0]
-                    != self.k*(2*lg[0]-2)) or
-                (sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[0][1] + lp[1][1]
-                    != self.k*(2*lg[1]-2))
-                ):
-            if not quiet:
-                print("Illegal poleorders for new edges:", lp)
-            if adddata:
-                return (None,False)
-            else:
-                return None
-        newgenera = deepcopy(self.genera)
-        newlegs = deepcopy(self.legs)
-        newedges = deepcopy(self.edges)
-        newpoleorders = deepcopy(self.poleorders)
-        newlevels = deepcopy(self.levels)
-        # new node and adjust genus:
-        newgenera[v] = lg[0]
-        newgenera.append(lg[1])
-        # split legs
-        newlegs[v] = [l for l in dl if dl[l] == 0]
-        newlegs.append([l for l in dl if dl[l] == 1])
-        # adjust levels: insert new level below current and move all
-        # lower levels down by 1
-        l = self.levelofvertex(v)
-        for i,lev in enumerate(newlevels):
-            if lev < l:
-                newlevels[i] -= 1
-        newlevels.append(l-1)
+    #     If adddata = True, we return a tuple (G,bool) where G is the above
+    #     graph and bool is a boolean success.
+    #     """
+    #     # check input:
+    #     if sum(lg) != self.genus(v)-1:
+    #         if not quiet:
+    #             print("Illegal splitting of genus!", lg, self.genus(v))
+    #         if adddata:
+    #             return (None,False)
+    #         else:
+    #             return None
+    #     # this is potentially long and not really necessary...
+    #     if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
+    #                 not all(dl[k] in [0,1] for k in dl)):
+    #         if not quiet:
+    #             print("Illegal dictionary of legs:", dl)
+    #         if adddata:
+    #             return (None,False)
+    #         else:
+    #             return None
+    #     # check if dl gives legitimate pole orders (after split)
+    #     if sum(lp[0]) != -2 or sum(lp[1]) != -2 or (
+    #             (sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0][0] + lp[1][0]
+    #                 != self.k*(2*lg[0]-2)) or
+    #             (sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[0][1] + lp[1][1]
+    #                 != self.k*(2*lg[1]-2))
+    #             ):
+    #         if not quiet:
+    #             print("Illegal poleorders for new edges:", lp)
+    #         if adddata:
+    #             return (None,False)
+    #         else:
+    #             return None
+    #     newgenera = deepcopy(self.genera)
+    #     newlegs = deepcopy(self.legs)
+    #     newedges = deepcopy(self.edges)
+    #     newpoleorders = deepcopy(self.poleorders)
+    #     newlevels = deepcopy(self.levels)
+    #     # new node and adjust genus:
+    #     newgenera[v] = lg[0]
+    #     newgenera.append(lg[1])
+    #     # split legs
+    #     newlegs[v] = [l for l in dl if dl[l] == 0]
+    #     newlegs.append([l for l in dl if dl[l] == 1])
+    #     # adjust levels: insert new level below current and move all
+    #     # lower levels down by 1
+    #     l = self.levelofvertex(v)
+    #     for i,lev in enumerate(newlevels):
+    #         if lev < l:
+    #             newlevels[i] -= 1
+    #     newlevels.append(l-1)
 
-        returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels,quiet)
-        # add vertical edges
-        e0 = returngraph.newleg(v,lp[0][0])
-        e1 = returngraph.newleg(-1,lp[0][1]) # last entry
-        returngraph.edges.append((e0,e1))
-        e0 = returngraph.newleg(v,lp[1][0])
-        e1 = returngraph.newleg(-1,lp[1][1]) # last entry
-        returngraph.edges.append((e0,e1))
-        returngraph.tidy_up()
-        # check if this was legal!
-        if returngraph.is_legal(quiet) and returngraph.checkadmissible(quiet):
-            if adddata:
-                return (returngraph,True)
-            else:
-                return returngraph
-        else:
-            if not quiet:
-                print("Illegal split attempted!")
-            if adddata:
-                return (None,False)
-            else:
-                return None
+    #     returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels,quiet)
+    #     # add vertical edges
+    #     e0 = returngraph.newleg(v,lp[0][0])
+    #     e1 = returngraph.newleg(-1,lp[0][1]) # last entry
+    #     returngraph.edges.append((e0,e1))
+    #     e0 = returngraph.newleg(v,lp[1][0])
+    #     e1 = returngraph.newleg(-1,lp[1][1]) # last entry
+    #     returngraph.edges.append((e0,e1))
+    #     returngraph.tidy_up()
+    #     # check if this was legal!
+    #     if returngraph.is_legal(quiet) and returngraph.checkadmissible(quiet):
+    #         if adddata:
+    #             return (returngraph,True)
+    #         else:
+    #             return returngraph
+    #     else:
+    #         if not quiet:
+    #             print("Illegal split attempted!")
+    #         if adddata:
+    #             return (None,False)
+    #         else:
+    #             return None
 
-    def split_cherry(self,v,dl,lp=[[0,-2],[0,-2]],lg=[0,0,0],adddata=False, quiet=False):
-        """
-        Split the node v as a cherry (inserting two edges and two  vertices!).
-        If genus(v)=g > 0, lg should be a (legal) list [g_1,g_2,g_3], where g_1 is the genus of the higher vertex and g_2,g_3 are the two on lower level.
-        lp should be a list of poleorders for the new edges.
-        dl should be a dictionary {leg:component} where the component is
-        0 for the top vertex and 1 or 2 for the corresponding bottom vertex for all the legs at v.
+    # def split_cherry(self,v,dl,lp=[[0,-2],[0,-2]],lg=[0,0,0],adddata=False, quiet=False):
+    #     """
+    #     Split the node v as a cherry (inserting two edges and two  vertices!).
+    #     If genus(v)=g > 0, lg should be a (legal) list [g_1,g_2,g_3], where g_1 is the genus of the higher vertex and g_2,g_3 are the two on lower level.
+    #     lp should be a list of poleorders for the new edges.
+    #     dl should be a dictionary {leg:component} where the component is
+    #     0 for the top vertex and 1 or 2 for the corresponding bottom vertex for all the legs at v.
 
-        Note: This can result in a triangle if v has a loop!
+    #     Note: This can result in a triangle if v has a loop!
 
-        Returns the new graph or None if there was a problem.
+    #     Returns the new graph or None if there was a problem.
 
-        If adddata = True, we return a tuple (G,bool) where G is the above
-        graph and bool is a boolean success.
-        """
-        # check input:
-        if sum(lg) != self.genus(v):
-            if not quiet:
-                print("Illegal splitting of genus!", lg, self.genus(v))
-            if adddata:
-                return (None,False)
-            else:
-                return None
-        # this is potentially long and not really necessary...
-        if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
-                    not all(dl[k] in [0,1,2] for k in dl)):
-            if not quiet:
-                print("Illegal dictionary of legs:", dl)
-            if adddata:
-                return (None,False)
-            else:
-                return None
-        # check if dl gives legitimate pole orders (after split)
-        if sum(lp[0]) != -2 or sum(lp[1]) != -2 or (
-                (sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0][0] + lp[1][0]
-                    != self.k*(2*lg[0]-2)) or
-                (sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[0][1]
-                    != self.k*(2*lg[1]-2)) or
-                (sum([self.orderatleg(k) for k in dl if dl[k]==2]) + lp[1][1]
-                    != self.k*(2*lg[2]-2))
-                ):
-            if not quiet:
-                print("Illegal poleorders for new edges:", lp)
-                print("Top:", sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0][0] + lp[1][0])
-                print("Bottom left:", sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[0][1])
-                print("Bottom right:", sum([self.orderatleg(k) for k in dl if dl[k]==2]) + lp[1][1])
-            if adddata:
-                return (None,False)
-            else:
-                return None
-        newgenera = deepcopy(self.genera)
-        newlegs = deepcopy(self.legs)
-        newedges = deepcopy(self.edges)
-        newpoleorders = deepcopy(self.poleorders)
-        newlevels = deepcopy(self.levels)
-        # new nodes and adjust genus:
-        newgenera[v] = lg[0]
-        newgenera.append(lg[1])
-        newgenera.append(lg[2])
-        # split legs
-        newlegs[v] = [l for l in dl if dl[l] == 0]
-        newlegs.append([l for l in dl if dl[l] == 1])
-        newlegs.append([l for l in dl if dl[l] == 2])
-        # adjust levels: insert new level below current and move all
-        # lower levels down by 1
-        l = self.levelofvertex(v)
-        for i,lev in enumerate(newlevels):
-            if lev < l:
-                newlevels[i] -= 1
-        newlevels.append(l-1)
-        newlevels.append(l-1)
+    #     If adddata = True, we return a tuple (G,bool) where G is the above
+    #     graph and bool is a boolean success.
+    #     """
+    #     # check input:
+    #     if sum(lg) != self.genus(v):
+    #         if not quiet:
+    #             print("Illegal splitting of genus!", lg, self.genus(v))
+    #         if adddata:
+    #             return (None,False)
+    #         else:
+    #             return None
+    #     # this is potentially long and not really necessary...
+    #     if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
+    #                 not all(dl[k] in [0,1,2] for k in dl)):
+    #         if not quiet:
+    #             print("Illegal dictionary of legs:", dl)
+    #         if adddata:
+    #             return (None,False)
+    #         else:
+    #             return None
+    #     # check if dl gives legitimate pole orders (after split)
+    #     if sum(lp[0]) != -2 or sum(lp[1]) != -2 or (
+    #             (sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0][0] + lp[1][0]
+    #                 != self.k*(2*lg[0]-2)) or
+    #             (sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[0][1]
+    #                 != self.k*(2*lg[1]-2)) or
+    #             (sum([self.orderatleg(k) for k in dl if dl[k]==2]) + lp[1][1]
+    #                 != self.k*(2*lg[2]-2))
+    #             ):
+    #         if not quiet:
+    #             print("Illegal poleorders for new edges:", lp)
+    #             print("Top:", sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0][0] + lp[1][0])
+    #             print("Bottom left:", sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[0][1])
+    #             print("Bottom right:", sum([self.orderatleg(k) for k in dl if dl[k]==2]) + lp[1][1])
+    #         if adddata:
+    #             return (None,False)
+    #         else:
+    #             return None
+    #     newgenera = deepcopy(self.genera)
+    #     newlegs = deepcopy(self.legs)
+    #     newedges = deepcopy(self.edges)
+    #     newpoleorders = deepcopy(self.poleorders)
+    #     newlevels = deepcopy(self.levels)
+    #     # new nodes and adjust genus:
+    #     newgenera[v] = lg[0]
+    #     newgenera.append(lg[1])
+    #     newgenera.append(lg[2])
+    #     # split legs
+    #     newlegs[v] = [l for l in dl if dl[l] == 0]
+    #     newlegs.append([l for l in dl if dl[l] == 1])
+    #     newlegs.append([l for l in dl if dl[l] == 2])
+    #     # adjust levels: insert new level below current and move all
+    #     # lower levels down by 1
+    #     l = self.levelofvertex(v)
+    #     for i,lev in enumerate(newlevels):
+    #         if lev < l:
+    #             newlevels[i] -= 1
+    #     newlevels.append(l-1)
+    #     newlevels.append(l-1)
 
-        returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels,quiet)
-        # add vertical edges
-        e0 = returngraph.newleg(v,lp[0][0])
-        e1 = returngraph.newleg(-2,lp[0][1]) # second to last entry
-        if not quiet:
-            print("Adding edge", (e0,e1))
-        returngraph.edges.append((e0,e1))
-        e0 = returngraph.newleg(v,lp[1][0])
-        e1 = returngraph.newleg(-1,lp[1][1]) # last entry
-        if not quiet:
-            print("Adding edge", (e0,e1))
-        returngraph.edges.append((e0,e1))
-        returngraph.tidy_up()
-        # check if this was legal!
-        if returngraph.is_legal(quiet) and returngraph.checkadmissible(quiet):
-            if adddata:
-                return (returngraph,True)
-            else:
-                return returngraph
-        else:
-            if not quiet:
-                print("Illegal split attempted!")
-            if adddata:
-                return (None,False)
-            else:
-                return None
+    #     returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels,quiet)
+    #     # add vertical edges
+    #     e0 = returngraph.newleg(v,lp[0][0])
+    #     e1 = returngraph.newleg(-2,lp[0][1]) # second to last entry
+    #     if not quiet:
+    #         print("Adding edge", (e0,e1))
+    #     returngraph.edges.append((e0,e1))
+    #     e0 = returngraph.newleg(v,lp[1][0])
+    #     e1 = returngraph.newleg(-1,lp[1][1]) # last entry
+    #     if not quiet:
+    #         print("Adding edge", (e0,e1))
+    #     returngraph.edges.append((e0,e1))
+    #     returngraph.tidy_up()
+    #     # check if this was legal!
+    #     if returngraph.is_legal(quiet) and returngraph.checkadmissible(quiet):
+    #         if adddata:
+    #             return (returngraph,True)
+    #         else:
+    #             return returngraph
+    #     else:
+    #         if not quiet:
+    #             print("Illegal split attempted!")
+    #         if adddata:
+    #             return (None,False)
+    #         else:
+    #             return None
 
     #################################################################
     #### Plotting
