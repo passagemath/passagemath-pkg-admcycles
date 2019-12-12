@@ -422,7 +422,7 @@ def _b_ary_gen(x,b,n):
     ## generator for reverse b-ary integers x of length n
     for _ in itertools.repeat(None,n):
         r = x % b
-        x = (x-r)/b
+        x = int((x-r)/b)
         yield r
 
 def _distribute_points(points,n):
