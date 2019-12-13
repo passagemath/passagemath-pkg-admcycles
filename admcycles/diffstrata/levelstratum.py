@@ -3101,10 +3101,12 @@ class ELGTautClass (SageObject):
             for l in range(AG.codim + 1):
                 if AG.degree_on_level(l) < AG.level_dim(l):
                     raise RuntimeError("%r is of top degree, but not on level %r" % (AG,l))
+                # TODO: Disconnected levels currently contribute 0:
+                if AG.level(l)._h0 > 0:
+                    break
                 # the decstratum consists of the smooth_LG inside the level
                 # and the psi classes on this level
                 G = AG.level(l).smooth_LG.LG  # underlying LevelGraph
-                # TODO: Disconnected strata????
                 try:
                     psis = {leg : AG.leg_dict[leg] for leg in AG.inv_level_dict[l]}
                 except KeyError:
@@ -3116,12 +3118,13 @@ class ELGTautClass (SageObject):
                 product = Stratum_class*DS
                 print("Product: %r" % product.evaluate())
                 level_list.append(c*(product.evaluate()))
-            # product:
-            prod = 1
-            for p in level_list:
-                prod *= p
-            prod *= AG._G.deg_stack_factor
-            DS_list.append(prod)
+            else:  # No break, i.e. connected
+                # product:
+                prod = 1
+                for p in level_list:
+                    prod *= p
+                prod *= AG._G.deg_stack_factor
+                DS_list.append(prod)
         return DS_list
     
     def extract(self,i):
