@@ -746,6 +746,7 @@ class LevelGraph(SageObject):
 
     #################################################################
     ### Cleanup functions
+    ### DO NOT USE!!! LevelGraphs should be static!!!
     #################################################################
     def _clean_poleorders(self):
         """
@@ -794,6 +795,9 @@ class LevelGraph(SageObject):
     # overloaded from admcycles
     def tidy_up(self):
         """
+        DEPRECATED!!! DO NOT USE!!! LevelGraphs should be static!!!
+
+
         Make sure everything is in order, in particular:
         * sortedlevels is fine
         * leglist is fine
@@ -1256,55 +1260,57 @@ class LevelGraph(SageObject):
 
     #################################################################
     #### Normal bundles
+    #### DEPRECATED!!! DO NOT USE!!! EVER!!!!
     #################################################################
-    def normal_bundle_degree(self,e):
-        """
-        Calculate the degree of the normal bundle of a divisor using the edge e (the result should be independent of e!)
+    # def normal_bundle_degree(self,e):
+    #     """
+    #     Calculate the degree of the normal bundle of a divisor using the edge e (the result should be independent of e!)
 
-        Note that this only works if self is inside a stratum!
-        """
-        if not self.codim() == 1:
-            print("Error:", self, "is not a divisor!")
-            return False
-        if self._parent_stratum == None:
-            print("Error: No parent stratum!")
-            return False
-        # THIS IS SUPER PRIMITIVE AND SLOW, IT SHOULD BE SERIOUSLY RETHOUGHT!!!
-        gg1 = [] # delta(1) should be applied
-        gg2 = [] # delta(2) should be applied
-        ll = [] # collection of lcm's
-        for g in self._parent_stratum.nh_graphs()[2]:
-            if not g.has_long_edge():
-                continue
-            if self.became_long(e,g,1,True):
-                gg1 += [g]
-                D = g.delta(2,True)
-                ll += [lcm([l for ee,l in D.prongs_list()])]
-            elif self.became_long(e,g,2,True):
-                gg2 += [g]
-                D = g.delta(1,True)
-                ll += [lcm([l for ee,l in D.prongs_list()])]
-        return ll
+    #     Note that this only works if self is inside a stratum!
+    #     """
+    #     if not self.codim() == 1:
+    #         print("Error:", self, "is not a divisor!")
+    #         return False
+    #     if self._parent_stratum == None:
+    #         print("Error: No parent stratum!")
+    #         return False
+    #     # THIS IS SUPER PRIMITIVE AND SLOW, IT SHOULD BE SERIOUSLY RETHOUGHT!!!
+    #     gg1 = [] # delta(1) should be applied
+    #     gg2 = [] # delta(2) should be applied
+    #     ll = [] # collection of lcm's
+    #     for g in self._parent_stratum.nh_graphs()[2]:
+    #         if not g.has_long_edge():
+    #             continue
+    #         if self.became_long(e,g,1,True):
+    #             gg1 += [g]
+    #             D = g.delta(2,True)
+    #             ll += [lcm([l for ee,l in D.prongs_list()])]
+    #         elif self.became_long(e,g,2,True):
+    #             gg2 += [g]
+    #             D = g.delta(1,True)
+    #             ll += [lcm([l for ee,l in D.prongs_list()])]
+    #     return ll
 
-    def became_long(self,e,g,i,quiet=False):
-        """
-        Check if edge e became long in graph g, where delta(i) of g is isomorphic to self.
-        """
-        D = g.delta(i,True)
-        check, isoms = self.is_isomorphic(D,True)
-        if not check:
-            if not quiet:
-                print("Error: delta(%s) of" % i, g, "should be isomorphic to", self, "but isn't!")
-            return False
-        for phi in isoms:
-            # phi consists of [vertex dictionary, leg dictionary, level dictionary]
-            if g.is_long((phi[1][e[0]],phi[1][e[1]])):
-                return True
-        return False
+    # def became_long(self,e,g,i,quiet=False):
+    #     """
+    #     Check if edge e became long in graph g, where delta(i) of g is isomorphic to self.
+    #     """
+    #     D = g.delta(i,True)
+    #     check, isoms = self.is_isomorphic(D,True)
+    #     if not check:
+    #         if not quiet:
+    #             print("Error: delta(%s) of" % i, g, "should be isomorphic to", self, "but isn't!")
+    #         return False
+    #     for phi in isoms:
+    #         # phi consists of [vertex dictionary, leg dictionary, level dictionary]
+    #         if g.is_long((phi[1][e[0]],phi[1][e[1]])):
+    #             return True
+    #     return False
 
 
     #################################################################
     #### Isomorphisms
+    #### DEPRECATED!!!! USE EmbeddedLevelGraphs instead!
     #################################################################
     def _init_invariant(self):
         """
@@ -1351,6 +1357,8 @@ class LevelGraph(SageObject):
 
     def is_isomorphic(self,other,adddata=False):
         """
+        DEPRECATED!!! Instead, use EmbeddedLevelGraph!!!
+
         Check if self is isomorphic to other.
         Return boolean + list of isomorphisms if adddata=True.
 
