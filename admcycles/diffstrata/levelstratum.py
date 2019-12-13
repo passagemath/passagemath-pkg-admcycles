@@ -1620,6 +1620,21 @@ class GeneralisedStratum(SageObject):
 
     ###########
     ### Chern class calculation:
+    def psi(self,leg):
+        """
+        CURRENTLY ONLY ALLOWED FOR CONNECTED STRATA!!!!
+
+        The psi class on the open stratum at leg.
+        
+        Args:
+            leg (int): leg number (as index of signature, not point of stratum!!!)
+        
+        Returns:
+            ELGTautClass: Tautological class associated to psi.
+        """
+        psi = AdditiveGenerator(self,[tuple(),0],{leg:1})
+        return psi.as_taut()
+
     def chern_char(self):
         N = self.dim()
         if N == 0:
@@ -1726,8 +1741,7 @@ class GeneralisedStratum(SageObject):
             # find internal leg number on smooth graph correspoding to l:
             G = self.lookup_graph(tuple())
             internal_leg = G.dmp_inv[(0,l)]
-            psi = AdditiveGenerator(self,[tuple(),0],{internal_leg:1})
-            xi = -(k+1) * psi.as_taut()
+            xi = -(k+1) * self.psi(internal_leg)
             def _prod_prongs(b):
                 B = self.bics[b]
                 prod = 1
@@ -1737,7 +1751,8 @@ class GeneralisedStratum(SageObject):
             add_gens = [AdditiveGenerator(self,[(b,),0]) for b in bot_bic_list]
             self._xi = xi + sum([_prod_prongs(bot_bic_list[i])*AG.as_taut() \
                                     for i, AG in enumerate(add_gens)])
-            return -1 * self._xi  # Adrien's different sign convention...
+            self._xi = -1 * self._xi  # Adrien's different sign convention...
+            return self._xi
 
     def _choose_leg_for_adrien_relation(self):
         """
@@ -3095,14 +3110,15 @@ class ELGTautClass (SageObject):
         DS_list = []
         for c, AG in self.psi_list:
             if AG.degree < self._X.dim():
-                print("Warning: %r is not of top degree: %r" % (AG,AG.degree))
+                print("Warning: %r is not of top degree: %r (instead of %r)" % (AG,AG.degree,self._X.dim()))
                 continue
             level_list = []
             for l in range(AG.codim + 1):
                 if AG.degree_on_level(l) < AG.level_dim(l):
                     raise RuntimeError("%r is of top degree, but not on level %r" % (AG,l))
                 # TODO: Disconnected levels currently contribute 0:
-                if AG.level(l)._h0 > 0:
+                if AG.level(l)._h0 > 1:
+                    print("Level %r disconnected, contribution of %r is 0." % (l, self))
                     break
                 # the decstratum consists of the smooth_LG inside the level
                 # and the psi classes on this level
@@ -3112,7 +3128,7 @@ class ELGTautClass (SageObject):
                 except KeyError:
                     # no psis on this level
                     psis = {}
-                DS = admcycles.admcycles.decstratum(G,psi=psis)
+                DS = admcycles.admcycles.decstratum(G.stgraph,psi=psis)
                 Stratum_class = admcycles.stratarecursion.Strataclass(G.g(),1,AG.level(l)._sig_list[0].sig)
                 print("DS: %r\n Stratum_class: %r" % (DS,Stratum_class))
                 product = Stratum_class*DS
@@ -3125,7 +3141,7 @@ class ELGTautClass (SageObject):
                     prod *= p
                 prod *= AG._G.deg_stack_factor
                 DS_list.append(prod)
-        return DS_list
+        return sum(DS_list)
     
     def extract(self,i):
         """
