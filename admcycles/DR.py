@@ -308,7 +308,7 @@ def isomorphic(M1,M2,group1,group2):
         if L1 != L2:
           good = False
           break
-      if good == False:
+      if good is False:
         break
     if good:
       return True
@@ -346,7 +346,7 @@ def count_automorphisms(M,grouping,vertex_orbits=False):
         if L1 != L2:
           good = False
           break
-      if good == False:
+      if good is False:
         break
     if good:
       count += _sage_const_1
@@ -421,7 +421,7 @@ def list_isomorphisms(M1,M2,group1,group2,only_one=False):
         if L1 != L2:
           good = False
           break
-      if good == False:
+      if good is False:
         break
     if good:
       cols1 = [[M1[i,j] for i in range(nr)] for j in range(_sage_const_1 ,nc)]
