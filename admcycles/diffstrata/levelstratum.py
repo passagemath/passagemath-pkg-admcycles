@@ -805,8 +805,8 @@ class GeneralisedStratum(SageObject):
                 else:
                     summands = [self.intersection(
                                     self.intersection(
-                                            self.gen_pullback(s_add_gen,L),
-                                            self.gen_pullback(o_add_gen,L),
+                                            s_add_gen.pull_back(L),
+                                            o_add_gen.pull_back(L),
                                             L),
                                     sum(
                                         [c*self.gen_pullback(AG,L,self.minimal_common_undegeneration(s_enh_profile,o_enh_profile))
