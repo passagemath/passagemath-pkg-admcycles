@@ -17,18 +17,16 @@ from sage.arith.all import factorial, bernoulli, gcd, lcm
 from sage.misc.misc_c import prod
 import pickle
 
-_sage_const_3 = Integer(3); _sage_const_2 = Integer(2)
-_sage_const_1 = Integer(1); _sage_const_0 = Integer(0)
-_sage_const_10 = Integer(10); _sage_const_5 = Integer(5)
-_sage_const_4 = Integer(4); _sage_const_11 = Integer(11)
-_sage_const_19 = Integer(19)
+_sage_const_0 = Integer(0)
+_sage_const_1 = Integer(1)
+_sage_const_2 = Integer(2)
 
 from . import DR
 #from . import double_ramification_cycle
 
 initialized = True
-g=_sage_const_0 
-n=_sage_const_3 
+g = Integer(0)
+n = Integer(3)
 
 def reset_g_n(gloc, nloc):
     gloc = Integer(gloc)
@@ -113,16 +111,16 @@ def list_strata(g,n,r):
 @cached_function
 def degeneration_graph(g,n,rmax=None):
   if rmax==None:
-    rmax = _sage_const_3 *g-_sage_const_3 +n
-  if rmax>_sage_const_3 *g-_sage_const_3 +n:
-    rmax = _sage_const_3 *g-_sage_const_3 +n  
+    rmax = 3 *g-3 +n
+  if rmax>3 *g-3 +n:
+    rmax = 3 *g-3 +n  
   
   # initialize deglist and invlist
   try:
     deglist, invlist = degeneration_graph.cached(g,n)
-    r0 = _sage_const_3 *g-_sage_const_3 +n
+    r0 = 3 *g-3 +n
   except KeyError:  
-    for r0 in range(_sage_const_3 *g-_sage_const_3 +n,-_sage_const_2 ,-_sage_const_1 ):    
+    for r0 in range(3 *g-3 +n,-_sage_const_2 ,-_sage_const_1 ):    
       try:
         deglist, invlist = degeneration_graph.cached(g,n,r0)
         break
@@ -226,7 +224,7 @@ def deggrfind(Gr,markdic=None):
   n = len(Gr.list_markings())
   r = len(Gr.edges)
   
-  if markdic != None:  
+  if markdic is not None:  
     Gr_rename=deepcopy(Gr)
     Gr_rename.rename_legs(markdic)
   else:
@@ -1828,7 +1826,7 @@ class decstratum:
       (kappa,psi)=self.poly.monom[i]
       for v in range(len(self.gamma.genera)):
         # local check: we are not exceeding dimension at any of the vertices
-        if sum([(k+_sage_const_1 )*kappa[v][k] for k in range(len(kappa[v]))])+sum([psi[l] for l in self.gamma.legs[v] if l in psi])>_sage_const_3 *self.gamma.genera[v]-_sage_const_3 +len(self.gamma.legs[v]):
+        if sum([(k+_sage_const_1 )*kappa[v][k] for k in range(len(kappa[v]))])+sum([psi[l] for l in self.gamma.legs[v] if l in psi])>3 *self.gamma.genera[v]-3 +len(self.gamma.legs[v]):
           self.poly.coeff[i]=_sage_const_0 
           break
         # global check: the total codimension of the term of the decstratum is not higher than the total dimension of the ambient space
@@ -1867,7 +1865,7 @@ class decstratum:
         kappalist=[]
         for j in range(len(kappa[v])):
           kappalist+=[j+_sage_const_1  for k in range(kappa[v][j])]
-        if sum(psilist+kappalist) != _sage_const_3 *self.gamma.genera[v]-_sage_const_3 +len(psilist):
+        if sum(psilist+kappalist) != 3 *self.gamma.genera[v]-3 +len(psilist):
           temp = _sage_const_0 
           break
         temp*=DR.socle_formula(self.gamma.genera[v],psilist,kappalist)
@@ -1884,7 +1882,7 @@ class decstratum:
     for m in markings:
       # take current result and forget m
       v = result.gamma.vertex(m)
-      if result.gamma.genera[v]==_sage_const_0  and len(result.gamma.legs[v])==_sage_const_3 :  
+      if result.gamma.genera[v]==_sage_const_0  and len(result.gamma.legs[v])==3 :  
         # this vertex will become unstable, but the previous dimension filter took care that no term in result.poly has kappa or psi on vertex v
         # thus we can simply forget this vertex and go on, but we must adjust the kappa entries in result.poly
         
@@ -2470,7 +2468,7 @@ def Graphtodecstratum(G):
 
 @cached_function
 def generating_indices(g,n,r,FZ=False):          
-  if FZ or r<=(_sage_const_3 *g-_sage_const_3 +n)/QQ(_sage_const_2 ) or not (g <=_sage_const_1  or (g==_sage_const_2  and n <= _sage_const_19 )):
+  if FZ or r<=(3 *g-3 +n)/QQ(_sage_const_2 ) or not (g <=_sage_const_1  or (g==_sage_const_2  and n <= 19 )):
     rel=matrix(DR.list_all_FZ(g,r,tuple(range(_sage_const_1 ,n+_sage_const_1 ))))
     relconv=matrix([DR.convert_vector_to_monomial_basis(rel.row(i),g,r,tuple(range(_sage_const_1 ,n+_sage_const_1 ))) for i in range(rel.nrows())])
     del(rel)
@@ -2492,14 +2490,14 @@ def generating_indices(g,n,r,FZ=False):
                           *(g,n,r))
     return gens
   else:
-    gencompdeg=generating_indices(g,n,_sage_const_3 *g-_sage_const_3 +n-r,True)
+    gencompdeg=generating_indices(g,n,3 *g-3 +n-r,True)
     maxrank=len(gencompdeg)
     currrank = _sage_const_0 
     M=matrix(maxrank,_sage_const_0 )
     gens=[]
     count=_sage_const_0 
     while currrank<maxrank:
-      Mnew=block_matrix([[M,matrix(DR.pairing_submatrix(tuple(gencompdeg),(count,),g,_sage_const_3 *g-_sage_const_3 +n-r,tuple(range(_sage_const_1 ,n+_sage_const_1 ))))]],subdivide=False)
+      Mnew=block_matrix([[M,matrix(DR.pairing_submatrix(tuple(gencompdeg),(count,),g,3 *g-3 +n-r,tuple(range(_sage_const_1 ,n+_sage_const_1 ))))]],subdivide=False)
       if Mnew.rank()>currrank:
         gens.append(count)
         M=Mnew
@@ -2576,7 +2574,7 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
       return tautclass([decstratum(stgraph([g],[list(range(_sage_const_1 ,n+_sage_const_1 ))],[]))])  
   
   
-  if not cohom_is_taut(g,len(markings),_sage_const_2 *(_sage_const_3 *g-_sage_const_3 +len(markings)-r)):
+  if not cohom_is_taut(g,len(markings),_sage_const_2 *(3 *g-3 +len(markings)-r)):
     print('Careful, Hurwitz cycle '+repr((g,dat))+' might not be tautological!\n')
   
   # first: try to look up if we already computed this class (or a class with even more markings) before
@@ -2597,10 +2595,10 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
   
   # if not, proceed according to method given
   if method=='pair' and not found:
-    if not (g <=_sage_const_1  or (g==_sage_const_2  and n <= _sage_const_19 )):
+    if not (g <=_sage_const_1  or (g==_sage_const_2  and n <= 19 )):
       print('Careful, potentially outside of Gorenstein range!\n')
     genscompl= generating_indices(g,n,r)      # indices of generators in rank with which \bar H will be paired
-    gens = generating_indices(g,n,_sage_const_3 *g-_sage_const_3 +n-r)  # indices of generators in rank in which \bar H sits
+    gens = generating_indices(g,n,3 *g-3 +n-r)  # indices of generators in rank in which \bar H sits
     
     intnumbers = Hintnumbers(g,dat,indices=genscompl,redundancy=redundancy)
     Mpairing = matrix(DR.pairing_submatrix(tuple(genscompl),tuple(gens),g,r,tuple(range(_sage_const_1 ,n+_sage_const_1 ))))
@@ -2610,7 +2608,7 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
     # then \bar H = sum_i x_i * generator(gens[i]) in R^(3g-3+n-r) \bar M_{g,n}
     x = Mpairing.solve_right(vector(intnumbers))
     
-    strata = DR.all_strata(g,_sage_const_3 *g-_sage_const_3 +n-r,  tuple(range(_sage_const_1 ,n+_sage_const_1 ))  )
+    strata = DR.all_strata(g,3 *g-3 +n-r,  tuple(range(_sage_const_1 ,n+_sage_const_1 ))  )
     stratmod=[]
     for i in range(len(gens)):
       if x[i]==_sage_const_0 :
@@ -2627,13 +2625,13 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
     if len(markings)<n:
       result=Hidentify(g,dat,method,False,redundancy,markings)
   if method=='pull' and not found:   
-    gens = generating_indices(g,N,_sage_const_3 *g-_sage_const_3 +N-r)  # indices of generators in rank in which forgetful_* \bar H sits
+    gens = generating_indices(g,N,3 *g-3 +N-r)  # indices of generators in rank in which forgetful_* \bar H sits
     ngens=len(gens)
     bdrydiv=list_strata(g,N,_sage_const_1 )
     
     # first compute matrix describing the pullbacks of the generators in gens to the boundary
     # NEW: omit pullback to irreducible boundary, since this leads to computing FZ-relations on spaces with many markings
-    A=pullback_matrix(g,N,_sage_const_3 *g-_sage_const_3 +N-r,irrbdry=False)
+    A=pullback_matrix(g,N,3 *g-3 +N-r,irrbdry=False)
 
     irrpullback = False
     if g >= 1 and (A.rank() < ngens or redundancy):
@@ -2645,7 +2643,7 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
     if A.rank() < ngens or redundancy:
       # pullback to boundary not injective, try to throw in intersection numbers with kappa-psi-polynomials of complementary degree as well
       kpinters=True
-      (B,kppolynomials)=kpintersection_matrix(g,N,_sage_const_3 *g-_sage_const_3 +N-r)
+      (B,kppolynomials)=kpintersection_matrix(g,N,3 *g-3 +N-r)
       A=block_matrix([[A],[B]],subdivide=False)
     
 
@@ -2662,10 +2660,10 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
     
     for bdry in bdrydiv:
       if len(bdry.genera)!=_sage_const_1 :
-        b+=list(bar_H.gamma0_pullback(bdry).toprodtautclass().totensorTautbasis(_sage_const_3 *g-_sage_const_3 +N-r,vecout=True))
+        b+=list(bar_H.gamma0_pullback(bdry).toprodtautclass().totensorTautbasis(3 *g-3 +N-r,vecout=True))
 
     if irrpullback:
-      b+=list(bar_H.gamma0_pullback(irrbd).toprodtautclass().totensorTautbasis(_sage_const_3 *g-_sage_const_3 +N-r,vecout=True))        
+      b+=list(bar_H.gamma0_pullback(irrbd).toprodtautclass().totensorTautbasis(3 *g-3 +N-r,vecout=True))        
     
     
     if kpinters:
@@ -2687,7 +2685,7 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
       Hexam=(g,dat,method,vecout,redundancy,markings)   
       raise ValueError('In Hidentify, matrix equation has no solution')   
         
-    result=Tautvb_to_tautclass(x,g,N,_sage_const_3 *g-_sage_const_3 +N-r)
+    result=Tautvb_to_tautclass(x,g,N,3 *g-3 +N-r)
     result.rename_legs(markingdictionary,rename=True)
   
   # return section
@@ -2698,7 +2696,7 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
   
   if vecout:
     result.rename_legs(invmarkingdictionary,rename=True)
-    return result.toTautvect(g,len(markings),_sage_const_3 *g-_sage_const_3 +len(markings)-r)
+    return result.toTautvect(g,len(markings),3 *g-3 +len(markings)-r)
   else:    
     return result    
 
@@ -2728,7 +2726,7 @@ def pullback_matrix(g,n,d,bdry=None,irrbdry=True):
 def kpintersection_matrix(g,n,d):
   genindices = generating_indices(g,n,d)  # indices of generators corresponding to columns of A
   strata = DR.all_strata(g,d,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
-  opstrata = DR.all_strata(g,_sage_const_3 *g-_sage_const_3 +n-d,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
+  opstrata = DR.all_strata(g,3 *g-3 +n-d,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
   opgenindices = list(range(len(opstrata))) #generating_indices(g,n,3*g-3+n-d)  # indices of generators in opposite degree
   
   gens=[Graphtodecstratum(strata[i]) for i in genindices]
@@ -3009,8 +3007,8 @@ class prodtautclass:
       n1=len(self.gamma.legs[0])  
       g2=self.gamma.genera[1]
       n2=len(self.gamma.legs[1])   
-      rmax1=_sage_const_3 *g1-_sage_const_3 +n1
-      rmax2=_sage_const_3 *g2-_sage_const_3 +n2
+      rmax1=3 *g1-3 +n1
+      rmax2=3 *g2-3 +n2
       
       rmin=max(_sage_const_0 ,r-rmax2)  # the degree r1 in the first factor can only vary between rmin and rmax
       rmax=min(r,rmax1)
@@ -3141,7 +3139,7 @@ def Pixtongraph(G,kappa,psi):
 
 # converts vector v in generating set all_strata(g,r,(1,..,n)) to preferred basis computed by generating_indices(g,n,r)
 def Tautvecttobasis(v,g,n,r,moduli='st'):  
-  if (_sage_const_2 *g-_sage_const_2 +n<=_sage_const_0 ) or (r<_sage_const_0 ) or (r>_sage_const_3 *g-_sage_const_3 +n):
+  if (_sage_const_2 *g-_sage_const_2 +n<=_sage_const_0 ) or (r<_sage_const_0 ) or (r>3 *g-3 +n):
     return vector([])
   vecs=genstobasis(g,n,r)
   res=vector(QQ,len(vecs[0]))
@@ -3905,19 +3903,19 @@ def forgetful_diagonal(g,n,leglists,legdics,T=None):
   
   if r >_sage_const_1 :
     #TODO: check that everything is tautological more carefully, only checking those degrees that are really crucial
-    for rdeg in range(_sage_const_0 ,_sage_const_2 *(_sage_const_3 *g-_sage_const_3 +n)+_sage_const_1 ):
+    for rdeg in range(_sage_const_0 ,_sage_const_2 *(3 *g-3 +n)+_sage_const_1 ):
       if not cohom_is_taut(g,n,rdeg):
         print("In computation of diagonal : H^%s(bar M_%s,%n) not necessarily tautological" % (rdeg,g,n))
       
     # now compute diagonal 
     Dgamma=stgraph([g,g],[list(range(_sage_const_1 ,n+_sage_const_1 )),list(range(_sage_const_1 ,n+_sage_const_1 ))],[])
     Delta=prodtautclass(Dgamma,[])
-    for deg in range(_sage_const_0 ,(_sage_const_3 *g-_sage_const_3 +n)+_sage_const_1 ):
+    for deg in range(_sage_const_0 ,(3 *g-3 +n)+_sage_const_1 ):
       gi1=generating_indices(g,n,deg)
-      gi2=generating_indices(g,n,_sage_const_3 *g-_sage_const_3 +n-deg)
+      gi2=generating_indices(g,n,3 *g-3 +n-deg)
       strata1 = DR.all_strata(g,deg,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
       gens1=[Graphtodecstratum(strata1[j]) for j in gi1]
-      strata2 = DR.all_strata(g,_sage_const_3 *g-_sage_const_3 +n-deg,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
+      strata2 = DR.all_strata(g,3 *g-3 +n-deg,tuple(range(_sage_const_1 ,n+_sage_const_1 )))
       gens2=[Graphtodecstratum(strata2[j]) for j in gi2]    
     
       # compute inverse of intersection matrix
@@ -3944,15 +3942,15 @@ def forgetful_diagonal(g,n,leglists,legdics,T=None):
 
 @cached_function
 def inverseintmat(g,n,gi1,gi2,deg):
-  if deg <= QQ(_sage_const_3 *g-_sage_const_3 +n)/_sage_const_2 :
+  if deg <= QQ(3 *g-3 +n)/_sage_const_2 :
     intmat=matrix(DR.pairing_submatrix(gi1,gi2,g,deg,tuple(range(_sage_const_1 ,n+_sage_const_1 ))))
   else:
-    intmat=matrix(DR.pairing_submatrix(gi2,gi1,g,_sage_const_3 *g-_sage_const_3 +n-deg,tuple(range(_sage_const_1 ,n+_sage_const_1 )))).transpose()  
+    intmat=matrix(DR.pairing_submatrix(gi2,gi1,g,3 *g-3 +n-deg,tuple(range(_sage_const_1 ,n+_sage_const_1 )))).transpose()  
   return intmat.transpose().inverse()      
   
 def inverseintmat2(g,n,gi1,gi2,deg):
   tg1=tautgens(g,n,deg)
-  tg2=tautgens(g,n,_sage_const_3 *g-_sage_const_3 +n-deg)
+  tg2=tautgens(g,n,3 *g-3 +n-deg)
   intmat=matrix([[(tg1[i]*tg2[j]).evaluate() for i in gi1] for j in gi2]) 
   return intmat.transpose().inverse()     
 
@@ -4448,7 +4446,7 @@ def irrbdiv(g=None, n=None):
     g=globals()['g']
   if n==None:
     n=globals()['n']
-  return tautclass([decstratum(stgraph([g-_sage_const_1 ], [list(range(_sage_const_1 ,n+_sage_const_3 ))], [(n+_sage_const_1 ,n+_sage_const_2 )]))])  
+  return tautclass([decstratum(stgraph([g-_sage_const_1 ], [list(range(_sage_const_1 ,n+3 ))], [(n+_sage_const_1 ,n+_sage_const_2 )]))])  
 
 
 
@@ -4722,7 +4720,7 @@ def checkintnum(g,n,r):
   Mpixton=DR.pairing_matrix(g,r,markings)
   
   strata1=[Graphtodecstratum(Grr) for Grr in DR.all_strata(g,r,markings)]
-  strata2=[Graphtodecstratum(Grr) for Grr in DR.all_strata(g,_sage_const_3 *g-_sage_const_3 +n-r,markings)]
+  strata2=[Graphtodecstratum(Grr) for Grr in DR.all_strata(g,3 *g-3 +n-r,markings)]
   Mself=[[(s1*s2).evaluate() for s2 in strata2] for s1 in strata1]
   
   return Mpixton==Mself
@@ -4757,7 +4755,7 @@ def pushpullcompat(g,n1,n2,r1):
   #global cu
   #global cd
   
-  r2=_sage_const_3 *g-_sage_const_3 +n2-r1
+  r2=3 *g-3 +n2-r1
   
   strata_down=[tautclass([Graphtodecstratum(Grr)]) for Grr in DR.all_strata(g,r1,tuple(range(_sage_const_1 ,n1+_sage_const_1 )))]
   strata_up=[tautclass([Graphtodecstratum(Grr)]) for Grr in DR.all_strata(g,r2,tuple(range(_sage_const_1 ,n2+_sage_const_1 )))]
