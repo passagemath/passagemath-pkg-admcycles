@@ -3133,14 +3133,14 @@ class ELGTautClass (SageObject):
                 print("DS: %r\n Stratum_class: %r" % (DS,Stratum_class))
                 product = Stratum_class*DS
                 print("Product: %r" % product.evaluate())
-                level_list.append(c*(product.evaluate()))
+                level_list.append(product.evaluate())
             else:  # No break, i.e. connected
                 # product:
                 prod = 1
                 for p in level_list:
                     prod *= p
                 prod *= AG._G.deg_stack_factor
-                DS_list.append(prod)
+                DS_list.append(c*prod)
         return sum(DS_list)
     
     def extract(self,i):
