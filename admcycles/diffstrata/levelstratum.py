@@ -1876,6 +1876,14 @@ class LevelStratum(GeneralisedStratum):
             return False
         return self.uid() == other.uid()
 
+    @property
+    def leg_dict(self):
+        return self._leg_dict
+
+    @property
+    def inv_leg_dict(self):
+        return self._inv_leg_dict
+
     ## Psi classes are numbered according to the points of the stratum, but we want to use them for the points of the graph. The leg_dicts translate between these, we make this a little more user friendly.
     def stratum_number(self,n):
         """
@@ -2370,12 +2378,26 @@ class EmbeddedLevelGraph(object):
 
     @property
     def deg_stack_factor(self):
+        """
+        This is the part of the stacky factor that is only seen by the graph, i.e.
+        Index of simple twist group / index of simple twist group in level rotation
+        group * automorphisms.
+
+        We are still missing the product of prongs of bics, for which we need
+        the profile.
+        
+        Returns:
+            int: stacky factor
+        """
         try:
             return self._deg_stack_factor
         except AttributeError:
             (e,g) = self.LG.twist_group(with_degree=True)
+            if self.is_bic():
+                assert g == lcm(self.LG.prongs.values()),\
+                    "Twist index and lcm do not agree in BIC %s" % self
             stackiness = QQ(e*len(self.automorphisms))
-            self._deg_stack_factor = QQ(g)/stackiness
+            self._deg_stack_factor = stackiness/QQ(g)
             return self._deg_stack_factor
 
     def isomorphisms(self,other):
@@ -2709,6 +2731,8 @@ class AdditiveGenerator (SageObject):
         self._leg_dict = leg_dict
         self._G = self._X.lookup_graph(*enh_profile)
         # dictionary leg -> level
+        # Careful! These are leg numbers on the whole graph, not on
+        # the graphs inside the LevelStrata!!
         self._level_dict = {}
         if not leg_dict is None:
             for l in leg_dict:
@@ -2895,6 +2919,22 @@ class AdditiveGenerator (SageObject):
         """
         level = self._G.level(level_number)
         return level.dim()
+
+    @property
+    def stack_factor(self):
+        try:
+            return self._stack_factor
+        except AttributeError:
+            # to get g_Gamma, we have to take the product of prongs/lcm for each bic:
+            prod = 1
+            for i in self._enh_profile[0]:
+                B = self._X.bics[i]
+                k_prod = 1
+                for k in B.LG.prongs.values():
+                    k_prod *= k
+                prod *= k_prod
+            self._stack_factor = self._G.deg_stack_factor * prod
+            return self._stack_factor
 
     def as_taut(self):
         """
@@ -3107,6 +3147,64 @@ class ELGTautClass (SageObject):
     # * Divide by the order of Aut(LevelGraph)
     # * Take the (weighted) sum of the AdditiveGenerators.
     def evaluate(self):
+        """
+        Evaluate.
+        
+        Raises:
+            RuntimeError: Todo
+        
+        Returns:
+            todo: todod
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((0,0))])
+            sage: X.xi
+            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None)...
+            Choosing leg 1 (of order 0), because it only appears on bottom 1 out of 1 times.
+            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),enh_profile=((), 0),leg_dict={2: 1})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),enh_profile=((0,), 0),leg_dict=None))])
+            sage: X.xi^2
+            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),enh_profile=((), 0),leg_dict={2: 2})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),enh_profile=((0,), 0),leg_dict={1: 1}))])
+            sage: (X.xi^2).evaluate()
+            DS: Graph :      [1] [[1, 2]] []
+            Polynomial : 1*psi_2^2
+            Stratum_class: Graph :      [1] [[1, 2]] []
+            Polynomial : 1*
+            Product: 1/24
+            DS: Graph :      [1] [[1]] []
+            Polynomial : 1*psi_1^1
+            Stratum_class: Graph :      [1] [[1]] []
+            Polynomial : 1*
+            Product: 1/24
+            DS: Graph :      [0] [[1, 2, 3]] []
+            Polynomial : 1*
+            Stratum_class: Graph :      [0] [[1, 2, 3]] []
+            Polynomial : 1*
+            Product: 1
+            0
+
+            sage: X=GeneralisedStratum([Signature((1,1,1,1,-6))])
+            sage: x=X.cnb(((0,),0),((0,),0)); print(x)
+            Tautological class on Stratum: (1, 1, 1, 1, -6)
+            with residue conditions: [(0, 4)]
+            xi_top = None:
+            -1 * Psi class 7 with exponent 1 on level 1 *
+            Graph ((0,), 0) +
+
+            sage: x.evaluate()
+            DS: Graph :      [0] [[1, 2, 3]] []
+            Polynomial : 1*
+            Stratum_class: Graph :      [0] [[1, 2, 3]] []
+            Polynomial : 1*
+            Product: 1
+            DS: Graph :      [0] [[1, 2, 3, 4]] []
+            Polynomial : 1*psi_4^1
+            Stratum_class: Graph :      [0] [[1, 2, 3, 4]] []
+            Polynomial : 1*
+            Product: 1
+            -1
+        """
         DS_list = []
         for c, AG in self.psi_list:
             if AG.degree < self._X.dim():
@@ -3116,15 +3214,22 @@ class ELGTautClass (SageObject):
             for l in range(AG.codim + 1):
                 if AG.degree_on_level(l) < AG.level_dim(l):
                     raise RuntimeError("%r is of top degree, but not on level %r" % (AG,l))
+                L = AG.level(l)
                 # TODO: Disconnected levels currently contribute 0:
-                if AG.level(l)._h0 > 1:
+                if L._h0 > 1:
                     print("Level %r disconnected, contribution of %r is 0." % (l, self))
                     break
                 # the decstratum consists of the smooth_LG inside the level
                 # and the psi classes on this level
-                G = AG.level(l).smooth_LG.LG  # underlying LevelGraph
+                EG = L.smooth_LG
+                G = EG.LG  # underlying LevelGraph
                 try:
-                    psis = {leg : AG.leg_dict[leg] for leg in AG.inv_level_dict[l]}
+                    # Careful: the legs of the smooth_LG are numbered 1,...,n
+                    # The psi classes are still numbered inside the whole graph
+                    # The conversion runs through the embedding of the LevelStratum
+                    # and back through the embedding of smooth_LG (dmp_inv)
+                    psis = {EG.dmp_inv[L.leg_dict[leg]] : AG.leg_dict[leg] 
+                                for leg in AG.inv_level_dict[l]}
                 except KeyError:
                     # no psis on this level
                     psis = {}
@@ -3139,7 +3244,8 @@ class ELGTautClass (SageObject):
                 prod = 1
                 for p in level_list:
                     prod *= p
-                prod *= AG._G.deg_stack_factor
+                # print(prod, AG.stack_factor)
+                prod *= AG.stack_factor
                 DS_list.append(c*prod)
         return sum(DS_list)
     

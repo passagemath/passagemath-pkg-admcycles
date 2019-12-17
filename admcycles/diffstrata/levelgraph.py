@@ -1391,7 +1391,7 @@ class LevelGraph(SageObject):
 
         with_degree=True: return a tuple (e,g) where
             * e = index of simple twist in twist
-            * g = index of twist in level rotation group
+            * g = index of twist group in level rotation group
         """
         # horizontal edges => trivial twist group :-)
         if self.is_horizontal():
