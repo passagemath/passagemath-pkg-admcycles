@@ -1635,6 +1635,30 @@ class GeneralisedStratum(SageObject):
         psi = AdditiveGenerator(self,[tuple(),0],{leg:1})
         return psi.as_taut()
 
+    def taut_from_graph(self,profile,index=0):
+        """
+        Tautological class from the graph with enhanced profile (profile, index).
+        
+        Args:
+            profile (iterable): profile
+            index (int, optional): Index of profile. Defaults to 0.
+        
+        Returns:
+            ELGTautClass: Tautological class consisting just of this one graph.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((2,))])
+            sage: X.taut_from_graph((0,))
+            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),enh_profile=((0,), 0),leg_dict=None))])
+            sage: X.taut_from_graph((1,))
+            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),enh_profile=((1,), 0),leg_dict=None))])
+            sage: X.taut_from_graph((0,))*X.taut_from_graph((1,))
+            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),enh_profile=((0, 1), 0),leg_dict={}))])
+        """
+        return AdditiveGenerator(self,(tuple(profile),index)).as_taut()
+
     def chern_char(self):
         N = self.dim()
         if N == 0:
@@ -1816,6 +1840,31 @@ class GeneralisedStratum(SageObject):
         print("Choosing leg %r (of order %r), because it only appears on bottom %r out of %r times."\
             % (best_leg, order, best_case, len(self.bics)))
         return (best_leg, order, best_bot_list)
+
+    @property
+    def c1_E(self):
+        """
+        The first chern class of Omega^1(log) (Thm 1.1).
+        
+        Returns:
+            ELGTautClass: c_1(E) according to Thm 1.1.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((2,))])
+            sage: X.c1_E
+            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None)...
+            Choosing leg 0 (of order 2), because it only appears on bottom 2 out of 2 times.
+            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),psi_list=[(12, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),enh_profile=((), 0),leg_dict={1: 1})), (-2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),enh_profile=((0,), 0),leg_dict=None)), (-3, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),enh_profile=((1,), 0),leg_dict=None))])
+        """
+        N = self.dim() + 1
+        c1E = [N*self.xi]
+        for i, B in enumerate(self.bics):
+            Ntop = B.top.dim() + 1
+            l = lcm([k for k in B.LG.prongs.values()])
+            c1E.append(((N-Ntop)*l)*self.taut_from_graph((i,)))
+        return sum(c1E)
 
 #################################################################
 #################################################################
@@ -2396,8 +2445,8 @@ class EmbeddedLevelGraph(object):
             if self.is_bic():
                 assert g == lcm(self.LG.prongs.values()),\
                     "Twist index and lcm do not agree in BIC %s" % self
-            stackiness = QQ(e*len(self.automorphisms))
-            self._deg_stack_factor = stackiness/QQ(g)
+            stackiness = QQ(e)
+            self._deg_stack_factor = stackiness/QQ(g*len(self.automorphisms))
             return self._deg_stack_factor
 
     def isomorphisms(self,other):
