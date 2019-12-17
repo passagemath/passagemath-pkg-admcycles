@@ -2927,12 +2927,8 @@ class AdditiveGenerator (SageObject):
         except AttributeError:
             # to get g_Gamma, we have to take the product of prongs/lcm for each bic:
             prod = 1
-            for i in self._enh_profile[0]:
-                B = self._X.bics[i]
-                k_prod = 1
-                for k in B.LG.prongs.values():
-                    k_prod *= k
-                prod *= k_prod
+            for k in self._G.LG.prongs.values():
+                prod *= k
             self._stack_factor = self._G.deg_stack_factor * prod
             return self._stack_factor
 
@@ -3234,6 +3230,7 @@ class ELGTautClass (SageObject):
                     # no psis on this level
                     psis = {}
                 DS = admcycles.admcycles.decstratum(G.stgraph,psi=psis)
+                # print("Calculating Stratum class for level %r..." % l)
                 Stratum_class = admcycles.stratarecursion.Strataclass(G.g(),1,AG.level(l)._sig_list[0].sig)
                 print("DS: %r\n Stratum_class: %r" % (DS,Stratum_class))
                 product = Stratum_class*DS
