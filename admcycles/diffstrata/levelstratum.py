@@ -899,7 +899,7 @@ class GeneralisedStratum(SageObject):
                                     + self.explicit_edges_between_levels(D,squished_level,inserted_level+1))
                     H = self.lookup_graph(*D)
                     # Note: This is 1 if there are no edges connecting the levels
-                    error_coeff = QQ(lcm([H.LG.prong(ee) for ee in added_edges])) / QQ(ll)
+                    error_coeff = -QQ(lcm([H.LG.prong(ee) for ee in added_edges])) / QQ(ll)
                     # pull back to min_com:
                     error_term.append(error_coeff * self.gen_pullback(AG,min_com,ep))
                 summand = psi_contr + sum(error_term)
