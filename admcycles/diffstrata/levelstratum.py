@@ -2445,8 +2445,7 @@ class EmbeddedLevelGraph(object):
             if self.is_bic():
                 assert g == lcm(self.LG.prongs.values()),\
                     "Twist index and lcm do not agree in BIC %s" % self
-            stackiness = QQ(e)
-            self._deg_stack_factor = stackiness/QQ(g*len(self.automorphisms))
+            self._deg_stack_factor = QQ(1)/QQ(e*g*len(self.automorphisms))
             return self._deg_stack_factor
 
     def isomorphisms(self,other):
