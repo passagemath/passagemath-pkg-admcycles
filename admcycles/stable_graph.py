@@ -738,7 +738,7 @@ class StableGraph(object):
                 return v
         return - ZZ.one() #self does not have leg l
 
-    def list_markings(self,v=None):
+    def list_markings(self, v=None):
         r"""
         Return the list of markings (non-edge legs) of self at vertex v.
 
@@ -753,7 +753,8 @@ class StableGraph(object):
             (3, 7, 4)
         """
         if v is None:
-            return tuple([j for v in range(len(self.genera)) for j in self.list_markings(v) ])
+            return tuple([j for v in range(len(self.genera))
+                          for j in self.list_markings(v)])
         s = set(self.legs[v])
         for e in self.edges:
             s -= set(e)
@@ -762,24 +763,42 @@ class StableGraph(object):
     def leglist(self):
         r"""
         Return the list of legs
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+
+            sage: gam = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)])
+            sage: gam.leglist()
+            [1, 3, 7, 2, 4]
         """
-        l = []
-        for j in self.legs:
-            l += j
-        return l
+        return [j for j in self.legs]
 
     def halfedges(self):
         r"""
         Return the tuple containing all half-edges, i.e. legs belonging to an edge
-        """
-        s=()
-        for e in self.edges:
-            s=s+e
-        return s
 
-    def edges_between(self,i,j):
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+
+            sage: gam = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)])
+            sage: gam.halfedges()
+            (1, 2)
+        """
+        return tuple(e for e in self.edges)
+
+    def edges_between(self, i, j):
         r"""
         Return the list [(l1,k1),(l2,k2), ...] of edges from i to j, where l1 in i, l2 in j; for i==j return each edge only once
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+
+            sage: gam = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)])
+            sage: gam.edges_between(0, 1)
+            [(1, 2)]
         """
         if i == j:
             return [e for e in self.edges if (e[0] in self.legs[i] and e[1] in self.legs[j] ) ]
@@ -794,15 +813,23 @@ class StableGraph(object):
             self.legs[self.vertex(m)].remove(m)
         return self
 
-    def leginversion(self,l):
+    def leginversion(self, l):
         r"""
         Returns l' if l and l' form an edge, otherwise returns l
+        
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+
+            sage: gam = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)])
+            sage: gam.leginversion(1)
+            2
         """
-        for e in self.edges:
-            if e[0]==l:
-                return e[1]
-            if e[1]==l:
-                return e[0]
+        for a, b in self.edges:
+            if a == l:
+                return b
+            if b == l:
+                return a
         return l
 
     def stabilize(self):
@@ -816,6 +843,14 @@ class StableGraph(object):
          * dich a dictionary sending half-edges that vanished in the stabilization process to the last half-edge that replaced them
            this happens if a g=0 vertex with two half-edges a,b (whose corresponding half-edges are c,d) is stabilized: we obtain an edge (c,d) and a -> d, b -> d
         we assume here that a stabilization exists (all connected components have 2g-2+n>0)
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+
+            sage: gam = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)])
+            sage: gam.stabilize()
+            ({0: 0, 1: 1}, {}, {})
         """
         markings = self.list_markings()
         stable = False
@@ -889,14 +924,36 @@ class StableGraph(object):
                     count += 1
         return ({i:verteximages[i] for i in range(len(verteximages))},dicl,dich)
 
-    def degenerations(self,v=None):
+    def degenerations(self, v=None):
         r"""
-        Return list of all possible degenerations of the graph G by adding an edge at v or splitting it into two vertices connected by an edge
-        the new edge always comes last in the list of edges
-        if v==None, return all degenerations at all vertices
+        Return list of all possible degenerations of the graph G.
+
+        A degeneration happens by adding an edge at v or splitting it
+        into two vertices connected by an edge the new edge always
+        comes last in the list of edges
+
+        if v is None, return all degenerations at all vertices.
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+
+            sage: gam = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)])
+            sage: gam.degenerations(1)
+            [[3, 4] [[1, 3, 7], [2, 4, 8, 9]] [(1, 2), (8, 9)],
+             [3, 0, 5] [[1, 3, 7], [2, 4, 8], [9]] [(1, 2), (8, 9)],
+             [3, 1, 4] [[1, 3, 7], [8], [2, 4, 9]] [(1, 2), (8, 9)],
+             [3, 1, 4] [[1, 3, 7], [2, 8], [4, 9]] [(1, 2), (8, 9)],
+             [3, 1, 4] [[1, 3, 7], [4, 8], [2, 9]] [(1, 2), (8, 9)],
+             [3, 1, 4] [[1, 3, 7], [2, 4, 8], [9]] [(1, 2), (8, 9)],
+             [3, 2, 3] [[1, 3, 7], [8], [2, 4, 9]] [(1, 2), (8, 9)],
+             [3, 2, 3] [[1, 3, 7], [2, 8], [4, 9]] [(1, 2), (8, 9)],
+             [3, 2, 3] [[1, 3, 7], [4, 8], [2, 9]] [(1, 2), (8, 9)],
+             [3, 2, 3] [[1, 3, 7], [2, 4, 8], [9]] [(1, 2), (8, 9)]]
         """
-        if v==None:
-            return [j for v in range(len(self.genera)) for j in self.degenerations(v) ]
+        if v is None:
+            return [j for v in range(len(self.genera))
+                    for j in self.degenerations(v)]
         delist=[] # list of degenerated graphs
 
         g=self.genera[v]
@@ -923,9 +980,19 @@ class StableGraph(object):
     def newleg(self):
         r"""
         Create two new leg-indices that can be used to create an edge
+
+        This modifies ``self.maxleg``.
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+
+            sage: gam = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)])
+            sage: gam.newleg()
+            (8, 9)
         """
         self.maxleg += 2
-        return (self.maxleg-1, self.maxleg)
+        return (self.maxleg - 1, self.maxleg)
 
     # TODO: this overlaps with relabel
     def rename_legs(self,di,shift=0):
@@ -943,7 +1010,17 @@ class StableGraph(object):
     def degenerate_sep(self, v, g1, M):
         r"""
         degenerate vertex v into two vertices with genera g1 and g(v)-g1 and legs M and complement
+
         add new edge (e[0],e[1]) such that e[0] is in new vertex v, e[1] in last vertex, which is added
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+
+            sage: gam = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)])
+            sage: gam.degenerate_sep(1, 2, [4])
+            sage: gam
+            [3, 2, 3] [[1, 3, 7], [4, 8], [2, 9]] [(1, 2), (8, 9)]
         """
         g = self.genera[v]
         oldleg = self.legs[v]
@@ -956,6 +1033,16 @@ class StableGraph(object):
         self.edges += [e]
 
     def degenerate_nonsep(self,v):
+        """
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+
+            sage: gam = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)])
+            sage: gam.degenerate_nonsep(1)
+            sage: gam
+            [3, 4] [[1, 3, 7], [2, 4, 8, 9]] [(1, 2), (8, 9)]
+        """
         e=self.newleg()
         self.genera[v] -= 1
         self.legs[v] += [e[0], e[1]]
@@ -1015,6 +1102,10 @@ class StableGraph(object):
         necessary condition:
               * every leg of i is also a leg in Gr
         every leg of Gr that is not a leg of i in self gets a new name
+
+        EXAMPLES::
+
+        
         """
         divGr.clear()
         divs.clear()
