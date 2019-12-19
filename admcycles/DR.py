@@ -2,10 +2,10 @@
 from __future__ import absolute_import, print_function
 from six.moves import range
 
-from copy import copy, deepcopy
+from copy import copy
 
 from sage.misc.cachefunc import cached_function
-from sage.rings.all import Integer, RealNumber, PolynomialRing, ZZ
+from sage.rings.all import Integer, PolynomialRing, ZZ
 from sage.rings.rational_field import QQ
 from sage.arith.all import factorial, binomial, bernoulli
 from sage.matrix.constructor import matrix, Matrix
@@ -13,8 +13,35 @@ from sage.combinat.all import Combinations, IntegerVectors, Partitions, Permutat
 from sage.functions.other import floor,ceil
 from sage.symbolic.ring import SR
 from sage.modules.free_module_element import vector
+from sage.misc.getusage import get_memory_usage
 
-_sage_const_3 = Integer(3); _sage_const_2 = Integer(2); _sage_const_1 = Integer(1); _sage_const_0 = Integer(0); _sage_const_7 = Integer(7); _sage_const_6 = Integer(6); _sage_const_5 = Integer(5); _sage_const_4 = Integer(4); _sage_const_8 = Integer(8); _sage_const_28 = Integer(28); _sage_const_40 = Integer(40); _sage_const_2520 = Integer(2520); _sage_const_84 = Integer(84); _sage_const_112 = Integer(112); _sage_const_420 = Integer(420); _sage_const_90 = Integer(90); _sage_const_840 = Integer(840); _sage_const_12 = Integer(12); _sage_const_10 = Integer(10); _sage_const_1000 = Integer(1000); _sage_const_15 = Integer(15); _sage_const_30 = Integer(30); _sage_const_70 = Integer(70); _sage_const_168 = Integer(168); _sage_const_100 = Integer(100); _sage_const_280 = Integer(280)# Sage code by Aaron Pixton (apixton@mit.edu)
+_sage_const_0 = Integer(0)
+_sage_const_1 = Integer(1)
+_sage_const_10 = Integer(10)
+_sage_const_100 = Integer(100)
+_sage_const_1000 = Integer(1000)
+_sage_const_112 = Integer(112)
+_sage_const_12 = Integer(12)
+_sage_const_15 = Integer(15)
+_sage_const_168 = Integer(168)
+_sage_const_2 = Integer(2)
+_sage_const_2520 = Integer(2520)
+_sage_const_28 = Integer(28)
+_sage_const_280 = Integer(280)
+_sage_const_3 = Integer(3)
+_sage_const_30 = Integer(30)
+_sage_const_4 = Integer(4)
+_sage_const_40 = Integer(40)
+_sage_const_420 = Integer(420)
+_sage_const_5 = Integer(5)
+_sage_const_6 = Integer(6)
+_sage_const_7 = Integer(7)
+_sage_const_70 = Integer(70)
+_sage_const_8 = Integer(8)
+_sage_const_84 = Integer(84)
+_sage_const_840 = Integer(840)
+_sage_const_90 = Integer(90)
+# Sage code by Aaron Pixton (apixton@mit.edu)
 #
 # This file contains code to compute the double ramification cycle and simplify
 # it using the 3-spin tautological relations.
@@ -103,7 +130,8 @@ _sage_const_3 = Integer(3); _sage_const_2 = Integer(2); _sage_const_1 = Integer(
 import itertools
 
 
-R = PolynomialRing(ZZ,_sage_const_1 ,order='lex', names=('X',)); (X,) = R._first_ngens(1)
+R = PolynomialRing(ZZ, 1, order='lex', names=('X',))
+X = R.gen()
 A_list = [factorial(_sage_const_6 *n)/(factorial(_sage_const_3 *n)*factorial(_sage_const_2 *n)) for n in range(_sage_const_100 )]
 B_list = [factorial(_sage_const_6 *n+_sage_const_1 )/((_sage_const_6 *n-_sage_const_1 )*factorial(_sage_const_3 *n)*factorial(_sage_const_2 *n)) for n in range(_sage_const_100 )]
 MODULI_SMALL = -_sage_const_1
@@ -959,7 +987,6 @@ def boundary_FZ(g,r,markings=(),moduli_type=MODULI_ST):
   ngen = len(generators)
   #print "%s generators" % ngen
   relations = []
-  old_count = _sage_const_0
   for r0 in range(_sage_const_1 ,r):
     strata = all_strata(g,r0,markings,moduli_type)
     for G in strata:
@@ -2280,7 +2307,6 @@ def pullback_derived_rels(g,r,n=_sage_const_0 ,moduli_type=MODULI_ST):
 @cached_function
 def interior_derived_rels(g,r,n=_sage_const_0 ,moduli_type=MODULI_ST):
   dprint("Start interior_derived (%s,%s,%s,%s): %s",g,r,n,moduli_type,floor(get_memory_usage()))
-  markings = tuple(range(_sage_const_1 ,n+_sage_const_1 ))
   answer = copy(pullback_derived_rels(g,r,n,moduli_type))
   for r0 in range(r):
     pullback_rels = copy(choose_basic_rels(g,r0,n,moduli_type))
@@ -2351,7 +2377,6 @@ def derived_rels(g,r,n=_sage_const_0 ,moduli_type=MODULI_ST):
   dprint("Start derived (%s,%s,%s,%s): %s",g,r,n,moduli_type,floor(get_memory_usage()))
   markings = tuple([_sage_const_1  for i in range(n)])
   generators = all_strata(g,r,markings,moduli_type)
-  ngen = len(generators)
   sym_map = symmetrize_map(g,r,tuple(range(_sage_const_1 ,n+_sage_const_1 )),moduli_type)
   answer = []
   for rel in interior_derived_rels(g,r,n,moduli_type):
@@ -2492,18 +2517,18 @@ def veto_for_DR(num,g,r,markings=(),moduli_type=MODULI_ST):
   marked_vertices = []
   for i in range(_sage_const_1 ,nr):
     if G.M[i,_sage_const_0 ] != R(G.M[i,_sage_const_0 ][_sage_const_0 ]):
-      return true
+      return True
     for j in range(_sage_const_1 ,nc):
       if G.M[i,j][_sage_const_0 ] == _sage_const_2 :
-        return true
+        return True
       if G.M[_sage_const_0 ,j] != _sage_const_0  and G.M[i,j] != _sage_const_0 :
         marked_vertices.append(i)
   for ii in range(_sage_const_1 ,nr):
     S = set(marked_vertices)
     S.add(ii)
-    did_something = true
+    did_something = True
     while did_something:
-      did_something = false
+      did_something = False
       for i in tuple(S):
         if i == ii:
           continue
@@ -2512,10 +2537,11 @@ def veto_for_DR(num,g,r,markings=(),moduli_type=MODULI_ST):
             for i2 in range(_sage_const_1 ,nr):
               if G.M[i2,j] != _sage_const_0  and i2 not in S:
                 S.add(i2)
-                did_something = true
+                did_something = True
     if len(S) < nr-_sage_const_1 :
-      return true
-  return false
+      return True
+  return False
+
 
 def find_nonsep_pairs(num,g,r,markings=(),moduli_type=MODULI_ST):
   G = single_stratum(num,g,r,markings,moduli_type)
@@ -2524,24 +2550,24 @@ def find_nonsep_pairs(num,g,r,markings=(),moduli_type=MODULI_ST):
   answer = []
   for i1 in range(_sage_const_1 ,nr):
     for i2 in range(_sage_const_1 ,i1):
-      found_edge = false
+      found_edge = False
       for j in range(_sage_const_1 ,nc):
         if G.M[i1,j] != _sage_const_0  and G.M[i2,j] != _sage_const_0 :
-          found_edge = true
+          found_edge = True
           break
       if not found_edge:
         continue
       S = set([i1])
-      did_something = true
+      did_something = True
       while did_something:
-        did_something = false
+        did_something = False
         for i3 in tuple(S):
           for j in range(_sage_const_1 ,nc):
             if G.M[i3,j] != _sage_const_0 :
               for i4 in range(_sage_const_1 ,nr):
                 if G.M[i4,j] != _sage_const_0  and i4 not in S and (i3 != i1 or i4 != i2):
                   S.add(i4)
-                  did_something = true
+                  did_something = True
       if i2 in S:
         answer.append([i2,i1])
   return answer
@@ -2556,7 +2582,7 @@ def DR_coeff_is_known(num,g,r,markings=(),moduli_type=MODULI_ST):
   nc = G.M.ncols()
   nonsep_pairs = find_nonsep_pairs(num,g,r,markings,moduli_type)
   if len(nonsep_pairs) > _sage_const_3 :
-    return false
+    return False
   if len(nonsep_pairs) == _sage_const_3 :
     i1 = nonsep_pairs[_sage_const_0 ][_sage_const_0 ]
     i2 = nonsep_pairs[_sage_const_0 ][_sage_const_1 ]
@@ -2566,13 +2592,13 @@ def DR_coeff_is_known(num,g,r,markings=(),moduli_type=MODULI_ST):
       if len([_sage_const_1  for i in [i1,i2,i3] if G.M[i,j] != _sage_const_0 ]) == _sage_const_2 :
         jlist.append(j)
     if len(jlist) > _sage_const_3 :
-      return false
+      return False
     for j in jlist:
       for i in [i1,i2,i3]:
         if G.M[i,j][_sage_const_1 ] != _sage_const_0 :
-          return false
+          return False
 
-  return true
+  return True
 
 # this stuff is old, keeping it around for now just in case
   for j in range(_sage_const_1 ,nc):
@@ -2595,8 +2621,8 @@ def DR_coeff_is_known(num,g,r,markings=(),moduli_type=MODULI_ST):
       for jj in jlist:
         count += G.M[ii,jj][_sage_const_1 ]
     if count > _sage_const_3 :
-      return false
-  return true
+      return False
+  return True
 
 ##### next function doesn't work on arbitrary graphs yet, see above function
 
@@ -2614,16 +2640,16 @@ def DR_coeff(num,g,r,n=_sage_const_0 ,dvector=(),moduli_type=MODULI_ST):
         for i3 in range(_sage_const_1 ,nr):
           if G.M[i3,j1] != _sage_const_0 :
             S = set([i3])
-            did_something = true
+            did_something = True
             while did_something:
-              did_something = false
+              did_something = False
               for i4 in tuple(S):
                 for j2 in range(_sage_const_1 ,nc):
                   if G.M[i4,j2] != _sage_const_0 :
                     for i5 in range(_sage_const_1 ,nr):
                       if G.M[i5,j2] != _sage_const_0  and i5 not in S and (i4 not in ilist or i5 not in ilist):
                         S.add(i5)
-                        did_something = true
+                        did_something = True
             for kk in range(len(ilist)):
               if ilist[kk] in S:
                 bal[kk] += dvector[G.M[_sage_const_0 ,j1][_sage_const_0 ] - _sage_const_1 ]
@@ -2653,16 +2679,16 @@ def DR_coeff(num,g,r,n=_sage_const_0 ,dvector=(),moduli_type=MODULI_ST):
     cycle4 = cycle + [cycle[_sage_const_0 ]]
     dbal = balance(cycle)
     dbal4 = dbal + [dbal[_sage_const_0 ]]
-    done = false
+    done = False
     for k in range(_sage_const_3 ):
       jlist = [j for j in range(_sage_const_1 ,nc) if (G.M[cycle4[k],j] != _sage_const_0  and G.M[cycle4[k+_sage_const_1 ],j] != _sage_const_0 )]
       if len(jlist) == _sage_const_2 :
         answer *= -_sage_const_1 /_sage_const_6 *poly4(_sage_const_0 ,dbal4[k],-dbal4[k+_sage_const_1 ])
-        done = true
+        done = True
       elif len(jlist) == _sage_const_1 :
         if G.M[cycle4[k],jlist[_sage_const_0 ]][_sage_const_1 ] + G.M[cycle4[k+_sage_const_1 ],jlist[_sage_const_0 ]][_sage_const_1 ] > _sage_const_0 :
           answer *= -_sage_const_1 /_sage_const_2 *poly4(_sage_const_0 ,dbal4[k],-dbal4[k+_sage_const_1 ])
-          done = true
+          done = True
     if not done:
       answer *= (dbal[_sage_const_0 ]**_sage_const_6  + dbal[_sage_const_1 ]**_sage_const_6  + dbal[_sage_const_2 ]**_sage_const_6  - _sage_const_10 *dbal[_sage_const_0 ]**_sage_const_2 *dbal[_sage_const_1 ]**_sage_const_2 *dbal[_sage_const_2 ]**_sage_const_2 )/_sage_const_30
 
