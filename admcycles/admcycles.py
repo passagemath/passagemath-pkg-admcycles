@@ -1565,8 +1565,8 @@ class tautclass:
     return list(set(L))
   
   # Decides if self is equivalent to zero (also for mixed-degree classes)
-  def is_zero(self):  
-    return (False not in [(self.toTautbasis(*gnr)).is_zero() for gnr in self.gnr_list()])
+  def is_zero(self,moduli='st'):  
+    return (False not in [(self.toTautbasis(*gnr,moduli=moduli)).is_zero() for gnr in self.gnr_list()])
   
 
 # polynomial in kappa and psi-classes on a common stgraph; represents this data by a list monomials of entries (kappa,psi) and a list coeff of their coefficients
