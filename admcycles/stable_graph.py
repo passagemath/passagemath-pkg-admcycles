@@ -772,7 +772,7 @@ class StableGraph(object):
             sage: gam.leglist()
             [1, 3, 7, 2, 4]
         """
-        return [j for j in self.legs]
+        return [j for leg in self.legs for j in leg]
 
     def halfedges(self):
         r"""
@@ -786,7 +786,7 @@ class StableGraph(object):
             sage: gam.halfedges()
             (1, 2)
         """
-        return tuple(e for e in self.edges)
+        return tuple(j for ed in self.edges for j in ed)
 
     def edges_between(self, i, j):
         r"""
