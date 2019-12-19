@@ -11,7 +11,8 @@ import unittest
 import itertools
 
 from admcycles import stable_graph
-from admcycles.stable_graph import StableGraph, GraphIsom
+from admcycles.stable_graph import StableGraph
+from tests.old_stable_graph_isomorphism import GraphIsom
 
 from utils.stable_graph_randomize import randomly_multiply_edges, randomly_add_loops, randomize_genera
 
