@@ -1,4 +1,4 @@
-from copy import deepcopy
+from copy import deepcopy, copy
 from collections import defaultdict
 
 from sage.misc.misc_c import prod
@@ -799,6 +799,8 @@ class StableGraph(object):
             sage: gam = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)])
             sage: gam.edges_between(0, 1)
             [(1, 2)]
+            sage: gam.edges_between(0, 0)
+            []
         """
         if i == j:
             return [e for e in self.edges if (e[0] in self.legs[i] and e[1] in self.legs[j] ) ]
@@ -816,7 +818,7 @@ class StableGraph(object):
     def leginversion(self, l):
         r"""
         Returns l' if l and l' form an edge, otherwise returns l
-        
+
         EXAMPLES::
 
             sage: from admcycles import StableGraph
@@ -851,6 +853,13 @@ class StableGraph(object):
             sage: gam = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)])
             sage: gam.stabilize()
             ({0: 0, 1: 1}, {}, {})
+
+            sage: g = StableGraph([0,0,0], [[1,5,6],[2,3],[4,7,8]], [(1,2),(3,4),(5,6),(7,8)])
+            sage: g.stabilize()
+            ({0: 0, 1: 2}, {}, {2: 4, 3: 1})
+            sage: h = StableGraph([0, 0, 0], [[1], [2,3], [4]], [(1,2), (3,4)])
+            sage: h.stabilize()
+            ({0: 2}, {}, {})
         """
         markings = self.list_markings()
         stable = False
@@ -1057,6 +1066,14 @@ class StableGraph(object):
           * the graph edgegraph induced in self by the edge e (1-edge graph, all legs at the ends of this edge are considered as markings)
           * the numbers vnum (one or two) of the vertices to which e was attached (in the order in which they appear in edgegraph)
           * a surjective dictionary diccv sending old vertex numbers to new vertex numbers
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+
+            sage: gam = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)])
+            sage: gam.contract_edge((1,2))
+            [8] [[3, 7, 4]] []
         """
         v0 = self.vertex(e[0])
         v1 = self.vertex(e[1])
@@ -1102,10 +1119,6 @@ class StableGraph(object):
         necessary condition:
               * every leg of i is also a leg in Gr
         every leg of Gr that is not a leg of i in self gets a new name
-
-        EXAMPLES::
-
-        
         """
         divGr.clear()
         divs.clear()
@@ -1172,15 +1185,24 @@ class StableGraph(object):
     def extract_subgraph(self,vertices,outgoing_legs=None,rename=True):
         r"""
         extracts from self a subgraph induced by the list vertices
+
         if the list outgoing_legs is given, the markings of the subgraph are called 1,2,..,m corresponding to the elements of outgoing_legs
         in this case, all edges involving outgoing edges should be cut
         returns a triple (Gamma,dicv,dicl), where
                * Gamma is the induced subgraph
                * dicv, dicl are (surjective) dictionaries associating vertex/leg labels in self to the vertex/leg labels in Gamma
         if rename=False, do not rename any legs when extracting
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+
+            sage: gam = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)])
+            sage: gam.extract_subgraph([0])
+            ([3] [[1, 2, 3]] [], {0: 0}, {1: 1, 3: 2, 7: 3})
         """
-        attachedlegs=set([l for v in vertices for l in self.legs[v]])
-        if outgoing_legs==None:
+        attachedlegs = set(l for v in vertices for l in self.legs[v])
+        if outgoing_legs is None:
             alllegs=copy(attachedlegs)
             for (e0,e1) in self.edges:
                 if e0 in alllegs and e1 in alllegs:
@@ -1199,45 +1221,45 @@ class StableGraph(object):
         edges = [(dicl[e0],dicl[e1]) for (e0,e1) in self.edges if (e0 in attachedlegs and e1 in attachedlegs and (e0 not in outgoing_legs) and (e1 not in outgoing_legs))]
         dicv={vertices[i]:i for i in range(len(vertices))}
 
-        return (StableGraph(genera,legs,edges),dicv,dicl)
+        return (StableGraph(genera, legs, edges), dicv, dicl)
 
     def boundary_pushforward(self, classes=None):
         r"""
-        Computes the pushforward of a product of tautological classes (one for each vertex) under the 
+        Computes the pushforward of a product of tautological classes (one for each vertex) under the
         boundary gluing map for this stable graph.
-        
+
         INPUT:
-        
+
         - ``classes``  -- list (default: `None`); list of tautclasses, one for each vertex of the stable
           graph. The genus of the ith class is assumed to be the genus of the ith vertex, the markings
           of the ith class are supposed to be 1, ..., ni where ni is the number of legs at the ith vertex.
           Note: the jth leg at vertex i corresponds to the marking j of the ith class.
           For classes=None, place the fundamental class at each vertex.
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles import StableGraph, psiclass, fundclass
             sage: B=StableGraph([2,1],[[4,1,2],[3,5]],[(4,5)])
             sage: Bclass=B.boundary_pushforward() # class of undecorated boundary divisor
             sage: Bclass*Bclass
             Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
-            Polynomial : (-1)*psi_5^1 
+            Polynomial : (-1)*psi_5^1
             <BLANKLINE>
             Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
-            Polynomial : (-1)*psi_4^1 
+            Polynomial : (-1)*psi_4^1
             sage: si1=B.boundary_pushforward([fundclass(2,3),-psiclass(2,1,2)]); si1
             Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
-            Polynomial : (-1)*psi_5^1 
+            Polynomial : (-1)*psi_5^1
             sage: si2=B.boundary_pushforward([-psiclass(1,2,3),fundclass(1,2)]); si2
             Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
-            Polynomial : (-1)*psi_4^1 
+            Polynomial : (-1)*psi_4^1
             sage: (Bclass*Bclass-si1-si2).simplify()
             <BLANKLINE>
-              
+
         """
         from .admcycles import prodtautclass
         return prodtautclass(deepcopy(self),protaut=classes).pushforward()
-    
+
     def boundary_pullback(self,other):
         r"""
         pulls back the tautclass/decstratum other to self and returns a prodtautclass with gamma=self
@@ -1580,7 +1602,7 @@ class StableGraph(object):
             sage: from admcycles import *
             sage: G = StableGraph([1,2],[[1,2],[3,4,5,6]],[(1,3),(2,4)])
             sage: G.plot()
-            Graphics object consisting of 12 graphics primitives 
+            Graphics object consisting of 12 graphics primitives
 
         TESTS::
 
