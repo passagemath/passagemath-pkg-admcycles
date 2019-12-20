@@ -895,8 +895,9 @@ class GeneralisedStratum(SageObject):
                     # "glued in" to obtain the long edge, i.e. all edges that end on
                     # inserted_level + 1 and start either at inserted_level (Delta') or
                     # at squished_level (became long here):
-                    added_edges = (self.explicit_edges_between_levels(D,inserted_level,inserted_level+1)
-                                    + self.explicit_edges_between_levels(D,squished_level,inserted_level+1))
+                    # NO! NO! NO! NO LONG EDGES HERE!!!
+                    added_edges = (self.explicit_edges_between_levels(D,inserted_level,inserted_level+1))
+                                    # + self.explicit_edges_between_levels(D,squished_level,inserted_level+1))
                     H = self.lookup_graph(*D)
                     # Note: This is 1 if there are no edges connecting the levels
                     error_coeff = -QQ(lcm([H.LG.prong(ee) for ee in added_edges])) / QQ(ll)
@@ -3267,6 +3268,7 @@ class ELGTautClass (SageObject):
                 # and the psi classes on this level
                 EG = L.smooth_LG
                 G = EG.LG  # underlying LevelGraph
+                stable_graph = G.stgraph  # admcycles StableGraph
                 try:
                     # Careful: the legs of the smooth_LG are numbered 1,...,n
                     # The psi classes are still numbered inside the whole graph
@@ -3277,9 +3279,40 @@ class ELGTautClass (SageObject):
                 except KeyError:
                     # no psis on this level
                     psis = {}
-                DS = admcycles.admcycles.decstratum(G.stgraph,psi=psis)
+                DS = admcycles.admcycles.decstratum(stable_graph,psi=psis)
+                # dimension check for non-trivial residue conditions:
+                naive_dim = 0
+                for sig in L._sig_list:
+                    # holomorphic dimensions
+                    naive_dim += 2*sig.g + sig.n - 1
+                    # meromorphic contribution
+                    if any(a < 0 for a in sig.sig):
+                        naive_dim -= 1
+                # projective
+                naive_dim -= 1
+                j_dim = DS.gamma.dim() - len(DS.gamma.edges)
+                if psis:
+                    j_dim -= DS.poly.deg(0)
+                    # naive_dim -= sum(psis.values())
+                assert naive_dim >= 0, "Expected dimension negative!"
+                # TODO: Fix admcycles dimension checks!
+                # check dimension of admcycle class:
+                # assert naive_dim == j_dim, "Class %r does not have expected dimension!" % DS
+                if naive_dim != L.dim():
+                    print("*******************************************************")
+                    print("**********************WARNING!*************************")
+                    print("In level %r: %r of %r" % (l,L,AG))
+                    print("Dimensions are off: Levelstratum has dimension %r, but Naive dimension is %r" % (L.dim(),naive_dim))
+                    print("There are non-trivial residue conditions!")
+                    print("Results will most likely be wrong!")
+                    print("*******************************************************")
                 # print("Calculating Stratum class for level %r..." % l)
                 Stratum_class = admcycles.stratarecursion.Strataclass(G.g(),1,AG.level(l)._sig_list[0].sig)
+                # TODO: Fix!
+                # dimension check:
+                # for C in Stratum_class.terms():
+                #     j_codim = len(C.gamma.edges) + C.poly.deg(0)
+                #     assert naive_dim == j_codim, "Class %r does not have expected codimension!" % C
                 print("DS: %r\n Stratum_class: %r" % (DS,Stratum_class))
                 product = Stratum_class*DS
                 print("Product: %r" % product.evaluate())
