@@ -3240,7 +3240,9 @@ class ELGTautClass (SageObject):
                 # TODO: Disconnected levels currently contribute 0:
                 if L._h0 > 1:
                     if not quiet:
-                        print("Level %r disconnected, contribution of %r is 0." % (l, self))
+                        print("----------------------------------------------------")                       
+                        print("Level %r disconnected, contribution of %s is 0." % (l, AG))
+                        print("----------------------------------------------------")
                     break
                 # 0 dimensional strata contribute 1
                 if L.dim() == 0:
@@ -3307,8 +3309,26 @@ class ELGTautClass (SageObject):
                 for p in level_list:
                     prod *= p
                 # print(prod, AG.stack_factor)
+                if not quiet:
+                    print("----------------------------------------------------")
+                    print("Contribution of Additive generator:")
+                    print(AG)
+                    print("Product of level-wise integrals: %r" % prod)
+                    print("Stack factor: %r" % AG.stack_factor)
+                    print("Coefficient: %r" % c)
+                    print("Total: %r" % (c*prod*AG.stack_factor))
+                    print("----------------------------------------------------")
                 prod *= AG.stack_factor
                 DS_list.append(c*prod)
+        if not quiet:
+            print("----------------------------------------------------")
+            print("In summary: We sum")
+            for i, summand in enumerate(DS_list):
+                print("Contribution %r from AdditiveGenerator" % summand)
+                print(self.psi_list[i][1])
+                print("(With coefficient %r)" % self.psi_list[i][0])
+            print("To obtain a total of %r" % sum(DS_list))
+            print("----------------------------------------------------")
         return sum(DS_list)
     
     def extract(self,i):
