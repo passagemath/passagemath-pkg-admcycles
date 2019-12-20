@@ -3192,7 +3192,7 @@ class ELGTautClass (SageObject):
     # * Take the product of all these numbers
     # * Divide by the order of Aut(LevelGraph)
     # * Take the (weighted) sum of the AdditiveGenerators.
-    def evaluate(self):
+    def evaluate(self,quiet=False):
         """
         Evaluate.
         
@@ -3212,22 +3212,7 @@ class ELGTautClass (SageObject):
             ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),enh_profile=((), 0),leg_dict={2: 1})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),enh_profile=((0,), 0),leg_dict=None))])
             sage: X.xi^2
             ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),enh_profile=((), 0),leg_dict={2: 2})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),enh_profile=((0,), 0),leg_dict={1: 1}))])
-            sage: (X.xi^2).evaluate()
-            DS: Graph :      [1] [[1, 2]] []
-            Polynomial : 1*psi_2^2
-            Stratum_class: Graph :      [1] [[1, 2]] []
-            Polynomial : 1*
-            Product: 1/24
-            DS: Graph :      [1] [[1]] []
-            Polynomial : 1*psi_1^1
-            Stratum_class: Graph :      [1] [[1]] []
-            Polynomial : 1*
-            Product: 1/24
-            DS: Graph :      [0] [[1, 2, 3]] []
-            Polynomial : 1*
-            Stratum_class: Graph :      [0] [[1, 2, 3]] []
-            Polynomial : 1*
-            Product: 1
+            sage: (X.xi^2).evaluate(quiet=True)
             0
 
             sage: X=GeneralisedStratum([Signature((1,1,1,1,-6))])
@@ -3238,23 +3223,14 @@ class ELGTautClass (SageObject):
             -1 * Psi class 7 with exponent 1 on level 1 *
             Graph ((0,), 0) +
 
-            sage: x.evaluate()
-            DS: Graph :      [0] [[1, 2, 3]] []
-            Polynomial : 1*
-            Stratum_class: Graph :      [0] [[1, 2, 3]] []
-            Polynomial : 1*
-            Product: 1
-            DS: Graph :      [0] [[1, 2, 3, 4]] []
-            Polynomial : 1*psi_4^1
-            Stratum_class: Graph :      [0] [[1, 2, 3, 4]] []
-            Polynomial : 1*
-            Product: 1
+            sage: x.evaluate(quiet=True)
             -1
         """
         DS_list = []
         for c, AG in self.psi_list:
             if AG.degree < self._X.dim():
-                print("Warning: %r is not of top degree: %r (instead of %r)" % (AG,AG.degree,self._X.dim()))
+                if not quiet:
+                    print("Warning: %r is not of top degree: %r (instead of %r)" % (AG,AG.degree,self._X.dim()))
                 continue
             level_list = []
             for l in range(AG.codim + 1):
@@ -3263,7 +3239,8 @@ class ELGTautClass (SageObject):
                 L = AG.level(l)
                 # TODO: Disconnected levels currently contribute 0:
                 if L._h0 > 1:
-                    print("Level %r disconnected, contribution of %r is 0." % (l, self))
+                    if not quiet:
+                        print("Level %r disconnected, contribution of %r is 0." % (l, self))
                     break
                 # 0 dimensional strata contribute 1
                 if L.dim() == 0:
@@ -3303,7 +3280,7 @@ class ELGTautClass (SageObject):
                 # TODO: Fix admcycles dimension checks!
                 # check dimension of admcycle class:
                 # assert naive_dim == j_dim, "Class %r does not have expected dimension!" % DS
-                if naive_dim != L.dim():
+                if not quiet and naive_dim != L.dim():
                     print("*******************************************************")
                     print("**********************WARNING!*************************")
                     print("In level %r: %r of %r" % (l,L,AG))
@@ -3318,9 +3295,11 @@ class ELGTautClass (SageObject):
                 # for C in Stratum_class.terms():
                 #     j_codim = len(C.gamma.edges) + C.poly.deg(0)
                 #     assert naive_dim == j_codim, "Class %r does not have expected codimension!" % C
-                print("DS: %r\n Stratum_class: %r" % (DS,Stratum_class))
+                if not quiet:
+                    print("DS: %r\n Stratum_class: %r" % (DS,Stratum_class))
                 product = Stratum_class*DS
-                print("Product: %r" % product.evaluate())
+                if not quiet:
+                    print("Product: %r" % product.evaluate())
                 level_list.append(product.evaluate())
             else:  # No break, i.e. connected
                 # product:
