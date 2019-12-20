@@ -901,6 +901,8 @@ class GeneralisedStratum(SageObject):
                     H = self.lookup_graph(*D)
                     # Note: This is 1 if there are no edges connecting the levels
                     error_coeff = -QQ(lcm([H.LG.prong(ee) for ee in added_edges])) / QQ(ll)
+                    # add the automorphism factor: Aut(n+1 level graph)/Aut(n level graph)
+                    error_coeff *= QQ(len(H.automorphisms))/QQ(len(G.automorphisms))
                     # pull back to min_com:
                     error_term.append(error_coeff * self.gen_pullback(AG,min_com,ep))
                 summand = psi_contr + sum(error_term)
