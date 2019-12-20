@@ -123,7 +123,7 @@ class StableGraph(object):
     def __repr__(self):
         return repr(self.genera)+ ' ' + repr(self.legs) + ' ' + repr(self.edges)
 
-    def __eq__(self,other):
+    def __eq__(self, other):
         r"""
         TESTS::
 
@@ -687,11 +687,18 @@ class StableGraph(object):
             G.add_edge(('L', i), self.vertex(i))
         return G
 
-    def dim(self,v=None):
+    def dim(self, v=None):
         """
         Return dimension of moduli space at vertex v.
 
         If v=None, return dimension of entire stratum parametrized by graph.
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+            sage: Gr = StableGraph([3,5],[[1,3,5,7],[2]],[(1,2),(3,5)])
+            sage: Gr.dim(0), Gr.dim(1), Gr.dim()
+            (10, 13, 23)
         """
         if v is None:
             return sum([self.dim(v) for v in range(len(self.genera))])
@@ -807,7 +814,7 @@ class StableGraph(object):
         else:
             return [e for e in self.edges if (e[0] in self.legs[i] and e[1] in self.legs[j] ) ]+ [(e[1],e[0]) for e in self.edges if (e[0] in self.legs[j] and e[1] in self.legs[i] ) ]
 
-    def forget_markings(self,markings):
+    def forget_markings(self, markings):
         r"""
         Erase all legs in the list markings, do not check if this gives well-defined graph
         """
@@ -1004,7 +1011,7 @@ class StableGraph(object):
         return (self.maxleg - 1, self.maxleg)
 
     # TODO: this overlaps with relabel
-    def rename_legs(self,di,shift=0):
+    def rename_legs(self, di, shift=0):
         r"""
         Renames legs according to dictionary di, all other leg labels are shifted by shift (useful to keep half-edge labels separate from legs)
         TODO: no check that this renaming is legal, i.e. produces well-defined graph
@@ -1041,7 +1048,7 @@ class StableGraph(object):
         self.legs += [list(set(oldleg)-set(M))+[e[1]]]
         self.edges += [e]
 
-    def degenerate_nonsep(self,v):
+    def degenerate_nonsep(self, v):
         """
         EXAMPLES::
 
@@ -1057,7 +1064,7 @@ class StableGraph(object):
         self.legs[v] += [e[0], e[1]]
         self.edges += [e]
 
-    def contract_edge(self,e,adddata=False):
+    def contract_edge(self, e, adddata=False):
         r"""
         Contracts the edge e=(e0,e1) and returns the contracted graph
          if adddata=True, instead returns a tuple (gammatild,av,edgegraph,vnum) giving
@@ -1110,7 +1117,7 @@ class StableGraph(object):
             else:
                 return newgraph
 
-    def glue_vertex(self,i,Gr,divGr={},divs={},dil={}):
+    def glue_vertex(self, i, Gr, divGr={}, divs={}, dil={}):
         r"""
         Glues the stable graph ``Gr`` at the vertex ``i`` of this stable graph
 
@@ -1173,7 +1180,7 @@ class StableGraph(object):
         self.tidy_up()
 
     # TODO: overlaps with relabel
-    def reorder_vertices(self,vord):
+    def reorder_vertices(self, vord):
         r"""
         Reorders vertices according to tuple given (permutation of range(len(self.genera)))
         """
@@ -1182,7 +1189,7 @@ class StableGraph(object):
         self.genera=new_genera
         self.legs=new_legs
 
-    def extract_subgraph(self,vertices,outgoing_legs=None,rename=True):
+    def extract_subgraph(self, vertices, outgoing_legs=None, rename=True):
         r"""
         extracts from self a subgraph induced by the list vertices
 
@@ -1583,12 +1590,6 @@ class StableGraph(object):
 
         return vec
 
-    def show(self):
-        """
-        Display the graph.
-        """
-        show(self.plot(), axes=False)
-
     def plot(self, vord=None, vpos=None, eheight=None):
         r"""
         Return a graphics object in which ``self`` is plotted.
@@ -1682,7 +1683,9 @@ class StableGraph(object):
             for l in m_list:
                 marking_graph+=[line([vpos[v],(v_x0,-mark_dy)],color='black',zorder=1)+circle((v_x0,-mark_dy),mark_rad, fill=True, facecolor='white', edgecolor='black',zorder=2)+text(repr(l),(v_x0,-mark_dy), fontsize=10, color='black',zorder=3)]
                 v_x0+=mark_dx
-        return sum(marking_graph) + sum(edge_graph) + sum(vertex_graph)
+        G = sum(marking_graph) + sum(edge_graph) + sum(vertex_graph)
+        G.axes(False)
+        return G
 
 
 # Thes function is about to be deprecated. Instead use
