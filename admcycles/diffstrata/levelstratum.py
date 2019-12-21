@@ -3243,6 +3243,7 @@ class ELGTautClass (SageObject):
                         print("----------------------------------------------------")                       
                         print("Level %r disconnected, contribution of %s is 0." % (l, AG))
                         print("----------------------------------------------------")
+                    DS_list.append(0)
                     break
                 # 0 dimensional strata contribute 1
                 if L.dim() == 0:
