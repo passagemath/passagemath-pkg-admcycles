@@ -175,8 +175,8 @@ class Graph:
       for j in range(1, self.M.ncols()):
         self.degree_vec[i - 1] += self.M[i, j][0]
 
-  def degree(self,i):
-    return self.degree_vec[i-_sage_const_1]
+  def degree(self, i):
+    return self.degree_vec[i - 1]
 
   def split_vertex(self,i,row1,row2):
     self.M = self.M.stack(matrix(_sage_const_2 ,self.M.ncols(),row1+row2))
@@ -239,18 +239,18 @@ class Graph:
         self.invariant[L[1]-1][3][L[0]-1].append((self.M[L[1], k],
                                                   self.M[L[0], k]))
     for i in range(_sage_const_1 ,nr):
-      self.invariant[i-1][3] = [term for term in self.invariant[i-1][3]
-                                if len(term) > 0]
-      for k in range(len(self.invariant[i-_sage_const_1][3])):
-        self.invariant[i-_sage_const_1 ][3][k].sort()
-        self.invariant[i-_sage_const_1 ][3][k] = tuple(self.invariant[i-_sage_const_1 ][3][k])
-      self.invariant[i-_sage_const_1 ][3].sort()
-      self.invariant[i-_sage_const_1 ][3] = tuple(self.invariant[i-_sage_const_1 ][3])
-      self.invariant[i-_sage_const_1 ][2].sort()
-      self.invariant[i-_sage_const_1 ][2] = tuple(self.invariant[i-_sage_const_1 ][2])
-      self.invariant[i-_sage_const_1 ][1].sort()
-      self.invariant[i-_sage_const_1 ][1] = tuple(self.invariant[i-_sage_const_1 ][1])
-      self.invariant[i-_sage_const_1 ] = tuple(self.invariant[i-_sage_const_1 ])
+      self.invariant[i - 1][3] = [term for term in self.invariant[i - 1][3]
+                                  if term]
+      for k in range(len(self.invariant[i - 1][3])):
+        self.invariant[i - 1][3][k].sort()
+        self.invariant[i - 1][3][k] = tuple(self.invariant[i - 1][3][k])
+      self.invariant[i - 1][3].sort()
+      self.invariant[i - 1][3] = tuple(self.invariant[i - 1][3])
+      self.invariant[i - 1][2].sort()
+      self.invariant[i - 1][2] = tuple(self.invariant[i - 1][2])
+      self.invariant[i - 1][1].sort()
+      self.invariant[i - 1][1] = tuple(self.invariant[i - 1][1])
+      self.invariant[i - 1] = tuple(self.invariant[i - 1])
     vertex_invariants = [[i,self.invariant[i-_sage_const_1 ]] for i in range(_sage_const_1 ,nr)]
     self.invariant.sort()
     self.invariant = tuple(self.invariant)
@@ -1027,7 +1027,7 @@ def reduced_FZ_param_list(G,v,g,d,n):
   params = FZ_param_list(n,tuple(range(_sage_const_1 ,d+_sage_const_1 )))
   graph_params = []
   M = matrix(R, 2, d + 1)
-  M[0, _sage_const_0 ] = -_sage_const_1
+  M[0, 0] = -1
   for i in range(_sage_const_1 ,d+_sage_const_1 ):
     M[0, i] = i
   for p in params:
@@ -1710,15 +1710,15 @@ def STrecur_calc(psi):
   d = psi[-_sage_const_1 ]
   total = _sage_const_0
 
-  psicopy = [0, _sage_const_0 ,_sage_const_0 ,_sage_const_0 ] + list(psi)
-  psicopy[-1] += _sage_const_1
-  total += (_sage_const_2 *d+_sage_const_3 )/12  * STrecur(psicopy)
+  psicopy = [0, 0, 0, 0] + list(psi)
+  psicopy[-1] += 1
+  total += (2 * d + 3) / 12  * STrecur(psicopy)
 
-  psicopy = [0, _sage_const_0 ,_sage_const_0 ] + list(psi)
-  total -= (_sage_const_2 *g+n-_sage_const_1 )/6  * STrecur(psicopy)
+  psicopy = [0, 0, 0] + list(psi)
+  total -= (2 * g + n - 1) / 6  * STrecur(psicopy)
 
   for I in Subsets(list(range(n-_sage_const_1 ))):
-    psi3 = [0, _sage_const_0 ] + [psi[i] for i in I]
+    psi3 = [0, 0] + [psi[i] for i in I]
     x = STrecur(psi3)
     if x == _sage_const_0 :
       continue
