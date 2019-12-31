@@ -386,10 +386,10 @@ def multivariate_interpolate(f, d, n, gridwidth=1, R=None, generator=None):
     if n == 0: # return constant
         return R.one() * f()
 
-    cube = list(range(d + 1)) * n
+    cube = [list(range(d + 1))] * n
     points = itertools.product(*cube)
     # shift cube containing evaluation points in negative direction to reduce abs value of evaluation points
-    shift = floor((d+1)/QQ(2))*gridwidth
+    shift = floor((d + 1) / QQ(2)) * gridwidth
     result = 0
 
     for p in points:
