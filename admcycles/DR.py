@@ -240,7 +240,7 @@ class Graph:
                                                   self.M[L[0], k]))
     for i in range(_sage_const_1 ,nr):
       self.invariant[i - 1][3] = [term for term in self.invariant[i - 1][3]
-                                  if term]
+                                  if len(term)]
       for k in range(len(self.invariant[i - 1][3])):
         self.invariant[i - 1][3][k].sort()
         self.invariant[i - 1][3][k] = tuple(self.invariant[i - 1][3][k])
@@ -1683,51 +1683,59 @@ def CTsum(psilist,kappalist):
 def CTconst(g):
   return abs((_sage_const_2 **(_sage_const_2 *g-_sage_const_1 )-_sage_const_1 )*bernoulli(_sage_const_2 *g))/(_sage_const_2 **(_sage_const_2 *g-_sage_const_1 )*factorial(_sage_const_2 *g))
 
+
 def STrecur(psi):
-  psi.sort()
-  return STrecur_calc(tuple(psi))
+  return STrecur_calc(tuple(sorted(psi)))
+
 
 @cached_function
 def STrecur_calc(psi):
-  n = len(psi)
-  if n == _sage_const_0 :
-    return _sage_const_1
+  """
+  INPUT: a sorted tuple of (nonegative ?) integers
+
+  OUTPUT: a rational
+  """
+  if not psi:
+    return ZZ.one()
   s = sum(psi)
-  if (s - n) % _sage_const_3  != _sage_const_0 :
-    return _sage_const_0
-  if psi[0] == _sage_const_0 :
-    if s == _sage_const_0  and n == _sage_const_3 :
-      return _sage_const_1
-    total = _sage_const_0
-    for i in range(n-_sage_const_1 ):
-      psicopy = list(psi[1:])
+  n = len(psi)
+  if (s - n) % 3:
+    return ZZ.zero()
+  if psi[0] == 0:
+    if s == 0 and n == 3:
+      return ZZ.one()
+    total = ZZ.zero()
+    psi_end = list(psi[1:])
+    for i in range(n - 1):
+      psicopy = list(psi_end)
       if psicopy[i] > 0:
-        psicopy[i] -= _sage_const_1
+        psicopy[i] -= 1
         total += STrecur(psicopy)
     return total
 
-  g = (s - n)/_sage_const_3  + _sage_const_1
-  d = psi[-_sage_const_1 ]
-  total = _sage_const_0
+  g = ZZ(s - n) // 3  + 1  # in ZZ
+  d = ZZ(psi[-1])
+  total = ZZ.zero()
 
   psicopy = [0, 0, 0, 0] + list(psi)
   psicopy[-1] += 1
-  total += (2 * d + 3) / 12  * STrecur(psicopy)
+  total += (2 * d + 3) / 12 * STrecur(psicopy)
 
   psicopy = [0, 0, 0] + list(psi)
-  total -= (2 * g + n - 1) / 6  * STrecur(psicopy)
+  total -= (2 * g + n - 1) / 6 * STrecur(psicopy)
 
-  for I in Subsets(list(range(n-_sage_const_1 ))):
+  for I in Subsets(list(range(n - 1))):
     psi3 = [0, 0] + [psi[i] for i in I]
     x = STrecur(psi3)
-    if x == _sage_const_0 :
+    if x == 0:
       continue
-    psi1 = [0, _sage_const_0 ] + [psi[i] for i in range(n-_sage_const_1 ) if i not in I] + [d+_sage_const_1 ]
+    psi1 = [0, 0] + [psi[i] for i in range(n - 1) if i not in I] + [d + 1]
     psi2 = list(psi1[1:])
-    psi2[-_sage_const_1 ] = d
-    total += ((_sage_const_2 *d+_sage_const_3 )*STrecur(psi1) - (_sage_const_2 *g+n-_sage_const_1 )*STrecur(psi2))*x
-  total /= (_sage_const_2 *g+n-_sage_const_1 )*(_sage_const_2 *g+n-_sage_const_2 )
+    psi2[-1] = d
+    total += ((2 * d + 3)*STrecur(psi1) - (2 * g + n - 1)*STrecur(psi2)) * x
+  total /= (2 * g + n - 1) * (2 * g + n - 2)
   return total
+
 
 @cached_function
 def good_generator_list(g,r,markings=(),moduli_type=MODULI_ST):
