@@ -859,6 +859,7 @@ class GeneralisedStratum(SageObject):
         return_list = []
         for ep in self.codim_one_common_undegenerations(s_enh_profile,o_enh_profile,amb_enh_profile):
             G = self.lookup_graph(*ep)
+            AGG = AdditiveGenerator(self,ep,None)
             # This is the "difference" between ep and amb_enh_profile:
             # i.e. the inserted level, i in paper notation
             squished_level = get_squished_level(ep,amb_enh_profile)
@@ -890,7 +891,7 @@ class GeneralisedStratum(SageObject):
                     "Possible edge %r ends at level %r, not (squished) level %r in graph %r!"\
                         % (e,inserted_level,squished_level + 1,G)
                 for D in self.explicit_edge_becomes_long(ep,e):
-                    AG = AdditiveGenerator(self,D,None)
+                    AGD = AdditiveGenerator(self,D,None)
                     # The coefficient consists of the bottom bic of the three-level graph
                     # "glued in" to obtain the long edge, i.e. all edges that end on
                     # inserted_level + 1 and start either at inserted_level (Delta') or
@@ -900,10 +901,12 @@ class GeneralisedStratum(SageObject):
                     H = self.lookup_graph(*D)
                     # Note: This is 1 if there are no edges connecting the levels
                     error_coeff = -QQ(lcm([H.LG.prong(ee) for ee in added_edges])) / QQ(ll)
-                    # add the automorphism factor: Aut(n+1 level graph)/Aut(n level graph)
-                    error_coeff *= QQ(len(H.automorphisms))/QQ(len(G.automorphisms))
+                    # add the stack factor: stackyness(n+1 level graph)/Aut(n level graph)
+                    error_coeff /= QQ(AGD.stack_factor*len(G.automorphisms))
+                    assert error_coeff == -AGG.stack_factor / AGD.stack_factor,\
+                        "%r %r %r" % (error_coeff, AGD.stack_factor, AGG.stack_factor)
                     # pull back to min_com:
-                    error_term.append(error_coeff * self.gen_pullback(AG,min_com,ep))
+                    error_term.append(error_coeff * self.gen_pullback(AGD,min_com,ep))
                 summand = psi_contr + sum(error_term)
                 if summand.psi_list:
                     first_deg = summand.psi_list[0][1].degree
@@ -2016,6 +2019,7 @@ class EmbeddedLevelGraph(object):
             return False
         return self.LG == other.LG and self.dmp == other.dmp and self.dlevels == other.dlevels
     
+    @cached_method
     def is_bic(self):
         return self.LG.is_bic()
 
@@ -3343,7 +3347,3 @@ class ELGTautClass (SageObject):
             ELGTautClass: coefficient * AdditiveGenerator at position i of self.
         """
         return ELGTautClass(self._X,[self._psi_list[i]],reduce=False)
-
-## TODO list:
-# * evaluate map (using admcycles for top psi powers)
-# * for M_{1,n}: intersect top guys with the formula for the stratum in M_1,n
