@@ -1,3 +1,10 @@
+from sage.rings.rational_field import QQ # pylint: disable=import-error
+from sage.arith.functions import lcm # pylint: disable=import-error
+from sage.arith.misc import gcd # pylint: disable=import-error
+
+from admcycles.diffstrata.levelstratum import GeneralisedStratum
+from admcycles.diffstrata.sig import Signature
+
 def exp_tests():
     """
     EXAMPLES ::
@@ -40,3 +47,64 @@ def meromorphic_tests():
         30
     """
     pass
+
+class BananaSuite(GeneralisedStratum):
+    def __init__(self,k):
+        self._k = k
+        self._X = GeneralisedStratum([Signature((k,1,-k-1))])
+    
+    def D(self,i,a=1):
+        if i == 1:
+            for b,B in enumerate(self._X.bics):
+                v = B.LG.verticesonlevel(0)[0]
+                if (B.LG.genus(v) == 0 and 
+                    len(B.LG.ordersonvertex(v)) == 3 and 
+                    a in B.LG.prongs.values()):
+                    assert -self._k-1 in B.LG.ordersonvertex(v),\
+                        "%r" % B
+                    return self._X.taut_from_graph((b,))
+        elif i == 2:
+            for b,B in enumerate(self._X.bics):
+                v = B.LG.verticesonlevel(0)[0]
+                if (B.LG.genus(v) == 1 and len(B.LG.ordersonvertex(v)) == 2):
+                    assert -self._k-1 in B.LG.ordersonvertex(v),\
+                        "%r" % B
+                    return self._X.taut_from_graph((b,))
+        elif i == 3:
+            for b,B in enumerate(self._X.bics):
+                v = B.LG.verticesonlevel(0)[0]
+                if (B.LG.genus(v) == 1 and len(B.LG.ordersonvertex(v)) == 1):
+                    return self._X.taut_from_graph((b,))
+        elif i == 4:
+            for b,B in enumerate(self._X.bics):
+                v = B.LG.verticesonlevel(-1)[0]
+                if (B.LG.genus(v) == 1 and len(B.LG.ordersonvertex(v)) == 2):
+                    return self._X.taut_from_graph((b,))
+        elif i == 5:
+            for b,B in enumerate(self._X.bics):
+                v = B.LG.verticesonlevel(0)[0]
+                if (B.LG.genus(v) == 0 and 
+                    len(B.LG.ordersonvertex(v)) == 4 and 
+                    a in B.LG.prongs.values()):
+                    assert -self._k-1 in B.LG.ordersonvertex(v),\
+                        "%r" % B
+                    return self._X.taut_from_graph((b,))
+        else:
+            return None
+    
+    def check(self):
+        # Check prop 11.1
+        def delta(k,a):
+            if a == k/2:
+                return QQ(1)/QQ(2)
+            else:
+                return 1
+        for a in range(1,self._k+1):
+            si = (self.D(1,a)**2).evaluate(quiet=True)
+            rhs = -QQ(delta(self._k+1,a)*self._k*gcd(a,self._k+1-a))/QQ(lcm(a,self._k+1-a))
+            print("D(1,%r)^2 = %r, RHS = %r" % (a,si,rhs))
+        for a in range(1,self._k):
+            si = (self.D(5,a)**2).evaluate(quiet=True)
+            rhs = -QQ(delta(self._k,a)*self._k*gcd(a,self._k-a))/QQ(lcm(a,self._k-a))
+            print("D(5,%r)^2 = %r, RHS = %r" % (a,si,rhs))
+
