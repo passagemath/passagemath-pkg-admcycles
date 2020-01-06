@@ -892,19 +892,22 @@ class GeneralisedStratum(SageObject):
                         % (e,inserted_level,squished_level + 1,G)
                 for D in self.explicit_edge_becomes_long(ep,e):
                     AGD = AdditiveGenerator(self,D,None)
-                    # The coefficient consists of the bottom bic of the three-level graph
-                    # "glued in" to obtain the long edge, i.e. all edges that end on
-                    # inserted_level + 1 and start either at inserted_level (Delta') or
-                    # at squished_level (became long here):
-                    added_edges = (self.explicit_edges_between_levels(D,inserted_level,inserted_level+1)
-                                    + self.explicit_edges_between_levels(D,squished_level,inserted_level+1))
-                    H = self.lookup_graph(*D)
-                    # Note: This is 1 if there are no edges connecting the levels
-                    error_coeff = -QQ(lcm([H.LG.prong(ee) for ee in added_edges])) / QQ(ll)
-                    # add the stack factor: stackyness(n+1 level graph)/Aut(n level graph)
-                    error_coeff /= QQ(AGD.stack_factor*len(G.automorphisms))
-                    assert error_coeff == -AGG.stack_factor / AGD.stack_factor,\
-                        "%r %r %r" % (error_coeff, AGD.stack_factor, AGG.stack_factor)
+                    ## NO! We want just the quotient of the stack factors!!
+                    # # The coefficient consists of the bottom bic of the three-level graph
+                    # # "glued in" to obtain the long edge, i.e. all edges that end on
+                    # # inserted_level + 1 and start either at inserted_level (Delta') or
+                    # # at squished_level (became long here):
+                    # added_edges = (self.explicit_edges_between_levels(D,inserted_level,inserted_level+1)
+                    #                 + self.explicit_edges_between_levels(D,squished_level,inserted_level+1))
+                    # H = self.lookup_graph(*D)
+                    # # Note: This is 1 if there are no edges connecting the levels
+                    # error_coeff = -QQ(lcm([H.LG.prong(ee) for ee in added_edges])) / QQ(ll)
+                    # # add the stack factor: stackyness(n+1 level graph)/Aut(n level graph)
+                    # error_coeff /= QQ(AGD.stack_factor*len(G.automorphisms))
+                    # END NO:
+                    error_coeff = -AGG.stack_factor / AGD.stack_factor
+                    # assert error_coeff == -AGG.stack_factor / AGD.stack_factor,\
+                    #     "%r %r %r" % (error_coeff, AGD.stack_factor, AGG.stack_factor)
                     # pull back to min_com:
                     error_term.append(error_coeff * self.gen_pullback(AGD,min_com,ep))
                 summand = psi_contr + sum(error_term)
