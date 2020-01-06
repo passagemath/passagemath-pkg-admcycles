@@ -14,3 +14,7 @@ from .admcycles import (reset_g_n,
         Hidentify, Biell, Hyperell, save_FZrels, load_FZrels, old_load_FZrels)
 
 from .double_ramification_cycle import (Hain_divisor, DR_cycle, DR_cycle_old, DRpoly)
+
+from .graph_sum import graph_sum
+
+from .stratarecursion import Strataclass
