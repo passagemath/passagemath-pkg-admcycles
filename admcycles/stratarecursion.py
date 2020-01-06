@@ -234,13 +234,30 @@ def Strataclass(g, k, mu, virt=False):
 
    TESTS::
 
-      sage: from admcycles import Hyperell
+      sage: from admcycles import Hyperell, Biell
       sage: from admcycles.stratarecursion import Strataclass
       sage: L=Strataclass(2,1,(3,-1)); L.is_zero()
       True
       sage: L=Strataclass(3,1,(5,-1)); L.is_zero() # doctest: +SKIP
       True
       sage: L=Strataclass(2,1,(2,)); (L-Hyperell(2,1)).is_zero()
+      True
+   
+   In g=2, the locus Hbar_2(2,2) decomposes into the codimension 1 set of Hbar_2(1,1) and the 
+   codimension 2 set of curves (C,p,q) with p,q Weierstrass points. The latter is equal to the cycle
+   Hyperell(2,2). We can obtain it by subtracting the virtual cycle for the partition (1,1) from the
+   virtual cycle for the partition (2,2)::
+   
+      sage: H1 = Strataclass(2, 2, (2, 2), virt = True)
+      sage: H2 = Strataclass(2, 1, (1, 1), virt = True)
+      sage: T = H1 - H2 - Hyperell(2, 2)
+      sage: T.is_zero()
+      True 
+   
+   In g=1, the locus Hbar_1(2,-2) is the locus of curves (E,p,q) with p-q being 2-torsion in E.
+   Equivalently, this is the locus of bielliptic curves with a pair of bielliptic conjugate points::
+   
+      sage: (Strataclass(1,1,(2,-2)) - Biell(1,0,1)).is_zero()
       True
    """
    n = len(mu)
@@ -255,7 +272,7 @@ def Strataclass(g, k, mu, virt=False):
    if k>1 and not meromorphic and not virt:
       # all entries divisible by k and nonnegative AND user wants a codim g-1 class
       # return the corresponding stratum of abelian differentials
-      return Strataclass(g,1,(floor(m/k) for m in mu))
+      return Strataclass(g,1,tuple((floor(m/k) for m in mu)))
 
    ordering_permutation = Word(mu).standard_permutation().inverse()
    ordering_dict={i+1:j for i,j in enumerate(ordering_permutation)}
