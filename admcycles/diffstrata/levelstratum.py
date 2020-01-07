@@ -904,6 +904,7 @@ class GeneralisedStratum(SageObject):
                     ## keep for debugging purposes:
                     added_edges = (self.explicit_edges_between_levels(D,inserted_level,inserted_level+1)
                                     + self.explicit_edges_between_levels(D,squished_level,inserted_level+1))
+                    pure_added_edges = self.explicit_edges_between_levels(D,inserted_level,inserted_level+1)
                     H = self.lookup_graph(*D)
                     # # Note: This is 1 if there are no edges connecting the levels
                     # error_coeff = -QQ(lcm([H.LG.prong(ee) for ee in added_edges])) / QQ(ll)
@@ -925,6 +926,8 @@ class GeneralisedStratum(SageObject):
                         error_coeff = -QQ(lcm([B.prong(ee) for ee in B.edges])) / QQ(ll)
                     elif ec == 'added_edges':
                         error_coeff = -QQ(lcm([H.LG.prong(ee) for ee in added_edges])) / QQ(ll)
+                    elif ec == 'pure_added_edges':
+                        error_coeff = -QQ(AGG.stack_factor) / QQ(AGD.stack_factor) * QQ(lcm([H.LG.prong(ee) for ee in pure_added_edges])) / QQ(ll)
                     # assert error_coeff == -AGG.stack_factor / AGD.stack_factor,\
                     #     "%r %r %r" % (error_coeff, AGD.stack_factor, AGG.stack_factor)
                     # pull back to min_com:

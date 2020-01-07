@@ -107,7 +107,7 @@ class BananaSuite(GeneralisedStratum):
             rhs = -QQ(delta(self._k+1,a)*self._k*gcd(a,self._k+1-a))/QQ(lcm(a,self._k+1-a))
             print("D(1,%r)^2 = %r, RHS = %r" % (a,si,rhs))
             print("Normal bundle:")
-            for ec_val in [None,'rat_auto','ge','delta_as_bic','added_edges']:
+            for ec_val in [None,'rat_auto','ge','delta_as_bic','added_edges','pure_added_edges']:
                 if ec_val is None:
                     print("error_coeff = quotient of stack factors: ",end='')
                 else:
@@ -119,7 +119,7 @@ class BananaSuite(GeneralisedStratum):
             rhs = -QQ(delta(self._k,a)*self._k*gcd(a,self._k-a))/QQ(lcm(a,self._k-a))
             print("D(5,%r)^2 = %r, RHS = %r" % (a,si,rhs))
             print("Normal bundle:")
-            for ec_val in [None,'rat_auto','ge','delta_as_bic','added_edges']:
+            for ec_val in [None,'rat_auto','ge','delta_as_bic','added_edges','pure_added_edges']:
                 if ec_val is None:
                     print("error_coeff = quotient of stack factors: ",end='')
                 else:
