@@ -37,7 +37,7 @@
 ## From the main file we use:
 from .admcycles import tautclass, decstratum, stgraph, psicl, kappacl, psiclass, kappaclass, trivgraph, Tautv_to_tautclass
 from .admcycles import converttoTautvect
-from .admcycles import chern_char_to_poly
+from .admcycles import chern_char_to_poly, chern_char_to_class
 #from .admcycles import *
 
 ##
@@ -75,15 +75,24 @@ n=_sage_const_3
 ## The main formula
 def generalized_hodge_chern(l,d,a,dmax=None,g=None,n=None):
   r"""
-  A divisor in the universal curve C_g,n up to pullbacks from M_g,n takes the form
+  Computes the Chern character of the derived pushforward of a line bundle \O(D) on
+  the universal curve C_{g,n} over the space Mbar_{g,n} of stable curves. 
   
-    D = l \tilde{K} + sum_{i\in P} d_i \sigma_i  +  \sum_{h,S} a_{h,S} C_{h,S}
+  A divisor D on C_{g,n} up to pullbacks from Mbar_{g,n} takes the form
+  
+    D = l \tilde{K} + sum_{i=1}^n d_i \sigma_i  +  \sum_{h,S} a_{h,S} C_{h,S}
     
-  for such a divisor this function computes the chern character 
+  where the numbers l, d_i and a_{h,S} are integers, \tilde{K} is the relative canonical 
+  class of the morphism C_{g,n} -> Mbar_{g,n}, \sigma_i is the image of the ith section 
+  and C_{h,S} is the boundary divisor of C_{g,n} where the moving point lies on a genus h 
+  component with markings given by the set S.
+  For such a divisor this function computes the Chern character 
   
     ch(R^\bullet \pi_* \O(D)) 
     
   up to codimension dmax using the formula given in [Pagani-Ricolfi-van Zelm].    
+  
+  NOTE: This formula assumes that the number n of marked points is at least 1. 
   
   INPUT:
     
@@ -135,31 +144,26 @@ def generalized_hodge_chern(l,d,a,dmax=None,g=None,n=None):
 
 def generalized_hodge_chern_single(t,l,d,a,g=None,n=None):
   r"""
-  A divisor in the universal curve C_g,n up to pullbacks from M_g,n takes the form
+  Computes the degree t part of the Chern character of the derived pushforward of a line 
+  bundle \O(D) on the universal curve C_{g,n} over the space Mbar_{g,n} of stable curves. 
   
-    D = l \tilde{K} + sum_{i\in P} d_i \sigma_i  +  \sum_{h,S} a_{h,S} C_{h,S}
+  A divisor D on C_{g,n} up to pullbacks from Mbar_{g,n} takes the form
+  
+    D = l \tilde{K} + sum_{i=1}^n d_i \sigma_i  +  \sum_{h,S} a_{h,S} C_{h,S}
     
-  for such a divisor this function computes degree t part of the chern character 
+  where the numbers l, d_i and a_{h,S} are integers, \tilde{K} is the relative canonical 
+  class of the morphism C_{g,n} -> Mbar_{g,n}, \sigma_i is the image of the ith section 
+  and C_{h,S} is the boundary divisor of C_{g,n} where the moving point lies on a genus h 
+  component with markings given by the set S.
+  For such a divisor this function computes the degree t part  
   
-    ch(R^\bullet \pi_* \O(D)) 
+    ch_t(R^\bullet \pi_* \O(D)) 
     
-  using the formula given in [Pagani-Ricolfi-van Zelm].    
+  of the Chern character of R^\bullet \pi_* \O(D) using the formula given in 
+  [Pagani-Ricolfi-van Zelm].    
   
-  INPUT:
+  NOTE: This formula assumes that the number n of marked points is at least 1. 
   
-  t : integer
-    desired degree of the chern  character 
-  l : integer
-    the coefcient in front of \tilde{K}
-  d : list 
-    vector of integers (d_1,...,d_n)
-  a : list
-    list of triples [h,S,a_{h,S}] where a_{h,S} is nonzero (and S is a subset of [1,...,n] ) 
-  g : interger
-    genus
-  n : integer
-    number of markings, for the formula to work we need at least one
-    
   EXAMPLES::
       
     sage: from admcycles import *
@@ -392,61 +396,6 @@ def generalized_hodge_chern_Sin(alpha,beta,p,a,g,n):
 
 
 
-def chern_char_to_class(t,char,g=None,n=None):
-  r"""
-  Turns a chern character into a chern class in the tautological ring of \M_{g,n} into a chern class.
-  
-  INPUT:
-  
-  t : integer
-    degree of the output chern class
-  char : tautclass
-    Chern character represented as a tautological class
-    
-  EXAMPLES::
-  Note that the output of generalized_hodge_chern takes the form of a chern character
-    
-    
-    sage: from admcycles import *
-    sage: from admcycles.GRRcomp import *
-    sage: g=2;n=2;l=0;d=[1,-1];a=[[1,[1],-1]]
-    sage: chern_char_to_class(1,generalized_hodge_chern(l,d,a,1,g,n))
-    Graph :      [2] [[1, 2]] []
-    Polynomial : 1/12*(kappa_1^1 )_0 
-    <BLANKLINE>
-    Graph :      [2] [[1, 2]] []
-    Polynomial : (-13/12)*psi_1^1 
-    <BLANKLINE>
-    Graph :      [2] [[1, 2]] []
-    Polynomial : (-1/12)*psi_2^1 
-    <BLANKLINE> 
-    Graph :      [0, 2] [[1, 2, 4], [5]] [(4, 5)]
-    Polynomial : 1/12*
-    <BLANKLINE>
-    Graph :      [1, 1] [[4], [1, 2, 5]] [(4, 5)]
-    Polynomial : 1/12*
-    <BLANKLINE>
-    Graph :      [1, 1] [[2, 4], [1, 5]] [(4, 5)]
-    Polynomial : 13/12*
-    <BLANKLINE>
-    Graph :      [1] [[4, 5, 1, 2]] [(4, 5)]
-    Polynomial : 1/24*
-
-
-  """ 
-  if g==None:
-    g=globals()['g']
-  if n==None:
-    n=globals()['n']
-    
-  arg = [(-_sage_const_1)**(s-_sage_const_1)*factorial(s-_sage_const_1)*simple(char,s) for s in range(_sage_const_1,t+_sage_const_1)]
-  exp = sum(multinomial(Partition(s).to_exp())/factorial(len(s))*prod(arg[k-1] for k in s) for s in Partitions(t).list())
-  return simple(exp,t)
-## the degree t part of the exponential function
-## we sum over the partitions of degree element to give a degree t element
-## The length of a partition is the power in the exponent we are looking at
-## Then we need to see the number of ways to devide the degrees over the x's to get the right thing.
-
 
 ## test
 #for t in range(1,5):
@@ -647,7 +596,9 @@ def DR_phi1(g,d):
   n=len(d)
   a=twist_div_to_zero(_sage_const_0,d,g,n)
   def chclass(m):
-    return generalized_hodge_chern_single(m,_sage_const_0,d,a,g,n)  
+    temp = generalized_hodge_chern_single(m,_sage_const_0,d,a,g,n)  
+    temp.simplify()
+    return temp
   
   chpoly = chern_char_to_poly(chclass,g,g,n)
   chpoly.simplify(g,n,g)
