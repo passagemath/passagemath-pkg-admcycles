@@ -1,3 +1,6 @@
+from __future__ import print_function
+from __future__ import print_function
+
 from sage.rings.rational_field import QQ # pylint: disable=import-error
 from sage.arith.functions import lcm # pylint: disable=import-error
 from sage.arith.misc import gcd # pylint: disable=import-error
@@ -103,8 +106,24 @@ class BananaSuite(GeneralisedStratum):
             si = (self.D(1,a)**2).evaluate(quiet=True)
             rhs = -QQ(delta(self._k+1,a)*self._k*gcd(a,self._k+1-a))/QQ(lcm(a,self._k+1-a))
             print("D(1,%r)^2 = %r, RHS = %r" % (a,si,rhs))
+            print("Normal bundle:")
+            for ec_val in [None,'rat_auto','ge','delta_as_bic','added_edges']:
+                if ec_val is None:
+                    print("error_coeff = quotient of stack factors: ",end='')
+                else:
+                    print(ec_val,end=' ')
+                # ep = self.D(1,a).psi_list[0][1].enh_profile
+                print(self._X.intersection(self.D(1,a),self.D(1,a),cnb_ec=ec_val).evaluate(quiet=True))
         for a in range(1,self._k):
             si = (self.D(5,a)**2).evaluate(quiet=True)
             rhs = -QQ(delta(self._k,a)*self._k*gcd(a,self._k-a))/QQ(lcm(a,self._k-a))
             print("D(5,%r)^2 = %r, RHS = %r" % (a,si,rhs))
+            print("Normal bundle:")
+            for ec_val in [None,'rat_auto','ge','delta_as_bic','added_edges']:
+                if ec_val is None:
+                    print("error_coeff = quotient of stack factors: ",end='')
+                else:
+                    print(ec_val,end=' ')
+                # ep = self.D(5,a).psi_list[0][1].enh_profile
+                print(self._X.intersection(self.D(5,a),self.D(5,a),cnb_ec=ec_val).evaluate(quiet=True))
 

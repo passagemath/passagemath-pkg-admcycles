@@ -738,7 +738,7 @@ class GeneralisedStratum(SageObject):
         return return_list
     
     # Excess intersection of two additive generators in an ambient graph
-    def intersection(self,s_taut_class,o_taut_class,amb_enh_profile=None):
+    def intersection(self,s_taut_class,o_taut_class,amb_enh_profile=None,cnb_ec=None):
         """
         Excess intersection of two tautological classes in Chow of ambient_enh_profile.
         
@@ -747,7 +747,9 @@ class GeneralisedStratum(SageObject):
             o_taut_class (ELGTautClass): tautological class
             amb_enh_profile (tuple, optional): enhanced profile of ambient graph. 
                     Defaults to None.
-        
+
+            For debugging: cnb_ec flag to choose error_coeff... (passed along for cnb...)
+
         Raises:
             RuntimeError: raised if any summand of any tautological class is not on
                     a degeneration of ambient_enh_profile.
@@ -790,7 +792,7 @@ class GeneralisedStratum(SageObject):
                 degenerations = self.common_degenerations(s_enh_profile,o_enh_profile)
                 if not degenerations:
                     continue
-                NB = self.cnb(s_enh_profile,o_enh_profile,amb_enh_profile)
+                NB = self.cnb(s_enh_profile,o_enh_profile,amb_enh_profile,cnb_ec)
                 if NB == 1:
                     # the pullback of an additive generator is a taut class
                     # where all classes live on the same graph and all coefficients
@@ -807,12 +809,12 @@ class GeneralisedStratum(SageObject):
                                     self.intersection(
                                             s_add_gen.pull_back(L),
                                             o_add_gen.pull_back(L),
-                                            L),
+                                            L,cnb_ec),
                                     sum(
-                                        [c*self.gen_pullback(AG,L,self.minimal_common_undegeneration(s_enh_profile,o_enh_profile))
+                                        [c*self.gen_pullback(AG,L,self.minimal_common_undegeneration(s_enh_profile,o_enh_profile),cnb_ec)
                                             for c, AG in NB.psi_list]
                                     ),
-                                    L)
+                                    L,cnb_ec)
                                                 for L in degenerations]
                     return_list.append(sum([new_coeff * tcls for tcls in summands]))
         return_value = sum(return_list)
@@ -824,7 +826,7 @@ class GeneralisedStratum(SageObject):
     # This is an element of CH^s(ambient) where s is the cardinality of the intersection of profiles
     # or equivalently in CH^(c+s)(B) where c is the codimension of ambient.
     @cached_method
-    def cnb(self,s_enh_profile,o_enh_profile,amb_enh_profile=None):
+    def cnb(self,s_enh_profile,o_enh_profile,amb_enh_profile=None,ec=None):
         """
         Common Normal bundle of two graphs in an ambient graph.
         
@@ -832,6 +834,8 @@ class GeneralisedStratum(SageObject):
             s_enh_profile (tuple): enhanced profile
             o_enh_profile (tuple): enhanced profile
             amb_enh_profile (tuple, optional): enhanced profile. Defaults to None.
+
+            For debugging: ec flag to choose error_coeff...
         
         Raises:
             RuntimeError: Raised if s_enh_profile or o_enh_profile do not degenerate 
@@ -876,8 +880,8 @@ class GeneralisedStratum(SageObject):
                 _psi_top = AdditiveGenerator(self,ep,{e[0]:1})
                 _psi_bot = AdditiveGenerator(self,ep,{e[1]:1})
                 # pull back to min_com:
-                psi_top = self.gen_pullback(_psi_top,min_com,ep)
-                psi_bot = self.gen_pullback(_psi_bot,min_com,ep)
+                psi_top = self.gen_pullback(_psi_top,min_com,ep,ec)
+                psi_bot = self.gen_pullback(_psi_bot,min_com,ep,ec)
                 # l_Lambda (in paper notation):
                 ll = lcm([G.LG.prong(ee) for ee in possible_edges])
                 coeff = - QQ(G.LG.prong(e)) / QQ(ll)
@@ -897,19 +901,34 @@ class GeneralisedStratum(SageObject):
                     # # "glued in" to obtain the long edge, i.e. all edges that end on
                     # # inserted_level + 1 and start either at inserted_level (Delta') or
                     # # at squished_level (became long here):
-                    # added_edges = (self.explicit_edges_between_levels(D,inserted_level,inserted_level+1)
-                    #                 + self.explicit_edges_between_levels(D,squished_level,inserted_level+1))
-                    # H = self.lookup_graph(*D)
+                    ## keep for debugging purposes:
+                    added_edges = (self.explicit_edges_between_levels(D,inserted_level,inserted_level+1)
+                                    + self.explicit_edges_between_levels(D,squished_level,inserted_level+1))
+                    H = self.lookup_graph(*D)
                     # # Note: This is 1 if there are no edges connecting the levels
                     # error_coeff = -QQ(lcm([H.LG.prong(ee) for ee in added_edges])) / QQ(ll)
                     # # add the stack factor: stackyness(n+1 level graph)/Aut(n level graph)
                     # error_coeff /= QQ(AGD.stack_factor*len(G.automorphisms))
                     # END NO:
-                    error_coeff = -AGG.stack_factor / AGD.stack_factor
+                    ## For debugging, we introduce the flag ec to choose various error_coeffs:
+                    if ec is None:
+                        error_coeff = -QQ(AGG.stack_factor) / QQ(AGD.stack_factor)
+                    elif ec == 'rat_auto':
+                        error_coeff = -QQ(len(H.automorphisms)) / QQ(len(G.automorphisms))
+                    elif ec == 'ge':
+                        error_coeff = -QQ(AGG.stack_factor) / QQ(AGD.stack_factor) * QQ(len(G.automorphisms)) / QQ(len(H.automorphisms))
+                    elif ec == 'delta_as_bic':
+                        bic_index_set = list(set(D[0]) - set(ep[0]))
+                        assert len(bic_index_set) == 1, "Codim 1??? %r %r" % (D,ep)
+                        bic_index = bic_index_set[0]
+                        B = self.bics[bic_index].LG
+                        error_coeff = -QQ(lcm([B.prong(ee) for ee in B.edges])) / QQ(ll)
+                    elif ec == 'added_edges':
+                        error_coeff = -QQ(lcm([H.LG.prong(ee) for ee in added_edges])) / QQ(ll)
                     # assert error_coeff == -AGG.stack_factor / AGD.stack_factor,\
                     #     "%r %r %r" % (error_coeff, AGD.stack_factor, AGG.stack_factor)
                     # pull back to min_com:
-                    error_term.append(error_coeff * self.gen_pullback(AGD,min_com,ep))
+                    error_term.append(error_coeff * self.gen_pullback(AGD,min_com,ep,ec))
                 summand = psi_contr + sum(error_term)
                 if summand.psi_list:
                     first_deg = summand.psi_list[0][1].degree
@@ -923,7 +942,7 @@ class GeneralisedStratum(SageObject):
         return NBprod
 
     @cached_method
-    def gen_pullback(self,add_gen,o_enh_profile,amb_enh_profile=None):
+    def gen_pullback(self,add_gen,o_enh_profile,amb_enh_profile=None,cnb_ec=None):
         """
         Generalised pullback of additive generator to o_enh_profile in amb_enh_profile.
         
@@ -931,7 +950,9 @@ class GeneralisedStratum(SageObject):
             add_gen (AdditiveGenerator): additive generator on a degeneration os amb_enh_profile.
             o_enh_profile (tuple): enhanced profile (degeneration of amb_enh_profile)
             amb_enh_profile (tuple, optional): enhanced profile. Defaults to None.
-        
+
+            For debugging: cnb_ec flag to choose error_coeff... (passed along for cnb...)
+
         Raises:
             RuntimeError: If one of the above is not actually a degeneration of amb_enh_profile.
         
@@ -950,7 +971,7 @@ class GeneralisedStratum(SageObject):
         # if there are no common degenerations, pullback is 0
         if not degenerations:
             return self.ZERO
-        NB = self.cnb(s_enh_profile,o_enh_profile,amb_enh_profile)
+        NB = self.cnb(s_enh_profile,o_enh_profile,amb_enh_profile,cnb_ec)
         # stop condition
         if NB == 0 or NB == self.ZERO:
             return 0
@@ -962,11 +983,11 @@ class GeneralisedStratum(SageObject):
                 return_list.append(
                     self.intersection(
                         sum(
-                            [c*self.gen_pullback(AG,L,self.minimal_common_undegeneration(s_enh_profile,o_enh_profile))
+                            [c*self.gen_pullback(AG,L,self.minimal_common_undegeneration(s_enh_profile,o_enh_profile),cnb_ec)
                                 for c, AG in NB.psi_list]
                         ),
                         add_gen.pull_back(L),
-                        L
+                        L,cnb_ec
                     )
                 )
         return_value = sum(return_list)
