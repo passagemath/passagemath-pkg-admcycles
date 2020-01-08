@@ -1,4 +1,3 @@
-from copy import deepcopy, copy
 from collections import defaultdict
 
 from sage.misc.misc_c import prod
@@ -76,7 +75,10 @@ class StableGraph(object):
         ...
         ValueError: the edge (2, 3) uses invalid legs
     """
-    def __init__(self, genera, legs, edges, check=True):
+    __slots__ = ['_genera', '_legs', '_edges', '_maxleg', '_mutable',
+            '_graph_cache', '_canonical_label_cache']
+
+    def __init__(self, genera, legs, edges, mutable=False, check=True):
         """
         INPUT:
 
@@ -86,6 +88,12 @@ class StableGraph(object):
           attached to vertex i.
 
         - ``edges`` -- (list) List of edges of the graph. Each edge is a 2-tuple of legs.
+
+        - ``mutable`` - (boolean, default to ``False``) whether this stable graph
+          should be mutable
+
+        - ``check`` - (boolean, default to ``True``) whether some additional sanity
+          checks are performed on input
         """
         if check:
             if not isinstance(genera, list) or \
@@ -115,13 +123,69 @@ class StableGraph(object):
                 if mlegs.get(e[0], 0) != 1 or mlegs.get(e[1], 0) != 1:
                     raise ValueError("the edge {} uses invalid legs".format(e))
 
-        self.genera = genera
-        self.legs = legs
-        self.edges = edges
-        self.maxleg = max([max(j+[0]) for j in self.legs]) #highest leg-label that occurs
+        self._genera = genera
+        self._legs = legs
+        self._edges = edges
+        self._maxleg = max([max(j+[0]) for j in self._legs]) #highest leg-label that occurs
+        self._mutable = bool(mutable)
+        self._graph_cache = None
+        self._canonical_label_cache = None
+
+    def set_immutable(self):
+        r"""
+        Set this graph immutable.
+        """
+        self._mutable = False
+
+    def is_mutable(self):
+        r"""
+        Return whether this graph is mutable.
+        """
+        return self._mutable
+
+    def copy(self, mutable=True):
+        r"""
+        Return a copy of this graph.
+
+        INPUT:
+
+        - ``mutable`` - (boolean, default ``True``) whether the returned graph must
+          be immutable
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+            sage: G = StableGraph([3,5], [[1,3,5],[2]], [(1,2),(3,5)])
+            sage: H = G.copy()
+            sage: H == G
+            True
+            sage: H.is_mutable()
+            True
+            sage: H is G
+            False
+
+            sage: G.copy(mutable=False) is G
+            True
+        """
+        if not self.is_mutable() and not mutable:
+            # avoid copy when immutability holds for both
+            return self
+        G = StableGraph.__new__(StableGraph)
+        G._genera = self._genera[:]
+        G._legs = [x[:] for x in self._legs]
+        G._edges = [x[:] for x in self._edges]
+        G._maxleg = self._maxleg
+        G._mutable = mutable
+        if not mutable:
+            G._graph_cache = self._graph_cache
+            G._canonical_label_cache = self._canonical_label_cache
+        else:
+            G._graph_cache = None
+            G._canonical_label_cache = None
+        return G
 
     def __repr__(self):
-        return repr(self.genera)+ ' ' + repr(self.legs) + ' ' + repr(self.edges)
+        return repr(self._genera)+ ' ' + repr(self._legs) + ' ' + repr(self._edges)
 
     def __eq__(self, other):
         r"""
@@ -140,14 +204,17 @@ class StableGraph(object):
         """
         if type(self) is not type(other):
             return False
-        return self.genera == other.genera and \
-               self.legs == other.legs and \
-               self.edges == other.edges
+        return self._genera == other._genera and \
+               self._legs == other._legs and \
+               self._edges == other._edges
 
     def __ne__(self, other):
         return not (self == other)
 
     def _graph(self):
+        if not self._mutable and self._graph_cache is not None:
+            return self._graph_cache
+
         # TODO: it should be much faster to build this graph...
         from collections import defaultdict
 
@@ -155,8 +222,8 @@ class StableGraph(object):
 
         # the multiplicity of edges is stored as integral labels
         # on the graph
-        G = Graph(len(self.genera), loops=True, multiedges=False, weighted=True)
-        for li,lj in self.edges:
+        G = Graph(len(self._genera), loops=True, multiedges=False, weighted=True)
+        for li,lj in self._edges:
             i = self.vertex(li)
             j = self.vertex(lj)
             if G.has_edge(i, j):
@@ -170,7 +237,7 @@ class StableGraph(object):
                 legs[j,i].append((lj,li))
 
         vertex_partition = defaultdict(list)
-        for i, (g,l) in enumerate(zip(self.genera, self.legs)):
+        for i, (g,l) in enumerate(zip(self._genera, self._legs)):
             l = list(self.list_markings(i))
             l.sort()
             inv = (g,) + tuple(l)
@@ -179,9 +246,14 @@ class StableGraph(object):
         vertex_data = sorted(vertex_partition)
         partition = [vertex_partition[k] for k in vertex_data]
 
-        return G, vertex_data, dict(legs), partition
+        output = (G, vertex_data, dict(legs), partition)
+        if not self._mutable:
+            self._graph_cache = output
+        return output
 
     def _canonical_label(self):
+        if not self._mutable and self._canonical_label_cache is not None:
+            return self._canonical_label_cache
         G, _, _, partition = self._graph()
 
         # NOTE: we explicitely set algorithm='sage' since bliss got confused
@@ -192,7 +264,10 @@ class StableGraph(object):
                                    certificate=True,
                                    algorithm='sage')
 
-        return (H, phi)
+        output = (H, phi)
+        if not self._mutable:
+            self._canonical_label_cache = output
+        return output
 
     # TODO: to keep consistancy with reorder_vertices and rename_legs, should
     # we do the relabeling inplace?
@@ -212,15 +287,15 @@ class StableGraph(object):
             sage: G.relabel({0:1, 1:0}, {1:3, 2:5, 3:7, 4:9, 5:15})
             [5, 3] [[5], [3, 7, 15, 9]] [(3, 5), (7, 15)]
         """
-        m = len(self.genera)
+        m = len(self._genera)
         genera = [None] * m
         legs = [None] * m
-        for i,(g,l) in enumerate(zip(self.genera, self.legs)):
+        for i,(g,l) in enumerate(zip(self._genera, self._legs)):
             j = vm[i] # new label
             genera[j] = g
             legs[j] = [lm[k] for k in l]
 
-        edges = [(lm[i], lm[j]) for i,j in self.edges]
+        edges = [(lm[i], lm[j]) for i,j in self._edges]
 
         return StableGraph(genera, legs, edges)
 
@@ -322,7 +397,7 @@ class StableGraph(object):
 
         if certificate:
             ophi_inv = {j: i for i,j in ophi.items()}
-            vertex_map = {i: ophi_inv[sphi[i]] for i in range(len(self.genera))}
+            vertex_map = {i: ophi_inv[sphi[i]] for i in range(len(self._genera))}
 
             legs_map = {}
             # legs that are not part of edges are untouched
@@ -432,10 +507,10 @@ class StableGraph(object):
             ()
         """
         if A is None:
-            A = SymmetricGroup(list(range(len(self.genera))))
-        if len(self.genera) == 1:
+            A = SymmetricGroup(list(range(len(self._genera))))
+        if len(self._genera) == 1:
             return A('')
-        p = [self.vertex(g(self.legs[u][0])) for u in range(len(self.genera))]
+        p = [self.vertex(g(self._legs[u][0])) for u in range(len(self._genera))]
         return A(p, check=check)
 
     def vertex_automorphism_lift(self, g, A=None, check=True):
@@ -467,7 +542,7 @@ class StableGraph(object):
             sage: G.vertex_automorphism_lift(Averts('(0,1,2,3)'))
             (1,3,5,7)(2,4,6,8)(9,11,13,15)(10,12,14,16)
         """
-        p = sorted(sum(self.legs, []))
+        p = sorted(sum(self._legs, []))
         if A is None:
             A = SymmetricGroup(p)
         leg_pos = {j:i for i,j in enumerate(p)}
@@ -512,7 +587,7 @@ class StableGraph(object):
             sage: G.leg_automorphism_group_vertex_stabilizer()
             Subgroup generated by [(1,2)(3,4)] of (Symmetric group of order 4! as a permutation group)
         """
-        legs = sorted(sum(self.legs, []))
+        legs = sorted(sum(self._legs, []))
         leg_pos = {j:i for i,j in enumerate(legs)}
 
         G, _, edge_to_legs, partition = self._graph()
@@ -575,7 +650,7 @@ class StableGraph(object):
             sage: G.leg_automorphism_group(canonicalize=False)
             Subgroup generated by [(1,6)(2,5)(3,4)(9,11)(10,12), (1,2)(3,6)(4,5)(7,9)(8,10), (11,12), (9,10), (7,8)] of (Symmetric group of order 12! as a permutation group)
         """
-        legs = sorted(sum(self.legs, []))
+        legs = sorted(sum(self._legs, []))
         leg_pos = {j:i for i,j in enumerate(legs)}
 
         G, _, edge_to_legs, partition = self._graph()
@@ -644,7 +719,7 @@ class StableGraph(object):
             sage: G.g()
             4
         """
-        return sum(self.genera) + len(self.edges) - len(self.genera) + ZZ.one()
+        return sum(self._genera) + len(self._edges) - len(self._genera) + ZZ.one()
 
     def n(self):
         r"""
@@ -658,8 +733,41 @@ class StableGraph(object):
         """
         return len(self.list_markings())
 
-    def numvert(self):
-        return len(self.genera)
+    def genera(self, i=None, copy=True):
+        if i is None:
+            return self._genera[:] if copy else self._genera
+        else:
+            return self._genera[i]
+
+    def edges(self, copy=True):
+        return self._edges[:] if copy else self._edges
+
+    def num_verts(self):
+        return len(self._genera)
+
+    def legs(self, v=None, copy=True):
+        if v is None:
+            return [l[:] for l in self._legs] if copy else self._legs
+        else:
+            return self._legs[v][:] if copy else self._legs[v]
+
+    # TODO: deprecate
+    numvert = num_verts
+
+    def num_edges(self):
+        r"""
+        Return the number of edges.
+        """
+        return len(self._edges)
+
+    def num_legs(self, i=None):
+        r"""
+        Return the number of legs.
+        """
+        if i is None:
+            return sum(len(l) for l in self._legs)
+        else:
+            return len(self._legs[i])
 
     def _graph_(self):
         r"""
@@ -679,7 +787,7 @@ class StableGraph(object):
             [(1, 2), 0, 1, (3, 5), ('L', 7)]
         """
         G = Graph(multiedges=True)
-        for i, j in  self.edges:
+        for i, j in  self._edges:
             G.add_vertex((i, j))
             G.add_edge((i, j), self.vertex(i))
             G.add_edge((i, j), self.vertex(j))
@@ -701,8 +809,8 @@ class StableGraph(object):
             (10, 13, 23)
         """
         if v is None:
-            return sum([self.dim(v) for v in range(len(self.genera))])
-        return 3 * self.genera[v] - 3 + len(self.legs[v])
+            return sum([self.dim(v) for v in range(len(self._genera))])
+        return 3 * self._genera[v] - 3 + len(self._legs[v])
 
     # TODO: deprecate and remove
     def invariant(self):
@@ -724,24 +832,26 @@ class StableGraph(object):
             sage: Gr.invariant()
             ((3, 4, (7,)), (5, 1, ()))
         """
-        return tuple(sorted([(self.genera[v], len(self.legs[v]), tuple(sorted(self.list_markings(v)))) for v in range(len(self.genera))]))
+        return tuple(sorted([(self._genera[v], len(self._legs[v]), tuple(sorted(self.list_markings(v)))) for v in range(len(self._genera))]))
 
     def tidy_up(self):
         r"""
         Makes sure edges are in correct form and markings, maxleg is fine
         """
-        for e in range(len(self.edges)):
-            if self.edges[e][0] > self.edges[e][1]:
-                self.edges[e] = (self.edges[e][1],self.edges[e][0])
+        if not self._mutable:
+            raise ValueError("the graph is immutable; use a copy instead")
+        for e in range(len(self._edges)):
+            if self._edges[e][0] > self._edges[e][1]:
+                self._edges[e] = (self._edges[e][1],self._edges[e][0])
         #TODO: sorting edges ascendingly
-        self.maxleg = max([max(j+[0]) for j in self.legs])
+        self._maxleg = max([max(j+[0]) for j in self._legs])
 
     def vertex(self, l):
         r"""
         Return vertex number of leg l
         """
-        for v in range(len(self.legs)):
-            if l in self.legs[v]:
+        for v in range(len(self._legs)):
+            if l in self._legs[v]:
                 return v
         return - ZZ.one() #self does not have leg l
 
@@ -760,10 +870,10 @@ class StableGraph(object):
             (3, 7, 4)
         """
         if v is None:
-            return tuple([j for v in range(len(self.genera))
+            return tuple([j for v in range(len(self._genera))
                           for j in self.list_markings(v)])
-        s = set(self.legs[v])
-        for e in self.edges:
+        s = set(self._legs[v])
+        for e in self._edges:
             s -= set(e)
         return tuple(s)
 
@@ -779,7 +889,7 @@ class StableGraph(object):
             sage: gam.leglist()
             [1, 3, 7, 2, 4]
         """
-        return [j for leg in self.legs for j in leg]
+        return [j for leg in self._legs for j in leg]
 
     def halfedges(self):
         r"""
@@ -793,7 +903,7 @@ class StableGraph(object):
             sage: gam.halfedges()
             (1, 2)
         """
-        return tuple(j for ed in self.edges for j in ed)
+        return tuple(j for ed in self._edges for j in ed)
 
     def edges_between(self, i, j):
         r"""
@@ -810,16 +920,18 @@ class StableGraph(object):
             []
         """
         if i == j:
-            return [e for e in self.edges if (e[0] in self.legs[i] and e[1] in self.legs[j] ) ]
+            return [e for e in self._edges if (e[0] in self._legs[i] and e[1] in self._legs[j] ) ]
         else:
-            return [e for e in self.edges if (e[0] in self.legs[i] and e[1] in self.legs[j] ) ]+ [(e[1],e[0]) for e in self.edges if (e[0] in self.legs[j] and e[1] in self.legs[i] ) ]
+            return [e for e in self._edges if (e[0] in self._legs[i] and e[1] in self._legs[j] ) ]+ [(e[1],e[0]) for e in self._edges if (e[0] in self._legs[j] and e[1] in self._legs[i] ) ]
 
     def forget_markings(self, markings):
         r"""
         Erase all legs in the list markings, do not check if this gives well-defined graph
         """
+        if not self._mutable:
+            raise ValueError("the graph is not mutable; use a copy instead")
         for m in markings:
-            self.legs[self.vertex(m)].remove(m)
+            self._legs[self.vertex(m)].remove(m)
         return self
 
     def leginversion(self, l):
@@ -834,7 +946,7 @@ class StableGraph(object):
             sage: gam.leginversion(1)
             2
         """
-        for a, b in self.edges:
+        for a, b in self._edges:
             if a == l:
                 return b
             if b == l:
@@ -857,45 +969,53 @@ class StableGraph(object):
 
             sage: from admcycles import StableGraph
 
-            sage: gam = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)])
+            sage: gam = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)], mutable=True)
             sage: gam.stabilize()
             ({0: 0, 1: 1}, {}, {})
 
-            sage: g = StableGraph([0,0,0], [[1,5,6],[2,3],[4,7,8]], [(1,2),(3,4),(5,6),(7,8)])
+            sage: gam = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)])
+            sage: gam.stabilize()
+            Traceback (most recent call last):
+            ...
+            ValueError: the graph is not mutable; use a copy instead
+
+            sage: g = StableGraph([0,0,0], [[1,5,6],[2,3],[4,7,8]], [(1,2),(3,4),(5,6),(7,8)], mutable=True)
             sage: g.stabilize()
             ({0: 0, 1: 2}, {}, {2: 4, 3: 1})
-            sage: h = StableGraph([0, 0, 0], [[1], [2,3], [4]], [(1,2), (3,4)])
+            sage: h = StableGraph([0, 0, 0], [[1], [2,3], [4]], [(1,2), (3,4)], mutable=True)
             sage: h.stabilize()
             ({0: 2}, {}, {})
         """
+        if not self._mutable:
+            raise ValueError("the graph is not mutable; use a copy instead")
         markings = self.list_markings()
         stable = False
-        verteximages = list(range(len(self.genera)))
+        verteximages = list(range(len(self._genera)))
         dicl = {}
         dich = {}
         while not stable:
-            numvert = len(self.genera)
+            numvert = len(self._genera)
             count = 0
             stable = True
             while count < numvert:
-                if self.genera[count] == 0 and len(self.legs[count]) == 1:
+                if self._genera[count] == 0 and len(self._legs[count]) == 1:
                     stable = False
-                    e0 = self.legs[count][0]
+                    e0 = self._legs[count][0]
                     e1 = self.leginversion(e0)
                     v1 = self.vertex(e1)
-                    self.genera.pop(count)
+                    self._genera.pop(count)
                     verteximages.pop(count)
                     numvert -= 1
-                    self.legs[v1].remove(e1)
-                    self.legs.pop(count)
+                    self._legs[v1].remove(e1)
+                    self._legs.pop(count)
                     try:
-                        self.edges.remove((e0,e1))
+                        self._edges.remove((e0,e1))
                     except:
-                        self.edges.remove((e1,e0))
-                elif self.genera[count] == 0 and len(self.legs[count]) == 2:
+                        self._edges.remove((e1,e0))
+                elif self._genera[count] == 0 and len(self._legs[count]) == 2:
                     stable = False
-                    e0 = self.legs[count][0]
-                    e1 = self.legs[count][1]
+                    e0 = self._legs[count][0]
+                    e1 = self._legs[count][1]
 
                     if e1 in markings:
                         swap = e0
@@ -904,32 +1024,32 @@ class StableGraph(object):
 
                     e1prime = self.leginversion(e1)
                     v1 = self.vertex(e1prime)
-                    self.genera.pop(count)
+                    self._genera.pop(count)
                     verteximages.pop(count)
                     numvert -= 1
 
                     if e0 in markings:
                         dicl[e0] = e1prime
-                        self.legs[v1].remove(e1prime)
-                        self.legs[v1].append(e0)
-                        self.legs.pop(count)
+                        self._legs[v1].remove(e1prime)
+                        self._legs[v1].append(e0)
+                        self._legs.pop(count)
                         try:
-                            self.edges.remove((e1,e1prime))
+                            self._edges.remove((e1,e1prime))
                         except:
-                            self.edges.remove((e1prime,e1))
+                            self._edges.remove((e1prime,e1))
                     else:
                         e0prime = self.leginversion(e0)
                         v0 = self.vertex(e0prime)
-                        self.legs.pop(count)
+                        self._legs.pop(count)
                         try:
-                            self.edges.remove((e0,e0prime))
+                            self._edges.remove((e0,e0prime))
                         except:
-                            self.edges.remove((e0prime,e0))
+                            self._edges.remove((e0prime,e0))
                         try:
-                            self.edges.remove((e1,e1prime))
+                            self._edges.remove((e1,e1prime))
                         except:
-                            self.edges.remove((e1prime,e1))
-                        self.edges.append((e0prime,e1prime))
+                            self._edges.remove((e1prime,e1))
+                        self._edges.append((e0prime,e1prime))
 
                         #update dich
                         dich[e0] = e1prime
@@ -966,30 +1086,37 @@ class StableGraph(object):
              [3, 2, 3] [[1, 3, 7], [2, 8], [4, 9]] [(1, 2), (8, 9)],
              [3, 2, 3] [[1, 3, 7], [4, 8], [2, 9]] [(1, 2), (8, 9)],
              [3, 2, 3] [[1, 3, 7], [2, 4, 8], [9]] [(1, 2), (8, 9)]]
+
+        All these graphs are immutable::
+
+            sage: any(g.is_mutable() for g in gam.degenerations(1))
+            False
         """
         if v is None:
-            return [j for v in range(len(self.genera))
+            return [j for v in range(len(self._genera))
                     for j in self.degenerations(v)]
         delist=[] # list of degenerated graphs
 
-        g=self.genera[v]
-        l=len(self.legs[v])
+        g=self._genera[v]
+        l=len(self._legs[v])
 
         # for positive genus: add loop to v and decrease genus
         if g > 0:
-            G=deepcopy(self)
+            G = self.copy()
             G.degenerate_nonsep(v)
+            G.set_immutable()
             delist.append(G)
 
         # now all graphs with separating edge : separate in (g1,M) and (g-g1,legs[v]-M), take note of symmetry and stability
         for g1 in range(floor(g/2)+1):
-            for M in Subsets(set(self.legs[v])):
+            for M in Subsets(set(self._legs[v])):
                 if (g1 == 0  and len(M) < 2) or \
                    (g == g1 and l-len(M) < 2) or \
-                   (2*g1 == g and l > 0 and (not self.legs[v][0] in M)):
+                   (2*g1 == g and l > 0 and (not self._legs[v][0] in M)):
                     continue
-                G = deepcopy(self)
+                G = self.copy()
                 G.degenerate_sep(v,g1,M)
+                G.set_immutable()
                 delist.append(G)
         return delist
 
@@ -997,7 +1124,7 @@ class StableGraph(object):
         r"""
         Create two new leg-indices that can be used to create an edge
 
-        This modifies ``self.maxleg``.
+        This modifies ``self._maxleg``.
 
         EXAMPLES::
 
@@ -1007,8 +1134,8 @@ class StableGraph(object):
             sage: gam.newleg()
             (8, 9)
         """
-        self.maxleg += 2
-        return (self.maxleg - 1, self.maxleg)
+        self._maxleg += 2
+        return (self._maxleg - 1, self._maxleg)
 
     # TODO: this overlaps with relabel
     def rename_legs(self, di, shift=0):
@@ -1016,11 +1143,13 @@ class StableGraph(object):
         Renames legs according to dictionary di, all other leg labels are shifted by shift (useful to keep half-edge labels separate from legs)
         TODO: no check that this renaming is legal, i.e. produces well-defined graph
         """
-        for v in self.legs:
+        if not self._mutable:
+            raise ValueError("the graph is not mutable; use a copy instead")
+        for v in self._legs:
             for j in range(len(v)):
                 v[j] = di.get(v[j],v[j]+shift)    #replace v[j] by di[v[j]] if v[j] in di and leave at v[j] otherwise
-        for e in range(len(self.edges)):
-            self.edges[e] = (di.get(self.edges[e][0],self.edges[e][0]+shift) ,di.get(self.edges[e][1],self.edges[e][1]+shift))
+        for e in range(len(self._edges)):
+            self._edges[e] = (di.get(self._edges[e][0],self._edges[e][0]+shift) ,di.get(self._edges[e][1],self._edges[e][1]+shift))
         self.tidy_up()
 
     def degenerate_sep(self, v, g1, M):
@@ -1033,20 +1162,28 @@ class StableGraph(object):
 
             sage: from admcycles import StableGraph
 
-            sage: gam = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)])
-            sage: gam.degenerate_sep(1, 2, [4])
-            sage: gam
+            sage: G = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)], mutable=True)
+            sage: G.degenerate_sep(1, 2, [4])
+            sage: G
             [3, 2, 3] [[1, 3, 7], [4, 8], [2, 9]] [(1, 2), (8, 9)]
+
+            sage: G = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)])
+            sage: G.degenerate_sep(1, 2, [4])
+            Traceback (most recent call last):
+            ...
+            ValueError: the graph is not mutable; use a copy instead
         """
-        g = self.genera[v]
-        oldleg = self.legs[v]
+        if not self._mutable:
+            raise ValueError("the graph is not mutable; use a copy instead")
+        g = self._genera[v]
+        oldleg = self._legs[v]
         e = self.newleg()
 
-        self.genera[v] = g1
-        self.genera += [g-g1]
-        self.legs[v] = list(M)+[e[0]]
-        self.legs += [list(set(oldleg)-set(M))+[e[1]]]
-        self.edges += [e]
+        self._genera[v] = g1
+        self._genera += [g-g1]
+        self._legs[v] = list(M)+[e[0]]
+        self._legs += [list(set(oldleg)-set(M))+[e[1]]]
+        self._edges += [e]
 
     def degenerate_nonsep(self, v):
         """
@@ -1054,20 +1191,29 @@ class StableGraph(object):
 
             sage: from admcycles import StableGraph
 
-            sage: gam = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)])
-            sage: gam.degenerate_nonsep(1)
-            sage: gam
+            sage: G = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)], mutable=True)
+            sage: G.degenerate_nonsep(1)
+            sage: G
             [3, 4] [[1, 3, 7], [2, 4, 8, 9]] [(1, 2), (8, 9)]
+
+            sage: G = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)])
+            sage: G.degenerate_nonsep(1)
+            Traceback (most recent call last):
+            ...
+            ValueError: the graph is not mutable; use a copy instead
         """
-        e=self.newleg()
-        self.genera[v] -= 1
-        self.legs[v] += [e[0], e[1]]
-        self.edges += [e]
+        if not self._mutable:
+            raise ValueError("the graph is not mutable; use a copy instead")
+        e = self.newleg()
+        self._genera[v] -= 1
+        self._legs[v] += [e[0], e[1]]
+        self._edges += [e]
 
     def contract_edge(self, e, adddata=False):
         r"""
-        Contracts the edge e=(e0,e1) and returns the contracted graph
-         if adddata=True, instead returns a tuple (gammatild,av,edgegraph,vnum) giving
+        Contracts the edge e=(e0,e1).
+
+        If adddata=True, instead returns a tuple (gammatild,av,edgegraph,vnum) giving
           * the contracted graph gammatild
           * the number av of the vertex in gammatild on which previously the edge e had been attached
           * the graph edgegraph induced in self by the edge e (1-edge graph, all legs at the ends of this edge are considered as markings)
@@ -1078,44 +1224,62 @@ class StableGraph(object):
 
             sage: from admcycles import StableGraph
 
-            sage: gam = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)])
-            sage: gam.contract_edge((1,2))
-            [8] [[3, 7, 4]] []
+            sage: G = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2),(3,7)], mutable=True)
+            sage: G.contract_edge((1,2))
+            sage: G
+            [8] [[3, 7, 4]] [(3, 7)]
+            sage: G.contract_edge((3,7))
+            sage: G
+            [9] [[4]] []
+
+            sage: G2 = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2),(3,7)], mutable=True)
+            sage: G2.contract_edge((3,7))
+            sage: G2.contract_edge((1,2))
+            sage: G == G2
+            True
+
+            sage: G = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)])
+            sage: G.contract_edge((1,2))
+            Traceback (most recent call last):
+            ...
+            ValueError: the graph is not mutable; use a copy instead
         """
+        if not self._mutable:
+            raise ValueError("the graph is not mutable; use a copy instead")
+
         v0 = self.vertex(e[0])
         v1 = self.vertex(e[1])
-        newgraph = deepcopy(self)
 
         if v0 == v1:  # contracting a loop
-            newgraph.genera[v0] += 1
-            newgraph.legs[v0].remove(e[0])
-            newgraph.legs[v0].remove(e[1])
-            newgraph.edges.remove(e)
+            if adddata:
+                H = StableGraph([self._genera[v0]], [self._legs[v0][:]], [e])
+            self._genera[v0] += 1
+            self._legs[v0].remove(e[0])
+            self._legs[v0].remove(e[1])
+            self._edges.remove(e)
 
             if adddata:
-                return (newgraph,v0, StableGraph([self.genera[v0]],[deepcopy(self.legs[v0])],[deepcopy(e)]),[v0],{v:v for v in range(len(self.genera))})
-            else:
-                return newgraph
-        else:  # contracting an edge between different vertices
-            if v0>v1:
-                swap=v0
-                v0=v1
-                v1=swap
-            g1 = newgraph.genera.pop(v1)
-            newgraph.genera[v0]+=g1
-            l1 = newgraph.legs.pop(v1)
-            newgraph.legs[v0]+=l1
-            newgraph.legs[v0].remove(e[0])
-            newgraph.legs[v0].remove(e[1])
-            newgraph.edges.remove(e)
+                return (v0, H, [v0], {v:v for v in range(len(self._genera))})
 
+        else:  # contracting an edge between different vertices
             if adddata:
                 diccv={v:v for v in range(v1)}
-                diccv[v1]=v0
-                diccv.update({v:v-1 for v in range(v1+1,len(self.genera)+1)})
-                return (newgraph, v0, StableGraph([self.genera[v0],g1],[deepcopy(self.legs[v0]),deepcopy(self.legs[v1])],[e]), [v0,v1],diccv)
-            else:
-                return newgraph
+                diccv[v1] = v0
+                diccv.update({v:v-1 for v in range(v1+1, len(self._genera)+1)})
+                H = StableGraph([self._genera[v0],self._genera[v1]], [self._legs[v0][:], self._legs[v1][:]], [e])
+
+            if v0>v1:
+                v0, v1 = v1, v0
+            g1 = self._genera.pop(v1)
+            self._genera[v0] += g1
+            l1 = self._legs.pop(v1)
+            self._legs[v0]+=l1
+            self._legs[v0].remove(e[0])
+            self._legs[v0].remove(e[1])
+            self._edges.remove(e)
+
+            if adddata:
+                return (v0, H, [v0,v1], diccv)
 
     def glue_vertex(self, i, Gr, divGr={}, divs={}, dil={}):
         r"""
@@ -1127,37 +1291,40 @@ class StableGraph(object):
               * every leg of i is also a leg in Gr
         every leg of Gr that is not a leg of i in self gets a new name
         """
+        if not self._mutable:
+            raise ValueError("the graph is not mutable; use a copy instead")
+
         divGr.clear()
         divs.clear()
         dil.clear()
 
         # remove vertex i, legs corresponding to it and all self-edges
-        selfedges_old=self.edges_between(i,i)
-        self.genera.pop(i)
-        legs_old=self.legs.pop(i)
+        selfedges_old = self.edges_between(i,i)
+        self._genera.pop(i)
+        legs_old = self._legs.pop(i)
         for e in selfedges_old:
-            self.edges.remove(e)
+            self._edges.remove(e)
 
         # when gluing in Gr, make sure that new legs corresponding to edges inside Gr
         # or legs in Gr which are already attached to a vertex different from i in self get a new unique label in the glued graph
-        m=max(self.maxleg,Gr.maxleg)    #largest index used in either graph, new labels m+1, m+2, ...
+        m = max(self._maxleg, Gr._maxleg)    #largest index used in either graph, new labels m+1, m+2, ...
 
-        Gr_new=deepcopy(Gr) #here legs will be renamed before gluing in
+        Gr_new = Gr.copy()
 
-        a=[]
-        for l in Gr.legs:
-            a+=l
-        a=set(a)    # legs of Gr
+        a = []
+        for l in Gr._legs:
+            a += l
+        a = set(a)    # legs of Gr
 
-        b=set(legs_old) # legs of self at vertex i
+        b = set(legs_old) # legs of self at vertex i
 
  #   c=[]
- #   for e in Gr.edges:
+ #   for e in Gr._edges:
  #       c+=[e[0],e[1]]
  #   c=set(c) # legs of Gr that are in edge within Gr
 
         # set of legs of Gr that need to be relabeled: all legs of Gr that are not attached to vertex i in self
-        e=a-b
+        e = a - b
 
         for l in e:
             m += 1
@@ -1168,30 +1335,32 @@ class StableGraph(object):
         # vertex dictionaries
         for j in range(i):
             divs[j] = j
-        for j in range(i+1,len(self.genera)+1):
+        for j in range(i+1, len(self._genera)+1):
             divs[j] = j-1
-        for j in range(len(Gr.genera)):
-            divGr[j] = len(self.genera)+j
+        for j in range(len(Gr._genera)):
+            divGr[j] = len(self._genera)+j
 
-        self.genera+= Gr_new.genera
-        self.legs+=Gr_new.legs
-        self.edges+=Gr_new.edges
+        self._genera += Gr_new._genera
+        self._legs += Gr_new._legs
+        self._edges += Gr_new._edges
 
         self.tidy_up()
 
     # TODO: overlaps with relabel
     def reorder_vertices(self, vord):
         r"""
-        Reorders vertices according to tuple given (permutation of range(len(self.genera)))
+        Reorders vertices according to tuple given (permutation of range(len(self._genera)))
         """
-        new_genera=[self.genera[j] for j in vord]
-        new_legs=[self.legs[j] for j in vord]
-        self.genera=new_genera
-        self.legs=new_legs
+        if not self._mutable:
+            raise ValueError("the graph is not mutable; use a copy instead")
+        new_genera=[self._genera[j] for j in vord]
+        new_legs=[self._legs[j] for j in vord]
+        self._genera=new_genera
+        self._legs=new_legs
 
-    def extract_subgraph(self, vertices, outgoing_legs=None, rename=True):
+    def extract_subgraph(self, vertices, outgoing_legs=None, rename=True, mutable=False):
         r"""
-        extracts from self a subgraph induced by the list vertices
+        Extracts from self a subgraph induced by the list vertices
 
         if the list outgoing_legs is given, the markings of the subgraph are called 1,2,..,m corresponding to the elements of outgoing_legs
         in this case, all edges involving outgoing edges should be cut
@@ -1208,10 +1377,10 @@ class StableGraph(object):
             sage: gam.extract_subgraph([0])
             ([3] [[1, 2, 3]] [], {0: 0}, {1: 1, 3: 2, 7: 3})
         """
-        attachedlegs = set(l for v in vertices for l in self.legs[v])
+        attachedlegs = set(l for v in vertices for l in self._legs[v])
         if outgoing_legs is None:
-            alllegs=copy(attachedlegs)
-            for (e0,e1) in self.edges:
+            alllegs = attachedlegs.copy()
+            for (e0,e1) in self._edges:
                 if e0 in alllegs and e1 in alllegs:
                     alllegs.remove(e0)
                     alllegs.remove(e1)
@@ -1223,12 +1392,12 @@ class StableGraph(object):
         else:
             dicl={l:l for l in self.leglist()}
 
-        genera = [self.genera[v] for v in vertices]
-        legs = [[dicl.setdefault(l,l+shift) for l in self.legs[v]] for v in vertices]
-        edges = [(dicl[e0],dicl[e1]) for (e0,e1) in self.edges if (e0 in attachedlegs and e1 in attachedlegs and (e0 not in outgoing_legs) and (e1 not in outgoing_legs))]
+        genera = [self._genera[v] for v in vertices]
+        legs = [[dicl.setdefault(l,l+shift) for l in self._legs[v]] for v in vertices]
+        edges = [(dicl[e0],dicl[e1]) for (e0,e1) in self._edges if (e0 in attachedlegs and e1 in attachedlegs and (e0 not in outgoing_legs) and (e1 not in outgoing_legs))]
         dicv={vertices[i]:i for i in range(len(vertices))}
 
-        return (StableGraph(genera, legs, edges), dicv, dicl)
+        return (StableGraph(genera, legs, edges, mutable=mutable), dicv, dicl)
 
     def boundary_pushforward(self, classes=None):
         r"""
@@ -1265,7 +1434,7 @@ class StableGraph(object):
 
         """
         from .admcycles import prodtautclass
-        return prodtautclass(deepcopy(self),protaut=classes).pushforward()
+        return prodtautclass(self.copy(mutable=False), protaut=classes).pushforward()
 
     def boundary_pullback(self,other):
         r"""
@@ -1275,7 +1444,7 @@ class StableGraph(object):
 
         if isinstance(other,tautclass):
             from .admcycles import prodtautclass
-            result=prodtautclass(self,[])
+            result = prodtautclass(self.copy(mutable=False), [])
             for t in other.terms:
                 result+=self.boundary_pullback(t)
             return result
@@ -1284,60 +1453,60 @@ class StableGraph(object):
             # I would suggest to move it out of this class
             from .admcycles import (common_degenerations, prodtautclass,
                     onekppoly, kppoly, kappacl, psicl)
-            commdeg = common_degenerations(self,other.gamma,modiso=True)
-            result=prodtautclass(self,[])
+            commdeg = common_degenerations(self, other.gamma, modiso=True)
+            result = prodtautclass(self.copy(mutable=False), [])
 
             for (Gamma,dicv1,dicl1,dicv2,dicl2) in commdeg:
-                numvert=len(Gamma.genera)
+                numvert = len(Gamma._genera)
                 # first determine edges that are covered by self and other - for excess int. terms
-                legcount={l:0 for l in Gamma.leglist()}
+                legcount = {l:0 for l in Gamma.leglist()}
                 for l in dicl1.values():
                     legcount[l] += 1
                 for l in dicl2.values():
                     legcount[l] += 1
 
-                excesspoly=onekppoly(numvert)
-                for e in Gamma.edges:
+                excesspoly = onekppoly(numvert)
+                for e in Gamma._edges:
                     if legcount[e[0]] == 2:
                         excesspoly*=( (-1)*(psicl(e[0],numvert) + psicl(e[1],numvert)) )
 
                 # partition vertices of Gamma according to where they go in self
-                v1preim=[[] for v in range(len(self.genera))]
+                v1preim=[[] for v in range(len(self._genera))]
                 for w in dicv1:
                     v1preim[dicv1[w]].append(w)
 
-                graphpartition=[Gamma.extract_subgraph(v1preim[v],outgoing_legs=[dicl1[l] for l in self.legs[v]]) for v in range(len(self.genera))]
+                graphpartition = [Gamma.extract_subgraph(v1preim[v],outgoing_legs=[dicl1[l] for l in self._legs[v]]) for v in range(len(self._genera))]
 
-                v2preim=[[] for v in range(len(other.gamma.genera))]
+                v2preim = [[] for v in range(len(other.gamma._genera))]
                 for w in dicv2:
                     v2preim[dicv2[w]].append(w)
 
-                resultpoly=kppoly([],[])
+                resultpoly = kppoly([],[])
                 # now the stage is set to go through the polynomial of other term by term, pull them back according to dicv2, dicl2 and also add the excess-intersection terms
                 for (kappa,psi,coeff) in other.poly:
                     # psi-classes are transferred by dicl2, but kappa-classes might be split up if dicv2 has multiple preimages of same vertex
                     # multiply everything together in a kppoly on Gamma, then split up this polynomial according to graphpartition
-                    psipolydict={dicl2[l]: psi[l] for l in psi}
-                    psipoly=kppoly([([[] for i in range(numvert)],psipolydict)],[1])
+                    psipolydict = {dicl2[l]: psi[l] for l in psi}
+                    psipoly = kppoly([([[] for i in range(numvert)],psipolydict)],[1])
 
-                    kappapoly=prod([prod([sum([kappacl(w,k+1,numvert) for w in v2preim[v] ])**kappa[v][k] for k in range(len(kappa[v]))])  for v in range(len(other.gamma.genera))])
+                    kappapoly = prod([prod([sum([kappacl(w,k+1,numvert) for w in v2preim[v] ])**kappa[v][k] for k in range(len(kappa[v]))])  for v in range(len(other.gamma._genera))])
 
 
-                    resultpoly+=coeff*psipoly*kappapoly
+                    resultpoly += coeff*psipoly*kappapoly
 
-                resultpoly*=excesspoly
+                resultpoly *= excesspoly
                 #TODO: filter for terms that vanish by dimension reasons?
 
                 # now fiddle the terms of resultpoly apart and distribute them to graphpartition
                 for (kappa,psi,coeff) in resultpoly:
-                    decstratlist=[]
-                    for v in range(len(self.genera)):
-                        kappav=[kappa[w] for w in v1preim[v]]
-                        psiv={graphpartition[v][2][l] : psi[l] for l in graphpartition[v][2] if l in psi}
+                    decstratlist = []
+                    for v in range(len(self._genera)):
+                        kappav = [kappa[w] for w in v1preim[v]]
+                        psiv = {graphpartition[v][2][l] : psi[l] for l in graphpartition[v][2] if l in psi}
                         decstratlist.append(decstratum(graphpartition[v][0],kappa=kappav,psi=psiv))
-                    tempresu=prodtautclass(self,[decstratlist])
-                    tempresu*=coeff
-                    result+=tempresu
+                    tempresu = prodtautclass(self,[decstratlist])
+                    tempresu *= coeff
+                    result += tempresu
             return result
 
     def to_tautclass(self):
@@ -1345,14 +1514,14 @@ class StableGraph(object):
         Returns pure boundary stratum associated to self; note: does not divide by automorphisms!
         """
         from .admcycles import tautclass, decstratum
-        return tautclass([decstratum(deepcopy(self))])
+        return tautclass([decstratum(self.copy(mutable=False))])
 
     def _vertex_module(self):
-        nv = len(self.genera)
+        nv = len(self._genera)
         return FreeModule(ZZ, nv)
 
     def _edge_module(self):
-        ne = len(self.edges)
+        ne = len(self._edges)
         return FreeModule(ZZ, ne)
 
     # TODO: implement cache as this is used intensively in the flow code below
@@ -1386,11 +1555,11 @@ class StableGraph(object):
         """
         from collections import deque
 
-        nv = len(self.genera)
-        ne = len(self.edges)
+        nv = len(self._genera)
+        ne = len(self._edges)
 
         out_edges = [[] for _ in range(nv)]
-        for i,(lu,lv) in enumerate(self.edges):
+        for i,(lu,lv) in enumerate(self._edges):
             u = self.vertex(lu)
             v = self.vertex(lv)
             out_edges[u].append((v, -1, i))
@@ -1432,7 +1601,7 @@ class StableGraph(object):
             sage: G.cycle_basis()
             [(1, 1, 0, 0), (1, 0, -1, 1)]
         """
-        ne = len(self.edges)
+        ne = len(self._edges)
         V = self._edge_module()
 
         ancestors, extra_edges, _ = self.spanning_tree()
@@ -1444,7 +1613,7 @@ class StableGraph(object):
             # contribution of the edge
             vec[i] = 1
 
-            lu,lv = self.edges[i]
+            lu,lv = self._edges[i]
             u = self.vertex(lu)
             v = self.vertex(lv)
 
@@ -1497,11 +1666,11 @@ class StableGraph(object):
             sage: G.flow_divergence([1,0,0,0])
             (1, -1, 0)
         """
-        nv = len(self.genera)
-        ne = len(self.edges)
+        nv = len(self._genera)
+        ne = len(self._edges)
         flow = self._edge_module()(flow)
         deriv = self._vertex_module()()
-        for i, (lu, lv) in enumerate(self.edges):
+        for i, (lu, lv) in enumerate(self._edges):
             u = self.vertex(lu)
             v = self.vertex(lv)
             deriv[u] += flow[i]
@@ -1567,8 +1736,8 @@ class StableGraph(object):
         # directly. It might be faster on some large instances.
         from collections import deque
 
-        ne = len(self.edges)
-        nv = len(self.genera)
+        ne = len(self._edges)
+        nv = len(self._genera)
         if len(vertex_weights) != nv or sum(vertex_weights) != 0:
             raise ValueError("vertex_weights must have length nv and sum up to zero")
 
@@ -1624,17 +1793,17 @@ class StableGraph(object):
         vsize = 0.4       # (half the) size of boxes representing vertices
 
         if not vord:
-            default_vord = list(range(len(self.genera)))
+            default_vord = list(range(len(self._genera)))
             if vord is None:
                 vord = default_vord
             else:
                 vord += default_vord
-        reord_self = deepcopy(self)
+        reord_self = self.copy()
         reord_self.reorder_vertices(vord)
 
         if not vpos:
             default_vpos = [(0, 0)]
-            for i in range(1, len(self.genera)):
+            for i in range(1, len(self._genera)):
                 default_vpos+=[(default_vpos[i-1][0]+mark_dx*(len(reord_self.list_markings(i-1))+2 *len(reord_self.edges_between(i-1 ,i-1 ))+len(reord_self.list_markings(i))+2 *len(reord_self.edges_between(i,i)))/ZZ(2)+v_dxmin,0)]
             if vpos is None:
                 vpos = default_vpos
@@ -1642,9 +1811,9 @@ class StableGraph(object):
                 vpos += default_vpos
 
         if not eheight:
-            ned={(i,j): 0  for i in range(len(reord_self.genera)) for j in range(i+1 ,len(reord_self.genera))}
+            ned={(i,j): 0  for i in range(len(reord_self._genera)) for j in range(i+1 ,len(reord_self._genera))}
             default_eheight = {}
-            for e in reord_self.edges:
+            for e in reord_self._edges:
                 ver1=reord_self.vertex(e[0])
                 ver2=reord_self.vertex(e[1])
                 if ver1!=ver2:
@@ -1658,11 +1827,11 @@ class StableGraph(object):
 
         # now the drawing starts
         # vertices
-        vertex_graph = [polygon2d([[vpos[i][0]-vsize,vpos[i][1]-vsize],[vpos[i][0]+vsize,vpos[i][1]-vsize],[vpos[i][0]+vsize,vpos[i][1]+vsize],[vpos[i][0]-vsize,vpos[i][1]+vsize]], color='white',fill=True, edgecolor='black', thickness=1,zorder=2) + text('g='+repr(reord_self.genera[i]), vpos[i], fontsize=20 , color='black',zorder=3) for i in range(len(reord_self.genera))]
+        vertex_graph = [polygon2d([[vpos[i][0]-vsize,vpos[i][1]-vsize],[vpos[i][0]+vsize,vpos[i][1]-vsize],[vpos[i][0]+vsize,vpos[i][1]+vsize],[vpos[i][0]-vsize,vpos[i][1]+vsize]], color='white',fill=True, edgecolor='black', thickness=1,zorder=2) + text('g='+repr(reord_self._genera[i]), vpos[i], fontsize=20 , color='black',zorder=3) for i in range(len(reord_self._genera))]
 
         # non-self edges
         edge_graph=[]
-        for e in reord_self.edges:
+        for e in reord_self._edges:
             ver1=reord_self.vertex(e[0])
             ver2=reord_self.vertex(e[1])
             if ver1!=ver2:
@@ -1672,7 +1841,7 @@ class StableGraph(object):
 
         marking_graph=[]
 
-        for v in range(len(reord_self.genera)):
+        for v in range(len(reord_self._genera)):
             se_list=reord_self.edges_between(v,v)
             m_list=reord_self.list_markings(v)
             v_x0=vpos[v][0]-(2*len(se_list)+len(m_list)-1)*mark_dx/ZZ(2)
@@ -1714,7 +1883,7 @@ def GraphIsom(G,H,check=False):
 
         # if vertices containing j have different genera or degrees in G, there is no automorphism
         # also if the markings give contradictory information where the vertices go, there is no automorphism
-        if (G.genera[vG] != H.genera[vH]) or (len(G.legs[vG]) != len(H.legs[vH])) or (vG in IsoV and IsoV[vG] != vH):
+        if (G._genera[vG] != H._genera[vH]) or (len(G._legs[vG]) != len(H._legs[vH])) or (vG in IsoV and IsoV[vG] != vH):
             return []
         # otherwise add known association of vertices to IsoV
         IsoV[vG]=vH
@@ -1724,16 +1893,16 @@ def GraphIsom(G,H,check=False):
     gdH={}
 
 
-    for v in range(len(G.genera)):
+    for v in range(len(G._genera)):
         if v not in IsoV:
-            gd=(G.genera[v],len(G.legs[v]))
+            gd=(G._genera[v],len(G._legs[v]))
             if gd in gdG:
                 gdG[gd]+=[v]
             else:
                 gdG[gd]=[v]
-    for v in range(len(H.genera)):
+    for v in range(len(H._genera)):
         if not v in IsoV.values():
-            gd=(H.genera[v],len(H.legs[v]))
+            gd=(H._genera[v],len(H._legs[v]))
             if gd in gdH:
                 gdH[gd]+=[v]
             else:
@@ -1764,7 +1933,7 @@ def GraphIsom(G,H,check=False):
         #TODO: possibly want quick check that now graphs are actually isomorphic
 
         # first look at loops of G
-        for v in range(len(G.genera)):
+        for v in range(len(G._genera)):
             EdG=G.edges_between(v,v)
 
             EdH=H.edges_between(IsoV2[v],IsoV2[v])
@@ -1788,10 +1957,10 @@ def GraphIsom(G,H,check=False):
             continue
 
         # now look at edges from v to w
-        for v in range(len(G.genera)):
+        for v in range(len(G._genera)):
             if continueloop:
                 break
-            for w in range(v+1 ,len(G.genera)):
+            for w in range(v+1 ,len(G._genera)):
                 EdG=G.edges_between(v,w)
                 EdH=H.edges_between(IsoV2[v],IsoV2[w])
                 if len(EdG) != len(EdH):
