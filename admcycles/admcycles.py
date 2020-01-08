@@ -2763,9 +2763,18 @@ def pullback_matrix(g,n,d,bdry=None,irrbdry=True):
     pullbacks=[bdry.boundary_pullback(cl).totensorTautbasis(d,True) for cl in gens]
     return matrix(pullbacks).transpose()
 
-# computes the matrix B whose columns are the intersection numbers of our preferred generating_indices(g,n,d) with the list kppolynomials of kappa-psi-polynomials that conveniently are exactly those generating_indices of opposite degree having underlying trivial graph
-# returns the tuple (B,kppolynomials), where the latter are decstrata
+
 def kpintersection_matrix(g,n,d):
+  r"""
+  Computes the matrix B whose columns are the intersection numbers of our preferred 
+  generating_indices(g,n,d) with the list kppolynomials of kappa-psi-polynomials of 
+  opposite degree. Returns the tuple (B,kppolynomials), where the latter are decstrata.
+  
+  TESTS::
+    sage: from admcycles.admcycles import kpintersection_matrix
+    sage: B = kpintersection_matrix(0,5,2)[0]; B
+    [1]  
+  """
   genindices = generating_indices(g,n,d)  # indices of generators corresponding to columns of A
   strata = DR.all_strata(g,d,tuple(range(1, n+1)))
   opstrata = DR.all_strata(g,3 *g-3 +n-d,tuple(range(1, n+1)))
@@ -2774,7 +2783,7 @@ def kpintersection_matrix(g,n,d):
   gens=[Graphtodecstratum(strata[i]) for i in genindices]
   ngens=len(genindices)
   kppolynomials=[Graphtodecstratum(opstrata[i]) for i in opgenindices]
-  kppolynomials=[s for s in kppolynomials if s.gamma.edges==[]]
+  kppolynomials=[s for s in kppolynomials if s.gamma.num_edges()==0]
 
   B=[[(gen*s).evaluate() for gen in gens] for s in kppolynomials]
   return (matrix(B),kppolynomials)
@@ -2905,14 +2914,14 @@ class prodtautclass:
 
         # create the renaming-dictionary
         renamedic = {j+1: self.gamma.legs(i, copy=False)[j] for j in range(self.gamma.num_legs())}
-        for (e0,e1) in gr.edges:
+        for (e0,e1) in gr.edges():
           renamedic[e0]=maxleg
           renamedic[e1]=maxleg+1
           maxleg+=2
 
-        legs+=[[renamedic[l] for l in ll] for ll in gr.legs]
-        edges+=[(renamedic[e0],renamedic[e1]) for (e0,e1) in gr.edges]
-        spaces.update({j:[genera(j),HurwitzData(trivgp,[(trivgpel,1,0) for counter in range(len(legs[j]))])] for j in range(start, len(genera))})
+        legs+=[[renamedic[l] for l in ll] for ll in gr._legs]
+        edges+=[(renamedic[e0],renamedic[e1]) for (e0,e1) in gr._edges]
+        spaces.update({j:[genera[j],HurwitzData(trivgp,[(trivgpel,1,0) for counter in range(len(legs[j]))])] for j in range(start, len(genera))})
         vertdata+=[[j,{legs[j][lcount]:lcount+1  for lcount in range(len(legs[j]))}] for j in range(start,len(genera))]
 
         grpoly=deepcopy(s.poly)
@@ -3766,7 +3775,7 @@ class decHstratum:
    resultgraph=stgraph([self.spaces[a][0] for a in spacelist],[list(range(1, N[a]+1)) for a in N],[])
 
    # rename splitted kppolys to match the standard names of markings on the M_i and wrap them in decstrata
-   trivgraphs = [stgraph([self.gamma.genera(i)],[list(self.vertdata[i][1].values())],[]) for i in range(self.gamma._num_verts())]
+   trivgraphs = [stgraph([self.gamma.genera(i)],[list(self.vertdata[i][1].values())],[]) for i in range(self.gamma.num_verts())]
    splitdecs=[[s[i].rename_legs(self.vertdata[i][1]) for i in range(len(s))] for s in splitdecs]
    splitdecs=[[decstratum(trivgraphs[i],poly=s[i]) for i in range(len(s))] for s in splitdecs]
 
@@ -3799,7 +3808,7 @@ class decHstratum:
     for t in pfp.terms:
       tempresult=1
       for i in range(len(alist)):
-        if t[i].gamma.edges==[]:  # decstratum t[i] is a pure kppoly
+        if t[i].gamma.edges()==[]:  # decstratum t[i] is a pure kppoly
           tempresult*=(Hdecstratum(Gr[i],poly=t[i].poly)).quotient_pushforward().evaluate()
         else:
           tempresult*=(prodGr[i]*t[i]).evaluate()
