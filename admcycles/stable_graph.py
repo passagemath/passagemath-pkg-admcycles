@@ -1514,7 +1514,7 @@ class StableGraph(object):
         Returns pure boundary stratum associated to self; note: does not divide by automorphisms!
         """
         from .admcycles import tautclass, decstratum
-        return tautclass([decstratum(self.copy(mutable=False))])
+        return tautclass([decstratum(self)])
 
     def _vertex_module(self):
         nv = len(self._genera)

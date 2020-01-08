@@ -489,7 +489,7 @@ def common_degenerations(G1,G2,modiso=False,rename=False):
 #   * the order e of the stabilizer
 #   * an integer 0<=k<e such that h acts on the tangent space of the curve at the leg l by exp(2 pi i/e * k)
 
-class Gstgraph:
+class Gstgraph(object):
   def __init__(self,G,gamma,vertact,legact,character,hdata=None):
     self.G=G
     self.gamma=gamma
@@ -1304,7 +1304,7 @@ def rightcosetaction(G,H):
 
 
 #stores list of decstratums, together with methods for scalar multiplication from left and sum
-class tautclass:
+class tautclass(object):
   def __init__(self, terms):
     self.terms = terms
 
@@ -1463,12 +1463,11 @@ class tautclass:
     TESTS::
 
       sage: from admcycles import StableGraph
-      sage: b=StableGraph([1],[[1,2,3]],[(2,3)]).to_tautclass()
+      sage: b = StableGraph([1],[[1,2,3]],[(2,3)]).to_tautclass()
       sage: b.toTautbasis()
       (10, -10, -14)
       sage: b.toTautbasis(moduli='ct')
       (0, 0)
-
     """
     if g is None or n is None or r is None:
       l=self.gnr_list()
@@ -1570,30 +1569,62 @@ class tautclass:
     return (False not in [(self.toTautbasis(*gnr)).is_zero() for gnr in self.gnr_list()])
 
 
-# polynomial in kappa and psi-classes on a common stgraph; represents this data by a list monomials of entries (kappa,psi) and a list coeff of their coefficients
-# here (kappa,psi) is a monomial in kappa, psi classes, represented as
-# * kappa = list of length self.gamma.num_verts() of lists of the form [3,0,2] meaning that this vertex carries kappa_1**3*kappa_3**2
-# * psi   = dictionary, associating nonnegative integers to some legs, where psi[l]=3 means that there is a psi**3 at this leg
-# for a kppoly p, the expression p[i] is of the form (kappa,psi,coeff)
-class kppoly:
+# TODO: storing the data as (unordered) lists is very inefficient!
+class KappaPsiPolynomial(object):
+  r"""
+  Polynomial in kappa and psi-classes on a common stable graph.
+
+  The data is stored as a list monomials of entries (kappa,psi) and a list
+  coeff of their coefficients here (kappa,psi) is a monomial in kappa, psi
+  classes, represented as
+
+  - ``kappa``: list of length self.gamma.num_verts() of lists of the form [3,0,2]
+    meaning that this vertex carries kappa_1**3*kappa_3**2
+
+  - ``psi``: dictionary, associating nonnegative integers to some legs, where
+    psi[l]=3 means that there is a psi**3 at this leg for a kppoly p. The values
+    can not be zero.
+
+  If ``p`` is such a polynomial, ``p[i]`` is of the form ``(kappa,psi,coeff)``.
+
+  EXAMPLES::
+
+      sage: from admcycles.admcycles import kppoly
+      sage: p1 = kppoly([([[0, 1], [0, 0, 2]], {1:2, 2:3}), ([[], [0, 1]], {})], [-3, 5])
+      sage: p1
+      (-3)*(kappa_2^1 )_0 (kappa_3^2 )_1 psi_1^2 psi_2^3 +5*(kappa_2^1 )_1
+  """
   def __init__(self, monom, coeff):
     self.monom = monom
     self.coeff = coeff
-  def copy(self, mutable=True):  # TODO: should these always be immutable?
-    if not mutable:
-      raise ValueError("kppoly are always mutable")
-    p = kppoly.__new__(kppoly)
-    p.monom = self.monom[:]
-    p.coeff = self.coeff[:]
-    return p
+    assert len(self.monom) == len(self.coeff)
+
+  def copy(self):
+    r"""
+    TESTS::
+
+        sage: from admcycles.admcycles import kppoly
+        sage: p = kppoly([([[], [0, 1]], {0:3, 1:2})], [5])
+        sage: p.copy()
+        5*(kappa_2^1 )_1 psi_0^3 psi_1^2
+    """
+    res = KappaPsiPolynomial.__new__(KappaPsiPolynomial)
+    res.monom = [([x[:] for x in k], p.copy()) for k,p in self.monom]
+    res.coeff = self.coeff[:]
+    return res
+
   def __iter__(self):  #TODO fix
     return iter([self[i] for i in range(len(self))])
+
   def __getitem__(self,i):
     return self.monom[i]+(self.coeff[i],)
+
   def __len__(self):
     return len(self.monom)
+
   def __neg__(self):
     return (-1)*self
+
   def __add__(self,other):        #TODO: Add __radd__
     if other==0:
       return self.copy()
@@ -1601,14 +1632,14 @@ class kppoly:
     for (k,p,c) in other:
       try:
         ind = new.monom.index((k,p))
-        new.coeff[ind]+=c
-        if new.coeff[ind]==0:
+        new.coeff[ind] += c
+        if new.coeff[ind] == 0:
           new.monom.pop(ind)
           new.coeff.pop(ind)
       except ValueError:
-        if c!=0:
-          new.monom+=[(k,p)]
-          new.coeff+=[c]
+        if c != 0:
+          new.monom.append((k,p))
+          new.coeff.append(c)
     return new
 
   # returns the degree of the ith term of self (default: i=0). If self is empty, give back None
@@ -1619,8 +1650,6 @@ class kppoly:
       (kappa,psi)=self.monom[i]
       return sum([sum((j+1)*kvec[j] for j in range(len(kvec))) for kvec in kappa])+sum(psi.values())
 
-
-
   # computes the pullback of self under a graph morphism described by dicv, dicl
   # returns a kppoly on this graph
   def graphpullback(self,dicv,dicl):
@@ -1628,24 +1657,23 @@ class kppoly:
       return kppoly([],[])
 
     numvert_self=len(self.monom[0][0])
-    numvert=len(dicv)
+    numvert = len(dicv)
 
-    preim=[[] for i in range(numvert_self)]
+    preim = [[] for i in range(numvert_self)]
     for v in dicv:
-      preim[dicv[v]]+=[v]
+      preim[dicv[v]].append(v)
 
-    resultpoly=kppoly([],[])
+    resultpoly = kppoly([], [])
     for (kappa,psi,coeff) in self:
       # pullback of psi-classes
-      psipolydict={dicl[l]: psi[l] for l in psi}
-      psipoly=kppoly([([[] for i in range(numvert)],psipolydict)],[1])
+      psipolydict = {dicl[l]: psi[l] for l in psi}
+      psipoly = kppoly([([[] for i in range(numvert)],psipolydict)],[1])
 
       # pullback of kappa-classes
-      kappapoly=prod([prod([sum([kappacl(w, k+1, numvert) for w in preim[v]])**kappa[v][k] for k in range(len(kappa[v]))])  for v in range(numvert_self)])
+      kappapoly = prod([prod([sum([kappacl(w, k+1, numvert) for w in preim[v]])**kappa[v][k] for k in range(len(kappa[v]))])  for v in range(numvert_self)])
 
-      resultpoly+=coeff*psipoly*kappapoly
+      resultpoly += coeff * psipoly * kappapoly
     return resultpoly
-
 
   def rename_legs(self,dic):
     for count in range(len(self.monom)):
@@ -1708,11 +1736,25 @@ class kppoly:
        s+='+'
     return s.rstrip('+')
 
-   # remove trailing zeroes in kappa and l with psi[l]=0 and things with coeff=0 and sum up again
+  # TODO: this should rather be called "normalize"
   def consolidate(self):
+    r"""
+    Remove trailing zeroes in kappa and l with psi[l]=0 and things with coeff=0
+    and sum up again.
+
+    TESTS::
+
+      sage: from admcycles.admcycles import kppoly
+      sage: kppoly([([[], [0, 1]], {})], [5]).consolidate()
+      5*(kappa_2^1 )_1
+      sage: kppoly([([[0, 0], [0,1,0]], {})], [3]).consolidate()
+      3*(kappa_2^1 )_1
+      sage: kppoly([([[], [0,1]], {})], [0]).consolidate()   # known bug
+      0
+    """
     for (kappa,psi) in self.monom:
-      for k in range(len(kappa)):
-        kappa[k]=remove_trailing_zeroes(kappa[k])
+      for kap in kappa:
+        remove_trailing_zeros(kap)
       for l in list(psi):
         if psi[l] == 0:
           psi.pop(l)
@@ -1721,6 +1763,8 @@ class kppoly:
     self.monom=newself.monom
     self.coeff=newself.coeff
     return self
+
+kppoly = KappaPsiPolynomial
 
 # some functions for entering kappa and psi classes
 
@@ -1749,14 +1793,28 @@ def onekppoly(numvert):
 #    return self
   #TODO: Multiplication with other kppoly
 
-# tautological class given by boundary stratum, decorated by a polynomial in kappa-classes on the vertices and psi-classes on the legs (i.e. half-edges and markings)
-# self.gamma = underlying stgraph for the boundary stratum
-# kappa = list of length len(self.gamma.genera) of lists of the form [3,0,2] meaning that this vertex carries kappa_1^3*kappa_3^2
-# psi   = dictionary, associating nonnegative integers to some legs, where psi[l]=3 means that there is a psi^3 at this leg
-# Convention: kappa_a = pi_*(c_1(omega_pi(sum p_i))^{a+1}), where pi is the universal curve over the moduli space, omega_pi the relative dualizing sheaf and p_i are the (images of the) sections of pi given by the marked points
-class decstratum:
+
+class decstratum(object):
+  r"""
+  A tautological class given by boundary stratum, decorated by a polynomial in
+  kappa-classes on the vertices and psi-classes on the legs (i.e. half-edges
+  and markings)
+
+  The internal structure is as follows
+
+  - ``gamma``:  underlying stgraph for the boundary stratum
+  - ``kappa``: list of length gamma.num_verts() of lists of the form [3,0,2]
+    meaning that this vertex carries kappa_1^3*kappa_3^2
+  - ``psi``: dictionary, associating nonnegative integers to some legs, where
+    psi[l]=3 means that there is a psi^3 at this leg
+
+  We adopt the convention that: kappa_a = pi_*(c_1(omega_pi(sum p_i))^{a+1}), where
+  pi is the universal curve over the moduli space, omega_pi the relative
+  dualizing sheaf and p_i are the (images of the) sections of pi given by the
+  marked points.
+  """
   def __init__(self,gamma,kappa=None,psi=None,poly=None):
-    self.gamma=gamma
+    self.gamma = gamma.copy(mutable=False)  # pick an immutable copy (possibly avoids copy)
     if kappa is None:
       kappa=[[] for i in range(gamma.num_verts())]
     if psi is None:
@@ -1776,7 +1834,7 @@ class decstratum:
   def copy(self, mutable=True):
     S = decstratum.__new__(decstratum)
     S.gamma = self.gamma.copy(mutable)
-    S.poly = self.poly.copy(mutable)  # sage polynomials are immutable
+    S.poly = self.poly.copy()
     return S
 
   def automorphism_number(self):
@@ -1836,7 +1894,7 @@ class decstratum:
       if self.gamma.num_edges() == other.gamma.num_edges() == 0:
         # both are just vertices with some markings and some kappa-psi-classes
         # multiply those kappa-psi-classes and return the result
-        return tautclass([decstratum(deepcopy(self.gamma),poly=self.poly*other.poly)])
+        return tautclass([decstratum(self.gamma, poly=self.poly*other.poly)])
       p1=self.convert_to_prodtautclass()
       p2=self.gamma.boundary_pullback(other)
       p=p1*p2
@@ -1845,7 +1903,7 @@ class decstratum:
     if isinstance(other,tautclass):
       return tautclass([self*t for t in other.terms])
     else:
-      new=deepcopy(self)
+      new=self.copy()
       new.poly*=other
       return new
 
@@ -1878,7 +1936,7 @@ class decstratum:
 
   # returns degree d part of self
   def degree_part(self,d):
-    result=deepcopy(self)
+    result=self.copy()
     for i in range(len(result.poly.monom)):
       if result.poly.deg(i) + result.gamma.num_edges() != d:
         result.poly.coeff[i]=0
@@ -2117,7 +2175,7 @@ class decstratum:
     return list(set(L))
 
 #stores list of Hdecstratums, together with methods for scalar multiplication from left and sum
-class Htautclass:
+class Htautclass(object):
   def __init__(self, terms):
     self.terms = terms
 
@@ -2239,7 +2297,7 @@ class Htautclass:
 # self.kappa = list of length len(self.gamma.genera) of lists of the form (3,0,2) meaning that this vertex carries kappa_1^3*kappa_3^2
 # self.psi   = dictionary, associating nonnegative integers to some legs, where psi[l]=3 means that there is a psi^3 at this leg
 # Convention: kappa_a = pi_*(c_1(omega_pi(sum p_i))^{a+1}), where pi is the universal curve over the moduli space, omega_pi the relative dualizing sheaf and p_i are the (images of the) sections of pi given by the marked points
-class Hdecstratum:
+class Hdecstratum(object):
   def __init__(self,Gr,kappa=None,psi=None,poly=None):
     self.Gr=Gr
     if kappa is None:
@@ -2431,15 +2489,31 @@ class Hdecstratum:
       resultpoly+=kppoly([(kappanew,psinew)],[coeffnew])
     return tautclass([decstratum(quotgr,poly=resultpoly)])
 
-# returns a list l' which is obtained from l by removing trailing zeroes, i.e. (1,0,3,0,0) -> (1,0,3) and (0,0)->()
-def remove_trailing_zeroes(l):
-  j=0
-  for j in range(len(l)):
-    if l[len(l)-j-1]!=0:
-      break
-  if j==len(l)-1 and l[0]==0:
-    return []
-  return [l[i] for i in range(len(l)-j)]
+def remove_trailing_zeros(l):
+  r"""
+  Remove the trailing zeroes t the end of l.
+
+  EXAMPLES::
+
+      sage: from admcycles.admcycles import remove_trailing_zeros
+      sage: l = [0, 1, 0, 0]
+      sage: remove_trailing_zeros(l)
+      sage: l
+      [0, 1]
+      sage: remove_trailing_zeros(l)
+      sage: l
+      [0, 1]
+
+      sage: l = [0, 0]
+      sage: remove_trailing_zeros(l)
+      sage: l
+      []
+      sage: remove_trailing_zeros(l)
+      sage: l
+      []
+  """
+  while l and l[-1] == 0:
+    l.pop()
 
 # returns sum of kappa-vectors for same vertex, so [0,2]+[1,2,3]=[1,4,3]
 def kappaadd(a,b):
@@ -2766,14 +2840,15 @@ def pullback_matrix(g,n,d,bdry=None,irrbdry=True):
 
 def kpintersection_matrix(g,n,d):
   r"""
-  Computes the matrix B whose columns are the intersection numbers of our preferred 
-  generating_indices(g,n,d) with the list kppolynomials of kappa-psi-polynomials of 
+  Computes the matrix B whose columns are the intersection numbers of our preferred
+  generating_indices(g,n,d) with the list kppolynomials of kappa-psi-polynomials of
   opposite degree. Returns the tuple (B,kppolynomials), where the latter are decstrata.
-  
+
   TESTS::
+
     sage: from admcycles.admcycles import kpintersection_matrix
-    sage: B = kpintersection_matrix(0,5,2)[0]; B
-    [1]  
+    sage: kpintersection_matrix(0,5,2)[0]
+    [1]
   """
   genindices = generating_indices(g,n,d)  # indices of generators corresponding to columns of A
   strata = DR.all_strata(g,d,tuple(range(1, n+1)))
@@ -2788,15 +2863,26 @@ def kpintersection_matrix(g,n,d):
   B=[[(gen*s).evaluate() for gen in gens] for s in kppolynomials]
   return (matrix(B),kppolynomials)
 
-# represents a tautological class on the product of several spaces \bar M_{g_i, n_i}, which correspond to the vertices of a stgraph gamma
-# one way to obtain such a prodtautclass is to pull back a tautclass under the boundary map for gamma
-# the product class is stored as a list terms, where each entry is of the form [ds(0),ds(1), ..., ds(m)], where ds(j) are decstratums
-# CAREFUL: marking-names on the ds(j) are 1,2,3, ... corresponding to legs 0,1,2, ... in gamma.legs(j)
-# if argument prodtaut is given, it is a list (of length = len(gamma.genera)) of tautclasses with correct leg names and this should produce the prodtautclass given as pushforward of the product of these classes
-# that is, self.terms is the list of all possible choices of a decstratum from the various factors
-class prodtautclass:
+class prodtautclass(object):
+  r"""
+  A tautological class on the product of several spaces \bar M_{g_i, n_i},
+  which correspond to the vertices of a stable graph.
+
+  One way to construct such a tautological class is to pull back an other tautological class under the boundary map.
+
+  Internally, the product class is stored as a list terms, where each entry
+  is of the form ``[ds(0),ds(1), ..., ds(m)]``, where ``ds(j)`` are
+  decstratums
+
+  Be careful that the marking-names on the ``ds(j)`` are 1,2,3, ...
+  corresponding to legs 0,1,2, ... in gamma.legs(j) if argument prodtaut is
+  given, it is a list (of length gamma.num_verts()) of tautclasses with
+  correct leg names and this should produce the prodtautclass given as
+  pushforward of the product of these classes that is, self.terms is the list
+  of all possible choices of a decstratum from the various factors
+  """
   def __init__(self, gamma, terms=None, protaut=None):
-    self.gamma = gamma
+    self.gamma = gamma.copy(mutable=False)
     if terms!=None:
       self.terms = terms
     elif protaut!=None:
@@ -2804,6 +2890,9 @@ class prodtautclass:
       self.terms=[deepcopy(list(c)) for c in itertools.product(*declists)]
     else:
       self.terms = [[decstratum(StableGraph([self.gamma.genera(i)], [list(range(1, self.gamma.num_legs(i)+1))], [])) for i in range(self.gamma.num_verts())]]
+
+  # TODO: implement a copy function instead of relying on deepcopy!
+  # (e.g. there is no need to copy the stable graph)
 
   # returns the pullback of self under the forgetful map which forgot the markings in the list newmark
   # rename: if True, checks if newmark contains leg names already taken for edges
@@ -2881,7 +2970,7 @@ class prodtautclass:
 
   # converts self into a prodHclass on gamma0=self.gamma, all spaces being distinct with trivial Hurwitz datum (for the trivial group) and not having any identifications among themselves
   def toprodHclass(self):
-    gamma0=deepcopy(self.gamma)
+    gamma0 = self.gamma.copy(mutable=False)
     terms=[]
     trivgp=PermutationGroup([()])
     trivgpel=trivgp[0]
@@ -2958,6 +3047,7 @@ class prodtautclass:
     new=deepcopy(self)
     new.terms+=deepcopy(other.terms)
     return new.consolidate()
+
   def __radd__(self,other):
     if other==0:
       return self
@@ -2967,13 +3057,8 @@ class prodtautclass:
   def __iadd__(self,other):
     if other==0:
       return self
-    if (not isinstance(other,prodtautclass)) or (not (other.gamma == self.gamma)):
-      print('Error, summing two prodtautclasses on different graphs!')
-      print(self.gamma)
-      print(other.gamma)
-      print((self.gamma.__eq__(other.gamma), (other.gamma == self.gamma)))
-      raise ValueError('Prodtautclasses on different graphs')
-
+    if not isinstance(other,prodtautclass) or other.gamma != self.gamma:
+      raise ValueError("summing two prodtautclasses on different graphs!")
     self.terms+=other.terms
     return self
 
@@ -2993,10 +3078,8 @@ class prodtautclass:
   def __rmul__(self,other):
     if isinstance(other,prodtautclass):
       # multiply the decstratums on each vertex together separately
-      if not (other.gamma == self.gamma):
-        print('Error, trying to multiply two prodtautclasses on different graphs!')
-        print(self)
-        print(other)
+      if other.gamma != self.gamma:
+        raise ValueError("product of two prodtautclass on different graphs!")
 
       result = prodtautclass(self.gamma,[])
       for T1 in self.terms:
@@ -3011,11 +3094,10 @@ class prodtautclass:
       return result
     #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
     else:
-      new=deepcopy(self)
+      new = self.copy()
       for t in new.terms:
         t[0]=other*t[0]
       return new
-
 
   def dimension_filter(self):
     for t in self.terms:
@@ -3244,11 +3326,15 @@ def Tautvb_to_tautclass(v,g,n,r):
   return tautclass(stratmod)
 
 
-# represents a sum of gluing pushforwards of pushforwards of fundamental classes of Hurwitz spaces under products of forgetful morphisms
-# this is all relative to a fixed graph gamma0
-class prodHclass:
+class prodHclass(object):
+  r"""
+  A sum of gluing pushforwards of pushforwards of fundamental classes of
+  Hurwitz spaces under products of forgetful morphisms.
+
+  This is all relative to a fixed stable graph gamma0.
+  """
   def __init__(self, gamma0, terms):
-    self.gamma0 = gamma0
+    self.gamma0 = gamma0.copy(mutable=False)
     self.terms = terms
 
   def __neg__(self):
@@ -3261,6 +3347,7 @@ class prodHclass:
       new=deepcopy(self)
       new.terms+=deepcopy(other.terms)
       return new.consolidate()
+
   def __radd__(self,other):
     if other==0:
       return self
@@ -3273,10 +3360,7 @@ class prodHclass:
     if isinstance(other,prodHclass) and other.gamma0==self.gamma0:
       self.terms+=other.terms  #TODO: should we use a deepcopy here?
     else:
-      print('Error, summing two prodHclasses on different graphs!')
-      print(self.gamma0)
-      print(other.gamma0)
-      print((self.gamma0.__eq__(other.gamma0), (other.gamma0 == self.gamma0)))
+      raise ValueError("sum of prodHclasses on different graphs")
     return self
 
   def __mul__(self,other):
@@ -3326,7 +3410,7 @@ class prodHclass:
   # tries to convert self into a prodtautclass on the graph gamma0
   # Note: since not all Hurwitz spaces have tautological fundamental class and since not all diagonals have tautological Kunneth decompositions, this will not always work
   def toprodtautclass(self):
-    result=prodtautclass(deepcopy(self.gamma0),[])
+    result = prodtautclass(self.gamma0, [])
     for t in self.terms:
       # create a prodtautclass on t.gamma, then do partial pushforward under (t.dicv0,t.dicl0)
       tempres=decstratum(deepcopy(t.gamma),poly=deepcopy(t.poly))
@@ -3728,7 +3812,7 @@ def preHbdrystructures(g, H):
 #  * poly is a kppoly on gamma
 #  * dicv0 is a surjective dictionary mapping vertices of gamma to vertices of the including prodHclass
 #  * dicl0 is an injective dictionary mapping legs of gamma0 to legs of gamma
-class decHstratum:
+class decHstratum(object):
   def __init__(self,gamma,spaces,vertdata,dicv0=None,dicl0=None,poly=None):
     self.gamma=gamma
     self.spaces=spaces
