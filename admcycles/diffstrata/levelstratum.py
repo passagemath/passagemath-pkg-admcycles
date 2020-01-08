@@ -913,6 +913,8 @@ class GeneralisedStratum(SageObject):
                     # END NO:
                     ## For debugging, we introduce the flag ec to choose various error_coeffs:
                     if ec is None:
+                        error_coeff = -QQ(AGG.stack_factor) / QQ(AGD.stack_factor) * QQ(lcm([H.LG.prong(ee) for ee in pure_added_edges])) / QQ(ll)
+                    elif ec is 'sf_quot':
                         error_coeff = -QQ(AGG.stack_factor) / QQ(AGD.stack_factor)
                     elif ec == 'rat_auto':
                         error_coeff = -QQ(len(H.automorphisms)) / QQ(len(G.automorphisms))
@@ -926,8 +928,6 @@ class GeneralisedStratum(SageObject):
                         error_coeff = -QQ(lcm([B.prong(ee) for ee in B.edges])) / QQ(ll)
                     elif ec == 'added_edges':
                         error_coeff = -QQ(lcm([H.LG.prong(ee) for ee in added_edges])) / QQ(ll)
-                    elif ec == 'pure_added_edges':
-                        error_coeff = -QQ(AGG.stack_factor) / QQ(AGD.stack_factor) * QQ(lcm([H.LG.prong(ee) for ee in pure_added_edges])) / QQ(ll)
                     # assert error_coeff == -AGG.stack_factor / AGD.stack_factor,\
                     #     "%r %r %r" % (error_coeff, AGD.stack_factor, AGG.stack_factor)
                     # pull back to min_com:

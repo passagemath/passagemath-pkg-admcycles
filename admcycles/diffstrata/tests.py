@@ -61,7 +61,8 @@ class BananaSuite(GeneralisedStratum):
             for b,B in enumerate(self._X.bics):
                 v = B.LG.verticesonlevel(0)[0]
                 if (B.LG.genus(v) == 0 and 
-                    len(B.LG.ordersonvertex(v)) == 3 and 
+                    len(B.LG.ordersonvertex(v)) == 3 and
+                    len(B.LG.edges) == 2 and
                     a in B.LG.prongs.values()):
                     assert -self._k-1 in B.LG.ordersonvertex(v),\
                         "%r" % B
@@ -88,6 +89,7 @@ class BananaSuite(GeneralisedStratum):
                 v = B.LG.verticesonlevel(0)[0]
                 if (B.LG.genus(v) == 0 and 
                     len(B.LG.ordersonvertex(v)) == 4 and 
+                    len(B.LG.edges) == 2 and
                     a in B.LG.prongs.values()):
                     assert -self._k-1 in B.LG.ordersonvertex(v),\
                         "%r" % B
@@ -107,9 +109,9 @@ class BananaSuite(GeneralisedStratum):
             rhs = -QQ(delta(self._k+1,a)*self._k*gcd(a,self._k+1-a))/QQ(lcm(a,self._k+1-a))
             print("D(1,%r)^2 = %r, RHS = %r" % (a,si,rhs))
             print("Normal bundle:")
-            for ec_val in [None,'rat_auto','ge','delta_as_bic','added_edges','pure_added_edges']:
+            for ec_val in [None,'rat_auto','ge','delta_as_bic','added_edges','sf_quot']:
                 if ec_val is None:
-                    print("error_coeff = quotient of stack factors: ",end='')
+                    print("error_coeff = best guess: ",end='')
                 else:
                     print(ec_val,end=' ')
                 # ep = self.D(1,a).psi_list[0][1].enh_profile
@@ -119,9 +121,9 @@ class BananaSuite(GeneralisedStratum):
             rhs = -QQ(delta(self._k,a)*self._k*gcd(a,self._k-a))/QQ(lcm(a,self._k-a))
             print("D(5,%r)^2 = %r, RHS = %r" % (a,si,rhs))
             print("Normal bundle:")
-            for ec_val in [None,'rat_auto','ge','delta_as_bic','added_edges','pure_added_edges']:
+            for ec_val in [None,'rat_auto','ge','delta_as_bic','added_edges','sf_quot']:
                 if ec_val is None:
-                    print("error_coeff = quotient of stack factors: ",end='')
+                    print("error_coeff = best guess: ",end='')
                 else:
                     print(ec_val,end=' ')
                 # ep = self.D(5,a).psi_list[0][1].enh_profile
