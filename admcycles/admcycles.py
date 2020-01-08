@@ -4590,7 +4590,7 @@ def chern_char_to_class(t,char,g=None,n=None):
 #  r"""Returns lambda-class lambda_d on \\bar M_{g,n}"""
 def lambdaclass_old(d,g=None,n=None):  
   r"""
-  Returns the tautological class lambda_d on \bar M_{g,n} defined as the d-th Chern class
+  Old implementation of lambda_d on \bar M_{g,n} defined as the d-th Chern class
   
     lambda_d = c_d(E)
     
@@ -4633,6 +4633,13 @@ def lambdaclass_old(d,g=None,n=None):
     
     Graph :      [0] [[3, 4, 1]] [(3, 4)]
     Polynomial : 1/24*
+  
+  TESTS::
+    sage: from admcycles.admcycles import lambdaclass, lambdaclass_old
+    sage: L1 = lambdaclass_old(3, 3, 0)
+    sage: L2 = lambdaclass(3, 3, 0)
+    sage: (L1 -  L2).toTautvect().is_zero()
+    True    
   """ 
   if g==None:
     g=globals()['g']
@@ -4654,7 +4661,7 @@ def lambdaclass_old(d,g=None,n=None):
 
 # returns lambda-class lambda_d on \bar M_{g,n}
 #  r"""Returns lambda-class lambda_d on \\bar M_{g,n}"""
-def lambdaclass(d,g=None,n=None):  
+def lambdaclass(d, g=None, n=None):  
   r"""
   Returns the tautological class lambda_d on \bar M_{g,n} defined as the d-th Chern class
   
@@ -4705,7 +4712,7 @@ def lambdaclass(d,g=None,n=None):
   if n==None:
     n=globals()['n']
 
-  if d>g:
+  if d > g or d < 0:
     return tautclass([])
     
   def chcl(m):
