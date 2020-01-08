@@ -1511,7 +1511,7 @@ class tautclass:
     leaving self invariant. If r is specified, only return the corresponding degree r part of self.
     """
     L=self.gnr_list()
-    if len(L)==_sage_const_0 :
+    if len(L)==0 :
       return deepcopy(self)
     
 
