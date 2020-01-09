@@ -7,8 +7,7 @@ from copy import copy
 from sage.misc.cachefunc import cached_function
 from sage.rings.all import Integer, PolynomialRing, ZZ
 from sage.rings.rational_field import QQ
-from sage.arith.all import factorial, binomial, bernoulli
-from sage.arith.misc import multinomial
+from sage.arith.misc import factorial, binomial, bernoulli, multinomial
 from sage.matrix.constructor import matrix, Matrix
 from sage.combinat.all import Combinations, IntegerVectors, Partitions, Permutations, Subsets
 from sage.functions.other import floor,ceil
