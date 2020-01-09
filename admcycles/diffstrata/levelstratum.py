@@ -3162,6 +3162,9 @@ class ELGTautClass (SageObject):
             return 0
         elif other == self._X.ONE:
             return self
+        # convert AdditiveGenerators to Tautclasses:
+        if isinstance(other, AdditiveGenerator):
+            return self * other.as_taut()
         try:
             # check if other is a tautological class
             _other_psi_list = other._psi_list
