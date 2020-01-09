@@ -1513,20 +1513,18 @@ class tautclass:
     L=self.gnr_list()
     if len(L)==0 :
       return deepcopy(self)
-    
 
-    
     if r!=None:
       # Assume that self is not combination from different g,n
       g=L[0][0]
-      n=L[0][1]   
+      n=L[0][1]
       return Tautv_to_tautclass(self.toTautvect(g,n,r),g,n,r)
     else:
       result=tautclass([])
       for gnr in L:
         result+=Tautv_to_tautclass(self.toTautvect(*gnr),*gnr)
-      return result   
-    
+      return result
+
     #newself=Tautv_to_tautclass(self.toTautvect(g,n,r),g,n,r)
     #self.terms=newself.terms
     #return self
@@ -4334,8 +4332,7 @@ def list_tautgens(g,n,r):
   for i in range(len(L)):
     print('['+repr(i)+'] : '+repr(L[i]))
 
-# returns kappa_d on \bar M_{gloc,nloc}
-def kappaclass(a,g=None,n=None):
+def kappaclass(a, g=None, n=None):
   r"""
   Returns the (Arbarello-Cornalba) kappa-class kappa_a on \bar M_{g,n} defined by
 
@@ -4536,32 +4533,32 @@ def chern_char_to_poly(chclass,dmax,g,n):
 def chern_char_to_class(t,char,g=None,n=None):
   r"""
   Turns a Chern character into a Chern class in the tautological ring of \Mbar_{g,n}.
-  
+
   INPUT:
-  
+
   t : integer
     degree of the output Chern class
   char : tautclass or function
     Chern character, either represented as a (mixed-degree) tautological class or as
     a function m -> ch_m
-    
-  EXAMPLES::
-  Note that the output of generalized_hodge_chern takes the form of a chern character
-    
-    
+
+  EXAMPLES:
+
+  Note that the output of generalized_hodge_chern takes the form of a chern character::
+
     sage: from admcycles import *
     sage: from admcycles.GRRcomp import *
     sage: g=2;n=2;l=0;d=[1,-1];a=[[1,[1],-1]]
     sage: chern_char_to_class(1,generalized_hodge_chern(l,d,a,1,g,n))
     Graph :      [2] [[1, 2]] []
-    Polynomial : 1/12*(kappa_1^1 )_0 
+    Polynomial : 1/12*(kappa_1^1 )_0
     <BLANKLINE>
     Graph :      [2] [[1, 2]] []
-    Polynomial : (-13/12)*psi_1^1 
+    Polynomial : (-13/12)*psi_1^1
     <BLANKLINE>
     Graph :      [2] [[1, 2]] []
-    Polynomial : (-1/12)*psi_2^1 
-    <BLANKLINE> 
+    Polynomial : (-1/12)*psi_2^1
+    <BLANKLINE>
     Graph :      [0, 2] [[1, 2, 4], [5]] [(4, 5)]
     Polynomial : 1/12*
     <BLANKLINE>
@@ -4573,18 +4570,16 @@ def chern_char_to_class(t,char,g=None,n=None):
     <BLANKLINE>
     Graph :      [1] [[4, 5, 1, 2]] [(4, 5)]
     Polynomial : 1/24*
-
-
-  """ 
+  """
   if g==None:
     g=globals()['g']
   if n==None:
     n=globals()['n']
-  
-  if isinstance(char,tautclass):  
+
+  if isinstance(char,tautclass):
     arg = [(-1)**(s-1)*factorial(s-1)*char.simplified(r=s) for s in range(1,t+1)]
   else:
-    arg = [(-1)**(s-1)*factorial(s-1)*char(s) for s in range(1,t+1)]  
+    arg = [(-1)**(s-1)*factorial(s-1)*char(s) for s in range(1,t+1)]
   exp = sum(multinomial(Partition(s).to_exp())/factorial(len(s))*prod(arg[k-1] for k in s) for s in Partitions(t).list())
   if t==0:
     return exp * fundclass(g, n)
@@ -4598,10 +4593,10 @@ def chern_char_to_class(t,char,g=None,n=None):
 
 # returns lambda-class lambda_d on \bar M_{g,n}
 #  r"""Returns lambda-class lambda_d on \\bar M_{g,n}"""
-def lambdaclass_old(d,g=None,n=None):  
+def lambdaclass_old(d,g=None,n=None):
   r"""
   Old implementation of lambda_d on \bar M_{g,n} defined as the d-th Chern class
-  
+
     lambda_d = c_d(E)
 
   of the Hodge bundle E. The result is represented as a sum of stable graphs with kappa and psi classes.
@@ -4643,14 +4638,15 @@ def lambdaclass_old(d,g=None,n=None):
 
     Graph :      [0] [[3, 4, 1]] [(3, 4)]
     Polynomial : 1/24*
-    
+
   TESTS::
+
     sage: from admcycles.admcycles import lambdaclass, lambdaclass_old
     sage: L1 = lambdaclass_old(3, 3, 0)
     sage: L2 = lambdaclass(3, 3, 0)
     sage: (L1 -  L2).toTautvect().is_zero()
-    True    
-  """ 
+    True
+  """
   if g is None:
     g=globals()['g']
   if n is None:
@@ -4671,52 +4667,54 @@ def lambdaclass_old(d,g=None,n=None):
 
 # returns lambda-class lambda_d on \bar M_{g,n}
 #  r"""Returns lambda-class lambda_d on \\bar M_{g,n}"""
-def lambdaclass(d, g=None, n=None):  
+def lambdaclass(d, g=None, n=None):
   r"""
   Returns the tautological class lambda_d on \bar M_{g,n} defined as the d-th Chern class
-  
+
     lambda_d = c_d(E)
-    
+
   of the Hodge bundle E. The result is represented as a sum of stable graphs with kappa and psi classes.
-  
+
   INPUT:
-  
+
   d : integer
     The degree d.
   g : integer
     Genus g of curves in \bar M_{g,n}.
   n : integer
-    Number of markings n of curves in \bar M_{g,n}.  
-      
+    Number of markings n of curves in \bar M_{g,n}.
+
   EXAMPLES::
-  
+
     sage: from admcycles import *
 
     sage: lambdaclass(1,2,1)
     Graph :      [2] [[1]] []
-    Polynomial : 1/12*(kappa_1^1 )_0 
+    Polynomial : 1/12*(kappa_1^1 )_0
     <BLANKLINE>
     Graph :      [2] [[1]] []
-    Polynomial : (-1/12)*psi_1^1 
+    Polynomial : (-1/12)*psi_1^1
     <BLANKLINE>
     Graph :      [1, 1] [[3], [1, 4]] [(3, 4)]
     Polynomial : 1/12*
     <BLANKLINE>
     Graph :      [1] [[3, 4, 1]] [(3, 4)]
     Polynomial : 1/24*
-    
-  When working with fixed g and n for the moduli space \bar M_{g,n} it is possible specify the desired value of the global variables g and n to avoid giving them as an argument each time::
-  
+
+  When working with fixed g and n for the moduli space \bar M_{g,n} it is
+  possible specify the desired value of the global variables g and n to avoid
+  giving them as an argument each time::
+
     sage: g=1;n=1;lambdaclass(1) #doctest: +SKIP
     Graph :      [1] [[1]] []
-    Polynomial : 1/12*(kappa_1^1 )_0 
-    
+    Polynomial : 1/12*(kappa_1^1 )_0
+
     Graph :      [1] [[1]] []
-    Polynomial : (-1/12)*psi_1^1 
-    
+    Polynomial : (-1/12)*psi_1^1
+
     Graph :      [0] [[3, 4, 1]] [(3, 4)]
     Polynomial : 1/24*
-  """ 
+  """
   if g==None:
     g=globals()['g']
   if n==None:
@@ -4724,10 +4722,10 @@ def lambdaclass(d, g=None, n=None):
 
   if d > g or d < 0:
     return tautclass([])
-    
+
   def chcl(m):
     return hodge_chern_char(g,n,m)
-  
+
   return chern_char_to_class(d,chcl,g,n)
 
 
