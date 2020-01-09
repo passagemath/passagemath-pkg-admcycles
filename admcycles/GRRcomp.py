@@ -1,5 +1,5 @@
-"""
-Chern character of the derived pushforward of a line bundle \O(D) on
+r"""
+Chern character of the derived pushforward of a line bundle `\O(D)` on
 the universal curve C_{g,n} over the space Mbar_{g,n} of stable curves via
 the Grothendieck-Riemann-Roch (GRR) formula.
 
@@ -42,38 +42,19 @@ same result if we do not mod out by Pixton relations. i.e.
 is not zero.
 """
 
-
-
-
-
-##
-## From the main file we use:
-from .admcycles import tautclass, decstratum, stgraph, psicl, kappacl, psiclass, kappaclass, trivgraph, Tautv_to_tautclass
-from .admcycles import converttoTautvect
-from .admcycles import chern_char_to_poly, chern_char_to_class, fundclass
-#from .admcycles import *
-
-##
-## Functions I do need to import
-from sage.rings.all import Integer, Rational, RealNumber, PolynomialRing, QQ
-from sage.matrix.constructor import matrix
-from sage.modules.free_module_element import vector
-from sage.misc.misc import powerset
-from sage.misc.misc_c import prod
-from sage.arith.all import factorial, bernoulli, gcd, lcm, multinomial
-from sage.combinat.all import bernoulli_polynomial, IntegerVectors, Partitions, Partition
-from sage.functions.other import floor, ceil, binomial
-
-##
-## From python libraries I need: (To be able to sort for multiple arguments)
 import operator
 from collections import defaultdict
 
+from .admcycles import tautclass, decstratum, stgraph, psicl, kappacl, psiclass, kappaclass, trivgraph, Tautv_to_tautclass
+from .admcycles import converttoTautvect
+from .admcycles import chern_char_to_poly, chern_char_to_class, fundclass
 
-_sage_const_3 = Integer(3); _sage_const_2 = Integer(2); _sage_const_1 = Integer(1); _sage_const_0 = Integer(0)
-
-initialized = True
-
+from sage.matrix.constructor import matrix
+from sage.misc.misc import powerset
+from sage.misc.misc_c import prod
+from sage.arith.all import factorial, bernoulli, binomial, multinomial
+from sage.combinat.all import bernoulli_polynomial, IntegerVectors
+from sage.functions.other import floor
 
 def generalized_hodge_chern(l,d,a,dmax=None,g=None,n=None):
   r"""
@@ -132,16 +113,15 @@ def generalized_hodge_chern(l,d,a,dmax=None,g=None,n=None):
     <BLANKLINE>
     Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
     Polynomial : 1/24*
-
   """
-  if g==None:
-    g=globals()['g']
-  if n==None:
-    n=globals()['n']
-  if dmax==None:
-    dmax = _sage_const_3*g-_sage_const_3+n
+  if g is None:
+    from .admcycles import g
+  if n is None:
+    from .admcycles import n
+  if dmax is None:
+    dmax = 3*g-3+n
 
-  return sum(generalized_hodge_chern_single(t,l,d,a,g,n) for t in range(_sage_const_1,dmax+_sage_const_1))
+  return sum(generalized_hodge_chern_single(t,l,d,a,g,n) for t in range(1,dmax+1))
 
 
 def generalized_hodge_chern_single(t,l,d,a,g=None,n=None):
@@ -168,31 +148,49 @@ def generalized_hodge_chern_single(t,l,d,a,g=None,n=None):
 
   EXAMPLES::
 
-    sage: from admcycles import *
-    sage: from admcycles.GRRcomp import *
-    sage: g=1;n=2;l=0;d=[1,-1];a=[[1,[],-1]]
-    sage: generalized_hodge_chern_single(1,l,d,a,g,n)
-    Graph :      [1] [[1, 2]] []
-    Polynomial : 1/12*(kappa_1^1 )_0
-    <BLANKLINE>
-    Graph :      [1] [[1, 2]] []
-    Polynomial : (-13/12)*psi_1^1
-    <BLANKLINE>
-    Graph :      [1] [[1, 2]] []
-    Polynomial : (-1/12)*psi_2^1
-    <BLANKLINE>
-    Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
-    Polynomial : (-11/12)*
-    <BLANKLINE>
-    Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
-    Polynomial : 1/24*
+      sage: from admcycles import *
+      sage: from admcycles.GRRcomp import *
+      sage: l=0; d=[1,-1]; a=[[1,[],-1]]
+      sage: generalized_hodge_chern_single(1, l, d, a, 1, 2)
+      Graph :      [1] [[1, 2]] []
+      Polynomial : 1/12*(kappa_1^1 )_0
+      <BLANKLINE>
+      Graph :      [1] [[1, 2]] []
+      Polynomial : (-13/12)*psi_1^1
+      <BLANKLINE>
+      Graph :      [1] [[1, 2]] []
+      Polynomial : (-1/12)*psi_2^1
+      <BLANKLINE>
+      Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
+      Polynomial : (-11/12)*
+      <BLANKLINE>
+      Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
+      Polynomial : 1/24*
 
+  If you do not want to manually enter ``g`` and ``n`` each time these can be
+  set globally::
 
+      sage: reset_g_n(1, 2)
+      sage: generalized_hodge_chern_single(1, l, d, a)
+      Graph :      [1] [[1, 2]] []
+      Polynomial : 1/12*(kappa_1^1 )_0
+      <BLANKLINE>
+      Graph :      [1] [[1, 2]] []
+      Polynomial : (-13/12)*psi_1^1
+      <BLANKLINE>
+      Graph :      [1] [[1, 2]] []
+      Polynomial : (-1/12)*psi_2^1
+      <BLANKLINE>
+      Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
+      Polynomial : (-11/12)*
+      <BLANKLINE>
+      Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
+      Polynomial : 1/24*
   """
-  if g==None:
-    g=globals()['g']
-  if n==None:
-    n=globals()['n']
+  if g is None:
+    from .admcycles import g
+  if n is None:
+    from .admcycles import n
 
   if n==0:
     raise ValueError('There needs to be at least one marked point for generalized_hodge_chern_single to work')
@@ -205,18 +203,18 @@ def generalized_hodge_chern_single(t,l,d,a,g=None,n=None):
 
 ##
 def todd_inv_exp(a,t,g=None,n=None):
-  if g==None:
-    g=globals()['g']
-  if n==None:
-    n=globals()['n']
+  if g is None:
+    from .admcycles import g
+  if n is None:
+    from .admcycles import n
   a.sort(key=operator.itemgetter(1,2)) ## Order a to our convention
 
   result=tautclass([])
-  for t1 in range(_sage_const_1,t+_sage_const_1):
-    if (t1%_sage_const_2==_sage_const_1 and t1!=t):
+  for t1 in range(1,t+1):
+    if (t1%2==1 and t1!=t):
       tlist=list(IntegerVectors(t-t1,len(a)))
       for tvect in tlist:
-        result+= (bernoulli(t1+1)/(factorial(t1+_sage_const_1)*factorial(t-t1))) * prod([a[i][2]**tvect[i] for i in range(len(tvect))])* multinomial(list(tvect)) * todd_inv_exp_graphs(a,t1,tvect,g,n)
+        result+= (bernoulli(t1+1)/(factorial(t1+1)*factorial(t-t1))) * prod([a[i][2]**tvect[i] for i in range(len(tvect))])* multinomial(list(tvect)) * todd_inv_exp_graphs(a,t1,tvect,g,n)
     if t1 ==t:
       result+=todd_inv_sigma(t1,g,n)
 
@@ -226,31 +224,31 @@ def todd_inv_exp(a,t,g=None,n=None):
 ##
 ## The case without the graphs
 def todd_inv_sigma(t,g,n):
-  if t % _sage_const_2 == _sage_const_0:
+  if t % 2 == 0:
     return tautclass([])
 
-  if n > _sage_const_0:
-    seprange = [[h,[_sage_const_1]+s] for h in range(_sage_const_0,g+_sage_const_1) for s in powerset(range(_sage_const_2,n+_sage_const_1)) if not (h==_sage_const_0 and len(s)==_sage_const_0) and not (h==g and len(s)>n-_sage_const_3)]
+  if n > 0:
+    seprange = [[h,[1]+s] for h in range(0,g+1) for s in powerset(range(2,n+1)) if not (h==0 and len(s)==0) and not (h==g and len(s)>n-3)]
   else:
-    seprange = [[h,[]] for h in range(_sage_const_1,floor(g/_sage_const_2)+_sage_const_1)]
+    seprange = [[h,[]] for h in range(1,floor(g/2)+1)]
   #The list [h,S] of possible nonisomorphic irreducible codimension 1 graphs
-  decsum = sum((-psicl(n+_sage_const_1,n+_sage_const_2))**i*psicl(n+_sage_const_2,n+_sage_const_2)**(t-_sage_const_1-i) for i in range(t)) ## The decoration
-  tautclass1 = tautclass([decstratum(stgraph([g-_sage_const_1],[list(range(_sage_const_1,n+_sage_const_3))],[(n+_sage_const_1,n+_sage_const_2)]),poly=decsum)]) ## The irreducible graph
-  tautclass2 = sum(tautclass([decstratum(stgraph([ahS[0],g-ahS[0]],[ahS[1]+[n+_sage_const_1],list(set(range(_sage_const_1,n+_sage_const_1))-set(ahS[1]))+[n+_sage_const_2]],[(n+_sage_const_1,n+_sage_const_2)]),poly=decsum)]) for ahS in seprange) ## The separating graphs
+  decsum = sum((-psicl(n+1,n+2))**i*psicl(n+2,n+2)**(t-1-i) for i in range(t)) ## The decoration
+  tautclass1 = tautclass([decstratum(stgraph([g-1],[list(range(1,n+3))],[(n+1,n+2)]),poly=decsum)]) ## The irreducible graph
+  tautclass2 = sum(tautclass([decstratum(stgraph([ahS[0],g-ahS[0]],[ahS[1]+[n+1],list(set(range(1,n+1))-set(ahS[1]))+[n+2]],[(n+1,n+2)]),poly=decsum)]) for ahS in seprange) ## The separating graphs
 
 
-  result = bernoulli(t+_sage_const_1)/factorial(t+_sage_const_1)*((_sage_const_1/_sage_const_2) * tautclass1 + tautclass2 )
-  return   (result+_sage_const_0*fundclass(g,n)).simplify(g,n,t)
+  result = bernoulli(t+1)/factorial(t+1)*((1/2) * tautclass1 + tautclass2 )
+  return   (result+0*fundclass(g,n)).simplify(g,n,t)
 
 
 ##
 ## The graphs in the sigma part
 def todd_inv_exp_graphs(a,t1,tvect,g,n):
   #assume a is ordered
-  tn = [i for i in range(len(tvect)) if tvect[i] != _sage_const_0] #nonzero indices of the tvect vector
+  tn = [i for i in range(len(tvect)) if tvect[i] != 0] #nonzero indices of the tvect vector
 
-  result=_sage_const_0*fundclass(g,n)
-  if all([a[tn[i]][0] <= a[tn[i+1]][0] for i in range(len(tn)-_sage_const_1)] + [a[tn[i]][1] <= a[tn[i+1]][1] for i in range(len(tn)-1)]): #restrict to the case nonzero elements of tvect give a ordered sequence in a (i.e. each element smaller than or equal to the next).
+  result=0*fundclass(g,n)
+  if all([a[tn[i]][0] <= a[tn[i+1]][0] for i in range(len(tn)-1)] + [a[tn[i]][1] <= a[tn[i+1]][1] for i in range(len(tn)-1)]): #restrict to the case nonzero elements of tvect give a ordered sequence in a (i.e. each element smaller than or equal to the next).
 
     Snc=list(powerset(set(range(1,n+1))-set(a[tn[-1]][1])))#Powerset of complement of Sn
 
@@ -259,12 +257,12 @@ def todd_inv_exp_graphs(a,t1,tvect,g,n):
       for S in Snc:
         #print h , S
         #the strictly bigger ones:
-        if not (h==a[tn[-1]][0] and S==[]) and not (h==g and n-len(a[tn[-1]][1])-len(S)<_sage_const_2):
+        if not (h==a[tn[-1]][0] and S==[]) and not (h==g and n-len(a[tn[-1]][1])-len(S)<2):
           vertices = [a[tn[0]][0]] + [a[tn[i]][0] - a[tn[i-1]][0] for i in range(1,len(tn))] + [h - a[tn[-1]][0]] + [g - h]
-          labels = [a[tn[0]][1] + [n+1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+_sage_const_2*i,n+_sage_const_2*i+_sage_const_1] for i in range(1,len(tn))] + [list(set(S)-set(a[tn[-1]][1])) + [n+_sage_const_2*len(tn),n+_sage_const_2*len(tn)+_sage_const_1]] + [list(set(range(_sage_const_1,n+_sage_const_1))-set(a[tn[-1]][1])-set(S)) + [n+_sage_const_2*len(tn)+_sage_const_2] ]
-          involution = [(n+_sage_const_2*i+_sage_const_1,n+_sage_const_2*i+_sage_const_2) for i in range(len(tn)+_sage_const_1)]
+          labels = [a[tn[0]][1] + [n+1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+2*i,n+2*i+1] for i in range(1,len(tn))] + [list(set(S)-set(a[tn[-1]][1])) + [n+2*len(tn),n+2*len(tn)+1]] + [list(set(range(1,n+1))-set(a[tn[-1]][1])-set(S)) + [n+2*len(tn)+2] ]
+          involution = [(n+2*i+1,n+2*i+2) for i in range(len(tn)+1)]
           graph=stgraph(vertices,labels,involution)
-          psi=prod([sum([binomial(tvect[tn[i]]-_sage_const_1,j) * (-_sage_const_1)**(tvect[tn[i]]-_sage_const_1) * psicl(n+_sage_const_2*i+_sage_const_1,n+_sage_const_2*len(tn)+_sage_const_2)**j * psicl(n+_sage_const_2*i+_sage_const_2,n+_sage_const_2*len(tn)+_sage_const_2)**(tvect[tn[i]]-_sage_const_1-j) for j in range(_sage_const_0,tvect[tn[i]])]) for i in range(len(tn))] + [sum([ (-psicl(n+_sage_const_2*len(tn)+_sage_const_1,n+_sage_const_2*len(tn)+_sage_const_2))**j * psicl(n+_sage_const_2*len(tn)+_sage_const_2,n+_sage_const_2*len(tn)+_sage_const_2)**(t1-_sage_const_1-j) for j in range(t1)])])##psi class of graph coinciding graphs. Note last one in a is only on one side and to the power of a[-1].
+          psi=prod([sum([binomial(tvect[tn[i]]-1,j) * (-1)**(tvect[tn[i]]-1) * psicl(n+2*i+1,n+2*len(tn)+2)**j * psicl(n+2*i+2,n+2*len(tn)+2)**(tvect[tn[i]]-1-j) for j in range(0,tvect[tn[i]])]) for i in range(len(tn))] + [sum([ (-psicl(n+2*len(tn)+1,n+2*len(tn)+2))**j * psicl(n+2*len(tn)+2,n+2*len(tn)+2)**(t1-1-j) for j in range(t1)])])##psi class of graph coinciding graphs. Note last one in a is only on one side and to the power of a[-1].
           #print tvect
           #print psi
           result+=tautclass([decstratum(graph,poly=psi)])
@@ -273,24 +271,24 @@ def todd_inv_exp_graphs(a,t1,tvect,g,n):
         # the case where they are equal
         if (h==a[tn[-1]][0] and S==[]):
           vertices = [a[tn[0]][0]] + [a[tn[i]][0] - a[tn[i-1]][0] for i in range(1,len(tn))] + [g - a[tn[-1]][0]]
-          labels = [a[tn[0]][1] + [n+_sage_const_1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+_sage_const_2*i,n+_sage_const_2*i+_sage_const_1] for i in range(_sage_const_1,len(tn))] + [list(set(range(_sage_const_1,n+_sage_const_1))-set(a[tn[-1]][1])) + [n+_sage_const_2*len(tn)] ]
-          involution = [(n+_sage_const_2*i+_sage_const_1,n+_sage_const_2*i+_sage_const_2) for i in range(len(tn))]
+          labels = [a[tn[0]][1] + [n+1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+2*i,n+2*i+1] for i in range(1,len(tn))] + [list(set(range(1,n+1))-set(a[tn[-1]][1])) + [n+2*len(tn)] ]
+          involution = [(n+2*i+1,n+2*i+2) for i in range(len(tn))]
           graph=stgraph(vertices,labels,involution)
-          psi=prod([sum([binomial(tvect[tn[i]]-_sage_const_1,j) * (-_sage_const_1)**(tvect[tn[i]]-_sage_const_1) * psicl(n+_sage_const_2*i+_sage_const_1,n+_sage_const_2*len(tn))**j * psicl(n+_sage_const_2*i+_sage_const_2,n+_sage_const_2*len(tn))**(tvect[tn[i]]-_sage_const_1-j) for j in range(_sage_const_0,tvect[tn[i]])]) for i in range(len(tn)-_sage_const_1)] + [(-psicl(n+_sage_const_2*len(tn)-_sage_const_1,n+_sage_const_2*len(tn)))**(tvect[tn[-1]]) ] + [sum([(-psicl(n+_sage_const_2*len(tn)-_sage_const_1,n+_sage_const_2*len(tn)))**j * psicl(n+_sage_const_2*len(tn),n+_sage_const_2*len(tn))**(t1-_sage_const_1-j) for j in range(_sage_const_0,t1)])]  )
+          psi=prod([sum([binomial(tvect[tn[i]]-1,j) * (-1)**(tvect[tn[i]]-1) * psicl(n+2*i+1,n+2*len(tn))**j * psicl(n+2*i+2,n+2*len(tn))**(tvect[tn[i]]-1-j) for j in range(0,tvect[tn[i]])]) for i in range(len(tn)-1)] + [(-psicl(n+2*len(tn)-1,n+2*len(tn)))**(tvect[tn[-1]]) ] + [sum([(-psicl(n+2*len(tn)-1,n+2*len(tn)))**j * psicl(n+2*len(tn),n+2*len(tn))**(t1-1-j) for j in range(0,t1)])]  )
           #print tvect
           #print psi
           result+=tautclass([decstratum(graph,poly=psi)])
 
     #The case of the irreducible graph in Sigma:
-    if g - a[tn[-1]][0] > _sage_const_0:
-      vertices = [a[tn[0]][0]] + [a[tn[i]][0] - a[tn[i-1]][0] for i in range(_sage_const_1,len(tn))] + [g - a[tn[-1]][0]-_sage_const_1]
-      labels = [a[tn[0]][1] + [n+_sage_const_1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+_sage_const_2*i,n+_sage_const_2*i+_sage_const_1] for i in range(1,len(tn))] + [list(set(range(_sage_const_1,n+_sage_const_1))-set(a[tn[-1]][1])) + [n+_sage_const_2*len(tn),n+_sage_const_2*len(tn)+_sage_const_1,n+_sage_const_2*len(tn)+_sage_const_2] ]
-      involution = [(n+_sage_const_2*i+_sage_const_1,n+_sage_const_2*i+_sage_const_2) for i in range(len(tn)+_sage_const_1)]
+    if g - a[tn[-1]][0] > 0:
+      vertices = [a[tn[0]][0]] + [a[tn[i]][0] - a[tn[i-1]][0] for i in range(1,len(tn))] + [g - a[tn[-1]][0]-1]
+      labels = [a[tn[0]][1] + [n+1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+2*i,n+2*i+1] for i in range(1,len(tn))] + [list(set(range(1,n+1))-set(a[tn[-1]][1])) + [n+2*len(tn),n+2*len(tn)+1,n+2*len(tn)+2] ]
+      involution = [(n+2*i+1,n+2*i+2) for i in range(len(tn)+1)]
       graph=stgraph(vertices,labels,involution)
-      psi=prod([sum([binomial(tvect[tn[i]]-_sage_const_1,j) * (-_sage_const_1)**(tvect[tn[i]]-_sage_const_1) * psicl(n+_sage_const_2*i+_sage_const_1,n+_sage_const_2*len(tn)+_sage_const_2)**j * psicl(n+_sage_const_2*i+_sage_const_2,n+_sage_const_2*len(tn)+_sage_const_2)**(tvect[tn[i]]-_sage_const_1-j) for j in range(_sage_const_0,tvect[tn[i]])]) for i in range(len(tn))] + [sum([ (-psicl(n+_sage_const_2*len(tn)+_sage_const_1,n+_sage_const_2*len(tn)+_sage_const_2))**j * psicl(n+_sage_const_2*len(tn)+_sage_const_2,n+_sage_const_2*len(tn)+_sage_const_2)**(t1-_sage_const_1-j) for j in range(t1)])])
+      psi=prod([sum([binomial(tvect[tn[i]]-1,j) * (-1)**(tvect[tn[i]]-1) * psicl(n+2*i+1,n+2*len(tn)+2)**j * psicl(n+2*i+2,n+2*len(tn)+2)**(tvect[tn[i]]-1-j) for j in range(0,tvect[tn[i]])]) for i in range(len(tn))] + [sum([ (-psicl(n+2*len(tn)+1,n+2*len(tn)+2))**j * psicl(n+2*len(tn)+2,n+2*len(tn)+2)**(t1-1-j) for j in range(t1)])])
       #print tvect
       #print psi
-      result+=(_sage_const_1/_sage_const_2)*tautclass([decstratum(graph,poly=psi)])
+      result+=(1/2)*tautclass([decstratum(graph,poly=psi)])
   return result
 ##
 ##
@@ -298,65 +296,65 @@ def todd_inv_exp_graphs(a,t1,tvect,g,n):
 
 
 def generalized_hodge_chern_exp(t,a,g=None,n=None): #The exponential e^C
-  if g==None:
-    g=globals()['g']
-  if n==None:
-    n=globals()['n']
+  if g is None:
+    from .admcycles import g
+  if n is None:
+    from .admcycles import n
   #a.sort(key=operator.itemgetter(1,2)) ## Order a to our convention
   result=tautclass([])
   tlist=list(IntegerVectors(t+1,len(a)))# Partition of t+1 over elements of ChS, assume a is ordered
   for tvect in tlist:
-    tn = [i for i in range(len(tvect)) if tvect[i] != _sage_const_0]
-    Scomp = list(set(range(_sage_const_1,n+_sage_const_1))-set(a[tn[-1]][1]))
-    if all([a[tn[i]][0] <= a[tn[i+1]][0] for i in range(len(tn)-1)] + [a[tn[i]][1] <= a[tn[i+1]][1] for i in range(len(tn)-_sage_const_1)]) and tvect[tn[-1]] >_sage_const_1 :
+    tn = [i for i in range(len(tvect)) if tvect[i] != 0]
+    Scomp = list(set(range(1,n+1))-set(a[tn[-1]][1]))
+    if all([a[tn[i]][0] <= a[tn[i+1]][0] for i in range(len(tn)-1)] + [a[tn[i]][1] <= a[tn[i+1]][1] for i in range(len(tn)-1)]) and tvect[tn[-1]] >1 :
       vertices = [a[tn[0]][0]] + [a[tn[i]][0] - a[tn[i-1]][0] for i in range(1,len(tn))] + [g - a[tn[-1]][0]]
-      labels = [a[tn[0]][1] + [n+1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+_sage_const_2*i,n+_sage_const_2*i+_sage_const_1] for i in range(_sage_const_1,len(tn))] + [Scomp + [n+_sage_const_2*len(tn)] ]
-      involution = [(n+_sage_const_2*i+_sage_const_1,n+_sage_const_2*i+_sage_const_2) for i in range(len(tn))]
+      labels = [a[tn[0]][1] + [n+1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+2*i,n+2*i+1] for i in range(1,len(tn))] + [Scomp + [n+2*len(tn)] ]
+      involution = [(n+2*i+1,n+2*i+2) for i in range(len(tn))]
       graph=stgraph(vertices,labels,involution)
-      psi=prod([a[tn[i]][2]**(tvect[tn[i]]) * (-_sage_const_1)**(tvect[tn[i]]-_sage_const_1) * sum([binomial(tvect[tn[i]]-_sage_const_1,j) *  psicl(n+_sage_const_2*i+_sage_const_1,n+_sage_const_2*len(tn))**j * psicl(n+_sage_const_2*i+_sage_const_2,n+_sage_const_2*len(tn))**(tvect[tn[i]]-_sage_const_1-j) for j in range(0,tvect[tn[i]])]) for i in range(len(tn)-_sage_const_1)] + [a[tn[-1]][2]**(tvect[tn[-1]]) * (-_sage_const_1)**(tvect[tn[-1]]-_sage_const_1)* sum([binomial(tvect[tn[-1]]-_sage_const_1,j) *  psicl(n+_sage_const_2*len(tn)-_sage_const_1,n+_sage_const_2*len(tn))**j * psicl(n+_sage_const_2*len(tn),n+_sage_const_2*len(tn))**(tvect[tn[-1]]-_sage_const_1-j-_sage_const_1) for j in range(_sage_const_0,tvect[tn[-1]]-_sage_const_1)])  ]  )
+      psi=prod([a[tn[i]][2]**(tvect[tn[i]]) * (-1)**(tvect[tn[i]]-1) * sum([binomial(tvect[tn[i]]-1,j) *  psicl(n+2*i+1,n+2*len(tn))**j * psicl(n+2*i+2,n+2*len(tn))**(tvect[tn[i]]-1-j) for j in range(0,tvect[tn[i]])]) for i in range(len(tn)-1)] + [a[tn[-1]][2]**(tvect[tn[-1]]) * (-1)**(tvect[tn[-1]]-1)* sum([binomial(tvect[tn[-1]]-1,j) *  psicl(n+2*len(tn)-1,n+2*len(tn))**j * psicl(n+2*len(tn),n+2*len(tn))**(tvect[tn[-1]]-1-j-1) for j in range(0,tvect[tn[-1]]-1)])  ]  )
       #print tvect
       #print psi
       result+=multinomial(list(tvect))*tautclass([decstratum(graph,poly=psi)])
-  return (_sage_const_1/factorial(t+_sage_const_1))*result
+  return (1/factorial(t+1))*result
 
 
 
 def generalized_hodge_chern_K(t,l,a,g,n):#The thing with K
   result=tautclass([])
-  for alpha in range(t+_sage_const_2):
-    beta = t+_sage_const_1-alpha
+  for alpha in range(t+2):
+    beta = t+1-alpha
     result += (bernoulli_polynomial(l,beta)/(factorial(alpha)*factorial(beta))) * generalized_hodge_chern_Kin(alpha,beta,a,g,n)
   return result
 
 def generalized_hodge_chern_S(t,l,d,a,g,n):#The thing with sigma
   result=tautclass([])
-  for alpha in range(t+_sage_const_1):
-    beta = t+_sage_const_1-alpha
-    for p in range(_sage_const_1,n+_sage_const_1):
+  for alpha in range(t+1):
+    beta = t+1-alpha
+    for p in range(1,n+1):
       #print(d[int(p-1)])
       #print('beta=', beta)
-      result +=  sum(((-_sage_const_1)**b * d[int(p-1)]**(beta-b) * bernoulli_polynomial(l,b)/(factorial(alpha)*factorial(b)*factorial(beta-b)))* generalized_hodge_chern_Sin(alpha,beta,p,a,g,n) for b in range(_sage_const_0,beta+_sage_const_1))
+      result +=  sum(((-1)**b * d[int(p-1)]**(beta-b) * bernoulli_polynomial(l,b)/(factorial(alpha)*factorial(b)*factorial(beta-b)))* generalized_hodge_chern_Sin(alpha,beta,p,a,g,n) for b in range(0,beta+1))
   return result
 
 
 
 def generalized_hodge_chern_Kin(alpha,beta,a,g,n):
-  if beta == _sage_const_0:
-    return factorial(alpha) * generalized_hodge_chern_exp(alpha-_sage_const_1,a,g,n)
-  if alpha == _sage_const_0:
-    return kappaclass(beta-_sage_const_1,g,n)
+  if beta == 0:
+    return factorial(alpha) * generalized_hodge_chern_exp(alpha-1,a,g,n)
+  if alpha == 0:
+    return kappaclass(beta-1,g,n)
   result=tautclass([])
   tlist=list(IntegerVectors(alpha,len(a)))# Partition of t+1 over elements of ChS, assume a is ordered
   for tvect in tlist:
-    tn = [i for i in range(len(tvect)) if tvect[i] != _sage_const_0]
-    Scomp = list(set(range(_sage_const_1,n+_sage_const_1))-set(a[tn[-1]][1]))
-    if all([a[tn[i]][0] <= a[tn[i+1]][0] for i in range(len(tn)-1)] + [a[tn[i]][1] <= a[tn[i+1]][1] for i in range(len(tn)-_sage_const_1)]):
-      vertices = [a[tn[0]][0]] + [a[tn[i]][0] - a[tn[i-1]][0] for i in range(_sage_const_1,len(tn))] + [g - a[tn[-1]][0]]
-      labels = [a[tn[0]][1] + [n+1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+_sage_const_2*i,n+_sage_const_2*i+_sage_const_1] for i in range(1,len(tn))] + [Scomp + [n+_sage_const_2*len(tn)] ]
-      involution = [(n+_sage_const_2*i+_sage_const_1,n+_sage_const_2*i+_sage_const_2) for i in range(len(tn))]
+    tn = [i for i in range(len(tvect)) if tvect[i] != 0]
+    Scomp = list(set(range(1,n+1))-set(a[tn[-1]][1]))
+    if all([a[tn[i]][0] <= a[tn[i+1]][0] for i in range(len(tn)-1)] + [a[tn[i]][1] <= a[tn[i+1]][1] for i in range(len(tn)-1)]):
+      vertices = [a[tn[0]][0]] + [a[tn[i]][0] - a[tn[i-1]][0] for i in range(1,len(tn))] + [g - a[tn[-1]][0]]
+      labels = [a[tn[0]][1] + [n+1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+2*i,n+2*i+1] for i in range(1,len(tn))] + [Scomp + [n+2*len(tn)] ]
+      involution = [(n+2*i+1,n+2*i+2) for i in range(len(tn))]
       graph=stgraph(vertices,labels,involution)
-      psi=prod([a[tn[i]][2]**(tvect[tn[i]]) * (-_sage_const_1)**(tvect[tn[i]]-_sage_const_1) * sum([binomial(tvect[tn[i]]-_sage_const_1,j) *  psicl(n+_sage_const_2*i+_sage_const_1,n+_sage_const_2*len(tn))**j * psicl(n+_sage_const_2*i+_sage_const_2,n+_sage_const_2*len(tn))**(tvect[tn[i]]-_sage_const_1-j) for j in range(_sage_const_0,tvect[tn[i]])]) for i in range(len(tn))])
-      kappa=kappacl(len(tn),beta-_sage_const_1,len(tn)+_sage_const_1,g - a[tn[-1]][0] , len(Scomp)+_sage_const_1)
+      psi=prod([a[tn[i]][2]**(tvect[tn[i]]) * (-1)**(tvect[tn[i]]-1) * sum([binomial(tvect[tn[i]]-1,j) *  psicl(n+2*i+1,n+2*len(tn))**j * psicl(n+2*i+2,n+2*len(tn))**(tvect[tn[i]]-1-j) for j in range(0,tvect[tn[i]])]) for i in range(len(tn))])
+      kappa=kappacl(len(tn),beta-1,len(tn)+1,g - a[tn[-1]][0] , len(Scomp)+1)
       #print tvect
       #print kappa*psi
       result+=multinomial(list(tvect))*tautclass([decstratum(graph,poly=kappa*psi)])
@@ -369,47 +367,36 @@ def generalized_hodge_chern_Kin(alpha,beta,a,g,n):
 
 def generalized_hodge_chern_Sin(alpha,beta,p,a,g,n):
   if beta == 0:
-    return factorial(alpha) * generalized_hodge_chern_exp(alpha-_sage_const_1,a,g,n)
+    return factorial(alpha) * generalized_hodge_chern_exp(alpha-1,a,g,n)
   if alpha == 0:
-    return  (-psiclass(p,g,n))**(beta-_sage_const_1)
+    return  (-psiclass(p,g,n))**(beta-1)
   result=tautclass([])
   tlist=list(IntegerVectors(alpha,len(a)))# Partition of t+1 over elements of ChS, assume a is ordered
   for tvect in tlist:
     tn = [i for i in range(len(tvect)) if tvect[i] != 0]
-    Scomp = list(set(range(_sage_const_1,n+_sage_const_1))-set(a[tn[-1]][1]))
-    if all([a[tn[i]][0] <= a[tn[i+1]][0] for i in range(len(tn)-1)] + [a[tn[i]][1] <= a[tn[i+1]][1] for i in range(len(tn)-_sage_const_1)]) and p in Scomp:
-      vertices = [a[tn[0]][0]] + [a[tn[i]][0] - a[tn[i-1]][0] for i in range(_sage_const_1,len(tn))] + [g - a[tn[-1]][0]]
-      labels = [a[tn[0]][1] + [n+1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+_sage_const_2*i,n+_sage_const_2*i+_sage_const_1] for i in range(1,len(tn))] + [Scomp + [n+_sage_const_2*len(tn)] ]
-      involution = [(n+_sage_const_2*i+_sage_const_1,n+_sage_const_2*i+_sage_const_2) for i in range(len(tn))]
+    Scomp = list(set(range(1,n+1))-set(a[tn[-1]][1]))
+    if all([a[tn[i]][0] <= a[tn[i+1]][0] for i in range(len(tn)-1)] + [a[tn[i]][1] <= a[tn[i+1]][1] for i in range(len(tn)-1)]) and p in Scomp:
+      vertices = [a[tn[0]][0]] + [a[tn[i]][0] - a[tn[i-1]][0] for i in range(1,len(tn))] + [g - a[tn[-1]][0]]
+      labels = [a[tn[0]][1] + [n+1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+2*i,n+2*i+1] for i in range(1,len(tn))] + [Scomp + [n+2*len(tn)] ]
+      involution = [(n+2*i+1,n+2*i+2) for i in range(len(tn))]
       graph=stgraph(vertices,labels,involution)
-      psi=prod([a[tn[i]][2]**(tvect[tn[i]]) * (-_sage_const_1)**(tvect[tn[i]]-_sage_const_1) * sum([binomial(tvect[tn[i]]-_sage_const_1,j) *  psicl(n+_sage_const_2*i+_sage_const_1,n+_sage_const_2*len(tn))**j * psicl(n+_sage_const_2*i+_sage_const_2,n+_sage_const_2*len(tn))**(tvect[tn[i]]-_sage_const_1-j) for j in range(_sage_const_0,tvect[tn[i]])]) for i in range(len(tn))] + [ (-_sage_const_1)**(beta-_sage_const_1)*psicl(p,n+_sage_const_2*len(tn))**(beta-_sage_const_1)])
+      psi=prod([a[tn[i]][2]**(tvect[tn[i]]) * (-1)**(tvect[tn[i]]-1) * sum([binomial(tvect[tn[i]]-1,j) *  psicl(n+2*i+1,n+2*len(tn))**j * psicl(n+2*i+2,n+2*len(tn))**(tvect[tn[i]]-1-j) for j in range(0,tvect[tn[i]])]) for i in range(len(tn))] + [ (-1)**(beta-1)*psicl(p,n+2*len(tn))**(beta-1)])
       #print tvect
       #print psi
       result+=multinomial(list(tvect))*tautclass([decstratum(graph,poly=psi)])
   return result
 
 
-## test
-#for t in range(1,5):
-#  var('c1 c2 c3 c4')
-#  ch = [c1,(1/2)*(c1^2-2*c2),(1/6)*(c1^3-3*c1*c2+3*c3),(1/24)*(c1^4-4*c1^2*c2+4*c1*c3+2*c2^2-4*c4)]
-#  arg = [(-1)**(s-1)*factorial(s-1)*ch[s-1] for s in range(1,t+1)]
-#  exp = sum(multinomial(Partition(s).to_exp())*prod(arg[k-1] for k in s)/factorial(len(s)) for s in Partitions(t).list())
-#  print( exp.simplify_full() )
-## Seems OK
-
-
-##
 def twist_div_to_zero(l,d,g=None,n=None):
-  if g==None:
-    g=globals()['g']
-  if n==None:
-    n=globals()['n']
-  seprange = [[h,[_sage_const_1]+s] for h in range(_sage_const_0,g+_sage_const_1) for s in powerset(range(_sage_const_2,n+_sage_const_1)) if not (h==_sage_const_0 and len(s)==_sage_const_0) and not (h==g and len(s)>n-_sage_const_3)]
+  if g is None:
+    from .admcycles import g
+  if n is None:
+    from .admcycles import n
+  seprange = [[h,[1]+s] for h in range(0,g+1) for s in powerset(range(2,n+1)) if not (h==0 and len(s)==0) and not (h==g and len(s)>n-3)]
   a=[]
   for hS in seprange:
-    ahS = -l*(_sage_const_2*hS[0]-_sage_const_2+len(hS[1])+_sage_const_1) - sum(d[p-1] for p in hS[1])
-    if not ahS ==_sage_const_0:
+    ahS = -l*(2*hS[0]-2+len(hS[1])+1) - sum(d[p-1] for p in hS[1])
+    if not ahS ==0:
       a+=[[hS[0],hS[1],ahS]]
 
   return a
@@ -455,45 +442,43 @@ def generalized_lambda(deg,l,d,a,g=None,n=None):
 
   EXAMPLES::
 
-    sage: from admcycles import *
-    sage: from admcycles.GRRcomp import *
-    sage: l=1;d=[0];a=[]
-    sage: t=generalized_lambda(1,l,d,a,2,1);t
-    Graph :      [2] [[1]] []
-    Polynomial : 1/12*(kappa_1^1 )_0
-    <BLANKLINE>
-    Graph :      [2] [[1]] []
-    Polynomial : (-1/12)*psi_1^1
-    <BLANKLINE>
-    Graph :      [1, 1] [[3], [1, 4]] [(3, 4)]
-    Polynomial : 1/12*
-    <BLANKLINE>
-    Graph :      [1] [[3, 4, 1]] [(3, 4)]
-    Polynomial : 1/24*
-    sage: t.toTautbasis()
-    (1/2, -1/2, -1/2)
+      sage: from admcycles import *
+      sage: from admcycles.GRRcomp import *
+      sage: l = 1; d = [0]; a = []
+      sage: t = generalized_lambda(1,l,d,a,2,1);t
+      Graph :      [2] [[1]] []
+      Polynomial : 1/12*(kappa_1^1 )_0
+      <BLANKLINE>
+      Graph :      [2] [[1]] []
+      Polynomial : (-1/12)*psi_1^1
+      <BLANKLINE>
+      Graph :      [1, 1] [[3], [1, 4]] [(3, 4)]
+      Polynomial : 1/12*
+      <BLANKLINE>
+      Graph :      [1] [[3, 4, 1]] [(3, 4)]
+      Polynomial : 1/24*
+      sage: t.toTautbasis()
+      (1/2, -1/2, -1/2)
 
+  We can verify that this computes the lambda class when l=1, d=[0,...,0] and
+  a=[]. We do this for lambda_2 in \barM_3,1::
 
-  We can verify that this computes the lambda class when l=1, d=[0,...,0] and a=[]. We do this for lambda_2 in \barM_3,2
-
-    sage: from admcycles import *
-    sage: from admcycles.GRRcomp import *
-    sage: g=3;n=1
-    sage: l=1;d=[0];a=[]
-    sage: s=lambdaclass(2,g,n)
-    sage: t=generalized_lambda(2,l,d,a,g,n)
-    sage: (s-t).simplify()
-    <BLANKLINE>
-
+      sage: from admcycles import *
+      sage: from admcycles.GRRcomp import *
+      sage: reset_g_n(3, 1)
+      sage: l = 1; d = [0]; a = []
+      sage: s = lambdaclass(2)
+      sage: t = generalized_lambda(2, l, d, a)
+      sage: (s-t).simplify()
+      <BLANKLINE>
   """
-  if g==None:
-    g=globals()['g']
-  if n==None:
-    n=globals()['n']
+  if g is None:
+    from .admcycles import g
+  if n is None:
+    from .admcycles import n
 
   def chclass(m):
     return generalized_hodge_chern_single(m,l,d,a,g,n)
-
 
   chpoly = chern_char_to_poly(chclass,deg,g,n)
   chpoly.simplify(g,n,deg)
@@ -501,7 +486,8 @@ def generalized_lambda(deg,l,d,a,g=None,n=None):
 
 def DR_phi(g,d):
   r"""
-  Computes the double ramification cycle DR(g,d) in the case d=[0,...,\pm 1,...,\mp 1,...,0] as described in the paper [Pagani-Ricolfi-van Zelm].
+  Computes the double ramification cycle DR(g,d) in the case d=[0,...,\pm
+  1,...,\mp 1,...,0] as described in the paper [Pagani-Ricolfi-van Zelm].
 
   Input:
 
@@ -510,62 +496,61 @@ def DR_phi(g,d):
   d : vector
     the vector d
 
-  Examples::
+  EXAMPLES::
 
-    sage: from admcycles import *
-    sage: from admcycles.GRRcomp import *
-    sage: DR_phi(1,[1,-1])
-    Graph :      [1] [[1, 2]] []
-    Polynomial : (-1/12)*(kappa_1^1 )_0
-    <BLANKLINE>
-    Graph :      [1] [[1, 2]] []
-    Polynomial : 13/12*psi_1^1
-    <BLANKLINE>
-    Graph :      [1] [[1, 2]] []
-    Polynomial : 1/12*psi_2^1
-    <BLANKLINE>
-    Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
-    Polynomial : (-1/12)*
-    <BLANKLINE>
-    Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
-    Polynomial : (-1/24)*
+      sage: from admcycles import *
+      sage: from admcycles.GRRcomp import *
+      sage: DR_phi(1, [1,-1])
+      Graph :      [1] [[1, 2]] []
+      Polynomial : (-1/12)*(kappa_1^1 )_0
+      <BLANKLINE>
+      Graph :      [1] [[1, 2]] []
+      Polynomial : 13/12*psi_1^1
+      <BLANKLINE>
+      Graph :      [1] [[1, 2]] []
+      Polynomial : 1/12*psi_2^1
+      <BLANKLINE>
+      Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
+      Polynomial : (-1/12)*
+      <BLANKLINE>
+      Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
+      Polynomial : (-1/24)*
 
+  The different ways of computing the DR cycle coincide when d is of the form
+  [0,...,\pm 1,...,\mp 1,...,0]::
 
-  The different ways of computing the DR cycle coincide when d is of the form [0,...,\pm 1,...,\mp 1,...,0]
+      sage: from admcycles import *
+      sage: from admcycles.GRRcomp import *
+      sage: g = 2; d = [1,-1]
+      sage: (DR_phi(g,d) - DR_cycle(g,d)).is_zero()
+      True
 
-    sage: from admcycles import *
-    sage: from admcycles.GRRcomp import *
-    sage: g=2;d=[1,-1]
-    sage: (DR_phi(g,d)-DR_cycle(g,d)).is_zero()
-    True
+  But not for other values of d::
 
-  But not for other values of d
+      sage: from admcycles import *
+      sage: from admcycles.GRRcomp import *
+      sage: g = 1; d = [2,0]
+      sage: (DR_phi(g,d)-DR_cycle(g,d)).FZsimplify()
+      Graph :      [1] [[1, 2]] []
+      Polynomial : (-1)*(kappa_1^1 )_0
+      <BLANKLINE>
+      Graph :      [1] [[1, 2]] []
+      Polynomial : 4*psi_1^1
 
-    sage: from admcycles import *
-    sage: from admcycles.GRRcomp import *
-    sage: g=1;d=[2,0]
-    sage: (DR_phi(g,d)-DR_cycle(g,d)).FZsimplify()
-    Graph :      [1] [[1, 2]] []
-    Polynomial : (-1)*(kappa_1^1 )_0
-    <BLANKLINE>
-    Graph :      [1] [[1, 2]] []
-    Polynomial : 4*psi_1^1
+  On the locus of compact type curves we have equality for all vectors d where
+  the entries sum to 0.::
 
-  On the locus of compact type curves we have equality for all vectors d where the entries sum to 0.
-
-    sage: from admcycles import *
-    sage: from admcycles.GRRcomp import *
-    sage: g=2;d=[2,-2]
-    sage: (DR_cycle(g,d)-DR_phi(g,d)).toTautbasis()
-    (12, -4, 14, 7, -40, -10, -14, -12, 28, -4, 6, -1, 4, 0)
-    sage: (DR_cycle(g,d)-DR_phi(g,d)).toTautbasis(moduli='ct')
-    (0, 0, 0, 0, 0)
-
-
+      sage: from admcycles import *
+      sage: from admcycles.GRRcomp import *
+      sage: g = 2; d = [2,-2]
+      sage: (DR_cycle(g,d) - DR_phi(g,d)).toTautbasis()
+      (12, -4, 14, 7, -40, -10, -14, -12, 28, -4, 6, -1, 4, 0)
+      sage: (DR_cycle(g,d) - DR_phi(g,d)).toTautbasis(moduli='ct')
+      (0, 0, 0, 0, 0)
   """
   n=len(d)
-  a=twist_div_to_zero(_sage_const_0,d,g,n)
-  return  chern_char_to_class(g,-generalized_hodge_chern(_sage_const_0,d,a,g,g,n))
+  a=twist_div_to_zero(0,d,g,n)
+  return  chern_char_to_class(g,-generalized_hodge_chern(0,d,a,g,g,n))
 
 
 def DR_phi1(g,d):
@@ -574,6 +559,7 @@ def DR_phi1(g,d):
   only for testing purposes.
 
   TESTS::
+
     sage: from admcycles.GRRcomp import DR_phi, DR_phi1
     sage: D1 = DR_phi(2, [1, -1])
     sage: D2 = DR_phi1(2, [1, -1])
@@ -581,9 +567,9 @@ def DR_phi1(g,d):
     True
   """
   n=len(d)
-  a=twist_div_to_zero(_sage_const_0,d,g,n)
+  a=twist_div_to_zero(0,d,g,n)
   def chclass(m):
-    temp = generalized_hodge_chern_single(m,_sage_const_0,d,a,g,n)
+    temp = generalized_hodge_chern_single(m,0,d,a,g,n)
     temp.simplify()
     return temp
 
@@ -592,20 +578,20 @@ def DR_phi1(g,d):
   return chpoly
 
 def hodge_chern_class_matrix(char,p,q,g=None,n=None):
-  if g==None:
-    g=globals()['g']
-  if n==None:
-    n=globals()['n']
-  c=[chern_char_to_class(t,char,g,n) for t in range(q-p+1,q+p)]
+  if g is None:
+    from .admcycles import g
+  if n is None:
+    from .admcycles import n
+  c = [chern_char_to_class(t,char,g,n) for t in range(q-p+1,q+p)]
   return matrix([[c[i+p-1-j] for i in range(p)] for j in range(p)])
 
 def generalized_brill_noether_class(r,deg,l,d,a,g=None,n=None):
-  if g==None:
-    g=globals()['g']
-  if n==None:
-    n=globals()['n']
-  p=r+1
-  q=g-deg+r
+  if g is None:
+    from .admcycles import g
+  if n is None:
+    from .admcycles import n
+  p = r+1
+  q = g-deg+r
   char = tautclass([]) + generalized_hodge_chern(l,d,a,q+p-1,g,n)
   return hodge_chern_class_matrix(char,p,q,g,n).det()
 
