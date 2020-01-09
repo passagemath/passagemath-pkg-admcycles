@@ -49,10 +49,11 @@ from .admcycles import tautclass, decstratum, stgraph, psicl, kappacl, psiclass,
 from .admcycles import converttoTautvect
 from .admcycles import chern_char_to_poly, chern_char_to_class, fundclass
 
+from sage.rings.all import ZZ, QQ
 from sage.matrix.constructor import matrix
 from sage.misc.misc import powerset
 from sage.misc.misc_c import prod
-from sage.arith.all import factorial, bernoulli, binomial, multinomial
+from sage.arith.all import bernoulli, binomial, multinomial
 from sage.combinat.all import bernoulli_polynomial, IntegerVectors
 from sage.functions.other import floor
 
@@ -214,7 +215,7 @@ def todd_inv_exp(a,t,g=None,n=None):
     if (t1%2==1 and t1!=t):
       tlist=list(IntegerVectors(t-t1,len(a)))
       for tvect in tlist:
-        result+= (bernoulli(t1+1)/(factorial(t1+1)*factorial(t-t1))) * prod([a[i][2]**tvect[i] for i in range(len(tvect))])* multinomial(list(tvect)) * todd_inv_exp_graphs(a,t1,tvect,g,n)
+        result+= (bernoulli(t1+1)/(ZZ(t1+1).factorial()*ZZ(t-t1).factorial())) * prod([a[i][2]**tvect[i] for i in range(len(tvect))])* multinomial(list(tvect)) * todd_inv_exp_graphs(a,t1,tvect,g,n)
     if t1 ==t:
       result+=todd_inv_sigma(t1,g,n)
 
@@ -230,14 +231,14 @@ def todd_inv_sigma(t,g,n):
   if n > 0:
     seprange = [[h,[1]+s] for h in range(0,g+1) for s in powerset(range(2,n+1)) if not (h==0 and len(s)==0) and not (h==g and len(s)>n-3)]
   else:
-    seprange = [[h,[]] for h in range(1,floor(g/2)+1)]
+    seprange = [[h,[]] for h in range(1, g//2+1)]
   #The list [h,S] of possible nonisomorphic irreducible codimension 1 graphs
   decsum = sum((-psicl(n+1,n+2))**i*psicl(n+2,n+2)**(t-1-i) for i in range(t)) ## The decoration
   tautclass1 = tautclass([decstratum(stgraph([g-1],[list(range(1,n+3))],[(n+1,n+2)]),poly=decsum)]) ## The irreducible graph
   tautclass2 = sum(tautclass([decstratum(stgraph([ahS[0],g-ahS[0]],[ahS[1]+[n+1],list(set(range(1,n+1))-set(ahS[1]))+[n+2]],[(n+1,n+2)]),poly=decsum)]) for ahS in seprange) ## The separating graphs
 
 
-  result = bernoulli(t+1)/factorial(t+1)*((1/2) * tautclass1 + tautclass2 )
+  result = bernoulli(t+1)/ZZ(t+1).factorial()*(QQ((1,2)) * tautclass1 + tautclass2 )
   return   (result+0*fundclass(g,n)).simplify(g,n,t)
 
 
@@ -288,7 +289,7 @@ def todd_inv_exp_graphs(a,t1,tvect,g,n):
       psi=prod([sum([binomial(tvect[tn[i]]-1,j) * (-1)**(tvect[tn[i]]-1) * psicl(n+2*i+1,n+2*len(tn)+2)**j * psicl(n+2*i+2,n+2*len(tn)+2)**(tvect[tn[i]]-1-j) for j in range(0,tvect[tn[i]])]) for i in range(len(tn))] + [sum([ (-psicl(n+2*len(tn)+1,n+2*len(tn)+2))**j * psicl(n+2*len(tn)+2,n+2*len(tn)+2)**(t1-1-j) for j in range(t1)])])
       #print tvect
       #print psi
-      result+=(1/2)*tautclass([decstratum(graph,poly=psi)])
+      result+=QQ((1,2))*tautclass([decstratum(graph,poly=psi)])
   return result
 ##
 ##
@@ -315,7 +316,7 @@ def generalized_hodge_chern_exp(t,a,g=None,n=None): #The exponential e^C
       #print tvect
       #print psi
       result+=multinomial(list(tvect))*tautclass([decstratum(graph,poly=psi)])
-  return (1/factorial(t+1))*result
+  return ZZ(1)/ZZ(t+1).factorial()*result
 
 
 
@@ -323,7 +324,7 @@ def generalized_hodge_chern_K(t,l,a,g,n):#The thing with K
   result=tautclass([])
   for alpha in range(t+2):
     beta = t+1-alpha
-    result += (bernoulli_polynomial(l,beta)/(factorial(alpha)*factorial(beta))) * generalized_hodge_chern_Kin(alpha,beta,a,g,n)
+    result += (bernoulli_polynomial(l,beta)/(ZZ(alpha).factorial()*ZZ(beta).factorial())) * generalized_hodge_chern_Kin(alpha,beta,a,g,n)
   return result
 
 def generalized_hodge_chern_S(t,l,d,a,g,n):#The thing with sigma
@@ -333,14 +334,14 @@ def generalized_hodge_chern_S(t,l,d,a,g,n):#The thing with sigma
     for p in range(1,n+1):
       #print(d[int(p-1)])
       #print('beta=', beta)
-      result +=  sum(((-1)**b * d[int(p-1)]**(beta-b) * bernoulli_polynomial(l,b)/(factorial(alpha)*factorial(b)*factorial(beta-b)))* generalized_hodge_chern_Sin(alpha,beta,p,a,g,n) for b in range(0,beta+1))
+      result +=  sum(((-1)**b * d[int(p-1)]**(beta-b) * bernoulli_polynomial(l,b)/(ZZ(alpha).factorial()*ZZ(b).factorial()*ZZ(beta-b).factorial()))* generalized_hodge_chern_Sin(alpha,beta,p,a,g,n) for b in range(0,beta+1))
   return result
 
 
 
 def generalized_hodge_chern_Kin(alpha,beta,a,g,n):
   if beta == 0:
-    return factorial(alpha) * generalized_hodge_chern_exp(alpha-1,a,g,n)
+    return ZZ(alpha).factorial() * generalized_hodge_chern_exp(alpha-1,a,g,n)
   if alpha == 0:
     return kappaclass(beta-1,g,n)
   result=tautclass([])
@@ -367,7 +368,7 @@ def generalized_hodge_chern_Kin(alpha,beta,a,g,n):
 
 def generalized_hodge_chern_Sin(alpha,beta,p,a,g,n):
   if beta == 0:
-    return factorial(alpha) * generalized_hodge_chern_exp(alpha-1,a,g,n)
+    return ZZ(alpha).factorial() * generalized_hodge_chern_exp(alpha-1,a,g,n)
   if alpha == 0:
     return  (-psiclass(p,g,n))**(beta-1)
   result=tautclass([])
