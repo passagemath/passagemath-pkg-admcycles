@@ -1250,6 +1250,14 @@ class StableGraph(object):
             sage: G == G2
             True
 
+            sage: G2 = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2),(3,7)], mutable=True)
+            sage: G2.contract_edge((3,7), adddata=True)
+            (0, [3] [[1, 3, 7]] [(3, 7)], [0], {0: 0, 1: 1})
+
+            sage: G = StableGraph([1,1,1,1],[[1],[2,4],[3,5],[6]],[(1,2),(3,4),(5,6)],mutable=True)
+            sage: G.contract_edge((3,4),True)
+            (1, [1, 1] [[2, 4], [3, 5]] [(3, 4)], [1, 2], {0: 0, 1: 1, 2: 1, 3: 2})
+
             sage: G = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)])
             sage: G.contract_edge((1,2))
             Traceback (most recent call last):
@@ -1274,14 +1282,15 @@ class StableGraph(object):
                 return (v0, H, [v0], {v:v for v in range(len(self._genera))})
 
         else:  # contracting an edge between different vertices
+            if v0 > v1:
+                v0, v1 = v1, v0
+
             if adddata:
-                diccv={v:v for v in range(v1)}
+                diccv = {v:v for v in range(v1)}
                 diccv[v1] = v0
-                diccv.update({v:v-1 for v in range(v1+1, len(self._genera)+1)})
+                diccv.update({v:v-1 for v in range(v1+1, len(self._genera))})
                 H = StableGraph([self._genera[v0],self._genera[v1]], [self._legs[v0][:], self._legs[v1][:]], [e])
 
-            if v0>v1:
-                v0, v1 = v1, v0
             g1 = self._genera.pop(v1)
             self._genera[v0] += g1
             l1 = self._legs.pop(v1)
