@@ -179,12 +179,8 @@ class StableGraph(object):
         G._edges = [x[:] for x in self._edges]
         G._maxleg = self._maxleg
         G._mutable = mutable
-        if not mutable:
-            G._graph_cache = self._graph_cache
-            G._canonical_label_cache = self._canonical_label_cache
-        else:
-            G._graph_cache = None
-            G._canonical_label_cache = None
+        G._graph_cache = None
+        G._canonical_label_cache = None
         return G
 
     def __repr__(self):
