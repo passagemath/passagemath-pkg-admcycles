@@ -147,10 +147,13 @@ class StableGraph(object):
         r"""
         Return a copy of this graph.
 
+        When it is asked for an immutable copy of an immutable graph the
+        current graph is returned without copy.
+
         INPUT:
 
         - ``mutable`` - (boolean, default ``True``) whether the returned graph must
-          be immutable
+          be mutable
 
         EXAMPLES::
 
@@ -1213,12 +1216,21 @@ class StableGraph(object):
         r"""
         Contracts the edge e=(e0,e1).
 
-        If adddata=True, instead returns a tuple (gammatild,av,edgegraph,vnum) giving
-          * the contracted graph gammatild
-          * the number av of the vertex in gammatild on which previously the edge e had been attached
-          * the graph edgegraph induced in self by the edge e (1-edge graph, all legs at the ends of this edge are considered as markings)
-          * the numbers vnum (one or two) of the vertices to which e was attached (in the order in which they appear in edgegraph)
-          * a surjective dictionary diccv sending old vertex numbers to new vertex numbers
+        This method returns nothing by default. But if ``adddata`` is set to
+        ``True``, then it returns a tuple ``(av, edgegraph, vnum)`` where
+
+          - ``av`` is the the vertex in the modified graph on which previously
+            the edge ``e`` had been attached
+
+          - ``edgegraph`` is a stable graph induced in self by the edge e
+            (1-edge graph, all legs at the ends of this edge are considered as
+            markings)
+
+          - ``vnum`` is a list of one or two vertices e was attached before the
+            contraction (in the order in which they appear)
+
+          - ``diccv`` is a dictionary mapping old vertex numbers to new vertex
+            numbers
 
         EXAMPLES::
 
