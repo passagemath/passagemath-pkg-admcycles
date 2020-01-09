@@ -1646,10 +1646,10 @@ def multi2(g, sigma):
         total += multi2(g, sigmacopy)
     return total
   term = factorial(2 * g - 3 + len(sigma))
-  term *= (2 * g - 1).multifactorial(2)
+  term *= ZZ(2 * g - 1).multifactorial(2)
   term /= factorial(2 * g - 1)
   for i in sigma:
-    term /= (2 * i - 1).multifactorial(2)
+    term /= ZZ(2 * i - 1).multifactorial(2)
   return term
 
 def STsum(psilist,kappalist):
