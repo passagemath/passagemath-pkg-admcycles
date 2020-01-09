@@ -946,7 +946,8 @@ def possibly_new_FZ(g, r, n=0, moduli_type=MODULI_ST):
     if m - i % 2:
       continue
     for sigma in Partitions(i):
-      # TODO : should iterate directly over a better set
+      # TODO: the line above should iterate directly over the set
+      # of partitions with all parts of size = 1 (mod 3)
       if any(j % 3 != 1 for j in sigma):
         continue
       if n > 0:
@@ -1065,7 +1066,8 @@ def FZ_param_list(n,markings=()):
     for n_vec in IntegerVectors(n-_sage_const_2 *j,_sage_const_1 +len(markings_best)):
       S_list = [[list(sigma) for sigma in Partitions(n_vec[0])
                  if not any(l % 3 == 2 for l in sigma)]]
-      # above should iterate over a better set
+      # TODO: the line above should iterate directly over the set
+      # of partitions with no parts of size = 2 (mod 3)
       for i in range(len(markings_best)):
         S_list.append(Partitions(n_vec[i+1]+markings_best[i][1],length=markings_best[i][1]).list())
         S_list[-1] = [[k - 1 for k in sigma] for sigma in S_list[-1] if sum(1 for l in sigma if (l % 3) == 0) == 0]
