@@ -3070,14 +3070,15 @@ class AdditiveGenerator (SageObject):
                 raise RuntimeError ("Pullback failed: %r is not a degeneration of %r")\
                     % (deg_enh_profile,self._enh_profile)
             psi_list = []
-            # choose first leg_map:
-            leg_map = leg_maps[0]
-            new_leg_dict = {leg_map[l]:e for l, e in self._leg_dict.items()}
-            psi_list.append((1,AdditiveGenerator(self._X,deg_enh_profile,new_leg_dict)))
-            # TODO: If we do want this, we should multiply with 1/Aut in the end...
-            # for leg_map in leg_maps:
-            #     new_leg_dict = {leg_map[l]:e for l, e in self._leg_dict.items()}
-            #     psi_list.append((1,AdditiveGenerator(self._X,deg_enh_profile,new_leg_dict)))
+            # # choose first leg_map:
+            # leg_map = leg_maps[0]
+            # new_leg_dict = {leg_map[l]:e for l, e in self._leg_dict.items()}
+            # psi_list.append((1,AdditiveGenerator(self._X,deg_enh_profile,new_leg_dict)))
+            # If we do want this, we should multiply with 1/Aut in the end:
+            aut_factor = QQ(1) / QQ(len(self._G.automorphisms))
+            for leg_map in leg_maps:
+                new_leg_dict = {leg_map[l]:e for l, e in self._leg_dict.items()}
+                psi_list.append((aut_factor,AdditiveGenerator(self._X,deg_enh_profile,new_leg_dict)))
             return ELGTautClass(self._X,psi_list)
 
     def to_decstratum(self):
