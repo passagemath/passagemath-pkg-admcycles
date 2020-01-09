@@ -796,12 +796,12 @@ class GeneralisedStratum(SageObject):
                 if NB == 1:
                     # the pullback of an additive generator is a taut class
                     # where all classes live on the same graph and all coefficients
-                    # are 1:
-                    prod = [s_pb * o_pb
+                    # are 1:  HAHA, NOT ANY MORE!!! That's why we have to record them now ;)
+                    prod = [(_cs * _co, s_pb * o_pb)
                                 for L in degenerations
                                     for _cs, s_pb in s_add_gen.pull_back(L).psi_list
                                     for _co, o_pb in o_add_gen.pull_back(L).psi_list]
-                    return_list.append(ELGTautClass(self,[(new_coeff, AG) for AG in prod]))
+                    return_list.append(ELGTautClass(self,[(new_coeff*c, AG) for c, AG in prod]))
                 elif NB == 0 or NB == self.ZERO:
                     continue
                 else:
@@ -3075,7 +3075,7 @@ class AdditiveGenerator (SageObject):
             # new_leg_dict = {leg_map[l]:e for l, e in self._leg_dict.items()}
             # psi_list.append((1,AdditiveGenerator(self._X,deg_enh_profile,new_leg_dict)))
             # If we do want this, we should multiply with 1/Aut in the end:
-            aut_factor = QQ(1) / QQ(len(self._G.automorphisms))
+            aut_factor = QQ(1) / QQ(len(leg_maps))
             for leg_map in leg_maps:
                 new_leg_dict = {leg_map[l]:e for l, e in self._leg_dict.items()}
                 psi_list.append((aut_factor,AdditiveGenerator(self._X,deg_enh_profile,new_leg_dict)))
