@@ -8,6 +8,7 @@ from sage.misc.cachefunc import cached_function
 from sage.rings.all import Integer, PolynomialRing, ZZ
 from sage.rings.rational_field import QQ
 from sage.arith.all import factorial, binomial, bernoulli
+from sage.arith.misc import multinomial
 from sage.matrix.constructor import matrix, Matrix
 from sage.combinat.all import Combinations, IntegerVectors, Partitions, Permutations, Subsets
 from sage.functions.other import floor,ceil
@@ -19,7 +20,6 @@ from sage.misc.getusage import get_memory_usage
 _sage_const_0 = Integer(0)
 _sage_const_1 = Integer(1)
 _sage_const_2 = Integer(2)
-_sage_const_3 = Integer(3)
 # Sage code by Aaron Pixton (apixton@mit.edu)
 #
 # This file contains code to compute the double ramification cycle and simplify
@@ -114,11 +114,11 @@ X = R.gen()
 A_list = [factorial(6*n)/(factorial(3*n)*factorial(2*n)) for n in range(100)]
 B_list = [factorial(6*n+1)/((6*n-1)*factorial(3*n)*factorial(2*n))
           for n in range(100)]
-MODULI_SMALL = -_sage_const_1
-MODULI_SM = _sage_const_0
-MODULI_RT = _sage_const_1
-MODULI_CT = _sage_const_2
-MODULI_ST = _sage_const_3
+MODULI_SMALL = -1
+MODULI_SM = 0
+MODULI_RT = 1
+MODULI_CT = 2
+MODULI_ST = 3
 ENABLE_DPRINT = True
 ENABLE_DSAVE = False
 
@@ -737,25 +737,23 @@ def all_pure_strata(g,r,markings=(),moduli_type=MODULI_ST):
 
 ############################
 
-def C_coeff(m,term):
-  n = term - floor(m/_sage_const_3 )
-  if n < _sage_const_0 :
-    return _sage_const_0
-  if (m % _sage_const_3 ) == _sage_const_0 :
+def C_coeff(m, term):
+  n = term - m // 3
+  if n < 0:
+    return 0
+  if m % 3 == 0:
     return A_list[n]
   else:
     return B_list[n]
 
 @cached_function
-def dual_C_coeff(i,j,parity):
-  total = _sage_const_0
-  k = parity % _sage_const_2
-  while (floor(k/_sage_const_3 ) <= i):
-    if (k % _sage_const_3 ) == _sage_const_2 :
-      k += _sage_const_2
-      continue
-    total += (-_sage_const_1 )**(floor(k/_sage_const_3 ))*C_coeff(k,i)*C_coeff(-_sage_const_2 -k,j)
-    k += _sage_const_2
+def dual_C_coeff(i, j, parity):
+  total = ZZ.zero()
+  k = parity % 2
+  while k // 3 <= i:
+    if k % 3 != 2:
+      total += (-1)**(k // 3) * C_coeff(k, i) * C_coeff(-2 - k, j)
+    k += 2
   return total
 
 def poly_to_partition(F):
@@ -926,46 +924,44 @@ def FZ_coeff(num,FZ_param,g,r,markings=(),moduli_type=MODULI_ST):
   return total
 
 @cached_function
-def interior_FZ(g,r,markings=(),moduli_type=MODULI_ST):
-  ngen = num_strata(g,r,markings,moduli_type)
-  #print "%s generators" % ngen
+def interior_FZ(g, r, markings=(), moduli_type=MODULI_ST):
+  ngen = num_strata(g, r, markings, moduli_type)
   relations = []
-  FZpl = FZ_param_list(_sage_const_3 *r-g-_sage_const_1 ,markings)
-  #print "%s codim 0 relations to compute" % len(FZpl)
-  ccccc = _sage_const_0
+  FZpl = FZ_param_list(3 * r - g - 1, markings)
   for FZ_param in FZpl:
-  #  if ccccc % 5 == 0:
-  #    print "%s done" % ccccc
-    ccccc += _sage_const_1
-    relation = [FZ_coeff(i,FZ_param,g,r,markings,moduli_type) for i in range(ngen)]
+    relation = [FZ_coeff(i, FZ_param, g, r, markings, moduli_type)
+                for i in range(ngen)]
     relations.append(relation)
   return relations
 
-def possibly_new_FZ(g,r,n=_sage_const_0 ,moduli_type=MODULI_ST):
-  m = _sage_const_3 *r-g-_sage_const_1 -n
-  if m < _sage_const_0 :
+def possibly_new_FZ(g, r, n=0, moduli_type=MODULI_ST):
+  m = 3 * r - g - 1 - n
+  if m < 0:
     return []
-  dprint("Start FZ (%s,%s,%s,%s): %s",g,r,n,moduli_type,floor(get_memory_usage()))
+  dprint("Start FZ (%s,%s,%s,%s): %s", g, r, n, moduli_type,
+         floor(get_memory_usage()))
   markings = (1,) * n
-  ngen = num_strata(g,r,markings,moduli_type)
+  ngen = num_strata(g, r, markings, moduli_type)
   relations = []
-  for i in range(m+_sage_const_1 ):
-    if m-i % _sage_const_2  == _sage_const_1 :
+  for i in range(m + 1):
+    if m - i % 2:
       continue
     for sigma in Partitions(i):
-      if len([j for j in sigma if j%_sage_const_3  != _sage_const_1 ]) > _sage_const_0 :
+      # TODO : should iterate directly over a better set
+      if any(j % 3 != 1 for j in sigma):
         continue
-      if n > _sage_const_0 :
-        FZ_param = (tuple(sigma), ((_sage_const_1 , markings),))
+      if n > 0:
+        FZ_param = (tuple(sigma), ((1, markings),))
       else:
         FZ_param = (tuple(sigma), ())
       relation = []
       for j in range(ngen):
-        coeff = FZ_coeff(j,FZ_param,g,r,markings,moduli_type)
-        if coeff != _sage_const_0 :
-          relation.append([j,coeff])
+        coeff = FZ_coeff(j, FZ_param, g, r, markings, moduli_type)
+        if coeff != 0:
+          relation.append([j, coeff])
       relations.append(relation)
-  dprint("End FZ (%s,%s,%s,%s): %s",g,r,n,moduli_type,floor(get_memory_usage()))
+  dprint("End FZ (%s,%s,%s,%s): %s", g, r, n, moduli_type,
+         floor(get_memory_usage()))
   return relations
 
 @cached_function
@@ -987,19 +983,19 @@ def boundary_FZ(g,r,markings=(),moduli_type=MODULI_ST):
             good = False
             break
         if good:
-          g2 = G.M[i,_sage_const_0 ][0]
-          if _sage_const_3 *(r-r0) < g2 + _sage_const_1 :
+          g2 = G.M[i, 0][0]
+          if 3 * (r - r0) < g2 + 1:
             continue
           d = G.degree(i)
           if dim_form(g2,d,moduli_type) < r-r0:
             continue
           strata2 = all_strata(g2,r-r0,tuple(range(_sage_const_1 ,d+_sage_const_1 )),moduli_type)
-          which_gen_list = [-_sage_const_1  for num in range(len(strata2))]
+          which_gen_list = [-1 for num in range(len(strata2))]
           for num in range(len(strata2)):
             G_copy = Graph(G.M)
             G_copy.replace_vertex_with_graph(i,strata2[num])
             which_gen_list[num] = num_of_stratum(G_copy,g,r,markings,moduli_type)
-          rFZpl = reduced_FZ_param_list(G,i,g2,d,_sage_const_3 *(r-r0)-g2-_sage_const_1 )
+          rFZpl = reduced_FZ_param_list(G, i, g2, d, 3 * (r - r0) - g2 - 1)
           #print "Computing %s relations to insert at vertex %s into" % (len(rFZpl), i)
           #print G.M
           ccccc = _sage_const_0
@@ -1068,7 +1064,9 @@ def FZ_param_list(n,markings=()):
       markings_best.append([i+_sage_const_1 ,markings_grouped[i]])
   for j in range(floor(n/_sage_const_2  + _sage_const_1 )):
     for n_vec in IntegerVectors(n-_sage_const_2 *j,_sage_const_1 +len(markings_best)):
-      S_list = [[list(sigma) for sigma in Partitions(n_vec[0]).list() if sum(_sage_const_1  for l in sigma if (l % _sage_const_3 ) == _sage_const_2 ) == _sage_const_0 ]]
+      S_list = [[list(sigma) for sigma in Partitions(n_vec[0])
+                 if not any(l % 3 == 2 for l in sigma)]]
+      # above should iterate over a better set
       for i in range(len(markings_best)):
         S_list.append(Partitions(n_vec[i+1]+markings_best[i][1],length=markings_best[i][1]).list())
         S_list[-1] = [[k - 1 for k in sigma] for sigma in S_list[-1] if sum(1 for l in sigma if (l % 3) == 0) == 0]
@@ -1634,29 +1632,24 @@ def setparts_with_auts(symlist):
   return ll
 
 def setparts(symlist):
-  return setparts_recur(symlist,[])
+  return setparts_recur(symlist, [])
 
-def multi(sigma):
-  term = factorial(sum(sigma))
-  for i in sigma:
-    term /= factorial(i)
-  return term
 
 def multi2(g, sigma):
   sigma.sort()
   if sigma[0] == 0:
-    total = _sage_const_0
+    total = ZZ.zero()
     for i in range(len(sigma) - 1):
       sigmacopy = sigma[1:]
-      if sigmacopy[i] > _sage_const_0 :
-        sigmacopy[i] -= _sage_const_1
-        total += multi2(g,sigmacopy)
+      if sigmacopy[i] > 0:
+        sigmacopy[i] -= 1
+        total += multi2(g, sigmacopy)
     return total
-  term = factorial(_sage_const_2 *g-_sage_const_3 +len(sigma))
-  term *= (_sage_const_2 *g-_sage_const_1 ).multifactorial(_sage_const_2 )
-  term /= factorial(_sage_const_2 *g-_sage_const_1 )
+  term = factorial(2 * g - 3 + len(sigma))
+  term *= (2 * g - 1).multifactorial(2)
+  term /= factorial(2 * g - 1)
   for i in sigma:
-    term /= (_sage_const_2 *i-_sage_const_1 ).multifactorial(_sage_const_2 )
+    term /= (2 * i - 1).multifactorial(2)
   return term
 
 def STsum(psilist,kappalist):
@@ -1666,19 +1659,19 @@ def STsum(psilist,kappalist):
     total += (-_sage_const_1 )**(len(i[0])) * i[1] * STrecur([1 +sum(j) for j in i[0]] + psilist)
   return total*(-_sage_const_1 )**(len(kappalist))
 
-def RTsum(g,psilist,kappalist):
+def RTsum(g, psilist, kappalist):
   kappalist.sort()
-  total = _sage_const_0
-  for i in setparts_with_auts(kappalist):
-    total += (-_sage_const_1 )**(len(i[0])) * i[1] * multi2(g, [1 +sum(j) for j in i[0]] + psilist)
-  return total*(-_sage_const_1 )**(len(kappalist))
+  total = ZZ.zero()
+  for i0, i1 in setparts_with_auts(kappalist):
+    total += (-1)** len(i0) * i1 * multi2(g, [1 + sum(j) for j in i0] + psilist)
+  return total * (-1)**(len(kappalist))
 
-def CTsum(psilist,kappalist):
+def CTsum(psilist, kappalist):
   kappalist.sort()
-  total = _sage_const_0
-  for i in setparts_with_auts(kappalist):
-    total += (-_sage_const_1 )**(len(i[0])) * i[1] * multi([1 +sum(j) for j in i[0]] + psilist)
-  return total*(-_sage_const_1 )**(len(kappalist))
+  total = ZZ.zero()
+  for i0, i1 in setparts_with_auts(kappalist):
+    total += (-1)**len(i0) * i1 * multinomial([1 + sum(j) for j in i0] + psilist)
+  return total * (-1)**len(kappalist)
 
 def CTconst(g):
   return abs((_sage_const_2 **(_sage_const_2 *g-_sage_const_1 )-_sage_const_1 )*bernoulli(_sage_const_2 *g))/(_sage_const_2 **(_sage_const_2 *g-_sage_const_1 )*factorial(_sage_const_2 *g))
@@ -1738,28 +1731,28 @@ def STrecur_calc(psi):
 
 
 @cached_function
-def good_generator_list(g,r,markings=(),moduli_type=MODULI_ST):
-  gens = all_strata(g,r,markings,moduli_type)
+def good_generator_list(g, r, markings=(), moduli_type=MODULI_ST):
+  gens = all_strata(g, r, markings,moduli_type)
   good_gens = []
   ngens = len(gens)
   for num in range(ngens):
     G = gens[num]
     good = True
-    for i in range(_sage_const_1 ,G.M.nrows()):
-      g = G.M[i,_sage_const_0 ][0]
-      codim = _sage_const_0
-      for d in range(_sage_const_1 ,r+_sage_const_1 ):
-        if G.M[i,_sage_const_0 ][d] != _sage_const_0 :
-          if _sage_const_3 *d > g:
+    for i in range(1, G.M.nrows()):
+      g = G.M[i, 0][0]
+      codim = 0
+      for d in range(1, r + 1):
+        if G.M[i, 0][d] != 0:
+          if 3 * d > g:
             good = False
             break
-          codim += d*G.M[i,_sage_const_0 ][d]
+          codim += d*G.M[i, 0][d]
       if not good:
         break
-      for j in range(_sage_const_1 ,G.M.ncols()):
-        codim += G.M[i,j][1]
-        codim += G.M[i,j][2]
-      if codim > _sage_const_0  and codim >= g:
+      for j in range(1, G.M.ncols()):
+        codim += G.M[i, j][1]
+        codim += G.M[i, j][2]
+      if codim > 0 and codim >= g:
         good = False
         break
     if good:
@@ -2144,8 +2137,8 @@ def num_new_rels(g,r,n=_sage_const_0 ,moduli_type=MODULI_ST):
   return len(choose_basic_rels(g,r,n,moduli_type))
 
 @cached_function
-def choose_basic_rels(g,r,n=_sage_const_0 ,moduli_type=MODULI_ST):
-  if _sage_const_3 *r < g+n+_sage_const_1 :
+def choose_basic_rels(g, r, n=0, moduli_type=MODULI_ST):
+  if 3 * r < g + n + 1:
     return []
   sym_ngen = num_strata(g,r,tuple([1  for i in range(n)]),moduli_type)
   if moduli_type == MODULI_SMALL and r > dim_form(g,n,MODULI_SM):
@@ -2226,8 +2219,8 @@ def recursive_betti(g,r,markings=(),moduli_type=MODULI_ST):
               good = False
               break
           if good:
-            g2 = G.M[i,_sage_const_0 ][0]
-            if _sage_const_3 *(r-r0) < g2 + _sage_const_1 :
+            g2 = G.M[i, 0][0]
+            if 3 * (r - r0) < g2 + 1:
               continue
             d = G.degree(i)
             if dim_form(g2,d,moduli_type) < r-r0:
@@ -2398,8 +2391,8 @@ def derived_rels(g,r,n=_sage_const_0 ,moduli_type=MODULI_ST):
             good = False
             break
         if good:
-          g2 = G.M[i,_sage_const_0 ][0]
-          if _sage_const_3 *(r-r0) < g2 + _sage_const_1 :
+          g2 = G.M[i, 0][0]
+          if 3 * (r - r0) < g2 + 1:
             continue
           d = G.degree(i)
           if dim_form(g2,d,moduli_type) < r-r0:
@@ -2621,7 +2614,7 @@ def DR_coeff_is_known(num, g, r, markings=(), moduli_type=MODULI_ST):
     for ii in [ii1,ii2]:
       for jj in jlist:
         count += G.M[ii,jj][1]
-    if count > _sage_const_3 :
+    if count > 3:
       return False
   return True
 
@@ -2673,7 +2666,7 @@ def DR_coeff(num,g,r,n=_sage_const_0 ,dvector=(),moduli_type=MODULI_ST):
     b = dbal[0] + dbal[1]
     c = dbal[0] + dbal[1] + dbal[2]
     answer *= poly4(a,b,c)
-  elif len(nonsep_pairs) == _sage_const_3 :
+  elif len(nonsep_pairs) == 3:
     i1 = nonsep_pairs[0][0]
     i2 = nonsep_pairs[0][1]
     i3 = nonsep_pairs[2][1]
@@ -2682,7 +2675,7 @@ def DR_coeff(num,g,r,n=_sage_const_0 ,dvector=(),moduli_type=MODULI_ST):
     dbal = balance(cycle)
     dbal4 = dbal + [dbal[0]]
     done = False
-    for k in range(_sage_const_3 ):
+    for k in range(3):
       jlist = [j for j in range(_sage_const_1 ,nc) if (G.M[cycle4[k],j] != _sage_const_0  and G.M[cycle4[k+_sage_const_1 ],j] != _sage_const_0 )]
       if len(jlist) == _sage_const_2 :
         answer *= -_sage_const_1 / 6 *poly4(_sage_const_0 ,dbal4[k],-dbal4[k+_sage_const_1 ])
@@ -2741,7 +2734,7 @@ def DR_coeff(num,g,r,n=_sage_const_0 ,dvector=(),moduli_type=MODULI_ST):
           answer *= -_sage_const_1 / 84
         answer *= balance([ii1,ii2])[0]**8
       continue
-    elif len(jlist) == _sage_const_3 :
+    elif len(jlist) == 3:
       if jlist[0] != j:
         continue
       xvec = [G.M[ii1,jlist[0]][1], G.M[ii1,jlist[1]][1], G.M[ii1,jlist[2]][1], G.M[ii2,jlist[0]][1], G.M[ii2,jlist[1]][1], G.M[ii2,jlist[2]][1]]
@@ -2973,16 +2966,16 @@ def DR_sparse(g,r,n=_sage_const_0 ,dvector=(),kval=_sage_const_0 ,moduli_type=MO
   return sparse_vec
 
 
-def DR_psi_check(g,n,dvector,which_psi):
-  vec = DR_sparse(g,g,n,dvector,_sage_const_0 )
+def DR_psi_check(g, n, dvector, which_psi):
+  vec = DR_sparse(g, g, n, dvector, 0)
   r = g
-  while (r < _sage_const_3 *g-_sage_const_3 +n):
-    vec = psi_multiple(vec,which_psi,g,r,n)
-    r += _sage_const_1
-  total = _sage_const_0
+  while r < 3 * g - 3 + n:
+    vec = psi_multiple(vec, which_psi, g, r, n)
+    r += 1
+  total = ZZ.zero()
   for a, b in vec:
     total += b * socle_evaluation(a, g, tuple(range(1, n + 1)))
-  return total/_sage_const_2 **g
+  return total / 2**g
 
 
 def DR_reduced(g, dvector=()):
