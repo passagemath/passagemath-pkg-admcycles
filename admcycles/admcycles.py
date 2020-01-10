@@ -1575,7 +1575,7 @@ class KappaPsiPolynomial(object):
   Polynomial in kappa and psi-classes on a common stable graph.
 
   The data is stored as a list monomials of entries (kappa,psi) and a list
-  coeff of their coefficients here (kappa,psi) is a monomial in kappa, psi
+  coeff of their coefficients. Here (kappa,psi) is a monomial in kappa, psi
   classes, represented as
 
   - ``kappa``: list of length self.gamma.num_verts() of lists of the form [3,0,2]
@@ -1796,7 +1796,7 @@ def onekppoly(numvert):
 
 class decstratum(object):
   r"""
-  A tautological class given by boundary stratum, decorated by a polynomial in
+  A tautological class given by a boundary stratum, decorated by a polynomial in
   kappa-classes on the vertices and psi-classes on the legs (i.e. half-edges
   and markings)
 
@@ -1808,10 +1808,9 @@ class decstratum(object):
   - ``psi``: dictionary, associating nonnegative integers to some legs, where
     psi[l]=3 means that there is a psi^3 at this leg
 
-  We adopt the convention that: kappa_a = pi_*(c_1(omega_pi(sum p_i))^{a+1}), where
-  pi is the universal curve over the moduli space, omega_pi the relative
-  dualizing sheaf and p_i are the (images of the) sections of pi given by the
-  marked points.
+  We adopt the convention that: kappa_a = pi_*(psi_{n+1}^{a+1}), where
+  pi is the universal curve over the moduli space, psi_{n+1} is the psi-class
+  at the marking n+1 that is forgotten by pi.
   """
   def __init__(self,gamma,kappa=None,psi=None,poly=None):
     self.gamma = gamma.copy(mutable=False)  # pick an immutable copy (possibly avoids copy)
@@ -2868,18 +2867,20 @@ class prodtautclass(object):
   A tautological class on the product of several spaces \bar M_{g_i, n_i},
   which correspond to the vertices of a stable graph.
 
-  One way to construct such a tautological class is to pull back an other tautological class under the boundary map.
+  One way to construct such a tautological class is to pull back an other 
+  tautological class under a boundary gluing map.
 
-  Internally, the product class is stored as a list terms, where each entry
-  is of the form ``[ds(0),ds(1), ..., ds(m)]``, where ``ds(j)`` are
-  decstratums
+  Internally, the product class is stored as a list ``self.terms``, where 
+  each entry is of the form ``[ds(0),ds(1), ..., ds(m)]``, where ``ds(j)`` 
+  are decstratums.
 
   Be careful that the marking-names on the ``ds(j)`` are 1,2,3, ...
-  corresponding to legs 0,1,2, ... in gamma.legs(j) if argument prodtaut is
-  given, it is a list (of length gamma.num_verts()) of tautclasses with
-  correct leg names and this should produce the prodtautclass given as
-  pushforward of the product of these classes that is, self.terms is the list
-  of all possible choices of a decstratum from the various factors
+  corresponding to legs 0,1,2, ... in gamma.legs(j).
+  If argument prodtaut is given, it is a list (of length gamma.num_verts()) 
+  of tautclasses with correct leg names and this should produce the 
+  prodtautclass given as pushforward of the product of these classes that is, 
+  ``self.terms`` is the list of all possible choices of a decstratum from the 
+  various factors.
   """
   def __init__(self, gamma, terms=None, protaut=None):
     self.gamma = gamma.copy(mutable=False)
