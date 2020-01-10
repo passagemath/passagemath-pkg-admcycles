@@ -1626,6 +1626,21 @@ class KappaPsiPolynomial(object):
     return (-1)*self
 
   def __add__(self,other):        #TODO: Add __radd__
+    r"""
+    TESTS:
+
+    Check that mutable data are not shared between the result and the terms::
+
+        sage: from admcycles.admcycles import kappacl, psicl
+        sage: A = kappacl(0,2,2)
+        sage: B = psicl(3,2)
+        sage: C = A + B
+        sage: C.monom[1][1].update({2:3})
+        sage: A
+        1*(kappa_2^1 )_0
+        sage: B
+        1*psi_3^1
+    """
     if other==0:
       return self.copy()
     new = self.copy()
@@ -1638,7 +1653,7 @@ class KappaPsiPolynomial(object):
           new.coeff.pop(ind)
       except ValueError:
         if c != 0:
-          new.monom.append((k,p))
+          new.monom.append((k[:], p.copy()))
           new.coeff.append(c)
     return new
 
@@ -1688,7 +1703,7 @@ class KappaPsiPolynomial(object):
 
   def __radd__(self, other):
     if other == 0:
-      return self
+      return self.copy()
 
   def __mul__(self,other):
     if isinstance(other,kppoly):
