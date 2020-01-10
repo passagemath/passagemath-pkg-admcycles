@@ -3002,7 +3002,7 @@ class prodtautclass(object):
         dicv0.update({j:i for j in range(start, len(genera))})
 
         # create the renaming-dictionary
-        renamedic = {j+1: self.gamma.legs(i, copy=False)[j] for j in range(self.gamma.num_legs())}
+        renamedic = {j+1: self.gamma.legs(i, copy=False)[j] for j in range(self.gamma.num_legs(i))}
         for (e0,e1) in gr.edges():
           renamedic[e0]=maxleg
           renamedic[e1]=maxleg+1
