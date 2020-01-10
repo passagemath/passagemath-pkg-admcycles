@@ -2867,19 +2867,19 @@ class prodtautclass(object):
   A tautological class on the product of several spaces \bar M_{g_i, n_i},
   which correspond to the vertices of a stable graph.
 
-  One way to construct such a tautological class is to pull back an other 
+  One way to construct such a tautological class is to pull back an other
   tautological class under a boundary gluing map.
 
-  Internally, the product class is stored as a list ``self.terms``, where 
-  each entry is of the form ``[ds(0),ds(1), ..., ds(m)]``, where ``ds(j)`` 
+  Internally, the product class is stored as a list ``self.terms``, where
+  each entry is of the form ``[ds(0),ds(1), ..., ds(m)]``, where ``ds(j)``
   are decstratums.
 
   Be careful that the marking-names on the ``ds(j)`` are 1,2,3, ...
   corresponding to legs 0,1,2, ... in gamma.legs(j).
-  If argument prodtaut is given, it is a list (of length gamma.num_verts()) 
-  of tautclasses with correct leg names and this should produce the 
-  prodtautclass given as pushforward of the product of these classes that is, 
-  ``self.terms`` is the list of all possible choices of a decstratum from the 
+  If argument prodtaut is given, it is a list (of length gamma.num_verts())
+  of tautclasses with correct leg names and this should produce the
+  prodtautclass given as pushforward of the product of these classes that is,
+  ``self.terms`` is the list of all possible choices of a decstratum from the
   various factors.
   """
   def __init__(self, gamma, terms=None, protaut=None):
