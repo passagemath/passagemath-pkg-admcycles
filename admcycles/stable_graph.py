@@ -76,7 +76,7 @@ class StableGraph(object):
         ValueError: the edge (2, 3) uses invalid legs
     """
     __slots__ = ['_genera', '_legs', '_edges', '_maxleg', '_mutable',
-            '_graph_cache', '_canonical_label_cache']
+            '_graph_cache', '_canonical_label_cache', '_hash']
 
     def __init__(self, genera, legs, edges, mutable=False, check=True):
         """
@@ -130,6 +130,7 @@ class StableGraph(object):
         self._mutable = bool(mutable)
         self._graph_cache = None
         self._canonical_label_cache = None
+        self._hash = None
 
     def set_immutable(self):
         r"""
@@ -142,6 +143,31 @@ class StableGraph(object):
         Return whether this graph is mutable.
         """
         return self._mutable
+
+    def __hash__(self):
+        r"""
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+            sage: G1 = StableGraph([3,5], [[1,3,5],[2]], [(1,2),(3,5)])
+            sage: G2 = StableGraph([3,5], [[1,3,5],[2]], [(1,2),(3,5)])
+            sage: G3 = StableGraph([3,5], [[3,5,1],[2]], [(2,1),(3,5)])
+            sage: G4 = StableGraph([2,2], [[1,3,5],[2]], [(1,2),(3,5)])
+            sage: G5 = StableGraph([3,5], [[1,4,5],[2]], [(1,2),(4,5)])
+            sage: hash(G1) == hash(G2)
+            True
+            sage: (hash(G1) == hash(G3) or hash(G1) == hash(G4) or
+            ....:  hash(G1) == hash(G5) or hash(G3) == hash(G4) or
+            ....:  hash(G3) == hash(G5) or hash(G4) == hash(G5))
+            False
+        """
+        if self._mutable:
+            raise TypeError("mutable stable graph are not hashable")
+        if self._hash is None:
+            self._hash = hash(tuple(self._genera))
+            self._hash = ((148237 * self._hash) << 2) ^ hash(tuple(tuple(x) for x in self._legs))
+            self._hash = ((667141 * self._hash) << 2) ^ hash(tuple(self._edges))
+        return self._hash
 
     def copy(self, mutable=True):
         r"""
@@ -181,6 +207,7 @@ class StableGraph(object):
         G._mutable = mutable
         G._graph_cache = None
         G._canonical_label_cache = None
+        G._hash = None
         return G
 
     def __repr__(self):
@@ -267,6 +294,125 @@ class StableGraph(object):
         if not self._mutable:
             self._canonical_label_cache = output
         return output
+
+    def set_canonical_label(self, certificate=False):
+        r"""
+        Set canonical label to this stable graph.
+
+        The canonical labeling is such that two isomorphic graphs get relabeled
+        the same way. If certificate is true return a pair `dicv`, `dicl` of
+        mappings from the vertices and legs to the canonical ones.
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+
+            sage: S = StableGraph([1,2,3], [[1,4,5],[2,6,7],[3,8,9]], [(4,6),(5,8),(7,9)])
+
+            sage: T = S.copy()
+            sage: T.set_canonical_label()
+            sage: T  # random
+            [1, 2, 3] [[1, 4, 6], [2, 5, 8], [3, 7, 9]] [(4, 5), (6, 7), (8, 9)]
+            sage: assert S.is_isomorphic(T)
+
+        Check that isomorphic graphs get relabelled the same way::
+
+            sage: S0 = StableGraph([3,5], [[1,3,5,4],[2]],  [(1,2),(3,5)], mutable=False)
+            sage: S1 = S0.copy()
+            sage: S2 = StableGraph([3,5], [[2,3,1,4],[5]],  [(2,5),(3,1)], mutable=True)
+            sage: S3 = StableGraph([5,3], [[5],[2,3,4,1]],  [(2,5),(3,1)], mutable=True)
+            sage: S1.set_canonical_label()
+            sage: S2.set_canonical_label()
+            sage: S3.set_canonical_label()
+            sage: assert S1 == S2 == S3
+            sage: assert S0.is_isomorphic(S1)
+
+            sage: S0 = StableGraph([1,2,3], [[1,4,5],[2,6,7],[3,8,9]], [(4,6),(5,8),(7,9)], mutable=False)
+            sage: S1 = S0.copy()
+            sage: S2 = StableGraph([3,2,1], [[3,8,5],[2,6,7],[1,4,9]], [(8,6),(5,4),(7,9)], mutable=True)
+            sage: S3 = StableGraph([2,1,3], [[7,2,5],[6,4,1],[3,9,8]], [(7,6),(5,8),(4,9)], mutable=True)
+            sage: S1.set_canonical_label()
+            sage: S2.set_canonical_label()
+            sage: S3.set_canonical_label()
+            sage: assert S1 == S2 == S3
+            sage: assert S0.is_isomorphic(S1)
+
+        TESTS::
+
+            sage: from admcycles import StableGraph
+            sage: S0 = StableGraph([0,1,0], [[1,2,4], [3], [5,6,7]], [(2,3), (4,5), (6,7)])
+            sage: S1 = S0.copy()
+            sage: S1.set_canonical_label()
+            sage: assert S0.is_isomorphic(S1)
+            sage: S2 = S1.copy()
+            sage: S1.set_canonical_label()
+            sage: assert S1 == S2
+        """
+        if not self._mutable:
+            raise ValueError("the graph must be mutable; use inplace=False")
+
+        n = self.num_verts()
+
+        G, vdat, legs, part = self._graph()
+        H, dicv = self._canonical_label()
+        invdicv = {j:i for i,j in dicv.items()}
+        if certificate:
+            dicl = {}
+
+        # vdat: list of the possible (g, l0, l1, ...)
+        # where l0, l1, ... are the markings
+        # legs: dico: (i,j) -> list of edges given by pair of legs
+
+        new_genera = [self._genera[invdicv[i]] for i in range(self.num_verts())]
+        assert new_genera == sorted(self._genera)
+        new_legs = [sorted(self.list_markings(invdicv[i])) for i in range(self.num_verts())]
+
+        can_edges = []
+        for e0,e1,mult in G.edges():
+            f0 = dicv[e0]
+            f1 = dicv[e1]
+            inv = False
+            if f0 > f1:
+                f0,f1 = f1,f0
+                inv = True
+            can_edges.append((f0,f1,e0,e1,mult,inv))
+        can_edges.sort()
+
+        non_markings = sorted(set(self.leglist()) - set(self.list_markings()))
+        assert len(non_markings) == 2 * sum(mult for _,_,_,_,mult,_ in can_edges)
+
+        k = 0
+        new_edges = []
+        for f0,f1,e0,e1,mult,inv in can_edges:
+            assert f0 <= f1
+            new_legs[f0].extend(non_markings[i] for i in range(k, k+2*mult, 2))
+            new_legs[f1].extend(non_markings[i] for i in range(k+1, k+2*mult, 2))
+            new_edges.extend((non_markings[i], non_markings[i+1]) for i in range(k, k+2*mult, 2))
+
+            if certificate:
+                if inv:
+                    assert len(legs[e1, e0]) == mult
+                    assert dicv[e0] == f1
+                    assert dicv[e1] == f0
+                    for i, (l1,l0) in enumerate(legs[e1,e0]):
+                        dicl[l0] = non_markings[k + i]
+                        dic[l1] = non_markings[k + mult + i]
+                else:
+                    assert len(legs[e0, e1]) == mult
+                    assert dicv[e0] == f0
+                    assert dicv[e1] == f1
+                    for i, (l0,l1) in enumerate(legs[e0,e1]):
+                        dicl[l1] = non_markings[k + i]
+                        dicl[l0] = non_markings[k + mult + i]
+
+            k += 2*mult
+
+        self._genera = new_genera
+        self._legs = new_legs
+        self._edges = new_edges
+
+        if certificate:
+            return (dicv, dicl)
 
     # TODO: to keep consistancy with reorder_vertices and rename_legs, should
     # we do the relabeling inplace?
@@ -1059,7 +1205,7 @@ class StableGraph(object):
                     count += 1
         return ({i:verteximages[i] for i in range(len(verteximages))},dicl,dich)
 
-    def degenerations(self, v=None):
+    def degenerations(self, v=None, up_to_isomorphism=False):
         r"""
         Return list of all possible degenerations of the graph G.
 
@@ -1092,19 +1238,33 @@ class StableGraph(object):
             False
         """
         if v is None:
-            return [j for v in range(len(self._genera))
-                    for j in self.degenerations(v)]
-        delist=[] # list of degenerated graphs
+            if up_to_isomorphism:
+                return set().union(*[self.degenerations(v, True) for v in range(self.num_verts())])
+            else:
+                return [j for v in range(len(self._genera))
+                        for j in self.degenerations(v)]
 
-        g=self._genera[v]
-        l=len(self._legs[v])
+        if up_to_isomorphism:
+            delist = set()
+        else:
+            delist = []
+
+        g = self._genera[v]
+        l = len(self._legs[v])
 
         # for positive genus: add loop to v and decrease genus
         if g > 0:
             G = self.copy()
             G.degenerate_nonsep(v)
-            G.set_immutable()
-            delist.append(G)
+            if up_to_isomorphism:
+                H = G.copy()
+                G.set_canonical_label()
+                G.set_immutable()
+                assert G.is_isomorphic(H)
+                delist.add(G)
+            else:
+                G.set_immutable()
+                delist.append(G)
 
         # now all graphs with separating edge : separate in (g1,M) and (g-g1,legs[v]-M), take note of symmetry and stability
         for g1 in range(floor(g/2)+1):
@@ -1115,8 +1275,15 @@ class StableGraph(object):
                     continue
                 G = self.copy()
                 G.degenerate_sep(v,g1,M)
-                G.set_immutable()
-                delist.append(G)
+                if up_to_isomorphism:
+                    H = G.copy()
+                    G.set_canonical_label()
+                    G.set_immutable()
+                    assert G.is_isomorphic(H)
+                    delist.add(G)
+                else:
+                    G.set_immutable()
+                    delist.append(G)
         return delist
 
     def newleg(self):
@@ -2008,3 +2175,38 @@ def GraphIsom(G,H,check=False):
             return Isomlist
 
     return Isomlist
+
+
+def degeneration_graph(g, n, rmax=None):
+    r"""
+    EXAMPLES::
+
+        sage: from admcycles.stable_graph import degeneration_graph
+        sage: for g,n in [(0,3), (0,4), (0,5), (1,1), (1,2), (1,3), (2,0), (2,1), (2,2)]:
+        ....:     print("g=%d n=%d %s" %(g, n, list(map(len, degeneration_graph(g, n)))))
+        g=0 n=3 [1]
+        g=0 n=4 [1, 3]
+        g=0 n=5 [1, 10, 15]
+        g=1 n=1 [1, 1]
+        g=1 n=2 [1, 2, 2]
+        g=1 n=3 [1, 5, 10, 7]
+        g=2 n=0 [1, 2, 2, 2]
+        g=2 n=1 [1, 2, 5, 5, 3]
+        g=2 n=2 [1, 4, 13, 24, 23, 10]
+    """
+    d = 3 * g - 3 + n
+    if rmax is None:
+        rmax = d
+    if rmax > d:
+        rmax = d
+
+    S0 = StableGraph([g], [list(range(1, n+1))], [], mutable=True)
+    S0.set_canonical_label()
+    S0.set_immutable()
+    graph_list = [set([S0])]
+    r0 = -1
+    for r in range(r0 + 1, rmax):
+        graph_list.append(set())
+        for G in graph_list[-2]:
+            graph_list[-1].update(G.degenerations(up_to_isomorphism=True))
+    return graph_list

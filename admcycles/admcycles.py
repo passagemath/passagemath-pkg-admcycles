@@ -120,17 +120,18 @@ def list_strata(g,n,r):
 
 @cached_function
 def degeneration_graph(g, n, rmax=None):
+  d = 3 * g - 3 + n
   if rmax is None:
-    rmax = 3 *g-3 +n
-  if rmax>3 *g-3 +n:
-    rmax = 3 *g-3 +n
+    rmax = d
+  if rmax > d:
+    rmax = d
 
   # initialize deglist and invlist
   try:
     deglist, invlist = degeneration_graph.cached(g,n)
-    r0 = 3 *g-3 +n
+    r0 = d
   except KeyError:
-    for r0 in range(3*g - 3 + n, -2, -1):
+    for r0 in range(d, -2, -1):
       try:
         deglist, invlist = degeneration_graph.cached(g,n,r0)
         break
