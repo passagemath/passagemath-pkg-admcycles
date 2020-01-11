@@ -246,11 +246,11 @@ def DR_coeff_setup(G, g, n, d, Avector, k):
     kappa, psi = G.poly.monom[0]
     exp_list = []
     scalar_factor = QQ((1, G.automorphism_number()))
-    given_weights = [-k * (2 * gv - 2 + len(gamma.legs[i]))
-                     for i, gv in enumerate(gamma.genera)]
+    given_weights = [-k * (2 * gv - 2 + len(gamma._legs[i]))
+                     for i, gv in enumerate(gamma._genera)]
 
     # contributions to scalar_factor from kappa-classes
-    for v in range(len(gamma.genera)):
+    for v in range(gamma.num_verts()):
         if len(kappa[v]) == 1: # some kappa_1^e at this vertex
             scalar_factor *= (-k**2)**(kappa[v][0]) / factorial(kappa[v][0])
 
@@ -262,7 +262,7 @@ def DR_coeff_setup(G, g, n, d, Avector, k):
         scalar_factor *= (Avector[i - 1])**(2 * psipow) / factorial(psipow)
 
     # contributions to scalar_factor and explist from edges
-    for (lu, lv) in gamma.edges:
+    for (lu, lv) in gamma._edges:
         psipowu = psi.get(lu, 0)
         psipowv = psi.get(lv, 0)
         exp_list.append(psipowu + psipowv + 1)
@@ -281,7 +281,7 @@ def DR_coeff_new(G, g, n, d, Avector, k, rpoly):
         return 0  # vertices can only carry powers of kappa_1, no higher kappas allowed
 
     m0 = ceil(sum([abs(i) for i in Avector]) / ZZ(2)) + g*abs(k) # value from which on the Pixton-sum below will be polynomial in m
-    h0 = len(gamma.edges) - len(gamma.genera) + 1 # first Betti number of the graph Gamma
+    h0 = gamma.num_edges() - gamma.num_verts() + 1 # first Betti number of the graph Gamma
     exp_list, given_weights, scalar_factor = DR_coeff_setup(G, g, n, d, Avector, k)
 
     deg = 2 * sum(exp_list)  # degree of polynomial in m
