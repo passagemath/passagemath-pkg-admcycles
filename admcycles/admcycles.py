@@ -5157,17 +5157,17 @@ def op_subset_space(g,n,r,moduli):
       return False
   if moduli == 'sm':
     def modtest(gr):
-      return (gr.edges!=[])
+      return (gr.num_edges() != 0)
   if moduli == 'rt':
     def modtest(gr):
-      return (not g in gr.genera)  
+      return (not g in gr.genera(copy = False))  
   if moduli == 'ct':
     def modtest(gr):
-      return (len(gr.edges)-len(gr.genera)+1!=0)   
+      return (gr.num_edges()-gr.num_verts()+1!=0)   
   if moduli == 'tl':
     def modtest(gr):
-      selfloops = tuple((1 for h0,h1 in gr.edges if gr.vertex(h0)==gr.vertex(h1)))
-      return (len(gr.edges) - len(selfloops)-len(gr.genera)+1!=0)                
+      selfloops = tuple((1 for h0,h1 in gr.edges(copy = False) if gr.vertex(h0)==gr.vertex(h1)))
+      return (gr.num_edges() - len(selfloops)- gr.num_verts() + 1 != 0)                
   
   for t in L:
     if modtest(t.terms[0].gamma):
