@@ -57,6 +57,23 @@ from sage.arith.all import bernoulli, binomial, multinomial
 from sage.combinat.all import bernoulli_polynomial, IntegerVectors
 from sage.functions.other import floor
 
+
+def handle_g_n(g, n):
+  """
+  Helper function that fetches the global ``g`` and ``n`` parameters.
+
+  See also :func:`admcycles.reset_g_n`.
+
+  The global ``g`` and ``n`` should rather be replaced by the creation
+  of an object ``MMbar(g, n)`` with attributes ``g`` and ``n``.
+  """
+  if g is None:
+    from .admcycles import g
+  if n is None:
+    from .admcycles import n
+  return g, n
+    
+
 def generalized_hodge_chern(l,d,a,dmax=None,g=None,n=None):
   r"""
   Computes the Chern character of the derived pushforward of a line bundle \O(D) on
@@ -115,10 +132,7 @@ def generalized_hodge_chern(l,d,a,dmax=None,g=None,n=None):
     Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
     Polynomial : 1/24*
   """
-  if g is None:
-    from .admcycles import g
-  if n is None:
-    from .admcycles import n
+  g, n = handle_g_n(g, n)
   if dmax is None:
     dmax = 3*g-3+n
 
@@ -188,11 +202,7 @@ def generalized_hodge_chern_single(t,l,d,a,g=None,n=None):
       Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
       Polynomial : 1/24*
   """
-  if g is None:
-    from .admcycles import g
-  if n is None:
-    from .admcycles import n
-
+  g, n = handle_g_n(g, n)
   if n==0:
     raise ValueError('There needs to be at least one marked point for generalized_hodge_chern_single to work')
 
@@ -204,10 +214,7 @@ def generalized_hodge_chern_single(t,l,d,a,g=None,n=None):
 
 ##
 def todd_inv_exp(a,t,g=None,n=None):
-  if g is None:
-    from .admcycles import g
-  if n is None:
-    from .admcycles import n
+  g, n = handle_g_n(g, n)
   a.sort(key=operator.itemgetter(1,2)) ## Order a to our convention
 
   result=tautclass([])
@@ -297,10 +304,7 @@ def todd_inv_exp_graphs(a,t1,tvect,g,n):
 
 
 def generalized_hodge_chern_exp(t,a,g=None,n=None): #The exponential e^C
-  if g is None:
-    from .admcycles import g
-  if n is None:
-    from .admcycles import n
+  g, n = handle_g_n(g, n)
   #a.sort(key=operator.itemgetter(1,2)) ## Order a to our convention
   result=tautclass([])
   tlist=list(IntegerVectors(t+1,len(a)))# Partition of t+1 over elements of ChS, assume a is ordered
@@ -389,10 +393,7 @@ def generalized_hodge_chern_Sin(alpha,beta,p,a,g,n):
 
 
 def twist_div_to_zero(l,d,g=None,n=None):
-  if g is None:
-    from .admcycles import g
-  if n is None:
-    from .admcycles import n
+  g, n = handle_g_n(g, n)
   seprange = [[h,[1]+s] for h in range(0,g+1) for s in powerset(range(2,n+1)) if not (h==0 and len(s)==0) and not (h==g and len(s)>n-3)]
   a=[]
   for hS in seprange:
@@ -473,10 +474,7 @@ def generalized_lambda(deg,l,d,a,g=None,n=None):
       sage: (s-t).simplify()
       <BLANKLINE>
   """
-  if g is None:
-    from .admcycles import g
-  if n is None:
-    from .admcycles import n
+  g, n = handle_g_n(g, n)
 
   def chclass(m):
     return generalized_hodge_chern_single(m,l,d,a,g,n)
@@ -578,21 +576,16 @@ def DR_phi1(g,d):
   chpoly.simplify(g,n,g)
   return chpoly
 
+
 def hodge_chern_class_matrix(char,p,q,g=None,n=None):
-  if g is None:
-    from .admcycles import g
-  if n is None:
-    from .admcycles import n
+  g, n = handle_g_n(g, n)
   c = [chern_char_to_class(t,char,g,n) for t in range(q-p+1,q+p)]
   return matrix([[c[i+p-1-j] for i in range(p)] for j in range(p)])
 
+
 def generalized_brill_noether_class(r,deg,l,d,a,g=None,n=None):
-  if g is None:
-    from .admcycles import g
-  if n is None:
-    from .admcycles import n
+  g, n = handle_g_n(g, n)
   p = r+1
   q = g-deg+r
   char = tautclass([]) + generalized_hodge_chern(l,d,a,q+p-1,g,n)
   return hodge_chern_class_matrix(char,p,q,g,n).det()
-
