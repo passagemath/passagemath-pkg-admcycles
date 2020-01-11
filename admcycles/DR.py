@@ -108,8 +108,9 @@ _sage_const_2 = Integer(2)
 
 R = PolynomialRing(ZZ, 1, order='lex', names=('X',))
 X = R.gen()
-A_list = [factorial(6*n)/(factorial(3*n)*factorial(2*n)) for n in range(100)]
-B_list = [factorial(6*n+1)/((6*n-1)*factorial(3*n)*factorial(2*n))
+A_list = [ZZ(factorial(6*n))/(factorial(3*n)*factorial(2*n))
+          for n in range(100)]
+B_list = [ZZ(factorial(6*n+1))/((6*n-1)*factorial(3*n)*factorial(2*n))
           for n in range(100)]
 MODULI_SMALL = -1
 MODULI_SM = 0
@@ -484,9 +485,9 @@ def list_isomorphisms(M1, M2, group1, group2, only_one=False):
 
 def aut(L):
     if len(L) == 0:
-        return 1
+        return ZZ.one()
     L.sort()
-    total = 1
+    total = ZZ.one()
     n = 1
     last = L[0]
     for l in L[1:]:
@@ -804,7 +805,7 @@ def poly_to_partition(F):
 
 @cached_function
 def kappa_coeff(sigma, kappa_0, target_partition):
-    total = 0
+    total = ZZ.zero()
     num_ones = sum(1 for i in sigma if i == 1)
     for i in range(0, num_ones+1):
         for injection in Permutations(list(range(len(target_partition))), len(sigma)-i):
@@ -905,7 +906,7 @@ def FZ_kappa_factor2(L, sigma):
                     assigned_sigma[j].append(i+1)
         sigma_auts = 1
         parity = [0 for i in range(nv)]
-        kappa_factor = 1
+        kappa_factor = ZZ.one()
         for j in range(nv):
             sigma_auts *= aut(assigned_sigma[j])
             parity[j] += sum(assigned_sigma[j])
@@ -965,7 +966,7 @@ def FZ_coeff(num, FZ_param, g, r, markings=(), moduli_type=MODULI_ST):
     kappa_factors = FZ_kappa_factor(num, sigma, g, r, markings, moduli_type)
     hedge_factors = FZ_hedge_factor(num, g, r, markings, moduli_type)
 
-    total = 0
+    total = ZZ.zero()
     for i in range(num_parities):
         if marking_factors[i] == 0:
             continue
@@ -2871,7 +2872,7 @@ def DR_coeff(num, g, r, n=0, dvector=(), moduli_type=MODULI_ST):
         return bal
 
     def poly4(a, b, c):
-        return (1 / 420)*(-15 * (a**8 + b**8 + c**8)+40 * (a**7 * b+a**7 * c+b**7 * a+b**7 * c+c**7 * a+c**7 * b)-28 * (a**6 * b**2 + a**6 * c**2 + b**6 * a**2 + b**6 * c**2 + c**6 * a**2 + c**6 * b**2)-112 * (a**6 * b*c+b**6 * a*c+c**6 * a*b)+84 * (a**5 * b**2 * c+a**5 * c**2 * b+b**5 * a**2 * c+b**5 * c**2 * a+c**5 * a**2 * b+c**5 * b**2 * a)-70 * (a**4 * b**2 * c**2 + b**4 * a**2 * c**2 + c**4 * a**2 * b**2))
+        return (ZZ.one() / 420)*(-15 * (a**8 + b**8 + c**8)+40 * (a**7 * b+a**7 * c+b**7 * a+b**7 * c+c**7 * a+c**7 * b)-28 * (a**6 * b**2 + a**6 * c**2 + b**6 * a**2 + b**6 * c**2 + c**6 * a**2 + c**6 * b**2)-112 * (a**6 * b*c+b**6 * a*c+c**6 * a*b)+84 * (a**5 * b**2 * c+a**5 * c**2 * b+b**5 * a**2 * c+b**5 * c**2 * a+c**5 * a**2 * b+c**5 * b**2 * a)-70 * (a**4 * b**2 * c**2 + b**4 * a**2 * c**2 + c**4 * a**2 * b**2))
 
     nonsep_pairs = find_nonsep_pairs(num, g, r, markings, moduli_type)
     if len(nonsep_pairs) == 4:
@@ -2901,12 +2902,12 @@ def DR_coeff(num, g, r, n=0, dvector=(), moduli_type=MODULI_ST):
             jlist = [j for j in range(1, nc) if (
                 G.M[cycle4[k], j] != 0 and G.M[cycle4[k+1], j] != 0)]
             if len(jlist) == _sage_const_2:
-                answer *= -1 / 6 * \
+                answer *= -ZZ.one() / 6 * \
                     poly4(0, dbal4[k], -dbal4[k+1])
                 done = True
             elif len(jlist) == 1:
                 if G.M[cycle4[k], jlist[0]][1] + G.M[cycle4[k+1], jlist[0]][1] > 0:
-                    answer *= -1 / 2 * \
+                    answer *= -ZZ.one() / 2 * \
                         poly4(0, dbal4[k], -dbal4[k+1])
                     done = True
         if not done:
@@ -2949,18 +2950,18 @@ def DR_coeff(num, g, r, n=0, dvector=(), moduli_type=MODULI_ST):
                     G.M[ii2, jlist[0]][1], G.M[ii2, jlist[1]][1]]
             x = sum(xvec)
             if x == 0:
-                answer *= -1 / 6
+                answer *= -ZZ.one() / 6
                 answer *= balance([ii1, ii2])[0]**4
             elif x == 1:
-                answer *= -1 / 30
+                answer *= -ZZ.one() / 30
                 answer *= balance([ii1, ii2])[0]**6
             elif x == _sage_const_2:
                 if xvec in [[2, 0, 0, 0], [0, _sage_const_2, 0, 0], [0, 0, _sage_const_2, 0], [0, 0, 0, _sage_const_2]]:
-                    answer *= -1 / 168
+                    answer *= -ZZ.one() / 168
                 elif xvec in [[1, 1, 0, 0], [0, 0, 1, 1], [1, 0, 0, 1], [0, 1, 1, 0]]:
-                    answer *= -1 / 280
+                    answer *= -ZZ.one() / 280
                 elif xvec in [[1, 0, 1, 0], [0, 1, 0, 1]]:
-                    answer *= -1 / 84
+                    answer *= -ZZ.one() / 84
                 answer *= balance([ii1, ii2])[0]**8
             continue
         elif len(jlist) == 3:
@@ -2970,16 +2971,16 @@ def DR_coeff(num, g, r, n=0, dvector=(), moduli_type=MODULI_ST):
                     [1], G.M[ii2, jlist[0]][1], G.M[ii2, jlist[1]][1], G.M[ii2, jlist[2]][1]]
             x = sum(xvec)
             if x == 0:
-                answer *= -1 / 90
+                answer *= -ZZ.one() / 90
                 answer *= balance([ii1, ii2])[0]**6
             elif x == 1:
-                answer *= -1 / 840
+                answer *= -ZZ.one() / 840
                 answer *= balance([ii1, ii2])[0]**8
             continue
         elif len(jlist) == 4:
             if jlist[0] != j:
                 continue
-            answer *= -1 / 2520
+            answer *= -ZZ.one() / 2520
             answer *= balance([ii1, ii2])[0]**8
     return answer
 
@@ -3018,7 +3019,7 @@ def DR_uncomputed(g, r, markings, moduli_type=MODULI_ST):
 def constant_cycle(L, g, r, markings=(), moduli_type=MODULI_ST):
     answer = [0 for i in range(num_strata(g, r, markings, moduli_type))]
     for i in L:
-        answer[i] += 1 / \
+        answer[i] += ZZ.one() / \
             autom_count(i, g, r, markings, moduli_type)
     return vector(answer)
 
@@ -3041,7 +3042,7 @@ def DR_coeff_setup(num, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
     nc = G.M.ncols()
     edge_list = []
     exp_list = []
-    scalar_factor = 1 / \
+    scalar_factor = ZZ.one() / \
         autom_count(num, g, r, markings, moduli_type)
     for i in range(1, nr):
         for j in range(1, G.M[i, 0].degree()+1):
@@ -3115,7 +3116,7 @@ def DR_coeff_setup_m(m, num, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_S
     nc = G.M.ncols()
     edge_list = []
     exp_list = []
-    scalar_factor = 1 / \
+    scalar_factor = ZZ.one() / \
         autom_count(num, g, r, markings, moduli_type)
     for i in range(1, nr):
         for j in range(1, G.M[i, 0].degree()+1):
