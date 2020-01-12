@@ -4767,9 +4767,9 @@ def lambdaclass_old(d,g=None,n=None):
 
   EXAMPLES::
 
-    sage: from admcycles import *
+    sage: from admcycles.admcycles import lambdaclass_old
 
-    sage: lambdaclass(1,2,1)
+    sage: lambdaclass_old(1,2,1)
     Graph :      [2] [[1]] []
     Polynomial : 1/12*(kappa_1^1 )_0
     <BLANKLINE>
@@ -4822,7 +4822,7 @@ def lambdaclass_old(d,g=None,n=None):
 
 # returns lambda-class lambda_d on \bar M_{g,n}
 #  r"""Returns lambda-class lambda_d on \\bar M_{g,n}"""
-def lambdaclass(d, g=None, n=None):
+def lambdaclass(d, g=None, n=None, pull=True):
   r"""
   Returns the tautological class lambda_d on \bar M_{g,n} defined as the d-th Chern class
 
@@ -4838,22 +4838,21 @@ def lambdaclass(d, g=None, n=None):
     Genus g of curves in \bar M_{g,n}.
   n : integer
     Number of markings n of curves in \bar M_{g,n}.
+  pull : boolean, default = True
+    Whether lambda_d on \bar M_{g,n} is computed as pullback from \bar M_{g}  
 
   EXAMPLES::
 
     sage: from admcycles import *
 
-    sage: lambdaclass(1,2,1)
-    Graph :      [2] [[1]] []
-    Polynomial : 1/12*(kappa_1^1 )_0
+    sage: lambdaclass(1,2,0)
+    Graph :      [2] [[]] []
+    Polynomial : 1/12*(kappa_1^1 )_0 
     <BLANKLINE>
-    Graph :      [2] [[1]] []
-    Polynomial : (-1/12)*psi_1^1
+    Graph :      [1, 1] [[2], [3]] [(2, 3)]
+    Polynomial : 1/24*
     <BLANKLINE>
-    Graph :      [1, 1] [[3], [1, 4]] [(3, 4)]
-    Polynomial : 1/12*
-    <BLANKLINE>
-    Graph :      [1] [[3, 4, 1]] [(3, 4)]
+    Graph :      [1] [[2, 3]] [(2, 3)]
     Polynomial : 1/24*
 
   When working with fixed g and n for the moduli space \bar M_{g,n} it is
@@ -4869,6 +4868,14 @@ def lambdaclass(d, g=None, n=None):
 
     Graph :      [0] [[3, 4, 1]] [(3, 4)]
     Polynomial : 1/24*
+  
+  TESTS::
+  
+    sage: from admcycles import lambdaclass
+    sage: inputs = [(0,0,4), (1,1,3), (1,2,1), (2,2,1), (3,2,1), (-1,2,1), (2,3,2)]
+    sage: for d,g,n in inputs:
+    ....:     assert (lambdaclass(d, g, n)-lambdaclass(d, g, n, pull=False)).is_zero()
+    
   """
   if g==None:
     g=globals()['g']
@@ -4877,6 +4884,15 @@ def lambdaclass(d, g=None, n=None):
 
   if d > g or d < 0:
     return tautclass([])
+  
+  if n > 0 and pull:
+    if g == 0:
+      return fundclass(g,n)  # Note: previous check on d forces d == 0 in this case
+    if g == 1:
+      newmarks = list(range(2, n+1))
+      return lambdaclass(d, 1, 1, pull=False).forgetful_pullback(newmarks)
+    newmarks = list(range(1, n+1))
+    return lambdaclass(d, g, 0, pull=False).forgetful_pullback(newmarks)
 
   def chcl(m):
     return hodge_chern_char(g,n,m)
