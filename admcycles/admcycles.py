@@ -1465,7 +1465,7 @@ class tautclass(object):
   def toTautbasis(self,g=None,n=None,r=None,moduli='st'):
     r"""
     Computes vector expressing the class in a basis of the tautological ring.
-    
+
     If moduli is given, computes expression for the tautological ring of an open subset
     of \Mbar_{g,n}.
     Options:
@@ -1474,9 +1474,9 @@ class tautclass(object):
       * 'ct' : compact type (stable graph is a tree)
       * 'rt' : rational tails (there exists vertex of genus g)
       * 'sm' : smooth curves
-      
+
     TESTS::
-    
+
       sage: from admcycles import StableGraph, psiclass
       sage: b = StableGraph([1],[[1,2,3]],[(2,3)]).to_tautclass()
       sage: b.toTautbasis()
@@ -1486,7 +1486,6 @@ class tautclass(object):
       sage: c = psiclass(1,2,2)**2
       sage: for mod in ('st', 'tl', 'ct', 'rt', 'sm'):
       ....:     print(c.toTautbasis(moduli = mod))
-      ....:     
       (0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0)
       (0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0)
       (5/6, -1/6, 1/3, 0, 0)
@@ -1609,9 +1608,9 @@ class tautclass(object):
     return list(set(L))
 
   # Decides if self is equivalent to zero (also for mixed-degree classes)
-  def is_zero(self,moduli='st'):  
+  def is_zero(self,moduli='st'):
     return (False not in [(self.toTautbasis(*gnr,moduli=moduli)).is_zero() for gnr in self.gnr_list()])
-  
+
 
 # TODO: storing the data as (unordered) lists is very inefficient!
 class KappaPsiPolynomial(object):
@@ -3350,7 +3349,7 @@ def Tautvecttobasis(v,g,n,r,moduli='st'):
     # this strange form is necessary if entries of v are not in QQ, but polynomials etc.
     if len(veclist)==0:
       return W.zero()
-    else:  
+    else:
       return sum(veclist)
 
 # gives a list whose ith entry is the representation of the ith generator in all_strata(g,r,(1,..,n)) in the preferred basis computed by generating_indices(g,n,r)
@@ -5151,7 +5150,7 @@ def op_subset_space(g,n,r,moduli):
   """
   L = tautgens(g,n,r)
   Msm=[(0*L[0]).toTautbasis(g,n,r)] #start with zero vector to get dimensions right later
-  
+
   if moduli == 'st':
     def modtest(gr):
       return False
@@ -5160,20 +5159,20 @@ def op_subset_space(g,n,r,moduli):
       return (gr.num_edges() != 0)
   if moduli == 'rt':
     def modtest(gr):
-      return (not g in gr.genera(copy = False))  
+      return (not g in gr.genera(copy = False))
   if moduli == 'ct':
     def modtest(gr):
-      return (gr.num_edges()-gr.num_verts()+1!=0)   
+      return (gr.num_edges()-gr.num_verts()+1!=0)
   if moduli == 'tl':
     def modtest(gr):
       selfloops = tuple((1 for h0,h1 in gr.edges(copy = False) if gr.vertex(h0)==gr.vertex(h1)))
-      return (gr.num_edges() - len(selfloops)- gr.num_verts() + 1 != 0)                
-  
+      return (gr.num_edges() - len(selfloops)- gr.num_verts() + 1 != 0)
+
   for t in L:
     if modtest(t.terms[0].gamma):
       # t is supported on a graph outside the locus specified by moduli
-      Msm.append(t.toTautbasis()) 
-  
+      Msm.append(t.toTautbasis())
+
   MsmM=matrix(QQ,Msm)
   U=MsmM.row_space()
   W=U.ambient_vector_space()/U
