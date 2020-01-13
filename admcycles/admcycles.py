@@ -1464,14 +1464,33 @@ class tautclass(object):
 
   def toTautbasis(self,g=None,n=None,r=None,moduli='st'):
     r"""
+    Computes vector expressing the class in a basis of the tautological ring.
+
+    If moduli is given, computes expression for the tautological ring of an open subset
+    of \Mbar_{g,n}.
+    Options:
+      * 'st' : all stable curves
+      * 'tl' : treelike curves (all cycles in the stable graph have length 1)
+      * 'ct' : compact type (stable graph is a tree)
+      * 'rt' : rational tails (there exists vertex of genus g)
+      * 'sm' : smooth curves
+
     TESTS::
 
-      sage: from admcycles import StableGraph
+      sage: from admcycles import StableGraph, psiclass
       sage: b = StableGraph([1],[[1,2,3]],[(2,3)]).to_tautclass()
       sage: b.toTautbasis()
       (10, -10, -14)
       sage: b.toTautbasis(moduli='ct')
       (0, 0)
+      sage: c = psiclass(1,2,2)**2
+      sage: for mod in ('st', 'tl', 'ct', 'rt', 'sm'):
+      ....:     print(c.toTautbasis(moduli = mod))
+      (0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+      (0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0)
+      (5/6, -1/6, 1/3, 0, 0)
+      (1)
+      ()
     """
     if g is None or n is None or r is None:
       l=self.gnr_list()
@@ -1588,9 +1607,11 @@ class tautclass(object):
     L=[s for t in self.terms for s in t.gnr_list()]
     return list(set(L))
 
-  # Decides if self is equivalent to zero (also for mixed-degree classes)
-  def is_zero(self):
-    return (False not in [(self.toTautbasis(*gnr)).is_zero() for gnr in self.gnr_list()])
+  def is_zero(self, moduli='st'):
+    r"""
+    Return whether this class iz zero.
+    """
+    return all(self.toTautbasis(*gnr, moduli=moduli).is_zero() for gnr in self.gnr_list())
 
 
 # TODO: storing the data as (unordered) lists is very inefficient!
@@ -3323,12 +3344,12 @@ def Tautvecttobasis(v,g,n,r,moduli='st'):
       res+=v[i]*vecs[i]
   if moduli == 'st':
     return res
-  if moduli == 'ct':
-    W=ct_space(g,n,r)
-    reslen=len(res)
-    veclist=[res[i] * W( vector(QQ,reslen,{i:1})) for i in range(reslen) if not res[i].is_zero()]
-    # this strange form is necessary if entries of v are not in QQ, but polynomials etc.
-    return sum(veclist)
+  else:
+    W = op_subset_space(g,n,r,moduli)
+    if not res:
+      return W.zero()
+    reslen = len(res)
+    return sum(res[i] * W(vector(QQ,reslen,{i:1})) for i in range(reslen) if not res[i].is_zero())
 
 # gives a list whose ith entry is the representation of the ith generator in all_strata(g,r,(1,..,n)) in the preferred basis computed by generating_indices(g,n,r)
 
@@ -5133,19 +5154,39 @@ def lambdaintnumcheck(g):
   return intnum==result
 
 @cached_function
-def ct_space(g,n,r):
+def op_subset_space(g,n,r,moduli):
   r"""
   Returns a vector space W over QQ which is the quotient W = V / U, where
   V = space of vectors representing classes in R^r(\Mbar_{g,n}) in a basis
-  U = subspace of vectors representing classes supported outside the compact-type locus M^{ct}_{g,n}
+  U = subspace of vectors representing classes supported outside the open subset
+  of \Mbar_{g,n} specified by moduli (= 'sm', 'rt', 'ct' or 'tl')
   Thus for v in V, the vector W(v) is the representation of the class represented by v
-  in a basis of R^r(M^{ct}_{g,n}).
+  in a basis of R^r(M^{moduli}_{g,n}).
   """
-  Msm=[]
-  for t in tautgens(g,n,r):
-    if t.terms[0].gamma.num_edges() - t.terms[0].gamma.num_verts() + 1 != 0:
-      # t is supported on a graph outside the compact type locus (not a tree)
+  L = tautgens(g,n,r)
+  Msm=[(0*L[0]).toTautbasis(g,n,r)] #start with zero vector to get dimensions right later
+
+  if moduli == 'st':
+    def modtest(gr):
+      return False
+  if moduli == 'sm':
+    def modtest(gr):
+      return gr.num_edges() != 0
+  if moduli == 'rt':
+    def modtest(gr):
+      return g not in gr.genera(copy = False)
+  if moduli == 'ct':
+    def modtest(gr):
+      return gr.num_edges() - gr.num_verts() + 1 != 0
+  if moduli == 'tl':
+    def modtest(gr):
+      return gr.num_edges() - gr.num_loops() - gr.num_verts() + 1 != 0
+
+  for t in L:
+    if modtest(t.terms[0].gamma):
+      # t is supported on a graph outside the locus specified by moduli
       Msm.append(t.toTautbasis())
+
   MsmM=matrix(QQ,Msm)
   U=MsmM.row_space()
   W=U.ambient_vector_space()/U

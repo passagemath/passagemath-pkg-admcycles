@@ -759,6 +759,15 @@ class StableGraph(object):
         """
         return len(self._edges)
 
+    def num_loops(self):
+        r"""
+        Return the number of loops (ie edges attached twice to a vertex).
+        """
+        n = 0
+        for h0,h1 in self._edges:
+            n += self.vertex(h0) == self.vertex(h1)
+        return n
+
     def num_legs(self, i=None):
         r"""
         Return the number of legs.
@@ -852,7 +861,7 @@ class StableGraph(object):
         for v in range(len(self._legs)):
             if l in self._legs[v]:
                 return v
-        return - ZZ.one() #self does not have leg l
+        return -1 #self does not have leg l
 
     def list_markings(self, v=None):
         r"""
