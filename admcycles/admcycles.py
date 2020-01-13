@@ -1607,9 +1607,11 @@ class tautclass(object):
     L=[s for t in self.terms for s in t.gnr_list()]
     return list(set(L))
 
-  # Decides if self is equivalent to zero (also for mixed-degree classes)
-  def is_zero(self,moduli='st'):
-    return (False not in [(self.toTautbasis(*gnr,moduli=moduli)).is_zero() for gnr in self.gnr_list()])
+  def is_zero(self, moduli='st'):
+    r"""
+    Return whether this class iz zero.
+    """
+    return all(self.toTautbasis(*gnr, moduli=moduli).is_zero() for gnr in self.gnr_list())
 
 
 # TODO: storing the data as (unordered) lists is very inefficient!
@@ -3343,14 +3345,11 @@ def Tautvecttobasis(v,g,n,r,moduli='st'):
   if moduli == 'st':
     return res
   else:
-    W=op_subset_space(g,n,r,moduli)
-    reslen=len(res)
-    veclist=[res[i] * W( vector(QQ,reslen,{i:1})) for i in range(reslen) if not res[i].is_zero()]
-    # this strange form is necessary if entries of v are not in QQ, but polynomials etc.
-    if len(veclist)==0:
+    W = op_subset_space(g,n,r,moduli)
+    if not res:
       return W.zero()
-    else:
-      return sum(veclist)
+    reslen = len(res)
+    return sum(res[i] * W(vector(QQ,reslen,{i:1})) for i in range(reslen) if not res[i].is_zero())
 
 # gives a list whose ith entry is the representation of the ith generator in all_strata(g,r,(1,..,n)) in the preferred basis computed by generating_indices(g,n,r)
 
@@ -5156,17 +5155,16 @@ def op_subset_space(g,n,r,moduli):
       return False
   if moduli == 'sm':
     def modtest(gr):
-      return (gr.num_edges() != 0)
+      return gr.num_edges() != 0
   if moduli == 'rt':
     def modtest(gr):
-      return (not g in gr.genera(copy = False))
+      return g not in gr.genera(copy = False)
   if moduli == 'ct':
     def modtest(gr):
-      return (gr.num_edges()-gr.num_verts()+1!=0)
+      return gr.num_edges() - gr.num_verts() + 1 != 0
   if moduli == 'tl':
     def modtest(gr):
-      selfloops = tuple((1 for h0,h1 in gr.edges(copy = False) if gr.vertex(h0)==gr.vertex(h1)))
-      return (gr.num_edges() - len(selfloops)- gr.num_verts() + 1 != 0)
+      return gr.num_edges() - gr.num_loops() - gr.num_verts() + 1 != 0
 
   for t in L:
     if modtest(t.terms[0].gamma):
