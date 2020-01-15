@@ -872,7 +872,10 @@ class GeneralisedStratum(SageObject):
             possible_edges = self.explicit_edges_between_levels(ep,squished_level,squished_level+1)
             # If there are no edges, the normal bundle is xi_top - xi_bot:
             if not possible_edges:
-                return 0
+                # return 0
+                xi_top = self.xi_at_level(squished_level,ep)
+                xi_bot = self.xi_at_level(squished_level+1,ep)
+                summand = xi_top + (-1)*xi_bot
             else:
                 # TODO: choose some good edge e?
                 e = possible_edges[0]
@@ -932,11 +935,11 @@ class GeneralisedStratum(SageObject):
                     # pull back to min_com:
                     error_term.append(error_coeff * self.gen_pullback(AGD,min_com,ep,ec))
                 summand = psi_contr + sum(error_term)
-                if summand.psi_list:
-                    first_deg = summand.psi_list[0][1].degree
-                    assert all(AG.degree == first_deg for _c, AG in summand.psi_list),\
-                        "Not all summands in %r of same degree (%r)!" % (summand, first_deg)
-                return_list.append(summand)
+            if summand.psi_list:
+                first_deg = summand.psi_list[0][1].degree
+                assert all(AG.degree == first_deg for _c, AG in summand.psi_list),\
+                    "Not all summands in %r of same degree (%r)!" % (summand, first_deg)
+            return_list.append(summand)
         # product over normal bundles:
         NBprod = return_list[0]
         for nb in return_list[1:]:
