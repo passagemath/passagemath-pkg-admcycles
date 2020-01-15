@@ -347,10 +347,9 @@ class LevelGraph(SageObject):
     @cached_method
     def numberoflevels(self):
         return len(set(self.levels))
-    @cached_method
     def is_bic(self):
         if self._is_bic is None:
-            self._is_bic = self.numberoflevels() == 1 and not self.is_horizontal()
+            self._is_bic = self.numberoflevels() == 2 and not self.is_horizontal()
         return self._is_bic
     @cached_method
     def codim(self):
