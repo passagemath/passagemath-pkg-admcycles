@@ -875,7 +875,7 @@ class GeneralisedStratum(SageObject):
                 # return 0
                 xi_top = self.xi_at_level(squished_level,ep)
                 xi_bot = self.xi_at_level(squished_level+1,ep)
-                summand = xi_top + (-1)*xi_bot
+                summand = (-1)*xi_top + xi_bot
             else:
                 # TODO: choose some good edge e?
                 e = possible_edges[0]
