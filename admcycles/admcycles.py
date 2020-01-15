@@ -4709,7 +4709,7 @@ def psiclass(i,g=None,n=None):
     Polynomial : 1*psi_1^1 
   
   TESTS::
-    sage: sage: psiclass(3,2,1)
+    sage: psiclass(3,2,1)
     Traceback (most recent call last):
     ...
     ValueError: Index of marking for psiclass smaller than number of markings
