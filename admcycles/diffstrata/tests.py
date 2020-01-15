@@ -51,6 +51,31 @@ def meromorphic_tests():
     """
     pass
 
+def gengenustwotests():
+    """
+    EXAMPLES ::
+
+        sage: from admcycles.diffstrata import *
+        sage: X=GeneralisedStratum([Signature((1,1))])
+        sage: at1 = X.taut_from_graph((1,))
+        sage: at2 = X.taut_from_graph((2,))
+        sage: at1^2*at2 == at1*at2*at1
+        Applying Adrien's relation to express xi for LevelStratum(sig_list=[Signature((0,))],res_cond=[[]],leg_dict={1: (0, 0)},xi_top=None)...
+        Choosing leg 0 (of order 0) because it never appears on bottom level.
+        Applying Adrien's relation to express xi for LevelStratum(sig_list=[Signature((0,))],res_cond=[[]],leg_dict={2: (0, 0)},xi_top=None)...
+        Choosing leg 0 (of order 0) because it never appears on bottom level.
+        True
+        sage: (at1+at2)^3*at2 == at1^3*at2 + 3*at1^2*at2*at2  + 3*at1*at2^2*at2 + at2^3*at2
+        True
+        sage: (at1+at2)^4 == at1^4 + 4*at1^3*at2 + 6*at1^2*at2^2 + 4*at1^1*at2^3 + at2^4
+        True
+        sage: (X.xi^X.dim()).evaluate(quiet=True)  # long time
+        Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None)...
+        Choosing leg 1 (of order 1), because it only appears on bottom 4 out of 4 times.
+        0
+    """
+    pass
+
 class BananaSuite(GeneralisedStratum):
     def __init__(self,k):
         self._k = k

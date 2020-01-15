@@ -3285,7 +3285,7 @@ class ELGTautClass (SageObject):
     # * Take the product of all these numbers
     # * multiply by the stack_factor of this AdditiveGenerator
     # * Take the (weighted) sum of the AdditiveGenerators.
-    def evaluate(self,quiet=False):
+    def evaluate(self,quiet=False,warnings_only=False,admcycles_output=False):
         """
         Evaluate.
         
@@ -3319,10 +3319,12 @@ class ELGTautClass (SageObject):
             sage: x.evaluate(quiet=True)
             -1
         """
+        if warnings_only:
+            quiet = True
         DS_list = []
         for c, AG in self.psi_list:
             if AG.degree < self._X.dim():
-                if not quiet:
+                if not quiet or warnings_only:
                     print("Warning: %r is not of top degree: %r (instead of %r)" % (AG,AG.degree,self._X.dim()))
                 continue
             level_list = []
@@ -3332,7 +3334,7 @@ class ELGTautClass (SageObject):
                 L = AG.level(l)
                 # TODO: Disconnected levels currently contribute 0:
                 if L._h0 > 1:
-                    if not quiet:
+                    if not quiet or warnings_only:
                         print("----------------------------------------------------")                       
                         print("Level %r disconnected, contribution of %s is 0." % (l, AG))
                         print("----------------------------------------------------")
@@ -3376,7 +3378,7 @@ class ELGTautClass (SageObject):
                 # TODO: Fix admcycles dimension checks!
                 # check dimension of admcycle class:
                 # assert naive_dim == j_dim, "Class %r does not have expected dimension!" % DS
-                if not quiet and naive_dim != L.dim():
+                if (not quiet or warnings_only) and naive_dim != L.dim():
                     print("*******************************************************")
                     print("**********************WARNING!*************************")
                     print("In level %r: %r of %r" % (l,L,AG))
@@ -3391,10 +3393,10 @@ class ELGTautClass (SageObject):
                 # for C in Stratum_class.terms():
                 #     j_codim = len(C.gamma.edges) + C.poly.deg(0)
                 #     assert naive_dim == j_codim, "Class %r does not have expected codimension!" % C
-                if not quiet:
+                if not quiet or admcycles_output:
                     print("DS: %r\n Stratum_class: %r" % (DS,Stratum_class))
                 product = Stratum_class*DS
-                if not quiet:
+                if not quiet or admcycles_output:
                     print("Product: %r" % product.evaluate())
                 level_list.append(product.evaluate())
             else:  # No break, i.e. connected
