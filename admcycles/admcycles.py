@@ -4709,6 +4709,7 @@ def psiclass(i,g=None,n=None):
     Polynomial : 1*psi_1^1 
   
   TESTS::
+  
     sage: psiclass(3,2,1)
     Traceback (most recent call last):
     ...
