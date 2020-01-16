@@ -1568,6 +1568,7 @@ class tautclass(object):
     Simplifies self by combining terms with same tautological generator, returns self.
     
     EXAMPLES::
+    
       sage: from admcycles import psiclass
       sage: t = psiclass(1,2,1) + 11*psiclass(1,2,1); t
       Graph :      [2] [[1]] []
@@ -1631,6 +1632,7 @@ class tautclass(object):
     If r is given, only take degree r part.
     
     EXAMPLES::
+    
       sage: from admcycles import fundclass, psiclass
       sage: t = 7*fundclass(0,4) + psiclass(1,0,4) + 3 * psiclass(2,0,4) - psiclass(3,0,4)
       sage: s = t.FZsimplify(); s
@@ -1674,6 +1676,7 @@ class tautclass(object):
     e.g. the degree of the zero-cycle part of the tautological class.
     
     EXAMPLES::
+    
       sage: from admcycles import kappaclass
       sage: t = kappaclass(1,1,1)
       sage: t.evaluate()
@@ -1686,6 +1689,7 @@ class tautclass(object):
     Computes degree zero part of the class as multiple of the fundamental class.
     
     EXAMPLES::
+    
       sage: from admcycles import psiclass
       sage: t = psiclass(1,2,1)
       sage: s = t.forgetful_pushforward([1]); s
@@ -1709,6 +1713,7 @@ class tautclass(object):
     for the terms appearing in the class.
     
     EXAMPLES::
+    
       sage: from admcycles import psiclass
       sage: a = psiclass(1,2,3)
       sage: t = a + a*a
@@ -1733,6 +1738,7 @@ class tautclass(object):
       * 'sm' : smooth curves   
     
     EXAMPLES::
+    
       sage: from admcycles import kappaclass, lambdaclass
       sage: diff = kappaclass(1,3,0) - 12*lambdaclass(1,3,0)
       sage: diff.is_zero()
