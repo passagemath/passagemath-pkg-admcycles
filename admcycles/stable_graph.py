@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 from collections import defaultdict
 
 from sage.misc.misc_c import prod
@@ -10,6 +11,7 @@ from sage.graphs.graph import Graph
 from sage.rings.all import Integer
 from sage.arith.all import factorial
 from sage.groups.perm_gps.permgroup_named import SymmetricGroup
+from sage.structure.sage_object import SageObject
 
 # graphics:
 from sage.repl.rich_output.pretty_print import show
@@ -19,7 +21,7 @@ from sage.plot.bezier_path import bezier_path
 from sage.plot.line import line
 from sage.plot.circle import circle
 
-class StableGraph(object):
+class StableGraph(SageObject):
     r"""
     Stable graph.
 
@@ -1882,6 +1884,100 @@ class StableGraph(object):
         G.axes(False)
         return G
 
+    def _unicode_art_(self):
+        """
+        Return unicode art for the stable graph ``self``.
+
+        EXAMPLES::
+
+            sage: from admcycles import *
+            sage: A = StableGraph([1, 2],[[1, 2, 3], [4]],[(3, 4)])
+            sage: unicode_art(A)
+             ╭────╮
+             3    4
+            ╭┴─╮ ╭┴╮
+            │1 │ │2│
+            ╰┬┬╯ ╰─╯
+             12
+
+            sage: A = StableGraph([333, 4444],[[1, 2, 3], [4]],[(3, 4)])
+            sage: unicode_art(A)
+             ╭─────╮
+             3     4
+            ╭┴──╮ ╭┴───╮
+            │333│ │4444│
+            ╰┬┬─╯ ╰────╯
+             12
+
+            sage: B = StableGraph([3,5], [[1,3,5],[2]], [(1,2),(3,5)])
+            sage: unicode_art(B)
+             ╭─────╮
+             │╭╮   │
+             135   2
+            ╭┴┴┴╮ ╭┴╮
+            │3  │ │5│
+            ╰───╯ ╰─╯
+
+            sage: C = StableGraph([3,5], [[3,1,5],[2,4]], [(1,2),(3,5)])
+            sage: unicode_art(C)
+              ╭────╮
+             ╭─╮   │
+             315   2
+            ╭┴┴┴╮ ╭┴╮
+            │3  │ │5│
+            ╰───╯ ╰┬╯
+                   4
+        """
+        from sage.typeset.unicode_art import UnicodeArt
+        N = self.num_verts()
+        all_half_edges = self.halfedges()
+        half_edges = {i: [j for j in legs_i if j in all_half_edges]
+                      for i, legs_i in zip(range(N), self._legs)}
+        open_edges = {i: [j for j in legs_i if j not in all_half_edges]
+                      for i, legs_i in zip(range(N), self._legs)}
+        left_box = [u' ', u'╭', u'│', u'╰', u' ']
+        right_box = [u'  ', u'╮ ', u'│ ', u'╯ ', u'  ']
+        positions = {}
+        boxes = UnicodeArt()
+        total_width = 0
+        for vertex in range(N):
+            t = list(left_box)
+            for v in half_edges[vertex]:
+                w = str(v)
+                positions[v] = total_width + len(t[0])
+                t[0] += w
+                t[1] += u'┴' + u'─' * (len(w) - 1)
+            for v in open_edges[vertex]:
+                w = str(v)
+                t[4] += w
+                t[3] += u'┬' + u'─' * (len(w) - 1)
+            t[2] += str(self._genera[vertex])
+            length = max(len(line) for line in t)
+            for i in [0, 2, 4]:
+                t[i] += u' ' * (length - len(t[i]))
+            for i in [1, 3]:
+                t[i] += u'─' * (length - len(t[i]))
+            for i in range(5):
+                t[i] += right_box[i]
+            total_width += length + 2
+            boxes += UnicodeArt(t)
+        num_edges = self.num_edges()
+        matchings = [[u' '] * (1 + max(positions.values()))
+                     for _ in range(num_edges)]
+        for i, (a, b) in enumerate(self.edges()):
+            xa = positions[a]
+            xb = positions[b]
+            if xa > xb:
+                xa, xb = xb, xa
+            for j in range(xa + 1, xb):
+                matchings[i][j] = u'─'
+            matchings[i][xa] = u'╭'
+            matchings[i][xb] = u'╮'
+            for j in range(i + 1, num_edges):
+                matchings[j][xa] = u'│'
+                matchings[j][xb] = u'│'
+        matchings = [u''.join(line) for line in matchings]
+        return UnicodeArt(matchings + list(boxes))
 
 # Thes function is about to be deprecated. Instead use
 #   - StableGraph.is_isomorphic
