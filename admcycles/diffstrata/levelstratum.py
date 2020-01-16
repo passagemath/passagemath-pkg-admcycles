@@ -871,6 +871,11 @@ class GeneralisedStratum(SageObject):
             # TODO: Is this really what we want to do, or do we want to squish???
             possible_edges = self.explicit_edges_between_levels(ep,squished_level,squished_level+1)
             # If there are no edges, the normal bundle is xi_top - xi_bot:
+            # TODO: CAREFUL! We can be:
+            #  * disconnected with no possible edges (maybe fine),
+            #  * 1. case + residue (no idea!)
+            #  * disconnected WITH edges (e.g. V with banana) (no idea!)
+            #  * disconnected over two levels (also no idea...)
             if not possible_edges:
                 # return 0
                 xi_top = self.xi_at_level(squished_level,ep)
@@ -1741,6 +1746,7 @@ class GeneralisedStratum(SageObject):
         Note that we first find an "optimal" leg.
 
         WARNING: This is currently only ok for connected self!!
+        TODO: CHECK IF THIS IS REALLY TRUE??
         
         Returns:
             ELGTautClass: psi class on smooth stratum + BIC contributions (all
@@ -1798,7 +1804,7 @@ class GeneralisedStratum(SageObject):
             l, k, bot_bic_list = self._choose_leg_for_adrien_relation()
             # find internal leg number on smooth graph correspoding to l:
             G = self.lookup_graph(tuple())
-            internal_leg = G.dmp_inv[(0,l)]
+            internal_leg = G.dmp_inv[(0,l)]  # leg is on first component (!)
             xi = -(k+1) * self.psi(internal_leg)
             def _prod_prongs(b):
                 B = self.bics[b]
@@ -1876,6 +1882,33 @@ class GeneralisedStratum(SageObject):
         return (best_leg, order, best_bot_list)
 
     def xi_at_level(self,l,enh_profile):
+        """
+        Pullback of xi on level l to enh_profile.
+
+        TODO: STACKINESS!!!
+        * psi on 
+        
+        Args:
+            l (int): level number (0,...,codim)
+            enh_profile (tuple): enhanced profile
+        
+        Raises:
+            RuntimeError: raised if classes produced by xi on the level have
+                unexpected codimension.
+        
+        Returns:
+            ELGTautClass: tautological class consisting of psi classes on
+                enh_profile and graphs with oner more level.
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((1,1))])
+            sage: X.xi_at_level(0,((1,),0))
+            Applying Adrien's relation to express xi for LevelStratum(sig_list=[Signature((0,)), Signature((0,))],res_cond=[[], []],leg_dict={1: (0, 0), 2: (1, 0)},xi_top=None)...
+            Choosing leg 0 (of order 0), because it only appears on bottom 1 out of 2 times.
+            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((1,), 0),leg_dict={1: 1})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((2, 1), 0),leg_dict={}))])
+        """
         G = self.lookup_graph(*enh_profile)
         L = G.level(l)
         l_xi = L.xi
@@ -1891,6 +1924,8 @@ class GeneralisedStratum(SageObject):
         return ELGTautClass(self,taut_list)
 
     def glue_psi_at_level(self,AG,enh_profile,l):
+        if not AG._X is self.lookup_graph(*enh_profile).level(l):
+            print("Warning! Additive Generator should live on level %r of %r! I hope you know what you're doing...." % (l,enh_profile))
         if not AG.codim == 0 or AG.leg_dict is None:
             raise RuntimeError("Only psi classes on the stratum can be glued in! %s" % AG)
         # transfer legs from AG to enh_profile:
@@ -1904,6 +1939,8 @@ class GeneralisedStratum(SageObject):
         return AdditiveGenerator(self,enh_profile,leg_dict=leg_dict)
     
     def glue_BIC_at_level(self,AG,enh_profile,l):
+        if not AG._X is self.lookup_graph(*enh_profile).level(l):
+            print("Warning! Additive Generator should live on level %r of %r! I hope you know what you're doing...." % (l,enh_profile))
         if not AG.codim == 1 or AG.leg_dict:
             raise RuntimeError("Only BICs without psis can be glued in! %s is not a BIC." % AG)
         # get bic index of new profile element:
@@ -1913,7 +1950,7 @@ class GeneralisedStratum(SageObject):
         if l < len(profile):
             new_bic = self.DG.top_to_bic(profile[l])[bic_index]
         else:
-            new_bic = self.DG.bot_to_bic(profile[l])[bic_index]
+            new_bic = self.DG.bot_to_bic(profile[l-1])[bic_index]
         p = list(profile)
         p.insert(l,new_bic)
         p = tuple(p)

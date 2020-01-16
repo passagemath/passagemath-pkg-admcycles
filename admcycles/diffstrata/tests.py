@@ -56,6 +56,12 @@ def gengenustwotests():
     EXAMPLES ::
 
         sage: from admcycles.diffstrata import *
+        sage: X=GeneralisedStratum([Signature((2,))])
+        sage: (X.xi^X.dim()).evaluate(quiet=True)
+        Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None)...
+        Choosing leg 0 (of order 2), because it only appears on bottom 2 out of 2 times.
+        -1/640
+
         sage: X=GeneralisedStratum([Signature((1,1))])
         sage: at1 = X.taut_from_graph((1,))
         sage: at2 = X.taut_from_graph((2,))
@@ -122,8 +128,9 @@ class BananaSuite(GeneralisedStratum):
         else:
             return None
     
-    def check(self):
+    def check(self,quiet=False):
         # Check prop 11.1
+        check_list = []
         def delta(k,a):
             if a == k/2:
                 return QQ(1)/QQ(2)
@@ -132,25 +139,62 @@ class BananaSuite(GeneralisedStratum):
         for a in range(1,self._k+1):
             si = (self.D(1,a)**2).evaluate(quiet=True)
             rhs = -QQ(delta(self._k+1,a)*self._k*gcd(a,self._k+1-a))/QQ(lcm(a,self._k+1-a))
-            print("D(1,%r)^2 = %r, RHS = %r" % (a,si,rhs))
-            print("Normal bundle:")
-            for ec_val in [None,'rat_auto','ge','delta_as_bic','added_edges','sf_quot']:
-                if ec_val is None:
-                    print("error_coeff = best guess: ",end='')
-                else:
-                    print(ec_val,end=' ')
-                # ep = self.D(1,a).psi_list[0][1].enh_profile
-                print(self._X.intersection(self.D(1,a),self.D(1,a),cnb_ec=ec_val).evaluate(quiet=True))
+            check_list.append(si == rhs)
+            if not quiet:
+                print("D(1,%r)^2 = %r, RHS = %r" % (a,si,rhs))
+            # print("Normal bundle:")
+            # for ec_val in [None,'rat_auto','ge','delta_as_bic','added_edges','sf_quot']:
+            #     if ec_val is None:
+            #         print("error_coeff = best guess: ",end='')
+            #     else:
+            #         print(ec_val,end=' ')
+            #     # ep = self.D(1,a).psi_list[0][1].enh_profile
+            #     print(self._X.intersection(self.D(1,a),self.D(1,a),cnb_ec=ec_val).evaluate(quiet=True))
         for a in range(1,self._k):
             si = (self.D(5,a)**2).evaluate(quiet=True)
             rhs = -QQ(delta(self._k,a)*self._k*gcd(a,self._k-a))/QQ(lcm(a,self._k-a))
-            print("D(5,%r)^2 = %r, RHS = %r" % (a,si,rhs))
-            print("Normal bundle:")
-            for ec_val in [None,'rat_auto','ge','delta_as_bic','added_edges','sf_quot']:
-                if ec_val is None:
-                    print("error_coeff = best guess: ",end='')
-                else:
-                    print(ec_val,end=' ')
-                # ep = self.D(5,a).psi_list[0][1].enh_profile
-                print(self._X.intersection(self.D(5,a),self.D(5,a),cnb_ec=ec_val).evaluate(quiet=True))
+            check_list.append(si == rhs)
+            if not quiet:
+                print("D(5,%r)^2 = %r, RHS = %r" % (a,si,rhs))
+            # print("Normal bundle:")
+            # for ec_val in [None,'rat_auto','ge','delta_as_bic','added_edges','sf_quot']:
+            #     if ec_val is None:
+            #         print("error_coeff = best guess: ",end='')
+            #     else:
+            #         print(ec_val,end=' ')
+            #     # ep = self.D(5,a).psi_list[0][1].enh_profile
+            #     print(self._X.intersection(self.D(5,a),self.D(5,a),cnb_ec=ec_val).evaluate(quiet=True))
+        return all(check_list)
+
+    def banana_tests(self):
+        """
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata.tests import BananaSuite
+            sage: B=BananaSuite(2)
+            sage: B.check(quiet=True)
+            True
+            sage: (B._X.xi**2).evaluate(quiet=True) == QQ(2**4 - 1)/QQ(24)
+            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((2, 1, -3))],res_cond=[[(0, 2)]],xi_top=None)...
+            Choosing leg 2 (of order -3), because it only appears on bottom 1 out of 5 times.
+            True
+
+            sage: B=BananaSuite(5)
+            sage: B.check(quiet=True)
+            True
+            sage: B=BananaSuite(5)
+            sage: (B._X.xi**2).evaluate(quiet=True) == QQ(5**4 - 1)/QQ(24)
+            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((5, 1, -6))],res_cond=[[(0, 2)]],xi_top=None)...
+            Choosing leg 2 (of order -6), because it only appears on bottom 1 out of 8 times.
+            True
+
+            sage: B=BananaSuite(10)
+            sage: B.check(quiet=True)
+            True
+            sage: (B._X.xi**2).evaluate(quiet=True) == QQ(10**4 - 1)/QQ(24)
+            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((10, 1, -11))],res_cond=[[(0, 2)]],xi_top=None)...
+            Choosing leg 2 (of order -11), because it only appears on bottom 1 out of 13 times.
+            True
+        """
+        pass
 
