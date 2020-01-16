@@ -11,6 +11,7 @@ from sage.graphs.graph import Graph
 from sage.rings.all import Integer
 from sage.arith.all import factorial
 from sage.groups.perm_gps.permgroup_named import SymmetricGroup
+from sage.structure.sage_object import SageObject
 
 # graphics:
 from sage.repl.rich_output.pretty_print import show
@@ -20,7 +21,7 @@ from sage.plot.bezier_path import bezier_path
 from sage.plot.line import line
 from sage.plot.circle import circle
 
-class StableGraph(object):
+class StableGraph(SageObject):
     r"""
     Stable graph.
 
@@ -1891,7 +1892,7 @@ class StableGraph(object):
 
             sage: from admcycles import *
             sage: A = StableGraph([1, 2],[[1, 2, 3], [4]],[(3, 4)])
-            sage: A._unicode_art_()
+            sage: unicode_art(A)
              ╭────╮
              3    4
             ╭┴─╮ ╭┴╮
@@ -1900,7 +1901,7 @@ class StableGraph(object):
              12
 
             sage: A = StableGraph([333, 4444],[[1, 2, 3], [4]],[(3, 4)])
-            sage: A._unicode_art_()
+            sage: unicode_art(A)
              ╭─────╮
              3     4
             ╭┴──╮ ╭┴───╮
@@ -1909,7 +1910,7 @@ class StableGraph(object):
              12
 
             sage: B = StableGraph([3,5], [[1,3,5],[2]], [(1,2),(3,5)])
-            sage: B._unicode_art_()
+            sage: unicode_art(B)
              ╭─────╮
              │╭╮   │
              135   2
@@ -1918,7 +1919,7 @@ class StableGraph(object):
             ╰───╯ ╰─╯
 
             sage: C = StableGraph([3,5], [[3,1,5],[2,4]], [(1,2),(3,5)])
-            sage: C._unicode_art_()
+            sage: unicode_art(C)
               ╭────╮
              ╭─╮   │
              315   2
