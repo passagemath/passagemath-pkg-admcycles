@@ -1949,6 +1949,8 @@ class GeneralisedStratum(SageObject):
         Args:
             l (int): level number (0,...,codim)
             enh_profile (tuple): enhanced profile
+            leg (int, optional): leg (as a leg of enh_profile!!!), to be used
+                in Adrien's relation. Defaults to None, i.e. optimal choice.
         
         Raises:
             RuntimeError: raised if classes produced by xi on the level have
