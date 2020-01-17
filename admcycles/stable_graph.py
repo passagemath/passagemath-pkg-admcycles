@@ -444,10 +444,11 @@ class StableGraph(object):
         r"""
         INPUT:
 
-        - ``vm`` -- (dictionary) a (possibly partial) vertex map (from the
-          label of this graph to the new labels)
+        - ``vm`` -- (dictionary) a vertex map (from the label of this graph to
+          the new labels). If a vertex number is missing it will remain untouched.
 
-        - ``lm`` -- (dictionary) a (possibly partial) leg map (idem)
+        - ``lm`` -- (dictionary) a leg map (idem). If a leg label is missing it
+          will remain untouched.
 
         - ``inplace`` -- (boolean, default ``False``) whether to relabel the
           graph inplace
