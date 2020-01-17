@@ -1745,9 +1745,6 @@ class GeneralisedStratum(SageObject):
 
         Note that we first find an "optimal" leg.
 
-        WARNING: This is currently only ok for connected self!!
-        TODO: CHECK IF THIS IS REALLY TRUE??
-        
         Returns:
             ELGTautClass: psi class on smooth stratum + BIC contributions (all
                     with multiplicities...)
@@ -1758,7 +1755,7 @@ class GeneralisedStratum(SageObject):
             sage: X=GeneralisedStratum([Signature((4,))])
             sage: print(X.xi)
             Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[[]],xi_top=None)...
-            Choosing leg 0 (of order 4), because it only appears on bottom 8 out of 8 times.
+            Choosing leg (0, 0) (of order 4), because it only appears on bottom 8 out of 8 times.
             Tautological class on Stratum: (4,)
             with residue conditions: []
             xi_top = None:
@@ -1776,7 +1773,7 @@ class GeneralisedStratum(SageObject):
             sage: X=GeneralisedStratum([Signature((-1,-1,2))])
             sage: print(X.xi)
             Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((-1, -1, 2))],res_cond=[[(0, 0), (0, 1)]],xi_top=None)...
-            Choosing leg 1 (of order -1), because it only appears on bottom 2 out of 5 times.
+            Choosing leg (0, 1) (of order -1), because it only appears on bottom 2 out of 5 times.
             Tautological class on Stratum: (-1, -1, 2)
             with residue conditions: [(0, 0), (0, 1)]
             xi_top = None:
@@ -1786,7 +1783,7 @@ class GeneralisedStratum(SageObject):
             sage: X=GeneralisedStratum([Signature((-1,-1,-1,-1,2))])
             sage: print(X.xi)
             Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((-1, -1, -1, -1, 2))],res_cond=[[(0, 0), (0, 1), (0, 2), (0, 3)]],xi_top=None)...
-            Choosing leg 3 (of order -1), because it only appears on bottom 4 out of 13 times.
+            Choosing leg (0, 3) (of order -1), because it only appears on bottom 4 out of 13 times.
             Tautological class on Stratum: (-1, -1, -1, -1, 2)
             with residue conditions: [(0, 0), (0, 1), (0, 2), (0, 3)]
             xi_top = None:
@@ -1799,35 +1796,69 @@ class GeneralisedStratum(SageObject):
         try:
             return self._xi 
         except AttributeError:
-            print("Applying Adrien's relation to express xi for %r..." % self)
-            # choose a "good" leg:
-            l, k, bot_bic_list = self._choose_leg_for_adrien_relation()
-            # find internal leg number on smooth graph correspoding to l:
-            G = self.lookup_graph(tuple())
-            internal_leg = G.dmp_inv[(0,l)]  # leg is on first component (!)
-            xi = -(k+1) * self.psi(internal_leg)
-            def _prod_prongs(b):
-                B = self.bics[b]
-                prod = 1
-                for e in B.LG.edges:
-                    prod *= B.LG.prong(e)
-                return prod
-            add_gens = [AdditiveGenerator(self,[(b,),0]) for b in bot_bic_list]
-            self._xi = xi + sum([_prod_prongs(bot_bic_list[i])*AG.as_taut() \
-                                    for i, AG in enumerate(add_gens)])
-            self._xi = -1 * self._xi  # Adrien's different sign convention...
+            self._xi = self.xi_with_leg()
             return self._xi
 
-    def _choose_leg_for_adrien_relation(self):
+    def xi_with_leg(self,leg=None,quiet=False):
+        """
+        xi class according to Adrien (with optionally a choice of leg)
+        
+        Args:
+            leg (tuple, optional): leg on self, i.e. tuple (i,j) for the j-th element 
+                of the signature of the i-th component. Defaults to None. In this case,
+                an optimal leg is chosen.
+            quiet (bool, optional): No output. Defaults to False.
+        
+        Returns:
+            ELGTautClass: xi in terms of psi and bics according to Adrien.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((1,1))])
+            sage: X.xi_with_leg()
+            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None)...
+            Choosing leg (0, 1) (of order 1), because it only appears on bottom 4 out of 4 times.
+            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),psi_list=[(2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((), 0),leg_dict={2: 1})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((0,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((1,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((2,), 0),leg_dict={})), (-3, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((3,), 0),leg_dict={}))])
+            sage: X.xi_with_leg((0,0))
+            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None)...
+            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),psi_list=[(2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((), 0),leg_dict={1: 1})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((0,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((1,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((2,), 0),leg_dict={})), (-3, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((3,), 0),leg_dict={}))])
+            sage: X.xi_with_leg((0,0),quiet=True)
+            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),psi_list=[(2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((), 0),leg_dict={1: 1})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((0,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((1,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((2,), 0),leg_dict={})), (-3, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((3,), 0),leg_dict={}))])
+        """
+        if not quiet:
+            print("Applying Adrien's relation to express xi for %r..." % self)
+        if leg is None:
+            # choose a "good" leg:
+            l, k, bot_bic_list = self._choose_leg_for_adrien_relation(quiet)
+        else:
+            l = leg
+            k = self._sig_list[l[0]].sig[l[1]]
+            bot_bic_list = self.bics_with_leg_on_bottom(l)
+        # find internal leg number on smooth graph correspoding to l:
+        G = self.lookup_graph(tuple())
+        internal_leg = G.dmp_inv[l]  # leg number on graph
+        xi = -(k+1) * self.psi(internal_leg)
+        def _prod_prongs(b):
+            B = self.bics[b]
+            prod = 1
+            for e in B.LG.edges:
+                prod *= B.LG.prong(e)
+            return prod
+        add_gens = [AdditiveGenerator(self,[(b,),0]) for b in bot_bic_list]
+        self._xi = xi + sum([_prod_prongs(bot_bic_list[i])*AG.as_taut() \
+                                for i, AG in enumerate(add_gens)])
+        self._xi = -1 * self._xi  # Adrien's different sign convention...
+        return self._xi
+
+    def _choose_leg_for_adrien_relation(self,quiet=False):
         """
         Choose the best leg for Adrien's relation, i.e. the one that appears on bottom
         level for the fewest BICs.
 
-        WARNING: We implicitly assume that self is irreducible!
-        
         Returns:
             tuple: tuple (leg, order, bic_list) where:
-                * leg (int), as an index of the signature tuple,
+                * leg (tuple), as a tuple (number of conn. comp., index of the signature tuple),
                 * order (int) the order at leg, and
                 * bic_list (list of int) is a list of indices of self.bics where leg
                     is on bottom level.
@@ -1837,51 +1868,78 @@ class GeneralisedStratum(SageObject):
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((4,))])
             sage: X._choose_leg_for_adrien_relation()
-            Choosing leg 0 (of order 4), because it only appears on bottom 8 out of 8 times.
-            (0, 4, [0, 1, 2, 3, 4, 5, 6, 7])
+            Choosing leg (0, 0) (of order 4), because it only appears on bottom 8 out of 8 times.
+            ((0, 0), 4, [0, 1, 2, 3, 4, 5, 6, 7])
             sage: X=GeneralisedStratum([Signature((-5,2,3))])
             sage: X._choose_leg_for_adrien_relation()
-            Choosing leg 0 (of order -5), because it only appears on bottom 1 out of 8 times.
-            (0, -5, [4])
+            Choosing leg (0, 0) (of order -5), because it only appears on bottom 1 out of 8 times.
+            ((0, 0), -5, [4])
             sage: X=GeneralisedStratum([Signature((-2,-3,2,3))])
             sage: X._choose_leg_for_adrien_relation()
-            Choosing leg 1 (of order -3), because it only appears on bottom 7 out of 25 times.
-            (1, -3, [3, 6, 10, 13, 15, 19, 21])
+            Choosing leg (0, 1) (of order -3), because it only appears on bottom 7 out of 25 times.
+            ((0, 1), -3, [3, 6, 10, 13, 15, 19, 21])
         """
-        n = self._sig_list[0].n
         best_case = len(self.bics)
         best_leg = -1
-        # points of the stratum are called (0,l)
-        for l in range(n):
-            on_bottom = 0
-            # capture the indices of the BICs where leg is on bottom
-            bot_list = []
-            # the corresponding point on each EmbeddedLevelGraph is leg
-            for i, B in enumerate(self.bics):
-                leg = B.dmp_inv[(0,l)]
-                leg_level = B.dlevels[B.LG.levelofleg(leg)]
-                assert leg_level in [0,-1], "Leg %r of BIC %r is not on level 0 or -1!"\
-                    % (leg, B)
-                if leg_level == -1:
-                    on_bottom += 1
-                    bot_list.append(i)
+        # points of the stratum are best accessed through the embedding of the smooth graph:
+        # (we sort for better testing...)
+        leg_list = sorted(list(self.smooth_LG.dmp_inv.keys()), key=lambda x:x[1])
+        for l in leg_list:
+            bot_list = self.bics_with_leg_on_bottom(l)
             # none is best we can do:
-            if on_bottom == 0:
-                order = self._sig_list[0].sig[l]
-                print("Choosing leg %r (of order %r) because it never appears on bottom level." 
-                        % (l, order))
+            if not bot_list:
+                order = self._sig_list[l[0]].sig[l[1]]
+                if not quiet:
+                    print("Choosing leg %r (of order %r) because it never appears on bottom level." 
+                            % (l, order))
                 return (l,order,[])
+            on_bottom = len(bot_list)
             if on_bottom <= best_case:
                 best_case = on_bottom
                 best_leg = l
                 best_bot_list = bot_list[:]  # copy!
         assert best_leg != -1, "No best leg found for %r!" % self
-        order = self._sig_list[0].sig[best_leg]
-        print("Choosing leg %r (of order %r), because it only appears on bottom %r out of %r times."\
-            % (best_leg, order, best_case, len(self.bics)))
+        order = self._sig_list[best_leg[0]].sig[best_leg[1]]
+        if not quiet:
+            print("Choosing leg %r (of order %r), because it only appears on bottom %r out of %r times."\
+                % (best_leg, order, best_case, len(self.bics)))
         return (best_leg, order, best_bot_list)
 
-    def xi_at_level(self,l,enh_profile):
+    def bics_with_leg_on_bottom(self,l):
+        """
+        A list of BICs where l is on bottom level.
+        
+        Args:
+            l (tuple): leg on self (i.e. (i,j) for the j-th element of the signature 
+                of the i-th component)
+        
+        Returns:
+            list: list of indices self.bics
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((2,))])
+            sage: X.bics_with_leg_on_bottom((0,0))
+            [0, 1]
+            sage: X=GeneralisedStratum([Signature((-2,-2,-2,-2,6))])
+            sage: X.bics_with_leg_on_bottom((0,0))
+            [2, 4, 7, 10]
+        """
+        bot_list = []
+        # the corresponding point on each EmbeddedLevelGraph is leg
+        for i, B in enumerate(self.bics):
+            # reminder: l is leg on stratum, i.e. (i,j)
+            # dmp_inv maps this to a leg on a graph (integer)
+            leg = B.dmp_inv[l]
+            leg_level = B.dlevels[B.LG.levelofleg(leg)]
+            assert leg_level in [0,-1], "Leg %r of BIC %r is not on level 0 or -1!"\
+                % (leg, B)
+            if leg_level == -1:
+                bot_list.append(i)
+        return bot_list
+
+    def xi_at_level(self,l,enh_profile,leg=None):
         """
         Pullback of xi on level l to enh_profile.
 
@@ -1906,12 +1964,16 @@ class GeneralisedStratum(SageObject):
             sage: X=GeneralisedStratum([Signature((1,1))])
             sage: X.xi_at_level(0,((1,),0))
             Applying Adrien's relation to express xi for LevelStratum(sig_list=[Signature((0,)), Signature((0,))],res_cond=[[], []],leg_dict={1: (0, 0), 2: (1, 0)},xi_top=None)...
-            Choosing leg 0 (of order 0), because it only appears on bottom 1 out of 2 times.
+            Choosing leg (0, 0) (of order 0), because it only appears on bottom 1 out of 2 times.
             ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((1,), 0),leg_dict={1: 1})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((2, 1), 0),leg_dict={}))])
         """
         G = self.lookup_graph(*enh_profile)
         L = G.level(l)
-        l_xi = L.xi
+        if leg is None:
+            l_xi = L.xi
+        else:
+            level_leg = L.leg_dict[leg]
+            l_xi = L.xi_with_leg(level_leg)
         taut_list = []
         for c, AG in l_xi.psi_list:
             if AG.codim == 0:
@@ -1982,7 +2044,7 @@ class GeneralisedStratum(SageObject):
             sage: X=GeneralisedStratum([Signature((2,))])
             sage: X.c1_E
             Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None)...
-            Choosing leg 0 (of order 2), because it only appears on bottom 2 out of 2 times.
+            Choosing leg (0, 0) (of order 2), because it only appears on bottom 2 out of 2 times.
             ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),psi_list=[(12, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),enh_profile=((), 0),leg_dict={1: 1})), (-2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),enh_profile=((0,), 0),leg_dict={})), (-3, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),enh_profile=((1,), 0),leg_dict={}))])
         """
         N = self.dim() + 1
@@ -3338,7 +3400,7 @@ class ELGTautClass (SageObject):
             sage: X=GeneralisedStratum([Signature((0,0))])
             sage: X.xi
             Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None)...
-            Choosing leg 1 (of order 0), because it only appears on bottom 1 out of 1 times.
+            Choosing leg (0, 1) (of order 0), because it only appears on bottom 1 out of 1 times.
             ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),enh_profile=((), 0),leg_dict={2: 1})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),enh_profile=((0,), 0),leg_dict={}))])
             sage: X.xi^2
             ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),enh_profile=((), 0),leg_dict={2: 2})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),enh_profile=((0,), 0),leg_dict={1: 1}))])

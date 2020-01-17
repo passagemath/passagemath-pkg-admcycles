@@ -38,7 +38,7 @@ def meromorphic_tests():
         -1
         sage: X.xi^2
         Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((1, 1, 1, 1, -6))],res_cond=[[(0, 4)]],xi_top=None)...
-        Choosing leg 4 (of order -6) because it never appears on bottom level.
+        Choosing leg (0, 4) (of order -6) because it never appears on bottom level.
         ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1, 1, 1, -6))],res_cond=[[(0, 4)]],xi_top=None),psi_list=[(25, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1, 1, 1, -6))],res_cond=[[(0, 4)]],xi_top=None),enh_profile=((), 0),leg_dict={5: 2}))])
         sage: (X.xi^2).evaluate(quiet=True)
         25
@@ -46,7 +46,7 @@ def meromorphic_tests():
         sage: X=GeneralisedStratum([Signature((-2,-2,-2,-2,6))])
         sage: (X.xi^X.dim()).evaluate(quiet=True)
         Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((-2, -2, -2, -2, 6))],res_cond=[[(0, 0), (0, 1), (0, 2), (0, 3)]],xi_top=None)...
-        Choosing leg 3 (of order -2), because it only appears on bottom 4 out of 13 times.
+        Choosing leg (0, 3) (of order -2), because it only appears on bottom 4 out of 13 times.
         30
     """
     pass
@@ -59,7 +59,7 @@ def gengenustwotests():
         sage: X=GeneralisedStratum([Signature((2,))])
         sage: (X.xi^X.dim()).evaluate(quiet=True)
         Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None)...
-        Choosing leg 0 (of order 2), because it only appears on bottom 2 out of 2 times.
+        Choosing leg (0, 0) (of order 2), because it only appears on bottom 2 out of 2 times.
         -1/640
 
         sage: X=GeneralisedStratum([Signature((1,1))])
@@ -67,9 +67,9 @@ def gengenustwotests():
         sage: at2 = X.taut_from_graph((2,))
         sage: at1^2*at2 == at1*at2*at1
         Applying Adrien's relation to express xi for LevelStratum(sig_list=[Signature((0,))],res_cond=[[]],leg_dict={1: (0, 0)},xi_top=None)...
-        Choosing leg 0 (of order 0) because it never appears on bottom level.
+        Choosing leg (0, 0) (of order 0) because it never appears on bottom level.
         Applying Adrien's relation to express xi for LevelStratum(sig_list=[Signature((0,))],res_cond=[[]],leg_dict={2: (0, 0)},xi_top=None)...
-        Choosing leg 0 (of order 0) because it never appears on bottom level.
+        Choosing leg (0, 0) (of order 0) because it never appears on bottom level.
         True
         sage: (at1+at2)^3*at2 == at1^3*at2 + 3*at1^2*at2*at2  + 3*at1*at2^2*at2 + at2^3*at2
         True
@@ -77,7 +77,7 @@ def gengenustwotests():
         True
         sage: (X.xi^X.dim()).evaluate(quiet=True)  # long time
         Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None)...
-        Choosing leg 1 (of order 1), because it only appears on bottom 4 out of 4 times.
+        Choosing leg (0, 1) (of order 1), because it only appears on bottom 4 out of 4 times.
         0
     """
     pass
@@ -176,7 +176,7 @@ class BananaSuite(GeneralisedStratum):
             True
             sage: (B._X.xi**2).evaluate(quiet=True) == QQ(2**4 - 1)/QQ(24)
             Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((2, 1, -3))],res_cond=[[(0, 2)]],xi_top=None)...
-            Choosing leg 2 (of order -3), because it only appears on bottom 1 out of 5 times.
+            Choosing leg (0, 2) (of order -3), because it only appears on bottom 1 out of 5 times.
             True
 
             sage: B=BananaSuite(5)
@@ -185,7 +185,7 @@ class BananaSuite(GeneralisedStratum):
             sage: B=BananaSuite(5)
             sage: (B._X.xi**2).evaluate(quiet=True) == QQ(5**4 - 1)/QQ(24)
             Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((5, 1, -6))],res_cond=[[(0, 2)]],xi_top=None)...
-            Choosing leg 2 (of order -6), because it only appears on bottom 1 out of 8 times.
+            Choosing leg (0, 2) (of order -6), because it only appears on bottom 1 out of 8 times.
             True
 
             sage: B=BananaSuite(10)
@@ -193,7 +193,7 @@ class BananaSuite(GeneralisedStratum):
             True
             sage: (B._X.xi**2).evaluate(quiet=True) == QQ(10**4 - 1)/QQ(24)
             Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((10, 1, -11))],res_cond=[[(0, 2)]],xi_top=None)...
-            Choosing leg 2 (of order -11), because it only appears on bottom 1 out of 13 times.
+            Choosing leg (0, 2) (of order -11), because it only appears on bottom 1 out of 13 times.
             True
         """
         pass
