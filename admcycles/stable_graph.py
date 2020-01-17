@@ -352,6 +352,9 @@ class StableGraph(object):
         TESTS::
 
             sage: from admcycles import StableGraph
+            sage: S0 = StableGraph([2], [[]], [], mutable=True)
+            sage: S0.set_canonical_label()
+
             sage: S0 = StableGraph([0,1,0], [[1,2,4], [3], [5,6,7]], [(2,3), (4,5), (6,7)])
             sage: S1 = S0.copy()
             sage: S1.set_canonical_label()
@@ -359,6 +362,12 @@ class StableGraph(object):
             sage: S2 = S1.copy()
             sage: S1.set_canonical_label()
             sage: assert S1 == S2
+
+            sage: S0 = StableGraph([1,0], [[2,3], [5,7,9]], [(2,5), (7,9)], mutable=True)
+            sage: S1 = StableGraph([1,0], [[1,3], [2,7,9]], [(1,2), (7,9)], mutable=True)
+            sage: S0.set_canonical_label()
+            sage: S1.set_canonical_label()
+            sage: assert S0 == S1
         """
         if not self._mutable:
             raise ValueError("the graph must be mutable; use inplace=False")
@@ -390,7 +399,10 @@ class StableGraph(object):
             can_edges.append((f0,f1,e0,e1,mult,inv))
         can_edges.sort()
 
-        non_markings = sorted(set(self.leglist()) - set(self.list_markings()))
+        nl = self.num_legs()
+        marks = set(self.list_markings())
+        m0 = (max(marks) if marks else 0) + 1
+        non_markings = range(m0, m0 + nl - len(marks))
         assert len(non_markings) == 2 * sum(mult for _,_,_,_,mult,_ in can_edges)
 
         k = 0
