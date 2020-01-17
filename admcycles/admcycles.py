@@ -1332,7 +1332,7 @@ class tautclass(object):
       Graph :      [1] [[1, 2, 3]] []
       Polynomial : 1*psi_2^1
       <BLANKLINE>
-      Graph :      [1, 0] [[1, 4], [5, 3, 2]] [(4, 5)]
+      Graph :       [1, 0] [[1, 4], [2, 3, 5]] [(4, 5)]
       Polynomial : (-1)*
     """
     return sum([tautclass([])]+[c.forgetful_pullback(legs,rename) for c in self.terms])
