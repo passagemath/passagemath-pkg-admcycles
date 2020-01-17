@@ -164,9 +164,9 @@ class StableGraph(object):
         if self._mutable:
             raise TypeError("mutable stable graph are not hashable")
         if self._hash is None:
-            self._hash = hash(tuple(self._genera))
-            self._hash = ((148237 * self._hash) << 2) ^ hash(tuple(tuple(x) for x in self._legs))
-            self._hash = ((667141 * self._hash) << 2) ^ hash(tuple(self._edges))
+            self._hash = hash((tuple(self._genera),
+                              tuple(tuple(x) for x in self._legs),
+                              tuple(self._edges)))
         return self._hash
 
     def copy(self, mutable=True):
