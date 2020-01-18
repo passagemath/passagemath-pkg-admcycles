@@ -19,6 +19,11 @@ The most convenient way to use admcycles is to add the package to your Sage-inst
 
       $ sage -pip install admcycles --user
 
+- Windows users can install SageMath using the `binary installer <https://github.com/sagemath/sage-windows/releases>`_,
+  then open the SageMath Shell and run::
+
+      $ sage -pip install admcycles  
+
 - if you have archlinux and installed the sagemath package (via pacman),
   then run::
 
