@@ -27,7 +27,7 @@ The most convenient way to use admcycles is to add the package to your Sage-inst
 - if you have archlinux and installed the sagemath package (via pacman),
   then run::
 
-     $ pip2 install admcycles --user
+     $ pip install admcycles --user
 
 - if you have Ubuntu or Debian and installed the sagemath package (via
   apt) then run::
