@@ -1970,7 +1970,7 @@ class GeneralisedStratum(SageObject):
                 bot_list.append(i)
         return bot_list
 
-    def xi_at_level(self,l,enh_profile,leg=None):
+    def xi_at_level(self,l,enh_profile,leg=None,quiet=False):
         """
         Pullback of xi on level l to enh_profile.
 
@@ -2002,18 +2002,21 @@ class GeneralisedStratum(SageObject):
             ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),psi_list=[(1/2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((1,), 0),leg_dict={1: 1})), (-1/4, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((2, 1), 0),leg_dict={}))])
         """
         G = self.lookup_graph(*enh_profile)
+        GAG = AdditiveGenerator(self,enh_profile)
         L = G.level(l)
         if leg is None:
-            l_xi, level_leg = L.xi_with_leg(with_leg=True)
+            l_xi, level_leg = L.xi_with_leg(with_leg=True,quiet=quiet)
         else:
             level_leg = L.leg_dict[leg]
-            l_xi = L.xi_with_leg(level_leg)
+            l_xi = L.xi_with_leg(level_leg,quiet=quiet)
         taut_list = []
         for c, AG in l_xi.psi_list:
             if AG.codim == 0:
                 next_taut = (c,self.glue_psi_at_level(AG,enh_profile,l))
             elif AG.codim == 1:
                 coeff, glued_AG = self.glue_BIC_at_level(AG,enh_profile,l)
+                # hier stacky factors
+                coeff *= QQ(GAG.stack_factor)/QQ(glued_AG.stack_factor)
                 next_taut = (c*coeff,glued_AG)
             else:
                 raise RuntimeError("Classes in xi should all be of codim 0 or 1! %s" % l_xi)
@@ -2023,8 +2026,6 @@ class GeneralisedStratum(SageObject):
                 leg_orbit = orbit
                 break
         stack_factor = QQ(1)/QQ(len(leg_orbit))
-        GAG = AdditiveGenerator(self,enh_profile)
-        # stack_factor = GAG.stack_factor
         return stack_factor * ELGTautClass(self,taut_list)
 
     def glue_psi_at_level(self,AG,enh_profile,l):
@@ -2069,7 +2070,9 @@ class GeneralisedStratum(SageObject):
         if len(comp_list) != 1:
             raise RuntimeError("%r is not a unique degeneration of %r! %r" % (p,enh_profile,comp_list))
         i, stackiness = comp_list[0]
-        return (QQ(1)/QQ(stackiness), AdditiveGenerator(self,(p,i)))
+        stack_factor = 1
+        # stack_factor = QQ(1)/QQ(stackiness)
+        return (stack_factor, AdditiveGenerator(self,(p,i)))
 
 
     @property

@@ -178,6 +178,9 @@ class BananaSuite(GeneralisedStratum):
             Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((2, 1, -3))],res_cond=[[(0, 2)]],xi_top=None)...
             Choosing leg (0, 2) (of order -3), because it only appears on bottom 1 out of 5 times.
             True
+            sage: assert((B._X.xi_with_leg(quiet=True)*B.D(5,1)).evaluate(quiet=True) == \
+                          B._X.xi_at_level(0,((4,),0),quiet=True).evaluate(quiet=True) == -1)
+            sage: assert(B._X.xi_at_level(0,((4,),0),leg=3,quiet=True).evaluate(quiet=True) == -1)  # doctest: +SKIP
 
             sage: B=BananaSuite(5)
             sage: B.check(quiet=True)
@@ -187,6 +190,13 @@ class BananaSuite(GeneralisedStratum):
             Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((5, 1, -6))],res_cond=[[(0, 2)]],xi_top=None)...
             Choosing leg (0, 2) (of order -6), because it only appears on bottom 1 out of 8 times.
             True
+
+            sage: B=BananaSuite(6)
+            sage: assert((B._X.xi_with_leg(quiet=True)*B.D(5,2)).evaluate(quiet=True) == \
+                          B._X.xi_at_level(0,((7,),0),leg=1,quiet=True).evaluate(quiet=True) == \
+                          B._X.xi_at_level(0,((7,),0),leg=2,quiet=True).evaluate(quiet=True) == \
+                          B._X.xi_at_level(0,((7,),0),leg=3,quiet=True).evaluate(quiet=True) == \
+                          B._X.xi_at_level(0,((7,),0),leg=4,quiet=True).evaluate(quiet=True) == -12)
 
             sage: B=BananaSuite(10)
             sage: B.check(quiet=True)
