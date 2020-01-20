@@ -875,7 +875,9 @@ class GeneralisedStratum(SageObject):
                 # return 0
                 xi_top = self.xi_at_level(squished_level,ep)
                 xi_bot = self.xi_at_level(squished_level+1,ep)
-                summand = (-1)*xi_top + xi_bot
+                non_pb_summand = (-1)*xi_top + xi_bot
+                summand = sum([c*self.gen_pullback(AG,min_com,ep,ec)
+                                    for c, AG in non_pb_summand.psi_list])
             else:
                 # Careful! We might still be disconnected:
                 disconnected_top = disconnected_bot = False
