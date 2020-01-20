@@ -870,18 +870,37 @@ class GeneralisedStratum(SageObject):
             # These are the edges of Lambda (in paper notation)
             # TODO: Is this really what we want to do, or do we want to squish???
             possible_edges = self.explicit_edges_between_levels(ep,squished_level,squished_level+1)
-            # If there are no edges, the normal bundle is xi_top - xi_bot:
-            # TODO: CAREFUL! We can be:
-            #  * disconnected with no possible edges (maybe fine),
-            #  * 1. case + residue (no idea!)
-            #  * disconnected WITH edges (e.g. V with banana) (no idea!)
-            #  * disconnected over two levels (also no idea...)
+            # If there are no edges, the normal bundle is -(xi_top - xi_bot):
             if not possible_edges:
                 # return 0
                 xi_top = self.xi_at_level(squished_level,ep)
                 xi_bot = self.xi_at_level(squished_level+1,ep)
                 summand = (-1)*xi_top + xi_bot
             else:
+                # Careful! We might still be disconnected:
+                disconnected_top = disconnected_bot = False
+                top_level = G.LG.internal_level_number(squished_level)
+                bot_level = G.LG.internal_level_number(squished_level+1)
+                # Check for "disconnected components" of this level degeneration,
+                # i.e. vertices that aren't attached to any possible_edge
+                for v in G.LG.verticesonlevel(top_level):
+                    for ee in possible_edges:
+                        if ee[0] in G.LG.legsatvertex(v):
+                            break
+                    else:  # no break
+                        disconnected_top = True
+                        break
+                else:  # no break => disconnected_top == False
+                    assert not disconnected_top
+                    for v in G.LG.verticesonlevel(bot_level):
+                        for ee in possible_edges:
+                            if ee[1] in G.LG.legsatvertex(v):
+                                break
+                        else:  # no break
+                            disconnected_bot = True
+                            break
+                if disconnected_bot or disconnected_top:
+                    print("Warning! Degeneration %r has disconnected components!" % (ep,))
                 # TODO: choose some good edge e?
                 e = possible_edges[0]
                 _psi_top = AdditiveGenerator(self,ep,{e[0]:1})
@@ -1799,7 +1818,7 @@ class GeneralisedStratum(SageObject):
             self._xi = self.xi_with_leg()
             return self._xi
 
-    def xi_with_leg(self,leg=None,quiet=False):
+    def xi_with_leg(self,leg=None,quiet=False,with_leg=False):
         """
         xi class according to Adrien (with optionally a choice of leg)
         
@@ -1808,9 +1827,12 @@ class GeneralisedStratum(SageObject):
                 of the signature of the i-th component. Defaults to None. In this case,
                 an optimal leg is chosen.
             quiet (bool, optional): No output. Defaults to False.
+            with_leg (bool, optional): Return choice of leg. Defaults to False.
         
         Returns:
             ELGTautClass: xi in terms of psi and bics according to Adrien.
+            (ELGTautClass, tuple): if with_leg=True, where tuple is the corresponding
+                leg on the level i.e. (component, signature index) used.
         
         EXAMPLES ::
 
@@ -1828,6 +1850,8 @@ class GeneralisedStratum(SageObject):
         """
         if not quiet:
             print("Applying Adrien's relation to express xi for %r..." % self)
+        if len(self._sig_list) > 1:  # disconnected
+            print("Warning: xi class on disconnected stratum! Strange things may happen...")
         if leg is None:
             # choose a "good" leg:
             l, k, bot_bic_list = self._choose_leg_for_adrien_relation(quiet)
@@ -1848,8 +1872,13 @@ class GeneralisedStratum(SageObject):
         add_gens = [AdditiveGenerator(self,[(b,),0]) for b in bot_bic_list]
         self._xi = xi + sum([_prod_prongs(bot_bic_list[i])*AG.as_taut() \
                                 for i, AG in enumerate(add_gens)])
+        # self._xi = xi + sum([QQ(1)/QQ(AG.stack_factor)*AG.as_taut() \
+        #                         for i, AG in enumerate(add_gens)])
         self._xi = -1 * self._xi  # Adrien's different sign convention...
-        return self._xi
+        if with_leg:
+            return (self._xi,l)
+        else:
+            return self._xi
 
     def _choose_leg_for_adrien_relation(self,quiet=False):
         """
@@ -1966,13 +1995,14 @@ class GeneralisedStratum(SageObject):
             sage: X=GeneralisedStratum([Signature((1,1))])
             sage: X.xi_at_level(0,((1,),0))
             Applying Adrien's relation to express xi for LevelStratum(sig_list=[Signature((0,)), Signature((0,))],res_cond=[[], []],leg_dict={1: (0, 0), 2: (1, 0)},xi_top=None)...
+            Warning: xi class on disconnected stratum! Strange things may happen...
             Choosing leg (0, 0) (of order 0), because it only appears on bottom 1 out of 2 times.
-            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((1,), 0),leg_dict={1: 1})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((2, 1), 0),leg_dict={}))])
+            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),psi_list=[(1/2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((1,), 0),leg_dict={1: 1})), (-1/2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((2, 1), 0),leg_dict={}))])
         """
         G = self.lookup_graph(*enh_profile)
         L = G.level(l)
         if leg is None:
-            l_xi = L.xi
+            l_xi, level_leg = L.xi_with_leg(with_leg=True)
         else:
             level_leg = L.leg_dict[leg]
             l_xi = L.xi_with_leg(level_leg)
@@ -1985,7 +2015,12 @@ class GeneralisedStratum(SageObject):
             else:
                 raise RuntimeError("Classes in xi should all be of codim 0 or 1! %s" % l_xi)
             taut_list.append(next_taut)
-        return ELGTautClass(self,taut_list)
+        for orbit in L.leg_orbits:
+            if level_leg in orbit:
+                leg_orbit = orbit
+                break
+        stack_factor = QQ(1)/QQ(len(leg_orbit))
+        return stack_factor * ELGTautClass(self,taut_list)
 
     def glue_psi_at_level(self,AG,enh_profile,l):
         if not AG._X is self.lookup_graph(*enh_profile).level(l):
@@ -2883,7 +2918,6 @@ class EmbeddedLevelGraph(object):
                 for l_map in l_maps:
                     isom_legs.update(l_map)
                 yield return_isom_vert.copy(), isom_legs.copy()
-
 
 ### Random stuff:
 
