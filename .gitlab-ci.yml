@@ -1,3 +1,5 @@
+image: continuumio/miniconda3:latest
+
 before_script:
   # These are taken from SageMath's .ci/setup-make-parallelity.sh. If anything
   # in our tests uses lots of RAM, then we should probably source the full
@@ -5,14 +7,16 @@ before_script:
   - export CPUTHREADS=`cat /proc/cpuinfo | grep -E '^processor' | wc -l`
   - export SAGE_NUM_THREADS=$((CPUTHREADS + 1))
   - export MAKEFLAGS="-j $SAGE_NUM_THREADS -l $((CPUTHREADS - 1)).8"
-  # Install admcycles into Sagemath
-  - sage -pip install .
-  # NOTE: We cd to HOME since some sage commands refuse to run if others have
-  # write access to the current directory. Use CI_PROJECT_DIR to reference the
-  # checked out source of admcycles.
-  - cd
-
-image: sagemath/sagemath-dev:8.7
+  # Enable packages from conda-forge
+  - conda config --add channels conda-forge
+  - conda config --set channel_priority strict
+  # Use GitLab CI's Cache
+  - conda config --add pkgs_dirs ${CI_PROJECT_DIR}/pkgs
+  # Install the required bits of the SageMath distribution
+  - conda create -n sagemath sagelib python=2.7 gap-defaults sympy matplotlib-base ipywidgets maxima
+  - source activate sagemath
+  # Install admcycles into our conda environment
+  - pip install .
 
 coverage:
   script:
@@ -22,10 +26,11 @@ coverage:
 test:
   script:
     # doctests
-    - sage -t --force-lib --long ${CI_PROJECT_DIR}/admcycles
+    - sage -tp --force-lib --long ${CI_PROJECT_DIR}/admcycles
     # unittests
     - ${CI_PROJECT_DIR}/tests/run_tests.sh
 
 benchmark:
   script:
+    - conda install asv
     - echo "TODO"
