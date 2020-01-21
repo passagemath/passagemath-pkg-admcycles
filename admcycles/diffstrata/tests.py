@@ -180,7 +180,7 @@ class BananaSuite(GeneralisedStratum):
             True
             sage: assert((B._X.xi_with_leg(quiet=True)*B.D(5,1)).evaluate(quiet=True) == \
                           B._X.xi_at_level(0,((4,),0),quiet=True).evaluate(quiet=True) == -1)
-            sage: assert(B._X.xi_at_level(0,((4,),0),leg=3,quiet=True).evaluate(quiet=True) == -1)  # doctest: +SKIP
+            sage: assert(B._X.xi_at_level(0,((4,),0),leg=3,quiet=True).evaluate(quiet=True) == -1)
 
             sage: B=BananaSuite(5)
             sage: B.check(quiet=True)

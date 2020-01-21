@@ -2021,11 +2021,12 @@ class GeneralisedStratum(SageObject):
             else:
                 raise RuntimeError("Classes in xi should all be of codim 0 or 1! %s" % l_xi)
             taut_list.append(next_taut)
-        for orbit in L.leg_orbits:
-            if level_leg in orbit:
-                leg_orbit = orbit
-                break
-        stack_factor = QQ(1)/QQ(len(leg_orbit))
+        # for orbit in L.leg_orbits:
+        #     if level_leg in orbit:
+        #         leg_orbit = orbit
+        #         break
+        # stack_factor = QQ(1)/QQ(len(leg_orbit))
+        stack_factor = 1
         return stack_factor * ELGTautClass(self,taut_list)
 
     def glue_psi_at_level(self,AG,enh_profile,l):
@@ -3211,7 +3212,23 @@ class AdditiveGenerator (SageObject):
             prod = 1
             for k in self._G.LG.prongs.values():
                 prod *= k
-            self._stack_factor = self._G.deg_stack_factor * prod
+            stack_factor = self._G.deg_stack_factor * prod
+
+            # psi class contribution:
+            # for level in range(self.codim + 1):  # no. of levels
+            #     if not level in self._inv_level_dict:
+            #         # no psis on this level
+            #         continue
+            #     L = self.level(level)
+            #     for leg in self._inv_level_dict[level]:
+            #         level_leg = L.leg_dict[leg]
+            #         for orbit in L.leg_orbits:
+            #             if level_leg in orbit:
+            #                 leg_orbit = orbit
+            #                 break
+            #         stack_factor *= QQ(1)/QQ(len(leg_orbit))**self.leg_dict[leg]
+
+            self._stack_factor = stack_factor
             return self._stack_factor
 
     def as_taut(self):
