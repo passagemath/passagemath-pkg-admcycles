@@ -1999,7 +1999,7 @@ class GeneralisedStratum(SageObject):
             Applying Adrien's relation to express xi for LevelStratum(sig_list=[Signature((0,)), Signature((0,))],res_cond=[[], []],leg_dict={1: (0, 0), 2: (1, 0)},xi_top=None)...
             Warning: xi class on disconnected stratum! Strange things may happen...
             Choosing leg (0, 0) (of order 0), because it only appears on bottom 1 out of 2 times.
-            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),psi_list=[(1/2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((1,), 0),leg_dict={1: 1})), (-1/4, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((2, 1), 0),leg_dict={}))])
+            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((1,), 0),leg_dict={1: 1})), (-1/2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((2, 1), 0),leg_dict={}))])
         """
         G = self.lookup_graph(*enh_profile)
         GAG = AdditiveGenerator(self,enh_profile)
