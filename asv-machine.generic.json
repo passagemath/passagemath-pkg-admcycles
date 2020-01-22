@@ -1,7 +1,7 @@
 {
     "GitLabCI": {
         "arch": "x86_64",
-        "cpu": "Intel Xeon 2.30GHz",
+        "cpu": "unknown",
         "machine": "GitLab",
         "os": "Linux",
         "ram": "3782584"
