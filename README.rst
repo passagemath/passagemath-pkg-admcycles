@@ -38,7 +38,8 @@ The most convenient way to use admcycles is to add the package to your Sage-inst
 
 In all the commands above, the option ``--user`` is optional and makes it so that
 it will install the module into your user space. If you want a system install,
-remove this option. On the other hand, if you want to install the latest (development) version
+remove this option. If you have already installed admcycles and a new version appears on PyPI, you can update your installation by appending the option ``--upgrade`` above. 
+On the other hand, if you want to install the latest (development) version
 of admcycles and have the versioning software git installed, replace  ``admcycles`` in the commands above by ``git+https://gitlab.com/jo314schmitt/admcycles``.
 
 Use without installation
