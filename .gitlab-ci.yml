@@ -81,4 +81,4 @@ benchmark:
     - popd
     # Render results for Pages and publish them if we can
     - rm -rf .asv/pages
-    - asv publish --no-pull
+    - asv publish --no-pull `git rev-list HEAD | tail -n 1`..HEAD
