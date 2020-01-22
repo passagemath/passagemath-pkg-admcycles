@@ -119,13 +119,14 @@ def smooth_LG(sig):
     """
     return admcycles.diffstrata.levelgraph.LevelGraph.fromPOlist([sig.g],[list(range(1,sig.n+1))],[],sig.sig,[0])
 
-def unite_embedded_graphs(gen_LGs):
+def unite_embedded_graphs(X,gen_LGs):
     """
     Create a (disconnected) EmbeddedLevelGraph from a tuple of EmbeddedLevelGraphs.
 
     This should be used on (products) of BICs in generalised strata.
     
     Args:
+        X (GeneralisedStratum): enveloping stratum
         gen_LGs (tuple): tuple of EmbeddedLevelGraphs
     
     Returns:
@@ -176,7 +177,7 @@ def unite_embedded_graphs(gen_LGs):
     newLG = admcycles.diffstrata.levelgraph.LevelGraph(
         newgenera, newlegs, newedges, newpoleorders, newlevels
     )
-    return EmbeddedLevelGraph(newLG, newdmp, newdlevels)
+    return EmbeddedLevelGraph(X, newLG, newdmp, newdlevels)
 
 #################################################################
 #################################################################
@@ -305,6 +306,10 @@ class GeneralisedStratum(SageObject):
         return self._bics
 
     @property
+    def res_cond(self):
+        return self._res_cond
+
+    @property
     def lookup_list(self):
         """
         The list of all (ordered) profiles.
@@ -418,8 +423,8 @@ class GeneralisedStratum(SageObject):
             for i,sig in enumerate(self._sig_list):
                 g = smooth_LG(sig)
                 dmp = {j:(i,j-1) for j in range(1,sig.n+1)}
-                graph_list.append(EmbeddedLevelGraph(g,dmp,{0:0}))
-            self._smooth_LG = unite_embedded_graphs(tuple(graph_list))
+                graph_list.append(EmbeddedLevelGraph(self,g,dmp,{0:0}))
+            self._smooth_LG = unite_embedded_graphs(self,tuple(graph_list))
         return self._smooth_LG
 
     # @cached_method
@@ -465,7 +470,29 @@ class GeneralisedStratum(SageObject):
         for res_c in self._res_cond:
             # note: int(True)=1, int(False)=0
             res_vec += [[int(p in res_c) for p in self._polelist]]
-        return matrix(res_vec)
+        return matrix(QQ,res_vec)
+    
+    @cached_method
+    def residue_matrix_rank(self):
+        return self.residue_matrix().rank()
+    
+    def residue_zero(self,pole):
+        """
+        Check if the residue at pole is forced zero by GRC.
+        
+        Args:
+            pole (tuple): pole (as a point (i,j) of self)
+        
+        Returns:
+            bool: True if forced zero, False otherwise.
+        """
+        # add the equation corresponding to the residue at pole to the residue matrix
+        # and see if the rank changes:
+        i = self._polelist.index(pole)
+        res_vec = [[int(i==j) for j in range(len(self._polelist))]]
+        RM = self.residue_matrix()
+        stacked = RM.stack(matrix(res_vec))
+        return stacked.rank() == self.residue_matrix_rank()
 
     @cached_method
     def dim(self):
@@ -519,17 +546,18 @@ class GeneralisedStratum(SageObject):
             for g in admcycles.diffstrata.bic.bic_alt_noiso(sig.sig): # TODO: Adjust for Signature!!
                 level_dict = {g.internal_level_number(0): 0,
                               g.internal_level_number(-1): -1}
-                emb_bic_list_cur.append(EmbeddedLevelGraph(g,mp_dict,level_dict))
+                EG = EmbeddedLevelGraph(self,g,mp_dict,level_dict)
+                emb_bic_list_cur.append(EG)
             # isomorphism classes:
             emb_bic_list_cur = admcycles.diffstrata.bic.isom_rep(emb_bic_list_cur)
             if self._h0 > 1:
                 # we need the smooth component on each level
                 for l in [0,-1]:
                     emb_bic_list_cur.append(
-                        EmbeddedLevelGraph(
+                        EmbeddedLevelGraph(self,
                             smooth_LG(sig),
                             mp_dict,
-                            {0 : l}  # one for each level
+                            {0 : l},  # one for each level
                         )
                     )
             emb_bic_list.append(emb_bic_list_cur)
@@ -541,7 +569,9 @@ class GeneralisedStratum(SageObject):
             if (any(0 in g.dlevels_inv for g in prod_graph) and
                 any(-1 in g.dlevels_inv for g in prod_graph)
             ):
-                self._bics.append(unite_embedded_graphs(prod_graph))
+                pg = unite_embedded_graphs(self,prod_graph)
+                if pg.is_legal():  # check r-GRC
+                    self._bics.append(pg)
         return self._bics
 
     #### Edge maps:
@@ -1582,6 +1612,7 @@ class GeneralisedStratum(SageObject):
                         # Intersection empty.
                         return []
             graph_list = [admcycles.diffstrata.stratatautring.clutch(
+                    self,
                     top,
                     bot,
                     B.clutch_dict,
@@ -2070,7 +2101,7 @@ class GeneralisedStratum(SageObject):
             comp_list.append((i,len(undegeneration_maps)))
         if len(comp_list) != 1:
             raise RuntimeError("%r is not a unique degeneration of %r! %r" % (p,enh_profile,comp_list))
-        i, stackiness = comp_list[0]
+        i, _stackiness = comp_list[0]
         stack_factor = 1
         # stack_factor = QQ(1)/QQ(stackiness)
         return (stack_factor, AdditiveGenerator(self,(p,i)))
@@ -2134,7 +2165,7 @@ class LevelStratum(GeneralisedStratum):
         self._inv_leg_dict = dict([(v,k) for k,v in self._leg_dict.items()])
 
     def __repr__(self):
-        return "LevelStratum(sig_list=%r,res_cond=%r,leg_dict=%r,xi_top=%r)" % (self._sig_list,self._res_cond_orig,self._leg_dict,self._xi_top)
+        return "LevelStratum(sig_list=%r,res_cond=%r,leg_dict=%r,xi_top=%r)" % (self._sig_list,self._res_cond_orig,self.leg_dict,self._xi_top)
     def __str__(self):
         rep = ''
         if self._h0 > 1:
@@ -2197,6 +2228,7 @@ class EmbeddedLevelGraph(object):
 
     Attributes:
         LG (LevelGraph): underlying LevelGraph
+        X (GeneralisedStratum): enveloping stratum
         dmp (dict): (bijective!) dictionary marked points of LG -> points of stratum
         dmp_inv (dict): inverse of dmp
         dlevels (dict): (bijective!) dictionary levels of LG -> new level numbering
@@ -2215,16 +2247,18 @@ class EmbeddedLevelGraph(object):
     Note that attempting to access any of the attributes top, bot, clutch_dict,
     emb_top or emb_bot will raise a ValueError if self is not a BIC.
     """
-    def __init__(self,LG,dmp,dlevels):
+    def __init__(self,X,LG,dmp,dlevels):
         """
         Initialises EmbeddedLevelGraph.
         
         Args:
             LG (LevelGraph): underlying LevelGraph
+            X (GeneralisedStratum): enveloping stratum
             dmp (dictionary): (bijective!) dictionary marked points of LG -> points of stratum
             dlevels (dictionary): (bijective!) dictionary levels of LG -> new level numbering
         """
         self.LG = LG
+        self.X = X
         self.dmp = dmp
         self.dmp_inv = {value: key for key, value in dmp.items()}
         self.dlevels = dlevels
@@ -2487,7 +2521,7 @@ class EmbeddedLevelGraph(object):
         newdmp = self.dmp.copy()
         # level_number is (positive!) relative level number.
         newdlevels = {l:-newLG.level_number(l) for l in newLG.levels}
-        return EmbeddedLevelGraph(newLG,newdmp,newdlevels)
+        return EmbeddedLevelGraph(self.X,newLG,newdmp,newdlevels)
     
     def squish_vertical(self,level):
         """
@@ -2538,7 +2572,7 @@ class EmbeddedLevelGraph(object):
         newdmp = self.dmp.copy()
         # level_number is (positive!) relative level number.
         newdlevels = {l:-newLG.level_number(l) for l in newLG.levels}
-        return EmbeddedLevelGraph(newLG,newdmp,newdlevels)
+        return EmbeddedLevelGraph(self.X,newLG,newdmp,newdlevels)
 
     def split(self):
         """
@@ -2605,6 +2639,17 @@ class EmbeddedLevelGraph(object):
         self._clutch_dict = {self._top.stratum_number(e[0]) : self._bot.stratum_number(e[1])
                                     for e in self.LG.edges}
         return (self._top,self._bot,self._clutch_dict,self._emb_top,self._emb_bot)
+
+    def is_legal(self):
+        """
+        Check the R-GRC for self.
+        
+        Returns:
+            bool: result of R-GRC.
+        """
+        excluded_poles_stratum = [p for p in self.X._polelist if self.X.residue_zero(p)]
+        excluded_poles_graph = tuple(self.dmp_inv[p] for p in excluded_poles_stratum)
+        return self.LG.is_legal(excluded_poles=excluded_poles_graph,quiet=True)
 
     def is_isomorphic(self,other):
         """

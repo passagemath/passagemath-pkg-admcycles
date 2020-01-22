@@ -826,9 +826,11 @@ class LevelGraph(SageObject):
                 self.edges[i] = (e[1],e[0])
         self._clean_poleorders()
         # construct the "underlying graph" (as a sage graph)
-        # the edges are labeled by their "real" name
-        self.underlying_graph = Graph([self.genera,
-                    [(self.vertex(e[0]),self.vertex(e[1]),e)
+        # the edges are labeled by their "real" name,
+        # the vertices are of the form (i,g_i)
+        self.underlying_graph = Graph([list(enumerate(self.genera)),
+                    [((self.vertex(e[0]),self.genera[self.vertex(e[0])]),
+                      (self.vertex(e[1]),self.genera[self.vertex(e[1])]),e)
                                         for e in self.edges]],
                     format='vertices_and_edges', loops=True, multiedges=True)
 
@@ -893,7 +895,8 @@ class LevelGraph(SageObject):
         leg_dict = {}
         # stackiness = self.orbifoldorder() # this can slow things down, maybe remove?
         ee = self.edgesgoingupfromlevel(internal_l)
-        G = self.underlying_graph.subgraph(self.verticesabove(internal_l))
+        G = self.underlying_graph.subgraph([(i, self.genera[i]) 
+                            for i in self.verticesabove(internal_l)])
         conn_comp = G.connected_components_subgraphs()
         for i,v in enumerate(vv):
             legs_on_level += [deepcopy(self.legsatvertex(v))]
@@ -903,11 +906,12 @@ class LevelGraph(SageObject):
         # sort poles on level by attached connected component
         for c in conn_comp:
             # if there is a free pole in c, we ignore this component
+            # TODO: Pass down residue conditions!
             if self._redeemed_by_merom_in_comp(c):
                 continue
             res_cond_c = []
             for e in ee:
-                if self.vertex(e[0]) in c:
+                if (self.vertex(e[0]),self.genera[self.vertex(e[0])]) in c:
                     # res_cond contains tuples (i,j) where i is the index of the 
                     # component and j the index of the pole in sig_i
                     i = vv.index(self.vertex(e[1]))
@@ -920,6 +924,7 @@ class LevelGraph(SageObject):
     #### Check Residue condition (via inconvenient vertices/edges)
     #################################################################
 
+    @cached_method
     def connectedcompabovelevel(self,l,adddata=False):
         """
         Return the number of connected components of self above level l.
@@ -938,7 +943,8 @@ class LevelGraph(SageObject):
                 return ([self.extract(self.verticesabove(l),self.edgesabove(l))],
                         ee,self.edgesgoingpastlevel(l))
         # construct the associated subgraph of underlying_graph
-        G = self.underlying_graph.subgraph(self.verticesabove(l))
+        G = self.underlying_graph.subgraph([(i,self.genera[i]) 
+                                                for i in self.verticesabove(l)])
         if not adddata:
             return G.connected_components_number()
         else:
@@ -950,6 +956,7 @@ class LevelGraph(SageObject):
                 conn_comp += [self.levelGraph_from_subgraph(c)]
             return (conn_comp,ee,self.edgesgoingpastlevel(l))
 
+    @cached_method
     def is_inconvenient_vertex(self,v):
         """
         Check if vertex is inconvenient, i.e.
@@ -971,24 +978,33 @@ class LevelGraph(SageObject):
                 return True
         return False
 
-    def _redeemed_by_merom_in_comp(self,G):
+    def _redeemed_by_merom_in_comp(self,G,excluded_poles=None):
         """
         Check if there is a pole in the subgraph G (intended to be a connected component above a vertex).
 
+        excluded_poles are ignored (for r-GRC).
+
         Returns boolean (True = exists a pole)
         """
+        if excluded_poles is None:
+            excluded_poles = []
         for w in G.vertices():
-            for l in self.list_markings(w):
-                if self.orderatleg(l) < 0:
+            for l in self.list_markings(w[0]):
+                if (self.orderatleg(l) < 0) and (not l in excluded_poles):
                     return True
         return False
 
-    def is_illegal_vertex(self,v):
+    @cached_method
+    def is_illegal_vertex(self,v,excluded_poles=None):
         """
         Check if vertex is inconvenient and is not redeemed, i.e.
         * v is inconvenient
         * there are no two seperate edges to the same connected component above (i.e. loop above)
         * if meromorphic: v is not connected to higher level marked poles
+
+        We can also pass a tuple (hashing!) of poles that are to be excluded because of 
+        residue conditions.
+
         Return boolean
         """
         if not self.is_inconvenient_vertex(v):
@@ -1002,34 +1018,42 @@ class LevelGraph(SageObject):
             return True
         # check if v has two edges into one connected component that don't lie below v,
         # i.e. if v can be redeemed:
-        abovegraph = self.underlying_graph.subgraph(self.verticesabove(l-1))
+        abovegraph = self.underlying_graph.subgraph([(i,self.genera[i])
+                                                    for i in self.verticesabove(l-1)])
         cc = self.underlying_graph.subgraph([w
-                for w in abovegraph.connected_component_containing_vertex(v)
-                        if self.levelofvertex(w) >= l])
-        cc.delete_vertex(v)
+                for w in abovegraph.connected_component_containing_vertex((v,self.genera[v]))
+                        if self.levelofvertex(w[0]) >= l])
+        cc.delete_vertex((v,self.genera[v]))
         conn_comp = cc.connected_components_subgraphs()
-        freepoles = len([l for l in self.list_markings(v) if self.orderatleg(l) < 0])
+        if excluded_poles is None:
+            excluded_poles = []
+        freepoles = len([l for l in self.list_markings(v) 
+                            if (self.orderatleg(l) < 0) and (not l in excluded_poles)])
         for G in conn_comp:
             # edges from v to G:
-            eeG = [e for e in ee if (self.vertex(e[0]) in G.vertices())
-                            or (self.vertex(e[1]) in G.vertices())]
+            eeG = [e for e in ee if ((self.vertex(e[0]),self.genera[self.vertex(e[0])]) in G.vertices())
+                            or ((self.vertex(e[1]),self.genera[self.vertex(e[1])]) in G.vertices())]
             if len(eeG) > 1:
                 # redeemed :-)
                 return False
             # in the meromorphic case, we also check if a "free" pole exists in a connected component above v
-            if self.is_meromorphic() and self._redeemed_by_merom_in_comp(G):
+            if self.is_meromorphic() and self._redeemed_by_merom_in_comp(G,excluded_poles=excluded_poles):
                 freepoles += 1
         if freepoles >= 2:
             # redeemed :-)
             return False
         return True
 
-    def is_illegal_edge(self,e):
+    @cached_method
+    def is_illegal_edge(self,e,excluded_poles=None):
         """
         Check if edge is illegal, i.e. if
         * e is horizontal (not loop) and
         * there no simple loop over e
         * there is no "free" pole over each end point
+
+        excluded_poles may be a tuple (hashing!) of poles to be excluded for r-GRC.
+
         Return boolean
         """
         if not self.is_horizontal(e) or (e[0] == e[1]):
@@ -1038,10 +1062,12 @@ class LevelGraph(SageObject):
         # above e is still connected after e is removed (e is not a bridge)
         l = self.levelofleg(e[0])
         # note that verticesabove checks for >l
-        abovegraph = self.underlying_graph.subgraph(self.verticesabove(l-1))
+        abovegraph = self.underlying_graph.subgraph([(i,self.genera[i])
+                                            for i in self.verticesabove(l-1)])
         # edges are encoded by (self.vertex(e[0]),self.vertex(e[1]),e) in
         # underlying_graph!
-        cut = abovegraph.is_cut_edge((self.vertex(e[0]),self.vertex(e[1]),e))
+        cut = abovegraph.is_cut_edge(((self.vertex(e[0]),self.genera[self.vertex(e[0])]),
+                                      (self.vertex(e[1]),self.genera[self.vertex(e[1])]),e))
         # True = e is a cut-edge, i.e. connected components increase when removing e, i.e. no loop above, i.e. illegal unless also meromorphic
         # False = graph has a loop, i.e. not illegal
         if not cut:
@@ -1049,12 +1075,13 @@ class LevelGraph(SageObject):
         else:
             if self.is_meromorphic():
                 # if there are "free" poles above the endpoints, we are still fine
-                abovegraph.delete_edge((self.vertex(e[0]),self.vertex(e[1]),e))
+                abovegraph.delete_edge(((self.vertex(e[0]),self.genera[self.vertex(e[0])]),
+                                        (self.vertex(e[1]),self.genera[self.vertex(e[1])]),e))
                 polesfound = 0
                 for l in e:
                     v = self.vertex(l)
-                    G = abovegraph.connected_component_containing_vertex(v)
-                    if self._redeemed_by_merom_in_comp(abovegraph.subgraph(G)):
+                    G = abovegraph.connected_component_containing_vertex((v,self.genera[v]))
+                    if self._redeemed_by_merom_in_comp(abovegraph.subgraph(G,excluded_poles=excluded_poles)):
                         polesfound += 1
                 if polesfound == 2:
                     # we are fine
@@ -1062,20 +1089,24 @@ class LevelGraph(SageObject):
         # no redemption :/
         return True
 
-    def is_legal(self,quiet=False):
+    @cached_method
+    def is_legal(self,quiet=False,excluded_poles=None):
         """
         Check if self has illegal vertices or edges.
+
+        excluded_poles may be a tuple (hashing!) of poles to be excluded for r-GRC.
+
         Return boolean
         """
         if not self.edges:
             return True
         for v in range(len(self.genera)):
-            if self.is_illegal_vertex(v):
+            if self.is_illegal_vertex(v,excluded_poles=excluded_poles):
                 if not quiet:
                     print("Vertex", v, "is illegal!")
                 return False
         for e in self.edges:
-            if self.is_illegal_edge(e):
+            if self.is_illegal_edge(e,excluded_poles=excluded_poles):
                 if not quiet:
                     print("Edge", e, "is illegal!")
                 return False

@@ -44,7 +44,7 @@ from copy import deepcopy
 #######################################################################
 #######################################################################
 
-def clutch(top, bottom, clutch_dict, emb_dict_top, emb_dict_bot, adddata=False):
+def clutch(X, top, bottom, clutch_dict, emb_dict_top, emb_dict_bot, adddata=False):
     """
     Clutch EmbeddedLevelGraphs top and bottom to get a new EmbeddedLevelGraph.
 
@@ -88,10 +88,10 @@ def clutch(top, bottom, clutch_dict, emb_dict_top, emb_dict_bot, adddata=False):
         {(0, 0): (0, 3), (1, 0): (0, 2)},
         {},
         {(0, 0): (0, 0), (0, 1): (0, 1)})
-        sage: clutch(*X.bics[1].split())
+        sage: clutch(X,*X.bics[1].split())
         EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2], [3, 4, 5, 6]],[(2, 5), (1, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, 0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1})
 
-        sage: all(clutch(*B.split()).is_isomorphic(B) for B in X.bics)
+        sage: all(clutch(X,*B.split()).is_isomorphic(B) for B in X.bics)
         True
     """
     if top is None or bottom is None:
@@ -183,7 +183,7 @@ def clutch(top, bottom, clutch_dict, emb_dict_top, emb_dict_bot, adddata=False):
         # print("Illegal clutch attempted: %r, %r" % (top,bottom))
         return None
 
-    ELG = admcycles.diffstrata.levelstratum.EmbeddedLevelGraph(LG, newdmp, newdlevels)
+    ELG = admcycles.diffstrata.levelstratum.EmbeddedLevelGraph(X, LG, newdmp, newdlevels)
 
     if adddata:
         return ELG, leg_dictionaries
@@ -278,7 +278,7 @@ class GenDegenerationGraph(SageObject):
             for j, Bt in enumerate(B.top.bics):
                 # Note that Bt is embedded (as a Graph) into B.top
                 # B.top is embedded (as a stratum) into B (via B.emb_top)
-                G = clutch(Bt,B.bot,B.clutch_dict,B.emb_top,B.emb_bot)
+                G = clutch(self.X,Bt,B.bot,B.clutch_dict,B.emb_top,B.emb_bot)
                 if G is None:
                     # illegal clutch:
                     # TODO: Check R-GRC before!
@@ -331,7 +331,7 @@ class GenDegenerationGraph(SageObject):
             for j, Bb in enumerate(B.bot.bics):
                 # Note that Bb is embedded (as a Graph) into B.bot
                 # B.bot is embedded (as a stratum) into B (via B.emb_bot)
-                G = clutch(B.top,Bb,B.clutch_dict,B.emb_top,B.emb_bot)
+                G = clutch(self.X,B.top,Bb,B.clutch_dict,B.emb_top,B.emb_bot)
                 if G is None:
                     # illegal clutch:
                     # TODO: Check R-GRC before!
