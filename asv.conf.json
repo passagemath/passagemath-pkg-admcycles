@@ -16,5 +16,5 @@
         "maxima": []
     },
     "results_dir": ".asv/results",
-    "html_dir": ".asv/pages/static"
+    "html_dir": ".asv/pages/public"
 }
