@@ -5,7 +5,7 @@
     "repo": ".",
     "repo_subdir": ".",
     "environment_type": "conda",
-    "show_commit_url": "https://gitlab.com/jo314schmitt/admcycles/commit",
+    "show_commit_url": "https://gitlab.com/jo314schmitt/admcycles/commit/",
     "conda_channels": ["conda-forge", "defaults"],
     "matrix": {
         "sagelib": ["9.0"],
