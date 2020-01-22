@@ -1,7 +1,7 @@
 {
     "GitLabCI": {
         "arch": "x86_64",
-        "cpu": "unknown",
+        "cpu": "shared",
         "machine": "GitLab",
         "os": "Linux",
         "ram": "3782584"

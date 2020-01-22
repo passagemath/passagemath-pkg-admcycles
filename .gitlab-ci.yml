@@ -33,8 +33,8 @@ test:
     - ${CI_PROJECT_DIR}/tests/run_tests.sh
 
 benchmark:
-  # Run benchmarks and publish the results as GitLab Pages.
-  # For this to work, you need to
+  # Run benchmarks and publish the results as build artifacts.
+  # For this to work properly, you need to
   # * Create another GitLab project, say admcycles-asv with an empty master branch.
   # * Set the CI variable ASV_REPOSITORY to the git@ URL of its repository,
   # * Create an SSH keypair, encode the private key with `base64 -w0` and set
@@ -43,7 +43,7 @@ benchmark:
   # * Grant write access to the admcycles-asv repository to this SSH key
   artifacts:
     paths:
-      - .asv/pages/public
+      - .asv/html
   script:
     # Install ASV in a fresh environment
     - conda deactivate
