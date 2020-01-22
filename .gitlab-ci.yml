@@ -35,13 +35,15 @@ test:
 benchmark:
   # Run benchmarks and publish the results as GitLab Pages.
   # For this to work, you need to
-  # * Create another GitLab project, say admcycles-asv,
+  # * Create another GitLab project, say admcycles-asv with an empty master branch.
   # * Set the CI variable ASV_REPOSITORY to the git@ URL of its repository,
-  # * Create an empty master branch and a pages branch with a minimal .gitlab-ci.yml
   # * Create an SSH keypair, encode the private key with `base64 -w0` and set
   #   the protected CI variable ASV_SECRET_KEY for the master branch of the
   #   main admcycles repository.
   # * Grant write access to the admcycles-asv repository to this SSH key
+  artifacts:
+    paths:
+      - .asv/pages/public
   script:
     # Install ASV in a fresh environment
     - conda deactivate
@@ -79,10 +81,4 @@ benchmark:
     - popd
     # Render results for Pages and publish them if we can
     - rm -rf .asv/pages
-    - git clone -b pages ${ASV_REPOSITORY:-https://gitlab.com/jo314schmitt/admcycles-asv.git} .asv/pages
     - asv publish --no-pull
-    - pushd .asv/pages
-    - git add . && git commit -m 'rerender ASV output'
-    - |
-      [[ ${ASV_SECRET_KEY} == "yes" ]] && git push origin pages:pages
-    - popd
