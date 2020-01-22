@@ -68,7 +68,7 @@ benchmark:
     - rm -rf .asv/results
     - git clone -b master ${ASV_REPOSITORY:-https://gitlab.com/jo314schmitt/admcycles-asv.git} .asv/results
     # Configure the statistics for this CI runner
-    - cp .asv/results/machines/asv-machine.${CI_RUNNER_ID}.json ~/.asv-machine.json || cp asv-machine.generic.json ~/.asv-machine.json
+    - cp asv-machine.generic.json ~/.asv-machine.json
     # ASV needs us to be on the master branch (as configured in asv.conf.json.)
     - git checkout -b master
     # Run benchmarks once (so caches do not distort results)
