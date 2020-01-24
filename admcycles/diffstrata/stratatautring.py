@@ -83,8 +83,8 @@ def clutch(X, top, bottom, clutch_dict, emb_dict_top, emb_dict_bot, adddata=Fals
         sage: X.bics[1]
         EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2], [3, 4, 5, 6]],[(2, 5), (1, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, 0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1})
         sage: X.bics[1].split()
-        (LevelStratum(sig_list=[Signature((0,)), Signature((0,))],res_cond=[[], []],leg_dict={1: (0, 0), 2: (1, 0)},xi_top=None),
-        LevelStratum(sig_list=[Signature((1, 1, -2, -2))],res_cond=[[(0, 3)], [(0, 2)], [(0, 2), (0, 3)]],leg_dict={3: (0, 0), 4: (0, 1), 5: (0, 2), 6: (0, 3)},xi_top=None),
+        (LevelStratum(sig_list=[Signature((0,)), Signature((0,))],res_cond=[],leg_dict={1: (0, 0), 2: (1, 0)},xi_top=None),
+        LevelStratum(sig_list=[Signature((1, 1, -2, -2))],res_cond=[[(0, 3)], [(0, 2)]],leg_dict={3: (0, 0), 4: (0, 1), 5: (0, 2), 6: (0, 3)},xi_top=None),
         {(0, 0): (0, 3), (1, 0): (0, 2)},
         {},
         {(0, 0): (0, 0), (0, 1): (0, 1)})

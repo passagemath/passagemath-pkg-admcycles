@@ -209,11 +209,11 @@ class GeneralisedStratum(SageObject):
         self._p = len(self._polelist)
         if res_cond is None:
             res_cond = []
-        self._res_cond_orig = res_cond
         self._res_cond = res_cond
-        # add the conditions for the residue theorem (in the worst case, this becomes redundant....)
-        for i,sig in enumerate(sig_list):
-            self._res_cond += [[(i,j) for j in sig.pole_ind]]
+        # NOT HERE!
+        # # add the conditions for the residue theorem (in the worst case, this becomes redundant....)
+        # for i,sig in enumerate(sig_list):
+        #     self._res_cond += [[(i,j) for j in sig.pole_ind]]
         self._xi_top = xi_top
         self._bics = None
         self._smooth_LG = None
@@ -228,7 +228,7 @@ class GeneralisedStratum(SageObject):
         self.ZERO = ELGTautClass(self,[])
     
     def __repr__(self):
-        return "GeneralisedStratum(sig_list=%r,res_cond=%r,xi_top=%r)" % (self._sig_list,self._res_cond_orig,self._xi_top)
+        return "GeneralisedStratum(sig_list=%r,res_cond=%r,xi_top=%r)" % (self._sig_list,self._res_cond,self._xi_top)
     def __str__(self):
         rep = ''
         if self._h0 > 1:
@@ -238,6 +238,8 @@ class GeneralisedStratum(SageObject):
         for sig in self._sig_list:
             rep += repr(sig.sig) + '\n'
         rep += 'with residue conditions: '
+        if not self._res_cond:
+            rep += repr([]) + '\n'
         for res in self._res_cond:
             rep += repr(res) + '\n'
         rep += 'xi_top = ' + repr(self._xi_top)
@@ -464,7 +466,8 @@ class GeneralisedStratum(SageObject):
         """
         Calculate the matrix associated to the residue space, i.e. a matrix with a line for every residue condition and a column for every pole of self.
 
-        The residue conditions consist of the ones coming from the GRC (in _res_cond) and the residue theorem on each component.
+        The residue conditions consist ONLY of the ones coming from the GRC (in _res_cond) 
+        For inclusion of the residue theorem on each component, use smooth_LG.full_residue_matrix!
         """
         res_vec = []
         for res_c in self._res_cond:
@@ -476,30 +479,12 @@ class GeneralisedStratum(SageObject):
     def residue_matrix_rank(self):
         return self.residue_matrix().rank()
     
-    def residue_zero(self,pole):
-        """
-        Check if the residue at pole is forced zero by GRC.
-        
-        Args:
-            pole (tuple): pole (as a point (i,j) of self)
-        
-        Returns:
-            bool: True if forced zero, False otherwise.
-        """
-        # add the equation corresponding to the residue at pole to the residue matrix
-        # and see if the rank changes:
-        i = self._polelist.index(pole)
-        res_vec = [[int(i==j) for j in range(len(self._polelist))]]
-        RM = self.residue_matrix()
-        stacked = RM.stack(matrix(res_vec))
-        return stacked.rank() == self.residue_matrix_rank()
-
     @cached_method
     def dim(self):
         """
         Return the dimension of the stratum, that is the sum of 2g_i + n_i - 1 - residue conditions -1 for projective.
 
-        The residue conditions are given by the rank of the residue matrix.
+        The residue conditions are given by the rank of the (full!) residue matrix.
 
         EXAMPLES ::
 
@@ -508,8 +493,10 @@ class GeneralisedStratum(SageObject):
             sage: all(B.top.dim() + B.bot.dim() == X.dim()-1 for B in X.bics)
             True
         """
+        # add residue conditions from RT for every connected component:
+        M = self.smooth_LG.full_residue_matrix
         return (sum([2*sig.g + sig.n - 1 for sig in self._sig_list])
-                    - self.residue_matrix().rank() - 1)
+                    - M.rank() - 1)
 
     def gen_bic(self):
         """
@@ -1742,11 +1729,11 @@ class GeneralisedStratum(SageObject):
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((2,))])
             sage: X.taut_from_graph((0,))
-            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),enh_profile=((0,), 0),leg_dict={}))])
+            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[],xi_top=None),enh_profile=((0,), 0),leg_dict={}))])
             sage: X.taut_from_graph((1,))
-            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),enh_profile=((1,), 0),leg_dict={}))])
+            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[],xi_top=None),enh_profile=((1,), 0),leg_dict={}))])
             sage: X.taut_from_graph((0,))*X.taut_from_graph((1,))
-            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),enh_profile=((0, 1), 0),leg_dict={}))])
+            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[],xi_top=None),enh_profile=((0, 1), 0),leg_dict={}))])
         """
         return AdditiveGenerator(self,(tuple(profile),index)).as_taut()
 
@@ -1806,7 +1793,7 @@ class GeneralisedStratum(SageObject):
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((4,))])
             sage: print(X.xi)
-            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[[]],xi_top=None)...
+            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[],xi_top=None)...
             Choosing leg (0, 0) (of order 4), because it only appears on bottom 8 out of 8 times.
             Tautological class on Stratum: (4,)
             with residue conditions: []
@@ -1824,20 +1811,20 @@ class GeneralisedStratum(SageObject):
 
             sage: X=GeneralisedStratum([Signature((-1,-1,2))])
             sage: print(X.xi)
-            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((-1, -1, 2))],res_cond=[[(0, 0), (0, 1)]],xi_top=None)...
+            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((-1, -1, 2))],res_cond=[],xi_top=None)...
             Choosing leg (0, 1) (of order -1), because it only appears on bottom 2 out of 5 times.
             Tautological class on Stratum: (-1, -1, 2)
-            with residue conditions: [(0, 0), (0, 1)]
+            with residue conditions: []
             xi_top = None:
             -2 * Graph ((2,), 0) +
             -1 * Graph ((4,), 0) +
 
             sage: X=GeneralisedStratum([Signature((-1,-1,-1,-1,2))])
             sage: print(X.xi)
-            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((-1, -1, -1, -1, 2))],res_cond=[[(0, 0), (0, 1), (0, 2), (0, 3)]],xi_top=None)...
+            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((-1, -1, -1, -1, 2))],res_cond=[],xi_top=None)...
             Choosing leg (0, 3) (of order -1), because it only appears on bottom 4 out of 13 times.
             Tautological class on Stratum: (-1, -1, -1, -1, 2)
-            with residue conditions: [(0, 0), (0, 1), (0, 2), (0, 3)]
+            with residue conditions: []
             xi_top = None:
             -1 * Graph ((2,), 0) +
             -2 * Graph ((6,), 0) +
@@ -1872,14 +1859,14 @@ class GeneralisedStratum(SageObject):
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((1,1))])
             sage: X.xi_with_leg()
-            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None)...
+            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None)...
             Choosing leg (0, 1) (of order 1), because it only appears on bottom 4 out of 4 times.
-            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),psi_list=[(2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((), 0),leg_dict={2: 1})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((0,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((1,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((2,), 0),leg_dict={})), (-3, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((3,), 0),leg_dict={}))])
+            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),psi_list=[(2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((), 0),leg_dict={2: 1})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((0,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((1,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((2,), 0),leg_dict={})), (-3, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((3,), 0),leg_dict={}))])
             sage: X.xi_with_leg((0,0))
-            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None)...
-            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),psi_list=[(2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((), 0),leg_dict={1: 1})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((0,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((1,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((2,), 0),leg_dict={})), (-3, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((3,), 0),leg_dict={}))])
+            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None)...
+            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),psi_list=[(2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((), 0),leg_dict={1: 1})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((0,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((1,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((2,), 0),leg_dict={})), (-3, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((3,), 0),leg_dict={}))])
             sage: X.xi_with_leg((0,0),quiet=True)
-            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),psi_list=[(2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((), 0),leg_dict={1: 1})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((0,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((1,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((2,), 0),leg_dict={})), (-3, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((3,), 0),leg_dict={}))])
+            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),psi_list=[(2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((), 0),leg_dict={1: 1})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((0,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((1,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((2,), 0),leg_dict={})), (-3, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((3,), 0),leg_dict={}))])
         """
         if not quiet:
             print("Applying Adrien's relation to express xi for %r..." % self)
@@ -2027,10 +2014,10 @@ class GeneralisedStratum(SageObject):
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((1,1))])
             sage: X.xi_at_level(0,((1,),0))
-            Applying Adrien's relation to express xi for LevelStratum(sig_list=[Signature((0,)), Signature((0,))],res_cond=[[], []],leg_dict={1: (0, 0), 2: (1, 0)},xi_top=None)...
+            Applying Adrien's relation to express xi for LevelStratum(sig_list=[Signature((0,)), Signature((0,))],res_cond=[],leg_dict={1: (0, 0), 2: (1, 0)},xi_top=None)...
             Warning: xi class on disconnected stratum! Strange things may happen...
             Choosing leg (0, 0) (of order 0), because it only appears on bottom 1 out of 2 times.
-            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((1,), 0),leg_dict={1: 1})), (-1/2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[[]],xi_top=None),enh_profile=((2, 1), 0),leg_dict={}))])
+            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((1,), 0),leg_dict={1: 1})), (-1/2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((2, 1), 0),leg_dict={}))])
         """
         G = self.lookup_graph(*enh_profile)
         GAG = AdditiveGenerator(self,enh_profile)
@@ -2120,9 +2107,9 @@ class GeneralisedStratum(SageObject):
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((2,))])
             sage: X.c1_E
-            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None)...
+            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[],xi_top=None)...
             Choosing leg (0, 0) (of order 2), because it only appears on bottom 2 out of 2 times.
-            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),psi_list=[(12, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),enh_profile=((), 0),leg_dict={1: 1})), (-2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),enh_profile=((0,), 0),leg_dict={})), (-3, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[[]],xi_top=None),enh_profile=((1,), 0),leg_dict={}))])
+            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[],xi_top=None),psi_list=[(12, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[],xi_top=None),enh_profile=((), 0),leg_dict={1: 1})), (-2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[],xi_top=None),enh_profile=((0,), 0),leg_dict={})), (-3, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[],xi_top=None),enh_profile=((1,), 0),leg_dict={}))])
         """
         N = self.dim() + 1
         c1E = [N*self.xi]
@@ -2165,7 +2152,7 @@ class LevelStratum(GeneralisedStratum):
         self._inv_leg_dict = dict([(v,k) for k,v in self._leg_dict.items()])
 
     def __repr__(self):
-        return "LevelStratum(sig_list=%r,res_cond=%r,leg_dict=%r,xi_top=%r)" % (self._sig_list,self._res_cond_orig,self.leg_dict,self._xi_top)
+        return "LevelStratum(sig_list=%r,res_cond=%r,leg_dict=%r,xi_top=%r)" % (self._sig_list,self._res_cond,self.leg_dict,self._xi_top)
     def __str__(self):
         rep = ''
         if self._h0 > 1:
@@ -2316,7 +2303,64 @@ class EmbeddedLevelGraph(object):
         if self._emb_top is None:
             self.split()
         return self._emb_top
+
+    @property
+    @cached_method
+    def residue_matrix_from_RT(self):
+        poles_by_vertex = {}
+        for p in self.X._polelist:
+            vertex = self.LG.vertex(self.dmp_inv[p])
+            try:
+                poles_by_vertex[vertex].append(p)
+            except KeyError:
+                poles_by_vertex[vertex] = [p]
+        rows = []
+        for v in poles_by_vertex:
+            rows.append([int(p in poles_by_vertex[v]) for p in self.X._polelist])
+        return matrix(QQ,rows)
     
+    @property
+    @cached_method
+    def full_residue_matrix(self):
+        """
+        Residue matrix with GRC conditions and RT conditions (for each vertex).
+        
+        Returns:
+            matrix: Matrix with # of poles columns and a row for each condition.
+        """
+        M = self.X.residue_matrix()
+        if M:
+            M = M.stack(self.residue_matrix_from_RT)
+        else:
+            M = self.residue_matrix_from_RT
+        return M
+
+    def residue_zero(self,pole):
+        """
+        Check if the residue at pole is forced zero by residue conditions.
+
+        NOTE: We do NOT include the RT on the vertices in this check!
+        
+        Args:
+            pole (tuple): pole (as a point (i,j) of self)
+        
+        Returns:
+            bool: True if forced zero, False otherwise.
+        """
+        # add the equation corresponding to the residue at pole to the residue matrix
+        # and see if the rank changes:
+        i = self.X._polelist.index(pole)
+        res_vec = [[int(i==j) for j in range(len(self.X._polelist))]]
+        # RM = self.full_residue_matrix
+        RM = self.X.residue_matrix()
+        if RM:
+            stacked = RM.stack(matrix(res_vec))
+            # return stacked.rank() == self.full_residue_matrix.rank()
+            return stacked.rank() == self.X.residue_matrix().rank()
+        else:
+            return False
+            
+
     def level(self,l):
         """
         The generalised stratum on level l.
@@ -2360,7 +2404,7 @@ class EmbeddedLevelGraph(object):
             sage: g=X.bics[0]; g
             EmbeddedLevelGraph(LG=LevelGraph([1, 0],[[1, 2], [3, 4, 5, 6]],[(1, 5), (2, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1})
             sage: g.level(1)
-            LevelStratum(sig_list=[Signature((1, 1, -2, -2))],res_cond=[[(0, 2), (0, 3)], [(0, 2), (0, 3)]],leg_dict={3: (0, 0), 4: (0, 1), 5: (0, 2), 6: (0, 3)},xi_top=None)
+            LevelStratum(sig_list=[Signature((1, 1, -2, -2))],res_cond=[[(0, 2), (0, 3)]],leg_dict={3: (0, 0), 4: (0, 1), 5: (0, 2), 6: (0, 3)},xi_top=None)
             sage: g.level(1).leg_orbits
             [[(0, 0)], [(0, 1)], [(0, 3), (0, 2)]]
 
@@ -2369,7 +2413,7 @@ class EmbeddedLevelGraph(object):
             sage: g=X.bics[1]; g
             EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2], [3, 4, 5, 6]],[(2, 5), (1, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, 0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1})
             sage: g.level(0)
-            LevelStratum(sig_list=[Signature((0,)), Signature((0,))],res_cond=[[], []],leg_dict={1: (0, 0), 2: (1, 0)},xi_top=None)
+            LevelStratum(sig_list=[Signature((0,)), Signature((0,))],res_cond=[],leg_dict={1: (0, 0), 2: (1, 0)},xi_top=None)
             sage: g.level(0).leg_orbits
             [[(1, 0), (0, 0)]]
 
@@ -2388,25 +2432,25 @@ class EmbeddedLevelGraph(object):
             sage: g=X.bics[0]; g
             EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1, 2], [3], [4, 5, 6, 7]],[(1, 5), (3, 6), (2, 7)],{1: 0, 2: 0, 3: 0, 4: 4, 5: -2, 6: -2, 7: -2},[0, 0, -1],True),dmp={4: (0, 0)},dlevels={0: 0, -1: -1})
             sage: g.level(0)
-            LevelStratum(sig_list=[Signature((0, 0)), Signature((0,))],res_cond=[[], []],leg_dict={1: (0, 0), 2: (0, 1), 3: (1, 0)},xi_top=None)
+            LevelStratum(sig_list=[Signature((0, 0)), Signature((0,))],res_cond=[],leg_dict={1: (0, 0), 2: (0, 1), 3: (1, 0)},xi_top=None)
             sage: g.level(0).leg_orbits
             [[(0, 1), (0, 0)], [(1, 0)]]
             sage: g=X.bics[2]; g
             EmbeddedLevelGraph(LG=LevelGraph([2, 0],[[1, 2], [3, 4, 5]],[(1, 4), (2, 5)],{1: 2, 2: 0, 3: 4, 4: -4, 5: -2},[0, -1],True),dmp={3: (0, 0)},dlevels={0: 0, -1: -1})
             sage: g.level(0)
-            LevelStratum(sig_list=[Signature((2, 0))],res_cond=[[]],leg_dict={1: (0, 0), 2: (0, 1)},xi_top=None)
+            LevelStratum(sig_list=[Signature((2, 0))],res_cond=[],leg_dict={1: (0, 0), 2: (0, 1)},xi_top=None)
             sage: g.level(0).leg_orbits
             [[(0, 0)], [(0, 1)]]
             sage: g=X.bics[3]; g
             EmbeddedLevelGraph(LG=LevelGraph([2, 0],[[1, 2], [3, 4, 5]],[(1, 4), (2, 5)],{1: 1, 2: 1, 3: 4, 4: -3, 5: -3},[0, -1],True),dmp={3: (0, 0)},dlevels={0: 0, -1: -1})
             sage: g.level(0)
-            LevelStratum(sig_list=[Signature((1, 1))],res_cond=[[]],leg_dict={1: (0, 0), 2: (0, 1)},xi_top=None)
+            LevelStratum(sig_list=[Signature((1, 1))],res_cond=[],leg_dict={1: (0, 0), 2: (0, 1)},xi_top=None)
             sage: g.level(0).leg_orbits
             [[(0, 1), (0, 0)]]
             sage: g=X.bics[1]; g
             EmbeddedLevelGraph(LG=LevelGraph([1, 1, 1],[[1], [2], [3, 4, 5]],[(2, 4), (1, 5)],{1: 0, 2: 0, 3: 4, 4: -2, 5: -2},[0, 0, -1],True),dmp={3: (0, 0)},dlevels={0: 0, -1: -1})
             sage: g.level(0)
-            LevelStratum(sig_list=[Signature((0,)), Signature((0,))],res_cond=[[], []],leg_dict={1: (0, 0), 2: (1, 0)},xi_top=None)
+            LevelStratum(sig_list=[Signature((0,)), Signature((0,))],res_cond=[],leg_dict={1: (0, 0), 2: (1, 0)},xi_top=None)
             sage: g.level(0).leg_orbits
             [[(1, 0), (0, 0)]]
         """
@@ -2601,8 +2645,8 @@ class EmbeddedLevelGraph(object):
             sage: X.bics[0]
             EmbeddedLevelGraph(LG=LevelGraph([1, 1],[[1], [2, 3]],[(1, 3)],{1: 0, 2: 2, 3: -2},[0, -1],True),dmp={2: (0, 0)},dlevels={0: 0, -1: -1})
             sage: X.bics[0].split()
-            (LevelStratum(sig_list=[Signature((0,))],res_cond=[[]],leg_dict={1: (0, 0)},xi_top=None),
-            LevelStratum(sig_list=[Signature((2, -2))],res_cond=[[(0, 1)], [(0, 1)]],leg_dict={2: (0, 0), 3: (0, 1)},xi_top=None),
+            (LevelStratum(sig_list=[Signature((0,))],res_cond=[],leg_dict={1: (0, 0)},xi_top=None),
+            LevelStratum(sig_list=[Signature((2, -2))],res_cond=[[(0, 1)]],leg_dict={2: (0, 0), 3: (0, 1)},xi_top=None),
             {(0, 0): (0, 1)},
             {},
             {(0, 0): (0, 0)})
@@ -2647,7 +2691,7 @@ class EmbeddedLevelGraph(object):
         Returns:
             bool: result of R-GRC.
         """
-        excluded_poles_stratum = [p for p in self.X._polelist if self.X.residue_zero(p)]
+        excluded_poles_stratum = [p for p in self.X._polelist if self.residue_zero(p)]
         excluded_poles_graph = tuple(self.dmp_inv[p] for p in excluded_poles_stratum)
         return self.LG.is_legal(excluded_poles=excluded_poles_graph,quiet=True)
 
@@ -3121,22 +3165,22 @@ class AdditiveGenerator (SageObject):
             sage: X.bics[2]
             EmbeddedLevelGraph(LG=LevelGraph([2, 0],[[1, 2], [3, 4, 5]],[(1, 4), (2, 5)],{1: 2, 2: 0, 3: 4, 4: -4, 5: -2},[0, -1],True),dmp={3: (0, 0)},dlevels={0: 0, -1: -1})
             sage: k=AdditiveGenerator(X,[(2,),0],{1:1}); k
-            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[[]],xi_top=None),enh_profile=((2,), 0),leg_dict={1: 1})
+            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[],xi_top=None),enh_profile=((2,), 0),leg_dict={1: 1})
             sage: k*k
-            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[[]],xi_top=None),enh_profile=((2,), 0),leg_dict={1: 2})
+            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[],xi_top=None),enh_profile=((2,), 0),leg_dict={1: 2})
             sage: l=AdditiveGenerator(X,[(2,),0],{4:1}); l
-            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[[]],xi_top=None),enh_profile=((2,), 0),leg_dict={4: 1})
+            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[],xi_top=None),enh_profile=((2,), 0),leg_dict={4: 1})
             sage: k*k*l
-            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[[]],xi_top=None),enh_profile=((2,), 0),leg_dict={1: 2, 4: 1})
+            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[],xi_top=None),enh_profile=((2,), 0),leg_dict={1: 2, 4: 1})
 
             Also works without legs:
     
             sage: k=AdditiveGenerator(X,[(2,),0]); k
-            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[[]],xi_top=None),enh_profile=((2,), 0),leg_dict=None)
+            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[],xi_top=None),enh_profile=((2,), 0),leg_dict=None)
             sage: l=AdditiveGenerator(X,[(2,),0],{1:1}); l
-            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[[]],xi_top=None),enh_profile=((2,), 0),leg_dict={1: 1})
+            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[],xi_top=None),enh_profile=((2,), 0),leg_dict={1: 1})
             sage: k*l
-            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[[]],xi_top=None),enh_profile=((2,), 0),leg_dict={1: 1})
+            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[],xi_top=None),enh_profile=((2,), 0),leg_dict={1: 1})
         """
         # Check that other is an AdditiveGenerator for the same graph:
         try:
@@ -3298,7 +3342,7 @@ class AdditiveGenerator (SageObject):
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((4,))])
             sage: k=AdditiveGenerator(X,((7,2),0),{1:1}); k
-            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[[]],xi_top=None),enh_profile=((7, 2), 0),leg_dict={1: 1})
+            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[],xi_top=None),enh_profile=((7, 2), 0),leg_dict={1: 1})
             sage: k.is_in_ambient(((7,2),0))
             True
             sage: k.is_in_ambient(((7,2),1))
@@ -3310,7 +3354,7 @@ class AdditiveGenerator (SageObject):
             sage: k.is_in_ambient(((3,),0))
             False
             sage: l=AdditiveGenerator(X,((5,7,4,2),0),{1:1}); l
-            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[[]],xi_top=None),enh_profile=((5, 7, 4, 2), 0),leg_dict={1: 1})
+            AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[],xi_top=None),enh_profile=((5, 7, 4, 2), 0),leg_dict={1: 1})
             sage: l.is_in_ambient(((7,2),0))
             True
             sage: l.is_in_ambient(((7,2),1))
@@ -3505,18 +3549,18 @@ class ELGTautClass (SageObject):
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((0,0))])
             sage: X.xi
-            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None)...
+            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None)...
             Choosing leg (0, 1) (of order 0), because it only appears on bottom 1 out of 1 times.
-            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),enh_profile=((), 0),leg_dict={2: 1})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),enh_profile=((0,), 0),leg_dict={}))])
+            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),enh_profile=((), 0),leg_dict={2: 1})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),enh_profile=((0,), 0),leg_dict={}))])
             sage: X.xi^2
-            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),enh_profile=((), 0),leg_dict={2: 2})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[[]],xi_top=None),enh_profile=((0,), 0),leg_dict={1: 1}))])
+            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),enh_profile=((), 0),leg_dict={2: 2})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),enh_profile=((0,), 0),leg_dict={1: 1}))])
             sage: (X.xi^2).evaluate(quiet=True)
             0
 
             sage: X=GeneralisedStratum([Signature((1,1,1,1,-6))])
             sage: x=X.cnb(((0,),0),((0,),0)); print(x)
             Tautological class on Stratum: (1, 1, 1, 1, -6)
-            with residue conditions: [(0, 4)]
+            with residue conditions: []
             xi_top = None:
             -1 * Psi class 7 with exponent 1 on level 1 *
             Graph ((0,), 0) +
