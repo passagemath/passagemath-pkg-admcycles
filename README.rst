@@ -143,7 +143,7 @@ Mbar_{1,1} by::
     sage: kappaclass(1,1,1).evaluate()
     1/24
 
-You can have a look at the above computation directly in `SageMathCell https://sagecell.sagemath.org/?z=eJxLK8rPVUhMyU2uTM5JLVbIzC3ILypR0OLlyk4sKEhMzkksLtYw1FEAIU291LLEnNLEklQNTQAYbhIb&lang=sage&interacts=eJyLjgUAARUAuQ==`.
+You can have a look at the above computation directly in `SageMathCell https://sagecell.sagemath.org/?z=eJxLK8rPVUhMyU2uTM5JLVbIzC3ILypR0OLlyk4sKEhMzkksLtYw1FEAIU291LLEnNLEklQNTQAYbhIb&lang=sage&interacts=eJyLjgUAARUAuQ==`_.
 
 Here is a more advanced computation::
 
