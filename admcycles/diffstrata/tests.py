@@ -219,3 +219,15 @@ def rGRCtests():
     """
     pass
 
+def leg_test(sig):
+    X=GeneralisedStratum([Signature(sig)])
+    for i,B in enumerate(X.bics):
+        for l in range(2):
+            L = B.level(l)
+            if L.dim() != 1:
+                continue
+            for leg in L.leg_dict:
+                print("BIC: %r, level: %r, leg: %r, xi ev: %r" % 
+                    (i, l, leg, 
+                    X.xi_at_level(l,((i,),0),leg=leg,quiet=True).evaluate(quiet=True))
+                )

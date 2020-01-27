@@ -335,8 +335,6 @@ class GenDegenerationGraph(SageObject):
                 if G is None:
                     # illegal clutch:
                     raise RuntimeError("Illegal clutch, this should not happen anymore!")
-                    # TODO: Check R-GRC before!
-                    continue
                 # Because the degeneration is clutched on bottom, squishing the
                 # top level gives a new divisor (i.e. delta(2))
                 squished_bic = G.delta(2)
