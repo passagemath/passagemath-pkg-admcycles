@@ -13,12 +13,8 @@ admcycles already installed
 - `CoCalc <https://cocalc.com/>`_: A complete computation environment that
   offers a free plan subscription (with limited resources).
 
-.. _installation
-
 Installation
 ------------
-
-.. _prerequisites
 
 Prerequisites
 ^^^^^^^^^^^^^
@@ -29,21 +25,22 @@ are available `here
 <http://doc.sagemath.org/html/en/installation/binary.html>`_ and on the
 SageMath website.
 
-All the command below must be run inside a shell console in which you can
-type commands (the last character of the prompt is usally a ``$``). Inside
-this shell, we assume which the command ``sage`` launches the Sage shell
-(whose prompt is usually ``sage:``).
+All the command below must be run inside a console (the last character of the
+prompt is usally a ``$``). On Windows this is called ``SageMath Shell`` while
+on linux and MacOS this is often referred to as a ``terminal``.
 
-.. _installation with pip
+Inside the console, we assume that the command ``sage`` launches a Sage
+session (whose prompt is usually ``sage:``). To quit the Sage session
+type ``quit`` and press ``Enter``.
 
 Installation with pip (the Python package manager)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 The most convenient way to use admcycles is to add the package to your
-Sage-installation. The exact procedure for this depends on your operating
-system and how you installed Sage, see below. If the installation instructions
-below should fail, see Section :ref:`use without installation` for how to use
-admcycles without installation.
+Sage installation. The exact procedure for this depends on your operating
+system and how you installed Sage. If the pip installation fails, see
+the sections `Manual installation with pip` or `Use without installation`
+below.
 
 - If you manually installed Sage by downloading it from the website, then run
   in a shell console::
@@ -65,17 +62,12 @@ admcycles without installation.
 
      $ source /usr/share/sagemath/bin/sage-env
 
-If you encounter any problem with one of the above you can try a manual install,
-see :ref:`manual installation with pip`.
-
-.. _manual installation with pip
-
 Manual installation with pip
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The automatic installation with pip (:ref:`installation with pip`) might fail.
-One common reason is the lack of SSL support of the SageMath binaries. In such
-situation you can follow the procedure below that bypass the connection of
+The automatic installation with pip from Section `Installation with pip` might
+fail. One common reason is the lack of SSL support of the SageMath binaries. In
+such situation you can follow the procedure below that bypass the connection of
 ``pip`` to the web.
 
 - Download the admcycles package as a ``tar.gz``-file or ``.zip`` file either from `PyPI
@@ -95,7 +87,7 @@ Installation of the development version
 
 If you want to install the development version, you need to have the
 versioning software ``git`` installed. The only change in the procedure
-is to replace ``admcycles`` in the commands above by
+is to replace ``admcycles`` in the any of the command above by
 ``git+https://gitlab.com/jo314schmitt/admcycles``.
 
 Upgrade
