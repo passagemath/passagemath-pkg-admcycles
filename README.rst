@@ -5,7 +5,7 @@ admcycles is a `SageMath <https://www.sagemath.org>`_ module to compute with
 the tautological ring of the moduli spaces of complex curves. You can install
 it on top of a SageMath installation on your computer (see the instructions
 below). You can alternatively use one of the online services below that have
-admcycles already installed
+admcycles already installed:
 
 - `SageMathCell <https://sagecell.sagemath.org/>`_: An online service for
   SageMath computations that does not require authentification.
@@ -45,10 +45,10 @@ below.
 - If you manually installed Sage by downloading it from the website, then run
   in a shell console::
 
-      $ sage -pip install admcycles [--user]
+      $ sage -pip install admcycles --user
 
-  Here, the ``--user`` is an optional argument to ``pip`` so that when its
-  provided will install admcycles not inside the Sage folder but in your home
+  Here, the ``--user`` is an optional argument to ``pip`` which, when
+  provided, will install admcycles not inside the Sage folder but in your home
   directory.
 
 - If you have a linux distribution and installed the sagemath package via your
@@ -56,9 +56,9 @@ below.
 
      $ pip install admcycles --user
 
-  The ``pip`` command above might have to be changed for ``pip2`` or ``pip3``
+  The ``pip`` command above might have to be changed to ``pip2`` or ``pip3``
   depending on your system. Also, on Debian/Ubuntu systems, the following step
-  might be necessary before running the above commad::
+  might be necessary before running the above command::
 
      $ source /usr/share/sagemath/bin/sage-env
 
@@ -76,10 +76,10 @@ such situation you can follow the procedure below that bypass the connection of
 
 - Inside a shell console run::
 
-      $ sage -pip install /where/is/the/package.tar.gz [--user]
+      $ sage -pip install /where/is/the/package.tar.gz --user
 
-  Here, the ``--user`` is an optional argument to ``pip`` so that when its
-  provided will install admcycles not inside the Sage folder but in your home
+  Here, the ``--user`` is an optional argument to ``pip`` which, when
+  provided, will install admcycles not inside the Sage folder but in your home
   directory.
 
 Installation of the development version
@@ -106,14 +106,14 @@ To use the package without installing, download the package as a ``.zip`` or
 from `gitlab
 <https://gitlab.com/jo314schmitt/admcycles/-/archive/master/admcycles-master.zip>`_.
 Unpack the ``.zip`` or ``.tar.gz`` file. This creates a folder which should
-contain a ``setup.py`` and a subfolder ``admcycles``. In order to use the
+contain a file ``setup.py``. In order to use the
 module, you need to run Sage from this folder. For example, if the full path of
 this folder is ``/u/You/Downloads/admcycles``, you could do::
 
     $ cd /u/You/Downloads/admcycles
     $ sage
 
-Or directly inside a sage shell::
+Or directly inside a Sage session::
 
     sage: cd /u/You/Downloads/admcycles
 
@@ -124,7 +124,7 @@ and will looks something like
 Example
 -------
 
-To start using admcycles, start a Sage-session (either in the command line, or
+To start using admcycles, start a Sage session (either in the command line, or
 a Jupyter notebook, or inside one of the online services). Then type::
 
     sage: from admcycles import *
