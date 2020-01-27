@@ -121,13 +121,23 @@ def smooth_LG(sig):
 
 def unite_embedded_graphs(X,gen_LGs):
     """
-    Create a (disconnected) EmbeddedLevelGraph from a tuple of EmbeddedLevelGraphs.
+    Create a (disconnected) EmbeddedLevelGraph from a tuple of tuples that generate EmbeddedLevelGraphs.
+
+    (The name is slightly misleading, but of course it does not make sense to actually unite two complete
+    EmbeddedLevelGraphs, as the checks would (and do!) throw errors otherwise! Therefore, this essentially
+    takes the data of a LevelGraph embedded into each connected componenent of a GeneralisedStratum and
+    returns an EmbeddedLevelGraph on the product.)
 
     This should be used on (products) of BICs in generalised strata.
     
     Args:
         X (GeneralisedStratum): enveloping stratum
-        gen_LGs (tuple): tuple of EmbeddedLevelGraphs
+        gen_LGs (tuple): tuple of tuples that generate EmbeddedLevelGraphs.
+            More precisely, each tuple is of the form:
+                * X (GeneralisedStratum): Enveloping stratum (should be the same for all tuples!)
+                * LG (LevelGraph): Underlying LevelGraph
+                * dmp (dict): (partial) dictionary of marked points
+                * dlevels (dict): (partial) dictionary of levels
     
     Returns:
         EmbeddedLevelGraph: The (disconnected) LevelGraph obtained from the input with
@@ -142,36 +152,41 @@ def unite_embedded_graphs(X,gen_LGs):
     newdmp = {}
     newdlevels = {}
     max_leg_number = 0
+    oldX = gen_LGs[0][0]  # for check that all belong to the same stratum:
     for emb_g in gen_LGs:
+        # Unpack tuple:
+        X, LG, dmp, dlevels = emb_g
+        if X != oldX:
+            raise RuntimeError("Can't unite graphs on different Strata! %r" % gen_LGs)
         # the genera are just appended
-        newgenera += emb_g.LG.genera
+        newgenera += LG.genera
         # same for the levels, but while we're at it, we might just as well
         # replace them by their embedding (then newdlevels will be trivial)
         # and these should be consistens for all graphs in the tuple.
         # Thus, newdlevels will be the identity.
-        newlevels += [emb_g.dlevels[l] for l in emb_g.LG.levels]
+        newlevels += [dlevels[l] for l in LG.levels]
         # the legs will have to be renumbered
         leg_dict = {}  # old number -> new number
         legs = 0
-        for i, l in enumerate(flatten(emb_g.LG.legs)):
+        for i, l in enumerate(flatten(LG.legs)):
             newlegnumber = max_leg_number + i + 1
             leg_dict[l] = newlegnumber
             # while we're at it, we add the pole orders:
-            newpoleorders[newlegnumber] = emb_g.LG.poleorders[l]
+            newpoleorders[newlegnumber] = LG.poleorders[l]
             # For the dictionary of marked points (for the embedding), we
             # must distinguish if this is a marked point or a half-edge.
             # Marked points are simply the ones for which we have a key
             # in dmp :-)
             try:
-                newdmp[newlegnumber] = emb_g.dmp[l]
+                newdmp[newlegnumber] = dmp[l]
             except KeyError:
                 pass
             legs += 1
         max_leg_number += legs
         # append (nested) list of legs:
-        newlegs += [[leg_dict[l] for l in comp] for comp in emb_g.LG.legs]
+        newlegs += [[leg_dict[l] for l in comp] for comp in LG.legs]
         # finally, the edges are renumbered accordingly:
-        newedges += [(leg_dict[e[0]], leg_dict[e[1]]) for e in emb_g.LG.edges]
+        newedges += [(leg_dict[e[0]], leg_dict[e[1]]) for e in LG.edges]
     # the levels are already numbered according to the embedding dict
     newdlevels = {l:l for l in newlevels}
     newLG = admcycles.diffstrata.levelgraph.LevelGraph(
@@ -215,6 +230,9 @@ class GeneralisedStratum(SageObject):
         # for i,sig in enumerate(sig_list):
         #     self._res_cond += [[(i,j) for j in sig.pole_ind]]
         self._xi_top = xi_top
+        self.init_more()
+    
+    def init_more(self):
         self._bics = None
         self._smooth_LG = None
         self._all_graphs = None
@@ -310,6 +328,14 @@ class GeneralisedStratum(SageObject):
     @property
     def res_cond(self):
         return self._res_cond
+
+    def update_res_cond(self,rc):
+        self._res_cond += rc
+        # redo initialisation:
+        self.residue_matrix.clear_cache()  # pylint: disable=no-member
+        self.residue_matrix_rank.clear_cache()  # pylint: disable=no-member
+        self.dim.clear_cache()  # pylint: disable=no-member
+        self.init_more()
 
     @property
     def lookup_list(self):
@@ -425,7 +451,7 @@ class GeneralisedStratum(SageObject):
             for i,sig in enumerate(self._sig_list):
                 g = smooth_LG(sig)
                 dmp = {j:(i,j-1) for j in range(1,sig.n+1)}
-                graph_list.append(EmbeddedLevelGraph(self,g,dmp,{0:0}))
+                graph_list.append((self,g,dmp,{0:0}))
             self._smooth_LG = unite_embedded_graphs(self,tuple(graph_list))
         return self._smooth_LG
 
@@ -524,26 +550,19 @@ class GeneralisedStratum(SageObject):
         ## mp_dict maps the points on the BIC to the points of the stratum
         for i, sig in enumerate(self._sig_list):
             mp_dict = {j : (i,j-1) for j in range(1,sig.n+1)}
-            # TODO: Residue conditions!!
-            # Current idea: take all BICs at this point and check for legality
-            # later (i.e. when glueing/clutching)
-            # Ideally, we should impose the conditions at this point, but this 
-            # implies figuring out what extra residue conditions we have on BICs...
+            # We can't build the EmbeddedLevelGraph until we have the data for all
+            # components (otherwise we mess up the legality check, etc.)
+            # So for now, we just store the generating info for each connected component seperately.
             emb_bic_list_cur = []
             for g in admcycles.diffstrata.bic.bic_alt_noiso(sig.sig): # TODO: Adjust for Signature!!
                 level_dict = {g.internal_level_number(0): 0,
                               g.internal_level_number(-1): -1}
-                EG = EmbeddedLevelGraph(self,g,mp_dict,level_dict)
+                EG = (self,g,mp_dict,level_dict)
                 emb_bic_list_cur.append(EG)
-            # isomorphism classes:
-            emb_bic_list_cur = admcycles.diffstrata.bic.isom_rep(emb_bic_list_cur)
             if self._h0 > 1:
                 # we need the smooth component on each level
                 for l in [0,-1]:
-                    emb_bic_list_cur.append(
-                        EmbeddedLevelGraph(self,
-                            smooth_LG(sig),
-                            mp_dict,
+                    emb_bic_list_cur.append((self, smooth_LG(sig), mp_dict,
                             {0 : l},  # one for each level
                         )
                     )
@@ -553,12 +572,16 @@ class GeneralisedStratum(SageObject):
         #       components are on one level!!
         prod_bics = itertools.product(*emb_bic_list)
         for prod_graph in prod_bics:
-            if (any(0 in g.dlevels_inv for g in prod_graph) and
-                any(-1 in g.dlevels_inv for g in prod_graph)
+            # levels are stored in values of the dict in component 3 of each tuple:
+            if (any(0 in g[3].values() for g in prod_graph) and
+                any(-1 in g[3].values() for g in prod_graph)
             ):
+                # NOTE: This actually builds the EmbeddedLevelGraphs!
                 pg = unite_embedded_graphs(self,prod_graph)
                 if pg.is_legal():  # check r-GRC
                     self._bics.append(pg)
+        # isomorphism classes:  (possibly figure out how to check earlier?)
+        self._bics = admcycles.diffstrata.bic.isom_rep(self._bics)
         return self._bics
 
     #### Edge maps:
@@ -2248,6 +2271,7 @@ class EmbeddedLevelGraph(object):
         self.X = X
         self.dmp = dmp
         self.dmp_inv = {value: key for key, value in dmp.items()}
+        self.add_vertices_at_infinity()
         self.dlevels = dlevels
         self.dlevels_inv = {value: key for key, value in dlevels.items()}
         self._top = None
@@ -2303,6 +2327,24 @@ class EmbeddedLevelGraph(object):
         if self._emb_top is None:
             self.split()
         return self._emb_top
+
+    def add_vertices_at_infinity(self):
+        # remove any that might already be there:
+        existing_residues = [v for v in self.LG.underlying_graph.vertices()
+                                    if 'res' in v]
+        for v in existing_residues:
+            self.LG.underlying_graph.delete_vertex(v)
+        # add a vertex for every residue condition:
+        # TODO: remove duplicates?
+        edges = []
+        for i, rc in enumerate(self.X.res_cond):
+            v_name = 'res%r' % i
+            for j,p in enumerate(rc):
+                e_name = 'res%redge%r' % (i,j)
+                v_on_graph = self.LG.vertex(self.dmp_inv[p])
+                g = self.LG.genera[v_on_graph]
+                edges.append(((v_on_graph,g),v_name,e_name))
+        self.LG.underlying_graph.add_edges(edges)
 
     @property
     @cached_method
@@ -2469,6 +2511,16 @@ class EmbeddedLevelGraph(object):
                     curr_orbit.append(LS._leg_dict[l_map[leg]])
                     seen.update([l_map[leg]])
                 LS.leg_orbits.append(list(set(curr_orbit)))  # remove duplicates
+            # for the residue conditions: We add the residue conditions from
+            # the enveloping stratum:
+            # For this, we just extract the conditions that belong to "this level":
+            update_list = []
+            for cond in self.X.res_cond:
+                new_cond = [p for p in cond if p in LS.inv_leg_dict]
+                if new_cond:
+                    update_list.append(new_cond)
+            if update_list:
+                LS.update_res_cond(update_list)
             self._level[l] = LS
         return LS
     
@@ -2691,9 +2743,11 @@ class EmbeddedLevelGraph(object):
         Returns:
             bool: result of R-GRC.
         """
-        excluded_poles_stratum = [p for p in self.X._polelist if self.residue_zero(p)]
-        excluded_poles_graph = tuple(self.dmp_inv[p] for p in excluded_poles_stratum)
-        return self.LG.is_legal(excluded_poles=excluded_poles_graph,quiet=True)
+        # poles are excluded if they are contained in _any_ residue condition of the stratum.
+        # In particular, they are _not_ excluded if they are only restrained by the RT on some component!
+        poles_in_rc_stratum = flatten(self.X.res_cond, max_level=1)
+        poles_in_rc_graph = tuple(self.dmp_inv[p] for p in poles_in_rc_stratum)
+        return self.LG.is_legal(excluded_poles=poles_in_rc_graph, quiet=True)
 
     def is_isomorphic(self,other):
         """

@@ -334,6 +334,7 @@ class GenDegenerationGraph(SageObject):
                 G = clutch(self.X,B.top,Bb,B.clutch_dict,B.emb_top,B.emb_bot)
                 if G is None:
                     # illegal clutch:
+                    raise RuntimeError("Illegal clutch, this should not happen anymore!")
                     # TODO: Check R-GRC before!
                     continue
                 # Because the degeneration is clutched on bottom, squishing the

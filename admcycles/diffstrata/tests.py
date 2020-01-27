@@ -208,3 +208,14 @@ class BananaSuite(GeneralisedStratum):
         """
         pass
 
+def rGRCtests():
+    """
+    EXAMPLES ::
+
+        sage: from admcycles.diffstrata import *
+        sage: X=GeneralisedStratum([Signature((2,2,-2))])
+        sage: assert all(set(X.DG.top_to_bic(i).keys()) == set(range(len(X.bics[i].level(0).bics))) for i in range(len(X.bics)))
+        sage: assert all(set(X.DG.bot_to_bic(i).keys()) == set(range(len(X.bics[i].level(1).bics))) for i in range(len(X.bics)))
+    """
+    pass
+

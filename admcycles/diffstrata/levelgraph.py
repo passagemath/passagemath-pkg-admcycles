@@ -796,6 +796,7 @@ class LevelGraph(SageObject):
         """
         DEPRECATED!!! DO NOT USE!!! LevelGraphs should be static!!!
 
+        This should be used _only_ for intialisation!
 
         Make sure everything is in order, in particular:
         * sortedlevels is fine
@@ -828,6 +829,8 @@ class LevelGraph(SageObject):
         # construct the "underlying graph" (as a sage graph)
         # the edges are labeled by their "real" name,
         # the vertices are of the form (i,g_i)
+        # NOTE: In the case of an EmbeddedLevelGraph, vertices "at infinity" might
+        # be added to this!
         self.underlying_graph = Graph([list(enumerate(self.genera)),
                     [((self.vertex(e[0]),self.genera[self.vertex(e[0])]),
                       (self.vertex(e[1]),self.genera[self.vertex(e[1])]),e)
@@ -863,12 +866,14 @@ class LevelGraph(SageObject):
         """
         return self.extract(G.vertices(),G.edge_labels())
 
-    def stratum_from_level(self,l):
+    def stratum_from_level(self,l,excluded_poles=None):
         """
         Return the LevelStratum at (relative) level l.
 
         Args:
             l (int): relative level number (0,...,codim)
+            excluded_poles (tuple, defaults to None): a list of poles (legs of the graph,
+                that are marked points of the stratum!) to be ignored for r-GRC.
 
         Returns:
             LevelStratum: the LevelStratum, i.e. 
@@ -895,8 +900,7 @@ class LevelGraph(SageObject):
         leg_dict = {}
         # stackiness = self.orbifoldorder() # this can slow things down, maybe remove?
         ee = self.edgesgoingupfromlevel(internal_l)
-        G = self.underlying_graph.subgraph([(i, self.genera[i]) 
-                            for i in self.verticesabove(internal_l)])
+        G = self.underlying_graph.subgraph(self.UG_vertices_above_level(internal_l))
         conn_comp = G.connected_components_subgraphs()
         for i,v in enumerate(vv):
             legs_on_level += [deepcopy(self.legsatvertex(v))]
@@ -906,8 +910,7 @@ class LevelGraph(SageObject):
         # sort poles on level by attached connected component
         for c in conn_comp:
             # if there is a free pole in c, we ignore this component
-            # TODO: Pass down residue conditions!
-            if self._redeemed_by_merom_in_comp(c):
+            if self._redeemed_by_merom_in_comp(c,excluded_poles=excluded_poles):
                 continue
             res_cond_c = []
             for e in ee:
@@ -920,41 +923,59 @@ class LevelGraph(SageObject):
                 res_cond += [res_cond_c]
         return admcycles.diffstrata.levelstratum.LevelStratum(sigs,res_cond,leg_dict)
 
+    def UG_vertices_above_level(self,l):
+        """
+        The vertices above (internal) level l (including possible vertices at infinity).
+
+        Used for checking residue conditions.
+        
+        Args:
+            l (int): internal level number
+        
+        Returns:
+            list: list of vertices of self.underlying_graph
+        """
+        # note that verticesabove checks for >l
+        vertices_above = [(i, self.genera[i]) for i in self.verticesabove(l)]
+        vertices_above += [v for v in self.underlying_graph.vertices() if 'res' in v]
+        return vertices_above
+
+
     #################################################################
     #### Check Residue condition (via inconvenient vertices/edges)
     #################################################################
 
-    @cached_method
-    def connectedcompabovelevel(self,l,adddata=False):
-        """
-        Return the number of connected components of self above level l.
-        Setting adddata=True returns a list [G,ee,ee'] where:
-        * G is a list of the connected components as a list of LevelGraphs
-        * ee is the edges going up from level l
-        * ee' is the edges going by level l (without stopping)
-        """
-        ee = self.edgesgoingupfromlevel(l)
-        # total graph is connected, so if there is only one edge going up,
-        # we are done!
-        if len(ee) == 1:
-            if not adddata:
-                return 1
-            else:
-                return ([self.extract(self.verticesabove(l),self.edgesabove(l))],
-                        ee,self.edgesgoingpastlevel(l))
-        # construct the associated subgraph of underlying_graph
-        G = self.underlying_graph.subgraph([(i,self.genera[i]) 
-                                                for i in self.verticesabove(l)])
-        if not adddata:
-            return G.connected_components_number()
-        else:
-            # reconstruct LevelGraphs from connected components of G:
-            conn_comp = []
-            # note that connected_components gives a list of the vertices of
-            # each connected components
-            for c in G.connected_components_subgraphs():
-                conn_comp += [self.levelGraph_from_subgraph(c)]
-            return (conn_comp,ee,self.edgesgoingpastlevel(l))
+    # @cached_method
+    # def connectedcompabovelevel(self,l,adddata=False):
+    #     """
+    #     Return the number of connected components of self above level l.
+    #     Setting adddata=True returns a list [G,ee,ee'] where:
+    #     * G is a list of the connected components as a list of LevelGraphs
+    #     * ee is the edges going up from level l
+    #     * ee' is the edges going by level l (without stopping)
+    #     """
+    #     ee = self.edgesgoingupfromlevel(l)
+    #     # total graph is connected, so if there is only one edge going up,
+    #     # we are done!
+    #     if len(ee) == 1:
+    #         if not adddata:
+    #             return 1
+    #         else:
+    #             return ([self.extract(self.verticesabove(l),self.edgesabove(l))],
+    #                     ee,self.edgesgoingpastlevel(l))
+    #     # construct the associated subgraph of underlying_graph
+    #     G = self.underlying_graph.subgraph([(i,self.genera[i]) 
+    #                                             for i in self.verticesabove(l)])
+    #     if not adddata:
+    #         return G.connected_components_number()
+    #     else:
+    #         # reconstruct LevelGraphs from connected components of G:
+    #         conn_comp = []
+    #         # note that connected_components gives a list of the vertices of
+    #         # each connected components
+    #         for c in G.connected_components_subgraphs():
+    #             conn_comp += [self.levelGraph_from_subgraph(c)]
+    #         return (conn_comp,ee,self.edgesgoingpastlevel(l))
 
     @cached_method
     def is_inconvenient_vertex(self,v):
@@ -989,6 +1010,8 @@ class LevelGraph(SageObject):
         if excluded_poles is None:
             excluded_poles = []
         for w in G.vertices():
+            if 'res' in w:  # vertex at infinity
+                continue
             for l in self.list_markings(w[0]):
                 if (self.orderatleg(l) < 0) and (not l in excluded_poles):
                     return True
@@ -1010,6 +1033,8 @@ class LevelGraph(SageObject):
         if not self.is_inconvenient_vertex(v):
             return False
         l = self.levelofvertex(v)
+        # in the underlying_graph, vertices are of the form (index in genera, genus):
+        v_graph = (v,self.genera[v])
         # edges not going down from v:
         ee = [e for e in self.edgesatvertex(v) if self.levelofleg(e[0]) >= l
                                                 and self.levelofleg(e[1]) >= l]
@@ -1018,12 +1043,11 @@ class LevelGraph(SageObject):
             return True
         # check if v has two edges into one connected component that don't lie below v,
         # i.e. if v can be redeemed:
-        abovegraph = self.underlying_graph.subgraph([(i,self.genera[i])
-                                                    for i in self.verticesabove(l-1)])
+        abovegraph = self.underlying_graph.subgraph(self.UG_vertices_above_level(l-1))
         cc = self.underlying_graph.subgraph([w
-                for w in abovegraph.connected_component_containing_vertex((v,self.genera[v]))
-                        if self.levelofvertex(w[0]) >= l])
-        cc.delete_vertex((v,self.genera[v]))
+                for w in abovegraph.connected_component_containing_vertex(v_graph)
+                        if 'res' in w or self.levelofvertex(w[0]) >= l])
+        cc.delete_vertex(v_graph)
         conn_comp = cc.connected_components_subgraphs()
         if excluded_poles is None:
             excluded_poles = []
@@ -1031,8 +1055,9 @@ class LevelGraph(SageObject):
                             if (self.orderatleg(l) < 0) and (not l in excluded_poles)])
         for G in conn_comp:
             # edges from v to G:
-            eeG = [e for e in ee if ((self.vertex(e[0]),self.genera[self.vertex(e[0])]) in G.vertices())
-                            or ((self.vertex(e[1]),self.genera[self.vertex(e[1])]) in G.vertices())]
+            # (Careful: cc does not have any edges with v anymore, so we must use abovegraph!)
+            eeG = [e for e in abovegraph.edges() if (e[0] == v_graph and e[1] in G.vertices())
+                                            or (e[1] == v_graph and e[0] in G.vertices())]
             if len(eeG) > 1:
                 # redeemed :-)
                 return False
@@ -1062,13 +1087,13 @@ class LevelGraph(SageObject):
         # above e is still connected after e is removed (e is not a bridge)
         l = self.levelofleg(e[0])
         # note that verticesabove checks for >l
-        abovegraph = self.underlying_graph.subgraph([(i,self.genera[i])
-                                            for i in self.verticesabove(l-1)])
+        abovegraph = self.underlying_graph.subgraph(self.UG_vertices_above_level(l-1))
         # edges are encoded by (self.vertex(e[0]),self.vertex(e[1]),e) in
         # underlying_graph!
         cut = abovegraph.is_cut_edge(((self.vertex(e[0]),self.genera[self.vertex(e[0])]),
                                       (self.vertex(e[1]),self.genera[self.vertex(e[1])]),e))
-        # True = e is a cut-edge, i.e. connected components increase when removing e, i.e. no loop above, i.e. illegal unless also meromorphic
+        # True = e is a cut-edge, i.e. connected components increase when removing e, i.e. no loop above, 
+        #       i.e. illegal unless also meromorphic
         # False = graph has a loop, i.e. not illegal
         if not cut:
             return False
@@ -1098,8 +1123,6 @@ class LevelGraph(SageObject):
 
         Return boolean
         """
-        if not self.edges:
-            return True
         for v in range(len(self.genera)):
             if self.is_illegal_vertex(v,excluded_poles=excluded_poles):
                 if not quiet:
