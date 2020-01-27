@@ -24,10 +24,6 @@ The most convenient way to use admcycles is to add the package to your Sage-inst
 
       $ sage -pip install admcycles  
 
-- Mac users should follow the installation instructions of SageMath such that the program can be started typing ``sage`` in the terminal. Then follow the steps from the section below to download admcycles, obtaining a folder ``/Users/You/Downloads/admcycles`` which contains files like ``setup.py``. Then open a terminal and type::
-
-      $ sage -pip install /Users/You/Downloads/admcycles --user  
-
 - if you have archlinux and installed the sagemath package (via pacman),
   then run::
 
@@ -39,6 +35,13 @@ The most convenient way to use admcycles is to add the package to your Sage-inst
      $ source /usr/share/sagemath/bin/sage-env
      $ pip install admcycles --user
 
+- if you use a Mac or encounter problems with one of the above procedures, you can try a manual install: 
+
+     - Follow the installation instructions of SageMath such that the program can be started typing ``sage`` in a console. 
+     - Download the package as a `tar.gz`-file either from `PyPI <https://pypi.org/project/admcycles/>`_ or from `gitlab <https://gitlab.com/jo314schmitt/admcycles/-/archive/master/admcycles-master.tar.gz>`_.
+     - Open a console and run::
+     
+          $ sage -pip install /where/is/the/package.tar.gz --user     
 
 In all the commands above, the option ``--user`` is optional and makes it so that
 it will install the module into your user space. If you want a system install,
