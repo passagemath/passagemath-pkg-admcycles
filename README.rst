@@ -36,9 +36,8 @@ The most convenient way to use admcycles is to add the package to your Sage-inst
      $ pip install admcycles --user
 
 - if you use a Mac or encounter problems with one of the above procedures, you can try a manual install: 
-
      - Follow the installation instructions of SageMath such that the program can be started typing ``sage`` in a console. 
-     - Download the package as a `tar.gz`-file either from `PyPI <https://pypi.org/project/admcycles/>`_ or from `gitlab <https://gitlab.com/jo314schmitt/admcycles/-/archive/master/admcycles-master.tar.gz>`_.
+     - Download the package as a ``tar.gz``-file either from `PyPI <https://pypi.org/project/admcycles/>`_ or from `gitlab <https://gitlab.com/jo314schmitt/admcycles/-/archive/master/admcycles-master.tar.gz>`_.
      - Open a console and run::
      
           $ sage -pip install /where/is/the/package.tar.gz --user     
@@ -52,8 +51,8 @@ of admcycles and have the versioning software git installed, replace  ``admcycle
 Use without installation
 ------------------------
 
-To use the package without installing, download the package as a `zip`-file either from `PyPI <https://pypi.org/project/admcycles/>`_ or from `gitlab <https://gitlab.com/jo314schmitt/admcycles/-/archive/master/admcycles-master.zip>`_.
-Unpack the `zip`-file, creating a folder ``admcycles-master``, which should contain files such as ``setup.py``. In the future, when you want to use admcycles, you should run sage from the folder ``admcycles-master``. So if the full path of this folder is ``/u/You/Downloads/admcycles``, you should start the Sage-session below by::
+To use the package without installing, download the package as a ``zip``-file either from `PyPI <https://pypi.org/project/admcycles/>`_ or from `gitlab <https://gitlab.com/jo314schmitt/admcycles/-/archive/master/admcycles-master.zip>`_.
+Unpack the ``zip``-file, creating a folder ``admcycles-master``, which should contain files such as ``setup.py``. In the future, when you want to use admcycles, you should run sage from the folder ``admcycles-master``. So if the full path of this folder is ``/u/You/Downloads/admcycles``, you should start the Sage-session below by::
 
   sage: cd /u/You/Downloads/admcycles
   sage: from admcycles import *
