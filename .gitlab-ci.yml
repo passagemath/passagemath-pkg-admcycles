@@ -7,12 +7,13 @@ test:
     - sage -pip install .
     # coverage
     - sage -coverage --summary admcycles/*py | head -n1
-    # doctests
+    # doctests (code and documentation)
     # NOTE: we do move since sage -t refuses to run doctests if
     # other have write access to the repo
     - export DIR=`pwd`
     - cd
     - sage -t --force-lib --long ${DIR}/admcycles
+    - sage -t --force-lib --long ${DIR}/docs
     # unittests
     - ${DIR}/tests/run_tests.sh
     # build documentation
