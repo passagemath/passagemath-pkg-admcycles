@@ -1171,13 +1171,24 @@ class StableGraph(SageObject):
         r"""
         Stabilize this stable graph.
 
-        (all vertices with genus 0 have at least three markings) and returns (dicv,dicl,dich), with
-         * dicv a dictionary sending new vertex numbers to the corresponding old vertex numbers
-         * dicl a dictionary sending new marking names to the label of the last half-edge that they replaced during the stabilization
-           this happens for instance if a g=0 vertex with marking m and half-edge l (belonging to edge (l,l')) is stabilized: l' is replaced by m, so dicl[m]=l'
-         * dich a dictionary sending half-edges that vanished in the stabilization process to the last half-edge that replaced them
-           this happens if a g=0 vertex with two half-edges a,b (whose corresponding half-edges are c,d) is stabilized: we obtain an edge (c,d) and a -> d, b -> d
-        we assume here that a stabilization exists (all connected components have 2g-2+n>0)
+        (all vertices with genus 0 have at least three markings) and returns
+        ``(dicv,dicl,dich)`` where
+
+        - dicv a dictionary sending new vertex numbers to the corresponding old
+          vertex numbers
+
+        - dicl a dictionary sending new marking names to the label of the last
+          half-edge that they replaced during the stabilization this happens
+          for instance if a g=0 vertex with marking m and half-edge l
+          (belonging to edge (l,l')) is stabilized: l' is replaced by m, so
+          dicl[m]=l'
+
+        - dich a dictionary sending half-edges that vanished in the
+          stabilization process to the last half-edge that replaced them this
+          happens if a g=0 vertex with two half-edges a,b (whose corresponding
+          half-edges are c,d) is stabilized: we obtain an edge (c,d) and a ->
+          d, b -> d we assume here that a stabilization exists (all connected
+          components have 2g-2+n>0)
 
         EXAMPLES::
 
@@ -1520,11 +1531,15 @@ class StableGraph(SageObject):
         r"""
         Glues the stable graph ``Gr`` at the vertex ``i`` of this stable graph
 
-        optional arguments: if divGr/dil are given they are supposed to be a dictionary, which will be cleared and updated with the renaming-convention to pass from leg/vertex-names in Gr to leg/vertex-names in the glued graph
-        similarly, divs will be a dictionary assigning vertex numbers in the old self the corresponding number in the new self
-        necessary condition:
-              * every leg of i is also a leg in Gr
-        every leg of Gr that is not a leg of i in self gets a new name
+        optional arguments: if divGr/dil are given they are supposed to be a
+        dictionary, which will be cleared and updated with the
+        renaming-convention to pass from leg/vertex-names in Gr to
+        leg/vertex-names in the glued graph similarly, divs will be a
+        dictionary assigning vertex numbers in the old self the corresponding
+        number in the new self necessary condition:
+
+        - every leg of i is also a leg in Gr
+        - every leg of Gr that is not a leg of i in self gets a new name
         """
         if not self._mutable:
             raise ValueError("the graph is not mutable; use a copy instead")
@@ -1597,12 +1612,17 @@ class StableGraph(SageObject):
         r"""
         Extracts from self a subgraph induced by the list vertices
 
-        if the list outgoing_legs is given, the markings of the subgraph are called 1,2,..,m corresponding to the elements of outgoing_legs
-        in this case, all edges involving outgoing edges should be cut
-        returns a triple (Gamma,dicv,dicl), where
-               * Gamma is the induced subgraph
-               * dicv, dicl are (surjective) dictionaries associating vertex/leg labels in self to the vertex/leg labels in Gamma
-        if rename=False, do not rename any legs when extracting
+        if the list outgoing_legs is given, the markings of the subgraph are
+        called 1,2,..,m corresponding to the elements of outgoing_legs in this
+        case, all edges involving outgoing edges should be cut returns a triple
+        (Gamma,dicv,dicl), where
+
+        - Gamma is the induced subgraph
+
+        - dicv, dicl are (surjective) dictionaries associating vertex/leg
+          labels in self to the vertex/leg labels in Gamma
+
+        if ``rename=False``, do not rename any legs when extracting
 
         EXAMPLES::
 
@@ -1770,9 +1790,12 @@ class StableGraph(SageObject):
         - ``root`` - optional vertex for the root of the spanning tree
 
         OUTPUT: a triple
+
         - list of triples ``(vertex ancestor, sign, edge index)`` where the
           triple at position ``i`` correspond to vertex ``i``.
+
         - the set of indices of extra edges not in the tree
+
         - vertices sorted according to their heights in the tree (first element is the root
           and the end of the list are the leaves). In other words, a topological sort of
           the vertices with respect to the spanning tree.
