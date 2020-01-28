@@ -6,7 +6,9 @@
 admcycles Tutorial
 ******************
 
-To use the module, the first thing you need to do is import it::
+Below we show how to use ``admcycles`` for computations in the tautological ring of the moduli space :math:`\overline{\mathcal{M}}_{g,n}` of stable curves. More detailed explanations are available in the preprint [Delecroix-Schmitt-vanZelm]_.
+
+To use ``admcycles``, the first thing you need to do is import it::
 
     sage: from admcycles import *
 
@@ -394,12 +396,21 @@ against :math:`\lambda_1`, see [Owens-Somerstep]_::
     sage: (t*lambdaclass(1,2,0)).evaluate()
     2/9
 
+Citing ``admcycles``
+====================
+
+If you use ``admcycles`` in your research, consider citing the preprint [Delecroix-Schmitt-vanZelm]_.
+
 References
-----------
+==========
 
 .. [Buryak-Rossi] Alexandr Buryak, Paolo Rossi
    "Quadratic double ramification integrals and the noncommutative KdV hierarchy"
    `arXiv:1909.11617 [math.AG] <https://arxiv.org/abs/1909.11617>`_
+
+.. [Delecroix-Schmitt-vanZelm] Vincent Delecroix, Johannes Schmitt, Jason van Zelm
+   "admcycles - a {S}age package for calculations in the tautological ring of the moduli space of stable curves"
+   forthcoming
 
 .. [Holmes-Pixton-Schmitt] David Holmes, Aaron Pixton, Johannes Schmitt
    "Multiplicativity of the double ramification cycle"
