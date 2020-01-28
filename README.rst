@@ -72,7 +72,7 @@ such situation you can follow the procedure below that bypass the connection of
 
 - Download the admcycles package as a ``tar.gz``-file or ``.zip`` file either from `PyPI
   <https://pypi.org/project/admcycles/>`_ or from `gitlab
-  <https://gitlab.com/jo314schmitt/admcycles/-/archive/master/admcycles-master.tar.gz>`_.
+  <https://gitlab.com/jo314schmitt/admcycles/-/archive/master/admcycles-master.tar.gz>`__.
 
 - Inside a shell console run::
 
@@ -96,15 +96,13 @@ Upgrade
 If you have already installed admcycles and a new version appears on PyPI, you
 can update your installation by appending the option ``--upgrade`` above.
 
-.. _use without installation
-
 Use without installation
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
 To use the package without installing, download the package as a ``.zip`` or
 ``.tar.gz``-file either from `PyPI <https://pypi.org/project/admcycles/>`_ or
 from `gitlab
-<https://gitlab.com/jo314schmitt/admcycles/-/archive/master/admcycles-master.zip>`_.
+<https://gitlab.com/jo314schmitt/admcycles/-/archive/master/admcycles-master.zip>`__.
 Unpack the ``.zip`` or ``.tar.gz`` file. This creates a folder which should
 contain a file ``setup.py``. In order to use the
 module, you need to run Sage from this folder. For example, if the full path of
@@ -135,7 +133,7 @@ Mbar_{1,1} by::
     sage: kappaclass(1,1,1).evaluate()
     1/24
 
-You can have a look at the above computation directly in `SageMathCell <https://sagecell.sagemath.org/?z=eJxLK8rPVUhMyU2uTM5JLVbIzC3ILypR0OLlyk4sKEhMzkksLtYw1FEAIU291LLEnNLEklQNTQAYbhIb&lang=sage&interacts=eJyLjgUAARUAuQ==>`_.
+You can have a look at the above computation directly in `SageMathCell <https://sagecell.sagemath.org/?z=eJxLK8rPVUhMyU2uTM5JLVbIzC3ILypR0OLlyk4sKEhMzkksLtYw1FEAIU291LLEnNLEklQNTQAYbhIb&lang=sage&interacts=eJyLjgUAARUAuQ==>`__.
 
 Here is a more advanced computation::
 
@@ -180,7 +178,7 @@ the License, or (at your option) any later version. See http://www.gnu.org/licen
 Authors
 -------
 
-- `Aaron Pixton <http://math.mit.edu/~apixton/>`_
-- `Johannes Schmitt <https://people.math.ethz.ch/~schmittj/>`_
+- `Aaron Pixton <http://www-personal.umich.edu/~pixton/>`_
+- `Johannes Schmitt <http://www.math.uni-bonn.de/~schmitt/>`_
 - `Vincent Delecroix <http://www.labri.fr/perso/vdelecro/>`_
 - `Jason van Zelm <https://sites.google.com/view/jasonvanzelm>`_
