@@ -1510,12 +1510,14 @@ class tautclass(object):
 
     If moduli is given, computes expression for the tautological ring of an open subset
     of \Mbar_{g,n}.
+
     Options:
-      * 'st' : all stable curves
-      * 'tl' : treelike curves (all cycles in the stable graph have length 1)
-      * 'ct' : compact type (stable graph is a tree)
-      * 'rt' : rational tails (there exists vertex of genus g)
-      * 'sm' : smooth curves
+
+    - 'st' : all stable curves
+    - 'tl' : treelike curves (all cycles in the stable graph have length 1)
+    - 'ct' : compact type (stable graph is a tree)
+    - 'rt' : rational tails (there exists vertex of genus g)
+    - 'sm' : smooth curves
 
     TESTS::
 
@@ -1727,18 +1729,20 @@ class tautclass(object):
     r"""
     Return whether this class is a known tautological relation (using 
     Pixton's implementation of the generalized Faber-Zagier relations).
-    
+
     If optional argument `moduli` is given, it checks the vanishing on 
     an open subset of \Mbar_{g,n}.
+
     Options:
-      * 'st' : all stable curves
-      * 'tl' : treelike curves (all cycles in the stable graph have length 1)
-      * 'ct' : compact type (stable graph is a tree)
-      * 'rt' : rational tails (there exists vertex of genus g)
-      * 'sm' : smooth curves   
-    
+
+    - 'st' : all stable curves
+    - 'tl' : treelike curves (all cycles in the stable graph have length 1)
+    - 'ct' : compact type (stable graph is a tree)
+    - 'rt' : rational tails (there exists vertex of genus g)
+    - 'sm' : smooth curves   
+ 
     EXAMPLES::
-    
+
       sage: from admcycles import kappaclass, lambdaclass
       sage: diff = kappaclass(1,3,0) - 12*lambdaclass(1,3,0)
       sage: diff.is_zero()
