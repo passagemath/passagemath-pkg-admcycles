@@ -13,3 +13,4 @@ Some examples are available in the :ref:`tutorial`
    tutorial
    DRmodule
    admcyclesmodule
+   stable_graph

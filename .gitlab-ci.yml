@@ -23,12 +23,14 @@ coverage:
 
 test:
   script:
+<<<<<<< .gitlab-ci.yml
     # We cd to HOME since some sage commands refuse to run if others have write
     # access to the current directory. Use ${CI_PROJECT_DIR} to reference the
     # checked out source of admcycles.
     - cd
     # doctests
     - sage -tp --force-lib --long ${CI_PROJECT_DIR}/admcycles
+    - sage -tp --force-lib --long ${CI_PROJECT_DIR}/docs
     # unittests
     - ${CI_PROJECT_DIR}/tests/run_tests.sh
 

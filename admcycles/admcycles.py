@@ -1,4 +1,4 @@
-# -*- Coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 from __future__ import absolute_import, print_function
 from six.moves import range
 
@@ -1309,6 +1309,29 @@ def rightcosetaction(G,H):
 
 #stores list of decstratums, together with methods for scalar multiplication from left and sum
 class tautclass(object):
+  r"""
+  A tautological class on the moduli space \Mbar_{g,n} of stable curves.
+  
+  Internally, it is represented by a list ``terms`` of objects of type 
+  ``decstratum``. In most cases, a ``tautclass`` should be created using
+  functions like ``kappaclass``, ``psiclass`` and 
+  ``StableGraph.boundary_pushforward``, but it is possible to create it 
+  from a list of elements of type ``decstratum``.
+  
+  EXAMPLES::
+  
+    sage: from admcycles.admcycles import *
+    sage: gamma = StableGraph([1,2],[[1,2],[3]],[(2,3)])
+    sage: ds1 = decstratum(gamma, kappa=[[1],[]]); ds1
+    Graph :      [1, 2] [[1, 2], [3]] [(2, 3)]
+    Polynomial : 1*(kappa_1^1 )_0 
+    sage: ds2 = decstratum(gamma, kappa=[[],[1]]); ds2
+    Graph :      [1, 2] [[1, 2], [3]] [(2, 3)]
+    Polynomial : 1*(kappa_1^1 )_1 
+    sage: t = tautclass([ds1, ds2])
+    sage: (t - gamma.to_tautclass() * kappaclass(1,3,1)).is_zero()
+    True
+  """
   def __init__(self, terms):
     self.terms = terms
 
@@ -1332,7 +1355,7 @@ class tautclass(object):
       Graph :      [1] [[1, 2, 3]] []
       Polynomial : 1*psi_2^1
       <BLANKLINE>
-      Graph :      [1, 0] [[1, 4], [5, 3, 2]] [(4, 5)]
+      Graph :       [1, 0] [[1, 4], [2, 3, 5]] [(4, 5)]
       Polynomial : (-1)*
     """
     return sum([tautclass([])]+[c.forgetful_pullback(legs,rename) for c in self.terms])
@@ -1433,7 +1456,26 @@ class tautclass(object):
 
   def coeff_subs(self,dic):
     r"""
-    If coefficients of self are polynomials, it tries to substitute variable assignments given by dic.
+    If coefficients of self are polynomials, it tries to substitute variable assignments 
+    given by dictionary ``dic``. This is done inplace, so the class is changed by this 
+    operation.
+    
+    EXAMPLES::
+    
+      sage: from admcycles import psiclass
+      sage: R.<a1, a2> = PolynomialRing(QQ,2)
+      sage: t = a1 * psiclass(1,2,2) + a2 * psiclass(2,2,2); t
+      Graph :      [2] [[1, 2]] []
+      Polynomial : a1*psi_1^1 
+      <BLANKLINE>
+      Graph :      [2] [[1, 2]] []
+      Polynomial : a2*psi_2^1 
+      sage: t.coeff_subs({a2:1-a1})
+      Graph :      [2] [[1, 2]] []
+      Polynomial : a1*psi_1^1 
+      <BLANKLINE>
+      Graph :      [2] [[1, 2]] []
+      Polynomial : (-a1 + 1)*psi_2^1    
     """
     safetycopy=deepcopy(self)
     try:
@@ -1464,14 +1506,35 @@ class tautclass(object):
 
   def toTautbasis(self,g=None,n=None,r=None,moduli='st'):
     r"""
+    Computes vector expressing the class in a basis of the tautological ring.
+
+    If moduli is given, computes expression for the tautological ring of an open subset
+    of \Mbar_{g,n}.
+
+    Options:
+
+    - 'st' : all stable curves
+    - 'tl' : treelike curves (all cycles in the stable graph have length 1)
+    - 'ct' : compact type (stable graph is a tree)
+    - 'rt' : rational tails (there exists vertex of genus g)
+    - 'sm' : smooth curves
+
     TESTS::
 
-      sage: from admcycles import StableGraph
+      sage: from admcycles import StableGraph, psiclass
       sage: b = StableGraph([1],[[1,2,3]],[(2,3)]).to_tautclass()
       sage: b.toTautbasis()
       (10, -10, -14)
       sage: b.toTautbasis(moduli='ct')
       (0, 0)
+      sage: c = psiclass(1,2,2)**2
+      sage: for mod in ('st', 'tl', 'ct', 'rt', 'sm'):
+      ....:     print(c.toTautbasis(moduli = mod))
+      (0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+      (0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0)
+      (5/6, -1/6, 1/3, 0, 0)
+      (1)
+      ()
     """
     if g is None or n is None or r is None:
       l=self.gnr_list()
@@ -1505,6 +1568,22 @@ class tautclass(object):
   def simplify(self,g=None,n=None,r=None):
     r"""
     Simplifies self by combining terms with same tautological generator, returns self.
+    
+    EXAMPLES::
+    
+      sage: from admcycles import psiclass
+      sage: t = psiclass(1,2,1) + 11*psiclass(1,2,1); t
+      Graph :      [2] [[1]] []
+      Polynomial : 1*psi_1^1 
+      <BLANKLINE>
+      Graph :      [2] [[1]] []
+      Polynomial : 11*psi_1^1 
+      sage: t.simplify()
+      Graph :      [2] [[1]] []
+      Polynomial : 12*psi_1^1    
+      sage: t
+      Graph :      [2] [[1]] []
+      Polynomial : 12*psi_1^1          
     """
     L=self.gnr_list()
     if not L:
@@ -1550,14 +1629,27 @@ class tautclass(object):
   # uses FZ relations to convert self in a sum of the basis tautclasses
   def FZsimplify(self,r=None):
     r"""
-    Returns representation of self as a tautclass formed by a linear combination of the preferred tautological basis.
+    Returns representation of self as a tautclass formed by a linear combination of 
+    the preferred tautological basis.
     If r is given, only take degree r part.
+    
+    EXAMPLES::
+    
+      sage: from admcycles import fundclass, psiclass
+      sage: t = 7*fundclass(0,4) + psiclass(1,0,4) + 3 * psiclass(2,0,4) - psiclass(3,0,4)
+      sage: s = t.FZsimplify(); s
+      Graph :      [0] [[1, 2, 3, 4]] []
+      Polynomial : 3*(kappa_1^1 )_0 
+      <BLANKLINE>
+      Graph :      [0] [[1, 2, 3, 4]] []
+      Polynomial : 7*
+      sage: u = t.FZsimplify(r=0); u
+      Graph :      [0] [[1, 2, 3, 4]] []
+      Polynomial : 7*    
     """
     L=self.gnr_list()
     if not L:
       return deepcopy(self)
-
-
 
     if r!=None:
       # Assume that self is not combination from different g,n
@@ -1581,16 +1673,84 @@ class tautclass(object):
   # computes integral against the fundamental class of the corresponding moduli space
   # will not complain if terms are mixed degree or if some of them do not have the right codimension
   def evaluate(self):
+    r"""
+    Computes integral against the fundamental class of the corresponding moduli space,
+    e.g. the degree of the zero-cycle part of the tautological class.
+    
+    EXAMPLES::
+    
+      sage: from admcycles import kappaclass
+      sage: t = kappaclass(1,1,1)
+      sage: t.evaluate()
+      1/24
+    """
     return sum([t.evaluate() for t in self.terms])
 
-  # returns a list [(g,n,r), ...] of all genera g, number n of markings and degrees r for the terms appearing in self
+  def fund_evaluate(self, g=None, n=None):
+    r"""
+    Computes degree zero part of the class as multiple of the fundamental class.
+    
+    EXAMPLES::
+    
+      sage: from admcycles import psiclass
+      sage: t = psiclass(1,2,1)
+      sage: s = t.forgetful_pushforward([1]); s
+      Graph :      [2] [[]] []
+      Polynomial : 2*
+      sage: s.fund_evaluate()
+      2    
+    """
+    if g is None or n is None:
+      l=self.gnr_list()
+      if len(l) == 0:
+        return 0
+      g=l[0][0]
+      n=l[0][1]
+    
+    return self.toTautvect(g,n,0)[0]  
+
   def gnr_list(self):
+    r"""
+    Returns a list [(g,n,r), ...] of all genera g, number n of markings and degrees r 
+    for the terms appearing in the class.
+    
+    EXAMPLES::
+    
+      sage: from admcycles import psiclass
+      sage: a = psiclass(1,2,3)
+      sage: t = a + a*a
+      sage: t.gnr_list()
+      [(2, 3, 2), (2, 3, 1)]    
+    """
     L=[s for t in self.terms for s in t.gnr_list()]
     return list(set(L))
 
-  # Decides if self is equivalent to zero (also for mixed-degree classes)
-  def is_zero(self):
-    return (False not in [(self.toTautbasis(*gnr)).is_zero() for gnr in self.gnr_list()])
+  def is_zero(self, moduli='st'):
+    r"""
+    Return whether this class is a known tautological relation (using 
+    Pixton's implementation of the generalized Faber-Zagier relations).
+
+    If optional argument `moduli` is given, it checks the vanishing on 
+    an open subset of \Mbar_{g,n}.
+
+    Options:
+
+    - 'st' : all stable curves
+    - 'tl' : treelike curves (all cycles in the stable graph have length 1)
+    - 'ct' : compact type (stable graph is a tree)
+    - 'rt' : rational tails (there exists vertex of genus g)
+    - 'sm' : smooth curves   
+ 
+    EXAMPLES::
+
+      sage: from admcycles import kappaclass, lambdaclass
+      sage: diff = kappaclass(1,3,0) - 12*lambdaclass(1,3,0)
+      sage: diff.is_zero()
+      False
+      sage: diff.is_zero(moduli='sm')
+      True       
+    """
+    return all(self.toTautbasis(*gnr, moduli=moduli).is_zero() for gnr in self.gnr_list())
 
 
 # TODO: storing the data as (unordered) lists is very inefficient!
@@ -3323,12 +3483,12 @@ def Tautvecttobasis(v,g,n,r,moduli='st'):
       res+=v[i]*vecs[i]
   if moduli == 'st':
     return res
-  if moduli == 'ct':
-    W=ct_space(g,n,r)
-    reslen=len(res)
-    veclist=[res[i] * W( vector(QQ,reslen,{i:1})) for i in range(reslen) if not res[i].is_zero()]
-    # this strange form is necessary if entries of v are not in QQ, but polynomials etc.
-    return sum(veclist)
+  else:
+    W = op_subset_space(g,n,r,moduli)
+    if not res:
+      return W.zero()
+    reslen = len(res)
+    return sum(res[i] * W(vector(QQ,reslen,{i:1})) for i in range(reslen) if not res[i].is_zero())
 
 # gives a list whose ith entry is the representation of the ith generator in all_strata(g,r,(1,..,n)) in the preferred basis computed by generating_indices(g,n,r)
 
@@ -4512,10 +4672,13 @@ def kappaclass(a, g=None, n=None):
     Graph :      [3] [[1]] []
     Polynomial : 1*(kappa_2^1 )_0
 
-  When working with fixed g and n for the moduli space \bar M_{g,n} it is possible specify the desired value of the global variables g and n to avoid giving them as an argument each time::
+  When working with fixed g and n for the moduli space \bar M_{g,n},
+  it is possible to specify the desired value of the global variables g 
+  and n using ``reset_g_n`` to avoid giving them as an argument each time::
 
-    sage: g=1;n=2;kappaclass(1) #doctest: +SKIP
-    Graph :      [1] [[1, 2]] []
+    sage: reset_g_n(3,2)
+    sage: kappaclass(1)
+    Graph :      [3] [[1, 2]] []
     Polynomial : 1*(kappa_1^1 )_0
   """
   if g is None:
@@ -4546,16 +4709,28 @@ def psiclass(i,g=None,n=None):
     Graph :      [2] [[1, 2, 3]] []
     Polynomial : 1*psi_2^1
 
-  When working with fixed g and n for the moduli space \bar M_{g,n} it is possible specify the desired value of the global variables g and n to avoid giving them as an argument each time::
+  When working with fixed g and n for the moduli space \bar M_{g,n},
+  it is possible to specify the desired value of the global variables g 
+  and n using ``reset_g_n`` to avoid giving them as an argument each time::
 
-    sage: g=3;n=2;psiclass(1) #doctest: +SKIP
+    sage: reset_g_n(3,2)
+    sage: psiclass(1)
     Graph :      [3] [[1, 2]] []
-    Polynomial : 1*psi_1^1
+    Polynomial : 1*psi_1^1 
+  
+  TESTS::
+  
+    sage: psiclass(3,2,1)
+    Traceback (most recent call last):
+    ...
+    ValueError: Index of marking for psiclass smaller than number of markings
   """
   if g is None:
     g=globals()['g']
   if n is None:
     n=globals()['n']
+  if i > n:
+    raise ValueError('Index of marking for psiclass smaller than number of markings')
   return tautclass([decstratum(trivgraph(g,n), poly=psicl(i,1))])
 
 
@@ -4583,9 +4758,12 @@ def sepbdiv(g1,A,g=None,n=None):
     Graph :      [1, 1] [[1, 3, 4, 6], [2, 5, 7]] [(6, 7)]
     Polynomial : 1*
 
-  When working with fixed g and n for the moduli space \bar M_{g,n} it is possible specify the desired value of the global variables g and n to avoid giving them as an argument each time::
+  When working with fixed g and n for the moduli space \bar M_{g,n},
+  it is possible to specify the desired value of the global variables g 
+  and n using ``reset_g_n`` to avoid giving them as an argument each time::
 
-    sage: g=3;n=3;sepbdiv(1,(2,)) #doctest: +SKIP
+    sage: reset_g_n(3,3)
+    sage: sepbdiv(1,(2,)) 
     Graph :      [1, 2] [[2, 4], [1, 3, 5]] [(4, 5)]
     Polynomial : 1*
   """
@@ -4615,9 +4793,12 @@ def irrbdiv(g=None, n=None):
     Graph :      [1] [[1, 2, 3, 4, 5, 6, 7]] [(6, 7)]
     Polynomial : 1*
 
-  When working with fixed g and n for the moduli space \bar M_{g,n} it is possible specify the desired value of the global variables g and n to avoid giving them as an argument each time::
+  When working with fixed g and n for the moduli space \bar M_{g,n},
+  it is possible to specify the desired value of the global variables g 
+  and n using ``reset_g_n`` to avoid giving them as an argument each time::
 
-    sage: g=3; n=0; irrbdiv() #doctest: +SKIP
+    sage: reset_g_n(3,0)
+    sage: irrbdiv()
     Graph :      [2] [[1, 2]] [(1, 2)]
     Polynomial : 1*
   """
@@ -4767,9 +4948,9 @@ def lambdaclass_old(d,g=None,n=None):
 
   EXAMPLES::
 
-    sage: from admcycles import *
+    sage: from admcycles.admcycles import lambdaclass_old
 
-    sage: lambdaclass(1,2,1)
+    sage: lambdaclass_old(1,2,1)
     Graph :      [2] [[1]] []
     Polynomial : 1/12*(kappa_1^1 )_0
     <BLANKLINE>
@@ -4782,15 +4963,19 @@ def lambdaclass_old(d,g=None,n=None):
     Graph :      [1] [[3, 4, 1]] [(3, 4)]
     Polynomial : 1/24*
 
-  When working with fixed g and n for the moduli space \bar M_{g,n} it is possible specify the desired value of the global variables g and n to avoid giving them as an argument each time::
+  When working with fixed g and n for the moduli space \bar M_{g,n},
+  it is possible to specify the desired value of the global variables g 
+  and n using ``reset_g_n`` to avoid giving them as an argument each time::
 
-    sage: g=1;n=1;lambdaclass(1) #doctest: +SKIP
+    sage: from admcycles import reset_g_n
+    sage: reset_g_n(1,1)
+    sage: lambdaclass_old(1) 
     Graph :      [1] [[1]] []
     Polynomial : 1/12*(kappa_1^1 )_0
-
+    <BLANKLINE>
     Graph :      [1] [[1]] []
     Polynomial : (-1/12)*psi_1^1
-
+    <BLANKLINE>
     Graph :      [0] [[3, 4, 1]] [(3, 4)]
     Polynomial : 1/24*
 
@@ -4822,7 +5007,7 @@ def lambdaclass_old(d,g=None,n=None):
 
 # returns lambda-class lambda_d on \bar M_{g,n}
 #  r"""Returns lambda-class lambda_d on \\bar M_{g,n}"""
-def lambdaclass(d, g=None, n=None):
+def lambdaclass(d, g=None, n=None, pull=True):
   r"""
   Returns the tautological class lambda_d on \bar M_{g,n} defined as the d-th Chern class
 
@@ -4838,37 +5023,45 @@ def lambdaclass(d, g=None, n=None):
     Genus g of curves in \bar M_{g,n}.
   n : integer
     Number of markings n of curves in \bar M_{g,n}.
+  pull : boolean, default = True
+    Whether lambda_d on \bar M_{g,n} is computed as pullback from \bar M_{g}
 
   EXAMPLES::
 
     sage: from admcycles import *
 
-    sage: lambdaclass(1,2,1)
-    Graph :      [2] [[1]] []
+    sage: lambdaclass(1,2,0)
+    Graph :      [2] [[]] []
     Polynomial : 1/12*(kappa_1^1 )_0
     <BLANKLINE>
-    Graph :      [2] [[1]] []
-    Polynomial : (-1/12)*psi_1^1
+    Graph :      [1, 1] [[2], [3]] [(2, 3)]
+    Polynomial : 1/24*
     <BLANKLINE>
-    Graph :      [1, 1] [[3], [1, 4]] [(3, 4)]
-    Polynomial : 1/12*
-    <BLANKLINE>
-    Graph :      [1] [[3, 4, 1]] [(3, 4)]
+    Graph :      [1] [[2, 3]] [(2, 3)]
     Polynomial : 1/24*
 
-  When working with fixed g and n for the moduli space \bar M_{g,n} it is
-  possible specify the desired value of the global variables g and n to avoid
-  giving them as an argument each time::
+  When working with fixed g and n for the moduli space \bar M_{g,n},
+  it is possible to specify the desired value of the global variables g 
+  and n using ``reset_g_n`` to avoid giving them as an argument each time::
 
-    sage: g=1;n=1;lambdaclass(1) #doctest: +SKIP
+    sage: reset_g_n(1,1)
+    sage: lambdaclass(1) 
     Graph :      [1] [[1]] []
     Polynomial : 1/12*(kappa_1^1 )_0
-
+    <BLANKLINE>
     Graph :      [1] [[1]] []
     Polynomial : (-1/12)*psi_1^1
-
+    <BLANKLINE>
     Graph :      [0] [[3, 4, 1]] [(3, 4)]
     Polynomial : 1/24*
+
+  TESTS::
+
+    sage: from admcycles import lambdaclass
+    sage: inputs = [(0,0,4), (1,1,3), (1,2,1), (2,2,1), (3,2,1), (-1,2,1), (2,3,2)]
+    sage: for d,g,n in inputs:
+    ....:     assert (lambdaclass(d, g, n)-lambdaclass(d, g, n, pull=False)).is_zero()
+
   """
   if g==None:
     g=globals()['g']
@@ -4877,6 +5070,15 @@ def lambdaclass(d, g=None, n=None):
 
   if d > g or d < 0:
     return tautclass([])
+
+  if n > 0 and pull:
+    if g == 0:
+      return fundclass(g,n)  # Note: previous check on d forces d == 0 in this case
+    if g == 1:
+      newmarks = list(range(2, n+1))
+      return lambdaclass(d, 1, 1, pull=False).forgetful_pullback(newmarks)
+    newmarks = list(range(1, n+1))
+    return lambdaclass(d, g, 0, pull=False).forgetful_pullback(newmarks)
 
   def chcl(m):
     return hodge_chern_char(g,n,m)
@@ -5117,19 +5319,39 @@ def lambdaintnumcheck(g):
   return intnum==result
 
 @cached_function
-def ct_space(g,n,r):
+def op_subset_space(g,n,r,moduli):
   r"""
   Returns a vector space W over QQ which is the quotient W = V / U, where
   V = space of vectors representing classes in R^r(\Mbar_{g,n}) in a basis
-  U = subspace of vectors representing classes supported outside the compact-type locus M^{ct}_{g,n}
+  U = subspace of vectors representing classes supported outside the open subset
+  of \Mbar_{g,n} specified by moduli (= 'sm', 'rt', 'ct' or 'tl')
   Thus for v in V, the vector W(v) is the representation of the class represented by v
-  in a basis of R^r(M^{ct}_{g,n}).
+  in a basis of R^r(M^{moduli}_{g,n}).
   """
-  Msm=[]
-  for t in tautgens(g,n,r):
-    if t.terms[0].gamma.num_edges() - t.terms[0].gamma.num_verts() + 1 != 0:
-      # t is supported on a graph outside the compact type locus (not a tree)
+  L = tautgens(g,n,r)
+  Msm=[(0*L[0]).toTautbasis(g,n,r)] #start with zero vector to get dimensions right later
+
+  if moduli == 'st':
+    def modtest(gr):
+      return False
+  if moduli == 'sm':
+    def modtest(gr):
+      return gr.num_edges() != 0
+  if moduli == 'rt':
+    def modtest(gr):
+      return g not in gr.genera(copy = False)
+  if moduli == 'ct':
+    def modtest(gr):
+      return gr.num_edges() - gr.num_verts() + 1 != 0
+  if moduli == 'tl':
+    def modtest(gr):
+      return gr.num_edges() - gr.num_loops() - gr.num_verts() + 1 != 0
+
+  for t in L:
+    if modtest(t.terms[0].gamma):
+      # t is supported on a graph outside the locus specified by moduli
       Msm.append(t.toTautbasis())
+
   MsmM=matrix(QQ,Msm)
   U=MsmM.row_space()
   W=U.ambient_vector_space()/U

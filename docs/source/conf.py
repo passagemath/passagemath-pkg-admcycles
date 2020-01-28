@@ -164,3 +164,5 @@ texinfo_documents = [
 
 
 # -- Extension configuration -------------------------------------------------
+
+default_role = 'math'
