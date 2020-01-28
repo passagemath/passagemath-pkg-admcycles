@@ -221,13 +221,19 @@ def rGRCtests():
 
 def leg_test(sig):
     X=GeneralisedStratum([Signature(sig)])
-    for i,B in enumerate(X.bics):
-        for l in range(2):
-            L = B.level(l)
-            if L.dim() != 1:
-                continue
-            for leg in L.leg_dict:
-                print("BIC: %r, level: %r, leg: %r, xi ev: %r" % 
-                    (i, l, leg, 
-                    X.xi_at_level(l,((i,),0),leg=leg,quiet=True).evaluate(quiet=True))
-                )
+    d = X.dim() - 1  # codim
+    for p in X.lookup_list[d]:
+        components = X.lookup(p)
+        for i, B in enumerate(components):
+            enh_profile = (p,i)
+            print("Graph %r: xi evaluated: %r" % (enh_profile,
+                    (X.xi_with_leg(quiet=True)*X.taut_from_graph(p,i).evaluate(quiet=True))))
+            for l in range(d):
+                L = B.level(l)
+                if L.dim() != 1:
+                    continue
+                for leg in L.leg_dict:
+                    print("level: %r, leg: %r, xi ev: %r" % 
+                        (l, leg, 
+                        X.xi_at_level(l,(p,i),leg=leg,quiet=True).evaluate(quiet=True))
+                    )

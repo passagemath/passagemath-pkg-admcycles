@@ -310,10 +310,11 @@ def bic_emb(sig):
     # convert bics to EmbeddedGraphs:
     if isinstance(sig,tuple):
         sig = Signature(sig)
+    X = admcycles.diffstrata.levelstratum.GeneralisedStratum(sig)
     bics = bic_alt_noiso(sig)
     dlevels = {0: 0, -1: -1}
     dmp = {i+1:(0,i) for i in range(sig.n)}
-    bics_emb = [admcycles.diffstrata.levelstratum.EmbeddedLevelGraph(g,dmp,dlevels) for g in bics]
+    bics_emb = [admcycles.diffstrata.levelstratum.EmbeddedLevelGraph(X,g,dmp,dlevels) for g in bics]
     return isom_rep(bics_emb)
 
 def _merge_dicts(x,y):
