@@ -257,11 +257,11 @@ Special cycle classes
 Double ramification cycles
 --------------------------
 
-Double ramification cycles are computed by the function ``DR_cycle(g,A)``::
+Double ramification cycles are computed by the function ``DR_cycle(g,A)``. Below we verify a multiplicativity relation between DR-cycles from the paper [Holmes-Pixton-Schmitt]_::
 
     sage: A = vector((2,4,-6)); B = vector((-3,-1,4))
     sage: diff = DR_cycle(1,A)*DR_cycle(1,B)-DR_cycle(1,A)*DR_cycle(1,A+B)
-    sage: diff.is_zero(moduli='tl') # vanishes by paper [Holmes-Pixton-Schmitt]
+    sage: diff.is_zero(moduli='tl') # vanishing on treelike locus
     True
     sage: diff.is_zero(moduli='st') # does not vanish on locus of all stable curves
     False
@@ -398,7 +398,12 @@ References
 ----------
 
 .. [Buryak-Rossi] Alexandr Buryak, Paolo Rossi
-   "TTILE" DATE JOURNAL
+   "Quadratic double ramification integrals and the noncommutative KdV hierarchy"
+   `arXiv:1909.11617 [math.AG] <https://arxiv.org/abs/1909.11617>`_
+
+.. [Holmes-Pixton-Schmitt] David Holmes, Aaron Pixton, Johannes Schmitt
+   "Multiplicativity of the double ramification cycle"
+   `Documenta Mathematica, 24. (2019) <https://www.elibm.org/article/10011958>`_
 
 .. [Owens-Somerstep] Bryson Owens, Seamus Somerstep
    "Boundary Expression for Chern Classes of the Hodge Bundle on Spaces of Cyclic Covers"
