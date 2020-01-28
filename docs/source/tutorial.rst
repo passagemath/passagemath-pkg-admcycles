@@ -389,9 +389,10 @@ Computing the Hurwitz-Hodge integral :math:`\int_{\overline{B}_{2,2,0}} \lambda_
 Computing Hurwitz-Hodge integral of cyclic triple covers of genus 0 curves
 against :math:`\lambda_1`, see [Owens-Somerstep]_::
 
-    sage: G = PermutationGroup([(1,2,3)]); list(G)
-    [(), (1,2,3), (1,3,2)]
-    sage: H = HurData(G,[G[1],G[1],G[2],G[2]]) #n=2, m=2
+    sage: G = PermutationGroup([(1,2,3)])
+    sage: g1 = G('(1,2,3)')
+    sage: g2 = G('(1,3,2)')
+    sage: H = HurData(G,[g1, g1, g2, g2]) #n=2, m=2
     sage: t = Hidentify(2,H,markings=[])
     sage: (t*lambdaclass(1,2,0)).evaluate()
     2/9
