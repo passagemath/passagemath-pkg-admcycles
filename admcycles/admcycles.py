@@ -2357,7 +2357,7 @@ class decstratum(object):
     g = self.gamma.g()
     n = self.gamma.n()
     e = self.gamma.num_edges()
-    L = (g, n, e + self.poly.deg(i)) for i in range(len(self.poly.monom))
+    L = ((g, n, e + self.poly.deg(i)) for i in range(len(self.poly.monom)))
     return list(set(L))
 
 #stores list of Hdecstratums, together with methods for scalar multiplication from left and sum
