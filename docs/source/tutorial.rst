@@ -20,9 +20,9 @@ Above, the function ``sepbdiv(g1,A1,g,n)`` returns the class of a boundary divis
     sage: reset_g_n(2,1)
     sage: t2=-1/3*irrbdiv()*lambdaclass(1)
 
-To get explanations about a function such as `irrbdiv`, you can type the name of the function followed by a question mark::
+To get explanations about a function such as ``irrbdiv``, you can type the name of the function followed by a question mark::
 
-    sage: irrbdiv?    
+    sage: irrbdiv?
 
 Tautological classes
 ====================
@@ -62,7 +62,6 @@ Generators are given by a stable graph, decorated with a monomial in :math:`\kap
     Polynomial : 1*(kappa_1^1 )_0
 
 Stable graphs are represented by three lists: 
-
   * a list ``genera`` of the genera :math:`g_i` of the vertices,
   * a list ``legs`` of lists of legs and half-edges at these vertices,
   * a list ``edges`` of pairs ``(h1,h2)`` of half-edges forming an edge.
@@ -132,7 +131,7 @@ The package can compute the generalized Faber-Zagier relations between the gener
     sage: generating_indices(2,0,2) 
     [0, 1]
 
-Then, the function `toTautbasis(g,n,r)` can be used to express a tautological class in this basis::
+Then, the function ``toTautbasis(g,n,r)`` can be used to express a tautological class in this basis::
     
     sage: t3.toTautbasis(2,0,2) 
     (-48, 22)
@@ -288,7 +287,7 @@ An example with this ramification behaviour is the locus of bielliptic curves :m
 marked ramification points :math:`p,q` . The following identifies the class of this locus in terms of the
 generating set ``tautgens(2,2,3)`` of :math:`\mathrm{RH}^6(\overline{\mathcal{M}}_{2,2})`::
 
-    sage: vbeta=Hidentify(2,H,vecout=true) # not tested
+    sage: vbeta=Hidentify(2,H,vecout=true) # not tested # takes a long time
     sage: vector(vbeta) # not tested
 
 If instead we wanted to specify a locus with two points of generator ``G[1]`` and one pair of points with generator ``G[0]``, we would consider::
@@ -306,7 +305,7 @@ We can compare this to a known formula :math:`[\overline{B}_2] = 3/2 \delta_{\te
 
     sage: g=2;n=0
     sage: reset_g_n(g, n)
-    sage: Biell2=3/4*irrbdiv()+ 3*sepbdiv(1,()) # not tested # this is the formula for the bielliptic locus known from the literature
+    sage: Biell2=3/4*irrbdiv()+ 3*sepbdiv(1,()) # not tested 
     sage: Biell2.toTautbasis(2,0,1) # not tested
 
 Example: Hurwitz-Hodge integrals
