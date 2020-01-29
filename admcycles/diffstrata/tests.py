@@ -219,21 +219,39 @@ def rGRCtests():
     """
     pass
 
-def leg_test(sig):
+def leg_test(sig,quiet=False):
+    """
+    Tests on each codimension 1 graphs of the stratum with signature sig:
+    We test on each one-dimensional level if the evaluation of the xi glued in at
+    that level is the same (for every leg!) as the product of the graph with xi on
+    the whole stratum.
+    
+    Args:
+        sig (tuple): Signature of a stratum.
+        quiet (bool, optional): No output. Defaults to False.
+
+    EXAMPLES ::
+
+        sage: from admcycles.diffstrata.tests import leg_test
+        sage: leg_test((6,1,-7),quiet=True)
+        sage: leg_test((3,-1,-2),quiet=True)
+        sage: leg_test((1,1),quiet=True)
+    """
     X=GeneralisedStratum([Signature(sig)])
     d = X.dim() - 1  # codim
     for p in X.lookup_list[d]:
         components = X.lookup(p)
         for i, B in enumerate(components):
             enh_profile = (p,i)
-            print("Graph %r: xi evaluated: %r" % (enh_profile,
-                    (X.xi_with_leg(quiet=True)*X.taut_from_graph(p,i)).evaluate(quiet=True)))
+            global_xi_prod = (X.xi_with_leg(quiet=True)*X.taut_from_graph(p,i)).evaluate(quiet=True)
+            if not quiet:
+                print("Graph %r: xi evaluated: %r" % (enh_profile,global_xi_prod))
             for l in range(d):
                 L = B.level(l)
                 if L.dim() != 1:
                     continue
                 for leg in L.leg_dict:
-                    print("level: %r, leg: %r, xi ev: %r" % 
-                        (l, leg, 
-                        X.xi_at_level(l,(p,i),leg=leg,quiet=True).evaluate(quiet=True))
-                    )
+                    level_xi_prod = X.xi_at_level(l,(p,i),leg=leg,quiet=True).evaluate(quiet=True)
+                    if not quiet:
+                        print("level: %r, leg: %r, xi ev: %r" % (l, leg, level_xi_prod))
+                    assert global_xi_prod == level_xi_prod
