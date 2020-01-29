@@ -227,7 +227,7 @@ def leg_test(sig):
         for i, B in enumerate(components):
             enh_profile = (p,i)
             print("Graph %r: xi evaluated: %r" % (enh_profile,
-                    (X.xi_with_leg(quiet=True)*X.taut_from_graph(p,i).evaluate(quiet=True))))
+                    (X.xi_with_leg(quiet=True)*X.taut_from_graph(p,i)).evaluate(quiet=True)))
             for l in range(d):
                 L = B.level(l)
                 if L.dim() != 1:

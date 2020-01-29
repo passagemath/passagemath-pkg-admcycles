@@ -2041,6 +2041,11 @@ class GeneralisedStratum(SageObject):
             Warning: xi class on disconnected stratum! Strange things may happen...
             Choosing leg (0, 0) (of order 0), because it only appears on bottom 1 out of 2 times.
             ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((1,), 0),leg_dict={1: 1})), (-1/2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((2, 1), 0),leg_dict={}))])
+
+            Using the smooth graph, we get the same result as xi_with_leg (notice the different
+            numbering of the legs, though!)
+
+            
         """
         G = self.lookup_graph(*enh_profile)
         GAG = AdditiveGenerator(self,enh_profile)
@@ -2096,8 +2101,11 @@ class GeneralisedStratum(SageObject):
         # if this is not the last BIC, we are in B^top, otherwise in B^bot:
         if l < len(profile):
             new_bic = self.DG.top_to_bic(profile[l])[bic_index]
-        else:
+        elif l > 0:
             new_bic = self.DG.bot_to_bic(profile[l-1])[bic_index]
+        else:  # this happens only for the empty profile
+            assert len(profile) == 0
+            new_bic = bic_index  # level stratum = stratum
         p = list(profile)
         p.insert(l,new_bic)
         p = tuple(p)
