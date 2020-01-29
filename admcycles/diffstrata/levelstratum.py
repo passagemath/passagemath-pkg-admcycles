@@ -1826,7 +1826,7 @@ class GeneralisedStratum(SageObject):
             -1 * Graph ((0,), 0) +
             -1 * Graph ((1,), 0) +
             -3 * Graph ((2,), 0) +
-            -4 * Graph ((3,), 0) +
+            -2 * Graph ((3,), 0) +
             -1 * Graph ((4,), 0) +
             -1 * Graph ((5,), 0) +
             -3 * Graph ((6,), 0) +
@@ -1912,8 +1912,11 @@ class GeneralisedStratum(SageObject):
             for e in B.LG.edges:
                 prod *= B.LG.prong(e)
             return prod
+        def _m(b):
+            B = self.bics[b]
+            return lcm(B.LG.prong(e) for e in B.LG.edges)
         add_gens = [AdditiveGenerator(self,[(b,),0]) for b in bot_bic_list]
-        self._xi = xi + sum([_prod_prongs(bot_bic_list[i])*AG.as_taut() \
+        self._xi = xi + sum([_m(bot_bic_list[i])*AG.as_taut() \
                                 for i, AG in enumerate(add_gens)])
         # self._xi = xi + sum([QQ(1)/QQ(AG.stack_factor)*AG.as_taut() \
         #                         for i, AG in enumerate(add_gens)])
@@ -2045,7 +2048,10 @@ class GeneralisedStratum(SageObject):
             Using the smooth graph, we get the same result as xi_with_leg (notice the different
             numbering of the legs, though!)
 
-            
+            sage: X=GeneralisedStratum([Signature((3,-1,-2))])
+            sage: assert all(X.xi_at_level(0,((),0),leg=i+1,quiet=True) == X.xi_with_leg(leg=(0,i),quiet=True) for i in range(len(X._sig_list[0].sig)))
+            sage: X=GeneralisedStratum([Signature((6,1,-7))])
+            sage: assert all(X.xi_at_level(0,((),0),leg=i+1,quiet=True) == X.xi_with_leg(leg=(0,i),quiet=True) for i in range(len(X._sig_list[0].sig)))
         """
         G = self.lookup_graph(*enh_profile)
         GAG = AdditiveGenerator(self,enh_profile)
@@ -2058,7 +2064,9 @@ class GeneralisedStratum(SageObject):
         taut_list = []
         for c, AG in l_xi.psi_list:
             if AG.codim == 0:
-                next_taut = (c,self.glue_psi_at_level(AG,enh_profile,l))
+                # sf = QQ(1)/QQ(GAG.stack_factor)
+                sf = 1
+                next_taut = (c*sf,self.glue_psi_at_level(AG,enh_profile,l))
             elif AG.codim == 1:
                 coeff, glued_AG = self.glue_BIC_at_level(AG,enh_profile,l)
                 # hier stacky factors
@@ -2120,7 +2128,7 @@ class GeneralisedStratum(SageObject):
         if len(comp_list) != 1:
             raise RuntimeError("%r is not a unique degeneration of %r! %r" % (p,enh_profile,comp_list))
         i, _stackiness = comp_list[0]
-        stack_factor = 1
+        stack_factor = QQ(AG.stack_factor)
         # stack_factor = QQ(1)/QQ(stackiness)
         return (stack_factor, AdditiveGenerator(self,(p,i)))
 
