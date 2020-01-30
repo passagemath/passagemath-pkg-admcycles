@@ -866,7 +866,7 @@ class GeneralisedStratum(SageObject):
     # This is an element of CH^s(ambient) where s is the cardinality of the intersection of profiles
     # or equivalently in CH^(c+s)(B) where c is the codimension of ambient.
     @cached_method
-    def cnb(self,s_enh_profile,o_enh_profile,amb_enh_profile=None,ec=None):
+    def cnb(self,s_enh_profile,o_enh_profile,amb_enh_profile=None,ec=None,long_leg=0):
         """
         Common Normal bundle of two graphs in an ambient graph.
         
@@ -875,8 +875,11 @@ class GeneralisedStratum(SageObject):
             o_enh_profile (tuple): enhanced profile
             amb_enh_profile (tuple, optional): enhanced profile. Defaults to None.
 
-            For debugging: ec flag to choose error_coeff...
-        
+            For debugging:  * ec flag to choose error_coeff...
+                            * long_leg: number of long leg to choose (Careful! This is 
+                                    really hacky! It just chooses this element from the 
+                                    list with no guarantee that it's long enough!)
+
         Raises:
             RuntimeError: Raised if s_enh_profile or o_enh_profile do not degenerate 
                 from amb_enh_profile.
@@ -944,7 +947,7 @@ class GeneralisedStratum(SageObject):
                 if disconnected_bot or disconnected_top:
                     print("Warning! Degeneration %r has disconnected components!" % (ep,))
                 # TODO: choose some good edge e?
-                e = possible_edges[0]
+                e = possible_edges[long_leg]
                 _psi_top = AdditiveGenerator(self,ep,{e[0]:1})
                 _psi_bot = AdditiveGenerator(self,ep,{e[1]:1})
                 # pull back to min_com:
