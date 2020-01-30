@@ -44,24 +44,52 @@ from copy import deepcopy
 #######################################################################
 #######################################################################
 
-def clutch(X, top, bottom, clutch_dict, emb_dict_top, emb_dict_bot, adddata=False):
+def clutch(X, top, bottom, clutch_dict, emb_dict_top, emb_dict_bot, adddata=False,
+            middle=None, clutch_dict_lower={}, clutch_dict_long={}, emb_dict_mid={}):
     """
     Clutch EmbeddedLevelGraphs top and bottom to get a new EmbeddedLevelGraph.
 
-    This is the inverse procedure to EmbeddedLevelGraph.split().
+    If middle is specified, we do a "double clutching" top - middle - bottom to
+    give a graph in X.
+    NOTE: 
+        * this cannot be split into two steps, as the intermediate graph is
+            not a graph in X!
+        * We include the possibility to clutch points in the top component *past*
+            the middle to the bottom component (long edges!)
+
+    This is the inverse procedure to EmbeddedLevelGraph.split() and .doublesplit().
 
     Note that if top or bottom is None, we return None.
     
     Args:
+        X (GeneralisedStratum): Stratum that the clutched graph will live in
         top (EmbeddedLevelGraph): Top component to be clutched
         bottom (EmbeddedLevelGraph): Bottom component to be clutched
-        clutch_dict (dict): dictionary point on top stratum -> point on bottom stratum
-            giving the clutching.
+        middle (EmbeddedLevelGraph, optional, defaults to None): Middle component to
+            be clutched.
+        clutch_dict (dict): The dictionary giving the clutching information,
+            (i.e. the edges that will be inserted).
+            In the case of a "simple clutch", i.e. top to bottom with no middle,
+            a dictionary:
+                point on top stratum -> point on bottom stratum
+            In the case of a middle graph, i.e. a "double clutching":
+                point on top stratum -> point on middle stratum.
+            In this case, we also need clutch_dict_lower for the other clutching
+            and clutch_dict_long for the long edges.
+        clutch_dict_lower (dict, optional): In the case of a "double clutching", the
+            info for the "lower" clutching, i.e. a dictionary
+                point on middle stratum -> point on bottom stratum
+        clutch_dict_long (dict, optional): In the case of a "double clutching", the
+            info for the "long edges", i.e. a dictionary
+                point on top stratum -> point on bottom stratum
         emb_dict_top (dict): dictionary giving the embedding of the resulting
             EmbeddedLevelGraph, i.e. points on top stratum -> point on
             enveloping stratum.
         emb_dict_bot (dict): dictionary giving the embedding of the resulting
             EmbeddedLevelGraph, i.e. points on bottom stratum -> point on
+            enveloping stratum.
+        emb_dict_mid (dict, optional): dictionary giving the embedding of the 
+            resulting EmbeddedLevelGraph, i.e. points on middle stratum -> point on
             enveloping stratum.
         adddata (bool, optional): Return leg dictionary (see below for details).
             Defaults to False.
@@ -93,53 +121,108 @@ def clutch(X, top, bottom, clutch_dict, emb_dict_top, emb_dict_bot, adddata=Fals
 
         sage: all(clutch(X,*B.split()).is_isomorphic(B) for B in X.bics)
         True
+
+        The same works for 3-level graphs and doublesplit:
+
+        sage: X=GeneralisedStratum([Signature((1,1))])
+        sage: assert all(G.is_isomorphic(clutch(**G.doublesplit())) for G in X.all_graphs[2])
+        sage: X=GeneralisedStratum([Signature((2,2,-2))])
+        sage: assert all(G.is_isomorphic(clutch(**G.doublesplit())) for G in X.all_graphs[2])  # long time (4 seconds)
     """
     if top is None or bottom is None:
         return None
     ## Build new EmbeddedLevelGraph:
     ## This is somewhat similar to levelstratum's unite_embedded_graphs
     ## but here the result is embedded into a _different_ stratum!
-    # In case top or bottom are LevelStrata, we replace them by their smooth
+    # In case top, middle or bottom are LevelStrata, we replace them by their smooth
     # component (this is mainly to allow clutch to eat the output of split...)
     if isinstance(top, admcycles.diffstrata.levelstratum.LevelStratum):
         top = top.smooth_LG
     if isinstance(bottom, admcycles.diffstrata.levelstratum.LevelStratum):
         bottom = bottom.smooth_LG
+    if isinstance(middle, admcycles.diffstrata.levelstratum.LevelStratum):
+        # in particular, middle is not None!
+        middle = middle.smooth_LG
     # genera simply get combined
-    newgenera = top.LG.genera + bottom.LG.genera
+    if middle is None:
+        newgenera = top.LG.genera + bottom.LG.genera
+    else:
+        newgenera = top.LG.genera + middle.LG.genera + bottom.LG.genera
     # We renumber the levels consecutively starting at 0.
     top_levels = top.LG.numberoflevels()
     top_level_dict = {top.LG.internal_level_number(l) : -l for l in range(top_levels)}
     newlevels = [top_level_dict[l] for l in top.LG.levels]
+    if middle is None:
+        mid_levels = 0
+        mid_level_dict = {}
+    else:
+        # the levels of the middle component have to be shifted:
+        mid_levels = middle.LG.numberoflevels()
+        mid_level_dict = {middle.LG.internal_level_number(l) : -l - top_levels
+                                for l in range(mid_levels)}
+        newlevels += [mid_level_dict[l] for l in middle.LG.levels]
     bot_levels = bottom.LG.numberoflevels()
-    # The levels of the bottom component have to be shifted.
-    bot_level_dict = {bottom.LG.internal_level_number(l) : -l - top_levels 
+    # The levels of the bottom component have to be shifted by both top and middle:
+    bot_level_dict = {bottom.LG.internal_level_number(l) : -l - top_levels - mid_levels
                                 for l in range(bot_levels)}
     newlevels += [bot_level_dict[l] for l in bottom.LG.levels]
     # TODO: What is a sensible level dictionary?
     # At the moment, we choose the identity.
-    newdlevels = {-l : -l for l in range(top_levels + bot_levels)}
+    newdlevels = {-l : -l for l in range(top_levels + mid_levels + bot_levels)}
     # The legs have to be renumbered in analogy to levelstratum's unite_embedded_graphs:
     newlegs = []
     newedges = []
     newpoleorders = {}
     newdmp = {}  # the new embedding is given by the emb_dicts
-    clutch_edges = []  # the new edges to be added
-    top_leg_number = 0  # the shift for renumbering legs
+    # For adding the new edges, we have to record the new leg numbers and this will
+    # happen at different stages (on each component).
+    # The idea is, for each set of edges, to create a list of the form
+    # [(starting leg 1, starting leg 2,....), (ending leg 1, ending leg 2,...)]
+    # and then zip these lists to create the edges.
+    # The points are currently stored (as points on the respective stratum) in the 
+    # various clutching dictionaries.
+    # We want to move them to lists of the form described above.
+    if middle is None:
+        # If this is a "simple clutch", we only have to add edges between top
+        # and bottom.
+        clutch_edges = []  # the new edges to be added
+    else:
+        # Otherwise, we have to distinguish between:
+        # * edges from top to middle:
+        clutch_edges_tm = []
+        # * edges from middle to bottom:
+        clutch_edges_mb = []
+        # * and edges from top to bottom (going past middle):
+        clutch_edges_tb = []
+    leg_number_shift = 0  # the shift for renumbering legs
     legs = 0  # leg counter
     # we remember the leg dictionary if required:
     if adddata:
         leg_dictionaries = []
-    # We go through the two components, starting with the top:
-    # Note that we also have to choose the appropriate embedding dictionary
-    # as well as the keys (top) and values (bottom) of clutch_dict as the points
-    # that are to be clutched.
-    for emb_g, emb_dict, clutch_points in ((top,emb_dict_top, clutch_dict.keys()), 
-                                            (bottom, emb_dict_bot, clutch_dict.values())):
+    # We now go through the components, starting with the top:
+    #
+    # Note that we also have to choose the appropriate embedding dictionary.
+    # We will also have to record the clutching information, as the points are all 
+    # going to be renamed, so we have to remember who will be clutched.
+    #
+    if middle is None:
+        # in the "simple clutch" case, it makes sense to also pass
+        # the clutch points to each component; these are stored in clutch_dict
+        comp_data = ((top,emb_dict_top,clutch_dict.keys()), 
+                     (bottom, emb_dict_bot, clutch_dict.values()))
+    else:
+        # We have to sort out the clutching in the loop anyway, so we just pass a dummy.
+        comp_data = ((top, emb_dict_top, {}),
+                     (middle, emb_dict_mid, {}),
+                     (bottom, emb_dict_bot, {}))
+    # emb_g: graph to be clutched
+    # emb_dict: dictionary 
+    #   marked points of the enveloping stratum of emb_g -> points of X
+    for emb_g, emb_dict, clutch_points in comp_data:
         leg_dict = {}  # old number -> new number
         for i, l in enumerate(flatten(emb_g.LG.legs)):
             # the point numbers on bottom component are shifted by the top number
-            newlegnumber = top_leg_number + i + 1
+            newlegnumber = leg_number_shift + i + 1
             leg_dict[l] = newlegnumber
             # while we're at it, we add the pole orders:
             newpoleorders[newlegnumber] = emb_g.LG.poleorders[l]
@@ -156,34 +239,88 @@ def clutch(X, top, bottom, clutch_dict, emb_dict_top, emb_dict_bot, adddata=Fals
                 newdmp[newlegnumber] = emb_dict[emb_g.dmp[l]]
             except KeyError:
                 pass
-        top_leg_number = legs
+        leg_number_shift += legs
         # build (nested) list of legs:
         newlegs += [[leg_dict[l] for l in comp] for comp in emb_g.LG.legs]
         # finally, the edges are renumbered accordingly:
         newedges += [(leg_dict[e[0]], leg_dict[e[1]]) for e in emb_g.LG.edges]
-        # because everything was renamed with leg_dict, we need to remember
-        # the edges to clutch:
+        # We now record the clutching information:
         # Note that the points to be clutched are points on the Stratum!
-        clutch_edges.append(tuple(leg_dict[emb_g.dmp_inv[p]] for p in clutch_points))
+        #
+        # Because everything was renamed with leg_dict, we need to *now* remember
+        # the edges to clutch (see discussion above).
+        #
+        # For this, we now have to distinguish if we're working with
+        # two or three components: 
+        # * In the two component case, the points to be clutched are
+        #   the keys (top) and values (bottom) of clutch_dict.
+        #   Said differently: clutch_dict encodes the edges that will be added.
+        if middle is None:
+            # We save "half" of the clutch points in each step, afterwards we just
+            # have to combine these lists to obtain all new edges.
+            clutch_edges.append(tuple(leg_dict[emb_g.dmp_inv[p]] for p in clutch_points))
+        # * In the three component case, 
+        #       * the *keys* of clutch_dict are points of the *top* component
+        #       * the *values* clutch_dict are those points on the *middle* component that
+        #           are clutched to the *top* component
+        #       * the *keys* of clutch_dict_lower are points of the *middle* component
+        #       * the *values* of clutch_dict_lower are points of the *bottom* component that
+        #           are clutched to the *middle* component
+        #       * the *keys* of clutch_dict_long are points of the *top* component
+        #       * the *values* of clutch_dict_long are points of the *bottom* component that
+        #           are clutched to the *top* component (long edges going past the middle)
+        #   Said differently:
+        #       * clutch_dict encodes edges top - middle
+        #       * clutch_dict_lower encodes edges middle - bottom
+        #       * clutch_dict_long encodes edges top - bottom (long edges going past middle)
+        else:
+            # We save the tuple of legs on the current component:
+            if emb_g is top:
+                clutch_edges_tm.append(tuple(
+                    leg_dict[emb_g.dmp_inv[p]] for p in clutch_dict.keys()
+                ))
+                clutch_edges_tb.append(tuple(
+                    leg_dict[emb_g.dmp_inv[p]] for p in clutch_dict_long.keys()
+                ))
+            elif emb_g is middle:
+                clutch_edges_tm.append(tuple(
+                    leg_dict[emb_g.dmp_inv[p]] for p in clutch_dict.values()
+                ))
+                clutch_edges_mb.append(tuple(
+                    leg_dict[emb_g.dmp_inv[p]] for p in clutch_dict_lower.keys()
+                ))
+            else:
+                assert emb_g is bottom
+                clutch_edges_tb.append(tuple(
+                    leg_dict[emb_g.dmp_inv[p]] for p in clutch_dict_long.values()
+                ))
+                clutch_edges_mb.append(tuple(
+                    leg_dict[emb_g.dmp_inv[p]] for p in clutch_dict_lower.values()
+                ))
         # save leg dictionary:
         if adddata:
             leg_dictionaries.append(leg_dict.copy())
     # Now the actual clutching happens, i.e. adding in the extra edges between  
     # the points of clutch_dict:
-    newedges += zip(*clutch_edges)
+    if middle is None:
+        assert len(clutch_edges) == 2
+        newedges += zip(*clutch_edges)
+    else:
+        assert len(clutch_edges_tm) == 2
+        assert len(clutch_edges_tb) == 2
+        assert len(clutch_edges_mb) == 2
+        newedges += zip(*clutch_edges_tm) + zip(*clutch_edges_tb) + zip(*clutch_edges_mb)
 
     LG = admcycles.diffstrata.levelgraph.LevelGraph(
         newgenera, newlegs, newedges, newpoleorders, newlevels
     )
 
-    # TODO: Check for R-GRC first!
-    if not LG.is_legal(quiet=True):
-        # This should not happen if R-GRC is checked!
-        # temporarily remove to not mess up tests ;)
-        # print("Illegal clutch attempted: %r, %r" % (top,bottom))
-        return None
-
     ELG = admcycles.diffstrata.levelstratum.EmbeddedLevelGraph(X, LG, newdmp, newdlevels)
+
+    if not ELG.is_legal():
+        # This should not happen if R-GRC is checked!
+        # print("Illegal clutch attempted: %r, %r" % (top,bottom))
+        raise RuntimeError("Illegal clutch, this should not happen anymore!")
 
     if adddata:
         return ELG, leg_dictionaries
@@ -214,8 +351,10 @@ class GenDegenerationGraph(SageObject):
         self.n = len(self.X.bics)  # possibly generates all bics of X (!)
         self._top_to_bic = [None for _ in range(self.n)]  # initialise on demand
         self._bot_to_bic = [None for _ in range(self.n)]  # initialise on demand
+        self._middle_to_bic = {}  # initialise on demand
         self._top_to_bic_inv = [None for _ in range(self.n)]  # initialise on demand
         self._bot_to_bic_inv = [None for _ in range(self.n)]  # initialise on demand
+        self._middle_to_bic_inv = {}  # initialise on demand
         # Note that while top_to_bic and bot_to_bic aren't injective, their
         # images are disjoint, i.e. we can remove the guys we found for top
         # from the ones we're searching through for bot (and vice versa).
@@ -281,8 +420,7 @@ class GenDegenerationGraph(SageObject):
                 G = clutch(self.X,Bt,B.bot,B.clutch_dict,B.emb_top,B.emb_bot)
                 if G is None:
                     # illegal clutch:
-                    # TODO: Check R-GRC before!
-                    continue
+                    raise RuntimeError("Illegal clutch, this should not happen anymore!")
                 # Because the degeneration is clutched on top, squishing the
                 # bottom level gives a new divisor (i.e. delta(1))
                 squished_bic = G.delta(1)
@@ -360,6 +498,33 @@ class GenDegenerationGraph(SageObject):
                     )
             self._bot_to_bic[i] = bot_to_bic.copy()
         return self._bot_to_bic[i]
+    
+    def middle_to_bic(self,enh_profile):
+        if enh_profile not in self._middle_to_bic:
+            p, i = enh_profile
+            if len(p) != 2:
+                raise RuntimeError("Only 3-level graphs have a well-defined middle! %r" % enh_profile)
+            G = self.X.lookup(p,i)
+            L = G.level(1)  # middle level
+            mid_to_bic = {}
+            # candidates are those BICs that appear as bottom degenerations
+            # of the top level *and* as top degenerations of the bottom level:
+            candidates = set()
+            top_deg = set(self.top_to_bic(p[1]).values())
+            for b in self.bot_to_bic(p[0]).values():
+                if b in top_deg:
+                    candidates.add(b)
+            # We have to clutch all BICs in L to the top level of p[0] and the
+            # bottom level of p[1]:
+            head = self.X.bics[p[0]].top
+            foot = self.X.bics[p[1]].bot
+            for i, B in enumerate(L.bics):
+                pass
+
+            self._middle_to_bic[enh_profile] = mid_to_bic.copy()
+        return self._middle_to_bic[enh_profile]
+
+
     
     def top_to_bic_inv(self,i):
         """

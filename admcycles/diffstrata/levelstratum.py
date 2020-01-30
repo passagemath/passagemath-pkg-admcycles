@@ -2269,6 +2269,7 @@ class EmbeddedLevelGraph(object):
             to the corresponding points of the enveloping stratum.
         automorphisms (list of list of dicts): automorphisms
         codim (int): codimension of LevelGraph in stratum
+        number_of_levels (int): Number of levels of self.
     
     Note that attempting to access any of the attributes top, bot, clutch_dict,
     emb_top or emb_bot will raise a ValueError if self is not a BIC.
@@ -2298,6 +2299,7 @@ class EmbeddedLevelGraph(object):
         self._automorphisms = None
         self._level = {}
         self.codim = self.LG.codim()
+        self.number_of_levels = len(set(self.dlevels.keys()))
 
     def __repr__(self):
         return "EmbeddedLevelGraph(LG=%r,dmp=%r,dlevels=%r)" % (self.LG, self.dmp, self.dlevels)
@@ -2309,7 +2311,7 @@ class EmbeddedLevelGraph(object):
         if not isinstance(other, EmbeddedLevelGraph):
             return False
         return self.LG == other.LG and self.dmp == other.dmp and self.dlevels == other.dlevels
-    
+
     @cached_method
     def is_bic(self):
         return self.LG.is_bic()
@@ -2418,7 +2420,6 @@ class EmbeddedLevelGraph(object):
         else:
             return False
             
-
     def level(self,l):
         """
         The generalised stratum on level l.
@@ -2686,6 +2687,118 @@ class EmbeddedLevelGraph(object):
         newdlevels = {l:-newLG.level_number(l) for l in newLG.levels}
         return EmbeddedLevelGraph(self.X,newLG,newdmp,newdlevels)
 
+    def doublesplit(self):
+        """
+        Splits embedded 3-level graph into top, middle and bottom component, along with
+        all the information required (by clutch) to reconstruct self.
+
+        We return a dictionary so that the result can be fed into clutch (naming of 
+        optional arguments...)
+        
+        This method is mainly intended for testing clutch.
+
+        Raises:
+            ValueError: Raised if self is not a 3-level graph.
+        
+        Returns:
+            dict: A dictionary consisting of:
+                X:                  GeneralisedStratum self.X,
+                top:                LevelStratum level 0 of self, 
+                bottom:             LevelStratum level -2 of self, 
+                middle:             LevelStratum level -1 of self,
+                emb_dict_top:       dict: points of top stratum -> points of X, 
+                emb_dict_bot:       dict: points of bottom stratum -> points of X, 
+                emb_dict_mid:       dict: points of middle stratum -> points of X,
+                clutch_dict:        dict: points of top stratum -> points of middle stratum, 
+                clutch_dict_lower:  dict: points of middle stratum -> points of bottom stratum,
+                clutch_dict_long:   dict: points of top stratum -> points of bottom stratum.
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((2,2,-2))])
+            sage: G=X.lookup_graph((7,2)); G
+            EmbeddedLevelGraph(LG=LevelGraph([1, 0, 1],[[1, 2], [3, 4, 5], [6, 7]],[(2, 5), (4, 7)],{1: -2, 2: 2, 3: 2, 4: 0, 5: -4, 6: 2, 7: -2},[0, -1, -2],True),dmp={1: (0, 2), 3: (0, 0), 6: (0, 1)},dlevels={0: 0, -2: -2, -1: -1})
+            sage: G.doublesplit()
+            {'X': GeneralisedStratum(sig_list=[Signature((2, 2, -2))],res_cond=[],xi_top=None),
+            'bottom': LevelStratum(sig_list=[Signature((2, -2))],res_cond=[],leg_dict={6: (0, 0), 7: (0, 1)},xi_top=None),
+            'clutch_dict': {(0, 1): (0, 2)},
+            'clutch_dict_long': {},
+            'clutch_dict_lower': {(0, 1): (0, 1)},
+            'emb_dict_bot': {(0, 0): (0, 1)},
+            'emb_dict_mid': {(0, 0): (0, 0)},
+            'emb_dict_top': {(0, 0): (0, 2)},
+            'middle': LevelStratum(sig_list=[Signature((2, 0, -4))],res_cond=[],leg_dict={3: (0, 0), 4: (0, 1), 5: (0, 2)},xi_top=None),
+            'top': LevelStratum(sig_list=[Signature((-2, 2))],res_cond=[],leg_dict={1: (0, 0), 2: (0, 1)},xi_top=None)}
+
+        Long edges work:
+
+            sage: X=GeneralisedStratum([Signature((1,1))])
+            sage: G=X.lookup_graph((2,1)); G
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2], [3, 4, 5, 6]],[(2, 5), (1, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, -1, -2],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -2: -2, -1: -1})
+            sage: G.doublesplit()
+            {'X': GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),
+            'bottom': LevelStratum(sig_list=[Signature((1, 1, -2, -2))],res_cond=[[(0, 3)], [(0, 2)]],leg_dict={3: (0, 0), 4: (0, 1), 5: (0, 2), 6: (0, 3)},xi_top=None),
+            'clutch_dict': {},
+            'clutch_dict_long': {(0, 0): (0, 3)},
+            'clutch_dict_lower': {(0, 0): (0, 2)},
+            'emb_dict_bot': {(0, 0): (0, 0), (0, 1): (0, 1)},
+            'emb_dict_mid': {},
+            'emb_dict_top': {},
+            'middle': LevelStratum(sig_list=[Signature((0,))],res_cond=[],leg_dict={2: (0, 0)},xi_top=None),
+            'top': LevelStratum(sig_list=[Signature((0,))],res_cond=[],leg_dict={1: (0, 0)},xi_top=None)}
+        """
+        if not self.number_of_levels == 3:
+            raise ValueError("Error: Not a 3-level graph! %r" % self)
+        X = self.X
+        top = self.level(0)
+        middle = self.level(1)
+        bottom = self.level(2)
+        # To construct the embedding dictionaries, we have to combine self.dmp with the
+        # the leg_dicts of the LevelStrata.
+        # More precisely: (e.g.) emb_top is the composition of the inverse of the leg_dict
+        # of top, i.e. top.stratum_number, and self.dmp
+        # (giving a map from the points of top to the points of the enveloping
+        # stratum of self) and the same for middle and bottom.
+        # We implement this by iterating over the marked points of self on top level,
+        # which are exactly the keys of self.dmp that are on top level.
+        # Note that we make extra sure that we didn't mess up the level numbering by
+        # using the relative level numbering (where the top level is guaranteed to be 0,
+        # the middle is 1 and the bottom level is 2 (positive!)).
+        emb_dict_top = {top.stratum_number(l) : self.dmp[l]
+                            for l in iter(self.dmp)
+                                if self.LG.level_number(self.LG.levelofleg(l)) == 0}
+        emb_dict_mid = {middle.stratum_number(l) : self.dmp[l]
+                            for l in iter(self.dmp)
+                                if self.LG.level_number(self.LG.levelofleg(l)) == 1}
+        emb_dict_bot = {bottom.stratum_number(l) : self.dmp[l]
+                            for l in iter(self.dmp)
+                                if self.LG.level_number(self.LG.levelofleg(l)) == 2}
+        # Because this is a 3-level graph, all edges of self are cut in this process
+        # and this gives us exactly the dictionary we must remember:
+        # Note however, that we have to check if the edge connects top - middle, middle - bottom
+        # or top - bottom.
+        # Note that all these dictionaries map points of GeneralisedStrata to each
+        # other so we must take the corresponding stratum_number!
+        clutch_dict = {}
+        clutch_dict_lower = {}
+        clutch_dict_long = {}
+        # If the edges are not sorted with e[0] above e[1], we complain.
+        for e in self.LG.edges:
+            if self.LG.level_number(self.LG.levelofleg(e[0])) == 0:
+                if self.LG.level_number(self.LG.levelofleg(e[1])) == 1:
+                    clutch_dict[top.stratum_number(e[0])] = middle.stratum_number(e[1])
+                else:
+                    assert self.LG.level_number(self.LG.levelofleg(e[1])) == 2
+                    clutch_dict_long[top.stratum_number(e[0])] = bottom.stratum_number(e[1])
+            else:
+                assert self.LG.level_number(self.LG.levelofleg(e[0])) == 1
+                assert self.LG.level_number(self.LG.levelofleg(e[1])) == 2
+                clutch_dict_lower[middle.stratum_number(e[0])] = bottom.stratum_number(e[1])
+        return {'X': X, 'top': top, 'bottom': bottom, 'middle': middle,
+                'emb_dict_top': emb_dict_top, 'emb_dict_mid': emb_dict_mid, 'emb_dict_bot': emb_dict_bot,
+                'clutch_dict': clutch_dict, 'clutch_dict_lower': clutch_dict_lower, 'clutch_dict_long': clutch_dict_long}
+
     def split(self):
         """
         Splits embedded BIC self into top and bottom component.
@@ -2723,8 +2836,8 @@ class EmbeddedLevelGraph(object):
             raise ValueError(
                     "Error: %s is not a BIC! Cannot be split into Top and Bottom component!"
                     % self)
-        self._top = self.LG.stratum_from_level(0)
-        self._bot = self.LG.stratum_from_level(-1)
+        self._top = self.level(0)
+        self._bot = self.level(1)
         # To construct emb_top and emb_bot, we have to combine self.dmp with the
         # the leg_dicts of top and bot.
         # More precisely: emb_top is the composition of the inverse of the leg_dict
