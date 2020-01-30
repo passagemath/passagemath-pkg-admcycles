@@ -210,6 +210,8 @@ class BananaSuite(GeneralisedStratum):
 
 def rGRCtests():
     """
+    Test the surjectivity of the _to_bic maps.
+
     EXAMPLES ::
 
         sage: from admcycles.diffstrata import *
@@ -218,6 +220,33 @@ def rGRCtests():
         sage: assert all(set(X.DG.bot_to_bic(i).keys()) == set(range(len(X.bics[i].level(1).bics))) for i in range(len(X.bics)))
     """
     pass
+
+def middle_level_degeneration(sig):
+    """
+    Check if gluing in middle bics gives (at least as a set) all length three profiles.
+    
+    Maybe think of some more sophisticated test...
+
+    Args:
+        sig (tuple): Signature tuple.
+
+    EXAMPLES ::
+
+        sage: from admcycles.diffstrata.tests import middle_level_degeneration
+        sage: middle_level_degeneration((1,1))
+        sage: middle_level_degeneration((2,2,-2))
+        sage: middle_level_degeneration((4,))
+        sage: middle_level_degeneration((2,2,2,-6))
+    """
+    X = GeneralisedStratum([Signature(sig)])
+    three_level_graphs = X.enhanced_profiles_of_length(2)
+    four_level_profiles_set = set(X.lookup_list[3])
+    seen = set()
+    for ep in three_level_graphs:
+        p, _i = ep
+        for b in X.DG.middle_to_bic(ep).values():
+            seen.add((p[0],b,p[1]))
+    assert seen == four_level_profiles_set
 
 def leg_test(sig,quiet=False):
     """

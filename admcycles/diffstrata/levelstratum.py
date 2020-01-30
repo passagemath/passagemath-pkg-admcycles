@@ -1641,6 +1641,43 @@ class GeneralisedStratum(SageObject):
             self._lookup[lookup_key] = rep_list
             return rep_list
 
+    def enhanced_profiles_of_length(self,l):
+        """
+        A little helper for generating all enhanced profiles in self of a given length.
+        
+        Args:
+            l (int): length (codim) of profiles to be generated.
+        
+        Returns:
+            tuple: tuple of enhanced profiles
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((4,))])
+            sage: X.enhanced_profiles_of_length(2)
+            (((7, 3), 0),
+            ((5, 4), 0),
+            ((1, 3), 0),
+            ((7, 0), 0),
+            ((5, 6), 0),
+            ((7, 6), 0),
+            ((5, 7), 0),
+            ((7, 4), 0),
+            ((6, 3), 0),
+            ((6, 2), 0),
+            ((5, 0), 0),
+            ((5, 0), 1),
+            ((4, 2), 0),
+            ((5, 1), 0),
+            ((1, 0), 0),
+            ((5, 2), 0),
+            ((7, 2), 0),
+            ((7, 2), 1),
+            ((5, 3), 0))
+        """
+        return tuple((p,i) for p in self.lookup_list[l] for i in range(len(self.lookup(p))))
+
     #########################################################
     #### Checks
     #########################################################
@@ -2134,7 +2171,6 @@ class GeneralisedStratum(SageObject):
         stack_factor = QQ(AG.stack_factor)
         # stack_factor = QQ(1)/QQ(stackiness)
         return (stack_factor, AdditiveGenerator(self,(p,i)))
-
 
     @property
     def c1_E(self):
@@ -2698,7 +2734,7 @@ class EmbeddedLevelGraph(object):
         We return a dictionary so that the result can be fed into clutch (naming of 
         optional arguments...)
         
-        This method is mainly intended for testing clutch.
+        This method is mainly intended for being fed into clutch.
 
         Raises:
             ValueError: Raised if self is not a 3-level graph.

@@ -500,13 +500,46 @@ class GenDegenerationGraph(SageObject):
         return self._bot_to_bic[i]
     
     def middle_to_bic(self,enh_profile):
+        """
+        A dictionary for each 3-level graph mapping (indiced of) BICs of the middle level
+        to (indices of) BICs of the enveloping stratum.
+        
+        Args:
+            enh_profile (tuple): Enhanced profile of a 3-level graph.
+        
+        Raises:
+            RuntimeError: Raised if enh_profile is not a 3-level graph.
+            RuntimeError: Raised if a degeneration of the middle level is isomorphic
+                    (after squishing) to more than one BIC of X.
+            RuntimeError: Raised if no isomorphic BIC of X is found.
+        
+        Returns:
+            dict: dictionary: indices of bics of the middle level -> indices of X.bics
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((4,))])
+            sage: X.DG.middle_to_bic(((7,2),0))
+            {0: 4}
+            sage: X.DG.middle_to_bic(((7,2),1))
+            {0: 4, 1: 6, 2: 4}
+            sage: len(X.lookup((7,4,2)))
+            2
+            sage: len(X.lookup((7,6,2)))
+            1
+        """
         if enh_profile not in self._middle_to_bic:
             p, i = enh_profile
             if len(p) != 2:
                 raise RuntimeError("Only 3-level graphs have a well-defined middle! %r" % enh_profile)
-            G = self.X.lookup(p,i)
-            L = G.level(1)  # middle level
+            # The dictionary we want to create:
             mid_to_bic = {}
+            G = self.X.lookup_graph(p,i)
+            # The easiest thing is to split the graph and reuse all the clutching
+            # info this yields, replacing the middle level by one of its BICs:
+            clutching_info = G.doublesplit()
+            L = clutching_info['middle']
             # candidates are those BICs that appear as bottom degenerations
             # of the top level *and* as top degenerations of the bottom level:
             candidates = set()
@@ -514,17 +547,27 @@ class GenDegenerationGraph(SageObject):
             for b in self.bot_to_bic(p[0]).values():
                 if b in top_deg:
                     candidates.add(b)
-            # We have to clutch all BICs in L to the top level of p[0] and the
-            # bottom level of p[1]:
-            head = self.X.bics[p[0]].top
-            foot = self.X.bics[p[1]].bot
+            # We now clutch in degenerations of the middle level:
             for i, B in enumerate(L.bics):
-                pass
-
+                clutching_info['middle'] = B
+                H = clutch(**clutching_info)
+                # We now apply to delta to find the new BIC.
+                # Note that delta is shifted with regard to the profile numbering.
+                # It also allows us to recover p:
+                assert H.delta(1).is_isomorphic(self.X.bics[p[0]])
+                assert H.delta(3).is_isomorphic(self.X.bics[p[1]])
+                # delta(2) is the one we are interested in:
+                XB = H.delta(2)
+                for b in candidates:
+                    if XB.is_isomorphic(self.X.bics[b]):
+                        # check if more than one is found
+                        if i in mid_to_bic:
+                            raise RuntimeError("BIC %r of %r seems to be isomorphic to several BICs of %r!" % (i,L,self.X))
+                        mid_to_bic[i] = b
+                if i not in mid_to_bic:
+                    raise RuntimeError("BIC %r of %r not found in BICs of %r!" % (i,L,self.X))
             self._middle_to_bic[enh_profile] = mid_to_bic.copy()
         return self._middle_to_bic[enh_profile]
-
-
     
     def top_to_bic_inv(self,i):
         """
@@ -579,6 +622,40 @@ class GenDegenerationGraph(SageObject):
                 except KeyError:
                     self._bot_to_bic_inv[i][im_j] = [j]
         return self._bot_to_bic_inv[i]
+
+    def middle_to_bic_inv(self,enh_profile):
+        """
+        Inverse of middle_to_bic.
+
+        More Precisely: A dictionary assigning indices of X.bics a list of indices of
+        {middle level of enh_profile}.bics. 
+        Note that this can be more than one (if the intersection is not
+        irreducible).
+
+        Args:
+            enh_profile (tuple): enhanced profile of a 3-level graph.
+        
+        Returns:
+            dict: index of X.bics -> list of indices of {middle level of enh_profile}.bics.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((4,))])
+            sage: X.DG.middle_to_bic(((7,2),1))
+            {0: 4, 1: 6, 2: 4}
+            sage: X.DG.middle_to_bic_inv(((7,2),1))
+            {4: [0, 2], 6: [1]}
+        """
+        if enh_profile not in self._middle_to_bic_inv:
+            self._middle_to_bic_inv[enh_profile] = {}
+            d = self.middle_to_bic(enh_profile)  # possibly built here (!)
+            for j, im_j in d.items():
+                try: 
+                    self._middle_to_bic_inv[enh_profile][im_j].append(j)
+                except KeyError:
+                    self._middle_to_bic_inv[enh_profile][im_j] = [j]
+        return self._middle_to_bic_inv[enh_profile]
 
 ############
 ### DEPRECATED!!!!!
