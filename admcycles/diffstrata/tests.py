@@ -283,4 +283,5 @@ def leg_test(sig,quiet=False):
                     level_xi_prod = X.xi_at_level(l,(p,i),leg=leg,quiet=True).evaluate(quiet=True)
                     if not quiet:
                         print("level: %r, leg: %r, xi ev: %r" % (l, leg, level_xi_prod))
-                    assert global_xi_prod == level_xi_prod
+                    if quiet:
+                        assert global_xi_prod == level_xi_prod

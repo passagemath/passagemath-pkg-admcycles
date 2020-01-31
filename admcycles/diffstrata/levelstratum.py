@@ -312,6 +312,19 @@ class GeneralisedStratum(SageObject):
             tot += n
         print("Total graphs: %s" % tot)
 
+    def stratum_point_order(self,p):
+        """
+        The pole order at the stratum point p.
+        
+        Args:
+            p (tuple): Point (i,j) of self.
+        
+        Returns:
+            int: Pole order of p.
+        """
+        i,j = p
+        return self._sig_list[i].sig[j]
+
     @property
     def bics(self):
         """
@@ -1641,6 +1654,190 @@ class GeneralisedStratum(SageObject):
             self._lookup[lookup_key] = rep_list
             return rep_list
 
+    def sub_graph_from_level(self,enh_profile,l,direction='below',split_edges=False):
+        """
+        Extract an EmbeddedLevelGraph from the subgraph of enh_profile that is either 
+        above or below level l.
+
+        This is embedded into the top/bottom component of the bic at profile[l-1]
+
+        Note: For l==0 or l==number_of_levels we just return enh_profile.
+        
+        Args:
+            l (int): (relative) level number.
+            direction (str, optional): 'above' or 'below'. Defaults to 'below'.
+            split_edges (bool, optional. Defaults to False): also return a tuple
+                of the edges split across level l.
+        
+        Returns:
+            EmbeddedLevelGraph: Subgraph of self.
+
+            If split_edges=True: Returns tuple (G,e) where
+                * G is the EmbeddedLevelGraph
+                * e is a tuple of edges of enh_profile that connect legs above level
+                    l with those below (i.e. those edges needed for clutching!)
+        
+        EXAMPLES ::
+
+
+        """
+        G = self.lookup_graph(*enh_profile)
+        if l == 0:
+            if direction == 'below':
+                return G
+            return None
+        if l == G.number_of_levels:
+            if direction == 'above':
+                return G
+            return None
+        profile, _i = enh_profile
+        # The BIC that will give us the level is BIC l-1 in the profile:
+        B = self.bics[profile[l-1]]
+        # We extract the subgraph from the underlying LevelGraph, so we have
+        # to work with the internal level numbering:
+        internal_l = G.LG.internal_level_number(l)
+        # Actually only three things depend on above/below:
+        # * The choice of vertices in the subgraph.
+        # * The choice of level to embed into (top/bottom of B).
+        # * The new level dictionary (as extracting does not change the levels,
+        #   this just consists of the releveant part of G.dlevels)
+        # Note that in the 'below' case we consider levels <= l, while in 'above'
+        # we consider > l (we want to cut level l!)
+        if direction == 'below':
+            new_vertices = [v for v in range(len(G.LG.genera)) 
+                                if G.LG.levelofvertex(v) <= internal_l]
+            # in this case, the level we want to embed into is the bottom of B
+            L = B.bot
+            # the levels <= internal_l survive into dlevels
+            new_dlevels = {k:v for k,v in G.dlevels.items() if k <= internal_l}
+        else:
+            assert direction == 'above'
+            new_vertices = [v for v in range(len(G.LG.genera)) 
+                                if G.LG.levelofvertex(v) > internal_l]
+            # in this case, the level we want to embed into is the top of B
+            L = B.top
+            # the levels >= internal_l survive into dlevels
+            new_dlevels = {k:v for k,v in G.dlevels.items() if k > internal_l}
+        vertex_set = set(new_vertices)
+        new_edges = [e for e in G.LG.edges 
+                        if G.LG.vertex(e[0]) in vertex_set and \
+                            G.LG.vertex(e[1]) in vertex_set]
+        new_LG = G.LG.extract(new_vertices,new_edges)
+        leg_set = set(flatten(new_LG.legs))
+        # Next, we take the part of dmp that we still need:
+        # Note that G.dmp maps legs of G to points of X, but we want is a map
+        # to points of L.
+        # We get this from the following observation:
+        # We have
+        # * L.leg_dict: points of B -> points of L
+        # * B.dmp_inv: points of X -> points of B
+        # Therefore the composition gives the desired map
+        #   points of G -> points of L
+        new_dmp = {k : L.leg_dict[B.dmp_inv[v]]
+                    for k, v in G.dmp.items() if k in leg_set}
+        # The only thing missing is to add the marked points of the edges
+        # that we have cut:
+        # We do this in no particular order, as the clutching information will
+        # have to be retrieved anyways when actually splitting the graph.
+        # Note that != is boolean xor (!)
+        split_edges = [e for e in G.LG.edges 
+                            if (e[0] in leg_set) != (e[1] in leg_set)]
+        split_half_edges = [e[0] if e[0] in leg_set else e[1]
+                                for e in split_edges]
+        # We "fill" these into the unused points of L:
+        unused_points = set(p for p in L.inv_leg_dict if p not in new_dmp.values())
+        while split_half_edges:
+            leg = split_half_edges.pop()
+            for p in unused_points:
+                if L.stratum_point_order(p) == G.LG.poleorders[leg]:
+                    new_dmp[leg] = p
+                    break
+            else:
+                raise RuntimeError("No point for %r on %r" % (leg, L))
+            unused_points.remove(p)
+        # check that all points have been used:
+        assert len(unused_points) == 0
+        legs_in_new_edges = set(flatten(new_edges))
+        marked_points = set(new_dmp.keys())
+        assert legs_in_new_edges.isdisjoint(marked_points)
+        assert leg_set == (legs_in_new_edges | marked_points)
+        sub_graph = EmbeddedLevelGraph(self,new_LG,new_dmp,new_dlevels)
+        if split_edges:
+            return (sub_graph, tuple(split_edges))
+        return sub_graph
+
+    def split_graph_at_level(self,enh_profile,l):
+        """
+        Splits enh_profile self into top and bottom component at level l.
+
+        The top and bottom components are EmbeddedLevelGraphs, embedded into
+        top and bottom of the corresponding BIC (obtained via sub_graph_from_level).
+
+        The result is made so that it can be fed into clutch.
+        
+        Returns:
+            dict: dictionary consising of
+                * X:            GeneralisedStratum self.X
+                * top:          EmbeddedLevelGraph: top component
+                * bottom:       EmbeddedLevelGraph: bottom component
+                * clutch_dict:  clutching dictionary mapping ex-half-edges on 
+                        top to their partners on bottom (both as points in the 
+                        respective strata!)
+                * emb_dict_top: a dictionary embedding top into the stratum of self
+                * emb_dict_bot: a dictionary embedding bot into the stratum of self
+        
+        Note that clutch_dict, emb_top and emb_bot are dictionaries between 
+        points of strata, i.e. after applying dmp to the points!
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((2,2,-2))])
+            sage: X.split_graph_at_level(((11,10,9,6),0),2)
+            {'X': GeneralisedStratum(sig_list=[Signature((2, 2, -2))],res_cond=[],xi_top=None),
+            'bottom': EmbeddedLevelGraph(LG=LevelGraph([0, 0, 0],[[7, 8, 9], [10, 11, 12], [13, 14, 15]],[(7, 12), (11, 14)],{7: 2, 8: -2, 9: -2, 10: 2, 11: 0, 12: -4, 13: 2, 14: -2, 15: -2},[-2, -3, -4],True),dmp={8: (0, 2), 9: (0, 4), 10: (0, 1), 13: (0, 0), 15: (0, 3)},dlevels={-4: -4, -3: -3, -2: -2}),
+            'clutch_dict': {(0, 1): (0, 3), (0, 2): (0, 4), (0, 3): (0, 2)},
+            'emb_dict_bot': {(0, 0): (0, 0), (0, 1): (0, 1)},
+            'emb_dict_top': {(0, 0): (0, 2)},
+            'top': EmbeddedLevelGraph(LG=LevelGraph([0, 0],[[1, 2, 3], [4, 5, 6]],[(3, 6)],{1: -2, 2: 0, 3: 0, 4: 0, 5: 0, 6: -2},[0, -1],True),dmp={1: (0, 0), 2: (0, 1), 4: (0, 3), 5: (0, 2)},dlevels={0: 0, -1: -1})}
+            sage: clutch(**X.split_graph_at_level(((11,10,9,6),0),2))
+            EmbeddedLevelGraph(LG=LevelGraph([0, 0, 0, 0, 0],[[1, 2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12], [13, 14, 15]],[(3, 6), (7, 12), (11, 14), (2, 15), (4, 8), (5, 9)],{1: -2, 2: 0, 3: 0, 4: 0, 5: 0, 6: -2, 7: 2, 8: -2, 9: -2, 10: 2, 11: 0, 12: -4, 13: 2, 14: -2, 15: -2},[0, -1, -2, -3, -4],True),dmp={1: (0, 2), 10: (0, 1), 13: (0, 0)},dlevels={0: 0, -4: -4, -2: -2, -1: -1, -3: -3})
+            sage: clutch(**X.split_graph_at_level(((11,10,9,6),0),2)).is_isomorphic(X.lookup_graph(*((11,10,9,6),0)))
+            True
+            sage: clutch(**X.split_graph_at_level(((11,10,9,6),1),2)).is_isomorphic(X.lookup_graph(*((11,10,9,6),1)))
+            True
+            sage: clutch(**X.split_graph_at_level(((11,10,9,6),1),2)).is_isomorphic(X.lookup_graph(*((11,10,9,6),0)))
+            False
+            sage: clutch(**X.split_graph_at_level(((11,10,9,6),0),2)).is_isomorphic(X.lookup_graph(*((11,10,9,6),1)))
+            False
+            sage: clutch(**X.split_graph_at_level(((11,10,9,6),0),1)).is_isomorphic(X.lookup_graph(*((11,10,9,6),0)))
+            True
+            sage: clutch(**X.split_graph_at_level(((11,10,9,6),0),3)).is_isomorphic(X.lookup_graph(*((11,10,9,6),0)))
+            True
+        """
+        # Split the graph into top and bottom components at level l:
+        top_graph, se_top = self.sub_graph_from_level(enh_profile,l,direction='above',split_edges=True)
+        bot_graph, se_bot = self.sub_graph_from_level(enh_profile,l,direction='below',split_edges=True)
+        assert se_top == se_bot
+        split_edges = se_top
+        # We construct the clutching info by splitting the BIC that corresponds
+        # to level l:
+        p, _i = enh_profile
+        # TODO: edge cases
+        B = self.bics[p[l-1]]
+        clutching_info = B.split()
+        # we simply replace the top and bottom components of B by our graphs:
+        clutching_info['top'] = top_graph
+        clutching_info['bottom'] = bot_graph
+        # the clutch_dict has to be replaced by the split_edges:
+        # Note that these are currently edges of enh_profile, so they need to be
+        # translated to points on the corresponding stratum via the embedding
+        # of top_graph/bot_graph:
+        # WARNING: We use here (once again) implicitly that e[0] is above e[1]!
+        clutching_info['clutch_dict'] = {top_graph.dmp[e[0]] : bot_graph.dmp[e[1]]
+                                            for e in split_edges}
+        return clutching_info
+
     def enhanced_profiles_of_length(self,l):
         """
         A little helper for generating all enhanced profiles in self of a given length.
@@ -2146,30 +2343,58 @@ class GeneralisedStratum(SageObject):
         # get bic index of new profile element:
         profile, _comp = enh_profile
         bic_index = AG.enh_profile[0][0]  # in some level stratum
-        # if this is not the last BIC, we are in B^top, otherwise in B^bot:
-        if l < len(profile):
-            new_bic = self.DG.top_to_bic(profile[l])[bic_index]
-        elif l > 0:
-            new_bic = self.DG.bot_to_bic(profile[l-1])[bic_index]
-        else:  # this happens only for the empty profile
-            assert len(profile) == 0
+        # if this is the first BIC, we are in B^top,
+        # if it is the last BIC, we are in B^bot,
+        # otherwise we are in the middle of the 3-level graph (profile[l-1],profile[l]).
+        #
+        # There is also the "degenerate case" of an empty profile that
+        # we should exclude first:
+        if len(profile) == 0:
+            assert l == 0
             new_bic = bic_index  # level stratum = stratum
+        elif l == 0:
+            new_bic = self.DG.top_to_bic(profile[l])[bic_index]
+        elif l == len(profile):
+            new_bic = self.DG.bot_to_bic(profile[l-1])[bic_index]
+        else:  # we are in the middle of the corresponding 3-level graph:
+            three_level_profile = (profile[l-1],profile[l])
+            # in case this is reducible, we have to find the correct enhanced profile:
+            possible_enhancements = len(self.lookup(three_level_profile))
+            assert possible_enhancements > 0, "No 3-level graph for subprofile %r of %r found!" % (three_level_profile, profile)
+            for i in range(possible_enhancements):
+                if self.is_degeneration(enh_profile,(three_level_profile,i)):
+                    enhancement = i
+                    break
+            else:
+                # No break
+                raise RuntimeError("No 3-level undegeneration in %r of %r!" % (three_level_profile,self))
+            new_bic = self.DG.middle_to_bic((three_level_profile,enhancement))[bic_index]
         p = list(profile)
         p.insert(l,new_bic)
         p = tuple(p)
         # find component:
         comp_list = []
+        assert len(self.lookup(p)) > 0, "Error: Glued into empty profile %r" % p
         for i in range(len(self.lookup(p))):
-            try:
-                undegeneration_maps = self.explicit_leg_maps(enh_profile,(p,i))
-            except UserWarning:
-                continue
-            comp_list.append((i,len(undegeneration_maps)))
+            # try:
+            #     undegeneration_maps = self.explicit_leg_maps(enh_profile,(p,i))
+            # except UserWarning:
+            #     continue
+            # comp_list.append((i,len(undegeneration_maps)))
+            #
+            # In the case of a "middle undegeneration", check that we actually
+            # degenerate from *that* component:
+            if 0 < l and l < len(profile):
+                if self.is_degeneration((p,i),(three_level_profile,enhancement)) and\
+                    self.is_degeneration((p,i), enh_profile):
+                    comp_list.append(i)
+            else:
+                if self.is_degeneration((p,i), enh_profile):
+                    comp_list.append(i)
         if len(comp_list) != 1:
             raise RuntimeError("%r is not a unique degeneration of %r! %r" % (p,enh_profile,comp_list))
-        i, _stackiness = comp_list[0]
+        i = comp_list[0]
         stack_factor = QQ(AG.stack_factor)
-        # stack_factor = QQ(1)/QQ(stackiness)
         return (stack_factor, AdditiveGenerator(self,(p,i)))
 
     @property
@@ -2844,16 +3069,17 @@ class EmbeddedLevelGraph(object):
         
         Raises:
             ValueError: Raised if self is not a BIC.
-        
+
         Returns:
-            tuple: tuple consising of
-                    * LevelStratum: top component
-                    * LevelStratum: bottom component
-                    * clutch_dict: clutching dictionary mapping ex-half-edges on 
+            dict: dictionary consising of
+                * X:            GeneralisedStratum self.X
+                * top:          LevelStratum: top component
+                * bottom:       LevelStratum: bottom component
+                * clutch_dict:  clutching dictionary mapping ex-half-edges on 
                         top to their partners on bottom (both as points in the 
                         respective strata!)
-                    * emb_top: a dictionary embedding top into the stratum of self
-                    * emb_bot: a dictionary embedding bot into the stratum of self
+                * emb_dict_top: a dictionary embedding top into the stratum of self
+                * emb_dict_bot: a dictionary embedding bot into the stratum of self
         
         Note that clutch_dict, emb_top and emb_bot are dictionaries between 
         points of strata, i.e. after applying dmp to the points!
@@ -2865,11 +3091,12 @@ class EmbeddedLevelGraph(object):
             sage: X.bics[0]
             EmbeddedLevelGraph(LG=LevelGraph([1, 1],[[1], [2, 3]],[(1, 3)],{1: 0, 2: 2, 3: -2},[0, -1],True),dmp={2: (0, 0)},dlevels={0: 0, -1: -1})
             sage: X.bics[0].split()
-            (LevelStratum(sig_list=[Signature((0,))],res_cond=[],leg_dict={1: (0, 0)},xi_top=None),
-            LevelStratum(sig_list=[Signature((2, -2))],res_cond=[[(0, 1)]],leg_dict={2: (0, 0), 3: (0, 1)},xi_top=None),
-            {(0, 0): (0, 1)},
-            {},
-            {(0, 0): (0, 0)})
+            {'X': GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[],xi_top=None),
+            'bottom': LevelStratum(sig_list=[Signature((2, -2))],res_cond=[[(0, 1)]],leg_dict={2: (0, 0), 3: (0, 1)},xi_top=None),
+            'clutch_dict': {(0, 0): (0, 1)},
+            'emb_dict_bot': {(0, 0): (0, 0)},
+            'emb_dict_top': {},
+            'top': LevelStratum(sig_list=[Signature((0,))],res_cond=[],leg_dict={1: (0, 0)},xi_top=None)}
         """
         if not self.is_bic:
             raise ValueError(
@@ -2902,7 +3129,9 @@ class EmbeddedLevelGraph(object):
         # other so we must take the corresponding stratum_number!
         self._clutch_dict = {self._top.stratum_number(e[0]) : self._bot.stratum_number(e[1])
                                     for e in self.LG.edges}
-        return (self._top,self._bot,self._clutch_dict,self._emb_top,self._emb_bot)
+        return {'X': self.X, 'top': self._top, 'bottom': self._bot,
+                'clutch_dict': self._clutch_dict, 
+                'emb_dict_top': self._emb_top, 'emb_dict_bot': self._emb_bot}
 
     def is_legal(self):
         """
@@ -3041,7 +3270,9 @@ class EmbeddedLevelGraph(object):
         Note that we require the graph to have no horizontal edges, i.e. the level
         contains no edges!
 
-        TODO: Maybe add future horizontal support?
+        TODO: * Maybe add future horizontal support?
+              * Maybe use relative level number instead? (this seems to give weird behaviour
+                right now...)
         
         Args:
             other (EmbeddedLevelGraph): The embedded graph we are checking for isomorphism.
