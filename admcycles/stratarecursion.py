@@ -1,33 +1,33 @@
 r"""
-Recursive computation of strata of k-differentials follwing [Farkas-Pandharipande; Schmitt]
+Recursive computation of strata of k-differentials
+
+This is following [Farkas-Pandharipande; Schmitt]
 """
 from __future__ import absolute_import, print_function
 from six.moves import range
-from admcycles.admcycles import Tautv_to_tautclass, Tautvb_to_tautclass, Tautvecttobasis, tautgens, psiclass, tautclass, prodtautclass, list_strata, fundclass, lambdaclass
+from admcycles.admcycles import (Tautv_to_tautclass, Tautvb_to_tautclass,
+                                 Tautvecttobasis, tautgens, psiclass,
+                                 tautclass, prodtautclass, list_strata,
+                                 fundclass, lambdaclass)
 from admcycles.stable_graph import StableGraph
 from admcycles.double_ramification_cycle import DR_cycle, DR_cycle_old
 import admcycles.DR as DR
 
 import itertools
-from copy import deepcopy, copy
+from copy import deepcopy
 
 from sage.combinat.subset import Subsets
 from sage.misc.misc import subsets
 from sage.combinat.integer_vector import IntegerVectors
 from sage.combinat.partition import Partitions
-from sage.arith.all import factorial
-from sage.functions.other import floor, ceil
 from sage.misc.misc_c import prod
-from sage.rings.all import PolynomialRing, QQ, ZZ
-from sage.modules.free_module_element import vector
-from sage.rings.polynomial.polynomial_ring import polygen
-from sage.rings.polynomial.multi_polynomial_element import MPolynomial
-from sage.rings.power_series_ring import PowerSeriesRing
+from sage.rings.all import ZZ
 from sage.misc.cachefunc import cached_function
-
 from sage.combinat.words.word import Word
 
-# Given a genus g, an order k and a partition mu of k(2g-2), twistenum returns a list of graphs with twists
+# Given a genus g, an order k and a partition mu of k(2g-2), twistenum
+# returns a list of graphs with twists
+
 # Elements of this list are of the following form
 # [
 #   [g_0, [markings of v_0] ],
@@ -41,6 +41,8 @@ from sage.combinat.words.word import Word
 # genus g0 of central vertex > outlying vertex data
 # ordering of outlying vertices
 # total genus > genus > total edge twist
+
+
 def classes(l):
    """
    INPUT:
@@ -102,11 +104,11 @@ def SetPart(S, s):
    if s == 1:
       return [[S]]
 
-   l = []
+   resu = []
    for T in subsets(S):
       for r in SetPart(S - set(T), s - 1):
-         l.append([set(T)] + r)
-   return l
+         resu.append([set(T)] + r)
+   return resu
 
 
 def twistenum(g, k, mu):
@@ -118,22 +120,19 @@ def twistenum(g, k, mu):
    B=[]
    for i in range(len(mu)):
       if mu[i]<0 or (mu[i] % k != 0):
-         A+=[i]
+         A.append(i)
       else:
-         B+=[i]
+         B.append(i)
    Atot=sum([mu[i] for i in A])
-
 
    for g0 in range(g+1):   #g0 = genus of center vertex
       for totgenlist in Partitions(g-g0).list():  #iterate over possible partitions of the rest of the genera to vertices
-         #print totgenlist
          cl=classes(totgenlist)  #list containing lists of indices with equal total genus
 
          #we can have 1 up to total_genus many edges, distribute the len(c) many possibilities to those
          #each of the len(c) vertices can have 1, ..., total_genus many edges; vector (1,0,2) means
          #1 vertex has 1 edge, no vertex has 2 edges, 2 vertices have 3 edges
          par=[IntegerVectors(len(c), totgenlist[c[0]]) for c in cl]
-         # print (g0,totgenlist,cl,par)
 
          for p in itertools.product(*par):
             gra=[[g0,A]]   #gra contains the information that will eventually be added to lis
@@ -141,7 +140,8 @@ def twistenum(g, k, mu):
             for j in range(len(cl)):
                #p[j] is now an integer vector, encoding edge numbers of vertices c in cl[j] with totgenlist[c[0]] total genus
                for z in range(len(p[j])):
-                  gra+=[ [totgenlist[cl[j][0]]-z, [], z+1, []] for _ in range(p[j][z])]
+                  gra += [[totgenlist[cl[j][0]] - z, [], z + 1, []]
+                          for _ in range(p[j][z])]
                   numed+=p[j][z]*(z+1)
 
             for markings0 in Subsets(B):  #iterate over additional markings sent to v_0
@@ -151,9 +151,9 @@ def twistenum(g, k, mu):
                if not k.divides(Atot+Btot):
                   continue
 
-               Brest=[b for b in B if (not b in markings0)]
+               Brest = [b for b in B if b not in markings0]
 
-               Itotal=floor( (Atot + Btot)/k ) - 2*numed -(2*g0-2)
+               Itotal = (Atot + Btot) // k - 2*numed - (2*g0-2)
 
                #Itotal is the total number of ADDITIONAL twists k that can be distributed to the various edges
                #(all have k as default anyway, so each edge has at least a pole of order 2*k on the central vertex)
@@ -182,7 +182,7 @@ def twistenum(g, k, mu):
 
                         vertcltwistlist+=itertools.product(*inditwist)
 
-                     twist+=[vertcltwistlist]
+                     twist.append(vertcltwistlist)
                   for inde in itertools.product(*twist):
                      #inde is now of the form [ [[a,b], [c], [d,e,f]] , [[g], [h,i]], ...  ]
                      grap=deepcopy(gra)
@@ -199,7 +199,7 @@ def twistenum(g, k, mu):
 
                      for pa in SetPart(set(Brest),len(twicla)-1):
                         mpar=[SetPart(pa[c], len(twicla[c+1])) for c in range(len(twicla)-1)]
-                        if mpar==[] and not Brest==[]:
+                        if not mpar and Brest:
                            continue
                         for part in itertools.product(*mpar):
                            #part is now of the form [ [ set([0,2]), set([1]) ]  , [ set([3]) ] , ...  ]
@@ -210,14 +210,13 @@ def twistenum(g, k, mu):
                               for j in i:
                                  #we are now at the vertex v_count and need to check if the twist-condition is satisfied
                                  graph[count][1]=list(j)
-                                 if not (2*graph[count][0]-2)*k + k*sum([-l+1 for l in graph[count][3]])==sum([mu[l] for l in graph[count][1] ]):
+                                 if (2*graph[count][0]-2)*k + k*sum(-l+1 for l in graph[count][3]) != sum(mu[l] for l in graph[count][1]):
                                     adm=False
                                  count+=1
-                           #print (graph,adm)
                            if adm:
-                              sgraph=((graph[0][0],tuple(sorted((m+1 for m in graph[0][1])))),)
-                              sgraph+=tuple(sorted(  ((gv,tuple(sorted((m+1 for m in marki))),tuple(sorted((k*t for t in etwist)))) for gv, marki, enu, etwist in graph[1:])  ))
-                              lis+=[sgraph]
+                              sgraph=((graph[0][0],tuple(sorted(m+1 for m in graph[0][1]))),)
+                              sgraph+=tuple(sorted(((gv,tuple(sorted(m+1 for m in marki)),tuple(sorted(k*t for t in etwist))) for gv, marki, enu, etwist in graph[1:])))
+                              lis.append(sgraph)
 
    return list(set(lis))
 
@@ -242,27 +241,27 @@ def Strataclass(g, k, mu, virt=False):
       True
       sage: L=Strataclass(2,1,(2,)); (L-Hyperell(2,1)).is_zero()
       True
-   
-   In g=2, the locus Hbar_2(2,2) decomposes into the codimension 1 set of Hbar_2(1,1) and the 
+
+   In g=2, the locus Hbar_2(2,2) decomposes into the codimension 1 set of Hbar_2(1,1) and the
    codimension 2 set of curves (C,p,q) with p,q Weierstrass points. The latter is equal to the cycle
    Hyperell(2,2). We can obtain it by subtracting the virtual cycle for the partition (1,1) from the
    virtual cycle for the partition (2,2)::
-   
+
       sage: H1 = Strataclass(2, 2, (2, 2), virt = True)
       sage: H2 = Strataclass(2, 1, (1, 1), virt = True)
       sage: T = H1 - H2 - Hyperell(2, 2)
       sage: T.is_zero()
-      True 
-   
+      True
+
    In g=1, the locus Hbar_1(2,-2) is the locus of curves (E,p,q) with p-q being 2-torsion in E.
    Equivalently, this is the locus of bielliptic curves with a pair of bielliptic conjugate points::
-   
+
       sage: (Strataclass(1,1,(2,-2)) - Biell(1,0,1)).is_zero()
       True
    """
    n = len(mu)
    k=ZZ(k)
-   if not sum(mu)==k*(2*g-2):
+   if sum(mu) != k*(2*g-2):
       raise ValueError('mu must be a partition of k*(2g-2).')
    if (g==0) or all(m==0 for m in mu):
       return fundclass(g,n)
@@ -272,7 +271,7 @@ def Strataclass(g, k, mu, virt=False):
    if k>1 and not meromorphic and not virt:
       # all entries divisible by k and nonnegative AND user wants a codim g-1 class
       # return the corresponding stratum of abelian differentials
-      return Strataclass(g,1,tuple((floor(m/k) for m in mu)))
+      return Strataclass(g, 1, tuple(m // k for m in mu))
 
    ordering_permutation = Word(mu).standard_permutation().inverse()
    ordering_dict={i+1:j for i,j in enumerate(ordering_permutation)}
@@ -324,7 +323,7 @@ def Strataclass(g, k, mu, virt=False):
       assert len(indfind2)==1, (g,k,mu)
       bdry_list.pop(indfind2[0])
 
-      preresult = DR_cycle(g,tuple((m+k for m in sortmuprime)))
+      preresult = DR_cycle(g, tuple(m + k for m in sortmuprime))
       preresult-= Strataboundarysum(g,k,sortmuprime,bdry_list)
       result=preresult.forgetful_pushforward([n+1])
       result*=(1/sortmuprime[n-1])
@@ -356,7 +355,8 @@ def Strataboundarysum(g, k, mu, bdry_list, termsout=False):
       bdry_graph = StableGraph(genera,legs,edges)
 
       vertterms = [Strataclass(genera[0],k,[twist[l] for l in legs[0]])]
-      vertterms+= [Strataclass(genera[v],1,[floor(twist[l]/k) for l in legs[v]]) for v in range(1,len(genera))]
+      vertterms+= [Strataclass(genera[v],1,[twist[l] // k for l in legs[v]])
+                   for v in range(1,len(genera))]
 
       bdry_term = bdry_graph.boundary_pushforward(vertterms)
       coeff = prod([I for (_,_,twistvect) in vdata[1:] for I in twistvect]) / k**(len(genera)-1) / automorphism_number_fixing_twist(bdry_graph,twist)
@@ -371,7 +371,8 @@ def Strataboundarysum(g, k, mu, bdry_list, termsout=False):
 
 @cached_function
 def StrataDB(g, k, mu):
-   raise NotImplementedError('StrataDB is just an internal database for strata classes, use Strataclass instead')
+   raise NotImplementedError('StrataDB is just an internal database '
+                             'for strata classes, use Strataclass instead')
 
 
 def automorphism_number_fixing_twist(gr, I):
