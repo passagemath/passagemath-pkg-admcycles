@@ -1802,18 +1802,25 @@ class GeneralisedStratum(SageObject):
             'top': EmbeddedLevelGraph(LG=LevelGraph([0, 0],[[1, 2, 3], [4, 5, 6]],[(3, 6)],{1: -2, 2: 0, 3: 0, 4: 0, 5: 0, 6: -2},[0, -1],True),dmp={1: (0, 0), 2: (0, 1), 4: (0, 3), 5: (0, 2)},dlevels={0: 0, -1: -1})}
             sage: clutch(**X.split_graph_at_level(((11,10,9,6),0),2))
             EmbeddedLevelGraph(LG=LevelGraph([0, 0, 0, 0, 0],[[1, 2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12], [13, 14, 15]],[(3, 6), (7, 12), (11, 14), (2, 15), (4, 8), (5, 9)],{1: -2, 2: 0, 3: 0, 4: 0, 5: 0, 6: -2, 7: 2, 8: -2, 9: -2, 10: 2, 11: 0, 12: -4, 13: 2, 14: -2, 15: -2},[0, -1, -2, -3, -4],True),dmp={1: (0, 2), 10: (0, 1), 13: (0, 0)},dlevels={0: 0, -4: -4, -2: -2, -1: -1, -3: -3})
-            sage: clutch(**X.split_graph_at_level(((11,10,9,6),0),2)).is_isomorphic(X.lookup_graph(*((11,10,9,6),0)))
-            True
-            sage: clutch(**X.split_graph_at_level(((11,10,9,6),1),2)).is_isomorphic(X.lookup_graph(*((11,10,9,6),1)))
-            True
-            sage: clutch(**X.split_graph_at_level(((11,10,9,6),1),2)).is_isomorphic(X.lookup_graph(*((11,10,9,6),0)))
-            False
-            sage: clutch(**X.split_graph_at_level(((11,10,9,6),0),2)).is_isomorphic(X.lookup_graph(*((11,10,9,6),1)))
-            False
-            sage: clutch(**X.split_graph_at_level(((11,10,9,6),0),1)).is_isomorphic(X.lookup_graph(*((11,10,9,6),0)))
-            True
-            sage: clutch(**X.split_graph_at_level(((11,10,9,6),0),3)).is_isomorphic(X.lookup_graph(*((11,10,9,6),0)))
-            True
+            sage: assert clutch(**X.split_graph_at_level(((11,10,9,6),0),2)).is_isomorphic(X.lookup_graph(*((11,10,9,6),0)))
+            sage: assert clutch(**X.split_graph_at_level(((11,10,9,6),1),2)).is_isomorphic(X.lookup_graph(*((11,10,9,6),1)))
+            sage: assert not clutch(**X.split_graph_at_level(((11,10,9,6),1),2)).is_isomorphic(X.lookup_graph(*((11,10,9,6),0)))
+            sage: assert not clutch(**X.split_graph_at_level(((11,10,9,6),0),2)).is_isomorphic(X.lookup_graph(*((11,10,9,6),1)))
+            sage: assert clutch(**X.split_graph_at_level(((11,10,9,6),0),1)).is_isomorphic(X.lookup_graph(*((11,10,9,6),0)))
+            sage: assert clutch(**X.split_graph_at_level(((11,10,9,6),0),3)).is_isomorphic(X.lookup_graph(*((11,10,9,6),0)))
+
+            In particular, we can use this to "glue" the BICs of 10^top into (10,9,6) and
+            obtain all components of the profile:
+            sage: d=X.split_graph_at_level(((10,9,6),0),1)
+            sage: d['top']=X.bics[10].top.bics[0]
+            sage: assert not clutch(**d).is_isomorphic(X.lookup_graph((11,10,9,6),0))
+            sage: assert clutch(**d).is_isomorphic(X.lookup_graph((11,10,9,6),1))
+            sage: d['top']=X.bics[10].top.bics[1]
+            sage: assert not clutch(**d).is_isomorphic(X.lookup_graph((11,10,9,6),0))
+            sage: assert clutch(**d).is_isomorphic(X.lookup_graph((11,10,9,6),1))
+            sage: d['top']=X.bics[10].top.bics[2]
+            sage: assert clutch(**d).is_isomorphic(X.lookup_graph((11,10,9,6),0))
+            sage: assert not clutch(**d).is_isomorphic(X.lookup_graph((11,10,9,6),1))
         """
         # Split the graph into top and bottom components at level l:
         top_graph, se_top = self.sub_graph_from_level(enh_profile,l,direction='above',split_edges=True)
