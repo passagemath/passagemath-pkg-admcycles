@@ -214,7 +214,7 @@ def degeneration_graph(g, n, rmax=None):
     invlist[r][1]+=[count-1]
 
   # remove old entry from cache_function dict if more has been computed now
-  if rmax > r0 and r0!=-1:
+  if rmax > r0 and r0 != -1:
     degeneration_graph.cache.pop(((g,n,r0),()))
 
   return (deglist,invlist)
@@ -351,7 +351,7 @@ def Astructures(Gamma,A,identGamma=None,identA=None):
       remaining_edges = set([e for e in Gamma.edges(copy=False) if e[0] not in dicl.values()])
       current_vertices = set(dicv)
 
-      while remaining_vertices!=set():
+      while remaining_vertices:
         newcurrent_vertices=set()
         for e in deepcopy(remaining_edges):
           if Gamma.vertex(e[0]) in current_vertices:
@@ -464,7 +464,7 @@ def common_degenerations(G1,G2,modiso=False,rename=False):
 
       if modiso is True:
         # eliminate superfluous isomorphic elements from tempdeg
-        while tempdeg!=[]:
+        while tempdeg:
           (Gamma,dv1,dl1,dv2,dl2)=tempdeg.pop(0)
           commdeg.append((Gamma,dv1,dl1,dv2,dl2))
           for (dicv,dicltild) in AutGammatild:
@@ -923,14 +923,14 @@ class Gstgraph(object):
                   I2_temp=deepcopy(I2)
                   possi={}  #dictionary associating to a leg l in I the possible positions of l (from 0 to n/n1-1 if l in I1, ...)
 
-                  if len(I1)>0:
+                  if I1:
                     possi[I1[0]]=[0]  # use G-action to move marking I1[0] to zeroth vertex on the left
                     I1_temp.pop(0)
-                    if len(I2)>0: # if there is one more leg on the other vertex, use stabilizer of zeroth left vertex to move
+                    if I2: # if there is one more leg on the other vertex, use stabilizer of zeroth left vertex to move
                       possi[I2[0]]=list(range(gcd(n1,QQ(n)/n2)))
                       I2_temp.pop(0)
                   else:
-                    if len(I2)>0:
+                    if I2:
                       possi[I2[0]]=[0]
                       I2_temp.pop(0)
                   for i in I1_temp:
@@ -1018,7 +1018,7 @@ class Gstgraph(object):
 
                       possi={}  #dictionary associating to a leg l in I the possible positions of l (from 0 to n/n1-1 if l in I1, ...)
 
-                      if len(I)>0:
+                      if I:
                         possi[I[0]]=[0] # use G-action to move marking I1[0] to zeroth vertex
                         I_temp.pop(0)
                       for i in I_temp:
@@ -1208,7 +1208,7 @@ def list_Hstrata(g,H,r):
   for i in range(1, len(Lnew)):
     newgraph=True
     for j in range(count):
-      if equiGraphIsom(Lnew[i],Ldupfree[j]) != []:
+      if equiGraphIsom(Lnew[i],Ldupfree[j]):
         newgraph=False
         break
     if newgraph:
@@ -1441,12 +1441,11 @@ class tautclass(object):
         new.terms[i]=other*new.terms[i]
       return new
 
-
-  def __pow__(self,exponent):
-    if isinstance(exponent,Integer) or isinstance(exponent,Rational) or isinstance(exponent,int):
+  def __pow__(self, exponent):
+    if isinstance(exponent, (Integer, Rational, int)):
       if exponent == 0:
-        L=self.gnr_list()
-        gnset=set([(g,n) for g,n,r in L])
+        L = self.gnr_list()
+        gnset = set((g, n) for g, n,_ in L)
         if len(gnset) == 1:
           return fundclass(*gnset.pop())
         else:
@@ -1497,11 +1496,9 @@ class tautclass(object):
 
   def toTautvect(self,g=None,n=None,r=None):
     if g is None or n is None or r is None:
-      l=self.gnr_list()
+      l = self.gnr_list()
       if len(l) == 1:
-        g=l[0][0]
-        n=l[0][1]
-        r=l[0][2]
+        g, n, r = l[0]
     return converttoTautvect(self,g,n,r)
 
   def toTautbasis(self,g=None,n=None,r=None,moduli='st'):
@@ -1537,11 +1534,9 @@ class tautclass(object):
       ()
     """
     if g is None or n is None or r is None:
-      l=self.gnr_list()
+      l = self.gnr_list()
       if len(l) == 1:
-        g=l[0][0]
-        n=l[0][1]
-        r=l[0][2]
+        g, n, r = l[0]
     return Tautvecttobasis(converttoTautvect(self,g,n,r),g,n,r,moduli)
 
   def toprodtautclass(self,g,n):
@@ -1585,13 +1580,12 @@ class tautclass(object):
       Graph :      [2] [[1]] []
       Polynomial : 12*psi_1^1          
     """
-    L=self.gnr_list()
+    L = self.gnr_list()
     if not L:
       return self
     if r is not None:
       # Assume that self is not combination from different g,n
-      g=L[0][0]
-      n=L[0][1]
+      g, n, _ = L[0]
       self.terms= Tautv_to_tautclass(self.toTautvect(g,n,r),g,n,r).terms
       return self
     else:
@@ -1601,20 +1595,18 @@ class tautclass(object):
       self.terms=result.terms
       return self
 
-
   def simplified(self,g=None,n=None,r=None):
     r"""
     Returns a simplified version of self by combining terms with same tautological generator,
     leaving self invariant. If r is specified, only return the corresponding degree r part of self.
     """
-    L=self.gnr_list()
-    if len(L)==0 :
+    L = self.gnr_list()
+    if not L:
       return deepcopy(self)
 
-    if r!=None:
+    if r is not None:
       # Assume that self is not combination from different g,n
-      g=L[0][0]
-      n=L[0][1]
+      g, n, _ = L[0]
       return Tautv_to_tautclass(self.toTautvect(g,n,r),g,n,r)
     else:
       result=tautclass([])
@@ -1647,14 +1639,13 @@ class tautclass(object):
       Graph :      [0] [[1, 2, 3, 4]] []
       Polynomial : 7*    
     """
-    L=self.gnr_list()
+    L = self.gnr_list()
     if not L:
       return deepcopy(self)
 
-    if r!=None:
+    if r is not None:
       # Assume that self is not combination from different g,n
-      g=L[0][0]
-      n=L[0][1]
+      g, n, _ = L[0]
       return Tautvb_to_tautclass(self.toTautbasis(g,n,r),g,n,r)
     else:
       result=tautclass([])
@@ -1662,12 +1653,11 @@ class tautclass(object):
         result+=Tautvb_to_tautclass(self.toTautbasis(*gnr),*gnr)
       return result
 
-  def consolidate(self):  #TODO: Check for isomorphisms of stgraphs for terms, add corresponding kppolys
-    revrange=list(range(len(self.terms)))
-    revrange.reverse()
-    for i in revrange:
+  def consolidate(self):
+    #TODO: Check for isomorphisms of stgraphs for terms, add corresponding kppolys
+    for i in range(len(self.terms) - 1, -1, -1):
       self.terms[i].consolidate()
-      if len(self.terms[i].poly.monom)==0:
+      if not self.terms[i].poly.monom:
         self.terms.pop(i)
     return self
   # computes integral against the fundamental class of the corresponding moduli space
@@ -1701,13 +1691,12 @@ class tautclass(object):
       2    
     """
     if g is None or n is None:
-      l=self.gnr_list()
-      if len(l) == 0:
+      l = self.gnr_list()
+      if not l:
         return 0
-      g=l[0][0]
-      n=l[0][1]
+      g, n, _ = l[0]
     
-    return self.toTautvect(g,n,0)[0]  
+    return self.toTautvect(g,n,0)[0]
 
   def gnr_list(self):
     r"""
@@ -1722,8 +1711,8 @@ class tautclass(object):
       sage: t.gnr_list()
       [(2, 3, 2), (2, 3, 1)]    
     """
-    L=[s for t in self.terms for s in t.gnr_list()]
-    return list(set(L))
+    # why not a set ?
+    return list(set(s for t in self.terms for s in t.gnr_list()))
 
   def is_zero(self, moduli='st'):
     r"""
@@ -1843,7 +1832,7 @@ class KappaPsiPolynomial(object):
 
   # returns the degree of the ith term of self (default: i=0). If self is empty, give back None
   def deg(self,i=0):
-    if len(self.monom)==0:
+    if not self.monom:
       return None
     else:
       (kappa,psi)=self.monom[i]
@@ -2182,7 +2171,7 @@ class decstratum(object):
         vlegs.remove(m)
         vmarks=set(vlegs).intersection(set(result.gamma.list_markings()))
 
-        if len(vmarks)!=0:
+        if vmarks:
           mprime=list(vmarks)[0]
           vlegs.remove(mprime)
           leg=vlegs[0]
@@ -2368,8 +2357,7 @@ class decstratum(object):
     g = self.gamma.g()
     n = self.gamma.n()
     e = self.gamma.num_edges()
-
-    L=[(g,n,e+self.poly.deg(i)) for i in range(len(self.poly.monom))]
+    L = ((g, n, e + self.poly.deg(i)) for i in range(len(self.poly.monom)))
     return list(set(L))
 
 #stores list of Hdecstratums, together with methods for scalar multiplication from left and sum
@@ -2553,7 +2541,7 @@ class Hdecstratum(object):
             AutGr=equiGraphIsom(Gamma3,Gamma3)
 
             # Now single out representatives of the AutGr-action on otstructures
-            while otstructures!=[]:
+            while otstructures:
               (dicvcurr,diclcurr)=otstructures[0]
               multiplicity=0
               for (dicv,dicl) in AutGr:
@@ -3083,9 +3071,9 @@ class prodtautclass(object):
   """
   def __init__(self, gamma, terms=None, protaut=None):
     self.gamma = gamma.copy(mutable=False)
-    if terms!=None:
+    if terms is not None:
       self.terms = terms
-    elif protaut!=None:
+    elif protaut is not None:
       declists=[t.terms for t in protaut]
       self.terms=[deepcopy(list(c)) for c in itertools.product(*declists)]
     else:
@@ -3389,7 +3377,7 @@ def converttoTautvect(D,g=None,n=None,r=None):
       n=len(D.terms[0].gamma.list_markings())
     if r is None:
       polydeg=D.terms[0].poly.deg()
-      if polydeg!=None:
+      if polydeg is not None:
         r = D.terms[0].gamma.num_edges() + polydeg
     result=converttoTautvect(D.terms[0],g,n,r)
     for i in range(1, len(D.terms)):
@@ -3409,7 +3397,7 @@ def converttoTautvect(D,g=None,n=None,r=None):
         return vector(QQ,DR.num_strata(g,r,tuple(range(1, n+1))))
     if r is None:
       polydeg=D.poly.deg()
-      if polydeg!=None:
+      if polydeg is not None:
         r = D.gamma.num_edges() + polydeg
     # just assume now that g,n,r are given
     length=DR.num_strata(g,r,tuple(range(1, n+1)))
@@ -3939,7 +3927,7 @@ def preHbdrystructures(g, H):
 
     edgs = Gr.gamma.edges()
 
-    while edgs!=[]:
+    while edgs:
       econtr=edgs[0]  # this edge will remain after contraction
 
       # now go through AutGr and eliminate all other edges which are in orbit of econtr, record multiplicity
@@ -4215,7 +4203,7 @@ class decHstratum(object):
 
     self.poly*=degree
 
-    if specialv!=None:
+    if specialv is not None:
       return speciale_im
 
 # takes genus g, number n of markings and lists leglists, legdics of length r (and possibly a tautclass T on \bar M_{g,n})
@@ -4366,7 +4354,7 @@ def dicv_reconstruct(Gamma, A, dicl):
     remaining_edges=set([e for e in Gamma.edges(copy=False) if e[0] not in dicl.values()])
     current_vertices=set(dicv)
 
-    while remaining_vertices!=set():
+    while remaining_vertices:
       newcurrent_vertices=set()
       for e in deepcopy(remaining_edges):
         if Gamma.vertex(e[0]) in current_vertices:
@@ -5336,7 +5324,7 @@ def op_subset_space(g,n,r,moduli):
       return False
   if moduli == 'sm':
     def modtest(gr):
-      return gr.num_edges() != 0
+      return bool(gr.num_edges())
   if moduli == 'rt':
     def modtest(gr):
       return g not in gr.genera(copy = False)
