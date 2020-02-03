@@ -411,7 +411,7 @@ def count_automorphisms(M, grouping, vertex_orbits=False):
                 if M[i, k] != 0 and M[j, k] != 0:
                     L.append([M[i, k], M[j, k]])
             count *= aut(L)
-    return count
+    return ZZ(count)
 
 
 def graph_list_isomorphisms(G1, G2, only_one=False):
@@ -604,7 +604,7 @@ def decorate(G_list, r, moduli_type=MODULI_ST):
                     S_list.append(Partitions(vec[i]))
                 for i in range(a, a+b):
                     S_list.append(
-                        [[vec[i]-j, j] for j in range(floor(vec[i]/_sage_const_2 + 1))])
+                        [[vec[i]-j, j] for j in range(floor(vec[i]/ZZ(2) + 1))])
                 S = itertools.product(*S_list)
                 for vec2 in S:
                     G_copy = Graph(G.M)
@@ -1127,7 +1127,7 @@ def FZ_param_list(n, markings=()):
     for i in range(mmm):
         if markings_grouped[i] > 0:
             markings_best.append([i+1, markings_grouped[i]])
-    for j in range(floor(n/_sage_const_2 + 1)):
+    for j in range(floor(n/ZZ(2) + 1)):
         for n_vec in IntegerVectors(n-_sage_const_2 * j, 1 + len(markings_best)):
             S_list = [[list(sigma) for sigma in Partitions(n_vec[0])
                        if not any(l % 3 == 2 for l in sigma)]]
@@ -1803,7 +1803,7 @@ def CTsum(psilist, kappalist):
 
 
 def CTconst(g):
-    return abs((_sage_const_2 ** (_sage_const_2 * g-1)-1)*bernoulli(_sage_const_2 * g))/(_sage_const_2 ** (_sage_const_2 * g-1)*factorial(_sage_const_2 * g))
+    return abs((2 ** (2 * g-1)-1)*bernoulli(2 * g))/(ZZ(2) ** (2 * g-1)*factorial(2 * g))
 
 
 def STrecur(psi):
@@ -2912,7 +2912,7 @@ def DR_coeff(num, g, r, n=0, dvector=(), moduli_type=MODULI_ST):
                     done = True
         if not done:
             answer *= (dbal[0]**6 + dbal[1]**6 + dbal[2]**6 -
-                       10 * dbal[0]**2 * dbal[1]**2 * dbal[2]**2)/30
+                       10 * dbal[0]**2 * dbal[1]**2 * dbal[2]**2)/ZZ(30)
 
     for j in range(1, nc):
         ilist = []
@@ -3086,7 +3086,7 @@ def DR_coeff_new(num, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
     nc = G.M.ncols()
     edge_list, exp_list, given_weights, scalar_factor = DR_coeff_setup(
         num, g, r, n, dvector, kval, moduli_type)
-    m0 = ceil(sum([abs(i) for i in dvector])/_sage_const_2) + g*abs(kval)
+    m0 = ceil(sum([abs(i) for i in dvector])/ZZ(2)) + g*abs(kval)
     h0 = nc - nr - n + 1
     deg = _sage_const_2 * sum(exp_list)
     mrange = list(range(m0 + 1, m0 + deg + _sage_const_2))
@@ -3124,7 +3124,7 @@ def DR_coeff_setup_m(m, num, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_S
             scalar_factor /= factorial(j)**G.M[i, 0][j]
             scalar_factor *= (-1)**G.M[i, 0][j]
             scalar_factor *= (kval**2 - kval*m + m**2 /
-                              6)**(j*G.M[i, 0][j])
+                              ZZ(6))**(j*G.M[i, 0][j])
     given_weights = [-kval*(_sage_const_2 * G.M[i+1, 0][0] - _sage_const_2 + sum(
         [G.M[i+1][j][0] for j in range(1, nc)])) for i in range(nr-1)]
     for j in range(1, nc):
@@ -3151,7 +3151,7 @@ def DR_coeff_setup_m(m, num, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_S
             if dval < 0:
                 dval = dval + m
             scalar_factor *= (dval**2 - dval*m + m**2 /
-                              6)**(exp1)/factorial(exp1)
+                              ZZ(6))**(exp1)/factorial(exp1)
             given_weights[ilist[0] -
                           1] += dvector[G.M[0, j][0] - 1]
     return edge_list, exp_list, given_weights, scalar_factor
@@ -3165,7 +3165,7 @@ def DR_coeff_m(m, num, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
     edge_list, exp_list, given_weights, scalar_factor = DR_coeff_setup_m(
         m, num, g, r, n, dvector, kval, moduli_type)
     h0 = nc - nr - n + 1
-    total = 0
+    total = ZZ.zero()
     for weight_data in itertools.product(*[list(range(m)) for i in range(len(edge_list))]):
         vertex_weights = copy(given_weights)
         for i in range(len(edge_list)):
@@ -3176,7 +3176,7 @@ def DR_coeff_m(m, num, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
         term = 1
         for i in range(len(edge_list)):
             dval = weight_data[i]
-            term *= (dval**2 - dval*m + m**2 / 6)**exp_list[i]
+            term *= (dval**2 - dval*m + m**2 / ZZ(6))**exp_list[i]
         total += term
     total /= m**h0
     total *= scalar_factor
@@ -3202,7 +3202,7 @@ def DR_compute(g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
     markings = tuple(range(1, n+1))
     for i in range(num_strata(g, r, markings, moduli_type)):
         answer.append(DR_coeff_new(i, g, r, n, dvector, kval, moduli_type))
-    return vector(answer)/_sage_const_2 ** r
+    return vector(answer)/ZZ(2) ** r
 
 
 def DR_compute_m(m, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
@@ -3237,7 +3237,7 @@ def DR_psi_check(g, n, dvector, which_psi):
 def DR_reduced(g, dvector=()):
     n = len(dvector)
     r = g
-    kval = ZZ(sum(dvector)/(_sage_const_2 * g-_sage_const_2 + n))
+    kval = ZZ(sum(dvector)/(ZZ(2) * g-ZZ(2) + n))
     vec = DR_compute(g, r, n, dvector, kval)
     rels = FZ_rels(g, r, tuple(range(1, n+1)))
     vec2 = reduce_with_rels(rels, vec)
