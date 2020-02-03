@@ -117,9 +117,9 @@ def clutch(X, top, bottom, clutch_dict, emb_dict_top, emb_dict_bot, adddata=Fals
         The same works for 3-level graphs and doublesplit:
 
         sage: X=GeneralisedStratum([Signature((1,1))])
-        sage: assert all(G.is_isomorphic(clutch(**G.doublesplit())) for G in X.all_graphs[2])
+        sage: assert all(X.lookup_graph(*ep).is_isomorphic(clutch(**X.doublesplit(ep))) for ep in X.enhanced_profiles_of_length(2))
         sage: X=GeneralisedStratum([Signature((2,2,-2))])
-        sage: assert all(G.is_isomorphic(clutch(**G.doublesplit())) for G in X.all_graphs[2])  # long time (4 seconds)
+        sage: assert all(X.lookup_graph(*ep).is_isomorphic(clutch(**X.doublesplit(ep))) for ep in X.enhanced_profiles_of_length(2))  # long time (4 seconds)
     """
     if top is None or bottom is None:
         return None
@@ -527,10 +527,9 @@ class GenDegenerationGraph(SageObject):
                 raise RuntimeError("Only 3-level graphs have a well-defined middle! %r" % (enh_profile,))
             # The dictionary we want to create:
             mid_to_bic = {}
-            G = self.X.lookup_graph(p,i)
             # The easiest thing is to split the graph and reuse all the clutching
             # info this yields, replacing the middle level by one of its BICs:
-            clutching_info = G.doublesplit()
+            clutching_info = self.X.doublesplit(enh_profile)
             L = clutching_info['middle']
             # candidates are those BICs that appear as bottom degenerations
             # of the top level *and* as top degenerations of the bottom level:
