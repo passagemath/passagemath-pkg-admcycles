@@ -17,7 +17,6 @@ from sage.modules.free_module_element import vector
 from sage.modules.free_module import span
 from sage.misc.getusage import get_memory_usage
 
-_sage_const_2 = Integer(2)
 # Sage code by Aaron Pixton (apixton@mit.edu)
 #
 # This file contains code to compute the double ramification cycle and simplify
@@ -181,8 +180,8 @@ class Graph:
         return self.degree_vec[i - 1]
 
     def split_vertex(self, i, row1, row2):
-        self.M = self.M.stack(matrix(_sage_const_2, self.M.ncols(), row1+row2))
-        self.add_edge(self.M.nrows()-_sage_const_2,
+        self.M = self.M.stack(matrix(2, self.M.ncols(), row1+row2))
+        self.add_edge(self.M.nrows()-2,
                       self.M.nrows()-1)
         self.del_vertex(i)
 
@@ -194,7 +193,7 @@ class Graph:
                 local_parity += self.M[i, j][1] + self.M[i, j][2]
             for j in range(1, self.M[i, 0].degree()+1):
                 local_parity += j*self.M[i, 0][j]
-            local_parity %= _sage_const_2
+            local_parity %= 2
             self.target_parity += (local_parity << (i-1))
 
     def replace_vertex_with_graph(self, i, G):
@@ -396,8 +395,8 @@ def count_automorphisms(M, grouping, vertex_orbits=False):
 
     for i in range(1, nr):
         for k in range(1, nc):
-            if M[i, k][0] == _sage_const_2 and M[i, k][1] == M[i, k][2]:
-                count *= _sage_const_2
+            if M[i, k][0] == 2 and M[i, k][1] == M[i, k][2]:
+                count *= 2
         L = []
         for k in range(1, nc):
             if M[i, k] != 0:
@@ -575,7 +574,7 @@ def decorate(G_list, r, moduli_type=MODULI_ST):
             one_list = []
             for i in range(1, nr):
                 for j in range(1, nc):
-                    if G.M[i, j] == _sage_const_2:
+                    if G.M[i, j] == 2:
                         two_list.append([i, j])
                     elif G.M[i, j] == 1:
                         one_list.append([i, j])
@@ -856,7 +855,7 @@ def FZ_marking_factor(num, marking_vec, g, r, markings=(), moduli_type=MODULI_ST
     G = single_stratum(num, g, r, markings, moduli_type)
     nv = G.num_vertices()
     ne = G.num_edges()
-    num_parities = _sage_const_2 ** nv
+    num_parities = ZZ(2) ** nv
     PPP_list = []
     for marks in marking_vec:
         PPP_list.append(Permutations(marks[1]))
@@ -879,7 +878,7 @@ def FZ_marking_factor(num, marking_vec, g, r, markings=(), moduli_type=MODULI_ST
                 marking_factor *= C_coeff(perms[marks_index][count],
                                           incident_vertices[marks_index][count][1])
                 parity ^= (perms[marks_index][count] %
-                           _sage_const_2) << incident_vertices[marks_index][count][0]
+                           ZZ(2)) << incident_vertices[marks_index][count][0]
         marking_factors[parity] += marking_factor
     return marking_factors
 
@@ -910,7 +909,7 @@ def FZ_kappa_factor2(L, sigma):
         for j in range(nv):
             sigma_auts *= aut(assigned_sigma[j])
             parity[j] += sum(assigned_sigma[j])
-            parity[j] %= _sage_const_2
+            parity[j] %= ZZ(2)
             kappa_factor *= kappa_coeff(
                 tuple(assigned_sigma[j]), L[j][0], poly_to_partition(L[j][1]))
         kappa_factors[tuple(parity)] += kappa_factor/sigma_auts
@@ -921,7 +920,7 @@ def FZ_kappa_factor2(L, sigma):
 def FZ_hedge_factor(num, g, r, markings=(), moduli_type=MODULI_ST):
     G = single_stratum(num, g, r, markings, moduli_type)
     nv = G.num_vertices()
-    num_parities = _sage_const_2 ** nv
+    num_parities = ZZ(2) ** nv
     ne = G.num_edges()
     edge_list = []
     for k in range(1, ne+1):
@@ -943,10 +942,10 @@ def FZ_hedge_factor(num, g, r, markings=(), moduli_type=MODULI_ST):
         for i in range(len(edge_list)):
             if edge_list[i][1] == edge_list[i][2]:
                 hedge_factor *= dual_C_coeff(G.M[edge_list[i][1], edge_list[i][0]][1],
-                                             G.M[edge_list[i][1], edge_list[i][0]][2], edge_parities[i] % _sage_const_2)
+                                             G.M[edge_list[i][1], edge_list[i][0]][2], edge_parities[i] % ZZ(2))
             else:
                 hedge_factor *= dual_C_coeff(G.M[edge_list[i][1], edge_list[i][0]][1],
-                                             G.M[edge_list[i][2], edge_list[i][0]][1], edge_parities[i] % _sage_const_2)
+                                             G.M[edge_list[i][2], edge_list[i][0]][1], edge_parities[i] % ZZ(2))
         hedge_factors[parity] += hedge_factor
     return hedge_factors
 
@@ -958,8 +957,8 @@ def FZ_coeff(num, FZ_param, g, r, markings=(), moduli_type=MODULI_ST):
     G = single_stratum(num, g, r, markings, moduli_type)
     nv = G.num_vertices()
     graph_auts = autom_count(num, g, r, markings, moduli_type)
-    h1_factor = _sage_const_2 ** G.h1()
-    num_parities = _sage_const_2 ** nv
+    h1_factor = ZZ(2) ** G.h1()
+    num_parities = ZZ(2) ** nv
 
     marking_factors = FZ_marking_factor(
         num, marking_vec, g, r, markings, moduli_type)
@@ -1128,7 +1127,7 @@ def FZ_param_list(n, markings=()):
         if markings_grouped[i] > 0:
             markings_best.append([i+1, markings_grouped[i]])
     for j in range(floor(n/ZZ(2) + 1)):
-        for n_vec in IntegerVectors(n-_sage_const_2 * j, 1 + len(markings_best)):
+        for n_vec in IntegerVectors(n-2 * j, 1 + len(markings_best)):
             S_list = [[list(sigma) for sigma in Partitions(n_vec[0])
                        if not any(l % 3 == 2 for l in sigma)]]
             # TODO: the line above should iterate directly over the set
@@ -1191,7 +1190,7 @@ def contraction_table(g, r, markings=(), moduli_type=MODULI_ST):
                 B = [S[i]
                      for i in range(r0) if edge_assignment[i] == 1]
                 key2 = tuple(i for i in range(
-                    r0) if edge_assignment[i] == _sage_const_2)
+                    r0) if edge_assignment[i] == 2)
                 if key1 > key2:
                     continue
                 contract1 = contractions[key1]
@@ -1266,7 +1265,7 @@ def multiply(r1, i1, r2, i2, g, rmax, markings=(), moduli_type=MODULI_ST):
             L[0][1], g, L[0][0], markings, moduli_type)
         B = L[1]
         if len(B) == pure_r1 and len(B) == pure_r2:
-            auts *= _sage_const_2
+            auts *= 2
         aut_cosets1 = automorphism_cosets(i1, g, r1, markings, moduli_type)
         aut_cosets2 = automorphism_cosets(i2, g, r2, markings, moduli_type)
         auts /= aut_cosets1[0]*aut_cosets2[0]
@@ -1292,7 +1291,7 @@ def multiply(r1, i1, r2, i2, g, rmax, markings=(), moduli_type=MODULI_ST):
 
                 psilooplist = []
                 psiindexlist = []
-                loop_factor = 1
+                loop_factor = ZZ.one()
                 for i in range(1, G1.M.nrows()):
                     for j in range(1, G1.M.ncols()):
                         if G1.M[i, j][0] != 0:
@@ -1304,7 +1303,7 @@ def multiply(r1, i1, r2, i2, g, rmax, markings=(), moduli_type=MODULI_ST):
                                             Hcopy.M[ii, jj] += G1.M[i, j][1]*X
                                             break
                             elif G1.M[i, j][1] == 0:
-                                loop_factor *= _sage_const_2
+                                loop_factor *= 2
                             else:
                                 jj = emap1[j]
                                 psilooplist.append([[G1.M[i, j][1], G1.M[i, j][2]], [
@@ -1326,7 +1325,7 @@ def multiply(r1, i1, r2, i2, g, rmax, markings=(), moduli_type=MODULI_ST):
                                                         jj] += G2.M[i, j][1]*X
                                                 break
                             elif G2.M[i, j][1] == 0:
-                                loop_factor *= _sage_const_2
+                                loop_factor *= 2
                             else:
                                 jj = emap2[j]
                                 psilooplist.append([[G2.M[i, j][1], G2.M[i, j][2]], [
@@ -2200,7 +2199,7 @@ def single_kappa_psi_multiple(num, kappa_partition, psi_exps, g, r, n=0, moduli_
 @cached_function
 def single_insertion_pullback(num, g, r, n=0, new_mark=1, moduli_type=MODULI_ST):
     markings = tuple(range(1, n+1))
-    new_markings = tuple(range(1, n+_sage_const_2))
+    new_markings = tuple(range(1, n+2))
     G = single_stratum(num, g, r, markings, moduli_type)
     answer = []
     for i in range(1, G.M.nrows()):
@@ -2232,11 +2231,11 @@ def single_insertion_pullback(num, g, r, n=0, new_mark=1, moduli_type=MODULI_ST)
                     row2[j] = 1
                     row2[-1] = 1
                     GGG.split_vertex(i, row1, row2)
-                    GGG.M[-_sage_const_2, -
+                    GGG.M[-2, -
                           1] += (x-1)*X
                     answer.append(
                         (num_of_stratum(GGG, g, r, new_markings, moduli_type), -1))
-            if G.M[i, j][0] == _sage_const_2:
+            if G.M[i, j][0] == 2:
                 if G.M[i, j][1] >= 1 or G.M[i, j][2] >= 1:
                     x = G.M[i, j][1]
                     y = G.M[i, j][2]
@@ -2250,7 +2249,7 @@ def single_insertion_pullback(num, g, r, n=0, new_mark=1, moduli_type=MODULI_ST)
                         row1[j] = 1 + x*X
                         GGG = Graph(GG.M)
                         GGG.split_vertex(i, row1, row2)
-                        GGG.M[-_sage_const_2, -
+                        GGG.M[-2, -
                               1] += (y-1)*X
                         answer.append(
                             (num_of_stratum(GGG, g, r, new_markings, moduli_type), -1))
@@ -2258,7 +2257,7 @@ def single_insertion_pullback(num, g, r, n=0, new_mark=1, moduli_type=MODULI_ST)
                         row1[j] = 1 + y*X
                         GGG = Graph(GG.M)
                         GGG.split_vertex(i, row1, row2)
-                        GGG.M[-_sage_const_2, -
+                        GGG.M[-2, -
                               1] += (x-1)*X
                         answer.append(
                             (num_of_stratum(GGG, g, r, new_markings, moduli_type), -1))
@@ -2268,7 +2267,7 @@ def single_insertion_pullback(num, g, r, n=0, new_mark=1, moduli_type=MODULI_ST)
 @cached_function
 def single_insertion_pullback2(num, g, r, n=0, new_mark=1, moduli_type=MODULI_ST):
     markings = tuple(range(1, n+1))
-    new_markings = tuple(range(1, n+_sage_const_2))
+    new_markings = tuple(range(1, n+2))
     G = single_stratum(num, g, r, markings, MODULI_SMALL)
     answer = []
     for i in range(1, G.M.nrows()):
@@ -2300,7 +2299,7 @@ def single_insertion_pullback2(num, g, r, n=0, new_mark=1, moduli_type=MODULI_ST
                     row2[j] = 1
                     row2[-1] = 1
                     GGG.split_vertex(i, row1, row2)
-                    GGG.M[-_sage_const_2, -
+                    GGG.M[-2, -
                           1] += (x-1)*X
                     answer.append(
                         (num_of_stratum(GGG, g, r, new_markings, moduli_type), -1))
@@ -2732,7 +2731,7 @@ def veto_for_DR(num, g, r, markings=(), moduli_type=MODULI_ST):
         if G.M[i, 0] != R(G.M[i, 0][0]):
             return True
         for j in range(1, nc):
-            if G.M[i, j][0] == _sage_const_2:
+            if G.M[i, j][0] == 2:
                 return True
             if G.M[0, j] != 0 and G.M[i, j] != 0:
                 marked_vertices.append(i)
@@ -2901,7 +2900,7 @@ def DR_coeff(num, g, r, n=0, dvector=(), moduli_type=MODULI_ST):
         for k in range(3):
             jlist = [j for j in range(1, nc) if (
                 G.M[cycle4[k], j] != 0 and G.M[cycle4[k+1], j] != 0)]
-            if len(jlist) == _sage_const_2:
+            if len(jlist) == 2:
                 answer *= -ZZ.one() / 6 * \
                     poly4(0, dbal4[k], -dbal4[k+1])
                 done = True
@@ -2923,7 +2922,7 @@ def DR_coeff(num, g, r, n=0, dvector=(), moduli_type=MODULI_ST):
             x = G.M[ilist[0], j][1]
             answer /= factorial(x)
             answer *= dvector[G.M[0, j][0] -
-                              1]**(_sage_const_2 * x)
+                              1]**(ZZ(2) * x)
             continue
         if ilist in nonsep_pairs:
             continue
@@ -2940,10 +2939,10 @@ def DR_coeff(num, g, r, n=0, dvector=(), moduli_type=MODULI_ST):
             answer /= factorial(x1)
             answer /= factorial(x2)
             answer /= x1+x2+1
-            answer *= balance([ii1, ii2])[0]**(_sage_const_2 *
+            answer *= balance([ii1, ii2])[0]**(ZZ(2) *
                                                (x1+x2+1))
             continue
-        elif len(jlist) == _sage_const_2:
+        elif len(jlist) == 2:
             if jlist[0] != j:
                 continue
             xvec = [G.M[ii1, jlist[0]][1], G.M[ii1, jlist[1]][1],
@@ -2955,8 +2954,8 @@ def DR_coeff(num, g, r, n=0, dvector=(), moduli_type=MODULI_ST):
             elif x == 1:
                 answer *= -ZZ.one() / 30
                 answer *= balance([ii1, ii2])[0]**6
-            elif x == _sage_const_2:
-                if xvec in [[2, 0, 0, 0], [0, _sage_const_2, 0, 0], [0, 0, _sage_const_2, 0], [0, 0, 0, _sage_const_2]]:
+            elif x == 2:
+                if xvec in [[2, 0, 0, 0], [0, 2, 0, 0], [0, 0, 2, 0], [0, 0, 0, 2]]:
                     answer *= -ZZ.one() / 168
                 elif xvec in [[1, 1, 0, 0], [0, 0, 1, 1], [1, 0, 0, 1], [0, 1, 1, 0]]:
                     answer *= -ZZ.one() / 280
@@ -3073,7 +3072,7 @@ def DR_coeff_setup(num, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
         else:
             exp1 = G.M[ilist[0], j][1]
             scalar_factor *= dvector[G.M[0, j][0] -
-                                     1]**(_sage_const_2 * exp1)/factorial(exp1)
+                                     1]**(ZZ(2) * exp1)/factorial(exp1)
             given_weights[ilist[0] -
                           1] += dvector[G.M[0, j][0] - 1]
     return edge_list, exp_list, given_weights, scalar_factor
@@ -3088,8 +3087,8 @@ def DR_coeff_new(num, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
         num, g, r, n, dvector, kval, moduli_type)
     m0 = ceil(sum([abs(i) for i in dvector])/ZZ(2)) + g*abs(kval)
     h0 = nc - nr - n + 1
-    deg = _sage_const_2 * sum(exp_list)
-    mrange = list(range(m0 + 1, m0 + deg + _sage_const_2))
+    deg = 2 * sum(exp_list)
+    mrange = list(range(m0 + 1, m0 + deg + 2))
     mvalues = []
     for m in mrange:
         total = 0
@@ -3102,7 +3101,7 @@ def DR_coeff_new(num, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
                 continue
             term = 1
             for i in range(len(edge_list)):
-                term *= weight_data[i]**(_sage_const_2 * exp_list[i])
+                term *= weight_data[i]**(ZZ(2) * exp_list[i])
             total += term
         mvalues.append(QQ((total, m**h0)))
     mpoly = interpolate(mrange, mvalues)
@@ -3125,7 +3124,7 @@ def DR_coeff_setup_m(m, num, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_S
             scalar_factor *= (-1)**G.M[i, 0][j]
             scalar_factor *= (kval**2 - kval*m + m**2 /
                               ZZ(6))**(j*G.M[i, 0][j])
-    given_weights = [-kval*(_sage_const_2 * G.M[i+1, 0][0] - _sage_const_2 + sum(
+    given_weights = [-kval*(ZZ(2) * G.M[i+1, 0][0] - ZZ(2) + sum(
         [G.M[i+1][j][0] for j in range(1, nc)])) for i in range(nr-1)]
     for j in range(1, nc):
         ilist = [i for i in range(1, nr)
