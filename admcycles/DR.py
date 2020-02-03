@@ -346,7 +346,7 @@ def graph_count_automorphisms(G, vertex_orbits=False):
 
 def count_automorphisms(M, grouping, vertex_orbits=False):
     nr, nc = M.nrows(), M.ncols()
-    count = 0
+    count = ZZ.zero()
     PermList = [Permutations(list(range(len(group)))) for group in grouping]
     if vertex_orbits:
         isom_list = []
@@ -411,7 +411,7 @@ def count_automorphisms(M, grouping, vertex_orbits=False):
                 if M[i, k] != 0 and M[j, k] != 0:
                     L.append([M[i, k], M[j, k]])
             count *= aut(L)
-    return ZZ(count)
+    return count
 
 
 def graph_list_isomorphisms(G1, G2, only_one=False):
@@ -1803,7 +1803,7 @@ def CTsum(psilist, kappalist):
 
 
 def CTconst(g):
-    return abs((2 ** (2 * g-1)-1)*bernoulli(2 * g))/(ZZ(2) ** (2 * g-1)*factorial(2 * g))
+    return abs((ZZ(2) ** (ZZ(2) * g-1)-1)*bernoulli(ZZ(2) * g))/(ZZ(2) ** (ZZ(2) * g-1)*factorial(ZZ(2) * g))
 
 
 def STrecur(psi):
