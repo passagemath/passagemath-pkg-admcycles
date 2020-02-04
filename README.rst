@@ -1,3 +1,6 @@
+.. image:: http://img.shields.io/badge/benchmarked%20by-asv-blue.svg?style=flat
+   :target: https://gitlab.com/jo314schmitt/admcycles/builds/artifacts/master/browse/.asv/html?job=benchmark
+
 admcycles
 =========
 
