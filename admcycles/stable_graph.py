@@ -1318,11 +1318,21 @@ class StableGraph(SageObject):
             False
             sage: all(g.is_mutable() for g in gam.degenerations(mutable=True))
             True
+
+        TESTS::
+
+            sage: from admcycles import StableGraph
+            sage: G = StableGraph([2,2,2], [[1],[2,3],[4]], [(1,2),(3,4)])
+            sage: sum(1 for v in range(3) for _ in G.degenerations(v))
+            8
+            sage: sum(1 for _ in G.degenerations())
+            8
         """
         if v is None:
             for v in range(self.num_verts()):
                 for h in self.degenerations(v, mutable):
                     yield h
+            return
 
         g = self._genera[v]
         l = len(self._legs[v])
