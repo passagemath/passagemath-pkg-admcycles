@@ -2887,7 +2887,55 @@ class EmbeddedLevelGraph(object):
     def __str__(self):
         return ("Embedded Level Graph consisting of %s with point dictionary %s and level dictionary %s"
                     % (self.LG, self.dmp, self.dlevels))
-    
+
+    def explain(self):
+        """
+        A more user-friendly display of __str__ :-)
+        """
+        def _list_print(L):
+            if len(L) > 1:
+                s = ['s ']
+                for x in L[:-2]:
+                    s.append('%r, ' % x)
+                s.append('%r ' % L[-2])
+                s.append('and %r.' % L[-1])
+                return ''.join(s)
+            else:
+                return ' %r.' % L[0]
+        def _num(i):
+            if i == 1:
+                return 'one edge'
+            else:
+                return '%r edges' % i
+        print("LevelGraph embedded into stratum %r with:" % self.X)
+        LG = self.LG
+        for l in range(LG.numberoflevels()):
+            internal_l = LG.internal_level_number(l)
+            print("On level %r:" % l)
+            for v in LG.verticesonlevel(internal_l):
+                print("* A vertex (number %r) of genus %r" % (v, LG.genus(v)))
+        levels_of_mps = list(set([LG.level_number(LG.levelofleg(leg)) for leg in self.dmp]))
+        print("The marked points are on level%s" % _list_print(sorted(levels_of_mps)))
+        print("More precisely, we have:")
+        for leg in self.dmp:
+            print("* Marked point %r of order %r on vertex %r on level %r" % \
+                    (self.dmp[leg], LG.orderatleg(leg), LG.vertex(leg), LG.level_number(LG.levelofleg(leg))))
+        print("Finally, we have %r edges. More precisely:" % len(LG.edges))
+        edge_dict = {e : (LG.vertex(e[0]), LG.vertex(e[1])) for e in LG.edges}
+        edge_dict_inv = {}
+        for k, v in edge_dict.items():
+            if v in edge_dict_inv:
+                edge_dict_inv[v].append(k)
+            else:
+                edge_dict_inv[v] = [k]
+        for e in edge_dict_inv:
+            print("* %s between vertex %r (on level %r) and vertex %r (on level %r) with prong%s" %
+                    (_num(len(edge_dict_inv[e])), 
+                    e[0], LG.level_number(LG.levelofvertex(e[0])),
+                    e[1], LG.level_number(LG.levelofvertex(e[1])),
+                    # _write_prongs()
+                    _list_print([LG.prong(ee) for ee in edge_dict_inv[e]])))
+
     def __eq__(self,other):
         if not isinstance(other, EmbeddedLevelGraph):
             return False
