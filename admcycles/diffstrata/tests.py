@@ -273,15 +273,23 @@ def leg_test(sig,quiet=False):
         for i, B in enumerate(components):
             enh_profile = (p,i)
             global_xi_prod = (X.xi_with_leg(quiet=True)*X.taut_from_graph(p,i)).evaluate(quiet=True)
+            top_dim = X.lookup_graph(*enh_profile).level(0).dim()
             if not quiet:
-                print("Graph %r: xi evaluated: %r" % (enh_profile,global_xi_prod))
+                print("Graph %r: xi evaluated: %r (dim of Level 0: %r)" % (enh_profile,global_xi_prod,top_dim))
+            if top_dim == 0:
+                assert global_xi_prod == 0
             for l in range(d):
                 L = B.level(l)
                 if L.dim() != 1:
                     continue
+                first = None
                 for leg in L.leg_dict:
                     level_xi_prod = X.xi_at_level(l,(p,i),leg=leg,quiet=True).evaluate(quiet=True)
+                    if not first:
+                        first = level_xi_prod
                     if not quiet:
                         print("level: %r, leg: %r, xi ev: %r" % (l, leg, level_xi_prod))
                     if quiet:
-                        assert global_xi_prod == level_xi_prod
+                        assert first == level_xi_prod
+                        if l == 0:
+                            assert global_xi_prod == level_xi_prod
