@@ -22,6 +22,7 @@ import admcycles.diffstrata.bic
 # import admcycles.diffstrata.stratum
 import admcycles.diffstrata.sig
 import admcycles.stratarecursion
+import admcycles.diffstrata.stratatautring
 #from admcycles.diffstrata.stratatautring import LGPsiClass
 # from admcycles.diffstrata.bic import bic_alt as bic_generator
 
@@ -1654,7 +1655,7 @@ class GeneralisedStratum(SageObject):
             self._lookup[lookup_key] = rep_list
             return rep_list
 
-    def sub_graph_from_level(self,enh_profile,l,direction='below',split_edges=False):
+    def sub_graph_from_level(self,enh_profile,l,direction='below',return_split_edges=False):
         """
         Extract an EmbeddedLevelGraph from the subgraph of enh_profile that is either 
         above or below level l.
@@ -1666,13 +1667,13 @@ class GeneralisedStratum(SageObject):
         Args:
             l (int): (relative) level number.
             direction (str, optional): 'above' or 'below'. Defaults to 'below'.
-            split_edges (bool, optional. Defaults to False): also return a tuple
+            return_split_edges (bool, optional. Defaults to False): also return a tuple
                 of the edges split across level l.
         
         Returns:
             EmbeddedLevelGraph: Subgraph of top/bottom component of the bic at profile[l-1].
 
-            If split_edges=True: Returns tuple (G,e) where
+            If return_split_edges=True: Returns tuple (G,e) where
                 * G is the EmbeddedLevelGraph
                 * e is a tuple of edges of enh_profile that connect legs above level
                     l with those below (i.e. those edges needed for clutching!)
@@ -1684,15 +1685,24 @@ class GeneralisedStratum(SageObject):
         G = self.lookup_graph(*enh_profile)
         if l == 0:
             if direction == 'below':
+                if return_split_edges:
+                    return (G,tuple())
                 return G
+            if return_split_edges:
+                return (None,tuple())
             return None
         if l == G.number_of_levels:
             if direction == 'above':
+                if return_split_edges:
+                    return (G,tuple())
                 return G
+            if return_split_edges:
+                return (None,tuple())
             return None
         profile, _i = enh_profile
         # The BIC that will give us the level is BIC l-1 in the profile:
-        B = self.bics[profile[l-1]]
+        bic_number = profile[l-1]
+        B = self.bics[bic_number]
         # We extract the subgraph from the underlying LevelGraph, so we have
         # to work with the internal level numbering:
         internal_l = G.LG.internal_level_number(l)
@@ -1744,26 +1754,24 @@ class GeneralisedStratum(SageObject):
                             if (e[0] in leg_set) != (e[1] in leg_set)]
         split_half_edges = [e[0] if e[0] in leg_set else e[1]
                                 for e in split_edges]
-        # We "fill" these into the unused points of L:
-        # Note: This is essentially the choice of an undegeneration map G -> B
-        unused_points = set(p for p in L.inv_leg_dict if p not in new_dmp.values())
+        # To place these into new_dmp, we pick an undegeneration map G -> B
+        # Note that the choice of map *should* not matter, as they should differ
+        # only by an automorphism of B...
+        B_to_G = self.explicit_leg_maps(((bic_number,),0),enh_profile,only_one=True)
+        assert B_to_G  # G is actually a degeneration of B!
+        G_to_B = {v : k for k, v in B_to_G.items()}
+        # check the points we already placed are consistent:
+        assert all(L.leg_dict[G_to_B[leg]] == new_dmp[leg] for leg in new_dmp)
         while split_half_edges:
             leg = split_half_edges.pop()
-            for p in unused_points:
-                if L.stratum_point_order(p) == G.LG.poleorders[leg]:
-                    new_dmp[leg] = p
-                    break
-            else:
-                raise RuntimeError("No point for %r on %r" % (leg, L))
-            unused_points.remove(p)
-        # check that all points have been used:
-        assert len(unused_points) == 0
+            new_dmp[leg] = L.leg_dict[G_to_B[leg]]
+        # some more checks:
         legs_in_new_edges = set(flatten(new_edges))
         marked_points = set(new_dmp.keys())
         assert legs_in_new_edges.isdisjoint(marked_points)
         assert leg_set == (legs_in_new_edges | marked_points)
         sub_graph = EmbeddedLevelGraph(L,new_LG,new_dmp,new_dlevels)
-        if split_edges:
+        if return_split_edges:
             return (sub_graph, tuple(split_edges))
         return sub_graph
 
@@ -1800,13 +1808,13 @@ class GeneralisedStratum(SageObject):
             sage: X=GeneralisedStratum([Signature((2,2,-2))])
             sage: X.split_graph_at_level(((11,10,9,6),0),2)
             {'X': GeneralisedStratum(sig_list=[Signature((2, 2, -2))],res_cond=[],xi_top=None),
-            'bottom': EmbeddedLevelGraph(LG=LevelGraph([0, 0, 0],[[7, 8, 9], [10, 11, 12], [13, 14, 15]],[(7, 12), (11, 14)],{7: 2, 8: -2, 9: -2, 10: 2, 11: 0, 12: -4, 13: 2, 14: -2, 15: -2},[-2, -3, -4],True),dmp={8: (0, 2), 9: (0, 4), 10: (0, 1), 13: (0, 0), 15: (0, 3)},dlevels={-4: -4, -3: -3, -2: -2}),
+            'bottom': EmbeddedLevelGraph(LG=LevelGraph([0, 0, 0],[[7, 8, 9], [10, 11, 12], [13, 14, 15]],[(7, 12), (11, 14)],{7: 2, 8: -2, 9: -2, 10: 2, 11: 0, 12: -4, 13: 2, 14: -2, 15: -2},[-2, -3, -4],True),dmp={8: (0, 4), 9: (0, 3), 10: (0, 1), 13: (0, 0), 15: (0, 2)},dlevels={-4: -4, -3: -3, -2: -2}),
             'clutch_dict': {(0, 1): (0, 3), (0, 2): (0, 4), (0, 3): (0, 2)},
             'emb_dict_bot': {(0, 0): (0, 0), (0, 1): (0, 1)},
             'emb_dict_top': {(0, 0): (0, 2)},
-            'top': EmbeddedLevelGraph(LG=LevelGraph([0, 0],[[1, 2, 3], [4, 5, 6]],[(3, 6)],{1: -2, 2: 0, 3: 0, 4: 0, 5: 0, 6: -2},[0, -1],True),dmp={1: (0, 0), 2: (0, 1), 4: (0, 3), 5: (0, 2)},dlevels={0: 0, -1: -1})}
+            'top': EmbeddedLevelGraph(LG=LevelGraph([0, 0],[[1, 2, 3], [4, 5, 6]],[(3, 6)],{1: -2, 2: 0, 3: 0, 4: 0, 5: 0, 6: -2},[0, -1],True),dmp={1: (0, 0), 2: (0, 3), 4: (0, 2), 5: (0, 1)},dlevels={0: 0, -1: -1})}
             sage: clutch(**X.split_graph_at_level(((11,10,9,6),0),2))
-            EmbeddedLevelGraph(LG=LevelGraph([0, 0, 0, 0, 0],[[1, 2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12], [13, 14, 15]],[(3, 6), (7, 12), (11, 14), (2, 15), (4, 8), (5, 9)],{1: -2, 2: 0, 3: 0, 4: 0, 5: 0, 6: -2, 7: 2, 8: -2, 9: -2, 10: 2, 11: 0, 12: -4, 13: 2, 14: -2, 15: -2},[0, -1, -2, -3, -4],True),dmp={1: (0, 2), 10: (0, 1), 13: (0, 0)},dlevels={0: 0, -4: -4, -2: -2, -1: -1, -3: -3})
+            EmbeddedLevelGraph(LG=LevelGraph([0, 0, 0, 0, 0],[[1, 2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12], [13, 14, 15]],[(3, 6), (7, 12), (11, 14), (5, 9), (2, 15), (4, 8)],{1: -2, 2: 0, 3: 0, 4: 0, 5: 0, 6: -2, 7: 2, 8: -2, 9: -2, 10: 2, 11: 0, 12: -4, 13: 2, 14: -2, 15: -2},[0, -1, -2, -3, -4],True),dmp={1: (0, 2), 10: (0, 1), 13: (0, 0)},dlevels={0: 0, -4: -4, -2: -2, -1: -1, -3: -3})
             sage: assert clutch(**X.split_graph_at_level(((11,10,9,6),0),2)).is_isomorphic(X.lookup_graph(*((11,10,9,6),0)))
             sage: assert clutch(**X.split_graph_at_level(((11,10,9,6),1),2)).is_isomorphic(X.lookup_graph(*((11,10,9,6),1)))
             sage: assert not clutch(**X.split_graph_at_level(((11,10,9,6),1),2)).is_isomorphic(X.lookup_graph(*((11,10,9,6),0)))
@@ -1822,15 +1830,15 @@ class GeneralisedStratum(SageObject):
             sage: assert not clutch(**d).is_isomorphic(X.lookup_graph((11,10,9,6),0))
             sage: assert clutch(**d).is_isomorphic(X.lookup_graph((11,10,9,6),1))
             sage: d['top']=X.bics[10].top.bics[1]
-            sage: assert not clutch(**d).is_isomorphic(X.lookup_graph((11,10,9,6),0))
-            sage: assert clutch(**d).is_isomorphic(X.lookup_graph((11,10,9,6),1))
-            sage: d['top']=X.bics[10].top.bics[2]
-            sage: assert clutch(**d).is_isomorphic(X.lookup_graph((11,10,9,6),0))
             sage: assert not clutch(**d).is_isomorphic(X.lookup_graph((11,10,9,6),1))
+            sage: assert clutch(**d).is_isomorphic(X.lookup_graph((11,10,9,6),0))
+            sage: d['top']=X.bics[10].top.bics[2]
+            sage: assert clutch(**d).is_isomorphic(X.lookup_graph((11,10,9,6),1))
+            sage: assert not clutch(**d).is_isomorphic(X.lookup_graph((11,10,9,6),0))
         """
         # Split the graph into top and bottom components at level l:
-        top_graph, se_top = self.sub_graph_from_level(enh_profile,l,direction='above',split_edges=True)
-        bot_graph, se_bot = self.sub_graph_from_level(enh_profile,l,direction='below',split_edges=True)
+        top_graph, se_top = self.sub_graph_from_level(enh_profile,l,direction='above',return_split_edges=True)
+        bot_graph, se_bot = self.sub_graph_from_level(enh_profile,l,direction='below',return_split_edges=True)
         assert se_top == se_bot
         split_edges = se_top
         # We construct the clutching info by splitting the BIC that corresponds
@@ -1840,7 +1848,9 @@ class GeneralisedStratum(SageObject):
         B = self.bics[p[l-1]]
         clutching_info = B.split()
         # we simply replace the top and bottom components of B by our graphs:
+        assert clutching_info['top'] == top_graph.X == B.top
         clutching_info['top'] = top_graph
+        assert clutching_info['bottom'] == bot_graph.X == B.bot
         clutching_info['bottom'] = bot_graph
         # the clutch_dict has to be replaced by the split_edges:
         # Note that these are currently edges of enh_profile, so they need to be
@@ -2001,17 +2011,60 @@ class GeneralisedStratum(SageObject):
                 'emb_dict_top': emb_dict_top, 'emb_dict_mid': emb_dict_mid, 'emb_dict_bot': emb_dict_bot,
                 'clutch_dict': clutch_dict, 'clutch_dict_lower': clutch_dict_lower, 'clutch_dict_long': clutch_dict_long}
 
+    def three_level_profile_for_level(self,enh_profile,l):
+        """
+        Find the 3-level graph that has level l of enh_profile as its middle level.
+        
+        Args:
+            enh_profile (tuple): enhanced profile
+            l (int): (relative) level number
+        
+        Raises:
+            RuntimeError: raised if no unique (or no) 3-level graph is found.
+        
+        Returns:
+            tuple: enhanced profile of the 3-level graph.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((2,2,-2))])
+            sage: X.three_level_profile_for_level(((11,3,6),0),1)
+            ((11, 3), 1)
+        """
+        profile, _ = enh_profile
+        three_level_profile = (profile[l-1],profile[l])
+        # in case this is reducible, we have to find the correct enhanced profile:
+        possible_enhancements = len(self.lookup(three_level_profile))
+        assert possible_enhancements > 0, "No 3-level graph for subprofile %r of %r found!" % (three_level_profile, profile)
+        enhancements = []
+        for i in range(possible_enhancements):
+            if self.is_degeneration(enh_profile,(three_level_profile,i)):
+                enhancements.append(i)
+        if len(enhancements) != 1:
+            raise RuntimeError("No unique 3-level undegeneration in %r around level %r! %r" % (three_level_profile, l, enhancements))
+        return (three_level_profile,enhancements[0])
+
     def doublesplit_graph_before_and_after_level(self,enh_profile,l):
         """
         Split the graph enh_profile directly above and below level l.
-
-        For a 3-level graph is (almost) equivalent to doublesplit(), the only difference
-        being that here we return the 0-level graph for each level.
 
         This can be used for gluing an arbitrary degeneration of level l into enh_profile.
 
         The result is made so that it can be fed into clutch.
         
+        To ensure compatibility with top/bot/middle_to_bic when gluing, we have
+        to make sure that everything is embedded into the "correct" generalised strata.
+
+        We denote the 3-level graph around level l by H.
+
+        Then the top part will be embedded into the top of the top BIC of H,
+        the bottom part will be embedded into the bot of the bottom BIC of H
+        and the middle will be the middle level of H.
+
+        For a 3-level graph is (almost) equivalent to doublesplit(), the only difference
+        being that here we return the 0-level graph for each level.
+
         Args:
             enh_profile (tuple): enhanced profile.
             l (int): (relative) level of enh_profile.
@@ -2023,9 +2076,9 @@ class GeneralisedStratum(SageObject):
         Returns:
             dict: A dictionary consisting of:
                 X:                  GeneralisedStratum self.X,
-                top:                LevelStratum level 0 of self, 
-                bottom:             LevelStratum level -2 of self, 
-                middle:             LevelStratum level -1 of self,
+                top:                LevelStratum top level of top BIC of H, 
+                bottom:             LevelStratum bottom level of bottom BIC of H, 
+                middle:             LevelStratum middle level of H,
                 emb_dict_top:       dict: points of top stratum -> points of X, 
                 emb_dict_bot:       dict: points of bottom stratum -> points of X, 
                 emb_dict_mid:       dict: points of middle stratum -> points of X,
@@ -2045,24 +2098,19 @@ class GeneralisedStratum(SageObject):
         if l == 0 or l == len(p) + 1:
             raise ValueError("Doublesplit must occur at 'inner' level! %r" % l)
         G = self.lookup_graph(p,i)
-        L = G.level(l)
         # Split the graph into top and bottom components around level l:
-        top_graph, se_top = self.sub_graph_from_level(enh_profile,l,direction='above',split_edges=True)
-        bot_graph, se_bot = self.sub_graph_from_level(enh_profile,l+1,direction='below',split_edges=True)
+        top_graph, se_top = self.sub_graph_from_level(enh_profile,l,direction='above',return_split_edges=True)
+        bot_graph, se_bot = self.sub_graph_from_level(enh_profile,l+1,direction='below',return_split_edges=True)
         # We construct the clutching info by splitting the 3-level graph around l
         # Note that the middle level is really the same as that of enh_profile (that's 
-        # why we have to care about components of the profile here):
-        three_level_profile = (p[l-1],p[l])
-        enhancements = []
-        for j in range(len(self.lookup(three_level_profile))):
-            if self.is_degeneration(enh_profile,(three_level_profile,j)):
-                enhancements.append(j)
-        if len(enhancements) != 1:
-            raise RuntimeError("%r is not a unique degneration of %r!" % (enh_profile,three_level_profile))
-        t_l_enh_profile = (three_level_profile,enhancements[0])
+        # why we have to care about components of the profile here), but the leg
+        # numbering might be different, so we still have to work with an undegeneration map:
+        t_l_enh_profile = self.three_level_profile_for_level(enh_profile,l)
         clutching_info = self.doublesplit(t_l_enh_profile)
         assert top_graph.X == clutching_info['top']
         assert bot_graph.X == clutching_info['bottom']
+        L = clutching_info['middle']
+        assert L == G.level(l)
         # we simply replace the top and bottom components of B by our graphs:
         clutching_info['top'] = top_graph
         clutching_info['bottom'] = bot_graph
@@ -2090,10 +2138,15 @@ class GeneralisedStratum(SageObject):
         assert set(top_to_bot) == set(bot_to_top)
         # Translating the edges into points on the strata immediately gives the
         # three clutching dictionaries:
+        # Note that instead of directly using leg_dict for the middle level, 
+        # we first pick an undegeneration map to the 3-level graph and compose
+        # with (the inverse of) that:
+        middle_leg_map = self.explicit_leg_maps(t_l_enh_profile,enh_profile,only_one=True)
+        ep_to_m = {v : k for k, v in middle_leg_map.items()}
         # WARNING: We use here (once again) implicitly that e[0] is above e[1]!
-        clutching_info['clutch_dict'] = {top_graph.dmp[e[0]] : L.leg_dict[e[1]]
+        clutching_info['clutch_dict'] = {top_graph.dmp[e[0]] : L.leg_dict[ep_to_m[e[1]]]
                                             for e in top_to_l}
-        clutching_info['clutch_dict_lower'] = {L.leg_dict[e[0]] : bot_graph.dmp[e[1]]
+        clutching_info['clutch_dict_lower'] = {L.leg_dict[ep_to_m[e[0]]] : bot_graph.dmp[e[1]]
                                             for e in bot_to_l}
         clutching_info['clutch_dict_long'] = {top_graph.dmp[e[0]] : bot_graph.dmp[e[1]]
                                             for e in top_to_bot}
@@ -2604,6 +2657,7 @@ class GeneralisedStratum(SageObject):
         # get bic index of new profile element:
         profile, _comp = enh_profile
         bic_index = AG.enh_profile[0][0]  # in some level stratum
+        # First, we figure out the profile:
         # if this is the first BIC, we are in B^top,
         # if it is the last BIC, we are in B^bot,
         # otherwise we are in the middle of the 3-level graph (profile[l-1],profile[l]).
@@ -2612,46 +2666,48 @@ class GeneralisedStratum(SageObject):
         # we should exclude first:
         if len(profile) == 0:
             assert l == 0
-            new_bic = bic_index  # level stratum = stratum
+            new_bic = bic_index  # level stratum == stratum
+            stack_factor = QQ(AG.stack_factor)
+            return (stack_factor, AdditiveGenerator(self,((new_bic,),0)))
         elif l == 0:
             new_bic = self.DG.top_to_bic(profile[l])[bic_index]
         elif l == len(profile):
             new_bic = self.DG.bot_to_bic(profile[l-1])[bic_index]
         else:  # we are in the middle of the corresponding 3-level graph:
-            three_level_profile = (profile[l-1],profile[l])
-            # in case this is reducible, we have to find the correct enhanced profile:
-            possible_enhancements = len(self.lookup(three_level_profile))
-            assert possible_enhancements > 0, "No 3-level graph for subprofile %r of %r found!" % (three_level_profile, profile)
-            for i in range(possible_enhancements):
-                if self.is_degeneration(enh_profile,(three_level_profile,i)):
-                    enhancement = i
-                    break
-            else:
-                # No break
-                raise RuntimeError("No 3-level undegeneration in %r of %r!" % (three_level_profile,self))
+            three_level_profile, enhancement = self.three_level_profile_for_level(enh_profile,l)
             new_bic = self.DG.middle_to_bic((three_level_profile,enhancement))[bic_index]
         p = list(profile)
         p.insert(l,new_bic)
         p = tuple(p)
-        # find component:
+        # Now we know the profile, we have to figure out, which component
+        # we're on.
+        # For this, we split the enh_profile apart, replace one part by the BIC and 
+        # and glue it back together again.
         comp_list = []
         assert len(self.lookup(p)) > 0, "Error: Glued into empty profile %r" % p
-        for i in range(len(self.lookup(p))):
-            # try:
-            #     undegeneration_maps = self.explicit_leg_maps(enh_profile,(p,i))
-            # except UserWarning:
-            #     continue
-            # comp_list.append((i,len(undegeneration_maps)))
-            #
-            # In the case of a "middle undegeneration", check that we actually
-            # degenerate from *that* component:
-            if 0 < l and l < len(profile):
-                if self.is_degeneration((p,i),(three_level_profile,enhancement)) and\
-                    self.is_degeneration((p,i), enh_profile):
-                    comp_list.append(i)
-            else:
-                if self.is_degeneration((p,i), enh_profile):
-                    comp_list.append(i)
+        # We first build the "big" graph, i.e. glue in the BIC.
+        # For this, we have to distinguish again, if we're gluing into the middle 
+        # (two cuts) or at one end of the profile (1 cut):
+        if l == 0:
+            d = self.split_graph_at_level(enh_profile,1)
+            assert d['top'].is_isomorphic(d['top'].X.smooth_LG)
+            # we glue into top:
+            d['top'] = d['top'].X.bics[bic_index]
+        elif l == len(profile):
+            d = self.split_graph_at_level(enh_profile,l)
+            assert d['bottom'].is_isomorphic(d['bottom'].X.smooth_LG)
+            # we glue into bottom:
+            d['bottom'] = d['bottom'].X.bics[bic_index]
+        else:
+            d = self.doublesplit_graph_before_and_after_level(enh_profile,l)
+            assert self.lookup_graph(three_level_profile,enhancement).level(1) == d['middle']
+            # we glue into middle:
+            d['middle'] = d['middle'].bics[bic_index]
+        glued_graph = admcycles.diffstrata.stratatautring.clutch(**d)
+        # Now we check the components of p for glued_graph:
+        for i, H in enumerate(self.lookup(p)):
+            if glued_graph.is_isomorphic(H):
+                comp_list.append(i)
         if len(comp_list) != 1:
             raise RuntimeError("%r is not a unique degeneration of %r! %r" % (p,enh_profile,comp_list))
         i = comp_list[0]
