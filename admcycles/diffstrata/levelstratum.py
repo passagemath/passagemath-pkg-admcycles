@@ -2891,6 +2891,31 @@ class EmbeddedLevelGraph(object):
     def explain(self):
         """
         A more user-friendly display of __str__ :-)
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((2,2,-2))])
+            sage: G=X.lookup_graph((11,3),1)
+            sage: G.explain()
+            LevelGraph embedded into stratum GeneralisedStratum(sig_list=[Signature((2, 2, -2))],res_cond=[],xi_top=None) with:
+            On level 0:
+            * A vertex (number 0) of genus 0
+            On level 1:
+            * A vertex (number 1) of genus 0
+            On level 2:
+            * A vertex (number 2) of genus 0
+            * A vertex (number 3) of genus 0
+            The marked points are on levels 0 and 2.
+            More precisely, we have:
+            * Marked point (0, 1) of order 2 on vertex 2 on level 2
+            * Marked point (0, 2) of order -2 on vertex 0 on level 0
+            * Marked point (0, 0) of order 2 on vertex 3 on level 2
+            Finally, we have 5 edges. More precisely:
+            * one edge between vertex 0 (on level 0) and vertex 1 (on level 1) with prong 1.
+            * 2 edges between vertex 1 (on level 1) and vertex 2 (on level 2) with prongs 1 and 1.
+            * one edge between vertex 0 (on level 0) and vertex 3 (on level 2) with prong 1.
+            * one edge between vertex 1 (on level 1) and vertex 3 (on level 2) with prong 1.
         """
         def _list_print(L):
             if len(L) > 1:
