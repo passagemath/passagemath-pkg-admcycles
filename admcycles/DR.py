@@ -483,7 +483,20 @@ def list_isomorphisms(M1, M2, group1, group2, only_one=False):
 
 
 def aut(L):
-    if len(L) == 0:
+    """
+    Return the cardinality of the automorphism group of the list ``L``.
+
+    EXAMPLES::
+
+       sage: from admcycles.DR import aut
+       sage: aut([])
+       1
+       sage: aut([4,1,3,2])
+       1
+       sage: aut([4,5,6,5,4,4,6])
+       24
+    """
+    if not L:
         return ZZ.one()
     L.sort()
     total = ZZ.one()
@@ -492,10 +505,10 @@ def aut(L):
     for l in L[1:]:
         if l == last:
             n += 1
+            total *= n
         else:
             n = 1
-        total *= n
-        last = l
+            last = l
     return total
 
 
