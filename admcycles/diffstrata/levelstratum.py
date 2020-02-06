@@ -2444,8 +2444,6 @@ class GeneralisedStratum(SageObject):
         """
         if not quiet:
             print("Applying Adrien's relation to express xi for %r..." % self)
-        if len(self._sig_list) > 1:  # disconnected
-            print("Warning: xi class on disconnected stratum! Strange things may happen...")
         if leg is None:
             # choose a "good" leg:
             l, k, bot_bic_list = self._choose_leg_for_adrien_relation(quiet)
@@ -2592,7 +2590,6 @@ class GeneralisedStratum(SageObject):
             sage: X=GeneralisedStratum([Signature((1,1))])
             sage: X.xi_at_level(0,((1,),0))
             Applying Adrien's relation to express xi for LevelStratum(sig_list=[Signature((0,)), Signature((0,))],res_cond=[],leg_dict={1: (0, 0), 2: (1, 0)},xi_top=None)...
-            Warning: xi class on disconnected stratum! Strange things may happen...
             Choosing leg (0, 0) (of order 0), because it only appears on bottom 1 out of 2 times.
             ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((1,), 0),leg_dict={1: 1})), (-1/2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((2, 1), 0),leg_dict={}))])
 
@@ -4123,6 +4120,133 @@ class AdditiveGenerator (SageObject):
         G = self._X.lookup_graph(*self._enh_profile)
         return admcycles.admcycles.decstratum(G.LG,psi=self._leg_dict)
 
+    # To evaluate an AdditiveGenerator, we
+    # * Split AG into levels
+    # * Convert each level to an admcycles.tautclass
+    # * Multiply with the class of the apropriate stratum (in admcycles)
+    # * evaluate in admcycles
+    # * Take the product of all these numbers
+    # * multiply by the stack_factor of this AdditiveGenerator
+    def evaluate(self,quiet=False,warnings_only=False,admcycles_output=False):
+        if self.degree < self._X.dim():
+            if not quiet or warnings_only:
+                print("Warning: %r is not of top degree: %r (instead of %r)" % (self,self.degree,self._X.dim()))
+            return 0
+        level_list = []
+        for l in range(self.codim + 1):
+            if self.degree_on_level(l) < self.level_dim(l):
+                raise RuntimeError("%r is of top degree, but not on level %r" % (self,l))
+            L = self.level(l)
+            # the decstratum consists of the smooth_LG inside the level
+            # and the psi classes on this level
+            EG = L.smooth_LG
+            G = EG.LG  # underlying LevelGraph
+            stable_graph = G.stgraph  # admcycles StableGraph
+            try:
+                # Careful: the legs of the smooth_LG are numbered 1,...,n
+                # The psi classes are still numbered inside the whole graph
+                # The conversion runs through the embedding of the LevelStratum
+                # and back through the embedding of smooth_LG (dmp_inv)
+                psis = {EG.dmp_inv[L.leg_dict[leg]] : self.leg_dict[leg] 
+                            for leg in self.inv_level_dict[l]}
+            except KeyError:
+                # no psis on this level
+                psis = {}
+            if not L.res_cond:
+                if L._h0 > 1:
+                    if not quiet or warnings_only:
+                        print("----------------------------------------------------")                       
+                        print("Level %r disconnected." % l)
+                        print("----------------------------------------------------")
+                        print("No residue conditions: contribution is 0.")
+                    return 0
+                # 0 dimensional strata contribute 1
+                if L.dim() == 0:
+                    level_list.append(1)
+                    continue
+                DS = admcycles.admcycles.decstratum(stable_graph,psi=psis)
+                # *Shouldn't* need this anymore:
+                #
+                # # dimension check for non-trivial residue conditions:
+                # naive_dim = 0
+                # for sig in L._sig_list:
+                #     # holomorphic dimensions
+                #     naive_dim += 2*sig.g + sig.n - 1
+                #     # meromorphic contribution
+                #     if any(a < 0 for a in sig.sig):
+                #         naive_dim -= 1
+                # # projective
+                # naive_dim -= 1
+                # j_dim = DS.gamma.dim() - len(DS.gamma.edges)
+                # if psis:
+                #     j_dim -= DS.poly.deg(0)
+                #     # naive_dim -= sum(psis.values())
+                # assert naive_dim >= 0, "Expected dimension negative!"
+                # # TODO: Fix admcycles dimension checks!
+                # # check dimension of admcycle class:
+                # # assert naive_dim == j_dim, "Class %r does not have expected dimension!" % DS
+                # if (not quiet or warnings_only) and naive_dim != L.dim():
+                #     print("*******************************************************")
+                #     print("**********************WARNING!*************************")
+                #     print("In level %r: %r of %r" % (l,L,self))
+                #     print("Dimensions are off: Levelstratum has dimension %r, but Naive dimension is %r" % (L.dim(),naive_dim))
+                #     print("There are non-trivial residue conditions!")
+                #     print("Results will most likely be wrong!")
+                #     print("*******************************************************")
+                # # print("Calculating Stratum class for level %r..." % l)
+                Stratum_class = admcycles.stratarecursion.Strataclass(G.g(),1,self.level(l)._sig_list[0].sig)
+                # TODO: Fix!
+                # dimension check:
+                # for C in Stratum_class.terms():
+                #     j_codim = len(C.gamma.edges) + C.poly.deg(0)
+                #     assert naive_dim == j_codim, "Class %r does not have expected codimension!" % C
+                if not quiet or admcycles_output:
+                    print("DS: %r\n Stratum_class: %r" % (DS,Stratum_class))
+                product = Stratum_class*DS
+                if not quiet or admcycles_output:
+                    print("Product: %r" % product.evaluate())
+                level_list.append(product.evaluate())
+
+            # There *are* non-trivial residue conditions!
+            if L._h0 > 1:
+                if not quiet or warnings_only:
+                    print("----------------------------------------------------")                       
+                    print("Level %r disconnected." % l)
+                    print("----------------------------------------------------")
+                # Check if Underlying graph above L is disconnected:
+                above_graph = self._G.LG.UG_above_level(l)
+                if not above_graph.vertices() or not above_graph.is_connected():
+                    if not quiet or warnings_only:
+                        print("Level is product: contribution is 0.")
+                    return 0
+                # Create new stratum with one residue condition less:
+                new_rc = deepcopy(L._res_cond)
+                new_rc.pop()
+                new_leg_dict = deepcopy(L._leg_dict)
+                new_stratum = LevelStratum(L._sig_list,new_rc,new_leg_dict)
+                # Because only the RCs changed, G still lives inside this stratum
+                # so we can use it to build our new AdditiveGenerator:
+                new_AG = AdditiveGenerator(new_stratum,((),0),psis)
+                return (new_AG.to_taut()*new_stratum.xi).evaluate()
+
+        else:  # No break, i.e. connected
+            # product:
+            prod = 1
+            for p in level_list:
+                prod *= p
+            # print(prod, self.stack_factor)
+            if not quiet:
+                print("----------------------------------------------------")
+                print("Contribution of Additive generator:")
+                print(self)
+                print("Product of level-wise integrals: %r" % prod)
+                print("Stack factor: %r" % self.stack_factor)
+                print("Coefficient: %r" % c)
+                print("Total: %r" % (c*prod*self.stack_factor))
+                print("----------------------------------------------------")
+            prod *= self.stack_factor
+            return prod
+
 #################################################################
 #################################################################
 #################################################################
@@ -4256,15 +4380,8 @@ class ELGTautClass (SageObject):
                     self._psi_list.pop(i)
                     break
 
-    # To evaluate, we go through the AdditiveGenerators.
-    # To evaluate an AdditiveGenerator, we
-    # * Split AG into levels
-    # * Convert each level to an admcycles.tautclass
-    # * Multiply with the class of the apropriate stratum (in admcycles)
-    # * evaluate in admcycles
-    # * Take the product of all these numbers
-    # * multiply by the stack_factor of this AdditiveGenerator
-    # * Take the (weighted) sum of the AdditiveGenerators.
+    # To evaluate, we go through the AdditiveGenerators and
+    # take the (weighted) sum of the AdditiveGenerators.
     def evaluate(self,quiet=False,warnings_only=False,admcycles_output=False):
         """
         Evaluate.
@@ -4303,99 +4420,7 @@ class ELGTautClass (SageObject):
             quiet = True
         DS_list = []
         for c, AG in self.psi_list:
-            if AG.degree < self._X.dim():
-                if not quiet or warnings_only:
-                    print("Warning: %r is not of top degree: %r (instead of %r)" % (AG,AG.degree,self._X.dim()))
-                continue
-            level_list = []
-            for l in range(AG.codim + 1):
-                if AG.degree_on_level(l) < AG.level_dim(l):
-                    raise RuntimeError("%r is of top degree, but not on level %r" % (AG,l))
-                L = AG.level(l)
-                # TODO: Disconnected levels currently contribute 0:
-                if L._h0 > 1:
-                    if not quiet or warnings_only:
-                        print("----------------------------------------------------")                       
-                        print("Level %r disconnected, contribution of %s is 0." % (l, AG))
-                        print("----------------------------------------------------")
-                    DS_list.append(0)
-                    break
-                # 0 dimensional strata contribute 1
-                if L.dim() == 0:
-                    level_list.append(1)
-                    continue
-                # the decstratum consists of the smooth_LG inside the level
-                # and the psi classes on this level
-                EG = L.smooth_LG
-                G = EG.LG  # underlying LevelGraph
-                stable_graph = G.stgraph  # admcycles StableGraph
-                try:
-                    # Careful: the legs of the smooth_LG are numbered 1,...,n
-                    # The psi classes are still numbered inside the whole graph
-                    # The conversion runs through the embedding of the LevelStratum
-                    # and back through the embedding of smooth_LG (dmp_inv)
-                    psis = {EG.dmp_inv[L.leg_dict[leg]] : AG.leg_dict[leg] 
-                                for leg in AG.inv_level_dict[l]}
-                except KeyError:
-                    # no psis on this level
-                    psis = {}
-                DS = admcycles.admcycles.decstratum(stable_graph,psi=psis)
-                # dimension check for non-trivial residue conditions:
-                naive_dim = 0
-                for sig in L._sig_list:
-                    # holomorphic dimensions
-                    naive_dim += 2*sig.g + sig.n - 1
-                    # meromorphic contribution
-                    if any(a < 0 for a in sig.sig):
-                        naive_dim -= 1
-                # projective
-                naive_dim -= 1
-                j_dim = DS.gamma.dim() - len(DS.gamma.edges)
-                if psis:
-                    j_dim -= DS.poly.deg(0)
-                    # naive_dim -= sum(psis.values())
-                assert naive_dim >= 0, "Expected dimension negative!"
-                # TODO: Fix admcycles dimension checks!
-                # check dimension of admcycle class:
-                # assert naive_dim == j_dim, "Class %r does not have expected dimension!" % DS
-                if (not quiet or warnings_only) and naive_dim != L.dim():
-                    print("*******************************************************")
-                    print("**********************WARNING!*************************")
-                    print("In level %r: %r of %r" % (l,L,AG))
-                    print("Dimensions are off: Levelstratum has dimension %r, but Naive dimension is %r" % (L.dim(),naive_dim))
-                    print("There are non-trivial residue conditions!")
-                    print("Results will most likely be wrong!")
-                    print("*******************************************************")
-                # print("Calculating Stratum class for level %r..." % l)
-                Stratum_class = admcycles.stratarecursion.Strataclass(G.g(),1,AG.level(l)._sig_list[0].sig)
-                # TODO: Fix!
-                # dimension check:
-                # for C in Stratum_class.terms():
-                #     j_codim = len(C.gamma.edges) + C.poly.deg(0)
-                #     assert naive_dim == j_codim, "Class %r does not have expected codimension!" % C
-                if not quiet or admcycles_output:
-                    print("DS: %r\n Stratum_class: %r" % (DS,Stratum_class))
-                product = Stratum_class*DS
-                if not quiet or admcycles_output:
-                    print("Product: %r" % product.evaluate())
-                level_list.append(product.evaluate())
-            else:  # No break, i.e. connected
-                # product:
-                prod = 1
-                for p in level_list:
-                    prod *= p
-                # print(prod, AG.stack_factor)
-                if not quiet:
-                    print("----------------------------------------------------")
-                    print("Contribution of Additive generator:")
-                    print(AG)
-                    print("Product of level-wise integrals: %r" % prod)
-                    print("Stack factor: %r" % AG.stack_factor)
-                    print("Coefficient: %r" % c)
-                    print("Total: %r" % (c*prod*AG.stack_factor))
-                    print("----------------------------------------------------")
-                prod *= AG.stack_factor
-                DS_list.append(c*prod)
+            DS_list.append(c*AG.evaluate(quiet=quiet,warnings_only=warnings_only,admcycles_output=admcycles_output))
         if not quiet:
             print("----------------------------------------------------")
             print("In summary: We sum")

@@ -939,7 +939,23 @@ class LevelGraph(SageObject):
         vertices_above = [(i, self.genera[i]) for i in self.verticesabove(l)]
         vertices_above += [v for v in self.underlying_graph.vertices() if 'res' in v]
         return vertices_above
-
+    
+    def UG_above_level(self,l):
+        """
+        Subgraph of Underlying Graph (including vertices at infinity) (strictly) above
+        (relative!) level l.
+        
+        Args:
+            l (int): relative level number
+        
+        Returns:
+            SAGE Graph: subgraph of self.underlying_graph with all vertices strictly
+                above level l.
+        """
+        internal_l = self.internal_level_number(l)
+        vertices = self.UG_vertices_above_level(internal_l)
+        abovegraph = self.underlying_graph.subgraph(vertices)
+        return abovegraph
 
     #################################################################
     #### Check Residue condition (via inconvenient vertices/edges)
