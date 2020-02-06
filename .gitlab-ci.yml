@@ -57,7 +57,7 @@ benchmark:
     # Extract ASV secret key from CI variables
     - |
       mkdir -p ~/.ssh
-      if echo "${ASV_SECRET_KEY:-unprivileged}" | base64 -d > ~/.ssh/id_rsa; then
+      if echo "${ASV_SECRET_KEY:-nokey}" | base64 -d > ~/.ssh/id_rsa; then
         chmod 400 ~/.ssh/id_rsa
         export ASV_SECRET_KEY=yes
       else
