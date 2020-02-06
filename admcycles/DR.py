@@ -488,6 +488,7 @@ def aut(L):
 
     EXAMPLES::
 
+       sage: from admcycles.DR import aut
        sage: aut([])
        1
        sage: aut([4,1,3,2])
