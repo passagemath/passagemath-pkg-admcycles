@@ -4137,6 +4137,10 @@ class AdditiveGenerator (SageObject):
             if self.degree_on_level(l) < self.level_dim(l):
                 raise RuntimeError("%r is of top degree, but not on level %r" % (self,l))
             L = self.level(l)
+            # 0 dimensional strata contribute 1
+            if L.dim() == 0:
+                level_list.append(1)
+                continue
             # the decstratum consists of the smooth_LG inside the level
             # and the psi classes on this level
             EG = L.smooth_LG
@@ -4160,10 +4164,6 @@ class AdditiveGenerator (SageObject):
                         print("----------------------------------------------------")
                         print("No residue conditions: contribution is 0.")
                     return 0
-                # 0 dimensional strata contribute 1
-                if L.dim() == 0:
-                    level_list.append(1)
-                    continue
                 DS = admcycles.admcycles.decstratum(stable_graph,psi=psis)
                 # *Shouldn't* need this anymore:
                 #
@@ -4403,7 +4403,7 @@ class ELGTautClass (SageObject):
             ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),enh_profile=((), 0),leg_dict={2: 1})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),enh_profile=((0,), 0),leg_dict={}))])
             sage: X.xi^2
             ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),enh_profile=((), 0),leg_dict={2: 2})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),enh_profile=((0,), 0),leg_dict={1: 1}))])
-            sage: (X.xi^2).evaluate(quiet=True)  # doctest: +SKIP
+            sage: (X.xi^2).evaluate(quiet=True)
             0
 
             sage: X=GeneralisedStratum([Signature((1,1,1,1,-6))])
