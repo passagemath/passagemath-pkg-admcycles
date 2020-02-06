@@ -11,6 +11,15 @@ from admcycles.admcycles import pullpushtest, deltapullpush, checkintnum, pullan
 def nothing_is_cached():
     return None
 
+def to_exp_dict(p):
+    d = {}
+    for i in p:
+        if i in d:
+            d[i] += 1
+        else:
+            d[i] = 1
+    return d
+
 class SuiteThatShouldHaveABetterName:
     def setup(self, n=None):
         self.G = PermutationGroup([(1, 2)])
@@ -42,3 +51,14 @@ class Evaluation:
             prod(psiclass(i+1, g, n)**j for i,j in enumerate(p)).evaluate()
 
     time_psi_classes.params = [(0,33), (1,18), (2,16), (6,10), (9,7), (13,5), (20,4)]
+
+class AlgebraInTautologicalRing:
+    def time_lambda_and_psi_product1(self):
+        # from https://gitlab.com/jo314schmitt/admcycles/issues/28
+        lambdaclass(3,3,3) * psiclass(1,3,3)**2 * psiclass(2,3,3)**2 * psiclass(3,3,3)**2
+
+    def time_lambda_power(self, arg):
+        d,g,n,p = arg
+        lambdaclass(d,g,n)**p
+
+    time_lambda_power.params = [(1,3,2,3), (2,4,0,2)]
