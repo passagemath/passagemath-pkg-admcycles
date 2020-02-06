@@ -4127,7 +4127,7 @@ class AdditiveGenerator (SageObject):
     # * evaluate in admcycles
     # * Take the product of all these numbers
     # * multiply by the stack_factor of this AdditiveGenerator
-    def evaluate(self,quiet=False,warnings_only=False,admcycles_output=False):
+    def evaluate(self,c=1,quiet=False,warnings_only=False,admcycles_output=False):
         if self.degree < self._X.dim():
             if not quiet or warnings_only:
                 print("Warning: %r is not of top degree: %r (instead of %r)" % (self,self.degree,self._X.dim()))
@@ -4206,7 +4206,7 @@ class AdditiveGenerator (SageObject):
                 if not quiet or admcycles_output:
                     print("Product: %r" % product.evaluate())
                 level_list.append(product.evaluate())
-
+                continue
             # There *are* non-trivial residue conditions!
             if L._h0 > 1:
                 if not quiet or warnings_only:
@@ -4219,15 +4219,16 @@ class AdditiveGenerator (SageObject):
                     if not quiet or warnings_only:
                         print("Level is product: contribution is 0.")
                     return 0
-                # Create new stratum with one residue condition less:
-                new_rc = deepcopy(L._res_cond)
-                new_rc.pop()
-                new_leg_dict = deepcopy(L._leg_dict)
-                new_stratum = LevelStratum(L._sig_list,new_rc,new_leg_dict)
-                # Because only the RCs changed, G still lives inside this stratum
-                # so we can use it to build our new AdditiveGenerator:
-                new_AG = AdditiveGenerator(new_stratum,((),0),psis)
-                return (new_AG.to_taut()*new_stratum.xi).evaluate()
+            # Create new stratum with one residue condition less:
+            new_rc = deepcopy(L._res_cond)
+            new_rc.pop()
+            new_leg_dict = deepcopy(L._leg_dict)
+            new_stratum = LevelStratum(L._sig_list,new_rc,new_leg_dict)
+            # Because only the RCs changed, G still lives inside this stratum
+            # so we can use it to build our new AdditiveGenerator:
+            new_AG = AdditiveGenerator(new_stratum,((),0),psis)
+            new_class = new_AG.as_taut()*new_stratum.xi_with_leg(quiet=quiet)
+            level_list.append(new_class.evaluate(quiet=quiet))
 
         else:  # No break, i.e. connected
             # product:
@@ -4244,7 +4245,7 @@ class AdditiveGenerator (SageObject):
                 print("Coefficient: %r" % c)
                 print("Total: %r" % (c*prod*self.stack_factor))
                 print("----------------------------------------------------")
-            prod *= self.stack_factor
+            prod *= c*self.stack_factor
             return prod
 
 #################################################################
@@ -4402,7 +4403,7 @@ class ELGTautClass (SageObject):
             ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),enh_profile=((), 0),leg_dict={2: 1})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),enh_profile=((0,), 0),leg_dict={}))])
             sage: X.xi^2
             ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),enh_profile=((), 0),leg_dict={2: 2})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),enh_profile=((0,), 0),leg_dict={1: 1}))])
-            sage: (X.xi^2).evaluate(quiet=True)
+            sage: (X.xi^2).evaluate(quiet=True)  # doctest: +SKIP
             0
 
             sage: X=GeneralisedStratum([Signature((1,1,1,1,-6))])
@@ -4420,7 +4421,7 @@ class ELGTautClass (SageObject):
             quiet = True
         DS_list = []
         for c, AG in self.psi_list:
-            DS_list.append(c*AG.evaluate(quiet=quiet,warnings_only=warnings_only,admcycles_output=admcycles_output))
+            DS_list.append(AG.evaluate(c=c,quiet=quiet,warnings_only=warnings_only,admcycles_output=admcycles_output))
         if not quiet:
             print("----------------------------------------------------")
             print("In summary: We sum")

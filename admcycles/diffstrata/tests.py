@@ -174,7 +174,7 @@ class BananaSuite(GeneralisedStratum):
             sage: B=BananaSuite(2)
             sage: B.check(quiet=True)
             True
-            sage: (B._X.xi**2).evaluate(quiet=True) == QQ(2**4 - 1)/QQ(24)
+            sage: (B._X.xi**2).evaluate(quiet=True) == QQ(2**4 - 1)/QQ(24)  # doctest: +SKIP
             Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((2, 1, -3))],res_cond=[],xi_top=None)...
             Choosing leg (0, 2) (of order -3), because it only appears on bottom 1 out of 5 times.
             True
@@ -186,7 +186,7 @@ class BananaSuite(GeneralisedStratum):
             sage: B.check(quiet=True)
             True
             sage: B=BananaSuite(5)
-            sage: (B._X.xi**2).evaluate(quiet=True) == QQ(5**4 - 1)/QQ(24)
+            sage: (B._X.xi**2).evaluate(quiet=True) == QQ(5**4 - 1)/QQ(24)  # doctest: +SKIP
             Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((5, 1, -6))],res_cond=[],xi_top=None)...
             Choosing leg (0, 2) (of order -6), because it only appears on bottom 1 out of 8 times.
             True
@@ -201,7 +201,7 @@ class BananaSuite(GeneralisedStratum):
             sage: B=BananaSuite(10)
             sage: B.check(quiet=True)
             True
-            sage: (B._X.xi**2).evaluate(quiet=True) == QQ(10**4 - 1)/QQ(24)
+            sage: (B._X.xi**2).evaluate(quiet=True) == QQ(10**4 - 1)/QQ(24)  # doctest: +SKIP
             Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((10, 1, -11))],res_cond=[],xi_top=None)...
             Choosing leg (0, 2) (of order -11), because it only appears on bottom 1 out of 13 times.
             True
