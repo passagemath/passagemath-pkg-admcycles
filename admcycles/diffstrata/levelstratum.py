@@ -2736,6 +2736,55 @@ class GeneralisedStratum(SageObject):
             c1E.append(((N-Ntop)*l)*self.taut_from_graph((i,)))
         return sum(c1E)
 
+    def evaluate(self,psis={},quiet=False,warnings_only=False,admcycles_output=False):
+        G = self.smooth_LG
+        LG = G.LG
+        # Check if the rGRC doesn't cut down the dimension:
+        # Recall:
+        # * residue_matrix_from_RT has the RT on each component of G as rows
+        # * full_residue_matrix is this + the res_cond of self
+        if G.full_residue_matrix.rank() == G.residue_matrix_from_RT.rank():
+            if self._h0 > 1:
+                if not quiet or warnings_only:
+                    print("----------------------------------------------------")                       
+                    print("Level %r disconnected." % self)
+                    print("----------------------------------------------------")
+                    print("No residue conditions: contribution is 0.")
+                return 0
+            # stratum is connected!
+            # We can just use admcycles to evaluate:
+            DS = admcycles.admcycles.decstratum(LG.stgraph,psi=psis)
+            Stratum_class = admcycles.stratarecursion.Strataclass(LG.g(),1,self._sig_list[0].sig)
+            if not quiet or admcycles_output:
+                print("DS: %r\n Stratum_class: %r" % (DS,Stratum_class))
+            product = Stratum_class*DS
+            if not quiet or admcycles_output:
+                print("Product: %r" % product.evaluate())
+            return product.evaluate()
+        # There *are* non-trivial residue conditions!
+        if self._h0 > 1:
+            if not quiet or warnings_only:
+                print("----------------------------------------------------")                       
+                print("Level %r disconnected." % self)
+                print("----------------------------------------------------")
+            # Check if graph of residue conditions is disconnected:
+            if not LG.underlying_graph.vertices() or not LG.underlying_graph.is_connected():
+                if not quiet or warnings_only:
+                    print("Level is product: contribution is 0.")
+                return 0
+        # Create new stratum with one residue condition less:
+        new_rc = deepcopy(self._res_cond)
+        new_rc.pop()
+        new_leg_dict = deepcopy(self._leg_dict)
+        new_stratum = LevelStratum(self._sig_list,new_rc,new_leg_dict)
+        # Because only the RCs changed, G still lives inside this stratum
+        # so we can use it to build our new AdditiveGenerator:
+        new_AG = AdditiveGenerator(new_stratum,((),0),psis)
+        new_class = new_AG.as_taut()*new_stratum.xi_with_leg(quiet=quiet)
+        return new_class.evaluate(quiet=quiet)
+
+
+
 #################################################################
 #################################################################
 #################################################################
@@ -4144,92 +4193,19 @@ class AdditiveGenerator (SageObject):
             # the decstratum consists of the smooth_LG inside the level
             # and the psi classes on this level
             EG = L.smooth_LG
-            G = EG.LG  # underlying LevelGraph
-            stable_graph = G.stgraph  # admcycles StableGraph
+            # G = EG.LG  # underlying LevelGraph
+            # stable_graph = G.stgraph  # admcycles StableGraph
             try:
                 # Careful: the legs of the smooth_LG are numbered 1,...,n
                 # The psi classes are still numbered inside the whole graph
                 # The conversion runs through the embedding of the LevelStratum
                 # and back through the embedding of smooth_LG (dmp_inv)
-                psis = {EG.dmp_inv[L.leg_dict[leg]] : self.leg_dict[leg] 
+                psis_on_level = {EG.dmp_inv[L.leg_dict[leg]] : self.leg_dict[leg] 
                             for leg in self.inv_level_dict[l]}
             except KeyError:
                 # no psis on this level
-                psis = {}
-            if not L.res_cond:
-                if L._h0 > 1:
-                    if not quiet or warnings_only:
-                        print("----------------------------------------------------")                       
-                        print("Level %r disconnected." % l)
-                        print("----------------------------------------------------")
-                        print("No residue conditions: contribution is 0.")
-                    return 0
-                DS = admcycles.admcycles.decstratum(stable_graph,psi=psis)
-                # *Shouldn't* need this anymore:
-                #
-                # # dimension check for non-trivial residue conditions:
-                # naive_dim = 0
-                # for sig in L._sig_list:
-                #     # holomorphic dimensions
-                #     naive_dim += 2*sig.g + sig.n - 1
-                #     # meromorphic contribution
-                #     if any(a < 0 for a in sig.sig):
-                #         naive_dim -= 1
-                # # projective
-                # naive_dim -= 1
-                # j_dim = DS.gamma.dim() - len(DS.gamma.edges)
-                # if psis:
-                #     j_dim -= DS.poly.deg(0)
-                #     # naive_dim -= sum(psis.values())
-                # assert naive_dim >= 0, "Expected dimension negative!"
-                # # TODO: Fix admcycles dimension checks!
-                # # check dimension of admcycle class:
-                # # assert naive_dim == j_dim, "Class %r does not have expected dimension!" % DS
-                # if (not quiet or warnings_only) and naive_dim != L.dim():
-                #     print("*******************************************************")
-                #     print("**********************WARNING!*************************")
-                #     print("In level %r: %r of %r" % (l,L,self))
-                #     print("Dimensions are off: Levelstratum has dimension %r, but Naive dimension is %r" % (L.dim(),naive_dim))
-                #     print("There are non-trivial residue conditions!")
-                #     print("Results will most likely be wrong!")
-                #     print("*******************************************************")
-                # # print("Calculating Stratum class for level %r..." % l)
-                Stratum_class = admcycles.stratarecursion.Strataclass(G.g(),1,self.level(l)._sig_list[0].sig)
-                # TODO: Fix!
-                # dimension check:
-                # for C in Stratum_class.terms():
-                #     j_codim = len(C.gamma.edges) + C.poly.deg(0)
-                #     assert naive_dim == j_codim, "Class %r does not have expected codimension!" % C
-                if not quiet or admcycles_output:
-                    print("DS: %r\n Stratum_class: %r" % (DS,Stratum_class))
-                product = Stratum_class*DS
-                if not quiet or admcycles_output:
-                    print("Product: %r" % product.evaluate())
-                level_list.append(product.evaluate())
-                continue
-            # There *are* non-trivial residue conditions!
-            if L._h0 > 1:
-                if not quiet or warnings_only:
-                    print("----------------------------------------------------")                       
-                    print("Level %r disconnected." % l)
-                    print("----------------------------------------------------")
-                # Check if Underlying graph above L is disconnected:
-                above_graph = self._G.LG.UG_above_level(l)
-                if not above_graph.vertices() or not above_graph.is_connected():
-                    if not quiet or warnings_only:
-                        print("Level is product: contribution is 0.")
-                    return 0
-            # Create new stratum with one residue condition less:
-            new_rc = deepcopy(L._res_cond)
-            new_rc.pop()
-            new_leg_dict = deepcopy(L._leg_dict)
-            new_stratum = LevelStratum(L._sig_list,new_rc,new_leg_dict)
-            # Because only the RCs changed, G still lives inside this stratum
-            # so we can use it to build our new AdditiveGenerator:
-            new_AG = AdditiveGenerator(new_stratum,((),0),psis)
-            new_class = new_AG.as_taut()*new_stratum.xi_with_leg(quiet=quiet)
-            level_list.append(new_class.evaluate(quiet=quiet))
-
+                psis_on_level = {}
+            level_list.append(L.evaluate(psis=psis_on_level,quiet=quiet,warnings_only=warnings_only,admcycles_output=admcycles_output))
         else:  # No break, i.e. connected
             # product:
             prod = 1
