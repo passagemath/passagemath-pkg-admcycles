@@ -2769,6 +2769,25 @@ class GeneralisedStratum(SageObject):
         
         Returns:
             ELGTautClass: Tautological class of Prop. 9.3
+        
+        EXAMPLES ::
+
+            sage: X=GeneralisedStratum([Signature((2,1,-3))])
+            sage: L=X.bics[2].bot; L
+            LevelStratum(sig_list=[Signature((2, 1, -3, -2))],res_cond=[[(0, 3)]],leg_dict={2: (0, 0), 3: (0, 1), 4: (0, 2), 5: (0, 3)},xi_top=None)
+            sage: new_stratum = LevelStratum(L._sig_list,[],L.leg_dict); new_stratum
+            LevelStratum(sig_list=[Signature((2, 1, -3, -2))],res_cond=[],leg_dict={2: (0, 0), 3: (0, 1), 4: (0, 2), 5: (0, 3)},xi_top=None)
+            sage: print(new_stratum.res_stratum_class([(0,3)]))
+            Applying Adrien's relation to express xi for LevelStratum(sig_list=[Signature((2, 1, -3, -2))],res_cond=[],leg_dict={2: (0, 0), 3: (0, 1), 4: (0, 2), 5: (0, 3)},xi_top=None)...
+            Choosing leg (0, 2) (of order -3) because it never appears on bottom level.
+            Tautological class on Stratum: Signature((2, 1, -3, -2))
+            with residue conditions: dimension: 1
+            leg dictionary: {2: (0, 0), 3: (0, 1), 4: (0, 2), 5: (0, 3)}
+            xi_top = None:
+            2 * Psi class 3 with exponent 1 on level 0 *
+            Graph ((), 0) +
+            -1 * Graph ((0,), 0) +
+
         """
         st_class = -1 * self.xi
         bic_list = []
@@ -2779,7 +2798,7 @@ class GeneralisedStratum(SageObject):
             cond_on_top = [top.leg_dict[leg] for leg in poles_on_bic if leg in top.leg_dict]
             # if there are RCs on top, we must check that they don't change the rank
             if cond_on_top:
-                MT = self.matrix_from_res_conditions(cond_on_top)
+                MT = top.matrix_from_res_conditions([cond_on_top])
                 top_G = top.smooth_LG
                 RT = top_G.full_residue_matrix
                 if (MT.stack(RT)).rank() != RT.rank():
