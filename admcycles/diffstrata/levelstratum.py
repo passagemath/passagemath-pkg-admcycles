@@ -509,8 +509,32 @@ class GeneralisedStratum(SageObject):
         The residue conditions consist ONLY of the ones coming from the GRC (in _res_cond) 
         For inclusion of the residue theorem on each component, use smooth_LG.full_residue_matrix!
         """
+        return self.matrix_from_res_conditions(self._res_cond)
+    
+    def matrix_from_res_conditions(self,res_conds):
+        """
+        Calculate the matrix for a list of residue conditions, i.e.
+        a matrix with one line for every residue condition and a column for each pole of self.
+        
+        Args:
+            res_conds (list): list of residue conditions, i.e. a nested list R
+                R = [R_1,R_2,...] where each R_i is a list of poles (stratum points)
+                whose residues add up to zero.
+        
+        Returns:
+            SAGE matrix: residue matrix (with QQ coefficients)
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((2,-2,-2)),Signature((2,-2,-2))])
+            sage: X.matrix_from_res_conditions([[(0,1),(0,2),(1,2)],[(0,1),(1,1)],[(1,1),(1,2)]])
+            [1 1 0 1]
+            [1 0 1 0]
+            [0 0 1 1]
+        """
         res_vec = []
-        for res_c in self._res_cond:
+        for res_c in res_conds:
             # note: int(True)=1, int(False)=0
             res_vec += [[int(p in res_c) for p in self._polelist]]
         return matrix(QQ,res_vec)
@@ -2736,6 +2760,36 @@ class GeneralisedStratum(SageObject):
             c1E.append(((N-Ntop)*l)*self.taut_from_graph((i,)))
         return sum(c1E)
 
+    def res_stratum_class(self,cond):
+        """
+        The class of the stratum cut out by cond inside self.
+        
+        Args:
+            cond (list): list of a residue condition, i.e. a list of poles of self.
+        
+        Returns:
+            ELGTautClass: Tautological class of Prop. 9.3
+        """
+        st_class = -1 * self.xi
+        bic_list = []
+        for i, B in enumerate(self.bics):
+            top = B.top
+            # we restrict/translate cond to top:
+            poles_on_bic = [B.dmp_inv[p] for p in cond]
+            cond_on_top = [top.leg_dict[leg] for leg in poles_on_bic if leg in top.leg_dict]
+            # if there are RCs on top, we must check that they don't change the rank
+            if cond_on_top:
+                MT = self.matrix_from_res_conditions(cond_on_top)
+                top_G = top.smooth_LG
+                RT = top_G.full_residue_matrix
+                if (MT.stack(RT)).rank() != RT.rank():
+                    assert (MT.stack(RT)).rank() > RT.rank()
+                    continue
+            l = lcm(prong for prong in B.LG.prongs.values())
+            bic_list.append((l,i))
+        st_class += sum([-l*self.taut_from_graph((i,),0) for l, i in bic_list])
+        return st_class
+
     def evaluate(self,psis={},quiet=False,warnings_only=False,admcycles_output=False):
         G = self.smooth_LG
         LG = G.LG
@@ -2768,19 +2822,31 @@ class GeneralisedStratum(SageObject):
                 print("Level %r disconnected." % self)
                 print("----------------------------------------------------")
             # Check if graph of residue conditions is disconnected:
-            if not LG.underlying_graph.vertices() or not LG.underlying_graph.is_connected():
+            if not LG.underlying_graph.is_connected():
                 if not quiet or warnings_only:
                     print("Level is product: contribution is 0.")
                 return 0
         # Create new stratum with one residue condition less:
         new_rc = deepcopy(self._res_cond)
-        new_rc.pop()
+        # conditions from RT:
+        RT_M = G.residue_matrix_from_RT
+        # we remove conditions until the rank drops:
+        while new_rc:
+            lost_cond = new_rc.pop()
+            new_M = self.matrix_from_res_conditions(new_rc)
+            full_M = new_M.stack(RT_M)
+            if full_M.rank() == G.full_residue_matrix.rank() - 1:
+                # rank dropped
+                break
+        else:
+            raise RuntimeError("No Conditions cause dimension to drop in %r!" % self._res_cond)
         new_leg_dict = deepcopy(self._leg_dict)
         new_stratum = LevelStratum(self._sig_list,new_rc,new_leg_dict)
+        assert new_stratum.dim() == self.dim() + 1
         # Because only the RCs changed, G still lives inside this stratum
         # so we can use it to build our new AdditiveGenerator:
         new_AG = AdditiveGenerator(new_stratum,((),0),psis)
-        new_class = new_AG.as_taut()*new_stratum.xi_with_leg(quiet=quiet)
+        new_class = new_AG.as_taut()*new_stratum.res_stratum_class(lost_cond)
         return new_class.evaluate(quiet=quiet)
 
 
