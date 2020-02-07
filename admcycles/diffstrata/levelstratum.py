@@ -2772,6 +2772,7 @@ class GeneralisedStratum(SageObject):
         
         EXAMPLES ::
 
+            sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((2,1,-3))])
             sage: L=X.bics[2].bot; L
             LevelStratum(sig_list=[Signature((2, 1, -3, -2))],res_cond=[[(0, 3)]],leg_dict={2: (0, 0), 3: (0, 1), 4: (0, 2), 5: (0, 3)},xi_top=None)
