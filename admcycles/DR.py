@@ -3219,8 +3219,8 @@ def DR_compute_m(m, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
 
 def DR_sparse(g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
     """
-    same as DR_compute except that it returns the answer as a
-    sparse vector, e.g.
+    Same as :func:`DR_compute` except that it returns the answer as a
+    sparse vector.
 
     EXAMPLES::
 
@@ -3267,6 +3267,8 @@ def DR_reduced(g, dvector=()):
 
 def list_strata(g, r, n=0, moduli_type=MODULI_ST):
     """
+    Displays the list of all strata.
+
     EXAMPLES::
 
         sage: from admcycles.DR import list_strata
@@ -3294,7 +3296,7 @@ def list_strata(g, r, n=0, moduli_type=MODULI_ST):
         ------------------------------
     """
     L = all_strata(g, r, tuple(range(1, n + 1)), moduli_type)
-    for i in range(len(L)):
+    for i, Li in enumerate(L):
         print("generator %s" % i)
-        print(L[i].M)
+        print(Li.M)
         print("-" * 30)
