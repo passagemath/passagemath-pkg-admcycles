@@ -2854,7 +2854,10 @@ class GeneralisedStratum(SageObject):
         while new_rc:
             lost_cond = new_rc.pop()
             new_M = self.matrix_from_res_conditions(new_rc)
-            full_M = new_M.stack(RT_M)
+            if new_M:
+                full_M = new_M.stack(RT_M)
+            else:
+                full_M = RT_M
             if full_M.rank() == G.full_residue_matrix.rank() - 1:
                 # rank dropped
                 break
@@ -2867,7 +2870,13 @@ class GeneralisedStratum(SageObject):
         # so we can use it to build our new AdditiveGenerator:
         new_AG = AdditiveGenerator(new_stratum,((),0),psis)
         new_class = new_AG.as_taut()*new_stratum.res_stratum_class(lost_cond)
-        return new_class.evaluate(quiet=quiet)
+        result = new_class.evaluate(quiet=quiet)
+        print("---------------------------------------")
+        print(new_AG)
+        print(new_class)
+        print("Evaluates to: %r" % result)
+        print("---------------------------------------")
+        return result
 
 
 
