@@ -66,8 +66,6 @@ def gengenustwotests():
         sage: at1 = X.taut_from_graph((1,))
         sage: at2 = X.taut_from_graph((2,))
         sage: at1^2*at2 == at1*at2*at1
-        Applying Adrien's relation to express xi for LevelStratum(sig_list=[Signature((0,))],res_cond=[],leg_dict={1: (0, 0)},xi_top=None)...
-        Choosing leg (0, 0) (of order 0) because it never appears on bottom level.
         Applying Adrien's relation to express xi for LevelStratum(sig_list=[Signature((0,))],res_cond=[],leg_dict={2: (0, 0)},xi_top=None)...
         Choosing leg (0, 0) (of order 0) because it never appears on bottom level.
         True

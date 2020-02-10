@@ -956,9 +956,11 @@ class GeneralisedStratum(SageObject):
             # If there are no edges, the normal bundle is -(xi_top - xi_bot):
             if not possible_edges:
                 # return 0
-                xi_top = self.xi_at_level(squished_level,ep)
+                # xi_top = self.xi_at_level(squished_level,ep)
+                leg = G.LG.legsatvertex(G.LG.verticesonlevel(G.LG.internal_level_number(squished_level))[0])[0]
+                psi_top = AdditiveGenerator(self,ep,{leg:1}).as_taut()
                 xi_bot = self.xi_at_level(squished_level+1,ep)
-                non_pb_summand = (-1)*xi_top + xi_bot
+                non_pb_summand = (-1)*psi_top + xi_bot
                 summand = sum([c*self.gen_pullback(AG,min_com,ep,ec)
                                     for c, AG in non_pb_summand.psi_list])
             else:
