@@ -2762,7 +2762,7 @@ class GeneralisedStratum(SageObject):
             c1E.append(((N-Ntop)*l)*self.taut_from_graph((i,)))
         return sum(c1E)
 
-    def res_stratum_class(self,cond):
+    def res_stratum_class(self,cond,debug=False):
         """
         The class of the stratum cut out by cond inside self.
         
@@ -2781,8 +2781,6 @@ class GeneralisedStratum(SageObject):
             sage: new_stratum = LevelStratum(L._sig_list,[],L.leg_dict); new_stratum
             LevelStratum(sig_list=[Signature((2, 1, -3, -2))],res_cond=[],leg_dict={2: (0, 0), 3: (0, 1), 4: (0, 2), 5: (0, 3)},xi_top=None)
             sage: print(new_stratum.res_stratum_class([(0,3)]))
-            Applying Adrien's relation to express xi for LevelStratum(sig_list=[Signature((2, 1, -3, -2))],res_cond=[],leg_dict={2: (0, 0), 3: (0, 1), 4: (0, 2), 5: (0, 3)},xi_top=None)...
-            Choosing leg (0, 2) (of order -3) because it never appears on bottom level.
             Tautological class on Stratum: Signature((2, 1, -3, -2))
             with residue conditions: dimension: 1
             leg dictionary: {2: (0, 0), 3: (0, 1), 4: (0, 2), 5: (0, 3)}
@@ -2792,9 +2790,14 @@ class GeneralisedStratum(SageObject):
             -1 * Graph ((0,), 0) +
 
         """
-        st_class = -1 * self.xi
+        st_class = -1 * self.xi_with_leg(quiet=True)
         bic_list = []
+        if debug:
+            print("Calculating the class of the stratum cut out by %r in %r..." % (cond,self))
+            print("-xi = %s" % st_class)
         for i, B in enumerate(self.bics):
+            if debug:
+                print("Checking BIC %r:" % i)
             top = B.top
             # we restrict/translate cond to top:
             poles_on_bic = [B.dmp_inv[p] for p in cond]
@@ -2806,13 +2809,17 @@ class GeneralisedStratum(SageObject):
                 RT = top_G.full_residue_matrix
                 if (MT.stack(RT)).rank() != RT.rank():
                     assert (MT.stack(RT)).rank() > RT.rank()
+                    if debug:
+                        print("Discarding (because of top).")
                     continue
             l = lcm(prong for prong in B.LG.prongs.values())
+            if debug:
+                print("Appending with coefficient -%r" % l)
             bic_list.append((l,i))
         st_class += sum([-l*self.taut_from_graph((i,),0) for l, i in bic_list])
         return st_class
 
-    def evaluate(self,psis={},quiet=False,warnings_only=False,admcycles_output=False):
+    def evaluate(self,psis={},quiet=False,warnings_only=False,admcycles_output=False,debug=False):
         G = self.smooth_LG
         LG = G.LG
         # Check if the rGRC doesn't cut down the dimension:
@@ -2828,6 +2835,9 @@ class GeneralisedStratum(SageObject):
                     print("No residue conditions: contribution is 0.")
                 return 0
             # stratum is connected!
+            # 0 dimensional strata contribute 1
+            if self.dim() == 0:
+                return 1
             # We can just use admcycles to evaluate:
             DS = admcycles.admcycles.decstratum(LG.stgraph,psi=psis)
             Stratum_class = admcycles.stratarecursion.Strataclass(LG.g(),1,self._sig_list[0].sig)
@@ -2865,13 +2875,16 @@ class GeneralisedStratum(SageObject):
                 break
         else:
             raise RuntimeError("No Conditions cause dimension to drop in %r!" % self._res_cond)
-        new_leg_dict = deepcopy(self._leg_dict)
+        try:
+            new_leg_dict = deepcopy(self._leg_dict)
+        except AttributeError:
+            new_leg_dict = {}
         new_stratum = LevelStratum(self._sig_list,new_rc,new_leg_dict)
         assert new_stratum.dim() == self.dim() + 1
         # Because only the RCs changed, G still lives inside this stratum
         # so we can use it to build our new AdditiveGenerator:
         new_AG = AdditiveGenerator(new_stratum,((),0),psis)
-        new_class = new_AG.as_taut()*new_stratum.res_stratum_class(lost_cond)
+        new_class = new_AG.as_taut()*new_stratum.res_stratum_class(lost_cond,debug=debug)
         result = new_class.evaluate(quiet=quiet)
         global DEBUG
         DEBUG = True
@@ -4275,7 +4288,7 @@ class AdditiveGenerator (SageObject):
     # * evaluate in admcycles
     # * Take the product of all these numbers
     # * multiply by the stack_factor of this AdditiveGenerator
-    def evaluate(self,c=1,quiet=False,warnings_only=False,admcycles_output=False):
+    def evaluate(self,c=1,quiet=False,warnings_only=False,admcycles_output=False,debug=False):
         if self.degree < self._X.dim():
             if not quiet or warnings_only:
                 print("Warning: %r is not of top degree: %r (instead of %r)" % (self,self.degree,self._X.dim()))
@@ -4285,10 +4298,6 @@ class AdditiveGenerator (SageObject):
             if self.degree_on_level(l) < self.level_dim(l):
                 raise RuntimeError("%r is of top degree, but not on level %r" % (self,l))
             L = self.level(l)
-            # 0 dimensional strata contribute 1
-            if L.dim() == 0:
-                level_list.append(1)
-                continue
             # the decstratum consists of the smooth_LG inside the level
             # and the psi classes on this level
             EG = L.smooth_LG
@@ -4304,7 +4313,7 @@ class AdditiveGenerator (SageObject):
             except KeyError:
                 # no psis on this level
                 psis_on_level = {}
-            value = L.evaluate(psis=psis_on_level,quiet=quiet,warnings_only=warnings_only,admcycles_output=admcycles_output)
+            value = L.evaluate(psis=psis_on_level,quiet=quiet,warnings_only=warnings_only,admcycles_output=admcycles_output,debug=debug)
             if value == 0:
                 return 0
             level_list.append(value)
@@ -4314,7 +4323,7 @@ class AdditiveGenerator (SageObject):
             for p in level_list:
                 prod *= p
             # print(prod, self.stack_factor)
-            if not quiet or DEBUG:
+            if not quiet or (debug and DEBUG):
                 print("----------------------------------------------------")
                 print("Contribution of Additive generator:")
                 print(self)
@@ -4502,7 +4511,7 @@ class ELGTautClass (SageObject):
         for c, AG in self.psi_list:
             global DEBUG
             DEBUG = False
-            value = AG.evaluate(c=c,quiet=quiet,warnings_only=warnings_only,admcycles_output=admcycles_output)
+            value = AG.evaluate(c=c,quiet=quiet,warnings_only=warnings_only,admcycles_output=admcycles_output,debug=debug)
             DS_list.append(value)
             if not DEBUG:
                 boring_sum += value
