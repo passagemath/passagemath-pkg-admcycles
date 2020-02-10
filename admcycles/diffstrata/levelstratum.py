@@ -4304,7 +4304,10 @@ class AdditiveGenerator (SageObject):
             except KeyError:
                 # no psis on this level
                 psis_on_level = {}
-            level_list.append(L.evaluate(psis=psis_on_level,quiet=quiet,warnings_only=warnings_only,admcycles_output=admcycles_output))
+            value = L.evaluate(psis=psis_on_level,quiet=quiet,warnings_only=warnings_only,admcycles_output=admcycles_output)
+            if value == 0:
+                return 0
+            level_list.append(value)
         else:  # No break, i.e. connected
             # product:
             prod = 1
