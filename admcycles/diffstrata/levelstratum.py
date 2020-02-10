@@ -26,6 +26,8 @@ import admcycles.diffstrata.stratatautring
 #from admcycles.diffstrata.stratatautring import LGPsiClass
 # from admcycles.diffstrata.bic import bic_alt as bic_generator
 
+DEBUG = False
+
 #######################################################################
 #######################################################################
 ###### Recursive Calculations and Degeneration Graphs
@@ -2871,11 +2873,13 @@ class GeneralisedStratum(SageObject):
         new_AG = AdditiveGenerator(new_stratum,((),0),psis)
         new_class = new_AG.as_taut()*new_stratum.res_stratum_class(lost_cond)
         result = new_class.evaluate(quiet=quiet)
-        print("---------------------------------------")
-        print(new_AG)
-        print(new_class)
-        print("Evaluates to: %r" % result)
-        print("---------------------------------------")
+        global DEBUG
+        DEBUG = True
+        # print("---------------------------------------")
+        # print(new_AG)
+        # print(new_class)
+        # print("Evaluates to: %r" % result)
+        # print("---------------------------------------")
         return result
 
 
@@ -4307,7 +4311,7 @@ class AdditiveGenerator (SageObject):
             for p in level_list:
                 prod *= p
             # print(prod, self.stack_factor)
-            if not quiet:
+            if not quiet or DEBUG:
                 print("----------------------------------------------------")
                 print("Contribution of Additive generator:")
                 print(self)
@@ -4454,7 +4458,7 @@ class ELGTautClass (SageObject):
 
     # To evaluate, we go through the AdditiveGenerators and
     # take the (weighted) sum of the AdditiveGenerators.
-    def evaluate(self,quiet=False,warnings_only=False,admcycles_output=False):
+    def evaluate(self,quiet=False,warnings_only=False,admcycles_output=False,debug=False):
         """
         Evaluate.
         
@@ -4488,11 +4492,17 @@ class ELGTautClass (SageObject):
             sage: x.evaluate(quiet=True)
             -1
         """
-        if warnings_only:
+        if warnings_only or debug:
             quiet = True
         DS_list = []
+        boring_sum = 0 # debug
         for c, AG in self.psi_list:
-            DS_list.append(AG.evaluate(c=c,quiet=quiet,warnings_only=warnings_only,admcycles_output=admcycles_output))
+            global DEBUG
+            DEBUG = False
+            value = AG.evaluate(c=c,quiet=quiet,warnings_only=warnings_only,admcycles_output=admcycles_output)
+            DS_list.append(value)
+            if not DEBUG:
+                boring_sum += value
         if not quiet:
             print("----------------------------------------------------")
             print("In summary: We sum")
@@ -4502,6 +4512,8 @@ class ELGTautClass (SageObject):
                 print("(With coefficient %r)" % self.psi_list[i][0])
             print("To obtain a total of %r" % sum(DS_list))
             print("----------------------------------------------------")
+        if debug:
+            print("Sum without Adrien's recursion: ", boring_sum)
         return sum(DS_list)
     
     def extract(self,i):
