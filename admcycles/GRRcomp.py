@@ -41,12 +41,9 @@ same result if we do not mod out by Pixton relations. i.e.
 
 is not zero.
 """
-
 import operator
-from collections import defaultdict
 
-from .admcycles import tautclass, decstratum, stgraph, psicl, kappacl, psiclass, kappaclass, trivgraph, Tautv_to_tautclass
-from .admcycles import converttoTautvect
+from .admcycles import tautclass, decstratum, stgraph, psicl, kappacl, psiclass, kappaclass
 from .admcycles import chern_char_to_poly, chern_char_to_class, fundclass
 
 from sage.rings.all import ZZ, QQ
@@ -55,7 +52,6 @@ from sage.misc.misc import powerset
 from sage.misc.misc_c import prod
 from sage.arith.all import bernoulli, binomial, multinomial
 from sage.combinat.all import bernoulli_polynomial, IntegerVectors
-from sage.functions.other import floor
 
 
 def handle_g_n(g, n):
@@ -246,7 +242,8 @@ def todd_inv_sigma(t,g,n):
     return tautclass([])
 
   if n > 0:
-    seprange = [[h,[1]+s] for h in range(g+1) for s in powerset(range(2,n+1)) if not (h==0 and len(s)==0) and not (h==g and len(s)>n-3)]
+    seprange = [[h,[1]+s] for h in range(g+1) for s in powerset(range(2,n+1))
+                if not (h==0 and not s) and not (h==g and len(s)>n-3)]
   else:
     seprange = [[h,[]] for h in range(1, g//2+1)]
   #The list [h,S] of possible nonisomorphic irreducible codimension 1 graphs
@@ -263,51 +260,44 @@ def todd_inv_sigma(t,g,n):
 ## The graphs in the sigma part
 def todd_inv_exp_graphs(a,t1,tvect,g,n):
   #assume a is ordered
-  tn = [i for i in range(len(tvect)) if tvect[i] != 0] #nonzero indices of the tvect vector
-
+  tn = [i for i, tvi in enumerate(tvect) if tvi != 0]
+  L = len(tn)
   result=0*fundclass(g,n)
   if all(a[tn[i]][0] <= a[tn[i+1]][0] and a[tn[i]][1] <= a[tn[i+1]][1]
-         for i in range(len(tn)-1)):
+         for i in range(L-1)):
     #restrict to the case nonzero elements of tvect give a ordered sequence in a (i.e. each element smaller than or equal to the next).
 
-    Snc=list(powerset(set(range(1,n+1))-set(a[tn[-1]][1])))#Powerset of complement of Sn
+    Snc = powerset(set(range(1,n+1))-set(a[tn[-1]][1]))#Powerset of complement of Sn
 
     #The sum of different graphs (bigger than or equal (hn,Sn))
     for h in range(a[tn[-1]][0],g+1):
       for S in Snc:
-        #print h , S
         #the strictly bigger ones:
-        if not (h==a[tn[-1]][0] and S==[]) and not (h==g and n-len(a[tn[-1]][1])-len(S)<2):
-          vertices = [a[tn[0]][0]] + [a[tn[i]][0] - a[tn[i-1]][0] for i in range(1,len(tn))] + [h - a[tn[-1]][0]] + [g - h]
-          labels = [a[tn[0]][1] + [n+1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+2*i,n+2*i+1] for i in range(1,len(tn))] + [list(set(S)-set(a[tn[-1]][1])) + [n+2*len(tn),n+2*len(tn)+1]] + [list(set(range(1,n+1))-set(a[tn[-1]][1])-set(S)) + [n+2*len(tn)+2] ]
-          involution = [(n+2*i+1,n+2*i+2) for i in range(len(tn)+1)]
+        if not (h==a[tn[-1]][0] and not S) and not (h==g and n-len(a[tn[-1]][1])-len(S)<2):
+          vertices = [a[tn[0]][0]] + [a[tn[i]][0] - a[tn[i-1]][0] for i in range(1,L)] + [h - a[tn[-1]][0]] + [g - h]
+          labels = [a[tn[0]][1] + [n+1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+2*i,n+2*i+1] for i in range(1,L)] + [list(set(S)-set(a[tn[-1]][1])) + [n+2*L,n+2*L+1]] + [list(set(range(1,n+1))-set(a[tn[-1]][1])-set(S)) + [n+2*L+2] ]
+          involution = [(n+2*i+1,n+2*i+2) for i in range(L+1)]
           graph=stgraph(vertices,labels,involution)
-          psi=prod([sum([binomial(tvect[tn[i]]-1,j) * (-1)**(tvect[tn[i]]-1) * psicl(n+2*i+1,n+2*len(tn)+2)**j * psicl(n+2*i+2,n+2*len(tn)+2)**(tvect[tn[i]]-1-j) for j in range(tvect[tn[i]])]) for i in range(len(tn))] + [sum([ (-psicl(n+2*len(tn)+1,n+2*len(tn)+2))**j * psicl(n+2*len(tn)+2,n+2*len(tn)+2)**(t1-1-j) for j in range(t1)])])##psi class of graph coinciding graphs. Note last one in a is only on one side and to the power of a[-1].
-          #print tvect
-          #print psi
+          psi=prod([sum([binomial(tvect[tn[i]]-1,j) * (-1)**(tvect[tn[i]]-1) * psicl(n+2*i+1,n+2*L+2)**j * psicl(n+2*i+2,n+2*L+2)**(tvect[tn[i]]-1-j) for j in range(tvect[tn[i]])]) for i in range(L)] + [sum([ (-psicl(n+2*L+1,n+2*L+2))**j * psicl(n+2*L+2,n+2*L+2)**(t1-1-j) for j in range(t1)])])##psi class of graph coinciding graphs. Note last one in a is only on one side and to the power of a[-1].
           result+=tautclass([decstratum(graph,poly=psi)])
 
 
         # the case where they are equal
         if (h==a[tn[-1]][0] and S==[]):
-          vertices = [a[tn[0]][0]] + [a[tn[i]][0] - a[tn[i-1]][0] for i in range(1,len(tn))] + [g - a[tn[-1]][0]]
-          labels = [a[tn[0]][1] + [n+1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+2*i,n+2*i+1] for i in range(1,len(tn))] + [list(set(range(1,n+1))-set(a[tn[-1]][1])) + [n+2*len(tn)] ]
-          involution = [(n+2*i+1,n+2*i+2) for i in range(len(tn))]
+          vertices = [a[tn[0]][0]] + [a[tn[i]][0] - a[tn[i-1]][0] for i in range(1,L)] + [g - a[tn[-1]][0]]
+          labels = [a[tn[0]][1] + [n+1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+2*i,n+2*i+1] for i in range(1,L)] + [list(set(range(1,n+1))-set(a[tn[-1]][1])) + [n+2*L] ]
+          involution = [(n+2*i+1,n+2*i+2) for i in range(L)]
           graph=stgraph(vertices,labels,involution)
-          psi=prod([sum([binomial(tvect[tn[i]]-1,j) * (-1)**(tvect[tn[i]]-1) * psicl(n+2*i+1,n+2*len(tn))**j * psicl(n+2*i+2,n+2*len(tn))**(tvect[tn[i]]-1-j) for j in range(tvect[tn[i]])]) for i in range(len(tn)-1)] + [(-psicl(n+2*len(tn)-1,n+2*len(tn)))**(tvect[tn[-1]]) ] + [sum([(-psicl(n+2*len(tn)-1,n+2*len(tn)))**j * psicl(n+2*len(tn),n+2*len(tn))**(t1-1-j) for j in range(t1)])]  )
-          #print tvect
-          #print psi
+          psi=prod([sum([binomial(tvect[tn[i]]-1,j) * (-1)**(tvect[tn[i]]-1) * psicl(n+2*i+1,n+2*L)**j * psicl(n+2*i+2,n+2*L)**(tvect[tn[i]]-1-j) for j in range(tvect[tn[i]])]) for i in range(L-1)] + [(-psicl(n+2*L-1,n+2*L))**(tvect[tn[-1]]) ] + [sum([(-psicl(n+2*L-1,n+2*L))**j * psicl(n+2*L,n+2*L)**(t1-1-j) for j in range(t1)])]  )
           result+=tautclass([decstratum(graph,poly=psi)])
 
     #The case of the irreducible graph in Sigma:
     if g - a[tn[-1]][0] > 0:
-      vertices = [a[tn[0]][0]] + [a[tn[i]][0] - a[tn[i-1]][0] for i in range(1,len(tn))] + [g - a[tn[-1]][0]-1]
-      labels = [a[tn[0]][1] + [n+1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+2*i,n+2*i+1] for i in range(1,len(tn))] + [list(set(range(1,n+1))-set(a[tn[-1]][1])) + [n+2*len(tn),n+2*len(tn)+1,n+2*len(tn)+2] ]
-      involution = [(n+2*i+1,n+2*i+2) for i in range(len(tn)+1)]
+      vertices = [a[tn[0]][0]] + [a[tn[i]][0] - a[tn[i-1]][0] for i in range(1,L)] + [g - a[tn[-1]][0]-1]
+      labels = [a[tn[0]][1] + [n+1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+2*i,n+2*i+1] for i in range(1,L)] + [list(set(range(1,n+1))-set(a[tn[-1]][1])) + [n+2*L,n+2*L+1,n+2*L+2] ]
+      involution = [(n+2*i+1,n+2*i+2) for i in range(L+1)]
       graph=stgraph(vertices,labels,involution)
-      psi=prod([sum([binomial(tvect[tn[i]]-1,j) * (-1)**(tvect[tn[i]]-1) * psicl(n+2*i+1,n+2*len(tn)+2)**j * psicl(n+2*i+2,n+2*len(tn)+2)**(tvect[tn[i]]-1-j) for j in range(tvect[tn[i]])]) for i in range(len(tn))] + [sum([ (-psicl(n+2*len(tn)+1,n+2*len(tn)+2))**j * psicl(n+2*len(tn)+2,n+2*len(tn)+2)**(t1-1-j) for j in range(t1)])])
-      #print tvect
-      #print psi
+      psi=prod([sum([binomial(tvect[tn[i]]-1,j) * (-1)**(tvect[tn[i]]-1) * psicl(n+2*i+1,n+2*L+2)**j * psicl(n+2*i+2,n+2*L+2)**(tvect[tn[i]]-1-j) for j in range(tvect[tn[i]])]) for i in range(L)] + [sum([ (-psicl(n+2*L+1,n+2*L+2))**j * psicl(n+2*L+2,n+2*L+2)**(t1-1-j) for j in range(t1)])])
       result+=QQ((1,2))*tautclass([decstratum(graph,poly=psi)])
   return result
 ##
@@ -321,16 +311,15 @@ def generalized_hodge_chern_exp(t,a,g=None,n=None): #The exponential e^C
   result=tautclass([])
   tlist=list(IntegerVectors(t+1,len(a)))# Partition of t+1 over elements of ChS, assume a is ordered
   for tvect in tlist:
-    tn = [i for i in range(len(tvect)) if tvect[i] != 0]
+    tn = [i for i, tvi in enumerate(tvect) if tvi != 0]
+    L = len(tn)
     Scomp = list(set(range(1,n+1))-set(a[tn[-1]][1]))
-    if all(a[tn[i]][0] <= a[tn[i+1]][0] and a[tn[i]][1] <= a[tn[i+1]][1] for i in range(len(tn)-1)) and tvect[tn[-1]] > 1 :
-      vertices = [a[tn[0]][0]] + [a[tn[i]][0] - a[tn[i-1]][0] for i in range(1,len(tn))] + [g - a[tn[-1]][0]]
-      labels = [a[tn[0]][1] + [n+1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+2*i,n+2*i+1] for i in range(1,len(tn))] + [Scomp + [n+2*len(tn)] ]
-      involution = [(n+2*i+1,n+2*i+2) for i in range(len(tn))]
+    if all(a[tn[i]][0] <= a[tn[i+1]][0] and a[tn[i]][1] <= a[tn[i+1]][1] for i in range(L-1)) and tvect[tn[-1]] > 1 :
+      vertices = [a[tn[0]][0]] + [a[tn[i]][0] - a[tn[i-1]][0] for i in range(1,L)] + [g - a[tn[-1]][0]]
+      labels = [a[tn[0]][1] + [n+1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+2*i,n+2*i+1] for i in range(1,L)] + [Scomp + [n+2*L] ]
+      involution = [(n+2*i+1,n+2*i+2) for i in range(L)]
       graph=stgraph(vertices,labels,involution)
-      psi=prod([a[tn[i]][2]**(tvect[tn[i]]) * (-1)**(tvect[tn[i]]-1) * sum([binomial(tvect[tn[i]]-1,j) *  psicl(n+2*i+1,n+2*len(tn))**j * psicl(n+2*i+2,n+2*len(tn))**(tvect[tn[i]]-1-j) for j in range(tvect[tn[i]])]) for i in range(len(tn)-1)] + [a[tn[-1]][2]**(tvect[tn[-1]]) * (-1)**(tvect[tn[-1]]-1)* sum([binomial(tvect[tn[-1]]-1,j) *  psicl(n+2*len(tn)-1,n+2*len(tn))**j * psicl(n+2*len(tn),n+2*len(tn))**(tvect[tn[-1]]-1-j-1) for j in range(tvect[tn[-1]]-1)])  ]  )
-      #print tvect
-      #print psi
+      psi=prod([a[tn[i]][2]**(tvect[tn[i]]) * (-1)**(tvect[tn[i]]-1) * sum([binomial(tvect[tn[i]]-1,j) *  psicl(n+2*i+1,n+2*L)**j * psicl(n+2*i+2,n+2*L)**(tvect[tn[i]]-1-j) for j in range(tvect[tn[i]])]) for i in range(L-1)] + [a[tn[-1]][2]**(tvect[tn[-1]]) * (-1)**(tvect[tn[-1]]-1)* sum([binomial(tvect[tn[-1]]-1,j) *  psicl(n+2*L-1,n+2*L)**j * psicl(n+2*L,n+2*L)**(tvect[tn[-1]]-1-j-1) for j in range(tvect[tn[-1]]-1)])  ]  )
       result+=multinomial(list(tvect))*tautclass([decstratum(graph,poly=psi)])
   return ZZ(1)/ZZ(t+1).factorial()*result
 
@@ -348,8 +337,6 @@ def generalized_hodge_chern_S(t,l,d,a,g,n):#The thing with sigma
   for alpha in range(t+1):
     beta = t+1-alpha
     for p in range(1,n+1):
-      #print(d[int(p-1)])
-      #print('beta=', beta)
       result +=  sum(((-1)**b * d[int(p-1)]**(beta-b) * bernoulli_polynomial(l,b)/(ZZ(alpha).factorial()*ZZ(b).factorial()*ZZ(beta-b).factorial()))* generalized_hodge_chern_Sin(alpha,beta,p,a,g,n) for b in range(beta+1))
   return result
 
@@ -363,23 +350,18 @@ def generalized_hodge_chern_Kin(alpha,beta,a,g,n):
   result=tautclass([])
   tlist=list(IntegerVectors(alpha,len(a)))# Partition of t+1 over elements of ChS, assume a is ordered
   for tvect in tlist:
-    tn = [i for i in range(len(tvect)) if tvect[i] != 0]
+    tn = [i for i, tvi in enumerate(tvect) if tvi != 0]
+    L = len(tn)
     Scomp = list(set(range(1,n+1))-set(a[tn[-1]][1]))
-    if all([a[tn[i]][0] <= a[tn[i+1]][0] for i in range(len(tn)-1)] + [a[tn[i]][1] <= a[tn[i+1]][1] for i in range(len(tn)-1)]):
-      vertices = [a[tn[0]][0]] + [a[tn[i]][0] - a[tn[i-1]][0] for i in range(1,len(tn))] + [g - a[tn[-1]][0]]
-      labels = [a[tn[0]][1] + [n+1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+2*i,n+2*i+1] for i in range(1,len(tn))] + [Scomp + [n+2*len(tn)] ]
-      involution = [(n+2*i+1,n+2*i+2) for i in range(len(tn))]
+    if all([a[tn[i]][0] <= a[tn[i+1]][0] for i in range(L-1)] + [a[tn[i]][1] <= a[tn[i+1]][1] for i in range(L-1)]):
+      vertices = [a[tn[0]][0]] + [a[tn[i]][0] - a[tn[i-1]][0] for i in range(1,L)] + [g - a[tn[-1]][0]]
+      labels = [a[tn[0]][1] + [n+1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+2*i,n+2*i+1] for i in range(1,L)] + [Scomp + [n+2*L] ]
+      involution = [(n+2*i+1,n+2*i+2) for i in range(L)]
       graph=stgraph(vertices,labels,involution)
-      psi=prod([a[tn[i]][2]**(tvect[tn[i]]) * (-1)**(tvect[tn[i]]-1) * sum([binomial(tvect[tn[i]]-1,j) *  psicl(n+2*i+1,n+2*len(tn))**j * psicl(n+2*i+2,n+2*len(tn))**(tvect[tn[i]]-1-j) for j in range(tvect[tn[i]])]) for i in range(len(tn))])
-      kappa=kappacl(len(tn),beta-1,len(tn)+1,g - a[tn[-1]][0] , len(Scomp)+1)
-      #print tvect
-      #print kappa*psi
+      psi=prod([a[tn[i]][2]**(tvect[tn[i]]) * (-1)**(tvect[tn[i]]-1) * sum([binomial(tvect[tn[i]]-1,j) *  psicl(n+2*i+1,n+2*L)**j * psicl(n+2*i+2,n+2*L)**(tvect[tn[i]]-1-j) for j in range(tvect[tn[i]])]) for i in range(L)])
+      kappa=kappacl(L,beta-1,L+1,g - a[tn[-1]][0] , len(Scomp)+1)
       result+=multinomial(list(tvect))*tautclass([decstratum(graph,poly=kappa*psi)])
   return result
-
-
-
-
 
 
 def generalized_hodge_chern_Sin(alpha,beta,p,a,g,n):
@@ -390,16 +372,15 @@ def generalized_hodge_chern_Sin(alpha,beta,p,a,g,n):
   result=tautclass([])
   tlist=list(IntegerVectors(alpha,len(a)))# Partition of t+1 over elements of ChS, assume a is ordered
   for tvect in tlist:
-    tn = [i for i in range(len(tvect)) if tvect[i] != 0]
+    tn = [i for i, tvi in enumerate(tvect) if tvi != 0]
+    L = len(tn)
     Scomp = list(set(range(1,n+1))-set(a[tn[-1]][1]))
-    if all([a[tn[i]][0] <= a[tn[i+1]][0] for i in range(len(tn)-1)] + [a[tn[i]][1] <= a[tn[i+1]][1] for i in range(len(tn)-1)]) and p in Scomp:
-      vertices = [a[tn[0]][0]] + [a[tn[i]][0] - a[tn[i-1]][0] for i in range(1,len(tn))] + [g - a[tn[-1]][0]]
-      labels = [a[tn[0]][1] + [n+1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+2*i,n+2*i+1] for i in range(1,len(tn))] + [Scomp + [n+2*len(tn)] ]
-      involution = [(n+2*i+1,n+2*i+2) for i in range(len(tn))]
+    if all([a[tn[i]][0] <= a[tn[i+1]][0] for i in range(L-1)] + [a[tn[i]][1] <= a[tn[i+1]][1] for i in range(L-1)]) and p in Scomp:
+      vertices = [a[tn[0]][0]] + [a[tn[i]][0] - a[tn[i-1]][0] for i in range(1,L)] + [g - a[tn[-1]][0]]
+      labels = [a[tn[0]][1] + [n+1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+2*i,n+2*i+1] for i in range(1,L)] + [Scomp + [n+2*L] ]
+      involution = [(n+2*i+1,n+2*i+2) for i in range(L)]
       graph=stgraph(vertices,labels,involution)
-      psi=prod([a[tn[i]][2]**(tvect[tn[i]]) * (-1)**(tvect[tn[i]]-1) * sum([binomial(tvect[tn[i]]-1,j) *  psicl(n+2*i+1,n+2*len(tn))**j * psicl(n+2*i+2,n+2*len(tn))**(tvect[tn[i]]-1-j) for j in range(tvect[tn[i]])]) for i in range(len(tn))] + [ (-1)**(beta-1)*psicl(p,n+2*len(tn))**(beta-1)])
-      #print tvect
-      #print psi
+      psi=prod([a[tn[i]][2]**(tvect[tn[i]]) * (-1)**(tvect[tn[i]]-1) * sum([binomial(tvect[tn[i]]-1,j) *  psicl(n+2*i+1,n+2*L)**j * psicl(n+2*i+2,n+2*L)**(tvect[tn[i]]-1-j) for j in range(tvect[tn[i]])]) for i in range(L)] + [ (-1)**(beta-1)*psicl(p,n+2*L)**(beta-1)])
       result+=multinomial(list(tvect))*tautclass([decstratum(graph,poly=psi)])
   return result
 
