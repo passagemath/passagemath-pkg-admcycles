@@ -3253,7 +3253,7 @@ def DR_reduced(g, dvector=()):
     EXAMPLES::
 
         sage: from admcycles.DR import DR_reduced
-        sage: DR_reduced(1,(2,-2))   # not tested, known bug
+        sage: DR_reduced(1,(2,-2))   
         (0, 0, 0, 4, 1/8)
     """
     g = ZZ(g)
@@ -3261,6 +3261,7 @@ def DR_reduced(g, dvector=()):
     r = g
     kval = ZZ(sum(dvector) / (2 * g - 2 + n))
     vec = DR_compute(g, r, n, dvector, kval)
+    vec = vector(QQ, (QQ(a) for a in vec))
     rels = FZ_rels(g, r, tuple(range(1, n + 1)))
     return reduce_with_rels(rels, vec)
 
