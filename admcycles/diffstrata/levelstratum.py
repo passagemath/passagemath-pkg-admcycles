@@ -953,15 +953,35 @@ class GeneralisedStratum(SageObject):
             # These are the edges of Lambda (in paper notation)
             # TODO: Is this really what we want to do, or do we want to squish???
             possible_edges = self.explicit_edges_between_levels(ep,squished_level,squished_level+1)
-            # If there are no edges, the normal bundle is -(xi_top - xi_bot):
-            if not possible_edges:
+            ll = lcm([G.LG.prong(ee) for ee in possible_edges])
+            if possible_edges:
                 # return 0
-                # xi_top = self.xi_at_level(squished_level,ep)
-                leg = G.LG.legsatvertex(G.LG.verticesonlevel(G.LG.internal_level_number(squished_level))[0])[0]
-                psi_top = AdditiveGenerator(self,ep,{leg:1}).as_taut()
+                e = possible_edges[0]
+                xi_top = self.xi_at_level(squished_level,ep,leg=e[0])
+                # leg = G.LG.legsatvertex(G.LG.verticesonlevel(G.LG.internal_level_number(squished_level))[0])[0]
+                # psi_top = AdditiveGenerator(self,ep,{leg:1}).as_taut()
+                xi_bot = self.xi_at_level(squished_level+1,ep,leg=e[1])
+                print("SQL", squished_level)
+                print("xitop: ",xi_top)
+                print("xibot: ",xi_bot)
+                non_pb_summand = xi_top  + xi_bot
+                summand = 1/QQ(ll) * sum([c*self.gen_pullback(AG,min_com,ep,ec)
+                                          for c, AG in non_pb_summand.psi_list])            # If there are no edges, the normal bundle is -(xi_top - xi_bot):
+            elif not possible_edges:
+                print("Disconnected Case!")
+                # return 0
+                xi_top = self.xi_at_level(squished_level,ep)
+                # leg = G.LG.legsatvertex(G.LG.verticesonlevel(G.LG.internal_level_number(squished_level))[0])[0]
+                # psi_top = AdditiveGenerator(self,ep,{leg:1}).as_taut()
                 xi_bot = self.xi_at_level(squished_level+1,ep)
-                non_pb_summand = (-1)*psi_top + xi_bot
-                summand = sum([c*self.gen_pullback(AG,min_com,ep,ec)
+
+                print("SQL", squished_level)
+                print("xitop: ",xi_top)
+                print("xibot: ",xi_bot)
+
+                # non_pb_summand = (-1)*psi_top + xi_bot
+                non_pb_summand = xi_top  + xi_bot
+                summand = 1/QQ(ll) * sum([c*self.gen_pullback(AG,min_com,ep,ec)
                                     for c, AG in non_pb_summand.psi_list])
             else:
                 # Careful! We might still be disconnected:
@@ -1023,7 +1043,8 @@ class GeneralisedStratum(SageObject):
                     # END NO:
                     ## For debugging, we introduce the flag ec to choose various error_coeffs:
                     if ec is None:
-                        error_coeff = -QQ(AGG.stack_factor) / QQ(AGD.stack_factor) * QQ(lcm([H.LG.prong(ee) for ee in pure_added_edges])) / QQ(ll)
+                        # error_coeff = -QQ(AGG.stack_factor) / QQ(AGD.stack_factor) * QQ(lcm([H.LG.prong(ee) for ee in pure_added_edges])) / QQ(ll)
+                        error_coeff = -QQ(lcm([H.LG.prong(ee) for ee in pure_added_edges])) / QQ(ll)
                     elif ec is 'sf_quot':
                         error_coeff = -QQ(AGG.stack_factor) / QQ(AGD.stack_factor)
                     elif ec == 'rat_auto':
