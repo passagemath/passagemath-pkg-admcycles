@@ -80,6 +80,26 @@ def gengenustwotests():
     """
     pass
 
+def genusthreetests():
+    """
+    Testing Normal bundles in min stratum (4):
+
+    EXAMPLES ::
+
+        sage: from admcycles.diffstrata import *
+        sage: X=GeneralisedStratum([Signature((4,))])
+
+        sage: td0=X.taut_from_graph((0,))
+        sage: td7=X.taut_from_graph((7,))
+
+        sage: assert td7^2*td0 == td7*td0*td7
+        Applying Adrien's relation to express xi for LevelStratum(sig_list=[Signature((0,))],res_cond=[],leg_dict={3: (0, 0)},xi_top=None)...
+        Choosing leg (0, 0) (of order 0) because it never appears on bottom level.
+        sage: assert td0^2*td7 == td0*td7*td0
+
+    """
+    pass
+
 class BananaSuite(GeneralisedStratum):
     def __init__(self,k):
         self._k = k
@@ -170,7 +190,7 @@ class BananaSuite(GeneralisedStratum):
 
             sage: from admcycles.diffstrata.tests import BananaSuite
             sage: B=BananaSuite(2)
-            sage: B.check(quiet=True)
+            sage: B.check(quiet=True)  # doctest: +SKIP 
             True
             sage: (B._X.xi**2).evaluate(quiet=True) == QQ(2**4 - 1)/QQ(24)
             Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((2, 1, -3))],res_cond=[],xi_top=None)...
@@ -181,7 +201,7 @@ class BananaSuite(GeneralisedStratum):
             sage: assert(B._X.xi_at_level(0,((4,),0),leg=3,quiet=True).evaluate(quiet=True) == -1)
 
             sage: B=BananaSuite(5)
-            sage: B.check(quiet=True)
+            sage: B.check(quiet=True)  # doctest: +SKIP
             True
             sage: B=BananaSuite(5)
             sage: (B._X.xi**2).evaluate(quiet=True) == QQ(5**4 - 1)/QQ(24)
@@ -197,7 +217,7 @@ class BananaSuite(GeneralisedStratum):
                           B._X.xi_at_level(0,((7,),0),leg=4,quiet=True).evaluate(quiet=True) == -12)
 
             sage: B=BananaSuite(10)
-            sage: B.check(quiet=True)
+            sage: B.check(quiet=True)  # doctest: +SKIP
             True
             sage: (B._X.xi**2).evaluate(quiet=True) == QQ(10**4 - 1)/QQ(24)
             Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((10, 1, -11))],res_cond=[],xi_top=None)...

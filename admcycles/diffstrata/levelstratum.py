@@ -1000,25 +1000,22 @@ class GeneralisedStratum(SageObject):
                 coeff = - QQ(G.LG.prong(e)) / QQ(ll)
                 psi_contr = coeff * (psi_top + psi_bot)
                 error_term = []
-                # Find the Delta' (paper notation):
-                # When an edge becomes long, a level is inserted directly below
-                # the level of the end leg of this edge:
-                inserted_level = G.LG.level_number(G.LG.levelofleg(e[1]))
-                assert inserted_level == squished_level + 1,\
-                    "Possible edge %r ends at level %r, not (squished) level %r in graph %r!"\
-                        % (e,inserted_level,squished_level + 1,G)
                 for D in self.explicit_edge_becomes_long(ep,e):
                     AGD = AdditiveGenerator(self,D,None)
-                    ## NO! We want just the quotient of the stack factors!!
-                    # # The coefficient consists of the bottom bic of the three-level graph
-                    # # "glued in" to obtain the long edge, i.e. all edges that end on
-                    # # inserted_level + 1 and start either at inserted_level (Delta') or
-                    # # at squished_level (became long here):
-                    ## keep for debugging purposes:
-                    added_edges = (self.explicit_edges_between_levels(D,inserted_level,inserted_level+1)
-                                    + self.explicit_edges_between_levels(D,squished_level,inserted_level+1))
-                    pure_added_edges = self.explicit_edges_between_levels(D,inserted_level,inserted_level+1)
                     H = self.lookup_graph(*D)
+                    # Find the Delta' (paper notation):
+                    # First, we figure out, which level is new in D:
+                    inserted_level = get_squished_level(D,ep)
+                    # The edges we are interested in are those that were
+                    # "inserted new" into D, i.e. start at inserted_level and end one lower.
+                    pure_added_edges = self.explicit_edges_between_levels(D,inserted_level,inserted_level+1)
+                    edges_passing_inserted_level = [e for e in H.LG.edges
+                                            if (H.LG.level_number(H.LG.levelofleg(e[0])) <= inserted_level and
+                                                H.LG.level_number(H.LG.levelofleg(e[1])) >= inserted_level + 1)]
+                    # **I don't think we want this and this is wrong...**
+                    # added_edges = (self.explicit_edges_between_levels(D,inserted_level,inserted_level+1)
+                    #                 + self.explicit_edges_between_levels(D,squished_level,inserted_level+1))
+
                     # # Note: This is 1 if there are no edges connecting the levels
                     # error_coeff = -QQ(lcm([H.LG.prong(ee) for ee in added_edges])) / QQ(ll)
                     # # add the stack factor: stackyness(n+1 level graph)/Aut(n level graph)
@@ -1039,8 +1036,8 @@ class GeneralisedStratum(SageObject):
                         bic_index = bic_index_set[0]
                         B = self.bics[bic_index].LG
                         error_coeff = -QQ(lcm([B.prong(ee) for ee in B.edges])) / QQ(ll)
-                    elif ec == 'added_edges':
-                        error_coeff = -QQ(lcm([H.LG.prong(ee) for ee in added_edges])) / QQ(ll)
+                    # elif ec == 'added_edges':
+                    #     error_coeff = -QQ(lcm([H.LG.prong(ee) for ee in added_edges])) / QQ(ll)
                     # assert error_coeff == -AGG.stack_factor / AGD.stack_factor,\
                     #     "%r %r %r" % (error_coeff, AGD.stack_factor, AGG.stack_factor)
                     # pull back to min_com:
@@ -2339,12 +2336,6 @@ class GeneralisedStratum(SageObject):
         """
         return AdditiveGenerator(self,(tuple(profile),index)).as_taut()
 
-    def chern_char(self):
-        N = self.dim()
-        if N == 0:
-            # careful! This should probably be self.ONE (but need to check for recursion stop...)
-            return 1
-    
     def exp(self,T,quiet=False):
         """
         (Formal) exp of a Tautological Class.
@@ -2358,12 +2349,12 @@ class GeneralisedStratum(SageObject):
         N = self.dim()
         if not quiet:
             print("Calculating exp of %s..." % T)
-        def _log(i):
+        def _status(i):
             # primitive, but whatever
             if not quiet:
                 print("Calculating power %r..." % i)
             return 1
-        return sum([_log(i) * QQ(1)/QQ(factorial(i)) * (T**i) for i in range(N+1)])
+        return sum([_status(i) * QQ(1)/QQ(factorial(i)) * (T**i) for i in range(N+1)])
     
     def td_contrib(self,l,T):
         """
@@ -2659,6 +2650,39 @@ class GeneralisedStratum(SageObject):
         stack_factor = 1
         return stack_factor * ELGTautClass(self,taut_list)
 
+    def glue_AG_at_level(self,AG,enh_profile,l):
+        if not AG._X is self.lookup_graph(*enh_profile).level(l):
+            print("Warning! Additive Generator should live on level %r of %r! I hope you know what you're doing...." % (l,enh_profile))
+        # First, we figure out the profile of the new graph of self.
+        # For this, we must translate the profile (inside L) of the AG
+        # into an extended profile (of self) as a degeneration of enh_profile:
+        profile, _comp = enh_profile
+        AGprofile, AGcomp = AG.enh_profile
+        # We start by deciding where something must be inserted into enh_profile:
+        # 
+        # We observe that level l is either:
+        # * B^top of the first BIC in profile (level 0),
+        # * B^bot of the last BIC in profile (lowest level), or
+        # * the middle of the 3-level graph (profile[l-1],profile[l]).
+        #
+        # There is also the "degenerate case" of an empty profile that
+        # we should exclude first:
+        if len(profile) == 0:
+            assert l == 0
+            # level stratum == stratum
+            stack_factor = QQ(AG.stack_factor)
+            return (stack_factor, AdditiveGenerator(self,(AGprofile,AGcomp)))
+        elif l == 0:
+            new_bic = self.DG.top_to_bic(profile[l])[bic_index]
+        elif l == len(profile):
+            new_bic = self.DG.bot_to_bic(profile[l-1])[bic_index]
+        else:  # we are in the middle of the corresponding 3-level graph:
+            three_level_profile, enhancement = self.three_level_profile_for_level(enh_profile,l)
+            new_bic = self.DG.middle_to_bic((three_level_profile,enhancement))[bic_index]
+        p = list(profile)
+        p.insert(l,new_bic)
+        p = tuple(p)
+
     def glue_psi_at_level(self,AG,enh_profile,l):
         if not AG._X is self.lookup_graph(*enh_profile).level(l):
             print("Warning! Additive Generator should live on level %r of %r! I hope you know what you're doing...." % (l,enh_profile))
@@ -2763,6 +2787,20 @@ class GeneralisedStratum(SageObject):
             l = lcm([k for k in B.LG.prongs.values()])
             c1E.append(((N-Ntop)*l)*self.taut_from_graph((i,)))
         return sum(c1E)
+    
+    def ch_E(self):
+        N = self.dim() + 1
+        # probably this already kill us:
+        # evaluate first?
+        result = N * self.exp(self.xi)
+        prod = self.ONE
+        for B in self.bics:
+            l = lcm(p for p in B.LG.prongs.values())
+            prod *= self.exp(l*B)
+        result *= prod
+        # recursive part:
+        # TODO
+        return result
 
     def res_stratum_class(self,cond,debug=False):
         """
@@ -3946,7 +3984,7 @@ def get_squished_level(deg_ep,ep):
         int: relative level number
     """
     deg_p = deg_ep[0]
-    p = ep[0]
+    p = set(ep[0])
     for i, b in enumerate(deg_p):
         if not b in p:
             break
