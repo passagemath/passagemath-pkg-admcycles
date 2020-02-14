@@ -190,7 +190,7 @@ class BananaSuite(GeneralisedStratum):
 
             sage: from admcycles.diffstrata.tests import BananaSuite
             sage: B=BananaSuite(2)
-            sage: B.check(quiet=True)  # doctest: +SKIP 
+            sage: B.check(quiet=True)
             True
             sage: (B._X.xi**2).evaluate(quiet=True) == QQ(2**4 - 1)/QQ(24)
             Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((2, 1, -3))],res_cond=[],xi_top=None)...
@@ -201,7 +201,7 @@ class BananaSuite(GeneralisedStratum):
             sage: assert(B._X.xi_at_level(0,((4,),0),leg=3,quiet=True).evaluate(quiet=True) == -1)
 
             sage: B=BananaSuite(5)
-            sage: B.check(quiet=True)  # doctest: +SKIP
+            sage: B.check(quiet=True)
             True
             sage: B=BananaSuite(5)
             sage: (B._X.xi**2).evaluate(quiet=True) == QQ(5**4 - 1)/QQ(24)
@@ -217,7 +217,7 @@ class BananaSuite(GeneralisedStratum):
                           B._X.xi_at_level(0,((7,),0),leg=4,quiet=True).evaluate(quiet=True) == -12)
 
             sage: B=BananaSuite(10)
-            sage: B.check(quiet=True)  # doctest: +SKIP
+            sage: B.check(quiet=True)
             True
             sage: (B._X.xi**2).evaluate(quiet=True) == QQ(10**4 - 1)/QQ(24)
             Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((10, 1, -11))],res_cond=[],xi_top=None)...
