@@ -54,6 +54,14 @@ from sage.arith.all import bernoulli, binomial, multinomial
 from sage.combinat.all import bernoulli_polynomial, IntegerVectors
 
 
+def divided_bernoulli(n):
+  return bernoulli(n) / ZZ(n).factorial()
+
+
+def divided_bernoulli_polynomial(l, n):
+  return bernoulli_polynomial(l, n) / ZZ(n).factorial()
+
+
 def handle_g_n(g, n):
   """
   Helper function that fetches the global ``g`` and ``n`` parameters.
@@ -225,13 +233,11 @@ def todd_inv_exp(a, t, g=None, n=None):
   g, n = handle_g_n(g, n)
   a.sort(key=operator.itemgetter(1, 2))  # Order a to our convention
   result = tautclass([])
-  for t1 in range(1, t + 1):
-    if t1 % 2 and t1 != t:
-      coeff_t1 = bernoulli(t1+1)/(ZZ(t1+1).factorial()*ZZ(t-t1).factorial())
+  for t1 in range(1, t, 2):
+      coeff_t1 = divided_bernoulli(t1+1)/ZZ(t-t1).factorial()
       for tvect in IntegerVectors(t - t1, len(a)):
         result += coeff_t1 * prod(ai[2]**tvecti for ai, tvecti in zip(a, tvect)) * multinomial(tvect) * todd_inv_exp_graphs(a, t1, tvect, g, n)
-    if t1 == t:
-      result += todd_inv_sigma(t1, g, n)
+  result += todd_inv_sigma(t, g, n)
   return result
 
 
@@ -251,8 +257,7 @@ def todd_inv_sigma(t,g,n):
   tautclass1 = tautclass([decstratum(stgraph([g-1],[list(range(1,n+3))],[(n+1,n+2)]),poly=decsum)]) ## The irreducible graph
   tautclass2 = sum(tautclass([decstratum(stgraph([ahS[0],g-ahS[0]],[ahS[1]+[n+1],list(set(range(1,n+1))-set(ahS[1]))+[n+2]],[(n+1,n+2)]),poly=decsum)]) for ahS in seprange) ## The separating graphs
 
-
-  result = bernoulli(t+1)/ZZ(t+1).factorial()*(QQ((1,2)) * tautclass1 + tautclass2 )
+  result = divided_bernoulli(t+1)*(QQ((1,2)) * tautclass1 + tautclass2 )
   return   (result+0*fundclass(g,n)).simplify(g,n,t)
 
 
@@ -281,7 +286,6 @@ def todd_inv_exp_graphs(a,t1,tvect,g,n):
           psi=prod([sum([binomial(tvect[tn[i]]-1,j) * (-1)**(tvect[tn[i]]-1) * psicl(n+2*i+1,n+2*L+2)**j * psicl(n+2*i+2,n+2*L+2)**(tvect[tn[i]]-1-j) for j in range(tvect[tn[i]])]) for i in range(L)] + [sum([ (-psicl(n+2*L+1,n+2*L+2))**j * psicl(n+2*L+2,n+2*L+2)**(t1-1-j) for j in range(t1)])])##psi class of graph coinciding graphs. Note last one in a is only on one side and to the power of a[-1].
           result+=tautclass([decstratum(graph,poly=psi)])
 
-
         # the case where they are equal
         if (h==a[tn[-1]][0] and S==[]):
           vertices = [a[tn[0]][0]] + [a[tn[i]][0] - a[tn[i-1]][0] for i in range(1,L)] + [g - a[tn[-1]][0]]
@@ -309,35 +313,39 @@ def generalized_hodge_chern_exp(t,a,g=None,n=None): #The exponential e^C
   g, n = handle_g_n(g, n)
   #a.sort(key=operator.itemgetter(1,2)) ## Order a to our convention
   result=tautclass([])
-  tlist=list(IntegerVectors(t+1,len(a)))# Partition of t+1 over elements of ChS, assume a is ordered
-  for tvect in tlist:
-    tn = [i for i, tvi in enumerate(tvect) if tvi != 0]
-    L = len(tn)
-    Scomp = list(set(range(1,n+1))-set(a[tn[-1]][1]))
-    if all(a[tn[i]][0] <= a[tn[i+1]][0] and a[tn[i]][1] <= a[tn[i+1]][1] for i in range(L-1)) and tvect[tn[-1]] > 1 :
-      vertices = [a[tn[0]][0]] + [a[tn[i]][0] - a[tn[i-1]][0] for i in range(1,L)] + [g - a[tn[-1]][0]]
-      labels = [a[tn[0]][1] + [n+1] ] + [list(set(a[tn[i]][1]) - set(a[tn[i-1]][1])) + [n+2*i,n+2*i+1] for i in range(1,L)] + [Scomp + [n+2*L] ]
+  # loop on Partition of t+1 over elements of ChS, assume a is ordered
+  for tvect in IntegerVectors(t+1,len(a)):
+    tvn = [tvi for tvi in tvect if tvi != 0]
+    atn = [ai for ai, tvi in zip(a, tvect) if tvi != 0]
+    L = len(tvn)
+    Scomp = list(set(range(1,n+1))-set(atn[-1][1]))
+    if all(atn[i][0] <= atn[i+1][0] and atn[i][1] <= atn[i+1][1] for i in range(L-1)) and tvn[-1] > 1 :
+      vertices = [atn[0][0]] + [atn[i][0] - atn[i-1][0] for i in range(1,L)] + [g - atn[-1][0]]
+      labels = [atn[0][1] + [n+1] ] + [list(set(atn[i][1]) - set(atn[i-1][1])) + [n+2*i,n+2*i+1] for i in range(1,L)] + [Scomp + [n+2*L] ]
       involution = [(n+2*i+1,n+2*i+2) for i in range(L)]
       graph=stgraph(vertices,labels,involution)
-      psi=prod([a[tn[i]][2]**(tvect[tn[i]]) * (-1)**(tvect[tn[i]]-1) * sum([binomial(tvect[tn[i]]-1,j) *  psicl(n+2*i+1,n+2*L)**j * psicl(n+2*i+2,n+2*L)**(tvect[tn[i]]-1-j) for j in range(tvect[tn[i]])]) for i in range(L-1)] + [a[tn[-1]][2]**(tvect[tn[-1]]) * (-1)**(tvect[tn[-1]]-1)* sum([binomial(tvect[tn[-1]]-1,j) *  psicl(n+2*L-1,n+2*L)**j * psicl(n+2*L,n+2*L)**(tvect[tn[-1]]-1-j-1) for j in range(tvect[tn[-1]]-1)])  ]  )
-      result+=multinomial(list(tvect))*tautclass([decstratum(graph,poly=psi)])
-  return ZZ(1)/ZZ(t+1).factorial()*result
-
+      psi=prod([atn[i][2]**tvn[i] * (-1)**(tvn[i]-1) *
+                sum([binomial(tvn[i]-1,j) *  psicl(n+2*i+1,n+2*L)**j * psicl(n+2*i+2,n+2*L)**(tvn[i]-1-j) for j in range(tvn[i])]) for i in range(L-1)] +
+               [atn[-1][2]**tvn[-1] * (-1)**(tvn[-1]-1)*
+                sum([binomial(tvn[-1]-1,j) *  psicl(n+2*L-1,n+2*L)**j * psicl(n+2*L,n+2*L)**(tvn[-1]-1-j-1) for j in range(tvn[-1]-1)])  ]  )
+      result+=multinomial(tvn)*tautclass([decstratum(graph,poly=psi)])
+  return ZZ.one()/ZZ(t+1).factorial()*result
 
 
 def generalized_hodge_chern_K(t,l,a,g,n):#The thing with K
   result=tautclass([])
   for alpha in range(t+2):
     beta = t+1-alpha
-    result += (bernoulli_polynomial(l,beta)/(ZZ(alpha).factorial()*ZZ(beta).factorial())) * generalized_hodge_chern_Kin(alpha,beta,a,g,n)
+    result += (divided_bernoulli_polynomial(l,beta)/ZZ(alpha).factorial()) * generalized_hodge_chern_Kin(alpha,beta,a,g,n)
   return result
+
 
 def generalized_hodge_chern_S(t,l,d,a,g,n):#The thing with sigma
   result=tautclass([])
   for alpha in range(t+1):
     beta = t+1-alpha
     for p in range(1,n+1):
-      result +=  sum(((-1)**b * d[int(p-1)]**(beta-b) * bernoulli_polynomial(l,b)/(ZZ(alpha).factorial()*ZZ(b).factorial()*ZZ(beta-b).factorial()))* generalized_hodge_chern_Sin(alpha,beta,p,a,g,n) for b in range(beta+1))
+      result +=  sum(((-1)**b * d[p-1]**(beta-b) * divided_bernoulli_polynomial(l,b)/(ZZ(alpha).factorial()*ZZ(beta-b).factorial()))* generalized_hodge_chern_Sin(alpha,beta,p,a,g,n) for b in range(beta+1))
   return result
 
 
