@@ -65,15 +65,17 @@ def gengenustwotests():
         sage: X=GeneralisedStratum([Signature((1,1))])
         sage: at1 = X.taut_from_graph((1,))
         sage: at2 = X.taut_from_graph((2,))
-        sage: at1^2*at2 == at1*at2*at1   # doctest: +SKIP
+        sage: at1^2*at2 == at1*at2*at1
+        Applying Adrien's relation to express xi for LevelStratum(sig_list=[Signature((0,))],res_cond=[],leg_dict={1: (0, 0)},xi_top=None)...
+        Choosing leg (0, 0) (of order 0) because it never appears on bottom level.
         Applying Adrien's relation to express xi for LevelStratum(sig_list=[Signature((0,))],res_cond=[],leg_dict={2: (0, 0)},xi_top=None)...
         Choosing leg (0, 0) (of order 0) because it never appears on bottom level.
         True
-        sage: (at1+at2)^3*at2 == at1^3*at2 + 3*at1^2*at2*at2  + 3*at1*at2^2*at2 + at2^3*at2   # doctest: +SKIP
+        sage: (at1+at2)^3*at2 == at1^3*at2 + 3*at1^2*at2*at2  + 3*at1*at2^2*at2 + at2^3*at2
         True
-        sage: (at1+at2)^4 == at1^4 + 4*at1^3*at2 + 6*at1^2*at2^2 + 4*at1^1*at2^3 + at2^4   # doctest: +SKIP
+        sage: (at1+at2)^4 == at1^4 + 4*at1^3*at2 + 6*at1^2*at2^2 + 4*at1^1*at2^3 + at2^4
         True
-        sage: (X.xi^X.dim()).evaluate(quiet=True)  # long time   # doctest: +SKIP
+        sage: (X.xi^X.dim()).evaluate(quiet=True)  # long time
         Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None)...
         Choosing leg (0, 1) (of order 1), because it only appears on bottom 4 out of 4 times.
         0
@@ -170,7 +172,7 @@ class BananaSuite(GeneralisedStratum):
             #     print(self._X.intersection(self.D(1,a),self.D(1,a),cnb_ec=ec_val).evaluate(quiet=True))
         for a in range(1,self._k):
             si = (self.D(5,a)**2).evaluate(quiet=True)
-            rhs = -QQ(delta(self._k,a)*self._k*gcd(a,self._k-a))/QQ(lcm(a,self._k-a))
+            rhs = -QQ(delta(self._k,a)*(self._k+1)*gcd(a,self._k-a))/QQ(lcm(a,self._k-a))
             check_list.append(si == rhs)
             if not quiet:
                 print("D(5,%r)^2 = %r, RHS = %r" % (a,si,rhs))
@@ -190,7 +192,7 @@ class BananaSuite(GeneralisedStratum):
 
             sage: from admcycles.diffstrata.tests import BananaSuite
             sage: B=BananaSuite(2)
-            sage: B.check(quiet=True)  # doctest: +SKIP
+            sage: B.check(quiet=True)
             True
             sage: (B._X.xi**2).evaluate(quiet=True) == QQ(2**4 - 1)/QQ(24)
             Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((2, 1, -3))],res_cond=[],xi_top=None)...
@@ -201,7 +203,7 @@ class BananaSuite(GeneralisedStratum):
             sage: assert(B._X.xi_at_level(0,((4,),0),leg=3,quiet=True).evaluate(quiet=True) == -1)
 
             sage: B=BananaSuite(5)
-            sage: B.check(quiet=True)  # doctest: +SKIP
+            sage: B.check(quiet=True)
             True
             sage: B=BananaSuite(5)
             sage: (B._X.xi**2).evaluate(quiet=True) == QQ(5**4 - 1)/QQ(24)
@@ -217,7 +219,7 @@ class BananaSuite(GeneralisedStratum):
                           B._X.xi_at_level(0,((7,),0),leg=4,quiet=True).evaluate(quiet=True) == -12)
 
             sage: B=BananaSuite(10)
-            sage: B.check(quiet=True)  # doctest: +SKIP
+            sage: B.check(quiet=True)
             True
             sage: (B._X.xi**2).evaluate(quiet=True) == QQ(10**4 - 1)/QQ(24)
             Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((10, 1, -11))],res_cond=[],xi_top=None)...

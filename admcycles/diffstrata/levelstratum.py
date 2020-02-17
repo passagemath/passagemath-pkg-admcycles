@@ -981,7 +981,7 @@ class GeneralisedStratum(SageObject):
                 # print("xibot: ",xi_bot)
 
                 # non_pb_summand = (-1)*psi_top + xi_bot
-                non_pb_summand = xi_top  + xi_bot
+                non_pb_summand = (-1)*xi_top  + xi_bot
                 summand = 1/QQ(ll) * sum([c*self.gen_pullback(AG,min_com,ep,ec)
                                     for c, AG in non_pb_summand.psi_list])
             else:
@@ -1045,9 +1045,11 @@ class GeneralisedStratum(SageObject):
                     ## For debugging, we introduce the flag ec to choose various error_coeffs:
                     if ec is None:
                         error_coeff = -QQ(AGG.stack_factor) / QQ(AGD.stack_factor) * QQ(lcm([H.LG.prong(ee) for ee in pure_added_edges])) / QQ(ll)
+                    elif ec is 'sf':
+                        error_coeff = -QQ(AGG.stack_factor) / QQ(AGD.stack_factor) * QQ(lcm([H.LG.prong(ee) for ee in pure_added_edges])) / QQ(ll)
                     elif ec is 'going_past':
                         error_coeff = -QQ(AGG.stack_factor) / QQ(AGD.stack_factor) * QQ(lcm([H.LG.prong(ee) for ee in edges_passing_inserted_level])) / QQ(ll)
-                    elif ec is 'sf':
+                    elif ec is 'no_sf':
                         error_coeff = -QQ(lcm([H.LG.prong(ee) for ee in pure_added_edges])) / QQ(ll)
                     elif ec is 'no_sf_going_past':
                         error_coeff = -QQ(lcm([H.LG.prong(ee) for ee in edges_passing_inserted_level])) / QQ(ll)
@@ -3433,7 +3435,7 @@ class EmbeddedLevelGraph(object):
         
         Returns:
             bool: True if they are in the same orbit of self.level(levelofleg),
-                    Fales, otherwise.
+                    False, otherwise.
 
         EXAMPLES ::
 
