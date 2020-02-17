@@ -971,17 +971,17 @@ class GeneralisedStratum(SageObject):
             if not possible_edges:
                 # print("Disconnected Case!")
                 # return 0
-                # xi_top = self.xi_at_level(squished_level,ep)
-                leg = G.LG.legsatvertex(G.LG.verticesonlevel(G.LG.internal_level_number(squished_level))[0])[0]
-                psi_top = AdditiveGenerator(self,ep,{leg:1}).as_taut()
+                xi_top = self.xi_at_level(squished_level,ep)
+                # leg = G.LG.legsatvertex(G.LG.verticesonlevel(G.LG.internal_level_number(squished_level))[0])[0]
+                # psi_top = AdditiveGenerator(self,ep,{leg:1}).as_taut()
                 xi_bot = self.xi_at_level(squished_level+1,ep)
 
                 # print("SQL", squished_level)
                 # print("xitop: ",xi_top)
                 # print("xibot: ",xi_bot)
 
-                non_pb_summand = (-1)*psi_top + xi_bot
-                # non_pb_summand = xi_top  + xi_bot
+                # non_pb_summand = (-1)*psi_top + xi_bot
+                non_pb_summand = xi_top  + xi_bot
                 summand = 1/QQ(ll) * sum([c*self.gen_pullback(AG,min_com,ep,ec)
                                     for c, AG in non_pb_summand.psi_list])
             else:
@@ -1024,9 +1024,9 @@ class GeneralisedStratum(SageObject):
                     H = self.lookup_graph(*D)
                     # Find the Delta' (paper notation):
                     # First, we figure out, which level is new in D:
-                    # inserted_level = get_squished_level(D,ep)
+                    inserted_level = get_squished_level(D,ep)
                     # This feels so wrong it pains to look at it:
-                    inserted_level = squished_level + 1
+                    # inserted_level = squished_level + 1
                     # The edges we are interested in are those that were
                     # "inserted new" into D, i.e. start at inserted_level and end one lower.
                     pure_added_edges = self.explicit_edges_between_levels(D,inserted_level,inserted_level+1)
@@ -1045,7 +1045,9 @@ class GeneralisedStratum(SageObject):
                     ## For debugging, we introduce the flag ec to choose various error_coeffs:
                     if ec is None:
                         error_coeff = -QQ(AGG.stack_factor) / QQ(AGD.stack_factor) * QQ(lcm([H.LG.prong(ee) for ee in pure_added_edges])) / QQ(ll)
-                    elif ec is 'no_sf':
+                    elif ec is 'going_past':
+                        error_coeff = -QQ(AGG.stack_factor) / QQ(AGD.stack_factor) * QQ(lcm([H.LG.prong(ee) for ee in edges_passing_inserted_level])) / QQ(ll)
+                    elif ec is 'sf':
                         error_coeff = -QQ(lcm([H.LG.prong(ee) for ee in pure_added_edges])) / QQ(ll)
                     elif ec is 'no_sf_going_past':
                         error_coeff = -QQ(lcm([H.LG.prong(ee) for ee in edges_passing_inserted_level])) / QQ(ll)
