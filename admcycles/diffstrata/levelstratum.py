@@ -1019,6 +1019,14 @@ class GeneralisedStratum(SageObject):
                 coeff = - QQ(G.LG.prong(e)) / QQ(ll)
                 psi_contr = coeff * (psi_top + psi_bot)
                 error_term = []
+                # For the factor, we calculate first the cardinality of 
+                # the set of automorphism of G that stabilises the complement of the 
+                # orbit of the chosen edge e in G:
+                G_all_legs = set(flatten(G.LG.edges))
+                edge_orbit_e = G.edge_orbit(e)
+                stab_legs_G = flatten(edge_orbit_e)
+                complement = G_all_legs - set(stab_legs_G)
+                denom = len(G.automorphisms_stabilising_legs(tuple(complement)))
                 for D in self.explicit_edge_becomes_long(ep,e):
                     AGD = AdditiveGenerator(self,D,None)
                     H = self.lookup_graph(*D)
@@ -1042,9 +1050,23 @@ class GeneralisedStratum(SageObject):
                     # # add the stack factor: stackyness(n+1 level graph)/Aut(n level graph)
                     # error_coeff /= QQ(AGD.stack_factor*len(G.automorphisms))
                     # END NO:
+                    # ####
+                    # We calculate the cardinality of the set of automorphism of the 
+                    # degeneration H of G that stabilises the complement of the set 
+                    # of edges in H that map to the orbit of e in G:
+                    stab_legs_H = set()
+                    for lm in self.explicit_leg_maps(ep, D):
+                        for l in stab_legs_G:
+                            stab_legs_H.add(lm[l])
+                    H_all_legs = set(flatten(H.LG.edges))
+                    H_complement = H_all_legs - stab_legs_H
+                    num = len(H.automorphisms_stabilising_legs(tuple(H_complement)))
+                    # ####
                     ## For debugging, we introduce the flag ec to choose various error_coeffs:
                     if ec is None:
-                        error_coeff = -QQ(AGG.stack_factor) / QQ(AGD.stack_factor) * QQ(lcm([H.LG.prong(ee) for ee in pure_added_edges])) / QQ(ll)
+                        error_coeff = -QQ(num)/QQ(denom)*QQ(lcm([H.LG.prong(ee) for ee in edges_passing_inserted_level])) / QQ(ll)
+                        #-1/QQ(len(G.automorphisms))*QQ(lcm([H.LG.prong(ee) for ee in edges_passing_inserted_level])) / QQ(ll)
+                        #-QQ(AGG.stack_factor) / QQ(AGD.stack_factor) * QQ(lcm([H.LG.prong(ee) for ee in pure_added_edges])) / QQ(ll)
                     elif ec is 'sf':
                         error_coeff = -QQ(AGG.stack_factor) / QQ(AGD.stack_factor) * QQ(lcm([H.LG.prong(ee) for ee in pure_added_edges])) / QQ(ll)
                     elif ec is 'going_past':
@@ -3494,7 +3516,77 @@ class EmbeddedLevelGraph(object):
         else:
             raise RuntimeError ("leg %r not in any orbit %r of %r" %
                                 (leg,self.level(level).leg_orbits,self.level(level)))
-    
+
+    @cached_method
+    def edge_orbit(self,edge):
+        """
+        The edge orbit of edge in self.
+        
+        Args:
+            edge (tuple): edge of self.LG, i.e. tuple (start leg, end leg), where
+                start leg should not be on a lower level than end leg.
+        
+        Raises:
+            ValueError: if edge is not an edge of self.LG
+        
+        Returns:
+            set: set of edges in aut-orbit of edge.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((1,2,-3))])
+            sage: X.bics[2].edge_orbit((3,6))
+            {(3, 6), (4, 7)}
+            sage: X.bics[0].edge_orbit((3,6))
+            {(3, 6)}
+        """
+        if not edge in self.LG.edges:
+            raise ValueError("%r is not an edge of %r!" % (edge, self))
+        s = set([edge])
+        for v_map, l_map in self.automorphisms:
+            new_edge = (l_map[edge[0]], l_map[edge[1]])
+            s.add(new_edge)
+        return s
+
+    def len_edge_orbit(self,edge):
+        """
+        Length of the edge orbit of edge in self.
+        
+        Args:
+            edge (tuple): edge of self.LG, i.e. tuple (start leg, end leg), where
+                start leg should not be on a lower level than end leg.
+        
+        Raises:
+            ValueError: if edge is not an edge of self.LG
+        
+        Returns:
+            int: length of the aut-orbit of edge.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((1,2,-3))])
+            sage: X.bics[2].len_edge_orbit((3,6))
+            2
+
+            Prongs influence the orbit length:
+
+            sage: X.bics[0].len_edge_orbit((3,6))
+            1
+        """
+        return len(self.edge_orbit(edge))
+
+    def automorphisms_stabilising_legs(self,leg_tuple):
+        stabs = []
+        for v_map, l_map in self.automorphisms:
+            for l in leg_tuple:
+                if l_map[l] != l:
+                    break
+            else:  # no break
+                stabs.append(l_map)
+        return stabs
+
     def delta(self,i):
         """
         Squish all levels except for i.
