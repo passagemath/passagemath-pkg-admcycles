@@ -48,6 +48,20 @@ def meromorphic_tests():
         Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((-2, -2, -2, -2, 6))],res_cond=[],xi_top=None)...
         Choosing leg (0, 3) (of order -2), because it only appears on bottom 4 out of 13 times.
         30
+
+        Testing normal bundles:
+
+        sage: X=GeneralisedStratum([Signature((2,2,-2))])
+        sage: td0 = X.taut_from_graph((0,))
+        sage: td1 = X.taut_from_graph((1,))
+        sage: td4 = X.taut_from_graph((4,))
+        sage: td5 = X.taut_from_graph((5,))
+        sage: td8 = X.taut_from_graph((8,))
+        sage: assert td0^2*td1 == td0*td1*td0
+        sage: assert td0^2*td5 == td0*td5*td0
+        sage: assert td0^2*td8 == td0*td8*td0
+        sage: assert td8^2*td4 == td8*td4*td8
+
     """
     pass
 
@@ -321,3 +335,16 @@ def leg_test(sig,quiet=False):
                         assert first == level_xi_prod
                         if l == 0:
                             assert global_xi_prod == level_xi_prod
+
+def stratumclasstests():
+    """
+    Tests of stratum class calculations.
+
+    EXAMPLES ::
+
+        sage: from admcycles.diffstrata import *
+
+        sage: X=GeneralisedStratum([Signature((23,5,-13,-17))])
+        sage: assert X.res_stratum_class([(0,2)]).evaluate(quiet=True) == 5
+    """
+    pass

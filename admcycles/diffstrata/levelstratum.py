@@ -954,7 +954,11 @@ class GeneralisedStratum(SageObject):
             # TODO: Is this really what we want to do, or do we want to squish???
             # l_Lambda (in paper notation):
             possible_edges = self.explicit_edges_between_levels(ep,squished_level,squished_level+1)
-            ll = lcm([G.LG.prong(ee) for ee in possible_edges])
+            edges_passing_squished_level = [e for e in G.LG.edges
+                                    if (G.LG.level_number(G.LG.levelofleg(e[0])) <= squished_level and
+                                        G.LG.level_number(G.LG.levelofleg(e[1])) >= squished_level + 1)]
+            ll = lcm([G.LG.prong(ee) for ee in edges_passing_squished_level])
+            # ll = lcm([G.LG.prong(ee) for ee in possible_edges])
             # if False: #possible_edges:
             #     # return 0
             #     e = possible_edges[0]
