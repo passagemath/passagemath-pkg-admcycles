@@ -947,8 +947,8 @@ Now when treating admissible cover cycles in general, our program a priori handl
 \begin{lstlisting}
 sage: G = PermutationGroup([(1,2)])
 sage: H = HurData(G, [G[1],G[1]])
-sage: B = Hidentify(2, H, markings=[])
-sage: B.toTautbasis(2, 0, 1)
+sage: B22 = Hidentify(2, H, markings=[])
+sage: B22.toTautbasis(2, 0, 1)
 (30, -9)
 \end{lstlisting}
 We want to compare the result with the known formulas for $[\overline B_2]$. For $\delta_0$ the class of the irreducible boundary of $\M_2$ and $\delta_1$ the class of the boundary divisor with genus-splitting $(1,1)$, it is known that $[\overline B_2]=\frac{3}{2} \delta_0 + 6 \delta_1$ (see \cite{faberbiell}). If we want to enter this combination of $\delta_0$ and $\delta_1$, we have to be careful about conventions, though: the corresponding gluing maps $\xi: \M_{1,2} \to \M_{2}$ and $\xi':\M_{1,1} \times \M_{1,1} \to \M_2$ both have degree $2$. This corresponds to the fact that the associated stable graphs both have an automorphism group of order $2$. Hence we have to divide by a factor of two and obtain:
@@ -998,7 +998,7 @@ As an application, we can check the Hurwitz-Hodge integral
 \[\int_{[\overline B_{2,2,0}]} \lambda_2 \lambda_0 = \int_{\pi_* [\overline B_{2,2,0}]} \lambda_2 = \frac{1}{48} \]
 predicted by \cite{hurwitzhodge}.
 \begin{lstlisting}
-sage: (Biell*lambdaclass(2,2,0)).evaluate()
+sage: (B22 * lambdaclass(2,2,0)).evaluate()
 1/48
 \end{lstlisting}
 The corresponding integrals for $g=3,4$ have also been verified like this, but the amount of time and memory needed grows drastically.
