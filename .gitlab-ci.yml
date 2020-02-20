@@ -29,14 +29,14 @@ test:
     - cd
     # doctests
     - sage -tp --force-lib --long ${CI_PROJECT_DIR}/admcycles
-    - sage -tp --force-lib --long ${CI_PROJECT_DIR}/docs
+    - sage -tp --force-lib --long ${CI_PROJECT_DIR}/docs/source
     # unittests
     - ${CI_PROJECT_DIR}/tests/run_tests.sh
-    # manual tests
-    - cd ${CI_PROJECT_DIR}/doc/manual/
+    # doctests from the manual
+    - cd ${CI_PROJECT_DIR}/docs/manual/
     - sage -python extract_tests.py
     - cd
-    - sage -t --force-lib ${CI_PROJECT_DIR}/doc/manual/doctests.rst
+    - sage -t --force-lib ${CI_PROJECT_DIR}/docs/manual/doctests.rst
 
 benchmark:
   # Run benchmarks and publish the results as build artifacts.
