@@ -7,6 +7,7 @@ infile = open("admcycles_manual.tex")
 
 outfile.write("admcycles manual doctest\n")
 outfile.write("=========================\n\n")
+outfile.write(".. linkall\n\n")
 outfile.write("This file was automatically generated from main.tex, do not edit.\n\n")
 outfile.write("TESTS:\n")
 
@@ -32,7 +33,12 @@ while l:
                 else:
                     bad_doctest = False
             if not bad_doctest:
-                doctest += "    " + l
+                l = l.strip()
+                if l:
+                    doctest += "    " + l
+                else:
+                    doctest += "    <BLANKLINE>"
+                doctest += "\n"
     elif "\\begin{lstlisting}" in l and not l.startswith("%"):
         in_lstlistings = True
         doctest = ""
