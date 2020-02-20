@@ -32,6 +32,11 @@ test:
     - sage -tp --force-lib --long ${CI_PROJECT_DIR}/docs
     # unittests
     - ${CI_PROJECT_DIR}/tests/run_tests.sh
+    # manual tests
+    - cd ${CI_PROJECT_DIR}/doc/manual/
+    - sage -python extract_tests.py
+    - cd
+    - sage -t --force-lib ${CI_PROJECT_DIR}/doc/manual/doctests.rst
 
 benchmark:
   # Run benchmarks and publish the results as build artifacts.
