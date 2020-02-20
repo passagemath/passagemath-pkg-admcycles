@@ -482,7 +482,6 @@ The list itself is created by \verb|tautgens(g,n,r)|, from which one can then se
 sage: L=tautgens(2,0,2);
 sage: t3=2*L[3]+L[4]
 sage: t3
-
 Graph :      [1, 1] [[2], [3]] [(2, 3)]
 Polynomial : 2*psi_2^1 
 
@@ -574,26 +573,24 @@ Apart from the usual arithmetic operations, we can take forgetful pushforwards a
 \begin{lstlisting}
 sage: s1=psiclass(3,1,3)^2
 sage: s1.forgetful_pushforward([3])
-
 Graph :      [1] [[1, 2]] []
 Polynomial : 1*(kappa_1^1 )_0 
 sage: s2=psiclass(2,1,2)
 sage: s2.forgetful_pullback([3])
-
 Graph :      [1] [[1, 2, 3]] []
 Polynomial : 1*psi_2^1 
 
-Graph :      [1, 0] [[1, 4], [5, 3, 2]] [(4, 5)]
-Polynomial : -1* 
+Graph :      [1, 0] [[1, 4], [2, 3, 5]] [(4, 5)]
+Polynomial : (-1)*
 \end{lstlisting}
 Using the method \texttt{evaluate} of \texttt{tautclass}, we also compute the intersection number 
 \[\langle \tau_0 \tau_1 \tau_2 \rangle_{1,3} = \int_{\M_{1,3}} \psi_1^0 \psi_2 \psi_3^2 = 1/12.\]
 We check that it agrees with the prediction $\langle \tau_0 \tau_1 \tau_2 \rangle_{1,3} = \langle \tau_0 \tau_2 \rangle_{1,2} +\langle \tau_1 ^2 \rangle_{1,2}$ by the string equation.
 \begin{lstlisting}
-sage: s3=psiclass(2,1,3)*psiclass(3,1,3)^2
+sage: s3 = psiclass(2,1,3) * psiclass(3,1,3)^2
 sage: s3.evaluate()
 1/12
-sage: s4=psiclass(2,1,2)^2+psiclass(1,1,2)*psiclass(2,1,2)
+sage: s4 = psiclass(2,1,2)^2 + psiclass(1,1,2) * psiclass(2,1,2)
 sage: s4.evaluate()
 1/12
 \end{lstlisting}
@@ -626,11 +623,12 @@ This means that generators \verb|L[0]|, \verb|L[1]|  form a basis of $RH^4(\M_2)
 
 We can also directly verify tautological relations using the built-in function \verb|is_zero| of \verb|tautclass|. Below we verify the known relation $\kappa = \psi - \delta_0 \in R^1(\M_{1,n})$ for $n=4$. Here $\psi$ is the sum of all $\psi_i$ and $\delta_0$ is the sum of all separating boundary divisors, i.e. those having a genus $0$ component. For this, we list all stable graphs with one edge via \verb|list_strata(g,n,1)|. We exclude the graph \verb|gamma| with a self-loop by requiring that the number of vertices \verb|gamma.numvert()| is at least $2$. Then we can convert these graphs to tautclases by using \verb|to_tautclass|.
 \begin{lstlisting}
-sage: reset_g_n(1,4)
-sage: bgraphs=[bd for bd in list_strata(g,n,1) if bd.numvert()>1]
-sage: del0=sum([bd.to_tautclass() for bd in bgraphs])
-sage: psisum=sum([psiclass(i) for i in range(1,n+1)])
-sage: rel=kappaclass(1)-psisum+del0
+sage: g=1; n=4
+sage: reset_g_n(g,n)
+sage: bgraphs = [bd for bd in list_strata(g,n,1) if bd.numvert()>1]
+sage: del0 = sum(bd.to_tautclass() for bd in bgraphs)
+sage: psisum = sum(psiclass(i) for i in range(1,n+1))
+sage: rel = kappaclass(1) - psisum + del0
 sage: rel.is_zero()
 True
 \end{lstlisting}
@@ -699,11 +697,13 @@ That is, if \texttt{Gamma} is a \texttt{StableGraph} and \texttt{[c1, ..., cm]} 
 As an illustration, we verify that the package correctly computes the excess intersection formula proved in \cite{Graber2001} for the self-intersection of a boundary divisor in $\M_{3,3}$. 
 \begin{lstlisting}
 sage: B=StableGraph([2,1],[[4,1,2],[3,5]],[(4,5)])
-sage: Bclass=B.boundary_pushforward() # class of undecorated boundary divisor
-sage: si1=B.boundary_pushforward([fundclass(2,3),-psiclass(2,1,2)]); si1
+sage: Bclass = B.boundary_pushforward() # class of undecorated boundary divisor
+sage: si1 = B.boundary_pushforward([fundclass(2,3),-psiclass(2,1,2)])
+sage: si1
 Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
 Polynomial : (-1)*psi_5^1 
-sage: si2=B.boundary_pushforward([-psiclass(1,2,3),fundclass(1,2)]); si2
+sage: si2 = B.boundary_pushforward([-psiclass(1,2,3),fundclass(1,2)])
+sage: si2
 Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
 Polynomial : (-1)*psi_4^1 
 sage: (Bclass*Bclass-si1-si2).is_zero()
@@ -919,8 +919,8 @@ To apply \verb|Hidentify| one gives the genus and the monodromy data as argument
 %With the additional argument \verb|redundancy=true| it computes the intersection numbers with all tautological generators of complementary degree and checks if they are compatible with the FZ-relations.
 The standard output format is an instance of the class \verb|tautclass|. For those users familiar with Aaron Pixton's implementation of the tautological ring, there is the option \verb|vecout=true| which returns instead a vector with respect to the generating set of the tautological ring provided by this program. 
 \begin{lstlisting}
-sage: vbeta=Hidentify(2,H,vecout=true)
-sage: vector(vbeta)
+sage: vbeta = Hidentify(2, H, vecout=true)    # not tested (too long)
+sage: vector(vbeta)                           # not tested (too long)
 (517/4, -33, 11/4, 243/4, -125/4, 15/2, 41/4, 125, 99/4, -41, -1137/4, -285/4, 0, 0, 0, 0, 0, 0, -57/8, -3/8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 \end{lstlisting}
 The output above means specifically, that inside $\M_{2,2}$ the locus of bielliptic curves with the two points fixed by the involution being the marked points is given (in the generating set \verb|gens=all_strata(2,3,(1,2))| produced by Pixton's program) as $517/4 \cdot \verb|gens[0]| - 33 \cdot \verb|gens[1]| + \ldots$.
@@ -945,16 +945,16 @@ The locus $\overline B_2 \subset \M_{2}$ of bielliptic curves is a divisor. A bi
 
 Now when treating admissible cover cycles in general, our program a priori handles the cycle where all possible ramification points are marked. In this case, this is the cycle $[\overline B_{2,2,0}] \in RH^6(\M_{2,2})$ of bielliptic curves $C$ with the two ramification points $p_1, p_2$ marked. By specifying \verb|markings=[]| when calling \verb|Hidentify|, we tell it to remember none of the markings, in other words to push forward under the map $\pi: \M_{2,2} \to \M_2$ forgetting the markings.
 \begin{lstlisting}
-sage: G=PermutationGroup([(1,2)])
-sage: H=HurData(G,[G[1],G[1]])
-sage: Biell=Hidentify(2,H,markings=[])
-sage: Biell.toTautbasis(2,0,1)
+sage: G = PermutationGroup([(1,2)])
+sage: H = HurData(G, [G[1],G[1]])
+sage: B = Hidentify(2, H, markings=[])
+sage: B.toTautbasis(2, 0, 1)
 (30, -9)
 \end{lstlisting}
 We want to compare the result with the known formulas for $[\overline B_2]$. For $\delta_0$ the class of the irreducible boundary of $\M_2$ and $\delta_1$ the class of the boundary divisor with genus-splitting $(1,1)$, it is known that $[\overline B_2]=\frac{3}{2} \delta_0 + 6 \delta_1$ (see \cite{faberbiell}). If we want to enter this combination of $\delta_0$ and $\delta_1$, we have to be careful about conventions, though: the corresponding gluing maps $\xi: \M_{1,2} \to \M_{2}$ and $\xi':\M_{1,1} \times \M_{1,1} \to \M_2$ both have degree $2$. This corresponds to the fact that the associated stable graphs both have an automorphism group of order $2$. Hence we have to divide by a factor of two and obtain:
 \begin{lstlisting}
 sage: reset_g_n(2,0)
-sage: Biell2=3/4*irrbdiv()+ 3*sepbdiv(1,())
+sage: Biell2 = 3/4*irrbdiv() + 3*sepbdiv(1,())
 sage: Biell2.toTautbasis(2,0,1)
 (15/2, -9/4)
 \end{lstlisting}
@@ -964,7 +964,8 @@ For this recall that the cycle \verb|Biell| above is equal to $\pi_* [\overline 
 
 Note that since the cycles of bielliptic loci are implemented via the function \verb|Biell|, we could have taken a shortcut above.
 \begin{lstlisting}
-sage: B=Biell(2,0,0); B.toTautbasis()
+sage: B = Biell(2,0,0)
+sage: B.toTautbasis()
 (15/2, -9/4)
 \end{lstlisting}
 % We want to convert this into our preferred basis and compare.
