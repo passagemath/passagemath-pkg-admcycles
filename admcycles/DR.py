@@ -3028,14 +3028,6 @@ def DR_uncomputed(g, r, markings, moduli_type=MODULI_ST):
             print("---------------------")
 
 
-def constant_cycle(L, g, r, markings=(), moduli_type=MODULI_ST):
-    answer = [0 for i in range(num_strata(g, r, markings, moduli_type))]
-    for i in L:
-        answer[i] += ZZ.one() / \
-            autom_count(i, g, r, markings, moduli_type)
-    return vector(answer)
-
-
 def reduce_with_rels(B, vec):
     vec2 = copy(vec)
     for row in B:
@@ -3226,12 +3218,18 @@ def DR_compute_m(m, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
 
 
 def DR_sparse(g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
+    """
+    Same as :func:`DR_compute` except that it returns the answer as a
+    sparse vector.
+
+    EXAMPLES::
+
+        sage: from admcycles.DR import DR_sparse
+        sage: DR_sparse(1,1,2,(2,-2))
+        [[1, 2], [2, 2], [4, -1/24]]
+    """
     vec = DR_compute(g, r, n, dvector, kval, moduli_type)
-    sparse_vec = []
-    for i in range(len(vec)):
-        if vec[i] != 0:
-            sparse_vec.append([i, vec[i]])
-    return sparse_vec
+    return [[i, veci] for i, veci in enumerate(vec) if veci != 0]
 
 
 def DR_psi_check(g, n, dvector, which_psi):
@@ -3247,19 +3245,59 @@ def DR_psi_check(g, n, dvector, which_psi):
 
 
 def DR_reduced(g, dvector=()):
+    """
+    Same as :func:`DR_compute` except that it only requires two arguments
+    (g and dvector) and simplifies the answer using the 3-spin
+    tautological relations.
+
+    EXAMPLES::
+
+        sage: from admcycles.DR import DR_reduced
+        sage: DR_reduced(1,(2,-2))
+        (0, 0, 0, 4, 1/8)
+    """
+    g = ZZ(g)
     n = len(dvector)
     r = g
-    kval = ZZ(sum(dvector)/(ZZ(2) * g-ZZ(2) + n))
+    kval = ZZ(sum(dvector) / (2 * g - 2 + n))
     vec = DR_compute(g, r, n, dvector, kval)
-    rels = FZ_rels(g, r, tuple(range(1, n+1)))
-    vec2 = reduce_with_rels(rels, vec)
-    return vec2
+    vec = vector(QQ, (QQ(a) for a in vec))
+    rels = FZ_rels(g, r, tuple(range(1, n + 1)))
+    return reduce_with_rels(rels, vec)
 
 
 def list_strata(g, r, n=0, moduli_type=MODULI_ST):
-    L = all_strata(g, r, tuple(
-        range(1, n+1)), moduli_type)
-    for i in range(len(L)):
+    """
+    Displays the list of all strata.
+
+    EXAMPLES::
+
+        sage: from admcycles.DR import list_strata
+        sage: list_strata(1,1,2)
+        generator 0
+        [   -1     1     2]
+        [X + 1     1     1]
+        ------------------------------
+        generator 1
+        [   -1     1     2]
+        [    1 X + 1     1]
+        ------------------------------
+        generator 2
+        [   -1     1     2]
+        [    1     1 X + 1]
+        ------------------------------
+        generator 3
+        [-1  1  2  0]
+        [ 0  1  1  1]
+        [ 1  0  0  1]
+        ------------------------------
+        generator 4
+        [-1  0  1  2]
+        [ 0  2  1  1]
+        ------------------------------
+    """
+    L = all_strata(g, r, tuple(range(1, n + 1)), moduli_type)
+    for i, Li in enumerate(L):
         print("generator %s" % i)
-        print(L[i].M)
-        print("-------------------------")
+        print(Li.M)
+        print("-" * 30)
