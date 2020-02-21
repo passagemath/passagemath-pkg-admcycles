@@ -2938,10 +2938,10 @@ class GeneralisedStratum(SageObject):
             Stratum_class = admcycles.stratarecursion.Strataclass(LG.g(),1,self._sig_list[0].sig)
             if not quiet or admcycles_output:
                 print("DS: %r\n Stratum_class: %r" % (DS,Stratum_class))
-            product = Stratum_class*DS
+            product = Stratum_class*DS  # in admcycles!
             if not quiet or admcycles_output:
                 print("Product: %r" % product.evaluate())
-            return product.evaluate()
+            return product.evaluate()  # in admcycles!
         # There *are* non-trivial residue conditions!
         if self._h0 > 1:
             if not quiet or warnings_only:

@@ -123,6 +123,24 @@ def genusthreetests():
     """
     pass
 
+def genusfourtests():
+    """
+    Tests in H(6):
+
+    EXAMPLES ::
+
+        sage: from admcycles.diffstrata import *
+
+        sage: X6=GeneralisedStratum([Signature((6,))])
+        sage: AG3 =AdditiveGenerator(X6,((3,),0)).as_taut()
+        sage: AG22=AdditiveGenerator(X6,((22,),0)).as_taut()
+        sage: NB1 = X6.cnb(((3,),0),((3,),0),((),0),long_leg=1)
+        sage: NB2 = X6.cnb(((3,),0),((3,),0),((),0),long_leg=2)
+
+        sage: assert NB1*AG22 == NB2*AG22
+    """
+    pass
+
 class BananaSuite(GeneralisedStratum):
     def __init__(self,k):
         self._k = k
@@ -291,7 +309,7 @@ def middle_level_degeneration(sig):
 
 def leg_test(sig,quiet=False):
     """
-    Tests on each codimension 1 graphs of the stratum with signature sig:
+    Tests on each dimension 1 graphs of the stratum with signature sig:
     We test on each one-dimensional level if the evaluation of the xi glued in at
     that level is the same (for every leg!) as the product of the graph with xi on
     the whole stratum.
