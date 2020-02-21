@@ -6,7 +6,7 @@ from six.moves import range
 from copy import copy
 
 from sage.misc.cachefunc import cached_function
-from sage.rings.all import Integer, PolynomialRing, ZZ
+from sage.rings.all import PolynomialRing, ZZ
 from sage.rings.rational_field import QQ
 from sage.arith.misc import factorial, binomial, bernoulli, multinomial
 from sage.matrix.constructor import matrix, Matrix
@@ -1479,8 +1479,8 @@ def pairing_matrix(g, r1, markings=(), moduli_type=MODULI_ST):
 def pairing_submatrix(S1, S2, g, r1, markings=(), moduli_type=MODULI_ST):
     r3 = dim_form(g, len(markings), moduli_type)
     r2 = r3-r1
-    ngens1 = num_strata(g, r1, markings, moduli_type)
-    ngens2 = num_strata(g, r2, markings, moduli_type)
+    # ngens1 = num_strata(g, r1, markings, moduli_type)
+    # ngens2 = num_strata(g, r2, markings, moduli_type)
     ngens3 = num_strata(g, r3, markings, moduli_type)
     #print "Computing socle evaluation"
     socle_evaluations = [socle_evaluation(
@@ -2589,10 +2589,9 @@ def unsymmetrize_vec(vec, g, r, markings=(), moduli_type=MODULI_ST):
 def derived_rels(g, r, n=0, moduli_type=MODULI_ST):
     dprint("Start derived (%s,%s,%s,%s): %s", g, r,
            n, moduli_type, floor(get_memory_usage()))
-    markings = tuple([1 for i in range(n)])
-    generators = all_strata(g, r, markings, moduli_type)
-    sym_map = symmetrize_map(g, r, tuple(
-        range(1, n+1)), moduli_type)
+    markings = tuple([1 for _ in range(n)])
+    # generators = all_strata(g, r, markings, moduli_type)
+    sym_map = symmetrize_map(g, r, tuple(range(1, n+1)), moduli_type)
     answer = []
     for rel in interior_derived_rels(g, r, n, moduli_type):
         rel2 = []

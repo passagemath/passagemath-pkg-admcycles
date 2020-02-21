@@ -5,18 +5,13 @@ This is following [Farkas-Pandharipande; Schmitt]
 """
 from __future__ import absolute_import, print_function
 from six.moves import range
-from admcycles.admcycles import (Tautv_to_tautclass, Tautvb_to_tautclass,
-                                 Tautvecttobasis, tautgens, psiclass,
-                                 tautclass, prodtautclass, list_strata,
-                                 fundclass, lambdaclass)
+from admcycles.admcycles import (Tautv_to_tautclass, fundclass)
 from admcycles.stable_graph import StableGraph
-from admcycles.double_ramification_cycle import DR_cycle, DR_cycle_old
-import admcycles.DR as DR
+from admcycles.double_ramification_cycle import DR_cycle
 
 import itertools
 from copy import deepcopy
 
-from sage.combinat.subset import Subsets
 from sage.misc.misc import subsets
 from sage.combinat.integer_vector import IntegerVectors
 from sage.combinat.partition import Partitions
@@ -144,7 +139,7 @@ def twistenum(g, k, mu):
                           for _ in range(p[j][z])]
                   numed+=p[j][z]*(z+1)
 
-            for markings0 in Subsets(B):  #iterate over additional markings sent to v_0
+            for markings0 in subsets(B):  #iterate over additional markings sent to v_0
                if g0==0 and numed+len(A)+len(markings0)<=2:   #vertex v0 unstable
                   continue
                Btot=sum([mu[i] for i in markings0])
