@@ -972,13 +972,31 @@ class GeneralisedStratum(SageObject):
             #     non_pb_summand = xi_top  + xi_bot
             #     summand = 1/QQ(ll) * sum([c*self.gen_pullback(AG,min_com,ep,ec)
             #                               for c, AG in non_pb_summand.psi_list])            # If there are no edges, the normal bundle is -(xi_top - xi_bot):
-            if not possible_edges:
+            if False:
+                xi_top = self.xi_at_level(squished_level,ep,quiet=True)
+                xi_bot = self.xi_at_level(squished_level+1,ep,quiet=True)
+                non_pb_summand = (-1)*xi_top  + xi_bot
+                summand = 1/QQ(ll) * sum([c*self.gen_pullback(AG,min_com,ep,ec)
+                                    for c, AG in non_pb_summand.psi_list])
+                # graphs splitting top level:
+                top = G.level(squished_level)
+                for i, B in enumerate(top.bics):
+                    # edges going past level are exactly those in the inserted BIC!
+                    lc = lcm(B.LG.prongs.values())
+                    BAG = AdditiveGenerator(top,((i,),0))
+                    # CAREFUL: glue_BIC_at_level adds the stack factor.
+                    # Seems like it's best to just throw this away here...
+                    _sf, glued_AG = self.glue_BIC_at_level(BAG, ep, squished_level)
+                    summand += -QQ(lc)/QQ(ll) * self.gen_pullback(glued_AG,min_com,ep,ec)
+                if summand == 0:
+                    continue
+            elif not possible_edges:
                 # print("Disconnected Case!")
                 # return 0
-                xi_top = self.xi_at_level(squished_level,ep)
+                xi_top = self.xi_at_level(squished_level,ep,quiet=True)
                 # leg = G.LG.legsatvertex(G.LG.verticesonlevel(G.LG.internal_level_number(squished_level))[0])[0]
                 # psi_top = AdditiveGenerator(self,ep,{leg:1}).as_taut()
-                xi_bot = self.xi_at_level(squished_level+1,ep)
+                xi_bot = self.xi_at_level(squished_level+1,ep,quiet=True)
 
                 # print("SQL", squished_level)
                 # print("xitop: ",xi_top)
@@ -1104,6 +1122,8 @@ class GeneralisedStratum(SageObject):
                     "Not all summands in %r of same degree (%r)!" % (summand, first_deg)
             return_list.append(summand)
         # product over normal bundles:
+        if not return_list:
+            return 1
         NBprod = return_list[0]
         for nb in return_list[1:]:
             NBprod = self.intersection(NBprod,nb,min_com)
@@ -2684,6 +2704,8 @@ class GeneralisedStratum(SageObject):
             level_leg = L.leg_dict[leg]
             l_xi = L.xi_with_leg(level_leg,quiet=quiet)
         taut_list = []
+        if l_xi == 0:
+            return self.ZERO
         for c, AG in l_xi.psi_list:
             if AG.codim == 0:
                 # sf = QQ(1)/QQ(GAG.stack_factor)
