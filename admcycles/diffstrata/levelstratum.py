@@ -973,20 +973,30 @@ class GeneralisedStratum(SageObject):
             #     summand = 1/QQ(ll) * sum([c*self.gen_pullback(AG,min_com,ep,ec)
             #                               for c, AG in non_pb_summand.psi_list])            # If there are no edges, the normal bundle is -(xi_top - xi_bot):
             if False:
-                xi_top = self.xi_at_level(squished_level,ep,quiet=True)
-                xi_bot = self.xi_at_level(squished_level+1,ep,quiet=True)
+                if possible_edges:
+                    top_leg, bot_leg = possible_edges[0]
+                    xi_top = self.xi_at_level(squished_level,ep,quiet=True,leg=top_leg)
+                    xi_bot = self.xi_at_level(squished_level+1,ep,quiet=True,leg=bot_leg)
+                else:
+                    xi_top = self.xi_at_level(squished_level,ep,quiet=True)
+                    xi_bot = self.xi_at_level(squished_level+1,ep,quiet=True)
                 non_pb_summand = (-1)*xi_top  + xi_bot
                 summand = 1/QQ(ll) * sum([c*self.gen_pullback(AG,min_com,ep,ec)
                                     for c, AG in non_pb_summand.psi_list])
                 # graphs splitting top level:
                 top = G.level(squished_level)
                 for i, B in enumerate(top.bics):
-                    # edges going past level are exactly those in the inserted BIC!
-                    lc = lcm(B.LG.prongs.values())
                     BAG = AdditiveGenerator(top,((i,),0))
                     # CAREFUL: glue_BIC_at_level adds the stack factor.
                     # Seems like it's best to just throw this away here...
                     _sf, glued_AG = self.glue_BIC_at_level(BAG, ep, squished_level)
+                    # edges going past level are exactly those in the inserted BIC!
+                    # First, we figure out, which level is new in D:
+                    glued_enh_profile = glued_AG.enh_profile
+                    inserted_level = get_squished_level(glued_enh_profile,ep)
+                    # the new BIC is this index of the enhanced profile of glued_AG:
+                    new_bic = glued_enh_profile[0][inserted_level]
+                    lc = lcm(self.bics[new_bic].LG.prongs.values())                    
                     summand += -QQ(lc)/QQ(ll) * self.gen_pullback(glued_AG,min_com,ep,ec)
                 if summand == 0:
                     continue
