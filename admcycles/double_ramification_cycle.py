@@ -93,10 +93,10 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
     - ``rpoly``  -- bool (default: `False`); if True, return tautclass 2^(-d) * P_g^{d,r,k}(Avector)
       whose coefficients are polynomials in the variable r.
 
-    - ``tautout` -- bool (default: `True`); if False, returns a vector
+    - ``tautout`` -- bool (default: `True`); if False, returns a vector
       (in all generators for basis=false, in the basis of the ring for basis=true)
 
-    - ``basis`   -- bool (default: `False`); if True, use FZ relations to give out the
+    - ``basis``   -- bool (default: `False`); if True, use FZ relations to give out the
       DR cycle in a basis of the tautological ring
     
     - ``chiodo_coeff`` -- bool (default: `False`); if True, return the formula 
@@ -136,6 +136,33 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
       sage: v = DR_cycle(2, (3,), d=4, rpoly=true).evaluate()
       sage: v  # Conjecture by Longting Wu predicts that r^1-term vanishes
       -1/1728*r^6 + 1/576*r^5 + 37/34560*r^4 - 13/6912*r^3 - 1/1152*r^2
+    
+    Using ``chiodo_coeff = True`` we can compute the more complicated formula for
+    the DR_cycle appearing in the original proof in [JPPZ]. It should give the same
+    result when ``rpoly = False``, but as a polynomial in r it will differ from the
+    simplified formula.
+    
+      sage: g=2; A=(2,4,-1); d=2; k=1
+      sage: v1 = DR_cycle(g,A,d,k,chiodo_coeff=True).toTautvect()
+      sage: v2 = DR_cycle(g,A,d,k,chiodo_coeff=False).toTautvect()
+      sage: v1 == v2
+      True    
+      sage: g=1; A=(1,5); d=1; k=3
+      sage: DR_cycle(g,A,d,k,rpoly=True, chiodo_coeff=True)
+      Graph :      [1] [[1, 2]] []
+      Polynomial : (-1/12*r^2 + 3/2*r - 9/2)*(kappa_1^1 )_0 
+      <BLANKLINE>
+      Graph :      [1] [[1, 2]] []
+      Polynomial : (1/12*r^2 - 1/2*r + 1/2)*psi_1^1 
+      <BLANKLINE>
+      Graph :      [1] [[1, 2]] []
+      Polynomial : (1/12*r^2 - 5/2*r + 25/2)*psi_2^1 
+      <BLANKLINE>
+      Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
+      Polynomial : (-1/12*r^2 + 3/2*r - 9/2)*
+      <BLANKLINE>
+      Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
+      Polynomial : (-1/24)*      
 
     We can create a polynomial ring and use an Avector with entries in this ring.
     The result is a tautological class with polynomial coefficients::
@@ -189,6 +216,12 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
       (-5, 2, -8, 18, 3/2)
       sage: D4 = DR_cycle_old(2, (3,), tautout=False, basis=True); D4
       (-5, 2, -8, 18, 3/2)
+      
+      sage: g=3; A=(5,8,1); d=1; k=2
+      sage: v1 = DR_cycle(g,A,d,k,chiodo_coeff=True).toTautvect()
+      sage: v2 = DR_cycle(g,A,d,k,chiodo_coeff=False).toTautvect()
+      sage: v1 == v2
+      True      
     """
     if d is None:
         d = g
@@ -369,7 +402,6 @@ def mpoly_special(exp_list, h0, u, Vbasis, start, degr, chiodo_coeff, scalar_fac
             mvalues.append(scalar_factor(0,m)*total*(m**(2*d-h0)))
         else:
             mvalues.append(total/QQ(m**h0))
-
     result = interpolate(mrange, mvalues)
     if result.degree()>degr:
         raise ValueError('Polynomial has higher degree in r than expected!')
