@@ -99,7 +99,9 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
     - ``basis`   -- bool (default: `False`); if True, use FZ relations to give out the
       DR cycle in a basis of the tautological ring
     
-    - ``chiodo_coeff`` -- bool (default: `False`); if True, return the formula r^(2d-2g+1) epsilon_* c_d(-R* pi_* \L) from [JPPZ, Corollary 4, Proposition 5] instead. It has DR_cycle(g, Avector) as its r=0 specialization.
+    - ``chiodo_coeff`` -- bool (default: `False`); if True, return the formula 
+      r^(2d-2g+1) epsilon_* c_d(-R* pi_* \L) from [JPPZ, Corollary 4, Proposition 5] instead. 
+      It has DR_cycle(g, Avector) as its r=0 specialization.
 
     EXAMPLES::
 
@@ -360,7 +362,7 @@ def mpoly_special(exp_list, h0, u, Vbasis, start, degr, chiodo_coeff, scalar_fac
             v = u + sum([coeff[i]*Vbasis[i] for i in range(rank)])
             v = [vi % m for vi in v]
             if chiodo_coeff:
-                total += prod(econtrib(*exp_list_fine[i],v[i],m) for i in range(ulen))
+                total += prod(econtrib(exp_list_fine[i][0], exp_list_fine[i][1],v[i],m) for i in range(ulen))
             else:
                 total += prod([(v[i]*(m-v[i]))**exp_list[i] for i in range(ulen)])
         if chiodo_coeff:
