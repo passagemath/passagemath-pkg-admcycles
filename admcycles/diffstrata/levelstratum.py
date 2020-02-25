@@ -974,7 +974,7 @@ class GeneralisedStratum(SageObject):
             #                               for c, AG in non_pb_summand.psi_list])            # If there are no edges, the normal bundle is -(xi_top - xi_bot):
             if False:
                 if possible_edges:
-                    top_leg, bot_leg = possible_edges[0]
+                    top_leg, bot_leg = possible_edges[long_leg]
                     xi_top = self.xi_at_level(squished_level,ep,quiet=True,leg=top_leg)
                     xi_bot = self.xi_at_level(squished_level+1,ep,quiet=True,leg=bot_leg)
                 else:
@@ -996,8 +996,10 @@ class GeneralisedStratum(SageObject):
                     inserted_level = get_squished_level(glued_enh_profile,ep)
                     # the new BIC is this index of the enhanced profile of glued_AG:
                     new_bic = glued_enh_profile[0][inserted_level]
+                    # we weight with the number of ways to degenerate:
+                    ways_of_gluing = len(self.explicit_leg_maps(ep,glued_enh_profile))
                     lc = lcm(self.bics[new_bic].LG.prongs.values())                    
-                    summand += -QQ(lc)/QQ(ll) * self.gen_pullback(glued_AG,min_com,ep,ec)
+                    summand += -QQ(lc)/QQ(ll*ways_of_gluing) * self.gen_pullback(glued_AG,min_com,ep,ec)
                 if summand == 0:
                     continue
             elif not possible_edges:
