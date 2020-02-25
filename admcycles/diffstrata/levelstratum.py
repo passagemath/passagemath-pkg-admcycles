@@ -972,7 +972,7 @@ class GeneralisedStratum(SageObject):
             #     non_pb_summand = xi_top  + xi_bot
             #     summand = 1/QQ(ll) * sum([c*self.gen_pullback(AG,min_com,ep,ec)
             #                               for c, AG in non_pb_summand.psi_list])            # If there are no edges, the normal bundle is -(xi_top - xi_bot):
-            if False:
+            if True:
                 if possible_edges:
                     top_leg, bot_leg = possible_edges[long_leg]
                     xi_top = self.xi_at_level(squished_level,ep,quiet=True,leg=top_leg)
@@ -987,20 +987,19 @@ class GeneralisedStratum(SageObject):
                 top = G.level(squished_level)
                 for i, B in enumerate(top.bics):
                     BAG = AdditiveGenerator(top,((i,),0))
-                    # CAREFUL: glue_BIC_at_level adds the stack factor.
-                    # Seems like it's best to just throw this away here...
-                    _sf, glued_AG = self.glue_BIC_at_level(BAG, ep, squished_level)
-                    # edges going past level are exactly those in the inserted BIC!
-                    # First, we figure out, which level is new in D:
-                    glued_enh_profile = glued_AG.enh_profile
-                    inserted_level = get_squished_level(glued_enh_profile,ep)
-                    # the new BIC is this index of the enhanced profile of glued_AG:
-                    new_bic = glued_enh_profile[0][inserted_level]
-                    # we weight with the number of ways to degenerate:
-                    ways_of_gluing = QQ(len(self.explicit_leg_maps(ep,glued_enh_profile)))
-                    ways_of_gluing /= QQ(len(glued_AG._G.automorphisms))
-                    lc = lcm(self.bics[new_bic].LG.prongs.values())                    
-                    summand += -QQ(lc)/QQ(ll*ways_of_gluing) * self.gen_pullback(glued_AG,min_com,ep,ec)
+                    sf, glued_AG = self.glue_BIC_at_level(BAG, ep, squished_level)
+                    # # edges going past level are exactly those in the inserted BIC!
+                    # # First, we figure out, which level is new in D:
+                    # glued_enh_profile = glued_AG.enh_profile
+                    # inserted_level = get_squished_level(glued_enh_profile,ep)
+                    # # the new BIC is this index of the enhanced profile of glued_AG:
+                    # new_bic = glued_enh_profile[0][inserted_level]
+                    # # we weight with the number of ways to degenerate:
+                    # # ways_of_gluing = QQ(len(self.explicit_leg_maps(ep,glued_enh_profile)))
+                    # # ways_of_gluing /= QQ(len(glued_AG._G.automorphisms))
+                    # lc = lcm(self.bics[new_bic].LG.prongs.values())
+                    coeff = QQ(sf*lcm(B.LG.prongs.values()))/QQ(ll)
+                    summand += -coeff * self.gen_pullback(glued_AG,min_com,ep,ec)
                 if summand == 0:
                     continue
             elif not possible_edges:
@@ -2726,8 +2725,6 @@ class GeneralisedStratum(SageObject):
                 next_taut = (c*sf,self.glue_psi_at_level(AG,enh_profile,l))
             elif AG.codim == 1:
                 coeff, glued_AG = self.glue_BIC_at_level(AG,enh_profile,l)
-                # hier stacky factors
-                coeff *= QQ(GAG.stack_factor)/QQ(glued_AG.stack_factor)
                 next_taut = (c*coeff,glued_AG)
             else:
                 raise RuntimeError("Classes in xi should all be of codim 0 or 1! %s" % l_xi)
@@ -2806,7 +2803,7 @@ class GeneralisedStratum(SageObject):
         if len(profile) == 0:
             assert l == 0
             new_bic = bic_index  # level stratum == stratum
-            stack_factor = QQ(AG.stack_factor)
+            stack_factor = 1
             return (stack_factor, AdditiveGenerator(self,((new_bic,),0)))
         elif l == 0:
             new_bic = self.DG.top_to_bic(profile[l])[bic_index]
@@ -2850,8 +2847,12 @@ class GeneralisedStratum(SageObject):
         if len(comp_list) != 1:
             raise RuntimeError("%r is not a unique degeneration of %r! %r" % (p,enh_profile,comp_list))
         i = comp_list[0]
+        glued_AG = AdditiveGenerator(self,(p,i))
+        GAG = AdditiveGenerator(self,enh_profile)
         stack_factor = QQ(AG.stack_factor)
-        return (stack_factor, AdditiveGenerator(self,(p,i)))
+        # hier stacky factors
+        stack_factor *= QQ(GAG.stack_factor)/QQ(glued_AG.stack_factor)
+        return (stack_factor, glued_AG)
 
     @property
     def c1_E(self):
