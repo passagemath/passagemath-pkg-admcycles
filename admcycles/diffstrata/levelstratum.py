@@ -997,7 +997,8 @@ class GeneralisedStratum(SageObject):
                     # the new BIC is this index of the enhanced profile of glued_AG:
                     new_bic = glued_enh_profile[0][inserted_level]
                     # we weight with the number of ways to degenerate:
-                    ways_of_gluing = len(self.explicit_leg_maps(ep,glued_enh_profile))
+                    ways_of_gluing = QQ(len(self.explicit_leg_maps(ep,glued_enh_profile)))
+                    ways_of_gluing /= QQ(len(glued_AG._G.automorphisms))
                     lc = lcm(self.bics[new_bic].LG.prongs.values())                    
                     summand += -QQ(lc)/QQ(ll*ways_of_gluing) * self.gen_pullback(glued_AG,min_com,ep,ec)
                 if summand == 0:
