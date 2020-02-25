@@ -104,10 +104,8 @@ def genusthreetests():
         sage: td0=X.taut_from_graph((0,))
         sage: td7=X.taut_from_graph((7,))
 
-        sage: assert td7^2*td0 == td7*td0*td7   # doctest: +SKIP
-        Applying Adrien's relation to express xi for LevelStratum(sig_list=[Signature((0,))],res_cond=[],leg_dict={3: (0, 0)},xi_top=None)...
-        Choosing leg (0, 0) (of order 0) because it never appears on bottom level.
-        sage: assert td0^2*td7 == td0*td7*td0   # doctest: +SKIP
+        sage: assert td7^2*td0 == td7*td0*td7
+        sage: assert td0^2*td7 == td0*td7*td0
 
         sage: cnb1 = X.cnb(((2,),0),((2,),0),long_leg=1)
         sage: cnb2 = X.cnb(((2,),0),((2,),0),long_leg=0)

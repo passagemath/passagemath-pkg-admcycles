@@ -906,7 +906,7 @@ class GeneralisedStratum(SageObject):
     # This is an element of CH^s(ambient) where s is the cardinality of the intersection of profiles
     # or equivalently in CH^(c+s)(B) where c is the codimension of ambient.
     @cached_method
-    def cnb(self,s_enh_profile,o_enh_profile,amb_enh_profile=None,ec=None,long_leg=0):
+    def cnb(self,s_enh_profile,o_enh_profile,amb_enh_profile=None,ec=None,long_leg=0,old=False):
         """
         Common Normal bundle of two graphs in an ambient graph.
         
@@ -972,7 +972,7 @@ class GeneralisedStratum(SageObject):
             #     non_pb_summand = xi_top  + xi_bot
             #     summand = 1/QQ(ll) * sum([c*self.gen_pullback(AG,min_com,ep,ec)
             #                               for c, AG in non_pb_summand.psi_list])            # If there are no edges, the normal bundle is -(xi_top - xi_bot):
-            if True:
+            if not old:
                 if possible_edges:
                     top_leg, bot_leg = possible_edges[long_leg]
                     xi_top = self.xi_at_level(squished_level,ep,quiet=True,leg=top_leg)
@@ -3459,7 +3459,14 @@ class EmbeddedLevelGraph(object):
         try:
             LS = self._level[l]
         except KeyError:
-            LS = self.LG.stratum_from_level(l)
+            # for the residue conditions: We add the residue conditions from
+            # the enveloping stratum:
+            # We do this by passing _any_ pole that has a residue condition
+            # as one to be ignored in the residue calcuations performed by the
+            # LevelGraph:
+            # We have to translate them to points on self:
+            excluded_poles = tuple(self.dmp_inv[p] for p in flatten(self.X.res_cond,max_level=1))
+            LS = self.LG.stratum_from_level(l,excluded_poles=excluded_poles)
             # add automorphism info
             LS.leg_orbits = []
             seen = set()
@@ -3471,16 +3478,14 @@ class EmbeddedLevelGraph(object):
                     curr_orbit.append(LS._leg_dict[l_map[leg]])
                     seen.update([l_map[leg]])
                 LS.leg_orbits.append(list(set(curr_orbit)))  # remove duplicates
-            # for the residue conditions: We add the residue conditions from
-            # the enveloping stratum:
-            # For this, we just extract the conditions that belong to "this level":
-            update_list = []
-            for cond in self.X.res_cond:
-                new_cond = [p for p in cond if p in LS.inv_leg_dict]
-                if new_cond:
-                    update_list.append(new_cond)
-            if update_list:
-                LS.update_res_cond(update_list)
+            # # For this, we just extract the conditions that belong to "this level":
+            # update_list = []
+            # for cond in self.X.res_cond:
+            #     new_cond = [p for p in cond if p in LS.inv_leg_dict]
+            #     if new_cond:
+            #         update_list.append(new_cond)
+            # if update_list:
+            #     LS.update_res_cond(update_list)
             self._level[l] = LS
         return LS
     
