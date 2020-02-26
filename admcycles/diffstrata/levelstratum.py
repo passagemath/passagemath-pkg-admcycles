@@ -241,7 +241,8 @@ class GeneralisedStratum(SageObject):
         self._all_graphs = None
         self._lookup_list = None
         self._lookup = {}
-        self.DG = admcycles.diffstrata.stratatautring.GenDegenerationGraph(self)
+        if not self.is_empty():
+            self.DG = admcycles.diffstrata.stratatautring.GenDegenerationGraph(self)
         # tautological class of self:
         one = AdditiveGenerator(self,[tuple(),0])
         self.ONE = one.as_taut()
@@ -315,6 +316,19 @@ class GeneralisedStratum(SageObject):
             tot += n
         print("Total graphs: %s" % tot)
 
+    @cached_method
+    def is_empty(self):
+        simple_poles = [p for p in self._polelist if self.stratum_point_order(p) == -1]
+        if not simple_poles:
+            return False
+        for p in simple_poles:
+            if self.smooth_LG.residue_zero(p):
+                return True
+        return False                
+
+    def is_disconnected():
+        return self._h0 > 1
+
     def stratum_point_order(self,p):
         """
         The pole order at the stratum point p.
@@ -337,6 +351,8 @@ class GeneralisedStratum(SageObject):
         (each tuple consists of one EmbeddedLevelGraph for every
         connected component).
         """
+        if self.is_empty():
+            return []
         if self._bics is None:
             return self.gen_bic()
         return self._bics
@@ -351,6 +367,7 @@ class GeneralisedStratum(SageObject):
         self.residue_matrix.clear_cache()  # pylint: disable=no-member
         self.residue_matrix_rank.clear_cache()  # pylint: disable=no-member
         self.dim.clear_cache()  # pylint: disable=no-member
+        self.is_empty.clear_cache()  # pylint: disable=no-member
         self.init_more()
 
     @property
@@ -371,6 +388,8 @@ class GeneralisedStratum(SageObject):
             sage: X.lookup_list
             [[()], [(0,), (1,), (2,), (3,)], [(2, 0), (0, 3), (2, 3), (2, 1)], [(2, 0, 3)]]
         """
+        if self.is_empty():
+            return []
         if self._lookup_list is None:
             # First, we build the "lookup-list", i.e. the list of all profiles:
             # the non-empty profiles can be found recursively:
@@ -421,6 +440,8 @@ class GeneralisedStratum(SageObject):
             EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2], [3, 4, 5, 6]],[(2, 5), (1, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, -1, -2],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -2: -2, -1: -1})],
             [EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0, 0],[[1], [2, 3, 4], [5, 6, 7], [8, 9, 10]],[(1, 4), (3, 7), (2, 6), (5, 10)],{1: 0, 2: 0, 3: 0, 4: -2, 5: 2, 6: -2, 7: -2, 8: 1, 9: 1, 10: -4},[0, -1, -2, -3],True),dmp={8: (0, 0), 9: (0, 1)},dlevels={0: 0, -2: -2, -1: -1, -3: -3})]]
         """
+        if self.is_empty():
+            return []
         if self._all_graphs is None:
             # We build the graph list from the lookup list:
             # Note that lookup returns a list of graphs.
@@ -559,6 +580,8 @@ class GeneralisedStratum(SageObject):
             sage: all(B.top.dim() + B.bot.dim() == X.dim()-1 for B in X.bics)
             True
         """
+        if self.is_empty():
+            return -1
         # add residue conditions from RT for every connected component:
         M = self.smooth_LG.full_residue_matrix
         return (sum([2*sig.g + sig.n - 1 for sig in self._sig_list])
@@ -576,6 +599,8 @@ class GeneralisedStratum(SageObject):
                 been fed to unite_embedded_graphs).
         """
         self._bics = []
+        if self.is_empty():
+            return 
         ## The BICs are the products of BICs for each connected component
         ## (satisfying the residue condition).
         ## Moreover, if there are several connected components, we also need
@@ -2492,12 +2517,11 @@ class GeneralisedStratum(SageObject):
             sage: X=GeneralisedStratum([Signature((-1,-1,2))])
             sage: print(X.xi)
             Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((-1, -1, 2))],res_cond=[],xi_top=None)...
-            Choosing leg (0, 1) (of order -1), because it only appears on bottom 2 out of 5 times.
+            Choosing leg (0, 1) (of order -1), because it only appears on bottom 1 out of 3 times.
             Tautological class on Stratum: (-1, -1, 2)
             with residue conditions: []
             xi_top = None:
-            -2 * Graph ((2,), 0) +
-            -1 * Graph ((4,), 0) +
+            -1 * Graph ((2,), 0) +
 
             sage: X=GeneralisedStratum([Signature((-1,-1,-1,-1,2))])
             sage: print(X.xi)
@@ -3290,6 +3314,25 @@ class EmbeddedLevelGraph(object):
         return self._emb_top
 
     def add_vertices_at_infinity(self):
+        """
+        We add the vertices at infinity to the underlying_graph of self.LG.
+
+        These are given by the residue conditions.
+
+        More precisely: Recall that the underlying_graph of self.LG has vertices
+        and edges of self.LG stored in the form UG_vertex = (vertex number, genus)
+        and edges of the underlying graph are of the form:
+                (UG_vertex, UG_vertex, edge name)
+        We now add vertices 'at level infinity' by adding, for each res_cond of self.X
+            * a UG_vertex calles 'resi' (where i is the index of the condition in res_cond
+                we are currently considering)
+        and edges so that each residue condition corresponds to an edge from the corresponding
+        pole to some residue at 'level infinity'. We store these in the form:
+            * (resi, UG_vertex, resiedgej) 
+        Here UG_vertex is the vertex of self.LG, in the form (vertex number, genus),
+        that resi is attached to and j is the leg of that vertex (as a leg of self.LG!)
+        corresponding to the pole that resi should be attached to.
+        """
         # remove any that might already be there:
         existing_residues = [v for v in self.LG.underlying_graph.vertices()
                                     if 'res' in v]
@@ -3300,8 +3343,8 @@ class EmbeddedLevelGraph(object):
         edges = []
         for i, rc in enumerate(self.X.res_cond):
             v_name = 'res%r' % i
-            for j,p in enumerate(rc):
-                e_name = 'res%redge%r' % (i,j)
+            for p in rc:
+                e_name = 'res%redge%r' % (i,self.dmp_inv[p])
                 v_on_graph = self.LG.vertex(self.dmp_inv[p])
                 g = self.LG.genera[v_on_graph]
                 edges.append(((v_on_graph,g),v_name,e_name))
@@ -3342,7 +3385,7 @@ class EmbeddedLevelGraph(object):
         """
         Check if the residue at pole is forced zero by residue conditions.
 
-        NOTE: We do NOT include the RT on the vertices in this check!
+        NOTE: We DO include the RT on the vertices in this check!
         
         Args:
             pole (tuple): pole (as a point (i,j) of self)
@@ -3354,14 +3397,30 @@ class EmbeddedLevelGraph(object):
         # and see if the rank changes:
         i = self.X._polelist.index(pole)
         res_vec = [[int(i==j) for j in range(len(self.X._polelist))]]
-        # RM = self.full_residue_matrix
-        RM = self.X.residue_matrix()
+        RM = self.full_residue_matrix
+        # RM = self.X.residue_matrix()
         if RM:
             stacked = RM.stack(matrix(res_vec))
-            # return stacked.rank() == self.full_residue_matrix.rank()
-            return stacked.rank() == self.X.residue_matrix().rank()
+            return stacked.rank() == self.full_residue_matrix.rank()
+            # return stacked.rank() == self.X.residue_matrix().rank()
         else:
             return False
+    
+    def non_free_poles(self):
+        """
+        Return a tuple of the non-free poles of self (in the sense of the rGRC).
+
+        Here, non-free means appearing in an edge of self.LG.underlying_graph,
+        i.e. connected to the level at infinity in some way.
+
+        These are supposed to be fed as the excluded_poles into the level
+        extraction (any component of the underlying_graph with one of these
+        poles is NOT redeemed).
+
+        Returns:
+            tuple: tuple of legs of self.LG.
+        """
+        pass
             
     def level(self,l):
         """
@@ -3461,12 +3520,28 @@ class EmbeddedLevelGraph(object):
         except KeyError:
             # for the residue conditions: We add the residue conditions from
             # the enveloping stratum:
-            # We do this by passing _any_ pole that has a residue condition
-            # as one to be ignored in the residue calcuations performed by the
+            # We do this by passing those poles with residue forced zero
+            # as those to be ignored in the residue calcuations performed by the
             # LevelGraph:
             # We have to translate them to points on self:
+            # Note that self.LG knows the "level at infinity"
             excluded_poles = tuple(self.dmp_inv[p] for p in flatten(self.X.res_cond,max_level=1))
             LS = self.LG.stratum_from_level(l,excluded_poles=excluded_poles)
+            # # Moreover, we have to pass down conditions on poles of the enveloping
+            # # stratum of self.
+            # # For this, we just extract the conditions that belong to "this level":
+            # update_list = []
+            # for cond in self.X.res_cond:
+            #     # note that we now have to translate points on self.X into points
+            #     # on LS: This is just the composition of
+            #     # self.dmp_inv : points on self.X -> points on self.LG and
+            #     # LS.leg_dict: points on self.LG -> points on LS
+            #     new_cond = [LS.leg_dict[self.dmp_inv[p]] for p in cond 
+            #                         if self.dmp_inv[p] in LS.leg_dict]
+            #     if new_cond:
+            #         update_list.append(new_cond)
+            # if update_list:
+            #     LS.update_res_cond(update_list)
             # add automorphism info
             LS.leg_orbits = []
             seen = set()
@@ -3478,14 +3553,6 @@ class EmbeddedLevelGraph(object):
                     curr_orbit.append(LS._leg_dict[l_map[leg]])
                     seen.update([l_map[leg]])
                 LS.leg_orbits.append(list(set(curr_orbit)))  # remove duplicates
-            # # For this, we just extract the conditions that belong to "this level":
-            # update_list = []
-            # for cond in self.X.res_cond:
-            #     new_cond = [p for p in cond if p in LS.inv_leg_dict]
-            #     if new_cond:
-            #         update_list.append(new_cond)
-            # if update_list:
-            #     LS.update_res_cond(update_list)
             self._level[l] = LS
         return LS
     
@@ -3782,6 +3849,8 @@ class EmbeddedLevelGraph(object):
         Returns:
             bool: result of R-GRC.
         """
+        if any(self.level(l).is_empty() for l in range(self.number_of_levels)):
+            return False
         # poles are excluded if they are contained in _any_ residue condition of the stratum.
         # In particular, they are _not_ excluded if they are only restrained by the RT on some component!
         poles_in_rc_stratum = flatten(self.X.res_cond, max_level=1)
@@ -4668,6 +4737,7 @@ class ELGTautClass (SageObject):
                 continue
             # for each level, check if psi product on level exceeds level dimension
             for level_number in range(AG.codim + 1):
+                assert AG.level_dim(level_number) >= 0
                 if AG.degree_on_level(level_number) > AG.level_dim(level_number):
                     # remove the whole AG
                     self._list.pop(i)

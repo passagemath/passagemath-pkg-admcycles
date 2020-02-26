@@ -893,32 +893,76 @@ class LevelGraph(SageObject):
             print("Error: Cannot extract levels of a graph with horizontal edges!")
             return None
         internal_l = self.internal_level_number(l)
+        # first, we extract the obvious information from self at this level:
         vv = self.verticesonlevel(internal_l)
         legs_on_level = []
         sigs = []
         res_cond = []
         leg_dict = {}
-        # stackiness = self.orbifoldorder() # this can slow things down, maybe remove?
-        ee = self.edgesgoingupfromlevel(internal_l)
-        G = self.underlying_graph.subgraph(self.UG_vertices_above_level(internal_l))
-        conn_comp = G.connected_components_subgraphs()
         for i,v in enumerate(vv):
             legs_on_level += [deepcopy(self.legsatvertex(v))]
             leg_dict.update([(n,(i,j)) for j,n in enumerate(legs_on_level[-1])])
             sig_v = Signature(tuple(self.orderatleg(leg) for leg in legs_on_level[-1]))
             sigs += [sig_v]
-        # sort poles on level by attached connected component
+        # Now we hunt for residue conditions.
+        # We work with the underlying graph to include the "level at infinity":
+        # We "cheat" here, to catch the edges going up from level l: These are the
+        # edges of the graph above level l-1 that have a vertex on level l:
+        # (see below for parsing of these edges)
+        ee = [] 
+        for e in self.UG_above_level(internal_l - 1).edges():
+            for UG_vertex in e[:2]:
+                if 'res' in UG_vertex:
+                    continue
+                if self.levelofvertex(UG_vertex[0]) == internal_l:
+                    ee.append(e)
+                    break
+        G = self.UG_above_level(internal_l)
+        conn_comp = G.connected_components_subgraphs()
+        # Residue conditions are obtained by sorting the poles on this level
+        # by connected component of G they are attached to (note that this
+        # includes the "level at infinity"!)
         for c in conn_comp:
             # if there is a free pole in c, we ignore this component
             if self._redeemed_by_merom_in_comp(c,excluded_poles=excluded_poles):
                 continue
             res_cond_c = []
+            # Otherwise we record all poles to attached to this component in one
+            # residue condition:
             for e in ee:
-                if (self.vertex(e[0]),self.genera[self.vertex(e[0])]) in c:
+                # We work with edges of the underlying graph here, so we have to
+                # be a bit more careful. Recall that edges of the underlying graph are of
+                # the form:
+                # * (UG_vertex, UG_vertex, edge name) if it's an edge of LG or
+                # * (UG_vertex, UG_vertex, resiedgej) if it's an edge to level infinity
+                # Here UG_vertex is either of the form (vertex number, genus) or resi where
+                # i is the number of the vertex at infinity and resiedgej is the edge
+                # connecting the residue i to the leg j (of self).
+                if e[0] in c or e[1] in c:
                     # res_cond contains tuples (i,j) where i is the index of the 
-                    # component and j the index of the pole in sig_i
-                    i = vv.index(self.vertex(e[1]))
-                    res_cond_c += [(i,legs_on_level[i].index(e[1]))]
+                    # component and j the index of the pole in sig_i.
+                    #
+                    # We need find the vertex on this level (i.e. not in c)
+                    if e[0] in c:
+                        UG_vertex = e[1]
+                    else:
+                        UG_vertex = e[0]
+                    # to find the pole on v, we have to distinguish if this is an
+                    # edge of self or if it connects to a residue at infinity:
+                    edge = e[2]
+                    if 'res' in edge:
+                        # the leg is the number after 'edge' in the edge string:
+                        _, leg = edge.split('edge')
+                        leg = int(leg)
+                    else:
+                        # edge consists of (leg_top,leg_bot) and leg_bot is on level i:
+                        leg = edge[1]
+                    # The index of the component is simply the index of the 
+                    # vertex of j in vv:
+                    i = vv.index(self.vertex(leg))
+                    # j is the index of the leg in the legs on v:
+                    j = legs_on_level[i].index(leg)
+                    res_cond_c += [(i,j)]
             if res_cond_c:
                 res_cond += [res_cond_c]
         return admcycles.diffstrata.levelstratum.LevelStratum(sigs,res_cond,leg_dict)
@@ -1059,7 +1103,7 @@ class LevelGraph(SageObject):
             return True
         # check if v has two edges into one connected component that don't lie below v,
         # i.e. if v can be redeemed:
-        abovegraph = self.underlying_graph.subgraph(self.UG_vertices_above_level(l-1))
+        abovegraph = self.UG_above_level(l-1)
         cc = self.underlying_graph.subgraph([w
                 for w in abovegraph.connected_component_containing_vertex(v_graph)
                         if 'res' in w or self.levelofvertex(w[0]) >= l])
@@ -1103,7 +1147,7 @@ class LevelGraph(SageObject):
         # above e is still connected after e is removed (e is not a bridge)
         l = self.levelofleg(e[0])
         # note that verticesabove checks for >l
-        abovegraph = self.underlying_graph.subgraph(self.UG_vertices_above_level(l-1))
+        abovegraph = self.UG_above_level(l-1)
         # edges are encoded by (self.vertex(e[0]),self.vertex(e[1]),e) in
         # underlying_graph!
         cut = abovegraph.is_cut_edge(((self.vertex(e[0]),self.genera[self.vertex(e[0])]),
