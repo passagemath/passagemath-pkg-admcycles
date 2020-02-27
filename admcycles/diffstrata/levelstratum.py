@@ -4725,12 +4725,14 @@ class ELGTautClass (SageObject):
                 hash_dict[_hash] = c
         reduced_list = [(c, h) for h, c in hash_dict.items() if c != 0]
         # sort first by graph, then by index of enhanced profile, then by psi classes:
-        self._list = sorted(sorted(sorted(reduced_list, key=lambda h: h[1][0]), key=lambda h: h[1][2]), key=lambda h: h[1][1])
+        reduced_list = sorted(sorted(sorted(reduced_list, key=lambda h: h[1][0]), key=lambda h: h[1][2]), key=lambda h: h[1][1])
         self._psi_list = []
-        for c, h in self._list:
+        self._list = []
+        for c, h in reduced_list:
             AG = AdditiveGenerator.from_hash(self._X,h)
             if AG.dim_check():
                 self._psi_list.append((c, AG))
+                self._list.append((c, h))
 
     # To evaluate, we go through the AdditiveGenerators and
     # take the (weighted) sum of the AdditiveGenerators.
