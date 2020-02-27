@@ -363,6 +363,7 @@ class GeneralisedStratum(SageObject):
         return self._res_cond
 
     def update_res_cond(self,rc):
+        # shouldn't need this anymore!!
         self._res_cond += rc
         # redo initialisation:
         self.residue_matrix.clear_cache()  # pylint: disable=no-member
@@ -985,19 +986,6 @@ class GeneralisedStratum(SageObject):
                                         G.LG.level_number(G.LG.levelofleg(e[1])) >= squished_level + 1)]
             ll = lcm([G.LG.prong(ee) for ee in edges_passing_squished_level])
             # ll = lcm([G.LG.prong(ee) for ee in possible_edges])
-            # if False: #possible_edges:
-            #     # return 0
-            #     e = possible_edges[0]
-            #     xi_top = self.xi_at_level(squished_level,ep,leg=e[0])
-            #     # leg = G.LG.legsatvertex(G.LG.verticesonlevel(G.LG.internal_level_number(squished_level))[0])[0]
-            #     # psi_top = AdditiveGenerator(self,ep,{leg:1}).as_taut()
-            #     xi_bot = self.xi_at_level(squished_level+1,ep,leg=e[1])
-            #     print("SQL", squished_level)
-            #     print("xitop: ",xi_top)
-            #     print("xibot: ",xi_bot)
-            #     non_pb_summand = xi_top  + xi_bot
-            #     summand = 1/QQ(ll) * sum([c*self.gen_pullback(AG,min_com,ep,ec)
-            #                               for c, AG in non_pb_summand.psi_list])            # If there are no edges, the normal bundle is -(xi_top - xi_bot):
             if not old:
                 if possible_edges:
                     top_leg, bot_leg = possible_edges[long_leg]
@@ -3528,21 +3516,6 @@ class EmbeddedLevelGraph(object):
             # Note that self.LG knows the "level at infinity"
             excluded_poles = tuple(self.dmp_inv[p] for p in flatten(self.X.res_cond,max_level=1))
             LS = self.LG.stratum_from_level(l,excluded_poles=excluded_poles)
-            # # Moreover, we have to pass down conditions on poles of the enveloping
-            # # stratum of self.
-            # # For this, we just extract the conditions that belong to "this level":
-            # update_list = []
-            # for cond in self.X.res_cond:
-            #     # note that we now have to translate points on self.X into points
-            #     # on LS: This is just the composition of
-            #     # self.dmp_inv : points on self.X -> points on self.LG and
-            #     # LS.leg_dict: points on self.LG -> points on LS
-            #     new_cond = [LS.leg_dict[self.dmp_inv[p]] for p in cond 
-            #                         if self.dmp_inv[p] in LS.leg_dict]
-            #     if new_cond:
-            #         update_list.append(new_cond)
-            # if update_list:
-            #     LS.update_res_cond(update_list)
             # add automorphism info
             LS.leg_orbits = []
             seen = set()
