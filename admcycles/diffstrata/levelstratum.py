@@ -4724,9 +4724,6 @@ class ELGTautClass (SageObject):
             else:
                 hash_dict[_hash] = c
         reduced_list = [(c, h) for h, c in hash_dict.items() if c != 0]
-        if len(reduced_list) == len(self._psi_list):
-            # nothing has changed
-            return       
         # sort first by graph, then by index of enhanced profile, then by psi classes:
         self._list = sorted(sorted(sorted(reduced_list, key=lambda h: h[1][0]), key=lambda h: h[1][2]), key=lambda h: h[1][1])
         self._psi_list = []
