@@ -2348,6 +2348,13 @@ def choose_basic_rels(g, r, n=0, moduli_type=MODULI_ST):
 
 
 def recursive_betti(g, r, markings=(), moduli_type=MODULI_ST):
+    """
+    EXAMPLES::
+
+        sage: from admcycles.DR import recursive_betti
+        sage: recursive_betti(2, 3)  # not tested
+        ?
+    """
     dprint("Start recursive_betti (%s,%s,%s,%s): %s", g, r,
            markings, moduli_type, floor(get_memory_usage()))
     n = len(markings)
@@ -2416,7 +2423,7 @@ def recursive_betti(g, r, markings=(), moduli_type=MODULI_ST):
     dsave("sparse-%s-gens-%s-rels", ngen, len(relations))
     dprint("Middle recursive_betti (%s,%s,%s,%s): %s", g, r,
            markings, moduli_type, floor(get_memory_usage()))
-    relations = set(relations)
+    relations = remove_duplicates(relations)
     nrels = len(relations)
     dprint("%s gens, %s distinct rels", ngen, nrels)
     dsave("sparse-%s-distinct-rels", nrels)
@@ -2433,11 +2440,16 @@ def recursive_betti(g, r, markings=(), moduli_type=MODULI_ST):
 
 
 def subsequences(seq, l):
-    answer = []
-    m = len(seq)
-    for vec in IntegerVectors(l, m, max_part=1):
-        answer.append([seq[i] for i in range(m) if vec[i] == 1])
-    return answer
+    """
+    Return all subsequences of length ``l`` a list ``seq``.
+
+    EXAMPLES::
+
+        sage: from admcycles.DR import subsequences
+        sage: subsequences([2,3,5,7],2)
+        [[2, 3], [2, 5], [2, 7], [3, 5], [3, 7], [5, 7]]
+    """
+    return [list(subset) for subset in Subsets(seq, l)]
 
 
 @cached_function
@@ -2602,16 +2614,45 @@ def derived_rels(g, r, n=0, moduli_type=MODULI_ST):
                     rel_list += interior_derived_rels(g2, r-r0, d, moduli_type)
                     for rel0 in rel_list:
                         relation = []
-                        for x in rel0:
-                            num = x[0]
-                            if which_gen_list[num] != -1:
-                                relation.append([which_gen_list[num], x[1]])
+                        for x0, x1 in rel0:
+                            if which_gen_list[x0] != -1:
+                                relation.append([which_gen_list[x0], x1])
                         relation = simplify_sparse(relation)
                         answer.append(relation)
-    answer = set(answer)
+    answer = remove_duplicates(answer)
     dprint("End derived (%s,%s,%s,%s): %s", g, r, n,
            moduli_type, floor(get_memory_usage()))
     return answer
+
+
+def remove_duplicates(L):
+    """
+    Remove duplicate elements in a list ``L``.
+
+    One cannot use ``set(L)`` because the elements of ``L`` are not hashable.
+
+    INPUT:
+
+    - ``L`` -- a list
+
+    OUTPUT:
+
+    a list
+
+    EXAMPLES::
+
+       sage: from admcycles.DR import remove_duplicates
+       sage: remove_duplicates([4,7,6,4,3,3,4,2,2,1])
+       [1, 2, 3, 4, 6, 7]
+    """
+    if not L:
+        return L
+    L.sort()
+    LL = [L[0]]
+    for i, Li in enumerate(L[1:]):
+        if Li != L[i]:
+            LL.append(Li)
+    return LL
 
 
 def simplify_sparse(vec):
