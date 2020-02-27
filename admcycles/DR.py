@@ -2448,8 +2448,11 @@ def subsequences(seq, l):
         sage: from admcycles.DR import subsequences
         sage: subsequences([2,3,5,7],2)
         [[2, 3], [2, 5], [2, 7], [3, 5], [3, 7], [5, 7]]
+        sage: subsequences([4,3,2,1],2)
+        [[4, 3], [4, 2], [4, 1], [3, 2], [3, 1], [2, 1]]
     """
-    return [list(subset) for subset in Subsets(seq, l)]
+    S = tuple(range(len(seq)))
+    return [[seq[i] for i in subset] for subset in Subsets(S, l)]
 
 
 @cached_function
