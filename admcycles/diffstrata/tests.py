@@ -85,10 +85,13 @@ def gengenustwotests():
         True
         sage: (at1+at2)^4 == at1^4 + 4*at1^3*at2 + 6*at1^2*at2^2 + 4*at1^1*at2^3 + at2^4
         True
-        sage: (X.xi^X.dim()).evaluate(quiet=True)  # long time
+        sage: (X.xi^X.dim()).evaluate(quiet=True)
         Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None)...
         Choosing leg (0, 1) (of order 1), because it only appears on bottom 4 out of 4 times.
         0
+        sage: psi1 = AdditiveGenerator(X,((),0),{1:1}).as_taut()
+        sage: (X.xi^3*psi1).evaluate(quiet=True)
+        -1/360
     """
     pass
 
@@ -114,6 +117,8 @@ def genusthreetests():
         sage: assert (cnb1*td4wp).evaluate(quiet=True) == 0
         sage: assert (cnb2*td4wp).evaluate(quiet=True) == 0
 
+        sage: (X.xi_with_leg(quiet=True)^X.dim()).evaluate(quiet=True)  # long time
+        305/580608
     """
     pass
 
