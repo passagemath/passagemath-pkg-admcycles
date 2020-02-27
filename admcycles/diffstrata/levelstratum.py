@@ -243,8 +243,10 @@ class GeneralisedStratum(SageObject):
         self._lookup = {}
         if not self.is_empty():
             self.DG = admcycles.diffstrata.stratatautring.GenDegenerationGraph(self)
+        # cache AdditiveGenerators:
+        self._AGs = {}
         # tautological class of self:
-        one = AdditiveGenerator(self,[tuple(),0])
+        one = self.additive_generator((tuple(),0))
         self.ONE = one.as_taut()
         # tautological class of zero:
         self.ZERO = ELGTautClass(self,[])
@@ -315,6 +317,22 @@ class GeneralisedStratum(SageObject):
             print("Codimension %s: %s %s" % (c,n,_graph_word(n)))
             tot += n
         print("Total graphs: %s" % tot)
+
+    def additive_generator(self,enh_profile,leg_dict=None):
+        # the hash-tuple is (leg-tuple,profile,index), where profile is
+        # changed to a tuple and leg-tuple is a nested tuple consisting of
+        # tuples (leg,exponent) (or None)
+        if leg_dict is None:
+            leg_hash = ()
+        else:
+            leg_hash = tuple(sorted(leg_dict.items()))
+        ag_hash = (leg_hash,tuple(enh_profile[0]),enh_profile[1])
+        return self.additive_generator_from_hash(ag_hash)
+    
+    def additive_generator_from_hash(self,ag_hash):
+        if not ag_hash in self._AGs:
+            self._AGs[ag_hash] = AdditiveGenerator.from_hash(self,ag_hash) 
+        return self._AGs[ag_hash]
 
     def simple_poles(self):
         simple_poles = [p for p in self._polelist if self.stratum_point_order(p) == -1]
@@ -973,7 +991,7 @@ class GeneralisedStratum(SageObject):
         return_list = []
         for ep in self.codim_one_common_undegenerations(s_enh_profile,o_enh_profile,amb_enh_profile):
             G = self.lookup_graph(*ep)
-            AGG = AdditiveGenerator(self,ep,None)
+            AGG = self.additive_generator(ep,None)
             # This is the "difference" between ep and amb_enh_profile:
             # i.e. the inserted level, i in paper notation
             squished_level = get_squished_level(ep,amb_enh_profile)
@@ -1000,7 +1018,7 @@ class GeneralisedStratum(SageObject):
                 # graphs splitting top level:
                 top = G.level(squished_level)
                 for i, B in enumerate(top.bics):
-                    BAG = AdditiveGenerator(top,((i,),0))
+                    BAG = top.additive_generator(((i,),0))
                     sf, glued_AG = self.glue_BIC_at_level(BAG, ep, squished_level)
                     # # edges going past level are exactly those in the inserted BIC!
                     # # First, we figure out, which level is new in D:
@@ -1021,7 +1039,7 @@ class GeneralisedStratum(SageObject):
                 # return 0
                 xi_top = self.xi_at_level(squished_level,ep,quiet=True)
                 # leg = G.LG.legsatvertex(G.LG.verticesonlevel(G.LG.internal_level_number(squished_level))[0])[0]
-                # psi_top = AdditiveGenerator(self,ep,{leg:1}).as_taut()
+                # psi_top = self.additive_generator(ep,{leg:1}).as_taut()
                 xi_bot = self.xi_at_level(squished_level+1,ep,quiet=True)
 
                 # print("SQL", squished_level)
@@ -1059,8 +1077,8 @@ class GeneralisedStratum(SageObject):
                     print("Warning! Degeneration %r has disconnected components!" % (ep,))
                 # TODO: choose some good edge e?
                 e = possible_edges[long_leg]
-                _psi_top = AdditiveGenerator(self,ep,{e[0]:1})
-                _psi_bot = AdditiveGenerator(self,ep,{e[1]:1})
+                _psi_top = self.additive_generator(ep,{e[0]:1})
+                _psi_bot = self.additive_generator(ep,{e[1]:1})
                 # pull back to min_com:
                 psi_top = self.gen_pullback(_psi_top,min_com,ep,ec)
                 psi_bot = self.gen_pullback(_psi_bot,min_com,ep,ec)
@@ -1076,7 +1094,7 @@ class GeneralisedStratum(SageObject):
                 complement = G_all_legs - set(stab_legs_G)
                 denom = len(G.automorphisms_stabilising_legs(tuple(complement)))
                 for D in self.explicit_edge_becomes_long(ep,e):
-                    AGD = AdditiveGenerator(self,D,None)
+                    AGD = self.additive_generator(D,None)
                     H = self.lookup_graph(*D)
                     # Find the Delta' (paper notation):
                     # First, we figure out, which level is new in D:
@@ -2410,7 +2428,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: Tautological class associated to psi.
         """
-        psi = AdditiveGenerator(self,[tuple(),0],{leg:1})
+        psi = self.additive_generator([tuple(),0],{leg:1})
         return psi.as_taut()
 
     def taut_from_graph(self,profile,index=0):
@@ -2435,7 +2453,7 @@ class GeneralisedStratum(SageObject):
             sage: X.taut_from_graph((0,))*X.taut_from_graph((1,))
             ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[],xi_top=None),enh_profile=((0, 1), 0),leg_dict={}))])
         """
-        return AdditiveGenerator(self,(tuple(profile),index)).as_taut()
+        return self.additive_generator((tuple(profile),index)).as_taut()
 
     def exp(self,T,quiet=False):
         """
@@ -2583,7 +2601,7 @@ class GeneralisedStratum(SageObject):
         def _m(b):
             B = self.bics[b]
             return lcm(B.LG.prong(e) for e in B.LG.edges)
-        add_gens = [AdditiveGenerator(self,[(b,),0]) for b in bot_bic_list]
+        add_gens = [self.additive_generator([(b,),0]) for b in bot_bic_list]
         self._xi = xi + sum([_m(bot_bic_list[i])*AG.as_taut() \
                                 for i, AG in enumerate(add_gens)])
         # self._xi = xi + sum([QQ(1)/QQ(AG.stack_factor)*AG.as_taut() \
@@ -2721,7 +2739,7 @@ class GeneralisedStratum(SageObject):
             sage: assert all(X.xi_at_level(0,((),0),leg=i+1,quiet=True) == X.xi_with_leg(leg=(0,i),quiet=True) for i in range(len(X._sig_list[0].sig)))
         """
         G = self.lookup_graph(*enh_profile)
-        GAG = AdditiveGenerator(self,enh_profile)
+        GAG = self.additive_generator(enh_profile)
         L = G.level(l)
         if leg is None:
             l_xi, level_leg = L.xi_with_leg(with_leg=True,quiet=quiet)
@@ -2771,7 +2789,7 @@ class GeneralisedStratum(SageObject):
             assert l == 0
             # level stratum == stratum
             stack_factor = QQ(AG.stack_factor)
-            return (stack_factor, AdditiveGenerator(self,(AGprofile,AGcomp)))
+            return (stack_factor, self.additive_generator((AGprofile,AGcomp)))
         elif l == 0:
             new_bic = self.DG.top_to_bic(profile[l])[bic_index]
         elif l == len(profile):
@@ -2796,7 +2814,7 @@ class GeneralisedStratum(SageObject):
         for l in AG.leg_dict:
             leg_on_G = L.inv_leg_dict[B.dmp[l]]
             leg_dict[leg_on_G] = AG.leg_dict[l]
-        return AdditiveGenerator(self,enh_profile,leg_dict=leg_dict)
+        return self.additive_generator(enh_profile,leg_dict=leg_dict)
     
     def glue_BIC_at_level(self,AG,enh_profile,l):
         if not AG._X is self.lookup_graph(*enh_profile).level(l):
@@ -2817,7 +2835,7 @@ class GeneralisedStratum(SageObject):
             assert l == 0
             new_bic = bic_index  # level stratum == stratum
             stack_factor = 1
-            return (stack_factor, AdditiveGenerator(self,((new_bic,),0)))
+            return (stack_factor, self.additive_generator(((new_bic,),0)))
         elif l == 0:
             new_bic = self.DG.top_to_bic(profile[l])[bic_index]
         elif l == len(profile):
@@ -2860,8 +2878,8 @@ class GeneralisedStratum(SageObject):
         if len(comp_list) != 1:
             raise RuntimeError("%r is not a unique degeneration of %r! %r" % (p,enh_profile,comp_list))
         i = comp_list[0]
-        glued_AG = AdditiveGenerator(self,(p,i))
-        GAG = AdditiveGenerator(self,enh_profile)
+        glued_AG = self.additive_generator((p,i))
+        GAG = self.additive_generator(enh_profile)
         stack_factor = QQ(AG.stack_factor)
         # hier stacky factors
         stack_factor *= QQ(GAG.stack_factor)/QQ(glued_AG.stack_factor)
@@ -3027,7 +3045,7 @@ class GeneralisedStratum(SageObject):
         assert new_stratum.dim() == self.dim() + 1
         # Because only the RCs changed, G still lives inside this stratum
         # so we can use it to build our new AdditiveGenerator:
-        new_AG = AdditiveGenerator(new_stratum,((),0),psis)
+        new_AG = new_stratum.additive_generator(((),0),psis)
         new_class = new_AG.as_taut()*new_stratum.res_stratum_class(lost_cond,debug=debug)
         result = new_class.evaluate(quiet=quiet)
         global DEBUG
@@ -4239,7 +4257,7 @@ class AdditiveGenerator (SageObject):
         if leg_dict is None:
             leg_hash = ()
         else:
-            leg_hash = tuple(leg_dict.items())
+            leg_hash = tuple(sorted(leg_dict.items()))
         self._hash = (leg_hash,tuple(enh_profile[0]),enh_profile[1])
         self._enh_profile = (tuple(enh_profile[0]),enh_profile[1])
         self._leg_dict = leg_dict
@@ -4340,7 +4358,7 @@ class AdditiveGenerator (SageObject):
             other_leg_dict = {}
         new_leg_dict = {l:self_leg_dict.get(l,0) + other_leg_dict.get(l,0)
                             for l in set(self_leg_dict) | set(other_leg_dict)}
-        return AdditiveGenerator(self._X,self._enh_profile,new_leg_dict)
+        return self._X.additive_generator(self._enh_profile,new_leg_dict)
     def __rmul__(self,other):
         self.__mul__(other)
 
@@ -4527,7 +4545,7 @@ class AdditiveGenerator (SageObject):
         """
         if self._leg_dict is None:
             # trivial pullback
-            return ELGTautClass(self._X,[(1,AdditiveGenerator(self._X,deg_enh_profile))])
+            return ELGTautClass(self._X,[(1,self._X.additive_generator(deg_enh_profile))])
         else:
             leg_maps = self._X.explicit_leg_maps(self._enh_profile,deg_enh_profile)
             if leg_maps is None:
@@ -4542,7 +4560,7 @@ class AdditiveGenerator (SageObject):
             aut_factor = QQ(1) / QQ(len(leg_maps))
             for leg_map in leg_maps:
                 new_leg_dict = {leg_map[l]:e for l, e in self._leg_dict.items()}
-                psi_list.append((aut_factor,AdditiveGenerator(self._X,deg_enh_profile,new_leg_dict)))
+                psi_list.append((aut_factor,self._X.additive_generator(deg_enh_profile,new_leg_dict)))
             return ELGTautClass(self._X,psi_list)
 
     def to_decstratum(self):
@@ -4642,7 +4660,7 @@ class ELGTautClass (SageObject):
     @classmethod
     def from_hash_list(cls,X,hash_list):
         # This does not reduce!
-        return cls(X,[(c, AdditiveGenerator.from_hash(X,h)) for c,h in hash_list], reduce=False)
+        return cls(X,[(c, X.additive_generator_from_hash(h)) for c,h in hash_list], reduce=False)
         # psi_list = []
         # for c,h in hash_list:
         #     AG = AdditiveGenerator.from_hash(X,h)
@@ -4729,7 +4747,7 @@ class ELGTautClass (SageObject):
         self._psi_list = []
         self._list = []
         for c, h in reduced_list:
-            AG = AdditiveGenerator.from_hash(self._X,h)
+            AG = self._X.additive_generator_from_hash(h)
             if AG.dim_check():
                 self._psi_list.append((c, AG))
                 self._list.append((c, h))
