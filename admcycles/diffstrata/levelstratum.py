@@ -316,17 +316,18 @@ class GeneralisedStratum(SageObject):
             tot += n
         print("Total graphs: %s" % tot)
 
+    def simple_poles(self):
+        simple_poles = [p for p in self._polelist if self.stratum_point_order(p) == -1]
+        return simple_poles        
+
     @cached_method
     def is_empty(self):
-        simple_poles = [p for p in self._polelist if self.stratum_point_order(p) == -1]
-        if not simple_poles:
-            return False
-        for p in simple_poles:
+        for p in self.simple_poles():
             if self.smooth_LG.residue_zero(p):
                 return True
         return False                
 
-    def is_disconnected():
+    def is_disconnected(self):
         return self._h0 > 1
 
     def stratum_point_order(self,p):
@@ -3849,8 +3850,12 @@ class EmbeddedLevelGraph(object):
         Returns:
             bool: result of R-GRC.
         """
-        if any(self.level(l).is_empty() for l in range(self.number_of_levels)):
-            return False
+        # Check if any levels are empty:
+        # Note that this can only happen if self.X has simple poles (as we never
+        # have horizontal edges)
+        if self.X.simple_poles():
+            if any(self.level(l).is_empty() for l in range(self.number_of_levels)):
+                return False
         # poles are excluded if they are contained in _any_ residue condition of the stratum.
         # In particular, they are _not_ excluded if they are only restrained by the RT on some component!
         poles_in_rc_stratum = flatten(self.X.res_cond, max_level=1)
