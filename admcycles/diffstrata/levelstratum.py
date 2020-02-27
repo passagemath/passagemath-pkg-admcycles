@@ -4358,6 +4358,21 @@ class AdditiveGenerator (SageObject):
         else:
             return sum(self._leg_dict.values())
 
+    @cached_method
+    def dim_check(self):
+        # remove if degree > dim(X)
+        if self.degree > self._X.dim():
+            return False
+        if self.codim == 0:
+            # Avoid crazy infinite recursion for smooth graph :-)
+            return True
+        # for each level, check if psi product on level exceeds level dimension
+        for level_number in range(self.codim + 1):
+            assert self.level_dim(level_number) >= 0
+            if self.degree_on_level(level_number) > self.level_dim(level_number):
+                return False
+        return True
+
     @property
     def codim(self):
         return len(self._enh_profile[0])
@@ -4615,6 +4630,9 @@ class ELGTautClass (SageObject):
     """
     def __init__(self,X,psi_list,reduce=True):
         self._psi_list = psi_list
+        # # still not super optimal, but to be honest I'm not sure how many of these are
+        # # flying around anyway...
+        # self._psi_list = [(c, AG) for c, AG in psi_list if AG.dim_check()]
         # This list is the actual object we want
         self._list = [(QQ(coeff), psi._hash) for coeff, psi in psi_list]
         self._X = X
@@ -4625,6 +4643,12 @@ class ELGTautClass (SageObject):
     def from_hash_list(cls,X,hash_list):
         # This does not reduce!
         return cls(X,[(c, AdditiveGenerator.from_hash(X,h)) for c,h in hash_list], reduce=False)
+        # psi_list = []
+        # for c,h in hash_list:
+        #     AG = AdditiveGenerator.from_hash(X,h)
+        #     if AG.dim_check():
+        #         psi_list.append((c, AG))
+        # return cls(X, psi_list, reduce=False)
 
     @property
     def psi_list(self):
@@ -4692,35 +4716,24 @@ class ELGTautClass (SageObject):
         return prod
 
     def reduce(self,isom=False):
-        # TODO: reduce isomorphic points?
-        reduced_list = []
-        # pretty inefficient, but good enough for now:
-        for _hash in list(set(h for _c, h in self._list)):
-            summand = (sum(c for c,_h in self._list if _hash == _h),_hash)
-            if summand[0] != 0:
-                reduced_list.append(summand)
+        # we use the hash of the AdditiveGenerators to group:
+        hash_dict = {}
+        for c, _hash in self._list:
+            if _hash in hash_dict:
+                hash_dict[_hash] += c
+            else:
+                hash_dict[_hash] = c
+        reduced_list = [(c, h) for h, c in hash_dict.items() if c != 0]
+        if len(reduced_list) == len(self._psi_list):
+            # nothing has changed
+            return       
         # sort first by graph, then by index of enhanced profile, then by psi classes:
         self._list = sorted(sorted(sorted(reduced_list, key=lambda h: h[1][0]), key=lambda h: h[1][2]), key=lambda h: h[1][1])
-        self._psi_list = [(c,AdditiveGenerator.from_hash(self._X,h)) for c,h in self._list]
-        # check degrees:
-        for i in reversed(range(len(self._list))):
-            AG = self._psi_list[i][1]
-            # remove if degree > dim(X)
-            if AG.degree > self._X.dim():
-                self._list.pop(i)
-                self._psi_list.pop(i)
-                continue
-            if AG.codim == 0:
-                # Avoid crazy infinite recursion for smooth graph :-)
-                continue
-            # for each level, check if psi product on level exceeds level dimension
-            for level_number in range(AG.codim + 1):
-                assert AG.level_dim(level_number) >= 0
-                if AG.degree_on_level(level_number) > AG.level_dim(level_number):
-                    # remove the whole AG
-                    self._list.pop(i)
-                    self._psi_list.pop(i)
-                    break
+        self._psi_list = []
+        for c, h in self._list:
+            AG = AdditiveGenerator.from_hash(self._X,h)
+            if AG.dim_check():
+                self._psi_list.append((c, AG))
 
     # To evaluate, we go through the AdditiveGenerators and
     # take the (weighted) sum of the AdditiveGenerators.
