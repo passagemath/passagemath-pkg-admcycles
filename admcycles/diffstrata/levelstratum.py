@@ -13,6 +13,8 @@ from sage.rings.rational_field import QQ # pylint: disable=import-error
 from sage.arith.functions import lcm # pylint: disable=import-error
 from sage.functions.other import factorial # pylint: disable=import-error
 
+import sage.misc.persist
+
 from copy import deepcopy
 
 import admcycles.admcycles
@@ -27,6 +29,8 @@ import admcycles.diffstrata.stratatautring
 # from admcycles.diffstrata.bic import bic_alt as bic_generator
 
 DEBUG = False
+ADM_EVALS = {}
+FILENAME = 'adm_evals.sobj'
 
 #######################################################################
 #######################################################################
@@ -2981,6 +2985,28 @@ class GeneralisedStratum(SageObject):
         st_class += sum([-l*self.taut_from_graph((i,),0) for l, i in bic_list])
         return st_class
 
+    def adm_evaluate(self,stgraph,psis,sig,g,quiet=False,admcycles_output=False):
+        key = (tuple(sorted(psis.items())), tuple(sig))
+        if not ADM_EVALS:
+            # read from file (if existent)
+            try:
+                global ADM_EVALS
+                ADM_EVALS = sage.misc.persist.load(FILENAME)
+            except IOError:
+                pass
+        if not key in ADM_EVALS:
+            DS = admcycles.admcycles.decstratum(stgraph,psi=psis)
+            Stratum_class = admcycles.stratarecursion.Strataclass(g,1,sig)
+            if not quiet or admcycles_output:
+                print("DS: %r\n Stratum_class: %r" % (DS,Stratum_class))
+            product = Stratum_class*DS  # in admcycles!
+            if not quiet or admcycles_output:
+                print("Product: %r" % product.evaluate())
+            ADM_EVALS[key] = product.evaluate()  # in admcycles!
+            # write to file
+            sage.misc.persist.save(ADM_EVALS,FILENAME)
+        return ADM_EVALS[key]
+
     def evaluate(self,psis={},quiet=False,warnings_only=False,admcycles_output=False,debug=False):
         G = self.smooth_LG
         LG = G.LG
@@ -3001,14 +3027,7 @@ class GeneralisedStratum(SageObject):
             if self.dim() == 0:
                 return 1
             # We can just use admcycles to evaluate:
-            DS = admcycles.admcycles.decstratum(LG.stgraph,psi=psis)
-            Stratum_class = admcycles.stratarecursion.Strataclass(LG.g(),1,self._sig_list[0].sig)
-            if not quiet or admcycles_output:
-                print("DS: %r\n Stratum_class: %r" % (DS,Stratum_class))
-            product = Stratum_class*DS  # in admcycles!
-            if not quiet or admcycles_output:
-                print("Product: %r" % product.evaluate())
-            return product.evaluate()  # in admcycles!
+            return self.adm_evaluate(LG.stgraph,psis,self._sig_list[0].sig,LG.g(),quiet=quiet,admcycles_output=admcycles_output)
         # There *are* non-trivial residue conditions!
         if self._h0 > 1:
             if not quiet or warnings_only:
