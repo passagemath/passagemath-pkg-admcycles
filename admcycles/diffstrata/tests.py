@@ -1,6 +1,8 @@
 from __future__ import print_function
 from __future__ import print_function
 
+from itertools import product
+
 from sage.rings.rational_field import QQ # pylint: disable=import-error
 from sage.arith.functions import lcm # pylint: disable=import-error
 from sage.arith.misc import gcd # pylint: disable=import-error
@@ -365,3 +367,21 @@ def stratumclasstests():
         sage: assert X.res_stratum_class([(0,2)]).evaluate(quiet=True) == 5
     """
     pass
+
+def commutativity_check(sig):
+    X=GeneralisedStratum([Signature(sig)])
+    n = X.dim()
+    for T in product(range(len(X.bics)),repeat=n):
+        print("Starting IPs")
+        print(T)
+        PR = X.taut_from_graph((T[0],))
+        RP = X.taut_from_graph((T[-1],))
+        for i in range(1,n):
+            PR *= X.taut_from_graph((T[i],))
+            RP *= X.taut_from_graph((T[-1-i],))
+        print(T[0],T[1])
+        RP = RP.evaluate(quiet=True)
+        PR = PR.evaluate(quiet=True)
+        if PR - RP != 0:
+            print(T, " gives ",PR-RP)
+            raise RuntimeError
