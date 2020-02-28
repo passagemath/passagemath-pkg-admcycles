@@ -119,7 +119,7 @@ def genusthreetests():
         sage: assert (cnb1*td4wp).evaluate(quiet=True) == 0
         sage: assert (cnb2*td4wp).evaluate(quiet=True) == 0
 
-        sage: (X.xi_with_leg(quiet=True)^X.dim()).evaluate(quiet=True)  # long time
+        sage: (X.xi_with_leg(quiet=True)^X.dim()).evaluate(quiet=True)  # long time  # optional - local
         305/580608
     """
     pass
