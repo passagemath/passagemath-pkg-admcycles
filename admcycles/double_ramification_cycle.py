@@ -77,7 +77,7 @@ def DR_cycle_old(g, Avector, d=None, k=None, tautout=True, basis=False):
 #
 ############
 
-def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False):
+def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None):
     r"""Returns the k-twisted Double ramification cycle in genus g and codimension d
     for the partition Avector of k*(2g-2+n). If some elements of Avector are elements of a
     polynomial ring, compute DR-polynomial and substitute the entries of Avector - the result
@@ -91,7 +91,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
     INPUT:
 
     - ``rpoly``  -- bool (default: `False`); if True, return tautclass 2^(-d) * P_g^{d,r,k}(Avector)
-      whose coefficients are polynomials in the variable r.
+      whose coefficients are polynomials in the variable r (for r>>0).
 
     - ``tautout`` -- bool (default: `True`); if False, returns a vector
       (in all generators for basis=false, in the basis of the ring for basis=true)
@@ -102,6 +102,12 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
     - ``chiodo_coeff`` -- bool (default: `False`); if True, return the formula 
       r^(2d-2g+1) epsilon_* c_d(-R* pi_* \L) from [JPPZ, Corollary 4, Proposition 5] instead. 
       It has DR_cycle(g, Avector) as its r=0 specialization.
+      
+    - ``r_coeff`` -- integer or None (default: `None`); if an integer ``r0`` is given, return
+      the class/vector 2^(-d) * P_g^{d,r0,k}(Avector) for this fixed ``r0``. This option is
+      incompatible with ``rpoly = True`` or polynomial entries of ``Àvector``.
+      For r0>>0 this will agree with the value of the polynomial-coefficient class from 
+      ``rpoly = True`` at ``r=r0`` above.
 
     EXAMPLES::
 
@@ -162,7 +168,21 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
       Polynomial : (-1/12*r^2 + 3/2*r - 9/2)*
       <BLANKLINE>
       Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
-      Polynomial : (-1/24)*      
+      Polynomial : (-1/24)*   
+    
+    Setting ``r_coeff`` to a specific value, we can compute the class 
+    2^(-d) * P_g^{d,r0,k}(Avector) even in the non-polynomial regime, both with
+    ``chiodo_coeff`` being ``True`` or ``False``.
+    
+    sage: g=2; A=(5,-1); d=2; k=1
+    sage: D2 = DR_cycle(g,A,tautout=False,r_coeff=7)
+    sage: D7 = DR_cycle(g,A,tautout=False,r_coeff=7)
+    sage: Dr = DR_cycle(g,A,tautout=False,rpoly=True)
+    sage: r = Dr.parent().base().gens()[0]  # extract coefficient variable r
+    sage: Dr.subs({r:2}) == D2  # r=2 not in polynomial regime
+    False
+    sage: Dr.subs({r:7}) == D7  # r=7 is in polynomial regime
+    True    
 
     We can create a polynomial ring and use an Avector with entries in this ring.
     The result is a tautological class with polynomial coefficients::
@@ -221,7 +241,14 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
       sage: v1 = DR_cycle(g,A,d,k,chiodo_coeff=True).toTautvect()
       sage: v2 = DR_cycle(g,A,d,k,chiodo_coeff=False).toTautvect()
       sage: v1 == v2
-      True      
+      True   
+
+      sage: g=2; A=(6,); d=2; k=2
+      sage: D8 = DR_cycle(g,A,tautout=False,chiodo_coeff=True,r_coeff=8)
+      sage: Dr = DR_cycle(g,A,tautout=False,chiodo_coeff=True,rpoly=True)
+      sage: r = Dr.parent().base().gens()[0]  # extract coefficient variable r
+      sage: Dr.subs({r:8}) == D8
+      True         
     """
     if d is None:
         d = g
@@ -244,7 +271,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
         raise ValueError('2g-2+n must divide the sum of entries of Avector.')
 
     gens = tautgens(g, n, d, decst=True)
-    v = vector([DR_coeff_new(decs, g, n, d, Avector, k, rpoly, chiodo_coeff) for decs in gens]) 
+    v = vector([DR_coeff_new(decs, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff) for decs in gens]) 
     if not chiodo_coeff:
         v *= 1/ZZ(2)**d
     #v1=vector([QQ(a) for a in DR.convert_vector_to_monomial_basis(v,g,d,tuple(range(1, n+1)),DR.MODULI_ST)])
@@ -335,7 +362,7 @@ def DR_coeff_setup(G, g, n, d, Avector, k, chiodo_coeff):
     return exp_list, given_weights, scalar_factor, exp_list_fine
 
 
-def DR_coeff_new(G, g, n, d, Avector, k, rpoly, chiodo_coeff):
+def DR_coeff_new(G, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff):
     gamma = G.gamma # underlying stable graph of decstratum G
     kappa, _ = G.poly.monom[0]
     # kappa is a list of lenght = # vertices, of entries like [3,0,2] meaning that at this vertex there is a kappa_1^3 * kappa_3^2
@@ -359,9 +386,15 @@ def DR_coeff_new(G, g, n, d, Avector, k, rpoly, chiodo_coeff):
     # P=prod([(di*(d0-di))**exp_list[i] for i,di in enumerate(R.gens()[1:])])/(d0**h0)
     u = gamma.flow_solve(given_weights)
     Vbasis = gamma.cycle_basis()
+    
+    # if r_coeff is not None, we want one particular value of r, so let function mpoly_special
+    # interpolate a degree 0 polynomial at this value
+    if not r_coeff is None:
+        deg = 0
+        m0 = r_coeff-1
 
     #mpoly = mpoly_affine_sum(P, u, Vbasis,m0+1,deg)
-    mpoly = mpoly_special(exp_list, h0, u, Vbasis, m0+1, deg, chiodo_coeff, scalar_factor, exp_list_fine, d)
+    mpoly = mpoly_special(exp_list, h0, u, Vbasis, m0+1, deg, chiodo_coeff, r_coeff, scalar_factor, exp_list_fine, d)
 
     # mpoly = interpolate(mrange, mvalues)
     if rpoly:
@@ -374,7 +407,7 @@ def DR_coeff_new(G, g, n, d, Avector, k, rpoly, chiodo_coeff):
     return mpoly.subs(r=0) * scalar_factor
 
 
-def mpoly_special(exp_list, h0, u, Vbasis, start, degr, chiodo_coeff, scalar_factor, exp_list_fine, d):
+def mpoly_special(exp_list, h0, u, Vbasis, start, degr, chiodo_coeff, r_coeff, scalar_factor, exp_list_fine, d):
     r"""
     Return the sum of the rational function in DR_coeff_new over the
     affine space u + V modulo r in ZZ^n as a univariate polynomial in r.
@@ -382,9 +415,9 @@ def mpoly_special(exp_list, h0, u, Vbasis, start, degr, chiodo_coeff, scalar_fac
     Use that this sum is polynomial in r starting from r=start and the polynomial has
     degree degr (for now).
     """
-    mrange = list(range(start, start + degr + 2))
-    if chiodo_coeff:
-        mrange.append(start+degr+2) # temporary security measure: interpolate with one more value, check degree still at most degr
+    mrange = list(range(start, start + degr + 1))
+    if chiodo_coeff and r_coeff is None:
+        mrange.append(start+degr+1) # temporary security measure: interpolate with one more value, check degree still at most degr
     mvalues = []
     rank = len(Vbasis)
     ulen = len(u)
