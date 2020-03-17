@@ -452,12 +452,12 @@ class GeneralisedStratum(SageObject):
             sage: X=GeneralisedStratum([Signature((1,1))])
             sage: X.all_graphs
             [[EmbeddedLevelGraph(LG=LevelGraph([2],[[1, 2]],[],{1: 1, 2: 1},[0],True),dmp={1: (0, 0), 2: (0, 1)},dlevels={0: 0})],
-            [EmbeddedLevelGraph(LG=LevelGraph([1, 0],[[1, 2], [3, 4, 5, 6]],[(2, 6), (1, 5)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1}),
+            [EmbeddedLevelGraph(LG=LevelGraph([1, 0],[[1, 2], [3, 4, 5, 6]],[(1, 5), (2, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1}),
             EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2], [3, 4, 5, 6]],[(2, 5), (1, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, 0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1}),
             EmbeddedLevelGraph(LG=LevelGraph([1, 1],[[1], [2, 3, 4]],[(1, 4)],{1: 0, 2: 1, 3: 1, 4: -2},[0, -1],True),dmp={2: (0, 0), 3: (0, 1)},dlevels={0: 0, -1: -1}),
             EmbeddedLevelGraph(LG=LevelGraph([2, 0],[[1], [2, 3, 4]],[(1, 4)],{1: 2, 2: 1, 3: 1, 4: -4},[0, -1],True),dmp={2: (0, 0), 3: (0, 1)},dlevels={0: 0, -1: -1})],
             [EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0],[[1], [2, 3, 4], [5, 6, 7, 8]],[(1, 4), (3, 8), (2, 7)],{1: 0, 2: 0, 3: 0, 4: -2, 5: 1, 6: 1, 7: -2, 8: -2},[0, -1, -2],True),dmp={5: (0, 0), 6: (0, 1)},dlevels={0: 0, -2: -2, -1: -1}),
-            EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8]],[(2, 5), (1, 4), (3, 8)],{1: 0, 2: 0, 3: 2, 4: -2, 5: -2, 6: 1, 7: 1, 8: -4},[0, -1, -2],True),dmp={6: (0, 0), 7: (0, 1)},dlevels={0: 0, -2: -2, -1: -1}),
+            EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8]],[(1, 4), (2, 5), (3, 8)],{1: 0, 2: 0, 3: 2, 4: -2, 5: -2, 6: 1, 7: 1, 8: -4},[0, -1, -2],True),dmp={6: (0, 0), 7: (0, 1)},dlevels={0: 0, -2: -2, -1: -1}),
             EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2, 3], [4, 5, 6]],[(1, 3), (2, 6)],{1: 0, 2: 2, 3: -2, 4: 1, 5: 1, 6: -4},[0, -1, -2],True),dmp={4: (0, 0), 5: (0, 1)},dlevels={0: 0, -2: -2, -1: -1}),
             EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2], [3, 4, 5, 6]],[(2, 5), (1, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, -1, -2],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -2: -2, -1: -1})],
             [EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0, 0],[[1], [2, 3, 4], [5, 6, 7], [8, 9, 10]],[(1, 4), (3, 7), (2, 6), (5, 10)],{1: 0, 2: 0, 3: 0, 4: -2, 5: 2, 6: -2, 7: -2, 8: 1, 9: 1, 10: -4},[0, -1, -2, -3],True),dmp={8: (0, 0), 9: (0, 1)},dlevels={0: 0, -2: -2, -1: -1, -3: -3})]]
@@ -945,10 +945,13 @@ class GeneralisedStratum(SageObject):
                                                 for L in degenerations]
                     return_list.append(sum([new_coeff * tcls for tcls in summands]))
         return_value = sum(return_list)
-        if return_value != 0:
-            return return_value
-        else:
+        if return_value == 0:
             return self.ZERO
+        if s_taut_class.is_equidimensional() and o_taut_class.is_equidimensional():
+            assert return_value.is_equidimensional(),\
+                "Product of equidimensional classes is not equidimensional! %s * %s = %s"\
+                    % (s_taut_class, o_taut_class, return_value)
+        return return_value
 
     # This is an element of CH^s(ambient) where s is the cardinality of the intersection of profiles
     # or equivalently in CH^(c+s)(B) where c is the codimension of ambient.
@@ -1018,10 +1021,11 @@ class GeneralisedStratum(SageObject):
                 summand = 1/QQ(ll) * sum([c*self.gen_pullback(AG,min_com,ep,ec)
                                     for c, AG in non_pb_summand.psi_list])
                 # graphs splitting top level:
-                top = G.level(squished_level)
+                # top = G.level(squished_level)
+                d, leg_dict, top = self.splitting_info_at_level(ep, squished_level)
                 for i, B in enumerate(top.bics):
                     BAG = top.additive_generator(((i,),0))
-                    sf, glued_AG = self.glue_BIC_at_level(BAG, ep, squished_level)
+                    sf, glued_AG = self.glue_AG_at_level(BAG, ep, squished_level)
                     # # edges going past level are exactly those in the inserted BIC!
                     # # First, we figure out, which level is new in D:
                     # glued_enh_profile = glued_AG.enh_profile
@@ -1035,7 +1039,8 @@ class GeneralisedStratum(SageObject):
                     coeff = QQ(sf*lcm(B.LG.prongs.values()))/QQ(ll)
                     summand += -coeff * self.gen_pullback(glued_AG,min_com,ep,ec)
                 if summand == 0:
-                    continue
+                    # product is zero!
+                    return self.ZERO
             elif not possible_edges:
                 # print("Disconnected Case!")
                 # return 0
@@ -1162,10 +1167,8 @@ class GeneralisedStratum(SageObject):
                     # pull back to min_com:
                     error_term.append(error_coeff * self.gen_pullback(AGD,min_com,ep,ec))
                 summand = psi_contr + sum(error_term)
-            if summand.psi_list:
-                first_deg = summand.psi_list[0][1].degree
-                assert all(AG.degree == first_deg for _c, AG in summand.psi_list),\
-                    "Not all summands in %r of same degree (%r)!" % (summand, first_deg)
+            assert summand.is_equidimensional(),\
+                "Not all summands in %s of same degree!" % summand
             return_list.append(summand)
         # product over normal bundles:
         if not return_list:
@@ -1173,6 +1176,7 @@ class GeneralisedStratum(SageObject):
         NBprod = return_list[0]
         for nb in return_list[1:]:
             NBprod = self.intersection(NBprod,nb,min_com)
+        assert NBprod.is_equidimensional(), "Not all summands in %s of same degree!" % NBprod
         return NBprod
 
     @cached_method
@@ -1732,11 +1736,13 @@ class GeneralisedStratum(SageObject):
             []
             sage: X.lookup((7,2))
             [EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1, 2], [3, 4], [5, 6, 7]],[(2, 4), (1, 7), (3, 6)],{1: 0, 2: 0, 3: 2, 4: -2, 5: 4, 6: -4, 7: -2},[0, -1, -2],True),dmp={5: (0, 0)},dlevels={0: 0, -2: -2, -1: -1}),
-            EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0],[[1, 2], [3, 4, 5, 6], [7, 8, 9]],[(2, 6), (1, 5), (4, 9), (3, 8)],{1: 0, 2: 0, 3: 2, 4: 0, 5: -2, 6: -2, 7: 4, 8: -4, 9: -2},[0, -1, -2],True),dmp={7: (0, 0)},dlevels={0: 0, -2: -2, -1: -1})]
+            EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0],[[1, 2], [3, 4, 5, 6], [7, 8, 9]],[(1, 5), (2, 6), (4, 9), (3, 8)],{1: 0, 2: 0, 3: 2, 4: 0, 5: -2, 6: -2, 7: 4, 8: -4, 9: -2},[0, -1, -2],True),dmp={7: (0, 0)},dlevels={0: 0, -2: -2, -1: -1})]
         """
         lookup_key = tuple(bic_list)
         if not bic_list:  # empty
             return [self.smooth_LG]
+        if len(bic_list) == 1:
+            return [self.bics[bic_list[0]]]
         try:
             return self._lookup[lookup_key]
         except KeyError:
@@ -1807,7 +1813,9 @@ class GeneralisedStratum(SageObject):
         Extract an EmbeddedLevelGraph from the subgraph of enh_profile that is either 
         above or below level l.
 
-        This is embedded into the top/bottom component of the bic at profile[l-1]
+        This is embedded into the top/bottom component of the bic at profile[l-1].
+        In particular, this is a 'true' sub graph, i.e. the names of the vertices and
+        legs are the same as in enh_profile.
 
         Note: For l==0 or l==number_of_levels we just return enh_profile.
         
@@ -1928,6 +1936,9 @@ class GeneralisedStratum(SageObject):
         """
         Splits enh_profile self into top and bottom component at level l.
 
+        (Note that the 'cut' occurs right above level l, i.e. to get the top level
+        and the rest, l should be 1! (not 0))
+
         The top and bottom components are EmbeddedLevelGraphs, embedded into
         top and bottom of the corresponding BIC (obtained via sub_graph_from_level).
 
@@ -1947,6 +1958,7 @@ class GeneralisedStratum(SageObject):
                         respective strata via dmp!)
                 * emb_dict_top: a dictionary embedding top into the stratum of self
                 * emb_dict_bot: a dictionary embedding bot into the stratum of self
+                * leg_dict:     a dictionary legs of enh_profile -> legs of top/bottom
         
         Note that clutch_dict, emb_top and emb_bot are dictionaries between 
         points of strata, i.e. after applying dmp to the points!
@@ -2307,7 +2319,11 @@ class GeneralisedStratum(SageObject):
     # @cached_method
     def splitting_info_at_level(self,enh_profile,l):
         """
-        Retrieve the splitting and embedding dictionaries for splitting at level l.
+        Retrieve the splitting and embedding dictionaries for splitting at level l,
+        as well as the level in 'standard form', i.e. as either:
+            * a top of a BIC
+            * a bot of a BIC
+            * a middle of a 3-level graph
 
         This is essentially only a frontend for split_graph_at_level and
         doublesplit_graph_before_and_after_level and saves us the annoying
@@ -2322,7 +2338,7 @@ class GeneralisedStratum(SageObject):
             l (int): (relative) level number
         
         Returns:
-            tuple: (splitting dict, leg_dict) where
+            tuple: (splitting dict, leg_dict, level) where
                 splitting dict is the splitting dictionary:
                 * X:            GeneralisedStratum self.X
                 * top:          EmbeddedLevelGraph: top component
@@ -2333,8 +2349,10 @@ class GeneralisedStratum(SageObject):
                 * emb_dict_top: a dictionary embedding top into the stratum of self
                 * emb_dict_bot: a dictionary embedding bot into the stratum of self
 
-                and leg_dict is the dmp at the current level (to be used instead
+                leg_dict is the dmp at the current level (to be used instead
                 of leg_dict of G.level(l)!!!)
+
+                and level is the 'standardised' LevelStratum at l (as described above).
         
         Note that clutch_dict, emb_top and emb_bot are dictionaries between 
         points of strata, i.e. after applying dmp to the points!
@@ -2346,11 +2364,11 @@ class GeneralisedStratum(SageObject):
         if l == 0:
             d = self.split_graph_at_level(enh_profile,1)
             assert d['top'].is_isomorphic(d['top'].X.smooth_LG)
-            return d, d['top'].dmp
+            return d, d['top'].dmp, d['top'].X
         if l == len(profile):
             d = self.split_graph_at_level(enh_profile,l)
             assert d['bottom'].is_isomorphic(d['bottom'].X.smooth_LG)
-            return d, d['bottom'].dmp
+            return d, d['bottom'].dmp, d['bottom'].X
         d = self.doublesplit_graph_before_and_after_level(enh_profile,l)
         three_level_profile = self.three_level_profile_for_level(enh_profile,l)
         assert self.lookup_graph(*three_level_profile).level(1) == d['middle']
@@ -2359,7 +2377,7 @@ class GeneralisedStratum(SageObject):
         middle_leg_map = self.explicit_leg_maps(three_level_profile,enh_profile,only_one=True)
         L_to_m = {v : d['middle'].leg_dict[k] for k, v in middle_leg_map.items() 
                             if k in d['middle'].leg_dict}
-        return d, L_to_m
+        return d, L_to_m, d['middle']
 
     def enhanced_profiles_of_length(self,l):
         """
@@ -2804,9 +2822,8 @@ class GeneralisedStratum(SageObject):
         GAG = self.additive_generator(enh_profile)
         # we need to use splitting info instead of direct level extraction,
         # because the embeddings might differ by an automorphism!
-        d, leg_dict = self.splitting_info_at_level(enh_profile,l)
+        d, leg_dict, L = self.splitting_info_at_level(enh_profile,l)
         inv_leg_dict = {v : k for k, v in leg_dict.items()}
-        L = G.level(l)
         assert set(leg_dict.values()) == set(L.leg_dict.values())
         if leg is None:
             l_xi, level_leg = L.xi_with_leg(with_leg=True,quiet=quiet)
@@ -2828,7 +2845,7 @@ class GeneralisedStratum(SageObject):
                 # sf = 1
                 # next_taut = (c*sf,self.glue_psi_at_level(AG,enh_profile,l))
             elif AG.codim == 1:
-                coeff, glued_AG = self.glue_BIC_at_level(AG,enh_profile,l)
+                coeff, glued_AG = self.glue_AG_at_level(AG,enh_profile,l)
                 next_taut = (c*coeff,glued_AG)
             else:
                 raise RuntimeError("Classes in xi should all be of codim 0 or 1! %s" % l_xi)
@@ -2842,8 +2859,8 @@ class GeneralisedStratum(SageObject):
         return stack_factor * ELGTautClass(self,taut_list)
 
     def glue_AG_at_level(self,AG,enh_profile,l):
-        if not AG._X is self.lookup_graph(*enh_profile).level(l):
-            print("Warning! Additive Generator should live on level %r of %r! I hope you know what you're doing...." % (l,enh_profile))
+        # TODO: Check if longer profiles work + psis!
+        #
         # First, we figure out the profile of the new graph of self.
         # For this, we must translate the profile (inside L) of the AG
         # into an extended profile (of self) as a degeneration of enh_profile:
@@ -2864,15 +2881,56 @@ class GeneralisedStratum(SageObject):
             stack_factor = QQ(AG.stack_factor)
             return (stack_factor, self.additive_generator((AGprofile,AGcomp)))
         elif l == 0:
-            new_bic = self.DG.top_to_bic(profile[l])[bic_index]
+            new_bics = [self.DG.top_to_bic(profile[l])[bic_index] for bic_index in AGprofile]
         elif l == len(profile):
-            new_bic = self.DG.bot_to_bic(profile[l-1])[bic_index]
+            new_bics = [self.DG.bot_to_bic(profile[l-1])[bic_index] for bic_index in AGprofile]
         else:  # we are in the middle of the corresponding 3-level graph:
             three_level_profile, enhancement = self.three_level_profile_for_level(enh_profile,l)
-            new_bic = self.DG.middle_to_bic((three_level_profile,enhancement))[bic_index]
+            new_bics = [self.DG.middle_to_bic((three_level_profile,enhancement))[bic_index]
+                            for bic_index in AGprofile]
         p = list(profile)
-        p.insert(l,new_bic)
-        p = tuple(p)
+        p = tuple(p[:l] + new_bics + p[l:])
+        # Now we know the profile, we have to figure out, which component
+        # we're on.
+        # For this, we split the enh_profile apart, replace one part by the BIC and 
+        # and glue it back together again.
+        comp_list = []
+        assert len(self.lookup(p)) > 0, "Error: Glued into empty profile %r" % p
+        # The splitting information and the level in 'standard form' (i.e. one
+        # of the three above possibilities), is given by splitting_info_at_level:
+        d, leg_dict, L = self.splitting_info_at_level(enh_profile,l)
+        if not AG._X is L:
+            print("Warning! Additive Generator should live on level %r of %r! I hope you know what you're doing...." % (l,enh_profile))
+        # We first build the "big" graph, i.e. glue in the AG.
+        # For this, we have to distinguish again, if we're gluing into the middle 
+        # (two cuts) or at one end of the profile (1 cut):
+        if l == 0:
+            assert d['top'].X is L
+            # we glue into top:
+            d['top'] = d['top'].X.bics[bic_index]
+        elif l == len(profile):
+            assert d['bottom'].X is L
+            # we glue into bottom:
+            d['bottom'] = d['bottom'].X.bics[bic_index]
+        else:
+            assert d['middle'] is L
+            # we glue into middle:
+            d['middle'] = d['middle'].bics[bic_index]
+        glued_graph = admcycles.diffstrata.stratatautring.clutch(**d)
+        # Now we check the components of p for glued_graph:
+        for i, H in enumerate(self.lookup(p)):
+            if glued_graph.is_isomorphic(H):
+                comp_list.append(i)
+        if len(comp_list) != 1:
+            raise RuntimeError("%r is not a unique degeneration of %r! %r" % (p,enh_profile,comp_list))
+        i = comp_list[0]
+        glued_AG = self.additive_generator((p,i))
+        GAG = self.additive_generator(enh_profile)
+        stack_factor = QQ(AG.stack_factor)
+        # hier stacky factors
+        stack_factor *= QQ(GAG.stack_factor)/QQ(glued_AG.stack_factor)
+        return (stack_factor, glued_AG)
+
 
     def glue_psi_at_level(self,AG,enh_profile,l):
         # DO NOT USE ANYMORE!!! POINTS MIGHT BE OFF!!!
@@ -3920,9 +3978,22 @@ class EmbeddedLevelGraph(object):
         # other so we must take the corresponding stratum_number!
         self._clutch_dict = {self._top.stratum_number(e[0]) : self._bot.stratum_number(e[1])
                                     for e in self.LG.edges}
+        # # Finally, we construct leg_dict:
+        # # Here it is simply given by the composition of
+        # # * level.leg_dict: legs of self -> marked points on level
+        # # * smooth_LG.dmp_inv: marked points on level -> legs of smooth_LG
+        # # because in smooth_LG all legs are marked points!
+        # top_graph = self._top.smooth_LG
+        # bot_graph = self._bot.smooth_LG
+        # leg_dict = {}
+        # for l in self.LG.leglist:
+        #     if l in self._top.leg_dict:
+        #         leg_dict[l] = top_graph.dmp_inv[self._top.leg_dict[l]]
+        #     else:
+        #         leg_dict[l] = bot_graph.dmp_inv[self._bot.leg_dict[l]]
         return {'X': self.X, 'top': self._top, 'bottom': self._bot,
                 'clutch_dict': self._clutch_dict, 
-                'emb_dict_top': self._emb_top, 'emb_dict_bot': self._emb_bot}
+                'emb_dict_top': self._emb_top, 'emb_dict_bot': self._emb_bot,}
 
     def is_legal(self):
         """
@@ -4822,6 +4893,12 @@ class ELGTautClass (SageObject):
         for _ in range(1,exponent):
             prod = self * prod
         return prod
+
+    def is_equidimensional(self):
+        if self.psi_list:
+            first_deg = self.psi_list[0][1].degree
+            return all(AG.degree == first_deg for _c, AG in self.psi_list)
+        return True
 
     def reduce(self,isom=False):
         # we use the hash of the AdditiveGenerators to group:
