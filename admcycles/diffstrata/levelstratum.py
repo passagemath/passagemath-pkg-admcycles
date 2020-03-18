@@ -3073,6 +3073,30 @@ class GeneralisedStratum(SageObject):
             c2E.append(factor * self.taut_from_graph(*ep))
         return sum(c2E)
     
+    @property
+    def ch2_E(self):
+        N = QQ(self.dim() + 1)
+        ch2E = [N/QQ(2) * (self.xi * self.xi)]
+        for i, B in enumerate(self.bics):
+            Ntop = B.top.dim() + 1
+            Nbot = B.bot.dim() + 1
+            xitop = self.xi_at_level(0, ((i,),0))
+            xibot = self.xi_at_level(1, ((i,),0))
+            l = QQ(lcm([k for k in B.LG.prongs.values()]))
+            ch2E.append(l/2 * ((N - Ntop)*(xitop + xibot)))
+        for ep in self.enhanced_profiles_of_length(2):
+            p, _ = ep
+            delta0 = self.bics[p[0]]
+            delta1 = self.bics[p[1]]
+            Nd0 = delta0.top.dim() + 1
+            Nd1 = delta1.top.dim() + 1
+            ld0 = QQ(lcm([k for k in delta0.LG.prongs.values()]))
+            ld1 = QQ(lcm([k for k in delta1.LG.prongs.values()]))
+            factor = 1/2 * ld0 * ld1 * (N + Nd1 - 1)
+            ch2E.append(factor * self.taut_from_graph(*ep))
+        return sum(ch2E)
+
+    
     def ch_E(self):
         N = self.dim() + 1
         # probably this already kill us:
