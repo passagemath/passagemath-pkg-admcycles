@@ -385,3 +385,12 @@ def commutativity_check(sig):
         if PR - RP != 0:
             print(T, " gives ",PR-RP)
             raise RuntimeError
+
+def c2_banana_tests(k):
+    X=GeneralisedStratum([Signature((-k-1,k,1))])
+    assert (X.c2_E).evaluate(quiet=True) == QQ(k*(k+1))/QQ(6)
+    return (X.c2_E).evaluate(quiet=True) - 1/2*(X.c1_E**2 + (-2)*X.ch2_E).evaluate(quiet=True)
+
+def c2_test(sig):
+    X=GeneralisedStratum([Signature(sig)])
+    return (X.c2_E).evaluate(quiet=True) - 1/2*(X.c1_E**2 + (-2)*X.ch2_E).evaluate(quiet=True)
