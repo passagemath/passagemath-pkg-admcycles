@@ -2594,8 +2594,6 @@ class GeneralisedStratum(SageObject):
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((4,))])
             sage: print(X.xi)
-            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[],xi_top=None)...
-            Choosing leg (0, 0) (of order 4), because it only appears on bottom 8 out of 8 times.
             Tautological class on Stratum: (4,)
             with residue conditions: []
             xi_top = None:
@@ -2612,8 +2610,6 @@ class GeneralisedStratum(SageObject):
 
             sage: X=GeneralisedStratum([Signature((-1,-1,2))])
             sage: print(X.xi)
-            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((-1, -1, 2))],res_cond=[],xi_top=None)...
-            Choosing leg (0, 1) (of order -1), because it only appears on bottom 1 out of 3 times.
             Tautological class on Stratum: (-1, -1, 2)
             with residue conditions: []
             xi_top = None:
@@ -2621,8 +2617,6 @@ class GeneralisedStratum(SageObject):
 
             sage: X=GeneralisedStratum([Signature((-1,-1,-1,-1,2))])
             sage: print(X.xi)
-            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((-1, -1, -1, -1, 2))],res_cond=[],xi_top=None)...
-            Choosing leg (0, 3) (of order -1), because it only appears on bottom 4 out of 13 times.
             Tautological class on Stratum: (-1, -1, -1, -1, 2)
             with residue conditions: []
             xi_top = None:
@@ -2635,10 +2629,10 @@ class GeneralisedStratum(SageObject):
         try:
             return self._xi 
         except AttributeError:
-            self._xi = self.xi_with_leg()
+            self._xi = self.xi_with_leg(quiet=True)
             return self._xi
 
-    def xi_with_leg(self,leg=None,quiet=False,with_leg=False):
+    def xi_with_leg(self,leg=None,quiet=True,with_leg=False):
         """
         xi class according to Adrien (with optionally a choice of leg)
         
@@ -2659,11 +2653,8 @@ class GeneralisedStratum(SageObject):
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((1,1))])
             sage: X.xi_with_leg()
-            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None)...
-            Choosing leg (0, 1) (of order 1), because it only appears on bottom 4 out of 4 times.
             ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),psi_list=[(2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((), 0),leg_dict={2: 1})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((0,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((1,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((2,), 0),leg_dict={})), (-3, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((3,), 0),leg_dict={}))])
             sage: X.xi_with_leg((0,0))
-            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None)...
             ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),psi_list=[(2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((), 0),leg_dict={1: 1})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((0,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((1,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((2,), 0),leg_dict={})), (-3, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((3,), 0),leg_dict={}))])
             sage: X.xi_with_leg((0,0),quiet=True)
             ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),psi_list=[(2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((), 0),leg_dict={1: 1})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((0,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((1,), 0),leg_dict={})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((2,), 0),leg_dict={})), (-3, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((3,), 0),leg_dict={}))])
@@ -2701,7 +2692,7 @@ class GeneralisedStratum(SageObject):
         else:
             return self._xi
 
-    def _choose_leg_for_adrien_relation(self,quiet=False):
+    def _choose_leg_for_adrien_relation(self,quiet=True):
         """
         Choose the best leg for Adrien's relation, i.e. the one that appears on bottom
         level for the fewest BICs.
@@ -2718,15 +2709,12 @@ class GeneralisedStratum(SageObject):
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((4,))])
             sage: X._choose_leg_for_adrien_relation()
-            Choosing leg (0, 0) (of order 4), because it only appears on bottom 8 out of 8 times.
             ((0, 0), 4, [0, 1, 2, 3, 4, 5, 6, 7])
             sage: X=GeneralisedStratum([Signature((-5,2,3))])
             sage: X._choose_leg_for_adrien_relation()
-            Choosing leg (0, 0) (of order -5), because it only appears on bottom 1 out of 8 times.
             ((0, 0), -5, [4])
             sage: X=GeneralisedStratum([Signature((-2,-3,2,3))])
             sage: X._choose_leg_for_adrien_relation()
-            Choosing leg (0, 1) (of order -3), because it only appears on bottom 7 out of 25 times.
             ((0, 1), -3, [3, 6, 10, 13, 15, 19, 21])
         """
         best_case = len(self.bics)
@@ -2789,7 +2777,7 @@ class GeneralisedStratum(SageObject):
                 bot_list.append(i)
         return bot_list
 
-    def xi_at_level(self,l,enh_profile,leg=None,quiet=False):
+    def xi_at_level(self,l,enh_profile,leg=None,quiet=True):
         """
         Pullback of xi on level l to enh_profile.
 
@@ -2812,8 +2800,6 @@ class GeneralisedStratum(SageObject):
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((1,1))])
             sage: X.xi_at_level(0,((1,),0))  # TODO: Fix: # doctest: +SKIP
-            Applying Adrien's relation to express xi for LevelStratum(sig_list=[Signature((0,)), Signature((0,))],res_cond=[],leg_dict={1: (0, 0), 2: (1, 0)},xi_top=None)...
-            Choosing leg (0, 0) (of order 0), because it only appears on bottom 1 out of 2 times.
             ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((1,), 0),leg_dict={1: 1})), (-1/2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((2, 1), 0),leg_dict={}))])
 
             Using the smooth graph, we get the same result as xi_with_leg (notice the different
@@ -3037,8 +3023,6 @@ class GeneralisedStratum(SageObject):
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((2,))])
             sage: X.c1_E
-            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[],xi_top=None)...
-            Choosing leg (0, 0) (of order 2), because it only appears on bottom 2 out of 2 times.
             ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[],xi_top=None),psi_list=[(12, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[],xi_top=None),enh_profile=((), 0),leg_dict={1: 1})), (-2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[],xi_top=None),enh_profile=((0,), 0),leg_dict={})), (-3, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((2,))],res_cond=[],xi_top=None),enh_profile=((1,), 0),leg_dict={}))])
         """
         N = self.dim() + 1
@@ -5007,8 +4991,6 @@ class ELGTautClass (SageObject):
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((0,0))])
             sage: X.xi
-            Applying Adrien's relation to express xi for GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None)...
-            Choosing leg (0, 1) (of order 0), because it only appears on bottom 1 out of 1 times.
             ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),enh_profile=((), 0),leg_dict={2: 1})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),enh_profile=((0,), 0),leg_dict={}))])
             sage: X.xi^2
             ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),enh_profile=((), 0),leg_dict={2: 2})), (-1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((0, 0))],res_cond=[],xi_top=None),enh_profile=((0,), 0),leg_dict={1: 1}))])
