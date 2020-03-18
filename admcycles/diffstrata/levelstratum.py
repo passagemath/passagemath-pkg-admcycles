@@ -3053,6 +3053,22 @@ class GeneralisedStratum(SageObject):
     def c2_E(self):
         N = QQ(self.dim() + 1)
         c2E = [N*(N-1)/QQ(2) * (self.xi * self.xi)]
+        if N == 3:
+            # cor 9.9
+            for i, B in enumerate(self.bics):
+                Ntop = B.top.dim() + 1
+                xitop = self.xi_at_level(0, ((i,),0))
+                xibot = self.xi_at_level(1, ((i,),0))
+                l = QQ(lcm([k for k in B.LG.prongs.values()]))
+                c2E.append(l*Ntop * (xitop + xibot))
+            for ep in self.enhanced_profiles_of_length(2):
+                p, _ = ep
+                delta0 = self.bics[p[0]]
+                delta1 = self.bics[p[1]]
+                ld0 = QQ(lcm([k for k in delta0.LG.prongs.values()]))
+                ld1 = QQ(lcm([k for k in delta1.LG.prongs.values()]))
+                c2E.append(ld0 * ld1 * self.taut_from_graph(*ep))
+            return sum(c2E)
         for i, B in enumerate(self.bics):
             Ntop = B.top.dim() + 1
             Nbot = B.bot.dim() + 1
