@@ -392,5 +392,25 @@ def c2_banana_tests(k):
     return (X.c2_E).evaluate(quiet=True) - QQ(1)/QQ(2)*(X.c1_E**2 + (-2)*X.ch2_E).evaluate(quiet=True)
 
 def c2_test(sig):
+    """
+    EXAMPLES ::
+
+        sage: from admcycles.diffstrata.tests import c2_test
+        sage: assert c2_test((1,1,1,1,-6)) == 2
+        sage: assert c2_test((-2,-2,-2,-2,6)) == 2
+    """
     X=GeneralisedStratum([Signature(sig)])
-    return (X.c2_E).evaluate(quiet=True) - QQ(1)/QQ(2)*(X.c1_E**2 + (-2)*X.ch2_E).evaluate(quiet=True)
+    c2ev = (X.c2_E).evaluate(quiet=True)
+    diff = c2ev - QQ(1)/QQ(2)*(X.c1_E**2 + (-2)*X.ch2_E).evaluate(quiet=True)
+    assert diff == 0
+    return c2ev
+
+def c1_test(k):
+    """
+    EXAMPLES ::
+
+        sage: from admcycles.diffstrata.tests import c1_test
+        sage: for k in range(2,20): assert c1_test(k)
+    """
+    X=GeneralisedStratum([Signature((k,-k))])
+    return (X.c1_E).evaluate(quiet=True) == QQ(k*k - 1)/QQ(12)
