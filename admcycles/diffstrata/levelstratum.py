@@ -1234,6 +1234,12 @@ class GeneralisedStratum(SageObject):
         else:
             return self.ZERO
 
+    def gen_pullback_taut(self, taut_class, o_enh_profile,amb_enh_profile=None,cnb_ec=None):
+        return_list = []
+        for c, AG in taut_class.psi_list:
+            return_list.append(c * self.gen_pullback(AG, o_enh_profile, amb_enh_profile, cnb_ec))
+        return sum(return_list)
+
     ## TODO: There should be a better way for this, using just BICs and where
     ## marked points go ... (see discussion above)
     @cached_method
@@ -3042,6 +3048,30 @@ class GeneralisedStratum(SageObject):
             l = lcm([k for k in B.LG.prongs.values()])
             c1E.append(((N-Ntop)*l)*self.taut_from_graph((i,)))
         return sum(c1E)
+    
+    @property
+    def c2_E(self):
+        N = QQ(self.dim() + 1)
+        c2E = [N*(N-1)/QQ(2) * (self.xi * self.xi)]
+        for i, B in enumerate(self.bics):
+            Ntop = B.top.dim() + 1
+            Nbot = B.bot.dim() + 1
+            xitop = self.xi_at_level(0, ((i,),0))
+            xibot = self.xi_at_level(1, ((i,),0))
+            l = QQ(lcm([k for k in B.LG.prongs.values()]))
+            c2E.append(l/2 * ((N*(N-1) - Ntop*(Ntop-1))*xitop +
+                              ((N-Ntop)**2 + Ntop - N)*xibot))
+        for ep in self.enhanced_profiles_of_length(2):
+            p, _ = ep
+            delta0 = self.bics[p[0]]
+            delta1 = self.bics[p[1]]
+            Nd0 = delta0.top.dim() + 1
+            Nd1 = delta1.top.dim() + 1
+            ld0 = QQ(lcm([k for k in delta0.LG.prongs.values()]))
+            ld1 = QQ(lcm([k for k in delta1.LG.prongs.values()]))
+            factor = 1/2 * ld0 * ld1 * (N*(N-Nd1-2*Nd0-1) + Nd1*(1-Nd1+2*Nd0))
+            c2E.append(factor * self.taut_from_graph(*ep))
+        return sum(c2E)
     
     def ch_E(self):
         N = self.dim() + 1
