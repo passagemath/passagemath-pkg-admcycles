@@ -265,11 +265,24 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
             return pol
         return pol.apply_map(lambda x: x.subs(subsdict))
 
-    if k is None:
-        k = floor(sum(Avector)/(2*g-2+n))
-    if sum(Avector) != k*(2*g-2+n):
-        raise ValueError('2g-2+n must divide the sum of entries of Avector.')
-
+    Asum = sum(Avector)
+    
+    if r_coeff is None:
+        if Asum % (2*g-2+n) != 0:
+            raise ValueError('2g-2+n must divide the sum of entries of Avector.')      
+        if k is None:
+            k = floor(Asum/(2*g-2+n))    
+        if sum(Avector) != k*(2*g-2+n):
+            raise ValueError('The entries of Avector must sum to k*(2g-2+n).')   
+    else:
+        if k is None:
+            if Asum % (2*g-2+n) == 0:
+                k = floor(Asum/(2*g-2+n)) # we are guessing that this is the right k, but only unique mod r
+            else:    
+                raise ValueError('If a value of r_coeff is specified, the parameter k must be specified.')
+        if sum(Avector) % r_coeff != k*(2*g-2+n) % r_coeff:
+            raise ValueError('The entries of Avector must sum to k*(2g-2+n) mod r_coeff.')                                    
+    
     gens = tautgens(g, n, d, decst=True)
     v = vector([DR_coeff_new(decs, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff) for decs in gens]) 
     if not chiodo_coeff:
@@ -384,6 +397,11 @@ def DR_coeff_new(G, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff):
     
     # R = PolynomialRing(QQ, len(gamma.edges) + 1, 'd')
     # P=prod([(di*(d0-di))**exp_list[i] for i,di in enumerate(R.gens()[1:])])/(d0**h0)
+    if not r_coeff is None:
+        # it might be that given_weights doesn't sum to zero (only to zero mod r)
+        # artificially subtract the sum from the first entry; this does not change the result mod r
+        given_weights[0]-=sum(given_weights)
+    
     u = gamma.flow_solve(given_weights)
     Vbasis = gamma.cycle_basis()
     
