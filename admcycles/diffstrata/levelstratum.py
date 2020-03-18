@@ -2799,16 +2799,8 @@ class GeneralisedStratum(SageObject):
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((1,1))])
-            sage: X.xi_at_level(0,((1,),0))  # TODO: Fix: # doctest: +SKIP
-            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((1,), 0),leg_dict={1: 1})), (-1/2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((2, 1), 0),leg_dict={}))])
-
-            Using the smooth graph, we get the same result as xi_with_leg (notice the different
-            numbering of the legs, though!)
-
-            sage: X=GeneralisedStratum([Signature((3,-1,-2))])
-            sage: assert all(X.xi_at_level(0,((),0),leg=i+1,quiet=True) == X.xi_with_leg(leg=(0,i),quiet=True) for i in range(len(X._sig_list[0].sig)))  # TODO: Fix: # doctest: +SKIP
-            sage: X=GeneralisedStratum([Signature((6,1,-7))])
-            sage: assert all(X.xi_at_level(0,((),0),leg=i+1,quiet=True) == X.xi_with_leg(leg=(0,i),quiet=True) for i in range(len(X._sig_list[0].sig)))  # TODO: Fix: # doctest: +SKIP
+            sage: X.xi_at_level(0,((1,),0))
+            ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((1,), 0),leg_dict={2: 1})), (-1/2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1))],res_cond=[],xi_top=None),enh_profile=((2, 1), 0),leg_dict={}))])
         """
         G = self.lookup_graph(*enh_profile)
         GAG = self.additive_generator(enh_profile)
