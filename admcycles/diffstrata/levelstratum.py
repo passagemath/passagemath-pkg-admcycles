@@ -3086,7 +3086,7 @@ class GeneralisedStratum(SageObject):
             ld0 = QQ(lcm([k for k in delta0.LG.prongs.values()]))
             ld1 = QQ(lcm([k for k in delta1.LG.prongs.values()]))
             # factor = QQ(1)/QQ(2) * ld0 * ld1 * (N*(N-Nd1-2*Nd0-1) + Nd1*(1-Nd1+2*Nd0))
-            factor = QQ(1)/QQ(2) * ld0 * ld1 * (-(N-Nd1)*(N-Nd1) + N-2*Nd1-Nd0+4)
+            factor = QQ(1)/QQ(2) *  ld0 * ld1 * (N*(N-2*Nd0)-Nd1*(Nd1-2*Nd0)-N-Nd1+4)
             c2E.append(factor * self.taut_from_graph(*ep))
         return sum(c2E)
     
