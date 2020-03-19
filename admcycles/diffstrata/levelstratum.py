@@ -3013,7 +3013,7 @@ class GeneralisedStratum(SageObject):
             BAG = L.additive_generator(((i,),0))
             sf, glued_AG = self.glue_AG_at_level(BAG, enh_profile, l)
             coeff = QQ(sf*lcm(B.LG.prongs.values()))
-            result.append(-coeff * glued_AG.as_taut())
+            result.append(coeff * glued_AG.as_taut())
         if not result:
             return self.ZERO
         return sum(result)

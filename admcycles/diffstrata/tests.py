@@ -24,10 +24,17 @@ def exp_tests():
     pass
 
 def test_calL(sig):
+    """
+    EXAMPLES ::
+    
+        sage: from admcycles.diffstrata.tests import test_calL
+        sage: test_calL((1,1,1,1,-6))
+        sage: test_calL((4,))
+    """
     X = GeneralisedStratum([Signature(sig)])
     for i, B in enumerate(X.bics):
         ll = lcm(B.LG.prongs.values())
-        assert X.calL(((i,),0),0) == ll*X.cnb(((i,),0),((i,),0)) + X.gen_pullback_taut(X.xi_at_level(0,((i,),0)),((i,),0),((i,),0)) + (-1)*X.gen_pullback_taut(X.xi_at_level(1,((i,),0)),((i,),0),((i,),0))
+        assert (-1)*X.calL(((i,),0),0) == ll*X.cnb(((i,),0),((i,),0)) + X.gen_pullback_taut(X.xi_at_level(0,((i,),0)),((i,),0),((i,),0)) + (-1)*X.gen_pullback_taut(X.xi_at_level(1,((i,),0)),((i,),0),((i,),0))
 
 def meromorphic_tests():
     """
