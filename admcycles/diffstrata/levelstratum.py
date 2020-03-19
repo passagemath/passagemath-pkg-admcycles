@@ -2420,6 +2420,8 @@ class GeneralisedStratum(SageObject):
             ((7, 2), 1),
             ((5, 3), 0))
         """
+        if l >= len(self.lookup_list):
+            return tuple()
         return tuple((p,i) for p in self.lookup_list[l] for i in range(len(self.lookup(p))))
 
     #########################################################
