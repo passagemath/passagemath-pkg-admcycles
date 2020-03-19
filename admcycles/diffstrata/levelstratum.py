@@ -1010,13 +1010,14 @@ class GeneralisedStratum(SageObject):
             ll = lcm([G.LG.prong(ee) for ee in edges_passing_squished_level])
             # ll = lcm([G.LG.prong(ee) for ee in possible_edges])
             if not old:
-                if possible_edges:
-                    top_leg, bot_leg = possible_edges[long_leg]
-                    xi_top = self.xi_at_level(squished_level,ep,quiet=True,leg=top_leg)
-                    xi_bot = self.xi_at_level(squished_level+1,ep,quiet=True,leg=bot_leg)
-                else:
-                    xi_top = self.xi_at_level(squished_level,ep,quiet=True)
-                    xi_bot = self.xi_at_level(squished_level+1,ep,quiet=True)
+                # DON'T NEED THIS ANYMORE!!!
+                # if possible_edges:
+                #     top_leg, bot_leg = possible_edges[long_leg]
+                #     xi_top = self.xi_at_level(squished_level,ep,quiet=True,leg=top_leg)
+                #     xi_bot = self.xi_at_level(squished_level+1,ep,quiet=True,leg=bot_leg)
+                # else:
+                xi_top = self.xi_at_level(squished_level,ep,quiet=True)
+                xi_bot = self.xi_at_level(squished_level+1,ep,quiet=True)
                 non_pb_summand = (-1)*xi_top  + xi_bot
                 summand = 1/QQ(ll) * sum([c*self.gen_pullback(AG,min_com,ep,ec)
                                     for c, AG in non_pb_summand.psi_list])
@@ -3004,6 +3005,19 @@ class GeneralisedStratum(SageObject):
         stack_factor *= QQ(GAG.stack_factor)/QQ(glued_AG.stack_factor)
         return (stack_factor, glued_AG)
 
+    def calL(self, enh_profile, l):
+        # This is just the error term of the normal bundle on level l of enh_profile * ll
+        result = []
+        d, leg_dict, L = self.splitting_info_at_level(enh_profile, l)
+        for i, B in enumerate(L.bics):
+            BAG = L.additive_generator(((i,),0))
+            sf, glued_AG = self.glue_AG_at_level(BAG, enh_profile, l)
+            coeff = QQ(sf*lcm(B.LG.prongs.values()))
+            result.append(-coeff * glued_AG.as_taut())
+        if not result:
+            return self.ZERO
+        return sum(result)
+
     @property
     def c1_E(self):
         """
@@ -3214,6 +3228,7 @@ class GeneralisedStratum(SageObject):
                 print("----------------------------------------------------")
             # Check if graph of residue conditions is disconnected:
             if not LG.underlying_graph.is_connected():
+                # interesting for positivity!
                 if not quiet or warnings_only:
                     print("Level is product: contribution is 0.")
                 return 0
@@ -3222,6 +3237,8 @@ class GeneralisedStratum(SageObject):
         # conditions from RT:
         RT_M = G.residue_matrix_from_RT
         # we remove conditions until the rank drops:
+        ### for positivity: find a subset of residue conditions that the dim
+        ### doesn't drop but the graph becomes disconnected
         while new_rc:
             lost_cond = new_rc.pop()
             new_M = self.matrix_from_res_conditions(new_rc)

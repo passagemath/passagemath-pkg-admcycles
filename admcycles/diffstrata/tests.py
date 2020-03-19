@@ -23,6 +23,12 @@ def exp_tests():
     """
     pass
 
+def test_calL(sig):
+    X = GeneralisedStratum([Signature(sig)])
+    for i, B in enumerate(X.bics):
+        ll = lcm(B.LG.prongs.values())
+        assert X.calL(((i,),0),0) == ll*X.cnb(((i,),0),((i,),0)) + X.gen_pullback_taut(X.xi_at_level(0,((i,),0)),((i,),0),((i,),0)) + (-1)*X.gen_pullback_taut(X.xi_at_level(1,((i,),0)),((i,),0),((i,),0))
+
 def meromorphic_tests():
     """
     EXAMPLES ::
@@ -58,7 +64,7 @@ def meromorphic_tests():
         sage: assert td0^2*td1 == td0*td1*td0
         sage: assert td0^2*td5 == td0*td5*td0
         sage: assert td0^2*td8 == td0*td8*td0
-        sage: assert td8^2*td4 == td8*td4*td8
+        sage: assert (td8^3*td4).evaluate(quiet=True) == (td8^2*td4*td8).evaluate(quiet=True) == (td8*td4*td8^2).evaluate(quiet=True) == 1/48
 
     """
     pass
