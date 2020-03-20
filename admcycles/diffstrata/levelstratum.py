@@ -2050,7 +2050,7 @@ class GeneralisedStratum(SageObject):
         assert top_graph.X == clutching_info['top']
         assert bot_graph.X == clutching_info['bottom']
         L = clutching_info['middle']
-        assert L == G.level(l)
+        assert L == self.lookup_graph(*t_l_enh_profile).level(1)
         # we simply replace the top and bottom components of B by our graphs:
         clutching_info['top'] = top_graph
         clutching_info['bottom'] = bot_graph

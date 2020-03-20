@@ -100,13 +100,6 @@ def genusthreetests():
         sage: assert td7^2*td0 == td7*td0*td7
         sage: assert td0^2*td7 == td0*td7*td0
 
-        sage: cnb1 = X.cnb(((2,),0),((2,),0),long_leg=1)
-        sage: cnb2 = X.cnb(((2,),0),((2,),0),long_leg=0)
-        sage: td4wp=AdditiveGenerator(X,((4,),0),{1:2}).as_taut()
-
-        sage: assert (cnb1*td4wp).evaluate(quiet=True) == 0
-        sage: assert (cnb2*td4wp).evaluate(quiet=True) == 0
-
         sage: (X.xi_with_leg(quiet=True)^X.dim()).evaluate(quiet=True)  # long time  # optional - local
         305/580608
     """
