@@ -399,6 +399,7 @@ class LevelGraph(SageObject):
             return False
         else:
             return self.sortedlevels[llindex]
+
     @cached_method
     def internal_level_number(self,i):
         """
@@ -587,7 +588,11 @@ class LevelGraph(SageObject):
     def verticesabove(self,l):
         """
         Return list of all vertices above level l.
+
+        If l is None, return all vertices.
         """
+        if l is None:
+            return list(range(len(self.genera)))
         return [v for v in range(len(self.genera)) if self.levelofvertex(v) > l]
     @cached_method
     def edgesabove(self,l):
@@ -828,14 +833,25 @@ class LevelGraph(SageObject):
         self._clean_poleorders()
         # construct the "underlying graph" (as a sage graph)
         # the edges are labeled by their "real" name,
-        # the vertices are of the form (i,g_i)
+        # the vertices are of the form (i,g_i,'LG')
         # NOTE: In the case of an EmbeddedLevelGraph, vertices "at infinity" might
         # be added to this!
-        self.underlying_graph = Graph([list(enumerate(self.genera)),
-                    [((self.vertex(e[0]),self.genera[self.vertex(e[0])]),
-                      (self.vertex(e[1]),self.genera[self.vertex(e[1])]),e)
+        self.underlying_graph = Graph([[self.UG_vertex(i) for i in range(len(self.genera))],
+                    [(self.UG_vertex(self.vertex(e[0])), self.UG_vertex(self.vertex(e[1])), e)
                                         for e in self.edges]],
                     format='vertices_and_edges', loops=True, multiedges=True)
+
+    def UG_vertex(self, v):
+        """
+        Vertex of the underlying graph corresponding to v.
+        
+        Args:
+            v (int): vertex number (index of self.genera)
+        
+        Returns:
+            tuple: tuple encoding the vertex of the Underlying Graph.
+        """
+        return (v, self.genera[v], 'LG')
 
     #################################################################
     #### Extract a subgraph
@@ -912,7 +928,7 @@ class LevelGraph(SageObject):
         ee = [] 
         for e in self.UG_above_level(internal_l - 1).edges():
             for UG_vertex in e[:2]:
-                if 'res' in UG_vertex:
+                if UG_vertex[2] == 'res':
                     continue
                 if self.levelofvertex(UG_vertex[0]) == internal_l:
                     ee.append(e)
@@ -935,7 +951,8 @@ class LevelGraph(SageObject):
                 # the form:
                 # * (UG_vertex, UG_vertex, edge name) if it's an edge of LG or
                 # * (UG_vertex, UG_vertex, resiedgej) if it's an edge to level infinity
-                # Here UG_vertex is either of the form (vertex number, genus) or resi where
+                # Here UG_vertex is either of the form (vertex number, genus, 'LG') or 
+                # (i, 0, 'res') where
                 # i is the number of the vertex at infinity and resiedgej is the edge
                 # connecting the residue i to the leg j (of self).
                 if e[0] in c or e[1] in c:
@@ -980,8 +997,8 @@ class LevelGraph(SageObject):
             list: list of vertices of self.underlying_graph
         """
         # note that verticesabove checks for >l
-        vertices_above = [(i, self.genera[i]) for i in self.verticesabove(l)]
-        vertices_above += [v for v in self.underlying_graph.vertices() if 'res' in v]
+        vertices_above = [self.UG_vertex(i) for i in self.verticesabove(l)]
+        vertices_above += [v for v in self.underlying_graph.vertices() if v[2] == 'res']
         return vertices_above
     
     def UG_above_level(self,l):
@@ -1070,7 +1087,7 @@ class LevelGraph(SageObject):
         if excluded_poles is None:
             excluded_poles = []
         for w in G.vertices():
-            if 'res' in w:  # vertex at infinity
+            if w[2] == 'res':  # vertex at infinity
                 continue
             for l in self.list_markings(w[0]):
                 if (self.orderatleg(l) < 0) and (not l in excluded_poles):
@@ -1093,8 +1110,8 @@ class LevelGraph(SageObject):
         if not self.is_inconvenient_vertex(v):
             return False
         l = self.levelofvertex(v)
-        # in the underlying_graph, vertices are of the form (index in genera, genus):
-        v_graph = (v,self.genera[v])
+        # in the underlying_graph, vertices are of the form (index in genera, genus, 'LG'):
+        v_graph = self.UG_vertex(v)
         # edges not going down from v:
         ee = [e for e in self.edgesatvertex(v) if self.levelofleg(e[0]) >= l
                                                 and self.levelofleg(e[1]) >= l]
@@ -1106,7 +1123,7 @@ class LevelGraph(SageObject):
         abovegraph = self.UG_above_level(l-1)
         cc = self.underlying_graph.subgraph([w
                 for w in abovegraph.connected_component_containing_vertex(v_graph)
-                        if 'res' in w or self.levelofvertex(w[0]) >= l])
+                        if w[2] == 'res' or self.levelofvertex(w[0]) >= l])
         cc.delete_vertex(v_graph)
         conn_comp = cc.connected_components_subgraphs()
         if excluded_poles is None:
@@ -1116,7 +1133,8 @@ class LevelGraph(SageObject):
         for G in conn_comp:
             # edges from v to G:
             # (Careful: cc does not have any edges with v anymore, so we must use abovegraph!)
-            eeG = [e for e in abovegraph.edges() if (e[0] == v_graph and e[1] in G.vertices())
+            eeG = [e for e in abovegraph.edges() 
+                                if (e[0] == v_graph and e[1] in G.vertices())
                                             or (e[1] == v_graph and e[0] in G.vertices())]
             if len(eeG) > 1:
                 # redeemed :-)
@@ -1150,8 +1168,7 @@ class LevelGraph(SageObject):
         abovegraph = self.UG_above_level(l-1)
         # edges are encoded by (self.vertex(e[0]),self.vertex(e[1]),e) in
         # underlying_graph!
-        cut = abovegraph.is_cut_edge(((self.vertex(e[0]),self.genera[self.vertex(e[0])]),
-                                      (self.vertex(e[1]),self.genera[self.vertex(e[1])]),e))
+        cut = abovegraph.is_cut_edge((self.UG_vertex(self.vertex(e[0])), self.UG_vertex(self.vertex(e[1])), e))
         # True = e is a cut-edge, i.e. connected components increase when removing e, i.e. no loop above, 
         #       i.e. illegal unless also meromorphic
         # False = graph has a loop, i.e. not illegal
@@ -1160,13 +1177,12 @@ class LevelGraph(SageObject):
         else:
             if self.is_meromorphic():
                 # if there are "free" poles above the endpoints, we are still fine
-                abovegraph.delete_edge(((self.vertex(e[0]),self.genera[self.vertex(e[0])]),
-                                        (self.vertex(e[1]),self.genera[self.vertex(e[1])]),e))
+                abovegraph.delete_edge((self.UG_vertex(self.vertex(e[0])), self.UG_vertex(self.vertex(e[1])), e))
                 polesfound = 0
                 for l in e:
                     v = self.vertex(l)
-                    G = abovegraph.connected_component_containing_vertex((v,self.genera[v]))
-                    if self._redeemed_by_merom_in_comp(abovegraph.subgraph(G,excluded_poles=excluded_poles)):
+                    G = abovegraph.connected_component_containing_vertex(self.UG_vertex(v))
+                    if self._redeemed_by_merom_in_comp(abovegraph.subgraph(G),excluded_poles=excluded_poles):
                         polesfound += 1
                 if polesfound == 2:
                     # we are fine

@@ -14,12 +14,6 @@ def exp_tests():
     """
     EXAMPLES ::
 
-        sage: from admcycles.diffstrata import *
-        sage: X=GeneralisedStratum([Signature((4,))])
-        sage: X.common_degenerations(((7,0),0),((5,0),1))
-        []
-        sage: X.cnb(((5, 0), 1),((5, 0), 1))  # broken: # doctest: +SKIP
-        ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[],xi_top=None),psi_list=[(1, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[],xi_top=None),enh_profile=((5, 0), 1),leg_dict={1: 1, 3: 1})), (-2, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((4,))],res_cond=[],xi_top=None),enh_profile=((5, 0), 1),leg_dict={3: 2}))])
     """
     pass
 
@@ -42,17 +36,6 @@ def meromorphic_tests():
 
         sage: from admcycles.diffstrata import *
         sage: X=GeneralisedStratum([Signature((1,1,1,1,-6))])
-        sage: x=X.cnb(((0,),0),((0,),0)); print(x)
-        Tautological class on Stratum: (1, 1, 1, 1, -6)
-        with residue conditions: []
-        xi_top = None:
-        -1 * Psi class 7 with exponent 1 on level 1 *
-        Graph ((0,), 0) +
-
-        sage: x.evaluate(quiet=True)
-        -1
-        sage: X.xi^2
-        ELGTautClass(X=GeneralisedStratum(sig_list=[Signature((1, 1, 1, 1, -6))],res_cond=[],xi_top=None),psi_list=[(25, AdditiveGenerator(X=GeneralisedStratum(sig_list=[Signature((1, 1, 1, 1, -6))],res_cond=[],xi_top=None),enh_profile=((), 0),leg_dict={5: 2}))])
         sage: (X.xi^2).evaluate(quiet=True)
         25
 
@@ -71,7 +54,7 @@ def meromorphic_tests():
         sage: assert td0^2*td1 == td0*td1*td0
         sage: assert td0^2*td5 == td0*td5*td0
         sage: assert td0^2*td8 == td0*td8*td0
-        sage: assert (td8^3*td4).evaluate(quiet=True) == (td8^2*td4*td8).evaluate(quiet=True) == (td8*td4*td8^2).evaluate(quiet=True) == 1/48
+        sage: assert (td8^3*td4).evaluate(quiet=True) == (td8^2*td4*td8).evaluate(quiet=True) == (td8*td4*td8^2).evaluate(quiet=True)
 
     """
     pass
@@ -242,8 +225,8 @@ class BananaSuite(GeneralisedStratum):
             sage: (B._X.xi**2).evaluate(quiet=True) == QQ(2**4 - 1)/QQ(24)
             True
             sage: assert((B._X.xi_with_leg(quiet=True)*B.D(5,1)).evaluate(quiet=True) == \
-                          B._X.xi_at_level(0,((4,),0),quiet=True).evaluate(quiet=True) == -1)
-            sage: assert(B._X.xi_at_level(0,((4,),0),leg=3,quiet=True).evaluate(quiet=True) == -1)
+                          B._X.xi_at_level(0,B.D(5,1).psi_list[0][1].enh_profile,quiet=True).evaluate(quiet=True) == -1)
+            sage: assert(B._X.xi_at_level(0,B.D(5,1).psi_list[0][1].enh_profile,leg=3,quiet=True).evaluate(quiet=True) == -1)
 
             sage: B=BananaSuite(5)
             sage: B.check(quiet=True)
@@ -254,10 +237,10 @@ class BananaSuite(GeneralisedStratum):
 
             sage: B=BananaSuite(6)
             sage: assert((B._X.xi_with_leg(quiet=True)*B.D(5,2)).evaluate(quiet=True) == \
-                          B._X.xi_at_level(0,((7,),0),leg=1,quiet=True).evaluate(quiet=True) == \
-                          B._X.xi_at_level(0,((7,),0),leg=2,quiet=True).evaluate(quiet=True) == \
-                          B._X.xi_at_level(0,((7,),0),leg=3,quiet=True).evaluate(quiet=True) == \
-                          B._X.xi_at_level(0,((7,),0),leg=4,quiet=True).evaluate(quiet=True) == -12)
+                          B._X.xi_at_level(0,B.D(5,2).psi_list[0][1].enh_profile,leg=1,quiet=True).evaluate(quiet=True) == \
+                          B._X.xi_at_level(0,B.D(5,2).psi_list[0][1].enh_profile,leg=2,quiet=True).evaluate(quiet=True) == \
+                          B._X.xi_at_level(0,B.D(5,2).psi_list[0][1].enh_profile,leg=3,quiet=True).evaluate(quiet=True) == \
+                          B._X.xi_at_level(0,B.D(5,2).psi_list[0][1].enh_profile,leg=4,quiet=True).evaluate(quiet=True) == -12)
 
             sage: B=BananaSuite(10)
             sage: B.check(quiet=True)

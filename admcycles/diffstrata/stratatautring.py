@@ -108,11 +108,8 @@ def clutch(X, top, bottom, clutch_dict, emb_dict_top, emb_dict_bot, adddata=Fals
 
         sage: from admcycles.diffstrata import *
         sage: X=GeneralisedStratum([Signature((1,1))])
-        sage: clutch(**X.bics[1].split())
-        EmbeddedLevelGraph(LG=LevelGraph([1, 1, 0],[[1], [2], [3, 4, 5, 6]],[(2, 5), (1, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, 0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1})
-
-        sage: all(clutch(**B.split()).is_isomorphic(B) for B in X.bics)
-        True
+        sage: assert clutch(**X.bics[1].split()).is_isomorphic(X.bics[1])
+        sage: assert all(clutch(**B.split()).is_isomorphic(B) for B in X.bics)
 
         The same works for 3-level graphs and doublesplit:
 
@@ -296,12 +293,12 @@ def clutch(X, top, bottom, clutch_dict, emb_dict_top, emb_dict_bot, adddata=Fals
     # the points of clutch_dict:
     if middle is None:
         assert len(clutch_edges) == 2
-        newedges += zip(*clutch_edges)
+        newedges += list(zip(*clutch_edges))
     else:
         assert len(clutch_edges_tm) == 2
         assert len(clutch_edges_tb) == 2
         assert len(clutch_edges_mb) == 2
-        newedges += zip(*clutch_edges_tm) + zip(*clutch_edges_tb) + zip(*clutch_edges_mb)
+        newedges += list(zip(*clutch_edges_tm)) + list(zip(*clutch_edges_tb)) + list(zip(*clutch_edges_mb))
 
     LG = admcycles.diffstrata.levelgraph.LevelGraph(
         newgenera, newlegs, newedges, newpoleorders, newlevels
@@ -510,16 +507,6 @@ class GenDegenerationGraph(SageObject):
         
         EXAMPLES ::
 
-            sage: from admcycles.diffstrata import *
-            sage: X=GeneralisedStratum([Signature((4,))])
-            sage: X.DG.middle_to_bic(((7,2),0))
-            {0: 4}
-            sage: X.DG.middle_to_bic(((7,2),1))
-            {0: 4, 1: 6, 2: 4}
-            sage: len(X.lookup((7,4,2)))
-            2
-            sage: len(X.lookup((7,6,2)))
-            1
         """
         if enh_profile not in self._middle_to_bic:
             p, i = enh_profile
@@ -631,12 +618,6 @@ class GenDegenerationGraph(SageObject):
         
         EXAMPLES ::
 
-            sage: from admcycles.diffstrata import *
-            sage: X=GeneralisedStratum([Signature((4,))])
-            sage: X.DG.middle_to_bic(((7,2),1))
-            {0: 4, 1: 6, 2: 4}
-            sage: X.DG.middle_to_bic_inv(((7,2),1))
-            {4: [0, 2], 6: [1]}
         """
         if enh_profile not in self._middle_to_bic_inv:
             self._middle_to_bic_inv[enh_profile] = {}
