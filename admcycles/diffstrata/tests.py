@@ -65,8 +65,21 @@ def gengenustwotests():
 
         sage: from admcycles.diffstrata import *
         sage: X=GeneralisedStratum([Signature((2,))])
-        sage: (X.xi^X.dim()).evaluate(quiet=True)
-        -1/640
+        sage: assert (X.xi^X.dim()).evaluate(quiet=True) == -1/640
+        sage: ct=[i for i, B in enumerate(X.bics) if len(B.LG.edges) == 1]
+        sage: ct_index = ct[0]  # compact type graph
+        sage: ct_taut = X.taut_from_graph((ct_index,))
+        sage: assert (X.c2_E*ct_taut).evaluate(quiet=True) == 1/48
+        sage: banana_index = 1 - ct_index  # only 2 BICs!
+        sage: banana_taut = X.taut_from_graph((banana_index,))
+        sage: assert (X.c2_E*banana_taut).evaluate(quiet=True) == 1/24
+        sage: assert (X.c1_E*banana_taut**2).evaluate(quiet=True) == -1/16
+        sage: assert (X.c1_E*banana_taut*ct_taut).evaluate(quiet=True) == 1/24
+        sage: assert (X.c1_E*ct_taut**2).evaluate(quiet=True) == -1/48
+        sage: assert (ct_taut**3).evaluate(quiet=True) == 1/96
+        sage: assert (banana_taut**3).evaluate(quiet=True) == 1/48
+        sage: assert (ct_taut*banana_taut**2).evaluate(quiet=True) == 0
+        sage: assert (ct_taut*ct_taut*banana_taut).evaluate(quiet=True) == -1/48
 
         sage: X=GeneralisedStratum([Signature((1,1))])
         sage: at1 = X.taut_from_graph((1,))
@@ -94,11 +107,13 @@ def genusthreetests():
         sage: from admcycles.diffstrata import *
         sage: X=GeneralisedStratum([Signature((4,))])
 
-        sage: td0=X.taut_from_graph((0,))
-        sage: td7=X.taut_from_graph((7,))
+        sage: v_banana = [i for i, B in enumerate(X.bics) if B.LG.genera == [1,1,0]]
+        sage: v_banana_taut=X.taut_from_graph((v_banana[0],))
+        sage: g1_banana = [i for i, B in enumerate(X.bics) if B.LG.genera == [1,1]]
+        sage: g1_banana_taut=X.taut_from_graph((g1_banana[0],))
 
-        sage: assert td7^2*td0 == td7*td0*td7
-        sage: assert td0^2*td7 == td0*td7*td0
+        sage: assert g1_banana_taut**2*v_banana_taut == g1_banana_taut*v_banana_taut*g1_banana_taut
+        sage: assert v_banana_taut**2*g1_banana_taut == v_banana_taut*g1_banana_taut*v_banana_taut
 
         sage: (X.xi_with_leg(quiet=True)^X.dim()).evaluate(quiet=True)  # long time  # optional - local
         305/580608

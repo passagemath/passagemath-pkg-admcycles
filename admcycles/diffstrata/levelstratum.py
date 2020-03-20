@@ -780,7 +780,6 @@ class GeneralisedStratum(SageObject):
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((4,))])
-            sage: assert set(X.common_degenerations(((5,),0),((6,),0))[0][0]) == set([5,6])
 
             To retrieve the actual EmbeddedLevelGraphs, we must use lookup_graph.  (Because of BIC renumbering between different SAGE versions we can't provide any concrete examples :/)
 
