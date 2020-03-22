@@ -920,7 +920,9 @@ class StableGraph(SageObject):
 
     def genera(self, i=None, copy=True):
         """
-        Return the number of legs of the stable graph.
+        Return the list of genera of the stable graph.
+
+        If an integer argument is given, return the genus at this vertex.
 
         EXAMPLES::
 
