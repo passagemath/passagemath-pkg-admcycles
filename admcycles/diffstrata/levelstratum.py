@@ -2853,7 +2853,23 @@ class GeneralisedStratum(SageObject):
                 inner.append(summand)
             PB.append(sum(inner))
         return sum(PB)
+
+    def charToPol(self, ch):
+        C = ch.list_by_degree()
+        # throw out factorials:
+        p = [factorial(k)*c for k, c in enumerate(C)]
+        # calculate recursively using Newton's identity:
+        E = [self.ONE]
+        for k in range(1, self.dim() + 1):
+            ek = 0
+            for i in range(1, k+1):
+                ek += (-1)**(i-1) * E[k-i]*p[i]
+            E.append(QQ(1)/QQ(k) * ek)
+        return E
     
+    def top_chern_class(self):
+        return self.charToPol(self.P_B*self.exp_L())[-1]
+
     def ch_E(self):
         N = self.dim() + 1
         # probably this already kill us:
@@ -3037,7 +3053,6 @@ class GeneralisedStratum(SageObject):
             if L.is_possibly_f_contracted():
                 curve_list.append(ep)
         return curve_list
-
 
 #################################################################
 #################################################################
@@ -4624,3 +4639,9 @@ class ELGTautClass (SageObject):
             if AG.degree == d:
                 new_psis.append((c, AG))
         return ELGTautClass(self._X, new_psis, reduce=False)
+    
+    def list_by_degree(self):
+        deg_psi_list = [[] for _ in range(self._X.dim() + 1)]
+        for c, AG in self.psi_list:
+            deg_psi_list[AG.degree].append((c, AG))
+        return [ELGTautClass(self._X, piece, reduce=False) for piece in deg_psi_list]
