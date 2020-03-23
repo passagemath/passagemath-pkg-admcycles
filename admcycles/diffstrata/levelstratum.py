@@ -2323,7 +2323,7 @@ class GeneralisedStratum(SageObject):
             return 1
         return sum([_status(i) * QQ(1)/QQ(factorial(i)) * (T**i) for i in range(N+1)])
     
-    def td_contrib(self,l,T):
+    def td_contrib(self,l,T,amb=None):
         """
         (Formal) td contribution, i.e. (1-exp(-l*T))/T.
         
@@ -2335,7 +2335,17 @@ class GeneralisedStratum(SageObject):
             ELGTautClass: Tautological class on self.
         """
         N = self.dim()
-        return sum([QQ(-l)**k/QQ(factorial(k+1)) * T**k for k in range(N+1)])
+        if amb is None:
+            amb = ((), 0)
+            ONE = self.ONE
+        else:
+            ONE = self.taut_from_graph(*amb)
+        def _pow(T, k):
+            prod = ONE
+            for _ in range(k):
+                prod = self.intersection(prod, T, amb)
+            return prod
+        return sum([QQ(-l)**k/QQ(factorial(k+1)) * _pow(T,k) for k in range(N+1)])
     
     @property
     def xi(self):
@@ -2830,16 +2840,16 @@ class GeneralisedStratum(SageObject):
                 for i in range(L):
                     ll = lcm(self.bics[p[i]].LG.prongs.values())
                     squish = self.squish(enh_profile, i)  
-                    td_NB = ll * self.td_contrib(ll, self.cnb(enh_profile, enh_profile, squish))
-                    const = td_NB.degree(0)
-                    td_NB += (-1) * const
-                    prod_list.append(td_NB + const*self.taut_from_graph(*enh_profile))
+                    td_NB = ll * self.td_contrib(ll, self.cnb(enh_profile, enh_profile, squish), enh_profile)
+                    prod_list.append(td_NB)
                 if prod_list:
                     prod = prod_list[0]
                     for f in prod_list[1:]:
                         # multiply with ambient Gamma (=enh_profile)!
                         prod = self.intersection(prod, f, enh_profile)
-                    summand *= prod
+                    const = prod.degree(0)
+                    prod += (-1) * const
+                    summand *= (prod + const*self.taut_from_graph(*enh_profile))
                 inner.append(summand)
             PB.append(sum(inner))
         return sum(PB)
