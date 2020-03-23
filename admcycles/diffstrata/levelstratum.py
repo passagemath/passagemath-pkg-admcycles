@@ -2303,7 +2303,18 @@ class GeneralisedStratum(SageObject):
         """
         return self.additive_generator((tuple(profile),index)).as_taut()
 
-    def exp(self,T,quiet=False):
+    def pow(self, T, k, amb=None):
+        if amb is None:
+            amb = ((), 0)
+            ONE = self.ONE
+        else:
+            ONE = self.taut_from_graph(*amb)
+        prod = ONE
+        for _ in range(k):
+            prod = self.intersection(prod, T, amb)
+        return prod
+
+    def exp(self,T,amb=None,quiet=False):
         """
         (Formal) exp of a Tautological Class.
         
@@ -2314,6 +2325,8 @@ class GeneralisedStratum(SageObject):
             ELGTautClass: Tautological Class on X.
         """
         N = self.dim()
+        if amb is None:
+            amb = ((), 0)
         if not quiet:
             print("Calculating exp of %s..." % T)
         def _status(i):
@@ -2321,7 +2334,7 @@ class GeneralisedStratum(SageObject):
             if not quiet:
                 print("Calculating power %r..." % i)
             return 1
-        return sum([_status(i) * QQ(1)/QQ(factorial(i)) * (T**i) for i in range(N+1)])
+        return sum([_status(i) * QQ(1)/QQ(factorial(i)) * self.pow(T,i,amb) for i in range(N+1)])
     
     def td_contrib(self,l,T,amb=None):
         """
@@ -2337,15 +2350,7 @@ class GeneralisedStratum(SageObject):
         N = self.dim()
         if amb is None:
             amb = ((), 0)
-            ONE = self.ONE
-        else:
-            ONE = self.taut_from_graph(*amb)
-        def _pow(T, k):
-            prod = ONE
-            for _ in range(k):
-                prod = self.intersection(prod, T, amb)
-            return prod
-        return sum([QQ(-l)**k/QQ(factorial(k+1)) * _pow(T,k) for k in range(N+1)])
+        return sum([QQ(-l)**k/QQ(factorial(k+1)) * self.pow(T,k,amb) for k in range(N+1)])
     
     @property
     def xi(self):
@@ -2867,22 +2872,52 @@ class GeneralisedStratum(SageObject):
             E.append(QQ(1)/QQ(k) * ek)
         return E
     
-    def top_chern_class(self):
-        return self.charToPol(self.P_B*self.exp_L())[-1]
+    def top_chern_class(self, inside=True, prod=True):
+        return self.charToPol(self.ch_E(inside=inside, prod=prod))[-1]
 
-    def ch_E(self):
-        N = self.dim() + 1
-        # probably this already kill us:
-        # evaluate first?
-        result = N * self.exp(self.xi)
-        prod = self.ONE
-        for B in self.bics:
-            l = lcm(p for p in B.LG.prongs.values())
-            prod *= self.exp(l*B)
-        result *= prod
-        # recursive part:
-        # TODO
-        return result
+    def ch_E(self, inside=True, prod=True):
+        # Prop. 9.2
+        N = QQ(self.dim() + 1)
+        ch = [N*self.exp_xi() + (-1)*self.ONE]
+        for L in range(1,N):
+            inner = []
+            for enh_profile in self.enhanced_profiles_of_length(L):
+                p, _ = enh_profile
+                B = self.bics[p[0]]
+                Ntop = B.top.dim() + 1
+                if not inside:
+                    summand = (-1)**L * (Ntop*self.exp_xi() + (-1)*self.ONE)
+                else:
+                    summand = (-1)**L * (Ntop*self.exp(self.xi_at_level(0, enh_profile), enh_profile) + (-1)*self.ONE)
+                prod_list = []
+                for i in range(L):
+                    ll = lcm(self.bics[p[i]].LG.prongs.values())
+                    squish = self.squish(enh_profile, i)  
+                    td_NB = ll * self.td_contrib(-ll, self.cnb(enh_profile, enh_profile, squish), enh_profile)
+                    prod_list.append(td_NB)
+                if prod_list:
+                    prod = prod_list[0]
+                    for f in prod_list[1:]:
+                        # multiply with ambient Gamma (=enh_profile)!
+                        prod = self.intersection(prod, f, enh_profile)
+                    if prod:
+                        for l in range(len(p) + 1):
+                            prod = self.intersection(prod,\
+                                        self.exp(self.calL(enh_profile, l), enh_profile),\
+                                    enh_profile)
+                    else:
+                        prod = self.intersection(prod,\
+                                        self.exp(
+                                            sum(self.calL(enh_profile, l) for l in range(len(p)+1)),\
+                                         enh_profile),
+                                        enh_profile)
+                    # multiply constant term with Gamma (for i_*)
+                    const = prod.degree(0)
+                    prod += (-1) * const
+                    summand *= (prod + const*self.taut_from_graph(*enh_profile))
+                inner.append(summand)
+            ch.append(sum(inner))
+        return sum(ch)
 
     def res_stratum_class(self,cond,debug=False):
         """
