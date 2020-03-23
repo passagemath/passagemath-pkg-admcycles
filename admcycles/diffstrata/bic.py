@@ -20,8 +20,8 @@ from admcycles.diffstrata.sig import Signature
 
 def SageGraph(gr):
     # converts stgraph gr in Sage graph
-    legdic={i:vnum for vnum in range(len(gr.legs)) for i in gr.legs[vnum]}
-    return Graph([(legdic[a], legdic[b]) for (a,b) in gr.edges],loops=True, multiedges=True)
+    legdic={i:vnum for vnum in range(len(gr.legs(copy=False))) for i in gr.legs(vnum,copy=False)}
+    return Graph([(legdic[a], legdic[b]) for (a,b) in gr.edges(copy=False)],loops=True, multiedges=True)
 
 def bics(g,orders):
     n=len(orders)
@@ -51,19 +51,19 @@ def bics_on_bipgr(gr,vertup,vertdown,orderdict):
         return dict(itertools.chain.from_iterable(dct.items() for dct in dicts))
 
     
-    numvert=len(gr.genera)
+    numvert=len(gr.genera(copy=False))
     halfedges=gr.halfedges()
-    halfedgeinvers={e0:e1 for (e0,e1) in gr.edges}
-    halfedgeinvers.update({e1:e0 for (e0,e1) in gr.edges})
+    halfedgeinvers={e0:e1 for (e0,e1) in gr.edges(copy=False)}
+    halfedgeinvers.update({e1:e0 for (e0,e1) in gr.edges(copy=False)})
     
     levels=[0 for i in range(numvert)]
     for i in vertdown:
         levels[i]=-1
     
-    helist=[[l for l in ll if l in halfedges] for ll in gr.legs] #list of half-edges of each vertex
+    helist=[[l for l in ll if l in halfedges] for ll in gr.legs(copy=False)] #list of half-edges of each vertex
     degs=[] # list (with len numvert) of orders that need to be provided by pole orders of half-edges (not legs)
     for v in range(numvert):
-        degs.append(2*gr.genera[v]-2-sum([orderdict[l] for l in gr.list_markings(v)]))
+        degs.append(2*gr.genera(v)-2-sum([orderdict[l] for l in gr.list_markings(v)]))
         # if degs<0:
         #     return []
     
@@ -82,7 +82,7 @@ def bics_on_bipgr(gr,vertup,vertdown,orderdict):
     for parts in itertools.product(*weightparts):
         #print parts
         poleorders=dicunion(orderdict,*parts)
-        CandGraph=admcycles.diffstrata.levelgraph.LevelGraph(gr.genera,gr.legs,gr.edges,poleorders,levels,quiet=True)
+        CandGraph=admcycles.diffstrata.levelgraph.LevelGraph(gr.genera(copy=False),gr.legs(copy=False),gr.edges(copy=False),poleorders,levels,quiet=True)
         if CandGraph.is_legal(True) and CandGraph.checkadmissible(True):
             result.append(CandGraph)
     return result
@@ -485,7 +485,7 @@ def test_bic_algs(sig_list=None):
     EXAMPLES ::
 
         sage: from admcycles.diffstrata import *
-        sage: test_bic_algs()  # long time (85 seconds)  # skip until fixed ... # doctest: +SKIP
+        sage: test_bic_algs()  # long time (45 seconds)  # skip, not really needed + long # doctest: +SKIP
         (1, 1): ([], [])
         (1, 1, 0, 0, -2): ([], [])
         (2, 0, -2): ([], [])
@@ -493,7 +493,7 @@ def test_bic_algs(sig_list=None):
         (1, -2, 2, 1): ([], [])
         (2, 2): ([], [])
 
-        sage: test_bic_algs([(0,0),(2,1,1)])  # long time (131 seconds)  # doctest: +SKIP
+        sage: test_bic_algs([(0,0),(2,1,1)])  # long time (50 seconds)  # doctest: +SKIP
         (0, 0): ([], [])
         (2, 1, 1): ([], [])
 
