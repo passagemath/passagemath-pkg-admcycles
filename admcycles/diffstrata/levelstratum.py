@@ -2826,11 +2826,20 @@ class GeneralisedStratum(SageObject):
                 B = self.bics[p[0]]
                 Ntop = B.top.dim() + 1
                 summand = (-1)**L * (Ntop*self.exp_xi() + (-1)*self.ONE)
+                prod_list = []
                 for i in range(L):
                     ll = lcm(self.bics[p[i]].LG.prongs.values())
-                    squish = self.squish(enh_profile, i)
-                    NB = ll*self.cnb(enh_profile,squish)
-                    summand *= ll*self.td_contrib(1,NB)
+                    squish = self.squish(enh_profile, i)  
+                    td_NB = ll * self.td_contrib(ll, self.cnb(enh_profile, enh_profile, squish))
+                    const = td_NB.degree(0)
+                    td_NB += (-1) * const
+                    prod_list.append(td_NB + const*self.taut_from_graph(*enh_profile))
+                if prod_list:
+                    prod = prod_list[0]
+                    for f in prod_list[1:]:
+                        # multiply with ambient Gamma (=enh_profile)!
+                        prod = self.intersection(prod, f, enh_profile)
+                    summand *= prod
                 inner.append(summand)
             PB.append(sum(inner))
         return sum(PB)
@@ -4598,3 +4607,10 @@ class ELGTautClass (SageObject):
             ELGTautClass: coefficient * AdditiveGenerator at position i of self.
         """
         return ELGTautClass(self._X,[self._psi_list[i]],reduce=False)
+
+    def degree(self, d):
+        new_psis = []
+        for c, AG in self.psi_list:
+            if AG.degree == d:
+                new_psis.append((c, AG))
+        return ELGTautClass(self._X, new_psis, reduce=False)
