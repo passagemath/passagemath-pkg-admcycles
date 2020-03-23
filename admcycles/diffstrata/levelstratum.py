@@ -1424,6 +1424,24 @@ class GeneralisedStratum(SageObject):
                 # This is raised if there is no undegeneration inside the expected profile...
                 return False
 
+    @cached_method
+    def squish(self, enh_profile, l):
+        p, i = enh_profile
+        if len(p) == 1:
+            if l != 0:
+                raise RuntimeError("BIC can only be squished at level 0!" % (enh_profile, l))
+            return ((), 0)
+        new_p = list(p)
+        new_p.pop(l)
+        new_p = tuple(new_p)
+        enhancements = []
+        for j in range(len(self.lookup(new_p))):
+            if self.is_degeneration(enh_profile, (new_p,j)):
+                enhancements.append(j)
+        if len(enhancements) != 1:
+            raise RuntimeError("Cannot squish %r at level %r! No unique graph found in %r!" % (enh_profile, l, new_p))
+        return (new_p, enhancements[0])
+
     ### Partial order
     ## The lookup graph gives a partial order on the BICs (the 3-level graph (i,j)
     ## implies i > j).
@@ -2784,6 +2802,38 @@ class GeneralisedStratum(SageObject):
             ch2E.append(factor * self.taut_from_graph(*ep))
         return sum(ch2E)
 
+    @cached_method
+    def exp_xi(self):
+        return self.exp(self.xi)
+    
+    @cached_method
+    def exp_L(self):
+        s = []
+        for i, B in enumerate(self.bics):
+            ll = lcm(self.bics[i].LG.prongs.values())
+            s.append(ll*self.taut_from_graph((i,)))
+        return self.exp(sum(s))
+
+    @property
+    def P_B(self):
+        # Prop. 9.2
+        N = QQ(self.dim() + 1)
+        PB = [N*self.exp_xi() + (-1)*self.ONE]
+        for L in range(1,N):
+            inner = []
+            for enh_profile in self.enhanced_profiles_of_length(L):
+                p, _ = enh_profile
+                B = self.bics[p[0]]
+                Ntop = B.top.dim() + 1
+                summand = (-1)**L * (Ntop*self.exp_xi() + (-1)*self.ONE)
+                for i in range(L):
+                    ll = lcm(self.bics[p[i]].LG.prongs.values())
+                    squish = self.squish(enh_profile, i)
+                    NB = ll*self.cnb(enh_profile,squish)
+                    summand *= ll*self.td_contrib(1,NB)
+                inner.append(summand)
+            PB.append(sum(inner))
+        return sum(PB)
     
     def ch_E(self):
         N = self.dim() + 1
