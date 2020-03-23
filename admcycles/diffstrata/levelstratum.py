@@ -2874,6 +2874,9 @@ class GeneralisedStratum(SageObject):
     
     def top_chern_class(self, inside=True, prod=True):
         return self.charToPol(self.ch_E(inside=inside, prod=prod))[-1]
+    
+    def top_chern_alt(self):
+        return self.charToPol(self.P_B*self.exp_L())[-1]
 
     def ch_E(self, inside=True, prod=True):
         # Prop. 9.2
@@ -2888,7 +2891,7 @@ class GeneralisedStratum(SageObject):
                 if not inside:
                     summand = (-1)**L * (Ntop*self.exp_xi() + (-1)*self.ONE)
                 else:
-                    summand = (-1)**L * (Ntop*self.exp(self.xi_at_level(0, enh_profile), enh_profile) + (-1)*self.ONE)
+                    summand = (-1)**L * (Ntop*self.exp(self.xi_at_level(0, enh_profile), enh_profile) + (-1)*self.taut_from_graph(*enh_profile))
                 prod_list = []
                 for i in range(L):
                     ll = lcm(self.bics[p[i]].LG.prongs.values())
@@ -2911,10 +2914,15 @@ class GeneralisedStratum(SageObject):
                                             sum(self.calL(enh_profile, l) for l in range(len(p)+1)),\
                                          enh_profile),
                                         enh_profile)
+                    if inside:
+                        prod = self.intersection(prod, summand, enh_profile)
                     # multiply constant term with Gamma (for i_*)
                     const = prod.degree(0)
                     prod += (-1) * const
-                    summand *= (prod + const*self.taut_from_graph(*enh_profile))
+                    if inside:
+                        summand = prod
+                    else:
+                        summand *= (prod + const*self.taut_from_graph(*enh_profile))
                 inner.append(summand)
             ch.append(sum(inner))
         return sum(ch)
