@@ -979,7 +979,7 @@ class GeneralisedStratum(SageObject):
                     # # ways_of_gluing = QQ(len(self.explicit_leg_maps(ep,glued_enh_profile)))
                     # # ways_of_gluing /= QQ(len(glued_AG._G.automorphisms))
                     # lc = lcm(self.bics[new_bic].LG.prongs.values())
-                    coeff = QQ(sf*lcm(B.LG.prongs.values()))/QQ(ll)
+                    coeff = QQ(sf*B.ell)/QQ(ll)
                     summand += -coeff * self.gen_pullback(glued_AG,min_com,ep,ec)
                 if summand == 0:
                     # product is zero!
@@ -2413,7 +2413,7 @@ class GeneralisedStratum(SageObject):
             return prod
         def _m(b):
             B = self.bics[b]
-            return lcm(B.LG.prong(e) for e in B.LG.edges)
+            return B.ell
         add_gens = [self.additive_generator([(b,),0]) for b in bot_bic_list]
         self._xi = xi + sum([_m(bot_bic_list[i])*AG.as_taut() \
                                 for i, AG in enumerate(add_gens)])
@@ -2726,7 +2726,7 @@ class GeneralisedStratum(SageObject):
         for i, B in enumerate(L.bics):
             BAG = L.additive_generator(((i,),0))
             sf, glued_AG = self.glue_AG_at_level(BAG, enh_profile, l)
-            coeff = QQ(sf*lcm(B.LG.prongs.values()))
+            coeff = QQ(sf*B.ell)
             result.append(coeff * glued_AG.as_taut())
         if not result:
             return self.ZERO
@@ -2747,7 +2747,7 @@ class GeneralisedStratum(SageObject):
         c1E = [N*self.xi]
         for i, B in enumerate(self.bics):
             Ntop = B.top.dim() + 1
-            l = lcm([k for k in B.LG.prongs.values()])
+            l = B.ell
             c1E.append(((N-Ntop)*l)*self.taut_from_graph((i,)))
         return sum(c1E)
     
@@ -2776,7 +2776,7 @@ class GeneralisedStratum(SageObject):
             Nbot = B.bot.dim() + 1
             xitop = self.xi_at_level(0, ((i,),0))
             xibot = self.xi_at_level(1, ((i,),0))
-            l = QQ(lcm([k for k in B.LG.prongs.values()]))
+            l = QQ(B.ell)
             c2E.append(l/2 * ((N*(N-1) - Ntop*(Ntop-1))*xitop +
                               ((N-Ntop)**2 + Ntop - N)*xibot))
         for ep in self.enhanced_profiles_of_length(2):
@@ -2785,8 +2785,8 @@ class GeneralisedStratum(SageObject):
             delta1 = self.bics[p[1]]
             Nd0 = delta0.top.dim() + 1
             Nd1 = delta1.top.dim() + 1
-            ld0 = QQ(lcm([k for k in delta0.LG.prongs.values()]))
-            ld1 = QQ(lcm([k for k in delta1.LG.prongs.values()]))
+            ld0 = QQ(delta0.ell)
+            ld1 = QQ(delta1.ell)
             # factor = QQ(1)/QQ(2) * ld0 * ld1 * (N*(N-Nd1-2*Nd0-1) + Nd1*(1-Nd1+2*Nd0))
             # factor = QQ(1)/QQ(2) *  ld0 * ld1 * (N*(N-2*Nd0)-Nd1*(Nd1-2*Nd0)-N-Nd1+4)
             factor = QQ(1)/QQ(2) * ld0 * ld1 * (N*(N-2*Nd0)-Nd1*(Nd1-2*Nd0)-N+Nd1)
@@ -2802,7 +2802,7 @@ class GeneralisedStratum(SageObject):
             Nbot = B.bot.dim() + 1
             xitop = self.xi_at_level(0, ((i,),0))
             xibot = self.xi_at_level(1, ((i,),0))
-            l = QQ(lcm([k for k in B.LG.prongs.values()]))
+            l = QQ(B.ell)
             ch2E.append(l/2 * ((N - Ntop)*(xitop + xibot)))
         for ep in self.enhanced_profiles_of_length(2):
             p, _ = ep
@@ -2810,8 +2810,8 @@ class GeneralisedStratum(SageObject):
             delta1 = self.bics[p[1]]
             Nd0 = delta0.top.dim() + 1
             Nd1 = delta1.top.dim() + 1
-            ld0 = QQ(lcm([k for k in delta0.LG.prongs.values()]))
-            ld1 = QQ(lcm([k for k in delta1.LG.prongs.values()]))
+            ld0 = QQ(delta0.ell)
+            ld1 = QQ(delta1.ell)
             # factor = QQ(1)/QQ(2) * ld0 * ld1 * (N + Nd1 - 4)
             factor = QQ(1)/QQ(2) * ld0 * ld1 * (N - Nd1)
             ch2E.append(factor * self.taut_from_graph(*ep))
@@ -2825,7 +2825,7 @@ class GeneralisedStratum(SageObject):
     def exp_L(self):
         s = []
         for i, B in enumerate(self.bics):
-            ll = lcm(self.bics[i].LG.prongs.values())
+            ll = self.bics[i].ell
             s.append(ll*self.taut_from_graph((i,)))
         return self.exp(sum(s))
 
@@ -2843,7 +2843,7 @@ class GeneralisedStratum(SageObject):
                 summand = (-1)**L * (Ntop*self.exp_xi() + (-1)*self.ONE)
                 prod_list = []
                 for i in range(L):
-                    ll = lcm(self.bics[p[i]].LG.prongs.values())
+                    ll = self.bics[p[i]].ell
                     squish = self.squish(enh_profile, i)  
                     td_NB = ll * self.td_contrib(ll, self.cnb(enh_profile, enh_profile, squish), enh_profile)
                     prod_list.append(td_NB)
@@ -2894,7 +2894,7 @@ class GeneralisedStratum(SageObject):
                     summand = (-1)**L * (Ntop*self.exp(self.xi_at_level(0, enh_profile), enh_profile) + (-1)*self.taut_from_graph(*enh_profile))
                 prod_list = []
                 for i in range(L):
-                    ll = lcm(self.bics[p[i]].LG.prongs.values())
+                    ll = self.bics[p[i]].ell
                     squish = self.squish(enh_profile, i)  
                     td_NB = ll * self.td_contrib(-ll, self.cnb(enh_profile, enh_profile, squish), enh_profile)
                     prod_list.append(td_NB)
@@ -2963,7 +2963,7 @@ class GeneralisedStratum(SageObject):
                     if debug:
                         print("Discarding (because of top).")
                     continue
-            l = lcm(prong for prong in B.LG.prongs.values())
+            l = B.ell
             if debug:
                 print("Appending with coefficient -%r" % l)
             bic_list.append((l,i))
@@ -3237,6 +3237,7 @@ class EmbeddedLevelGraph(object):
         self._emb_bot = None
         self._automorphisms = None
         self._level = {}
+        self._ell = None
         self.codim = self.LG.codim()
         self.number_of_levels = len(set(self.dlevels.keys()))
 
@@ -3305,6 +3306,14 @@ class EmbeddedLevelGraph(object):
     @cached_method
     def is_bic(self):
         return self.LG.is_bic()
+
+    @property
+    def ell(self):
+        if self._ell is None:
+            if not self.is_bic():
+                raise RuntimeError("ell only defined for BICs!")
+            self._ell = lcm(self.LG.prongs.values())
+        return self._ell
 
     @property
     def top(self):
@@ -3824,7 +3833,7 @@ class EmbeddedLevelGraph(object):
         except AttributeError:
             (e,g) = self.LG.twist_group(with_degree=True)
             if self.is_bic():
-                assert g == lcm(self.LG.prongs.values()),\
+                assert g == self.ell,\
                     "Twist index and lcm do not agree in BIC %s" % self
             self._deg_stack_factor = QQ(1)/QQ(e*g*len(self.automorphisms))
             return self._deg_stack_factor
