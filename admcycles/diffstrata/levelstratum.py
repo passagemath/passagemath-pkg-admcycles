@@ -2335,7 +2335,7 @@ class GeneralisedStratum(SageObject):
             ELGTautClass: Tautological class on self.
         """
         N = self.dim()
-        return sum([QQ(-l)**(k+1)/QQ(factorial(k+1)) * T**k for k in range(N+1)])
+        return sum([QQ(-l)**k/QQ(factorial(k+1)) * T**k for k in range(N+1)])
     
     @property
     def xi(self):
