@@ -52,22 +52,22 @@ def graph_sum(g,n,decgraphs=None,globalfact=None, vertterm=None,legterm=None,edg
       if termsout = 'fine', return tuple of terms, one for each pair (gamma,dec) and each distribution 
       of cohomological degrees to vertices and half-edges
     """
-    if maxdeg == None:
-        if deg == None:
+    if maxdeg is None:
+        if deg is None:
             maxdeg = 3*g-3+n
         else:
             maxdeg = deg    
-    if decgraphs == None:
+    if decgraphs is None:
         decgraphs = [(gr,None) for ednum in range(3*g-3+n+1) for gr in list_strata(g,n,ednum)]
-    if globalfact == None:
+    if globalfact is None:
         globalfact = lambda a,b : 1
-    if vertterm == None:
+    if vertterm is None:
         def vertterm(gv,nv,maxdeg, **kwargs):
             return fundclass(gv,nv)
-    if legterm == None:
+    if legterm is None:
         def legterm(gv,nv,i,maxdeg, **kwargs):
             return fundclass(gv,nv)    
-    if edgeterm == None:
+    if edgeterm is None:
         def edgeterm(maxdeg,**kwargs):
             S=PowerSeriesRing(QQ,'x0,x1',default_prec=maxdeg+1)
             return S.one()
@@ -100,7 +100,7 @@ def graph_sum(g,n,decgraphs=None,globalfact=None, vertterm=None,legterm=None,edg
         varx = {h0 : varlist[h0,h1][0] for h0,h1 in gamma.edges}
         varx.update({h1 : varlist[h0,h1][1] for h0,h1 in gamma.edges})
         
-        if deg == None:
+        if deg is None:
             rdlis = range(restdeg+1) # terms of all degrees up to restdeg must be computed
         else:
             rdlis = [deg - len(gamma.edges)]    
@@ -195,7 +195,7 @@ def removedups(li, comp=None,inplace=True):
         l=li
     else:
         l=deepcopy(li) # could be done more efficiently
-    if comp == None:
+    if comp is None:
         comp = lambda a,b : a == b
     n = len(l)
     currn = len(l)
@@ -230,7 +230,7 @@ def DR11_eterm(maxdeg,**kwargs): # smarter: edterm(maxdeg=None,gamma=None,dec=No
 
 # Final conjectural graph sum expressing DR_g(1,-1)
 def DR11_sum(g,deg=None,**kwds):
-    if deg == None:
+    if deg is None:
         deg = g
     return graph_sum(g,2,decgraphs=DR11_graphs(g,maxdeg=deg),globalfact=divbyaut,vertterm=DR11_vterm,edgeterm=DR11_eterm,deg=deg,**kwds)                  
     
@@ -277,12 +277,6 @@ def DR11_eterm_new(maxdeg,**kwargs): # smarter: edterm(maxdeg=None,gamma=None,de
 
 # Final conjectural graph sum expressing DR_g(1,-1)
 def DR11_sum_new(g,deg=None,**kwds):
-    if deg == None:
+    if deg is None:
         deg = g
     return graph_sum(g,2,decgraphs=DR11_decgraphs(g,maxdeg=deg),globalfact=divbyaut_new,vertterm=DR11_vterm_new,edgeterm=DR11_eterm_new,deg=deg,**kwds)
-
-
-
-
-
-         

@@ -1,15 +1,15 @@
 r"""
 Double ramification cycle
 """
-
 from __future__ import absolute_import, print_function
+
+import itertools
+
 from six.moves import range
+
 from admcycles.admcycles import Tautv_to_tautclass, Tautvb_to_tautclass, Tautvecttobasis, tautgens, psiclass, tautclass
 from admcycles.stable_graph import StableGraph
 import admcycles.DR as DR
-
-import itertools
-from copy import deepcopy
 
 from sage.combinat.subset import Subsets
 from sage.arith.all import factorial
@@ -46,7 +46,7 @@ def DR_cycle_old(g, Avector, d=None, k=None, tautout=True, basis=False):
     """
     if d is None:
         d = g
-    n = len(Avector)    
+    n = len(Avector)
     if k is None:
         k = floor(sum(Avector)/(2*g-2+n))
     if sum(Avector) != k*(2*g-2+n):
@@ -59,13 +59,11 @@ def DR_cycle_old(g, Avector, d=None, k=None, tautout=True, basis=False):
         v2 = Tautvecttobasis(v1, g, n, d)
         if tautout:
             return Tautvb_to_tautclass(v2, g, n, d)
-        else:
-            return v2
+        return v2
     else:
         if tautout:
             return Tautv_to_tautclass(v1, g, n, d)
-        else:
-            return v1
+        return v1
 
 
 ############
@@ -129,21 +127,21 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False)
       sage: v = DR_cycle(2, (3,), d=4, rpoly=true).evaluate()
       sage: v  # Conjecture by Longting Wu predicts that r^1-term vanishes
       -1/1728*r^6 + 1/576*r^5 + 37/34560*r^4 - 13/6912*r^3 - 1/1152*r^2
-      
+
     We can create a polynomial ring and use an Avector with entries in this ring.
     The result is a tautological class with polynomial coefficients::
-      
+
       sage: R.<a1,a2>=PolynomialRing(QQ,2)
       sage: Q=DR_cycle(1,(a1,a2,-a1-a2))
       sage: Q
       Graph :      [1] [[1, 2, 3]] []
-      Polynomial : 1/2*a1^2*psi_1^1 
+      Polynomial : 1/2*a1^2*psi_1^1
       <BLANKLINE>
       Graph :      [1] [[1, 2, 3]] []
-      Polynomial : 1/2*a2^2*psi_2^1 
+      Polynomial : 1/2*a2^2*psi_2^1
       <BLANKLINE>
       Graph :      [1] [[1, 2, 3]] []
-      Polynomial : (1/2*a1^2 + a1*a2 + 1/2*a2^2)*psi_3^1 
+      Polynomial : (1/2*a1^2 + a1*a2 + 1/2*a2^2)*psi_3^1
       <BLANKLINE>
       Graph :      [0, 1] [[2, 3, 5], [1, 6]] [(5, 6)]
       Polynomial : (-1/2*a1^2)*
@@ -156,7 +154,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False)
       <BLANKLINE>
       Graph :      [0] [[5, 6, 1, 2, 3]] [(5, 6)]
       Polynomial : (-1/24)*
-      
+
 
     TESTS::
 
@@ -186,19 +184,18 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False)
     if d is None:
         d = g
     n = len(Avector)
-    
-    if any(isinstance(ai,MPolynomial) for ai in Avector):
+
+    if any(isinstance(ai, MPolynomial) for ai in Avector):
         # compute DRpoly and substitute the ai in there
         pol, gens = DRpoly(g, d, n, tautout=tautout, basis=basis, gensout=True)
-        subsdict={gens[i] : Avector[i] for i in range(n)}
-        
+        subsdict = {gens[i]: Avector[i] for i in range(n)}
+
         if tautout:
             pol.coeff_subs(subsdict)
             pol.simplify()
             return pol
-        else:
-            return pol.apply_map(lambda x: x.subs(subsdict))
-    
+        return pol.apply_map(lambda x: x.subs(subsdict))
+
     if k is None:
         k = floor(sum(Avector)/(2*g-2+n))
     if sum(Avector) != k*(2*g-2+n):
@@ -212,13 +209,11 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False)
         v1 = Tautvecttobasis(v, g, n, d)
         if tautout:
             return Tautvb_to_tautclass(v1, g, n, d)
-        else:
-            return v1
+        return v1
     else:
         if tautout:
             return Tautv_to_tautclass(v, g, n, d)
-        else:
-            return v
+        return v
 
 
 def interpolate(A, B):
@@ -251,22 +246,23 @@ def DR_coeff_setup(G, g, n, d, Avector, k):
     kappa, psi = G.poly.monom[0]
     exp_list = []
     scalar_factor = QQ((1, G.automorphism_number()))
-    given_weights = [-k*(2*gv - 2 + len(gamma.legs[i])) for i,gv in enumerate(gamma.genera)]
+    given_weights = [-k * (2 * gv - 2 + len(gamma._legs[i]))
+                     for i, gv in enumerate(gamma._genera)]
 
     # contributions to scalar_factor from kappa-classes
-    for v in range(len(gamma.genera)):
+    for v in range(gamma.num_verts()):
         if len(kappa[v]) == 1: # some kappa_1^e at this vertex
             scalar_factor *= (-k**2)**(kappa[v][0]) / factorial(kappa[v][0])
 
     # contributions to scalar_factor and given_weights from markings
-    for i in range(1, n+1):
+    for i in range(1, n + 1):
         v = gamma.vertex(i)
-        psipow = psi.get(i,0) # if i in dictionary, have psi_i^(psi[i]), otherwise have psi_i^0
-        given_weights[v] += Avector[i-1]
-        scalar_factor *= (Avector[i-1])**(2*psipow) / factorial(psipow)
+        psipow = psi.get(i, 0) # if i in dictionary, have psi_i^(psi[i]), otherwise have psi_i^0
+        given_weights[v] += Avector[i - 1]
+        scalar_factor *= (Avector[i - 1])**(2 * psipow) / factorial(psipow)
 
     # contributions to scalar_factor and explist from edges
-    for (lu, lv) in gamma.edges:
+    for (lu, lv) in gamma._edges:
         psipowu = psi.get(lu, 0)
         psipowv = psi.get(lv, 0)
         exp_list.append(psipowu + psipowv + 1)
@@ -277,15 +273,15 @@ def DR_coeff_setup(G, g, n, d, Avector, k):
 
 def DR_coeff_new(G, g, n, d, Avector, k, rpoly):
     gamma = G.gamma # underlying stable graph of decstratum G
-    kappa, psi = G.poly.monom[0]
+    kappa, _ = G.poly.monom[0]
     # kappa is a list of lenght = # vertices, of entries like [3,0,2] meaning that at this vertex there is a kappa_1^3 * kappa_3^2
-    # psi is a dictionary and psi[3]=4 means there is a decoration psi^4 at marking/half-edge 3
+    # _ = psi is a dictionary and psi[3]=4 means there is a decoration psi^4 at marking/half-edge 3
 
     if any(len(kalist) > 1 for kalist in kappa):
         return 0  # vertices can only carry powers of kappa_1, no higher kappas allowed
 
     m0 = ceil(sum([abs(i) for i in Avector]) / ZZ(2)) + g*abs(k) # value from which on the Pixton-sum below will be polynomial in m
-    h0 = len(gamma.edges) - len(gamma.genera) + 1 # first Betti number of the graph Gamma
+    h0 = gamma.num_edges() - gamma.num_verts() + 1 # first Betti number of the graph Gamma
     exp_list, given_weights, scalar_factor = DR_coeff_setup(G, g, n, d, Avector, k)
 
     deg = 2 * sum(exp_list)  # degree of polynomial in m
@@ -300,8 +296,7 @@ def DR_coeff_new(G, g, n, d, Avector, k, rpoly):
     # mpoly = interpolate(mrange, mvalues)
     if rpoly:
         return mpoly * scalar_factor
-    else:
-        return mpoly.subs(r=0) * scalar_factor
+    return mpoly.subs(r=0) * scalar_factor
 
 
 def mpoly_special(exp_list, h0, u, Vbasis, start, degr):
@@ -343,9 +338,9 @@ def mpoly_affine_sum(P, u, Vbasis, start, degr):
     for m in mrange:
         total = 0
         for coeff in itertools.product(*[list(range(m)) for i in range(rank)]):
-            v = u+sum([coeff[i]*Vbasis[i] for i in range(rank)])
+            v = u + sum([coeff[i] * Vbasis[i] for i in range(rank)])
             v = [vi % m for vi in v]
-            total += P(m,*v)
+            total += P(m, *v)
         mvalues.append(total)
 
     return interpolate(mrange, mvalues)
@@ -384,16 +379,17 @@ def multivariate_interpolate(f, d, n, gridwidth=1, R=None, generator=None):
         (z0^2 + z1, 2*z0*z1)
     """
     if R is None:
-        R = PolynomialRing(QQ,'z',n)
+        R = PolynomialRing(QQ, 'z', n)
     if generator is None:
         generator = R.gens()
 
     if n == 0: # return constant
-        return R.one()*f()
+        return R.one() * f()
 
-    points = itertools.product(*[[j for j in range(d+1)] for i in range(n)])
+    cube = [list(range(d + 1))] * n
+    points = itertools.product(*cube)
     # shift cube containing evaluation points in negative direction to reduce abs value of evaluation points
-    shift = floor((d+1)/QQ(2))*gridwidth
+    shift = floor((d + 1) / QQ(2)) * gridwidth
     result = 0
 
     for p in points:
@@ -404,7 +400,7 @@ def multivariate_interpolate(f, d, n, gridwidth=1, R=None, generator=None):
         #fex=f
         #lagrex=lagr
         #pvalex=pval
-        value = lagr.subs({generator[i]:pval[i] for i in range(n)})
+        value = lagr.subs({generator[i]: pval[i] for i in range(n)})
         if n == 1: # avoid problems with multiplication of polynomial with vector
             mult = lagr/value
             result += vector((e*mult for e in f(*pval)))
@@ -480,7 +476,7 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
         #return vector(DR_compute(g,d,n,Avector, k))
 
     if ring is None:
-        ring = PolynomialRing(QQ, ['a%s'%i for i in range(1, n+1)])
+        ring = PolynomialRing(QQ, ['a%s' % i for i in range(1, n + 1)])
     if gens is None:
         gens = ring.gens()[0:n]
 
@@ -496,13 +492,18 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
             ans = Tautvb_to_tautclass(interp, g, n, d)
     if gensout:
         return (ans, gens)
-    else:
-        return ans
+    return ans
 
 
 def degree_filter(polyvec, d):
     r"""Takes a vector of polynomials in several variables and returns a vector containing the (total)
     degree d part of these polynomials.
+
+    INPUT:
+
+    - vector of polynomials
+
+    - integer degree
 
     EXAMPLES::
 
@@ -512,19 +513,20 @@ def degree_filter(polyvec, d):
         sage: degree_filter(v, 2)
         (2*x*y + y^2, x*y)
     """
-    resultvec = deepcopy(polyvec)
-    for i in range(len(polyvec)):
+    resultvec = []
+    for pi in polyvec:
         s = 0
-        for (c,m) in polyvec[i]:
+        for c, m in pi:
             if m.degree() == d:
-                s += c*m
-        resultvec[i] = s
-    return resultvec
+                s += c * m
+        resultvec.append(s)
+    return vector(resultvec)
 
 
 def Hain_divisor(g, A):
     r"""
     Returns a divisor class D extending the pullback of the theta-divisor under the Abel-Jacobi map (on compact type) given by partition A of zero.
+
     Note: D^g/g! agrees with the Double-Ramification cycle in compact type.
 
     EXAMPLES::
@@ -544,18 +546,21 @@ def Hain_divisor(g, A):
         # takes genus l and subset I of markings 1,...,n and returns generalized boundary divisor Delta_{l,I}
         I = set(I)
         if l == 0 and len(I) == 1:
-            return -psiclass(list(I)[0],g,n)
+            return -psiclass(list(I)[0], g, n)
         if l == g and len(I) == n-1:
             i_set = set(range(1, n+1)) - I
-            return -psiclass(list(i_set)[0],g,n)
+            return -psiclass(list(i_set)[0], g, n)
         if (l == 0 and len(I) == 0) or (l == g and len(I) == n):
             return tautclass([])
 
         Icomp = set(range(1, n+1)) - I
-        gra = StableGraph([l,g-l], [list(I) + [n+1], list(Icomp) + [n+2]], [(n+1, n+2)])
+        gra = StableGraph([l, g-l], [list(I) + [n+1], list(Icomp) + [n+2]],
+                          [(n+1, n+2)])
         return QQ((1, gra.automorphism_number())) * gra.to_tautclass()
 
-    result= QQ((-1, 4)) * sum([sum([(sum([A[i-1] for i in I])**2) * delt(l,g,n,I) for I in Subsets(list(range(1, n+1)))]) for l in range(0, g+1)])
+    result = sum([sum([(sum([A[i - 1] for i in I])**2) * delt(l, g, n, I)
+                       for I in Subsets(list(range(1, n + 1)))])
+                  for l in range(g + 1)])
     # note index i-1 since I subset {1,...,n} but array indices subset {0,...,n-1}
 
-    return result
+    return QQ((-1, 4)) * result

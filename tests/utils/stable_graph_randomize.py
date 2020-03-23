@@ -23,9 +23,9 @@ def randomize_genera(G, max_gen, repeat):
     - ``max_gen`` - an upper bound on the genus (must be > 0)
     - ``repeat`` - number
     """
-    n = len(G.genera)
-    legs = G.legs
-    edges = G.edges
+    n = G.num_verts()
+    legs = G.legs()
+    edges = G.edges()
 
     for _ in range(repeat):
         yield StableGraph([randrange(0, max_gen) for _ in range(n)], legs, edges)
@@ -45,10 +45,10 @@ def randomly_multiply_edges(G, max_mult, repeat):
         return
 
     leg_to_vertex = {l: G.vertex(l) for l in G.leglist()}
-    genera = G.genera
-    orig_legs = G.legs
-    orig_edges = G.edges
-    orig_leg = G.maxleg + 1
+    genera = G.genera()
+    orig_legs = G.legs()
+    orig_edges = G.edges()
+    orig_leg = G._maxleg + 1
 
     for _ in range(repeat):
         legs = [l[:] for l in orig_legs]
@@ -77,17 +77,17 @@ def randomly_add_loops(G, p, repeat):
     - ``p`` - probability to add a loop
     - ``repeat`` - length of the iterator
     """
-    genera = G.genera
-    orig_legs = G.legs
-    orig_edges = G.edges
-    orig_leg = G.maxleg + 1
+    genera = G.genera()
+    orig_legs = G.legs()
+    orig_edges = G.edges()
+    orig_leg = G._maxleg + 1
 
     for _ in range(repeat):
         legs = [l[:] for l in orig_legs]
         edges = orig_edges[:]
         leg = orig_leg
 
-        for v in range(len(genera)):
+        for v in range(G.num_verts()):
             if random() < p:
                 legs[v].append(leg)
                 legs[v].append(leg + 1)
