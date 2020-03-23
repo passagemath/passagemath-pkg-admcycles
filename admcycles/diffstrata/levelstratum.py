@@ -2878,7 +2878,7 @@ class GeneralisedStratum(SageObject):
     def ch_E(self, inside=True, prod=True):
         # Prop. 9.2
         N = QQ(self.dim() + 1)
-        ch = [N*self.exp_xi() + (-1)*self.ONE]
+        ch = [(N*self.exp_xi() + (-1)*self.ONE)*self.exp_L()]
         for L in range(1,N):
             inner = []
             for enh_profile in self.enhanced_profiles_of_length(L):
