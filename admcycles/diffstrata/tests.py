@@ -51,9 +51,9 @@ def meromorphic_tests():
         sage: td4 = X.taut_from_graph((4,))
         sage: td5 = X.taut_from_graph((5,))
         sage: td8 = X.taut_from_graph((8,))
-        sage: assert td0^2*td1 == td0*td1*td0
-        sage: assert td0^2*td5 == td0*td5*td0
-        sage: assert td0^2*td8 == td0*td8*td0
+        sage: assert X.ZERO == td0^2*td1 + (-1)*td0*td1*td0
+        sage: assert X.ZERO == td0^2*td5 + (-1)*td0*td5*td0
+        sage: assert X.ZERO == td0^2*td8 + (-1)*td0*td8*td0
         sage: assert (td8^3*td4).evaluate(quiet=True) == (td8^2*td4*td8).evaluate(quiet=True) == (td8*td4*td8^2).evaluate(quiet=True)
 
     """
@@ -84,11 +84,11 @@ def gengenustwotests():
         sage: X=GeneralisedStratum([Signature((1,1))])
         sage: at1 = X.taut_from_graph((1,))
         sage: at2 = X.taut_from_graph((2,))
-        sage: at1^2*at2 == at1*at2*at1
+        sage: X.ZERO == at1^2*at2 + (-1)*at1*at2*at1
         True
-        sage: (at1+at2)^3*at2 == at1^3*at2 + 3*at1^2*at2*at2  + 3*at1*at2^2*at2 + at2^3*at2
+        sage: X.ZERO == (-1)*(at1+at2)^3*at2 + at1^3*at2 + 3*at1^2*at2*at2  + 3*at1*at2^2*at2 + at2^3*at2
         True
-        sage: (at1+at2)^4 == at1^4 + 4*at1^3*at2 + 6*at1^2*at2^2 + 4*at1^1*at2^3 + at2^4
+        sage: X.ZERO == (-1)*(at1+at2)^4 + at1^4 + 4*at1^3*at2 + 6*at1^2*at2^2 + 4*at1^1*at2^3 + at2^4
         True
         sage: (X.xi^X.dim()).evaluate(quiet=True)
         0
