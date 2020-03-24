@@ -2883,16 +2883,33 @@ class GeneralisedStratum(SageObject):
             E.append(QQ(1)/QQ(k) * ek)
         return E
     
-    def top_chern_class(self, inside=True, prod=True):
-        return self.charToPol(self.ch_E(inside=inside, prod=prod))[-1]
+    def top_chern_class(self, inside=True, prod=True, top=False):
+        return self.charToPol(self.ch_E(inside=inside, prod=prod, top=top))[-1]
     
     def top_chern_alt(self):
         return self.charToPol(self.P_B*self.exp_L())[-1]
 
-    def ch_E(self, inside=True, prod=True):
+    def exp_xi_exp_L(self, top=False):
+        BICs = []
+        for i, B in enumerate(self.bics):
+            BICs.append((B.ell, self.additive_generator(((i,),0))))
+        L = ELGTautClass(self, BICs, reduce=False)
+        if top:
+            exp_xi_L = sum(B.ell*self.exp(self.xi_at_level(0,((i,),0))) for i, B in enumerate(self.bics))
+            last = exp_xi_L
+            for k in range(2, self.dim() + 1):
+                last =  QQ(1)/QQ(k) * L * last
+                if last == self.ZERO:
+                    break
+                exp_xi_L += last
+            return self.ONE + exp_xi_L
+        return self.exp(self.xi + L)
+
+    def ch_E(self, inside=True, prod=True, top=False):
         # Prop. 9.2
         N = QQ(self.dim() + 1)
-        ch = [(N*self.exp_xi() + (-1)*self.ONE)*self.exp_L()]
+        # ch = [(N*self.exp_xi() + (-1)*self.ONE)*self.exp_L()]
+        ch = [N*self.exp_xi_exp_L(top) + (-1) * self.exp_L()]
         for L in range(1,N):
             inner = []
             for enh_profile in self.enhanced_profiles_of_length(L):
@@ -4434,6 +4451,14 @@ class AdditiveGenerator (SageObject):
 
     @cached_method
     def exp(self, c, amb=None):
+        # graded pieces are already reduced:
+        new_taut_list = []
+        for T in self.exp_list(c, amb):
+            new_taut_list.extend(T.psi_list)
+        return ELGTautClass(self._X, new_taut_list, reduce=False)
+
+    @cached_method
+    def exp_list(self, c, amb=None):
         c = QQ(c)
         if amb is None:
             ONE = self._X.ONE
@@ -4449,7 +4474,7 @@ class AdditiveGenerator (SageObject):
             coeff *= c/k
             f = self.pow(k, amb)
             e.append(coeff * f)
-        return sum(e)
+        return e
 
     def pull_back(self,deg_enh_profile):
         """
@@ -4632,7 +4657,7 @@ class ELGTautClass (SageObject):
         except AttributeError:
             # attempt scalar multiplication:
             new_psis = [(coeff * other, psi) for coeff, psi in self._psi_list]
-            return ELGTautClass(self._X,new_psis)
+            return ELGTautClass(self._X,new_psis,reduce=False)
         if not self._X == other._X:
             return NotImplemented
         else:
