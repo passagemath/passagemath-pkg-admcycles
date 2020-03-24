@@ -28,7 +28,7 @@ def test_calL(sig):
     X = GeneralisedStratum([Signature(sig)])
     for i, B in enumerate(X.bics):
         ll = lcm(B.LG.prongs.values())
-        assert (-1)*X.calL(((i,),0),0) == ll*X.cnb(((i,),0),((i,),0)) + X.gen_pullback_taut(X.xi_at_level(0,((i,),0)),((i,),0),((i,),0)) + (-1)*X.gen_pullback_taut(X.xi_at_level(1,((i,),0)),((i,),0),((i,),0))
+        assert X.calL(((i,),0),0) + ll*X.cnb(((i,),0),((i,),0)) + X.gen_pullback_taut(X.xi_at_level(0,((i,),0)),((i,),0),((i,),0)) + (-1)*X.gen_pullback_taut(X.xi_at_level(1,((i,),0)),((i,),0),((i,),0)) == X.ZERO
 
 def meromorphic_tests():
     """
@@ -112,8 +112,8 @@ def genusthreetests():
         sage: g1_banana = [i for i, B in enumerate(X.bics) if B.LG.genera == [1,1]]
         sage: g1_banana_taut=X.taut_from_graph((g1_banana[0],))
 
-        sage: assert g1_banana_taut**2*v_banana_taut == g1_banana_taut*v_banana_taut*g1_banana_taut
-        sage: assert v_banana_taut**2*g1_banana_taut == v_banana_taut*g1_banana_taut*v_banana_taut
+        sage: assert g1_banana_taut**2*v_banana_taut + (-1)*g1_banana_taut*v_banana_taut*g1_banana_taut == X.ZERO
+        sage: assert v_banana_taut**2*g1_banana_taut + (-1)*v_banana_taut*g1_banana_taut*v_banana_taut == X.ZERO
 
         sage: (X.xi_with_leg(quiet=True)^X.dim()).evaluate(quiet=True)  # long time  # optional - local
         305/580608
