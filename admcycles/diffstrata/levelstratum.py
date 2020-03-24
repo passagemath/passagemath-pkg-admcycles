@@ -2345,13 +2345,13 @@ class GeneralisedStratum(SageObject):
                 return 1
             return sum([_status(i) * QQ(1)/QQ(factorial(i)) * self.pow(T,i,amb) for i in range(N+1)])
         # Calculate instead product of exp(AG):
-        prod = self.taut_from_graph(*amb)
+        e = self.taut_from_graph(*amb)
         for c, AG in T.psi_list:
             f = AG.exp(c, amb)
             if f == 0 or f == self.ZERO:
                 return self.ZERO
-            prod = self.intersection(prod, f, amb)
-        return prod
+            e = self.intersection(e, f, amb)
+        return e
     
     def td_contrib(self,l,T,amb=None):
         """
@@ -2390,6 +2390,7 @@ class GeneralisedStratum(SageObject):
             self._xi = self.xi_with_leg(quiet=True)
             return self._xi
 
+    @cached_method
     def xi_with_leg(self,leg=None,quiet=True,with_leg=False):
         """
         xi class according to Adrien (with optionally a choice of leg)
@@ -2421,22 +2422,12 @@ class GeneralisedStratum(SageObject):
         # find internal leg number on smooth graph correspoding to l:
         G = self.lookup_graph(tuple())
         internal_leg = G.dmp_inv[l]  # leg number on graph
-        xi = -(k+1) * self.psi(internal_leg)
-        def _prod_prongs(b):
-            B = self.bics[b]
-            prod = 1
-            for e in B.LG.edges:
-                prod *= B.LG.prong(e)
-            return prod
-        def _m(b):
-            B = self.bics[b]
-            return B.ell
+        xi = (k+1) * self.psi(internal_leg)
         add_gens = [self.additive_generator([(b,),0]) for b in bot_bic_list]
-        self._xi = xi + sum([_m(bot_bic_list[i])*AG.as_taut() \
+        self._xi = xi + ELGTautClass(self, [(-self.bics[bot_bic_list[i]].ell, AG) \
                                 for i, AG in enumerate(add_gens)])
         # self._xi = xi + sum([QQ(1)/QQ(AG.stack_factor)*AG.as_taut() \
         #                         for i, AG in enumerate(add_gens)])
-        self._xi = -1 * self._xi  # Adrien's different sign convention...
         if with_leg:
             return (self._xi,l)
         else:
@@ -2514,6 +2505,7 @@ class GeneralisedStratum(SageObject):
                 bot_list.append(i)
         return bot_list
 
+    @cached_method
     def xi_at_level(self,l,enh_profile,leg=None,quiet=True):
         """
         Pullback of xi on level l to enh_profile.
@@ -2575,6 +2567,7 @@ class GeneralisedStratum(SageObject):
         stack_factor = 1
         return stack_factor * ELGTautClass(self,taut_list)
 
+    @cached_method
     def glue_AG_at_level(self,AG,enh_profile,l):
         # TODO: Check if longer profiles work + psis!
         #
