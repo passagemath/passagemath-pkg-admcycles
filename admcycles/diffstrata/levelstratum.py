@@ -2,6 +2,7 @@ from __future__ import absolute_import
 from __future__ import print_function
 
 import itertools
+from collections import Counter
 
 # pylint does not know sage
 from sage.structure.sage_object import SageObject # pylint: disable=import-error
@@ -4565,7 +4566,8 @@ class ELGTautClass (SageObject):
         # # flying around anyway...
         # self._psi_list = [(c, AG) for c, AG in psi_list if AG.dim_check()]
         # This list is the actual object we want
-        self._list = [(QQ(coeff), psi._hash) for coeff, psi in psi_list]
+        # NOT NEEDED ANYMORE SINCE AGs are hashable...
+        # self._list = [(QQ(coeff), psi._hash) for coeff, psi in psi_list]
         self._X = X
         if reduce:
             self.reduce()
@@ -4596,7 +4598,7 @@ class ELGTautClass (SageObject):
     
     def __eq__(self,other):
         try:
-            return self._list == other._list
+            return self._psi_list == other._psi_list
         except AttributeError:
             return False
     
@@ -4655,22 +4657,10 @@ class ELGTautClass (SageObject):
 
     def reduce(self,isom=False):
         # we use the hash of the AdditiveGenerators to group:
-        hash_dict = {}
-        for c, _hash in self._list:
-            if _hash in hash_dict:
-                hash_dict[_hash] += c
-            else:
-                hash_dict[_hash] = c
-        reduced_list = [(c, h) for h, c in hash_dict.items() if c != 0]
-        # sort first by graph, then by index of enhanced profile, then by psi classes:
-        reduced_list = sorted(sorted(sorted(reduced_list, key=lambda h: h[1][0]), key=lambda h: h[1][2]), key=lambda h: h[1][1])
-        self._psi_list = []
-        self._list = []
-        for c, h in reduced_list:
-            AG = self._X.additive_generator_from_hash(h)
-            if AG.dim_check():
-                self._psi_list.append((c, AG))
-                self._list.append((c, h))
+        hash_dict = Counter()
+        for c, AG in self._psi_list:
+            hash_dict[AG] += c
+        self._psi_list = [(c, AG) for AG, c in hash_dict.items() if c != 0 and AG.dim_check()]
 
     # To evaluate, we go through the AdditiveGenerators and
     # take the (weighted) sum of the AdditiveGenerators.
