@@ -841,51 +841,10 @@ class GeneralisedStratum(SageObject):
         # unpack tautological classes:
         for s_coeff, s_add_gen in s_taut_class.psi_list:
             for o_coeff, o_add_gen in o_taut_class.psi_list:
-                s_enh_profile = s_add_gen.enh_profile
-                o_enh_profile = o_add_gen.enh_profile
-                new_coeff = s_coeff * o_coeff
-                if not self.is_degeneration(s_enh_profile,amb_enh_profile):
-                    raise RuntimeError("%r is not a degeneration of %r" % (s_enh_profile,amb_enh_profile))
-                if not self.is_degeneration(o_enh_profile,amb_enh_profile):
-                    raise RuntimeError("%r is not a degeneration of %r" % (o_enh_profile,amb_enh_profile))
-                # TODO: Check degrees!
-                # Degree check: 
-                # * the degree of the product is the sum of the degreees
-                # * the product is supported on a set of codim >= max(codim(s),codim(o))
-                # => if the sum of the degrees is > (dim(self) - max(codim(s),codim(o)))
-                #   the product will be 0 in any case
-                # NOTE: degree = codim + psi-degree
-                deg_sum = s_add_gen.psi_degree + o_add_gen.psi_degree
-                if deg_sum > self.dim() - max(len(s_enh_profile[0]),len(o_enh_profile[0])):
+                prod = self.intersection_AG(s_add_gen, o_add_gen, amb_enh_profile, cnb_ec=cnb_ec)
+                if prod == 0 or prod == self.ZERO:
                     continue
-                degenerations = self.common_degenerations(s_enh_profile,o_enh_profile)
-                if not degenerations:
-                    continue
-                NB = self.cnb(s_enh_profile,o_enh_profile,amb_enh_profile,cnb_ec)
-                if NB == 1:
-                    # the pullback of an additive generator is a taut class
-                    # where all classes live on the same graph and all coefficients
-                    # are 1:  HAHA, NOT ANY MORE!!! That's why we have to record them now ;)
-                    prod = [(_cs * _co, s_pb * o_pb)
-                                for L in degenerations
-                                    for _cs, s_pb in s_add_gen.pull_back(L).psi_list
-                                    for _co, o_pb in o_add_gen.pull_back(L).psi_list]
-                    return_list.append(ELGTautClass(self,[(new_coeff*c, AG) for c, AG in prod]))
-                elif NB == 0 or NB == self.ZERO:
-                    continue
-                else:
-                    summands = [self.intersection(
-                                    self.intersection(
-                                            s_add_gen.pull_back(L),
-                                            o_add_gen.pull_back(L),
-                                            L,cnb_ec),
-                                    sum(
-                                        [c*self.gen_pullback(AG,L,self.minimal_common_undegeneration(s_enh_profile,o_enh_profile),cnb_ec)
-                                            for c, AG in NB.psi_list]
-                                    ),
-                                    L,cnb_ec)
-                                                for L in degenerations]
-                    return_list.append(sum([new_coeff * tcls for tcls in summands]))
+                return_list.append(s_coeff*o_coeff * prod)
         return_value = sum(return_list)
         if return_value == 0:
             return self.ZERO
@@ -894,6 +853,53 @@ class GeneralisedStratum(SageObject):
                 "Product of equidimensional classes is not equidimensional! %s * %s = %s"\
                     % (s_taut_class, o_taut_class, return_value)
         return return_value
+
+    @cached_method
+    def intersection_AG(self, s_add_gen, o_add_gen, amb_enh_profile, cnb_ec=None):
+        s_enh_profile = s_add_gen.enh_profile
+        o_enh_profile = o_add_gen.enh_profile
+        if not self.is_degeneration(s_enh_profile,amb_enh_profile):
+            raise RuntimeError("%r is not a degeneration of %r" % (s_enh_profile,amb_enh_profile))
+        if not self.is_degeneration(o_enh_profile,amb_enh_profile):
+            raise RuntimeError("%r is not a degeneration of %r" % (o_enh_profile,amb_enh_profile))
+        # TODO: Check degrees!
+        # Degree check: 
+        # * the degree of the product is the sum of the degreees
+        # * the product is supported on a set of codim >= max(codim(s),codim(o))
+        # => if the sum of the degrees is > (dim(self) - max(codim(s),codim(o)))
+        #   the product will be 0 in any case
+        # NOTE: degree = codim + psi-degree
+        deg_sum = s_add_gen.psi_degree + o_add_gen.psi_degree
+        if deg_sum > self.dim() - max(len(s_enh_profile[0]),len(o_enh_profile[0])):
+            return self.ZERO
+        degenerations = self.common_degenerations(s_enh_profile,o_enh_profile)
+        if not degenerations:
+            return self.ZERO
+        NB = self.cnb(s_enh_profile,o_enh_profile,amb_enh_profile,cnb_ec)
+        if NB == 1:
+            # the pullback of an additive generator is a taut class
+            # where all classes live on the same graph and all coefficients
+            # are 1:  HAHA, NOT ANY MORE!!! That's why we have to record them now ;)
+            prod = [(_cs * _co, s_pb * o_pb)
+                        for L in degenerations
+                            for _cs, s_pb in s_add_gen.pull_back(L).psi_list
+                            for _co, o_pb in o_add_gen.pull_back(L).psi_list]
+            return ELGTautClass(self,[(c, AG) for c, AG in prod])
+        elif NB == 0 or NB == self.ZERO:
+            return NB
+        else:
+            summands = [self.intersection(
+                            self.intersection(
+                                    s_add_gen.pull_back(L),
+                                    o_add_gen.pull_back(L),
+                                    L,cnb_ec),
+                            sum(
+                                [c*self.gen_pullback(AG,L,self.minimal_common_undegeneration(s_enh_profile,o_enh_profile),cnb_ec)
+                                    for c, AG in NB.psi_list]
+                            ),
+                            L,cnb_ec)
+                                        for L in degenerations]
+            return sum([tcls for tcls in summands])
 
     # This is an element of CH^s(ambient) where s is the cardinality of the intersection of profiles
     # or equivalently in CH^(c+s)(B) where c is the codimension of ambient.
@@ -2172,6 +2178,7 @@ class GeneralisedStratum(SageObject):
                             if k in d['middle'].leg_dict}
         return d, L_to_m, d['middle']
 
+    @cached_method
     def enhanced_profiles_of_length(self,l):
         """
         A little helper for generating all enhanced profiles in self of a given length.
@@ -2287,6 +2294,7 @@ class GeneralisedStratum(SageObject):
         psi = self.additive_generator([tuple(),0],{leg:1})
         return psi.as_taut()
 
+    @cached_method
     def taut_from_graph(self,profile,index=0):
         """
         Tautological class from the graph with enhanced profile (profile, index).
@@ -2314,7 +2322,7 @@ class GeneralisedStratum(SageObject):
             prod = self.intersection(prod, T, amb)
         return prod
 
-    def exp(self,T,amb=None,quiet=False):
+    def exp(self,T,amb=None,quiet=False,prod=True):
         """
         (Formal) exp of a Tautological Class.
         
@@ -2327,14 +2335,23 @@ class GeneralisedStratum(SageObject):
         N = self.dim()
         if amb is None:
             amb = ((), 0)
-        if not quiet:
-            print("Calculating exp of %s..." % T)
-        def _status(i):
-            # primitive, but whatever
+        if not prod:
             if not quiet:
-                print("Calculating power %r..." % i)
-            return 1
-        return sum([_status(i) * QQ(1)/QQ(factorial(i)) * self.pow(T,i,amb) for i in range(N+1)])
+                print("Calculating exp of %s..." % T)
+            def _status(i):
+                # primitive, but whatever
+                if not quiet:
+                    print("Calculating power %r..." % i)
+                return 1
+            return sum([_status(i) * QQ(1)/QQ(factorial(i)) * self.pow(T,i,amb) for i in range(N+1)])
+        # Calculate instead product of exp(AG):
+        prod = self.taut_from_graph(*amb)
+        for c, AG in T.psi_list:
+            f = AG.exp(c, amb)
+            if f == 0 or f == self.ZERO:
+                return self.ZERO
+            prod = self.intersection(prod, f, amb)
+        return prod
     
     def td_contrib(self,l,T,amb=None):
         """
@@ -4310,6 +4327,7 @@ class AdditiveGenerator (SageObject):
         """
         return self._inv_level_dict
 
+    @cached_method
     def degree_on_level(self,level):
         """
         Total degree of psi classes on level.
@@ -4343,6 +4361,7 @@ class AdditiveGenerator (SageObject):
         """
         return self._G.level(level_number)
 
+    @cached_method
     def level_dim(self,level_number):
         """
         Dimension of level level_number.
@@ -4384,12 +4403,14 @@ class AdditiveGenerator (SageObject):
             self._stack_factor = stack_factor
             return self._stack_factor
 
+    @cached_method
     def as_taut(self):
         """
         Helper method, returns [(1,self)] as default input to ELGTautClass.
         """
         return ELGTautClass(self._X,[(1,self)])
     
+    @cached_method
     def is_in_ambient(self,ambient_enh_profile):
         """
         Check if ambient_enh_profile is an ambient graph, i.e. self is a degeneration
@@ -4405,6 +4426,36 @@ class AdditiveGenerator (SageObject):
 
         """
         return self._X.is_degeneration(self._enh_profile,ambient_enh_profile)
+
+    @cached_method
+    def pow(self, n, amb=None):
+        if amb is None:
+            ONE = self._X.ONE
+            amb = ((),0)
+        else:
+            ONE = self._X.taut_from_graph(*amb)
+        if n == 0:
+            return ONE
+        return self._X.intersection(self.as_taut(), self.pow(n-1, amb), amb)
+
+    @cached_method
+    def exp(self, c, amb=None):
+        c = QQ(c)
+        if amb is None:
+            ONE = self._X.ONE
+            amb = ((),0)
+        else:
+            ONE = self._X.taut_from_graph(*amb)
+        e = [ONE]
+        f = ONE
+        coeff = QQ(1)
+        k = QQ(0)
+        while f != self._X.ZERO:
+            k += 1
+            coeff *= c/k
+            f = self.pow(k, amb)
+            e.append(coeff * f)
+        return sum(e)
 
     def pull_back(self,deg_enh_profile):
         """
@@ -4602,6 +4653,7 @@ class ELGTautClass (SageObject):
             prod = self * prod
         return prod
 
+    @cached_method
     def is_equidimensional(self):
         if self.psi_list:
             first_deg = self.psi_list[0][1].degree
@@ -4685,6 +4737,7 @@ class ELGTautClass (SageObject):
         """
         return ELGTautClass(self._X,[self._psi_list[i]],reduce=False)
 
+    @cached_method
     def degree(self, d):
         new_psis = []
         for c, AG in self.psi_list:
@@ -4692,6 +4745,7 @@ class ELGTautClass (SageObject):
                 new_psis.append((c, AG))
         return ELGTautClass(self._X, new_psis, reduce=False)
     
+    @cached_method
     def list_by_degree(self):
         deg_psi_list = [[] for _ in range(self._X.dim() + 1)]
         for c, AG in self.psi_list:
