@@ -2898,27 +2898,28 @@ class GeneralisedStratum(SageObject):
     def top_chern_alt(self):
         return self.charToPol(self.P_B*self.exp_L())[-1]
 
-    def exp_xi_exp_L(self, top=False):
+    def first_term(self, top=False):
+        N = QQ(self.dim() + 1)
         BICs = []
         for i, B in enumerate(self.bics):
             BICs.append((B.ell, self.additive_generator(((i,),0))))
         L = ELGTautClass(self, BICs, reduce=False)
         if top:
-            exp_xi_L = self.ELGsum(B.ell*self.exp(self.xi_at_level(0,((i,),0))) for i, B in enumerate(self.bics))
+            exp_xi_L = self.ELGsum(N*B.ell*self.exp(self.xi_at_level(0,((i,),0)), ((i,),0)) for i, B in enumerate(self.bics))
             last = exp_xi_L
-            for k in range(2, self.dim() + 1):
-                last =  QQ(1)/QQ(k) * L * last
+            for k in range(2, N-1):
+                last = QQ(1)/QQ(k) * L * last
                 if last == self.ZERO:
                     break
-                exp_xi_L += last
-            return self.ONE + exp_xi_L
-        return self.exp(self.xi + L)
+                exp_xi_L._psi_list.extend(last.psi_list)
+            return N*self.exp_xi() + exp_xi_L + QQ(1)/QQ(factorial(N-2))*self.pow(L,N-1)
+        return N * self.exp(self.xi + L) + (-1) * self.exp_L()
 
     def ch_E(self, inside=True, prod=True, top=False):
         # Prop. 9.2
         N = QQ(self.dim() + 1)
         # ch = [(N*self.exp_xi() + (-1)*self.ONE)*self.exp_L()]
-        ch = [N*self.exp_xi_exp_L(top) + (-1) * self.exp_L()]
+        ch = [self.first_term(top)]
         for L in range(1,N):
             inner = []
             for enh_profile in self.enhanced_profiles_of_length(L):
