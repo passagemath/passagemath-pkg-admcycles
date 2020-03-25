@@ -41,7 +41,7 @@ def graph_sum(g,n,decgraphs=None,globalfact=None, vertterm=None,legterm=None,edg
       
     - ``legterm`` -- function; legterm(gv,nv,i,maxdeg, **kwargs) similar to vertterm, except input is 
       gv,nv,i,maxdeg where i is number of marking on Mbar_{gv,nv} associated to leg
-      gamma, dec given as keyworded arguments
+      gamma, dec and origleg (number of leg in outer graph) given as keyworded arguments
       
     - ``edgeterm`` -- function; edgeterm(maxdeg,**kwargs) takes keyworded arguments gamma,dec,e,maxdeg
       it gives a generating series s in x0,x1 such that the insertion at edge
@@ -76,51 +76,51 @@ def graph_sum(g,n,decgraphs=None,globalfact=None, vertterm=None,legterm=None,edg
     termlist = []
     
     for (gamma,dec) in decgraphs:
-        restdeg = maxdeg - len(gamma.edges)
+        restdeg = maxdeg - len(gamma.edges())
         if restdeg < 0:
             continue
         
         gammadectermlist=[]
         
         numvert = gamma.numvert()
-        gnvect=[(gamma.genera[i],len(gamma.legs[i])) for i in range(numvert)]
+        gnvect=[(gamma.genera(i),len(gamma.legs(i))) for i in range(numvert)]
         dimvect=[3*g-3+n for (g,n) in gnvect]
         halfedges = gamma.halfedges()
         markings = gamma.list_markings()
-        vertdic = {l:v for v in range(numvert) for l in gamma.legs[v]}
-        indexdic = {l:j+1 for v in range(numvert) for j,l in enumerate(gamma.legs[v])}
+        vertdic = {l:v for v in range(numvert) for l in gamma.legs(v)}
+        indexdic = {l:j+1 for v in range(numvert) for j,l in enumerate(gamma.legs(v))}
         # ex_dimvect=[dimvect[vertdic[l]] for l in halfedges]  # list of dimensions of spaces adjacent to half-edges
         
         # Pre-compute all vertex-, leg- and edgeterms
         vterms = {v:vertterm(gnvect[v][0],gnvect[v][1],restdeg, gamma=gamma,dec=dec,v=v) for v in range(numvert)}
-        lterms = {i:legterm(gnvect[vertdic[i]][0],gnvect[vertdic[i]][1],indexdic[i], restdeg, gamma=gamma,dec=dec) for i in markings}
-        eterms = {e: edgeterm(restdeg,gamma=gamma,dec=dec,e=e) for e in gamma.edges}
-        varlist = {(h0,h1): eterms[h0,h1].parent().gens() for h0,h1 in gamma.edges}
+        lterms = {i:legterm(gnvect[vertdic[i]][0],gnvect[vertdic[i]][1],indexdic[i], restdeg, gamma=gamma,dec=dec,origleg=i) for i in markings}
+        eterms = {e: edgeterm(restdeg,gamma=gamma,dec=dec,e=e) for e in gamma.edges()}
+        varlist = {(h0,h1): eterms[h0,h1].parent().gens() for h0,h1 in gamma.edges()}
         eterms = {e:eterms[e].coefficients() for e in eterms}
-        varx = {h0 : varlist[h0,h1][0] for h0,h1 in gamma.edges}
-        varx.update({h1 : varlist[h0,h1][1] for h0,h1 in gamma.edges})
+        varx = {h0 : varlist[h0,h1][0] for h0,h1 in gamma.edges()}
+        varx.update({h1 : varlist[h0,h1][1] for h0,h1 in gamma.edges()})
         
         if deg is None:
             rdlis = range(restdeg+1) # terms of all degrees up to restdeg must be computed
         else:
-            rdlis = [deg - len(gamma.edges)]    
+            rdlis = [deg - len(gamma.edges())]    
         for rdeg in rdlis:    
             # distribute the remaining degree rdeg to vertices
             for degdist in IntegerVectors(rdeg,numvert,outer=dimvect):
                 # now for each vertex, split degree to vertex- and leg/half-edge terms
-                vertchoices = [IntegerVectors(degdist[v],len(gamma.legs[v])+1) for v in range(numvert)]
+                vertchoices = [IntegerVectors(degdist[v],len(gamma.legs(v))+1) for v in range(numvert)]
                 for choice in itertools.product(*vertchoices):
                     vdims = []
                     ldims = {}
                     for v in range(numvert):
                         vdims.append(choice[v][0])
-                        ldims.update({l:choice[v][i+1] for i,l in enumerate(gamma.legs[v])})
+                        ldims.update({l:choice[v][i+1] for i,l in enumerate(gamma.legs(v))})
                         
                     effvterms = [vterms[v].degree_part(vdims[v]) for v in vterms]
                     efflterms = {i: lterms[i].degree_part(ldims[i]) for i in lterms}
                     for i in efflterms:
                         effvterms[vertdic[i]]*=efflterms[i] # multiply contributions from legs to vertexterms
-                    for h0,h1 in gamma.edges:
+                    for h0,h1 in gamma.edges():
                         # TODO: optimization potential here by multiplying kppolys directly
                         effvterms[vertdic[h0]]*= eterms[(h0,h1)].get(varx[h0]**ldims[h0] * varx[h1]**ldims[h1],0)* (psiclass(indexdic[h0],*gnvect[vertdic[h0]]))**ldims[h0]
                         effvterms[vertdic[h1]]*= (psiclass(indexdic[h1],*gnvect[vertdic[h1]]))**ldims[h1]
