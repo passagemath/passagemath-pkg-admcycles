@@ -505,36 +505,36 @@ class GeneralisedStratum(SageObject):
         return self._smooth_LG
 
     # @cached_method
-    def uid(self):
-        """
-        Determine a unique identifier by:
-        * sorting the orders in each signature ascendingly
-        * lexicographically sort signatures
-        * lexicographically sort residue conditions
+    # def uid(self):
+    #     """
+    #     Determine a unique identifier by:
+    #     * sorting the orders in each signature ascendingly
+    #     * lexicographically sort signatures
+    #     * lexicographically sort residue conditions
 
-        Returns (sorted signatures,sorted residue conditions)
+    #     Returns (sorted signatures,sorted residue conditions)
 
-        TODO: Recheck!
-        """
-        sorted_sigs = deepcopy(self._sig_list)
-        sig_idx = []
-        # sort each signature
-        for i,sig in enumerate(sorted_sigs):
-            # sort signatures and keep track of original list indices
-            ssig = sorted(enumerate(sig.sig), key=lambda k: k[1])
-            sorted_sigs[i] = tuple([a for j,a in ssig])
-            # lookup list for renaming residue conditions
-            sig_idx += [[j for j,a in ssig]]
-        # sort signature list
-        sorted_sigs_data = sorted(enumerate(sorted_sigs), key=lambda k: k[1])
-        sorted_sigs[:] = [s for i,s in sorted_sigs_data]
-        # lookup list for renaming residue conditions
-        sigs_idx = [i for i,s in sorted_sigs_data]
-        sorted_res = []
-        for res in self._res_cond:
-            sorted_res += [sorted([(sigs_idx[i],sig_idx[i][j]) for i,j in res])]
-        sorted_res = sorted(sorted_res)
-        return (sorted_sigs,sorted_res)
+    #     TODO: Recheck!
+    #     """
+    #     sorted_sigs = deepcopy(self._sig_list)
+    #     sig_idx = []
+    #     # sort each signature
+    #     for i,sig in enumerate(sorted_sigs):
+    #         # sort signatures and keep track of original list indices
+    #         ssig = sorted(enumerate(sig.sig), key=lambda k: k[1])
+    #         sorted_sigs[i] = tuple([a for j,a in ssig])
+    #         # lookup list for renaming residue conditions
+    #         sig_idx += [[j for j,a in ssig]]
+    #     # sort signature list
+    #     sorted_sigs_data = sorted(enumerate(sorted_sigs), key=lambda k: k[1])
+    #     sorted_sigs[:] = [s for i,s in sorted_sigs_data]
+    #     # lookup list for renaming residue conditions
+    #     sigs_idx = [i for i,s in sorted_sigs_data]
+    #     sorted_res = []
+    #     for res in self._res_cond:
+    #         sorted_res += [sorted([(sigs_idx[i],sig_idx[i][j]) for i,j in res])]
+    #     sorted_res = sorted(sorted_res)
+    #     return (sorted_sigs,sorted_res)
 
     @cached_method
     def residue_matrix(self):
@@ -846,7 +846,7 @@ class GeneralisedStratum(SageObject):
                 if prod == 0 or prod == self.ZERO:
                     continue
                 return_list.append(s_coeff*o_coeff * prod)
-        return_value = sum(return_list)
+        return_value = self.ELGsum(return_list)
         if return_value == 0:
             return self.ZERO
         if s_taut_class.is_equidimensional() and o_taut_class.is_equidimensional():
@@ -894,13 +894,13 @@ class GeneralisedStratum(SageObject):
                                     s_add_gen.pull_back(L),
                                     o_add_gen.pull_back(L),
                                     L,cnb_ec),
-                            sum(
+                            self.ELGsum(
                                 [c*self.gen_pullback(AG,L,self.minimal_common_undegeneration(s_enh_profile,o_enh_profile),cnb_ec)
                                     for c, AG in NB.psi_list]
                             ),
                             L,cnb_ec)
                                         for L in degenerations]
-            return sum([tcls for tcls in summands])
+            return self.ELGsum([tcls for tcls in summands])
 
     # This is an element of CH^s(ambient) where s is the cardinality of the intersection of profiles
     # or equivalently in CH^(c+s)(B) where c is the codimension of ambient.
@@ -968,7 +968,7 @@ class GeneralisedStratum(SageObject):
                 xi_top = self.xi_at_level(squished_level,ep,quiet=True)
                 xi_bot = self.xi_at_level(squished_level+1,ep,quiet=True)
                 non_pb_summand = (-1)*xi_top  + xi_bot
-                summand = 1/QQ(ll) * sum([c*self.gen_pullback(AG,min_com,ep,ec)
+                summand = 1/QQ(ll) * self.ELGsum([c*self.gen_pullback(AG,min_com,ep,ec)
                                     for c, AG in non_pb_summand.psi_list])
                 # graphs splitting top level:
                 # top = G.level(squished_level)
@@ -1005,7 +1005,7 @@ class GeneralisedStratum(SageObject):
 
                 # non_pb_summand = (-1)*psi_top + xi_bot
                 non_pb_summand = (-1)*xi_top  + xi_bot
-                summand = 1/QQ(ll) * sum([c*self.gen_pullback(AG,min_com,ep,ec)
+                summand = 1/QQ(ll) * self.ELGsum([c*self.gen_pullback(AG,min_com,ep,ec)
                                     for c, AG in non_pb_summand.psi_list])
             else:
                 # Careful! We might still be disconnected:
@@ -1116,7 +1116,7 @@ class GeneralisedStratum(SageObject):
                     #     "%r %r %r" % (error_coeff, AGD.stack_factor, AGG.stack_factor)
                     # pull back to min_com:
                     error_term.append(error_coeff * self.gen_pullback(AGD,min_com,ep,ec))
-                summand = psi_contr + sum(error_term)
+                summand = psi_contr + self.ELGsum(error_term)
             assert summand.is_equidimensional(),\
                 "Not all summands in %s of same degree!" % summand
             return_list.append(summand)
@@ -1170,7 +1170,7 @@ class GeneralisedStratum(SageObject):
             else:
                 return_list.append(
                     self.intersection(
-                        sum(
+                        self.ELGsum(
                             [c*self.gen_pullback(AG,L,self.minimal_common_undegeneration(s_enh_profile,o_enh_profile),cnb_ec)
                                 for c, AG in NB.psi_list]
                         ),
@@ -1178,7 +1178,7 @@ class GeneralisedStratum(SageObject):
                         L,cnb_ec
                     )
                 )
-        return_value = sum(return_list)
+        return_value = self.ELGsum(return_list)
         if return_value != 0:
             return return_value
         else:
@@ -1188,7 +1188,7 @@ class GeneralisedStratum(SageObject):
         return_list = []
         for c, AG in taut_class.psi_list:
             return_list.append(c * self.gen_pullback(AG, o_enh_profile, amb_enh_profile, cnb_ec))
-        return sum(return_list)
+        return self.ELGsum(return_list)
 
     ## TODO: There should be a better way for this, using just BICs and where
     ## marked points go ... (see discussion above)
@@ -2312,6 +2312,14 @@ class GeneralisedStratum(SageObject):
         """
         return self.additive_generator((tuple(profile),index)).as_taut()
 
+    def ELGsum(self, L):
+        new_psi_list = []
+        for T in L:
+            if T == 0:
+                continue
+            new_psi_list.extend(T.psi_list)
+        return ELGTautClass(self, new_psi_list)
+
     def pow(self, T, k, amb=None):
         if amb is None:
             amb = ((), 0)
@@ -2344,7 +2352,7 @@ class GeneralisedStratum(SageObject):
                 if not quiet:
                     print("Calculating power %r..." % i)
                 return 1
-            return sum([_status(i) * QQ(1)/QQ(factorial(i)) * self.pow(T,i,amb) for i in range(N+1)])
+            return self.ELGsum([_status(i) * QQ(1)/QQ(factorial(i)) * self.pow(T,i,amb) for i in range(N+1)])
         # Calculate instead product of exp(AG):
         e = self.taut_from_graph(*amb)
         for c, AG in T.psi_list:
@@ -2368,7 +2376,7 @@ class GeneralisedStratum(SageObject):
         N = self.dim()
         if amb is None:
             amb = ((), 0)
-        return sum([QQ(-l)**k/QQ(factorial(k+1)) * self.pow(T,k,amb) for k in range(N+1)])
+        return self.ELGsum([QQ(-l)**k/QQ(factorial(k+1)) * self.pow(T,k,amb) for k in range(N+1)])
     
     @property
     def xi(self):
@@ -2730,18 +2738,23 @@ class GeneralisedStratum(SageObject):
         stack_factor *= QQ(GAG.stack_factor)/QQ(glued_AG.stack_factor)
         return (stack_factor, glued_AG)
 
-    def calL(self, enh_profile, l):
+    def calL(self, enh_profile=None, l=0):
         # This is just the error term of the normal bundle on level l of enh_profile * -ll
         result = []
-        d, leg_dict, L = self.splitting_info_at_level(enh_profile, l)
-        for i, B in enumerate(L.bics):
-            BAG = L.additive_generator(((i,),0))
-            sf, glued_AG = self.glue_AG_at_level(BAG, enh_profile, l)
-            coeff = QQ(sf*B.ell)
-            result.append(coeff * glued_AG.as_taut())
+        if enh_profile is None or enh_profile == ((), 0):
+            for i, B in enumerate(self.bics):
+                ll = self.bics[i].ell
+                result.append(ll*self.taut_from_graph((i,)))
+        else:
+            d, leg_dict, L = self.splitting_info_at_level(enh_profile, l)
+            for i, B in enumerate(L.bics):
+                BAG = L.additive_generator(((i,),0))
+                sf, glued_AG = self.glue_AG_at_level(BAG, enh_profile, l)
+                coeff = QQ(sf*B.ell)
+                result.append(coeff * glued_AG.as_taut())
         if not result:
             return self.ZERO
-        return sum(result)
+        return self.ELGsum(result)
 
     @property
     def c1_E(self):
@@ -2760,7 +2773,7 @@ class GeneralisedStratum(SageObject):
             Ntop = B.top.dim() + 1
             l = B.ell
             c1E.append(((N-Ntop)*l)*self.taut_from_graph((i,)))
-        return sum(c1E)
+        return self.ELGsum(c1E)
     
     @property
     def c2_E(self):
@@ -2802,7 +2815,7 @@ class GeneralisedStratum(SageObject):
             # factor = QQ(1)/QQ(2) *  ld0 * ld1 * (N*(N-2*Nd0)-Nd1*(Nd1-2*Nd0)-N-Nd1+4)
             factor = QQ(1)/QQ(2) * ld0 * ld1 * (N*(N-2*Nd0)-Nd1*(Nd1-2*Nd0)-N+Nd1)
             c2E.append(factor * self.taut_from_graph(*ep))
-        return sum(c2E)
+        return self.ELGsum(c2E)
     
     @property
     def ch2_E(self):
@@ -2826,7 +2839,7 @@ class GeneralisedStratum(SageObject):
             # factor = QQ(1)/QQ(2) * ld0 * ld1 * (N + Nd1 - 4)
             factor = QQ(1)/QQ(2) * ld0 * ld1 * (N - Nd1)
             ch2E.append(factor * self.taut_from_graph(*ep))
-        return sum(ch2E)
+        return self.ELGsum(ch2E)
 
     @cached_method
     def exp_xi(self):
@@ -2834,11 +2847,7 @@ class GeneralisedStratum(SageObject):
     
     @cached_method
     def exp_L(self):
-        s = []
-        for i, B in enumerate(self.bics):
-            ll = self.bics[i].ell
-            s.append(ll*self.taut_from_graph((i,)))
-        return self.exp(sum(s))
+        return self.exp(self.calL())
 
     @property
     def P_B(self):
@@ -2867,8 +2876,8 @@ class GeneralisedStratum(SageObject):
                     prod += (-1) * const
                     summand *= (prod + const*self.taut_from_graph(*enh_profile))
                 inner.append(summand)
-            PB.append(sum(inner))
-        return sum(PB)
+            PB.append(self.ELGsum(inner))
+        return self.ELGsum(PB)
 
     def charToPol(self, ch):
         C = ch.list_by_degree()
@@ -2895,7 +2904,7 @@ class GeneralisedStratum(SageObject):
             BICs.append((B.ell, self.additive_generator(((i,),0))))
         L = ELGTautClass(self, BICs, reduce=False)
         if top:
-            exp_xi_L = sum(B.ell*self.exp(self.xi_at_level(0,((i,),0))) for i, B in enumerate(self.bics))
+            exp_xi_L = self.ELGsum(B.ell*self.exp(self.xi_at_level(0,((i,),0))) for i, B in enumerate(self.bics))
             last = exp_xi_L
             for k in range(2, self.dim() + 1):
                 last =  QQ(1)/QQ(k) * L * last
@@ -2939,7 +2948,7 @@ class GeneralisedStratum(SageObject):
                     else:
                         prod = self.intersection(prod,\
                                         self.exp(
-                                            sum(self.calL(enh_profile, l) for l in range(len(p)+1)),\
+                                            self.ELGsum(self.calL(enh_profile, l) for l in range(len(p)+1)),\
                                          enh_profile),
                                         enh_profile)
                     if inside:
@@ -2952,8 +2961,8 @@ class GeneralisedStratum(SageObject):
                     else:
                         summand *= (prod + const*self.taut_from_graph(*enh_profile))
                 inner.append(summand)
-            ch.append(sum(inner))
-        return sum(ch)
+            ch.append(self.ELGsum(inner))
+        return self.ELGsum(ch)
 
     def res_stratum_class(self,cond,debug=False):
         """
@@ -2995,7 +3004,7 @@ class GeneralisedStratum(SageObject):
             if debug:
                 print("Appending with coefficient -%r" % l)
             bic_list.append((l,i))
-        st_class += sum([-l*self.taut_from_graph((i,),0) for l, i in bic_list])
+        st_class += self.ELGsum([-l*self.taut_from_graph((i,),0) for l, i in bic_list])
         return st_class
 
     def adm_evaluate(self,stgraph,psis,sig,g,quiet=False,admcycles_output=False):
@@ -3179,10 +3188,10 @@ class LevelStratum(GeneralisedStratum):
         rep += 'xi_top = ' + repr(self._xi_top)
         return rep
 
-    def __eq__(self,other):
-        if not isinstance(other,LevelStratum):
-            return False
-        return self.uid() == other.uid()
+    # def __eq__(self,other):
+    #     if not isinstance(other,LevelStratum):
+    #         return False
+    #     return self.uid() == other.uid()
 
     @property
     def leg_dict(self):
