@@ -2905,14 +2905,14 @@ class GeneralisedStratum(SageObject):
             BICs.append((B.ell, self.additive_generator(((i,),0))))
         L = ELGTautClass(self, BICs, reduce=False)
         if top:
-            exp_xi_L = self.ELGsum(N*B.ell*self.exp(self.xi_at_level(0,((i,),0)), ((i,),0)) for i, B in enumerate(self.bics))
+            exp_xi_L = self.ELGsum([N*B.ell*self.exp(self.xi_at_level(0,((i,),0)), ((i,),0)) for i, B in enumerate(self.bics)] + [(-1)*L])
             last = exp_xi_L
-            for k in range(2, N-1):
-                last = QQ(1)/QQ(k) * L * last
+            for k in range(1, N-1):
+                last = QQ(1)/QQ(k+1) * L * last
                 if last == self.ZERO:
                     break
                 exp_xi_L._psi_list.extend(last.psi_list)
-            return N*self.exp_xi() + exp_xi_L + QQ(1)/QQ(factorial(N-2))*self.pow(L,N-1)
+            return N*self.exp_xi() + (-1)*self.ONE + exp_xi_L
         return N * self.exp(self.xi + L) + (-1) * self.exp_L()
 
     def ch_E(self, inside=True, prod=True, top=False):
