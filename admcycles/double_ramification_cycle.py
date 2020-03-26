@@ -446,7 +446,7 @@ def mpoly_special(exp_list, h0, u, Vbasis, start, degr, chiodo_coeff, r_coeff, s
             v = u + sum([coeff[i]*Vbasis[i] for i in range(rank)])
             v = [vi % m for vi in v]
             if chiodo_coeff:
-                total += prod(econtrib(exp_list_fine[i][0], exp_list_fine[i][1],v[i],m) for i in range(ulen))
+                total += prod(econtrib(exp_list_fine[i][0], exp_list_fine[i][1],-v[i]%m,m) for i in range(ulen))
             else:
                 total += prod([(v[i]*(m-v[i]))**exp_list[i] for i in range(ulen)])
         if chiodo_coeff:
