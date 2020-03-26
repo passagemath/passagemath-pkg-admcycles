@@ -4,8 +4,9 @@ Double ramification cycle
 
 from __future__ import absolute_import, print_function
 from six.moves import range
-from admcycles.admcycles import Tautv_to_tautclass, Tautvb_to_tautclass, Tautvecttobasis, tautgens, psiclass, tautclass, prodtautclass, list_strata, fundclass, lambdaclass
+from admcycles.admcycles import Tautv_to_tautclass, Tautvb_to_tautclass, Tautvecttobasis, tautgens, psiclass, tautclass, prodtautclass, list_strata, fundclass, lambdaclass, kappaclass
 from admcycles.stable_graph import StableGraph
+from admcycles.double_ramification_cycle import DR_cycle
 import admcycles.DR as DR
 
 import itertools
@@ -13,8 +14,10 @@ from copy import deepcopy, copy
 
 from sage.combinat.subset import Subsets
 from sage.combinat.integer_vector import IntegerVectors
+from sage.combinat.combinat import bernoulli_polynomial
 from sage.arith.all import factorial
 from sage.functions.other import floor, ceil
+from sage.functions.log import exp
 from sage.misc.misc_c import prod
 from sage.rings.all import PolynomialRing, QQ, ZZ
 from sage.modules.free_module_element import vector
@@ -280,3 +283,94 @@ def DR11_sum_new(g,deg=None,**kwds):
     if deg is None:
         deg = g
     return graph_sum(g,2,decgraphs=DR11_decgraphs(g,maxdeg=deg),globalfact=divbyaut_new,vertterm=DR11_vterm_new,edgeterm=DR11_eterm_new,deg=deg,**kwds)
+    
+
+###
+# Example 2 : Chiodo's formula from [JPPZ, Corollary 4]
+###    
+def dicunion(d1,d2):
+    d3=copy(d1)
+    d3.update(d2)
+    return d3
+
+def GammaWlist(g, Avector, k, r):
+    n = len(Avector)
+    stdic = {i+1 : Avector[i] for i in range(n)}
+    for e in range(3*g-3+n+1): # number of edges"""
+        for gamma in list_strata(g, n, e):
+            edges=gamma.edges()
+            helist=gamma.halfedges()
+            for w in itertools.product(*[list(range(r)) for h in edges]):
+                dic=dicunion(stdic, {edges[i][0]:w[i] for i in range(len(edges))})
+                dic.update({edges[i][1]:(r-w[i])%r for i in range(len(edges))})
+                if all((k*(2*gv-2+len(hev)) - sum(dic[h] for h in hev)) % r ==0 for gv,hev in zip(gamma.genera(), gamma.legs())):
+                    yield (gamma,dic)
+                    
+def Chiodo_GF(g,r):
+    def GF(gamma,dic):
+        h1 = gamma.num_edges()-gamma.num_verts()+1
+        return r**(2*g-1-h1)/gamma.automorphism_number()
+    return GF
+
+def expclass(x, g, n):
+    return fundclass(g,n) + sum([(1/factorial(k))*(x**k) for k in range(1,3*g-3+n+1)]);
+
+
+def Chiodo_vterm(k,r):
+    def vterm(gv, nv, maxdeg,**kwargs):
+        expo = -sum((-1)**(m-1) * bernoulli_polynomial(k/r,m+1)/m/(m+1)*kappaclass(m,gv,nv) for m in range(1,3*gv-3+nv+1))
+        return expclass(expo,gv,nv)
+    return vterm
+
+def Chiodo_legterm(r):
+    def legterm(gv,nv,i,maxdeg, **kwargs):
+        dec = kwargs['dec']
+        origleg = kwargs['origleg']
+        ai=dec[origleg]
+        expo = sum((-1)**(m-1) * bernoulli_polynomial(ai/r,m+1)/m/(m+1)*psiclass(i,gv,nv)**m for m in range(1,3*gv-3+nv+1))
+        return expclass(expo,gv,nv)
+    return legterm
+
+def Chiodo_edgeterm(r):
+    def eterm(maxdeg,**kwargs):
+        gamma = kwargs['gamma']
+        dec = kwargs['dec']
+        e = kwargs['e']
+        wh = dec[e[0]]
+        
+        S=PowerSeriesRing(QQ,'x0,x1',default_prec=maxdeg+4)
+        x0,x1 = S.gens()
+        expo = sum( (-1)**(m-1) * bernoulli_polynomial(wh/r,m+1)/m/(m+1) * (x0**m - (-x1)**m) for m in range(1,maxdeg+3))
+        return (1-exp(expo))/(x0+x1)
+    return eterm
+
+def Chiodo_alt(g, Avector, k, r):
+    r"""
+    Computes the mixed-degree class epsilon_* c(-R^* pi_* L) from [JPPZ, Corollary 4].
+    
+    This agrees with the corresponding sum of DR_cycles with chiodo_coeff=True, weighted by appropriate powers of r.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.graph_sum import Chiodo, Chiodo_alt
+        sage: g=1; A=(0,0); k=2; r=2;  
+        sage: (Chiodo_alt(g, A, k, r)-Chiodo(g, r, k, A, 1)).simplify()   
+        <BLANKLINE>         
+        sage: g=1; A=(1,1); k=4; r=3;  
+        sage: (Chiodo_alt(g, A, k, r)-Chiodo(g, r, k, A, 1)).simplify()   
+        <BLANKLINE>     
+    """
+    n = len(Avector)
+    GWlist = GammaWlist(g, Avector, k, r)
+    GF = Chiodo_GF(g,r)
+    vterm = Chiodo_vterm(k,r)
+    lterm = Chiodo_legterm(r)
+    eterm = Chiodo_edgeterm(r)
+
+    return graph_sum(g,n,decgraphs=GWlist,globalfact=GF, vertterm=vterm,legterm=lterm,edgeterm=eterm)
+
+def Chiodo(g, r, k, A, x):
+    n=len(A)
+    return sum( (r**(2*g - 2*d - 1))*(x**d)*DR_cycle(g,A,d,k,chiodo_coeff=True,r_coeff=r) for d in range(3*g-3+n+1));
+        
+    
