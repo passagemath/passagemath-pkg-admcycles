@@ -10,6 +10,8 @@ from sage.arith.misc import gcd # pylint: disable=import-error
 from admcycles.diffstrata.levelstratum import GeneralisedStratum
 from admcycles.diffstrata.sig import Signature
 
+from admcycles import list_strata, Strataclass
+
 def exp_tests():
     """
     EXAMPLES ::
@@ -51,9 +53,9 @@ def meromorphic_tests():
         sage: td4 = X.taut_from_graph((4,))
         sage: td5 = X.taut_from_graph((5,))
         sage: td8 = X.taut_from_graph((8,))
-        sage: assert X.ZERO == td0^2*td1 + (-1)*td0*td1*td0
-        sage: assert X.ZERO == td0^2*td5 + (-1)*td0*td5*td0
-        sage: assert X.ZERO == td0^2*td8 + (-1)*td0*td8*td0
+        sage: assert X.ZERO == td0^2*td1 - td0*td1*td0
+        sage: assert X.ZERO == td0^2*td5 - td0*td5*td0
+        sage: assert X.ZERO == td0^2*td8 - td0*td8*td0
         sage: assert (td8^3*td4).evaluate(quiet=True) == (td8^2*td4*td8).evaluate(quiet=True) == (td8*td4*td8^2).evaluate(quiet=True)
 
     """
@@ -418,3 +420,27 @@ def c1_test(k):
     """
     X=GeneralisedStratum([Signature((k,-k))])
     return (X.c1_E).evaluate(quiet=True) == QQ(k*k - 1)/QQ(12)
+
+def adm_test(sig_tuple, prod=True):
+    sig = Signature(sig_tuple)
+    g = sig.g
+    n = sig.n 
+    graphs = [G.to_tautclass() for G in list_strata(g,n,1)]  # codim 1 bdry of M_{g,n} from admcycles
+    def _exp(G):
+        p = G
+        s = G + G**0
+        for k in range(2,3*g-3+n):
+            p *= QQ(1)/QQ(k) * G
+            s += p.simplified()
+            s.simplify()
+        return s.simplify()
+    if prod:
+        p = 1
+        for G in graphs:
+            p *= _exp(G)
+            p.simplify()
+    else:
+        p = _exp(sum(graphs))
+    str_prod = p * Strataclass(g,1,sig_tuple)
+    str_prod.simplify()
+    return (str_prod).evaluate()

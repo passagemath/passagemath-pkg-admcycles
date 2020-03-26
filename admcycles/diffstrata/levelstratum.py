@@ -2912,8 +2912,8 @@ class GeneralisedStratum(SageObject):
                 if last == self.ZERO:
                     break
                 exp_xi_L._psi_list.extend(last.psi_list)
-            return N*self.exp_xi() + (-1)*self.ONE + exp_xi_L
-        return N * self.exp(self.xi + L) + (-1) * self.exp_L()
+            return self.ELGsum([N*self.exp_xi(), -self.ONE, exp_xi_L])
+        return N * self.exp(self.xi + L) - self.exp_L()
 
     def ch_E(self, inside=True, prod=True, top=False):
         # Prop. 9.2
@@ -2927,9 +2927,9 @@ class GeneralisedStratum(SageObject):
                 B = self.bics[p[0]]
                 Ntop = B.top.dim() + 1
                 if not inside:
-                    summand = (-1)**L * (Ntop*self.exp_xi() + (-1)*self.ONE)
+                    summand = (-1)**L * (Ntop*self.exp_xi() - self.ONE)
                 else:
-                    summand = (-1)**L * (Ntop*self.exp(self.xi_at_level(0, enh_profile), enh_profile) + (-1)*self.taut_from_graph(*enh_profile))
+                    summand = (-1)**L * (Ntop*self.exp(self.xi_at_level(0, enh_profile), enh_profile) - self.taut_from_graph(*enh_profile))
                 prod_list = []
                 for i in range(L):
                     ll = self.bics[p[i]].ell
@@ -4652,7 +4652,13 @@ class ELGTautClass (SageObject):
         return self.__add__(other)
     def __radd__(self,other):
         return self.__add__(other)
-   
+
+    def __neg__(self):
+        return (-1)*self
+
+    def __sub__(self,other):
+        return self + (-1)*other
+
     def __mul__ (self, other):
         if other == 0:
             return 0
