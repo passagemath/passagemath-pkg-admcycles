@@ -2870,8 +2870,9 @@ class GeneralisedStratum(SageObject):
             ld0 = QQ(delta0.ell)
             ld1 = QQ(delta1.ell)
             xi0 = (2*N - Nd1) * self.xi_at_level(0, ep)
-            X = (N + Nd0 - Nd1) * (ld0 * self.cnb(ep, ep, self.squish(ep, 0)) + ld1 * self.cnb(ep, ep, self.squish(ep, 1)))
-            ch3E.append(QQ(1)/QQ(2) * ld0 * ld1 * (xi0 + X))
+            X0 = (N - Nd0 - Nd1) * ld0 * self.cnb(ep, ep, self.squish(ep, 0))
+            X1 = (N + Nd0 - 2*Nd1 - 1) * ld1 * self.cnb(ep, ep, self.squish(ep, 1))
+            ch3E.append(QQ(1)/QQ(2) * ld0 * ld1 * (xi0 + X0 + X1))
         t = SR.var('t', len(self.enhanced_profiles_of_length(3)))
         for i, ep in enumerate(self.enhanced_profiles_of_length(3)):
             p, _ = ep
@@ -2886,7 +2887,7 @@ class GeneralisedStratum(SageObject):
             if with_t:
                 factor = ld_prod * t[i]
             else:
-                factor = ld_prod
+                factor = ld_prod * (N + 3 - Nd[0] - Nd[1] - 2*Nd[2])
             ch3E.append(factor * self.taut_from_graph(*ep))
         return self.ELGsum(ch3E)
 
