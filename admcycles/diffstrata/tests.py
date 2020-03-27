@@ -444,3 +444,20 @@ def adm_test(sig_tuple, prod=True):
     str_prod = p * Strataclass(g,1,sig_tuple)
     str_prod.simplify()
     return (str_prod).evaluate()
+
+def ch3_test(sig_tuple):
+    X = GeneralisedStratum([Signature(sig_tuple)])
+    codim = X.dim() - 3
+    ch3alt = X.ch3_E(output=False)
+    ch3 = X.ch_E().degree(3)
+    diff = ch3 - ch3alt
+    print('Products of BICs:')
+    for pr in product(range(len(X.bics)),repeat=codim):
+        expr = diff
+        for b in pr:
+            expr *= X.taut_from_graph((b,))
+        print(expr.evaluate(quiet=True))
+    if codim > 1:
+        print('Products with graphs of codim %r:' % codim)
+        for ep in X.enhanced_profiles_of_length(codim):
+            print((diff*X.taut_from_graph(*ep)).evaluate(quiet=True))

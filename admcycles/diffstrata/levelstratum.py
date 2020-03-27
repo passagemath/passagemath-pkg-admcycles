@@ -2873,11 +2873,11 @@ class GeneralisedStratum(SageObject):
             Nd1 = delta1.top.dim() + 1
             ld0 = QQ(delta0.ell)
             ld1 = QQ(delta1.ell)
-            xi0 = (2*N - Nd1) * self.xi_at_level(0, ep)
-            X0 = (N - Nd0 - Nd1) * ld0 * self.cnb(ep, ep, self.squish(ep, 0))
-            X1 = (N + Nd0 - 2*Nd1 - 1) * ld1 * self.cnb(ep, ep, self.squish(ep, 1))
+            xi0 = 2*(N - Nd1) * self.xi_at_level(0, ep)
+            X0 = (N  - Nd1) * ld0 * self.cnb(ep, ep, self.squish(ep, 0))
+            X1 = (N -Nd1 ) * ld1 * self.cnb(ep, ep, self.squish(ep, 1))
             ch3E.append(QQ(1)/QQ(2) * ld0 * ld1 * (xi0 + X0 + X1))
-        t = SR.var('t', len(self.enhanced_profiles_of_length(3)))
+        t = SR.var('t', 5)
         for i, ep in enumerate(self.enhanced_profiles_of_length(3)):
             p, _ = ep
             delta = [self.bics[b] for b in p]
@@ -2889,7 +2889,7 @@ class GeneralisedStratum(SageObject):
             for l in ld:
                 ld_prod *= l
             if with_t:
-                factor = ld_prod * t[i]
+                factor = ld_prod * (N*t[1] + t[0] + t[2]*Nd[0] + t[3]*Nd[1] + t[4]*Nd[2])
             else:
                 factor = ld_prod * (N + 3 - Nd[0] - Nd[1] - 2*Nd[2])
             ch3E.append(factor * self.taut_from_graph(*ep))
