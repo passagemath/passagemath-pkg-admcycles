@@ -2332,7 +2332,7 @@ class GeneralisedStratum(SageObject):
             prod = self.intersection(prod, T, amb)
         return prod
 
-    def exp(self,T,amb=None,quiet=False,prod=True):
+    def exp(self,T,amb=None,quiet=True,prod=True):
         """
         (Formal) exp of a Tautological Class.
         
@@ -2356,11 +2356,15 @@ class GeneralisedStratum(SageObject):
             return self.ELGsum([_status(i) * QQ(1)/QQ(factorial(i)) * self.pow(T,i,amb) for i in range(N+1)])
         # Calculate instead product of exp(AG):
         e = self.taut_from_graph(*amb)
+        if not quiet:
+            print("Calculating exp as product of %r factors..." % len(T.psi_list), end=' ')
         for c, AG in T.psi_list:
             f = AG.exp(c, amb)
             if f == 0 or f == self.ZERO:
                 return self.ZERO
             e = self.intersection(e, f, amb)
+        if not quiet:
+            print('Done!')
         return e
     
     def td_contrib(self,l,T,amb=None):
@@ -2893,12 +2897,12 @@ class GeneralisedStratum(SageObject):
 
 
     @cached_method
-    def exp_xi(self):
-        return self.exp(self.xi)
+    def exp_xi(self, quiet=True):
+        return self.exp(self.xi, quiet=quiet)
     
     @cached_method
-    def exp_L(self):
-        return self.exp(self.calL())
+    def exp_L(self, quiet=True):
+        return self.exp(self.calL(), quiet=quiet)
 
     @property
     def P_B(self):
@@ -2930,49 +2934,81 @@ class GeneralisedStratum(SageObject):
             PB.append(self.ELGsum(inner))
         return self.ELGsum(PB)
 
-    def charToPol(self, ch):
+    def charToPol(self, ch, quiet=True):
+        if not quiet:
+            print('Starting charToPol...')
         C = ch.list_by_degree()
         # throw out factorials:
         p = [factorial(k)*c for k, c in enumerate(C)]
         # calculate recursively using Newton's identity:
         E = [self.ONE]
         for k in range(1, self.dim() + 1):
+            if not quiet:
+                print('Calculating c_%r...' % k)
             ek = 0
             for i in range(1, k+1):
                 ek += (-1)**(i-1) * E[k-i]*p[i]
             E.append(QQ(1)/QQ(k) * ek)
         return E
-    
-    def top_chern_class(self, inside=True, prod=True, top=False):
-        return self.charToPol(self.ch_E(inside=inside, prod=prod, top=top))[-1]
+
+    def euler_char(self,quiet=True):
+        tcc = self.top_chern_class(quiet=quiet)
+        if not quiet:
+            print('Evaluating...')
+        return tcc.evaluate(quiet=True)
+
+    def top_chern_class(self, inside=True, prod=True, top=False, quiet=True):
+        return self.charToPol(self.ch_E(inside=inside, prod=prod, top=top, quiet=quiet), quiet=quiet)[-1]
     
     def top_chern_alt(self):
         return self.charToPol(self.P_B*self.exp_L())[-1]
 
-    def first_term(self, top=False):
+    def first_term(self, top=False, quiet=True):
+        if not quiet:
+            print('Calculating first term...')
         N = QQ(self.dim() + 1)
         BICs = []
         for i, B in enumerate(self.bics):
             BICs.append((B.ell, self.additive_generator(((i,),0))))
         L = ELGTautClass(self, BICs, reduce=False)
         if top:
-            exp_xi_L = self.ELGsum([N*B.ell*self.exp(self.xi_at_level(0,((i,),0)), ((i,),0)) for i, B in enumerate(self.bics)] + [(-1)*L])
+            if not quiet:
+                print('Calculating exp_xi_L...')
+            exp_xi_L = self.ELGsum([N*B.ell*self.exp(self.xi_at_level(0,((i,),0)), ((i,),0),quiet=quiet) for i, B in enumerate(self.bics)] + [(-1)*L])
             last = exp_xi_L
+            if not quiet:
+                print('Calculating recursive exponential factors: ', end=' ')
             for k in range(1, N-1):
+                if not quiet:
+                    print(k, end=' ')
                 last = QQ(1)/QQ(k+1) * L * last
                 if last == self.ZERO:
                     break
                 exp_xi_L._psi_list.extend(last.psi_list)
-            return self.ELGsum([N*self.exp_xi(), -self.ONE, exp_xi_L])
-        return N * self.exp(self.xi + L) - self.exp_L()
+            if not quiet:
+                print('Done!')
+                print('Adding exp_xi...')
+            res = self.ELGsum([N*self.exp_xi(quiet=quiet), -self.ONE, exp_xi_L])
+        else:
+            if not quiet:
+                print('Calculating exp(xi+L)...')
+            res = N * self.exp(self.xi + L, quiet=quiet)
+            if not quiet:
+                print('Subtracting exp_L...')
+            res -= self.exp_L(quiet=quiet)
+        if not quiet:
+            print('Done calculating first term!')
+        return res
 
-    def ch_E(self, inside=True, prod=True, top=False):
+    def ch_E(self, inside=True, prod=True, top=False, quiet=True):
         # Prop. 9.2
         N = QQ(self.dim() + 1)
         # ch = [(N*self.exp_xi() + (-1)*self.ONE)*self.exp_L()]
-        ch = [self.first_term(top)]
+        ch = [self.first_term(top=top,quiet=quiet)]
         for L in range(1,N):
             inner = []
+            if not quiet:
+                print('Going through profiles of length %r...' % L)
             for enh_profile in self.enhanced_profiles_of_length(L):
                 p, _ = enh_profile
                 B = self.bics[p[0]]
@@ -2980,7 +3016,9 @@ class GeneralisedStratum(SageObject):
                 if not inside:
                     summand = (-1)**L * (Ntop*self.exp_xi() - self.ONE)
                 else:
-                    summand = (-1)**L * (Ntop*self.exp(self.xi_at_level(0, enh_profile), enh_profile) - self.taut_from_graph(*enh_profile))
+                    if not quiet:
+                        print('Calculating inner exp(xi): ', end=' ')
+                    summand = (-1)**L * (Ntop*self.exp(self.xi_at_level(0, enh_profile), enh_profile, quiet=quiet) - self.taut_from_graph(*enh_profile))
                 prod_list = []
                 for i in range(L):
                     ll = self.bics[p[i]].ell
