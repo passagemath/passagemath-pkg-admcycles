@@ -2898,6 +2898,44 @@ class GeneralisedStratum(SageObject):
             ch3E.append(factor * self.taut_from_graph(*ep))
         return self.ELGsum(ch3E)
 
+    def ch4_E(self):
+        N = QQ(self.dim() + 1)
+        a = SR.var('a')
+        b = SR.var('b', 6)
+        t = SR.var('c', 4)
+        ch4E = [a*N * self.xi_pow(4)]
+        for c in range(1, 4+1):
+            summand = []
+            for ep in self.enhanced_profiles_of_length(c):
+                p, _ = ep 
+                ld = [self.bics[b].ell for b in p]
+                Nd = self.bics[p[-1]].top.dim() + 1
+                ld_prod = 1
+                for l in ld:
+                    ld_prod *= l
+                factor = ld_prod * (N - Nd)
+                if c == 4:
+                    S = self.taut_from_graph(*ep)
+                elif c == 3:
+                    curr = [2 * self.xi_at_level(0, ep)]
+                    curr.extend([ld[i]*self.cnb(ep, ep, self.squish(ep, i)) for i in range(c)])
+                    S = self.ELGsum(curr)
+                elif c == 2:
+                    xi = self.xi_at_level(0, ep)
+                    X0 = ld[0] * self.cnb(ep, ep, self.squish(ep, 0))
+                    X1 = ld[1] * self.cnb(ep, ep, self.squish(ep, 1))
+                    curr = [b[0] * xi**2, b[1] * X0**2, b[2] * X1**2]
+                    curr.extend([b[3] * X0*X1, b[4] * X0*xi, b[5] * X1*xi])
+                    S = self.ELGsum(curr)
+                else:
+                    assert c == 1
+                    xi = self.xi_at_level(0, ep)
+                    X0 = ld[0] * self.cnb(ep, ep, self.squish(ep, 0))
+                    curr = [t[0] * xi**3, t[1] * X0**3, t[2] * xi**2 * X0, t[3] * xi * X0**2]
+                    S = self.ELGsum(curr)
+                summand.append(factor * S)
+            ch4E.append(self.ELGsum(summand))
+        return self.ELGsum(ch4E)
 
     @cached_method
     def exp_xi(self, quiet=True):

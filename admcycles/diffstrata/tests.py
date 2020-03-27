@@ -445,13 +445,19 @@ def adm_test(sig_tuple, prod=True):
     str_prod.simplify()
     return (str_prod).evaluate()
 
-def ch3_test(sig_tuple):
+def ch_test(sig_tuple, deg=3):
     import sys
     X = GeneralisedStratum([Signature(sig_tuple)])
-    codim = X.dim() - 3
-    ch3alt = X.ch3_E(output=False)
-    ch3 = X.ch_E().degree(3)
-    diff = ch3 - ch3alt
+    codim = X.dim() - deg
+    print('Calculating difference...')
+    if deg == 3:
+        ch3alt = X.ch3_E(output=False)
+        ch3 = X.ch_E().degree(3)
+        diff = ch3 - ch3alt
+    elif deg == 4:
+        ch4alt = X.ch4_E()
+        ch4 = X.ch_E().degree(4)
+        diff = ch4 - ch4alt
     print('Products of BICs:')
     for pr in product(range(len(X.bics)),repeat=codim):
         expr = diff
