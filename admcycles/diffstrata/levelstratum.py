@@ -13,6 +13,7 @@ from sage.structure.formal_sum import FormalSum, FormalSums # pylint: disable=im
 from sage.rings.rational_field import QQ # pylint: disable=import-error
 from sage.arith.functions import lcm # pylint: disable=import-error
 from sage.functions.other import factorial # pylint: disable=import-error
+from sage.symbolic.ring import SR # pylint: disable=import-error
 
 import sage.misc.persist
 
@@ -2400,6 +2401,12 @@ class GeneralisedStratum(SageObject):
             return self._xi
 
     @cached_method
+    def xi_pow(self,n):
+        if n == 0:
+            return self.ONE
+        return self.xi * self.xi_pow(n-1)
+
+    @cached_method
     def xi_with_leg(self,leg=None,quiet=True,with_leg=False):
         """
         xi class according to Adrien (with optionally a choice of leg)
@@ -2778,7 +2785,7 @@ class GeneralisedStratum(SageObject):
     @property
     def c2_E(self):
         N = QQ(self.dim() + 1)
-        c2E = [N*(N-1)/QQ(2) * (self.xi * self.xi)]
+        c2E = [N*(N-1)/QQ(2) * (self.xi_pow(2))]
         # if N == 3:
         #     # cor 9.9
         #     for i, B in enumerate(self.bics):
@@ -2820,7 +2827,7 @@ class GeneralisedStratum(SageObject):
     @property
     def ch2_E(self):
         N = QQ(self.dim() + 1)
-        ch2E = [N/QQ(2) * (self.xi * self.xi)]
+        ch2E = [N/QQ(2) * (self.xi_pow(2))]
         for i, B in enumerate(self.bics):
             Ntop = B.top.dim() + 1
             Nbot = B.bot.dim() + 1
@@ -2840,6 +2847,49 @@ class GeneralisedStratum(SageObject):
             factor = QQ(1)/QQ(2) * ld0 * ld1 * (N - Nd1)
             ch2E.append(factor * self.taut_from_graph(*ep))
         return self.ELGsum(ch2E)
+
+    def ch3_E(self, output=True, with_t=True):
+        N = QQ(self.dim() + 1)
+        ch3E = [N/QQ(6) * self.xi_pow(3)]
+        for i, B in enumerate(self.bics):
+            ep = ((i,),0)
+            Ntop = B.top.dim() + 1
+            xitop = self.xi_at_level(0, ep)
+            l = QQ(B.ell)
+            X = l * self.cnb(ep, ep)
+            xisq = self.intersection(xitop, xitop, ep)
+            xiX = self.intersection(xitop, X, ep)
+            Xsq = self.intersection(X, X, ep)
+            ch3E.append(l/QQ(6) * ((N - Ntop)*(3*xisq + 3*xiX + Xsq)))
+        for i, ep in enumerate(self.enhanced_profiles_of_length(2)):
+            p, _ = ep
+            delta0 = self.bics[p[0]]
+            delta1 = self.bics[p[1]]
+            Nd0 = delta0.top.dim() + 1
+            Nd1 = delta1.top.dim() + 1
+            ld0 = QQ(delta0.ell)
+            ld1 = QQ(delta1.ell)
+            xi0 = (2*N - Nd1) * self.xi_at_level(0, ep)
+            X = (N + Nd0 - Nd1) * (ld0 * self.cnb(ep, ep, self.squish(ep, 0)) + ld1 * self.cnb(ep, ep, self.squish(ep, 1)))
+            ch3E.append(QQ(1)/QQ(2) * ld0 * ld1 * (xi0 + X))
+        t = SR.var('t', len(self.enhanced_profiles_of_length(3)))
+        for i, ep in enumerate(self.enhanced_profiles_of_length(3)):
+            p, _ = ep
+            delta = [self.bics[b] for b in p]
+            ld = [B.ell for B in delta]
+            Nd = [B.top.dim() + 1 for B in delta]
+            if output:
+                print('ep=%r, ld=%r, Nd=%r' % (ep, ld, Nd))
+            ld_prod = 1
+            for l in ld:
+                ld_prod *= l
+            if with_t:
+                factor = ld_prod * t[i]
+            else:
+                factor = ld_prod
+            ch3E.append(factor * self.taut_from_graph(*ep))
+        return self.ELGsum(ch3E)
+
 
     @cached_method
     def exp_xi(self):
