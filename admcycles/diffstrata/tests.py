@@ -446,6 +446,7 @@ def adm_test(sig_tuple, prod=True):
     return (str_prod).evaluate()
 
 def ch3_test(sig_tuple):
+    import sys
     X = GeneralisedStratum([Signature(sig_tuple)])
     codim = X.dim() - 3
     ch3alt = X.ch3_E(output=False)
@@ -456,8 +457,13 @@ def ch3_test(sig_tuple):
         expr = diff
         for b in pr:
             expr *= X.taut_from_graph((b,))
-        print(expr.evaluate(quiet=True))
+        ev = expr.evaluate(quiet=True)
+        print(ev, end=' ')
+        sys.stdout.flush()
+    print()
     if codim > 1:
         print('Products with graphs of codim %r:' % codim)
         for ep in X.enhanced_profiles_of_length(codim):
-            print((diff*X.taut_from_graph(*ep)).evaluate(quiet=True))
+            print((diff*X.taut_from_graph(*ep)).evaluate(quiet=True), end=' ')
+            sys.stdout.flush()
+    print()
