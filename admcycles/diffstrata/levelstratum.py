@@ -2997,7 +2997,7 @@ class GeneralisedStratum(SageObject):
         ch_E = [N*self.exp_xi(quiet=quiet)]
         for L in range(1, N):
             if not quiet:
-                print('Going through profiles of length %r...' % L)
+                print('Going through %r profiles of length %r...' % (len(self.enhanced_profiles_of_length(L)), L))
             summand = []
             for ep in self.enhanced_profiles_of_length(L):
                 p, _ = ep
