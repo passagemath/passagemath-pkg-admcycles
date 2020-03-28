@@ -2,6 +2,7 @@ from __future__ import absolute_import
 from __future__ import print_function
 
 import itertools
+import sys
 from collections import Counter
 
 # pylint does not know sage
@@ -2358,6 +2359,7 @@ class GeneralisedStratum(SageObject):
         e = self.taut_from_graph(*amb)
         if not quiet:
             print("Calculating exp as product of %r factors..." % len(T.psi_list), end=' ')
+            sys.stdout.flush()
         for c, AG in T.psi_list:
             f = AG.exp(c, amb)
             if f == 0 or f == self.ZERO:
@@ -2971,21 +2973,49 @@ class GeneralisedStratum(SageObject):
         for k in range(1, self.dim() + 1):
             if not quiet:
                 print('Calculating c_%r...' % k)
-            ek = 0
+            ek = []
             for i in range(1, k+1):
-                ek += (-1)**(i-1) * E[k-i]*p[i]
-            E.append(QQ(1)/QQ(k) * ek)
+                ek.append((-1)**(i-1) * E[k-i]*p[i])
+            E.append(QQ(1)/QQ(k) * self.ELGsum(ek))
         return E
 
-    def euler_char(self,quiet=True):
-        tcc = self.top_chern_class(quiet=quiet)
+    def euler_char(self,quiet=True, fast=True):
+        tcc = self.top_chern_class(quiet=quiet, fast=fast)
         if not quiet:
             print('Evaluating...')
         return tcc.evaluate(quiet=True)
 
-    def top_chern_class(self, inside=True, prod=True, top=False, quiet=True):
-        return self.charToPol(self.ch_E(inside=inside, prod=prod, top=top, quiet=quiet), quiet=quiet)[-1]
+    def top_chern_class(self, inside=True, prod=True, top=False, quiet=True, fast=True):
+        if fast:
+            ch = self.ch_E_fast(quiet=quiet)
+        else:
+            ch = self.ch_E(inside=inside, prod=prod, top=top, quiet=quiet)
+        return self.charToPol(ch, quiet=quiet)[-1]
     
+    def ch_E_fast(self,quiet=True):
+        N = QQ(self.dim() + 1)
+        ch_E = [N*self.exp_xi(quiet=quiet)]
+        for L in range(1, N):
+            if not quiet:
+                print('Going through profiles of length %r...' % L)
+            summand = []
+            for ep in self.enhanced_profiles_of_length(L):
+                p, _ = ep
+                ld = [self.bics[b].ell for b in p]
+                Nd = self.bics[p[-1]].top.dim() + 1
+                ld_prod = 1
+                for l in ld:
+                    ld_prod *= l
+                factor = ld_prod * (N - Nd)
+                td_prod = self.ONE
+                for i in range(L):
+                    td_prod = self.intersection(td_prod, self.td_contrib(-ld[i], self.cnb(ep, ep, self.squish(ep, i)), ep), ep)
+                exi = self.exp(self.xi_at_level(0, ep), ep)
+                pr = self.intersection(exi, td_prod, ep)
+                summand.append(factor*pr)
+            ch_E.append(self.ELGsum(summand))
+        return self.ELGsum(ch_E)
+
     def top_chern_alt(self):
         return self.charToPol(self.P_B*self.exp_L())[-1]
 
