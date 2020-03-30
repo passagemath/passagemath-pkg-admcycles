@@ -15,6 +15,7 @@ from sage.rings.rational_field import QQ # pylint: disable=import-error
 from sage.arith.functions import lcm # pylint: disable=import-error
 from sage.functions.other import factorial # pylint: disable=import-error
 from sage.symbolic.ring import SR # pylint: disable=import-error
+from sage.combinat.integer_vector_weighted import WeightedIntegerVectors  # pylint: disable=import-error
 
 import sage.misc.persist
 
@@ -2830,6 +2831,40 @@ class GeneralisedStratum(SageObject):
             c2E.append(factor * self.taut_from_graph(*ep))
         return self.ELGsum(c2E)
     
+    def c3_E(self):
+        d = 3
+        N = QQ(self.dim() + 1)
+        a = SR.var('a')
+        b = SR.var('b', )
+        c = SR.var('c', )
+        d = SR.var('d', )
+        c3E = [a * self.xi_pow(d)]
+        for L in range(1, d + 1):
+            summand = []
+            for ep in self.enhanced_profiles_of_length(L):
+                p, _ = ep
+                ld = [self.bics[b].ell for b in p]
+                Nd = self.bics[p[-1]].top.dim() + 1
+                if N == Nd:  # factor == 0
+                    continue
+                ld_prod = 1
+                for l in ld:
+                    ld_prod *= l
+                factor = 1
+                if L == 1:
+                    factor = 1
+                inner = []
+                for j in WeightedIntegerVectors(3-L, [1]*(L+1)):
+                    xi_prod = self.ONE
+                    for k in range(L+1):
+                        xi_power = self.pow(self.xi_at_level(k, ep), j[k], ep)
+                        xi_prod = self.intersection(xi_prod, xi_power, ep)
+                    inner.append(factor*xi_prod)
+                summand.append(ld_prod * self.ELGsum(inner))
+            c3_E.append(self.ELGsum(summand))
+        return self.ELGsum(c3_E)
+
+
     @property
     def ch2_E(self):
         N = QQ(self.dim() + 1)
@@ -2986,11 +3021,14 @@ class GeneralisedStratum(SageObject):
         return tcc.evaluate(quiet=True)
 
     def top_chern_class(self, inside=True, prod=True, top=False, quiet=True, fast=True):
+        return self.chern_poly(inside=inside, prod=prod, top=top, quiet=quiet, fast=fast)[-1]
+
+    def chern_poly(self, inside=True, prod=True, top=False, quiet=True, fast=True):
         if fast:
             ch = self.ch_E_fast(quiet=quiet)
         else:
             ch = self.ch_E(inside=inside, prod=prod, top=top, quiet=quiet)
-        return self.charToPol(ch, quiet=quiet)[-1]
+        return self.charToPol(ch, quiet=quiet)
     
     def ch_E_fast(self,quiet=True):
         N = QQ(self.dim() + 1)
@@ -3003,6 +3041,8 @@ class GeneralisedStratum(SageObject):
                 p, _ = ep
                 ld = [self.bics[b].ell for b in p]
                 Nd = self.bics[p[-1]].top.dim() + 1
+                if N == Nd:  # factor == 0
+                    continue
                 ld_prod = 1
                 for l in ld:
                     ld_prod *= l
@@ -4805,9 +4845,9 @@ class ELGTautClass (SageObject):
         return self + (-1)*other
 
     def __mul__ (self, other):
-        if other == 0:
+        if 0 == other:
             return 0
-        elif other == self._X.ONE:
+        elif self._X.ONE == other:
             return self
         # convert AdditiveGenerators to Tautclasses:
         if isinstance(other, AdditiveGenerator):
