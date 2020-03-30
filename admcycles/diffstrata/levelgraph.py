@@ -1363,6 +1363,30 @@ class LevelGraph(SageObject):
             return returngraph
 
     def squish_vertical(self,l,adddata=False,quiet=True):
+        """
+        Squish the level l (and the next lower level!) and return the new graph.
+
+        Implementation:
+        At the moment, we remember all the edges (ee) that connect level l to
+        level l-1. We then create a new LevelGraph with the same data as self,
+        the only difference being that all vertices of level l-1 have now been
+        assigned level l. We then remmove all edges in ee.
+
+        (In contrast to the old squish_vertical_slow, this is now done in
+        one step and not recursively so we avoid a lot of the copying of graphs.)
+
+        In particular, all points and edges retain their numbering (only the level might have changed).
+
+        WARNING: Level l-1 does not exist anymore afterwards!!!
+        
+        Args:
+            l (int): (internal) level number
+            adddata (bool, optional): For legacy reasons, do not use. Defaults to False.
+            quiet (bool, optional): No output. Defaults to True.
+        
+        Returns:
+            LevelGraph: new levelgraph with one level less.
+        """
         if l == None:
             return self
         ll = self.nextlowerlevel(l)
