@@ -1288,7 +1288,7 @@ class LevelGraph(SageObject):
         else:
             return returngraph
 
-    def squish_vertical(self,l,adddata=False,quiet=False):
+    def squish_vertical_slow(self,l,adddata=False,quiet=False):
         """
         Squish the level l (and the next lower level!) and return the new graph.
         If addata=True is specified, we additionally return a boolean that tells us if a level was squished and the legs that no longer exist.
@@ -1352,6 +1352,80 @@ class LevelGraph(SageObject):
             return (returngraph,True,flatten(ee))
         else:
             return returngraph
+
+    def squish_vertical(self,l,adddata=False,quiet=True):
+        if l == None:
+            return self
+        ll = self.nextlowerlevel(l)
+        levelset = set([l,ll])
+        if ll == False:
+            if not quiet:
+                print("Warning: Illegal level to contract: " + repr(l))
+            else:
+                return self
+        vertices = self.verticesonlevel(l) + self.verticesonlevel(ll)
+        # edges that go to next lower level, i.e. will be contracted
+        edges = [e for e in self.edges 
+                    if set([self.levelofleg(e[0]), self.levelofleg(e[1])]) == levelset]
+        # we use two dictionaries for quick lookup while we reorder the info:
+        genus_of_vertex = {v : self.genus(v) for v in vertices}
+        vertex_of_leg = {leg : v for v in vertices for leg in self.legsatvertex(v)}
+        legs_of_vertex = {v : self.legsatvertex(v)[:] for v in vertices}
+        deleted_legs = []
+        while edges:
+            start, end = edges.pop()
+            v = vertex_of_leg[start]
+            w = vertex_of_leg[end]
+            del vertex_of_leg[start]
+            del vertex_of_leg[end]
+            legs_of_vertex[v].remove(start)
+            legs_of_vertex[w].remove(end)
+            deleted_legs.extend([start,end])
+            if v == w:
+                # if e (now) connects a vertex to itself, increase its genus
+                genus_of_vertex[v] += 1
+            else:
+                # if e connects two different vertices, combine their data
+                # (moving everything from w to v)
+                genus_of_vertex[v] += genus_of_vertex[w]
+                del genus_of_vertex[w]
+                for leg in legs_of_vertex[w]:
+                    vertex_of_leg[leg] = v
+                    legs_of_vertex[v].append(leg)
+                del legs_of_vertex[w]
+        # Build new graph with this data:
+        # We use sets for more efficient lookup:
+        vertices = set(vertices)
+        deleted_legs = set(deleted_legs)
+
+        newgenera = []
+        newlegs = []
+        newlevels = []
+        # we copy the untouched vertices and insert the new ones:
+        for v in range(len(self.genera)):
+            if v in vertices:
+                if v in genus_of_vertex:
+                    newgenera.append(genus_of_vertex[v])
+                    newlegs.append(legs_of_vertex[v][:])
+                    newlevels.append(l)
+                # otherwise it has been deleted
+            else:
+                newgenera.append(self.genus(v))
+                newlegs.append(self.legsatvertex(v)[:])
+                newlevels.append(self.levelofvertex(v))
+
+        # for the edges, we remove those with a delted edge:
+        newedges = []
+        for start, end in self.edges:
+            if start in deleted_legs:
+                assert end in deleted_legs
+                continue
+            assert not end in deleted_legs
+            newedges.append((start, end))
+        # for the new poleorders, we only have to remove the deleted legs:
+        newpoleorders = {leg : p for leg, p in self.poleorders.items() if not leg in deleted_legs}
+        
+        return LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels,True)
 
     def delta(self,k,quiet=False):
         """
