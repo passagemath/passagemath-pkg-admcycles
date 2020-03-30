@@ -83,7 +83,7 @@ class LevelGraph(SageObject):
         3 and 0. The bottom level has a horizontal node.
 
         sage: from admcycles.diffstrata import *
-        sage: G = LevelGraph.fromPOlist([1,3,0],[[1,2],[3,4,5],[6,7,8,9]],[(2,3),(5,6),(7,8)],[2,-2,0,6,-2,0,-1,-1,0],[-2,-1,0]); G
+        sage: G = LevelGraph.fromPOlist([1,3,0],[[1,2],[3,4,5],[6,7,8,9]],[(2,3),(5,6),(7,8)],[2,-2,0,6,-2,0,-1,-1,0],[-2,-1,0]); G  #  doctest: +SKIP
         LevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0},[-2, -1, 0],True)
 
         or alternatively:
@@ -91,14 +91,15 @@ class LevelGraph(SageObject):
         sage: LevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0},[-2, -1, 0],True)
         LevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0},[-2, -1, 0],True)
 
-        We get a warning if the graph has non-stable components:
+        We get a warning if the graph has non-stable components: (not any more ;-))
 
-        sage: G = LevelGraph.fromPOlist([1,3,0,0],[[1,2],[3,4,5],[6,7,8,9],[10]],[(2,3),(5,6),(7,8),(9,10)],[2,-2,0,6,-2,0,-1,-1,0,-2],[-3,-2,0,-1]); G
+        sage: G = LevelGraph.fromPOlist([1,3,0,0],[[1,2],[3,4,5],[6,7,8,9],[10]],[(2,3),(5,6),(7,8),(9,10)],[2,-2,0,6,-2,0,-1,-1,0,-2],[-3,-2,0,-1]); G  # doctest: +SKIP
         Warning: Component 3 is not stable: g = 0 but only 1 leg(s)!
         Warning: Graph not stable!
         LevelGraph([1, 3, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9], [10]],[(3, 2), (6, 5), (7, 8), (9, 10)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0, 10: -2},[-3, -2, 0, -1],True)
     """
     def __init__(self,genera,legs,edges,poleorders,levels,quiet=False):
+        checks = False
         # stgraph.__init__(self,[int(g) for g in genera],[[int(l) for l in leg_list] for leg_list in legs],edges)
         if len(genera) != len(legs):
             raise ValueError('genera and legs must have the same length')
@@ -111,12 +112,13 @@ class LevelGraph(SageObject):
         sig_list = tuple(poleorders[l] for l in self.list_markings())
         self.sig = Signature(sig_list)
         # associated stgraph...
-        self.stgraph = stgraph([int(g) for g in genera],[[int(l) for l in leg_list] for leg_list in legs],edges)
+        self._stgraph = None
         self.k = 1 # in case we want to implement k-differentials
         self._parent_stratum = None
         self.tidy_up() # initiate some things and make sure all is in order
-        self.checkadmissible(quiet)
-        self._init_invariant()
+        if checks:
+            self.checkadmissible(quiet)
+        # self._init_invariant()
         self._has_long_edge = None
         self._is_long = {}
         self._is_bic = None
@@ -171,6 +173,12 @@ class LevelGraph(SageObject):
         genus = sum(self.genera) + len(self.edges) - len(self.genera) + ZZ.one()
         assert genus == self.sig.g, "Signature %r does not match %r!" % (self.sig,self)
         return genus
+
+    @property
+    def stgraph(self):
+        if self._stgraph is None:
+            self._stgraph = stgraph([int(g) for g in self.genera],[[int(l) for l in leg_list] for leg_list in self.legs],self.edges)
+        return self._stgraph
 
     @cached_method
     def list_markings(self,v=None):
@@ -827,10 +835,11 @@ class LevelGraph(SageObject):
         # the prong orders are stored in a dictionary edge : prong order
         self.prongs = self._gen_prongs()
         # make sure that e[0] is not of lower level than e[1]
-        for i, e in enumerate(self.edges):
-            if self.levelofleg(e[0]) < self.levelofleg(e[1]):
-                self.edges[i] = (e[1],e[0])
-        self._clean_poleorders()
+        # hopfully we don't need this anymore...
+        # for i, e in enumerate(self.edges):
+        #     if self.levelofleg(e[0]) < self.levelofleg(e[1]):
+        #         self.edges[i] = (e[1],e[0])
+        # self._clean_poleorders()
         # construct the "underlying graph" (as a sage graph)
         # the edges are labeled by their "real" name,
         # the vertices are of the form (i,g_i,'LG')
