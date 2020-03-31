@@ -2334,7 +2334,7 @@ class GeneralisedStratum(SageObject):
             prod = self.intersection(prod, T, amb)
         return prod
 
-    def exp(self,T,amb=None,quiet=True,prod=True):
+    def exp(self,T,amb=None,quiet=True,prod=True,stop=None):
         """
         (Formal) exp of a Tautological Class.
         
@@ -2362,14 +2362,20 @@ class GeneralisedStratum(SageObject):
             print("Calculating exp as product of %r factors..." % len(T.psi_list), end=' ')
             sys.stdout.flush()
         for c, AG in T.psi_list:
-            f = AG.exp(c, amb)
+            f = AG.exp(c, amb, stop)
             if f == 0 or f == self.ZERO:
                 return self.ZERO
             e = self.intersection(e, f, amb)
         if not quiet:
             print('Done!')
         return e
-    
+
+    @cached_method
+    def exp_bic(self, i):
+        l = self.bics[i].ell
+        AG = self.additive_generator(((i,),0))
+        return AG.exp(l, amb=None) - self.ONE
+
     def td_contrib(self,l,T,amb=None):
         """
         (Formal) td contribution, i.e. (1-exp(-l*T))/T.
@@ -2835,9 +2841,8 @@ class GeneralisedStratum(SageObject):
         d = 3
         N = QQ(self.dim() + 1)
         a = SR.var('a')
-        b = SR.var('b', )
+        t = SR.var('t', 3)
         c = SR.var('c', )
-        d = SR.var('d', )
         c3E = [a * self.xi_pow(d)]
         for L in range(1, d + 1):
             summand = []
@@ -2852,7 +2857,7 @@ class GeneralisedStratum(SageObject):
                     ld_prod *= l
                 factor = 1
                 if L == 1:
-                    factor = 1
+                    factor = t[0]*(N-Nd) + t[1]*(N-Nd)**2 + t[2]*(N-Nd)**3
                 inner = []
                 for j in WeightedIntegerVectors(3-L, [1]*(L+1)):
                     xi_prod = self.ONE
@@ -2861,9 +2866,8 @@ class GeneralisedStratum(SageObject):
                         xi_prod = self.intersection(xi_prod, xi_power, ep)
                     inner.append(factor*xi_prod)
                 summand.append(ld_prod * self.ELGsum(inner))
-            c3_E.append(self.ELGsum(summand))
-        return self.ELGsum(c3_E)
-
+            c3E.append(self.ELGsum(summand))
+        return self.ELGsum(c3E)
 
     @property
     def ch2_E(self):
@@ -2961,7 +2965,11 @@ class GeneralisedStratum(SageObject):
 
     @cached_method
     def exp_xi(self, quiet=True):
-        return self.exp(self.xi, quiet=quiet)
+        if not self._polelist and len(self._g) == 1:
+            stop = 2*self._g[0]
+        else:
+            stop = None
+        return self.exp(self.xi, quiet=quiet, stop=stop)
     
     @cached_method
     def exp_L(self, quiet=True):
@@ -3014,22 +3022,50 @@ class GeneralisedStratum(SageObject):
             E.append(QQ(1)/QQ(k) * self.ELGsum(ek))
         return E
 
-    def euler_char(self,quiet=True, fast=True):
-        tcc = self.top_chern_class(quiet=quiet, fast=fast)
+    def euler_char(self,quiet=True, alg='fast'):
+        tcc = self.top_chern_class(quiet=quiet, alg=alg)
         if not quiet:
             print('Evaluating...')
         return tcc.evaluate(quiet=True)
 
-    def top_chern_class(self, inside=True, prod=True, top=False, quiet=True, fast=True):
-        return self.chern_poly(inside=inside, prod=prod, top=top, quiet=quiet, fast=fast)[-1]
+    def top_chern_class(self, inside=True, prod=True, top=False, quiet=True, alg='fast'):
+        return self.chern_poly(inside=inside, prod=prod, top=top, quiet=quiet, alg=alg)[-1]
 
-    def chern_poly(self, inside=True, prod=True, top=False, quiet=True, fast=True):
-        if fast:
+    def chern_poly(self, inside=True, prod=True, top=False, quiet=True, alg='fast'):
+        if alg == 'bic_prod':
+            ch = self.ch_bic_prod(quiet=quiet)
+        elif alg == 'fast':
             ch = self.ch_E_fast(quiet=quiet)
         else:
             ch = self.ch_E(inside=inside, prod=prod, top=top, quiet=quiet)
         return self.charToPol(ch, quiet=quiet)
     
+    def ch_E_prod(self,quiet=True):
+        N = QQ(self.dim() + 1)
+        ch_E = [N*(self.exp_xi(quiet=quiet) - self.ONE)]
+        for L, profiles in enumerate(self.lookup_list):
+            if not quiet:
+                print('Going through %r profiles of length %r...' % (len(profiles), L))
+            summand = []
+            for p in profiles:
+                if not p:
+                    continue
+                ep = (p,0)
+                ld = [self.bics[b].ell for b in p]
+                Nd = self.bics[p[-1]].top.dim() + 1
+                if N == Nd:  # factor == 0
+                    continue
+                ld_prod = 1
+                for l in ld:
+                    ld_prod *= l
+                factor = ld_prod * (N - Nd)
+                bic_prod = self.ONE
+                for Di in p:
+                    bic_prod *= self.exp_bic(Di)
+                summand.append(factor*bic_prod)
+            ch_E.append(self.ELGsum(summand))
+        return self.ELGsum(ch_E)
+
     def ch_E_fast(self,quiet=True):
         N = QQ(self.dim() + 1)
         ch_E = [N*self.exp_xi(quiet=quiet)]
@@ -4645,15 +4681,15 @@ class AdditiveGenerator (SageObject):
         return self._X.intersection(self.as_taut(), self.pow(n-1, amb), amb)
 
     @cached_method
-    def exp(self, c, amb=None):
+    def exp(self, c, amb=None, stop=None):
         # graded pieces are already reduced:
         new_taut_list = []
-        for T in self.exp_list(c, amb):
+        for T in self.exp_list(c, amb, stop):
             new_taut_list.extend(T.psi_list)
         return ELGTautClass(self._X, new_taut_list, reduce=False)
 
     @cached_method
-    def exp_list(self, c, amb=None):
+    def exp_list(self, c, amb=None, stop=None):
         c = QQ(c)
         if amb is None:
             ONE = self._X.ONE
@@ -4664,7 +4700,9 @@ class AdditiveGenerator (SageObject):
         f = ONE
         coeff = QQ(1)
         k = QQ(0)
-        while f != self._X.ZERO:
+        if stop is None:
+            stop = self._X.dim() + 1
+        for _ in range(1,stop):
             k += 1
             coeff *= c/k
             f = self.pow(k, amb)

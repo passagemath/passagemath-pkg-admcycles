@@ -6,6 +6,9 @@ from itertools import product
 from sage.rings.rational_field import QQ # pylint: disable=import-error
 from sage.arith.functions import lcm # pylint: disable=import-error
 from sage.arith.misc import gcd # pylint: disable=import-error
+from sage.symbolic.ring import SR # pylint: disable=import-error
+from sage.matrix.constructor import Matrix # pylint: disable=import-error
+from sage.modules.free_module_element import free_module_element # pylint: disable=import-error
 
 from admcycles.diffstrata.levelstratum import GeneralisedStratum
 from admcycles.diffstrata.sig import Signature
@@ -473,3 +476,31 @@ def ch_test(sig_tuple, deg=3):
             print((diff*X.taut_from_graph(*ep)).evaluate(quiet=True), end=' ')
             sys.stdout.flush()
     print()
+
+
+def c3_coefficient_hunter(sig_list):
+    # variables from c3_E:
+    a = SR.var('a')
+    t = SR.var('t', 3)
+    var_list = [a] + list(t)
+    M = None
+    constants = []
+    for sig in sig_list:
+        X = GeneralisedStratum([Signature(sig)])
+        expr = (X.c3_E() - X.chern_poly()[3]).evaluate(quiet=True)
+        print(sig, expr)  # for Martin :-)
+        if expr == 0:
+            continue
+        eqn = [expr.coefficient(v) for v in var_list]
+        cst = expr.substitute({v : 0 for v in expr.free_variables()})
+        if M is None:
+            M = Matrix(QQ,[eqn])
+        else:
+            M = M.stack(Matrix(QQ,[eqn]))
+        constants.append(cst)
+    print("Coefficient Matrix:")
+    print(M)
+    print("Constants:")
+    print(constants)
+    return M.solve_right(free_module_element(QQ, constants))
+
