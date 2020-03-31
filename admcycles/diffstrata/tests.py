@@ -507,9 +507,13 @@ def c_test(sig_tuple, deg=3):
     print()
 
 class C3_coefficient_hunter:
-    def __init__(self, sig=None):
+    def __init__(self, sig=None, fct=None):
         self.NUM_VARS = 33
         self.DEG = 3
+        if fct is None:
+            self.fct = 'c3_E'
+        else:
+            self.fct = fct
         self.t = t = SR.var('t', self.NUM_VARS)
         self.var_list = list(t)
         self.M = None
@@ -520,7 +524,7 @@ class C3_coefficient_hunter:
     def add_stratum(self, sig):
         X = GeneralisedStratum([Signature(sig)])
         print('Calculating difference...')
-        expr = X.c3_E() - X.chern_poly(upto=self.DEG)[self.DEG]
+        expr = getattr(X, self.fct)() - X.chern_poly(upto=self.DEG)[self.DEG]
         codim = X.dim() - self.DEG
         if codim == 0:
             self._add_eq(expr.evaluate(quiet=True))
