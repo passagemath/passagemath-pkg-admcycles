@@ -2869,6 +2869,54 @@ class GeneralisedStratum(SageObject):
             c3E.append(self.ELGsum(summand))
         return self.ELGsum(c3E)
 
+    def c3_matteo(self):
+        N = QQ(self.dim() + 1)
+        c3E = [(2*N - 3*N**2 + N**3) * self.xi_pow(3)]
+        for i, B in enumerate(self.bics):
+            ep = ((i,),0)
+            Ntop = B.top.dim() + 1
+            xitop = self.xi_at_level(0, ep)
+            l = QQ(B.ell)
+            X = l * self.cnb(ep, ep)
+            xisq = (6 - 9*N + 3*N**2) * self.intersection(xitop, xitop, ep)
+            xiX = (6 - 6*(N/QQ(2) + (N-Ntop)) + 3*N*(N-Ntop)) * self.intersection(xitop, X, ep)
+            Xsq = (2 - 3*(N-Ntop) + (N-Ntop)**2) * self.intersection(X, X, ep)
+            c3E.append(l * ((N - Ntop)*(xisq + xiX + Xsq)))
+        for i, ep in enumerate(self.enhanced_profiles_of_length(2)):
+            p, _ = ep
+            delta0 = self.bics[p[0]]
+            delta1 = self.bics[p[1]]
+            Nd0 = delta0.top.dim() + 1
+            Nd1 = delta1.top.dim() + 1
+            ld0 = QQ(delta0.ell)
+            ld1 = QQ(delta1.ell)
+            xi0 = self.xi_at_level(0, ep)
+            xi0 *= 12 - 6*(N + 2*(N-Nd0)) + 4*N*(N-Nd0)
+            X0 = ld0 * self.cnb(ep, ep, self.squish(ep, 0))
+            X0 *= 6 - 9*(N-Nd0) + 3*(N-Nd0)**2
+            X1 = ld1 * self.cnb(ep, ep, self.squish(ep, 1))
+            X1 *= 6 - 6*((N-Nd1) + QQ(1)/QQ(2)*(N-Nd0)) + 3*(N-Nd0)*(N-Nd1)
+            c3E.append(ld0 * ld1 * (N  - Nd1) * (xi0 + X0 + X1))
+        t = SR.var('t', 5)
+        for i, ep in enumerate(self.enhanced_profiles_of_length(3)):
+            p, _ = ep
+            delta = [self.bics[b] for b in p]
+            ld = [B.ell for B in delta]
+            Nd = [B.top.dim() + 1 for B in delta]
+            if output:
+                print('ep=%r, ld=%r, Nd=%r' % (ep, ld, Nd))
+            ld_prod = 1
+            for l in ld:
+                ld_prod *= l
+            if with_t:
+                factor = ld_prod * (N*t[1] + t[0] + t[2]*Nd[0] + t[3]*Nd[1] + t[4]*Nd[2])
+            else:
+                factor = ld_prod * (N - Nd[2])
+                factor *= 12 - 6*(2*(N-Nd[1]) + (N-Nd[0])) + 6*(N-Nd[0])*(N-Nd[1])
+            c3E.append(factor * self.taut_from_graph(*ep))
+        return QQ(1)/QQ(6) * self.ELGsum(c3E)
+       
+
     @property
     def ch2_E(self):
         N = QQ(self.dim() + 1)
