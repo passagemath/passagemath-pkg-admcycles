@@ -2891,7 +2891,8 @@ class GeneralisedStratum(SageObject):
             ld0 = QQ(delta0.ell)
             ld1 = QQ(delta1.ell)
             xi0 = self.xi_at_level(0, ep)
-            xi0 *= 12 - 6*(N + 2*(N-Nd0)) + 4*N*(N-Nd0)
+            # xi0 *= 12 - 6*(N + 2*(N-Nd0)) + 4*N*(N-Nd0)
+            xi0 *= 12 - 6*(N + 2*(N-Nd0)) + 6*N*(N-Nd0)
             X0 = ld0 * self.cnb(ep, ep, self.squish(ep, 0))
             X0 *= 6 - 9*(N-Nd0) + 3*(N-Nd0)**2
             X1 = ld1 * self.cnb(ep, ep, self.squish(ep, 1))
@@ -2903,16 +2904,11 @@ class GeneralisedStratum(SageObject):
             delta = [self.bics[b] for b in p]
             ld = [B.ell for B in delta]
             Nd = [B.top.dim() + 1 for B in delta]
-            if output:
-                print('ep=%r, ld=%r, Nd=%r' % (ep, ld, Nd))
             ld_prod = 1
             for l in ld:
                 ld_prod *= l
-            if with_t:
-                factor = ld_prod * (N*t[1] + t[0] + t[2]*Nd[0] + t[3]*Nd[1] + t[4]*Nd[2])
-            else:
-                factor = ld_prod * (N - Nd[2])
-                factor *= 12 - 6*(2*(N-Nd[1]) + (N-Nd[0])) + 6*(N-Nd[0])*(N-Nd[1])
+            factor = ld_prod * (N - Nd[2])
+            factor *= 12 - 6*(2*(N-Nd[1]) + (N-Nd[0])) + 6*(N-Nd[0])*(N-Nd[1])
             c3E.append(factor * self.taut_from_graph(*ep))
         return QQ(1)/QQ(6) * self.ELGsum(c3E)
        

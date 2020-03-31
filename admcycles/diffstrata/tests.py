@@ -477,6 +477,35 @@ def ch_test(sig_tuple, deg=3):
             sys.stdout.flush()
     print()
 
+def c_test(sig_tuple, deg=3):
+    import sys
+    X = GeneralisedStratum([Signature(sig_tuple)])
+    codim = X.dim() - deg
+    print('Calculating difference...')
+    if deg == 3:
+        c3alt = X.c3_matteo()
+        c3 = X.chern_poly()[3]
+        diff = c3 - c3alt
+    # elif deg == 4:
+    #     ch4alt = X.ch4_E()
+    #     ch4 = X.ch_E().degree(4)
+    #     diff = ch4 - ch4alt
+    print('Products of BICs:')
+    for pr in product(range(len(X.bics)),repeat=codim):
+        expr = diff
+        for b in pr:
+            expr *= X.taut_from_graph((b,))
+        ev = expr.evaluate(quiet=True)
+        print(ev, end=' ')
+        sys.stdout.flush()
+    print()
+    if codim > 1:
+        print('Products with graphs of codim %r:' % codim)
+        for ep in X.enhanced_profiles_of_length(codim):
+            print((diff*X.taut_from_graph(*ep)).evaluate(quiet=True), end=' ')
+            sys.stdout.flush()
+    print()
+
 
 def c3_coefficient_hunter(sig_list):
     # variables from c3_E:
