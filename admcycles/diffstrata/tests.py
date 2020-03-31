@@ -481,8 +481,8 @@ def ch_test(sig_tuple, deg=3):
 def c3_coefficient_hunter(sig_list):
     # variables from c3_E:
     a = SR.var('a')
-    t = SR.var('t', 3)
-    var_list = [a] + list(t)
+    t = SR.var('t', 33)
+    var_list = list(t)
     M = None
     constants = []
     for sig in sig_list:
@@ -500,6 +500,7 @@ def c3_coefficient_hunter(sig_list):
         constants.append(cst)
     print("Coefficient Matrix:")
     print(M)
+    print('Rank: %r' % M.rank())
     print("Constants:")
     print(constants)
     return M.solve_right(free_module_element(QQ, constants))
