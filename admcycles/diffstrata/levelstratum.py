@@ -3055,7 +3055,7 @@ class GeneralisedStratum(SageObject):
             PB.append(self.ELGsum(inner))
         return self.ELGsum(PB)
 
-    def charToPol(self, ch, quiet=True):
+    def charToPol(self, ch, upto=None, quiet=True):
         if not quiet:
             print('Starting charToPol...')
         C = ch.list_by_degree()
@@ -3063,7 +3063,9 @@ class GeneralisedStratum(SageObject):
         p = [factorial(k)*c for k, c in enumerate(C)]
         # calculate recursively using Newton's identity:
         E = [self.ONE]
-        for k in range(1, self.dim() + 1):
+        if upto is None:
+            upto = self.dim()
+        for k in range(1, upto + 1):
             if not quiet:
                 print('Calculating c_%r...' % k)
             ek = []
@@ -3081,14 +3083,14 @@ class GeneralisedStratum(SageObject):
     def top_chern_class(self, inside=True, prod=True, top=False, quiet=True, alg='fast'):
         return self.chern_poly(inside=inside, prod=prod, top=top, quiet=quiet, alg=alg)[-1]
 
-    def chern_poly(self, inside=True, prod=True, top=False, quiet=True, alg='fast'):
+    def chern_poly(self, inside=True, prod=True, top=False, quiet=True, alg='fast', upto=None):
         if alg == 'bic_prod':
             ch = self.ch_E_prod(quiet=quiet)
         elif alg == 'fast':
             ch = self.ch_E_fast(quiet=quiet)
         else:
             ch = self.ch_E(inside=inside, prod=prod, top=top, quiet=quiet)
-        return self.charToPol(ch, quiet=quiet)
+        return self.charToPol(ch, quiet=quiet, upto=upto)
     
     def ch_E_prod(self,quiet=True):
         N = QQ(self.dim() + 1)

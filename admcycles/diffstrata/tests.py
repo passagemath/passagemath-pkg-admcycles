@@ -506,31 +506,63 @@ def c_test(sig_tuple, deg=3):
             sys.stdout.flush()
     print()
 
+class C3_coefficient_hunter:
+    def __init__(self, sig=None):
+        self.NUM_VARS = 33
+        self.DEG = 3
+        self.t = t = SR.var('t', self.NUM_VARS)
+        self.var_list = list(t)
+        self.M = None
+        self.constants = []
+        if not (sig is None):
+            self.add_stratum(sig)
 
-def c3_coefficient_hunter(sig_list):
-    # variables from c3_E:
-    a = SR.var('a')
-    t = SR.var('t', 33)
-    var_list = list(t)
-    M = None
-    constants = []
-    for sig in sig_list:
+    def add_stratum(self, sig):
         X = GeneralisedStratum([Signature(sig)])
-        expr = (X.c3_E() - X.chern_poly()[3]).evaluate(quiet=True)
-        print(sig, expr)  # for Martin :-)
+        print('Calculating difference...')
+        expr = X.c3_E() - X.chern_poly(upto=self.DEG)[self.DEG]
+        codim = X.dim() - self.DEG
+        if codim == 0:
+            self._add_eq(expr.evaluate(quiet=True))
+            return
+        print('Products of BICs and Psis:')
+        for pr in product(range(len(X.bics) + len(sig)),repeat=codim):
+            diff = expr
+            for b in pr:
+                if b  < len(X.bics):
+                    diff *= X.taut_from_graph((b,))
+                else:
+                    diff *= X.psi(b - len(X.bics) + 1)
+            ev = diff.evaluate(quiet=True)
+            self._add_eq(ev)
+        if codim > 1:
+            print('Products with graphs of codim %r:' % codim)
+            for ep in X.enhanced_profiles_of_length(codim):
+                self._add_eq((expr*X.taut_from_graph(*ep)).evaluate(quiet=True))
+
+    def _add_eq(self, expr):
+        print("Adding equation: %r" % expr)
         if expr == 0:
-            continue
-        eqn = [expr.coefficient(v) for v in var_list]
+            return
+        eqn = [expr.coefficient(v) for v in self.var_list]
         cst = expr.substitute({v : 0 for v in expr.free_variables()})
-        if M is None:
-            M = Matrix(QQ,[eqn])
+        if self.M is None:
+            self.M = Matrix(QQ,[eqn])
         else:
-            M = M.stack(Matrix(QQ,[eqn]))
-        constants.append(cst)
-    print("Coefficient Matrix:")
-    print(M)
-    print('Rank: %r' % M.rank())
-    print("Constants:")
-    print(constants)
-    return M.solve_right(free_module_element(QQ, constants))
+            self.M = self.M.stack(Matrix(QQ,[eqn]))
+        self.constants.append(cst)
+    
+    def solve(self):
+        self.solution = self.M.solve_right(free_module_element(QQ, self.constants))
+
+    def __str__(self):
+        s=["Coefficient Matrix:\n"]
+        s.append(str(self.M))
+        s.append('\nRank: %r' % self.M.rank())
+        s.append("\nConstants:\n")
+        s.append(str(self.constants))
+        self.solve()
+        s.append('\nSolution:\n')
+        s.append(str(self.solution))
+        return ''.join(s)
 
