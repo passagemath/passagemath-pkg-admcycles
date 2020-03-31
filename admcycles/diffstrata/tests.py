@@ -534,14 +534,18 @@ class C3_coefficient_hunter:
             diff = expr
             for b in pr:
                 if b  < len(X.bics):
+                    print('BIC %r' % b, end=' ')
                     diff *= X.taut_from_graph((b,))
                 else:
-                    diff *= X.psi(b - len(X.bics) + 1)
+                    psi_num = b - len(X.bics) + 1
+                    print('Psi %r' % psi_num, end=' ')
+                    diff *= X.psi(psi_num)
             ev = diff.evaluate(quiet=True)
             self._add_eq(ev)
         if codim > 1:
             print('Products with graphs of codim %r:' % codim)
             for ep in X.enhanced_profiles_of_length(codim):
+                print('Profile %r' % (ep,), end=' ')
                 self._add_eq((expr*X.taut_from_graph(*ep)).evaluate(quiet=True))
 
     def _add_eq(self, expr):
