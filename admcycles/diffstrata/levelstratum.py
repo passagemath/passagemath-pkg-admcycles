@@ -2969,6 +2969,12 @@ class GeneralisedStratum(SageObject):
             stop = 2*self._g[0]
         else:
             stop = None
+        if not quiet:
+            if stop:
+                stop_str = stop - 1
+            else:
+                stop_str = stop
+            print('Stoping exp(xi) at degree %r' % stop_str)
         return self.exp(self.xi, quiet=quiet, stop=stop)
     
     @cached_method
@@ -3033,7 +3039,7 @@ class GeneralisedStratum(SageObject):
 
     def chern_poly(self, inside=True, prod=True, top=False, quiet=True, alg='fast'):
         if alg == 'bic_prod':
-            ch = self.ch_bic_prod(quiet=quiet)
+            ch = self.ch_E_prod(quiet=quiet)
         elif alg == 'fast':
             ch = self.ch_E_fast(quiet=quiet)
         else:
@@ -3042,7 +3048,7 @@ class GeneralisedStratum(SageObject):
     
     def ch_E_prod(self,quiet=True):
         N = QQ(self.dim() + 1)
-        ch_E = [N*(self.exp_xi(quiet=quiet) - self.ONE)]
+        ch_E = [N*self.ONE]
         for L, profiles in enumerate(self.lookup_list):
             if not quiet:
                 print('Going through %r profiles of length %r...' % (len(profiles), L))
@@ -3050,21 +3056,16 @@ class GeneralisedStratum(SageObject):
             for p in profiles:
                 if not p:
                     continue
-                ep = (p,0)
-                ld = [self.bics[b].ell for b in p]
                 Nd = self.bics[p[-1]].top.dim() + 1
                 if N == Nd:  # factor == 0
                     continue
-                ld_prod = 1
-                for l in ld:
-                    ld_prod *= l
-                factor = ld_prod * (N - Nd)
+                factor = (N - Nd)
                 bic_prod = self.ONE
                 for Di in p:
                     bic_prod *= self.exp_bic(Di)
                 summand.append(factor*bic_prod)
             ch_E.append(self.ELGsum(summand))
-        return self.ELGsum(ch_E)
+        return self.exp_xi(quiet=quiet) * self.ELGsum(ch_E)
 
     def ch_E_fast(self,quiet=True):
         N = QQ(self.dim() + 1)
@@ -4702,7 +4703,7 @@ class AdditiveGenerator (SageObject):
         k = QQ(0)
         if stop is None:
             stop = self._X.dim() + 1
-        for _ in range(1,stop):
+        while k < stop and f != self._X.ZERO:
             k += 1
             coeff *= c/k
             f = self.pow(k, amb)
