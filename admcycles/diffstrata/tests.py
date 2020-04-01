@@ -494,6 +494,9 @@ def c_test(sig_tuple, deg=3, pow=False):
     #     ch4alt = X.ch4_E()
     #     ch4 = X.ch_E().degree(4)
     #     diff = ch4 - ch4alt
+    if codim == 0:
+        print(diff.evaluate(quiet=True))
+        return
     print('Products of BICs:')
     for pr in product(range(len(X.bics)),repeat=codim):
         expr = diff
