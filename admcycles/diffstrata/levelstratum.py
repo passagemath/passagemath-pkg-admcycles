@@ -2911,7 +2911,31 @@ class GeneralisedStratum(SageObject):
             factor *= 12 - 6*(2*(N-Nd[1]) + (N-Nd[0])) + 6*(N-Nd[0])*(N-Nd[1])
             c3E.append(factor * self.taut_from_graph(*ep))
         return QQ(1)/QQ(6) * self.ELGsum(c3E)
-       
+
+    def ch1_pow(self, n):
+        N = QQ(self.dim() + 1)
+        chpow = [N**n * self.xi_pow(n)]
+        for L in range(1,n+1):
+            summand = []
+            for ep in self.enhanced_profiles_of_length(L):
+                p, _ = ep
+                delta = [self.bics[b] for b in p]
+                ld = [B.ell for B in delta]
+                Nd = [B.top.dim() + 1 for B in delta]
+                factor = 1
+                for n in Nd:
+                    factor *= (N - n)
+                exi = self.exp(N*self.xi_at_level(0,ep), amb=ep)
+                td_prod = self.taut_from_graph(*ep)
+                for i in range(L):
+                    td_prod = self.intersection(td_prod, 
+                        self.td_contrib(-ld[i]*(N-Nd[i]), 
+                            self.cnb(ep, ep, self.squish(ep, i)), ep),
+                                ep)
+                prod = self.intersection(exi, td_prod, ep)
+                summand.append(factor * prod.degree(n-L))
+            chpow.append(self.ELGsum(summand))
+        return factorial(n) * self.ELGsum(chpow)
 
     @property
     def ch2_E(self):

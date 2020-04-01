@@ -477,15 +477,19 @@ def ch_test(sig_tuple, deg=3):
             sys.stdout.flush()
     print()
 
-def c_test(sig_tuple, deg=3):
+def c_test(sig_tuple, deg=3, pow=False):
     import sys
     X = GeneralisedStratum([Signature(sig_tuple)])
     codim = X.dim() - deg
     print('Calculating difference...')
-    if deg == 3:
-        c3alt = X.c3_matteo()
-        c3 = X.chern_poly()[3]
-        diff = c3 - c3alt
+    if not pow: 
+        c = X.chern_poly(upto=deg)
+        if deg == 3:
+            c3alt = X.c3_matteo()
+            diff = c[3] - c3alt
+    if pow:
+        c = X.chern_poly(upto=1)
+        diff = c[1]**deg - X.ch1_pow(deg)
     # elif deg == 4:
     #     ch4alt = X.ch4_E()
     #     ch4 = X.ch_E().degree(4)
