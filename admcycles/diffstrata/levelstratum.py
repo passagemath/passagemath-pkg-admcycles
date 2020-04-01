@@ -4,6 +4,7 @@ from __future__ import print_function
 import itertools
 import sys
 from collections import Counter
+from sympy.utilities.iterables import partitions
 
 # pylint does not know sage
 from sage.structure.sage_object import SageObject # pylint: disable=import-error
@@ -2912,6 +2913,7 @@ class GeneralisedStratum(SageObject):
             c3E.append(factor * self.taut_from_graph(*ep))
         return QQ(1)/QQ(6) * self.ELGsum(c3E)
 
+    @cached_method
     def ch1_pow(self, n):
         N = QQ(self.dim() + 1)
         chpow = [QQ(N**n)/QQ(factorial(n)) * self.xi_pow(n)]
@@ -3105,9 +3107,31 @@ class GeneralisedStratum(SageObject):
                 ek.append((-1)**(i-1) * E[k-i]*p[i])
             E.append(QQ(1)/QQ(k) * self.ELGsum(ek))
         return E
+    
+    def top_chern_class_alt(self, quiet=True):
+        ch = self.ch_E_fast(quiet=quiet).list_by_degree()
+        top_c = []
+        N = self.dim()
+        for p in partitions(N):
+            l = sum(p.values())
+            factor = (-1)**(N-l)
+            # for r, n in enumerate(p.values()):
+                # factor *= QQ(factorial(r)**n)/QQ(factorial(n))
+            ch_prod = self.ONE
+            for i, n in p.items():
+                factor *= QQ(factorial(i-1)**n)/QQ(factorial(n))
+                if i == 1:
+                    ch_prod *= self.ch1_pow(n)
+                else:
+                    ch_prod *= ch[i]**n
+            top_c.append(factor*ch_prod)
+        return self.ELGsum(top_c)
 
     def euler_char(self,quiet=True, alg='fast'):
-        tcc = self.top_chern_class(quiet=quiet, alg=alg)
+        if alg == 'alt':
+            tcc = self.top_chern_class_alt(quiet=quiet)
+        else:
+            tcc = self.top_chern_class(quiet=quiet, alg=alg)
         if not quiet:
             print('Evaluating...')
         return tcc.evaluate(quiet=True)
