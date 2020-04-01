@@ -2914,7 +2914,7 @@ class GeneralisedStratum(SageObject):
 
     def ch1_pow(self, n):
         N = QQ(self.dim() + 1)
-        chpow = [N**n * self.xi_pow(n)]
+        chpow = [QQ(N**n)/QQ(factorial(n)) * self.xi_pow(n)]
         for L in range(1,n+1):
             summand = []
             for ep in self.enhanced_profiles_of_length(L):
@@ -2922,26 +2922,26 @@ class GeneralisedStratum(SageObject):
                 delta = [self.bics[b] for b in p]
                 ld = [B.ell for B in delta]
                 Nd = [B.top.dim() + 1 for B in delta]
-                # exi = self.exp(N*self.xi_at_level(0,ep), amb=ep)
+                exi = self.exp(N*self.xi_at_level(0,ep), amb=ep)
                 factor = 1
-                # td_prod = self.taut_from_graph(*ep)
+                td_prod = self.taut_from_graph(*ep)
                 for i in range(L):
                     factor *= (N - Nd[i])*ld[i]
-                #     td_prod = self.intersection(td_prod, 
-                #         self.td_contrib(-ld[i]*(N-Nd[i]), 
-                #             self.cnb(ep, ep, self.squish(ep, i)), ep),
-                #                 ep)
-                # prod = self.intersection(exi, td_prod, ep)
-                # summand.append(factor * prod.degree(n))
-                td_prod = self.ONE
-                for i in range(L):
-                    td_prod = self.intersection(td_prod, self.td_contrib(-ld[i], self.cnb(ep, ep, self.squish(ep, i)), ep), ep)
-                inner_sum = []
-                d=n
-                for j in range(d-L+1):
-                    pr = self.intersection(self.pow(N*self.xi_at_level(0, ep), j, ep), td_prod.degree(d-j), ep)
-                    inner_sum.append(QQ(1)/QQ(factorial(j)) * pr)
-                summand.append(factor * self.ELGsum(inner_sum))
+                    td_prod = self.intersection(td_prod, 
+                        self.td_contrib(-ld[i]*(N-Nd[i]), 
+                            self.cnb(ep, ep, self.squish(ep, i)), ep),
+                                ep)
+                prod = self.intersection(exi, td_prod, ep)
+                summand.append(factor * prod.degree(n))
+                # td_prod = self.ONE
+                # for i in range(L):
+                #     td_prod = self.intersection(td_prod, self.td_contrib(-ld[i]*(N-Nd[i]), self.cnb(ep, ep, self.squish(ep, i)), ep), ep)
+                # inner_sum = []
+                # d=n
+                # for j in range(d-L+1):
+                #     pr = self.intersection(self.pow(N*self.xi_at_level(0, ep), j, ep), td_prod.degree(d-j), ep)
+                #     inner_sum.append(QQ(1)/QQ(factorial(j)) * pr)
+                # summand.append(factor * self.ELGsum(inner_sum))
             chpow.append(self.ELGsum(summand))
         return factorial(n) * self.ELGsum(chpow)
 
