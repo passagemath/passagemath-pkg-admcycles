@@ -3043,7 +3043,7 @@ class GeneralisedStratum(SageObject):
 
     @cached_method
     def exp_xi(self, quiet=True):
-        if not self._polelist and len(self._g) == 1:
+        if not self._polelist and len(self._g) == 1 and all(a != 0 for a in self._sig_list[0].sig):
             stop = 2*self._g[0]
         else:
             stop = None
