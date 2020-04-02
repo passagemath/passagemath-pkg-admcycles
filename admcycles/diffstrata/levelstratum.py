@@ -3055,6 +3055,23 @@ class GeneralisedStratum(SageObject):
             print('Stoping exp(xi) at degree %r' % stop_str)
         return self.exp(self.xi, quiet=quiet, stop=stop)
     
+    def xi_at_level_pow(self, level, enh_profile, exponent):
+        G = self.lookup_graph(*enh_profile)
+        L = G.level(level)
+        if not L._polelist and len(L._g) == 1 and all(a != 0 for a in L._sig_list[0].sig):
+            if exponent >= 2*L._g[0]:
+                return self.ZERO
+        if enh_profile == ((), 0):
+            assert level == 0
+            return self.xi_pow(exponent)
+        # ambient!
+        power = self.taut_from_graph(*enh_profile)
+        # maybe consecutive squaring is better?
+        xi = self.xi_at_level(level, enh_profile)
+        for _ in range(exponent):
+            power = self.intersection(power, xi, enh_profile)
+        return power
+    
     @cached_method
     def exp_L(self, quiet=True):
         return self.exp(self.calL(), quiet=quiet)
@@ -3126,9 +3143,34 @@ class GeneralisedStratum(SageObject):
                     ch_prod *= ch[i]**n
             top_c.append(factor*ch_prod)
         return self.ELGsum(top_c)
+    
+    def top_chern_class_direct(self, quiet=True):
+        N = self.dim()
+        top_c = []
+        for L in range(N):
+            if not quiet:
+                print('Going through %r profiles of length %r...' % (len(self.enhanced_profiles_of_length(L)), L))
+            summand = []
+            for ep in self.enhanced_profiles_of_length(L):
+                p, _ = ep
+                ld = [self.bics[b].ell for b in p]
+                ld_prod = 1
+                for l in ld:
+                    ld_prod *= l
+                inner = []
+                for K in WeightedIntegerVectors(N-L, [1]*(L+1)):
+                    xi_prod = self.taut_from_graph(*ep)
+                    for i, k in enumerate(K):
+                        xi_prod = self.intersection(xi_prod, self.xi_at_level_pow(i, ep, k), ep)
+                    inner.append((K[0] + 1) * xi_prod)
+                summand.append(ld_prod * self.ELGsum(inner))
+            top_c.append(self.ELGsum(summand))
+        return self.ELGsum(top_c)
 
     def euler_char(self,quiet=True, alg='fast'):
-        if alg == 'alt':
+        if alg == 'direct':
+            tcc = self.top_chern_class_direct(quiet=quiet)
+        elif alg == 'alt':
             tcc = self.top_chern_class_alt(quiet=quiet)
         else:
             tcc = self.top_chern_class(quiet=quiet, alg=alg)
