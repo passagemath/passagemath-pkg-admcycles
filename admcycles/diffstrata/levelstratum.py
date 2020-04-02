@@ -3066,7 +3066,17 @@ class GeneralisedStratum(SageObject):
             return self.xi_pow(exponent)
         # ambient!
         power = self.taut_from_graph(*enh_profile)
-        # maybe consecutive squaring is better?
+        # maybe consecutive squaring is better? Seems that it isn't :/
+        # xi = self.xi_at_level(level, enh_profile)
+        # def _rec(x, n):
+        #     if n == 0:
+        #         return self.taut_from_graph(*enh_profile)
+        #     if n == 1:
+        #         return x
+        #     if n % 2 == 0:
+        #         return _rec(self.intersection(x, x, enh_profile), n // 2)
+        #     return self.intersection(x, _rec(self.intersection(x, x, enh_profile), (n - 1) // 2), enh_profile)
+        # return _rec(xi, exponent)
         xi = self.xi_at_level(level, enh_profile)
         for _ in range(exponent):
             power = self.intersection(power, xi, enh_profile)
@@ -3147,7 +3157,7 @@ class GeneralisedStratum(SageObject):
     def top_chern_class_direct(self, quiet=True):
         N = self.dim()
         top_c = []
-        for L in range(N):
+        for L in range(N+1):
             if not quiet:
                 print('Going through %r profiles of length %r...' % (len(self.enhanced_profiles_of_length(L)), L))
             summand = []
