@@ -35,7 +35,9 @@ import admcycles.diffstrata.stratatautring
 
 DEBUG = False
 ADM_EVALS = {}
+TOP_XIS = {}
 FILENAME = 'adm_evals.sobj'
+XI_FILENAME = 'top_xis.sobj'
 
 #######################################################################
 #######################################################################
@@ -3177,6 +3179,71 @@ class GeneralisedStratum(SageObject):
             top_c.append(self.ELGsum(summand))
         return self.ELGsum(top_c)
 
+    def top_xi_at_level_comparison(self, ep, quiet=False):
+        N = self.dim()
+        p, _ = ep
+        L = len(p)
+        ld   = [self.bics[b].ell           for b in p]
+        Nvec = [self.bics[b].top.dim() + 1 for b in p]
+        Nvec.append(N+1)
+        ld_prod = 1
+        for l in ld:
+            ld_prod *= l
+        inner = []
+        xi_prod = self.xi_at_level_pow(0, ep, Nvec[0]-1)
+        for i in range(1,L+1):
+            xi_prod = self.intersection(xi_prod, self.xi_at_level_pow(i, ep, Nvec[i]-Nvec[i-1]-1), ep)
+        xi_at_level_prod = (Nvec[0] * xi_prod).evaluate(quiet=True)
+        if not quiet:
+            print("Product of xis at levels: %r" % xi_at_level_prod)
+        G = self.lookup_graph(*ep)
+        AG = self.additive_generator(ep)
+        top_xi_at_level = [(G.level(i).xi_at_level_pow(0,((),0),G.level(i).dim())).evaluate(quiet=True) for i in range(L+1)]
+        if not quiet:
+            print(top_xi_at_level)
+        prod = Nvec[0]
+        for x in top_xi_at_level:
+            prod *= x
+        tot_prod = AG.stack_factor*prod
+        if not quiet:
+            print("Stack factor: %r" % AG.stack_factor)
+            print("Product: %r" % prod)
+            print("Total product: %r" % tot_prod)
+        return tot_prod == xi_at_level_prod
+    
+    def top_xi_at_level(self, ep, level):
+        G = self.lookup_graph(*ep)
+        L = G.level(level)
+        key = L.dict_key()
+        if not (key in TOP_XIS):            
+            N = L.dim()
+            top_xi = L.xi_at_level_pow(0, ((),0), N)
+            TOP_XIS[key] = top_xi.evaluate(quiet=True)
+        return TOP_XIS[key]
+
+    def euler_char_immediate_evaluation(self, quiet=True):
+        N = self.dim()
+        ec = 0
+        for L in range(N+1):
+            if not quiet:
+                print('Going through %r profiles of length %r...' % (len(self.enhanced_profiles_of_length(L)), L))
+            for ep in self.enhanced_profiles_of_length(L):
+                p, _ = ep
+                ld = [self.bics[b].ell for b in p]
+                Nvec = [self.bics[b].top.dim() + 1 for b in p]
+                Nvec.append(N+1)
+                ld_prod = 1
+                for l in ld:
+                    ld_prod *= l
+                AG = self.additive_generator(ep)
+                prod = ld_prod * Nvec[0] * AG.stack_factor
+                for i in range(L+1):
+                    prod *= self.top_xi_at_level(ep, i)
+                    if prod == 0:
+                        break
+                ec += prod
+        return ec
+
     def euler_char(self,quiet=True, alg='fast'):
         if alg == 'direct':
             tcc = self.top_chern_class_direct(quiet=quiet)
@@ -3569,6 +3636,22 @@ class LevelStratum(GeneralisedStratum):
     #     if not isinstance(other,LevelStratum):
     #         return False
     #     return self.uid() == other.uid()
+    @cached_method
+    def dict_key(self):
+        rc_dict = {}
+        sig = []
+        for new_i, new_sign in enumerate(sorted(enumerate(self._sig_list), key=lambda k: k[1].sig)):
+            i, sign = new_sign
+            curr_sig = []
+            for new_j, s in enumerate(sorted(enumerate(sign.sig), key=lambda k: k[1])):
+                j, a = s
+                curr_sig.append(a)
+                rc_dict[(i,j)] = (new_i, new_j)
+            sig.append(tuple(curr_sig))
+        sig = tuple(sig)
+        rc = sorted([sorted([rc_dict[cond] for cond in conds]) for conds in self._res_cond])
+        rc = tuple(tuple(c) for c in rc)
+        return (sig, rc)
 
     @property
     def leg_dict(self):
