@@ -2676,11 +2676,11 @@ class GeneralisedStratum(SageObject):
         internal_upper = glued_graph.LG.internal_level_number(l)
         internal_lower = glued_graph.LG.internal_level_number(l + 1)
         edges_passing_inserted_level = [e for e in glued_graph.LG.edges
-                    if glued_graph.LG.vertex(e[0]) >= internal_upper and\
-                        glued_graph.LG.vertex(e[1]) <= internal_lower]
+                    if glued_graph.LG.levelofvertex(glued_graph.LG.vertex(e[0])) >= internal_upper and\
+                        glued_graph.LG.levelofvertex(glued_graph.LG.vertex(e[1])) <= internal_lower]
         stack_factor /= QQ(lcm(glued_graph.LG.prong(e) for e in edges_passing_inserted_level))
         print(stack_factor, old_stack_factor)
-        return (stack_factor, glued_AG)
+        return (QQ(1)/stack_factor, glued_AG)
 
 
     def glue_psi_at_level(self,AG,enh_profile,l):
