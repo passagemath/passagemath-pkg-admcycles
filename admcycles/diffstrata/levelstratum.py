@@ -2669,9 +2669,17 @@ class GeneralisedStratum(SageObject):
         i = comp_list[0]
         glued_AG = self.additive_generator((p,i))
         GAG = self.additive_generator(enh_profile)
-        stack_factor = QQ(AG.stack_factor)
+        old_stack_factor = QQ(AG.stack_factor)
         # hier stacky factors
-        stack_factor *= QQ(GAG.stack_factor)/QQ(glued_AG.stack_factor)
+        old_stack_factor *= QQ(GAG.stack_factor)/QQ(glued_AG.stack_factor)
+        stack_factor = QQ(L.bics[bic_index].ell)
+        internal_upper = glued_graph.LG.internal_level_number(l)
+        internal_lower = glued_graph.LG.internal_level_number(l + 1)
+        edges_passing_inserted_level = [e for e in glued_graph.LG.edges
+                    if glued_graph.LG.vertex(e[0]) >= internal_upper and\
+                        glued_graph.LG.vertex(e[1]) <= internal_lower]
+        stack_factor /= QQ(lcm(glued_graph.LG.prong(e) for e in edges_passing_inserted_level))
+        print(stack_factor, old_stack_factor)
         return (stack_factor, glued_AG)
 
 
