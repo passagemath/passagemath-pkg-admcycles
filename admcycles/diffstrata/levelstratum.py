@@ -2684,6 +2684,41 @@ class GeneralisedStratum(SageObject):
         # print(stack_factor, old_stack_factor, QQ(len(glued_graph.automorphisms)) / QQ(len(AG._G.automorphisms)*len(GAG._G.automorphisms)))
         return (stack_factor, glued_AG)
 
+    def delta_hat(self, AG, enh_profile, l):
+        d, leg_dict, L = self.splitting_info_at_level(enh_profile,l)
+        assert L == AG._X
+        G = self.lookup_graph(*enh_profile)
+        graph_list = [self.glue_AG_at_level(AG, enh_profile, l)]
+        # find BICs equivalent to AG:
+        # Step 1: remove (potential) marked points of self (via dmp of G)
+        marked_points = set([leg_dict[l] for l in G.dmp.keys() if l in leg_dict])
+        points = [v for v in L.leg_dict.values() if not (v in marked_points)]
+        # Step 2: Sort points by poleorders:
+        points_by_order = {}
+        for p in points:
+            order = L.stratum_point_order(p)
+            if order in points_by_order:
+                points_by_order[order].append(p)
+            else:
+                points_by_order[order] = [p]
+        # Step 3: extract data from AG:
+        B = AG._G
+        LG = B.LG
+        graph_points_by_order = {}
+        for leg, point in B.dmp.items():
+            if point in marked_points:
+                continue
+            order = LG.orderatleg(leg)
+            if order in graph_points_by_order:
+                graph_points_by_order[order].append(leg)
+            else:
+                graph_points_by_order[order] = [leg]
+        new_dmp = {k : v for k, v in B.dmp.items() if v in marked_points}
+        # Step 4: Permute points with same order for new dmp:
+        for permuted_point in product(*(permutations(ps) for ps in points_by_order_list)):
+            for i, half_legs in enumerate(permuted_point):
+                for j, hl in enumerate(half_legs):
+                    pass
 
     def glue_psi_at_level(self,AG,enh_profile,l):
         # DO NOT USE ANYMORE!!! POINTS MIGHT BE OFF!!!
@@ -4874,7 +4909,15 @@ class AdditiveGenerator (SageObject):
             prod = 1
             for k in self._G.LG.prongs.values():
                 prod *= k
-            stack_factor = self._G.deg_stack_factor * prod
+            # stack_factor = self._G.deg_stack_factor * prod
+
+            p, _ = self.enh_profile
+
+            bic_contr = 1
+            for i in p:
+                bic_contr *= self._X.bics[i].ell
+
+            stack_factor = QQ(prod) / QQ(bic_contr * len(self._G.automorphisms))
 
             # psi class contribution:
             # for level in range(self.codim + 1):  # no. of levels
