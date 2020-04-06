@@ -2620,8 +2620,8 @@ class GeneralisedStratum(SageObject):
         if len(profile) == 0:
             assert l == 0
             # level stratum == stratum
-            stack_factor = QQ(AG.stack_factor)
-            return (stack_factor, self.additive_generator((AGprofile,AGcomp)))
+            # stack_factor = QQ(AG.stack_factor)
+            return (1, self.additive_generator((AGprofile,AGcomp)))
         elif l == 0:
             new_bics = [self.DG.top_to_bic(profile[l])[bic_index] for bic_index in AGprofile]
         elif l == len(profile):
@@ -2672,14 +2672,15 @@ class GeneralisedStratum(SageObject):
         old_stack_factor = QQ(AG.stack_factor)
         # hier stacky factors
         old_stack_factor *= QQ(GAG.stack_factor)/QQ(glued_AG.stack_factor)
-        stack_factor = QQ(L.bics[bic_index].ell)
         internal_upper = glued_graph.LG.internal_level_number(l)
         internal_lower = glued_graph.LG.internal_level_number(l + 1)
         edges_passing_inserted_level = [e for e in glued_graph.LG.edges
                     if glued_graph.LG.levelofvertex(glued_graph.LG.vertex(e[0])) >= internal_upper and\
                         glued_graph.LG.levelofvertex(glued_graph.LG.vertex(e[1])) <= internal_lower]
-        stack_factor /= QQ(lcm(glued_graph.LG.prong(e) for e in edges_passing_inserted_level))
-        stack_factor = QQ(len(glued_graph.automorphisms)) / (stack_factor * QQ(len(AG._G.automorphisms)*len(GAG._G.automorphisms)))
+        ell_going_past = QQ(lcm(glued_graph.LG.prong(e) for e in edges_passing_inserted_level))
+        assert ell_going_past == self.bics[new_bics[0]].ell
+        stack_factor = ell_going_past / QQ(L.bics[bic_index].ell)
+        stack_factor *= QQ(len(glued_graph.automorphisms)) / QQ(len(AG._G.automorphisms)*len(GAG._G.automorphisms))
         print(stack_factor, old_stack_factor, QQ(len(glued_graph.automorphisms)) / QQ(len(AG._G.automorphisms)*len(GAG._G.automorphisms)))
         return (stack_factor, glued_AG)
 
