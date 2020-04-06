@@ -2681,7 +2681,7 @@ class GeneralisedStratum(SageObject):
         assert ell_going_past == self.bics[new_bics[0]].ell
         stack_factor = ell_going_past / QQ(L.bics[bic_index].ell)
         stack_factor *= QQ(len(glued_graph.automorphisms)) / QQ(len(AG._G.automorphisms)*len(GAG._G.automorphisms))
-        print(stack_factor, old_stack_factor, QQ(len(glued_graph.automorphisms)) / QQ(len(AG._G.automorphisms)*len(GAG._G.automorphisms)))
+        # print(stack_factor, old_stack_factor, QQ(len(glued_graph.automorphisms)) / QQ(len(AG._G.automorphisms)*len(GAG._G.automorphisms)))
         return (stack_factor, glued_AG)
 
 
