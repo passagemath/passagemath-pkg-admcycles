@@ -3090,7 +3090,7 @@ class GeneralisedStratum(SageObject):
 
     @cached_method
     def exp_xi(self, quiet=True):
-        if not self._polelist and len(self._g) == 1 and all(a != 0 for a in self._sig_list[0].sig):
+        if not self._polelist and len(self._g) == 1:# and all(a != 0 for a in self._sig_list[0].sig):
             stop = 2*self._g[0]
         else:
             stop = None
@@ -3105,7 +3105,7 @@ class GeneralisedStratum(SageObject):
     def xi_at_level_pow(self, level, enh_profile, exponent):
         G = self.lookup_graph(*enh_profile)
         L = G.level(level)
-        if not L._polelist and len(L._g) == 1 and all(a != 0 for a in L._sig_list[0].sig):
+        if not L._polelist and len(L._g) == 1:# and all(a != 0 for a in L._sig_list[0].sig):
             if exponent >= 2*L._g[0]:
                 return self.ZERO
         if enh_profile == ((), 0):
@@ -5298,3 +5298,39 @@ class ELGTautClass (SageObject):
         for c, AG in self.psi_list:
             deg_psi_list[AG.degree].append((c, AG))
         return [ELGTautClass(self._X, piece, reduce=False) for piece in deg_psi_list]
+
+def list_top_xis():
+    for key in sorted(TOP_XIS):
+        sig_list, rcs = key
+        yield (sig_list, rcs, TOP_XIS[key])
+
+def print_top_xis():
+    global TOP_XIS
+    if not TOP_XIS:
+        # read from file (if existent)
+        try:
+            TOP_XIS = sage.misc.persist.load(XI_FILENAME)
+        except IOError:
+            return
+    LEFT = 40
+    MIDDLE = 45
+    RIGHT = 13
+    print('{:<{width}}'.format('Stratum', width=LEFT) + '|' + 
+        '{:<{width}}'.format(' Residue Conditions', width=MIDDLE) + '|' +
+        '{:<{width}}'.format(' xi^dim', width=RIGHT))
+    print('-'*(LEFT+MIDDLE+RIGHT))
+    for sig_list, res_conds, xi in list_top_xis():
+        if len(sig_list) == 1:
+            sig = sig_list[0]
+        else:
+            sig = list(sig_list)
+        if not res_conds:
+            rcs = tuple()
+        else:
+            if len(res_conds) == 1:
+                rcs = list(res_conds[0])
+            else:
+                rcs = [list(c) for c in res_conds]
+        print('{:<{width}}'.format(str(sig), width=LEFT) + '| ' + 
+            '{:<{width}}'.format(str(rcs), width=MIDDLE-1) + '| ' +
+            '{:<{width}}'.format(str(xi), width=RIGHT-1))
