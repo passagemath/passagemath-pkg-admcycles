@@ -3260,10 +3260,19 @@ class GeneralisedStratum(SageObject):
         G = self.lookup_graph(*ep)
         L = G.level(level)
         key = L.dict_key()
+        global TOP_XIS
+        if not TOP_XIS:
+            # read from file (if existent)
+            try:
+                TOP_XIS = sage.misc.persist.load(XI_FILENAME)
+            except IOError:
+                pass
         if not (key in TOP_XIS):            
             N = L.dim()
             top_xi = L.xi_at_level_pow(0, ((),0), N)
             TOP_XIS[key] = top_xi.evaluate(quiet=True)
+            # write to file
+            sage.misc.persist.save(TOP_XIS,XI_FILENAME)
         return TOP_XIS[key]
 
     def euler_char_immediate_evaluation(self, quiet=True):
