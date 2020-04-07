@@ -3287,7 +3287,7 @@ class GeneralisedStratum(SageObject):
                     if prod == 0:
                         break
                 ec += prod
-        return ec
+        return (-1)**N * ec
 
     def euler_char(self,quiet=True, alg='fast'):
         if alg == 'direct':
@@ -3298,7 +3298,7 @@ class GeneralisedStratum(SageObject):
             tcc = self.top_chern_class(quiet=quiet, alg=alg)
         if not quiet:
             print('Evaluating...')
-        return tcc.evaluate(quiet=True)
+        return (-1)**self.dim() * tcc.evaluate(quiet=True)
 
     def top_chern_class(self, inside=True, prod=True, top=False, quiet=True, alg='fast'):
         return self.chern_poly(inside=inside, prod=prod, top=top, quiet=quiet, alg=alg)[-1]
