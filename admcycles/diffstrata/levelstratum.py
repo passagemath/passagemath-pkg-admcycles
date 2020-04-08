@@ -223,10 +223,8 @@ class GeneralisedStratum(SageObject):
 
     * res_cond : list of residue conditions, i.e. [R_1,...,R_n] where each R_l is a list of tuples (i,j), corresponding to the j-th component of sig_i, that share a residue condition (i.e. the residues at these poles add up to 0).
     Note that the residue theorem for each component will be added automatically.
-
-    * xi_top : the top power of xi
     """
-    def __init__(self,sig_list,res_cond=None,xi_top=None):
+    def __init__(self,sig_list,res_cond=None):
         self._h0 = len(sig_list)
         self._sig_list = sig_list
         self._n = sum([sig.n for sig in sig_list]) # total number of points
@@ -241,7 +239,6 @@ class GeneralisedStratum(SageObject):
         # # add the conditions for the residue theorem (in the worst case, this becomes redundant....)
         # for i,sig in enumerate(sig_list):
         #     self._res_cond += [[(i,j) for j in sig.pole_ind]]
-        self._xi_top = xi_top
         self.init_more()
     
     def init_more(self):
@@ -261,7 +258,7 @@ class GeneralisedStratum(SageObject):
         self.ZERO = ELGTautClass(self,[])
     
     def __repr__(self):
-        return "GeneralisedStratum(sig_list=%r,res_cond=%r,xi_top=%r)" % (self._sig_list,self._res_cond,self._xi_top)
+        return "GeneralisedStratum(sig_list=%r,res_cond=%r)" % (self._sig_list,self._res_cond)
     def __str__(self):
         rep = ''
         if self._h0 > 1:
@@ -275,7 +272,6 @@ class GeneralisedStratum(SageObject):
             rep += repr([]) + '\n'
         for res in self._res_cond:
             rep += repr(res) + '\n'
-        rep += 'xi_top = ' + repr(self._xi_top)
         return rep
     
     def info(self):
@@ -291,7 +287,6 @@ class GeneralisedStratum(SageObject):
             sage: X.info()
             Stratum: (1, 1)
             with residue conditions: []
-            xi_top = None
             Genus: [2]
             Dimension: 4
             Boundary Graphs (without horizontal edges):
@@ -305,7 +300,6 @@ class GeneralisedStratum(SageObject):
             sage: X.info()
             Stratum: (4,)
             with residue conditions: []
-            xi_top = None
             Genus: [3]
             Dimension: 5
             Boundary Graphs (without horizontal edges):
@@ -3651,8 +3645,8 @@ class LevelStratum(GeneralisedStratum):
     * leg_dict : a (bijective!) dictionary mapping the leg numbers of a graph to the corresponing tuple (i,j), i.e. the point j on the component i.
 
     """
-    def __init__(self,sig_list,res_cond=None,leg_dict=None,xi_top=None):
-        super(LevelStratum,self).__init__(sig_list,res_cond,xi_top)
+    def __init__(self,sig_list,res_cond=None,leg_dict=None):
+        super(LevelStratum,self).__init__(sig_list,res_cond)
         if leg_dict is None:
             # assume the points were numbered 1...n
             self._leg_dict = {}
@@ -3665,7 +3659,7 @@ class LevelStratum(GeneralisedStratum):
         self._inv_leg_dict = dict([(v,k) for k,v in self._leg_dict.items()])
 
     def __repr__(self):
-        return "LevelStratum(sig_list=%r,res_cond=%r,leg_dict=%r,xi_top=%r)" % (self._sig_list,self._res_cond,self.leg_dict,self._xi_top)
+        return "LevelStratum(sig_list=%r,res_cond=%r,leg_dict=%r)" % (self._sig_list,self._res_cond,self.leg_dict)
     def __str__(self):
         rep = ''
         if self._h0 > 1:
@@ -3683,7 +3677,6 @@ class LevelStratum(GeneralisedStratum):
             rep += 'leg orbits: ' + repr(self.leg_orbits) + '\n'
         except AttributeError:
             pass
-        rep += 'xi_top = ' + repr(self._xi_top)
         return rep
 
     # def __eq__(self,other):
@@ -3820,7 +3813,7 @@ class EmbeddedLevelGraph(object):
                 return 'one edge'
             else:
                 return '%r edges' % i
-        print("LevelGraph embedded into stratum %r with:" % self.X)
+        print("LevelGraph embedded into stratum %s with:" % self.X)
         LG = self.LG
         for l in range(LG.numberoflevels()):
             internal_l = LG.internal_level_number(l)
