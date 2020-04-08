@@ -5,6 +5,7 @@ import itertools
 import sys
 from collections import Counter
 from sympy.utilities.iterables import partitions
+from ast import literal_eval
 
 # pylint does not know sage
 from sage.structure.sage_object import SageObject # pylint: disable=import-error
@@ -3250,7 +3251,7 @@ class GeneralisedStratum(SageObject):
             print("Total product: %r" % tot_prod)
         return tot_prod == xi_at_level_prod
     
-    def top_xi_at_level(self, ep, level):
+    def top_xi_at_level(self, ep, level, quiet=True):
         G = self.lookup_graph(*ep)
         L = G.level(level)
         key = L.dict_key()
@@ -3263,10 +3264,17 @@ class GeneralisedStratum(SageObject):
                 pass
         if not (key in TOP_XIS):            
             N = L.dim()
+            if not quiet:
+                print('(calc)', end=' ')
+                sys.stdout.flush()
             top_xi = L.xi_at_level_pow(0, ((),0), N)
             TOP_XIS[key] = top_xi.evaluate(quiet=True)
             # write to file
             sage.misc.persist.save(TOP_XIS,XI_FILENAME)
+        else:
+            if not quiet:
+                print ('(cache)', end=' ')
+                sys.stdout.flush()
         return TOP_XIS[key]
 
     def euler_char_immediate_evaluation(self, quiet=True):
@@ -3276,6 +3284,9 @@ class GeneralisedStratum(SageObject):
             if not quiet:
                 print('Going through %r profiles of length %r...' % (len(self.enhanced_profiles_of_length(L)), L))
             for ep in self.enhanced_profiles_of_length(L):
+                if not quiet:
+                    print(ep, end=' ')
+                    sys.stdout.flush()
                 p, _ = ep
                 ld = [self.bics[b].ell for b in p]
                 Nvec = [self.bics[b].top.dim() + 1 for b in p]
@@ -3285,10 +3296,18 @@ class GeneralisedStratum(SageObject):
                     ld_prod *= l
                 AG = self.additive_generator(ep)
                 prod = ld_prod * Nvec[0] * AG.stack_factor
+                if not quiet:
+                    print("Calculating xi at level", end=' ')
+                    sys.stdout.flush()
                 for i in range(L+1):
-                    prod *= self.top_xi_at_level(ep, i)
+                    if not quiet:
+                        print(i, end=' ')
+                        sys.stdout.flush()
+                    prod *= self.top_xi_at_level(ep, i, quiet=quiet)
                     if prod == 0:
                         break
+                if not quiet:
+                    print()
                 ec += prod
         return (-1)**N * ec
 
@@ -5327,3 +5346,15 @@ def print_top_xis():
         print('{:<{width}}'.format(str(sig), width=LEFT) + '| ' + 
             '{:<{width}}'.format(str(rcs), width=MIDDLE-1) + '| ' +
             '{:<{width}}'.format(str(xi), width=RIGHT-1))
+
+def jsonify_dict(d):
+    json_dict = {}
+    for k, v in d.items():
+        json_dict[str(k)] = v
+    return json_dict
+
+def unjsonify_dict(json_dict):
+    restored_dict = {}
+    for k, v in json_dict.items():
+        restored_dict[literal_eval(k)] = v
+    return restored_dict
