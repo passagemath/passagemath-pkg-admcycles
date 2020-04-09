@@ -3079,20 +3079,18 @@ class GeneralisedStratum(SageObject):
                 ld = [B.ell for B in delta]
                 Nd = [B.top.dim() + 1 for B in delta]
                 xi = self.xi_at_level(0,ep)
-                td_prod = self.taut_from_graph(*ep)
+                Y_prod = self.taut_from_graph(*ep)
                 X_prod = self.taut_from_graph(*ep)
                 factor = 1
                 for i in range(L):
-                    factor *= (N - Nd[i])*ld[i]
-                    X = QQ(1)/QQ(factorial(2)) * self.cnb(ep, ep, self.squish(ep, i))
+                    factor = (N - Nd[i])*ld[i]
+                    X =  factor*self.cnb(ep, ep, self.squish(ep, i))
                     X_prod = self.intersection(X_prod, X, ep)
-                    td = self.td_contrib(-(N - Nd[i])*ld[i] * QQ(1)/QQ(factorial(2)), 
-                                self.intersection(X, X, ep),
-                            ep)
-                    td_prod = self.intersection(td_prod, td, ep)
-                prod = factor**2 * self.intersection(X_prod, td_prod, ep)
+                    Y = factor*self.td_contrib(-1,X,ep)
+                    Y_prod = self.intersection(Y_prod, Y, ep)
+                prod =self.intersection(X_prod, Y_prod, ep)
                 td_td_prod = self.td_contrib(-1, prod, ep)
-                summand.append(factor * self.intersection(td_prod, td_td_prod, ep))
+                summand.append(self.intersection(Y_prod, td_td_prod, ep))
             RHS.append(self.ELGsum(summand))
         LHS = []
         for ep in self.enhanced_profiles_of_length(1):
