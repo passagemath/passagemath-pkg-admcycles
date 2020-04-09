@@ -3031,8 +3031,6 @@ class GeneralisedStratum(SageObject):
             LHS.append((N - Nd[0])*ld[0] * xi)
         return (self.ELGsum(LHS)-self.ELGsum(RHS)).evaluate(quiet=True)
 
-
-
     @property
     def ch2_E(self):
         N = QQ(self.dim() + 1)
