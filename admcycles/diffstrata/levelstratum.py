@@ -2997,6 +2997,42 @@ class GeneralisedStratum(SageObject):
             chpow.append(self.ELGsum(summand))
         return factorial(n) * self.ELGsum(chpow)
 
+    def ch2_pow_matteo(self):
+        N = QQ(self.dim() + 1)
+        RHS = []
+        for L in range(n+1):
+            summand = []
+            for ep in self.enhanced_profiles_of_length(L):
+                p, _ = ep
+                delta = [self.bics[b] for b in p]
+                ld = [B.ell for B in delta]
+                Nd = [B.top.dim() + 1 for B in delta]
+                xi = self.xi_at_level(0,ep)
+                factor = 1
+                td_prod = self.taut_from_graph(*ep)
+                for i in range(L):
+                    factor *= (N - Nd[i])*ld[i]
+                    td_prod = self.intersection(td_prod, 
+                        self.td_contrib(-ld[i]*(N-Nd[i]), 
+                            self.intersection(xi,
+                                    self.cnb(ep, ep, self.squish(ep, i)), ep),
+                                    ep),
+                                ep)
+                prod = self.intersection(xi, td_prod, ep)
+                summand.append(factor * prod.degree(n))
+            RHS.append(self.ELGsum(summand))
+        LHS = []
+        for ep in self.enhanced_profiles_of_length(1):
+            p, _ = ep
+            delta = [self.bics[b] for b in p]
+            ld = [B.ell for B in delta]
+            Nd = [B.top.dim() + 1 for B in delta]
+            xi = self.xi_at_level(0,ep)
+            LHS.append((N - Nd[0])*ld[0] * xi)
+        return (self.ELGsum(LHS)-self.ELGsum(RHS)).evaluate(quiet=True)
+
+
+
     @property
     def ch2_E(self):
         N = QQ(self.dim() + 1)
