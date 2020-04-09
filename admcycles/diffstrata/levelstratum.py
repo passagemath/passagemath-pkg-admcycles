@@ -3011,17 +3011,14 @@ class GeneralisedStratum(SageObject):
                 ld = [B.ell for B in delta]
                 Nd = [B.top.dim() + 1 for B in delta]
                 xi = self.xi_at_level(0,ep)
-                factor = 1
-                td_prod = self.taut_from_graph(*ep)
+                prod = self.taut_from_graph(*ep)
                 for i in range(L):
-                    factor *= (N - Nd[i])*ld[i]
-                    td_prod = self.intersection(td_prod, 
-                        self.td_contrib(-ld[i]*(N-Nd[i]), 
-                            self.intersection(xi,
+                    factor = (N - Nd[i])*ld[i] * xi
+                    td_prod = self.td_contrib(-ld[i]*(N-Nd[i]), 
+                                self.intersection(xi,
                                     self.cnb(ep, ep, self.squish(ep, i)), ep),
-                                    ep),
                                 ep)
-                prod = self.intersection(self.xi_at_level_pow(0, ep, L), td_prod, ep)
+                    prod = self.intersection(factor, td_prod, ep)
                 summand.append(factor * prod)
             RHS.append(self.ELGsum(summand))
         LHS = []
