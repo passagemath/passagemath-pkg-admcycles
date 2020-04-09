@@ -3012,6 +3012,7 @@ class GeneralisedStratum(SageObject):
                 Nd = [B.top.dim() + 1 for B in delta]
                 xi = self.xi_at_level(0,ep)
                 prod = self.taut_from_graph(*ep)
+                factor = 1
                 for i in range(L):
                     factor = (N - Nd[i])*ld[i] * xi
                     td_prod = self.td_contrib(-ld[i]*(N-Nd[i]), 
