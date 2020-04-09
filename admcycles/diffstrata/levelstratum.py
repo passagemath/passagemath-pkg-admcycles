@@ -3000,7 +3000,7 @@ class GeneralisedStratum(SageObject):
             chpow.append(self.ELGsum(summand))
         return factorial(n) * self.ELGsum(chpow)
 
-    def ch2_pow_matteo(self):
+    def exp_ch2_1_matteo(self):
         N = QQ(self.dim() + 1)
         RHS = []
         for L in range(N):
@@ -3031,6 +3031,43 @@ class GeneralisedStratum(SageObject):
             xi = self.xi_at_level(0,ep)
             LHS.append((N - Nd[0])*ld[0] * xi)
         return (self.exp(self.ELGsum(LHS))-self.ELGsum(RHS)).evaluate(quiet=True)
+
+    def exp_ch2_2_matteo(self):
+        N = QQ(self.dim() + 1)
+        RHS = []
+        for L in range(N):
+            summand = []
+            for ep in self.enhanced_profiles_of_length(L):
+                p, _ = ep
+                delta = [self.bics[b] for b in p]
+                ld = [B.ell for B in delta]
+                Nd = [B.top.dim() + 1 for B in delta]
+                xi = self.xi_at_level(0,ep)
+                td_prod = self.taut_from_graph(*ep)
+                X_prod = self.taut_from_graph(*ep)
+                factor = 1
+                for i in range(L):
+                    factor *= (N - Nd[i])*ld[i]
+                    X = QQ(1)/QQ(factorial(2)) * self.cnb(ep, ep, self.squish(ep, i))
+                    X_prod = self.intersection(X_prod, X, ep)
+                    td = self.td_contrib(-(N - Nd[i])*ld[i] * QQ(1)/QQ(factorial(2)), 
+                                self.intersection(X, X, ep),
+                            ep)
+                    td_prod = self.intersection(td_prod, td, ep)
+                prod = self.intersection(X_prod, td_prod, ep)
+                summand.append(factor * prod)
+            RHS.append(self.ELGsum(summand))
+        LHS = []
+        for ep in self.enhanced_profiles_of_length(1):
+            p, _ = ep
+            delta = [self.bics[b] for b in p]
+            ld = [B.ell for B in delta]
+            Nd = [B.top.dim() + 1 for B in delta]
+            X = QQ(1)/QQ(factorial(2)) * self.cnb(ep, ep, self.squish(ep, 0))
+            LHS.append((N - Nd[0])*ld[0] * X)
+        LHS = self.exp(self.ELGsum(LHS))
+        return (LHS-self.ELGsum(RHS)).evaluate(quiet=True)
+
 
     @property
     def ch2_E(self):
