@@ -3018,7 +3018,7 @@ class GeneralisedStratum(SageObject):
                                     self.cnb(ep, ep, self.squish(ep, i)), ep),
                                     ep),
                                 ep)
-                prod = self.intersection(xi, td_prod, ep)
+                prod = self.intersection(xi_at_level_pow(0, ep, L), td_prod, ep)
                 summand.append(factor * prod.degree(n))
             RHS.append(self.ELGsum(summand))
         LHS = []
@@ -3029,7 +3029,7 @@ class GeneralisedStratum(SageObject):
             Nd = [B.top.dim() + 1 for B in delta]
             xi = self.xi_at_level(0,ep)
             LHS.append((N - Nd[0])*ld[0] * xi)
-        return (self.ELGsum(LHS)-self.ELGsum(RHS)).evaluate(quiet=True)
+        return (self.exp(self.ELGsum(LHS))-self.ELGsum(RHS)).evaluate(quiet=True)
 
     @property
     def ch2_E(self):
