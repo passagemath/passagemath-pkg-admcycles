@@ -3015,8 +3015,8 @@ class GeneralisedStratum(SageObject):
                 factor = 1
                 for i in range(L):
                     factor = (N - Nd[i])*ld[i] * xi
-                    td_prod = self.td_contrib(-ld[i]*(N-Nd[i]), 
-                                self.intersection(xi,
+                    td_prod = self.td_contrib(-1, 
+                                self.intersection(factor,
                                     self.cnb(ep, ep, self.squish(ep, i)), ep),
                                 ep)
                     prod = self.intersection(factor, td_prod, ep)
