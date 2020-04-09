@@ -2181,7 +2181,7 @@ class GeneralisedStratum(SageObject):
         return d, L_to_m, d['middle']
 
     @cached_method
-    def enhanced_profiles_of_length(self,l):
+    def enhanced_profiles_of_length(self,l,quiet=True):
         """
         A little helper for generating all enhanced profiles in self of a given length.
         
@@ -2194,9 +2194,17 @@ class GeneralisedStratum(SageObject):
         EXAMPLES ::
 
         """
+        if not quiet:
+            print('Generating enhanced profiles of length %r...' % l)
         if l >= len(self.lookup_list):
             return tuple()
-        return tuple((p,i) for p in self.lookup_list[l] for i in range(len(self.lookup(p))))
+        ep_list = []
+        for c, p in enumerate(self.lookup_list[l]):
+            if not quiet:
+                print('Building all graphs in %r (%r/%r)...' % (p, c+1, len(self.lookup_list[l])))
+            for i in range(len(self.lookup(p))):
+                ep_list.append((p,i))
+        return tuple(ep_list)
 
     #########################################################
     #### Checks
@@ -3271,6 +3279,7 @@ class GeneralisedStratum(SageObject):
             TOP_XIS[key] = top_xi.evaluate(quiet=True)
             # write to file
             sage.misc.persist.save(TOP_XIS,XI_FILENAME)
+            # os.fsync()
         else:
             if not quiet:
                 print ('(cache)', end=' ')
@@ -3282,10 +3291,11 @@ class GeneralisedStratum(SageObject):
         ec = 0
         for L in range(N+1):
             if not quiet:
-                print('Going through %r profiles of length %r...' % (len(self.enhanced_profiles_of_length(L)), L))
-            for ep in self.enhanced_profiles_of_length(L):
+                total=len(self.enhanced_profiles_of_length(L, quiet=False))
+                print('Going through %r profiles of length %r...' % (total, L))
+            for i, ep in enumerate(self.enhanced_profiles_of_length(L)):
                 if not quiet:
-                    print(ep, end=' ')
+                    print('%r / %r, %r:' % (i+1, total, ep), end=' ')
                     sys.stdout.flush()
                 p, _ = ep
                 ld = [self.bics[b].ell for b in p]
@@ -3310,6 +3320,9 @@ class GeneralisedStratum(SageObject):
                     print()
                 ec += prod
         return (-1)**N * ec
+    
+    def euler_characteristic(self):
+        return self.euler_char_immediate_evaluation()
 
     def euler_char(self,quiet=True, alg='fast'):
         if alg == 'direct':
@@ -3644,6 +3657,19 @@ class GeneralisedStratum(SageObject):
             if L.is_possibly_f_contracted():
                 curve_list.append(ep)
         return curve_list
+
+#################################################################
+#################################################################
+#################################################################
+#################################################################
+
+class Stratum(GeneralisedStratum):
+    """
+    A simpler frontend for a GeneralisedStratum with one component and
+    no residue conditions.
+    """
+    def __init__(self,sig):
+        super(Stratum, self).__init__([admcycles.diffstrata.sig.Signature(sig)])
 
 #################################################################
 #################################################################
