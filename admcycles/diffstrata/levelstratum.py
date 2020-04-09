@@ -3092,7 +3092,7 @@ class GeneralisedStratum(SageObject):
                     td_prod = self.intersection(td_prod, td, ep)
                 prod = factor**2 * self.intersection(X_prod, td_prod, ep)
                 td_td_prod = self.td_contrib(-1, prod, ep)
-                summand.append(factor * td_prod * td_td_prod)
+                summand.append(factor * self.intersection(td_prod, td_td_prod, ep))
             RHS.append(self.ELGsum(summand))
         LHS = []
         for ep in self.enhanced_profiles_of_length(1):
