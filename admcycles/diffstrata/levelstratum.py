@@ -2562,6 +2562,9 @@ class GeneralisedStratum(SageObject):
         EXAMPLES ::
 
         """
+        if enh_profile == ((),0):
+            assert l == 0
+            return self.xi
         G = self.lookup_graph(*enh_profile)
         GAG = self.additive_generator(enh_profile)
         # we need to use splitting info instead of direct level extraction,
@@ -3000,7 +3003,7 @@ class GeneralisedStratum(SageObject):
     def ch2_pow_matteo(self):
         N = QQ(self.dim() + 1)
         RHS = []
-        for L in range(n+1):
+        for L in range(N):
             summand = []
             for ep in self.enhanced_profiles_of_length(L):
                 p, _ = ep
@@ -3018,8 +3021,8 @@ class GeneralisedStratum(SageObject):
                                     self.cnb(ep, ep, self.squish(ep, i)), ep),
                                     ep),
                                 ep)
-                prod = self.intersection(xi_at_level_pow(0, ep, L), td_prod, ep)
-                summand.append(factor * prod.degree(n))
+                prod = self.intersection(self.xi_at_level_pow(0, ep, L), td_prod, ep)
+                summand.append(factor * prod)
             RHS.append(self.ELGsum(summand))
         LHS = []
         for ep in self.enhanced_profiles_of_length(1):
