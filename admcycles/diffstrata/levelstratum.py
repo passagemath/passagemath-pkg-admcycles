@@ -3505,6 +3505,8 @@ class GeneralisedStratum(SageObject):
                 print('Going through %r profiles of length %r...' % (len(self.enhanced_profiles_of_length(L)), L))
             summand = []
             for ep in self.enhanced_profiles_of_length(L):
+                if not quiet:
+                    print("Profile: %r" % (ep,), end=' ')
                 p, _ = ep
                 delta = [self.bics[b] for b in p]
                 ld = [B.ell for B in delta]
@@ -3514,11 +3516,20 @@ class GeneralisedStratum(SageObject):
                     ld_prod *= l
                 inner = []
                 for K in WeightedIntegerVectors(n-L, [1]*(L+1)):
+                    if not quiet:
+                        print('xi coefficient: k_0:', K[0], end=' ')
+                        print('N-L-sum:', N-L-sum(K[1:]), end=' ')
+                        print('Binomial:', binomial(N-L-sum(K[1:]), K[0]))
                     factor = binomial(N-L-sum(K[1:]), K[0])
                     prod = self.xi_at_level_pow(0, ep, K[0])
-                    for i, k in enumerate(K[1:]):
-                        factor *= binomial((N-Nd[i]) - (L-(i+1)) - sum(K[i+2:]), k+1)
-                        squish = self.squish(ep, i)
+                    for i, k in list(enumerate(K))[1:]:
+                        if not quiet:
+                            print('k_%r: %r' % (i, k), end=' ')
+                            print('r_Gamma,i:', (N-Nd[i-1]), end=' ')
+                            print('L-i: %r, sum: %r' % (L-i, sum(K[i+1:])), end=' ')
+                            print('Binomial:', binomial((N-Nd[i-1]) - (L-i) - sum(K[i+1:]), k+1))
+                        factor *= binomial((N-Nd[i-1]) - (L-i) - sum(K[i+1:]), k+1)
+                        squish = self.squish(ep, i-1)
                         N_pow = self.pow(self.cnb(ep, ep, squish), k, ep)
                         prod = self.intersection(prod, N_pow, ep)
                     inner.append(factor * prod)
