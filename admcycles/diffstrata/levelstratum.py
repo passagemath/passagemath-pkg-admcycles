@@ -18,6 +18,7 @@ from sage.arith.functions import lcm # pylint: disable=import-error
 from sage.functions.other import factorial # pylint: disable=import-error
 from sage.symbolic.ring import SR # pylint: disable=import-error
 from sage.combinat.integer_vector_weighted import WeightedIntegerVectors  # pylint: disable=import-error
+from sage.functions.other import binomial  # pylint: disable=import-error
 
 import sage.misc.persist
 
@@ -3495,7 +3496,37 @@ class GeneralisedStratum(SageObject):
         else:
             ch = self.ch_E(inside=inside, prod=prod, top=top, quiet=quiet)
         return self.charToPol(ch, quiet=quiet, upto=upto)
-    
+
+    def chern_class(self, n, quiet=False):
+        N = self.dim() + 1
+        c_n = []
+        for L in range(N):
+            if not quiet:
+                print('Going through %r profiles of length %r...' % (len(self.enhanced_profiles_of_length(L)), L))
+            summand = []
+            for ep in self.enhanced_profiles_of_length(L):
+                p, _ = ep
+                delta = [self.bics[b] for b in p]
+                ld = [B.ell for B in delta]
+                Nd = [B.top.dim() + 1 for B in delta]
+                ld_prod = 1
+                for l in ld:
+                    ld_prod *= l
+                inner = []
+                for K in WeightedIntegerVectors(n-L, [1]*(L+1)):
+                    factor = binomial(N-L-sum(K[1:]), K[0])
+                    prod = self.xi_at_level_pow(0, ep, K[0])
+                    for i, k in enumerate(K[1:]):
+                        factor *= binomial((N-Nd[i]) - (L-(i+1)) - sum(K[i+2:]), k+1)
+                        squish = self.squish(ep, i)
+                        N_pow = self.pow(self.cnb(ep, ep, squish), k, ep)
+                        prod = self.intersection(prod, N_pow, ep)
+                    inner.append(factor * prod)
+                summand.append(ld_prod * self.ELGsum(inner))
+            c_n.append(self.ELGsum(summand))
+        return self.ELGsum(c_n)
+
+
     def ch_E_prod(self,quiet=True):
         N = QQ(self.dim() + 1)
         ch_E = [N*self.ONE]
