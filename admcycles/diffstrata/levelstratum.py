@@ -3425,9 +3425,11 @@ class GeneralisedStratum(SageObject):
                         sys.stdout.flush()
                     prod *= self.top_xi_at_level(ep, i, quiet=quiet)
                     if prod == 0:
+                        if not quiet:
+                            print("Product 0.", end=' ')
                         break
                 if not quiet:
-                    print()
+                    print('Done.')
                 ec += prod
         return (-1)**N * ec
     
