@@ -3397,6 +3397,7 @@ class GeneralisedStratum(SageObject):
         if not quiet:
             print(TOP_XIS[key], end=' ')
             sys.stdout.flush()
+        assert QQ(TOP_XIS[key]) == TOP_XIS[key]
         return TOP_XIS[key]
 
     def euler_char_immediate_evaluation(self, quiet=True):
