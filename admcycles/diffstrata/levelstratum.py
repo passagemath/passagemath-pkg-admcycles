@@ -1562,7 +1562,7 @@ class GeneralisedStratum(SageObject):
         else:
             return None
     
-    def lookup(self,bic_list):
+    def lookup(self,bic_list, quiet=True):
         """
         Take a profile (i.e. a list of indices of BIC) and return the corresponding
         EmbeddedLevelGraphs (i.e. the product of these BICs).
@@ -1598,13 +1598,26 @@ class GeneralisedStratum(SageObject):
             Note that the profile can be empty or reducible.
 
         """
+        if not quiet:
+            print("Looking up enhanced profiles in %r..." % (bic_list,))
+            sys.stdout.flush()  # MPI computer has congestion issues...
         lookup_key = tuple(bic_list)
         if not bic_list:  # empty
+            if not  quiet:
+                print("Empty profile, returning smooth_LG. Done.")
+                sys.stdout.flush()
             return [self.smooth_LG]
         if len(bic_list) == 1:
+            if not  quiet:
+                print("BIC, profile irreducible by definition. Done.")
+                sys.stdout.flush()
             return [self.bics[bic_list[0]]]
         try:
-            return self._lookup[lookup_key]
+            cached_list = self._lookup[lookup_key]
+            if not quiet:
+                print("Using cached lookup. Done.")
+                sys.stdout.flush()
+            return cached_list
         except KeyError:
             bic_list = list(bic_list)  # in case we are passed a tuple...
             # otherwise, making a copy if we're about to manipulate is also not
@@ -1619,6 +1632,9 @@ class GeneralisedStratum(SageObject):
             top_lists = [[]]
             bot_lists = [[]]
             for j in bic_list:
+                if not quiet:
+                    print("Looking at BIC %r:" % j, end=' ')
+                    sys.stdout.flush()
                 # a bic is either in the image of top_to_bic
                 # or bot_to_bic.
                 # If it isn't in any image, the intersection is empty
@@ -1626,6 +1642,9 @@ class GeneralisedStratum(SageObject):
                 # Note that again this might build the maps.
                 try:
                     top_bics = self.DG.top_to_bic_inv(i)[j]
+                    if not quiet:
+                        print("Adding %r BICs from top component to top_lists..." % len(top_bics))
+                        sys.stdout.flush()
                     for top_list in top_lists:
                         top_list.append(top_bics[0])
                     # if there are several components, we "branch out":
@@ -1638,6 +1657,9 @@ class GeneralisedStratum(SageObject):
                 except KeyError:
                     try:
                         bot_bics = self.DG.bot_to_bic_inv(i)[j]
+                        if not quiet:
+                            print("Adding %r BICs from bottom component to bot_lists..." % len(bot_bics))
+                            sys.stdout.flush()
                         for bot_list in bot_lists:
                             bot_list.append(bot_bics[0])
                         # if there are several components, we "branch out":
@@ -1650,6 +1672,11 @@ class GeneralisedStratum(SageObject):
                     except KeyError:
                         # Intersection empty.
                         return []
+            if not quiet:
+                print("Done building top_lists and bot_lists.")
+                print("This gives us %r profiles in %s and %r profiles in %s that we will now clutch pairwise and recursively." % \
+                        (len(top_lists), B.top, len(bot_lists), B.bot))
+                sys.stdout.flush()
             graph_list = [admcycles.diffstrata.stratatautring.clutch(
                     self,
                     top,
@@ -1659,12 +1686,20 @@ class GeneralisedStratum(SageObject):
                     B.emb_bot
                 )   
                 for top_list, bot_list in itertools.product(top_lists,bot_lists)
-                for top in B.top.lookup(top_list)
-                for bot in B.bot.lookup(bot_list)
+                for top in B.top.lookup(top_list, quiet=quiet)
+                for bot in B.bot.lookup(bot_list, quiet=quiet)
             ]
             # we might have picked up isomorphic guys (e.g. v-graph)
+            if not quiet:
+                print("For profile %r in %s, we have thus obtained %r graphs." %\
+                    (bic_list, self, len(graph_list)))
+                print("Sorting these by isomorphism class...", end=' ')
+                sys.stdout.flush()
             rep_list = admcycles.diffstrata.bic.isom_rep(graph_list)
             self._lookup[lookup_key] = rep_list
+            if not quiet:
+                print("Done. Found %r isomorphism classes." % len(rep_list))
+                sys.stdout.flush()  # MPI computer has congestion issues...
             return rep_list
 
     @cached_method
@@ -2204,7 +2239,7 @@ class GeneralisedStratum(SageObject):
             if not quiet:
                 print('Building all graphs in %r (%r/%r)...' % (p, c+1, len(self.lookup_list[l])))
                 sys.stdout.flush()
-            for i in range(len(self.lookup(p))):
+            for i in range(len(self.lookup(p, quiet=quiet))):
                 ep_list.append((p,i))
         return tuple(ep_list)
 
