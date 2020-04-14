@@ -2233,7 +2233,7 @@ class GeneralisedStratum(SageObject):
             if not quiet:
                 print('Building all graphs in %r (%r/%r)...' % (p, c+1, len(self.lookup_list[l])))
                 sys.stdout.flush()
-            for i in range(len(self.lookup(p, quiet=quiet))):
+            for i in range(len(self.lookup(p, quiet=True))):  # quiet=False gives A LOT of output here...
                 ep_list.append((p,i))
         return tuple(ep_list)
 
