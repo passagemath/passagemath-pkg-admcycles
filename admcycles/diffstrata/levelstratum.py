@@ -3394,6 +3394,9 @@ class GeneralisedStratum(SageObject):
             if not quiet:
                 print ('(cache)', end=' ')
                 sys.stdout.flush()
+        if not quiet:
+            print(TOP_XIS[key], end=' ')
+            sys.stdout.flush()
         return TOP_XIS[key]
 
     def euler_char_immediate_evaluation(self, quiet=True):
@@ -3427,6 +3430,7 @@ class GeneralisedStratum(SageObject):
                     if prod == 0:
                         if not quiet:
                             print("Product 0.", end=' ')
+                            sys.stdout.flush()
                         break
                 if not quiet:
                     print('Done.')
