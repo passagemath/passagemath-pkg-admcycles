@@ -3421,11 +3421,11 @@ class GeneralisedStratum(SageObject):
                 AG = self.additive_generator(ep)
                 prod = ld_prod * Nvec[0] * AG.stack_factor
                 if not quiet:
-                    print("Calculating xi at level", end=' ')
+                    print("Calculating xi at", end=' ')
                     sys.stdout.flush()
                 for i in range(L+1):
                     if not quiet:
-                        print(i, end=' ')
+                        print('level %r' % i, end=' ')
                         sys.stdout.flush()
                     prod *= self.top_xi_at_level(ep, i, quiet=quiet)
                     if prod == 0:
