@@ -1645,30 +1645,24 @@ class GeneralisedStratum(SageObject):
                     if not quiet:
                         print("Adding %r BICs from top component to top_lists..." % len(top_bics))
                         sys.stdout.flush()
-                    for top_list in top_lists:
-                        top_list.append(top_bics[0])
                     # if there are several components, we "branch out":
-                    if len(top_bics) > 1:
-                        for b in top_bics[1:]:
-                            for top_list in list(top_lists):
-                                copy_list = top_list[:]
-                                copy_list[-1] = b
-                                top_lists.append(copy_list)
+                    new_top_lists = []
+                    for b in top_bics:
+                        for top_list in top_lists:
+                            new_top_lists.append(top_list + [b])
+                    top_lists = new_top_lists
                 except KeyError:
                     try:
                         bot_bics = self.DG.bot_to_bic_inv(i)[j]
                         if not quiet:
                             print("Adding %r BICs from bottom component to bot_lists..." % len(bot_bics))
                             sys.stdout.flush()
-                        for bot_list in bot_lists:
-                            bot_list.append(bot_bics[0])
                         # if there are several components, we "branch out":
-                        if len(bot_bics) > 1:
-                            for b in bot_bics[1:]:
-                                for bot_list in list(bot_lists):
-                                    copy_list = bot_list[:]
-                                    copy_list[-1] = b
-                                    bot_lists.append(copy_list)
+                        new_bot_lists = []
+                        for b in bot_bics:
+                            for bot_list in bot_lists:
+                                new_bot_lists.append(bot_list + [b])
+                        bot_lists = new_bot_lists
                     except KeyError:
                         # Intersection empty.
                         return []
