@@ -3435,6 +3435,7 @@ class GeneralisedStratum(SageObject):
                         break
                 if not quiet:
                     print('Done.')
+                    sys.stdout.flush()
                 ec += prod
         return (-1)**N * ec
     
