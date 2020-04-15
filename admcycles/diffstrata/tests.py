@@ -522,6 +522,9 @@ def chern_poly_test(sig):
     diff = [c[i] - X.chern_class(i) for i in reversed(range(1, X.dim() + 1))]
     evs = []
     for codim in range(X.dim()):
+        assert diff[codim].is_equidimensional()
+        if diff[codim].psi_list:
+            assert diff[codim].psi_list[0][1].degree == X.dim() - codim
         if codim == 0:
             print("Comparing top classes:", end=' ')
             sys.stdout.flush()
@@ -553,7 +556,7 @@ def chern_poly_test(sig):
                 print(ev, end=' ')
                 sys.stdout.flush()
                 evs.append(ev)
-        print()
+            print()
     passed = all(ev == 0 for ev in evs)
     print('All tests passed:', passed)
     return passed
