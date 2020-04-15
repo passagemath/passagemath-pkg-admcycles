@@ -1,6 +1,8 @@
 from __future__ import print_function
 from __future__ import print_function
 
+import sys
+
 from itertools import product
 
 from sage.rings.rational_field import QQ # pylint: disable=import-error
@@ -478,7 +480,6 @@ def ch_test(sig_tuple, deg=3):
     print()
 
 def c_test(sig_tuple, deg=3, pow=False):
-    import sys
     X = GeneralisedStratum([Signature(sig_tuple)])
     codim = X.dim() - deg
     print('Calculating difference...')
@@ -512,6 +513,58 @@ def c_test(sig_tuple, deg=3, pow=False):
             print((diff*X.taut_from_graph(*ep)).evaluate(quiet=True), end=' ')
             sys.stdout.flush()
     print()
+
+def chern_poly_test(sig):
+    X = GeneralisedStratum([Signature(sig)])
+    print('Calculating Chern Polynomial via character...')
+    c = X.chern_poly()
+    print('Calculating difference...')
+    diff = [c[i] - X.chern_class(i) for i in reversed(range(1, X.dim() + 1))]
+    evs = []
+    for codim in range(X.dim()):
+        if codim == 0:
+            print("Comparing top classes:", end=' ')
+            sys.stdout.flush()
+            ev = diff[codim].evaluate(quiet=True)
+            print(ev)
+            evs.append(ev)
+            continue
+        print('Comparing Products of %r BICs and psi classes:' % codim)
+        for pr in product(range(len(X.bics) + len(sig)),repeat=codim):
+            expr = diff[codim]
+            for b in pr:
+                if b  < len(X.bics):
+                    print('BIC %r' % b, end=' ')
+                    expr *= X.taut_from_graph((b,))
+                else:
+                    psi_num = b - len(X.bics) + 1
+                    print('Psi %r' % psi_num, end=' ')
+                    expr *= X.psi(psi_num)
+            ev = expr.evaluate(quiet=True)
+            print(ev, end=' ')
+            evs.append(ev)
+            sys.stdout.flush()
+        print()
+        if codim > 1:
+            print('Products with graphs of codim %r:' % codim)
+            for ep in X.enhanced_profiles_of_length(codim):
+                print('Profile %r' % (ep,), end=' ')
+                ev = (diff[codim]*X.taut_from_graph(*ep)).evaluate(quiet=True)
+                print(ev, end=' ')
+                sys.stdout.flush()
+                evs.append(ev)
+        print()
+    passed = all(ev == 0 for ev in evs)
+    print('All tests passed:', passed)
+    return passed
+
+def chern_poly_tests(sig_list):
+    check_vec = []
+    for sig in sig_list:
+        print('Entering Stratum', sig)
+        check_vec.append(chern_poly_test(sig))
+        print('Done.')
+    print('All strata tests passed:', all(check_vec))
 
 class C3_coefficient_hunter:
     def __init__(self, sig=None, fct=None):

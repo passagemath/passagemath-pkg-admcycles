@@ -3497,7 +3497,7 @@ class GeneralisedStratum(SageObject):
             ch = self.ch_E(inside=inside, prod=prod, top=top, quiet=quiet)
         return self.charToPol(ch, quiet=quiet, upto=upto)
 
-    def chern_class(self, n, quiet=False):
+    def chern_class(self, n, quiet=True):
         N = self.dim() + 1
         c_n = []
         for L in range(N):
@@ -3530,8 +3530,8 @@ class GeneralisedStratum(SageObject):
                             print('Binomial:', binomial((N-Nd[i-1]) - (L-i) - sum(K[i+1:]), k+1))
                         factor *= binomial((N-Nd[i-1]) - (L-i) - sum(K[i+1:]), k+1)
                         squish = self.squish(ep, i-1)
-                        N_pow = self.pow(self.cnb(ep, ep, squish), k, ep)
-                        prod = self.intersection(prod, N_pow, ep)
+                        X_pow = self.pow(ld[i-1] * self.cnb(ep, ep, squish), k, ep)
+                        prod = self.intersection(prod, X_pow, ep)
                     inner.append(factor * prod)
                 summand.append(ld_prod * self.ELGsum(inner))
             c_n.append(self.ELGsum(summand))
