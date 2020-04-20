@@ -3,7 +3,7 @@ from __future__ import print_function
 
 import itertools
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from sympy.utilities.iterables import partitions
 from ast import literal_eval
 
@@ -135,7 +135,7 @@ def smooth_LG(sig):
     """
     return admcycles.diffstrata.levelgraph.LevelGraph.fromPOlist([sig.g],[list(range(1,sig.n+1))],[],sig.sig,[0])
 
-def unite_embedded_graphs(X,gen_LGs):
+def unite_embedded_graphs(gen_LGs):
     """
     Create a (disconnected) EmbeddedLevelGraph from a tuple of tuples that generate EmbeddedLevelGraphs.
 
@@ -147,7 +147,6 @@ def unite_embedded_graphs(X,gen_LGs):
     This should be used on (products) of BICs in generalised strata.
     
     Args:
-        X (GeneralisedStratum): enveloping stratum
         gen_LGs (tuple): tuple of tuples that generate EmbeddedLevelGraphs.
             More precisely, each tuple is of the form:
                 * X (GeneralisedStratum): Enveloping stratum (should be the same for all tuples!)
@@ -423,13 +422,11 @@ class GeneralisedStratum(SageObject):
                 for profile in self._lookup_list[-2]:
                     first = profile[0]
                     for i in self.DG.top_to_bic(first).values():
-                        if i not in profile:
-                            self._lookup_list[-1].add((i,)+profile)
+                        self._lookup_list[-1].add((i,)+profile)
                     if len(profile) > 1:
                         last = profile[-1]
                         for i in self.DG.bot_to_bic(last).values():
-                            if i not in profile:
-                                self._lookup_list[-1].add(profile+(i,))
+                            self._lookup_list[-1].add(profile+(i,))
                 self._lookup_list[-1] = list(self._lookup_list[-1])
                 new_profiles = len(self._lookup_list[-1])
             self._lookup_list.pop()
@@ -503,7 +500,7 @@ class GeneralisedStratum(SageObject):
                 g = smooth_LG(sig)
                 dmp = {j:(i,j-1) for j in range(1,sig.n+1)}
                 graph_list.append((self,g,dmp,{0:0}))
-            self._smooth_LG = unite_embedded_graphs(self,tuple(graph_list))
+            self._smooth_LG = unite_embedded_graphs(tuple(graph_list))
         return self._smooth_LG
 
     # @cached_method
@@ -656,7 +653,7 @@ class GeneralisedStratum(SageObject):
                 any(-1 in g[3].values() for g in prod_graph)
             ):
                 # NOTE: This actually builds the EmbeddedLevelGraphs!
-                pg = unite_embedded_graphs(self,prod_graph)
+                pg = unite_embedded_graphs(prod_graph)
                 if pg.is_legal():  # check r-GRC
                     self._bics.append(pg)
         # isomorphism classes:  (possibly figure out how to check earlier?)
@@ -3724,7 +3721,8 @@ class GeneralisedStratum(SageObject):
 
     def adm_evaluate(self,stgraph,psis,sig,g,quiet=False,admcycles_output=False):
         global ADM_EVALS
-        key = (tuple(sorted(psis.items())), tuple(sig))
+        # key = (tuple(sorted(psis.items())), tuple(sig))
+        key = adm_key(sig, psis)
         if not ADM_EVALS:
             # read from file (if existent)
             try:
@@ -3906,7 +3904,8 @@ class LevelStratum(GeneralisedStratum):
             rep += repr(sig) + '\n'
         rep += 'with residue conditions: '
         for res in self._res_cond:
-            rep += repr(res) + '\n'
+            rep += repr(res) + ' '
+        rep += '\n'
         rep += 'dimension: ' + repr(self.dim()) + '\n'
         rep += 'leg dictionary: ' + repr(self._leg_dict) + '\n'
         try:
@@ -4199,7 +4198,7 @@ class EmbeddedLevelGraph(object):
         NOTE: We DO include the RT on the vertices in this check!
         
         Args:
-            pole (tuple): pole (as a point (i,j) of self)
+            pole (tuple): pole (as a point (i,j) of self.X)
         
         Returns:
             bool: True if forced zero, False otherwise.
@@ -4490,7 +4489,7 @@ class EmbeddedLevelGraph(object):
         EXAMPLES ::
 
         """
-        if not self.is_bic:
+        if not self.is_bic():
             raise ValueError(
                     "Error: %s is not a BIC! Cannot be split into Top and Bottom component!"
                     % self)
@@ -5528,19 +5527,23 @@ class ELGTautClass (SageObject):
             deg_psi_list[AG.degree].append((c, AG))
         return [ELGTautClass(self._X, piece, reduce=False) for piece in deg_psi_list]
 
-def list_top_xis():
-    for key in sorted(TOP_XIS):
+def list_top_xis(xi_dict=None):
+    if xi_dict is None:
+        xi_dict = TOP_XIS
+    for key in sorted(xi_dict):
         sig_list, rcs = key
-        yield (sig_list, rcs, TOP_XIS[key])
+        yield (sig_list, rcs, xi_dict[key])
 
-def print_top_xis():
-    global TOP_XIS
-    if not TOP_XIS:
-        # read from file (if existent)
-        try:
-            TOP_XIS = sage.misc.persist.load(XI_FILENAME)
-        except IOError:
-            return
+def print_top_xis(xi_dict=None):
+    if xi_dict is None:
+        global TOP_XIS
+        if not TOP_XIS:
+            # read from file (if existent)
+            try:
+                TOP_XIS = sage.misc.persist.load(XI_FILENAME)
+            except IOError:
+                return
+        xi_dict = TOP_XIS
     LEFT = 40
     MIDDLE = 45
     RIGHT = 13
@@ -5548,7 +5551,7 @@ def print_top_xis():
         '{:<{width}}'.format(' Residue Conditions', width=MIDDLE) + '|' +
         '{:<{width}}'.format(' xi^dim', width=RIGHT))
     print('-'*(LEFT+MIDDLE+RIGHT))
-    for sig_list, res_conds, xi in list_top_xis():
+    for sig_list, res_conds, xi in list_top_xis(xi_dict):
         if len(sig_list) == 1:
             sig = sig_list[0]
         else:
@@ -5563,6 +5566,69 @@ def print_top_xis():
         print('{:<{width}}'.format(str(sig), width=LEFT) + '| ' + 
             '{:<{width}}'.format(str(rcs), width=MIDDLE-1) + '| ' +
             '{:<{width}}'.format(str(xi), width=RIGHT-1))
+
+def adm_key(sig, psis):
+    sorted_psis = {}
+    sorted_sig  = []
+    psi_by_order = defaultdict(list)
+    # sort signature and relabel psis accordingly:
+    # NOTE: Psis are labelled 'mathematically', i.e. 1,...,len(sig)
+    for new_i, (old_i, order) in enumerate(sorted(enumerate(sig), key=lambda k: k[1])):
+        psi_new_i = new_i + 1
+        psi_old_i = old_i + 1
+        sorted_sig.append(order)
+        if psi_old_i in psis:
+            assert not (psi_new_i in sorted_psis)
+            psi_exp = psis[psi_old_i]
+            sorted_psis[psi_new_i] = psi_exp
+            psi_by_order[order].append(psi_exp)
+    # sort psis for points of same order:
+    ordered_sorted_psis = {}
+    i = 0
+    assert len(sig) == len(sorted_sig)
+    while i < len(sig):
+        order = sorted_sig[i]
+        for j, psi_exp in enumerate(sorted(psi_by_order[order])):
+            assert sorted_sig[i+j] == order
+            ordered_sorted_psis[i+j+1] = psi_exp
+        while i < len(sig) and sorted_sig[i] == order:
+            i += 1
+    return (tuple(sorted_sig), tuple(sorted(ordered_sorted_psis.items())))
+
+def print_adm_evals(adm_dict=None):
+    if adm_dict is None:
+        global ADM_EVALS
+        if not ADM_EVALS:
+            # read from file (if existent)
+            try:
+                ADM_EVALS = sage.misc.persist.load(FILENAME)
+            except IOError:
+                return
+        adm_dict = ADM_EVALS
+    LEFT = 40
+    MIDDLE = 45
+    RIGHT = 13
+    print('{:<{width}}'.format('Stratum', width=LEFT) + '|' + 
+        '{:<{width}}'.format(' Psis', width=MIDDLE) + '|' +
+        '{:<{width}}'.format(' eval', width=RIGHT))
+    print('-'*(LEFT+MIDDLE+RIGHT))
+    for key in sorted(adm_dict, key=lambda k: k[1]):  # sort by stratum
+        sig, psis = key
+        value = adm_dict[key]
+        dpsis = dict(psis)
+        print('{:<{width}}'.format(str(sig), width=LEFT) + '| ' + 
+            '{:<{width}}'.format(str(dpsis), width=MIDDLE-1) + '| ' +
+            '{:<{width}}'.format(str(value), width=RIGHT-1))
+
+def import_adm_evals(filename):
+    global ADM_EVALS
+    ADM_EVALS = sage.misc.persist.load(filename)        
+    sage.misc.persist.save(ADM_EVALS,FILENAME)
+
+def import_top_xis(filename):
+    global TOP_XIS
+    TOP_XIS = sage.misc.persist.load(filename)        
+    sage.misc.persist.save(TOP_XIS,XI_FILENAME)
 
 def jsonify_dict(d):
     json_dict = {}

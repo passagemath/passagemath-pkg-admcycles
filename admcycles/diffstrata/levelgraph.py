@@ -983,12 +983,8 @@ class LevelGraph(SageObject):
                     else:
                         # edge consists of (leg_top,leg_bot) and leg_bot is on level i:
                         leg = edge[1]
-                    # The index of the component is simply the index of the 
-                    # vertex of j in vv:
-                    i = vv.index(self.vertex(leg))
-                    # j is the index of the leg in the legs on v:
-                    j = legs_on_level[i].index(leg)
-                    res_cond_c += [(i,j)]
+                    # We retrieve the stratum point from leg_dict:
+                    res_cond_c += [leg_dict[leg]]
             if res_cond_c:
                 res_cond += [res_cond_c]
         return admcycles.diffstrata.levelstratum.LevelStratum(sigs,res_cond,leg_dict)
