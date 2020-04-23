@@ -644,7 +644,7 @@ class C3_coefficient_hunter:
 class IntersectionMatrix:
     def __init__(self, sig):
         self.X = Stratum(sig)
-        self.summary()
+        self.codim_one_summary()
     
     @cached_method
     def codim_xis(self, k):
@@ -696,6 +696,13 @@ class IntersectionMatrix:
         print('Done!')
         return M
     
+    def codim_one_summary(self):
+        print(self.X)
+        M = self.int_matrix(1)
+        rk = Matrix(M).rank()
+        print('Codim 1: Rank of %r x %r matrix: %r' % (len(M), len(M[0]), rk))
+        
+
     def summary(self):
         print(self.X)
         for k in range(self.X.dim() + 1):
