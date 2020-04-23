@@ -5,14 +5,18 @@ import sys
 
 from itertools import product
 
+from sympy.utilities.iterables import partitions
+
 from sage.rings.rational_field import QQ # pylint: disable=import-error
 from sage.arith.functions import lcm # pylint: disable=import-error
 from sage.arith.misc import gcd # pylint: disable=import-error
 from sage.symbolic.ring import SR # pylint: disable=import-error
 from sage.matrix.constructor import Matrix # pylint: disable=import-error
 from sage.modules.free_module_element import free_module_element # pylint: disable=import-error
+from sage.combinat.integer_vector_weighted import WeightedIntegerVectors # pylint: disable=import-error
+from sage.misc.cachefunc import cached_method # pylint: disable=import-error
 
-from admcycles.diffstrata.levelstratum import GeneralisedStratum
+from admcycles.diffstrata.levelstratum import GeneralisedStratum, Stratum
 from admcycles.diffstrata.sig import Signature
 
 from admcycles import list_strata, Strataclass
@@ -637,3 +641,64 @@ class C3_coefficient_hunter:
         s.append(str(self.solution))
         return ''.join(s)
 
+class IntersectionMatrix:
+    def __init__(self, sig):
+        self.X = Stratum(sig)
+        self.summary()
+    
+    @cached_method
+    def codim_xis(self, k):
+        print('Calculating classes of codim %r...' % k, end=' ')
+        sys.stdout.flush()
+        classes = []
+        for l in range(k+1):
+            xi_deg = k - l
+            for ep in self.X.enhanced_profiles_of_length(l):
+                AG = self.X.additive_generator(ep)
+                # distribute xi powers:
+                level_dims = [AG.level_dim(l) for l in range(AG.codim + 1)]
+                # we number the positive-dimensional levels:
+                pos_dim_level_dict = {}
+                i = 0
+                for l, dim in enumerate(level_dims):
+                    if dim > 0:
+                        pos_dim_level_dict[i] = l
+                        i += 1
+                if i == 0:
+                    # all levels 0-dim
+                    classes.append(AG.as_taut())
+                    continue
+                # not the most efficient way, but good enough for now:
+                for exponents in WeightedIntegerVectors(xi_deg, [1]*len(pos_dim_level_dict)):
+                    if any(exponents[i] > level_dims[pos_dim_level_dict[i]] for i in range(len(pos_dim_level_dict))):
+                        continue
+                    prod = AG.as_taut()
+                    for i, e in enumerate(exponents):
+                        curr_xi = self.X.xi_at_level_pow(pos_dim_level_dict[i], ep, e)
+                        prod = self.X.intersection(prod, curr_xi, ep)
+                    classes.append(prod)
+        print('%r found' % len(classes))
+        return classes
+
+    @cached_method
+    def int_matrix(self, k):
+        x_classes = self.codim_xis(k)
+        y_classes = self.codim_xis(self.X.dim() - k)
+        M = [[0 for _ in range(len(y_classes))] for _ in range(len(x_classes))]
+        print('Calculating intersection matrix for codim %r...' % k, end=' ')
+        sys.stdout.flush()
+        for i, x in enumerate(x_classes):
+            for j, y in enumerate(y_classes):
+                prod = x*y
+                assert prod.is_equidimensional()
+                assert prod == self.X.ZERO or prod.psi_list[0][1].degree == self.X.dim()
+                M[i][j] = (prod).evaluate()
+        print('Done!')
+        return M
+    
+    def summary(self):
+        print(self.X)
+        for k in range(self.X.dim() + 1):
+            M = self.int_matrix(k)
+            rk = Matrix(M).rank()
+            print('Codim %r: Rank of %r x %r matrix: %r' % (k, len(M), len(M[0]), rk))

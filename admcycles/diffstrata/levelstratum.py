@@ -2430,7 +2430,7 @@ class GeneralisedStratum(SageObject):
     @property
     def xi(self):
         """
-        xi of self in terms of psi and BICs according to Adrien's formula.
+        xi of self in terms of psi and BICs according to Sauvaget's formula.
 
         Note that we first find an "optimal" leg.
 
@@ -2457,7 +2457,7 @@ class GeneralisedStratum(SageObject):
     @cached_method
     def xi_with_leg(self,leg=None,quiet=True,with_leg=False):
         """
-        xi class according to Adrien (with optionally a choice of leg)
+        xi class of self expressed using Sauvaget's relation (with optionally a choice of leg)
         
         Args:
             leg (tuple, optional): leg on self, i.e. tuple (i,j) for the j-th element 
@@ -2467,7 +2467,7 @@ class GeneralisedStratum(SageObject):
             with_leg (bool, optional): Return choice of leg. Defaults to False.
         
         Returns:
-            ELGTautClass: xi in terms of psi and bics according to Adrien.
+            ELGTautClass: xi in terms of psi and bics according to Sauvaget.
             (ELGTautClass, tuple): if with_leg=True, where tuple is the corresponding
                 leg on the level i.e. (component, signature index) used.
         
@@ -2475,10 +2475,10 @@ class GeneralisedStratum(SageObject):
 
         """
         if not quiet:
-            print("Applying Adrien's relation to express xi for %r..." % self)
+            print("Applying Sauvaget's relation to express xi for %r..." % self)
         if leg is None:
             # choose a "good" leg:
-            l, k, bot_bic_list = self._choose_leg_for_adrien_relation(quiet)
+            l, k, bot_bic_list = self._choose_leg_for_sauvaget_relation(quiet)
         else:
             l = leg
             k = self._sig_list[l[0]].sig[l[1]]
@@ -2497,9 +2497,9 @@ class GeneralisedStratum(SageObject):
         else:
             return self._xi
 
-    def _choose_leg_for_adrien_relation(self,quiet=True):
+    def _choose_leg_for_sauvaget_relation(self,quiet=True):
         """
-        Choose the best leg for Adrien's relation, i.e. the one that appears on bottom
+        Choose the best leg for Sauvaget's relation, i.e. the one that appears on bottom
         level for the fewest BICs.
 
         Returns:
@@ -2578,7 +2578,7 @@ class GeneralisedStratum(SageObject):
             l (int): level number (0,...,codim)
             enh_profile (tuple): enhanced profile
             leg (int, optional): leg (as a leg of enh_profile!!!), to be used
-                in Adrien's relation. Defaults to None, i.e. optimal choice.
+                in Sauvaget's relation. Defaults to None, i.e. optimal choice.
         
         Raises:
             RuntimeError: raised if classes produced by xi on the level have
@@ -4694,8 +4694,10 @@ class EmbeddedLevelGraph(object):
         # we need to be careful to distinguish the indices in the list of genera
         # of the LevelGraph from the actual genera.
         vv_self_idx = self.LG.verticesonlevel(l_self)  # list of indices
-        vv_self = [self.LG.genus(i) for i in vv_self_idx]  # list of genera
         vv_other_idx = other.LG.verticesonlevel(l_other)  # list of indices
+        if len(vv_self_idx) != len(vv_other_idx):
+            return
+        vv_self = [self.LG.genus(i) for i in vv_self_idx]  # list of genera
         vv_other = [other.LG.genus(i) for i in vv_other_idx]  # list of genera
         # extract the legs: (nested lists)
         legs_self = [self.LG.legsatvertex(v) for v in vv_self_idx]
@@ -4703,6 +4705,8 @@ class EmbeddedLevelGraph(object):
         # build dictionary: leg -> index in vv
         leg_dict_self = {l:i for i,legs in enumerate(legs_self) for l in legs}
         leg_dict_other = {l:i for i, legs in enumerate(legs_other) for l in legs}
+        if len(leg_dict_self) != len(leg_dict_other):
+            return
         # for quick checks, we create sorted lists of the orders at each vertex
         order_sorted_self = [sorted([self.LG.orderatleg(l) for l in legs]) 
                                 for legs in legs_self]
@@ -4989,7 +4993,7 @@ class AdditiveGenerator (SageObject):
         str = ""
         if not self._leg_dict is None:
             for l in self._leg_dict:
-                str += "Psi class %r with exponent %r on level %r * \n"\
+                str += "Psi class %r with exponent %r on level %r * "\
                             % (l, self._leg_dict[l], self._level_dict[l])
         str += "Graph %r" % (self._enh_profile,)
         return str
@@ -5377,7 +5381,7 @@ class ELGTautClass (SageObject):
         return "ELGTautClass(X=%r,psi_list=%r)"\
              % (self._X,self._psi_list)
     def __str__(self):
-        str = "Tautological class on %s:\n" % self._X
+        str = "Tautological class on %s\n" % self._X
         for coeff, psi in self._psi_list:
             str += "%s * %s + \n" % (coeff, psi)
         return str
@@ -5456,7 +5460,7 @@ class ELGTautClass (SageObject):
 
     # To evaluate, we go through the AdditiveGenerators and
     # take the (weighted) sum of the AdditiveGenerators.
-    def evaluate(self,quiet=False,warnings_only=False,admcycles_output=False,debug=False):
+    def evaluate(self,quiet=True,warnings_only=False,admcycles_output=False,debug=False):
         """
         Evaluate.
         
@@ -5497,7 +5501,7 @@ class ELGTautClass (SageObject):
             print("To obtain a total of %r" % sum(DS_list))
             print("----------------------------------------------------")
         if debug:
-            print("Sum without Adrien's recursion: ", boring_sum)
+            print("Sum without Sauvaget's recursion: ", boring_sum)
         return sum(DS_list)
     
     def extract(self,i):
