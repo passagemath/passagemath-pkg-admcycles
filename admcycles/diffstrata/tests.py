@@ -702,3 +702,7 @@ class IntersectionMatrix:
             M = self.int_matrix(k)
             rk = Matrix(M).rank()
             print('Codim %r: Rank of %r x %r matrix: %r' % (k, len(M), len(M[0]), rk))
+    
+    def print_matrix(self, k):
+        for line in self.int_matrix(k):
+            print(line)
