@@ -681,10 +681,10 @@ class IntersectionMatrix:
         return classes
 
     @cached_method
-    def int_matrix(self, k):
+    def int_matrix_classes(self, k=1):
         x_classes = self.codim_xis(k)
         y_classes = self.codim_xis(self.X.dim() - k)
-        M = [[0 for _ in range(len(y_classes))] for _ in range(len(x_classes))]
+        M = [[self.X.ZERO for _ in range(len(y_classes))] for _ in range(len(x_classes))]
         print('Calculating intersection matrix for codim %r...' % k, end=' ')
         sys.stdout.flush()
         for i, x in enumerate(x_classes):
@@ -692,16 +692,27 @@ class IntersectionMatrix:
                 prod = x*y
                 assert prod.is_equidimensional()
                 assert prod == self.X.ZERO or prod.psi_list[0][1].degree == self.X.dim()
-                M[i][j] = (prod).evaluate()
+                M[i][j] = prod
         print('Done!')
         return M
+    
+    @cached_method
+    def int_matrix(self, k=1):
+        M = self.int_matrix_classes(k)
+        N = [[0 for _ in range(len(M[0]))] for _ in range(len(M))]
+        print('Evaluating intersection matrix for codim %r...' % k, end=' ')
+        sys.stdout.flush()
+        for row in range(len(N)):
+            for col in range(len(N[0])):
+                N[row][col] = M[row][col].evaluate()
+        print('Done!')
+        return N
     
     def codim_one_summary(self):
         print(self.X)
         M = self.int_matrix(1)
         rk = Matrix(M).rank()
-        print('Codim 1: Rank of %r x %r matrix: %r' % (len(M), len(M[0]), rk))
-        
+        print('Codim 1: Rank of %r x %r matrix: %r' % (len(M), len(M[0]), rk))        
 
     def summary(self):
         print(self.X)
@@ -713,3 +724,13 @@ class IntersectionMatrix:
     def print_matrix(self, k):
         for line in self.int_matrix(k):
             print(line)
+
+    def print_row(self, row, numbers=False, k=1):
+        ## use math notation, i.e. starting at 1!!
+        if not numbers:
+            M = self.int_matrix_classes(k)
+        else:
+            M = self.int_matrix(k)
+        print("Row %r" % row)
+        for col, entry in enumerate(M[row-1]):
+            print('Col %r: %s' % (col, entry))
