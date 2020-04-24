@@ -644,6 +644,7 @@ class C3_coefficient_hunter:
 class IntersectionMatrix:
     def __init__(self, sig):
         self.X = Stratum(sig)
+        self.info_vecs = {}
         self.codim_one_summary()
     
     @cached_method
@@ -651,11 +652,17 @@ class IntersectionMatrix:
         print('Calculating classes of codim %r...' % k, end=' ')
         sys.stdout.flush()
         classes = []
+        info_vec = []
         for l in range(k+1):
             xi_deg = k - l
             for ep in self.X.enhanced_profiles_of_length(l):
                 AG = self.X.additive_generator(ep)
                 # distribute xi powers:
+                if xi_deg == 0:
+                    # no xis to distribute
+                    classes.append(AG.as_taut())
+                    info_vec.append((ep, {}))
+                    continue
                 level_dims = [AG.level_dim(l) for l in range(AG.codim + 1)]
                 # we number the positive-dimensional levels:
                 pos_dim_level_dict = {}
@@ -664,10 +671,6 @@ class IntersectionMatrix:
                     if dim > 0:
                         pos_dim_level_dict[i] = l
                         i += 1
-                if i == 0:
-                    # all levels 0-dim
-                    classes.append(AG.as_taut())
-                    continue
                 # not the most efficient way, but good enough for now:
                 for exponents in WeightedIntegerVectors(xi_deg, [1]*len(pos_dim_level_dict)):
                     if any(exponents[i] > level_dims[pos_dim_level_dict[i]] for i in range(len(pos_dim_level_dict))):
@@ -677,11 +680,13 @@ class IntersectionMatrix:
                         curr_xi = self.X.xi_at_level_pow(pos_dim_level_dict[i], ep, e)
                         prod = self.X.intersection(prod, curr_xi, ep)
                     classes.append(prod)
+                    info_vec.append((ep, {l : exponents[i] for i, l in pos_dim_level_dict.items()}))
         print('%r found' % len(classes))
+        self.info_vecs[k] = info_vec
         return classes
 
     @cached_method
-    def int_matrix_classes(self, k=1):
+    def int_matrix(self, k=1):
         x_classes = self.codim_xis(k)
         y_classes = self.codim_xis(self.X.dim() - k)
         M = [[self.X.ZERO for _ in range(len(y_classes))] for _ in range(len(x_classes))]
@@ -692,22 +697,10 @@ class IntersectionMatrix:
                 prod = x*y
                 assert prod.is_equidimensional()
                 assert prod == self.X.ZERO or prod.psi_list[0][1].degree == self.X.dim()
-                M[i][j] = prod
+                M[i][j] = (prod).evaluate()
         print('Done!')
         return M
-    
-    @cached_method
-    def int_matrix(self, k=1):
-        M = self.int_matrix_classes(k)
-        N = [[0 for _ in range(len(M[0]))] for _ in range(len(M))]
-        print('Evaluating intersection matrix for codim %r...' % k, end=' ')
-        sys.stdout.flush()
-        for row in range(len(N)):
-            for col in range(len(N[0])):
-                N[row][col] = M[row][col].evaluate()
-        print('Done!')
-        return N
-    
+        
     def codim_one_summary(self):
         print(self.X)
         M = self.int_matrix(1)
@@ -721,16 +714,33 @@ class IntersectionMatrix:
             rk = Matrix(M).rank()
             print('Codim %r: Rank of %r x %r matrix: %r' % (k, len(M), len(M[0]), rk))
     
-    def print_matrix(self, k):
-        for line in self.int_matrix(k):
-            print(line)
+    def print_matrix(self, k=1):
+        for row in range(len(self.int_matrix(k))):
+            self.print_row(row+1, k)
 
-    def print_row(self, row, numbers=False, k=1):
+    def info(self, i, k=1):
+        if k not in self.info_vecs:
+            self.codim_xis(k)
+        ep, d = self.info_vecs[k][i]
+        s = str(ep)
+        for l, e in d.items():
+            s += ' level %r: xi^%r,' % (l, e)
+        return s
+    
+    def entry(self, row, col, k=1):
+        # math notation, i.e. starting at 1!!
+        return self.info(row-1, k) + ' * ' + self.info(col-1, self.X.dim()-k) 
+
+    def print_row(self, row, k=1):
         ## use math notation, i.e. starting at 1!!
-        if not numbers:
-            M = self.int_matrix_classes(k)
-        else:
-            M = self.int_matrix(k)
+        M = self.int_matrix(k)
         print("Row %r" % row)
-        for col, entry in enumerate(M[row-1]):
-            print('Col %r: %s' % (col, entry))
+        for col, value in enumerate(M[row-1]):
+            print('Col %r: %s value: %r' % (col+1, self.entry(row, col+1, k), value))
+
+    def print_col(self, col, k=1):
+        ## use math notation, i.e. starting at 1!!
+        M = self.int_matrix(k)
+        print("Col %r" % col)
+        for row in range(len(M)):
+            print('Row %r: %s value: %r' % (row+1, self.entry(row+1, col, k), M[row][col-1]))
