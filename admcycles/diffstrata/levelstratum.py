@@ -1432,6 +1432,21 @@ class GeneralisedStratum(SageObject):
 
     @cached_method
     def squish(self, enh_profile, l):
+        """
+        Squish level l of the graph associated to enh_profile. Returns the enhanced profile
+        associated to the squished graph.
+        
+        Args:
+            enh_profile (tuple): enhanced profile
+            l (int): level of graph associated to enhanced profile
+        
+        Raises:
+            RuntimeError: Raised if a BIC is squished at a level other than 0.
+            RuntimeError: Raised if the squished graph is not found in the squished profile.
+        
+        Returns:
+            tuple: enhanced profile.
+        """
         p, i = enh_profile
         if len(p) == 1:
             if l != 0:
@@ -2593,6 +2608,9 @@ class GeneralisedStratum(SageObject):
         """
         if enh_profile == ((),0):
             assert l == 0
+            if leg:
+                level_leg = self.smooth_LG.dmp[leg]
+                return self.xi_with_leg(level_leg)
             return self.xi
         G = self.lookup_graph(*enh_profile)
         GAG = self.additive_generator(enh_profile)
