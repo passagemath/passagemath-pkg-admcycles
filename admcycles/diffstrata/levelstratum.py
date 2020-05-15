@@ -862,7 +862,6 @@ class GeneralisedStratum(SageObject):
             raise RuntimeError("%r is not a degeneration of %r" % (s_enh_profile,amb_enh_profile))
         if not self.is_degeneration(o_enh_profile,amb_enh_profile):
             raise RuntimeError("%r is not a degeneration of %r" % (o_enh_profile,amb_enh_profile))
-        # TODO: Check degrees!
         # Degree check: 
         # * the degree of the product is the sum of the degreees
         # * the product is supported on a set of codim >= max(codim(s),codim(o))
@@ -878,8 +877,7 @@ class GeneralisedStratum(SageObject):
         NB = self.cnb(s_enh_profile,o_enh_profile,amb_enh_profile,cnb_ec)
         if NB == 1:
             # the pullback of an additive generator is a taut class
-            # where all classes live on the same graph and all coefficients
-            # are 1:  HAHA, NOT ANY MORE!!! That's why we have to record them now ;)
+            # where all classes live on the same graph:
             prod = [(_cs * _co, s_pb * o_pb)
                         for L in degenerations
                             for _cs, s_pb in s_add_gen.pull_back(L).psi_list
@@ -900,6 +898,30 @@ class GeneralisedStratum(SageObject):
                             L,cnb_ec)
                                         for L in degenerations]
             return self.ELGsum([tcls for tcls in summands])
+
+    def normal_bundle(self, enh_profile, ambient=None):
+        """
+        Normal bundle of enh_profile in ambient.
+
+        Note that this is equivalent to cnb(enh_profile, enh_profile, ambient).
+        
+        Args:
+            enh_profile (tuple): enhanced profile
+            ambient (tuple, optional): enhanced profile. Defaults to None.
+        
+        Raises:
+            ValueError: Raised if enh_profile is not a codim 1 degeneration of ambient
+        
+        Returns:
+            ELGTautClass: Normal bundle N_{enh_profile, ambient}
+        """
+        if ambient is None:
+            ambient = ((),0)
+        else:
+            ambient = (tuple(ambient[0]),ambient[1])
+        if len(enh_profile[0]) != len(ambient[0]) + 1 or not self.is_degeneration(enh_profile,ambient):
+            raise ValueError("%r is not a codim 1 degeneration of %r" % (enh_profile,ambient))
+        return self.cnb(enh_profile, enh_profile, ambient)
 
     # This is an element of CH^s(ambient) where s is the cardinality of the intersection of profiles
     # or equivalently in CH^(c+s)(B) where c is the codimension of ambient.
@@ -2598,6 +2620,7 @@ class GeneralisedStratum(SageObject):
         Raises:
             RuntimeError: raised if classes produced by xi on the level have
                 unexpected codimension.
+            ValueError: if the leg provided is not found on the level.
         
         Returns:
             ELGTautClass: tautological class consisting of psi classes on
@@ -2622,6 +2645,8 @@ class GeneralisedStratum(SageObject):
         if leg is None:
             l_xi, level_leg = L.xi_with_leg(with_leg=True,quiet=quiet)
         else:
+            if not (leg in leg_dict):
+                raise ValueError('Leg %r is not on level %r of %r!' % (leg, l, enh_profile))
             level_leg = leg_dict[leg]
             l_xi = L.xi_with_leg(level_leg,quiet=quiet)
         taut_list = []
@@ -3420,32 +3445,26 @@ class GeneralisedStratum(SageObject):
         G = self.lookup_graph(*ep)
         L = G.level(level)
         key = L.dict_key()
-        global TOP_XIS
-        if not TOP_XIS:
-            # read from file (if existent)
-            try:
-                TOP_XIS = sage.misc.persist.load(XI_FILENAME)
-            except IOError:
-                pass
-        if not (key in TOP_XIS):            
+        cache = load_xis()
+        if not (key in cache):            
             N = L.dim()
             if not quiet:
                 print('(calc)', end=' ')
                 sys.stdout.flush()
             top_xi = L.xi_at_level_pow(0, ((),0), N)
-            TOP_XIS[key] = top_xi.evaluate(quiet=True)
+            cache[key] = top_xi.evaluate(quiet=True)
             # write to file
-            sage.misc.persist.save(TOP_XIS,XI_FILENAME)
+            sage.misc.persist.save(cache,XI_FILENAME)
             # os.fsync()
         else:
             if not quiet:
                 print ('(cache)', end=' ')
                 sys.stdout.flush()
         if not quiet:
-            print(TOP_XIS[key], end=' ')
+            print(cache[key], end=' ')
             sys.stdout.flush()
-        assert QQ(TOP_XIS[key]) == TOP_XIS[key]
-        return TOP_XIS[key]
+        assert QQ(cache[key]) == cache[key]
+        return cache[key]
 
     def euler_char_immediate_evaluation(self, quiet=True):
         N = self.dim()
@@ -3460,13 +3479,15 @@ class GeneralisedStratum(SageObject):
                     sys.stdout.flush()
                 p, _ = ep
                 ld = [self.bics[b].ell for b in p]
-                Nvec = [self.bics[b].top.dim() + 1 for b in p]
-                Nvec.append(N+1)
+                if p:
+                    NGammaTop = self.bics[p[0]].top.dim() + 1
+                else:
+                    NGammaTop = N + 1
                 ld_prod = 1
                 for l in ld:
                     ld_prod *= l
                 AG = self.additive_generator(ep)
-                prod = ld_prod * Nvec[0] * AG.stack_factor
+                prod = ld_prod * NGammaTop * AG.stack_factor
                 if not quiet:
                     print("Calculating xi at", end=' ')
                     sys.stdout.flush()
@@ -3738,16 +3759,10 @@ class GeneralisedStratum(SageObject):
         return st_class
 
     def adm_evaluate(self,stgraph,psis,sig,g,quiet=False,admcycles_output=False):
-        global ADM_EVALS
         # key = (tuple(sorted(psis.items())), tuple(sig))
         key = adm_key(sig, psis)
-        if not ADM_EVALS:
-            # read from file (if existent)
-            try:
-                ADM_EVALS = sage.misc.persist.load(FILENAME)
-            except IOError:
-                pass
-        if not key in ADM_EVALS:
+        cache = load_adm_evals()
+        if not key in cache:
             DS = admcycles.admcycles.decstratum(stgraph,psi=psis)
             Stratum_class = admcycles.stratarecursion.Strataclass(g,1,sig)
             if not quiet or admcycles_output:
@@ -3755,10 +3770,10 @@ class GeneralisedStratum(SageObject):
             product = Stratum_class*DS  # in admcycles!
             if not quiet or admcycles_output:
                 print("Product: %r" % product.evaluate())
-            ADM_EVALS[key] = product.evaluate()  # in admcycles!
+            cache[key] = product.evaluate()  # in admcycles!
             # write to file
-            sage.misc.persist.save(ADM_EVALS,FILENAME)
-        return ADM_EVALS[key]
+            sage.misc.persist.save(cache,FILENAME)
+        return cache[key]
 
     def evaluate(self,psis={},quiet=False,warnings_only=False,admcycles_output=False,debug=False):
         G = self.smooth_LG
@@ -5274,11 +5289,6 @@ class AdditiveGenerator (SageObject):
                 raise RuntimeError ("Pullback failed: %r is not a degeneration of %r")\
                     % (deg_enh_profile,self._enh_profile)
             psi_list = []
-            # # choose first leg_map:
-            # leg_map = leg_maps[0]
-            # new_leg_dict = {leg_map[l]:e for l, e in self._leg_dict.items()}
-            # psi_list.append((1,AdditiveGenerator(self._X,deg_enh_profile,new_leg_dict)))
-            # If we do want this, we should multiply with 1/Aut in the end:
             aut_factor = QQ(1) / QQ(len(leg_maps))
             for leg_map in leg_maps:
                 new_leg_dict = {leg_map[l]:e for l, e in self._leg_dict.items()}
@@ -5551,21 +5561,34 @@ class ELGTautClass (SageObject):
 
 def list_top_xis(xi_dict=None):
     if xi_dict is None:
-        xi_dict = TOP_XIS
+        xi_dict = load_xis()
     for key in sorted(xi_dict):
         sig_list, rcs = key
         yield (sig_list, rcs, xi_dict[key])
 
+def load_xis():
+    global TOP_XIS
+    if not TOP_XIS:
+        # read from file (if existent)
+        try:
+            TOP_XIS = sage.misc.persist.load(XI_FILENAME)
+        except IOError:
+            return {}
+    return TOP_XIS
+
+def load_adm_evals():
+    global ADM_EVALS
+    if not ADM_EVALS:
+        # read from file (if existent)
+        try:
+            ADM_EVALS = sage.misc.persist.load(FILENAME)
+        except IOError:
+            return {}
+    return ADM_EVALS
+
 def print_top_xis(xi_dict=None):
     if xi_dict is None:
-        global TOP_XIS
-        if not TOP_XIS:
-            # read from file (if existent)
-            try:
-                TOP_XIS = sage.misc.persist.load(XI_FILENAME)
-            except IOError:
-                return
-        xi_dict = TOP_XIS
+        xi_dict = load_xis()
     LEFT = 40
     MIDDLE = 45
     RIGHT = 13
@@ -5619,14 +5642,7 @@ def adm_key(sig, psis):
 
 def print_adm_evals(adm_dict=None):
     if adm_dict is None:
-        global ADM_EVALS
-        if not ADM_EVALS:
-            # read from file (if existent)
-            try:
-                ADM_EVALS = sage.misc.persist.load(FILENAME)
-            except IOError:
-                return
-        adm_dict = ADM_EVALS
+        adm_dict = load_adm_evals()
     LEFT = 40
     MIDDLE = 45
     RIGHT = 13
@@ -5643,14 +5659,14 @@ def print_adm_evals(adm_dict=None):
             '{:<{width}}'.format(str(value), width=RIGHT-1))
 
 def import_adm_evals(filename):
-    global ADM_EVALS
-    ADM_EVALS = sage.misc.persist.load(filename)        
-    sage.misc.persist.save(ADM_EVALS,FILENAME)
+    cache = load_adm_evals()
+    cache.update(sage.misc.persist.load(filename))
+    sage.misc.persist.save(cache,FILENAME)
 
 def import_top_xis(filename):
-    global TOP_XIS
-    TOP_XIS = sage.misc.persist.load(filename)        
-    sage.misc.persist.save(TOP_XIS,XI_FILENAME)
+    cache = load_xis()
+    cache.update(sage.misc.persist.load(filename))
+    sage.misc.persist.save(cache,XI_FILENAME)
 
 def jsonify_dict(d):
     json_dict = {}
