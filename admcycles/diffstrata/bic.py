@@ -17,6 +17,16 @@ import admcycles.diffstrata.levelgraph
 import admcycles.diffstrata.levelstratum
 from admcycles.diffstrata.sig import Signature
 
+############################################################
+############################################################
+#### Old BIC generation:
+#### This was the first attempt at generating BICs 
+#### (generating all stable graphs with admcycles and then
+#### putting all possible bipartite structures etc on them).
+#### It's nice for historic reasons but painfully slow!
+#### Definitely use bic_alt below instead!!!
+############################################################
+############################################################
 
 def SageGraph(gr):
     # converts stgraph gr in Sage graph
@@ -24,6 +34,20 @@ def SageGraph(gr):
     return Graph([(legdic[a], legdic[b]) for (a,b) in gr.edges(copy=False)],loops=True, multiedges=True)
 
 def bics(g,orders):
+    """
+    Generate BICs for stratum with signature orders of genus g.
+
+    DO NOT USE!!! USE bic_alt instead!!!
+    
+    Args:
+        g (int): genus
+        orders (tuple): signature tuple
+    
+    Returns:
+        list: list of BICs
+    """
+    print('WARNING! This is not the normal BIC generation algorithm!')
+    print("Only use if you know what you're doing!")
     n=len(orders)
     bound=g+n
     result=[] # list of levelgraphs
@@ -49,7 +73,6 @@ def bics_on_bipgr(gr,vertup,vertdown,orderdict):
     # removed from admcycles so reinserted here for legacy purposes:
     def dicunion(*dicts):
         return dict(itertools.chain.from_iterable(dct.items() for dct in dicts))
-
     
     numvert=len(gr.genera(copy=False))
     halfedges=gr.halfedges()
@@ -90,6 +113,15 @@ def bics_on_bipgr(gr,vertup,vertdown,orderdict):
 def new_list_strata(g,n,r):
     return [lis[0] for lis in admcycles.admcycles.degeneration_graph(int(g),n,r)[0][r] ]
 
+############################################################
+############################################################
+
+############################################################
+############################################################
+#### New BIC generation. This is currently used.
+############################################################
+############################################################
+
 @cached_function
 def bic_alt_noiso(sig):
     """
@@ -98,6 +130,8 @@ def bic_alt_noiso(sig):
     More precisely, each BIC is LevelGraph with two levels numbered 0, -1
     and marked points 1,...,n where the i-th point corresponds to the element
     i-1 of the signature.
+
+    Note that this is the method called by GeneralisedStratum.gen_bic.
     
     Args:
         sig (Signature): Signature of the stratum.
@@ -304,18 +338,19 @@ def bic_alt_noiso(sig):
     return found
 
 def bic_alt(sig):
-    return isom_rep(bic_alt_noiso(sig)) # remove duplicates up to iso
+    """
+    The BICs of the stratum sig up to isomorphism of LevelGraphs.
 
-def bic_emb(sig):
-    # convert bics to EmbeddedGraphs:
-    if isinstance(sig,tuple):
-        sig = Signature(sig)
-    X = admcycles.diffstrata.levelstratum.GeneralisedStratum(sig)
-    bics = bic_alt_noiso(sig)
-    dlevels = {0: 0, -1: -1}
-    dmp = {i+1:(0,i) for i in range(sig.n)}
-    bics_emb = [admcycles.diffstrata.levelstratum.EmbeddedLevelGraph(X,g,dmp,dlevels) for g in bics]
-    return isom_rep(bics_emb)
+    This should not be used directly, use a GeneralisedStratum or Stratum
+    instead to obtain EmbeddedLevelGraphs and the correct isomorphism classes.
+    
+    Args:
+        sig (tuple): signature tuple
+    
+    Returns:
+        list: list of LevelGraphs.
+    """
+    return isom_rep(bic_alt_noiso(sig)) # remove duplicates up to iso
 
 def _merge_dicts(x,y):
     z = x.copy()
