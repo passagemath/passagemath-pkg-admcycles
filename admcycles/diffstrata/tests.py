@@ -133,19 +133,12 @@ def genusthreetests():
 
 def genusfourtests():
     """
-    Tests in H(6):
+    Tests in H(6): (think of smart NB test...)
 
     EXAMPLES ::
 
         sage: from admcycles.diffstrata import *
 
-        sage: X6=GeneralisedStratum([Signature((6,))])
-        sage: AG3 =AdditiveGenerator(X6,((3,),0)).as_taut()
-        sage: AG22=AdditiveGenerator(X6,((22,),0)).as_taut()
-        sage: NB1 = X6.cnb(((3,),0),((3,),0),((),0),long_leg=1)
-        sage: NB2 = X6.cnb(((3,),0),((3,),0),((),0),long_leg=2)
-
-        sage: assert NB1*AG22 == NB2*AG22
     """
     pass
 

@@ -2090,3 +2090,15 @@ class LevelGraph(SageObject):
         r = 0.0001
         pl = circle(p,r,edgecolor='black') + text('1', p, fontsize=24) + circle((0,-1),r,fill=True)
         return pl.show(axes=False,figsize=[2,2])
+
+def smooth_LG(sig):
+    """
+    The smooth (i.e. one vertex) LevelGraph in the stratum (sig).
+    
+    Args:
+        sig (Signature): signature of the stratum.
+    
+    Returns:
+        LevelGraph: The smooth graph in the stratum.
+    """
+    return LevelGraph.fromPOlist([sig.g],[list(range(1,sig.n+1))],[],sig.sig,[0])
