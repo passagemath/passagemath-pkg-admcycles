@@ -28,7 +28,6 @@ import admcycles.admcycles
 
 import admcycles.diffstrata.levelgraph
 import admcycles.diffstrata.bic
-# import admcycles.diffstrata.stratum
 import admcycles.diffstrata.sig
 import admcycles.stratarecursion
 import admcycles.diffstrata.stratatautring

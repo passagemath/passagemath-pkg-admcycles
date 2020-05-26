@@ -7,8 +7,6 @@ from sage.rings.rational_field import QQ # pylint: disable=import-error
 from sage.misc.cachefunc import cached_function # pylint: disable=import-error
 from sage.misc.flatten import flatten # pylint: disable=import-error
 
-import admcycles.diffstrata.stratum
-
 from copy import deepcopy
 
 #######################################################################
