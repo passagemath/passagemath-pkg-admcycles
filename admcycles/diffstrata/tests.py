@@ -518,7 +518,7 @@ def chern_poly_test(sig):
     EXAMPLES ::
 
         sage: from admcycles.diffstrata.tests import chern_poly_test
-        sage: chern_poly_test((2,))
+        sage: chern_poly_test((2,))  # doctest:+ELLIPSIS
         Calculating Chern Polynomial via character...
         Calculating difference...
         Comparing top classes: 0
@@ -527,7 +527,7 @@ def chern_poly_test(sig):
         Comparing Products of 2 BICs and psi classes:
         BIC 0 BIC 0 0 BIC 0 BIC 1 0 BIC 0 Psi 1 0 BIC 1 BIC 0 0 BIC 1 BIC 1 0 BIC 1 Psi 1 0 Psi 1 BIC 0 0 Psi 1 BIC 1 0 Psi 1 Psi 1 0
         Products with graphs of codim 2:
-        Profile ((0, 1), 0) 0
+        Profile (..., 0) 0
         All tests passed: True
         True
     """

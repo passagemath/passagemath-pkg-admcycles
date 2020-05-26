@@ -533,9 +533,17 @@ def test_bic_algs(sig_list=None):
         (2, 1, 1): ([], [])
 
         sage: test_bic_algs([(1,0,-1),(2,),(4,),(1,-1)])
+        WARNING! This is not the normal BIC generation algorithm!
+        Only use if you know what you're doing!
         (1, 0, -1): ([], [])
+        WARNING! This is not the normal BIC generation algorithm!
+        Only use if you know what you're doing!
         (2,): ([], [])
+        WARNING! This is not the normal BIC generation algorithm!
+        Only use if you know what you're doing!
         (4,): ([], [])
+        WARNING! This is not the normal BIC generation algorithm!
+        Only use if you know what you're doing!
         (1, -1): ([], [])
     """
     if sig_list == None:
