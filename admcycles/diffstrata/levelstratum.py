@@ -1415,7 +1415,7 @@ class GeneralisedStratum(SageObject):
 
             Note that an enhanced profile needs to be unpacked with *:
 
-            sage: X.lookup_graph(*X.enhanced_profiles_of_length(2)[0])
+            sage: X.lookup_graph(*X.enhanced_profiles_of_length(2)[0])  # 'unsafe' (edge ordering may change)  # doctest:+SKIP
             EmbeddedLevelGraph(LG=LevelGraph([1, 0, 0],[[1], [2, 3, 4], [5, 6, 7]],[(1, 4), (2, 6), (3, 7)],{1: 0, 2: 0, 3: 0, 4: -2, 5: 2, 6: -2, 7: -2},[0, -1, -2],True),dmp={5: (0, 0)},dlevels={0: 0, -1: -1, -2: -2})
 
         """
@@ -1590,9 +1590,9 @@ class GeneralisedStratum(SageObject):
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,))
             sage: ep = X.enhanced_profiles_of_length(2)[0]
-            sage: X.sub_graph_from_level(ep, 1, 'above')
+            sage: X.sub_graph_from_level(ep, 1, 'above') 
             EmbeddedLevelGraph(LG=LevelGraph([1],[[1]],[],{1: 0},[0],True),dmp={1: (0, 0)},dlevels={0: 0})
-            sage: X.sub_graph_from_level(ep, 1, 'below')
+            sage: X.sub_graph_from_level(ep, 1, 'below')  # 'unsafe' (edge order might change)  # doctest:+SKIP
             EmbeddedLevelGraph(LG=LevelGraph([0, 0],[[2, 3, 4], [5, 6, 7]],[(2, 6), (3, 7)],{2: 0, 3: 0, 4: -2, 5: 2, 6: -2, 7: -2},[-1, -2],True),dmp={5: (0, 0), 4: (0, 1)},dlevels={-1: -1, -2: -2})
             sage: X.bics[ep[0][0]].top
             LevelStratum(sig_list=[Signature((0,))],res_cond=[],leg_dict={1: (0, 0)})
@@ -2354,7 +2354,7 @@ class GeneralisedStratum(SageObject):
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,))
-            sage: print(X.xi)
+            sage: print(X.xi)  # 'unsafe' (order of summands might change) # doctest:+SKIP
             Tautological class on Stratum: (2,)
             with residue conditions: []
             <BLANKLINE>
@@ -2422,7 +2422,7 @@ class GeneralisedStratum(SageObject):
 
             We can specify the zero instead and pick up the extra divisor:
 
-            sage: print(X.xi_with_leg(leg=(0,0)))
+            sage: print(X.xi_with_leg(leg=(0,0)))  # 'unsafe' (order of summands might change) # doctest:+SKIP
             Tautological class on Stratum: (2, -2)
             with residue conditions: []
             <BLANKLINE>
