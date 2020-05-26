@@ -21,15 +21,10 @@ from admcycles.diffstrata.sig import Signature
 
 from admcycles import list_strata, Strataclass
 
-def exp_tests():
-    """
-    EXAMPLES ::
-
-    """
-    pass
-
 def test_calL(sig):
     """
+    Compare calL and the 'error term' of cnb.
+
     EXAMPLES ::
     
         sage: from admcycles.diffstrata.tests import test_calL
@@ -142,12 +137,36 @@ def genusfourtests():
     """
     pass
 
-class BananaSuite(GeneralisedStratum):
+class BananaSuite:
+    """
+    A frontend for the Stratum (k, 1, -k-1).
+
+    This class models the situation of sec 10.2 of CMZ20
+    with a method D for accessing the divisors in the
+    notation of loc. cit. (either D(i), i=2,3,4 or D(i,a)
+    for i=1,5).
+    """
     def __init__(self,k):
+        """
+        Initialise the genus 1 stratum (k, 1, -k-1).
+
+        Args:
+            k (int): order of zero
+        """
         self._k = k
         self._X = GeneralisedStratum([Signature((k,1,-k-1))])
     
     def D(self,i,a=1):
+        """
+        The divisor using the notation of Sec. 10.2.
+
+        Args:
+            i (int): index 1,2,3,4,5
+            a (int, optional): prong for i=1 or 5. Defaults to 1.
+
+        Returns:
+            ELGTautClass: Tautological class of the divisor D_{i,a}.
+        """
         if i == 1:
             for b,B in enumerate(self._X.bics):
                 v = B.LG.verticesonlevel(0)[0]
@@ -189,7 +208,15 @@ class BananaSuite(GeneralisedStratum):
             return None
     
     def check(self,quiet=False):
-        # Check prop 11.1
+        """
+        Check Prop 10.1
+
+        Args:
+            quiet (bool, optional): No output. Defaults to False.
+
+        Returns:
+            bool: Should always return True.
+        """
         check_list = []
         def delta(k,a):
             if a == k/2:
@@ -202,28 +229,12 @@ class BananaSuite(GeneralisedStratum):
             check_list.append(si == rhs)
             if not quiet:
                 print("D(1,%r)^2 = %r, RHS = %r" % (a,si,rhs))
-            # print("Normal bundle:")
-            # for ec_val in [None,'rat_auto','ge','delta_as_bic','added_edges','sf_quot']:
-            #     if ec_val is None:
-            #         print("error_coeff = best guess: ",end='')
-            #     else:
-            #         print(ec_val,end=' ')
-            #     # ep = self.D(1,a).psi_list[0][1].enh_profile
-            #     print(self._X.intersection(self.D(1,a),self.D(1,a),cnb_ec=ec_val).evaluate(quiet=True))
         for a in range(1,self._k):
             si = (self.D(5,a)**2).evaluate(quiet=True)
             rhs = -QQ(delta(self._k,a)*(self._k+1)*gcd(a,self._k-a))/QQ(lcm(a,self._k-a))
             check_list.append(si == rhs)
             if not quiet:
                 print("D(5,%r)^2 = %r, RHS = %r" % (a,si,rhs))
-            # print("Normal bundle:")
-            # for ec_val in [None,'rat_auto','ge','delta_as_bic','added_edges','sf_quot']:
-            #     if ec_val is None:
-            #         print("error_coeff = best guess: ",end='')
-            #     else:
-            #         print(ec_val,end=' ')
-            #     # ep = self.D(5,a).psi_list[0][1].enh_profile
-            #     print(self._X.intersection(self.D(5,a),self.D(5,a),cnb_ec=ec_val).evaluate(quiet=True))
         return all(check_list)
 
     def banana_tests(self):
@@ -363,6 +374,22 @@ def stratumclasstests():
     pass
 
 def commutativity_check(sig):
+    """
+    Run a (large) commutativity check on Stratum(sig)
+    to check the normal bundle.
+
+    More precisely, we check all top-degree products
+    of BICs in this stratum, multiplying them from
+    right-to-left and from left-to-right and checking
+    that the evaluations agree.
+
+    Args:
+        sig (tuple): signature tuple
+
+    Raises:
+        RuntimeError: raised if a commutator doesn't
+            evaluate to 0.
+    """
     X=GeneralisedStratum([Signature(sig)])
     n = X.dim()
     for T in product(range(len(X.bics)),repeat=n):
@@ -388,7 +415,8 @@ def c2_banana_tests(k):
         k (int): zero of the banana
     
     Returns:
-        RationalNumber: difference of evaluate of c2 and c2 formula in terms of c1 and ch2 (should be 0!!!)
+        RationalNumber: difference of evaluate of c2 and c2 
+            formula in terms of c1 and ch2 (should be 0!!!)
     
     EXAMPLES ::
 
@@ -401,6 +429,8 @@ def c2_banana_tests(k):
 
 def c2_test(sig):
     """
+    Compare c2_E to (ch_1^2 - 2ch_2)/2.
+
     EXAMPLES ::
 
         sage: from admcycles.diffstrata.tests import c2_test
@@ -415,6 +445,8 @@ def c2_test(sig):
 
 def c1_test(k):
     """
+    Check the Euler characteristic of (k,-k) (modular curves).
+
     EXAMPLES ::
 
         sage: from admcycles.diffstrata.tests import c1_test
@@ -423,75 +455,34 @@ def c1_test(k):
     X=GeneralisedStratum([Signature((k,-k))])
     return (X.c1_E).evaluate(quiet=True) == QQ(k*k - 1)/QQ(12)
 
-def adm_test(sig_tuple, prod=True):
-    sig = Signature(sig_tuple)
-    g = sig.g
-    n = sig.n 
-    graphs = [G.to_tautclass() for G in list_strata(g,n,1)]  # codim 1 bdry of M_{g,n} from admcycles
-    def _exp(G):
-        p = G
-        s = G + G**0
-        for k in range(2,3*g-3+n):
-            p *= QQ(1)/QQ(k) * G
-            s += p.simplified()
-            s.simplify()
-        return s.simplify()
-    if prod:
-        p = 1
-        for G in graphs:
-            p *= _exp(G)
-            p.simplify()
-    else:
-        p = _exp(sum(graphs))
-    str_prod = p * Strataclass(g,1,sig_tuple)
-    str_prod.simplify()
-    return (str_prod).evaluate()
+def ch1_pow_test(sig_tuple, deg=3):
+    """
+    Compare ch1_pow(deg) to c1^deg in Stratum(sig_tuple).
 
-def ch_test(sig_tuple, deg=3):
-    import sys
+    We multiply with classes to obtain top-degree and then
+    evaluate.
+
+    This should produce a series of 0s.
+
+    Args:
+        sig_tuple (tuple): signature tuple
+        deg (int, optional): degree. Defaults to 3.
+    
+    EXAMPLES ::
+
+        sage: from admcycles.diffstrata.tests import ch1_pow_test
+        sage: ch1_pow_test((1,1), 2)
+        Calculating difference...
+        Products of BICs:
+        0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+        Products with graphs of codim 2:
+        0 0 0 0
+    """
     X = GeneralisedStratum([Signature(sig_tuple)])
     codim = X.dim() - deg
     print('Calculating difference...')
-    if deg == 3:
-        ch3alt = X.ch3_E(output=False)
-        ch3 = X.ch_E().degree(3)
-        diff = ch3 - ch3alt
-    elif deg == 4:
-        ch4alt = X.ch4_E()
-        ch4 = X.ch_E().degree(4)
-        diff = ch4 - ch4alt
-    print('Products of BICs:')
-    for pr in product(range(len(X.bics)),repeat=codim):
-        expr = diff
-        for b in pr:
-            expr *= X.taut_from_graph((b,))
-        ev = expr.evaluate(quiet=True)
-        print(ev, end=' ')
-        sys.stdout.flush()
-    print()
-    if codim > 1:
-        print('Products with graphs of codim %r:' % codim)
-        for ep in X.enhanced_profiles_of_length(codim):
-            print((diff*X.taut_from_graph(*ep)).evaluate(quiet=True), end=' ')
-            sys.stdout.flush()
-    print()
-
-def c_test(sig_tuple, deg=3, pow=False):
-    X = GeneralisedStratum([Signature(sig_tuple)])
-    codim = X.dim() - deg
-    print('Calculating difference...')
-    if not pow: 
-        c = X.chern_poly(upto=deg)
-        if deg == 3:
-            c3alt = X.c3_matteo()
-            diff = c[3] - c3alt
-    if pow:
-        c = X.chern_poly(upto=1)
-        diff = c[1]**deg - X.ch1_pow(deg)
-    # elif deg == 4:
-    #     ch4alt = X.ch4_E()
-    #     ch4 = X.ch_E().degree(4)
-    #     diff = ch4 - ch4alt
+    c = X.chern_poly(upto=1)
+    diff = c[1]**deg - X.ch1_pow(deg)
     if codim == 0:
         print(diff.evaluate(quiet=True))
         return
@@ -512,6 +503,34 @@ def c_test(sig_tuple, deg=3, pow=False):
     print()
 
 def chern_poly_test(sig):
+    """
+    Compare chern_poly and chern_class.
+
+    We multiply with classes to obtain top-degree and then
+    evaluate.
+
+    Args:
+        sig (tuple): signature tuple
+
+    Returns:
+        bool: True
+    
+    EXAMPLES ::
+
+        sage: from admcycles.diffstrata.tests import chern_poly_test
+        sage: chern_poly_test((2,))
+        Calculating Chern Polynomial via character...
+        Calculating difference...
+        Comparing top classes: 0
+        Comparing Products of 1 BICs and psi classes:
+        BIC 0 0 BIC 1 0 Psi 1 0
+        Comparing Products of 2 BICs and psi classes:
+        BIC 0 BIC 0 0 BIC 0 BIC 1 0 BIC 0 Psi 1 0 BIC 1 BIC 0 0 BIC 1 BIC 1 0 BIC 1 Psi 1 0 Psi 1 BIC 0 0 Psi 1 BIC 1 0 Psi 1 Psi 1 0
+        Products with graphs of codim 2:
+        Profile ((0, 1), 0) 0
+        All tests passed: True
+        True
+    """
     X = GeneralisedStratum([Signature(sig)])
     print('Calculating Chern Polynomial via character...')
     c = X.chern_poly()
@@ -559,6 +578,30 @@ def chern_poly_test(sig):
     return passed
 
 def chern_poly_tests(sig_list):
+    """
+    Apply chern_poly_test to a list of signatures.
+
+    Args:
+        sig_list (iterable): list of signature tuples.
+
+    EXAMPLES ::
+
+        sage: from admcycles.diffstrata.tests import chern_poly_tests
+        sage: chern_poly_tests([(0,),(2,-2)])
+        Entering Stratum (0,)
+        Calculating Chern Polynomial via character...
+        Calculating difference...
+        Comparing top classes: 0
+        All tests passed: True
+        Done.
+        Entering Stratum (2, -2)
+        Calculating Chern Polynomial via character...
+        Calculating difference...
+        Comparing top classes: 0
+        All tests passed: True
+        Done.
+        All strata tests passed: True
+    """
     check_vec = []
     for sig in sig_list:
         print('Entering Stratum', sig)
@@ -567,6 +610,10 @@ def chern_poly_tests(sig_list):
     print('All strata tests passed:', all(check_vec))
 
 class C3_coefficient_hunter:
+    """
+    A class that illustrates how to use symbolic variables to
+    test coefficients in explicit formulas of c_k.
+    """
     def __init__(self, sig=None, fct=None):
         self.NUM_VARS = 33
         self.DEG = 3
@@ -635,13 +682,32 @@ class C3_coefficient_hunter:
         return ''.join(s)
 
 class IntersectionMatrix:
+    """
+    The intersection matrix of a stratum.
+    """
     def __init__(self, sig):
+        """
+        Initialise stratum and cache.
+
+        Args:
+            sig (tuple): signature tuple
+        """
         self.X = Stratum(sig)
         self.info_vecs = {}
         self.codim_one_summary()
     
     @cached_method
     def codim_xis(self, k):
+        """
+        Classes of codimension k, that graphs with <= k levels
+        with xi powers on levels to reach deg k.
+
+        Args:
+            k (int): degree
+
+        Returns:
+            list: list of ELGTautClasses of deg k
+        """
         print('Calculating classes of codim %r...' % k, end=' ')
         sys.stdout.flush()
         classes = []
@@ -680,6 +746,16 @@ class IntersectionMatrix:
 
     @cached_method
     def int_matrix(self, k=1):
+        """
+        Matrix of evaluations of top-degree classes (products of codim_xis(k)
+        and codim_xis(dim-k)).
+
+        Args:
+            k (int, optional): degree. Defaults to 1.
+
+        Returns:
+            list: list of lists of rational numbers.
+        """
         x_classes = self.codim_xis(k)
         y_classes = self.codim_xis(self.X.dim() - k)
         M = [[self.X.ZERO for _ in range(len(y_classes))] for _ in range(len(x_classes))]
@@ -695,12 +771,18 @@ class IntersectionMatrix:
         return M
         
     def codim_one_summary(self):
+        """
+        Display codim 1 matrix summary.
+        """
         print(self.X)
         M = self.int_matrix(1)
         rk = Matrix(M).rank()
         print('Codim 1: Rank of %r x %r matrix: %r' % (len(M), len(M[0]), rk))        
 
     def summary(self):
+        """
+        Summary of matrices in all codimensions.
+        """
         print(self.X)
         for k in range(self.X.dim() + 1):
             M = self.int_matrix(k)
@@ -708,10 +790,26 @@ class IntersectionMatrix:
             print('Codim %r: Rank of %r x %r matrix: %r' % (k, len(M), len(M[0]), rk))
     
     def print_matrix(self, k=1):
+        """
+        Human readable output of int_matrix(k) values.
+
+        Args:
+            k (int, optional): degree. Defaults to 1.
+        """
         for row in range(len(self.int_matrix(k))):
             self.print_row(row+1, k)
 
     def info(self, i, k=1):
+        """
+        A string representation of the i-th codim k class.
+
+        Args:
+            i (int): index of codim_xis(k)
+            k (int, optional): degree. Defaults to 1.
+
+        Returns:
+            String: string description of which levels carry xis.
+        """
         if k not in self.info_vecs:
             self.codim_xis(k)
         ep, d = self.info_vecs[k][i]
@@ -721,10 +819,30 @@ class IntersectionMatrix:
         return s
     
     def entry(self, row, col, k=1):
+        """
+        Human-readable representation of the entry row, col of int_matrix(k).
+
+        Note that this prints the classes being multiplied, not the values.
+
+        Args:
+            row (int): row index (math notation, i.e. starting at 1)
+            col (int): col index (math notation, i.e. starting at 1)
+            k (int, optional): degree. Defaults to 1.
+
+        Returns:
+            String: info of the two factors at this entry
+        """
         # math notation, i.e. starting at 1!!
         return self.info(row-1, k) + ' * ' + self.info(col-1, self.X.dim()-k) 
 
     def print_row(self, row, k=1):
+        """
+        Human-readable output of the row of int_matrix(k)
+
+        Args:
+            row (int): row (math notation, i.e. starting at 1)
+            k (int, optional): degree. Defaults to 1.
+        """
         ## use math notation, i.e. starting at 1!!
         M = self.int_matrix(k)
         print("Row %r" % row)
@@ -732,6 +850,13 @@ class IntersectionMatrix:
             print('Col %r: %s value: %r' % (col+1, self.entry(row, col+1, k), value))
 
     def print_col(self, col, k=1):
+        """
+        Human-readable output of the col of int_matrix(k)
+
+        Args:
+            col (int): column (math notation, i.e. starting at 1)
+            k (int, optional): degree. Defaults to 1.
+        """
         ## use math notation, i.e. starting at 1!!
         M = self.int_matrix(k)
         print("Col %r" % col)
