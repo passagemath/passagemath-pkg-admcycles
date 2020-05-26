@@ -9,6 +9,8 @@ from sage.misc.flatten import flatten # pylint: disable=import-error
 
 from copy import deepcopy
 
+import admcycles.diffstrata.levelstratum
+
 #######################################################################
 #######################################################################
 ###### Point Dictionaries
