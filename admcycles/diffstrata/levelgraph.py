@@ -8,48 +8,47 @@ from sage.structure.sage_object import SageObject # pylint: disable=import-error
 from sage.modules.free_module import FreeModule # pylint: disable=import-error
 from sage.rings.integer_ring import ZZ # pylint: disable=import-error
 from sage.arith.functions import lcm # pylint: disable=import-error
-
 from sage.misc.flatten import flatten # pylint: disable=import-error
 from sage.functions.generalized import sign # pylint: disable=import-error
-
 from sage.misc.cachefunc import cached_method # pylint: disable=import-error
-
 from sage.graphs.graph import Graph # pylint: disable=import-error
-# graphics:
-from sage.repl.rich_output.pretty_print import show # pylint: disable=import-error
-from sage.plot.polygon import polygon2d # pylint: disable=import-error
-from sage.plot.text import text # pylint: disable=import-error
-from sage.plot.bezier_path import bezier_path # pylint: disable=import-error
-from sage.plot.line import line # pylint: disable=import-error
-from sage.plot.circle import circle # pylint: disable=import-error
 
 from admcycles.admcycles import GraphIsom
 from admcycles.stable_graph import StableGraph as stgraph
 import admcycles.diffstrata.levelstratum
 from admcycles.diffstrata.sig import Signature
 
-# TODO: Maybe it would be nicer to not have LevelGraph inherit from stgraph
-#   but instead consist of vertices and edges that are classes that know the 
-#   level structure and enhancements....
-
+def smooth_LG(sig):
+    """
+    The smooth (i.e. one vertex) LevelGraph in the stratum (sig).
+    
+    Args:
+        sig (Signature): signature of the stratum.
+    
+    Returns:
+        LevelGraph: The smooth graph in the stratum.
+    """
+    return LevelGraph.fromPOlist([sig.g],[list(range(1,sig.n+1))],[],sig.sig,[0])
 
 class LevelGraph(SageObject):
     r"""
     Create a (stable) level graph.
 
+    NOTE: This is a low-level class and should NEVER be invoced directly!
+    Preferably, EmbeddedLevelGraphs should be used and these should be
+    generated automatically by Stratum (or GeneralisedStratum).
+
     NOTE: We don't inherit from stgraph/StableGraph anymore, as LevelGraphs
     should be static objects!
 
-    Extends admcycles stgraph to represent a level graph as a stdgraph,
+    Extends admcycles stgraph to represent a level graph as a stgraph,
     i.e. a list of genera, a list of legs and a list of edges, plus a list of
     poleorders for each leg and a list of levels for each vertex.
 
     Note that the class will warn if the data is not admissible, i.e. if the
     graph is not stable or the pole orders at separating nodes across levels do
-    not add up to -2 or -1 on the same level.
-
-    NOTE: In practice, you probably don't want to call this class directly
-    but use the class Stratum to generate LevelGraphs automatically.
+    not add up to -2 or -1 on the same level (unless this is suppressed with
+    quiet=True).
 
     INPUT:
 
@@ -100,7 +99,6 @@ class LevelGraph(SageObject):
     """
     def __init__(self,genera,legs,edges,poleorders,levels,quiet=False):
         checks = False
-        # stgraph.__init__(self,[int(g) for g in genera],[[int(l) for l in leg_list] for leg_list in legs],edges)
         if len(genera) != len(legs):
             raise ValueError('genera and legs must have the same length')
         self.genera = genera
@@ -114,11 +112,9 @@ class LevelGraph(SageObject):
         # associated stgraph...
         self._stgraph = None
         self.k = 1 # in case we want to implement k-differentials
-        self._parent_stratum = None
-        self.tidy_up() # initiate some things and make sure all is in order
+        self._init_more() # initiate some things and make sure all is in order
         if checks:
             self.checkadmissible(quiet)
-        # self._init_invariant()
         self._has_long_edge = None
         self._is_long = {}
         self._is_bic = None
@@ -137,15 +133,6 @@ class LevelGraph(SageObject):
                             " Pole orders: " + repr(len(poleordersaslist)))
         poleorderdict = { sortedlegs[i] : poleordersaslist[i] for i in range(len(sortedlegs)) }
         return cls(genera,legs,edges,poleorderdict,levels,quiet)
-
-    @classmethod
-    def insideStratum(cls,genera,legs,edges,poleorders,levels,quiet=False,stratum=None):
-        G = cls(genera,legs,edges,poleorders,levels,False)
-        G._parent_stratum = stratum
-        return G
-
-    def adopt(self,stratum):
-        self._parent_stratum = stratum
 
     def __repr__(self):
         return "LevelGraph("+self.input_as_string()+")"
@@ -177,7 +164,9 @@ class LevelGraph(SageObject):
     @property
     def stgraph(self):
         if self._stgraph is None:
-            self._stgraph = stgraph([int(g) for g in self.genera],[[int(l) for l in leg_list] for leg_list in self.legs],self.edges)
+            self._stgraph = stgraph([int(g) for g in self.genera],
+                                    [[int(l) for l in leg_list] for leg_list in self.legs],
+                                    self.edges)
         return self._stgraph
 
     @cached_method
@@ -252,23 +241,12 @@ class LevelGraph(SageObject):
     ####            returns : level number of next lower level
     ####    * lowest_level :
     ####            returns : level number of lowest level
-    ####    * lowest_vertex :
-    ####            returns : (a) vertex on lowest level
-    ####    * renameleg :
-    ####            INPUT : oldlegnumber, newlegnumber
-    ####            returns : boolean success
     ####    * is_horizontal :
     ####            INPUT : edge (or none for whole graph)
     ####            returns : boolean success
     ####    * has_loop :
     ####            INPUT : vertex
     ####            returns : boolean success
-    ####    * renumbervertex :
-    ####            INPUT : oldvertexindex, newvertexindex
-    ####            returns : boolean success
-    ####    * newleg :
-    ####            INPUT : vertex, pole order
-    ####            returns : number of new leg (~ maxleg + 1)
     ####    * edgesgoingupfromlevel :
     ####            INPUT : level
     ####            returns : list of edges with e[1] on level
@@ -285,11 +263,9 @@ class LevelGraph(SageObject):
     ####            INPUT : level
     ####            returns : list of edges with start level > l and
     ####                      end level < l
-    ####    * pointtype :
+    ####    * _pointtype :
     ####            INPUT : order (integer)
     ####            returns : pole/marked point/zero (string)
-    ####    * automorphisms :
-    ####            returns : list of automorphisms of self
     ####    * is_meromorphic :
     ####            returns : boolean (check for pole among marked points)
     ####    * highestorderpole :
@@ -298,6 +274,15 @@ class LevelGraph(SageObject):
     #########################################################
     @cached_method
     def vertex(self,leg):
+        """
+        The vertex (as index of genera) where leg is located.
+
+        Args:
+            leg (int): leg
+
+        Returns:
+            int: index of genera
+        """
         return self.legdict[leg]
     @cached_method
     def vertex_list(self):
@@ -407,7 +392,6 @@ class LevelGraph(SageObject):
             return False
         else:
             return self.sortedlevels[llindex]
-
     @cached_method
     def internal_level_number(self,i):
         """
@@ -476,47 +460,6 @@ class LevelGraph(SageObject):
     def lowest_level(self):
         return self.sortedlevels[0]
     @cached_method
-    def lowest_vertex(self):
-        """
-        Return (a) vertex on lowest level.
-        """
-        return self.verticesonlevel(self.lowest_level())[0]
-    def renameleg(self,l,lnew):
-        """
-        DEPRECATED!!! DO NOT USE!!!!
-
-        Replace leg l by lnew.
-        Note that this affects the names of edges and poleorders.
-
-        Todo: Maybe this is better/more effective with a dictionary as in
-        admcycles? (But then checking is more subtle...)
-        """
-        if lnew in self.leglist:
-            print("Error: leg", lnew, "is already a leg: ", self.legs)
-            print("No replacement made!")
-            return False
-        elif l not in self.leglist:
-            print("Error: leg", l, "not a leg: ", self.legs)
-            print("No replacement made!")
-            return False
-        else:
-            v = self.vertex(l)
-            i = self.legs[v].index(l)
-            self.legs[v][i] = lnew
-            # check edges:
-            for i, e in enumerate(self.edges):
-                # note that start and end edge must be distinct!
-                if e[0] == l:
-                    self.edges[i] = (lnew,e[1])
-                elif e[1] == l:
-                    self.edges[i] = (e[0],lnew)
-            # "move" poleorder
-            self.poleorders[lnew] = self.poleorders[l]
-            del self.poleorders[l]
-            # clean up
-            self.tidy_up()
-            return True
-    @cached_method
     def is_horizontal(self,e=None):
         """
         Check if edge e is a horizontal edge or if self has a horizontal edge.
@@ -542,53 +485,12 @@ class LevelGraph(SageObject):
             if self.vertex(e[0]) == self.vertex(e[1]):
                 return True
         return False
-    def renumbervertex(self,i,j):
-        """
-        DEPRECATED!!!! DO NOT USE!!! EVER!!!
-
-
-        Switch vertices at place i and j.
-        Note that this afffects the numbering of levels and legs.
-        """
-        # if i not in range(len(self.genera)):
-        #     print "Error: no vertex", i, "Vertices:", self.genera
-        #     print "No replacement made!"
-        #     return False
-        # elif j not in range(len(self.genera)):
-        #     print "Error: no vertex", j, "Vertices:", self.genera
-        #     print "No replacement made!"
-        #     return False
-        # else:
-        # vertices
-        temp = self.genera[i]
-        self.genera[i] = self.genera[j]
-        self.genera[j] = temp
-        # legs
-        temp = self.legs[i]
-        self.legs[i] = self.legs[j]
-        self.legs[j] = temp
-        # levels
-        temp = self.levels[i]
-        self.levels[i] = self.levels[j]
-        self.levels[j] = temp
-        return True
-    def newleg(self,v,p):
-        """
-        Add a new leg with pole order p at vertex v.
-        Returns number of new leg (essentially maxleg + 1).
-        """
-        leg = self.maxleg + 1
-        self.legs[v] += [leg]
-        self.poleorders[leg] = p
-        self.tidy_up()
-        return leg
     @cached_method
     def edgesgoingupfromlevel(self,l):
         """
         Return the edges going up from level l.
 
         This uses that e[0] is not on a lower level than e[1]!
-        (ensured by tidy_up??)
         """
         return [e for e in self.edges if self.levelofleg(e[1])==l and
                                         not self.is_horizontal(e)]
@@ -624,22 +526,13 @@ class LevelGraph(SageObject):
         return [e for e in self.edges if self.levelofleg(e[0]) > l
                                         and self.levelofleg(e[1]) < l]
     @cached_method
-    def pointtype(self,order):
+    def _pointtype(self,order):
         if order < 0:
             return "pole"
         elif order == 0:
             return "marked point"
         else:
             return "zero"
-    @cached_method
-    def automorphisms(self):
-        """
-        Return list of automorphisms of self.
-
-        Todo: not really sure which ones these are exactly ;) Discuss...
-        """
-        (_success,auto) = self.is_isomorphic(self,adddata=True)
-        return auto
     @cached_method
     def is_meromorphic(self):
         """
@@ -758,20 +651,8 @@ class LevelGraph(SageObject):
 
     #################################################################
     ### Cleanup functions
-    ### DO NOT USE!!! LevelGraphs should be static!!!
+    ### USE ONLY IN __init__!!! LevelGraphs should be static!!!
     #################################################################
-    def _clean_poleorders(self):
-        """
-        Remove any poleorders that don't belong to legs.
-        """
-        if len(self.leglist) != len(self.poleorders):
-            raise ValueError("Numbers of legs and pole orders do not agree!"+
-                    " Legs: " + repr(len(self.leglist)) +
-                    " Pole orders: " + repr(len(self.poleorders)))
-        for l in self.poleorders:
-            if not l in self.leglist:
-                del self.poleorders[l]
-
     def _gen_prongs(self):
         """
         Generate the dictionary edge : prong order.
@@ -779,36 +660,8 @@ class LevelGraph(SageObject):
         """
         return { e : self.prong(e) for e in self.edges }
 
-    def _sort_levels(self):
+    def _init_more(self):
         """
-        DEPRECATED!!! DO NOT USE!!! EVER!!!!
-
-        Make sure levels are 0,-1,-2,...
-        """
-        sorted_levels = list(reversed(sorted(self.levels)))
-        set_levels = set(self.levels)
-        if sorted_levels == self.levels:
-            if set_levels == set(range(-self.maxlevel,1)):
-                return True
-            # rename
-            ordered_levels = list(reversed(sorted(list(set_levels))))
-            levelmap = { ordered_levels[i]:-i for i in range(len(set_levels)) }
-            self.levels = [levelmap[l] for l in self.levels]
-            return True
-        else:
-            # reorder
-            for i in range(1,len(self.levels)):
-                j = i
-                while j > 0 and self.levels[j] > self.levels[j-1]:
-                    self.renumbervertex(j,j-1)
-                    j -= 1
-            return self._sort_levels()
-
-    # overloaded from admcycles
-    def tidy_up(self):
-        """
-        DEPRECATED!!! DO NOT USE!!! LevelGraphs should be static!!!
-
         This should be used _only_ for intialisation!
 
         Make sure everything is in order, in particular:
@@ -818,8 +671,6 @@ class LevelGraph(SageObject):
         * maxleg is fine
         * maxlevel is fine
         * prongs are fine
-        * edges respect level structure
-        * only poleorders for legs that exist
         * underlying graph is fine
         """
         self.sortedlevels = sorted(self.levels)
@@ -834,12 +685,6 @@ class LevelGraph(SageObject):
         self.maxlevel = max([abs(l) for l in self.levels])
         # the prong orders are stored in a dictionary edge : prong order
         self.prongs = self._gen_prongs()
-        # make sure that e[0] is not of lower level than e[1]
-        # hopfully we don't need this anymore...
-        # for i, e in enumerate(self.edges):
-        #     if self.levelofleg(e[0]) < self.levelofleg(e[1]):
-        #         self.edges[i] = (e[1],e[0])
-        # self._clean_poleorders()
         # construct the "underlying graph" (as a sage graph)
         # the edges are labeled by their "real" name,
         # the vertices are of the form (i,g_i,'LG')
@@ -873,8 +718,6 @@ class LevelGraph(SageObject):
         Returns the levelgraph consisting of vertices, edges and all legs on
         vertices (of self) with their original poleorders and the original
         level structure.
-
-        TODO: add checks?
         """
         newvertices = deepcopy([self.genera[i] for i in vertices])
         newlegs = deepcopy([self.legs[i] for i in vertices])
@@ -1027,38 +870,6 @@ class LevelGraph(SageObject):
     #### Check Residue condition (via inconvenient vertices/edges)
     #################################################################
 
-    # @cached_method
-    # def connectedcompabovelevel(self,l,adddata=False):
-    #     """
-    #     Return the number of connected components of self above level l.
-    #     Setting adddata=True returns a list [G,ee,ee'] where:
-    #     * G is a list of the connected components as a list of LevelGraphs
-    #     * ee is the edges going up from level l
-    #     * ee' is the edges going by level l (without stopping)
-    #     """
-    #     ee = self.edgesgoingupfromlevel(l)
-    #     # total graph is connected, so if there is only one edge going up,
-    #     # we are done!
-    #     if len(ee) == 1:
-    #         if not adddata:
-    #             return 1
-    #         else:
-    #             return ([self.extract(self.verticesabove(l),self.edgesabove(l))],
-    #                     ee,self.edgesgoingpastlevel(l))
-    #     # construct the associated subgraph of underlying_graph
-    #     G = self.underlying_graph.subgraph([(i,self.genera[i]) 
-    #                                             for i in self.verticesabove(l)])
-    #     if not adddata:
-    #         return G.connected_components_number()
-    #     else:
-    #         # reconstruct LevelGraphs from connected components of G:
-    #         conn_comp = []
-    #         # note that connected_components gives a list of the vertices of
-    #         # each connected components
-    #         for c in G.connected_components_subgraphs():
-    #             conn_comp += [self.levelGraph_from_subgraph(c)]
-    #         return (conn_comp,ee,self.edgesgoingpastlevel(l))
-
     @cached_method
     def is_inconvenient_vertex(self,v):
         """
@@ -1083,7 +894,8 @@ class LevelGraph(SageObject):
 
     def _redeemed_by_merom_in_comp(self,G,excluded_poles=None):
         """
-        Check if there is a pole in the subgraph G (intended to be a connected component above a vertex).
+        Check if there is a pole in the subgraph G (intended to be a connected
+        component above a vertex).
 
         excluded_poles are ignored (for r-GRC).
 
@@ -1217,7 +1029,7 @@ class LevelGraph(SageObject):
         return True
 
     #################################################################
-    #### Squishing ---- i.e. going up
+    #### Squishing ---- i.e. contracting horizontal edges / levels
     #################################################################
 
     def squish_horizontal(self,e,adddata=False):
@@ -1296,7 +1108,8 @@ class LevelGraph(SageObject):
     def squish_vertical_slow(self,l,adddata=False,quiet=False):
         """
         Squish the level l (and the next lower level!) and return the new graph.
-        If addata=True is specified, we additionally return a boolean that tells us if a level was squished and the legs that no longer exist.
+        If addata=True is specified, we additionally return a boolean that tells
+        us if a level was squished and the legs that no longer exist.
 
         More precisely, adddata=True returns a tuple (G,boolean,legs) where
         * G is the (possibly non-contracted) graph and
@@ -1460,9 +1273,11 @@ class LevelGraph(SageObject):
         """
         Squish all levels except for the k-th.
 
-        Note that delta(1) contracts everything except top-level and that the argument is interpreted via internal_level_number
+        Note that delta(1) contracts everything except top-level and that 
+        the argument is interpreted via internal_level_number
 
-        WARNING: Currently giving an out of range level (e.g. 0 or >= maxlevel) squishes the entire graph!!!
+        WARNING: Currently giving an out of range level (e.g. 
+            0 or >= maxlevel) squishes the entire graph!!!
 
         Return the corresponding divisor.
         """
@@ -1483,7 +1298,6 @@ class LevelGraph(SageObject):
             # self and not G is called in the argument, as the relative
             # numbering of levels in G changes, but the internal names don't
             G = G.squish_vertical(self.internal_level_number(i),quiet=quiet)
-        G.adopt(self._parent_stratum)
         return G
 
     #################################################################
@@ -1491,61 +1305,15 @@ class LevelGraph(SageObject):
     #################################################################
 
     #################################################################
-    #### Normal bundles
-    #### DEPRECATED!!! DO NOT USE!!! EVER!!!!
-    #################################################################
-    # def normal_bundle_degree(self,e):
-    #     """
-    #     Calculate the degree of the normal bundle of a divisor using the edge e (the result should be independent of e!)
-
-    #     Note that this only works if self is inside a stratum!
-    #     """
-    #     if not self.codim() == 1:
-    #         print("Error:", self, "is not a divisor!")
-    #         return False
-    #     if self._parent_stratum == None:
-    #         print("Error: No parent stratum!")
-    #         return False
-    #     # THIS IS SUPER PRIMITIVE AND SLOW, IT SHOULD BE SERIOUSLY RETHOUGHT!!!
-    #     gg1 = [] # delta(1) should be applied
-    #     gg2 = [] # delta(2) should be applied
-    #     ll = [] # collection of lcm's
-    #     for g in self._parent_stratum.nh_graphs()[2]:
-    #         if not g.has_long_edge():
-    #             continue
-    #         if self.became_long(e,g,1,True):
-    #             gg1 += [g]
-    #             D = g.delta(2,True)
-    #             ll += [lcm([l for ee,l in D.prongs_list()])]
-    #         elif self.became_long(e,g,2,True):
-    #             gg2 += [g]
-    #             D = g.delta(1,True)
-    #             ll += [lcm([l for ee,l in D.prongs_list()])]
-    #     return ll
-
-    # def became_long(self,e,g,i,quiet=False):
-    #     """
-    #     Check if edge e became long in graph g, where delta(i) of g is isomorphic to self.
-    #     """
-    #     D = g.delta(i,True)
-    #     check, isoms = self.is_isomorphic(D,True)
-    #     if not check:
-    #         if not quiet:
-    #             print("Error: delta(%s) of" % i, g, "should be isomorphic to", self, "but isn't!")
-    #         return False
-    #     for phi in isoms:
-    #         # phi consists of [vertex dictionary, leg dictionary, level dictionary]
-    #         if g.is_long((phi[1][e[0]],phi[1][e[1]])):
-    #             return True
-    #     return False
-
-
-    #################################################################
     #### Isomorphisms
     #### DEPRECATED!!!! USE EmbeddedLevelGraphs instead!
+    ####
+    #### This only remains for the BIC generation comparison tests.
     #################################################################
     def _init_invariant(self):
         """
+        DEPRECATED!! DO NOT USE!!
+
         Compute a bunch of invariants (as a quick check for not isommorphic).
         Up to now we have:
         * sorted list of genera (by level)
@@ -1559,8 +1327,10 @@ class LevelGraph(SageObject):
                 self.codim(),
                 [(l,self.orderatleg(l)) for l in sorted(self.list_markings())],
                 sorted([self.orderatleg(l) for l in self.leglist]))
-    def invariant(self): # overloaded from admcycles
-        # TODO!!! Check why this is sometimes not OK!!!
+    def invariant(self):
+        """
+        DEPRECATED!!! DO NOT USE!!!
+        """
         self._init_invariant()
         return self._invariant
 
@@ -1619,13 +1389,15 @@ class LevelGraph(SageObject):
     #################################################################
     def twist_group(self,quiet=True,with_degree=False):
         """
+        This should not be needed! The stack factor should be computed
+        using AdditiveGenerator.stack_factor!!!
+
         Calculate the index of the simple twist group inside the twist group.
 
         with_degree=True: return a tuple (e,g) where
             * e = index of simple twist in twist
             * g = index of twist group in level rotation group
 
-        WARNING!! STRANGE BUG IN COMPLICATED STRATA!!!
         """
         # horizontal edges => trivial twist group :-)
         if self.is_horizontal():
@@ -1668,387 +1440,10 @@ class LevelGraph(SageObject):
         else:
             return S.index_in(tw_gr)
 
-    def orbifoldorder(self):
-        return self.twist_group()*len(self.automorphisms())
-    #################################################################
-    #### Degenerations ---- i.e. going down
-    #### DEPRECATED!!! DO NOT USE!!! EVER!!!
-    #################################################################
-    #################################################################
-    #### The idea is that we explicitly do all 1-dim degenerations
-    #### (and only those!)
-    #################################################################
-
-    # def add_loop(self,v,quiet=False):
-    #     """
-    #     Add a (horizontal) loop at vertex v.
-    #     """
-    #     if self.genus(v) == 0:
-    #         if not quiet:
-    #             print("Error! Can't add a loop to a genus 0 component.")
-    #         return self
-    #     returngraph = deepcopy(self)
-    #     # create new legs
-    #     #### How many choices for this are there??
-    #     #### This should tell us the multiplicities...
-    #     startleg = returngraph.newleg(v,-1)
-    #     endleg = returngraph.newleg(v,-1)
-    #     # add edge
-    #     returngraph.edges.append((startleg,endleg))
-    #     # reduce genus
-    #     returngraph.genera[v] -= 1
-    #     # clean up
-    #     returngraph.tidy_up()
-    #     return returngraph
-
-    # def split_horizontal(self,v,dl,lg=[0,0],adddata=False,quiet=False):
-    #     """
-    #     Split the node v horizontally.
-    #     If genus(v)=g > 0, lg should be a list [g_1,g_2] with g_1 + g_2 = g.
-    #     dl should be a dictionary {leg:component} where the component is
-    #     0 for the left vertex and 1 for the right vertex for all the legs at v.
-
-    #     Returns the new graph or a copy of self if there was a problem.
-
-    #     If adddata = True, we return a tuple (G,bool) where G is the above
-    #     graph and bool is a boolean success.
-    #     """
-    #     # check input:
-    #     if sum(lg) != self.genus(v):
-    #         if not quiet:
-    #             print("Illegal splitting of genus!", lg, self.genus(v))
-    #         if adddata:
-    #             return (deepcopy(self),False)
-    #         else:
-    #             return deepcopy(self)
-    #     # this is potentially long and not really necessary...
-    #     if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
-    #                 not all(dl[k] in [0,1] for k in dl)):
-    #         if not quiet:
-    #             print("Illegal dictionary of legs:", dl)
-    #         if adddata:
-    #             return (deepcopy(self),False)
-    #         else:
-    #             return deepcopy(self)
-    #     # check if dl gives legitimate pole orders (we add a -1 at each node)
-    #     if ((sum([self.orderatleg(k) for k in dl if dl[k]==0]) - 1
-    #                 != self.k*(2*lg[0]-2)) or
-    #             (sum([self.orderatleg(k) for k in dl if dl[k]==1]) - 1
-    #                 != self.k*(2*lg[1]-2))):
-    #         if not quiet:
-    #             print("Dictionary of legs", dl, "gives illegal poleorders!")
-    #         if adddata:
-    #             return (deepcopy(self),False)
-    #         else:
-    #             return deepcopy(self)
-
-    #     newgenera = deepcopy(self.genera)
-    #     newlegs = deepcopy(self.legs)
-    #     newedges = deepcopy(self.edges)
-    #     newpoleorders = deepcopy(self.poleorders)
-    #     newlevels = deepcopy(self.levels)
-    #     # new node and level
-    #     newgenera.append(lg[1])
-    #     newlevels.append(self.levelofvertex(v))
-    #     # adjust genus
-    #     newgenera[v] = lg[0]
-    #     # split legs
-    #     newlegs[v] = [l for l in dl if dl[l] == 0]
-    #     newlegs.append([l for l in dl if dl[l] == 1])
-    #     returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels,quiet)
-    #     # add horizontal edge
-    #     e0 = returngraph.newleg(v,-1)
-    #     e1 = returngraph.newleg(-1,-1) # last entry
-    #     returngraph.edges.append((e0,e1))
-    #     returngraph.tidy_up()
-    #     # check if this was legal!
-    #     if returngraph.is_legal(quiet) and returngraph.checkadmissible(quiet):
-    #         if adddata:
-    #             return (returngraph,True)
-    #         else:
-    #             return returngraph
-    #     else:
-    #         if not quiet:
-    #             print("Illegal split attempted!")
-    #         if adddata:
-    #             return (deepcopy(self),False)
-    #         else:
-    #             return deepcopy(self)
-
-    # def split_vertical(self,v,dl,lp=[0,-2],lg=[0,0],adddata=False,quiet=False):
-    #     """
-    #     Split the node v vertically (with one edge!).
-    #     If genus(v)=g > 0, lg should be a list [g_1,g_2] with g_1 + g_2 = g.
-    #     lp should be a list of poleorders for the new edge.
-    #     dl should be a dictionary {leg:component} where the component is
-    #     0 for the top vertex and 1 for the bottom vertex for all the legs at v.
-
-    #     Returns the new graph or None if there was a problem.
-
-    #     If adddata = True, we return a tuple (G,e) where G is the above
-    #     graph and e is the edge that was inserted.
-    #     """
-    #     # check input:
-    #     if sum(lg) != self.genus(v):
-    #         if not quiet:
-    #             print("Illegal splitting of genus!", lg, self.genus(v))
-    #         if adddata:
-    #             return (None,())
-    #         else:
-    #             return None
-    #     # this is potentially long and not really necessary...
-    #     if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
-    #                 not all(dl[k] in [0,1] for k in dl)):
-    #         if not quiet:
-    #             print("Illegal dictionary of legs:", dl)
-    #         if adddata:
-    #             return (None,())
-    #         else:
-    #             return None
-    #     # check if dl gives legitimate pole orders on each new vertex
-    #     if sum(lp) != -2 or (
-    #             (sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0]
-    #                 != self.k*(2*lg[0]-2)) or
-    #             (sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[1]
-    #                 != self.k*(2*lg[1]-2))
-    #             ):
-    #         if not quiet:
-    #             print("Illegal poleorders for new edge:", lp)
-    #             print("Top: ", sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0])
-    #             print("Bottom: ", sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[1])
-    #         if adddata:
-    #             return (None,())
-    #         else:
-    #             return None
-    #     newgenera = deepcopy(self.genera)
-    #     newlegs = deepcopy(self.legs)
-    #     newedges = deepcopy(self.edges)
-    #     newpoleorders = deepcopy(self.poleorders)
-    #     newlevels = deepcopy(self.levels)
-    #     # new node and adjust genus:
-    #     newgenera[v] = lg[0]
-    #     newgenera.append(lg[1])
-    #     # split legs
-    #     newlegs[v] = [l for l in dl if dl[l] == 0]
-    #     newlegs.append([l for l in dl if dl[l] == 1])
-    #     # adjust levels: insert new level below current and move all
-    #     # lower levels down by 1
-    #     l = self.levelofvertex(v)
-    #     for i,lev in enumerate(newlevels):
-    #         if lev < l:
-    #             newlevels[i] -= 1
-    #     newlevels.append(l-1)
-
-    #     returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels,quiet)
-    #     # add vertical edge
-    #     e0 = returngraph.newleg(v,lp[0])
-    #     e1 = returngraph.newleg(-1,lp[1]) # last entry
-    #     returngraph.edges.append((e0,e1))
-    #     returngraph.tidy_up()
-    #     # check if this was legal!
-    #     if returngraph.is_legal(quiet) and returngraph.checkadmissible(quiet):
-    #         if adddata:
-    #             return (returngraph,(e0,e1))
-    #         else:
-    #             return returngraph
-    #     else:
-    #         if not quiet:
-    #             print("Illegal split attempted!")
-    #         if adddata:
-    #             return (None,())
-    #         else:
-    #             return None
-
-    # def split_banana(self,v,dl,lp=[[0,-2],[0,-2]],lg=[0,0],adddata=False, quiet=False):
-    #     """
-    #     Split the node v as a vertical banana (with two edges!).
-    #     If genus(v)=g > 0, lg should be a list [g_1,g_2] with g_1 + g_2 = g-1.
-    #     lp should be a list of poleorders for the new edges.
-    #     dl should be a dictionary {leg:component} where the component is
-    #     0 for the top vertex and 1 for the bottom vertex for all the legs at v.
-
-    #     Note: This does not give a triangle (for the 1-dim case), that's a cherry splitting...
-
-    #     Returns the new graph or None if there was a problem.
-
-    #     If adddata = True, we return a tuple (G,bool) where G is the above
-    #     graph and bool is a boolean success.
-    #     """
-    #     # check input:
-    #     if sum(lg) != self.genus(v)-1:
-    #         if not quiet:
-    #             print("Illegal splitting of genus!", lg, self.genus(v))
-    #         if adddata:
-    #             return (None,False)
-    #         else:
-    #             return None
-    #     # this is potentially long and not really necessary...
-    #     if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
-    #                 not all(dl[k] in [0,1] for k in dl)):
-    #         if not quiet:
-    #             print("Illegal dictionary of legs:", dl)
-    #         if adddata:
-    #             return (None,False)
-    #         else:
-    #             return None
-    #     # check if dl gives legitimate pole orders (after split)
-    #     if sum(lp[0]) != -2 or sum(lp[1]) != -2 or (
-    #             (sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0][0] + lp[1][0]
-    #                 != self.k*(2*lg[0]-2)) or
-    #             (sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[0][1] + lp[1][1]
-    #                 != self.k*(2*lg[1]-2))
-    #             ):
-    #         if not quiet:
-    #             print("Illegal poleorders for new edges:", lp)
-    #         if adddata:
-    #             return (None,False)
-    #         else:
-    #             return None
-    #     newgenera = deepcopy(self.genera)
-    #     newlegs = deepcopy(self.legs)
-    #     newedges = deepcopy(self.edges)
-    #     newpoleorders = deepcopy(self.poleorders)
-    #     newlevels = deepcopy(self.levels)
-    #     # new node and adjust genus:
-    #     newgenera[v] = lg[0]
-    #     newgenera.append(lg[1])
-    #     # split legs
-    #     newlegs[v] = [l for l in dl if dl[l] == 0]
-    #     newlegs.append([l for l in dl if dl[l] == 1])
-    #     # adjust levels: insert new level below current and move all
-    #     # lower levels down by 1
-    #     l = self.levelofvertex(v)
-    #     for i,lev in enumerate(newlevels):
-    #         if lev < l:
-    #             newlevels[i] -= 1
-    #     newlevels.append(l-1)
-
-    #     returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels,quiet)
-    #     # add vertical edges
-    #     e0 = returngraph.newleg(v,lp[0][0])
-    #     e1 = returngraph.newleg(-1,lp[0][1]) # last entry
-    #     returngraph.edges.append((e0,e1))
-    #     e0 = returngraph.newleg(v,lp[1][0])
-    #     e1 = returngraph.newleg(-1,lp[1][1]) # last entry
-    #     returngraph.edges.append((e0,e1))
-    #     returngraph.tidy_up()
-    #     # check if this was legal!
-    #     if returngraph.is_legal(quiet) and returngraph.checkadmissible(quiet):
-    #         if adddata:
-    #             return (returngraph,True)
-    #         else:
-    #             return returngraph
-    #     else:
-    #         if not quiet:
-    #             print("Illegal split attempted!")
-    #         if adddata:
-    #             return (None,False)
-    #         else:
-    #             return None
-
-    # def split_cherry(self,v,dl,lp=[[0,-2],[0,-2]],lg=[0,0,0],adddata=False, quiet=False):
-    #     """
-    #     Split the node v as a cherry (inserting two edges and two  vertices!).
-    #     If genus(v)=g > 0, lg should be a (legal) list [g_1,g_2,g_3], where g_1 is the genus of the higher vertex and g_2,g_3 are the two on lower level.
-    #     lp should be a list of poleorders for the new edges.
-    #     dl should be a dictionary {leg:component} where the component is
-    #     0 for the top vertex and 1 or 2 for the corresponding bottom vertex for all the legs at v.
-
-    #     Note: This can result in a triangle if v has a loop!
-
-    #     Returns the new graph or None if there was a problem.
-
-    #     If adddata = True, we return a tuple (G,bool) where G is the above
-    #     graph and bool is a boolean success.
-    #     """
-    #     # check input:
-    #     if sum(lg) != self.genus(v):
-    #         if not quiet:
-    #             print("Illegal splitting of genus!", lg, self.genus(v))
-    #         if adddata:
-    #             return (None,False)
-    #         else:
-    #             return None
-    #     # this is potentially long and not really necessary...
-    #     if (sorted(list(dl)) != sorted(self.legsatvertex(v)) or
-    #                 not all(dl[k] in [0,1,2] for k in dl)):
-    #         if not quiet:
-    #             print("Illegal dictionary of legs:", dl)
-    #         if adddata:
-    #             return (None,False)
-    #         else:
-    #             return None
-    #     # check if dl gives legitimate pole orders (after split)
-    #     if sum(lp[0]) != -2 or sum(lp[1]) != -2 or (
-    #             (sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0][0] + lp[1][0]
-    #                 != self.k*(2*lg[0]-2)) or
-    #             (sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[0][1]
-    #                 != self.k*(2*lg[1]-2)) or
-    #             (sum([self.orderatleg(k) for k in dl if dl[k]==2]) + lp[1][1]
-    #                 != self.k*(2*lg[2]-2))
-    #             ):
-    #         if not quiet:
-    #             print("Illegal poleorders for new edges:", lp)
-    #             print("Top:", sum([self.orderatleg(k) for k in dl if dl[k]==0]) + lp[0][0] + lp[1][0])
-    #             print("Bottom left:", sum([self.orderatleg(k) for k in dl if dl[k]==1]) + lp[0][1])
-    #             print("Bottom right:", sum([self.orderatleg(k) for k in dl if dl[k]==2]) + lp[1][1])
-    #         if adddata:
-    #             return (None,False)
-    #         else:
-    #             return None
-    #     newgenera = deepcopy(self.genera)
-    #     newlegs = deepcopy(self.legs)
-    #     newedges = deepcopy(self.edges)
-    #     newpoleorders = deepcopy(self.poleorders)
-    #     newlevels = deepcopy(self.levels)
-    #     # new nodes and adjust genus:
-    #     newgenera[v] = lg[0]
-    #     newgenera.append(lg[1])
-    #     newgenera.append(lg[2])
-    #     # split legs
-    #     newlegs[v] = [l for l in dl if dl[l] == 0]
-    #     newlegs.append([l for l in dl if dl[l] == 1])
-    #     newlegs.append([l for l in dl if dl[l] == 2])
-    #     # adjust levels: insert new level below current and move all
-    #     # lower levels down by 1
-    #     l = self.levelofvertex(v)
-    #     for i,lev in enumerate(newlevels):
-    #         if lev < l:
-    #             newlevels[i] -= 1
-    #     newlevels.append(l-1)
-    #     newlevels.append(l-1)
-
-    #     returngraph = LevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels,quiet)
-    #     # add vertical edges
-    #     e0 = returngraph.newleg(v,lp[0][0])
-    #     e1 = returngraph.newleg(-2,lp[0][1]) # second to last entry
-    #     if not quiet:
-    #         print("Adding edge", (e0,e1))
-    #     returngraph.edges.append((e0,e1))
-    #     e0 = returngraph.newleg(v,lp[1][0])
-    #     e1 = returngraph.newleg(-1,lp[1][1]) # last entry
-    #     if not quiet:
-    #         print("Adding edge", (e0,e1))
-    #     returngraph.edges.append((e0,e1))
-    #     returngraph.tidy_up()
-    #     # check if this was legal!
-    #     if returngraph.is_legal(quiet) and returngraph.checkadmissible(quiet):
-    #         if adddata:
-    #             return (returngraph,True)
-    #         else:
-    #             return returngraph
-    #     else:
-    #         if not quiet:
-    #             print("Illegal split attempted!")
-    #         if adddata:
-    #             return (None,False)
-    #         else:
-    #             return None
-
     #################################################################
     #### Plotting
     #################################################################
-    def plot_obj(self): # overloaded from admcycles
+    def plot_obj(self): 
         """
         Return a sage graphics object generated from a sage graph.
 
@@ -2076,29 +1471,9 @@ class LevelGraph(SageObject):
                 continue
             legtext += "\nAt level %s: "%l
             for leg in points_at_level:
-                legtext += "\n" + self.pointtype(leg)
+                legtext += "\n" + self._pointtype(leg)
                 legtext += " of order " + repr(self.orderatleg(leg))
         print(legtext)
         return G.plot(edge_labels=True, vertex_size=1000,
                     heights=h, layout='ranked') + text(legtext,(0,-0.1),
                     vertical_alignment='top',axis_coords=True,axes=False)
-
-    def myplot(self):
-        G = deepcopy(self)
-        G._sort_levels()
-        p = (0,0)
-        r = 0.0001
-        pl = circle(p,r,edgecolor='black') + text('1', p, fontsize=24) + circle((0,-1),r,fill=True)
-        return pl.show(axes=False,figsize=[2,2])
-
-def smooth_LG(sig):
-    """
-    The smooth (i.e. one vertex) LevelGraph in the stratum (sig).
-    
-    Args:
-        sig (Signature): signature of the stratum.
-    
-    Returns:
-        LevelGraph: The smooth graph in the stratum.
-    """
-    return LevelGraph.fromPOlist([sig.g],[list(range(1,sig.n+1))],[],sig.sig,[0])
