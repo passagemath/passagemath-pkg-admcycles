@@ -6,7 +6,7 @@ from six.moves import range
 from copy import copy
 
 from sage.misc.cachefunc import cached_function
-from sage.rings.all import Integer, PolynomialRing, ZZ
+from sage.rings.all import PolynomialRing, ZZ
 from sage.rings.rational_field import QQ
 from sage.arith.misc import factorial, binomial, bernoulli, multinomial
 from sage.matrix.constructor import matrix, Matrix
@@ -120,14 +120,14 @@ ENABLE_DPRINT = True
 ENABLE_DSAVE = False
 
 
-def dprint(str, *args):
+def dprint(string, *args):
     if ENABLE_DPRINT:
-        print(str % args)
+        print(string % args)
 
 
-def dsave(str, *args):
+def dsave(string, *args):
     if ENABLE_DSAVE:
-        save(0, str % args)
+        save(0, string % args)
 
 
 class Graph:
@@ -687,8 +687,8 @@ def unpurify_map(g, r, markings=(), moduli_type=MODULI_ST):
     pure_strata = [all_pure_strata(g, r0, markings, moduli_type)
                    for r0 in range(r+1)]
     impure_strata = all_strata(g, r, markings, moduli_type)
-    for i in range(len(impure_strata)):
-        G = Graph(impure_strata[i].M)
+    for i, strati in enumerate(impure_strata):
+        G = Graph(strati.M)
         G.purify()
         r0 = G.num_edges() - len(markings)
         found = False
@@ -846,12 +846,12 @@ def FZ_kappa_factor(num, sigma, g, r, markings=(), moduli_type=MODULI_ST):
     LL = []
     tau = []
     for i in range(nv):
-        min = -1
+        mini = -1
         for j in range(nv):
-            if (i == 0 or L[j] > LL[-1] or L[j] == LL[-1] and j > tau[-1]) and (min == -1 or L[j] < L[min]):
-                min = j
-        tau.append(min)
-        LL.append(L[min])
+            if (i == 0 or L[j] > LL[-1] or L[j] == LL[-1] and j > tau[-1]) and (mini == -1 or L[j] < L[mini]):
+                mini = j
+        tau.append(mini)
+        LL.append(L[mini])
     factor_dict = FZ_kappa_factor2(tuple(LL), sigma)
     factor_vec = [0 for i in range(1 << nv)]
     for parity_key in factor_dict:
@@ -1040,7 +1040,6 @@ def boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST):
         return []
     generators = all_strata(g, r, markings, moduli_type)
     ngen = len(generators)
-    #print "%s generators" % ngen
     relations = []
     for r0 in range(1, r):
         strata = all_strata(g, r0, markings, moduli_type)
@@ -1069,8 +1068,6 @@ def boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST):
                             G_copy, g, r, markings, moduli_type)
                     rFZpl = reduced_FZ_param_list(
                         G, i, g2, d, 3 * (r - r0) - g2 - 1)
-                    #print "Computing %s relations to insert at vertex %s into" % (len(rFZpl), i)
-                    #print G.M
                     ccccc = 0
                     for FZ_param in rFZpl:
                         relation = [0] * ngen
@@ -1080,8 +1077,6 @@ def boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST):
                                     range(1, d+1)), moduli_type)
                         relations.append(relation)
                         ccccc += 1
-                    #  if ccccc % 5 == 0:
-                    #    print "%s done" % ccccc
     return relations
 
 
@@ -1089,7 +1084,7 @@ def list_all_FZ(g, r, markings=(), moduli_type=MODULI_ST):
     relations = copy(interior_FZ(g, r, markings, moduli_type))
     if moduli_type > MODULI_SM:
         relations += boundary_FZ(g, r, markings, moduli_type)
-    if len(relations) == 0:
+    if not relations:
         ngen = num_strata(g, r, markings, moduli_type)
         relations.append([0 for i in range(ngen)])
     return relations
@@ -1178,7 +1173,7 @@ def contraction_table(g, r, markings=(), moduli_type=MODULI_ST):
                 A = [S[i] for i in key]
                 A.reverse()
                 vlist = [[i] for i in range(1, G.M.nrows())]
-                elist = [i for i in range(1, G.M.ncols())]
+                elist = list(range(1, G.M.ncols()))
                 Gcopy = Graph(G.M)
                 for i in A:
                     vlist, elist = Gcopy.contract(i, vlist, elist)
@@ -1188,7 +1183,7 @@ def contraction_table(g, r, markings=(), moduli_type=MODULI_ST):
                 for i in range(len(pure_strata[rnew])):
                     L = graph_list_isomorphisms(
                         pure_strata[rnew][i], Gcopy, True)
-                    if len(L) > 0:
+                    if L:
                         contraction_result.append((rnew, i))
                         contraction_result.append(L[0])
                         break
@@ -1454,13 +1449,7 @@ def pairing_matrix(g, r1, markings=(), moduli_type=MODULI_ST):
     socle_evaluations = [socle_evaluation(
         i, g, markings, moduli_type) for i in range(ngens3)]
     pairings = [[0 for i2 in range(ngens2)] for i1 in range(ngens1)]
-    if r1 == r2:
-        #  print "%s*%s/2 = %s pairings to compute:" % (ngens1, ngens1+1, ngens1*(ngens1+1)/2)
-        sym = True
-    else:
-        #  print "%s*%s = %s pairings to compute:" % (ngens1, ngens2, ngens1*ngens2)
-        sym = False
-    count = 0
+    sym = bool(r1 == r2)
     for i1 in range(ngens1):
         for i2 in range(ngens2):
             if sym and i1 > i2:
@@ -1469,9 +1458,6 @@ def pairing_matrix(g, r1, markings=(), moduli_type=MODULI_ST):
             L = multiply(r1, i1, r2, i2, g, r3, markings, moduli_type)
             pairings[i1][i2] = sum([L[k]*socle_evaluations[k]
                                     for k in range(ngens3)])
-            count += 1
-    #    if count % 100 == 0:
-    #      print "%s done" % count
     return pairings
 
 
@@ -1479,20 +1465,13 @@ def pairing_matrix(g, r1, markings=(), moduli_type=MODULI_ST):
 def pairing_submatrix(S1, S2, g, r1, markings=(), moduli_type=MODULI_ST):
     r3 = dim_form(g, len(markings), moduli_type)
     r2 = r3-r1
-    ngens1 = num_strata(g, r1, markings, moduli_type)
-    ngens2 = num_strata(g, r2, markings, moduli_type)
+    # ngens1 = num_strata(g, r1, markings, moduli_type)
+    # ngens2 = num_strata(g, r2, markings, moduli_type)
     ngens3 = num_strata(g, r3, markings, moduli_type)
-    #print "Computing socle evaluation"
     socle_evaluations = [socle_evaluation(
         i, g, markings, moduli_type) for i in range(ngens3)]
     pairings = [[0 for i2 in S2] for i1 in S1]
-    if r1 == r2 and S1 == S2:
-        #  print "%s*%s/2 = %s pairings to compute:" % (len(S1), len(S1)+1, len(S1)*(len(S1)+1)/2)
-        sym = True
-    else:
-        #  print "%s*%s = %s pairings to compute:" % (len(S1), len(S2), len(S1)*len(S2))
-        sym = False
-    count = 0
+    sym = bool(r1 == r2 and S1 == S2)
     for i1 in range(len(S1)):
         for i2 in range(len(S2)):
             if sym and i1 > i2:
@@ -1501,9 +1480,6 @@ def pairing_submatrix(S1, S2, g, r1, markings=(), moduli_type=MODULI_ST):
             L = multiply(r1, S1[i1], r2, S2[i2], g, r3, markings, moduli_type)
             pairings[i1][i2] = sum([L[k]*socle_evaluations[k]
                                     for k in range(ngens3)])
-            count += 1
-    #    if count % 100 == 0:
-    #      print "%s done" % count
     return pairings
 
 #####################################
@@ -1611,7 +1587,6 @@ def gorenstein(g, r, marked_points=(), moduli_type=MODULI_ST):
         sage: gorenstein(8,4,(1,2),MODULI_RT)
         22
     """
-    #print "Computing lookup tables"
     gorenstein_precompute(g, r, marked_points, moduli_type)
     r3 = dim_form(g, len(marked_points), moduli_type)
     r2 = r3-r
@@ -1619,7 +1594,6 @@ def gorenstein(g, r, marked_points=(), moduli_type=MODULI_ST):
     S2 = good_generator_list(g, r2, marked_points, moduli_type)
     M = pairing_submatrix(tuple(S1), tuple(S2), g, r,
                           marked_points, moduli_type)
-    #print "Computing rank"
     return matrix(M).rank()
 
 #####################################
@@ -1629,8 +1603,7 @@ def compute_rank(L):
     count = 0
     for i in range(len(L)):
         S = [j for j in range(len(L[0])) if L[i][j] != 0]
-        #print i,len(S)
-        if len(S) == 0:
+        if not S:
             continue
         count += 1
         j = S[0]
@@ -1682,8 +1655,7 @@ def compute_rank2(L, row_order, col_order):
     for irow in range(len(row_order)):
         i = row_order[irow]
         S = [j for j in col_order if L[i][j] != 0]
-        #print i,len(S)
-        if len(S) == 0:
+        if not S:
             continue
         count += 1
         j = S[0]
@@ -1735,12 +1707,12 @@ def socle_formula(g, psilist, kappalist, moduli_type=MODULI_ST):
 
 
 def setparts_recur(symlist, progress):
-    if len(symlist) == 0:
+    if not symlist:
         return [progress]
     l = []
     for i in Combinations(symlist[1:]).list():
         j = [symlist[0]]+i
-        if len(progress) > 0 and j < progress[-1]:
+        if progress and j < progress[-1]:
             continue
         cur = 0
         new_symlist = []
@@ -2332,7 +2304,7 @@ def choose_basic_rels(g, r, n=0, moduli_type=MODULI_ST):
         sym_possible_rels = [[[i, 1]] for i in range(sym_ngen)]
     else:
         sym_possible_rels = possibly_new_FZ(g, r, n, moduli_type)
-    if len(sym_possible_rels) == 0:
+    if not sym_possible_rels:
         return []
     dprint("Start basic_rels (%s,%s,%s,%s): %s", g, r,
            n, moduli_type, floor(get_memory_usage()))
@@ -2362,8 +2334,6 @@ def choose_basic_rels(g, r, n=0, moduli_type=MODULI_ST):
                 range(1, n+1)), moduli_type))
             previous_rank += 1
         dprint("rank %s", previous_rank)
-    # if len(answer) > 0:
-    #print "%s,%s,%s: %s" % (g,r,n,len(answer))
     dprint("End basic_rels (%s,%s,%s,%s): %s", g, r,
            n, moduli_type, floor(get_memory_usage()))
     dprint("%s,%s,%s,%s: rank %s", g, r, n,
@@ -2378,6 +2348,13 @@ def choose_basic_rels(g, r, n=0, moduli_type=MODULI_ST):
 
 
 def recursive_betti(g, r, markings=(), moduli_type=MODULI_ST):
+    """
+    EXAMPLES::
+
+        sage: from admcycles.DR import recursive_betti
+        sage: recursive_betti(2, 3)  # not tested
+        ?
+    """
     dprint("Start recursive_betti (%s,%s,%s,%s): %s", g, r,
            markings, moduli_type, floor(get_memory_usage()))
     n = len(markings)
@@ -2446,16 +2423,16 @@ def recursive_betti(g, r, markings=(), moduli_type=MODULI_ST):
     dsave("sparse-%s-gens-%s-rels", ngen, len(relations))
     dprint("Middle recursive_betti (%s,%s,%s,%s): %s", g, r,
            markings, moduli_type, floor(get_memory_usage()))
-    relations = remove_duplicates2(relations)
-    dprint("%s gens, %s distinct rels", ngen, len(relations))
-    dsave("sparse-%s-distinct-rels", len(relations))
+    relations = remove_duplicates(relations)
+    nrels = len(relations)
+    dprint("%s gens, %s distinct rels", ngen, nrels)
+    dsave("sparse-%s-distinct-rels", nrels)
     rank = 0
     D = {}
-    nrels = len(relations)
-    for i in range(nrels):
-        for x in relations[i]:
+    for i, reli in enumerate(relations):
+        for x in reli:
             D[i, x[0]] = x[1]
-    if nrels > 0:
+    if nrels:
         row_order, col_order = choose_orders_sparse(D, nrels, ngen)
         rank = compute_rank_sparse(D, row_order, col_order)
     dsave("sparse-answer-%s", ngen-rank)
@@ -2463,11 +2440,19 @@ def recursive_betti(g, r, markings=(), moduli_type=MODULI_ST):
 
 
 def subsequences(seq, l):
-    answer = []
-    m = len(seq)
-    for vec in IntegerVectors(l, m, max_part=1):
-        answer.append([seq[i] for i in range(m) if vec[i] == 1])
-    return answer
+    """
+    Return all subsequences of length ``l`` a list ``seq``.
+
+    EXAMPLES::
+
+        sage: from admcycles.DR import subsequences
+        sage: subsequences([2,3,5,7],2)
+        [[2, 3], [2, 5], [2, 7], [3, 5], [3, 7], [5, 7]]
+        sage: subsequences([4,3,2,1],2)
+        [[4, 3], [4, 2], [4, 1], [3, 2], [3, 1], [2, 1]]
+    """
+    S = tuple(range(len(seq)))
+    return [[seq[i] for i in subset] for subset in Subsets(S, l)]
 
 
 @cached_function
@@ -2589,10 +2574,9 @@ def unsymmetrize_vec(vec, g, r, markings=(), moduli_type=MODULI_ST):
 def derived_rels(g, r, n=0, moduli_type=MODULI_ST):
     dprint("Start derived (%s,%s,%s,%s): %s", g, r,
            n, moduli_type, floor(get_memory_usage()))
-    markings = tuple([1 for i in range(n)])
-    generators = all_strata(g, r, markings, moduli_type)
-    sym_map = symmetrize_map(g, r, tuple(
-        range(1, n+1)), moduli_type)
+    markings = tuple([1 for _ in range(n)])
+    # generators = all_strata(g, r, markings, moduli_type)
+    sym_map = symmetrize_map(g, r, tuple(range(1, n+1)), moduli_type)
     answer = []
     for rel in interior_derived_rels(g, r, n, moduli_type):
         rel2 = []
@@ -2633,37 +2617,44 @@ def derived_rels(g, r, n=0, moduli_type=MODULI_ST):
                     rel_list += interior_derived_rels(g2, r-r0, d, moduli_type)
                     for rel0 in rel_list:
                         relation = []
-                        for x in rel0:
-                            num = x[0]
-                            if which_gen_list[num] != -1:
-                                relation.append([which_gen_list[num], x[1]])
+                        for x0, x1 in rel0:
+                            if which_gen_list[x0] != -1:
+                                relation.append([which_gen_list[x0], x1])
                         relation = simplify_sparse(relation)
                         answer.append(relation)
-    answer = remove_duplicates2(answer)
+    answer = remove_duplicates(answer)
     dprint("End derived (%s,%s,%s,%s): %s", g, r, n,
            moduli_type, floor(get_memory_usage()))
     return answer
 
 
 def remove_duplicates(L):
-    LL = []
-    for elt in L:
-        duplicate = False
-        for elt2 in LL:
-            if elt2 == elt:
-                duplicate = True
-                break
-        if not duplicate:
-            LL.append(elt)
-    return LL
+    """
+    Remove duplicate elements in a list ``L``.
 
+    One cannot use ``set(L)`` because the elements of ``L`` are not hashable.
 
-def remove_duplicates2(L):
+    INPUT:
+
+    - ``L`` -- a list
+
+    OUTPUT:
+
+    a list
+
+    EXAMPLES::
+
+       sage: from admcycles.DR import remove_duplicates
+       sage: remove_duplicates([4,7,6,4,3,3,4,2,2,1])
+       [1, 2, 3, 4, 6, 7]
+    """
+    if not L:
+        return L
     L.sort()
-    LL = []
-    for i in range(len(L)):
-        if i == 0 or L[i] != L[i-1]:
-            LL.append(L[i])
+    LL = [L[0]]
+    for i, Li in enumerate(L[1:]):
+        if Li != L[i]:
+            LL.append(Li)
     return LL
 
 
@@ -2705,7 +2696,7 @@ def compute_rank_sparse(D, row_order, col_order):
         S = []
         for j in row_contents[i]:
             S.append(j)
-        if len(S) == 0:
+        if not S:
             continue
         count += 1
         S.sort(key=lambda x: col_order_rank[x])
@@ -2878,8 +2869,8 @@ def DR_coeff(num, g, r, n=0, dvector=(), moduli_type=MODULI_ST):
                                             if G.M[i5, j2] != 0 and i5 not in S and (i4 not in ilist or i5 not in ilist):
                                                 S.add(i5)
                                                 did_something = True
-                        for kk in range(len(ilist)):
-                            if ilist[kk] in S:
+                        for kk, ikk in enumerate(ilist):
+                            if ikk in S:
                                 bal[kk] += dvector[G.M[0, j1][0] - 1]
         return bal
 
@@ -2997,28 +2988,6 @@ def DR_coeff(num, g, r, n=0, dvector=(), moduli_type=MODULI_ST):
     return answer
 
 
-def DR_compute_old(g, r, n=0, dvector=(), moduli_type=MODULI_ST):
-    answer = []
-    markings = tuple(range(1, n+1))
-    for i in range(num_strata(g, r, markings, moduli_type)):
-        if veto_for_DR(i, g, r, markings, moduli_type) or not DR_coeff_is_known(i, g, r, markings, moduli_type):
-            answer.append(0)
-        else:
-            answer.append(DR_coeff(i, g, r, n, dvector, moduli_type))
-    return vector(answer)
-
-
-def DR_sym_compute_old(g, r, n, dvector=(), moduli_type=MODULI_ST):
-    unsym_version = DR_compute_old(g, r, n, dvector, moduli_type)
-    sym_map = symmetrize_map(g, r, tuple(
-        range(1, n+1)), moduli_type)
-    ngen = num_strata(g, r, tuple([1 for i in range(n)]), moduli_type)
-    sym_version = [0 for i in range(ngen)]
-    for i in range(len(sym_map)):
-        sym_version[sym_map[i]] += unsym_version[i]
-    return vector(sym_version)
-
-
 def DR_uncomputed(g, r, markings, moduli_type=MODULI_ST):
     #markings = tuple(range(1,n+1))
     for i in range(num_strata(g, r, markings, moduli_type)):
@@ -3102,7 +3071,7 @@ def DR_coeff_new(num, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
             for i in range(len(edge_list)):
                 vertex_weights[edge_list[i][0]] += weight_data[i]
                 vertex_weights[edge_list[i][1]] -= weight_data[i]
-            if len([i for i in vertex_weights if i % m != 0]) > 0:
+            if any(i % m for i in vertex_weights):
                 continue
             term = 1
             for i in range(len(edge_list)):
@@ -3175,7 +3144,7 @@ def DR_coeff_m(m, num, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
         for i in range(len(edge_list)):
             vertex_weights[edge_list[i][0]] += weight_data[i]
             vertex_weights[edge_list[i][1]] -= weight_data[i]
-        if len([i for i in vertex_weights if i % m != 0]) > 0:
+        if any(i % m for i in vertex_weights):
             continue
         term = 1
         for i in range(len(edge_list)):

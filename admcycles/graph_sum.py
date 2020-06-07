@@ -12,7 +12,6 @@ import admcycles.DR as DR
 import itertools
 from copy import deepcopy, copy
 
-from sage.combinat.subset import Subsets
 from sage.combinat.integer_vector import IntegerVectors
 from sage.combinat.combinat import bernoulli_polynomial
 from sage.arith.all import factorial
@@ -88,7 +87,6 @@ def graph_sum(g,n,decgraphs=None,globalfact=None, vertterm=None,legterm=None,edg
         numvert = gamma.numvert()
         gnvect=[(gamma.genera(i),len(gamma.legs(i))) for i in range(numvert)]
         dimvect=[3*g-3+n for (g,n) in gnvect]
-        halfedges = gamma.halfedges()
         markings = gamma.list_markings()
         vertdic = {l:v for v in range(numvert) for l in gamma.legs(v)}
         indexdic = {l:j+1 for v in range(numvert) for j,l in enumerate(gamma.legs(v))}
@@ -165,19 +163,18 @@ def graph_sum(g,n,decgraphs=None,globalfact=None, vertterm=None,legterm=None,edg
 # Generating functions for graphs
 
 def DR11_tree_test(gr):
-    i=gr.vertex(1)
-    if not i == gr.vertex(2):
-        return False
-    else:
-        return True
-    
-def DR11_trees(g,maxdeg=None):
-    if maxdeg==None:
-        maxdeg = 3*g-3+n
-    return [gr for n in range(1,g+1) for e in range(min(n,maxdeg-n+1)) for gr in list_strata(0,2+n,e) if DR11_tree_test(gr)]
+    return gr.vertex(1) == gr.vertex(2)
 
-def DR11_graphs(g,maxdeg=None):
-    if maxdeg==None:
+    
+def DR11_trees(g, maxdeg=None):
+    if maxdeg is None:
+        maxdeg = 3*g-3+n  # n is not defined !
+    return [gr for n in range(1,g+1) for e in range(min(n,maxdeg-n+1))
+            for gr in list_strata(0,2+n,e) if DR11_tree_test(gr)]
+
+
+def DR11_graphs(g, maxdeg=None):
+    if maxdeg is None:
         maxdeg = 3*g-3+2
     result=[]
     for gr in DR11_trees(g,maxdeg):
@@ -193,7 +190,7 @@ def DR11_graphs(g,maxdeg=None):
     removedups(result,lambda a,b : a[0].is_isomorphic(b[0]))
     return result    
 
-def removedups(li, comp=None,inplace=True):
+def removedups(li, comp=None, inplace=True):
     if inplace:
         l=li
     else:
