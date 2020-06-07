@@ -3310,6 +3310,53 @@ class prodtautclass(object):
         s+='Vertex '+repr(j)+' :\n'+repr(self.terms[i][j])+'\n'
       s+='\n\n'
     return s.rstrip('\n\n')
+  
+  def factor_reconstruct(self,m, otherfactors):
+    r"""
+    Assuming that the prodtautclass is a product v_0 x ... x v_(s-1) of tautclasses v_i on the
+    vertices, this returns the mth factor v_m assuming that otherfactors=[v_1, ..., v_(m-1), v_(m+1), ... v_(s-1)]
+    is the list of factors on the vertices not equal to m.
+    
+    EXAMPLES::
+    
+      sage: from admcycles.admcycles import StableGraph, prodtautclass, psiclass, kappaclass, fundclass
+      sage: Gamma = StableGraph([1,2,1],[[1,2],[3,4],[5]],[(2,3),(4,5)])
+      sage: pt = prodtautclass(Gamma,protaut=[psiclass(1,1,2),kappaclass(2,2,2),fundclass(1,1)])
+      sage: res = pt.factor_reconstruct(1,[psiclass(1,1,2),fundclass(1,1)])
+      sage: res
+      Graph :      [2] [[1, 2]] []
+      Polynomial : 1*(kappa_2^1 )_0
+    
+    NOTE::  
+    
+      This method works by computing intersection numbers in the other factors. This could be replaced
+      with computing a basis in the tautological ring of these factors.
+      In principle, it is also possible to reconstruct all factors v_i (up to scaling) just assuming
+      that the prodtautclass is a pure tensor (product of pullbacks from factors).
+    """
+    s = self.gamma.num_verts()
+    if not len(otherfactors) == s-1:
+      raise ValueError('otherfactors must have exactly one entry for each vertex not equal to m')
+    otherindices = list(range(s))
+    otherindices.remove(m)
+    
+    othertestclass={}
+    otherintersection=[]
+    for i in range(s-1):
+      gv, nv, rv = otherfactors[i].gnr_list()[0]
+      rvcomplement = 3*gv-3+nv-rv
+      for tc in tautgens(gv,nv,rvcomplement):
+        intnum = (tc*otherfactors[i]).evaluate()
+        if intnum != 0:
+          othertestclass[otherindices[i]]=tc
+          otherintersection.append(intnum)
+          break
+    result = tautclass([])
+    for t in self.terms:
+      result+=prod([(t[oi]*othertestclass[oi]).evaluate() for oi in otherindices])*tautclass([t[m]])
+    result.simplify()
+    return 1/prod(otherintersection,QQ(1)) * result
+      
 
   # returns the cohomological degree 2r part of self, where we see self as a cohomology vector in
   # H*(\bar M_{g1,n1} x \bar M_{g2,n2} x ... x \bar M_{gm,nm}) with m the number of vertices of self.gamma
