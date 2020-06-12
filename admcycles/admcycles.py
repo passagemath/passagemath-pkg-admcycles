@@ -733,10 +733,43 @@ class Gstgraph(object):
     dil.update({j:legdiclist[(L[0],augment_dic[j])] for j in e})    # here we assume that L[0]=id_G
     divGr.update({j:oldvertno+j for j in range(Gr.gamma.num_verts())})
 
-  # computes the quotient graph of self under the group action
-  # dicv, dicl are dictionaries that record the quotient map of vertices and legs
-  # dicvinv is a dictionary giving some section of dicv (going from vertices of quotient to vertices of self)
   def quotient_graph(self, dicv={}, dicvinv={}, dicl={}):
+    r"""
+    Computes the quotient graph of self under the group action.
+    
+    dicv, dicl are dictionaries that record the quotient map of vertices and legs,
+    dicvinv is a dictionary giving some section of dicv (going from vertices of 
+    quotient to vertices of self).
+    
+    EXAMPLES::
+    
+        sage: from admcycles.admcycles import trivGgraph, HurData
+        sage: G = PermutationGroup([(1, 2)])
+        sage: H = HurData(G, [G[1], G[1], G[1], G[1]])
+        sage: tG = trivGgraph(1, H); tG.quotient_graph()
+        [0] [[1, 2, 3, 4]] []
+        sage: H = HurData(G, [G[1], G[1], G[1], G[1], G[0]]) 
+        sage: tG = trivGgraph(1, H); tG.quotient_graph()
+        [0] [[1, 2, 3, 4, 5]] []
+        sage: H = HurData(G, [G[1], G[1], G[1], G[1], G[1]]) 
+        sage: tG = trivGgraph(1, H); tG.quotient_graph() # no such cover exists (RH formula)
+        Traceback (most recent call last):
+        ...
+        ValueError: Riemann-Hurwitz formula not satisfied in this Gstgraph.
+    
+    TESTS::
+
+        sage: from admcycles.admcycles import trivGgraph, HurData      
+        sage: G = PermutationGroup([(1, 2, 3)])
+        sage: H = HurData(G, [G[1]])
+        sage: tG = trivGgraph(2, H); tG.quotient_graph()
+        [1] [[1]] [] 
+        sage: H = HurData(G, [G[1] for i in range(6)])
+        sage: tG = trivGgraph(1, H); tG.quotient_graph()  # quotient vertex would have genus -1
+        Traceback (most recent call last):
+        ...
+        ValueError: Riemann-Hurwitz formula not satisfied in this Gstgraph.            
+    """
     dicv.clear()
     dicvinv.clear()
     dicl.clear()
@@ -774,8 +807,11 @@ class Gstgraph(object):
     for v in range(countv):
       Gv=self.vstabilizer(dicvinv[v]).order()
       b=sum([1-QQ(1)/(self.character[l][1]) for l in quot_leg[v]])  # self.character[l][1] = e = order of Stab_l
-      # genus of quotient vertex by Riemann-Hurwitz formula, floor to achieve integer (should not round anything)
-      quot_genera+=[floor(((2 *self.gamma.genera(dicvinv[v])-2)/QQ(Gv)+2 -b)/QQ(2))]
+      # genus of quotient vertex by Riemann-Hurwitz formula
+      qgenus = ((2 *self.gamma.genera(dicvinv[v])-2)/QQ(Gv)+2 -b)/QQ(2)
+      if not (qgenus.is_integer() and qgenus>=0):
+        raise ValueError('Riemann-Hurwitz formula not satisfied in this Gstgraph.')
+      quot_genera+=[ZZ(qgenus)]
 
     quot_edges=[]
     for e in self.gamma.edges(copy=False):
@@ -797,15 +833,44 @@ class Gstgraph(object):
     marks.sort()
     return HurwitzData(self.G,[self.character[l] for l in marks])
 
-  # gives the degree of the delta-map from the Hurwitz space parametrizing the curve placed on vertex v to the corresponding stable-maps space
-  # currently, if self has more than one vertex, extract v and call procedure again; if self has exactly one vertex, compute
   # TODO: currently ONLY works for cyclic groups G
   def delta_degree(self,v):
+    r"""
+    Gives the degree of the delta-map from the Hurwitz space parametrizing the curve 
+    placed on vertex v to the corresponding stable-maps space.
+    
+    Note: currently only works for cyclic groups G.
+    
+    EXAMPLES::
+    
+      sage: from admcycles.admcycles import trivGgraph, HurData
+      sage: G = PermutationGroup([(1, 2)])
+      sage: H = HurData(G, [G[1], G[1], G[1], G[1]])
+      sage: tG = trivGgraph(1, H); tG.delta_degree(0) # unique cover with 2 automorphisms
+      1/2
+      sage: H = HurData(G, [G[1], G[1], G[1], G[1], G[0]]) 
+      sage: tG = trivGgraph(1, H); tG.delta_degree(0) # unique cover with 1 automorphism
+      1
+      sage: H = HurData(G, [G[1], G[1], G[1], G[1], G[1]]) 
+      sage: tG = trivGgraph(1, H); tG.delta_degree(0) # no such cover exists (RH formula)
+      0
+      sage: G = PermutationGroup([(1, 2, 3)])
+      sage: H = HurData(G, [G[1]])
+      sage: tG = trivGgraph(2, H); tG.delta_degree(0) # no such cover exists (repr. theory)
+      0
+    """
     if self.gamma.num_verts() > 1:
       return self.extract_vertex(v).delta_degree(0)
-    quotgr=self.quotient_graph()
+    try:
+      quotgr=self.quotient_graph()
+    except ValueError: # Riemann-Hurwitz formula not satisfied, so space empty and degree 0
+      return 0  
     gprime = quotgr.genera(0)
     n=self.G.order()
+    
+    # verify that Hurwitz space is nonempty #TODO: this assumes G cyclic (like the rest of the function)
+    if (n==2 and len([1 for l in quotgr.legs(0, copy=False) if self.character[l][1]==2])%2==1) or (n>2 and prod([self.character[l][0]**(ZZ(self.character[l][2]).inverse_mod(n)) for l in quotgr.legs(0, copy=False) if self.character[l][1]!=1]) != self.G.one()):
+      return 0
 
     # compute number of homomorphisms of pi_1(punctured base curve) to G giving correct Hurwitz datum by inclusion-exclusion type formula
     sigmagcd = ceil(QQ(n)/lcm([self.character[l][1] for l in quotgr.legs(0, copy=False)]))
@@ -2842,17 +2907,63 @@ def Hintnumbers(g,dat,indices=None, redundancy=False):
     return [intnumbers[j] for j in indices]
 
 
-# identifies the (pushforward of the) fundamental class of \bar H_{g,dat} in terms of tautological classes
-# here g is the genus and dat is the HurwitzData
-# Optional arguments:
-#   * method='pair' means we compute all intersection pairings of \bar H with a generating set of the complementary degree
-#     method='pull' means we pull back to the boundary strata and recursively identify the result, then use linear algebra to restrict the class of \bar H to an affine subvectorspace (the corresponding vector space is the intersection of the kernels of the above pullback maps), then we use intersections with kappa,psi-classes to get additional information - if this is not sufficient, return instead information about this affine subvectorspace
-#   * vecout=True means we return a coefficient-list with respect to Pixton's generating set instead of a tautclass
-#     NOTE: if vecout=True and markings is not the full list of markings 1,..,n, it will return a Tautvector for the space with smaller number of markings, where result is renamed in an order-preserving way
-#    (Example: n=5, markings=[2,5,1] then result lives on \bar M_{g,{2,5,1}} and the resulting Tautvect lives on \bar M_{g,3}, where marking names were translated as 1=>1, 2=>2, 5=>3 from \bar M_{g,{2,5,1}} to \bar M_{g,3})
-#   * redundancy=True (only valid in case method='pair') means we not only compute pairings with a generating set but with all possible generators of complementary dimension and use the remaining intersections to check consistency of the result
-#   * markings is a list, subset of 1,2,...,n (default: [1,2,...,n]). return the class obtained by the fundamental class of the Hurwitz space by forgetting all points not in markings
+
 def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
+  r"""
+  Identifies the (pushforward of the) fundamental class of \bar H_{g,dat} in 
+  terms of tautological classes.
+  
+  INPUT:
+
+  - ``g``  -- integer; genus of the curve C of the cover C -> D
+
+  - ``dat`` -- HurwitzData; ramification data of the cover C -> D
+
+  - ``method`` -- string (default: `'pull'`); method of computation
+  
+    method='pull' means we pull back to the boundary strata and recursively 
+    identify the result, then use linear algebra to restrict the class of \bar H 
+    to an affine subvectorspace (the corresponding vector space is the 
+    intersection of the kernels of the above pullback maps), then we use 
+    intersections with kappa,psi-classes to get additional information.
+    If this is not sufficient, return instead information about this affine 
+    subvectorspace.
+    
+    method='pair' means we compute all intersection pairings of \bar H with a 
+    generating set of the complementary degree and use this to reconstruct the
+    class.
+  
+  - ``vecout`` -- bool (default: `False`); return a coefficient-list with respect 
+    to the corresponding list of generators tautgens(g,n,r).
+    NOTE: if vecout=True and markings is not the full list of markings 1,..,n, it
+    will return a vector for the space with smaller number of markings, where the
+    markings are renamed in an order-preserving way.
+    
+  - ``redundancy`` -- bool (default: `True`); compute pairings with all possible 
+    generators of complementary dimension (not only a generating set) and use the
+    redundant intersections to check consistency of the result; only valid in case
+    method='pair'.
+  
+  - ``markings`` -- list (default: `None`); return the class obtained by the 
+    fundamental class of the Hurwitz space by forgetting all points not in 
+    markings; for markings = None, return class without forgetting any points.
+  
+  EXAMPLES::
+  
+    sage: from admcycles.admcycles import trivGgraph, HurData, Hidentify 
+    sage: G = PermutationGroup([(1, 2)])
+    sage: H = HurData(G, [G[1], G[1]])
+    sage: t = Hidentify(2, H, markings=[]); t  # Bielliptic locus in \Mbar_2
+    Graph :      [2] [[]] []
+    Polynomial : 30*(kappa_1^1 )_0 
+    <BLANKLINE>
+    Graph :      [1, 1] [[6], [7]] [(6, 7)]
+    Polynomial : (-9)*    
+    sage: G = PermutationGroup([(1, 2, 3)])
+    sage: H = HurData(G, [G[1]])  
+    sage: t = Hidentify(2, H, markings=[]); t.is_zero()  # corresponding space is empty
+    True
+  """
   Hbar = trivGgraph(g,dat)
   r = Hbar.dim()
   n = len(Hbar.gamma.list_markings())
