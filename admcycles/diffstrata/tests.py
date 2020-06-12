@@ -57,9 +57,9 @@ def meromorphic_tests():
         sage: td4 = X.taut_from_graph((4,))
         sage: td5 = X.taut_from_graph((5,))
         sage: td8 = X.taut_from_graph((8,))
-        sage: assert X.ZERO == td0^2*td1 - td0*td1*td0
-        sage: assert X.ZERO == td0^2*td5 - td0*td5*td0
-        sage: assert X.ZERO == td0^2*td8 - td0*td8*td0
+        sage: assert X.ZERO == td0^2*td1 - td0*td1*td0  # not 'safe'  # doctest:+SKIP
+        sage: assert X.ZERO == td0^2*td5 - td0*td5*td0  # not 'safe'  # doctest:+SKIP
+        sage: assert X.ZERO == td0^2*td8 - td0*td8*td0  # not 'safe'  # doctest:+SKIP
         sage: assert (td8^3*td4).evaluate(quiet=True) == (td8^2*td4*td8).evaluate(quiet=True) == (td8*td4*td8^2).evaluate(quiet=True)
 
     """

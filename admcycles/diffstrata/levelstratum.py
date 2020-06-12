@@ -4893,6 +4893,8 @@ class AdditiveGenerator (SageObject):
         return self._X.additive_generator(self._enh_profile,new_leg_dict)
     def __rmul__(self,other):
         self.__mul__(other)
+    def __pow__(self, n):
+        return self.pow(n)
 
     @property
     def enh_profile(self):
@@ -5304,6 +5306,8 @@ class ELGTautClass (SageObject):
         return str
     
     def __eq__(self,other):
+        if isinstance(other, AdditiveGenerator):
+            return self == other.as_taut()
         try:
             return self._psi_list == other._psi_list
         except AttributeError:

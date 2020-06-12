@@ -152,7 +152,7 @@ class LevelGraph(SageObject):
     def __eq__(self,other):
         if not isinstance(other,LevelGraph):
             return False
-        return (self.genera==other.genera) and (self.levels == other.levels) and (self.legs == other.legs) and (self.edges==other.edges) and (self.poleorders == other.poleorders)
+        return (self.genera==other.genera) and (self.levels == other.levels) and (self.legs == other.legs) and (set(self.edges)==set(other.edges)) and (self.poleorders == other.poleorders)
 
     ## reimplementing the admcycles stuff we use:
     @cached_method
