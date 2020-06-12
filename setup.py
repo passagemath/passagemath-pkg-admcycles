@@ -15,7 +15,7 @@ setup(
     description="Tautological ring on Mbar_g,n",
     long_description=readfile("README.rst"), # get the long description from the README
     url="https://gitlab.com/jo314schmitt/admcycles",
-    author="Vincent Delecroix, Aaron Pixton, Johannes Schmitt, Jason van Zelm",
+    author="Vincent Delecroix, Aaron Pixton, Johannes Schmitt, Jason van Zelm, Jonathan Zachhuber",
     author_email="jo314schmitt@gmail.com",
     license="GPLv2+",
     classifiers=[
