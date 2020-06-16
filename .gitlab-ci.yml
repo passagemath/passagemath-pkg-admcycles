@@ -1,5 +1,9 @@
 image: continuumio/miniconda3:latest
 
+variables:
+  SAGEMATH_VERSION: '9.1'
+  PYTHON_VERSION: '3'
+
 before_script:
   # These are taken from SageMath's .ci/setup-make-parallelity.sh. If anything
   # in our tests uses lots of RAM, then we should probably source the full
@@ -11,7 +15,7 @@ before_script:
   - conda config --add channels conda-forge
   - conda config --set channel_priority strict
   # Install the required bits of the SageMath distribution
-  - conda create -n sagemath sagelib python=2.7 gap-defaults sympy matplotlib-base ipywidgets maxima
+  - conda create -n sagemath sagelib=$SAGEMATH_VERSION python=$PYTHON_VERSION gap-defaults sympy matplotlib-base ipywidgets maxima
   - source activate sagemath
   # Install admcycles into our conda environment
   - pip install .
@@ -37,6 +41,19 @@ test:
     - sage -python extract_tests.py
     - cd
     - sage -t --force-lib ${CI_PROJECT_DIR}/docs/manual/doctests.rst
+
+test-89:
+  extends:
+    - test
+  variables:
+    SAGEMATH_VERSION: '8.9'
+    PYTHON_VERSION: '2.7'
+
+test-90:
+  extends:
+    - test
+  variables:
+    SAGEMATH_VERSION: '9.0'
 
 benchmark:
   # Run benchmarks and publish the results as build artifacts.
