@@ -17,6 +17,8 @@ before_script:
   # Install the required bits of the SageMath distribution
   - conda create -n sagemath sagelib=$SAGEMATH_VERSION python=$PYTHON_VERSION gap-defaults sympy matplotlib-base ipywidgets maxima
   - source activate sagemath
+  # Work around https://github.com/conda-forge/sagelib-feedstock/issues/99
+  - ln -s `which python` $CONDA_PREFIX/bin/sage-system-python
   # Install admcycles into our conda environment
   - pip install .
 
