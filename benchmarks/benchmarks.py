@@ -1,6 +1,5 @@
 from sage.all import cached_function, PermutationGroup, Partitions, prod
-from admcycles import *
-from admcycles.admcycles import pullpushtest, deltapullpush, checkintnum, pullandidentify, pushpullcompat, lambdaintnumcheck 
+from admcycles import psiclass, lambdaclass, list_strata
 
 # ASV forks before running a benchmark so all caches are empty when a benchmark
 # function is first run. However, asv does not fork between repetitions of a
