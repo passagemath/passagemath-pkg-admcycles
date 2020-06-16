@@ -1,4 +1,4 @@
-from sage.all import *
+from sage.all import cached_function, PermutationGroup, Partitions, prod
 from admcycles import *
 from admcycles.admcycles import pullpushtest, deltapullpush, checkintnum, pullandidentify, pushpullcompat, lambdaintnumcheck 
 
