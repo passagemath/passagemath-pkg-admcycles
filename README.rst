@@ -16,6 +16,11 @@ admcycles already installed:
 - `CoCalc <https://cocalc.com/>`_: A complete computation environment that
   offers a free plan subscription (with limited resources).
 
+admcycles includes the `SageMath <https://www.sagemath.org>`_ module diffstrata
+to compute with the tautological ring of the moduli space of multi-scale 
+differentials, a compactification of strata of flat surfaces. It is particularly
+tailored towards computing Euler characteristics of these spaces.
+
 Installation
 ------------
 
@@ -147,6 +152,23 @@ Here is a more advanced computation::
     <BLANKLINE>
     Graph :      [3] [[1, 2, 3, 4]] []
     Polynomial : (-1)*psi_4^2
+  
+To use diffstrata, the package must be imported separately. Type::
+
+    sage: from admcycles.diffstrata import *
+
+To try a first computation, you can compute the Euler characteristic of the
+minimal stratum H(2) in genus 2::
+
+    sage: X = Stratum((2,))
+    sage: X.euler_characteristic()
+    -1/40
+
+Here is a more advanced computation::
+
+    sage: X = Stratum((1,1))
+    sage: (X.xi^2 * X.psi(1) * X.psi(2)).evaluate()
+    -1/720
 
 Building documentation
 ----------------------
@@ -185,3 +207,4 @@ Authors
 - `Johannes Schmitt <http://www.math.uni-bonn.de/~schmitt/>`_
 - `Vincent Delecroix <http://www.labri.fr/perso/vdelecro/>`_
 - `Jason van Zelm <https://sites.google.com/view/jasonvanzelm>`_
+- `Jonathan Zachhuber <https://www.uni-frankfurt.de/50278800>`_
