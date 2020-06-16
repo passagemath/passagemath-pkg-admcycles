@@ -3,6 +3,8 @@ from collections import defaultdict
 
 from sage.misc.misc_c import prod
 
+from sage.misc.cachefunc import cached_method # pylint: disable=import-error
+
 from sage.combinat.subset import Subsets
 from sage.rings.integer_ring import ZZ
 from sage.modules.free_module import FreeModule
@@ -237,6 +239,7 @@ class StableGraph(SageObject):
     def __ne__(self, other):
         return not (self == other)
 
+    # @cached_method
     def _graph(self):
         if not self._mutable and self._graph_cache is not None:
             return self._graph_cache
