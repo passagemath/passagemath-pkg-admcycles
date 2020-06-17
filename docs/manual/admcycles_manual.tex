@@ -198,6 +198,7 @@
  The tautological ring of the moduli space of stable curves has been studied extensively in the last decades. We present a \Sage{} implementation of many core features of this ring. This includes lists of generators and their products, intersection numbers and verification of tautological relations. Maps between tautological rings induced by functoriality, that is pushforwards and pullbacks under gluing and forgetful maps, are implemented. Furthermore, many interesting cycle classes, such as the double ramification cycles, strata of $k$-differentials and hyperelliptic or bielliptic cycles are available. In this paper we show how to apply the package, including concrete example computations.
 \end{abstract}
 
+\tableofcontents
 
 \section{Introduction}
 A crucial tool in the study of the singular cohomology of the moduli space $\M_{g,n}$ of stable curves is the tautological ring \[RH^*(\M_{g,n}) \subset H^*(\M_{g,n}) = H^*(\M_{g,n}, \mathbb{Q}).\]
@@ -271,7 +272,7 @@ be the gluing map associated to $\Gamma$. For a class $\alpha \in H^*(\M_\Gamma)
 Such decorated boundary strata form a generating set (as a $\mathbb{Q}$-vector space) of the tautological ring $RH^*(\M_{g,n})$.
 
 \textbf{Note}: The degree of the gluing map $\xi_\Gamma$ to its image is given by the size $|\text{Aut}(\Gamma)|$ of the automorphism group of $\Gamma$. Therefore many authors prefer to define $[\Gamma, \alpha]$ as $1/|\text{Aut}(\Gamma)| \cdot (\xi_\Gamma)_* \alpha$ (so that $[\Gamma,1]$ equals the class of the boundary stratum of $\M_{g,n}$ associated to $\Gamma$). However, throughout the paper and in the package \admcycles{}, we take the convention of \emph{not} dividing by the size $|\text{Aut}(\Gamma)|$ of the automorphism group of $\Gamma$.
-\tableofcontents
+
 
 %\end{abstract}
 
@@ -374,7 +375,7 @@ Such decorated boundary strata form a generating set (as a $\mathbb{Q}$-vector s
 The \admcycles{} package works on top of \Sage{} which is an open source software for mathematical computations. We describe how to install \Sage{} and \admcycles{} on a computer and how to use the available online services.
 
 \subsection{\admcycles{} in the cloud}
-The simplest way to play with \admcycles{} without installing anything beyond a web browser is to use one of \sagecell{} (\url{https://sagecell.sagemath.org/}, \cite{SageMathCell}) or the website \cocalc{} (\url{https://cocalc.com/}, \cite{CoCalc}). The former provides a basic interface to \Sage{} and \cocalc{}. The latter requires registration and allows to create worksheets that can easily be saved and shared. As mentioned before, it is possible to explore the computations presented below  \href{https://share.cocalc.com/share/0a48957b67f375b9e3107216504ca0c4efb678fd/admcycles%20tutorial.ipynb?viewer=share}{on share.cocalc.com} without the need to register.
+The simplest way to play with \admcycles{} without installing anything beyond a web browser is to use one of \sagecell{} (\url{https://sagecell.sagemath.org/}, \cite{SageMathCell}) or the website \cocalc{} (\url{https://cocalc.com/}, \cite{CoCalc}). The former provides a basic interface to \Sage{} and \cocalc{}. The latter requires registration and allows one to create worksheets that can easily be saved and shared. As mentioned before, it is possible to explore the computations presented below  \href{https://share.cocalc.com/share/0a48957b67f375b9e3107216504ca0c4efb678fd/admcycles%20tutorial.ipynb?viewer=share}{on share.cocalc.com} without the need to register.
 
 
 \subsection{Obtaining \Sage{}}
@@ -392,14 +393,14 @@ The package \admcycles{} is being developed on GitLab at
 \begin{center}
 \url{https://gitlab.com/jo314schmitt/admcycles}
 \end{center}
-where one can find the latest development version and a link to report bugs ("issues"). This is also the place to look at to suggest features or improvements.
+where one can find the latest development version and a link to report bugs. This is also the place to look at to suggest features or improvements.
 
 \subsection{First step with \admcycles{}}
 Once successfully installed, to use \admcycles{} one should start a \Sage{}-session and type
 \begin{lstlisting}
 sage: from admcycles import *
 \end{lstlisting}
-In the sample code, we reproduce the behavior of the \Sage{} console that provides the \texttt{sage:} prompt on each input line. When using the online \Sage-cell or a Jupyter worksheet, there is no need to write \texttt{sage:}. In all our examples, this \texttt{sage:} prompt allows to distinguish between the input (command) and the output (result).
+In the sample code, we reproduce the behavior of the \Sage{} console that provides the \texttt{sage:} prompt on each input line. When using the online \Sage-cell or a Jupyter worksheet, there is no need to write \texttt{sage:}. In all our examples, this \texttt{sage:} prompt allows one to distinguish between the input (command) and the output (result).
 
 \textbf{All other examples below assume that the line
 \begin{center}
@@ -407,7 +408,7 @@ In the sample code, we reproduce the behavior of the \Sage{} console that provid
 \end{center}
 has been executed before.}
 
-In addition to this manual, the package has an internal documentation with more informations concerning the various functions. To access additional information about some function or object \texttt{foo}, type \texttt{foo?} during the \Sage{} session.
+In addition to this manual, the package has an internal documentation with more information concerning the various functions. To access additional information about some function or object \texttt{foo}, type \texttt{foo?} during the \Sage{} session.
 \begin{lstlisting}
 sage: psiclass?
 Signature:      psiclass(i, g=None, n=None)
@@ -522,7 +523,7 @@ sage: G = StableGraph([1,1],[[2],[3]],[(2,3)]); G
 % \end{lstlisting}
 The polynomial in $\kappa$ and $\psi$ is \verb|1*psi_2^1| in this case, so the half-edge $2$ on the second vertex carries a $\psi$-class. For the generator \verb|L[4]| the polynomial looks like \verb|1*(kappa_1^1 )_0|, meaning that vertex $0$ carries a class $\kappa_1^1=\kappa_1$.
 
-In Section \ref{Sect:bdrypushforward} we are going to see how to push forward tautological classes under any boundary gluing map.
+% In Section \ref{Sect:bdrypushforward} we are going to see how to push forward tautological classes under any boundary gluing map.
 
 Finally, it is possible to manually enter tautological classes by using the constructors of the classes \verb|tautclass|, \verb|decstratum| and so on. We refer to the documentation of \verb|admcycles| for details on this.
 %
@@ -570,7 +571,7 @@ Finally, it is possible to manually enter tautological classes by using the cons
 
 \subsection{Basic operations} \label{Sect:Basicop}
 Apart from the usual arithmetic operations, we can take forgetful pushforwards and pullbacks of tautological classes and also compute the degree of tautological zero-cycles. In particular, we can compute intersection numbers. Below, for the forgetful map $\pi: \M_{1,3} \to \M_{1,2}$ forgetting the marking $3$ we verify the relations
-\[\pi_* \psi_3^2 = \kappa_1, \pi^* \psi_2 = \psi_2 - D_{0,\{2,3\}},\]
+\[\pi_* \psi_3^2 = \kappa_1 \text{ and } \pi^* \psi_2 = \psi_2 - D_{0,\{2,3\}},\]
 where $D_{0,\{2,3\}}$ is the class of the boundary divisor in $\M_{1,3}$ where generically the curve splits in two components of genera $0,1$ connected at a node with the component of genus $0$ carrying markings $2,3$.
 \begin{lstlisting}
 sage: s1=psiclass(3,1,3)^2
@@ -731,7 +732,7 @@ with coefficients being polynomials in a formal variable $r$. We obtain a usual 
 While this demonstrates that the cycle $P_g^{d,k}(A)$ is useful for $k=0, d=g$, it has many interesting properties for other values of $k,d$:
 \begin{itemize}
     \item for $k$ arbitrary and $d=1$, the restriction of $2^{-1} P_g^{1,k}(A)$ to the compact-type locus $\mathcalorig{M}_{g,n}^\textup{ct}$ gives the pullback of the theta divisor on the universal Jacobian $\mathcalorig{J}$ over $\mathcalorig{M}_{g,n}^\textup{ct}$ under the extension of the Abel-Jacobi section
-    \[\mathcalorig{M}_{g,n} \to \mathcalorig{J}, (C,p_1, \ldots, p_n) \mapsto (\omega_C^\textup{log})^{\otimes k}(- \sum_{i=1}^n a_i p_i),\]
+    \begin{align*}\mathcalorig{M}_{g,n} &\to \mathcalorig{J},\\ (C,p_1, \ldots, p_n) &\mapsto (\omega_C^\textup{log})^{\otimes k}(- \sum_{i=1}^n a_i p_i),\end{align*}
     see \cite{Hain2013Normal-function, Grushevsky2012The-zero-sectio}.
     \item for $k$ arbitrary and $d=g$, various geometric definitions of a double ramification cycle have been put forward and an equality with $2^{-g} P_g^{g,k}(A)$ is conjectured (see \cite[Section 1.6]{holmesschmitt} for an overview). Recently, this equality has been established on $\mathcalorig{M}_{g,n}^\textup{ct}$ for $k \geq 1$ and one of the $a_i$ satisfying $a_i<k$ or $k \nmid a_i$, see \cite[Corollary 1.2]{holmesschmitt}.
     \item for $k$ arbitrary and $d>g$, the class $P_g^{d,k}(A)$ vanishes by \cite{claderjanda}.
@@ -787,20 +788,20 @@ These strata are of interest in algebraic geometry, the theory of flat surfaces 
     \begin{tabular}{c|c|c|c}
     codim & $\textbf{m}=0$ & $\textbf{m}=k \cdot \textbf{m}'$ for $\textbf{m}' \in \mathbb{Z}^n_{\geq 0}$ & $\textbf{m} \neq k \cdot \textbf{m}'$ for $\textbf{m}' \in \mathbb{Z}^n_{\geq 0}$ \\ \hline
     $k=0$ & 0 & 0 & $g$\\
-    $k=1$ & 0\tnote{1} & $g-1$ & $g$\\
-    $k>1$ & 0\tnote{1} & $g-1$ and\tnote{2}~ $g$ & $g$
+    $k=1$ & 0 & $g-1$ & $g$\\
+    $k>1$ & 0 & $g-1$ and $g$ & $g$
     \end{tabular}
 
-\begin{tiny}
-\begin{tablenotes}
-\item [1] This forces $g=1$.
-\item [2] The set $\overline{\mathcalorig{H}}_g^1(\textbf{m}') \subset \overline{\mathcalorig{H}}_g^k(\textbf{m})$ is a union of components of codimension $g-1$ in $\M_{g,n}$, with all other components of $\overline{\mathcalorig{H}}_g^k(\textbf{m})$ having pure codimension $g$.
-\end{tablenotes}
-\end{tiny}
+% \begin{tiny}
+% \begin{tablenotes}
+% \item [1] This forces $g=1$.
+% \item [2] The set $\overline{\mathcalorig{H}}_g^1(\textbf{m}') \subset \overline{\mathcalorig{H}}_g^k(\textbf{m})$ is a union of components of codimension $g-1$ in $\M_{g,n}$, with all other components of $\overline{\mathcalorig{H}}_g^k(\textbf{m})$ having pure codimension $g$.
+% \end{tablenotes}
+% \end{tiny}
 \end{threeparttable}
     \end{center}
 % \end{table}
-\caption{Dimension theory of $\overline{\mathcalorig{H}}_g^k(\textbf{m})$}
+\caption{Dimension theory of $\overline{\mathcalorig{H}}_g^k(\textbf{m})$. Note that for $k>1$ and $\textbf{m}=k \cdot \textbf{m}'$ with  $\textbf{m}' \in \mathbb{Z}^n_{\geq 0}$, the set $\overline{\mathcalorig{H}}_g^1(\textbf{m}') \subset \overline{\mathcalorig{H}}_g^k(\textbf{m})$ is a union of components of codimension $g-1$ in $\M_{g,n}$, with all other components of $\overline{\mathcalorig{H}}_g^k(\textbf{m})$ having pure codimension $g$.}
 \end{figure}
 
 For $k \geq 1$, the papers \cite{FP, SchmittDimension} present conjectural relations between the fundamental classes $[\overline{\mathcalorig{H}}_g^k(\textbf{m})]$ and the formulas for the double ramification cycles proposed by Pixton (see Section \ref{Sect:DR}). As explained in the papers, these conjectures can be used to recursively determine all cycles
@@ -834,7 +835,7 @@ In \cite{PRvZ} a formula is given for the Chern character $\operatorname{ch}(R^\
 
 %It is also possible to just compute the degree $i$ part $\operatorname{ch}_i(R^\bullet\pi_*\mathcal{O}(D))$ with $\verb|generalized_chern_hodge_single(i,l,d,a,g,n)|$.
 
-Using \verb|generalized_lambda(i,l,d,a,g,n)| the Chern class $c_i(-R^\bullet \pi_* \mathcal{O}(D))$ can be computed directly. In particular when $l=1$ and the $d_i$ and  $a_{h,S}$ are zero, this equals the normal $\lambda$ class
+Using \verb|generalized_lambda(i,l,d,a,g,n)| the Chern class $c_i(-R^\bullet \pi_* \mathcal{O}(D))$ can be computed directly. In particular when $l=1$ and the $d_p$ and  $a_{h,S}$ are zero, this equals the normal $\lambda$ class.
 \begin{lstlisting}
 sage: g=3;n=1
 sage: l=1;d=[0];a=[]
@@ -844,7 +845,9 @@ sage: (s-t).is_zero()
 True
 \end{lstlisting}
 
-Let $d_1,...,d_n$ be integers such that $\sum_{i=1}^n d_i$ is divisible by $2g-2$. Let $l=\sum_{i=1}^n d_i /(2g-2)$ and let $a_{h,S}$ be integers such that
+Let $d_1,...,d_n$ be integers such that $\sum_{i=1}^n d_i$ is divisible by $2g-2$ and let $\phi \in V_{g,n}^0$ be an element of the stability space $V_{g,n}^0$ defined in \cite[Definition 3.2]{KassPagani1}. This $\phi$ is an assignment which given a stable curve $(C,p_1, \ldots, p_n) \in \M_{g,n}$ associates a real number $\phi(C,p_1, \ldots, p_n)_{C'}$ to every irreducible component $C'$ of $C$. These numbers must sum to zero as $C'$ runs through the components of $C$, they only depend on the stable graph of $C$ and must be compatible with degenerations of curves. Given this data, Kass and Pagani construct a compactification $\overline{\mathcalorig{J}}_{g,n}(\phi)$ of the universal Jacobian over $\M_{g,n}$.
+
+Let now $l=\sum_{i=1}^n d_i /(2g-2)$ and let $a_{h,S}$ be integers such that
 \[
  D(\phi)=l\tilde{K} + \sum d_i \sigma_i + \sum a_{h,S}(\phi) C_{h,S}
 \]
@@ -852,7 +855,8 @@ is $\phi$-stable on the locus of stable curves with one node (for definitions se
 \begin{equation}\label{eq:DRphi}
 \textup{DR}_g(A)|_{U(\phi)} = c_g(-R^\bullet \pi_* D(\phi))|_{U(\phi)}
 \end{equation}
-on the largest open locus $U(\phi)\subset \M_{g,n}$ where the Abel-Jacobi section $s_{l,d}(\phi)\colon  \M_{g,n}  \dashrightarrow \mathcalorig{J}_{g,n}(\phi)$
+on the largest open locus $U(\phi)\subset \M_{g,n}$ where the Abel-Jacobi section 
+$$s_{l,d}(\phi)\colon  \M_{g,n}  \dashrightarrow \overline{\mathcalorig{J}}_{g,n}(\phi), (C,p_1, \ldots, p_n) \mapsto \omega_C^{\otimes l}\left( - \sum_{i=1}^n d_i p_i\right)$$
 %\begin{align*}
 %    s_{l,d}(\phi)\colon  \M_{g,n} & \dashedrightarrow \mathcal{J}_{g,n}(\phi)\\
 %    (C,p_i) \mapsto \omega^l_\pi \left( \sum d_i \sigma_i +\sum a_{h,S} C_{h,S}\right)
@@ -885,7 +889,8 @@ sage: (DR_cycle(g,d)-DR_phi(g,d)).toTautbasis(moduli='ct')
 \subsubsection{Hyperelliptic and bielliptic cycles}
 Before we go into details of how to specify general admissible cover cycles, let us mention the important cases of hyperelliptic and bielliptic cycles.
 
-Given $g,n,m \geq 0$ with $n \leq 2g+2$ and  $2g-2+n+2m >0$, we have the locus $\overline{H}_{g,n,2m} \subset \M_{g,n+2m}$ of curves $(C,p_1, \ldots, p_n, q_1, q_1', \ldots, q_{m}, q_{m}')$ such that $C$ is hyperelliptic with $p_1, \ldots, p_n$ fixed points of the hyperelliptic involution and the pairs $q_i, q_i'$ being exchanged by this involution. An analogous definition gives the locus $\overline{B}_{g,n,2m} \subset \M_{g,n+2m}$ of bielliptic curves with $n \leq 2g-2$ fixed points and $m$ pairs of points forming orbits under the bielliptic involution.
+Recall that a smooth curve $C$ is called \emph{hyperelliptic} if $C$ admits a double cover $C \to \mathbb{P}^1$ and is called \emph{bielliptic} if it admits a double cover $C \to E$ of \emph{some} smooth genus $1$ curve $E$. In both cases we have an involution $C \to C$ that exchanges the two sheets of the cover.
+Given $g,n,m \geq 0$ with $n \leq 2g+2$ and  $2g-2+n+2m >0$, we have the locus $\overline{H}_{g,n,2m} \subset \M_{g,n+2m}$ which is the closure of the locus of smooth curves $(C,p_1, \ldots, p_n, q_1, q_1', \ldots, q_{m}, q_{m}')$ such that $C$ is hyperelliptic with $p_1, \ldots, p_n$ fixed points of the hyperelliptic involution and the pairs $q_i, q_i'$ being exchanged by this involution. An analogous definition gives the locus $\overline{B}_{g,n,2m} \subset \M_{g,n+2m}$ as the closure of the set of bielliptic curves with $n \leq 2g-2$ fixed points and $m$ pairs of points forming orbits under the bielliptic involution.
 
 Then the fundamental class of the (reduced) loci $\overline{H}_{g,n,2m}$ and $\overline{B}_{g,n,2m}$ can (in many cases) be computed by the functions \verb|Hyperell(g,n,m)| and \verb|Biell(g,n,m)| of our program.
 
@@ -903,7 +908,10 @@ sage: H2.toTautbasis()
 Here we need to divide \verb|irrbdiv()| by two, the degree of the corresponding gluing map.
 
 \subsubsection{Creating and identifying general admissible cover cycles}
-In general, an admissible cover cycle is specified by a genus, a group as well as monodromy data. Currently, intersections are only implemented for cyclic groups. Below we will study bielliptic curves in genus $2$, which are double covers of elliptic curves branched over two points. As a first step we enter the ramification data.
+Generalizing the case of hyperelliptic and bielliptic cycles, we can consider loci of curves $C$ admitting a cover $C \to D$ to a second curve $D$ such that the cover is Galois with respect to a fixed finite group $G$. Cycles defined via such covers were studied in
+\cite{schmittvanzelm}.
+
+In general, such an admissible cover cycle is specified by the genus $g$ of the curve $C$, the finite group $G$ as well as monodromy data (we refer the reader to \cite[Section 1.3]{schmittvanzelm} for the precise definitions). Currently, intersections are only implemented for cyclic groups. Below we will study bielliptic curves in genus $2$, which are double covers of elliptic curves branched over two points. As a first step we enter the monodromy data.
 \begin{lstlisting}
 sage: G=PermutationGroup([(1,2)])
 sage: list(G)
@@ -915,7 +923,7 @@ The function \verb|HurData| takes the group $G$ as the first argument and as the
 
 Thus in the example above, we have two markings, both with stabilizer generated by \verb|G[1]=(1,2)| which acts by multiplication of $-1$ on the tangent space.
 
-To identify the admissible cover cycle (inside the moduli space $\M_{g,n}$ with $n$ the total number of marked points from the ramification data) in terms of tautological classes, one can use the function \verb|Hidentify|.
+To identify the admissible cover cycle (inside the moduli space $\M_{g,n}$ with $n$ the total number of marked points from the monodromy data) in terms of tautological classes, one can use the function \verb|Hidentify|.
 
 %It computes intersection numbers with a basis of the tautological ring of complementary dimension and then inverts the pairing matrix to obtain a tautological representation of the Hurwitz cycle.
 It pulls back the admissible cover cycle to all boundary divisors and (recursively) identifies the pullback itself in terms of tautological classes. It compares this pullback to the pullback of a basis of the tautological ring. Often this pullback map is injective in cohomology such that one can then write the admissible cover cycle in terms of the basis using linear algebra. Sometimes, it is necessary to additionally intersect with some monomials in $\kappa$ and $\psi$-classes.
@@ -959,13 +967,13 @@ sage: B22.toTautbasis(2, 0, 1)
 We want to compare the result with the known formulas for $[\overline B_2]$. For $\delta_0$ the class of the irreducible boundary of $\M_2$ and $\delta_1$ the class of the boundary divisor with genus-splitting $(1,1)$, it is known that $[\overline B_2]=\frac{3}{2} \delta_0 + 6 \delta_1$ (see \cite{faberbiell}). If we want to enter this combination of $\delta_0$ and $\delta_1$, we have to be careful about conventions, though: the corresponding gluing maps $\xi: \M_{1,2} \to \M_{2}$ and $\xi':\M_{1,1} \times \M_{1,1} \to \M_2$ both have degree $2$. This corresponds to the fact that the associated stable graphs both have an automorphism group of order $2$. Hence we have to divide by a factor of two and obtain:
 \begin{lstlisting}
 sage: reset_g_n(2,0)
-sage: Biell2 = 3/4*irrbdiv() + 3*sepbdiv(1,())
-sage: Biell2.toTautbasis(2,0,1)
+sage: B22_formula = 3/4*irrbdiv() + 3*sepbdiv(1,())
+sage: B22_formula.toTautbasis(2,0,1)
 (15/2, -9/4)
 \end{lstlisting}
 We see that up to a factor of $4$ the two vectors \verb|(30, -9)| and \verb|(15/2, -9/4)| agree. Where does this factor come from?
 
-For this recall that the cycle \verb|Biell| above is equal to $\pi_* [\overline B_{2,2,0}]$. Since for the generic bielliptic curve $C$ there are two choices of orderings for marking $p_1, p_2$, this explains a factor of $2$. On the other hand, the hyperelliptic involution $\sigma: C \to C$ on $C$ exchanges $p_1$ and $p_2$. Thus $\sigma \in \operatorname{Aut}(C)$, but $\sigma \notin \operatorname{Aut}(C,p_1,p_2)$. This missing automorphism factor explains another factor of $2$ in the pushforward under $\pi$, so in fact $[\overline B_2] = \frac{1}{4} \pi_* [\overline B_{2,2,0}]$.
+For this recall that the cycle \verb|B22| above is equal to $\pi_* [\overline B_{2,2,0}]$. Since for the generic bielliptic curve $C$ there are two choices of orderings for marking $p_1, p_2$, this explains a factor of $2$. On the other hand, the hyperelliptic involution $\sigma: C \to C$ on $C$ exchanges $p_1$ and $p_2$. Thus $\sigma \in \operatorname{Aut}(C)$, but $\sigma \notin \operatorname{Aut}(C,p_1,p_2)$. This missing automorphism factor explains another factor of $2$ in the pushforward under $\pi$, so in fact $[\overline B_2] = \frac{1}{4} \pi_* [\overline B_{2,2,0}]$.
 
 Note that since the cycles of bielliptic loci are implemented via the function \verb|Biell|, we could have taken a shortcut above.
 \begin{lstlisting}
