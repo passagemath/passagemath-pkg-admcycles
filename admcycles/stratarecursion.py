@@ -5,7 +5,7 @@ This is following [Farkas-Pandharipande; Schmitt]
 """
 from __future__ import absolute_import, print_function
 from six.moves import range
-from admcycles.admcycles import (Tautv_to_tautclass, fundclass)
+from admcycles.admcycles import (Tautv_to_tautclass, fundclass, tautclass)
 from admcycles.stable_graph import StableGraph
 from admcycles.double_ramification_cycle import DR_cycle
 
@@ -19,6 +19,7 @@ from sage.misc.misc_c import prod
 from sage.rings.all import ZZ
 from sage.misc.cachefunc import cached_function
 from sage.combinat.words.word import Word
+from sage.functions.other import ceil
 
 # Given a genus g, an order k and a partition mu of k(2g-2), twistenum
 # returns a list of graphs with twists
@@ -226,15 +227,42 @@ def twistenum(g, k, mu):
     return list(set(lis))
 
 
-def Strataclass(g, k, mu, virt=False):
+def Strataclass(g, k, mu, virt=False, res_cond = ()):
     r"""
     Returns the fundamental class of the closure of the stratum of k-differentials in genus g in Mbar_{g,n}
-    with vanishing and pole orders mu. Here mu is a partition of k*(2g-2) of length n.
+    with vanishing and pole orders mu. 
+    
+    INPUT:
 
-    The class is computed using a conjectural formula from papers by Farkas-Pandharipande and Schmitt.
+    - ``g``  -- integer ; genus of the curves
 
-    For virt = True, k=1 and all entries of mu nonnegative, this computes the virtual codimension g class supported
-    on the codimension g-1 stratum of holomorphic 1-differentials.
+    - ``k`` -- integer ; power of the canonical line bundle in definition of stratum
+
+    - ``mu`` -- tuple ; tuple of integers of length n giving zero and pole multiplicities 
+      of k-differential, required to sum up to k*(2g-2)
+
+    - ``virt`   -- bool (default: `False`); if True, k=1 and all entries of mu nonnegative, this 
+      computes the virtual codimension g class supported on the codimension g-1 stratum of 
+      holomorphic 1-differentials.
+
+    - ``res_cond`   -- tuple (default: `()`); tuple of integers from 1, ..., n indicating 
+      indices of markings i with mu[i]<0, such that the differential is required to have a
+      pole with vanishing residue at the marking. The function then computes the class of
+      the closure of the locus of smooth curves having such a differential.
+      Currently only implemented for k=1.
+    
+    NOTE::
+
+        The class is computed using a formula from papers by Farkas-Pandharipande and Schmitt,
+        proven by [Holmes-Schmitt 19] and [Bae-Holmes-Pandharipande-Schmitt-Schwarz 20].
+        The formula for differentials with residue conditions is based on unpublished work
+        relying on [Bainbridge-Chen-Gendron-Grushevsky-Moeller 16].
+    
+    WARNING::
+    
+        Imposing residue conditions at poles of high order leads to very long computations,
+        since the method works by computing strata of differentials on high-genus moduli
+        spaces.
 
     TESTS::
 
@@ -263,11 +291,87 @@ def Strataclass(g, k, mu, virt=False):
 
         sage: (Strataclass(1,1,(2,-2)) - Biell(1,0,1)).is_zero()
         True
+    
+    Some tests of computations involving residue conditions::
+    
+        sage: from admcycles import Strataclass
+        sage: OmegaR = Strataclass(1,1,(6,-4,-2),res_cond=(3,))
+        sage: OmegaRalt = Strataclass(1,1,(6,-4,-2),res_cond=(2,)) # long time
+        sage: (OmegaR - OmegaRalt).is_zero() # long time
+        True        
+        sage: (OmegaR.forgetful_pushforward([2,3])).fund_evaluate() 
+        42  
+        sage: a=4; (a+2)**2 + a**2 - 10 # formula from [Castorena-Gendron, Cor. 5.5]
+        42        
+        sage: OmegaR2 = Strataclass(1,1,(4,-2,-2),res_cond=(3,))
+        sage: (OmegaR2.forgetful_pushforward([2,3])).fund_evaluate()
+        10              
+        sage: OmegaR3 = Strataclass(1,1,(5,-3,-2),res_cond=(2,)) #  not tested
+        sage: (OmegaR3.forgetful_pushforward([2,3])).fund_evaluate() #  not tested
+        24
+        sage: a=3; (a+2)**2 + a**2 - 10 # formula from [Castorena-Gendron, Cor. 5.5] #  not tested
+        24        
+        sage: OmegaR5 = Strataclass(2,1,(5,-1,-2),res_cond=(3,)) #  not tested
+        sage: OmegaR5.is_zero() # vanishes by residue theorem # not tested
+        True        
     """
     n = len(mu)
     k = ZZ(k)
     if sum(mu) != k*(2*g-2):
         raise ValueError('mu must be a partition of k*(2g-2).')
+    
+    if len(res_cond)>0:
+        # res_cond = tuple(res_cond) # make sure it is of type tuple
+        if not k==1:
+            raise NotImplementedError('Residue conditions only implemented for k=1')
+        if virt==True:
+            raise ValueError('Residue conditions not compatible with virt=True')
+        
+        res_cond = sorted(res_cond)
+        poles = [i for (i,mui) in enumerate(mu) if mui<0] # indices of poles
+        
+        if len(poles)==1:  # residue conditions are automatic
+            return Strataclass(g, k, mu, virt=virt)
+        
+        if any(mu[i-1]>=0 for i in res_cond): # try imposing residue cond. at non-pole
+            raise ValueError('Residue conditions can only be imposed at poles')
+        if any(mu[i-1]==-1 for i in res_cond): # try imposing residue cond. at simple pole
+            return tautclass([])
+        
+        num_add_marks = len([1 for i in res_cond if mu[i-1]%2==1]) # additional markings 
+        maxleg = n + num_add_marks+2
+        
+        genera = [g] + [ceil(-mu[i-1]/2) for i in res_cond]
+        munew = []
+        outermus = []
+        markcounter = 1
+        legs = [[]]
+        edges = [(maxleg+2*j, maxleg+2*j+1) for j in range(len(res_cond))] 
+        
+        for i in range(1,n+1):
+            if i not in res_cond:
+                legs[0].append(markcounter)
+                munew.append(mu[i-1])
+                markcounter+=1
+            else:
+                legs[0].append(maxleg)
+                if mu[i-1]%2 == 0:
+                    legs.append([maxleg+1])
+                    outermus.append([-mu[i-1]-2])
+                else:
+                    legs.append([maxleg+1,markcounter])
+                    outermus.append([-mu[i-1]-2,1])
+                    munew.append(1)
+                    markcounter+=1
+                maxleg+=2    
+        gamma = StableGraph(genera, legs, edges)
+        
+        outerg = sum(genera)
+        outerclass = Strataclass(outerg, k, munew, virt=False)         
+        
+        pullb = gamma.boundary_pullback(outerclass)
+        return pullb.factor_reconstruct(0,[Strataclass(genera[j+1],1,outermus[j]) for j in range(len(res_cond))])
+    
     if (g == 0) or all(m == 0 for m in mu):
         return fundclass(g, n)
 
