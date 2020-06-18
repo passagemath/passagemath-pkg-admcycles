@@ -3182,7 +3182,11 @@ class GeneralisedStratum(SageObject):
             top_xi = L.xi_at_level_pow(0, ((),0), N)
             cache[key] = top_xi.evaluate(quiet=True)
             # write to file
-            sage.misc.persist.save(cache,XI_FILENAME)
+            try:
+                sage.misc.persist.save(cache,XI_FILENAME)
+            except IOError:
+                if not quiet:
+                    print("Reading/Writing to file %s failed!" % FILENAME)
             # os.fsync()
         else:
             if not quiet:
@@ -3684,8 +3688,12 @@ class GeneralisedStratum(SageObject):
             if not quiet or admcycles_output:
                 print("Product: %r" % product.evaluate())
             cache[key] = product.evaluate()  # in admcycles!
-            # write to file
-            sage.misc.persist.save(cache,FILENAME)
+            # write to file (if possible)
+            try:
+                sage.misc.persist.save(cache,FILENAME)
+            except IOError:
+                if not quiet:
+                    print("Writing to file %s failed!" % FILENAME)
         return cache[key]
 
     def evaluate(self,psis={},quiet=False,warnings_only=False,admcycles_output=False):
@@ -5698,8 +5706,12 @@ def import_adm_evals(filename):
         filename (String): filename
     """
     cache = load_adm_evals()
-    cache.update(sage.misc.persist.load(filename))
-    sage.misc.persist.save(cache, FILENAME)
+    try:
+        cache.update(sage.misc.persist.load(filename))
+        sage.misc.persist.save(cache, FILENAME)
+    except IOError:
+        print("Reading/Writing to file %s failed!" % FILENAME)
+
 
 def import_top_xis(filename):
     """
@@ -5711,8 +5723,11 @@ def import_top_xis(filename):
         filename (String): filename
     """
     cache = load_xis()
-    cache.update(sage.misc.persist.load(filename))
-    sage.misc.persist.save(cache, XI_FILENAME)
+    try:
+        cache.update(sage.misc.persist.load(filename))
+        sage.misc.persist.save(cache, XI_FILENAME)
+    except IOError:
+        print("Reading/Writing to file %s failed!" % FILENAME)
 
 def load_adm_evals():
     """
