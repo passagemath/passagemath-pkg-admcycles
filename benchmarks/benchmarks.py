@@ -1,5 +1,6 @@
 from sage.all import cached_function, PermutationGroup, Partitions, prod
 from admcycles import psiclass, lambdaclass, list_strata
+from admcycles.diffstrata import Stratum
 
 # ASV forks before running a benchmark so all caches are empty when a benchmark
 # function is first run. However, asv does not fork between repetitions of a
@@ -63,3 +64,10 @@ class AlgebraInTautologicalRing(Benchmark):
         lambdaclass(d,g,n)**p
 
     time_lambda_power.params = [NoProduct('d, g, p, n'), (1, 3, 2, 3), (2, 4, 0, 2)]
+
+class StrataEulerCharacteristic(Benchmark):
+    def time_ec(self, sig):
+        X = Stratum(sig)
+        X.euler_characteristic()
+    
+    time_ec.params = [NoProduct('sig'), (2,), (1, 1), (4,), (50, -52, 2)]
