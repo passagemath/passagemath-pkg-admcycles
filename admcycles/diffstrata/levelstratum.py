@@ -3186,7 +3186,7 @@ class GeneralisedStratum(SageObject):
                 sage.misc.persist.save(cache,XI_FILENAME)
             except IOError:
                 if not quiet:
-                    print("Reading/Writing to file %s failed!" % FILENAME)
+                    print("Writing to file %s failed!" % XI_FILENAME)
             # os.fsync()
         else:
             if not quiet:
@@ -5708,9 +5708,12 @@ def import_adm_evals(filename):
     cache = load_adm_evals()
     try:
         cache.update(sage.misc.persist.load(filename))
+    except IOError:
+        print("Reading file %s failed!" % filename)
+    try:
         sage.misc.persist.save(cache, FILENAME)
     except IOError:
-        print("Reading/Writing to file %s failed!" % FILENAME)
+        print("Writing to file %s failed!" % FILENAME)
 
 
 def import_top_xis(filename):
@@ -5725,9 +5728,12 @@ def import_top_xis(filename):
     cache = load_xis()
     try:
         cache.update(sage.misc.persist.load(filename))
+    except IOError:
+        print("Reading file %s failed!" % filename)
+    try:
         sage.misc.persist.save(cache, XI_FILENAME)
     except IOError:
-        print("Reading/Writing to file %s failed!" % FILENAME)
+        print("Writing to file %s failed!" % XI_FILENAME)
 
 def load_adm_evals():
     """
