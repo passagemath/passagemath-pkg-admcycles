@@ -70,4 +70,11 @@ class StrataEulerCharacteristic(Benchmark):
         X = Stratum(sig)
         X.euler_characteristic()
     
-    time_ec.params = [NoProduct('sig'), (2,), (1, 1), (4,), (50, -52, 2)]
+    time_ec.params = [NoProduct('Signature'), (2,), (1, 1), (50, -52, 2)]
+
+class StrataTopXiPowers(Benchmark):
+    def time_top_xi_powers(self, sig):
+        X = Stratum(sig)
+        X.top_xi_at_level(((), 0), 0)
+    
+    time_top_xi_powers.params = [NoProduct('Signature'), (2,), (4,), (1, -6, 7), (80, -82, 1, 1)]
