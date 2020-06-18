@@ -77,4 +77,4 @@ class StrataTopXiPowers(Benchmark):
         X = Stratum(sig)
         X.top_xi_at_level(((), 0), 0)
     
-    time_top_xi_powers.params = [NoProduct('Signature'), (2,), (4,), (1, -6, 7), (80, -82, 1, 1)]
+    time_top_xi_powers.params = [NoProduct('Signature'), (2,), (1, -3, 4), (80, -82, 1, 1)]
