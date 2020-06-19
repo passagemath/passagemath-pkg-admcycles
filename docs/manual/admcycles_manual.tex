@@ -835,7 +835,7 @@ In \cite{PRvZ} a formula is given for the Chern character $\operatorname{ch}(R^\
 
 %It is also possible to just compute the degree $i$ part $\operatorname{ch}_i(R^\bullet\pi_*\mathcal{O}(D))$ with $\verb|generalized_chern_hodge_single(i,l,d,a,g,n)|$.
 
-Using \verb|generalized_lambda(i,l,d,a,g,n)| the Chern class $c_i(-R^\bullet \pi_* \mathcal{O}(D))$ can be computed directly. In particular when $l=1$ and the $d_p$ and  $a_{h,S}$ are zero, this equals the normal $\lambda$ class.
+Using \verb|generalized_lambda(i,l,d,a,g,n)| the Chern class $c_i(-R^\bullet \pi_* \mathcalorig{O}(D))$ can be computed directly. In particular when $l=1$ and the $d_p$ and  $a_{h,S}$ are zero, this equals the normal $\lambda$ class.
 \begin{lstlisting}
 sage: g=3;n=1
 sage: l=1;d=[0];a=[]
@@ -851,9 +851,9 @@ Let now $l=\sum_{i=1}^n d_i /(2g-2)$ and let $a_{h,S}$ be integers such that
 \[
  D(\phi)=l\tilde{K} + \sum d_i \sigma_i + \sum a_{h,S}(\phi) C_{h,S}
 \]
-is $\phi$-stable on the locus of stable curves with one node (for definitions see \cite{KassPagani1} or \cite{PRvZ}). For the shifted\footnote{This shift is due to the fact that the literature on double ramification cycles uses the "log-convention", i.e. the entries of the input sum to $l(2g-2+n)$.} vector $A=(d_1+l, \ldots, d_n+l)$, the paper \cite{HKP} proves an equality
+is $\phi$-stable on the locus of stable curves with one node (for definitions see \cite{KassPagani1} or \cite{PRvZ}). For the shifted\footnote{This shift is due to the fact that the literature on double ramification cycles uses the ``log-convention'', i.e. the entries of the input sum to $l(2g-2+n)$.} vector $A=(d_1+l, \ldots, d_n+l)$, the paper \cite{HKP} proves an equality
 \begin{equation}\label{eq:DRphi}
-\textup{DR}_g(A)|_{U(\phi)} = c_g(-R^\bullet \pi_* D(\phi))|_{U(\phi)}
+\textup{DR}_g(A)|_{U(\phi)} = c_g(-R^\bullet \pi_* \mathcalorig{O}(D(\phi)))|_{U(\phi)}
 \end{equation}
 on the largest open locus $U(\phi)\subset \M_{g,n}$ where the Abel-Jacobi section 
 $$s_{l,d}(\phi)\colon  \M_{g,n}  \dashrightarrow \overline{\mathcalorig{J}}_{g,n}(\phi), (C,p_1, \ldots, p_n) \mapsto \omega_C^{\otimes l}\left( - \sum_{i=1}^n d_i p_i\right)$$
@@ -865,7 +865,7 @@ extends to a morphism. In particular $U(\phi)$ always includes $\mathcalorig{M}_
 
 
 
-The function \verb|DR_phi(g,d)| computes $c_g(-R^\bullet \pi_* D(\phi))$. We can verify equality (\ref{eq:DRphi}).
+The function \verb|DR_phi(g,d)| computes $c_g(-R^\bullet \pi_* \mathcalorig{O}(D(\phi)))$. We can verify equality (\ref{eq:DRphi}).
 \begin{lstlisting}
 sage: g=2;d=[1,-1]
 sage: (DR_cycle(g,d)-DR_phi(g,d)).is_zero()
@@ -911,7 +911,7 @@ Here we need to divide \verb|irrbdiv()| by two, the degree of the corresponding 
 Generalizing the case of hyperelliptic and bielliptic cycles, we can consider loci of curves $C$ admitting a cover $C \to D$ to a second curve $D$ such that the cover is Galois with respect to a fixed finite group $G$. Cycles defined via such covers were studied in
 \cite{schmittvanzelm}.
 
-In general, such an admissible cover cycle is specified by the genus $g$ of the curve $C$, the finite group $G$ as well as monodromy data (we refer the reader to \cite[Section 1.3]{schmittvanzelm} for the precise definitions). Currently, intersections are only implemented for cyclic groups. Below we will study bielliptic curves in genus $2$, which are double covers of elliptic curves branched over two points. As a first step we enter the monodromy data.
+In general, such an admissible cover cycle is specified by the genus $g$ of the curve $C$, the finite group $G$, as well as monodromy data (we refer the reader to \cite[Section 1.3]{schmittvanzelm} for the precise definitions). Currently, intersections are only implemented for cyclic groups. Below we will study bielliptic curves in genus $2$, which are double covers of elliptic curves branched over two points. As a first step we enter the monodromy data.
 \begin{lstlisting}
 sage: G=PermutationGroup([(1,2)])
 sage: list(G)
@@ -919,21 +919,20 @@ sage: list(G)
 sage: H=HurData(G,[G[1],G[1]])
 \end{lstlisting}
 
-The function \verb|HurData| takes the group $G$ as the first argument and as the second a list of group elements $\alpha \in G$, each of which corresponds to the G-orbit of some marking $p \in C$. Here $\alpha$ is a generator of the stabilizer of $p$ under the group action $G \curvearrowright C$, which gives the monodromy around $p$. In other words, the natural action of the stabilizer $G_p = \langle \alpha \rangle$ on a tangent vector $v \in T_p C$ is given by \[\alpha . v = \exp(2 \pi i/\mathrm{ord}(h)) v.\]
+The function \verb|HurData| takes the group $G$ as the first argument and as the second a list of group elements $\alpha \in G$, each of which corresponds to the $G$-orbit of some marking $p \in C$. Here $\alpha$ is a generator of the stabilizer of $p$ under the group action $G \curvearrowright C$, which gives the monodromy around $p$. In other words, the natural action of the stabilizer $G_p = \langle \alpha \rangle$ on a tangent vector $v \in T_p C$ is given by \[\alpha . v = \exp(2 \pi i/\mathrm{ord}(h)) v.\]
 
-Thus in the example above, we have two markings, both with stabilizer generated by \verb|G[1]=(1,2)| which acts by multiplication of $-1$ on the tangent space.
+Thus in the example above, we have two markings, both with stabilizer generated by \verb|G[1]=(1,2)| which acts by multiplication by $-1$ on the tangent space.
 
 To identify the admissible cover cycle (inside the moduli space $\M_{g,n}$ with $n$ the total number of marked points from the monodromy data) in terms of tautological classes, one can use the function \verb|Hidentify|.
-
 %It computes intersection numbers with a basis of the tautological ring of complementary dimension and then inverts the pairing matrix to obtain a tautological representation of the Hurwitz cycle.
-It pulls back the admissible cover cycle to all boundary divisors and (recursively) identifies the pullback itself in terms of tautological classes. It compares this pullback to the pullback of a basis of the tautological ring. Often this pullback map is injective in cohomology such that one can then write the admissible cover cycle in terms of the basis using linear algebra. Sometimes, it is necessary to additionally intersect with some monomials in $\kappa$ and $\psi$-classes.
+It pulls back the admissible cover cycle to all boundary divisors and (recursively) identifies the pullback itself in terms of tautological classes. It compares this pullback to the pullback of a basis of the tautological ring. Often this pullback map is injective in cohomology so that one can then write the admissible cover cycle in terms of the basis using linear algebra. Sometimes, it is necessary to additionally intersect with some monomials in $\kappa$ and $\psi$-classes.
 
 To apply \verb|Hidentify| one gives the genus and the monodromy data as arguments.
 %With the additional argument \verb|redundancy=true| it computes the intersection numbers with all tautological generators of complementary degree and checks if they are compatible with the FZ-relations.
 The standard output format is an instance of the class \verb|tautclass|. For those users familiar with Aaron Pixton's implementation of the tautological ring, there is the option \verb|vecout=true| which returns instead a vector with respect to the generating set of the tautological ring provided by this program.
 \begin{lstlisting}
-sage: vbeta = Hidentify(2, H, vecout=true)    # not tested (too long)
-sage: vector(vbeta)                           # not tested (too long)
+sage: vbeta = Hidentify(2, H, vecout=true)
+sage: vector(vbeta)
 (517/4, -33, 11/4, 243/4, -125/4, 15/2, 41/4, 125, 99/4, -41, -1137/4, -285/4, 0, 0, 0, 0, 0, 0, -57/8, -3/8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 \end{lstlisting}
 The output above means specifically, that inside $\M_{2,2}$ the locus of bielliptic curves with the two points fixed by the involution being the marked points is given (in the generating set \verb|gens=all_strata(2,3,(1,2))| produced by Pixton's program) as $517/4 \cdot \verb|gens[0]| - 33 \cdot \verb|gens[1]| + \ldots$.
@@ -954,7 +953,7 @@ If we only want to remember a subset of the markings, we can use the optional pa
 
 
 \subsubsection{Example: Specifying and Identifying \texorpdfstring{$[\overline B_2]$}{[B 2]} by hand} \label{Sect:B2}
-The locus $\overline B_2 \subset \M_{2}$ of bielliptic curves is a divisor. A bielliptic genus $2$ curve is ramified over two points. In the following we want to use the methods of the previous section to identify its cycle class.
+The locus $\overline B_2 \subset \M_{2}$ of bielliptic curves is a divisor. A bielliptic genus $2$ curve is ramified over two points. In the following we use the methods of the previous section to identify its cycle class.
 
 Now when treating admissible cover cycles in general, our program a priori handles the cycle where all possible ramification points are marked. In this case, this is the cycle $[\overline B_{2,2,0}] \in RH^6(\M_{2,2})$ of bielliptic curves $C$ with the two ramification points $p_1, p_2$ marked. By specifying \verb|markings=[]| when calling \verb|Hidentify|, we tell it to remember none of the markings, in other words to push forward under the map $\pi: \M_{2,2} \to \M_2$ forgetting the markings.
 \begin{lstlisting}
@@ -964,7 +963,7 @@ sage: B22 = Hidentify(2, H, markings=[])
 sage: B22.toTautbasis(2, 0, 1)
 (30, -9)
 \end{lstlisting}
-We want to compare the result with the known formulas for $[\overline B_2]$. For $\delta_0$ the class of the irreducible boundary of $\M_2$ and $\delta_1$ the class of the boundary divisor with genus-splitting $(1,1)$, it is known that $[\overline B_2]=\frac{3}{2} \delta_0 + 6 \delta_1$ (see \cite{faberbiell}). If we want to enter this combination of $\delta_0$ and $\delta_1$, we have to be careful about conventions, though: the corresponding gluing maps $\xi: \M_{1,2} \to \M_{2}$ and $\xi':\M_{1,1} \times \M_{1,1} \to \M_2$ both have degree $2$. This corresponds to the fact that the associated stable graphs both have an automorphism group of order $2$. Hence we have to divide by a factor of two and obtain:
+We compare the result with the known formulas for $[\overline B_2]$. For $\delta_0$ the class of the irreducible boundary of $\M_2$ and $\delta_1$ the class of the boundary divisor with genus-splitting $(1,1)$, it is known that $[\overline B_2]=\frac{3}{2} \delta_0 + 6 \delta_1$ (see \cite{faberbiell}). If we want to enter this combination of $\delta_0$ and $\delta_1$, we have to be careful about conventions, though: the corresponding gluing maps $\xi: \M_{1,2} \to \M_{2}$ and $\xi':\M_{1,1} \times \M_{1,1} \to \M_2$ both have degree $2$. This corresponds to the fact that the associated stable graphs both have an automorphism group of order $2$. Hence we have to divide by a factor of two and obtain:
 \begin{lstlisting}
 sage: reset_g_n(2,0)
 sage: B22_formula = 3/4*irrbdiv() + 3*sepbdiv(1,())
