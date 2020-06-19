@@ -32,8 +32,10 @@ import admcycles.diffstrata.sig
 import admcycles.stratarecursion
 import admcycles.diffstrata.stratatautring
 
-ADM_EVALS = {}
-TOP_XIS = {}
+from admcycles.diffstrata.adm_eval_cache import ADM_EVAL_CACHE as ADM_EVALS
+from admcycles.diffstrata.xi_cache import XI_TOP_CACHE as TOP_XIS
+# ADM_EVALS = {}
+# TOP_XIS = {}
 FILENAME = 'adm_evals.sobj'
 XI_FILENAME = 'top_xis.sobj'
 
