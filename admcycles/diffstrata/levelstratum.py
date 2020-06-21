@@ -5,7 +5,6 @@ import itertools
 import sys
 from collections import Counter, defaultdict
 from sympy.utilities.iterables import partitions
-from ast import literal_eval
 
 # pylint does not know sage
 from sage.structure.sage_object import SageObject # pylint: disable=import-error
@@ -32,12 +31,7 @@ import admcycles.diffstrata.sig
 import admcycles.stratarecursion
 import admcycles.diffstrata.stratatautring
 
-from admcycles.diffstrata.adm_eval_cache import ADM_EVAL_CACHE as ADM_EVALS
-from admcycles.diffstrata.xi_cache import XI_TOP_CACHE as TOP_XIS
-# ADM_EVALS = {}
-# TOP_XIS = {}
-FILENAME = 'adm_evals.sobj'
-XI_FILENAME = 'top_xis.sobj'
+from .cache import ADM_EVALS, TOP_XIS
 
 #######################################################################
 #######################################################################
@@ -3153,7 +3147,7 @@ class GeneralisedStratum(SageObject):
         corresponding to level l of ep (the result is a number!).
 
         Moreover, all results are cached and the cache is synchronised with
-        XI_FILENAME.
+        the ``XI_TOPS`` cache.
 
         The key for the cache is L.dict_key (where L is the LevelStratum).
         
@@ -3175,21 +3169,14 @@ class GeneralisedStratum(SageObject):
         G = self.lookup_graph(*ep)
         L = G.level(level)
         key = L.dict_key()
-        cache = load_xis()
-        if not (key in cache):            
+        cache = TOP_XIS
+        if key not in cache:
             N = L.dim()
             if not quiet:
                 print('(calc)', end=' ')
                 sys.stdout.flush()
             top_xi = L.xi_at_level_pow(0, ((),0), N)
             cache[key] = top_xi.evaluate(quiet=True)
-            # write to file
-            try:
-                sage.misc.persist.save(cache,XI_FILENAME)
-            except IOError:
-                if not quiet:
-                    print("Writing to file %s failed!" % XI_FILENAME)
-            # os.fsync()
         else:
             if not quiet:
                 print ('(cache)', end=' ')
@@ -3209,7 +3196,7 @@ class GeneralisedStratum(SageObject):
 
         Note that only combinatorial information about the degeneration graph
         of self is used (enhanced_profiles_of_length(L)) and top_xi_at_level
-        the values of which are cached and synched with XI_FILENAME.
+        the values of which are cached and synched with ``TOP_XIS`` cache.
         
         Args:
             quiet (bool, optional): No output. Defaults to True.
@@ -3665,7 +3652,7 @@ class GeneralisedStratum(SageObject):
         We use admcycles Strataclass to calculate the class of the stratum inside
         Mbar_{g,n} and multiply this with psis (in admcycles) and evaluate the product.
 
-        The result is cached and synched with FILENAME.
+        The result is cached and synched with the ``ADM_EVALS`` cache.
         
         Args:
             stgraph (stgraph): admcycles stgraph
@@ -3680,8 +3667,8 @@ class GeneralisedStratum(SageObject):
         """
         # key = (tuple(sorted(psis.items())), tuple(sig))
         key = adm_key(sig, psis)
-        cache = load_adm_evals()
-        if not key in cache:
+        cache = ADM_EVALS
+        if key not in cache:
             DS = admcycles.admcycles.decstratum(stgraph,psi=psis)
             Stratum_class = admcycles.stratarecursion.Strataclass(g,1,sig)
             if not quiet or admcycles_output:
@@ -3690,12 +3677,6 @@ class GeneralisedStratum(SageObject):
             if not quiet or admcycles_output:
                 print("Product: %r" % product.evaluate())
             cache[key] = product.evaluate()  # in admcycles!
-            # write to file (if possible)
-            try:
-                sage.misc.persist.save(cache,FILENAME)
-            except IOError:
-                if not quiet:
-                    print("Writing to file %s failed!" % FILENAME)
         return cache[key]
 
     def evaluate(self,psis={},quiet=False,warnings_only=False,admcycles_output=False):
@@ -5697,187 +5678,3 @@ def adm_key(sig, psis):
         while i < len(sig) and sorted_sig[i] == order:
             i += 1
     return (tuple(sorted_sig), tuple(sorted(ordered_sorted_psis.items())))
-
-def import_adm_evals(filename):
-    """
-    Import a dictionary of the form adm_key : value into the cache.
-
-    Before and after the import, the cache is synched with FILENAME.
-    
-    Args:
-        filename (String): filename
-    """
-    cache = load_adm_evals()
-    try:
-        cache.update(sage.misc.persist.load(filename))
-    except IOError:
-        print("Reading file %s failed!" % filename)
-    try:
-        sage.misc.persist.save(cache, FILENAME)
-    except IOError:
-        print("Writing to file %s failed!" % FILENAME)
-
-
-def import_top_xis(filename):
-    """
-    Import a dictionary of the form LevelStratum.dict_key : value into the cache.
-
-    Before and after the import, the cache is synched with XI_FILENAME.
-    
-    Args:
-        filename (String): filename
-    """
-    cache = load_xis()
-    try:
-        cache.update(sage.misc.persist.load(filename))
-    except IOError:
-        print("Reading file %s failed!" % filename)
-    try:
-        sage.misc.persist.save(cache, XI_FILENAME)
-    except IOError:
-        print("Writing to file %s failed!" % XI_FILENAME)
-
-def load_adm_evals():
-    """
-    The cache dictionary for the admcycles evaluations (via GeneralisedStratum.adm_evaluate)
-
-    If non-existent, the dictionary is attempted to be read from FILENAME.
-
-    The cache dictionary is of the form:
-
-    adm_key -> GeneralisedStratum.adm_evaluate(adm_key)  (a rational number)
-    
-    Returns:
-        dict: cache dictionary
-    """
-    global ADM_EVALS
-    if not ADM_EVALS:
-        # read from file (if existent)
-        try:
-            ADM_EVALS = sage.misc.persist.load(FILENAME)
-        except IOError:
-            return {}
-    return ADM_EVALS
-
-def load_xis():
-    """
-    The cache dictionary for the top xi powers (evaluated)
-
-    If non-existent, the dictionary is attempted to be read from XI_FILENAME.
-
-    The cache dictionary is of the form:
-
-    L.dict_key -> (L.xi)^L.dim().evaluate()  (a rational number)
-
-    for a LevelStratum L.
-    
-    Returns:
-        dict: cache dictionary
-    """
-    global TOP_XIS
-    if not TOP_XIS:
-        # read from file (if existent)
-        try:
-            TOP_XIS = sage.misc.persist.load(XI_FILENAME)
-        except IOError:
-            return {}
-    return TOP_XIS
-
-def list_top_xis(xi_dict=None):
-    """
-    A generator for decyphering LevelStratum.dict_key
-
-    By default, the xi cache is used (via load_xis), alternatively a different
-    cache dictionary may be specified (see load_xis).
-    
-    Args:
-        xi_dict (dict, optional): cache dictionary. Defaults to None.
-    
-    Yields:
-        tuple: signature list, residue conditions, top xi evaluation
-    """
-    if xi_dict is None:
-        xi_dict = load_xis()
-    for key in sorted(xi_dict):
-        sig_list, rcs = key
-        yield (sig_list, rcs, xi_dict[key])
-
-def print_top_xis(xi_dict=None):
-    """
-    The top xi powers in the cache are printed in human-readable form.
-
-    Alternatively, any valid xi cache dictionary may be specified (see load_xis
-    for details on the format).
-
-    The dimensions of the table might have to be adapted to console size and
-    complexity of the involved strata.
-    
-    Args:
-        xi_dict (dict, optional): xi cache dictionary. Defaults to None.
-    """
-    if xi_dict is None:
-        xi_dict = load_xis()
-    LEFT = 40
-    MIDDLE = 45
-    RIGHT = 13
-    print('{:<{width}}'.format('Stratum', width=LEFT) + '|' + 
-        '{:<{width}}'.format(' Residue Conditions', width=MIDDLE) + '|' +
-        '{:<{width}}'.format(' xi^dim', width=RIGHT))
-    print('-'*(LEFT+MIDDLE+RIGHT))
-    for sig_list, res_conds, xi in list_top_xis(xi_dict):
-        if len(sig_list) == 1:
-            sig = sig_list[0]
-        else:
-            sig = list(sig_list)
-        if not res_conds:
-            rcs = tuple()
-        else:
-            if len(res_conds) == 1:
-                rcs = list(res_conds[0])
-            else:
-                rcs = [list(c) for c in res_conds]
-        print('{:<{width}}'.format(str(sig), width=LEFT) + '| ' + 
-            '{:<{width}}'.format(str(rcs), width=MIDDLE-1) + '| ' +
-            '{:<{width}}'.format(str(xi), width=RIGHT-1))
-
-def print_adm_evals(adm_dict=None):
-    """
-    The cached evaluations are printed in human-readable form.
-
-    Alternatively, any valid adm cache dictionary may be specified (see load_adm_evals
-    for details on the format).
-
-    The dimensions of the table might have to be adapted to console size and
-    complexity of the involved strata.
-    
-    Args:
-        adm_dict (dict, optional): evaluations cache dictionary. Defaults to None.
-    """
-    if adm_dict is None:
-        adm_dict = load_adm_evals()
-    LEFT = 40
-    MIDDLE = 45
-    RIGHT = 13
-    print('{:<{width}}'.format('Stratum', width=LEFT) + '|' + 
-        '{:<{width}}'.format(' Psis', width=MIDDLE) + '|' +
-        '{:<{width}}'.format(' eval', width=RIGHT))
-    print('-'*(LEFT+MIDDLE+RIGHT))
-    for key in sorted(adm_dict, key=lambda k: k[1]):  # sort by stratum
-        sig, psis = key
-        value = adm_dict[key]
-        dpsis = dict(psis)
-        print('{:<{width}}'.format(str(sig), width=LEFT) + '| ' + 
-            '{:<{width}}'.format(str(dpsis), width=MIDDLE-1) + '| ' +
-            '{:<{width}}'.format(str(value), width=RIGHT-1))
-
-def jsonify_dict(d):
-    json_dict = {}
-    for k, v in d.items():
-        json_dict[str(k)] = v
-    return json_dict
-
-def unjsonify_dict(json_dict):
-    restored_dict = {}
-    for k, v in json_dict.items():
-        restored_dict[literal_eval(k)] = v
-    return restored_dict
