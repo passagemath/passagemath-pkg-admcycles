@@ -238,10 +238,10 @@ def unjsonify_dict(json_dict):
 def import_adm_evals(filename, use_local_file=True):
     """
     Import a dictionary of the form adm_key : value into the cache.
-    
+
     Args:
         filename (String): sobj filename
-        use_local_file (bool, optional): after the import, the cache is 
+        use_local_file (bool, optional): after the import, the cache is
             synched with FILENAME. Defaults to True.
     """
     ADM_EVAL.update_from_sobj_file(filename)
@@ -251,10 +251,10 @@ def import_adm_evals(filename, use_local_file=True):
 def import_top_xis(filename, use_local_file=True):
     """
     Import a dictionary of the form LevelStratum.dict_key : value into the cache.
-    
+
     Args:
         filename (String): sobj filename
-        use_local_file (bool, optional): after the import, the cache is 
+        use_local_file (bool, optional): after the import, the cache is
             synched with XI_FILENAME. Defaults to True.
     """
     TOP_XIS.update_from_sobj_file(filename)
@@ -270,7 +270,7 @@ def load_adm_evals():
     The cache dictionary is of the form:
 
     adm_key -> GeneralisedStratum.adm_evaluate(adm_key)  (a rational number)
-    
+
     Returns:
         dict: cache dictionary
     """
@@ -287,7 +287,7 @@ def load_xis():
     L.dict_key -> (L.xi)^L.dim().evaluate()  (a rational number)
 
     for a LevelStratum L.
-    
+
     Returns:
         dict: cache dictionary
     """
