@@ -3,7 +3,9 @@ Cache of computations of top xi evaluations and various evaluation of tautologic
 """
 
 from ast import literal_eval
+import os, os.path
 
+from sage.env import DOT_SAGE
 import sage.misc.persist
 
 from admcycles.diffstrata.adm_eval_cache import ADM_EVAL_CACHE
@@ -11,7 +13,17 @@ from admcycles.diffstrata.xi_cache import XI_TOP_CACHE
 
 class Cache(dict):
     r"""
-    Custom cache with functionalities for updating from ``.sobj`` files.
+    Cache with synchronization in a ``.sobj`` file.
+
+    TESTS::
+
+        sage: from admcycles.diffstrata.cache import Cache
+        sage: filename = tmp_filename(ext='.sobj')
+        sage: C = Cache({2: 'two'}, filename=filename)
+        sage: C[3] = 'three'
+        sage: D = Cache(filename=filename)
+        sage: D
+        {3: 'three'}
     """
     def __init__(self, values=None, filename=None):
         self._filename = filename
@@ -20,9 +32,10 @@ class Cache(dict):
             dict.__init__(self)
         else:
             self._default = values.copy()
-            dict.__init__(self, values)
-        if filename:
-            self.update_from_sobj_file()
+            for key,value in values.items():
+                dict.__setitem__(self, key, value)
+        if self._filename is not None:
+            self.update_from_sobj_file(self._filename)
 
     def reset_default(self):
         r"""
@@ -43,14 +56,13 @@ class Cache(dict):
     def update_from_sobj_file(self, filename=None):
         r"""
         Update the values of this dictionary from a ``.sobj`` file.
+
+        Missing or empty files are ignored.
         """
         if filename is None:
             filename = self._filename
-        try:
+        if os.path.isfile(filename) and os.stat(filename).st_size:
             self.update(sage.misc.persist.load(filename))
-        except IOError:
-            # Warning?
-            pass
 
     def diff(self):
         cache = self.copy()
@@ -64,18 +76,20 @@ class Cache(dict):
         """
         if filename is None:
             filename = self._filename
-        cache = self.diff() if only_diff else self.copy()
-        try:
-            sage.misc.persist.save(cache, filename)
-        except IOError:
-            # Warning?
-            pass
+        if filename is not None:
+            cache = self.diff() if only_diff else self.copy()
+            if cache:
+                sage.misc.persist.save(cache, filename)
+
+    def __setitem__(self, key, value):
+        dict.__setitem__(self, key, value)
+        self.save_to_sobj_file()
 
 class FakeCache(Cache):
     r"""
     A cache where ``__setitem__`` does not do anything.
 
-    This is intended for benchmarking when cache is deactivated.
+    This class is intended for benchmarking without caching.
 
     TESTS::
 
@@ -88,10 +102,10 @@ class FakeCache(Cache):
     def __setitem__(self, key, value):
         pass
 
-FILENAME = 'adm_evals.sobj'
-XI_FILENAME = 'top_xis.sobj'
+ADM_EVAL_FILENAME = os.path.join(DOT_SAGE, 'adm_evals.sobj')
+XI_FILENAME = os.path.join(DOT_SAGE, 'top_xis.sobj')
 
-ADM_EVALS = Cache(ADM_EVAL_CACHE, FILENAME)
+ADM_EVALS = Cache(ADM_EVAL_CACHE, ADM_EVAL_FILENAME)
 TOP_XIS = Cache(XI_TOP_CACHE, XI_FILENAME)
 
 def list_top_xis(xi_dict=TOP_XIS):
