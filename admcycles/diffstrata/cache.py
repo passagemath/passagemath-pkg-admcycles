@@ -125,7 +125,7 @@ def list_top_xis(xi_dict=TOP_XIS):
         sig_list, rcs = key
         yield (sig_list, rcs, xi_dict[key])
 
-def print_top_xis(xi_dict=TOP_XIS):
+def print_top_xis(xi_dict=TOP_XIS, **kwds):
     """
     The top xi powers in the cache are printed in human-readable form.
 
@@ -136,14 +136,29 @@ def print_top_xis(xi_dict=TOP_XIS):
 
     Args:
         xi_dict (dict, optional): xi cache dictionary. Defaults to ``TOP_XIS``.
+
+    EXAMPLES::
+
+        sage: from admcycles.diffstrata import print_top_xis
+        sage: print_top_xis()
+        Stratum                                 | Residue Conditions                          | xi^dim
+        --------------------------------------------------------------------------------------------------
+        (-8, -2, 8)                             | [(0, 0), (0, 1)]                            | 1
+        (-8, 0, 6)                              | [(0, 0)]                                    | 1
+        (-8, 1, 1, 2, 2)                        | [(0, 0)]                                    | 49
+        ...
+        (3, 3)                                  | ()                                          | 0
+        (4,)                                    | ()                                          | 305/580608
+        (6,)                                    | ()                                          | -87983/199065600
+        (8,)                                    | ()                                          | 339849/504627200
     """
     LEFT = 40
     MIDDLE = 45
     RIGHT = 13
     print('{:<{width}}'.format('Stratum', width=LEFT) + '|' +
         '{:<{width}}'.format(' Residue Conditions', width=MIDDLE) + '|' +
-        '{:<{width}}'.format(' xi^dim', width=RIGHT))
-    print('-'*(LEFT+MIDDLE+RIGHT))
+        '{:<{width}}'.format(' xi^dim', width=RIGHT), **kwds)
+    print('-'*(LEFT+MIDDLE+RIGHT), **kwds)
     for sig_list, res_conds, xi in list_top_xis(xi_dict):
         if len(sig_list) == 1:
             sig = sig_list[0]
@@ -158,9 +173,9 @@ def print_top_xis(xi_dict=TOP_XIS):
                 rcs = [list(c) for c in res_conds]
         print('{:<{width}}'.format(str(sig), width=LEFT) + '| ' +
             '{:<{width}}'.format(str(rcs), width=MIDDLE-1) + '| ' +
-            '{:<{width}}'.format(str(xi), width=RIGHT-1))
+            '{:<{width}}'.format(str(xi), width=RIGHT-1), **kwds)
 
-def print_adm_evals(adm_dict=ADM_EVALS):
+def print_adm_evals(adm_dict=ADM_EVALS, **kwds):
     """
     The cached evaluations are printed in human-readable form.
 
@@ -172,21 +187,41 @@ def print_adm_evals(adm_dict=ADM_EVALS):
 
     Args:
         adm_dict (dict, optional): evaluations cache dictionary. Defaults to None.
+
+    EXAMPLES::
+
+        sage: from admcycles.diffstrata import print_adm_evals
+        sage: print_adm_evals()
+        Stratum                                 | Psis                                        | eval
+        --------------------------------------------------------------------------------------------------
+        (0,)                                    | {1: 1}                                      | 1/24
+        (2, -2)                                 | {1: 1}                                      | 1/8
+        (1, 1, -2, -2)                          | {1: 1}                                      | 1
+        ...
+        (2, 1, 1, -2, 0, 0, -2)                 | {7: 6}                                      | 3/8
+        (1, 1, 0, 0, 0, 0, -2)                  | {7: 6}                                      | 1/24
+        (2, 1, 1, 0, 0, -2, -2)                 | {7: 6}                                      | 3/8
+        (2, 2, 1, 1, -2, -2, -2, -2)            | {8: 5}                                      | 1
+        (2, 1, 1, -2, 0, 0, -2, -2)             | {8: 5}                                      | 1
+        (1, 1, -2, 0, 0, 0, 0, -2)              | {8: 5}                                      | 1
+        (1, 1, 0, 0, 0, 0, -2, -2)              | {8: 5}                                      | 1
+        (2, 1, 1, -2, -2, 0, 0, -2)             | {8: 5}                                      | 1
+        (2, 1, 1, 0, 0, -2, -2, -2)             | {8: 5}                                      | 1
     """
     LEFT = 40
     MIDDLE = 45
     RIGHT = 13
     print('{:<{width}}'.format('Stratum', width=LEFT) + '|' +
         '{:<{width}}'.format(' Psis', width=MIDDLE) + '|' +
-        '{:<{width}}'.format(' eval', width=RIGHT))
-    print('-'*(LEFT+MIDDLE+RIGHT))
+        '{:<{width}}'.format(' eval', width=RIGHT), **kwds)
+    print('-'*(LEFT+MIDDLE+RIGHT), **kwds)
     for key in sorted(adm_dict, key=lambda k: k[1]):  # sort by stratum
         sig, psis = key
         value = adm_dict[key]
         dpsis = dict(psis)
         print('{:<{width}}'.format(str(sig), width=LEFT) + '| ' +
             '{:<{width}}'.format(str(dpsis), width=MIDDLE-1) + '| ' +
-            '{:<{width}}'.format(str(value), width=RIGHT-1))
+            '{:<{width}}'.format(str(value), width=RIGHT-1), **kwds)
 
 def jsonify_dict(d):
     json_dict = {}
