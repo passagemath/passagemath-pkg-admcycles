@@ -135,8 +135,6 @@ def print_top_xis(xi_dict=TOP_XIS):
             '{:<{width}}'.format(str(rcs), width=MIDDLE-1) + '| ' +
             '{:<{width}}'.format(str(xi), width=RIGHT-1))
 
-# TODO: this function is broken, see
-# https://gitlab.com/jo314schmitt/admcycles/-/issues/35
 def print_adm_evals(adm_dict=ADM_EVALS):
     """
     The cached evaluations are printed in human-readable form.
