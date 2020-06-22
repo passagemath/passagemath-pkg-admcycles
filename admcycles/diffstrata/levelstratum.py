@@ -3177,7 +3177,6 @@ class GeneralisedStratum(SageObject):
                 sys.stdout.flush()
             top_xi = L.xi_at_level_pow(0, ((),0), N)
             cache[key] = top_xi.evaluate(quiet=True)
-            cache.save_to_sobj_file()
         else:
             if not quiet:
                 print ('(cache)', end=' ')
@@ -3678,7 +3677,6 @@ class GeneralisedStratum(SageObject):
             if not quiet or admcycles_output:
                 print("Product: %r" % product.evaluate())
             cache[key] = product.evaluate()  # in admcycles!
-            cache.save_to_sobj_file()
         return cache[key]
 
     def evaluate(self,psis={},quiet=False,warnings_only=False,admcycles_output=False):
