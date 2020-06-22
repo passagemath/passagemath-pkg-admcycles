@@ -12,9 +12,13 @@ class Cache(dict):
     Custom cache with functionalities for updating from ``.sobj`` files.
     """
     def __init__(self, values=None, filename='filename.sobj'):
-        self._default = values.copy()
         self._filename = filename
-        dict.__init__(self, values)
+        if values is None:
+            self._default = {}
+            dict.__init__(self)
+        else:
+            self._default = values.copy()
+            dict.__init__(self, values)
 
     def reset_default(self):
         r"""
@@ -54,6 +58,23 @@ class Cache(dict):
             filename = self._filename
         cache = self.diff() if only_diff else self.copy()
         sage.misc.persist.save(cache, filename)
+
+class FakeCache(Cache):
+    r"""
+    A cache where ``__setitem__`` does not do anything.
+
+    This is intended for benchmarking when cache is deactivated.
+
+    TESTS::
+
+        sage: from admcycles.diffstrata.cache import FakeCache
+        sage: C = FakeCache()
+        sage: C[3] = 'trois'
+        sage: C
+        {}
+    """
+    def __setitem__(self, key, value):
+        pass
 
 ADM_EVALS = Cache(ADM_EVAL_CACHE, 'adm_evals.sobj')
 TOP_XIS = Cache(XI_TOP_CACHE, 'top_xis.sobj')
