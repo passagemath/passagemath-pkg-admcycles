@@ -4,6 +4,8 @@ Cache of computations of top xi evaluations and various evaluation of tautologic
 
 from ast import literal_eval
 
+import sage.misc.persist
+
 from admcycles.diffstrata.adm_eval_cache import ADM_EVAL_CACHE
 from admcycles.diffstrata.xi_cache import XI_TOP_CACHE
 
@@ -11,7 +13,7 @@ class Cache(dict):
     r"""
     Custom cache with functionalities for updating from ``.sobj`` files.
     """
-    def __init__(self, values=None, filename='filename.sobj'):
+    def __init__(self, values=None, filename=None):
         self._filename = filename
         if values is None:
             self._default = {}
@@ -19,6 +21,8 @@ class Cache(dict):
         else:
             self._default = values.copy()
             dict.__init__(self, values)
+        if filename:
+            self.update_from_sobj_file()
 
     def reset_default(self):
         r"""
@@ -42,7 +46,11 @@ class Cache(dict):
         """
         if filename is None:
             filename = self._filename
-        sage.misc.persist.load(filename)
+        try:
+            self.update(sage.misc.persist.load(filename))
+        except IOError:
+            # Warning?
+            pass
 
     def diff(self):
         cache = self.copy()
@@ -57,7 +65,11 @@ class Cache(dict):
         if filename is None:
             filename = self._filename
         cache = self.diff() if only_diff else self.copy()
-        sage.misc.persist.save(cache, filename)
+        try:
+            sage.misc.persist.save(cache, filename)
+        except IOError:
+            # Warning?
+            pass
 
 class FakeCache(Cache):
     r"""
@@ -76,8 +88,11 @@ class FakeCache(Cache):
     def __setitem__(self, key, value):
         pass
 
-ADM_EVALS = Cache(ADM_EVAL_CACHE, 'adm_evals.sobj')
-TOP_XIS = Cache(XI_TOP_CACHE, 'top_xis.sobj')
+FILENAME = 'adm_evals.sobj'
+XI_FILENAME = 'top_xis.sobj'
+
+ADM_EVALS = Cache(ADM_EVAL_CACHE, FILENAME)
+TOP_XIS = Cache(XI_TOP_CACHE, XI_FILENAME)
 
 def list_top_xis(xi_dict=TOP_XIS):
     """
@@ -170,3 +185,57 @@ def unjsonify_dict(json_dict):
     for k, v in json_dict.items():
         restored_dict[literal_eval(k)] = v
     return restored_dict
+
+def import_adm_evals(filename, use_local_file=True):
+    """
+    Import a dictionary of the form adm_key : value into the cache.
+    
+    Args:
+        filename (String): sobj filename
+        use_local_file (bool, optional): after the import, the cache is 
+            synched with FILENAME. Defaults to True.
+    """
+    ADM_EVAL.update_from_sobj_file(filename)
+
+def import_top_xis(filename, use_local_file=True):
+    """
+    Import a dictionary of the form LevelStratum.dict_key : value into the cache.
+    
+    Args:
+        filename (String): sobj filename
+        use_local_file (bool, optional): after the import, the cache is 
+            synched with XI_FILENAME. Defaults to True.
+    """
+    TOP_XIS.update_from_sobj_file(filename)
+
+def load_adm_evals():
+    """
+    The cache dictionary for the admcycles evaluations (via GeneralisedStratum.adm_evaluate)
+
+    If non-existent, the dictionary is attempted to be read from FILENAME.
+
+    The cache dictionary is of the form:
+
+    adm_key -> GeneralisedStratum.adm_evaluate(adm_key)  (a rational number)
+    
+    Returns:
+        dict: cache dictionary
+    """
+    return ADM_EVALS
+
+def load_xis():
+    """
+    The cache dictionary for the top xi powers (evaluated)
+
+    If non-existent, the dictionary is attempted to be read from XI_FILENAME.
+
+    The cache dictionary is of the form:
+
+    L.dict_key -> (L.xi)^L.dim().evaluate()  (a rational number)
+
+    for a LevelStratum L.
+    
+    Returns:
+        dict: cache dictionary
+    """
+    return TOP_XIS
