@@ -196,6 +196,8 @@ def import_adm_evals(filename, use_local_file=True):
             synched with FILENAME. Defaults to True.
     """
     ADM_EVAL.update_from_sobj_file(filename)
+    if filename != FILENAME:
+        ADM_EVAL.save_to_sobj_file()
 
 def import_top_xis(filename, use_local_file=True):
     """
@@ -207,6 +209,8 @@ def import_top_xis(filename, use_local_file=True):
             synched with XI_FILENAME. Defaults to True.
     """
     TOP_XIS.update_from_sobj_file(filename)
+    if filename != XI_FILENAME:
+        TOP_XIS.save_to_sobj_file()
 
 def load_adm_evals():
     """
