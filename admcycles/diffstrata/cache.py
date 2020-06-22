@@ -7,8 +7,6 @@ from ast import literal_eval
 from admcycles.diffstrata.adm_eval_cache import ADM_EVAL_CACHE
 from admcycles.diffstrata.xi_cache import XI_TOP_CACHE
 
-from sage.rings.rational_field import QQ # pylint: disable=import-error
-
 class Cache(dict):
     r"""
     Custom cache with functionalities for updating from ``.sobj`` files.
@@ -163,7 +161,7 @@ def print_adm_evals(adm_dict=ADM_EVALS):
         dpsis = dict(psis)
         print('{:<{width}}'.format(str(sig), width=LEFT) + '| ' +
             '{:<{width}}'.format(str(dpsis), width=MIDDLE-1) + '| ' +
-            '{:<{width}}'.format(str(QQ(value)), width=RIGHT-1))
+            '{:<{width}}'.format(str(value), width=RIGHT-1))
 
 def jsonify_dict(d):
     json_dict = {}
