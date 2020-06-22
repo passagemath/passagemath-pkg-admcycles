@@ -79,8 +79,6 @@ class FakeCache(Cache):
 ADM_EVALS = Cache(ADM_EVAL_CACHE, 'adm_evals.sobj')
 TOP_XIS = Cache(XI_TOP_CACHE, 'top_xis.sobj')
 
-# TODO: this function is broken, see
-# https://gitlab.com/jo314schmitt/admcycles/-/issues/34
 def list_top_xis(xi_dict=TOP_XIS):
     """
     A generator for decyphering LevelStratum.dict_key
@@ -98,8 +96,6 @@ def list_top_xis(xi_dict=TOP_XIS):
         sig_list, rcs = key
         yield (sig_list, rcs, xi_dict[key])
 
-# TODO: this function is broken, see
-# https://gitlab.com/jo314schmitt/admcycles/-/issues/34
 def print_top_xis(xi_dict=TOP_XIS):
     """
     The top xi powers in the cache are printed in human-readable form.
