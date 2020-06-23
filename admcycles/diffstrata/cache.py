@@ -255,25 +255,21 @@ def unjsonify_dict(json_dict):
         restored_dict[literal_eval(k)] = v
     return restored_dict
 
-def import_adm_evals(filename, use_local_file=True):
+def import_adm_evals(filename):
     """
     Import a dictionary of the form adm_key : value into the cache.
 
     Args:
         filename (String): sobj filename
-        use_local_file (bool, optional): after the import, the cache is
-            synched with FILENAME. Defaults to True.
     """
     ADM_EVALS.update_from_sobj_file(filename)
 
-def import_top_xis(filename, use_local_file=True):
+def import_top_xis(filename):
     """
     Import a dictionary of the form LevelStratum.dict_key : value into the cache.
 
     Args:
         filename (String): sobj filename
-        use_local_file (bool, optional): after the import, the cache is
-            synched with TOP_XIS_FILENAME. Defaults to True.
     """
     TOP_XIS.update_from_sobj_file(filename)
 
