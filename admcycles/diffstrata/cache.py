@@ -125,7 +125,7 @@ def list_top_xis(xi_dict=TOP_XIS):
         sig_list, rcs = key
         yield (sig_list, rcs, xi_dict[key])
 
-def print_top_xis(xi_dict=TOP_XIS, **kwds):
+def print_top_xis(xi_dict=TOP_XIS):
     """
     The top xi powers in the cache are printed in human-readable form.
 
@@ -157,8 +157,8 @@ def print_top_xis(xi_dict=TOP_XIS, **kwds):
     RIGHT = 13
     print('{:<{width}}'.format('Stratum', width=LEFT) + '|' +
         '{:<{width}}'.format(' Residue Conditions', width=MIDDLE) + '|' +
-        '{:<{width}}'.format(' xi^dim', width=RIGHT), **kwds)
-    print('-'*(LEFT+MIDDLE+RIGHT), **kwds)
+        '{:<{width}}'.format(' xi^dim', width=RIGHT))
+    print('-'*(LEFT+MIDDLE+RIGHT))
     for sig_list, res_conds, xi in list_top_xis(xi_dict):
         if len(sig_list) == 1:
             sig = sig_list[0]
@@ -173,9 +173,9 @@ def print_top_xis(xi_dict=TOP_XIS, **kwds):
                 rcs = [list(c) for c in res_conds]
         print('{:<{width}}'.format(str(sig), width=LEFT) + '| ' +
             '{:<{width}}'.format(str(rcs), width=MIDDLE-1) + '| ' +
-            '{:<{width}}'.format(str(xi), width=RIGHT-1), **kwds)
+            '{:<{width}}'.format(str(xi), width=RIGHT-1))
 
-def print_adm_evals(adm_dict=ADM_EVALS, **kwds):
+def print_adm_evals(adm_dict=ADM_EVALS):
     """
     The cached evaluations are printed in human-readable form.
 
@@ -213,15 +213,15 @@ def print_adm_evals(adm_dict=ADM_EVALS, **kwds):
     RIGHT = 13
     print('{:<{width}}'.format('Stratum', width=LEFT) + '|' +
         '{:<{width}}'.format(' Psis', width=MIDDLE) + '|' +
-        '{:<{width}}'.format(' eval', width=RIGHT), **kwds)
-    print('-'*(LEFT+MIDDLE+RIGHT), **kwds)
+        '{:<{width}}'.format(' eval', width=RIGHT))
+    print('-'*(LEFT+MIDDLE+RIGHT))
     for key in sorted(adm_dict, key=lambda k: k[1]):  # sort by stratum
         sig, psis = key
         value = adm_dict[key]
         dpsis = dict(psis)
         print('{:<{width}}'.format(str(sig), width=LEFT) + '| ' +
             '{:<{width}}'.format(str(dpsis), width=MIDDLE-1) + '| ' +
-            '{:<{width}}'.format(str(value), width=RIGHT-1), **kwds)
+            '{:<{width}}'.format(str(value), width=RIGHT-1))
 
 def jsonify_dict(d):
     json_dict = {}
