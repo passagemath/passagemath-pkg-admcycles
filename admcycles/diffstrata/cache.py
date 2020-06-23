@@ -4,7 +4,6 @@ Cache of computations of top xi evaluations and various evaluation of tautologic
 
 from ast import literal_eval
 import os, os.path
-from operator import itemgetter
 
 from sage.env import DOT_SAGE
 import sage.misc.persist
@@ -211,7 +210,7 @@ def print_adm_evals(adm_dict=ADM_EVALS):
         '{:<{width}}'.format(' Psis', width=MIDDLE) + '|' +
         '{:<{width}}'.format(' eval', width=RIGHT))
     print('-'*(LEFT+MIDDLE+RIGHT))
-    for key in sorted(adm_dict, key=itemgetter(0, 1)):  # sort by stratum
+    for key in sorted(adm_dict):  # sort by stratum
         sig, psis = key
         value = adm_dict[key]
         dpsis = dict(psis)
