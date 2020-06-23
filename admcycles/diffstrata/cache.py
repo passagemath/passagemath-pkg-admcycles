@@ -4,6 +4,7 @@ Cache of computations of top xi evaluations and various evaluation of tautologic
 
 from ast import literal_eval
 import os, os.path
+from operator import itemgetter
 
 from sage.env import DOT_SAGE
 import sage.misc.persist
@@ -195,15 +196,13 @@ def print_adm_evals(adm_dict=ADM_EVALS):
         Stratum                                 | Psis                                        | eval
         --------------------------------------------------------------------------------------------------
         ...
-        (2, 1, 1, -2, 0, 0, -2)                 | {7: 6}                                      | 3/8
-        (1, 1, 0, 0, 0, 0, -2)                  | {7: 6}                                      | 1/24
-        (2, 1, 1, 0, 0, -2, -2)                 | {7: 6}                                      | 3/8
-        (2, 2, 1, 1, -2, -2, -2, -2)            | {8: 5}                                      | 1
-        (2, 1, 1, -2, 0, 0, -2, -2)             | {8: 5}                                      | 1
-        (1, 1, -2, 0, 0, 0, 0, -2)              | {8: 5}                                      | 1
-        (1, 1, 0, 0, 0, 0, -2, -2)              | {8: 5}                                      | 1
-        (2, 1, 1, -2, -2, 0, 0, -2)             | {8: 5}                                      | 1
-        (2, 1, 1, 0, 0, -2, -2, -2)             | {8: 5}                                      | 1
+        (2,)                                    | {1: 3}                                      | 1/1920
+        (2, 2)                                  | {1: 1, 2: 5}                                | 71/322560
+        (2, 2)                                  | {1: 2, 2: 4}                                | 13/53760
+        (2, 2)                                  | {1: 3, 2: 3}                                | 13/53760
+        (2, 2)                                  | {1: 6}                                      | 43/322560
+        (4,)                                    | {1: 5}                                      | 13/580608
+        (6,)                                    | {1: 7}                                      | 281/199065600
     """
     LEFT = 40
     MIDDLE = 45
@@ -212,7 +211,7 @@ def print_adm_evals(adm_dict=ADM_EVALS):
         '{:<{width}}'.format(' Psis', width=MIDDLE) + '|' +
         '{:<{width}}'.format(' eval', width=RIGHT))
     print('-'*(LEFT+MIDDLE+RIGHT))
-    for key in sorted(adm_dict, key=lambda k: k[1]):  # sort by stratum
+    for key in sorted(adm_dict, key=itemgetter(0, 1)):  # sort by stratum
         sig, psis = key
         value = adm_dict[key]
         dpsis = dict(psis)
