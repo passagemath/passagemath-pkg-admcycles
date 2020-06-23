@@ -13,9 +13,11 @@ from admcycles.diffstrata.xi_cache import XI_TOP_CACHE
 
 class Cache(dict):
     r"""
-    Cache with synchronization in a ``.sobj`` file.
+    Dictionary with synchronization in a ``.sobj`` file.
 
-    TESTS::
+    TESTS:
+
+    The synchronization files stores only diffs::
 
         sage: from admcycles.diffstrata.cache import Cache
         sage: filename = tmp_filename(ext='.sobj')
@@ -24,6 +26,13 @@ class Cache(dict):
         sage: D = Cache(filename=filename)
         sage: D
         {3: 'three'}
+
+    An example without synchronization file::
+
+        sage: C = Cache({2: 'two'})
+        sage: C[3] = 'three'
+        sage: C
+        {2: 'two', 3: 'three'}
     """
     def __init__(self, values=None, filename=None):
         self._filename = filename
@@ -32,13 +41,13 @@ class Cache(dict):
             dict.__init__(self)
         else:
             self._default = values.copy()
-            for key,value in values.items():
-                dict.__setitem__(self, key, value)
-        if self._filename is not None:
-            self.update_from_sobj_file(self._filename)
+            dict.__init__(self, values)
+        self.update_from_sobj_file(self._filename)
 
     def reset_default(self):
         r"""
+        Reset the content of the dictionary to the set of default values.
+
         TESTS::
 
             sage: from admcycles.diffstrata.cache import Cache
@@ -57,12 +66,28 @@ class Cache(dict):
         r"""
         Update the values of this dictionary from a ``.sobj`` file.
 
-        Missing or empty files are ignored.
+        Missing or empty files are ignored. The cache file is synchronized.
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata.cache import Cache
+            sage: filename1 = tmp_filename(ext='.sobj')
+            sage: filename2 = tmp_filename(ext='.sobj')
+            sage: C1 = Cache({2: 'two'}, filename=filename1)
+            sage: C1[3] = 'three'
+            sage: C2 = Cache(filename=filename2)
+            sage: C2
+            {}
+            sage: C2.update_from_sobj_file(filename1)
+            sage: Cache(filename=filename2)
+            {3: 'three'}
         """
         if filename is None:
             filename = self._filename
-        if os.path.isfile(filename) and os.stat(filename).st_size:
+        if filename is not None and os.path.isfile(filename) and os.stat(filename).st_size:
             self.update(sage.misc.persist.load(filename))
+            if filename != self._filename:
+                self.save_to_sobj_file()
 
     def diff(self):
         cache = self.copy()
@@ -102,11 +127,11 @@ class FakeCache(Cache):
     def __setitem__(self, key, value):
         pass
 
-ADM_EVAL_FILENAME = os.path.join(DOT_SAGE, 'adm_evals.sobj')
-XI_FILENAME = os.path.join(DOT_SAGE, 'top_xis.sobj')
+ADM_EVALS_FILENAME = os.path.join(DOT_SAGE, 'adm_evals.sobj')
+TOP_XIS_FILENAME = os.path.join(DOT_SAGE, 'top_xis.sobj')
 
-ADM_EVALS = Cache(ADM_EVAL_CACHE, ADM_EVAL_FILENAME)
-TOP_XIS = Cache(XI_TOP_CACHE, XI_FILENAME)
+ADM_EVALS = Cache(ADM_EVAL_CACHE, ADM_EVALS_FILENAME)
+TOP_XIS = Cache(XI_TOP_CACHE, TOP_XIS_FILENAME)
 
 def list_top_xis(xi_dict=TOP_XIS):
     """
@@ -239,9 +264,7 @@ def import_adm_evals(filename, use_local_file=True):
         use_local_file (bool, optional): after the import, the cache is
             synched with FILENAME. Defaults to True.
     """
-    ADM_EVAL.update_from_sobj_file(filename)
-    if filename != FILENAME:
-        ADM_EVAL.save_to_sobj_file()
+    ADM_EVALS.update_from_sobj_file(filename)
 
 def import_top_xis(filename, use_local_file=True):
     """
@@ -250,17 +273,13 @@ def import_top_xis(filename, use_local_file=True):
     Args:
         filename (String): sobj filename
         use_local_file (bool, optional): after the import, the cache is
-            synched with XI_FILENAME. Defaults to True.
+            synched with TOP_XIS_FILENAME. Defaults to True.
     """
     TOP_XIS.update_from_sobj_file(filename)
-    if filename != XI_FILENAME:
-        TOP_XIS.save_to_sobj_file()
 
 def load_adm_evals():
     """
     The cache dictionary for the admcycles evaluations (via GeneralisedStratum.adm_evaluate)
-
-    If non-existent, the dictionary is attempted to be read from FILENAME.
 
     The cache dictionary is of the form:
 
@@ -274,8 +293,6 @@ def load_adm_evals():
 def load_xis():
     """
     The cache dictionary for the top xi powers (evaluated)
-
-    If non-existent, the dictionary is attempted to be read from XI_FILENAME.
 
     The cache dictionary is of the form:
 
