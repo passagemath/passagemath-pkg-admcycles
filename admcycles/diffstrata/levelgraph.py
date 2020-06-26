@@ -732,7 +732,8 @@ class LevelGraph(SageObject):
         Returns the LevelGraph associated to a subgraph of underlying_graph
         (with the level structure induced by self)
         """
-        return self.extract(G.vertices(),G.edge_labels())
+        vertex_list = [v[0] for v in G.vertices() if v[2] == 'LG']
+        return self.extract(vertex_list,G.edge_labels())
 
     def stratum_from_level(self,l,excluded_poles=None):
         """
