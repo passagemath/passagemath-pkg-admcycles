@@ -165,7 +165,9 @@ def print_top_xis(xi_dict=TOP_XIS):
     EXAMPLES::
 
         sage: from admcycles.diffstrata import print_top_xis
-        sage: print_top_xis()
+        sage: from admcycles.diffstrata.cache import TOP_XIS
+        sage: TOP_XIS.reset_default()       
+        sage: print_top_xis()  # doctest:+ELLIPSIS
         Stratum                                 | Residue Conditions                          | xi^dim
         --------------------------------------------------------------------------------------------------
         (-8, -2, 8)                             | [(0, 0), (0, 1)]                            | 1
