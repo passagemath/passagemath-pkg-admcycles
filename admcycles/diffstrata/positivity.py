@@ -1,4 +1,5 @@
 from collections import defaultdict
+from itertools import product
 
 from sage.combinat.integer_vector_weighted import WeightedIntegerVectors  # pylint: disable=import-error
 
@@ -128,6 +129,31 @@ def independent_residues(B):
         Mw = M.stack(B.matrix_from_res_conditions([poles_w]))
         if Mv.right_kernel() or Mw.right_kernel():
             return (v, w)  # which poles??
+
+def test_gen_0_meromorphic(bound=5):
+    def _M(i):
+        return abs(a[i]) if a[i] >= 0 else abs(a[i]) - 1 
+    for a in product(range(-bound + 1, bound), repeat=4):
+        a = list(a)
+        a.append(-sum(a)-2)
+        # reorder a:
+        # make sure zeros are before poles:
+        a = list(sorted(a))
+        a = list(reversed(sorted(a, key=lambda x: abs(x))))
+        print(a)
+        poles = len([x for x in a if x < 0])
+        zeros = 4 - poles
+        if poles == 1:
+            rhs = _M(0)**2
+        elif zeros == 1:
+            rhs = _M(0) * (_M(0) - 1)
+        else:
+            rhs = _M(0) * (_M(1) + _M(2))
+        lhs = Stratum(tuple(a)).top_xi_at_level(((), 0), 0)
+        if lhs != rhs:
+            print(lhs, rhs)
+        else:
+            print('OK!')
 
 
 
