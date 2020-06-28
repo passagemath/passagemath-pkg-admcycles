@@ -1710,7 +1710,7 @@ def setparts_recur(symlist, progress):
     if not symlist:
         return [progress]
     l = []
-    for i in Combinations(symlist[1:]).list():
+    for i in Combinations(symlist[1:]):
         j = [symlist[0]]+i
         if progress and j < progress[-1]:
             continue
@@ -1735,10 +1735,6 @@ def setparts_with_auts(symlist):
             b *= aut(j)
         ll.append([i, a/b])
     return ll
-
-
-def setparts(symlist):
-    return setparts_recur(symlist, [])
 
 
 def multi2(g, sigma):
