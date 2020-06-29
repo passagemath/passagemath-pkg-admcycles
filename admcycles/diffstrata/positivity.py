@@ -2,7 +2,10 @@ from collections import defaultdict
 from itertools import product
 from copy import deepcopy
 
+import sys
+
 from sage.combinat.integer_vector_weighted import WeightedIntegerVectors  # pylint: disable=import-error
+from sage.geometry.polyhedron.constructor import Polyhedron  # pylint: disable=import-error
 
 from admcycles.diffstrata.levelstratum import Stratum, GeneralisedStratum, EmbeddedLevelGraph
 from admcycles.diffstrata.levelgraph import LevelGraph
@@ -157,6 +160,51 @@ def find_f_curves(B):
                 interesting.append((ep, c.psi_list, c.G))
                 print('%r is interesting: %r on %r' % interesting[-1])
     return interesting
+
+def f_matrix(B):
+    """
+    The intersection matrix with rows f-curves and cols BICs.
+
+    Args:
+        B (GeneralisedStratum): Stratum we are in
+
+    Returns:
+        list: matrix as list of lists
+    """
+    f_curves = find_f_curves(B)
+    ROWS = len(f_curves)
+    COLS = len(B.bics)
+    M = [[0 for _ in range(COLS)] for _ in range(ROWS)]
+    print("Calculating entries ...", end=' ')
+    sys.stdout.flush()
+    for r in range(ROWS):
+        for c in range(COLS):
+            ep, psi, G = f_curves[r]
+            FC = B.additive_generator(ep, psi)
+            D = B.taut_from_graph((c,))
+            print('(%r, %r)' % (r, c), end=' ')
+            sys.stdout.flush()
+            M[r][c] = (FC*D).evaluate()
+    print()
+    return M
+
+def f_cone(B):
+    """
+    The f-cone of B, i.e. the cone of coefficients such that
+    all BICs intersect all f-curves positively.
+
+    Args:
+        B (GeneralisedStratum): Stratum we are in
+
+    Returns:
+        Sage Polyhedron: solution of the system of inequalities
+            determined by f_matrix
+    """
+    M = f_matrix(B)
+    # add 0's:
+    # sage inequalities are in the format [b, a_1,...,a_n] (-> a_1 x_1 + ... + a_n x_n >= b)
+    newM = [[0] + row for row in M]
+    return Polyhedron(newM)
 
 class FCurveChecker:
     """
