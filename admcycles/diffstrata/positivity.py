@@ -132,7 +132,6 @@ def independent_residues(B):
         if Mv.right_kernel() or Mw.right_kernel():
             return (v, w)  # which poles??
 
-# todo: split stratum: check for bics with no edges (and its counterpart!!!)
 def split_stratum(B):
     """
     Check if a stratum splits, i.e. if a subset of vertices can be scaled
