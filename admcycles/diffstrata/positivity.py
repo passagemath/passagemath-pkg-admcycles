@@ -162,8 +162,9 @@ def split_stratum(B):
         LevelStratum(sig_list=[Signature((0,))],res_cond=[],leg_dict={2: (0, 0)}))
         sage: split_stratum(GeneralisedStratum([Signature((2,))]))
         sage: split_stratum(GeneralisedStratum([Signature((4,-2,-2,-2)),Signature((4,-2,-2,-2))], res_cond=[[(0,2),(1,2)]]))
-        (LevelStratum(sig_list=[Signature((4, -2, -2, -2))],res_cond=[[(0, 2)]],leg_dict={1: (0, 0), 2: (0, 1), 3: (0, 2), 4: (0, 3)}),
-        LevelStratum(sig_list=[Signature((4, -2, -2, -2))],res_cond=[],leg_dict={5: (0, 0), 6: (0, 1), 7: (0, 2), 8: (0, 3)}))
+        (LevelStratum(sig_list=[Signature((4, -2, -2, -2))],res_cond=[[(0, 2)]],leg_dict={...}),
+        LevelStratum(sig_list=[Signature((4, -2, -2, -2))],res_cond=[],leg_dict={...}))
+        sage: split_stratum(GeneralisedStratum([Signature((2, -2, -2)), Signature((1, 1, -2, -2))],[[(0, 2), (1, 2)], [(0, 1), (1, 3)]]))
     """
     bics_no_edges = [b for b in B.bics if not b.LG.edges]
     if not bics_no_edges:
@@ -175,7 +176,7 @@ def split_stratum(B):
         bot_vertices = b.LG.verticesonlevel(internal_bot)
         assert len(top_vertices) + len(bot_vertices) == len(b.LG.genera)
         # build graph levels exchanged:
-        new_levels = [internal_top if v in top_vertices else internal_bot 
+        new_levels = [internal_bot if v in top_vertices else internal_top 
                         for v in range(len(b.LG.genera))]
         new_vertices = deepcopy(b.LG.genera)
         new_legs = deepcopy(b.LG.legs)
