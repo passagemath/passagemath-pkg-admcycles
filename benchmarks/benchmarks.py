@@ -1,6 +1,7 @@
 from sage.all import cached_function, PermutationGroup, Partitions, prod
 from admcycles import psiclass, lambdaclass, list_strata
 from admcycles.diffstrata import Stratum
+import admcycles.diffstrata.cache
 
 # ASV forks before running a benchmark so all caches are empty when a benchmark
 # function is first run. However, asv does not fork between repetitions of a
@@ -69,12 +70,30 @@ class StrataEulerCharacteristic(Benchmark):
     def time_ec(self, sig):
         X = Stratum(sig)
         X.euler_characteristic()
-    
-    time_ec.params = [NoProduct('Signature'), (2,), (1, 1), (50, -52, 2)]
+
+    time_ec.params = [NoProduct('Signature'), (3, 1), (2, -3, 3), (50, -52, 2)]
+
+class StrataEulerCharacteristicNoCache(Benchmark):
+    def time_ec(self, sig):
+        admcycles.diffstrata.cache.ADM_EVALS = admcycles.diffstrata.cache.FakeCache()
+        admcycles.diffstrata.cache.TOP_XIS = admcycles.diffstrata.cache.FakeCache()
+        X = Stratum(sig)
+        X.euler_characteristic()
+
+    time_ec.params = [NoProduct('Signature'), (3, 1), (2, -3, 3), (50, -52, 2)]
 
 class StrataTopXiPowers(Benchmark):
     def time_top_xi_powers(self, sig):
         X = Stratum(sig)
         X.top_xi_at_level(((), 0), 0)
-    
-    time_top_xi_powers.params = [NoProduct('Signature'), (2,), (1, -3, 4), (80, -82, 1, 1)]
+
+    time_top_xi_powers.params = [NoProduct('Signature'), (8,), (1, -3, 4), (2, -3, 3), (80, -82, 1, 1)]
+
+class StrataTopXiPowersNoCache(Benchmark):
+    def time_top_xi_powers(self, sig):
+        admcycles.diffstrata.cache.ADM_EVALS = admcycles.diffstrata.cache.FakeCache()
+        admcycles.diffstrata.cache.TOP_XIS = admcycles.diffstrata.cache.FakeCache()
+        X = Stratum(sig)
+        X.top_xi_at_level(((), 0), 0)
+
+    time_top_xi_powers.params = [NoProduct('Signature'), (8,), (1, -3, 4), (2, -3, 3), (80, -82, 1, 1)]
