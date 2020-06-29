@@ -1,9 +1,11 @@
 from collections import defaultdict
 from itertools import product
+from copy import deepcopy
 
 from sage.combinat.integer_vector_weighted import WeightedIntegerVectors  # pylint: disable=import-error
 
-from admcycles.diffstrata.levelstratum import Stratum, GeneralisedStratum
+from admcycles.diffstrata.levelstratum import Stratum, GeneralisedStratum, EmbeddedLevelGraph
+from admcycles.diffstrata.levelgraph import LevelGraph
 
 def grc_prduct(B):
     """
@@ -130,6 +132,64 @@ def independent_residues(B):
         if Mv.right_kernel() or Mw.right_kernel():
             return (v, w)  # which poles??
 
+# todo: split stratum: check for bics with no edges (and its counterpart!!!)
+def split_stratum(B):
+    """
+    Check if a stratum splits, i.e. if a subset of vertices can be scaled
+    independently.
+
+    We do this by checking if BICs B, B' exist with:
+        * no edges
+        * the top vertices of B are the bottom vertices of B'
+        * the bottom vertices of B' are the top vertices of B.
+
+    Explicitly, we loop through all BICs with no edges, constructing for
+    each one the BIC with the levels interchanged (as an EmbeddedLevelGraph)
+    and check its legality.
+
+    Args:
+        B (GeneralisedStratum): The stratum whose splitting we are checking.
+
+    Returns:
+        tuple: tuple of strata (B.top, B.bot) describing the splitting or
+            None if no splitting exists.
+    
+    EXAMPLES:
+
+        sage: from admcycles.diffstrata import *
+        sage: from admcycles.diffstrata.positivity import split_stratum
+        sage: split_stratum(GeneralisedStratum([Signature((0,)),Signature((0,))]))
+        (LevelStratum(sig_list=[Signature((0,))],res_cond=[],leg_dict={1: (0, 0)}),
+        LevelStratum(sig_list=[Signature((0,))],res_cond=[],leg_dict={2: (0, 0)}))
+        sage: split_stratum(GeneralisedStratum([Signature((2,))]))
+        sage: split_stratum(GeneralisedStratum([Signature((4,-2,-2,-2)),Signature((4,-2,-2,-2))], res_cond=[[(0,2),(1,2)]]))
+        (LevelStratum(sig_list=[Signature((4, -2, -2, -2))],res_cond=[[(0, 2)]],leg_dict={1: (0, 0), 2: (0, 1), 3: (0, 2), 4: (0, 3)}),
+        LevelStratum(sig_list=[Signature((4, -2, -2, -2))],res_cond=[],leg_dict={5: (0, 0), 6: (0, 1), 7: (0, 2), 8: (0, 3)}))
+    """
+    bics_no_edges = [b for b in B.bics if not b.LG.edges]
+    if not bics_no_edges:
+        return None
+    for b in bics_no_edges:
+        internal_top = b.LG.internal_level_number(0)
+        internal_bot = b.LG.internal_level_number(1)
+        top_vertices = b.LG.verticesonlevel(internal_top)
+        bot_vertices = b.LG.verticesonlevel(internal_bot)
+        assert len(top_vertices) + len(bot_vertices) == len(b.LG.genera)
+        # build graph levels exchanged:
+        new_levels = [internal_top if v in top_vertices else internal_bot 
+                        for v in range(len(b.LG.genera))]
+        new_vertices = deepcopy(b.LG.genera)
+        new_legs = deepcopy(b.LG.legs)
+        new_edges = []
+        new_poleorders = deepcopy(b.LG.poleorders)
+        new_LG = LevelGraph(new_vertices,new_legs,new_edges,new_poleorders,new_levels)
+        new_ELG = EmbeddedLevelGraph(B, new_LG, deepcopy(b.dmp), deepcopy(b.dlevels))
+        # check if new graph is legal:
+        if new_ELG.is_legal():
+            return (b.top, b.bot)
+    # no splitting found
+    return None
+
 def test_gen_0_meromorphic(bound=5):
     def _M(i):
         return abs(a[i]) if a[i] >= 0 else abs(a[i]) - 1 
@@ -140,9 +200,10 @@ def test_gen_0_meromorphic(bound=5):
         # make sure zeros are before poles:
         a = list(sorted(a))
         a = list(reversed(sorted(a, key=lambda x: abs(x))))
-        print(a)
+        # print(a)
         poles = len([x for x in a if x < 0])
-        zeros = 4 - poles
+        zeros = 5 - poles
+        # print(a, _M(0), _M(1), _M(2))
         if poles == 1:
             rhs = _M(0)**2
         elif zeros == 1:
@@ -151,9 +212,7 @@ def test_gen_0_meromorphic(bound=5):
             rhs = _M(0) * (_M(1) + _M(2))
         lhs = Stratum(tuple(a)).top_xi_at_level(((), 0), 0)
         if lhs != rhs:
-            print(lhs, rhs)
-        else:
-            print('OK!')
+            print(a, lhs, rhs)
 
 
 
