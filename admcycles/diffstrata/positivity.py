@@ -132,6 +132,131 @@ def independent_residues(B):
         if Mv.right_kernel() or Mw.right_kernel():
             return (v, w)  # which poles??
 
+def find_f_curves(B):
+    """
+    Search for potential f-curves in B.
+
+    We start with lowest dimension graphs and check if we can
+    add psi classes to obtain an f-curve.
+
+    Args:
+        B (GeneralisedStratum): Stratum we are searching
+
+    Returns:
+        list: list of tuples (ep, psi, G) where
+            * ep is an enhanced profile in B
+            * psi is a psi_list on ep
+            * G is the ELG corresponding to ep
+    """
+    print('Searching Stratum %r of dimension %r' % (B, B.dim()))
+    interesting = []
+    for profiles in reversed(B.lookup_list):
+        for ep in B.enhanced_profiles_of_length(len(profiles[0])):
+            c = FCurveChecker(B, ep)
+            if c.is_interesting:
+                interesting.append((ep, c.psi_list, c.G))
+                print('%r is interesting: %r on %r' % interesting[-1])
+    return interesting
+
+class FCurveChecker:
+    """
+    Class to check if a graph can give an F-curve (by appropriate
+    distribution of psi monomials).
+    """
+    def __init__(self, B, enh_profile):
+        """
+        Check if enh_profile can give an F-curve.
+
+        The result is stored in self.is_interesting.
+
+        If a degeneration gives one, is_interesting is False.
+
+        Args:
+            B (GeneralisedStratum): Enveloping stratum
+            enh_profile (tuple): enhanced profile in B.
+        """
+        self.B = B  # Stratum
+        self.enh_profile = enh_profile
+        self.G = B.lookup_graph(*enh_profile)
+        self.is_interesting = None
+        self.psi_list = {}
+        self.is_f_contractable()
+
+    def is_f_contractable(self):
+        """
+        We go through the levels of self.G determining the
+        maximum-degree psi-monomial on each level.
+
+        If we determine that the graph is not interesting,
+        we stop.
+        """
+        for l in range(self.G.number_of_levels):
+            L = self.G.level(l)
+            psis = self.split_psis_on_level(L)
+            if self.is_interesting is False:
+                return
+            self.psi_list.update(self.convert_psis(psis, L))
+        if self.is_interesting is None:
+            self.is_interesting = False
+
+    def split_psis_on_level(self, L):
+        """
+        Distribute the maximum psi powers onto L.
+
+        In the process we anser is_interesting for this level.
+
+        More precisely:
+            * is_interesting is True if the level splits.
+            * is_interesting is False if the level 'triple splits'
+                or splitting occured on a higher level (it already
+                was True), as a degeneration of this graph should
+                already have been found.
+            * is_interesting is untouched if the level does not split.
+
+        Args:
+            L (LevelStratum): level of self.G
+
+        Returns:
+            dict: maximal psi dict on L, None if splitting already
+                occured on higher level.
+        """
+        splitting = split_stratum(L)
+        if splitting is None:
+            return max_psi_stratum(L)
+        b, top, bot = splitting
+        if self.is_interesting is True:
+            # splitting on higher level: graph must have been seen before!
+            self.is_interesting = False
+            return
+        if split_stratum(top) or split_stratum(bot):
+            # at least triple split: graph must have been seen before!
+            self.is_interesting = False
+            return
+        self.is_interesting = True
+        top_psis = max_psi_stratum(top)
+        psis = self.convert_psis(top_psis, top)
+        bot_psis = max_psi_stratum(bot)
+        psis.update(self.convert_psis(bot_psis, bot))
+        # now psis is a dictionary of legs the edge-less bic in L
+        # to be safe, we make sure the numbering of legs has not
+        # changed with regard to smooth_LG:
+        return {L.smooth_LG.dmp_inv[b.dmp[leg]] : exp
+                for leg, exp in psis.items()}
+
+    def convert_psis(self, psis, L):
+        """
+        Convert the psi dict on level L of some graph G into a psi dict on G.
+
+        Args:
+            psis (dict): dict L.smooth_LG legs -> exponents
+            L (LevelStratum): Level of Graph G
+
+        Returns:
+            dict: dict legs of G -> exponents
+        """
+        return {L.inv_leg_dict[L.smooth_LG.dmp[leg]] : exp 
+                for leg, exp in psis.items()}
+
 def split_stratum(B):
     """
     Check if a stratum splits, i.e. if a subset of vertices can be scaled
@@ -150,7 +275,7 @@ def split_stratum(B):
         B (GeneralisedStratum): The stratum whose splitting we are checking.
 
     Returns:
-        tuple: tuple of strata (B.top, B.bot) describing the splitting or
+        tuple: tuple the BIC and strata (B, B.top, B.bot) describing the splitting or
             None if no splitting exists.
     
     EXAMPLES:
@@ -158,11 +283,13 @@ def split_stratum(B):
         sage: from admcycles.diffstrata import *
         sage: from admcycles.diffstrata.positivity import split_stratum
         sage: split_stratum(GeneralisedStratum([Signature((0,)),Signature((0,))]))
-        (LevelStratum(sig_list=[Signature((0,))],res_cond=[],leg_dict={1: (0, 0)}),
+        (EmbeddedLevelGraph(LG=LevelGraph([1, 1],[[1], [2]],[],{...},[0, -1],True),dmp={...},dlevels={...}),
+        LevelStratum(sig_list=[Signature((0,))],res_cond=[],leg_dict={1: (0, 0)}),
         LevelStratum(sig_list=[Signature((0,))],res_cond=[],leg_dict={2: (0, 0)}))
         sage: split_stratum(GeneralisedStratum([Signature((2,))]))
         sage: split_stratum(GeneralisedStratum([Signature((4,-2,-2,-2)),Signature((4,-2,-2,-2))], res_cond=[[(0,2),(1,2)]]))
-        (LevelStratum(sig_list=[Signature((4, -2, -2, -2))],res_cond=[[(0, 2)]],leg_dict={...}),
+        (EmbeddedLevelGraph(LG=LevelGraph([0, 0],[[1, 2, 3, 4], [5, 6, 7, 8]],[],{...},[0, -1],True),dmp={...},dlevels={...}),
+        LevelStratum(sig_list=[Signature((4, -2, -2, -2))],res_cond=[[(0, 2)]],leg_dict={...}),
         LevelStratum(sig_list=[Signature((4, -2, -2, -2))],res_cond=[],leg_dict={...}))
         sage: split_stratum(GeneralisedStratum([Signature((2, -2, -2)), Signature((1, 1, -2, -2))],[[(0, 2), (1, 2)], [(0, 1), (1, 3)]]))
     """
@@ -186,7 +313,7 @@ def split_stratum(B):
         new_ELG = EmbeddedLevelGraph(B, new_LG, deepcopy(b.dmp), deepcopy(b.dlevels))
         # check if new graph is legal:
         if new_ELG.is_legal():
-            return (b.top, b.bot)
+            return (b, b.top, b.bot)
     # no splitting found
     return None
 
