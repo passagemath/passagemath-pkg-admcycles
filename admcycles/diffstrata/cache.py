@@ -218,6 +218,8 @@ def print_adm_evals(adm_dict=ADM_EVALS):
     EXAMPLES::
 
         sage: from admcycles.diffstrata import print_adm_evals
+        sage: from admcycles.diffstrata.cache import ADM_EVALS
+        sage: ADM_EVALS.reset_default()
         sage: print_adm_evals()
         Stratum                                 | Psis                                        | eval
         --------------------------------------------------------------------------------------------------
