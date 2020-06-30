@@ -349,26 +349,37 @@ class FSuite:
             else:
                 raise RuntimeError('Curve %r has no 1-dim level!' % AG)
             val = values[j]
-            if i == k:
+            if i == k or i == 0:
                 if val > 0:
                     print('Good: ', end='')
                 else:
                     print('Bad: ', end='')
                     bad_count += 1
-            elif i != 0:
+            else:  # i != 0:
                 if val == 0:
-                    print('Good: ', end='')
-                else:
-                    print('Bad: ', end='')
-                    bad_count += 1
-            else:
-                if val > 0:
                     print('Good: ', end='')
                 else:
                     print('Bad: ', end='')
                     bad_count += 1
             print('Curve %r with %r level-crossings: level %r is 1-dim, evaluates to %r' % (j, k, i, val))
         print('%r bad cases' % bad_count)
+    
+    def shared_bics(self):
+        values = self.matM * self.l_vec
+        zero_curves = [i for i, v in enumerate(values) if v == 0]
+        for i in zero_curves:
+            ag = self.f_curves_AG[i]
+            prod = ag * self.B.calL()
+            for c, a in prod.psi_list:
+                bic_diff = set(ag.enh_profile[0]) - set(a.enh_profile[0])
+                if not bic_diff:
+                    continue
+                bic = d.pop()
+                for ep, psi, G in self.f_curves:
+                    if bic in ep[0]:
+                        print('BIC %r appears in product of %r and calL but also in profile of curve %r' % (bic, ag, (ep, psi)))
+
+                
 
 def split_stratum(B):
     """
