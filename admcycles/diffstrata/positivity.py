@@ -166,7 +166,7 @@ def find_f_curves(B):
                 print('%r is interesting: %r on %r' % interesting[-1])
     return interesting
 
-def f_matrix(B):
+def f_matrix(B, f_curves=None):
     """
     The intersection matrix with rows f-curves and cols BICs.
 
@@ -176,7 +176,8 @@ def f_matrix(B):
     Returns:
         list: matrix as list of lists
     """
-    f_curves = find_f_curves(B)
+    if f_curves is None:
+        f_curves = find_f_curves(B)
     ROWS = len(f_curves)
     COLS = len(B.bics)
     M = [[0 for _ in range(COLS)] for _ in range(ROWS)]
@@ -316,9 +317,22 @@ class FSuite:
         self.B = Stratum(sig)
         self.l_vec = free_module_element([b.ell for b in self.B.bics])
         self.one_vec = free_module_element([1 for b in self.B.bics])
-        self.M = f_matrix(self.B)
+        self.f_curves = find_f_curves(self.B)
+        self.M = f_matrix(self.B, self.f_curves)
+        if not self.M:
+            print("No curves found!")
         self.P = f_cone(self.B, self.M)
         self.matM = Matrix(self.M)
+        self.ray_sum = sum(free_module_element(r) for r in self.P.rays_list())
+    
+    def print_zero_curves(self):
+        zero_curves = []
+        for i, val in enumerate(self.matM * self.l_vec):
+            if val == 0:
+                print('Curve from %r gives 0' % (self.f_curves[i][0],))
+                zero_curves.append(self.f_curves[i])
+        return zero_curves
+
 
 
 def split_stratum(B):
