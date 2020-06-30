@@ -71,29 +71,23 @@ class StrataEulerCharacteristic(Benchmark):
         X = Stratum(sig)
         X.euler_characteristic()
 
-    time_ec.params = [NoProduct('Signature'), (3, 1), (2, -3, 3), (50, -52, 2)]
-
-class StrataEulerCharacteristicNoCache(Benchmark):
-    def time_ec(self, sig):
+    def time_ec_no_cache(self, sig):
         admcycles.diffstrata.cache.ADM_EVALS = admcycles.diffstrata.cache.FakeCache()
         admcycles.diffstrata.cache.TOP_XIS = admcycles.diffstrata.cache.FakeCache()
         X = Stratum(sig)
         X.euler_characteristic()
 
-    time_ec.params = [NoProduct('Signature'), (3, 1), (2, -3, 3), (50, -52, 2)]
+    time_ec.params = time_ec_no_cache.params = [NoProduct('Signature'), (3, 1), (2, -3, 3), (50, -52, 2)]
 
 class StrataTopXiPowers(Benchmark):
     def time_top_xi_powers(self, sig):
         X = Stratum(sig)
         X.top_xi_at_level(((), 0), 0)
 
-    time_top_xi_powers.params = [NoProduct('Signature'), (8,), (1, -3, 4), (2, -3, 3), (80, -82, 1, 1)]
-
-class StrataTopXiPowersNoCache(Benchmark):
-    def time_top_xi_powers(self, sig):
+    def time_top_xi_powers_no_cache(self, sig):
         admcycles.diffstrata.cache.ADM_EVALS = admcycles.diffstrata.cache.FakeCache()
         admcycles.diffstrata.cache.TOP_XIS = admcycles.diffstrata.cache.FakeCache()
         X = Stratum(sig)
         X.top_xi_at_level(((), 0), 0)
 
-    time_top_xi_powers.params = [NoProduct('Signature'), (8,), (1, -3, 4), (2, -3, 3), (80, -82, 1, 1)]
+    time_top_xi_powers.params = time_top_xi_powers_no_cache.params = [NoProduct('Signature'), (8,), (1, -3, 4), (2, -3, 3), (80, -82, 1, 1)]
