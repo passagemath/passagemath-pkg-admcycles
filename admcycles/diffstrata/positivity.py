@@ -339,6 +339,7 @@ class FSuite:
 
     def L_intersections(self):
         values = self.matM * self.l_vec
+        bad_count = 0
         for j, AG in enumerate(self.f_curves_AG):
             k = len(AG.enh_profile[0])  # level crossings = length of profile
             # find one-dimensional level
@@ -353,14 +354,21 @@ class FSuite:
                     print('Good: ', end='')
                 else:
                     print('Bad: ', end='')
+                    bad_count += 1
             elif i != 0:
                 if val == 0:
                     print('Good: ', end='')
                 else:
                     print('Bad: ', end='')
+                    bad_count += 1
             else:
-                print('?: ', end='')
+                if val > 0:
+                    print('Good: ', end='')
+                else:
+                    print('Bad: ', end='')
+                    bad_count += 1
             print('Curve %r with %r level-crossings: level %r is 1-dim, evaluates to %r' % (j, k, i, val))
+        print('%r bad cases' % bad_count)
 
 def split_stratum(B):
     """
