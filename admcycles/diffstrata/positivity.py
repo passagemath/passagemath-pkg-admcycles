@@ -236,6 +236,8 @@ class FCurveChecker:
         self.is_interesting = None
         self.psi_list = {}
         self.is_f_contractable()
+        # clean psis:
+        self.psi_list = {k : v for k, v in self.psi_list.items() if v != 0}
 
     def is_f_contractable(self):
         """
@@ -318,6 +320,8 @@ class FSuite:
         self.l_vec = free_module_element([b.ell for b in self.B.bics])
         self.one_vec = free_module_element([1 for b in self.B.bics])
         self.f_curves = find_f_curves(self.B)
+        self.f_curves_AG = [self.B.additive_generator(*self.f_curves[i][:2]) 
+                                for i in range(len(self.f_curves))]
         self.M = f_matrix(self.B, self.f_curves)
         if not self.M:
             print("No curves found!")
@@ -333,7 +337,30 @@ class FSuite:
                 zero_curves.append(self.f_curves[i])
         return zero_curves
 
-
+    def L_intersections(self):
+        values = self.matM * self.l_vec
+        for j, AG in enumerate(self.f_curves_AG):
+            k = len(AG.enh_profile[0])  # level crossings = length of profile
+            # find one-dimensional level
+            for i in range(k + 1):
+                if AG.level_dim(i) - AG.degree_on_level(i) == 1:
+                    break
+            else:
+                raise RuntimeError('Curve %r has no 1-dim level!' % AG)
+            val = values[j]
+            if i == k:
+                if val > 0:
+                    print('Good: ', end='')
+                else:
+                    print('Bad: ', end='')
+            elif i != 0:
+                if val == 0:
+                    print('Good: ', end='')
+                else:
+                    print('Bad: ', end='')
+            else:
+                print('?: ', end='')
+            print('Curve %r with %r level-crossings: level %r is 1-dim, evaluates to %r' % (j, k, i, val))
 
 def split_stratum(B):
     """
