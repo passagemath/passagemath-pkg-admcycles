@@ -207,7 +207,7 @@ def f_cone(B):
     # add 0's:
     # sage inequalities are in the format [b, a_1,...,a_n] (-> a_1 x_1 + ... + a_n x_n >= b)
     newM = [[0] + row for row in M]
-    return Polyhedron(newM)
+    return Polyhedron(ieqs=newM)
 
 class FCurveChecker:
     """
