@@ -9,6 +9,8 @@ import sys
 
 from sage.combinat.integer_vector_weighted import WeightedIntegerVectors  # pylint: disable=import-error
 from sage.geometry.polyhedron.constructor import Polyhedron  # pylint: disable=import-error
+from sage.matrix.constructor import Matrix  # pylint: disable=import-error
+from sage.modules.free_module_element import free_module_element  # pylint: disable=import-error
 
 from admcycles.diffstrata.levelstratum import Stratum, GeneralisedStratum, EmbeddedLevelGraph
 from admcycles.diffstrata.levelgraph import LevelGraph
@@ -191,7 +193,7 @@ def f_matrix(B):
     print()
     return M
 
-def f_cone(B):
+def f_cone(B, M=None):
     """
     The f-cone of B, i.e. the cone of coefficients such that
     all BICs intersect all f-curves positively.
@@ -203,7 +205,8 @@ def f_cone(B):
         Sage Polyhedron: solution of the system of inequalities
             determined by f_matrix
     """
-    M = f_matrix(B)
+    if M is None:
+        M = f_matrix(B)
     # add 0's:
     # sage inequalities are in the format [b, a_1,...,a_n] (-> a_1 x_1 + ... + a_n x_n >= b)
     newM = [[0] + row for row in M]
@@ -307,6 +310,16 @@ class FCurveChecker:
         """
         return {L.inv_leg_dict[L.smooth_LG.dmp[leg]] : exp 
                 for leg, exp in psis.items()}
+
+class FSuite:
+    def __init__(self, sig):
+        self.B = Stratum(sig)
+        self.l_vec = free_module_element([b.ell for b in self.B.bics])
+        self.one_vec = free_module_element([1 for b in self.B.bics])
+        self.M = f_matrix(self.B)
+        self.P = f_cone(self.B, self.M)
+        self.matM = Matrix(self.M)
+
 
 def split_stratum(B):
     """
