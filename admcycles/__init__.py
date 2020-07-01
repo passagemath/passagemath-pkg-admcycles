@@ -20,3 +20,4 @@ from .double_ramification_cycle import (Hain_divisor, DR_cycle, DR_cycle_old, DR
 from .graph_sum import graph_sum
 
 from .stratarecursion import Strataclass
+from .witten import Wittenrspin
