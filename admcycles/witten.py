@@ -82,7 +82,7 @@ def rspin_coeff_setup(num,g,r,n=0,dvector=(),moduli_type=MODULI_ST):
       given_weights[ilist[0] - 1] += dvector[G.M[0,j][0] - 1] - exp1
   return edge_list,exp_list,given_weights,scalar_factor
 
-def rspin_coeff(num,g,r,n=0,dvector=(),step=1,m0given=-1,deggiven=-1,moduli_type=MODULI_ST):
+def rspin_coeff(num,g,r,n=0,dvector=(),r_coeff=None,step=1,m0given=-1,deggiven=-1,moduli_type=MODULI_ST):
   markings = tuple(range(1,n+1))
   G = single_stratum(num,g,r,markings,moduli_type)
   nr = G.M.nrows()
@@ -97,7 +97,10 @@ def rspin_coeff(num,g,r,n=0,dvector=(),step=1,m0given=-1,deggiven=-1,moduli_type
     deg = 2*sum(exp_list) + 2*len(edge_list)
   else:
     deg = deggiven
-  mrange = list(range(m0 + step, m0 + step*deg + step + 1, step))
+  if r_coeff is None:
+    mrange = list(range(m0 + step, m0 + step*deg + step + 1, step))
+  else:
+    mrange = [r_coeff+1]  # just evaluate at a single value m = r_coeff  
   mvalues = []
   for m in mrange:
     given_weights_m = [ZZ(i.subs(X=m)) for i in given_weights]
@@ -113,16 +116,21 @@ def rspin_coeff(num,g,r,n=0,dvector=(),step=1,m0given=-1,deggiven=-1,moduli_type
       for i in range(len(edge_list)):
         term *= rspin_edge_factor(weight_data[i], m, exp_list[2*i], exp_list[2*i+1])
       total += term
-    # print((total, (m-1), (-h0), total*ZZ(m-1)**(-h0)))
-    mvalues.append(total*ZZ(m-1)**(-h0))
+    if r_coeff is None:
+      mvalues.append(total*ZZ(m-1)**(-h0))
+    else:
+      print(m-1)
+      mvalues.append(total*ZZ(m-1)**(-r-h0)) # undo the rescaling by r**degree
   mpoly = interpolate(mrange, mvalues)
+  if r_coeff is not None:
+    mpoly = QQ(mpoly)
   return ZZ(-1)**(r-g)*(mpoly*scalar_factor).simplify_rational()
 
-def rspin_compute(g,r,n=0,dvector=(),step=1,m0=-1,deg=-1,moduli_type=MODULI_ST):
+def rspin_compute(g,r,n=0,dvector=(),r_coeff=None,step=1,m0=-1,deg=-1,moduli_type=MODULI_ST):
   answer = []
   markings = tuple(range(1,n+1))
   for i in range(num_strata(g,r,markings,moduli_type)):
-    answer.append(rspin_coeff(i,g,r,n,dvector,step,m0,deg,moduli_type))
+    answer.append(rspin_coeff(i,g,r,n,dvector,r_coeff,step,m0,deg,moduli_type))
   return vector(answer)
 
 def rspin_degree_test(g,r,n=0,dvector=(),step=1,m0=-1,deg=-1,moduli_type=MODULI_ST):
@@ -139,7 +147,7 @@ def rspin_constant(g,r,n=0,dvector=(),step=1,m0=-1,deg=-1,moduli_type=MODULI_ST)
     answer.append(rspin_coeff(i,g,r,n,dvector,step,m0,deg,moduli_type).subs(X=0))
   return vector(answer)
 
-def Wittenrspin(g, Avector, d = None, rpoly = False):
+def Wittenrspin(g, Avector, r_coeff = None, d = None, rpoly = False):
   r"""
   Returns the polynomial limit of Witten's r-spin class in genus g with input Avector,
   as discussed in the appendix of [Pandharipande-Pixton-Zvonkine '16].
@@ -161,6 +169,10 @@ def Wittenrspin(g, Avector, d = None, rpoly = False):
   - ``Avector``   -- tuple ; a tuple of either integers, elements of a polynomial
     ring QQ[r] in some variable r or tuples (C_i, D_i) which are interpreted as
     polynomials C_i * r + D_i. For the entries with C_i = 1 we assume D_i <=-2.
+
+  - ``r_coeff``  -- integer or None (default: `None`); if a particular integer 
+    r_coeff = r is specified, the function will return the (unscaled) class W_{g,n}^r(Avector),
+    not taking a limit for large r. 
 
   - ``d`` -- integer; desired degree in tautological ring; will be set to g-1+C by 
     default
@@ -214,54 +226,73 @@ def Wittenrspin(g, Avector, d = None, rpoly = False):
     <BLANKLINE>
     Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
     Polynomial : (-1/48*r + 1/24)*
-    
+  
+  Instead of calculating the asymptotic, polynomial behaviour of Witten's class, 
+  we can also input a concrete value for r, using the option r_coeff. Below we
+  verify the CohFT property of Witten's class::
+  
+    sage: R.<r> = PolynomialRing(QQ,1)
+    sage: H1 = Wittenrspin(1, (5,r-2, r-3))
+    sage: H2 = Strataclass(1, 1, (5,-2,-3), res_cond=(2,))
+    sage: (H1+H2).is_zero()
+    True       
   """
   n = len(Avector)
   
-  polyentries = [a for a in Avector if isinstance(a,MPolynomial)]
-  if len(polyentries) > 0:
-    R = polyentries[0].parent()
-    r = R.gens()[0]
-  else:
-    R = PolynomialRing(QQ,1,'r')
-    r = R.gens()[0]
-  
-  X = SR.var('X')
-  AvectorX = []
-  Cvector = []
-  Dvector = []
-  
-  # Extract entries of Avector into a unified format (AvectorX)
-  # Collect linear and constant coefficients of entries of AvectorX in Cvector, Dvector
-  for a in Avector:
-    if isinstance(a,Integer):
-      AvectorX.append(a)
-      Cvector.append(QQ(0))
-      Dvector.append(a)
-    elif isinstance(a,MPolynomial):
-      AvectorX.append(a[1]*X+a[0])
-      Cvector.append(QQ(a[1]))
-      Dvector.append(a[0])
-    elif isinstance(a,Iterable):
-      AvectorX.append(a[0]*X+a[1])
-      Cvector.append(QQ(a[0]))
-      Dvector.append(a[1])
+  if r_coeff is None:
+    polyentries = [a for a in Avector if isinstance(a,MPolynomial)]
+    if len(polyentries) > 0:
+      R = polyentries[0].parent()
+      r = R.gens()[0]
     else:
-      raise ValueError('Entries of Avector must be Integers, Polynomials or tuples (C_i, D_i)')
-  
-  # For C_i = 1, D_i = -1 we require a simple pole with vanishing residue => return zero class
-  if any((Cvector[i]==1) and (Dvector[i]==-1) for i in range(n)):
-    return tautclass([])
-  
-  step = lcm(c.denom() for c in Cvector)
-  C = sum(Cvector)
-  assert C in ZZ
-  assert sum(Dvector) == 2*g-2
+      R = PolynomialRing(QQ,1,'r')
+      r = R.gens()[0]
+    
+    X = SR.var('X')
+    AvectorX = []
+    Cvector = []
+    Dvector = []
+    
+    # Extract entries of Avector into a unified format (AvectorX)
+    # Collect linear and constant coefficients of entries of AvectorX in Cvector, Dvector
+    for a in Avector:
+      if isinstance(a,Integer):
+        AvectorX.append(a)
+        Cvector.append(QQ(0))
+        Dvector.append(a)
+      elif isinstance(a,MPolynomial):
+        AvectorX.append(a[1]*X+a[0])
+        Cvector.append(QQ(a[1]))
+        Dvector.append(a[0])
+      elif isinstance(a,Iterable):
+        AvectorX.append(a[0]*X+a[1])
+        Cvector.append(QQ(a[0]))
+        Dvector.append(a[1])
+      else:
+        raise ValueError('Entries of Avector must be Integers, Polynomials or tuples (C_i, D_i)')
+    
+    # For C_i = 1, D_i = -1 we require a simple pole with vanishing residue => return zero class
+    if any((Cvector[i]==1) and (Dvector[i]==-1) for i in range(n)):
+      return tautclass([])
+    
+    step = lcm(c.denom() for c in Cvector)
+    C = sum(Cvector)
+    assert C in ZZ
+    assert sum(Dvector) == 2*g-2
+  else:
+    AvectorX=Avector
+    step=0    
   
   if d is None:
-    d = ZZ(g-1+C)
-  
-  rvect = rspin_compute(g,d,n,tuple(AvectorX),step,m0=-1,deg=-1,moduli_type=MODULI_ST)
+    if r_coeff is None:
+      d = ZZ(g-1+C)
+    else:
+      denom = ZZ((r_coeff-2)*(g-1) + sum(Avector))
+      if denom % r_coeff != 0:
+        return tautclass([]) # Witten's class vanishes unless this congruence is satisfied
+      else:  
+        d = ZZ(denom/ZZ(r_coeff))
+  rvect = rspin_compute(g,d,n,tuple(AvectorX),r_coeff,step,m0=-1,deg=-1,moduli_type=MODULI_ST)
   if not rpoly:
     rvect = rvect.subs(X=0)
   rvect = convert_vector_to_monomial_basis(rvect, g, d, tuple(range(1, n+1)), MODULI_ST)
