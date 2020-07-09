@@ -3754,6 +3754,8 @@ class GeneralisedStratum(SageObject):
         except AttributeError:
             new_leg_dict = {}
         new_stratum = LevelStratum(self._sig_list,new_rc,new_leg_dict)
+        if not quiet:
+            print("Recursing into stratum %r" % new_stratum)
         assert new_stratum.dim() == self.dim() + 1
         # Because only the RCs changed, G still lives inside this stratum
         # so we can use it to build our new AdditiveGenerator:
@@ -3761,6 +3763,24 @@ class GeneralisedStratum(SageObject):
         new_class = new_AG.as_taut()*new_stratum.res_stratum_class(lost_cond)
         result = new_class.evaluate(quiet=quiet)
         return result
+
+    #################################################################
+    #################################################################
+
+    @property
+    def kappa_1(self):
+        if self._h0 > 1:
+            return self.ZERO
+        sig = self._sig_list[0].sig
+        kappa = [2*sum(sig) * self.xi]
+        kappa.extend([-m * self.psi(i+1) for i, m in enumerate(sig)])
+        for i, m in enumerate(sig):
+            for b in self.bics_with_leg_on_bottom((0,i)):
+                B = self.bics[b]
+                kappa.append(2*m*B.ell * self.taut_from_graph((b,)))
+        return self.ELGsum(kappa)
+
+
 
 #################################################################
 #################################################################

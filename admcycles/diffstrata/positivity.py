@@ -208,6 +208,10 @@ def f_cone(B, M=None):
     """
     if M is None:
         M = f_matrix(B)
+    M = deepcopy(M)
+    # all positive:
+    diag = [[1 if col == row else 0 for col in range(len(M[0]))] for row in range(len(M))]
+    M.extend(diag)
     # add 0's:
     # sage inequalities are in the format [b, a_1,...,a_n] (-> a_1 x_1 + ... + a_n x_n >= b)
     newM = [[0] + row for row in M]
@@ -369,15 +373,32 @@ class FSuite:
         zero_curves = [i for i, v in enumerate(values) if v == 0]
         for i in zero_curves:
             ag = self.f_curves_AG[i]
-            prod = ag * self.B.calL()
-            for c, a in prod.psi_list:
-                bic_diff = set(ag.enh_profile[0]) - set(a.enh_profile[0])
+            # find one-dimensional level
+            for i in range(len(ag.enh_profile[0]) + 1):
+                if ag.level_dim(i) - ag.degree_on_level(i) == 1:
+                    break
+            else:
+                raise RuntimeError('Curve %r has no 1-dim level!' % ag)
+            # to find the degenerations, we glue calL into the graph
+            # then pull back the psis to kill the components we are
+            # not interested in:          
+            deg = self.B.calL(ag.enh_profile, i)
+            for c, a in deg.psi_list:
+                # add the psis:
+                pullback = ag.pull_back(a.enh_profile)
+                if pullback == self.B.ZERO:
+                    continue
+                # choose first one, doesn't matter
+                ep = pullback.psi_list[0][1].enh_profile
+                bic_diff = set(ep[0]) - set(ag.enh_profile[0])
                 if not bic_diff:
                     continue
-                bic = d.pop()
-                for ep, psi, G in self.f_curves:
-                    if bic in ep[0]:
-                        print('BIC %r appears in product of %r and calL but also in profile of curve %r' % (bic, ag, (ep, psi)))
+                bic = bic_diff.pop()
+                for j in zero_curves:
+                    new_ag = self.f_curves_AG[j]
+                    new_ep = new_ag.enh_profile
+                    if bic in new_ep[0]:
+                        print('BIC %r appears in product of %r and calL but also in profile of curve %r' % (bic, ag, new_ag))
 
                 
 
