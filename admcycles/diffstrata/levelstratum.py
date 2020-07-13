@@ -3773,13 +3773,27 @@ class GeneralisedStratum(SageObject):
             return self.ZERO
         sig = self._sig_list[0].sig
         kappa = [2*sum(sig) * self.xi]
-        kappa.extend([-m * self.psi(i+1) for i, m in enumerate(sig)])
+        kappa.extend([-m*m * self.psi(i+1) for i, m in enumerate(sig)])
         for i, m in enumerate(sig):
             for b in self.bics_with_leg_on_bottom((0,i)):
                 B = self.bics[b]
                 kappa.append(2*m*B.ell * self.taut_from_graph((b,)))
         return self.ELGsum(kappa)
 
+    @property
+    def kappa_1_dawei(self):
+        if self._h0 > 1:
+            return self.ZERO
+        sig = self._sig_list[0].sig
+        kappa = [sum(sig) * self.xi]
+        kappa.extend([m * self.psi(i+1) for i, m in enumerate(sig)])
+        for b, B in enumerate(self.bics):
+            # reminder: B.emb_bot: MP on bottom level -> MP on B
+            sum_mi = sum(B.bot.stratum_point_order(p) for p in B.emb_bot)
+            sum_k = sum(B.LG.prongs.values())
+            factor = B.ell * (sum_mi - sum_k)
+            kappa.append(factor * self.taut_from_graph((b,)))
+        return self.ELGsum(kappa)
 
 
 #################################################################
