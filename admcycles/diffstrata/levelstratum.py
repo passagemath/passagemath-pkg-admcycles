@@ -3771,13 +3771,23 @@ class GeneralisedStratum(SageObject):
     def kappa_1(self):
         if self._h0 > 1:
             return self.ZERO
-        sig = self._sig_list[0].sig
-        kappa = [2*sum(sig) * self.xi]
-        kappa.extend([-m*m * self.psi(i+1) for i, m in enumerate(sig)])
-        for i, m in enumerate(sig):
-            for b in self.bics_with_leg_on_bottom((0,i)):
-                B = self.bics[b]
-                kappa.append(2*m*B.ell * self.taut_from_graph((b,)))
+        kappa = [self.kappa_1_AC]
+        for i in range(1, self._n + 1):
+            kappa.append(-self.psi(i))
+        return self.ELGsum(kappa)
+
+    @property
+    def kappa_1_AC(self):
+        if self._h0 > 1:
+            return self.ZERO
+        kappa = [self.c1_E]
+        for b, B in enumerate(self.bics):
+            factor = B.ell * (B.bot.smooth_LG.full_residue_matrix.rank() - B.bot._h0)
+            if factor != 0:
+                kappa.append(factor * self.taut_from_graph((b,)))
+        if not self._polelist:
+            # holomorphic!
+            kappa.append(-self.xi)
         return self.ELGsum(kappa)
 
     @property

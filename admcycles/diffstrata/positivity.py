@@ -495,3 +495,5 @@ def kappa_test(sig):
     print('kappa_1_dawei: %r' % (X.kappa_1_dawei*X.psi(1)**psi_power).evaluate())
     adm_kappa = kappaclass(1,sum(X._g),X._n) - sum(psiclass(i, sum(X._g), X._n) for i in range(1, X._n + 1))
     print('kappa_adm: %r' % (adm_kappa * psiclass(1, sum(X._g), X._n)**psi_power * Strataclass(sum(X._g), 1, list(sig))).evaluate())
+    print('kappa_1_AC: %r'% (X.kappa_1_AC*X.psi(1)**psi_power).evaluate())
+    print('kappa_adm: %r' % (kappaclass(1,sum(X._g),X._n) * psiclass(1, sum(X._g), X._n)**psi_power * Strataclass(sum(X._g), 1, list(sig))).evaluate())
