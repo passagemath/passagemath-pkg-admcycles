@@ -3769,6 +3769,21 @@ class GeneralisedStratum(SageObject):
 
     @property
     def kappa_1(self):
+        """
+        The Mumford class of self.
+
+        Note that kappa_1_AC = kappa_1 + sum(psis)
+
+        Returns:
+            ELGTautClass: kappa_1_AC - sum(psis)
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=Stratum((1,1,1,-5))
+            sage: X.kappa_1.evaluate()
+            -3        
+        """
         if self._h0 > 1:
             return self.ZERO
         kappa = [self.kappa_1_AC]
@@ -3778,6 +3793,24 @@ class GeneralisedStratum(SageObject):
 
     @property
     def kappa_1_AC(self):
+        """
+        The Arbarello--Cornalba class of self.
+
+        Note that this 'corresponds' to admcycles kappaclass.
+
+        Returns:
+            ELGTautClass: c_1(omega_log) + sum(l_Gamma * G_Gamma * bics) (-xi if hol)
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=Stratum((1,1,1,-5))
+            sage: X.kappa_1_AC.evaluate()
+            1
+            sage: from admcycles import *
+            sage: (kappaclass(1,0,4) * Strataclass(0, 1, [1,1,1,-5])).evaluate()
+            1
+        """
         if self._h0 > 1:
             return self.ZERO
         kappa = [self.c1_E]
