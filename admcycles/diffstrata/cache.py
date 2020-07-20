@@ -166,8 +166,8 @@ def print_top_xis(xi_dict=TOP_XIS):
 
         sage: from admcycles.diffstrata import print_top_xis
         sage: from admcycles.diffstrata.cache import TOP_XIS
-        sage: TOP_XIS.reset_default()       
-        sage: print_top_xis()  # doctest:+ELLIPSIS
+        sage: TOP_XIS.reset_default()
+        sage: print_top_xis()
         Stratum                                 | Residue Conditions                          | xi^dim
         --------------------------------------------------------------------------------------------------
         (-8, -2, 8)                             | [(0, 0), (0, 1)]                            | 1
@@ -218,6 +218,8 @@ def print_adm_evals(adm_dict=ADM_EVALS):
     EXAMPLES::
 
         sage: from admcycles.diffstrata import print_adm_evals
+        sage: from admcycles.diffstrata.cache import ADM_EVALS
+        sage: ADM_EVALS.reset_default()
         sage: print_adm_evals()
         Stratum                                 | Psis                                        | eval
         --------------------------------------------------------------------------------------------------
