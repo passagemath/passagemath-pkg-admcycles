@@ -3815,6 +3815,7 @@ class GeneralisedStratum(SageObject):
             return self.ZERO
         kappa = [self.c1_E]
         for b, B in enumerate(self.bics):
+            # note that every component has a pole!
             factor = B.ell * (B.bot.smooth_LG.full_residue_matrix.rank() - B.bot._h0)
             if factor != 0:
                 kappa.append(factor * self.taut_from_graph((b,)))
