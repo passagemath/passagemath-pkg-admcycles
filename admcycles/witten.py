@@ -121,10 +121,11 @@ def rspin_coeff(num,g,r,n=0,dvector=(),r_coeff=None,step=1,m0given=-1,deggiven=-
     else:
       print(m-1)
       mvalues.append(total*ZZ(m-1)**(-r-h0)) # undo the rescaling by r**degree
-  mpoly = interpolate(mrange, mvalues)
+  print(mrange,mvalues, scalar_factor, r, h0)
+  mpoly = ZZ(-1)**(r-g)*(interpolate(mrange, mvalues)*scalar_factor).simplify_rational()
   if r_coeff is not None:
-    mpoly = QQ(mpoly)
-  return ZZ(-1)**(r-g)*(mpoly*scalar_factor).simplify_rational()
+    mpoly = QQ(mpoly.subs(X=r_coeff))
+  return mpoly
 
 def rspin_compute(g,r,n=0,dvector=(),r_coeff=None,step=1,m0=-1,deg=-1,moduli_type=MODULI_ST):
   answer = []
