@@ -3678,6 +3678,80 @@ class GeneralisedStratum(SageObject):
                 print("Product: %r" % product.evaluate())
             cache[key] = product.evaluate()  # in admcycles!
         return cache[key]
+    
+    def adm_pushforward(self):
+        pass
+    
+    def genStratumClass(self):
+        # save legs if we are LevelStratum:
+        try:
+            new_leg_dict = deepcopy(self._leg_dict)
+        except AttributeError:
+            new_leg_dict = {}
+
+        if self.zeroStratumClass():
+            if not self._res_cond:
+                return self.ZERO
+            else:
+                return LevelStratum(self._sig_list, [], new_leg_dict).ZERO
+
+        # remove res
+        new_rc = deepcopy(self._res_cond)
+        while new_rc:
+            pass
+    
+    def zeroStratumClass(self):
+        """
+        Check if self splits, i.e. if a subset of vertices can be scaled
+        independently (then the stratum class is ZERO).
+
+        We do this by checking if BICs B, B' exist with:
+            * no edges
+            * the top vertices of B are the bottom vertices of B'
+            * the bottom vertices of B' are the top vertices of B.
+
+        Explicitly, we loop through all BICs with no edges, constructing for
+        each one the BIC with the levels interchanged (as an EmbeddedLevelGraph)
+        and check its legality.
+
+        Returns:
+            boolean: True if splitting exists, False otherwise.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: GeneralisedStratum([Signature((0,)),Signature((0,))]).zeroStratumClass()
+            True
+            sage: GeneralisedStratum([Signature((2,))]).zeroStratumClass()
+            False
+            sage: GeneralisedStratum([Signature((4,-2,-2,-2)),Signature((4,-2,-2,-2))], res_cond=[[(0,2),(1,2)]]).zeroStratumClass()
+            True
+            sage: GeneralisedStratum([Signature((2, -2, -2)), Signature((1, 1, -2, -2))],[[(0, 2), (1, 2)], [(0, 1), (1, 3)]]).zeroStratumClass()
+            False
+        """
+        bics_no_edges = [b for b in self.bics if not b.LG.edges]
+        if not bics_no_edges:
+            return False
+        for b in bics_no_edges:
+            internal_top = b.LG.internal_level_number(0)
+            internal_bot = b.LG.internal_level_number(1)
+            top_vertices = b.LG.verticesonlevel(internal_top)
+            bot_vertices = b.LG.verticesonlevel(internal_bot)
+            assert len(top_vertices) + len(bot_vertices) == len(b.LG.genera)
+            # build graph levels exchanged:
+            new_levels = [internal_bot if v in top_vertices else internal_top 
+                            for v in range(len(b.LG.genera))]
+            new_vertices = deepcopy(b.LG.genera)
+            new_legs = deepcopy(b.LG.legs)
+            new_edges = []
+            new_poleorders = deepcopy(b.LG.poleorders)
+            new_LG = admcycles.diffstrata.levelgraph.LevelGraph(new_vertices,new_legs,new_edges,new_poleorders,new_levels)
+            new_ELG = EmbeddedLevelGraph(self, new_LG, deepcopy(b.dmp), deepcopy(b.dlevels))
+            # check if new graph is legal:
+            if new_ELG.is_legal():
+                return True
+        # no splitting found
+        return False
 
     def evaluate(self,psis={},quiet=False,warnings_only=False,admcycles_output=False):
         """
@@ -5470,6 +5544,31 @@ class ELGTautClass (SageObject):
         for c, AG in self.psi_list:
             deg_psi_list[AG.degree].append((c, AG))
         return [ELGTautClass(self._X, piece, reduce=False) for piece in deg_psi_list]
+    
+    def is_pure_psi(self):
+        """
+        Check if self is ZERO or a psi-product on the stratum.
+
+        Returns:
+            boolean: True if self has at most one summand and that is of the form
+                AdditiveGenerator(((), 0), psis).
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=Stratum((2,))
+            sage: X.ZERO.is_pure_psi()
+            True
+            sage: X.ONE.is_pure_psi()
+            True
+            sage: X.psi(1).is_pure_psi()
+            True
+            sage: X.xi.is_pure_psi()
+            False
+        """
+        if not self.psi_list:
+            return True
+        return len(self.psi_list) == 1 and self.psi_list[0][1].enh_profile == ((), 0)
 
 #################################################################
 #################################################################
