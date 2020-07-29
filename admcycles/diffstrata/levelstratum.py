@@ -3679,26 +3679,61 @@ class GeneralisedStratum(SageObject):
             cache[key] = product.evaluate()  # in admcycles!
         return cache[key]
     
-    def adm_pushforward(self):
-        pass
-    
-    def genStratumClass(self):
-        # save legs if we are LevelStratum:
+    def remove_res_cond(self, psis=None):
+        """
+        Remove residue conditions until the rank drops (or there are none left).
+
+        We return the stratum with fewer residue conditions and, in
+        case the rank dropped, with the product of the stratum class.
+
+        Note that this does *not* ensure that all residue conditions are removed!
+
+        Args:
+            psis (dict, optional): Psi dictionary on self. Defaults to None.
+
+        Returns:
+            ELGTautClass: ELGTautClass on Stratum with less residue conditions 
+                (or self if there were none!)
+        """
+        if psis is None:
+            psis = {}
+
+        if not self.res_cond:
+            return self.additive_generator(((),0), psis)
+
         try:
-            new_leg_dict = deepcopy(self._leg_dict)
+            new_leg_dict = deepcopy(X._leg_dict)
         except AttributeError:
             new_leg_dict = {}
 
-        if self.zeroStratumClass():
-            if not self._res_cond:
-                return self.ZERO
-            else:
-                return LevelStratum(self._sig_list, [], new_leg_dict).ZERO
-
-        # remove res
-        new_rc = deepcopy(self._res_cond)
+        # Create new stratum with one residue condition less:
+        new_rc = deepcopy(X._res_cond)
+        # conditions from RT:
+        RT_M = self.smooth_LG.residue_matrix_from_RT
+        # we remove conditions until the rank drops:
         while new_rc:
-            pass
+            lost_cond = new_rc.pop()
+            new_M = self.matrix_from_res_conditions(new_rc)
+            if new_M:
+                full_M = new_M.stack(RT_M)
+            else:
+                full_M = RT_M
+            if full_M.rank() == self.smooth_LG.full_residue_matrix.rank() - 1:
+                # rank dropped
+                break
+        new_stratum = LevelStratum(self._sig_list,new_rc,new_leg_dict)
+        # Because only the RCs changed, X.smooth_LG still lives inside this stratum
+        # so we can use it to build our new AdditiveGenerator:
+        new_AG = new_stratum.additive_generator(((),0), psis)
+        if new_stratum.dim() == self.dim() + 1:
+            new_class = new_AG.as_taut()*new_stratum.res_stratum_class(lost_cond)
+        else:
+            # rank did not drop so all residue conditions are gone:
+            assert not new_rc
+            new_class = new_AG.as_taut()
+
+        return new_class
+            
     
     def zeroStratumClass(self):
         """
@@ -5320,6 +5355,22 @@ class AdditiveGenerator (SageObject):
             print("Total: %r" % (prod*self.stack_factor))
             print("----------------------------------------------------")
         return self.stack_factor * prod
+    
+    def to_prodtautclass(self):
+        stgraph = self._X.smooth_LG.LG.stgraph
+        if any(self.level(l).zeroStratumClass() for l in range(self.codim + 1)):
+            return admcycles.admcycles.prodtautclass(stgraph, terms=[])  # ZERO
+        alpha = []
+        for l in range(self.codim + 1):
+            T = self.level(l).remove_res_cond()  # ELGTautClass on self.level(l) with possibly less RCs
+            if T._X.res_cond or len(T.psi_list) > 1:
+                alpha.append(T.to_prodtautclass())
+            else:
+                # self.level(l) has no residue conditions: take prodtautclass of Strataclass
+                tautlist = [admcycles.stratarecursion.Strataclass(sig.g, 1, sig.sig) for sig in self._sig_list]
+                admcycles.admcycles.prodtautclass(T._X.smooth_LG.LG.stgraph, tautlist)
+
+        
 
 #################################################################
 #################################################################
@@ -5569,6 +5620,9 @@ class ELGTautClass (SageObject):
         if not self.psi_list:
             return True
         return len(self.psi_list) == 1 and self.psi_list[0][1].enh_profile == ((), 0)
+
+    def to_prodtautclass(self):
+        return sum(c * AG.to_prodtautclass() for c, AG in T.psi_list)
 
 #################################################################
 #################################################################
