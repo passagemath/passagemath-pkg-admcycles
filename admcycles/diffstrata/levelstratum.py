@@ -5290,6 +5290,32 @@ class AdditiveGenerator (SageObject):
                 psi_list.append((aut_factor,self._X.additive_generator(deg_enh_profile,new_leg_dict)))
             return ELGTautClass(self._X,psi_list)
 
+    def psis_on_level(self, l):
+        """
+        The psi classes on level l of self.
+
+        Args:
+            l (int): level, i.e. 0,...,codim
+
+        Returns:
+            dict: psi dictionary on self.level(l).smooth_LG
+        """
+        L = self.level(l)
+        # The psi classes on this level should be expressed in terms of the legs
+        # of the smooth_LG of L:
+        EG = L.smooth_LG
+        try:
+            # Careful: the legs of the smooth_LG are numbered 1,...,n
+            # The psi classes are still numbered inside the whole graph
+            # The conversion runs through the embedding of the LevelStratum
+            # and back through the embedding of smooth_LG (dmp_inv)
+            psis = {EG.dmp_inv[L.leg_dict[leg]] : self.leg_dict[leg] 
+                        for leg in self.inv_level_dict[l]}
+        except KeyError:
+            # no psis on this level
+            psis = {}
+        return psis
+
     def evaluate(self,quiet=False,warnings_only=False,admcycles_output=False):
         """
         Evaluate self (cap with the fundamental class of self._X).
@@ -5325,20 +5351,7 @@ class AdditiveGenerator (SageObject):
             if self.degree_on_level(l) < self.level_dim(l):
                 raise RuntimeError("%r is of top degree, but not on level %r" % (self,l))
             L = self.level(l)
-            # The psi classes on this level should be expressed in terms of the legs
-            # of the smooth_LG of L:
-            EG = L.smooth_LG
-            try:
-                # Careful: the legs of the smooth_LG are numbered 1,...,n
-                # The psi classes are still numbered inside the whole graph
-                # The conversion runs through the embedding of the LevelStratum
-                # and back through the embedding of smooth_LG (dmp_inv)
-                psis_on_level = {EG.dmp_inv[L.leg_dict[leg]] : self.leg_dict[leg] 
-                            for leg in self.inv_level_dict[l]}
-            except KeyError:
-                # no psis on this level
-                psis_on_level = {}
-            value = L.evaluate(psis=psis_on_level,quiet=quiet,warnings_only=warnings_only,admcycles_output=admcycles_output)
+            value = L.evaluate(psis=self.psis_on_level(l),quiet=quiet,warnings_only=warnings_only,admcycles_output=admcycles_output)
             if value == 0:
                 return 0
             level_list.append(value)
@@ -5362,15 +5375,27 @@ class AdditiveGenerator (SageObject):
             return admcycles.admcycles.prodtautclass(stgraph, terms=[])  # ZERO
         alpha = []
         for l in range(self.codim + 1):
-            T = self.level(l).remove_res_cond()  # ELGTautClass on self.level(l) with possibly less RCs
+            # we pass the psis on this level and hope that in-between terms vanish
+            # for dimension reasons:
+            psis = self.psis_on_level(l)
+            T = self.level(l).remove_res_cond(psis)  # ELGTautClass on self.level(l) with possibly less RCs
             if T._X.res_cond or len(T.psi_list) > 1:
                 alpha.append(T.to_prodtautclass())
             else:
                 # self.level(l) has no residue conditions: take prodtautclass of Strataclass
                 tautlist = [admcycles.stratarecursion.Strataclass(sig.g, 1, sig.sig) for sig in self._sig_list]
-                admcycles.admcycles.prodtautclass(T._X.smooth_LG.LG.stgraph, tautlist)
-
-        
+                # as it is not ZERO it must be connected!
+                assert len(tautlist) == 1
+                stgraph_level = T._X.smooth_LG.LG.stgraph
+                ptc = admcycles.admcycles.prodtautclass(stgraph_level, protaut=tautlist)
+                # we have to include the psi contribution:
+                adm_psis = admcycles.admcycles.decstratum(stgraph_level, psi=psis)
+                alpha.append(ptc * adm_psis)
+        # now we pull back all the alphas to a prodtautclass on stgraph:
+        prod = self.stack_factor
+        for ptc in alpha:
+            prod *= ptc.factorpullback([], [])  # TODO: figure out syntax ;)
+        return prod        
 
 #################################################################
 #################################################################
@@ -5622,7 +5647,18 @@ class ELGTautClass (SageObject):
         return len(self.psi_list) == 1 and self.psi_list[0][1].enh_profile == ((), 0)
 
     def to_prodtautclass(self):
-        return sum(c * AG.to_prodtautclass() for c, AG in T.psi_list)
+        G = self._X.smooth_LG
+        stgraph = G.LG.stgraph
+        total = 0
+        for c, AG in T.psi_list:
+            ptc = AG.to_prodtautclass()
+            # TODO: fill in correct vertex map:
+            vertex_map = {}
+            # map legs of AG._G to smooth_LG
+            leg_map = {ldeg : G.dmp_inv[mp] for ldeg, mp in AG._G.dmp.items()}
+            pf = ptc.partial_pushforward(stgraph, vertex_map, leg_map)
+            total += c * pf
+        return total
 
 #################################################################
 #################################################################
