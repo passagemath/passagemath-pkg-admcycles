@@ -3699,15 +3699,15 @@ class GeneralisedStratum(SageObject):
             psis = {}
 
         if not self.res_cond:
-            return self.additive_generator(((),0), psis)
+            return self.additive_generator(((),0), psis).as_taut()
 
         try:
-            new_leg_dict = deepcopy(X._leg_dict)
+            new_leg_dict = deepcopy(self._leg_dict)
         except AttributeError:
             new_leg_dict = {}
 
         # Create new stratum with one residue condition less:
-        new_rc = deepcopy(X._res_cond)
+        new_rc = deepcopy(self._res_cond)
         # conditions from RT:
         RT_M = self.smooth_LG.residue_matrix_from_RT
         # we remove conditions until the rank drops:
@@ -5370,10 +5370,12 @@ class AdditiveGenerator (SageObject):
         return self.stack_factor * prod
     
     def to_prodtautclass(self):
-        stgraph = self._X.smooth_LG.LG.stgraph
+        LG = self._G.LG
+        stgraph = LG.stgraph
         if any(self.level(l).zeroStratumClass() for l in range(self.codim + 1)):
             return admcycles.admcycles.prodtautclass(stgraph, terms=[])  # ZERO
-        alpha = []
+        alpha = []  # prodtautclasses on levels
+        vertices = []  # embedding of level into stgraph
         for l in range(self.codim + 1):
             # we pass the psis on this level and hope that in-between terms vanish
             # for dimension reasons:
@@ -5383,7 +5385,7 @@ class AdditiveGenerator (SageObject):
                 alpha.append(T.to_prodtautclass())
             else:
                 # self.level(l) has no residue conditions: take prodtautclass of Strataclass
-                tautlist = [admcycles.stratarecursion.Strataclass(sig.g, 1, sig.sig) for sig in self._sig_list]
+                tautlist = [admcycles.stratarecursion.Strataclass(sig.g, 1, sig.sig) for sig in self.level(l)._sig_list]
                 # as it is not ZERO it must be connected!
                 assert len(tautlist) == 1
                 stgraph_level = T._X.smooth_LG.LG.stgraph
@@ -5391,10 +5393,12 @@ class AdditiveGenerator (SageObject):
                 # we have to include the psi contribution:
                 adm_psis = admcycles.admcycles.decstratum(stgraph_level, psi=psis)
                 alpha.append(ptc * adm_psis)
+            # Finally, we save the vertices of this level (as vertices of stgraph)
+            vertices.append(LG.verticesonlevel(LG.internal_level_number(l)))
         # now we pull back all the alphas to a prodtautclass on stgraph:
-        prod = self.stack_factor
-        for ptc in alpha:
-            prod *= ptc.factorpullback([], [])  # TODO: figure out syntax ;)
+        prod = self.stack_factor * admcycles.admcycles.prodtautclass(stgraph)
+        for l, ptc in enumerate(alpha):
+            prod.factor_pullback(vertices[l], ptc)  # TODO: figure out syntax ;)
         return prod        
 
 #################################################################
@@ -5650,10 +5654,22 @@ class ELGTautClass (SageObject):
         G = self._X.smooth_LG
         stgraph = G.LG.stgraph
         total = 0
-        for c, AG in T.psi_list:
+        for c, AG in self.psi_list:
             ptc = AG.to_prodtautclass()
-            # TODO: fill in correct vertex map:
+            # sort vertices by connected component:
             vertex_map = {}
+            # note that every vertex of G has at least one leg (that is a marked point of _X):
+            for v, _ in enumerate(G.LG.genera):
+                mp_on_stratum = G.dmp[G.LG.legs[v][0]]
+                # find this marked point on AG:
+                leg_on_ag = AG._G.dmp_inv[mp_on_stratum]
+                LG = AG._G.LG
+                # we use the underlying graph:
+                UG_v = LG.UG_vertex(v)
+                for w, g, kind in LG.underlying_graph.connected_component_containing_vertex(UG_v):
+                    if kind != 'LG':
+                        continue
+                    vertex_map[w] = v
             # map legs of AG._G to smooth_LG
             leg_map = {ldeg : G.dmp_inv[mp] for ldeg, mp in AG._G.dmp.items()}
             pf = ptc.partial_pushforward(stgraph, vertex_map, leg_map)
