@@ -5398,7 +5398,7 @@ class AdditiveGenerator (SageObject):
         # now we pull back all the alphas to a prodtautclass on stgraph:
         prod = self.stack_factor * admcycles.admcycles.prodtautclass(stgraph)
         for l, ptc in enumerate(alpha):
-            prod.factor_pullback(vertices[l], ptc)  # TODO: figure out syntax ;)
+            prod = prod.factor_pullback(vertices[l], ptc)  # returns product (!)
         return prod        
 
 #################################################################
@@ -5671,7 +5671,8 @@ class ELGTautClass (SageObject):
                         continue
                     vertex_map[w] = v
             # map legs of AG._G to smooth_LG
-            leg_map = {ldeg : G.dmp_inv[mp] for ldeg, mp in AG._G.dmp.items()}
+            # CAREFUL: This goes in the OTHER direction!
+            leg_map = {G.dmp_inv[mp] : ldeg for ldeg, mp in AG._G.dmp.items()}
             pf = ptc.partial_pushforward(stgraph, vertex_map, leg_map)
             total += c * pf
         return total
