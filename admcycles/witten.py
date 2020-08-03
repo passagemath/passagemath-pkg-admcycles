@@ -119,9 +119,9 @@ def rspin_coeff(num,g,r,n=0,dvector=(),r_coeff=None,step=1,m0given=-1,deggiven=-
     if r_coeff is None:
       mvalues.append(total*ZZ(m-1)**(-h0))
     else:
-      print(m-1)
+      #print(m-1)
       mvalues.append(total*ZZ(m-1)**(-r-h0)) # undo the rescaling by r**degree
-  print(mrange,mvalues, scalar_factor, r, h0)
+  #print(mrange,mvalues, scalar_factor, r, h0)
   mpoly = ZZ(-1)**(r-g)*(interpolate(mrange, mvalues)*scalar_factor).simplify_rational()
   if r_coeff is not None:
     mpoly = QQ(mpoly.subs(X=r_coeff))
