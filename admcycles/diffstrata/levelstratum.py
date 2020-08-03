@@ -5388,11 +5388,13 @@ class AdditiveGenerator (SageObject):
                 tautlist = [admcycles.stratarecursion.Strataclass(sig.g, 1, sig.sig) for sig in self.level(l)._sig_list]
                 # as it is not ZERO it must be connected!
                 assert len(tautlist) == 1
-                stgraph_level = T._X.smooth_LG.LG.stgraph
-                ptc = admcycles.admcycles.prodtautclass(stgraph_level, protaut=tautlist)
                 # we have to include the psi contribution:
+                stgraph_level = T._X.smooth_LG.LG.stgraph
                 adm_psis = admcycles.admcycles.decstratum(stgraph_level, psi=psis)
-                alpha.append(ptc * adm_psis)
+                adm_psis_taut = admcycles.admcycles.tautclass([adm_psis])
+                tautlist = [tautlist[0] * adm_psis_taut]
+                ptc = admcycles.admcycles.prodtautclass(stgraph_level, protaut=tautlist)
+                alpha.append(ptc)
             # Finally, we save the vertices of this level (as vertices of stgraph)
             vertices.append(LG.verticesonlevel(LG.internal_level_number(l)))
         # now we pull back all the alphas to a prodtautclass on stgraph:
