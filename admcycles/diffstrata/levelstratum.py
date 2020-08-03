@@ -5384,6 +5384,8 @@ class AdditiveGenerator (SageObject):
             if T._X.res_cond or len(T.psi_list) > 1:
                 alpha.append(T.to_prodtautclass())
             else:
+                # Now T is at most a psi product on T._X:
+                psis = T.psi_list[0][1].leg_dict
                 # self.level(l) has no residue conditions: take prodtautclass of Strataclass
                 tautlist = [admcycles.stratarecursion.Strataclass(sig.g, 1, sig.sig) for sig in self.level(l)._sig_list]
                 # as it is not ZERO it must be connected!
