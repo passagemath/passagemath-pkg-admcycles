@@ -8,9 +8,12 @@ from six.moves import range
 from admcycles.admcycles import (Tautv_to_tautclass, fundclass, tautclass)
 from admcycles.stable_graph import StableGraph
 from admcycles.double_ramification_cycle import DR_cycle
+from admcycles.diffstrata.sig import Signature
+from admcycles.diffstrata.levelstratum import GeneralisedStratum
 
 import itertools
 from copy import deepcopy
+from collections import Iterable
 
 from sage.misc.misc import subsets
 from sage.combinat.integer_vector import IntegerVectors
@@ -227,7 +230,7 @@ def twistenum(g, k, mu):
     return list(set(lis))
 
 
-def Strataclass(g, k, mu, virt=False, res_cond = ()):
+def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pull'):
     r"""
     Returns the fundamental class of the closure of the stratum of k-differentials in genus g in Mbar_{g,n}
     with vanishing and pole orders mu. 
@@ -241,15 +244,26 @@ def Strataclass(g, k, mu, virt=False, res_cond = ()):
     - ``mu`` -- tuple ; tuple of integers of length n giving zero and pole multiplicities 
       of k-differential, required to sum up to k*(2g-2)
 
-    - ``virt`   -- bool (default: `False`); if True, k=1 and all entries of mu nonnegative, this 
+    - ``virt``   -- bool (default: `False`); if True, k=1 and all entries of mu nonnegative, this 
       computes the virtual codimension g class supported on the codimension g-1 stratum of 
       holomorphic 1-differentials.
 
-    - ``res_cond`   -- tuple (default: `()`); tuple of integers from 1, ..., n indicating 
+    - ``res_cond``   -- tuple (default: `()`); tuple of integers from 1, ..., n indicating 
       indices of markings i with mu[i]<0, such that the differential is required to have a
       pole with vanishing residue at the marking. The function then computes the class of
       the closure of the locus of smooth curves having such a differential.
       Currently only implemented for k=1.
+
+    - ``xi_power``   -- integer (default: `0`); if positive, returns the pushforward of 
+      the corresponding power of the first Chern class xi = c_1(O(-1)) of the tautological
+      bundle on the moduli space of multi-scale differentials from [BCGGM3].
+      Currently only implemented for k=1 and with method = 'diffstrata'.
+    
+    - ``method``   -- string (default: `'pull'`); when computing a stratum of 1-differentials
+      with residue conditions, there are two choices here: 'pull' will compute it via boundary
+      pullbacks of higher genus strata, 'diffstrata' will use the package `diffstrata`, which
+      iteratively replaces residue conditions with equivalent divisorial conditions. The two
+      results should be equal.
     
     NOTE::
 
@@ -319,6 +333,23 @@ def Strataclass(g, k, mu, virt=False, res_cond = ()):
     k = ZZ(k)
     if sum(mu) != k*(2*g-2):
         raise ValueError('mu must be a partition of k*(2g-2).')
+    
+
+    
+    if method == 'diffstrata' or xi_power > 0:
+        # preprocessing residue conditions
+        fancy_res_cond = []
+        for rc in res_cond:
+            if isinstance(res_cond[0],Iterable):
+                if not all(a == 0 or a == 1 for a in rc):
+                    raise NotImplementedError('Only residue conditions with coefficients 0,1 implemented.')
+                fancy_res_cond.append([(0,i) for i, a in enumerate(rc) if a == 1])
+            else:
+                fancy_res_cond.append([(0,rc-1)])          
+                    
+        X = GeneralisedStratum(sig_list = [Signature(tuple(mu))], res_cond = fancy_res_cond)
+        return (X.xi**xi_power).to_prodtautclass().pushforward()
+    
     
     if len(res_cond)>0:
         # res_cond = tuple(res_cond) # make sure it is of type tuple
