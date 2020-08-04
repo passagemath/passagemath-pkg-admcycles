@@ -412,7 +412,9 @@ def Strataclass(g, k, mu, virt=False, res_cond = ()):
         result = DR_cycle(g, tuple((m+k for m in sortmu)))
         result -= Strataboundarysum(g, k, sortmu, bdry_list)
 
-        StrataDB.set_cache(result.toTautvect(g, n, g), *(g, k, sortmu, virt))
+        v = result.toTautvect(g, n, g)
+        StrataDB.set_cache(v, *(g, k, sortmu, virt))
+        result = Tautv_to_tautclass(v, g, n, g) # gives simplified version of result
         result.rename_legs(ordering_dict, rename=True)
         return result
     else:
@@ -440,7 +442,9 @@ def Strataclass(g, k, mu, virt=False, res_cond = ()):
         result = preresult.forgetful_pushforward([n+1])
         result *= (1/sortmuprime[n-1])
 
-        StrataDB.set_cache(result.toTautvect(g, n, g-1), *(g, k, sortmu, virt))
+        v = result.toTautvect(g, n, g-1)
+        StrataDB.set_cache(v, *(g, k, sortmu, virt))
+        result = Tautv_to_tautclass(v, g, n, g-1) # gives simplified version of result
         result.rename_legs(ordering_dict, rename=True)
         return result
 

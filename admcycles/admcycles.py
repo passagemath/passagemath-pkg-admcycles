@@ -3393,7 +3393,8 @@ class prodtautclass(object):
       return result
     #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
     else:
-      new = self.copy()
+      # new = self.copy()
+      new = deepcopy(self)
       for t in new.terms:
         t[0]=other*t[0]
       return new
