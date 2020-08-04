@@ -3934,6 +3934,14 @@ class GeneralisedStratum(SageObject):
             sage: from admcycles import *
             sage: (kappaclass(1,0,4) * Strataclass(0, 1, [1,1,1,-5])).evaluate()
             1
+            sage: from admcycles.diffstrata import *
+
+            sage: X=Stratum((2,))
+            sage: (X.kappa_1_AC.to_prodtautclass().pushforward() - kappaclass(1, 2, 1)*Strataclass(2, 1, [2])).is_zero()
+            True
+            sage: X=Stratum((1,1))
+            sage: (X.kappa_1_AC.to_prodtautclass().pushforward() - kappaclass(1, 2, 2)*Strataclass(2, 1, [1,1])).is_zero()
+            True
         """
         if self._h0 > 1:
             return self.ZERO
