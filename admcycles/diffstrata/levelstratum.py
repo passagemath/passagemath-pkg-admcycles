@@ -3694,6 +3694,21 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: ELGTautClass on Stratum with less residue conditions 
                 (or self if there were none!)
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((1,1,-2,-2))], res_cond=[[(0,2)], [(0,3)]])
+            sage: print(X.remove_res_cond())
+            Tautological class on Stratum: Signature((1, 1, -2, -2))
+            with residue conditions:
+            dimension: 1
+            leg dictionary: {}
+            <BLANKLINE>
+            1 * Psi class 3 with exponent 1 on level 0 * Graph ((), 0) +
+            <BLANKLINE>
+            sage: X.evaluate(quiet=True) == X.remove_res_cond().evaluate()
+            True
         """
         if psis is None:
             psis = {}
@@ -5370,6 +5385,45 @@ class AdditiveGenerator (SageObject):
         return self.stack_factor * prod
     
     def to_prodtautclass(self):
+        """
+        Transform self into an admcycles prodtautclass on the underlying stgraph of self.
+
+        Note that this gives the pushforward to M_g,n in the sense that we multiply with
+        Strataclass and remove all residue conditions.
+
+        Returns:
+            prodtautclass: the prodtautclass of self, multiplied with the Strataclasses of
+                the levels and all residue conditions removed.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=Stratum((2,))
+            sage: X.additive_generator(((),0)).to_prodtautclass()
+            Outer graph : [2] [[1]] []
+            Vertex 0 :
+            Graph :      [2] [[1]] []
+            Polynomial : (-7/24)*(kappa_1^1 )_0
+            <BLANKLINE>
+            <BLANKLINE>
+            Vertex 0 :
+            Graph :      [2] [[1]] []
+            Polynomial : 79/24*psi_1^1
+            <BLANKLINE>
+            <BLANKLINE>
+            Vertex 0 :
+            Graph :      [1, 1] [[8], [1, 9]] [(8, 9)]
+            Polynomial : (-19/24)*
+            <BLANKLINE>
+            <BLANKLINE>
+            Vertex 0 :
+            Graph :      [1] [[1, 8, 9]] [(8, 9)]
+            Polynomial : (-1/48)*
+            sage: from admcycles.stratarecursion import Strataclass
+            sage: X=GeneralisedStratum([Signature((4,-2,-2))], res_cond=[[(0,1)], [(0,2)]])
+            sage: (X.additive_generator(((),0)).to_prodtautclass().pushforward() - Strataclass(1, 1, [4,-2,-2], res_cond=[2])).is_zero()
+            True
+        """
         LG = self._G.LG
         stgraph = LG.stgraph
         if any(self.level(l).zeroStratumClass() for l in range(self.codim + 1)):
@@ -5655,6 +5709,44 @@ class ELGTautClass (SageObject):
         return len(self.psi_list) == 1 and self.psi_list[0][1].enh_profile == ((), 0)
 
     def to_prodtautclass(self):
+        """
+        Transforms self into an admcycles prodtautclass on the stable graph of the smooth
+        graph of self._X.
+
+        Note that this is essentially the pushforward to M_g,n, i.e. we resolve residues
+        and multiply with the correct Strataclasses along the way.
+
+        Returns:
+            prodtautclass: admcycles prodtautclass corresponding to self pushed forward
+                to the stable graph with one vertex.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=Stratum((2,))
+            sage: X.ONE.to_prodtautclass()
+            Outer graph : [2] [[1]] []
+            Vertex 0 :
+            Graph :      [2] [[1]] []
+            Polynomial : (-7/24)*(kappa_1^1 )_0
+            <BLANKLINE>
+            <BLANKLINE>
+            Vertex 0 :
+            Graph :      [2] [[1]] []
+            Polynomial : 79/24*psi_1^1
+            <BLANKLINE>
+            <BLANKLINE>
+            Vertex 0 :
+            Graph :      [1, 1] [[6], [1, 7]] [(6, 7)]
+            Polynomial : (-19/24)*
+            <BLANKLINE>
+            <BLANKLINE>
+            Vertex 0 :
+            Graph :      [1] [[1, 6, 7]] [(6, 7)]
+            Polynomial : (-1/48)*
+            sage: (X.xi^X.dim()).evaluate() == (X.xi^X.dim()).to_prodtautclass().pushforward().evaluate()
+            True
+        """
         G = self._X.smooth_LG
         stgraph = G.LG.stgraph
         total = 0
