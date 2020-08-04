@@ -248,11 +248,18 @@ def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pul
       computes the virtual codimension g class supported on the codimension g-1 stratum of 
       holomorphic 1-differentials.
 
-    - ``res_cond``   -- tuple (default: `()`); tuple of integers from 1, ..., n indicating 
-      indices of markings i with mu[i]<0, such that the differential is required to have a
-      pole with vanishing residue at the marking. The function then computes the class of
-      the closure of the locus of smooth curves having such a differential.
-      Currently only implemented for k=1.
+    - ``res_cond``   -- tuple (default: `()`); tuple of residue conditions. Each entry of 
+      res_cond can be of one of the following two types:
+      
+        - an integer i from 1, ..., n indicating a marking pi with mu[i]<0, such that the 
+          differential eta is required to have a pole with vanishing residue at the marking. 
+          
+        - a tuple (c1, ..., cn) of rational numbers indicating that a condition
+          c1 * Res_{p1}(eta) + ... + cn * Res_{pn}(eta) = 0
+          is imposed. Currently only implemented for ci in {0,1}.
+      
+      The function then computes the class of the closure of the locus of smooth curves 
+      having such a differential eta. Currently only implemented for k=1.
 
     - ``xi_power``   -- integer (default: `0`); if positive, returns the pushforward of 
       the corresponding power of the first Chern class xi = c_1(O(-1)) of the tautological
@@ -327,7 +334,20 @@ def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pul
         24        
         sage: OmegaR5 = Strataclass(2,1,(5,-1,-2),res_cond=(3,)) #  not tested
         sage: OmegaR5.is_zero() # vanishes by residue theorem # not tested
-        True        
+        True
+        
+    We can also check that the two ways of computing residue conditions (via pullbacks and
+    via the package diffstrata) coincide::   
+     
+        sage: a = Strataclass(1,1,(4,-2,-2), res_cond=(2,))
+        sage: b = Strataclass(1,1,(4,-2,-2), res_cond=(2,), method='diffstrata')
+        sage: (a-b).is_zero()
+        True
+        
+    The following computes the locus of genus 1 curves admitting a differential with multiplicity
+    vector (8,-2,-2,-2,-2) at the markings such that the sum of residues at p2 and p3 equals zero::
+    
+        sage: c = Strataclass(1,1,(8,-2,-2,-2,-2), res_cond=((0,1,1,0,0),))  
     """
     n = len(mu)
     k = ZZ(k)
@@ -336,11 +356,11 @@ def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pul
     
 
     
-    if method == 'diffstrata' or xi_power > 0:
+    if method == 'diffstrata' or xi_power > 0 or any(isinstance(rc,Iterable) for rc in res_cond):
         # preprocessing residue conditions
         fancy_res_cond = []
         for rc in res_cond:
-            if isinstance(res_cond[0],Iterable):
+            if isinstance(rc,Iterable):
                 if not all(a == 0 or a == 1 for a in rc):
                     raise NotImplementedError('Only residue conditions with coefficients 0,1 implemented.')
                 fancy_res_cond.append([(0,i) for i, a in enumerate(rc) if a == 1])
