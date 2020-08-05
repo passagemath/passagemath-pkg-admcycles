@@ -19,6 +19,8 @@ from sage.misc.cachefunc import cached_method # pylint: disable=import-error
 from admcycles.diffstrata.levelstratum import GeneralisedStratum, Stratum
 from admcycles.diffstrata.sig import Signature
 
+import admcycles.admcycles
+
 from admcycles import list_strata, Strataclass
 
 def test_calL(sig):
@@ -862,3 +864,24 @@ class IntersectionMatrix:
         print("Col %r" % col)
         for row in range(len(M)):
             print('Row %r: %s value: %r' % (row+1, self.entry(row+1, col, k), M[row][col-1]))
+
+#########################################
+
+def push_pull(sig):
+    print('Testing non-horizontal push-pull for stratum %r:' % (sig,))
+    X = Stratum(sig)
+    g = X._g[0]
+    n = X._n
+    for G in admcycles.admcycles.list_strata(g, n, 1):
+        if len(G.genera()) == 1:
+            # horizontal
+            continue
+        print("%r: " % G, end='')
+        sys.stdout.flush()
+        pullback = X.boundary_pullback(G)
+        if pullback == X.ZERO:
+            print('ZERO')
+        else:
+            LHS = pullback.to_prodtautclass().pushforward()
+            RHS = admcycles.admcycles.tautclass([admcycles.admcycles.decstratum(G)]) * Strataclass(g, 1, sig)
+            print((LHS - RHS).is_zero())

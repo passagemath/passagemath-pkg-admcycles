@@ -3891,6 +3891,42 @@ class GeneralisedStratum(SageObject):
     #################################################################
     #################################################################
 
+    def boundary_pullback(self, G=None):
+        # while our graphs have underlying stable graphs, we don't
+        # guarantee the numbering (this is the reason we work with
+        # EmbeddedLevelGraphs). To use admcycles specialisation check
+        # we have to remedy this:
+        def _rename(ELG, stgraph):
+            # make sure the marked points of stgraph are numbered 1,...,n
+            num = 0
+            mp_dict = {}  # dict: leg of marked point -> number of mp
+            for i in range(self._h0):
+                for j in range(len(self._sig_list[i].sig)):
+                    num += 1
+                    mp_dict[ELG.dmp_inv[(i,j)]] = num
+            assert num == self._n
+            stgraph.rename_legs(mp_dict, shift=num)  # shift edges accordingly
+        if G is None:
+            # total pullback
+            # TODO
+            return self.ZERO
+        tautlist = []
+        # go through all BICs and check if G is an undegeneration (in M_g,n)
+        # of the BIC's underlying stable graph:
+        for b, B in enumerate(self.bics):
+            stgraph = B.LG.stgraph.copy()  # original is immutable...
+            _rename(B, stgraph)  # fix leg numbering
+            num_degenerations = len(admcycles.admcycles.Astructures(stgraph, G))
+            if num_degenerations == 0:
+                continue
+            coeff = sum(QQ(B.LG.prong(e))/QQ(B.ell) for e in B.LG.edges)
+            coeff /= QQ(num_degenerations)
+            tautlist.append(coeff * self.taut_from_graph((b,)))
+        return self.ELGsum(tautlist)
+
+    #################################################################
+    #################################################################
+
     @property
     def kappa_1(self):
         """
