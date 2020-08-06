@@ -867,9 +867,16 @@ class IntersectionMatrix:
 
 #########################################
 
-def push_pull(sig):
-    print('Testing non-horizontal push-pull for stratum %r:' % (sig,))
+def push_pull(sig, T_name=None):
+    print('Testing non-horizontal push-pull for stratum %r' % (sig,), end=' ')
+    sys.stdout.flush()
     X = Stratum(sig)
+    if T_name == 'xi':
+        print('using xi:')
+        T = X.xi
+    else:
+        T = X.ONE
+        print('using [1]:')
     g = X._g[0]
     n = X._n
     for G in admcycles.admcycles.list_strata(g, n, 1):
@@ -882,6 +889,6 @@ def push_pull(sig):
         if pullback == X.ZERO:
             print('ZERO')
         else:
-            LHS = pullback.to_prodtautclass().pushforward()
-            RHS = admcycles.admcycles.tautclass([admcycles.admcycles.decstratum(G)]) * Strataclass(g, 1, sig)
+            LHS = (T * pullback).to_prodtautclass().pushforward()
+            RHS = admcycles.admcycles.tautclass([admcycles.admcycles.decstratum(G)]) * T.to_prodtautclass().pushforward()
             print((LHS - RHS).is_zero())

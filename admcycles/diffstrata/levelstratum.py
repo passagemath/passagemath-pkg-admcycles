@@ -3919,8 +3919,10 @@ class GeneralisedStratum(SageObject):
             num_degenerations = len(admcycles.admcycles.Astructures(stgraph, G))
             if num_degenerations == 0:
                 continue
+            print('\nFound %r in preimage with %r degenerations' % (stgraph, num_degenerations))
             coeff = sum(QQ(B.LG.prong(e))/QQ(B.ell) for e in B.LG.edges)
-            coeff /= QQ(num_degenerations)
+            print('Sum of prongs / ell: ', coeff)
+            coeff *= QQ(num_degenerations)
             tautlist.append(coeff * self.taut_from_graph((b,)))
         return self.ELGsum(tautlist)
 
