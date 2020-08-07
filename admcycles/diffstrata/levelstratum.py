@@ -3891,7 +3891,7 @@ class GeneralisedStratum(SageObject):
     #################################################################
     #################################################################
 
-    def boundary_pullback(self, G=None):
+    def boundary_pullback(self, G=None, quiet=True):
         # while our graphs have underlying stable graphs, we don't
         # guarantee the numbering (this is the reason we work with
         # EmbeddedLevelGraphs). To use admcycles specialisation check
@@ -3916,13 +3916,19 @@ class GeneralisedStratum(SageObject):
         for b, B in enumerate(self.bics):
             stgraph = B.LG.stgraph.copy()  # original is immutable...
             _rename(B, stgraph)  # fix leg numbering
-            num_degenerations = len(admcycles.admcycles.Astructures(stgraph, G))
+            graph_morphisms = admcycles.admcycles.Astructures(stgraph, G)
+            num_degenerations = len(graph_morphisms)
             if num_degenerations == 0:
                 continue
-            print('\nFound %r in preimage with %r degenerations' % (stgraph, num_degenerations))
-            coeff = sum(QQ(B.LG.prong(e))/QQ(B.ell) for e in B.LG.edges)
-            print('Sum of prongs / ell: ', coeff)
-            coeff *= QQ(num_degenerations)
+            # calculate preimage of edge:
+            # note that leg names were shifted by n above!
+            e = G.edges()[0]
+            pre_e = [(m[1][e[0]] - self._n, m[1][e[1]] - self._n) for m in graph_morphisms]
+            coeff = sum(QQ(B.ell)/QQ(B.LG.prong(e)) for e in pre_e)
+            if not quiet:
+                print('\nFound BIC %r with stable graph %r in preimage with %r degenerations' % (b, stgraph, num_degenerations))
+                print('sum of involved edges (ell / prong): ', coeff)
+                print('Any level pushs to ZERO: ', any(B.level(l).zeroStratumClass() for l in range(B.codim + 1))) 
             tautlist.append(coeff * self.taut_from_graph((b,)))
         return self.ELGsum(tautlist)
 
