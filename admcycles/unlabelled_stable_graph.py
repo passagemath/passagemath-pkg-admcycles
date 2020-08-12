@@ -1015,7 +1015,7 @@ def deggrfind(Gr, markdic=None):
     sg.set_immutable()
     markings = [sg_p[v] for v in markings]
     g, n, r = sg.g(), sg.n(), sg.r()
-    graphs, (levels, graph_index, markings_index) = degeneration_graph(g, n, r)
+    graphs, (levels, graph_index, markings_index, unlabelled_index) = degeneration_graph(g, n, r)
     sg_index = graph_index[r][sg]
     sg = levels[r][sg_index]
     markings, m_p = sg.canonical_marking_representative(markings,
