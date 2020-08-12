@@ -21,7 +21,7 @@ from sage.misc.misc_c import prod
 from sage.modules.free_module_element import vector
 from sage.rings.all import Integer, Rational, QQ, ZZ
 
-import .unlabelled_stable_graph as usg
+from . import unlabelled_stable_graph as usg
 
 from . import DR
 #from . import double_ramification_cycle
