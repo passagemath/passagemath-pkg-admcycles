@@ -21,6 +21,8 @@ from sage.misc.misc_c import prod
 from sage.modules.free_module_element import vector
 from sage.rings.all import Integer, Rational, QQ, ZZ
 
+import .unlabelled_stable_graph as usg
+
 from . import DR
 #from . import double_ramification_cycle
 
@@ -104,6 +106,8 @@ def list_strata(g,n,r):
       count+=1
 
   return Ldupfree
+
+list_strata = usg.list_strata
 
 # degeneration_graph computes a data structure containing all isomorphism classes of stable graphs of genus g with n markings 1,...,n and the information about one-edge degenerations between them as well as a lookup table for graph-invariants, to quickly identify the index of a given graph
 # optional argument: rmax = maximal number of edges that should be computed (so rmax < 3*g-3+n means only a partial degeneration graph is computed - if function had been called with higher rmax before, a larger degeneration_graph will be returned
@@ -219,6 +223,8 @@ def degeneration_graph(g, n, rmax=None):
 
   return (deglist,invlist)
 
+degeneration_graph = usg.degeneration_graph
+
 # finds Gr in the degeneration_graph of the corresponding (g,n), where markdic is a dictionary sending markings of Gr to 1,2,..,n
 # returns a tuple (r,i,dicv,dicl), where
 #   * the graph isomorphic to Gr is in degeneration_graph(g,n)[0][r][i][0]
@@ -254,6 +260,7 @@ def deggrfind(Gr,markdic=None):
   print((g,n,r))
   print((Inv,list_strata(2, 2, 0)[0].invariant()))
 
+deggrfind = usg.deggrfind
 
 # returns the list of all A-structures on Gamma, for two stgraphs A,Gamma
 # the output is a list [(dicv1,dicl1),(dicv2,dicl2),...], where
