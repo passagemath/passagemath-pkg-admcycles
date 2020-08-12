@@ -594,7 +594,7 @@ class Gstgraph(object):
             break
 
       # make a list quotrep of representatives of self.G / spaces[v][1].G (quotient by Stab(vinv))
-      (quotrep,di)=rightcosetaction(self.G,spaces[v][1].G)
+      (quotrep,di)=leftcosetaction(self.G,spaces[v][1].G)
 
       for l in legreps:
         for g in spaces[v][1].G:
@@ -657,7 +657,7 @@ class Gstgraph(object):
     H=Gr.G
 
     # the orbit of vertex i is given by gH*i for g in L
-    (L,di)=rightcosetaction(G,H)
+    (L,di)=leftcosetaction(G,H)
     oldvertno = self.gamma.num_verts() - len(L)  # number of old vertices that will remain in end
 
     # first we rename every leg in Gr that is not a leg of i such that the new leg-names do not appear in self
@@ -1232,7 +1232,7 @@ def trivGgraph(gen,D):
     # h=e[0] generates the stabilizer of (one element of) the orbit corresponding to e
     H=G.subgroup([e[0]])
     # markings corresponding to entry e are labelled by cosets gH and G-action is given by left-action of G
-    (L,dic)=rightcosetaction(G,H)
+    (L,dic)=leftcosetaction(G,H)
     for g in G:
       for j in range(len(L)):
         legact[(g,j+1+n)] = dic[(g,j)]+1+n  #shift comes from fact that the n legs 1,2,...,n have already been assigned
@@ -1358,8 +1358,8 @@ def cyclicGstgraph(Gr,n,perm,cha,sigma=None):
 #  * a list L =[g_0, g_1, ...] of representatives g_i of the cosets g_i H of H in G
 #  * a dictionary d associating to tuples (g,n) of g in G and integers n the integer m, such that g*(g_n H) = g_m H
 #TODO: assumes first element of L is id_G
-def rightcosetaction(G,H):
-  C=G.cosets(H, side='right')
+def leftcosetaction(G,H):
+  C=G.cosets(H, side='left')
   L=[C[i][0] for i in range(len(C))]
   d={}
 
