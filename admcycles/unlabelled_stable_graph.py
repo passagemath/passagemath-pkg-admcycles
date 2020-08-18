@@ -5,7 +5,7 @@ from collections import defaultdict
 
 from sage.misc.cachefunc import cached_function
 
-from sage.all import Graph, DiGraph, gap, libgap, PermutationGroup
+from sage.all import Graph, libgap
 from sage.structure.sage_object import SageObject
 
 from .stable_graph import StableGraph
@@ -40,11 +40,13 @@ class UnlabelledStableGraph(SageObject):
     We create a stable graph with two vertices of genera 3,5 joined by an edge
     with a self-loop at the genus 3 vertex and a leg at the genus 5 vertex::
 
+        sage: from admcycles import UnlabelledStableGraph
         sage: UnlabelledStableGraph([(0,1,1),(0,0,1)], [3,5], [0,1])
         [(0, 0, 1), (0, 1, 1)] [3, 5] [0, 1]
     """
     __slots__ = ['_graph', '_genera', '_num_markings', '_markings',
                  '_automorphism_group_cache', '_marked_sgs_cache',
+                 '_marked_automorphism_group_cache',
                  '_hash', '_immutable']
 
     def __init__(self, data, genera=None, markings=None, immutable=False):
@@ -60,6 +62,7 @@ class UnlabelledStableGraph(SageObject):
         self._markings = markings
         self._immutable = bool(immutable)
         self._automorphism_group_cache = None
+        self._marked_automorphism_group_cache = None
         self._marked_sgs_cache = None
         self._hash = None
 
@@ -96,6 +99,7 @@ class UnlabelledStableGraph(SageObject):
         sg._markings = self._markings[:]
         sg._immutable = immutable
         sg._automorphism_group_cache = None
+        sg._marked_automorphism_group_cache = None
         sg._marked_sgs_cache = None
         sg._hash = None
         return sg
@@ -112,6 +116,7 @@ class UnlabelledStableGraph(SageObject):
 
         EXAMPLES:
 
+        sage: from admcycles import UnlabelledStableGraph
         sage: usg = UnlabelledStableGraph([(0,1,1),(0,0,1)], [3,5], [0,1])
         sage: markings = [1]
         sage: usg.to_stgraph(markings)
@@ -128,6 +133,7 @@ class UnlabelledStableGraph(SageObject):
 
         EXAMPLES:
 
+        sage: from admcycles import UnlabelledStableGraph
         sage: usg = UnlabelledStableGraph([(0,1,1),(0,0,1)], [3,5], [0,1])
         sage: markings = [1]
         sage: sg = usg.to_stgraph(markings)
@@ -140,21 +146,20 @@ class UnlabelledStableGraph(SageObject):
         True
         """
         num_verts = Gr.num_verts()
-        num_legs = Gr.num_legs()
-
         genera = Gr.genera()
         legs = Gr.legs()
         edges = Gr.edges()
         list_markings = Gr.list_markings()
         num_markings = len(list_markings)
-        inv_legs = [None]*(num_legs+1)
+        inv_legs = {}
         u_markings = [0]*num_verts
+        markings = [None]*num_markings
         for v, l in enumerate(legs):
             for i in l:
                 inv_legs[i] = v
                 if i <= num_markings:
                     u_markings[v] += 1
-        markings = inv_legs[1:num_markings+1]
+                    markings[i-1] = v
         l_edges = defaultdict(list)
         for i, j in edges:
             u, v = inv_legs[i], inv_legs[j]
@@ -249,18 +254,21 @@ class UnlabelledStableGraph(SageObject):
             self._automorphism_group_cache = group
         return group
 
-    def marked_sgs(self):
+    def marked_automorphisms(self):
         r"""
         Return the stabilizer chain of the automorphism group along the marked
         vertices.
         """
         if self.is_immutable() and self._marked_sgs_cache is not None:
-            return self._marked_sgs_cache
-        group = self.automorphism_group()
-        sgs = partial_stabilizer_chain(group, self.marked_vertices())
-        if self.is_immutable():
-            self._marked_sgs_cache = sgs
-        return sgs
+            sgs = self._marked_sgs_cache
+            stab = self._marked_automorphism_group_cache
+        else:
+            group = self.automorphism_group()
+            sgs, stab = partial_stabilizer_chain(group, self.marked_vertices())
+            if self.is_immutable():
+                self._marked_sgs_cache = sgs
+                self._marked_automorphism_group_cache = stab
+        return sgs, stab
 
     def generate_canonical_markings(self):
         r"""
@@ -269,7 +277,7 @@ class UnlabelledStableGraph(SageObject):
         n = self.num_markings()
         marked_vertices = self.marked_vertices()
         if not is_group_trivial(self.automorphism_group()):
-            sgs = self.marked_sgs()
+            sgs, stabe = self.marked_automorphisms()
             orbits = {v: [p(v) for p in transversals[1:]]
                       for v, transversals in zip(marked_vertices, sgs)}
         else:
@@ -305,7 +313,7 @@ class UnlabelledStableGraph(SageObject):
                 min_marking[v] = i
         group = self.automorphism_group()
         perm = group.one()
-        sgs = self.marked_sgs()
+        sgs, stab = self.marked_automorphisms()
         for i, v in enumerate(marked_vertices):
             transversals = sgs[i]
             p = min(transversals, key=lambda p: min_marking[(p*perm)(v)])
@@ -367,7 +375,7 @@ class UnlabelledStableGraph(SageObject):
         else:
             return UnlabelledStableGraph(graph, genera, markings, immutable)
 
-    def show(self, coloring=None):
+    def show(self, coloring=None, markings=[]):
         graph = self._graph.copy(immutable=False)
 
         def vertex_name(v):
@@ -384,6 +392,8 @@ class UnlabelledStableGraph(SageObject):
             coloring = [[vertex_name(v) for v in vl] for vl in coloring]
         colors = {colorsys.hsv_to_rgb(c/len(coloring), 1, 1): vl
                   for c, vl in enumerate(coloring)}
+        for i, v in enumerate(markings):
+            graph.add_edge((f'l{i+1}', vertices[v]))
         graph.show(edge_labels=True, vertex_colors=colors)
 
     def edge_multiplicity(self, u, v):
@@ -734,10 +744,9 @@ class UnlabelledStableGraph(SageObject):
     def leg_projection(self, proj):
         edges = sorted(self._graph.edges())
         num_edges = len(edges)
-        num_markings = self.num_markings()
         proj_edges = []
         legs = [[] for _ in range(num_edges)]
-        k = self.num_markings()+1
+        k = 0
         for i, (u, v, m) in enumerate(edges):
             p_u, p_v = proj[u], proj[v]
             if p_u > p_v:
@@ -748,8 +757,8 @@ class UnlabelledStableGraph(SageObject):
             k += 2*m
             proj_edges.append((p_u, p_v))
         p = sorted(range(num_edges), key=lambda i: proj_edges[i])
-        proj_legs = {i: i for i in range(1, num_markings+1)}
-        k = self.num_markings()+1
+        proj_legs = {}
+        k = 0
         for i in p:
             for j, l in enumerate(legs[i]):
                 proj_legs[l] = k+j
@@ -760,29 +769,80 @@ class UnlabelledStableGraph(SageObject):
         edges = sorted(self._graph.edges())
         morphisms = []
         contractions = self.marked_contractions(sg_cache)
-        offsets = []
-        k = self.num_markings()+1
-        for _, _, m in edges:
-            offsets.append(k)
+        edge_labels = {}
+        k = 0
+        for u, v, m in edges:
+            edge_labels[(u, v)] = k
             k += 2*m
+
+        def generate_morphisms(halfedges, morphisms, morphism, i,
+                               i_u, i_e, i_v,
+                               m_u, m_e, m_v,
+                               sym=False):
+            if m_u == m_e == m_v == 0:
+                morphisms.append(tuple(morphism))
+                return
+            if m_u:
+                morphism[i] = halfedges[i_u]
+                morphism[i+1] = halfedges[i_u+1]
+                generate_morphisms(halfedges, morphisms, morphism, i+2,
+                                   i_u+2, i_e, i_v,
+                                   m_u-1, m_e, m_v)
+            if m_e:
+                morphism[i] = halfedges[i_e]
+                morphism[i+1] = halfedges[i_e+1]
+                generate_morphisms(halfedges, morphisms, morphism, i+2,
+                                   i_u, i_e+2, i_v,
+                                   m_u, m_e-1, m_v)
+            if not sym and m_e:
+                morphism[i] = halfedges[i_e+1]
+                morphism[i+1] = halfedges[i_e]
+                generate_morphisms(halfedges, morphisms, morphism, i+2,
+                                   i_u, i_e+2, i_v,
+                                   m_u, m_e-1, m_v)
+            if not sym and m_v:
+                morphism[i] = halfedges[i_v]
+                morphism[i+1] = halfedges[i_v+1]
+                generate_morphisms(halfedges, morphisms, morphism, i+2,
+                                   i_u, i_e, i_v+2,
+                                   m_u, m_e, m_v-1)
+            return
         for markings, markings_contractions in contractions:
             markings_morphisms = []
-            for sg, sg_markings, e, p in markings_contractions:
-                edge_index = edges.index(e)
-                m = e[2]
-                legs_ofs = offsets[edge_index]
+            for sg, sg_markings, e, p, orbit in markings_contractions:
+                u, v, m = e
+                m_e = m - 1
+                m_u = self.edge_multiplicity(u, u)
+                m_v = self.edge_multiplicity(v, v)
+                m = m_u + m_e + m_v
                 leg_proj = self.leg_projection(p)
-                i0 = leg_proj[legs_ofs]-1
+                i_e = leg_proj[edge_labels[(u, v)]]
+                i_u = i_e - 2*m_u
+                i_v = i_e + 2*m_e
                 morphism = [None]*len(leg_proj)
                 for i, j in leg_proj.items():
-                    morphism[j-1] = i
-                for i in range(m):
-                    new_morphism = morphism[:i0+2*i]
-                    new_morphism += morphism[i0+2*i+2:]
-                    new_morphism = tuple(new_morphism)
-                    markings_morphisms.append((sg,
-                                               sg_markings,
-                                               new_morphism))
+                    morphism[j] = i
+                del morphism[i_v:i_v+2]
+                if u == v:
+                    new_morphisms = [tuple(morphism)]
+                else:
+                    new_morphisms = []
+                    sym = False and sg.num_verts() <= 1 and not markings
+                    generate_morphisms(morphism, new_morphisms,
+                                       morphism[:], i_u,
+                                       i_u, i_e, i_v,
+                                       m_u, m_e, m_v,
+                                       sym)
+                for p_v in orbit:
+                    p_v = {v: p_v(v) for v in range(sg.num_verts())}
+                    leg_proj = sg.leg_projection(p_v)
+                    inv_proj = {j: i for i, j in leg_proj.items()}
+                    for morphism in new_morphisms:
+                        new_morphism = tuple(morphism[inv_proj[i]]
+                                             for i in range(len(morphism)))
+                        markings_morphisms.append((sg,
+                                                   sg_markings,
+                                                   new_morphism))
             morphisms.append((markings, markings_morphisms))
         return morphisms
 
@@ -792,68 +852,65 @@ class UnlabelledStableGraph(SageObject):
         contractions = self.contractions(sg_cache)
         for markings in markings_list:
             markings_contractions = []
-            for sg, e, p in contractions:
+            for sg, e, p, orbit in contractions:
                 sg_markings = [p[v] for v in markings]
                 sg_markings, p_m = sg.canonical_marking_representative(
                     sg_markings, certificate=True)
                 p = {v: p_m(pv) for v, pv in p.items()}
-                markings_contractions.append((sg, sg_markings, e, p))
+                markings_contractions.append((sg, sg_markings, e, p, orbit))
             marked_contractions.append((markings, markings_contractions))
         return marked_contractions
 
     def contractions(self, sg_cache=None):
         contractions = []
         num_verts = self.num_verts()
-        orbits = self.edges_orbits()
-        for orbit, m in orbits:
-            e = orbit[0][0]
+        representatives = self.edges_representatives()
+        for u, v, m in representatives:
+            e = (u, v)
             sg = self.copy(immutable=False)
             p = sg.contract_edge(e, certificate=True)
             relabel = sg.set_canonical_label(certificate=True)
             sg.set_immutable()
+            orbit = sg.vertex_orbit(p[u])
             if sg_cache is not None:
                 sg = sg_cache[0][sg_cache[1][sg]]
             p = {v: relabel[p[v]]
                  for v in range(num_verts)}
-            contractions.append((sg, (*e, m), p))
-            for ge, g in orbit[1:]:
-                g = g.dict()
-                g_p = {gv: p[v] for v, gv in g.items()}
-                contractions.append((sg, (*ge, m), g_p))
+            contractions.append((sg, (u, v, m), p, orbit))
         return contractions
 
-    def edges_orbits(self):
+    def edges_representatives(self):
         edges = [e[:2] for e in self._graph.edges()]
         group = self.automorphism_group()
         gens = group.gens()
-        neighbours = defaultdict(dict)
+        neighbours = defaultdict(set)
         for g in gens:
             for e in edges:
                 u, v = e
                 gu, gv = g(u), g(v)
-                if gu > gv:
-                    gu, gv = gv, gu
-                ge = (gu, gv)
-                neighbours[e][ge] = g
-        orbits = []
-        visited = defaultdict(lambda: False)
+                neighbours[(u, v)].add((gu, gv))
+                neighbours[(v, u)].add((gv, gu))
+        representatives = []
+        visited = set()
         for u, v, m in self._graph.edges():
-            e = (u, v)
-            if visited[e]:
+            if (u, v) in visited or (v, u) in visited:
                 continue
-            visited[e] = True
-            orbit = []
-            q = [(e, group.one())]
+            e = (u, v)
+            visited.add(e)
+            q = [e]
             while q:
-                (e1, g1) = q.pop()
-                orbit.append((e1, g1))
-                for e2, g2 in neighbours[e1].items():
-                    if visited[e2]:
+                e1 = q.pop()
+                for e2 in neighbours[e1]:
+                    if e2 in visited:
                         continue
-                    visited[e2] = True
-                    q.append((e2, g1*g2))
-            orbits.append((orbit, m))
-        return orbits
+                    visited.add(e2)
+                    q.append(e2)
+            representatives.append((u, v, m))
+        return representatives
+
+    def vertex_orbit(self, v):
+        sgs, stab = self.marked_automorphisms()
+        return stab.transversals(v)
 
     def edge_orbit(self, edge):
         u, v = edge
@@ -891,13 +948,14 @@ def list_strata(g, n, r):
     r"""
     EXAMPLES::
 
+    sage: from admcycles.unlabelled_stable_graph import list_strata
     sage: graphs = list_strata(2,2,5)
     sage: len(graphs)
     10
 
     TESTS::
 
-    sage: graphs = degeneration_graph(3,2,8) #long time
+    sage: graphs = list_strata(3,2,8) #long time
     sage: len(graphs) #long time
     66
     """
@@ -916,11 +974,59 @@ def list_strata(g, n, r):
     return stgraphs
 
 
+def check_morphism(source, source_halfedges,
+                   target, target_halfedges,
+                   morphism):
+    dicl = {i: i for i in source.list_markings()}
+    for i, j in enumerate(morphism):
+        dicl[source_halfedges[j]] = target_halfedges[i]
+    legs_list = set(source_halfedges)
+    new_legs_list = set(dicl)
+    i0, j0 = legs_list - new_legs_list
+    legs = source.legs()
+    for v, l in enumerate(legs):
+        if i0 in l:
+            v_i0 = v
+        if j0 in l:
+            v_j0 = v
+    genera = source.genera()
+    if v_i0 != v_j0:
+        legs[v_i0].extend(legs[v_j0])
+        legs.pop(v_j0)
+        genera[v_i0] += genera[v_j0]
+        genera.pop(v_j0)
+    else:
+        genera[v_i0] += 1
+    n = source.n()
+    legs = [[dicl[i] for i in l if i <= n or i in new_legs_list]
+            for l in legs]
+    edges = [(dicl[i], dicl[j]) for i, j in source.edges()
+             if i in new_legs_list]
+    sg = stgraph(genera, legs, edges)
+    return sg.is_isomorphic(target)
+
+
+def check_morphisms(g, n, rmax=None):
+    graphs, invlist = degeneration_graph(g, n, rmax)
+    for i, level in enumerate(graphs):
+        for sg, halfedges, down, up in level:
+            for index, morphism in down:
+                target, target_halfedges, _, _ = graphs[i-1][index]
+                b = check_morphism(sg, halfedges,
+                                   target, target_halfedges,
+                                   morphism)
+                if not b:
+                    return sg, target, morphism
+                    return False
+    return True
+
+
 @cached_function
 def degeneration_graph(g, n, rmax=None):
     r"""
     EXAMPLES::
 
+    sage: from admcycles.unlabelled_stable_graph import degeneration_graph
     sage: deglist, invlist = degeneration_graph(2,2)
     sage: [len(l) for l in deglist]
     [1, 4, 13, 24, 23, 10]
@@ -938,7 +1044,7 @@ def degeneration_graph(g, n, rmax=None):
     if rmax is None or rmax > 3*g + n - 3:
         rmax = 3*g + n - 3
     try:
-        deglist, invlist = degeneration_graph.cached(g, n)
+        graphs, invlist = degeneration_graph.cached(g, n)
         r0 = 3*g - 3 + n
     except KeyError:
         for r0 in range(3*g - 3 + n, -2, -1):
@@ -995,36 +1101,42 @@ def degeneration_graph(g, n, rmax=None):
                     sg2_degenerations = graphs[r-1][index2][3]
                     sg2_degenerations.add((index, morphism))
                 stg = sg.to_stgraph(markings)
-                legs, edges = sg.legs(markings)
-                edges = tuple(edges)
-                graphs[r].append((stg, edges, set(contractions), set()))
+                graphs[r].append((stg,
+                                  tuple(range(n+1, stg.num_legs()+1)),
+                                  set(contractions),
+                                  set()))
     return graphs, (levels, graph_index, markings_index, unlabelled_index)
 
 
 def deggrfind(Gr, markdic=None):
-    num_legs = Gr.num_legs()
+    n = Gr.n()
     if markdic is not None:
+        dicl = markdic.copy()
         Gr_rename = Gr.copy(mutable=True)
-        Gr_rename.rename_legs(markdic)
+        Gr_rename.rename_legs(dicl)
     else:
-        markdic = {i: i for i in range(1, num_legs+1)}
+        dicl = {i: i for i in range(1, n+1)}
         Gr_rename = Gr
-    (sg, markings), dicl = UnlabelledStableGraph.from_stgraph(Gr_rename)
-    dicl = {i: dicl[j] for i, j in markdic.items()}
+    for i in Gr_rename.halfedges():
+        if i not in dicl:
+            dicl[i] = i
+    (sg, markings), sg_dicl = UnlabelledStableGraph.from_stgraph(Gr_rename)
+    dicl = {i: sg_dicl[j] for i, j in dicl.items()}
     sg_p = sg.set_canonical_label(certificate=True)
     sg.set_immutable()
     markings = [sg_p[v] for v in markings]
     g, n, r = sg.g(), sg.n(), sg.r()
-    graphs, (levels, graph_index, markings_index, unlabelled_index) = degeneration_graph(g, n, r)
+    graphs, invlist = degeneration_graph(g, n, r)
+    levels, graph_index, markings_index, unlabelled_index = invlist
     sg_index = graph_index[r][sg]
     sg = levels[r][sg_index]
     markings, m_p = sg.canonical_marking_representative(markings,
                                                         certificate=True)
     p = {m_p(pv): v for v, pv in sg_p.items()}
     l_p = sg.leg_projection(p)
-    l_p = {j: i for i, j in l_p.items()}
-    dicl = {i: l_p[j] for i, j in dicl.items()}
-    dicv = p
+    l_p = {j+n+1: i+n+1 for i, j in l_p.items()}
+    dicl = {i: l_p[j] if j > n else j for i, j in dicl.items()}
+    dicv = {pv: v for v, pv in p.items()}
     index = markings_index[r][sg_index][tuple(markings)]
     return r, index, dicv, dicl
 
@@ -1038,12 +1150,12 @@ def partial_stabilizer_chain(group, base):
     stabilizer = group
     for i, v in enumerate(base):
         if is_group_trivial(stabilizer):
-            return sgs + [[group.one()]]*(len(base)-len(sgs))
+            return sgs + [[group.one()]]*(len(base)-len(sgs)), stabilizer
         transversals = stabilizer.transversals(v)
         sgs.append(transversals)
-        if i < len(base)-1 and len(transversals) > 1:
+        if len(transversals) > 1:
             stabilizer = stabilizer.stabilizer(v)
-    return sgs
+    return sgs, stabilizer
 
 
 def generate_canonical_vertex(sgs, one, support, max_part):
@@ -1119,6 +1231,7 @@ def trivgraph(g, n, immutable=False):
 
     EXAMPLES::
 
+        sage: from admcycles.unlabelled_stable_graph import trivgraph
         sage: trivgraph(4, 2)
         [] [4] [2]
     """
@@ -1136,6 +1249,7 @@ def canonical_generation(g, n, rmax=None):
 
     EXAMPLES::
 
+    sage: from admcycles.unlabelled_stable_graph import canonical_generation
     sage: levels = canonical_generation(2,2)
     sage: [len(level) for level in levels]
     [1, 4, 13, 24, 23, 10]

@@ -5,12 +5,14 @@ import sage.all
 
 from .stable_graph import StableGraph
 
-from .admcycles import (reset_g_n, 
+from .unlabelled_stable_graph import UnlabelledStableGraph
+
+from .admcycles import (reset_g_n,
         psiclass, kappaclass, lambdaclass,
         sepbdiv, irrbdiv, fundclass,
         list_tautgens, tautgens, stgraph, generating_indices,
         list_strata,
-        HurData, 
+        HurData,
         Hidentify, Biell, Hyperell, save_FZrels, load_FZrels, old_load_FZrels)
 
 
