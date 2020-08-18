@@ -67,7 +67,9 @@ class UnlabelledStableGraph(SageObject):
         self._hash = None
 
     def __repr__(self):
-        return f'{self._graph.edges()} {self._genera} {self._markings}'
+        return (str(self._graph.edges()) + ' ' +
+                str(self._genera) + ' ' +
+                str(self._markings))
 
     def __eq__(self, other):
         if type(self) is not type(other):
@@ -379,10 +381,14 @@ class UnlabelledStableGraph(SageObject):
         graph = self._graph.copy(immutable=False)
 
         def vertex_name(v):
-            return f'{v}({self._genera[v]},{self._markings[v]})'
+            r = (str(v) + '(' +
+                 str(self._genera[v]) + ',' +
+                 str(self._markings[v]) + ')')
+            return r
 
         def leg_name(i):
-            return f'l({i})'
+            r = 'l(' + str(i) + ')'
+            return r
 
         vertices = [vertex_name(v) for v in range(self.num_verts())]
         graph.relabel(vertex_name)
@@ -503,7 +509,8 @@ class UnlabelledStableGraph(SageObject):
             support = [e[0] for e in edges]
             isupport = {v: i for i, v in enumerate(support)}
             if not is_group_trivial(group):
-                sgs = partial_stabilizer_chain(group.stabilizer(v), support)
+                sgs, stab = partial_stabilizer_chain(group.stabilizer(v),
+                                                     support)
             else:
                 sgs = None
         else:
@@ -1030,16 +1037,12 @@ def degeneration_graph(g, n, rmax=None):
     sage: deglist, invlist = degeneration_graph(2,2)
     sage: [len(l) for l in deglist]
     [1, 4, 13, 24, 23, 10]
-    sage: all(len(sg[2]) == r for r, l in enumerate(deglist) for sg in l)
-    True
 
     TESTS::
 
     sage: deglist, invlist = degeneration_graph(3,2) #long time
     sage: [len(l) for l in deglist] #long time
     [1, 6, 27, 91, 216, 350, 370, 228, 66]
-    sage: all(len(sg[2]) == r for r, l in enumerate(deglist) for sg in l) #long time
-    True
     """
     if rmax is None or rmax > 3*g + n - 3:
         rmax = 3*g + n - 3
