@@ -517,13 +517,20 @@ def kappa_pushforward_test(sig):
 def BN_test(sig):
     from admcycles import lambdaclass, Strataclass
     X = Stratum(sig)
-    LHS = QQ(X.kappa_EKZ)/QQ(X.N) * X.c1_E
-    BICsum = X.ELGsum(B.c*X.taut_from_graph((b,)) for b, B in enumerate(X.bics))
-    print("Pushing forward kappa_EKZ/N * omega_log + sum c*D_Gamma....")
+    LHS = X.kappa_EKZ * X.xi
+    BICsum = X.ELGsum(B.ell * B.bot.kappa_EKZ * X.taut_from_graph((b,)) for b, B in enumerate(X.bics))
+    print("Pushing forward kappa_EKZ * xi + sum l * kappa_bot * D_Gamma....")
     sys.stdout.flush()
     dLHS = (LHS + BICsum).to_prodtautclass().pushforward()
     print("Comparing to 12*lambda*stratum - pi_*(D_h)...", end=' ')
     sys.stdout.flush()
     dRHS = 12 * lambdaclass(1,sum(X._g),X._n) * Strataclass(sum(X._g), 1, list(sig)) - X.horizontal_pushforward()
     print((dLHS - dRHS).is_zero())
+    LHS = QQ(X.kappa_EKZ)/QQ(X.N) * X.c1_E
+    BICsum = X.ELGsum(B.c*X.taut_from_graph((b,)) for b, B in enumerate(X.bics))
+    print("Pushing forward kappa_EKZ/N * omega_log + sum c*D_Gamma....")
+    print("Comparing to 12*lambda*stratum - pi_*(D_h)...", end=' ')
+    sys.stdout.flush()
+    print((dLHS - dRHS).is_zero())
+
 

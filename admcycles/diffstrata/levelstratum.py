@@ -4080,7 +4080,8 @@ class GeneralisedStratum(SageObject):
             new_sig = list(self._sig_list[0].sig) + [-1,-1]
             tautlist = [admcycles.stratarecursion.Strataclass(g-1, 1, new_sig)]
             ptc = admcycles.admcycles.prodtautclass(G, protaut=tautlist)
-            hpf.append(psi_contr * ptc.pushforward())
+            stack_factor = QQ(1)/QQ(2)
+            hpf.append(stack_factor * psi_contr * ptc.pushforward())
         # todo: meromorphic!
         return sum(hpf)
 
