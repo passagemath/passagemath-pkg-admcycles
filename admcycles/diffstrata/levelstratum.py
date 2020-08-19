@@ -4061,14 +4061,14 @@ class GeneralisedStratum(SageObject):
         return sum(QQ(m*(m+2))/QQ(m+1) for m in sigs)
         
     def horizontal_pushforward(self, psis=None):
-        if self._polelist:
-            raise RuntimeError('Horizontal pushforward not implemented yet for meromorphic strata!')
         if self._h0 > 1:
             return 0
         hpf = []
         g = self._g[0]
+        sig = self._sig_list[0].sig
+        n = self._n
         if psis:
-            H = admcycles.admcycles.StableGraph([g],[list(range(1,self._n + 1))],[])
+            H = admcycles.admcycles.StableGraph([g],[list(range(1,n + 1))],[])
             psi_contr = admcycles.admcycles.tautclass([admcycles.admcycles.decstratum(H, psi=psis)])
         else:
             psi_contr = 1
@@ -4077,12 +4077,34 @@ class GeneralisedStratum(SageObject):
             G = self.smooth_LG.LG.stgraph.copy()
             G.degenerate_nonsep(0)
             # put the strataclass of the g-1 stratum on a prodtautclass:
-            new_sig = list(self._sig_list[0].sig) + [-1,-1]
+            new_sig = list(sig) + [-1,-1]
             tautlist = [admcycles.stratarecursion.Strataclass(g-1, 1, new_sig)]
             ptc = admcycles.admcycles.prodtautclass(G, protaut=tautlist)
             stack_factor = QQ(1)/QQ(2)
             hpf.append(stack_factor * psi_contr * ptc.pushforward())
-        # todo: meromorphic!
+        if len(self._polelist) >= 2:
+            # in this case, we also have horizontal divisors of compact type
+            # Note that each component
+            # * must have at least one pole
+            # * the orders must sum to 2g_i - 2 + 1
+            # We find all stable graphs with one edge and this property:
+            for G in admcycles.admcycles.list_strata(g, n, 1):
+                for i, gi in enumerate(G.genera()):
+                    ordersum = sum(sig[l - 1] for l in G.legs(i) if l <= n)
+                    if ordersum != 2*gi - 1:
+                        break
+                    if all(sig[l-1] >=0  for l in G.legs(i) if l <= n):
+                        break
+                else:
+                    # no break: add this divisor
+                    gl, gr = G.genera()
+                    sigl = [sig[l - 1] for l in G.legs(0) if l <= n] + [-1]
+                    sigr = [sig[l - 1] for l in G.legs(1) if l <= n] + [-1]
+                    tautlist = [admcycles.stratarecursion.Strataclass(gl, 1, sigl),
+                                admcycles.stratarecursion.Strataclass(gr, 1, sigr)]
+                    ptc = admcycles.admcycles.prodtautclass(G, protaut=tautlist)
+                    stack_factor = QQ(1)/QQ(G.automorphism_number())
+                    hpf.append(stack_factor * psi_contr * ptc.pushforward())
         return sum(hpf)
 
 #################################################################

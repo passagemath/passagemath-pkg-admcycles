@@ -521,17 +521,26 @@ def BN_test(sig):
     BICsum = X.ELGsum(B.ell * B.bot.kappa_EKZ * X.taut_from_graph((b,)) for b, B in enumerate(X.bics))
     print("Pushing forward kappa_EKZ * xi + sum l * kappa_bot * D_Gamma....")
     sys.stdout.flush()
-    dLHS = (LHS + BICsum).to_prodtautclass().pushforward()
+    ptc = (LHS + BICsum).to_prodtautclass()
+    if ptc == 0:
+        dLHS = 0
+    else:
+        dLHS = ptc.pushforward()
     print("Comparing to 12*lambda*stratum - pi_*(D_h)...", end=' ')
     sys.stdout.flush()
     dRHS = 12 * lambdaclass(1,sum(X._g),X._n) * Strataclass(sum(X._g), 1, list(sig)) - X.horizontal_pushforward()
-    print((dLHS - dRHS).is_zero())
+    print((dRHS - dLHS).is_zero())
     LHS = QQ(X.kappa_EKZ)/QQ(X.N) * X.c1_E
     BICsum = X.ELGsum(B.c*X.taut_from_graph((b,)) for b, B in enumerate(X.bics))
+    ptc = (LHS + BICsum).to_prodtautclass()
+    if ptc == 0:
+        dLHS = 0
+    else:
+        dLHS = ptc.pushforward()
     print("Pushing forward kappa_EKZ/N * omega_log + sum c*D_Gamma....")
     print("Comparing to 12*lambda*stratum - pi_*(D_h)...", end=' ')
     sys.stdout.flush()
-    print((dLHS - dRHS).is_zero())
+    print((dRHS - dLHS).is_zero())
 
 def BN_test2(sig):
     from admcycles import list_strata, irrbdiv, lambdaclass, Strataclass
@@ -540,17 +549,23 @@ def BN_test2(sig):
     BICsum = X.ELGsum(-B.b * (g+3) * X.taut_from_graph((b,)) for b, B in enumerate(X.bics))
     print("Pushing forward sum b_Gamma * (g+3) D_Gamma....")
     sys.stdout.flush()
-    dLHS = BICsum.to_prodtautclass().pushforward()
+    ptc = BICsum.to_prodtautclass()
+    if ptc == 0:
+        dLHS = 0
+    else:
+        dLHS = ptc.pushforward()
     print("Comparing to (g+1) pi_*(D_h) - [(g+1) delta_irr - sum 6i(g-i) delta_i] * Strataclass ...", end=' ')
     sys.stdout.flush()
-    bdry = - (g+1) * QQ(1)/QQ(2) * irrbdiv(g, X._n)
+    bdry = 0
+    if g > 0:
+        bdry += -(g+1) * QQ(1)/QQ(2) * irrbdiv(g, X._n)
     for D in list_strata(g, X._n, 1):  # StableGraphs with 1 edge
         if len(D.genera()) == 1:
             continue
         i = min(D.genera())
-        bdry -= 6*i*(g-i) * D.to_tautclass()
+        bdry += -6*i*(g-i) * D.to_tautclass()
     dRHS = bdry * Strataclass(sum(X._g), 1, list(sig)) + (g+1) * X.horizontal_pushforward()
-    print((dLHS - dRHS).is_zero())
+    print((dRHS - dLHS).is_zero())
 
 
 
