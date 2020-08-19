@@ -507,6 +507,16 @@ class GeneralisedStratum(SageObject):
         M = self.smooth_LG.full_residue_matrix
         return (sum([2*sig.g + sig.n - 1 for sig in self._sig_list])
                     - M.rank() - 1)
+    
+    @property
+    def N(self):
+        """
+        Unprojectivised dimension of self.
+
+        Returns:
+            int: dim() + 1
+        """
+        return self.dim() + 1
 
     def gen_bic(self):
         """
@@ -4015,6 +4025,64 @@ class GeneralisedStratum(SageObject):
             kappa.append(factor * self.taut_from_graph((b,)))
         return self.ELGsum(kappa)
 
+    @property
+    def kappa_1_dawei_alt(self):
+        if self._h0 > 1:
+            return self.ZERO
+        kappa = [self.kappa_EKZ * self.xi]
+        for b, B in enumerate(self.bics):
+            sum_k = sum(B.LG.prongs.values())
+            # reminder: B.emb_bot: MP on bottom level -> MP on B
+            mis = [B.bot.stratum_point_order(p) for p in B.emb_bot]
+            factor = B.ell * (sum(QQ(m*(m+2))/QQ(m+1) for m in mis) - sum_k)
+            kappa.append(factor * self.taut_from_graph((b,)))
+        return self.ELGsum(kappa)
+
+    @property
+    def kappa_EKZ(self):
+        """
+        The EKZ kappa, i.e. sum m_i*(m_i+2)/(m_i+1) for self.
+
+        Raises:
+            ValueError: If self has a simple pole (div by 0)
+
+        Returns:
+            QQ: EKZ kappa factor of self.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: Stratum((1,1)).kappa_EKZ
+            3
+        """
+        sigs = [m for sig in self._sig_list for m in sig.sig]
+        if any(m == -1 for m in sigs):
+            raise ValueError('Cannot compute EKZ kappa for simple poles!')
+        return sum(QQ(m*(m+2))/QQ(m+1) for m in sigs)
+        
+    def horizontal_pushforward(self, psis=None):
+        if self._polelist:
+            raise RuntimeError('Horizontal pushforward not implemented yet for meromorphic strata!')
+        if self._h0 > 1:
+            return 0
+        hpf = []
+        g = self._g[0]
+        if psis:
+            H = admcycles.admcycles.StableGraph([g],[list(range(1,self._n + 1))],[])
+            psi_contr = admcycles.admcycles.tautclass([admcycles.admcycles.decstratum(H, psi=psis)])
+        else:
+            psi_contr = 1
+        if g > 0:
+            # build horizontal stable graph:
+            G = self.smooth_LG.LG.stgraph.copy()
+            G.degenerate_nonsep(0)
+            # put the strataclass of the g-1 stratum on a prodtautclass:
+            new_sig = list(self._sig_list[0].sig) + [-1,-1]
+            tautlist = [admcycles.stratarecursion.Strataclass(g-1, 1, new_sig)]
+            ptc = admcycles.admcycles.prodtautclass(G, protaut=tautlist)
+            hpf.append(psi_contr * ptc.pushforward())
+        # todo: meromorphic!
+        return sum(hpf)
 
 #################################################################
 #################################################################
@@ -4285,6 +4353,39 @@ class EmbeddedLevelGraph(object):
                 raise RuntimeError("ell only defined for BICs!")
             self._ell = lcm(self.LG.prongs.values())
         return self._ell
+
+    ## Dawei's positivity coefficients
+    @property 
+    def b(self):
+        if self.X._h0 > 1:
+            raise ValueError('Cannot compute b on disconnected stratum.')
+        g = self.X._sig_list[0].g
+        val = 0
+        ## super inefficient, but probably good enough for now:
+        # take the underlying StableGraph and, for each edge,
+        # contract all other edges and check which graph we end up with:
+        stgraph = self.LG.stgraph
+        for e in self.LG.edges:
+            ee = self.LG.edges[:]
+            ee.remove(e)
+            curr_graph = stgraph.copy()
+            for contr in ee:
+                curr_graph.contract_edge(contr)
+            assert curr_graph.edges() == [e]
+            if len(curr_graph.genera()) == 2:
+                # compact type:
+                i = min(curr_graph.genera())
+                val += QQ(6*i*(g-i))/QQ((g+3)*self.LG.prong(e))
+            else:
+                # irreducible
+                assert len(curr_graph.genera()) == 1
+                val += QQ(g+1) / QQ((g+3) * self.LG.prong(e))
+        return self.ell * val
+
+    @property
+    def c(self):
+        return self.ell * (self.bot.kappa_EKZ - self.X.kappa_EKZ * QQ(self.bot.N)/QQ(self.X.N))
+    ######
 
     @property
     def top(self):

@@ -7,6 +7,7 @@ from copy import deepcopy
 
 import sys
 
+from sage.rings.rational_field import QQ # pylint: disable=import-error
 from sage.combinat.integer_vector_weighted import WeightedIntegerVectors  # pylint: disable=import-error
 from sage.geometry.polyhedron.constructor import Polyhedron  # pylint: disable=import-error
 from sage.matrix.constructor import Matrix  # pylint: disable=import-error
@@ -497,3 +498,32 @@ def kappa_test(sig):
     print('kappa_adm: %r' % (adm_kappa * psiclass(1, sum(X._g), X._n)**psi_power * Strataclass(sum(X._g), 1, list(sig))).evaluate())
     print('kappa_1_AC: %r'% (X.kappa_1_AC*X.psi(1)**psi_power).evaluate())
     print('kappa_adm: %r' % (kappaclass(1,sum(X._g),X._n) * psiclass(1, sum(X._g), X._n)**psi_power * Strataclass(sum(X._g), 1, list(sig))).evaluate())
+
+def kappa_pushforward_test(sig):
+    from admcycles import kappaclass, psiclass, Strataclass
+    X = Stratum(sig)
+    print("Calculating product of kappa and Stratumclass (in admcycles)...")
+    adm_kappa = kappaclass(1,sum(X._g),X._n) - sum(psiclass(i, sum(X._g), X._n) for i in range(1, X._n + 1))
+    LHS = adm_kappa * Strataclass(sum(X._g), 1, list(sig))
+    for kappa in ['kappa_1', 'kappa_1_dawei', 'kappa_1_dawei_alt']:
+        print("Pushing forward %s..." % kappa)
+        sys.stdout.flush()
+        dskappa = getattr(X, kappa)
+        RHS = dskappa.to_prodtautclass().pushforward()
+        print("Comparing to admcycles' kappa...", end=' ')
+        sys.stdout.flush()
+        print((LHS - RHS).is_zero())
+
+def BN_test(sig):
+    from admcycles import lambdaclass, Strataclass
+    X = Stratum(sig)
+    LHS = QQ(X.kappa_EKZ)/QQ(X.N) * X.c1_E
+    BICsum = X.ELGsum(B.c*X.taut_from_graph((b,)) for b, B in enumerate(X.bics))
+    print("Pushing forward kappa_EKZ/N * omega_log + sum c*D_Gamma....")
+    sys.stdout.flush()
+    dLHS = (LHS + BICsum).to_prodtautclass().pushforward()
+    print("Comparing to 12*lambda*stratum - pi_*(D_h)...", end=' ')
+    sys.stdout.flush()
+    dRHS = 12 * lambdaclass(1,sum(X._g),X._n) * Strataclass(sum(X._g), 1, list(sig)) - X.horizontal_pushforward()
+    print((dLHS - dRHS).is_zero())
+
