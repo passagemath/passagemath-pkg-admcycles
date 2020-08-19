@@ -4089,22 +4089,20 @@ class GeneralisedStratum(SageObject):
             # * the orders must sum to 2g_i - 2 + 1
             # We find all stable graphs with one edge and this property:
             for G in admcycles.admcycles.list_strata(g, n, 1):
-                for i, gi in enumerate(G.genera()):
-                    ordersum = sum(sig[l - 1] for l in G.legs(i) if l <= n)
-                    if ordersum != 2*gi - 1:
-                        break
-                    if all(sig[l-1] >=0  for l in G.legs(i) if l <= n):
-                        break
-                else:
-                    # no break: add this divisor
-                    gl, gr = G.genera()
-                    sigl = [sig[l - 1] for l in G.legs(0) if l <= n] + [-1]
-                    sigr = [sig[l - 1] for l in G.legs(1) if l <= n] + [-1]
-                    tautlist = [admcycles.stratarecursion.Strataclass(gl, 1, sigl),
-                                admcycles.stratarecursion.Strataclass(gr, 1, sigr)]
-                    ptc = admcycles.admcycles.prodtautclass(G, protaut=tautlist)
-                    stack_factor = QQ(1)/QQ(G.automorphism_number())
-                    hpf.append(stack_factor * psi_contr * ptc.pushforward())
+                if len(G.genera()) == 1:
+                    continue
+                gl, gr = G.genera()
+                sigl = [sig[l - 1] for l in G.legs(0) if l <= n] + [-1]
+                sigr = [sig[l - 1] for l in G.legs(1) if l <= n] + [-1]
+                if sum(sigl) != 2*gl - 2 or sum(sigr) != 2*gr - 2:
+                    continue
+                if all(a >= 0 for a in sigl) or all (a >= 0 for a in sigr):
+                    continue
+                tautlist = [admcycles.stratarecursion.Strataclass(gl, 1, sigl),
+                            admcycles.stratarecursion.Strataclass(gr, 1, sigr)]
+                ptc = admcycles.admcycles.prodtautclass(G, protaut=tautlist)
+                stack_factor = QQ(1)/QQ(G.automorphism_number())
+                hpf.append(stack_factor * psi_contr * ptc.pushforward())
         return sum(hpf)
 
 #################################################################
