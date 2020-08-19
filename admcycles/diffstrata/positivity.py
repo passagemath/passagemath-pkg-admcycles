@@ -533,4 +533,25 @@ def BN_test(sig):
     sys.stdout.flush()
     print((dLHS - dRHS).is_zero())
 
+def BN_test2(sig):
+    from admcycles import list_strata, irrbdiv, lambdaclass, Strataclass
+    X = Stratum(sig)
+    g = sum(X._g)
+    BICsum = X.ELGsum(-B.b * (g+3) * X.taut_from_graph((b,)) for b, B in enumerate(X.bics))
+    print("Pushing forward sum b_Gamma * (g+3) D_Gamma....")
+    sys.stdout.flush()
+    dLHS = BICsum.to_prodtautclass().pushforward()
+    print("Comparing to (g+1) pi_*(D_h) - [(g+1) delta_irr - sum 6i(g-i) delta_i] * Strataclass ...", end=' ')
+    sys.stdout.flush()
+    bdry = - (g+1) * QQ(1)/QQ(2) * irrbdiv(g, X._n)
+    for D in list_strata(g, X._n, 1):  # StableGraphs with 1 edge
+        if len(D.genera()) == 1:
+            continue
+        i = min(D.genera())
+        bdry -= 6*i*(g-i) * D.to_tautclass()
+    dRHS = bdry * Strataclass(sum(X._g), 1, list(sig)) + (g+1) * X.horizontal_pushforward()
+    print((dLHS - dRHS).is_zero())
+
+
+
 
