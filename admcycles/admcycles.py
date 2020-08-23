@@ -21,10 +21,10 @@ from sage.misc.misc_c import prod
 from sage.modules.free_module_element import vector
 from sage.rings.all import Integer, Rational, QQ, ZZ
 
-from . import unlabelled_stable_graph as usg
-
 from . import DR
 #from . import double_ramification_cycle
+
+from .unlabelled_stable_graph import list_strata, degeneration_graph, deggrfind
 
 initialized = True
 g = Integer(0)
@@ -77,7 +77,7 @@ def trivgraph(g, n):
 
 # gives a list of dual graphs for \bar M_{g,n} of codimension r, i.e. with r edges
 #TODO: Huge potential for optimization, at the moment consecutively degenerate and check for isomorphisms
-def list_strata(g,n,r):
+def list_strata_old(g,n,r):
   if r==0:
     return [stgraph([g],[list(range(1, n+1))],[])]
   Lold=list_strata(g,n,r-1)
@@ -107,8 +107,6 @@ def list_strata(g,n,r):
 
   return Ldupfree
 
-list_strata = usg.list_strata
-
 # degeneration_graph computes a data structure containing all isomorphism classes of stable graphs of genus g with n markings 1,...,n and the information about one-edge degenerations between them as well as a lookup table for graph-invariants, to quickly identify the index of a given graph
 # optional argument: rmax = maximal number of edges that should be computed (so rmax < 3*g-3+n means only a partial degeneration graph is computed - if function had been called with higher rmax before, a larger degeneration_graph will be returned
 # the function will look for previous calls in the dictionary of cached_function and restart from there
@@ -123,19 +121,20 @@ list_strata = usg.list_strata
 #   * boundaries is a list [i0,i1,i2,...] of indices such that the Graphs in Lk with invariant number N (in invariants) are G(i(N)+1), ..., G(i(N+1))
 
 @cached_function
-def degeneration_graph(g, n, rmax=None):
+def degeneration_graph_old(g, n, rmax=None):
     r"""
     TESTS::
 
-          sage: for (g,n) in [(0,5),(1,1),(1,2),(1,3),(2,0),(2,1),(2,2)]:
-        ....:     print([len(l) for l in admcycles.admcycles.degeneration_graph(g, n)[0]])
-        [1, 10, 15]
-        [1, 1]
-        [1, 2, 2]
-        [1, 5, 10, 7]
-        [1, 2, 2, 2]
-        [1, 2, 5, 5, 3]
-        [1, 4, 13, 24, 23, 10]
+        sage: import admcycles
+        sage: for (g,n) in [(0,5),(1,1),(1,2),(1,3),(2,0),(2,1),(2,2)]:
+        ....:     print([len(l) for l in admcycles.admcycles.degeneration_graph_old(g, n)[0]])
+        [1, 10, 15, 0]
+        [1, 1, 0]
+        [1, 2, 2, 0]
+        [1, 5, 10, 7, 0]
+        [1, 2, 2, 2, 0]
+        [1, 2, 5, 5, 3, 0]
+        [1, 4, 13, 24, 23, 10, 0]
     """
     if rmax is None:
       rmax = 3 *g-3 +n
@@ -144,12 +143,12 @@ def degeneration_graph(g, n, rmax=None):
   
     # initialize deglist and invlist
     try:
-      deglist, invlist = degeneration_graph.cached(g,n)
+      deglist, invlist = degeneration_graph_old.cached(g,n)
       r0 = 3 *g-3 +n
     except KeyError:
       for r0 in range(3*g - 3 + n, -2, -1):
         try:
-          deglist, invlist = degeneration_graph.cached(g,n,r0)
+          deglist, invlist = degeneration_graph_old.cached(g,n,r0)
           break
         except KeyError:
           pass
@@ -232,17 +231,17 @@ def degeneration_graph(g, n, rmax=None):
   
     # remove old entry from cache_function dict if more has been computed now
     if rmax > r0 and r0 != -1:
-      degeneration_graph.cache.pop(((g,n,r0),()))
+      degeneration_graph_old.cache.pop(((g,n,r0),()))
   
     return (deglist,invlist)
 
-degeneration_graph = usg.degeneration_graph
+
 
 # finds Gr in the degeneration_graph of the corresponding (g,n), where markdic is a dictionary sending markings of Gr to 1,2,..,n
 # returns a tuple (r,i,dicv,dicl), where
 #   * the graph isomorphic to Gr is in degeneration_graph(g,n)[0][r][i][0]
 #   * dicv, dicl are dictionaries giving the morphism of stgraphs from Gr to degeneration_graph(g,n)[0][r][i][0]
-def deggrfind(Gr,markdic=None):
+def deggrfind_old(Gr,markdic=None):
   #global Graph1
   #global Graph2
   #global Grdeggrfind
@@ -273,7 +272,6 @@ def deggrfind(Gr,markdic=None):
   print((g,n,r))
   print((Inv,list_strata(2, 2, 0)[0].invariant()))
 
-deggrfind = usg.deggrfind
 
 # returns the list of all A-structures on Gamma, for two stgraphs A,Gamma
 # the output is a list [(dicv1,dicl1),(dicv2,dicl2),...], where
@@ -4986,34 +4984,120 @@ def irrbdiv(g=None, n=None):
 #   dvector=vector([0  for i in range(n)])
 #   return (-2)**(-g) * DR_cycle(g,dvector,d)
 
-# Returns the chern character ch_d(EE) of the Hodge bundle EE on \bar M_{g,n} as a mixed degree tautological class (up to maxim. degree dmax)
-# implements the formula from [Mumford - Towards an enumerative geometry ...]
 
 @cached_function
 def hodge_chern_char(g, n, d):
-  bdries=list_strata(g,n,1)
-  irrbdry=bdries.pop(0)
-  autos = [bd.automorphism_number() for bd in bdries]
-  result  = tautgens(g,n,0)[0] #=1
+    r"""
+    Return the Chern character ch_d(EE) of the Hodge bundle EE on \bar M_{g,n}
+    as a mixed degree tautological class (up to maxim. degree dmax)
 
-  if d==0 :
-    return deepcopy(tautgens(g,n,0)[0])
-  elif (d%2  == 0) or (d<0):
-    return tautclass([])
-  else:
-    psipsisum_onevert=sum([((-1)**i)*(psicl(n+1, 1)**i)*(psicl(n+2,1)**(d-1-i)) for i in range(d)])
-    psipsisum_twovert=sum([((-1)**i)*(psicl(n+1, 2)**i)*(psicl(n+2, 2)**(d-1-i)) for i in range(d)])
+    Implements the formula from [Mumford - Towards an enumerative geometry ...]
 
-    contrib=kappaclass(d,g,n)-sum([psiclass(i,g,n)**d for i in range(1, n+1)])
+    EXAMPLES::
 
+        sage: from admcycles.admcycles import list_strata, hodge_chern_char
+        sage: list_strata(1,2,1)
+        [[1, 0] [[3], [1, 2, 4]] [(3, 4)], [0] [[1, 2, 3, 4]] [(3, 4)]]
 
-    # old: contrib=kappaclass(d,g,n)-sum([psiclass(i,g,n) for i in range(1,n+1)])
-    contrib+=(QQ(1)/2)*tautclass([decstratum(irrbdry,poly=psipsisum_onevert)])
-    contrib+=sum([(QQ(1)/autos[ind])*tautclass([decstratum(bdries[ind], poly=psipsisum_twovert)])for ind in range(len(bdries))])
+        sage: hodge_chern_char(1, 2, 0)
+        Graph :      [1] [[1, 2]] []
+        Polynomial : 1*
 
-    contrib.dimension_filter()
+        sage: hodge_chern_char(1, 2, 1)
+        Graph :      [1] [[1, 2]] []
+        Polynomial : 1/12*(kappa_1^1 )_0
+        <BLANKLINE>
+        Graph :      [1] [[1, 2]] []
+        Polynomial : (-1/12)*psi_1^1
+        <BLANKLINE>
+        Graph :      [1] [[1, 2]] []
+        Polynomial : (-1/12)*psi_2^1
+        <BLANKLINE>
+        Graph :      [0] [[1, 2, 3, 4]] [(3, 4)]
+        Polynomial : 1/24*
+        <BLANKLINE>
+        Graph :      [1, 0] [[3], [1, 2, 4]] [(3, 4)]
+        Polynomial : 1/12*
 
-    return (bernoulli(d+1)/factorial(d+1)) * contrib
+        sage: hodge_chern_char(3, 3, 1)
+        Graph :      [3] [[1, 2, 3]] []
+        Polynomial : 1/12*(kappa_1^1 )_0
+        <BLANKLINE>
+        Graph :      [3] [[1, 2, 3]] []
+        Polynomial : (-1/12)*psi_1^1
+        <BLANKLINE>
+        Graph :      [3] [[1, 2, 3]] []
+        Polynomial : (-1/12)*psi_2^1
+        <BLANKLINE>
+        Graph :      [3] [[1, 2, 3]] []
+        Polynomial : (-1/12)*psi_3^1
+        <BLANKLINE>
+        Graph :      [2] [[1, 2, 3, 4, 5]] [(4, 5)]
+        Polynomial : 1/24*
+        <BLANKLINE>
+        Graph :      [1, 2] [[1, 4], [2, 3, 5]] [(4, 5)]
+        Polynomial : 1/12*
+        <BLANKLINE>
+        Graph :      [1, 2] [[2, 4], [1, 3, 5]] [(4, 5)]
+        Polynomial : 1/12*
+        <BLANKLINE>
+        Graph :      [1, 2] [[3, 4], [1, 2, 5]] [(4, 5)]
+        Polynomial : 1/12*
+        <BLANKLINE>
+        Graph :      [2, 1] [[1, 4], [2, 3, 5]] [(4, 5)]
+        Polynomial : 1/12*
+        <BLANKLINE>
+        Graph :      [2, 1] [[2, 4], [1, 3, 5]] [(4, 5)]
+        Polynomial : 1/12*
+        <BLANKLINE>
+        Graph :      [2, 1] [[3, 4], [1, 2, 5]] [(4, 5)]
+        Polynomial : 1/12*
+        <BLANKLINE>
+        Graph :      [3, 0] [[4], [1, 2, 3, 5]] [(4, 5)]
+        Polynomial : 1/12*
+        <BLANKLINE>
+        Graph :      [3, 0] [[1, 4], [2, 3, 5]] [(4, 5)]
+        Polynomial : 1/12*
+        <BLANKLINE>
+        Graph :      [3, 0] [[2, 4], [1, 3, 5]] [(4, 5)]
+        Polynomial : 1/12*
+        <BLANKLINE>
+        Graph :      [3, 0] [[3, 4], [1, 2, 5]] [(4, 5)]
+        Polynomial : 1/12*
+        <BLANKLINE>
+        Graph :      [1, 2] [[4], [1, 2, 3, 5]] [(4, 5)]
+        Polynomial : 1/12*
+        <BLANKLINE>
+        Graph :      [2, 1] [[4], [1, 2, 3, 5]] [(4, 5)]
+        Polynomial : 1/12*
+    """
+    bdries = list_strata(g,n,1)
+    # NOTE: the irreducible boundary used to be the first element of the list before the
+    # canonical generation... we might want to restore this behavior
+    for i, bdry in enumerate(bdries):
+        if bdry.num_verts() == 1:
+            break
+    irrbdry = bdries.pop(i)
+    autos = [bd.automorphism_number() for bd in bdries]
+    result  = tautgens(g,n,0)[0] #=1
+
+    if d == 0 :
+        return deepcopy(tautgens(g,n,0)[0])
+    elif (d%2  == 0) or (d < 0):
+        return tautclass([])
+    else:
+        psipsisum_onevert=sum([((-1)**i)*(psicl(n+1, 1)**i)*(psicl(n+2,1)**(d-1-i)) for i in range(d)])
+        psipsisum_twovert=sum([((-1)**i)*(psicl(n+1, 2)**i)*(psicl(n+2, 2)**(d-1-i)) for i in range(d)])
+
+        contrib=kappaclass(d,g,n)-sum([psiclass(i,g,n)**d for i in range(1, n+1)])
+
+        # old: contrib=kappaclass(d,g,n)-sum([psiclass(i,g,n) for i in range(1,n+1)])
+        contrib+=(QQ(1)/2)*tautclass([decstratum(irrbdry,poly=psipsisum_onevert)])
+        contrib+=sum([(QQ(1)/autos[ind])*tautclass([decstratum(bdries[ind], poly=psipsisum_twovert)])for ind in range(len(bdries))])
+
+        contrib.dimension_filter()
+
+        return (bernoulli(d+1)/factorial(d+1)) * contrib
 
 # converts the function chclass (sending m to ch_m) to the corresponding chern polynomial, up to degree dmax
 def chern_char_to_poly(chclass,dmax,g,n):
@@ -5224,10 +5308,18 @@ def lambdaclass(d, g=None, n=None, pull=True):
   TESTS::
 
     sage: from admcycles import lambdaclass
-    sage: inputs = [(0,0,4), (1,1,3), (1,2,1), (2,2,1), (3,2,1), (-1,2,1), (2,3,2)]
+    sage: inputs = [(-1,0,4), (0,0,4), (1,0,4),
+    ....:           (-1,1,1), (0,1,1), (1,1,1), (2,1,1),
+    ....:           (-1,1,2), (0,1,2), (1,1,2), (2,1,2),
+    ....:           (-1,1,3), (0,1,3), (1,1,3), (2,1,3),
+    ....:           (-1,2,1), (0,2,1), (1,2,1), (2,2,1), (3,2,1),
+    ....:           (-1,3,0), (0,3,0), (1,3,0), (2,3,0), (3,3,0), (4,3,0),
+    ....:           (-1,3,1), (0,3,1), (1,3,1), (2,3,1), (3,3,1), (4,3,1),
+    ....:           (-1,3,2), (0,3,2), (1,3,2), (2,3,2)]
     sage: for d,g,n in inputs:
-    ....:     assert (lambdaclass(d, g, n)-lambdaclass(d, g, n, pull=False)).is_zero()
-
+    ....:     l1 = lambdaclass(d, g, n)
+    ....:     l2 = lambdaclass(d, g, n, pull=False)
+    ....:     assert (l1 - l2).is_zero(), (d, g, n)
   """
   if g==None:
     g=globals()['g']
