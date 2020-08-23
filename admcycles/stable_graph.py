@@ -251,7 +251,7 @@ class StableGraph(SageObject):
 
         # the multiplicity of edges is stored as integral labels
         # on the graph
-        G = Graph(len(self._genera), loops=True, multiedges=False, weighted=True)
+        G = Graph(self.num_verts(), loops=True, multiedges=False, weighted=True)
         for li,lj in self._edges:
             i = self.vertex(li)
             j = self.vertex(lj)
@@ -476,7 +476,7 @@ class StableGraph(SageObject):
             sage: H == G.relabel(vm, lm)
             True
         """
-        m = len(self._genera)
+        m = self.num_verts()
         genera = [None] * m
         legs = [None] * m
         for i,(g,l) in enumerate(zip(self._genera, self._legs)):
@@ -591,7 +591,7 @@ class StableGraph(SageObject):
 
         if certificate:
             ophi_inv = {j: i for i,j in ophi.items()}
-            vertex_map = {i: ophi_inv[sphi[i]] for i in range(len(self._genera))}
+            vertex_map = {i: ophi_inv[sphi[i]] for i in range(self.num_verts())}
 
             legs_map = {}
             # legs that are not part of edges are untouched
@@ -701,10 +701,10 @@ class StableGraph(SageObject):
             ()
         """
         if A is None:
-            A = SymmetricGroup(list(range(len(self._genera))))
-        if len(self._genera) == 1:
+            A = SymmetricGroup(list(range(self.num_verts())))
+        if self.num_verts() == 1:
             return A('')
-        p = [self.vertex(g(self._legs[u][0])) for u in range(len(self._genera))]
+        p = [self.vertex(g(self._legs[u][0])) for u in range(self.num_verts())]
         return A(p, check=check)
 
     def vertex_automorphism_lift(self, g, A=None, check=True):
@@ -907,7 +907,7 @@ class StableGraph(SageObject):
             sage: G.g()
             4
         """
-        return sum(self._genera) + len(self._edges) - len(self._genera) + ZZ.one()
+        return sum(self._genera) + self.num_edges() - self.num_verts() + ZZ.one()
 
     def n(self):
         r"""
@@ -1020,7 +1020,7 @@ class StableGraph(SageObject):
             (10, 13, 23)
         """
         if v is None:
-            return sum([self.dim(v) for v in range(len(self._genera))])
+            return sum([self.dim(v) for v in range(self.num_verts())])
         return 3 * self._genera[v] - 3 + len(self._legs[v])
 
     # TODO: deprecate and remove
@@ -1043,7 +1043,7 @@ class StableGraph(SageObject):
             sage: Gr.invariant()
             ((3, 4, (7,)), (5, 1, ()))
         """
-        return tuple(sorted([(self._genera[v], len(self._legs[v]), tuple(sorted(self.list_markings(v)))) for v in range(len(self._genera))]))
+        return tuple(sorted([(self._genera[v], len(self._legs[v]), tuple(sorted(self.list_markings(v)))) for v in range(self.num_verts())]))
 
     def tidy_up(self):
         r"""
@@ -1059,7 +1059,7 @@ class StableGraph(SageObject):
         """
         if not self._mutable:
             raise ValueError("the graph is immutable; use a copy instead")
-        for e in range(len(self._edges)):
+        for e in range(self.num_edges()):
             if self._edges[e][0] > self._edges[e][1]:
                 self._edges[e] = (self._edges[e][1],self._edges[e][0])
         for legs in self._legs:
@@ -1091,7 +1091,7 @@ class StableGraph(SageObject):
             (3, 7, 4)
         """
         if v is None:
-            return tuple([j for v in range(len(self._genera))
+            return tuple([j for v in range(self.num_verts())
                           for j in self.list_markings(v)])
         s = set(self._legs[v])
         for e in self._edges:
@@ -1222,11 +1222,11 @@ class StableGraph(SageObject):
             raise ValueError("the graph is not mutable; use a copy instead")
         markings = self.list_markings()
         stable = False
-        verteximages = list(range(len(self._genera)))
+        verteximages = list(range(self.num_verts()))
         dicl = {}
         dich = {}
         while not stable:
-            numvert = len(self._genera)
+            numvert = self.num_verts()
             count = 0
             stable = True
             while count < numvert:
@@ -1392,7 +1392,7 @@ class StableGraph(SageObject):
         for v in self._legs:
             for j in range(len(v)):
                 v[j] = di.get(v[j],v[j]+shift)    #replace v[j] by di[v[j]] if v[j] in di and leave at v[j] otherwise
-        for e in range(len(self._edges)):
+        for e in range(self.num_edges()):
             self._edges[e] = (di.get(self._edges[e][0],self._edges[e][0]+shift) ,di.get(self._edges[e][1],self._edges[e][1]+shift))
         self.tidy_up()
 
@@ -1520,7 +1520,7 @@ class StableGraph(SageObject):
             self._edges.remove(e)
 
             if adddata:
-                return (v0, H, [v0], {v:v for v in range(len(self._genera))})
+                return (v0, H, [v0], {v:v for v in range(self.num_verts())})
 
         else:  # contracting an edge between different vertices
             if v0 > v1:
@@ -1529,7 +1529,7 @@ class StableGraph(SageObject):
             if adddata:
                 diccv = {v:v for v in range(v1)}
                 diccv[v1] = v0
-                diccv.update({v:v-1 for v in range(v1+1, len(self._genera))})
+                diccv.update({v:v-1 for v in range(v1+1, self.num_verts())})
                 H = StableGraph([self._genera[v0],self._genera[v1]], [self._legs[v0][:], self._legs[v1][:]], [e])
 
             g1 = self._genera.pop(v1)
@@ -1601,10 +1601,10 @@ class StableGraph(SageObject):
         # vertex dictionaries
         for j in range(i):
             divs[j] = j
-        for j in range(i+1, len(self._genera)+1):
+        for j in range(i+1, self.num_verts()+1):
             divs[j] = j-1
         for j in range(len(Gr._genera)):
-            divGr[j] = len(self._genera)+j
+            divGr[j] = self.num_verts()+j
 
         self._genera += Gr_new._genera
         self._legs += Gr_new._legs
@@ -1742,11 +1742,11 @@ class StableGraph(SageObject):
                         excesspoly*=( (-1)*(psicl(e[0],numvert) + psicl(e[1],numvert)) )
 
                 # partition vertices of Gamma according to where they go in self
-                v1preim=[[] for v in range(len(self._genera))]
+                v1preim=[[] for v in range(self.num_verts())]
                 for w in dicv1:
                     v1preim[dicv1[w]].append(w)
 
-                graphpartition = [Gamma.extract_subgraph(v1preim[v],outgoing_legs=[dicl1[l] for l in self._legs[v]]) for v in range(len(self._genera))]
+                graphpartition = [Gamma.extract_subgraph(v1preim[v],outgoing_legs=[dicl1[l] for l in self._legs[v]]) for v in range(self.num_verts())]
 
                 v2preim = [[] for v in range(len(other.gamma._genera))]
                 for w in dicv2:
@@ -1771,7 +1771,7 @@ class StableGraph(SageObject):
                 # now fiddle the terms of resultpoly apart and distribute them to graphpartition
                 for (kappa,psi,coeff) in resultpoly:
                     decstratlist = []
-                    for v in range(len(self._genera)):
+                    for v in range(self.num_verts()):
                         kappav = [kappa[w] for w in v1preim[v]]
                         psiv = {graphpartition[v][2][l] : psi[l] for l in graphpartition[v][2] if l in psi}
                         decstratlist.append(decstratum(graphpartition[v][0],kappa=kappav,psi=psiv))
@@ -1788,12 +1788,10 @@ class StableGraph(SageObject):
         return tautclass([decstratum(self)])
 
     def _vertex_module(self):
-        nv = len(self._genera)
-        return FreeModule(ZZ, nv)
+        return FreeModule(ZZ, self.num_verts())
 
     def _edge_module(self):
-        ne = len(self._edges)
-        return FreeModule(ZZ, ne)
+        return FreeModule(ZZ, self.num_edges())
 
     # TODO: implement cache as this is used intensively in the flow code below
     # See https://gitlab.com/jo314schmitt/admcycles/issues/14
@@ -1829,8 +1827,8 @@ class StableGraph(SageObject):
         """
         from collections import deque
 
-        nv = len(self._genera)
-        ne = len(self._edges)
+        nv = self.num_verts()
+        ne = self.num_edges()
 
         out_edges = [[] for _ in range(nv)]
         for i,(lu,lv) in enumerate(self._edges):
@@ -1875,7 +1873,7 @@ class StableGraph(SageObject):
             sage: G.cycle_basis()
             [(1, 1, 0, 0), (1, 0, -1, 1)]
         """
-        ne = len(self._edges)
+        ne = self.num_edges()
         V = self._edge_module()
 
         ancestors, extra_edges, _ = self.spanning_tree()
@@ -2006,7 +2004,7 @@ class StableGraph(SageObject):
         """
         # NOTE: if we compute the divergence matrix, one can also use solve_right
         # directly. It might be faster on some large instances.
-        nv = len(self._genera)
+        nv = self.num_verts()
         if len(vertex_weights) != nv or sum(vertex_weights) != 0:
             raise ValueError("vertex_weights must have length nv and sum up to zero")
 
@@ -2062,7 +2060,7 @@ class StableGraph(SageObject):
         vsize = 0.4       # (half the) size of boxes representing vertices
 
         if not vord:
-            default_vord = list(range(len(self._genera)))
+            default_vord = list(range(self.num_verts()))
             if vord is None:
                 vord = default_vord
             else:
@@ -2072,7 +2070,7 @@ class StableGraph(SageObject):
 
         if not vpos:
             default_vpos = [(0, 0)]
-            for i in range(1, len(self._genera)):
+            for i in range(1, self.num_verts()):
                 default_vpos+=[(default_vpos[i-1][0]+mark_dx*(len(reord_self.list_markings(i-1))+2 *len(reord_self.edges_between(i-1 ,i-1 ))+len(reord_self.list_markings(i))+2 *len(reord_self.edges_between(i,i)))/ZZ(2)+v_dxmin,0)]
             if vpos is None:
                 vpos = default_vpos

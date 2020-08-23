@@ -124,104 +124,117 @@ list_strata = usg.list_strata
 
 @cached_function
 def degeneration_graph(g, n, rmax=None):
-  if rmax is None:
-    rmax = 3 *g-3 +n
-  if rmax>3 *g-3 +n:
-    rmax = 3 *g-3 +n
+    r"""
+    TESTS::
 
-  # initialize deglist and invlist
-  try:
-    deglist, invlist = degeneration_graph.cached(g,n)
-    r0 = 3 *g-3 +n
-  except KeyError:
-    for r0 in range(3*g - 3 + n, -2, -1):
-      try:
-        deglist, invlist = degeneration_graph.cached(g,n,r0)
-        break
-      except KeyError:
-        pass
-
-  if r0 == -1:  # function has not been called before
-    deglist=[[[stgraph([g], [list(range(1, n+1))],[]), (), set(), set()]]]
-    invlist=[[[deglist[0][0][0].invariant()], [-1, 0]]]
-
-  for r in range(r0+1, rmax+1):
-    deglist+=[[]]  # add empty list L(r)
-    templist=[]
-
-    # first we must degenerate all stgraphs in degree r-1 and record how the degeneration went
-    for i in range(len(deglist[r-1])):
-      Gr=deglist[r-1][i][0]
-      deg_Gr=Gr.degenerations()
-      for dGr in deg_Gr:
-        # since all degenerations deg_Gr have the same list of edges as Gr with the new edge appended and since stgraph.halfedges() returns the half-edges in this order, half-edge alpha of Gr corresponds to half-edge alpha in deg_Gr
-        lis=tuple(range(len(deglist[r-1][i][1])))
-        templist+=[[dGr, dGr.halfedges(), set([(i,lis)]), set([])]]
-
-    # now templist contains a temporary list of all possible degenerations of deglist[r-1]
-    # we now proceed to consolidate this list to deglist[r], combining isomorphic entries
-    def inva(o):
-      return o[0].invariant()
-    templist.sort(key=inva)
-
-    # first we reconstruct the blocks of entries having the same graph invariants
-    current_invariant=None
-    tempbdry=[]
-    tempinv=[]
-    count=0
-    for Gr in templist:
-      inv=Gr[0].invariant()
-      if inv != current_invariant:
-        tempinv+=[inv]
-        tempbdry+=[count-1]
-        current_invariant=inv
-      count+=1
-    tempbdry+=[len(templist)-1]
-
-    # now go through blocks and check for actual isomorphisms
-    count=0   # counts the number of isomorphism classes already added to deglist[r]
-
-    invlist+=[[[],[]]]
-    for i in range(len(tempinv)):
-      # go through templist[tempbdry[i]+1], ..., templist[tempbdry[i+1]]
-      isomcl=[]
-      for j in range(tempbdry[i]+1, tempbdry[i+1]+1):
-        Gr=templist[j][0]  # must check if stgraph Gr is isomorphic to any of the graphs in isomcl
-        new_graph=True
-        for k in range(len(isomcl)):
-          Gr2=isomcl[k]
-          ans, Iso = Gr.is_isomorphic(Gr2[0], certificate=True)
-          if ans:
-            new_graph=False
-            dicl = Iso[1]
-            # modify isomcl[k] to add new graph upstairs, and record this isomorphism in the data of this upstairs graph
-            upstairs=list(templist[j][2])[0][0]   # number of graph upstairs
-            # h runs through the half-edges of the graph upstairs, which are included via the same name in Gr, so dicl translates them to legs of Gr2
-            # and we record the index of this image leg in the list of half-edges of Gr2
-            lisnew=tuple((Gr2[1].index(dicl[h]) for h in deglist[r-1][upstairs][1]))
-            Gr2[2].add((upstairs, lisnew))
-            deglist[r-1][upstairs][3].add((count+k,lisnew))
-            break
-        if new_graph:
-          isomcl+=[templist[j]]
-          # now also add the info upstairs
-          upstairs=list(templist[j][2])[0][0]
-          lisnew=list(templist[j][2])[0][1]
-          deglist[r-1][upstairs][3].add((count+len(isomcl)-1, lisnew))
-
-      deglist[r]+=isomcl
-      invlist[r][0]+=[isomcl[0][0].invariant()]
+          sage: for (g,n) in [(0,5),(1,1),(1,2),(1,3),(2,0),(2,1),(2,2)]:
+        ....:     print([len(l) for l in admcycles.admcycles.degeneration_graph(g, n)[0]])
+        [1, 10, 15]
+        [1, 1]
+        [1, 2, 2]
+        [1, 5, 10, 7]
+        [1, 2, 2, 2]
+        [1, 2, 5, 5, 3]
+        [1, 4, 13, 24, 23, 10]
+    """
+    if rmax is None:
+      rmax = 3 *g-3 +n
+    if rmax>3 *g-3 +n:
+      rmax = 3 *g-3 +n
+  
+    # initialize deglist and invlist
+    try:
+      deglist, invlist = degeneration_graph.cached(g,n)
+      r0 = 3 *g-3 +n
+    except KeyError:
+      for r0 in range(3*g - 3 + n, -2, -1):
+        try:
+          deglist, invlist = degeneration_graph.cached(g,n,r0)
+          break
+        except KeyError:
+          pass
+  
+    if r0 == -1:  # function has not been called before
+      deglist=[[[stgraph([g], [list(range(1, n+1))],[]), (), set(), set()]]]
+      invlist=[[[deglist[0][0][0].invariant()], [-1, 0]]]
+  
+    for r in range(r0+1, rmax+1):
+      deglist+=[[]]  # add empty list L(r)
+      templist=[]
+  
+      # first we must degenerate all stgraphs in degree r-1 and record how the degeneration went
+      for i in range(len(deglist[r-1])):
+        Gr=deglist[r-1][i][0]
+        deg_Gr=Gr.degenerations()
+        for dGr in deg_Gr:
+          # since all degenerations deg_Gr have the same list of edges as Gr with the new edge appended and since stgraph.halfedges() returns the half-edges in this order, half-edge alpha of Gr corresponds to half-edge alpha in deg_Gr
+          lis=tuple(range(len(deglist[r-1][i][1])))
+          templist+=[[dGr, dGr.halfedges(), set([(i,lis)]), set([])]]
+  
+      # now templist contains a temporary list of all possible degenerations of deglist[r-1]
+      # we now proceed to consolidate this list to deglist[r], combining isomorphic entries
+      def inva(o):
+        return o[0].invariant()
+      templist.sort(key=inva)
+  
+      # first we reconstruct the blocks of entries having the same graph invariants
+      current_invariant=None
+      tempbdry=[]
+      tempinv=[]
+      count=0
+      for Gr in templist:
+        inv=Gr[0].invariant()
+        if inv != current_invariant:
+          tempinv+=[inv]
+          tempbdry+=[count-1]
+          current_invariant=inv
+        count+=1
+      tempbdry+=[len(templist)-1]
+  
+      # now go through blocks and check for actual isomorphisms
+      count=0   # counts the number of isomorphism classes already added to deglist[r]
+  
+      invlist+=[[[],[]]]
+      for i in range(len(tempinv)):
+        # go through templist[tempbdry[i]+1], ..., templist[tempbdry[i+1]]
+        isomcl=[]
+        for j in range(tempbdry[i]+1, tempbdry[i+1]+1):
+          Gr=templist[j][0]  # must check if stgraph Gr is isomorphic to any of the graphs in isomcl
+          new_graph=True
+          for k in range(len(isomcl)):
+            Gr2=isomcl[k]
+            ans, Iso = Gr.is_isomorphic(Gr2[0], certificate=True)
+            if ans:
+              new_graph=False
+              dicl = Iso[1]
+              # modify isomcl[k] to add new graph upstairs, and record this isomorphism in the data of this upstairs graph
+              upstairs=list(templist[j][2])[0][0]   # number of graph upstairs
+              # h runs through the half-edges of the graph upstairs, which are included via the same name in Gr, so dicl translates them to legs of Gr2
+              # and we record the index of this image leg in the list of half-edges of Gr2
+              lisnew=tuple((Gr2[1].index(dicl[h]) for h in deglist[r-1][upstairs][1]))
+              Gr2[2].add((upstairs, lisnew))
+              deglist[r-1][upstairs][3].add((count+k,lisnew))
+              break
+          if new_graph:
+            isomcl+=[templist[j]]
+            # now also add the info upstairs
+            upstairs=list(templist[j][2])[0][0]
+            lisnew=list(templist[j][2])[0][1]
+            deglist[r-1][upstairs][3].add((count+len(isomcl)-1, lisnew))
+  
+        deglist[r]+=isomcl
+        invlist[r][0]+=[isomcl[0][0].invariant()]
+        invlist[r][1]+=[count-1]
+  
+        count+=len(isomcl)
+  
       invlist[r][1]+=[count-1]
-
-      count+=len(isomcl)
-
-    invlist[r][1]+=[count-1]
-
-  # remove old entry from cache_function dict if more has been computed now
-  if rmax > r0 and r0 != -1:
-    degeneration_graph.cache.pop(((g,n,r0),()))
-
-  return (deglist,invlist)
+  
+    # remove old entry from cache_function dict if more has been computed now
+    if rmax > r0 and r0 != -1:
+      degeneration_graph.cache.pop(((g,n,r0),()))
+  
+    return (deglist,invlist)
 
 degeneration_graph = usg.degeneration_graph
 

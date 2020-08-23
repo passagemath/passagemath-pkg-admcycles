@@ -18,9 +18,9 @@ class UnlabelledStableGraph(SageObject):
 
     An unlabelled stable graph is a graph (with allowed loops and multiple
     edges) that has "genus" and "leg" decorations at its vertices. It is
-    represented as a sage Graph with edge multiplicity encoded in edge labels,
-    a list of genera of its vertices and a list of number of markings at each
-    vertex.
+    represented as a sage Graph whose vertices are numbered from ``0`` to
+    ``m-1`` with edge multiplicity encoded in edge labels, a list of genera
+    of its vertices and a list of number of markings at each vertex.
 
     INPUT:
 
@@ -35,7 +35,7 @@ class UnlabelledStableGraph(SageObject):
       graph should be immutable.
 
 
-    EXAMPLES::
+    EXAMPLES:
 
     We create a stable graph with two vertices of genera 3,5 joined by an edge
     with a self-loop at the genus 3 vertex and a leg at the genus 5 vertex::
@@ -73,7 +73,7 @@ class UnlabelledStableGraph(SageObject):
 
     def __eq__(self, other):
         if type(self) is not type(other):
-            return False
+            raise TypeError
         return self._graph == other._graph and \
             self._genera == other._genera and \
             self._markings == other._markings
@@ -116,13 +116,13 @@ class UnlabelledStableGraph(SageObject):
         - ``markings`` -- list; List of vertices of n, where the ith entry is
         the vertex to which the ith marking is attached.
 
-        EXAMPLES:
+        EXAMPLES::
 
-        sage: from admcycles import UnlabelledStableGraph
-        sage: usg = UnlabelledStableGraph([(0,1,1),(0,0,1)], [3,5], [0,1])
-        sage: markings = [1]
-        sage: usg.to_stgraph(markings)
-        [3, 5] [[2, 3, 4], [1, 5]] [(2, 3), (4, 5)]
+            sage: from admcycles import UnlabelledStableGraph
+            sage: usg = UnlabelledStableGraph([(0,1,1),(0,0,1)], [3,5], [0,1])
+            sage: markings = [1]
+            sage: usg.to_stgraph(markings)
+            [3, 5] [[2, 3, 4], [1, 5]] [(2, 3), (4, 5)]
         """
         legs, legs_edges = self.legs(markings)
         stg = stgraph(self._genera, legs, legs_edges)
@@ -133,19 +133,19 @@ class UnlabelledStableGraph(SageObject):
         Return an UnlabelledStableGraph and a mapping of markings corresponding
         to the StableGraph.
 
-        EXAMPLES:
+        EXAMPLES::
 
-        sage: from admcycles import UnlabelledStableGraph
-        sage: usg = UnlabelledStableGraph([(0,1,1),(0,0,1)], [3,5], [0,1])
-        sage: markings = [1]
-        sage: sg = usg.to_stgraph(markings)
-        sage: (usg2, markings2), legs_mapping = UnlabelledStableGraph.from_stgraph(sg)
-        sage: usg == usg2
-        True
-        sage: markings == markings2
-        True
-        sage: all(i == j for i, j in legs_mapping.items())
-        True
+            sage: from admcycles import UnlabelledStableGraph
+            sage: usg = UnlabelledStableGraph([(0,1,1),(0,0,1)], [3,5], [0,1])
+            sage: markings = [1]
+            sage: sg = usg.to_stgraph(markings)
+            sage: (usg2, markings2), legs_mapping = UnlabelledStableGraph.from_stgraph(sg)
+            sage: usg == usg2
+            True
+            sage: markings == markings2
+            True
+            sage: all(i == j for i, j in legs_mapping.items())
+            True
         """
         num_verts = Gr.num_verts()
         genera = Gr.genera()
@@ -188,7 +188,7 @@ class UnlabelledStableGraph(SageObject):
 
     def g(self):
         r"""
-        Return the genus of this graph.
+        Return the genus of this stable graph.
         """
         return sum(self._genera) + self.num_edges() - self.num_verts() + 1
 
@@ -207,6 +207,7 @@ class UnlabelledStableGraph(SageObject):
     def num_verts(self):
         return self._graph.num_verts()
 
+    # TODO: this is called StableGraph.n() on the labelled version
     def num_markings(self):
         return sum(self._markings)
 
@@ -247,6 +248,12 @@ class UnlabelledStableGraph(SageObject):
         return partition
 
     def automorphism_group(self):
+        r"""
+        Return the automorphism group of the underlying graph.
+
+        Be careful that this neither consider automorphism of half-edges nor
+        morphism that exchanges two parallel edges.
+        """
         if self.is_immutable() and self._automorphism_group_cache is not None:
             return self._automorphism_group_cache
         partition = self._vertex_partition()
@@ -429,11 +436,35 @@ class UnlabelledStableGraph(SageObject):
         return all(self.valence(v) >= 3 for v in range(self.num_verts()))
 
     def contract_edge(self, e, certificate=False):
+        r"""
+        Contract the edge ``e`` in this graph.
+
+        EXAMPLES::
+
+            sage: from admcycles import UnlabelledStableGraph
+            sage: S = UnlabelledStableGraph([(0,1,1),(0,0,1)], [3,5], [0,1])
+            sage: S.contract_edge((0, 1))
+            sage: S
+            [(0, 0, 1)] [8] [1]
+
+            sage: S = UnlabelledStableGraph([(0,1,1),(0,0,1)], [3,5], [0,1])
+            sage: S.contract_edge((0, 0))
+            sage: S
+            [(0, 1, 1)] [4, 5] [0, 1]
+
+            sage: S = UnlabelledStableGraph([(0,1,1),(0,0,1)], [3,5], [0,1])
+            sage: S.contract_edge((1, 1))
+            Traceback (most recent call last):
+            ...
+            ValueError: invalid edge
+        """
         if self.is_immutable():
             raise ValueError("the graph is not mutable; use a copy instead")
         u, v = e
+        m = self.edge_multiplicity(u, v)
+        if u not in self._graph or v not in self._graph or m == 0:
+            raise ValueError("invalid edge")
         if u == v:
-            m = self.edge_multiplicity(u, v)
             if m == 1:
                 self._graph.delete_edge(e)
             else:
