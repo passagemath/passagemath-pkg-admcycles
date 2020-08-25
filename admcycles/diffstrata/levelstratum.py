@@ -4059,11 +4059,45 @@ class GeneralisedStratum(SageObject):
         if any(m == -1 for m in sigs):
             raise ValueError('Cannot compute EKZ kappa for simple poles!')
         return sum(QQ(m*(m+2))/QQ(m+1) for m in sigs)
-        
-    def horizontal_pushforward(self, psis=None):
+
+    def horizontal_pushforward(self, graphs=None, psis=None):
+        """
+        By default the total horizontal boundary.
+        In general: takes an iterator (e.g. _horizontal_pf_iter) and
+        sums over the second item (the pushforward classes)
+
+        Args:
+            graphs (iterable, optional): an iterator yielding tuples of
+                the form G, tautclass. By default _horizontal_pf_iter. 
+                Defaults to None.
+            psis (dict, optional): psi dictionary for passing on. 
+                Defaults to None.
+
+        Returns:
+            tautclass: the sum over the second items of graphs.
+        """
+        if graphs is None:
+            graphs = self._horizontal_pf_iter(psis)
+        return sum(hpf for _, hpf in graphs)
+
+    def _horizontal_pf_iter(self, psis=None):
+        """
+        Iterate over the components of the pushforward of the
+        horizontal boundary.
+
+        Args:
+            psis (dict, optional): Psi dictionary. Defaults to None.
+
+        Raises:
+            StopIteration: If disconnected or done.
+
+        Yields:
+            tuple: G, tautclass where G is StableGraph and tautclass
+                is the pushed forward class of the horizontal divisor
+                corresponding to G.
+        """
         if self._h0 > 1:
-            return 0
-        hpf = []
+            raise StopIteration
         g = self._g[0]
         sig = self._sig_list[0].sig
         n = self._n
@@ -4088,7 +4122,7 @@ class GeneralisedStratum(SageObject):
                 tautlist = [admcycles.stratarecursion.Strataclass(g-1, 1, new_sig)]
             ptc = admcycles.admcycles.prodtautclass(G, protaut=tautlist)
             stack_factor = QQ(1)/QQ(2)
-            hpf.append(stack_factor * psi_contr * ptc.pushforward())
+            yield G, stack_factor * psi_contr * ptc.pushforward()
         if len(self._polelist) >= 2:
             # in this case, we also have horizontal divisors of compact type
             # Note that each component
@@ -4108,16 +4142,17 @@ class GeneralisedStratum(SageObject):
                     continue
                 # we need the class of the disconnected stratum where the 
                 # residues at the simple poles add up to zero:
-                rc = [(0, len(sigl)-1), (0, len(sigr)-1)]
+                rc = [(0, len(sigl)-1), (1, len(sigr)-1)]
                 X = GeneralisedStratum([admcycles.diffstrata.sig.Signature(sigl),
                                         admcycles.diffstrata.sig.Signature(sigr)])
                 ptc = X.res_stratum_class(rc).to_prodtautclass()
+                if ptc == 0:
+                    continue
                 # now we replace the underlying (disconnected!) graph
                 # of ptc by the (connected!) graph G:
                 ptc.gamma = G
                 stack_factor = QQ(1)/QQ(G.automorphism_number())
-                hpf.append(stack_factor * psi_contr * ptc.pushforward())
-        return sum(hpf)
+                yield G, stack_factor * psi_contr * ptc.pushforward()
 
 #################################################################
 #################################################################

@@ -544,6 +544,7 @@ def BN_test(sig):
 
 def BN_test2(sig):
     from admcycles import list_strata, irrbdiv, lambdaclass, Strataclass
+    from admcycles.admcycles import tautclass
     X = Stratum(sig)
     g = sum(X._g)
     BICsum = X.ELGsum(-B.b * (g+3) * X.taut_from_graph((b,)) for b, B in enumerate(X.bics))
@@ -564,7 +565,19 @@ def BN_test2(sig):
             continue
         i = min(D.genera())
         bdry += -6*i*(g-i) * D.to_tautclass()
-    dRHS = bdry * Strataclass(sum(X._g), 1, list(sig)) + (g+1) * X.horizontal_pushforward()
+    # horizontal pushforward needs to distinguish irreducible
+    # from compact type (in the meromorphic case)
+    terms = []
+    for G, t in X._horizontal_pf_iter():
+        if len(G.genera()) == 1:
+            # irreducible
+            terms.append((g+1) * t)
+        else:
+            assert len(G.genera()) == 2
+            # compact type
+            i = min(G.genera())
+            terms.append(6*i*(g-i) * t)
+    dRHS = bdry * Strataclass(sum(X._g), 1, list(sig)) + sum(terms)
     print((dRHS - dLHS).is_zero())
 
 
