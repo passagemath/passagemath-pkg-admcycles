@@ -4078,7 +4078,14 @@ class GeneralisedStratum(SageObject):
             G.degenerate_nonsep(0)
             # put the strataclass of the g-1 stratum on a prodtautclass:
             new_sig = list(sig) + [-1,-1]
-            tautlist = [admcycles.stratarecursion.Strataclass(g-1, 1, new_sig)]
+            if self._polelist:
+                # meromorphic: have to add extra residue condition
+                rc = [(0, n), (0, n+1)]
+                X = GeneralisedStratum([admcycles.diffstrata.sig.Signature(new_sig)])
+                tautlist = [X.res_stratum_class(rc).to_prodtautclass().pushforward()]
+            else:
+                # holomorphic: only residue cond is RT -> OK to work directly with Strataclass
+                tautlist = [admcycles.stratarecursion.Strataclass(g-1, 1, new_sig)]
             ptc = admcycles.admcycles.prodtautclass(G, protaut=tautlist)
             stack_factor = QQ(1)/QQ(2)
             hpf.append(stack_factor * psi_contr * ptc.pushforward())
@@ -4091,6 +4098,7 @@ class GeneralisedStratum(SageObject):
             for G in admcycles.admcycles.list_strata(g, n, 1):
                 if len(G.genera()) == 1:
                     continue
+                # consider as disconnected stratum and resolve residue condition
                 gl, gr = G.genera()
                 sigl = [sig[l - 1] for l in G.legs(0) if l <= n] + [-1]
                 sigr = [sig[l - 1] for l in G.legs(1) if l <= n] + [-1]
@@ -4098,9 +4106,15 @@ class GeneralisedStratum(SageObject):
                     continue
                 if all(a >= 0 for a in sigl) or all (a >= 0 for a in sigr):
                     continue
-                tautlist = [admcycles.stratarecursion.Strataclass(gl, 1, sigl),
-                            admcycles.stratarecursion.Strataclass(gr, 1, sigr)]
-                ptc = admcycles.admcycles.prodtautclass(G, protaut=tautlist)
+                # we need the class of the disconnected stratum where the 
+                # residues at the simple poles add up to zero:
+                rc = [(0, len(sigl)-1), (0, len(sigr)-1)]
+                X = GeneralisedStratum([admcycles.diffstrata.sig.Signature(sigl),
+                                        admcycles.diffstrata.sig.Signature(sigr)])
+                ptc = X.res_stratum_class(rc).to_prodtautclass()
+                # now we replace the underlying (disconnected!) graph
+                # of ptc by the (connected!) graph G:
+                ptc.gamma = G
                 stack_factor = QQ(1)/QQ(G.automorphism_number())
                 hpf.append(stack_factor * psi_contr * ptc.pushforward())
         return sum(hpf)

@@ -43,7 +43,7 @@ class Signature(object):
         Args:
             sig (tuple): signature tuple of integers adding up to 2g-2
         """
-        self.sig = sig
+        self.sig = tuple(sig)
         sum_sig = sum(sig)
         if sum_sig % 2 != 0:
             raise ValueError("Error! Illegal signature: Genus not an integer")
