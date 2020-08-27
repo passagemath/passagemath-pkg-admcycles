@@ -36,19 +36,21 @@ class Signature(object):
         sage: sig.z
         2
     """
-    def __init__(self,sig):
+    def __init__(self,sig, k=1):
         """
         Initialise signature
         
         Args:
             sig (tuple): signature tuple of integers adding up to 2g-2
+            k (int, default=1): order of the differential.
         """
         self.sig = tuple(sig)
         sum_sig = sum(sig)
-        if sum_sig % 2 != 0:
+        if sum_sig % (2*k) != 0:
             raise ValueError("Error! Illegal signature: Genus not an integer")
-        self.g = int(sum_sig/2) + 1
+        self.g = int(sum_sig/(2*k)) + 1
         self.n = len(sig)
+        self.k = k
         self.poles = tuple(p for p in sig if p < 0)
         self.zeroes = tuple(z for z in sig if z > 0)
         self.marked_points = tuple(k for k in sig if k == 0)
@@ -58,7 +60,10 @@ class Signature(object):
         self.zero_ind = tuple(i for i,z in enumerate(sig) if z > 0)
 
     def __repr__(self):
-        return "Signature(%r)" % (self.sig,)
+        if self.k == 1:
+            return "Signature(%r)" % (self.sig,)
+        else:
+            return "Signature(%r, k=%r)" % (self.sig,self.k)
     def __hash__(self):
         return hash(self.sig)
     def __eq__(self,other):
