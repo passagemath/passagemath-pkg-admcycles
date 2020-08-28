@@ -80,7 +80,7 @@ def trivgraph(g, n):
 def list_strata_old(g,n,r):
   if r==0:
     return [stgraph([g],[list(range(1, n+1))],[])]
-  Lold=list_strata(g,n,r-1)
+  Lold=list_strata_old(g,n,r-1)
   Lnew=[]
   for G in Lold:
     for v in range(G.num_verts()):
@@ -258,7 +258,7 @@ def deggrfind_old(Gr,markdic=None):
     Gr_rename=Gr
   Gr_rename.set_immutable()
   Inv=Gr_rename.invariant()
-  (deglist,invlist) = degeneration_graph(g,n,r)
+  (deglist,invlist) = degeneration_graph_old(g,n,r)
 
   InvIndex=invlist[r][0].index(Inv)
   for i in range(invlist[r][1][InvIndex]+1, invlist[r][1][InvIndex+1]+1):
@@ -270,7 +270,7 @@ def deggrfind_old(Gr,markdic=None):
       return (r,i,Isom[0],dicl)
   print('Help, cannot find ' + repr(Gr))
   print((g,n,r))
-  print((Inv,list_strata(2, 2, 0)[0].invariant()))
+  print((Inv,list_strata_old(2, 2, 0)[0].invariant()))
 
 
 # returns the list of all A-structures on Gamma, for two stgraphs A,Gamma
@@ -4997,7 +4997,7 @@ def hodge_chern_char(g, n, d):
 
         sage: from admcycles.admcycles import list_strata, hodge_chern_char
         sage: list_strata(1,2,1)
-        [[1, 0] [[3], [1, 2, 4]] [(3, 4)], [0] [[1, 2, 3, 4]] [(3, 4)]]
+        [[0] [[1, 2, 3, 4]] [(3, 4)], [1, 0] [[3], [1, 2, 4]] [(3, 4)]]
 
         sage: hodge_chern_char(1, 2, 0)
         Graph :      [1] [[1, 2]] []

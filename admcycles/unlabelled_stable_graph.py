@@ -865,7 +865,7 @@ class UnlabelledStableGraph(SageObject):
                     new_morphisms = [tuple(morphism)]
                 else:
                     new_morphisms = []
-                    sym = False and sg.num_verts() <= 1 and not markings
+                    sym = sg.num_verts() == 1 and not markings
                     generate_morphisms(morphism, new_morphisms,
                                        morphism[:], i_u,
                                        i_u, i_e, i_v,
@@ -986,16 +986,16 @@ def list_strata(g, n, r):
     r"""
     EXAMPLES::
 
-    sage: from admcycles.unlabelled_stable_graph import list_strata
-    sage: graphs = list_strata(2,2,5)
-    sage: len(graphs)
-    10
+        sage: from admcycles.unlabelled_stable_graph import list_strata
+        sage: graphs = list_strata(2,2,5)
+        sage: len(graphs)
+        10
 
     TESTS::
 
-    sage: graphs = list_strata(3,2,8) #long time
-    sage: len(graphs) #long time
-    66
+        sage: graphs = list_strata(3,2,8) #long time
+        sage: len(graphs) #long time
+        66
     """
     sg0 = trivgraph(g, n, True)
     sgl = [sg0]
@@ -1005,6 +1005,10 @@ def list_strata(g, n, r):
             degenerations = sg.pseudo_canonical_degenerations()
             degenerations_set.update(degenerations)
         sgl = list(degenerations_set)
+    for i in range(1, len(sgl)):
+        if sgl[i].num_verts() == 1:
+            sgl[0], sgl[i] = sgl[i], sgl[0]
+            break
     stgraphs = []
     for sg in sgl:
         for markings in sg.generate_canonical_markings():
@@ -1045,6 +1049,18 @@ def check_morphism(source, source_halfedges,
 
 
 def check_morphisms(g, n, rmax=None):
+    r"""
+    EXAMPLES::
+
+        sage: from admcycles.unlabelled_stable_graph import check_morphisms
+        sage: check_morphisms(2,2)
+        True
+
+    TESTS::
+
+        sage: check_morphisms(3,2)
+        True
+    """
     graphs, invlist = degeneration_graph(g, n, rmax)
     for i, level in enumerate(graphs):
         for sg, halfedges, down, up in level:
@@ -1064,16 +1080,16 @@ def degeneration_graph(g, n, rmax=None):
     r"""
     EXAMPLES::
 
-    sage: from admcycles.unlabelled_stable_graph import degeneration_graph
-    sage: deglist, invlist = degeneration_graph(2,2)
-    sage: [len(l) for l in deglist]
-    [1, 4, 13, 24, 23, 10]
+        sage: from admcycles.unlabelled_stable_graph import degeneration_graph
+        sage: deglist, invlist = degeneration_graph(2,2)
+        sage: [len(l) for l in deglist]
+        [1, 4, 13, 24, 23, 10, 0]
 
     TESTS::
 
-    sage: deglist, invlist = degeneration_graph(3,2) #long time
-    sage: [len(l) for l in deglist] #long time
-    [1, 6, 27, 91, 216, 350, 370, 228, 66]
+        sage: deglist, invlist = degeneration_graph(3,2) #long time
+        sage: [len(l) for l in deglist] #long time
+        [1, 6, 27, 91, 216, 350, 370, 228, 66, 0]
     """
     if rmax is None or rmax > 3*g + n - 3:
         rmax = 3*g + n - 3
@@ -1094,7 +1110,8 @@ def degeneration_graph(g, n, rmax=None):
                             []),
                     (),
                     set(),
-                    set()]]]
+                    set()]],
+                  []]
         sg0 = trivgraph(g, n, True)
         levels = [[sg0]]
         markings0 = (0,)*n
@@ -1109,11 +1126,14 @@ def degeneration_graph(g, n, rmax=None):
             degenerations = sg.pseudo_canonical_degenerations()
             degenerations_set.update(degenerations)
         levels.append(list(degenerations_set))
+        for i in range(len(levels[-1])):
+            if levels[-1][i].num_verts() == 1:
+                levels[-1][0], levels[-1][i] = levels[-1][i], levels[-1][0]
+                break
     for level in levels[r0+1:]:
         graph_index.append({sg: i for i, sg in enumerate(level)})
     for r in range(r0+1, rmax+1):
         level = levels[r]
-        graphs.append([])
         markings_index.append([])
         unlabelled_index.append([])
         k = 0
@@ -1139,6 +1159,7 @@ def degeneration_graph(g, n, rmax=None):
                                   tuple(range(n+1, stg.num_legs()+1)),
                                   set(contractions),
                                   set()))
+        graphs.append([])
     return graphs, (levels, graph_index, markings_index, unlabelled_index)
 
 
@@ -1283,16 +1304,16 @@ def canonical_generation(g, n, rmax=None):
 
     EXAMPLES::
 
-    sage: from admcycles.unlabelled_stable_graph import canonical_generation
-    sage: levels = canonical_generation(2,2)
-    sage: [len(level) for level in levels]
-    [1, 4, 13, 24, 23, 10]
+        sage: from admcycles.unlabelled_stable_graph import canonical_generation
+        sage: levels = canonical_generation(2,2)
+        sage: [len(level) for level in levels]
+        [1, 4, 13, 24, 23, 10]
 
     TESTS::
 
-    sage: levels = canonical_generation(3,2) #long time
-    sage: [len(level) for level in levels] #long time
-    [1, 6, 27, 91, 216, 350, 370, 228, 66]
+        sage: levels = canonical_generation(3,2) #long time
+        sage: [len(level) for level in levels] #long time
+        [1, 6, 27, 91, 216, 350, 370, 228, 66]
     """
     if rmax is None:
         rmax = 3*g + n - 3
