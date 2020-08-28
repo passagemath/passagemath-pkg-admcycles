@@ -89,7 +89,10 @@ class QuadraticStratum:
         Returns:
             list: list of enhanced profiles of self.X
         """
-        graph_list = self.X.enhanced_profiles_of_length(level)
+        if level == 1:
+            graph_list = [((i,),0) for i in range(len(self.X.bics))]
+        else:
+            graph_list = self.X.enhanced_profiles_of_length(level)
         return [ep for ep in graph_list if self.has_involution(ep)]
 
 def is_identity(isom):

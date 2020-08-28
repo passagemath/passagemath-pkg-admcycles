@@ -2093,6 +2093,9 @@ class GeneralisedStratum(SageObject):
     def enhanced_profiles_of_length(self,l,quiet=True):
         """
         A little helper for generating all enhanced profiles in self of a given length.
+
+        Note that this generates the *entire* lookup_list first!
+        For large strata this can take a long time!
         
         Args:
             l (int): length (codim) of profiles to be generated.
