@@ -24,7 +24,11 @@ class QuadraticStratum:
         """
         Check if enh_profile has an involution, i.e. comes from a quadratic differential.
 
-        We do this by checking if enh_profile is isomorphic to its firend.
+        We do this by checking
+            - if enh_profile is isomorphic to its friend,
+            - this isomorphism is an involution,
+            - that the number of fixed points on each vertex is even and
+            - that there aren't more then 2g+2 fixed points per vertex.
 
         Args:
             enh_profile (tuple): enhanced profile of self.X
@@ -34,7 +38,29 @@ class QuadraticStratum:
         """
         G = self.X.lookup_graph(*enh_profile)
         friend = self.find_friend(enh_profile)
-        return G.is_isomorphic(friend)
+        for (vmap, lmap) in G.isomorphisms(friend):
+            if not is_involution((vmap, lmap)):
+                continue
+            fixed_verts = [v for v in vmap if v == vmap[v]]
+
+            # If there aren't any fixed vertices there can't be any fixed points.
+            if len(fixed_verts) == 0:
+                return True
+            fixed_legs = [l for l in lmap if l == lmap[l]]
+            bad_iso = False
+
+            # Fixed points can only sit on fixed vertices, so we only need to check those.
+            for v in fixed_verts:
+                fixed_legs_v = [l for l in fixed_legs if G.LG.vertex(l) == v]
+                if len(fixed_legs_v) % 2 != 0:
+                    bad_iso = True
+                    break
+                if len(fixed_legs_v) > 2*G.LG.genera[v] + 2:
+                    bad_iso = True
+                    break
+            if not bad_iso:
+                return True
+        return False
     
     def find_friend(self, enh_profile):
         """
