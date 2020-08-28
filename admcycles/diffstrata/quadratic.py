@@ -61,7 +61,8 @@ class QuadraticStratum:
 
             # If there aren't any fixed vertices there can't be any fixed points.
             if len(fixed_verts) == 0:
-                return True
+                yield (vmap, lmap)
+                continue
             fixed_legs = [l for l in lmap if l == lmap[l]]
             bad_iso = False
 
