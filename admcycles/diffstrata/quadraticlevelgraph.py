@@ -1,0 +1,286 @@
+from __future__ import print_function
+
+from copy import deepcopy
+
+# pylint does not know sage
+from sage.structure.sage_object import SageObject # pylint: disable=import-error
+from sage.modules.free_module import FreeModule # pylint: disable=import-error
+from sage.rings.integer_ring import ZZ # pylint: disable=import-error
+from sage.arith.functions import lcm # pylint: disable=import-error
+from sage.misc.flatten import flatten # pylint: disable=import-error
+from sage.functions.generalized import sign # pylint: disable=import-error
+from sage.misc.cachefunc import cached_method # pylint: disable=import-error
+from sage.graphs.graph import Graph # pylint: disable=import-error
+
+from admcycles.diffstrata.sig import Signature
+from admcycles.diffstrata.klevelgraph import KLevelGraph
+
+def smooth_quadratic_LG(sig):
+    """
+    The smooth (i.e. one vertex) QuadraticLevelGraph in the stratum (sig).
+    
+    Args:
+        sig (Signature): signature of the stratum.
+    
+    Returns:
+        QuadraticLevelGraph: The smooth graph in the stratum.
+    """
+    if sig.k != 2:
+        raise ValueError("The signature is not for a quadratic differential")
+    return QuadraticLevelGraph.fromPOlist([sig.g],[list(range(1,sig.n+1))],[],sig.sig,[0])
+
+class QuadraticLevelGraph(KLevelGraph):
+    r"""
+    Create a (stable) level graph for a quadratic differential.
+
+    NOTE: This is a low-level class and should NEVER be invoced directly!
+    Preferably, EmbeddedLevelGraphs should be used and these should be
+    generated automatically by Stratum (or GeneralisedStratum).
+
+    NOTE: We don't inherit from stgraph/StableGraph anymore, as QuadraticLevelGraphs
+    should be static objects!
+
+    Extends admcycles stgraph to represent a level graph as a stgraph,
+    i.e. a list of genera, a list of legs and a list of edges, plus a list of
+    poleorders for each leg and a list of levels for each vertex.
+
+    Note that the class will warn if the data is not admissible, i.e. if the
+    graph is not stable or the pole orders at separating nodes across levels do
+    not add up to -4 or -2 on the same level (unless this is suppressed with
+    quiet=True).
+
+    INPUT:
+
+    genera : list
+        List of genera of the vertices of length m.
+    legs : list
+        List of length m, where ith entry is list of legs attached to vertex i.
+        By convention, legs are unique positive integers.
+    edges : list
+        List of edges of the graph. Each edge is a 2-tuple of legs.
+    poleorders : dictionary
+        Dictionary of the form leg number : poleorder
+    levels : list
+        List of length m, where the ith entry corresponds to the level of
+        vertex i.
+        By convention, top level is 0 and levels go down by 1, in particular
+        they are NEGATIVE numbers!
+    quiet : optional boolean (default = False)
+        Suppresses most error messages.
+
+    ALTERNATIVELY, the pole orders can be supplied as a list by calling
+    QuadraticLevelGraph.fromPOlist:
+    poleorders : list
+        List of order of the zero (+) or pole (-) at each leg. The ith element
+        of the list corresponds to the order at the leg with the marking i+1
+        (because lists start at 0 and the legs are positive integers).
+
+    EXAMPLES ::
+
+        Creating a level graph with three components on different levels of genus 1,
+        3 and 0. The bottom level has a horizontal node.
+
+        sage: from admcycles.diffstrata.quadraticlevelgraph import QuadraticLevelGraph
+        sage: G = QuadraticLevelGraph.fromPOlist([1,3,0],[[1,2],[3,4,5],[6,7,8,9]],[(2,3),(5,6),(7,8)],[4,-4,0,12,-4,0,-2,-2,0],[-2,-1,0]); G  #  doctest: +SKIP
+        QuadraticLevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 4, 2: -4, 3: 0, 4: 12, 5: -4, 6: 0, 7: -2, 8: -2, 9: 0},[-2, -1, 0],True)
+
+        or alternatively:
+
+        sage: QuadraticLevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 4, 2: -4, 3: 0, 4: 12, 5: -4, 6: 0, 7: -2, 8: -2, 9: 0},[-2, -1, 0],quiet=True)
+        QuadraticLevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 4, 2: -4, 3: 0, 4: 12, 5: -4, 6: 0, 7: -2, 8: -2, 9: 0},[-2, -1, 0],True)
+
+        We get a warning if the graph has non-stable components: (not any more ;-))
+
+        sage: G = QuadraticLevelGraph.fromPOlist([1,3,0,0],[[1,2],[3,4,5],[6,7,8,9],[10]],[(2,3),(5,6),(7,8),(9,10)],[4,-4,0,12,-2,0,-2,-2,0,-4],[-3,-2,0,-1]); G  # doctest: +SKIP
+        Warning: Component 3 is not stable: g = 0 but only 1 leg(s)!
+        Warning: Graph not stable!
+        QuadraticLevelGraph([1, 3, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9], [10]],[(3, 2), (6, 5), (7, 8), (9, 10)],{1: 4, 4: -4, 3: 0, 4: 12, 5: -4, 6: 0, 7: -2, 8: -2, 9: 0, 10: -4},[-3, -2, 0, -1],True)
+    """
+    def __init__(self,genera,legs,edges,poleorders,levels,quiet=False):
+        super().__init__(genera,legs,edges,poleorders,levels,2,quiet)
+
+    @classmethod
+    def fromPOlist(cls,genera,legs,edges,poleordersaslist,levels,quiet=False):
+        """
+        This gives a QuadraticLevelGraph where the poleorders are given as a list, not
+        directly as a dictionary.
+        """
+        # translate poleorder list to dictionary:
+        sortedlegs = sorted(flatten(legs))
+        if len(sortedlegs) != len(poleordersaslist):
+             raise ValueError("Numbers of legs and pole orders do not agree!"+
+                            " Legs: " + repr(len(sortedlegs)) +
+                            " Pole orders: " + repr(len(poleordersaslist)))
+        poleorderdict = { sortedlegs[i] : poleordersaslist[i] for i in range(len(sortedlegs)) }
+        return cls(genera,legs,edges,poleorderdict,levels,quiet)
+
+    @classmethod
+    def fromKLevelGraph(cls,kLG):
+        return cls(kLG.genera,kLG.legs,kLG.edges,kLG.poleorders,kLG.levels,2)
+
+    def __repr__(self):
+        return "QuadraticLevelGraph("+self.input_as_string()+")"
+    def __hash__(self):
+        return hash(repr(self))
+    def __str__(self):
+        return ("QuadraticLevelGraph " + repr(self.genera)+ ' ' + repr(self.legs) + ' '
+                + repr(self.edges) + ' ' + repr(self.poleorders) + ' '
+                + repr(self.levels))
+    def input_as_string(self):
+        """
+        return a string that can be given as argument to __init__ to give self
+        """
+        return (repr(self.genera)+ ',' + repr(self.legs) + ','
+                + repr(self.edges) + ',' + repr(self.poleorders) + ','
+                + repr(self.levels) + ',True')
+
+    ##########################################################
+    #### Interface:
+    ####   --- provide a series of methods that translate various data
+    ####   (maybe this can be optimised by smart caching later, so only
+    ####    these should be used...)
+    #### up to now, we have:
+    ####    * is_meromorphic :
+    ####            returns : boolean (check for pole among marked points)
+    #########################################################
+    @cached_method
+    def is_meromorphic(self):
+        """
+        Returns True iff at least one of the MARKED POINTS is a pole of order < -1.
+        """
+        return any(self.orderatleg(l) < -1 for l in self.list_markings())
+    @cached_method
+    #########################################################
+    #### end interface
+    #########################################################
+
+    #################################################################
+    #### Extract a subgraph
+    #################################################################
+
+    def extract(self,vertices,edges):
+        """
+        Extract the subgraph of self (as a QuadraticLevelGraph) consisting of vertices
+        (as list of indices) and edges (as list of edges).
+
+        Returns the levelgraph consisting of vertices, edges and all legs on
+        vertices (of self) with their original poleorders and the original
+        level structure.
+        """
+        return self.fromKLevelGraph(super().extract(vertices, edges))
+
+    def levelGraph_from_subgraph(self,G):
+        """
+        Returns the QuadraticLevelGraph associated to a subgraph of underlying_graph
+        (with the level structure induced by self)
+        """
+        return self.fromKLevelGraph(super().levelGraph_from_subgraph(G))
+
+    #################################################################
+    #### Check Residue condition
+    #################################################################
+
+    @cached_method
+    def is_legal(self,quiet=False,excluded_poles=None):
+        """
+        Check if self has illegal vertices or edges.
+
+        excluded_poles may be a tuple (hashing!) of poles to be excluded for r-GRC.
+
+        Return boolean
+        """
+        raise RuntimeError("Not implemented")
+        #TODO
+
+    #################################################################
+    #### Squishing ---- i.e. contracting horizontal edges / levels
+    #################################################################
+
+    def squish_horizontal(self,e,adddata=False):
+        """
+        Squish the horizontal edge e and return the new graph.
+        If adddata=True is specified, we additionally return the level graph
+        that was removed together with the data needed to glue it back in,
+        i.e. such that composition with split_horizontal is the identity.
+
+        More precisely: return a tuple (G,(v,dl,lg,loop)) consisting of
+         * the contracted QuadraticLevelGraph G
+         * the "remaining" vertex v
+         * a dictionary dl remembering how the legs were split between the
+            original vertices
+         * a list lg consisting of the genera of the original vertices
+         * a boolean loop
+        """
+        return self.fromKLevelGraph(super().squish_horizontal(e,edddata))
+
+    def squish_vertical_slow(self,l,adddata=False,quiet=False):
+        """
+        Squish the level l (and the next lower level!) and return the new graph.
+        If addata=True is specified, we additionally return a boolean that tells
+        us if a level was squished and the legs that no longer exist.
+
+        More precisely, adddata=True returns a tuple (G,boolean,legs) where
+        * G is the (possibly non-contracted) graph and
+        * boolean tells us if a level was squished
+        * legs is the (possibly empty) list of legs that don't exist anymore
+
+        Implementation:
+        At the moment, we remember all the edges (ee) that connect level l to
+        level l-1. We then create a new QuadraticLevelGraph with the same data as self,
+        the only difference being that all vertices of level l-1 have now been
+        assigned level l. We then remmove all (now horizontal!) edges in ee.
+
+        In particular, all points and edges retain their numbering (only the level might have changed).
+
+        WARNING: Level l-1 does not exist anymore afterwards!!!
+
+        Downside: At the moment we get a warning for each edge in ee, as these
+        don't have legal pole orders for being horizontal (so checkedgeorders
+        complains each time the constructor is called :/).
+        """
+        return self.fromKLevelGraph(super().squish_vertical_slow(l,adddata,quiet))
+
+    def squish_vertical(self,l,adddata=False,quiet=True):
+        """
+        Squish the level l (and the next lower level!) and return the new graph.
+
+        Implementation:
+        At the moment, we remember all the edges (ee) that connect level l to
+        level l-1. We then create a new QuadraticLevelGraph with the same data as self,
+        the only difference being that all vertices of level l-1 have now been
+        assigned level l. We then remmove all edges in ee.
+
+        (In contrast to the old squish_vertical_slow, this is now done in
+        one step and not recursively so we avoid a lot of the copying of graphs.)
+
+        In particular, all points and edges retain their numbering (only the level might have changed).
+
+        WARNING: Level l-1 does not exist anymore afterwards!!!
+        
+        Args:
+            l (int): (internal) level number
+            adddata (bool, optional): For legacy reasons, do not use. Defaults to False.
+            quiet (bool, optional): No output. Defaults to True.
+        
+        Returns:
+            QuadraticLevelGraph: new levelgraph with one level less.
+        """
+        return self.fromKLevelGraph(super().squish_vertical(l,adddata,quiet))
+
+    def delta(self,k,quiet=False):
+        """
+        Squish all levels except for the k-th.
+
+        Note that delta(1) contracts everything except top-level and that 
+        the argument is interpreted via internal_level_number
+
+        WARNING: Currently giving an out of range level (e.g. 
+            0 or >= maxlevel) squishes the entire graph!!!
+
+        Return the corresponding divisor.
+        """
+        return self.fromKLevelGraph(super().delta(k,quiet))
+
+    #################################################################
+    #### end Squishing
+    #################################################################

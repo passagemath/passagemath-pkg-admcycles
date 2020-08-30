@@ -41,7 +41,7 @@ class Signature(object):
         Initialise signature
         
         Args:
-            sig (tuple): signature tuple of integers adding up to 2g-2
+            sig (tuple): signature tuple of integers adding up to k*(2g-2)
             k (int, default=1): order of the differential.
         """
         self.sig = tuple(sig)
