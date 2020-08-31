@@ -5054,16 +5054,16 @@ def chern_char_to_class(t,char,g=None,n=None):
     Graph :      [1] [[4, 5, 1, 2]] [(4, 5)]
     Polynomial : 1/24*
   """
-  if g==None:
+  if g is None:
     g=globals()['g']
-  if n==None:
+  if n is None:
     n=globals()['n']
 
   if isinstance(char,tautclass):
     arg = [(-1)**(s-1)*factorial(s-1)*char.simplified(r=s) for s in range(1,t+1)]
   else:
     arg = [(-1)**(s-1)*factorial(s-1)*char(s) for s in range(1,t+1)]
-  exp = sum(multinomial(Partition(s).to_exp())/factorial(len(s))*prod(arg[k-1] for k in s) for s in Partitions(t).list())
+  exp = sum(multinomial(s.to_exp())/factorial(len(s))*prod(arg[k-1] for k in s) for s in Partitions(t))
   if t==0:
     return exp * fundclass(g, n)
   return exp.simplify(r=t)
@@ -5210,9 +5210,9 @@ def lambdaclass(d, g=None, n=None, pull=True):
     ....:     assert (lambdaclass(d, g, n)-lambdaclass(d, g, n, pull=False)).is_zero()
 
   """
-  if g==None:
+  if g is None:
     g=globals()['g']
-  if n==None:
+  if n is None:
     n=globals()['n']
 
   if d > g or d < 0:

@@ -123,7 +123,7 @@ def twistenum(g, k, mu):
 
     for g0 in range(g+1):  # g0 = genus of center vertex
         # iterate over possible partitions of the rest of the genera to vertices
-        for totgenlist in Partitions(g-g0).list():
+        for totgenlist in Partitions(g - g0):
             # list containing lists of indices with equal total genus
             cl = classes(totgenlist)
 
