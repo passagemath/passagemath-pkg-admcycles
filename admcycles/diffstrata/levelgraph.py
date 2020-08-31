@@ -136,12 +136,15 @@ class LevelGraph(SageObject):
 
     def __repr__(self):
         return "LevelGraph("+self.input_as_string()+")"
+
     def __hash__(self):
         return hash(repr(self))
+
     def __str__(self):
         return ("LevelGraph " + repr(self.genera)+ ' ' + repr(self.legs) + ' '
                 + repr(self.edges) + ' ' + repr(self.poleorders) + ' '
                 + repr(self.levels))
+
     def input_as_string(self):
         """
         return a string that can be given as argument to __init__ to give self
@@ -149,8 +152,9 @@ class LevelGraph(SageObject):
         return (repr(self.genera)+ ',' + repr(self.legs) + ','
                 + repr(self.edges) + ',' + repr(self.poleorders) + ','
                 + repr(self.levels)+',True')
-    def __eq__(self,other):
-        if not isinstance(other,LevelGraph):
+
+    def __eq__(self, other):
+        if not isinstance(other, LevelGraph):
             return False
         return (self.genera==other.genera) and (self.levels == other.levels) and (self.legs == other.legs) and (set(self.edges)==set(other.edges)) and (self.poleorders == other.poleorders)
 
@@ -175,7 +179,8 @@ class LevelGraph(SageObject):
         Return the list of markings (non-edge legs) of self at vertex v.
         """
         if v is None:
-            return tuple([j for v in range(len(self.genera)) for j in self.list_markings(v) ])
+            return tuple([j for v in range(len(self.genera))
+                          for j in self.list_markings(v)])
         s = set(self.legs[v])
         for e in self.edges:
             s -= set(e)
@@ -325,15 +330,15 @@ class LevelGraph(SageObject):
                 return True
         return False
     @cached_method
-    def simplepolesatvertex(self,v):
+    def simplepolesatvertex(self, v):
         return [l for l in self.legsatvertex(v) if self.orderatleg(l) == -1]
     @cached_method
-    def genus(self,v=None):
+    def genus(self, v=None):
         """
         Return the genus of vertex v.
         If v==None, return genus of the complete LevelGraph.
         """
-        if v == None:
+        if v is None:
             return self.g() # from admcycles
         else:
             return self.genera[v]
@@ -362,7 +367,7 @@ class LevelGraph(SageObject):
     def horizontaledgesatlevel(self,level):
         return [e for e in self.edgesatlevel(level) if self.is_horizontal(e)]
     @cached_method
-    def prong(self,e):
+    def prong(self, e):
         """
         The prong order is the pole order of the higher-level pole +1
         """
@@ -464,7 +469,7 @@ class LevelGraph(SageObject):
         """
         Check if edge e is a horizontal edge or if self has a horizontal edge.
         """
-        if e == None:
+        if e is None:
             for e in self.edges:
                 if self.is_horizontal(e):
                     return True
@@ -1130,10 +1135,10 @@ class LevelGraph(SageObject):
         don't have legal pole orders for being horizontal (so checkedgeorders
         complains each time the constructor is called :/).
         """
-        if l == None:
+        if l is None:
             return self
         ll = self.nextlowerlevel(l)
-        if ll == False:
+        if ll is False:
             if not quiet:
                 print("Warning: Illegal level to contract: " + repr(l))
             if adddata:
@@ -1196,11 +1201,11 @@ class LevelGraph(SageObject):
         Returns:
             LevelGraph: new levelgraph with one level less.
         """
-        if l == None:
+        if l is None:
             return self
         ll = self.nextlowerlevel(l)
-        levelset = set([l,ll])
-        if ll == False:
+        levelset = set([l, ll])
+        if ll is False:
             if not quiet:
                 print("Warning: Illegal level to contract: " + repr(l))
             else:
@@ -1338,16 +1343,16 @@ class LevelGraph(SageObject):
         """
         Check if a "vertex isomorphism" preserves the (relative) level structure
         """
-        return all([self.sortedlevels.index(self.levelofvertex(sv))
-                    == other.sortedlevels.index(other.levelofvertex(ov))
-                        for sv,ov in dV.items()])
+        return all(self.sortedlevels.index(self.levelofvertex(sv))
+                   == other.sortedlevels.index(other.levelofvertex(ov))
+                   for sv, ov in dV.items())
 
     def _legisom_preserves_poleorders(self,other,dL):
         """
         Check if a "leg isomorphism" preserves pole orders.
         """
-        return all([self.orderatleg(sl)==other.orderatleg(ol)
-                    for sl,ol in dL.items()])
+        return all(self.orderatleg(sl) == other.orderatleg(ol)
+                   for sl, ol in dL.items())
 
     def _leveliso(self,other,dV):
         """
@@ -1372,7 +1377,7 @@ class LevelGraph(SageObject):
         Probably it would be much faster to reimplement this for LevelGraphs
         as it seems quite redundant as is...
         """
-        isoms = GraphIsom(self.stgraph,other.stgraph)
+        isoms = GraphIsom(self.stgraph, other.stgraph)
         # check if the stable graph isomorphisms preserve level structure
         # GraphIsoms consist of a tuple (dV,dL), where dV is a dictionary
         # translating the vertices and dL is one for the legs.
@@ -1467,7 +1472,7 @@ class LevelGraph(SageObject):
         for l in sorted(set(self.levels)):
             points_at_level = [leg for leg in self.list_markings()
                                         if self.levelofleg(leg) == l]
-            if points_at_level == []:
+            if not points_at_level:
                 continue
             legtext += "\nAt level %s: "%l
             for leg in points_at_level:
