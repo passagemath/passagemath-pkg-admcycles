@@ -15,7 +15,6 @@ from sage.graphs.graph import Graph # pylint: disable=import-error
 import admcycles.diffstrata.generalisedstratum
 from admcycles.diffstrata.sig import Signature
 from admcycles.diffstrata.klevelgraph import KLevelGraph
-from admcycles.diffstrata.quadraticlevelgraph import QuadraticLevelGraph
 
 def smooth_LG(sig):
     """
@@ -497,24 +496,20 @@ class LevelGraph(KLevelGraph):
     #### Squishing ---- i.e. contracting horizontal edges / levels
     #################################################################
 
-    def squish_horizontal(self,e,adddata=False):
+    def squish_horizontal(self,e):
         """
         Squish the horizontal edge e and return the new graph.
-        If adddata=True is specified, we additionally return the level graph
-        that was removed together with the data needed to glue it back in,
-        i.e. such that composition with split_horizontal is the identity.
 
-        More precisely: return a tuple (G,(v,dl,lg,loop)) consisting of
-         * the contracted LevelGraph G
-         * the "remaining" vertex v
-         * a dictionary dl remembering how the legs were split between the
-            original vertices
-         * a list lg consisting of the genera of the original vertices
-         * a boolean loop
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: G = LevelGraph.fromPOlist([1,1], [[1,2],[3,4]], [(2,3)], [1,-1,-1,1],[0,0])
+            sage: G.squish_horizontal((2,3))
+            LevelGraph([2],[[1, 4]],[],{1: 1, 4: 1},[0],True)
         """
-        return self.fromKLevelGraph(super(LevelGraph, self).squish_horizontal(e,edddata))
+        return LevelGraph(*self._squish_horizontal(e),quiet=True)
 
-    def squish_vertical_slow(self,l,adddata=False,quiet=False):
+    def squish_vertical_slow(self,l,quiet=False):
         """
         Squish the level l (and the next lower level!) and return the new graph.
         If addata=True is specified, we additionally return a boolean that tells
@@ -541,32 +536,27 @@ class LevelGraph(KLevelGraph):
         """
         return self.fromKLevelGraph(super(LevelGraph, self).squish_vertical_slow(l,adddata,quiet))
 
-    def squish_vertical(self,l,adddata=False,quiet=True):
+    def squish_vertical(self,l,quiet=True):
         """
         Squish the level l (and the next lower level!) and return the new graph.
-
-        Implementation:
-        At the moment, we remember all the edges (ee) that connect level l to
-        level l-1. We then create a new LevelGraph with the same data as self,
-        the only difference being that all vertices of level l-1 have now been
-        assigned level l. We then remmove all edges in ee.
-
-        (In contrast to the old squish_vertical_slow, this is now done in
-        one step and not recursively so we avoid a lot of the copying of graphs.)
-
-        In particular, all points and edges retain their numbering (only the level might have changed).
 
         WARNING: Level l-1 does not exist anymore afterwards!!!
         
         Args:
             l (int): (internal) level number
-            adddata (bool, optional): For legacy reasons, do not use. Defaults to False.
             quiet (bool, optional): No output. Defaults to True.
         
         Returns:
             LevelGraph: new levelgraph with one level less.
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: G = LevelGraph.fromPOlist([1,2], [[1],[2,3,4]], [(1,2)], [0,-2,1,3],[0,-1])
+            sage: G.squish_vertical(0)
+            LevelGraph([3],[[3, 4]],[],{3: 1, 4: 3},[0],True)
         """
-        return self.fromKLevelGraph(super(LevelGraph, self).squish_vertical(l,adddata,quiet))
+        return LevelGraph(*self._squish_vertical(l,quiet=quiet),quiet=True)
 
     def delta(self,k,quiet=False):
         """
@@ -589,6 +579,7 @@ class LevelGraph(KLevelGraph):
     #################################################################
     #### Twist groups
     #################################################################
+
     def twist_group(self,quiet=True,with_degree=False):
         """
         This should not be needed! The stack factor should be computed
@@ -662,8 +653,11 @@ class LevelGraph(KLevelGraph):
             sage: G = LevelGraph.fromPOlist([1,1,2], [[1,2],[3,4],[5,6,7,8]], [(2,5),(4,6)], [-2,2,-2,2,0,0,1,1],[0,0,-1])
             sage: inv = ({0: 1, 1: 0, 2: 2}, {1: 3, 2: 4, 3: 1, 4: 2, 5: 6, 6: 5, 7: 7, 8: 8})
             sage: G.quadratic_quotient(inv)
-            QuadraticLevelGraph([1, 2],[[1, 2], [3, 4, 5]],[(2, 3)],{1: -4, 2: 4, 3: 0, 4: 2, 5: 2},[0, -1],True)
+            QuadraticLevelGraph([1, 1],[[1, 2], [3, 4, 5]],[(2, 3)],{1: -4, 2: 4, 3: 0, 4: 0, 5: 0},[0, -1],True)
         """
+        # We only import QuadraticLevelGraph here locally to avoid import loops
+        from admcycles.diffstrata.quadraticlevelgraph import QuadraticLevelGraph
+
         (vmap, lmap) = inv
         vorbits = [] # The orbits of vertices under inv, i.e. the new vertices
         for v1, v2 in vmap.items():
@@ -686,7 +680,7 @@ class LevelGraph(KLevelGraph):
         quad_orders = {} # A dic giving the order of the quadratic differential at the new legs
         for l in lorbits:
             if len(l) == 1:
-                quad_orders[l] = self.poleorders[l[0]] + 1
+                quad_orders[l] = self.poleorders[l[0]] - 1
             else:
                 quad_orders[l] = 2*self.poleorders[l[0]]
         quad_genera = {} # A dic giving the genera of the new vertices

@@ -704,44 +704,16 @@ class KLevelGraph(SageObject):
     #### Squishing ---- i.e. contracting horizontal edges / levels
     #################################################################
 
-    def squish_horizontal(self,e,adddata=False):
+    def _squish_horizontal(self,e):
         """
-        Squish the horizontal edge e and return the new graph.
-        If adddata=True is specified, we additionally return the level graph
-        that was removed together with the data needed to glue it back in,
-        i.e. such that composition with split_horizontal is the identity.
-
-        More precisely: return a tuple (G,(v,dl,lg,loop)) consisting of
-         * the contracted KLevelGraph G
-         * the "remaining" vertex v
-         * a dictionary dl remembering how the legs were split between the
-            original vertices
-         * a list lg consisting of the genera of the original vertices
-         * a boolean loop
+        Squish the horizontal edge e and returns the raw data for the new graph.
         """
         # make sure v <= w
         [v,w] = sorted([self.vertex(e[0]),self.vertex(e[1])])
 
-        # generate extra data
-        if adddata:
-            if v == w:
-                loop = True
-                lg = [self.genus(v)]
-            else:
-                loop = False
-                lg = [self.genus(v),self.genus(w)]
-            dl = dict([(l,0) for l in self.legsatvertex(v)] +
-                      [(l,1) for l in self.legsatvertex(w)])
-            del dl[e[0]]
-            del dl[e[1]]
-            extradata = (v,dl,lg,loop)
-
         if not self.is_horizontal(e):
             print("Warning: " + repr(e) + " is not a horizontal edge -- Not contracting.")
-            if adddata:
-                return (self,extradata)
-            else:
-                return self
+            return (self.genera,self.legs,self.edges,self.poleorders,self.levels)
 
         newgenera = deepcopy(self.genera)
         newlegs = deepcopy(self.legs)
@@ -770,12 +742,13 @@ class KLevelGraph(SageObject):
         del newpoleorders[e[1]]
         del newpoleorders[e[0]]
 
-        returngraph = KLevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels,True)
+        return (newgenera,newlegs,newedges,newpoleorders,newlevels)
 
-        if adddata:
-            return (returngraph,extradata)
-        else:
-            return returngraph
+    def squish_horizontal(self,e):
+        """
+        Squish the horizontal edge e and return the new graph.
+        """
+        return KLevelGraph(*self._squish_horizontal(e),self.sig.k,quiet=True)
 
     def squish_vertical_slow(self,l,adddata=False,quiet=False):
         """
@@ -833,7 +806,7 @@ class KLevelGraph(SageObject):
         # raise level
         for v in vv:
             newlevels[v] = l
-        returngraph = KLevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels,True)
+        returngraph = KLevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels,self.sig.k,True)
         # contract edges that are now horizontal:
         for e in ee:
             returngraph = returngraph.squish_horizontal(e)
@@ -843,9 +816,9 @@ class KLevelGraph(SageObject):
         else:
             return returngraph
 
-    def squish_vertical(self,l,adddata=False,quiet=True):
+    def _squish_vertical(self,l,quiet=True):
         """
-        Squish the level l (and the next lower level!) and return the new graph.
+        Squish the level l (and the next lower level!) and return the raw data for the new graph.
 
         Implementation:
         At the moment, we remember all the edges (ee) that connect level l to
@@ -862,11 +835,10 @@ class KLevelGraph(SageObject):
         
         Args:
             l (int): (internal) level number
-            adddata (bool, optional): For legacy reasons, do not use. Defaults to False.
             quiet (bool, optional): No output. Defaults to True.
         
         Returns:
-            KLevelGraph: new levelgraph with one level less.
+            tuple: raw data of the new graph
         """
         if l == None:
             return self
@@ -876,7 +848,7 @@ class KLevelGraph(SageObject):
             if not quiet:
                 print("Warning: Illegal level to contract: " + repr(l))
             else:
-                return self
+                return (self.genera,self.legs,self.edges,self.poleorders,self.levels)
         vertices = self.verticesonlevel(l) + self.verticesonlevel(ll)
         # edges that go to next lower level, i.e. will be contracted
         edges = [e for e in self.edges 
@@ -939,7 +911,24 @@ class KLevelGraph(SageObject):
         # for the new poleorders, we only have to remove the deleted legs:
         newpoleorders = {leg : p for leg, p in self.poleorders.items() if not leg in deleted_legs}
         
-        return KLevelGraph(newgenera,newlegs,newedges,newpoleorders,newlevels,self.sig.k,True)
+        return (newgenera,newlegs,newedges,newpoleorders,newlevels)
+
+    def squish_vertical(self,l,quiet=True):
+        """
+        Squish the level l (and the next lower level!) and return the new graph.
+
+        In particular, all points and edges retain their numbering (only the level might have changed).
+
+        WARNING: Level l-1 does not exist anymore afterwards!!!
+        
+        Args:
+            l (int): (internal) level number
+            quiet (bool, optional): No output. Defaults to True.
+        
+        Returns:
+            KLevelGraph: new levelgraph with one level less.
+        """
+        return KLevelGraph(*self._squish_vertical(l,quiet=quiet),self.sig.k,quiet=True)
 
     def delta(self,k,quiet=False):
         """
@@ -1055,62 +1044,6 @@ class KLevelGraph(SageObject):
             return (levelisoms != [], levelisoms)
         else:
             return (levelisoms != [])
-
-    #################################################################
-    #### Twist groups
-    #################################################################
-    def twist_group(self,quiet=True,with_degree=False):
-        """
-        This should not be needed! The stack factor should be computed
-        using AdditiveGenerator.stack_factor!!!
-
-        Calculate the index of the simple twist group inside the twist group.
-
-        with_degree=True: return a tuple (e,g) where
-            * e = index of simple twist in twist
-            * g = index of twist group in level rotation group
-
-        """
-        # horizontal edges => trivial twist group :-)
-        if self.is_horizontal():
-            return 1
-        N = len(self.edges)
-        M = FreeModule(ZZ,N)
-        # kernel of projections to Z/prong Z
-        K = M.submodule([M.basis()[i]*self.prong(e)
-                            for i,e in enumerate(self.edges)])
-        if not quiet:
-            print("kernel:", K)
-        # submodule generated by edges crossing level i
-        # i.e. image of R^Gamma (level rotation group) in ZZ^edges
-        t_basis = [sum([M.basis()[i] for i,e in enumerate(self.edges)
-                        if self.crosseslevel(e,self.internal_level_number(l))])
-                                for l in range(1,self.numberoflevels())]
-        E = M.submodule(t_basis)
-        if not quiet:
-            print("t-module:", E)
-        # simple twist group: lcm of delta(l) edge prongs*t_i
-        deltas = [self.delta(l,True) for l in range(1,self.numberoflevels())]
-        if not quiet:
-            print("deltas:", deltas)
-        ll = [lcm([d.prong(e) for e in d.edges]) for d in deltas]
-        if not quiet:
-            print("lcms:", ll)
-        st_basis = [sum([ll[l-1] * M.basis()[i] for i,e in enumerate(self.edges)
-                        if self.crosseslevel(e,self.internal_level_number(l))])
-                                for l in range(1,self.numberoflevels())]
-        S = M.submodule(st_basis)
-        if not quiet:
-            print("simple twist group:")
-            print(S)
-            print("Intersection:")
-            print(K.intersection(E))
-        # K.intersection(E) = Twist group (in ZZ^edges)
-        tw_gr = K.intersection(E)
-        if with_degree:
-            return (S.index_in(tw_gr),tw_gr.index_in(E))
-        else:
-            return S.index_in(tw_gr)
 
     #################################################################
     #### Plotting

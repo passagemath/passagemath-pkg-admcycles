@@ -149,7 +149,6 @@ class QuadraticLevelGraph(KLevelGraph):
         Returns True iff at least one of the MARKED POINTS is a pole of order < -1.
         """
         return any(self.orderatleg(l) < -1 for l in self.list_markings())
-    @cached_method
     #########################################################
     #### end interface
     #########################################################
@@ -196,24 +195,20 @@ class QuadraticLevelGraph(KLevelGraph):
     #### Squishing ---- i.e. contracting horizontal edges / levels
     #################################################################
 
-    def squish_horizontal(self,e,adddata=False):
+    def squish_horizontal(self,e):
         """
         Squish the horizontal edge e and return the new graph.
-        If adddata=True is specified, we additionally return the level graph
-        that was removed together with the data needed to glue it back in,
-        i.e. such that composition with split_horizontal is the identity.
 
-        More precisely: return a tuple (G,(v,dl,lg,loop)) consisting of
-         * the contracted QuadraticLevelGraph G
-         * the "remaining" vertex v
-         * a dictionary dl remembering how the legs were split between the
-            original vertices
-         * a list lg consisting of the genera of the original vertices
-         * a boolean loop
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata.quadraticlevelgraph import *
+            sage: G = QuadraticLevelGraph.fromPOlist([1,1], [[1,2],[3,4]], [(2,3)], [2,-2,-2,2],[0,0])
+            sage: G.squish_horizontal((2,3))
+            QuadraticLevelGraph([2],[[1, 4]],[],{1: 2, 4: 2},[0],True)
         """
-        return self.fromKLevelGraph(super(QuadraticLevelGraph, self).squish_horizontal(e,edddata))
+        return QuadraticLevelGraph(*self._squish_horizontal(e),quiet=True)
 
-    def squish_vertical_slow(self,l,adddata=False,quiet=False):
+    def squish_vertical_slow(self,l,quiet=False):
         """
         Squish the level l (and the next lower level!) and return the new graph.
         If addata=True is specified, we additionally return a boolean that tells
@@ -238,34 +233,29 @@ class QuadraticLevelGraph(KLevelGraph):
         don't have legal pole orders for being horizontal (so checkedgeorders
         complains each time the constructor is called :/).
         """
-        return self.fromKLevelGraph(super(QuadraticLevelGraph, self).squish_vertical_slow(l,adddata,quiet))
+        return self.fromKLevelGraph(super(QuadraticLevelGraph, self).squish_vertical_slow(l,quiet=quiet))
 
-    def squish_vertical(self,l,adddata=False,quiet=True):
+    def squish_vertical(self,l,quiet=True):
         """
         Squish the level l (and the next lower level!) and return the new graph.
-
-        Implementation:
-        At the moment, we remember all the edges (ee) that connect level l to
-        level l-1. We then create a new QuadraticLevelGraph with the same data as self,
-        the only difference being that all vertices of level l-1 have now been
-        assigned level l. We then remmove all edges in ee.
-
-        (In contrast to the old squish_vertical_slow, this is now done in
-        one step and not recursively so we avoid a lot of the copying of graphs.)
-
-        In particular, all points and edges retain their numbering (only the level might have changed).
 
         WARNING: Level l-1 does not exist anymore afterwards!!!
         
         Args:
             l (int): (internal) level number
-            adddata (bool, optional): For legacy reasons, do not use. Defaults to False.
             quiet (bool, optional): No output. Defaults to True.
         
         Returns:
             QuadraticLevelGraph: new levelgraph with one level less.
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata.quadraticlevelgraph import *
+            sage: G = QuadraticLevelGraph.fromPOlist([1,1], [[1],[2,3,4]], [(1,2)], [0,-4,1,3],[0,-1])
+            sage: G.squish_vertical(0)
+            QuadraticLevelGraph([2],[[3, 4]],[],{3: 1, 4: 3},[0],True)
         """
-        return self.fromKLevelGraph(super(QuadraticLevelGraph, self).squish_vertical(l,adddata,quiet))
+        return QuadraticLevelGraph(*self._squish_vertical(l,quiet=quiet),quiet=True)
 
     def delta(self,k,quiet=False):
         """
@@ -284,3 +274,89 @@ class QuadraticLevelGraph(KLevelGraph):
     #################################################################
     #### end Squishing
     #################################################################
+
+    #################################################################
+    #### Abelian covering
+    #################################################################
+
+    def generic_covering(self):
+        """
+        Compute the generic (i.e. lowest genus) covering of self.
+
+        Returns:
+            LevelGraph: The (abelian) level graph of the covering.
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata.quadraticlevelgraph import *
+            sage: G = QuadraticLevelGraph.fromPOlist([1,1], [[1],[2,3,4]], [(1,2)], [0,-4,1,3],[0,-1])
+            sage: G.generic_covering()
+            LevelGraph([1, 1, 2],[[1], [2], [3, 4, 5, 6]],[(1, 3), (2, 4)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 4},[0, 0, -1],True)
+        """
+        # We only import LevelGraph here locally to avoid import loops
+        from admcycles.diffstrata.levelgraph import LevelGraph
+
+        newverts = [] # newverts[i] will be a 2-tuple of the preimages of the vertex at index i (in self.genera). If a vertex has only one preimage, say j, the 2-tuple will be (j,j).
+        newlegs = []
+        newlevels = []
+        i = 0 #Index of next new vertex
+        for v in range(len(self.genera)):
+            if any(self.poleorders[l] % 2 != 0 for l in self.legs[v]):
+                #v has only one preimage
+                newverts.append((i,i))
+                newlegs.append([])
+                newlevels.append(self.levels[v])
+                i += 1
+            else:
+                #v has two preimages
+                newverts.append((i,i+1))
+                newlegs += [[],[]]
+                newlevels += [self.levels[v], self.levels[v]]
+                i += 2
+
+        legs_in_edges = [] # Collect all legs that are part of an edge
+        i = 1 # Label of the next new leg
+        newedges = []
+        newpoleorders = {}
+        for e in self.edges:
+            legs_in_edges += [e[0], e[1]]
+            v0 = self.vertex(e[0])
+            v1 = self.vertex(e[1])
+            if self.poleorders[e[0]] % 2 == 0: # Edge is not a fixpoint
+                newedges += [(i, i+2), (i+1, i+3)]
+                newlegs[newverts[v0][0]].append(i)
+                newlegs[newverts[v0][1]].append(i+1)
+                newlegs[newverts[v1][0]].append(i+2)
+                newlegs[newverts[v1][1]].append(i+3)
+                newpoleorders[i] = self.poleorders[e[0]] / 2
+                newpoleorders[i+1] = self.poleorders[e[0]] / 2
+                newpoleorders[i+2] = self.poleorders[e[1]] / 2
+                newpoleorders[i+3] = self.poleorders[e[1]] / 2
+                i += 4
+            else: # Edge is a fixpoint
+                newedges.append((i, i+1))
+                newlegs[newverts[v0][0]].append(i)
+                newlegs[newverts[v1][0]].append(i+1)
+                newpoleorders[i] = self.poleorders[e[0]] + 1
+                newpoleorders[i+1] = self.poleorders[e[1]] + 1
+                i += 2
+        for l in [l for ls in self.legs for l in ls]:
+            if l in legs_in_edges:
+                continue
+            v = self.vertex(l)
+            if self.poleorders[l] % 2 == 0: # Leg is not a fixpoint
+                newlegs[newverts[v][0]].append(i)
+                newlegs[newverts[v][1]].append(i+1)
+                newpoleorders[i] = self.poleorders[l] / 2
+                newpoleorders[i+1] = self.poleorders[l] / 2
+                i += 2
+            else: # Leg is a fixpoint
+                newlegs[newverts[v][0]].append(i)
+                newpoleorders[i] = self.poleorders[l] + 1
+                i += 1
+
+        newgenera = []
+        for legs in newlegs:
+            newgenera.append(sum([newpoleorders[l] for l in legs]) / 2 + 1)
+
+        return LevelGraph(newgenera, newlegs, newedges, newpoleorders, newlevels)
