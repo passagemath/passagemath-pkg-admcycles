@@ -1,5 +1,4 @@
 from __future__ import print_function
-from __future__ import print_function
 
 import sys
 
@@ -16,7 +15,7 @@ from sage.modules.free_module_element import free_module_element # pylint: disab
 from sage.combinat.integer_vector_weighted import WeightedIntegerVectors # pylint: disable=import-error
 from sage.misc.cachefunc import cached_method # pylint: disable=import-error
 
-from admcycles.diffstrata.levelstratum import GeneralisedStratum, Stratum
+from admcycles.diffstrata.generalisedstratum import GeneralisedStratum, Stratum
 from admcycles.diffstrata.sig import Signature
 
 import admcycles.admcycles

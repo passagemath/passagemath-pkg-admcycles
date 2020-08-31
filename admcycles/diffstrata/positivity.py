@@ -1,4 +1,3 @@
-from __future__ import absolute_import
 from __future__ import print_function
 
 from collections import defaultdict
@@ -13,7 +12,8 @@ from sage.geometry.polyhedron.constructor import Polyhedron  # pylint: disable=i
 from sage.matrix.constructor import Matrix  # pylint: disable=import-error
 from sage.modules.free_module_element import free_module_element  # pylint: disable=import-error
 
-from admcycles.diffstrata.levelstratum import Stratum, GeneralisedStratum, EmbeddedLevelGraph
+from admcycles.diffstrata.generalisedstratum import Stratum, GeneralisedStratum
+from admcycles.diffstrata.embeddedlevelgraph import EmbeddedLevelGraph
 from admcycles.diffstrata.levelgraph import LevelGraph
 
 def grc_prduct(B):

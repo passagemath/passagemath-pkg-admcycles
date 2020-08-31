@@ -1,4 +1,7 @@
-from admcycles.diffstrata.levelstratum import GeneralisedStratum, Stratum, EmbeddedLevelGraph
+from __future__ import print_function
+
+from admcycles.diffstrata.generalisedstratum import GeneralisedStratum, Stratum
+from admcycles.diffstrata.embeddedlevelgraph import EmbeddedLevelGraph
 from admcycles.diffstrata.sig import Signature
 
 class QuadraticStratum:

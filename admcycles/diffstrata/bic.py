@@ -14,7 +14,6 @@ from sage.misc.cachefunc import cached_function # pylint: disable=import-error
 
 from admcycles.stable_graph import StableGraph as stgraph
 import admcycles.diffstrata.levelgraph
-import admcycles.diffstrata.levelstratum
 from admcycles.diffstrata.sig import Signature
 
 ############################################################

@@ -1,4 +1,3 @@
-from __future__ import absolute_import
 from __future__ import print_function
 
 from copy import deepcopy
@@ -15,7 +14,7 @@ from sage.graphs.graph import Graph # pylint: disable=import-error
 
 from admcycles.admcycles import GraphIsom
 from admcycles.stable_graph import StableGraph as stgraph
-import admcycles.diffstrata.levelstratum
+import admcycles.diffstrata.generalisedstratum 
 from admcycles.diffstrata.sig import Signature
 
 def smooth_LG(sig):
@@ -831,7 +830,7 @@ class LevelGraph(SageObject):
                     res_cond_c += [leg_dict[leg]]
             if res_cond_c:
                 res_cond += [res_cond_c]
-        return admcycles.diffstrata.levelstratum.LevelStratum(sigs,res_cond,leg_dict)
+        return admcycles.diffstrata.generalisedstratum.LevelStratum(sigs,res_cond,leg_dict)
 
     def UG_vertices_above_level(self,l):
         """
