@@ -97,7 +97,7 @@ class QuadraticLevelGraph(KLevelGraph):
         QuadraticLevelGraph([1, 3, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9], [10]],[(3, 2), (6, 5), (7, 8), (9, 10)],{1: 4, 4: -4, 3: 0, 4: 12, 5: -4, 6: 0, 7: -2, 8: -2, 9: 0, 10: -4},[-3, -2, 0, -1],True)
     """
     def __init__(self,genera,legs,edges,poleorders,levels,quiet=False):
-        super().__init__(genera,legs,edges,poleorders,levels,2,quiet)
+        super(QuadraticLevelGraph, self).__init__(genera,legs,edges,poleorders,levels,2,quiet)
 
     @classmethod
     def fromPOlist(cls,genera,legs,edges,poleordersaslist,levels,quiet=False):
@@ -167,14 +167,14 @@ class QuadraticLevelGraph(KLevelGraph):
         vertices (of self) with their original poleorders and the original
         level structure.
         """
-        return self.fromKLevelGraph(super().extract(vertices, edges))
+        return self.fromKLevelGraph(super(QuadraticLevelGraph, self).extract(vertices, edges))
 
     def levelGraph_from_subgraph(self,G):
         """
         Returns the QuadraticLevelGraph associated to a subgraph of underlying_graph
         (with the level structure induced by self)
         """
-        return self.fromKLevelGraph(super().levelGraph_from_subgraph(G))
+        return self.fromKLevelGraph(super(QuadraticLevelGraph, self).levelGraph_from_subgraph(G))
 
     #################################################################
     #### Check Residue condition
@@ -211,7 +211,7 @@ class QuadraticLevelGraph(KLevelGraph):
          * a list lg consisting of the genera of the original vertices
          * a boolean loop
         """
-        return self.fromKLevelGraph(super().squish_horizontal(e,edddata))
+        return self.fromKLevelGraph(super(QuadraticLevelGraph, self).squish_horizontal(e,edddata))
 
     def squish_vertical_slow(self,l,adddata=False,quiet=False):
         """
@@ -238,7 +238,7 @@ class QuadraticLevelGraph(KLevelGraph):
         don't have legal pole orders for being horizontal (so checkedgeorders
         complains each time the constructor is called :/).
         """
-        return self.fromKLevelGraph(super().squish_vertical_slow(l,adddata,quiet))
+        return self.fromKLevelGraph(super(QuadraticLevelGraph, self).squish_vertical_slow(l,adddata,quiet))
 
     def squish_vertical(self,l,adddata=False,quiet=True):
         """
@@ -265,7 +265,7 @@ class QuadraticLevelGraph(KLevelGraph):
         Returns:
             QuadraticLevelGraph: new levelgraph with one level less.
         """
-        return self.fromKLevelGraph(super().squish_vertical(l,adddata,quiet))
+        return self.fromKLevelGraph(super(QuadraticLevelGraph, self).squish_vertical(l,adddata,quiet))
 
     def delta(self,k,quiet=False):
         """
@@ -279,7 +279,7 @@ class QuadraticLevelGraph(KLevelGraph):
 
         Return the corresponding divisor.
         """
-        return self.fromKLevelGraph(super().delta(k,quiet))
+        return self.fromKLevelGraph(super(QuadraticLevelGraph, self).delta(k,quiet))
 
     #################################################################
     #### end Squishing

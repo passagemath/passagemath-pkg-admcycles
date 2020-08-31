@@ -99,7 +99,7 @@ class LevelGraph(KLevelGraph):
         LevelGraph([1, 3, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9], [10]],[(3, 2), (6, 5), (7, 8), (9, 10)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0, 10: -2},[-3, -2, 0, -1],True)
     """
     def __init__(self,genera,legs,edges,poleorders,levels,quiet=False):
-        super().__init__(genera,legs,edges,poleorders,levels,1,quiet)
+        super(LevelGraph, self).__init__(genera,legs,edges,poleorders,levels,1,quiet)
         # the prong orders are stored in a dictionary edge : prong order
         self.prongs = self._gen_prongs()
 
@@ -224,14 +224,14 @@ class LevelGraph(KLevelGraph):
         vertices (of self) with their original poleorders and the original
         level structure.
         """
-        return self.fromKLevelGraph(super().extract(vertices, edges))
+        return self.fromKLevelGraph(super(LevelGraph, self).extract(vertices, edges))
 
     def levelGraph_from_subgraph(self,G):
         """
         Returns the LevelGraph associated to a subgraph of underlying_graph
         (with the level structure induced by self)
         """
-        return self.fromKLevelGraph(super().levelGraph_from_subgraph(G))
+        return self.fromKLevelGraph(super(LevelGraph, self).levelGraph_from_subgraph(G))
 
     def stratum_from_level(self,l,excluded_poles=None):
         """
@@ -512,7 +512,7 @@ class LevelGraph(KLevelGraph):
          * a list lg consisting of the genera of the original vertices
          * a boolean loop
         """
-        return self.fromKLevelGraph(super().squish_horizontal(e,edddata))
+        return self.fromKLevelGraph(super(LevelGraph, self).squish_horizontal(e,edddata))
 
     def squish_vertical_slow(self,l,adddata=False,quiet=False):
         """
@@ -539,7 +539,7 @@ class LevelGraph(KLevelGraph):
         don't have legal pole orders for being horizontal (so checkedgeorders
         complains each time the constructor is called :/).
         """
-        return self.fromKLevelGraph(super().squish_vertical_slow(l,adddata,quiet))
+        return self.fromKLevelGraph(super(LevelGraph, self).squish_vertical_slow(l,adddata,quiet))
 
     def squish_vertical(self,l,adddata=False,quiet=True):
         """
@@ -566,7 +566,7 @@ class LevelGraph(KLevelGraph):
         Returns:
             LevelGraph: new levelgraph with one level less.
         """
-        return self.fromKLevelGraph(super().squish_vertical(l,adddata,quiet))
+        return self.fromKLevelGraph(super(LevelGraph, self).squish_vertical(l,adddata,quiet))
 
     def delta(self,k,quiet=False):
         """
@@ -580,7 +580,7 @@ class LevelGraph(KLevelGraph):
 
         Return the corresponding divisor.
         """
-        return self.fromKLevelGraph(super().delta(k,quiet))
+        return self.fromKLevelGraph(super(LevelGraph, self).delta(k,quiet))
 
     #################################################################
     #### end Squishing
