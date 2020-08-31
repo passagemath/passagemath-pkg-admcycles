@@ -27,7 +27,23 @@ class QuadraticStratum:
         """
         Check if enh_profile has an involution, i.e. comes from a quadratic differential.
 
-        We do this by checking
+        Args:
+            enh_profile (tuple): enhanced profile of self.X
+
+        Returns:
+            boolean: True if enh_profile is QD.
+        """
+        try:
+            next(self.involutions(enh_profile))
+            return True
+        except StopIteration:
+            return False
+
+    def involutions(self, enh_profile):
+        """
+        Iterator over all involutions of enh_profile, i.e. all involutions that testify that enh_profile comes from a quadratic differential.
+
+        We find those by checking
             - if enh_profile is isomorphic to its friend,
             - this isomorphism is an involution,
             - that the number of fixed points on each vertex is even and
@@ -36,8 +52,8 @@ class QuadraticStratum:
         Args:
             enh_profile (tuple): enhanced profile of self.X
 
-        Returns:
-            boolean: True if enh_profile is QD.
+        Yields:
+            tuple of dicts: the involution given as (vmap, lmap).
         """
         G = self.X.lookup_graph(*enh_profile)
         friend = self.find_friend(enh_profile)
@@ -48,22 +64,22 @@ class QuadraticStratum:
 
             # If there aren't any fixed vertices there can't be any fixed points.
             if len(fixed_verts) == 0:
-                return True
+                yield (vmap, lmap)
+                continue
             fixed_legs = [l for l in lmap if l == lmap[l]]
             bad_iso = False
 
             # Fixed points can only sit on fixed vertices, so we only need to check those.
             for v in fixed_verts:
                 fixed_legs_v = [l for l in fixed_legs if G.LG.vertex(l) == v]
-                if len(fixed_legs_v) % 2 != 0:
+                if (len(fixed_legs_v) - 2*G.LG.genera[v] + 2) % 4 != 0:
                     bad_iso = True
                     break
                 if len(fixed_legs_v) > 2*G.LG.genera[v] + 2:
                     bad_iso = True
                     break
             if not bad_iso:
-                return True
-        return False
+                yield (vmap, lmap)
     
     def find_friend(self, enh_profile):
         """
