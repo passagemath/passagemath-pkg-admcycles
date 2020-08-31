@@ -20,7 +20,7 @@ from admcycles.diffstrata.sig import Signature
 ############################################################
 ############################################################
 #### Old BIC generation:
-#### This was the first attempt at generating BICs 
+#### This was the first attempt at generating BICs
 #### (generating all stable graphs with admcycles and then
 #### putting all possible bipartite structures etc on them).
 #### It's nice for historic reasons but painfully slow!
@@ -28,21 +28,23 @@ from admcycles.diffstrata.sig import Signature
 ############################################################
 ############################################################
 
+
 def SageGraph(gr):
     # converts stgraph gr in Sage graph
     legdic={i:vnum for vnum in range(len(gr.legs(copy=False))) for i in gr.legs(vnum,copy=False)}
     return Graph([(legdic[a], legdic[b]) for (a,b) in gr.edges(copy=False)],loops=True, multiedges=True)
+
 
 def bics(g,orders):
     """
     Generate BICs for stratum with signature orders of genus g.
 
     DO NOT USE!!! USE bic_alt instead!!!
-    
+
     Args:
         g (int): genus
         orders (tuple): signature tuple
-    
+
     Returns:
         list: list of BICs
     """
@@ -52,7 +54,7 @@ def bics(g,orders):
     bound=g+n
     result=[] # list of levelgraphs
     orderdict={i+1:orders[i] for i in range(n)}
-  
+
     for e in range(1,bound+1):
         # look at which stgraphs in Mbar_g,n with e edges are bipartite
         for gr in new_list_strata(g,n,e):
@@ -64,7 +66,8 @@ def bics(g,orders):
                 result+=bics_on_bipgr(gr,vert1,vert2,orderdict)
                 result+=bics_on_bipgr(gr,vert2,vert1,orderdict)
     return result
-    
+
+
 def bics_on_bipgr(gr,vertup,vertdown,orderdict):
     # takes stable graph and partition of range(len(gr.genera)) into vertup, vertdown
     # creates list of possible pole orders at edges
@@ -73,23 +76,23 @@ def bics_on_bipgr(gr,vertup,vertdown,orderdict):
     # removed from admcycles so reinserted here for legacy purposes:
     def dicunion(*dicts):
         return dict(itertools.chain.from_iterable(dct.items() for dct in dicts))
-    
+
     numvert=len(gr.genera(copy=False))
     halfedges=gr.halfedges()
     halfedgeinvers={e0:e1 for (e0,e1) in gr.edges(copy=False)}
     halfedgeinvers.update({e1:e0 for (e0,e1) in gr.edges(copy=False)})
-    
+
     levels=[0 for i in range(numvert)]
     for i in vertdown:
         levels[i]=-1
-    
+
     helist=[[l for l in ll if l in halfedges] for ll in gr.legs(copy=False)] #list of half-edges of each vertex
     degs=[] # list (with len numvert) of orders that need to be provided by pole orders of half-edges (not legs)
     for v in range(numvert):
         degs.append(2*gr.genera(v)-2-sum([orderdict[l] for l in gr.list_markings(v)]))
         # if degs<0:
         #     return []
-    
+
     weightparts=[]
     for v in vertup:
         vweightpart=[]
@@ -101,7 +104,7 @@ def bics_on_bipgr(gr,vertup,vertdown,orderdict):
             vweightpart.append(vdic)
         weightparts+=[vweightpart]
         #print weightparts
-    
+
     for parts in itertools.product(*weightparts):
         #print parts
         poleorders=dicunion(orderdict,*parts)
@@ -109,9 +112,10 @@ def bics_on_bipgr(gr,vertup,vertdown,orderdict):
         if CandGraph.is_legal(True) and CandGraph.checkadmissible(True):
             result.append(CandGraph)
     return result
-    
-def new_list_strata(g,n,r):
-    return [lis[0] for lis in admcycles.admcycles.degeneration_graph(int(g),n,r)[0][r] ]
+
+
+def new_list_strata(g, n, r):
+    return [lis[0] for lis in admcycles.admcycles.degeneration_graph(int(g), n, r)[0][r]]
 
 ############################################################
 ############################################################
@@ -121,6 +125,7 @@ def new_list_strata(g,n,r):
 #### New BIC generation. This is currently used.
 ############################################################
 ############################################################
+
 
 @cached_function
 def bic_alt_noiso(sig):
@@ -132,13 +137,13 @@ def bic_alt_noiso(sig):
     i-1 of the signature.
 
     Note that this is the method called by GeneralisedStratum.gen_bic.
-    
+
     Args:
         sig (Signature): Signature of the stratum.
-    
+
     Returns:
         list: list of 2-level non-horizontal LevelGraphs.
- 
+
     EXAMPLES ::
 
         sage: from admcycles.diffstrata import *
@@ -180,7 +185,7 @@ def bic_alt_noiso(sig):
     marked_points = [i+1 for i,a in enumerate(sig.sig) if a == 0]
     mp = len(marked_points)
     g = sig.g
-    orders = {i+1 : ord for i,ord in enumerate(sig.sig)}
+    orders = {i + 1: ord for i, ord in enumerate(sig.sig)}
 
     n = sig.n
 
@@ -193,11 +198,11 @@ def bic_alt_noiso(sig):
         g_bot_max = g - 1
         g_top_min = 1
         pole_ind = [0] # poles don't need to be distributed...
-    
+
     found = []
 
     for bot_comp_len in range(1,z+mp+1):
-        # every component on bottom level needs at least one zero or two marked points 
+        # every component on bottom level needs at least one zero or two marked points
         # (in case it's genus 0 and has only one edge with a double pole going up...)
         # Therefore, we split the zeros into top and bottom and distribute these:
         for parts in itertools.chain(multiset_partitions(zeros,2), iter([[zeros,[]]])):
@@ -224,7 +229,7 @@ def bic_alt_noiso(sig):
                                 # orders on each component must add up to 2g-2, from now on only poles get
                                 # added and we need at least one edge going up (adding at least a pole of order 2)
                                 # So if sum(zeros) < 2g, we're screwed
-                                if not all(sum(orders[bz] for bz in distr_bot_zeros[c]) 
+                                if not all(sum(orders[bz] for bz in distr_bot_zeros[c])
                                             >= 2*distr_bot_g[c] for c in range(bot_comp_len)):
                                     continue
                                 # start distributing poles, first between top and bottom:
@@ -238,8 +243,8 @@ def bic_alt_noiso(sig):
                                         # poles are optional (i.e. not every vertex needs a pole)
                                         for distr_bot_poles in _distribute_points(bottom_poles,bot_comp_len):
                                             # we save the "space" left to distribute among poles from half-edges:
-                                            spaces_bot = [(-sum(orders[tz] for tz in distr_bot_zeros[c]) 
-                                                        - sum(orders[tp] for tp in distr_bot_poles[c]) 
+                                            spaces_bot = [(-sum(orders[tz] for tz in distr_bot_zeros[c])
+                                                        - sum(orders[tp] for tp in distr_bot_poles[c])
                                                                 + 2*distr_bot_g[c] - 2) for c in range(bot_comp_len)]
                                             # retest: each space must be at least -2
                                             if not all(s <= -2 for s in spaces_bot):
@@ -248,10 +253,10 @@ def bic_alt_noiso(sig):
                                             for top_comp_len in range(1,total_g_top+len(top_poles)+1):
                                                 # now we know all vertices and the genus distribution, we know the number of edges:
                                                 num_of_edges = top_comp_len + bot_comp_len + total_g_graph - 1
-                                                # "global" condition on bottom: 
+                                                # "global" condition on bottom:
                                                 # for each edge there will be at least another pole of order 2
-                                                if (sum(sum(orders[bz] for bz in distr_bot_zeros[c]) 
-                                                        + sum(orders[bp] for bp in distr_bot_poles[c]) 
+                                                if (sum(sum(orders[bz] for bz in distr_bot_zeros[c])
+                                                        + sum(orders[bp] for bp in distr_bot_poles[c])
                                                             for c in range(bot_comp_len))
                                                         - 2*num_of_edges < 2*total_g_bot - 2*bot_comp_len):
                                                     continue
@@ -260,14 +265,14 @@ def bic_alt_noiso(sig):
                                                     for distr_top_poles in _distribute_points(top_poles,top_comp_len):
                                                         # test: if orders add up to more than 2g-2 this won't work
                                                         # (effectively this should only concern g=0 components here...)
-                                                        if not all(sum(orders[tp] for tp in distr_top_poles[c]) 
+                                                        if not all(sum(orders[tp] for tp in distr_top_poles[c])
                                                                             <= 2*distr_top_g[c] - 2
                                                                                     for c in range(top_comp_len)):
                                                             continue
                                                         # distribute remaining zeros optionally
                                                         for distr_top_zeros in _distribute_points(top_zeros,top_comp_len):
                                                             # again, we record the spaces:
-                                                            spaces_top = [-sum(orders[tp] for tp in distr_top_poles[c]) 
+                                                            spaces_top = [-sum(orders[tp] for tp in distr_top_poles[c])
                                                                           - sum(orders[tz] for tz in distr_top_zeros[c])
                                                                                  + 2*distr_top_g[c] - 2
                                                                                         for c in range(top_comp_len)] # yapf: disable
@@ -318,10 +323,10 @@ def bic_alt_noiso(sig):
                                                                                     for c in range(bot_comp_len)] # bot component
                                                                             ) # yapf: disable
                                                                         # check stability:
-                                                                        if any(len(ls) < 3 for c,ls in enumerate(legs) 
+                                                                        if any(len(ls) < 3 for c,ls in enumerate(legs)
                                                                                                 if genera[c] == 0):
                                                                             continue
-                                                                        lg_data = (genera, legs, 
+                                                                        lg_data = (genera, legs,
                                                                             [(l,l+num_of_edges) for l in range(n+1,n+num_of_edges+1)],
                                                                             _merge_dicts(orders,orders_he), # orders as dict
                                                                             [0]*top_comp_len + [-1]*bot_comp_len, # levels
@@ -337,25 +342,28 @@ def bic_alt_noiso(sig):
     found = list(set(found)) # remove duplicates
     return found
 
+
 def bic_alt(sig):
     """
     The BICs of the stratum sig up to isomorphism of LevelGraphs.
 
     This should not be used directly, use a GeneralisedStratum or Stratum
     instead to obtain EmbeddedLevelGraphs and the correct isomorphism classes.
-    
+
     Args:
         sig (tuple): signature tuple
-    
+
     Returns:
         list: list of LevelGraphs.
     """
     return isom_rep(bic_alt_noiso(sig)) # remove duplicates up to iso
 
+
 def _merge_dicts(x,y):
     z = x.copy()
     z.update(y)
     return z
+
 
 def _place_legs_on_bot(space,num_of_points,start):
     ## iterator distributing n legs with pole orders on (bottom) components according to space (each pole order is at least -2)
@@ -365,6 +373,7 @@ def _place_legs_on_bot(space,num_of_points,start):
     ## * orderdict is a dictionary leg number : order
     legal_splits = []
     distr = [] # list to hold the current distribution
+
     def split(n):
         ## distribute n points onto space and add to distr
         # note that space and distr are accessed from back to front...
@@ -393,11 +402,11 @@ def _place_legs_on_bot(space,num_of_points,start):
     # generate splits:
     split(num_of_points)
     # we now convert the generated lists (of pole orders) into the format: nested list of numbered legs
-    # Note: 
+    # Note:
     # * the legs are numbered starting from start+1 to start+num_of_points+1
     # * the orders are saved in the list of dictionaries edge_orders_bot
     for dist in legal_splits:
-        order_dic = {} 
+        order_dic = {}
         p = start + 1
         for c in range(len(dist)):
             for a in range(len(dist[c])):
@@ -405,6 +414,7 @@ def _place_legs_on_bot(space,num_of_points,start):
                 dist[c][a] = p
                 p += 1
         yield (dist, order_dic)
+
 
 def _place_legs_on_top(space,orders_bot):
     ## iterator distributing n legs with zero orders (determined by their friends on the bottom component)
@@ -414,9 +424,10 @@ def _place_legs_on_top(space,orders_bot):
     legal_splits = []
     distr = [[] for _ in space] # list to hold current distribution
     # we sort the points by order, as the ones with the highest order are the hardest to place
-    # note that this is actually reverse sorted, as the top order is -2-bottom order, but this 
+    # note that this is actually reverse sorted, as the top order is -2-bottom order, but this
     # is good, as we want to manipulate the list from the end
     ordered_keys = [k for k,v in reversed(sorted(orders_bot.items(), key=lambda o: o[1]))]
+
     def splits(keys):
         # distribute the points (keys) onto spaces
         if not keys:
@@ -445,7 +456,8 @@ def _place_legs_on_top(space,orders_bot):
     splits(ordered_keys)
     return legal_splits
 
-def _distribute_fully(points,n):
+
+def _distribute_fully(points, n):
     ## iterator distributing list of points onto n components, where each component gets at least one point
     ## return a nested list of points
     # generate partitions into n subsets of permuted_points:
@@ -454,12 +466,16 @@ def _distribute_fully(points,n):
         for permuted_points in permutations(part):
             yield list(permuted_points) # permutations give tuples...
 
-def _b_ary_gen(x,b,n):
-    ## generator for reverse b-ary integers x of length n
-    for _ in itertools.repeat(None,n):
+
+def _b_ary_gen(x, b, n):
+    """
+    generator for reverse b-ary integers x of length n
+    """
+    for _ in itertools.repeat(None, n):
         r = x % b
-        x = (x-r)//b
+        x = (x - r) // b
         yield r
+
 
 def _distribute_points(points,n):
     ## iterator distributing list of points onto n components (some might not receive any)
@@ -472,6 +488,7 @@ def _distribute_points(points,n):
         for pos,d in enumerate(_b_ary_gen(i,n,l)):
             point_list[d].append(points[pos])
         yield point_list
+
 
 def _distribute_part_ordered(g,n):
     ## iterator of partitions (g_1,...,g_k) of g of length k <= n distributed onto n points
@@ -492,6 +509,7 @@ def _distribute_part_ordered(g,n):
         # for perm_part in set(permutations(part)):
         #     yield perm_part
 
+
 def isom_rep(L):
     """
     Return a list of representatives of isomorphism classes of L.
@@ -504,7 +522,8 @@ def isom_rep(L):
             dist_list.append(g)
     return dist_list
 
-def comp_list(L,H):
+
+def comp_list(L, H):
     r"""
     Compare two lists of LevelGraphs (up to isomorphism).
 
@@ -513,11 +532,12 @@ def comp_list(L,H):
     return ([g for g in L if not any(g.is_isomorphic(h) for h in H)],
             [g for g in H if not any(g.is_isomorphic(h) for h in L)])
 
+
 def test_bic_algs(sig_list=None):
     """
     Compare output of bics and bic_alt.
 
-    EXAMPLES ::
+    EXAMPLES::
 
         sage: from admcycles.diffstrata import *
         sage: test_bic_algs()  # long time (45 seconds)  # skip, not really needed + long # doctest: +SKIP
@@ -546,8 +566,8 @@ def test_bic_algs(sig_list=None):
         Only use if you know what you're doing!
         (1, -1): ([], [])
     """
-    if sig_list == None:
+    if sig_list is None:
         sig_list = [(1,1),(1,1,0,0,-2),(2,0,-2),(1,0,0,1),(1,-2,2,1),(2,2)]
     for sig in sig_list:
         Sig = Signature(sig)
-        print("%r: %r" % (Sig.sig, comp_list(bics(Sig.g,Sig.sig),bic_alt(Sig)))) 
+        print("%r: %r" % (Sig.sig, comp_list(bics(Sig.g,Sig.sig),bic_alt(Sig))))
