@@ -2,6 +2,7 @@ from __future__ import print_function
 
 from admcycles.diffstrata.generalisedstratum import GeneralisedStratum, Stratum
 from admcycles.diffstrata.embeddedlevelgraph import EmbeddedLevelGraph
+from admcycles.diffstrata.embeddedquadraticlevelgraph import EmbeddedQuadraticLevelGraph
 from admcycles.diffstrata.sig import Signature
 
 class QuadraticStratum:
@@ -9,19 +10,56 @@ class QuadraticStratum:
         self.sig = sig
         abelian_sig = []
         self.invol_dict = {}
+        self.dmp_cover = {} # multi-valued map from the markings of self to those of the cover (values are tuples of tuples)
+        self.dmp_cover_inv = {} # inverse of dmp_cover
         i = 0  # count points in new sig to describe involution
+        j = 0  # count points in own sig
+        has_fixpoint = False
         for a in sig:
             if a % 2 == 0:
                 abelian_sig.extend([a/2, a/2])
                 self.invol_dict[(0,i)] = (0, i+1)
                 self.invol_dict[(0,i+1)] = (0, i)
+                self.dmp_cover[(0,j)] = ((0,i), (0,i+1))
+                self.dmp_cover_inv[(0,i)] = (0,j)
+                self.dmp_cover_inv[(0,i+1)] = (0,j)
                 i += 2
             else:
+                has_fixpoint = True
                 abelian_sig.append(a+1)
                 self.invol_dict[(0,i)] = (0,i)
+                self.dmp_cover[(0,j)] = ((0,i),)
+                self.dmp_cover_inv[(0,i)] = (0,j)
                 i += 1
+            j += 1
+        if not has_fixpoint:
+            raise ValueError("Only QuadraticStrata with at least one zero or pole with of odd order are supported at the moment.")
+            # TODO: If there isn't at least one fixpoint, the abelian cover
+            # is disconnected. In this case, the labels will be different.
         self.abelian_sig = tuple(abelian_sig)
         self.X = Stratum(abelian_sig)
+
+    def quotient(self, enh_profile):
+        """
+        Returns the EmbeddedQuatraticLevelGraph of the abelian differential given by enh_profile.
+
+        Args:
+            enh_profile (tuple): enhanced profile of self.X
+
+        Returns:
+            EmbeddedQuadraticLevelGraph: quotient in self
+        """
+        try:
+            inv = next(self.involutions(enh_profile))
+        except:
+            raise ValueError("Given differential is not the square of a quadratic differential in this stratum.")
+        dicl = {}
+        G = self.X.lookup_graph(*enh_profile)
+        QLG = G.LG.quadratic_quotient(inv, dicl)
+        dmp = {}
+        for d, l in G.dmp.items():
+            dmp[dicl[d]] = self.dmp_cover_inv[l]
+        return EmbeddedQuadraticLevelGraph(self, QLG, dmp, G.dlevels)
 
     def has_involution(self, enh_profile):
         """

@@ -638,12 +638,13 @@ class LevelGraph(KLevelGraph):
     #### Quotient by involution
     #################################################################
 
-    def quadratic_quotient(self, inv):
+    def quadratic_quotient(self, inv, dicl={}):
         """
         Compute the quadratic differential given by the quotient by the given involution.
 
         Args:
             inv: An involution given by (vmap, lmap) that is compatible with the differential (i.e. only legs with the same order are exchanged).
+            dicl: Will be filled with the quotient map on the legs
         
         Returns:
             QuadraticLevelGraph: The quotient level graph.
@@ -658,6 +659,8 @@ class LevelGraph(KLevelGraph):
         """
         # We only import QuadraticLevelGraph here locally to avoid import loops
         from admcycles.diffstrata.quadraticlevelgraph import QuadraticLevelGraph
+
+        dicl.clear()
 
         (vmap, lmap) = inv
         vorbits = [] # The orbits of vertices under inv, i.e. the new vertices
@@ -693,7 +696,6 @@ class LevelGraph(KLevelGraph):
         newlegs = []
         newpoleorders = {}
         newlevels = []
-        legnums = {} # The new numbers of the legs
         i = 1
         for v in vorbits:
             newgenera.append(quad_genera[v])
@@ -702,16 +704,19 @@ class LevelGraph(KLevelGraph):
             for l in lorbits:
                 if attachment_map[l] != v:
                     continue
-                legnums[l[0]] = i
+                dicl[l[0]] = i
                 if len(l) == 2:
-                    legnums[l[1]] = i
+                    dicl[l[1]] = i
                 _newlegs.append(i)
                 newpoleorders[i] = quad_orders[l]
                 i += 1
             newlegs.append(_newlegs)
         newedges = []
         for l in lorbits:
+            in_edge = False
             for e in self.edges:
                 if e[0] == l[0]:
-                    newedges.append((legnums[e[0]], legnums[e[1]]))
+                    newedges.append((dicl[e[0]], dicl[e[1]]))
+                    in_edge = True
+                    break
         return QuadraticLevelGraph(newgenera, newlegs, newedges, newpoleorders, newlevels)

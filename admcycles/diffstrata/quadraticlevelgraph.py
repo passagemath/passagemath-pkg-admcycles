@@ -1,6 +1,7 @@
 from __future__ import print_function
 
 from copy import deepcopy
+from collections import defaultdict
 
 # pylint does not know sage
 from sage.structure.sage_object import SageObject # pylint: disable=import-error
@@ -280,9 +281,12 @@ class QuadraticLevelGraph(KLevelGraph):
     #### Abelian covering
     #################################################################
 
-    def canonical_cover(self):
+    def canonical_cover(self, dicl=defaultdict(list)):
         """
         Compute the canonical (i.e. lowest genus) cover of self.
+
+        Args:
+            dicl (dict): Will be filled with the multi-valued map from self.legs to the legs of the cover (values are lists of legth 1 or 2).
 
         Returns:
             LevelGraph: The (abelian) level graph of the cover.
@@ -291,11 +295,13 @@ class QuadraticLevelGraph(KLevelGraph):
 
             sage: from admcycles.diffstrata.quadraticlevelgraph import *
             sage: G = QuadraticLevelGraph.fromPOlist([1,1], [[1],[2,3,4]], [(1,2)], [0,-4,1,3],[0,-1])
-            sage: G.canonical_covering()
+            sage: G.canonical_cover()
             LevelGraph([1, 1, 2],[[1], [2], [3, 4, 5, 6]],[(1, 3), (2, 4)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 4},[0, 0, -1],True)
         """
         # We only import LevelGraph here locally to avoid import loops
         from admcycles.diffstrata.levelgraph import LevelGraph
+
+        dicl.clear()
 
         newverts = [] # newverts[i] will be a 2-tuple of the preimages of the vertex at index i (in self.genera). If a vertex has only one preimage, say j, the 2-tuple will be (j,j).
         newlegs = []
@@ -333,6 +339,10 @@ class QuadraticLevelGraph(KLevelGraph):
                 newpoleorders[i+1] = self.poleorders[e[0]] / 2
                 newpoleorders[i+2] = self.poleorders[e[1]] / 2
                 newpoleorders[i+3] = self.poleorders[e[1]] / 2
+                dicl[e[0]].append(i)
+                dicl[e[0]].append(i+1)
+                dicl[e[1]].append(i+2)
+                dicl[e[1]].append(i+3)
                 i += 4
             else: # Edge is a fixpoint
                 newedges.append((i, i+1))
@@ -340,6 +350,8 @@ class QuadraticLevelGraph(KLevelGraph):
                 newlegs[newverts[v1][0]].append(i+1)
                 newpoleorders[i] = self.poleorders[e[0]] + 1
                 newpoleorders[i+1] = self.poleorders[e[1]] + 1
+                dicl[e[0]].append(i)
+                dicl[e[1]].append(i+1)
                 i += 2
         for l in [l for ls in self.legs for l in ls]:
             if l in legs_in_edges:
@@ -350,10 +362,13 @@ class QuadraticLevelGraph(KLevelGraph):
                 newlegs[newverts[v][1]].append(i+1)
                 newpoleorders[i] = self.poleorders[l] / 2
                 newpoleorders[i+1] = self.poleorders[l] / 2
+                dicl[l].append(i)
+                dicl[l].append(i+1)
                 i += 2
             else: # Leg is a fixpoint
                 newlegs[newverts[v][0]].append(i)
                 newpoleorders[i] = self.poleorders[l] + 1
+                dicl[l].append(i)
                 i += 1
 
         newgenera = []
