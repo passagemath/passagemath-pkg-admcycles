@@ -119,7 +119,8 @@ class LevelGraph(KLevelGraph):
 
     @classmethod
     def fromKLevelGraph(cls,kLG):
-        return cls(kLG.genera,kLG.legs,kLG.edges,kLG.poleorders,kLG.levels,1)
+        assert kLG.sig.k == 1
+        return cls(kLG.genera,kLG.legs,kLG.edges,kLG.poleorders,kLG.levels,quiet=True)
 
     def __repr__(self):
         return "LevelGraph("+self.input_as_string()+")"

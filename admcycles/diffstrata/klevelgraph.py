@@ -742,13 +742,22 @@ class KLevelGraph(SageObject):
         del newpoleorders[e[1]]
         del newpoleorders[e[0]]
 
-        return (newgenera,newlegs,newedges,newpoleorders,newlevels)
+        return [newgenera,newlegs,newedges,newpoleorders,newlevels]
 
     def squish_horizontal(self,e):
         """
         Squish the horizontal edge e and return the new graph.
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
+            sage: G = KLevelGraph.fromPOlist([1,1], [[1,2],[3,4]], [(2,3)], [1,-1,-1,1],[0,0],1)
+            sage: G.squish_horizontal((2,3))
+            KLevelGraph([2],[[1, 4]],[],{1: 1, 4: 1},[0],1,True)
         """
-        return KLevelGraph(*self._squish_horizontal(e),self.sig.k,quiet=True)
+        # Python2 only allows keyword arguments after *() arguments, so we need to repack
+        dat = self._squish_horizontal(e) + [self.sig.k]
+        return KLevelGraph(*dat,quiet=True)
 
     def squish_vertical_slow(self,l,adddata=False,quiet=False):
         """
@@ -911,7 +920,7 @@ class KLevelGraph(SageObject):
         # for the new poleorders, we only have to remove the deleted legs:
         newpoleorders = {leg : p for leg, p in self.poleorders.items() if not leg in deleted_legs}
         
-        return (newgenera,newlegs,newedges,newpoleorders,newlevels)
+        return [newgenera,newlegs,newedges,newpoleorders,newlevels]
 
     def squish_vertical(self,l,quiet=True):
         """
@@ -927,8 +936,17 @@ class KLevelGraph(SageObject):
         
         Returns:
             KLevelGraph: new levelgraph with one level less.
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
+            sage: G = KLevelGraph.fromPOlist([1,2], [[1],[2,3,4]], [(1,2)], [0,-2,1,3],[0,-1],1)
+            sage: G.squish_vertical(0)
+            KLevelGraph([3],[[3, 4]],[],{3: 1, 4: 3},[0],1,True)
         """
-        return KLevelGraph(*self._squish_vertical(l,quiet=quiet),self.sig.k,quiet=True)
+        # Python2 only allows keyword arguments after *() arguments, so we need to repack
+        dat = self._squish_vertical(l,quiet=quiet) + [self.sig.k]
+        return KLevelGraph(*dat,quiet=True)
 
     def delta(self,k,quiet=False):
         """
