@@ -280,18 +280,18 @@ class QuadraticLevelGraph(KLevelGraph):
     #### Abelian covering
     #################################################################
 
-    def generic_covering(self):
+    def canonical_cover(self):
         """
-        Compute the generic (i.e. lowest genus) covering of self.
+        Compute the canonical (i.e. lowest genus) cover of self.
 
         Returns:
-            LevelGraph: The (abelian) level graph of the covering.
+            LevelGraph: The (abelian) level graph of the cover.
 
         EXAMPLES ::
 
             sage: from admcycles.diffstrata.quadraticlevelgraph import *
             sage: G = QuadraticLevelGraph.fromPOlist([1,1], [[1],[2,3,4]], [(1,2)], [0,-4,1,3],[0,-1])
-            sage: G.generic_covering()
+            sage: G.canonical_covering()
             LevelGraph([1, 1, 2],[[1], [2], [3, 4, 5, 6]],[(1, 3), (2, 4)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 4},[0, 0, -1],True)
         """
         # We only import LevelGraph here locally to avoid import loops
