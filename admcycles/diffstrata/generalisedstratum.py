@@ -149,15 +149,13 @@ class GeneralisedStratum(SageObject):
         self._all_graphs = None
         self._lookup_list = None
         self._lookup = {}
-        if not self.is_empty():
-            self.DG = admcycles.diffstrata.stratatautring.GenDegenerationGraph(self)
+        self._DG = None
         # cache AdditiveGenerators:
         self._AGs = {}
         # tautological class of self:
-        one = self.additive_generator((tuple(),0))
-        self.ONE = one.as_taut()
+        self._ONE = None
         # tautological class of zero:
-        self.ZERO = admcycles.diffstrata.elgtautclass.ELGTautClass(self,[])
+        self._ZERO = None
     
     def __repr__(self):
         return "GeneralisedStratum(sig_list=%r,res_cond=%r)" % (self._sig_list,self._res_cond)
@@ -374,6 +372,26 @@ class GeneralisedStratum(SageObject):
                 new_profiles = len(self._lookup_list[-1])
             self._lookup_list.pop()
         return self._lookup_list
+
+    @property
+    def DG(self):
+        assert not self.is_empty()
+        if self._DG is None:
+            self._DG = admcycles.diffstrata.stratatautring.GenDegenerationGraph(self)
+        return self._DG
+
+    @property
+    def ONE(self):
+        if self._ONE is None:
+            one = self.additive_generator((tuple(),0))
+            self._ONE = one.as_taut()
+        return self._ONE
+
+    @property
+    def ZERO(self):
+        if self._ZERO is None:
+            self._ZERO = admcycles.diffstrata.elgtautclass.ELGTautClass(self,[])
+        return self._ZERO
 
     @property
     def all_graphs(self):
