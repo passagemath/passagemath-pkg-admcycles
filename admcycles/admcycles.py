@@ -2889,7 +2889,7 @@ def Hintnumbers(g,dat,indices=None, redundancy=False):
   for i in effindices:
     intnumbers+=[(Hbar*(tautclass([ Graphtodecstratum(strata[i])]))).quotient_pushforward().evaluate()]
 
-  if redundancy==False:
+  if not redundancy:
     return intnumbers
 
   M=DR.FZ_matrix(g,dimens,markins)
@@ -4346,10 +4346,10 @@ class decHstratum(object):
 
       self.poly=newpoly
 
-    spacesused={a:False for a in self.spaces}
-    for (a,di) in self.vertdata:
-      spacesused[a]=True
-    unusedspaces=[a for a in spacesused if spacesused[a]==False]
+    spacesused = {a: False for a in self.spaces}
+    for a, _ in self.vertdata:
+      spacesused[a] = True
+    unusedspaces = [a for a in spacesused if not spacesused[a]]
 
     degree=1
     for a in unusedspaces:
