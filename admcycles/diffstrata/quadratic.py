@@ -49,17 +49,26 @@ class QuadraticStratum:
         Returns:
             EmbeddedQuadraticLevelGraph: quotient in self
         """
-        try:
-            inv = next(self.involutions(enh_profile))
-        except:
+        def _quotient(self, ELG, inv):
+            dicl = {}
+            G = self.X.lookup_graph(*enh_profile)
+            QLG = G.LG.quadratic_quotient(inv, dicl)
+            dmp = {}
+            for d, l in G.dmp.items():
+                dmp[dicl[d]] = self.dmp_cover_inv[l]
+            return EmbeddedQuadraticLevelGraph(self, QLG, dmp, G.dlevels)
+
+        print("WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!")
+        ELG = self.X.lookup_graph(*enh_profile)
+        QLGs = [_quotient(self, ELG, inv) for inv in self.involutions(enh_profile)]
+        if len(QLGs) == 0:
             raise ValueError("Given differential is not the square of a quadratic differential in this stratum.")
-        dicl = {}
-        G = self.X.lookup_graph(*enh_profile)
-        QLG = G.LG.quadratic_quotient(inv, dicl)
-        dmp = {}
-        for d, l in G.dmp.items():
-            dmp[dicl[d]] = self.dmp_cover_inv[l]
-        return EmbeddedQuadraticLevelGraph(self, QLG, dmp, G.dlevels)
+
+        ret = QLGs.pop()
+        for other in QLGs:
+            if next(ret.isomorphisms(other), None) is None:
+                raise RuntimeError("The quotients aren't isomorphic as expected")
+        return ret
 
     def has_involution(self, enh_profile):
         """
@@ -110,6 +119,10 @@ class QuadraticStratum:
             # Fixed points can only sit on fixed vertices, so we only need to check those.
             for v in fixed_verts:
                 fixed_legs_v = [l for l in fixed_legs if G.LG.vertex(l) == v]
+                if G.LG.genera[v] == 1 and len(fixed_legs_v) == 0:
+                    # There aren't any fixpoint-free involutions in genus 1
+                    bad_iso = True
+                    break
                 if (len(fixed_legs_v) - 2*G.LG.genera[v] + 2) % 4 != 0:
                     bad_iso = True
                     break
