@@ -55,7 +55,7 @@ class EmbeddedQuadraticLevelGraph(SageObject):
         self.number_of_levels = len(set(self.dlevels.keys()))
 
     def __repr__(self):
-        return "EmbeddedQuadraticLevelGraph(QLG=%r,dmp=%r,dlevels=%r)" % (self.QLG, self.dmp, self.dlevels)
+        return "EmbeddedQuadraticLevelGraph(Q=%r,QLG=%r,dmp=%r,dlevels=%r)" % (self.Q, self.QLG, self.dmp, self.dlevels)
     def __str__(self):
         return ("Embedded Quadratic Level Graph consisting of %s with point dictionary %s and level dictionary %s"
                     % (self.QLG, self.dmp, self.dlevels))
@@ -123,8 +123,7 @@ class EmbeddedQuadraticLevelGraph(SageObject):
         Returns:
             bool: result of R-GRC.
         """
-        ELG = self.canonical_cover()
-        return ELG.is_legal()
+        return any([ELG.is_legal() for EGL in self.canonical_covers()])
 
     def is_isomorphic(self,other):
         """
@@ -413,12 +412,21 @@ class EmbeddedQuadraticLevelGraph(SageObject):
                     isom_legs.update(l_map)
                 yield return_isom_vert.copy(), isom_legs.copy()
 
-    def canonical_cover(self):
+    def canonical_covers(self):
+        """
+        Computes a list of all possible canonical covers
+
+        Returns:
+            [EmbeddedLevelGraph]: a list of all possible covers
+        """
+
         dicl = defaultdict(list)
-        LG = self.QLG.canonical_cover(dicl)
-        dmp = {}
-        for l, dmpscov in self.Q.dmp_cover.items():
-            assert len(dmpscov) == len(dicl[self.dmp_inv[l]])
-            for i in range(len(dmpscov)):
-                dmp[dicl[self.dmp_inv[l]][i]] = dmpscov[i]
-        return EmbeddedLevelGraph(self.Q.X, LG, dmp, self.dlevels)
+        ret = []
+        for LG in self.QLG.canonical_covers(dicl):
+            dmp = {}
+            for l, dmpscov in self.Q.dmp_cover.items():
+                assert len(dmpscov) == len(dicl[self.dmp_inv[l]])
+                for i in range(len(dmpscov)):
+                    dmp[dicl[self.dmp_inv[l]][i]] = dmpscov[i]
+            ret.append(EmbeddedLevelGraph(self.Q.X, LG, dmp, self.dlevels))
+        return ret

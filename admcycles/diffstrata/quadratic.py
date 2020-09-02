@@ -39,6 +39,9 @@ class QuadraticStratum:
         self.abelian_sig = tuple(abelian_sig)
         self.X = Stratum(abelian_sig)
 
+    def __repr__(self):
+        return "QuadraticStratum(sig=%r)" % (self.sig,)
+
     def quotient(self, enh_profile):
         """
         Returns the EmbeddedQuatraticLevelGraph of the abelian differential given by enh_profile.
