@@ -324,7 +324,7 @@ def Strataclass(g, k, mu, virt=False, res_cond = ()):
         # res_cond = tuple(res_cond) # make sure it is of type tuple
         if not k==1:
             raise NotImplementedError('Residue conditions only implemented for k=1')
-        if virt==True:
+        if virt:
             raise ValueError('Residue conditions not compatible with virt=True')
         
         res_cond = sorted(res_cond)
@@ -338,7 +338,7 @@ def Strataclass(g, k, mu, virt=False, res_cond = ()):
         if any(mu[i-1]==-1 for i in res_cond): # try imposing residue cond. at simple pole
             return tautclass([])
         
-        num_add_marks = len([1 for i in res_cond if mu[i-1]%2==1]) # additional markings 
+        num_add_marks = len([1 for i in res_cond if mu[i-1]%2]) # additional markings 
         maxleg = n + num_add_marks+2
         
         genera = [g] + [ceil(-mu[i-1]/2) for i in res_cond]

@@ -332,16 +332,19 @@ class LevelGraph(SageObject):
     @cached_method
     def simplepolesatvertex(self, v):
         return [l for l in self.legsatvertex(v) if self.orderatleg(l) == -1]
+
     @cached_method
     def genus(self, v=None):
         """
-        Return the genus of vertex v.
-        If v==None, return genus of the complete LevelGraph.
+        Return the genus of vertex ``v``.
+
+        If ``v`` is ``None``, return genus of the complete ``LevelGraph``.
         """
         if v is None:
-            return self.g() # from admcycles
+            return self.g()  # from admcycles
         else:
             return self.genera[v]
+
     @cached_method
     def numberoflevels(self):
         return len(set(self.levels))
