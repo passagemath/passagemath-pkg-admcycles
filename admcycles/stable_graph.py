@@ -1045,6 +1045,20 @@ class StableGraph(SageObject):
         """
         return tuple(sorted([(self._genera[v], len(self._legs[v]), tuple(sorted(self.list_markings(v)))) for v in range(len(self._genera))]))
 
+    def is_stable(self):
+        r"""
+        Returns whether the graph is stable (every vertex v satisfies 2 g(v) - 2 + n(v) >0).
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+            sage: S = StableGraph([0,1], [[1, 2, 3], [4]], [(3,4)]); S.is_stable()
+            True
+            sage: T = StableGraph([0,1], [[1, 3], [4]], [(3,4)]); T.is_stable()
+            False
+        """ 
+        return all(2*self.genera(v)-2+self.num_legs(v) > 0 for v in range(self.num_verts()))
+    
     def tidy_up(self):
         r"""
         Sort legs and edges.

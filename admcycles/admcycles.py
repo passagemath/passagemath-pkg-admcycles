@@ -1397,9 +1397,15 @@ class tautclass(object):
     sage: (t - gamma.to_tautclass() * kappaclass(1,3,1)).is_zero()
     True
   """
-  def __init__(self, terms):
+  def __init__(self, terms, prestable = False):
     self.terms = terms
+    self.prestable = prestable
 
+  def restrict_to_stable_locus(self):
+    result =  tautclass([t.dimension_filter() for t in self.terms if t.gamma.is_stable()])
+    result.consolidate()
+    return result
+  
   # returns the pullback of self under the forgetful map which forgot the markings in the list legs
   # rename: if True, checks if legs contains leg names already taken for edges
   def forgetful_pullback(self,legs,rename=True):
@@ -1423,7 +1429,9 @@ class tautclass(object):
       Graph :       [1, 0] [[1, 4], [2, 3, 5]] [(4, 5)]
       Polynomial : (-1)*
     """
-    return sum([tautclass([])]+[c.forgetful_pullback(legs,rename) for c in self.terms])
+    result = sum([tautclass([])]+[c.forgetful_pullback(legs,rename, prestable=self.prestable) for c in self.terms])
+    result.prestable = self.prestable
+    return result
 
   # computes the pushforward under the map forgetting the given legs
   def forgetful_pushforward(self,legs):
@@ -2306,9 +2314,9 @@ class decstratum(object):
 
 
   # returns a tautclass giving the pullback under the forgetful map which forgot the markings in the list newmark
-  def forgetful_pullback(self,newmark,rename=True):
+  def forgetful_pullback(self,newmark,rename=True, prestable=False):
     if newmark==[]:
-      return tautclass([self])
+      return tautclass([self], prestable)
     if rename:  #TODO: at the moment rename is not really functional, since total overhaul would be necessary at the first calling
       # make sure that markings in newmark do not already appear as leg-labels in some edge
       # TODO: to be changed (access to private attribute _maxleg)
@@ -2399,9 +2407,12 @@ class decstratum(object):
           psi_new[newleg]=psi_new.pop(j)-1   # psi**b at leg l is replaced by -psi^(b-1) at the leg connecting v to the new rational component
 
           polyl[j]=polyl[j]+kppoly([(kappa_new,psi_new)],[-coeff])
-      partpullback+=[decstratum(grv,poly=polyv)]+[decstratum(grl[l], poly=polyl[l]) for l in rnself.gamma.legs(v, copy=False) if len(polyl[l])>0]
+      if prestable:
+        partpullback+=[decstratum(grv,poly=polyv)]
+      else:
+        partpullback+=[decstratum(grv,poly=polyv)]+[decstratum(grl[l], poly=polyl[l]) for l in rnself.gamma.legs(v, copy=False) if len(polyl[l])>0]
     # now partpullback is list of decstratums; create tautclass from this and return pullback under nextnewmark
-    T=tautclass(partpullback)
+    T=tautclass(partpullback, prestable=prestable)
     return T.forgetful_pullback(nextnewmark)
 
   # converts the decstratum self to a prodtautclass on self.gamma
