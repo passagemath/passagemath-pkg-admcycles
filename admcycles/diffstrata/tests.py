@@ -19,7 +19,7 @@ from sage.misc.cachefunc import cached_method # pylint: disable=import-error
 from admcycles.diffstrata.levelstratum import GeneralisedStratum, Stratum
 from admcycles.diffstrata.sig import Signature
 
-from admcycles import list_strata, Strataclass
+# from admcycles import list_strata, Strataclass
 
 def test_calL(sig):
     """
