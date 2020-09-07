@@ -75,14 +75,14 @@ def trivgraph(g, n):
 
 # gives a list of dual graphs for \bar M_{g,n} of codimension r, i.e. with r edges
 #TODO: Huge potential for optimization, at the moment consecutively degenerate and check for isomorphisms
-def list_strata(g,n,r):
+def list_strata(g,n,r, prestable=False):
   if r==0:
     return [stgraph([g],[list(range(1, n+1))],[])]
-  Lold=list_strata(g,n,r-1)
+  Lold=list_strata(g,n,r-1,prestable)
   Lnew=[]
   for G in Lold:
     for v in range(G.num_verts()):
-      Lnew+=G.degenerations(v)
+      Lnew+=G.degenerations(v,prestable=prestable)
   # now Lnew contains a list of all possible degenerations of graphs G with r-1 edges
   # need to identify duplicates
 

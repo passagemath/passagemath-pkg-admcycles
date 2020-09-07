@@ -1305,7 +1305,7 @@ class StableGraph(SageObject):
                     count += 1
         return ({i:verteximages[i] for i in range(len(verteximages))},dicl,dich)
 
-    def degenerations(self, v=None, mutable=False):
+    def degenerations(self, v=None, mutable=False, prestable=False):
         r"""
         Run through the list of all possible degenerations of this graph.
 
@@ -1350,7 +1350,7 @@ class StableGraph(SageObject):
         """
         if v is None:
             for v in range(self.num_verts()):
-                for h in self.degenerations(v, mutable):
+                for h in self.degenerations(v, mutable, prestable):
                     yield h
             return
 
@@ -1368,8 +1368,8 @@ class StableGraph(SageObject):
         # now all graphs with separating edge : separate in (g1,M) and (g-g1,legs[v]-M), take note of symmetry and stability
         for g1 in range(floor(g/2)+1):
             for M in Subsets(set(self._legs[v])):
-                if (g1 == 0  and len(M) < 2) or \
-                   (g == g1 and l-len(M) < 2) or \
+                if (not prestable and ((g1 == 0  and len(M) < 2) or \
+                   (g == g1 and l-len(M) < 2))) or \
                    (2*g1 == g and l > 0 and (not self._legs[v][0] in M)):
                     continue
                 G = self.copy()
