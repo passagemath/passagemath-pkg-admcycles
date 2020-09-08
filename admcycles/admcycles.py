@@ -7,7 +7,7 @@ import itertools
 import pickle
 
 from sage.arith.all import factorial, bernoulli, gcd, lcm
-from sage.combinat.all import Subsets
+from sage.combinat.all import Subsets, IntegerVectors
 from sage.functions.other import floor, ceil, binomial
 from sage.groups.perm_gps.permgroup import PermutationGroup
 from sage.matrix.constructor import matrix
@@ -1567,12 +1567,12 @@ class tautclass(object):
       s+=repr(self.terms[i])+'\n\n'
     return s.rstrip('\n\n')
 
-  def toTautvect(self,g=None,n=None,r=None):
+  def toTautvect(self,g=None,n=None,r=None,normal_form=False):
     if g is None or n is None or r is None:
       l = self.gnr_list()
       if len(l) == 1:
         g, n, r = l[0]
-    return converttoTautvect(self,g,n,r)
+    return converttoTautvect(self,g,n,r,prestable=self.prestable,normal_form=normal_form)
 
   def toTautbasis(self,g=None,n=None,r=None,moduli='st'):
     r"""
@@ -2097,6 +2097,43 @@ class decstratum(object):
     S.poly = self.poly.copy()
     return S
 
+  def invariant(self):
+    if len(self.poly.monom)!=1:
+      raise NotImplementedError('Invariant of decstratum only implemented for decstrata with exactly one term.')
+    kappas, psis = self.poly.monom[0]
+    return sorted(( (self.gamma.genera(v), kappas[v], sorted(psis.get(l,0) for l in self.gamma.legs(v))) for v in range(self.gamma.num_verts())))
+
+  def is_isomorphic(self, other):
+    r"""
+    Checks if self and other both have exactly one term and the underlying kappa-psi decorated graph
+    is isomorphic. Does not check if coefficients coincide.
+    """
+    if len(self.poly.monom)!=1 or len(other.poly.monom)!=1:
+      raise NotImplementedError('Can only check isomorphism of decstrata having exactly one term.')
+    if self.invariant() != other.invariant():
+      return False
+    kappas, psis = self.poly.monom[0]
+    psis = {l : psis.get(l,0) for l in self.gamma.leglist()}
+    kappao, psio = other.poly.monom[0]
+    psio = {l : psio.get(l,0) for l in other.gamma.leglist()}
+    for dicv, dicl in GraphIsom(self.gamma, other.gamma):
+      if kappas == [kappao[dicv[v]] for v in dicv] and psis == {l:psio[dicl[l]] for l in self.gamma.leglist()}:
+        return True
+    return False
+    
+  def is_in_normal_form(self):
+    if len(self.poly.monom)!=1:
+      return False
+    gamma = self.gamma
+    kappas, psis = self.poly.monom[0]
+    return all(gamma.genera(v)==0 and (\
+    (gamma.num_legs(v)==0 and len(kappas[v])==2 and kappas[v][0]==0) or \
+    (gamma.num_legs(v)==1 and len(kappas[v])==0) or \
+    (gamma.num_legs(v)==2 and len(kappas[v])==0) or \
+    (gamma.num_legs(v)>=3 and len(kappas[v])==0 and all(psis.get(l,0) == 0 for l in gamma.legs(v))) \
+    ) for v in range(gamma.num_verts()))
+
+    
   def automorphism_number(self):
     r"""Returns number of automorphisms of underlying graph fixing decorations by kappa and psi-classes.
     Currently assumes that self has exaclty one nonzero term."""
@@ -3531,7 +3568,7 @@ class prodtautclass(object):
 # converts a decstratum or tautclass to a vector in Pixton's basis
 # tries to reconstruct g,n,r from first nonzero term on the first decstratum
 # if they are explicitly given, only extract the part of D that lies in right degree, ignore others
-def converttoTautvect(D,g=None,n=None,r=None):
+def converttoTautvect(D,g=None,n=None,r=None,prestable=False,normal_form=False):
   #global copyD
   #copyD=(D,g,n,r)
   if isinstance(D,tautclass):
@@ -3540,6 +3577,8 @@ def converttoTautvect(D,g=None,n=None,r=None):
         print('Unable to identify g, n, r for empty tautclass')
         return 0
       else:
+        if prestable:
+          return vector(QQ,len(tautgens(g,n,r,prestable=prestable,normal_form=normal_form)))
         return vector(QQ,DR.num_strata(g,r,tuple(range(1, n+1))))
     if g is None:
       g=D.terms[0].gamma.g()
@@ -3549,11 +3588,26 @@ def converttoTautvect(D,g=None,n=None,r=None):
       polydeg=D.terms[0].poly.deg()
       if polydeg is not None:
         r = D.terms[0].gamma.num_edges() + polydeg
-    result=converttoTautvect(D.terms[0],g,n,r)
+    result=converttoTautvect(D.terms[0],g,n,r,prestable=prestable,normal_form=normal_form)
     for i in range(1, len(D.terms)):
-      result+=converttoTautvect(D.terms[i],g,n,r)
+      result+=converttoTautvect(D.terms[i],g,n,r,prestable=prestable,normal_form=normal_form)
     return result
   if isinstance(D,decstratum):
+    if prestable:
+      L = tautgens(g,n,r,decst=True,prestable=prestable,normal_form=normal_form)
+      result = vector(QQ, len(L))
+      for (kappa,psi,coeff) in D.poly:
+        testdecst = decstratum(D.gamma, kappa=kappa, psi=psi)
+        found = False
+        for i, ds in enumerate(L):
+          if ds.is_isomorphic(testdecst):
+            found = True
+            result+= coeff * vector(QQ, len(L), {i:1})
+            break
+        if not found:
+          raise ValueError('Unable to identify decstratum.')
+      return result    
+    
     D.dimension_filter()
     if g is None:
       g=D.gamma.g()
@@ -4727,7 +4781,7 @@ def fundclass(g,n):
 
 # returns a list of generators of R^r(\bar M_{g,n}) as tautclasses in the order of Pixton's program
 # if decst=True, returns generators as decstrata, else as tautclasses
-def tautgens(g,n,r,decst=False):
+def tautgens(g,n,r,decst=False,prestable=False,normal_form=False):
   r"""
   Returns a lists of all tautological classes of degree r on \bar M_{g,n}.
 
@@ -4759,11 +4813,86 @@ def tautgens(g,n,r,decst=False):
     Graph :      [1] [[2, 3]] [(2, 3)]
     Polynomial : 1*(kappa_1^1 )_0
   """
+  if prestable:
+    return prestable_tautgens(g,n,r,decst,normal_form)
   L = DR.all_strata(g,r,tuple(range(1, n+1)))
   if decst:
     return [Graphtodecstratum(l) for l in L]
   else:
     return [tautclass([Graphtodecstratum(l)]) for l in L]
+
+@cached_function
+def prestable_tautgens(g,n,r,decst=False,normal_form=False):
+  r"""
+  Returns a lists of all tautological generators of degree r on \frac M_{g,n}.
+
+  INPUT:
+
+  g : integer
+    Genus g of curves in \bar M_{g,n}.
+  n : integer
+    Number of markings n of curves in \bar M_{g,n}.
+  r : integer
+    The degree r of of the classes.
+  decst : boolean
+    If set to True returns generators as decorated strata, else as tautological classes.
+
+  EXAMPLES::
+
+    sage: from admcycles import *
+
+    sage: tautgens(2,0,2)[1]
+    Graph :      [2] [[]] []
+    Polynomial : 1*(kappa_1^2 )_0
+
+  ::
+
+    sage: L=tautgens(2,0,2);2*L[3]+L[4]
+    Graph :      [1, 1] [[2], [3]] [(2, 3)]
+    Polynomial : 2*psi_2^1
+    <BLANKLINE>
+    Graph :      [1] [[2, 3]] [(2, 3)]
+    Polynomial : 1*(kappa_1^1 )_0
+  """
+  result = []
+  for e in range(r+1):
+    for gamma in list_strata(g,n,e,prestable=True):
+      result+=kappapsidecs(gamma,r-e,normal_form)
+  if decst:
+    return result
+  return [tautclass([u],prestable=True) for u in result]  
+
+def kappapsidecs(gamma,d,normal_form=False):
+  Lnew = []
+  legs = gamma.leglist()
+  nl = len(legs)
+  nv = gamma.num_verts()
+  for V in IntegerVectors(d,nl+nv):
+    psi = {l : V[i] for i,l in enumerate(legs)}
+    for kv in itertools.product(*[[kapv.to_exp() for kapv in Partitions(V[v+nl])] for v in range(nv)]):
+      newclass = decstratum(gamma, kappa=list(kv), psi=psi)
+      if not normal_form or newclass.is_in_normal_form():
+        Lnew.append(newclass)
+  # remove duplicates
+  if not Lnew:
+    return []
+
+  Ldupfree=[Lnew[0]]
+  count=1
+  # duplicate-free list of decorated strata
+
+  for i in range(1, len(Lnew)):
+    newgraph=True
+    for j in range(count):
+      if Lnew[i].is_isomorphic(Ldupfree[j]):
+        newgraph=False
+        break
+    if newgraph:
+      Ldupfree+=[Lnew[i]]
+      count+=1
+
+  return Ldupfree  
+  
 
 # prints a list of generators of R^r(\bar M_{g,n}) as tautclasses in the order of Pixton's program
 def list_tautgens(g,n,r):
