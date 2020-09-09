@@ -306,25 +306,13 @@ def bic_alt_noiso(sig):
                                                                 # * the HE on top are numbered the same for now, i.e. edges are (l,l) ,
                                                                 #   (and will be renumbered n+1,...,n+num_of_edges in a moment)
                                                                 for half_edges_top in _place_legs_on_top(spaces_top,orders_he,sig.k):
-                                                                    # check if graph is connected!
-                                                                    # We create the associated sage graph
-                                                                    # this doesn't have multiple edges, but we only
-                                                                    # care about connectedness
-                                                                    # For this, we build a dictionary {leg: comp bottom}
-                                                                    edge_dict = {}
-                                                                    for j, c in enumerate(half_edges_bot):
-                                                                        for l in c:
-                                                                            # note that the vertices of G will be numbered
-                                                                            # 0,...,top_comp_len+bot_comp_len-1
-                                                                            # so the bot components are numbered by their index
-                                                                            # offset by top_comp_len
-                                                                            edge_dict[l] = j + top_comp_len
-                                                                            # add in the orders for top edges (note the offset)
-                                                                            orders_he[l-num_of_edges] = -2*sig.k - orders_he[l]
-                                                                    G = Graph([(j,edge_dict[l]) for j,c in enumerate(half_edges_top)
-                                                                                                        for l in c], multiedges=False)
-                                                                    if not G.is_connected():
+                                                                    # check if graph is connected
+                                                                    if not is_connected(half_edges_bot, half_edges_top):
                                                                         continue
+                                                                    # add in the orders for top edges (note the offset)
+                                                                    for c in half_edges_bot:
+                                                                        for l in c:
+                                                                            orders_he[l-num_of_edges] = -2*sig.k - orders_he[l]
                                                                     genera = distr_top_g+distr_bot_g
                                                                     # Distribute order 0 marked points
                                                                     for distr_mp in _distribute_points(marked_points,len(genera)):
@@ -540,6 +528,35 @@ def comp_list(L,H):
     """
     return ([g for g in L if not any(g.is_isomorphic(h) for h in H)],
             [g for g in H if not any(g.is_isomorphic(h) for h in L)])
+
+def is_connected(half_edges_top, half_edges_bottom):
+    """
+    Check if graph given by the two sets of half edges is connected.
+    We do this by depth-first search.
+    Note that we assume that both ends of each edge have the same number,
+    i.e. each edge is of the form (j,j).
+
+    EXAMPLES::
+
+        sage: from admcycles.diffstrata.bic import is_connected
+        sage: is_connected([[1],[2]],[[1,2]])
+        True
+        sage: is_connected([[1],[2]],[[2],[1]])
+        False
+    """
+    def _connected_comp(current_edges, other_edges, seen_current, seen_other, current_vert=0):
+        seen_current.append(current_vert)
+        for e in current_edges[current_vert]:
+            for (i, edges) in enumerate(other_edges):
+                if e in edges:
+                    if not i in seen_other:
+                        _connected_comp(other_edges, current_edges, seen_other, seen_current, i)
+                    break
+        return (seen_current, seen_other)
+    seen_top = []
+    seen_bottom = []
+    _connected_comp(half_edges_top, half_edges_bottom, seen_top, seen_bottom)
+    return len(seen_top) == len(half_edges_top) and len(seen_bottom) == len(half_edges_bottom)
 
 def test_bic_algs(sig_list=None):
     """
