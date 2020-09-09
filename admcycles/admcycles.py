@@ -3608,7 +3608,7 @@ def converttoTautvect(D,g=None,n=None,r=None,prestable=False,normal_form=False):
       result+=converttoTautvect(D.terms[i],g,n,r,prestable=prestable,normal_form=normal_form)
     return result
   if isinstance(D,decstratum):
-    if prestable:
+    if prestable or normal_form:
       L = tautgens(g,n,r,decst=True,prestable=prestable,normal_form=normal_form)
       result = vector(QQ, len(L))
       for (kappa,psi,coeff) in D.poly:
@@ -4831,11 +4831,13 @@ def tautgens(g,n,r,decst=False,prestable=False,normal_form=False):
   """
   if prestable:
     return prestable_tautgens(g,n,r,decst,normal_form)
-  L = DR.all_strata(g,r,tuple(range(1, n+1)))
+  L = [Graphtodecstratum(l) for l in DR.all_strata(g,r,tuple(range(1, n+1)))]
+  if normal_form:
+    L = [l for l in L if l.is_in_normal_form()]
   if decst:
-    return [Graphtodecstratum(l) for l in L]
+    return L
   else:
-    return [tautclass([Graphtodecstratum(l)]) for l in L]
+    return [tautclass([l]) for l in L]
 
 @cached_function
 def prestable_tautgens(g,n,r,decst=False,normal_form=False):
@@ -5716,9 +5718,9 @@ def prestablepsi_basic(d):
   return result
 
 
-def chow_rank(n,r):
-  N = len(tautgens(0,n,r,prestable=True,normal_form=True))
-  rels = [vector(QQ,N)]+[t.toTautvect(0,n,r,normal_form=True) for t in WDVV_relations(0,n,r,True,True)+prestablepsi_relations(0,n,r,True,True)]
+def chow_rank(n,r,prestable=True):
+  N = len(tautgens(0,n,r,prestable=prestable,normal_form=True))
+  rels = [vector(QQ,N)]+[t.toTautvect(0,n,r,normal_form=True) for t in WDVV_relations(0,n,r,prestable,True)+prestablepsi_relations(0,n,r,prestable,True)]
   return N - span(rels).rank()
 
 @cached_function
