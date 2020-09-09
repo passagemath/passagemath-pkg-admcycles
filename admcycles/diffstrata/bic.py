@@ -258,13 +258,13 @@ def bic_alt_noiso(sig):
                                                 max_poles_top = len(top_poles) # the maxmimal number of poles on the top components
                                             elif sig.k == 2:
                                                 # we get poles of order -1 from edges at the top iff we can add edges with poles of order -3 at the bottom end
-                                                max_poles_from_edges = sum([int(-s/3) for s in spaces_bot])
+                                                max_poles_from_edges = sum([(-s/3) if s % 3 == 0 else (int(-s/3) - 1) for s in spaces_bot])
                                                 max_total_pole_order_top = sum(orders[p] for p in top_poles) - max_poles_from_edges
                                                 max_poles_top = len(top_poles) + max_poles_from_edges
                                             else:
                                                 raise ValueError("Not implemented for k>2")
                                             # each g=0 component on top level needs at least poles of total order -2*k
-                                            max_g0_top = min(int((-max_total_pole_order_top) / (2*sig.k)), max_poles_top)
+                                            max_g0_top = min(int(-max_total_pole_order_top / (2*sig.k)), max_poles_top)
                                             # iterate over top components
                                             for top_comp_len in range(1,total_g_top+max_g0_top+1):
                                                 # now we know all vertices and the genus distribution, we know the number of edges:
@@ -579,3 +579,31 @@ def test_bic_algs(sig_list=None):
     for sig in sig_list:
         Sig = Signature(sig)
         print("%r: %r" % (Sig.sig, comp_list(bics(Sig.g,Sig.sig),bic_alt(Sig)))) 
+
+def test_bic_algs_quadratic(sig_list=None):
+    """
+    Compares the output of bics and QuadraticStratum.bics_from_abelian.
+
+    EXAMPLES::
+
+        sage: from admcycles.diffstrata import *
+        sage: test_bic_algs_quadratic([(-1,-1,2),(-3,3),(-3,0,3)])
+        WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
+        WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
+        WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
+        WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
+        (-1, -1, 2): ([], [])
+        WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
+        (-3, 3): ([], [])
+        WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
+        WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
+        WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
+        WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
+        (-3, 0, 3): ([], [])
+    """
+    if sig_list == None:
+        sig_list = [(-1,-1,2),(-3,3),(-3,0,3),(-1,-1,6)]
+    for sig in sig_list:
+        Sig = Signature(sig, 2)
+        Q = admcycles.diffstrata.quadratic.QuadraticStratum(Sig)
+        print("%r: %r" % (sig, comp_list(Q.bics, Q.bics_from_abelian)))

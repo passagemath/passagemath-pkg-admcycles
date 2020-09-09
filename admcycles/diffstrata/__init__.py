@@ -12,6 +12,7 @@ from .elgtautclass import ELGTautClass
 from .cache import (list_top_xis, print_top_xis, print_adm_evals,
     import_adm_evals, import_top_xis, load_adm_evals, load_xis)
 from .stratatautring import clutch
-from .bic import bic_alt, comp_list, test_bic_algs
+from .bic import bic_alt, comp_list, test_bic_algs, test_bic_algs_quadratic
 from .sig import Signature
 from .tests import leg_test, BananaSuite, commutativity_check
+from .quadratic import QuadraticStratum

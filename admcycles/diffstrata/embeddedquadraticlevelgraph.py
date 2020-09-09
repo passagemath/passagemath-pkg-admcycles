@@ -136,7 +136,7 @@ class EmbeddedQuadraticLevelGraph(SageObject):
             bool: True if there exists at least one isomorphism.
         """
         # TODO: Check embedding!
-        if not isinstance(other, EmbeddedLevelGraph):
+        if not isinstance(other, EmbeddedQuadraticLevelGraph):
             return False
         try:
             next(self.isomorphisms(other))

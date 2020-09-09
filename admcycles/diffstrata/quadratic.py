@@ -11,6 +11,7 @@ class QuadraticStratum:
         if isinstance(sig, tuple):
             self.sig = Signature(sig,2)
         else:
+            assert sig.k == 2
             self.sig = sig
         abelian_sig = []
         self.invol_dict = {}
