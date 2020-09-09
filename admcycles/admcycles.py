@@ -5721,6 +5721,12 @@ def chow_rank(n,r):
   rels = [vector(QQ,N)]+[t.toTautvect(0,n,r,normal_form=True) for t in WDVV_relations(0,n,r,True,True)+prestablepsi_relations(0,n,r,True,True)]
   return N - span(rels).rank()
 
+@cached_function
+def chow_pullback_rank(g,n,r,m,normal_form=False):
+  addmarks = list(range(n+1, n+m+1))
+  pb = [t.forgetful_pullback(addmarks).restrict_to_stable_locus().toTautbasis(g,n+m,r) for t in tautgens(g,n,r,prestable=True,normal_form=normal_form)]
+  return span(pb).rank()
+
 ############
 #
 # Further doctests
