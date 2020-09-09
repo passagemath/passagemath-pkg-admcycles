@@ -65,7 +65,7 @@ class Signature(object):
         else:
             return "Signature(%r, k=%r)" % (self.sig,self.k)
     def __hash__(self):
-        return hash(self.sig)
+        return hash((self.sig, self.k))
     def __eq__(self,other):
         try:
             return self.sig == other.sig

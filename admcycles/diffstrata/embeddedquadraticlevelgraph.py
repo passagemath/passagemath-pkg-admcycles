@@ -123,7 +123,7 @@ class EmbeddedQuadraticLevelGraph(SageObject):
         Returns:
             bool: result of R-GRC.
         """
-        return any([ELG.is_legal() for EGL in self.canonical_covers()])
+        return any([ELG.is_legal() for ELG in self.canonical_covers()])
 
     def is_isomorphic(self,other):
         """

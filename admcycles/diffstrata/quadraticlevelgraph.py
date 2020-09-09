@@ -191,8 +191,7 @@ class QuadraticLevelGraph(KLevelGraph):
 
         Return boolean
         """
-        raise RuntimeError("Not implemented")
-        #TODO
+        return any(cov.is_legal(quiet=True) for cov in self.canonical_covers())
 
     #################################################################
     #### Squishing ---- i.e. contracting horizontal edges / levels

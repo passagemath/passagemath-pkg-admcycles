@@ -2,7 +2,7 @@ from __future__ import absolute_import
 
 from admcycles.diffstrata import (levelgraph, stratatautring,
     generalisedstratum, embeddedlevelgraph, additivegenerator, elgtautclass,
-    bic, sig)
+    bic, sig, quadraticlevelgraph, embeddedquadraticlevelgraph)
 
 from .levelgraph import smooth_LG, LevelGraph
 from .generalisedstratum import Stratum, GeneralisedStratum, LevelStratum

@@ -4,10 +4,14 @@ from admcycles.diffstrata.generalisedstratum import GeneralisedStratum, Stratum
 from admcycles.diffstrata.embeddedlevelgraph import EmbeddedLevelGraph
 from admcycles.diffstrata.embeddedquadraticlevelgraph import EmbeddedQuadraticLevelGraph
 from admcycles.diffstrata.sig import Signature
+import admcycles
 
 class QuadraticStratum:
     def __init__(self, sig):
-        self.sig = sig
+        if isinstance(sig, tuple):
+            self.sig = Signature(sig,2)
+        else:
+            self.sig = sig
         abelian_sig = []
         self.invol_dict = {}
         self.dmp_cover = {} # multi-valued map from the markings of self to those of the cover (values are tuples of tuples)
@@ -15,7 +19,7 @@ class QuadraticStratum:
         i = 0  # count points in new sig to describe involution
         j = 0  # count points in own sig
         has_fixpoint = False
-        for a in sig:
+        for a in self.sig.sig:
             if a % 2 == 0:
                 abelian_sig.extend([a/2, a/2])
                 self.invol_dict[(0,i)] = (0, i+1)
@@ -38,6 +42,8 @@ class QuadraticStratum:
             # is disconnected. In this case, the labels will be different.
         self.abelian_sig = tuple(abelian_sig)
         self.X = Stratum(abelian_sig)
+        self._bics = None
+        self._bics_from_abelian = None
 
     def __repr__(self):
         return "QuadraticStratum(sig=%r)" % (self.sig,)
@@ -167,6 +173,39 @@ class QuadraticStratum:
         else:
             graph_list = self.X.enhanced_profiles_of_length(level)
         return [ep for ep in graph_list if self.has_involution(ep)]
+
+    def gen_bic_from_abelian(self):
+        self._bics_from_abelian = []
+        for ELG in self.find_quadratic():
+            EQLG = self.quotient(ELG)
+            if all(next(EQLG.isomorphisms(g), None) == None for g in self._bics_from_abelian):
+                self._bics_from_abelian.append(EQLG)
+
+    def gen_bic(self):
+        #TODO check if empty?
+        self._bics = []
+        mp_dict = {j: (0,j-1) for j in range(1,self.sig.n+1)}
+        for g in admcycles.diffstrata.bic.bic_alt_noiso(self.sig):
+            level_dict = {g.internal_level_number(0): 0,
+                          g.internal_level_number(-1): -1}
+            EQLG = EmbeddedQuadraticLevelGraph(self, g, mp_dict, level_dict)
+            if not EQLG.is_legal():
+                print("Not legal")
+                continue
+            if all(next(EQLG.isomorphisms(eg), None) == None for eg in self._bics):
+                self._bics.append(EQLG)          
+
+    @property
+    def bics(self):
+        if self._bics is None:
+            self.gen_bic()
+        return self._bics
+
+    @property
+    def bics_from_abelian(self):
+        if self._bics_from_abelian is None:
+            self.gen_bic_from_abelian()
+        return self._bics_from_abelian
 
 def is_identity(isom):
     """
