@@ -13,6 +13,7 @@ from sage.groups.perm_gps.permgroup import PermutationGroup
 from sage.matrix.constructor import matrix
 from sage.matrix.special import block_matrix
 from sage.modules.free_module_element import vector
+from sage.modules.free_module import span
 from sage.combinat.all import Permutations, Subsets, Partitions, Partition
 from sage.functions.other import floor, ceil, binomial
 from sage.arith.all import factorial, bernoulli, gcd, lcm, multinomial
@@ -2127,7 +2128,7 @@ class decstratum(object):
     gamma = self.gamma
     kappas, psis = self.poly.monom[0]
     return all(gamma.genera(v)==0 and (\
-    (gamma.num_legs(v)==0 and len(kappas[v])==2 and kappas[v][0]==0) or \
+    (gamma.num_legs(v)==0 and (kappas[v]==[] or (len(kappas[v])==2 and kappas[v][0]==0))) or \
     (gamma.num_legs(v)==1 and len(kappas[v])==0) or \
     (gamma.num_legs(v)==2 and len(kappas[v])==0) or \
     (gamma.num_legs(v)>=3 and len(kappas[v])==0 and all(psis.get(l,0) == 0 for l in gamma.legs(v))) \
@@ -2464,6 +2465,20 @@ class decstratum(object):
       currterm[0].poly*=coeff
       terms.append(currterm)
     return prodtautclass(self.gamma,terms)
+
+  def insert_class_at_vertex(self,v,c):
+    r"""
+    Returns tautclass obtained by inserting tautclass c at vertex v of the decstratum.
+    """
+    ptc = self.convert_to_prodtautclass()
+    gamma = self.gamma
+    result = tautclass([])
+    for t in ptc.terms:
+      for i in range(len(t)):
+        t[i] = tautclass([t[i]])
+      t[v] = c
+      result+=gamma.boundary_pushforward(t)    
+    return result
 
   # returns a list [(g,n,r), ...] of all genera g, number n of markings and degrees r for the terms appearing in self
   def gnr_list(self):
@@ -4775,9 +4790,10 @@ def fundclass(g,n):
   """
   if not all(isinstance(i, (int, Integer)) and i >= 0 for i in (g,n)):
     raise ValueError("g,n must be non-negative integers")
+  result = trivgraph(g,n).to_tautclass()
   if 2*g-2+n <= 0:
-    raise ValueError("g,n must satisfy 2g-2+n>0")
-  return trivgraph(g,n).to_tautclass()
+    result.prestable = True
+  return result
 
 # returns a list of generators of R^r(\bar M_{g,n}) as tautclasses in the order of Pixton's program
 # if decst=True, returns generators as decstrata, else as tautclasses
@@ -5643,6 +5659,67 @@ def op_subset_space(g,n,r,moduli):
   U=MsmM.row_space()
   W=U.ambient_vector_space()/U
   return W
+
+def WDVV_relations(g, n, r, prestable=False, normal_form=False):
+  r"""
+  Returns a list of all WDVV relations (as tautclasses) in genus g, n markings and degree r.
+  """
+  result = []
+  for c in tautgens(g, n, r-1, decst=True, prestable=prestable, normal_form=normal_form):
+    for v in range(c.gamma.num_verts()):
+      if c.gamma.genera(v)==0 and c.gamma.num_legs(v) >=4:
+        if all(k[v]==[] and all(p.get(j,0) == 0 for j in c.gamma.legs(v)) for k,p in c.poly.monom):
+          result+=[c.insert_class_at_vertex(v,wdvv) for wdvv in WDVV_basic(c.gamma.num_legs(v))]
+  for t in result:
+    t.prestable = prestable
+  return result    
+
+def WDVV_basic(n):
+  if n < 4:
+    return []
+  if n == 4:
+    A = StableGraph([0,0],[[1,2,5],[3,4,6]],[(5,6)]).to_tautclass()
+    B = StableGraph([0,0],[[1,3,5],[2,4,6]],[(5,6)]).to_tautclass()
+    C = StableGraph([0,0],[[1,4,5],[2,3,6]],[(5,6)]).to_tautclass()
+    return [A-B, A-C]
+  if n > 4:
+    N = set(range(1,n+1))
+    result = []
+    for M in Subsets(N,4):
+      Nc = list(N.difference(M))
+      di = {i+1: j for i,j in enumerate(M)}
+      result += [wdvv.rename_legs(di,rename=True).forgetful_pullback(Nc) for wdvv in WDVV_basic(4)]
+    return result  
+
+def prestablepsi_relations(g, n, r, prestable=False, normal_form=False):
+  r"""
+  Returns a list of all WDVV relations (as tautclasses) in genus g, n markings and degree r.
+  """
+  result = []
+  for e in range(r):
+    for c in tautgens(g, n, e, decst=True, prestable=prestable, normal_form=normal_form):
+      for v in range(c.gamma.num_verts()):
+        if c.gamma.genera(v)==0 and c.gamma.num_legs(v) == 2:
+          if all(k[v]==[] and all(p.get(j,0) == 0 for j in c.gamma.legs(v)) for k,p in c.poly.monom):
+            result+=[c.insert_class_at_vertex(v,pprel) for pprel in prestablepsi_basic(r-e)]
+  for t in result:
+    t.prestable = prestable
+  return result    
+
+def prestablepsi_basic(d):
+  result = []
+  gamma0 = StableGraph([0],[[1,2]],[])
+  gamma = StableGraph([0,0],[[1,3],[2,4]],[(3,4)])
+  for l in range(d):
+    t = tautclass([decstratum(gamma0, psi={1:1+l, 2:d-l-1 }), decstratum(gamma0, psi={1:l, 2:d-l }), (-1)*decstratum(gamma, psi={1:l, 2:d-l-1 })], prestable=True)
+    result.append(t)
+  return result
+
+
+def chow_rank(n,r):
+  N = len(tautgens(0,n,r,prestable=True,normal_form=True))
+  rels = [vector(QQ,N)]+[t.toTautvect(0,n,r,normal_form=True) for t in WDVV_relations(0,n,r,True,True)+prestablepsi_relations(0,n,r,True,True)]
+  return N - span(rels).rank()
 
 ############
 #
