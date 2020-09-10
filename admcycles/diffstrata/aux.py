@@ -6,7 +6,9 @@ from collections import defaultdict
 from sage.misc.flatten import flatten # pylint: disable=import-error
 
 import admcycles.diffstrata.levelgraph
+import admcycles.diffstrata.quadraticlevelgraph
 import admcycles.diffstrata.embeddedlevelgraph
+import admcycles.diffstrata.embeddedquadraticlevelgraph
 
 #################################################################
 #################################################################
@@ -15,6 +17,16 @@ import admcycles.diffstrata.embeddedlevelgraph
 #################################################################
 
 def unite_embedded_graphs(gen_LGs):
+    return unite_embedded_k_graphs(gen_LGs,
+            admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph,
+            admcycles.diffstrata.levelgraph.LevelGraph)
+
+def unite_embedded_quadratic_graphs(gen_QLGs):
+    return unite_embedded_k_graphs(gen_QLGs,
+            admcycles.diffstrata.embeddedquadraticlevelgraph.EmbeddedQuadraticLevelGraph,
+            admcycles.diffstrata.quadraticlevelgraph.QuadraticLevelGraph)
+
+def unite_embedded_k_graphs(gen_LGs, clsELG, clsLG):
     """
     Create a (disconnected) EmbeddedLevelGraph from a tuple of tuples that generate EmbeddedLevelGraphs.
 
@@ -32,6 +44,8 @@ def unite_embedded_graphs(gen_LGs):
                 * LG (LevelGraph): Underlying LevelGraph
                 * dmp (dict): (partial) dictionary of marked points
                 * dlevels (dict): (partial) dictionary of levels
+        clsELG: class of the graph to return, either EmbeddedLevelGraph or EmbeddedQuadraticLevelGraph
+        clsLG: class of the underlying levelgraph, either LevelGraph or QuadraticLevelGraph
     
     Returns:
         EmbeddedLevelGraph: The (disconnected) LevelGraph obtained from the input with
@@ -83,10 +97,10 @@ def unite_embedded_graphs(gen_LGs):
         newedges += [(leg_dict[e[0]], leg_dict[e[1]]) for e in LG.edges]
     # the levels are already numbered according to the embedding dict
     newdlevels = {l:l for l in newlevels}
-    newLG = admcycles.diffstrata.levelgraph.LevelGraph(
+    newLG = clsLG(
         newgenera, newlegs, newedges, newpoleorders, newlevels
     )
-    return admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(X, newLG, newdmp, newdlevels)
+    return clsELG(X, newLG, newdmp, newdlevels)
 
 def sort_with_dict(l):
     """

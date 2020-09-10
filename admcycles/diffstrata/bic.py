@@ -621,6 +621,5 @@ def test_bic_algs_quadratic(sig_list=None):
     if sig_list == None:
         sig_list = [(-1,-1,2),(-3,3),(-3,0,3),(-1,-1,6)]
     for sig in sig_list:
-        Sig = Signature(sig, 2)
-        Q = admcycles.diffstrata.quadratic.QuadraticStratum(Sig)
+        Q = admcycles.diffstrata.generalisedquadraticstratum.QuadraticStratum(sig)
         print("%r: %r" % (sig, comp_list(Q.bics, Q.bics_from_abelian)))

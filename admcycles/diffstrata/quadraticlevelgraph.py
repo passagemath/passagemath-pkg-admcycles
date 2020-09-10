@@ -17,7 +17,7 @@ from sage.graphs.graph import Graph # pylint: disable=import-error
 from admcycles.diffstrata.sig import Signature
 from admcycles.diffstrata.klevelgraph import KLevelGraph
 
-def smooth_quadratic_LG(sig):
+def smooth_QLG(sig):
     """
     The smooth (i.e. one vertex) QuadraticLevelGraph in the stratum (sig).
     

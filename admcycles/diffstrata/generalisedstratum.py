@@ -131,6 +131,7 @@ class GeneralisedStratum(SageObject):
     Note that the residue theorem for each component will be added automatically.
     """
     def __init__(self,sig_list,res_cond=None):
+        assert all(sig.k == 1 for sig in sig_list)
         self._h0 = len(sig_list)
         self._sig_list = sig_list
         self._n = sum([sig.n for sig in sig_list]) # total number of points

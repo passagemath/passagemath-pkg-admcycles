@@ -15,4 +15,4 @@ from .stratatautring import clutch
 from .bic import bic_alt, comp_list, test_bic_algs, test_bic_algs_quadratic
 from .sig import Signature
 from .tests import leg_test, BananaSuite, commutativity_check
-from .quadratic import QuadraticStratum
+from .generalisedquadraticstratum import QuadraticStratum, GeneralisedQuadraticStratum
