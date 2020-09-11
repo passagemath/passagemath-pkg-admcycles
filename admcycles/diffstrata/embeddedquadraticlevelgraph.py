@@ -123,6 +123,7 @@ class EmbeddedQuadraticLevelGraph(SageObject):
         Returns:
             bool: result of R-GRC.
         """
+        # Note that if there aren't any covers, we must return false.
         return any([ELG.is_legal() for ELG in self.canonical_covers()])
 
     def is_isomorphic(self,other):
@@ -414,19 +415,16 @@ class EmbeddedQuadraticLevelGraph(SageObject):
 
     def canonical_covers(self):
         """
-        Computes a list of all possible canonical covers
+        Computes all possible canonical covers
 
-        Returns:
-            [EmbeddedLevelGraph]: a list of all possible covers
+        Yields:
+            EmbeddedLevelGraph: All possible covers
         """
 
-        dicl = defaultdict(list)
-        ret = []
-        for LG in self.QLG.canonical_covers(dicl):
+        for (LG, dicl) in self.QLG.canonical_covers():
             dmp = {}
             for l, dmpscov in self.Q.dmp_cover.items():
                 assert len(dmpscov) == len(dicl[self.dmp_inv[l]])
                 for i in range(len(dmpscov)):
                     dmp[dicl[self.dmp_inv[l]][i]] = dmpscov[i]
-            ret.append(EmbeddedLevelGraph(self.Q.X, LG, dmp, self.dlevels))
-        return ret
+            yield EmbeddedLevelGraph(self.Q.X, LG, dmp, self.dlevels)

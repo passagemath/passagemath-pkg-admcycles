@@ -13,6 +13,11 @@ from admcycles.diffstrata.aux import unite_embedded_quadratic_graphs
 import admcycles
 
 class GeneralisedQuadraticStratum(SageObject):
+    """
+    A union of (meromorphic) quadratic strata (TODO with residue conditions).
+    Note that we only consider quadratic differentials that are NOT a global square of an abelian differential.
+    """
+
     def __init__(self, sig_list):
         assert all(sig.k == 2 for sig in sig_list)
         self._sig_list = sig_list
@@ -26,53 +31,33 @@ class GeneralisedQuadraticStratum(SageObject):
         return "GeneralisedQuadraticStratum(sig=%r)" % (self._sig_list,)
 
     def _init_abelian_sig(self):
-        abelian_sig_list = []
+        self._abelian_sig_list = []
         self.invol_dict = {} # the involution on the marked points of the abelian cover
         self.dmp_cover = {} # multi-valued map from the markings of self to those of the cover (values are tuples of tuples)
         self.dmp_cover_inv = {} # inverse of dmp_cover
-        comp_q = 0 # number of next connected quadratic component
-        comp_a = 0 # number of next connected abelian component
+        comp = 0 # number of next connected component
         for sig in self._sig_list:
-            has_fixed_points = any(a % 2 == 1 for a in sig.sig)
             i = 0  # count points in new (abelian) sig to describe involution
             j = 0  # count points in quadratic sig
-            if has_fixed_points:
-                abelian_sig = []
-                for a in sig.sig:
-                    if a % 2 == 0:
-                        abelian_sig.extend([a/2, a/2])
-                        self.invol_dict[(comp_a, i)] = (comp_a, i+1)
-                        self.invol_dict[(comp_a, i+1)] = (comp_a, i)
-                        self.dmp_cover[(comp_q, j)] = ((comp_a, i), (comp_a, i+1))
-                        self.dmp_cover_inv[(comp_a, i)] = (comp_q, j)
-                        self.dmp_cover_inv[(comp_a, i+1)] = (comp_q, j)
-                        i += 2
-                    else:
-                        has_fixpoint = True
-                        abelian_sig.append(a+1)
-                        self.invol_dict[(comp_a, i)] = (comp_a, i)
-                        self.dmp_cover[(comp_q, j)] = ((comp_q, i),)
-                        self.dmp_cover_inv[(comp_a, i)] = (comp_q, j)
-                        i += 1
-                    j += 1
-                comp_a += 1
-                abelian_sig_list.append(Signature(abelian_sig, 1))
-            else:
-                abelian_sig = []
-                for a in sig.sig:
-                    abelian_sig.append(a/2)
-                    self.invol_dict[(comp_a, i)] = (comp_a+1, i)
-                    self.invol_dict[(comp_a+1, i)] = (comp_a, i)
-                    self.dmp_cover[(comp_q, j)] = ((comp_a, i), (comp_a+1, i))
-                    self.dmp_cover_inv[(comp_a, i)] = (comp_q, j)
-                    self.dmp_cover_inv[(comp_a+1, i)] = (comp_q, j)
+            abelian_sig = []
+            for a in sig.sig:
+                if a % 2 == 0:
+                    abelian_sig.extend([a/2, a/2])
+                    self.invol_dict[(comp, i)] = (comp, i+1)
+                    self.invol_dict[(comp, i+1)] = (comp, i)
+                    self.dmp_cover[(comp, j)] = ((comp, i), (comp, i+1))
+                    self.dmp_cover_inv[(comp, i)] = (comp, j)
+                    self.dmp_cover_inv[(comp, i+1)] = (comp, j)
+                    i += 2
+                else:
+                    abelian_sig.append(a+1)
+                    self.invol_dict[(comp, i)] = (comp, i)
+                    self.dmp_cover[(comp, j)] = ((comp, i),)
+                    self.dmp_cover_inv[(comp, i)] = (comp, j)
                     i += 1
-                    j += 1
-                comp_a += 2
-                abelian_sig_list.extend([Signature(abelian_sig, 1) for _ in [0,1]])
-            comp_q += 1
-
-        self._abelian_sig_list = abelian_sig_list
+                j += 1
+            comp += 1
+            self._abelian_sig_list.append(Signature(abelian_sig, 1))
 
     def quotient(self, enh_profile):
         """
@@ -93,7 +78,7 @@ class GeneralisedQuadraticStratum(SageObject):
                 dmp[dicl[d]] = self.dmp_cover_inv[l]
             return EmbeddedQuadraticLevelGraph(self, QLG, dmp, G.dlevels)
 
-        print("WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!")
+        # TODO: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
         ELG = self.X.lookup_graph(*enh_profile)
         QLGs = [_quotient(self, ELG, inv) for inv in self.involutions(enh_profile)]
         if len(QLGs) == 0:
@@ -214,11 +199,13 @@ class GeneralisedQuadraticStratum(SageObject):
                 (More precisely, each one is a tuple consisting of one 
                 EmbeddedLevelGraph for every connected component that has
                 been fed to unite_embedded_graphs).
+
+        EXAMPLES:
+
+            sage: from admcycles.diffstrata import *
+            sage: assert not QuadraticStratum((-1,1)).bics
         """
         self._bics = []
-        #TODO: check if empty?
-        #if self.is_empty():
-        #    return 
         ## The BICs are the products of BICs for each connected component
         ## (satisfying the residue condition).
         ## Moreover, if there are several connected components, we also need
@@ -287,25 +274,9 @@ class GeneralisedQuadraticStratum(SageObject):
 
             sage: from admcycles.diffstrata import *
             sage: assert QuadraticStratum((-1,-1,2)).check_bics_agree()
-            WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
-            WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
-            WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
-            WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
+            sage: assert QuadraticStratum((2,2)).check_bics_agree()
+            sage: assert QuadraticStratum((-1,1)).check_bics_agree()
             sage: assert GeneralisedQuadraticStratum([Signature((-1,-1,2),2), Signature((-1,-1,-1,-1),2)]).check_bics_agree()
-            WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
-            WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
-            WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
-            WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
-            WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
-            WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
-            WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
-            WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
-            WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
-            WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
-            
-            For strata with disconnected covers the bics don't agree at the moment:
-
-            sage: assert QuadraticStratum((2,2)).check_bics_agree() # known bug
         """
         c = comp_list(self.bics, self.bics_from_abelian)
         if c == ([],[]):

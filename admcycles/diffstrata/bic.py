@@ -605,17 +605,8 @@ def test_bic_algs_quadratic(sig_list=None):
 
         sage: from admcycles.diffstrata import *
         sage: test_bic_algs_quadratic([(-1,-1,2),(-3,3),(-3,0,3)])
-        WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
-        WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
-        WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
-        WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
         (-1, -1, 2): ([], [])
-        WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
         (-3, 3): ([], [])
-        WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
-        WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
-        WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
-        WARNING: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
         (-3, 0, 3): ([], [])
     """
     if sig_list == None:

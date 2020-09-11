@@ -2,7 +2,7 @@ from __future__ import print_function
 
 from copy import deepcopy
 from collections import defaultdict
-from itertools import product
+import itertools
 
 # pylint does not know sage
 from sage.structure.sage_object import SageObject # pylint: disable=import-error
@@ -191,7 +191,8 @@ class QuadraticLevelGraph(KLevelGraph):
 
         Return boolean
         """
-        return any(cov.is_legal(quiet=True) for cov in self.canonical_covers())
+        # Note that if there aren't any covers, we must return false.
+        return any(cov.is_legal(quiet=True) for (cov, _) in self.canonical_covers())
 
     #################################################################
     #### Squishing ---- i.e. contracting horizontal edges / levels
@@ -281,116 +282,150 @@ class QuadraticLevelGraph(KLevelGraph):
     #### Abelian covering
     #################################################################
 
-    def canonical_covers(self, dicl=defaultdict(list)):
+    def canonical_covers(self):
         """
-        Compute all possible canonical (i.e. lowest genus) covers of self.
+        Compute all possible normalised canonical covers of self.
+        Note that we only generate covers that are (in each connected component of the stratum) not the global square of an abelian differential.
 
-        Args:
-            dicl (dict): Will be filled with the multi-valued map from self.legs to the legs of the cover (values are lists of legth 1 or 2).
-
-        Returns:
-            [LevelGraph]: List of level graphs of all possible (abelian) covers.
-                    The different preimages may only differ by the choise of edges.
+        Yields:
+            (LevelGraph, dict): Yields level graphs of all possible (abelian) covers together with a dictionary that gives the multi-valued map from self.legs to the legs of the cover (values are lists of legth 1 or 2).
 
         EXAMPLES ::
 
             sage: from admcycles.diffstrata.quadraticlevelgraph import *
             sage: G = QuadraticLevelGraph.fromPOlist([1,1], [[1],[2,3,4]], [(1,2)], [0,-4,1,3],[0,-1])
-            sage: G.canonical_covers()
+            sage: [LG for (LG, _) in G.canonical_covers()]
             [LevelGraph([1, 1, 2],[[1], [2], [3, 4, 5, 6]],[(1, 3), (2, 4)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 4},[0, 0, -1],True)]
 
             sage: G = QuadraticLevelGraph.fromPOlist([1,1,0], [[1], [2,3], [4,5,6,7]], [(1,2), (3,4)], [0,-4,4,-4,4,-3,-1], [0,-1,-2])
-            sage: G.canonical_covers()
+            sage: [LG for (LG, _) in G.canonical_covers()]
             [LevelGraph([1, 1, 1, 1, 0],[[1], [2], [3, 5], [4, 6], [7, 8, 9, 10, 11, 12]],[(1, 3), (2, 4), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -1, -2],True),
             LevelGraph([1, 1, 1, 1, 0],[[1], [2], [3, 5], [4, 6], [7, 8, 9, 10, 11, 12]],[(1, 4), (2, 3), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -1, -2],True)]
         """
         # We only import LevelGraph here locally to avoid import loops
         from admcycles.diffstrata.levelgraph import LevelGraph
 
-        dicl.clear()
-
-        newverts = [] # newverts[i] will be a 2-tuple of the preimages of the vertex at index i (in self.genera). If a vertex has only one preimage, say j, the 2-tuple will be (j,j).
-        newlegs = []
-        newlevels = []
-        i = 0 #Index of next new vertex
+        vertsplit = [] # list of list of tuples of vertices, indicating if a vertex may have one or two preimages (or both)
         for v in range(len(self.genera)):
-            if any(self.poleorders[l] % 2 != 0 for l in self.legs[v]):
-                #v has only one preimage
-                newverts.append((i,i))
-                newlegs.append([])
-                newlevels.append(self.levels[v])
-                i += 1
-            else:
-                #v has two preimages
-                newverts.append((i,i+1))
-                newlegs += [[],[]]
-                newlevels += [self.levels[v], self.levels[v]]
-                i += 2
-
-        legs_in_edges = [] # Collect all legs that are part of an edge
-        i = 1 # Label of the next new leg
-        newedges = [] # This will be a list of tuples of tuples: For every edge, we add a tuple t1. Each entry t2 of t1 consist of multiple (!) edges and corresponds to one possibility to choose the preimages of the edge in question.
-        newpoleorders = {}
-        for e in self.edges:
-            legs_in_edges += [e[0], e[1]]
-            v0 = self.vertex(e[0])
-            v1 = self.vertex(e[1])
-            if self.poleorders[e[0]] % 2 == 0: # Edge is not a fixpoint
-                if newverts[v0][0] != newverts[v0][1] and newverts[v1][0] != newverts[v1][1]:
-                    # Non of the two vertices joint by e is fixed.
-                    # In this case there are two possible new edges,
-                    # the "straight" ones and the criss-cross ones.
-                    newedges.append((
-                            ((i, i+2), (i+1, i+3)), # "straight" edges
-                            ((i, i+3), (i+1, i+2)))) # criss-cross edges
+            num_odd_markings = sum(1 for l in self.legs[v] if self.poleorders[l] % 2 != 0)
+            if num_odd_markings == 0:
+                if self.genera[v] == 0 or self.genera[v] == 1 \
+                        or 2*self.genera[v] % 2 != 0:
+                    # Vertices of genus 0 must split because otherwise the oders
+                    # of the cover would sum up to -4.
+                    # For the other two conditions, note that
+                    # there aren't fixpoint free involutions on tori and
+                    # involutions on curves with even genus always
+                    # have 2+4k fixed points by Riemann Hurwitz, so in
+                    # this cases we must have two preimages.
+                    # If the vertex wouldn't split, the genera of the cover and
+                    # the vertex would be related by
+                    # 4g(vertex)-4 = 2g(cover)-2.
+                    vertsplit.append([(v,v)])
                 else:
-                    newedges.append((((i, i+2), (i+1, i+3)),))
-                newlegs[newverts[v0][0]].append(i)
-                newlegs[newverts[v0][1]].append(i+1)
-                newlegs[newverts[v1][0]].append(i+2)
-                newlegs[newverts[v1][1]].append(i+3)
-                newpoleorders[i] = self.poleorders[e[0]] / 2
-                newpoleorders[i+1] = self.poleorders[e[0]] / 2
-                newpoleorders[i+2] = self.poleorders[e[1]] / 2
-                newpoleorders[i+3] = self.poleorders[e[1]] / 2
-                dicl[e[0]].append(i)
-                dicl[e[0]].append(i+1)
-                dicl[e[1]].append(i+2)
-                dicl[e[1]].append(i+3)
-                i += 4
-            else: # Edge is a fixpoint
-                newedges.append((((i, i+1),),))
-                newlegs[newverts[v0][0]].append(i)
-                newlegs[newverts[v1][0]].append(i+1)
-                newpoleorders[i] = self.poleorders[e[0]] + 1
-                newpoleorders[i+1] = self.poleorders[e[1]] + 1
-                dicl[e[0]].append(i)
-                dicl[e[1]].append(i+1)
-                i += 2
-        for l in [l for ls in self.legs for l in ls]:
-            if l in legs_in_edges:
-                continue
-            v = self.vertex(l)
-            if self.poleorders[l] % 2 == 0: # Leg is not a fixpoint
-                newlegs[newverts[v][0]].append(i)
-                newlegs[newverts[v][1]].append(i+1)
-                newpoleorders[i] = self.poleorders[l] / 2
-                newpoleorders[i+1] = self.poleorders[l] / 2
-                dicl[l].append(i)
-                dicl[l].append(i+1)
-                i += 2
-            else: # Leg is a fixpoint
-                newlegs[newverts[v][0]].append(i)
-                newpoleorders[i] = self.poleorders[l] + 1
-                dicl[l].append(i)
-                i += 1
+                    # v may have one or two preimages
+                    vertsplit.append([(v,), (v,v)])
+            else:
+                # v has fixed pointd and thus may have only one preimage
+                vertsplit.append([(v,)])
 
-        newgenera = []
-        for legs in newlegs:
-            newgenera.append(sum([newpoleorders[l] for l in legs]) / 2 + 1)
+        for split in itertools.product(*vertsplit):
+            newverts = [] # newverts[i] will be a 2-tuple of the preimages of the vertex at index i (in self.genera). If a vertex has only one preimage, say j, the 2-tuple will be (j,j).
+            newlegs = []
+            newlevels = []
+            i = 0 #Index of next new vertex
+            for v in split:
+                if len(v) == 1:
+                    # v has only one preimage
+                    newverts.append((i,i))
+                    newlegs.append([])
+                    newlevels.append(self.levels[v[0]])
+                    i += 1
+                else:
+                    # v has two preimages
+                    newverts.append((i,i+1))
+                    newlegs += [[],[]]
+                    newlevels += [self.levels[v[0]], self.levels[v[0]]]
+                    i += 2
 
-        ret = []
-        for edges in product(*newedges):
-            _newedges = [edge for e in edges for edge in e]
-            ret.append(LevelGraph(newgenera, newlegs, _newedges, newpoleorders, newlevels))
-        return ret
+            legs_in_edges = [] # Collect all legs that are part of an edge
+            i = 1 # Label of the next new leg
+            newedges = [] # This will be a list of tuples of tuples: For every edge, we add a tuple t1. Each entry t2 of t1 consist of one or two edges and corresponds to one possibility to choose the preimages of the edge in question.
+            newpoleorders = {}
+            dicl = defaultdict(list)
+            for e in self.edges:
+                legs_in_edges += [e[0], e[1]]
+                v0 = self.vertex(e[0])
+                v1 = self.vertex(e[1])
+                if self.poleorders[e[0]] % 2 == 0: # Edge is not a fixpoint
+                    if newverts[v0][0] != newverts[v0][1] and newverts[v1][0] != newverts[v1][1]:
+                        # Non of the two vertices joint by e is fixed.
+                        # In this case there are two possible new edges,
+                        # the "straight" ones and the criss-cross ones.
+                        newedges.append((
+                                ((i, i+2), (i+1, i+3)), # "straight" edges
+                                ((i, i+3), (i+1, i+2)))) # criss-cross edges
+                    else:
+                        newedges.append((((i, i+2), (i+1, i+3)),))
+                    newlegs[newverts[v0][0]].append(i)
+                    newlegs[newverts[v0][1]].append(i+1)
+                    newlegs[newverts[v1][0]].append(i+2)
+                    newlegs[newverts[v1][1]].append(i+3)
+                    newpoleorders[i] = self.poleorders[e[0]] / 2
+                    newpoleorders[i+1] = self.poleorders[e[0]] / 2
+                    newpoleorders[i+2] = self.poleorders[e[1]] / 2
+                    newpoleorders[i+3] = self.poleorders[e[1]] / 2
+                    dicl[e[0]].append(i)
+                    dicl[e[0]].append(i+1)
+                    dicl[e[1]].append(i+2)
+                    dicl[e[1]].append(i+3)
+                    i += 4
+                else: # Edge is a fixpoint
+                    newedges.append((((i, i+1),),))
+                    newlegs[newverts[v0][0]].append(i)
+                    newlegs[newverts[v1][0]].append(i+1)
+                    newpoleorders[i] = self.poleorders[e[0]] + 1
+                    newpoleorders[i+1] = self.poleorders[e[1]] + 1
+                    dicl[e[0]].append(i)
+                    dicl[e[1]].append(i+1)
+                    i += 2
+            for l in [l for ls in self.legs for l in ls]:
+                if l in legs_in_edges:
+                    continue
+                v = self.vertex(l)
+                if self.poleorders[l] % 2 == 0: # Leg is not a fixpoint
+                    newlegs[newverts[v][0]].append(i)
+                    newlegs[newverts[v][1]].append(i+1)
+                    newpoleorders[i] = self.poleorders[l] / 2
+                    newpoleorders[i+1] = self.poleorders[l] / 2
+                    dicl[l].append(i)
+                    dicl[l].append(i+1)
+                    i += 2
+                else: # Leg is a fixpoint
+                    newlegs[newverts[v][0]].append(i)
+                    newpoleorders[i] = self.poleorders[l] + 1
+                    dicl[l].append(i)
+                    i += 1
+
+            newgenera = []
+            for legs in newlegs:
+                newgenera.append(sum([newpoleorders[l] for l in legs]) / 2 + 1)
+
+            for edges in itertools.product(*newedges):
+                _newedges = [edge for e in edges for edge in e]
+                LG = LevelGraph(newgenera, newlegs, _newedges, newpoleorders, newlevels)
+                if LG.is_legal(quiet=True):
+                    # We need to check that the graph is still "connected".
+                    # Note however, that for generalised strata the graph may
+                    # be disconnected, but the preimage of each connected
+                    # component must be connected again.
+                    # TODO: This check is very inefficient at the moment.
+                    connected = True
+                    for (v1, v2) in newverts:
+                        if v1 == v2:
+                            continue
+                        if not LG.UG_vertex(v1) in LG.underlying_graph.connected_component_containing_vertex(LG.UG_vertex(v2), sort=False):
+                            connected = False
+                            break
+                    if connected:
+                        yield (LG, dicl)
