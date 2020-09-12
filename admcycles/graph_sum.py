@@ -206,7 +206,7 @@ def DR11_vterm(gv, nv, maxdeg,**kwargs):
     if gv==0:
         gamma = kwargs['gamma']
         v = kwargs['v']
-        if not 1 in gamma.legs[v]:
+        if 1 not in gamma.legs[v]:
             # we are in genus zero vertex not equal to base
             return -nv * fundclass(gv,nv)
         else:
@@ -242,16 +242,16 @@ def divbyaut_new(gamma,dec):
     return factorial(zeroverts-1)/gamma.automorphism_number()
     
 # Vertex- and edgeterms for DR11
-def DR11_vterm_new(gv, nv, maxdeg,**kwargs):
-    if gv==0:
+def DR11_vterm_new(gv, nv, maxdeg, **kwargs):
+    if gv == 0:
         gamma = kwargs['gamma']
         v = kwargs['v']
-        if not 1 in gamma.legs[v]:
+        if 1 not in gamma.legs[v]:
             # we are in genus zero vertex not equal to base
-            return -1 * fundclass(gv,nv)
+            return -1 * fundclass(gv, nv)
         else:
             # we are at the base vertex
-            return fundclass(gv,nv)
+            return fundclass(gv, nv)
     else:
         return sum([(-1)**j * lambdaclass(j,gv,nv) for j in range(maxdeg+1)])
 
