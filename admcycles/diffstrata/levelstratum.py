@@ -3678,6 +3678,130 @@ class GeneralisedStratum(SageObject):
                 print("Product: %r" % product.evaluate())
             cache[key] = product.evaluate()  # in admcycles!
         return cache[key]
+    
+    def remove_res_cond(self, psis=None):
+        """
+        Remove residue conditions until the rank drops (or there are none left).
+
+        We return the stratum with fewer residue conditions and, in
+        case the rank dropped, with the product of the stratum class.
+
+        Note that this does *not* ensure that all residue conditions are removed!
+
+        Args:
+            psis (dict, optional): Psi dictionary on self. Defaults to None.
+
+        Returns:
+            ELGTautClass: ELGTautClass on Stratum with less residue conditions 
+                (or self if there were none!)
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=GeneralisedStratum([Signature((1,1,-2,-2))], res_cond=[[(0,2)], [(0,3)]])
+            sage: print(X.remove_res_cond())
+            Tautological class on Stratum: Signature((1, 1, -2, -2))
+            with residue conditions:
+            dimension: 1
+            leg dictionary: {}
+            <BLANKLINE>
+            1 * Psi class 3 with exponent 1 on level 0 * Graph ((), 0) +
+            <BLANKLINE>
+            sage: X.evaluate(quiet=True) == X.remove_res_cond().evaluate()
+            True
+        """
+        if psis is None:
+            psis = {}
+
+        if not self.res_cond:
+            return self.additive_generator(((),0), psis).as_taut()
+
+        try:
+            new_leg_dict = deepcopy(self._leg_dict)
+        except AttributeError:
+            new_leg_dict = {}
+
+        # Create new stratum with one residue condition less:
+        new_rc = deepcopy(self._res_cond)
+        # conditions from RT:
+        RT_M = self.smooth_LG.residue_matrix_from_RT
+        # we remove conditions until the rank drops:
+        while new_rc:
+            lost_cond = new_rc.pop()
+            new_M = self.matrix_from_res_conditions(new_rc)
+            if new_M:
+                full_M = new_M.stack(RT_M)
+            else:
+                full_M = RT_M
+            if full_M.rank() == self.smooth_LG.full_residue_matrix.rank() - 1:
+                # rank dropped
+                break
+        new_stratum = LevelStratum(self._sig_list,new_rc,new_leg_dict)
+        # Because only the RCs changed, X.smooth_LG still lives inside this stratum
+        # so we can use it to build our new AdditiveGenerator:
+        new_AG = new_stratum.additive_generator(((),0), psis)
+        if new_stratum.dim() == self.dim() + 1:
+            new_class = new_AG.as_taut()*new_stratum.res_stratum_class(lost_cond)
+        else:
+            # rank did not drop so all residue conditions are gone:
+            assert not new_rc
+            new_class = new_AG.as_taut()
+
+        return new_class
+            
+    
+    def zeroStratumClass(self):
+        """
+        Check if self splits, i.e. if a subset of vertices can be scaled
+        independently (then the stratum class is ZERO).
+
+        We do this by checking if BICs B, B' exist with:
+            * no edges
+            * the top vertices of B are the bottom vertices of B'
+            * the bottom vertices of B' are the top vertices of B.
+
+        Explicitly, we loop through all BICs with no edges, constructing for
+        each one the BIC with the levels interchanged (as an EmbeddedLevelGraph)
+        and check its legality.
+
+        Returns:
+            boolean: True if splitting exists, False otherwise.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: GeneralisedStratum([Signature((0,)),Signature((0,))]).zeroStratumClass()
+            True
+            sage: GeneralisedStratum([Signature((2,))]).zeroStratumClass()
+            False
+            sage: GeneralisedStratum([Signature((4,-2,-2,-2)),Signature((4,-2,-2,-2))], res_cond=[[(0,2),(1,2)]]).zeroStratumClass()
+            True
+            sage: GeneralisedStratum([Signature((2, -2, -2)), Signature((1, 1, -2, -2))],[[(0, 2), (1, 2)], [(0, 1), (1, 3)]]).zeroStratumClass()
+            False
+        """
+        bics_no_edges = [b for b in self.bics if not b.LG.edges]
+        if not bics_no_edges:
+            return False
+        for b in bics_no_edges:
+            internal_top = b.LG.internal_level_number(0)
+            internal_bot = b.LG.internal_level_number(1)
+            top_vertices = b.LG.verticesonlevel(internal_top)
+            bot_vertices = b.LG.verticesonlevel(internal_bot)
+            assert len(top_vertices) + len(bot_vertices) == len(b.LG.genera)
+            # build graph levels exchanged:
+            new_levels = [internal_bot if v in top_vertices else internal_top 
+                            for v in range(len(b.LG.genera))]
+            new_vertices = deepcopy(b.LG.genera)
+            new_legs = deepcopy(b.LG.legs)
+            new_edges = []
+            new_poleorders = deepcopy(b.LG.poleorders)
+            new_LG = admcycles.diffstrata.levelgraph.LevelGraph(new_vertices,new_legs,new_edges,new_poleorders,new_levels)
+            new_ELG = EmbeddedLevelGraph(self, new_LG, deepcopy(b.dmp), deepcopy(b.dlevels))
+            # check if new graph is legal:
+            if new_ELG.is_legal():
+                return True
+        # no splitting found
+        return False
 
     def evaluate(self,psis={},quiet=False,warnings_only=False,admcycles_output=False):
         """
@@ -5181,6 +5305,32 @@ class AdditiveGenerator (SageObject):
                 psi_list.append((aut_factor,self._X.additive_generator(deg_enh_profile,new_leg_dict)))
             return ELGTautClass(self._X,psi_list)
 
+    def psis_on_level(self, l):
+        """
+        The psi classes on level l of self.
+
+        Args:
+            l (int): level, i.e. 0,...,codim
+
+        Returns:
+            dict: psi dictionary on self.level(l).smooth_LG
+        """
+        L = self.level(l)
+        # The psi classes on this level should be expressed in terms of the legs
+        # of the smooth_LG of L:
+        EG = L.smooth_LG
+        try:
+            # Careful: the legs of the smooth_LG are numbered 1,...,n
+            # The psi classes are still numbered inside the whole graph
+            # The conversion runs through the embedding of the LevelStratum
+            # and back through the embedding of smooth_LG (dmp_inv)
+            psis = {EG.dmp_inv[L.leg_dict[leg]] : self.leg_dict[leg] 
+                        for leg in self.inv_level_dict[l]}
+        except KeyError:
+            # no psis on this level
+            psis = {}
+        return psis
+
     def evaluate(self,quiet=False,warnings_only=False,admcycles_output=False):
         """
         Evaluate self (cap with the fundamental class of self._X).
@@ -5216,20 +5366,7 @@ class AdditiveGenerator (SageObject):
             if self.degree_on_level(l) < self.level_dim(l):
                 raise RuntimeError("%r is of top degree, but not on level %r" % (self,l))
             L = self.level(l)
-            # The psi classes on this level should be expressed in terms of the legs
-            # of the smooth_LG of L:
-            EG = L.smooth_LG
-            try:
-                # Careful: the legs of the smooth_LG are numbered 1,...,n
-                # The psi classes are still numbered inside the whole graph
-                # The conversion runs through the embedding of the LevelStratum
-                # and back through the embedding of smooth_LG (dmp_inv)
-                psis_on_level = {EG.dmp_inv[L.leg_dict[leg]] : self.leg_dict[leg] 
-                            for leg in self.inv_level_dict[l]}
-            except KeyError:
-                # no psis on this level
-                psis_on_level = {}
-            value = L.evaluate(psis=psis_on_level,quiet=quiet,warnings_only=warnings_only,admcycles_output=admcycles_output)
+            value = L.evaluate(psis=self.psis_on_level(l),quiet=quiet,warnings_only=warnings_only,admcycles_output=admcycles_output)
             if value == 0:
                 return 0
             level_list.append(value)
@@ -5246,6 +5383,81 @@ class AdditiveGenerator (SageObject):
             print("Total: %r" % (prod*self.stack_factor))
             print("----------------------------------------------------")
         return self.stack_factor * prod
+    
+    def to_prodtautclass(self):
+        """
+        Transform self into an admcycles prodtautclass on the underlying stgraph of self.
+
+        Note that this gives the pushforward to M_g,n in the sense that we multiply with
+        Strataclass and remove all residue conditions.
+
+        Returns:
+            prodtautclass: the prodtautclass of self, multiplied with the Strataclasses of
+                the levels and all residue conditions removed.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=Stratum((2,))
+            sage: X.additive_generator(((),0)).to_prodtautclass()
+            Outer graph : [2] [[1]] []
+            Vertex 0 :
+            Graph :      [2] [[1]] []
+            Polynomial : (-7/24)*(kappa_1^1 )_0
+            <BLANKLINE>
+            <BLANKLINE>
+            Vertex 0 :
+            Graph :      [2] [[1]] []
+            Polynomial : 79/24*psi_1^1
+            <BLANKLINE>
+            <BLANKLINE>
+            Vertex 0 :
+            Graph :      [1, 1] [[8], [1, 9]] [(8, 9)]
+            Polynomial : (-19/24)*
+            <BLANKLINE>
+            <BLANKLINE>
+            Vertex 0 :
+            Graph :      [1] [[1, 8, 9]] [(8, 9)]
+            Polynomial : (-1/48)*
+            sage: from admcycles.stratarecursion import Strataclass
+            sage: X=GeneralisedStratum([Signature((4,-2,-2))], res_cond=[[(0,1)], [(0,2)]])
+            sage: (X.additive_generator(((),0)).to_prodtautclass().pushforward() - Strataclass(1, 1, [4,-2,-2], res_cond=[2])).is_zero()
+            True
+        """
+        LG = self._G.LG
+        stgraph = LG.stgraph
+        if any(self.level(l).zeroStratumClass() for l in range(self.codim + 1)):
+            return admcycles.admcycles.prodtautclass(stgraph, terms=[])  # ZERO
+        alpha = []  # prodtautclasses on levels
+        vertices = []  # embedding of level into stgraph
+        for l in range(self.codim + 1):
+            # we pass the psis on this level and hope that in-between terms vanish
+            # for dimension reasons:
+            psis = self.psis_on_level(l)
+            T = self.level(l).remove_res_cond(psis)  # ELGTautClass on self.level(l) with possibly less RCs
+            if T._X.res_cond or len(T.psi_list) > 1:
+                alpha.append(T.to_prodtautclass())
+            else:
+                # Now T is at most a psi product on T._X:
+                psis = T.psi_list[0][1].leg_dict
+                # self.level(l) has no residue conditions: take prodtautclass of Strataclass
+                tautlist = [admcycles.stratarecursion.Strataclass(sig.g, 1, sig.sig) for sig in self.level(l)._sig_list]
+                # as it is not ZERO it must be connected!
+                assert len(tautlist) == 1
+                # we have to include the psi contribution:
+                stgraph_level = T._X.smooth_LG.LG.stgraph
+                adm_psis = admcycles.admcycles.decstratum(stgraph_level, psi=psis)
+                adm_psis_taut = admcycles.admcycles.tautclass([adm_psis])
+                tautlist = [tautlist[0] * adm_psis_taut]
+                ptc = admcycles.admcycles.prodtautclass(stgraph_level, protaut=tautlist)
+                alpha.append(ptc)
+            # Finally, we save the vertices of this level (as vertices of stgraph)
+            vertices.append(LG.verticesonlevel(LG.internal_level_number(l)))
+        # now we pull back all the alphas to a prodtautclass on stgraph:
+        prod = self.stack_factor * admcycles.admcycles.prodtautclass(stgraph)
+        for l, ptc in enumerate(alpha):
+            prod = prod.factor_pullback(vertices[l], ptc)  # returns product (!)
+        return prod        
 
 #################################################################
 #################################################################
@@ -5470,6 +5682,96 @@ class ELGTautClass (SageObject):
         for c, AG in self.psi_list:
             deg_psi_list[AG.degree].append((c, AG))
         return [ELGTautClass(self._X, piece, reduce=False) for piece in deg_psi_list]
+    
+    def is_pure_psi(self):
+        """
+        Check if self is ZERO or a psi-product on the stratum.
+
+        Returns:
+            boolean: True if self has at most one summand and that is of the form
+                AdditiveGenerator(((), 0), psis).
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=Stratum((2,))
+            sage: X.ZERO.is_pure_psi()
+            True
+            sage: X.ONE.is_pure_psi()
+            True
+            sage: X.psi(1).is_pure_psi()
+            True
+            sage: X.xi.is_pure_psi()
+            False
+        """
+        if not self.psi_list:
+            return True
+        return len(self.psi_list) == 1 and self.psi_list[0][1].enh_profile == ((), 0)
+
+    def to_prodtautclass(self):
+        """
+        Transforms self into an admcycles prodtautclass on the stable graph of the smooth
+        graph of self._X.
+
+        Note that this is essentially the pushforward to M_g,n, i.e. we resolve residues
+        and multiply with the correct Strataclasses along the way.
+
+        Returns:
+            prodtautclass: admcycles prodtautclass corresponding to self pushed forward
+                to the stable graph with one vertex.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=Stratum((2,))
+            sage: X.ONE.to_prodtautclass()
+            Outer graph : [2] [[1]] []
+            Vertex 0 :
+            Graph :      [2] [[1]] []
+            Polynomial : (-7/24)*(kappa_1^1 )_0
+            <BLANKLINE>
+            <BLANKLINE>
+            Vertex 0 :
+            Graph :      [2] [[1]] []
+            Polynomial : 79/24*psi_1^1
+            <BLANKLINE>
+            <BLANKLINE>
+            Vertex 0 :
+            Graph :      [1, 1] [[6], [1, 7]] [(6, 7)]
+            Polynomial : (-19/24)*
+            <BLANKLINE>
+            <BLANKLINE>
+            Vertex 0 :
+            Graph :      [1] [[1, 6, 7]] [(6, 7)]
+            Polynomial : (-1/48)*
+            sage: (X.xi^X.dim()).evaluate() == (X.xi^X.dim()).to_prodtautclass().pushforward().evaluate()
+            True
+        """
+        G = self._X.smooth_LG
+        stgraph = G.LG.stgraph
+        total = 0
+        for c, AG in self.psi_list:
+            ptc = AG.to_prodtautclass()
+            # sort vertices by connected component:
+            vertex_map = {}
+            # note that every vertex of G has at least one leg (that is a marked point of _X):
+            for v, _ in enumerate(G.LG.genera):
+                mp_on_stratum = G.dmp[G.LG.legs[v][0]]
+                # find this marked point on AG:
+                leg_on_ag = AG._G.dmp_inv[mp_on_stratum]
+                LG = AG._G.LG
+                # we use the underlying graph:
+                UG_v = LG.UG_vertex(v)
+                for w, g, kind in LG.underlying_graph.connected_component_containing_vertex(UG_v):
+                    if kind != 'LG':
+                        continue
+                    vertex_map[w] = v
+            # map legs of AG._G to smooth_LG
+            # CAREFUL: This goes in the OTHER direction!
+            leg_map = {G.dmp_inv[mp] : ldeg for ldeg, mp in AG._G.dmp.items()}
+            pf = ptc.partial_pushforward(stgraph, vertex_map, leg_map)
+            total += c * pf
+        return total
 
 #################################################################
 #################################################################

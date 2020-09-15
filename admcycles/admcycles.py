@@ -594,7 +594,7 @@ class Gstgraph(object):
             break
 
       # make a list quotrep of representatives of self.G / spaces[v][1].G (quotient by Stab(vinv))
-      (quotrep,di)=rightcosetaction(self.G,spaces[v][1].G)
+      (quotrep,di)=leftcosetaction(self.G,spaces[v][1].G)
 
       for l in legreps:
         for g in spaces[v][1].G:
@@ -657,7 +657,7 @@ class Gstgraph(object):
     H=Gr.G
 
     # the orbit of vertex i is given by gH*i for g in L
-    (L,di)=rightcosetaction(G,H)
+    (L,di)=leftcosetaction(G,H)
     oldvertno = self.gamma.num_verts() - len(L)  # number of old vertices that will remain in end
 
     # first we rename every leg in Gr that is not a leg of i such that the new leg-names do not appear in self
@@ -1232,7 +1232,7 @@ def trivGgraph(gen,D):
     # h=e[0] generates the stabilizer of (one element of) the orbit corresponding to e
     H=G.subgroup([e[0]])
     # markings corresponding to entry e are labelled by cosets gH and G-action is given by left-action of G
-    (L,dic)=rightcosetaction(G,H)
+    (L,dic)=leftcosetaction(G,H)
     for g in G:
       for j in range(len(L)):
         legact[(g,j+1+n)] = dic[(g,j)]+1+n  #shift comes from fact that the n legs 1,2,...,n have already been assigned
@@ -1358,8 +1358,8 @@ def cyclicGstgraph(Gr,n,perm,cha,sigma=None):
 #  * a list L =[g_0, g_1, ...] of representatives g_i of the cosets g_i H of H in G
 #  * a dictionary d associating to tuples (g,n) of g in G and integers n the integer m, such that g*(g_n H) = g_m H
 #TODO: assumes first element of L is id_G
-def rightcosetaction(G,H):
-  C=G.cosets(H, side='right')
+def leftcosetaction(G,H):
+  C=G.cosets(H, side='left')
   L=[C[i][0] for i in range(len(C))]
   d={}
 
@@ -2889,7 +2889,7 @@ def Hintnumbers(g,dat,indices=None, redundancy=False):
   for i in effindices:
     intnumbers+=[(Hbar*(tautclass([ Graphtodecstratum(strata[i])]))).quotient_pushforward().evaluate()]
 
-  if redundancy==False:
+  if not redundancy:
     return intnumbers
 
   M=DR.FZ_matrix(g,dimens,markins)
@@ -3393,7 +3393,8 @@ class prodtautclass(object):
       return result
     #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
     else:
-      new = self.copy()
+      # new = self.copy()
+      new = deepcopy(self)
       for t in new.terms:
         t[0]=other*t[0]
       return new
@@ -4345,10 +4346,10 @@ class decHstratum(object):
 
       self.poly=newpoly
 
-    spacesused={a:False for a in self.spaces}
-    for (a,di) in self.vertdata:
-      spacesused[a]=True
-    unusedspaces=[a for a in spacesused if spacesused[a]==False]
+    spacesused = {a: False for a in self.spaces}
+    for a, _ in self.vertdata:
+      spacesused[a] = True
+    unusedspaces = [a for a in spacesused if not spacesused[a]]
 
     degree=1
     for a in unusedspaces:
@@ -5053,16 +5054,16 @@ def chern_char_to_class(t,char,g=None,n=None):
     Graph :      [1] [[4, 5, 1, 2]] [(4, 5)]
     Polynomial : 1/24*
   """
-  if g==None:
+  if g is None:
     g=globals()['g']
-  if n==None:
+  if n is None:
     n=globals()['n']
 
   if isinstance(char,tautclass):
     arg = [(-1)**(s-1)*factorial(s-1)*char.simplified(r=s) for s in range(1,t+1)]
   else:
     arg = [(-1)**(s-1)*factorial(s-1)*char(s) for s in range(1,t+1)]
-  exp = sum(multinomial(Partition(s).to_exp())/factorial(len(s))*prod(arg[k-1] for k in s) for s in Partitions(t).list())
+  exp = sum(multinomial(s.to_exp())/factorial(len(s))*prod(arg[k-1] for k in s) for s in Partitions(t))
   if t==0:
     return exp * fundclass(g, n)
   return exp.simplify(r=t)
@@ -5209,9 +5210,9 @@ def lambdaclass(d, g=None, n=None, pull=True):
     ....:     assert (lambdaclass(d, g, n)-lambdaclass(d, g, n, pull=False)).is_zero()
 
   """
-  if g==None:
+  if g is None:
     g=globals()['g']
-  if n==None:
+  if n is None:
     n=globals()['n']
 
   if d > g or d < 0:

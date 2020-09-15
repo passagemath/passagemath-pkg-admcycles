@@ -384,7 +384,8 @@ def generalized_hodge_chern_Kin(alpha,beta,a,g,n):
     atn = [ai for ai, tvi in zip(a, tvect) if tvi != 0]
     L = len(tvn)
     Scomp = list(set(range(1,n+1))-set(atn[-1][1]))
-    if all([atn[i][0] <= atn[i+1][0] for i in range(L-1)] + [atn[i][1] <= atn[i+1][1] for i in range(L-1)]):
+    if all(atn[i][0] <= atn[i+1][0] and atn[i][1] <= atn[i+1][1]
+           for i in range(L-1)):
       vertices = [atn[0][0]] + [atn[i][0] - atn[i-1][0] for i in range(1,L)] + [g - atn[-1][0]]
       labels = [atn[0][1] + [n+1] ] + [list(set(atn[i][1]) - set(atn[i-1][1])) + [n+2*i,n+2*i+1] for i in range(1,L)] + [Scomp + [n+2*L] ]
       involution = [(n+2*i+1,n+2*i+2) for i in range(L)]
@@ -407,7 +408,8 @@ def generalized_hodge_chern_Sin(alpha,beta,p,a,g,n):
     atn = [ai for ai, tvi in zip(a, tvect) if tvi != 0]
     L = len(tvn)
     Scomp = list(set(range(1,n+1))-set(atn[-1][1]))
-    if all([atn[i][0] <= atn[i+1][0] for i in range(L-1)] + [atn[i][1] <= atn[i+1][1] for i in range(L-1)]) and p in Scomp:
+    if all(atn[i][0] <= atn[i+1][0] and atn[i][1] <= atn[i+1][1]
+           for i in range(L-1)) and p in Scomp:
       vertices = [atn[0][0]] + [atn[i][0] - atn[i-1][0] for i in range(1,L)] + [g - atn[-1][0]]
       labels = [atn[0][1] + [n+1] ] + [list(set(atn[i][1]) - set(atn[i-1][1])) + [n+2*i,n+2*i+1] for i in range(1,L)] + [Scomp + [n+2*L] ]
       involution = [(n+2*i+1,n+2*i+2) for i in range(L)]

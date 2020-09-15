@@ -227,7 +227,7 @@ def DR11_sum(g,deg=None,**kwds):
     
 # decorate the graphs of DR11_graphs(g) with a choice of half-edge at each non-root vertex
 def DR11_decgraphs(g,maxdeg=None):
-    if maxdeg==None:
+    if maxdeg is None:
         maxdeg=3*g-3+2
     graphs = DR11_graphs(g,maxdeg)
     result = []
