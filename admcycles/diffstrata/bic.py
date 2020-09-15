@@ -1,6 +1,7 @@
 from __future__ import print_function
 
 import itertools
+from math import ceil
 
 from sympy.utilities.iterables import partitions, permutations, multiset_partitions
 
@@ -200,6 +201,8 @@ def bic_alt_noiso(sig):
         pole_ind = [0,1] if p > 0 else [0]
     else:
         raise ValueError("Not implemented for k>2")
+
+    only_even = sig.k == 2 and sig.difftype == "gs"
     
     found = []
 
@@ -300,7 +303,7 @@ def bic_alt_noiso(sig):
                                                             # before we check for connectednes
                                                             # We start on bottom level, because there each half-edge
                                                             # comes with a mandatory pole:
-                                                            for half_edges_bot, orders_he in _place_legs_on_bot(spaces_bot, num_of_edges, n+num_of_edges, sig.k):
+                                                            for half_edges_bot, orders_he in _place_legs_on_bot(spaces_bot, num_of_edges, n+num_of_edges, sig.k, only_even):
                                                                 # note for the numbering of half-edges:
                                                                 # * the HE on bot are numbered n+num_of_edges+1,...,n+2*num_of_edges
                                                                 # * the HE on top are numbered the same for now, i.e. edges are (l,l) ,
@@ -344,8 +347,15 @@ def bic_alt_noiso(sig):
                                                                         else:
                                                                             raise ValueError("Not implemented for k>2")
                                                                         if LG.checkadmissible(quiet=True):
-                                                                            if LG.is_legal(quiet=True):
-                                                                                found.append(LG)
+                                                                            if sig.k == 1:
+                                                                                if LG.is_legal(quiet=True):
+                                                                                    found.append(LG)
+                                                                            elif sig.k == 2:
+                                                                                if (sig.difftype == "gs" and LG.is_legal_global_square(quiet=True)) \
+                                                                                        or (sig.difftype == "p" and LG.is_legal_primitive(quiet=True)):
+                                                                                    found.append(LG)
+                                                                            else:
+                                                                                raise ValueError("Not implemented for k>2")
                                                                         else:
                                                                             # this should not happen!
                                                                             print("Not admissible(!): ", LG)
@@ -372,7 +382,7 @@ def _merge_dicts(x,y):
     z.update(y)
     return z
 
-def _place_legs_on_bot(space,num_of_points,start,k):
+def _place_legs_on_bot(space,num_of_points,start,k,only_even):
     ## iterator distributing n legs with pole orders on (bottom) components according to space (each pole order is at least -(k+1))
     ## here space is a list of k(2g-2)-stuff we already placed on each bottom component
     ## return a pair (pointlist,orderdict) where
@@ -396,7 +406,10 @@ def _place_legs_on_bot(space,num_of_points,start,k):
             # there is a sign issue here: partitions are of positive integers, our pole orders are negative
             # each leg has pole order at least k+1, so we only list these partitions
             # moreover, we may place at most n-remaining_comp points on this component
-            possibilities = sage_part(-current,min_part=k+1,max_length=n-remaining_comp).list()
+            if only_even:
+                possibilities = [[c*2 for c in pos] for pos in sage_part(-current/2,min_part=ceil((k+1)/2.),max_length=n-remaining_comp)]
+            else:
+                possibilities = sage_part(-current,min_part=k+1,max_length=n-remaining_comp).list()
             if possibilities: # check if non-empty
                 for possibility in possibilities:
                     distr.append(possibility)
@@ -604,13 +617,13 @@ def test_bic_algs_quadratic(sig_list=None):
     EXAMPLES::
 
         sage: from admcycles.diffstrata import *
-        sage: test_bic_algs_quadratic([(-1,-1,2),(-3,3),(-3,0,3)])
-        (-1, -1, 2): ([], [])
-        (-3, 3): ([], [])
-        (-3, 0, 3): ([], [])
+        sage: test_bic_algs_quadratic([((-1,-1,2), "p"), ((-3,3), "p"), ((-3,0,3), "p")])
+        ((-1, -1, 2), 'p'): ([], [])
+        ((-3, 3), 'p'): ([], [])
+        ((-3, 0, 3), 'p'): ([], [])
     """
     if sig_list == None:
-        sig_list = [(-1,-1,2),(-3,3),(-3,0,3),(-1,-1,6)]
+        sig_list = [((-1,-1,2), "p"), ((-3,3), "p"), ((-3,0,3), "p"), ((-1,-1,6), "p")]
     for sig in sig_list:
-        Q = admcycles.diffstrata.generalisedquadraticstratum.QuadraticStratum(sig)
+        Q = admcycles.diffstrata.generalisedquadraticstratum.QuadraticStratum(*sig)
         print("%r: %r" % (sig, comp_list(Q.bics, Q.bics_from_abelian)))

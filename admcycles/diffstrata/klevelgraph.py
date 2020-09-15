@@ -14,7 +14,7 @@ from sage.graphs.graph import Graph # pylint: disable=import-error
 
 from admcycles.admcycles import GraphIsom
 from admcycles.stable_graph import StableGraph as stgraph
-from admcycles.diffstrata.sig import Signature
+from admcycles.diffstrata.sig import kSignature
 
 class KLevelGraph(SageObject):
     r"""
@@ -101,7 +101,7 @@ class KLevelGraph(SageObject):
         self.levels = levels
         # the signature consists of the marked points that are not half-edges
         sig_list = tuple(poleorders[l] for l in self.list_markings())
-        self.sig = Signature(sig_list, k)
+        self.sig = kSignature(sig_list, k)
         # associated stgraph...
         self._stgraph = None
         self._init_more() # initiate some things and make sure all is in order

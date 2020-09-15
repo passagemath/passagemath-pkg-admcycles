@@ -420,8 +420,42 @@ class EmbeddedQuadraticLevelGraph(SageObject):
         Yields:
             EmbeddedLevelGraph: All possible covers
         """
+        from admcycles.diffstrata.levelgraph import LevelGraph
 
-        for (LG, dicl) in self.QLG.canonical_covers():
+        possible_covers_components = []
+        for i in range(self.Q._h0):
+            # extract the subgraph corresponding to the connected component i
+            vertex_in_component = self.QLG.vertex(self.dmp_inv[(i,0)])
+            sage_vertex_in_component = self.QLG.UG_vertex(vertex_in_component)
+            sage_subgraph = self.QLG.underlying_graph.subgraph(self.QLG.underlying_graph.connected_component_containing_vertex(sage_vertex_in_component, sort=False))
+            subgraph = self.QLG.levelGraph_from_subgraph(sage_subgraph)
+            
+            # calculate all possible covers of each component
+            if self.Q._sig_list[i].difftype == "p":
+                possible_covers_components.append(subgraph.canonical_covers_primitive())
+            elif self.Q._sig_list[i].difftype == "gs":
+                possible_covers_components.append([subgraph.canonical_cover_global_square()])
+            else:
+                assert False
+
+        # take all possible combinations of covers
+        for data in itertools.product(*possible_covers_components):
+            newgenera = []
+            newlegs = []
+            newedges = []
+            newpoleorders = {}
+            newlevels = []
+            dicl = {}
+            max_leg = 0 # the currently maximal leg number
+            for (_LG, _dicl) in data:
+                newgenera += _LG.genera
+                newlegs += [[l + max_leg for l in legs] for legs in _LG.legs]
+                newedges += [(e1+max_leg, e2+max_leg) for (e1, e2) in _LG.edges]
+                newpoleorders.update({l + max_leg: _LG.poleorders[l] for legs in _LG.legs for l in legs})
+                newlevels += _LG.levels
+                dicl.update({l: [ll+max_leg for ll in lls] for (l, lls) in _dicl.items()})
+                max_leg += max(l for legs in _LG.legs for l in legs)
+            LG = LevelGraph(newgenera, newlegs, newedges, newpoleorders, newlevels)
             dmp = {}
             for l, dmpscov in self.Q.dmp_cover.items():
                 assert len(dmpscov) == len(dicl[self.dmp_inv[l]])

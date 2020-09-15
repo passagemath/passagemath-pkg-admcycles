@@ -22,7 +22,7 @@ def smooth_QLG(sig):
     The smooth (i.e. one vertex) QuadraticLevelGraph in the stratum (sig).
     
     Args:
-        sig (Signature): signature of the stratum.
+        sig (QuadraticSignature): signature of the stratum.
     
     Returns:
         QuadraticLevelGraph: The smooth graph in the stratum.
@@ -183,16 +183,28 @@ class QuadraticLevelGraph(KLevelGraph):
     #################################################################
 
     @cached_method
-    def is_legal(self,quiet=False,excluded_poles=None):
+    def is_legal_primitive(self,quiet=False,excluded_poles=None):
         """
-        Check if self has illegal vertices or edges.
+        Check if self has illegal vertices or edges, assuming that self is a primitive quadratic differential.
 
         excluded_poles may be a tuple (hashing!) of poles to be excluded for r-GRC.
 
         Return boolean
         """
         # Note that if there aren't any covers, we must return false.
-        return any(cov.is_legal(quiet=True) for (cov, _) in self.canonical_covers())
+        return any(cov.is_legal(quiet=True) for (cov, _) in self.canonical_covers_primitive())
+
+    @cached_method
+    def is_legal_global_square(self,quiet=False,excluded_poles=None):
+        """
+        Check if self has illegal vertices or edges, assuming that self is a global square of a abelian differential.
+
+        excluded_poles may be a tuple (hashing!) of poles to be excluded for r-GRC.
+
+        Return boolean
+        """
+        # Note that if there aren't any covers, we must return false.
+        return self.canonical_cover_global_square()[0].is_legal(quiet=True)
 
     #################################################################
     #### Squishing ---- i.e. contracting horizontal edges / levels
@@ -282,10 +294,9 @@ class QuadraticLevelGraph(KLevelGraph):
     #### Abelian covering
     #################################################################
 
-    def canonical_covers(self):
+    def canonical_covers_primitive(self):
         """
-        Compute all possible normalised canonical covers of self.
-        Note that we only generate covers that are (in each connected component of the stratum) not the global square of an abelian differential.
+        Compute all possible normalised canonical covers of self, assuming that self is a primitive quadratic differential (i.e. only connected covers are considered).
 
         Yields:
             (LevelGraph, dict): Yields level graphs of all possible (abelian) covers together with a dictionary that gives the multi-valued map from self.legs to the legs of the cover (values are lists of legth 1 or 2).
@@ -294,11 +305,11 @@ class QuadraticLevelGraph(KLevelGraph):
 
             sage: from admcycles.diffstrata.quadraticlevelgraph import *
             sage: G = QuadraticLevelGraph.fromPOlist([1,1], [[1],[2,3,4]], [(1,2)], [0,-4,1,3],[0,-1])
-            sage: [LG for (LG, _) in G.canonical_covers()]
+            sage: [LG for (LG, _) in G.canonical_covers_primitive()]
             [LevelGraph([1, 1, 2],[[1], [2], [3, 4, 5, 6]],[(1, 3), (2, 4)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 4},[0, 0, -1],True)]
 
             sage: G = QuadraticLevelGraph.fromPOlist([1,1,0], [[1], [2,3], [4,5,6,7]], [(1,2), (3,4)], [0,-4,4,-4,4,-3,-1], [0,-1,-2])
-            sage: [LG for (LG, _) in G.canonical_covers()]
+            sage: [LG for (LG, _) in G.canonical_covers_primitive()]
             [LevelGraph([1, 1, 1, 1, 0],[[1], [2], [3, 5], [4, 6], [7, 8, 9, 10, 11, 12]],[(1, 3), (2, 4), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -1, -2],True),
             LevelGraph([1, 1, 1, 1, 0],[[1], [2], [3, 5], [4, 6], [7, 8, 9, 10, 11, 12]],[(1, 4), (2, 3), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -1, -2],True)]
         """
@@ -420,6 +431,9 @@ class QuadraticLevelGraph(KLevelGraph):
                     # be disconnected, but the preimage of each connected
                     # component must be connected again.
                     # TODO: This check is very inefficient at the moment.
+                    # Maybe we should should assume that self is connected
+                    # in the beginning? Then we would only need to check for
+                    # "global" connectednes here.
                     connected = True
                     for (v1, v2) in newverts:
                         if v1 == v2:
@@ -429,3 +443,35 @@ class QuadraticLevelGraph(KLevelGraph):
                             break
                     if connected:
                         yield (LG, dicl)
+
+    def canonical_cover_global_square(self):
+        """
+        Compute the (unique) canonical cover assuming that self is a global square of an abelian differential.
+
+        Returns:
+            (LevelGraph, dict): Level graphs of the (abelian) covers together with a dictionary that gives the multi-valued map from self.legs to the legs of the cover (values are lists of legth 2).
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata.quadraticlevelgraph import *
+            sage: G = QuadraticLevelGraph.fromPOlist([1,1], [[1],[2,3,4]], [(1,2)], [0,-4,2,2],[0,-1])
+            sage: G.canonical_cover_global_square()
+            (LevelGraph([1, 1, 1, 1],[[1], [2, 3, 4], [5], [6, 7, 8]],[(1, 2), (5, 6)],{1: 0, 2: -2, 3: 1, 4: 1, 5: 0, 6: -2, 7: 1, 8: 1},[0, -1, 0, -1],True), {1: (1, 5), 2: (2, 6), 3: (3, 7), 4: (4, 8)})
+        """
+        # We only import LevelGraph here locally to avoid import loops
+        from admcycles.diffstrata.levelgraph import LevelGraph
+
+        if any(p % 2 != 0 for p in self.poleorders.values()):
+            raise ValueError("Quadratic differentials with odd-order poles can't be global squares of abelian differentials.")
+
+        max_leg = max(l for legs in self.legs for l in legs)
+        newgenera = self.genera + self.genera
+        newlegs = self.legs + [[l+max_leg for l in legs] for legs in self.legs]
+        newedges = self.edges + [(e1+max_leg, e2+max_leg) for (e1,e2) in self.edges]
+        newpoleorders = {l: p/2 for (l,p) in self.poleorders.items()}
+        for legs in self.legs:
+            for l in legs:
+                newpoleorders[l+max_leg] = self.poleorders[l] / 2
+        newlevels = self.levels + self.levels
+        dicl = {l: (l, l+max_leg) for legs in self.legs for l in legs}
+        return (LevelGraph(newgenera, newlegs, newedges, newpoleorders, newlevels), dicl)
