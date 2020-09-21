@@ -5718,16 +5718,41 @@ def prestablepsi_basic(d):
   return result
 
 
-def chow_rank(n,r,prestable=True):
+def chow_rank(n,r,prestable=True, genind=False):
   N = len(tautgens(0,n,r,prestable=prestable,normal_form=True))
   rels = [vector(QQ,N)]+[t.toTautvect(0,n,r,normal_form=True) for t in WDVV_relations(0,n,r,prestable,True)+prestablepsi_relations(0,n,r,prestable,True)]
-  return N - span(rels).rank()
+  rV = span(rels)
+  gi = list(set(range(N)) - set(rV.basis_matrix().pivots()) )
+  if genind:
+    return (len(gi), gi)
+  else:
+    return len(gi)
 
 @cached_function
 def chow_pullback_rank(g,n,r,m,normal_form=False):
   addmarks = list(range(n+1, n+m+1))
   pb = [t.forgetful_pullback(addmarks).restrict_to_stable_locus().toTautbasis(g,n+m,r) for t in tautgens(g,n,r,prestable=True,normal_form=normal_form)]
   return span(pb).rank()
+
+@cached_function
+def chow_pullback_rank2(n,r,m):
+  allgens = tautgens(g,n,r,prestable=True,normal_form=True)
+  _, gi = chow_rank(n,r,genind=True)
+  gens = [allgens[i] for i in gi]
+  addmarks = list(range(n+1, n+m+1))
+  pb = [t.forgetful_pullback(addmarks).restrict_to_stable_locus() for t in gens]
+  
+  codim = n+m-3-r
+  pairings=[]
+  for V in IntegerVectors(codim,2+n):
+    for kV in Partitions(V[0]):
+      for psimV in Partitions(V[1],max_length=m):
+        kprod = prod(kappaclass(i+1,0,n+m)**a for i,a in enumerate(kV.to_exp()))
+        psiprod = prod(psiclass(i+1,0,n+m)**a for i,a in enumerate(V[2:]))
+        psiprod2 = prod(psiclass(i+1+n,0,n+m)**a for i,a in enumerate(psimV))
+        pro = kprod*psiprod*psiprod2 
+        pairings.append([(a*pro).evaluate() for a in pb])
+  return matrix(QQ,pairings).rank()
 
 ############
 #
