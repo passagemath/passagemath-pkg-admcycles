@@ -1437,7 +1437,8 @@ class tautclass(object):
       Graph :       [1, 0] [[1, 4], [2, 3, 5]] [(4, 5)]
       Polynomial : (-1)*
     """
-    result = sum([tautclass([])]+[c.forgetful_pullback(legs,rename, prestable=self.prestable) for c in self.terms])
+    # result = sum([tautclass([])]+[c.forgetful_pullback(legs,rename, prestable=self.prestable) for c in self.terms])
+    result = tautclass( [ct for c in self.terms for ct in c.forgetful_pullback(legs,rename, prestable=self.prestable).terms] )
     result.prestable = self.prestable
     return result
 
