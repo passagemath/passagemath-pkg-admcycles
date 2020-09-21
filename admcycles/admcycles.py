@@ -404,6 +404,13 @@ def common_degenerations(G1,G2,modiso=False,rename=False):
     G2 = temp
     switched = True
 
+  if G1.num_edges() == 0 and modiso:
+    # G1 is trivial graph, we want to avoid having to compute entire degeneration tree here
+    if switched:
+      return [(G2,{v:v for v in range(G2.num_verts())},{l:l for l in G2.leglist()},{v: 0 for v in range(G2.num_verts())},{l:l for l in mkings})]
+    else:
+      return [(G2,{v: 0 for v in range(G2.num_verts())},{l:l for l in mkings},{v:v for v in range(G2.num_verts())},{l:l for l in G2.leglist()})]
+  
   if rename:
     markdic={mkings[i]:i+1 for i in range(n)}
     renamedicl1={l:l+n+1 for l in G1.leglist()}
