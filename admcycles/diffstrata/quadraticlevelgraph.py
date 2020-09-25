@@ -299,7 +299,7 @@ class QuadraticLevelGraph(KLevelGraph):
         Compute all possible normalised canonical covers of self, assuming that self is a primitive quadratic differential (i.e. only connected covers are considered).
 
         Yields:
-            (LevelGraph, dict): Yields level graphs of all possible (abelian) covers together with a dictionary that gives the multi-valued map from self.legs to the legs of the cover (values are lists of legth 1 or 2).
+            (LevelGraph, dict): Yields level graphs of all possible (abelian) covers together with a dictionary legs of cover -> legs of self.
 
         EXAMPLES ::
 
@@ -363,7 +363,7 @@ class QuadraticLevelGraph(KLevelGraph):
             i = 1 # Label of the next new leg
             newedges = [] # This will be a list of tuples of tuples: For every edge, we add a tuple t1. Each entry t2 of t1 consist of one or two edges and corresponds to one possibility to choose the preimages of the edge in question.
             newpoleorders = {}
-            dicl = defaultdict(list)
+            dicl = {}
             for e in self.edges:
                 legs_in_edges += [e[0], e[1]]
                 v0 = self.vertex(e[0])
@@ -386,10 +386,10 @@ class QuadraticLevelGraph(KLevelGraph):
                     newpoleorders[i+1] = self.poleorders[e[0]] / 2
                     newpoleorders[i+2] = self.poleorders[e[1]] / 2
                     newpoleorders[i+3] = self.poleorders[e[1]] / 2
-                    dicl[e[0]].append(i)
-                    dicl[e[0]].append(i+1)
-                    dicl[e[1]].append(i+2)
-                    dicl[e[1]].append(i+3)
+                    dicl[i] = e[0]
+                    dicl[i+1] = e[0]
+                    dicl[i+2] = e[1]
+                    dicl[i+3] = e[1]
                     i += 4
                 else: # Edge is a fixpoint
                     newedges.append((((i, i+1),),))
@@ -397,8 +397,8 @@ class QuadraticLevelGraph(KLevelGraph):
                     newlegs[newverts[v1][0]].append(i+1)
                     newpoleorders[i] = self.poleorders[e[0]] + 1
                     newpoleorders[i+1] = self.poleorders[e[1]] + 1
-                    dicl[e[0]].append(i)
-                    dicl[e[1]].append(i+1)
+                    dicl[i] = e[0]
+                    dicl[i+1] = e[1]
                     i += 2
             for l in [l for ls in self.legs for l in ls]:
                 if l in legs_in_edges:
@@ -409,13 +409,13 @@ class QuadraticLevelGraph(KLevelGraph):
                     newlegs[newverts[v][1]].append(i+1)
                     newpoleorders[i] = self.poleorders[l] / 2
                     newpoleorders[i+1] = self.poleorders[l] / 2
-                    dicl[l].append(i)
-                    dicl[l].append(i+1)
+                    dicl[i] = l
+                    dicl[i+1] = l
                     i += 2
                 else: # Leg is a fixpoint
                     newlegs[newverts[v][0]].append(i)
                     newpoleorders[i] = self.poleorders[l] + 1
-                    dicl[l].append(i)
+                    dicl[i] = l
                     i += 1
 
             newgenera = []
@@ -449,14 +449,14 @@ class QuadraticLevelGraph(KLevelGraph):
         Compute the (unique) canonical cover assuming that self is a global square of an abelian differential.
 
         Returns:
-            (LevelGraph, dict): Level graphs of the (abelian) covers together with a dictionary that gives the multi-valued map from self.legs to the legs of the cover (values are lists of legth 2).
+            (LevelGraph, dict): Level graphs of the (abelian) covers together with a dictionary legs of cover -> legs of self.
 
         EXAMPLES ::
 
             sage: from admcycles.diffstrata.quadraticlevelgraph import *
             sage: G = QuadraticLevelGraph.fromPOlist([1,1], [[1],[2,3,4]], [(1,2)], [0,-4,2,2],[0,-1])
             sage: G.canonical_cover_global_square()
-            (LevelGraph([1, 1, 1, 1],[[1], [2, 3, 4], [5], [6, 7, 8]],[(1, 2), (5, 6)],{1: 0, 2: -2, 3: 1, 4: 1, 5: 0, 6: -2, 7: 1, 8: 1},[0, -1, 0, -1],True), {1: (1, 5), 2: (2, 6), 3: (3, 7), 4: (4, 8)})
+            (LevelGraph([1, 1, 1, 1],[[1], [2, 3, 4], [5], [6, 7, 8]],[(1, 2), (5, 6)],{1: 0, 2: -2, 3: 1, 4: 1, 5: 0, 6: -2, 7: 1, 8: 1},[0, -1, 0, -1],True), {1: 1, 2: 2, 3: 3, 4: 4, 5: 1, 6: 2, 7: 3, 8: 4})
         """
         # We only import LevelGraph here locally to avoid import loops
         from admcycles.diffstrata.levelgraph import LevelGraph
@@ -473,5 +473,6 @@ class QuadraticLevelGraph(KLevelGraph):
             for l in legs:
                 newpoleorders[l+max_leg] = self.poleorders[l] / 2
         newlevels = self.levels + self.levels
-        dicl = {l: (l, l+max_leg) for legs in self.legs for l in legs}
+        dicl = {l : l for legs in self.legs for l in legs}
+        dicl.update({l+max_leg : l for legs in self.legs for l in legs})
         return (LevelGraph(newgenera, newlegs, newedges, newpoleorders, newlevels), dicl)

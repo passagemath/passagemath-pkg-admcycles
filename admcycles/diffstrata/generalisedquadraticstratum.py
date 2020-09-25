@@ -45,7 +45,7 @@ class GeneralisedQuadraticStratum(SageObject):
 
     def _init_abelian_sig(self):
         self._abelian_sig_list = []
-        self._abelian_res_cond_cover = [] # residue conditions coming from the covering construction (that is residues of preimages add up to zero)
+        self._abelian_res_cond_cover = [] # residue conditions coming from the covering construction (that is: residues of all preimages of a point add up to zero)
         self._abelian_res_cond_extra = [] # residue conditions coming from self.res_cond
         self.invol_dict = {} # the involution on the marked points of the abelian cover
         self.dmp_cover = {} # multi-valued map from the markings of self to those of the cover (values are tuples of tuples)
@@ -100,6 +100,19 @@ class GeneralisedQuadraticStratum(SageObject):
 
         self._abelian_res_cond_extra = [[self.dmp_cover[(i,j)][l] for (i,j,l) in r] for r in self._res_cond]
 
+    def res_cond_tup_from_ab_leg(self, l):
+        """
+        For a leg (i,j), where (i, j) refers to a the abelian signature of self,
+        return a tuple (i, j, l) as expected by self.__ini__.
+        """
+        quad_l = self.dmp_cover_inv[l]
+        if self.dmp_cover[quad_l][0] == l:
+            return (quad_l[0], quad_l[1], 0)
+        elif self.dmp_cover[quad_l][1] == l:
+            return (quad_l[0], quad_l[1], 1)
+        else:
+            raise RuntimeError("Data is inconsistend.")
+
     def quotient(self, enh_profile):
         """
         Returns the EmbeddedQuatraticLevelGraph of the abelian differential given by enh_profile.
@@ -117,7 +130,7 @@ class GeneralisedQuadraticStratum(SageObject):
             dmp = {}
             for d, l in G.dmp.items():
                 dmp[dicl[d]] = self.dmp_cover_inv[l]
-            return EmbeddedQuadraticLevelGraph(self, QLG, dmp, G.dlevels)
+            return EmbeddedQuadraticLevelGraph(self, QLG, dmp, G.dlevels, ELG, dicl)
 
         # TODO: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
         ELG = self.X.lookup_graph(*enh_profile)
@@ -290,9 +303,9 @@ class GeneralisedQuadraticStratum(SageObject):
                 any(-1 in g[3].values() for g in prod_graph)
             ):
                 # NOTE: This actually builds the EmbeddedLevelGraphs!
-                pg = unite_embedded_quadratic_graphs(prod_graph)
-                if pg.is_legal():  # check r-GRC
-                    self._bics.append(pg)
+                for pg in unite_embedded_quadratic_graphs(prod_graph):
+                    if pg.is_legal():  # check r-GRC
+                        self._bics.append(pg)
         # isomorphism classes:  (possibly figure out how to check earlier?)
         self._bics = admcycles.diffstrata.bic.isom_rep(self._bics)
         return self._bics

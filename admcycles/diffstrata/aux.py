@@ -17,16 +17,18 @@ import admcycles.diffstrata.embeddedquadraticlevelgraph
 #################################################################
 
 def unite_embedded_graphs(gen_LGs):
-    return unite_embedded_k_graphs(gen_LGs,
-            admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph,
-            admcycles.diffstrata.levelgraph.LevelGraph)
+    return admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(
+            *unite_embedded_k_graphs(
+                gen_LGs,
+                admcycles.diffstrata.levelgraph.LevelGraph))
 
 def unite_embedded_quadratic_graphs(gen_QLGs):
-    return unite_embedded_k_graphs(gen_QLGs,
-            admcycles.diffstrata.embeddedquadraticlevelgraph.EmbeddedQuadraticLevelGraph,
-            admcycles.diffstrata.quadraticlevelgraph.QuadraticLevelGraph)
+    return admcycles.diffstrata.embeddedquadraticlevelgraph.EmbeddedQuadraticLevelGraph.canonical_covers(
+            *unite_embedded_k_graphs(
+                gen_QLGs,
+                admcycles.diffstrata.quadraticlevelgraph.QuadraticLevelGraph))
 
-def unite_embedded_k_graphs(gen_LGs, clsELG, clsLG):
+def unite_embedded_k_graphs(gen_LGs, clsLG):
     """
     Create a (disconnected) EmbeddedLevelGraph from a tuple of tuples that generate EmbeddedLevelGraphs.
 
@@ -100,7 +102,7 @@ def unite_embedded_k_graphs(gen_LGs, clsELG, clsLG):
     newLG = clsLG(
         newgenera, newlegs, newedges, newpoleorders, newlevels
     )
-    return clsELG(X, newLG, newdmp, newdlevels)
+    return (X, newLG, newdmp, newdlevels)
 
 def sort_with_dict(l):
     """
