@@ -13,6 +13,8 @@ from sage.rings.rational_field import QQ # pylint: disable=import-error
 from sage.arith.functions import lcm # pylint: disable=import-error
 
 from admcycles.diffstrata.embeddedlevelgraph import EmbeddedLevelGraph
+from admcycles.diffstrata.sig import QuadraticSignature
+import admcycles
 
 class EmbeddedQuadraticLevelGraph(SageObject):
     """
@@ -57,9 +59,11 @@ class EmbeddedQuadraticLevelGraph(SageObject):
         self.dcover = dcover
         self.codim = self.QLG.codim()
         self.number_of_levels = len(set(self.dlevels.keys()))
+        # TODO: Do we really need dcover_inv, or is involution sufficient?
         self.dcover_inv = defaultdict(list)
         for (l, ll) in dcover.items():
             self.dcover_inv[ll].append(l)
+        self._involution = None
 
     def __repr__(self):
         return "EmbeddedQuadraticLevelGraph(Q=%r,QLG=%r,dmp=%r,dlevels=%r,cover=%r,dcover=%r)" % (self.Q, self.QLG, self.dmp, self.dlevels, self.cover, self.dcover)
@@ -122,6 +126,13 @@ class EmbeddedQuadraticLevelGraph(SageObject):
         if not isinstance(other, EmbeddedQuadraticLevelGraph):
             return False
         return self.QLG == other.QLG and self.dmp == other.dmp and self.dlevels == other.dlevels
+
+    def is_empty(self):
+        """
+        Check if self is empty.
+        """
+        return any(self.level(l).is_empty() \
+                for l in range(self.number_of_levels))
                 
     def is_legal(self):
         """
@@ -130,7 +141,7 @@ class EmbeddedQuadraticLevelGraph(SageObject):
         Returns:
             bool: result of R-GRC.
         """
-        return self.cover.is_legal()
+        return self.cover.is_legal() and not self.is_empty()
 
     def is_isomorphic(self,other):
         """
@@ -168,6 +179,76 @@ class EmbeddedQuadraticLevelGraph(SageObject):
         if not self._automorphisms:
             self._automorphisms = list(self.isomorphisms(self))
         return self._automorphisms
+
+    def level(self, l):
+        """
+        The generalised quadratic stratum on level l.
+
+        Note that this is cached, i.e. on first call, it is stored in the dictionary
+        _level.
+        
+        Args:
+            l (int): relative level number (0,...,codim)
+        
+        Returns:
+            GeneralisedQuadraticStratum: the stratum of level l
+        """
+        level_cover = self.cover.level(l)
+
+        legs_in_level = [l for legs in self.cover.LG.legs for l in legs \
+                if l in level_cover.leg_dict]
+        level_invol = {}
+        for l in legs_in_level:
+            level_invol[level_cover.leg_dict[l]] = \
+                    level_cover.leg_dict[self.involution[l]]
+
+        to_process = list(range(level_cover._h0))
+        sig_list = []
+        while to_process:
+            comp = to_process[0]
+            if level_invol[(comp, 0)][0] == comp:
+                # This component has only one preimage
+                sig = []
+                seen_legs = []
+                for i in range(len(level_cover._sig_list[comp].sig)):
+                    if (comp, i) in seen_legs:
+                        continue
+                    if level_invol[(comp, i)] == (comp, i):
+                        # We have a fixpoint
+                        sig.append(level_cover._sig_list[comp].sig[i] - 1)
+                        seen_legs.append((comp, i))
+                    else:
+                        # This isn't a fixpoint
+                        sig.append(level_cover._sig_list[comp].sig[i] * 2)
+                        seen_legs.append((comp, i))
+                        seen_legs.append(level_invol[(comp, i)])
+                sig_list.append(QuadraticSignature(sig, "p"))
+                to_process.remove(comp)
+            else:
+                # This component has two preimages
+                sig = [s * 2 for s in level_cover._sig_list[comp].sig]
+                sig_list.append(QuadraticSignature(sig, "gs"))
+                to_process.remove(comp)
+                to_process.remove(level_invol[(comp, 0)][0])
+                    
+        #TODO residue conditions!!!
+        return admcycles.diffstrata.GeneralisedQuadraticStratum(sig_list)
+
+    @property
+    def involution(self):
+        """
+        Returns the involution on the cover as a dictionary legs of cover ->
+        legs of cover.
+        """
+        if self._involution is None:
+            self._involution = {}
+            for legs in self.dcover_inv.values():
+                if len(legs) == 1:
+                    self._involution[legs[0]] = legs[0]
+                else:
+                    self._involution[legs[0]] = legs[1]
+                    self._involution[legs[1]] = legs[0]
+        return self._involution
 
     def isomorphisms(self,other):
         """

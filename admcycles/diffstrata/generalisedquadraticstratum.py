@@ -4,7 +4,7 @@ import itertools
 
 from sage.structure.sage_object import SageObject # pylint: disable=import-error
 
-from admcycles.diffstrata.generalisedstratum import GeneralisedStratum, Stratum
+from admcycles.diffstrata.generalisedstratum import GeneralisedStratum
 from admcycles.diffstrata.embeddedlevelgraph import EmbeddedLevelGraph
 from admcycles.diffstrata.embeddedquadraticlevelgraph import EmbeddedQuadraticLevelGraph
 from admcycles.diffstrata.sig import Signature, QuadraticSignature
@@ -241,7 +241,10 @@ class GeneralisedQuadraticStratum(SageObject):
         return [ep for ep in graph_list if self.has_involution(ep)]
 
     def gen_bic_from_abelian(self):
-        self._bics_from_abelian = isom_rep(self.quotient(ELG) for ELG in self.find_quadratic())
+        self._bics_from_abelian = []
+        for b in isom_rep(self.quotient(ELG) for ELG in self.find_quadratic()):
+            if b.is_legal():
+                self._bics_from_abelian.append(b)
 
     def gen_bic(self):
         """
@@ -313,10 +316,20 @@ class GeneralisedQuadraticStratum(SageObject):
     def is_empty(self):
         """
         Check if this stratum is empty.
-        Currently only checks if the corresponding abelian stratum is empty.
-        TODO: Are more checks needed?
+        TODO: Are there any empty quadratic strata with infinity area (i.e.
+        with poles of order >= 2)?
         """
-        return self.X.is_empty()
+        if self.X.is_empty():
+            return True
+        for sig in self._sig_list:
+            if sig.difftype == "gs":
+                continue
+            sig_without_zeros = [s for s in sig.sig if s != 0]
+            sig_without_zeros.sort()
+            if sig_without_zeros in [[], [-1, 1], [4], [1, 3]]:
+                # These strata are empty by Masur-Smillie.
+                return True
+        return False
 
     @property
     def bics(self):

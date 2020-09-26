@@ -157,5 +157,8 @@ class QuadraticSignature(kSignature):
             raise ValueError("Quadratic differentials with odd-order points can't be global squares.")
         self.difftype = difftype
 
+    def __repr__(self):
+        return "QuadraticSignature(%r, %r)" % (self.sig,self.difftype)
+
     def __hash__(self):
         return hash((self.sig, self.k, self.difftype))

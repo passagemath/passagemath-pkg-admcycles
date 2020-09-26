@@ -326,12 +326,13 @@ class QuadraticLevelGraph(KLevelGraph):
                     # of the cover would sum up to -4.
                     # For the other two conditions, note that
                     # there aren't fixpoint free involutions on tori and
-                    # involutions on curves with even genus always
-                    # have 2+4k fixed points by Riemann Hurwitz, so in
-                    # this cases we must have two preimages.
-                    # If the vertex wouldn't split, the genera of the cover and
+                    # that for involutions on curves with even genus the number
+                    # of fixed points is always congruent 2 (mod 4) by
+                    # Riemann Hurwitz, so in this cases we must have
+                    # two preimages.
+                    # (If the vertex wouldn't split, the genera of the cover and
                     # the vertex would be related by
-                    # 4g(vertex)-4 = 2g(cover)-2.
+                    # 4g(vertex)-4 = 2g(cover)-2.)
                     vertsplit.append([(v,v)])
                 else:
                     # v may have one or two preimages
