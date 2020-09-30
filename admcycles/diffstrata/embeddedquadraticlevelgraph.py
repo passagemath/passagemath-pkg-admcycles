@@ -192,9 +192,30 @@ class EmbeddedQuadraticLevelGraph(SageObject):
         
         Returns:
             GeneralisedQuadraticStratum: the stratum of level l
+
+        EXAMPLES::
+        sage: from admcycles.diffstrata import *
+        sage: from admcycles.diffstrata.embeddedquadraticlevelgraph import EmbeddedQuadraticLevelGraph
+        sage: from admcycles.diffstrata.quadraticlevelgraph import QuadraticLevelGraph
+        sage: Q = QuadraticStratum((2, 2), "p")
+        sage: EQLG = next(EmbeddedQuadraticLevelGraph.canonical_covers(Q, QuadraticLevelGraph([1,0],[[1,2],[3,4,5,6]],[(1,3),(2,4)],{1:0,2:0,3:-4,4:-4,5:2,6:2},[0,-1]), {5:(0,0), 6:(0,1)}, {0:0, -1:-1}))
+        sage: EQLG.level(0)
+        GeneralisedQuadraticStratum(sig_list=[QuadraticSignature((0, 0), 'gs')], sig_list_cover=[Signature((0, 0)), Signature((0, 0))], dcover={(0, 0): (0, 0), (0, 1): (0, 1), (1, 0): (0, 0), (1, 1): (0, 1)}, res_cond=[[(0, 0), (1, 0)], [(0, 1), (1, 1)]])
+        sage: EQLG.level(-1)
+        GeneralisedQuadraticStratum(sig_list=[QuadraticSignature((-4, -4, 2, 2), 'gs')], sig_list_cover=[Signature((-2, -2, 1, 1)), Signature((-2, -2, 1, 1))], dcover={(0, 0): (0, 0), (0, 1): (0, 1), (0, 2): (0, 2), (0, 3): (0, 3), (1, 0): (0, 0), (1, 1): (0, 1), (1, 2): (0, 2), (1, 3): (0, 3)}, res_cond=[[(0, 0), (1, 1)], [(0, 1), (1, 0)], [(0, 2), (1, 2)], [(0, 3), (1, 3)], [(0, 0), (1, 0)], [(0, 1), (1, 1)], [(0, 2), (1, 2)], [(0, 3), (1, 3)]])
+
+        # TODO : why are there all those residue conditions??
+
+        sage: EQLG = next(EmbeddedQuadraticLevelGraph.canonical_covers(Q, QuadraticLevelGraph([1, 0],[[1, 2, 3], [4, 5, 6]],[(2, 5), (3, 6)],{1: 2, 2: -1, 3: -1, 4: 2, 5: -3, 6: -3},[0, -1]), {1:(0,1), 4:(0,0)}, {0:0, -1:-1}))
+        sage: EQLG.level(0)
+        GeneralisedQuadraticStratum(sig_list=[QuadraticSignature((-1, -1, 2), 'p')], sig_list_cover=[Signature((0, 0, 1, 1))], dcover={(0, 0): (0, 0), (0, 1): (0, 1), (0, 2): (0, 2), (0, 3): (0, 2)}, res_cond=[[(0, 2), (0, 3)], [(0, 0)], [(0, 1)], [(0, 2), (0, 3)]])
+        sage: EQLG.level(-1)
+        GeneralisedQuadraticStratum(sig_list=[QuadraticSignature((-3, -3, 2), 'p')], sig_list_cover=[Signature((-2, -2, 1, 1))], dcover={(0, 0): (0, 0), (0, 1): (0, 1), (0, 2): (0, 2), (0, 3): (0, 2)}, res_cond=[[(0, 0), (0, 1)], [(0, 2), (0, 3)], [(0, 0)], [(0, 1)], [(0, 2), (0, 3)]])
         """
+        # We first take the level of the cover.
         level_cover = self.cover.level(l)
 
+        # Next we create a dict for the involution on the cover of the level.
         legs_in_level = [l for legs in self.cover.LG.legs for l in legs \
                 if l in level_cover.leg_dict]
         level_invol = {}
@@ -202,9 +223,15 @@ class EmbeddedQuadraticLevelGraph(SageObject):
             level_invol[level_cover.leg_dict[l]] = \
                     level_cover.leg_dict[self.involution[l]]
 
+        # We generate the corresponding quadratic signature.
+        # We do this by iterating over all components of the level of the cover
+        # and check if they are fixed by the involution or interchanged.
         to_process = list(range(level_cover._h0))
         sig_list = []
+        dcover = {}
+        res_cond = []
         while to_process:
+            # We pick one component we haven't processed yet
             comp = to_process[0]
             if level_invol[(comp, 0)][0] == comp:
                 # This component has only one preimage
@@ -215,24 +242,36 @@ class EmbeddedQuadraticLevelGraph(SageObject):
                         continue
                     if level_invol[(comp, i)] == (comp, i):
                         # We have a fixpoint
+                        dcover[(comp,i)] = (len(sig_list), len(sig))
                         sig.append(level_cover._sig_list[comp].sig[i] - 1)
                         seen_legs.append((comp, i))
+                        res_cond.append([(comp, i)])
                     else:
                         # This isn't a fixpoint
+                        dcover[(comp,i)] = (len(sig_list), len(sig))
+                        dcover[level_invol[(comp,i)]] = (len(sig_list), len(sig))
                         sig.append(level_cover._sig_list[comp].sig[i] * 2)
                         seen_legs.append((comp, i))
                         seen_legs.append(level_invol[(comp, i)])
+                        res_cond.append([(comp, i), level_invol[(comp, i)]])
                 sig_list.append(QuadraticSignature(sig, "p"))
                 to_process.remove(comp)
             else:
                 # This component has two preimages
                 sig = [s * 2 for s in level_cover._sig_list[comp].sig]
+                dcover.update({(comp, i) : (len(sig_list), i) \
+                        for i in range(len(level_cover._sig_list[comp].sig))})
+                dcover.update({level_invol[(comp, i)] : (len(sig_list), i) \
+                        for i in range(len(level_cover._sig_list[comp].sig))})
+                res_cond += [[(comp, i), level_invol[(comp, i)]] \
+                        for i in range(len(level_cover._sig_list[comp].sig))]
                 sig_list.append(QuadraticSignature(sig, "gs"))
                 to_process.remove(comp)
                 to_process.remove(level_invol[(comp, 0)][0])
-                    
-        #TODO residue conditions!!!
-        return admcycles.diffstrata.GeneralisedQuadraticStratum(sig_list)
+
+        #TODO: are there any additional residue conditions we need to consider?
+        return admcycles.diffstrata.GeneralisedQuadraticStratum( \
+                sig_list, level_cover._sig_list, dcover, level_cover._res_cond + res_cond)
 
     @property
     def involution(self):
@@ -344,7 +383,7 @@ class EmbeddedQuadraticLevelGraph(SageObject):
             newedges = []
             newpoleorders = {}
             newlevels = []
-            dicl = {}
+            dicl = {} # Dictionary legs of cover -> legs of self QLG
             max_leg = 0 # the currently maximal leg number
             for (_LG, _dicl) in data:
                 newgenera += _LG.genera
@@ -356,12 +395,16 @@ class EmbeddedQuadraticLevelGraph(SageObject):
                 max_leg += max(l for legs in _LG.legs for l in legs)
             LG = LevelGraph(newgenera, newlegs, newedges, newpoleorders, newlevels)
 
+            # Construct an embedding for the LevelGraph LG.
+            # Note that the embedding is only well-defined up to "interchaning
+            # preimages of points", thus we mark the two preimages of a point
+            # arbitrarily.
             dicl_inv = defaultdict(list)
             for (l, ll) in dicl.items():
                 dicl_inv[ll].append(l)
 
             dmp_LG = {}
-            for l, dmpscov in Q.dmp_cover.items():
+            for l, dmpscov in Q.dcover_inv.items():
                 assert len(dmpscov) == len(dicl_inv[dmp_inv[l]])
                 for i in range(len(dmpscov)):
                     dmp_LG[dicl_inv[dmp_inv[l]][i]] = dmpscov[i]

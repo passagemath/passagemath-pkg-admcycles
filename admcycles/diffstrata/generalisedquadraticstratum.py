@@ -21,38 +21,44 @@ class GeneralisedQuadraticStratum(SageObject):
     * sig_list : list of QuadraticSignatures [sig_1,...,sig_n], where
         sig_i is the QuadraticSignature of the component i,
 
-    * res_cond : list of residue conditions on the canonical cover,
-        i.e. [R_1,...,R_n] where each R_l is a list of tuples (i,j,l),
-        corresponding to the l-th preimage of the j-th component of sig_i, that
-        share a residue condition (i.e. the residues at these poles add up to 0).
+    * sig_list_cover : The signature of the abelian cover
 
-    Note that the residue theorem for each component and the conditions coming from the cover construction (that is, the residues of preimages of one point
-    add up to zero) will be added automatically.
+    * dcover : A dictionary sig_list_cover -> sig_list
+
+    * res_cond : list of residue conditions on the canonical cover,
+        i.e. [R_1,...,R_n] where each R_l is a list of tuples (i,j),
+        corresponding to the j-th component of sig_i, that share a
+        residue condition (i.e. the residues at these poles add up to 0).
+
+    Note that the residue theorem for each component of the cover
+    will be added automatically.
     """
 
-    def __init__(self, sig_list, res_cond=[]):
+    def __init__(self, sig_list, sig_list_cover, dcover, res_cond=[]):
         assert all(sig.k == 2 for sig in sig_list)
         self._sig_list = sig_list
         self._res_cond = res_cond
         self._h0 = len(sig_list)
-        self._init_abelian_sig()
-        self.X = GeneralisedStratum(self._abelian_sig_list, self._abelian_res_cond_cover + self._abelian_res_cond_extra)
+        self._sig_list_cover = sig_list_cover
+        self.X = GeneralisedStratum(self._sig_list_cover, self._res_cond)
         self._bics = None
         self._bics_from_abelian = None
+        self._involution = None
+        self._dcover = dcover
+        self._dcover_inv = None
 
-    def __repr__(self):
-        return "GeneralisedQuadraticStratum(sig=%r)" % (self._sig_list,)
-
-    def _init_abelian_sig(self):
-        self._abelian_sig_list = []
-        self._abelian_res_cond_cover = [] # residue conditions coming from the covering construction (that is: residues of all preimages of a point add up to zero)
-        self._abelian_res_cond_extra = [] # residue conditions coming from self.res_cond
-        self.invol_dict = {} # the involution on the marked points of the abelian cover
-        self.dmp_cover = {} # multi-valued map from the markings of self to those of the cover (values are tuples of tuples)
-        self.dmp_cover_inv = {} # inverse of dmp_cover
+    @classmethod
+    def fromQuadraticSigList(cls, sig_list):
+        """
+        Initialize a GeneralizedQuadraticStratum from a list of
+        QuadraticSignatures.
+        """
+        sig_list_cover = []
+        res_cond = []
+        dcover = {}
         comp_q = 0 # number of next connected quadratic component
         comp_a = 0 # number of next connected abelian component
-        for sig in self._sig_list:
+        for sig in sig_list:
             i = 0  # count points in new (abelian) sig to describe involution
             j = 0  # count points in quadratic sig
             abelian_sig = []
@@ -60,58 +66,69 @@ class GeneralisedQuadraticStratum(SageObject):
                 for a in sig.sig:
                     if a % 2 == 0:
                         abelian_sig.extend([a/2, a/2])
-                        self._abelian_res_cond_cover.append([(comp_a, i), (comp_a, i+1)]) # The residues at the two preimages need to add up to zero
-                        self.invol_dict[(comp_a, i)] = (comp_a, i+1)
-                        self.invol_dict[(comp_a, i+1)] = (comp_a, i)
-                        self.dmp_cover[(comp_q, j)] = ((comp_a, i), (comp_a, i+1))
-                        self.dmp_cover_inv[(comp_a, i)] = (comp_q, j)
-                        self.dmp_cover_inv[(comp_a, i+1)] = (comp_q, j)
+                        res_cond.append([(comp_a, i), (comp_a, i+1)]) # The residues at the two preimages need to add up to zero
+                        dcover[(comp_a, i)] = (comp_q, j)
+                        dcover[(comp_a, i+1)] = (comp_a, j)
                         i += 2
                     else:
                         abelian_sig.append(a+1)
-                        self._abelian_res_cond_cover.append([(comp_a, i)]) # The residue at fixed points is forced to be zero (TODO: check)
-                        self.invol_dict[(comp_a, i)] = (comp_a, i)
-                        self.dmp_cover[(comp_q, j)] = ((comp_a, i),)
-                        self.dmp_cover_inv[(comp_a, i)] = (comp_q, j)
+                        res_cond.append([(comp_a, i)]) # The residue at fixed points is forced to be zero (TODO: check)
+                        dcover[(comp_a, i)] = (comp_q, j)
                         i += 1
                     j += 1
                 comp_q += 1
                 comp_a += 1
-                self._abelian_sig_list.append(Signature(abelian_sig))
+                sig_list_cover.append(Signature(abelian_sig))
             elif sig.difftype == "gs":
                 if any(a % 2 != 0 for a in sig.sig):
                     raise ValueError("Strata with points of odd order can not be global squares")
                 for a in sig.sig:
                     abelian_sig.extend([a/2])
-                    self._abelian_res_cond_cover.append([(comp_a, i), (comp_a+1, i)]) # The residues at the two preimages need to add up to zero
-                    self.invol_dict[(comp_a, i)] = (comp_a+1, i)
-                    self.invol_dict[(comp_a+1, i)] = (comp_a, i)
-                    self.dmp_cover[(comp_q, j)] = ((comp_a, i), (comp_a+1, i))
-                    self.dmp_cover_inv[(comp_a, i)] = (comp_q, j)
-                    self.dmp_cover_inv[(comp_a+1, i)] = (comp_q, j)
+                    res_cond.append([(comp_a, i), (comp_a+1, i)]) # The residues at the two preimages need to add up to zero
+                    dcover[(comp_a, i)] = (comp_q, j)
+                    dcover[(comp_a+1, i)] = (comp_q, j)
                     i += 1
                     j += 1
                 comp_q += 1
                 comp_a += 2
-                self._abelian_sig_list.append(Signature(abelian_sig))
-                self._abelian_sig_list.append(Signature(abelian_sig))
+                sig_list_cover.append(Signature(abelian_sig))
+                sig_list_cover.append(Signature(abelian_sig))
             else:
                 assert False
 
-        self._abelian_res_cond_extra = [[self.dmp_cover[(i,j)][l] for (i,j,l) in r] for r in self._res_cond]
+        return cls(sig_list, sig_list_cover, dcover, res_cond)
 
-    def res_cond_tup_from_ab_leg(self, l):
+    def __repr__(self):
+        return "GeneralisedQuadraticStratum(sig_list=%r, sig_list_cover=%r, dcover=%r, res_cond=%r)" \
+            % (self._sig_list,self._sig_list_cover,self._dcover,self._res_cond)
+
+    @property
+    def involution(self):
         """
-        For a leg (i,j), where (i, j) refers to a the abelian signature of self,
-        return a tuple (i, j, l) as expected by self.__ini__.
+        Returns the involution on the cover.
         """
-        quad_l = self.dmp_cover_inv[l]
-        if self.dmp_cover[quad_l][0] == l:
-            return (quad_l[0], quad_l[1], 0)
-        elif self.dmp_cover[quad_l][1] == l:
-            return (quad_l[0], quad_l[1], 1)
-        else:
-            raise RuntimeError("Data is inconsistend.")
+        if self._involution is None:
+            self._involution = {}
+            for legs in self.dcover_inv.values():
+                if len(legs) == 1:
+                    l = legs[0]
+                    self._involution[l] = l
+                else:
+                    (l1, l2) = legs
+                    self._involution[l1] = l2
+                    self._involution[l2] = l1
+        return self._involution
+
+    @property
+    def dcover_inv(self):
+        """
+        Returns the inverse of dcover.
+        """
+        if self._dcover_inv is None:
+            self._dcover_inv = {l : [] for l in self._dcover.values()}
+            for (l, ll) in self._dcover.items():
+                self._dcover_inv[ll].append(l)
+        return self._dcover_inv
 
     def quotient(self, enh_profile):
         """
@@ -129,7 +146,7 @@ class GeneralisedQuadraticStratum(SageObject):
             QLG = G.LG.quadratic_quotient(inv, dicl)
             dmp = {}
             for d, l in G.dmp.items():
-                dmp[dicl[d]] = self.dmp_cover_inv[l]
+                dmp[dicl[d]] = self._dcover[l]
             return EmbeddedQuadraticLevelGraph(self, QLG, dmp, G.dlevels, ELG, dicl)
 
         # TODO: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
@@ -211,7 +228,7 @@ class GeneralisedQuadraticStratum(SageObject):
         """
         Finds the "friend" of enh_profile, that is the
         EmbeddedLevelGraph with the embedding permuted by
-        self.invol_dict.
+        self.involution.
 
         Args:
             enh_profile (tuple): enhanced profile of self.X
@@ -220,7 +237,7 @@ class GeneralisedQuadraticStratum(SageObject):
             EmbeddedLevelGraph: graph of friend
         """
         G = self.X.lookup_graph(*enh_profile)
-        friend_dmp = {l:self.invol_dict[p] for l, p in G.dmp.items()}
+        friend_dmp = {l:self.involution[p] for l, p in G.dmp.items()}
         friend = EmbeddedLevelGraph(self.X, G.LG, friend_dmp, G.dlevels)
         return friend
     
@@ -354,9 +371,9 @@ class GeneralisedQuadraticStratum(SageObject):
             sage: assert QuadraticStratum((2,2), "p").check_bics_agree()
             sage: assert QuadraticStratum((2,2), "gs").check_bics_agree()
             sage: assert QuadraticStratum((-1,1), "p").check_bics_agree()
-            sage: assert GeneralisedQuadraticStratum([QuadraticSignature((-1,-1,2), "p"), QuadraticSignature((-1,-1,-1,-1), "p")]).check_bics_agree()
-            sage: assert GeneralisedQuadraticStratum([QuadraticSignature((-1,-1,2), "p"), QuadraticSignature((2,2), "gs")]).check_bics_agree() # long time
-            sage: assert GeneralisedQuadraticStratum([QuadraticSignature((-2,2), "p")]).check_bics_agree()
+            sage: assert GeneralisedQuadraticStratum.fromQuadraticSigList([QuadraticSignature((-1,-1,2), "p"), QuadraticSignature((-1,-1,-1,-1), "p")]).check_bics_agree()
+            sage: assert GeneralisedQuadraticStratum.fromQuadraticSigList([QuadraticSignature((-1,-1,2), "p"), QuadraticSignature((2,2), "gs")]).check_bics_agree() # long time
+            sage: assert GeneralisedQuadraticStratum.fromQuadraticSigList([QuadraticSignature((-2,2), "p")]).check_bics_agree()
         """
         c = comp_list(self.bics, self.bics_from_abelian)
         if c == ([],[]):
@@ -369,9 +386,8 @@ class GeneralisedQuadraticStratum(SageObject):
             print(c[1])
             return False
 
-class QuadraticStratum(GeneralisedQuadraticStratum):
-    def __init__(self, sig, difftype):
-        super(QuadraticStratum, self).__init__([QuadraticSignature(sig, difftype)])
+def QuadraticStratum(sig, difftype):
+    return GeneralisedQuadraticStratum.fromQuadraticSigList([QuadraticSignature(sig, difftype)])
 
 def is_identity(isom):
     """
