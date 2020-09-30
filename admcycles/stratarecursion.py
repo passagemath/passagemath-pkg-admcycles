@@ -8,8 +8,8 @@ from six.moves import range
 from admcycles.admcycles import (Tautv_to_tautclass, fundclass, tautclass)
 from admcycles.stable_graph import StableGraph
 from admcycles.double_ramification_cycle import DR_cycle
-from admcycles.diffstrata.sig import Signature
-from admcycles.diffstrata.levelstratum import GeneralisedStratum
+import admcycles.diffstrata.sig
+import admcycles.diffstrata.generalisedstratum
 
 import itertools
 from copy import deepcopy
@@ -367,7 +367,7 @@ def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pul
             else:
                 fancy_res_cond.append([(0,rc-1)])          
                     
-        X = GeneralisedStratum(sig_list = [Signature(tuple(mu))], res_cond = fancy_res_cond)
+        X = admcycles.diffstrata.generalisedstratum.GeneralisedStratum(sig_list = [admcycles.diffstrata.sig.Signature(tuple(mu))], res_cond = fancy_res_cond)
         return (X.xi**xi_power).to_prodtautclass().pushforward()
     
     

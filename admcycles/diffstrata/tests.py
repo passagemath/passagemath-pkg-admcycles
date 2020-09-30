@@ -1,5 +1,4 @@
 from __future__ import print_function
-from __future__ import print_function
 
 import sys
 
@@ -16,10 +15,10 @@ from sage.modules.free_module_element import free_module_element # pylint: disab
 from sage.combinat.integer_vector_weighted import WeightedIntegerVectors # pylint: disable=import-error
 from sage.misc.cachefunc import cached_method # pylint: disable=import-error
 
-from admcycles.diffstrata.levelstratum import GeneralisedStratum, Stratum
+from admcycles.diffstrata.generalisedstratum import GeneralisedStratum, Stratum
 from admcycles.diffstrata.sig import Signature
 
-# from admcycles import list_strata, Strataclass
+import admcycles.admcycles
 
 def test_calL(sig):
     """
@@ -862,3 +861,31 @@ class IntersectionMatrix:
         print("Col %r" % col)
         for row in range(len(M)):
             print('Row %r: %s value: %r' % (row+1, self.entry(row+1, col, k), M[row][col-1]))
+
+#########################################
+
+def push_pull(sig, T_name=None):
+    print('Testing non-horizontal push-pull for stratum %r' % (sig,), end=' ')
+    sys.stdout.flush()
+    X = Stratum(sig)
+    if T_name == 'xi':
+        print('using xi:')
+        T = X.xi
+    else:
+        T = X.ONE
+        print('using [1]:')
+    g = X._g[0]
+    n = X._n
+    for G in admcycles.admcycles.list_strata(g, n, 1):
+        if len(G.genera()) == 1:
+            # horizontal
+            continue
+        print("%r: " % G, end='')
+        sys.stdout.flush()
+        pullback = X.boundary_pullback(G)
+        if pullback == X.ZERO:
+            print('ZERO')
+        else:
+            LHS = (T * pullback).to_prodtautclass().pushforward()
+            RHS = admcycles.admcycles.tautclass([admcycles.admcycles.decstratum(G)]) * T.to_prodtautclass().pushforward()
+            print((LHS - RHS).is_zero())

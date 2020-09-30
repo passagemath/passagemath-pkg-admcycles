@@ -3,7 +3,6 @@ from __future__ import print_function
 
 import itertools
 import sys
-from collections import Counter, defaultdict
 from sympy.utilities.iterables import partitions
 
 # pylint does not know sage
@@ -11,25 +10,27 @@ from sage.structure.sage_object import SageObject # pylint: disable=import-error
 from sage.matrix.constructor import matrix # pylint: disable=import-error
 from sage.misc.flatten import flatten # pylint: disable=import-error
 from sage.misc.cachefunc import cached_method # pylint: disable=import-error
-from sage.structure.formal_sum import FormalSum, FormalSums # pylint: disable=import-error
 from sage.rings.rational_field import QQ # pylint: disable=import-error
 from sage.arith.functions import lcm # pylint: disable=import-error
 from sage.functions.other import factorial # pylint: disable=import-error
-from sage.symbolic.ring import SR # pylint: disable=import-error
 from sage.combinat.integer_vector_weighted import WeightedIntegerVectors  # pylint: disable=import-error
 from sage.functions.other import binomial  # pylint: disable=import-error
-
-import sage.misc.persist
 
 from copy import deepcopy
 
 import admcycles.admcycles
+import admcycles.stratarecursion
 
 import admcycles.diffstrata.levelgraph
 import admcycles.diffstrata.bic
 import admcycles.diffstrata.sig
-import admcycles.stratarecursion
 import admcycles.diffstrata.stratatautring
+import admcycles.diffstrata.embeddedlevelgraph
+import admcycles.diffstrata.additivegenerator
+import admcycles.diffstrata.elgtautclass 
+
+from admcycles.diffstrata.aux import (hash_AG, unite_embedded_graphs, 
+    adm_key, get_squished_level)
 
 from .cache import ADM_EVALS, TOP_XIS
 
@@ -130,6 +131,7 @@ class GeneralisedStratum(SageObject):
     Note that the residue theorem for each component will be added automatically.
     """
     def __init__(self,sig_list,res_cond=None):
+        assert all(sig.k == 1 for sig in sig_list)
         self._h0 = len(sig_list)
         self._sig_list = sig_list
         self._n = sum([sig.n for sig in sig_list]) # total number of points
@@ -148,15 +150,13 @@ class GeneralisedStratum(SageObject):
         self._all_graphs = None
         self._lookup_list = None
         self._lookup = {}
-        if not self.is_empty():
-            self.DG = admcycles.diffstrata.stratatautring.GenDegenerationGraph(self)
+        self._DG = None
         # cache AdditiveGenerators:
         self._AGs = {}
         # tautological class of self:
-        one = self.additive_generator((tuple(),0))
-        self.ONE = one.as_taut()
+        self._ONE = None
         # tautological class of zero:
-        self.ZERO = ELGTautClass(self,[])
+        self._ZERO = None
     
     def __repr__(self):
         return "GeneralisedStratum(sig_list=%r,res_cond=%r)" % (self._sig_list,self._res_cond)
@@ -211,6 +211,11 @@ class GeneralisedStratum(SageObject):
             Codimension 4: 4 graphs
             Total graphs: 48
         """
+        def _graph_word(n):
+            if n == 1:
+                return "graph"
+            else:
+                return "graphs"
         print(self)
         print("Genus: %s" % self._g)
         print("Dimension: %s" % self.dim())
@@ -257,7 +262,7 @@ class GeneralisedStratum(SageObject):
     
     def additive_generator_from_hash(self,ag_hash):
         if not ag_hash in self._AGs:
-            self._AGs[ag_hash] = AdditiveGenerator.from_hash(self,ag_hash) 
+            self._AGs[ag_hash] = admcycles.diffstrata.additivegenerator.AdditiveGenerator.from_hash(self,ag_hash) 
         return self._AGs[ag_hash]
 
     def simple_poles(self):
@@ -325,6 +330,8 @@ class GeneralisedStratum(SageObject):
         The list of all (ordered) profiles.
 
         Note that starting with SAGE 9.0 profile numbering is no longer deterministic.
+
+        Note that this generates all graphs and can take a long time for large strata!
         
         Returns:
             list: Nested list of tuples.
@@ -366,6 +373,26 @@ class GeneralisedStratum(SageObject):
                 new_profiles = len(self._lookup_list[-1])
             self._lookup_list.pop()
         return self._lookup_list
+
+    @property
+    def DG(self):
+        assert not self.is_empty()
+        if self._DG is None:
+            self._DG = admcycles.diffstrata.stratatautring.GenDegenerationGraph(self)
+        return self._DG
+
+    @property
+    def ONE(self):
+        if self._ONE is None:
+            one = self.additive_generator((tuple(),0))
+            self._ONE = one.as_taut()
+        return self._ONE
+
+    @property
+    def ZERO(self):
+        if self._ZERO is None:
+            self._ZERO = admcycles.diffstrata.elgtautclass.ELGTautClass(self,[])
+        return self._ZERO
 
     @property
     def all_graphs(self):
@@ -506,6 +533,16 @@ class GeneralisedStratum(SageObject):
         M = self.smooth_LG.full_residue_matrix
         return (sum([2*sig.g + sig.n - 1 for sig in self._sig_list])
                     - M.rank() - 1)
+    
+    @property
+    def N(self):
+        """
+        Unprojectivised dimension of self.
+
+        Returns:
+            int: dim() + 1
+        """
+        return self.dim() + 1
 
     def gen_bic(self):
         """
@@ -539,7 +576,7 @@ class GeneralisedStratum(SageObject):
             # components (otherwise we mess up the legality check, etc.)
             # So for now, we just store the generating info for each connected component seperately.
             emb_bic_list_cur = []
-            for g in admcycles.diffstrata.bic.bic_alt_noiso(sig.sig): # TODO: Adjust for Signature!!
+            for g in admcycles.diffstrata.bic.bic_alt_noiso(sig.sig):
                 level_dict = {g.internal_level_number(0): 0,
                               g.internal_level_number(-1): -1}
                 EG = (self,g,mp_dict,level_dict)
@@ -814,10 +851,10 @@ class GeneralisedStratum(SageObject):
                         for L in degenerations
                             for _cs, s_pb in s_add_gen.pull_back(L).psi_list
                             for _co, o_pb in o_add_gen.pull_back(L).psi_list]
-            return ELGTautClass(self,[(c, AG) for c, AG in prod])
+            return admcycles.diffstrata.elgtautclass.ELGTautClass(self,[(c, AG) for c, AG in prod])
         elif NB == 0 or NB == self.ZERO:
             # product with 0 is 0 ...
-            return NB
+            return NB  # maybe better: always self.ZERO?
         else:
             # intersect the pullback to L with the normal bundle pulled back to L (in L):
             summands = [self.intersection(
@@ -1684,7 +1721,7 @@ class GeneralisedStratum(SageObject):
         marked_points = set(new_dmp.keys())
         assert legs_in_new_edges.isdisjoint(marked_points)
         assert leg_set == (legs_in_new_edges | marked_points)
-        sub_graph = EmbeddedLevelGraph(L,new_LG,new_dmp,new_dlevels)
+        sub_graph = admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(L,new_LG,new_dmp,new_dlevels)
         if return_split_edges:
             return (sub_graph, tuple(split_edges))
         return sub_graph
@@ -2082,6 +2119,9 @@ class GeneralisedStratum(SageObject):
     def enhanced_profiles_of_length(self,l,quiet=True):
         """
         A little helper for generating all enhanced profiles in self of a given length.
+
+        Note that this generates the *entire* lookup_list first!
+        For large strata this can take a long time!
         
         Args:
             l (int): length (codim) of profiles to be generated.
@@ -2248,7 +2288,7 @@ class GeneralisedStratum(SageObject):
             if T == 0:
                 continue
             new_psi_list.extend(T.psi_list)
-        return ELGTautClass(self, new_psi_list)
+        return admcycles.diffstrata.elgtautclass.ELGTautClass(self, new_psi_list)
 
     def pow(self, T, k, amb=None):
         """
@@ -2440,7 +2480,7 @@ class GeneralisedStratum(SageObject):
         internal_leg = G.dmp_inv[l]  # leg number on graph
         xi = (k+1) * self.psi(internal_leg)
         add_gens = [self.additive_generator([(b,),0]) for b in bot_bic_list]
-        self._xi = xi + ELGTautClass(self, [(-self.bics[bot_bic_list[i]].ell, AG) \
+        self._xi = xi + admcycles.diffstrata.elgtautclass.ELGTautClass(self, [(-self.bics[bot_bic_list[i]].ell, AG) \
                                 for i, AG in enumerate(add_gens)])
         # self._xi = xi + sum([QQ(1)/QQ(AG.stack_factor)*AG.as_taut() \
         #                         for i, AG in enumerate(add_gens)])
@@ -2599,7 +2639,7 @@ class GeneralisedStratum(SageObject):
             else:
                 raise RuntimeError("Classes in xi should all be of codim 0 or 1! %s" % l_xi)
             taut_list.append(next_taut)
-        return ELGTautClass(self,taut_list)
+        return admcycles.diffstrata.elgtautclass.ELGTautClass(self,taut_list)
 
     @cached_method
     def glue_AG_at_level(self,AG,enh_profile,l):
@@ -3499,7 +3539,7 @@ class GeneralisedStratum(SageObject):
         BICs = []
         for i, B in enumerate(self.bics):
             BICs.append((B.ell, self.additive_generator(((i,),0))))
-        L = ELGTautClass(self, BICs, reduce=False)
+        L = admcycles.diffstrata.elgtautclass.ELGTautClass(self, BICs, reduce=False)
         if top:
             if not quiet:
                 print('Calculating exp_xi_L...')
@@ -3747,8 +3787,7 @@ class GeneralisedStratum(SageObject):
             assert not new_rc
             new_class = new_AG.as_taut()
 
-        return new_class
-            
+        return new_class     
     
     def zeroStratumClass(self):
         """
@@ -3796,7 +3835,7 @@ class GeneralisedStratum(SageObject):
             new_edges = []
             new_poleorders = deepcopy(b.LG.poleorders)
             new_LG = admcycles.diffstrata.levelgraph.LevelGraph(new_vertices,new_legs,new_edges,new_poleorders,new_levels)
-            new_ELG = EmbeddedLevelGraph(self, new_LG, deepcopy(b.dmp), deepcopy(b.dlevels))
+            new_ELG = admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(self, new_LG, deepcopy(b.dmp), deepcopy(b.dlevels))
             # check if new graph is legal:
             if new_ELG.is_legal():
                 return True
@@ -3877,6 +3916,8 @@ class GeneralisedStratum(SageObject):
         except AttributeError:
             new_leg_dict = {}
         new_stratum = LevelStratum(self._sig_list,new_rc,new_leg_dict)
+        if not quiet:
+            print("Recursing into stratum %r" % new_stratum)
         assert new_stratum.dim() == self.dim() + 1
         # Because only the RCs changed, G still lives inside this stratum
         # so we can use it to build our new AdditiveGenerator:
@@ -3884,6 +3925,262 @@ class GeneralisedStratum(SageObject):
         new_class = new_AG.as_taut()*new_stratum.res_stratum_class(lost_cond)
         result = new_class.evaluate(quiet=quiet)
         return result
+
+    #################################################################
+    #################################################################
+
+    def boundary_pullback(self, G=None, quiet=True):
+        # while our graphs have underlying stable graphs, we don't
+        # guarantee the numbering (this is the reason we work with
+        # EmbeddedLevelGraphs). To use admcycles specialisation check
+        # we have to remedy this:
+        def _rename(ELG, stgraph):
+            # make sure the marked points of stgraph are numbered 1,...,n
+            num = 0
+            mp_dict = {}  # dict: leg of marked point -> number of mp
+            for i in range(self._h0):
+                for j in range(len(self._sig_list[i].sig)):
+                    num += 1
+                    mp_dict[ELG.dmp_inv[(i,j)]] = num
+            assert num == self._n
+            stgraph.rename_legs(mp_dict, shift=num)  # shift edges accordingly
+        if G is None:
+            # total pullback
+            # TODO
+            return self.ZERO
+        tautlist = []
+        # go through all BICs and check if G is an undegeneration (in M_g,n)
+        # of the BIC's underlying stable graph:
+        for b, B in enumerate(self.bics):
+            stgraph = B.LG.stgraph.copy()  # original is immutable...
+            _rename(B, stgraph)  # fix leg numbering
+            graph_morphisms = admcycles.admcycles.Astructures(stgraph, G)
+            num_degenerations = len(graph_morphisms)
+            if num_degenerations == 0:
+                continue
+            # calculate preimage of edge:
+            # note that leg names were shifted by n above!
+            e = G.edges()[0]
+            pre_e = [(m[1][e[0]] - self._n, m[1][e[1]] - self._n) for m in graph_morphisms]
+            coeff = sum(QQ(B.ell)/QQ(B.LG.prong(e)) for e in pre_e)
+            if not quiet:
+                print('\nFound BIC %r with stable graph %r in preimage with %r degenerations' % (b, stgraph, num_degenerations))
+                print('sum of involved edges (ell / prong): ', coeff)
+                print('Any level pushs to ZERO: ', any(B.level(l).zeroStratumClass() for l in range(B.codim + 1))) 
+            tautlist.append(coeff * self.taut_from_graph((b,)))
+        return self.ELGsum(tautlist)
+
+    #################################################################
+    #################################################################
+
+    @property
+    def kappa_1(self):
+        """
+        The Mumford class of self.
+
+        Note that kappa_1_AC = kappa_1 + sum(psis)
+
+        Returns:
+            ELGTautClass: kappa_1_AC - sum(psis)
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=Stratum((1,1,1,-5))
+            sage: X.kappa_1.evaluate()
+            -3        
+        """
+        if self._h0 > 1:
+            return self.ZERO
+        kappa = [self.kappa_1_AC]
+        for i in range(1, self._n + 1):
+            kappa.append(-self.psi(i))
+        return self.ELGsum(kappa)
+
+    @property
+    def kappa_1_AC(self):
+        """
+        The Arbarello--Cornalba class of self.
+
+        Note that this 'corresponds' to admcycles kappaclass.
+
+        Returns:
+            ELGTautClass: c_1(omega_log) + sum(l_Gamma * G_Gamma * bics) (-xi if hol)
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=Stratum((1,1,1,-5))
+            sage: X.kappa_1_AC.evaluate()
+            1
+            sage: from admcycles import *
+            sage: (kappaclass(1,0,4) * Strataclass(0, 1, [1,1,1,-5])).evaluate()
+            1
+            sage: from admcycles.diffstrata import *
+
+            sage: X=Stratum((2,))
+            sage: (X.kappa_1_AC.to_prodtautclass().pushforward() - kappaclass(1, 2, 1)*Strataclass(2, 1, [2])).is_zero()
+            True
+            sage: X=Stratum((1,1))
+            sage: (X.kappa_1_AC.to_prodtautclass().pushforward() - kappaclass(1, 2, 2)*Strataclass(2, 1, [1,1])).is_zero()
+            True
+        """
+        if self._h0 > 1:
+            return self.ZERO
+        kappa = [self.c1_E]
+        for b, B in enumerate(self.bics):
+            # note that every component has a pole!
+            factor = B.ell * (B.bot.smooth_LG.full_residue_matrix.rank() - B.bot._h0)
+            if factor != 0:
+                kappa.append(factor * self.taut_from_graph((b,)))
+        if not self._polelist:
+            # holomorphic!
+            kappa.append(-self.xi)
+        return self.ELGsum(kappa)
+
+    @property
+    def kappa_1_dawei(self):
+        if self._h0 > 1:
+            return self.ZERO
+        sig = self._sig_list[0].sig
+        kappa = [sum(sig) * self.xi]
+        kappa.extend([m * self.psi(i+1) for i, m in enumerate(sig)])
+        for b, B in enumerate(self.bics):
+            # reminder: B.emb_bot: MP on bottom level -> MP on B
+            sum_mi = sum(B.bot.stratum_point_order(p) for p in B.emb_bot)
+            sum_k = sum(B.LG.prongs.values())
+            factor = B.ell * (sum_mi - sum_k)
+            kappa.append(factor * self.taut_from_graph((b,)))
+        return self.ELGsum(kappa)
+
+    @property
+    def kappa_1_dawei_alt(self):
+        if self._h0 > 1:
+            return self.ZERO
+        kappa = [self.kappa_EKZ * self.xi]
+        for b, B in enumerate(self.bics):
+            sum_k = sum(B.LG.prongs.values())
+            # reminder: B.emb_bot: MP on bottom level -> MP on B
+            mis = [B.bot.stratum_point_order(p) for p in B.emb_bot]
+            factor = B.ell * (sum(QQ(m*(m+2))/QQ(m+1) for m in mis) - sum_k)
+            kappa.append(factor * self.taut_from_graph((b,)))
+        return self.ELGsum(kappa)
+
+    @property
+    def kappa_EKZ(self):
+        """
+        The EKZ kappa, i.e. sum m_i*(m_i+2)/(m_i+1) for self.
+
+        Raises:
+            ValueError: If self has a simple pole (div by 0)
+
+        Returns:
+            QQ: EKZ kappa factor of self.
+        
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: Stratum((1,1)).kappa_EKZ
+            3
+        """
+        sigs = [m for sig in self._sig_list for m in sig.sig]
+        if any(m == -1 for m in sigs):
+            raise ValueError('Cannot compute EKZ kappa for simple poles!')
+        return sum(QQ(m*(m+2))/QQ(m+1) for m in sigs)
+
+    def horizontal_pushforward(self, graphs=None, psis=None):
+        """
+        By default the total horizontal boundary.
+        In general: takes an iterator (e.g. _horizontal_pf_iter) and
+        sums over the second item (the pushforward classes)
+
+        Args:
+            graphs (iterable, optional): an iterator yielding tuples of
+                the form G, tautclass. By default _horizontal_pf_iter. 
+                Defaults to None.
+            psis (dict, optional): psi dictionary for passing on. 
+                Defaults to None.
+
+        Returns:
+            tautclass: the sum over the second items of graphs.
+        """
+        if graphs is None:
+            graphs = self._horizontal_pf_iter(psis)
+        return sum(hpf for _, hpf in graphs)
+
+    def _horizontal_pf_iter(self, psis=None):
+        """
+        Iterate over the components of the pushforward of the
+        horizontal boundary.
+
+        Args:
+            psis (dict, optional): Psi dictionary. Defaults to None.
+
+        Raises:
+            StopIteration: If disconnected or done.
+
+        Yields:
+            tuple: G, tautclass where G is StableGraph and tautclass
+                is the pushed forward class of the horizontal divisor
+                corresponding to G.
+        """
+        if self._h0 > 1:
+            raise StopIteration
+        g = self._g[0]
+        sig = self._sig_list[0].sig
+        n = self._n
+        if psis:
+            H = admcycles.admcycles.StableGraph([g],[list(range(1,n + 1))],[])
+            psi_contr = admcycles.admcycles.tautclass([admcycles.admcycles.decstratum(H, psi=psis)])
+        else:
+            psi_contr = 1
+        if g > 0:
+            # build horizontal stable graph:
+            G = self.smooth_LG.LG.stgraph.copy()
+            G.degenerate_nonsep(0)
+            # put the strataclass of the g-1 stratum on a prodtautclass:
+            new_sig = list(sig) + [-1,-1]
+            if self._polelist:
+                # meromorphic: have to add extra residue condition
+                rc = [(0, n), (0, n+1)]
+                X = GeneralisedStratum([admcycles.diffstrata.sig.Signature(new_sig)])
+                tautlist = [X.res_stratum_class(rc).to_prodtautclass().pushforward()]
+            else:
+                # holomorphic: only residue cond is RT -> OK to work directly with Strataclass
+                tautlist = [admcycles.stratarecursion.Strataclass(g-1, 1, new_sig)]
+            ptc = admcycles.admcycles.prodtautclass(G, protaut=tautlist)
+            stack_factor = QQ(1)/QQ(2)
+            yield G, stack_factor * psi_contr * ptc.pushforward()
+        if len(self._polelist) >= 2:
+            # in this case, we also have horizontal divisors of compact type
+            # Note that each component
+            # * must have at least one pole
+            # * the orders must sum to 2g_i - 2 + 1
+            # We find all stable graphs with one edge and this property:
+            for G in admcycles.admcycles.list_strata(g, n, 1):
+                if len(G.genera()) == 1:
+                    continue
+                # consider as disconnected stratum and resolve residue condition
+                gl, gr = G.genera()
+                sigl = [sig[l - 1] for l in G.legs(0) if l <= n] + [-1]
+                sigr = [sig[l - 1] for l in G.legs(1) if l <= n] + [-1]
+                if sum(sigl) != 2*gl - 2 or sum(sigr) != 2*gr - 2:
+                    continue
+                if all(a >= 0 for a in sigl) or all (a >= 0 for a in sigr):
+                    continue
+                # we need the class of the disconnected stratum where the 
+                # residues at the simple poles add up to zero:
+                rc = [(0, len(sigl)-1), (1, len(sigr)-1)]
+                X = GeneralisedStratum([admcycles.diffstrata.sig.Signature(sigl),
+                                        admcycles.diffstrata.sig.Signature(sigr)])
+                ptc = X.res_stratum_class(rc).to_prodtautclass()
+                if ptc == 0:
+                    continue
+                # now we replace the underlying (disconnected!) graph
+                # of ptc by the (connected!) graph G:
+                ptc.gamma = G
+                stack_factor = QQ(1)/QQ(G.automorphism_number())
+                yield G, stack_factor * psi_contr * ptc.pushforward()
 
 #################################################################
 #################################################################
@@ -4006,1977 +4303,3 @@ class LevelStratum(GeneralisedStratum):
         number n.
         """
         return self._inv_leg_dict[n]
-
-#################################################################
-#################################################################
-#################################################################
-#################################################################
-
-class EmbeddedLevelGraph(object):
-    """
-    LevelGraph inside a generalised stratum.
-
-    Note that the points of the enveloping GeneralisedStratum are of the form
-    (i,j) where i is the component and j the index of sig of that component,
-    while the points of the level graph are numbers 1,...,n.
-
-    Thus, dmp is a dictionary mapping integers to tuples of integers.
-
-    Attributes:
-        LG (LevelGraph): underlying LevelGraph
-        X (GeneralisedStratum): enveloping stratum
-        dmp (dict): (bijective!) dictionary marked points of LG -> points of stratum
-        dmp_inv (dict): inverse of dmp
-        dlevels (dict): (bijective!) dictionary levels of LG -> new level numbering
-        dlevels_inv (dict): inverse of dlevels
-        top (GeneralisedStratum): (if self is a BIC) top component
-        bot (GeneralisedStratum): (if self is a BIC) bottom component
-        clutch_dict (dict): (if self is a BIC) dictionary mapping points of top
-            stratum to points of bottom stratum where there is an edge in self.
-        emb_top (dict): (if self is a BIC) dictionary mapping points of stratum top
-            to the corresponding points of the enveloping stratum.
-        emb_bot (dict): (if self is a BIC) dictionary mapping points of stratum bot
-            to the corresponding points of the enveloping stratum.
-        automorphisms (list of list of dicts): automorphisms
-        codim (int): codimension of LevelGraph in stratum
-        number_of_levels (int): Number of levels of self.
-    
-    Note that attempting to access any of the attributes top, bot, clutch_dict,
-    emb_top or emb_bot will raise a ValueError if self is not a BIC.
-    """
-    def __init__(self,X,LG,dmp,dlevels):
-        """
-        Initialises EmbeddedLevelGraph.
-        
-        Args:
-            LG (LevelGraph): underlying LevelGraph
-            X (GeneralisedStratum): enveloping stratum
-            dmp (dictionary): (bijective!) dictionary marked points of LG -> points of stratum
-            dlevels (dictionary): (bijective!) dictionary levels of LG -> new level numbering
-        """
-        self.LG = LG
-        self.X = X
-        self.dmp = dmp
-        self.dmp_inv = {value: key for key, value in dmp.items()}
-        self.add_vertices_at_infinity()
-        self.dlevels = dlevels
-        self.dlevels_inv = {value: key for key, value in dlevels.items()}
-        self._top = None
-        self._bot = None
-        self._clutch_dict = None
-        self._emb_top = None
-        self._emb_bot = None
-        self._automorphisms = None
-        self._level = {}
-        self._ell = None
-        self.codim = self.LG.codim()
-        self.number_of_levels = len(set(self.dlevels.keys()))
-
-    def __repr__(self):
-        return "EmbeddedLevelGraph(LG=%r,dmp=%r,dlevels=%r)" % (self.LG, self.dmp, self.dlevels)
-    def __str__(self):
-        return ("Embedded Level Graph consisting of %s with point dictionary %s and level dictionary %s"
-                    % (self.LG, self.dmp, self.dlevels))
-
-    def explain(self):
-        """
-        A more user-friendly display of __str__ :-)
-
-        EXAMPLES ::
-
-        """
-        def _list_print(L):
-            if len(L) > 1:
-                s = ['s ']
-                for x in L[:-2]:
-                    s.append('%r, ' % x)
-                s.append('%r ' % L[-2])
-                s.append('and %r.' % L[-1])
-                return ''.join(s)
-            else:
-                return ' %r.' % L[0]
-        def _num(i):
-            if i == 1:
-                return 'one edge'
-            else:
-                return '%r edges' % i
-        print("LevelGraph embedded into stratum %s with:" % self.X)
-        LG = self.LG
-        for l in range(LG.numberoflevels()):
-            internal_l = LG.internal_level_number(l)
-            print("On level %r:" % l)
-            for v in LG.verticesonlevel(internal_l):
-                print("* A vertex (number %r) of genus %r" % (v, LG.genus(v)))
-        levels_of_mps = list(set([LG.level_number(LG.levelofleg(leg)) for leg in self.dmp]))
-        print("The marked points are on level%s" % _list_print(sorted(levels_of_mps)))
-        print("More precisely, we have:")
-        for leg in self.dmp:
-            print("* Marked point %r of order %r on vertex %r on level %r" % \
-                    (self.dmp[leg], LG.orderatleg(leg), LG.vertex(leg), LG.level_number(LG.levelofleg(leg))))
-        print("Finally, we have %s. More precisely:" % _num(len(LG.edges)))
-        edge_dict = {e : (LG.vertex(e[0]), LG.vertex(e[1])) for e in LG.edges}
-        edge_dict_inv = {}
-        for k, v in edge_dict.items():
-            if v in edge_dict_inv:
-                edge_dict_inv[v].append(k)
-            else:
-                edge_dict_inv[v] = [k]
-        for e in edge_dict_inv:
-            print("* %s between vertex %r (on level %r) and vertex %r (on level %r) with prong%s" %
-                    (_num(len(edge_dict_inv[e])), 
-                    e[0], LG.level_number(LG.levelofvertex(e[0])),
-                    e[1], LG.level_number(LG.levelofvertex(e[1])),
-                    # _write_prongs()
-                    _list_print([LG.prong(ee) for ee in edge_dict_inv[e]])))
-
-    def __eq__(self,other):
-        if not isinstance(other, EmbeddedLevelGraph):
-            return False
-        return self.LG == other.LG and self.dmp == other.dmp and self.dlevels == other.dlevels
-
-    @cached_method
-    def is_bic(self):
-        return self.LG.is_bic()
-
-    @property
-    def ell(self):
-        """
-        If self is a BIC: the lcm of the prongs.
-        
-        Raises:
-            RuntimeError: raised if self is not a BIC.
-        
-        Returns:
-            int: lcm of the prongs.
-        """
-        if self._ell is None:
-            if not self.is_bic():
-                raise RuntimeError("ell only defined for BICs!")
-            self._ell = lcm(self.LG.prongs.values())
-        return self._ell
-
-    @property
-    def top(self):
-        if self._top is None:
-            self.split()
-        return self._top
-
-    @property
-    def bot(self):
-        if self._bot is None:
-            self.split()
-        return self._bot
-
-    @property
-    def clutch_dict(self):
-        if self._clutch_dict is None:
-            self.split()
-        return self._clutch_dict
-
-    @property
-    def emb_bot(self):
-        if self._emb_bot is None:
-            self.split()
-        return self._emb_bot
-
-    @property
-    def emb_top(self):
-        if self._emb_top is None:
-            self.split()
-        return self._emb_top
-
-    def add_vertices_at_infinity(self):
-        """
-        We add the vertices at infinity to the underlying_graph of self.LG.
-
-        These are given by the residue conditions.
-
-        More precisely: Recall that the underlying_graph of self.LG has vertices
-        and edges of self.LG stored in the form UG_vertex = (vertex number, genus, 'LG')
-        and edges of the underlying graph are of the form:
-                (UG_vertex, UG_vertex, edge name)
-        We now add vertices 'at level infinity' by adding, for each res_cond of self.X
-            * a UG_vertex calles (i, 0, 'res') (where i is the index of the condition in res_cond
-                we are currently considering)
-        and edges so that each residue condition corresponds to an edge from the corresponding
-        pole to some residue at 'level infinity'. We store these in the form:
-            * (res_vertex, UG_vertex, resiedgej) 
-        Here UG_vertex is the vertex of self.LG, in the form (vertex number, genus, 'LG'),
-        that res_vertex is attached to and j is the leg of that vertex (as a leg of self.LG!)
-        corresponding to the pole that resi should be attached to.
-        """
-        # remove any that might already be there:
-        existing_residues = [v for v in self.LG.underlying_graph.vertices()
-                                    if v[2] == 'res']
-        for v in existing_residues:
-            self.LG.underlying_graph.delete_vertex(v)
-        # add a vertex for every residue condition:
-        # TODO: remove duplicates?
-        edges = []
-        for i, rc in enumerate(self.X.res_cond):
-            v_name = (i, 0, 'res')
-            for p in rc:
-                e_name = 'res%redge%r' % (i,self.dmp_inv[p])
-                v_on_graph = self.LG.vertex(self.dmp_inv[p])
-                edges.append((self.LG.UG_vertex(v_on_graph),v_name,e_name))
-        self.LG.underlying_graph.add_edges(edges)
-
-    @property
-    @cached_method
-    def residue_matrix_from_RT(self):
-        """
-        The matrix associated to the residue conditions imposed by the residue theorem
-        on each vertex of self.
-        
-        Returns:
-            SAGE Matrix: matrix of residue conditions given by RT
-        """
-        poles_by_vertex = {}
-        for p in self.X._polelist:
-            vertex = self.LG.vertex(self.dmp_inv[p])
-            try:
-                poles_by_vertex[vertex].append(p)
-            except KeyError:
-                poles_by_vertex[vertex] = [p]
-        rows = []
-        for v in poles_by_vertex:
-            rows.append([int(p in poles_by_vertex[v]) for p in self.X._polelist])
-        return matrix(QQ,rows)
-    
-    @property
-    @cached_method
-    def full_residue_matrix(self):
-        """
-        Residue matrix with GRC conditions and RT conditions (for each vertex).
-        
-        Returns:
-            matrix: Matrix with # of poles columns and a row for each condition.
-        """
-        M = self.X.residue_matrix()
-        if M:
-            M = M.stack(self.residue_matrix_from_RT)
-        else:
-            M = self.residue_matrix_from_RT
-        return M
-
-    def residue_zero(self,pole):
-        """
-        Check if the residue at pole is forced zero by residue conditions.
-
-        NOTE: We DO include the RT on the vertices in this check!
-        
-        Args:
-            pole (tuple): pole (as a point (i,j) of self.X)
-        
-        Returns:
-            bool: True if forced zero, False otherwise.
-        """
-        # add the equation corresponding to the residue at pole to the residue matrix
-        # and see if the rank changes:
-        i = self.X._polelist.index(pole)
-        res_vec = [[int(i==j) for j in range(len(self.X._polelist))]]
-        RM = self.full_residue_matrix
-        # RM = self.X.residue_matrix()
-        if RM:
-            stacked = RM.stack(matrix(res_vec))
-            return stacked.rank() == self.full_residue_matrix.rank()
-            # return stacked.rank() == self.X.residue_matrix().rank()
-        else:
-            return False
-                
-    def level(self,l):
-        """
-        The generalised stratum on level l.
-
-        Note that this is cached, i.e. on first call, it is stored in the dictionary
-        _level.
-        
-        Args:
-            l (int): relative level number (0,...,codim)
-        
-        Returns:
-            LevelStratum: the LevelStratum, i.e. 
-                * a list of Signatures (one for each vertex on the level)
-                * a list of residue conditions, i.e. a list [res_1,...,res_r]
-                    where each res_k is a list of tuples [(i_1,j_1),...,(i_n,j_n)]
-                    where each tuple (i,j) refers to the point j (i.e. index) on the
-                    component i and such that the residues at these points add up
-                    to 0.
-                * a dictionary of legs, i.e. n -> (i,j) where n is the original
-                    number of the point (on the LevelGraph self) and i is the 
-                    number of the component, j the index of the point in the signature tuple.
-                Note that LevelStratum is a GeneralisedStratum together with
-                a leg dictionary.
-                Here, we provide an additional attribute:
-                * leg_orbits, a nested list giving the orbits of the points on the level
-                    under the automorphism group of self.
-        
-        EXAMPLES ::
-
-
-            For the banana graph, the automorphisms fix the marked points but permute
-            the edges. (ALL CONCRETE EXAMPLES REMOVED DUE TO INCONSISTENT BIC NUMBERING BETWEEN SAGE VERSIONS!!!)
-
-
-            For the V-graph, the automorphisms permute edges on different components.
-
-
-            In the stratum (4), there are more complicated examples.
-
-        """
-        try:
-            LS = self._level[l]
-        except KeyError:
-            # for the residue conditions: We add the residue conditions from
-            # the enveloping stratum:
-            # We do this by passing those poles with residue forced zero
-            # as those to be ignored in the residue calcuations performed by the
-            # LevelGraph:
-            # We have to translate them to points on self:
-            # Note that self.LG knows the "level at infinity"
-            excluded_poles = tuple(self.dmp_inv[p] for p in flatten(self.X.res_cond,max_level=1))
-            LS = self.LG.stratum_from_level(l,excluded_poles=excluded_poles)
-            # add automorphism info
-            LS.leg_orbits = []
-            seen = set()
-            for leg in LS._leg_dict:
-                if leg in seen:
-                    continue
-                curr_orbit = [LS._leg_dict[leg]]
-                for _v_map, l_map in self.automorphisms:
-                    curr_orbit.append(LS._leg_dict[l_map[leg]])
-                    seen.update([l_map[leg]])
-                LS.leg_orbits.append(list(set(curr_orbit)))  # remove duplicates
-            self._level[l] = LS
-        return LS
-    
-    def legs_are_isomorphic(self,leg,other_leg):
-        """
-        Check if leg and other_leg are in the same Aut-orbit of self.
-        
-        Args:
-            leg (int): leg on self.LG
-            other_leg (int): leg on self.LG
-        
-        Raises:
-            RuntimeError: If leg is not in any aut-orbit of the level it should be on.
-        
-        Returns:
-            bool: True if they are in the same orbit of self.level(levelofleg),
-                    False, otherwise.
-
-        EXAMPLES ::
-
-
-            Note the assymetric banana graph.
-
-
-            The symmetric one has isomorphisms.
-
-
-            Legs are isomorphic to themselves.
-
-            It's symmetric.
-
-        """
-        level = self.LG.level_number(self.LG.levelofleg(leg))
-        other_level = self.LG.level_number(self.LG.levelofleg(other_leg))
-        if level != other_level:
-            return False
-        assert(level == other_level)
-        emb_leg = self.level(level)._leg_dict[leg]
-        emb_other_leg = self.level(level)._leg_dict[other_leg]
-        for orbit in self.level(level).leg_orbits:
-            if emb_leg in orbit:
-                if emb_other_leg in orbit:
-                    return True
-                else:
-                    return False
-        else:
-            raise RuntimeError ("leg %r not in any orbit %r of %r" %
-                                (leg,self.level(level).leg_orbits,self.level(level)))
-
-    @cached_method
-    def edge_orbit(self,edge):
-        """
-        The edge orbit of edge in self.
-        
-        Args:
-            edge (tuple): edge of self.LG, i.e. tuple (start leg, end leg), where
-                start leg should not be on a lower level than end leg.
-        
-        Raises:
-            ValueError: if edge is not an edge of self.LG
-        
-        Returns:
-            set: set of edges in aut-orbit of edge.
-        
-        EXAMPLES ::
-
-        """
-        if not edge in self.LG.edges:
-            raise ValueError("%r is not an edge of %r!" % (edge, self))
-        s = set([edge])
-        for v_map, l_map in self.automorphisms:
-            new_edge = (l_map[edge[0]], l_map[edge[1]])
-            s.add(new_edge)
-        return s
-
-    def len_edge_orbit(self,edge):
-        """
-        Length of the edge orbit of edge in self.
-        
-        Args:
-            edge (tuple): edge of self.LG, i.e. tuple (start leg, end leg), where
-                start leg should not be on a lower level than end leg.
-        
-        Raises:
-            ValueError: if edge is not an edge of self.LG
-        
-        Returns:
-            int: length of the aut-orbit of edge.
-        
-        EXAMPLES ::
-
-
-            Prongs influence the orbit length.
-
-        """
-        return len(self.edge_orbit(edge))
-
-    def automorphisms_stabilising_legs(self,leg_tuple):
-        stabs = []
-        for v_map, l_map in self.automorphisms:
-            for l in leg_tuple:
-                if l_map[l] != l:
-                    break
-            else:  # no break
-                stabs.append(l_map)
-        return stabs
-
-    def delta(self,i):
-        """
-        Squish all levels except for i.
-        
-        Note that delta(1) contracts everything except top-level and that the 
-        argument is interpreted via internal_level_number (i.e. a relative level number).
-
-        Moreover, dlevels is set to map to 0 and -1(!).
-
-        Args:
-            i (int): Level not to be squished.
-        
-        Returns:
-            EmbeddedLevelGraph: Embedded BIC (result of applying delta to the 
-                underlying LevelGraph)
-        """
-        newLG = self.LG.delta(i,quiet=True)
-        newdmp = self.dmp.copy()
-        # level_number is (positive!) relative level number.
-        newdlevels = {l:-newLG.level_number(l) for l in newLG.levels}
-        return EmbeddedLevelGraph(self.X,newLG,newdmp,newdlevels)
-    
-    def squish_vertical(self,level):
-        """
-        Squish level crossing below level 'level'.
-
-        Note that in contrast to the levelgraph method, we work with relative
-        level numbers here!
-        
-        Args:
-            level (int): relative (!) level number.
-        
-        Returns:
-            EmbeddedLevelGraph: Result of squishing.
-        
-        EXAMPLES ::
-
-            sage: from admcycles.diffstrata import *
-            sage: X=GeneralisedStratum([Signature((4,))])
-            sage: p = X.enhanced_profiles_of_length(4)[0][0]
-            sage: g = X.lookup_graph(p)
-
-            lookup_graph uses the sorted profile (note that these do not have to be reduced!):
-
-            sage: assert any(g.squish_vertical(0).is_isomorphic(G) for G in X.lookup(p[1:]))
-            sage: assert any(g.squish_vertical(1).is_isomorphic(G) for G in X.lookup(p[:1]+p[2:]))
-            sage: assert any(g.squish_vertical(2).is_isomorphic(G) for G in X.lookup(p[:2]+p[3:]))
-            sage: assert any(g.squish_vertical(3).is_isomorphic(G) for G in X.lookup(p[:3]))
-
-            Squishing outside the range of levels does nothing:
-
-            sage: assert g.squish_vertical(4) == g
-
-            Recursive squishing removes larger parts of the profile:
-
-            sage: assert any(g.squish_vertical(3).squish_vertical(2).is_isomorphic(G) for G in X.lookup(p[:2]))
-        """
-        newLG = self.LG.squish_vertical(self.LG.internal_level_number(level),quiet=True)
-        newdmp = self.dmp.copy()
-        # level_number is (positive!) relative level number.
-        newdlevels = {l:-newLG.level_number(l) for l in newLG.levels}
-        return EmbeddedLevelGraph(self.X,newLG,newdmp,newdlevels)
-
-    def split(self):
-        """
-        Splits embedded BIC self into top and bottom component.
-        
-        Raises:
-            ValueError: Raised if self is not a BIC.
-
-        Returns:
-            dict: dictionary consising of
-                * X:            GeneralisedStratum self.X
-                * top:          LevelStratum: top component
-                * bottom:       LevelStratum: bottom component
-                * clutch_dict:  clutching dictionary mapping ex-half-edges on 
-                        top to their partners on bottom (both as points in the 
-                        respective strata!)
-                * emb_dict_top: a dictionary embedding top into the stratum of self
-                * emb_dict_bot: a dictionary embedding bot into the stratum of self
-        
-        Note that clutch_dict, emb_top and emb_bot are dictionaries between 
-        points of strata, i.e. after applying dmp to the points!
-
-        EXAMPLES ::
-
-        """
-        if not self.is_bic():
-            raise ValueError(
-                    "Error: %s is not a BIC! Cannot be split into Top and Bottom component!"
-                    % self)
-        self._top = self.level(0)
-        self._bot = self.level(1)
-        # To construct emb_top and emb_bot, we have to combine self.dmp with the
-        # the leg_dicts of top and bot.
-        # More precisely: emb_top is the composition of the inverse of the leg_dict
-        # of top, i.e. top.stratum_number, and self.dmp
-        # (giving a map from the points of top to the points of the enveloping
-        # stratum of self) and the same for bot.
-        # We implement this by iterating over the marked points of self on top level,
-        # which are exactly the keys of self.dmp that are on top level.
-        # Note that we make extra sure that we didn't mess up the level numbering by
-        # using the relative level numbering (where the top level is guaranteed to be 0
-        # and the bottom level is 1 (positive!)).
-        self._emb_top = {self._top.stratum_number(l) : self.dmp[l]
-                            for l in iter(self.dmp)
-                                if self.LG.level_number(self.LG.levelofleg(l)) == 0}
-        self._emb_bot = {self._bot.stratum_number(l) : self.dmp[l]
-                            for l in iter(self.dmp)
-                                if self.LG.level_number(self.LG.levelofleg(l)) == 1}
-        # Because this is a BIC, all edges of self are cut in this process
-        # and this is exactly the dictionary we must remember
-        # WARNING: Here we assume that e[0] is on top level and e[1] is on bottom
-        #   This is assured by tidy_up, e.g. after initialisation!
-        # Note that all these dictionaries map points of GeneralisedStrata to each
-        # other so we must take the corresponding stratum_number!
-        self._clutch_dict = {self._top.stratum_number(e[0]) : self._bot.stratum_number(e[1])
-                                    for e in self.LG.edges}
-        return {'X': self.X, 'top': self._top, 'bottom': self._bot,
-                'clutch_dict': self._clutch_dict, 
-                'emb_dict_top': self._emb_top, 'emb_dict_bot': self._emb_bot,}
-
-    def is_legal(self):
-        """
-        Check the R-GRC for self.
-        
-        Returns:
-            bool: result of R-GRC.
-        """
-        # Check if any levels are empty:
-        # Note that this can only happen if self.X has simple poles (as we never
-        # have horizontal edges)
-        if self.X.simple_poles():
-            if any(self.level(l).is_empty() for l in range(self.number_of_levels)):
-                return False
-        # poles are excluded if they are contained in _any_ residue condition of the stratum.
-        # In particular, they are _not_ excluded if they are only restrained by the RT on some component!
-        poles_in_rc_stratum = flatten(self.X.res_cond, max_level=1)
-        poles_in_rc_graph = tuple(self.dmp_inv[p] for p in poles_in_rc_stratum)
-        return self.LG.is_legal(excluded_poles=poles_in_rc_graph, quiet=True)
-
-    def is_isomorphic(self,other):
-        """
-        Check if self and other are isomorphic (as EmbeddedLevelGraphs).
-        
-        Args:
-            other (EmbeddedLevelGraph): Graph to check isomorphism.
-        
-        Returns:
-            bool: True if there exists at least one isomorphism.
-        """
-        # TODO: Maybe include a way to check against unembedded LGs
-        # TODO: Check embedding!
-        if not isinstance(other, EmbeddedLevelGraph):
-            return False
-        try:
-            next(self.isomorphisms(other))
-            return True
-        except StopIteration:
-            return False
-    
-    @property
-    def automorphisms(self):
-        """
-        The automorphisms of self (as automorphisms of the underlying LevelGraph,
-        respecting the embedding, see doc of isomorphisms).
-        
-        Returns:
-            list: list of tuples:
-                dict: map of vertices
-                dict: map of legs
-        
-        EXAMPLES ::
-
-        """
-        if not self._automorphisms:
-            self._automorphisms = list(self.isomorphisms(self))
-        return self._automorphisms
-
-    def isomorphisms(self,other):
-        """
-        Generator yielding the "next" isomorphism of self and other.
-
-        Note that while this gives an "isomorphism" from self.LG to other.LG, this
-        is not necessarily an isomorphism of the LevelGraphs (the numbered points may
-        be permuted if this is "fixed" by the embedding).
-        
-        Args:
-            other (EmbeddedLevelGraph): The (potentially) isomorphic EmbeddedLevelGraph.
-        
-        Yields:
-            tuple: The next compatible isomorphism:
-                dict: vertices of self.LG -> vertices of other.LG
-                dict: legs of self.LG -> legs of other.LG
-        """
-        #### Isomorphisms of EmbeddedLevelGraphs:
-        ## An isomorphism of EmbeddedLevelGraph is a set of compatible level isomorphisms.
-        ## We iterate through the isomorphisms on each level and yield whenever we find
-        ## compatible levelisomorphisms for all levels.
-        ## Note that we use dlevels for this, as these should be compatible.
-        # There are (at least) two ways in which this can be optimised:
-        # * don't go through the entire product before checking edge compatibility!
-        # * choose a smart ordering of levels (e.g. number of vertices)
-        isom_vertices = {}
-        isom_legs = {}
-        for level_isos in itertools.product(*[self._level_iso(other,l) for l in self.dlevels.values()]):
-            for level_iso_v, level_iso_l in level_isos:
-                isom_vertices.update(level_iso_v)
-                isom_legs.update(level_iso_l)
-            # check edge compatibility
-            for e in self.LG.edges:
-                if (isom_legs[e[0]],isom_legs[e[1]]) not in other.LG.edges:
-                    break
-            else:  # no break
-                yield isom_vertices.copy(), isom_legs.copy()
-
-    def _level_iso(self,other,l):
-        """
-        Generator yielding the "next" isomorphism of level l of self and other.
-
-        Here, l is a value of dlevels (this should be compatible).
-
-        Note that we require the graph to have no horizontal edges, i.e. the level
-        contains no edges!
-
-        TODO: * Maybe add future horizontal support?
-              * Maybe use relative level number instead? (this seems to give weird behaviour
-                right now...)
-        
-        Args:
-            other (EmbeddedLevelGraph): The embedded graph we are checking for isomorphism.
-            l (int): Level number (embedded into the stratum, i.e. value of dlevels).
-        
-        Yields:
-            tuple: the next isomorphism of levels:
-                dict: vertices of self.LG -> vertices of other.LG
-                dict: legs of self.LG -> legs of other.LG
-        """
-        #### Isomorphisms of levels:
-        ## An isomorphism of levels consist of
-        ## * a map: vertices to vertices
-        ## * a map: legs to legs
-        ## respecting:
-        ## * the genus,
-        ## * the number of legs on every vertex,
-        ## * the order at every leg,
-        ## * the marked points of the stratum (via dmp).
-        ####
-        # First, we extract the data for level l from self and other.
-        # Note that we do not use stratum_from_level to avoid all the overhead.
-        # TODO: All this should be cached!!
-        l_self = self.LG.internal_level_number(l)
-        l_other = other.LG.internal_level_number(l)
-        # we need to be careful to distinguish the indices in the list of genera
-        # of the LevelGraph from the actual genera.
-        vv_self_idx = self.LG.verticesonlevel(l_self)  # list of indices
-        vv_other_idx = other.LG.verticesonlevel(l_other)  # list of indices
-        if len(vv_self_idx) != len(vv_other_idx):
-            return
-        vv_self = [self.LG.genus(i) for i in vv_self_idx]  # list of genera
-        vv_other = [other.LG.genus(i) for i in vv_other_idx]  # list of genera
-        # extract the legs: (nested lists)
-        legs_self = [self.LG.legsatvertex(v) for v in vv_self_idx]
-        legs_other = [other.LG.legsatvertex(v) for v in vv_other_idx]
-        # build dictionary: leg -> index in vv
-        leg_dict_self = {l:i for i,legs in enumerate(legs_self) for l in legs}
-        leg_dict_other = {l:i for i, legs in enumerate(legs_other) for l in legs}
-        if len(leg_dict_self) != len(leg_dict_other):
-            return
-        # for quick checks, we create sorted lists of the orders at each vertex
-        order_sorted_self = [sorted([self.LG.orderatleg(l) for l in legs]) 
-                                for legs in legs_self]
-        order_sorted_other = [sorted([other.LG.orderatleg(l) for l in legs]) 
-                                for legs in legs_other]
-        # We create the two maps as dictionaries:
-        # index of vv_self -> index of vv_other
-        isom_vert = {}
-        # leg number (on self.LG) -> leg number (on other.LG)
-        isom_legs = {}
-        # We also want to keep track of whom we've already mapped:
-        # source is a dictionary: genus -> list of indices of vv_self
-        source = {}
-        for i, g in enumerate(vv_self):
-            try:
-                source[g].append(i)
-            except KeyError:
-                source[g] = [i]
-        # target is a dictionary: genus -> list of indices of vv_other
-        target = {}
-        for i, g in enumerate(vv_other):
-            try:
-                target[g].append(i)
-            except KeyError:
-                target[g] = [i]
-        # for the legs we build copies of the nested lists to manipulate
-        legs_source = [legs[:] for legs in legs_self]
-        legs_target = [legs[:] for legs in legs_other]
-        # Next, we exclude some deal-breakers:
-        # * The same genera must appear.
-        if sorted(vv_self) != sorted(vv_other):
-            return
-        # * The same embedded points have to be on this level (they have to be
-        # mapped to each other!)
-        # In particular, this gives a part of the leg map (and thus also of the
-        # vertex map).
-        for p_self, p in self.dmp.items():  # p is the "shared" point of the stratum
-            p_other = other.dmp_inv[p]
-            # If neither point is on this level, we continue:
-            if not (p_self in leg_dict_self or p_other in leg_dict_other):
-                continue
-            # The vertex of p_self must map to that of p_other.
-            # Three things can fail here:
-            # * only one of the two points is on this level.
-            if ((p_self in leg_dict_self and p_other not in leg_dict_other) or
-                (p_self not in leg_dict_self and p_other in leg_dict_other)):
-                return
-            v_self = leg_dict_self[p_self]
-            v_other = leg_dict_other[p_other]
-            # * the points are on incompatible vertices (genus or numbers/orders of legs!)
-            if (vv_self[v_self] != vv_other[v_other] or
-                len(legs_self[v_self]) != len(legs_other[v_other]) or
-                order_sorted_self[v_self] != order_sorted_other[v_other]):
-                return
-            # * two points are on the same vertex in one case, but on different vertices
-            #   in the other. I.e. v_self is already being mapped somewhere other than v_other
-            #   or v_other is already being mapped to (by someone else)
-            try:
-                if isom_vert[v_self] != v_other:
-                    return
-            except KeyError:  # v_self not being mapped yet, i.e. still in source
-                g = vv_other[v_other]
-                if v_other in target[g]:  # make sure v_other is still a possible target
-                    isom_vert[v_self] = v_other
-                    source[g].remove(v_self)
-                    target[g].remove(v_other)
-                else:
-                    return
-            # now we can safely map the legs:
-            isom_legs[p_self] = p_other
-            # and remove them from source and target (so they won't be reassigned later)
-            legs_source[v_self].remove(p_self)
-            legs_target[v_other].remove(p_other)
-        # Next, we construct maps of the remaining vertices.
-        # For this, we use a small recursive function:
-        curr_v_map = {}
-        legal_v_maps = []
-        def vertex_maps(sl,tl):
-            if not sl:
-                # all entries of tl should be None at this point:
-                assert(all(tv is None for tv in tl))
-                legal_v_maps.append(curr_v_map.copy())
-                return
-            curr_v = sl.pop()
-            curr_legs = len(legs_self[curr_v])
-            # try to map curr_v to tl:
-            for i,tv in enumerate(tl):
-                # we temporarily set "hit" targets to None so we don't have to worry
-                # about indexing...
-                if tv is None:  
-                    continue
-                # check if legs _can_ be compatible:
-                if (curr_legs != len(legs_other[tv]) or 
-                    order_sorted_self[curr_v] != order_sorted_other[tv]):
-                    continue
-                tl[i] = None
-                curr_v_map[curr_v] = tv
-                vertex_maps(sl,tl)
-                # undo
-                del curr_v_map[curr_v]
-                tl[i] = tv
-            # undo
-            sl.append(curr_v)
-        # the function for the legs is almost the same, just the condition is different:
-        curr_l_map = {}
-        legal_l_maps = []
-        def leg_maps(sl,tl):
-            if not sl:
-                # all entries of tl should be None at this point:
-                assert(all(tleg is None for tleg in tl))
-                legal_l_maps.append(curr_l_map.copy())
-                return
-            curr_l = sl.pop()
-            # try to map curr_l to tl:
-            for i, tleg in enumerate(tl):
-                # we temporarily set "hit" targets to None so we don't have to worry
-                # about indexing...
-                if tleg is None:
-                    continue
-                # check if orders are compatible:
-                if self.LG.orderatleg(curr_l) == other.LG.orderatleg(tleg):
-                    tl[i] = None
-                    curr_l_map[curr_l] = tleg
-                    leg_maps(sl,tl)
-                    # undo
-                    del curr_l_map[curr_l]
-                    tl[i] = tleg
-            # undo
-            sl.append(curr_l)
-        # Now we build the list of all vertex isomorphisms going through the vertices by genus
-        v_isom_list = []
-        for g in source:
-            legal_v_maps = []  # will get filled by vertex_maps
-            vertex_maps(source[g],target[g])
-            v_isom_list.append(legal_v_maps[:])  # copy!
-        # v_isom_list is now a nested list of maps for each genus.
-        # the product consists of tuples, one map for every genus.
-        for v_maps in itertools.product(*v_isom_list):
-            for v_map in v_maps:
-                # this overwrites exactly the vertices in source.
-                isom_vert.update(v_map)
-            # Finally, the returned vertex map should use the indexing of the
-            # LevelGraph, not of the level:
-            return_isom_vert = {vv_self_idx[k] : vv_other_idx[v]
-                                    for k,v in isom_vert.items()}
-            # Now we build all leg maps, again as a product of all maps at vertices.
-            # Note: This also included the previously assigned vertices (with marked points...)
-            l_isom_list = []
-            for v in isom_vert:  
-                # Construct leg maps:
-                # We work with legs_source and legs_target, i.e. the list
-                # of legs with the marked points removed.
-                legal_l_maps = []
-                leg_maps(legs_source[v],legs_target[isom_vert[v]])
-                l_isom_list.append(legal_l_maps[:])  # copy!
-            for l_maps in itertools.product(*l_isom_list):
-                for l_map in l_maps:
-                    isom_legs.update(l_map)
-                yield return_isom_vert.copy(), isom_legs.copy()
-
-#################################################################
-#################################################################
-#################################################################
-#################################################################
-
-class AdditiveGenerator (SageObject):
-    """
-    Product of Psi classes on an EmbeddedLevelGraph (of a stratum X).
-
-    The information of a product of psi-class on an EmbeddedLevelGraph, i.e. a
-    leg_dict and an enhanced_profile, where leg_dict is a dictionary on the legs
-    leg -> exponent of the LevelGraph associated to the enhanced profile, i.e. 
-    (profile,index) or None if we refer to the class of the graph.
-
-    We (implicitly) work inside some stratum X, where the enhanced profile
-    makes sense.
-
-    This class should be considered constant (hashable)!
-    """
-    def __init__ (self,X,enh_profile,leg_dict=None):
-        """
-        AdditiveGenerator for psi polynomial given by leg_dict on graph
-        corresponding to enh_profile in X.
-        
-        Args:
-            X (GeneralisedStrataum): enveloping stratum
-            enh_profile (tuple): enhanced profile (in X)
-            leg_dict (dict, optional): dictionary leg of enh_profile -> exponent
-                encoding a psi monomial. Defaults to None.
-        """
-        self._X = X
-        self._hash = hash_AG(leg_dict, enh_profile)
-        self._enh_profile = (tuple(enh_profile[0]),enh_profile[1])
-        self._leg_dict = leg_dict
-        self._G = self._X.lookup_graph(*enh_profile)
-        # dictionary leg -> level
-        # Careful! These are leg numbers on the whole graph, not on
-        # the graphs inside the LevelStrata!!
-        self._level_dict = {}
-        if not leg_dict is None:
-            for l in leg_dict:
-                self._level_dict[l] = self._G.LG.level_number(self._G.LG.levelofleg(l))
-        self._inv_level_dict = {}
-        for leg in self._level_dict:
-            try:
-                self._inv_level_dict[self._level_dict[leg]].append(leg)
-            except KeyError:
-                self._inv_level_dict[self._level_dict[leg]] = [leg]
-
-    @classmethod
-    def from_hash(cls,X,hash):
-        """
-        AdditiveGenerator from a hash generated with hash_AG.
-        
-        Args:
-            X (GeneralisedStratum): Enveloping stratum.
-            hash (tuple): hash from hash_AG
-        
-        Returns:
-            AdditiveGenerator: AG from hash.
-        """
-        if hash[0] is None:
-            leg_dict = None
-        else:
-            leg_dict = dict(hash[0])
-        return cls(X,(hash[1],hash[2]),leg_dict)
-
-    def __hash__(self):
-        return hash(self._hash)
-    def __eq__(self,other):
-        try:
-            return self._hash == other._hash
-        except AttributeError:
-            return NotImplemented
-
-    def __repr__(self):
-        return "AdditiveGenerator(X=%r,enh_profile=%r,leg_dict=%r)"\
-             % (self._X, self._enh_profile, self._leg_dict)
-        # Better, but destroys tests:
-        # return "AdditiveGenerator(enh_profile=%r,leg_dict=%r)"\
-        #      % (self._enh_profile, self._leg_dict)
-    def __str__(self):
-        str = ""
-        if not self._leg_dict is None:
-            for l in self._leg_dict:
-                str += "Psi class %r with exponent %r on level %r * "\
-                            % (l, self._leg_dict[l], self._level_dict[l])
-        str += "Graph %r" % (self._enh_profile,)
-        return str
-    
-    def __mul__(self,other):
-        """
-        Multiply to psi products on the same graph (add dictioaries).
-        
-        Args:
-            other (AdditiveGenerator): Product of psi classes on same graph.
-        
-        Returns:
-            AdditiveGenerator: Product of psi classes on same graph.
-        
-        EXAMPLES ::
-
-
-            Also works without legs.
-    
-        """
-        # Check that other is an AdditiveGenerator for the same graph:
-        try:
-            if self._X != other._X or self._enh_profile != other._enh_profile:
-                return NotImplemented
-            other_leg_dict = other._leg_dict
-        except AttributeError:
-            return NotImplemented
-        # "unite" the leg_dicts:
-        if self._leg_dict is None:
-            self_leg_dict = {}
-        else:
-            self_leg_dict = self._leg_dict
-        if other_leg_dict is None:
-            other_leg_dict = {}
-        new_leg_dict = {l:self_leg_dict.get(l,0) + other_leg_dict.get(l,0)
-                            for l in set(self_leg_dict) | set(other_leg_dict)}
-        return self._X.additive_generator(self._enh_profile,new_leg_dict)
-    def __rmul__(self,other):
-        self.__mul__(other)
-    def __pow__(self, n):
-        return self.pow(n)
-
-    @property
-    def enh_profile(self):
-        return self._enh_profile
-
-    @property
-    def psi_degree(self):
-        """
-        Sum of powers of psi classes of self.
-        """
-        if self._leg_dict is None:
-            return 0
-        else:
-            return sum(self._leg_dict.values())
-
-    @cached_method
-    def dim_check(self):
-        """
-        Check if, on any level, the psi degree is higher than the dimension.
-        
-        Returns:
-            bool: False if the class is 0 for dim reasons, True otherwise.
-        """
-        # remove if degree > dim(X)
-        if self.degree > self._X.dim():
-            return False
-        if self.codim == 0:
-            # Avoid crazy infinite recursion for smooth graph :-)
-            return True
-        # for each level, check if psi product on level exceeds level dimension
-        for level_number in range(self.codim + 1):
-            assert self.level_dim(level_number) >= 0
-            if self.degree_on_level(level_number) > self.level_dim(level_number):
-                return False
-        return True
-
-    @property
-    def codim(self):
-        """
-        The codimension of the graph (number of levels)
-        
-        Returns:
-            int: length of the profile
-        """
-        return len(self._enh_profile[0])
-
-    @property
-    def degree(self):
-        """
-        Degree of class, i.e. codimension of graph + psi-degree
-        
-        Returns:
-            int: codim + psi_degree
-        """
-        # degree = codim of graph + powers of psi classes
-        return self.codim + self.psi_degree
-
-    @property
-    def leg_dict(self):
-        return self._leg_dict
-
-    @property
-    def level_dict(self):
-        """
-        The dictionary mapping leg -> level
-        """
-        return self._level_dict
-
-    @property
-    def inv_level_dict(self):
-        """
-        The dictionary mapping level -> list of legs on level.
-        
-        Returns:
-            dict: level -> list of legs.
-        """
-        return self._inv_level_dict
-
-    @cached_method
-    def degree_on_level(self,level):
-        """
-        Total degree of psi classes on level.
-        
-        Args:
-            level (int): (relative) level number (i.e. 0...codim)
-        
-        Raises:
-            RuntimeError: Raised for level number out of range.
-        
-        Returns:
-            int: sum of exponents of psis appearing on this level.
-        """
-        if level not in range(self.codim + 1):
-            raise RuntimeError("Illegal level number: %r on %r" % (level, self))
-        try:
-            return sum(self._leg_dict[leg] for leg in self._inv_level_dict[level])
-        except KeyError:
-            # no psis on this level
-            return 0
-    
-    def level(self,level_number):
-        """
-        Level of underlying graph.
-        
-        Args:
-            level_number (int): (relative) level number (0...codim)
-        
-        Returns:
-            LevelStratum: Stratum at level level_number of self._G.
-        """
-        return self._G.level(level_number)
-
-    @cached_method
-    def level_dim(self,level_number):
-        """
-        Dimension of level level_number.
-        
-        Args:
-            level_number (int): (relative) level number (i.e. 0...codim)
-        
-        Returns:
-            int: dimension of GeneralisedLevelStratum
-        """
-        level = self._G.level(level_number)
-        return level.dim()
-
-    @property
-    def stack_factor(self):
-        """
-        The stack factor, that is the product of the prongs of the underlying graph
-        divided by the product of the ells of the BICs and the automorphisms.
-        
-        Returns:
-            QQ: stack factor
-        """
-        try:
-            return self._stack_factor
-        except AttributeError:
-            # to get g_Gamma, we have to take the product of prongs/lcm for each bic:
-            prod = 1
-            for k in self._G.LG.prongs.values():
-                prod *= k
-
-            p, _ = self.enh_profile
-
-            bic_contr = 1
-            for i in p:
-                bic_contr *= self._X.bics[i].ell
-
-            stack_factor = QQ(prod) / QQ(bic_contr * len(self._G.automorphisms))
-
-            self._stack_factor = stack_factor
-            return self._stack_factor
-
-    @cached_method
-    def as_taut(self):
-        """
-        Helper method, returns [(1,self)] as default input to ELGTautClass.
-        """
-        return ELGTautClass(self._X,[(1,self)])
-    
-    @cached_method
-    def is_in_ambient(self,ambient_enh_profile):
-        """
-        Check if ambient_enh_profile is an ambient graph, i.e. self is a degeneration
-        of ambient_enh_profile.
-        
-        Args:
-            ambient_enh_profile (tuple): enhanced profile.
-        
-        Returns:
-            bool: True if there exists a leg map, False otherwise.
-        
-        EXAMPLES ::
-
-        """
-        return self._X.is_degeneration(self._enh_profile,ambient_enh_profile)
-
-    @cached_method
-    def pow(self, n, amb=None):
-        """
-        Recursively calculate the n-th power of self (in amb), caching all results.
-        
-        Args:
-            n (int): exponent
-            amb (tuple, optional): enhanced profile. Defaults to None.
-        
-        Returns:
-            ELGTautClass: self^n in CH(amb)
-        """
-        if amb is None:
-            ONE = self._X.ONE
-            amb = ((),0)
-        else:
-            ONE = self._X.taut_from_graph(*amb)
-        if n == 0:
-            return ONE
-        return self._X.intersection(self.as_taut(), self.pow(n-1, amb), amb)
-
-    @cached_method
-    def exp(self, c, amb=None, stop=None):
-        """
-        exp(c * self) in CH(amb), calculated via exp_list.
-        
-        Args:
-            c (QQ): coefficient
-            amb (tuple, optional): enhanced profile. Defaults to None.
-            stop (int, optional): cut-off. Defaults to None.
-        
-        Returns:
-            ELGTautClass: the tautological class associated to the
-                graded list exp_list.
-        """
-        # graded pieces are already reduced:
-        new_taut_list = []
-        for T in self.exp_list(c, amb, stop):
-            new_taut_list.extend(T.psi_list)
-        return ELGTautClass(self._X, new_taut_list, reduce=False)
-
-    @cached_method
-    def exp_list(self, c, amb=None, stop=None):
-        """
-        Calculate exp(c * self) in CH(amb).
-
-        We calculate exp as a sum of powers (using self.pow, i.e. cached)
-        and check at each step if the power vanishes (if yes, we obviously stop).
-
-        The result is returned as a list consisting of the graded pieces.
-
-        Optionally, one may specify the cut-off degree using stop (by
-        default this is dim + 1).
-        
-        Args:
-            c (QQ): coefficient
-            amb (tuple, optional): enhanced profile. Defaults to None.
-            stop (int, optional): cut-off. Defaults to None.
-        
-        Returns:
-            list: list of ELGTautClasses
-        """
-        c = QQ(c)
-        if amb is None:
-            ONE = self._X.ONE
-            amb = ((),0)
-        else:
-            ONE = self._X.taut_from_graph(*amb)
-        e = [ONE]
-        f = ONE
-        coeff = QQ(1)
-        k = QQ(0)
-        if stop is None:
-            stop = self._X.dim() + 1
-        while k < stop and f != self._X.ZERO:
-            k += 1
-            coeff *= c/k
-            f = self.pow(k, amb)
-            e.append(coeff * f)
-        return e
-
-    def pull_back(self,deg_enh_profile):
-        """
-        Pull back self to the graph associated to deg_enh_profile.
-
-        Note that this returns an ELGTautClass as there could be several maps.
-
-        More precisely, we return the sum over the pulled back classes divided
-        by the number of undegeneration maps.
-
-        Args:
-            deg_enh_profile (tuple): enhanced profile of graph to pull back to.
-        
-        Raises:
-            RuntimeError: raised if deg_enh_profile is not a degeneration of the 
-                underlying graph of self.
-        
-        Returns:
-            ELGTautClass: sum of pullbacks of self to deg_enh_profile for each
-                undegeneration map divided by the number of such maps.
-
-        """
-        if self._leg_dict is None:
-            # trivial pullback
-            return ELGTautClass(self._X,[(1,self._X.additive_generator(deg_enh_profile))])
-        else:
-            leg_maps = self._X.explicit_leg_maps(self._enh_profile,deg_enh_profile)
-            if leg_maps is None:
-                raise RuntimeError ("Pullback failed: %r is not a degeneration of %r")\
-                    % (deg_enh_profile,self._enh_profile)
-            psi_list = []
-            aut_factor = QQ(1) / QQ(len(leg_maps))
-            for leg_map in leg_maps:
-                new_leg_dict = {leg_map[l]:e for l, e in self._leg_dict.items()}
-                psi_list.append((aut_factor,self._X.additive_generator(deg_enh_profile,new_leg_dict)))
-            return ELGTautClass(self._X,psi_list)
-
-    def psis_on_level(self, l):
-        """
-        The psi classes on level l of self.
-
-        Args:
-            l (int): level, i.e. 0,...,codim
-
-        Returns:
-            dict: psi dictionary on self.level(l).smooth_LG
-        """
-        L = self.level(l)
-        # The psi classes on this level should be expressed in terms of the legs
-        # of the smooth_LG of L:
-        EG = L.smooth_LG
-        try:
-            # Careful: the legs of the smooth_LG are numbered 1,...,n
-            # The psi classes are still numbered inside the whole graph
-            # The conversion runs through the embedding of the LevelStratum
-            # and back through the embedding of smooth_LG (dmp_inv)
-            psis = {EG.dmp_inv[L.leg_dict[leg]] : self.leg_dict[leg] 
-                        for leg in self.inv_level_dict[l]}
-        except KeyError:
-            # no psis on this level
-            psis = {}
-        return psis
-
-    def evaluate(self,quiet=False,warnings_only=False,admcycles_output=False):
-        """
-        Evaluate self (cap with the fundamental class of self._X).
-
-        Note that this gives 0 if self is not a top-degree class.
-
-        Evaluation works by taking the product of the evaluation of each level
-        (i.e. evaluating, for each level, the psi monomial on this level) and
-        multiplying this with the stack factor.
-
-        The psi monomials on the levels are evaluated using admcycles (after 
-        removing residue conditions).
-        
-        Args:
-            quiet (bool, optional): No output. Defaults to False.
-            warnings_only (bool, optional): Output warnings. Defaults to False.
-            admcycles_output (bool, optional): Output admcycles debugging info 
-                (used when evaluating levels). Defaults to False.
-        
-        Raises:
-            RuntimeError: raised if there are inconsistencies with the psi
-            degrees on the levels.
-        
-        Returns:
-            QQ: integral of self on X.
-        """
-        if self.degree < self._X.dim():
-            if not quiet or warnings_only:
-                print("Warning: %r is not of top degree: %r (instead of %r)" % (self,self.degree,self._X.dim()))
-            return 0
-        level_list = []
-        for l in range(self.codim + 1):
-            if self.degree_on_level(l) < self.level_dim(l):
-                raise RuntimeError("%r is of top degree, but not on level %r" % (self,l))
-            L = self.level(l)
-            value = L.evaluate(psis=self.psis_on_level(l),quiet=quiet,warnings_only=warnings_only,admcycles_output=admcycles_output)
-            if value == 0:
-                return 0
-            level_list.append(value)
-        # product over levels:
-        prod = 1
-        for p in level_list:
-            prod *= p
-        if not quiet:
-            print("----------------------------------------------------")
-            print("Contribution of Additive generator:")
-            print(self)
-            print("Product of level-wise integrals: %r" % prod)
-            print("Stack factor: %r" % self.stack_factor)
-            print("Total: %r" % (prod*self.stack_factor))
-            print("----------------------------------------------------")
-        return self.stack_factor * prod
-    
-    def to_prodtautclass(self):
-        """
-        Transform self into an admcycles prodtautclass on the underlying stgraph of self.
-
-        Note that this gives the pushforward to M_g,n in the sense that we multiply with
-        Strataclass and remove all residue conditions.
-
-        Returns:
-            prodtautclass: the prodtautclass of self, multiplied with the Strataclasses of
-                the levels and all residue conditions removed.
-        
-        EXAMPLES ::
-
-            sage: from admcycles.diffstrata import *
-            sage: X=Stratum((2,))
-            sage: X.additive_generator(((),0)).to_prodtautclass()
-            Outer graph : [2] [[1]] []
-            Vertex 0 :
-            Graph :      [2] [[1]] []
-            Polynomial : (-7/24)*(kappa_1^1 )_0
-            <BLANKLINE>
-            <BLANKLINE>
-            Vertex 0 :
-            Graph :      [2] [[1]] []
-            Polynomial : 79/24*psi_1^1
-            <BLANKLINE>
-            <BLANKLINE>
-            Vertex 0 :
-            Graph :      [1, 1] [[8], [1, 9]] [(8, 9)]
-            Polynomial : (-19/24)*
-            <BLANKLINE>
-            <BLANKLINE>
-            Vertex 0 :
-            Graph :      [1] [[1, 8, 9]] [(8, 9)]
-            Polynomial : (-1/48)*
-            sage: from admcycles.stratarecursion import Strataclass
-            sage: X=GeneralisedStratum([Signature((4,-2,-2))], res_cond=[[(0,1)], [(0,2)]])
-            sage: (X.additive_generator(((),0)).to_prodtautclass().pushforward() - Strataclass(1, 1, [4,-2,-2], res_cond=[2])).is_zero()
-            True
-        """
-        LG = self._G.LG
-        stgraph = LG.stgraph
-        if any(self.level(l).zeroStratumClass() for l in range(self.codim + 1)):
-            return admcycles.admcycles.prodtautclass(stgraph, terms=[])  # ZERO
-        alpha = []  # prodtautclasses on levels
-        vertices = []  # embedding of level into stgraph
-        for l in range(self.codim + 1):
-            # we pass the psis on this level and hope that in-between terms vanish
-            # for dimension reasons:
-            psis = self.psis_on_level(l)
-            T = self.level(l).remove_res_cond(psis)  # ELGTautClass on self.level(l) with possibly less RCs
-            if T._X.res_cond or len(T.psi_list) > 1:
-                alpha.append(T.to_prodtautclass())
-            else:
-                # Now T is at most a psi product on T._X:
-                psis = T.psi_list[0][1].leg_dict
-                # self.level(l) has no residue conditions: take prodtautclass of Strataclass
-                tautlist = [admcycles.stratarecursion.Strataclass(sig.g, 1, sig.sig) for sig in self.level(l)._sig_list]
-                # as it is not ZERO it must be connected!
-                assert len(tautlist) == 1
-                # we have to include the psi contribution:
-                stgraph_level = T._X.smooth_LG.LG.stgraph
-                adm_psis = admcycles.admcycles.decstratum(stgraph_level, psi=psis)
-                adm_psis_taut = admcycles.admcycles.tautclass([adm_psis])
-                tautlist = [tautlist[0] * adm_psis_taut]
-                ptc = admcycles.admcycles.prodtautclass(stgraph_level, protaut=tautlist)
-                alpha.append(ptc)
-            # Finally, we save the vertices of this level (as vertices of stgraph)
-            vertices.append(LG.verticesonlevel(LG.internal_level_number(l)))
-        # now we pull back all the alphas to a prodtautclass on stgraph:
-        prod = self.stack_factor * admcycles.admcycles.prodtautclass(stgraph)
-        for l, ptc in enumerate(alpha):
-            prod = prod.factor_pullback(vertices[l], ptc)  # returns product (!)
-        return prod        
-
-#################################################################
-#################################################################
-#################################################################
-#################################################################
-
-class ELGTautClass (SageObject):
-    """
-    A Tautological class of a stratum X, i.e. a formal sum of of psi classes on
-    EmbeddedLevelGraphs.
-
-    This is encoded by a list of summands.
-
-    Each summand corresponds to an AdditiveGenerator with coefficient.
-
-    Thus an ELGTautClass is a list with entries tuples (coefficient, AdditiveGenerator).
-
-    These can be added, multiplied and reduced (simplified).
-
-    INPUT :
-
-      * X : GeneralisedStratum that we are on
-      * psi_list : list of tuples (coefficient, AdditiveGenerator) as
-            described above.
-      * reduce=True : call self.reduce() on initialisation
-    """
-    def __init__(self,X,psi_list,reduce=True):
-        self._psi_list = psi_list
-        self._X = X
-        if reduce:
-            self.reduce()
-
-    @classmethod
-    def from_hash_list(cls,X,hash_list):
-        # This does not reduce!
-        return cls(X,[(c, X.additive_generator_from_hash(h)) for c,h in hash_list], reduce=False)
-
-    @property
-    def psi_list(self):
-        return self._psi_list
-
-    def __repr__(self):
-        return "ELGTautClass(X=%r,psi_list=%r)"\
-             % (self._X,self._psi_list)
-    def __str__(self):
-        str = "Tautological class on %s\n" % self._X
-        for coeff, psi in self._psi_list:
-            str += "%s * %s + \n" % (coeff, psi)
-        return str
-    
-    def __eq__(self,other):
-        if isinstance(other, AdditiveGenerator):
-            return self == other.as_taut()
-        try:
-            return self._psi_list == other._psi_list
-        except AttributeError:
-            return False
-    
-    def __add__(self,other):
-        # for sum, we need to know how to add '0':
-        if other == 0:
-            return self
-        try:
-            if not self._X == other._X:
-                return NotImplemented
-            new_psis = self._psi_list + other._psi_list
-            return ELGTautClass(self._X,new_psis)
-        except AttributeError:
-            return NotImplemented
-    def __iadd__(self,other):
-        return self.__add__(other)
-    def __radd__(self,other):
-        return self.__add__(other)
-
-    def __neg__(self):
-        return (-1)*self
-
-    def __sub__(self,other):
-        return self + (-1)*other
-
-    def __mul__ (self, other):
-        if 0 == other:
-            return 0
-        elif self._X.ONE == other:
-            return self
-        # convert AdditiveGenerators to Tautclasses:
-        if isinstance(other, AdditiveGenerator):
-            return self * other.as_taut()
-        try:
-            # check if other is a tautological class
-            _other_psi_list = other._psi_list
-        except AttributeError:
-            # attempt scalar multiplication:
-            new_psis = [(coeff * other, psi) for coeff, psi in self._psi_list]
-            return ELGTautClass(self._X,new_psis,reduce=False)
-        if not self._X == other._X:
-            return NotImplemented
-        else:
-            return self._X.intersection(self,other)
-    def __rmul__(self,other):
-        return self.__mul__(other)
-    def __pow__(self,exponent):
-        if exponent == 0:
-            return self._X.ONE
-        # TODO: quick check for going over top degree?
-        prod = self
-        for _ in range(1,exponent):
-            prod = self * prod
-        return prod
-
-    @cached_method
-    def is_equidimensional(self):
-        """
-        Determine if all summands of self have the same degree.
-
-        Note that the empty empty tautological class (ZERO) gives True.
-        
-        Returns:
-            bool: True if all AdditiveGenerators in self.psi_list are of same degree,
-                False otherwise.
-        """
-        if self.psi_list:
-            first_deg = self.psi_list[0][1].degree
-            return all(AG.degree == first_deg for _c, AG in self.psi_list)
-        return True
-
-    def reduce(self):
-        """
-        Reduce self.psi_list by combining summands with the same AdditiveGenerator
-        and removing those with coefficient 0 or that die for dimension reasons.
-        """
-        # we use the hash of the AdditiveGenerators to group:
-        hash_dict = Counter()
-        for c, AG in self._psi_list:
-            hash_dict[AG] += c
-        self._psi_list = [(c, AG) for AG, c in hash_dict.items() if c != 0 and AG.dim_check()]
-
-    # To evaluate, we go through the AdditiveGenerators and
-    # take the (weighted) sum of the AdditiveGenerators.
-    def evaluate(self,quiet=True,warnings_only=False,admcycles_output=False):
-        """
-        Evaluation of self, i.e. cap with fundamental class of X.
-
-        This is the sum of the evaluation of the AdditiveGenerators in psi_list
-        (weighted with their coefficients).
-
-        Each AdditiveGenerator is (essentially) the product of its levels,
-        each level is (essentially) evaluated by admcycles.
-        
-        Args:
-            quiet (bool, optional): No output. Defaults to True.
-            warnings_only (bool, optional): Only warnings output. Defaults to False.
-            admcycles_output (bool, optional): admcycles debugging output. Defaults to False.
-        
-        Returns:
-            QQ: integral of self on X
-        
-        EXAMPLES ::
-
-            sage: from admcycles.diffstrata import *
-            sage: X=GeneralisedStratum([Signature((0,0))])
-            sage: assert (X.xi^2).evaluate() == 0
-
-            sage: X=GeneralisedStratum([Signature((1,1,1,1,-6))])
-            sage: assert set([(X.cnb(((i,),0),((i,),0))).evaluate() for i in range(len(X.bics))]) == {-2, -1}
-        """
-        if warnings_only:
-            quiet = True
-        DS_list = []
-        for c, AG in self.psi_list:
-            value = AG.evaluate(quiet=quiet,warnings_only=warnings_only,admcycles_output=admcycles_output)
-            DS_list.append(c * value)
-        if not quiet:
-            print("----------------------------------------------------")
-            print("In summary: We sum")
-            for i, summand in enumerate(DS_list):
-                print("Contribution %r from AdditiveGenerator" % summand)
-                print(self.psi_list[i][1])
-                print("(With coefficient %r)" % self.psi_list[i][0])
-            print("To obtain a total of %r" % sum(DS_list))
-            print("----------------------------------------------------")
-        return sum(DS_list)
-    
-    def extract(self,i):
-        """
-        Return the i-th component of self.
-        
-        Args:
-            i (int): index of self._psi_list
-        
-        Returns:
-            ELGTautClass: coefficient * AdditiveGenerator at position i of self.
-        """
-        return ELGTautClass(self._X,[self._psi_list[i]],reduce=False)
-
-    @cached_method
-    def degree(self, d):
-        """
-        The degree d part of self.
-        
-        Args:
-            d (int): degree
-        
-        Returns:
-            ELGTautClass: degree d part of self
-        """
-        new_psis = []
-        for c, AG in self.psi_list:
-            if AG.degree == d:
-                new_psis.append((c, AG))
-        return ELGTautClass(self._X, new_psis, reduce=False)
-    
-    @cached_method
-    def list_by_degree(self):
-        """
-        A list of length X.dim with the degree d part as item d
-        
-        Returns:
-            list: list of ELGTautClasses with entry i of degree i.
-        """
-        deg_psi_list = [[] for _ in range(self._X.dim() + 1)]
-        for c, AG in self.psi_list:
-            deg_psi_list[AG.degree].append((c, AG))
-        return [ELGTautClass(self._X, piece, reduce=False) for piece in deg_psi_list]
-    
-    def is_pure_psi(self):
-        """
-        Check if self is ZERO or a psi-product on the stratum.
-
-        Returns:
-            boolean: True if self has at most one summand and that is of the form
-                AdditiveGenerator(((), 0), psis).
-        
-        EXAMPLES ::
-
-            sage: from admcycles.diffstrata import *
-            sage: X=Stratum((2,))
-            sage: X.ZERO.is_pure_psi()
-            True
-            sage: X.ONE.is_pure_psi()
-            True
-            sage: X.psi(1).is_pure_psi()
-            True
-            sage: X.xi.is_pure_psi()
-            False
-        """
-        if not self.psi_list:
-            return True
-        return len(self.psi_list) == 1 and self.psi_list[0][1].enh_profile == ((), 0)
-
-    def to_prodtautclass(self):
-        """
-        Transforms self into an admcycles prodtautclass on the stable graph of the smooth
-        graph of self._X.
-
-        Note that this is essentially the pushforward to M_g,n, i.e. we resolve residues
-        and multiply with the correct Strataclasses along the way.
-
-        Returns:
-            prodtautclass: admcycles prodtautclass corresponding to self pushed forward
-                to the stable graph with one vertex.
-        
-        EXAMPLES ::
-
-            sage: from admcycles.diffstrata import *
-            sage: X=Stratum((2,))
-            sage: X.ONE.to_prodtautclass()
-            Outer graph : [2] [[1]] []
-            Vertex 0 :
-            Graph :      [2] [[1]] []
-            Polynomial : (-7/24)*(kappa_1^1 )_0
-            <BLANKLINE>
-            <BLANKLINE>
-            Vertex 0 :
-            Graph :      [2] [[1]] []
-            Polynomial : 79/24*psi_1^1
-            <BLANKLINE>
-            <BLANKLINE>
-            Vertex 0 :
-            Graph :      [1, 1] [[6], [1, 7]] [(6, 7)]
-            Polynomial : (-19/24)*
-            <BLANKLINE>
-            <BLANKLINE>
-            Vertex 0 :
-            Graph :      [1] [[1, 6, 7]] [(6, 7)]
-            Polynomial : (-1/48)*
-            sage: (X.xi^X.dim()).evaluate() == (X.xi^X.dim()).to_prodtautclass().pushforward().evaluate()
-            True
-        """
-        G = self._X.smooth_LG
-        stgraph = G.LG.stgraph
-        total = 0
-        for c, AG in self.psi_list:
-            ptc = AG.to_prodtautclass()
-            # sort vertices by connected component:
-            vertex_map = {}
-            # note that every vertex of G has at least one leg (that is a marked point of _X):
-            for v, _ in enumerate(G.LG.genera):
-                mp_on_stratum = G.dmp[G.LG.legs[v][0]]
-                # find this marked point on AG:
-                leg_on_ag = AG._G.dmp_inv[mp_on_stratum]
-                LG = AG._G.LG
-                # we use the underlying graph:
-                UG_v = LG.UG_vertex(v)
-                for w, g, kind in LG.underlying_graph.connected_component_containing_vertex(UG_v):
-                    if kind != 'LG':
-                        continue
-                    vertex_map[w] = v
-            # map legs of AG._G to smooth_LG
-            # CAREFUL: This goes in the OTHER direction!
-            leg_map = {G.dmp_inv[mp] : ldeg for ldeg, mp in AG._G.dmp.items()}
-            pf = ptc.partial_pushforward(stgraph, vertex_map, leg_map)
-            total += c * pf
-        return total
-
-#################################################################
-#################################################################
-#################################################################
-#################################################################
-
-#################################################################
-#################################################################
-### Auxillary functions:
-#################################################################
-#################################################################
-
-def unite_embedded_graphs(gen_LGs):
-    """
-    Create a (disconnected) EmbeddedLevelGraph from a tuple of tuples that generate EmbeddedLevelGraphs.
-
-    (The name is slightly misleading, but of course it does not make sense to actually unite two complete
-    EmbeddedLevelGraphs, as the checks would (and do!) throw errors otherwise! Therefore, this essentially
-    takes the data of a LevelGraph embedded into each connected componenent of a GeneralisedStratum and
-    returns an EmbeddedLevelGraph on the product.)
-
-    This should be used on (products) of BICs in generalised strata.
-    
-    Args:
-        gen_LGs (tuple): tuple of tuples that generate EmbeddedLevelGraphs.
-            More precisely, each tuple is of the form:
-                * X (GeneralisedStratum): Enveloping stratum (should be the same for all tuples!)
-                * LG (LevelGraph): Underlying LevelGraph
-                * dmp (dict): (partial) dictionary of marked points
-                * dlevels (dict): (partial) dictionary of levels
-    
-    Returns:
-        EmbeddedLevelGraph: The (disconnected) LevelGraph obtained from the input with
-            the legs renumbered (continuously, starting with 1), and the levels numbered
-            according to the embedding. 
-    """
-    newgenera = []
-    newlevels = []
-    newlegs = []
-    newpoleorders = {}
-    newedges = []
-    newdmp = {}
-    newdlevels = {}
-    max_leg_number = 0
-    oldX = gen_LGs[0][0]  # for check that all belong to the same stratum:
-    for emb_g in gen_LGs:
-        # Unpack tuple:
-        X, LG, dmp, dlevels = emb_g
-        if X != oldX:
-            raise RuntimeError("Can't unite graphs on different Strata! %r" % gen_LGs)
-        # the genera are just appended
-        newgenera += LG.genera
-        # same for the levels, but while we're at it, we might just as well
-        # replace them by their embedding (then newdlevels will be trivial)
-        # and these should be consistens for all graphs in the tuple.
-        # Thus, newdlevels will be the identity.
-        newlevels += [dlevels[l] for l in LG.levels]
-        # the legs will have to be renumbered
-        leg_dict = {}  # old number -> new number
-        legs = 0
-        for i, l in enumerate(flatten(LG.legs)):
-            newlegnumber = max_leg_number + i + 1
-            leg_dict[l] = newlegnumber
-            # while we're at it, we add the pole orders:
-            newpoleorders[newlegnumber] = LG.poleorders[l]
-            # For the dictionary of marked points (for the embedding), we
-            # must distinguish if this is a marked point or a half-edge.
-            # Marked points are simply the ones for which we have a key
-            # in dmp :-)
-            try:
-                newdmp[newlegnumber] = dmp[l]
-            except KeyError:
-                pass
-            legs += 1
-        max_leg_number += legs
-        # append (nested) list of legs:
-        newlegs += [[leg_dict[l] for l in comp] for comp in LG.legs]
-        # finally, the edges are renumbered accordingly:
-        newedges += [(leg_dict[e[0]], leg_dict[e[1]]) for e in LG.edges]
-    # the levels are already numbered according to the embedding dict
-    newdlevels = {l:l for l in newlevels}
-    newLG = admcycles.diffstrata.levelgraph.LevelGraph(
-        newgenera, newlegs, newedges, newpoleorders, newlevels
-    )
-    return EmbeddedLevelGraph(X, newLG, newdmp, newdlevels)
-
-def sort_with_dict(l):
-    """
-    Sort a list and provide a dictionary relating old and new indices.
-
-    If x had index i in l, then x has index sorted_dict[i] in the sorted l.
-    
-    Args:
-        l (list): List to be sorted.
-    
-    Returns:
-        tuple: A tuple consisting of:
-            list: The sorted list l.
-            dict: A dictionary old index -> new index.
-    """
-    sorted_list = []
-    sorted_dict = {}
-    for i,(j,v) in enumerate(sorted(enumerate(l),key=lambda w:w[1])):
-        sorted_list.append(v)
-        sorted_dict[j] = i
-    return sorted_list, sorted_dict
-
-def get_squished_level(deg_ep,ep):
-    """
-    Get the (relative) level number of the level squished in ep.
-
-    This is the index of the corresponding BIC in the profile.
-    
-    Args:
-        deg_ep (tuple): enhanced profile
-        ep (tuple): enhanced profile
-    
-    Raises:
-        RuntimeError: raised if deg_ep is not a degeneration of ep
-    
-    Returns:
-        int: relative level number
-    """
-    deg_p = deg_ep[0]
-    p = set(ep[0])
-    for i, b in enumerate(deg_p):
-        if not b in p:
-            break
-    else:
-        raise RuntimeError("%r is not a degeneration of %r!" % (deg_ep, p))
-    return i
-
-def _graph_word(n):
-    if n == 1:
-        return "graph"
-    else:
-        return "graphs"
-
-#################################################################
-#################################################################
-### Auxillary functions for caching:
-#################################################################
-#################################################################
-
-def hash_AG(leg_dict, enh_profile):
-    """
-    The hash of an AdditiveGenerator, built from the psis and the enhanced profile.
-
-    The hash-tuple is (leg-tuple,profile,index), where profile is
-    changed to a tuple and leg-tuple is a nested tuple consisting of
-    tuples (leg,exponent) (or None).
-
-    Args:
-        leg_dict (dict): dictioary for psi powers (leg -> exponent)
-        enh_profile (tuple): enhanced profile
-    
-    Returns:
-        tuple: nested tuple
-    """
-    if leg_dict is None:
-        leg_hash = ()
-    else:
-        leg_hash = tuple(sorted(leg_dict.items()))
-    return (leg_hash,tuple(enh_profile[0]),enh_profile[1])
-
-def adm_key(sig, psis):
-    """
-    The hash of a psi monomial on a connected stratum without residue conditions.
-
-    This is used for caching the values computed using admcycles (using 
-    GeneralisedStratum.adm_evaluate)
-
-    The signature is sorted, the psis are renumbered accordingly and also
-    sorted (with the aim of computing as few duplicates as possible).
-    
-    Args:
-        sig (tuple): signature tuple
-        psis (dict): psi dictionary
-    
-    Returns:
-        tuple: nested tuple
-    """
-    sorted_psis = {}
-    sorted_sig  = []
-    psi_by_order = defaultdict(list)
-    # sort signature and relabel psis accordingly:
-    # NOTE: Psis are labelled 'mathematically', i.e. 1,...,len(sig)
-    for new_i, (old_i, order) in enumerate(sorted(enumerate(sig), key=lambda k: k[1])):
-        psi_new_i = new_i + 1
-        psi_old_i = old_i + 1
-        sorted_sig.append(order)
-        if psi_old_i in psis:
-            assert not (psi_new_i in sorted_psis)
-            psi_exp = psis[psi_old_i]
-            sorted_psis[psi_new_i] = psi_exp
-            psi_by_order[order].append(psi_exp)
-    # sort psis for points of same order:
-    ordered_sorted_psis = {}
-    i = 0
-    assert len(sig) == len(sorted_sig)
-    while i < len(sig):
-        order = sorted_sig[i]
-        for j, psi_exp in enumerate(sorted(psi_by_order[order])):
-            assert sorted_sig[i+j] == order
-            ordered_sorted_psis[i+j+1] = psi_exp
-        while i < len(sig) and sorted_sig[i] == order:
-            i += 1
-    return (tuple(sorted_sig), tuple(sorted(ordered_sorted_psis.items())))

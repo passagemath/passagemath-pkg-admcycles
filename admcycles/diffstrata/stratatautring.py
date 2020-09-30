@@ -1,4 +1,3 @@
-from __future__ import absolute_import
 from __future__ import print_function
 
 # pylint does not know sage
@@ -9,7 +8,9 @@ from sage.misc.flatten import flatten # pylint: disable=import-error
 
 from copy import deepcopy
 
-import admcycles.diffstrata.levelstratum
+import admcycles.diffstrata.generalisedstratum
+import admcycles.diffstrata.levelgraph
+import admcycles.diffstrata.embeddedlevelgraph
 
 #######################################################################
 #######################################################################
@@ -120,11 +121,11 @@ def clutch(X, top, bottom, clutch_dict, emb_dict_top, emb_dict_bot,
     ## but here the result is embedded into a _different_ stratum!
     # In case top, middle or bottom are LevelStrata, we replace them by their smooth
     # component (this is mainly to allow clutch to eat the output of split...)
-    if isinstance(top, admcycles.diffstrata.levelstratum.LevelStratum):
+    if isinstance(top, admcycles.diffstrata.generalisedstratum.LevelStratum):
         top = top.smooth_LG
-    if isinstance(bottom, admcycles.diffstrata.levelstratum.LevelStratum):
+    if isinstance(bottom, admcycles.diffstrata.generalisedstratum.LevelStratum):
         bottom = bottom.smooth_LG
-    if isinstance(middle, admcycles.diffstrata.levelstratum.LevelStratum):
+    if isinstance(middle, admcycles.diffstrata.generalisedstratum.LevelStratum):
         # in particular, middle is not None!
         middle = middle.smooth_LG
     # genera simply get combined
@@ -153,7 +154,7 @@ def clutch(X, top, bottom, clutch_dict, emb_dict_top, emb_dict_bot,
     # TODO: What is a sensible level dictionary?
     # At the moment, we choose the identity.
     newdlevels = {-l : -l for l in range(top_levels + mid_levels + bot_levels)}
-    # The legs have to be renumbered in analogy to levelstratum's unite_embedded_graphs:
+    # The legs have to be renumbered in analogy to unite_embedded_graphs:
     newlegs = []
     newedges = []
     newpoleorders = {}
@@ -293,7 +294,7 @@ def clutch(X, top, bottom, clutch_dict, emb_dict_top, emb_dict_bot,
         newgenera, newlegs, newedges, newpoleorders, newlevels
     )
 
-    ELG = admcycles.diffstrata.levelstratum.EmbeddedLevelGraph(X, LG, newdmp, newdlevels)
+    ELG = admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(X, LG, newdmp, newdlevels)
 
     if not ELG.is_legal():
         # This should not happen if R-GRC is checked!
