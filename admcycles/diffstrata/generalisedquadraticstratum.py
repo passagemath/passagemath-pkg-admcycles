@@ -279,6 +279,7 @@ class GeneralisedQuadraticStratum(SageObject):
             sage: from admcycles.diffstrata import *
             sage: assert not QuadraticStratum((-1,1), "p").bics
         """
+        print("Generating bics for %r" % (self,))
         self._bics = []
         if self.is_empty():
             return

@@ -64,6 +64,8 @@ class EmbeddedQuadraticLevelGraph(SageObject):
         for (l, ll) in dcover.items():
             self.dcover_inv[ll].append(l)
         self._involution = None
+        self._top = None
+        self._bot = None
 
     def __repr__(self):
         return "EmbeddedQuadraticLevelGraph(Q=%r,QLG=%r,dmp=%r,dlevels=%r,cover=%r,dcover=%r)" % (self.Q, self.QLG, self.dmp, self.dlevels, self.cover, self.dcover)
@@ -280,6 +282,18 @@ class EmbeddedQuadraticLevelGraph(SageObject):
         #TODO: are there any additional residue conditions we need to consider?
         return admcycles.diffstrata.GeneralisedQuadraticStratum( \
                 sig_list, level_cover._sig_list, dcover, level_cover._res_cond + res_cond)
+
+    @property
+    def top(self):
+        if self._top is None:
+            self._top = self.level(0)
+        return self._top
+
+    @property
+    def bot(self):
+        if self._bot is None:
+            self._bot = self.level(1)
+        return self._bot
 
     @property
     def involution(self):
