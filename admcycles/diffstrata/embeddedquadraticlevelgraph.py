@@ -295,6 +295,37 @@ class EmbeddedQuadraticLevelGraph(SageObject):
             self._bot = self.level(1)
         return self._bot
 
+    def delta(self, i):
+        """
+        Squish all levels except for i.
+
+        Note that delta(1) contracts everything except top-level and that the
+        argument is interpreted via internal_level_number (i.e. a relative level number).
+
+        Moreover, dlevels is set to map to 0 and -1(!).
+
+        Args:
+            i (int): Level not to be squished.
+
+        Returns:
+            EmbeddedQuadraticLevelGraph: Embedded BIC (result of applying
+                delta to the underlying LevelGraph)
+        """
+        newLGcover = self.cover.LG.delta(i, quiet=True)
+        newdmpcover = self.cover.dmp.copy()
+        # level_number is (positive!) relative level number.
+        newdlevelscover = {l: -newLGcover.level_number(l)
+                           for l in newLGcover.levels}
+        newcover = EmbeddedLevelGraph(self.Q.X, newLGcover, newdmpcover,
+                                      newdlevelscover)
+        newQLG = self.QLG.delta(i, quiet=True)
+        newdmp = self.dmp.copy()
+        newlevels = {l: -newQLG.level_number(l) for l in newLGcover.levels}
+        newdcover = {l: self.dcover[l] for l in self.dcover
+                     if l in [l for legs in newLGcover.legs for l in legs]}
+        return EmbeddedQuadraticLevelGraph(self.Q, newQLG, newdmp, newlevels,
+                                           newcover, newdcover)
+
     @property
     def involution(self):
         """
