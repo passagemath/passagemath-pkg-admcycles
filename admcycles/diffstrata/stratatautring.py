@@ -6,7 +6,8 @@ from sage.misc.flatten import flatten  # pylint: disable=import-error
 
 import admcycles.diffstrata.generalisedstratum
 import admcycles.diffstrata.levelgraph
-import admcycles.diffstrata.embeddedlevelgraph
+import admcycles.diffstrata.embeddedlevelgraph as embeddedlevelgraph
+import admcycles.diffstrata.embeddedquadraticlevelgraph as embeddedquadraticlevelgraph
 
 #######################################################################
 #######################################################################
@@ -42,7 +43,7 @@ import admcycles.diffstrata.embeddedlevelgraph
 #######################################################################
 
 
-def clutch(
+def clutch_abelian(
         X,
         top,
         bottom,
@@ -110,15 +111,15 @@ def clutch(
 
         sage: from admcycles.diffstrata import *
         sage: X=GeneralisedStratum([Signature((1,1))])
-        sage: assert clutch(**X.bics[1].split()).is_isomorphic(X.bics[1])
-        sage: assert all(clutch(**B.split()).is_isomorphic(B) for B in X.bics)
+        sage: assert clutch_abelian(**X.bics[1].split()).is_isomorphic(X.bics[1])
+        sage: assert all(clutch_abelian(**B.split()).is_isomorphic(B) for B in X.bics)
 
         The same works for 3-level graphs and doublesplit:
 
         sage: X=GeneralisedStratum([Signature((1,1))])
-        sage: assert all(X.lookup_graph(*ep).is_isomorphic(clutch(**X.doublesplit(ep))) for ep in X.enhanced_profiles_of_length(2))
+        sage: assert all(X.lookup_graph(*ep).is_isomorphic(clutch_abelian(**X.doublesplit(ep))) for ep in X.enhanced_profiles_of_length(2))
         sage: X=GeneralisedStratum([Signature((2,2,-2))])
-        sage: assert all(X.lookup_graph(*ep).is_isomorphic(clutch(**X.doublesplit(ep))) for ep in X.enhanced_profiles_of_length(2))  # long time (4 seconds)
+        sage: assert all(X.lookup_graph(*ep).is_isomorphic(clutch_abelian(**X.doublesplit(ep))) for ep in X.enhanced_profiles_of_length(2))  # long time (4 seconds)
     """
     if top is None or bottom is None:
         return None
@@ -312,7 +313,7 @@ def clutch(
         newgenera, newlegs, newedges, newpoleorders, newlevels
     )
 
-    ELG = admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(
+    ELG = embeddedlevelgraph.EmbeddedLevelGraph(
         X, LG, newdmp, newdlevels)
 
     if not ELG.is_legal():
@@ -322,6 +323,18 @@ def clutch(
 
     return ELG
 
+def clutch_quadratic(
+        Q,
+        top,
+        bottom,
+        clutch_dict,
+        emb_dict_top,
+        emb_dict_bot,
+        middle=None,
+        clutch_dict_lower={},
+        clutch_dict_long={},
+        emb_dict_mid={}):
+    print("Clutch quadratic")
 
 class GenDegenerationGraph(SageObject):
     """
@@ -421,8 +434,14 @@ class GenDegenerationGraph(SageObject):
             for j, Bt in enumerate(B.top.bics):
                 # Note that Bt is embedded (as a Graph) into B.top
                 # B.top is embedded (as a stratum) into B (via B.emb_top)
-                G = clutch(self.X, Bt, B.bot, B.clutch_dict,
-                           B.emb_top, B.emb_bot)
+                if isinstance(B, embeddedlevelgraph.EmbeddedLevelGraph):
+                    G = clutch_abelian(self.X, Bt, B.bot, B.clutch_dict,
+                                       B.emb_top, B.emb_bot)
+                elif isinstance(B, embeddedquadraticlevelgraph.EmbeddedQuadraticLevelGraph):
+                    G = clutch_quadratic(self.X, Bt, B.bot, B.cover.clutch_dict,
+                                         B.cover.emb_top, B.cover.emb_bot)
+                else:
+                    raise RuntimeError("Unsupported type for clutching")
                 if G is None:
                     # illegal clutch:
                     raise RuntimeError(
@@ -475,8 +494,14 @@ class GenDegenerationGraph(SageObject):
             for j, Bb in enumerate(B.bot.bics):
                 # Note that Bb is embedded (as a Graph) into B.bot
                 # B.bot is embedded (as a stratum) into B (via B.emb_bot)
-                G = clutch(self.X, B.top, Bb, B.clutch_dict,
-                           B.emb_top, B.emb_bot)
+                if isinstance(B, embeddedlevelgraph.EmbeddedLevelGraph):
+                    G = clutch_abelian(self.X, B.top, Bb, B.clutch_dict,
+                                       B.emb_top, B.emb_bot)
+                elif isinstance(B, embeddedquadraticlevelgraph.EmbeddedQuadraticLevelGraph):
+                    G = clutch_quadratic(self.X, B.top, Bb, B.cover.clutch_dict,
+                                         B.cover.emb_top, B.cover.emb_bot)
+                else:
+                    raise RuntimeError("Unsupported type for clutching")
                 if G is None:
                     # illegal clutch:
                     raise RuntimeError(
@@ -549,7 +574,12 @@ class GenDegenerationGraph(SageObject):
             # We now clutch in degenerations of the middle level:
             for i, B in enumerate(L.bics):
                 clutching_info['middle'] = B
-                H = clutch(**clutching_info)
+                if isinstance(B, embeddedlevelgraph.EmbeddedLevelGraph):
+                    H = clutch_abelian(**clutching_info)
+                elif isinstance(B, embeddedquadraticlevelgraph.EmbeddedQuadraticLevelGraph):
+                    H = clutch_quadratic(**clutching_info)
+                else:
+                    raise RuntimeError("Unsupported type for clutching")
                 # We now apply to delta to find the new BIC.
                 # Note that delta is shifted with regard to the profile numbering.
                 # It also allows us to recover p:

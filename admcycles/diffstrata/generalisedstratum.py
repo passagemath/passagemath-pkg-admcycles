@@ -1632,7 +1632,7 @@ class GeneralisedStratum(SageObject):
                     "This gives us %r profiles in %s and %r profiles in %s that we will now clutch pairwise and recursively." %
                     (len(top_lists), B.top, len(bot_lists), B.bot))
                 sys.stdout.flush()
-            graph_list = [admcycles.diffstrata.stratatautring.clutch(
+            graph_list = [admcycles.diffstrata.stratatautring.clutch_abelian(
                 self,
                 top,
                 bot,
@@ -2081,9 +2081,9 @@ class GeneralisedStratum(SageObject):
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((4,))])
-            sage: assert all(clutch(**X.doublesplit_graph_before_and_after_level(ep,l)).is_isomorphic(X.lookup_graph(*ep)) for levels in range(3,X.dim()+1) for ep in X.enhanced_profiles_of_length(levels-1) for l in range(1,levels-1))
+            sage: assert all(clutch_abelian(**X.doublesplit_graph_before_and_after_level(ep,l)).is_isomorphic(X.lookup_graph(*ep)) for levels in range(3,X.dim()+1) for ep in X.enhanced_profiles_of_length(levels-1) for l in range(1,levels-1))
             sage: X=GeneralisedStratum([Signature((2,2,-2))])
-            sage: assert all(clutch(**X.doublesplit_graph_before_and_after_level(ep,l)).is_isomorphic(X.lookup_graph(*ep)) for levels in range(3,X.dim()+2) for ep in X.enhanced_profiles_of_length(levels-1) for l in range(1,levels-1))  # long time
+            sage: assert all(clutch_abelian(**X.doublesplit_graph_before_and_after_level(ep,l)).is_isomorphic(X.lookup_graph(*ep)) for levels in range(3,X.dim()+2) for ep in X.enhanced_profiles_of_length(levels-1) for l in range(1,levels-1))  # long time
         """
         p, i = enh_profile
         if l == 0 or l == len(p) + 1:
@@ -2843,7 +2843,7 @@ class GeneralisedStratum(SageObject):
             assert d['middle'] is L
             # we glue into middle:
             d['middle'] = d['middle'].lookup_graph(*AG.enh_profile)
-        glued_graph = admcycles.diffstrata.stratatautring.clutch(**d)
+        glued_graph = admcycles.diffstrata.stratatautring.clutch_abelian(**d)
         # Now we check the components of p for glued_graph:
         for i, H in enumerate(self.lookup(p)):
             if glued_graph.is_isomorphic(H):
