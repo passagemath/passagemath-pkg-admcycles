@@ -199,18 +199,26 @@ class EmbeddedQuadraticLevelGraph(SageObject):
         sage: from admcycles.diffstrata.quadraticlevelgraph import QuadraticLevelGraph
         sage: Q = QuadraticStratum((2, 2), "p")
         sage: EQLG = next(EmbeddedQuadraticLevelGraph.canonical_covers(Q, QuadraticLevelGraph([1,0],[[1,2],[3,4,5,6]],[(1,3),(2,4)],{1:0,2:0,3:-4,4:-4,5:2,6:2},[0,-1]), {5:(0,0), 6:(0,1)}, {0:0, -1:-1}))
-        sage: EQLG.level(0)
-        GeneralisedQuadraticStratum(sig_list=[QuadraticSignature((0, 0), 'gs')], sig_list_cover=[Signature((0, 0)), Signature((0, 0))], dcover={(0, 0): (0, 0), (0, 1): (0, 1), (1, 0): (0, 0), (1, 1): (0, 1)}, res_cond=[[(0, 0), (1, 0)], [(0, 1), (1, 1)]])
-        sage: EQLG.level(-1)
-        GeneralisedQuadraticStratum(sig_list=[QuadraticSignature((-4, -4, 2, 2), 'gs')], sig_list_cover=[Signature((-2, -2, 1, 1)), Signature((-2, -2, 1, 1))], dcover={(0, 0): (0, 0), (0, 1): (0, 1), (0, 2): (0, 2), (0, 3): (0, 3), (1, 0): (0, 0), (1, 1): (0, 1), (1, 2): (0, 2), (1, 3): (0, 3)}, res_cond=[[(0, 0), (1, 1)], [(0, 1), (1, 0)], [(0, 2), (1, 2)], [(0, 3), (1, 3)], [(0, 0), (1, 0)], [(0, 1), (1, 1)], [(0, 2), (1, 2)], [(0, 3), (1, 3)]])
+        sage: L1 = EQLG.level(0)
+        sage: assert L1._sig_list == [QuadraticSignature((0, 0), 'gs')]
+        sage: assert L1._sig_list_cover == [Signature((0, 0)), Signature((0, 0))]
+        sage: assert L1._dcover == {(0, 0): (0, 0), (0, 1): (0, 1), (1, 0): (0, 0), (1, 1): (0, 1)}
+        sage: L2 = EQLG.level(-1)
+        sage: assert L2._sig_list == [QuadraticSignature((-4, -4, 2, 2), 'gs')]
+        sage: assert L2._sig_list_cover == [Signature((-2, -2, 1, 1)), Signature((-2, -2, 1, 1))]
+        sage: assert L2._dcover == {(0, 0): (0, 0), (0, 1): (0, 1), (0, 2): (0, 2), (0, 3): (0, 3), (1, 0): (0, 0), (1, 1): (0, 1), (1, 2): (0, 2), (1, 3): (0, 3)}
 
-        # TODO : why are there all those residue conditions??
+        # TODO : Test residue conditions.
 
         sage: EQLG = next(EmbeddedQuadraticLevelGraph.canonical_covers(Q, QuadraticLevelGraph([1, 0],[[1, 2, 3], [4, 5, 6]],[(2, 5), (3, 6)],{1: 2, 2: -1, 3: -1, 4: 2, 5: -3, 6: -3},[0, -1]), {1:(0,1), 4:(0,0)}, {0:0, -1:-1}))
-        sage: EQLG.level(0)
-        GeneralisedQuadraticStratum(sig_list=[QuadraticSignature((-1, -1, 2), 'p')], sig_list_cover=[Signature((0, 0, 1, 1))], dcover={(0, 0): (0, 0), (0, 1): (0, 1), (0, 2): (0, 2), (0, 3): (0, 2)}, res_cond=[[(0, 2), (0, 3)], [(0, 0)], [(0, 1)], [(0, 2), (0, 3)]])
-        sage: EQLG.level(-1)
-        GeneralisedQuadraticStratum(sig_list=[QuadraticSignature((-3, -3, 2), 'p')], sig_list_cover=[Signature((-2, -2, 1, 1))], dcover={(0, 0): (0, 0), (0, 1): (0, 1), (0, 2): (0, 2), (0, 3): (0, 2)}, res_cond=[[(0, 0), (0, 1)], [(0, 2), (0, 3)], [(0, 0)], [(0, 1)], [(0, 2), (0, 3)]])
+        sage: L1 = EQLG.level(0)
+        sage: assert L1._sig_list == [QuadraticSignature((-1, -1, 2), 'p')]
+        sage: assert L1._sig_list_cover == [Signature((0, 0, 1, 1))]
+        sage: assert L1._dcover == {(0, 0): (0, 0), (0, 1): (0, 1), (0, 2): (0, 2), (0, 3): (0, 2)}
+        sage: L2 = EQLG.level(-1)
+        sage: assert L2._sig_list == [QuadraticSignature((-3, -3, 2), 'p')]
+        sage: assert L2._sig_list_cover == [Signature((-2, -2, 1, 1))]
+        sage: assert L2._dcover == {(0, 0): (0, 0), (0, 1): (0, 1), (0, 2): (0, 2), (0, 3): (0, 2)}
         """
         # We first take the level of the cover.
         level_cover = self.cover.level(l)
