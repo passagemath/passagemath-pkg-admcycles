@@ -1241,9 +1241,9 @@ class StableGraph(SageObject):
                     self._legs[v1].remove(e1)
                     self._legs.pop(count)
                     try:
-                        self._edges.remove((e0,e1))
-                    except:
-                        self._edges.remove((e1,e0))
+                        self._edges.remove((e0, e1))
+                    except ValueError:
+                        self._edges.remove((e1, e0))
                 elif self._genera[count] == 0 and len(self._legs[count]) == 2:
                     stable = False
                     e0 = self._legs[count][0]
@@ -1266,23 +1266,23 @@ class StableGraph(SageObject):
                         self._legs[v1].append(e0)
                         self._legs.pop(count)
                         try:
-                            self._edges.remove((e1,e1prime))
-                        except:
-                            self._edges.remove((e1prime,e1))
+                            self._edges.remove((e1, e1prime))
+                        except ValueError:
+                            self._edges.remove((e1prime, e1))
                     else:
                         e0prime = self.leginversion(e0)
                         self._legs.pop(count)
                         try:
-                            self._edges.remove((e0,e0prime))
-                        except:
-                            self._edges.remove((e0prime,e0))
+                            self._edges.remove((e0, e0prime))
+                        except ValueError:
+                            self._edges.remove((e0prime, e0))
                         try:
-                            self._edges.remove((e1,e1prime))
-                        except:
-                            self._edges.remove((e1prime,e1))
-                        self._edges.append((e0prime,e1prime))
+                            self._edges.remove((e1, e1prime))
+                        except ValueError:
+                            self._edges.remove((e1prime, e1))
+                        self._edges.append((e0prime, e1prime))
 
-                        #update dich
+                        # update dich
                         dich[e0] = e1prime
                         dich[e1] = e0prime
                         dich.update({h:e1prime for h in dich if dich[h]==e0})
@@ -2265,7 +2265,7 @@ def GraphIsom(G,H,check=False):
             else:
                 gdG[gd]=[v]
     for v in range(len(H._genera)):
-        if not v in IsoV.values():
+        if v not in IsoV.values():
             gd=(H._genera[v],len(H._legs[v]))
             if gd in gdH:
                 gdH[gd]+=[v]

@@ -8,9 +8,12 @@ from six.moves import range
 from admcycles.admcycles import (Tautv_to_tautclass, fundclass, tautclass)
 from admcycles.stable_graph import StableGraph
 from admcycles.double_ramification_cycle import DR_cycle
+import admcycles.diffstrata.sig
+import admcycles.diffstrata.generalisedstratum
 
 import itertools
 from copy import deepcopy
+from collections import Iterable
 
 from sage.misc.misc import subsets
 from sage.combinat.integer_vector import IntegerVectors
@@ -123,7 +126,7 @@ def twistenum(g, k, mu):
 
     for g0 in range(g+1):  # g0 = genus of center vertex
         # iterate over possible partitions of the rest of the genera to vertices
-        for totgenlist in Partitions(g-g0).list():
+        for totgenlist in Partitions(g - g0):
             # list containing lists of indices with equal total genus
             cl = classes(totgenlist)
 
@@ -227,7 +230,7 @@ def twistenum(g, k, mu):
     return list(set(lis))
 
 
-def Strataclass(g, k, mu, virt=False, res_cond = ()):
+def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pull'):
     r"""
     Returns the fundamental class of the closure of the stratum of k-differentials in genus g in Mbar_{g,n}
     with vanishing and pole orders mu. 
@@ -241,15 +244,33 @@ def Strataclass(g, k, mu, virt=False, res_cond = ()):
     - ``mu`` -- tuple ; tuple of integers of length n giving zero and pole multiplicities 
       of k-differential, required to sum up to k*(2g-2)
 
-    - ``virt`   -- bool (default: `False`); if True, k=1 and all entries of mu nonnegative, this 
+    - ``virt``   -- bool (default: `False`); if True, k=1 and all entries of mu nonnegative, this 
       computes the virtual codimension g class supported on the codimension g-1 stratum of 
       holomorphic 1-differentials.
 
-    - ``res_cond`   -- tuple (default: `()`); tuple of integers from 1, ..., n indicating 
-      indices of markings i with mu[i]<0, such that the differential is required to have a
-      pole with vanishing residue at the marking. The function then computes the class of
-      the closure of the locus of smooth curves having such a differential.
-      Currently only implemented for k=1.
+    - ``res_cond``   -- tuple (default: `()`); tuple of residue conditions. Each entry of 
+      res_cond can be of one of the following two types:
+      
+        - an integer i from 1, ..., n indicating a marking pi with mu[i]<0, such that the 
+          differential eta is required to have a pole with vanishing residue at the marking. 
+          
+        - a tuple (c1, ..., cn) of rational numbers indicating that a condition
+          c1 * Res_{p1}(eta) + ... + cn * Res_{pn}(eta) = 0
+          is imposed. Currently only implemented for ci in {0,1}.
+      
+      The function then computes the class of the closure of the locus of smooth curves 
+      having such a differential eta. Currently only implemented for k=1.
+
+    - ``xi_power``   -- integer (default: `0`); if positive, returns the pushforward of 
+      the corresponding power of the first Chern class xi = c_1(O(-1)) of the tautological
+      bundle on the moduli space of multi-scale differentials from [BCGGM3].
+      Currently only implemented for k=1 and with method = 'diffstrata'.
+    
+    - ``method``   -- string (default: `'pull'`); when computing a stratum of 1-differentials
+      with residue conditions, there are two choices here: 'pull' will compute it via boundary
+      pullbacks of higher genus strata, 'diffstrata' will use the package `diffstrata`, which
+      iteratively replaces residue conditions with equivalent divisorial conditions. The two
+      results should be equal.
     
     NOTE::
 
@@ -313,18 +334,48 @@ def Strataclass(g, k, mu, virt=False, res_cond = ()):
         24        
         sage: OmegaR5 = Strataclass(2,1,(5,-1,-2),res_cond=(3,)) #  not tested
         sage: OmegaR5.is_zero() # vanishes by residue theorem # not tested
-        True        
+        True
+        
+    We can also check that the two ways of computing residue conditions (via pullbacks and
+    via the package diffstrata) coincide::   
+     
+        sage: a = Strataclass(1,1,(4,-2,-2), res_cond=(2,))
+        sage: b = Strataclass(1,1,(4,-2,-2), res_cond=(2,), method='diffstrata')
+        sage: (a-b).is_zero()
+        True
+        
+    The following computes the locus of genus 1 curves admitting a differential with multiplicity
+    vector (8,-2,-2,-2,-2) at the markings such that the sum of residues at p2 and p3 equals zero::
+    
+        sage: c = Strataclass(1,1,(8,-2,-2,-2,-2), res_cond=((0,1,1,0,0),))  
     """
     n = len(mu)
     k = ZZ(k)
     if sum(mu) != k*(2*g-2):
         raise ValueError('mu must be a partition of k*(2g-2).')
     
+
+    
+    if method == 'diffstrata' or xi_power > 0 or any(isinstance(rc,Iterable) for rc in res_cond):
+        # preprocessing residue conditions
+        fancy_res_cond = []
+        for rc in res_cond:
+            if isinstance(rc,Iterable):
+                if not all(a == 0 or a == 1 for a in rc):
+                    raise NotImplementedError('Only residue conditions with coefficients 0,1 implemented.')
+                fancy_res_cond.append([(0,i) for i, a in enumerate(rc) if a == 1])
+            else:
+                fancy_res_cond.append([(0,rc-1)])          
+                    
+        X = admcycles.diffstrata.generalisedstratum.GeneralisedStratum(sig_list = [admcycles.diffstrata.sig.Signature(tuple(mu))], res_cond = fancy_res_cond)
+        return (X.xi**xi_power).to_prodtautclass().pushforward()
+    
+    
     if len(res_cond)>0:
         # res_cond = tuple(res_cond) # make sure it is of type tuple
         if not k==1:
             raise NotImplementedError('Residue conditions only implemented for k=1')
-        if virt==True:
+        if virt:
             raise ValueError('Residue conditions not compatible with virt=True')
         
         res_cond = sorted(res_cond)
@@ -338,7 +389,7 @@ def Strataclass(g, k, mu, virt=False, res_cond = ()):
         if any(mu[i-1]==-1 for i in res_cond): # try imposing residue cond. at simple pole
             return tautclass([])
         
-        num_add_marks = len([1 for i in res_cond if mu[i-1]%2==1]) # additional markings 
+        num_add_marks = len([1 for i in res_cond if mu[i-1]%2]) # additional markings 
         maxleg = n + num_add_marks+2
         
         genera = [g] + [ceil(-mu[i-1]/2) for i in res_cond]

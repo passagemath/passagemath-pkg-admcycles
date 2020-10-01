@@ -4,11 +4,11 @@ from __future__ import print_function
 from collections import Counter
 
 # pylint does not know sage
-from sage.structure.sage_object import SageObject # pylint: disable=import-error
-from sage.misc.cachefunc import cached_method # pylint: disable=import-error
-from sage.rings.rational_field import QQ # pylint: disable=import-error
+from sage.structure.sage_object import SageObject  # pylint: disable=import-error
+from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
 
 import admcycles.diffstrata.additivegenerator
+
 
 class ELGTautClass (SageObject):
     """
@@ -30,16 +30,18 @@ class ELGTautClass (SageObject):
             described above.
       * reduce=True : call self.reduce() on initialisation
     """
-    def __init__(self,X,psi_list,reduce=True):
+
+    def __init__(self, X, psi_list, reduce=True):
         self._psi_list = psi_list
         self._X = X
         if reduce:
             self.reduce()
 
     @classmethod
-    def from_hash_list(cls,X,hash_list):
+    def from_hash_list(cls, X, hash_list):
         # This does not reduce!
-        return cls(X,[(c, X.additive_generator_from_hash(h)) for c,h in hash_list], reduce=False)
+        return cls(X, [(c, X.additive_generator_from_hash(h))
+                       for c, h in hash_list], reduce=False)
 
     @property
     def psi_list(self):
@@ -47,22 +49,25 @@ class ELGTautClass (SageObject):
 
     def __repr__(self):
         return "ELGTautClass(X=%r,psi_list=%r)"\
-             % (self._X,self._psi_list)
+            % (self._X, self._psi_list)
+
     def __str__(self):
         str = "Tautological class on %s\n" % self._X
         for coeff, psi in self._psi_list:
             str += "%s * %s + \n" % (coeff, psi)
         return str
-    
-    def __eq__(self,other):
-        if isinstance(other, admcycles.diffstrata.additivegenerator.AdditiveGenerator):
+
+    def __eq__(self, other):
+        if isinstance(
+                other,
+                admcycles.diffstrata.additivegenerator.AdditiveGenerator):
             return self == other.as_taut()
         try:
             return self._psi_list == other._psi_list
         except AttributeError:
             return False
-    
-    def __add__(self,other):
+
+    def __add__(self, other):
         # for sum, we need to know how to add '0':
         if other == 0:
             return self
@@ -70,27 +75,31 @@ class ELGTautClass (SageObject):
             if not self._X == other._X:
                 return NotImplemented
             new_psis = self._psi_list + other._psi_list
-            return ELGTautClass(self._X,new_psis)
+            return ELGTautClass(self._X, new_psis)
         except AttributeError:
             return NotImplemented
-    def __iadd__(self,other):
+
+    def __iadd__(self, other):
         return self.__add__(other)
-    def __radd__(self,other):
+
+    def __radd__(self, other):
         return self.__add__(other)
 
     def __neg__(self):
         return (-1)*self
 
-    def __sub__(self,other):
+    def __sub__(self, other):
         return self + (-1)*other
 
-    def __mul__ (self, other):
+    def __mul__(self, other):
         if 0 == other:
             return 0
         elif self._X.ONE == other:
             return self
         # convert AdditiveGenerators to Tautclasses:
-        if isinstance(other, admcycles.diffstrata.additivegenerator.AdditiveGenerator):
+        if isinstance(
+                other,
+                admcycles.diffstrata.additivegenerator.AdditiveGenerator):
             return self * other.as_taut()
         try:
             # check if other is a tautological class
@@ -98,19 +107,21 @@ class ELGTautClass (SageObject):
         except AttributeError:
             # attempt scalar multiplication:
             new_psis = [(coeff * other, psi) for coeff, psi in self._psi_list]
-            return ELGTautClass(self._X,new_psis,reduce=False)
+            return ELGTautClass(self._X, new_psis, reduce=False)
         if not self._X == other._X:
             return NotImplemented
         else:
-            return self._X.intersection(self,other)
-    def __rmul__(self,other):
+            return self._X.intersection(self, other)
+
+    def __rmul__(self, other):
         return self.__mul__(other)
-    def __pow__(self,exponent):
+
+    def __pow__(self, exponent):
         if exponent == 0:
             return self._X.ONE
         # TODO: quick check for going over top degree?
         prod = self
-        for _ in range(1,exponent):
+        for _ in range(1, exponent):
             prod = self * prod
         return prod
 
@@ -120,7 +131,7 @@ class ELGTautClass (SageObject):
         Determine if all summands of self have the same degree.
 
         Note that the empty empty tautological class (ZERO) gives True.
-        
+
         Returns:
             bool: True if all AdditiveGenerators in self.psi_list are of same degree,
                 False otherwise.
@@ -139,11 +150,13 @@ class ELGTautClass (SageObject):
         hash_dict = Counter()
         for c, AG in self._psi_list:
             hash_dict[AG] += c
-        self._psi_list = [(c, AG) for AG, c in hash_dict.items() if c != 0 and AG.dim_check()]
+        self._psi_list = [(c, AG) for AG, c in hash_dict.items()
+                          if c != 0 and AG.dim_check()]
 
     # To evaluate, we go through the AdditiveGenerators and
     # take the (weighted) sum of the AdditiveGenerators.
-    def evaluate(self,quiet=True,warnings_only=False,admcycles_output=False):
+    def evaluate(self, quiet=True, warnings_only=False,
+                 admcycles_output=False):
         """
         Evaluation of self, i.e. cap with fundamental class of X.
 
@@ -152,15 +165,15 @@ class ELGTautClass (SageObject):
 
         Each AdditiveGenerator is (essentially) the product of its levels,
         each level is (essentially) evaluated by admcycles.
-        
+
         Args:
             quiet (bool, optional): No output. Defaults to True.
             warnings_only (bool, optional): Only warnings output. Defaults to False.
             admcycles_output (bool, optional): admcycles debugging output. Defaults to False.
-        
+
         Returns:
             QQ: integral of self on X
-        
+
         EXAMPLES ::
 
             sage: from admcycles.diffstrata import *
@@ -174,7 +187,10 @@ class ELGTautClass (SageObject):
             quiet = True
         DS_list = []
         for c, AG in self.psi_list:
-            value = AG.evaluate(quiet=quiet,warnings_only=warnings_only,admcycles_output=admcycles_output)
+            value = AG.evaluate(
+                quiet=quiet,
+                warnings_only=warnings_only,
+                admcycles_output=admcycles_output)
             DS_list.append(c * value)
         if not quiet:
             print("----------------------------------------------------")
@@ -186,27 +202,27 @@ class ELGTautClass (SageObject):
             print("To obtain a total of %r" % sum(DS_list))
             print("----------------------------------------------------")
         return sum(DS_list)
-    
-    def extract(self,i):
+
+    def extract(self, i):
         """
         Return the i-th component of self.
-        
+
         Args:
             i (int): index of self._psi_list
-        
+
         Returns:
             ELGTautClass: coefficient * AdditiveGenerator at position i of self.
         """
-        return ELGTautClass(self._X,[self._psi_list[i]],reduce=False)
+        return ELGTautClass(self._X, [self._psi_list[i]], reduce=False)
 
     @cached_method
     def degree(self, d):
         """
         The degree d part of self.
-        
+
         Args:
             d (int): degree
-        
+
         Returns:
             ELGTautClass: degree d part of self
         """
@@ -215,20 +231,21 @@ class ELGTautClass (SageObject):
             if AG.degree == d:
                 new_psis.append((c, AG))
         return ELGTautClass(self._X, new_psis, reduce=False)
-    
+
     @cached_method
     def list_by_degree(self):
         """
         A list of length X.dim with the degree d part as item d
-        
+
         Returns:
             list: list of ELGTautClasses with entry i of degree i.
         """
         deg_psi_list = [[] for _ in range(self._X.dim() + 1)]
         for c, AG in self.psi_list:
             deg_psi_list[AG.degree].append((c, AG))
-        return [ELGTautClass(self._X, piece, reduce=False) for piece in deg_psi_list]
-    
+        return [ELGTautClass(self._X, piece, reduce=False)
+                for piece in deg_psi_list]
+
     def is_pure_psi(self):
         """
         Check if self is ZERO or a psi-product on the stratum.
@@ -236,7 +253,7 @@ class ELGTautClass (SageObject):
         Returns:
             boolean: True if self has at most one summand and that is of the form
                 AdditiveGenerator(((), 0), psis).
-        
+
         EXAMPLES ::
 
             sage: from admcycles.diffstrata import *
@@ -252,7 +269,8 @@ class ELGTautClass (SageObject):
         """
         if not self.psi_list:
             return True
-        return len(self.psi_list) == 1 and self.psi_list[0][1].enh_profile == ((), 0)
+        return len(
+            self.psi_list) == 1 and self.psi_list[0][1].enh_profile == ((), 0)
 
     def to_prodtautclass(self):
         """
@@ -265,7 +283,7 @@ class ELGTautClass (SageObject):
         Returns:
             prodtautclass: admcycles prodtautclass corresponding to self pushed forward
                 to the stable graph with one vertex.
-        
+
         EXAMPLES ::
 
             sage: from admcycles.diffstrata import *
@@ -300,21 +318,22 @@ class ELGTautClass (SageObject):
             ptc = AG.to_prodtautclass()
             # sort vertices by connected component:
             vertex_map = {}
-            # note that every vertex of G has at least one leg (that is a marked point of _X):
+            # note that every vertex of G has at least one leg (that is a
+            # marked point of _X):
             for v, _ in enumerate(G.LG.genera):
                 mp_on_stratum = G.dmp[G.LG.legs[v][0]]
                 # find this marked point on AG:
-                leg_on_ag = AG._G.dmp_inv[mp_on_stratum]
                 LG = AG._G.LG
                 # we use the underlying graph:
                 UG_v = LG.UG_vertex(v)
-                for w, g, kind in LG.underlying_graph.connected_component_containing_vertex(UG_v):
+                for w, g, kind in LG.underlying_graph.connected_component_containing_vertex(
+                        UG_v):
                     if kind != 'LG':
                         continue
                     vertex_map[w] = v
             # map legs of AG._G to smooth_LG
             # CAREFUL: This goes in the OTHER direction!
-            leg_map = {G.dmp_inv[mp] : ldeg for ldeg, mp in AG._G.dmp.items()}
+            leg_map = {G.dmp_inv[mp]: ldeg for ldeg, mp in AG._G.dmp.items()}
             pf = ptc.partial_pushforward(stgraph, vertex_map, leg_map)
             total += c * pf
         return total

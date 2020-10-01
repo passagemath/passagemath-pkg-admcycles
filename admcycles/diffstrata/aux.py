@@ -3,7 +3,7 @@ from __future__ import print_function
 from collections import defaultdict
 
 # pylint does not know sage
-from sage.misc.flatten import flatten # pylint: disable=import-error
+from sage.misc.flatten import flatten  # pylint: disable=import-error
 
 import admcycles.diffstrata.levelgraph
 import admcycles.diffstrata.quadraticlevelgraph
@@ -16,17 +16,19 @@ import admcycles.diffstrata.embeddedquadraticlevelgraph
 #################################################################
 #################################################################
 
+
 def unite_embedded_graphs(gen_LGs):
     return admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(
-            *unite_embedded_k_graphs(
-                gen_LGs,
-                admcycles.diffstrata.levelgraph.LevelGraph))
+        *unite_embedded_k_graphs(
+            gen_LGs,
+            admcycles.diffstrata.levelgraph.LevelGraph))
 
 def unite_embedded_quadratic_graphs(gen_QLGs):
     return admcycles.diffstrata.embeddedquadraticlevelgraph.EmbeddedQuadraticLevelGraph.canonical_covers(
-            *unite_embedded_k_graphs(
-                gen_QLGs,
-                admcycles.diffstrata.quadraticlevelgraph.QuadraticLevelGraph))
+        *unite_embedded_k_graphs(
+            gen_QLGs,
+            admcycles.diffstrata.quadraticlevelgraph.QuadraticLevelGraph))
+
 
 def unite_embedded_k_graphs(gen_LGs, clsLG):
     """
@@ -38,7 +40,7 @@ def unite_embedded_k_graphs(gen_LGs, clsLG):
     returns an EmbeddedLevelGraph on the product.)
 
     This should be used on (products) of BICs in generalised strata.
-    
+
     Args:
         gen_LGs (tuple): tuple of tuples that generate EmbeddedLevelGraphs.
             More precisely, each tuple is of the form:
@@ -48,11 +50,11 @@ def unite_embedded_k_graphs(gen_LGs, clsLG):
                 * dlevels (dict): (partial) dictionary of levels
         clsELG: class of the graph to return, either EmbeddedLevelGraph or EmbeddedQuadraticLevelGraph
         clsLG: class of the underlying levelgraph, either LevelGraph or QuadraticLevelGraph
-    
+
     Returns:
         EmbeddedLevelGraph: The (disconnected) LevelGraph obtained from the input with
             the legs renumbered (continuously, starting with 1), and the levels numbered
-            according to the embedding. 
+            according to the embedding.
     """
     newgenera = []
     newlevels = []
@@ -67,7 +69,8 @@ def unite_embedded_k_graphs(gen_LGs, clsLG):
         # Unpack tuple:
         X, LG, dmp, dlevels = emb_g
         if X != oldX:
-            raise RuntimeError("Can't unite graphs on different Strata! %r" % gen_LGs)
+            raise RuntimeError(
+                "Can't unite graphs on different Strata! %r" % gen_LGs)
         # the genera are just appended
         newgenera += LG.genera
         # same for the levels, but while we're at it, we might just as well
@@ -98,21 +101,22 @@ def unite_embedded_k_graphs(gen_LGs, clsLG):
         # finally, the edges are renumbered accordingly:
         newedges += [(leg_dict[e[0]], leg_dict[e[1]]) for e in LG.edges]
     # the levels are already numbered according to the embedding dict
-    newdlevels = {l:l for l in newlevels}
+    newdlevels = {l: l for l in newlevels}
     newLG = clsLG(
         newgenera, newlegs, newedges, newpoleorders, newlevels
     )
     return (X, newLG, newdmp, newdlevels)
+
 
 def sort_with_dict(l):
     """
     Sort a list and provide a dictionary relating old and new indices.
 
     If x had index i in l, then x has index sorted_dict[i] in the sorted l.
-    
+
     Args:
         l (list): List to be sorted.
-    
+
     Returns:
         tuple: A tuple consisting of:
             list: The sorted list l.
@@ -120,31 +124,32 @@ def sort_with_dict(l):
     """
     sorted_list = []
     sorted_dict = {}
-    for i,(j,v) in enumerate(sorted(enumerate(l),key=lambda w:w[1])):
+    for i, (j, v) in enumerate(sorted(enumerate(l), key=lambda w: w[1])):
         sorted_list.append(v)
         sorted_dict[j] = i
     return sorted_list, sorted_dict
 
-def get_squished_level(deg_ep,ep):
+
+def get_squished_level(deg_ep, ep):
     """
     Get the (relative) level number of the level squished in ep.
 
     This is the index of the corresponding BIC in the profile.
-    
+
     Args:
         deg_ep (tuple): enhanced profile
         ep (tuple): enhanced profile
-    
+
     Raises:
         RuntimeError: raised if deg_ep is not a degeneration of ep
-    
+
     Returns:
         int: relative level number
     """
     deg_p = deg_ep[0]
     p = set(ep[0])
     for i, b in enumerate(deg_p):
-        if not b in p:
+        if b not in p:
             break
     else:
         raise RuntimeError("%r is not a degeneration of %r!" % (deg_ep, p))
@@ -155,6 +160,7 @@ def get_squished_level(deg_ep,ep):
 ### Auxillary functions for caching:
 #################################################################
 #################################################################
+
 
 def hash_AG(leg_dict, enh_profile):
     """
@@ -167,7 +173,7 @@ def hash_AG(leg_dict, enh_profile):
     Args:
         leg_dict (dict): dictioary for psi powers (leg -> exponent)
         enh_profile (tuple): enhanced profile
-    
+
     Returns:
         tuple: nested tuple
     """
@@ -175,22 +181,23 @@ def hash_AG(leg_dict, enh_profile):
         leg_hash = ()
     else:
         leg_hash = tuple(sorted(leg_dict.items()))
-    return (leg_hash,tuple(enh_profile[0]),enh_profile[1])
+    return (leg_hash, tuple(enh_profile[0]), enh_profile[1])
+
 
 def adm_key(sig, psis):
     """
     The hash of a psi monomial on a connected stratum without residue conditions.
 
-    This is used for caching the values computed using admcycles (using 
+    This is used for caching the values computed using admcycles (using
     GeneralisedStratum.adm_evaluate)
 
     The signature is sorted, the psis are renumbered accordingly and also
     sorted (with the aim of computing as few duplicates as possible).
-    
+
     Args:
         sig (tuple): signature tuple
         psis (dict): psi dictionary
-    
+
     Returns:
         tuple: nested tuple
     """
@@ -199,7 +206,8 @@ def adm_key(sig, psis):
     psi_by_order = defaultdict(list)
     # sort signature and relabel psis accordingly:
     # NOTE: Psis are labelled 'mathematically', i.e. 1,...,len(sig)
-    for new_i, (old_i, order) in enumerate(sorted(enumerate(sig), key=lambda k: k[1])):
+    for new_i, (old_i, order) in enumerate(
+            sorted(enumerate(sig), key=lambda k: k[1])):
         psi_new_i = new_i + 1
         psi_old_i = old_i + 1
         sorted_sig.append(order)
