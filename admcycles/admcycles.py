@@ -5725,10 +5725,12 @@ def prestablepsi_basic(d):
     result.append(t)
   return result
 
-
-def chow_rank(n,r,prestable=True, genind=False):
+@cached_function
+def chow_rank(n,r,prestable=True, genind=False, maxnodes=None):
   N = len(tautgens(0,n,r,prestable=prestable,normal_form=True))
   rels = [vector(QQ,N)]+[t.toTautvect(0,n,r,normal_form=True) for t in WDVV_relations(0,n,r,prestable,True)+prestablepsi_relations(0,n,r,prestable,True)]
+  if maxnodes is not None:
+    rels+=[t.toTautvect(0,n,r,normal_form=True) for t in tautgens(0,n,r,prestable=prestable,normal_form=True) if t.terms[0].gamma.num_edges()>maxnodes]
   rV = span(rels)
   gi = list(set(range(N)) - set(rV.basis_matrix().pivots()) )
   if genind:
