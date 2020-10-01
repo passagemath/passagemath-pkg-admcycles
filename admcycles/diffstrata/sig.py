@@ -1,9 +1,7 @@
-from sage.rings.integer_ring import ZZ # pylint: disable=import-error
-
 class kSignature(object):
     """
     A signature of a stratum of k-differentials.
-    
+
     Attributes:
         sig (tuple): signature tuple
         g (int): genus
@@ -14,7 +12,7 @@ class kSignature(object):
         zeroes (tuple): tuple of zero orders
         pole_ind (tuple): tuple of indices of poles
         zero_ind (tuple): tuple of indices of zeroes
-    
+
     EXAMPLES ::
 
         sage: from admcycles.diffstrata.sig import kSignature
@@ -36,10 +34,11 @@ class kSignature(object):
         sage: sig.z
         2
     """
-    def __init__(self,sig,k):
+
+    def __init__(self, sig, k):
         """
         Initialise signature
-        
+
         Args:
             sig (tuple): signature tuple of integers adding up to k*(2g-2)
             k (int): order of the differential.
@@ -56,26 +55,29 @@ class kSignature(object):
         self.marked_points = tuple(k for k in sig if k == 0)
         self.p = len(self.poles)
         self.z = len(self.zeroes)
-        self.pole_ind = tuple(i for i,p in enumerate(sig) if p < 0)
-        self.zero_ind = tuple(i for i,z in enumerate(sig) if z > 0)
+        self.pole_ind = tuple(i for i, p in enumerate(sig) if p < 0)
+        self.zero_ind = tuple(i for i, z in enumerate(sig) if z > 0)
 
     def __repr__(self):
         if self.k == 1:
             return "Signature(%r)" % (self.sig,)
         else:
-            return "Signature(%r, k=%r)" % (self.sig,self.k)
+            return "Signature(%r, k=%r)" % (self.sig, self.k)
+
     def __hash__(self):
         return hash((self.sig, self.k))
-    def __eq__(self,other):
+
+    def __eq__(self, other):
         try:
             return self.sig == other.sig
         except AttributeError:
             return False
 
+
 class Signature(kSignature):
     """
     A signature of an abelian stratum.
-    
+
     Attributes:
         sig (tuple): signature tuple
         g (int): genus
@@ -86,7 +88,7 @@ class Signature(kSignature):
         zeroes (tuple): tuple of zero orders
         pole_ind (tuple): tuple of indices of poles
         zero_ind (tuple): tuple of indices of zeroes
-    
+
     EXAMPLES ::
 
         sage: from admcycles.diffstrata.sig import Signature
@@ -108,13 +110,15 @@ class Signature(kSignature):
         sage: sig.z
         2
     """
+
     def __init__(self, sig):
         super(Signature, self).__init__(sig, k=1)
+
 
 class QuadraticSignature(kSignature):
     """
     A signature of an quadratic stratum.
-    
+
     Attributes:
         sig (tuple): signature tuple
         difftype (string): either "p" for primitive or "gs" of global square
@@ -126,7 +130,7 @@ class QuadraticSignature(kSignature):
         zeroes (tuple): tuple of zero orders
         pole_ind (tuple): tuple of indices of poles
         zero_ind (tuple): tuple of indices of zeroes
-    
+
     EXAMPLES ::
 
         sage: from admcycles.diffstrata.sig import QuadraticSignature
@@ -150,15 +154,17 @@ class QuadraticSignature(kSignature):
         sage: sig.z
         2
     """
+
     def __init__(self, sig, difftype):
         super(QuadraticSignature, self).__init__(sig, k=2)
         assert difftype in ["p", "gs"]
         if difftype == "gs" and any(a % 2 != 0 for a in sig):
-            raise ValueError("Quadratic differentials with odd-order points can't be global squares.")
+            raise ValueError(
+                "Quadratic differentials with odd-order points can't be global squares.")
         self.difftype = difftype
 
     def __repr__(self):
-        return "QuadraticSignature(%r, %r)" % (self.sig,self.difftype)
+        return "QuadraticSignature(%r, %r)" % (self.sig, self.difftype)
 
     def __hash__(self):
         return hash((self.sig, self.k, self.difftype))

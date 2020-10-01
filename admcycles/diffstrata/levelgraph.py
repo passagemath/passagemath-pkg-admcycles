@@ -3,32 +3,32 @@ from __future__ import print_function
 from copy import deepcopy
 
 # pylint does not know sage
-from sage.structure.sage_object import SageObject # pylint: disable=import-error
-from sage.modules.free_module import FreeModule # pylint: disable=import-error
-from sage.rings.integer_ring import ZZ # pylint: disable=import-error
-from sage.arith.functions import lcm # pylint: disable=import-error
-from sage.misc.flatten import flatten # pylint: disable=import-error
-from sage.functions.generalized import sign # pylint: disable=import-error
-from sage.misc.cachefunc import cached_method # pylint: disable=import-error
-from sage.graphs.graph import Graph # pylint: disable=import-error
+from sage.modules.free_module import FreeModule  # pylint: disable=import-error
+from sage.rings.integer_ring import ZZ  # pylint: disable=import-error
+from sage.arith.functions import lcm  # pylint: disable=import-error
+from sage.misc.flatten import flatten  # pylint: disable=import-error
+from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
 
 import admcycles.diffstrata.generalisedstratum
 from admcycles.diffstrata.sig import Signature
 from admcycles.diffstrata.klevelgraph import KLevelGraph
 
+
 def smooth_LG(sig):
     """
     The smooth (i.e. one vertex) LevelGraph in the stratum (sig).
-    
+
     Args:
         sig (Signature): signature of the stratum.
-    
+
     Returns:
         LevelGraph: The smooth graph in the stratum.
     """
     if sig.k != 1:
         raise ValueError("The signature is not for an abelian differential")
-    return LevelGraph.fromPOlist([sig.g],[list(range(1,sig.n+1))],[],sig.sig,[0])
+    return LevelGraph.fromPOlist(
+        [sig.g], [list(range(1, sig.n+1))], [], sig.sig, [0])
+
 
 class LevelGraph(KLevelGraph):
     r"""
@@ -97,13 +97,16 @@ class LevelGraph(KLevelGraph):
         Warning: Graph not stable!
         LevelGraph([1, 3, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9], [10]],[(3, 2), (6, 5), (7, 8), (9, 10)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0, 10: -2},[-3, -2, 0, -1],True)
     """
-    def __init__(self,genera,legs,edges,poleorders,levels,quiet=False):
-        super(LevelGraph, self).__init__(genera,legs,edges,poleorders,levels,1,quiet)
+
+    def __init__(self, genera, legs, edges, poleorders, levels, quiet=False):
+        super(LevelGraph, self).__init__(
+            genera, legs, edges, poleorders, levels, 1, quiet)
         # the prong orders are stored in a dictionary edge : prong order
         self.prongs = self._gen_prongs()
 
     @classmethod
-    def fromPOlist(cls,genera,legs,edges,poleordersaslist,levels,quiet=False):
+    def fromPOlist(cls, genera, legs, edges,
+                   poleordersaslist, levels, quiet=False):
         """
         This gives a LevelGraph where the poleorders are given as a list, not
         directly as a dictionary.
@@ -111,30 +114,35 @@ class LevelGraph(KLevelGraph):
         # translate poleorder list to dictionary:
         sortedlegs = sorted(flatten(legs))
         if len(sortedlegs) != len(poleordersaslist):
-             raise ValueError("Numbers of legs and pole orders do not agree!"+
-                            " Legs: " + repr(len(sortedlegs)) +
-                            " Pole orders: " + repr(len(poleordersaslist)))
-        poleorderdict = { sortedlegs[i] : poleordersaslist[i] for i in range(len(sortedlegs)) }
-        return cls(genera,legs,edges,poleorderdict,levels,quiet)
+            raise ValueError("Numbers of legs and pole orders do not agree!" +
+                             " Legs: " + repr(len(sortedlegs)) +
+                             " Pole orders: " + repr(len(poleordersaslist)))
+        poleorderdict = {sortedlegs[i]: poleordersaslist[i]
+                          for i in range(len(sortedlegs))}
+        return cls(genera, legs, edges, poleorderdict, levels, quiet)
 
     @classmethod
-    def fromKLevelGraph(cls,kLG):
+    def fromKLevelGraph(cls, kLG):
         assert kLG.sig.k == 1
-        return cls(kLG.genera,kLG.legs,kLG.edges,kLG.poleorders,kLG.levels,quiet=True)
+        return cls(kLG.genera, kLG.legs, kLG.edges,
+                   kLG.poleorders, kLG.levels, quiet=True)
 
     def __repr__(self):
         return "LevelGraph("+self.input_as_string()+")"
+
     def __hash__(self):
         return hash(repr(self))
+
     def __str__(self):
-        return ("LevelGraph " + repr(self.genera)+ ' ' + repr(self.legs) + ' '
+        return ("LevelGraph " + repr(self.genera) + ' ' + repr(self.legs) + ' '
                 + repr(self.edges) + ' ' + repr(self.poleorders) + ' '
                 + repr(self.levels))
+
     def input_as_string(self):
         """
         return a string that can be given as argument to __init__ to give self
         """
-        return (repr(self.genera)+ ',' + repr(self.legs) + ','
+        return (repr(self.genera) + ',' + repr(self.legs) + ','
                 + repr(self.edges) + ',' + repr(self.poleorders) + ','
                 + repr(self.levels) + ',True')
 
@@ -160,9 +168,10 @@ class LevelGraph(KLevelGraph):
     #########################################################
     @cached_method
     def prongs_list(self):
-        return [(e,p) for e,p in self.prongs.items()]
+        return [(e, p) for e, p in self.prongs.items()]
+
     @cached_method
-    def prong(self,e):
+    def prong(self, e):
         """
         The prong order is the pole order of the higher-level pole +1
         """
@@ -170,22 +179,25 @@ class LevelGraph(KLevelGraph):
             return self.orderatleg(e[0]) + 1
         else:
             return self.orderatleg(e[1]) + 1
+
     @cached_method
-    def _pointtype(self,order):
+    def _pointtype(self, order):
         if order < 0:
             return "pole"
         elif order == 0:
             return "marked point"
         else:
             return "zero"
+
     @cached_method
     def is_meromorphic(self):
         """
         Returns True iff at least one of the MARKED POINTS is a pole.
         """
         return any(self.orderatleg(l) < 0 for l in self.list_markings())
+
     @cached_method
-    def highestorderpole(self,v):
+    def highestorderpole(self, v):
         """
         Returns the leg with the highest order free pole at v, -1 if no poles found.
         """
@@ -209,13 +221,13 @@ class LevelGraph(KLevelGraph):
         Generate the dictionary edge : prong order.
         The prong order is the pole order of the higher-level pole +1
         """
-        return { e : self.prong(e) for e in self.edges }
+        return {e: self.prong(e) for e in self.edges}
 
     #################################################################
     #### Extract a subgraph
     #################################################################
 
-    def extract(self,vertices,edges):
+    def extract(self, vertices, edges):
         """
         Extract the subgraph of self (as a LevelGraph) consisting of vertices
         (as list of indices) and edges (as list of edges).
@@ -224,16 +236,18 @@ class LevelGraph(KLevelGraph):
         vertices (of self) with their original poleorders and the original
         level structure.
         """
-        return self.fromKLevelGraph(super(LevelGraph, self).extract(vertices, edges))
+        return self.fromKLevelGraph(
+            super(LevelGraph, self).extract(vertices, edges))
 
-    def levelGraph_from_subgraph(self,G):
+    def levelGraph_from_subgraph(self, G):
         """
         Returns the LevelGraph associated to a subgraph of underlying_graph
         (with the level structure induced by self)
         """
-        return self.fromKLevelGraph(super(LevelGraph, self).levelGraph_from_subgraph(G))
+        return self.fromKLevelGraph(
+            super(LevelGraph, self).levelGraph_from_subgraph(G))
 
-    def stratum_from_level(self,l,excluded_poles=None):
+    def stratum_from_level(self, l, excluded_poles=None):
         """
         Return the LevelStratum at (relative) level l.
 
@@ -243,7 +257,7 @@ class LevelGraph(KLevelGraph):
                 that are marked points of the stratum!) to be ignored for r-GRC.
 
         Returns:
-            LevelStratum: the LevelStratum, i.e. 
+            LevelStratum: the LevelStratum, i.e.
                 * a list of Signatures (one for each vertex on the level)
                 * a list of residue conditions, i.e. a list [res_1,...,res_r]
                     where each res_k is a list of tuples [(i_1,j_1),...,(i_n,j_n)]
@@ -251,7 +265,7 @@ class LevelGraph(KLevelGraph):
                     component i and such that the residues at these points add up
                     to 0.
                 * a dictionary of legs, i.e. n -> (i,j) where n is the original
-                    number of the point (on the LevelGraph self) and i is the 
+                    number of the point (on the LevelGraph self) and i is the
                     number of the component, j the index of the point in the signature tuple.
                 Note that LevelStratum is a GeneralisedStratum together with
                 a leg dictionary.
@@ -266,17 +280,19 @@ class LevelGraph(KLevelGraph):
         sigs = []
         res_cond = []
         leg_dict = {}
-        for i,v in enumerate(vv):
+        for i, v in enumerate(vv):
             legs_on_level += [deepcopy(self.legsatvertex(v))]
-            leg_dict.update([(n,(i,j)) for j,n in enumerate(legs_on_level[-1])])
-            sig_v = Signature(tuple(self.orderatleg(leg) for leg in legs_on_level[-1]))
+            leg_dict.update([(n, (i, j))
+                             for j, n in enumerate(legs_on_level[-1])])
+            sig_v = Signature(tuple(self.orderatleg(leg)
+                                    for leg in legs_on_level[-1]))
             sigs += [sig_v]
         # Now we hunt for residue conditions.
         # We work with the underlying graph to include the "level at infinity":
         # We "cheat" here, to catch the edges going up from level l: These are the
         # edges of the graph above level l-1 that have a vertex on level l:
         # (see below for parsing of these edges)
-        ee = [] 
+        ee = []
         for e in self.UG_above_level(internal_l - 1).edges():
             for UG_vertex in e[:2]:
                 if UG_vertex[2] == 'res':
@@ -291,7 +307,8 @@ class LevelGraph(KLevelGraph):
         # includes the "level at infinity"!)
         for c in conn_comp:
             # if there is a free pole in c, we ignore this component
-            if self._redeemed_by_merom_in_comp(c,excluded_poles=excluded_poles):
+            if self._redeemed_by_merom_in_comp(
+                    c, excluded_poles=excluded_poles):
                 continue
             res_cond_c = []
             # Otherwise we record all poles to attached to this component in one
@@ -302,12 +319,12 @@ class LevelGraph(KLevelGraph):
                 # the form:
                 # * (UG_vertex, UG_vertex, edge name) if it's an edge of LG or
                 # * (UG_vertex, UG_vertex, resiedgej) if it's an edge to level infinity
-                # Here UG_vertex is either of the form (vertex number, genus, 'LG') or 
+                # Here UG_vertex is either of the form (vertex number, genus, 'LG') or
                 # (i, 0, 'res') where
                 # i is the number of the vertex at infinity and resiedgej is the edge
                 # connecting the residue i to the leg j (of self).
                 if e[0] in c or e[1] in c:
-                    # res_cond contains tuples (i,j) where i is the index of the 
+                    # res_cond contains tuples (i,j) where i is the index of the
                     # component and j the index of the pole in sig_i.
                     #
                     # We need find the vertex on this level (i.e. not in c)
@@ -319,24 +336,27 @@ class LevelGraph(KLevelGraph):
                     # edge of self or if it connects to a residue at infinity:
                     edge = e[2]
                     if 'res' in edge:
-                        # the leg is the number after 'edge' in the edge string:
+                        # the leg is the number after 'edge' in the edge
+                        # string:
                         _, leg = edge.split('edge')
                         leg = int(leg)
                     else:
-                        # edge consists of (leg_top,leg_bot) and leg_bot is on level i:
+                        # edge consists of (leg_top,leg_bot) and leg_bot is on
+                        # level i:
                         leg = edge[1]
                     # We retrieve the stratum point from leg_dict:
                     res_cond_c += [leg_dict[leg]]
             if res_cond_c:
                 res_cond += [res_cond_c]
-        return admcycles.diffstrata.generalisedstratum.LevelStratum(sigs,res_cond,leg_dict)
+        return admcycles.diffstrata.generalisedstratum.LevelStratum(
+            sigs, res_cond, leg_dict)
 
     #################################################################
     #### Check Residue condition (via inconvenient vertices/edges)
     #################################################################
 
     @cached_method
-    def is_inconvenient_vertex(self,v):
+    def is_inconvenient_vertex(self, v):
         """
         Check if vertex is inconvenient, i.e.
         * g = 0
@@ -357,7 +377,7 @@ class LevelGraph(KLevelGraph):
                 return True
         return False
 
-    def _redeemed_by_merom_in_comp(self,G,excluded_poles=None):
+    def _redeemed_by_merom_in_comp(self, G, excluded_poles=None):
         """
         Check if there is a pole in the subgraph G (intended to be a connected
         component above a vertex).
@@ -372,19 +392,19 @@ class LevelGraph(KLevelGraph):
             if w[2] == 'res':  # vertex at infinity
                 continue
             for l in self.list_markings(w[0]):
-                if (self.orderatleg(l) < 0) and (not l in excluded_poles):
+                if (self.orderatleg(l) < 0) and (l not in excluded_poles):
                     return True
         return False
 
     @cached_method
-    def is_illegal_vertex(self,v,excluded_poles=None):
+    def is_illegal_vertex(self, v, excluded_poles=None):
         """
         Check if vertex is inconvenient and is not redeemed, i.e.
         * v is inconvenient
         * there are no two seperate edges to the same connected component above (i.e. loop above)
         * if meromorphic: v is not connected to higher level marked poles
 
-        We can also pass a tuple (hashing!) of poles that are to be excluded because of 
+        We can also pass a tuple (hashing!) of poles that are to be excluded because of
         residue conditions.
 
         Return boolean
@@ -392,37 +412,40 @@ class LevelGraph(KLevelGraph):
         if not self.is_inconvenient_vertex(v):
             return False
         l = self.levelofvertex(v)
-        # in the underlying_graph, vertices are of the form (index in genera, genus, 'LG'):
+        # in the underlying_graph, vertices are of the form (index in genera,
+        # genus, 'LG'):
         v_graph = self.UG_vertex(v)
         # edges not going down from v:
         ee = [e for e in self.edgesatvertex(v) if self.levelofleg(e[0]) >= l
-                                                and self.levelofleg(e[1]) >= l]
-        # in the holomorphic case, legal inconvenient vertices need at least two edges not going down
+              and self.levelofleg(e[1]) >= l]
+        # in the holomorphic case, legal inconvenient vertices need at least
+        # two edges not going down
         if len(ee) < 1 and not self.is_meromorphic():
             return True
         # check if v has two edges into one connected component that don't lie below v,
         # i.e. if v can be redeemed:
         abovegraph = self.UG_above_level(l-1)
-        cc = self.underlying_graph.subgraph([w
-                for w in abovegraph.connected_component_containing_vertex(v_graph)
-                        if w[2] == 'res' or self.levelofvertex(w[0]) >= l])
+        cc = self.underlying_graph.subgraph([w for w in abovegraph.connected_component_containing_vertex(
+            v_graph) if w[2] == 'res' or self.levelofvertex(w[0]) >= l])
         cc.delete_vertex(v_graph)
         conn_comp = cc.connected_components_subgraphs()
         if excluded_poles is None:
             excluded_poles = []
-        freepoles = len([l for l in self.list_markings(v) 
-                            if (self.orderatleg(l) < 0) and (not l in excluded_poles)])
+        freepoles = len([l for l in self.list_markings(v) if (
+            self.orderatleg(l) < 0) and (l not in excluded_poles)])
         for G in conn_comp:
             # edges from v to G:
             # (Careful: cc does not have any edges with v anymore, so we must use abovegraph!)
-            eeG = [e for e in abovegraph.edges() 
-                                if (e[0] == v_graph and e[1] in G.vertices())
-                                            or (e[1] == v_graph and e[0] in G.vertices())]
+            eeG = [e for e in abovegraph.edges()
+                   if (e[0] == v_graph and e[1] in G.vertices())
+                   or (e[1] == v_graph and e[0] in G.vertices())]
             if len(eeG) > 1:
                 # redeemed :-)
                 return False
-            # in the meromorphic case, we also check if a "free" pole exists in a connected component above v
-            if self.is_meromorphic() and self._redeemed_by_merom_in_comp(G,excluded_poles=excluded_poles):
+            # in the meromorphic case, we also check if a "free" pole exists in
+            # a connected component above v
+            if self.is_meromorphic() and self._redeemed_by_merom_in_comp(G,
+                                                                         excluded_poles=excluded_poles):
                 freepoles += 1
         if freepoles >= 2:
             # redeemed :-)
@@ -430,7 +453,7 @@ class LevelGraph(KLevelGraph):
         return True
 
     @cached_method
-    def is_illegal_edge(self,e,excluded_poles=None):
+    def is_illegal_edge(self, e, excluded_poles=None):
         """
         Check if edge is illegal, i.e. if
         * e is horizontal (not loop) and
@@ -450,21 +473,34 @@ class LevelGraph(KLevelGraph):
         abovegraph = self.UG_above_level(l-1)
         # edges are encoded by (self.vertex(e[0]),self.vertex(e[1]),e) in
         # underlying_graph!
-        cut = abovegraph.is_cut_edge((self.UG_vertex(self.vertex(e[0])), self.UG_vertex(self.vertex(e[1])), e))
-        # True = e is a cut-edge, i.e. connected components increase when removing e, i.e. no loop above, 
+        cut = abovegraph.is_cut_edge(
+            (self.UG_vertex(
+                self.vertex(
+                    e[0])), self.UG_vertex(
+                self.vertex(
+                    e[1])), e))
+        # True = e is a cut-edge, i.e. connected components increase when removing e, i.e. no loop above,
         #       i.e. illegal unless also meromorphic
         # False = graph has a loop, i.e. not illegal
         if not cut:
             return False
         else:
             if self.is_meromorphic():
-                # if there are "free" poles above the endpoints, we are still fine
-                abovegraph.delete_edge((self.UG_vertex(self.vertex(e[0])), self.UG_vertex(self.vertex(e[1])), e))
+                # if there are "free" poles above the endpoints, we are still
+                # fine
+                abovegraph.delete_edge(
+                    (self.UG_vertex(
+                        self.vertex(
+                            e[0])), self.UG_vertex(
+                        self.vertex(
+                            e[1])), e))
                 polesfound = 0
                 for l in e:
                     v = self.vertex(l)
-                    G = abovegraph.connected_component_containing_vertex(self.UG_vertex(v))
-                    if self._redeemed_by_merom_in_comp(abovegraph.subgraph(G),excluded_poles=excluded_poles):
+                    G = abovegraph.connected_component_containing_vertex(
+                        self.UG_vertex(v))
+                    if self._redeemed_by_merom_in_comp(
+                            abovegraph.subgraph(G), excluded_poles=excluded_poles):
                         polesfound += 1
                 if polesfound == 2:
                     # we are fine
@@ -473,7 +509,7 @@ class LevelGraph(KLevelGraph):
         return True
 
     @cached_method
-    def is_legal(self,quiet=False,excluded_poles=None):
+    def is_legal(self, quiet=False, excluded_poles=None):
         """
         Check if self has illegal vertices or edges.
 
@@ -482,12 +518,12 @@ class LevelGraph(KLevelGraph):
         Return boolean
         """
         for v in range(len(self.genera)):
-            if self.is_illegal_vertex(v,excluded_poles=excluded_poles):
+            if self.is_illegal_vertex(v, excluded_poles=excluded_poles):
                 if not quiet:
                     print("Vertex", v, "is illegal!")
                 return False
         for e in self.edges:
-            if self.is_illegal_edge(e,excluded_poles=excluded_poles):
+            if self.is_illegal_edge(e, excluded_poles=excluded_poles):
                 if not quiet:
                     print("Edge", e, "is illegal!")
                 return False
@@ -497,7 +533,7 @@ class LevelGraph(KLevelGraph):
     #### Squishing ---- i.e. contracting horizontal edges / levels
     #################################################################
 
-    def squish_horizontal(self,e):
+    def squish_horizontal(self, e):
         """
         Squish the horizontal edge e and return the new graph.
 
@@ -508,9 +544,9 @@ class LevelGraph(KLevelGraph):
             sage: G.squish_horizontal((2,3))
             LevelGraph([2],[[1, 4]],[],{1: 1, 4: 1},[0],True)
         """
-        return LevelGraph(*self._squish_horizontal(e),quiet=True)
+        return LevelGraph(*self._squish_horizontal(e), quiet=True)
 
-    def squish_vertical_slow(self,l,quiet=False):
+    def squish_vertical_slow(self, l, quiet=False):
         """
         Squish the level l (and the next lower level!) and return the new graph.
         If addata=True is specified, we additionally return a boolean that tells
@@ -535,18 +571,19 @@ class LevelGraph(KLevelGraph):
         don't have legal pole orders for being horizontal (so checkedgeorders
         complains each time the constructor is called :/).
         """
-        return self.fromKLevelGraph(super(LevelGraph, self).squish_vertical_slow(l,adddata,quiet))
+        return self.fromKLevelGraph(
+            super(LevelGraph, self).squish_vertical_slow(l, adddata, quiet))
 
-    def squish_vertical(self,l,quiet=True):
+    def squish_vertical(self, l, quiet=True):
         """
         Squish the level l (and the next lower level!) and return the new graph.
 
         WARNING: Level l-1 does not exist anymore afterwards!!!
-        
+
         Args:
             l (int): (internal) level number
             quiet (bool, optional): No output. Defaults to True.
-        
+
         Returns:
             LevelGraph: new levelgraph with one level less.
 
@@ -557,21 +594,21 @@ class LevelGraph(KLevelGraph):
             sage: G.squish_vertical(0)
             LevelGraph([3],[[3, 4]],[],{3: 1, 4: 3},[0],True)
         """
-        return LevelGraph(*self._squish_vertical(l,quiet=quiet),quiet=True)
+        return LevelGraph(*self._squish_vertical(l, quiet=quiet), quiet=True)
 
-    def delta(self,k,quiet=False):
+    def delta(self, k, quiet=False):
         """
         Squish all levels except for the k-th.
 
-        Note that delta(1) contracts everything except top-level and that 
+        Note that delta(1) contracts everything except top-level and that
         the argument is interpreted via internal_level_number
 
-        WARNING: Currently giving an out of range level (e.g. 
+        WARNING: Currently giving an out of range level (e.g.
             0 or >= maxlevel) squishes the entire graph!!!
 
         Return the corresponding divisor.
         """
-        return self.fromKLevelGraph(super(LevelGraph, self).delta(k,quiet))
+        return self.fromKLevelGraph(super(LevelGraph, self).delta(k, quiet))
 
     #################################################################
     #### end Squishing
@@ -581,7 +618,7 @@ class LevelGraph(KLevelGraph):
     #### Twist groups
     #################################################################
 
-    def twist_group(self,quiet=True,with_degree=False):
+    def twist_group(self, quiet=True, with_degree=False):
         """
         This should not be needed! The stack factor should be computed
         using AdditiveGenerator.stack_factor!!!
@@ -597,30 +634,30 @@ class LevelGraph(KLevelGraph):
         if self.is_horizontal():
             return 1
         N = len(self.edges)
-        M = FreeModule(ZZ,N)
+        M = FreeModule(ZZ, N)
         # kernel of projections to Z/prong Z
         K = M.submodule([M.basis()[i]*self.prong(e)
-                            for i,e in enumerate(self.edges)])
+                         for i, e in enumerate(self.edges)])
         if not quiet:
             print("kernel:", K)
         # submodule generated by edges crossing level i
         # i.e. image of R^Gamma (level rotation group) in ZZ^edges
-        t_basis = [sum([M.basis()[i] for i,e in enumerate(self.edges)
-                        if self.crosseslevel(e,self.internal_level_number(l))])
-                                for l in range(1,self.numberoflevels())]
+        t_basis = [sum([M.basis()[i] for i, e in enumerate(self.edges)
+                        if self.crosseslevel(e, self.internal_level_number(l))])
+                   for l in range(1, self.numberoflevels())]
         E = M.submodule(t_basis)
         if not quiet:
             print("t-module:", E)
         # simple twist group: lcm of delta(l) edge prongs*t_i
-        deltas = [self.delta(l,True) for l in range(1,self.numberoflevels())]
+        deltas = [self.delta(l, True) for l in range(1, self.numberoflevels())]
         if not quiet:
             print("deltas:", deltas)
         ll = [lcm([d.prong(e) for e in d.edges]) for d in deltas]
         if not quiet:
             print("lcms:", ll)
-        st_basis = [sum([ll[l-1] * M.basis()[i] for i,e in enumerate(self.edges)
-                        if self.crosseslevel(e,self.internal_level_number(l))])
-                                for l in range(1,self.numberoflevels())]
+        st_basis = [sum([ll[l-1] * M.basis()[i] for i, e in enumerate(self.edges)
+                         if self.crosseslevel(e, self.internal_level_number(l))])
+                    for l in range(1, self.numberoflevels())]
         S = M.submodule(st_basis)
         if not quiet:
             print("simple twist group:")
@@ -630,6 +667,6 @@ class LevelGraph(KLevelGraph):
         # K.intersection(E) = Twist group (in ZZ^edges)
         tw_gr = K.intersection(E)
         if with_degree:
-            return (S.index_in(tw_gr),tw_gr.index_in(E))
+            return (S.index_in(tw_gr), tw_gr.index_in(E))
         else:
             return S.index_in(tw_gr)

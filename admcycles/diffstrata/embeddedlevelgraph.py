@@ -4,12 +4,13 @@ from __future__ import print_function
 import itertools
 
 # pylint does not know sage
-from sage.structure.sage_object import SageObject # pylint: disable=import-error
-from sage.matrix.constructor import matrix # pylint: disable=import-error
-from sage.misc.flatten import flatten # pylint: disable=import-error
-from sage.misc.cachefunc import cached_method # pylint: disable=import-error
-from sage.rings.rational_field import QQ # pylint: disable=import-error
-from sage.arith.functions import lcm # pylint: disable=import-error
+from sage.structure.sage_object import SageObject  # pylint: disable=import-error
+from sage.matrix.constructor import matrix  # pylint: disable=import-error
+from sage.misc.flatten import flatten  # pylint: disable=import-error
+from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
+from sage.rings.rational_field import QQ  # pylint: disable=import-error
+from sage.arith.functions import lcm  # pylint: disable=import-error
+
 
 class EmbeddedLevelGraph(SageObject):
     """
@@ -39,14 +40,15 @@ class EmbeddedLevelGraph(SageObject):
         automorphisms (list of list of dicts): automorphisms
         codim (int): codimension of LevelGraph in stratum
         number_of_levels (int): Number of levels of self.
-    
+
     Note that attempting to access any of the attributes top, bot, clutch_dict,
     emb_top or emb_bot will raise a ValueError if self is not a BIC.
     """
-    def __init__(self,X,LG,dmp,dlevels):
+
+    def __init__(self, X, LG, dmp, dlevels):
         """
         Initialises EmbeddedLevelGraph.
-        
+
         Args:
             LG (LevelGraph): underlying LevelGraph
             X (GeneralisedStratum): enveloping stratum
@@ -72,10 +74,13 @@ class EmbeddedLevelGraph(SageObject):
         self.number_of_levels = len(set(self.dlevels.keys()))
 
     def __repr__(self):
-        return "EmbeddedLevelGraph(LG=%r,dmp=%r,dlevels=%r)" % (self.LG, self.dmp, self.dlevels)
+        return "EmbeddedLevelGraph(LG=%r,dmp=%r,dlevels=%r)" % (
+            self.LG, self.dmp, self.dlevels)
+
     def __str__(self):
-        return ("Embedded Level Graph consisting of %s with point dictionary %s and level dictionary %s"
-                    % (self.LG, self.dmp, self.dlevels))
+        return (
+            "Embedded Level Graph consisting of %s with point dictionary %s and level dictionary %s" %
+            (self.LG, self.dmp, self.dlevels))
 
     def explain(self):
         """
@@ -94,6 +99,7 @@ class EmbeddedLevelGraph(SageObject):
                 return ''.join(s)
             else:
                 return ' %r.' % L[0]
+
         def _num(i):
             if i == 1:
                 return 'one edge'
@@ -106,14 +112,21 @@ class EmbeddedLevelGraph(SageObject):
             print("On level %r:" % l)
             for v in LG.verticesonlevel(internal_l):
                 print("* A vertex (number %r) of genus %r" % (v, LG.genus(v)))
-        levels_of_mps = list(set([LG.level_number(LG.levelofleg(leg)) for leg in self.dmp]))
-        print("The marked points are on level%s" % _list_print(sorted(levels_of_mps)))
+        levels_of_mps = list(
+            set([LG.level_number(LG.levelofleg(leg)) for leg in self.dmp]))
+        print("The marked points are on level%s" %
+              _list_print(sorted(levels_of_mps)))
         print("More precisely, we have:")
         for leg in self.dmp:
-            print("* Marked point %r of order %r on vertex %r on level %r" % \
-                    (self.dmp[leg], LG.orderatleg(leg), LG.vertex(leg), LG.level_number(LG.levelofleg(leg))))
+            print(
+                "* Marked point %r of order %r on vertex %r on level %r" %
+                (self.dmp[leg],
+                 LG.orderatleg(leg),
+                 LG.vertex(leg),
+                    LG.level_number(
+                    LG.levelofleg(leg))))
         print("Finally, we have %s. More precisely:" % _num(len(LG.edges)))
-        edge_dict = {e : (LG.vertex(e[0]), LG.vertex(e[1])) for e in LG.edges}
+        edge_dict = {e: (LG.vertex(e[0]), LG.vertex(e[1])) for e in LG.edges}
         edge_dict_inv = {}
         for k, v in edge_dict.items():
             if v in edge_dict_inv:
@@ -122,13 +135,13 @@ class EmbeddedLevelGraph(SageObject):
                 edge_dict_inv[v] = [k]
         for e in edge_dict_inv:
             print("* %s between vertex %r (on level %r) and vertex %r (on level %r) with prong%s" %
-                    (_num(len(edge_dict_inv[e])), 
-                    e[0], LG.level_number(LG.levelofvertex(e[0])),
-                    e[1], LG.level_number(LG.levelofvertex(e[1])),
-                    # _write_prongs()
-                    _list_print([LG.prong(ee) for ee in edge_dict_inv[e]])))
+                  (_num(len(edge_dict_inv[e])),
+                   e[0], LG.level_number(LG.levelofvertex(e[0])),
+                   e[1], LG.level_number(LG.levelofvertex(e[1])),
+                   # _write_prongs()
+                   _list_print([LG.prong(ee) for ee in edge_dict_inv[e]])))
 
-    def __eq__(self,other):
+    def __eq__(self, other):
         if not isinstance(other, EmbeddedLevelGraph):
             return False
         return self.LG == other.LG and self.dmp == other.dmp and self.dlevels == other.dlevels
@@ -141,10 +154,10 @@ class EmbeddedLevelGraph(SageObject):
     def ell(self):
         """
         If self is a BIC: the lcm of the prongs.
-        
+
         Raises:
             RuntimeError: raised if self is not a BIC.
-        
+
         Returns:
             int: lcm of the prongs.
         """
@@ -155,7 +168,7 @@ class EmbeddedLevelGraph(SageObject):
         return self._ell
 
     ## Dawei's positivity coefficients
-    @property 
+    @property
     def b(self):
         if self.X._h0 > 1:
             raise ValueError('Cannot compute b on disconnected stratum.')
@@ -184,7 +197,8 @@ class EmbeddedLevelGraph(SageObject):
 
     @property
     def c(self):
-        return self.ell * (self.bot.kappa_EKZ - self.X.kappa_EKZ * QQ(self.bot.N)/QQ(self.X.N))
+        return self.ell * (self.bot.kappa_EKZ -
+                           self.X.kappa_EKZ * QQ(self.bot.N)/QQ(self.X.N))
     ######
 
     @property
@@ -232,14 +246,14 @@ class EmbeddedLevelGraph(SageObject):
                 we are currently considering)
         and edges so that each residue condition corresponds to an edge from the corresponding
         pole to some residue at 'level infinity'. We store these in the form:
-            * (res_vertex, UG_vertex, resiedgej) 
+            * (res_vertex, UG_vertex, resiedgej)
         Here UG_vertex is the vertex of self.LG, in the form (vertex number, genus, 'LG'),
         that res_vertex is attached to and j is the leg of that vertex (as a leg of self.LG!)
         corresponding to the pole that resi should be attached to.
         """
         # remove any that might already be there:
         existing_residues = [v for v in self.LG.underlying_graph.vertices()
-                                    if v[2] == 'res']
+                             if v[2] == 'res']
         for v in existing_residues:
             self.LG.underlying_graph.delete_vertex(v)
         # add a vertex for every residue condition:
@@ -248,9 +262,9 @@ class EmbeddedLevelGraph(SageObject):
         for i, rc in enumerate(self.X.res_cond):
             v_name = (i, 0, 'res')
             for p in rc:
-                e_name = 'res%redge%r' % (i,self.dmp_inv[p])
+                e_name = 'res%redge%r' % (i, self.dmp_inv[p])
                 v_on_graph = self.LG.vertex(self.dmp_inv[p])
-                edges.append((self.LG.UG_vertex(v_on_graph),v_name,e_name))
+                edges.append((self.LG.UG_vertex(v_on_graph), v_name, e_name))
         self.LG.underlying_graph.add_edges(edges)
 
     @property
@@ -259,7 +273,7 @@ class EmbeddedLevelGraph(SageObject):
         """
         The matrix associated to the residue conditions imposed by the residue theorem
         on each vertex of self.
-        
+
         Returns:
             SAGE Matrix: matrix of residue conditions given by RT
         """
@@ -272,15 +286,16 @@ class EmbeddedLevelGraph(SageObject):
                 poles_by_vertex[vertex] = [p]
         rows = []
         for v in poles_by_vertex:
-            rows.append([int(p in poles_by_vertex[v]) for p in self.X._polelist])
-        return matrix(QQ,rows)
-    
+            rows.append([int(p in poles_by_vertex[v])
+                         for p in self.X._polelist])
+        return matrix(QQ, rows)
+
     @property
     @cached_method
     def full_residue_matrix(self):
         """
         Residue matrix with GRC conditions and RT conditions (for each vertex).
-        
+
         Returns:
             matrix: Matrix with # of poles columns and a row for each condition.
         """
@@ -291,22 +306,22 @@ class EmbeddedLevelGraph(SageObject):
             M = self.residue_matrix_from_RT
         return M
 
-    def residue_zero(self,pole):
+    def residue_zero(self, pole):
         """
         Check if the residue at pole is forced zero by residue conditions.
 
         NOTE: We DO include the RT on the vertices in this check!
-        
+
         Args:
             pole (tuple): pole (as a point (i,j) of self.X)
-        
+
         Returns:
             bool: True if forced zero, False otherwise.
         """
         # add the equation corresponding to the residue at pole to the residue matrix
         # and see if the rank changes:
         i = self.X._polelist.index(pole)
-        res_vec = [[int(i==j) for j in range(len(self.X._polelist))]]
+        res_vec = [[int(i == j) for j in range(len(self.X._polelist))]]
         RM = self.full_residue_matrix
         # RM = self.X.residue_matrix()
         if RM:
@@ -315,19 +330,19 @@ class EmbeddedLevelGraph(SageObject):
             # return stacked.rank() == self.X.residue_matrix().rank()
         else:
             return False
-                
-    def level(self,l):
+
+    def level(self, l):
         """
         The generalised stratum on level l.
 
         Note that this is cached, i.e. on first call, it is stored in the dictionary
         _level.
-        
+
         Args:
             l (int): relative level number (0,...,codim)
-        
+
         Returns:
-            LevelStratum: the LevelStratum, i.e. 
+            LevelStratum: the LevelStratum, i.e.
                 * a list of Signatures (one for each vertex on the level)
                 * a list of residue conditions, i.e. a list [res_1,...,res_r]
                     where each res_k is a list of tuples [(i_1,j_1),...,(i_n,j_n)]
@@ -335,14 +350,14 @@ class EmbeddedLevelGraph(SageObject):
                     component i and such that the residues at these points add up
                     to 0.
                 * a dictionary of legs, i.e. n -> (i,j) where n is the original
-                    number of the point (on the LevelGraph self) and i is the 
+                    number of the point (on the LevelGraph self) and i is the
                     number of the component, j the index of the point in the signature tuple.
                 Note that LevelStratum is a GeneralisedStratum together with
                 a leg dictionary.
                 Here, we provide an additional attribute:
                 * leg_orbits, a nested list giving the orbits of the points on the level
                     under the automorphism group of self.
-        
+
         EXAMPLES ::
 
 
@@ -366,8 +381,9 @@ class EmbeddedLevelGraph(SageObject):
             # LevelGraph:
             # We have to translate them to points on self:
             # Note that self.LG knows the "level at infinity"
-            excluded_poles = tuple(self.dmp_inv[p] for p in flatten(self.X.res_cond,max_level=1))
-            LS = self.LG.stratum_from_level(l,excluded_poles=excluded_poles)
+            excluded_poles = tuple(self.dmp_inv[p] for p in flatten(
+                self.X.res_cond, max_level=1))
+            LS = self.LG.stratum_from_level(l, excluded_poles=excluded_poles)
             # add automorphism info
             LS.leg_orbits = []
             seen = set()
@@ -378,21 +394,22 @@ class EmbeddedLevelGraph(SageObject):
                 for _v_map, l_map in self.automorphisms:
                     curr_orbit.append(LS._leg_dict[l_map[leg]])
                     seen.update([l_map[leg]])
-                LS.leg_orbits.append(list(set(curr_orbit)))  # remove duplicates
+                LS.leg_orbits.append(list(set(curr_orbit))
+                                     )  # remove duplicates
             self._level[l] = LS
         return LS
-    
-    def legs_are_isomorphic(self,leg,other_leg):
+
+    def legs_are_isomorphic(self, leg, other_leg):
         """
         Check if leg and other_leg are in the same Aut-orbit of self.
-        
+
         Args:
             leg (int): leg on self.LG
             other_leg (int): leg on self.LG
-        
+
         Raises:
             RuntimeError: If leg is not in any aut-orbit of the level it should be on.
-        
+
         Returns:
             bool: True if they are in the same orbit of self.level(levelofleg),
                     False, otherwise.
@@ -425,28 +442,29 @@ class EmbeddedLevelGraph(SageObject):
                 else:
                     return False
         else:
-            raise RuntimeError ("leg %r not in any orbit %r of %r" %
-                                (leg,self.level(level).leg_orbits,self.level(level)))
+            raise RuntimeError(
+                "leg %r not in any orbit %r of %r" %
+                (leg, self.level(level).leg_orbits, self.level(level)))
 
     @cached_method
-    def edge_orbit(self,edge):
+    def edge_orbit(self, edge):
         """
         The edge orbit of edge in self.
-        
+
         Args:
             edge (tuple): edge of self.LG, i.e. tuple (start leg, end leg), where
                 start leg should not be on a lower level than end leg.
-        
+
         Raises:
             ValueError: if edge is not an edge of self.LG
-        
+
         Returns:
             set: set of edges in aut-orbit of edge.
-        
+
         EXAMPLES ::
 
         """
-        if not edge in self.LG.edges:
+        if edge not in self.LG.edges:
             raise ValueError("%r is not an edge of %r!" % (edge, self))
         s = set([edge])
         for v_map, l_map in self.automorphisms:
@@ -454,20 +472,20 @@ class EmbeddedLevelGraph(SageObject):
             s.add(new_edge)
         return s
 
-    def len_edge_orbit(self,edge):
+    def len_edge_orbit(self, edge):
         """
         Length of the edge orbit of edge in self.
-        
+
         Args:
             edge (tuple): edge of self.LG, i.e. tuple (start leg, end leg), where
                 start leg should not be on a lower level than end leg.
-        
+
         Raises:
             ValueError: if edge is not an edge of self.LG
-        
+
         Returns:
             int: length of the aut-orbit of edge.
-        
+
         EXAMPLES ::
 
 
@@ -476,7 +494,7 @@ class EmbeddedLevelGraph(SageObject):
         """
         return len(self.edge_orbit(edge))
 
-    def automorphisms_stabilising_legs(self,leg_tuple):
+    def automorphisms_stabilising_legs(self, leg_tuple):
         stabs = []
         for v_map, l_map in self.automorphisms:
             for l in leg_tuple:
@@ -486,41 +504,41 @@ class EmbeddedLevelGraph(SageObject):
                 stabs.append(l_map)
         return stabs
 
-    def delta(self,i):
+    def delta(self, i):
         """
         Squish all levels except for i.
-        
-        Note that delta(1) contracts everything except top-level and that the 
+
+        Note that delta(1) contracts everything except top-level and that the
         argument is interpreted via internal_level_number (i.e. a relative level number).
 
         Moreover, dlevels is set to map to 0 and -1(!).
 
         Args:
             i (int): Level not to be squished.
-        
+
         Returns:
-            EmbeddedLevelGraph: Embedded BIC (result of applying delta to the 
+            EmbeddedLevelGraph: Embedded BIC (result of applying delta to the
                 underlying LevelGraph)
         """
-        newLG = self.LG.delta(i,quiet=True)
+        newLG = self.LG.delta(i, quiet=True)
         newdmp = self.dmp.copy()
         # level_number is (positive!) relative level number.
-        newdlevels = {l:-newLG.level_number(l) for l in newLG.levels}
-        return EmbeddedLevelGraph(self.X,newLG,newdmp,newdlevels)
-    
-    def squish_vertical(self,level):
+        newdlevels = {l: -newLG.level_number(l) for l in newLG.levels}
+        return EmbeddedLevelGraph(self.X, newLG, newdmp, newdlevels)
+
+    def squish_vertical(self, level):
         """
         Squish level crossing below level 'level'.
 
         Note that in contrast to the levelgraph method, we work with relative
         level numbers here!
-        
+
         Args:
             level (int): relative (!) level number.
-        
+
         Returns:
             EmbeddedLevelGraph: Result of squishing.
-        
+
         EXAMPLES ::
 
             sage: from admcycles.diffstrata import *
@@ -543,16 +561,17 @@ class EmbeddedLevelGraph(SageObject):
 
             sage: assert any(g.squish_vertical(3).squish_vertical(2).is_isomorphic(G) for G in X.lookup(p[:2]))
         """
-        newLG = self.LG.squish_vertical(self.LG.internal_level_number(level),quiet=True)
+        newLG = self.LG.squish_vertical(
+            self.LG.internal_level_number(level), quiet=True)
         newdmp = self.dmp.copy()
         # level_number is (positive!) relative level number.
-        newdlevels = {l:-newLG.level_number(l) for l in newLG.levels}
-        return EmbeddedLevelGraph(self.X,newLG,newdmp,newdlevels)
+        newdlevels = {l: -newLG.level_number(l) for l in newLG.levels}
+        return EmbeddedLevelGraph(self.X, newLG, newdmp, newdlevels)
 
     def split(self):
         """
         Splits embedded BIC self into top and bottom component.
-        
+
         Raises:
             ValueError: Raised if self is not a BIC.
 
@@ -561,13 +580,13 @@ class EmbeddedLevelGraph(SageObject):
                 * X:            GeneralisedStratum self.X
                 * top:          LevelStratum: top component
                 * bottom:       LevelStratum: bottom component
-                * clutch_dict:  clutching dictionary mapping ex-half-edges on 
-                        top to their partners on bottom (both as points in the 
+                * clutch_dict:  clutching dictionary mapping ex-half-edges on
+                        top to their partners on bottom (both as points in the
                         respective strata!)
                 * emb_dict_top: a dictionary embedding top into the stratum of self
                 * emb_dict_bot: a dictionary embedding bot into the stratum of self
-        
-        Note that clutch_dict, emb_top and emb_bot are dictionaries between 
+
+        Note that clutch_dict, emb_top and emb_bot are dictionaries between
         points of strata, i.e. after applying dmp to the points!
 
         EXAMPLES ::
@@ -575,8 +594,8 @@ class EmbeddedLevelGraph(SageObject):
         """
         if not self.is_bic():
             raise ValueError(
-                    "Error: %s is not a BIC! Cannot be split into Top and Bottom component!"
-                    % self)
+                "Error: %s is not a BIC! Cannot be split into Top and Bottom component!" %
+                self)
         self._top = self.level(0)
         self._bot = self.level(1)
         # To construct emb_top and emb_bot, we have to combine self.dmp with the
@@ -590,28 +609,30 @@ class EmbeddedLevelGraph(SageObject):
         # Note that we make extra sure that we didn't mess up the level numbering by
         # using the relative level numbering (where the top level is guaranteed to be 0
         # and the bottom level is 1 (positive!)).
-        self._emb_top = {self._top.stratum_number(l) : self.dmp[l]
-                            for l in iter(self.dmp)
-                                if self.LG.level_number(self.LG.levelofleg(l)) == 0}
-        self._emb_bot = {self._bot.stratum_number(l) : self.dmp[l]
-                            for l in iter(self.dmp)
-                                if self.LG.level_number(self.LG.levelofleg(l)) == 1}
+        self._emb_top = {self._top.stratum_number(l): self.dmp[l]
+                         for l in iter(self.dmp)
+                         if self.LG.level_number(self.LG.levelofleg(l)) == 0}
+        self._emb_bot = {self._bot.stratum_number(l): self.dmp[l]
+                         for l in iter(self.dmp)
+                         if self.LG.level_number(self.LG.levelofleg(l)) == 1}
         # Because this is a BIC, all edges of self are cut in this process
         # and this is exactly the dictionary we must remember
         # WARNING: Here we assume that e[0] is on top level and e[1] is on bottom
         #   This is assured by tidy_up, e.g. after initialisation!
         # Note that all these dictionaries map points of GeneralisedStrata to each
         # other so we must take the corresponding stratum_number!
-        self._clutch_dict = {self._top.stratum_number(e[0]) : self._bot.stratum_number(e[1])
-                                    for e in self.LG.edges}
+        self._clutch_dict = {
+            self._top.stratum_number(
+                e[0]): self._bot.stratum_number(
+                e[1]) for e in self.LG.edges}
         return {'X': self.X, 'top': self._top, 'bottom': self._bot,
-                'clutch_dict': self._clutch_dict, 
-                'emb_dict_top': self._emb_top, 'emb_dict_bot': self._emb_bot,}
+                'clutch_dict': self._clutch_dict,
+                'emb_dict_top': self._emb_top, 'emb_dict_bot': self._emb_bot, }
 
     def is_legal(self):
         """
         Check the R-GRC for self.
-        
+
         Returns:
             bool: result of R-GRC.
         """
@@ -619,21 +640,23 @@ class EmbeddedLevelGraph(SageObject):
         # Note that this can only happen if self.X has simple poles (as we never
         # have horizontal edges)
         if self.X.simple_poles():
-            if any(self.level(l).is_empty() for l in range(self.number_of_levels)):
+            if any(self.level(l).is_empty()
+                   for l in range(self.number_of_levels)):
                 return False
         # poles are excluded if they are contained in _any_ residue condition of the stratum.
-        # In particular, they are _not_ excluded if they are only restrained by the RT on some component!
+        # In particular, they are _not_ excluded if they are only restrained by
+        # the RT on some component!
         poles_in_rc_stratum = flatten(self.X.res_cond, max_level=1)
         poles_in_rc_graph = tuple(self.dmp_inv[p] for p in poles_in_rc_stratum)
         return self.LG.is_legal(excluded_poles=poles_in_rc_graph, quiet=True)
 
-    def is_isomorphic(self,other):
+    def is_isomorphic(self, other):
         """
         Check if self and other are isomorphic (as EmbeddedLevelGraphs).
-        
+
         Args:
             other (EmbeddedLevelGraph): Graph to check isomorphism.
-        
+
         Returns:
             bool: True if there exists at least one isomorphism.
         """
@@ -646,18 +669,18 @@ class EmbeddedLevelGraph(SageObject):
             return True
         except StopIteration:
             return False
-    
+
     @property
     def automorphisms(self):
         """
         The automorphisms of self (as automorphisms of the underlying LevelGraph,
         respecting the embedding, see doc of isomorphisms).
-        
+
         Returns:
             list: list of tuples:
                 dict: map of vertices
                 dict: map of legs
-        
+
         EXAMPLES ::
 
         """
@@ -665,17 +688,17 @@ class EmbeddedLevelGraph(SageObject):
             self._automorphisms = list(self.isomorphisms(self))
         return self._automorphisms
 
-    def isomorphisms(self,other):
+    def isomorphisms(self, other):
         """
         Generator yielding the "next" isomorphism of self and other.
 
         Note that while this gives an "isomorphism" from self.LG to other.LG, this
         is not necessarily an isomorphism of the LevelGraphs (the numbered points may
         be permuted if this is "fixed" by the embedding).
-        
+
         Args:
             other (EmbeddedLevelGraph): The (potentially) isomorphic EmbeddedLevelGraph.
-        
+
         Yields:
             tuple: The next compatible isomorphism:
                 dict: vertices of self.LG -> vertices of other.LG
@@ -691,18 +714,19 @@ class EmbeddedLevelGraph(SageObject):
         # * choose a smart ordering of levels (e.g. number of vertices)
         isom_vertices = {}
         isom_legs = {}
-        for level_isos in itertools.product(*[self._level_iso(other,l) for l in self.dlevels.values()]):
+        for level_isos in itertools.product(
+                *[self._level_iso(other, l) for l in self.dlevels.values()]):
             for level_iso_v, level_iso_l in level_isos:
                 isom_vertices.update(level_iso_v)
                 isom_legs.update(level_iso_l)
             # check edge compatibility
             for e in self.LG.edges:
-                if (isom_legs[e[0]],isom_legs[e[1]]) not in other.LG.edges:
+                if (isom_legs[e[0]], isom_legs[e[1]]) not in other.LG.edges:
                     break
             else:  # no break
                 yield isom_vertices.copy(), isom_legs.copy()
 
-    def _level_iso(self,other,l):
+    def _level_iso(self, other, l):
         """
         Generator yielding the "next" isomorphism of level l of self and other.
 
@@ -714,11 +738,11 @@ class EmbeddedLevelGraph(SageObject):
         TODO: * Maybe add future horizontal support?
               * Maybe use relative level number instead? (this seems to give weird behaviour
                 right now...)
-        
+
         Args:
             other (EmbeddedLevelGraph): The embedded graph we are checking for isomorphism.
             l (int): Level number (embedded into the stratum, i.e. value of dlevels).
-        
+
         Yields:
             tuple: the next isomorphism of levels:
                 dict: vertices of self.LG -> vertices of other.LG
@@ -751,15 +775,17 @@ class EmbeddedLevelGraph(SageObject):
         legs_self = [self.LG.legsatvertex(v) for v in vv_self_idx]
         legs_other = [other.LG.legsatvertex(v) for v in vv_other_idx]
         # build dictionary: leg -> index in vv
-        leg_dict_self = {l:i for i,legs in enumerate(legs_self) for l in legs}
-        leg_dict_other = {l:i for i, legs in enumerate(legs_other) for l in legs}
+        leg_dict_self = {l: i for i, legs in enumerate(
+            legs_self) for l in legs}
+        leg_dict_other = {l: i for i, legs in enumerate(
+            legs_other) for l in legs}
         if len(leg_dict_self) != len(leg_dict_other):
             return
         # for quick checks, we create sorted lists of the orders at each vertex
-        order_sorted_self = [sorted([self.LG.orderatleg(l) for l in legs]) 
-                                for legs in legs_self]
-        order_sorted_other = [sorted([other.LG.orderatleg(l) for l in legs]) 
-                                for legs in legs_other]
+        order_sorted_self = [sorted([self.LG.orderatleg(l) for l in legs])
+                             for legs in legs_self]
+        order_sorted_other = [sorted([other.LG.orderatleg(l) for l in legs])
+                              for legs in legs_other]
         # We create the two maps as dictionaries:
         # index of vv_self -> index of vv_other
         isom_vert = {}
@@ -791,7 +817,8 @@ class EmbeddedLevelGraph(SageObject):
         # mapped to each other!)
         # In particular, this gives a part of the leg map (and thus also of the
         # vertex map).
-        for p_self, p in self.dmp.items():  # p is the "shared" point of the stratum
+        for p_self, p in self.dmp.items(
+        ):  # p is the "shared" point of the stratum
             p_other = other.dmp_inv[p]
             # If neither point is on this level, we continue:
             if not (p_self in leg_dict_self or p_other in leg_dict_other):
@@ -799,15 +826,15 @@ class EmbeddedLevelGraph(SageObject):
             # The vertex of p_self must map to that of p_other.
             # Three things can fail here:
             # * only one of the two points is on this level.
-            if ((p_self in leg_dict_self and p_other not in leg_dict_other) or
-                (p_self not in leg_dict_self and p_other in leg_dict_other)):
+            if ((p_self in leg_dict_self and p_other not in leg_dict_other) or (
+                    p_self not in leg_dict_self and p_other in leg_dict_other)):
                 return
             v_self = leg_dict_self[p_self]
             v_other = leg_dict_other[p_other]
             # * the points are on incompatible vertices (genus or numbers/orders of legs!)
             if (vv_self[v_self] != vv_other[v_other] or
                 len(legs_self[v_self]) != len(legs_other[v_other]) or
-                order_sorted_self[v_self] != order_sorted_other[v_other]):
+                    order_sorted_self[v_self] != order_sorted_other[v_other]):
                 return
             # * two points are on the same vertex in one case, but on different vertices
             #   in the other. I.e. v_self is already being mapped somewhere other than v_other
@@ -825,14 +852,16 @@ class EmbeddedLevelGraph(SageObject):
                     return
             # now we can safely map the legs:
             isom_legs[p_self] = p_other
-            # and remove them from source and target (so they won't be reassigned later)
+            # and remove them from source and target (so they won't be
+            # reassigned later)
             legs_source[v_self].remove(p_self)
             legs_target[v_other].remove(p_other)
         # Next, we construct maps of the remaining vertices.
         # For this, we use a small recursive function:
         curr_v_map = {}
         legal_v_maps = []
-        def vertex_maps(sl,tl):
+
+        def vertex_maps(sl, tl):
             if not sl:
                 # all entries of tl should be None at this point:
                 assert(all(tv is None for tv in tl))
@@ -841,27 +870,29 @@ class EmbeddedLevelGraph(SageObject):
             curr_v = sl.pop()
             curr_legs = len(legs_self[curr_v])
             # try to map curr_v to tl:
-            for i,tv in enumerate(tl):
+            for i, tv in enumerate(tl):
                 # we temporarily set "hit" targets to None so we don't have to worry
                 # about indexing...
-                if tv is None:  
+                if tv is None:
                     continue
                 # check if legs _can_ be compatible:
-                if (curr_legs != len(legs_other[tv]) or 
-                    order_sorted_self[curr_v] != order_sorted_other[tv]):
+                if (curr_legs != len(legs_other[tv]) or
+                        order_sorted_self[curr_v] != order_sorted_other[tv]):
                     continue
                 tl[i] = None
                 curr_v_map[curr_v] = tv
-                vertex_maps(sl,tl)
+                vertex_maps(sl, tl)
                 # undo
                 del curr_v_map[curr_v]
                 tl[i] = tv
             # undo
             sl.append(curr_v)
-        # the function for the legs is almost the same, just the condition is different:
+        # the function for the legs is almost the same, just the condition is
+        # different:
         curr_l_map = {}
         legal_l_maps = []
-        def leg_maps(sl,tl):
+
+        def leg_maps(sl, tl):
             if not sl:
                 # all entries of tl should be None at this point:
                 assert(all(tleg is None for tleg in tl))
@@ -878,17 +909,18 @@ class EmbeddedLevelGraph(SageObject):
                 if self.LG.orderatleg(curr_l) == other.LG.orderatleg(tleg):
                     tl[i] = None
                     curr_l_map[curr_l] = tleg
-                    leg_maps(sl,tl)
+                    leg_maps(sl, tl)
                     # undo
                     del curr_l_map[curr_l]
                     tl[i] = tleg
             # undo
             sl.append(curr_l)
-        # Now we build the list of all vertex isomorphisms going through the vertices by genus
+        # Now we build the list of all vertex isomorphisms going through the
+        # vertices by genus
         v_isom_list = []
         for g in source:
             legal_v_maps = []  # will get filled by vertex_maps
-            vertex_maps(source[g],target[g])
+            vertex_maps(source[g], target[g])
             v_isom_list.append(legal_v_maps[:])  # copy!
         # v_isom_list is now a nested list of maps for each genus.
         # the product consists of tuples, one map for every genus.
@@ -898,17 +930,18 @@ class EmbeddedLevelGraph(SageObject):
                 isom_vert.update(v_map)
             # Finally, the returned vertex map should use the indexing of the
             # LevelGraph, not of the level:
-            return_isom_vert = {vv_self_idx[k] : vv_other_idx[v]
-                                    for k,v in isom_vert.items()}
+            return_isom_vert = {vv_self_idx[k]: vv_other_idx[v]
+                                for k, v in isom_vert.items()}
             # Now we build all leg maps, again as a product of all maps at vertices.
-            # Note: This also included the previously assigned vertices (with marked points...)
+            # Note: This also included the previously assigned vertices (with
+            # marked points...)
             l_isom_list = []
-            for v in isom_vert:  
+            for v in isom_vert:
                 # Construct leg maps:
                 # We work with legs_source and legs_target, i.e. the list
                 # of legs with the marked points removed.
                 legal_l_maps = []
-                leg_maps(legs_source[v],legs_target[isom_vert[v]])
+                leg_maps(legs_source[v], legs_target[isom_vert[v]])
                 l_isom_list.append(legal_l_maps[:])  # copy!
             for l_maps in itertools.product(*l_isom_list):
                 for l_map in l_maps:
