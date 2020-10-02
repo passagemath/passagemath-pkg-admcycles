@@ -100,7 +100,7 @@ def rspin_coeff(num,g,r,n=0,dvector=(),r_coeff=None,step=1,m0given=-1,deggiven=-
   if r_coeff is None:
     mrange = list(range(m0 + step, m0 + step*deg + step + 1, step))
   else:
-    mrange = [r_coeff+1]  # just evaluate at a single value m = r_coeff  
+    mrange = [r_coeff]  # just evaluate at a single value m = r_coeff  
   mvalues = []
   for m in mrange:
     given_weights_m = [ZZ(i.subs(X=m)) for i in given_weights]
@@ -120,7 +120,7 @@ def rspin_coeff(num,g,r,n=0,dvector=(),r_coeff=None,step=1,m0given=-1,deggiven=-
       mvalues.append(total*ZZ(m-1)**(-h0))
     else:
       #print(m-1)
-      mvalues.append(total*ZZ(m-1)**(-r-h0)) # undo the rescaling by r**degree
+      mvalues.append(total*ZZ(m-1)**(-h0)*ZZ(m)**(-r)) # undo the rescaling by r**degree
   #print(mrange,mvalues, scalar_factor, r, h0)
   mpoly = ZZ(-1)**(r-g)*(interpolate(mrange, mvalues)*scalar_factor).simplify_rational()
   if r_coeff is not None:
