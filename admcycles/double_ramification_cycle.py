@@ -714,3 +714,52 @@ def Hain_divisor(g, A):
     # note index i-1 since I subset {1,...,n} but array indices subset {0,...,n-1}
 
     return QQ((-1, 4)) * result
+
+
+#Norbury_ThetaClass
+def ThetaClass(g, n):
+    r"""
+    Return the class Theta_{g,n} from [Norbury - A new cohomology class on the moduli space of curves].
+    
+    EXAMPLES::
+  
+        We can verify many of the general properties of Theta_{g,n} in examples, starting
+        with the initial condition Theta_{1,1} = 3 * psi_{1,1}.
+        
+            sage: from admcycles import ThetaClass, psiclass
+            sage: (ThetaClass(1,1) - 3*psiclass(1,1,1)).is_zero()
+            True
+        
+        Likewise, we can check that the Theta-class pulls back correctly under boundary
+        gluing maps.
+
+            sage: from admcycles.admcycles import StableGraph, prodtautclass    
+            sage: A = ThetaClass(3,0)
+            sage: gamma1 = StableGraph([1,2],[[1],[2]],[(1,2)])
+            sage: pb1 = gamma1.boundary_pullback(A)
+            sage: pb1.totensorTautbasis(4)
+            [[0], [   207 -189/2   27/2], [], [], []]
+            sage: check1 = prodtautclass(gamma1, protaut = [ThetaClass(1,1), ThetaClass(2,1)])
+            sage: check1.totensorTautbasis(4)
+            [[0], [   207 -189/2   27/2], [], [], []] 
+        
+        A similar pullback property holds for the gluing map associated to the
+        divisor of irreducible nodal curves.
+
+            sage: B = ThetaClass(2,1)        
+            sage: gamma2 = StableGraph([1],[[1,2,3]],[(2,3)])
+            sage: pb2 = gamma2.boundary_pullback(B)
+            sage: pb2.totensorTautbasis(3)
+            (6)
+            sage: ThetaClass(1,3).toTautbasis()
+            (6)
+        
+        Finally, we check the property Theta_{g,n+1} = pi*(Theta_{g,n}) * psiclass_{n+1} .
+        
+        sage: C = ThetaClass(2,0)
+        sage: (C.forgetful_pullback([1]) * psiclass(1,2,1) - B).is_zero()
+        True
+    """
+    r=ZZ(2); s=-ZZ(1); d=ZZ(2)*g - 2 + n; x=-ZZ(1);
+    A=n*(1,)
+    return ZZ(2)**(g - 1 + n)*(r**(2*g - 2*d - 1))*(x**d)*DR_cycle(g,A,d,s,chiodo_coeff=True,r_coeff=r)
