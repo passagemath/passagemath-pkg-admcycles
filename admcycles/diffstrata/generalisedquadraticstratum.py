@@ -198,12 +198,15 @@ class GeneralisedQuadraticStratum(SageObject):
         ELG = self.X.lookup_graph(*enh_profile)
         QLGs = [_quotient(self, ELG, inv) for inv in self.involutions(enh_profile)]
         if len(QLGs) == 0:
-            raise ValueError("Given differential is not the square of a quadratic differential in this stratum.")
+            raise ValueError("Given differential %r is not the square of a quadratic differential in this stratum." % (ELG, ))
 
         ret = QLGs.pop()
+        if ret.is_empty():
+            # TODO: Hack, to be removed
+            return ret
         for other in QLGs:
             if next(ret.isomorphisms(other), None) is None:
-                raise RuntimeError("The quotients aren't isomorphic as expected")
+                raise RuntimeError("The quotients of %r aren't isomorphic as expected: %r, %r" % (ELG, ret, other))
         return ret
 
     def has_involution(self, enh_profile):
@@ -256,10 +259,10 @@ class GeneralisedQuadraticStratum(SageObject):
             # Fixed points can only sit on fixed vertices, so we only need to check those.
             for v in fixed_verts:
                 fixed_legs_v = [l for l in fixed_legs if G.LG.vertex(l) == v]
-                if G.LG.genera[v] == 1 and len(fixed_legs_v) == 0:
-                    # There aren't any fixpoint-free involutions in genus 1
-                    bad_iso = True
-                    break
+                #if G.LG.genera[v] == 1 and len(fixed_legs_v) == 0:
+                #    # There aren't any fixpoint-free involutions in genus 1
+                #    bad_iso = True
+                #    break
                 if (len(fixed_legs_v) - 2*G.LG.genera[v] + 2) % 4 != 0:
                     bad_iso = True
                     break

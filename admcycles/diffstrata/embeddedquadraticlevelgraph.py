@@ -115,8 +115,10 @@ class EmbeddedQuadraticLevelGraph(SageObject):
             # Fixed points can only sit on fixed vertices, so we only need to check those.
             for v in fixed_verts:
                 fixed_legs_v = [l for l in fixed_legs if LG.vertex(l) == v]
-                if LG.genera[v] == 1 and len(fixed_legs_v) == 0:
-                    # There aren't any fixpoint-free involutions in genus 1
+                if LG.genera[v] == 1 and len(fixed_legs_v) == 0 \
+                        and all(LG.poleorders[l] == 0 for l in LG.legs[v]):
+                    # There aren't any fixpoint-free involutions in genus 1 of
+                    # differentials without zeros
                     return False
                 if (len(fixed_legs_v) - 2*LG.genera[v] + 2) % 4 != 0:
                     return False
@@ -140,7 +142,9 @@ class EmbeddedQuadraticLevelGraph(SageObject):
             if quot is None:
                 quot = cls(Q, QLG, dmp, ELG.dlevels, ELG, dcover)
             else:
-                assert quot.is_isomorphic(cls(Q, QLG, dmp, ELG.dlevels, ELG, dcover))
+                if not quot.is_isomorphic(cls(Q, QLG, dmp, ELG.dlevels, ELG, dcover)):
+                    print("Quotients of %r are NOT isomorphic: %r, %r" % (ELG, quot, cls(Q, QLG, dmp, ELG.dlevels, ELG, dcover)))
+                    assert False
         assert quot is not None
         return quot
 

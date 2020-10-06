@@ -318,7 +318,7 @@ def clutch_abelian(
 
     if not ELG.is_legal():
         # This should not happen if R-GRC is checked!
-        # print("Illegal clutch attempted: %r, %r" % (top,bottom))
+        print("Illegal clutch attempted: %r, %r" % (top,bottom))
         raise RuntimeError("Illegal clutch, this should not happen anymore!")
 
     return ELG

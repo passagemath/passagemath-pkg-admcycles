@@ -320,7 +320,10 @@ class QuadraticLevelGraph(KLevelGraph):
         for v in range(len(self.genera)):
             num_odd_markings = sum(1 for l in self.legs[v] if self.poleorders[l] % 2 != 0)
             if num_odd_markings == 0:
-                if self.genera[v] == 0 or self.genera[v] == 1 \
+                if self.genera[v] == 0 \
+                        or (self.genera[v] == 1
+                                and all(self.poleorders[l] == 0
+                                    for l in self.legs[v])) \
                         or 2*self.genera[v] % 2 != 0:
                     # Vertices of genus 0 must split because otherwise the oders
                     # of the cover would sum up to -4.
