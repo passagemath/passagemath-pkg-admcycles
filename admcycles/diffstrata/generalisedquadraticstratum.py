@@ -46,6 +46,7 @@ class GeneralisedQuadraticStratum(SageObject):
         self._involution = None
         self._dcover = dcover
         self._dcover_inv = None
+        self._smooth_QLG = None
 
     @classmethod
     def fromQuadraticSigList(cls, sig_list):
@@ -103,6 +104,46 @@ class GeneralisedQuadraticStratum(SageObject):
             % (self._sig_list,self._sig_list_cover,self._dcover,self._res_cond)
 
     @property
+    def smooth_QLG(self):
+        """
+        The smooth EmbeddedQuadraticLevelGraph inside a GeneralisedQuadraticStratum.
+
+        Note that the graph might be disconnected!
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=QuadraticStratum((2,2), "p")
+            sage: X.smooth_QLG.QLG
+            QuadraticLevelGraph([2],[[1, 2]],[],{1: 2, 2: 2},[0],True)
+
+            Note that we get a single disconnected graph if the stratum is
+            disconnected.
+
+            sage: X=GeneralisedQuadraticStratum.fromQuadraticSigList([QuadraticSignature((0,), "gs"), QuadraticSignature((0,), "gs")])
+            sage: X.smooth_QLG.QLG
+            QuadraticLevelGraph([1, 1],[[1], [2]],[],{1: 0, 2: 0},[0, 0],True)
+
+        Returns:
+            EmbeddedLevelGraph: The output of unite_embedded_graphs applied to
+                the (embedded) smooth_LGs of each component of self.
+        """
+        if not self._smooth_QLG:
+            graph_list = []
+            for i, sig in enumerate(self._sig_list):
+                g = admcycles.diffstrata.quadraticlevelgraph.smooth_QLG(sig)
+                dmp = {j: (i, j-1) for j in range(1, sig.n+1)}
+                graph_list.append((self, g, dmp, {0: 0}))
+            smooth_QLGs = unite_embedded_quadratic_graphs(tuple(graph_list))
+            self._smooth_QLG = next(smooth_QLGs)
+
+            # There should be only one graph up to isomorphism.
+            for QLG in smooth_QLGs:
+                assert QLG.is_isomorphic(self._smooth_QLG)
+
+        return self._smooth_QLG
+
+    @property
     def involution(self):
         """
         Returns the involution on the cover.
@@ -118,6 +159,10 @@ class GeneralisedQuadraticStratum(SageObject):
                     self._involution[l1] = l2
                     self._involution[l2] = l1
         return self._involution
+
+    @property
+    def dcover(self):
+        return self._dcover
 
     @property
     def dcover_inv(self):

@@ -9,6 +9,7 @@ from admcycles.diffstrata import (levelgraph, stratatautring,
 from .levelgraph import smooth_LG, LevelGraph
 from .generalisedstratum import Stratum, GeneralisedStratum, LevelStratum
 from .embeddedlevelgraph import EmbeddedLevelGraph
+from .embeddedquadraticlevelgraph import EmbeddedQuadraticLevelGraph
 from .additivegenerator import AdditiveGenerator
 from .elgtautclass import ELGTautClass
 from .cache import (list_top_xis, print_top_xis, print_adm_evals,

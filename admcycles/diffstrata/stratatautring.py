@@ -334,7 +334,30 @@ def clutch_quadratic(
         clutch_dict_lower={},
         clutch_dict_long={},
         emb_dict_mid={}):
-    print("Clutch quadratic")
+    # In case top, middle or bottom are LevelStrata, we replace them by their
+    # smooth component (this is mainly to allow clutch to eat the output of
+    # split...)
+    if isinstance(top, admcycles.diffstrata.generalisedquadraticstratum.GeneralisedQuadraticStratum):
+        top = top.smooth_QLG
+    if isinstance(
+            bottom, admcycles.diffstrata.generalisedquadraticstratum.GeneralisedQuadraticStratum):
+        bottom = bottom.smooth_QLG
+    if isinstance(
+            middle, admcycles.diffstrata.generalisedquadraticstratum.GeneralisedQuadraticStratum):
+        # in particular, middle is not None!
+        middle = middle.smooth_QLG
+    cover = clutch_abelian(
+            Q.X,
+            top.cover,
+            bottom.cover,
+            clutch_dict,
+            emb_dict_top,
+            emb_dict_bot,
+            middle = None if middle is None else middle.cover,
+            clutch_dict_lower={},
+            clutch_dict_long={},
+            emb_dict_mid={})
+    return embeddedquadraticlevelgraph.EmbeddedQuadraticLevelGraph.fromEmbeddedLevelGraph(Q, cover)
 
 class GenDegenerationGraph(SageObject):
     """
