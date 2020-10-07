@@ -286,11 +286,37 @@ def DR11_sum_new(g,deg=None,**kwds):
 # Example 2 : Chiodo's formula from [JPPZ, Corollary 4]
 ###    
 def dicunion(d1,d2):
+    r"""
+    Computes the union of dictionaries d1, d2.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.graph_sum import dicunion
+        sage: d1 = {1:2, 3:4}; d2 = {1:2, 4:5};
+        sage: dicunion(d1, d2)
+        {1: 2, 3: 4, 4: 5}    
+    """
     d3=copy(d1)
     d3.update(d2)
     return d3
 
 def GammaWlist(g, Avector, k, r):
+    r"""
+    Returns a generator of pairs (Gamma, w) of pairs of stable graphs Gamma in genus g
+    and admissible k-weightings w mod r on Gamma for the weight vector Avector.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.graph_sum import GammaWlist
+        sage: list(GammaWlist(0, (4,-1,-2,-3), 1, 2))
+        [([0] [[1, 2, 3, 4]] [], {1: 4, 2: -1, 3: -2, 4: -3}),
+         ([0, 0] [[1, 2, 5], [3, 4, 6]] [(5, 6)],
+          {1: 4, 2: -1, 3: -2, 4: -3, 5: 0, 6: 0}),
+         ([0, 0] [[1, 3, 5], [2, 4, 6]] [(5, 6)],
+          {1: 4, 2: -1, 3: -2, 4: -3, 5: 1, 6: 1}),
+         ([0, 0] [[1, 4, 5], [2, 3, 6]] [(5, 6)],
+          {1: 4, 2: -1, 3: -2, 4: -3, 5: 0, 6: 0})]
+    """
     n = len(Avector)
     stdic = {i+1 : Avector[i] for i in range(n)}
     for e in range(3*g-3+n+1): # number of edges"""
@@ -309,8 +335,44 @@ def Chiodo_GF(g,r):
         return r**(2*g-1-h1)/gamma.automorphism_number()
     return GF
 
-def expclass(x, g, n):
-    return fundclass(g,n) + sum([(1/factorial(k))*(x**k) for k in range(1,3*g-3+n+1)]);
+def expclass(x, g = None, n = None):
+    r"""
+    Given a tautological class x on Mbar_{g,n} of degree at least 1, returns 
+    the exponential exp(x) = 1 + x + 1/2*x^2 + ... of x.
+    
+    EXAMPLES::
+        sage: from admcycles.graph_sum import expclass, psiclass
+        sage: expclass(psiclass(1,1,2))
+        Graph :      [1] [[1, 2]] []
+        Polynomial : 1*
+        <BLANKLINE>
+        Graph :      [1] [[1, 2]] []
+        Polynomial : 1*psi_1^1
+        <BLANKLINE>
+        Graph :      [1] [[1, 2]] []
+        Polynomial : 1/2*psi_1^2
+    
+    TESTS::
+    
+        sage: from admcycles.admcycles import tautclass
+        sage: expclass(tautclass([]), 0, 3)
+        Graph :      [0] [[1, 2, 3]] []
+        Polynomial : 1*    
+    """
+    if g is None or n is None:
+        L = set((g,n) for g, n, _ in x.gnr_list())
+        if len(L) != 1:
+            raise ValueError('Genus or number of markings not uniquely specified.')
+        g, n = list(L)[0]
+        
+    if 3*g-3+n == 0:
+        return fundclass(g,n)    
+    result = fundclass(g,n) + x
+    y=x
+    for k in range(2, 3*g-3+n+1):
+        y = y*x
+        result+=(1/factorial(k))*y
+    return result
 
 
 def Chiodo_vterm(k,r):
