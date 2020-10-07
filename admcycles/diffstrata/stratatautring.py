@@ -6,8 +6,8 @@ from sage.misc.flatten import flatten  # pylint: disable=import-error
 
 import admcycles.diffstrata.generalisedstratum
 import admcycles.diffstrata.levelgraph
-import admcycles.diffstrata.embeddedlevelgraph as embeddedlevelgraph
-import admcycles.diffstrata.embeddedquadraticlevelgraph as embeddedquadraticlevelgraph
+import admcycles.diffstrata.embeddedlevelgraph
+import admcycles.diffstrata.embeddedquadraticlevelgraph
 
 #######################################################################
 #######################################################################
@@ -313,12 +313,13 @@ def clutch_abelian(
         newgenera, newlegs, newedges, newpoleorders, newlevels
     )
 
-    ELG = embeddedlevelgraph.EmbeddedLevelGraph(
+    ELG = admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(
         X, LG, newdmp, newdlevels)
 
     if not ELG.is_legal():
         # This should not happen if R-GRC is checked!
-        print("Illegal clutch attempted: %r, %r" % (top,bottom))
+        print("Illegal clutch attempted: %r, %r via %r" % (top,bottom,clutch_dict))
+        print("%r in %r" % (ELG, ELG.X))
         raise RuntimeError("Illegal clutch, this should not happen anymore!")
 
     return ELG
@@ -357,7 +358,7 @@ def clutch_quadratic(
             clutch_dict_lower={},
             clutch_dict_long={},
             emb_dict_mid={})
-    return embeddedquadraticlevelgraph.EmbeddedQuadraticLevelGraph.fromEmbeddedLevelGraph(Q, cover)
+    return admcycles.diffstrata.embeddedquadraticlevelgraph.EmbeddedQuadraticLevelGraph.fromEmbeddedLevelGraph(Q, cover)
 
 class GenDegenerationGraph(SageObject):
     """
@@ -457,10 +458,10 @@ class GenDegenerationGraph(SageObject):
             for j, Bt in enumerate(B.top.bics):
                 # Note that Bt is embedded (as a Graph) into B.top
                 # B.top is embedded (as a stratum) into B (via B.emb_top)
-                if isinstance(B, embeddedlevelgraph.EmbeddedLevelGraph):
+                if isinstance(B, admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph):
                     G = clutch_abelian(self.X, Bt, B.bot, B.clutch_dict,
                                        B.emb_top, B.emb_bot)
-                elif isinstance(B, embeddedquadraticlevelgraph.EmbeddedQuadraticLevelGraph):
+                elif isinstance(B, admcycles.diffstrata.embeddedquadraticlevelgraph.EmbeddedQuadraticLevelGraph):
                     G = clutch_quadratic(self.X, Bt, B.bot, B.cover.clutch_dict,
                                          B.cover.emb_top, B.cover.emb_bot)
                 else:
@@ -471,7 +472,9 @@ class GenDegenerationGraph(SageObject):
                         "Illegal clutch, this should not happen anymore!")
                 # Because the degeneration is clutched on top, squishing the
                 # bottom level gives a new divisor (i.e. delta(1))
+                print(G)
                 squished_bic = G.delta(1)
+                print(squished_bic)
                 for im_j in self._unused_bics_top[i]:
                     if im_j == i:
                         continue  # B^2 is empty
@@ -517,10 +520,10 @@ class GenDegenerationGraph(SageObject):
             for j, Bb in enumerate(B.bot.bics):
                 # Note that Bb is embedded (as a Graph) into B.bot
                 # B.bot is embedded (as a stratum) into B (via B.emb_bot)
-                if isinstance(B, embeddedlevelgraph.EmbeddedLevelGraph):
+                if isinstance(B, admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph):
                     G = clutch_abelian(self.X, B.top, Bb, B.clutch_dict,
                                        B.emb_top, B.emb_bot)
-                elif isinstance(B, embeddedquadraticlevelgraph.EmbeddedQuadraticLevelGraph):
+                elif isinstance(B, admcycles.diffstrata.embeddedquadraticlevelgraph.EmbeddedQuadraticLevelGraph):
                     G = clutch_quadratic(self.X, B.top, Bb, B.cover.clutch_dict,
                                          B.cover.emb_top, B.cover.emb_bot)
                 else:
@@ -597,9 +600,9 @@ class GenDegenerationGraph(SageObject):
             # We now clutch in degenerations of the middle level:
             for i, B in enumerate(L.bics):
                 clutching_info['middle'] = B
-                if isinstance(B, embeddedlevelgraph.EmbeddedLevelGraph):
+                if isinstance(B, admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph):
                     H = clutch_abelian(**clutching_info)
-                elif isinstance(B, embeddedquadraticlevelgraph.EmbeddedQuadraticLevelGraph):
+                elif isinstance(B, admcycles.diffstrata.embeddedquadraticlevelgraph.EmbeddedQuadraticLevelGraph):
                     H = clutch_quadratic(**clutching_info)
                 else:
                     raise RuntimeError("Unsupported type for clutching")

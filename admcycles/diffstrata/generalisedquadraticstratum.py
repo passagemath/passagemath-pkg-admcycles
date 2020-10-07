@@ -10,6 +10,7 @@ from admcycles.diffstrata.embeddedquadraticlevelgraph import EmbeddedQuadraticLe
 from admcycles.diffstrata.sig import Signature, QuadraticSignature
 from admcycles.diffstrata.bic import isom_rep, comp_list
 from admcycles.diffstrata.aux import unite_embedded_quadratic_graphs
+import admcycles.diffstrata.stratatautring
 import admcycles
 
 class GeneralisedQuadraticStratum(SageObject):
@@ -47,6 +48,7 @@ class GeneralisedQuadraticStratum(SageObject):
         self._dcover = dcover
         self._dcover_inv = None
         self._smooth_QLG = None
+        self._DG = None
 
     @classmethod
     def fromQuadraticSigList(cls, sig_list):
@@ -97,6 +99,8 @@ class GeneralisedQuadraticStratum(SageObject):
             else:
                 assert False
 
+        #TODO
+        res_cond = []
         return cls(sig_list, sig_list_cover, dcover, res_cond)
 
     def __repr__(self):
@@ -175,12 +179,24 @@ class GeneralisedQuadraticStratum(SageObject):
                 self._dcover_inv[ll].append(l)
         return self._dcover_inv
 
+    @property
+    def DG(self):
+        assert not self.is_empty()
+        if self._DG is None:
+            self._DG = admcycles.diffstrata.stratatautring.GenDegenerationGraph(
+                self)
+        return self._DG
+
     def quotient(self, enh_profile):
         """
         Returns the EmbeddedQuatraticLevelGraph of the abelian differential given by enh_profile.
 
         Args:
             enh_profile (tuple): enhanced profile of self.X
+
+        Raises:
+            ValueError: if the given graph does not admit a non-empty quadratic
+                        quotient.
 
         Returns:
             EmbeddedQuadraticLevelGraph: quotient in self
@@ -197,13 +213,12 @@ class GeneralisedQuadraticStratum(SageObject):
         # TODO: we are computing all quotients by all possible involutions and check if they are isomorphic. To be removed!
         ELG = self.X.lookup_graph(*enh_profile)
         QLGs = [_quotient(self, ELG, inv) for inv in self.involutions(enh_profile)]
+        QLGs = [quot for quot in QLGs if quot.is_legal()] # TODO: checking for
+                                                # is_empty should be sufficient.
         if len(QLGs) == 0:
             raise ValueError("Given differential %r is not the square of a quadratic differential in this stratum." % (ELG, ))
 
         ret = QLGs.pop()
-        if ret.is_empty():
-            # TODO: Hack, to be removed
-            return ret
         for other in QLGs:
             if next(ret.isomorphisms(other), None) is None:
                 raise RuntimeError("The quotients of %r aren't isomorphic as expected: %r, %r" % (ELG, ret, other))
@@ -232,7 +247,6 @@ class GeneralisedQuadraticStratum(SageObject):
         We find those by checking
             - if enh_profile is isomorphic to its friend,
             - this isomorphism is an involution,
-            - there are no genus 1 vertices without fixed points and
             - that the number of fixed points on each vertex statisfies #FP=2g-2 (mod 4),
             - that there aren't more then 2g+2 fixed points per vertex.
 
@@ -259,10 +273,6 @@ class GeneralisedQuadraticStratum(SageObject):
             # Fixed points can only sit on fixed vertices, so we only need to check those.
             for v in fixed_verts:
                 fixed_legs_v = [l for l in fixed_legs if G.LG.vertex(l) == v]
-                #if G.LG.genera[v] == 1 and len(fixed_legs_v) == 0:
-                #    # There aren't any fixpoint-free involutions in genus 1
-                #    bad_iso = True
-                #    break
                 if (len(fixed_legs_v) - 2*G.LG.genera[v] + 2) % 4 != 0:
                     bad_iso = True
                     break
@@ -307,9 +317,18 @@ class GeneralisedQuadraticStratum(SageObject):
 
     def gen_bic_from_abelian(self):
         self._bics_from_abelian = []
-        for b in isom_rep(self.quotient(ELG) for ELG in self.find_quadratic()):
+        quotients = []
+        for ELG in self.find_quadratic():
+            try:
+                quotients.append(self.quotient(ELG))
+            except ValueError:
+                pass
+        for b in isom_rep(quotients):
             if b.is_legal():
                 self._bics_from_abelian.append(b)
+            else:
+                assert False
+                #TODO: should not happen. Remove if.
 
     def gen_bic(self):
         """
@@ -386,14 +405,19 @@ class GeneralisedQuadraticStratum(SageObject):
         """
         if self.X.is_empty():
             return True
-        for sig in self._sig_list:
-            if sig.difftype == "gs":
-                continue
-            sig_without_zeros = [s for s in sig.sig if s != 0]
-            sig_without_zeros.sort()
-            if sig_without_zeros in [[], [-1, 1], [4], [1, 3]]:
-                # These strata are empty by Masur-Smillie.
-                return True
+        for (i, sig) in enumerate(self._sig_list):
+            poles_of_order_2 = [(i, j) for j in len(sig.sig)
+                                if sig.sig[j] == 2]
+            for p in poles_of_order_2:
+                assert False
+                #TODO residue may not be zero
+            if sig.difftype == "p":
+                sig_without_zeros = [s for s in sig.sig if s != 0]
+                sig_without_zeros.sort()
+                if sig_without_zeros in [[], [-1, 1], [4], [1, 3]]:
+                    # These strata are empty by Masur-Smillie.
+                    return True
+
         return False
 
     @property

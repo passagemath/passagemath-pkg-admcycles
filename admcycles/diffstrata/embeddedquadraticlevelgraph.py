@@ -76,6 +76,10 @@ class EmbeddedQuadraticLevelGraph(SageObject):
             Q (GeneralisedQuadraticStratum): enveloping stratum
             ELG (EmbeddedLevelGraph): level graph embedded into Q.X
 
+        Raises:
+            ValueError: if the given graph doesn't admit a non-empty quadratic
+                        quotient
+
         EXAMPLES ::
         sage: from admcycles.diffstrata import *
         sage: Q = QuadraticStratum((0,), "gs")
@@ -115,11 +119,6 @@ class EmbeddedQuadraticLevelGraph(SageObject):
             # Fixed points can only sit on fixed vertices, so we only need to check those.
             for v in fixed_verts:
                 fixed_legs_v = [l for l in fixed_legs if LG.vertex(l) == v]
-                if LG.genera[v] == 1 and len(fixed_legs_v) == 0 \
-                        and all(LG.poleorders[l] == 0 for l in LG.legs[v]):
-                    # There aren't any fixpoint-free involutions in genus 1 of
-                    # differentials without zeros
-                    return False
                 if (len(fixed_legs_v) - 2*LG.genera[v] + 2) % 4 != 0:
                     return False
                 if len(fixed_legs_v) > 2*LG.genera[v] + 2:
@@ -139,13 +138,20 @@ class EmbeddedQuadraticLevelGraph(SageObject):
             dcover = {}
             QLG = ELG.LG.quadratic_quotient(inv, dcover)
             dmp = {dcover[l]: Q.dcover[ll] for (l, ll) in ELG.dmp.items()}
+            newQuot = cls(Q, QLG, dmp, ELG.dlevels, ELG, dcover)
+            if not newQuot.is_legal(): # TODO: checking for is_empty should be
+                                       #sufficient.
+                continue
             if quot is None:
-                quot = cls(Q, QLG, dmp, ELG.dlevels, ELG, dcover)
+                quot = newQuot
             else:
-                if not quot.is_isomorphic(cls(Q, QLG, dmp, ELG.dlevels, ELG, dcover)):
+                if not quot.is_isomorphic(newQuot):
                     print("Quotients of %r are NOT isomorphic: %r, %r" % (ELG, quot, cls(Q, QLG, dmp, ELG.dlevels, ELG, dcover)))
                     assert False
-        assert quot is not None
+
+        if quot is None:
+            raise ValueError("Graph %r does not admit a non-empty quadratic \
+                             quotient" % (ELG,))
         return quot
 
     def __repr__(self):
@@ -360,6 +366,8 @@ class EmbeddedQuadraticLevelGraph(SageObject):
                 to_process.remove(comp)
                 to_process.remove(level_invol[(comp, 0)][0])
 
+        #TODO
+        res_cond = []
         #TODO: are there any additional residue conditions we need to consider?
         return admcycles.diffstrata.GeneralisedQuadraticStratum( \
                 sig_list, level_cover._sig_list, dcover, level_cover._res_cond + res_cond)
@@ -403,7 +411,7 @@ class EmbeddedQuadraticLevelGraph(SageObject):
         newdmp = self.dmp.copy()
         newlevels = {l: -newQLG.level_number(l) for l in newLGcover.levels}
         newdcover = {l: self.dcover[l] for l in self.dcover
-                     if l in [l for legs in newLGcover.legs for l in legs]}
+                     if l in flatten(newLGcover.legs)}
         return EmbeddedQuadraticLevelGraph(self.Q, newQLG, newdmp, newlevels,
                                            newcover, newdcover)
 
@@ -461,6 +469,11 @@ class EmbeddedQuadraticLevelGraph(SageObject):
             marking = {}
             for m in _marking:
                 marking.update(m)
+            print(self.dmp)
+            print(self.cover.dmp)
+            print(self.dcover)
+            assert len(self.dcover) == sum(len(ls) 
+                                           for ls in self.cover.LG.legs)
             _dmp = {l : marking[p] for l, p in self.cover.dmp.items()}
             ELG = EmbeddedLevelGraph(self.cover.X, self.cover.LG, _dmp, self.cover.dlevels)
             for (_, cov_dicl) in ELG.isomorphisms(other.cover):
