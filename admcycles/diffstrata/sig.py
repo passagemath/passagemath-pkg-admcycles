@@ -43,6 +43,7 @@ class kSignature(object):
             sig (tuple): signature tuple of integers adding up to k*(2g-2)
             k (int): order of the differential.
         """
+        assert k >= 1
         self.sig = tuple(sig)
         sum_sig = sum(sig)
         if sum_sig % (2*k) != 0:
@@ -50,13 +51,13 @@ class kSignature(object):
         self.g = int(sum_sig/(2*k)) + 1
         self.n = len(sig)
         self.k = k
-        self.poles = tuple(p for p in sig if p < 0)
-        self.zeroes = tuple(z for z in sig if z > 0)
+        self.poles = tuple(p for p in sig if p < 1-k)
+        self.zeroes = tuple(z for z in sig if z >= 1-k and z != 0)
         self.marked_points = tuple(k for k in sig if k == 0)
         self.p = len(self.poles)
         self.z = len(self.zeroes)
-        self.pole_ind = tuple(i for i, p in enumerate(sig) if p < 0)
-        self.zero_ind = tuple(i for i, z in enumerate(sig) if z > 0)
+        self.pole_ind = tuple(i for i, p in enumerate(sig) if p < 1-k)
+        self.zero_ind = tuple(i for i, z in enumerate(sig) if z >= 1-k and z != 0)
 
     def __repr__(self):
         if self.k == 1:
@@ -142,17 +143,17 @@ class QuadraticSignature(kSignature):
         sage: sig.n
         4
         sage: sig.poles
-        (-1,)
+        ()
         sage: sig.zeroes
-        (4, 1)
+        (4, 1, -1)
         sage: sig.pole_ind
-        (2,)
+        ()
         sage: sig.zero_ind
-        (0, 1)
+        (0, 1, 2)
         sage: sig.p
-        1
+        0
         sage: sig.z
-        2
+        3
     """
 
     def __init__(self, sig, difftype):

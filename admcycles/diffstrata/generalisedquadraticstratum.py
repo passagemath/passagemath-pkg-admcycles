@@ -49,6 +49,7 @@ class GeneralisedQuadraticStratum(SageObject):
         self._dcover_inv = None
         self._smooth_QLG = None
         self._DG = None
+        self._lookup_list = None
 
     @classmethod
     def fromQuadraticSigList(cls, sig_list):
@@ -403,22 +404,148 @@ class GeneralisedQuadraticStratum(SageObject):
         TODO: Are there any empty quadratic strata with infinity area (i.e.
         with poles of order >= 2)?
         """
+        print("Checking empty:", self.X)
         if self.X.is_empty():
             return True
         for (i, sig) in enumerate(self._sig_list):
-            poles_of_order_2 = [(i, j) for j in len(sig.sig)
-                                if sig.sig[j] == 2]
-            for p in poles_of_order_2:
-                assert False
-                #TODO residue may not be zero
-            if sig.difftype == "p":
-                sig_without_zeros = [s for s in sig.sig if s != 0]
-                sig_without_zeros.sort()
-                if sig_without_zeros in [[], [-1, 1], [4], [1, 3]]:
-                    # These strata are empty by Masur-Smillie.
+            if sig.difftype == "gs" or sig.g >= 3:
+                continue
+            if all(s > -1 for s in sig.sig):
+                # This is the finite area case.
+                # There are only 4 empty strata by Masur-Smillie.
+                sig_without_reg_pts = [s for s in sig.sig if s != 0]
+                sig_without_reg_pts.sort()
+                print(sig_without_reg_pts)
+                if sig_without_reg_pts in [[], [-1, 1], [4], [1, 3]]:
                     return True
+            else:
+                # The infinite area case.
+                if sig.g >= 2:
+                    # If g >= 2, every stratum is non-empty, [GT, Theoreme 1.1]
+                    continue
+
+                even_order_pole_ind = [(i, j) for j in sig.pole_ind 
+                                        if sig.sig[j] % 2 == 0]
+                even_order_poles = [sig.sig[j] for (_, j) in even_order_pole_ind]
+                odd_order_poles = [s for s in sig.poles
+                                   if s % 2 == 1]
+                assert len(even_order_poles) + len(odd_order_poles) == sig.p
+
+                if sig.g == 1:
+                    # In genus 1, the empty strata a given in [GT, Theoreme 1.2].
+                    if odd_order_poles:
+                        continue
+                    if all(s == -4 for s in even_order_poles):
+                        zeros = list(sig.zeroes)
+                        zeros.sort()
+                        a = len(even_order_poles)
+                        if zeros in [[4*a], [2*a-1, 2*a+1]]:
+                            if all(self.is_2res_zero(s)
+                                   for s in even_order_pole_ind):
+                                return True
+                            else:
+                                continue
+                    if all(s == -2 for s in even_order_poles):
+                        continue
+                        # TODO: what happens here? At least if there is only one
+                        # pole, its residue should be forced to zero.
+
+                if sig.g == 0:
+                    even_order_zeroes = [s for s in sig.zeroes if s % 2 == 0]
+                    odd_order_zeroes = [s for s in sig.zeroes if s % 2 == 1 and s > 0]
+                    # TODO: what does [GT, Theoreme 1.10] mean by zeros?
+
+                    if odd_order_poles:
+                        # This is the case of [GT, Theoreme 1.8]
+                        if len(odd_order_poles) == 1 \
+                                and all(s != -2 for s in even_order_poles) \
+                                and odd_order_zeros \
+                                and sum(even_order_zeros) < 2*len(even_order_poles):
+                            if all(self.is_2res_zero(s)
+                                   for s in even_order_pole_ind):
+                                return True
+                            else:
+                                continue
+                        else:
+                            continue
+                    elif not odd_order_poles \
+                            and all(s < -2 for s in even_order_poles):
+                        # This is the case of [GT, Theoreme 1.10]
+                        if not all(self.is_2res_zero(s)
+                                   for s in even_order_pole_ind):
+                            continue
+                        if not sig.z >= 3:
+                            return True
+                        if not even_order_poles:
+                            return True
+                        if len(even_order_poles) >= 2:
+                            if not (len(odd_order_zeroes) >= 3
+                                    or (len(odd_order_zeroes) == 2
+                                        and sum(s for s in even_order_zeroes) \
+                                            >= 2*len(even_order_poles))):
+                                return True
+                        continue
+                    else:
+                        raise RuntimeError("Not implemented for %r" % (sig,))
+
+                    
+                    
+                #TODO residue may not be zero
 
         return False
+
+    def is_2res_zero(self, p):
+        print(self)
+        print(p)
+        (j, i) = p
+        if self._sig_list[j].sig[i] % 2 != 0:
+            raise RuntimeError("Not implemented")
+        p_cover = self.dcover_inv[p][0]
+        if self.X.smooth_LG.residue_zero(p_cover):
+            return True
+        return False
+
+    @property
+    def lookup_list(self):
+        """
+        The list of all (ordered) profiles.
+
+        Note that starting with SAGE 9.0 profile numbering is no longer deterministic.
+
+        Note that this generates all graphs and can take a long time for large strata!
+
+        Returns:
+            list: Nested list of tuples.
+
+        EXAMPLES ::
+
+        """
+        if self.is_empty():
+            return []
+        if self._lookup_list is None:
+            # First, we build the "lookup-list", i.e. the list of all profiles:
+            # the non-empty profiles can be found recursively:
+            # given a profile, we create new profiles by adding top and bottom
+            # degenerations of the corresponding bic to the begining and end.
+            self._lookup_list = [[tuple()]]  # only one with 0 levels
+            n = len(self.bics)
+            self._lookup_list += [[(i,) for i in range(n)]]  # bics
+            new_profiles = n
+            while new_profiles:
+                # we temporarily work with a set to avoid duplicates
+                self._lookup_list.append(set())
+                for profile in self._lookup_list[-2]:
+                    first = profile[0]
+                    for i in self.DG.top_to_bic(first).values():
+                        self._lookup_list[-1].add((i,)+profile)
+                    if len(profile) > 1:
+                        last = profile[-1]
+                        for i in self.DG.bot_to_bic(last).values():
+                            self._lookup_list[-1].add(profile+(i,))
+                self._lookup_list[-1] = list(self._lookup_list[-1])
+                new_profiles = len(self._lookup_list[-1])
+            self._lookup_list.pop()
+        return self._lookup_list
 
     @property
     def bics(self):
