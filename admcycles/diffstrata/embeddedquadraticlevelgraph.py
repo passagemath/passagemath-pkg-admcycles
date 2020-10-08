@@ -469,9 +469,6 @@ class EmbeddedQuadraticLevelGraph(SageObject):
             marking = {}
             for m in _marking:
                 marking.update(m)
-            print(self.dmp)
-            print(self.cover.dmp)
-            print(self.dcover)
             assert len(self.dcover) == sum(len(ls) 
                                            for ls in self.cover.LG.legs)
             _dmp = {l : marking[p] for l, p in self.cover.dmp.items()}

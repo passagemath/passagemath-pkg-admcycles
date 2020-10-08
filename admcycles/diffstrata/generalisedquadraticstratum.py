@@ -401,23 +401,21 @@ class GeneralisedQuadraticStratum(SageObject):
     def is_empty(self):
         """
         Check if this stratum is empty.
-        TODO: Are there any empty quadratic strata with infinity area (i.e.
-        with poles of order >= 2)?
         """
-        print("Checking empty:", self.X)
         if self.X.is_empty():
             return True
         for (i, sig) in enumerate(self._sig_list):
             if sig.difftype == "gs" or sig.g >= 3:
                 continue
-            if all(s > -1 for s in sig.sig):
+            if sig.p == 0:
                 # This is the finite area case.
                 # There are only 4 empty strata by Masur-Smillie.
                 sig_without_reg_pts = [s for s in sig.sig if s != 0]
                 sig_without_reg_pts.sort()
-                print(sig_without_reg_pts)
                 if sig_without_reg_pts in [[], [-1, 1], [4], [1, 3]]:
                     return True
+                else:
+                    continue
             else:
                 # The infinite area case.
                 if sig.g >= 2:
@@ -436,10 +434,10 @@ class GeneralisedQuadraticStratum(SageObject):
                     if odd_order_poles:
                         continue
                     if all(s == -4 for s in even_order_poles):
-                        zeros = list(sig.zeroes)
-                        zeros.sort()
+                        zeroes = list(sig.zeroes)
+                        zeroes.sort()
                         a = len(even_order_poles)
-                        if zeros in [[4*a], [2*a-1, 2*a+1]]:
+                        if zeroes in [[4*a], [2*a-1, 2*a+1]]:
                             if all(self.is_2res_zero(s)
                                    for s in even_order_pole_ind):
                                 return True
@@ -453,14 +451,14 @@ class GeneralisedQuadraticStratum(SageObject):
                 if sig.g == 0:
                     even_order_zeroes = [s for s in sig.zeroes if s % 2 == 0]
                     odd_order_zeroes = [s for s in sig.zeroes if s % 2 == 1 and s > 0]
-                    # TODO: what does [GT, Theoreme 1.10] mean by zeros?
+                    # TODO: what does [GT, Theoreme 1.10] mean by zeroes?
 
                     if odd_order_poles:
                         # This is the case of [GT, Theoreme 1.8]
                         if len(odd_order_poles) == 1 \
                                 and all(s != -2 for s in even_order_poles) \
-                                and odd_order_zeros \
-                                and sum(even_order_zeros) < 2*len(even_order_poles):
+                                and odd_order_zeroes \
+                                and sum(even_order_zeroes) < 2*len(even_order_poles):
                             if all(self.is_2res_zero(s)
                                    for s in even_order_pole_ind):
                                 return True
@@ -487,16 +485,9 @@ class GeneralisedQuadraticStratum(SageObject):
                         continue
                     else:
                         raise RuntimeError("Not implemented for %r" % (sig,))
-
-                    
-                    
-                #TODO residue may not be zero
-
         return False
 
     def is_2res_zero(self, p):
-        print(self)
-        print(p)
         (j, i) = p
         if self._sig_list[j].sig[i] % 2 != 0:
             raise RuntimeError("Not implemented")
