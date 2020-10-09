@@ -422,22 +422,23 @@ class GeneralisedQuadraticStratum(SageObject):
                     # If g >= 2, every stratum is non-empty, [GT, Theoreme 1.1]
                     continue
 
-                even_order_pole_ind = [(i, j) for j in sig.pole_ind 
-                                        if sig.sig[j] % 2 == 0]
-                even_order_poles = [sig.sig[j] for (_, j) in even_order_pole_ind]
-                odd_order_poles = [s for s in sig.poles
-                                   if s % 2 == 1]
-                assert len(even_order_poles) + len(odd_order_poles) == sig.p
+                even_order_pole_ind = [(i, j) for j in sig.nonsimple_pole_ind
+                                          if sig.sig[j] % 2 == 0]
+                even_order_poles = [sig.sig[j]
+                                       for (_, j) in even_order_pole_ind]
+                ns_odd_order_poles = [s for s in sig.nonsimple_poles
+                                      if s % 2 == 1]
+                assert len(even_order_poles) + len(ns_odd_order_poles) == sig.nsp
 
                 if sig.g == 1:
                     # In genus 1, the empty strata a given in [GT, Theoreme 1.2].
-                    if odd_order_poles:
+                    if ns_odd_order_poles:
                         continue
                     if all(s == -4 for s in even_order_poles):
-                        zeroes = list(sig.zeroes)
-                        zeroes.sort()
+                        pseudo_zeroes = list(sig.zeroes + sig.simple_poles)
+                        pseudo_zeroes.sort()
                         a = len(even_order_poles)
-                        if zeroes in [[4*a], [2*a-1, 2*a+1]]:
+                        if pseudo_zeroes in [[4*a], [2*a-1, 2*a+1]]:
                             if all(self.is_2res_zero(s)
                                    for s in even_order_pole_ind):
                                 return True
@@ -450,12 +451,12 @@ class GeneralisedQuadraticStratum(SageObject):
 
                 if sig.g == 0:
                     even_order_zeroes = [s for s in sig.zeroes if s % 2 == 0]
-                    odd_order_zeroes = [s for s in sig.zeroes if s % 2 == 1 and s > 0]
+                    odd_order_zeroes = [s for s in sig.zeroes if s % 2 == 1]
                     # TODO: what does [GT, Theoreme 1.10] mean by zeroes?
 
-                    if odd_order_poles:
+                    if ns_odd_order_poles:
                         # This is the case of [GT, Theoreme 1.8]
-                        if len(odd_order_poles) == 1 \
+                        if len(ns_odd_order_poles) == 1 \
                                 and all(s != -2 for s in even_order_poles) \
                                 and odd_order_zeroes \
                                 and sum(even_order_zeroes) < 2*len(even_order_poles):
@@ -466,7 +467,12 @@ class GeneralisedQuadraticStratum(SageObject):
                                 continue
                         else:
                             continue
-                    elif not odd_order_poles \
+                    elif not ns_odd_order_poles \
+                            and all(s == -2 for s in even_order_poles):
+                        # This is one case of [GT, Theoreme 1.9]
+                        # TODO: implement the other cases
+                        continue
+                    elif not ns_odd_order_poles \
                             and all(s < -2 for s in even_order_poles):
                         # This is the case of [GT, Theoreme 1.10]
                         if not all(self.is_2res_zero(s)

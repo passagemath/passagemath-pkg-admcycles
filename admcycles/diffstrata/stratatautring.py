@@ -472,9 +472,7 @@ class GenDegenerationGraph(SageObject):
                         "Illegal clutch, this should not happen anymore!")
                 # Because the degeneration is clutched on top, squishing the
                 # bottom level gives a new divisor (i.e. delta(1))
-                print(G)
                 squished_bic = G.delta(1)
-                print(squished_bic)
                 for im_j in self._unused_bics_top[i]:
                     if im_j == i:
                         continue  # B^2 is empty

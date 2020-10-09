@@ -51,13 +51,13 @@ class kSignature(object):
         self.g = int(sum_sig/(2*k)) + 1
         self.n = len(sig)
         self.k = k
-        self.poles = tuple(p for p in sig if p < 1-k)
-        self.zeroes = tuple(z for z in sig if z >= 1-k and z != 0)
+        self.poles = tuple(p for p in sig if p < 0)
+        self.zeroes = tuple(z for z in sig if z > 0)
         self.marked_points = tuple(k for k in sig if k == 0)
         self.p = len(self.poles)
         self.z = len(self.zeroes)
-        self.pole_ind = tuple(i for i, p in enumerate(sig) if p < 1-k)
-        self.zero_ind = tuple(i for i, z in enumerate(sig) if z >= 1-k and z != 0)
+        self.pole_ind = tuple(i for i, p in enumerate(sig) if p < 0)
+        self.zero_ind = tuple(i for i, z in enumerate(sig) if z > 0)
 
     def __repr__(self):
         if self.k == 1:
@@ -143,17 +143,29 @@ class QuadraticSignature(kSignature):
         sage: sig.n
         4
         sage: sig.poles
+        (-1,)
+        sage: sig.simple_poles
+        (-1,)
+        sage: sig.nonsimple_poles
         ()
         sage: sig.zeroes
-        (4, 1, -1)
+        (4, 1)
         sage: sig.pole_ind
+        (2,)
+        sage: sig.simple_pole_ind
+        (2,)
+        sage: sig.nonsimple_pole_ind
         ()
         sage: sig.zero_ind
-        (0, 1, 2)
+        (0, 1)
         sage: sig.p
+        1
+        sage: sig.sp
+        1
+        sage: sig.nsp
         0
         sage: sig.z
-        3
+        2
     """
 
     def __init__(self, sig, difftype):
@@ -163,6 +175,12 @@ class QuadraticSignature(kSignature):
             raise ValueError(
                 "Quadratic differentials with odd-order points can't be global squares.")
         self.difftype = difftype
+        self.nonsimple_poles = tuple(p for p in sig if p < -1)
+        self.simple_poles = tuple(z for z in sig if z == -1)
+        self.nsp = len(self.nonsimple_poles)
+        self.sp = len(self.simple_poles)
+        self.nonsimple_pole_ind = tuple(i for i, p in enumerate(sig) if p < -1)
+        self.simple_pole_ind = tuple(i for i, p in enumerate(sig) if p == -1)
 
     def __repr__(self):
         return "QuadraticSignature(%r, %r)" % (self.sig, self.difftype)
