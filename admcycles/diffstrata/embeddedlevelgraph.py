@@ -636,13 +636,10 @@ class EmbeddedLevelGraph(SageObject):
         Returns:
             bool: result of R-GRC.
         """
-        # Check if any levels are empty:
-        # Note that this can only happen if self.X has simple poles (as we never
-        # have horizontal edges)
-        if self.X.simple_poles():
-            if any(self.level(l).is_empty()
-                   for l in range(self.number_of_levels)):
-                return False
+        # Check if any levels are empty
+        if any(self.level(l).is_empty()
+               for l in range(self.number_of_levels)):
+            return False
         # poles are excluded if they are contained in _any_ residue condition of the stratum.
         # In particular, they are _not_ excluded if they are only restrained by
         # the RT on some component!

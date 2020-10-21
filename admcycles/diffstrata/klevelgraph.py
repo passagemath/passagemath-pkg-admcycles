@@ -180,6 +180,10 @@ class KLevelGraph(SageObject):
     ## reimplementing the admcycles stuff we use:
     @cached_method
     def g(self):
+        """
+        Currentliy only is correct if self is connected!!!
+        TODO: Fix this or at least do some kind of check.
+        """
         genus = sum(self.genera) + len(self.edges) - \
             len(self.genera) + ZZ.one()
         assert genus == self.sig.g, "Signature %r does not match %r!" % (

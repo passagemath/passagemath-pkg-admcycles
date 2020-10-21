@@ -279,7 +279,8 @@ class GeneralisedStratum(SageObject):
     @cached_method
     def is_empty(self):
         """
-        Checks if self fails to exist for residue reasons (simple pole with residue forced zero).
+        Checks if self fails to exist for residue reasons (simple pole with
+        residue forced zero, or on of the cases in [GT]).
 
         Returns:
             bool: existence of simple pole with residue zero.
@@ -290,10 +291,35 @@ class GeneralisedStratum(SageObject):
             sage: X=Stratum((1,-1))
             sage: X.is_empty()
             True
+
+            sage: X=Stratum((-2,-2,1,1))
+            sage: X.is_empty()
+            False
+
+            sage: X=GeneralisedStratum([Signature((-2,2)), Signature((0,0,-2))])
+            sage: X.is_empty()
+            False
+
+            sage: X=Stratum((-2,-2,2))
+            sage: X.is_empty()
+            False
+
+            sage: X=GeneralisedStratum([Signature((-2,-2,2))], res_cond=[[(0,0)], [(0,1)]])
+            sage: X.is_empty()
+            True
         """
         for p in self.simple_poles():
             if self.smooth_LG.residue_zero(p):
                 return True
+        for i, sig in enumerate(self._sig_list):
+            if sig.g == 0 and not any(p == -1 for p in sig.poles):
+                # This is case i) from [GT, Theoreme 1.5]
+                if all(self.smooth_LG.residue_zero((i,j))
+                       for j in sig.pole_ind):
+                    _sum = -sum(sig.poles) - len(sig.poles) - 1
+                    for a in sig.zeroes:
+                        if a > _sum:
+                            return True
         return False
 
     def is_disconnected(self):
@@ -1413,12 +1439,12 @@ class GeneralisedStratum(SageObject):
         if j in self.DG.bot_to_bic(i).values():
             assert i in self.DG.top_to_bic(j).values(),\
                 "%r is a bottom degeneration of %r, but %r is not a top degeneration of %r!"\
-                % (j, i, i, j)
+                % (j, i, i, j) + str(self.bics[j]) + str(self.bics[i])
             return True
         else:
             assert i not in self.DG.top_to_bic(j).values(),\
                 "%r is not a bottom degeneration of %r, but %r is a top degeneration of %r!"\
-                % (j, i, i, j)
+                % (j, i, i, j) + str(self.bics[j]) + str(self.bics[i])
             return False
 
     ### Merging profiles (with respect to lies_over)
