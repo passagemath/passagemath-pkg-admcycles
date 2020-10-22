@@ -515,6 +515,7 @@ class GenDegenerationGraph(SageObject):
         if self._bot_to_bic[i] is None:
             B = self.X.bics[i]
             bot_to_bic = {}  # index of B.top.bics -> index of X.bics
+            print(B.bot)
             for j, Bb in enumerate(B.bot.bics):
                 # Note that Bb is embedded (as a Graph) into B.bot
                 # B.bot is embedded (as a stratum) into B (via B.emb_bot)

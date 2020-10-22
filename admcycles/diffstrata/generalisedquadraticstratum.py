@@ -38,10 +38,8 @@ class GeneralisedQuadraticStratum(SageObject):
     def __init__(self, sig_list, sig_list_cover, dcover, res_cond=[]):
         assert all(sig.k == 2 for sig in sig_list)
         self._sig_list = sig_list
-        self._res_cond = res_cond
         self._h0 = len(sig_list)
         self._sig_list_cover = sig_list_cover
-        self.X = GeneralisedStratum(self._sig_list_cover, self._res_cond)
         self._bics = None
         self._bics_from_abelian = None
         self._involution = None
@@ -50,6 +48,16 @@ class GeneralisedQuadraticStratum(SageObject):
         self._smooth_QLG = None
         self._DG = None
         self._lookup_list = None
+        self._res_cond = res_cond + self.res_cond_cover()
+        self.X = GeneralisedStratum(self._sig_list_cover, self._res_cond)
+
+    def res_cond_cover(self):
+        """
+        Returns the residue conditions coming from the covering, i.e. the
+        residues of the preimages of a point of the quadratic differential must
+        add up to zero.
+        """
+        return [t for t in self.dcover_inv.values() if self._sig_list_cover[t[0][0]].sig[t[0][1]] < 0]
 
     @classmethod
     def fromQuadraticSigList(cls, sig_list):
@@ -451,8 +459,9 @@ class GeneralisedQuadraticStratum(SageObject):
 
                 if sig.g == 0:
                     even_order_zeroes = [s for s in sig.zeroes if s % 2 == 0]
-                    odd_order_zeroes = [s for s in sig.zeroes if s % 2 == 1]
-                    # TODO: what does [GT, Theoreme 1.10] mean by zeroes?
+                    odd_order_zeroes = [s for s in sig.zeroes if s % 2 == 1] + list(sig.simple_poles)
+                    # Note that in [GT] for quadratic differentials
+                    # simple poles are considered to be zeroes.
 
                     if ns_odd_order_poles:
                         # This is the case of [GT, Theoreme 1.8]
@@ -468,9 +477,26 @@ class GeneralisedQuadraticStratum(SageObject):
                         else:
                             continue
                     elif not ns_odd_order_poles \
-                            and all(s == -2 for s in even_order_poles):
-                        # This is one case of [GT, Theoreme 1.9]
+                            and any(s == -2 for s in even_order_poles):
+                        # This is the case of [GT, Theoreme 1.9]
+                        if any(s != -2 and s != -4 for s in even_order_poles):
+                            continue
+                        pseudo_zeroes = list(sig.zeroes + sig.simple_poles)
+                        if len(pseudo_zeroes) != 2:
+                            continue
+                        pseudo_zeroes.sort()
+                        num_order2 = sum(1 for s in even_order_poles if s == -2)
+                        num_order4 = sum(1 for s in even_order_poles if s == -4)
+                        if num_order2 == 1:
+                            a = num_order4
+                            if pseudo_zeroes == [2*a-1, 2*a-1]:
+                                # TODO: What should happen here??
+                                print("Warning: maybe not implemented correctly")
+                                continue
+                            else:
+                                continue
                         # TODO: implement the other cases
+                        raise RuntimeError("Not implemented for %r" % (sig,))
                         continue
                     elif not ns_odd_order_poles \
                             and all(s < -2 for s in even_order_poles):
@@ -478,7 +504,7 @@ class GeneralisedQuadraticStratum(SageObject):
                         if not all(self.is_2res_zero(s)
                                    for s in even_order_pole_ind):
                             continue
-                        if not sig.z >= 3:
+                        if not sig.z + sig.sp >= 3:
                             return True
                         if not even_order_poles:
                             return True

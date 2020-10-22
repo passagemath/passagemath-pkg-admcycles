@@ -629,6 +629,44 @@ class EmbeddedLevelGraph(SageObject):
                 'clutch_dict': self._clutch_dict,
                 'emb_dict_top': self._emb_top, 'emb_dict_bot': self._emb_bot, }
 
+    def is_empty(self):
+        """
+        Check if self is empty due to residue restrictions on genus zero
+        vertices.
+
+        Returns:
+            bool: true if self is empty
+        """
+        for i, g in enumerate(self.LG.genera):
+            if g != 0:
+                continue
+            if any(self.LG.poleorders[l] == -1 for l in self.LG.legs[i]):
+                continue
+            pole_legs = [l for l in self.LG.legs[i]
+                         if self.LG.poleorders[l] < 0]
+            copy_pole_legs = pole_legs[:]
+            good_vert = False
+            for l in pole_legs:
+                if l in self.dmp:
+                    if self.residue_zero(self.dmp[l]):
+                        copy_pole_legs.remove(l)
+                    else:
+                        good_vert = True
+                        break
+            if good_vert or len(copy_pole_legs) > 1:
+                continue
+            # There is at most one pole that is not forced to zero by the
+            # residue conditions, thus this eventual pole needs to be
+            # zero by the residue theorem.
+            _sum = -sum(self.LG.poleorders[l] for l in pole_legs) \
+                   - len(pole_legs) - 1
+            for a in (self.LG.poleorders[l] for l in self.LG.legs[i]):
+                if a > _sum:
+                    return True
+
+        return False
+
+
     def is_legal(self):
         """
         Check the R-GRC for self.
@@ -636,6 +674,9 @@ class EmbeddedLevelGraph(SageObject):
         Returns:
             bool: result of R-GRC.
         """
+        if self.is_empty():
+            return False
+
         # Check if any levels are empty
         if any(self.level(l).is_empty()
                for l in range(self.number_of_levels)):
