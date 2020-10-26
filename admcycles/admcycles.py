@@ -2835,7 +2835,7 @@ def Graphtodecstratum(G):
 # however, if r is greater than half the dimension of \bar M_{g,n} and all cohomology is tautological, we rather compute a generating set using Poincare duality and the intersection pairing
 
 @cached_function
-def generating_indices(g,n,r,FZ=False):
+def generating_indices(g,n,r,FZ=True):
   if FZ or r<=(3 *g-3 +n)/QQ(2) or not (g <=1  or (g==2  and n <= 19)):
     rel=matrix(DR.list_all_FZ(g,r,tuple(range(1, n+1))))
     relconv=matrix([DR.convert_vector_to_monomial_basis(rel.row(i),g,r,tuple(range(1, n+1))) for i in range(rel.nrows())])
@@ -4626,6 +4626,42 @@ def FZ_conjecture_holds(g, n, d):
   print('Rank of quotient by FZ-relations  : '+repr(quotdim))
   print('Rank of intersection and pullback : '+repr(rank(A)))
   return False
+
+def FZresulttable(output='betti'):
+    r"""
+    Returns string representing ranks of the tautological ring (for output='betti') or
+    cases where the Faber-Zagier conjecture has been verified (for output='FZconfirm').
+    
+    EXAMPLES::
+    
+        sage: from admcycles.admcycles import FZresulttable
+        sage: s = FZresulttable(output='betti')
+    """
+    result='g\tn\tr=0'
+    if output=='betti':
+        gicache = generating_indices.cache
+        bettidict = {(a[0], a[1], a[2]) : len(gicache[(a,b)]) for a, b in dict(gicache)}
+    if output=='FZconfirm':
+        gicache = FZ_conjecture_holds.cache
+        bettidict = {(a[0], a[1], a[2]) : gicache[(a,b)] for a, b in dict(gicache)}        
+    gnknowns = sorted(list(set((g,n) for g,n,_ in bettidict)))    
+    
+    rmax = max(r for _,_,r in bettidict)
+    result='g\tn\t'
+    for r in range(rmax+1):
+        result+='r='+repr(r)+'\t'
+    result+='\n'    
+    for i, (g,n) in enumerate(gnknowns):
+        if i>0 and g>gnknowns[i-1][0] or n>gnknowns[i-1][1]:
+            result+='\n'
+        result+=repr(g)+'\t'+repr(n)+'\t'
+        for r in range(rmax+1):
+            if (g,n,r) in bettidict:
+                result+=repr(bettidict[(g,n,r)])+'\t'
+            else:
+                result+='\t'
+    return result
+
   
 #  if g == 0:
 #    return True  # [Keel - Intersection theory of moduli space of stable N-pointed curves of genus zero]
