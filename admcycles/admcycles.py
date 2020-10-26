@@ -4585,11 +4585,73 @@ def cohom_is_taut(g, n, r):
 # approximation to the question if the Faber-Zagier relations generate all tautological relations in A^d(\bar M_{g,n})
 # if True is returned, the answer is yes, if False is returned, it means that no proof has been registered yet
 # we give a reference for each of the claims, though we do not claim that this is the historically first such reference
+@cached_function
 def FZ_conjecture_holds(g, n, d):
-  if g == 0:
-    return True  # [Keel - Intersection theory of moduli space of stable N-pointed curves of genus zero]
-  if g == 1:
-    return True  # [Petersen - The structure of the tautological ring in genus one] %TODO: verify FZ => Getzler's rel. + WDVV
+  r"""
+  Checks if the set of generalized Faber-Zagier relations in R^d(Mbar_{g,n}) is complete.
+  
+  It does so by comparing the rank of the quotient of the strata algebra by the FZ-relations
+  to the rank of a matrix obtained from intersection numbers with kappa-psi-monomials and
+  boundary pullbacks to products of spaces Mbar_{gi, ni} for which the FZ-conjecture
+  is checked recursively.
+  """
+  if g<0 or n<0 or d<0 or d>3*g-3+n:
+    return True # nonsensical cases
+  gi = generating_indices(g,n,d)
+  quotdim = len(gi)
+  
+  # Step 1 : pairings with kappa-psi monomials
+  A , _ = kpintersection_matrix(g,n,d)
+  A.echelonize()
+  if A.rank() == quotdim:
+    print('FZ-conjecture holds for (g,n,d) = '+repr((g,n,d)))
+    return True
+  
+  # Step 2 : pullbacks by separating boundary morphisms
+  if all(d - di > 3*(g-gi)-3+(n-ni+1) or FZ_conjecture_holds(gi,ni,di) for gi in range(1,g) for ni in range(1,n+2) for di in range(d+1))\
+  and FZ_conjecture_holds(g,n-1,d):
+    A = block_matrix([[A], [pullback_matrix(g, n, d, irrbdry = False)]], subdivide=False)
+    A.echelonize()
+    if A.rank() == quotdim:
+      print('FZ-conjecture holds for (g,n,d) = '+repr((g,n,d)))
+      return True
+    
+    # Step 3 : pullback by non-separating boundary morphism
+    if FZ_conjecture_holds(g-1,n+2,d):
+      ibd = StableGraph([g-1], [list(range(1,n+3))], [(n+1,n+2)])
+      A = block_matrix([[A], [pullback_matrix(g, n, d, bdry = ibd)]], subdivide=False)
+      A.echelonize()
+      if A.rank() == quotdim:
+        print('FZ-conjecture holds for (g,n,d) = '+repr((g,n,d)))
+        return True      
+  # all has failed 
+  print('FZ-conjecture cannot be verified for (g,n,d) = '+repr((g,n,d))+'!')
+  print('Rank of quotient by FZ-relations  : '+repr(quotdim))
+  print('Rank of intersection and pullback : '+repr(rank(A)))
+  return False
+  
+#  if g == 0:
+#    return True  # [Keel - Intersection theory of moduli space of stable N-pointed curves of genus zero]
+#  if g == 1:
+#    return True  # [Petersen - The structure of the tautological ring in genus one] %TODO: verify FZ => Getzler's rel. + WDVV
+
+def kappapsipolys(g, n, codim):
+  r"""
+  Returns a generator of the polynomials in kappa and psi classes on Mbar_{g,n} of degree d.
+  """
+  pairings=[]
+  for V in IntegerVectors(codim,2+n):
+    for kV in Partitions(V[0]):
+      for psimV in Partitions(V[1],max_length=m):
+        kprod = prod(kappaclass(i+1,0,n+m)**a for i,a in enumerate(kV.to_exp()))
+        psiprod = prod(psiclass(i+1,0,n+m)**a for i,a in enumerate(V[2:]))
+        psiprod2 = prod(psiclass(i+1+n,0,n+m)**a for i,a in enumerate(psimV))
+        pro = kprod*psiprod*psiprod2 
+        pairings.append([(a*pro).evaluate() for a in pb])
+
+
+
+#pairing_submatrix(tuple(generating_indices(4,1,4)),tuple(range(300)),4,4,(1,))
 
 ############
 #
@@ -4598,7 +4660,7 @@ def FZ_conjecture_holds(g, n, d):
 ############
 
 # To ensure future compatibility: only append functions to this list! Do not change order of existing functions.
-PICKLED_FUNCTIONS = [generating_indices, genstobasis]
+PICKLED_FUNCTIONS = [generating_indices, genstobasis, FZ_conjecture_holds]
 
 
 def save_FZrels():
