@@ -20,6 +20,7 @@ from sage.misc.cachefunc import cached_function
 from sage.misc.misc_c import prod
 from sage.modules.free_module_element import vector
 from sage.rings.all import Integer, Rational, QQ, ZZ
+from sage.combinat.integer_vector import IntegerVectors
 
 from . import DR
 #from . import double_ramification_cycle
@@ -3148,14 +3149,10 @@ def kpintersection_matrix(g,n,d):
     [1]
   """
   genindices = generating_indices(g,n,d)  # indices of generators corresponding to columns of A
-  strata = DR.all_strata(g,d,tuple(range(1, n+1)))
-  opstrata = DR.all_strata(g,3 *g-3 +n-d,tuple(range(1, n+1)))
-  opgenindices = list(range(len(opstrata))) #generating_indices(g,n,3*g-3+n-d)  # indices of generators in opposite degree
+  tg = tautgens(g,n,d)
+  gens = [tg[i] for i in genindices]
 
-  gens=[Graphtodecstratum(strata[i]) for i in genindices]
-  ngens=len(genindices)
-  kppolynomials=[Graphtodecstratum(opstrata[i]) for i in opgenindices]
-  kppolynomials=[s for s in kppolynomials if s.gamma.num_edges()==0]
+  kppolynomials=kappapsipolys(g, n, 3 *g-3 +n-d) 
 
   B=[[(gen*s).evaluate() for gen in gens] for s in kppolynomials]
   return (matrix(B),kppolynomials)
@@ -4635,19 +4632,35 @@ def FZ_conjecture_holds(g, n, d):
 #  if g == 1:
 #    return True  # [Petersen - The structure of the tautological ring in genus one] %TODO: verify FZ => Getzler's rel. + WDVV
 
-def kappapsipolys(g, n, codim):
+def kappapsipolys(g, n, d):
   r"""
-  Returns a generator of the polynomials in kappa and psi classes on Mbar_{g,n} of degree d.
+  Returns a list of the polynomials in kappa and psi classes on Mbar_{g,n} of degree d.
+  
+  EXAMPLES::
+  
+    sage: from admcycles.admcycles import kappapsipolys
+    sage: for a in kappapsipolys(0,4,1):
+    ....:     print(a)
+    ....:
+    Graph :      [0] [[1, 2, 3, 4]] []
+    Polynomial : 1*(kappa_1^1 )_0
+    Graph :      [0] [[1, 2, 3, 4]] []
+    Polynomial : 1*psi_1^1
+    Graph :      [0] [[1, 2, 3, 4]] []
+    Polynomial : 1*psi_2^1
+    Graph :      [0] [[1, 2, 3, 4]] []
+    Polynomial : 1*psi_3^1
+    Graph :      [0] [[1, 2, 3, 4]] []
+    Polynomial : 1*psi_4^1
   """
-  pairings=[]
-  for V in IntegerVectors(codim,2+n):
+  kppols=[]
+  for V in IntegerVectors(d,1+n):
     for kV in Partitions(V[0]):
-      for psimV in Partitions(V[1],max_length=m):
-        kprod = prod(kappaclass(i+1,0,n+m)**a for i,a in enumerate(kV.to_exp()))
-        psiprod = prod(psiclass(i+1,0,n+m)**a for i,a in enumerate(V[2:]))
-        psiprod2 = prod(psiclass(i+1+n,0,n+m)**a for i,a in enumerate(psimV))
-        pro = kprod*psiprod*psiprod2 
-        pairings.append([(a*pro).evaluate() for a in pb])
+      kprod = prod(kappaclass(i+1,g,n)**a for i,a in enumerate(kV.to_exp()))
+      psiprod = prod(psiclass(i+1,g,n)**a for i,a in enumerate(V[1:]))
+      pro = kprod*psiprod
+      kppols.append(pro)
+  return kppols    
 
 
 
