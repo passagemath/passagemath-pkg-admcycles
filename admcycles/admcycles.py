@@ -21,6 +21,8 @@ from sage.misc.misc_c import prod
 from sage.modules.free_module_element import vector
 from sage.rings.all import Integer, Rational, QQ, ZZ
 from sage.combinat.integer_vector import IntegerVectors
+from sage.parallel.decorate import parallel
+from sage.modules.free_module import span
 
 from . import DR
 #from . import double_ramification_cycle
@@ -4626,6 +4628,48 @@ def FZ_conjecture_holds(g, n, d):
   print('Rank of quotient by FZ-relations  : '+repr(quotdim))
   print('Rank of intersection and pullback : '+repr(rank(A)))
   return False
+
+@cached_function
+def FZ_conjecture_paircheck(g, n, d):
+    r"""
+    Checks if the set of generalized Faber-Zagier relations in R^d(Mbar_{g,n}) is complete.
+
+    It does so by comparing the rank of the quotient of the strata algebra by the FZ-relations
+    to the rank of a matrix obtained from intersection numbers with kappa-psi-monomials and
+    boundary pullbacks to products of spaces Mbar_{gi, ni} for which the FZ-conjecture
+    is checked recursively.
+    """
+    if g<0 or n<0 or d<0 or d>3*g-3+n:
+        return True # nonsensical cases
+    gi = generating_indices(g,n,d)
+    quotdim = len(gi)
+    pgens = tautgens(g,n,d)
+    gens = [pgens[i] for i in gi]
+    cogens = tautgens(g,n,3*g-3+n-d)
+    numcpu = 3
+
+    @parallel(numcpu)
+    def pair(A,B,indA,indB): 
+        result = []
+        for b in indB:
+            if b<len(B):
+                print('Computing intersection '+repr(b))
+                result.append([(A[a]*B[b]).evaluate() for a in indA])
+        return result    
+    
+    # do first computation non-parallel to initialize degeneration graph
+    # print(pair.func(gens, cogens, range(quotdim), range(quotdim)))
+    space = span(QQ,pair.func(gens, cogens, range(quotdim), range(quotdim)))
+    
+    for count in range(ceil(len(cogens)/ZZ(numcpu))):
+        inpu = [(gens, cogens, range(quotdim), range(quotdim*(numcpu*count + i +1),quotdim*(numcpu*count + i +2))) for i in range(numcpu)]
+        L = list(pair(inpu))
+        space += span(QQ, [[0 for i in range(quotdim)]] + sum((b for _,b in L),[]))
+        if space.rank() == quotdim:
+            return True
+    return False
+
+
 
 def FZresulttable(output='betti'):
     r"""
