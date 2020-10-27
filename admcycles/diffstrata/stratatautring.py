@@ -462,8 +462,15 @@ class GenDegenerationGraph(SageObject):
                     G = clutch_abelian(self.X, Bt, B.bot, B.clutch_dict,
                                        B.emb_top, B.emb_bot)
                 elif isinstance(B, admcycles.diffstrata.embeddedquadraticlevelgraph.EmbeddedQuadraticLevelGraph):
-                    G = clutch_quadratic(self.X, Bt, B.bot, B.cover.clutch_dict,
-                                         B.cover.emb_top, B.cover.emb_bot)
+                    try:
+                        G = clutch_quadratic(self.X, Bt, B.bot,
+                                             B.cover.clutch_dict,
+                                             B.cover.emb_top,
+                                             B.cover.emb_bot)
+                    except (RuntimeError, ValueError) as e:
+                        print("Fixme:", e)
+                        continue
+
                 else:
                     raise RuntimeError("Unsupported type for clutching")
                 if G is None:
@@ -490,7 +497,8 @@ class GenDegenerationGraph(SageObject):
                                 pass
                         break
                 else:  # no break
-                    raise RuntimeError(
+                    #raise RuntimeError(
+                    print("Fixme:",
                         "delta(1) of %s, %s, not found in list of BICs of %s" %
                         (G, squished_bic, self.X))
             self._top_to_bic[i] = top_to_bic.copy()
@@ -515,7 +523,6 @@ class GenDegenerationGraph(SageObject):
         if self._bot_to_bic[i] is None:
             B = self.X.bics[i]
             bot_to_bic = {}  # index of B.top.bics -> index of X.bics
-            print(B.bot)
             for j, Bb in enumerate(B.bot.bics):
                 # Note that Bb is embedded (as a Graph) into B.bot
                 # B.bot is embedded (as a stratum) into B (via B.emb_bot)
@@ -523,8 +530,14 @@ class GenDegenerationGraph(SageObject):
                     G = clutch_abelian(self.X, B.top, Bb, B.clutch_dict,
                                        B.emb_top, B.emb_bot)
                 elif isinstance(B, admcycles.diffstrata.embeddedquadraticlevelgraph.EmbeddedQuadraticLevelGraph):
-                    G = clutch_quadratic(self.X, B.top, Bb, B.cover.clutch_dict,
-                                         B.cover.emb_top, B.cover.emb_bot)
+                    try:
+                        G = clutch_quadratic(self.X, B.top, Bb,
+                                             B.cover.clutch_dict,
+                                             B.cover.emb_top,
+                                             B.cover.emb_bot)
+                    except (RuntimeError, ValueError) as e:
+                        print("Fixme:", e)
+                        continue
                 else:
                     raise RuntimeError("Unsupported type for clutching")
                 if G is None:
@@ -551,7 +564,8 @@ class GenDegenerationGraph(SageObject):
                                 pass
                         break
                 else:  # no break
-                    raise RuntimeError(
+                    #raise RuntimeError(
+                    print("Fixme:",
                         "delta(2) of %s, %s, not found in list of BICs of %s" %
                         (G, squished_bic, self.X))
             self._bot_to_bic[i] = bot_to_bic.copy()

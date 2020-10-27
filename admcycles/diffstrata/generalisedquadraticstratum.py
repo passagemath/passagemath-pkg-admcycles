@@ -463,6 +463,11 @@ class GeneralisedQuadraticStratum(SageObject):
                     # Note that in [GT] for quadratic differentials
                     # simple poles are considered to be zeroes.
 
+                    # Only the 2-residue of poles with even order may be
+                    # restricted. If there aren't any, stop early.
+                    if not even_order_poles:
+                        continue
+
                     if ns_odd_order_poles:
                         # This is the case of [GT, Theoreme 1.8]
                         if len(ns_odd_order_poles) == 1 \
@@ -477,7 +482,8 @@ class GeneralisedQuadraticStratum(SageObject):
                         else:
                             continue
                     elif not ns_odd_order_poles \
-                            and any(s == -2 for s in even_order_poles):
+                            and any(s == -2 for s in even_order_poles) \
+                            and any(s != -2 for s in even_order_poles):
                         # This is the case of [GT, Theoreme 1.9]
                         if any(s != -2 and s != -4 for s in even_order_poles):
                             continue
@@ -515,6 +521,11 @@ class GeneralisedQuadraticStratum(SageObject):
                                             >= 2*len(even_order_poles))):
                                 return True
                         continue
+                    elif not ns_odd_order_poles \
+                            and all(s == -2 for s in even_order_poles):
+                        # This is the case of
+                        # [GT, Propositio 1.11 & Theoreme 1.13]
+                        print("Fixme: is_empty not implemented for", sig)
                     else:
                         raise RuntimeError("Not implemented for %r" % (sig,))
         return False
