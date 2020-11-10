@@ -143,11 +143,11 @@ def listperm(l):
 
 
 def memoize(function):
-r"""
+    r"""
 
-Function for keeping a cache of point_correlation_function.
+    Function for keeping a cache of point_correlation_function.
 
-"""
+    """
     memo = {}
     @wraps(function)
     def wrapper(*args):
