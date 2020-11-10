@@ -51,9 +51,6 @@ def G(k):
     k : integer 
         Integer k index of the quasimodular form G_k
         
-    EXAMPLES::
-
-        sage: 
     """
     if is_odd(k) or k<=0:
         return 0
@@ -84,9 +81,6 @@ def Build_Theta(trunc,m, method = 'recursive'):
     method : string
         String denoting the method of computing the power expansion. 
         
-    EXAMPLES::
-
-        sage:
 
     """
     R = PolynomialRing(QQ,['G2','G4','G6'])
@@ -187,9 +181,6 @@ def point_correlation_function(n,K,t=2,method_theta='recursive'):
     method_theta : string
         String denoting the method of computing the power expansion of theta. 
         
-    EXAMPLES::
-
-        sage: 
 
     """
 
