@@ -147,7 +147,7 @@ def reduction(n,K):
             k = K[i][0]-1
             K=K[:i]+K[i+1:] #we erase the class we want to remove and apply the respective operator
             return V(k,n-1,K)
-        elif  K[i][1]==alpha: #we apply overline_W
+        elif  K[i][1]==alpha:#we apply overline_W
             k = K[i][0]-1
             K=K[:i]+K[i+1:]
             return overline_W(k,n-1,K) # we apply W_k
@@ -290,6 +290,7 @@ def V(k,n,K):
                         if gamma2 == omega and l2 == 0:
                             L2 = L[:j]+L[j+1:]
                             result = result + reduction(n-2,L2)
+    print(result)
     return result
     
     
@@ -327,6 +328,7 @@ def overline_W(k,n,K):
                 gamma_cup = omega
             L=[(k+l,gamma_cup)]+K[:i]+K[i+1:]
             result = result + binomial(k+l+p,k+1)*reduction(n,L)
+    print(result)
     return result
     
     
@@ -365,8 +367,10 @@ def W(k,n,K):
                 gamma_cup = omega
             L=[(k+l,gamma_cup)]+K[:i]+K[i+1:]
             result = result +(-1)**p* binomial(k+l+p,k+1)*reduction(n,L)
+    print(result)
     return result
-    
+
+print(reduction(3,[[1,alpha],[1,beta],[1,omega]]))
 
 def varphi(k,n,K,H):
 
