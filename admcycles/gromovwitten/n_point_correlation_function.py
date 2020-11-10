@@ -53,8 +53,7 @@ def G(k):
         
     EXAMPLES::
 
-        sage: G(12)
-        1209600/13*G4^3 + 12600/13*G6^2
+        sage: 
     """
     if is_odd(k) or k<=0:
         return 0
@@ -87,9 +86,7 @@ def Build_Theta(trunc,m, method = 'recursive'):
         
     EXAMPLES::
 
-        sage: Build_Theta(5,3)
-        [z0 + (-G2)*z0^3 + (1/2*G2^2 - 1/12*G4)*z0^5 + (-1/6*G2^3 + 1/12*G2*G4 - 1/360*G6)*z0^7 + (1/24*G2^4 - 1/24*G2^2*G4 - 5/2016*G4^2 + 1/360*G2*G6)*z0^9 + (-1/120*G2^5 + 1/72*G2^3*G4 + 5/2016*G2*G4^2 - 1/720*G2^2*G6 - 1/47520*G4*G6)*z0^11 + O(z0, z1, z2)^12, 1 + (-G2)*z0^2 + (1/2*G2^2 - 1/12*G4)*z0^4 + (-1/6*G2^3 + 1/12*G2*G4 - 1/360*G6)*z0^6 + (1/24*G2^4 - 1/24*G2^2*G4 - 5/2016*G4^2 + 1/360*G2*G6)*z0^8 + (-1/120*G2^5 + 1/72*G2^3*G4 + 5/2016*G2*G4^2 - 1/720*G2^2*G6 - 1/47520*G4*G6)*z0^10 + O(z0, z1, z2)^11]
-        
+        sage:
 
     """
     R = PolynomialRing(QQ,['G2','G4','G6'])
@@ -167,7 +164,6 @@ def memoize(function):
             print("new function",type(rv),rv)
             memo[keys] = rv
             return rv
-    print(wrapper)
     return wrapper
 
 @memoize
