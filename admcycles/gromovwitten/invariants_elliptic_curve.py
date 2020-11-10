@@ -58,7 +58,6 @@ def stationary_invariants(n,K,t=2,method_theta='recursive'):
     method : string
         String denoting the method of computing the power expansion of theta. 
         
-    EXAMPLES::
 
 
     """
@@ -84,9 +83,9 @@ def stationary_invariants(n,K,t=2,method_theta='recursive'):
         return solution.get(term,0)
 
 
-
+"""
 def one_stationary_invariants(trunc):
-
+"""
     r"""
     Returns F1 truncated by trunc using a different method as point_corrilation_function
 
@@ -98,12 +97,12 @@ def one_stationary_invariants(trunc):
 
 
     """
-
+"""
     S = PowerSeriesRing(R,1,'z')
     Sgen = S.gens()
     z = Sgen[0]
     print(z)
-    exponent =0
+    exponent = 0
     for k in range(1,2*trunc):
         exponent = exponent + 2/factorial(2*k)*G(2*k)*z**(2*k)
 
@@ -115,6 +114,7 @@ def one_stationary_invariants(trunc):
 
 def check(K):
     return stationary_invariants(len(K)+1,K+[-2])== stationary_invariants(len(K),K)
+"""
 
 var('alpha beta omega')
 
@@ -131,11 +131,6 @@ def reduction(n,K):
     K : list
         List of tuples [k,gamma] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
         k is an integer and gamma is an element of the basis of the cohomology.
-        
-
-    EXAMPLES::
-
-        sage:
         
 
     """
@@ -178,8 +173,6 @@ def derivative(n,K,tau):
     tau: list
         List of two element [k,gamma] denoting the descent insertion tau_k(gamma)
 
-
-    EXAMPLES::
 
 
     """
@@ -251,8 +244,6 @@ def V(k,n,K):
         List of tuples [k,gamma] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
         k is an integer and gamma is an element of the basis of the cohomology.
 
-    EXAMPLES::
-
 
     """
 
@@ -290,8 +281,8 @@ def V(k,n,K):
                         if gamma2 == omega and l2 == 0:
                             L2 = L[:j]+L[j+1:]
                             result = result + reduction(n-2,L2)
-    print(result)
     return result
+    
     
     
 def overline_W(k,n,K):
@@ -311,8 +302,6 @@ def overline_W(k,n,K):
         List of tuples [k,gamma] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
         k is an integer and gamma is an element of the basis of the cohomology.
 
-    EXAMPLES::
-
 
     """
 
@@ -328,7 +317,6 @@ def overline_W(k,n,K):
                 gamma_cup = omega
             L=[(k+l,gamma_cup)]+K[:i]+K[i+1:]
             result = result + binomial(k+l+p,k+1)*reduction(n,L)
-    print(result)
     return result
     
     
@@ -348,10 +336,7 @@ def W(k,n,K):
     K : list
         List of tuples [k,gamma] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
         k is an integer and gamma is an element of the basis of the cohomology.
-
-    EXAMPLES::
-
-
+        
     """
 
 
@@ -367,10 +352,9 @@ def W(k,n,K):
                 gamma_cup = omega
             L=[(k+l,gamma_cup)]+K[:i]+K[i+1:]
             result = result +(-1)**p* binomial(k+l+p,k+1)*reduction(n,L)
-    print(result)
     return result
 
-print(reduction(3,[[1,alpha],[1,beta],[1,omega]]))
+
 
 def varphi(k,n,K,H):
 
@@ -390,9 +374,6 @@ def varphi(k,n,K,H):
         k is an integer and gamma is an element of the basis of the cohomology.
 
     H : the list of chern characters that the insertion has. 
-
-    EXAMPLES::
-
 
     """
 
@@ -434,9 +415,6 @@ def Hodge_reduction(n,K,H):
 
     H : the list of chern characters that the insertion has. 
 
-    EXAMPLES::
-
-
     """
 
     if H == []:
@@ -467,8 +445,6 @@ class descent_insertion(object):
     
     Internally, it is represented by a class of the basis of the cohomology of E (using the Hodge grading) and by a psi class.
     Hodge basis of the cohomology is {1,alpha,beta,omega}. The psi class is created by ``psiclass`` or by a formal_psi_class psi_i^a of the form of a list [i,a]    
-    
-    EXAMPLES::
 
 
     """
@@ -493,8 +469,7 @@ class insertion(object):
     
     Internally, it is represented by a list of integers [k1,...km] representing the product of chern characters ch_k1...ch_km, by 
         and by a list of descent insertions.
-    
-    EXAMPLES::
+
 
 
     """
@@ -508,10 +483,6 @@ class insertion(object):
     def invariant(self):
         r"""
         Returns the invariant of self as a polynomial in the quasimodular forms G2, G4 and G6.
-        
-        INPUT:
-        
-        EXAMPLE::
             
         """
         
