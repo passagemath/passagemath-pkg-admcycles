@@ -10,9 +10,6 @@ from sage.misc.flatten import flatten  # pylint: disable=import-error
 from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
 
 from admcycles import*
-import admcycles.diffstrata.generalisedstratum
-from admcycles.diffstrata.sig import Signature
-from admcycles.diffstrata.klevelgraph import KLevelGraph
 from sage.rings.power_series_ring import*
 from sage.rings.power_series_ring import PowerSeriesRing
 from sage.rings.multi_power_series_ring import MPowerSeriesRing_generic
