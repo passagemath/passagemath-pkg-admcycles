@@ -322,7 +322,6 @@ def point_correlation_function(n,K,t=2,method_theta='recursive'):
     Fnumdiv = Fnum.quo_rem(commonfactor)
     print("Fnumdiv",Fnumdiv[1])
     FNew = Fnumdiv[0]
-    print(FNew)
     return FNew
 
 
