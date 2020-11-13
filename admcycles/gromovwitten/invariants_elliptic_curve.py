@@ -85,8 +85,7 @@ def stationary_invariants(n,K,t=2,method_theta='recursive'):
 
 """
 def one_stationary_invariants(trunc):
-"""
-    r"""
+
     Returns F1 truncated by trunc using a different method as point_corrilation_function
 
     INPUT:
@@ -96,8 +95,6 @@ def one_stationary_invariants(trunc):
     EXAMPLES::
 
 
-    """
-"""
     S = PowerSeriesRing(R,1,'z')
     Sgen = S.gens()
     z = Sgen[0]
@@ -458,8 +455,7 @@ class descent_insertion(object):
         else:
             self.eval_map = formal_psi_class[0]
             self.psiclass_deg = formal_psi_class[1]
-		
-		
+
 class insertion(object):
 
     r"""
@@ -487,37 +483,3 @@ class insertion(object):
         """
         
         return Hodge_reduction(self.n_points,self.descent_insertions_list,self.Hodge_insertion)
-
-
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

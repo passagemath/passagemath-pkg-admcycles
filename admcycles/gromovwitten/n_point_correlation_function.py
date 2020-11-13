@@ -77,8 +77,12 @@ def Build_Theta(trunc,m, method = 'recursive'):
         
     method : string
         String denoting the method of computing the power expansion. 
-        
-
+    
+    EXAMPLES::
+    
+        sage: from admcycles.gromovwitten import Build_Theta
+        sage: Build_Theta(5,3)
+        [z0 + (-G2)*z0^3 + O(z0, z1, z2)^5, 1 + (-G2)*z0^2 + O(z0, z1, z2)^4]
     """
     R = PolynomialRing(QQ,['G2','G4','G6'])
     S=PowerSeriesRing(R,m,"z")
@@ -106,7 +110,6 @@ def Build_Theta(trunc,m, method = 'recursive'):
         theta2 = exponent.exp()
         
     theta = z[0]*theta2
-    print(theta)
     return [theta, theta2]
     
 
