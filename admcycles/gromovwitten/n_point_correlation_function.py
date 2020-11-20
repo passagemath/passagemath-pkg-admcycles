@@ -100,7 +100,6 @@ def Build_Theta(trunc,m, method = 'recursive'):
                 H_n=(8*(((-4/B2*G2)**2-(-8/B4*G4))/12*(-B2/4)*H_n.derivative(G2)+(-4/B2*G2*(-8/B4*G4)-(-12/B6*G6))/3*(-B4/8)*H_n.derivative(G4)+(-4/B2*G2*(-12/B6*G6)-(-8/B4*G4)**2)/2*(-B6/12)*H_n.derivative(G6))-4/B2*G2*H_n)/(4*k*(k+1))
                 theta2 = theta2 + H_n*z[0]**(k)
     else:
-        print("method 2")
         exponent = G2*z[0]**2/2
         exponent = exponent.O(trunc-1)
 
@@ -145,17 +144,13 @@ def memoize(function):
         keys = args[0]
         if keys in memo:
             if memo[keys].prec()>sum(args[1])+2*args[0]:#we have already compute F_n with enough degree
-                print("we have used cache")
                 return memo[keys]
             else: #we have computed F_n before, but we didn't compute it with enough degree
-                print("we have F_n, but not enough degree")
                 rv = function(*args)
                 memo[keys]=rv
                 return rv
         else: #we have never computed F_n yet
-            print("first time with n")
             rv = function(*args)
-            print("new function",type(rv),rv)
             memo[keys] = rv
             return rv
     return wrapper
@@ -180,15 +175,19 @@ def point_correlation_function(n,K,t=2,method_theta='recursive'):
         
     method_theta : string
         String denoting the method of computing the power expansion of theta. 
-        
+
+    EXAMPLES::
+    
+        sage: from admcycles.gromovwitten import point_correlation_function
+        sage: point_correlation_function(2,[0,0])
+        1 + G2*Z0^2 + G2*Z1^2 + (1/2*G2^2 + 1/12*G4)*Z0^4 + (-G2^2 + 5/6*G4)*Z0^2*Z1^2 + (1/2*G2^2 + 1/12*G4)*Z1^4 + O(Z0, Z1)^5
+
 
     """
 
     T= PowerSeriesRing(R,n,"Z")
     FT = T.fraction_field()
     S=PowerSeriesRing(R,n,"z")
-    print(T,FT)
-
     z = S.gens()
     Z = T.gens()
     FZ = FT.gens()
@@ -200,8 +199,6 @@ def point_correlation_function(n,K,t=2,method_theta='recursive'):
     thetas = Build_Theta(trunc,n,method = method_theta)
     theta = thetas[0]
     theta2 = thetas[1]
-    
-    print("Theta has been computed")
 
     ##Note: I am relatively sure that things like PowerSeriesRing are UniqueRepresentation, i.e. if you create a version of this ring in the function Theta(..),
     ##build an element and return it to the current function, this element will naturally live in the version of the PowerSeriesRing that you created here
@@ -232,8 +229,6 @@ def point_correlation_function(n,K,t=2,method_theta='recursive'):
         image[0]=p
         phi = S.hom(image,T)
         dem2 = dem2*phi(theta2)
-
-    print("The denominator has been computed")
 
     #Now we compute the numerator of the expression (3.1) of [1], first building the matrix and then taking determinants
 
@@ -266,7 +261,6 @@ def point_correlation_function(n,K,t=2,method_theta='recursive'):
                     image[0]=linpoly[n-j-2]
                     phi = S.hom(image,T)
                     term = phi(term)/factorial(j-i+1)
-
                     row.append(term)
 
         M.append(row)
@@ -274,21 +268,16 @@ def point_correlation_function(n,K,t=2,method_theta='recursive'):
     mat = matrix(M)
     num = mat.determinant()
 
-    print("The numerator has been computed")
-
     Fterm = num/dem2
     Fterm = make_element(FT, Fterm, factor1) #this is the first summand of the expression (3.1) of [1]
 
     #Now we have to compute the sum over the permutations of the expression(3.1) of [1]. This is the part where the programme spends most of the time. 
 
     F=0
-
     for varperm in Permvar:
         Phiperm =  FT.hom(varperm,FT)
-        F = Phiperm(Fterm)+ F
+        F = Phiperm(Fterm) + F
 
-
-    print("F_n has been computed")
 
     # We have computed F, but as an element of the fractioln field FT. We need to find its expression as an element of 1/(z0*...*zn)R[z0,...,zn]
     # To do so, we compute the common factor between the denominator and the numerator of F_n. This can be done in a simpler way.
@@ -307,7 +296,6 @@ def point_correlation_function(n,K,t=2,method_theta='recursive'):
          commonfactor  = commonfactor * Phiperm(factor)
 
     Fnumdiv = Fnum.quo_rem(commonfactor)
-    print("Fnumdiv",Fnumdiv[1])
     FNew = Fnumdiv[0]
     return FNew
 

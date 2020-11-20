@@ -26,9 +26,8 @@ from sage.rings.morphism import*
 from sage.matrix.constructor import* 
 from sage.matrix.matrix2 import* 
 from sage.calculus.var import* #variables
-#from sage.matrix.matrix1 import*
-#from sage.matrix.matrix0 import*
 from admcycles.gromovwitten.n_point_correlation_function import point_correlation_function
+from admcycles.gromovwitten.n_point_correlation_function_new_try import point_correlation_function2
 
 
 R = PolynomialRing(QQ,'G2,G4,G6') #algebra of quasimodular forms
@@ -38,7 +37,7 @@ G4 = G[1]
 G6 = G[2]
 
 
-def stationary_invariants(n,K,t=2,method_theta='recursive'):
+def stationary_invariants(n,K,t=2,method_theta='recursive',method_pcf = 'regular'):
 
     r"""
     Returns the stationary invariant of the insertion tau_k1*...*tau_kn.
@@ -57,8 +56,14 @@ def stationary_invariants(n,K,t=2,method_theta='recursive'):
         
     method : string
         String denoting the method of computing the power expansion of theta. 
-        
+    
+    EXAMPLES::
 
+        sage: from admcycles.gromovwitten import stationary_invariants
+        sage: stationary_invariants(2,[0,0])
+        -G2^2 + 5/6*G4
+        sage: stationary_invariants(3,[1,1,3])
+        140/3*G2^5 - 119/9*G2^3*G4 - 49/18*G2*G4^2 - 833/360*G2^2*G6 + 2107/2160*G4*G6
 
     """
 
@@ -75,13 +80,46 @@ def stationary_invariants(n,K,t=2,method_theta='recursive'):
         z = S.gens()
         Z = T.gens()
         FZ = FT.gens()
+        if method_pcf == 'regular':
+            FNew = point_correlation_function(n,K,t,method_theta)
+            solution = FNew.coefficients()
+            term = prod(Z[i]**(K[i]+2) for i in range(n))
+            return solution.get(term,0)
+        else:
+            trunc = int(max(n,sum(K)+2+2*n,t))         #trunc takes the maximun betwee the given trunctation and the lower truncation possible.
         
-        FNew = point_correlation_function(n,K,t,method_theta)
-        solution = FNew.coefficients()
-        print("coefficients of (z0*...z*zn)*F_n ",solution)
-        term = prod(Z[i]**(K[i]+2) for i in range(n))
-        return solution.get(term,0)
+            var = ['H'+str(i) for i in range(2,trunc-1,2)]
+            RR = PolynomialRing(R,var)
+            H = RR.gens()
+            T= PowerSeriesRing(RR,n,"Z")
+            FT = T.fraction_field()
+            S=PowerSeriesRing(RR,n,"z")
+            z = S.gens()
+            Z = T.gens()
+            FZ = FT.gens()
+            FNew = point_correlation_function2(n,K,t,method_theta)
+            solution = FNew.coefficients()
+            term = prod(Z[i]**(K[i]+2) for i in range(n))
+            coeff = solution.get(term,0)
+            if coeff == 0:
+                return 0
+            else: 
+                Raux = coeff.parent()
+                Haux = Raux.gens()
+                B2=bernoulli(2)
+                B4=bernoulli(4)
+                B6=bernoulli(6)
+                H_n = -G2/(6*B2)
+                subs = [H_n]
+                d = {Haux[0]:H_n}
+                for k in range(4,trunc-1,2):
+                    H_n=(8*(((-4/B2*G2)**2-(-8/B4*G4))/12*(-B2/4)*H_n.derivative(G2)+(-4/B2*G2*(-8/B4*G4)-(-12/B6*G6))/3*(-B4/8)*H_n.derivative(G4)+(-4/B2*G2*(-12/B6*G6)-(-8/B4*G4)**2)/2*(-B6/12)*H_n.derivative(G6))-4/B2*G2*H_n)/(4*k*(k+1))
+                    subs.append(H_n)
+                    d[Haux[int(k/2)-1]]=H_n
+                return coeff.subs(d)
 
+
+            
 
 """
 def one_stationary_invariants(trunc):
@@ -128,7 +166,14 @@ def reduction(n,K):
     K : list
         List of tuples [k,gamma] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
         k is an integer and gamma is an element of the basis of the cohomology.
-        
+
+    EXAMPLES::
+        sage: from admcycles.gromovwitten import reduction  
+        sage: reduction(3,[[2,1],[2,alpha],[2,beta]])
+        5*G2^3 + 5/2*G2*G4 + 1/12*G6
+        sage: reduction(4,[[3,1],[1,alpha],[2,beta],[6,omega]])
+        -4081/30*G2^7 - 20797/60*G2^5*G4 - 7573/24*G2^3*G4^2 - 2177/60*G2^4*G6 + 443519/5616*G2*G4^3 - 3823/330*G2^2*G4*G6 + 5466757/308880*G4^2*G6 + 128209/140400*G2*G6^2
+
 
     """
 
@@ -198,6 +243,12 @@ def reduction_neg(n,K):
         k is an integer and gamma is an element of the basis of the cohomology.
 
     EXAMPLES::
+
+        sage: from admcycles.gromovwitten import reduction_neg
+        sage: reduction_neg(4,[[-3,1],[4,1],[2,omega],[1,omega]])
+        5/6*G2^3 + 5/12*G2*G4 + 1/72*G6
+
+
 
 
     """
@@ -411,6 +462,14 @@ def Hodge_reduction(n,K,H):
         k is an integer and gamma is an element of the basis of the cohomology.
 
     H : the list of chern characters that the insertion has. 
+
+    EXAMPLES::
+
+        sage: from admcycles.gromovwitten import Hodge_reduction
+        sage: Hodge_reduction(3,[[-2,1],[3,1],[4,omega]],[3])
+        -7/432*G2^4 - 7/432*G2^2*G4 - 19/5184*G4^2 - 7/6480*G2*G6
+
+
 
     """
 
