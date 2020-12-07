@@ -154,14 +154,15 @@ class General_GWclass(object):
         if len(gamma._edges)== 0: #if the graph is trivial we apply kappa_reduction
             return self.kappa_reduction()
         links = {} #dictionary whose key are going to be pairs of vertices of gamma and their value the list od edges between both vertices
-        mark_legs = gamma._legs #list of legs associated to the marked points
+        mark_legs = [copy(legs_v) for legs_v in gamma._legs] #list of legs associated to the marked points
+        #print("first",gamma._legs)
         for edge in edges:
             h1 = edge[0]
             h2 = edge[1]
             v1 = -1
             v2 = -1
             i = 0
-            while v1<0 or v2<0: # we find which is the vertices associated to each half edge
+            while (v1<0 or v2<0) and i<len(gamma._legs): # we find which is the vertices associated to each half edge
                 if h1 in gamma._legs[i]:
                     v1 = i
                     mark_legs[i].remove(h1) #remove the half edge from the list of edges
@@ -169,6 +170,8 @@ class General_GWclass(object):
                     mark_legs[i].remove(h2) #remove the half edge from the list of edges
                     v2 = i
                 i += 1
+                #print("mark",mark_legs)
+                #print("legs", gamma._legs)
             if (v1,v2) in links: #we add the edge to our dictionary links. case we already have (v1,v2) in links
                 links[(v1,v2)] += [[h1,h2]]
             elif (v2,v1) in links: #case (v2,v1) is already in links
@@ -176,6 +179,7 @@ class General_GWclass(object):
             else: #case nor (v1,v2) neither (v2,v1) are in links
                 links[(v1,v2)] = [[h1,h2]]
 
+        #print("second",gamma._legs)
         mark_leg_ord = [] #we need the list of legs ordered so that we can associate properly the corresponding evaluation class
         for i in range(len(mark_legs)):
             mark_leg_ord += [(leg,i) for leg in mark_legs[i]]
@@ -192,11 +196,14 @@ class General_GWclass(object):
         for i in range(len(gamma._genera)):
             k_class = p.monom[0][0][i] #kappa classes of the vertix i
             p_class = {}
-            for leg in gamma._legs[i]: #for every leg in i we take it's psi class
+            for j in range(len(gamma._legs[i])): #for every leg in i we take it's psi class
+                leg = gamma._legs[i][j]
                 if leg in p.monom[0][1]:
-                    p_class[leg]=p.monom[0][1][leg]
+                    p_class[j+1]=p.monom[0][1][leg]
             kp_poly = KappaPsiPolynomial([([k_class],p_class)],[1]) #create the KPpolynomial 
-            tau_class = decstratum(trivgraph(gamma._genera[i],len(gamma._legs)),poly =kp_poly) #create the dec. stratum class
+            gamma_v = trivgraph(gamma._genera[i],len(gamma._legs[i]))
+            #print("trivgraph", gamma_v,kp_poly.monom)
+            tau_class = decstratum(gamma_v,poly =kp_poly) #create the dec. stratum class
             ins[i] = (tau_class, gamma_classes[i]) #add the vertice to the dictionary
         
         #Now we want to add all the possible evaluation classes coming from applying the splitting axiom and the reduction axiom.
@@ -212,11 +219,11 @@ class General_GWclass(object):
                 combinations.append( list(combinations_with_replacement([1, alpha, beta, omega], len(links[key]))))#same as before but the cominations runs along the basis
 
         all_combinations = cartesian_product(combinations) #All the possible evluation classes are the cartisian product of all the lists in combinations
-
+        #print("all",list(all_combinations))
         result = 0 #we have to do now the sum index in the set all_combinations
         for ev_classes in all_combinations:
             coeff = p.coeff[0] 
-            ins_aux = ins #copy of ins that we will use to create the corresponding GW invariant attached to each vertix
+            ins_aux = {key:ins[key] for key in ins} #copy of ins that we will use to create the corresponding GW invariant attached to each vertix
             for l in range(len(links_list)): #we need to go from each edge in each link to the vertices in order to apply the formula
                 v1 = links_list[l][0]
                 v2 = links_list[l][1]
@@ -237,7 +244,7 @@ class General_GWclass(object):
                             n4+=1
                             new_eval = [omega,1]
                         ins_aux[v1]=(ins_aux[v1][0],ins_aux[v1][1]+[new_eval[0]]) #we add the classes to the corresponding vertices
-                        ins_aux[v2]=(ins_aux[v1][0],ins_aux[v1][1]+[new_eval[1]])
+                        ins_aux[v2]=(ins_aux[v2][0],ins_aux[v2][1]+[new_eval[1]])
                     coeff = coeff* (-1)**(n2)*factorial(n1+n2+n3+n4)/(factorial(n1)*factorial(n2)*factorial(n3)*factorial(n4)) #coefficient that we need
                 else: #case of loops ona vertix
                     n1,n2 = (0,0) #again, we need to compute a coefficient
@@ -251,13 +258,25 @@ class General_GWclass(object):
                         ins_aux[v1]=(ins_aux[v1][0],ins_aux[v1][1]+new_eval[0]) #we add the class to the vertix
                     coeff =2* coeff* (-1)**(n2)*factorial(n1+n2)/(factorial(n1)*factorial(n2)) #coefficient of the term
             invariant = coeff #invariant attached to this combination
+            #print(ins_aux)
             for v in ins_aux:  #we have to do the product over all the GW invariants corresponding to each vertix
                 ins_v = General_GWclass(ins_aux[v][1],ins_aux[v][0]) #create the GW class
+                #print("eval class",ev_classes,"\n", ins_v.evaluation_class,ins_v.gamma)
                 invariant = invariant* ins_v.kappa_reduction() 
+            #print("inv",invariant)
             result += invariant #sum over every combination
-            return result
+        return result
 
 """
+gamma = StableGraph([3,5], [[1,2,5],[3,4,6]], [(5,6)])
+p = kppoly([([[],[]],{1:0,2:0,3:0,4:0,5:0,6:0})],[1])
+a = decstratum(gamma,poly = p)
+I = General_GWclass([1,omega,omega,omega],a)
+print("result", I.invariant())
+hola
+
+
+
 p = kppoly([([[1,0,1]],{1:0})],[1])
 a = decstratum(trivgraph(3,1),poly = p)
 I = General_GWclass([omega],a)       
@@ -266,7 +285,7 @@ print(I.kappa_reduction())
 gamma = StableGraph([3,5], [[1,3],[2]], [(3,2)])
 p = kppoly([([[0,1],[]],{1:1,2:1,3:1})],[1])
 a = decstratum(gamma,poly = p)
-I = I = General_GWclass([omega],a) 
+ I = General_GWclass([omega],a) 
 print("result",I.invariant())
 
 """

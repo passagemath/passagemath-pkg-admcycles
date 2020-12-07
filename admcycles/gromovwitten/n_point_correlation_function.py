@@ -228,7 +228,7 @@ def point_correlation_function(n,K,t=2,method_theta='recursive'):
     for p in linpoly:
         image[0]=p
         phi = S.hom(image,T)
-        dem2 = dem2*phi(theta2)
+        dem2 = dem2*phi(theta2) # Note: try to  compute this directly as phi(theta2**(-1))
 
     #Now we compute the numerator of the expression (3.1) of [1], first building the matrix and then taking determinants
 
@@ -268,7 +268,7 @@ def point_correlation_function(n,K,t=2,method_theta='recursive'):
     mat = matrix(M)
     num = mat.determinant()
 
-    Fterm = num/dem2
+    Fterm = num/dem2 #Note: if we compute dem2 directly as the inverse if might work
     Fterm = make_element(FT, Fterm, factor1) #this is the first summand of the expression (3.1) of [1]
 
     #Now we have to compute the sum over the permutations of the expression(3.1) of [1]. This is the part where the programme spends most of the time. 

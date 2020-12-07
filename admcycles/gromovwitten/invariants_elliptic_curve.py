@@ -564,7 +564,7 @@ class insertion(object):
                     for i in subset:
                         New_descent_insertion.append(self.descent_insertions[i-1])
                     new_insertion = insertion([],New_descent_insertion)
-                    print(new_insertion.descent_insertions_list)
+                    #print(new_insertion.descent_insertions_list)
                     inv = inv*new_insertion.connected_invariant()
                 result += inv
             """
