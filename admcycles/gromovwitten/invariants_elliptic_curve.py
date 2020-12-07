@@ -26,6 +26,7 @@ from sage.rings.morphism import*
 from sage.matrix.constructor import* 
 from sage.matrix.matrix2 import* 
 from sage.calculus.var import* #variables
+from sage.combinat.set_partition import* #set partitions
 from admcycles.gromovwitten.n_point_correlation_function import point_correlation_function
 from admcycles.gromovwitten.n_point_correlation_function_new_try import point_correlation_function2
 
@@ -535,10 +536,51 @@ class insertion(object):
         self.descent_insertions_list = [[tau.psiclass_deg,tau.eval_class] for tau in descent_insertions]
         self.n_points = len(descent_insertions)
 
-    def invariant(self):
+    def disconnected_invariant(self):
         r"""
-        Returns the invariant of self as a polynomial in the quasimodular forms G2, G4 and G6.
+        Returns the disconnected invariant of self as a polynomial in the quasimodular forms G2, G4 and G6.
             
         """
         
         return Hodge_reduction(self.n_points,self.descent_insertions_list,self.Hodge_insertion)
+    
+    def connected_invariant(self):
+        r"""
+        Returns the connected invariant of self without Hodge classes, as a polynomial in the quasimodular forms G2, G4 and G6.
+
+        """
+
+
+        n = self.n_points
+        if n == 1:
+            return self.disconnected_invariant()
+        else:
+            partitions = SetPartitions(n).list()[1:]
+            result = 0
+            for part in partitions:
+                inv = 1
+                for subset in part:
+                    New_descent_insertion = []
+                    for i in subset:
+                        New_descent_insertion.append(self.descent_insertions[i-1])
+                    new_insertion = insertion([],New_descent_insertion)
+                    print(new_insertion.descent_insertions_list)
+                    inv = inv*new_insertion.connected_invariant()
+                result += inv
+            """
+            for subset in partitions:
+                New_descent_insertion = []
+                for i in subset:
+                    j = list(i)[0]
+                    New_descent_insertion.append(self.descent_insertions[j-1])
+                new_insertion = insertion([],New_descent_insertion)
+                result = result + new_insertion.connected_invariant()
+            """
+            return self.disconnected_invariant() - result
+"""
+t1 = descent_insertion(omega,formal_psi_class = [1,1])
+t2 = descent_insertion(omega,formal_psi_class = [2,2])
+t3 = descent_insertion(omega,formal_psi_class = [3,3])
+I2 = insertion([],[t1,t2,t3])
+print(I2.connected_invariant())
+"""

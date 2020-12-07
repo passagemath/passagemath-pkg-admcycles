@@ -99,7 +99,7 @@ def Build_Theta2(trunc,m, method = 'recursive'):
     theta = z[0]*theta2
     return [theta, theta2]
 
-print(Build_Theta2(5,2))
+#print(Build_Theta2(5,2))
     
 
 
@@ -290,7 +290,7 @@ def point_correlation_function2(n,K,t=2,method_theta='recursive'):
     FNew = Fnumdiv[0]
     return FNew
 
-print(point_correlation_function2(2,[3,3]))
+#print(point_correlation_function2(2,[3,3]))
 
 
 
