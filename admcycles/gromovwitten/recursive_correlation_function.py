@@ -56,11 +56,6 @@ def Build_Theta_rec(trunc,m, method = 'recursive'):
     method : string
         String denoting the method of computing the power expansion. 
     
-    EXAMPLES::
-    
-        sage: from admcycles.gromovwitten import Build_Theta
-        sage: Build_Theta(5,3)
-        [z0 + (-G2)*z0^3 + O(z0, z1, z2)^5, 1 + (-G2)*z0^2 + O(z0, z1, z2)^4]
     """
     R = PolynomialRing(QQ,['G2','G4','G6'])
     S=PowerSeriesRing(R,m,"z")
@@ -121,7 +116,7 @@ def recursive_correlation_function(n,t):
             image = [Z[i] for i in range(0,n)]
         image[0] = sum(image)
         phi = S.hom(image,T)
-        theta_0 = phi(theta2)
+        theta_0 = phi(theta2**(-1))
         index = Subsets(Z[:n])
         result = -1
 
@@ -138,18 +133,22 @@ def recursive_correlation_function(n,t):
                 else:
                     image3 = list(subset)
                 phi3 = TT.hom(image3,T)
-
+                coeff = 1
+                for p in Z[:n]:
+                    if (p in subset) == False:
+                        coeff = coeff*p
                 F_I_subs = phi3(F_I)
-                result += (-1)**(n-1-len(subset))*prod(subset)*F_I_subs*theta_der
+                result += (-1)**(n-1-len(subset))*coeff*F_I_subs*theta_der
         result = theta_0*result
         return result
-       
+"""
 print(recursive_correlation_function(1,6))
 print(recursive_correlation_function(2,6))
+hola
+
 print(recursive_correlation_function(3,6))
 print(recursive_correlation_function(4,6))
 
-hola
-
+"""
         
 
