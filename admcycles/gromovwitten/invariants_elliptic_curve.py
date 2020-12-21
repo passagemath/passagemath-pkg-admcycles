@@ -304,14 +304,14 @@ def V(k,n,K):
             p = 0
             if gamma == alpha or gamma == omega:
                 p = 1
-            L=[(k+l,gamma)]+K[:i]+K[i+1:] # the derivative of the operators are implemented just by removing the class from the insertion.
+            L=K[:i]+ [(k+l,gamma)]+K[i+1:] # the derivative of the operators are implemented just by removing the class from the insertion.
             result = result + binomial(k+l+p,k+1)*reduction(n,L)
     else:  #the operator for k=-1 changes
         for i in range(n):
             gamma = K[i][1]
             l = K[i][0]
             if l >0: #this is the first fum of the operator
-                L=[(l-1,gamma)]+K[:i]+K[i+1:]
+                L=K[:i]+[(l-1,gamma)]+ K[i+1:]
                 result = result + reduction(n,L)
             else:
                 if gamma == 1:
@@ -364,7 +364,7 @@ def overline_W(k,n,K):
             if gamma == beta:
                 p = 1
                 gamma_cup = omega
-            L=[(k+l,gamma_cup)]+K[:i]+K[i+1:]
+            L=K[:i]+[(k+l,gamma_cup)]+K[i+1:]
             result = result + binomial(k+l+p,k+1)*reduction(n,L)
     return result
     
@@ -399,7 +399,7 @@ def W(k,n,K):
             if gamma == alpha:
                 p = 1
                 gamma_cup = omega
-            L=[(k+l,gamma_cup)]+K[:i]+K[i+1:]
+            L=K[:i]+[(k+l,gamma_cup)]+K[i+1:]
             result = result +(-1)**p* binomial(k+l+p,k+1)*reduction(n,L)
     return result
 
@@ -544,6 +544,7 @@ class insertion(object):
         
         return Hodge_reduction(self.n_points,self.descent_insertions_list,self.Hodge_insertion)
     
+    #@cache
     def connected_invariant(self):
         r"""
         Returns the connected invariant of self without Hodge classes, as a polynomial in the quasimodular forms G2, G4 and G6.
@@ -577,10 +578,62 @@ class insertion(object):
                 result = result + new_insertion.connected_invariant()
             """
             return self.disconnected_invariant() - result
+
 """
+t1 = descent_insertion(omega,formal_psi_class = [1,3])
+t2 = descent_insertion(1,formal_psi_class = [2,1])
+t3 = descent_insertion(alpha,formal_psi_class = [3,1])
+t4 = descent_insertion(beta,formal_psi_class = [4,1])
+I11 = insertion([],[t1,t2,t3,t4])
+print("connected omega 1 alpha beta", I11.connected_invariant())
+d1 = I11.connected_invariant()
+t1 = descent_insertion(omega,formal_psi_class = [1,3])
+t2 = descent_insertion(omega,formal_psi_class = [2,1])
+I12 = insertion([],[t1,t2])
+print("connected omega omega", I12.connected_invariant())
+d2 =  I12.connected_invariant()
+t1 = descent_insertion(omega,formal_psi_class = [1,3])
+t2 = descent_insertion(1,formal_psi_class = [2,1])
+t3 = descent_insertion(1,formal_psi_class = [3,1])
+t4 = descent_insertion(omega,formal_psi_class = [4,1])
+I21 = insertion([],[t1,t2,t3,t4])
+d3 = I21.connected_invariant()
+print("connected omega alpha alpha",d3 )
+result = 2*d3*d2-2*d1*d2
+print("result",result)
+hola
+
+
 t1 = descent_insertion(omega,formal_psi_class = [1,1])
-t2 = descent_insertion(omega,formal_psi_class = [2,2])
-t3 = descent_insertion(omega,formal_psi_class = [3,3])
-I2 = insertion([],[t1,t2,t3])
-print(I2.connected_invariant())
+t2 = descent_insertion(omega,formal_psi_class = [2,1])
+t3 = descent_insertion(alpha,formal_psi_class = [3,1])
+I22 = insertion([],[t1,t2,t3])
+print("connected omega omega 1", I22.connected_invariant())
+
+t1 = descent_insertion(omega,formal_psi_class = [1,1])
+t2 = descent_insertion(omega,formal_psi_class = [2,1])
+t3 = descent_insertion(beta,formal_psi_class = [3,1])
+I31 = insertion([],[t1,t2,t3])
+print("connected omega beta alpha", I31.connected_invariant())
+
+t1 = descent_insertion(omega,formal_psi_class = [1,1])
+t2 = descent_insertion(omega,formal_psi_class = [2,1])
+t3 = descent_insertion(alpha,formal_psi_class = [3,1])
+I32 = insertion([],[t1,t2,t3])
+print("connected omega omega 1", I32.connected_invariant())
+
+t1 = descent_insertion(omega,formal_psi_class = [1,1])
+t2 = descent_insertion(omega,formal_psi_class = [2,1])
+t3 = descent_insertion(1,formal_psi_class = [3,1])
+I41 = insertion([],[t1,t2,t3])
+print("connected omega beta alpha", I41.connected_invariant())
+
+t1 = descent_insertion(omega,formal_psi_class = [1,1])
+t2 = descent_insertion(omega,formal_psi_class = [2,1])
+t3 = descent_insertion(omega,formal_psi_class = [3,1])
+I42 = insertion([],[t1,t2,t3])
+print("connected omega omega 1", I42.connected_invariant())
+
+result = I11.connected_invariant()*I12.connected_invariant()-I21.connected_invariant()*I22.connected_invariant()+I31.connected_invariant()*I32.connected_invariant()+I41.connected_invariant()*I42.connected_invariant()
+print("final staff",result)
 """
