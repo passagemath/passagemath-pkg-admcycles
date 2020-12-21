@@ -171,6 +171,7 @@ def reduction(n,K):
     EXAMPLES::
         sage: from admcycles.gromovwitten import reduction  
         sage: var('alpha beta omega')
+        (alpha, beta, omega)
         sage: reduction(3,[[2,1],[2,alpha],[2,beta]])
         5*G2^3 + 5/2*G2*G4 + 1/12*G6
         sage: reduction(4,[[3,1],[1,alpha],[2,beta],[6,omega]])
@@ -248,6 +249,7 @@ def reduction_neg(n,K):
 
         sage: from admcycles.gromovwitten import reduction_neg
         sage: var('alpha beta omega')
+        (alpha, beta, omega)
         sage: reduction_neg(4,[[-3,1],[4,1],[2,omega],[1,omega]])
         5/6*G2^3 + 5/12*G2*G4 + 1/72*G6
 
@@ -470,6 +472,7 @@ def Hodge_reduction(n,K,H):
 
         sage: from admcycles.gromovwitten import Hodge_reduction
         sage: var('alpha beta omega')
+        (alpha, beta, omega)
         sage: Hodge_reduction(3,[[-2,1],[3,1],[4,omega]],[3])
         -7/432*G2^4 - 7/432*G2^2*G4 - 19/5184*G4^2 - 7/6480*G2*G6
 
