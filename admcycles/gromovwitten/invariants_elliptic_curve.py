@@ -63,8 +63,8 @@ def stationary_invariants(n,K,t=2,method_theta='recursive',method_pcf = 'regular
         sage: from admcycles.gromovwitten import stationary_invariants
         sage: stationary_invariants(2,[0,0])
         -G2^2 + 5/6*G4
-        sage: stationary_invariants(3,[1,1,3])
-        140/3*G2^5 - 119/9*G2^3*G4 - 49/18*G2*G4^2 - 833/360*G2^2*G6 + 2107/2160*G4*G6
+        sage: stationary_invariants(3,[1,2,3])
+        84*G2^6 + 121/3*G2^4*G4 - 907/21*G2^2*G4^2 - 283/72*G2^3*G6 + 325/28*G4^3 - 859/720*G2*G4*G6 + 539/4320*G6^2
 
     """
 
@@ -170,6 +170,7 @@ def reduction(n,K):
 
     EXAMPLES::
         sage: from admcycles.gromovwitten import reduction  
+        sage: var('alpha beta omega')
         sage: reduction(3,[[2,1],[2,alpha],[2,beta]])
         5*G2^3 + 5/2*G2*G4 + 1/12*G6
         sage: reduction(4,[[3,1],[1,alpha],[2,beta],[6,omega]])
@@ -246,6 +247,7 @@ def reduction_neg(n,K):
     EXAMPLES::
 
         sage: from admcycles.gromovwitten import reduction_neg
+        sage: var('alpha beta omega')
         sage: reduction_neg(4,[[-3,1],[4,1],[2,omega],[1,omega]])
         5/6*G2^3 + 5/12*G2*G4 + 1/72*G6
 
@@ -467,6 +469,7 @@ def Hodge_reduction(n,K,H):
     EXAMPLES::
 
         sage: from admcycles.gromovwitten import Hodge_reduction
+        sage: var('alpha beta omega')
         sage: Hodge_reduction(3,[[-2,1],[3,1],[4,omega]],[3])
         -7/432*G2^4 - 7/432*G2^2*G4 - 19/5184*G4^2 - 7/6480*G2*G6
 
@@ -565,18 +568,8 @@ class insertion(object):
                     for i in subset:
                         New_descent_insertion.append(self.descent_insertions[i-1])
                     new_insertion = insertion([],New_descent_insertion)
-                    #print(new_insertion.descent_insertions_list)
                     inv = inv*new_insertion.connected_invariant()
                 result += inv
-            """
-            for subset in partitions:
-                New_descent_insertion = []
-                for i in subset:
-                    j = list(i)[0]
-                    New_descent_insertion.append(self.descent_insertions[j-1])
-                new_insertion = insertion([],New_descent_insertion)
-                result = result + new_insertion.connected_invariant()
-            """
             return self.disconnected_invariant() - result
 
 """

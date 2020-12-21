@@ -166,11 +166,6 @@ def point_correlation_function2(n,K,t=2,method_theta='recursive'):
     method_theta : string
         String denoting the method of computing the power expansion of theta. 
 
-    EXAMPLES::
-    
-        sage: from admcycles.gromovwitten import point_correlation_function
-        sage: point_correlation_function(2,[2,2])
-
 
     """
     trunc = int(max(n,sum(K)+2+2*n,t))         #trunc takes the maximun betwee the given trunctation and the lower truncation possible.
@@ -290,7 +285,7 @@ def point_correlation_function2(n,K,t=2,method_theta='recursive'):
     FNew = Fnumdiv[0]
     return FNew
 
-#print(point_correlation_function2(2,[3,3]))
+
 
 
 

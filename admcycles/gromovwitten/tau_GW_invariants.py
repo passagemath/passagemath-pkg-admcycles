@@ -238,7 +238,7 @@ def invariant_recursion(dict_inv,vertices,dict_deg,edges,loops,comb):
                         e1 = (e[0],v,e[1],e[2])
                         combination2[e1] = [1,omega]
                         dict_deg2[e[2]]+=-2 #we add an omega class at the other half edge
-                                            #we could stop the loops if this goes negative
+                                            #NOTE:we could stop the loops if this goes negative
                     
                     for subset in Alpha_Comb: #every possible assignment of alpha and beta classes of comb1 
                         combination3 = copy(combination2)
@@ -248,12 +248,12 @@ def invariant_recursion(dict_inv,vertices,dict_deg,edges,loops,comb):
                             if f in subset: #if its in the subset, we assign an alpha class
                                 f1 = (f[0],v,f[1],f[2])
                                 combination3[f1]=[alpha, beta]
-                                dict_deg3[f[2]]+=-1
+                                dict_deg3[f[2]]+=-1 #NOTE:we could stop the loops if this goes negative
 
                             else: #if it's not in subset, we assign a beta class
                                 f1 = (f[0],v,f[1],f[2])
                                 combination3[f1]=[beta,alpha]
-                                dict_deg3[f[2]]+=-1
+                                dict_deg3[f[2]]+=-1 #NOTE:we could stop the loops if this goes negative
 
                         sign = len(subset)#we need to take care of some signs
                         
@@ -708,6 +708,14 @@ class General_GWclass(object):
 
 
 """
+gamma = StableGraph([3,3,3], [[1,5,7],[2,6,9],[3,4,8,10]], [(5,6),(7,8),(9,10)])
+p = kppoly([([[],[],[]],{1:3,2:3,3:1,4:1,5:1,6:1,7:1,8:1,9:1,10:1})],[1])
+a = decstratum(gamma,poly = p)
+I=General_GWclass([omega,omega,1],a)
+print("result", I.invariant2())
+
+
+
 gamma = StableGraph([3,3], [[1,3,5,6],[2,4]], [(3,4),(5,6)])
 p = kppoly([([[],[]],{1:3,2:3,3:1,4:1,5:1,6:1})],[1])
 a = decstratum(gamma,poly = p)
