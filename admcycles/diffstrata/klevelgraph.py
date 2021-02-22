@@ -781,6 +781,16 @@ class KLevelGraph(SageObject):
         abovegraph = self.underlying_graph.subgraph(vertices)
         return abovegraph
 
+    def UG_without_infinity(self):
+        """
+        Subgraph of Underlying Graph without the vertices at infinity.
+
+        Returns:
+            SAGE graph
+        """
+        vertices = [self.UG_vertex(i) for i, _ in enumerate(self.genera)]
+        return self.underlying_graph.subgraph(vertices)
+
     #################################################################
     # Squishing ---- i.e. contracting horizontal edges / levels
     #################################################################
