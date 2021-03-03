@@ -602,7 +602,7 @@ class AdditiveGenerator (SageObject):
                 assert len(tautlist) == 1
                 # we have to include the psi contribution:
                 stgraph_level = T._X.smooth_LG.LG.stgraph
-                adm_psis = admcycles.admcycles.decstratum(
+                adm_psis = T.psi_list[0][0] * admcycles.admcycles.decstratum(
                     stgraph_level, psi=psis)
                 adm_psis_taut = admcycles.admcycles.tautclass([adm_psis])
                 tautlist = [tautlist[0] * adm_psis_taut]
