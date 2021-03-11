@@ -3646,8 +3646,9 @@ def genstobasis(g, n, r):
 
 
 # converts Tautvector to tautclass
-def Tautv_to_tautclass(v,g,n,r):
-  strata = DR.all_strata(g,r,  tuple(range(1, n+1)))
+def Tautv_to_tautclass(v,g,n,r,moduli='st'):
+  moddict = {'sm':DR.MODULI_SM, 'rt':DR.MODULI_RT, 'ct':DR.MODULI_CT, 'st':DR.MODULI_ST}
+  strata = DR.all_strata(g,r,  tuple(range(1, n+1)), moddict[moduli])
   stratmod=[]
   for i in range(len(v)):
     if v[i]==0:

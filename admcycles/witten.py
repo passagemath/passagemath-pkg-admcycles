@@ -148,7 +148,7 @@ def rspin_constant(g,r,n=0,dvector=(),step=1,m0=-1,deg=-1,moduli_type=MODULI_ST)
     answer.append(rspin_coeff(i,g,r,n,dvector,step,m0,deg,moduli_type).subs(X=0))
   return vector(answer)
 
-def Wittenrspin(g, Avector, r_coeff = None, d = None, rpoly = False):
+def Wittenrspin(g, Avector, r_coeff = None, d = None, rpoly = False, moduli = 'st'):
   r"""
   Returns the polynomial limit of Witten's r-spin class in genus g with input Avector,
   as discussed in the appendix of [Pandharipande-Pixton-Zvonkine '16].
@@ -293,15 +293,18 @@ def Wittenrspin(g, Avector, r_coeff = None, d = None, rpoly = False):
         return tautclass([]) # Witten's class vanishes unless this congruence is satisfied
       else:  
         d = ZZ(denom/ZZ(r_coeff))
-  rvect = rspin_compute(g,d,n,tuple(AvectorX),r_coeff,step,m0=-1,deg=-1,moduli_type=MODULI_ST)
+  moddict = {'sm':MODULI_SM, 'rt':MODULI_RT, 'ct':MODULI_CT, 'st':MODULI_ST}
+  modu = moddict[moduli]
+
+  rvect = rspin_compute(g,d,n,tuple(AvectorX),r_coeff,step,m0=-1,deg=-1,moduli_type=modu)
   if not rpoly:
     rvect = rvect.subs(X=0)
-  rvect = convert_vector_to_monomial_basis(rvect, g, d, tuple(range(1, n+1)), MODULI_ST)
+  rvect = convert_vector_to_monomial_basis(rvect, g, d, tuple(range(1, n+1)), modu)
   
   if rpoly:
     rvect = vector((b.subs(X=r) for b in rvect))
   
-  return Tautv_to_tautclass(rvect, g, n, d)  
+  return Tautv_to_tautclass(rvect, g, n, d, moduli=moduli)  
 
 @cached_function
 def Pmpolynomial(m):
