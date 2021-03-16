@@ -15,7 +15,7 @@ from .admcycles import (reset_g_n,
 
 
 from .GRRcomp import DR_phi, generalized_hodge_chern, generalized_hodge_chern_single, generalized_lambda
-from .double_ramification_cycle import (Hain_divisor, DR_cycle, DR_cycle_old, DRpoly)
+from .double_ramification_cycle import (Hain_divisor, DR_cycle, DR_cycle_old, DRpoly, ThetaClass)
 
 from .graph_sum import graph_sum
 
