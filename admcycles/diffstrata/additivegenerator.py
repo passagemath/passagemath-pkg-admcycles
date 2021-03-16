@@ -575,6 +575,17 @@ class AdditiveGenerator (SageObject):
             sage: X=GeneralisedStratum([Signature((4,-2,-2))], res_cond=[[(0,1)], [(0,2)]])
             sage: (X.additive_generator(((),0)).to_prodtautclass().pushforward() - Strataclass(1, 1, [4,-2,-2], res_cond=[2])).is_zero()
             True
+        
+        TESTS ::
+        
+            sage: from admcycles import diffstrata, psiclass
+            sage: X = diffstrata.generalisedstratum.GeneralisedStratum(sig_list = [diffstrata.sig.Signature(tuple([8,-3,-2,-3]))], res_cond = [[(0,1)],[(0,2)]])
+            sage: X.psi(1).evaluate()
+            9
+            sage: v = X.ONE.to_prodtautclass().pushforward()
+            sage: (v*psiclass(1,1,4)).evaluate()
+            9
+        
         """
         LG = self._G.LG
         stgraph = LG.stgraph
@@ -602,7 +613,7 @@ class AdditiveGenerator (SageObject):
                 assert len(tautlist) == 1
                 # we have to include the psi contribution:
                 stgraph_level = T._X.smooth_LG.LG.stgraph
-                adm_psis = admcycles.admcycles.decstratum(
+                adm_psis = T.psi_list[0][0] * admcycles.admcycles.decstratum(
                     stgraph_level, psi=psis)
                 adm_psis_taut = admcycles.admcycles.tautclass([adm_psis])
                 tautlist = [tautlist[0] * adm_psis_taut]

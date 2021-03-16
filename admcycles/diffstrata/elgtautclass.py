@@ -8,6 +8,7 @@ from sage.structure.sage_object import SageObject  # pylint: disable=import-erro
 from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
 
 import admcycles.diffstrata.additivegenerator
+import admcycles.admcycles
 
 
 class ELGTautClass (SageObject):
@@ -313,7 +314,7 @@ class ELGTautClass (SageObject):
         """
         G = self._X.smooth_LG
         stgraph = G.LG.stgraph
-        total = 0
+        total = admcycles.admcycles.prodtautclass(stgraph, terms=[])
         for c, AG in self.psi_list:
             ptc = AG.to_prodtautclass()
             # sort vertices by connected component:
@@ -323,10 +324,13 @@ class ELGTautClass (SageObject):
             for v, _ in enumerate(G.LG.genera):
                 mp_on_stratum = G.dmp[G.LG.legs[v][0]]
                 # find this marked point on AG:
+                l_AG = AG._G.dmp_inv[mp_on_stratum]
+                # get the corresponding vertex
                 LG = AG._G.LG
+                v_AG = LG.vertex(l_AG)
                 # we use the underlying graph:
-                UG_v = LG.UG_vertex(v)
-                for w, g, kind in LG.underlying_graph.connected_component_containing_vertex(
+                UG_v = LG.UG_vertex(v_AG)
+                for w, g, kind in LG.UG_without_infinity().connected_component_containing_vertex(
                         UG_v):
                     if kind != 'LG':
                         continue
