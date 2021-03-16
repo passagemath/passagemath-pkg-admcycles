@@ -4585,25 +4585,59 @@ def cohom_is_taut(g, n, r):
 # if True is returned, the answer is yes, if False is returned, it means that no proof has been registered yet
 # we give a reference for each of the claims, though we do not claim that this is the historically first such reference
 @cached_function
-def FZ_conjecture_holds(g, n, d):
+def FZ_conjecture_holds(g, n, d, method = 'pair', quiet = True):
   r"""
   Checks if the set of generalized Faber-Zagier relations in R^d(Mbar_{g,n}) is complete.
   
   It does so by comparing the rank of the quotient of the strata algebra by the FZ-relations
-  to the rank of a matrix obtained from intersection numbers with kappa-psi-monomials and
-  boundary pullbacks to products of spaces Mbar_{gi, ni} for which the FZ-conjecture
-  is checked recursively.
+  to a lower bound for the rank of the cohomology group R^d(Mbar_{g,n}).
+  
+  For method = 'pair', this lower bound is obtained as the rank of a matrix of intersection
+  numbers of generators of R^d(Mbar_{g,n}) with generators in opposite degree.
+  
+  For method = 'pull', the lower bound arises from the rank of a matrix obtained from 
+  intersection numbers with kappa-psi-monomials and boundary pullbacks to products of spaces 
+  Mbar_{gi, ni} for which the FZ-conjecture is checked recursively.
+  
+  For quiet = False, the program gives status reports about the progress of the computation.
+  
+  EXAMPLES::
+  
+    sage: from admcycles.admcycles import FZ_conjecture_holds
+    sage: FZ_conjecture_holds(1,4,1)
+    True
+    sage: FZ_conjecture_holds(2,3,1,method='pull')
+    True
   """
   if g<0 or n<0 or d<0 or d>3*g-3+n:
     return True # nonsensical cases
   gi = generating_indices(g,n,d)
   quotdim = len(gi)
   
+  if method == 'pair':
+    pgens = tautgens(g,n,d)
+    gens = [pgens[i] for i in gi]
+    cogens = tautgens(g,n,3*g-3+n-d)
+    per = [i-1 for i in Permutations(len(cogens)).random_element()]  
+    
+    space = span(QQ,[[0 for i in range(quotdim)]])
+    
+    for i, p in enumerate(per):
+        space += span(QQ, [[(a*cogens[p]).evaluate() for a in gens]])
+        if not quiet:
+            print((i+1,space.rank()))
+        if space.rank() == quotdim:
+            return True
+    return False  
+  
+  # Below is the code in case method == 'pull'
+  
   # Step 1 : pairings with kappa-psi monomials
   A , _ = kpintersection_matrix(g,n,d)
   A.echelonize()
   if A.rank() == quotdim:
-    print('FZ-conjecture holds for (g,n,d) = '+repr((g,n,d)))
+    if not quiet:
+        print('FZ-conjecture holds for (g,n,d) = '+repr((g,n,d)))
     return True
   
   # Step 2 : pullbacks by separating boundary morphisms
@@ -4612,7 +4646,8 @@ def FZ_conjecture_holds(g, n, d):
     A = block_matrix([[A], [pullback_matrix(g, n, d, irrbdry = False)]], subdivide=False)
     A.echelonize()
     if A.rank() == quotdim:
-      print('FZ-conjecture holds for (g,n,d) = '+repr((g,n,d)))
+      if not quiet:
+        print('FZ-conjecture holds for (g,n,d) = '+repr((g,n,d)))
       return True
     
     # Step 3 : pullback by non-separating boundary morphism
@@ -4621,92 +4656,15 @@ def FZ_conjecture_holds(g, n, d):
       A = block_matrix([[A], [pullback_matrix(g, n, d, bdry = ibd)]], subdivide=False)
       A.echelonize()
       if A.rank() == quotdim:
-        print('FZ-conjecture holds for (g,n,d) = '+repr((g,n,d)))
+        if not quiet:
+            print('FZ-conjecture holds for (g,n,d) = '+repr((g,n,d)))
         return True      
   # all has failed 
-  print('FZ-conjecture cannot be verified for (g,n,d) = '+repr((g,n,d))+'!')
-  print('Rank of quotient by FZ-relations  : '+repr(quotdim))
-  print('Rank of intersection and pullback : '+repr(rank(A)))
+  if not quiet:
+      print('FZ-conjecture cannot be verified for (g,n,d) = '+repr((g,n,d))+'!')
+      print('Rank of quotient by FZ-relations  : '+repr(quotdim))
+      print('Rank of intersection and pullback : '+repr(rank(A)))
   return False
-
-@cached_function
-def FZ_conjecture_paircheck(g, n, d):
-    r"""
-    Checks if the set of generalized Faber-Zagier relations in R^d(Mbar_{g,n}) is complete.
-
-    It does so by comparing the rank of the quotient of the strata algebra by the FZ-relations
-    to the rank of a matrix obtained from intersection numbers with kappa-psi-monomials and
-    boundary pullbacks to products of spaces Mbar_{gi, ni} for which the FZ-conjecture
-    is checked recursively.
-    """
-    if g<0 or n<0 or d<0 or d>3*g-3+n:
-        return True # nonsensical cases
-    gi = generating_indices(g,n,d)
-    quotdim = len(gi)
-    pgens = tautgens(g,n,d)
-    gens = [pgens[i] for i in gi]
-    cogens = tautgens(g,n,3*g-3+n-d)
-    numcpu = 3
-
-    @parallel(numcpu)
-    def pair(A,B,indA,indB): 
-        result = []
-        for b in indB:
-            if b<len(B):
-                print('Computing intersection '+repr(b))
-                result.append([(A[a]*B[b]).evaluate() for a in indA])
-        return result    
-    
-    # do first computation non-parallel to initialize degeneration graph
-    # print(pair.func(gens, cogens, range(quotdim), range(quotdim)))
-    space = span(QQ,pair.func(gens, cogens, range(quotdim), range(quotdim)))
-    
-    for count in range(ceil(len(cogens)/ZZ(numcpu))):
-        inpu = [(gens, cogens, range(quotdim), range(quotdim*(numcpu*count + i +1),quotdim*(numcpu*count + i +2))) for i in range(numcpu)]
-        L = list(pair(inpu))
-        space += span(QQ, [[0 for i in range(quotdim)]] + sum((b for _,b in L),[]))
-        if space.rank() == quotdim:
-            return True
-    return False
-
-@cached_function
-def FZ_conjecture_paircheck2(g, n, d):
-    r"""
-    Checks if the set of generalized Faber-Zagier relations in R^d(Mbar_{g,n}) is complete.
-
-    It does so by comparing the rank of the quotient of the strata algebra by the FZ-relations
-    to the rank of a matrix obtained from intersection numbers with kappa-psi-monomials and
-    boundary pullbacks to products of spaces Mbar_{gi, ni} for which the FZ-conjecture
-    is checked recursively.
-    """
-    if g<0 or n<0 or d<0 or d>3*g-3+n:
-        return True # nonsensical cases
-    gi = generating_indices(g,n,d)
-    quotdim = len(gi)
-    pgens = tautgens(g,n,d)
-    gens = [pgens[i] for i in gi]
-    cogens = tautgens(g,n,3*g-3+n-d)
-    per = [i-1 for i in Permutations(len(cogens)).random_element()]
-
-    def pair(A,B,indA,indB): 
-        result = []
-        for b in indB:
-            if b<len(B):
-                print('Computing intersection '+repr(b))
-                result.append([(A[a]*B[b]).evaluate() for a in indA])
-        return result    
-    
-    # do first computation non-parallel to initialize degeneration graph
-    # print(pair.func(gens, cogens, range(quotdim), range(quotdim)))
-    space = span(QQ,[[0 for i in range(quotdim)]])
-    
-    for i, p in enumerate(per):
-        space += span(QQ, [[(a*cogens[p]).evaluate() for a in gens]])
-        print((i+1,space.rank()))
-        if space.rank() == quotdim:
-            return True
-    return False
-
 
 
 def FZresulttable(output='betti'):
