@@ -4,17 +4,19 @@ Double ramification cycle
 
 from __future__ import absolute_import, print_function
 from six.moves import range
-from admcycles.admcycles import Tautv_to_tautclass, Tautvb_to_tautclass, Tautvecttobasis, tautgens, psiclass, tautclass, prodtautclass, list_strata, fundclass, lambdaclass
+from admcycles.admcycles import Tautv_to_tautclass, Tautvb_to_tautclass, Tautvecttobasis, tautgens, psiclass, tautclass, prodtautclass, list_strata, fundclass, lambdaclass, kappaclass
 from admcycles.stable_graph import StableGraph
+from admcycles.double_ramification_cycle import DR_cycle
 import admcycles.DR as DR
 
 import itertools
 from copy import deepcopy, copy
 
-from sage.combinat.subset import Subsets
 from sage.combinat.integer_vector import IntegerVectors
+from sage.combinat.combinat import bernoulli_polynomial
 from sage.arith.all import factorial
 from sage.functions.other import floor, ceil
+from sage.functions.log import exp
 from sage.misc.misc_c import prod
 from sage.rings.all import PolynomialRing, QQ, ZZ
 from sage.modules.free_module_element import vector
@@ -41,7 +43,7 @@ def graph_sum(g,n,decgraphs=None,globalfact=None, vertterm=None,legterm=None,edg
       
     - ``legterm`` -- function; legterm(gv,nv,i,maxdeg, **kwargs) similar to vertterm, except input is 
       gv,nv,i,maxdeg where i is number of marking on Mbar_{gv,nv} associated to leg
-      gamma, dec given as keyworded arguments
+      gamma, dec and origleg (number of leg in outer graph) given as keyworded arguments
       
     - ``edgeterm`` -- function; edgeterm(maxdeg,**kwargs) takes keyworded arguments gamma,dec,e,maxdeg
       it gives a generating series s in x0,x1 such that the insertion at edge
@@ -52,22 +54,22 @@ def graph_sum(g,n,decgraphs=None,globalfact=None, vertterm=None,legterm=None,edg
       if termsout = 'fine', return tuple of terms, one for each pair (gamma,dec) and each distribution 
       of cohomological degrees to vertices and half-edges
     """
-    if maxdeg == None:
-        if deg == None:
+    if maxdeg is None:
+        if deg is None:
             maxdeg = 3*g-3+n
         else:
             maxdeg = deg    
-    if decgraphs == None:
+    if decgraphs is None:
         decgraphs = [(gr,None) for ednum in range(3*g-3+n+1) for gr in list_strata(g,n,ednum)]
-    if globalfact == None:
+    if globalfact is None:
         globalfact = lambda a,b : 1
-    if vertterm == None:
+    if vertterm is None:
         def vertterm(gv,nv,maxdeg, **kwargs):
             return fundclass(gv,nv)
-    if legterm == None:
+    if legterm is None:
         def legterm(gv,nv,i,maxdeg, **kwargs):
             return fundclass(gv,nv)    
-    if edgeterm == None:
+    if edgeterm is None:
         def edgeterm(maxdeg,**kwargs):
             S=PowerSeriesRing(QQ,'x0,x1',default_prec=maxdeg+1)
             return S.one()
@@ -76,51 +78,50 @@ def graph_sum(g,n,decgraphs=None,globalfact=None, vertterm=None,legterm=None,edg
     termlist = []
     
     for (gamma,dec) in decgraphs:
-        restdeg = maxdeg - len(gamma.edges)
+        restdeg = maxdeg - len(gamma.edges())
         if restdeg < 0:
             continue
         
         gammadectermlist=[]
         
         numvert = gamma.numvert()
-        gnvect=[(gamma.genera[i],len(gamma.legs[i])) for i in range(numvert)]
+        gnvect=[(gamma.genera(i),len(gamma.legs(i))) for i in range(numvert)]
         dimvect=[3*g-3+n for (g,n) in gnvect]
-        halfedges = gamma.halfedges()
         markings = gamma.list_markings()
-        vertdic = {l:v for v in range(numvert) for l in gamma.legs[v]}
-        indexdic = {l:j+1 for v in range(numvert) for j,l in enumerate(gamma.legs[v])}
+        vertdic = {l:v for v in range(numvert) for l in gamma.legs(v)}
+        indexdic = {l:j+1 for v in range(numvert) for j,l in enumerate(gamma.legs(v))}
         # ex_dimvect=[dimvect[vertdic[l]] for l in halfedges]  # list of dimensions of spaces adjacent to half-edges
         
         # Pre-compute all vertex-, leg- and edgeterms
         vterms = {v:vertterm(gnvect[v][0],gnvect[v][1],restdeg, gamma=gamma,dec=dec,v=v) for v in range(numvert)}
-        lterms = {i:legterm(gnvect[vertdic[i]][0],gnvect[vertdic[i]][1],indexdic[i], restdeg, gamma=gamma,dec=dec) for i in markings}
-        eterms = {e: edgeterm(restdeg,gamma=gamma,dec=dec,e=e) for e in gamma.edges}
-        varlist = {(h0,h1): eterms[h0,h1].parent().gens() for h0,h1 in gamma.edges}
+        lterms = {i:legterm(gnvect[vertdic[i]][0],gnvect[vertdic[i]][1],indexdic[i], restdeg, gamma=gamma,dec=dec,origleg=i) for i in markings}
+        eterms = {e: edgeterm(restdeg,gamma=gamma,dec=dec,e=e) for e in gamma.edges()}
+        varlist = {(h0,h1): eterms[h0,h1].parent().gens() for h0,h1 in gamma.edges()}
         eterms = {e:eterms[e].coefficients() for e in eterms}
-        varx = {h0 : varlist[h0,h1][0] for h0,h1 in gamma.edges}
-        varx.update({h1 : varlist[h0,h1][1] for h0,h1 in gamma.edges})
+        varx = {h0 : varlist[h0,h1][0] for h0,h1 in gamma.edges()}
+        varx.update({h1 : varlist[h0,h1][1] for h0,h1 in gamma.edges()})
         
-        if deg == None:
+        if deg is None:
             rdlis = range(restdeg+1) # terms of all degrees up to restdeg must be computed
         else:
-            rdlis = [deg - len(gamma.edges)]    
+            rdlis = [deg - len(gamma.edges())]    
         for rdeg in rdlis:    
             # distribute the remaining degree rdeg to vertices
             for degdist in IntegerVectors(rdeg,numvert,outer=dimvect):
                 # now for each vertex, split degree to vertex- and leg/half-edge terms
-                vertchoices = [IntegerVectors(degdist[v],len(gamma.legs[v])+1) for v in range(numvert)]
+                vertchoices = [IntegerVectors(degdist[v],len(gamma.legs(v))+1) for v in range(numvert)]
                 for choice in itertools.product(*vertchoices):
                     vdims = []
                     ldims = {}
                     for v in range(numvert):
                         vdims.append(choice[v][0])
-                        ldims.update({l:choice[v][i+1] for i,l in enumerate(gamma.legs[v])})
+                        ldims.update({l:choice[v][i+1] for i,l in enumerate(gamma.legs(v))})
                         
                     effvterms = [vterms[v].degree_part(vdims[v]) for v in vterms]
                     efflterms = {i: lterms[i].degree_part(ldims[i]) for i in lterms}
                     for i in efflterms:
                         effvterms[vertdic[i]]*=efflterms[i] # multiply contributions from legs to vertexterms
-                    for h0,h1 in gamma.edges:
+                    for h0,h1 in gamma.edges():
                         # TODO: optimization potential here by multiplying kppolys directly
                         effvterms[vertdic[h0]]*= eterms[(h0,h1)].get(varx[h0]**ldims[h0] * varx[h1]**ldims[h1],0)* (psiclass(indexdic[h0],*gnvect[vertdic[h0]]))**ldims[h0]
                         effvterms[vertdic[h1]]*= (psiclass(indexdic[h1],*gnvect[vertdic[h1]]))**ldims[h1]
@@ -162,19 +163,18 @@ def graph_sum(g,n,decgraphs=None,globalfact=None, vertterm=None,legterm=None,edg
 # Generating functions for graphs
 
 def DR11_tree_test(gr):
-    i=gr.vertex(1)
-    if not i == gr.vertex(2):
-        return False
-    else:
-        return True
-    
-def DR11_trees(g,maxdeg=None):
-    if maxdeg==None:
-        maxdeg = 3*g-3+n
-    return [gr for n in range(1,g+1) for e in range(min(n,maxdeg-n+1)) for gr in list_strata(0,2+n,e) if DR11_tree_test(gr)]
+    return gr.vertex(1) == gr.vertex(2)
 
-def DR11_graphs(g,maxdeg=None):
-    if maxdeg==None:
+    
+def DR11_trees(g, maxdeg=None):
+    if maxdeg is None:
+        maxdeg = 3*g-3+n  # n is not defined !
+    return [gr for n in range(1,g+1) for e in range(min(n,maxdeg-n+1))
+            for gr in list_strata(0,2+n,e) if DR11_tree_test(gr)]
+
+
+def DR11_graphs(g, maxdeg=None):
+    if maxdeg is None:
         maxdeg = 3*g-3+2
     result=[]
     for gr in DR11_trees(g,maxdeg):
@@ -190,12 +190,12 @@ def DR11_graphs(g,maxdeg=None):
     removedups(result,lambda a,b : a[0].is_isomorphic(b[0]))
     return result    
 
-def removedups(li, comp=None,inplace=True):
+def removedups(li, comp=None, inplace=True):
     if inplace:
         l=li
     else:
         l=deepcopy(li) # could be done more efficiently
-    if comp == None:
+    if comp is None:
         comp = lambda a,b : a == b
     n = len(l)
     currn = len(l)
@@ -215,7 +215,7 @@ def DR11_vterm(gv, nv, maxdeg,**kwargs):
     if gv==0:
         gamma = kwargs['gamma']
         v = kwargs['v']
-        if not 1 in gamma.legs[v]:
+        if 1 not in gamma.legs[v]:
             # we are in genus zero vertex not equal to base
             return -nv * fundclass(gv,nv)
         else:
@@ -230,13 +230,13 @@ def DR11_eterm(maxdeg,**kwargs): # smarter: edterm(maxdeg=None,gamma=None,dec=No
 
 # Final conjectural graph sum expressing DR_g(1,-1)
 def DR11_sum(g,deg=None,**kwds):
-    if deg == None:
+    if deg is None:
         deg = g
     return graph_sum(g,2,decgraphs=DR11_graphs(g,maxdeg=deg),globalfact=divbyaut,vertterm=DR11_vterm,edgeterm=DR11_eterm,deg=deg,**kwds)                  
     
 # decorate the graphs of DR11_graphs(g) with a choice of half-edge at each non-root vertex
 def DR11_decgraphs(g,maxdeg=None):
-    if maxdeg==None:
+    if maxdeg is None:
         maxdeg=3*g-3+2
     graphs = DR11_graphs(g,maxdeg)
     result = []
@@ -251,16 +251,16 @@ def divbyaut_new(gamma,dec):
     return factorial(zeroverts-1)/gamma.automorphism_number()
     
 # Vertex- and edgeterms for DR11
-def DR11_vterm_new(gv, nv, maxdeg,**kwargs):
-    if gv==0:
+def DR11_vterm_new(gv, nv, maxdeg, **kwargs):
+    if gv == 0:
         gamma = kwargs['gamma']
         v = kwargs['v']
-        if not 1 in gamma.legs[v]:
+        if 1 not in gamma.legs[v]:
             # we are in genus zero vertex not equal to base
-            return -1 * fundclass(gv,nv)
+            return -1 * fundclass(gv, nv)
         else:
             # we are at the base vertex
-            return fundclass(gv,nv)
+            return fundclass(gv, nv)
     else:
         return sum([(-1)**j * lambdaclass(j,gv,nv) for j in range(maxdeg+1)])
 
@@ -277,12 +277,159 @@ def DR11_eterm_new(maxdeg,**kwargs): # smarter: edterm(maxdeg=None,gamma=None,de
 
 # Final conjectural graph sum expressing DR_g(1,-1)
 def DR11_sum_new(g,deg=None,**kwds):
-    if deg == None:
+    if deg is None:
         deg = g
     return graph_sum(g,2,decgraphs=DR11_decgraphs(g,maxdeg=deg),globalfact=divbyaut_new,vertterm=DR11_vterm_new,edgeterm=DR11_eterm_new,deg=deg,**kwds)
+    
+
+###
+# Example 2 : Chiodo's formula from [JPPZ, Corollary 4]
+###    
+def dicunion(d1,d2):
+    r"""
+    Computes the union of dictionaries d1, d2.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.graph_sum import dicunion
+        sage: d1 = {1:2, 3:4}; d2 = {1:2, 4:5};
+        sage: dicunion(d1, d2)
+        {1: 2, 3: 4, 4: 5}    
+    """
+    d3=copy(d1)
+    d3.update(d2)
+    return d3
+
+def GammaWlist(g, Avector, k, r):
+    r"""
+    Returns a generator of pairs (Gamma, w) of pairs of stable graphs Gamma in genus g
+    and admissible k-weightings w mod r on Gamma for the weight vector Avector.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.graph_sum import GammaWlist
+        sage: list(GammaWlist(0, (4,-1,-2,-3), 1, 2))
+        [([0] [[1, 2, 3, 4]] [], {1: 4, 2: -1, 3: -2, 4: -3}),
+         ([0, 0] [[1, 2, 5], [3, 4, 6]] [(5, 6)],
+          {1: 4, 2: -1, 3: -2, 4: -3, 5: 0, 6: 0}),
+         ([0, 0] [[1, 3, 5], [2, 4, 6]] [(5, 6)],
+          {1: 4, 2: -1, 3: -2, 4: -3, 5: 1, 6: 1}),
+         ([0, 0] [[1, 4, 5], [2, 3, 6]] [(5, 6)],
+          {1: 4, 2: -1, 3: -2, 4: -3, 5: 0, 6: 0})]
+    """
+    n = len(Avector)
+    stdic = {i+1 : Avector[i] for i in range(n)}
+    for e in range(3*g-3+n+1): # number of edges"""
+        for gamma in list_strata(g, n, e):
+            edges=gamma.edges()
+            helist=gamma.halfedges()
+            for w in itertools.product(*[list(range(r)) for h in edges]):
+                dic=dicunion(stdic, {edges[i][0]:w[i] for i in range(len(edges))})
+                dic.update({edges[i][1]:(r-w[i])%r for i in range(len(edges))})
+                if all((k*(2*gv-2+len(hev)) - sum(dic[h] for h in hev)) % r ==0 for gv,hev in zip(gamma.genera(), gamma.legs())):
+                    yield (gamma,dic)
+                    
+def Chiodo_GF(g,r):
+    def GF(gamma,dic):
+        h1 = gamma.num_edges()-gamma.num_verts()+1
+        return r**(2*g-1-h1)/gamma.automorphism_number()
+    return GF
+
+def expclass(x, g = None, n = None):
+    r"""
+    Given a tautological class x on Mbar_{g,n} of degree at least 1, returns 
+    the exponential exp(x) = 1 + x + 1/2*x^2 + ... of x.
+    
+    EXAMPLES::
+        sage: from admcycles.graph_sum import expclass, psiclass
+        sage: expclass(psiclass(1,1,2))
+        Graph :      [1] [[1, 2]] []
+        Polynomial : 1*
+        <BLANKLINE>
+        Graph :      [1] [[1, 2]] []
+        Polynomial : 1*psi_1^1
+        <BLANKLINE>
+        Graph :      [1] [[1, 2]] []
+        Polynomial : 1/2*psi_1^2
+    
+    TESTS::
+    
+        sage: from admcycles.admcycles import tautclass
+        sage: expclass(tautclass([]), 0, 3)
+        Graph :      [0] [[1, 2, 3]] []
+        Polynomial : 1*    
+    """
+    if g is None or n is None:
+        L = set((g,n) for g, n, _ in x.gnr_list())
+        if len(L) != 1:
+            raise ValueError('Genus or number of markings not uniquely specified.')
+        g, n = list(L)[0]
+        
+    if 3*g-3+n == 0:
+        return fundclass(g,n)    
+    result = fundclass(g,n) + x
+    y=x
+    for k in range(2, 3*g-3+n+1):
+        y = y*x
+        result+=(1/factorial(k))*y
+    return result
 
 
+def Chiodo_vterm(k,r):
+    def vterm(gv, nv, maxdeg,**kwargs):
+        expo = -sum((-1)**(m-1) * bernoulli_polynomial(k/r,m+1)/m/(m+1)*kappaclass(m,gv,nv) for m in range(1,3*gv-3+nv+1))
+        return expclass(expo,gv,nv)
+    return vterm
 
+def Chiodo_legterm(r):
+    def legterm(gv,nv,i,maxdeg, **kwargs):
+        dec = kwargs['dec']
+        origleg = kwargs['origleg']
+        ai=dec[origleg]
+        expo = sum((-1)**(m-1) * bernoulli_polynomial(ai/r,m+1)/m/(m+1)*psiclass(i,gv,nv)**m for m in range(1,3*gv-3+nv+1))
+        return expclass(expo,gv,nv)
+    return legterm
 
+def Chiodo_edgeterm(r):
+    def eterm(maxdeg,**kwargs):
+        gamma = kwargs['gamma']
+        dec = kwargs['dec']
+        e = kwargs['e']
+        wh = dec[e[0]]
+        
+        S=PowerSeriesRing(QQ,'x0,x1',default_prec=maxdeg+4)
+        x0,x1 = S.gens()
+        expo = sum( (-1)**(m-1) * bernoulli_polynomial(wh/r,m+1)/m/(m+1) * (x0**m - (-x1)**m) for m in range(1,maxdeg+3))
+        return (1-exp(expo))/(x0+x1)
+    return eterm
 
-         
+def Chiodo_alt(g, Avector, k, r):
+    r"""
+    Computes the mixed-degree class epsilon_* c(-R^* pi_* L) from [JPPZ, Corollary 4].
+    
+    This agrees with the corresponding sum of DR_cycles with chiodo_coeff=True, weighted by appropriate powers of r.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.graph_sum import Chiodo, Chiodo_alt
+        sage: g=1; A=(0,0); k=2; r=2;  
+        sage: (Chiodo_alt(g, A, k, r)-Chiodo(g, r, k, A, 1)).simplify()   
+        <BLANKLINE>         
+        sage: g=1; A=(1,1); k=4; r=3;  
+        sage: (Chiodo_alt(g, A, k, r)-Chiodo(g, r, k, A, 1)).simplify()   
+        <BLANKLINE>     
+    """
+    n = len(Avector)
+    GWlist = GammaWlist(g, Avector, k, r)
+    GF = Chiodo_GF(g,r)
+    vterm = Chiodo_vterm(k,r)
+    lterm = Chiodo_legterm(r)
+    eterm = Chiodo_edgeterm(r)
+
+    return graph_sum(g,n,decgraphs=GWlist,globalfact=GF, vertterm=vterm,legterm=lterm,edgeterm=eterm)
+
+def Chiodo(g, r, k, A, x):
+    n=len(A)
+    return sum( (r**(2*g - 2*d - 1))*(x**d)*DR_cycle(g,A,d,k,chiodo_coeff=True,r_coeff=r) for d in range(3*g-3+n+1));
+        
+    
