@@ -14,3 +14,5 @@ Some examples are available in the :ref:`tutorial`
    DRmodule
    admcyclesmodule
    stable_graph
+   tautological_ring
+   references

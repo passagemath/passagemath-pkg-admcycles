@@ -111,11 +111,15 @@ A_list = [ZZ(factorial(6*n))/(factorial(3*n)*factorial(2*n))
           for n in range(100)]
 B_list = [ZZ(factorial(6*n+1))/((6*n-1)*factorial(3*n)*factorial(2*n))
           for n in range(100)]
-MODULI_SMALL = -1
-MODULI_SM = 0
-MODULI_RT = 1
-MODULI_CT = 2
-MODULI_ST = 3
+
+# Moduli types
+MODULI_SMALL = -1 # ??
+MODULI_SM = 0 # smooth
+MODULI_RT = 1 # rational tails
+MODULI_CT = 2 # compact type
+MODULI_ST = 3 # stable curves
+MODULI_TL = 4 # tree like
+
 ENABLE_DPRINT = True
 ENABLE_DSAVE = False
 

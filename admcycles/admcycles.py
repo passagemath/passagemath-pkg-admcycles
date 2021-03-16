@@ -1811,6 +1811,9 @@ class tautclass(object):
 
 
 # TODO: storing the data as (unordered) lists is very inefficient!
+# This is just a datastructure. Not exposed
+# Simpler if we had: (monomial) -> coefficient
+# that would require a hashable version of monomial
 class KappaPsiPolynomial(object):
   r"""
   Polynomial in kappa and psi-classes on a common stable graph.
@@ -2047,8 +2050,7 @@ def onekppoly(numvert):
 #      if self.coeff[k]==0:
 #        self.coeff.pop(k)
 #    return self
-  #TODO: Multiplication with other kppoly
-
+#TODO: Multiplication with other kppoly
 
 class decstratum(object):
   r"""
@@ -2219,10 +2221,15 @@ class decstratum(object):
       answer+=coeff*temp
     return answer
 
-  # computes the pushforward under the map forgetting the given markings
-  # this returns a decstratum on the stgraph obtained by forgetting and stabilizing
-  # currently works by forgetting one marking at a time
   def forgetful_pushforward(self,markings,dicv=False):
+    r"""
+    Return the decstratum corresponding to the pushforward under
+    the map forgetting the ``markings``.
+
+    The obtained ``decstratum`` has underlying stable graph the one obtained by
+    forgetting and stabilizing. The algorithm currently works by forgetting one
+    marking at a time.
+    """
     result = self.copy(mutable=True)
     result.dimension_filter()
     vertim = list(range(self.gamma.num_verts()))
@@ -2302,6 +2309,7 @@ class decstratum(object):
 
       result.dimension_filter()
 
+    result.gamma.set_immutable()
     if dicv:
       return (result,{v:vertim[v] for v in range(len(vertim))})
     else:
@@ -2309,9 +2317,9 @@ class decstratum(object):
 
 
   # returns a tautclass giving the pullback under the forgetful map which forgot the markings in the list newmark
-  def forgetful_pullback(self,newmark,rename=True):
-    if newmark==[]:
-      return tautclass([self])
+  def forgetful_pullback_list(self,newmark,rename=True):
+    if not newmark:
+      return [self]
     if rename:  #TODO: at the moment rename is not really functional, since total overhaul would be necessary at the first calling
       # make sure that markings in newmark do not already appear as leg-labels in some edge
       # TODO: to be changed (access to private attribute _maxleg)
@@ -2342,8 +2350,7 @@ class decstratum(object):
 
     # Strategy: first compute pullback under forgetting newmark[0], then by recursion pull this back under forgetting other elements of newmark
     a=newmark[0]
-    nextnewmark=deepcopy(newmark)
-    nextnewmark.pop(0)
+    nextnewmark=newmark[1:]
     partpullback=[]  # list of decstratums to construct tautological class obtained by forgetful-pulling-back a
 
     for v in range(self.gamma.num_verts()):
@@ -2403,9 +2410,15 @@ class decstratum(object):
 
           polyl[j]=polyl[j]+kppoly([(kappa_new,psi_new)],[-coeff])
       partpullback+=[decstratum(grv,poly=polyv)]+[decstratum(grl[l], poly=polyl[l]) for l in rnself.gamma.legs(v, copy=False) if len(polyl[l])>0]
-    # now partpullback is list of decstratums; create tautclass from this and return pullback under nextnewmark
-    T=tautclass(partpullback)
-    return T.forgetful_pullback(nextnewmark)
+
+    # now partpullback is list of decstratums; call recursively on the next newmark
+    result = []
+    for ds in partpullback:
+        result.extend(ds.forgetful_pullback_list(nextnewmark))
+    return result
+
+  def forgetful_pullback(self,newmark,rename=True):
+    return tautclass(self.forgetful_pullback_list(newmark, rename))
 
   # converts the decstratum self to a prodtautclass on self.gamma
   def convert_to_prodtautclass(self):
@@ -5121,6 +5134,8 @@ def irrbdiv(g=None, n=None):
 # Returns the chern character ch_d(EE) of the Hodge bundle EE on \bar M_{g,n} as a mixed degree tautological class (up to maxim. degree dmax)
 # implements the formula from [Mumford - Towards an enumerative geometry ...]
 
+# TODO: deprecate, this is now
+# TautologicalRing.hodge_chern_character
 @cached_function
 def hodge_chern_char(g, n, d):
   bdries=list_strata(g,n,1)
@@ -5632,18 +5647,20 @@ def op_subset_space(g,n,r,moduli):
   if moduli == 'st':
     def modtest(gr):
       return False
-  if moduli == 'sm':
+  elif moduli == 'sm':
     def modtest(gr):
       return bool(gr.num_edges())
-  if moduli == 'rt':
+  elif moduli == 'rt':
     def modtest(gr):
       return g not in gr.genera(copy = False)
-  if moduli == 'ct':
+  elif moduli == 'ct':
     def modtest(gr):
       return gr.num_edges() - gr.num_verts() + 1 != 0
-  if moduli == 'tl':
+  elif moduli == 'tl':
     def modtest(gr):
       return gr.num_edges() - gr.num_loops() - gr.num_verts() + 1 != 0
+  else:
+    raise ValueError('unknown moduli')
 
   for t in L:
     if modtest(t.terms[0].gamma):

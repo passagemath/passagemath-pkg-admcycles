@@ -1789,12 +1789,21 @@ class StableGraph(SageObject):
                     result += tempresu
             return result
 
+    # TODO: activate deprecation (it is now turn off to double check tests)
     def to_tautclass(self):
         r"""
         Returns pure boundary stratum associated to self; note: does not divide by automorphisms!
         """
+        #from warnings import warn
+        #warn('to_tautclass is deprecated; use to_tautological_class', DeprecationWarning)
         from .admcycles import tautclass, decstratum
         return tautclass([decstratum(self)])
+
+    def to_tautological_class(self, R=None):
+        if R is None:
+            from .tautological_ring import TautologicalRing
+            R = TautologicalRing(self.g(), self.n())
+        return R(self)
 
     def _vertex_module(self):
         nv = len(self._genera)
