@@ -527,8 +527,8 @@ class StableGraph(SageObject):
 
             sage: H3 = StableGraph([0,0], [[1,2,4],[1,3]], [(2,3)])
             sage: H4 = StableGraph([0,0], [[1,2],[1,3,4]], [(2,3)])
-            sage: H3.is_isomorphic(H4)  # marking multiplicities currently not supported anymore
-            False
+            sage: H3.is_isomorphic(H4)
+            True
 
         TESTS::
 
@@ -571,13 +571,7 @@ class StableGraph(SageObject):
             False
         """
         if type(self) != type(other):
-            raise TypeError
-        
-        GrIs = GraphIsom(self,other,check=True)
-        if len(GrIs) == 0:
-            return (False, None) if certificate else False
-        else:
-            return (True, GrIs[0]) if certificate else True    
+            raise TypeError  
 
         sG, svdat, slegs, spart = self._graph()
         oG, ovdat, olegs, opart = other._graph()
