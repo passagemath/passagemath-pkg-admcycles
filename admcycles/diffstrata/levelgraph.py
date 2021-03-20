@@ -190,7 +190,7 @@ class LevelGraph(KLevelGraph):
             return "zero"
 
     @cached_method
-    def is_meromorphic(self) -> bool:
+    def is_meromorphic(self):
         """
         Returns True iff at least one of the MARKED POINTS is a pole.
         """
@@ -356,7 +356,7 @@ class LevelGraph(KLevelGraph):
     #################################################################
 
     @cached_method
-    def is_inconvenient_vertex(self, v) -> bool:
+    def is_inconvenient_vertex(self, v):
         """
         Check if vertex is inconvenient, i.e.
         * g = 0
@@ -397,7 +397,7 @@ class LevelGraph(KLevelGraph):
         return False
 
     @cached_method
-    def is_illegal_vertex(self, v, excluded_poles=None) -> bool:
+    def is_illegal_vertex(self, v, excluded_poles=None):
         """
         Check if vertex is inconvenient and is not redeemed, i.e.
         * v is inconvenient
@@ -453,7 +453,7 @@ class LevelGraph(KLevelGraph):
         return True
 
     @cached_method
-    def is_illegal_edge(self, e, excluded_poles=None) -> bool:
+    def is_illegal_edge(self, e, excluded_poles=None):
         """
         Check if edge is illegal, i.e. if
         * e is horizontal (not loop) and
@@ -509,7 +509,7 @@ class LevelGraph(KLevelGraph):
         return True
 
     @cached_method
-    def is_legal(self, quiet=False, excluded_poles=None) -> bool:
+    def is_legal(self, quiet=False, excluded_poles=None):
         """
         Check if self has illegal vertices or edges.
 
