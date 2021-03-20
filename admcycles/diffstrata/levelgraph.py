@@ -190,7 +190,7 @@ class LevelGraph(KLevelGraph):
             return "zero"
 
     @cached_method
-    def is_meromorphic(self):
+    def is_meromorphic(self) -> bool:
         """
         Returns True iff at least one of the MARKED POINTS is a pole.
         """
@@ -356,7 +356,7 @@ class LevelGraph(KLevelGraph):
     #################################################################
 
     @cached_method
-    def is_inconvenient_vertex(self, v):
+    def is_inconvenient_vertex(self, v) -> bool:
         """
         Check if vertex is inconvenient, i.e.
         * g = 0
@@ -397,11 +397,11 @@ class LevelGraph(KLevelGraph):
         return False
 
     @cached_method
-    def is_illegal_vertex(self, v, excluded_poles=None):
+    def is_illegal_vertex(self, v, excluded_poles=None) -> bool:
         """
         Check if vertex is inconvenient and is not redeemed, i.e.
         * v is inconvenient
-        * there are no two seperate edges to the same connected component above (i.e. loop above)
+        * there are no two separate edges to the same connected component above (i.e. loop above)
         * if meromorphic: v is not connected to higher level marked poles
 
         We can also pass a tuple (hashing!) of poles that are to be excluded because of
@@ -453,7 +453,7 @@ class LevelGraph(KLevelGraph):
         return True
 
     @cached_method
-    def is_illegal_edge(self, e, excluded_poles=None):
+    def is_illegal_edge(self, e, excluded_poles=None) -> bool:
         """
         Check if edge is illegal, i.e. if
         * e is horizontal (not loop) and
@@ -509,7 +509,7 @@ class LevelGraph(KLevelGraph):
         return True
 
     @cached_method
-    def is_legal(self, quiet=False, excluded_poles=None):
+    def is_legal(self, quiet=False, excluded_poles=None) -> bool:
         """
         Check if self has illegal vertices or edges.
 
@@ -561,7 +561,7 @@ class LevelGraph(KLevelGraph):
         At the moment, we remember all the edges (ee) that connect level l to
         level l-1. We then create a new LevelGraph with the same data as self,
         the only difference being that all vertices of level l-1 have now been
-        assigned level l. We then remmove all (now horizontal!) edges in ee.
+        assigned level l. We then remove all (now horizontal!) edges in ee.
 
         In particular, all points and edges retain their numbering (only the level might have changed).
 

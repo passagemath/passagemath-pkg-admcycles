@@ -242,7 +242,7 @@ class EmbeddedLevelGraph(SageObject):
         and edges of the underlying graph are of the form:
                 (UG_vertex, UG_vertex, edge name)
         We now add vertices 'at level infinity' by adding, for each res_cond of self.X
-            * a UG_vertex calles (i, 0, 'res') (where i is the index of the condition in res_cond
+            * a UG_vertex called (i, 0, 'res') (where i is the index of the condition in res_cond
                 we are currently considering)
         and edges so that each residue condition corresponds to an edge from the corresponding
         pole to some residue at 'level infinity'. We store these in the form:
@@ -360,7 +360,6 @@ class EmbeddedLevelGraph(SageObject):
 
         EXAMPLES ::
 
-
             For the banana graph, the automorphisms fix the marked points but permute
             the edges. (ALL CONCRETE EXAMPLES REMOVED DUE TO INCONSISTENT BIC NUMBERING BETWEEN SAGE VERSIONS!!!)
 
@@ -376,9 +375,9 @@ class EmbeddedLevelGraph(SageObject):
         except KeyError:
             # for the residue conditions: We add the residue conditions from
             # the enveloping stratum:
-            # We do this by passing those poles with residue forced zero
-            # as those to be ignored in the residue calcuations performed by the
-            # LevelGraph:
+            # We do this by passing those poles with residue forced
+            # zero as those to be ignored in the residue calculations
+            # performed by the LevelGraph:
             # We have to translate them to points on self:
             # Note that self.LG knows the "level at infinity"
             excluded_poles = tuple(self.dmp_inv[p] for p in flatten(
@@ -416,12 +415,9 @@ class EmbeddedLevelGraph(SageObject):
 
         EXAMPLES ::
 
-
-            Note the assymetric banana graph.
-
+            Note the asymmetric banana graph.
 
             The symmetric one has isomorphisms.
-
 
             Legs are isomorphic to themselves.
 
