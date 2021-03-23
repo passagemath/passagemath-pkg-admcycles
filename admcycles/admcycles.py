@@ -20,6 +20,9 @@ from sage.misc.cachefunc import cached_function
 from sage.misc.misc_c import prod
 from sage.modules.free_module_element import vector
 from sage.rings.all import Integer, Rational, QQ, ZZ
+from sage.combinat.integer_vector import IntegerVectors
+from sage.parallel.decorate import parallel
+from sage.modules.free_module import span
 
 from . import DR
 #from . import double_ramification_cycle
@@ -2834,7 +2837,7 @@ def Graphtodecstratum(G):
 # however, if r is greater than half the dimension of \bar M_{g,n} and all cohomology is tautological, we rather compute a generating set using Poincare duality and the intersection pairing
 
 @cached_function
-def generating_indices(g,n,r,FZ=False):
+def generating_indices(g,n,r,FZ=True):
   if FZ or r<=(3 *g-3 +n)/QQ(2) or not (g <=1  or (g==2  and n <= 19)):
     rel=matrix(DR.list_all_FZ(g,r,tuple(range(1, n+1))))
     relconv=matrix([DR.convert_vector_to_monomial_basis(rel.row(i),g,r,tuple(range(1, n+1))) for i in range(rel.nrows())])
@@ -3148,14 +3151,10 @@ def kpintersection_matrix(g,n,d):
     [1]
   """
   genindices = generating_indices(g,n,d)  # indices of generators corresponding to columns of A
-  strata = DR.all_strata(g,d,tuple(range(1, n+1)))
-  opstrata = DR.all_strata(g,3 *g-3 +n-d,tuple(range(1, n+1)))
-  opgenindices = list(range(len(opstrata))) #generating_indices(g,n,3*g-3+n-d)  # indices of generators in opposite degree
+  tg = tautgens(g,n,d)
+  gens = [tg[i] for i in genindices]
 
-  gens=[Graphtodecstratum(strata[i]) for i in genindices]
-  ngens=len(genindices)
-  kppolynomials=[Graphtodecstratum(opstrata[i]) for i in opgenindices]
-  kppolynomials=[s for s in kppolynomials if s.gamma.num_edges()==0]
+  kppolynomials=kappapsipolys(g, n, 3 *g-3 +n-d) 
 
   B=[[(gen*s).evaluate() for gen in gens] for s in kppolynomials]
   return (matrix(B),kppolynomials)
@@ -4585,11 +4584,163 @@ def cohom_is_taut(g, n, r):
 # approximation to the question if the Faber-Zagier relations generate all tautological relations in A^d(\bar M_{g,n})
 # if True is returned, the answer is yes, if False is returned, it means that no proof has been registered yet
 # we give a reference for each of the claims, though we do not claim that this is the historically first such reference
-def FZ_conjecture_holds(g, n, d):
-  if g == 0:
-    return True  # [Keel - Intersection theory of moduli space of stable N-pointed curves of genus zero]
-  if g == 1:
-    return True  # [Petersen - The structure of the tautological ring in genus one] %TODO: verify FZ => Getzler's rel. + WDVV
+@cached_function
+def FZ_conjecture_holds(g, n, d, method = 'pair', quiet = True):
+  r"""
+  Checks if the set of generalized Faber-Zagier relations in R^d(Mbar_{g,n}) is complete.
+  
+  It does so by comparing the rank of the quotient of the strata algebra by the FZ-relations
+  to a lower bound for the rank of the cohomology group R^d(Mbar_{g,n}).
+  
+  For method = 'pair', this lower bound is obtained as the rank of a matrix of intersection
+  numbers of generators of R^d(Mbar_{g,n}) with generators in opposite degree.
+  
+  For method = 'pull', the lower bound arises from the rank of a matrix obtained from 
+  intersection numbers with kappa-psi-monomials and boundary pullbacks to products of spaces 
+  Mbar_{gi, ni} for which the FZ-conjecture is checked recursively.
+  
+  For quiet = False, the program gives status reports about the progress of the computation.
+  
+  EXAMPLES::
+  
+    sage: from admcycles.admcycles import FZ_conjecture_holds
+    sage: FZ_conjecture_holds(1,4,1)
+    True
+    sage: FZ_conjecture_holds(2,3,1,method='pull')
+    True
+  """
+  if g<0 or n<0 or d<0 or d>3*g-3+n:
+    return True # nonsensical cases
+  gi = generating_indices(g,n,d)
+  quotdim = len(gi)
+  
+  if method == 'pair':
+    pgens = tautgens(g,n,d)
+    gens = [pgens[i] for i in gi]
+    cogens = tautgens(g,n,3*g-3+n-d)
+    per = [i-1 for i in Permutations(len(cogens)).random_element()]  
+    
+    space = span(QQ,[[0 for i in range(quotdim)]])
+    
+    for i, p in enumerate(per):
+        space += span(QQ, [[(a*cogens[p]).evaluate() for a in gens]])
+        if not quiet:
+            print((i+1,space.rank()))
+        if space.rank() == quotdim:
+            return True
+    return False  
+  
+  # Below is the code in case method == 'pull'
+  
+  # Step 1 : pairings with kappa-psi monomials
+  A , _ = kpintersection_matrix(g,n,d)
+  A.echelonize()
+  if A.rank() == quotdim:
+    if not quiet:
+        print('FZ-conjecture holds for (g,n,d) = '+repr((g,n,d)))
+    return True
+  
+  # Step 2 : pullbacks by separating boundary morphisms
+  if all(d - di > 3*(g-gi)-3+(n-ni+1) or FZ_conjecture_holds(gi,ni,di) for gi in range(1,g) for ni in range(1,n+2) for di in range(d+1))\
+  and FZ_conjecture_holds(g,n-1,d):
+    A = block_matrix([[A], [pullback_matrix(g, n, d, irrbdry = False)]], subdivide=False)
+    A.echelonize()
+    if A.rank() == quotdim:
+      if not quiet:
+        print('FZ-conjecture holds for (g,n,d) = '+repr((g,n,d)))
+      return True
+    
+    # Step 3 : pullback by non-separating boundary morphism
+    if FZ_conjecture_holds(g-1,n+2,d):
+      ibd = StableGraph([g-1], [list(range(1,n+3))], [(n+1,n+2)])
+      A = block_matrix([[A], [pullback_matrix(g, n, d, bdry = ibd)]], subdivide=False)
+      A.echelonize()
+      if A.rank() == quotdim:
+        if not quiet:
+            print('FZ-conjecture holds for (g,n,d) = '+repr((g,n,d)))
+        return True      
+  # all has failed 
+  if not quiet:
+      print('FZ-conjecture cannot be verified for (g,n,d) = '+repr((g,n,d))+'!')
+      print('Rank of quotient by FZ-relations  : '+repr(quotdim))
+      print('Rank of intersection and pullback : '+repr(rank(A)))
+  return False
+
+
+def FZresulttable(output='betti'):
+    r"""
+    Returns string representing ranks of the tautological ring (for output='betti') or
+    cases where the Faber-Zagier conjecture has been verified (for output='FZconfirm').
+    
+    EXAMPLES::
+    
+        sage: from admcycles.admcycles import FZresulttable
+        sage: s = FZresulttable(output='betti')
+    """
+    result='g\tn\tr=0'
+    if output=='betti':
+        gicache = generating_indices.cache
+        bettidict = {(a[0], a[1], a[2]) : len(gicache[(a,b)]) for a, b in dict(gicache)}
+    if output=='FZconfirm':
+        gicache = FZ_conjecture_holds.cache
+        bettidict = {(a[0], a[1], a[2]) : gicache[(a,b)] for a, b in dict(gicache)}        
+    gnknowns = sorted(list(set((g,n) for g,n,_ in bettidict)))    
+    
+    rmax = max(r for _,_,r in bettidict)
+    result='g\tn\t'
+    for r in range(rmax+1):
+        result+='r='+repr(r)+'\t'
+    result+='\n'    
+    for i, (g,n) in enumerate(gnknowns):
+        if i>0 and g>gnknowns[i-1][0] or n>gnknowns[i-1][1]:
+            result+='\n'
+        result+=repr(g)+'\t'+repr(n)+'\t'
+        for r in range(rmax+1):
+            if (g,n,r) in bettidict:
+                result+=repr(bettidict[(g,n,r)])+'\t'
+            else:
+                result+='\t'
+    return result
+
+  
+#  if g == 0:
+#    return True  # [Keel - Intersection theory of moduli space of stable N-pointed curves of genus zero]
+#  if g == 1:
+#    return True  # [Petersen - The structure of the tautological ring in genus one] %TODO: verify FZ => Getzler's rel. + WDVV
+
+def kappapsipolys(g, n, d):
+  r"""
+  Returns a list of the polynomials in kappa and psi classes on Mbar_{g,n} of degree d.
+  
+  EXAMPLES::
+  
+    sage: from admcycles.admcycles import kappapsipolys
+    sage: for a in kappapsipolys(0,4,1):
+    ....:     print(a)
+    ....:
+    Graph :      [0] [[1, 2, 3, 4]] []
+    Polynomial : 1*(kappa_1^1 )_0
+    Graph :      [0] [[1, 2, 3, 4]] []
+    Polynomial : 1*psi_1^1
+    Graph :      [0] [[1, 2, 3, 4]] []
+    Polynomial : 1*psi_2^1
+    Graph :      [0] [[1, 2, 3, 4]] []
+    Polynomial : 1*psi_3^1
+    Graph :      [0] [[1, 2, 3, 4]] []
+    Polynomial : 1*psi_4^1
+  """
+  kppols=[]
+  for V in IntegerVectors(d,1+n):
+    for kV in Partitions(V[0]):
+      kprod = prod(kappaclass(i+1,g,n)**a for i,a in enumerate(kV.to_exp()))
+      psiprod = prod(psiclass(i+1,g,n)**a for i,a in enumerate(V[1:]))
+      pro = kprod*psiprod
+      kppols.append(pro)
+  return kppols    
+
+
+
+#pairing_submatrix(tuple(generating_indices(4,1,4)),tuple(range(300)),4,4,(1,))
 
 ############
 #
@@ -4598,7 +4749,7 @@ def FZ_conjecture_holds(g, n, d):
 ############
 
 # To ensure future compatibility: only append functions to this list! Do not change order of existing functions.
-PICKLED_FUNCTIONS = [generating_indices, genstobasis]
+PICKLED_FUNCTIONS = [generating_indices, genstobasis, FZ_conjecture_holds]
 
 
 def save_FZrels():
