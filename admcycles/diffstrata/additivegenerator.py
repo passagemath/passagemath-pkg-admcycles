@@ -49,7 +49,7 @@ class AdditiveGenerator (SageObject):
         # Careful! These are leg numbers on the whole graph, not on
         # the graphs inside the LevelStrata!!
         self._level_dict = {}
-        if not leg_dict is None:
+        if leg_dict is not None:
             for l in leg_dict:
                 self._level_dict[l] = self._G.LG.level_number(
                     self._G.LG.levelofleg(l))
@@ -96,7 +96,7 @@ class AdditiveGenerator (SageObject):
 
     def __str__(self):
         str = ""
-        if not self._leg_dict is None:
+        if self._leg_dict is not None:
             for l in self._leg_dict:
                 str += "Psi class %r with exponent %r on level %r * "\
                     % (l, self._leg_dict[l], self._level_dict[l])
@@ -105,7 +105,7 @@ class AdditiveGenerator (SageObject):
 
     def __mul__(self, other):
         """
-        Multiply to psi products on the same graph (add dictioaries).
+        Multiply to psi products on the same graph (add dictionaries).
 
         Args:
             other (AdditiveGenerator): Product of psi classes on same graph.

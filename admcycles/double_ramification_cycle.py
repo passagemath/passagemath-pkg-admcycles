@@ -397,7 +397,7 @@ def DR_coeff_new(G, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff):
     
     # R = PolynomialRing(QQ, len(gamma.edges) + 1, 'd')
     # P=prod([(di*(d0-di))**exp_list[i] for i,di in enumerate(R.gens()[1:])])/(d0**h0)
-    if not r_coeff is None:
+    if r_coeff is not None:
         # it might be that given_weights doesn't sum to zero (only to zero mod r)
         # artificially subtract the sum from the first entry; this does not change the result mod r
         given_weights[0]-=sum(given_weights)
@@ -407,7 +407,7 @@ def DR_coeff_new(G, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff):
     
     # if r_coeff is not None, we want one particular value of r, so let function mpoly_special
     # interpolate a degree 0 polynomial at this value
-    if not r_coeff is None:
+    if r_coeff is not None:
         deg = 0
         m0 = r_coeff-1
 
@@ -760,6 +760,9 @@ def ThetaClass(g, n):
         sage: (C.forgetful_pullback([1]) * psiclass(1,2,1) - B).is_zero()
         True
     """
-    r=ZZ(2); s=-ZZ(1); d=ZZ(2)*g - 2 + n; x=-ZZ(1);
+    r=ZZ(2)
+    s=-ZZ(1)
+    d=ZZ(2)*g - 2 + n
+    x=-ZZ(1)
     A=n*(1,)
     return ZZ(2)**(g - 1 + n)*(r**(2*g - 2*d - 1))*(x**d)*DR_cycle(g,A,d,s,chiodo_coeff=True,r_coeff=r)

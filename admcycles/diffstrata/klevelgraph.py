@@ -675,7 +675,7 @@ class KLevelGraph(SageObject):
     #################################################################
     def _init_more(self):
         """
-        This should be used _only_ for intialisation!
+        This should be used _only_ for initialisation!
 
         Make sure everything is in order, in particular:
         * sortedlevels is fine
@@ -868,7 +868,7 @@ class KLevelGraph(SageObject):
         At the moment, we remember all the edges (ee) that connect level l to
         level l-1. We then create a new KLevelGraph with the same data as self,
         the only difference being that all vertices of level l-1 have now been
-        assigned level l. We then remmove all (now horizontal!) edges in ee.
+        assigned level l. We then remove all (now horizontal!) edges in ee.
 
         In particular, all points and edges retain their numbering (only the level might have changed).
 
@@ -934,7 +934,7 @@ class KLevelGraph(SageObject):
         At the moment, we remember all the edges (ee) that connect level l to
         level l-1. We then create a new KLevelGraph with the same data as self,
         the only difference being that all vertices of level l-1 have now been
-        assigned level l. We then remmove all edges in ee.
+        assigned level l. We then remove all edges in ee.
 
         (In contrast to the old squish_vertical_slow, this is now done in
         one step and not recursively so we avoid a lot of the copying of graphs.)
@@ -1012,7 +1012,7 @@ class KLevelGraph(SageObject):
                 newlegs.append(self.legsatvertex(v)[:])
                 newlevels.append(self.levelofvertex(v))
 
-        # for the edges, we remove those with a delted edge:
+        # for the edges, we remove those with a deleted edge:
         newedges = []
         for start, end in self.edges:
             if start in deleted_legs:

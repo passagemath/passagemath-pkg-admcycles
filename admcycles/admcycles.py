@@ -464,8 +464,7 @@ def common_degenerations(G1,G2,modiso=False,rename=False):
               else:
                 tempdeg.append((Gamma,dv1,dl1,dv2,dl2))
 
-
-      if modiso is True:
+      if modiso:
         # eliminate superfluous isomorphic elements from tempdeg
         while tempdeg:
           (Gamma,dv1,dl1,dv2,dl2)=tempdeg.pop(0)
@@ -473,7 +472,7 @@ def common_degenerations(G1,G2,modiso=False,rename=False):
           for (dicv,dicltild) in AutGammatild:
             try:
               tempdeg.remove((Gamma,{v: dv1[dicv[v]] for v in dicv},{l: dicltild[dl1[l]] for l in dl1},{v: dv2[dicv[v]] for v in dicv},{l: dicltild[dl2[l]] for l in dl2}))
-            except:
+            except ValueError:
               pass
       else:
         commdeg+=tempdeg
@@ -2850,7 +2849,7 @@ def generating_indices(g,n,r,FZ=True):
 
     reordnongens=reordrelconv.pivots()
     nongens=[reordrelconv.ncols()-i-1  for i in reordnongens]
-    gens = [i for i in range(reordrelconv.ncols()) if not i in nongens]
+    gens = [i for i in range(reordrelconv.ncols()) if i not in nongens]
 
     # compute result of genstobasis here, for efficiency reasons
     gtob={gens[j]: vector(QQ,len(gens),{j:1}) for j in range(len(gens))}
