@@ -13,8 +13,7 @@
         "sympy": [],
         "matplotlib-base": [],
         "ipywidgets": [],
-        "maxima": [],
-        "givaro": ["4.1.1=h192cbe9_1"]
+        "maxima": []
     },
     "results_dir": ".asv/results",
     "html_dir": ".asv/html"
