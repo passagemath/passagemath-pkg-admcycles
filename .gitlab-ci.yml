@@ -18,6 +18,8 @@ before_script:
   # NOTE: as long as https://trac.sagemath.org/ticket/31364 is not merged
   # numpy>=1.20.0 triggers warnings
   - conda create -n sagemath numpy'<1.20.0' sagelib=$SAGEMATH_VERSION python=$PYTHON_VERSION gap-defaults sympy matplotlib-base ipywidgets maxima
+  # Downgrade givaro to work around https://github.com/conda-forge/givaro-feedstock/issues/13
+  - conda install -n sagemath givaro=4.1.1=h192cbe9_1
   - source activate sagemath
   # Work around https://github.com/conda-forge/sagelib-feedstock/issues/99
   - ln -s `which python` $CONDA_PREFIX/bin/sage-system-python || true
