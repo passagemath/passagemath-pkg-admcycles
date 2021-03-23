@@ -571,7 +571,7 @@ class StableGraph(SageObject):
             False
         """
         if type(self) != type(other):
-            raise TypeError
+            raise TypeError  
 
         sG, svdat, slegs, spart = self._graph()
         oG, ovdat, olegs, opart = other._graph()
@@ -879,6 +879,15 @@ class StableGraph(SageObject):
             Traceback (most recent call last):
             ...
             NotImplementedError: automorphism_number not valid for repeated marking
+        
+        TESTS::
+        
+            sage: from sage.combinat.permutation import Permutations
+            sage: glist=[1,1,2,2]
+            sage: for p in Permutations([0,1,2,3]):
+            ....:     gr = StableGraph([0]+[glist[i] for i in p],[[1,2,3,4],[5],[6],[7],[8]],[(1,5),(2,6),(3,7),(4,8)])
+            ....:     assert gr.automorphism_number() == 4, (gr, gr.automorphism_number())
+            ....:     
         """
         G, _, _, _ = self._graph()
         aut = self.vertex_automorphism_group().cardinality()
