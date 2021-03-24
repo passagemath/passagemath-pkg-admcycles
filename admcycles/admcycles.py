@@ -5127,7 +5127,7 @@ def hodge_chern_char(g, n, d):
   autos = [bd.automorphism_number() for bd in bdries]
   result  = tautgens(g,n,0)[0] #=1
 
-  if d==0 :
+  if d == 0:
     return deepcopy(tautgens(g,n,0)[0])
   elif (d%2  == 0) or (d<0):
     return tautclass([])

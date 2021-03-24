@@ -86,7 +86,7 @@ class EmbeddedLevelGraph(SageObject):
         """
         A more user-friendly display of __str__ :-)
 
-        EXAMPLES ::
+        EXAMPLES::
 
         """
         def _list_print(L):
@@ -358,7 +358,7 @@ class EmbeddedLevelGraph(SageObject):
                 * leg_orbits, a nested list giving the orbits of the points on the level
                     under the automorphism group of self.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             For the banana graph, the automorphisms fix the marked points but permute
             the edges. (ALL CONCRETE EXAMPLES REMOVED DUE TO INCONSISTENT BIC NUMBERING BETWEEN SAGE VERSIONS!!!)
@@ -413,7 +413,7 @@ class EmbeddedLevelGraph(SageObject):
             bool: True if they are in the same orbit of self.level(levelofleg),
                     False, otherwise.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             Note the asymmetric banana graph.
 
@@ -457,7 +457,7 @@ class EmbeddedLevelGraph(SageObject):
         Returns:
             set: set of edges in aut-orbit of edge.
 
-        EXAMPLES ::
+        EXAMPLES::
 
         """
         if edge not in self.LG.edges:
@@ -482,7 +482,7 @@ class EmbeddedLevelGraph(SageObject):
         Returns:
             int: length of the aut-orbit of edge.
 
-        EXAMPLES ::
+        EXAMPLES::
 
 
             Prongs influence the orbit length.
@@ -535,7 +535,7 @@ class EmbeddedLevelGraph(SageObject):
         Returns:
             EmbeddedLevelGraph: Result of squishing.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((4,))])
@@ -585,7 +585,7 @@ class EmbeddedLevelGraph(SageObject):
         Note that clutch_dict, emb_top and emb_bot are dictionaries between
         points of strata, i.e. after applying dmp to the points!
 
-        EXAMPLES ::
+        EXAMPLES::
 
         """
         if not self.is_bic():
@@ -677,7 +677,7 @@ class EmbeddedLevelGraph(SageObject):
                 dict: map of vertices
                 dict: map of legs
 
-        EXAMPLES ::
+        EXAMPLES::
 
         """
         if not self._automorphisms:
@@ -943,4 +943,3 @@ class EmbeddedLevelGraph(SageObject):
                 for l_map in l_maps:
                     isom_legs.update(l_map)
                 yield return_isom_vert.copy(), isom_legs.copy()
-

@@ -156,7 +156,7 @@ def bic_alt_noiso(sig):
     Returns:
         list: list of 2-level non-horizontal LevelGraphs.
 
-    EXAMPLES ::
+    EXAMPLES::
 
         sage: from admcycles.diffstrata import *
         sage: assert comp_list(bic_alt(Signature((1,1))),\
@@ -673,7 +673,7 @@ def test_bic_algs(sig_list=None):
     """
     Compare output of bics and bic_alt.
 
-    EXAMPLES ::
+    EXAMPLES::
 
         sage: from admcycles.diffstrata import *
         sage: test_bic_algs()  # long time (45 seconds)  # skip, not really needed + long # doctest: +SKIP

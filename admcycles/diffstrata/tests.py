@@ -23,7 +23,7 @@ def test_calL(sig):
     """
     Compare calL and the 'error term' of cnb.
 
-    EXAMPLES ::
+    EXAMPLES::
 
         sage: from admcycles.diffstrata.tests import test_calL
         sage: test_calL((1,1,1,1,-6))
@@ -38,7 +38,7 @@ def test_calL(sig):
 
 def meromorphic_tests():
     """
-    EXAMPLES ::
+    EXAMPLES::
 
         sage: from admcycles.diffstrata import *
         sage: X=GeneralisedStratum([Signature((1,1,1,1,-6))])
@@ -68,7 +68,7 @@ def meromorphic_tests():
 
 def gengenustwotests():
     """
-    EXAMPLES ::
+    EXAMPLES::
 
         sage: from admcycles.diffstrata import *
         sage: X=GeneralisedStratum([Signature((2,))])
@@ -110,7 +110,7 @@ def genusthreetests():
     """
     Testing Normal bundles in min stratum (4):
 
-    EXAMPLES ::
+    EXAMPLES::
 
         sage: from admcycles.diffstrata import *
         sage: X=GeneralisedStratum([Signature((4,))])
@@ -133,7 +133,7 @@ def genusfourtests():
     """
     Tests in H(6): (think of smart NB test...)
 
-    EXAMPLES ::
+    EXAMPLES::
 
         sage: from admcycles.diffstrata import *
 
@@ -247,7 +247,7 @@ class BananaSuite:
 
     def banana_tests(self):
         """
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata.tests import BananaSuite
             sage: B=BananaSuite(2)
@@ -286,7 +286,7 @@ def rGRCtests():
     """
     Test the surjectivity of the _to_bic maps.
 
-    EXAMPLES ::
+    EXAMPLES::
 
         sage: from admcycles.diffstrata import *
         sage: X=GeneralisedStratum([Signature((2,2,-2))])
@@ -305,7 +305,7 @@ def middle_level_degeneration(sig):
     Args:
         sig (tuple): Signature tuple.
 
-    EXAMPLES ::
+    EXAMPLES::
 
         sage: from admcycles.diffstrata.tests import middle_level_degeneration
         sage: middle_level_degeneration((1,1))
@@ -335,7 +335,7 @@ def leg_test(sig, quiet=False):
         sig (tuple): Signature of a stratum.
         quiet (bool, optional): No output. Defaults to False.
 
-    EXAMPLES ::
+    EXAMPLES::
 
         sage: from admcycles.diffstrata.tests import leg_test
         sage: leg_test((6,1,-7),quiet=True)
@@ -380,7 +380,7 @@ def stratumclasstests():
     """
     Tests of stratum class calculations.
 
-    EXAMPLES ::
+    EXAMPLES::
 
         sage: from admcycles.diffstrata import *
 
@@ -436,7 +436,7 @@ def c2_banana_tests(k):
         RationalNumber: difference of evaluate of c2 and c2
             formula in terms of c1 and ch2 (should be 0!!!)
 
-    EXAMPLES ::
+    EXAMPLES::
 
         sage: from admcycles.diffstrata.tests import c2_banana_tests
         sage: for k in range(1,10): assert c2_banana_tests(k) == 0
@@ -451,7 +451,7 @@ def c2_test(sig):
     """
     Compare c2_E to (ch_1^2 - 2ch_2)/2.
 
-    EXAMPLES ::
+    EXAMPLES::
 
         sage: from admcycles.diffstrata.tests import c2_test
         sage: assert c2_test((1,1,1,1,-6)) == 2
@@ -468,7 +468,7 @@ def c1_test(k):
     """
     Check the Euler characteristic of (k,-k) (modular curves).
 
-    EXAMPLES ::
+    EXAMPLES::
 
         sage: from admcycles.diffstrata.tests import c1_test
         sage: for k in range(2,20): assert c1_test(k)
@@ -490,7 +490,7 @@ def ch1_pow_test(sig_tuple, deg=3):
         sig_tuple (tuple): signature tuple
         deg (int, optional): degree. Defaults to 3.
 
-    EXAMPLES ::
+    EXAMPLES::
 
         sage: from admcycles.diffstrata.tests import ch1_pow_test
         sage: ch1_pow_test((1,1), 2)
@@ -538,7 +538,7 @@ def chern_poly_test(sig):
     Returns:
         bool: True
 
-    EXAMPLES ::
+    EXAMPLES::
 
         sage: from admcycles.diffstrata.tests import chern_poly_test
         sage: chern_poly_test((2,))  # doctest:+ELLIPSIS
@@ -575,7 +575,7 @@ def chern_poly_test(sig):
         for pr in product(range(len(X.bics) + len(sig)), repeat=codim):
             expr = diff[codim]
             for b in pr:
-                if b  < len(X.bics):
+                if b < len(X.bics):
                     print('BIC %r' % b, end=' ')
                     expr *= X.taut_from_graph((b,))
                 else:
@@ -608,7 +608,7 @@ def chern_poly_tests(sig_list):
     Args:
         sig_list (iterable): list of signature tuples.
 
-    EXAMPLES ::
+    EXAMPLES::
 
         sage: from admcycles.diffstrata.tests import chern_poly_tests
         sage: chern_poly_tests([(0,),(2,-2)])
@@ -666,7 +666,7 @@ class C3_coefficient_hunter:
         for pr in product(range(len(X.bics) + len(sig)), repeat=codim):
             diff = expr
             for b in pr:
-                if b  < len(X.bics):
+                if b < len(X.bics):
                     print('BIC %r' % b, end=' ')
                     diff *= X.taut_from_graph((b,))
                 else:

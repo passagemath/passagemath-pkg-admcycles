@@ -106,7 +106,7 @@ def clutch(
     Returns:
         tuple: EmbeddedLevelGraph: as above
 
-    EXAMPLES ::
+    EXAMPLES::
 
         sage: from admcycles.diffstrata import *
         sage: X=GeneralisedStratum([Signature((1,1))])
@@ -524,7 +524,7 @@ class GenDegenerationGraph(SageObject):
         Returns:
             dict: dictionary: indices of bics of the middle level -> indices of X.bics
 
-        EXAMPLES ::
+        EXAMPLES::
 
         """
         if enh_profile not in self._middle_to_bic:
@@ -601,7 +601,7 @@ class GenDegenerationGraph(SageObject):
 
     def bot_to_bic_inv(self, i):
         """
-        Inverse of bot_to_bic.
+        Inverse of :meth:`bot_to_bic`.
 
         More Precisely: A dictionary assigning indices of X.bics a list of indices of
         X.bot.bics. Note that this can be more than one (if the intersection is not
@@ -641,7 +641,7 @@ class GenDegenerationGraph(SageObject):
         Returns:
             dict: index of X.bics -> list of indices of {middle level of enh_profile}.bics.
 
-        EXAMPLES ::
+        EXAMPLES::
 
         """
         if enh_profile not in self._middle_to_bic_inv:
