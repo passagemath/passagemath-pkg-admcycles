@@ -113,7 +113,7 @@ class AdditiveGenerator (SageObject):
         Returns:
             AdditiveGenerator: Product of psi classes on same graph.
 
-        EXAMPLES ::
+        EXAMPLES::
 
 
             Also works without legs.
@@ -321,7 +321,7 @@ class AdditiveGenerator (SageObject):
         Returns:
             bool: True if there exists a leg map, False otherwise.
 
-        EXAMPLES ::
+        EXAMPLES::
 
         """
         return self._X.is_degeneration(self._enh_profile, ambient_enh_profile)
@@ -547,7 +547,7 @@ class AdditiveGenerator (SageObject):
             prodtautclass: the prodtautclass of self, multiplied with the Strataclasses of
                 the levels and all residue conditions removed.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,))
@@ -575,9 +575,9 @@ class AdditiveGenerator (SageObject):
             sage: X=GeneralisedStratum([Signature((4,-2,-2))], res_cond=[[(0,1)], [(0,2)]])
             sage: (X.additive_generator(((),0)).to_prodtautclass().pushforward() - Strataclass(1, 1, [4,-2,-2], res_cond=[2])).is_zero()
             True
-        
-        TESTS ::
-        
+
+        TESTS::
+
             sage: from admcycles import diffstrata, psiclass
             sage: X = diffstrata.generalisedstratum.GeneralisedStratum(sig_list = [diffstrata.sig.Signature(tuple([8,-3,-2,-3]))], res_cond = [[(0,1)],[(0,2)]])
             sage: X.psi(1).evaluate()
@@ -585,7 +585,6 @@ class AdditiveGenerator (SageObject):
             sage: v = X.ONE.to_prodtautclass().pushforward()
             sage: (v*psiclass(1,1,4)).evaluate()
             9
-        
         """
         LG = self._G.LG
         stgraph = LG.stgraph
@@ -629,4 +628,3 @@ class AdditiveGenerator (SageObject):
             prod = prod.factor_pullback(
                 vertices[l], ptc)  # returns product (!)
         return prod
-
