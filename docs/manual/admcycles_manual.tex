@@ -588,15 +588,24 @@ Polynomial : 1*psi_2^1
 Graph :      [1, 0] [[1, 4], [2, 3, 5]] [(4, 5)]
 Polynomial : (-1)*
 \end{lstlisting}
-Using the method \texttt{evaluate} of \texttt{tautclass}, we also compute the intersection number
-\[\langle \tau_0 \tau_1 \tau_2 \rangle_{1,3} = \int_{\M_{1,3}} \psi_1^0 \psi_2 \psi_3^2 = 1/12.\]
-We check that it agrees with the prediction $\langle \tau_0 \tau_1 \tau_2 \rangle_{1,3} = \langle \tau_0 \tau_2 \rangle_{1,2} +\langle \tau_1 ^2 \rangle_{1,2}$ by the string equation.
+Using the method \texttt{evaluate} of \texttt{tautclass}, we also compute intersection numbers of $\psi$-classes on $\M_{g,n}$, the so-called \emph{correlators} or \emph{descendent integrals}. Here, given numbers $k_1, \ldots, k_n$ summing to $3g-3+n$ one can define these correlators $\langle \tau_{k_1} \cdots \tau_{k_n}\rangle_{g,n}$ as
+\begin{equation} \label{eqn:correlator}
+\langle \tau_{k_1} \cdots \tau_{k_n}\rangle_{g,n} = \int_{\M_{g,n}} \psi_1^{k_1} \cdots \psi_n^{k_n}\,.
+\end{equation}
+Below we compute the intersection number
+\[\langle \tau_0 \tau_1 \tau_2 \rangle_{1,3} = \int_{\M_{1,3}} \psi_1^0 \psi_2 \psi_3^2 = 1/12\]
+and check that it agrees with the prediction $\langle \tau_0 \tau_1 \tau_2 \rangle_{1,3} = \langle \tau_0 \tau_2 \rangle_{1,2} +\langle \tau_1 ^2 \rangle_{1,2}$ by the string equation.
 \begin{lstlisting}
 sage: s3 = psiclass(2,1,3) * psiclass(3,1,3)^2
 sage: s3.evaluate()
 1/12
 sage: s4 = psiclass(2,1,2)^2 + psiclass(1,1,2) * psiclass(2,1,2)
 sage: s4.evaluate()
+1/12
+\end{lstlisting}
+As an alternative to multiplying $\psi$-classes and evaluating by hand, we can also use the function \texttt{psi\_correlator}, which takes as input the numbers $k_1, \ldots, k_n$ and outputs the correlator \eqref{eqn:correlator}.
+\begin{lstlisting}
+sage: psi_correlator(0,1,2)
 1/12
 \end{lstlisting}
 Note that in the current version of \texttt{admcycles}, the list of tautological generators $[\Gamma_i,\alpha_i]$ in a tautological class is \emph{not} automatically simplified by combining equivalent terms (since in general this requires testing graph isomorphisms between the $\Gamma_i$). When performing arithmetic operations with complicated tautological classes, this simplification can be manually triggered using the function \texttt{simplify}, as demonstrated in the following toy example:
