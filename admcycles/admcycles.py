@@ -5,6 +5,7 @@ from six.moves import range
 from copy import deepcopy
 import itertools
 import pickle
+from collections import Iterable
 
 from sage.arith.all import factorial, bernoulli, gcd, lcm
 from sage.combinat.all import Subsets
@@ -5105,7 +5106,69 @@ def irrbdiv(g=None, n=None):
     n=globals()['n']
   return tautclass([decstratum(stgraph([g-1], [list(range(1, n+3))], [(n+1, n+2)]))])
 
-
+def psi_correlator(*args):
+  r"""
+  Return the integral of psi classes.
+  
+  Given either a sequence k1, ..., kn of non-negative integer arguments or
+  a single list containing such numbers, this function computes the integral
+  
+  \int_{Mbar_g,n} psi_1^k1 ... psi_n^kn .
+  
+  EXAMPLES:
+  
+  Examples in genus 0::
+  
+    sage: from admcycles import psi_correlator
+    sage: psi_correlator(0,0,0)
+    1
+    sage: psi_correlator(1,0,0,0)
+    1
+    sage: psi_correlator(0,2,0,0,0)
+    1
+    sage: psi_correlator(1,1,0,0,0)
+    2
+    
+  Examples in genus 1, with argument a list of integers::
+  
+    sage: psi_correlator([1])
+    1/24
+    sage: psi_correlator([2, 0])
+    1/24
+    sage: psi_correlator([1, 1])
+    1/24
+    sage: psi_correlator([3, 0, 0])
+    1/24
+    sage: psi_correlator([2, 1, 0])
+    1/12
+    sage: psi_correlator([1, 1, 1])
+    1/12
+    
+  genus 2::
+  
+    sage: psi_correlator(7)
+    1/82944
+    sage: psi_correlator(7, 1)
+    5/82944
+    sage: psi_correlator(6, 2)
+    77/414720
+    sage: psi_correlator(5, 3)
+    503/1451520
+    sage: psi_correlator(4, 4)
+    607/1451520
+  """
+  if len(args)==1 and isinstance(args[0], Iterable):
+    # user handed over list/tuple of numbers
+    args = args[0]
+  if not all(x in ZZ and x >= 0 for x in args):
+    raise ValueError('arguments of psi_correlators must be nonnegative integers')
+  n = len(args)
+  s = sum(args)
+  if (s - n) % 3:
+    raise ValueError("the composition should sum up to 3*g - 3 + n")
+  g = (s - n) // 3 + 1
+  return prod(psiclass(i+1,g,n)**ki for i,ki in enumerate(args)).evaluate()
+  
 
 
 
@@ -5127,7 +5190,7 @@ def hodge_chern_char(g, n, d):
   autos = [bd.automorphism_number() for bd in bdries]
   result  = tautgens(g,n,0)[0] #=1
 
-  if d==0 :
+  if d == 0:
     return deepcopy(tautgens(g,n,0)[0])
   elif (d%2  == 0) or (d<0):
     return tautclass([])
