@@ -6,6 +6,8 @@ import numbers
 from sage.misc.cachefunc import cached_method
 from sage.misc.misc_c import prod
 
+from sage.categories.functor import Functor
+from sage.categories.pushout import ConstructionFunctor
 from sage.categories.algebras import Algebras
 from sage.categories.rings import Rings
 
@@ -26,6 +28,7 @@ from .DR import MODULI_SMALL, MODULI_SM, MODULI_RT, MODULI_CT, MODULI_ST, MODULI
 from .admcycles import decstratum
 from .stable_graph import StableGraph
 
+_CommutativeRings = Rings().Commutative()
 _Rings = Rings()
 
 _moduli_to_str = {
@@ -310,6 +313,15 @@ class TautologicalClass(Element):
             return self
         else:
             return P.element_class(P, [other * term for term in self._terms])
+
+    def _lmul_(self, right):
+        r"""
+        Multiplication by the scalar ``right``.
+        """
+        P = self.parent()
+        if self.is_empty() or right.is_zero():
+            return P.zero()
+        return P.element_class(P, [right*t for t in self._terms])
 
     def _mul_(self, other):
         r"""
@@ -763,8 +775,8 @@ class TautologicalRing(UniqueRepresentation, Parent):
             if not isinstance(n, numbers.Integral) or n < 0:
                 raise ValueError('n must be a non-negative integer')
             n = ZZ(n)
-        if base_ring not in _Rings:
-            raise ValueError('base_ring (={}) must be a ring'.format(base_ring))
+        if base_ring not in _CommutativeRings:
+            raise ValueError('base_ring (={}) must be a commutative ring'.format(base_ring))
 
         if (g,n) in [(0,0), (0,1), (0,2), (1,0)]:
             raise ValueError('unstable pair (g,n) = ({}, {})'.format(g, n))
@@ -776,6 +788,24 @@ class TautologicalRing(UniqueRepresentation, Parent):
         self._g = g
         self._n = n
         self._moduli = moduli
+
+    def _coerce_map_from_(self, other):
+        r"""
+        TESTS::
+
+            sage: from admcycles import TautologicalRing
+            sage: TautologicalRing(1, 1, base_ring=QQ['x','y']).has_coerce_map_from(TautologicalRing(1, 1, base_ring=QQ))
+            True
+        """
+        if isinstance(other, TautologicalRing) and \
+           self._g == other._g and \
+           self._n == other._n and \
+           self._moduli == other._moduli and \
+           self.base_ring().has_coerce_map_from(other.base_ring()):
+               return True
+
+    def construction(self):
+        return TautologicalRingFunctor(self._g, self._n, self._moduli), self.base_ring()
 
     def _repr_(self):
         return 'TautologicalRing(g={}, n={}, moduli={}) over {}'.format(self._g, self._n, _moduli_to_str[self._moduli], self.base_ring())
@@ -1361,3 +1391,42 @@ class TautologicalRing(UniqueRepresentation, Parent):
         """
         from .DR import num_strata
         return num_strata(self._g, r, tuple(range(1, self._n+1)), self._moduli)
+
+class TautologicalRingFunctor(ConstructionFunctor):
+    r"""
+    Construction functor for tautological ring.
+
+    This class is the way to implement the "promotion of base ring" (see below in the examples).
+
+    EXAMPLES::
+
+        sage: from admcycles.tautological_ring import TautologicalRing, TautologicalRingFunctor
+        sage: F = TautologicalRingFunctor(1, 1, 'st')
+        sage: F(QQ)
+        TautologicalRing(g=1, n=1, moduli=st) over Rational Field
+
+        sage: x = polygen(QQ, 'x')
+        sage: (x**2 + 2) * TautologicalRing(1, 1).generating_set(1)[0]
+        Graph :      [1] [[1]] []
+        Polynomial : (x^2 + 2)*(kappa_1^1 )_0
+    """
+    rank = 10
+    def __init__(self, g, n, moduli):
+        Functor.__init__(self, _CommutativeRings, _Rings)
+        self.g = g
+        self.n = n
+        self.moduli = moduli
+
+    def _apply_functor(self, R):
+        return TautologicalRing(self.g, self.n, self.moduli, base_ring=R)
+
+    def __eq__(self, other):
+        return isinstance(other, TautologicalRingFunctor) and \
+               self.g == other.g and \
+               self.n == other.n and \
+               self.moduli == other.moduli
+
+    def __ne__(self, other):
+        return not (self == other)
+
+    __hash__ = ConstructionFunctor.__hash__
