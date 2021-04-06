@@ -156,7 +156,7 @@ def bic_alt_noiso(sig):
     Returns:
         list: list of 2-level non-horizontal LevelGraphs.
 
-    EXAMPLES ::
+    EXAMPLES::
 
         sage: from admcycles.diffstrata import *
         sage: assert comp_list(bic_alt(Signature((1,1))),\
@@ -289,12 +289,12 @@ def bic_alt_noiso(sig):
                                                        for s in spaces_bot):
                                                 continue
                                             # get the total orders of poles on the top components.
-                                            # Note that for k>1 there are poles comming from the edges.
+                                            # Note that for k>1 there are poles coming from the edges.
                                             if sig.k == 1:
                                                 # the total order of all poles on the top components
                                                 max_total_pole_order_top = sum(
                                                     orders[p] for p in top_poles)
-                                                # the maxmimal number of poles on the top components
+                                                # the maximal number of poles on the top components
                                                 max_poles_top = len(top_poles)
                                             elif sig.k == 2:
                                                 # we get poles of order -1 from edges at the top iff we can
@@ -673,7 +673,7 @@ def test_bic_algs(sig_list=None):
     """
     Compare output of bics and bic_alt.
 
-    EXAMPLES ::
+    EXAMPLES::
 
         sage: from admcycles.diffstrata import *
         sage: test_bic_algs()  # long time (45 seconds)  # skip, not really needed + long # doctest: +SKIP
@@ -702,7 +702,7 @@ def test_bic_algs(sig_list=None):
         Only use if you know what you're doing!
         (1, -1): ([], [])
     """
-    if sig_list == None:
+    if sig_list is None:
         sig_list = [(1, 1), (1, 1, 0, 0, -2), (2, 0, -2),
                     (1, 0, 0, 1), (1, -2, 2, 1), (2, 2)]
     for sig in sig_list:

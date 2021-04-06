@@ -186,7 +186,7 @@ class GeneralisedStratum(SageObject):
 
         This calculates everything, so could take long(!)
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((1,1))])
@@ -252,7 +252,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             AdditiveGenerator: the (cached) AdditiveGenerator
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,))
@@ -284,7 +284,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             bool: existence of simple pole with residue zero.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((1,-1))
@@ -343,7 +343,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             list: Nested list of tuples.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,))
@@ -360,7 +360,7 @@ class GeneralisedStratum(SageObject):
             # First, we build the "lookup-list", i.e. the list of all profiles:
             # the non-empty profiles can be found recursively:
             # given a profile, we create new profiles by adding top and bottom
-            # degenerations of the corresponding bic to the begining and end.
+            # degenerations of the corresponding bic to the beginning and end.
             self._lookup_list = [[tuple()]]  # only one with 0 levels
             n = len(self.bics)
             self._lookup_list += [[(i,) for i in range(n)]]  # bics
@@ -410,7 +410,7 @@ class GeneralisedStratum(SageObject):
 
         This list is built on first call.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((1,1))])
@@ -451,7 +451,7 @@ class GeneralisedStratum(SageObject):
 
         Note that the graph might be disconnected!
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((1,1))])
@@ -501,7 +501,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             SAGE matrix: residue matrix (with QQ coefficients)
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((2,-2,-2)),Signature((2,-2,-2))])
@@ -529,7 +529,7 @@ class GeneralisedStratum(SageObject):
 
         Empty strata return -1.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((4,))])
@@ -584,7 +584,7 @@ class GeneralisedStratum(SageObject):
             # We can't build the EmbeddedLevelGraph until we have the data for all
             # components (otherwise we mess up the legality check, etc.)
             # So for now, we just store the generating info for each connected
-            # component seperately.
+            # component separately.
             emb_bic_list_cur = []
             for g in admcycles.diffstrata.bic.bic_alt_noiso(sig.sig):
                 level_dict = {g.internal_level_number(0): 0,
@@ -672,7 +672,7 @@ class GeneralisedStratum(SageObject):
             list of dicts: List of the leg isomorphisms, None if not a degeneration,
                 only one dict if only_one=True.
 
-        EXAMPLES ::
+        EXAMPLES::
 
         """
         profile = enh_profile[0]
@@ -737,7 +737,7 @@ class GeneralisedStratum(SageObject):
             list: list of enhanced profiles, i.e. entries of type [tuple profile, index]
                     (that undegenerate to the two given graphs).
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((4,))])
@@ -850,7 +850,7 @@ class GeneralisedStratum(SageObject):
             raise RuntimeError("%r is not a degeneration of %r" %
                                (o_enh_profile, amb_enh_profile))
         # Degree check:
-        # * the degree of the product is the sum of the degreees
+        # * the degree of the product is the sum of the degrees
         # * the product is supported on a set of codim >= max(codim(s),codim(o))
         # => if the sum of the degrees is > (dim(self) - max(codim(s),codim(o)))
         #   the product will be 0 in any case
@@ -1101,7 +1101,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             list: list of enhanced profiles.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((1,1))
@@ -1121,7 +1121,7 @@ class GeneralisedStratum(SageObject):
                         if g.LG.is_long((leg_map[edge[0]], leg_map[edge[1]])):
                             ep_list.append(ep)
                             # Not sure, if we want to record several
-                            # occurences...
+                            # occurrences...
                             break
                     except KeyError:
                         raise RuntimeError(
@@ -1146,7 +1146,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             list: list of edges, i.e. tuples (start_point,end_point)
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,))
@@ -1193,7 +1193,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             list: list of enhanced profiles.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((4,))])
@@ -1247,7 +1247,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             list: list of enhanced profiles
 
-        EXAMPLES ::
+        EXAMPLES::
 
         """
         if amb_enh_profile is None:
@@ -1278,7 +1278,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             tuple: enhanced profile
 
-        EXAMPLES ::
+        EXAMPLES::
 
         """
         s_profile = s_enh_profile[0]
@@ -1315,7 +1315,7 @@ class GeneralisedStratum(SageObject):
             bool: True if the graph associated to s_enh_profile is a degeneration
                 of the graph associated to o_enh_profile, False otherwise.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((4,))])
@@ -1366,7 +1366,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             tuple: enhanced profile.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,))
@@ -1407,7 +1407,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             bool: True if (i,j) is a 3-level graph, False otherwise.
 
-        EXAMPLES ::
+        EXAMPLES::
 
         """
         if j in self.DG.bot_to_bic(i).values():
@@ -1434,7 +1434,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             tuple: sorted profile or None if no such sorted profile exists.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((4,))])
@@ -1479,7 +1479,7 @@ class GeneralisedStratum(SageObject):
     ##      enhanced dominos)
     ## This can consistently produce a graph.
     ##
-    ## For now, we use the workaround to forcably only work with sorted profiles
+    ## For now, we use the workaround to forcibly only work with sorted profiles
     ## where the indexing is at least consistent.
     ###
 
@@ -1497,7 +1497,7 @@ class GeneralisedStratum(SageObject):
             EmbeddedLevelGraph: graph associated to the enhanced (sorted) profile
                 (None if empty).
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,))
@@ -1540,7 +1540,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             list: The list of EmbeddedLevelGraphs corresponding to the profile.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((4,))])
@@ -1685,7 +1685,7 @@ class GeneralisedStratum(SageObject):
                 * e is a tuple of edges of enh_profile that connect legs above level
                     l with those below (i.e. those edges needed for clutching!)
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,))
@@ -1727,7 +1727,7 @@ class GeneralisedStratum(SageObject):
         # * The choice of vertices in the subgraph.
         # * The choice of level to embed into (top/bottom of B).
         # * The new level dictionary (as extracting does not change the levels,
-        #   this just consists of the releveant part of G.dlevels)
+        #   this just consists of the relevant part of G.dlevels)
         # Note that in the 'below' case we consider levels <= l, while in 'above'
         # we consider > l (we want to cut level passage l!)
         if direction == 'below':
@@ -1829,7 +1829,7 @@ class GeneralisedStratum(SageObject):
         Note that clutch_dict, emb_top and emb_bot are dictionaries between
         points of strata, i.e. after applying dmp to the points!
 
-        EXAMPLES ::
+        EXAMPLES::
 
             In particular, we can use this to "glue" the BICs of 10^top into (10,9,6) and
             obtain all components of the profile.
@@ -1898,7 +1898,7 @@ class GeneralisedStratum(SageObject):
                 clutch_dict_lower:  dict: points of middle stratum -> points of bottom stratum,
                 clutch_dict_long:   dict: points of top stratum -> points of bottom stratum.
 
-        EXAMPLES ::
+        EXAMPLES::
 
 
         Long edges work.
@@ -2015,7 +2015,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             tuple: enhanced profile of the 3-level graph.
 
-        EXAMPLES ::
+        EXAMPLES::
 
         """
         profile, _ = enh_profile
@@ -2077,7 +2077,7 @@ class GeneralisedStratum(SageObject):
                 clutch_dict_lower:  dict: points of middle stratum -> points of bottom stratum,
                 clutch_dict_long:   dict: points of top stratum -> points of bottom stratum.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((4,))])
@@ -2226,7 +2226,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             tuple: tuple of enhanced profiles
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((4,))
@@ -2262,9 +2262,9 @@ class GeneralisedStratum(SageObject):
         the dimensions of the levels add up to the dimension of the level graph
         (dim of stratum - codim).
 
-        If codim is ommitted, check the entire stratum.
+        If codim is omitted, check the entire stratum.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((1,1))])
@@ -2367,7 +2367,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: Tautological class consisting just of this one graph.
 
-        EXAMPLES ::
+        EXAMPLES::
 
         """
         return self.additive_generator((tuple(profile), index)).as_taut()
@@ -2443,7 +2443,8 @@ class GeneralisedStratum(SageObject):
                     print("Calculating power %r..." % i)
                 return 1
             return self.ELGsum(
-                [_status(i) * QQ(1)/QQ(factorial(i)) * self.pow(T, i, amb) for i in range(N+1)])
+                [status(i) * QQ((1, factorial(i))) * self.pow(T, i, amb)
+                 for i in range(N + 1)])
         # Calculate instead product of exp(AG):
         e = self.taut_from_graph(*amb)
         if not quiet:
@@ -2493,7 +2494,7 @@ class GeneralisedStratum(SageObject):
             ELGTautClass: psi class on smooth stratum + BIC contributions (all
                     with multiplicities...)
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,))
@@ -2544,7 +2545,7 @@ class GeneralisedStratum(SageObject):
             (ELGTautClass, tuple): if with_leg=True, where tuple is the corresponding
                 leg on the level i.e. (component, signature index) used.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             In the stratum (2,-2) the pole is chosen by default (there is no 'error term'):
 
@@ -2584,7 +2585,7 @@ class GeneralisedStratum(SageObject):
             l = leg
             k = self._sig_list[l[0]].sig[l[1]]
             bot_bic_list = self.bics_with_leg_on_bottom(l)
-        # find internal leg number on smooth graph correspoding to l:
+        # find internal leg number on smooth graph corresponding to l:
         G = self.lookup_graph(tuple())
         internal_leg = G.dmp_inv[l]  # leg number on graph
         xi = (k+1) * self.psi(internal_leg)
@@ -2610,7 +2611,7 @@ class GeneralisedStratum(SageObject):
                 * bic_list (list of int) is a list of indices of self.bics where leg
                     is on bottom level.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,-2))
@@ -2664,7 +2665,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             list: list of indices self.bics
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((2,))])
@@ -2706,7 +2707,7 @@ class GeneralisedStratum(SageObject):
             ELGTautClass: tautological class consisting of psi classes on
                 enh_profile and graphs with oner more level.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             Compare multiplication with xi to xi_at_level (for top-degree):
 
@@ -2824,7 +2825,7 @@ class GeneralisedStratum(SageObject):
         # of the three above possibilities), is given by
         # splitting_info_at_level:
         d, leg_dict, L = self.splitting_info_at_level(enh_profile, l)
-        if not AG._X is L:
+        if AG._X is not L:
             print(
                 "Warning! Additive Generator should live on level %r of %r! I hope you know what you're doing...." %
                 (l, enh_profile))
@@ -2908,7 +2909,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: c_1(E) according to Thm 1.1.
 
-        EXAMPLES ::
+        EXAMPLES::
 
         """
         N = self.dim() + 1
@@ -3270,7 +3271,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             bool: Should always be True.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,))
@@ -3331,7 +3332,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             QQ: integral of the top xi power against level l of ep.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,))
@@ -3376,7 +3377,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             QQ: (Orbifold) Euler characteristic of self.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,))
@@ -3431,7 +3432,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             QQ: (Orbifold) Euler characteristic of self.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,))
@@ -3454,13 +3455,13 @@ class GeneralisedStratum(SageObject):
         * other: using top_chern_class
 
         Args:
-            quiet (bool, optional): no ouput. Defaults to True.
+            quiet (bool, optional): no output. Defaults to True.
             alg (str, optional): algorithm (see above). Defaults to 'direct'.
 
         Returns:
             QQ: (Orbifold) Euler characteristic of self.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,))
@@ -3656,7 +3657,9 @@ class GeneralisedStratum(SageObject):
 
     def top_chern_alt(self):
         """
-        The top Chern class of self, computed by calulating the Chern polynomial
+        The top Chern class of self.
+
+        This is computed by calculating the Chern polynomial
         from the Chern character as P_B*exp(L) and taking the top-degree part.
 
         Returns:
@@ -3717,7 +3720,7 @@ class GeneralisedStratum(SageObject):
 
     def ch_E(self, inside=True, prod=True, top=False, quiet=True):
         """
-        The Chern character (accoring to sec. 9 of the paper)
+        The Chern character (according to sec. 9 of the paper)
 
         Args:
             inside (bool, optional): work with ambient. Defaults to True.
@@ -3810,7 +3813,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: Tautological class of Prop. 9.3
 
-        EXAMPLES ::
+        EXAMPLES::
 
 
         """
@@ -3902,7 +3905,7 @@ class GeneralisedStratum(SageObject):
             ELGTautClass: ELGTautClass on Stratum with less residue conditions
                 (or self if there were none!)
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((1,1,-2,-2))], res_cond=[[(0,2)], [(0,3)]])
@@ -3973,7 +3976,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             boolean: True if splitting exists, False otherwise.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: GeneralisedStratum([Signature((0,)),Signature((0,))]).zeroStratumClass()
@@ -4165,7 +4168,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: kappa_1_AC - sum(psis)
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((1,1,1,-5))
@@ -4189,7 +4192,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: c_1(omega_log) + sum(l_Gamma * G_Gamma * bics) (-xi if hol)
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((1,1,1,-5))
@@ -4260,7 +4263,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             QQ: EKZ kappa factor of self.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: Stratum((1,1)).kappa_EKZ
@@ -4398,15 +4401,15 @@ class LevelStratum(GeneralisedStratum):
     """
     A stratum that appears as a level of a levelgraph.
 
-    This is a GeneralisedStratum together with a dictionary mapping the
-    leg numbers of the (big) graph to the legs of the Generalisedstratum.
+    This is a ``GeneralisedStratum`` together with a dictionary mapping the
+    leg numbers of the (big) graph to the legs of the ``Generalisedstratum``.
 
     Note that if this is initialised from an EmbeddedLevelGraph, we also
     have the attribute leg_orbits, a nested list giving the orbits of
     the points under the automorphism group of the graph.
 
     * leg_dict : a (bijective!) dictionary mapping the leg numbers of a graph
-        to the corresponing tuple (i,j), i.e. the point j on the component i.
+        to the corresponding tuple (i,j), i.e. the point j on the component i.
 
     * res_cond : a (nested) list of residue conditions given by the r-GRC when
         extracting a level.
@@ -4423,8 +4426,8 @@ class LevelStratum(GeneralisedStratum):
                     self._leg_dict[i+j+1] = (i, j)
         else:
             self._leg_dict = leg_dict
-        # build inverse dictonary
-        self._inv_leg_dict = dict([(v, k) for k, v in self._leg_dict.items()])
+        # build inverse dictionary
+        self._inv_leg_dict = {v: k for k, v in self._leg_dict.items()}
 
     def __repr__(self):
         return "LevelStratum(sig_list=%r,res_cond=%r,leg_dict=%r)" % (

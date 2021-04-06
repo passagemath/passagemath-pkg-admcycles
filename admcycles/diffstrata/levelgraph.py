@@ -76,7 +76,7 @@ class LevelGraph(KLevelGraph):
         of the list corresponds to the order at the leg with the marking i+1
         (because lists start at 0 and the legs are positive integers).
 
-    EXAMPLES ::
+    EXAMPLES::
 
         Creating a level graph with three components on different levels of genus 1,
         3 and 0. The bottom level has a horizontal node.
@@ -401,7 +401,7 @@ class LevelGraph(KLevelGraph):
         """
         Check if vertex is inconvenient and is not redeemed, i.e.
         * v is inconvenient
-        * there are no two seperate edges to the same connected component above (i.e. loop above)
+        * there are no two separate edges to the same connected component above (i.e. loop above)
         * if meromorphic: v is not connected to higher level marked poles
 
         We can also pass a tuple (hashing!) of poles that are to be excluded because of
@@ -537,7 +537,7 @@ class LevelGraph(KLevelGraph):
         """
         Squish the horizontal edge e and return the new graph.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: G = LevelGraph.fromPOlist([1,1], [[1,2],[3,4]], [(2,3)], [1,-1,-1,1],[0,0])
@@ -561,7 +561,7 @@ class LevelGraph(KLevelGraph):
         At the moment, we remember all the edges (ee) that connect level l to
         level l-1. We then create a new LevelGraph with the same data as self,
         the only difference being that all vertices of level l-1 have now been
-        assigned level l. We then remmove all (now horizontal!) edges in ee.
+        assigned level l. We then remove all (now horizontal!) edges in ee.
 
         In particular, all points and edges retain their numbering (only the level might have changed).
 
@@ -587,7 +587,7 @@ class LevelGraph(KLevelGraph):
         Returns:
             LevelGraph: new levelgraph with one level less.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: G = LevelGraph.fromPOlist([1,2], [[1],[2,3,4]], [(1,2)], [0,-2,1,3],[0,-1])

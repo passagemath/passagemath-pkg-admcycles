@@ -5,6 +5,7 @@ from six.moves import range
 from copy import deepcopy
 import itertools
 import pickle
+from collections import Iterable
 
 from sage.arith.all import factorial, bernoulli, gcd, lcm
 from sage.combinat.all import Subsets
@@ -466,8 +467,7 @@ def common_degenerations(G1,G2,modiso=False,rename=False):
               else:
                 tempdeg.append((Gamma,dv1,dl1,dv2,dl2))
 
-
-      if modiso is True:
+      if modiso:
         # eliminate superfluous isomorphic elements from tempdeg
         while tempdeg:
           (Gamma,dv1,dl1,dv2,dl2)=tempdeg.pop(0)
@@ -475,7 +475,7 @@ def common_degenerations(G1,G2,modiso=False,rename=False):
           for (dicv,dicltild) in AutGammatild:
             try:
               tempdeg.remove((Gamma,{v: dv1[dicv[v]] for v in dicv},{l: dicltild[dl1[l]] for l in dl1},{v: dv2[dicv[v]] for v in dicv},{l: dicltild[dl2[l]] for l in dl2}))
-            except:
+            except ValueError:
               pass
       else:
         commdeg+=tempdeg
@@ -2587,7 +2587,7 @@ def generating_indices(g,n,r,FZ=True):
 
     reordnongens=reordrelconv.pivots()
     nongens=[reordrelconv.ncols()-i-1  for i in reordnongens]
-    gens = [i for i in range(reordrelconv.ncols()) if not i in nongens]
+    gens = [i for i in range(reordrelconv.ncols()) if i not in nongens]
 
     # compute result of genstobasis here, for efficiency reasons
     gtob={gens[j]: vector(QQ,len(gens),{j:1}) for j in range(len(gens))}
@@ -4819,6 +4819,72 @@ def irrbdiv(g=None, n=None):
     n=globals()['n']
   from .tautological_ring import TautologicalRing
   return TautologicalRing(g,n).irreducible_boundary_divisor()
+
+def psi_correlator(*args):
+  r"""
+  Return the integral of psi classes.
+  
+  Given either a sequence k1, ..., kn of non-negative integer arguments or
+  a single list containing such numbers, this function computes the integral
+  
+  \int_{Mbar_g,n} psi_1^k1 ... psi_n^kn .
+  
+  EXAMPLES:
+  
+  Examples in genus 0::
+  
+    sage: from admcycles import psi_correlator
+    sage: psi_correlator(0,0,0)
+    1
+    sage: psi_correlator(1,0,0,0)
+    1
+    sage: psi_correlator(0,2,0,0,0)
+    1
+    sage: psi_correlator(1,1,0,0,0)
+    2
+    
+  Examples in genus 1, with argument a list of integers::
+  
+    sage: psi_correlator([1])
+    1/24
+    sage: psi_correlator([2, 0])
+    1/24
+    sage: psi_correlator([1, 1])
+    1/24
+    sage: psi_correlator([3, 0, 0])
+    1/24
+    sage: psi_correlator([2, 1, 0])
+    1/12
+    sage: psi_correlator([1, 1, 1])
+    1/12
+    
+  genus 2::
+  
+    sage: psi_correlator(7)
+    1/82944
+    sage: psi_correlator(7, 1)
+    5/82944
+    sage: psi_correlator(6, 2)
+    77/414720
+    sage: psi_correlator(5, 3)
+    503/1451520
+    sage: psi_correlator(4, 4)
+    607/1451520
+  """
+  if len(args)==1 and isinstance(args[0], Iterable):
+    # user handed over list/tuple of numbers
+    args = args[0]
+  if not all(x in ZZ and x >= 0 for x in args):
+    raise ValueError('arguments of psi_correlators must be nonnegative integers')
+  n = len(args)
+  s = sum(args)
+  if (s - n) % 3:
+    raise ValueError("the composition should sum up to 3*g - 3 + n")
+  g = (s - n) // 3 + 1
+  from .tautological_ring import TautologicalRing
+  R = TautologicalRing(g, n)
+  poly = {i+1: ki for i,ki in enumerate(args) if ki}
+  return R(R._trivial_graph(), psi=poly).evaluate()
 
 # tries to return the class lambda_d on \bar M_{g,n}. We hope that this is a variant of the DR-cycle
 # def lambdaish(d,g,n):

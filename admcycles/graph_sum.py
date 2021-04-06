@@ -196,7 +196,8 @@ def removedups(li, comp=None, inplace=True):
     else:
         l=deepcopy(li) # could be done more efficiently
     if comp is None:
-        comp = lambda a,b : a == b
+        def comp(a, b):
+            return a == b
     n = len(l)
     currn = len(l)
     for i in range(n,-1,-1):
@@ -428,8 +429,7 @@ def Chiodo_alt(g, Avector, k, r):
 
     return graph_sum(g,n,decgraphs=GWlist,globalfact=GF, vertterm=vterm,legterm=lterm,edgeterm=eterm)
 
+
 def Chiodo(g, r, k, A, x):
-    n=len(A)
-    return sum( (r**(2*g - 2*d - 1))*(x**d)*DR_cycle(g,A,d,k,chiodo_coeff=True,r_coeff=r) for d in range(3*g-3+n+1));
-        
-    
+    n = len(A)
+    return sum( (r**(2*g - 2*d - 1))*(x**d)*DR_cycle(g,A,d,k,chiodo_coeff=True,r_coeff=r) for d in range(3*g-3+n+1))

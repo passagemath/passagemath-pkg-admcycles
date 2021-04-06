@@ -104,7 +104,7 @@ class ELGTautClass (SageObject):
             return self * other.as_taut()
         try:
             # check if other is a tautological class
-            _other_psi_list = other._psi_list
+            other._psi_list
         except AttributeError:
             # attempt scalar multiplication:
             new_psis = [(coeff * other, psi) for coeff, psi in self._psi_list]
@@ -175,7 +175,7 @@ class ELGTautClass (SageObject):
         Returns:
             QQ: integral of self on X
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((0,0))])
@@ -255,7 +255,7 @@ class ELGTautClass (SageObject):
             boolean: True if self has at most one summand and that is of the form
                 AdditiveGenerator(((), 0), psis).
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,))
@@ -285,7 +285,7 @@ class ELGTautClass (SageObject):
             prodtautclass: admcycles prodtautclass corresponding to self pushed forward
                 to the stable graph with one vertex.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,))
@@ -341,4 +341,3 @@ class ELGTautClass (SageObject):
             pf = ptc.partial_pushforward(stgraph, vertex_map, leg_map)
             total += c * pf
         return total
-

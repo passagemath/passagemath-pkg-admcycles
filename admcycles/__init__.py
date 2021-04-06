@@ -9,6 +9,7 @@ from .tautological_ring import TautologicalRing
 
 from .admcycles import (reset_g_n, 
         psiclass, kappaclass, lambdaclass,
+        psi_correlator,
         sepbdiv, irrbdiv, fundclass,
         list_tautgens, tautgens, stgraph, generating_indices,
         list_strata,
