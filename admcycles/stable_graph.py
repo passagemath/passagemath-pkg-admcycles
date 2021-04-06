@@ -22,6 +22,8 @@ from sage.plot.bezier_path import bezier_path
 from sage.plot.line import line
 from sage.plot.circle import circle
 
+from .superseded import deprecated_function_alias
+
 class StableGraph(SageObject):
     r"""
     Stable graph.
@@ -1694,7 +1696,7 @@ class StableGraph(SageObject):
 
         EXAMPLES::
 
-            sage: from admcycles import StableGraph, psiclass, fundclass
+            sage: from admcycles import StableGraph, TautologicalRing
             sage: B=StableGraph([2,1],[[4,1,2],[3,5]],[(4,5)])
             sage: Bclass=B.boundary_pushforward() # class of undecorated boundary divisor
             sage: Bclass*Bclass
@@ -1703,32 +1705,37 @@ class StableGraph(SageObject):
             <BLANKLINE>
             Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
             Polynomial : (-1)*psi_4^1
-            sage: si1=B.boundary_pushforward([fundclass(2,3),-psiclass(2,1,2)]); si1
+            sage: R1 = TautologicalRing(2,3)
+            sage: R2 = TautologicalRing(1,2)
+            sage: si1=B.boundary_pushforward([R1.fundamental_class(),-R2.psi(2)]); si1
             Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
             Polynomial : (-1)*psi_5^1
-            sage: si2=B.boundary_pushforward([-psiclass(1,2,3),fundclass(1,2)]); si2
+            sage: si2=B.boundary_pushforward([-R1.psi(1), R2.fundamental_class()]); si2
             Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
             Polynomial : (-1)*psi_4^1
-            sage: (Bclass*Bclass-si1-si2).simplify()
-            <BLANKLINE>
-
+            sage: a = Bclass*Bclass-si1-si2
+            sage: a.simplify()
+            sage: a
+            0
         """
         from .admcycles import prodtautclass
         return prodtautclass(self.copy(mutable=False), protaut=classes).pushforward()
 
+    # TODO: adapt to TautologicalRing
     def boundary_pullback(self,other):
         r"""
         pulls back the tautclass/decstratum other to self and returns a prodtautclass with gamma=self
         """
-        from .admcycles import tautclass, decstratum
+        from .tautological_ring import TautologicalClass
+        from .admcycles import decstratum
 
-        if isinstance(other,tautclass):
+        if isinstance(other, TautologicalClass):
             from .admcycles import prodtautclass
             result = prodtautclass(self.copy(mutable=False), [])
-            for t in other.terms:
+            for t in other._terms:
                 result+=self.boundary_pullback(t)
             return result
-        if isinstance(other,decstratum):
+        elif isinstance(other,decstratum):
             # NOTE: this is using much more than just stable graphs
             # I would suggest to move it out of this class
             from .admcycles import (common_degenerations, prodtautclass,
@@ -1788,22 +1795,41 @@ class StableGraph(SageObject):
                     tempresu *= coeff
                     result += tempresu
             return result
-
-    # TODO: activate deprecation (it is now turn off to double check tests)
-    def to_tautclass(self):
-        r"""
-        Returns pure boundary stratum associated to self; note: does not divide by automorphisms!
-        """
-        #from warnings import warn
-        #warn('to_tautclass is deprecated; use to_tautological_class', DeprecationWarning)
-        from .admcycles import tautclass, decstratum
-        return tautclass([decstratum(self)])
+        else:
+            raise TypeError('invalid input other={}'.format(other))
 
     def to_tautological_class(self, R=None):
+        r"""
+        Return the pure boundary stratum associated to this stable graph.
+
+        Note: does not divide by automorphisms!
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+
+            sage: g = StableGraph([0,0], [[1,3,4], [2,5,6]], [(3,5),(4,6)])
+            sage: g.to_tautological_class()
+            Graph :      [0, 0] [[1, 3, 4], [2, 5, 6]] [(3, 5), (4, 6)]
+            Polynomial : 1*
+
+        TESTS::
+
+             sage: from admcycles import StableGraph
+
+            sage: g = StableGraph([0,0], [[1,3,4], [2,5,6]], [(3,5),(4,6)])
+            sage: g.to_tautclass()
+            doctest:...: DeprecationWarning: to_tautclass is deprecated. Please use to_tautological_class instead.
+            See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+            Graph :      [0, 0] [[1, 3, 4], [2, 5, 6]] [(3, 5), (4, 6)]
+            Polynomial : 1*
+       """
         if R is None:
             from .tautological_ring import TautologicalRing
             R = TautologicalRing(self.g(), self.n())
         return R(self)
+
+    to_tautclass = deprecated_function_alias(109, to_tautological_class)
 
     def _vertex_module(self):
         nv = len(self._genera)

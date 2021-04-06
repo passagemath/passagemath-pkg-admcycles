@@ -19,6 +19,7 @@ from sage.structure.element import Element, parent
 from sage.rings.integer_ring import ZZ
 from sage.rings.rational_field import QQ
 from sage.combinat.all import Partitions
+from sage.combinat.integer_vector import IntegerVectors
 
 from sage.arith.all import factorial, bernoulli, multinomial
 
@@ -43,21 +44,15 @@ _moduli_to_str = {
 _str_to_moduli = {v: k for k, v in _moduli_to_str.items()}
 
 
-# NOTE: the class TautologicalClass replaces admcycles.tautclass
+# NOTE: replaces admcycles.tautclass
 class TautologicalClass(Element):
     r"""
     An element of a tautological ring.
 
     Internally, it is represented by a list ``terms`` of objects of type
-    ``decstratum``. In most cases, a ``tautclass`` should be created using
-    functions like ``kappaclass``, ``psiclass`` and
-    ``StableGraph.boundary_pushforward``, but it is possible to create it
-    from a list of elements of type ``decstratum``.
-
-    Such class should never be created directly by calling
-    ``TautologicalClass``. Instead one should build the appropriate
-    :class:`TautologicalRing` and use the constructors available there.  See
-    the examples below.
+    :class:`admcycles.admcycles.decstratum`. Such element should never
+    be constructed directly. Instead use the parent class :class:`TautologicalRing`.
+    See the examples below.
 
     .. TODO::
 
@@ -188,6 +183,47 @@ class TautologicalClass(Element):
         P = self.parent()
         return P.element_class(P, [term.degree_cap(dmax) for term in self._terms])
 
+    # TODO: shouldn't this be substitute?
+    def coeff_subs(self, *args, **kwds):
+        r"""
+        Perform substitution on coefficients
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: A.<a1, a2> = PolynomialRing(QQ,2)
+            sage: R = TautologicalRing(2, 2, base_ring=A)
+            sage: t = a1 * R.psi(1) + a2 * R.psi(2)
+            sage: t
+            Graph :      [2] [[1, 2]] []
+            Polynomial : a1*psi_1^1
+            <BLANKLINE>
+            Graph :      [2] [[1, 2]] []
+            Polynomial : a2*psi_2^1
+            sage: t.coeff_subs({a2: 1 - a1})
+            Graph :      [2] [[1, 2]] []
+            Polynomial : a1*psi_1^1
+            <BLANKLINE>
+            Graph :      [2] [[1, 2]] []
+            Polynomial : (-a1 + 1)*psi_2^1
+            sage: t.coeff_subs(a1=a1, a2=1-a1)
+            Graph :      [2] [[1, 2]] []
+            Polynomial : a1*psi_1^1
+            <BLANKLINE>
+            Graph :      [2] [[1, 2]] []
+            Polynomial : (-a1 + 1)*psi_2^1
+        """
+        P = self.parent()
+        result = P.element_class(P, [])
+        terms = result._terms
+        for t in self._terms:
+            terms.append(t.copy())
+            t = terms[-1]
+            coeffs = t.poly.coeff
+            for i, j in enumerate(coeffs):
+                coeffs[i] = j.subs(*args, **kwds)
+        return result
+
     # TOO: change the name
     def FZsimplify(self, r=None):
         r"""
@@ -224,12 +260,10 @@ class TautologicalClass(Element):
                 result += R.from_basis_vector(self.basis_vector(r), r)
             return result
 
-    def simplify(self,r=None):
+    def simplify(self):
         r"""
         Simplifies self by combining terms with same tautological generator, returns self.
         
-        If ``r`` is given, only take degree r part.
-
         EXAMPLES::
 
             sage: from admcycles import TautologicalRing
@@ -242,26 +276,29 @@ class TautologicalClass(Element):
             Graph :      [2] [[1]] []
             Polynomial : 11*psi_1^1
             sage: t.simplify()
-            Graph :      [2] [[1]] []
-            Polynomial : 12*psi_1^1
             sage: t
             Graph :      [2] [[1]] []
             Polynomial : 12*psi_1^1
         """
         if self.is_empty():
-            return self
+            return
         P = self.parent()
-        g = P._g
-        n = P._n
+        result = P.zero()
+        for r in self.degree_list():
+            result += P.from_vector(self.vector(r), r)
+        self._terms = result._terms
+
+    def simplified(self, r=None):
+        r"""
+        Return a simplified version of self by combining terms with same tautological generator.
+        """
+        if self.is_empty():
+            return self
         if r is not None:
-            self._terms = P.from_vector(self.vector(r), r)._terms
-            return self
-        else:
-            result = P.zero()
-            for r in self.degree_list():
-                result += P.from_vector(self.vector(r), r)
-            self._terms = result._terms
-            return self
+            P = self.parent()
+            return P.from_vector(self.vector(r), r)
+        self.simplify()
+        return self
 
     def __neg__(self):
         if self.is_empty():
@@ -335,16 +372,19 @@ class TautologicalClass(Element):
             sage: R.psi(1) * R.psi(2)
             Graph :      [2] [[1, 2]] []
             Polynomial : 1*psi_1^1 psi_2^1
+
+            sage: R.generators(1)[3] * R.generators(2)[10]
+            Graph :      [0, 1, 1] [[1, 2, 4], [5, 6], [7]] [(4, 5), (6, 7)]
+            Polynomial : 1*psi_1^1
         """
         if self.is_empty() or other.is_empty():
             return self.parent().zero()
         P = self.parent()
-        terms = []
+        result = P.zero()
         for t1 in self._terms:
             for t2 in other._terms:
-                # TODO: t1*t2 produces a tautclass, we should modify that
-                terms.extend((t1*t2).terms)
-        return P.element_class(P, terms)
+                result += t1.multiply(t2, P)
+        return result
 
     def evaluate(self):
         r"""
@@ -455,7 +495,7 @@ class TautologicalClass(Element):
                 d2 = D2.pop() if D2 else None
         return equal == (op == op_EQ)
 
-    def is_zero(self):
+    def is_zero(self, moduli=None):
         r"""
         Return whether this class is a known tautological relation (using
         Pixton's implementation of the generalized Faber-Zagier relations).
@@ -475,6 +515,11 @@ class TautologicalClass(Element):
             sage: S(diff).is_zero()
             True
         """
+        if moduli is not None:
+            # TODO: should we deprecate this usage?
+            P = self.parent()
+            R = TautologicalRing(P._g, P._n, moduli)
+            return R(self).is_zero()
         return all(self.basis_vector(d).is_zero() for d in self.degree_list())
 
     def degree_list(self):
@@ -599,8 +644,6 @@ class TautologicalClass(Element):
             t.rename_legs(dic,rename)
         return self
 
-    # TODO: change the name. Also mention that this function uses the generators
-    # implemented on TautologicalRing
     def vector(self, r=None):
         r"""
         EXAMPLES:
@@ -649,7 +692,7 @@ class TautologicalClass(Element):
             (0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
             sage: (psi2^2).vector()
             (0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0)
-            sage: R.kappa(1, gamma1, 0).vector()
+            sage: R(gamma1, kappa=[[1],[]]).vector()
             (0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0)
             sage: gamma3 = StableGraph([0,0], [[1,2,3],[4,5,6]], [(3,4),(5,6)])
             sage: R(gamma3).vector()
@@ -683,9 +726,7 @@ class TautologicalClass(Element):
         from .admcycles import converttoTautvect
         return sum(converttoTautvect(term, P._g, P._n, r) for term in self._terms)
 
-    # TODO: change the name
-    # design the corresponding "inverse" on the TautologicalRing object
-    def basis_vector(self, r=None):
+    def basis_vector(self, r=None, moduli=None):
         r"""
         Return a vector expressing the class in the basis of the tautological ring.
 
@@ -719,6 +760,10 @@ class TautologicalClass(Element):
             (1)
             ()
         """
+        if moduli is not None:
+            P = self.parent()
+            R = TautologicalRing(P._g, P._n, moduli)
+            return R(self).basis_vector(r)
         if r is None:
             r = self.degree_list()
             if len(r) != 1:
@@ -729,9 +774,17 @@ class TautologicalClass(Element):
         # TODO: Tautvecttobasis uses the 'string' version of moduli
         return Tautvecttobasis(self.vector(r), P._g, P._n, r, _moduli_to_str[P._moduli])
 
-    # Deprecated aliases
+    ###########################################################################
+    # Deprecated aliases                                                      #
+    ###########################################################################
     toTautvect = deprecated_function_alias(109, vector)
     toTautbasis = deprecated_function_alias(109, basis_vector)
+
+    def gnr_list(self):
+        from .superseded import deprecation
+        deprecation(109, 'gnr_list is deprecated. Please use degree_list instead.')
+        P = self.parent()
+        return  [(P._g, P._n, d) for d in self.degree_list()]
 
 class TautologicalRing(UniqueRepresentation, Parent):
     r"""
@@ -740,6 +793,10 @@ class TautologicalRing(UniqueRepresentation, Parent):
         sage: from admcycles.tautological_ring import TautologicalRing
         sage: TautologicalRing(2)
         TautologicalRing(g=2, n=0, moduli=st) over Rational Field
+        sage: TautologicalRing(1, 2)
+        TautologicalRing(g=1, n=2, moduli=st) over Rational Field
+        sage: TautologicalRing(1, 1, 'tl')
+        TautologicalRing(g=1, n=1, moduli=tl) over Rational Field
     """
     Element = TautologicalClass
 
@@ -747,8 +804,8 @@ class TautologicalRing(UniqueRepresentation, Parent):
     def __classcall__(cls, *args, **kwds):
         g = kwds.pop('g', None)
         n = kwds.pop('n', None)
+        moduli = kwds.pop('moduli', None)
         base_ring = kwds.pop('base_ring', QQ)
-        moduli = kwds.pop('moduli', MODULI_ST)
         if kwds:
             raise ValueError('unknown arguments {}'.format(list(kwds.keys())))
         if len(args) >= 1:
@@ -760,13 +817,15 @@ class TautologicalRing(UniqueRepresentation, Parent):
             if n is not None:
                 raise ValueError('number of marked points n specified twice')
             n = args[1]
-        elif len(args) >= 3:
-            if base_ring is not None:
-                raise ValueError('base ring specified twice')
-            base_ring = args[2]
-        elif len(args) > 3:
+        if len(args) >= 3:
+            if moduli is not None:
+                raise ValueError('moduli specified twice')
+            moduli = args[2]
+        if len(args) > 3:
             raise ValueError('too many arguments')
 
+        if moduli is None:
+            moduli = MODULI_ST
         if isinstance(moduli, str):
             moduli = _str_to_moduli[moduli]
         elif moduli not in _moduli_to_str:
@@ -795,6 +854,12 @@ class TautologicalRing(UniqueRepresentation, Parent):
         self._g = g
         self._n = n
         self._moduli = moduli
+
+    def is_integral_domain(self):
+        return False
+
+    def is_field(self):
+        return False
 
     def _coerce_map_from_(self, other):
         r"""
@@ -918,16 +983,14 @@ class TautologicalRing(UniqueRepresentation, Parent):
 
     one = fundamental_class
 
-    def psi(self, i, gamma=None):
+    def psi(self, i):
         r"""
         Returns the class `\psi_i` on `\bar M_{g,n}`.
 
         INPUT:
 
-        - ``i`` (integer) - the leg i associated to the psi class
-
-        - ``gamma`` (optional stable graph, default to the trivial graph
-          representing the fundamental class)
+        i : integer
+            the leg number associated to the psi class
 
         EXAMPLES::
 
@@ -937,15 +1000,13 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R.psi(2)
             Graph :      [2] [[1, 2, 3]] []
             Polynomial : 1*psi_2^1
+            sage: R.psi(3)
+            Graph :      [2] [[1, 2, 3]] []
+            Polynomial : 1*psi_3^1
 
             sage: R = TautologicalRing(3, 2)
             sage: R.psi(1)
             Graph :      [3] [[1, 2]] []
-            Polynomial : 1*psi_1^1
-
-            sage: gamma = StableGraph([1,1], [[1,3],[2,4,5,6]], [(3,4), (5,6)])
-            sage: R.psi(1, gamma)
-            Graph :      [1, 1] [[1, 3], [2, 4, 5, 6]] [(3, 4), (5, 6)]
             Polynomial : 1*psi_1^1
 
         TESTS::
@@ -958,11 +1019,9 @@ class TautologicalRing(UniqueRepresentation, Parent):
             ...
             ValueError: psi marking index out of range
         """
-        if gamma is None:
-            gamma = self._trivial_graph()
-        return self(gamma, psi={i: 1})
+        return self(self._trivial_graph(), psi={i: 1})
 
-    def kappa(self, a, gamma=None, vertex=None):
+    def kappa(self, a):
         r"""
         Returns the (Arbarello-Cornalba) kappa-class `\kappa_a` on `\bar M_{g,n}` defined by
 
@@ -972,11 +1031,8 @@ class TautologicalRing(UniqueRepresentation, Parent):
 
         INPUT:
 
-        - ``a`` (integer) -- the degree a of the kappa class
-
-        - ``gamma`` (optional stable graph) -- default to the fundamental class
-
-        - ``vertex`` (optional integer) -- the integer on which we put the kappa term
+        a : integer
+            the degree a of the kappa class
 
         EXAMPLES::
 
@@ -992,27 +1048,16 @@ class TautologicalRing(UniqueRepresentation, Parent):
             Graph :      [3] [[1, 2]] []
             Polynomial : 1*(kappa_1^1 )_0
         """
-        # Not sure if the options gamma, vertex are a good idea (similar for psiclass)
-        # E.g. for kappa(1,gamma) one would expect to get kappa_1 * [gamma] but instead the kappa class is put
-        # in the first vertex of gamma
-        if gamma is None:
-            gamma = self._trivial_graph()
-
         from .admcycles import onekppoly, kppoly
         if a == 0:
             poly = (2*self._g - 2 + self._n) * onekppoly(gamma.num_verts())
         elif a < 0:
             poly = kppoly([], [])
         else:
-            if vertex is None:
-                vertex = 0
-            li = [[] for i in range(gamma.num_verts())]
-            li[vertex] = (a-1)*[0]+[1]
-            poly = kppoly([(li,{})],[1])
+            poly = kppoly([([(a-1)*[0]+[1]], {})],[1])
 
-        return self(gamma, poly=poly)
+        return self(self._trivial_graph(), poly=poly)
 
-    # TODO: be certain about method name
     def lambdaclass(self, d, pull=True):
         r"""
         Returns the tautological class `\lambda_d` on `\bar M_{g,n}`.
@@ -1148,6 +1193,11 @@ class TautologicalRing(UniqueRepresentation, Parent):
 
         This function implements the formula from [Mu83]_.
 
+        INPUT:
+
+        d : integer
+            The degree of the Chern character.
+
         EXAMPLES::
 
             sage: from admcycles import TautologicalRing
@@ -1230,7 +1280,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: from admcycles import *
             sage: from admcycles.GRRcomp import *
             sage: g=2;n=2;l=0;d=[1,-1];a=[[1,[1],-1]]
-            sage: chern_char_to_class(1,generalized_hodge_chern(l,d,a,1,g,n))
+            sage: chern_char_to_class(1,generalized_hodge_chern(l,d,a,1,g,n)) # known bug
             Graph :      [2] [[1, 2]] []
             Polynomial : 1/12*(kappa_1^1 )_0
             <BLANKLINE>
@@ -1260,17 +1310,36 @@ class TautologicalRing(UniqueRepresentation, Parent):
         exp = sum(multinomial(s.to_exp())/factorial(len(s)) * prod(arg[k-1] for k in s) for s in Partitions(t))
         if t == 0:
             return exp * self.fundamental_class()
-        return exp.simplify(r=t)
+        return exp.simplified(r=t)
 
     def _element_constructor_(self, arg, kappa=None, psi=None, poly=None):
         r"""
         TESTS::
 
-            sage: from admcycles import TautologicalRing
+            sage: from admcycles import TautologicalRing, StableGraph
             sage: R = TautologicalRing(1,1)
             sage: R(2/3)
             Graph :      [1] [[1]] []
             Polynomial : 2/3*
+
+        From a stable graph::
+
+            sage: g = StableGraph([0], [[1,2,3]], [(2,3)])
+            sage: R(g)
+            Graph :      [0] [[1, 2, 3]] [(2, 3)]
+            Polynomial : 1*
+
+        From a sequence of decorated strata::
+
+            sage: from admcycles.admcycles import decstratum
+            sage: gg = StableGraph([1], [[1]], [])
+            sage: arg = [decstratum(g), decstratum(gg, kappa=[[1]])]
+            sage: R(arg)
+            Graph :      [0] [[1, 2, 3]] [(2, 3)]
+            Polynomial : 1*
+            <BLANKLINE>
+            Graph :      [1] [[1]] []
+            Polynomial : 1*(kappa_1^1 )_0
         """
         if isinstance(arg, TautologicalClass):
             P = arg.parent()
@@ -1291,6 +1360,14 @@ class TautologicalRing(UniqueRepresentation, Parent):
 
             dec = decstratum(arg, kappa=kappa, psi=psi, poly=poly)
             return self.element_class(self, [dec])
+        elif isinstance(arg, (tuple, list)):
+            # a sequence of decstratum
+            for term in arg:
+                if not isinstance(term, decstratum) or \
+                   term.gamma.g() != self._g or \
+                   term.gamma.n() != self._n:
+                    raise ValueError('invalid input')
+            return self.element_class(self, arg)
         else:
             raise NotImplementedError('unknown argument of type arg={}'.format(arg))
 
@@ -1436,6 +1513,39 @@ class TautologicalRing(UniqueRepresentation, Parent):
         for stratum in all_strata(self._g, r, tuple(range(1, self._n+1))):
             res.append(self.element_class(self, [Graphtodecstratum(stratum)]))
         return res
+
+    def kappa_psi_polynomials(self, d):
+        r"""
+        Iterator over the polynomials in kappa and psi classes of degree ``d``.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: for a in TautologicalRing(0, 4).kappa_psi_polynomials(1): print(a)
+            Graph :      [0] [[1, 2, 3, 4]] []
+            Polynomial : 1*(kappa_1^1 )_0
+            Graph :      [0] [[1, 2, 3, 4]] []
+            Polynomial : 1*psi_1^1
+            Graph :      [0] [[1, 2, 3, 4]] []
+            Polynomial : 1*psi_2^1
+            Graph :      [0] [[1, 2, 3, 4]] []
+            Polynomial : 1*psi_3^1
+            Graph :      [0] [[1, 2, 3, 4]] []
+            Polynomial : 1*psi_4^1
+        """
+        triv = self._trivial_graph()
+        g = self._g
+        n = self._n
+        for V in IntegerVectors(d, 1+n):
+            psi = {i+1:a for i,a in enumerate(V[1:]) if a}
+            for kV in Partitions(V[0]):
+                kappa = []
+                for i,a in enumerate(kV.to_exp()):
+                    if not a:
+                        continue
+                    kappa.extend([0] * (i + 1- len(kappa)))
+                    kappa[i] = a
+                yield self(triv, psi=psi, kappa=[kappa])
 
     def num_gens(self, r):
         r"""
