@@ -24,6 +24,7 @@ from sage.arith.all import factorial, bernoulli, multinomial
 
 from sage.modules.free_module_element import vector
 
+from .superseded import deprecated_function_alias
 from .DR import MODULI_SMALL, MODULI_SM, MODULI_RT, MODULI_CT, MODULI_ST, MODULI_TL
 from .admcycles import decstratum
 from .stable_graph import StableGraph
@@ -216,11 +217,11 @@ class TautologicalClass(Element):
 
         R = self.parent()
         if r is not None:
-            return R.from_Tautbasis(self.toTautbasis(r), r)
+            return R.from_basis_vector(self.basis_vector(r), r)
         else:
             result = R.zero()
             for r in self.degree_list():
-                result += R.from_Tautbasis(self.toTautbasis(r), r)
+                result += R.from_basis_vector(self.basis_vector(r), r)
             return result
 
     def simplify(self,r=None):
@@ -251,12 +252,12 @@ class TautologicalClass(Element):
         g = P._g
         n = P._n
         if r is not None:
-            self._terms = P.from_Tautvect(self.toTautvect(r), r)._terms
+            self._terms = P.from_vector(self.vector(r), r)._terms
             return self
         else:
             result = P.zero()
             for r in self.degree_list():
-                result += P.from_Tautvect(self.toTautvect(r), r)
+                result += P.from_vector(self.vector(r), r)
             self._terms = result._terms
             return self
 
@@ -374,7 +375,7 @@ class TautologicalClass(Element):
             sage: s.fund_evaluate()
             2
         """
-        return self.toTautvect(0)[0]
+        return self.vector(0)[0]
 
     def __bool__(self):
         if self.is_empty():
@@ -427,7 +428,7 @@ class TautologicalClass(Element):
         D2 = other.degree_list()
         # Couldn't one just have something like:
         # D = set(D1).union(set(D2))
-        # equal = all(self.toTautbasis(d) == other.toTautbasis(d) for d in D)
+        # equal = all(self.basis_vector(d) == other.basis_vector(d) for d in D)
         D1.sort(reverse=True)
         D2.sort(reverse=True)
         equal = True
@@ -435,19 +436,19 @@ class TautologicalClass(Element):
         d2 = D2.pop() if D2 else None
         while equal and (d1 is not None or d2 is not None):
             if d1 is None:
-                equal = other.toTautbasis(d2).is_zero()
+                equal = other.basis_vector(d2).is_zero()
                 d2 = D2.pop() if D2 else None
             elif d2 is None:
-                equal = self.toTautbasis(d1).is_zero()
+                equal = self.basis_vector(d1).is_zero()
                 d1 = D1.pop() if D1 else None
             elif d1 > d2:
-                equal = other.toTautbasis(d2).is_zero()
+                equal = other.basis_vector(d2).is_zero()
                 d2 = D2.pop() if D2 else None
             elif d2 > d1:
-                equal = self.toTautbasis(d1).is_zero()
+                equal = self.basis_vector(d1).is_zero()
                 d1 = D1.pop() if D1 else None
             else:
-                equal = self.toTautbasis(d1) == other.toTautbasis(d2)
+                equal = self.basis_vector(d1) == other.basis_vector(d2)
                 d1 = D1.pop() if D1 else None
                 d2 = D2.pop() if D2 else None
         return equal == (op == op_EQ)
@@ -472,7 +473,7 @@ class TautologicalClass(Element):
             sage: S(diff).is_zero()
             True
         """
-        return all(self.toTautbasis(d).is_zero() for d in self.degree_list())
+        return all(self.basis_vector(d).is_zero() for d in self.degree_list())
 
     def degree_list(self):
         r"""
@@ -561,7 +562,7 @@ class TautologicalClass(Element):
             Polynomial : 1*
 
             sage: R = TautologicalRing(2, 2)
-            sage: gens1 = R.generating_set(1)
+            sage: gens1 = R.generators(1)
             sage: t = gens1[1] + 2*gens1[3]
             sage: t.forgetful_pushforward([2])
             Graph :      [2] [[1]] []
@@ -596,9 +597,9 @@ class TautologicalClass(Element):
             t.rename_legs(dic,rename)
         return self
 
-    # TODO: change the name. Also mention that this function uses the generating_set
+    # TODO: change the name. Also mention that this function uses the generators
     # implemented on TautologicalRing
-    def toTautvect(self, r=None):
+    def vector(self, r=None):
         r"""
         EXAMPLES:
 
@@ -609,52 +610,52 @@ class TautologicalClass(Element):
 
         Degree zero::
 
-            sage: R(2/3).toTautvect()
+            sage: R(2/3).vector()
             (2/3)
-            sage: R.from_Tautvect([2/3], 0)
+            sage: R.from_vector([2/3], 0)
             Graph :      [1] [[1, 2]] []
             Polynomial : 2/3*
 
         Degree one::
 
             sage: kappa1 = R.kappa(1)
-            sage: kappa1.toTautvect()
+            sage: kappa1.vector()
             (1, 0, 0, 0, 0)
-            sage: R.from_Tautvect([1,0,0,0,0], 1)
+            sage: R.from_vector([1,0,0,0,0], 1)
             Graph :      [1] [[1, 2]] []
             Polynomial : 1*(kappa_1^1 )_0
 
             sage: psi1 = R.psi(1)
-            sage: psi1.toTautvect()
+            sage: psi1.vector()
             (0, 1, 0, 0, 0)
             sage: psi2 = R.psi(2)
-            sage: psi2.toTautvect()
+            sage: psi2.vector()
             (0, 0, 1, 0, 0)
             sage: gamma1 = StableGraph([1,0], [[3],[4,1,2]], [(3,4)])
-            sage: R(gamma1).toTautvect()
+            sage: R(gamma1).vector()
             (0, 0, 0, 1, 0)
             sage: gamma2 = StableGraph([0], [[1,2,3,4]], [(3,4)])
-            sage: R(gamma2).toTautvect()
+            sage: R(gamma2).vector()
             (0, 0, 0, 0, 1)
 
         Some degree two examples::
 
             sage: kappa2 = R.kappa(2)
-            sage: kappa2.toTautvect()
+            sage: kappa2.vector()
             (1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-            sage: (kappa1*psi1).toTautvect()
+            sage: (kappa1*psi1).vector()
             (0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-            sage: (psi2^2).toTautvect()
+            sage: (psi2^2).vector()
             (0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0)
-            sage: R.kappa(1, gamma1, 0).toTautvect()
+            sage: R.kappa(1, gamma1, 0).vector()
             (0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0)
             sage: gamma3 = StableGraph([0,0], [[1,2,3],[4,5,6]], [(3,4),(5,6)])
-            sage: R(gamma3).toTautvect()
+            sage: R(gamma3).vector()
             (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0)
         
         Empty class::
         
-            sage: R(0).toTautvect(1)
+            sage: R(0).vector(1)
             (0, 0, 0, 0, 0)
 
         .. TODO::
@@ -682,7 +683,7 @@ class TautologicalClass(Element):
 
     # TODO: change the name
     # design the corresponding "inverse" on the TautologicalRing object
-    def toTautbasis(self, r=None):
+    def basis_vector(self, r=None):
         r"""
         Return a vector expressing the class in the basis of the tautological ring.
 
@@ -695,21 +696,21 @@ class TautologicalClass(Element):
             sage: R = TautologicalRing(2, 1)
             sage: gamma = StableGraph([1],[[1,2,3]],[(2,3)])
             sage: b = R(gamma)
-            sage: b.toTautbasis()
+            sage: b.basis_vector()
             (10, -10, -14)
 
-            sage: R.from_Tautbasis((10, -10, -14), 1) == b
+            sage: R.from_basis_vector((10, -10, -14), 1) == b
             True
 
             sage: Rct = TautologicalRing(2, 1, moduli='ct')
-            sage: Rct(b).toTautbasis()
+            sage: Rct(b).basis_vector()
             (0, 0)
 
             sage: R = TautologicalRing(2, 2)
             sage: c = R.psi(1)**2
             sage: for moduli in ('st', 'tl', 'ct', 'rt', 'sm'):
             ....:     Rmod = TautologicalRing(2, 2, moduli=moduli)
-            ....:     print(Rmod(c).toTautbasis())
+            ....:     print(Rmod(c).basis_vector())
             (0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0)
             (0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0)
             (5/6, -1/6, 1/3, 0, 0)
@@ -724,7 +725,11 @@ class TautologicalClass(Element):
         P = self.parent()
         from .admcycles import Tautvecttobasis
         # TODO: Tautvecttobasis uses the 'string' version of moduli
-        return Tautvecttobasis(self.toTautvect(r), P._g, P._n, r, _moduli_to_str[P._moduli])
+        return Tautvecttobasis(self.vector(r), P._g, P._n, r, _moduli_to_str[P._moduli])
+
+    # Deprecated aliases
+    toTautvect = deprecated_function_alias(109, vector)
+    toTautbasis = deprecated_function_alias(109, basis_vector)
 
 class TautologicalRing(UniqueRepresentation, Parent):
     r"""
@@ -1231,10 +1236,9 @@ class TautologicalRing(UniqueRepresentation, Parent):
         else:
             raise NotImplementedError('unknown argument of type arg={}'.format(arg))
 
-    # TODO: change the name (this is the reciprocal of TautologicalClass.toTautvect)
-    # NOTE: this was Tautv_to_tautclass
+    # NOTE: replaces admcycles.Tautv_to_tautclass
     # TODO: add full support for nonstandard moduli
-    def from_Tautvect(self, v, r):
+    def from_vector(self, v, r):
         r"""
 
         """
@@ -1279,9 +1283,8 @@ class TautologicalRing(UniqueRepresentation, Parent):
         genind = generating_indices(self._g, self._n, r)
         return len(genind)
 
-    # TODO: change the name (this is the reciprocal of TautologicalClass.toTautbasis)
-    # NOTE: this was Tautbv_to_tautclass
-    def from_Tautbasis(self, v, r):
+    # NOTE: replaces admcycles.Tautbv_to_tautclass
+    def from_basis_vector(self, v, r):
         r"""
         INPUT:
 
@@ -1294,7 +1297,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: from admcycles import TautologicalRing
             sage: R = TautologicalRing(2, 1)
 
-            sage: R.from_Tautbasis((1,0,-2), 1)
+            sage: R.from_basis_vector((1,0,-2), 1)
             Graph :      [2] [[1]] []
             Polynomial : 1*(kappa_1^1 )_0
             <BLANKLINE>
@@ -1307,7 +1310,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
         from .admcycles import Graphtodecstratum, generating_indices
         from . import DR
         genind = generating_indices(self._g, self._n, r)
-        #TODO: this can be optimized using generating_set below
+        #TODO: this can be optimized using generators below
         strata = DR.all_strata(self._g, r, tuple(range(1, self._n+1)))
         stratmod = []
         if len(v) != len(genind):
@@ -1321,27 +1324,26 @@ class TautologicalRing(UniqueRepresentation, Parent):
             stratmod.append(currstrat)
         return self.element_class(self, stratmod)
 
-    # TODO: is the name all right?
-    # I think it's fine; alternatively one could just call it "generators"
-    def generating_set(self, r):
+    def generators(self, r=None):
         r"""
         INPUT:
 
-        - ``r`` - the degree
+        r : integer (optional)
+            the degree. If provided, only returns the generators of a given degree.
 
         TESTS::
 
             sage: from admcycles import TautologicalRing
             sage: R = TautologicalRing(1, 2)
-            sage: for v in R.generating_set(0): print(v.toTautvect())
+            sage: for v in R.generators(0): print(v.vector())
             (1)
-            sage: for v in R.generating_set(1): print(v.toTautvect())
+            sage: for v in R.generators(1): print(v.vector())
             (1, 0, 0, 0, 0)
             (0, 1, 0, 0, 0)
             (0, 0, 1, 0, 0)
             (0, 0, 0, 1, 0)
             (0, 0, 0, 0, 1)
-            sage: for v in R.generating_set(2): print(v.toTautvect())
+            sage: for v in R.generators(2): print(v.vector())
             (1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
             (0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
             (0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
@@ -1358,6 +1360,12 @@ class TautologicalRing(UniqueRepresentation, Parent):
             (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0)
             (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1)
         """
+        if r is None:
+            result = []
+            for r in range(self.socle_degree() + 1):
+                result.extend(self.generators(r))
+            return result
+
         from .DR import all_strata
         from .admcycles import Graphtodecstratum
         r = ZZ(r)
@@ -1383,7 +1391,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
         sage: R = TautologicalRing(1,2)
         sage: R.num_gens(1)
         5
-        sage: len(R.generating_set(1))
+        sage: len(R.generators(1))
         5
         sage: R = TautologicalRing(1,2,moduli='ct')
         sage: R.num_gens(1)
@@ -1406,7 +1414,7 @@ class TautologicalRingFunctor(ConstructionFunctor):
         TautologicalRing(g=1, n=1, moduli=st) over Rational Field
 
         sage: x = polygen(QQ, 'x')
-        sage: (x**2 + 2) * TautologicalRing(1, 1).generating_set(1)[0]
+        sage: (x**2 + 2) * TautologicalRing(1, 1).generators(1)[0]
         Graph :      [1] [[1]] []
         Polynomial : (x^2 + 2)*(kappa_1^1 )_0
     """
