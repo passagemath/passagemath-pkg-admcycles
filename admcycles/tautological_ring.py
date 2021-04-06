@@ -232,8 +232,10 @@ class TautologicalClass(Element):
 
         EXAMPLES::
 
-            sage: from admcycles import psiclass
-            sage: t = psiclass(1,2,1) + 11*psiclass(1,2,1); t
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2, 1)
+            sage: t = R.psi(1) + 11*R.psi(1)
+            sage: t
             Graph :      [2] [[1]] []
             Polynomial : 1*psi_1^1
             <BLANKLINE>
@@ -1081,6 +1083,62 @@ class TautologicalRing(UniqueRepresentation, Parent):
                 return R.lambdaclass(d, pull=False).forgetful_pullback(newmarks)
 
         return self.chern_character_to_class(d, self.hodge_chern_character)
+
+    def irreducible_boundary_divisor(self):
+        r"""
+        Return the pushforward of the fundamental class under the irreducible
+        boundary gluing map \bar M_{g-1,n+2} -> \bar M_{g,n}.
+
+        EXAMPLES::
+
+            sage: from admcycles import *
+
+            sage: R = TautologicalRing(2, 5)
+            sage: R.irreducible_boundary_divisor()
+            Graph :      [1] [[1, 2, 3, 4, 5, 6, 7]] [(6, 7)]
+            Polynomial : 1*
+
+            sage: R = TautologicalRing(3, 0)
+            sage: R.irreducible_boundary_divisor()
+            Graph :      [2] [[1, 2]] [(1, 2)]
+            Polynomial : 1*
+        """
+        g = self._g
+        n = self._n
+        G = StableGraph([g-1], [list(range(1, n+3))], [(n+1, n+2)])
+        return self(G)
+
+    def separable_boundary_divisor(self, h, A):
+        r"""
+        Return the pushforward of the fundamental class under the boundary
+        gluing map \bar M_{h,A} X \bar M_{g-h,{1,...,n} \ A}  -->  \bar
+        M_{g,n}.
+
+        INPUT:
+
+        h : integer
+             The genus h of the first vertex.
+        A : list
+            The list A of markings on the first vertex.
+
+        EXAMPLES::
+
+            sage: from admcycles import *
+
+            sage: R = TautologicalRing(2, 5)
+            sage: R.separable_boundary_divisor(1, (1,3,4))
+            Graph :      [1, 1] [[1, 3, 4, 6], [2, 5, 7]] [(6, 7)]
+            Polynomial : 1*
+
+            sage: R = TautologicalRing(3, 3)
+            sage: R.separable_boundary_divisor(1, (2,))
+            Graph :      [1, 2] [[2, 4], [1, 3, 5]] [(4, 5)]
+            Polynomial : 1*
+        """
+        g = self._g
+        n = self._n
+        G = StableGraph([h,g-h],[list(A)+[n+1], list(set(range(1, n+1)) - set(A))+[n+2]],[(n+1,n+2)])
+        return self(G)
 
     @cached_method
     def hodge_chern_character(self, d):

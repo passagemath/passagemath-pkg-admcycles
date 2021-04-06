@@ -4960,171 +4960,142 @@ def list_tautgens(g,n,r):
 
 def kappaclass(a, g=None, n=None):
   r"""
-  Returns the (Arbarello-Cornalba) kappa-class kappa_a on \bar M_{g,n} defined by
+  Deprecated. Use :meth:`admcycles.tautological_ring.TautologicalRing.kappa`.
 
-    kappa_a= pi_*(psi_{n+1}^{a+1})
+  TESTS::
 
-  where pi is the morphism \bar M_{g,n+1} --> \bar M_{g,n}.
-
-  INPUT:
-
-  a : integer
-    The degree a of the kappa class.
-  g : integer
-    Genus g of curves in \bar M_{g,n}.
-  n : integer
-    Number of markings n of curves in \bar M_{g,n}.
-
-  EXAMPLES::
-
-    sage: from admcycles import *
-
-    sage: kappaclass(2,3,1)
-    Graph :      [3] [[1]] []
-    Polynomial : 1*(kappa_2^1 )_0
-
-  When working with fixed g and n for the moduli space \bar M_{g,n},
-  it is possible to specify the desired value of the global variables g 
-  and n using ``reset_g_n`` to avoid giving them as an argument each time::
-
-    sage: reset_g_n(3,2)
-    sage: kappaclass(1)
-    Graph :      [3] [[1, 2]] []
+    sage: from admcycles import kappaclass, reset_g_n
+    sage: a = kappaclass(1, 2, 1)
+    doctest:...: DeprecationWarning: kappaclass is deprecated. Please use the kappa method from TautologicalRing instead.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+    sage: a
+    Graph :      [2] [[1]] []
     Polynomial : 1*(kappa_1^1 )_0
+    sage: parent(a)
+    TautologicalRing(g=2, n=1, moduli=st) over Rational Field
+
+    sage: reset_g_n(1, 2)
+    sage: a = kappaclass(2)
+    doctest:...: DeprecationWarning: kappaclass is deprecated. Please use the kappa method from TautologicalRing instead.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+    sage: a
+    Graph :      [1] [[1, 2]] []
+    Polynomial : 1*(kappa_2^1 )_0
+    sage: parent(a)
+    TautologicalRing(g=1, n=2, moduli=st) over Rational Field
   """
+  from .superseded import deprecation
+  deprecation(109, 'kappaclass is deprecated. Please use the kappa method from TautologicalRing instead.')
   if g is None:
     g=globals()['g']
   if n is None:
     n=globals()['n']
-  return tautclass([decstratum(trivgraph(g,n), poly=kappacl(0,a,1,g,n))])
+  from .tautological_ring import TautologicalRing
+  return TautologicalRing(g,n).kappa(a)
 
-# returns psi_i on \bar M_{gloc,nloc}
 def psiclass(i,g=None,n=None):
   r"""
-  Returns the class psi_i on \bar M_{g,n}.
+  Deprecated. Use :meth:`admcycles.tautological_ring.TautologicalRing.psi`.
 
-  INPUT:
-
-  i : integer
-    The leg i associated to the psi class.
-  g : integer
-    Genus g of curves in \bar M_{g,n}.
-  n : integer
-    Number of markings n of curves in \bar M_{g,n}.
-
-  EXAMPLES::
-
-    sage: from admcycles import *
-
-    sage: psiclass(2,2,3)
-    Graph :      [2] [[1, 2, 3]] []
-    Polynomial : 1*psi_2^1
-
-  When working with fixed g and n for the moduli space \bar M_{g,n},
-  it is possible to specify the desired value of the global variables g 
-  and n using ``reset_g_n`` to avoid giving them as an argument each time::
-
-    sage: reset_g_n(3,2)
-    sage: psiclass(1)
-    Graph :      [3] [[1, 2]] []
-    Polynomial : 1*psi_1^1 
-  
   TESTS::
-  
-    sage: psiclass(3,2,1)
-    Traceback (most recent call last):
-    ...
-    ValueError: Index of marking for psiclass smaller than number of markings
+
+    sage: from admcycles import psiclass, reset_g_n
+    sage: a = psiclass(1, 2, 1)
+    doctest:...: DeprecationWarning: psiclass is deprecated. Please use the psi method from TautologicalRing instead.
+See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+    sage: a
+    Graph :      [2] [[1]] []
+    Polynomial : 1*psi_1^1
+    sage: parent(a)
+    TautologicalRing(g=2, n=1, moduli=st) over Rational Field
+
+    sage: reset_g_n(2, 2)
+    sage: a = psiclass(1)
+    doctest:...: DeprecationWarning: psiclass is deprecated. Please use the psi method from TautologicalRing instead.
+See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+    sage: a
+    Graph :      [2] [[1, 2]] []
+    Polynomial : 1*psi_1^1
+    sage: parent(a)
+    TautologicalRing(g=2, n=2, moduli=st) over Rational Field
   """
+  from .superseded import deprecation
+  deprecation(109, 'psiclass is deprecated. Please use the psi method from TautologicalRing instead.')
   if g is None:
     g=globals()['g']
   if n is None:
     n=globals()['n']
-  if i > n:
-    raise ValueError('Index of marking for psiclass smaller than number of markings')
-  return tautclass([decstratum(trivgraph(g,n), poly=psicl(i,1))])
+  from .tautological_ring import TautologicalRing
+  return TautologicalRing(g,n).psi(i)
 
-
-# returns the pushforward of the fundamental class under the boundary gluing map to \bar M_{gloc,nloc} associated to the partition (g1,A|g-g1, {1,...,n} \ A) of (g,n)
 def sepbdiv(g1,A,g=None,n=None):
   r"""
-  Returns the pushforward of the fundamental class under the boundary gluing map \bar M_{g1,A} X \bar M_{g-g1,{1,...,n} \ A}  -->  \bar M_{g,n}.
+  Deprecated. Use :meth:`admcycles.tautological_ring.TautologicalRing.separable_boundary_divisor`.
 
-  INPUT:
+  TESTS::
 
-  g1 : integer
-    The genus g1 of the first vertex.
-  A: list
-    The list A of markings on the first vertex.
-  g : integer
-    The total genus g of the graph.
-  n : integer
-    The total number of markings n of the graph.
+    sage: from admcycles import sepbdiv, reset_g_n
 
-  EXAMPLES::
-
-    sage: from admcycles import *
-
-    sage: sepbdiv(1,(1,3,4),2,5)
-    Graph :      [1, 1] [[1, 3, 4, 6], [2, 5, 7]] [(6, 7)]
+    sage: a = sepbdiv(1, [1,3], 3, 4)
+    doctest:...: DeprecationWarning: sepbdiv is deprecated. Please use the separable_boundary_divisor method from TautologicalRing instead.
+See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+    sage: a
+    Graph :      [1, 2] [[1, 3, 5], [2, 4, 6]] [(5, 6)]
     Polynomial : 1*
+    sage: a
+    sage: parent(a)
+    TautologicalRing(g=3, n=4, moduli=st) over Rational Field
 
-  When working with fixed g and n for the moduli space \bar M_{g,n},
-  it is possible to specify the desired value of the global variables g 
-  and n using ``reset_g_n`` to avoid giving them as an argument each time::
-
-    sage: reset_g_n(3,3)
-    sage: sepbdiv(1,(2,)) 
-    Graph :      [1, 2] [[2, 4], [1, 3, 5]] [(4, 5)]
-    Polynomial : 1*
+    sage: reset_g_n(2, 2)
+    sage: a = sepbdiv(1, [1])
+    doctest:...: DeprecationWarning: sepbdiv is deprecated. Please use the separable_boundary_divisor method from TautologicalRing instead.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+    sage: parent(a)
+    TautologicalRing(g=2, n=2, moduli=st) over Rational Field
   """
+  from .superseded import deprecation
+  deprecation(109, 'sepbdiv is deprecated. Please use the separable_boundary_divisor method from TautologicalRing instead.')
   if g is None:
     g=globals()['g']
   if n is None:
     n=globals()['n']
-  return tautclass([decstratum(stgraph([g1,g-g1],[list(A)+[n+1], list(set(range(1, n+1)) - set(A))+[n+2]],[(n+1,n+2)]))])
+  from .tautological_ring import TautologicalRing
+  return TautologicalRing(g,n).separable_boundary_divisor(g1,A)
 
-# returns the pushforward of the fundamental class under the irreducible boundary gluing map \bar M_{g-1,n+2} -> \bar M_{g,n}
 def irrbdiv(g=None, n=None):
   r"""
-  Returns the pushforward of the fundamental class under the irreducible boundary gluing map \bar M_{g-1,n+2} -> \bar M_{g,n}.
+  Deprecated. Use :meth:`admcycles.tautological_ring.TautologicalRing.irreducible_boundary_divisor`.
 
-  INPUT:
+  TESTS::
 
-  g : integer
-    The total genus g of the graph.
-  n : integer
-    The total number of markings n of the graph.
+    sage: from admcycles import irrbdiv, reset_g_n
 
-  EXAMPLES::
-
-    sage: from admcycles import *
-
-    sage: irrbdiv(2,5)
-    Graph :      [1] [[1, 2, 3, 4, 5, 6, 7]] [(6, 7)]
+    sage: a = irrbdiv(2, 2)
+    doctest:...: DeprecationWarning: irrbdiv is deprecated. Please use the irreducible_boundary_divisor method from TautologicalRing instead.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+    sage: a
+    Graph :      [1] [[1, 2, 3, 4]] [(3, 4)]
     Polynomial : 1*
+    sage: parent(a)
+    TautologicalRing(g=2, n=2, moduli=st) over Rational Field
 
-  When working with fixed g and n for the moduli space \bar M_{g,n},
-  it is possible to specify the desired value of the global variables g 
-  and n using ``reset_g_n`` to avoid giving them as an argument each time::
-
-    sage: reset_g_n(3,0)
-    sage: irrbdiv()
-    Graph :      [2] [[1, 2]] [(1, 2)]
+    sage: a = irrbdiv(1, 1)
+    doctest:...: DeprecationWarning: irrbdiv is deprecated. Please use the irreducible_boundary_divisor method from TautologicalRing instead.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+    sage: a
+    Graph :      [0] [[1, 2, 3]] [(2, 3)]
     Polynomial : 1*
+    sage: parent(a)
+    TautologicalRing(g=1, n=1, moduli=st) over Rational Field
   """
+  from .superseded import deprecation
+  deprecation(109, 'irrbdiv is deprecated. Please use the irreducible_boundary_divisor method from TautologicalRing instead.')
   if g is None:
     g=globals()['g']
   if n is None:
     n=globals()['n']
-  return tautclass([decstratum(stgraph([g-1], [list(range(1, n+3))], [(n+1, n+2)]))])
-
-
-
-
-
-
-
+  from .tautological_ring import TautologicalRing
+  return TautologicalRing(g,n).irreducible_boundary_divisor()
 
 # tries to return the class lambda_d on \bar M_{g,n}. We hope that this is a variant of the DR-cycle
 # def lambdaish(d,g,n):
