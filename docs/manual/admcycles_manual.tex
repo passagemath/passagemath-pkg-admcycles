@@ -132,8 +132,8 @@
 \newcommand{\outcon}{outward convex}
 %\newcommand{\to}{\rightarrow}
 \DeclareMathOperator{\Hom}{Hom}
-%\newcommand{\todo}[1]{\textcolor{red}{TODO: #1}}
- \newcommand{\todo}[1]{}
+\newcommand{\todo}[1]{\textcolor{red}{TODO: #1}}
+% \newcommand{\todo}[1]{}
 \newcommand{\todoOld}[1]{}
 \newcommand{\todoAlt}[1]{}
 \newcommand{\todoFin}[1]{}
@@ -409,78 +409,96 @@ has been executed before.}
 
 In addition to this manual, the package has an internal documentation with more informations concerning the various functions. To access additional information about some function or object \texttt{foo}, type \texttt{foo?} during the \Sage{} session.
 \begin{lstlisting}
-sage: psiclass?
-Signature:      psiclass(i, g=None, n=None)
-Docstring:
-   Returns the class psi_i on bar M_{g,n}.
-
-   INPUT:
-
-   i : integer
-      The leg i associated to the psi class.
-
-   g : integer
-      Genus g of curves in bar M_{g,n}.
-
-   n : integer
-      Number of markings n of curves in bar M_{g,n}.
-
-   EXAMPLES: ...
+sage: TautologicalRing?
 \end{lstlisting}
 
-\section{Tautological classes} \label{Sect:Tautcl}
-\subsection{Creating tautological classes} \label{Sect:entertaut}
-There are different ways to enter tautological classes in the program and depending on the example, some are more convenient than others.
-For the fundamental class, boundary divisors as well as $\psi$, $\kappa$ and $\lambda$-classes, there are predefined functions.
+\section{Tautological ring and classes} \label{Sect:Tautcl}
+The main objects in admcycles to manipulate tautological classes are \verb|TautologicalRing| and \verb|TautologicalClass|.
+
+\subsection{Creating tautological rings} \label{Sect:ring}
+The first step to make a computation in the tautological ring is to construct the appropriate ring itself\footnote{The underlying ring is called \emph{a parent} in SageMath. The tautological classes which are elements of the rings are called \emph{elements}.}. It is constructed by calling the function \verb|TautologicalRing(g, n)|
+\begin{lstlisting}
+sage: R = TautologicalRing(3, 2)
+sage: R?
+\end{lstlisting}
+\todo{Expand the documentation that appears above}
+
+\todo{To be expanded}
+When constructing a tautological ring, it is possible to specify a moduli type
 \begin{itemize}
- \item \verb|fundclass(g,n)| returns the fundamental class of $\M_{g,n}$
- \item \verb|sepbdiv(h,A,g,n)| gives the pushforward $\xi_* [\M_\Gamma]$ of the boundary gluing map
- \[\xi : \M_\Gamma = \M_{h,A \cup \{p\}} \times \M_{g-h,(\{1, \ldots, n\} \setminus A) \cup \{p'\}} \to \M_{g,n},\]
- where \verb|A| can be a list, set or tuple\footnote{Be careful that tuples of length $1$ must be entered as \texttt{(a,)} in Python, instead of \texttt{(a)}.} of numbers from $1$ to $n$.
- \item \verb|irrbdiv(g,n)| gives the pushforward $(\xi')_* [\M_{g-1,n+2}]$ of the boundary gluing map
- \[\xi' : \M_{g-1,n+2} \to \M_{g,n}\]
- identifying the last two markings to a node.  Note that, since $\xi'$ has degree $2$ onto its image, this gives \emph{twice} the fundamental class of the boundary divisor of irreducible nodal curves.
- \item \verb|psiclass(i,g,n)| gives the $\psi$-class $\psi_i$ of marking $i$ on $\M_{g,n}$
-%  , defined by
-%  \[\pi: \M_{g,n+1} \to \M_{g,n}, \sigma_i : \M_{g,n} \to \M_{g,n+1}, \psi_i = c_1(\sigma_i^* \omega_\pi).\]
- \item \verb|kappaclass(a,g,n)| gives the (Arbarello-Cornalba) $\kappa$-class $\kappa_a$ on $\M_{g,n}$
-%  , defined by
-%  \[\kappa_a = \pi_* \psi_{n+1}^{a+1}.\]
- \item \verb|lambdaclass(d,g,n)| gives the class $\lambda_d$ on $\M_{g,n}$, defined as the $d$-th Chern class $\lambda_d=c_d(\mathbb{E})$ of the Hodge bundle $\mathbb{E}$, the vector bundle on $\M_{g,n}$ with fibre $H^0(C, \omega_C)$ over the point $(C,p_1, \ldots, p_n) \in \M_{g,n}$.
+    \item \texttt{'st'} : all stable curves (default)
+    \item \texttt{'tl'} : treelike curves (all cycles in the stable graph have length 1)
+    \item \texttt{'ct'} : compact type (stable graph is a tree)
+    \item \texttt{'rt'} : rational tails (there exists vertex of genus $g$)
+    \item \texttt{'sm'} : smooth curves
 \end{itemize}
 
-When working with a fixed space $\M_{g,n}$, it is furthermore possible to globally specify $g,n$ using the function \verb|reset_g_n(g,n)| to avoid giving them as an argument each time (see below).
+\begin{lstlisting}
+sage: Rst = TautologicalRing(3, 2, moduli='st')
+sage: Rst.socle_degree()
+8
+sage: Rsm = TautologicalRing(3, 2, moduli='sm')
+sage: Rsm.socle_degree()
+2
+\end{lstlisting}
 
-These tautological classes can be combined in the usual way by operations \verb|+|, \verb|-|, \verb|*| and raising to a power \verb|^|.
+We will see in more details in Section~\ref{Sect:basis} how specifying the moduli affects computations.
+
+\subsection{Creating tautological classes} \label{Sect:entertaut}
+Each tautological class in admcycles has type \verb|TautologicalClass|. However, such object is never constructed by a direct call. We list in this section the different ways to enter tautological classes in the program. Depending on the example, some are more convenient than others.
+
+Once a tautological ring \verb|R| for $\M_{g,n}$ has been created as explained in Section~\ref{Sect:ring}, the fundamental class, boundary divisors as well as $\psi$, $\kappa$ and $\lambda$-classes are predefined methods of the ring \verb|R|.
+\begin{itemize}
+ \item \verb|R.fundamental_class()| returns the fundamental class of $\M_{g,n}$
+ \item \verb|R.separable_boundary_divisor(h,A)| gives the pushforward $\xi_* [\M_\Gamma]$ of the boundary gluing map
+ \[\xi : \M_\Gamma = \M_{h,A \cup \{p\}} \times \M_{g-h,(\{1, \ldots, n\} \setminus A) \cup \{p'\}} \to \M_{g,n},\]
+ where \verb|A| can be a list, set or tuple\footnote{Be careful that tuples of length $1$ must be entered as \texttt{(a,)} in Python, instead of \texttt{(a)}.} of numbers from $1$ to $n$.
+ \item \verb|R.irreducible_boundary_divisor()| gives the pushforward $(\xi')_* [\M_{g-1,n+2}]$ of the boundary gluing map
+ \[\xi' : \M_{g-1,n+2} \to \M_{g,n}\]
+ identifying the last two markings to a node.  Note that, since $\xi'$ has degree $2$ onto its image, this gives \emph{twice} the fundamental class of the boundary divisor of irreducible nodal curves.
+ \item \verb|R.psi(i)| gives the $\psi$-class $\psi_i$ of marking $i$ on $\M_{g,n}$
+%  , defined by
+%  \[\pi: \M_{g,n+1} \to \M_{g,n}, \sigma_i : \M_{g,n} \to \M_{g,n+1}, \psi_i = c_1(\sigma_i^* \omega_\pi).\]
+ \item \verb|R.kappa(a)| gives the (Arbarello-Cornalba) $\kappa$-class $\kappa_a$ on $\M_{g,n}$
+%  , defined by
+%  \[\kappa_a = \pi_* \psi_{n+1}^{a+1}.\]
+ \item \verb|R.lambdaclass(d)| gives the class $\lambda_d$ on $\M_{g,n}$, defined as the $d$-th Chern class $\lambda_d=c_d(\mathbb{E})$ of the Hodge bundle $\mathbb{E}$, the vector bundle on $\M_{g,n}$ with fibre $H^0(C, \omega_C)$ over the point $(C,p_1, \ldots, p_n) \in \M_{g,n}$.
+\end{itemize}
+
+These tautological classes can be combined in the usual way by operations \verb|+|, \verb|-|, \verb|*| and raising to an integral power \verb|^|.
 \begin{lstlisting}
-sage: t1=3*sepbdiv(1,(1,2),3,4)-psiclass(4,3,4)^2
-sage: reset_g_n(2,1)
-sage: t2=-1/3*irrbdiv()*lambdaclass(1)
+sage: R1 = TautologicalRing(3, 4)
+sage: t1 = 3*R1.separable_boundary_divisor(1,(1,2)) - R1.psi(4)^2
+sage: R2 = TautologicalRing(2, 1)
+sage: t2 = -1/3*R2.irreducible_boundary_divisor() * R2.lambdaclass(1)
 \end{lstlisting}
-To enter more complicated classes coming from decorated boundary strata, it is often convenient to first list all such decorated strata of a certain degree and then select the desired ones from the list. To give a list of all generators of $RH^{2r}(\M_{g,n})$ use the function \verb|list_tautgens(g,n,r)|.
+To enter more complicated classes coming from decorated boundary strata, one can used the \verb|R.generators(r)| command that returns the list of elementary generators of $RH^{2r}(\M_{g,n})$.
 \begin{lstlisting}
-sage: list_tautgens(2,0,2)
-[0] : Graph :      [2] [[]] []
-Polynomial : 1*(kappa_2^1 )_0
-[1] : Graph :      [2] [[]] []
-Polynomial : 1*(kappa_1^2 )_0
-[2] : Graph :      [1, 1] [[2], [3]] [(2, 3)]
-Polynomial : 1*(kappa_1^1 )_0
-[3] : Graph :      [1, 1] [[2], [3]] [(2, 3)]
-Polynomial : 1*psi_2^1
-[4] : Graph :      [1] [[2, 3]] [(2, 3)]
-Polynomial : 1*(kappa_1^1 )_0
-[5] : Graph :      [1] [[2, 3]] [(2, 3)]
-Polynomial : 1*psi_2^1
-[6] : Graph :      [0, 1] [[3, 4, 5], [6]] [(3, 4), (5, 6)]
-Polynomial : 1*
-[7] : Graph :      [0] [[3, 4, 5, 6]] [(3, 4), (5, 6)]
-Polynomial : 1*
+sage: R = TautologicalRing(2, 0)
+sage: R.generators(2)
+[Graph :      [2] [[]] []
+ Polynomial : 1*(kappa_2^1 )_0 ,
+ Graph :      [2] [[]] []
+ Polynomial : 1*(kappa_1^2 )_0 ,
+ Graph :      [1, 1] [[2], [3]] [(2, 3)]
+ Polynomial : 1*(kappa_1^1 )_0 ,
+ Graph :      [1, 1] [[2], [3]] [(2, 3)]
+ Polynomial : 1*psi_2^1 ,
+ Graph :      [1] [[2, 3]] [(2, 3)]
+ Polynomial : 1*(kappa_1^1 )_0 ,
+ Graph :      [1] [[2, 3]] [(2, 3)]
+ Polynomial : 1*psi_2^1 ,
+ Graph :      [0, 1] [[3, 4, 5], [6]] [(3, 4), (5, 6)]
+ Polynomial : 1*,
+ Graph :      [0] [[3, 4, 5, 6]] [(3, 4), (5, 6)]
+ Polynomial : 1*]
 \end{lstlisting}
-The list itself is created by \verb|tautgens(g,n,r)|, from which one can then select the classes.
+The output above should be interpreted as follows: each \verb|TautologicalClass| consists of a sum of decorated boundary strata (represented by data type \verb|decstratum|), which consist of a graph (datatype \verb|StableGraph|) and a polynomial in $\kappa$ and $\psi$-classes (datatype \verb|KappaPsiPolynomial|).
+
+Here is an example on how to use the above list
 \begin{lstlisting}
-sage: L=tautgens(2,0,2);
-sage: t3=2*L[3]+L[4]
+sage: L = R.generators(2)
+sage: t3 = 2*L[3]+L[4]
 sage: t3
 Graph :      [1, 1] [[2], [3]] [(2, 3)]
 Polynomial : 2*psi_2^1
@@ -488,13 +506,13 @@ Polynomial : 2*psi_2^1
 Graph :      [1] [[2, 3]] [(2, 3)]
 Polynomial : 1*(kappa_1^1 )_0
 \end{lstlisting}
-The output above should be interpreted as follows: each \verb|tautclass| consists of a sum of decorated boundary strata (represented by data type \verb|decstratum|), which consist of a graph (datatype \verb|StableGraph|) and a polynomial in $\kappa$ and $\psi$-classes (datatype \verb|kppoly|).
+
 
 \emph{Reminder:} For decorated stratum classes, we have the convention of \emph{not} dividing by the order of the automorphism group of the stable graph. Thus the elements of the list \verb|L| above are really just pushforwards of $\kappa$ and $\psi$ classes on products of moduli spaces $\M_{g(v),n(v)}$ under appropriate gluing maps.
 
 Let us look at the example of generator \verb|L[3]| above.
 \begin{lstlisting}
-[3] : Graph :      [1, 1] [[2], [3]] [(2, 3)]
+Graph :      [1, 1] [[2], [3]] [(2, 3)]
 Polynomial : 1*psi_2^1
 \end{lstlisting}
 Its stable graph is represented by three lists.
@@ -523,9 +541,19 @@ The polynomial in $\kappa$ and $\psi$ is \verb|1*psi_2^1| in this case, so the h
 
 In Section \ref{Sect:bdrypushforward} we are going to see how to push forward tautological classes under any boundary gluing map.
 
-Finally, it is possible to manually enter tautological classes by using the constructors of the classes \verb|tautclass|, \verb|decstratum| and so on. We refer to the documentation of \verb|admcycles| for details on this.
-%
-%
+Finally, it is possible to manually enter tautological classes by constructing a stable graph and calling the main constructor of the tautological ring.
+\begin{lstlisting}
+sage: R = TautologicalRing(2,2)
+sage: g = StableGraph([1,0], [[1,3],[2,4,5,6]], [(3,4),(5,6)])
+sage: R(g, kappa=[[],[1]], psi={1:2})
+Graph :      [1, 0] [[1, 3], [2, 4, 5, 6]] [(3, 4), (5, 6)]
+Polynomial : 1*(kappa_1^1 )_1 psi_1^2 
+sage: R(g, kappa=[[1,1],[]])
+Graph :      [1, 0] [[1, 3], [2, 4, 5, 6]] [(3, 4), (5, 6)]
+Polynomial : 1*(kappa_1^1 kappa_2^1 )_0
+\end{lstlisting}
+In the above call, the arguments \verb|kappa| and \verb|psi| are both optionals and specify the $\kappa$ and $\psi$ decorations on the stable graph \verb|g|. We refer to the documentation of admcycles for more details.
+
 % % The easiest way to manually enter tautological classes is to first list all stable graphs of given genus, number of markings and number of edges and then add decoration like $\kappa$ and $\psi$ classes.
 %
 % The following code creates a list of all stable graphs of genus $1$ with $3$ markings $1,2,3$ and exactly $2$ edges.
@@ -571,11 +599,11 @@ Finally, it is possible to manually enter tautological classes by using the cons
 Apart from the usual arithmetic operations, we can take forgetful pushforwards and pullbacks of tautological classes and also compute the degree of tautological zero-cycles. In particular, we can compute intersection numbers. Below, for the forgetful map $\pi: \M_{1,3} \to \M_{1,2}$ forgetting the marking $3$ we verify the relations
 \[\pi_* \psi_3^2 = \kappa_1, \pi^* \psi_2 = \psi_2 - D_{0,\{2,3\}}.\]
 \begin{lstlisting}
-sage: s1=psiclass(3,1,3)^2
+sage: s1 = TautologicalRing(1, 3).psi(3)^2
 sage: s1.forgetful_pushforward([3])
 Graph :      [1] [[1, 2]] []
 Polynomial : 1*(kappa_1^1 )_0
-sage: s2=psiclass(2,1,2)
+sage: s2 = TautologicalRing(1, 2).psi(2)
 sage: s2.forgetful_pullback([3])
 Graph :      [1] [[1, 2, 3]] []
 Polynomial : 1*psi_2^1
@@ -583,20 +611,23 @@ Polynomial : 1*psi_2^1
 Graph :      [1, 0] [[1, 4], [2, 3, 5]] [(4, 5)]
 Polynomial : (-1)*
 \end{lstlisting}
-Using the method \texttt{evaluate} of \texttt{tautclass}, we also compute the intersection number
+Using the method \texttt{evaluate} of \texttt{TautologicalClass}, we also compute the intersection number
 \[\langle \tau_0 \tau_1 \tau_2 \rangle_{1,3} = \int_{\M_{1,3}} \psi_1^0 \psi_2 \psi_3^2 = 1/12.\]
 We check that it agrees with the prediction $\langle \tau_0 \tau_1 \tau_2 \rangle_{1,3} = \langle \tau_0 \tau_2 \rangle_{1,2} +\langle \tau_1 ^2 \rangle_{1,2}$ by the string equation.
 \begin{lstlisting}
-sage: s3 = psiclass(2,1,3) * psiclass(3,1,3)^2
+sage: R1 = TautologicalRing(1, 3)
+sage: s3 = R1.psi(2) * R1.psi(3)^2
 sage: s3.evaluate()
 1/12
-sage: s4 = psiclass(2,1,2)^2 + psiclass(1,1,2) * psiclass(2,1,2)
+sage: R2 = TautologicalRing(1, 2)
+sage: s4 = R2.psi(2)^2 + R2.psi(1) * R2.psi(2)
 sage: s4.evaluate()
 1/12
 \end{lstlisting}
 Note that in the current version of \texttt{admcycles}, the list of tautological generators $[\Gamma_i,\alpha_i]$ in a tautological class is \emph{not} automatically simplified by combining equivalent terms (since in general this requires testing graph isomorphisms between the $\Gamma_i$). When performing arithmetic operations with complicated tautological classes, this simplification can be manually triggered using the function \texttt{simplify}, as demonstrated in the following toy example:
 \begin{lstlisting}
-sage: psisum = psiclass(1,2,1) + 3 * psiclass(1,2,1); psisum
+sage: R = TautologicalRing(2,1)
+sage: psisum = R.psi(1) + 3 * R.psi(1); psisum
 Graph :      [2] [[1]] []
 Polynomial : 1*psi_1^1
 
@@ -616,7 +647,7 @@ Continuing the example from Section \ref{Sect:entertaut} we see:
 \begin{lstlisting}
 sage: generating_indices(2,0,2)
 [0, 1]
-sage: t3.toTautbasis(2,0,2)
+sage: t3.toTautbasis(2)
 (-48, 22)
 \end{lstlisting}
 This means that generators \verb|L[0]|, \verb|L[1]|  form a basis of $RH^4(\M_2)$ and the tautclass \verb|t3=2*L[3]+L[4]| is equivalent to \verb|-48*L[0]+22*L[1]|.
@@ -632,23 +663,17 @@ sage: rel = kappaclass(1) - psisum + del0
 sage: rel.is_zero()
 True
 \end{lstlisting}
-It is also possible to express tautological classes in a basis of the tautological ring of suitable open subsets of $\M_{g,n}$, e.g. to verify that some relation holds on the locus of compact type curves. This works with the optional argument \texttt{moduli}
-of the functions \texttt{toTautbasis} and \verb|is_zero|. The following options are available for \texttt{moduli}:
-\begin{itemize}
-    \item \texttt{'st'} : all stable curves (default)
-    \item \texttt{'tl'} : treelike curves (all cycles in the stable graph have length 1)
-    \item \texttt{'ct'} : compact type (stable graph is a tree)
-    \item \texttt{'rt'} : rational tails (there exists vertex of genus g)
-    \item \texttt{'sm'} : smooth curves
-\end{itemize}
-For instance, we can verify the relation \[\lambda_1 = \frac{B_2}{2} \kappa_1 = \frac{1}{12} \kappa_1 \in H^2(\mathcalorig{M}_g)\] following from Mumford's computation \cite{mumfordtowards} in the case $g=3$:
+
+It is also possible to express tautological classes in a basis of the tautological ring of suitable open subsets of $\M_{g,n}$, e.g. to verify that some relation holds on the locus of compact type curves. This works with the optional argument \texttt{moduli} of \texttt{TautologicalRing} that was described in Section~\ref{Sect:ring}. We recall that moduli can be one of \texttt{'st'} (stable), \texttt{'tl'} (treelike), \texttt{'ct'} (compact type), \texttt{'rt'} (rational tails) or \texttt{'sm'} (smooth). The functions \texttt{toTautbasis} and \texttt{is_zero} depend very much on the underlying moduli. For instance, we can verify the relation \[\lambda_1 = \frac{B_2}{2} \kappa_1 = \frac{1}{12} \kappa_1 \in H^2(\mathcalorig{M}_g)\] following from Mumford's computation~\cite{mumfordtowards} in the case $g=3$:
 \begin{lstlisting}
-sage: kappaclass(1,3,0).toTautbasis(moduli='sm')
+sage: R = TautologicalRing(3, 0, moduli='sm')
+sage: R.kappa(1).toTautbasis()
 (1)
-sage: lambdaclass(1,3,0).toTautbasis(moduli='sm')
+sage: R.lambdaclass(1).toTautbasis()
 (1/12)
 \end{lstlisting}
 In practice, much of the time in some computations is spent on calculating generalized Faber-Zagier relations between tautological cycles on $\M_{g,n}$. However, once computed, the relations can be saved to a file and be reloaded in a later session using the functions \verb|save_FZrels()| and \verb|load_FZrels()|. Careful: the function \verb|save_FZrels()| creates (and overwrites previous version of) a file \verb|new_geninddb.pkl| which depending on the previous computations can be quite large.
+
 \subsection{Pulling back tautological classes to the boundary} \label{Sect:tautpullback}
 Below we pull back a generator of $RH^4(\M_{4})$ to the boundary divisor with genus partition $4=2+2$. This produces an element of type \verb|prodtautclass|, a tautological class on a product of moduli spaces, in this case $\M_{2,1} \times \M_{2,1}$. Two elements on the same product of spaces can be added and multiplied and further operations like pushforwards under (partial) gluing maps are supported. More details are given in the documentation of the class \texttt{prodtautclass}.
 
@@ -686,6 +711,7 @@ sage: pullback.totensorTautbasis(2,vecout=true)
 % Vertex 1 :
 % Graph :      [2] [[1]] []
 % Polynomial : 1*
+
 \subsection{Pushing forward classes from the boundary} \label{Sect:bdrypushforward}
 Recall that for a stable graph $\Gamma$ we have a gluing map
 \[\xi_\Gamma : \M_{\Gamma} = \prod_{i=1}^m \M_{g(v_i),n(v_i)} \to \M_{g,n}\]
