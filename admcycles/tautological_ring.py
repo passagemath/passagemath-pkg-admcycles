@@ -1,5 +1,5 @@
 r"""
-Tautological subgring of the cohomology ring of the moduli space of curves
+Tautological subring of the cohomology ring of the moduli space of curves
 """
 import numbers
 
@@ -19,6 +19,8 @@ from sage.rings.rational_field import QQ
 from sage.combinat.all import Partitions
 
 from sage.arith.all import factorial, bernoulli, multinomial
+
+from sage.modules.free_module_element import vector
 
 from .DR import MODULI_SMALL, MODULI_SM, MODULI_RT, MODULI_CT, MODULI_ST, MODULI_TL
 from .admcycles import decstratum
@@ -84,7 +86,7 @@ class TautologicalClass(Element):
 
         - ``terms``
 
-        - ``consolidated`` - whether the terms is already simplified
+        - ``consolidated`` - whether the list terms is already simplified
         """
         Element.__init__(self, parent)
 
@@ -218,9 +220,11 @@ class TautologicalClass(Element):
                 result += R.from_Tautbasis(self.toTautbasis(r), r)
             return result
 
-    def simplify(self,g=None,n=None,r=None):
+    def simplify(self,r=None):
         r"""
         Simplifies self by combining terms with same tautological generator, returns self.
+        
+        If ``r`` is given, only take degree r part.
 
         EXAMPLES::
 
@@ -282,6 +286,7 @@ class TautologicalClass(Element):
             return other
         if other.is_empty():
             return self
+        # Isn't this convention above dangerous since subsequent changes of the result will also change self/other
         P = self.parent()
         return P.element_class(P, self._terms + other._terms)
 
@@ -397,11 +402,20 @@ class TautologicalClass(Element):
             False
             sage: R.psi(1) != R.psi(2)
             True
+            sage: R = TautologicalRing(1,1)
+            sage: A=R(1) + R.psi(1) - R.kappa(1)
+            sage: A==R.zero()
+            False
+            sage: A==R.one()
+            True
         """
         if op != op_EQ and op != op_NE:
             raise TypeError('incomparable')
         D1 = self.degree_list()
         D2 = other.degree_list()
+        # Couldn't one just have something like:
+        # D = set(D1).union(set(D2))
+        # equal = all(self.toTautbasis(d) == other.toTautbasis(d) for d in D)
         D1.sort(reverse=True)
         D2.sort(reverse=True)
         equal = True
@@ -527,6 +541,9 @@ class TautologicalClass(Element):
 
             sage: R = TautologicalRing(1, 3)
             sage: s1 = R.psi(3)^2
+            sage: s1.forgetful_pushforward([3])
+            Graph :      [1] [[1, 2]] []
+            Polynomial : 1*(kappa_1^1 )_0
             sage: s1.forgetful_pushforward([2,3])
             Graph :      [1] [[1]] []
             Polynomial : 1*
@@ -622,6 +639,11 @@ class TautologicalClass(Element):
             sage: gamma3 = StableGraph([0,0], [[1,2,3],[4,5,6]], [(3,4),(5,6)])
             sage: R(gamma3).toTautvect()
             (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0)
+        
+        Empty class::
+        
+            sage: R(0).toTautvect(1)
+            (0, 0, 0, 0, 0)
 
         .. TODO::
 
@@ -632,8 +654,11 @@ class TautologicalClass(Element):
         """
         P = self.parent()
         if self.is_empty():
-            # shouldn't it be the zero element?
-            return vector(QQ, DR.num_strata(P._g, tuple(range(1, n+1))))
+            if r is None:
+                raise ValueError('specify degree to obtain vector of empty class')
+            Q = TautologicalRing(P._g, P._n)
+            # TODO: Change to P.num_gens(r) once full transition to nontrivial moduli complete
+            return vector(QQ, Q.num_gens(r))
         if r is None:
             # assume it is homogeneous
             r = self.degree_list()
@@ -818,6 +843,8 @@ class TautologicalRing(UniqueRepresentation, Parent):
     @cached_method
     def _trivial_graph(self):
         return StableGraph([self._g], [list(range(1, self._n+1))], [], mutable=False)
+    # Why shouldn't we make _trivial_graph into a method accessible to the user?
+    # Independently: should such methods also have documentation, even if they are hidden?
 
     @cached_method
     def zero(self):
@@ -856,7 +883,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
 
     def psi(self, i, gamma=None):
         r"""
-        Returns the class psi_i on \bar M_{g,n}.
+        Returns the class `\psi_i` on `\bar M_{g,n}`.
 
         INPUT:
 
@@ -900,11 +927,11 @@ class TautologicalRing(UniqueRepresentation, Parent):
 
     def kappa(self, a, gamma=None, vertex=None):
         r"""
-        Returns the (Arbarello-Cornalba) kappa-class kappa_a on \bar M_{g,n} defined by
+        Returns the (Arbarello-Cornalba) kappa-class `\kappa_a` on `\bar M_{g,n}` defined by
 
-          kappa_a= pi_*(psi_{n+1}^{a+1})
+          `\kappa_a= \pi_*(\psi_{n+1}^{a+1})`
 
-        where pi is the morphism \bar M_{g,n+1} --> \bar M_{g,n}.
+        where `pi` is the morphism `\bar M_{g,n+1} --> \bar M_{g,n}`.
 
         INPUT:
 
@@ -928,6 +955,9 @@ class TautologicalRing(UniqueRepresentation, Parent):
             Graph :      [3] [[1, 2]] []
             Polynomial : 1*(kappa_1^1 )_0
         """
+        # Not sure if the options gamma, vertex are a good idea (similar for psiclass)
+        # E.g. for kappa(1,gamma) one would expect to get kappa_1 * [gamma] but instead the kappa class is put
+        # in the first vertex of gamma
         if gamma is None:
             gamma = self._trivial_graph()
 
@@ -948,13 +978,13 @@ class TautologicalRing(UniqueRepresentation, Parent):
     # TODO: be certain about method name
     def lambdaclass(self, d, pull=True):
         r"""
-        Returns the tautological class lambda_d on \bar M_{g,n}.
+        Returns the tautological class `\lambda_d` on `\bar M_{g,n}`.
 
-        The lambda_d claass is defined as the d-th Chern class
+        The `\lambda_d` class is defined as the d-th Chern class
 
-          lambda_d = c_d(E)
+          `\lambda_d = c_d(E)`
 
-        of the Hodge bundle E. The result is represented as a sum of stable
+        of the Hodge bundle `E`. The result is represented as a sum of stable
         graphs with kappa and psi classes.
 
         INPUT:
@@ -962,7 +992,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
         - ``d`` (integer) -- the degree
 
         - ``pull`` (boolean, default to ``True``) -- whether the class is
-          computed as pullback from \bar M_{g}
+          computed as pullback from `\bar M_{g}`
 
         EXAMPLES::
 
@@ -1017,46 +1047,38 @@ class TautologicalRing(UniqueRepresentation, Parent):
 
         return self.chern_character_to_class(d, self.hodge_chern_character)
 
-    # TODO: broken on g=0, n=3
     @cached_method
     def hodge_chern_character(self, d):
         r"""
-        Return the chern character ch_d(EE) of the Hodge bundle EE on \bar
-        M_{g,n} as a mixed degree tautological class (up to maxim. degree dmax)
+        Return the chern character `ch_d(E)` of the Hodge bundle `E` on `\bar
+        M_{g,n}`.
 
         This function implements the formula from [Mu83]_.
 
         EXAMPLES::
 
             sage: from admcycles import TautologicalRing
-            sage: R = TautologicalRing(0, 4)
+            sage: R = TautologicalRing(1, 2)
             sage: R.hodge_chern_character(1)
-            Graph :      [0] [[1, 2, 3, 4]] []
+            Graph :      [1] [[1, 2]] []
             Polynomial : 1/12*(kappa_1^1 )_0
             <BLANKLINE>
-            Graph :      [0] [[1, 2, 3, 4]] []
+            Graph :      [1] [[1, 2]] []
             Polynomial : (-1/12)*psi_1^1
             <BLANKLINE>
-            Graph :      [0] [[1, 2, 3, 4]] []
+            Graph :      [1] [[1, 2]] []
             Polynomial : (-1/12)*psi_2^1
             <BLANKLINE>
-            Graph :      [0] [[1, 2, 3, 4]] []
-            Polynomial : (-1/12)*psi_3^1
-            <BLANKLINE>
-            Graph :      [0] [[1, 2, 3, 4]] []
-            Polynomial : (-1/12)*psi_4^1
-            <BLANKLINE>
-            Graph :      [0, 0] [[1, 2, 5], [3, 4, 6]] [(5, 6)]
+            Graph :      [0] [[1, 2, 3, 4]] [(3, 4)]
             Polynomial : 1/24*
             <BLANKLINE>
-            Graph :      [0, 0] [[1, 3, 5], [2, 4, 6]] [(5, 6)]
-            Polynomial : 1/12*
-            <BLANKLINE>
-            Graph :      [0, 0] [[1, 4, 5], [2, 3, 6]] [(5, 6)]
+            Graph :      [0, 1] [[1, 2, 3], [4]] [(3, 4)]
             Polynomial : 1/12*
         """
         g = self._g
         n = self._n
+        if g == 0:
+            return self.zero()    
         from .admcycles import list_strata
         bdries = list_strata(g,n,1)
         irrbdry = bdries.pop(0)
@@ -1064,7 +1086,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
         d = ZZ(d)
 
         if d == 0:
-            return self.fundamental_class()
+            return g*self.fundamental_class()
         elif d%2 == 0 or d < 0:
             return self.zero()
 
@@ -1082,6 +1104,8 @@ class TautologicalRing(UniqueRepresentation, Parent):
 
         return bernoulli(d+1) / factorial(d+1) * contrib
 
+    # The function below is useful in some computations and does not need to know about the parent TautologicalRing 
+    # I think it makes more sense as a standalone function e.g. in admcycles.py
     def chern_character_to_class(self, t, char):
         r"""
         Return the Chern class associated to the Chern character.
@@ -1179,6 +1203,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
 
     # TODO: change the name (this is the reciprocal of TautologicalClass.toTautvect)
     # NOTE: this was Tautv_to_tautclass
+    # TODO: add full support for nonstandard moduli
     def from_Tautvect(self, v, r):
         r"""
 
@@ -1252,6 +1277,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
         from .admcycles import Graphtodecstratum, generating_indices
         from . import DR
         genind = generating_indices(self._g, self._n, r)
+        #TODO: this can be optimized using generating_set below
         strata = DR.all_strata(self._g, r, tuple(range(1, self._n+1)))
         stratmod = []
         if len(v) != len(genind):
@@ -1266,6 +1292,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
         return self.element_class(self, stratmod)
 
     # TODO: is the name all right?
+    # I think it's fine; alternatively one could just call it "generators"
     def generating_set(self, r):
         r"""
         INPUT:
@@ -1313,3 +1340,24 @@ class TautologicalRing(UniqueRepresentation, Parent):
         for stratum in all_strata(self._g, r, tuple(range(1, self._n+1))):
             res.append(self.element_class(self, [Graphtodecstratum(stratum)]))
         return res
+
+    def num_gens(self, r):
+        r"""
+        INPUT:
+
+        - ``r`` - the degree
+
+        TESTS::
+
+        sage: from admcycles import *
+        sage: R = TautologicalRing(1,2)
+        sage: R.num_gens(1)
+        5
+        sage: len(R.generating_set(1))
+        5
+        sage: R = TautologicalRing(1,2,moduli='ct')
+        sage: R.num_gens(1)
+        4
+        """
+        from .DR import num_strata
+        return num_strata(self._g, r, tuple(range(1, self._n+1)), self._moduli)
