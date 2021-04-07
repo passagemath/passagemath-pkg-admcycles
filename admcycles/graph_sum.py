@@ -4,9 +4,10 @@ Double ramification cycle
 
 from __future__ import absolute_import, print_function
 from six.moves import range
-from admcycles.admcycles import psiclass, tautclass, prodtautclass, list_strata, fundclass, lambdaclass, kappaclass
+from admcycles.admcycles import tautclass, prodtautclass, list_strata
 from admcycles.stable_graph import StableGraph
 from admcycles.double_ramification_cycle import DR_cycle
+from .tautological_ring import TautologicalRing
 import admcycles.DR as DR
 
 import itertools
@@ -26,7 +27,7 @@ from sage.rings.power_series_ring import PowerSeriesRing
 
 # S.<x0,x1>=PowerSeriesRing(QQ,'x0,x1',default_prec=14)
 def graph_sum(g,n,decgraphs=None,globalfact=None, vertterm=None,legterm=None,edgeterm=None,maxdeg=None,deg=None,termsout=False):
-    r"""Returns the (possibly mixed-degree) tautological class obtained by summing over graphs gamma, 
+    r"""Returns the (possibly mixed-degree) tautological class obtained by summing over graphs gamma,
     inserting vertex-, leg- and edgeterms.
 
     INPUT:
@@ -35,55 +36,55 @@ def graph_sum(g,n,decgraphs=None,globalfact=None, vertterm=None,legterm=None,edg
       gamma and some additional combinatorial structure dec associated to gamma
 
     - ``globalfact`` -- function; globalfact(gamma,dec) gets handed the parameters gamma,dec as arguments and gives out a number that is multiplied with the corresponding term in the graph sum; default is 1
-      
+
     - ``vertterm`` -- function; vertterm(gv,nv,maxdeg **kwargs) takes arguments local genus gv and number of legs nv
       and maxdeg gets handed the parameters gamma,dec,v as optional keyworded arguments and gives out a
       tautological class on Mbar_{gv,nv}; the class is assumed to be of degree at most maxdeg,
       if deg is given, the class is exactly of degree deg
-      
-    - ``legterm`` -- function; legterm(gv,nv,i,maxdeg, **kwargs) similar to vertterm, except input is 
+
+    - ``legterm`` -- function; legterm(gv,nv,i,maxdeg, **kwargs) similar to vertterm, except input is
       gv,nv,i,maxdeg where i is number of marking on Mbar_{gv,nv} associated to leg
       gamma, dec and origleg (number of leg in outer graph) given as keyworded arguments
-      
+
     - ``edgeterm`` -- function; edgeterm(maxdeg,**kwargs) takes keyworded arguments gamma,dec,e,maxdeg
       it gives a generating series s in x0,x1 such that the insertion at edge
       e=(h0,h1) is given by s(psi_h0, psi_h1)
 
     - ``termsout`` -- parameter; if termsout=False, return sum of all terms
       if termsout = 'coarse', return tuple of terms, one for each pair (gamma,dec)
-      if termsout = 'fine', return tuple of terms, one for each pair (gamma,dec) and each distribution 
+      if termsout = 'fine', return tuple of terms, one for each pair (gamma,dec) and each distribution
       of cohomological degrees to vertices and half-edges
     """
     if maxdeg is None:
         if deg is None:
             maxdeg = 3*g-3+n
         else:
-            maxdeg = deg    
+            maxdeg = deg
     if decgraphs is None:
         decgraphs = [(gr,None) for ednum in range(3*g-3+n+1) for gr in list_strata(g,n,ednum)]
     if globalfact is None:
         globalfact = lambda a,b : 1
     if vertterm is None:
         def vertterm(gv,nv,maxdeg, **kwargs):
-            return fundclass(gv,nv)
+            return TautologicalRing(gv, nv).fundamental_class()
     if legterm is None:
         def legterm(gv,nv,i,maxdeg, **kwargs):
-            return fundclass(gv,nv)    
+            return TautologicalRing(gv, nv).fundamental_class()
     if edgeterm is None:
         def edgeterm(maxdeg,**kwargs):
             S=PowerSeriesRing(QQ,'x0,x1',default_prec=maxdeg+1)
             return S.one()
-    
-                        
+
+
     termlist = []
-    
+
     for (gamma,dec) in decgraphs:
         restdeg = maxdeg - len(gamma.edges())
         if restdeg < 0:
             continue
-        
+
         gammadectermlist=[]
-        
+
         numvert = gamma.numvert()
         gnvect=[(gamma.genera(i),len(gamma.legs(i))) for i in range(numvert)]
         dimvect=[3*g-3+n for (g,n) in gnvect]
@@ -91,7 +92,7 @@ def graph_sum(g,n,decgraphs=None,globalfact=None, vertterm=None,legterm=None,edg
         vertdic = {l:v for v in range(numvert) for l in gamma.legs(v)}
         indexdic = {l:j+1 for v in range(numvert) for j,l in enumerate(gamma.legs(v))}
         # ex_dimvect=[dimvect[vertdic[l]] for l in halfedges]  # list of dimensions of spaces adjacent to half-edges
-        
+
         # Pre-compute all vertex-, leg- and edgeterms
         vterms = {v:vertterm(gnvect[v][0],gnvect[v][1],restdeg, gamma=gamma,dec=dec,v=v) for v in range(numvert)}
         lterms = {i:legterm(gnvect[vertdic[i]][0],gnvect[vertdic[i]][1],indexdic[i], restdeg, gamma=gamma,dec=dec,origleg=i) for i in markings}
@@ -100,12 +101,12 @@ def graph_sum(g,n,decgraphs=None,globalfact=None, vertterm=None,legterm=None,edg
         eterms = {e:eterms[e].coefficients() for e in eterms}
         varx = {h0 : varlist[h0,h1][0] for h0,h1 in gamma.edges()}
         varx.update({h1 : varlist[h0,h1][1] for h0,h1 in gamma.edges()})
-        
+
         if deg is None:
             rdlis = range(restdeg+1) # terms of all degrees up to restdeg must be computed
         else:
-            rdlis = [deg - len(gamma.edges())]    
-        for rdeg in rdlis:    
+            rdlis = [deg - len(gamma.edges())]
+        for rdeg in rdlis:
             # distribute the remaining degree rdeg to vertices
             for degdist in IntegerVectors(rdeg,numvert,outer=dimvect):
                 # now for each vertex, split degree to vertex- and leg/half-edge terms
@@ -116,15 +117,19 @@ def graph_sum(g,n,decgraphs=None,globalfact=None, vertterm=None,legterm=None,edg
                     for v in range(numvert):
                         vdims.append(choice[v][0])
                         ldims.update({l:choice[v][i+1] for i,l in enumerate(gamma.legs(v))})
-                        
+
                     effvterms = [vterms[v].degree_part(vdims[v]) for v in vterms]
                     efflterms = {i: lterms[i].degree_part(ldims[i]) for i in lterms}
                     for i in efflterms:
                         effvterms[vertdic[i]]*=efflterms[i] # multiply contributions from legs to vertexterms
                     for h0,h1 in gamma.edges():
                         # TODO: optimization potential here by multiplying kppolys directly
-                        effvterms[vertdic[h0]]*= eterms[(h0,h1)].get(varx[h0]**ldims[h0] * varx[h1]**ldims[h1],0)* (psiclass(indexdic[h0],*gnvect[vertdic[h0]]))**ldims[h0]
-                        effvterms[vertdic[h1]]*= (psiclass(indexdic[h1],*gnvect[vertdic[h1]]))**ldims[h1]
+                        gv0, nv0 = gnvect[vertdic[h0]]
+                        R0 = TautologicalRing(gv0, nv0)
+                        effvterms[vertdic[h0]]*= eterms[(h0,h1)].get(varx[h0]**ldims[h0] * varx[h1]**ldims[h1],0)* R0.psi(indexdic[h0])**ldims[h0]
+                        gv1, nv1 = gnvect[vertdic[h1]]
+                        R1 = TautologicalRing(gv1, nv1)
+                        effvterms[vertdic[h1]]*= R1.psi(indexdic[h1])**ldims[h1]
                     for t in effvterms:
                         t.simplify()
                     #print(gamma)
@@ -144,12 +149,12 @@ def graph_sum(g,n,decgraphs=None,globalfact=None, vertterm=None,legterm=None,edg
         if termsout=='coarse':
             termlist.append(sum(gammadectermlist))
         else:
-            termlist+=gammadectermlist    
+            termlist+=gammadectermlist
     if termsout:
         return termlist
     else:
-        return sum(termlist)                
-                        
+        return sum(termlist)
+
 ############
 #
 # Useful functions and examples
@@ -165,7 +170,7 @@ def graph_sum(g,n,decgraphs=None,globalfact=None, vertterm=None,legterm=None,edg
 def DR11_tree_test(gr):
     return gr.vertex(1) == gr.vertex(2)
 
-    
+
 def DR11_trees(g, maxdeg=None):
     if maxdeg is None:
         maxdeg = 3*g-3+n  # n is not defined !
@@ -188,7 +193,7 @@ def DR11_graphs(g, maxdeg=None):
             grlist.append(StableGraph(genera,legs,edges))
         result+=[(gam,None) for gam in grlist]
     removedups(result,lambda a,b : a[0].is_isomorphic(b[0]))
-    return result    
+    return result
 
 def removedups(li, comp=None, inplace=True):
     if inplace:
@@ -204,7 +209,7 @@ def removedups(li, comp=None, inplace=True):
         if any(comp(l[i],l[j]) for j in range(i+1,currn)):
             l.pop(i)
             currn-=1
-    return l      
+    return l
 
 # Global factor = 1/|Aut(Gamma)|
 
@@ -213,17 +218,19 @@ def divbyaut(gamma,dec):
 
 # Vertex- and edgeterms for DR11
 def DR11_vterm(gv, nv, maxdeg,**kwargs):
+    R = TautologicalRing(gv, nv)
     if gv==0:
         gamma = kwargs['gamma']
         v = kwargs['v']
+        f = R.fundamental_class()
         if 1 not in gamma.legs[v]:
             # we are in genus zero vertex not equal to base
-            return -nv * fundclass(gv,nv)
+            return -nv * f
         else:
             # we are at the base vertex
-            return fundclass(gv,nv)
+            return f
     else:
-        return sum([(-1)**j * lambdaclass(j,gv,nv) for j in range(maxdeg+1)])
+        return sum([(-1)**j * R.lambdaclass(j) for j in range(maxdeg+1)])
 def DR11_eterm(maxdeg,**kwargs): # smarter: edterm(maxdeg=None,gamma=None,dec=None,e=None, *args, *kwds)
     S=PowerSeriesRing(QQ,'x0,x1',default_prec=maxdeg+1)
     x0,x1 = S.gens()
@@ -233,8 +240,8 @@ def DR11_eterm(maxdeg,**kwargs): # smarter: edterm(maxdeg=None,gamma=None,dec=No
 def DR11_sum(g,deg=None,**kwds):
     if deg is None:
         deg = g
-    return graph_sum(g,2,decgraphs=DR11_graphs(g,maxdeg=deg),globalfact=divbyaut,vertterm=DR11_vterm,edgeterm=DR11_eterm,deg=deg,**kwds)                  
-    
+    return graph_sum(g,2,decgraphs=DR11_graphs(g,maxdeg=deg),globalfact=divbyaut,vertterm=DR11_vterm,edgeterm=DR11_eterm,deg=deg,**kwds)
+
 # decorate the graphs of DR11_graphs(g) with a choice of half-edge at each non-root vertex
 def DR11_decgraphs(g,maxdeg=None):
     if maxdeg is None:
@@ -250,20 +257,22 @@ def DR11_decgraphs(g,maxdeg=None):
 def divbyaut_new(gamma,dec):
     zeroverts=gamma.genera.count(0)
     return factorial(zeroverts-1)/gamma.automorphism_number()
-    
+
 # Vertex- and edgeterms for DR11
 def DR11_vterm_new(gv, nv, maxdeg, **kwargs):
+    R = TautologicalRing(gv, nv)
     if gv == 0:
         gamma = kwargs['gamma']
         v = kwargs['v']
+        f = R.fundamental_class()
         if 1 not in gamma.legs[v]:
             # we are in genus zero vertex not equal to base
-            return -1 * fundclass(gv, nv)
+            return -1 * f
         else:
             # we are at the base vertex
-            return fundclass(gv, nv)
+            return f
     else:
-        return sum([(-1)**j * lambdaclass(j,gv,nv) for j in range(maxdeg+1)])
+        return sum([(-1)**j * R.lambdaclass(j) for j in range(maxdeg+1)])
 
 def DR11_eterm_new(maxdeg,**kwargs): # smarter: edterm(maxdeg=None,gamma=None,dec=None,e=None, *args, *kwds)
     S=PowerSeriesRing(QQ,'x0,x1',default_prec=maxdeg+1)
@@ -281,21 +290,21 @@ def DR11_sum_new(g,deg=None,**kwds):
     if deg is None:
         deg = g
     return graph_sum(g,2,decgraphs=DR11_decgraphs(g,maxdeg=deg),globalfact=divbyaut_new,vertterm=DR11_vterm_new,edgeterm=DR11_eterm_new,deg=deg,**kwds)
-    
+
 
 ###
 # Example 2 : Chiodo's formula from [JPPZ, Corollary 4]
-###    
+###
 def dicunion(d1,d2):
     r"""
     Computes the union of dictionaries d1, d2.
-    
+
     EXAMPLES::
-    
+
         sage: from admcycles.graph_sum import dicunion
         sage: d1 = {1:2, 3:4}; d2 = {1:2, 4:5};
         sage: dicunion(d1, d2)
-        {1: 2, 3: 4, 4: 5}    
+        {1: 2, 3: 4, 4: 5}
     """
     d3=copy(d1)
     d3.update(d2)
@@ -305,9 +314,9 @@ def GammaWlist(g, Avector, k, r):
     r"""
     Returns a generator of pairs (Gamma, w) of pairs of stable graphs Gamma in genus g
     and admissible k-weightings w mod r on Gamma for the weight vector Avector.
-    
+
     EXAMPLES::
-    
+
         sage: from admcycles.graph_sum import GammaWlist
         sage: list(GammaWlist(0, (4,-1,-2,-3), 1, 2))
         [([0] [[1, 2, 3, 4]] [], {1: 4, 2: -1, 3: -2, 4: -3}),
@@ -329,7 +338,7 @@ def GammaWlist(g, Avector, k, r):
                 dic.update({edges[i][1]:(r-w[i])%r for i in range(len(edges))})
                 if all((k*(2*gv-2+len(hev)) - sum(dic[h] for h in hev)) % r ==0 for gv,hev in zip(gamma.genera(), gamma.legs())):
                     yield (gamma,dic)
-                    
+
 def Chiodo_GF(g,r):
     def GF(gamma,dic):
         h1 = gamma.num_edges()-gamma.num_verts()+1
@@ -338,17 +347,16 @@ def Chiodo_GF(g,r):
 
 def expclass(x, g = None, n = None):
     r"""
-    Given a tautological class x on Mbar_{g,n} of degree at least 1, returns 
+    Given a tautological class x on Mbar_{g,n} of degree at least 1, returns
     the exponential exp(x) = 1 + x + 1/2*x^2 + ... of x.
-    
+
     EXAMPLES::
-        sage: from admcycles.graph_sum import expclass, psiclass
-        sage: expclass(psiclass(1,1,2))
-        doctest:...: DeprecationWarning: psiclass is deprecated. Please use the psi method from TautologicalRing instead.
-        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
-        doctest:...: DeprecationWarning: gnr_list is deprecated. Please use degree_list instead.
-        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
-        doctest:...: DeprecationWarning: to_tautclass is deprecated. Please use to_tautological_class instead.
+
+        sage: from admcycles.graph_sum import expclass
+        sage: from admcycles import TautologicalRing
+        sage: R = TautologicalRing(1, 2)
+        sage: expclass(R.psi(1))
+        doctest:...: DeprecationWarning: expclass is deprecated. Please use the exp method of TautologicalClass instead
         See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
         Graph :      [1] [[1, 2]] []
         Polynomial : 1*
@@ -358,45 +366,40 @@ def expclass(x, g = None, n = None):
         <BLANKLINE>
         Graph :      [1] [[1, 2]] []
         Polynomial : 1/2*psi_1^2
-    
-    TESTS::
-    
-        sage: from admcycles.admcycles import tautclass
-        sage: expclass(tautclass([]), 0, 3)
-        doctest:...: DeprecationWarning: tautclass is deprecated. Please use TautologicalRing instead.
-        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
-        Graph :      [0] [[1, 2, 3]] []
-        Polynomial : 1*    
-    """
-    if g is None or n is None:
-        L = set((g,n) for g, n, _ in x.gnr_list())
-        if len(L) != 1:
-            raise ValueError('Genus or number of markings not uniquely specified.')
-        g, n = list(L)[0]
-        
-    if 3*g-3+n == 0:
-        return fundclass(g,n)    
-    result = fundclass(g,n) + x
-    y=x
-    for k in range(2, 3*g-3+n+1):
-        y = y*x
-        result+=(1/factorial(k))*y
-    return result
 
+    TESTS::
+
+        sage: from admcycles import TautologicalRing
+        sage: R = TautologicalRing(0, 3)
+        sage: expclass(R.zero(), 0, 3)
+        Graph :      [0] [[1, 2, 3]] []
+        Polynomial : 1*
+    """
+    from .superseded import deprecation
+    deprecation(109, 'expclass is deprecated. Please use the exp method of TautologicalClass instead')
+    if g is not None:
+        if n is not None:
+            R = TautologicalRing(g, n)
+        else:
+            R = TautologicalRing(g)
+        return R(x).exp()
+    return x.exp()
 
 def Chiodo_vterm(k,r):
     def vterm(gv, nv, maxdeg,**kwargs):
-        expo = -sum((-1)**(m-1) * bernoulli_polynomial(k/r,m+1)/m/(m+1)*kappaclass(m,gv,nv) for m in range(1,3*gv-3+nv+1))
-        return expclass(expo,gv,nv)
+        R = TautologicalRing(gv, nv)
+        expo = -sum((-1)**(m-1) * bernoulli_polynomial(k/r,m+1)/m/(m+1)*R.kappa(m) for m in range(1,3*gv-3+nv+1))
+        return R(expo).exp()
     return vterm
 
 def Chiodo_legterm(r):
     def legterm(gv,nv,i,maxdeg, **kwargs):
+        R = TautologicalRing(gv, nv)
         dec = kwargs['dec']
         origleg = kwargs['origleg']
         ai=dec[origleg]
-        expo = sum((-1)**(m-1) * bernoulli_polynomial(ai/r,m+1)/m/(m+1)*psiclass(i,gv,nv)**m for m in range(1,3*gv-3+nv+1))
-        return expclass(expo,gv,nv)
+        expo = sum((-1)**(m-1) * bernoulli_polynomial(ai/r,m+1)/m/(m+1)*R.psi(i)**m for m in range(1,3*gv-3+nv+1))
+        return R(expo).exp()
     return legterm
 
 def Chiodo_edgeterm(r):
@@ -405,7 +408,7 @@ def Chiodo_edgeterm(r):
         dec = kwargs['dec']
         e = kwargs['e']
         wh = dec[e[0]]
-        
+
         S=PowerSeriesRing(QQ,'x0,x1',default_prec=maxdeg+4)
         x0,x1 = S.gens()
         expo = sum( (-1)**(m-1) * bernoulli_polynomial(wh/r,m+1)/m/(m+1) * (x0**m - (-x1)**m) for m in range(1,maxdeg+3))
@@ -415,25 +418,17 @@ def Chiodo_edgeterm(r):
 def Chiodo_alt(g, Avector, k, r):
     r"""
     Computes the mixed-degree class epsilon_* c(-R^* pi_* L) from [JPPZ, Corollary 4].
-    
+
     This agrees with the corresponding sum of DR_cycles with chiodo_coeff=True, weighted by appropriate powers of r.
-    
+
     EXAMPLES::
-    
+
         sage: from admcycles.graph_sum import Chiodo, Chiodo_alt
-        sage: g=1; A=(0,0); k=2; r=2;  
-        sage: (Chiodo_alt(g, A, k, r)-Chiodo(g, r, k, A, 1)).simplify()   
-        doctest:...: DeprecationWarning: kappaclass is deprecated. Please use the kappa method from TautologicalRing instead.
-        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
-        doctest:...: DeprecationWarning: psiclass is deprecated. Please use the psi method from TautologicalRing instead.
-        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
-        doctest:...: DeprecationWarning: psiclass is deprecated. Please use the psi method from TautologicalRing instead.
-        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
-        doctest:...: DeprecationWarning: psiclass is deprecated. Please use the psi method from TautologicalRing instead.
-        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+        sage: g=1; A=(0,0); k=2; r=2;
+        sage: (Chiodo_alt(g, A, k, r)-Chiodo(g, r, k, A, 1)).simplify()
         0
-        sage: g=1; A=(1,1); k=4; r=3;  
-        sage: (Chiodo_alt(g, A, k, r)-Chiodo(g, r, k, A, 1)).simplify()   
+        sage: g=1; A=(1,1); k=4; r=3;
+        sage: (Chiodo_alt(g, A, k, r)-Chiodo(g, r, k, A, 1)).simplify()
         0
     """
     n = len(Avector)

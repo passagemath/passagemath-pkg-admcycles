@@ -185,8 +185,7 @@ class TautologicalClass(Element):
         P = self.parent()
         return P.element_class(P, [term.degree_cap(dmax) for term in self._terms])
 
-    # TODO: shouldn't this be substitute?
-    def coeff_subs(self, *args, **kwds):
+    def subs(self, *args, **kwds):
         r"""
         Perform substitution on coefficients
 
@@ -202,13 +201,13 @@ class TautologicalClass(Element):
             <BLANKLINE>
             Graph :      [2] [[1, 2]] []
             Polynomial : a2*psi_2^1
-            sage: t.coeff_subs({a2: 1 - a1})
+            sage: t.subs({a2: 1 - a1})
             Graph :      [2] [[1, 2]] []
             Polynomial : a1*psi_1^1
             <BLANKLINE>
             Graph :      [2] [[1, 2]] []
             Polynomial : (-a1 + 1)*psi_2^1
-            sage: t.coeff_subs(a1=a1, a2=1-a1)
+            sage: t.subs(a1=a1, a2=1-a1)
             Graph :      [2] [[1, 2]] []
             Polynomial : a1*psi_1^1
             <BLANKLINE>
@@ -225,6 +224,15 @@ class TautologicalClass(Element):
             for i, j in enumerate(coeffs):
                 coeffs[i] = j.subs(*args, **kwds)
         return result
+
+    def coeff_subs(self, *args, **kwds):
+        from .superseded import deprecation
+        deprecation(109, "coeff_subs is deprecated. Use subs instead.")
+
+        # TODO: this function modifies inplace self! We should avoid it
+        result = self.subs(*args, **kwds)
+        self._terms = result._terms
+        return self
 
     # TOO: change the name
     def FZsimplify(self, r=None):
@@ -280,8 +288,7 @@ class TautologicalClass(Element):
         return prodtautclass(P._trivial_graph(), [[t.copy()] for t in self._terms])
 
     # TODO: the method tautclass.simplify used to have more arguments simplify(self,g=None,n=None,r=None)
-    # TODO: the method tautclass.simplify used to modify inplace the class... Incompatible with immutability of elements.
-    def simplify(self):
+    def simplify(self, g=None, n=None, r=None):
         r"""
         Simplifies self by combining terms with same tautological generator, returns self.
 
@@ -297,17 +304,37 @@ class TautologicalClass(Element):
             Graph :      [2] [[1]] []
             Polynomial : 11*psi_1^1
             sage: t.simplify()
+            Graph :      [2] [[1]] []
+            Polynomial : 12*psi_1^1
             sage: t
             Graph :      [2] [[1]] []
             Polynomial : 12*psi_1^1
         """
-        if self.is_empty():
-            return
         P = self.parent()
+        if g is not None:
+            from .superseded import deprecation
+            deprecation(109, "the argument 'g'  of TautologicalClass.simplify is deprecated.")
+            if g != P._g:
+                raise ValueError('invalid g (got {} instead of {})'.format(g, P._g))
+        if n is not None:
+            from .superseded import deprecation
+            deprecation(109, "the argument 'n'  of TautologicalClass.simplify is deprecated.")
+            if n != P._n:
+                raise ValueError('invalid n (got {} instead of {})'.format(n, P._n))
+        if r is not None:
+            from .superseded import deprecation
+            deprecation(109, "the argument 'r'  of TautologicalClass.simplify is deprecated.")
+            D = [r]
+        else:
+            D = self.degree_list()
+
+        if self.is_empty():
+            return self
         result = P.zero()
-        for r in self.degree_list():
-            result += P.from_vector(self.vector(r), r)
+        for d in D:
+            result += P.from_vector(self.vector(d), d)
         self._terms = result._terms
+        return self
 
     def simplified(self, g=None, n=None, r=None):
         r"""
@@ -415,6 +442,48 @@ class TautologicalClass(Element):
         for t1 in self._terms:
             for t2 in other._terms:
                 result += t1.multiply(t2, P)
+        return result
+
+    def exp(self):
+        r"""
+        Return the exponential of this tautological class.
+
+        The exponential is defined as ``exp(x) = 1 + x + 1/2*x^2 + ... ``.
+        It is well defined as long as ``x`` has no degree zero term.
+    
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(1, 2)
+            sage: R.psi(1).exp()
+            Graph :      [1] [[1, 2]] []
+            Polynomial : 1*
+            <BLANKLINE>
+            Graph :      [1] [[1, 2]] []
+            Polynomial : 1*psi_1^1
+            <BLANKLINE>
+            Graph :      [1] [[1, 2]] []
+            Polynomial : 1/2*psi_1^2
+        
+        TESTS::
+    
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(0, 3)
+            sage: R.zero().exp() == R.one()
+            True
+        """
+        if self.vector(0):
+            raise ValueError('non-zero degree zero term')
+        P = self.parent()
+        f = P.one()
+        dmax = P.socle_degree()
+        if dmax == 0:
+            return f
+        result = f + self
+        y = self
+        for k in range(2, dmax+1):
+            y = y * self
+            result += QQ((1, factorial(k))) * y
         return result
 
     def evaluate(self):
