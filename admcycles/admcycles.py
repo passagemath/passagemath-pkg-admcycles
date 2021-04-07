@@ -5219,8 +5219,11 @@ def pushpullcompat(g,n1,n2,r1):
 
   r2=3 *g-3 +n2-r1
 
-  strata_down=[tautclass([Graphtodecstratum(Grr)]) for Grr in DR.all_strata(g,r1,tuple(range(1, n1+1)))]
-  strata_up=[tautclass([Graphtodecstratum(Grr)]) for Grr in DR.all_strata(g,r2,tuple(range(1, n2+1)))]
+  from .tautological_ring import TautologicalRing
+  Rdown = TautologicalRing(g, n1)
+  Rup = TautologicalRing(g, n2)
+  strata_down = Rdown.generators(r1)
+  strata_up = Rup.generators(r2)
 
   fmarkings=list(range(n1+1, n2+1))
 
