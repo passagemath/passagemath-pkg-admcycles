@@ -1429,7 +1429,7 @@ def tautclass(arg):
         <BLANKLINE>
         Graph :      [2] [[1, 2]] []
         Polynomial : a2*psi_2^1
-        sage: t.coeff_subs({a2:1-a1})
+        sage: t.subs({a2:1-a1})
         Graph :      [2] [[1, 2]] []
         Polynomial : a1*psi_1^1
         <BLANKLINE>
@@ -1461,7 +1461,6 @@ def tautclass(arg):
         Graph :      [2] [[1]] []
         Polynomial : 11*psi_1^1
         sage: t.simplify()
-        sage: t
         Graph :      [2] [[1]] []
         Polynomial : 12*psi_1^1
 
@@ -1513,11 +1512,24 @@ def tautclass(arg):
         # a problem in most situations.
         return ZZ(0)
 
-    g = arg[0].gamma.g()
-    n = arg[0].gamma.n()
-    from .tautological_ring import TautologicalRing
-    return TautologicalRing(g, n)(arg)
-
+    from .tautological_ring import TautologicalRing, TautologicalClass
+    if isinstance(arg, TautologicalClass):
+        return arg
+    elif isinstance(arg, decstratum):
+        if not arg.terms:
+            # NOTE: in this situation we do not return a TautologicalClass since we do not know
+            # a priori the parameters g and n. Since we have proper coercions it should not be
+            # a problem in most situations.
+            return ZZ(0)
+        g = arg.gamma.g()
+        n = arg.gamma.n()
+        return TautologicalRing(g, n)([arg])
+    elif isinstance(arg, (tuple, list)):
+        g = arg[0].gamma.g()
+        n = arg[0].gamma.n()
+        return TautologicalRing(g, n)(arg)
+    else:
+        raise TypeError('invalid input for tautclass')
 
 # TODO: storing the data as (unordered) lists is very inefficient!
 # This is just a datastructure. Not exposed
@@ -2193,8 +2205,9 @@ class Htautclass(object):
       new.terms[i]=other*new.terms[i]
     return new
   def __mul__(self,other):
-    if isinstance(other,tautclass):
-      return sum([a*b for a in self.terms for b in other.terms])
+    from .tautological_ring import TautologicalClass
+    if isinstance(other,TautologicalClass):
+      return sum([a*b for a in self.terms for b in other._terms])
 
   def __repr__(self):
     s=''
@@ -2242,12 +2255,12 @@ class Htautclass(object):
 
     # result = quotient pullback of pro to trivGg
     result=Htautclass([])
-    edgenums=set(t.gamma.num_edges() for t in pro.terms)
+    edgenums=set(t.gamma.num_edges() for t in pro._terms)
     Hstrata={i:list_Hstrata(g,hdata,i) for i in edgenums}
     Hquots={i:list_quotgraphs(g,hdata,i,True) for i in edgenums}
 
 
-    for t in pro.terms:
+    for t in pro._terms:
       # t is a decstratum on \bar M_{g',b} living on a graph t.gamma
       # list all Hstrata having quotient graph t.gamma, then pull back t.poly and scale by right multiplicity
       (r,ti,tdicv,tdicl)=deggrfind(t.gamma)
@@ -2705,6 +2718,16 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
     sage: G = PermutationGroup([(1, 2, 3)])
     sage: H = HurData(G, [G[1]])  
     sage: t = Hidentify(2, H, markings=[]); t.is_zero()  # corresponding space is empty
+    doctest:...: DeprecationWarning: tautclass is deprecated. Please use TautologicalRing instead.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+    doctest:...: DeprecationWarning: the argument 'g'  of TautologicalClass.toprodtautclass is deprecated.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+    doctest:...: DeprecationWarning: the argument 'n'  of TautologicalClass.toprodtautclass is deprecated.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+    doctest:...: DeprecationWarning: tautclass is deprecated. Please use TautologicalRing instead.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+    doctest:...: DeprecationWarning: Tautvb_to_tautclass is deprecated. Please use the from_vector method from TautologicalRing instead.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     True
   """
   Hbar = trivGgraph(g,dat)
@@ -2823,7 +2846,7 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
 
 
     if kpinters:
-      b+=[(bar_H*tautclass([kppo])).evaluate() for kppo in kppolynomials]
+      b+=[(bar_H*kppo).evaluate() for kppo in kppolynomials]
 
 
     # finally, the coefficients x of ( forgetful_* \bar H) in basis gens are the solutions of A*x=b
@@ -2852,7 +2875,7 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
 
   if vecout:
     result.rename_legs(invmarkingdictionary,rename=True)
-    return result.toTautvect(g,len(markings),3 *g-3 +len(markings)-r)
+    return result.vector(3*g-3+len(markings)-r)
   else:
     return result
 
@@ -3455,7 +3478,8 @@ class prodHclass(object):
     return self
 
   def __mul__(self,other):
-    if isinstance(other,tautclass) or isinstance(other,decstratum):
+    from .tautological_ring import TautologicalClass
+    if isinstance(other,TautologicalClass) or isinstance(other,decstratum):
       return self.__rmul__(other)
     #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
     else:
@@ -3466,7 +3490,8 @@ class prodHclass(object):
 
 
   def __rmul__(self,other):
-    if isinstance(other,tautclass) or isinstance(other,decstratum):
+    from .tautological_ring import TautologicalClass
+    if isinstance(other,TautologicalClass) or isinstance(other,decstratum):
       pbother = self.gamma0.boundary_pullback(other)  # this is a prodtautclass on self.gamma0 now
       pbother = pbother.toprodHclass()  # this is a prodHclass with gamma0 = self.gamma0 now, but we know that all spaces are \bar M_{g_i,n_i}, which we use below!
       result = prodHclass(deepcopy(self.gamma0),[])
@@ -4941,6 +4966,9 @@ def chern_char_to_class(t,char,g=None,n=None):
     sage: from admcycles.GRRcomp import *
     sage: g=2;n=2;l=0;d=[1,-1];a=[[1,[1],-1]]
     sage: chern_char_to_class(1,generalized_hodge_chern(l,d,a,1,g,n))
+    doctest:...: DeprecationWarning: tautclass is deprecated. Please use TautologicalRing instead.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+    ...
     Graph :      [2] [[1, 2]] []
     Polynomial : 1/12*(kappa_1^1 )_0
     <BLANKLINE>
@@ -4967,13 +4995,14 @@ def chern_char_to_class(t,char,g=None,n=None):
   if n is None:
     n=globals()['n']
 
-  if isinstance(char,tautclass):
+  from .tautological_ring import TautologicalRing, TautologicalClass
+  if isinstance(char,TautologicalClass):
     arg = [(-1)**(s-1)*factorial(s-1)*char.simplified(r=s) for s in range(1,t+1)]
   else:
     arg = [(-1)**(s-1)*factorial(s-1)*char(s) for s in range(1,t+1)]
   exp = sum(multinomial(s.to_exp())/factorial(len(s))*prod(arg[k-1] for k in s) for s in Partitions(t))
   if t==0:
-    return exp * fundclass(g, n)
+    return exp * TautologicalRing(g,n).fundamental_class()
   return exp.simplify(r=t)
 
 ## the degree t part of the exponential function
@@ -5218,7 +5247,7 @@ def deltapullpush(g,H,r):
 
   for cl in gens:
     clpp=trivGclass.quotient_pullback(cl).quotient_pushforward()
-    if not (clpp.toTautvect(gprime,bprime,r)==ddeg*cl.toTautvect(gprime,bprime,r)):
+    if not (clpp.vector(r)==ddeg*cl.vector(r)):
       return False
 
     #print 'The class \n'+repr(cl)+'\npulls back to\n'+repr(trivGclass.quotient_pullback(cl))+'\nunder delta*.\n'
