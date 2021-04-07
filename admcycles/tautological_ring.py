@@ -264,6 +264,7 @@ class TautologicalClass(Element):
 
     # TODO: change the name
     def toprodtautclass(self,g=None,n=None):
+        P = self.parent()
         if g is not None:
             from .superseded import deprecation
             deprecation(109, "the argument 'g'  of TautologicalClass.toprodtautclass is deprecated.")
@@ -276,7 +277,6 @@ class TautologicalClass(Element):
                 raise ValueError('invalid n (got {} instead of {})'.format(n, P._n))
 
         from .admcycles import prodtautclass
-        P = self.parent()
         return prodtautclass(P._trivial_graph(), [[t.copy()] for t in self._terms])
 
     # TODO: the method tautclass.simplify used to have more arguments simplify(self,g=None,n=None,r=None)
