@@ -656,7 +656,7 @@ class TautologicalClass(Element):
         elif isinstance(forget, (tuple, list)):
             k = ZZ(len(forget))
             if set(forget) != set(range(P._n + 1, P._n + k + 1)):
-                raise ValueError('can only forget the highest markings')
+                raise ValueError('can only forget the highest markings, got forget={} inside {}'.format(forget, P))
         if k == 0:
             return self
 
@@ -715,7 +715,7 @@ class TautologicalClass(Element):
         elif isinstance(forget, (tuple, list)):
             k = ZZ(len(forget))
             if set(forget) != set(range(P._n - k + 1, P._n + 1)):
-                raise ValueError('can only forget the highest markings')
+                raise ValueError('can only forget the highest markings, got forget={} inside {}'.format(forget, P))
         if k == 0:
             return self
 
@@ -1478,7 +1478,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
             return self.element_class(self)
         elif isinstance(arg, StableGraph):
             if arg.g() != self._g or arg.n() != self._n or set(arg.list_markings()) != set(range(1, self._n+1)):
-                raise ValueError('invalid stable graph')
+                raise ValueError('invalid stable graph (has g={} markings={} instead of g={} and markings={})'.format(arg.g(), sorted(arg.list_markings()), self._g, list(range(1, self._n+1))))
 
             if psi is not None:
                 if not isinstance(psi, dict):
@@ -1494,7 +1494,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
                 if not isinstance(term, decstratum) or \
                    term.gamma.g() != self._g or \
                    term.gamma.n() != self._n:
-                    raise ValueError('invalid input')
+                    raise ValueError('invalid decstratum with gamma.g()={} and gamma.n()={} instead of g={} and n={}'.format(term.gamma.g(), term.gamma.n(), self._g, self._n))
             return self.element_class(self, arg)
         else:
             raise NotImplementedError('unknown argument of type arg={}'.format(arg))
