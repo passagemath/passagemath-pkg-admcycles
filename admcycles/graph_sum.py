@@ -4,7 +4,7 @@ Double ramification cycle
 
 from __future__ import absolute_import, print_function
 from six.moves import range
-from admcycles.admcycles import Tautv_to_tautclass, Tautvb_to_tautclass, Tautvecttobasis, tautgens, psiclass, tautclass, prodtautclass, list_strata, fundclass, lambdaclass, kappaclass
+from admcycles.admcycles import psiclass, tautclass, prodtautclass, list_strata, fundclass, lambdaclass, kappaclass
 from admcycles.stable_graph import StableGraph
 from admcycles.double_ramification_cycle import DR_cycle
 import admcycles.DR as DR
@@ -137,7 +137,7 @@ def graph_sum(g,n,decgraphs=None,globalfact=None, vertterm=None,legterm=None,edg
                     #print('\n')
                     tempres=gamma.boundary_pushforward(effvterms)
                     tempres.simplify()
-                    if(len(tempres.terms))>0:
+                    if not tempres.is_empty():
                         tempres*=globalfact(gamma,dec)
                         gammadectermlist.append(tempres)
                     #print(termlist)
@@ -423,10 +423,18 @@ def Chiodo_alt(g, Avector, k, r):
         sage: from admcycles.graph_sum import Chiodo, Chiodo_alt
         sage: g=1; A=(0,0); k=2; r=2;  
         sage: (Chiodo_alt(g, A, k, r)-Chiodo(g, r, k, A, 1)).simplify()   
-        <BLANKLINE>         
+        doctest:...: DeprecationWarning: kappaclass is deprecated. Please use the kappa method from TautologicalRing instead.
+        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+        doctest:...: DeprecationWarning: psiclass is deprecated. Please use the psi method from TautologicalRing instead.
+        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+        doctest:...: DeprecationWarning: psiclass is deprecated. Please use the psi method from TautologicalRing instead.
+        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+        doctest:...: DeprecationWarning: psiclass is deprecated. Please use the psi method from TautologicalRing instead.
+        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+        0
         sage: g=1; A=(1,1); k=4; r=3;  
         sage: (Chiodo_alt(g, A, k, r)-Chiodo(g, r, k, A, 1)).simplify()   
-        <BLANKLINE>     
+        0
     """
     n = len(Avector)
     GWlist = GammaWlist(g, Avector, k, r)
