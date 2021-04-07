@@ -497,37 +497,19 @@ class TautologicalClass(Element):
         """
         if op != op_EQ and op != op_NE:
             raise TypeError('incomparable')
-        D1 = self.degree_list()
-        D2 = other.degree_list()
-        # Couldn't one just have something like:
-        # D = set(D1).union(set(D2))
-        # equal = all(self.basis_vector(d) == other.basis_vector(d) for d in D)
-        D1.sort(reverse=True)
-        D2.sort(reverse=True)
-        equal = True
-        d1 = D1.pop() if D1 else None
-        d2 = D2.pop() if D2 else None
-        while equal and (d1 is not None or d2 is not None):
-            if d1 is None:
-                equal = other.basis_vector(d2).is_zero()
-                d2 = D2.pop() if D2 else None
-            elif d2 is None:
-                equal = self.basis_vector(d1).is_zero()
-                d1 = D1.pop() if D1 else None
-            elif d1 > d2:
-                equal = other.basis_vector(d2).is_zero()
-                d2 = D2.pop() if D2 else None
-            elif d2 > d1:
-                equal = self.basis_vector(d1).is_zero()
-                d1 = D1.pop() if D1 else None
-            else:
-                equal = self.basis_vector(d1) == other.basis_vector(d2)
-                d1 = D1.pop() if D1 else None
-                d2 = D2.pop() if D2 else None
+
+        # TODO: is there a smarter choice of ordering?
+        D = set(self.degree_list())
+        D.update(other.degree_list())
+        D = sorted(D)
+
+        # NOTE: .vector(d) is much cheaper than .basis_vector(d) so we do that first
+        equal = all((self.vector(d) == other.vector(d) or self.basis_vector(d) == other.basis_vector(d)) for d in D)
         return equal == (op == op_EQ)
 
     def __bool__(self):
-        return not all(self.basis_vector(d).is_zero() for d in self.degree_list())
+        # NOTE: .vector(d) is much cheaper than .basis_vector(d) so we do that first
+        return not all(self.vector(d).is_zero() or self.basis_vector(d).is_zero() for d in self.degree_list())
 
     def is_zero(self, moduli=None):
         r"""
