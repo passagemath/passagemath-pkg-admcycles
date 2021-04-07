@@ -3032,7 +3032,7 @@ class prodtautclass(object):
       temppush=[s.pushforward() for s in tempclasses]
       for v in range(gamma0.num_verts()):
         temppush[v].rename_legs(rndics[v],rename=True)
-      for comb in itertools.product(*[tp.terms for tp in temppush]):
+      for comb in itertools.product(*[tp._terms for tp in temppush]):
         result.terms.append(list(comb))
     return result
 
