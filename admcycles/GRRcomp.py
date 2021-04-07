@@ -235,8 +235,9 @@ def generalized_hodge_chern_single(t,l,d,a,g=None,n=None):
 
   a.sort(key=operator.itemgetter(1,2)) #Order a to our convention
   result =  generalized_hodge_chern_K(t,l,a,g,n) + generalized_hodge_chern_S(t,l,d,a,g,n) + todd_inv_exp(a,t,g,n) # -generalized_hodge_chern_exp(t,a,g,n)
-  return result.simplify(g,n,t)
-
+  result = result.degree_part(t)
+  result.simplify()
+  return result
 
 
 
@@ -281,7 +282,9 @@ def todd_inv_sigma(t,g,n):
   tautclass2 = sum(tautclass([decstratum(stgraph([ahS[0],g-ahS[0]],[ahS[1]+[n+1],list(set(range(1,n+1))-set(ahS[1]))+[n+2]],[(n+1,n+2)]),poly=decsum)]) for ahS in seprange) ## The separating graphs
 
   result = divided_bernoulli(t+1)*(QQ((1,2)) * tautclass1 + tautclass2 )
-  return   (result+0*fundclass(g,n)).simplify(g,n,t)
+  result = result.degree_part(t)
+  result.simplify()
+  return result
 
 
 ##
@@ -503,7 +506,7 @@ def generalized_lambda(deg,l,d,a,g=None,n=None):
       <BLANKLINE>
       Graph :      [1] [[3, 4, 1]] [(3, 4)]
       Polynomial : 1/24*
-      sage: t.toTautbasis()
+      sage: t.basis_vector()
       (1/2, -1/2, -1/2)
 
   We can verify that this computes the lambda class when l=1, d=[0,...,0] and
@@ -520,15 +523,15 @@ def generalized_lambda(deg,l,d,a,g=None,n=None):
       See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
       sage: t = generalized_lambda(2, l, d, a)
       sage: (s-t).simplify()
-      <BLANKLINE>
+      0
   """
   g, n = handle_g_n(g, n)
 
   def chclass(m):
     return generalized_hodge_chern_single(m,l,d,a,g,n)
 
-  chpoly = chern_char_to_poly(chclass,deg,g,n)
-  chpoly.simplify(g,n,deg)
+  chpoly = chern_char_to_poly(chclass,deg,g,n).degree_part(deg)
+  chpoly.simplify()
   return chpoly
 
 def DR_phi(g,d):
@@ -590,9 +593,11 @@ def DR_phi(g,d):
       sage: from admcycles import *
       sage: from admcycles.GRRcomp import *
       sage: g = 2; d = [2,-2]
-      sage: (DR_cycle(g,d) - DR_phi(g,d)).toTautbasis()
+      sage: (DR_cycle(g,d) - DR_phi(g,d)).basis_vector()
       (12, -4, 14, 7, -40, -10, -14, -12, 28, -4, 6, -1, 4, 0)
       sage: (DR_cycle(g,d) - DR_phi(g,d)).toTautbasis(moduli='ct')
+      doctest:...: DeprecationWarning: toTautbasis is deprecated. Please use basis_vector instead.
+      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
       (0, 0, 0, 0, 0)
   """
   n=len(d)
@@ -610,7 +615,7 @@ def DR_phi1(g,d):
     sage: from admcycles.GRRcomp import DR_phi, DR_phi1
     sage: D1 = DR_phi(2, [1, -1])
     sage: D2 = DR_phi1(2, [1, -1])
-    sage: (D1 - D2).toTautvect().is_zero()
+    sage: (D1 - D2).vector().is_zero()
     True
   """
   n=len(d)
@@ -620,8 +625,8 @@ def DR_phi1(g,d):
     temp.simplify()
     return temp
 
-  chpoly = chern_char_to_poly(chclass,g,g,n)
-  chpoly.simplify(g,n,g)
+  chpoly = chern_char_to_poly(chclass,g,g,n).degree_part(g)
+  chpoly.simplify()
   return chpoly
 
 
