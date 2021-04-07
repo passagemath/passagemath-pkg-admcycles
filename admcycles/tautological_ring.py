@@ -260,10 +260,12 @@ class TautologicalClass(Element):
                 result += R.from_basis_vector(self.basis_vector(r), r)
             return result
 
+    # TODO: the method tautclass.simplify used to have more arguments simplify(self,g=None,n=None,r=None)
+    # TODO: the method tautclass.simplify used to modify inplace the class... Incompatible with immutability of elements.
     def simplify(self):
         r"""
         Simplifies self by combining terms with same tautological generator, returns self.
-        
+
         EXAMPLES::
 
             sage: from admcycles import TautologicalRing
@@ -288,14 +290,24 @@ class TautologicalClass(Element):
             result += P.from_vector(self.vector(r), r)
         self._terms = result._terms
 
-    def simplified(self, r=None):
+    def simplified(self, g=None, n=None, r=None):
         r"""
         Return a simplified version of self by combining terms with same tautological generator.
         """
+        P = self.parent()
+        if g is not None:
+            from .superseded import deprecation
+            deprecation(109, "the argument 'g'  of TautologicalClass.simplified is deprecated.")
+            if g != P._g:
+                raise ValueError('invalid g (got {} instead of {})'.format(g, P._g))
+        if n is not None:
+            from .superseded import deprecation
+            deprecation(109, "the argument 'n'  of TautologicalClass.simplified is deprecated.")
+            if n != P._n:
+                raise ValueError('invalid n (got {} instead of {})'.format(n, P._n))
         if self.is_empty():
             return self
         if r is not None:
-            P = self.parent()
             return P.from_vector(self.vector(r), r)
         self.simplify()
         return self
@@ -638,9 +650,10 @@ class TautologicalClass(Element):
         R = TautologicalRing(P._g, P._n - k, moduli=P._moduli, base_ring=P.base_ring())
         return R.element_class(R, [term.forgetful_pushforward(forget) for term in self._terms])
 
-    # TODO: this is an inplace modification which should not be allowed!!
-    def _rename_legs(self,dic,rename=False):
-        for t in self.terms:
+    # TODO: this is an inplace modification which should not be allowed! We might instead return a new element.
+    # TODO: check compatibility of the dictionary (ie the relabelling should be a bijection of {1, 2, ..., n})
+    def rename_legs(self, dic, rename=False):
+        for t in self._terms:
             t.rename_legs(dic,rename)
         return self
 
@@ -697,9 +710,9 @@ class TautologicalClass(Element):
             sage: gamma3 = StableGraph([0,0], [[1,2,3],[4,5,6]], [(3,4),(5,6)])
             sage: R(gamma3).vector()
             (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0)
-        
+
         Empty class::
-        
+
             sage: R(0).vector(1)
             (0, 0, 0, 0, 0)
 
@@ -775,10 +788,27 @@ class TautologicalClass(Element):
         return Tautvecttobasis(self.vector(r), P._g, P._n, r, _moduli_to_str[P._moduli])
 
     ###########################################################################
-    # Deprecated aliases                                                      #
+    # Deprecated methods from the former tautclass                            #
+    # See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109      #
     ###########################################################################
-    toTautvect = deprecated_function_alias(109, vector)
-    toTautbasis = deprecated_function_alias(109, basis_vector)
+    def toTautvect(self, g=None, n=None, r=None):
+        from .superseded import deprecation
+        deprecation(109, 'toTautvect is deprecated. Please use vector instead.')
+        P = self.parent()
+        if (g is not None and g != P._g) or (n is not None and n != P._n):
+            raise ValueError('invalid g,n')
+        return self.vector(r)
+
+    def toTautbasis(self, g=None, n=None, r=None, moduli='st'):
+        from .superseded import deprecation
+        deprecation(109, 'toTautbasis is deprecated. Please use basis_vector instead.')
+        P = self.parent()
+        if (g is not None and g != P._g) or (n is not None and n != P._n):
+            raise ValueError('invalid g,n')
+        if _str_to_moduli[moduli] != P._moduli:
+            P = TautologicalRing(P._g, P._n, moduli, base_ring=P.base_ring())
+            self = P(self)
+        return self.basis_vector(r)
 
     def gnr_list(self):
         from .superseded import deprecation
@@ -1221,7 +1251,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
         g = self._g
         n = self._n
         if g == 0:
-            return self.zero()    
+            return self.zero()
         from .admcycles import list_strata
         bdries = list_strata(g,n,1)
         irrbdry = bdries.pop(0)
@@ -1247,7 +1277,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
 
         return bernoulli(d+1) / factorial(d+1) * contrib
 
-    # The function below is useful in some computations and does not need to know about the parent TautologicalRing 
+    # The function below is useful in some computations and does not need to know about the parent TautologicalRing
     # I think it makes more sense as a standalone function e.g. in admcycles.py
     def chern_character_to_class(self, t, char):
         r"""

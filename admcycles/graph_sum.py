@@ -344,6 +344,12 @@ def expclass(x, g = None, n = None):
     EXAMPLES::
         sage: from admcycles.graph_sum import expclass, psiclass
         sage: expclass(psiclass(1,1,2))
+        doctest:...: DeprecationWarning: psiclass is deprecated. Please use the psi method from TautologicalRing instead.
+        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+        doctest:...: DeprecationWarning: gnr_list is deprecated. Please use degree_list instead.
+        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+        doctest:...: DeprecationWarning: to_tautclass is deprecated. Please use to_tautological_class instead.
+        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
         Graph :      [1] [[1, 2]] []
         Polynomial : 1*
         <BLANKLINE>
@@ -357,6 +363,8 @@ def expclass(x, g = None, n = None):
     
         sage: from admcycles.admcycles import tautclass
         sage: expclass(tautclass([]), 0, 3)
+        doctest:...: DeprecationWarning: tautclass is deprecated. Please use TautologicalRing instead.
+        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
         Graph :      [0] [[1, 2, 3]] []
         Polynomial : 1*    
     """

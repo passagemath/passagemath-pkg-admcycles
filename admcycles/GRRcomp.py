@@ -211,6 +211,8 @@ def generalized_hodge_chern_single(t,l,d,a,g=None,n=None):
   set globally::
 
       sage: reset_g_n(1, 2)
+      doctest:...: DeprecationWarning: reset_g_n is deprecated. Please use TautologicalRing instead.
+      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
       sage: generalized_hodge_chern_single(1, l, d, a)
       Graph :      [1] [[1, 2]] []
       Polynomial : 1/12*(kappa_1^1 )_0
@@ -510,8 +512,12 @@ def generalized_lambda(deg,l,d,a,g=None,n=None):
       sage: from admcycles import *
       sage: from admcycles.GRRcomp import *
       sage: reset_g_n(3, 1)
+      doctest:...: DeprecationWarning: reset_g_n is deprecated. Please use TautologicalRing instead.
+      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
       sage: l = 1; d = [0]; a = []
       sage: s = lambdaclass(2)
+      doctest:...: DeprecationWarning: lambdaclass is deprecated. Please use the lambdaclass method from TautologicalRing instead.
+      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
       sage: t = generalized_lambda(2, l, d, a)
       sage: (s-t).simplify()
       <BLANKLINE>

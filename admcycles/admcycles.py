@@ -1508,7 +1508,10 @@ def tautclass(arg):
     deprecation(109, 'tautclass is deprecated. Please use TautologicalRing instead.')
 
     if not arg:
-        raise ValueError('can not determine g,n from an empty list')
+        # NOTE: in this situation we do not return a TautologicalClass since we do not know
+        # a priori the parameters g and n. Since we have proper coercions it should not be
+        # a problem in most situations.
+        return ZZ(0)
 
     g = arg[0].gamma.g()
     n = arg[0].gamma.n()

@@ -113,6 +113,8 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
 
       sage: from admcycles import DR_cycle, DR_cycle_old
       sage: DR_cycle(1, (2, 3, -5))
+      doctest:...: DeprecationWarning: Tautv_to_tautclass is deprecated. Please use the from_vector method from TautologicalRing instead.
+      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
       Graph :      [1] [[1, 2, 3]] []
       Polynomial : 2*psi_1^1
       <BLANKLINE>
@@ -150,6 +152,8 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
     
       sage: g=2; A=(2,4,-1); d=2; k=1
       sage: v1 = DR_cycle(g,A,d,k,chiodo_coeff=True).toTautvect()
+      doctest:...: DeprecationWarning: toTautvect is deprecated. Please use vector instead.
+      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
       sage: v2 = DR_cycle(g,A,d,k,chiodo_coeff=False).toTautvect()
       sage: v1 == v2
       True    
@@ -189,6 +193,8 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
 
       sage: R.<a1,a2>=PolynomialRing(QQ,2)
       sage: Q=DR_cycle(1,(a1,a2,-a1-a2))
+      doctest:...: DeprecationWarning: Tautv_to_tautclass is deprecated. Please use the from_vector method from TautologicalRing instead.
+      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
       sage: Q
       Graph :      [1] [[1, 2, 3]] []
       Polynomial : 1/2*a1^2*psi_1^1
@@ -617,6 +623,8 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
       sage: Dab = deepcopy(D).coeff_subs({a1:a1+b1, a2:a2+b2, a3:a3+b3})
       sage: diff = Da*Db - Da*Dab    # this should vanish in compact type by [Holmes-Pixton-Schmitt]
       sage: diff.toTautbasis(moduli='ct')
+      doctest:...: DeprecationWarning: toTautbasis is deprecated. Please use basis_vector instead.
+      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
       (0)
     """
     def f(*Avector):
@@ -686,8 +694,18 @@ def Hain_divisor(g, A):
       sage: R = PolynomialRing(QQ, 'z', 3)
       sage: z0, z1, z2 = R.gens()
       sage: u = Hain_divisor(2, (z0, z1, z2))
+      doctest:...: DeprecationWarning: tautclass is deprecated. Please use TautologicalRing instead.
+      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+      doctest:...: DeprecationWarning: psiclass is deprecated. Please use the psi method from TautologicalRing instead.
+      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+      doctest:...: DeprecationWarning: to_tautclass is deprecated. Please use to_tautological_class instead.
+      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+      doctest:...: DeprecationWarning: psiclass is deprecated. Please use the psi method from TautologicalRing instead.
+      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
       sage: g = DRpoly(2, 1, 3, ring=R, gens=[z0, z1, z2]) #u,g should agree inside compact type
       sage: (u.toTautvect() - g.toTautvect()).subs({z0: -z1-z2})
+      doctest:...: DeprecationWarning: toTautvect is deprecated. Please use vector instead.
+      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
       (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1/24)
     """
     n = len(A)
@@ -728,6 +746,8 @@ def ThetaClass(g, n):
         
             sage: from admcycles import ThetaClass, psiclass
             sage: (ThetaClass(1,1) - 3*psiclass(1,1,1)).is_zero()
+            doctest:...: DeprecationWarning: psiclass is deprecated. Please use the psi method from TautologicalRing instead.
+            See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
             True
         
         Likewise, we can check that the Theta-class pulls back correctly under boundary
@@ -752,6 +772,8 @@ def ThetaClass(g, n):
             sage: pb2.totensorTautbasis(3)
             (6)
             sage: ThetaClass(1,3).toTautbasis()
+            doctest:...: DeprecationWarning: toTautbasis is deprecated. Please use basis_vector instead.
+            See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
             (6)
         
         Finally, we check the property Theta_{g,n+1} = pi*(Theta_{g,n}) * psiclass_{n+1} .

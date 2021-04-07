@@ -4200,6 +4200,10 @@ class GeneralisedStratum(SageObject):
             1
             sage: from admcycles import *
             sage: (kappaclass(1,0,4) * Strataclass(0, 1, [1,1,1,-5])).evaluate()
+            doctest:...: DeprecationWarning: kappaclass is deprecated. Please use the kappa method from TautologicalRing instead.
+            See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+            doctest:...: DeprecationWarning: to_tautclass is deprecated. Please use to_tautological_class instead.
+            See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
             1
             sage: from admcycles.diffstrata import *
 
