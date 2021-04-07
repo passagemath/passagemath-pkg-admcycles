@@ -99,16 +99,18 @@ class TautologicalClass(Element):
         if not consolidated:
             self._consolidate()
 
+    #TODO: should be merged with simplify (that checks for isomorphisms of stable graphs)
     def _consolidate(self):
-        #TODO: Check for isomorphisms of stgraphs for terms, add corresponding kppolys
         for i in range(len(self._terms) -1, -1, -1):
             self._terms[i].consolidate()
             if not self._terms[i].poly.monom:
                 self._terms.pop(i)
         return self
 
+    # TODO: change the name
+    # TODO: this should be done always
+    # TODO: this should depend on the moduli
     def dimension_filter(self):
-        # TODO: this should be done always
         for t in self._terms:
             t.dimension_filter()
         self._consolidate()
@@ -259,6 +261,23 @@ class TautologicalClass(Element):
             for r in self.degree_list():
                 result += R.from_basis_vector(self.basis_vector(r), r)
             return result
+
+    # TODO: change the name
+    def toprodtautclass(self,g=None,n=None):
+        if g is not None:
+            from .superseded import deprecation
+            deprecation(109, "the argument 'g'  of TautologicalClass.toprodtautclass is deprecated.")
+            if g != P._g:
+                raise ValueError('invalid g (got {} instead of {})'.format(g, P._g))
+        if n is not None:
+            from .superseded import deprecation
+            deprecation(109, "the argument 'n'  of TautologicalClass.toprodtautclass is deprecated.")
+            if n != P._n:
+                raise ValueError('invalid n (got {} instead of {})'.format(n, P._n))
+
+        from .admcycles import prodtautclass
+        P = self.parent()
+        return prodtautclass(P._trivial_graph(), [[t.copy()] for t in self._terms])
 
     # TODO: the method tautclass.simplify used to have more arguments simplify(self,g=None,n=None,r=None)
     # TODO: the method tautclass.simplify used to modify inplace the class... Incompatible with immutability of elements.
@@ -435,7 +454,7 @@ class TautologicalClass(Element):
         if self.is_empty():
             return True
 
-        # NOTE: this is not the right implementation. But most likely, the code do
+        return # NOTE: this is not the right implementation. But most likely, the code do
         # not want to call this method. For debugging purpose we currently raise an
         # error.
         raise NotImplementedError
@@ -507,6 +526,9 @@ class TautologicalClass(Element):
                 d2 = D2.pop() if D2 else None
         return equal == (op == op_EQ)
 
+    def __bool__(self):
+        return not all(self.basis_vector(d).is_zero() for d in self.degree_list())
+
     def is_zero(self, moduli=None):
         r"""
         Return whether this class is a known tautological relation (using
@@ -531,8 +553,8 @@ class TautologicalClass(Element):
             # TODO: should we deprecate this usage?
             P = self.parent()
             R = TautologicalRing(P._g, P._n, moduli)
-            return R(self).is_zero()
-        return all(self.basis_vector(d).is_zero() for d in self.degree_list())
+            self = R(self)
+        return not self
 
     def degree_list(self):
         r"""
@@ -820,13 +842,21 @@ class TautologicalRing(UniqueRepresentation, Parent):
     r"""
     EXAMPLES::
 
-        sage: from admcycles.tautological_ring import TautologicalRing
+        sage: from admcycles import TautologicalRing
         sage: TautologicalRing(2)
         TautologicalRing(g=2, n=0, moduli=st) over Rational Field
         sage: TautologicalRing(1, 2)
         TautologicalRing(g=1, n=2, moduli=st) over Rational Field
         sage: TautologicalRing(1, 1, 'tl')
         TautologicalRing(g=1, n=1, moduli=tl) over Rational Field
+        sage: TautologicalRing(0, 5, 3, QQ)
+        TautologicalRing(g=0, n=5, moduli=st) over Rational Field
+
+    TESTS::
+
+        sage: from admcycles import TautologicalRing
+        sage: TestSuite(TautologicalRing(1, 1)).run()
+        sage: TestSuite(TautologicalRing(1, 1, 'tl', QQ['x,y'])).run()
     """
     Element = TautologicalClass
 
@@ -835,7 +865,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
         g = kwds.pop('g', None)
         n = kwds.pop('n', None)
         moduli = kwds.pop('moduli', None)
-        base_ring = kwds.pop('base_ring', QQ)
+        base_ring = kwds.pop('base_ring', None)
         if kwds:
             raise ValueError('unknown arguments {}'.format(list(kwds.keys())))
         if len(args) >= 1:
@@ -851,8 +881,12 @@ class TautologicalRing(UniqueRepresentation, Parent):
             if moduli is not None:
                 raise ValueError('moduli specified twice')
             moduli = args[2]
-        if len(args) > 3:
-            raise ValueError('too many arguments')
+        if len(args) >= 4:
+            if base_ring is not None:
+                raise ValueError('base_ring specified twice')
+            base_ring = args[3]
+        if len(args) > 4:
+            raise ValueError('too many arguments for TautologicalRing: {}'.format(args))
 
         if moduli is None:
             moduli = MODULI_ST
@@ -871,7 +905,10 @@ class TautologicalRing(UniqueRepresentation, Parent):
             if not isinstance(n, numbers.Integral) or n < 0:
                 raise ValueError('n must be a non-negative integer')
             n = ZZ(n)
-        if base_ring not in _CommutativeRings:
+
+        if base_ring is None:
+            base_ring = QQ
+        elif base_ring not in _CommutativeRings:
             raise ValueError('base_ring (={}) must be a commutative ring'.format(base_ring))
 
         if (g,n) in [(0,0), (0,1), (0,2), (1,0)]:
@@ -977,6 +1014,16 @@ class TautologicalRing(UniqueRepresentation, Parent):
         return StableGraph([self._g], [list(range(1, self._n+1))], [], mutable=False)
     # Why shouldn't we make _trivial_graph into a method accessible to the user?
     # Independently: should such methods also have documentation, even if they are hidden?
+
+    def some_elements(self):
+        base_elts = [self(s) for s in self.base_ring().some_elements()]
+        elts = base_elts[:2] + base_elts[-2:]
+        elts.append(self.irreducible_boundary_divisor())
+        if self._n > 0:
+            elts.append(self.psi(1))
+        if self._g > 0:
+            elts.append(self.kappa(1))
+        return elts
 
     @cached_method
     def zero(self):
