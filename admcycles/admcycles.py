@@ -1862,6 +1862,18 @@ class decstratum(object):
     return self.__rmul__(other)
 
   def __rmul__(self,other):
+    r"""
+    TESTS::
+        sage: from admcycles import TautologicalRing
+        sage: P = TautologicalRing(1,2).psi(1)
+        sage: P * P._terms[0]
+        Graph :      [1] [[1, 2]] []
+        Polynomial : 1*psi_1^2
+        sage: P._terms[0]*P
+        Graph :      [1] [[1, 2]] []
+        Polynomial : 1*psi_1^2
+    """
+    from .tautological_ring import TautologicalClass
     if isinstance(other,Hdecstratum):
       return other.__mul__(self)
 
@@ -1877,6 +1889,8 @@ class decstratum(object):
       p2=self.gamma.boundary_pullback(other)
       p=p1*p2
       return p.pushforward()
+    elif isinstance(other, TautologicalClass):
+      return other.parent()([self]) * other
     else:
       # assume scalar multiplication
       new=self.copy()
@@ -3043,18 +3057,22 @@ class prodtautclass(object):
     # now create list of preimage-graphs, where leg-names and orders are preserved so that decstratums can be used unchanged
     preimgr=[]
     for v in range(gamma0.num_verts()):
-      preimgr.append(stgraph([gamma.genera(w) for w in preimv[v]], [gamma.legs(w) for w in preimv[v]], [e for e in gamma.edges(copy=False) if (gamma.vertex(e[0]) in preimv[v] and gamma.vertex(e[1]) in preimv[v]) and not (e[0] in usedlegs or e[1] in usedlegs)]))
+      preimgr.append(stgraph([gamma.genera(w) for w in preimv[v]], [gamma.legs(w) for w in preimv[v]], [e for e in gamma.edges(copy=False) if (gamma.vertex(e[0]) in preimv[v] and gamma.vertex(e[1]) in preimv[v]) and not (e[0] in usedlegs or e[1] in usedlegs)],mutable=True))
 
     # now go through self.terms, split decstrata onto preimgr (creating temporary prodtautclasses)
     # push those forward obtaining tautclasses on the moduli spaces corresponding to the vertices of gamma0 (but wrong leg labels)
     # rename them according to the inverse of dicl, then multiply all factors together using distributivity
     result=prodtautclass(gamma0,[])
     rndics=[{dicl[gamma0.legs(v, copy=False)[j]]:j+1 for j in range(gamma0.num_legs(v))} for v in range(gamma0.num_verts())]
+    
+    for v in range(gamma0.num_verts()):
+      preimgr[v].rename_legs(rndics[v], shift=preimgr[v]._maxleg)
+    
     for t in self.terms:
       tempclasses=[prodtautclass(preimgr[v],[[t[i] for i in preimv[v]]]) for v in range(gamma0.num_verts())]
       temppush=[s.pushforward() for s in tempclasses]
-      for v in range(gamma0.num_verts()):
-        temppush[v].rename_legs(rndics[v],rename=True)
+      # for v in range(gamma0.num_verts()):
+      #   temppush[v].rename_legs(rndics[v],rename=True)
       for comb in itertools.product(*[tp._terms for tp in temppush]):
         result.terms.append(list(comb))
     return result
@@ -3259,7 +3277,9 @@ class prodtautclass(object):
           othertestclass[otherindices[i]]=tc
           otherintersection.append(intnum)
           break
-    R = self._tautological_ring()
+    #R = self._tautological_ring()
+    from .tautological_ring import TautologicalRing
+    R = TautologicalRing(self.gamma.genera(m), self.gamma.num_legs(m))
     result = R.zero()
     for t in self.terms:
       result+=prod([(t[oi]*othertestclass[oi]).evaluate() for oi in otherindices])*R([t[m]])

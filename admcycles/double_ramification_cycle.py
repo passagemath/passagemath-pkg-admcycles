@@ -597,7 +597,7 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
       sage: R = TautologicalRing(1, 2)
       sage: D, (a1, a2) = DRpoly(1, 1, 2, gensout=True)
       sage: D = D.subs({a2:-a1})
-      sage: D.simplify()
+      sage: D = D.simplify()
       sage: D
       Graph :      [1] [[1, 2]] []
       Polynomial : 1/2*a1^2*psi_1^1
