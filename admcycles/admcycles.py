@@ -1372,7 +1372,7 @@ def leftcosetaction(G,H):
           d[(g,i)]=j
   return (L,d)
 
-def tautclass(arg):
+def tautclass(arg, g=None, n=None):
     r"""
     Deprecated. Use :class:`admcycles.tautological_ring.TautologicalClass` instead.
 
@@ -1388,8 +1388,6 @@ def tautclass(arg):
         Graph :      [1, 2] [[1, 2], [3]] [(2, 3)]
         Polynomial : 1*(kappa_1^1 )_1
         sage: t = tautclass([ds1, ds2])
-        doctest:...: DeprecationWarning: tautclass is deprecated. Please use TautologicalRing instead.
-        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
         sage: (t - gamma.to_tautclass() * kappaclass(1,3,1)).is_zero()
         doctest:...: DeprecationWarning: to_tautclass is deprecated. Please use to_tautological_class instead.
         See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
@@ -1492,31 +1490,39 @@ def tautclass(arg):
         False
         sage: diff.is_zero(moduli='sm')
         True
+
+    Test the ``g`` and ``n`` parameters::
+
+        sage: tautclass([], g=2, n=2)
+        0
+        sage: tautclass([], g=2, n=2).parent()
+        TautologicalRing(g=2, n=2, moduli=st) over Rational Field
     """
-    from .superseded import deprecation
-    deprecation(109, 'tautclass is deprecated. Please use TautologicalRing instead.')
+    from .tautological_ring import TautologicalRing, TautologicalClass
 
     if not arg:
-        # NOTE: in this situation we do not return a TautologicalClass since we do not know
-        # a priori the parameters g and n. Since we have proper coercions it should not be
-        # a problem in most situations.
-        return ZZ(0)
+        if g is None or n is None:
+          # NOTE: in this situation we do not return a TautologicalClass since we do not know
+          # a priori the parameters g and n. Since we have proper coercions it should not be
+          # a problem in most situations.
+          from .superseded import deprecation
+          deprecation(109, 'can not guess g, n from the input, return an integer. Please provde g and n to tautclass')
+          return ZZ(0)
+        return TautologicalRing(g, n).zero()
 
-    from .tautological_ring import TautologicalRing, TautologicalClass
     if isinstance(arg, TautologicalClass):
         return arg
     elif isinstance(arg, decstratum):
-        # if not arg.terms:
-            # NOTE: in this situation we do not return a TautologicalClass since we do not know
-            # a priori the parameters g and n. Since we have proper coercions it should not be
-            # a problem in most situations.
-            # return ZZ(0)
-        g = arg.gamma.g()
-        n = arg.gamma.n()
+        if g is None:
+          g = arg.gamma.g()
+        if n is None:
+          n = arg.gamma.n()
         return TautologicalRing(g, n)([arg])
     elif isinstance(arg, (tuple, list)):
-        g = arg[0].gamma.g()
-        n = arg[0].gamma.n()
+        if g is None:
+          g = arg[0].gamma.g()
+        if n is None:
+          n = arg[0].gamma.n()
         return TautologicalRing(g, n)(arg)
     else:
         raise TypeError('invalid input for tautclass')
@@ -2796,6 +2802,15 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
     sage: G = PermutationGroup([(1, 2)])
     sage: H = HurData(G, [G[1], G[1]])
     sage: t = Hidentify(2, H, markings=[]); t  # Bielliptic locus in \Mbar_2
+    doctest:...: DeprecationWarning: the argument 'g'  of TautologicalClass.toprodtautclass is deprecated.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+    doctest:...: DeprecationWarning: the argument 'n'  of TautologicalClass.toprodtautclass is deprecated.
+    doctest:...: DeprecationWarning: the argument 'g'  of TautologicalClass.toprodtautclass is deprecated.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+    doctest:...: DeprecationWarning: the argument 'n'  of TautologicalClass.toprodtautclass is deprecated.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+    doctest:...: DeprecationWarning: Tautvb_to_tautclass is deprecated. Please use the from_vector method from TautologicalRing instead.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     Graph :      [2] [[]] []
     Polynomial : 30*(kappa_1^1 )_0 
     <BLANKLINE>
@@ -2804,16 +2819,6 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
     sage: G = PermutationGroup([(1, 2, 3)])
     sage: H = HurData(G, [G[1]])  
     sage: t = Hidentify(2, H, markings=[]); t.is_zero()  # corresponding space is empty
-    doctest:...: DeprecationWarning: tautclass is deprecated. Please use TautologicalRing instead.
-    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
-    doctest:...: DeprecationWarning: the argument 'g'  of TautologicalClass.toprodtautclass is deprecated.
-    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
-    doctest:...: DeprecationWarning: the argument 'n'  of TautologicalClass.toprodtautclass is deprecated.
-    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
-    doctest:...: DeprecationWarning: tautclass is deprecated. Please use TautologicalRing instead.
-    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
-    doctest:...: DeprecationWarning: Tautvb_to_tautclass is deprecated. Please use the from_vector method from TautologicalRing instead.
-    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     True
   """
   Hbar = trivGgraph(g,dat)
@@ -4880,8 +4885,8 @@ def psiclass(i,g=None,n=None):
     sage: parent(a)
     TautologicalRing(g=2, n=2, moduli=st) over Rational Field
   """
-  from .superseded import deprecation
   if g is None or n is None:
+    from .superseded import deprecation
     deprecation(109, 'Use of psiclass without specifying g,n is deprecated.')
   if g is None:
     g=globals()['g']
@@ -5096,9 +5101,13 @@ def chern_char_to_class(t,char,g=None,n=None):
     sage: from admcycles.GRRcomp import *
     sage: g=2;n=2;l=0;d=[1,-1];a=[[1,[1],-1]]
     sage: chern_char_to_class(1,generalized_hodge_chern(l,d,a,1,g,n))
-    doctest:...: DeprecationWarning: tautclass is deprecated. Please use TautologicalRing instead.
+    doctest:...: DeprecationWarning: can not guess g, n from the input, return an integer. Please provde g and n to tautclass
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+     doctest:...: DeprecationWarning: can not guess g, n from the input, return an integer. Please provde g and n to tautclass
     See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     ...
+    DeprecationWarning: the argument 'r'  of TautologicalClass.simplify is deprecated.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     Graph :      [2] [[1, 2]] []
     Polynomial : 1/12*(kappa_1^1 )_0
     <BLANKLINE>

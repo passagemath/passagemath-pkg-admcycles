@@ -256,7 +256,7 @@ def todd_inv_exp(a, t, g=None, n=None):
   """
   g, n = handle_g_n(g, n)
   a.sort(key=operator.itemgetter(1, 2))  # Order a to our convention
-  result = tautclass([])
+  result = tautclass([], g, n)
   for t1 in range(1, t, 2):
       coeff_t1 = divided_bernoulli(t1+1)/ZZ(t-t1).factorial()
       for tvect in IntegerVectors(t - t1, len(a)):
