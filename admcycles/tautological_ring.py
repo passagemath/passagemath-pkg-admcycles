@@ -285,7 +285,7 @@ class TautologicalClass(Element):
                 raise ValueError('invalid n (got {} instead of {})'.format(n, P._n))
 
         from .admcycles import prodtautclass
-        return prodtautclass(P._trivial_graph(), [[t.copy()] for t in self._terms])
+        return prodtautclass(P.trivial_graph(), [[t.copy()] for t in self._terms])
 
     # TODO: the method tautclass.simplify used to have more arguments simplify(self,g=None,n=None,r=None)
     def simplify(self, g=None, n=None, r=None):
@@ -434,6 +434,13 @@ class TautologicalClass(Element):
             sage: R.generators(1)[3] * R.generators(2)[10]
             Graph :      [0, 1, 1] [[1, 2, 4], [5, 6], [7]] [(4, 5), (6, 7)]
             Polynomial : 1*psi_1^1
+
+        TODO: This is broken with non-standard markings::
+
+            sage: from admcycles import StableGraph
+            sage: R2 = TautologicalRing(1, [4, 7])
+            sage: g2 = StableGraph([0], [[1,2,4,7]], [(1,2)])
+            sage: a2 = R2(g2) * (1 + R2.psi(4)) * (1 + R2.psi(7)) # known bug
         """
         if self.is_empty() or other.is_empty():
             return self.parent().zero()
@@ -682,7 +689,7 @@ class TautologicalClass(Element):
 
         EXAMPLES::
 
-            sage: from admcycles import *
+            sage: from admcycles import TautologicalRing
 
             sage: R = TautologicalRing(1, 3)
             sage: s1 = R.psi(3)^2
@@ -692,6 +699,14 @@ class TautologicalClass(Element):
             sage: s1.forgetful_pushforward([2,3])
             Graph :      [1] [[1]] []
             Polynomial : 1*
+
+            sage: R = TautologicalRing(1, [2, 5, 6])
+            sage: s1 = R.psi(5)^2
+            sage: s1.forgetful_pushforward([5])
+            Graph :      [1] [[2, 6]] []
+            Polynomial : 1*(kappa_1^1 )_0
+            sage: s1.forgetful_pushforward([5]).parent()
+            TautologicalRing(g=1, n=(2, 6), moduli=st) over Rational Field
 
             sage: R = TautologicalRing(2, 2)
             sage: gens1 = R.generators(1)
@@ -704,31 +719,126 @@ class TautologicalClass(Element):
             Polynomial : 2*
             sage: t.forgetful_pushforward([2]).parent()
             TautologicalRing(g=2, n=1, moduli=st) over Rational Field
+
+        TESTS::
+
+            sage: from admcycles import TautologicalRing
+            sage: TautologicalRing(1, [2, 4]).psi(4).forgetful_pushforward([5])
+            Traceback (most recent call last):
+            ...
+            ValueError: invalid marking 5 in forget
+            sage: TautologicalRing(1, [2, 4]).psi(4).forgetful_pushforward(2)
+            Traceback (most recent call last):
+            ...
+            ValueError: unstable pair (g,n) = (1, 0)
+            sage: TautologicalRing(1, [2, 4]).psi(4).forgetful_pushforward(3)
+            Traceback (most recent call last):
+            ...
+            ValueError: forget must be between 0 and the number of markings
         """
         P = self.parent()
         if forget is None:
             return self
         elif isinstance(forget, numbers.Integral):
             k = ZZ(forget)
-            if k < 0:
-                raise ValueError("forget can only be non-negative")
+            if k < 0 or k > P._n:
+                raise ValueError("forget must be between 0 and the number of markings")
+            if k == 0:
+                return self
+            forget = P._markings[-k:]
         elif isinstance(forget, (tuple, list)):
             k = ZZ(len(forget))
-            if set(forget) != set(range(P._n - k + 1, P._n + 1)):
-                raise ValueError('can only forget the highest markings, got forget={} inside {}'.format(forget, P))
+            forget = sorted(forget)
+            for i in range(len(forget) - 1):
+                if forget[i] == forget[i+1]:
+                    raise ValueError('multiple marking {} in forget'.format(forget[i]))
+            for i in forget:
+                if i not in P._markings:
+                    raise ValueError('invalid marking {} in forget'.format(i))
+        else:
+            raise TypeError('invalid input forget')
+
         if k == 0:
             return self
 
-        forget = list(range(P._n - k + 1, P._n + 1))
-        R = TautologicalRing(P._g, P._n - k, moduli=P._moduli, base_ring=P.base_ring())
+        new_markings = [i for i in P._markings if i not in forget]
+        R = TautologicalRing(P._g, new_markings, moduli=P._moduli, base_ring=P.base_ring())
         return R.element_class(R, [term.forgetful_pushforward(forget) for term in self._terms])
 
-    # TODO: this is an inplace modification which should not be allowed! We might instead return a new element.
-    # TODO: check compatibility of the dictionary (ie the relabelling should be a bijection of {1, 2, ..., n})
-    def rename_legs(self, dic, rename=False):
-        for t in self._terms:
-            t.rename_legs(dic,rename)
-        return self
+    # TODO: we should not do inplace operation if there is no support for mutable/immutable
+    # (this needs some cleaning on the StableGraph side as well)
+    def rename_legs(self, dic, rename=None, inplace=True):
+        r"""
+        Rename the legs according to the dictionary ``dic``.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+
+            sage: R = TautologicalRing(1, 2)
+            sage: cl = R.psi(1) * R.psi(2)
+            sage: cl.rename_legs({2:5}, inplace=False)
+            Graph :      [1] [[1, 5]] []
+            Polynomial : 1*psi_1^1 psi_5^1
+            sage: parent(cl.rename_legs({2:5}, inplace=False))
+            TautologicalRing(g=1, n=(1, 5), moduli=st) over Rational Field
+
+        Note that inplace operation is forbidden if the relabellings of the markings
+        is not a bijection::
+
+            sage: _ = cl.rename_legs({2:5}, inplace=True)
+            Traceback (most recent call last):
+            ...
+            ValueError: invalid inplace operation: change of markings (1, 2) -> (1, 5)
+        """
+        if rename is not None:
+            from .superseded import deprecation
+            deprecation(109, 'the rename keyword in TautologicalClass.rename_legs is deprecated. Please set rename=None')
+
+        P = self.parent()
+        clean_dic = {i: dic.get(i, i) for i in P._markings}
+        new_markings = tuple(sorted(clean_dic.values()))
+        if new_markings != P._markings:
+            if inplace:
+                raise ValueError('invalid inplace operation: change of markings {} -> {}'.format(P._markings, new_markings))
+            R = TautologicalRing(P._g, new_markings, P._moduli, base_ring=P.base_ring())
+        else:
+            R = P
+
+        if inplace:
+            for t in self._terms:
+                t.rename_legs(dic, inplace=True)
+            return self
+        else:
+            return R([t.rename_legs(dic, inplace=False) for t in self._terms])
+
+    def standard_markings(self):
+        r"""
+        Return an isomorphic tautological class where standard markings `{1, 2, ..., n}`
+        are used.
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph, TautologicalRing
+            sage: R = TautologicalRing(1, [4,7])
+            sage: g = StableGraph([0], [[4,7,1,2]], [(1,2)])
+            sage: a = R(g, psi={4:1}) + R(g, psi={7:2}) + R(g, kappa=[[0,0,1]])
+            sage: a.standard_markings()
+            Graph :      [0] [[1, 2, 4, 7]] [(4, 7)]
+            Polynomial : 1*psi_1^1
+            <BLANKLINE>
+            Graph :      [0] [[1, 2, 4, 7]] [(4, 7)]
+            Polynomial : 1*psi_2^2
+            <BLANKLINE>
+            Graph :      [0] [[1, 2, 4, 7]] [(4, 7)]
+            Polynomial : 1*(kappa_3^1 )_0
+            sage: a.standard_markings().parent()
+            TautologicalRing(g=1, n=2, moduli=st) over Rational Field
+        """
+        P = self.parent()
+        if P._markings and P._markings[-1] == P._n:
+            return self
+        return self.rename_legs({j: i+1 for i, j in enumerate(P._markings)}, inplace=False)
 
     def vector(self, r=None):
         r"""
@@ -796,6 +906,7 @@ class TautologicalClass(Element):
             - write down the inverse function. That is a method on TautologicalRing whose
               output is the generating set (in the correct order)
         """
+        self = self.standard_markings()
         P = self.parent()
         if self.is_empty():
             if r is None:
@@ -845,7 +956,27 @@ class TautologicalClass(Element):
             (5/6, -1/6, 1/3, 0, 0)
             (1)
             ()
+
+        Compatibility test with non-standard markings::
+
+            sage: R1 = TautologicalRing(1, 2)
+            sage: g1 = StableGraph([0], [[1,2,3,4]], [(3,4)])
+            sage: a1 = R1(g1, psi={1:1}) + R1(g1, psi={2:2}) + R1(g1, kappa=[[0,0,1]])
+
+            sage: R2 = TautologicalRing(1, [4,7])
+            sage: g2 = StableGraph([0], [[4,7,1,2]], [(1,2)])
+            sage: a2 = R2(g2, psi={4:1}) + R2(g2, psi={7:2}) + R2(g2, kappa=[[0,0,1]])
+
+            sage: a1.basis_vector(0) == a2.basis_vector(0)
+            True
+            sage: a1.basis_vector(1) == a2.basis_vector(1)
+            True
+            sage: a1.basis_vector(2) == a2.basis_vector(2)
+            True
+            sage: a1.basis_vector(3) == a2.basis_vector(3)
+            True
         """
+        self = self.standard_markings()
         if moduli is not None:
             P = self.parent()
             R = TautologicalRing(P._g, P._n, moduli)
@@ -952,10 +1083,23 @@ class TautologicalRing(UniqueRepresentation, Parent):
         g = ZZ(g)
         if n is None:
             n = ZZ.zero()
-        else:
-            if not isinstance(n, numbers.Integral) or n < 0:
+            markings = ()
+        elif isinstance(n, (tuple, list)):
+            markings = [ZZ(i) for i in sorted(n)]
+            n = len(markings)
+            markings.sort()
+            if markings and markings[0] <= 0:
+                raise ValueError('markings must be positive integers')
+            if any(markings[i] == markings[i+1] for i in range(n-1)):
+                raise ValueError('repeated marking')
+            markings = tuple(markings)
+        elif isinstance(n, numbers.Integral):
+            if n < 0:
                 raise ValueError('n must be a non-negative integer')
             n = ZZ(n)
+            markings = tuple(range(1, n+1))
+        else:
+            raise TypeError('invalid input')
 
         if base_ring is None:
             base_ring = QQ
@@ -965,17 +1109,32 @@ class TautologicalRing(UniqueRepresentation, Parent):
         if (g,n) in [(0,0), (0,1), (0,2), (1,0)]:
             raise ValueError('unstable pair (g,n) = ({}, {})'.format(g, n))
 
-        return super(TautologicalRing, cls).__classcall__(cls, g, n, moduli, base_ring)
+        return super(TautologicalRing, cls).__classcall__(cls, g, markings, moduli, base_ring)
 
-    def __init__(self, g, n, moduli, base_ring):
+    def __init__(self, g, markings, moduli, base_ring):
+        r"""
+        INPUT:
+
+        g : integer
+          genus
+        markings : tuple of distinct positive integers
+          list of markings
+        moduli : integer
+          code for the moduli
+        base_ring : ring
+          base ring
+        """
         Parent.__init__(self, base=base_ring, category=Algebras(base_ring))
         self._g = g
-        self._n = n
+        self._markings = markings
+        self._n = len(markings)
         self._moduli = moduli
 
+    # NOTE: this should not be needed but Sage complains in some construction if not provided
     def is_integral_domain(self):
         return False
 
+    # NOTE: this should not be needed but Sage complains in some construction if not provided
     def is_field(self):
         return False
 
@@ -989,16 +1148,19 @@ class TautologicalRing(UniqueRepresentation, Parent):
         """
         if isinstance(other, TautologicalRing) and \
            self._g == other._g and \
-           self._n == other._n and \
+           self._markings == other._markings and \
            self._moduli == other._moduli and \
            self.base_ring().has_coerce_map_from(other.base_ring()):
                return True
 
     def construction(self):
-        return TautologicalRingFunctor(self._g, self._n, self._moduli), self.base_ring()
+        return TautologicalRingFunctor(self._g, self._markings, self._moduli), self.base_ring()
 
     def _repr_(self):
-        return 'TautologicalRing(g={}, n={}, moduli={}) over {}'.format(self._g, self._n, _moduli_to_str[self._moduli], self.base_ring())
+        if self._markings == tuple(range(1, self._n + 1)):
+            return 'TautologicalRing(g={}, n={}, moduli={}) over {}'.format(self._g, self._n, _moduli_to_str[self._moduli], self.base_ring())
+        else:
+            return 'TautologicalRing(g={}, n={}, moduli={}) over {}'.format(self._g, self._markings, _moduli_to_str[self._moduli], self.base_ring())
 
     def socle_degree(self):
         r"""
@@ -1061,17 +1223,35 @@ class TautologicalRing(UniqueRepresentation, Parent):
         raise NotImplementedError('socle degree unknown for moduli={}'.format(_moduli_to_str[self._moduli]))
 
     @cached_method
-    def _trivial_graph(self):
-        return StableGraph([self._g], [list(range(1, self._n+1))], [], mutable=False)
-    # Why shouldn't we make _trivial_graph into a method accessible to the user?
-    # Independently: should such methods also have documentation, even if they are hidden?
+    def trivial_graph(self):
+        r"""
+        Return the stable graph corresponding to the full stratum.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: TautologicalRing(2, [1, 3, 4]).trivial_graph()
+            [2] [[1, 3, 4]] []
+        """
+        return StableGraph([self._g], [list(self._markings)], [], mutable=False)
 
     def some_elements(self):
+        r"""
+        Return some elements in this tautological ring.
+
+        This is mostly used for sage test system.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: _  = TautologicalRing(0, [4, 5, 7]).some_elements()
+            sage: _ = TautologicalRing(2, [4, 7]).some_elements()
+        """
         base_elts = [self(s) for s in self.base_ring().some_elements()]
         elts = base_elts[:2] + base_elts[-2:]
         elts.append(self.irreducible_boundary_divisor())
-        if self._n > 0:
-            elts.append(self.psi(1))
+        if self._markings:
+            elts.append(self.psi(self._markings[0]))
         if self._g > 0:
             elts.append(self.kappa(1))
         return elts
@@ -1107,7 +1287,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R.fundamental_class() ** 2 == R.fundamental_class()
             True
         """
-        return self(self._trivial_graph())
+        return self(self.trivial_graph())
 
     one = fundamental_class
 
@@ -1145,9 +1325,9 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R.psi(3)
             Traceback (most recent call last):
             ...
-            ValueError: psi marking index out of range
+            ValueError: unknown marking 3 for psi
         """
-        return self(self._trivial_graph(), psi={i: 1})
+        return self(self.trivial_graph(), psi={i: 1})
 
     def kappa(self, a):
         r"""
@@ -1184,7 +1364,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
         else:
             poly = kppoly([([(a-1)*[0]+[1]], {})],[1])
 
-        return self(self._trivial_graph(), poly=poly)
+        return self(self.trivial_graph(), poly=poly)
 
     def lambdaclass(self, d, pull=True):
         r"""
@@ -1276,9 +1456,12 @@ class TautologicalRing(UniqueRepresentation, Parent):
             Graph :      [2] [[1, 2]] [(1, 2)]
             Polynomial : 1*
         """
+        if self._g == 0:
+            return self.zero()
         g = self._g
         n = self._n
-        G = StableGraph([g-1], [list(range(1, n+3))], [(n+1, n+2)])
+        last = self._markings[-1] if self._markings else 0
+        G = StableGraph([g-1], [list(self._markings) + [last+1, last+2]], [(last+1, last+2)])
         return self(G)
 
     def separable_boundary_divisor(self, h, A):
@@ -1307,10 +1490,15 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R.separable_boundary_divisor(1, (2,))
             Graph :      [1, 2] [[2, 4], [1, 3, 5]] [(4, 5)]
             Polynomial : 1*
+
+            sage: R = TautologicalRing(2, [4, 6])
+            sage: R.separable_boundary_divisor(1, (6,))
+            Graph :      [1, 1] [[6, 7], [4, 8]] [(7, 8)]
+            Polynomial : 1*
         """
         g = self._g
-        n = self._n
-        G = StableGraph([h,g-h],[list(A)+[n+1], list(set(range(1, n+1)) - set(A))+[n+2]],[(n+1,n+2)])
+        last = self._markings[-1] if self._markings else 1
+        G = StableGraph([h,g-h], [list(A) + [last+1], sorted(set(self._markings) - set(A)) + [last+2]], [(last+1, last+2)])
         return self(G)
 
     @cached_method
@@ -1346,6 +1534,9 @@ class TautologicalRing(UniqueRepresentation, Parent):
             Graph :      [0, 1] [[1, 2, 3], [4]] [(3, 4)]
             Polynomial : 1/12*
         """
+        if self._markings and self._markings[-1] != len(self._markings):
+            raise NotImplementedError('hodge_chern_character unsupported with non-standard markings')
+
         g = self._g
         n = self._n
         if g == 0:
@@ -1375,6 +1566,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
 
         return bernoulli(d+1) / factorial(d+1) * contrib
 
+    # TODO
     # The function below is useful in some computations and does not need to know about the parent TautologicalRing
     # I think it makes more sense as a standalone function e.g. in admcycles.py
     def chern_character_to_class(self, t, char):
@@ -1468,6 +1660,12 @@ class TautologicalRing(UniqueRepresentation, Parent):
             <BLANKLINE>
             Graph :      [1] [[1]] []
             Polynomial : 1*(kappa_1^1 )_0
+
+        TESTS::
+
+            sage: from admcycles import TautologicalRing
+            sage: TautologicalRing(1, 1)([])
+            0
         """
         if isinstance(arg, TautologicalClass):
             P = arg.parent()
@@ -1475,16 +1673,18 @@ class TautologicalRing(UniqueRepresentation, Parent):
                 raise ValueError('incompatible moduli spaces')
             return self.element_class(self, arg._terms[:])
         elif not arg:
-            return self.element_class(self)
+            return self.zero()
         elif isinstance(arg, StableGraph):
-            if arg.g() != self._g or arg.n() != self._n or set(arg.list_markings()) != set(range(1, self._n+1)):
-                raise ValueError('invalid stable graph (has g={} markings={} instead of g={} and markings={})'.format(arg.g(), sorted(arg.list_markings()), self._g, list(range(1, self._n+1))))
+            markings = tuple(sorted(arg.list_markings()))
+            if arg.g() != self._g or arg.n() != self._n or markings != self._markings:
+                raise ValueError('invalid stable graph (has g={} markings={} instead of g={} and markings={})'.format(arg.g(), markings, self._g, self._markings))
 
             if psi is not None:
                 if not isinstance(psi, dict):
                     raise ValueError('psi must be a dictionary')
-                if any(i < 1 or i > self._n for i in psi):
-                    raise ValueError('psi marking index out of range')
+                for i in psi:
+                    if i not in self._markings:
+                        raise ValueError('unknown marking {} for psi'.format(i))
 
             dec = decstratum(arg, kappa=kappa, psi=psi, poly=poly)
             return self.element_class(self, [dec])
@@ -1660,12 +1860,20 @@ class TautologicalRing(UniqueRepresentation, Parent):
             Polynomial : 1*psi_3^1
             Graph :      [0] [[1, 2, 3, 4]] []
             Polynomial : 1*psi_4^1
+
+            sage: for a in TautologicalRing(1, [2,7]).kappa_psi_polynomials(1): print(a)
+            Graph :      [1] [[2, 7]] []
+            Polynomial : 1*(kappa_1^1 )_0
+            Graph :      [1] [[2, 7]] []
+            Polynomial : 1*psi_2^1
+            Graph :      [1] [[2, 7]] []
+            Polynomial : 1*psi_7^1
         """
-        triv = self._trivial_graph()
+        triv = self.trivial_graph()
         g = self._g
         n = self._n
         for V in IntegerVectors(d, 1+n):
-            psi = {i+1:a for i,a in enumerate(V[1:]) if a}
+            psi = {i:a for i,a in zip(self._markings, V[1:]) if a}
             for kV in Partitions(V[0]):
                 kappa = []
                 for i,a in enumerate(kV.to_exp()):
@@ -1705,7 +1913,7 @@ class TautologicalRingFunctor(ConstructionFunctor):
     EXAMPLES::
 
         sage: from admcycles.tautological_ring import TautologicalRing, TautologicalRingFunctor
-        sage: F = TautologicalRingFunctor(1, 1, 'st')
+        sage: F = TautologicalRingFunctor(1, (1,), 'st')
         sage: F(QQ)
         TautologicalRing(g=1, n=1, moduli=st) over Rational Field
 
@@ -1715,19 +1923,19 @@ class TautologicalRingFunctor(ConstructionFunctor):
         Polynomial : (x^2 + 2)*(kappa_1^1 )_0
     """
     rank = 10
-    def __init__(self, g, n, moduli):
+    def __init__(self, g, markings, moduli):
         Functor.__init__(self, _CommutativeRings, _Rings)
         self.g = g
-        self.n = n
+        self.markings = markings
         self.moduli = moduli
 
     def _apply_functor(self, R):
-        return TautologicalRing(self.g, self.n, self.moduli, base_ring=R)
+        return TautologicalRing(self.g, self.markings, self.moduli, base_ring=R)
 
     def __eq__(self, other):
         return isinstance(other, TautologicalRingFunctor) and \
                self.g == other.g and \
-               self.n == other.n and \
+               self.markings == other.markings and \
                self.moduli == other.moduli
 
     def __ne__(self, other):

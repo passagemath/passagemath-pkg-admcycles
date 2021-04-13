@@ -1650,6 +1650,9 @@ class KappaPsiPolynomial(object):
     return resultpoly
 
   def rename_legs(self,dic):
+    r"""
+    Rename the legs according to ``dic``.
+    """
     for count in range(len(self.monom)):
       self.monom[count]=(self.monom[count][0],{dic.get(l,l): self.monom[count][1][l] for l in self.monom[count][1]})
     return self
@@ -5045,7 +5048,7 @@ def psi_correlator(*args):
   from .tautological_ring import TautologicalRing
   R = TautologicalRing(g, n)
   poly = {i+1: ki for i,ki in enumerate(args) if ki}
-  return R(R._trivial_graph(), psi=poly).evaluate()
+  return R(R.trivial_graph(), psi=poly).evaluate()
 
 # tries to return the class lambda_d on \bar M_{g,n}. We hope that this is a variant of the DR-cycle
 # def lambdaish(d,g,n):
