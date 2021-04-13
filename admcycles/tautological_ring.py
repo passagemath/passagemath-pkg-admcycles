@@ -784,6 +784,8 @@ class TautologicalClass(Element):
 
     # TODO: we should not do inplace operation if there is no support for mutable/immutable
     # (this needs some cleaning on the StableGraph side as well)
+    # TODO: should it really be called rename_legs? it is a bit misleading are we are just
+    # relabelling the markings in this function (same in decstratum and StableGraph)
     def rename_legs(self, dic, rename=None, inplace=True):
         r"""
         Rename the legs according to the dictionary ``dic``.

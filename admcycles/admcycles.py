@@ -2951,7 +2951,7 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
       raise ValueError('In Hidentify, matrix equation has no solution')
 
     result=Tautvb_to_tautclass(x,g,N,3 *g-3 +N-r)
-    result.rename_legs(markingdictionary,rename=True)
+    result = result.rename_legs(markingdictionary, inplace=False)
 
   # return section
   if not found:
@@ -3640,7 +3640,7 @@ class prodHclass(object):
         rndic={usedmarks[i]:i+1  for i in range(len(usedmarks))}
 
         Hclass=Hidentify(t.spaces[a][0],t.spaces[a][1],markings=usedmarks)
-        Hclass.rename_legs(rndic,rename=True)
+        Hclass = Hclass.rename_legs(rndic, inplace=False)
 
         legdics = [{l: rndic[t.vertdata[v][1][l]] for l in t.gamma.legs(v, copy=False)} for v in spacelist[a]]
         diagclass = forgetful_diagonal(t.spaces[a][0], len(usedmarks), [t.gamma.legs(v, copy=False) for v in spacelist[a]], legdics, T=Hclass)
