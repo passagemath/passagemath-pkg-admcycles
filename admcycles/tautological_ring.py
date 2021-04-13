@@ -1130,6 +1130,13 @@ class TautologicalRing(UniqueRepresentation, Parent):
         self._n = len(markings)
         self._moduli = moduli
 
+    @cached_method
+    def standard_markings(self):
+        if not self._markings or self._markings[-1] == self._n:
+            return self
+        return TautologicalRing(self._g, self._n, moduli=self._moduli, base_ring=self.base_ring())
+
+
     # NOTE: this should not be needed but Sage complains in some construction if not provided
     def is_integral_domain(self):
         return False
@@ -1703,7 +1710,27 @@ class TautologicalRing(UniqueRepresentation, Parent):
     # TODO: add full support for nonstandard moduli
     def from_vector(self, v, r):
         r"""
+        Return the tautological class associated to the vector ``v`` and degree ``r`` on this tautological ring.
 
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(1, 2)
+            sage: R.from_vector((0, -1, 0, 1, 0), 1)
+            Graph :      [1] [[1, 2]] []
+            Polynomial : (-1)*psi_1^1
+            <BLANKLINE>
+            Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
+            Polynomial : 1*
+
+            sage: R = TautologicalRing(1, [4, 7])
+            sage: R.from_vector((0, -1, 0, 1, 0), 1)
+            Graph :      [1] [[4, 7]] []
+            Polynomial : (-1)*psi_4^1
+            <BLANKLINE>
+            Graph :      [0, 1] [[1, 4, 7], [5]] [(1, 5)]
+            Polynomial : 1*
         """
         from .admcycles import Graphtodecstratum
         from . import DR
@@ -1718,7 +1745,12 @@ class TautologicalRing(UniqueRepresentation, Parent):
             currstrat = Graphtodecstratum(strata[i])
             currstrat.poly *= v[i]
             stratmod.append(currstrat)
-        return self.element_class(self, stratmod)
+        if self._markings and self._markings[-1] != self._n:
+            dic = {i+1: j for i, j in enumerate(self._markings)}
+            R = self.standard_markings()
+            return R.element_class(R, stratmod).rename_legs(dic, inplace=False)
+        else:
+            return self.element_class(self, stratmod)
 
     def dimension(self, r):
         r"""
@@ -1758,13 +1790,21 @@ class TautologicalRing(UniqueRepresentation, Parent):
         EXAMPLES::
 
             sage: from admcycles import TautologicalRing
-            sage: R = TautologicalRing(2, 1)
 
+            sage: R = TautologicalRing(2, 1)
             sage: R.from_basis_vector((1,0,-2), 1)
             Graph :      [2] [[1]] []
             Polynomial : 1*(kappa_1^1 )_0
             <BLANKLINE>
             Graph :      [1, 1] [[3], [1, 4]] [(3, 4)]
+            Polynomial : (-2)*
+
+            sage: R = TautologicalRing(2, [3])
+            sage: R.from_basis_vector((1,0,-2), 1)
+            Graph :      [2] [[3]] []
+            Polynomial : 1*(kappa_1^1 )_0
+            <BLANKLINE>
+            Graph :      [1, 1] [[1], [3, 4]] [(1, 4)]
             Polynomial : (-2)*
         """
         if self._moduli != MODULI_ST:
@@ -1785,7 +1825,13 @@ class TautologicalRing(UniqueRepresentation, Parent):
             currstrat = Graphtodecstratum(strata[genind[i]])
             currstrat.poly *= v[i]
             stratmod.append(currstrat)
-        return self.element_class(self, stratmod)
+
+        if self._markings and self._markings[-1] != self._n:
+            dic = {i+1: j for i, j in enumerate(self._markings)}
+            R = self.standard_markings()
+            return R.element_class(R, stratmod).rename_legs(dic, inplace=False)
+        else:
+            return self.element_class(self, stratmod)
 
     def generators(self, r=None):
         r"""
