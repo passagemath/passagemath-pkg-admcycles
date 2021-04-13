@@ -416,12 +416,8 @@ def common_degenerations(G1,G2,modiso=False,rename=False):
     renamedicl1.update(markdic)
     renamedicl2.update(markdic)
 
-    G1 = G1.copy()
-    G2 = G2.copy()
-    G1.rename_legs(renamedicl1)
-    G2.rename_legs(renamedicl2)
-    G1.set_immutable()
-    G2.set_immutable()
+    G1 = G1.relabel({}, renamedicl1, mutable=False)
+    G2 = G2.relabel({}, renamedicl2, mutable=False)
 
   (r1,i1,dicv1,dicl1)=deggrfind(G1)
   (r2,i2,dicv2,dicl2)=deggrfind(G2)

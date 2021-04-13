@@ -1724,7 +1724,7 @@ class StableGraph(SageObject):
             m += 1
             dil[l] = m
 
-        Gr_new.rename_legs(dil)
+        Gr_new.relabel({}, dil, inplace=True)
 
         # vertex dictionaries
         for j in range(i):

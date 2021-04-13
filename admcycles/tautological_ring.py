@@ -435,16 +435,33 @@ class TautologicalClass(Element):
             Graph :      [0, 1, 1] [[1, 2, 4], [5, 6], [7]] [(4, 5), (6, 7)]
             Polynomial : 1*psi_1^1
 
-        TODO: This is broken with non-standard markings::
+        Multiplication with non-standard markings::
 
             sage: from admcycles import StableGraph
             sage: R2 = TautologicalRing(1, [4, 7])
             sage: g2 = StableGraph([0], [[1,2,4,7]], [(1,2)])
-            sage: a2 = R2(g2) * (1 + R2.psi(4)) * (1 + R2.psi(7)) # known bug
+            sage: R2(g2) * (1 + R2.psi(4)) * (1 + R2.psi(7))
+            Graph :      [0] [[1, 2, 4, 7]] [(1, 2)]
+            Polynomial : 1*
+            <BLANKLINE>
+            Graph :      [0] [[1, 2, 4, 7]] [(1, 2)]
+            Polynomial : 1*psi_7^1
+            <BLANKLINE>
+            Graph :      [0] [[1, 2, 4, 7]] [(1, 2)]
+            Polynomial : 1*psi_4^1
+            <BLANKLINE>
+            Graph :      [0] [[1, 2, 4, 7]] [(1, 2)]
+            Polynomial : 1*psi_4^1 psi_7^1
         """
         if self.is_empty() or other.is_empty():
             return self.parent().zero()
         P = self.parent()
+        if P._markings and P._markings[-1] != P._n:
+            # TODO: maybe we want something more efficient for non-standard markings?
+            dic_to_std = {j: i+1 for i, j in enumerate(P._markings)}
+            dic_from_std = {i+1: j for i, j in enumerate(P._markings)}
+            return (self.rename_legs(dic_to_std, inplace=False) * other.rename_legs(dic_to_std, inplace=False)).rename_legs(dic_from_std, inplace=False)
+
         result = P.zero()
         for t1 in self._terms:
             for t2 in other._terms:
