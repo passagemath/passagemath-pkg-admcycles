@@ -447,7 +447,7 @@ We will see in more details in Section~\ref{Sect:basis} how specifying the modul
 \subsection{Creating tautological classes} \label{Sect:entertaut}
 Each tautological class in admcycles has type \verb|TautologicalClass|. However, such object is never constructed by a direct call. We list in this section the different ways to enter tautological classes in the program. Depending on the example, some are more convenient than others.
 
-Once a tautological ring \verb|R| for $\M_{g,n}$ has been created as explained in Section~\ref{Sect:ring}, the fundamental class, boundary divisors as well as $\psi$, $\kappa$ and $\lambda$-classes are predefined methods of the ring \verb|R|.
+As explained in Section~\ref{Sect:ring} all computation happen in a given tautological ring (with a fixed base ring and a fixed moduli). Once a tautological ring \verb|R| for $\M_{g,n}$ has been created as explained in Section~\ref{Sect:ring}, the fundamental class, boundary divisors as well as $\psi$, $\kappa$ and $\lambda$-classes are predefined methods of the ring \verb|R|.
 \begin{itemize}
  \item \verb|R.fundamental_class()| returns the fundamental class of $\M_{g,n}$
  \item \verb|R.separable_boundary_divisor(h,A)| gives the pushforward $\xi_* [\M_\Gamma]$ of the boundary gluing map
@@ -472,7 +472,26 @@ sage: t1 = 3*R1.separable_boundary_divisor(1,(1,2)) - R1.psi(4)^2
 sage: R2 = TautologicalRing(2, 1)
 sage: t2 = -1/3*R2.irreducible_boundary_divisor() * R2.lambdaclass(1)
 \end{lstlisting}
-To enter more complicated classes coming from decorated boundary strata, one can used the \verb|R.generators(r)| command that returns the list of elementary generators of $RH^{2r}(\M_{g,n})$.
+For user convenience, alternative functions are available to create the basic tautological classes (over the rationals and for the full moduli of stable curves). Each of these functions require extra arguments \verb|g| and \verb|n| to specify the genus and the number of marked points.
+\begin{itemize}
+\end{itemize}k
+ \item \verb|fundclass(g, n)|
+ \item \verb|sepbdiv(g1, A, g, n)|
+ \item \verb|irrbdiv(g, n)|
+ \item \verb|psiclass(i, g, n)|
+ \item \verb|kappaclass(a, g, n)|
+ \item \verb|lambdaclass(d, g, n)|
+\end{itemize}
+\begin{lstlisting}
+sage: tt1 = 3 * sepbdiv(1, (1,2), 3, 4) - psiclass(4, 3, 4)^2
+sage: t1 == tt1
+True
+sage: tt2 = -1/3*irrbdiv(2, 1) * lambdaclass(1, 2, 1)
+sage: t2 == tt2
+True
+\end{lstlisting}
+
+To enter more complicated classes coming from decorated boundary strata, one can used the \verb|R.generators(r)| command that returns the list of elementary generators of $RH^{2r}(\M_{g,n})$ (or alternatively the function \verb|tautgens|).
 \begin{lstlisting}
 sage: R = TautologicalRing(2, 0)
 sage: R.generators(2)
@@ -641,35 +660,34 @@ In a future version of \texttt{admcycles} (after improving our algorithms for gr
 
 
 \subsection{A basis of the tautological ring and tautological relations} \label{Sect:basis}
-Using the function \verb|generating_indices(g,n,r)| one can compute the indices (for the list \texttt{tautgens(g,n,r)}) of a basis of $RH^{2r}(\M_{g,n})$, assuming that the generalized Faber-Zagier relations (see \cite{pixtonrels,pandhapixton,jandarels}) between the additive generators $[\Gamma, \alpha]$ give a complete set of relations between them. The function \verb|Tautvecttobasis| converts a vector with respect to the whole generating set into a vector in this basis. The function \verb|tautclass.toTautbasis(g,n,r)| converts a \verb|tautclass| into such a vector. \todo{expand FZconjectureholds}
+Using the function \verb|generating_indices(g,n,r)| one can compute the indices (for the list \texttt{tautgens(g,n,r)}) of a basis of $RH^{2r}(\M_{g,n})$, assuming that the generalized Faber-Zagier relations (see \cite{pixtonrels,pandhapixton,jandarels}) between the additive generators $[\Gamma, \alpha]$ give a complete set of relations between them. The function \verb|Tautvecttobasis| converts a vector with respect to the whole generating set into a vector in this basis. The function \verb|TautolgicalClass.basis_vector(r)| converts a \verb|TautologicalClass| into such a vector. \todo{expand FZconjectureholds}
 
 Continuing the example from Section \ref{Sect:entertaut} we see:
 \begin{lstlisting}
 sage: generating_indices(2,0,2)
 [0, 1]
-sage: t3.toTautbasis(2)
+sage: t3.basis_vector(2)
 (-48, 22)
 \end{lstlisting}
-This means that generators \verb|L[0]|, \verb|L[1]|  form a basis of $RH^4(\M_2)$ and the tautclass \verb|t3=2*L[3]+L[4]| is equivalent to \verb|-48*L[0]+22*L[1]|.
+This means that generators \verb|L[0]|, \verb|L[1]|  form a basis of $RH^4(\M_2)$ and the \verb|TautolgicalClass| \verb|t3=2*L[3]+L[4]| is equivalent to \verb|-48*L[0]+22*L[1]|.
 
-We can also directly verify tautological relations using the built-in function \verb|is_zero| of \verb|tautclass|. Below we verify the known relation $\kappa = \psi - \delta_0 \in R^1(\M_{1,n})$ for $n=4$. Here $\psi$ is the sum of all $\psi_i$ and $\delta_0$ is the sum of all separating boundary divisors, i.e. those having a genus $0$ component. For this, we list all stable graphs with one edge via \verb|list_strata(g,n,1)|. We exclude the graph \verb|gamma| with a self-loop by requiring that the number of vertices \verb|gamma.numvert()| is at least $2$. Then we can convert these graphs to tautological classes by using \verb|to_tautclass|.
+We can also directly verify tautological relations using the built-in function \verb|TautologicalClass.is_zero|. Below we verify the known relation $\kappa = \psi - \delta_0 \in R^1(\M_{1,n})$ for $n=4$. Here $\psi$ is the sum of all $\psi_i$ and $\delta_0$ is the sum of all separating boundary divisors, i.e. those having a genus $0$ component. For this, we list all stable graphs with one edge via \verb|list_strata(g,n,1)|. We exclude the graph \verb|gamma| with a self-loop by requiring that the number of vertices \verb|gamma.num_verts()| is at least $2$.
 \begin{lstlisting}
-sage: g=1; n=4
-sage: reset_g_n(g,n)
-sage: bgraphs = [bd for bd in list_strata(g,n,1) if bd.numvert()>1]
-sage: del0 = sum(bd.to_tautclass() for bd in bgraphs)
-sage: psisum = sum(psiclass(i) for i in range(1,n+1))
-sage: rel = kappaclass(1) - psisum + del0
+sage: R = TautologicalRing(1, 4)
+sage: bgraphs = [bd for bd in list_strata(1,4,1) if bd.num_verts() > 1]
+sage: del0 = sum(R(bd) for bd in bgraphs)
+sage: psisum = sum(R.psi(i) for i in range(1,5))
+sage: rel = R.kappa(1) - psisum + del0
 sage: rel.is_zero()
 True
 \end{lstlisting}
 
-It is also possible to express tautological classes in a basis of the tautological ring of suitable open subsets of $\M_{g,n}$, e.g. to verify that some relation holds on the locus of compact type curves. This works with the optional argument \texttt{moduli} of \texttt{TautologicalRing} that was described in Section~\ref{Sect:ring}. We recall that moduli can be one of \texttt{'st'} (stable), \texttt{'tl'} (treelike), \texttt{'ct'} (compact type), \texttt{'rt'} (rational tails) or \texttt{'sm'} (smooth). The functions \texttt{toTautbasis} and \texttt{is_zero} depend very much on the underlying moduli. For instance, we can verify the relation \[\lambda_1 = \frac{B_2}{2} \kappa_1 = \frac{1}{12} \kappa_1 \in H^2(\mathcalorig{M}_g)\] following from Mumford's computation~\cite{mumfordtowards} in the case $g=3$:
+It is also possible to express tautological classes in a basis of the tautological ring of suitable open subsets of $\M_{g,n}$, e.g. to verify that some relation holds on the locus of compact type curves. This works with the optional argument \texttt{moduli} of \texttt{TautologicalRing} that was described in Section~\ref{Sect:ring}. We recall that moduli can be one of \texttt{'st'} (stable), \texttt{'tl'} (treelike), \texttt{'ct'} (compact type), \texttt{'rt'} (rational tails) or \texttt{'sm'} (smooth). The functions \verb|basis_vector| and \verb|is_zero| depend very much on the underlying moduli. For instance, we can verify the relation \[\lambda_1 = \frac{B_2}{2} \kappa_1 = \frac{1}{12} \kappa_1 \in H^2(\mathcalorig{M}_g)\] following from Mumford's computation~\cite{mumfordtowards} in the case $g=3$:
 \begin{lstlisting}
 sage: R = TautologicalRing(3, 0, moduli='sm')
-sage: R.kappa(1).toTautbasis()
+sage: R.kappa(1).basis_vector()
 (1)
-sage: R.lambdaclass(1).toTautbasis()
+sage: R.lambdaclass(1).basis_vector()
 (1/12)
 \end{lstlisting}
 In practice, much of the time in some computations is spent on calculating generalized Faber-Zagier relations between tautological cycles on $\M_{g,n}$. However, once computed, the relations can be saved to a file and be reloaded in a later session using the functions \verb|save_FZrels()| and \verb|load_FZrels()|. Careful: the function \verb|save_FZrels()| creates (and overwrites previous version of) a file \verb|new_geninddb.pkl| which depending on the previous computations can be quite large.
@@ -891,9 +909,9 @@ True
 We also see that equality does not always hold over all of $\M_{g,n}$ but it does hold over $\mathcalorig{M}_{g,n}^\textup{ct}$
 \begin{lstlisting}
 sage: g=2;d=[2,-2]
-sage: (DR_cycle(g,d)-DR_phi(g,d)).toTautbasis()
+sage: (DR_cycle(g,d)-DR_phi(g,d)).basis_vector()
 (12, -4, 14, 7, -40, -10, -14, -12, 28, -4, 6, -1, 4, 0)
-sage: (DR_cycle(g,d)-DR_phi(g,d)).toTautbasis(moduli='ct')
+sage: (DR_cycle(g,d)-DR_phi(g,d)).basis_vector(moduli='ct')
 (0, 0, 0, 0, 0)
 \end{lstlisting}
 
@@ -913,12 +931,12 @@ Then the fundamental class of the (reduced) loci $\overline{H}_{g,n,2m}$ and $\o
 As an example, we compute the class $[\overline{H}_{3}] \in RH^2(\M_3)$ and verify that we obtain the known result \[[\overline{H}_{3}]=9\lambda - \delta_0 - 3\delta_1,\]
 where $\delta_0$ is the class of the divisor of irreducible nodal curves and $\delta_1$ is the divisor of curves with a separating node between a genus $1$ and a genus $2$ component.
 \begin{lstlisting}
-sage: H=Hyperell(3,0,0)
-sage: H.toTautbasis()
+sage: H = Hyperell(3,0,0)
+sage: H.basis_vector()
 (3/4, -9/4, -1/8)
-sage: reset_g_n(3,0)
-sage: H2=9*lambdaclass(1)-(1/2)*irrbdiv()-3*sepbdiv(1,())
-sage: H2.toTautbasis()
+sage: R = TautologicalRing(3, 0)
+sage: H2 = 9*R.lambdaclass(1)-(1/2)*R.irreducible_boundary_divisor()-3*R.separable_boundary_divisor(1,())
+sage: H2.basis_vector()
 (3/4, -9/4, -1/8)
 \end{lstlisting}
 Here we need to divide \verb|irrbdiv()| by two, the degree of the corresponding gluing map.
@@ -974,14 +992,13 @@ Now when treating admissible cover cycles in general, our program a priori handl
 sage: G = PermutationGroup([(1,2)])
 sage: H = HurData(G, [G[1],G[1]])
 sage: B22 = Hidentify(2, H, markings=[])
-sage: B22.toTautbasis(2, 0, 1)
+sage: B22.basis_vector(1)
 (30, -9)
 \end{lstlisting}
 We want to compare the result with the known formulas for $[\overline B_2]$. For $\delta_0$ the class of the irreducible boundary of $\M_2$ and $\delta_1$ the class of the boundary divisor with genus-splitting $(1,1)$, it is known that $[\overline B_2]=\frac{3}{2} \delta_0 + 6 \delta_1$ (see \cite{faberbiell}). If we want to enter this combination of $\delta_0$ and $\delta_1$, we have to be careful about conventions, though: the corresponding gluing maps $\xi: \M_{1,2} \to \M_{2}$ and $\xi':\M_{1,1} \times \M_{1,1} \to \M_2$ both have degree $2$. This corresponds to the fact that the associated stable graphs both have an automorphism group of order $2$. Hence we have to divide by a factor of two and obtain:
 \begin{lstlisting}
-sage: reset_g_n(2,0)
-sage: Biell2 = 3/4*irrbdiv() + 3*sepbdiv(1,())
-sage: Biell2.toTautbasis(2,0,1)
+sage: Biell2 = 3/4*irrbdiv(2,0) + 3*sepbdiv(1,(),2,0)
+sage: Biell2.basis_vector(1)
 (15/2, -9/4)
 \end{lstlisting}
 We see that up to a factor of $4$ the two vectors \verb|(30, -9)| and \verb|(15/2, -9/4)| agree. Where does this factor come from?
@@ -991,7 +1008,7 @@ For this recall that the cycle \verb|Biell| above is equal to $\pi_* [\overline 
 Note that since the cycles of bielliptic loci are implemented via the function \verb|Biell|, we could have taken a shortcut above.
 \begin{lstlisting}
 sage: B = Biell(2,0,0)
-sage: B.toTautbasis()
+sage: B.basis_vector()
 (15/2, -9/4)
 \end{lstlisting}
 % We want to convert this into our preferred basis and compare.
