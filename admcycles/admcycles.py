@@ -2147,31 +2147,29 @@ class decstratum(object):
       return result
 
 
-  # returns a tautclass giving the pullback under the forgetful map which forgot the markings in the list newmark
-  def forgetful_pullback_list(self,newmark,rename=True):
+  # TODO: why the rename argument is here? shouldn't it always be True?
+  def forgetful_pullback_list(self, newmark, rename=True):
+    r"""
+    Return a list of :class:`decstratum` that corresponds to the pullback under
+    the forgetful map which forget the markings in ``newmark``.
+    """
     if not newmark:
       return [self]
-    if rename:  #TODO: at the moment rename is not really functional, since total overhaul would be necessary at the first calling
-      # make sure that markings in newmark do not already appear as leg-labels in some edge
-      # TODO: to be changed (access to private attribute _maxleg)
-      mleg=max(self.gamma._maxleg+1, max(newmark)+1)
-      rndic={}
-      rnself = self.copy()
+    if rename:
+      # Make sure that none of the newmark appears as a leg of the graph
+      mleg = max(self.gamma._maxleg+1, max(newmark)+1)
+      rnself = self.copy(mutable=True)
 
+      dic = {i: i for l in self.gamma._legs for i in l}
       for e in self.gamma.edges(copy=False):
-        if e[0] in newmark:
-          rndic[e[0]]=mleg
-          mleg+=1
-        if e[1] in newmark:
-          rndic[e[1]]=mleg
-          mleg+=1
-      rnself.gamma.rename_legs(rndic)
+        for i in e:
+          if i in newmark:
+            dic[i] = mleg
+            mleg += 1
+      rnself.gamma.relabel({}, dic, inplace=True)
 
-      #now must fix psi-data
-      for l in rndic:
-        for (kappa,psi,coeff) in rnself.poly:
-          if l in psi:
-            psi[rndic[l]]=psi.pop(l)
+      # Now fix psi-data
+      rnself.poly.rename_legs(dic)
     else:
       rnself=self
 
