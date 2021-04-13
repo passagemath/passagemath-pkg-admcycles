@@ -573,7 +573,7 @@ class StableGraph(SageObject):
             False
         """
         if type(self) != type(other):
-            raise TypeError  
+            raise TypeError
 
         sG, svdat, slegs, spart = self._graph()
         oG, ovdat, olegs, opart = other._graph()
@@ -881,15 +881,15 @@ class StableGraph(SageObject):
             Traceback (most recent call last):
             ...
             NotImplementedError: automorphism_number not valid for repeated marking
-        
+
         TESTS::
-        
+
             sage: from sage.combinat.permutation import Permutations
             sage: glist=[1,1,2,2]
             sage: for p in Permutations([0,1,2,3]):
             ....:     gr = StableGraph([0]+[glist[i] for i in p],[[1,2,3,4],[5],[6],[7],[8]],[(1,5),(2,6),(3,7),(4,8)])
             ....:     assert gr.automorphism_number() == 4, (gr, gr.automorphism_number())
-            ....:     
+            ....:
         """
         G, _, _, _ = self._graph()
         aut = self.vertex_automorphism_group().cardinality()
@@ -1392,20 +1392,127 @@ class StableGraph(SageObject):
         self._maxleg += 2
         return (self._maxleg - 1, self._maxleg)
 
-    # TODO: this overlaps with relabel
-    def rename_legs(self, di, shift=0):
+    def rename_legs(self, dic, shift=None, inplace=True, return_dicts=False):
         r"""
-        Renames legs according to dictionary di, all other leg labels are shifted by shift (useful to keep half-edge labels separate from legs)
-        TODO: no check that this renaming is legal, i.e. produces well-defined graph
+        Rename the markings according to the dictionary ``dic``.
+
+        Return a new stable graph which is isomorphic to self up to the
+        change of markings given in ``dic``.
+
+        If ``return_dicts`` is set to ``True``, return a triple
+        ``(new_stable_graph, markings_relabelling, extra_internal_legs_relabelling)``
+        where
+
+        - ``markings_relabelling`` is the dictionnary whose keys are the marking of
+          the current graph and the values are the new markings
+
+        - ``extra_internal_legs_relabelling`` is a dictionary of extra relabelling
+          performed on internal edges of the graph
+
+        INPUT:
+
+        dic : dictionary
+          the relabeling old label -> new label
+
+        shift : integer
+          if provided, perform the corresponding shift on the non-marked legs
+
+        inplace : boolean (default ``True``)
+          whether to do an inplace modification or return a new stable graph
+
+        return_dicts:
+          whether to return the extra relabelling information
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+
+            sage: g = StableGraph([0], [[1,2]], [], mutable=True)
+            sage: g.rename_legs({1: 3})
+            [0] [[2, 3]] []
+
+            sage: g = StableGraph([0, 0], [[1,3,4],[2,5]], [(4,5)], mutable=True)
+            sage: gg, rel, extra = g.rename_legs({1:2, 2:1}, return_dicts=True)
+            sage: gg
+            [0, 0] [[2, 3, 4], [1, 5]] [(4, 5)]
+            sage: rel == {1: 2, 2: 1, 3: 3}
+            True
+
+        A graph involving some changes in non-marking legs::
+
+            sage: g = StableGraph([0, 0], [[1, 4], [2, 3, 5]], [(4, 5)])
+            sage: g.rename_legs({1: 2, 2: 4, 3: 6}, inplace=False)
+            [0, 0] [[1, 2], [4, 5, 6]] [(1, 5)]
+            sage: g.rename_legs({1: 2, 2: 4, 3: 6}, inplace=False, return_dicts=True)
+            ([0, 0] [[1, 2], [4, 5, 6]] [(1, 5)], {1: 2, 2: 4, 3: 6}, {4: 1})
+
+        Using the ``shift`` argument::
+
+            sage: g = StableGraph([0], [[1, 2, 3]], [(2, 3)], mutable=True)
+            sage: g.rename_legs({1: 5}, shift=1, inplace=False)
+            [0] [[3, 4, 5]] [(3, 4)]
+            sage: g.rename_legs({1: 5}, shift=1, inplace=False, return_dicts=True)
+            ([0] [[3, 4, 5]] [(3, 4)], {1: 5}, {2: 3, 3: 4})
+
+        It is forbidden to rename internal legs (for that use :meth:`relabel`)::
+
+            sage: g = StableGraph([0], [[1,2,3]], [(2,3)], mutable=True)
+            sage: g.rename_legs({2:5})
+            Traceback (most recent call last):
+            ...
+            ValueError: non-marking legs [2] in dic
         """
-        if not self._mutable:
-            raise ValueError("the graph is not mutable; use a copy instead")
-        for v in self._legs:
-            for j in range(len(v)):
-                v[j] = di.get(v[j],v[j]+shift)    #replace v[j] by di[v[j]] if v[j] in di and leave at v[j] otherwise
-        for e in range(len(self._edges)):
-            self._edges[e] = (di.get(self._edges[e][0],self._edges[e][0]+shift) ,di.get(self._edges[e][1],self._edges[e][1]+shift))
-        self.tidy_up()
+        if inplace:
+            if not self.is_mutable():
+                raise ValueError("the graph is immutable; use a copy instead")
+            result = self
+        else:
+            result = self.copy(mutable=True)
+
+        markings = result.list_markings()
+        clean_dic = {i: dic.get(i, i) for i in markings}
+        bad_legs = [i for i in dic if i not in markings]
+        if bad_legs:
+            raise ValueError('non-marking legs {} in dic'.format(bad_legs))
+
+        if shift is not None:
+            # replace v[j] by clean_dic[v[j]] if v[j] in clean_dic and leave at v[j] otherwise
+            # TODO: check that the relabelling is actually correct
+            if return_dicts:
+                extra_legs_relabelling = {i: i+shift for e in self._edges for i in e}
+            result._legs = [[clean_dic.get(i, i+shift) for i in l] for l in result._legs]
+            result._edges = [(i+shift, j+shift) for i,j in result._edges]
+            result.tidy_up()
+            return (result, clean_dic, extra_legs_relabelling) if return_dicts else result
+        else:
+            image_markings = tuple(sorted(clean_dic.values()))
+            for i in range(len(image_markings) - 1):
+                if image_markings[i+1] == image_markings[i]:
+                    raise ValueError('repeated marking')
+            if markings == image_markings:
+                extra_dic = {}
+                result._legs = [[clean_dic.get(i, i) for i in l] for l in result._legs]
+                result.tidy_up()
+            else:
+                # extend clean_dic to some non-marking leg so that we can actually
+                # relabel without creating duplicated leg number
+                k = 0
+                unused = [i for i in markings if i not in image_markings]
+                all_legs = []
+                for l in result._legs:
+                    all_legs.extend(l)
+                extra_dic = {}
+                for i in image_markings:
+                    if i in markings or i not in all_legs:
+                        continue
+                    # exchange i with an unused marking
+                    extra_dic[i] = unused[k]
+                    k += 1
+                result._legs = [[clean_dic.get(i, extra_dic.get(i, i)) for i in l] for l in result._legs]
+                result._edges = [(extra_dic.get(i, i), extra_dic.get(j, j)) for i,j in result._edges]
+                result.tidy_up()
+
+            return (result, clean_dic, extra_dic) if return_dicts else result
 
     def degenerate_sep(self, v, g1, M):
         r"""
