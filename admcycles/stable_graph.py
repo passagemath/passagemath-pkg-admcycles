@@ -1715,7 +1715,6 @@ class StableGraph(SageObject):
             Polynomial : (-1)*psi_4^1
             sage: a = Bclass*Bclass-si1-si2
             sage: a.simplify()
-            sage: a
             0
         """
         from .admcycles import prodtautclass

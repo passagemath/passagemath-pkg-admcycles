@@ -614,7 +614,7 @@ class AdditiveGenerator (SageObject):
                 stgraph_level = T._X.smooth_LG.LG.stgraph
                 adm_psis = T.psi_list[0][0] * admcycles.admcycles.decstratum(
                     stgraph_level, psi=psis)
-                adm_psis_taut = admcycles.admcycles.tautclass([adm_psis])
+                adm_psis_taut = adm_psis.to_tautological_class() # admcycles.admcycles.tautclass([adm_psis])
                 tautlist = [tautlist[0] * adm_psis_taut]
                 ptc = admcycles.admcycles.prodtautclass(
                     stgraph_level, protaut=tautlist)

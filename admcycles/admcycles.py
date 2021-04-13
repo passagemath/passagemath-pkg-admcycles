@@ -1397,13 +1397,9 @@ def tautclass(arg):
         sage: (t - gamma.to_tautclass() * kappaclass(1,3,1)).is_zero()
         doctest:...: DeprecationWarning: to_tautclass is deprecated. Please use to_tautological_class instead.
         See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
-        doctest:...:     DeprecationWarning: kappaclass is deprecated. Please use the kappa method from TautologicalRing instead.
-        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
         True
 
         sage: psiclass(2,1,2).forgetful_pullback([3])
-        doctest:...: DeprecationWarning: psiclass is deprecated. Please use the psi method from TautologicalRing instead.
-        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
         Graph :      [1] [[1, 2, 3]] []
         Polynomial : 1*psi_2^1
         <BLANKLINE>
@@ -1496,8 +1492,6 @@ def tautclass(arg):
         [(2, 3, 1), (2, 3, 2)]
 
         sage: diff = kappaclass(1,3,0) - 12*lambdaclass(1,3,0)
-        doctest:...: DeprecationWarning: lambdaclass is deprecated. Please use the lambdaclass method from TautologicalRing instead.
-        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
         sage: diff.is_zero()
         False
         sage: diff.is_zero(moduli='sm')
@@ -1516,11 +1510,11 @@ def tautclass(arg):
     if isinstance(arg, TautologicalClass):
         return arg
     elif isinstance(arg, decstratum):
-        if not arg.terms:
+        # if not arg.terms:
             # NOTE: in this situation we do not return a TautologicalClass since we do not know
             # a priori the parameters g and n. Since we have proper coercions it should not be
             # a problem in most situations.
-            return ZZ(0)
+            # return ZZ(0)
         g = arg.gamma.g()
         n = arg.gamma.n()
         return TautologicalRing(g, n)([arg])
@@ -1769,8 +1763,8 @@ def kappacl(vertex, index, numvert,g=None,n=None):
     sage: kappacl(2, 1, 3)
     1*(kappa_1^1 )_2
   """
-  if g is not None or n is not None:
-    raise ValueError('g or n should not be provided')
+  # if g is not None or n is not None:
+  #   raise ValueError('g or n should not be provided')
   if index == 0:
     return (2*g-2+n)*onekppoly(numvert)
   if index < 0:
@@ -1959,6 +1953,24 @@ class decstratum(object):
       p1 = self.convert_to_prodtautclass()
       p2 = self.gamma.boundary_pullback(other)
       return (p1*p2).pushforward(R)
+  
+  def to_tautological_class(self):
+    r"""
+    Converts decstratum to TautologicalClass.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.admcycles import decstratum, StableGraph
+        sage: d = decstratum(StableGraph([1],[[1,2,3]],[(2,3)]),psi={1:1})
+        sage: dt = d.to_tautological_class()
+        sage: dt.parent()
+        TautologicalRing(g=2, n=1, moduli=st) over Rational Field
+    """
+    from .tautological_ring import TautologicalRing
+    g = self.gamma.g()
+    n = self.gamma.n() #TODO: adapt to nonstandard markings
+    return TautologicalRing(g,n)([self])
+    
 
   def toTautvect(self,g=None,n=None,r=None):
     return converttoTautvect(self,g,n,r)
@@ -3287,10 +3299,6 @@ class prodtautclass(object):
       sage: from admcycles.admcycles import StableGraph, prodtautclass, psiclass, kappaclass, fundclass
       sage: Gamma = StableGraph([1,2,1],[[1,2],[3,4],[5]],[(2,3),(4,5)])
       sage: pt = prodtautclass(Gamma,protaut=[psiclass(1,1,2),kappaclass(2,2,2),fundclass(1,1)])
-      doctest:...: DeprecationWarning: psiclass is deprecated. Please use the psi method from TautologicalRing instead.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
-      doctest:...: DeprecationWarning: kappaclass is deprecated. Please use the kappa method from TautologicalRing instead.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
       sage: res = pt.factor_reconstruct(1,[psiclass(1,1,2),fundclass(1,1)])
       sage: res
       Graph :      [2] [[1, 2]] []
@@ -3312,9 +3320,9 @@ class prodtautclass(object):
     othertestclass={}
     otherintersection=[]
     for i in range(s-1):
-      gv, nv, rv = otherfactors[i].gnr_list()[0]
-      rvcomplement = 3*gv-3+nv-rv
-      for tc in tautgens(gv,nv,rvcomplement):
+      rv = otherfactors[i].degree_list()[0]
+      rvcomplement = otherfactors[i].parent().socle_degree()-rv
+      for tc in otherfactors[i].parent().generators(rvcomplement):
         intnum = (tc*otherfactors[i]).evaluate()
         if intnum != 0:
           othertestclass[otherindices[i]]=tc
@@ -4728,7 +4736,6 @@ def tautgens(g,n,r,decst=False):
     L = DR.all_strata(g,r,tuple(range(1, n+1)))
     return [Graphtodecstratum(l) for l in L]
   else:
-    # TODO: deprecate?
     from .tautological_ring import TautologicalRing
     return TautologicalRing(g, n).generators(r)
 
@@ -4774,14 +4781,25 @@ def list_tautgens(g,n,r):
 
 def kappaclass(a, g=None, n=None):
   r"""
-  Deprecated. Use :meth:`admcycles.tautological_ring.TautologicalRing.kappa`.
+  Returns the (Arbarello-Cornalba) kappa-class kappa_a on \bar M_{g,n} defined by
 
-  TESTS::
+    kappa_a= pi_*(psi_{n+1}^{a+1})
+
+  where pi is the morphism \bar M_{g,n+1} --> \bar M_{g,n}.
+
+  INPUT:
+
+  a : integer
+    The degree a of the kappa class.
+  g : integer
+    Genus g of curves in \bar M_{g,n}.
+  n : integer
+    Number of markings n of curves in \bar M_{g,n}.
+
+  EXAMPLES::
 
     sage: from admcycles import kappaclass, reset_g_n
     sage: a = kappaclass(1, 2, 1)
-    doctest:...: DeprecationWarning: kappaclass is deprecated. Please use the kappa method from TautologicalRing instead.
-    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     sage: a
     Graph :      [2] [[1]] []
     Polynomial : 1*(kappa_1^1 )_0
@@ -4792,6 +4810,8 @@ def kappaclass(a, g=None, n=None):
     doctest:...: DeprecationWarning: reset_g_n is deprecated. Please use TautologicalRing instead.
     See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     sage: a = kappaclass(2)
+    doctest:...: DeprecationWarning: Use of kappaclass without specifying g,n is deprecated.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.    
     sage: a
     Graph :      [1] [[1, 2]] []
     Polynomial : 1*(kappa_2^1 )_0
@@ -4799,7 +4819,8 @@ def kappaclass(a, g=None, n=None):
     TautologicalRing(g=1, n=2, moduli=st) over Rational Field
   """
   from .superseded import deprecation
-  deprecation(109, 'kappaclass is deprecated. Please use the kappa method from TautologicalRing instead.')
+  if g is None or n is None:
+    deprecation(109, 'Use of kappaclass without specifying g,n is deprecated.')
   if g is None:
     g=globals()['g']
   if n is None:
@@ -4809,14 +4830,21 @@ def kappaclass(a, g=None, n=None):
 
 def psiclass(i,g=None,n=None):
   r"""
-  Deprecated. Use :meth:`admcycles.tautological_ring.TautologicalRing.psi`.
+  Returns the class psi_i on \bar M_{g,n}.
 
-  TESTS::
+  INPUT:
+
+  i : integer
+    The leg i associated to the psi class.
+  g : integer
+    Genus g of curves in \bar M_{g,n}.
+  n : integer
+    Number of markings n of curves in \bar M_{g,n}.
+
+  EXAMPLES::
 
     sage: from admcycles import psiclass, reset_g_n
     sage: a = psiclass(1, 2, 1)
-    doctest:...: DeprecationWarning: psiclass is deprecated. Please use the psi method from TautologicalRing instead.
-    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     sage: a
     Graph :      [2] [[1]] []
     Polynomial : 1*psi_1^1
@@ -4827,6 +4855,8 @@ def psiclass(i,g=None,n=None):
     doctest:...: DeprecationWarning: reset_g_n is deprecated. Please use TautologicalRing instead.
     See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     sage: a = psiclass(1)
+    doctest:...: DeprecationWarning: Use of psiclass without specifying g,n is deprecated.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.    
     sage: a
     Graph :      [2] [[1, 2]] []
     Polynomial : 1*psi_1^1
@@ -4834,7 +4864,8 @@ def psiclass(i,g=None,n=None):
     TautologicalRing(g=2, n=2, moduli=st) over Rational Field
   """
   from .superseded import deprecation
-  deprecation(109, 'psiclass is deprecated. Please use the psi method from TautologicalRing instead.')
+  if g is None or n is None:
+    deprecation(109, 'Use of psiclass without specifying g,n is deprecated.')
   if g is None:
     g=globals()['g']
   if n is None:
@@ -4844,15 +4875,25 @@ def psiclass(i,g=None,n=None):
 
 def sepbdiv(g1,A,g=None,n=None):
   r"""
-  Deprecated. Use :meth:`admcycles.tautological_ring.TautologicalRing.separable_boundary_divisor`.
+  Returns the pushforward of the fundamental class under the boundary gluing map \bar M_{g1,A} X \bar M_{g-g1,{1,...,n} \ A}  -->  \bar M_{g,n}.
 
-  TESTS::
+  INPUT:
+
+  g1 : integer
+    The genus g1 of the first vertex.
+  A: list
+    The list A of markings on the first vertex.
+  g : integer
+    The total genus g of the graph.
+  n : integer
+    The total number of markings n of the graph.
+
+  EXAMPLES::
+
 
     sage: from admcycles import sepbdiv, reset_g_n
 
     sage: a = sepbdiv(1, [1,3], 3, 4)
-    doctest:...: DeprecationWarning: sepbdiv is deprecated. Please use the separable_boundary_divisor method from TautologicalRing instead.
-    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     sage: a
     Graph :      [1, 2] [[1, 3, 5], [2, 4, 6]] [(5, 6)]
     Polynomial : 1*
@@ -4866,11 +4907,14 @@ def sepbdiv(g1,A,g=None,n=None):
     doctest:...: DeprecationWarning: reset_g_n is deprecated. Please use TautologicalRing instead.
     See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     sage: a = sepbdiv(1, [1])
+    doctest:...: DeprecationWarning: Use of sepbdiv without specifying g,n is deprecated.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.    
     sage: parent(a)
     TautologicalRing(g=2, n=2, moduli=st) over Rational Field
   """
   from .superseded import deprecation
-  deprecation(109, 'sepbdiv is deprecated. Please use the separable_boundary_divisor method from TautologicalRing instead.')
+  if g is None or n is None:
+    deprecation(109, 'Use of sepbdiv without specifying g,n is deprecated.')
   if g is None:
     g=globals()['g']
   if n is None:
@@ -4880,15 +4924,20 @@ def sepbdiv(g1,A,g=None,n=None):
 
 def irrbdiv(g=None, n=None):
   r"""
-  Deprecated. Use :meth:`admcycles.tautological_ring.TautologicalRing.irreducible_boundary_divisor`.
+  Returns the pushforward of the fundamental class under the irreducible boundary gluing map \bar M_{g-1,n+2} -> \bar M_{g,n}.
 
-  TESTS::
+  INPUT:
+
+  g : integer
+    The total genus g of the graph.
+  n : integer
+    The total number of markings n of the graph.
+
+  EXAMPLES::
 
     sage: from admcycles import irrbdiv, reset_g_n
 
     sage: a = irrbdiv(2, 2)
-    doctest:...: DeprecationWarning: irrbdiv is deprecated. Please use the irreducible_boundary_divisor method from TautologicalRing instead.
-    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     sage: a
     Graph :      [1] [[1, 2, 3, 4]] [(3, 4)]
     Polynomial : 1*
@@ -4903,7 +4952,8 @@ def irrbdiv(g=None, n=None):
     TautologicalRing(g=1, n=1, moduli=st) over Rational Field
   """
   from .superseded import deprecation
-  deprecation(109, 'irrbdiv is deprecated. Please use the irreducible_boundary_divisor method from TautologicalRing instead.')
+  if g is None or n is None:
+    deprecation(109, 'Use of irrbdiv without specifying g,n is deprecated.')
   if g is None:
     g=globals()['g']
   if n is None:
@@ -5079,10 +5129,66 @@ def chern_char_to_class(t,char,g=None,n=None):
 #  r"""Returns lambda-class lambda_d on \\bar M_{g,n}"""
 def lambdaclass(d, g=None, n=None, pull=True):
   r"""
-  Deprecated. Use :meth:`admcycles.tautological_ring.TautologicalRing.lambdaclass` instead.
+  Returns the tautological class lambda_d on \bar M_{g,n} defined as the d-th Chern class
+
+    lambda_d = c_d(E)
+
+  of the Hodge bundle E. The result is represented as a sum of stable graphs with kappa and psi classes.
+
+  INPUT:
+
+  d : integer
+    The degree d.
+  g : integer
+    Genus g of curves in \bar M_{g,n}.
+  n : integer
+    Number of markings n of curves in \bar M_{g,n}.
+  pull : boolean, default = True
+    Whether lambda_d on \bar M_{g,n} is computed as pullback from \bar M_{g}
+
+  EXAMPLES::
+
+    sage: from admcycles import *
+
+    sage: lambdaclass(1,2,0)
+    Graph :      [2] [[]] []
+    Polynomial : 1/12*(kappa_1^1 )_0
+    <BLANKLINE>
+    Graph :      [1, 1] [[2], [3]] [(2, 3)]
+    Polynomial : 1/24*
+    <BLANKLINE>
+    Graph :      [1] [[2, 3]] [(2, 3)]
+    Polynomial : 1/24*
+
+  When working with fixed g and n for the moduli space \bar M_{g,n},
+  it is possible to specify the desired value of the global variables g 
+  and n using ``reset_g_n`` to avoid giving them as an argument each time::
+
+    sage: reset_g_n(1,1)
+    doctest:...: DeprecationWarning: reset_g_n is deprecated. Please use TautologicalRing instead.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+    sage: lambdaclass(1) 
+    doctest:...: DeprecationWarning: Use of lambdaclass without specifying g,n is deprecated.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+    Graph :      [1] [[1]] []
+    Polynomial : 1/12*(kappa_1^1 )_0
+    <BLANKLINE>
+    Graph :      [1] [[1]] []
+    Polynomial : (-1/12)*psi_1^1
+    <BLANKLINE>
+    Graph :      [0] [[3, 4, 1]] [(3, 4)]
+    Polynomial : 1/24*
+
+  TESTS::
+
+    sage: from admcycles import lambdaclass
+    sage: inputs = [(0,0,4), (1,1,3), (1,2,1), (2,2,1), (3,2,1), (-1,2,1), (2,3,2)]
+    sage: for d,g,n in inputs:
+    ....:     assert (lambdaclass(d, g, n)-lambdaclass(d, g, n, pull=False)).is_zero()
   """
   from .superseded import deprecation
-  deprecation(109, 'lambdaclass is deprecated. Please use the lambdaclass method from TautologicalRing instead.')
+  if g is None or n is None:
+    deprecation(109, 'Use of lambdaclass without specifying g,n is deprecated.')
   if g is None:
     g=globals()['g']
   if n is None:
@@ -5184,6 +5290,12 @@ def Hpullpush(g,dat,alpha):
   """Pulls the class alpha to the space \\bar H_{g,dat} via map i forgetting the action, then pushes forward under delta."""
   Hb = Htautclass([Hdecstratum(trivGgraph(g,dat),poly=onekppoly(1))])
   Hb = Hb * alpha
+  if not Hb.terms:
+    gam = trivGgraph(g,dat).quotient_graph()
+    gd = gam.g()
+    nd = gam.n()
+    from .tautological_ring import TautologicalRing
+    return TautologicalRing(gd,nd).zero()
   return Hb.quotient_pushforward()
 
 def FZreconstruct(g,n,r):
@@ -5383,6 +5495,10 @@ EXAMPLES::
     sage: G=PermutationGroup([(1,2)])
     sage: H=HurData(G,[G[1],G[1]])
     sage: pullpushtest(2,H,1)
+    doctest:...: DeprecationWarning: tautclass is deprecated. Please use basis_vector instead.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.        
+    doctest:...: DeprecationWarning: toTautbasis is deprecated. Please use basis_vector instead.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.        
     True
     sage: pullpushtest(2,H,2) # long time
     True
@@ -5394,6 +5510,8 @@ EXAMPLES::
     sage: H=HurData(G,[G[0]])
     sage: c=Hidentify(1,H)
     sage: c.toTautbasis()
+    doctest:...: DeprecationWarning: toTautbasis is deprecated. Please use basis_vector instead.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.    
     (5, -3, 2, 2, 2)
     sage: checkintnum(2,0,1)
     True
