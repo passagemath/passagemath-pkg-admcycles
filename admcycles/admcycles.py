@@ -1861,18 +1861,38 @@ class decstratum(object):
     num=DR.num_of_stratum(Pixtongraph(self.gamma,kappa,psi),g,r,markings)
     return DR.autom_count(num,g,r,markings,DR.MODULI_ST)
 
-  def rename_legs(self,dic,rename=False):
-    if rename:
-      legl=self.gamma.leglist()
-      shift=max(legl+list(dic.values())+[0])+1
-      dicenh={l:dic.get(l,l+shift) for l in legl}
+  def rename_legs(self, dic, rename=None, inplace=True, return_dicts=False):
+    r"""
+    Rename the markings according to ``dic``.
+
+    EXAMPLES::
+
+      sage: from admcycles.stable_graph import StableGraph
+      sage: from admcycles.admcycles import decstratum
+      sage: g = StableGraph([0, 0], [[1, 3], [2, 4, 5, 6]], [(3, 4), (5, 6)])
+      sage: D = decstratum(g, [[0,1], []], {1: 1})
+      sage: D
+      Graph :      [0, 0] [[1, 3], [2, 4, 5, 6]] [(3, 4), (5, 6)]
+      Polynomial : 1*(kappa_2^1 )_0 psi_1^1
+      sage: D.rename_legs({1: 2, 2: 1})
+      Graph :      [0, 0] [[2, 3], [1, 4, 5, 6]] [(3, 4), (5, 6)]
+      Polynomial : 1*(kappa_2^1 )_0 psi_2^1
+    """
+    if rename is not None:
+      from .superseded import deprecation
+      deprecation(109, 'the rename argument in decstratum.rename_legs is deprecated (and actually ignored)')
+    if inplace:
+      result = self
+      new_gamma = self.gamma.copy(mutable=True)
     else:
-      dicenh=dic
-    if not self.gamma.is_mutable():
-      self.gamma = self.gamma.copy()
-    self.gamma.rename_legs(dicenh)
-    self.poly.rename_legs(dicenh)
-    return self
+      result = self.copy(mutable=True)
+      new_gamma = result.gamma
+    _, markings_relabelling, legs_relabelling = new_gamma.rename_legs(dic, inplace=True, return_dicts=True)
+    new_gamma.set_immutable()
+    result.gamma = new_gamma
+    result.gamma.set_immutable() # always better
+    result.poly.rename_legs(legs_relabelling)
+    return (result, markings_relabelling, legs_relabelling) if return_dicts else result
 
   def __repr__(self):
     return 'Graph :      ' + repr(self.gamma) +'\n'+ 'Polynomial : ' + repr(self.poly)
@@ -1930,7 +1950,7 @@ class decstratum(object):
       return other.parent()([self]) * other
     else:
       # assume scalar multiplication
-      new=self.copy()
+      new=self.copy(mutable=False)
       new.poly*=other
       return new
 
@@ -2001,7 +2021,7 @@ class decstratum(object):
 
   # returns degree d part of self
   def degree_part(self,d):
-    result=self.copy()
+    result=self.copy(mutable=False)
     for i in range(len(result.poly.monom)):
       if result.poly.deg(i) + result.gamma.num_edges() != d:
         result.poly.coeff[i]=0
