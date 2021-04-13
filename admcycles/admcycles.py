@@ -534,7 +534,7 @@ class Gstgraph(object):
   def rename_legs(self,di):
     if not self.gamma.is_mutable():
       self.gamma = self.gamma.copy()
-    self.gamma.rename_legs(di)
+    self.gamma.relabel({}, di, inplace=True)
     temp_legact={}
     temp_character={}
     for k in self.legact:
@@ -1455,8 +1455,6 @@ def tautclass(arg, g=None, n=None):
         Polynomial : 12*psi_1^1
 
         sage: t = 7*fundclass(0,4) + psiclass(1,0,4) + 3 * psiclass(2,0,4) - psiclass(3,0,4)
-        doctest:...: DeprecationWarning: to_tautclass is deprecated. Please use to_tautological_class instead.
-        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
         sage: s = t.FZsimplify(); s
         Graph :      [0] [[1, 2, 3, 4]] []
         Polynomial : 7*
@@ -2324,10 +2322,10 @@ class Htautclass(object):
   # computes the pushforward under the map \bar H -> M_{g',b}, sending C to C/G
   # the result is a tautclass
   def quotient_pushforward(self):
-    res=tautclass([])
-    for c in self.terms:
-      res+=c.quotient_pushforward()
-    return res
+    if not self.terms:
+      # TODO: this raises a warning
+      return tautclass([])
+    return sum(c.quotient_pushforward() for c in self.terms)
 
   # pull back tautclass other on \bar M_{g',b} under the quotient map delta and return multiplication with self
   # effectively: pushforward self (divide by deg(delta)), multiply with other, then pull back entire thing
@@ -2802,20 +2800,11 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
     sage: G = PermutationGroup([(1, 2)])
     sage: H = HurData(G, [G[1], G[1]])
     sage: t = Hidentify(2, H, markings=[]); t  # Bielliptic locus in \Mbar_2
-    doctest:...: DeprecationWarning: the argument 'g'  of TautologicalClass.toprodtautclass is deprecated.
-    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
-    doctest:...: DeprecationWarning: the argument 'n'  of TautologicalClass.toprodtautclass is deprecated.
-    doctest:...: DeprecationWarning: the argument 'g'  of TautologicalClass.toprodtautclass is deprecated.
-    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
-    doctest:...: DeprecationWarning: the argument 'n'  of TautologicalClass.toprodtautclass is deprecated.
-    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
-    doctest:...: DeprecationWarning: Tautvb_to_tautclass is deprecated. Please use the from_vector method from TautologicalRing instead.
-    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     Graph :      [2] [[]] []
-    Polynomial : 30*(kappa_1^1 )_0 
+    Polynomial : 30*(kappa_1^1 )_0
     <BLANKLINE>
-    Graph :      [1, 1] [[6], [7]] [(6, 7)]
-    Polynomial : (-9)*    
+    Graph :      [1, 1] [[2], [3]] [(2, 3)]
+    Polynomial : (-9)*
     sage: G = PermutationGroup([(1, 2, 3)])
     sage: H = HurData(G, [G[1]])  
     sage: t = Hidentify(2, H, markings=[]); t.is_zero()  # corresponding space is empty
@@ -2955,7 +2944,9 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
       Hexam=(g,dat,method,vecout,redundancy,markings)
       raise ValueError('In Hidentify, matrix equation has no solution')
 
-    result=Tautvb_to_tautclass(x,g,N,3 *g-3 +N-r)
+    from .tautological_ring import TautologicalRing
+    R = TautologicalRing(g, N)
+    result = R.from_basis_vector(x, 3*g-3+N-r)
     result = result.rename_legs(markingdictionary, inplace=False)
 
   # return section
@@ -4078,7 +4069,7 @@ class decHstratum(object):
      for j in range(len(alist)):
        t=prod([s[i].forgetful_pullback(forgetlegs[i]) for i in spacelist[alist[j]]])
        t.dimension_filter()
-       t=t.toprodtautclass(self.spaces[alist[j]][0],N[alist[j]])
+       t=t.toprodtautclass()
        term=term.factor_pullback([j],t)
      result+=term
    return result
@@ -4276,7 +4267,7 @@ def forgetful_diagonal(g,n,leglists,legdics,T=None):
 
     for i in range(1, r):
       result=result.factor_pullback([0,i],Delta)
-  result=result.factor_pullback([0],T.toprodtautclass(g,n))
+  result=result.factor_pullback([0],T.toprodtautclass())
 
   # now we take care of forgetful pushforwards and renaming
   for t in result.terms:
@@ -4714,14 +4705,11 @@ def fundclass(g,n):
   r"""
   Return the fundamental class of \Mbar_g,n.
   """
-  if not all(isinstance(i, (int, Integer)) and i >= 0 for i in (g,n)):
-    raise ValueError("g,n must be non-negative integers")
-  if 2*g-2+n <= 0:
-    raise ValueError("g,n must satisfy 2g-2+n>0")
-  return trivgraph(g,n).to_tautclass()
+  from .tautological_ring import TautologicalRing
+  return TautologicalRing(g, n).fundamental_class()
 
 # returns a list of generators of R^r(\bar M_{g,n}) as tautclasses in the order of Pixton's program
-# if decst=True, returns generators as decstrata, else as tautclasses
+# if decst=True, returns generators as decstrata, else as TautologicalClass
 def tautgens(g,n,r,decst=False):
   r"""
   Returns a lists of all tautological classes of degree r on \bar M_{g,n}.
@@ -4840,8 +4828,8 @@ def kappaclass(a, g=None, n=None):
     sage: parent(a)
     TautologicalRing(g=1, n=2, moduli=st) over Rational Field
   """
-  from .superseded import deprecation
   if g is None or n is None:
+    from .superseded import deprecation
     deprecation(109, 'Use of kappaclass without specifying g,n is deprecated.')
   if g is None:
     g=globals()['g']
@@ -4934,8 +4922,8 @@ def sepbdiv(g1,A,g=None,n=None):
     sage: parent(a)
     TautologicalRing(g=2, n=2, moduli=st) over Rational Field
   """
-  from .superseded import deprecation
   if g is None or n is None:
+    from .superseded import deprecation
     deprecation(109, 'Use of sepbdiv without specifying g,n is deprecated.')
   if g is None:
     g=globals()['g']
@@ -5101,13 +5089,6 @@ def chern_char_to_class(t,char,g=None,n=None):
     sage: from admcycles.GRRcomp import *
     sage: g=2;n=2;l=0;d=[1,-1];a=[[1,[1],-1]]
     sage: chern_char_to_class(1,generalized_hodge_chern(l,d,a,1,g,n))
-    doctest:...: DeprecationWarning: can not guess g, n from the input, return an integer. Please provde g and n to tautclass
-    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
-     doctest:...: DeprecationWarning: can not guess g, n from the input, return an integer. Please provde g and n to tautclass
-    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
-    ...
-    DeprecationWarning: the argument 'r'  of TautologicalClass.simplify is deprecated.
-    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     Graph :      [2] [[1, 2]] []
     Polynomial : 1/12*(kappa_1^1 )_0
     <BLANKLINE>
@@ -5142,7 +5123,7 @@ def chern_char_to_class(t,char,g=None,n=None):
   exp = sum(multinomial(s.to_exp())/factorial(len(s))*prod(arg[k-1] for k in s) for s in Partitions(t))
   if t==0:
     return exp * TautologicalRing(g,n).fundamental_class()
-  return exp.simplify(r=t)
+  return exp.simplified(r=t)
 
 ## the degree t part of the exponential function
 ## we sum over the partitions of degree element to give a degree t element
@@ -5247,6 +5228,8 @@ def Hyperell(g,n=0 ,m=0):
     sage: from admcycles import *
     sage: H=Hyperell(3) # long time
     sage: H.toTautbasis() # long time
+    doctest:...: DeprecationWarning: toTautbasis is deprecated. Please use basis_vector instead.
+    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     (3/4, -9/4, -1/8)
   """
   if n>2 *g+2:
@@ -5266,7 +5249,7 @@ def Hyperell(g,n=0 ,m=0):
   # shift the last set of markings down by 2*g+3-(n+1)
   rndict={i:i for i in range(1, n+1)}
   rndict.update({j:j-(2 *g+2 -n) for j in range(2*g+2+1, 2*g+2+1+2*m)})
-  result.rename_legs(rndict,True)
+  result.rename_legs(rndict, inplace=True)
 
   return result
 
@@ -5279,6 +5262,8 @@ def Biell(g,n=0 ,m=0):
       sage: from admcycles import *
       sage: B=Biell(2) # long time
       sage: B.toTautbasis() # long time
+      doctest:...: DeprecationWarning: toTautbasis is deprecated. Please use basis_vector instead.
+      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
       (15/2, -9/4)
   """
   if g==0:
@@ -5303,7 +5288,7 @@ def Biell(g,n=0 ,m=0):
   # shift the last set of markings down by 2*g-1-(n+1)
   rndict={i:i for i in range(1, n+1)}
   rndict.update({j:j-(2 *g-2 -n) for j in range(2*g-2+1, 2*g-2+1+2*m)})
-  result.rename_legs(rndict,True)
+  result.rename_legs(rndict,inplace=True)
 
   return result
 ############
@@ -5363,7 +5348,7 @@ def pullpushtest(g,dat,r):
 
   M=FZreconstruct(g,n,r)
 
-  N=matrix([Hpullpush(g,dat,alpha).toTautbasis(gquot,nquot,r) for alpha in tautgens(g,n,r)])
+  N=matrix([Hpullpush(g,dat,alpha).basis_vector(r) for alpha in tautgens(g,n,r)])
 
   return (N.transpose()*M.transpose()).is_zero()
 
@@ -5521,10 +5506,6 @@ EXAMPLES::
     sage: G=PermutationGroup([(1,2)])
     sage: H=HurData(G,[G[1],G[1]])
     sage: pullpushtest(2,H,1)
-    doctest:...: DeprecationWarning: tautclass is deprecated. Please use basis_vector instead.
-    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.        
-    doctest:...: DeprecationWarning: toTautbasis is deprecated. Please use basis_vector instead.
-    See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.        
     True
     sage: pullpushtest(2,H,2) # long time
     True

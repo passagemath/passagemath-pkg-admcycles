@@ -225,15 +225,6 @@ class TautologicalClass(Element):
                 coeffs[i] = j.subs(*args, **kwds)
         return result
 
-    def coeff_subs(self, *args, **kwds):
-        from .superseded import deprecation
-        deprecation(109, "coeff_subs is deprecated. Use subs instead.")
-
-        # TODO: this function modifies inplace self! We should avoid it
-        result = self.subs(*args, **kwds)
-        self._terms = result._terms
-        return self
-
     # TOO: change the name
     def FZsimplify(self, r=None):
         r"""
@@ -273,16 +264,11 @@ class TautologicalClass(Element):
     # TODO: change the name
     def toprodtautclass(self,g=None,n=None):
         P = self.parent()
-        if g is not None:
+        if g is not None or n is not None:
             from .superseded import deprecation
-            deprecation(109, "the argument 'g'  of TautologicalClass.toprodtautclass is deprecated.")
-            if g != P._g:
-                raise ValueError('invalid g (got {} instead of {})'.format(g, P._g))
-        if n is not None:
-            from .superseded import deprecation
-            deprecation(109, "the argument 'n'  of TautologicalClass.toprodtautclass is deprecated.")
-            if n != P._n:
-                raise ValueError('invalid n (got {} instead of {})'.format(n, P._n))
+            deprecation(109, "the arguments 'g' and 'n' of TautologicalClass.toprodtautclass are deprecated.")
+            if (g is not None and g != P._g) or (n is not None and n != P._n):
+                raise ValueError('invalid (g,n) (got ({},{}) instead of ({},{}))'.format(g, n, P._g, P._n))
 
         from .admcycles import prodtautclass
         return prodtautclass(P.trivial_graph(), [[t.copy()] for t in self._terms])
@@ -582,10 +568,10 @@ class TautologicalClass(Element):
             sage: R.psi(1) != R.psi(2)
             True
             sage: R = TautologicalRing(1,1)
-            sage: A=R(1) + R.psi(1) - R.kappa(1)
-            sage: A==R.zero()
+            sage: A = R(1) + R.psi(1) - R.kappa(1)
+            sage: A == R.zero()
             False
-            sage: A==R.one()
+            sage: A == R.one()
             True
         """
         if op != op_EQ and op != op_NE:
@@ -627,7 +613,7 @@ class TautologicalClass(Element):
         if moduli is not None:
             # TODO: should we deprecate this usage?
             P = self.parent()
-            R = TautologicalRing(P._g, P._n, moduli)
+            R = TautologicalRing(P._g, P._markings, moduli, base_ring=P.base_ring())
             self = R(self)
         return not self
 
@@ -1039,8 +1025,18 @@ class TautologicalClass(Element):
         P = self.parent()
         return  [(P._g, P._n, d) for d in self.degree_list()]
 
+    def coeff_subs(self, *args, **kwds):
+        from .superseded import deprecation
+        deprecation(109, "coeff_subs is deprecated. Please use subs instead.")
+        result = self.subs(*args, **kwds)
+        self._terms = result._terms
+        return self
+
+
 class TautologicalRing(UniqueRepresentation, Parent):
     r"""
+    The tautological subgring of the (even degree) cohomology of the moduli space of curves.
+
     EXAMPLES::
 
         sage: from admcycles import TautologicalRing
@@ -1057,6 +1053,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
 
         sage: from admcycles import TautologicalRing
         sage: TestSuite(TautologicalRing(1, 1)).run()
+        sage: TestSuite(TautologicalRing(1, [3])).run()
         sage: TestSuite(TautologicalRing(1, 1, 'tl', QQ['x,y'])).run()
     """
     Element = TautologicalClass

@@ -446,7 +446,7 @@ def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pul
             ans_preord = R.from_vector(v, g)
         else:
             ans_preord = R.from_vector(v, g-1)
-        ans_preord.rename_legs(ordering_dict, rename=True)
+        ans_preord.rename_legs(ordering_dict)
         return ans_preord
     except KeyError:
         pass
@@ -467,7 +467,7 @@ def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pul
         v = result.vector(g)
         StrataDB.set_cache(v, *(g, k, sortmu, virt))
         result = R.from_vector(v, g) # gives simplified version of result
-        result.rename_legs(ordering_dict, rename=True)
+        result.rename_legs(ordering_dict)
         return result
     else:
         # return codimension g-1 class
@@ -497,7 +497,7 @@ def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pul
         v = result.vector(g-1)
         StrataDB.set_cache(v, *(g, k, sortmu, virt))
         result = R.from_vector(v, g-1) # gives simplified version of result
-        result.rename_legs(ordering_dict, rename=True)
+        result.rename_legs(ordering_dict)
         return result
 
 
