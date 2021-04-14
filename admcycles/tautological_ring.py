@@ -225,7 +225,8 @@ class TautologicalClass(Element):
                 coeffs[i] = j.subs(*args, **kwds)
         return result
 
-    # TOO: change the name
+    # TODO: change the name, maybe simplify_full?
+    # TODO: the argument r is very bad as it mutates
     def FZsimplify(self, r=None):
         r"""
         Return representation of self as a tautclass formed by a linear combination of
@@ -529,15 +530,6 @@ class TautologicalClass(Element):
         """
         return self.vector(0)[0]
 
-    def __bool__(self):
-        if self.is_empty():
-            return True
-
-        return # NOTE: this is not the right implementation. But most likely, the code do
-        # not want to call this method. For debugging purpose we currently raise an
-        # error.
-        raise NotImplementedError
-
     def _richcmp_(self, other, op):
         r"""
         Implementation of comparisons (``==`` and ``!=``).
@@ -587,8 +579,21 @@ class TautologicalClass(Element):
         return equal == (op == op_EQ)
 
     def __bool__(self):
+        r"""
+        TESTS::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(1, 1)
+            sage: bool(R.psi(1))
+            True
+            sage: bool(R.zero())
+            False
+        """
         # NOTE: .vector(d) is much cheaper than .basis_vector(d) so we do that first
         return not all(self.vector(d).is_zero() or self.basis_vector(d).is_zero() for d in self.degree_list())
+
+    # Python 2 support
+    __nonzero__ = __bool__
 
     def is_zero(self, moduli=None):
         r"""
@@ -608,6 +613,8 @@ class TautologicalClass(Element):
 
             sage: S = TautologicalRing(3, 0, moduli='sm')
             sage: S(diff).is_zero()
+            True
+            sage: diff.is_zero(moduli='sm')
             True
         """
         if moduli is not None:
@@ -984,7 +991,7 @@ class TautologicalClass(Element):
         self = self.standard_markings()
         if moduli is not None:
             P = self.parent()
-            R = TautologicalRing(P._g, P._n, moduli)
+            R = TautologicalRing(P._g, P._markings, moduli, base_ring=P.base_ring())
             return R(self).basis_vector(r)
         if r is None:
             r = self.degree_list()
