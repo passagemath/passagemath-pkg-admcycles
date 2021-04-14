@@ -453,7 +453,7 @@ class TautologicalClass(Element):
 
         The exponential is defined as ``exp(x) = 1 + x + 1/2*x^2 + ... ``.
         It is well defined as long as ``x`` has no degree zero term.
-    
+
         EXAMPLES::
 
             sage: from admcycles import TautologicalRing
@@ -467,9 +467,9 @@ class TautologicalClass(Element):
             <BLANKLINE>
             Graph :      [1] [[1, 2]] []
             Polynomial : 1/2*psi_1^2
-        
+
         TESTS::
-    
+
             sage: from admcycles import TautologicalRing
             sage: R = TautologicalRing(0, 3)
             sage: R.zero().exp() == R.one()
