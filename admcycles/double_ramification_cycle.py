@@ -1,3 +1,4 @@
+# encoding: utf-8
 r"""
 Double ramification cycle
 """
