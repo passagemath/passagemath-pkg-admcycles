@@ -24,15 +24,17 @@ divisor, the pushforward of the fundamental class under the gluing map
 \overline{\mathcal{M}}_{g-g_1, A_1^c \cup \{\bullet\}} \to
 \overline{\mathcal{M}}_{g, n}`, and ``psiclass(i,g,n)`` returns :math:`\psi_i`
 on :math:`\overline{\mathcal{M}}_{g,n}`. To avoid having to type g,n  in long
-formulas, we can use ``reset_g_n(g,n)`` to set them once::
+formulas, we can define a :class:`~admcycles.tautological_ring.TautologicalRing`
+in which computations will be performed::
 
-    sage: reset_g_n(2,1)
-    sage: t2 = -1/3*irrbdiv()*lambdaclass(1)
+    sage: R = TautologicalRing(2, 1)
+    sage: t2 = -1/3*R.irreducible_boundary_divisor()*R.lambdaclass(1)
 
 To get explanations about a function such as ``irrbdiv``, you can type the name
 of the function followed by a question mark::
 
     sage: irrbdiv?  # not tested
+    sage: R.irreducible_boundary_divisor? # not tested
 
 Tautological classes
 ====================
@@ -161,9 +163,9 @@ indices of ``tautgens(g,n,r)`` forming a basis of
     sage: generating_indices(2,0,2)
     [0, 1]
 
-Then, the function ``toTautbasis(g,n,r)`` can be used to express a tautological class in this basis::
+Then, the function ``basis_vector(r)`` can be used to express a tautological class in this basis::
 
-    sage: t3.toTautbasis(2,0,2)
+    sage: t3.basis_vector(2)
     (-48, 22)
 
 This means that the class ``t3`` we defined above as the linear combination
@@ -175,11 +177,10 @@ Below, we verify the divisor relation :math:`\kappa - \psi + \delta_0 = 0` on
 :math:`\overline{\mathcal{M}}_{1,4}`::
 
     sage: g=1; n=4
-    sage: reset_g_n(g,n)
     sage: bgraphs = [bd for bd in list_strata(g,n,1) if bd.numvert()>1]
-    sage: del0 = sum([bd.to_tautclass() for bd in bgraphs]) # sum of boundary classes with separating node
-    sage: psisum = sum([psiclass(i) for i in range(1,n+1)]) # sum of psi-classes
-    sage: rel = kappaclass(1)-psisum+del0
+    sage: del0 = sum([bd.to_tautological_class() for bd in bgraphs]) # sum of boundary classes with separating node
+    sage: psisum = sum([psiclass(i,g,n) for i in range(1,n+1)]) # sum of psi-classes
+    sage: rel = kappaclass(1,g,n)-psisum+del0
     sage: rel.is_zero()
     True
 
@@ -187,12 +188,24 @@ Comparing classes on open subsets of :math:`\overline{\mathcal{M}}_{1,4}` using
 parameter ``moduli`` to be one of ``'st'``, ``'tl'``, ``'ct'``, ``'rt'`` or
 ``'sm'``::
 
-    sage: kappaclass(1,3,0).toTautbasis(moduli='sm')
+    sage: kappaclass(1,3,0).basis_vector(moduli='sm')
     (1)
-    sage: lambdaclass(1,3,0).toTautbasis(moduli='sm')
+    sage: lambdaclass(1,3,0).basis_vector(moduli='sm')
     (1/12)
     sage: diff = lambdaclass(1,3,0) - (1/12)*kappaclass(1,3,0)
     sage: diff.is_zero(moduli='sm')
+    True
+
+The same computation can be performed by declaring the proper moduli when constructing
+the :class:`~admcycles.tautological_ring.TautologicalRing`::
+
+    sage: R = TautologicalRing(3, 0, moduli='sm')
+    sage: R.kappa(1).basis_vector()
+    (1)
+    sage: R.lambdaclass(1).basis_vector()
+    (1/12)
+    sage: diff = R.lambdaclass(1) - (1/12)*R.kappa(1)
+    sage: diff.is_zero()
     True
 
 Pulling back tautological classes to a boundary divisor
@@ -321,14 +334,13 @@ Computing the cycle of the hyperelliptic locus in genus 3::
 The cycle of hyperelliptic curves of genus 3 with 0 marked fixed points of
 the involution and 0 marked pairs of conjugate points::
 
-    sage: H.toTautbasis()
+    sage: H.basis_vector()
     (3/4, -9/4, -1/8)
 
 We compare with the known expression :math:`H=9 \cdot \lambda_1-\delta_0-3\cdot \delta_1`::
 
-    sage: reset_g_n(3, 0)
-    sage: H2 = 9*lambdaclass(1)-(1/2)*irrbdiv()-3*sepbdiv(1,())
-    sage: H2.toTautbasis()
+    sage: H2 = 9*lambdaclass(1,3,0)-(1/2)*irrbdiv(3,0)-3*sepbdiv(1,(),3,0)
+    sage: H2.basis_vector()
     (3/4, -9/4, -1/8)
 
 Creating and identifying general admissible cover cycles
@@ -365,7 +377,7 @@ of) the locus of bielliptic curves :math:`C` inside
     sage: G = PermutationGroup([(1,2)])
     sage: H = HurData(G,[G[1],G[1]])
     sage: Biell = Hidentify(2,H,markings=[])
-    sage: Biell.toTautbasis(2,0,1)
+    sage: Biell.basis_vector(1)
     (30, -9)
 
 We can compare this to a known formula :math:`[\overline{B}_2] = 3/2
@@ -373,9 +385,9 @@ We can compare this to a known formula :math:`[\overline{B}_2] = 3/2
 returns two times the class :math:`\delta_{\text{irr}}` since in general the
 convention is not to divide by automorphisms of stable graphs::
 
-    sage: reset_g_n(2, 0)
-    sage: Biell2 = 3/4*irrbdiv()+ 3*sepbdiv(1,())
-    sage: Biell2.toTautbasis(2,0,1)
+    sage: g=2; n=0
+    sage: Biell2 = 3/4*irrbdiv(g,n)+ 3*sepbdiv(1,(),g,n)
+    sage: Biell2.basis_vector(1)
     (15/2, -9/4)
 
 Example: Hurwitz-Hodge integrals
