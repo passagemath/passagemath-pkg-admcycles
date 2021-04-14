@@ -1,4 +1,4 @@
-.. _tautological_ring
+.. _tautological_ring:
 
 Module `tautological ring`
 ==========================
