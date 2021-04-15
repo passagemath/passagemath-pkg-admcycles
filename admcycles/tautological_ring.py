@@ -42,6 +42,20 @@ _moduli_to_str = {
     }
 _str_to_moduli = {v: k for k, v in _moduli_to_str.items()}
 
+def get_moduli(arg, default=MODULI_ST):
+    if arg is None:
+        return default
+    elif isinstance(arg, str):
+        try:
+            return _str_to_moduli[arg]
+        except KeyError:
+            raise ValueError('invalid moduli {!r}'.format(arg))
+    elif isinstance(arg, numbers.Integral):
+        if arg < MODULI_SM or arg > MODULI_ST:
+            raise ValueError('invalid moduli {!r}'.format(arg))
+        return int(arg)
+    else:
+        raise TypeError("invalid moduli; must be a string 'sm', 'rt', 'ct', 'tl', or 'st' (got {!r})".format(arg))
 
 # NOTE: replaces admcycles.tautclass
 class TautologicalClass(Element):
@@ -597,7 +611,7 @@ class TautologicalClass(Element):
         Pixton's implementation of the generalized Faber-Zagier relations).
 
         If optional argument `moduli` is given, it checks the vanishing on
-        an open subset of \Mbar_{g,n}.
+        an open subset of the current moduli of stable curves.
 
         EXAMPLES::
 
@@ -612,13 +626,20 @@ class TautologicalClass(Element):
             True
             sage: diff.is_zero(moduli='sm')
             True
+            sage: S(diff).is_zero(moduli='st')
+            Traceback (most recent call last):
+            ...
+            ValueError: moduli='st' is larger than the moduli 'sm' of the parent
         """
-        if moduli is not None:
-            # TODO: should we deprecate this usage?
-            P = self.parent()
+        P = self.parent()
+        moduli = get_moduli(moduli, P._moduli)
+        if moduli > P._moduli:
+            raise ValueError("moduli={!r} is larger than the moduli {!r} of the parent".format(_moduli_to_str[moduli], _moduli_to_str[P._moduli]))
+        if moduli != P._moduli:
             R = TautologicalRing(P._g, P._markings, moduli, base_ring=P.base_ring())
-            self = R(self)
-        return not self
+            return not R(self)
+        else:
+            return not self
 
     def degree_list(self):
         r"""
@@ -658,7 +679,7 @@ class TautologicalClass(Element):
             Graph :       [1, 0] [[1, 4], [2, 3, 5]] [(4, 5)]
             Polynomial : (-1)*
             sage: b.parent()
-            TautologicalRing(g=1, n=3, moduli=st) over Rational Field
+            TautologicalRing(g=1, n=3, moduli='st') over Rational Field
         """
         P = self.parent()
         if forget is None:
@@ -707,7 +728,7 @@ class TautologicalClass(Element):
             Graph :      [1] [[2, 6]] []
             Polynomial : 1*(kappa_1^1 )_0
             sage: s1.forgetful_pushforward([5]).parent()
-            TautologicalRing(g=1, n=(2, 6), moduli=st) over Rational Field
+            TautologicalRing(g=1, n=(2, 6), moduli='st') over Rational Field
 
             sage: R = TautologicalRing(2, 2)
             sage: gens1 = R.generators(1)
@@ -719,7 +740,7 @@ class TautologicalClass(Element):
             Graph :      [2] [[1]] []
             Polynomial : 2*
             sage: t.forgetful_pushforward([2]).parent()
-            TautologicalRing(g=2, n=1, moduli=st) over Rational Field
+            TautologicalRing(g=2, n=1, moduli='st') over Rational Field
 
         TESTS::
 
@@ -785,7 +806,7 @@ class TautologicalClass(Element):
             Graph :      [1] [[1, 5]] []
             Polynomial : 1*psi_1^1 psi_5^1
             sage: parent(cl.rename_legs({2:5}, inplace=False))
-            TautologicalRing(g=1, n=(1, 5), moduli=st) over Rational Field
+            TautologicalRing(g=1, n=(1, 5), moduli='st') over Rational Field
 
         Note that inplace operation is forbidden if the relabellings of the markings
         is not a bijection::
@@ -837,7 +858,7 @@ class TautologicalClass(Element):
             Graph :      [0] [[1, 2, 4, 7]] [(4, 7)]
             Polynomial : 1*(kappa_3^1 )_0
             sage: a.standard_markings().parent()
-            TautologicalRing(g=1, n=2, moduli=st) over Rational Field
+            TautologicalRing(g=1, n=2, moduli='st') over Rational Field
         """
         P = self.parent()
         if P._markings and P._markings[-1] == P._n:
@@ -943,6 +964,10 @@ class TautologicalClass(Element):
             sage: Rct = TautologicalRing(2, 1, moduli='ct')
             sage: Rct(b).basis_vector()
             (0, 0)
+            sage: Rct(b).basis_vector(moduli='tl')
+            Traceback (most recent call last):
+            ...
+            ValueError: moduli='tl' is larger than the moduli 'ct' of the parent
 
             sage: R = TautologicalRing(2, 2)
             sage: c = R.psi(1)**2
@@ -975,15 +1000,22 @@ class TautologicalClass(Element):
             True
         """
         self = self.standard_markings()
-        if moduli is not None:
+        P = self.parent()
+        moduli = get_moduli(moduli, P._moduli)
+        if moduli > P._moduli:
+            raise ValueError("moduli={!r} is larger than the moduli {!r} of the parent".format(_moduli_to_str[moduli], _moduli_to_str[P._moduli]))
+
+        if moduli != P._moduli:
             P = self.parent()
             R = TautologicalRing(P._g, P._markings, moduli, base_ring=P.base_ring())
             return R(self).basis_vector(r)
+
         if r is None:
             r = self.degree_list()
             if len(r) != 1:
                 raise ValueError('for non-homogeneous term, set r to the desired degree')
             r = r[0]
+
         P = self.parent()
         from .admcycles import Tautvecttobasis
         # TODO: Tautvecttobasis uses the 'string' version of moduli
@@ -1034,13 +1066,15 @@ class TautologicalRing(UniqueRepresentation, Parent):
 
         sage: from admcycles import TautologicalRing
         sage: TautologicalRing(2)
-        TautologicalRing(g=2, n=0, moduli=st) over Rational Field
+        TautologicalRing(g=2, n=0, moduli='st') over Rational Field
         sage: TautologicalRing(1, 2)
-        TautologicalRing(g=1, n=2, moduli=st) over Rational Field
+        TautologicalRing(g=1, n=2, moduli='st') over Rational Field
         sage: TautologicalRing(1, 1, 'tl')
-        TautologicalRing(g=1, n=1, moduli=tl) over Rational Field
-        sage: TautologicalRing(0, 5, 3, QQ)
-        TautologicalRing(g=0, n=5, moduli=st) over Rational Field
+        TautologicalRing(g=1, n=1, moduli='tl') over Rational Field
+
+        sage: from admcycles.tautological_ring import MODULI_ST
+        sage: TautologicalRing(0, 5, MODULI_ST, QQ)
+        TautologicalRing(g=0, n=5, moduli='st') over Rational Field
 
     TESTS::
 
@@ -1079,13 +1113,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
         if len(args) > 4:
             raise ValueError('too many arguments for TautologicalRing: {}'.format(args))
 
-        if moduli is None:
-            moduli = MODULI_ST
-        if isinstance(moduli, str):
-            moduli = _str_to_moduli[moduli]
-        elif moduli not in _moduli_to_str:
-            raise ValueError('unknown moduli type')
-        moduli = ZZ(moduli)
+        moduli = get_moduli(moduli)
 
         if not isinstance(g, numbers.Integral) or g < 0:
             raise ValueError('g must be a non-negative integer')
@@ -1149,9 +1177,9 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: from admcycles import TautologicalRing
             sage: R = TautologicalRing(2, [4, 7])
             sage: R
-            TautologicalRing(g=2, n=(4, 7), moduli=st) over Rational Field
+            TautologicalRing(g=2, n=(4, 7), moduli='st') over Rational Field
             sage: R.standard_markings()
-            TautologicalRing(g=2, n=2, moduli=st) over Rational Field
+            TautologicalRing(g=2, n=2, moduli='st') over Rational Field
         """
         if not self._markings or self._markings[-1] == self._n:
             return self
@@ -1203,9 +1231,9 @@ class TautologicalRing(UniqueRepresentation, Parent):
 
     def _repr_(self):
         if self._markings == tuple(range(1, self._n + 1)):
-            return 'TautologicalRing(g={}, n={}, moduli={}) over {}'.format(self._g, self._n, _moduli_to_str[self._moduli], self.base_ring())
+            return 'TautologicalRing(g={}, n={}, moduli={!r}) over {}'.format(self._g, self._n, _moduli_to_str[self._moduli], self.base_ring())
         else:
-            return 'TautologicalRing(g={}, n={}, moduli={}) over {}'.format(self._g, self._markings, _moduli_to_str[self._moduli], self.base_ring())
+            return 'TautologicalRing(g={}, n={}, moduli={!r}) over {}'.format(self._g, self._markings, _moduli_to_str[self._moduli], self.base_ring())
 
     def socle_degree(self):
         r"""
@@ -2049,7 +2077,7 @@ class TautologicalRingFunctor(ConstructionFunctor):
         sage: from admcycles.tautological_ring import TautologicalRing, TautologicalRingFunctor
         sage: F = TautologicalRingFunctor(1, (1,), 'st')
         sage: F(QQ)
-        TautologicalRing(g=1, n=1, moduli=st) over Rational Field
+        TautologicalRing(g=1, n=1, moduli='st') over Rational Field
 
         sage: x = polygen(QQ, 'x')
         sage: (x**2 + 2) * TautologicalRing(1, 1).generators(1)[0]

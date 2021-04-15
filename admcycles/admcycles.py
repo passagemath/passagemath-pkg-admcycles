@@ -1441,7 +1441,7 @@ def tautclass(arg, g=None, n=None):
         sage: tautclass([], g=2, n=2)
         0
         sage: tautclass([], g=2, n=2).parent()
-        TautologicalRing(g=2, n=2, moduli=st) over Rational Field
+        TautologicalRing(g=2, n=2, moduli='st') over Rational Field
     """
     from .tautological_ring import TautologicalRing, TautologicalClass
 
@@ -1928,7 +1928,7 @@ class decstratum(object):
         sage: d = decstratum(StableGraph([1],[[1,2,3]],[(2,3)]),psi={1:1})
         sage: dt = d.to_tautological_class()
         sage: dt.parent()
-        TautologicalRing(g=2, n=1, moduli=st) over Rational Field
+        TautologicalRing(g=2, n=1, moduli='st') over Rational Field
     """
     from .tautological_ring import TautologicalRing
     g = self.gamma.g()
@@ -4755,7 +4755,7 @@ def kappaclass(a, g=None, n=None):
     Graph :      [2] [[1]] []
     Polynomial : 1*(kappa_1^1 )_0
     sage: parent(a)
-    TautologicalRing(g=2, n=1, moduli=st) over Rational Field
+    TautologicalRing(g=2, n=1, moduli='st') over Rational Field
 
   When working with fixed g and n for the moduli space `\bar M_{g,n}`, it is
   possible to construct a
@@ -4782,7 +4782,7 @@ def kappaclass(a, g=None, n=None):
     Graph :      [1] [[1, 2]] []
     Polynomial : 1*(kappa_2^1 )_0
     sage: parent(a)
-    TautologicalRing(g=1, n=2, moduli=st) over Rational Field
+    TautologicalRing(g=1, n=2, moduli='st') over Rational Field
   """
   if g is None or n is None:
     from .superseded import deprecation
@@ -4815,7 +4815,7 @@ def psiclass(i,g=None,n=None):
     Graph :      [2] [[1]] []
     Polynomial : 1*psi_1^1
     sage: parent(a)
-    TautologicalRing(g=2, n=1, moduli=st) over Rational Field
+    TautologicalRing(g=2, n=1, moduli='st') over Rational Field
 
   When working with fixed g and n for the moduli space `\bar M_{g,n}`, it is
   possible to construct a
@@ -4842,7 +4842,7 @@ def psiclass(i,g=None,n=None):
     Graph :      [2] [[1, 2]] []
     Polynomial : 1*psi_1^1
     sage: parent(a)
-    TautologicalRing(g=2, n=2, moduli=st) over Rational Field
+    TautologicalRing(g=2, n=2, moduli='st') over Rational Field
   """
   if g is None or n is None:
     from .superseded import deprecation
@@ -4881,7 +4881,7 @@ def sepbdiv(g1,A,g=None,n=None):
     Graph :      [1, 2] [[1, 3, 5], [2, 4, 6]] [(5, 6)]
     Polynomial : 1*
     sage: parent(a)
-    TautologicalRing(g=3, n=4, moduli=st) over Rational Field
+    TautologicalRing(g=3, n=4, moduli='st') over Rational Field
 
   When working with fixed g and n for the moduli space `\bar M_{g,n}`, it is
   possible to construct a
@@ -4905,7 +4905,7 @@ def sepbdiv(g1,A,g=None,n=None):
     doctest:...: DeprecationWarning: Use of sepbdiv without specifying g,n is deprecated.
     See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     sage: parent(a)
-    TautologicalRing(g=2, n=2, moduli=st) over Rational Field
+    TautologicalRing(g=2, n=2, moduli='st') over Rational Field
   """
   if g is None or n is None:
     from .superseded import deprecation
@@ -4937,14 +4937,14 @@ def irrbdiv(g=None, n=None):
     Graph :      [1] [[1, 2, 3, 4]] [(3, 4)]
     Polynomial : 1*
     sage: parent(a)
-    TautologicalRing(g=2, n=2, moduli=st) over Rational Field
+    TautologicalRing(g=2, n=2, moduli='st') over Rational Field
 
     sage: a = irrbdiv(1, 1)
     sage: a
     Graph :      [0] [[1, 2, 3]] [(2, 3)]
     Polynomial : 1*
     sage: parent(a)
-    TautologicalRing(g=1, n=1, moduli=st) over Rational Field
+    TautologicalRing(g=1, n=1, moduli='st') over Rational Field
 
   When working with fixed g and n for the moduli space `\bar M_{g,n}`, it is
   possible to construct a

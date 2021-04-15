@@ -117,8 +117,8 @@ MODULI_SMALL = -1 # ??
 MODULI_SM = 0 # smooth
 MODULI_RT = 1 # rational tails
 MODULI_CT = 2 # compact type
-MODULI_ST = 3 # stable curves
-MODULI_TL = 4 # tree like
+MODULI_TL = 3 # tree like
+MODULI_ST = 4 # stable curves
 
 ENABLE_DPRINT = True
 ENABLE_DSAVE = False
