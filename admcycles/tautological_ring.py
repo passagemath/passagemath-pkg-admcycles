@@ -30,7 +30,6 @@ from .admcycles import decstratum
 from .stable_graph import StableGraph
 
 _CommutativeRings = Rings().Commutative()
-_Rings = Rings()
 
 _moduli_to_str = {
     MODULI_SMALL: 'small', # ??
@@ -1076,6 +1075,27 @@ class TautologicalRing(UniqueRepresentation, Parent):
         sage: TautologicalRing(0, 5, MODULI_ST, QQ)
         TautologicalRing(g=0, n=5, moduli='st') over Rational Field
 
+    Since tautological rings are commutative algebras one can use them as basic building
+    blocks of further algebraic constructors in SageMath::
+
+        sage: R = TautologicalRing(2, 0)
+
+        sage: Rxy.<x,y> = PolynomialRing(R, ['x', 'y'])
+        sage: Rxy
+        Multivariate Polynomial Ring in x, y over TautologicalRing(g=2, n=0, moduli='st') over Rational Field
+        sage: R.kappa(1) * x + R.kappa(2) * y  # TODO: horrible display
+        (Graph :      [2] [[]] []
+         Polynomial : 1*(kappa_1^1 )_0 )*x + (Graph :      [2] [[]] []
+         Polynomial : 1*(kappa_2^1 )_0 )*y
+
+        sage: V = FreeModule(R, 2)
+        sage: V
+        Ambient free module of rank 2 over TautologicalRing(g=2, n=0, moduli='st') over Rational Field
+        sage: V((R.kappa(1), R.kappa(2)))  # TODO: horrible display
+        (Graph :      [2] [[]] []
+         Polynomial : 1*(kappa_1^1 )_0 , Graph :      [2] [[]] []
+         Polynomial : 1*(kappa_2^1 )_0 )
+
     TESTS::
 
         sage: from admcycles import TautologicalRing
@@ -1161,7 +1181,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
         base_ring : ring
           base ring
         """
-        Parent.__init__(self, base=base_ring, category=Algebras(base_ring).FiniteDimensional())
+        Parent.__init__(self, base=base_ring, category=Algebras(base_ring).Commutative().FiniteDimensional())
         self._g = g
         self._markings = markings
         self._n = len(markings)
@@ -1188,10 +1208,12 @@ class TautologicalRing(UniqueRepresentation, Parent):
     def is_integral_domain(self):
         r"""
         Return ``False`` unless the tautological ring is supported in degree 0 and the base ring
-        is an integral domain. This uses that any element of positive order is torsion.
-        
+        is an integral domain.
+
+        This uses that any element of positive order is torsion.
+
         EXAMPLES::
-        
+
             sage: from admcycles import TautologicalRing
             sage: TautologicalRing(1,3,moduli='ct').socle_degree()
             2
@@ -1202,15 +1224,17 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: TautologicalRing(0,3,base_ring=ZZ.quotient(8)).is_integral_domain()
             False
         """
-        return self.socle_degree()==0 and self.base_ring().is_integral_domain()
+        return self.socle_degree() == 0 and self.base_ring().is_integral_domain()
 
     def is_field(self):
         r"""
         Return ``False`` unless the tautological ring is supported in degree 0 and the base ring
-        is a field. This uses that any element of positive order is torsion.
-        
+        is a field.
+
+        This uses that any element of positive order is torsion.
+
         EXAMPLES::
-        
+
             sage: from admcycles import TautologicalRing
             sage: TautologicalRing(1,3,moduli='ct').socle_degree()
             2
@@ -1221,7 +1245,26 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: TautologicalRing(0,3,base_ring=ZZ.quotient(5)).is_field()
             True
         """
-        return self.socle_degree()==0 and self.base_ring().is_field()
+        return self.socle_degree() == 0 and self.base_ring().is_field()
+
+    def is_prime_field(self):
+        r"""
+        Return ``False`` unless the tautological ring is supported in degree 0 and the base ring
+        is a prime field.
+
+        This uses that any element of positive order is torsion.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: TautologicalRing(1,3,moduli='ct', base_ring=GF(5)).is_prime_field()
+            False
+            sage: TautologicalRing(0,3,base_ring=QQ).is_prime_field()
+            True
+            sage: TautologicalRing(0,3,base_ring=GF(5)).is_prime_field()
+            True
+        """
+        return self.socle_degree() == 0 and self.base_ring().is_prime_field()
 
     def _coerce_map_from_(self, other):
         r"""
@@ -2112,7 +2155,7 @@ class TautologicalRingFunctor(ConstructionFunctor):
     """
     rank = 10
     def __init__(self, g, markings, moduli):
-        Functor.__init__(self, _CommutativeRings, _Rings)
+        Functor.__init__(self, _CommutativeRings, _CommutativeRings)
         self.g = g
         self.markings = markings
         self.moduli = moduli
