@@ -22,6 +22,8 @@ from sage.plot.bezier_path import bezier_path
 from sage.plot.line import line
 from sage.plot.circle import circle
 
+from .superseded import deprecated_function_alias
+
 class StableGraph(SageObject):
     r"""
     Stable graph.
@@ -438,9 +440,6 @@ class StableGraph(SageObject):
         if certificate:
             return (dicv, dicl)
 
-    # TODO: to keep consistancy with reorder_vertices and rename_legs, should
-    # we do the relabeling inplace?
-    # (sage graphs do not do inplace by default)
     def relabel(self, vm, lm, inplace=False, mutable=False):
         r"""
         INPUT:
@@ -476,6 +475,7 @@ class StableGraph(SageObject):
             sage: H == G.relabel(vm, lm)
             True
         """
+        # TODO: more inplace operations when possible
         m = len(self._genera)
         genera = [None] * m
         legs = [None] * m
@@ -487,6 +487,8 @@ class StableGraph(SageObject):
         edges = [(lm.get(i, i), lm.get(j, j)) for i, j in self._edges]
 
         if inplace:
+            if not self._mutable:
+                raise ValueError('the graph is not mutable; use a copy instead')
             self._genera = genera
             self._legs = legs
             self._edges = edges
@@ -571,7 +573,7 @@ class StableGraph(SageObject):
             False
         """
         if type(self) != type(other):
-            raise TypeError  
+            raise TypeError
 
         sG, svdat, slegs, spart = self._graph()
         oG, ovdat, olegs, opart = other._graph()
@@ -879,15 +881,14 @@ class StableGraph(SageObject):
             Traceback (most recent call last):
             ...
             NotImplementedError: automorphism_number not valid for repeated marking
-        
+
         TESTS::
-        
+
             sage: from sage.combinat.permutation import Permutations
             sage: glist=[1,1,2,2]
             sage: for p in Permutations([0,1,2,3]):
             ....:     gr = StableGraph([0]+[glist[i] for i in p],[[1,2,3,4],[5],[6],[7],[8]],[(1,5),(2,6),(3,7),(4,8)])
             ....:     assert gr.automorphism_number() == 4, (gr, gr.automorphism_number())
-            ....:     
         """
         G, _, _, _ = self._graph()
         aut = self.vertex_automorphism_group().cardinality()
@@ -1390,20 +1391,138 @@ class StableGraph(SageObject):
         self._maxleg += 2
         return (self._maxleg - 1, self._maxleg)
 
-    # TODO: this overlaps with relabel
-    def rename_legs(self, di, shift=0):
+    def rename_legs(self, dic, shift=None, inplace=True, return_dicts=False, mutable=False):
         r"""
-        Renames legs according to dictionary di, all other leg labels are shifted by shift (useful to keep half-edge labels separate from legs)
-        TODO: no check that this renaming is legal, i.e. produces well-defined graph
+        Rename the markings according to the dictionary ``dic``.
+
+        Return a new stable graph which is isomorphic to self up to the
+        change of markings given in ``dic``.
+
+        If ``return_dicts`` is set to ``True``, return a triple
+        ``(new_stable_graph, markings_relabelling, all_legs_relabelling)``
+        where
+
+        - ``markings_relabelling`` is the dictionnary whose keys are the marking of
+          the current graph and the values are the new markings
+
+        - ``all_legs_relabelling`` is a dictionary of all the marking relabelling
+          (this argument could be forwarded to :meth:`StableGraph.relabel`)
+
+        INPUT:
+
+        dic : dictionary
+          the relabeling old label -> new label
+
+        shift : integer
+          if provided, perform the corresponding shift on the non-marked legs
+
+        inplace : boolean (default ``True``)
+          whether to do an inplace modification or return a new stable graph
+
+        return_dicts : boolean
+          whether to return the extra relabelling information
+
+        mutable : boolean (default ``False``)
+          whether the return graph should be mutable (ignored when ``inplace=True``)
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+
+            sage: g = StableGraph([0], [[1,2]], [], mutable=True)
+            sage: g.rename_legs({1: 3})
+            [0] [[2, 3]] []
+
+            sage: g = StableGraph([0, 0], [[1,3,4],[2,5]], [(4,5)], mutable=True)
+            sage: gg, rel, extra = g.rename_legs({1:2, 2:1}, return_dicts=True)
+            sage: gg
+            [0, 0] [[2, 3, 4], [1, 5]] [(4, 5)]
+            sage: rel == {1: 2, 2: 1, 3: 3}
+            True
+
+        A graph involving some changes in non-marking legs::
+
+            sage: g = StableGraph([0, 0], [[1, 4], [2, 3, 5]], [(4, 5)])
+            sage: g.rename_legs({1: 2, 2: 4, 3: 6}, inplace=False)
+            [0, 0] [[1, 2], [4, 5, 6]] [(1, 5)]
+            sage: gg, markings_dic, legs_dic = g.rename_legs({1: 2, 2: 4, 3: 6}, inplace=False, return_dicts=True)
+            sage: gg
+            [0, 0] [[1, 2], [4, 5, 6]] [(1, 5)]
+            sage: markings_dic == {1: 2, 2: 4, 3: 6}
+            True
+            sage: legs_dic == {1: 2, 2: 4, 3: 6, 4: 1, 5: 5}
+            True
+
+        Using the ``shift`` argument::
+
+            sage: g = StableGraph([0], [[1, 2, 3]], [(2, 3)], mutable=True)
+            sage: g.rename_legs({1: 5}, shift=1, inplace=False)
+            [0] [[3, 4, 5]] [(3, 4)]
+            sage: gg, markings_dic, legs_dic = g.rename_legs({1: 5}, shift=1, inplace=False, return_dicts=True)
+            sage: gg
+            [0] [[3, 4, 5]] [(3, 4)]
+            sage: markings_dic == {1: 5}
+            True
+            sage: legs_dic == {1: 5, 2: 3, 3: 4}
+            True
+
+        This method forbids renaming internal legs (for that purpose use :meth:`relabel`)::
+
+            sage: g = StableGraph([0], [[1,2,3]], [(2,3)], mutable=True)
+            sage: g.rename_legs({2:5})
+            Traceback (most recent call last):
+            ...
+            ValueError: non-marking legs [2] in dic (use the relabel method instead)
         """
-        if not self._mutable:
-            raise ValueError("the graph is not mutable; use a copy instead")
-        for v in self._legs:
-            for j in range(len(v)):
-                v[j] = di.get(v[j],v[j]+shift)    #replace v[j] by di[v[j]] if v[j] in di and leave at v[j] otherwise
-        for e in range(len(self._edges)):
-            self._edges[e] = (di.get(self._edges[e][0],self._edges[e][0]+shift) ,di.get(self._edges[e][1],self._edges[e][1]+shift))
-        self.tidy_up()
+        # 1. compute an admissible relabelling of the legs
+        markings = self.list_markings()
+        markings_relabelling = {i: dic.get(i, i) for i in markings}
+        bad_legs = [i for i in dic if i not in markings]
+        if bad_legs:
+            raise ValueError('non-marking legs {} in dic (use the relabel method instead)'.format(bad_legs))
+
+        if shift is not None:
+            # replace v[j] by markings_relabelling[v[j]] if v[j] in markings_relabelling and leave at v[j] otherwise
+            all_legs_relabelling = {i: i+shift for e in self._edges for i in e}
+            all_legs_relabelling.update(markings_relabelling)
+        else:
+            image_markings = tuple(sorted(markings_relabelling.values()))
+            for i in range(len(image_markings) - 1):
+                if image_markings[i+1] == image_markings[i]:
+                    raise ValueError('repeated marking in the image')
+            if markings == image_markings:
+                # no need to modify any non-marking leg
+                all_legs_relabelling = {i: i for e in self._edges for i in e}
+                all_legs_relabelling.update(markings_relabelling)
+            else:
+                # find a minimal relabelling avoiding collisions by recycling the forgotten markings
+                k = 0
+                forget = [i for i in markings if i not in image_markings]
+                all_legs = []
+                for l in self._legs:
+                    all_legs.extend(l)
+                all_legs_relabelling = {i:i for e in self._edges for i in e}
+                for i in image_markings:
+                    if i in markings or i not in all_legs_relabelling:
+                        continue
+                    # exchange i with an unused marking
+                    all_legs_relabelling[i] = forget[k]
+                    k += 1
+                all_legs_relabelling.update(markings_relabelling)
+
+        # 2. actually perform the relabelling
+        if inplace:
+            result = self
+            result.relabel({}, all_legs_relabelling, inplace=True)
+            result.tidy_up()
+        else:
+            result = self.relabel({}, all_legs_relabelling, inplace=False, mutable=True)
+            result.tidy_up()
+            if not mutable:
+                result.set_immutable()
+
+        # 3. return the result
+        return (result, markings_relabelling, all_legs_relabelling) if return_dicts else result
 
     def degenerate_sep(self, v, g1, M):
         r"""
@@ -1605,7 +1724,7 @@ class StableGraph(SageObject):
             m += 1
             dil[l] = m
 
-        Gr_new.rename_legs(dil)
+        Gr_new.relabel({}, dil, inplace=True)
 
         # vertex dictionaries
         for j in range(i):
@@ -1694,7 +1813,7 @@ class StableGraph(SageObject):
 
         EXAMPLES::
 
-            sage: from admcycles import StableGraph, psiclass, fundclass
+            sage: from admcycles import StableGraph, TautologicalRing
             sage: B=StableGraph([2,1],[[4,1,2],[3,5]],[(4,5)])
             sage: Bclass=B.boundary_pushforward() # class of undecorated boundary divisor
             sage: Bclass*Bclass
@@ -1703,32 +1822,36 @@ class StableGraph(SageObject):
             <BLANKLINE>
             Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
             Polynomial : (-1)*psi_4^1
-            sage: si1=B.boundary_pushforward([fundclass(2,3),-psiclass(2,1,2)]); si1
+            sage: R1 = TautologicalRing(2,3)
+            sage: R2 = TautologicalRing(1,2)
+            sage: si1=B.boundary_pushforward([R1.fundamental_class(),-R2.psi(2)]); si1
             Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
             Polynomial : (-1)*psi_5^1
-            sage: si2=B.boundary_pushforward([-psiclass(1,2,3),fundclass(1,2)]); si2
+            sage: si2=B.boundary_pushforward([-R1.psi(1), R2.fundamental_class()]); si2
             Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
             Polynomial : (-1)*psi_4^1
-            sage: (Bclass*Bclass-si1-si2).simplify()
-            <BLANKLINE>
-
+            sage: a = Bclass*Bclass-si1-si2
+            sage: a.simplify()
+            0
         """
         from .admcycles import prodtautclass
         return prodtautclass(self.copy(mutable=False), protaut=classes).pushforward()
 
+    # TODO: adapt to TautologicalRing
     def boundary_pullback(self,other):
         r"""
         pulls back the tautclass/decstratum other to self and returns a prodtautclass with gamma=self
         """
-        from .admcycles import tautclass, decstratum
+        from .tautological_ring import TautologicalClass
+        from .admcycles import decstratum
 
-        if isinstance(other,tautclass):
+        if isinstance(other, TautologicalClass):
             from .admcycles import prodtautclass
             result = prodtautclass(self.copy(mutable=False), [])
-            for t in other.terms:
+            for t in other._terms:
                 result+=self.boundary_pullback(t)
             return result
-        if isinstance(other,decstratum):
+        elif isinstance(other,decstratum):
             # NOTE: this is using much more than just stable graphs
             # I would suggest to move it out of this class
             from .admcycles import (common_degenerations, prodtautclass,
@@ -1788,13 +1911,41 @@ class StableGraph(SageObject):
                     tempresu *= coeff
                     result += tempresu
             return result
+        else:
+            raise TypeError('invalid input other={}'.format(other))
 
-    def to_tautclass(self):
+    def to_tautological_class(self, R=None):
         r"""
-        Returns pure boundary stratum associated to self; note: does not divide by automorphisms!
-        """
-        from .admcycles import tautclass, decstratum
-        return tautclass([decstratum(self)])
+        Return the pure boundary stratum associated to this stable graph.
+
+        Note: does not divide by automorphisms!
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+
+            sage: g = StableGraph([0,0], [[1,3,4], [2,5,6]], [(3,5),(4,6)])
+            sage: g.to_tautological_class()
+            Graph :      [0, 0] [[1, 3, 4], [2, 5, 6]] [(3, 5), (4, 6)]
+            Polynomial : 1*
+
+        TESTS::
+
+             sage: from admcycles import StableGraph
+
+            sage: g = StableGraph([0,0], [[1,3,4], [2,5,6]], [(3,5),(4,6)])
+            sage: g.to_tautclass()
+            doctest:...: DeprecationWarning: to_tautclass is deprecated. Please use to_tautological_class instead.
+            See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+            Graph :      [0, 0] [[1, 3, 4], [2, 5, 6]] [(3, 5), (4, 6)]
+            Polynomial : 1*
+       """
+        if R is None:
+            from .tautological_ring import TautologicalRing
+            R = TautologicalRing(self.g(), self.n())
+        return R(self)
+
+    to_tautclass = deprecated_function_alias(109, to_tautological_class)
 
     def _vertex_module(self):
         nv = len(self._genera)
