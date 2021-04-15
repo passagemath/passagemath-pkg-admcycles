@@ -21,6 +21,14 @@ to compute with the tautological ring of the moduli space of multi-scale
 differentials, a compactification of strata of flat surfaces. It is particularly
 tailored towards computing Euler characteristics of these spaces.
 
+Detailed information on the package is contained in the documents
+
+- `admcycles -- a Sage package for calculations in the tautological ring of the 
+  moduli space of stable curves [arxiv:2002.01709] <https://arxiv.org/abs/2002.01709>`_
+- `diffstrata -- a Sage package for calculations in the tautological ring of the
+  moduli space of Abelian differentials [arxiv:2006.12815] <https://arxiv.org/abs/2006.12815>`_
+
+
 Installation
 ------------
 
