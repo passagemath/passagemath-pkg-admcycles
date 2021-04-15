@@ -1187,15 +1187,41 @@ class TautologicalRing(UniqueRepresentation, Parent):
 
     def is_integral_domain(self):
         r"""
-        Return ``False`` since a tautological ring is never an integral domain.
+        Return ``False`` unless the tautological ring is supported in degree 0 and the base ring
+        is an integral domain. This uses that any element of positive order is torsion.
+        
+        EXAMPLES::
+        
+            sage: from admcycles import TautologicalRing
+            sage: TautologicalRing(1,3,moduli='ct').socle_degree()
+            2
+            sage: TautologicalRing(1,3,moduli='ct').is_integral_domain()
+            False
+            sage: TautologicalRing(0,3).is_integral_domain()
+            True
+            sage: TautologicalRing(0,3,base_ring=ZZ.quotient(8)).is_integral_domain()
+            False
         """
-        return False
+        return self.socle_degree()==0 and self.base_ring().is_integral_domain()
 
     def is_field(self):
         r"""
-        Return ``False`` since a tautological ring is never a field.
+        Return ``False`` unless the tautological ring is supported in degree 0 and the base ring
+        is a field. This uses that any element of positive order is torsion.
+        
+        EXAMPLES::
+        
+            sage: from admcycles import TautologicalRing
+            sage: TautologicalRing(1,3,moduli='ct').socle_degree()
+            2
+            sage: TautologicalRing(1,3,moduli='ct').is_field()
+            False
+            sage: TautologicalRing(0,3).is_field()
+            True
+            sage: TautologicalRing(0,3,base_ring=ZZ.quotient(5)).is_field()
+            True
         """
-        return False
+        return self.socle_degree()==0 and self.base_ring().is_field()
 
     def _coerce_map_from_(self, other):
         r"""
