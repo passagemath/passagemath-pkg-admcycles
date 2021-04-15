@@ -36,8 +36,8 @@ _moduli_to_str = {
     MODULI_SM   : 'sm',    # smooth curves
     MODULI_RT   : 'rt',    # rational tails
     MODULI_CT   : 'ct',    # compact type
-    MODULI_ST   : 'st',    # all stable curves
-    MODULI_TL   : 'tl'     # tree like
+    MODULI_TL   : 'tl',    # tree like
+    MODULI_ST   : 'st'     # all stable curves
     }
 _str_to_moduli = {v: k for k, v in _moduli_to_str.items()}
 
@@ -1273,11 +1273,18 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: from admcycles import TautologicalRing
             sage: TautologicalRing(1, 1, base_ring=QQ['x','y']).has_coerce_map_from(TautologicalRing(1, 1, base_ring=QQ))
             True
+
+            sage: M11st = TautologicalRing(1, 1, moduli='st')
+            sage: M11ct = TautologicalRing(1, 1, moduli='ct')
+            sage: M11st.has_coerce_map_from(M11ct)
+            False
+            sage: M11ct.has_coerce_map_from(M11st)
+            True
         """
         if isinstance(other, TautologicalRing) and \
            self._g == other._g and \
            self._markings == other._markings and \
-           self._moduli == other._moduli and \
+           self._moduli <= other._moduli and \
            self.base_ring().has_coerce_map_from(other.base_ring()):
                return True
 
@@ -1295,6 +1302,17 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: QQ['x'].gen() * R.psi(1) # indirect doctest
             Graph :      [1] [[1]] []
             Polynomial : x*psi_1^1
+
+            sage: A = TautologicalRing(3, 2, moduli='st', base_ring=QQ['x'])
+            sage: B = TautologicalRing(3, 2, moduli='tl', base_ring=QQ)
+            sage: A.psi(1) + B.psi(2) # indirect doctest
+            Graph :      [3] [[1, 2]] []
+            Polynomial : 1*psi_1^1
+            <BLANKLINE>
+            Graph :      [3] [[1, 2]] []
+            Polynomial : 1*psi_2^1
+            sage: (A.psi(1) + B.psi(2)).parent()
+            TautologicalRing(g=3, n=2, moduli='tl') over Univariate Polynomial Ring in x over Rational Field
         """
         return TautologicalRingFunctor(self._g, self._markings, self._moduli), self.base_ring()
 
@@ -2160,8 +2178,21 @@ class TautologicalRingFunctor(ConstructionFunctor):
         self.markings = markings
         self.moduli = moduli
 
+    def _repr_(self):
+        return 'TautologicalRingFunctor(g={}, n={}, moduli={!r})'.format(
+                self.g, self.markings, _moduli_to_str[self.moduli])
+
     def _apply_functor(self, R):
         return TautologicalRing(self.g, self.markings, self.moduli, base_ring=R)
+
+    def merge(self, other):
+        r"""
+        Return the merge of two tautological ring functors.
+        """
+        if isinstance(other, TautologicalRingFunctor) and \
+            self.g == other.g and \
+            self.markings == other.markings:
+            return TautologicalRingFunctor(self.g, self.markings, min(self.moduli, other.moduli))
 
     def __eq__(self, other):
         return isinstance(other, TautologicalRingFunctor) and \
