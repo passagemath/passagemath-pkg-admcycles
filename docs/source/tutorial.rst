@@ -425,4 +425,4 @@ against :math:`\lambda_1`, see [OwSo]_::
 Citing ``admcycles``
 ====================
 
-If you use ``admcycles`` in your research, consider citing the preprint [DeScvZ]_ and additionally, if you computations use the moduli space of multiscale differentials, consider citing [CoMoZa-a]_.
+If you use ``admcycles`` in your research, consider citing the preprint [DeScvZ]_ and additionally, if your computations use the moduli space of multiscale differentials, consider citing [CoMoZa-a]_.
