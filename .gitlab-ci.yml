@@ -88,7 +88,7 @@ benchmark:
   script:
     # Install ASV in a fresh environment
     - conda deactivate
-    - conda create -n asv asv python=2.7 git coreutils
+    - conda create -n asv asv git coreutils
     - source activate asv
     # Perform minimal git configuration for ASV
     - git config --global user.name 'CI Benchmark'
