@@ -15,8 +15,7 @@ before_script:
   - conda config --add channels conda-forge
   - conda config --set channel_priority strict
   # Install the required bits of the SageMath distribution
-  # NOTE: as long as https://trac.sagemath.org/ticket/31364 is not merged
-  # numpy>=1.20.0 triggers warnings
+  # NOTE: starting from sage 9.3 one could use numpy>= 1.20.0 (see https://trac.sagemath.org/ticket/31364)
   - conda create -n sagemath numpy'<1.20.0' sagelib=$SAGEMATH_VERSION python=$PYTHON_VERSION gap-defaults sympy matplotlib-base ipywidgets maxima
   - source activate sagemath
   # Work around https://github.com/conda-forge/sagelib-feedstock/issues/99
@@ -45,6 +44,9 @@ test:
     - sage -python extract_tests.py
     - cd
     - sage -t --force-lib ${CI_PROJECT_DIR}/docs/manual/doctests.rst
+    # build documentation
+    - cd ${CI_PROJECT_DIR}/docs/
+    - make html SPHINXOPTS="-W"
 
 test-89:
   extends:
@@ -58,6 +60,18 @@ test-90:
     - test
   variables:
     SAGEMATH_VERSION: '9.0'
+
+test-91:
+  extends:
+    - test
+  variables:
+    SAGEMATH_VERSION: '9.1'
+
+test-92:
+  extends:
+    - test
+  variables:
+    SAGEMATH_VERSION: '9.2'
 
 benchmark:
   # Run benchmarks and publish the results as build artifacts.
