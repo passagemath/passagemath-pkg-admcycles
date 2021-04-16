@@ -16,7 +16,7 @@ before_script:
   - conda config --set channel_priority strict
   # Install the required bits of the SageMath distribution
   # NOTE: starting from sage 9.3 one could use numpy>= 1.20.0 (see https://trac.sagemath.org/ticket/31364)
-  - conda create -n sagemath numpy'<1.20.0' sagelib=$SAGEMATH_VERSION python=$PYTHON_VERSION gap-defaults sympy matplotlib-base ipywidgets maxima
+  - conda create -n sagemath numpy'<1.20.0' sagelib=$SAGEMATH_VERSION python=$PYTHON_VERSION gap-defaults sympy matplotlib-base ipywidgets maxima sphinx make
   - source activate sagemath
   # Work around https://github.com/conda-forge/sagelib-feedstock/issues/99
   - ln -s `which python` $CONDA_PREFIX/bin/sage-system-python || true
