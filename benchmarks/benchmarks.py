@@ -60,6 +60,8 @@ class AlgebraInTautologicalRing(Benchmark):
         # from https://gitlab.com/jo314schmitt/admcycles/issues/28
         lambdaclass(3,3,3) * psiclass(1,3,3)**2 * psiclass(2,3,3)**2 * psiclass(3,3,3)**2
 
+    time_lambda_and_psi_product1.timeout = 120
+
     def time_lambda_power(self, dgnp):
         d, g, n, p = dgnp
         lambdaclass(d,g,n)**p
