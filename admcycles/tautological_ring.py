@@ -90,7 +90,7 @@ class TautologicalClass(Element):
         Graph :      [2] [[1]] []
         Polynomial : 1*psi_1^1
     """
-    def __init__(self, parent, terms, consolidated=False):
+    def __init__(self, parent, terms):
         r"""
         INPUT:
 
@@ -107,9 +107,6 @@ class TautologicalClass(Element):
             if not isinstance(t, decstratum):
                 raise ValueError
         self._terms = terms
-
-        if not consolidated:
-            self._consolidate()
 
     def copy(self):
         P = self.parent()
@@ -171,7 +168,8 @@ class TautologicalClass(Element):
             Polynomial : 3*psi_2^2
         """
         P = self.parent()
-        return P.element_class(P, [term.degree_part(d) for term in self._terms])
+        new_terms = [term.degree_part(d) for term in self._terms]
+        return P.element_class(P, [term for term in new_terms if term])
 
     # TODO: this function mutates self (contrarily to degree_part)!
     def degree_cap(self, dmax):
@@ -380,7 +378,9 @@ class TautologicalClass(Element):
             # TODO: if elements were immutable we could return self
             return self.copy()
         P = self.parent()
-        return P.element_class(P, self._terms + other._terms)
+        result = P.element_class(P, self._terms + other._terms)
+        result._consolidate()
+        return result
 
     def _lmul_(self, other):
         r"""
@@ -458,6 +458,7 @@ class TautologicalClass(Element):
         for t1 in self._terms:
             for t2 in other._terms:
                 result += t1.multiply(t2, P)
+        result._consolidate()
         return result
 
     def exp(self):

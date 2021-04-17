@@ -1499,6 +1499,12 @@ class KappaPsiPolynomial(object):
     self.coeff = coeff
     assert len(self.monom) == len(self.coeff)
 
+  def __bool__(self):
+    return bool(self.monom)
+
+  # Python2 compatibility
+  __nonzero__ = __bool__
+
   def copy(self):
     r"""
     TESTS::
@@ -1789,6 +1795,12 @@ class decstratum(object):
 
   #def deg(self):
     #return len(self.gamma.edges)+sum([sum([k[i]*(i+1) for i in range(len(k))]) for k in kappa])+sum(psi.values())
+
+  def __bool__(self):
+    return bool(self.poly)
+
+  # Python2 compatibility
+  __nonzero__ = __bool__
 
   def copy(self, mutable=True):
     S = decstratum.__new__(decstratum)
