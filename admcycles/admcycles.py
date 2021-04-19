@@ -25,6 +25,7 @@ from sage.combinat.integer_vector import IntegerVectors
 from sage.parallel.decorate import parallel
 from sage.modules.free_module import span
 
+from .moduli import MODULI_ST, get_moduli
 from . import DR
 #from . import double_ramification_cycle
 
@@ -1815,7 +1816,7 @@ class decstratum(object):
     g,n,r = self.gnr_list()[0]
     markings=range(1,n+1)
     num=DR.num_of_stratum(Pixtongraph(self.gamma,kappa,psi),g,r,markings)
-    return DR.autom_count(num,g,r,markings,DR.MODULI_ST)
+    return DR.autom_count(num,g,r,markings,MODULI_ST)
 
   def rename_legs(self, dic, rename=None, inplace=True, return_dicts=False):
     r"""
@@ -5494,26 +5495,10 @@ def op_subset_space(g,n,r,moduli):
   L = TautologicalRing(g, n).generators(r)
   Msm=[(0*L[0]).basis_vector(r)] #start with zero vector to get dimensions right later
 
-  if moduli == 'st':
-    def modtest(gr):
-      return False
-  elif moduli == 'sm':
-    def modtest(gr):
-      return bool(gr.num_edges())
-  elif moduli == 'rt':
-    def modtest(gr):
-      return g not in gr.genera(copy = False)
-  elif moduli == 'ct':
-    def modtest(gr):
-      return gr.num_edges() - gr.num_verts() + 1 != 0
-  elif moduli == 'tl':
-    def modtest(gr):
-      return gr.num_edges() - gr.num_loops() - gr.num_verts() + 1 != 0
-  else:
-    raise ValueError('unknown moduli')
+  moduli = get_moduli(moduli)
 
   for t in L:
-    if modtest(t._terms[0].gamma):
+    if t._terms[0].gamma.vanishes(moduli):
       # t is supported on a graph outside the locus specified by moduli
       Msm.append(t.basis_vector())
 

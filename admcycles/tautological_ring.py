@@ -25,36 +25,13 @@ from sage.arith.all import factorial, bernoulli, multinomial
 
 from sage.modules.free_module_element import vector
 
-from .DR import MODULI_SMALL, MODULI_SM, MODULI_RT, MODULI_CT, MODULI_ST, MODULI_TL
+from .moduli import MODULI_ST, get_moduli, socle_degree
 from .admcycles import decstratum
 from .stable_graph import StableGraph
 
 _CommutativeRings = Rings().Commutative()
 
-_moduli_to_str = {
-    MODULI_SMALL: 'small', # ??
-    MODULI_SM   : 'sm',    # smooth curves
-    MODULI_RT   : 'rt',    # rational tails
-    MODULI_CT   : 'ct',    # compact type
-    MODULI_TL   : 'tl',    # tree like
-    MODULI_ST   : 'st'     # all stable curves
-    }
-_str_to_moduli = {v: k for k, v in _moduli_to_str.items()}
-
-def get_moduli(arg, default=MODULI_ST):
-    if arg is None:
-        return default
-    elif isinstance(arg, str):
-        try:
-            return _str_to_moduli[arg]
-        except KeyError:
-            raise ValueError('invalid moduli {!r}'.format(arg))
-    elif isinstance(arg, numbers.Integral):
-        if arg < MODULI_SM or arg > MODULI_ST:
-            raise ValueError('invalid moduli {!r}'.format(arg))
-        return int(arg)
-    else:
-        raise TypeError("invalid moduli; must be a string 'sm', 'rt', 'ct', 'tl', or 'st' (got {!r})".format(arg))
+from .moduli import _moduli_to_str, _str_to_moduli, get_moduli
 
 # NOTE: replaces admcycles.tautclass
 class TautologicalClass(Element):
@@ -1358,30 +1335,15 @@ class TautologicalRing(UniqueRepresentation, Parent):
             g=2 n=0: 0 0 1 3
             g=2 n=1: 1 1 2 4
 
-        The socle degree is unknown (to admcycles) for tree-like::
+        The socle degree is overestimated for tree-like::
 
-            sage: TautologicalRing(0, 4, moduli='tl').socle_degree()
-            Traceback (most recent call last):
-            ...
-            NotImplementedError: socle degree unknown for moduli=tl
+            sage: R = TautologicalRing(2, moduli='tl')
+            sage: R.socle_degree()
+            3
+            sage: R.kappa(3).is_zero() # generator for \bar M_2
+            True
         """
-        g = self._g
-        n = self._n
-
-        if self._moduli == MODULI_ST:
-            # stable curves
-            return 3*g - 3 + n
-        elif self._moduli == MODULI_CT:
-            # compact type
-            return 2*g - 3 + n
-        elif self._moduli == MODULI_RT:
-            # rational tails
-            return g - 2 + n - (g == 0)
-        elif self._moduli == MODULI_SM:
-            # smooth
-            return g - 1 + (g == 0) - (n == 0)
-
-        raise NotImplementedError('socle degree unknown for moduli={}'.format(_moduli_to_str[self._moduli]))
+        return socle_degree(self._g, self._n, self._moduli)
 
     @cached_method
     def trivial_graph(self):
@@ -1521,15 +1483,12 @@ class TautologicalRing(UniqueRepresentation, Parent):
             Graph :      [3] [[1, 2]] []
             Polynomial : 1*(kappa_1^1 )_0
         """
-        from .admcycles import onekppoly, kppoly
         if a == 0:
-            poly = (2*self._g - 2 + self._n) * onekppoly(gamma.num_verts())
+            return (2*self._g - 2 + self._n) * self.one()
         elif a < 0:
-            poly = kppoly([], [])
+            return self.zero()
         else:
-            poly = kppoly([([(a-1)*[0]+[1]], {})],[1])
-
-        return self(self.trivial_graph(), poly=poly)
+            return self(self.trivial_graph(), kappa=[[0]*(a-1)+[1]])
 
     def lambdaclass(self, d, pull=True):
         r"""
@@ -1804,33 +1763,46 @@ class TautologicalRing(UniqueRepresentation, Parent):
             return exp * self.fundamental_class()
         return exp.simplified(r=t)
 
+    def _check_stable_graph(self, stg):
+        if stg.g() != self._g or stg.n() != self._n:
+            raise ValueError('invalid stable graph (has g={}, n={} instead of g={}, n={})'.format(stg.g(), stg.n(), self._g, self._n))
+        markings = tuple(sorted(stg.list_markings()))
+        if markings != self._markings:
+            raise ValueError('invalid stable graph (has markings={} instead of {})'.format(markings, self._markings))
+
     def _element_constructor_(self, arg, kappa=None, psi=None, poly=None):
         r"""
         TESTS::
 
             sage: from admcycles import TautologicalRing, StableGraph
-            sage: R = TautologicalRing(1,1)
+            sage: R = TautologicalRing(2,1)
             sage: R(2/3)
-            Graph :      [1] [[1]] []
+            Graph :      [2] [[1]] []
             Polynomial : 2/3*
 
-        From a stable graph::
+        From a stable graph with decorations::
 
-            sage: g = StableGraph([0], [[1,2,3]], [(2,3)])
+            sage: g = StableGraph([1], [[1,2,3]], [(2,3)])
             sage: R(g)
-            Graph :      [0] [[1, 2, 3]] [(2, 3)]
+            Graph :      [1] [[1, 2, 3]] [(2, 3)]
             Polynomial : 1*
+
+        A stable graph outside of the open set defines by the moduli gives zero::
+
+            sage: Rct = TautologicalRing(2, 1, moduli='ct')
+            sage: Rct(g)
+            0
 
         From a sequence of decorated strata::
 
             sage: from admcycles.admcycles import decstratum
-            sage: gg = StableGraph([1], [[1]], [])
+            sage: gg = StableGraph([2], [[1]], [])
             sage: arg = [decstratum(g), decstratum(gg, kappa=[[1]])]
             sage: R(arg)
-            Graph :      [0] [[1, 2, 3]] [(2, 3)]
+            Graph :      [1] [[1, 2, 3]] [(2, 3)]
             Polynomial : 1*
             <BLANKLINE>
-            Graph :      [1] [[1]] []
+            Graph :      [2] [[1]] []
             Polynomial : 1*(kappa_1^1 )_0
 
         Empty argument::
@@ -1847,27 +1819,29 @@ class TautologicalRing(UniqueRepresentation, Parent):
         elif not arg:
             return self.zero()
         elif isinstance(arg, StableGraph):
-            markings = tuple(sorted(arg.list_markings()))
-            if arg.g() != self._g or arg.n() != self._n or markings != self._markings:
-                raise ValueError('invalid stable graph (has g={} markings={} instead of g={} and markings={})'.format(arg.g(), markings, self._g, self._markings))
-
+            self._check_stable_graph(arg)
+            if arg.vanishes(self._moduli):
+                return self.zero()
             if psi is not None:
                 if not isinstance(psi, dict):
                     raise ValueError('psi must be a dictionary')
                 for i in psi:
-                    if i not in self._markings:
+                    if not any(i in arg._legs[v] for v in range(arg.num_verts())):
                         raise ValueError('unknown marking {} for psi'.format(i))
 
             dec = decstratum(arg, kappa=kappa, psi=psi, poly=poly)
             return self.element_class(self, [dec])
         elif isinstance(arg, (tuple, list)):
             # a sequence of decstratum
+            terms = []
             for term in arg:
-                if not isinstance(term, decstratum) or \
-                   term.gamma.g() != self._g or \
-                   term.gamma.n() != self._n:
-                    raise ValueError('invalid decstratum with gamma.g()={} and gamma.n()={} instead of g={} and n={}'.format(term.gamma.g(), term.gamma.n(), self._g, self._n))
-            return self.element_class(self, arg)
+                if not isinstance(term, decstratum):
+                    raise TypeError('must be a sequence of decstrata')
+                self._check_stable_graph(term.gamma)
+                if term.gamma.vanishes(self._moduli):
+                    continue
+                terms.append(term)
+            return self.element_class(self, terms)
         else:
             raise NotImplementedError('unknown argument of type arg={}'.format(arg))
 

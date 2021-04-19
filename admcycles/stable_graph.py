@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+r"""
+Stable graphs
+"""
 from collections import defaultdict
 
 from sage.misc.misc_c import prod
@@ -23,6 +26,7 @@ from sage.plot.line import line
 from sage.plot.circle import circle
 
 from .superseded import deprecated_function_alias
+from .moduli import socle_degree, MODULI_ST, MODULI_TL, MODULI_CT, MODULI_RT, MODULI_SM
 
 class StableGraph(SageObject):
     r"""
@@ -1797,6 +1801,21 @@ class StableGraph(SageObject):
         dicv={vertices[i]:i for i in range(len(vertices))}
 
         return (StableGraph(genera, legs, edges, mutable=mutable), dicv, dicl)
+
+    def vanishes(self, moduli):
+        if moduli == MODULI_ST:
+            return False
+        elif moduli == MODULI_TL:
+            return self.num_edges() - self.num_loops() != self.num_verts() - 1
+        elif moduli == MODULI_CT:
+            return self.num_edges() != self.num_verts() - 1
+        elif moduli == MODULI_RT:
+            return (self.num_edges() != self.num_verts() - 1) or \
+                   sum(bool(g) for g in self._genera ) != 1
+        elif moduli == MODULI_SM:
+            return bool(self._edges)
+        else:
+            raise ValueError('unknown moduli')
 
     def boundary_pushforward(self, classes=None):
         r"""
