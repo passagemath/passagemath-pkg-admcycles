@@ -1437,6 +1437,16 @@ def tautclass(arg, g=None, n=None):
         sage: diff.is_zero(moduli='sm')
         True
 
+    Non-standard markings::
+
+        sage: gamma = StableGraph([1],[[3,7]],[])
+        sage: ds = decstratum(gamma, kappa=[[1]])
+        sage: tautclass([ds])
+        Graph :      [1] [[3, 7]] []
+        Polynomial : 1*(kappa_1^1 )_0
+        sage: tautclass([ds]).parent()
+        TautologicalRing(g=1, n=(3, 7), moduli='st') over Rational Field
+
     Test the ``g`` and ``n`` parameters::
 
         sage: tautclass([], g=2, n=2)
@@ -1462,7 +1472,7 @@ def tautclass(arg, g=None, n=None):
         if g is None:
           g = arg[0].gamma.g()
         if n is None:
-          n = arg[0].gamma.n()
+          n = tuple(sorted(arg[0].gamma.list_markings()))
         return TautologicalRing(g, n)(arg)
     else:
         raise TypeError('invalid input for tautclass')
