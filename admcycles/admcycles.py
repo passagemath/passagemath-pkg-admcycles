@@ -25,6 +25,7 @@ from sage.combinat.integer_vector import IntegerVectors
 from sage.parallel.decorate import parallel
 from sage.modules.free_module import span
 
+from .moduli import MODULI_ST, get_moduli
 from . import DR
 #from . import double_ramification_cycle
 
@@ -1436,6 +1437,16 @@ def tautclass(arg, g=None, n=None):
         sage: diff.is_zero(moduli='sm')
         True
 
+    Non-standard markings::
+
+        sage: gamma = StableGraph([1],[[3,7]],[])
+        sage: ds = decstratum(gamma, kappa=[[1]])
+        sage: tautclass([ds])
+        Graph :      [1] [[3, 7]] []
+        Polynomial : 1*(kappa_1^1 )_0
+        sage: tautclass([ds]).parent()
+        TautologicalRing(g=1, n=(3, 7), moduli='st') over Rational Field
+
     Test the ``g`` and ``n`` parameters::
 
         sage: tautclass([], g=2, n=2)
@@ -1461,7 +1472,7 @@ def tautclass(arg, g=None, n=None):
         if g is None:
           g = arg[0].gamma.g()
         if n is None:
-          n = arg[0].gamma.n()
+          n = tuple(sorted(arg[0].gamma.list_markings()))
         return TautologicalRing(g, n)(arg)
     else:
         raise TypeError('invalid input for tautclass')
@@ -1815,7 +1826,7 @@ class decstratum(object):
     g,n,r = self.gnr_list()[0]
     markings=range(1,n+1)
     num=DR.num_of_stratum(Pixtongraph(self.gamma,kappa,psi),g,r,markings)
-    return DR.autom_count(num,g,r,markings,DR.MODULI_ST)
+    return DR.autom_count(num,g,r,markings,MODULI_ST)
 
   def rename_legs(self, dic, rename=None, inplace=True, return_dicts=False):
     r"""
@@ -5494,26 +5505,10 @@ def op_subset_space(g,n,r,moduli):
   L = TautologicalRing(g, n).generators(r)
   Msm=[(0*L[0]).basis_vector(r)] #start with zero vector to get dimensions right later
 
-  if moduli == 'st':
-    def modtest(gr):
-      return False
-  elif moduli == 'sm':
-    def modtest(gr):
-      return bool(gr.num_edges())
-  elif moduli == 'rt':
-    def modtest(gr):
-      return g not in gr.genera(copy = False)
-  elif moduli == 'ct':
-    def modtest(gr):
-      return gr.num_edges() - gr.num_verts() + 1 != 0
-  elif moduli == 'tl':
-    def modtest(gr):
-      return gr.num_edges() - gr.num_loops() - gr.num_verts() + 1 != 0
-  else:
-    raise ValueError('unknown moduli')
+  moduli = get_moduli(moduli)
 
   for t in L:
-    if modtest(t._terms[0].gamma):
+    if t._terms[0].gamma.vanishes(moduli):
       # t is supported on a graph outside the locus specified by moduli
       Msm.append(t.basis_vector())
 
