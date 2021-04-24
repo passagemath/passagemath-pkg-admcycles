@@ -1407,10 +1407,7 @@ def tautclass(arg, g=None, n=None):
         sage: t = 7*fundclass(0,4) + psiclass(1,0,4) + 3 * psiclass(2,0,4) - psiclass(3,0,4)
         sage: s = t.FZsimplify(); s
         Graph :      [0] [[1, 2, 3, 4]] []
-        Polynomial : 7*
-        <BLANKLINE>
-        Graph :      [0] [[1, 2, 3, 4]] []
-        Polynomial : 3*(kappa_1^1 )_0
+        Polynomial : 7*+3*(kappa_1^1 )_0
         sage: u = t.FZsimplify(r=0); u
         Graph :      [0] [[1, 2, 3, 4]] []
         Polynomial : 7*
@@ -1890,10 +1887,10 @@ class decstratum(object):
     TESTS::
         sage: from admcycles import TautologicalRing
         sage: P = TautologicalRing(1,2).psi(1)
-        sage: P * P._terms[0]
+        sage: P * next(iter(P._terms.values()))
         Graph :      [1] [[1, 2]] []
         Polynomial : 1*psi_1^2
-        sage: P._terms[0]*P
+        sage: next(iter(P._terms.values())) * P
         Graph :      [1] [[1, 2]] []
         Polynomial : 1*psi_1^2
     """
@@ -5122,13 +5119,7 @@ def chern_char_to_class(t,char,g=None,n=None):
     sage: g=2;n=2;l=0;d=[1,-1];a=[[1,[1],-1]]
     sage: chern_char_to_class(1,generalized_hodge_chern(l,d,a,1,g,n))
     Graph :      [2] [[1, 2]] []
-    Polynomial : 1/12*(kappa_1^1 )_0
-    <BLANKLINE>
-    Graph :      [2] [[1, 2]] []
-    Polynomial : (-13/12)*psi_1^1
-    <BLANKLINE>
-    Graph :      [2] [[1, 2]] []
-    Polynomial : (-1/12)*psi_2^1
+    Polynomial : 1/12*(kappa_1^1 )_0 +(-13/12)*psi_1^1 +(-1/12)*psi_2^1
     <BLANKLINE>
     Graph :      [0, 2] [[1, 2, 4], [5]] [(4, 5)]
     Polynomial : 1/12*
@@ -5207,10 +5198,7 @@ def lambdaclass(d, g=None, n=None, pull=True):
     sage: R = TautologicalRing(1, 1)
     sage: R.lambdaclass(1)
     Graph :      [1] [[1]] []
-    Polynomial : 1/12*(kappa_1^1 )_0
-    <BLANKLINE>
-    Graph :      [1] [[1]] []
-    Polynomial : (-1/12)*psi_1^1
+    Polynomial : 1/12*(kappa_1^1 )_0 +(-1/12)*psi_1^1
     <BLANKLINE>
     Graph :      [0] [[3, 4, 1]] [(3, 4)]
     Polynomial : 1/24*
@@ -5229,10 +5217,7 @@ def lambdaclass(d, g=None, n=None, pull=True):
     doctest:...: DeprecationWarning: Use of lambdaclass without specifying g,n is deprecated.
     See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     Graph :      [1] [[1]] []
-    Polynomial : 1/12*(kappa_1^1 )_0
-    <BLANKLINE>
-    Graph :      [1] [[1]] []
-    Polynomial : (-1/12)*psi_1^1
+    Polynomial : 1/12*(kappa_1^1 )_0 +(-1/12)*psi_1^1
     <BLANKLINE>
     Graph :      [0] [[3, 4, 1]] [(3, 4)]
     Polynomial : 1/24*
