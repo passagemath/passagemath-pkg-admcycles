@@ -78,37 +78,40 @@ class TautologicalClass(Element):
         """
         Element.__init__(self, parent)
 
-        if not isinstance(terms, (tuple, list)):
-            raise ValueError
-        for t in terms:
-            if not isinstance(t, decstratum):
-                raise ValueError
-        self._terms = terms
+        if isinstance(terms, (tuple, list)):
+            for t in terms:
+                if not isinstance(t, decstratum):
+                    raise ValueError
+            self._terms = {}
+            for t in terms:
+                if t.gamma in self._terms:
+                    self._terms[t.gamma].poly += t.poly
+                    if not self._terms[t.gamma]:
+                        del self._terms[t.gamma]
+                else:
+                    self._terms[t.gamma] = t
+        elif isinstance(terms, dict):
+            self._terms = terms
+        else:
+            raise TypeError
 
     def copy(self):
         P = self.parent()
-        return P.element_class(P, [t.copy(mutable=False) for t in self._terms])
-
-    #TODO: should be merged with simplify (that checks for isomorphisms of stable graphs)
-    def _consolidate(self):
-        for i in range(len(self._terms) -1, -1, -1):
-            self._terms[i].consolidate()
-            if not self._terms[i].poly.monom:
-                self._terms.pop(i)
-        return self
+        return P.element_class(P, {g: t.copy() for g, t in self._terms.items()})
 
     # TODO: change the name
     # TODO: this should depend on the moduli (though this global check is deactivated in decstratum.dimension_filter)
     def dimension_filter(self):
-        for t in self._terms:
-            t.dimension_filter()
-        self._consolidate()
+        for g in list(self._terms):
+            self._terms[g].dimension_filter()
+            if not self._terms[g]:
+                del self._terms[g]
 
     def _repr_(self):
         if not self._terms:
             return '0'
         s = ''
-        for term in self._terms:
+        for term in self._terms.values():
             s += repr(term) + '\n\n'
         return s.rstrip('\n\n')
 
@@ -145,10 +148,13 @@ class TautologicalClass(Element):
             Polynomial : 3*psi_2^2
         """
         P = self.parent()
-        new_terms = [term.degree_part(d) for term in self._terms]
-        return P.element_class(P, [term for term in new_terms if term])
+        new_terms = {}
+        for g, term in self._terms.items():
+            term = term.degree_part(d)
+            if term:
+                new_terms[g] = term
+        return P.element_class(P, new_terms)
 
-    # TODO: this function mutates self (contrarily to degree_part)!
     def degree_cap(self, dmax):
         r"""
         Return the class where we drop components of degree above ``dmax``.
@@ -168,10 +174,13 @@ class TautologicalClass(Element):
             Graph :      [1] [[1, 2]] []
             Polynomial : (-2)*psi_1^1
         """
-        for t in self._terms:
-            t.degree_cap(dmax)
-        self._consolidate()
-        return self
+        P = self.parent()
+        new_terms = {}
+        for g, term in self._terms.items():
+            term = term.degree_cap(dmax)
+            if term:
+                new_terms[g] = term
+        return P.element_class(P, new_terms)
 
     def subs(self, *args, **kwds):
         r"""
@@ -202,16 +211,15 @@ class TautologicalClass(Element):
             Graph :      [2] [[1, 2]] []
             Polynomial : (-a1 + 1)*psi_2^1
         """
-        P = self.parent()
-        result = P.element_class(P, [])
-        terms = result._terms
-        for t in self._terms:
-            terms.append(t.copy())
-            t = terms[-1]
-            coeffs = t.poly.coeff
+        new_terms = {}
+        for g, term in self._terms.items():
+            coeffs = term.poly.coeff
             for i, j in enumerate(coeffs):
                 coeffs[i] = j.subs(*args, **kwds)
-        return result
+            if term:
+                new_terms[g] = term
+        P = self.parent()
+        return P.element_class(P, new_terms)
 
     # TODO: change the name, maybe simplify_full?
     # TODO: the argument r is very bad as it mutates the tautological class
@@ -260,7 +268,7 @@ class TautologicalClass(Element):
                 raise ValueError('invalid (g,n) (got ({},{}) instead of ({},{}))'.format(g, n, P._g, P._n))
 
         from .admcycles import prodtautclass
-        return prodtautclass(P.trivial_graph(), [[t.copy()] for t in self._terms])
+        return prodtautclass(P.trivial_graph(), [[t.copy()] for t in self._terms.values()])
 
     # TODO: the method tautclass.simplify used to have more arguments simplify(self,g=None,n=None,r=None)
     # TODO: should we really deprecate the argument r? (one can always do degree_cap followed by a simplify)
@@ -327,7 +335,7 @@ class TautologicalClass(Element):
             # TODO: if elements were immutable we could return self
             return self.copy()
         P = self.parent()
-        return P.element_class(P, [-term for term in self._terms])
+        return P.element_class(P, {g: -term for g, term in self._terms.items()})
 
     def _add_(self, other):
         r"""
@@ -355,9 +363,15 @@ class TautologicalClass(Element):
             # TODO: if elements were immutable we could return self
             return self.copy()
         P = self.parent()
-        result = P.element_class(P, self._terms + other._terms)
-        result._consolidate()
-        return result
+        new_terms = {g: t.copy() for g, t in self._terms.items()}
+        for g, term in other._terms.items():
+            if g in new_terms:
+                new_terms[g].poly += term.poly
+                if not new_terms[g]:
+                    del new_terms[g]
+            else:
+                new_terms[g] = term
+        return P.element_class(P, new_terms)
 
     def _lmul_(self, other):
         r"""
@@ -382,8 +396,8 @@ class TautologicalClass(Element):
         elif other.is_one():
             # TODO: if elements were immutable we could return self
             return self.copy()
-        else:
-            return P.element_class(P, [other * term for term in self._terms])
+        new_terms = {g: other*term for g, term in self._terms.items()}
+        return P.element_class(P, new_terms)
 
     def _mul_(self, other):
         r"""
@@ -431,12 +445,18 @@ class TautologicalClass(Element):
             dic_from_std = {i+1: j for i, j in enumerate(P._markings)}
             return (self.rename_legs(dic_to_std, inplace=False) * other.rename_legs(dic_to_std, inplace=False)).rename_legs(dic_from_std, inplace=False)
 
-        result = P.zero()
-        for t1 in self._terms:
-            for t2 in other._terms:
-                result += t1.multiply(t2, P)
-        result._consolidate()
-        return result
+        new_terms = {}
+        for t1 in self._terms.values():
+            for t2 in other._terms.values():
+                for g, term in t1.multiply(t2, P)._terms.items():
+                    if g in new_terms:
+                        new_terms[g].poly += term.poly
+                    else:
+                        new_terms[g] = term
+        for g in list(new_terms):
+            if not new_terms[g]:
+                del new_terms[g]
+        return P.element_class(P, new_terms)
 
     def exp(self):
         r"""
@@ -496,7 +516,7 @@ class TautologicalClass(Element):
         P = self.parent()
         if P._moduli != MODULI_ST:
             raise NotImplementedError('evaluate only available for the moduli of stable curves')
-        return sum(t.evaluate() for t in self._terms)
+        return sum(t.evaluate() for t in self._terms.values())
 
     # TODO: change the name
     def fund_evaluate(self):
@@ -631,7 +651,7 @@ class TautologicalClass(Element):
             sage: ((1 + R.psi(1))**2).degree_list()
             [0, 1, 2]
         """
-        return sorted(set(d for t in self._terms for g,n,d in t.gnr_list()))
+        return sorted(set(d for t in self._terms.values() for g,n,d in t.gnr_list()))
 
     def forgetful_pullback(self, forget=None):
         r"""
@@ -674,7 +694,7 @@ class TautologicalClass(Element):
             return self
 
         R = TautologicalRing(P._g, P._n + k, moduli=P._moduli, base_ring=P.base_ring())
-        return sum((R.element_class(R, c.forgetful_pullback_list(forget)) for c in self._terms), R.zero())
+        return sum((R.element_class(R, c.forgetful_pullback_list(forget)) for c in self._terms.values()), R.zero())
 
     def forgetful_pushforward(self, forget=None):
         r"""
@@ -763,7 +783,7 @@ class TautologicalClass(Element):
 
         new_markings = [i for i in P._markings if i not in forget]
         R = TautologicalRing(P._g, new_markings, moduli=P._moduli, base_ring=P.base_ring())
-        return R.element_class(R, [term.forgetful_pushforward(forget) for term in self._terms])
+        return R.element_class(R, [term.forgetful_pushforward(forget) for term in self._terms.values()])
 
     # TODO: we should not do inplace operation if there is no support for mutable/immutable
     # (this needs some cleaning on the StableGraph side as well)
@@ -808,11 +828,11 @@ class TautologicalClass(Element):
             R = P
 
         if inplace:
-            for t in self._terms:
+            for t in self._terms.values():
                 t.rename_legs(dic, inplace=True)
             return self
         else:
-            return R([t.rename_legs(dic, inplace=False) for t in self._terms])
+            return R([t.rename_legs(dic, inplace=False) for t in self._terms.values()])
 
     def standard_markings(self):
         r"""
@@ -906,7 +926,7 @@ class TautologicalClass(Element):
         P = self.parent()
         if self.is_empty():
             if r is None:
-                raise ValueError('specify degree to obtain vector of empty class')
+                r = 0
             Q = TautologicalRing(P._g, P._n)
             # TODO: Change to P.num_gens(r) once full transition to nontrivial moduli complete
             return vector(QQ, Q.num_gens(r))
@@ -917,7 +937,7 @@ class TautologicalClass(Element):
                 raise ValueError('for non-homogeneous term, set r to the desired degree')
             r = r[0]
         from .admcycles import converttoTautvect
-        return sum(converttoTautvect(term, P._g, P._n, r) for term in self._terms)
+        return sum(converttoTautvect(term, P._g, P._n, r) for term in self._terms.values())
 
     def basis_vector(self, r=None, moduli=None):
         r"""
@@ -989,6 +1009,9 @@ class TautologicalClass(Element):
 
         if r is None:
             r = self.degree_list()
+            if not r:
+                # zero term
+                return self.vector()
             if len(r) != 1:
                 raise ValueError('for non-homogeneous term, set r to the desired degree')
             r = r[0]
@@ -1815,7 +1838,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
             P = arg.parent()
             if P._g != self._g or P._n != self._n:
                 raise ValueError('incompatible moduli spaces')
-            return self.element_class(self, arg._terms[:])
+            return self.element_class(self, {g: term.copy() for g, term in arg._terms.items()})
         elif not arg:
             return self.zero()
         elif isinstance(arg, StableGraph):

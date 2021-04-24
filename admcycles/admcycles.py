@@ -2261,7 +2261,7 @@ class Htautclass(object):
   def __mul__(self,other):
     from .tautological_ring import TautologicalClass
     if isinstance(other,TautologicalClass):
-      return sum([a*b for a in self.terms for b in other._terms])
+      return sum([a*b for a in self.terms for b in other._terms.values()])
 
   def __repr__(self):
     s=''
@@ -2309,12 +2309,12 @@ class Htautclass(object):
 
     # result = quotient pullback of pro to trivGg
     result=Htautclass([])
-    edgenums=set(t.gamma.num_edges() for t in pro._terms)
+    edgenums=set(t.gamma.num_edges() for t in pro._terms.values())
     Hstrata={i:list_Hstrata(g,hdata,i) for i in edgenums}
     Hquots={i:list_quotgraphs(g,hdata,i,True) for i in edgenums}
 
 
-    for t in pro._terms:
+    for t in pro._terms.values():
       # t is a decstratum on \bar M_{g',b} living on a graph t.gamma
       # list all Hstrata having quotient graph t.gamma, then pull back t.poly and scale by right multiplicity
       (r,ti,tdicv,tdicl)=deggrfind(t.gamma)
@@ -3007,7 +3007,7 @@ class prodtautclass(object):
         try:
           declists.append(t.terms)
         except AttributeError:
-          declists.append(t._terms)
+          declists.append(t._terms.values())
       self.terms=[deepcopy(list(c)) for c in itertools.product(*declists)]
     else:
       self.terms = [[decstratum(StableGraph([self.gamma.genera(i)], [list(range(1, self.gamma.num_legs(i)+1))], [])) for i in range(self.gamma.num_verts())]]
@@ -3105,7 +3105,7 @@ class prodtautclass(object):
       temppush=[s.pushforward() for s in tempclasses]
       # for v in range(gamma0.num_verts()):
       #   temppush[v].rename_legs(rndics[v],rename=True)
-      for comb in itertools.product(*[tp._terms for tp in temppush]):
+      for comb in itertools.product(*[tp._terms.values() for tp in temppush]):
         result.terms.append(list(comb))
     return result
 
@@ -3229,7 +3229,7 @@ class prodtautclass(object):
           # in the end: must output all possible combinations of those tautclasses
           vertextautcl=[]
           for v, Rfac in enumerate(self.factors()):
-            vertextautcl.append(T1[v].multiply(T2[v], Rfac)._terms)
+            vertextautcl.append(list(T1[v].multiply(T2[v], Rfac)._terms.values()))
           for choice in itertools.product(*vertextautcl):
             result+=prodtautclass(self.gamma,[list(choice)])
       return result
@@ -5508,7 +5508,8 @@ def op_subset_space(g,n,r,moduli):
   moduli = get_moduli(moduli)
 
   for t in L:
-    if t._terms[0].gamma.vanishes(moduli):
+    gamma = next(iter(t._terms)) # we have a unique graph
+    if gamma.vanishes(moduli):
       # t is supported on a graph outside the locus specified by moduli
       Msm.append(t.basis_vector())
 

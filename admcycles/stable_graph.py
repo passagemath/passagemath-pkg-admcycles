@@ -1867,7 +1867,7 @@ class StableGraph(SageObject):
         if isinstance(other, TautologicalClass):
             from .admcycles import prodtautclass
             result = prodtautclass(self.copy(mutable=False), [])
-            for t in other._terms:
+            for t in other._terms.values():
                 result+=self.boundary_pullback(t)
             return result
         elif isinstance(other,decstratum):
