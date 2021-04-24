@@ -144,20 +144,6 @@ predicted by the String equation::
     sage: s4.evaluate()
     1/12
 
-Using :func:`simplify()
-<admcycles.tautological_ring.TautologicalClass.simplify>` to reduce number of
-terms in tautclass::
-
-    sage: psisum = psiclass(1,2,1) + 3 * psiclass(1,2,1); psisum
-    Graph :      [2] [[1]] []
-    Polynomial : 1*psi_1^1
-    <BLANKLINE>
-    Graph :      [2] [[1]] []
-    Polynomial : 3*psi_1^1
-    sage: psisimple = psisum.simplify(); psisimple
-    Graph :      [2] [[1]] []
-    Polynomial : 4*psi_1^1
-
 A basis of the tautological ring and tautological relations
 -----------------------------------------------------------
 
