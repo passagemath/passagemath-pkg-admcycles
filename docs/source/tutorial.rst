@@ -76,11 +76,11 @@ and compute linear combinations of the elements ``L[i]`` of this list::
     sage: L = tautgens(2,0,2)
     sage: t3=2*L[3]+L[4]
     sage: t3
-    Graph :      [1, 1] [[2], [3]] [(2, 3)]
-    Polynomial : 2*psi_2^1
-    <BLANKLINE>
     Graph :      [1] [[2, 3]] [(2, 3)]
     Polynomial : 1*(kappa_1^1 )_0
+    <BLANKLINE>
+    Graph :      [1, 1] [[2], [3]] [(2, 3)]
+    Polynomial : 2*psi_2^1
 
 Stable graphs are represented by three lists:
 

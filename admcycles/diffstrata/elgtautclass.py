@@ -297,13 +297,13 @@ class ELGTautClass (SageObject):
             <BLANKLINE>
             <BLANKLINE>
             Vertex 0 :
-            Graph :      [1, 1] [[2], [1, 3]] [(2, 3)]
-            Polynomial : (-19/24)*
+            Graph :      [1] [[1, 2, 3]] [(2, 3)]
+            Polynomial : (-1/48)*
             <BLANKLINE>
             <BLANKLINE>
             Vertex 0 :
-            Graph :      [1] [[1, 2, 3]] [(2, 3)]
-            Polynomial : (-1/48)*
+            Graph :      [1, 1] [[2], [1, 3]] [(2, 3)]
+            Polynomial : (-19/24)*
             sage: (X.xi^X.dim()).evaluate() == (X.xi^X.dim()).to_prodtautclass().pushforward().evaluate()
             True
         """

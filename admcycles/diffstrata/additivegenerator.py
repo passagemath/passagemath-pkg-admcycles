@@ -559,13 +559,13 @@ class AdditiveGenerator (SageObject):
             <BLANKLINE>
             <BLANKLINE>
             Vertex 0 :
-            Graph :      [1, 1] [[3], [1, 4]] [(3, 4)]
-            Polynomial : (-19/24)*
+            Graph :      [1] [[1, 3, 4]] [(3, 4)]
+            Polynomial : (-1/48)*
             <BLANKLINE>
             <BLANKLINE>
             Vertex 0 :
-            Graph :      [1] [[1, 3, 4]] [(3, 4)]
-            Polynomial : (-1/48)*
+            Graph :      [1, 1] [[3], [1, 4]] [(3, 4)]
+            Polynomial : (-19/24)*
             sage: from admcycles.stratarecursion import Strataclass
             sage: X=GeneralisedStratum([Signature((4,-2,-2))], res_cond=[[(0,1)], [(0,2)]])
             sage: (X.additive_generator(((),0)).to_prodtautclass().pushforward() - Strataclass(1, 1, [4,-2,-2], res_cond=[2])).is_zero()

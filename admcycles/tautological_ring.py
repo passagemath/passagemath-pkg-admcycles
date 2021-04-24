@@ -111,7 +111,8 @@ class TautologicalClass(Element):
         if not self._terms:
             return '0'
         s = ''
-        for term in self._terms.values():
+        for g in sorted(self._terms):
+            term = self._terms[g]
             s += repr(term) + '\n\n'
         return s.rstrip('\n\n')
 
@@ -1481,10 +1482,10 @@ class TautologicalRing(UniqueRepresentation, Parent):
             Graph :      [2] [[]] []
             Polynomial : 1/12*(kappa_1^1 )_0
             <BLANKLINE>
-            Graph :      [1, 1] [[2], [3]] [(2, 3)]
+            Graph :      [1] [[2, 3]] [(2, 3)]
             Polynomial : 1/24*
             <BLANKLINE>
-            Graph :      [1] [[2, 3]] [(2, 3)]
+            Graph :      [1, 1] [[2], [3]] [(2, 3)]
             Polynomial : 1/24*
 
             sage: R = TautologicalRing(1, 1)
@@ -1751,11 +1752,11 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: gg = StableGraph([2], [[1]], [])
             sage: arg = [decstratum(g), decstratum(gg, kappa=[[1]])]
             sage: R(arg)
-            Graph :      [1] [[1, 2, 3]] [(2, 3)]
-            Polynomial : 1*
-            <BLANKLINE>
             Graph :      [2] [[1]] []
             Polynomial : 1*(kappa_1^1 )_0
+            <BLANKLINE>
+            Graph :      [1] [[1, 2, 3]] [(2, 3)]
+            Polynomial : 1*
 
         Empty argument::
 

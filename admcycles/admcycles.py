@@ -3256,9 +3256,10 @@ class prodtautclass(object):
 
   def __repr__(self):
     s='Outer graph : ' + repr(self.gamma) +'\n'
-    for i in range(len(self.terms)):
-      for j in range(len(self.terms[i])):
-        s+='Vertex '+repr(j)+' :\n'+repr(self.terms[i][j])+'\n'
+    terms = sorted(self.terms, key=lambda l: [x.gamma for x in l])
+    for i in range(len(terms)):
+      for j in range(len(terms[i])):
+        s+='Vertex '+repr(j)+' :\n'+repr(terms[i][j])+'\n'
       s+='\n\n'
     return s.rstrip('\n\n')
 
@@ -4697,11 +4698,11 @@ def tautgens(g,n,r,decst=False):
   ::
 
     sage: L=tautgens(2,0,2);2*L[3]+L[4]
-    Graph :      [1, 1] [[2], [3]] [(2, 3)]
-    Polynomial : 2*psi_2^1
-    <BLANKLINE>
     Graph :      [1] [[2, 3]] [(2, 3)]
     Polynomial : 1*(kappa_1^1 )_0
+    <BLANKLINE>
+    Graph :      [1, 1] [[2], [3]] [(2, 3)]
+    Polynomial : 2*psi_2^1
   """
   if decst:
     L = DR.all_strata(g,r,tuple(range(1, n+1)))
@@ -5121,17 +5122,17 @@ def chern_char_to_class(t,char,g=None,n=None):
     Graph :      [2] [[1, 2]] []
     Polynomial : 1/12*(kappa_1^1 )_0 +(-13/12)*psi_1^1 +(-1/12)*psi_2^1
     <BLANKLINE>
-    Graph :      [0, 2] [[1, 2, 4], [5]] [(4, 5)]
-    Polynomial : 1/12*
+    Graph :      [1] [[4, 5, 1, 2]] [(4, 5)]
+    Polynomial : 1/24*
     <BLANKLINE>
-    Graph :      [1, 1] [[4], [1, 2, 5]] [(4, 5)]
+    Graph :      [0, 2] [[1, 2, 4], [5]] [(4, 5)]
     Polynomial : 1/12*
     <BLANKLINE>
     Graph :      [1, 1] [[2, 4], [1, 5]] [(4, 5)]
     Polynomial : 13/12*
     <BLANKLINE>
-    Graph :      [1] [[4, 5, 1, 2]] [(4, 5)]
-    Polynomial : 1/24*
+    Graph :      [1, 1] [[4], [1, 2, 5]] [(4, 5)]
+    Polynomial : 1/12*
   """
   from .tautological_ring import TautologicalRing, TautologicalClass
   if isinstance(char,TautologicalClass):
@@ -5185,10 +5186,10 @@ def lambdaclass(d, g=None, n=None, pull=True):
     Graph :      [2] [[]] []
     Polynomial : 1/12*(kappa_1^1 )_0
     <BLANKLINE>
-    Graph :      [1, 1] [[2], [3]] [(2, 3)]
+    Graph :      [1] [[2, 3]] [(2, 3)]
     Polynomial : 1/24*
     <BLANKLINE>
-    Graph :      [1] [[2, 3]] [(2, 3)]
+    Graph :      [1, 1] [[2], [3]] [(2, 3)]
     Polynomial : 1/24*
 
   When working with fixed g and n for the moduli space `\bar M_{g,n}`,

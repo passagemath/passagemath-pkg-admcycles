@@ -145,11 +145,11 @@ def generalized_hodge_chern(l,d,a,dmax=None,g=None,n=None):
     Graph :      [1] [[1, 2]] []
     Polynomial : 1/12*(kappa_1^1 )_0 +(-13/12)*psi_1^1 +(-1/12)*psi_2^1
     <BLANKLINE>
-    Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
-    Polynomial : (-11/12)*
-    <BLANKLINE>
     Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
     Polynomial : 1/24*
+    <BLANKLINE>
+    Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
+    Polynomial : (-11/12)*
   """
   g, n = handle_g_n(g, n)
   if dmax is None:
@@ -189,14 +189,13 @@ def generalized_hodge_chern_single(t,l,d,a,g=None,n=None):
       Graph :      [1] [[1, 2]] []
       Polynomial : 1/12*(kappa_1^1 )_0 +(-13/12)*psi_1^1 +(-1/12)*psi_2^1
       <BLANKLINE>
-      Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
-      Polynomial : (-11/12)*
-      <BLANKLINE>
       Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
       Polynomial : 1/24*
+      <BLANKLINE>
+      Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
+      Polynomial : (-11/12)*
 
-  If you do not want to manually enter ``g`` and ``n`` each time these can be
-  set globally::
+  TESTS::
 
       sage: reset_g_n(1, 2)
       doctest:...: DeprecationWarning: reset_g_n is deprecated. Please use TautologicalRing instead.
@@ -205,11 +204,11 @@ def generalized_hodge_chern_single(t,l,d,a,g=None,n=None):
       Graph :      [1] [[1, 2]] []
       Polynomial : 1/12*(kappa_1^1 )_0 +(-13/12)*psi_1^1 +(-1/12)*psi_2^1
       <BLANKLINE>
-      Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
-      Polynomial : (-11/12)*
-      <BLANKLINE>
       Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
       Polynomial : 1/24*
+      <BLANKLINE>
+      Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
+      Polynomial : (-11/12)*
   """
   g, n = handle_g_n(g, n)
   if n==0:
@@ -230,11 +229,11 @@ def todd_inv_exp(a, t, g=None, n=None):
     sage: from admcycles import *
     sage: from admcycles.GRRcomp import *
     sage: todd_inv_exp([],1,1,2)
-    Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
-    Polynomial : 1/12*
-    <BLANKLINE>
     Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
     Polynomial : 1/24*
+    <BLANKLINE>
+    Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
+    Polynomial : 1/12*
   """
   g, n = handle_g_n(g, n)
   a.sort(key=operator.itemgetter(1, 2))  # Order a to our convention
@@ -480,11 +479,11 @@ def generalized_lambda(deg,l,d,a,g=None,n=None):
       Graph :      [2] [[1]] []
       Polynomial : 1/12*(kappa_1^1 )_0 +(-1/12)*psi_1^1
       <BLANKLINE>
-      Graph :      [1, 1] [[3], [1, 4]] [(3, 4)]
-      Polynomial : 1/12*
-      <BLANKLINE>
       Graph :      [1] [[3, 4, 1]] [(3, 4)]
       Polynomial : 1/24*
+      <BLANKLINE>
+      Graph :      [1, 1] [[3], [1, 4]] [(3, 4)]
+      Polynomial : 1/12*
 
   We can verify that this computes the lambda class when l=1, d=[0,...,0] and
   a=[]. We do this for lambda_2 in \barM_3,1::
@@ -531,11 +530,11 @@ def DR_phi(g,d):
       Graph :      [1] [[1, 2]] []
       Polynomial : (-1/12)*(kappa_1^1 )_0 +13/12*psi_1^1 +1/12*psi_2^1
       <BLANKLINE>
-      Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
-      Polynomial : (-1/12)*
-      <BLANKLINE>
       Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
       Polynomial : (-1/24)*
+      <BLANKLINE>
+      Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
+      Polynomial : (-1/12)*
 
   The different ways of computing the DR cycle coincide when d is of the form
   [0,...,\pm 1,...,\mp 1,...,0]::
