@@ -753,6 +753,15 @@ class TautologicalClass(Element):
             Traceback (most recent call last):
             ...
             ValueError: invalid inplace operation: change of markings (1, 2) -> (1, 5)
+
+        TESTS::
+
+            sage: from admcycles import *
+            sage: G1 = StableGraph([1,1],[[1,2,4],[3,5]],[(4,5)])
+            sage: A = G1.to_tautological_class()
+            sage: _ = A.rename_legs({1:3,3:1})
+            sage: list(A._terms)
+            [[1, 1] [[2, 3, 4], [1, 5]] [(4, 5)]]
         """
         if rename is not None:
             from .superseded import deprecation
@@ -769,8 +778,11 @@ class TautologicalClass(Element):
             R = P
 
         if inplace:
-            for t in self._terms.values():
+            l = list(self._terms.values())
+            self._terms.clear()
+            for t in l:
                 t.rename_legs(dic, inplace=True)
+                self._terms[t.gamma] = t
             return self
         else:
             return R([t.rename_legs(dic, inplace=False) for t in self._terms.values()])
