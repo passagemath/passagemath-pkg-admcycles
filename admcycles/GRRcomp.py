@@ -484,6 +484,8 @@ def generalized_lambda(deg,l,d,a,g=None,n=None):
       <BLANKLINE>
       Graph :      [1, 1] [[3], [1, 4]] [(3, 4)]
       Polynomial : 1/12*
+      sage: t.basis_vector()
+      (1/2, -1/2, -1/2)      
 
   We can verify that this computes the lambda class when l=1, d=[0,...,0] and
   a=[]. We do this for lambda_2 in \barM_3,1::

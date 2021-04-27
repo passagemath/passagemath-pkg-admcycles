@@ -762,6 +762,9 @@ class TautologicalClass(Element):
             sage: _ = A.rename_legs({1:3,3:1})
             sage: list(A._terms)
             [[1, 1] [[2, 3, 4], [1, 5]] [(4, 5)]]
+            sage: for g, t in A._terms.items():
+            ....:     assert g == t.gamma
+            ....:
         """
         if rename is not None:
             from .superseded import deprecation
