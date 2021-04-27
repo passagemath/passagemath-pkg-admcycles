@@ -584,7 +584,7 @@ def DR_phi1(g,d):
     sage: from admcycles.GRRcomp import DR_phi, DR_phi1
     sage: D1 = DR_phi(2, [1, -1])
     sage: D2 = DR_phi1(2, [1, -1])
-    sage: (D1 - D2).vector().is_zero()
+    sage: (D1 - D2).is_empty()
     True
   """
   n=len(d)
