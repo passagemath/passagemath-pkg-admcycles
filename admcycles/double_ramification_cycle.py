@@ -593,17 +593,15 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
       sage: DRpoly(1,2,2).is_zero() # Clader-Janda: DR vanishes in degree d>g
       True
 
-    TESTS::
-
       sage: R.<a1,a2,a3,b1,b2,b3> = PolynomialRing(QQ, 6)
       sage: Da = DRpoly(1, 1, 3, ring=R, gens=[a1, a2, a3])
       sage: Db = Da.subs({a1:b1, a2:b2, a3:b3})
       sage: Dab = Da.subs({a1:a1+b1, a2:a2+b2, a3:a3+b3})
       sage: diff = Da*Db - Da*Dab    # this should vanish in compact type by [Holmes-Pixton-Schmitt]
-      sage: diff.toTautbasis(moduli='ct')
-      doctest:...: DeprecationWarning: toTautbasis is deprecated. Please use basis_vector instead.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
-      (0)
+      sage: diff.is_zero()
+      False
+      sage: diff.is_zero(moduli='ct')
+      True
     """
     def f(*Avector):
         return DR_cycle(g, Avector, d, tautout=False, basis=basis)

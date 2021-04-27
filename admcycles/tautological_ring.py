@@ -184,13 +184,34 @@ class TautologicalClass(Element):
             sage: t.subs({a2: 1 - a1})
             Graph :      [2] [[1, 2]] []
             Polynomial : a1*psi_1^1 +(-a1 + 1)*psi_2^1
+            sage: t
+            Graph :      [2] [[1, 2]] []
+            Polynomial : a1*psi_1^1 +a2*psi_2^1
+
+            sage: t = (a1 - a2) * R.psi(1) + (a1 + a2) * R.psi(2)
+            sage: t.subs({a1: a2})
+            Graph :      [2] [[1, 2]] []
+            Polynomial : 2*a2*psi_2^1
+            sage: t.subs({a1: 0, a2: 0})
+            0
+            sage: t
+            Graph :      [2] [[1, 2]] []
+            Polynomial : (a1 - a2)*psi_1^1 +(a1 + a2)*psi_2^1
         """
         new_terms = {}
         for g, term in self._terms.items():
+            term = term.copy(mutable=False)
             coeffs = term.poly.coeff
-            for i, j in enumerate(coeffs):
-                coeffs[i] = j.subs(*args, **kwds)
-            if term:
+            monom = term.poly.monom
+            i = 0
+            while i < len(coeffs):
+                coeffs[i] = coeffs[i].subs(*args, **kwds)
+                if not coeffs[i]:
+                    coeffs.pop(i)
+                    monom.pop(i)
+                else:
+                    i += 1
+            if i:
                 new_terms[g] = term
         P = self.parent()
         return P.element_class(P, new_terms)
@@ -764,7 +785,6 @@ class TautologicalClass(Element):
             [[1, 1] [[2, 3, 4], [1, 5]] [(4, 5)]]
             sage: for g, t in A._terms.items():
             ....:     assert g == t.gamma
-            ....:
         """
         if rename is not None:
             from .superseded import deprecation
