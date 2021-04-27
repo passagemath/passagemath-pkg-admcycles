@@ -892,16 +892,16 @@ class TautologicalClass(Element):
             Graph :      [1] [[4, 7]] []
             Polynomial : 1*psi_4^1
 
-        TESTS::
-
             sage: TautologicalRing(1, 1).zero().vector()
-            (0)
+            Traceback (most recent call last):
+            ...
+            ValueError: specify degree to obtain vector of empty class
         """
         self = self.standard_markings()
         P = self.parent()
         if self.is_empty():
             if r is None:
-                r = 0
+                raise ValueError('specify degree to obtain vector of empty class')
             Q = TautologicalRing(P._g, P._n)
             # TODO: Change to P.num_gens(r) once full transition to nontrivial moduli complete
             return vector(QQ, Q.num_gens(r))
@@ -970,11 +970,6 @@ class TautologicalClass(Element):
             True
             sage: a1.basis_vector(3) == a2.basis_vector(3)
             True
-
-        TESTS::
-
-            sage: TautologicalRing(1, 1).zero().basis_vector()
-            (0)
         """
         self = self.standard_markings()
         P = self.parent()
@@ -989,9 +984,6 @@ class TautologicalClass(Element):
 
         if r is None:
             r = self.degree_list()
-            if not r:
-                # zero term
-                return self.vector()
             if len(r) != 1:
                 raise ValueError('for non-homogeneous term, set r to the desired degree')
             r = r[0]
