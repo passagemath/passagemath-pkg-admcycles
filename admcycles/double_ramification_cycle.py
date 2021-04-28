@@ -382,7 +382,7 @@ def DR_coeff_setup(G, g, n, d, Avector, k, chiodo_coeff):
 def DR_coeff_new(G, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff):
     gamma = G.gamma # underlying stable graph of decstratum G
     kappa, _ = G.poly.monom[0]
-    # kappa is a list of lenght = # vertices, of entries like [3,0,2] meaning that at this vertex there is a kappa_1^3 * kappa_3^2
+    # kappa is a list of length = # vertices, of entries like [3,0,2] meaning that at this vertex there is a kappa_1^3 * kappa_3^2
     # _ = psi is a dictionary and psi[3]=4 means there is a decoration psi^4 at marking/half-edge 3
 
     if not chiodo_coeff and any(len(kalist) > 1 for kalist in kappa):
