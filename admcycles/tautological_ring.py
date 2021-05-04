@@ -110,15 +110,7 @@ class TautologicalClass(Element):
     def _repr_(self):
         if not self._terms:
             return '0'
-<<<<<<< HEAD
-        return '\n\n'.join(repr(term) for term in self._terms)
-=======
-        s = ''
-        for g in sorted(self._terms):
-            term = self._terms[g]
-            s += repr(term) + '\n\n'
-        return s.rstrip('\n\n')
->>>>>>> master
+        return '\n\n'.join(repr(self._terms[g]) for g in sorted(self._terms))
 
     def is_empty(self):
         return not self._terms
