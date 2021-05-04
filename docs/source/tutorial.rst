@@ -76,11 +76,11 @@ and compute linear combinations of the elements ``L[i]`` of this list::
     sage: L = tautgens(2,0,2)
     sage: t3=2*L[3]+L[4]
     sage: t3
-    Graph :      [1, 1] [[2], [3]] [(2, 3)]
-    Polynomial : 2*psi_2^1
-    <BLANKLINE>
     Graph :      [1] [[2, 3]] [(2, 3)]
     Polynomial : 1*(kappa_1^1 )_0
+    <BLANKLINE>
+    Graph :      [1, 1] [[2], [3]] [(2, 3)]
+    Polynomial : 2*psi_2^1
 
 Stable graphs are represented by three lists:
 
@@ -143,20 +143,6 @@ predicted by the String equation::
     sage: s4 = psiclass(2,1,2)^2+psiclass(1,1,2)*psiclass(2,1,2)
     sage: s4.evaluate()
     1/12
-
-Using :func:`simplify()
-<admcycles.tautological_ring.TautologicalClass.simplify>` to reduce number of
-terms in tautclass::
-
-    sage: psisum = psiclass(1,2,1) + 3 * psiclass(1,2,1); psisum
-    Graph :      [2] [[1]] []
-    Polynomial : 1*psi_1^1
-    <BLANKLINE>
-    Graph :      [2] [[1]] []
-    Polynomial : 3*psi_1^1
-    sage: psisimple = psisum.simplify(); psisimple
-    Graph :      [2] [[1]] []
-    Polynomial : 4*psi_1^1
 
 A basis of the tautological ring and tautological relations
 -----------------------------------------------------------
