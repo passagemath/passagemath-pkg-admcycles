@@ -293,22 +293,17 @@ class ELGTautClass (SageObject):
             Outer graph : [2] [[1]] []
             Vertex 0 :
             Graph :      [2] [[1]] []
-            Polynomial : (-7/24)*(kappa_1^1 )_0
-            <BLANKLINE>
-            <BLANKLINE>
-            Vertex 0 :
-            Graph :      [2] [[1]] []
-            Polynomial : 79/24*psi_1^1
-            <BLANKLINE>
-            <BLANKLINE>
-            Vertex 0 :
-            Graph :      [1, 1] [[2], [1, 3]] [(2, 3)]
-            Polynomial : (-19/24)*
+            Polynomial : (-7/24)*(kappa_1^1 )_0 +79/24*psi_1^1
             <BLANKLINE>
             <BLANKLINE>
             Vertex 0 :
             Graph :      [1] [[1, 2, 3]] [(2, 3)]
             Polynomial : (-1/48)*
+            <BLANKLINE>
+            <BLANKLINE>
+            Vertex 0 :
+            Graph :      [1, 1] [[2], [1, 3]] [(2, 3)]
+            Polynomial : (-19/24)*
             sage: (X.xi^X.dim()).evaluate() == (X.xi^X.dim()).to_prodtautclass().pushforward().evaluate()
             True
         """

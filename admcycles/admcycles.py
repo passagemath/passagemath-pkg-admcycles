@@ -1407,10 +1407,7 @@ def tautclass(arg, g=None, n=None):
         sage: t = 7*fundclass(0,4) + psiclass(1,0,4) + 3 * psiclass(2,0,4) - psiclass(3,0,4)
         sage: s = t.FZsimplify(); s
         Graph :      [0] [[1, 2, 3, 4]] []
-        Polynomial : 7*
-        <BLANKLINE>
-        Graph :      [0] [[1, 2, 3, 4]] []
-        Polynomial : 3*(kappa_1^1 )_0
+        Polynomial : 7*+3*(kappa_1^1 )_0
         sage: u = t.FZsimplify(r=0); u
         Graph :      [0] [[1, 2, 3, 4]] []
         Polynomial : 7*
@@ -1890,10 +1887,10 @@ class decstratum(object):
     TESTS::
         sage: from admcycles import TautologicalRing
         sage: P = TautologicalRing(1,2).psi(1)
-        sage: P * P._terms[0]
+        sage: P * next(iter(P._terms.values()))
         Graph :      [1] [[1, 2]] []
         Polynomial : 1*psi_1^2
-        sage: P._terms[0]*P
+        sage: next(iter(P._terms.values())) * P
         Graph :      [1] [[1, 2]] []
         Polynomial : 1*psi_1^2
     """
@@ -2261,7 +2258,7 @@ class Htautclass(object):
   def __mul__(self,other):
     from .tautological_ring import TautologicalClass
     if isinstance(other,TautologicalClass):
-      return sum([a*b for a in self.terms for b in other._terms])
+      return sum([a*b for a in self.terms for b in other._terms.values()])
 
   def __repr__(self):
     s=''
@@ -2309,12 +2306,12 @@ class Htautclass(object):
 
     # result = quotient pullback of pro to trivGg
     result=Htautclass([])
-    edgenums=set(t.gamma.num_edges() for t in pro._terms)
+    edgenums=set(t.gamma.num_edges() for t in pro._terms.values())
     Hstrata={i:list_Hstrata(g,hdata,i) for i in edgenums}
     Hquots={i:list_quotgraphs(g,hdata,i,True) for i in edgenums}
 
 
-    for t in pro._terms:
+    for t in pro._terms.values():
       # t is a decstratum on \bar M_{g',b} living on a graph t.gamma
       # list all Hstrata having quotient graph t.gamma, then pull back t.poly and scale by right multiplicity
       (r,ti,tdicv,tdicl)=deggrfind(t.gamma)
@@ -3007,7 +3004,7 @@ class prodtautclass(object):
         try:
           declists.append(t.terms)
         except AttributeError:
-          declists.append(t._terms)
+          declists.append(t._terms.values())
       self.terms=[deepcopy(list(c)) for c in itertools.product(*declists)]
     else:
       self.terms = [[decstratum(StableGraph([self.gamma.genera(i)], [list(range(1, self.gamma.num_legs(i)+1))], [])) for i in range(self.gamma.num_verts())]]
@@ -3105,7 +3102,7 @@ class prodtautclass(object):
       temppush=[s.pushforward() for s in tempclasses]
       # for v in range(gamma0.num_verts()):
       #   temppush[v].rename_legs(rndics[v],rename=True)
-      for comb in itertools.product(*[tp._terms for tp in temppush]):
+      for comb in itertools.product(*[tp._terms.values() for tp in temppush]):
         result.terms.append(list(comb))
     return result
 
@@ -3229,7 +3226,7 @@ class prodtautclass(object):
           # in the end: must output all possible combinations of those tautclasses
           vertextautcl=[]
           for v, Rfac in enumerate(self.factors()):
-            vertextautcl.append(T1[v].multiply(T2[v], Rfac)._terms)
+            vertextautcl.append(list(T1[v].multiply(T2[v], Rfac)._terms.values()))
           for choice in itertools.product(*vertextautcl):
             result+=prodtautclass(self.gamma,[list(choice)])
       return result
@@ -3259,9 +3256,10 @@ class prodtautclass(object):
 
   def __repr__(self):
     s='Outer graph : ' + repr(self.gamma) +'\n'
-    for i in range(len(self.terms)):
-      for j in range(len(self.terms[i])):
-        s+='Vertex '+repr(j)+' :\n'+repr(self.terms[i][j])+'\n'
+    terms = sorted(self.terms, key=lambda l: [x.gamma for x in l])
+    for i in range(len(terms)):
+      for j in range(len(terms[i])):
+        s+='Vertex '+repr(j)+' :\n'+repr(terms[i][j])+'\n'
       s+='\n\n'
     return s.rstrip('\n\n')
 
@@ -4700,11 +4698,11 @@ def tautgens(g,n,r,decst=False):
   ::
 
     sage: L=tautgens(2,0,2);2*L[3]+L[4]
-    Graph :      [1, 1] [[2], [3]] [(2, 3)]
-    Polynomial : 2*psi_2^1
-    <BLANKLINE>
     Graph :      [1] [[2, 3]] [(2, 3)]
     Polynomial : 1*(kappa_1^1 )_0
+    <BLANKLINE>
+    Graph :      [1, 1] [[2], [3]] [(2, 3)]
+    Polynomial : 2*psi_2^1
   """
   if decst:
     L = DR.all_strata(g,r,tuple(range(1, n+1)))
@@ -5122,25 +5120,19 @@ def chern_char_to_class(t,char,g=None,n=None):
     sage: g=2;n=2;l=0;d=[1,-1];a=[[1,[1],-1]]
     sage: chern_char_to_class(1,generalized_hodge_chern(l,d,a,1,g,n))
     Graph :      [2] [[1, 2]] []
-    Polynomial : 1/12*(kappa_1^1 )_0
+    Polynomial : 1/12*(kappa_1^1 )_0 +(-13/12)*psi_1^1 +(-1/12)*psi_2^1
     <BLANKLINE>
-    Graph :      [2] [[1, 2]] []
-    Polynomial : (-13/12)*psi_1^1
-    <BLANKLINE>
-    Graph :      [2] [[1, 2]] []
-    Polynomial : (-1/12)*psi_2^1
+    Graph :      [1] [[4, 5, 1, 2]] [(4, 5)]
+    Polynomial : 1/24*
     <BLANKLINE>
     Graph :      [0, 2] [[1, 2, 4], [5]] [(4, 5)]
-    Polynomial : 1/12*
-    <BLANKLINE>
-    Graph :      [1, 1] [[4], [1, 2, 5]] [(4, 5)]
     Polynomial : 1/12*
     <BLANKLINE>
     Graph :      [1, 1] [[2, 4], [1, 5]] [(4, 5)]
     Polynomial : 13/12*
     <BLANKLINE>
-    Graph :      [1] [[4, 5, 1, 2]] [(4, 5)]
-    Polynomial : 1/24*
+    Graph :      [1, 1] [[4], [1, 2, 5]] [(4, 5)]
+    Polynomial : 1/12*
   """
   from .tautological_ring import TautologicalRing, TautologicalClass
   if isinstance(char,TautologicalClass):
@@ -5194,10 +5186,10 @@ def lambdaclass(d, g=None, n=None, pull=True):
     Graph :      [2] [[]] []
     Polynomial : 1/12*(kappa_1^1 )_0
     <BLANKLINE>
-    Graph :      [1, 1] [[2], [3]] [(2, 3)]
+    Graph :      [1] [[2, 3]] [(2, 3)]
     Polynomial : 1/24*
     <BLANKLINE>
-    Graph :      [1] [[2, 3]] [(2, 3)]
+    Graph :      [1, 1] [[2], [3]] [(2, 3)]
     Polynomial : 1/24*
 
   When working with fixed g and n for the moduli space `\bar M_{g,n}`,
@@ -5207,10 +5199,7 @@ def lambdaclass(d, g=None, n=None, pull=True):
     sage: R = TautologicalRing(1, 1)
     sage: R.lambdaclass(1)
     Graph :      [1] [[1]] []
-    Polynomial : 1/12*(kappa_1^1 )_0
-    <BLANKLINE>
-    Graph :      [1] [[1]] []
-    Polynomial : (-1/12)*psi_1^1
+    Polynomial : 1/12*(kappa_1^1 )_0 +(-1/12)*psi_1^1
     <BLANKLINE>
     Graph :      [0] [[3, 4, 1]] [(3, 4)]
     Polynomial : 1/24*
@@ -5229,10 +5218,7 @@ def lambdaclass(d, g=None, n=None, pull=True):
     doctest:...: DeprecationWarning: Use of lambdaclass without specifying g,n is deprecated.
     See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     Graph :      [1] [[1]] []
-    Polynomial : 1/12*(kappa_1^1 )_0
-    <BLANKLINE>
-    Graph :      [1] [[1]] []
-    Polynomial : (-1/12)*psi_1^1
+    Polynomial : 1/12*(kappa_1^1 )_0 +(-1/12)*psi_1^1
     <BLANKLINE>
     Graph :      [0] [[3, 4, 1]] [(3, 4)]
     Polynomial : 1/24*
@@ -5508,7 +5494,8 @@ def op_subset_space(g,n,r,moduli):
   moduli = get_moduli(moduli)
 
   for t in L:
-    if t._terms[0].gamma.vanishes(moduli):
+    gamma = next(iter(t._terms)) # we have a unique graph
+    if gamma.vanishes(moduli):
       # t is supported on a graph outside the locus specified by moduli
       Msm.append(t.basis_vector())
 

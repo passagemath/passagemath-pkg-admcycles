@@ -117,25 +117,19 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
       sage: from admcycles import DR_cycle, DR_cycle_old
       sage: DR_cycle(1, (2, 3, -5))
       Graph :      [1] [[1, 2, 3]] []
-      Polynomial : 2*psi_1^1
+      Polynomial : 2*psi_1^1 +9/2*psi_2^1 +25/2*psi_3^1
       <BLANKLINE>
-      Graph :      [1] [[1, 2, 3]] []
-      Polynomial : 9/2*psi_2^1
-      <BLANKLINE>
-      Graph :      [1] [[1, 2, 3]] []
-      Polynomial : 25/2*psi_3^1
-      <BLANKLINE>
-      Graph :      [0, 1] [[2, 3, 5], [1, 6]] [(5, 6)]
-      Polynomial : (-2)*
-      <BLANKLINE>
-      Graph :      [0, 1] [[1, 3, 5], [2, 6]] [(5, 6)]
-      Polynomial : (-9/2)*
+      Graph :      [0] [[5, 6, 1, 2, 3]] [(5, 6)]
+      Polynomial : (-1/24)*
       <BLANKLINE>
       Graph :      [0, 1] [[1, 2, 5], [3, 6]] [(5, 6)]
       Polynomial : (-25/2)*
       <BLANKLINE>
-      Graph :      [0] [[5, 6, 1, 2, 3]] [(5, 6)]
-      Polynomial : (-1/24)*
+      Graph :      [0, 1] [[1, 3, 5], [2, 6]] [(5, 6)]
+      Polynomial : (-9/2)*
+      <BLANKLINE>
+      Graph :      [0, 1] [[2, 3, 5], [1, 6]] [(5, 6)]
+      Polynomial : (-2)*
       sage: D = DR_cycle(1, (1, 3, -4), d=2)
       sage: D2 = DR_cycle_old(1, (1, 3, -4), d=2)  # long time
       sage: D.vector() == D2.vector()              # long time
@@ -159,20 +153,14 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
       sage: g=1; A=(1,5); d=1; k=3
       sage: DR_cycle(g,A,d,k,rpoly=True, chiodo_coeff=True)
       Graph :      [1] [[1, 2]] []
-      Polynomial : (-1/12*r^2 + 3/2*r - 9/2)*(kappa_1^1 )_0 
+      Polynomial : (-1/12*r^2 + 3/2*r - 9/2)*(kappa_1^1 )_0 +(1/12*r^2 - 1/2*r + 1/2)*psi_1^1 +(1/12*r^2 - 5/2*r + 25/2)*psi_2^1
       <BLANKLINE>
-      Graph :      [1] [[1, 2]] []
-      Polynomial : (1/12*r^2 - 1/2*r + 1/2)*psi_1^1 
-      <BLANKLINE>
-      Graph :      [1] [[1, 2]] []
-      Polynomial : (1/12*r^2 - 5/2*r + 25/2)*psi_2^1 
+      Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
+      Polynomial : (-1/24)*
       <BLANKLINE>
       Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
       Polynomial : (-1/12*r^2 + 3/2*r - 9/2)*
-      <BLANKLINE>
-      Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
-      Polynomial : (-1/24)*   
-    
+
     Setting ``r_coeff`` to a specific value, we can compute the class 
     2^(-d) * P_g^{d,r0,k}(Avector) even in the non-polynomial regime, both with
     ``chiodo_coeff`` being ``True`` or ``False``.
@@ -194,26 +182,19 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
       sage: Q=DR_cycle(1,(a1,a2,-a1-a2))
       sage: Q
       Graph :      [1] [[1, 2, 3]] []
-      Polynomial : 1/2*a1^2*psi_1^1
+      Polynomial : 1/2*a1^2*psi_1^1 +1/2*a2^2*psi_2^1 +(1/2*a1^2 + a1*a2 + 1/2*a2^2)*psi_3^1
       <BLANKLINE>
-      Graph :      [1] [[1, 2, 3]] []
-      Polynomial : 1/2*a2^2*psi_2^1
-      <BLANKLINE>
-      Graph :      [1] [[1, 2, 3]] []
-      Polynomial : (1/2*a1^2 + a1*a2 + 1/2*a2^2)*psi_3^1
-      <BLANKLINE>
-      Graph :      [0, 1] [[2, 3, 5], [1, 6]] [(5, 6)]
-      Polynomial : (-1/2*a1^2)*
-      <BLANKLINE>
-      Graph :      [0, 1] [[1, 3, 5], [2, 6]] [(5, 6)]
-      Polynomial : (-1/2*a2^2)*
+      Graph :      [0] [[5, 6, 1, 2, 3]] [(5, 6)]
+      Polynomial : (-1/24)*
       <BLANKLINE>
       Graph :      [0, 1] [[1, 2, 5], [3, 6]] [(5, 6)]
       Polynomial : (-1/2*a1^2 - a1*a2 - 1/2*a2^2)*
       <BLANKLINE>
-      Graph :      [0] [[5, 6, 1, 2, 3]] [(5, 6)]
-      Polynomial : (-1/24)*
-
+      Graph :      [0, 1] [[1, 3, 5], [2, 6]] [(5, 6)]
+      Polynomial : (-1/2*a2^2)*
+      <BLANKLINE>
+      Graph :      [0, 1] [[2, 3, 5], [1, 6]] [(5, 6)]
+      Polynomial : (-1/2*a1^2)*
 
     TESTS::
 
@@ -601,10 +582,7 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
       sage: D = D.simplify()
       sage: D
       Graph :      [1] [[1, 2]] []
-      Polynomial : 1/2*a1^2*psi_1^1
-      <BLANKLINE>
-      Graph :      [1] [[1, 2]] []
-      Polynomial : 1/2*a1^2*psi_2^1
+      Polynomial : 1/2*a1^2*psi_1^1 +1/2*a1^2*psi_2^1
       <BLANKLINE>
       Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
       Polynomial : (-1/24)*
@@ -615,17 +593,15 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
       sage: DRpoly(1,2,2).is_zero() # Clader-Janda: DR vanishes in degree d>g
       True
 
-    TESTS::
-
       sage: R.<a1,a2,a3,b1,b2,b3> = PolynomialRing(QQ, 6)
       sage: Da = DRpoly(1, 1, 3, ring=R, gens=[a1, a2, a3])
       sage: Db = Da.subs({a1:b1, a2:b2, a3:b3})
       sage: Dab = Da.subs({a1:a1+b1, a2:a2+b2, a3:a3+b3})
       sage: diff = Da*Db - Da*Dab    # this should vanish in compact type by [Holmes-Pixton-Schmitt]
-      sage: diff.toTautbasis(moduli='ct')
-      doctest:...: DeprecationWarning: toTautbasis is deprecated. Please use basis_vector instead.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
-      (0)
+      sage: diff.is_zero()
+      False
+      sage: diff.is_zero(moduli='ct')
+      True
     """
     def f(*Avector):
         return DR_cycle(g, Avector, d, tautout=False, basis=basis)
