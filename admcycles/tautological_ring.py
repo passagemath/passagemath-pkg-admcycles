@@ -2010,6 +2010,41 @@ class TautologicalRing(UniqueRepresentation, Parent):
             res.append(self.element_class(self, [Graphtodecstratum(stratum)]))
         return res
 
+    def list_generators(self, r):
+        r"""
+        Lists all tautological classes of degree r in the tautological ring.
+
+        INPUT:
+
+        r : integer
+        The degree r of of the classes.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2,0)
+            sage: R.list_generators(2)
+            [0] : Graph :      [2] [[]] []
+            Polynomial : 1*(kappa_2^1 )_0
+            [1] : Graph :      [2] [[]] []
+            Polynomial : 1*(kappa_1^2 )_0
+            [2] : Graph :      [1, 1] [[2], [3]] [(2, 3)]
+            Polynomial : 1*(kappa_1^1 )_0
+            [3] : Graph :      [1, 1] [[2], [3]] [(2, 3)]
+            Polynomial : 1*psi_2^1
+            [4] : Graph :      [1] [[2, 3]] [(2, 3)]
+            Polynomial : 1*(kappa_1^1 )_0
+            [5] : Graph :      [1] [[2, 3]] [(2, 3)]
+            Polynomial : 1*psi_2^1
+            [6] : Graph :      [0, 1] [[3, 4, 5], [6]] [(3, 4), (5, 6)]
+            Polynomial : 1*
+            [7] : Graph :      [0] [[3, 4, 5, 6]] [(3, 4), (5, 6)]
+            Polynomial : 1*
+        """
+        L=self.generators(r)
+        for i in range(len(L)):
+            print('['+repr(i)+'] : '+repr(L[i]))
+
     # TODO: if elements were immutable, this could be cached
     # TODO: full support for all moduli
     def basis(self, d=None):
