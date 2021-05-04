@@ -9,7 +9,7 @@ admcycles Tutorial
 Below we show how to use ``admcycles`` for computations in the tautological
 ring of the moduli space :math:`\overline{\mathcal{M}}_{g,n}` of stable curves.
 More detailed explanations are available in the preprint
-[Delecroix-Schmitt-vanZelm]_.
+[DeScvZ]_.
 
 To use ``admcycles``, the first thing you need to do is import it::
 
@@ -76,11 +76,11 @@ and compute linear combinations of the elements ``L[i]`` of this list::
     sage: L = tautgens(2,0,2)
     sage: t3=2*L[3]+L[4]
     sage: t3
-    Graph :      [1, 1] [[2], [3]] [(2, 3)]
-    Polynomial : 2*psi_2^1
-    <BLANKLINE>
     Graph :      [1] [[2, 3]] [(2, 3)]
     Polynomial : 1*(kappa_1^1 )_0
+    <BLANKLINE>
+    Graph :      [1, 1] [[2], [3]] [(2, 3)]
+    Polynomial : 2*psi_2^1
 
 Stable graphs are represented by three lists:
 
@@ -143,20 +143,6 @@ predicted by the String equation::
     sage: s4 = psiclass(2,1,2)^2+psiclass(1,1,2)*psiclass(2,1,2)
     sage: s4.evaluate()
     1/12
-
-Using :func:`simplify()
-<admcycles.tautological_ring.TautologicalClass.simplify>` to reduce number of
-terms in tautclass::
-
-    sage: psisum = psiclass(1,2,1) + 3 * psiclass(1,2,1); psisum
-    Graph :      [2] [[1]] []
-    Polynomial : 1*psi_1^1
-    <BLANKLINE>
-    Graph :      [2] [[1]] []
-    Polynomial : 3*psi_1^1
-    sage: psisimple = psisum.simplify(); psisimple
-    Graph :      [2] [[1]] []
-    Polynomial : 4*psi_1^1
 
 A basis of the tautological ring and tautological relations
 -----------------------------------------------------------
@@ -285,7 +271,7 @@ Double ramification cycles
 Double ramification cycles are computed by the function
 :func:`~admcycles.double_ramification_cycle.DR_cycle`. Below we verify a
 multiplicativity relation between DR-cycles from the paper
-[Holmes-Pixton-Schmitt]_::
+[HoPiSc19]_::
 
     sage: A = vector((2,4,-6)); B = vector((-3,-1,4))
     sage: diff = DR_cycle(1,A)*DR_cycle(1,B)-DR_cycle(1,A)*DR_cycle(1,A+B)
@@ -302,7 +288,7 @@ Calculating DR-cycles as classes with polynomial coefficients in the input::
     sage: diff.is_zero(moduli='tl')
     True
 
-Checking intersection numbers of DR-cycles with lambdaclass from [Buryak-Rossi]_::
+Checking intersection numbers of DR-cycles with lambdaclass from [BuRo]_::
 
     sage: intersect = DR_cycle(1,A)*DR_cycle(1,B)*lambdaclass(1,1,3)
     sage: f = intersect.evaluate(); factor(f)
@@ -412,7 +398,7 @@ Computing the Hurwitz-Hodge integral :math:`\int_{\overline{B}_{2,2,0}} \lambda_
     1/48
 
 Computing Hurwitz-Hodge integral of cyclic triple covers of genus 0 curves
-against :math:`\lambda_1`, see [Owens-Somerstep]_::
+against :math:`\lambda_1`, see [OwSo]_::
 
     sage: G = PermutationGroup([(1,2,3)])
     sage: g1 = G('(1,2,3)')
@@ -425,23 +411,4 @@ against :math:`\lambda_1`, see [Owens-Somerstep]_::
 Citing ``admcycles``
 ====================
 
-If you use ``admcycles`` in your research, consider citing the preprint [Delecroix-Schmitt-vanZelm]_.
-
-References
-==========
-
-.. [Buryak-Rossi] Alexandr Buryak, Paolo Rossi
-   "Quadratic double ramification integrals and the noncommutative KdV hierarchy"
-   `arXiv:1909.11617 [math.AG] <https://arxiv.org/abs/1909.11617>`_
-
-.. [Delecroix-Schmitt-vanZelm] Vincent Delecroix, Johannes Schmitt, Jason van Zelm
-   "admcycles - a {S}age package for calculations in the tautological ring of the moduli space of stable curves"
-   forthcoming
-
-.. [Holmes-Pixton-Schmitt] David Holmes, Aaron Pixton, Johannes Schmitt
-   "Multiplicativity of the double ramification cycle"
-   `Documenta Mathematica, 24. (2019) <https://www.elibm.org/article/10011958>`_
-
-.. [Owens-Somerstep] Bryson Owens, Seamus Somerstep
-   "Boundary Expression for Chern Classes of the Hodge Bundle on Spaces of Cyclic Covers"
-   `arXiv:1912.07720 [math.AG] <https://arxiv.org/abs/1912.07720>`_
+If you use ``admcycles`` in your research, consider citing the preprint [DeScvZ]_ and additionally, if your computations use the moduli space of multiscale differentials, consider citing [CoMoZa-a]_.

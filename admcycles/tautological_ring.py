@@ -25,36 +25,13 @@ from sage.arith.all import factorial, bernoulli, multinomial
 
 from sage.modules.free_module_element import vector
 
-from .DR import MODULI_SMALL, MODULI_SM, MODULI_RT, MODULI_CT, MODULI_ST, MODULI_TL
+from .moduli import MODULI_ST, get_moduli, socle_degree
 from .admcycles import decstratum
 from .stable_graph import StableGraph
 
 _CommutativeRings = Rings().Commutative()
 
-_moduli_to_str = {
-    MODULI_SMALL: 'small', # ??
-    MODULI_SM   : 'sm',    # smooth curves
-    MODULI_RT   : 'rt',    # rational tails
-    MODULI_CT   : 'ct',    # compact type
-    MODULI_TL   : 'tl',    # tree like
-    MODULI_ST   : 'st'     # all stable curves
-    }
-_str_to_moduli = {v: k for k, v in _moduli_to_str.items()}
-
-def get_moduli(arg, default=MODULI_ST):
-    if arg is None:
-        return default
-    elif isinstance(arg, str):
-        try:
-            return _str_to_moduli[arg]
-        except KeyError:
-            raise ValueError('invalid moduli {!r}'.format(arg))
-    elif isinstance(arg, numbers.Integral):
-        if arg < MODULI_SM or arg > MODULI_ST:
-            raise ValueError('invalid moduli {!r}'.format(arg))
-        return int(arg)
-    else:
-        raise TypeError("invalid moduli; must be a string 'sm', 'rt', 'ct', 'tl', or 'st' (got {!r})".format(arg))
+from .moduli import _moduli_to_str, _str_to_moduli, get_moduli
 
 # NOTE: replaces admcycles.tautclass
 class TautologicalClass(Element):
@@ -90,7 +67,7 @@ class TautologicalClass(Element):
         Graph :      [2] [[1]] []
         Polynomial : 1*psi_1^1
     """
-    def __init__(self, parent, terms, consolidated=False):
+    def __init__(self, parent, terms):
         r"""
         INPUT:
 
@@ -101,40 +78,41 @@ class TautologicalClass(Element):
         """
         Element.__init__(self, parent)
 
-        if not isinstance(terms, (tuple, list)):
-            raise ValueError
-        for t in terms:
-            if not isinstance(t, decstratum):
-                raise ValueError
-        self._terms = terms
-
-        if not consolidated:
-            self._consolidate()
+        if isinstance(terms, (tuple, list)):
+            for t in terms:
+                if not isinstance(t, decstratum):
+                    raise ValueError
+            self._terms = {}
+            for t in terms:
+                if t.gamma in self._terms:
+                    self._terms[t.gamma].poly += t.poly
+                    if not self._terms[t.gamma]:
+                        del self._terms[t.gamma]
+                else:
+                    self._terms[t.gamma] = t
+        elif isinstance(terms, dict):
+            self._terms = terms
+        else:
+            raise TypeError
 
     def copy(self):
         P = self.parent()
-        return P.element_class(P, [t.copy(mutable=False) for t in self._terms])
-
-    #TODO: should be merged with simplify (that checks for isomorphisms of stable graphs)
-    def _consolidate(self):
-        for i in range(len(self._terms) -1, -1, -1):
-            self._terms[i].consolidate()
-            if not self._terms[i].poly.monom:
-                self._terms.pop(i)
-        return self
+        return P.element_class(P, {g: t.copy() for g, t in self._terms.items()})
 
     # TODO: change the name
     # TODO: this should depend on the moduli (though this global check is deactivated in decstratum.dimension_filter)
     def dimension_filter(self):
-        for t in self._terms:
-            t.dimension_filter()
-        self._consolidate()
+        for g in list(self._terms):
+            self._terms[g].dimension_filter()
+            if not self._terms[g]:
+                del self._terms[g]
 
     def _repr_(self):
         if not self._terms:
             return '0'
         s = ''
-        for term in self._terms:
+        for g in sorted(self._terms):
+            term = self._terms[g]
             s += repr(term) + '\n\n'
         return s.rstrip('\n\n')
 
@@ -156,24 +134,19 @@ class TautologicalClass(Element):
             Polynomial : 1*
             sage: f.degree_part(1)
             Graph :      [1] [[1, 2]] []
-            Polynomial : (-2)*psi_1^1
-            <BLANKLINE>
-            Graph :      [1] [[1, 2]] []
-            Polynomial : (-2)*psi_1^1
+            Polynomial : (-4)*psi_1^1
             sage: f.degree_part(2)
             Graph :      [1] [[1, 2]] []
-            Polynomial : 3*psi_2^2
-            <BLANKLINE>
-            Graph :      [1] [[1, 2]] []
-            Polynomial : 4*psi_1^2
-            <BLANKLINE>
-            Graph :      [1] [[1, 2]] []
-            Polynomial : 3*psi_2^2
+            Polynomial : 6*psi_2^2 +4*psi_1^2
         """
         P = self.parent()
-        return P.element_class(P, [term.degree_part(d) for term in self._terms])
+        new_terms = {}
+        for g, term in self._terms.items():
+            term = term.degree_part(d)
+            if term:
+                new_terms[g] = term
+        return P.element_class(P, new_terms)
 
-    # TODO: this function mutates self (contrarily to degree_part)!
     def degree_cap(self, dmax):
         r"""
         Return the class where we drop components of degree above ``dmax``.
@@ -185,18 +158,15 @@ class TautologicalClass(Element):
             sage: f = (1 - 2 * R.psi(1) + 3 * R.psi(2)**2)**2
             sage: f.degree_cap(1)
             Graph :      [1] [[1, 2]] []
-            Polynomial : 1*
-            <BLANKLINE>
-            Graph :      [1] [[1, 2]] []
-            Polynomial : (-2)*psi_1^1
-            <BLANKLINE>
-            Graph :      [1] [[1, 2]] []
-            Polynomial : (-2)*psi_1^1
+            Polynomial : 1*+(-4)*psi_1^1
         """
-        for t in self._terms:
-            t.degree_cap(dmax)
-        self._consolidate()
-        return self
+        P = self.parent()
+        new_terms = {}
+        for g, term in self._terms.items():
+            term = term.degree_cap(dmax)
+            if term:
+                new_terms[g] = term
+        return P.element_class(P, new_terms)
 
     def subs(self, *args, **kwds):
         r"""
@@ -210,33 +180,41 @@ class TautologicalClass(Element):
             sage: t = a1 * R.psi(1) + a2 * R.psi(2)
             sage: t
             Graph :      [2] [[1, 2]] []
-            Polynomial : a1*psi_1^1
-            <BLANKLINE>
-            Graph :      [2] [[1, 2]] []
-            Polynomial : a2*psi_2^1
+            Polynomial : a1*psi_1^1 +a2*psi_2^1
             sage: t.subs({a2: 1 - a1})
             Graph :      [2] [[1, 2]] []
-            Polynomial : a1*psi_1^1
-            <BLANKLINE>
+            Polynomial : a1*psi_1^1 +(-a1 + 1)*psi_2^1
+            sage: t
             Graph :      [2] [[1, 2]] []
-            Polynomial : (-a1 + 1)*psi_2^1
-            sage: t.subs(a1=a1, a2=1-a1)
+            Polynomial : a1*psi_1^1 +a2*psi_2^1
+
+            sage: t = (a1 - a2) * R.psi(1) + (a1 + a2) * R.psi(2)
+            sage: t.subs({a1: a2})
             Graph :      [2] [[1, 2]] []
-            Polynomial : a1*psi_1^1
-            <BLANKLINE>
+            Polynomial : 2*a2*psi_2^1
+            sage: t.subs({a1: 0, a2: 0})
+            0
+            sage: t
             Graph :      [2] [[1, 2]] []
-            Polynomial : (-a1 + 1)*psi_2^1
+            Polynomial : (a1 - a2)*psi_1^1 +(a1 + a2)*psi_2^1
         """
+        new_terms = {}
+        for g, term in self._terms.items():
+            term = term.copy(mutable=False)
+            coeffs = term.poly.coeff
+            monom = term.poly.monom
+            i = 0
+            while i < len(coeffs):
+                coeffs[i] = coeffs[i].subs(*args, **kwds)
+                if not coeffs[i]:
+                    coeffs.pop(i)
+                    monom.pop(i)
+                else:
+                    i += 1
+            if i:
+                new_terms[g] = term
         P = self.parent()
-        result = P.element_class(P, [])
-        terms = result._terms
-        for t in self._terms:
-            terms.append(t.copy())
-            t = terms[-1]
-            coeffs = t.poly.coeff
-            for i, j in enumerate(coeffs):
-                coeffs[i] = j.subs(*args, **kwds)
-        return result
+        return P.element_class(P, new_terms)
 
     # TODO: change the name, maybe simplify_full?
     # TODO: the argument r is very bad as it mutates the tautological class
@@ -254,10 +232,7 @@ class TautologicalClass(Element):
             sage: t = 7 + R.psi(1) + 3 * R.psi(2) - R.psi(3)
             sage: t.FZsimplify()
             Graph :      [0] [[1, 2, 3, 4]] []
-            Polynomial : 7*
-            <BLANKLINE>
-            Graph :      [0] [[1, 2, 3, 4]] []
-            Polynomial : 3*(kappa_1^1 )_0
+            Polynomial : 7*+3*(kappa_1^1 )_0
 
             sage: t.FZsimplify(r=0)
             Graph :      [0] [[1, 2, 3, 4]] []
@@ -285,7 +260,7 @@ class TautologicalClass(Element):
                 raise ValueError('invalid (g,n) (got ({},{}) instead of ({},{}))'.format(g, n, P._g, P._n))
 
         from .admcycles import prodtautclass
-        return prodtautclass(P.trivial_graph(), [[t.copy()] for t in self._terms])
+        return prodtautclass(P.trivial_graph(), [[t.copy()] for t in self._terms.values()])
 
     # TODO: the method tautclass.simplify used to have more arguments simplify(self,g=None,n=None,r=None)
     # TODO: should we really deprecate the argument r? (one can always do degree_cap followed by a simplify)
@@ -300,14 +275,8 @@ class TautologicalClass(Element):
             sage: t = R.psi(1) + 11*R.psi(1)
             sage: t
             Graph :      [2] [[1]] []
-            Polynomial : 1*psi_1^1
-            <BLANKLINE>
-            Graph :      [2] [[1]] []
-            Polynomial : 11*psi_1^1
-            sage: t.simplify()
-            Graph :      [2] [[1]] []
             Polynomial : 12*psi_1^1
-            sage: t
+            sage: t.simplify()
             Graph :      [2] [[1]] []
             Polynomial : 12*psi_1^1
         """
@@ -352,7 +321,7 @@ class TautologicalClass(Element):
             # TODO: if elements were immutable we could return self
             return self.copy()
         P = self.parent()
-        return P.element_class(P, [-term for term in self._terms])
+        return P.element_class(P, {g: -term for g, term in self._terms.items()})
 
     def _add_(self, other):
         r"""
@@ -362,16 +331,10 @@ class TautologicalClass(Element):
             sage: R = TautologicalRing(1, 1)
             sage: R(1) + 1
             Graph :      [1] [[1]] []
-            Polynomial : 1*
-            <BLANKLINE>
-            Graph :      [1] [[1]] []
-            Polynomial : 1*
+            Polynomial : 2*
             sage: 1 + R(1)
             Graph :      [1] [[1]] []
-            Polynomial : 1*
-            <BLANKLINE>
-            Graph :      [1] [[1]] []
-            Polynomial : 1*
+            Polynomial : 2*
         """
         if self.is_empty():
             # TODO: if elements were immutable we could return other
@@ -380,7 +343,15 @@ class TautologicalClass(Element):
             # TODO: if elements were immutable we could return self
             return self.copy()
         P = self.parent()
-        return P.element_class(P, self._terms + other._terms)
+        new_terms = {g: t.copy() for g, t in self._terms.items()}
+        for g, term in other._terms.items():
+            if g in new_terms:
+                new_terms[g].poly += term.poly
+                if not new_terms[g]:
+                    del new_terms[g]
+            else:
+                new_terms[g] = term
+        return P.element_class(P, new_terms)
 
     def _lmul_(self, other):
         r"""
@@ -405,8 +376,8 @@ class TautologicalClass(Element):
         elif other.is_one():
             # TODO: if elements were immutable we could return self
             return self.copy()
-        else:
-            return P.element_class(P, [other * term for term in self._terms])
+        new_terms = {g: other*term for g, term in self._terms.items()}
+        return P.element_class(P, new_terms)
 
     def _mul_(self, other):
         r"""
@@ -434,16 +405,7 @@ class TautologicalClass(Element):
             sage: g2 = StableGraph([0], [[1,2,4,7]], [(1,2)])
             sage: R2(g2) * (1 + R2.psi(4)) * (1 + R2.psi(7))
             Graph :      [0] [[1, 2, 4, 7]] [(1, 2)]
-            Polynomial : 1*
-            <BLANKLINE>
-            Graph :      [0] [[1, 2, 4, 7]] [(1, 2)]
-            Polynomial : 1*psi_7^1
-            <BLANKLINE>
-            Graph :      [0] [[1, 2, 4, 7]] [(1, 2)]
-            Polynomial : 1*psi_4^1
-            <BLANKLINE>
-            Graph :      [0] [[1, 2, 4, 7]] [(1, 2)]
-            Polynomial : 1*psi_4^1 psi_7^1
+            Polynomial : 1*+1*psi_7^1 +1*psi_4^1 +1*psi_4^1 psi_7^1
         """
         if self.is_empty() or other.is_empty():
             return self.parent().zero()
@@ -454,11 +416,18 @@ class TautologicalClass(Element):
             dic_from_std = {i+1: j for i, j in enumerate(P._markings)}
             return (self.rename_legs(dic_to_std, inplace=False) * other.rename_legs(dic_to_std, inplace=False)).rename_legs(dic_from_std, inplace=False)
 
-        result = P.zero()
-        for t1 in self._terms:
-            for t2 in other._terms:
-                result += t1.multiply(t2, P)
-        return result
+        new_terms = {}
+        for t1 in self._terms.values():
+            for t2 in other._terms.values():
+                for g, term in t1.multiply(t2, P)._terms.items():
+                    if g in new_terms:
+                        new_terms[g].poly += term.poly
+                    else:
+                        new_terms[g] = term
+        for g in list(new_terms):
+            if not new_terms[g]:
+                del new_terms[g]
+        return P.element_class(P, new_terms)
 
     def exp(self):
         r"""
@@ -473,13 +442,7 @@ class TautologicalClass(Element):
             sage: R = TautologicalRing(1, 2)
             sage: R.psi(1).exp()
             Graph :      [1] [[1, 2]] []
-            Polynomial : 1*
-            <BLANKLINE>
-            Graph :      [1] [[1, 2]] []
-            Polynomial : 1*psi_1^1
-            <BLANKLINE>
-            Graph :      [1] [[1, 2]] []
-            Polynomial : 1/2*psi_1^2
+            Polynomial : 1*+1*psi_1^1 +1/2*psi_1^2
 
         TESTS::
 
@@ -518,7 +481,7 @@ class TautologicalClass(Element):
         P = self.parent()
         if P._moduli != MODULI_ST:
             raise NotImplementedError('evaluate only available for the moduli of stable curves')
-        return sum(t.evaluate() for t in self._terms)
+        return sum(t.evaluate() for t in self._terms.values())
 
     # TODO: change the name
     def fund_evaluate(self):
@@ -653,7 +616,7 @@ class TautologicalClass(Element):
             sage: ((1 + R.psi(1))**2).degree_list()
             [0, 1, 2]
         """
-        return sorted(set(d for t in self._terms for g,n,d in t.gnr_list()))
+        return sorted(set(d for t in self._terms.values() for g,n,d in t.gnr_list()))
 
     def forgetful_pullback(self, forget=None):
         r"""
@@ -696,7 +659,7 @@ class TautologicalClass(Element):
             return self
 
         R = TautologicalRing(P._g, P._n + k, moduli=P._moduli, base_ring=P.base_ring())
-        return sum((R.element_class(R, c.forgetful_pullback_list(forget)) for c in self._terms), R.zero())
+        return sum((R.element_class(R, c.forgetful_pullback_list(forget)) for c in self._terms.values()), R.zero())
 
     def forgetful_pushforward(self, forget=None):
         r"""
@@ -734,10 +697,7 @@ class TautologicalClass(Element):
             sage: t = gens1[1] + 2*gens1[3]
             sage: t.forgetful_pushforward([2])
             Graph :      [2] [[1]] []
-            Polynomial : 1*
-            <BLANKLINE>
-            Graph :      [2] [[1]] []
-            Polynomial : 2*
+            Polynomial : 3*
             sage: t.forgetful_pushforward([2]).parent()
             TautologicalRing(g=2, n=1, moduli='st') over Rational Field
 
@@ -785,7 +745,7 @@ class TautologicalClass(Element):
 
         new_markings = [i for i in P._markings if i not in forget]
         R = TautologicalRing(P._g, new_markings, moduli=P._moduli, base_ring=P.base_ring())
-        return R.element_class(R, [term.forgetful_pushforward(forget) for term in self._terms])
+        return R.element_class(R, [term.forgetful_pushforward(forget) for term in self._terms.values()])
 
     # TODO: we should not do inplace operation if there is no support for mutable/immutable
     # (this needs some cleaning on the StableGraph side as well)
@@ -814,6 +774,17 @@ class TautologicalClass(Element):
             Traceback (most recent call last):
             ...
             ValueError: invalid inplace operation: change of markings (1, 2) -> (1, 5)
+
+        TESTS::
+
+            sage: from admcycles import *
+            sage: G1 = StableGraph([1,1],[[1,2,4],[3,5]],[(4,5)])
+            sage: A = G1.to_tautological_class()
+            sage: _ = A.rename_legs({1:3,3:1})
+            sage: list(A._terms)
+            [[1, 1] [[2, 3, 4], [1, 5]] [(4, 5)]]
+            sage: for g, t in A._terms.items():
+            ....:     assert g == t.gamma
         """
         if rename is not None:
             from .superseded import deprecation
@@ -830,11 +801,14 @@ class TautologicalClass(Element):
             R = P
 
         if inplace:
-            for t in self._terms:
+            l = list(self._terms.values())
+            self._terms.clear()
+            for t in l:
                 t.rename_legs(dic, inplace=True)
+                self._terms[t.gamma] = t
             return self
         else:
-            return R([t.rename_legs(dic, inplace=False) for t in self._terms])
+            return R([t.rename_legs(dic, inplace=False) for t in self._terms.values()])
 
     def standard_markings(self):
         r"""
@@ -849,13 +823,7 @@ class TautologicalClass(Element):
             sage: a = R(g, psi={4:1}) + R(g, psi={7:2}) + R(g, kappa=[[0,0,1]])
             sage: a.standard_markings()
             Graph :      [0] [[1, 2, 4, 7]] [(4, 7)]
-            Polynomial : 1*psi_1^1
-            <BLANKLINE>
-            Graph :      [0] [[1, 2, 4, 7]] [(4, 7)]
-            Polynomial : 1*psi_2^2
-            <BLANKLINE>
-            Graph :      [0] [[1, 2, 4, 7]] [(4, 7)]
-            Polynomial : 1*(kappa_3^1 )_0
+            Polynomial : 1*psi_1^1 +1*psi_2^2 +1*(kappa_3^1 )_0
             sage: a.standard_markings().parent()
             TautologicalRing(g=1, n=2, moduli='st') over Rational Field
         """
@@ -923,6 +891,11 @@ class TautologicalClass(Element):
             sage: R.from_vector((0, 1, 0, 0, 0), 1)
             Graph :      [1] [[4, 7]] []
             Polynomial : 1*psi_4^1
+
+            sage: TautologicalRing(1, 1).zero().vector()
+            Traceback (most recent call last):
+            ...
+            ValueError: specify degree to obtain vector of empty class
         """
         self = self.standard_markings()
         P = self.parent()
@@ -939,7 +912,7 @@ class TautologicalClass(Element):
                 raise ValueError('for non-homogeneous term, set r to the desired degree')
             r = r[0]
         from .admcycles import converttoTautvect
-        return sum(converttoTautvect(term, P._g, P._n, r) for term in self._terms)
+        return sum(converttoTautvect(term, P._g, P._n, r) for term in self._terms.values())
 
     def basis_vector(self, r=None, moduli=None):
         r"""
@@ -1307,10 +1280,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: B = TautologicalRing(3, 2, moduli='tl', base_ring=QQ)
             sage: A.psi(1) + B.psi(2) # indirect doctest
             Graph :      [3] [[1, 2]] []
-            Polynomial : 1*psi_1^1
-            <BLANKLINE>
-            Graph :      [3] [[1, 2]] []
-            Polynomial : 1*psi_2^1
+            Polynomial : 1*psi_1^1 +1*psi_2^1
             sage: (A.psi(1) + B.psi(2)).parent()
             TautologicalRing(g=3, n=2, moduli='tl') over Univariate Polynomial Ring in x over Rational Field
         """
@@ -1357,30 +1327,15 @@ class TautologicalRing(UniqueRepresentation, Parent):
             g=2 n=0: 0 0 1 3
             g=2 n=1: 1 1 2 4
 
-        The socle degree is unknown (to admcycles) for tree-like::
+        The socle degree is overestimated for tree-like::
 
-            sage: TautologicalRing(0, 4, moduli='tl').socle_degree()
-            Traceback (most recent call last):
-            ...
-            NotImplementedError: socle degree unknown for moduli=tl
+            sage: R = TautologicalRing(2, moduli='tl')
+            sage: R.socle_degree()
+            3
+            sage: R.kappa(3).is_zero() # generator for \bar M_2
+            True
         """
-        g = self._g
-        n = self._n
-
-        if self._moduli == MODULI_ST:
-            # stable curves
-            return 3*g - 3 + n
-        elif self._moduli == MODULI_CT:
-            # compact type
-            return 2*g - 3 + n
-        elif self._moduli == MODULI_RT:
-            # rational tails
-            return g - 2 + n - (g == 0)
-        elif self._moduli == MODULI_SM:
-            # smooth
-            return g - 1 + (g == 0) - (n == 0)
-
-        raise NotImplementedError('socle degree unknown for moduli={}'.format(_moduli_to_str[self._moduli]))
+        return socle_degree(self._g, self._n, self._moduli)
 
     @cached_method
     def trivial_graph(self):
@@ -1520,15 +1475,12 @@ class TautologicalRing(UniqueRepresentation, Parent):
             Graph :      [3] [[1, 2]] []
             Polynomial : 1*(kappa_1^1 )_0
         """
-        from .admcycles import onekppoly, kppoly
         if a == 0:
-            poly = (2*self._g - 2 + self._n) * onekppoly(gamma.num_verts())
+            return (2*self._g - 2 + self._n) * self.one()
         elif a < 0:
-            poly = kppoly([], [])
+            return self.zero()
         else:
-            poly = kppoly([([(a-1)*[0]+[1]], {})],[1])
-
-        return self(self.trivial_graph(), poly=poly)
+            return self(self.trivial_graph(), kappa=[[0]*(a-1)+[1]])
 
     def lambdaclass(self, d, pull=True):
         r"""
@@ -1557,19 +1509,16 @@ class TautologicalRing(UniqueRepresentation, Parent):
             Graph :      [2] [[]] []
             Polynomial : 1/12*(kappa_1^1 )_0
             <BLANKLINE>
-            Graph :      [1, 1] [[2], [3]] [(2, 3)]
+            Graph :      [1] [[2, 3]] [(2, 3)]
             Polynomial : 1/24*
             <BLANKLINE>
-            Graph :      [1] [[2, 3]] [(2, 3)]
+            Graph :      [1, 1] [[2], [3]] [(2, 3)]
             Polynomial : 1/24*
 
             sage: R = TautologicalRing(1, 1)
             sage: R.lambdaclass(1)
             Graph :      [1] [[1]] []
-            Polynomial : 1/12*(kappa_1^1 )_0
-            <BLANKLINE>
-            Graph :      [1] [[1]] []
-            Polynomial : (-1/12)*psi_1^1
+            Polynomial : 1/12*(kappa_1^1 )_0 +(-1/12)*psi_1^1
             <BLANKLINE>
             Graph :      [0] [[3, 4, 1]] [(3, 4)]
             Polynomial : 1/24*
@@ -1691,13 +1640,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R = TautologicalRing(1, 2)
             sage: R.hodge_chern_character(1)
             Graph :      [1] [[1, 2]] []
-            Polynomial : 1/12*(kappa_1^1 )_0
-            <BLANKLINE>
-            Graph :      [1] [[1, 2]] []
-            Polynomial : (-1/12)*psi_1^1
-            <BLANKLINE>
-            Graph :      [1] [[1, 2]] []
-            Polynomial : (-1/12)*psi_2^1
+            Polynomial : 1/12*(kappa_1^1 )_0 +(-1/12)*psi_1^1 +(-1/12)*psi_2^1
             <BLANKLINE>
             Graph :      [0] [[1, 2, 3, 4]] [(3, 4)]
             Polynomial : 1/24*
@@ -1758,10 +1701,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R = TautologicalRing(1, 1)
             sage: R.chern_character_to_class(1, R.hodge_chern_character)
             Graph :      [1] [[1]] []
-            Polynomial : 1/12*(kappa_1^1 )_0
-            <BLANKLINE>
-            Graph :      [1] [[1]] []
-            Polynomial : (-1/12)*psi_1^1
+            Polynomial : 1/12*(kappa_1^1 )_0 +(-1/12)*psi_1^1
             <BLANKLINE>
             Graph :      [0] [[3, 4, 1]] [(3, 4)]
             Polynomial : 1/24*
@@ -1803,34 +1743,47 @@ class TautologicalRing(UniqueRepresentation, Parent):
             return exp * self.fundamental_class()
         return exp.simplified(r=t)
 
+    def _check_stable_graph(self, stg):
+        if stg.g() != self._g or stg.n() != self._n:
+            raise ValueError('invalid stable graph (has g={}, n={} instead of g={}, n={})'.format(stg.g(), stg.n(), self._g, self._n))
+        markings = tuple(sorted(stg.list_markings()))
+        if markings != self._markings:
+            raise ValueError('invalid stable graph (has markings={} instead of {})'.format(markings, self._markings))
+
     def _element_constructor_(self, arg, kappa=None, psi=None, poly=None):
         r"""
         TESTS::
 
             sage: from admcycles import TautologicalRing, StableGraph
-            sage: R = TautologicalRing(1,1)
+            sage: R = TautologicalRing(2,1)
             sage: R(2/3)
-            Graph :      [1] [[1]] []
+            Graph :      [2] [[1]] []
             Polynomial : 2/3*
 
-        From a stable graph::
+        From a stable graph with decorations::
 
-            sage: g = StableGraph([0], [[1,2,3]], [(2,3)])
+            sage: g = StableGraph([1], [[1,2,3]], [(2,3)])
             sage: R(g)
-            Graph :      [0] [[1, 2, 3]] [(2, 3)]
+            Graph :      [1] [[1, 2, 3]] [(2, 3)]
             Polynomial : 1*
+
+        A stable graph outside of the open set defines by the moduli gives zero::
+
+            sage: Rct = TautologicalRing(2, 1, moduli='ct')
+            sage: Rct(g)
+            0
 
         From a sequence of decorated strata::
 
             sage: from admcycles.admcycles import decstratum
-            sage: gg = StableGraph([1], [[1]], [])
+            sage: gg = StableGraph([2], [[1]], [])
             sage: arg = [decstratum(g), decstratum(gg, kappa=[[1]])]
             sage: R(arg)
-            Graph :      [0] [[1, 2, 3]] [(2, 3)]
-            Polynomial : 1*
-            <BLANKLINE>
-            Graph :      [1] [[1]] []
+            Graph :      [2] [[1]] []
             Polynomial : 1*(kappa_1^1 )_0
+            <BLANKLINE>
+            Graph :      [1] [[1, 2, 3]] [(2, 3)]
+            Polynomial : 1*
 
         Empty argument::
 
@@ -1842,31 +1795,33 @@ class TautologicalRing(UniqueRepresentation, Parent):
             P = arg.parent()
             if P._g != self._g or P._n != self._n:
                 raise ValueError('incompatible moduli spaces')
-            return self.element_class(self, arg._terms[:])
+            return self.element_class(self, {g: term.copy() for g, term in arg._terms.items()})
         elif not arg:
             return self.zero()
         elif isinstance(arg, StableGraph):
-            markings = tuple(sorted(arg.list_markings()))
-            if arg.g() != self._g or arg.n() != self._n or markings != self._markings:
-                raise ValueError('invalid stable graph (has g={} markings={} instead of g={} and markings={})'.format(arg.g(), markings, self._g, self._markings))
-
+            self._check_stable_graph(arg)
+            if arg.vanishes(self._moduli):
+                return self.zero()
             if psi is not None:
                 if not isinstance(psi, dict):
                     raise ValueError('psi must be a dictionary')
                 for i in psi:
-                    if i not in self._markings:
+                    if not any(i in arg._legs[v] for v in range(arg.num_verts())):
                         raise ValueError('unknown marking {} for psi'.format(i))
 
             dec = decstratum(arg, kappa=kappa, psi=psi, poly=poly)
             return self.element_class(self, [dec])
         elif isinstance(arg, (tuple, list)):
             # a sequence of decstratum
+            terms = []
             for term in arg:
-                if not isinstance(term, decstratum) or \
-                   term.gamma.g() != self._g or \
-                   term.gamma.n() != self._n:
-                    raise ValueError('invalid decstratum with gamma.g()={} and gamma.n()={} instead of g={} and n={}'.format(term.gamma.g(), term.gamma.n(), self._g, self._n))
-            return self.element_class(self, arg)
+                if not isinstance(term, decstratum):
+                    raise TypeError('must be a sequence of decstrata')
+                self._check_stable_graph(term.gamma)
+                if term.gamma.vanishes(self._moduli):
+                    continue
+                terms.append(term)
+            return self.element_class(self, terms)
         else:
             raise NotImplementedError('unknown argument of type arg={}'.format(arg))
 

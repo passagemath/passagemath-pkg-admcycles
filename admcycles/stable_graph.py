@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+r"""
+Stable graphs
+"""
 from collections import defaultdict
 
 from sage.misc.misc_c import prod
@@ -23,6 +26,7 @@ from sage.plot.line import line
 from sage.plot.circle import circle
 
 from .superseded import deprecated_function_alias
+from .moduli import socle_degree, MODULI_ST, MODULI_TL, MODULI_CT, MODULI_RT, MODULI_SM
 
 class StableGraph(SageObject):
     r"""
@@ -217,6 +221,65 @@ class StableGraph(SageObject):
     def __repr__(self):
         return repr(self._genera)+ ' ' + repr(self._legs) + ' ' + repr(self._edges)
 
+    def __lt__(self, other):
+        r"""
+        TESTS::
+
+            sage: from admcycles import StableGraph
+            sage: g0 = StableGraph([1], [[1, 2, 3]], [])
+            sage: g1 = StableGraph([0], [[5, 6, 1, 2, 3]], [(5, 6)])
+            sage: g2 = StableGraph([0, 1], [[1, 2, 5], [3, 6]], [(5, 6)])
+            sage: g3 = StableGraph([0, 1], [[1, 3, 5], [2, 6]], [(5, 6)])
+            sage: g4 = StableGraph([0, 1], [[2, 3, 5], [1, 6]], [(5, 6)])
+            sage: sorted([g3, g1, g2, g4, g0]) == sorted([g2, g0, g4, g1, g3]) == [g0, g1, g2, g3, g4]
+            True
+
+            sage: g0 < g0
+            False
+            sage: g0 <= g0
+            True
+
+            sage: g1 > g0 and g1 >= g0 and g2 > g1 and g2 >= g1
+            True
+            sage: g1 < g0 or g1 <= g0 or g2 < g1 or g2 <= g1
+            False
+        """
+        if type(self) is not type(other):
+            raise TypeError('incomparable elements')
+
+        # first sort by number of edges
+        sne = self.num_edges()
+        one = other.num_edges()
+        if sne < one:
+            return True
+        if one < sne:
+            return False
+
+        # then by number of vertices
+        snv = self.num_verts()
+        onv = other.num_verts()
+        if snv < onv:
+            return True
+        elif snv > onv:
+            return False
+
+        # then use plain comparison of the data
+        if self._genera < other._genera:
+            return True
+        elif self._genera > other._genera:
+            return False
+        elif self._legs < other._legs:
+            return True
+        elif self._legs > other._legs:
+            return False
+        elif self._edges < other._edges:
+            return True
+        elif self._edges > other._edges:
+            return False
+        else:
+            # equality case
+            return False
+
     def __eq__(self, other):
         r"""
         TESTS::
@@ -240,6 +303,15 @@ class StableGraph(SageObject):
 
     def __ne__(self, other):
         return not (self == other)
+
+    def __le__(self, other):
+        return self == other or self < other
+
+    def __gt__(self, other):
+        return other < self
+
+    def __ge__(self, other):
+        return self == other or other < self
 
     # @cached_method
     def _graph(self):
@@ -1798,6 +1870,21 @@ class StableGraph(SageObject):
 
         return (StableGraph(genera, legs, edges, mutable=mutable), dicv, dicl)
 
+    def vanishes(self, moduli):
+        if moduli == MODULI_ST:
+            return False
+        elif moduli == MODULI_TL:
+            return self.num_edges() - self.num_loops() != self.num_verts() - 1
+        elif moduli == MODULI_CT:
+            return self.num_edges() != self.num_verts() - 1
+        elif moduli == MODULI_RT:
+            return (self.num_edges() != self.num_verts() - 1) or \
+                   sum(bool(g) for g in self._genera ) != 1
+        elif moduli == MODULI_SM:
+            return bool(self._edges)
+        else:
+            raise ValueError('unknown moduli')
+
     def boundary_pushforward(self, classes=None):
         r"""
         Computes the pushforward of a product of tautological classes (one for each vertex) under the
@@ -1818,10 +1905,7 @@ class StableGraph(SageObject):
             sage: Bclass=B.boundary_pushforward() # class of undecorated boundary divisor
             sage: Bclass*Bclass
             Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
-            Polynomial : (-1)*psi_5^1
-            <BLANKLINE>
-            Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
-            Polynomial : (-1)*psi_4^1
+            Polynomial : (-1)*psi_5^1 +(-1)*psi_4^1
             sage: R1 = TautologicalRing(2,3)
             sage: R2 = TautologicalRing(1,2)
             sage: si1=B.boundary_pushforward([R1.fundamental_class(),-R2.psi(2)]); si1
@@ -1848,7 +1932,7 @@ class StableGraph(SageObject):
         if isinstance(other, TautologicalClass):
             from .admcycles import prodtautclass
             result = prodtautclass(self.copy(mutable=False), [])
-            for t in other._terms:
+            for t in other._terms.values():
                 result+=self.boundary_pullback(t)
             return result
         elif isinstance(other,decstratum):
