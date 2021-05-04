@@ -4,6 +4,7 @@
 \usepackage{hyperref}
 \usepackage{ucs}
 \usepackage[utf8]{inputenc}
+\usepackage{url}
 
 % \usepackage{titlesec}
 % \titleformat*{\section}{\LARGE\bfseries}
@@ -474,7 +475,6 @@ sage: t2 = -1/3*R2.irreducible_boundary_divisor() * R2.lambdaclass(1)
 \end{lstlisting}
 For user convenience, alternative functions are available to create the basic tautological classes (over the rationals and for the full moduli of stable curves). Each of these functions require extra arguments \verb|g| and \verb|n| to specify the genus and the number of marked points.
 \begin{itemize}
-\end{itemize}k
  \item \verb|fundclass(g, n)|
  \item \verb|sepbdiv(g1, A, g, n)|
  \item \verb|irrbdiv(g, n)|
@@ -519,11 +519,11 @@ Here is an example on how to use the above list
 sage: L = R.generators(2)
 sage: t3 = 2*L[3]+L[4]
 sage: t3
-Graph :      [1, 1] [[2], [3]] [(2, 3)]
-Polynomial : 2*psi_2^1
-
 Graph :      [1] [[2, 3]] [(2, 3)]
 Polynomial : 1*(kappa_1^1 )_0
+
+Graph :      [1, 1] [[2], [3]] [(2, 3)]
+Polynomial : 2*psi_2^1
 \end{lstlisting}
 
 
@@ -643,15 +643,14 @@ sage: s4 = R2.psi(2)^2 + R2.psi(1) * R2.psi(2)
 sage: s4.evaluate()
 1/12
 \end{lstlisting}
+
 Note that in the current version of \texttt{admcycles}, the list of tautological generators $[\Gamma_i,\alpha_i]$ in a tautological class is \emph{not} automatically simplified by combining equivalent terms (since in general this requires testing graph isomorphisms between the $\Gamma_i$). When performing arithmetic operations with complicated tautological classes, this simplification can be manually triggered using the function \texttt{simplify}, as demonstrated in the following toy example:
+\textbf{THIS TOY EXAMPLE GETS AUTOMATICALLY SIMPLIFIED after \url{https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/118}}
 \begin{lstlisting}
 sage: R = TautologicalRing(2,1)
 sage: psisum = R.psi(1) + 3 * R.psi(1); psisum
 Graph :      [2] [[1]] []
-Polynomial : 1*psi_1^1
-
-Graph :      [2] [[1]] []
-Polynomial : 3*psi_1^1
+Polynomial : 4*psi_1^1
 sage: psisimple = psisum.simplify(); psisimple
 Graph :      [2] [[1]] []
 Polynomial : 4*psi_1^1

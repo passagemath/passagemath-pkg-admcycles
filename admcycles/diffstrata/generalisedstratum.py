@@ -31,8 +31,6 @@ import admcycles.diffstrata.elgtautclass
 from admcycles.diffstrata.aux import (hash_AG, unite_embedded_graphs,
                                       adm_key, get_squished_level)
 
-from .cache import ADM_EVALS, TOP_XIS
-
 #######################################################################
 #######################################################################
 ###### Recursive Calculations and Degeneration Graphs
@@ -3338,27 +3336,39 @@ class GeneralisedStratum(SageObject):
             sage: X=Stratum((2,))
             sage: X.top_xi_at_level(((),0), 0)
             -1/640
+
+        TESTS:
+
+        Check that the cache can be deactivated and reactivated::
+
+            sage: from admcycles.diffstrata import Stratum
+            sage: import admcycles.diffstrata.cache
+            sage: tmp = admcycles.diffstrata.cache.TOP_XIS
+            sage: admcycles.diffstrata.cache.TOP_XIS = admcycles.diffstrata.cache.FakeCache()
+            sage: X = Stratum((2,))
+            sage: X.top_xi_at_level(((),0), 0) is X.top_xi_at_level(((),0), 0)
+            False
+            sage: admcycles.diffstrata.cache.TOP_XIS = tmp
+            sage: X.top_xi_at_level(((),0), 0) is X.top_xi_at_level(((),0), 0)
+            True
         """
         G = self.lookup_graph(*ep)
         L = G.level(level)
         key = L.dict_key()
-        cache = TOP_XIS
+        from .cache import TOP_XIS as cache
         if key not in cache:
             N = L.dim()
             if not quiet:
                 print('(calc)', end=' ')
                 sys.stdout.flush()
             top_xi = L.xi_at_level_pow(0, ((), 0), N)
-            cache[key] = top_xi.evaluate(quiet=True)
+            answer = cache[key] = top_xi.evaluate(quiet=True)
+            return answer
         else:
             if not quiet:
                 print('(cache)', end=' ')
                 sys.stdout.flush()
-        if not quiet:
-            print(cache[key], end=' ')
-            sys.stdout.flush()
-        assert QQ(cache[key]) == cache[key]
-        return cache[key]
+            return cache[key]
 
     def euler_char_immediate_evaluation(self, quiet=True):
         """
@@ -3874,10 +3884,30 @@ class GeneralisedStratum(SageObject):
 
         Returns:
             QQ: integral of psis on stgraph.
+
+        TESTS:
+
+        Check that the cache can be deactivated and reactivated::
+
+            sage: from admcycles import StableGraph
+            sage: from admcycles.diffstrata import Stratum
+            sage: import admcycles.diffstrata.cache
+            sage: X = Stratum((1,1))
+            sage: stg = StableGraph([2], [[1,2]], [])
+            sage: psis = {1: 1, 2: 3}
+            sage: sig = (1, 1)
+            sage: g = 2
+            sage: tmp = admcycles.diffstrata.cache.ADM_EVALS
+            sage: admcycles.diffstrata.cache.ADM_EVALS = admcycles.diffstrata.cache.FakeCache()
+            sage: X.adm_evaluate(stg, psis, sig, g, quiet=True) is X.adm_evaluate(stg, psis, sig, g, quiet=True)
+            False
+            sage: admcycles.diffstrata.cache.ADM_EVALS = tmp
+            sage: X.adm_evaluate(stg, psis, sig, g, quiet=True) is X.adm_evaluate(stg, psis, sig, g, quiet=True)
+            True
         """
         # key = (tuple(sorted(psis.items())), tuple(sig))
         key = adm_key(sig, psis)
-        cache = ADM_EVALS
+        from .cache import ADM_EVALS as cache
         if key not in cache:
             DS = admcycles.admcycles.decstratum(stgraph, psi=psis)
             Stratum_class = admcycles.stratarecursion.Strataclass(g, 1, sig)
@@ -3886,8 +3916,10 @@ class GeneralisedStratum(SageObject):
             product = Stratum_class*DS  # in admcycles!
             if not quiet or admcycles_output:
                 print("Product: %r" % product.evaluate())
-            cache[key] = product.evaluate()  # in admcycles!
-        return cache[key]
+            answer = cache[key] = product.evaluate()  # in admcycles!
+            return answer
+        else:
+            return cache[key]
 
     def remove_res_cond(self, psis=None):
         """

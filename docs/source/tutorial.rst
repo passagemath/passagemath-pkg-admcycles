@@ -76,11 +76,11 @@ and compute linear combinations of the elements ``L[i]`` of this list::
     sage: L = tautgens(2,0,2)
     sage: t3=2*L[3]+L[4]
     sage: t3
-    Graph :      [1, 1] [[2], [3]] [(2, 3)]
-    Polynomial : 2*psi_2^1
-    <BLANKLINE>
     Graph :      [1] [[2, 3]] [(2, 3)]
     Polynomial : 1*(kappa_1^1 )_0
+    <BLANKLINE>
+    Graph :      [1, 1] [[2], [3]] [(2, 3)]
+    Polynomial : 2*psi_2^1
 
 Stable graphs are represented by three lists:
 
@@ -143,20 +143,6 @@ predicted by the String equation::
     sage: s4 = psiclass(2,1,2)^2+psiclass(1,1,2)*psiclass(2,1,2)
     sage: s4.evaluate()
     1/12
-
-Using :func:`simplify()
-<admcycles.tautological_ring.TautologicalClass.simplify>` to reduce number of
-terms in tautclass::
-
-    sage: psisum = psiclass(1,2,1) + 3 * psiclass(1,2,1); psisum
-    Graph :      [2] [[1]] []
-    Polynomial : 1*psi_1^1
-    <BLANKLINE>
-    Graph :      [2] [[1]] []
-    Polynomial : 3*psi_1^1
-    sage: psisimple = psisum.simplify(); psisimple
-    Graph :      [2] [[1]] []
-    Polynomial : 4*psi_1^1
 
 A basis of the tautological ring and tautological relations
 -----------------------------------------------------------
@@ -422,7 +408,40 @@ against :math:`\lambda_1`, see [OwSo]_::
     sage: (t*lambdaclass(1,2,0)).evaluate()
     2/9
 
-Citing ``admcycles``
-====================
+Moduli space of Abelian differentials
+=====================================
+
+The submodule ``admcycles.diffstrata`` allows to perform computations in the moduli
+space of multi-scale differentials as described in [BaChGeGrMo]_. To use it, the first
+thing to do is to import it::
+
+    sage: from admcycles.diffstrata import *
+
+The object :class:`admcycles.diffstrata.generalisedstratum.Stratum` represents a stratum
+of differentials on Riemann surface, that is the moduli space
+`(X, p_1, \ldots, p_n, \omega)` where `X` is a Riemann surface, the `p_i` are distinct
+marked points on `X` and `\omega` is a differential with prescribed divisor supported
+on the `p_i`. Here are the two strata of holomorphic differentials in genus 2::
+
+    sage: S2 = Stratum((2,))  # single zero
+    sage: S11 = Stratum((1,1)) # two simple zeros
+
+Given a stratum, one can build associated cohomology classes in the associated
+tautological ring and evaluate them against the fundamental class::
+
+    sage: (S11.xi^2 * S11.psi(1) * S11.psi(2)).evaluate()
+    -1/720
+
+Or its Euler characteristic (see [CoMoZa-b]_)::
+
+    sage: S2.euler_characteristic()
+    -1/40
+    sage: S11.euler_characteristic()
+    1/30
+
+The complete documentation of the package is available in [CoMoZa-a]_.
+
+Citing ``admcycles`` and ``diffstrata``
+=======================================
 
 If you use ``admcycles`` in your research, consider citing the preprint [DeScvZ]_ and additionally, if your computations use the moduli space of multiscale differentials, consider citing [CoMoZa-a]_.

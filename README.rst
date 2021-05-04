@@ -216,3 +216,15 @@ Authors
 - `Vincent Delecroix <http://www.labri.fr/perso/vdelecro/>`_
 - `Jason van Zelm <https://sites.google.com/view/jasonvanzelm>`_
 - `Jonathan Zachhuber <https://www.uni-frankfurt.de/50278800>`_
+
+Funding
+-------
+Johannes Schmitt was supported by the grant SNF-200020162928 and has received funding
+from the European Research Council (ERC) under the European Union Horizon 2020 research
+and innovation programme (grant agreement No 786580). He also profited from the SNF Early 
+Postdoc.Mobility grant 184245 and also wants to thank the Max Planck Institute for Mathematics 
+in Bonn for its hospitality.
+Vincent Delecroix was a guest of the Max-Planck Institut and then of the Hausdorff Institut
+for Mathematics during the development of the project.
+Jason van Zelm was supported by the Einstein Foundation Berlin during the course of this
+work.

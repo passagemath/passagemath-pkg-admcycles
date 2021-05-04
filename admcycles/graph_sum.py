@@ -359,13 +359,7 @@ def expclass(x, g = None, n = None):
         doctest:...: DeprecationWarning: expclass is deprecated. Please use the exp method of TautologicalClass instead
         See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
         Graph :      [1] [[1, 2]] []
-        Polynomial : 1*
-        <BLANKLINE>
-        Graph :      [1] [[1, 2]] []
-        Polynomial : 1*psi_1^1
-        <BLANKLINE>
-        Graph :      [1] [[1, 2]] []
-        Polynomial : 1/2*psi_1^2
+        Polynomial : 1*+1*psi_1^1 +1/2*psi_1^2
 
     TESTS::
 
