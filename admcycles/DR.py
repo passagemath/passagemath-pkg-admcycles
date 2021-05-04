@@ -111,14 +111,13 @@ A_list = [ZZ(factorial(6*n))/(factorial(3*n)*factorial(2*n))
           for n in range(100)]
 B_list = [ZZ(factorial(6*n+1))/((6*n-1)*factorial(3*n)*factorial(2*n))
           for n in range(100)]
-MODULI_SMALL = -1
-MODULI_SM = 0
-MODULI_RT = 1
-MODULI_CT = 2
-MODULI_ST = 3
+
+# Moduli types
+MODULI_SMALL = -1 # ??
+from .moduli import MODULI_SM, MODULI_RT, MODULI_CT, MODULI_TL, MODULI_ST
+
 ENABLE_DPRINT = True
 ENABLE_DSAVE = False
-
 
 def dprint(string, *args):
     if ENABLE_DPRINT:

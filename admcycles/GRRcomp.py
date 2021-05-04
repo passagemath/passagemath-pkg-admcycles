@@ -211,6 +211,8 @@ def generalized_hodge_chern_single(t,l,d,a,g=None,n=None):
   set globally::
 
       sage: reset_g_n(1, 2)
+      doctest:...: DeprecationWarning: reset_g_n is deprecated. Please use TautologicalRing instead.
+      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
       sage: generalized_hodge_chern_single(1, l, d, a)
       Graph :      [1] [[1, 2]] []
       Polynomial : 1/12*(kappa_1^1 )_0
@@ -233,8 +235,9 @@ def generalized_hodge_chern_single(t,l,d,a,g=None,n=None):
 
   a.sort(key=operator.itemgetter(1,2)) #Order a to our convention
   result =  generalized_hodge_chern_K(t,l,a,g,n) + generalized_hodge_chern_S(t,l,d,a,g,n) + todd_inv_exp(a,t,g,n) # -generalized_hodge_chern_exp(t,a,g,n)
-  return result.simplify(g,n,t)
-
+  result = result.degree_part(t)
+  result.simplify()
+  return result
 
 
 
@@ -253,7 +256,7 @@ def todd_inv_exp(a, t, g=None, n=None):
   """
   g, n = handle_g_n(g, n)
   a.sort(key=operator.itemgetter(1, 2))  # Order a to our convention
-  result = tautclass([])
+  result = tautclass([], g, n)
   for t1 in range(1, t, 2):
       coeff_t1 = divided_bernoulli(t1+1)/ZZ(t-t1).factorial()
       for tvect in IntegerVectors(t - t1, len(a)):
@@ -266,7 +269,7 @@ def todd_inv_exp(a, t, g=None, n=None):
 ## The case without the graphs
 def todd_inv_sigma(t,g,n):
   if t % 2 == 0:
-    return tautclass([])
+    return tautclass([], g, n)
 
   if n > 0:
     seprange = [[h,[1]+s] for h in range(g+1) for s in powerset(range(2,n+1))
@@ -275,11 +278,13 @@ def todd_inv_sigma(t,g,n):
     seprange = [[h,[]] for h in range(1, g//2+1)]
   #The list [h,S] of possible nonisomorphic irreducible codimension 1 graphs
   decsum = sum((-psicl(n+1,n+2))**i*psicl(n+2,n+2)**(t-1-i) for i in range(t)) ## The decoration
-  tautclass1 = tautclass([decstratum(stgraph([g-1],[list(range(1,n+3))],[(n+1,n+2)]),poly=decsum)]) ## The irreducible graph
-  tautclass2 = sum(tautclass([decstratum(stgraph([ahS[0],g-ahS[0]],[ahS[1]+[n+1],list(set(range(1,n+1))-set(ahS[1]))+[n+2]],[(n+1,n+2)]),poly=decsum)]) for ahS in seprange) ## The separating graphs
+  tautclass1 = tautclass([decstratum(stgraph([g-1],[list(range(1,n+3))],[(n+1,n+2)]),poly=decsum)], g, n) ## The irreducible graph
+  tautclass2 = sum(tautclass([decstratum(stgraph([ahS[0],g-ahS[0]],[ahS[1]+[n+1],list(set(range(1,n+1))-set(ahS[1]))+[n+2]],[(n+1,n+2)]),poly=decsum)], g, n) for ahS in seprange) ## The separating graphs
 
   result = divided_bernoulli(t+1)*(QQ((1,2)) * tautclass1 + tautclass2 )
-  return   (result+0*fundclass(g,n)).simplify(g,n,t)
+  result = result.degree_part(t)
+  result.simplify()
+  return result
 
 
 ##
@@ -306,7 +311,7 @@ def todd_inv_exp_graphs(a,t1,tvect,g,n):
           involution = [(n+2*i+1,n+2*i+2) for i in range(L+1)]
           graph=stgraph(vertices,labels,involution)
           psi=prod([sum([binomial(tvn[i]-1,j) * (-1)**(tvn[i]-1) * psicl(n+2*i+1,n+2*L+2)**j * psicl(n+2*i+2,n+2*L+2)**(tvn[i]-1-j) for j in range(tvn[i])]) for i in range(L)] + [sum([ (-psicl(n+2*L+1,n+2*L+2))**j * psicl(n+2*L+2,n+2*L+2)**(t1-1-j) for j in range(t1)])])##psi class of graph coinciding graphs. Note last one in a is only on one side and to the power of a[-1].
-          result+=tautclass([decstratum(graph,poly=psi)])
+          result+=tautclass([decstratum(graph,poly=psi)], g, n)
 
         # the case where they are equal
         if (h==atn[-1][0] and not S):
@@ -315,7 +320,7 @@ def todd_inv_exp_graphs(a,t1,tvect,g,n):
           involution = [(n+2*i+1,n+2*i+2) for i in range(L)]
           graph=stgraph(vertices,labels,involution)
           psi=prod([sum([binomial(tvn[i]-1,j) * (-1)**(tvn[i]-1) * psicl(n+2*i+1,n+2*L)**j * psicl(n+2*i+2,n+2*L)**(tvn[i]-1-j) for j in range(tvn[i])]) for i in range(L-1)] + [(-psicl(n+2*L-1,n+2*L))**(tvn[-1]) ] + [sum([(-psicl(n+2*L-1,n+2*L))**j * psicl(n+2*L,n+2*L)**(t1-1-j) for j in range(t1)])]  )
-          result+=tautclass([decstratum(graph,poly=psi)])
+          result+=tautclass([decstratum(graph,poly=psi)], g, n)
 
     #The case of the irreducible graph in Sigma:
     if g - atn[-1][0] > 0:
@@ -324,7 +329,7 @@ def todd_inv_exp_graphs(a,t1,tvect,g,n):
       involution = [(n+2*i+1,n+2*i+2) for i in range(L+1)]
       graph=stgraph(vertices,labels,involution)
       psi=prod([sum([binomial(tvn[i]-1,j) * (-1)**(tvn[i]-1) * psicl(n+2*i+1,n+2*L+2)**j * psicl(n+2*i+2,n+2*L+2)**(tvn[i]-1-j) for j in range(tvn[i])]) for i in range(L)] + [sum([ (-psicl(n+2*L+1,n+2*L+2))**j * psicl(n+2*L+2,n+2*L+2)**(t1-1-j) for j in range(t1)])])
-      result+=QQ((1,2))*tautclass([decstratum(graph,poly=psi)])
+      result+=QQ((1,2))*tautclass([decstratum(graph,poly=psi)], g, n)
   return result
 ##
 ##
@@ -334,7 +339,7 @@ def todd_inv_exp_graphs(a,t1,tvect,g,n):
 def generalized_hodge_chern_exp(t,a,g=None,n=None): #The exponential e^C
   g, n = handle_g_n(g, n)
   #a.sort(key=operator.itemgetter(1,2)) ## Order a to our convention
-  result=tautclass([])
+  result=tautclass([], g, n)
   # loop on Partition of t+1 over elements of ChS, assume a is ordered
   for tvect in IntegerVectors(t+1,len(a)):
     tvn = [tvi for tvi in tvect if tvi != 0]
@@ -350,12 +355,12 @@ def generalized_hodge_chern_exp(t,a,g=None,n=None): #The exponential e^C
                 sum([binomial(tvn[i]-1,j) *  psicl(n+2*i+1,n+2*L)**j * psicl(n+2*i+2,n+2*L)**(tvn[i]-1-j) for j in range(tvn[i])]) for i in range(L-1)] +
                [atn[-1][2]**tvn[-1] * (-1)**(tvn[-1]-1)*
                 sum([binomial(tvn[-1]-1,j) *  psicl(n+2*L-1,n+2*L)**j * psicl(n+2*L,n+2*L)**(tvn[-1]-1-j-1) for j in range(tvn[-1]-1)])  ]  )
-      result+=multinomial(tvn)*tautclass([decstratum(graph,poly=psi)])
+      result+=multinomial(tvn)*tautclass([decstratum(graph,poly=psi)], g, n)
   return ZZ.one()/ZZ(t+1).factorial()*result
 
 
 def generalized_hodge_chern_K(t,l,a,g,n):#The thing with K
-  result=tautclass([])
+  result=tautclass([], g, n)
   for alpha in range(t+2):
     beta = t+1-alpha
     result += (divided_bernoulli_polynomial(l,beta)/ZZ(alpha).factorial()) * generalized_hodge_chern_Kin(alpha,beta,a,g,n)
@@ -363,7 +368,7 @@ def generalized_hodge_chern_K(t,l,a,g,n):#The thing with K
 
 
 def generalized_hodge_chern_S(t,l,d,a,g,n):#The thing with sigma
-  result=tautclass([])
+  result=tautclass([], g, n)
   for alpha in range(t+1):
     beta = t+1-alpha
     for p in range(1,n+1):
@@ -377,7 +382,7 @@ def generalized_hodge_chern_Kin(alpha,beta,a,g,n):
     return ZZ(alpha).factorial() * generalized_hodge_chern_exp(alpha-1,a,g,n)
   if alpha == 0:
     return kappaclass(beta-1,g,n)
-  result=tautclass([])
+  result=tautclass([], g, n)
   # Partition of t+1 over elements of ChS, assume a is ordered
   for tvect in IntegerVectors(alpha, len(a)):
     tvn = [tvi for tvi in tvect if tvi != 0]
@@ -392,7 +397,7 @@ def generalized_hodge_chern_Kin(alpha,beta,a,g,n):
       graph=stgraph(vertices,labels,involution)
       psi=prod([atn[i][2]**tvn[i] * (-1)**(tvn[i]-1) * sum([binomial(tvn[i]-1,j) *  psicl(n+2*i+1,n+2*L)**j * psicl(n+2*i+2,n+2*L)**(tvn[i]-1-j) for j in range(tvn[i])]) for i in range(L)])
       kappa=kappacl(L,beta-1,L+1,g - atn[-1][0] , len(Scomp)+1)
-      result+=multinomial(tvn)*tautclass([decstratum(graph,poly=kappa*psi)])
+      result+=multinomial(tvn)*tautclass([decstratum(graph,poly=kappa*psi)], g, n)
   return result
 
 
@@ -401,7 +406,7 @@ def generalized_hodge_chern_Sin(alpha,beta,p,a,g,n):
     return ZZ(alpha).factorial() * generalized_hodge_chern_exp(alpha-1,a,g,n)
   if alpha == 0:
     return  (-psiclass(p,g,n))**(beta-1)
-  result=tautclass([])
+  result=tautclass([], g, n)
   # Partition of t+1 over elements of ChS, assume a is ordered
   for tvect in IntegerVectors(alpha, len(a)):
     tvn = [tvi for tvi in tvect if tvi != 0]
@@ -415,7 +420,7 @@ def generalized_hodge_chern_Sin(alpha,beta,p,a,g,n):
       involution = [(n+2*i+1,n+2*i+2) for i in range(L)]
       graph=stgraph(vertices,labels,involution)
       psi=prod([atn[i][2]**tvn[i] * (-1)**(tvn[i]-1) * sum([binomial(tvn[i]-1,j) *  psicl(n+2*i+1,n+2*L)**j * psicl(n+2*i+2,n+2*L)**(tvn[i]-1-j) for j in range(tvn[i])]) for i in range(L)] + [ (-1)**(beta-1)*psicl(p,n+2*L)**(beta-1)])
-      result+=multinomial(tvn)*tautclass([decstratum(graph,poly=psi)])
+      result+=multinomial(tvn)*tautclass([decstratum(graph,poly=psi)], g, n)
   return result
 
 
@@ -501,7 +506,7 @@ def generalized_lambda(deg,l,d,a,g=None,n=None):
       <BLANKLINE>
       Graph :      [1] [[3, 4, 1]] [(3, 4)]
       Polynomial : 1/24*
-      sage: t.toTautbasis()
+      sage: t.basis_vector()
       (1/2, -1/2, -1/2)
 
   We can verify that this computes the lambda class when l=1, d=[0,...,0] and
@@ -510,19 +515,23 @@ def generalized_lambda(deg,l,d,a,g=None,n=None):
       sage: from admcycles import *
       sage: from admcycles.GRRcomp import *
       sage: reset_g_n(3, 1)
+      doctest:...: DeprecationWarning: reset_g_n is deprecated. Please use TautologicalRing instead.
+      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
       sage: l = 1; d = [0]; a = []
       sage: s = lambdaclass(2)
+      doctest:...:     DeprecationWarning: Use of lambdaclass without specifying g,n is deprecated.
+      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
       sage: t = generalized_lambda(2, l, d, a)
       sage: (s-t).simplify()
-      <BLANKLINE>
+      0
   """
   g, n = handle_g_n(g, n)
 
   def chclass(m):
     return generalized_hodge_chern_single(m,l,d,a,g,n)
 
-  chpoly = chern_char_to_poly(chclass,deg,g,n)
-  chpoly.simplify(g,n,deg)
+  chpoly = chern_char_to_poly(chclass,deg,g,n).degree_part(deg)
+  chpoly.simplify()
   return chpoly
 
 def DR_phi(g,d):
@@ -584,9 +593,11 @@ def DR_phi(g,d):
       sage: from admcycles import *
       sage: from admcycles.GRRcomp import *
       sage: g = 2; d = [2,-2]
-      sage: (DR_cycle(g,d) - DR_phi(g,d)).toTautbasis()
+      sage: (DR_cycle(g,d) - DR_phi(g,d)).basis_vector()
       (12, -4, 14, 7, -40, -10, -14, -12, 28, -4, 6, -1, 4, 0)
       sage: (DR_cycle(g,d) - DR_phi(g,d)).toTautbasis(moduli='ct')
+      doctest:...: DeprecationWarning: toTautbasis is deprecated. Please use basis_vector instead.
+      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
       (0, 0, 0, 0, 0)
   """
   n=len(d)
@@ -604,7 +615,7 @@ def DR_phi1(g,d):
     sage: from admcycles.GRRcomp import DR_phi, DR_phi1
     sage: D1 = DR_phi(2, [1, -1])
     sage: D2 = DR_phi1(2, [1, -1])
-    sage: (D1 - D2).toTautvect().is_zero()
+    sage: (D1 - D2).vector().is_zero()
     True
   """
   n=len(d)
@@ -614,8 +625,8 @@ def DR_phi1(g,d):
     temp.simplify()
     return temp
 
-  chpoly = chern_char_to_poly(chclass,g,g,n)
-  chpoly.simplify(g,n,g)
+  chpoly = chern_char_to_poly(chclass,g,g,n).degree_part(g)
+  chpoly.simplify()
   return chpoly
 
 
@@ -629,5 +640,5 @@ def generalized_brill_noether_class(r,deg,l,d,a,g=None,n=None):
   g, n = handle_g_n(g, n)
   p = r+1
   q = g-deg+r
-  char = tautclass([]) + generalized_hodge_chern(l,d,a,q+p-1,g,n)
+  char = tautclass([], g, n) + generalized_hodge_chern(l,d,a,q+p-1,g,n)
   return hodge_chern_class_matrix(char,p,q,g,n).det()

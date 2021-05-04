@@ -1,3 +1,4 @@
+# encoding: utf-8
 r"""
 Double ramification cycle
 """
@@ -7,9 +8,10 @@ import itertools
 
 from six.moves import range
 
-from admcycles.admcycles import Tautv_to_tautclass, Tautvb_to_tautclass, Tautvecttobasis, tautgens, psiclass, tautclass
+from admcycles.admcycles import Tautvecttobasis, tautgens, tautclass
 from admcycles.stable_graph import StableGraph
 import admcycles.DR as DR
+from .tautological_ring import TautologicalRing
 
 from sage.combinat.subset import Subsets
 from sage.arith.all import factorial
@@ -52,6 +54,7 @@ def DR_cycle_old(g, Avector, d=None, k=None, tautout=True, basis=False):
     if d is None:
         d = g
     n = len(Avector)
+    R = TautologicalRing(g, n)
     if k is None:
         k = floor(sum(Avector)/(2*g-2+n))
     if sum(Avector) != k*(2*g-2+n):
@@ -63,11 +66,11 @@ def DR_cycle_old(g, Avector, d=None, k=None, tautout=True, basis=False):
     if basis:
         v2 = Tautvecttobasis(v1, g, n, d)
         if tautout:
-            return Tautvb_to_tautclass(v2, g, n, d)
+            return R.from_basis_vector(v2, d)
         return v2
     else:
         if tautout:
-            return Tautv_to_tautclass(v1, g, n, d)
+            return R.from_vector(v1, d)
         return v1
 
 
@@ -135,7 +138,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
       Polynomial : (-1/24)*
       sage: D = DR_cycle(1, (1, 3, -4), d=2)
       sage: D2 = DR_cycle_old(1, (1, 3, -4), d=2)  # long time
-      sage: D.toTautvect() == D2.toTautvect()     # long time
+      sage: D.vector() == D2.vector()              # long time
       True
       sage: D.is_zero() # Clader-Janda: P_g^{d,k}(Avector)=0 for d>g
       True
@@ -149,8 +152,8 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
     simplified formula.
     
       sage: g=2; A=(2,4,-1); d=2; k=1
-      sage: v1 = DR_cycle(g,A,d,k,chiodo_coeff=True).toTautvect()
-      sage: v2 = DR_cycle(g,A,d,k,chiodo_coeff=False).toTautvect()
+      sage: v1 = DR_cycle(g,A,d,k,chiodo_coeff=True).vector()
+      sage: v2 = DR_cycle(g,A,d,k,chiodo_coeff=False).vector()
       sage: v1 == v2
       True    
       sage: g=1; A=(1,5); d=1; k=3
@@ -217,15 +220,15 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
       sage: from admcycles import DR_cycle, DR_cycle_old
       sage: D = DR_cycle(2, (3, 4, -2), k=1)       # long time
       sage: D2 = DR_cycle_old(2, (3, 4, -2), k=1)  # long time
-      sage: D.toTautvect() == D2.toTautvect()      # long time
+      sage: D.vector() == D2.vector()              # long time
       True
       sage: D = DR_cycle(2, (1, 4, 5), k=2)        # long time
       sage: D2 = DR_cycle_old(2, (1, 4, 5), k=2)   # long time
-      sage: D.toTautvect() == D2.toTautvect()      # long time
+      sage: D.vector() == D2.vector()              # long time
       True
       sage: D = DR_cycle(3, (2,4), k=1)            # long time
       sage: D2 = DR_cycle_old(3, (2,4), k=1)       # long time
-      sage: D.toTautvect() == D2.toTautvect()      # long time
+      sage: D.vector() == D2.vector()              # long time
       True
 
       sage: D = DR_cycle(2, (3,),tautout=False); D
@@ -238,9 +241,9 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
       (-5, 2, -8, 18, 3/2)
       
       sage: g=3; A=(5,8,1); d=1; k=2
-      sage: v1 = DR_cycle(g,A,d,k,chiodo_coeff=True).toTautvect()
-      sage: v2 = DR_cycle(g,A,d,k,chiodo_coeff=False).toTautvect()
-      sage: v1 == v2
+      sage: D1 = DR_cycle(g,A,d,k,chiodo_coeff=True)
+      sage: D2 = DR_cycle(g,A,d,k,chiodo_coeff=False)
+      sage: D1.vector() == D2.vector()
       True   
 
       sage: g=2; A=(6,); d=2; k=2
@@ -260,7 +263,8 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
         subsdict = {gens[i]: Avector[i] for i in range(n)}
 
         if tautout:
-            pol.coeff_subs(subsdict)
+            # TODO: with merge requests 109! the substitution do not modify in place anymore
+            pol = pol.subs(subsdict)
             pol.simplify()
             return pol
         return pol.apply_map(lambda x: x.subs(subsdict))
@@ -282,7 +286,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
                 raise ValueError('If a value of r_coeff is specified, the parameter k must be specified.')
         if sum(Avector) % r_coeff != k*(2*g-2+n) % r_coeff:
             raise ValueError('The entries of Avector must sum to k*(2g-2+n) mod r_coeff.')                                    
-    
+    R = TautologicalRing(g, n)
     gens = tautgens(g, n, d, decst=True)
     v = vector([DR_coeff_new(decs, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff) for decs in gens]) 
     if not chiodo_coeff:
@@ -292,11 +296,11 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
     if basis:
         v1 = Tautvecttobasis(v, g, n, d)
         if tautout:
-            return Tautvb_to_tautclass(v1, g, n, d)
+            return R.from_basis_vector(v1, d)
         return v1
     else:
         if tautout:
-            return Tautv_to_tautclass(v, g, n, d)
+            return R.from_vector(v, d)
         return v
 
 
@@ -590,9 +594,12 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
 
     EXAMPLES::
 
-      sage: from admcycles import DRpoly, DR_cycle, psiclass
+      sage: from admcycles import DRpoly, DR_cycle, TautologicalRing
+      sage: R = TautologicalRing(1, 2)
       sage: D, (a1, a2) = DRpoly(1, 1, 2, gensout=True)
-      sage: D.coeff_subs({a2:-a1}).simplify()
+      sage: D = D.subs({a2:-a1})
+      sage: D = D.simplify()
+      sage: D
       Graph :      [1] [[1, 2]] []
       Polynomial : 1/2*a1^2*psi_1^1
       <BLANKLINE>
@@ -601,9 +608,9 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
       <BLANKLINE>
       Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
       Polynomial : (-1/24)*
-      sage: (D*psiclass(1,1,2)).evaluate() # intersection number with psi_1
+      sage: (D*R.psi(1)).evaluate() # intersection number with psi_1
       1/24*a1^2 - 1/24
-      sage: (D.coeff_subs({a1:4})-DR_cycle(1,(4,-4))).is_zero() # polynomial agrees with DR_cycle at (4,-4)
+      sage: (D.subs({a1:4})-DR_cycle(1,(4,-4))).is_zero() # polynomial agrees with DR_cycle at (4,-4)
       True
       sage: DRpoly(1,2,2).is_zero() # Clader-Janda: DR vanishes in degree d>g
       True
@@ -611,12 +618,13 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
     TESTS::
 
       sage: R.<a1,a2,a3,b1,b2,b3> = PolynomialRing(QQ, 6)
-      sage: D = DRpoly(1, 1, 3, ring=R, gens=[a1, a2, a3])
-      sage: Da = deepcopy(D)
-      sage: Db = deepcopy(D).coeff_subs({a1:b1, a2:b2, a3:b3})
-      sage: Dab = deepcopy(D).coeff_subs({a1:a1+b1, a2:a2+b2, a3:a3+b3})
+      sage: Da = DRpoly(1, 1, 3, ring=R, gens=[a1, a2, a3])
+      sage: Db = Da.subs({a1:b1, a2:b2, a3:b3})
+      sage: Dab = Da.subs({a1:a1+b1, a2:a2+b2, a3:a3+b3})
       sage: diff = Da*Db - Da*Dab    # this should vanish in compact type by [Holmes-Pixton-Schmitt]
       sage: diff.toTautbasis(moduli='ct')
+      doctest:...: DeprecationWarning: toTautbasis is deprecated. Please use basis_vector instead.
+      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
       (0)
     """
     def f(*Avector):
@@ -630,6 +638,7 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
     if gens is None:
         gens = ring.gens()[0:n]
 
+    R = TautologicalRing(g, n)
     gridwidth = 2*g - 2 + n
     interp = multivariate_interpolate(f, 2*d + dplus, n, gridwidth, R=ring, generator=gens)
 
@@ -637,9 +646,9 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
         ans = interp
     else:
         if not basis:
-            ans = Tautv_to_tautclass(interp, g, n, d)
+            ans = R.from_vector(interp, d)
         else:
-            ans = Tautvb_to_tautclass(interp, g, n, d)
+            ans = R.from_basis_vector(interp, d)
     if gensout:
         return (ans, gens)
     return ans
@@ -687,28 +696,29 @@ def Hain_divisor(g, A):
       sage: z0, z1, z2 = R.gens()
       sage: u = Hain_divisor(2, (z0, z1, z2))
       sage: g = DRpoly(2, 1, 3, ring=R, gens=[z0, z1, z2]) #u,g should agree inside compact type
-      sage: (u.toTautvect() - g.toTautvect()).subs({z0: -z1-z2})
+      sage: (u.vector() - g.vector()).subs({z0: -z1-z2})
       (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1/24)
     """
     n = len(A)
+    R = TautologicalRing(g, n)
 
-    def delt(l, g, n, I):
+    def delt(l, I):
         # takes genus l and subset I of markings 1,...,n and returns generalized boundary divisor Delta_{l,I}
         I = set(I)
         if l == 0 and len(I) == 1:
-            return -psiclass(list(I)[0], g, n)
+            return -R.psi(list(I)[0])
         if l == g and len(I) == n-1:
             i_set = set(range(1, n+1)) - I
-            return -psiclass(list(i_set)[0], g, n)
+            return -R.psi(list(i_set)[0])
         if (l == 0 and len(I) == 0) or (l == g and len(I) == n):
-            return tautclass([])
+            return R.zero()
 
         Icomp = set(range(1, n+1)) - I
         gra = StableGraph([l, g-l], [list(I) + [n+1], list(Icomp) + [n+2]],
                           [(n+1, n+2)])
-        return QQ((1, gra.automorphism_number())) * gra.to_tautclass()
+        return QQ((1, gra.automorphism_number())) * R(gra)
 
-    result = sum([sum([(sum([A[i - 1] for i in I])**2) * delt(l, g, n, I)
+    result = sum([sum([(sum([A[i - 1] for i in I])**2) * delt(l, I)
                        for I in Subsets(list(range(1, n + 1)))])
                   for l in range(g + 1)])
     # note index i-1 since I subset {1,...,n} but array indices subset {0,...,n-1}
@@ -726,8 +736,9 @@ def ThetaClass(g, n):
         We can verify many of the general properties of Theta_{g,n} in examples, starting
         with the initial condition Theta_{1,1} = 3 * psi_{1,1}.
         
-            sage: from admcycles import ThetaClass, psiclass
-            sage: (ThetaClass(1,1) - 3*psiclass(1,1,1)).is_zero()
+            sage: from admcycles import ThetaClass, TautologicalRing
+            sage: R = TautologicalRing(1, 1)
+            sage: (ThetaClass(1,1) - 3*R.psi(1)).is_zero()
             True
         
         Likewise, we can check that the Theta-class pulls back correctly under boundary
@@ -751,14 +762,15 @@ def ThetaClass(g, n):
             sage: pb2 = gamma2.boundary_pullback(B)
             sage: pb2.totensorTautbasis(3)
             (6)
-            sage: ThetaClass(1,3).toTautbasis()
+            sage: ThetaClass(1,3).basis_vector()
             (6)
         
-        Finally, we check the property Theta_{g,n+1} = pi*(Theta_{g,n}) * psiclass_{n+1} .
+        Finally, we check the property Theta_{g,n+1} = pi*(Theta_{g,n}) * psiclass_{n+1}::
         
-        sage: C = ThetaClass(2,0)
-        sage: (C.forgetful_pullback([1]) * psiclass(1,2,1) - B).is_zero()
-        True
+            sage: C = ThetaClass(2,0)
+            sage: R = TautologicalRing(2, 1)
+            sage: (C.forgetful_pullback([1]) * R.psi(1) - B).is_zero()
+            True
     """
     r=ZZ(2)
     s=-ZZ(1)

@@ -5,11 +5,11 @@ This is following [Farkas-Pandharipande; Schmitt]
 """
 from __future__ import absolute_import, print_function
 from six.moves import range
-from admcycles.admcycles import (Tautv_to_tautclass, fundclass, tautclass)
-from admcycles.stable_graph import StableGraph
+from .stable_graph import StableGraph
 from admcycles.double_ramification_cycle import DR_cycle
 import admcycles.diffstrata.sig
 import admcycles.diffstrata.generalisedstratum
+from .tautological_ring import TautologicalRing
 
 import itertools
 from copy import deepcopy
@@ -350,6 +350,7 @@ def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pul
         sage: c = Strataclass(1,1,(8,-2,-2,-2,-2), res_cond=((0,1,1,0,0),))  
     """
     n = len(mu)
+    R = TautologicalRing(g, n)
     k = ZZ(k)
     if sum(mu) != k*(2*g-2):
         raise ValueError('mu must be a partition of k*(2g-2).')
@@ -387,7 +388,7 @@ def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pul
         if any(mu[i-1]>=0 for i in res_cond): # try imposing residue cond. at non-pole
             raise ValueError('Residue conditions can only be imposed at poles')
         if any(mu[i-1]==-1 for i in res_cond): # try imposing residue cond. at simple pole
-            return tautclass([])
+            return R.zero()
         
         num_add_marks = len([1 for i in res_cond if mu[i-1]%2]) # additional markings 
         maxleg = n + num_add_marks+2
@@ -424,7 +425,7 @@ def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pul
         return pullb.factor_reconstruct(0,[Strataclass(genera[j+1],1,outermus[j]) for j in range(len(res_cond))])
     
     if (g == 0) or all(m == 0 for m in mu):
-        return fundclass(g, n)
+        return R.fundamental_class()
 
     # Hbar has codimension g
     meromorphic = any(not k.divides(m) or m < 0 for m in mu)
@@ -442,10 +443,10 @@ def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pul
     try:
         v = StrataDB.cached(g, k, sortmu, virt)
         if meromorphic or virt:  # return codim g class
-            ans_preord = Tautv_to_tautclass(v, g, n, g)
+            ans_preord = R.from_vector(v, g)
         else:
-            ans_preord = Tautv_to_tautclass(v, g, n, g-1)
-        ans_preord.rename_legs(ordering_dict, rename=True)
+            ans_preord = R.from_vector(v, g-1)
+        ans_preord.rename_legs(ordering_dict)
         return ans_preord
     except KeyError:
         pass
@@ -463,10 +464,10 @@ def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pul
         result = DR_cycle(g, tuple((m+k for m in sortmu)))
         result -= Strataboundarysum(g, k, sortmu, bdry_list)
 
-        v = result.toTautvect(g, n, g)
+        v = result.vector(g)
         StrataDB.set_cache(v, *(g, k, sortmu, virt))
-        result = Tautv_to_tautclass(v, g, n, g) # gives simplified version of result
-        result.rename_legs(ordering_dict, rename=True)
+        result = R.from_vector(v, g) # gives simplified version of result
+        result.rename_legs(ordering_dict)
         return result
     else:
         # return codimension g-1 class
@@ -493,10 +494,10 @@ def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pul
         result = preresult.forgetful_pushforward([n+1])
         result *= (1/sortmuprime[n-1])
 
-        v = result.toTautvect(g, n, g-1)
+        v = result.vector(g-1)
         StrataDB.set_cache(v, *(g, k, sortmu, virt))
-        result = Tautv_to_tautclass(v, g, n, g-1) # gives simplified version of result
-        result.rename_legs(ordering_dict, rename=True)
+        result = R.from_vector(v, g-1) # gives simplified version of result
+        result.rename_legs(ordering_dict)
         return result
 
 
