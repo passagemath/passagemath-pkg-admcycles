@@ -3363,7 +3363,7 @@ class prodtautclass(object):
 # converts a decstratum or tautclass to a vector in Pixton's basis
 # tries to reconstruct g,n,r from first nonzero term on the first decstratum
 # if they are explicitly given, only extract the part of D that lies in right degree, ignore others
-def converttoTautvect(D,g=None,n=None,r=None):
+def converttoTautvect(D,g=None,n=None,r=None,moduli='st'):
   #global copyD
   #copyD=(D,g,n,r)
   if isinstance(D,decstratum):
@@ -3377,13 +3377,13 @@ def converttoTautvect(D,g=None,n=None,r=None):
         print('Unable to identify r for empty decstratum')
         return 0
       else:
-        return vector(QQ,DR.num_strata(g,r,tuple(range(1, n+1))))
+        return vector(QQ,DR.num_strata(g,r,tuple(range(1, n+1)),moduli_type=get_moduli(moduli)))
     if r is None:
       polydeg=D.poly.deg()
       if polydeg is not None:
         r = D.gamma.num_edges() + polydeg
     # just assume now that g,n,r are given
-    length=DR.num_strata(g,r,tuple(range(1, n+1)))
+    length=DR.num_strata(g,r,tuple(range(1, n+1)),moduli_type=get_moduli(moduli))
     markings=tuple(range(1, n+1))
     result = vector(QQ,length)
     graphdegree = D.gamma.num_edges()
@@ -3393,7 +3393,7 @@ def converttoTautvect(D,g=None,n=None,r=None):
           pare=coeff.parent()
         except:
           pare=QQ
-        result+=vector(pare,length,{DR.num_of_stratum(Pixtongraph(D.gamma,kappa,psi),g,r,markings):coeff})
+        result+=vector(pare,length,{DR.num_of_stratum(Pixtongraph(D.gamma,kappa,psi),g,r,markings,moduli_type=get_moduli(moduli)):coeff})
     return result
 
 # returns a Pixton-style graph given a stgraph G and data kappa and psi as in kppoly
@@ -3469,14 +3469,14 @@ def genstobasis(g, n, r):
     return genstobasis(g, n, r)
 
 
-def Tautv_to_tautclass(v,g,n,r):
+def Tautv_to_tautclass(v,g,n,r,moduli='st'):
   r"""
   Deprecated. Use :func:`admcycles.tautological_ring.TautologicalRing.from_vector` instead.
   """
   from .superseded import deprecation
   deprecation(109, 'Tautv_to_tautclass is deprecated. Please use the from_vector method from TautologicalRing instead.')
   from .tautological_ring import TautologicalRing
-  return TautologicalRing(g, n).from_vector(v, r)
+  return TautologicalRing(g, n, moduli).from_vector(v, r)
 
 def Tautvb_to_tautclass(v,g,n,r):
   r"""
@@ -4673,7 +4673,7 @@ def fundclass(g,n):
 
 # returns a list of generators of R^r(\bar M_{g,n}) as tautclasses in the order of Pixton's program
 # if decst=True, returns generators as decstrata, else as TautologicalClass
-def tautgens(g,n,r,decst=False):
+def tautgens(g,n,r,decst=False,moduli='st'):
   r"""
   Returns a lists of all tautological classes of degree r on \bar M_{g,n}.
 
@@ -4687,6 +4687,8 @@ def tautgens(g,n,r,decst=False):
     The degree r of of the classes.
   decst : boolean
     If set to True returns generators as decorated strata, else as tautological classes.
+  moduli : string
+    The moduli type (one of 'st', 'tl', 'ct', 'rt', 'sm').  
 
   EXAMPLES::
 
@@ -4706,11 +4708,11 @@ def tautgens(g,n,r,decst=False):
     Polynomial : 2*psi_2^1
   """
   if decst:
-    L = DR.all_strata(g,r,tuple(range(1, n+1)))
+    L = DR.all_strata(g,r,tuple(range(1, n+1)), moduli_type=get_moduli(moduli))
     return [Graphtodecstratum(l) for l in L]
   else:
     from .tautological_ring import TautologicalRing
-    return TautologicalRing(g, n).generators(r)
+    return TautologicalRing(g, n, moduli=get_moduli(moduli)).generators(r)
 
 # prints a list of generators of R^r(\bar M_{g,n}) as tautclasses in the order of Pixton's program
 def list_tautgens(g,n,r):

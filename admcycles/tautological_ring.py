@@ -893,6 +893,14 @@ class TautologicalClass(Element):
             Traceback (most recent call last):
             ...
             ValueError: specify degree to obtain vector of empty class
+        
+        TESTS:
+        
+        Non-standard moduli::
+        
+            sage: R = TautologicalRing(2,2,moduli='ct')
+            sage: all(u.vector() == vector(QQ,23,{i:1}) for i,u in enumerate(R.generators(2)))
+            True        
         """
         self = self.standard_markings()
         P = self.parent()
@@ -909,7 +917,7 @@ class TautologicalClass(Element):
                 raise ValueError('for non-homogeneous term, set r to the desired degree')
             r = r[0]
         from .admcycles import converttoTautvect
-        return sum(converttoTautvect(term, P._g, P._n, r) for term in self._terms.values())
+        return sum(converttoTautvect(term, P._g, P._n, r, P._moduli) for term in self._terms.values())
 
     def basis_vector(self, r=None, moduli=None):
         r"""
@@ -1847,10 +1855,24 @@ class TautologicalRing(UniqueRepresentation, Parent):
             <BLANKLINE>
             Graph :      [0, 1] [[1, 4, 7], [5]] [(1, 5)]
             Polynomial : 1*
+        
+        This also works with non-standard moduli::
+        
+            sage: R = TautologicalRing(2,0,moduli='ct')
+            sage: R.generators(1)
+            [Graph :      [2] [[]] []
+             Polynomial : 1*(kappa_1^1 )_0 , Graph :      [1, 1] [[2], [3]] [(2, 3)]
+             Polynomial : 1*]
+            sage: R.from_vector((1,2),1)
+            Graph :      [2] [[]] []
+            Polynomial : 1*(kappa_1^1 )_0
+            <BLANKLINE>
+            Graph :      [1, 1] [[2], [3]] [(2, 3)]
+            Polynomial : 2*
         """
         from .admcycles import Graphtodecstratum
         from . import DR
-        strata = DR.all_strata(self._g, r, tuple(range(1, self._n+1)))
+        strata = DR.all_strata(self._g, r, tuple(range(1, self._n+1)), moduli_type=self._moduli)
         stratmod = []
         if len(v) != len(strata):
             raise ValueError('input v has wrong length')
@@ -1959,6 +1981,23 @@ class TautologicalRing(UniqueRepresentation, Parent):
         r : integer (optional)
             the degree. If provided, only returns the generators of a given degree.
 
+        EXAMPLES::
+        
+            sage: R = TautologicalRing(2,0)
+            sage: R.generators(1)
+            [Graph :      [2] [[]] []
+             Polynomial : 1*(kappa_1^1 )_0 , Graph :      [1, 1] [[2], [3]] [(2, 3)]
+             Polynomial : 1*, Graph :      [1] [[2, 3]] [(2, 3)]
+             Polynomial : 1*]
+            sage: R = TautologicalRing(2,0,moduli='ct')
+            sage: R.generators(1)
+            [Graph :      [2] [[]] []
+             Polynomial : 1*(kappa_1^1 )_0 , Graph :      [1, 1] [[2], [3]] [(2, 3)]
+             Polynomial : 1*]
+            sage: R = TautologicalRing(2,0,moduli='sm')
+            sage: R.generators(1)
+            []
+        
         TESTS::
 
             sage: from admcycles import TautologicalRing
@@ -1999,11 +2038,11 @@ class TautologicalRing(UniqueRepresentation, Parent):
         r = ZZ(r)
         if r < 0 or r > self.socle_degree():
             return []
-        if self._moduli != MODULI_ST:
-            raise NotImplementedError('generators not implemented for moduli different from stable curves')
+        #if self._moduli != MODULI_ST:
+        #    raise NotImplementedError('generators not implemented for moduli different from stable curves')
 
         res = []
-        for stratum in all_strata(self._g, r, tuple(range(1, self._n+1))):
+        for stratum in all_strata(self._g, r, tuple(range(1, self._n+1)), moduli_type=self._moduli):
             res.append(self.element_class(self, [Graphtodecstratum(stratum)]))
         return res
 
