@@ -54,7 +54,7 @@ class StableGraph(SageObject):
          sage: StableGraph([1,0], [[1,2], [3,2]], [(1,3)])
          [1, 0] [[1, 2], [3, 2]] [(1, 3)]
 
-    It is also possible to create graphs which are not neccesarily stable::
+    It is also possible to create graphs which are not necessarily stable::
 
         sage: StableGraph([1,0], [[1], [2,3]], [(1,2)])
         [1, 0] [[1], [2, 3]] [(1, 2)]
@@ -359,7 +359,7 @@ class StableGraph(SageObject):
             return self._canonical_label_cache
         G, _, _, partition = self._graph()
 
-        # NOTE: we explicitely set algorithm='sage' since bliss got confused
+        # NOTE: we explicitly set algorithm='sage' since bliss got confused
         # with edge labeled graphs. See
         # https://trac.sagemath.org/ticket/28531
         H, phi = G.canonical_label(partition=partition,
@@ -1474,7 +1474,7 @@ class StableGraph(SageObject):
         ``(new_stable_graph, markings_relabelling, all_legs_relabelling)``
         where
 
-        - ``markings_relabelling`` is the dictionnary whose keys are the marking of
+        - ``markings_relabelling`` is the dictionary whose keys are the marking of
           the current graph and the values are the new markings
 
         - ``all_legs_relabelling`` is a dictionary of all the marking relabelling
@@ -2465,7 +2465,7 @@ class StableGraph(SageObject):
         return UnicodeArt(matchings + list(boxes))
 
 
-# Thes function is about to be deprecated. Instead use
+# This function is about to be deprecated. Instead use
 #   - StableGraph.is_isomorphic
 #   - StableGraph.automorphism_number
 

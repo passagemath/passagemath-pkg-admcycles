@@ -893,7 +893,7 @@ class Gstgraph(object):
 
 
 
-  # returns a list of all possible codimension 1 degenerations of the Gstgraph self occuring at the vertex v (and the elements of the orbit of v under G
+  # returns a list of all possible codimension 1 degenerations of the Gstgraph self occurring at the vertex v (and the elements of the orbit of v under G
   # for this, v is extracted and seen as a Gstgraph with its own stabilizer group as symmetries and then split up according to the classification of boundary divisors in Hurwitz stacks. Then all possible degenerations of v are glued back in equivariantly to the original graph
   # NOTE: we do not guarantee that (by global symmetries of the graph) all these degenerations are nonisomorphic
   # TODO: Guarantee that for codim 0 to codim 1 all boundary components are only listed exactly once?
@@ -1198,7 +1198,7 @@ class HurwitzData:
     self.G=G
     self.l=l
   def __eq__(self,other):
-    if not isinstance(other,HurwitzData):
+    if not isinstance(other, HurwitzData):
       return False
     return (self.G==other.G) and (self.l==other.l)
   def __hash__(self):
@@ -1623,14 +1623,14 @@ class KappaPsiPolynomial(object):
       return self.copy()
 
   def __mul__(self,other):
-    if isinstance(other,kppoly):
+    if isinstance(other, kppoly):
       return kppoly([([kappaadd(kappa1[i],kappa2[i]) for i in range(len(kappa1))],{l:psi1.get(l,0)+psi2.get(l,0) for l in set(list(psi1)+list(psi2))}) for (kappa1,psi1) in self.monom for (kappa2,psi2) in other.monom],[a*b for a in self.coeff for b in other.coeff]).consolidate()
     #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational):
     else:
       return self.__rmul__(other)
 
   def __rmul__(self,other):
-    if isinstance(other,kppoly):
+    if isinstance(other, kppoly):
       return self.__mul__(other)
     #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
     else:
@@ -1640,7 +1640,7 @@ class KappaPsiPolynomial(object):
       return new
 
   def __pow__(self,exponent):
-    if isinstance(exponent,Integer) or isinstance(exponent,Rational) or isinstance(exponent,int):
+    if isinstance(exponent, (Integer, Rational, int)):
       return prod(exponent*[self])
 
   def __repr__(self):
@@ -1795,7 +1795,7 @@ class decstratum(object):
     if poly is None:
       self.poly=kppoly([(kappa,psi)],[1])
     else:
-      if isinstance(poly,kppoly):
+      if isinstance(poly, kppoly):
         self.poly=poly
       #if isinstance(poly,sage.rings.integer.Integer) or isinstance(poly,sage.rings.rational.Rational):
       else:
@@ -1895,10 +1895,10 @@ class decstratum(object):
         Polynomial : 1*psi_1^2
     """
     from .tautological_ring import TautologicalClass
-    if isinstance(other,Hdecstratum):
+    if isinstance(other, Hdecstratum):
       return other.__mul__(self)
 
-    if isinstance(other,decstratum):
+    if isinstance(other, decstratum):
       # TODO: to be changed (direct access to _edges attribute)
       if other.gamma.num_edges() > self.gamma.num_edges():
         return other.__rmul__(self)
@@ -2250,21 +2250,22 @@ class Htautclass(object):
       return self
     else:
       return self+other
+
   def __rmul__(self,other):
     new=deepcopy(self)
     for i in range(len(new.terms)):
       new.terms[i]=other*new.terms[i]
     return new
+
   def __mul__(self,other):
     from .tautological_ring import TautologicalClass
-    if isinstance(other,TautologicalClass):
+    if isinstance(other, TautologicalClass):
       return sum([a*b for a in self.terms for b in other._terms.values()])
 
   def __repr__(self):
-    s=''
-    for i in range(len(self.terms)):
-      s+=repr(self.terms[i])+'\n\n'
-    return s.rstrip('\n\n')
+    return '\n\n'.join(repr(self.terms[i])
+                       for i in range(len(self.terms)))
+
   def consolidate(self):  #TODO: Check for isomorphisms of Gstgraphs for terms, add corresponding kppolys
     for i in range(len(self.terms)):
       self.terms[i].consolidate()
@@ -2373,7 +2374,7 @@ class Hdecstratum(object):
     return (-1)*self
 
   def __rmul__(self,other):
-    if isinstance(other,decstratum):
+    if isinstance(other, decstratum):
       return self.__mul__(other)
     #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational):
     else:
@@ -2388,7 +2389,7 @@ class Hdecstratum(object):
     return result
 
   def __mul__(self,other):
-    if isinstance(other,decstratum):
+    if isinstance(other, decstratum):
       # Step 1: find a list commdeg of generic (self,other)-Gstgraphs Gamma3
       # Elements of this list will have the form (Gamma3,currentdeg) with currentdeg a list of elements (vdict1,ldict1,vdict2,ldict2), where
       #   * Gamma3 is a Gstgraph with same group G as self.Gr
@@ -3525,7 +3526,7 @@ class prodHclass(object):
 
   def __mul__(self,other):
     from .tautological_ring import TautologicalClass
-    if isinstance(other,TautologicalClass) or isinstance(other,decstratum):
+    if isinstance(other, (TautologicalClass, decstratum)):
       return self.__rmul__(other)
     #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
     else:
@@ -3537,7 +3538,7 @@ class prodHclass(object):
 
   def __rmul__(self,other):
     from .tautological_ring import TautologicalClass
-    if isinstance(other,TautologicalClass) or isinstance(other,decstratum):
+    if isinstance(other, (TautologicalClass,  decstratum)):
       pbother = self.gamma0.boundary_pullback(other)  # this is a prodtautclass on self.gamma0 now
       pbother = pbother.toprodHclass()  # this is a prodHclass with gamma0 = self.gamma0 now, but we know that all spaces are \bar M_{g_i,n_i}, which we use below!
       result = prodHclass(deepcopy(self.gamma0),[])
@@ -4009,7 +4010,7 @@ class decHstratum(object):
   # self represents a morphism H_1 x ... x H_r -i-> M_1 x ... x M_r -pf-> M_1'x ... x M_g', where the first map i is the inclusion of Hurwitz stacks and the second map pf is a product of forgetful maps of some of the M_i. The spaces M_j' are those belonging to the vertices of self.gamma
   # prodforgetpullback takes a dictionary spacelist mapping space labels a_1, ..., a_r to the lists of vertices j using these spaces (i.e. the M_j'-component of pf depends on the M_a_i argument if j in spacelist[a_i])
   # it returns the pullback of self.poly under pf, which is a prodtautclass on a stgraph being the disjoint union of M_1, ..., M_r (in the order of spacelist.keys())
-  # this function is meant as an auxilliary function for self.evaluate()
+  # this function is meant as an auxiliary function for self.evaluate()
   def prodforgetpullback(self,spacelist):
    alist=list(spacelist)
    decs=decstratum(self.gamma,poly=self.poly)
@@ -5135,7 +5136,7 @@ def chern_char_to_class(t,char,g=None,n=None):
     Polynomial : 1/12*
   """
   from .tautological_ring import TautologicalRing, TautologicalClass
-  if isinstance(char,TautologicalClass):
+  if isinstance(char, TautologicalClass):
     arg = [(-1)**(s-1)*factorial(s-1)*char.simplified(r=s) for s in range(1,t+1)]
   else:
     arg = [(-1)**(s-1)*factorial(s-1)*char(s) for s in range(1,t+1)]
@@ -5155,7 +5156,7 @@ def chern_char_to_class(t,char,g=None,n=None):
 ## the degree t part of the exponential function
 ## we sum over the partitions of degree element to give a degree t element
 ## The length of a partition is the power in the exponent we are looking at
-## Then we need to see the number of ways to devide the degrees over the x's to get the right thing.
+## Then we need to see the number of ways to divide the degrees over the x's to get the right thing.
 
 
 

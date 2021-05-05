@@ -110,11 +110,7 @@ class TautologicalClass(Element):
     def _repr_(self):
         if not self._terms:
             return '0'
-        s = ''
-        for g in sorted(self._terms):
-            term = self._terms[g]
-            s += repr(term) + '\n\n'
-        return s.rstrip('\n\n')
+        return '\n\n'.join(repr(self._terms[g]) for g in sorted(self._terms))
 
     def is_empty(self):
         return not self._terms
@@ -465,7 +461,7 @@ class TautologicalClass(Element):
             result += QQ((1, factorial(k))) * y
         return result
 
-    # TODO: full suppport for all moduli
+    # TODO: full support for all moduli
     def evaluate(self):
         r"""
         Computes integral against the fundamental class of the corresponding moduli space,
