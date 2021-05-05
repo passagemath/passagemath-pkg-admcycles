@@ -11,7 +11,6 @@ from six.moves import range
 from admcycles.admcycles import Tautvecttobasis, tautgens, tautclass
 from admcycles.stable_graph import StableGraph
 import admcycles.DR as DR
-from .tautological_ring import TautologicalRing
 
 from sage.combinat.subset import Subsets
 from sage.arith.all import factorial
@@ -54,6 +53,7 @@ def DR_cycle_old(g, Avector, d=None, k=None, tautout=True, basis=False):
     if d is None:
         d = g
     n = len(Avector)
+    from .tautological_ring import TautologicalRing
     R = TautologicalRing(g, n)
     if k is None:
         k = floor(sum(Avector)/(2*g-2+n))
@@ -143,7 +143,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
     Using ``chiodo_coeff = True`` we can compute the more complicated formula for
     the DR_cycle appearing in the original proof in [JPPZ]. It should give the same
     result when ``rpoly = False``, but as a polynomial in r it will differ from the
-    simplified formula.
+    simplified formula::
     
       sage: g=2; A=(2,4,-1); d=2; k=1
       sage: v1 = DR_cycle(g,A,d,k,chiodo_coeff=True).vector()
@@ -163,17 +163,17 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
 
     Setting ``r_coeff`` to a specific value, we can compute the class 
     2^(-d) * P_g^{d,r0,k}(Avector) even in the non-polynomial regime, both with
-    ``chiodo_coeff`` being ``True`` or ``False``.
+    ``chiodo_coeff`` being ``True`` or ``False``::
     
-    sage: g=2; A=(5,-1); d=2; k=1
-    sage: D2 = DR_cycle(g,A,tautout=False,r_coeff=7)
-    sage: D7 = DR_cycle(g,A,tautout=False,r_coeff=7)
-    sage: Dr = DR_cycle(g,A,tautout=False,rpoly=True)
-    sage: r = Dr.parent().base().gens()[0]  # extract coefficient variable r
-    sage: Dr.subs({r:2}) == D2  # r=2 not in polynomial regime
-    False
-    sage: Dr.subs({r:7}) == D7  # r=7 is in polynomial regime
-    True    
+      sage: g=2; A=(5,-1); d=2; k=1
+      sage: D2 = DR_cycle(g,A,tautout=False,r_coeff=7)
+      sage: D7 = DR_cycle(g,A,tautout=False,r_coeff=7)
+      sage: Dr = DR_cycle(g,A,tautout=False,rpoly=True)
+      sage: r = Dr.parent().base().gens()[0]  # extract coefficient variable r
+      sage: Dr.subs({r:2}) == D2  # r=2 not in polynomial regime
+      False
+      sage: Dr.subs({r:7}) == D7  # r=7 is in polynomial regime
+      True    
 
     We can create a polynomial ring and use an Avector with entries in this ring.
     The result is a tautological class with polynomial coefficients::
@@ -267,6 +267,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
                 raise ValueError('If a value of r_coeff is specified, the parameter k must be specified.')
         if sum(Avector) % r_coeff != k*(2*g-2+n) % r_coeff:
             raise ValueError('The entries of Avector must sum to k*(2g-2+n) mod r_coeff.')                                    
+    from .tautological_ring import TautologicalRing
     R = TautologicalRing(g, n)
     gens = tautgens(g, n, d, decst=True)
     v = vector([DR_coeff_new(decs, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff) for decs in gens]) 
@@ -614,6 +615,7 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
     if gens is None:
         gens = ring.gens()[0:n]
 
+    from .tautological_ring import TautologicalRing
     R = TautologicalRing(g, n)
     gridwidth = 2*g - 2 + n
     interp = multivariate_interpolate(f, 2*d + dplus, n, gridwidth, R=ring, generator=gens)
@@ -676,6 +678,7 @@ def Hain_divisor(g, A):
       (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1/24)
     """
     n = len(A)
+    from .tautological_ring import TautologicalRing
     R = TautologicalRing(g, n)
 
     def delt(l, I):

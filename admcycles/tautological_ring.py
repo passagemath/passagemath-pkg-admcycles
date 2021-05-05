@@ -28,6 +28,7 @@ from sage.modules.free_module_element import vector
 from .moduli import MODULI_ST, get_moduli, socle_degree
 from .admcycles import decstratum
 from .stable_graph import StableGraph
+from .double_ramification_cycle import DR_cycle
 
 _CommutativeRings = Rings().Commutative()
 
@@ -2103,6 +2104,18 @@ class TautologicalRing(UniqueRepresentation, Parent):
         """
         from .DR import num_strata
         return num_strata(self._g, r, tuple(range(1, self._n+1)), self._moduli)
+    
+    
+    
+    def double_ramification_cycle(self, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None):
+        if len(Avector) != self._n:
+            raise ValueError('length of argument Avector must be n')
+        result = DR_cycle(self._g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None)
+        if self._moduli != get_moduli('st'):
+            #TODO: did this to avoid unnecessary copies, will be redundant once DR_cycle has an option moduli
+            return self(result)
+        return result
+    double_ramification_cycle.__doc__ = DR_cycle.__doc__    
 
 class TautologicalRingFunctor(ConstructionFunctor):
     r"""
