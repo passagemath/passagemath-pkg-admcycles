@@ -2155,11 +2155,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
     def double_ramification_cycle(self, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None):
         if len(Avector) != self._n:
             raise ValueError('length of argument Avector must be n')
-        result = DR_cycle(self._g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None)
-        if self._moduli != get_moduli('st'):
-            #TODO: did this to avoid unnecessary copies, will be redundant once DR_cycle has an option moduli
-            return self(result)
-        return result
+        return DR_cycle(self._g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None, moduli=self._moduli)
     double_ramification_cycle.__doc__ = DR_cycle.__doc__    
 
 class TautologicalRingFunctor(ConstructionFunctor):

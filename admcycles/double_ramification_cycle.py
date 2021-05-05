@@ -80,7 +80,7 @@ def DR_cycle_old(g, Avector, d=None, k=None, tautout=True, basis=False):
 #
 ############
 
-def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None):
+def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None, moduli='st'):
     r"""Returns the k-twisted Double ramification cycle in genus g and codimension d
     for the partition Avector of k*(2g-2+n). If some elements of Avector are elements of a
     polynomial ring, compute DR-polynomial and substitute the entries of Avector - the result
@@ -112,6 +112,8 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
       For r0>>0 this will agree with the value of the polynomial-coefficient class from 
       ``rpoly = True`` at ``r=r0`` above.
 
+    - ``moduli`` -- string (default: `'st'`); moduli on which DR is computed
+
     EXAMPLES::
 
       sage: from admcycles import DR_cycle, DR_cycle_old
@@ -130,6 +132,21 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
       <BLANKLINE>
       Graph :      [0, 1] [[2, 3, 5], [1, 6]] [(5, 6)]
       Polynomial : (-2)*
+      sage: DR_cycle(1, (2, 3, -5), moduli='ct')
+      Graph :      [1] [[1, 2, 3]] []
+      Polynomial : 2*psi_1^1 +9/2*psi_2^1 +25/2*psi_3^1
+      <BLANKLINE>
+      Graph :      [0, 1] [[1, 2, 5], [3, 6]] [(5, 6)]
+      Polynomial : (-25/2)*
+      <BLANKLINE>
+      Graph :      [0, 1] [[1, 3, 5], [2, 6]] [(5, 6)]
+      Polynomial : (-9/2)*
+      <BLANKLINE>
+      Graph :      [0, 1] [[2, 3, 5], [1, 6]] [(5, 6)]
+      Polynomial : (-2)*
+      sage: DR_cycle(1, (2, 3, -5), moduli='sm')
+      0
+      
       sage: D = DR_cycle(1, (1, 3, -4), d=2)
       sage: D2 = DR_cycle_old(1, (1, 3, -4), d=2)  # long time
       sage: D.vector() == D2.vector()              # long time
@@ -240,7 +257,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
 
     if any(isinstance(ai, MPolynomial) for ai in Avector):
         # compute DRpoly and substitute the ai in there
-        pol, gens = DRpoly(g, d, n, tautout=tautout, basis=basis, gensout=True, chiodo_coeff=chiodo_coeff)
+        pol, gens = DRpoly(g, d, n, tautout=tautout, basis=basis, gensout=True, chiodo_coeff=chiodo_coeff, moduli=moduli)
         subsdict = {gens[i]: Avector[i] for i in range(n)}
 
         if tautout:
@@ -268,8 +285,8 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
         if sum(Avector) % r_coeff != k*(2*g-2+n) % r_coeff:
             raise ValueError('The entries of Avector must sum to k*(2g-2+n) mod r_coeff.')                                    
     from .tautological_ring import TautologicalRing
-    R = TautologicalRing(g, n)
-    gens = tautgens(g, n, d, decst=True)
+    R = TautologicalRing(g, n, moduli)
+    gens = tautgens(g, n, d, decst=True, moduli=moduli)
     v = vector([DR_coeff_new(decs, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff) for decs in gens]) 
     if not chiodo_coeff:
         v *= 1/ZZ(2)**d
@@ -545,7 +562,7 @@ def multivariate_interpolate(f, d, n, gridwidth=1, R=None, generator=None):
     return result
 
 
-def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, gensout=False, chiodo_coeff=False):
+def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, gensout=False, chiodo_coeff=False, moduli='st'):
     r"""
     Return the Double ramification cycle in genus g with n markings in degree d as a
     tautclass with polynomial coefficients. Evaluated at a point (a_1, ..., a_n) with
@@ -593,6 +610,14 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
       True
       sage: DRpoly(1,2,2).is_zero() # Clader-Janda: DR vanishes in degree d>g
       True
+      sage: DRpoly(1,1,2,moduli='ct')
+      Graph :      [1] [[1, 2]] []
+      Polynomial : (-1/8*a1^2 - 1/4*a1*a2 - 1/8*a2^2)*(kappa_1^1 )_0 +1/2*a1^2*psi_1^1 +1/2*a2^2*psi_2^1
+      <BLANKLINE>
+      Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
+      Polynomial : (-1/8*a1^2 - 1/4*a1*a2 - 1/8*a2^2)*
+
+
 
       sage: R.<a1,a2,a3,b1,b2,b3> = PolynomialRing(QQ, 6)
       sage: Da = DRpoly(1, 1, 3, ring=R, gens=[a1, a2, a3])
@@ -605,7 +630,7 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
       True
     """
     def f(*Avector):
-        return DR_cycle(g, Avector, d, tautout=False, basis=basis)
+        return DR_cycle(g, Avector, d, tautout=False, basis=basis, moduli=moduli)
         #k=floor(QQ(sum(Avector))/(2 * g - 2 + n))
         #return vector([QQ(e) for e in DR_red(g,d,n,Avector, k, basis)])
         #return vector(DR_compute(g,d,n,Avector, k))
@@ -616,7 +641,7 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
         gens = ring.gens()[0:n]
 
     from .tautological_ring import TautologicalRing
-    R = TautologicalRing(g, n)
+    R = TautologicalRing(g, n, moduli)
     gridwidth = 2*g - 2 + n
     interp = multivariate_interpolate(f, 2*d + dplus, n, gridwidth, R=ring, generator=gens)
 
