@@ -85,6 +85,7 @@ class TautologicalClass(Element):
                     raise ValueError
             self._terms = {}
             for t in terms:
+                t.gamma.set_immutable() # so that t.gamma is hashable below
                 if t.gamma in self._terms:
                     self._terms[t.gamma].poly += t.poly
                     if not self._terms[t.gamma]:
@@ -386,9 +387,9 @@ class TautologicalClass(Element):
             Graph :      [2] [[1, 2]] []
             Polynomial : 1*psi_1^1 psi_2^1
 
-            sage: R.generators(1)[3] * R.generators(2)[10]
+            sage: R.generators(1)[3] * R.generators(2)[23]
             Graph :      [0, 1, 1] [[1, 2, 4], [5, 6], [7]] [(4, 5), (6, 7)]
-            Polynomial : 1*psi_1^1
+            Polynomial : 1*(kappa_1^1 )_2
 
             sage: (R.zero() * R.one()) == (R.one() * R.zero()) == R.zero()
             True
@@ -402,7 +403,7 @@ class TautologicalClass(Element):
             sage: g2 = StableGraph([0], [[1,2,4,7]], [(1,2)])
             sage: R2(g2) * (1 + R2.psi(4)) * (1 + R2.psi(7))
             Graph :      [0] [[1, 2, 4, 7]] [(1, 2)]
-            Polynomial : 1*+1*psi_7^1 +1*psi_4^1 +1*psi_4^1 psi_7^1
+            Polynomial : 1*+1*psi_7^1 +1*psi_4^1
         """
         if self.is_empty() or other.is_empty():
             return self.parent().zero()
@@ -815,14 +816,14 @@ class TautologicalClass(Element):
         EXAMPLES::
 
             sage: from admcycles import StableGraph, TautologicalRing
-            sage: R = TautologicalRing(1, [4,7])
-            sage: g = StableGraph([0], [[4,7,1,2]], [(1,2)])
+            sage: R = TautologicalRing(4, [4,7])
+            sage: g = StableGraph([3], [[4,7,1,2]], [(1,2)])
             sage: a = R(g, psi={4:1}) + R(g, psi={7:2}) + R(g, kappa=[[0,0,1]])
             sage: a.standard_markings()
-            Graph :      [0] [[1, 2, 4, 7]] [(4, 7)]
+            Graph :      [3] [[1, 2, 4, 7]] [(4, 7)]
             Polynomial : 1*psi_1^1 +1*psi_2^2 +1*(kappa_3^1 )_0
             sage: a.standard_markings().parent()
-            TautologicalRing(g=1, n=2, moduli='st') over Rational Field
+            TautologicalRing(g=4, n=2, moduli='st') over Rational Field
         """
         P = self.parent()
         if P._markings and P._markings[-1] == P._n:
@@ -939,22 +940,24 @@ class TautologicalClass(Element):
             True
 
             sage: Rct = TautologicalRing(2, 1, moduli='ct')
-            sage: Rct(b).basis_vector()
+            sage: Rct(b).basis_vector(1)
             (0, 0)
-            sage: Rct(b).basis_vector(moduli='tl')
+            sage: Rct(b).basis_vector(1,moduli='tl')
             Traceback (most recent call last):
             ...
             ValueError: moduli='tl' is larger than the moduli 'ct' of the parent
 
             sage: R = TautologicalRing(2, 2)
             sage: c = R.psi(1)**2
-            sage: for moduli in ('st', 'tl', 'ct', 'rt', 'sm'):
+            sage: for moduli in ('st', 'tl', 'ct', 'rt'):
             ....:     Rmod = TautologicalRing(2, 2, moduli=moduli)
             ....:     print(Rmod(c).basis_vector())
             (0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0)
             (0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0)
             (5/6, -1/6, 1/3, 0, 0)
             (1)
+            sage: Rsm = TautologicalRing(2, 2, moduli='sm')
+            sage: Rsm(c).basis_vector(2)
             ()
 
         Compatibility test with non-standard markings::
@@ -1800,7 +1803,9 @@ class TautologicalRing(UniqueRepresentation, Parent):
             P = arg.parent()
             if P._g != self._g or P._n != self._n:
                 raise ValueError('incompatible moduli spaces')
-            return self.element_class(self, {g: term.copy() for g, term in arg._terms.items()})
+            # return self.element_class(self, {g: term.copy() for g, term in arg._terms.items()})
+            # call function again with list argument, so we only have to write code checking moduli once
+            return self._element_constructor_([term.copy() for g, term in arg._terms.items()])
         elif not arg:
             return self.zero()
         elif isinstance(arg, StableGraph):
@@ -1815,6 +1820,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
                         raise ValueError('unknown marking {} for psi'.format(i))
 
             dec = decstratum(arg, kappa=kappa, psi=psi, poly=poly)
+            dec.dimension_filter(self._moduli)
             return self.element_class(self, [dec])
         elif isinstance(arg, (tuple, list)):
             # a sequence of decstratum
@@ -1825,7 +1831,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
                 self._check_stable_graph(term.gamma)
                 if term.gamma.vanishes(self._moduli):
                     continue
-                terms.append(term)
+                terms.append(term.dimension_filter(self._moduli)) # term.degree_cap(self.socle_degree())
             return self.element_class(self, terms)
         else:
             raise NotImplementedError('unknown argument of type arg={}'.format(arg))
@@ -1872,7 +1878,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
         """
         from .admcycles import Graphtodecstratum
         from . import DR
-        strata = DR.all_strata(self._g, r, tuple(range(1, self._n+1)), moduli_type=self._moduli)
+        strata = DR.all_strata(self._g, r, tuple(range(1, self._n+1)), moduli_type=get_moduli(self._moduli,DRpy=True))
         stratmod = []
         if len(v) != len(strata):
             raise ValueError('input v has wrong length')
@@ -1983,6 +1989,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
 
         EXAMPLES::
         
+            sage: from admcycles import TautologicalRing
             sage: R = TautologicalRing(2,0)
             sage: R.generators(1)
             [Graph :      [2] [[]] []
@@ -2000,7 +2007,6 @@ class TautologicalRing(UniqueRepresentation, Parent):
         
         TESTS::
 
-            sage: from admcycles import TautologicalRing
             sage: R = TautologicalRing(1, 2)
             sage: for v in R.generators(0): print(v.vector())
             (1)
@@ -2042,7 +2048,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
         #    raise NotImplementedError('generators not implemented for moduli different from stable curves')
 
         res = []
-        for stratum in all_strata(self._g, r, tuple(range(1, self._n+1)), moduli_type=self._moduli):
+        for stratum in all_strata(self._g, r, tuple(range(1, self._n+1)), moduli_type=get_moduli(self._moduli,DRpy=True)):
             res.append(self.element_class(self, [Graphtodecstratum(stratum)]))
         return res
 

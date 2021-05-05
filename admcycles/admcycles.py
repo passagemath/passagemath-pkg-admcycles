@@ -25,7 +25,7 @@ from sage.combinat.integer_vector import IntegerVectors
 from sage.parallel.decorate import parallel
 from sage.modules.free_module import span
 
-from .moduli import MODULI_ST, get_moduli
+from .moduli import MODULI_ST, get_moduli, socle_degree
 from . import DR
 #from . import double_ramification_cycle
 
@@ -1962,12 +1962,12 @@ class decstratum(object):
     return Tautvecttobasis(converttoTautvect(self,g,n,r),g,n,r)
 
   # remove all terms that must vanish for dimension reasons
-  def dimension_filter(self):
+  def dimension_filter(self, moduli='st'):
     for i in range(len(self.poly.monom)):
       (kappa,psi)=self.poly.monom[i]
       for v in range(self.gamma.num_verts()):
         # local check: we are not exceeding dimension at any of the vertices
-        if sum([(k+1)*kappa[v][k] for k in range(len(kappa[v]))]) + sum([psi[l] for l in self.gamma.legs(v, copy=False) if l in psi]) > 3 *self.gamma.genera(v) - 3 + self.gamma.num_legs(v):
+        if sum([(k+1)*kappa[v][k] for k in range(len(kappa[v]))]) + sum([psi[l] for l in self.gamma.legs(v, copy=False) if l in psi]) > socle_degree(self.gamma.genera(v),self.gamma.num_legs(v),get_moduli(moduli)): # 3 *self.gamma.genera(v) - 3 + self.gamma.num_legs(v):
           self.poly.coeff[i]=0
           break
         # global check: the total codimension of the term of the decstratum is not higher than the total dimension of the ambient space
@@ -3377,13 +3377,13 @@ def converttoTautvect(D,g=None,n=None,r=None,moduli='st'):
         print('Unable to identify r for empty decstratum')
         return 0
       else:
-        return vector(QQ,DR.num_strata(g,r,tuple(range(1, n+1)),moduli_type=get_moduli(moduli)))
+        return vector(QQ,DR.num_strata(g,r,tuple(range(1, n+1)),moduli_type=get_moduli(moduli, DRpy=True)))
     if r is None:
       polydeg=D.poly.deg()
       if polydeg is not None:
         r = D.gamma.num_edges() + polydeg
     # just assume now that g,n,r are given
-    length=DR.num_strata(g,r,tuple(range(1, n+1)),moduli_type=get_moduli(moduli))
+    length=DR.num_strata(g,r,tuple(range(1, n+1)),moduli_type=get_moduli(moduli, DRpy=True))
     markings=tuple(range(1, n+1))
     result = vector(QQ,length)
     graphdegree = D.gamma.num_edges()
@@ -3393,7 +3393,7 @@ def converttoTautvect(D,g=None,n=None,r=None,moduli='st'):
           pare=coeff.parent()
         except:
           pare=QQ
-        result+=vector(pare,length,{DR.num_of_stratum(Pixtongraph(D.gamma,kappa,psi),g,r,markings,moduli_type=get_moduli(moduli)):coeff})
+        result+=vector(pare,length,{DR.num_of_stratum(Pixtongraph(D.gamma,kappa,psi),g,r,markings,moduli_type=get_moduli(moduli, DRpy=True)):coeff})
     return result
 
 # returns a Pixton-style graph given a stgraph G and data kappa and psi as in kppoly
@@ -4708,7 +4708,7 @@ def tautgens(g,n,r,decst=False,moduli='st'):
     Polynomial : 2*psi_2^1
   """
   if decst:
-    L = DR.all_strata(g,r,tuple(range(1, n+1)), moduli_type=get_moduli(moduli))
+    L = DR.all_strata(g,r,tuple(range(1, n+1)), moduli_type=get_moduli(moduli, DRpy=True))
     return [Graphtodecstratum(l) for l in L]
   else:
     from .tautological_ring import TautologicalRing

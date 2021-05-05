@@ -114,7 +114,8 @@ B_list = [ZZ(factorial(6*n+1))/((6*n-1)*factorial(3*n)*factorial(2*n))
 
 # Moduli types
 MODULI_SMALL = -1 # ??
-from .moduli import MODULI_SM, MODULI_RT, MODULI_CT, MODULI_TL, MODULI_ST
+MODULI_ST = 3
+from .moduli import MODULI_SM, MODULI_RT, MODULI_CT, MODULI_TL
 
 ENABLE_DPRINT = True
 ENABLE_DSAVE = False
