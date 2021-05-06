@@ -82,7 +82,7 @@ class TautologicalClass(Element):
             for t in terms:
                 if not isinstance(t, decstratum):
                     raise ValueError
-                t.dimension_filter(parent._moduli)    
+                t.dimension_filter(parent._moduli)
             self._terms = {}
             for t in terms:
                 if t.gamma.is_mutable():
@@ -897,14 +897,14 @@ class TautologicalClass(Element):
             Traceback (most recent call last):
             ...
             ValueError: specify degree to obtain vector of empty class
-        
+
         TESTS:
-        
+
         Non-standard moduli::
-        
+
             sage: R = TautologicalRing(2,2,moduli='ct')
             sage: all(u.vector() == vector(QQ,23,{i:1}) for i,u in enumerate(R.generators(2)))
-            True        
+            True
         """
         self = self.standard_markings()
         P = self.parent()
@@ -1806,7 +1806,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
             P = arg.parent()
             if P._g != self._g or P._n != self._n:
                 raise ValueError('incompatible moduli spaces')
-            return self.element_class(self, {g: term.copy() for g, term in arg._terms.items()})           
+            return self.element_class(self, {g: term.copy() for g, term in arg._terms.items()})
         elif not arg:
             return self.zero()
         elif isinstance(arg, StableGraph):
@@ -1819,7 +1819,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
                 for i in psi:
                     if not any(i in arg._legs[v] for v in range(arg.num_verts())):
                         raise ValueError('unknown marking {} for psi'.format(i))
-            dec = decstratum(arg, kappa=kappa, psi=psi, poly=poly)           
+            dec = decstratum(arg, kappa=kappa, psi=psi, poly=poly)
             return self.element_class(self, [dec])
         elif isinstance(arg, (tuple, list)):
             # a sequence of decstratum
@@ -1857,9 +1857,9 @@ class TautologicalRing(UniqueRepresentation, Parent):
             <BLANKLINE>
             Graph :      [0, 1] [[1, 4, 7], [5]] [(1, 5)]
             Polynomial : 1*
-        
+
         This also works with non-standard moduli::
-        
+
             sage: R = TautologicalRing(2,0,moduli='ct')
             sage: R.generators(1)
             [Graph :      [2] [[]] []
@@ -1984,7 +1984,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
             the degree. If provided, only returns the generators of a given degree.
 
         EXAMPLES::
-        
+
             sage: from admcycles import TautologicalRing
             sage: R = TautologicalRing(2,0)
             sage: R.generators(1)
@@ -2000,7 +2000,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R = TautologicalRing(2,0,moduli='sm')
             sage: R.generators(1)
             []
-        
+
         TESTS::
 
             sage: R = TautologicalRing(1, 2)
@@ -2143,17 +2143,17 @@ class TautologicalRing(UniqueRepresentation, Parent):
         """
         from .DR import num_strata
         return num_strata(self._g, r, tuple(range(1, self._n+1)), self._moduli)
-    
-    
-    
+
+
+
     def double_ramification_cycle(self, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None):
         r"""
         Returns the k-twisted double ramification cycle in genus g and codimension d
         for the partition Avector of k*(2g-2+n). For more information see the documentation
         of :func:`~admcycles.double_ramification_cycle.DR_cycle`.
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles import TautologicalRing
             sage: R = TautologicalRing(2,2)
             sage: DR = R.double_ramification_cycle([1,3], k=1, d=1)
@@ -2169,9 +2169,9 @@ class TautologicalRing(UniqueRepresentation, Parent):
         r"""
         Return the class Theta_{g,n} from [Norbury - A new cohomology class on the moduli space of curves].
         For more information see the documentation of :func:`~admcycles.double_ramification_cycle.ThetaClass`.
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles import TautologicalRing
             sage: R = TautologicalRing(1, 1)
             sage: R.theta_class()
@@ -2185,7 +2185,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
             0
         """
         from .double_ramification_cycle import ThetaClass
-        return self(ThetaClass(self._g, self._n, moduli=self._moduli))       
+        return self(ThetaClass(self._g, self._n, moduli=self._moduli))
 
 class TautologicalRingFunctor(ConstructionFunctor):
     r"""
