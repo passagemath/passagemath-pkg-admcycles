@@ -83,9 +83,13 @@ class TautologicalClass(Element):
             for t in terms:
                 if not isinstance(t, decstratum):
                     raise ValueError
+                t.dimension_filter(parent._moduli)    
             self._terms = {}
             for t in terms:
-                t.gamma.set_immutable() # so that t.gamma is hashable below
+                if t.gamma.is_mutable():
+                    raise ValueError('mutable stable graph in a decstratum when building TautologicalClass')
+                if t.gamma.vanishes(parent._moduli):
+                    continue
                 if t.gamma in self._terms:
                     self._terms[t.gamma].poly += t.poly
                     if not self._terms[t.gamma]:
@@ -93,7 +97,7 @@ class TautologicalClass(Element):
                 else:
                     self._terms[t.gamma] = t
         elif isinstance(terms, dict):
-            self._terms = terms
+            self._terms = {t: terms[t].dimension_filter(parent._moduli) for t in terms if not t.vanishes(parent._moduli)}
         else:
             raise TypeError
 
@@ -1803,9 +1807,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
             P = arg.parent()
             if P._g != self._g or P._n != self._n:
                 raise ValueError('incompatible moduli spaces')
-            # return self.element_class(self, {g: term.copy() for g, term in arg._terms.items()})
-            # call function again with list argument, so we only have to write code checking moduli once
-            return self._element_constructor_([term.copy() for g, term in arg._terms.items()])
+            return self.element_class(self, {g: term.copy() for g, term in arg._terms.items()})           
         elif not arg:
             return self.zero()
         elif isinstance(arg, StableGraph):
@@ -1818,9 +1820,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
                 for i in psi:
                     if not any(i in arg._legs[v] for v in range(arg.num_verts())):
                         raise ValueError('unknown marking {} for psi'.format(i))
-
-            dec = decstratum(arg, kappa=kappa, psi=psi, poly=poly)
-            dec.dimension_filter(self._moduli)
+            dec = decstratum(arg, kappa=kappa, psi=psi, poly=poly)           
             return self.element_class(self, [dec])
         elif isinstance(arg, (tuple, list)):
             # a sequence of decstratum
@@ -1829,10 +1829,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
                 if not isinstance(term, decstratum):
                     raise TypeError('must be a sequence of decstrata')
                 self._check_stable_graph(term.gamma)
-                if term.gamma.vanishes(self._moduli):
-                    continue
-                terms.append(term.dimension_filter(self._moduli)) # term.degree_cap(self.socle_degree())
-            return self.element_class(self, terms)
+            return self.element_class(self, arg)
         else:
             raise NotImplementedError('unknown argument of type arg={}'.format(arg))
 
@@ -2044,8 +2041,6 @@ class TautologicalRing(UniqueRepresentation, Parent):
         r = ZZ(r)
         if r < 0 or r > self.socle_degree():
             return []
-        #if self._moduli != MODULI_ST:
-        #    raise NotImplementedError('generators not implemented for moduli different from stable curves')
 
         res = []
         for stratum in all_strata(self._g, r, tuple(range(1, self._n+1)), moduli_type=get_moduli(self._moduli,DRpy=True)):
