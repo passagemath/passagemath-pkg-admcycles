@@ -28,7 +28,6 @@ from sage.modules.free_module_element import vector
 from .moduli import MODULI_ST, get_moduli, socle_degree
 from .admcycles import decstratum
 from .stable_graph import StableGraph
-from .double_ramification_cycle import DR_cycle
 
 _CommutativeRings = Rings().Commutative()
 
@@ -2148,10 +2147,45 @@ class TautologicalRing(UniqueRepresentation, Parent):
     
     
     def double_ramification_cycle(self, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None):
+        r"""
+        Returns the k-twisted double ramification cycle in genus g and codimension d
+        for the partition Avector of k*(2g-2+n). For more information see the documentation
+        of :func:`~admcycles.double_ramification_cycle.DR_cycle`.
+        
+        EXAMPLES::
+        
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2,2)
+            sage: DR = R.double_ramification_cycle([1,3], k=1, d=1)
+            sage: (DR * R.psi(1)^3).evaluate()
+            -11/1920
+        """
+        from .double_ramification_cycle import DR_cycle
         if len(Avector) != self._n:
             raise ValueError('length of argument Avector must be n')
-        return DR_cycle(self._g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None, moduli=self._moduli)
-    double_ramification_cycle.__doc__ = DR_cycle.__doc__    
+        return DR_cycle(self._g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None, moduli=self._moduli, base_ring=self.base_ring())
+
+    def theta_class(self):
+        r"""
+        Return the class Theta_{g,n} from [Norbury - A new cohomology class on the moduli space of curves].
+        For more information see the documentation of :func:`~admcycles.double_ramification_cycle.ThetaClass`.
+        
+        EXAMPLES::
+        
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(1, 1)
+            sage: R.theta_class()
+            Graph :      [1] [[1]] []
+            Polynomial : 11/6*(kappa_1^1 )_0 +1/6*psi_1^1
+            <BLANKLINE>
+            Graph :      [0] [[3, 4, 1]] [(3, 4)]
+            Polynomial : 1/24*
+            sage: R = TautologicalRing(2, 1, moduli='ct')
+            sage: R.theta_class()
+            0
+        """
+        from .double_ramification_cycle import ThetaClass
+        return self(ThetaClass(self._g, self._n, moduli=self._moduli))       
 
 class TautologicalRingFunctor(ConstructionFunctor):
     r"""

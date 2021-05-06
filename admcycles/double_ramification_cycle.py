@@ -10,6 +10,7 @@ from six.moves import range
 
 from admcycles.admcycles import Tautvecttobasis, tautgens, tautclass
 from admcycles.stable_graph import StableGraph
+from .tautological_ring import TautologicalRing
 import admcycles.DR as DR
 
 from sage.combinat.subset import Subsets
@@ -53,7 +54,6 @@ def DR_cycle_old(g, Avector, d=None, k=None, tautout=True, basis=False):
     if d is None:
         d = g
     n = len(Avector)
-    from .tautological_ring import TautologicalRing
     R = TautologicalRing(g, n)
     if k is None:
         k = floor(sum(Avector)/(2*g-2+n))
@@ -80,7 +80,7 @@ def DR_cycle_old(g, Avector, d=None, k=None, tautout=True, basis=False):
 #
 ############
 
-def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None, moduli='st'):
+def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None, moduli='st', base_ring=QQ):
     r"""Returns the k-twisted Double ramification cycle in genus g and codimension d
     for the partition Avector of k*(2g-2+n). If some elements of Avector are elements of a
     polynomial ring, compute DR-polynomial and substitute the entries of Avector - the result
@@ -113,6 +113,8 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
       ``rpoly = True`` at ``r=r0`` above.
 
     - ``moduli`` -- string (default: `'st'`); moduli on which DR is computed
+    
+    - ``base_ring`` -- string (default: `QQ`); ring of coefficients of the DR-cycle
 
     EXAMPLES::
 
@@ -284,8 +286,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
                 raise ValueError('If a value of r_coeff is specified, the parameter k must be specified.')
         if sum(Avector) % r_coeff != k*(2*g-2+n) % r_coeff:
             raise ValueError('The entries of Avector must sum to k*(2g-2+n) mod r_coeff.')                                    
-    from .tautological_ring import TautologicalRing
-    R = TautologicalRing(g, n, moduli)
+    R = TautologicalRing(g, n, moduli, base_ring=base_ring)
     gens = tautgens(g, n, d, decst=True, moduli=moduli)
     v = vector([DR_coeff_new(decs, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff) for decs in gens]) 
     if not chiodo_coeff:
@@ -640,7 +641,6 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
     if gens is None:
         gens = ring.gens()[0:n]
 
-    from .tautological_ring import TautologicalRing
     R = TautologicalRing(g, n, moduli)
     gridwidth = 2*g - 2 + n
     interp = multivariate_interpolate(f, 2*d + dplus, n, gridwidth, R=ring, generator=gens)
@@ -703,7 +703,6 @@ def Hain_divisor(g, A):
       (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1/24)
     """
     n = len(A)
-    from .tautological_ring import TautologicalRing
     R = TautologicalRing(g, n)
 
     def delt(l, I):
@@ -731,9 +730,13 @@ def Hain_divisor(g, A):
 
 
 #Norbury_ThetaClass
-def ThetaClass(g, n):
+def ThetaClass(g, n, moduli='st'):
     r"""
     Return the class Theta_{g,n} from [Norbury - A new cohomology class on the moduli space of curves].
+
+    INPUT:
+
+    - ``moduli`` -- string (default: `'st'`); moduli on which Theta_{g,n} is computed
     
     EXAMPLES::
   
@@ -781,4 +784,4 @@ def ThetaClass(g, n):
     d=ZZ(2)*g - 2 + n
     x=-ZZ(1)
     A=n*(1,)
-    return ZZ(2)**(g - 1 + n)*(r**(2*g - 2*d - 1))*(x**d)*DR_cycle(g,A,d,s,chiodo_coeff=True,r_coeff=r)
+    return ZZ(2)**(g - 1 + n)*(r**(2*g - 2*d - 1))*(x**d)*DR_cycle(g,A,d,s,chiodo_coeff=True,r_coeff=r,moduli=moduli)
