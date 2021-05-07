@@ -2771,6 +2771,12 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
     sage: H = HurData(G, [G[1]])
     sage: t = Hidentify(2, H, markings=[]); t.is_zero()  # corresponding space is empty
     True
+  
+  TESTS::
+  
+    Hidentify(2, H, markings=[2], vecout=True)
+    (60, -21, 66, -123, -9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+
   """
   Hbar = trivGgraph(g,dat)
   r = Hbar.dim()
@@ -2918,8 +2924,8 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
     Hdatabase[(g,dat)][tuple(markings)]=deepcopy(result)
 
   if vecout:
-    result.rename_legs(invmarkingdictionary,rename=True)
-    return result.vector(3*g-3+len(markings)-r)
+    rnresult = result.rename_legs(invmarkingdictionary,inplace=False)
+    return rnresult.vector(3*g-3+len(markings)-r)
   else:
     return result
 
@@ -5256,10 +5262,14 @@ def Hyperell(g,n=0 ,m=0):
 
   TESTS::
 
-    sage: from admcycles import *
+    sage: from admcycles import Hyperell
     sage: H=Hyperell(3) # long time
     sage: H.basis_vector() # long time
     (3/4, -9/4, -1/8)
+    sage: H2 = Hyperell(1,1,1)
+    sage: H2.forgetful_pushforward([3]).fund_evaluate()
+    1
+
   """
   if n>2 *g+2:
     print('A hyperelliptic curve of genus '+repr(g)+' can only have '+repr(2 *g+2)+' fixed points!')
@@ -5278,9 +5288,7 @@ def Hyperell(g,n=0 ,m=0):
   # shift the last set of markings down by 2*g+3-(n+1)
   rndict={i:i for i in range(1, n+1)}
   rndict.update({j:j-(2 *g+2 -n) for j in range(2*g+2+1, 2*g+2+1+2*m)})
-  result.rename_legs(rndict, inplace=True)
-
-  return result
+  return result.rename_legs(rndict, inplace = False)
 
 def Biell(g,n=0 ,m=0):
   r"""
@@ -5288,10 +5296,16 @@ def Biell(g,n=0 ,m=0):
 
   TESTS::
 
-      sage: from admcycles import *
-      sage: B=Biell(2) # long time
-      sage: B.basis_vector() # long time
+      sage: from admcycles import Biell
+      sage: B=Biell(2) 
+      sage: B.basis_vector() 
       (15/2, -9/4)
+      sage: B1 = Biell(2,0,1)
+      sage: B.forgetful_pullback([1]).basis_vector()
+      (15/2, -15/2, -9/2)
+      sage: B1.forgetful_pushforward([2]).basis_vector()
+      (15, -15, -9)
+      
   """
   if g==0:
     print('There are no bielliptic curves of genus 0!')
@@ -5315,9 +5329,9 @@ def Biell(g,n=0 ,m=0):
   # shift the last set of markings down by 2*g-1-(n+1)
   rndict={i:i for i in range(1, n+1)}
   rndict.update({j:j-(2 *g-2 -n) for j in range(2*g-2+1, 2*g-2+1+2*m)})
-  result.rename_legs(rndict,inplace=True)
+  return result.rename_legs(rndict,inplace=False)
 
-  return result
+
 ############
 #
 # Transfer maps
