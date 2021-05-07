@@ -2187,6 +2187,69 @@ class TautologicalRing(UniqueRepresentation, Parent):
         from .double_ramification_cycle import ThetaClass
         return self(ThetaClass(self._g, self._n, moduli=self._moduli))
 
+    def hyperelliptic_cycle(self, n=0, m=0):
+        r"""
+        Returns the cycle class of the hyperelliptic locus of genus g curves with n marked 
+        fixed points and m pairs of conjugate points in \bar M_{g,n+2m}.
+        For more information see the documentation of :func:`~admcycles.admcycles.Hyperell`.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2,1)
+            sage: H = R.hyperelliptic_cycle(1,0)
+            sage: H.forgetful_pushforward([1]).fund_evaluate()
+            6
+        """
+        if n+2*m != self._n:
+            raise ValueError('the number n+2m must equal the total number of marked points') 
+        from .admcycles import Hyperell
+        return self(Hyperell(self._g, n, m))
+
+    def bielliptic_cycle(self, n=0, m=0):
+        r"""
+        Returns the cycle class of the bielliptic locus of genus g curves with n marked 
+        fixed points and m pairs of conjugate points in \bar M_{g,n+2m}.
+        For more information see the documentation of :func:`~admcycles.admcycles.Biell`.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(1,2)
+            sage: B = R.bielliptic_cycle(0,1)
+            sage: B.degree_list()
+            [1]
+            sage: B.forgetful_pushforward([2]).fund_evaluate()
+            3
+        """
+        if n+2*m != self._n:
+            raise ValueError('the number n+2m must equal the total number of marked points') 
+        from .admcycles import Biell
+        return self(Biell(self._g, n, m))
+
+    def differential_stratum(self, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pull'):
+        r"""
+        Returns the fundamental class of the closure of the stratum of k-differentials
+        with vanishing and pole orders mu. 
+        For more information see the documentation of :func:`~admcycles.stratarecursion.Strataclass`.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(1,2)
+            sage: H1 = R.differential_stratum(1,(1, -1))
+            sage: H1.is_zero()
+            True
+            sage: H5 = R.differential_stratum(1,(5, -5))
+            sage: H5.forgetful_pushforward([2]).fund_evaluate()
+            24
+        """
+        if len(mu) != self._n:
+            raise ValueError('the length of partition mu must equal the total number of marked points') 
+        from .stratarecursion import Strataclass
+        return self(Strataclass(self._g, k, mu, virt=virt, res_cond = res_cond, xi_power = xi_power, method = method))
+        
+
 class TautologicalRingFunctor(ConstructionFunctor):
     r"""
     Construction functor for tautological ring.
