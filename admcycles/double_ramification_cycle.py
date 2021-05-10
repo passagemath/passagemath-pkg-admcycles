@@ -149,11 +149,13 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
       sage: DR_cycle(1, (2, 3, -5), moduli='sm')
       0
       
+    Here we check that `P_g^{d,k}(Avector)=0` for `d>g` ([CJ18]_)::
+
       sage: D = DR_cycle(1, (1, 3, -4), d=2)
       sage: D2 = DR_cycle_old(1, (1, 3, -4), d=2)  # long time
       sage: D.vector() == D2.vector()              # long time
       True
-      sage: D.is_zero() # [CJ18]_ : P_g^{d,k}(Avector)=0 for d>g
+      sage: D.is_zero()
       True
       sage: v = DR_cycle(2, (3,), d=4, rpoly=true).evaluate()
       sage: v  # Conjecture by Longting Wu predicts that r^1-term vanishes
@@ -609,7 +611,10 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
       1/24*a1^2 - 1/24
       sage: (D.subs({a1:4})-DR_cycle(1,(4,-4))).is_zero() # polynomial agrees with DR_cycle at (4,-4)
       True
-      sage: DRpoly(1,2,2).is_zero() # [CJ18]_ : DR vanishes in degree d>g
+
+     DR vanishes in degree d>g ([CJ18]_)::
+
+      sage: DRpoly(1,2,2).is_zero()
       True
       sage: DRpoly(1,1,2,moduli='ct')
       Graph :      [1] [[1, 2]] []
@@ -617,8 +622,6 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
       <BLANKLINE>
       Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
       Polynomial : (-1/8*a1^2 - 1/4*a1*a2 - 1/8*a2^2)*
-
-
 
       sage: R.<a1,a2,a3,b1,b2,b3> = PolynomialRing(QQ, 6)
       sage: Da = DRpoly(1, 1, 3, ring=R, gens=[a1, a2, a3])
@@ -737,17 +740,17 @@ def ThetaClass(g, n, moduli='st'):
     INPUT:
 
     - ``moduli`` -- string (default: `'st'`); moduli on which Theta_{g,n} is computed
-    
+
     EXAMPLES::
-  
+
         We can verify many of the general properties of Theta_{g,n} in examples, starting
         with the initial condition Theta_{1,1} = 3 * psi_{1,1}.
-        
+
             sage: from admcycles import ThetaClass, TautologicalRing
             sage: R = TautologicalRing(1, 1)
             sage: (ThetaClass(1,1) - 3*R.psi(1)).is_zero()
             True
-        
+
         Likewise, we can check that the Theta-class pulls back correctly under boundary
         gluing maps.
 

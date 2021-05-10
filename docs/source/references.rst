@@ -50,7 +50,7 @@ References
 
 .. [FaPa18] G. Farkas and R. Pandharipande
    *The moduli space of twisted canonical divisors*
-   J. Inst. Math. Jussieu 17 (2018), no. 3, 615–672.   
+   J. Inst. Math. Jussieu 17 (2018), no. 3, 615–672.
 
 .. [GrVa01] T. Graber and R. Vakil,
    *On the tautological ring of Mbar_g,n*
@@ -75,7 +75,7 @@ References
 
 .. [JPPZ17] F. Janda, R. Pandharipande, A. Pixton, D. Zvonkine
    *Double ramification cycles on the moduli spaces of curves*
-   Publ. math. IHES 125 (2017), 221–266.   
+   Publ. math. IHES 125 (2017), 221–266.
 
 .. [Lo95] E. Looijenga
    *On the tautological ring of Mg*
@@ -104,4 +104,4 @@ References
 
 .. [Sch18] J. Schmitt
    *Dimension theory of the moduli space of twisted k-differentials*
-   Doc. Math. 23 (2018), 871–894.    
+   Doc. Math. 23 (2018), 871–894.
