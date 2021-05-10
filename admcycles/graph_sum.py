@@ -411,7 +411,7 @@ def Chiodo_edgeterm(r):
 
 def Chiodo_alt(g, Avector, k, r):
     r"""
-    Computes the mixed-degree class epsilon_* c(-R^* pi_* L) from [JPPZ, Corollary 4].
+    Computes the mixed-degree class epsilon_* c(-R^* pi_* L) from [JPPZ17]_, Corollary 4.
 
     This agrees with the corresponding sum of DR_cycles with chiodo_coeff=True, weighted by appropriate powers of r.
 
