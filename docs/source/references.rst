@@ -96,12 +96,12 @@ References
 
 .. [PRvZ20] N. Pagani, A. Ricolfi, J. van Zelm
    *Pullbacks of universal Brill-Noether classes via Abel-Jacobi morphisms*
-    Trans. Amer. Math. Soc. 372 (2020), no. 7, 4851–4887.
+   Trans. Amer. Math. Soc. 372 (2020), no. 7, 4851–4887.
 
 .. [PPZ15] R. Pandharipande, A. Pixton, D. Zvonkine
    *Relations on \bar M_{g,n} via 3-spin structures*
-    J. Amer. Math. Soc. 23 (2015), no. 1, 279–309.
+   J. Amer. Math. Soc. 23 (2015), no. 1, 279–309.
 
 .. [Sch18] J. Schmitt
    *Dimension theory of the moduli space of twisted k-differentials*
-    Doc. Math. 23 (2018), 871–894.    
+   Doc. Math. 23 (2018), 871–894.    
