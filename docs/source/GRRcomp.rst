@@ -1,7 +1,7 @@
 .. _grrcomp_module:
 
-Module `GRRcomp`
-================
+Module ``GRRcomp``
+==================
 
 .. automodule:: admcycles.GRRcomp
    :members:
