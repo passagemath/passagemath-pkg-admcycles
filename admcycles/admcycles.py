@@ -2642,10 +2642,38 @@ def Graphtodecstratum(G):
 # however, if r is greater than half the dimension of \bar M_{g,n} and all cohomology is tautological, we rather compute a generating set using Poincare duality and the intersection pairing
 
 @cached_function
-def generating_indices(g,n,r,FZ=True):
+def generating_indices(g,n,r,FZ=True,moduli='st'):
+  r"""
+  Returns the indices of a basis of `R^r(\bar M_{g,n})` in terms of the standard list of generators.
+  This assumes that the generalized Faber-Zagier relations are a complete set of relations.
+  
+  INPUT:
+
+  FZ : bool (default: True)
+    Whether FZ relations are used to compute the basis. If False (only for moduli='st'),
+    instead compute basis by pairing matrix from opposite degree.
+  
+  moduli : string (default: 'st')
+    If instead of 'st' one of 'ct', 'rt' or 'sm' is given, compute a basis for the tautological
+    ring of the corresponding open subset of `\bar M_{g,n}`.
+    
+  EXAMPLES::
+
+    sage: from admcycles import generating_indices
+    sage: generating_indices(1,2,1)
+    [0, 1]
+    sage: generating_indices(1,2,1, FZ=False)
+    [0, 1]
+    sage: generating_indices(1,2,1,moduli='ct')
+    [0]
+    sage: generating_indices(1,1,1,moduli='ct')
+    []
+  """
+  if moduli=='tl':
+    raise NotImplementedError('generating_indices not implemented for treelike curves')
   if FZ or r<=(3 *g-3 +n)/QQ(2) or not (g <=1  or (g==2  and n <= 19)):
-    rel=matrix(DR.list_all_FZ(g,r,tuple(range(1, n+1))))
-    relconv=matrix([DR.convert_vector_to_monomial_basis(rel.row(i),g,r,tuple(range(1, n+1))) for i in range(rel.nrows())])
+    rel=matrix(DR.list_all_FZ(g,r,tuple(range(1, n+1)),moduli_type=get_moduli(moduli,DRpy=True)))
+    relconv=matrix([DR.convert_vector_to_monomial_basis(rel.row(i),g,r,tuple(range(1, n+1)),moduli_type=get_moduli(moduli,DRpy=True)) for i in range(rel.nrows())])
     del(rel)
     reverseindices=list(range(relconv.ncols()))
     reverseindices.reverse()
@@ -2662,9 +2690,11 @@ def generating_indices(g,n,r,FZ=True):
     for i in range(len(reordnongens)):
       gtob[nongens[i]]=vector([-reordrelconv[i,reordrelconv.ncols()-j-1]  for j in gens])
     genstobasis.set_cache([gtob[i] for i in range(reordrelconv.ncols())],
-                          *(g,n,r))
+                          *(g,n,r,moduli))
     return gens
   else:
+    if moduli != 'st':
+      raise NotImplementedError('generating indices via pairing only implemented for whole moduli of stable curves')
     gencompdeg=generating_indices(g,n,3 *g-3 +n-r,True)
     maxrank=len(gencompdeg)
     currrank = 0
@@ -3445,28 +3475,51 @@ def Pixtongraph(G,kappa,psi):
 
 # converts vector v in generating set all_strata(g,r,(1,..,n)) to preferred basis computed by generating_indices(g,n,r)
 def Tautvecttobasis(v,g,n,r,moduli='st'):
-  if (2 *g-2 +n<=0) or (r<0) or (r>3 *g-3 +n):
+  if (2 *g-2 +n<=0) or (r<0) or (r>socle_degree(g,n,get_moduli(moduli))):
     return vector([])
-  vecs=genstobasis(g,n,r)
-  res=vector(QQ,len(vecs[0]))
-  for i in range(len(v)):
-    if v[i]!=0:
-      res+=v[i]*vecs[i]
-  if moduli == 'st':
-    return res
-  else:
+  if moduli == 'tl':
+    res = Tautvecttobasis(v,g,n,r,'st') # create basis vector on stable locus
     W = op_subset_space(g,n,r,moduli)
     if not res:
       return W.zero()
     reslen = len(res)
-    return sum(res[i] * W(vector(QQ,reslen,{i:1})) for i in range(reslen) if not res[i].is_zero())
+    return sum(res[i] * W(vector(QQ,reslen,{i:1})) for i in range(reslen) if not res[i].is_zero())    
+  vecs=genstobasis(g,n,r,moduli=moduli)
+  assert len(vecs)==len(v)
+  res=vector(QQ,len(vecs[0]))
+  for i in range(len(v)):
+    if v[i]!=0:
+      res+=v[i]*vecs[i]
+  return res
+
 
 # gives a list whose ith entry is the representation of the ith generator in all_strata(g,r,(1,..,n)) in the preferred basis computed by generating_indices(g,n,r)
 
 @cached_function
-def genstobasis(g, n, r):
-    generating_indices(g, n, r, True)
-    return genstobasis(g, n, r)
+def genstobasis(g, n, r, moduli='st'):
+    r"""
+    Returns the list of vectors expressing the generators of `R^r(\bar M_{g,n})` in terms of the
+    standard basis.
+
+    INPUT:
+
+    moduli : string (default: 'st')
+        If instead of 'st' one of 'ct', 'rt' or 'sm' is given, compute a basis expression for the 
+        tautological ring of the corresponding open subset of `\bar M_{g,n}`.
+    
+    EXAMPLES::
+    
+        sage: from admcycles import TautologicalRing
+        sage: from admcycles.admcycles import genstobasis
+        sage: genstobasis(1,1,1)
+        [(1), (1), (24)]
+        sage: [t.evaluate() for t in TautologicalRing(1,1).generators(1)]
+        [1/24, 1/24, 1]
+        sage: genstobasis(2,1,1,moduli='ct')
+        [(1, 0), (0, 1), (5/7, -5/7)]
+    """
+    generating_indices(g, n, r, True, moduli=moduli)
+    return genstobasis(g, n, r, moduli=moduli)
 
 
 def Tautv_to_tautclass(v,g,n,r,moduli='st'):
@@ -4597,6 +4650,13 @@ def load_FZrels():
         with open('new_geninddb.pkl', 'rb') as file:
             dumped = pickle.load(file)
             for k, cache in dumped.items():
+                # add some lines to account for additional argument in 'generating_indices' and 'genstobasis'
+                if (k==0 and any(len(c[0])==4 for c in cache) or k==1 and any(len(c[0])==3 for c in cache)):
+                    from sage.misc.cachefunc import NonpicklingDict
+                    d = NonpicklingDict()
+                    for u1, u2 in cache:
+                        d[(u1+('st',),u2)]=cache[(u1,u2)]
+                    cache=d    
                 PICKLED_FUNCTIONS[k].cache.update(cache)
     except IOError:
           raise IOError('Could not find file new_geninddb.pkl\nIf you previously saved FZ relations in geninddb.pkl, try old_load_FZrels() followed by save_FZrels() to go to new format.\nType old_load_FZrels? for more info.')
@@ -5338,9 +5398,9 @@ def Hpullpush(g,dat,alpha):
     return TautologicalRing(gd,nd).zero()
   return Hb.quotient_pushforward()
 
-def FZreconstruct(g,n,r):
-  genind=generating_indices(g,n,r)
-  gentob=genstobasis(g,n,r)
+def FZreconstruct(g,n,r,moduli='st'):
+  genind=generating_indices(g,n,r,moduli=moduli)
+  gentob=genstobasis(g,n,r,moduli=moduli)
   numgens=len(gentob)
   M=[]
 

@@ -25,7 +25,7 @@ from sage.arith.all import factorial, bernoulli, multinomial
 
 from sage.modules.free_module_element import vector
 
-from .moduli import MODULI_ST, get_moduli, socle_degree
+from .moduli import MODULI_ST, MODULI_TL, get_moduli, socle_degree
 from .admcycles import decstratum
 from .stable_graph import StableGraph
 
@@ -911,9 +911,7 @@ class TautologicalClass(Element):
         if self.is_empty():
             if r is None:
                 raise ValueError('specify degree to obtain vector of empty class')
-            Q = TautologicalRing(P._g, P._n)
-            # TODO: Change to P.num_gens(r) once full transition to nontrivial moduli complete
-            return vector(QQ, Q.num_gens(r))
+            return vector(QQ, P.num_gens(r))
         if r is None:
             # assume it is homogeneous
             r = self.degree_list()
@@ -1904,17 +1902,19 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R = TautologicalRing(2, 1)
             sage: [R.dimension(r) for r in range(5)]
             [1, 3, 5, 3, 1]
+            sage: R = TautologicalRing(2, 1, moduli='ct')
+            sage: [R.dimension(r) for r in range(5)]
+            [1, 2, 1, 0, 0]
         """
-        if self._moduli != MODULI_ST:
-            # TODO: is there anywhere the code for other moduli is available?
-            raise NotImplementedError('basis only available for the moduli of stable curves')
-
         if r < 0 or r > self.socle_degree():
             return 0
 
+        if self._moduli == MODULI_TL:
+            raise NotImplementedError('dimension not implemented for the moduli of treelike curves')
+
         # TODO: is there something smarter?
         from .admcycles import generating_indices
-        return len(generating_indices(self._g, self._n, r))
+        return len(generating_indices(self._g, self._n, r, moduli=_moduli_to_str[self._moduli]))
 
     # NOTE: replaces admcycles.Tautbv_to_tautclass
     # TODO: full support for all moduli
@@ -1949,14 +1949,22 @@ class TautologicalRing(UniqueRepresentation, Parent):
             <BLANKLINE>
             Graph :      [1, 1] [[1], [3, 4]] [(1, 4)]
             Polynomial : (-2)*
+        
+        TESTS::
+        
+            sage: for mo in ['st', 'ct', 'rt', 'sm']:
+            ....:     R = TautologicalRing(2,2,moduli=mo)
+            ....:     for a in R.generators(2):
+            ....:         assert a == R.from_basis_vector(a.basis_vector(),2)
+            ....:
         """
-        if self._moduli != MODULI_ST:
-            raise NotImplementedError('from_basis only implemented for the moduli of stable curves')
+        if self._moduli == MODULI_TL:
+            raise NotImplementedError('from_basis not implemented for the moduli of treelike curves')
         from .admcycles import Graphtodecstratum, generating_indices
         from . import DR
-        genind = generating_indices(self._g, self._n, r)
+        genind = generating_indices(self._g, self._n, r, moduli=_moduli_to_str[self._moduli])
         #TODO: maybe use the method TautologicalRing.generators?
-        strata = DR.all_strata(self._g, r, tuple(range(1, self._n+1)))
+        strata = DR.all_strata(self._g, r, tuple(range(1, self._n+1)), moduli_type=get_moduli(self._moduli, DRpy=True))
         stratmod = []
         if len(v) != len(genind):
             from warnings import warn
@@ -2067,6 +2075,11 @@ class TautologicalRing(UniqueRepresentation, Parent):
              Polynomial : 1*(kappa_2^1 )_0 ,
              Graph :      [2] [[]] []
              Polynomial : 1*(kappa_1^2 )_0 ]
+            sage: R2 = TautologicalRing(2, 1, moduli='ct')
+            sage: R2.basis(1)
+            [Graph :      [2] [[1]] []
+             Polynomial : 1*(kappa_1^1 )_0 , Graph :      [2] [[1]] []
+             Polynomial : 1*psi_1^1 ]
         """
         if d is None:
             result = []
@@ -2074,12 +2087,12 @@ class TautologicalRing(UniqueRepresentation, Parent):
                 result.extend(self.basis(d))
             return result
 
-        if self._moduli != MODULI_ST:
-            raise NotImplementedError('basis not implemented for moduli different from stable curves')
+        if self._moduli == MODULI_TL:
+            raise NotImplementedError('basis not implemented for treelike curves')
 
         from .admcycles import generating_indices
         gens = self.generators(d)
-        return [gens[i] for i in generating_indices(self._g, self._n, d)]
+        return [gens[i] for i in generating_indices(self._g, self._n, d, moduli=_moduli_to_str[self._moduli])]
 
     def kappa_psi_polynomials(self, d):
         r"""
