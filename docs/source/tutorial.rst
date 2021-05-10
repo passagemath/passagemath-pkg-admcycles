@@ -408,7 +408,40 @@ against :math:`\lambda_1`, see [OwSo]_::
     sage: (t*lambdaclass(1,2,0)).evaluate()
     2/9
 
-Citing ``admcycles``
-====================
+Moduli space of Abelian differentials
+=====================================
+
+The submodule ``admcycles.diffstrata`` allows to perform computations in the moduli
+space of multi-scale differentials as described in [BaChGeGrMo]_. To use it, the first
+thing to do is to import it::
+
+    sage: from admcycles.diffstrata import *
+
+The object :class:`admcycles.diffstrata.generalisedstratum.Stratum` represents a stratum
+of differentials on Riemann surface, that is the moduli space
+`(X, p_1, \ldots, p_n, \omega)` where `X` is a Riemann surface, the `p_i` are distinct
+marked points on `X` and `\omega` is a differential with prescribed divisor supported
+on the `p_i`. Here are the two strata of holomorphic differentials in genus 2::
+
+    sage: S2 = Stratum((2,))  # single zero
+    sage: S11 = Stratum((1,1)) # two simple zeros
+
+Given a stratum, one can build associated cohomology classes in the associated
+tautological ring and evaluate them against the fundamental class::
+
+    sage: (S11.xi^2 * S11.psi(1) * S11.psi(2)).evaluate()
+    -1/720
+
+Or its Euler characteristic (see [CoMoZa-b]_)::
+
+    sage: S2.euler_characteristic()
+    -1/40
+    sage: S11.euler_characteristic()
+    1/30
+
+The complete documentation of the package is available in [CoMoZa-a]_.
+
+Citing ``admcycles`` and ``diffstrata``
+=======================================
 
 If you use ``admcycles`` in your research, consider citing the preprint [DeScvZ]_ and additionally, if your computations use the moduli space of multiscale differentials, consider citing [CoMoZa-a]_.

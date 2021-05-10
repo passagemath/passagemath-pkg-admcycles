@@ -3,6 +3,7 @@ image: continuumio/miniconda3:latest
 variables:
   SAGEMATH_VERSION: '9.1'
   PYTHON_VERSION: '3'
+  SAGE_TEST_CMD: 'sage -tp --force-lib --long'
 
 before_script:
   # These are taken from SageMath's .ci/setup-make-parallelity.sh. If anything
@@ -15,9 +16,8 @@ before_script:
   - conda config --add channels conda-forge
   - conda config --set channel_priority strict
   # Install the required bits of the SageMath distribution
-  # NOTE: as long as https://trac.sagemath.org/ticket/31364 is not merged
-  # numpy>=1.20.0 triggers warnings
-  - conda create -n sagemath numpy'<1.20.0' sagelib=$SAGEMATH_VERSION python=$PYTHON_VERSION gap-defaults sympy matplotlib-base ipywidgets maxima
+  # NOTE: starting from sage 9.3 one could use numpy>= 1.20.0 (see https://trac.sagemath.org/ticket/31364)
+  - conda create -n sagemath numpy'<1.20.0' sagelib=$SAGEMATH_VERSION python=$PYTHON_VERSION gap-defaults sympy matplotlib-base ipywidgets maxima sphinx make
   - source activate sagemath
   # Work around https://github.com/conda-forge/sagelib-feedstock/issues/99
   - ln -s `which python` $CONDA_PREFIX/bin/sage-system-python || true
@@ -36,8 +36,8 @@ test:
     # checked out source of admcycles.
     - cd
     # doctests
-    - sage -tp --force-lib --long ${CI_PROJECT_DIR}/admcycles
-    - sage -tp --force-lib --long ${CI_PROJECT_DIR}/docs/source
+    - ${SAGE_TEST_CMD} ${CI_PROJECT_DIR}/admcycles
+    - ${SAGE_TEST_CMD} ${CI_PROJECT_DIR}/docs/source
     # unittests
     - ${CI_PROJECT_DIR}/tests/run_tests.sh
     # doctests from the manual
@@ -45,19 +45,40 @@ test:
     - sage -python extract_tests.py
     - cd
     - sage -t --force-lib ${CI_PROJECT_DIR}/docs/manual/doctests.rst
+    # build documentation
+    - cd ${CI_PROJECT_DIR}/docs/
+    - make html SPHINXOPTS="-W"
 
+# On sagemath 8.9 we specifically disable long doctests because otherwise
+# we ran into trouble with double_ramification_cycle.py. We tracked it up
+# up to a bug with the sage-singular interface. See
+#   https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/122
+#   https://trac.sagemath.org/ticket/27261
 test-89:
   extends:
     - test
   variables:
     SAGEMATH_VERSION: '8.9'
     PYTHON_VERSION: '2.7'
+    SAGE_TEST_CMD: 'sage -tp --force-lib'
 
 test-90:
   extends:
     - test
   variables:
     SAGEMATH_VERSION: '9.0'
+
+test-91:
+  extends:
+    - test
+  variables:
+    SAGEMATH_VERSION: '9.1'
+
+test-92:
+  extends:
+    - test
+  variables:
+    SAGEMATH_VERSION: '9.2'
 
 benchmark:
   # Run benchmarks and publish the results as build artifacts.
@@ -74,7 +95,7 @@ benchmark:
   script:
     # Install ASV in a fresh environment
     - conda deactivate
-    - conda create -n asv asv python=2.7 git coreutils
+    - conda create -n asv asv git coreutils
     - source activate asv
     # Perform minimal git configuration for ASV
     - git config --global user.name 'CI Benchmark'

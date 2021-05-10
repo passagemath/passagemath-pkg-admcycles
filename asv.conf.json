@@ -8,7 +8,7 @@
     "show_commit_url": "https://gitlab.com/jo314schmitt/admcycles/commit/",
     "conda_channels": ["conda-forge", "defaults"],
     "matrix": {
-        "sagelib": ["9.0"],
+        "sagelib": ["9.2"],
         "gap-defaults": [],
         "sympy": [],
         "matplotlib-base": [],

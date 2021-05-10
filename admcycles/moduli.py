@@ -20,7 +20,9 @@ _moduli_to_str = {
     }
 _str_to_moduli = {v: k for k, v in _moduli_to_str.items()}
 
-def get_moduli(arg, default=MODULI_ST):
+def get_moduli(arg, default=MODULI_ST, DRpy=False):
+    if DRpy:
+        return min(3, get_moduli(arg, default))
     if arg is None:
         return default
     elif isinstance(arg, str):

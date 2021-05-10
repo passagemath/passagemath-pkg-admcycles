@@ -25,7 +25,7 @@ from sage.combinat.integer_vector import IntegerVectors
 from sage.parallel.decorate import parallel
 from sage.modules.free_module import span
 
-from .moduli import MODULI_ST, get_moduli
+from .moduli import MODULI_ST, get_moduli, socle_degree
 from . import DR
 #from . import double_ramification_cycle
 
@@ -893,7 +893,7 @@ class Gstgraph(object):
 
 
 
-  # returns a list of all possible codimension 1 degenerations of the Gstgraph self occuring at the vertex v (and the elements of the orbit of v under G
+  # returns a list of all possible codimension 1 degenerations of the Gstgraph self occurring at the vertex v (and the elements of the orbit of v under G
   # for this, v is extracted and seen as a Gstgraph with its own stabilizer group as symmetries and then split up according to the classification of boundary divisors in Hurwitz stacks. Then all possible degenerations of v are glued back in equivariantly to the original graph
   # NOTE: we do not guarantee that (by global symmetries of the graph) all these degenerations are nonisomorphic
   # TODO: Guarantee that for codim 0 to codim 1 all boundary components are only listed exactly once?
@@ -1198,7 +1198,7 @@ class HurwitzData:
     self.G=G
     self.l=l
   def __eq__(self,other):
-    if not isinstance(other,HurwitzData):
+    if not isinstance(other, HurwitzData):
       return False
     return (self.G==other.G) and (self.l==other.l)
   def __hash__(self):
@@ -1623,14 +1623,14 @@ class KappaPsiPolynomial(object):
       return self.copy()
 
   def __mul__(self,other):
-    if isinstance(other,kppoly):
+    if isinstance(other, kppoly):
       return kppoly([([kappaadd(kappa1[i],kappa2[i]) for i in range(len(kappa1))],{l:psi1.get(l,0)+psi2.get(l,0) for l in set(list(psi1)+list(psi2))}) for (kappa1,psi1) in self.monom for (kappa2,psi2) in other.monom],[a*b for a in self.coeff for b in other.coeff]).consolidate()
     #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational):
     else:
       return self.__rmul__(other)
 
   def __rmul__(self,other):
-    if isinstance(other,kppoly):
+    if isinstance(other, kppoly):
       return self.__mul__(other)
     #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
     else:
@@ -1640,7 +1640,7 @@ class KappaPsiPolynomial(object):
       return new
 
   def __pow__(self,exponent):
-    if isinstance(exponent,Integer) or isinstance(exponent,Rational) or isinstance(exponent,int):
+    if isinstance(exponent, (Integer, Rational, int)):
       return prod(exponent*[self])
 
   def __repr__(self):
@@ -1795,7 +1795,7 @@ class decstratum(object):
     if poly is None:
       self.poly=kppoly([(kappa,psi)],[1])
     else:
-      if isinstance(poly,kppoly):
+      if isinstance(poly, kppoly):
         self.poly=poly
       #if isinstance(poly,sage.rings.integer.Integer) or isinstance(poly,sage.rings.rational.Rational):
       else:
@@ -1895,10 +1895,10 @@ class decstratum(object):
         Polynomial : 1*psi_1^2
     """
     from .tautological_ring import TautologicalClass
-    if isinstance(other,Hdecstratum):
+    if isinstance(other, Hdecstratum):
       return other.__mul__(self)
 
-    if isinstance(other,decstratum):
+    if isinstance(other, decstratum):
       # TODO: to be changed (direct access to _edges attribute)
       if other.gamma.num_edges() > self.gamma.num_edges():
         return other.__rmul__(self)
@@ -1962,12 +1962,12 @@ class decstratum(object):
     return Tautvecttobasis(converttoTautvect(self,g,n,r),g,n,r)
 
   # remove all terms that must vanish for dimension reasons
-  def dimension_filter(self):
+  def dimension_filter(self, moduli='st'):
     for i in range(len(self.poly.monom)):
       (kappa,psi)=self.poly.monom[i]
       for v in range(self.gamma.num_verts()):
         # local check: we are not exceeding dimension at any of the vertices
-        if sum([(k+1)*kappa[v][k] for k in range(len(kappa[v]))]) + sum([psi[l] for l in self.gamma.legs(v, copy=False) if l in psi]) > 3 *self.gamma.genera(v) - 3 + self.gamma.num_legs(v):
+        if sum([(k+1)*kappa[v][k] for k in range(len(kappa[v]))]) + sum([psi[l] for l in self.gamma.legs(v, copy=False) if l in psi]) > socle_degree(self.gamma.genera(v),self.gamma.num_legs(v),get_moduli(moduli)): # 3 *self.gamma.genera(v) - 3 + self.gamma.num_legs(v):
           self.poly.coeff[i]=0
           break
         # global check: the total codimension of the term of the decstratum is not higher than the total dimension of the ambient space
@@ -2250,21 +2250,22 @@ class Htautclass(object):
       return self
     else:
       return self+other
+
   def __rmul__(self,other):
     new=deepcopy(self)
     for i in range(len(new.terms)):
       new.terms[i]=other*new.terms[i]
     return new
+
   def __mul__(self,other):
     from .tautological_ring import TautologicalClass
-    if isinstance(other,TautologicalClass):
+    if isinstance(other, TautologicalClass):
       return sum([a*b for a in self.terms for b in other._terms.values()])
 
   def __repr__(self):
-    s=''
-    for i in range(len(self.terms)):
-      s+=repr(self.terms[i])+'\n\n'
-    return s.rstrip('\n\n')
+    return '\n\n'.join(repr(self.terms[i])
+                       for i in range(len(self.terms)))
+
   def consolidate(self):  #TODO: Check for isomorphisms of Gstgraphs for terms, add corresponding kppolys
     for i in range(len(self.terms)):
       self.terms[i].consolidate()
@@ -2373,7 +2374,7 @@ class Hdecstratum(object):
     return (-1)*self
 
   def __rmul__(self,other):
-    if isinstance(other,decstratum):
+    if isinstance(other, decstratum):
       return self.__mul__(other)
     #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational):
     else:
@@ -2388,7 +2389,7 @@ class Hdecstratum(object):
     return result
 
   def __mul__(self,other):
-    if isinstance(other,decstratum):
+    if isinstance(other, decstratum):
       # Step 1: find a list commdeg of generic (self,other)-Gstgraphs Gamma3
       # Elements of this list will have the form (Gamma3,currentdeg) with currentdeg a list of elements (vdict1,ldict1,vdict2,ldict2), where
       #   * Gamma3 is a Gstgraph with same group G as self.Gr
@@ -2641,10 +2642,38 @@ def Graphtodecstratum(G):
 # however, if r is greater than half the dimension of \bar M_{g,n} and all cohomology is tautological, we rather compute a generating set using Poincare duality and the intersection pairing
 
 @cached_function
-def generating_indices(g,n,r,FZ=True):
+def generating_indices(g,n,r,FZ=True,moduli='st'):
+  r"""
+  Returns the indices of a basis of `R^r(\bar M_{g,n})` in terms of the standard list of generators.
+  This assumes that the generalized Faber-Zagier relations are a complete set of relations.
+  
+  INPUT:
+
+  FZ : bool (default: True)
+    Whether FZ relations are used to compute the basis. If False (only for moduli='st'),
+    instead compute basis by pairing matrix from opposite degree.
+  
+  moduli : string (default: 'st')
+    If instead of 'st' one of 'ct', 'rt' or 'sm' is given, compute a basis for the tautological
+    ring of the corresponding open subset of `\bar M_{g,n}`.
+    
+  EXAMPLES::
+
+    sage: from admcycles import generating_indices
+    sage: generating_indices(1,2,1)
+    [0, 1]
+    sage: generating_indices(1,2,1, FZ=False)
+    [0, 1]
+    sage: generating_indices(1,2,1,moduli='ct')
+    [0]
+    sage: generating_indices(1,1,1,moduli='ct')
+    []
+  """
+  if moduli=='tl':
+    raise NotImplementedError('generating_indices not implemented for treelike curves')
   if FZ or r<=(3 *g-3 +n)/QQ(2) or not (g <=1  or (g==2  and n <= 19)):
-    rel=matrix(DR.list_all_FZ(g,r,tuple(range(1, n+1))))
-    relconv=matrix([DR.convert_vector_to_monomial_basis(rel.row(i),g,r,tuple(range(1, n+1))) for i in range(rel.nrows())])
+    rel=matrix(DR.list_all_FZ(g,r,tuple(range(1, n+1)),moduli_type=get_moduli(moduli,DRpy=True)))
+    relconv=matrix([DR.convert_vector_to_monomial_basis(rel.row(i),g,r,tuple(range(1, n+1)),moduli_type=get_moduli(moduli,DRpy=True)) for i in range(rel.nrows())])
     del(rel)
     reverseindices=list(range(relconv.ncols()))
     reverseindices.reverse()
@@ -2661,9 +2690,11 @@ def generating_indices(g,n,r,FZ=True):
     for i in range(len(reordnongens)):
       gtob[nongens[i]]=vector([-reordrelconv[i,reordrelconv.ncols()-j-1]  for j in gens])
     genstobasis.set_cache([gtob[i] for i in range(reordrelconv.ncols())],
-                          *(g,n,r))
+                          *(g,n,r,moduli))
     return gens
   else:
+    if moduli != 'st':
+      raise NotImplementedError('generating indices via pairing only implemented for whole moduli of stable curves')
     gencompdeg=generating_indices(g,n,3 *g-3 +n-r,True)
     maxrank=len(gencompdeg)
     currrank = 0
@@ -2770,6 +2801,12 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
     sage: H = HurData(G, [G[1]])
     sage: t = Hidentify(2, H, markings=[]); t.is_zero()  # corresponding space is empty
     True
+  
+  TESTS::
+  
+    Hidentify(2, H, markings=[2], vecout=True)
+    (60, -21, 66, -123, -9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+
   """
   Hbar = trivGgraph(g,dat)
   r = Hbar.dim()
@@ -2917,8 +2954,8 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
     Hdatabase[(g,dat)][tuple(markings)]=deepcopy(result)
 
   if vecout:
-    result.rename_legs(invmarkingdictionary,rename=True)
-    return result.vector(3*g-3+len(markings)-r)
+    rnresult = result.rename_legs(invmarkingdictionary,inplace=False)
+    return rnresult.vector(3*g-3+len(markings)-r)
   else:
     return result
 
@@ -3362,7 +3399,7 @@ class prodtautclass(object):
 # converts a decstratum or tautclass to a vector in Pixton's basis
 # tries to reconstruct g,n,r from first nonzero term on the first decstratum
 # if they are explicitly given, only extract the part of D that lies in right degree, ignore others
-def converttoTautvect(D,g=None,n=None,r=None):
+def converttoTautvect(D,g=None,n=None,r=None,moduli='st'):
   #global copyD
   #copyD=(D,g,n,r)
   if isinstance(D,decstratum):
@@ -3376,13 +3413,13 @@ def converttoTautvect(D,g=None,n=None,r=None):
         print('Unable to identify r for empty decstratum')
         return 0
       else:
-        return vector(QQ,DR.num_strata(g,r,tuple(range(1, n+1))))
+        return vector(QQ,DR.num_strata(g,r,tuple(range(1, n+1)),moduli_type=get_moduli(moduli, DRpy=True)))
     if r is None:
       polydeg=D.poly.deg()
       if polydeg is not None:
         r = D.gamma.num_edges() + polydeg
     # just assume now that g,n,r are given
-    length=DR.num_strata(g,r,tuple(range(1, n+1)))
+    length=DR.num_strata(g,r,tuple(range(1, n+1)),moduli_type=get_moduli(moduli, DRpy=True))
     markings=tuple(range(1, n+1))
     result = vector(QQ,length)
     graphdegree = D.gamma.num_edges()
@@ -3392,7 +3429,7 @@ def converttoTautvect(D,g=None,n=None,r=None):
           pare=coeff.parent()
         except:
           pare=QQ
-        result+=vector(pare,length,{DR.num_of_stratum(Pixtongraph(D.gamma,kappa,psi),g,r,markings):coeff})
+        result+=vector(pare,length,{DR.num_of_stratum(Pixtongraph(D.gamma,kappa,psi),g,r,markings,moduli_type=get_moduli(moduli, DRpy=True)):coeff})
     return result
 
 # returns a Pixton-style graph given a stgraph G and data kappa and psi as in kppoly
@@ -3444,38 +3481,61 @@ def Pixtongraph(G,kappa,psi):
 
 # converts vector v in generating set all_strata(g,r,(1,..,n)) to preferred basis computed by generating_indices(g,n,r)
 def Tautvecttobasis(v,g,n,r,moduli='st'):
-  if (2 *g-2 +n<=0) or (r<0) or (r>3 *g-3 +n):
+  if (2 *g-2 +n<=0) or (r<0) or (r>socle_degree(g,n,get_moduli(moduli))):
     return vector([])
-  vecs=genstobasis(g,n,r)
-  res=vector(QQ,len(vecs[0]))
-  for i in range(len(v)):
-    if v[i]!=0:
-      res+=v[i]*vecs[i]
-  if moduli == 'st':
-    return res
-  else:
+  if moduli == 'tl':
+    res = Tautvecttobasis(v,g,n,r,'st') # create basis vector on stable locus
     W = op_subset_space(g,n,r,moduli)
     if not res:
       return W.zero()
     reslen = len(res)
-    return sum(res[i] * W(vector(QQ,reslen,{i:1})) for i in range(reslen) if not res[i].is_zero())
+    return sum(res[i] * W(vector(QQ,reslen,{i:1})) for i in range(reslen) if not res[i].is_zero())    
+  vecs=genstobasis(g,n,r,moduli=moduli)
+  assert len(vecs)==len(v)
+  res=vector(QQ,len(vecs[0]))
+  for i in range(len(v)):
+    if v[i]!=0:
+      res+=v[i]*vecs[i]
+  return res
+
 
 # gives a list whose ith entry is the representation of the ith generator in all_strata(g,r,(1,..,n)) in the preferred basis computed by generating_indices(g,n,r)
 
 @cached_function
-def genstobasis(g, n, r):
-    generating_indices(g, n, r, True)
-    return genstobasis(g, n, r)
+def genstobasis(g, n, r, moduli='st'):
+    r"""
+    Returns the list of vectors expressing the generators of `R^r(\bar M_{g,n})` in terms of the
+    standard basis.
+
+    INPUT:
+
+    moduli : string (default: 'st')
+        If instead of 'st' one of 'ct', 'rt' or 'sm' is given, compute a basis expression for the 
+        tautological ring of the corresponding open subset of `\bar M_{g,n}`.
+    
+    EXAMPLES::
+    
+        sage: from admcycles import TautologicalRing
+        sage: from admcycles.admcycles import genstobasis
+        sage: genstobasis(1,1,1)
+        [(1), (1), (24)]
+        sage: [t.evaluate() for t in TautologicalRing(1,1).generators(1)]
+        [1/24, 1/24, 1]
+        sage: genstobasis(2,1,1,moduli='ct')
+        [(1, 0), (0, 1), (5/7, -5/7)]
+    """
+    generating_indices(g, n, r, True, moduli=moduli)
+    return genstobasis(g, n, r, moduli=moduli)
 
 
-def Tautv_to_tautclass(v,g,n,r):
+def Tautv_to_tautclass(v,g,n,r,moduli='st'):
   r"""
   Deprecated. Use :func:`admcycles.tautological_ring.TautologicalRing.from_vector` instead.
   """
   from .superseded import deprecation
   deprecation(109, 'Tautv_to_tautclass is deprecated. Please use the from_vector method from TautologicalRing instead.')
   from .tautological_ring import TautologicalRing
-  return TautologicalRing(g, n).from_vector(v, r)
+  return TautologicalRing(g, n, moduli).from_vector(v, r)
 
 def Tautvb_to_tautclass(v,g,n,r):
   r"""
@@ -3525,7 +3585,7 @@ class prodHclass(object):
 
   def __mul__(self,other):
     from .tautological_ring import TautologicalClass
-    if isinstance(other,TautologicalClass) or isinstance(other,decstratum):
+    if isinstance(other, (TautologicalClass, decstratum)):
       return self.__rmul__(other)
     #if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
     else:
@@ -3537,7 +3597,7 @@ class prodHclass(object):
 
   def __rmul__(self,other):
     from .tautological_ring import TautologicalClass
-    if isinstance(other,TautologicalClass) or isinstance(other,decstratum):
+    if isinstance(other, (TautologicalClass,  decstratum)):
       pbother = self.gamma0.boundary_pullback(other)  # this is a prodtautclass on self.gamma0 now
       pbother = pbother.toprodHclass()  # this is a prodHclass with gamma0 = self.gamma0 now, but we know that all spaces are \bar M_{g_i,n_i}, which we use below!
       result = prodHclass(deepcopy(self.gamma0),[])
@@ -4009,7 +4069,7 @@ class decHstratum(object):
   # self represents a morphism H_1 x ... x H_r -i-> M_1 x ... x M_r -pf-> M_1'x ... x M_g', where the first map i is the inclusion of Hurwitz stacks and the second map pf is a product of forgetful maps of some of the M_i. The spaces M_j' are those belonging to the vertices of self.gamma
   # prodforgetpullback takes a dictionary spacelist mapping space labels a_1, ..., a_r to the lists of vertices j using these spaces (i.e. the M_j'-component of pf depends on the M_a_i argument if j in spacelist[a_i])
   # it returns the pullback of self.poly under pf, which is a prodtautclass on a stgraph being the disjoint union of M_1, ..., M_r (in the order of spacelist.keys())
-  # this function is meant as an auxilliary function for self.evaluate()
+  # this function is meant as an auxiliary function for self.evaluate()
   def prodforgetpullback(self,spacelist):
    alist=list(spacelist)
    decs=decstratum(self.gamma,poly=self.poly)
@@ -4596,6 +4656,13 @@ def load_FZrels():
         with open('new_geninddb.pkl', 'rb') as file:
             dumped = pickle.load(file)
             for k, cache in dumped.items():
+                # add some lines to account for additional argument in 'generating_indices' and 'genstobasis'
+                if (k==0 and any(len(c[0])==4 for c in cache) or k==1 and any(len(c[0])==3 for c in cache)):
+                    from sage.misc.cachefunc import NonpicklingDict
+                    d = NonpicklingDict()
+                    for u1, u2 in cache:
+                        d[(u1+('st',),u2)]=cache[(u1,u2)]
+                    cache=d    
                 PICKLED_FUNCTIONS[k].cache.update(cache)
     except IOError:
           raise IOError('Could not find file new_geninddb.pkl\nIf you previously saved FZ relations in geninddb.pkl, try old_load_FZrels() followed by save_FZrels() to go to new format.\nType old_load_FZrels? for more info.')
@@ -4672,7 +4739,7 @@ def fundclass(g,n):
 
 # returns a list of generators of R^r(\bar M_{g,n}) as tautclasses in the order of Pixton's program
 # if decst=True, returns generators as decstrata, else as TautologicalClass
-def tautgens(g,n,r,decst=False):
+def tautgens(g,n,r,decst=False,moduli='st'):
   r"""
   Returns a lists of all tautological classes of degree r on \bar M_{g,n}.
 
@@ -4686,6 +4753,8 @@ def tautgens(g,n,r,decst=False):
     The degree r of of the classes.
   decst : boolean
     If set to True returns generators as decorated strata, else as tautological classes.
+  moduli : string
+    The moduli type (one of 'st', 'tl', 'ct', 'rt', 'sm').  
 
   EXAMPLES::
 
@@ -4705,11 +4774,11 @@ def tautgens(g,n,r,decst=False):
     Polynomial : 2*psi_2^1
   """
   if decst:
-    L = DR.all_strata(g,r,tuple(range(1, n+1)))
+    L = DR.all_strata(g,r,tuple(range(1, n+1)), moduli_type=get_moduli(moduli, DRpy=True))
     return [Graphtodecstratum(l) for l in L]
   else:
     from .tautological_ring import TautologicalRing
-    return TautologicalRing(g, n).generators(r)
+    return TautologicalRing(g, n, moduli=get_moduli(moduli)).generators(r)
 
 # prints a list of generators of R^r(\bar M_{g,n}) as tautclasses in the order of Pixton's program
 def list_tautgens(g,n,r):
@@ -5135,7 +5204,7 @@ def chern_char_to_class(t,char,g=None,n=None):
     Polynomial : 1/12*
   """
   from .tautological_ring import TautologicalRing, TautologicalClass
-  if isinstance(char,TautologicalClass):
+  if isinstance(char, TautologicalClass):
     arg = [(-1)**(s-1)*factorial(s-1)*char.simplified(r=s) for s in range(1,t+1)]
   else:
     arg = [(-1)**(s-1)*factorial(s-1)*char(s) for s in range(1,t+1)]
@@ -5155,7 +5224,7 @@ def chern_char_to_class(t,char,g=None,n=None):
 ## the degree t part of the exponential function
 ## we sum over the partitions of degree element to give a degree t element
 ## The length of a partition is the power in the exponent we are looking at
-## Then we need to see the number of ways to devide the degrees over the x's to get the right thing.
+## Then we need to see the number of ways to divide the degrees over the x's to get the right thing.
 
 
 
@@ -5255,10 +5324,14 @@ def Hyperell(g,n=0 ,m=0):
 
   TESTS::
 
-    sage: from admcycles import *
+    sage: from admcycles import Hyperell
     sage: H=Hyperell(3) # long time
     sage: H.basis_vector() # long time
     (3/4, -9/4, -1/8)
+    sage: H2 = Hyperell(1,1,1)
+    sage: H2.forgetful_pushforward([3]).fund_evaluate()
+    1
+
   """
   if n>2 *g+2:
     print('A hyperelliptic curve of genus '+repr(g)+' can only have '+repr(2 *g+2)+' fixed points!')
@@ -5277,9 +5350,7 @@ def Hyperell(g,n=0 ,m=0):
   # shift the last set of markings down by 2*g+3-(n+1)
   rndict={i:i for i in range(1, n+1)}
   rndict.update({j:j-(2 *g+2 -n) for j in range(2*g+2+1, 2*g+2+1+2*m)})
-  result.rename_legs(rndict, inplace=True)
-
-  return result
+  return result.rename_legs(rndict, inplace = False)
 
 def Biell(g,n=0 ,m=0):
   r"""
@@ -5287,10 +5358,16 @@ def Biell(g,n=0 ,m=0):
 
   TESTS::
 
-      sage: from admcycles import *
-      sage: B=Biell(2) # long time
-      sage: B.basis_vector() # long time
+      sage: from admcycles import Biell
+      sage: B=Biell(2) 
+      sage: B.basis_vector() 
       (15/2, -9/4)
+      sage: B1 = Biell(2,0,1)
+      sage: B.forgetful_pullback([1]).basis_vector()
+      (15/2, -15/2, -9/2)
+      sage: B1.forgetful_pushforward([2]).basis_vector()
+      (15, -15, -9)
+      
   """
   if g==0:
     print('There are no bielliptic curves of genus 0!')
@@ -5314,9 +5391,9 @@ def Biell(g,n=0 ,m=0):
   # shift the last set of markings down by 2*g-1-(n+1)
   rndict={i:i for i in range(1, n+1)}
   rndict.update({j:j-(2 *g-2 -n) for j in range(2*g-2+1, 2*g-2+1+2*m)})
-  result.rename_legs(rndict,inplace=True)
+  return result.rename_legs(rndict,inplace=False)
 
-  return result
+
 ############
 #
 # Transfer maps
@@ -5335,9 +5412,9 @@ def Hpullpush(g,dat,alpha):
     return TautologicalRing(gd,nd).zero()
   return Hb.quotient_pushforward()
 
-def FZreconstruct(g,n,r):
-  genind=generating_indices(g,n,r)
-  gentob=genstobasis(g,n,r)
+def FZreconstruct(g,n,r,moduli='st'):
+  genind=generating_indices(g,n,r,moduli=moduli)
+  gentob=genstobasis(g,n,r,moduli=moduli)
   numgens=len(gentob)
   M=[]
 
