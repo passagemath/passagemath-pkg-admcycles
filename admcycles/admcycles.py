@@ -1536,6 +1536,7 @@ class KappaPsiPolynomial(object):
   def __len__(self):
     return len(self.monom)
 
+
   def __neg__(self):
     return (-1)*self
 
@@ -1643,30 +1644,70 @@ class KappaPsiPolynomial(object):
     if isinstance(exponent, (Integer, Rational, int)):
       return prod(exponent*[self])
 
+  def _monomial_str(self, kappa, psi):
+    r"""
+    Return the string representation of the monomial ``m``.
+    """
+    result = []
+
+    # kappa part
+    for v, kappa_v in enumerate(kappa):
+      kappa_str = []
+      for deg, power in enumerate(kappa_v):
+        if power:
+          deg += 1
+          kappa_str.append('kappa_%d^%d' % (deg, power) if power != 1 else 'kappa_%d' % deg)
+      if kappa_str:
+        result.append('({})_{}'.format('*'.join(kappa_str), v))
+
+    # psi part
+    for i, j in psi.items():
+      result.append('psi_%d^%d' % (i, j) if j != 1 else 'psi_%d' % i)
+
+    return '*'.join(result)
+
   def __repr__(self):
-    s=''
-    for (kappa,psi,coeff) in self:
-       coestring=repr(coeff)
-       if coestring.find('+')!=-1 or coestring.find('-')!=-1: # coefficient contains sum or minus (sign)
-         coestring='('+coestring+')'
-       s+=coestring+'*'
-       count=-1
-       for l in kappa:
-         count+=1
-         if len(l)==0:
-           continue
-         s+='('
-         for j in range(len(l)):
-           if l[j]==0:
-             continue
-           s+='kappa_'+ repr(j+1)+'^'+repr(l[j])+' '
-         s+=')_' + repr(count)+' '
-       for l in psi:
-         if psi[l]==0:
-           continue
-         s+='psi_'+repr(l)+'^'+repr(psi[l])+' '
-       s+='+'
-    return s.rstrip('+')
+    r"""
+    TESTS::
+
+      sage: from admcycles.admcycles import KappaPsiPolynomial
+      sage: x = polygen(ZZ)
+      sage: m1 = ([[0,1,1]], {1: 2})
+      sage: m2 = ([[1,0,1]], {})
+      sage: m3 =([[]], {1:1})
+      sage: m4 = ([], {1:1,2:1})
+      sage: m5 = ([[]], {})
+      sage: KappaPsiPolynomial([m1, m2, m3, m4, m5], [x-1, -1, x+2, -3, - x + 3])
+      (x - 1)*(kappa_2*kappa_3)_0*psi_1^2 - (kappa_1*kappa_3)_0 + (x + 2)*psi_1 - 3*psi_1*psi_2 - x + 3
+    """
+    result = ''
+    signs = []
+    abs_terms = []
+    for i, (c, m) in enumerate(zip(self.coeff, self.monom)):
+      cs = repr(c)
+      ms = self._monomial_str(*m)
+      if i:
+        if cs[0] == '-' and ('+' not in cs[1:] and '-' not in cs[1:]):
+          result += ' - '
+          cs = repr(-c)
+        elif not ms:
+          result += ' - '
+          cs = cs[1:]
+        else:
+          result += ' + '
+      if not ms:
+        result += '{}'.format(cs)
+      else:
+        if (i == 0 and ('+' in cs[1:] or '-' in cs[1:])) or \
+           (i > 0 and ('+' in cs or '-' in cs)):
+          cs = '(' + cs + ')'
+        if cs == '1':
+          result += ms
+        elif cs == '-1':
+          result += '-{}'.format(ms)
+        else:
+          result += '{}*{}'.format(cs, ms)
+    return result if result else '0'
 
   # TODO: this should rather be called "normalize"
   def consolidate(self):
