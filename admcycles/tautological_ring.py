@@ -1949,14 +1949,13 @@ class TautologicalRing(UniqueRepresentation, Parent):
             <BLANKLINE>
             Graph :      [1, 1] [[1], [3, 4]] [(1, 4)]
             Polynomial : (-2)*
-        
+
         TESTS::
-        
+
             sage: for mo in ['st', 'ct', 'rt', 'sm']:
             ....:     R = TautologicalRing(2,2,moduli=mo)
             ....:     for a in R.generators(2):
             ....:         assert a == R.from_basis_vector(a.basis_vector(),2)
-            ....:
         """
         if self._moduli == MODULI_TL:
             raise NotImplementedError('from_basis not implemented for the moduli of treelike curves')
@@ -2157,11 +2156,9 @@ class TautologicalRing(UniqueRepresentation, Parent):
         from .DR import num_strata
         return num_strata(self._g, r, tuple(range(1, self._n+1)), self._moduli)
 
-
-
     def double_ramification_cycle(self, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None):
         r"""
-        Returns the k-twisted double ramification cycle in genus g and codimension d
+        Return the k-twisted double ramification cycle in genus g and codimension d
         for the partition Avector of k*(2g-2+n). For more information see the documentation
         of :func:`~admcycles.double_ramification_cycle.DR_cycle`.
 
@@ -2202,8 +2199,9 @@ class TautologicalRing(UniqueRepresentation, Parent):
 
     def hyperelliptic_cycle(self, n=0, m=0):
         r"""
-        Returns the cycle class of the hyperelliptic locus of genus g curves with n marked 
-        fixed points and m pairs of conjugate points in \bar M_{g,n+2m}.
+        Return the cycle class of the hyperelliptic locus of genus g curves with n marked
+        fixed points and m pairs of conjugate points in `\bar M_{g,n+2m}`.
+
         For more information see the documentation of :func:`~admcycles.admcycles.Hyperell`.
 
         EXAMPLES::
@@ -2215,14 +2213,15 @@ class TautologicalRing(UniqueRepresentation, Parent):
             6
         """
         if n+2*m != self._n:
-            raise ValueError('the number n+2m must equal the total number of marked points') 
+            raise ValueError('the number n+2m must equal the total number of marked points')
         from .admcycles import Hyperell
         return self(Hyperell(self._g, n, m))
 
     def bielliptic_cycle(self, n=0, m=0):
         r"""
-        Returns the cycle class of the bielliptic locus of genus g curves with n marked 
-        fixed points and m pairs of conjugate points in \bar M_{g,n+2m}.
+        Return the cycle class of the bielliptic locus of genus g curves with n marked
+        fixed points and m pairs of conjugate points in `\bar M_{g,n+2m}`.
+
         For more information see the documentation of :func:`~admcycles.admcycles.Biell`.
 
         EXAMPLES::
@@ -2236,14 +2235,15 @@ class TautologicalRing(UniqueRepresentation, Parent):
             3
         """
         if n+2*m != self._n:
-            raise ValueError('the number n+2m must equal the total number of marked points') 
+            raise ValueError('the number n+2m must equal the total number of marked points')
         from .admcycles import Biell
         return self(Biell(self._g, n, m))
 
     def differential_stratum(self, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pull'):
         r"""
-        Returns the fundamental class of the closure of the stratum of k-differentials
-        with vanishing and pole orders mu. 
+        Return the fundamental class of the closure of the stratum of ``k``-differentials
+        with vanishing and pole orders ``mu``.
+
         For more information see the documentation of :func:`~admcycles.stratarecursion.Strataclass`.
 
         EXAMPLES::
@@ -2258,10 +2258,10 @@ class TautologicalRing(UniqueRepresentation, Parent):
             24
         """
         if len(mu) != self._n:
-            raise ValueError('the length of partition mu must equal the total number of marked points') 
+            raise ValueError('the length of partition mu must equal the total number of marked points')
         from .stratarecursion import Strataclass
         return self(Strataclass(self._g, k, mu, virt=virt, res_cond = res_cond, xi_power = xi_power, method = method))
-        
+
 
 class TautologicalRingFunctor(ConstructionFunctor):
     r"""
