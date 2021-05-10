@@ -25,7 +25,7 @@ from sage.combinat.integer_vector import IntegerVectors
 from sage.parallel.decorate import parallel
 from sage.modules.free_module import span
 
-from .moduli import MODULI_ST, get_moduli
+from .moduli import MODULI_ST, get_moduli, socle_degree
 from . import DR
 #from . import double_ramification_cycle
 
@@ -1962,12 +1962,12 @@ class decstratum(object):
     return Tautvecttobasis(converttoTautvect(self,g,n,r),g,n,r)
 
   # remove all terms that must vanish for dimension reasons
-  def dimension_filter(self):
+  def dimension_filter(self, moduli='st'):
     for i in range(len(self.poly.monom)):
       (kappa,psi)=self.poly.monom[i]
       for v in range(self.gamma.num_verts()):
         # local check: we are not exceeding dimension at any of the vertices
-        if sum([(k+1)*kappa[v][k] for k in range(len(kappa[v]))]) + sum([psi[l] for l in self.gamma.legs(v, copy=False) if l in psi]) > 3 *self.gamma.genera(v) - 3 + self.gamma.num_legs(v):
+        if sum([(k+1)*kappa[v][k] for k in range(len(kappa[v]))]) + sum([psi[l] for l in self.gamma.legs(v, copy=False) if l in psi]) > socle_degree(self.gamma.genera(v),self.gamma.num_legs(v),get_moduli(moduli)): # 3 *self.gamma.genera(v) - 3 + self.gamma.num_legs(v):
           self.poly.coeff[i]=0
           break
         # global check: the total codimension of the term of the decstratum is not higher than the total dimension of the ambient space
@@ -2642,10 +2642,38 @@ def Graphtodecstratum(G):
 # however, if r is greater than half the dimension of \bar M_{g,n} and all cohomology is tautological, we rather compute a generating set using Poincare duality and the intersection pairing
 
 @cached_function
-def generating_indices(g,n,r,FZ=True):
+def generating_indices(g,n,r,FZ=True,moduli='st'):
+  r"""
+  Returns the indices of a basis of `R^r(\bar M_{g,n})` in terms of the standard list of generators.
+  This assumes that the generalized Faber-Zagier relations are a complete set of relations.
+  
+  INPUT:
+
+  FZ : bool (default: True)
+    Whether FZ relations are used to compute the basis. If False (only for moduli='st'),
+    instead compute basis by pairing matrix from opposite degree.
+  
+  moduli : string (default: 'st')
+    If instead of 'st' one of 'ct', 'rt' or 'sm' is given, compute a basis for the tautological
+    ring of the corresponding open subset of `\bar M_{g,n}`.
+    
+  EXAMPLES::
+
+    sage: from admcycles import generating_indices
+    sage: generating_indices(1,2,1)
+    [0, 1]
+    sage: generating_indices(1,2,1, FZ=False)
+    [0, 1]
+    sage: generating_indices(1,2,1,moduli='ct')
+    [0]
+    sage: generating_indices(1,1,1,moduli='ct')
+    []
+  """
+  if moduli=='tl':
+    raise NotImplementedError('generating_indices not implemented for treelike curves')
   if FZ or r<=(3 *g-3 +n)/QQ(2) or not (g <=1  or (g==2  and n <= 19)):
-    rel=matrix(DR.list_all_FZ(g,r,tuple(range(1, n+1))))
-    relconv=matrix([DR.convert_vector_to_monomial_basis(rel.row(i),g,r,tuple(range(1, n+1))) for i in range(rel.nrows())])
+    rel=matrix(DR.list_all_FZ(g,r,tuple(range(1, n+1)),moduli_type=get_moduli(moduli,DRpy=True)))
+    relconv=matrix([DR.convert_vector_to_monomial_basis(rel.row(i),g,r,tuple(range(1, n+1)),moduli_type=get_moduli(moduli,DRpy=True)) for i in range(rel.nrows())])
     del(rel)
     reverseindices=list(range(relconv.ncols()))
     reverseindices.reverse()
@@ -2662,9 +2690,11 @@ def generating_indices(g,n,r,FZ=True):
     for i in range(len(reordnongens)):
       gtob[nongens[i]]=vector([-reordrelconv[i,reordrelconv.ncols()-j-1]  for j in gens])
     genstobasis.set_cache([gtob[i] for i in range(reordrelconv.ncols())],
-                          *(g,n,r))
+                          *(g,n,r,moduli))
     return gens
   else:
+    if moduli != 'st':
+      raise NotImplementedError('generating indices via pairing only implemented for whole moduli of stable curves')
     gencompdeg=generating_indices(g,n,3 *g-3 +n-r,True)
     maxrank=len(gencompdeg)
     currrank = 0
@@ -3369,7 +3399,7 @@ class prodtautclass(object):
 # converts a decstratum or tautclass to a vector in Pixton's basis
 # tries to reconstruct g,n,r from first nonzero term on the first decstratum
 # if they are explicitly given, only extract the part of D that lies in right degree, ignore others
-def converttoTautvect(D,g=None,n=None,r=None):
+def converttoTautvect(D,g=None,n=None,r=None,moduli='st'):
   #global copyD
   #copyD=(D,g,n,r)
   if isinstance(D,decstratum):
@@ -3383,13 +3413,13 @@ def converttoTautvect(D,g=None,n=None,r=None):
         print('Unable to identify r for empty decstratum')
         return 0
       else:
-        return vector(QQ,DR.num_strata(g,r,tuple(range(1, n+1))))
+        return vector(QQ,DR.num_strata(g,r,tuple(range(1, n+1)),moduli_type=get_moduli(moduli, DRpy=True)))
     if r is None:
       polydeg=D.poly.deg()
       if polydeg is not None:
         r = D.gamma.num_edges() + polydeg
     # just assume now that g,n,r are given
-    length=DR.num_strata(g,r,tuple(range(1, n+1)))
+    length=DR.num_strata(g,r,tuple(range(1, n+1)),moduli_type=get_moduli(moduli, DRpy=True))
     markings=tuple(range(1, n+1))
     result = vector(QQ,length)
     graphdegree = D.gamma.num_edges()
@@ -3399,7 +3429,7 @@ def converttoTautvect(D,g=None,n=None,r=None):
           pare=coeff.parent()
         except:
           pare=QQ
-        result+=vector(pare,length,{DR.num_of_stratum(Pixtongraph(D.gamma,kappa,psi),g,r,markings):coeff})
+        result+=vector(pare,length,{DR.num_of_stratum(Pixtongraph(D.gamma,kappa,psi),g,r,markings,moduli_type=get_moduli(moduli, DRpy=True)):coeff})
     return result
 
 # returns a Pixton-style graph given a stgraph G and data kappa and psi as in kppoly
@@ -3451,38 +3481,61 @@ def Pixtongraph(G,kappa,psi):
 
 # converts vector v in generating set all_strata(g,r,(1,..,n)) to preferred basis computed by generating_indices(g,n,r)
 def Tautvecttobasis(v,g,n,r,moduli='st'):
-  if (2 *g-2 +n<=0) or (r<0) or (r>3 *g-3 +n):
+  if (2 *g-2 +n<=0) or (r<0) or (r>socle_degree(g,n,get_moduli(moduli))):
     return vector([])
-  vecs=genstobasis(g,n,r)
-  res=vector(QQ,len(vecs[0]))
-  for i in range(len(v)):
-    if v[i]!=0:
-      res+=v[i]*vecs[i]
-  if moduli == 'st':
-    return res
-  else:
+  if moduli == 'tl':
+    res = Tautvecttobasis(v,g,n,r,'st') # create basis vector on stable locus
     W = op_subset_space(g,n,r,moduli)
     if not res:
       return W.zero()
     reslen = len(res)
-    return sum(res[i] * W(vector(QQ,reslen,{i:1})) for i in range(reslen) if not res[i].is_zero())
+    return sum(res[i] * W(vector(QQ,reslen,{i:1})) for i in range(reslen) if not res[i].is_zero())    
+  vecs=genstobasis(g,n,r,moduli=moduli)
+  assert len(vecs)==len(v)
+  res=vector(QQ,len(vecs[0]))
+  for i in range(len(v)):
+    if v[i]!=0:
+      res+=v[i]*vecs[i]
+  return res
+
 
 # gives a list whose ith entry is the representation of the ith generator in all_strata(g,r,(1,..,n)) in the preferred basis computed by generating_indices(g,n,r)
 
 @cached_function
-def genstobasis(g, n, r):
-    generating_indices(g, n, r, True)
-    return genstobasis(g, n, r)
+def genstobasis(g, n, r, moduli='st'):
+    r"""
+    Returns the list of vectors expressing the generators of `R^r(\bar M_{g,n})` in terms of the
+    standard basis.
+
+    INPUT:
+
+    moduli : string (default: 'st')
+        If instead of 'st' one of 'ct', 'rt' or 'sm' is given, compute a basis expression for the 
+        tautological ring of the corresponding open subset of `\bar M_{g,n}`.
+    
+    EXAMPLES::
+    
+        sage: from admcycles import TautologicalRing
+        sage: from admcycles.admcycles import genstobasis
+        sage: genstobasis(1,1,1)
+        [(1), (1), (24)]
+        sage: [t.evaluate() for t in TautologicalRing(1,1).generators(1)]
+        [1/24, 1/24, 1]
+        sage: genstobasis(2,1,1,moduli='ct')
+        [(1, 0), (0, 1), (5/7, -5/7)]
+    """
+    generating_indices(g, n, r, True, moduli=moduli)
+    return genstobasis(g, n, r, moduli=moduli)
 
 
-def Tautv_to_tautclass(v,g,n,r):
+def Tautv_to_tautclass(v,g,n,r,moduli='st'):
   r"""
   Deprecated. Use :func:`admcycles.tautological_ring.TautologicalRing.from_vector` instead.
   """
   from .superseded import deprecation
   deprecation(109, 'Tautv_to_tautclass is deprecated. Please use the from_vector method from TautologicalRing instead.')
   from .tautological_ring import TautologicalRing
-  return TautologicalRing(g, n).from_vector(v, r)
+  return TautologicalRing(g, n, moduli).from_vector(v, r)
 
 def Tautvb_to_tautclass(v,g,n,r):
   r"""
@@ -4603,6 +4656,13 @@ def load_FZrels():
         with open('new_geninddb.pkl', 'rb') as file:
             dumped = pickle.load(file)
             for k, cache in dumped.items():
+                # add some lines to account for additional argument in 'generating_indices' and 'genstobasis'
+                if (k==0 and any(len(c[0])==4 for c in cache) or k==1 and any(len(c[0])==3 for c in cache)):
+                    from sage.misc.cachefunc import NonpicklingDict
+                    d = NonpicklingDict()
+                    for u1, u2 in cache:
+                        d[(u1+('st',),u2)]=cache[(u1,u2)]
+                    cache=d    
                 PICKLED_FUNCTIONS[k].cache.update(cache)
     except IOError:
           raise IOError('Could not find file new_geninddb.pkl\nIf you previously saved FZ relations in geninddb.pkl, try old_load_FZrels() followed by save_FZrels() to go to new format.\nType old_load_FZrels? for more info.')
@@ -4679,7 +4739,7 @@ def fundclass(g,n):
 
 # returns a list of generators of R^r(\bar M_{g,n}) as tautclasses in the order of Pixton's program
 # if decst=True, returns generators as decstrata, else as TautologicalClass
-def tautgens(g,n,r,decst=False):
+def tautgens(g,n,r,decst=False,moduli='st'):
   r"""
   Returns a lists of all tautological classes of degree r on \bar M_{g,n}.
 
@@ -4693,6 +4753,8 @@ def tautgens(g,n,r,decst=False):
     The degree r of of the classes.
   decst : boolean
     If set to True returns generators as decorated strata, else as tautological classes.
+  moduli : string
+    The moduli type (one of 'st', 'tl', 'ct', 'rt', 'sm').  
 
   EXAMPLES::
 
@@ -4712,11 +4774,11 @@ def tautgens(g,n,r,decst=False):
     Polynomial : 2*psi_2^1
   """
   if decst:
-    L = DR.all_strata(g,r,tuple(range(1, n+1)))
+    L = DR.all_strata(g,r,tuple(range(1, n+1)), moduli_type=get_moduli(moduli, DRpy=True))
     return [Graphtodecstratum(l) for l in L]
   else:
     from .tautological_ring import TautologicalRing
-    return TautologicalRing(g, n).generators(r)
+    return TautologicalRing(g, n, moduli=get_moduli(moduli)).generators(r)
 
 # prints a list of generators of R^r(\bar M_{g,n}) as tautclasses in the order of Pixton's program
 def list_tautgens(g,n,r):
@@ -5350,9 +5412,9 @@ def Hpullpush(g,dat,alpha):
     return TautologicalRing(gd,nd).zero()
   return Hb.quotient_pushforward()
 
-def FZreconstruct(g,n,r):
-  genind=generating_indices(g,n,r)
-  gentob=genstobasis(g,n,r)
+def FZreconstruct(g,n,r,moduli='st'):
+  genind=generating_indices(g,n,r,moduli=moduli)
+  gentob=genstobasis(g,n,r,moduli=moduli)
   numgens=len(gentob)
   M=[]
 

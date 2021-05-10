@@ -114,7 +114,12 @@ B_list = [ZZ(factorial(6*n+1))/((6*n-1)*factorial(3*n)*factorial(2*n))
 
 # Moduli types
 MODULI_SMALL = -1 # ??
-from .moduli import MODULI_SM, MODULI_RT, MODULI_CT, MODULI_TL, MODULI_ST
+MODULI_ST = 3
+from .moduli import MODULI_SM, MODULI_RT, MODULI_CT, MODULI_TL
+# Note: due to the addition of MODULI_TL in moduli.py, which is not present in the code below,
+# we have to manually set the value of MODULI_ST to 3 here (it is 4 in the file moduli.py)
+# All functions calling DR.py with the option moduli_type should use the function
+# get_moduli(m, DRpy=True) to correctly translate to the conventions of the file below.
 
 ENABLE_DPRINT = True
 ENABLE_DSAVE = False

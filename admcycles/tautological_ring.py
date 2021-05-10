@@ -25,7 +25,7 @@ from sage.arith.all import factorial, bernoulli, multinomial
 
 from sage.modules.free_module_element import vector
 
-from .moduli import MODULI_ST, get_moduli, socle_degree
+from .moduli import MODULI_ST, MODULI_TL, get_moduli, socle_degree
 from .admcycles import decstratum
 from .stable_graph import StableGraph
 
@@ -82,8 +82,13 @@ class TautologicalClass(Element):
             for t in terms:
                 if not isinstance(t, decstratum):
                     raise ValueError
+                t.dimension_filter(parent._moduli)
             self._terms = {}
             for t in terms:
+                if t.gamma.is_mutable():
+                    raise ValueError('mutable stable graph in a decstratum when building TautologicalClass')
+                if t.gamma.vanishes(parent._moduli):
+                    continue
                 if t.gamma in self._terms:
                     self._terms[t.gamma].poly += t.poly
                     if not self._terms[t.gamma]:
@@ -91,7 +96,7 @@ class TautologicalClass(Element):
                 else:
                     self._terms[t.gamma] = t
         elif isinstance(terms, dict):
-            self._terms = terms
+            self._terms = {t: terms[t].dimension_filter(parent._moduli) for t in terms if not t.vanishes(parent._moduli)}
         else:
             raise TypeError
 
@@ -385,9 +390,9 @@ class TautologicalClass(Element):
             Graph :      [2] [[1, 2]] []
             Polynomial : 1*psi_1^1 psi_2^1
 
-            sage: R.generators(1)[3] * R.generators(2)[10]
+            sage: R.generators(1)[3] * R.generators(2)[23]
             Graph :      [0, 1, 1] [[1, 2, 4], [5, 6], [7]] [(4, 5), (6, 7)]
-            Polynomial : 1*psi_1^1
+            Polynomial : 1*(kappa_1^1 )_2
 
             sage: (R.zero() * R.one()) == (R.one() * R.zero()) == R.zero()
             True
@@ -401,7 +406,7 @@ class TautologicalClass(Element):
             sage: g2 = StableGraph([0], [[1,2,4,7]], [(1,2)])
             sage: R2(g2) * (1 + R2.psi(4)) * (1 + R2.psi(7))
             Graph :      [0] [[1, 2, 4, 7]] [(1, 2)]
-            Polynomial : 1*+1*psi_7^1 +1*psi_4^1 +1*psi_4^1 psi_7^1
+            Polynomial : 1*+1*psi_7^1 +1*psi_4^1
         """
         if self.is_empty() or other.is_empty():
             return self.parent().zero()
@@ -814,14 +819,14 @@ class TautologicalClass(Element):
         EXAMPLES::
 
             sage: from admcycles import StableGraph, TautologicalRing
-            sage: R = TautologicalRing(1, [4,7])
-            sage: g = StableGraph([0], [[4,7,1,2]], [(1,2)])
+            sage: R = TautologicalRing(4, [4,7])
+            sage: g = StableGraph([3], [[4,7,1,2]], [(1,2)])
             sage: a = R(g, psi={4:1}) + R(g, psi={7:2}) + R(g, kappa=[[0,0,1]])
             sage: a.standard_markings()
-            Graph :      [0] [[1, 2, 4, 7]] [(4, 7)]
+            Graph :      [3] [[1, 2, 4, 7]] [(4, 7)]
             Polynomial : 1*psi_1^1 +1*psi_2^2 +1*(kappa_3^1 )_0
             sage: a.standard_markings().parent()
-            TautologicalRing(g=1, n=2, moduli='st') over Rational Field
+            TautologicalRing(g=4, n=2, moduli='st') over Rational Field
         """
         P = self.parent()
         if P._markings and P._markings[-1] == P._n:
@@ -892,15 +897,21 @@ class TautologicalClass(Element):
             Traceback (most recent call last):
             ...
             ValueError: specify degree to obtain vector of empty class
+
+        TESTS:
+
+        Non-standard moduli::
+
+            sage: R = TautologicalRing(2,2,moduli='ct')
+            sage: all(u.vector() == vector(QQ,23,{i:1}) for i,u in enumerate(R.generators(2)))
+            True
         """
         self = self.standard_markings()
         P = self.parent()
         if self.is_empty():
             if r is None:
                 raise ValueError('specify degree to obtain vector of empty class')
-            Q = TautologicalRing(P._g, P._n)
-            # TODO: Change to P.num_gens(r) once full transition to nontrivial moduli complete
-            return vector(QQ, Q.num_gens(r))
+            return vector(QQ, P.num_gens(r))
         if r is None:
             # assume it is homogeneous
             r = self.degree_list()
@@ -908,7 +919,7 @@ class TautologicalClass(Element):
                 raise ValueError('for non-homogeneous term, set r to the desired degree')
             r = r[0]
         from .admcycles import converttoTautvect
-        return sum(converttoTautvect(term, P._g, P._n, r) for term in self._terms.values())
+        return sum(converttoTautvect(term, P._g, P._n, r, P._moduli) for term in self._terms.values())
 
     def basis_vector(self, r=None, moduli=None):
         r"""
@@ -930,22 +941,24 @@ class TautologicalClass(Element):
             True
 
             sage: Rct = TautologicalRing(2, 1, moduli='ct')
-            sage: Rct(b).basis_vector()
+            sage: Rct(b).basis_vector(1)
             (0, 0)
-            sage: Rct(b).basis_vector(moduli='tl')
+            sage: Rct(b).basis_vector(1,moduli='tl')
             Traceback (most recent call last):
             ...
             ValueError: moduli='tl' is larger than the moduli 'ct' of the parent
 
             sage: R = TautologicalRing(2, 2)
             sage: c = R.psi(1)**2
-            sage: for moduli in ('st', 'tl', 'ct', 'rt', 'sm'):
+            sage: for moduli in ('st', 'tl', 'ct', 'rt'):
             ....:     Rmod = TautologicalRing(2, 2, moduli=moduli)
             ....:     print(Rmod(c).basis_vector())
             (0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0)
             (0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0)
             (5/6, -1/6, 1/3, 0, 0)
             (1)
+            sage: Rsm = TautologicalRing(2, 2, moduli='sm')
+            sage: Rsm(c).basis_vector(2)
             ()
 
         Compatibility test with non-standard markings::
@@ -1804,7 +1817,6 @@ class TautologicalRing(UniqueRepresentation, Parent):
                 for i in psi:
                     if not any(i in arg._legs[v] for v in range(arg.num_verts())):
                         raise ValueError('unknown marking {} for psi'.format(i))
-
             dec = decstratum(arg, kappa=kappa, psi=psi, poly=poly)
             return self.element_class(self, [dec])
         elif isinstance(arg, (tuple, list)):
@@ -1814,10 +1826,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
                 if not isinstance(term, decstratum):
                     raise TypeError('must be a sequence of decstrata')
                 self._check_stable_graph(term.gamma)
-                if term.gamma.vanishes(self._moduli):
-                    continue
-                terms.append(term)
-            return self.element_class(self, terms)
+            return self.element_class(self, arg)
         else:
             raise NotImplementedError('unknown argument of type arg={}'.format(arg))
 
@@ -1846,10 +1855,24 @@ class TautologicalRing(UniqueRepresentation, Parent):
             <BLANKLINE>
             Graph :      [0, 1] [[1, 4, 7], [5]] [(1, 5)]
             Polynomial : 1*
+
+        This also works with non-standard moduli::
+
+            sage: R = TautologicalRing(2,0,moduli='ct')
+            sage: R.generators(1)
+            [Graph :      [2] [[]] []
+             Polynomial : 1*(kappa_1^1 )_0 , Graph :      [1, 1] [[2], [3]] [(2, 3)]
+             Polynomial : 1*]
+            sage: R.from_vector((1,2),1)
+            Graph :      [2] [[]] []
+            Polynomial : 1*(kappa_1^1 )_0
+            <BLANKLINE>
+            Graph :      [1, 1] [[2], [3]] [(2, 3)]
+            Polynomial : 2*
         """
         from .admcycles import Graphtodecstratum
         from . import DR
-        strata = DR.all_strata(self._g, r, tuple(range(1, self._n+1)))
+        strata = DR.all_strata(self._g, r, tuple(range(1, self._n+1)), moduli_type=get_moduli(self._moduli,DRpy=True))
         stratmod = []
         if len(v) != len(strata):
             raise ValueError('input v has wrong length')
@@ -1879,17 +1902,19 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R = TautologicalRing(2, 1)
             sage: [R.dimension(r) for r in range(5)]
             [1, 3, 5, 3, 1]
+            sage: R = TautologicalRing(2, 1, moduli='ct')
+            sage: [R.dimension(r) for r in range(5)]
+            [1, 2, 1, 0, 0]
         """
-        if self._moduli != MODULI_ST:
-            # TODO: is there anywhere the code for other moduli is available?
-            raise NotImplementedError('basis only available for the moduli of stable curves')
-
         if r < 0 or r > self.socle_degree():
             return 0
 
+        if self._moduli == MODULI_TL:
+            raise NotImplementedError('dimension not implemented for the moduli of treelike curves')
+
         # TODO: is there something smarter?
         from .admcycles import generating_indices
-        return len(generating_indices(self._g, self._n, r))
+        return len(generating_indices(self._g, self._n, r, moduli=_moduli_to_str[self._moduli]))
 
     # NOTE: replaces admcycles.Tautbv_to_tautclass
     # TODO: full support for all moduli
@@ -1924,14 +1949,21 @@ class TautologicalRing(UniqueRepresentation, Parent):
             <BLANKLINE>
             Graph :      [1, 1] [[1], [3, 4]] [(1, 4)]
             Polynomial : (-2)*
+
+        TESTS::
+
+            sage: for mo in ['st', 'ct', 'rt', 'sm']:
+            ....:     R = TautologicalRing(2,2,moduli=mo)
+            ....:     for a in R.generators(2):
+            ....:         assert a == R.from_basis_vector(a.basis_vector(),2)
         """
-        if self._moduli != MODULI_ST:
-            raise NotImplementedError('from_basis only implemented for the moduli of stable curves')
+        if self._moduli == MODULI_TL:
+            raise NotImplementedError('from_basis not implemented for the moduli of treelike curves')
         from .admcycles import Graphtodecstratum, generating_indices
         from . import DR
-        genind = generating_indices(self._g, self._n, r)
+        genind = generating_indices(self._g, self._n, r, moduli=_moduli_to_str[self._moduli])
         #TODO: maybe use the method TautologicalRing.generators?
-        strata = DR.all_strata(self._g, r, tuple(range(1, self._n+1)))
+        strata = DR.all_strata(self._g, r, tuple(range(1, self._n+1)), moduli_type=get_moduli(self._moduli, DRpy=True))
         stratmod = []
         if len(v) != len(genind):
             from warnings import warn
@@ -1958,9 +1990,26 @@ class TautologicalRing(UniqueRepresentation, Parent):
         r : integer (optional)
             the degree. If provided, only returns the generators of a given degree.
 
-        TESTS::
+        EXAMPLES::
 
             sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2,0)
+            sage: R.generators(1)
+            [Graph :      [2] [[]] []
+             Polynomial : 1*(kappa_1^1 )_0 , Graph :      [1, 1] [[2], [3]] [(2, 3)]
+             Polynomial : 1*, Graph :      [1] [[2, 3]] [(2, 3)]
+             Polynomial : 1*]
+            sage: R = TautologicalRing(2,0,moduli='ct')
+            sage: R.generators(1)
+            [Graph :      [2] [[]] []
+             Polynomial : 1*(kappa_1^1 )_0 , Graph :      [1, 1] [[2], [3]] [(2, 3)]
+             Polynomial : 1*]
+            sage: R = TautologicalRing(2,0,moduli='sm')
+            sage: R.generators(1)
+            []
+
+        TESTS::
+
             sage: R = TautologicalRing(1, 2)
             sage: for v in R.generators(0): print(v.vector())
             (1)
@@ -1998,11 +2047,9 @@ class TautologicalRing(UniqueRepresentation, Parent):
         r = ZZ(r)
         if r < 0 or r > self.socle_degree():
             return []
-        if self._moduli != MODULI_ST:
-            raise NotImplementedError('generators not implemented for moduli different from stable curves')
 
         res = []
-        for stratum in all_strata(self._g, r, tuple(range(1, self._n+1))):
+        for stratum in all_strata(self._g, r, tuple(range(1, self._n+1)), moduli_type=get_moduli(self._moduli,DRpy=True)):
             res.append(self.element_class(self, [Graphtodecstratum(stratum)]))
         return res
 
@@ -2027,6 +2074,11 @@ class TautologicalRing(UniqueRepresentation, Parent):
              Polynomial : 1*(kappa_2^1 )_0 ,
              Graph :      [2] [[]] []
              Polynomial : 1*(kappa_1^2 )_0 ]
+            sage: R2 = TautologicalRing(2, 1, moduli='ct')
+            sage: R2.basis(1)
+            [Graph :      [2] [[1]] []
+             Polynomial : 1*(kappa_1^1 )_0 , Graph :      [2] [[1]] []
+             Polynomial : 1*psi_1^1 ]
         """
         if d is None:
             result = []
@@ -2034,12 +2086,12 @@ class TautologicalRing(UniqueRepresentation, Parent):
                 result.extend(self.basis(d))
             return result
 
-        if self._moduli != MODULI_ST:
-            raise NotImplementedError('basis not implemented for moduli different from stable curves')
+        if self._moduli == MODULI_TL:
+            raise NotImplementedError('basis not implemented for treelike curves')
 
         from .admcycles import generating_indices
         gens = self.generators(d)
-        return [gens[i] for i in generating_indices(self._g, self._n, d)]
+        return [gens[i] for i in generating_indices(self._g, self._n, d, moduli=_moduli_to_str[self._moduli])]
 
     def kappa_psi_polynomials(self, d):
         r"""
@@ -2103,6 +2155,113 @@ class TautologicalRing(UniqueRepresentation, Parent):
         """
         from .DR import num_strata
         return num_strata(self._g, r, tuple(range(1, self._n+1)), self._moduli)
+
+    def double_ramification_cycle(self, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None):
+        r"""
+        Return the k-twisted double ramification cycle in genus g and codimension d
+        for the partition Avector of k*(2g-2+n). For more information see the documentation
+        of :func:`~admcycles.double_ramification_cycle.DR_cycle`.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2,2)
+            sage: DR = R.double_ramification_cycle([1,3], k=1, d=1)
+            sage: (DR * R.psi(1)^3).evaluate()
+            -11/1920
+        """
+        from .double_ramification_cycle import DR_cycle
+        if len(Avector) != self._n:
+            raise ValueError('length of argument Avector must be n')
+        return DR_cycle(self._g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None, moduli=self._moduli, base_ring=self.base_ring())
+
+    def theta_class(self):
+        r"""
+        Return the class Theta_{g,n} from [Norbury - A new cohomology class on the moduli space of curves].
+        For more information see the documentation of :func:`~admcycles.double_ramification_cycle.ThetaClass`.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(1, 1)
+            sage: R.theta_class()
+            Graph :      [1] [[1]] []
+            Polynomial : 11/6*(kappa_1^1 )_0 +1/6*psi_1^1
+            <BLANKLINE>
+            Graph :      [0] [[3, 4, 1]] [(3, 4)]
+            Polynomial : 1/24*
+            sage: R = TautologicalRing(2, 1, moduli='ct')
+            sage: R.theta_class()
+            0
+        """
+        from .double_ramification_cycle import ThetaClass
+        return self(ThetaClass(self._g, self._n, moduli=self._moduli))
+
+    def hyperelliptic_cycle(self, n=0, m=0):
+        r"""
+        Return the cycle class of the hyperelliptic locus of genus g curves with n marked
+        fixed points and m pairs of conjugate points in `\bar M_{g,n+2m}`.
+
+        For more information see the documentation of :func:`~admcycles.admcycles.Hyperell`.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2,1)
+            sage: H = R.hyperelliptic_cycle(1,0)
+            sage: H.forgetful_pushforward([1]).fund_evaluate()
+            6
+        """
+        if n+2*m != self._n:
+            raise ValueError('the number n+2m must equal the total number of marked points')
+        from .admcycles import Hyperell
+        return self(Hyperell(self._g, n, m))
+
+    def bielliptic_cycle(self, n=0, m=0):
+        r"""
+        Return the cycle class of the bielliptic locus of genus g curves with n marked
+        fixed points and m pairs of conjugate points in `\bar M_{g,n+2m}`.
+
+        For more information see the documentation of :func:`~admcycles.admcycles.Biell`.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(1,2)
+            sage: B = R.bielliptic_cycle(0,1)
+            sage: B.degree_list()
+            [1]
+            sage: B.forgetful_pushforward([2]).fund_evaluate()
+            3
+        """
+        if n+2*m != self._n:
+            raise ValueError('the number n+2m must equal the total number of marked points')
+        from .admcycles import Biell
+        return self(Biell(self._g, n, m))
+
+    def differential_stratum(self, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pull'):
+        r"""
+        Return the fundamental class of the closure of the stratum of ``k``-differentials
+        with vanishing and pole orders ``mu``.
+
+        For more information see the documentation of :func:`~admcycles.stratarecursion.Strataclass`.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(1,2)
+            sage: H1 = R.differential_stratum(1,(1, -1))
+            sage: H1.is_zero()
+            True
+            sage: H5 = R.differential_stratum(1,(5, -5))
+            sage: H5.forgetful_pushforward([2]).fund_evaluate()
+            24
+        """
+        if len(mu) != self._n:
+            raise ValueError('the length of partition mu must equal the total number of marked points')
+        from .stratarecursion import Strataclass
+        return self(Strataclass(self._g, k, mu, virt=virt, res_cond = res_cond, xi_power = xi_power, method = method))
+
 
 class TautologicalRingFunctor(ConstructionFunctor):
     r"""

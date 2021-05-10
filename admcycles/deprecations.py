@@ -22,11 +22,11 @@ Test the deprecations from the former tautclass (see https://gitlab.com/jo314sch
     doctest:...: DeprecationWarning: toTautbasis is deprecated. Please use basis_vector instead.
     See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     (10, -10, -14)
-    sage: b.toTautbasis(moduli='ct')
+    sage: b.toTautbasis(moduli='ct',r=1)
     (0, 0)
     sage: c = psiclass(1,2,2)**2
     sage: for mod in ('st', 'tl', 'ct', 'rt', 'sm'):
-    ....:     print(c.toTautbasis(moduli = mod))
+    ....:     print(c.toTautbasis(moduli = mod,r=2))
     doctest:...:     DeprecationWarning: toTautbasis is deprecated. Please use basis_vector instead.
     See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     (0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0)
