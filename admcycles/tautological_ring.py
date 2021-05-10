@@ -138,13 +138,7 @@ class TautologicalClass(Element):
         d1.update({i:i for i in range(3,P._n+1)})
         d2 = {P._n:1}
         d2.update({i:i+1 for i in range(1,P._n)})
-        for d in self.degree_list():
-            v0 = self.basis_vector(d)
-            v1 = self.rename_legs(d1, inplace=False).basis_vector(d)
-            v2 = self.rename_legs(d2, inplace=False).basis_vector(d)
-            if v0 != v1 or v0 != v2:
-                return False
-        return True        
+        return (self == self.rename_legs(d1, inplace=False)) and (self == self.rename_legs(d2, inplace=False)) 
 
     # TODO: shouldn't this be called homogeneous_component?
     def degree_part(self, d):
