@@ -15,4 +15,5 @@ Some examples are available in the :ref:`tutorial`
    admcyclesmodule
    stable_graph
    tautological_ring
+   GRRcomp
    references
