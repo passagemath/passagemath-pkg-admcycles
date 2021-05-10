@@ -115,6 +115,37 @@ class TautologicalClass(Element):
     def is_empty(self):
         return not self._terms
 
+    def is_symmetric(self):
+        r"""
+        Return whether this class is invariant under the action of the symmetric group S_n on
+        the marked points.
+        
+        EXAMPLES::
+        
+            sage: from admcycles import fundclass, psiclass
+            sage: [psiclass(1,1,n).is_symmetric() for n in range(1,4)]
+            [True, True, False]
+            sage: (fundclass(1,3)+psiclass(1,1,3)).is_symmetric()
+            False
+        """
+        P = self.parent()
+        if P._n<=1:
+            return True
+        if P._markings and P._markings[-1] != P._n:
+            dic_to_std = {j: i+1 for i, j in enumerate(P._markings)}
+            return self.rename_legs(dic_to_std, inplace=False).is_symmetric() 
+        d1 = {1:2, 2:1}
+        d1.update({i:i for i in range(3,P._n+1)})
+        d2 = {P._n:1}
+        d2.update({i:i+1 for i in range(1,P._n)})
+        for d in self.degree_list():
+            v0 = self.basis_vector(d)
+            v1 = self.rename_legs(d1, inplace=False).basis_vector(d)
+            v2 = self.rename_legs(d2, inplace=False).basis_vector(d)
+            if v0 != v1 or v0 != v2:
+                return False
+        return True        
+
     # TODO: shouldn't this be called homogeneous_component?
     def degree_part(self, d):
         r"""
