@@ -1,7 +1,7 @@
 .. _tautological_ring:
 
-Module `tautological ring`
-==========================
+Module ``tautological ring``
+============================
 
 .. automodule:: admcycles.tautological_ring
   :members:

@@ -1,7 +1,7 @@
 .. _DRmodule:
 
-Module `DR` (by Aaron Pixton)
-=============================
+Module ``DR`` (by Aaron Pixton)
+===============================
 
 .. automodule:: admcycles.DR
    :members:

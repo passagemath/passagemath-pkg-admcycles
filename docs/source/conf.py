@@ -25,7 +25,7 @@ except ImportError:
 # -- Project information -----------------------------------------------------
 
 project = u'admcycles'
-copyright = u'2019, V. Delecroix, J Schmidt, J. van Zelm'
+copyright = u'2019, V. Delecroix, J Schmitt, J. van Zelm'
 author = u'V. Delecroix, J Schmidt, J. van Zelm'
 
 # The short X.Y version
