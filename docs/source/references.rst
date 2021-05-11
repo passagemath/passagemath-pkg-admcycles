@@ -4,6 +4,10 @@
 References
 **********
 
+.. [BHPSS] Y. Bae, D. Holmes, R. Pandharipande, J. Schmitt, R. Schwarz
+   *Pixton's formula and Abel-Jacobi theory on the Picard stack*
+   `arXiv:2004.08676 [math.AG] <https://arxiv.org/abs/2004.08676>`_
+
 .. [BaChGeGrMo] M. Bainbridge, D. Chen, Q. Gendron, S. Grushevsky, M. Möller
    *The moduli space of multi-scale differentials*
    `arXiv:1910.13492 [math.AG] <https://arxiv.org/abs/1910.13492>`_
@@ -11,6 +15,10 @@ References
 .. [BuRo] Alexandr Buryak, Paolo Rossi
    *Quadratic double ramification integrals and the noncommutative KdV hierarchy*
    `arXiv:1909.11617 [math.AG] <https://arxiv.org/abs/1909.11617>`_
+
+.. [CJ18] E. Clader, F. Janda
+   *Pixton's double ramification cycle relations*
+   Geom. Topol. 22 (2018), no. 2, 1069–1108.
 
 .. [CoMoZa-a] M. Costantini, M. Möller, J. Zachhuber
    *diffstrata -- a Sage package for calculations in the tautological ring of the moduli space of Abelian differentials*
@@ -40,6 +48,10 @@ References
    *Relative maps and tautological classes*
    J. Eur. Math. Soc. 7 (2005), no. 1, 13-49.
 
+.. [FaPa18] G. Farkas and R. Pandharipande
+   *The moduli space of twisted canonical divisors*
+   J. Inst. Math. Jussieu 17 (2018), no. 3, 615–672.
+
 .. [GrVa01] T. Graber and R. Vakil,
    *On the tautological ring of Mbar_g,n*
    Turkish J. Math. 25 (2001), no. 1, 237-243.
@@ -53,9 +65,17 @@ References
    *Multiplicativity of the double ramification cycle*
    `Documenta Mathematica, 24. (2019) <https://www.elibm.org/article/10011958>`_
 
+.. [HoSc] D. Holmes and J. Schmitt
+   *Infinitesimal structure of the pluricanonical double ramification locus*
+   `arXiv:1909.11981 [math.AG] <https://arxiv.org/abs/1909.11981>`_
+
 .. [Io02] E.-N. Ionel
    *Topological recursive relations in H^(2g)(M_g,n)*
    Invent. Math. 148 (2002), no. 3, 627–658.
+
+.. [JPPZ17] F. Janda, R. Pandharipande, A. Pixton, D. Zvonkine
+   *Double ramification cycles on the moduli spaces of curves*
+   Publ. math. IHES 125 (2017), 221–266.
 
 .. [Lo95] E. Looijenga
    *On the tautological ring of Mg*
@@ -66,6 +86,22 @@ References
    Arithmetic and geometry, Pap. dedic. I. R. Shafarevich, Vol. II: Geometry,
    Prog. Math. 36, 271-328 (1983).
 
+.. [Nor] P. Norbury
+   *A new cohomology class on the moduli space of curves*
+   `arXiv:1712.03662 [math.AG] <https://arxiv.org/abs/1712.03662>`_
+
 .. [OwSo] B. Owens, S. Somerstep
    *Boundary Expression for Chern Classes of the Hodge Bundle on Spaces of Cyclic Covers*
    `arXiv:1912.07720 [math.AG] <https://arxiv.org/abs/1912.07720>`_
+
+.. [PRvZ20] N. Pagani, A. Ricolfi, J. van Zelm
+   *Pullbacks of universal Brill-Noether classes via Abel-Jacobi morphisms*
+   Trans. Amer. Math. Soc. 372 (2020), no. 7, 4851–4887.
+
+.. [PPZ15] R. Pandharipande, A. Pixton, D. Zvonkine
+   *Relations on \bar M_{g,n} via 3-spin structures*
+   J. Amer. Math. Soc. 23 (2015), no. 1, 279–309.
+
+.. [Sch18] J. Schmitt
+   *Dimension theory of the moduli space of twisted k-differentials*
+   Doc. Math. 23 (2018), 871–894.

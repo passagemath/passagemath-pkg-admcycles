@@ -3,9 +3,9 @@ Chern character of the derived pushforward of a line bundle `\O(D)` on
 the universal curve C_{g,n} over the space Mbar_{g,n} of stable curves via
 the Grothendieck-Riemann-Roch (GRR) formula.
 
-The algorithm implemented is the formula of Theorem 1 from the paper [PRvZ] of
+The algorithm implemented is the formula of Theorem 1 from the paper [PRvZ20]_ of
 Pagani, Ricolfi and van Zelm. The formula itself is in the function
-``generalized_hodge_chern(l,d,a,dmax,g,n)`` where using the notation from [PRvZ]:
+``generalized_hodge_chern(l,d,a,dmax,g,n)`` where using the notation from [PRvZ20]_:
 
 - ``l`` is the integer l from equation (0.1)
 - ``d`` is a list [d_1,...,d_n]
@@ -18,13 +18,13 @@ Pagani, Ricolfi and van Zelm. The formula itself is in the function
 - ``dmax`` is the maximal codim to which we want to compute the formula of Theorem 1.
 - ``g`` and ``n`` are respectively the genus and the number of marked points
 
-As described in the paper [PRvZ] this can be used to compute the DR cycle in
+As described in the paper [PRvZ20]_ this can be used to compute the DR cycle in
 certain cases (namely when (d=[0,...,\pm 1,...,\mp 1,...,0]). The DR cycle can
 be computed directly in this case by
 
     DR_phi(g,d)
 
-The DR cycle can also be computed using [JPPZ]. This method has already been
+The DR cycle can also be computed using [JPPZ17]_. This method has already been
 implemented in admcycles.sage as DR_cycle(g,d). To verify that the methods give
 the same result modulo Pixton relations one can type:
 
@@ -116,7 +116,7 @@ def generalized_hodge_chern(l,d,a,dmax=None,g=None,n=None):
 
     ch(R^\bullet \pi_* \O(D))
 
-  up to codimension dmax using the formula given in [Pagani-Ricolfi-van Zelm].
+  up to codimension dmax using the formula given in [PRvZ20]_.
 
   NOTE: This formula assumes that the number n of marked points is at least 1.
 
@@ -176,7 +176,7 @@ def generalized_hodge_chern_single(t,l,d,a,g=None,n=None):
     ch_t(R^\bullet \pi_* \O(D))
 
   of the Chern character of R^\bullet \pi_* \O(D) using the formula given in
-  [Pagani-Ricolfi-van Zelm].
+  [PRvZ20]_.
 
   NOTE: This formula assumes that the number n of marked points is at least 1.
 
@@ -450,7 +450,7 @@ def generalized_lambda(deg,l,d,a,g=None,n=None):
     c_deg(R^\bullet \pi_* \O(D))
 
   of the derived pushforward R^\bullet \pi_* \O(D) using the formula given in
-  [Pagani-Ricolfi-van Zelm]. When l=1, d=[0,...,0] and a=[] this coincides with the lambda class.
+  [PRvZ20]_. When l=1, d=[0,...,0] and a=[] this coincides with the lambda class.
 
   NOTE: This formula assumes that the number n of marked points is at least 1.
 
@@ -515,7 +515,7 @@ def generalized_lambda(deg,l,d,a,g=None,n=None):
 def DR_phi(g,d):
   r"""
   Computes the double ramification cycle DR(g,d) in the case d=[0,...,\pm
-  1,...,\mp 1,...,0] as described in the paper [Pagani-Ricolfi-van Zelm].
+  1,...,\mp 1,...,0] as described in the paper [PRvZ20]_.
 
   Input:
 

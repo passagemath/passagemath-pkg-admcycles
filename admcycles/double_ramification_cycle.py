@@ -38,17 +38,17 @@ def DR_cycle_old(g, Avector, d=None, k=None, tautout=True, basis=False):
     r"""Returns the k-twisted Double ramification cycle in genus g and codimension d
     for the partition Avector of k*(2g-2+n).
 
-    In the notation of the [JPPZ]-paper, the output is 2^(-d) * P_g^{d,k}(Avector).
+    In the notation of [JPPZ17]_, the output is 2^(-d) * P_g^{d,k}(Avector).
 
     Note: This is based on the old implementation DR_compute by Pixton. A new one,
     which can be faster in many examples is DR_cycle.
 
     INPUT:
 
-    - ``tautout` -- bool (default: `True`); if False, returns a vector
+    - ``tautout`` -- bool (default: `True`); if False, returns a vector
       (in all generators for basis=false, in the basis of the ring for basis=true)
 
-    - ``basis`   -- bool (default: `False`); if True, use FZ relations to give out the
+    - ``basis``   -- bool (default: `False`); if True, use FZ relations to give out the
       DR cycle in a basis of the tautological ring
     """
     if d is None:
@@ -86,7 +86,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
     polynomial ring, compute DR-polynomial and substitute the entries of Avector - the result
     then has coefficients in a polynomial ring.
 
-    In the notation of the [JPPZ]-paper, the output is 2^(-d) * P_g^{d,k}(Avector).
+    In the notation of [JPPZ17]_, the output is 2^(-d) * P_g^{d,k}(Avector).
 
     Note: This is a reimplementation of Pixton's DR_compute which can be faster in many examples.
     To access the old version, use DR_cycle_old - it might be faster on older SageMath-versions.
@@ -103,7 +103,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
       DR cycle in a basis of the tautological ring
     
     - ``chiodo_coeff`` -- bool (default: `False`); if True, return the formula 
-      r^(2d-2g+1) epsilon_* c_d(-R* pi_* \L) from [JPPZ, Corollary 4, Proposition 5] instead. 
+      r^(2d-2g+1) epsilon_* c_d(-R* pi_* \L) from [JPPZ17]_, Corollary 4, Proposition 5 instead. 
       It has DR_cycle(g, Avector) as its r=0 specialization.
       
     - ``r_coeff`` -- integer or None (default: `None`); if an integer ``r0`` is given, return
@@ -149,18 +149,20 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
       sage: DR_cycle(1, (2, 3, -5), moduli='sm')
       0
       
+    Here we check that `P_g^{d,k}(Avector)=0` for `d>g` ([CJ18]_)::
+
       sage: D = DR_cycle(1, (1, 3, -4), d=2)
       sage: D2 = DR_cycle_old(1, (1, 3, -4), d=2)  # long time
       sage: D.vector() == D2.vector()              # long time
       True
-      sage: D.is_zero() # Clader-Janda: P_g^{d,k}(Avector)=0 for d>g
+      sage: D.is_zero()
       True
       sage: v = DR_cycle(2, (3,), d=4, rpoly=true).evaluate()
       sage: v  # Conjecture by Longting Wu predicts that r^1-term vanishes
       -1/1728*r^6 + 1/576*r^5 + 37/34560*r^4 - 13/6912*r^3 - 1/1152*r^2
     
     Using ``chiodo_coeff = True`` we can compute the more complicated formula for
-    the DR_cycle appearing in the original proof in [JPPZ]. It should give the same
+    the DR_cycle appearing in the original proof in [JPPZ17]_. It should give the same
     result when ``rpoly = False``, but as a polynomial in r it will differ from the
     simplified formula::
     
@@ -514,12 +516,12 @@ def multivariate_interpolate(f, d, n, gridwidth=1, R=None, generator=None):
 
     - ``d``        -- integer; maximal degree of output-polynomial in any of the variables
 
-    - ``gridwidth` -- integer (default: `1`); width of the grid used for interpolation
+    - ``gridwidth``-- integer (default: `1`); width of the grid used for interpolation
 
-    - ``R`         -- polynomial ring (default: `None`); expected to be polynomial ring in
+    - ``R``        -- polynomial ring (default: `None`); expected to be polynomial ring in
       at least n variables; if None, use ring over QQ in variables z0,...,z(n-1)
 
-    - ``generator` -- list (default: `None`); list of n variables in the above polynomial
+    - ``generator``-- list (default: `None`); list of n variables in the above polynomial
       ring to be used in output; if None, use first n generators of ring
 
     EXAMPLES::
@@ -577,19 +579,19 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
     - ``dplus``  -- integer (default: `0`); if dplus>0, the interpolation is performed
       on a larger grid as a consistency check
 
-    - ``tautout` -- bool (default: `True`); if False, returns a polynomial-valued vector
+    - ``tautout``-- bool (default: `True`); if False, returns a polynomial-valued vector
       (in all generators for basis=false, in the basis of the ring for basis=true)
 
-    - ``basis`   -- bool (default: `False`); if True, use FZ relations to give out the
+    - ``basis``  -- bool (default: `False`); if True, use FZ relations to give out the
       DR cycle in a basis of the tautological ring
 
-    - ``ring`    -- polynomial ring (default: `None`); expected to be polynomial ring in
+    - ``ring``   -- polynomial ring (default: `None`); expected to be polynomial ring in
       at least n variables; if None, use ring over QQ in variables a1,...,an
 
-    - ``gens`    -- list (default: `None`); list of n variables in the above polynomial
+    - ``gens``   -- list (default: `None`); list of n variables in the above polynomial
       ring to be used in output; if None, use first n generators of ring
 
-    - ``gensout` -- bool (default: `False`); if True, return (DR polynomial, list of generators
+    - ``gensout``-- bool (default: `False`); if True, return (DR polynomial, list of generators
       of coefficient ring)
 
     EXAMPLES::
@@ -609,7 +611,10 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
       1/24*a1^2 - 1/24
       sage: (D.subs({a1:4})-DR_cycle(1,(4,-4))).is_zero() # polynomial agrees with DR_cycle at (4,-4)
       True
-      sage: DRpoly(1,2,2).is_zero() # Clader-Janda: DR vanishes in degree d>g
+
+     DR vanishes in degree d>g ([CJ18]_)::
+
+      sage: DRpoly(1,2,2).is_zero()
       True
       sage: DRpoly(1,1,2,moduli='ct')
       Graph :      [1] [[1, 2]] []
@@ -618,13 +623,11 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
       Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
       Polynomial : (-1/8*a1^2 - 1/4*a1*a2 - 1/8*a2^2)*
 
-
-
       sage: R.<a1,a2,a3,b1,b2,b3> = PolynomialRing(QQ, 6)
       sage: Da = DRpoly(1, 1, 3, ring=R, gens=[a1, a2, a3])
       sage: Db = Da.subs({a1:b1, a2:b2, a3:b3})
       sage: Dab = Da.subs({a1:a1+b1, a2:a2+b2, a3:a3+b3})
-      sage: diff = Da*Db - Da*Dab    # this should vanish in compact type by [Holmes-Pixton-Schmitt]
+      sage: diff = Da*Db - Da*Dab    # this should vanish in compact type by [HoPiSc19]_
       sage: diff.is_zero()
       False
       sage: diff.is_zero(moduli='ct')
@@ -732,22 +735,22 @@ def Hain_divisor(g, A):
 #Norbury_ThetaClass
 def ThetaClass(g, n, moduli='st'):
     r"""
-    Return the class Theta_{g,n} from [Norbury - A new cohomology class on the moduli space of curves].
+    Return the class Theta_{g,n} from the paper [Nor]_ by Norbury.
 
     INPUT:
 
     - ``moduli`` -- string (default: `'st'`); moduli on which Theta_{g,n} is computed
-    
+
     EXAMPLES::
-  
+
         We can verify many of the general properties of Theta_{g,n} in examples, starting
         with the initial condition Theta_{1,1} = 3 * psi_{1,1}.
-        
+
             sage: from admcycles import ThetaClass, TautologicalRing
             sage: R = TautologicalRing(1, 1)
             sage: (ThetaClass(1,1) - 3*R.psi(1)).is_zero()
             True
-        
+
         Likewise, we can check that the Theta-class pulls back correctly under boundary
         gluing maps.
 

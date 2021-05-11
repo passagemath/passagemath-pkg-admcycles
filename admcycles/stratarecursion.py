@@ -1,7 +1,7 @@
 r"""
 Recursive computation of strata of k-differentials
 
-This is following [Farkas-Pandharipande; Schmitt]
+This is following the papers [FaPa18]_ by Farkas-Pandharipande and [Sch18]_ by Schmitt.
 """
 from __future__ import absolute_import, print_function
 from six.moves import range
@@ -235,6 +235,11 @@ def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pul
     Returns the fundamental class of the closure of the stratum of k-differentials in genus g in Mbar_{g,n}
     with vanishing and pole orders mu. 
     
+    The class is computed using a formula from papers by Farkas-Pandharipande and Schmitt,
+    proven by [HoSc]_ and [BHPSS]_.
+    The formula for differentials with residue conditions is based on unpublished work
+    relying on [BaChGeGrMo]_.
+
     INPUT:
 
     - ``g``  -- integer ; genus of the curves
@@ -271,14 +276,7 @@ def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pul
       pullbacks of higher genus strata, 'diffstrata' will use the package `diffstrata`, which
       iteratively replaces residue conditions with equivalent divisorial conditions. The two
       results should be equal.
-    
-    NOTE::
 
-        The class is computed using a formula from papers by Farkas-Pandharipande and Schmitt,
-        proven by [Holmes-Schmitt 19] and [Bae-Holmes-Pandharipande-Schmitt-Schwarz 20].
-        The formula for differentials with residue conditions is based on unpublished work
-        relying on [Bainbridge-Chen-Gendron-Grushevsky-Moeller 16].
-    
     WARNING::
     
         Imposing residue conditions at poles of high order leads to very long computations,

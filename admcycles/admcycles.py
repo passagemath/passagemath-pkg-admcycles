@@ -2645,7 +2645,7 @@ def Graphtodecstratum(G):
 def generating_indices(g,n,r,FZ=True,moduli='st'):
   r"""
   Returns the indices of a basis of `R^r(\bar M_{g,n})` in terms of the standard list of generators.
-  This assumes that the generalized Faber-Zagier relations are a complete set of relations.
+  This assumes that the generalized Faber-Zagier relations [PPZ15]_ are a complete set of relations.
   
   INPUT:
 
@@ -4463,7 +4463,7 @@ def cohom_is_taut(g, n, r):
 @cached_function
 def FZ_conjecture_holds(g, n, d, method = 'pair', quiet = True):
   r"""
-  Checks if the set of generalized Faber-Zagier relations in R^d(Mbar_{g,n}) is complete.
+  Checks if the set of generalized Faber-Zagier relations [PPZ15]_ in R^d(Mbar_{g,n}) is complete.
 
   It does so by comparing the rank of the quotient of the strata algebra by the FZ-relations
   to a lower bound for the rank of the cohomology group R^d(Mbar_{g,n}).
@@ -4622,7 +4622,7 @@ PICKLED_FUNCTIONS = [generating_indices, genstobasis, FZ_conjecture_holds]
 
 def save_FZrels():
     """
-    Saving previously computed Faber-Zagier relations to file new_geninddb.pkl.
+    Saving previously computed Faber-Zagier relations [PPZ15]_ to file new_geninddb.pkl.
 
     TESTS::
 

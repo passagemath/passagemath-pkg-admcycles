@@ -926,7 +926,7 @@ class TautologicalClass(Element):
         Return a vector expressing the class in the basis of the tautological ring.
 
         The corresponding basis is obtained from
-        :meth:~`TautologicalRing.TODO_THE_NAME_OF_THE_FUNCTION`.
+        :meth:~`TautologicalRing.basis`.
 
         EXAMPLES::
 
