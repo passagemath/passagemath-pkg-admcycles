@@ -508,21 +508,21 @@ To enter more complicated classes coming from decorated boundary strata, it is o
 sage: R = TautologicalRing(2, 0)
 sage: R.list_generators(2)
 [0] : Graph :      [2] [[]] []
-Polynomial : 1*(kappa_2^1 )_0
+Polynomial : (kappa_2)_0
 [1] : Graph :      [2] [[]] []
-Polynomial : 1*(kappa_1^2 )_0
+Polynomial : (kappa_1^2)_0
 [2] : Graph :      [1, 1] [[2], [3]] [(2, 3)]
-Polynomial : 1*(kappa_1^1 )_0
+Polynomial : (kappa_1)_0
 [3] : Graph :      [1, 1] [[2], [3]] [(2, 3)]
-Polynomial : 1*psi_2^1
+Polynomial : psi_2
 [4] : Graph :      [1] [[2, 3]] [(2, 3)]
-Polynomial : 1*(kappa_1^1 )_0
+Polynomial : (kappa_1)_0
 [5] : Graph :      [1] [[2, 3]] [(2, 3)]
-Polynomial : 1*psi_2^1
+Polynomial : psi_2
 [6] : Graph :      [0, 1] [[3, 4, 5], [6]] [(3, 4), (5, 6)]
-Polynomial : 1*
+Polynomial : 1
 [7] : Graph :      [0] [[3, 4, 5, 6]] [(3, 4), (5, 6)]
-Polynomial : 1*
+Polynomial : 1
 \end{lstlisting}
 The list itself is created by \verb|R.generators(r)|, from which one can then select the classes:
 \begin{lstlisting}
@@ -530,10 +530,10 @@ sage: L = R.generators(2)
 sage: t3 = 2*L[3]+L[4]
 sage: t3
 Graph :      [1] [[2, 3]] [(2, 3)]
-Polynomial : 1*(kappa_1^1 )_0
+Polynomial : (kappa_1)_0
 
 Graph :      [1, 1] [[2], [3]] [(2, 3)]
-Polynomial : 2*psi_2^1
+Polynomial : 2*psi_2
 \end{lstlisting}
 The output above should be interpreted as follows: each \verb|TautologicalClass| consists of a sum of decorated boundary strata (represented by data type \verb|decstratum|), which consist of a graph (datatype \verb|StableGraph|) and a polynomial in $\kappa$ and $\psi$-classes (datatype \verb|KappaPsiPolynomial|).
 
@@ -579,10 +579,10 @@ sage: R = TautologicalRing(3,2)
 sage: g = StableGraph([2,0], [[1,3],[2,4,5,6]], [(3,4),(5,6)])
 sage: R(g, kappa=[[],[1]], psi={1:2})
 Graph :      [2, 0] [[1, 3], [2, 4, 5, 6]] [(3, 4), (5, 6)]
-Polynomial : 1*(kappa_1^1 )_1 psi_1^2 
+Polynomial : (kappa_1)_1*psi_1^2 
 sage: R(g, kappa=[[1,1],[]])
 Graph :      [2, 0] [[1, 3], [2, 4, 5, 6]] [(3, 4), (5, 6)]
-Polynomial : 1*(kappa_1^1 kappa_2^1 )_0
+Polynomial : (kappa_1*kappa_2)_0
 \end{lstlisting}
 In the above call, the arguments \verb|kappa| and \verb|psi| are both optionals and specify the $\kappa$ and $\psi$ decorations on the stable graph \verb|gamma|. We refer to the documentation of admcycles for more details.
 
@@ -635,14 +635,14 @@ where $D_{0,\{2,3\}}$ is the class of the boundary divisor in $\M_{1,3}$ where g
 sage: s1 = TautologicalRing(1, 3).psi(3)^2
 sage: s1.forgetful_pushforward([3])
 Graph :      [1] [[1, 2]] []
-Polynomial : 1*(kappa_1^1 )_0
+Polynomial : (kappa_1)_0
 sage: s2 = TautologicalRing(1, 2).psi(2)
 sage: s2.forgetful_pullback([3])
 Graph :      [1] [[1, 2, 3]] []
-Polynomial : 1*psi_2^1
+Polynomial : psi_2
 
 Graph :      [1, 0] [[1, 4], [2, 3, 5]] [(4, 5)]
-Polynomial : (-1)*
+Polynomial : -1
 \end{lstlisting}
 Using the method \texttt{evaluate} of \texttt{TautologicalClass}, we also compute intersection numbers of $\psi$-classes on $\M_{g,n}$, the so-called \emph{correlators} or \emph{descendent integrals}. Here, given numbers $k_1, \ldots, k_n$ summing to $3g-3+n$ one can define these correlators $\langle \tau_{k_1} \cdots \tau_{k_n}\rangle_{g,n}$ as
 \begin{equation} \label{eqn:correlator}
@@ -672,13 +672,13 @@ sage: gamma1 = StableGraph([1,2],[[3],[4]],[(3,4)]).to_tautological_class()
 sage: gamma2 = StableGraph([2,1],[[5],[6]],[(5,6)]).to_tautological_class()
 sage: s = gamma1 + gamma2; s
 Graph :      [1, 2] [[3], [4]] [(3, 4)]
-Polynomial : 1*
+Polynomial : 1
 
 Graph :      [2, 1] [[5], [6]] [(5, 6)]
-Polynomial : 1*
+Polynomial : 1
 sage: s_simple = s.simplify(); s_simple
 Graph :      [1, 2] [[2], [3]] [(2, 3)]
-Polynomial : 2*
+Polynomial : 2
 \end{lstlisting}
 In a future version of \texttt{admcycles} (after improving our algorithms for graph isomorphisms), we plan to automate this process.
 
@@ -761,7 +761,7 @@ In the example below, we want to express the pullback to $\M_{2,1} \times \M_{2,
 sage: bdry=StableGraph([2,2],[[1],[2]],[(1,2)])
 sage: generator=tautgens(4,0,2)[3]; generator
 Graph :      [1, 3] [[2], [3]] [(2, 3)]
-Polynomial : 1*psi_3^1
+Polynomial : psi_3
 sage: pullback=bdry.boundary_pullback(generator)
 sage: pullback.totensorTautbasis(2)
 [
@@ -803,11 +803,11 @@ sage: Bclass = B.boundary_pushforward() # class of undecorated boundary divisor
 sage: si1 = B.boundary_pushforward([fundclass(2,3),-psiclass(2,1,2)])
 sage: si1
 Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
-Polynomial : (-1)*psi_5^1
+Polynomial : -psi_5
 sage: si2 = B.boundary_pushforward([-psiclass(1,2,3),fundclass(1,2)])
 sage: si2
 Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
-Polynomial : (-1)*psi_4^1
+Polynomial : -psi_4
 sage: (Bclass*Bclass-si1-si2).is_zero()
 True
 \end{lstlisting}

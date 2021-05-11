@@ -1396,10 +1396,10 @@ def tautclass(arg, g=None, n=None):
         sage: gamma = StableGraph([1,2],[[1,2],[3]],[(2,3)])
         sage: ds1 = decstratum(gamma, kappa=[[1],[]]); ds1
         Graph :      [1, 2] [[1, 2], [3]] [(2, 3)]
-        Polynomial : 1*(kappa_1^1 )_0
+        Polynomial : (kappa_1)_0
         sage: ds2 = decstratum(gamma, kappa=[[],[1]]); ds2
         Graph :      [1, 2] [[1, 2], [3]] [(2, 3)]
-        Polynomial : 1*(kappa_1^1 )_1
+        Polynomial : (kappa_1)_1
         sage: t = tautclass([ds1, ds2])
         sage: (t - gamma.to_tautological_class() * kappaclass(1,3,1)).is_zero()
         True
@@ -1407,10 +1407,10 @@ def tautclass(arg, g=None, n=None):
         sage: t = 7*fundclass(0,4) + psiclass(1,0,4) + 3 * psiclass(2,0,4) - psiclass(3,0,4)
         sage: s = t.FZsimplify(); s
         Graph :      [0] [[1, 2, 3, 4]] []
-        Polynomial : 7*+3*(kappa_1^1 )_0
+        Polynomial : 7 + 3*(kappa_1)_0
         sage: u = t.FZsimplify(r=0); u
         Graph :      [0] [[1, 2, 3, 4]] []
-        Polynomial : 7*
+        Polynomial : 7
 
         sage: t = kappaclass(1,1,1)
         sage: t.evaluate()
@@ -1419,7 +1419,7 @@ def tautclass(arg, g=None, n=None):
         sage: t = psiclass(1,2,1)
         sage: s = t.forgetful_pushforward([1]); s
         Graph :      [2] [[]] []
-        Polynomial : 2*
+        Polynomial : 2
         sage: s.fund_evaluate()
         2
 
@@ -1440,7 +1440,7 @@ def tautclass(arg, g=None, n=None):
         sage: ds = decstratum(gamma, kappa=[[1]])
         sage: tautclass([ds])
         Graph :      [1] [[3, 7]] []
-        Polynomial : 1*(kappa_1^1 )_0
+        Polynomial : (kappa_1)_0
         sage: tautclass([ds]).parent()
         TautologicalRing(g=1, n=(3, 7), moduli='st') over Rational Field
 
@@ -1500,7 +1500,7 @@ class KappaPsiPolynomial(object):
       sage: from admcycles.admcycles import kppoly
       sage: p1 = kppoly([([[0, 1], [0, 0, 2]], {1:2, 2:3}), ([[], [0, 1]], {})], [-3, 5])
       sage: p1
-      (-3)*(kappa_2^1 )_0 (kappa_3^2 )_1 psi_1^2 psi_2^3 +5*(kappa_2^1 )_1
+      -3*(kappa_2)_0*(kappa_3^2)_1*psi_1^2*psi_2^3 + 5*(kappa_2)_1
   """
   def __init__(self, monom, coeff):
     self.monom = monom
@@ -1520,7 +1520,7 @@ class KappaPsiPolynomial(object):
         sage: from admcycles.admcycles import kppoly
         sage: p = kppoly([([[], [0, 1]], {0:3, 1:2})], [5])
         sage: p.copy()
-        5*(kappa_2^1 )_1 psi_0^3 psi_1^2
+        5*(kappa_2)_1*psi_0^3*psi_1^2
     """
     res = KappaPsiPolynomial.__new__(KappaPsiPolynomial)
     res.monom = [([x[:] for x in k], p.copy()) for k,p in self.monom]
@@ -1552,9 +1552,9 @@ class KappaPsiPolynomial(object):
         sage: C = A + B
         sage: C.monom[1][1].update({2:3})
         sage: A
-        1*(kappa_2^1 )_0
+        (kappa_2)_0
         sage: B
-        1*psi_3^1
+        psi_3
     """
     if other==0:
       return self.copy()
@@ -1646,7 +1646,7 @@ class KappaPsiPolynomial(object):
 
   def _monomial_str(self, kappa, psi):
     r"""
-    Return the string representation of the monomial ``m``.
+    Return the string representation of the monomial ``kappa``, ``psi``.
     """
     result = []
 
@@ -1719,9 +1719,9 @@ class KappaPsiPolynomial(object):
 
       sage: from admcycles.admcycles import kppoly
       sage: kppoly([([[], [0, 1]], {})], [5]).consolidate()
-      5*(kappa_2^1 )_1
+      5*(kappa_2)_1
       sage: kppoly([([[0, 0], [0,1,0]], {})], [3]).consolidate()
-      3*(kappa_2^1 )_1
+      3*(kappa_2)_1
       sage: kppoly([([[], [0,1]], {})], [0]).consolidate()   # known bug
       0
     """
@@ -1758,9 +1758,9 @@ def kappacl(vertex, index, numvert,g=None,n=None):
 
     sage: from admcycles.admcycles import kappacl
     sage: kappacl(0, 2, 4)
-    1*(kappa_2^1 )_0
+    (kappa_2)_0
     sage: kappacl(2, 1, 3)
-    1*(kappa_1^1 )_2
+    (kappa_1)_2
   """
   # if g is not None or n is not None:
   #   raise ValueError('g or n should not be provided')
@@ -1780,7 +1780,7 @@ def psicl(leg, numvert):
 
     sage: from admcycles.admcycles import psicl
     sage: psicl(1, 4)
-    1*psi_1^1
+    psi_1
   """
   li = [[] for i in range(numvert)]
   return KappaPsiPolynomial([(li,{leg:1})], [1])
@@ -1798,7 +1798,7 @@ def onekppoly(numvert):
 
     sage: from admcycles.admcycles import onekppoly
     sage: onekppoly(4)
-    1*
+    1
   """
   return KappaPsiPolynomial([([[] for cnt in range(numvert)],{})], [1])
 
@@ -1878,10 +1878,10 @@ class decstratum(object):
       sage: D = decstratum(g, [[0,1], []], {1: 1})
       sage: D
       Graph :      [0, 0] [[1, 3], [2, 4, 5, 6]] [(3, 4), (5, 6)]
-      Polynomial : 1*(kappa_2^1 )_0 psi_1^1
+      Polynomial : (kappa_2)_0*psi_1
       sage: D.rename_legs({1: 2, 2: 1})
       Graph :      [0, 0] [[2, 3], [1, 4, 5, 6]] [(3, 4), (5, 6)]
-      Polynomial : 1*(kappa_2^1 )_0 psi_2^1
+      Polynomial : (kappa_2)_0*psi_2
     """
     if rename is not None:
       from .superseded import deprecation
@@ -1930,10 +1930,10 @@ class decstratum(object):
         sage: P = TautologicalRing(1,2).psi(1)
         sage: P * next(iter(P._terms.values()))
         Graph :      [1] [[1, 2]] []
-        Polynomial : 1*psi_1^2
+        Polynomial : psi_1^2
         sage: next(iter(P._terms.values())) * P
         Graph :      [1] [[1, 2]] []
-        Polynomial : 1*psi_1^2
+        Polynomial : psi_1^2
     """
     from .tautological_ring import TautologicalClass
     if isinstance(other, Hdecstratum):
@@ -2834,10 +2834,10 @@ def Hidentify(g,dat,method='pull',vecout=False,redundancy=False,markings=None):
     sage: H = HurData(G, [G[1], G[1]])
     sage: t = Hidentify(2, H, markings=[]); t  # Bielliptic locus in \Mbar_2
     Graph :      [2] [[]] []
-    Polynomial : 30*(kappa_1^1 )_0
+    Polynomial : 30*(kappa_1)_0
     <BLANKLINE>
     Graph :      [1, 1] [[2], [3]] [(2, 3)]
-    Polynomial : (-9)*
+    Polynomial : -9
     sage: G = PermutationGroup([(1, 2, 3)])
     sage: H = HurData(G, [G[1]])
     sage: t = Hidentify(2, H, markings=[]); t.is_zero()  # corresponding space is empty
@@ -3355,7 +3355,7 @@ class prodtautclass(object):
       sage: res = pt.factor_reconstruct(1,[psiclass(1,1,2),fundclass(1,1)])
       sage: res
       Graph :      [2] [[1, 2]] []
-      Polynomial : 1*(kappa_2^1 )_0
+      Polynomial : (kappa_2)_0
 
     NOTE::
 
@@ -4635,15 +4635,15 @@ def kappapsipolys(g, n, d):
     sage: for a in kappapsipolys(0,4,1):
     ....:     print(a)
     Graph :      [0] [[1, 2, 3, 4]] []
-    Polynomial : 1*(kappa_1^1 )_0
+    Polynomial : (kappa_1)_0
     Graph :      [0] [[1, 2, 3, 4]] []
-    Polynomial : 1*psi_1^1
+    Polynomial : psi_1
     Graph :      [0] [[1, 2, 3, 4]] []
-    Polynomial : 1*psi_2^1
+    Polynomial : psi_2
     Graph :      [0] [[1, 2, 3, 4]] []
-    Polynomial : 1*psi_3^1
+    Polynomial : psi_3
     Graph :      [0] [[1, 2, 3, 4]] []
-    Polynomial : 1*psi_4^1
+    Polynomial : psi_4
   """
   # TODO: should we deprecate?
   from .tautological_ring import TautologicalRing
@@ -4803,16 +4803,16 @@ def tautgens(g,n,r,decst=False,moduli='st'):
 
     sage: tautgens(2,0,2)[1]
     Graph :      [2] [[]] []
-    Polynomial : 1*(kappa_1^2 )_0
+    Polynomial : (kappa_1^2)_0
 
   ::
 
     sage: L=tautgens(2,0,2);2*L[3]+L[4]
     Graph :      [1] [[2, 3]] [(2, 3)]
-    Polynomial : 1*(kappa_1^1 )_0
+    Polynomial : (kappa_1)_0
     <BLANKLINE>
     Graph :      [1, 1] [[2], [3]] [(2, 3)]
-    Polynomial : 2*psi_2^1
+    Polynomial : 2*psi_2
   """
   if decst:
     L = DR.all_strata(g,r,tuple(range(1, n+1)), moduli_type=get_moduli(moduli, DRpy=True))
@@ -4841,21 +4841,21 @@ def list_tautgens(g,n,r):
 
     sage: list_tautgens(2,0,2)
     [0] : Graph :      [2] [[]] []
-    Polynomial : 1*(kappa_2^1 )_0
+    Polynomial : (kappa_2)_0
     [1] : Graph :      [2] [[]] []
-    Polynomial : 1*(kappa_1^2 )_0
+    Polynomial : (kappa_1^2)_0
     [2] : Graph :      [1, 1] [[2], [3]] [(2, 3)]
-    Polynomial : 1*(kappa_1^1 )_0
+    Polynomial : (kappa_1)_0
     [3] : Graph :      [1, 1] [[2], [3]] [(2, 3)]
-    Polynomial : 1*psi_2^1
+    Polynomial : psi_2
     [4] : Graph :      [1] [[2, 3]] [(2, 3)]
-    Polynomial : 1*(kappa_1^1 )_0
+    Polynomial : (kappa_1)_0
     [5] : Graph :      [1] [[2, 3]] [(2, 3)]
-    Polynomial : 1*psi_2^1
+    Polynomial : psi_2
     [6] : Graph :      [0, 1] [[3, 4, 5], [6]] [(3, 4), (5, 6)]
-    Polynomial : 1*
+    Polynomial : 1
     [7] : Graph :      [0] [[3, 4, 5, 6]] [(3, 4), (5, 6)]
-    Polynomial : 1*
+    Polynomial : 1
   """
   L=tautgens(g,n,r)
   for i in range(len(L)):
@@ -4884,7 +4884,7 @@ def kappaclass(a, g=None, n=None):
     sage: a = kappaclass(1, 2, 1)
     sage: a
     Graph :      [2] [[1]] []
-    Polynomial : 1*(kappa_1^1 )_0
+    Polynomial : (kappa_1)_0
     sage: parent(a)
     TautologicalRing(g=2, n=1, moduli='st') over Rational Field
 
@@ -4898,7 +4898,7 @@ def kappaclass(a, g=None, n=None):
     sage: R = TautologicalRing(2, 1)
     sage: R.kappa(1)
     Graph :      [2] [[1]] []
-    Polynomial : 1*(kappa_1^1 )_0
+    Polynomial : (kappa_1)_0
 
   TESTS::
 
@@ -4911,7 +4911,7 @@ def kappaclass(a, g=None, n=None):
     See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     sage: a
     Graph :      [1] [[1, 2]] []
-    Polynomial : 1*(kappa_2^1 )_0
+    Polynomial : (kappa_2)_0
     sage: parent(a)
     TautologicalRing(g=1, n=2, moduli='st') over Rational Field
   """
@@ -4944,7 +4944,7 @@ def psiclass(i,g=None,n=None):
     sage: a = psiclass(1, 2, 1)
     sage: a
     Graph :      [2] [[1]] []
-    Polynomial : 1*psi_1^1
+    Polynomial : psi_1
     sage: parent(a)
     TautologicalRing(g=2, n=1, moduli='st') over Rational Field
 
@@ -4958,7 +4958,7 @@ def psiclass(i,g=None,n=None):
     sage: R = TautologicalRing(2, 1)
     sage: R.psi(1)
     Graph :      [2] [[1]] []
-    Polynomial : 1*psi_1^1
+    Polynomial : psi_1
 
   TESTS::
 
@@ -4971,7 +4971,7 @@ def psiclass(i,g=None,n=None):
     See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     sage: a
     Graph :      [2] [[1, 2]] []
-    Polynomial : 1*psi_1^1
+    Polynomial : psi_1
     sage: parent(a)
     TautologicalRing(g=2, n=2, moduli='st') over Rational Field
   """
@@ -5007,10 +5007,10 @@ def sepbdiv(g1,A,g=None,n=None):
     sage: a = sepbdiv(1, [1,3], 3, 4)
     sage: a
     Graph :      [1, 2] [[1, 3, 5], [2, 4, 6]] [(5, 6)]
-    Polynomial : 1*
+    Polynomial : 1
     sage: a
     Graph :      [1, 2] [[1, 3, 5], [2, 4, 6]] [(5, 6)]
-    Polynomial : 1*
+    Polynomial : 1
     sage: parent(a)
     TautologicalRing(g=3, n=4, moduli='st') over Rational Field
 
@@ -5024,7 +5024,7 @@ def sepbdiv(g1,A,g=None,n=None):
     sage: R = TautologicalRing(3, 4)
     sage: R.sepbdiv(1, [1,3])
     Graph :      [1, 2] [[1, 3, 5], [2, 4, 6]] [(5, 6)]
-    Polynomial : 1*
+    Polynomial : 1
 
   TESTS::
 
@@ -5066,14 +5066,14 @@ def irrbdiv(g=None, n=None):
     sage: a = irrbdiv(2, 2)
     sage: a
     Graph :      [1] [[1, 2, 3, 4]] [(3, 4)]
-    Polynomial : 1*
+    Polynomial : 1
     sage: parent(a)
     TautologicalRing(g=2, n=2, moduli='st') over Rational Field
 
     sage: a = irrbdiv(1, 1)
     sage: a
     Graph :      [0] [[1, 2, 3]] [(2, 3)]
-    Polynomial : 1*
+    Polynomial : 1
     sage: parent(a)
     TautologicalRing(g=1, n=1, moduli='st') over Rational Field
 
@@ -5087,7 +5087,7 @@ def irrbdiv(g=None, n=None):
     sage: R = TautologicalRing(1, 1)
     sage: R.irreducible_boundary_divisor()
     Graph :      [0] [[1, 2, 3]] [(2, 3)]
-    Polynomial : 1*
+    Polynomial : 1
 
   TESTS::
 
@@ -5099,7 +5099,7 @@ def irrbdiv(g=None, n=None):
     doctest:...: DeprecationWarning: Use of irrbdiv without specifying g,n is deprecated.
     See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     Graph :      [0] [[1, 2, 3]] [(2, 3)]
-    Polynomial : 1*
+    Polynomial : 1
   """
   from .superseded import deprecation
   if g is None or n is None:
@@ -5230,19 +5230,19 @@ def chern_char_to_class(t,char,g=None,n=None):
     sage: g=2;n=2;l=0;d=[1,-1];a=[[1,[1],-1]]
     sage: chern_char_to_class(1,generalized_hodge_chern(l,d,a,1,g,n))
     Graph :      [2] [[1, 2]] []
-    Polynomial : 1/12*(kappa_1^1 )_0 +(-13/12)*psi_1^1 +(-1/12)*psi_2^1
+    Polynomial : 1/12*(kappa_1)_0 - 13/12*psi_1 - 1/12*psi_2
     <BLANKLINE>
     Graph :      [1] [[4, 5, 1, 2]] [(4, 5)]
-    Polynomial : 1/24*
+    Polynomial : 1/24
     <BLANKLINE>
     Graph :      [0, 2] [[1, 2, 4], [5]] [(4, 5)]
-    Polynomial : 1/12*
+    Polynomial : 1/12
     <BLANKLINE>
     Graph :      [1, 1] [[2, 4], [1, 5]] [(4, 5)]
-    Polynomial : 13/12*
+    Polynomial : 13/12
     <BLANKLINE>
     Graph :      [1, 1] [[4], [1, 2, 5]] [(4, 5)]
-    Polynomial : 1/12*
+    Polynomial : 1/12
   """
   from .tautological_ring import TautologicalRing, TautologicalClass
   if isinstance(char, TautologicalClass):
@@ -5294,13 +5294,13 @@ def lambdaclass(d, g=None, n=None, pull=True):
 
     sage: lambdaclass(1,2,0)
     Graph :      [2] [[]] []
-    Polynomial : 1/12*(kappa_1^1 )_0
+    Polynomial : 1/12*(kappa_1)_0
     <BLANKLINE>
     Graph :      [1] [[2, 3]] [(2, 3)]
-    Polynomial : 1/24*
+    Polynomial : 1/24
     <BLANKLINE>
     Graph :      [1, 1] [[2], [3]] [(2, 3)]
-    Polynomial : 1/24*
+    Polynomial : 1/24
 
   When working with fixed g and n for the moduli space `\bar M_{g,n}`,
   it is possible to construct a :class:`~admcycles.tautological_ring.TautologicalRing`
@@ -5309,10 +5309,10 @@ def lambdaclass(d, g=None, n=None, pull=True):
     sage: R = TautologicalRing(1, 1)
     sage: R.lambdaclass(1)
     Graph :      [1] [[1]] []
-    Polynomial : 1/12*(kappa_1^1 )_0 +(-1/12)*psi_1^1
+    Polynomial : 1/12*(kappa_1)_0 - 1/12*psi_1
     <BLANKLINE>
     Graph :      [0] [[3, 4, 1]] [(3, 4)]
-    Polynomial : 1/24*
+    Polynomial : 1/24
 
   TESTS::
 
@@ -5328,10 +5328,10 @@ def lambdaclass(d, g=None, n=None, pull=True):
     doctest:...: DeprecationWarning: Use of lambdaclass without specifying g,n is deprecated.
     See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     Graph :      [1] [[1]] []
-    Polynomial : 1/12*(kappa_1^1 )_0 +(-1/12)*psi_1^1
+    Polynomial : 1/12*(kappa_1)_0 - 1/12*psi_1
     <BLANKLINE>
     Graph :      [0] [[3, 4, 1]] [(3, 4)]
-    Polynomial : 1/24*
+    Polynomial : 1/24
   """
   from .superseded import deprecation
   if g is None or n is None:

@@ -359,7 +359,7 @@ def expclass(x, g = None, n = None):
         doctest:...: DeprecationWarning: expclass is deprecated. Please use the exp method of TautologicalClass instead
         See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
         Graph :      [1] [[1, 2]] []
-        Polynomial : 1*+1*psi_1^1 +1/2*psi_1^2
+        Polynomial : 1 + psi_1 + 1/2*psi_1^2
 
     TESTS::
 
@@ -367,7 +367,7 @@ def expclass(x, g = None, n = None):
         sage: R = TautologicalRing(0, 3)
         sage: expclass(R.zero(), 0, 3)
         Graph :      [0] [[1, 2, 3]] []
-        Polynomial : 1*
+        Polynomial : 1
     """
     from .superseded import deprecation
     deprecation(109, 'expclass is deprecated. Please use the exp method of TautologicalClass instead')
