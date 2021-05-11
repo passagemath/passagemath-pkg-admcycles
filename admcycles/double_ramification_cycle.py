@@ -45,10 +45,10 @@ def DR_cycle_old(g, Avector, d=None, k=None, tautout=True, basis=False):
 
     INPUT:
 
-    - ``tautout` -- bool (default: `True`); if False, returns a vector
+    - ``tautout`` -- bool (default: `True`); if False, returns a vector
       (in all generators for basis=false, in the basis of the ring for basis=true)
 
-    - ``basis`   -- bool (default: `False`); if True, use FZ relations to give out the
+    - ``basis``   -- bool (default: `False`); if True, use FZ relations to give out the
       DR cycle in a basis of the tautological ring
     """
     if d is None:
@@ -516,12 +516,12 @@ def multivariate_interpolate(f, d, n, gridwidth=1, R=None, generator=None):
 
     - ``d``        -- integer; maximal degree of output-polynomial in any of the variables
 
-    - ``gridwidth` -- integer (default: `1`); width of the grid used for interpolation
+    - ``gridwidth``-- integer (default: `1`); width of the grid used for interpolation
 
-    - ``R`         -- polynomial ring (default: `None`); expected to be polynomial ring in
+    - ``R``        -- polynomial ring (default: `None`); expected to be polynomial ring in
       at least n variables; if None, use ring over QQ in variables z0,...,z(n-1)
 
-    - ``generator` -- list (default: `None`); list of n variables in the above polynomial
+    - ``generator``-- list (default: `None`); list of n variables in the above polynomial
       ring to be used in output; if None, use first n generators of ring
 
     EXAMPLES::
@@ -579,19 +579,19 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
     - ``dplus``  -- integer (default: `0`); if dplus>0, the interpolation is performed
       on a larger grid as a consistency check
 
-    - ``tautout` -- bool (default: `True`); if False, returns a polynomial-valued vector
+    - ``tautout``-- bool (default: `True`); if False, returns a polynomial-valued vector
       (in all generators for basis=false, in the basis of the ring for basis=true)
 
-    - ``basis`   -- bool (default: `False`); if True, use FZ relations to give out the
+    - ``basis``  -- bool (default: `False`); if True, use FZ relations to give out the
       DR cycle in a basis of the tautological ring
 
-    - ``ring`    -- polynomial ring (default: `None`); expected to be polynomial ring in
+    - ``ring``   -- polynomial ring (default: `None`); expected to be polynomial ring in
       at least n variables; if None, use ring over QQ in variables a1,...,an
 
-    - ``gens`    -- list (default: `None`); list of n variables in the above polynomial
+    - ``gens``   -- list (default: `None`); list of n variables in the above polynomial
       ring to be used in output; if None, use first n generators of ring
 
-    - ``gensout` -- bool (default: `False`); if True, return (DR polynomial, list of generators
+    - ``gensout``-- bool (default: `False`); if True, return (DR polynomial, list of generators
       of coefficient ring)
 
     EXAMPLES::
