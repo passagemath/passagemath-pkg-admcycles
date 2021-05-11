@@ -733,6 +733,13 @@ sage: u.basis_vector()
 sage: u.basis_vector(moduli='ct')
 ()
 \end{lstlisting}
+The vanishing here was expected as on $\mathcal{M}_{2,0}$ the degree 1 cohomology vanishes on compact type:
+\begin{lstlisting}
+sage: R = TautologicalRing(2, 0, moduli='ct')
+sage: R.socle_degree()
+1
+\end{lstlisting}
+
 In practice, much of the time in some computations is spent on calculating generalized Faber-Zagier relations between tautological cycles on $\M_{g,n}$. However, once computed, the relations can be saved to a file and be reloaded in a later session using the functions \verb|save_FZrels()| and \verb|load_FZrels()|. Careful: the function \verb|save_FZrels()| creates (and overwrites previous version of) a file \verb|new_geninddb.pkl| which depending on the previous computations can be quite large.
 
 \subsection{Pulling back tautological classes to the boundary} \label{Sect:tautpullback}
@@ -802,6 +809,34 @@ Note that eg. for the term \texttt{si2} we needed to hand the function the term 
 
 
 \section{Special cycle classes}
+Beyond the already mentioned standard tautological classes $\psi_i$, $\kappa_a$ and $\lambda_d$ and boundaries from Section~\ref{Sect:entertaut}, \verb|admcycles| provides more advanced constructions that we describe now. The corresponding functions are summarized in the array below.
+\begin{center}\begin{tabular}{lll}
+\verb|TautologicalRing| method & standalone function & manual section \\ \hline
+\verb|double_ramification_cycle| & \verb|DR_cycle| & \ref{Sect:DR} \\
+\verb|-|  & \verb|DR_phi| & \ref{Sect:DR} \\
+\verb|theta_class| & \verb|ThetaClass| &  \\
+\verb|differential_stratum| & \verb|Strataclass| & \ref{Sect:strata} \\
+\verb|-|  & \verb|generalized_lambda| & \ref{Sect:generalizedlambda} \\
+\verb|hyperelliptic_cycle| & \verb|Hyperell| & \ref{Sect:admccycles} \\
+\verb|bielliptic_cycle| & \verb|Biell| &  \ref{Sect:admccycles} \\
+\end{tabular}\end{center}
+
+A convenient way to find out about tautological class constructions is to use the \emph{tab completion} feature of SageMath. When you enter a part of a name and press the tab key (denoted `<TAB>` below) the program will show you all available completions. It can be used to discover the names in the admcycles module or the methods of \verb|TautologicalRing|
+\begin{lstlisting}
+sage: import admcycles
+sage: admcycles.<TAB>
+admcycles.Biell         admcycles.DR_phi               ...
+admcycles.DR            admcycles.DRpoly               ...
+admcycles.DR_cycle      admcycles.FZ_conjecture_holds  ...
+admcycles.DR_cycle_old  admcycles.GRRcomp              ...
+sage: R = TautologicalRing(2, 2)
+sage: R.d<TAB>
+R.differential_stratum      R.dump
+R.dimension                 R.dumps
+R.double_ramification_cycle
+\end{lstlisting}
+
+
 \subsection{Double ramification cycles} \label{Sect:DR}
 A particularly interesting family of cycles on $\M_{g,n}$ is given by the double ramification cycles. Fixing $g,n$ they are indexed by nonnegative integers $k,d \geq 0$ and a tuple $A=(a_1,a_2, \ldots, a_n)$ of integers summing to $k(2g-2+n)$.
 
@@ -853,7 +888,7 @@ sage: g = f.subs({a3:-a1-a2,b3:-b1-b2}); factor(g)
 (1/24) * (a2*b1 - a1*b2)^2
 \end{lstlisting}
 
-\subsection{Strata of \texorpdfstring{$k$}{k}-differentials}
+\subsection{Strata of \texorpdfstring{$k$}{k}-differentials} \label{Sect:strata}
 Let $g,n,k \geq 0$ with $2g-2+n>0$ and let $\textbf{m} = (m_1, \ldots, m_n) \in \mathbb{Z}^n$ with $\sum_i m_i = k(2g-2)$. Consider the subset
 \[\mathcalorig{H}_g^k(\textbf{m}) = \left\{(C,p_1, \ldots, p_n) \in \mathcalorig{M}_{g,n} : \omega_C^{\otimes k}\left(\sum_{i=1}^n m_i p_i \right) \cong \mathcalorig{O}_C \right\} \subset \mathcalorig{M}_{g,n}.\]
 Denote by $\overline{\mathcalorig{H}}_g^k(\textbf{m})$ the closure of $\mathcalorig{H}_g^k(\textbf{m})$ inside $\M_{g,n}$. Since the above equality of line bundles is equivalent to the existence of a meromorphic $k$-differential $\eta$ on $C$ with zeros and poles exactly at the points $p_i$ with multiplicities $m_i$, the subsets $\overline{\mathcalorig{H}}_g^k(\textbf{m})$ are called \emph{strata of $k$-differentials}.
@@ -908,7 +943,7 @@ True
 
 
 
-\subsection{Generalized lambda classes}
+\subsection{Generalized lambda classes} \label{Sect:generalizedlambda}
 Let $\pi \colon \mathcalorig{C}_{g,n}\to \M_{g,n}$ be the universal curve and assume $n\geq 1$. Every divisor of $\mathcalorig{C}_{g,n}$, up to pullback of divisors on $\M_{g,n}$, takes the form
 \[
 D= l\tilde{K} + \sum^n_{p=1}d_p\sigma_p + \sum_{\substack{h\leq g,\\ 1\in S\subset [n]}}a_{h,S} C_{h,S}
@@ -952,7 +987,7 @@ extends to a morphism. In particular $U(\phi)$ always includes $\mathcalorig{M}_
 
 
 
-The function \verb|DR_phi(g,d)| computes $c_g(-R^\bullet \pi_* \mathcalorig{O}(D(\phi)))$. We can verify equality (\ref{eq:DRphi}).
+The function \verb|DR_phi(g,d)| computes $c_g(-R^\bullet \pi_* \mathcalorig{O}(D(\phi)))$. We can verify equality~\eqref{eq:DRphi}.
 \begin{lstlisting}
 sage: g=2;d=[1,-1]
 sage: (DR_cycle(g,d)-DR_phi(g,d)).is_zero()
@@ -1138,7 +1173,7 @@ Note that while originally the cycle $[\overline{\mathcalorig{H}}_{2,\mathbb{Z}/
 \vspace{+16 pt}
 \noindent Vincent Delecroix \\
 \noindent Laboratoire Bordelais de Recherche en Informatique \\
-\noindent Universit\'e de Bordeaux \\
+\noindent CNRS - Universit\'e de Bordeaux \\
 \noindent \href{mailto:vincent.delecroix@u-bordeaux.fr}{vincent.delecroix@u-bordeaux.fr}
 
 \vspace{+16 pt}
