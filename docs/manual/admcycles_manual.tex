@@ -711,6 +711,11 @@ sage: rel = R.kappa(1) - psisum + del0
 sage: rel.is_zero()
 True
 \end{lstlisting}
+As a shorthand for \verb|is_zero| one can also simply compare to the integer \texttt{0} as follows:
+\begin{lstlisting}
+sage: rel == 0
+True
+\end{lstlisting}
 It is also possible to express tautological classes in a basis of the tautological ring of suitable open subsets of $\M_{g,n}$, e.g. to verify that some relation holds on the locus of compact type curves. This works with the optional argument \texttt{moduli} of \texttt{TautologicalRing} that was described in Section~\ref{Sect:ring}. 
 We recall that moduli can be one of \texttt{'st'} (stable), \texttt{'tl'} (treelike), \texttt{'ct'} (compact type), \texttt{'rt'} (rational tails) or \texttt{'sm'} (smooth). The functions \verb|basis_vector| and \verb|is_zero| depend very much on the underlying moduli. For instance, we can verify the relation \[\lambda_1 = \frac{B_2}{2} \kappa_1 = \frac{1}{12} \kappa_1 \in H^2(\mathcalorig{M}_g)\] following from Mumford's computation~\cite{mumfordtowards} in the case $g=3$:
 \begin{lstlisting}
@@ -780,7 +785,7 @@ sage: pullback.totensorTautbasis(2,vecout=true)
 \subsection{Pushing forward classes from the boundary} \label{Sect:bdrypushforward}
 The pushforward under the map $\xi_\Gamma$ in \eqref{eqn:xigamma} sends a product of tautological classes on the factors $\M_{g(v_i),n(v_i)}$ to a tautological class of $\M_{g,n}$. This operation is implemented by the function \verb|boundary_pushforward| of \texttt{StableGraph}.
 
-That is, if \texttt{Gamma} is a \texttt{StableGraph} and \texttt{[c1, ..., cm]} is a list whose $i$th element \texttt{ci} is a \texttt{tautclass} on the $i$th factor $\M_{g(v_i),n(v_i)}$ of $\M_\Gamma$, then
+That is, if \texttt{Gamma} is a \texttt{StableGraph} and \texttt{[c1, ..., cm]} is a list whose $i$th element \texttt{ci} is a \texttt{TautologicalClass} on the $i$th factor $\M_{g(v_i),n(v_i)}$ of $\M_\Gamma$, then
 \begin{center} \verb|Gamma.boundary_pushforward([c1, ..., cm])| \end{center} is the pushforward of the product of the \texttt{ci}. Here, the markings for the class \texttt{ci} are supposed to go from $1$ to $n(v_i)$, where the $j$th marking corresponds to leg number $j$ on the $i$th vertex of \texttt{Gamma}.
 
 As an illustration, we verify that the package correctly computes the excess intersection formula proved in \cite{Graber2001} for the self-intersection of a boundary divisor in $\M_{3,3}$.
@@ -1015,7 +1020,7 @@ It pulls back the admissible cover cycle to all boundary divisors and (recursive
 
 To apply \verb|Hidentify| one gives the genus and the monodromy data as arguments.
 %With the additional argument \verb|redundancy=true| it computes the intersection numbers with all tautological generators of complementary degree and checks if they are compatible with the FZ-relations.
-The standard output format is an instance of the class \verb|tautclass|. For those users familiar with Aaron Pixton's implementation of the tautological ring, there is the option \verb|vecout=true| which returns instead a vector with respect to the generating set of the tautological ring provided by this program.
+The standard output format is an instance of the class \verb|TautologicalClass|. For those users familiar with Aaron Pixton's implementation of the tautological ring, there is the option \verb|vecout=true| which returns instead a vector with respect to the generating set of the tautological ring provided by this program.
 \begin{lstlisting}
 sage: vbeta = Hidentify(2, H, vecout=true) # not tested
 sage: vector(vbeta) # not tested
