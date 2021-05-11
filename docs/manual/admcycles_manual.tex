@@ -199,10 +199,11 @@
  The tautological ring of the moduli space of stable curves has been studied extensively in the last decades. We present a \Sage{} implementation of many core features of this ring. This includes lists of generators and their products, intersection numbers and verification of tautological relations. Maps between tautological rings induced by functoriality, that is pushforwards and pullbacks under gluing and forgetful maps, are implemented. Furthermore, many interesting cycle classes, such as the double ramification cycles, strata of $k$-differentials and hyperelliptic or bielliptic cycles are available. In this paper we show how to apply the package, including concrete example computations.
 \end{abstract}
 
+\tableofcontents
 
 \section{Introduction}
 A crucial tool in the study of the singular cohomology of the moduli space $\M_{g,n}$ of stable curves is the tautological ring \[RH^*(\M_{g,n}) \subset H^*(\M_{g,n}) = H^*(\M_{g,n}, \mathbb{Q}).\]
-It is a subring of the singular cohomology of $\M_{g,n}$ with an explicit, finite set of generators (indexed by decorated graphs $[\Gamma, \alpha]$) admitting combinatorial descriptions of operations like cup products and intersection numbers.
+It is a $\mathbb{Q}$-subalgebra of the singular cohomology of $\M_{g,n}$ with an explicit, finite set of generators (indexed by decorated graphs $[\Gamma, \alpha]$) admitting combinatorial descriptions of operations like cup products and intersection numbers.
 For a detailed introduction to the tautological ring, see e.g. \cite{faber2000,Arbarello2011,calcmodcurves}.
 
 Since computations with the generators $[\Gamma, \alpha]$ quickly become untractable by hand, it is natural to implement them in a computer program. With \admcycles{} we present such an implementation using the open source mathematical software \Sage{}~\cite{sage}. It is based on an earlier implementation by Aaron Pixton. It features intersection products and numbers between the classes $[\Gamma, \alpha]$ and verification of linear relations between these generators using the known generalized Faber-Zagier relations \cite{pixtonrels,pandhapixton,jandarels}. For the gluing and forgetful morphisms between (products of) the moduli spaces $\M_{g,n}$ it implements pullbacks and pushforwards of the generators $[\Gamma, \alpha]$ of the tautological ring.
@@ -220,17 +221,20 @@ Instead of discussing the details of the algorithms in \admcycles{}, this docume
 \href{https://share.cocalc.com/share/0a48957b67f375b9e3107216504ca0c4efb678fd/admcycles%20tutorial.ipynb?viewer=share}{Click here to open example computations on share.cocalc.com}.
 \end{center}
 One way to explore \admcycles{} is to go through these examples and refer back to the text below for additional explanations and background.
+While the code in the examples is mostly self-explanatory, some basic familiarity with with \Sage{} and the Python programming language (e.g. as explained in the \href{https://doc.sagemath.org/html/en/tutorial/index.html}{official \Sage{} tutorial}) is helpful.
 
 \subsection*{Applications of \admcycles{}}
 By now the package \admcycles{} has been used in a variety of contexts. Its original purpose was computing new examples of admissible cover cycles in~\cite{schmittvanzelm}, e.g. computing the class of the hyperelliptic locus in $\overline{\mathcalorig{M}}_5$ and $\overline{\mathcalorig{M}}_6$ and the locus of bielliptic cycles in $\overline{\mathcalorig{M}}_4$. It was also used to verify results about Hodge integrals on bielliptic cycles in~\cite{hurwitzhodge} and on loci of cyclic triple covers of rational curves in~\cite{somerstep}.
 
-The authors of~\cite{rossiburyak} used \admcycles{} to explore formulas for intersection numbers involving double ramification cycles and lambda classes. The implementation of generalized lambda classes led to the discovery of previously missing terms in the computations of~\cite{PRvZ} when doing comparisons with double ramification cycles. The package was also used in~\cite{2019arXiv191202267C} to verify computations of Masur-Veech volumes in terms of intersection numbers on $\overline{\mathcalorig{M}}_{g,n}$. Finally, it was used to check a new recursion for intersection numbers of $\psi$-classes presented in~\cite{2019arXiv190312526G}.
-
+The authors of~\cite{rossiburyak} used \admcycles{} to explore formulas for intersection numbers involving double ramification cycles and lambda classes. The implementation of generalized lambda classes led to the discovery of previously missing terms in the computations of~\cite{PRvZ} when doing comparisons with double ramification cycles. The package was also used in~\cite{2019arXiv191202267C} to verify computations of Masur-Veech volumes in terms of intersection numbers on $\overline{\mathcalorig{M}}_{g,n}$. It was used to check a new recursion for intersection numbers of $\psi$-classes presented in~\cite{2019arXiv190312526G} and formulas for double Hurwitz numbers in terms of intersection numbers in \cite{Hurwitznum1} and \cite{Hurwitznum2}. In the paper \cite{castorenagendron} which computes a fundamental class of a stratum of meromorphic differentials in genus $3$, some errors have been found and corrected after comparing the result with the output of \admcycles{}.
+More recently, in \cite{BaeSchmitt} some code based on \admcycles{} was used to compute ranks of Chow groups of moduli stacks $\mathfrak{M}_{0,n}$ of prestable curves. 
+The paper \cite{lambdaformula} applied the package to verify the completeness of the generalized Faber-Zagier relations in two new cases on $\overline{\mathcalorig{M}}_{4,1}$ and $\overline{\mathcalorig{M}}_{5,1}$ and used this to show that for $g \geq 7$ the class $\lambda_g$ is not contained in the subring of the cohomology of $\overline{\mathcalorig{M}}_{g}$ generated by classes of cohomological degree at most $4$.
+Very recently, the paper \cite{canninglarson} used \texttt{admcycles} for computing the rational Chow rings of the spaces $\mathcalorig{M}_g$ for $g=7,8,9$.
 
 \subsection*{Other implementations}
-Apart from \admcycles{} (and the code of Pixton on which it is based) there have been several other implementations of the tautological ring,  starting with the program~\cite{faberdivisors} by Faber for computing intersection numbers of divisors and Chern classes of the Hodge bundle. In~\cite{Yang2008} Yang presents a program computing intersection pairings of tautological classes on various open subsets of $\M_{g,n}$. The package~\cite{djohnson} by Johnson implements general intersections of the $[\Gamma, \alpha]$ and also verification of linear relations between these generators against the known generalized Faber-Zagier relations.
+Apart from \admcycles{} (and the code of Pixton on which it is based) there have been several other implementations of the tautological ring,  starting with the program~\cite{faberdivisors} by Faber for computing intersection numbers of divisors and Chern classes of the Hodge bundle. In~\cite{Yang2008} Yang presents a program computing intersection pairings of tautological classes on various open subsets of $\M_{g,n}$. The package \texttt{mgn}~\cite{djohnson} by Johnson implements general intersections of the $[\Gamma, \alpha]$ and also verification of linear relations between these generators against the known generalized Faber-Zagier relations.
 
-Based on the package~\admcycles{} there is work in progress by Matteo Costantini, Martin M\"oller and Jonathan Zachhuber on implementing tautological classes and intersection products on the smooth compactification of the strata of differentials presented in~\cite{BCGGM3}.
+Based on ~\admcycles{} there is the new \Sage{}-package \texttt{diffstrata} (included in \admcycles{} since version 1.1) by Costantini,  M\"oller and Zachhuber. It implements the tautological ring and intersection products on the smooth compactification of the strata of differentials presented in~\cite{BCGGM3}. Computations with \texttt{diffstrata} are used in \cite{strataeulerchar} to evaluate formulas for Euler characteristics of strata of differentials in examples. Similar to the present paper, a detailed description of the package \texttt{diffstrata} is given in  \cite{diffstratamanual}.
 
 
 
@@ -245,7 +249,7 @@ Based on the package~\admcycles{} there is work in progress by Matteo Costantini
 % We are indebted to Aaron Pixton for letting us use and modify a previous implementation of operations in the tautological ring by him. The two main functions of his program that we use are the computation of intersection numbers of $\kappa$ and $\psi$ classes and a function computing the generalized Faber-Zagier relations between the generators of the tautological ring. For details on the functions that we use see Appendix \ref{App:Pixton}.
 
 \subsection*{Acknowledgements}
-We are indebted to Aaron Pixton for letting us use and modify a previous implementation of operations in the tautological ring by him as well as pointing out several issues in~\admcycles{} which have now been fixed. We thank Fr\'ed\'eric Chapoton, Samuel Leli\`{e}vre  and Jonathan Zachhuber for many valuable contributions.
+We are indebted to Aaron Pixton for letting us use and modify a previous implementation of operations in the tautological ring by him as well as pointing out several issues in~\admcycles{} which have now been fixed. We thank Fr\'ed\'eric Chapoton, Samuel Leli\`{e}vre  and Jonathan Zachhuber for many valuable contributions. We are very grateful to the anonymous referees for many helpful comments, greatly improving the clarity of the paper and suggesting many improvements of the code. 
 
 We thank Harald Schilly and the team of \href{https://cocalc.com/}{CoCalc} as well as Andrey Novoseltsev and the team of \href{https://sagecell.sagemath.org/}{SageMathCell} for making \admcycles{} available on these platforms.
 
@@ -271,8 +275,8 @@ be the gluing map associated to $\Gamma$. For a class $\alpha \in H^*(\M_\Gamma)
 \[[\Gamma, \alpha] = (\xi_\Gamma)_* \alpha \in H^*(\M_{g,n}).\]
 Such decorated boundary strata form a generating set (as a $\mathbb{Q}$-vector space) of the tautological ring $RH^*(\M_{g,n})$.
 
-\textbf{Note}: Throughout the paper and in the package \admcycles{}, we take the convention of \emph{not} dividing by the size $|\text{Aut}(\Gamma)|$ of the automorphism group of $\Gamma$.
-\tableofcontents
+\textbf{Note}: The degree of the gluing map $\xi_\Gamma$ to its image is given by the size $|\text{Aut}(\Gamma)|$ of the automorphism group of $\Gamma$. Therefore many authors prefer to define $[\Gamma, \alpha]$ as $1/|\text{Aut}(\Gamma)| \cdot (\xi_\Gamma)_* \alpha$ (so that $[\Gamma,1]$ equals the class of the boundary stratum of $\M_{g,n}$ associated to $\Gamma$). However, throughout the paper and in the package \admcycles{}, we take the convention of \emph{not} dividing by the size $|\text{Aut}(\Gamma)|$ of the automorphism group of $\Gamma$.
+
 
 %\end{abstract}
 
@@ -282,7 +286,7 @@ Such decorated boundary strata form a generating set (as a $\mathbb{Q}$-vector s
 %  \item stable graphs
 %  \item tautological classes (on products of moduli spaces of stable curves)
 %  \item admissible cover cycles (i.e. loci of curves $(C,p_1, \ldots, p_r)$ admitting $G$-Galois covers $C \to D$ with ramification points $p_1, \ldots, p_r$, for fixed genera, finite group\footnote{Currently, most functions are only implemented for finite cyclic groups $G$.} $G$ and ramification data)
-% \end{itemize}
+% \end{itemize} 
 
 % \subsection{Supported operations}
 % \begin{itemize}
@@ -375,7 +379,7 @@ Such decorated boundary strata form a generating set (as a $\mathbb{Q}$-vector s
 The \admcycles{} package works on top of \Sage{} which is an open source software for mathematical computations. We describe how to install \Sage{} and \admcycles{} on a computer and how to use the available online services.
 
 \subsection{\admcycles{} in the cloud}
-The simplest way to play with \admcycles{} without installing anything beyond a web browser is to use one of \sagecell{} (\url{https://sagecell.sagemath.org/}, \cite{SageMathCell}) or the website \cocalc{} (\url{https://cocalc.com/}, \cite{CoCalc}). The former provides a basic interface to \Sage{} and \cocalc{}. The latter requires registration and allows to create worksheets that can easily be saved and shared. As mentioned before, it is possible to explore the computations presented below  \href{https://share.cocalc.com/share/0a48957b67f375b9e3107216504ca0c4efb678fd/admcycles%20tutorial.ipynb?viewer=share}{on share.cocalc.com} without the need to register.
+The simplest way to play with \admcycles{} without installing anything beyond a web browser is to use one of \sagecell{} (\url{https://sagecell.sagemath.org/}, \cite{SageMathCell}) or the website \cocalc{} (\url{https://cocalc.com/}, \cite{CoCalc}). The former provides a basic interface to \Sage{} and \cocalc{}. The latter requires registration and allows one to create worksheets that can easily be saved and shared. As mentioned before, it is possible to explore the computations presented below  \href{https://share.cocalc.com/share/0a48957b67f375b9e3107216504ca0c4efb678fd/admcycles%20tutorial.ipynb?viewer=share}{on share.cocalc.com} without the need to register.
 
 
 \subsection{Obtaining \Sage{}}
@@ -393,22 +397,21 @@ The package \admcycles{} is being developed on GitLab at
 \begin{center}
 \url{https://gitlab.com/jo314schmitt/admcycles}
 \end{center}
-where one can find the latest development version and a link to report bugs ("issues"). This is also the place to look at to suggest features or improvements.
+where one can find the latest development version and a link to report bugs. This is also the place to look at to suggest features or improvements.
 
 \subsection{First step with \admcycles{}}
 Once successfully installed, to use \admcycles{} one should start a \Sage{}-session and type
 \begin{lstlisting}
 sage: from admcycles import *
 \end{lstlisting}
-In the sample code, we reproduce the behavior of the \Sage{} console that provides the \texttt{sage:} prompt on each input line. When using the online \Sage-cell or a Jupyter worksheet, there is no need to write \texttt{sage:}. In all our examples, this \texttt{sage:} prompt allows to distinguish between the input (command) and the output (result).
-
+In the sample code, we reproduce the behavior of the \Sage{} console that provides the \texttt{sage:} prompt on each input line. When using the online \Sage-cell or a Jupyter worksheet, there is no need to write \texttt{sage:}. In all our examples, this \texttt{sage:} prompt allows one to distinguish between the input (command) and the output (result).
 \textbf{All other examples below assume that the line
 \begin{center}
 \texttt{from admycles import *}
 \end{center}
 has been executed before.}
 
-In addition to this manual, the package has an internal documentation with more informations concerning the various functions. To access additional information about some function or object \texttt{foo}, type \texttt{foo?} during the \Sage{} session.
+In addition to this manual, the package has an internal documentation with more information concerning the various functions. To access additional information about some function or object \texttt{foo}, type \texttt{foo?} during the \Sage{} session.
 \begin{lstlisting}
 sage: TautologicalRing?
 \end{lstlisting}
@@ -417,15 +420,25 @@ sage: TautologicalRing?
 The main objects in admcycles to manipulate tautological classes are \verb|TautologicalRing| and \verb|TautologicalClass|.
 
 \subsection{Creating tautological rings} \label{Sect:ring}
-The first step to make a computation in the tautological ring is to construct the appropriate ring itself\footnote{The underlying ring is called \emph{a parent} in SageMath. The tautological classes which are elements of the rings are called \emph{elements}.}. It is constructed by calling the function \verb|TautologicalRing(g, n)|
+A convenient way to start a computation in the tautological ring of $\M_{g,n}$ is to construct the appropriate ring itself by calling the function \verb|TautologicalRing(g, n)|.
 \begin{lstlisting}
-sage: R = TautologicalRing(3, 2)
-sage: R?
+sage: R = TautologicalRing(1, 1); R
+TautologicalRing(g=1, n=1, moduli='st') over Rational Field
 \end{lstlisting}
-\todo{Expand the documentation that appears above}
-
-\todo{To be expanded}
-When constructing a tautological ring, it is possible to specify a moduli type
+As we explain in Section \ref{Sect:entertaut} below, the object \texttt{R} above then allows easy access to many of the standard tautological classes on $\M_{g,n}$. As an example, we show how to compute the integral
+\[
+\int_{\M_{1,1}} \psi_1 = \frac{1}{24}
+\]
+using the ring \texttt{R} we created above (see Section \ref{Sect:Basicop} for more details):
+\begin{lstlisting}
+sage: R.psi(1).evaluate()
+1/24
+\end{lstlisting}
+Instead of working with the tautological ring of all of $\M_{g,n}$, it is also possible to work on open subsets of the moduli space, such as the locus of compact type curves. This can be specified with the parameter \texttt{moduli}:
+\begin{lstlisting}
+sage: Rct = TautologicalRing(3, 1, moduli='ct')
+\end{lstlisting}
+The available moduli types are:
 \begin{itemize}
     \item \texttt{'st'} : all stable curves (default)
     \item \texttt{'tl'} : treelike curves (all cycles in the stable graph have length 1)
@@ -433,20 +446,19 @@ When constructing a tautological ring, it is possible to specify a moduli type
     \item \texttt{'rt'} : rational tails (there exists vertex of genus $g$)
     \item \texttt{'sm'} : smooth curves
 \end{itemize}
-
+As an example how this affects the behaviour of the tautological ring, we can compute the so-called \emph{socle degree}, i.e. the highest nonvanishing (complex) degree of the tautological ring of the corresponding subset of $\M_{g,n}$.
 \begin{lstlisting}
-sage: Rst = TautologicalRing(3, 2, moduli='st')
+sage: Rst = TautologicalRing(3, 1, moduli='st')
 sage: Rst.socle_degree()
-8
-sage: Rsm = TautologicalRing(3, 2, moduli='sm')
+7
+sage: Rsm = TautologicalRing(3, 1, moduli='sm')
 sage: Rsm.socle_degree()
 2
 \end{lstlisting}
-
 We will see in more details in Section~\ref{Sect:basis} how specifying the moduli affects computations.
 
 \subsection{Creating tautological classes} \label{Sect:entertaut}
-Each tautological class in admcycles has type \verb|TautologicalClass|. However, such object is never constructed by a direct call. We list in this section the different ways to enter tautological classes in the program. Depending on the example, some are more convenient than others.
+Each tautological class in admcycles has type \verb|TautologicalClass|. We list in this section the different ways to enter tautological classes in the program. Depending on the example, some are more convenient than others.
 
 As explained in Section~\ref{Sect:ring} all computation happen in a given tautological ring (with a fixed base ring and a fixed moduli). Once a tautological ring \verb|R| for $\M_{g,n}$ has been created as explained in Section~\ref{Sect:ring}, the fundamental class, boundary divisors as well as $\psi$, $\kappa$ and $\lambda$-classes are predefined methods of the ring \verb|R|.
 \begin{itemize}
@@ -473,7 +485,7 @@ sage: t1 = 3*R1.separable_boundary_divisor(1,(1,2)) - R1.psi(4)^2
 sage: R2 = TautologicalRing(2, 1)
 sage: t2 = -1/3*R2.irreducible_boundary_divisor() * R2.lambdaclass(1)
 \end{lstlisting}
-For user convenience, alternative functions are available to create the basic tautological classes (over the rationals and for the full moduli of stable curves). Each of these functions require extra arguments \verb|g| and \verb|n| to specify the genus and the number of marked points.
+For user convenience, alternative functions are available to create the basic tautological classes (over the rationals and for the full moduli of stable curves), without having to create the tautological ring before. Each of these functions require extra arguments \verb|g| and \verb|n| to specify the genus and the number of marked points.
 \begin{itemize}
  \item \verb|fundclass(g, n)|
  \item \verb|sepbdiv(g1, A, g, n)|
@@ -491,30 +503,28 @@ sage: t2 == tt2
 True
 \end{lstlisting}
 
-To enter more complicated classes coming from decorated boundary strata, one can used the \verb|R.generators(r)| command that returns the list of elementary generators of $RH^{2r}(\M_{g,n})$ (or alternatively the function \verb|tautgens|).
+To enter more complicated classes coming from decorated boundary strata, it is often convenient to first list all such decorated strata forming the generating set of $RH^{2r}(\M_{g,n})$  in a specified degree $r$ using \verb|R.list_generators(r)| and then select the desired ones from the list (see below for an explanation of the notation). As a shortcut one can also directly use the function \texttt{tautgens(g,n,r)} to produce this list without having to create the ring \texttt{R} before.
 \begin{lstlisting}
 sage: R = TautologicalRing(2, 0)
-sage: R.generators(2)
-[Graph :      [2] [[]] []
- Polynomial : 1*(kappa_2^1 )_0 ,
- Graph :      [2] [[]] []
- Polynomial : 1*(kappa_1^2 )_0 ,
- Graph :      [1, 1] [[2], [3]] [(2, 3)]
- Polynomial : 1*(kappa_1^1 )_0 ,
- Graph :      [1, 1] [[2], [3]] [(2, 3)]
- Polynomial : 1*psi_2^1 ,
- Graph :      [1] [[2, 3]] [(2, 3)]
- Polynomial : 1*(kappa_1^1 )_0 ,
- Graph :      [1] [[2, 3]] [(2, 3)]
- Polynomial : 1*psi_2^1 ,
- Graph :      [0, 1] [[3, 4, 5], [6]] [(3, 4), (5, 6)]
- Polynomial : 1*,
- Graph :      [0] [[3, 4, 5, 6]] [(3, 4), (5, 6)]
- Polynomial : 1*]
+sage: R.list_generators(2)
+[0] : Graph :      [2] [[]] []
+Polynomial : 1*(kappa_2^1 )_0
+[1] : Graph :      [2] [[]] []
+Polynomial : 1*(kappa_1^2 )_0
+[2] : Graph :      [1, 1] [[2], [3]] [(2, 3)]
+Polynomial : 1*(kappa_1^1 )_0
+[3] : Graph :      [1, 1] [[2], [3]] [(2, 3)]
+Polynomial : 1*psi_2^1
+[4] : Graph :      [1] [[2, 3]] [(2, 3)]
+Polynomial : 1*(kappa_1^1 )_0
+[5] : Graph :      [1] [[2, 3]] [(2, 3)]
+Polynomial : 1*psi_2^1
+[6] : Graph :      [0, 1] [[3, 4, 5], [6]] [(3, 4), (5, 6)]
+Polynomial : 1*
+[7] : Graph :      [0] [[3, 4, 5, 6]] [(3, 4), (5, 6)]
+Polynomial : 1*
 \end{lstlisting}
-The output above should be interpreted as follows: each \verb|TautologicalClass| consists of a sum of decorated boundary strata (represented by data type \verb|decstratum|), which consist of a graph (datatype \verb|StableGraph|) and a polynomial in $\kappa$ and $\psi$-classes (datatype \verb|KappaPsiPolynomial|).
-
-Here is an example on how to use the above list
+The list itself is created by \verb|R.generators(r)|, from which one can then select the classes:
 \begin{lstlisting}
 sage: L = R.generators(2)
 sage: t3 = 2*L[3]+L[4]
@@ -525,11 +535,14 @@ Polynomial : 1*(kappa_1^1 )_0
 Graph :      [1, 1] [[2], [3]] [(2, 3)]
 Polynomial : 2*psi_2^1
 \end{lstlisting}
+The output above should be interpreted as follows: each \verb|TautologicalClass| consists of a sum of decorated boundary strata (represented by data type \verb|decstratum|), which consist of a graph (datatype \verb|StableGraph|) and a polynomial in $\kappa$ and $\psi$-classes (datatype \verb|KappaPsiPolynomial|).
+
+%The output above should be interpreted as follows: each \verb|tautclass| consists of a sum of decorated boundary strata (represented by data type \verb|decstratum|), which consist of a graph (datatype \verb|StableGraph|) and a polynomial in $\kappa$ and $\psi$-classes (datatype \verb|kppoly|).
+%%\emph{Reminder:} For decorated stratum classes, we have the convention of \emph{not} dividing by the order of the automorphism group of the stable graph. 
+%Thus the elements of the list \verb|L| above are really just pushforwards of $\kappa$ and $\psi$ classes on products of moduli spaces $\M_{g(v),n(v)}$ under appropriate gluing maps.
 
 
-\emph{Reminder:} For decorated stratum classes, we have the convention of \emph{not} dividing by the order of the automorphism group of the stable graph. Thus the elements of the list \verb|L| above are really just pushforwards of $\kappa$ and $\psi$ classes on products of moduli spaces $\M_{g(v),n(v)}$ under appropriate gluing maps.
-
-Let us look at the example of generator \verb|L[3]| above.
+To explain the notation above, let us look at the example of generator \verb|L[3]| above.
 \begin{lstlisting}
 Graph :      [1, 1] [[2], [3]] [(2, 3)]
 Polynomial : 1*psi_2^1
@@ -556,11 +569,11 @@ sage: G = StableGraph([1,1],[[2],[3]],[(2,3)]); G
 % ╰─╯ ╰─╯
 
 % \end{lstlisting}
-The polynomial in $\kappa$ and $\psi$ is \verb|1*psi_2^1| in this case, so the half-edge $2$ on the second vertex carries a $\psi$-class. For the generator \verb|L[4]| the polynomial looks like \verb|1*(kappa_1^1 )_0|, meaning that vertex $0$ carries a class $\kappa_1^1=\kappa_1$.
+The polynomial in $\kappa$ and $\psi$ is \verb|1*psi_2^1| in this case, so the half-edge $2$ on the first vertex carries a $\psi$-class. For the generator \verb|L[4]| the polynomial looks like \verb|1*(kappa_1^1 )_0|, meaning that vertex $0$ carries a class $\kappa_1^1=\kappa_1$.
 
-In Section \ref{Sect:bdrypushforward} we are going to see how to push forward tautological classes under any boundary gluing map.
+% In Section \ref{Sect:bdrypushforward} we are going to see how to push forward tautological classes under any boundary gluing map.
 
-Finally, it is possible to manually enter tautological classes by constructing a stable graph and calling the main constructor of the tautological ring.
+Finally, it is possible to manually enter tautological classes by constructing a stable graph \texttt{gamma} and calling the main constructor \texttt{R(gamma,kappa,psi)} of the tautological ring.
 \begin{lstlisting}
 sage: R = TautologicalRing(3,2)
 sage: g = StableGraph([2,0], [[1,3],[2,4,5,6]], [(3,4),(5,6)])
@@ -571,7 +584,7 @@ sage: R(g, kappa=[[1,1],[]])
 Graph :      [2, 0] [[1, 3], [2, 4, 5, 6]] [(3, 4), (5, 6)]
 Polynomial : 1*(kappa_1^1 kappa_2^1 )_0
 \end{lstlisting}
-In the above call, the arguments \verb|kappa| and \verb|psi| are both optionals and specify the $\kappa$ and $\psi$ decorations on the stable graph \verb|g|. We refer to the documentation of admcycles for more details.
+In the above call, the arguments \verb|kappa| and \verb|psi| are both optionals and specify the $\kappa$ and $\psi$ decorations on the stable graph \verb|gamma|. We refer to the documentation of admcycles for more details.
 
 % % The easiest way to manually enter tautological classes is to first list all stable graphs of given genus, number of markings and number of edges and then add decoration like $\kappa$ and $\psi$ classes.
 %
@@ -616,7 +629,8 @@ In the above call, the arguments \verb|kappa| and \verb|psi| are both optionals 
 
 \subsection{Basic operations} \label{Sect:Basicop}
 Apart from the usual arithmetic operations, we can take forgetful pushforwards and pullbacks of tautological classes and also compute the degree of tautological zero-cycles. In particular, we can compute intersection numbers. Below, for the forgetful map $\pi: \M_{1,3} \to \M_{1,2}$ forgetting the marking $3$ we verify the relations
-\[\pi_* \psi_3^2 = \kappa_1, \pi^* \psi_2 = \psi_2 - D_{0,\{2,3\}}.\]
+\[\pi_* \psi_3^2 = \kappa_1 \text{ and } \pi^* \psi_2 = \psi_2 - D_{0,\{2,3\}},\]
+where $D_{0,\{2,3\}}$ is the class of the boundary divisor in $\M_{1,3}$ where generically the curve splits into two components of genera $0,1$ connected at a node with the component of genus $0$ carrying markings $2,3$.
 \begin{lstlisting}
 sage: s1 = TautologicalRing(1, 3).psi(3)^2
 sage: s1.forgetful_pushforward([3])
@@ -630,9 +644,13 @@ Polynomial : 1*psi_2^1
 Graph :      [1, 0] [[1, 4], [2, 3, 5]] [(4, 5)]
 Polynomial : (-1)*
 \end{lstlisting}
-Using the method \texttt{evaluate} of \texttt{TautologicalClass}, we also compute the intersection number
-\[\langle \tau_0 \tau_1 \tau_2 \rangle_{1,3} = \int_{\M_{1,3}} \psi_1^0 \psi_2 \psi_3^2 = 1/12.\]
-We check that it agrees with the prediction $\langle \tau_0 \tau_1 \tau_2 \rangle_{1,3} = \langle \tau_0 \tau_2 \rangle_{1,2} +\langle \tau_1 ^2 \rangle_{1,2}$ by the string equation.
+Using the method \texttt{evaluate} of \texttt{TautologicalClass}, we also compute intersection numbers of $\psi$-classes on $\M_{g,n}$, the so-called \emph{correlators} or \emph{descendent integrals}. Here, given numbers $k_1, \ldots, k_n$ summing to $3g-3+n$ one can define these correlators $\langle \tau_{k_1} \cdots \tau_{k_n}\rangle_{g,n}$ as
+\begin{equation} \label{eqn:correlator}
+\langle \tau_{k_1} \cdots \tau_{k_n}\rangle_{g,n} = \int_{\M_{g,n}} \psi_1^{k_1} \cdots \psi_n^{k_n}\,.
+\end{equation}
+Below we compute the intersection number
+\[\langle \tau_0 \tau_1 \tau_2 \rangle_{1,3} = \int_{\M_{1,3}} \psi_1^0 \psi_2 \psi_3^2 = 1/12\]
+and check that it agrees with the prediction $\langle \tau_0 \tau_1 \tau_2 \rangle_{1,3} = \langle \tau_0 \tau_2 \rangle_{1,2} +\langle \tau_1 ^2 \rangle_{1,2}$ by the string equation.
 \begin{lstlisting}
 sage: R1 = TautologicalRing(1, 3)
 sage: s3 = R1.psi(2) * R1.psi(3)^2
@@ -643,23 +661,36 @@ sage: s4 = R2.psi(2)^2 + R2.psi(1) * R2.psi(2)
 sage: s4.evaluate()
 1/12
 \end{lstlisting}
-
-Note that in the current version of \texttt{admcycles}, the list of tautological generators $[\Gamma_i,\alpha_i]$ in a tautological class is \emph{not} automatically simplified by combining equivalent terms (since in general this requires testing graph isomorphisms between the $\Gamma_i$). When performing arithmetic operations with complicated tautological classes, this simplification can be manually triggered using the function \texttt{simplify}, as demonstrated in the following toy example:
-\textbf{THIS TOY EXAMPLE GETS AUTOMATICALLY SIMPLIFIED after \url{https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/118}}
+As an alternative to multiplying $\psi$-classes and evaluating by hand, we can also use the function \texttt{psi\_correlator}, which takes as input the numbers $k_1, \ldots, k_n$ and outputs the correlator \eqref{eqn:correlator}.
 \begin{lstlisting}
-sage: R = TautologicalRing(2,1)
-sage: psisum = R.psi(1) + 3 * R.psi(1); psisum
-Graph :      [2] [[1]] []
-Polynomial : 4*psi_1^1
-sage: psisimple = psisum.simplify(); psisimple
-Graph :      [2] [[1]] []
-Polynomial : 4*psi_1^1
+sage: psi_correlator(0,1,2)
+1/12
+\end{lstlisting}
+Note that in the current version of \texttt{admcycles}, the list of tautological generators $[\Gamma_i,\alpha_i]$ in a tautological class is \emph{not} automatically simplified by combining equivalent terms (since in general this requires testing graph isomorphisms between the $\Gamma_i$). When performing arithmetic operations with complicated tautological classes, this simplification can be manually triggered using the function \texttt{simplify}, as demonstrated below. For this toy example, we create two different but isomorphic stable graphs, convert them to tautological classes and form their sum \texttt{s}. After applying the method \texttt{simplify} they are recognized as equal, so that we obtain a shorter sum.
+\begin{lstlisting}
+sage: gamma1 = StableGraph([1,2],[[3],[4]],[(3,4)]).to_tautological_class()
+sage: gamma2 = StableGraph([2,1],[[5],[6]],[(5,6)]).to_tautological_class()
+sage: s = gamma1 + gamma2; s
+Graph :      [1, 2] [[3], [4]] [(3, 4)]
+Polynomial : 1*
+
+Graph :      [2, 1] [[5], [6]] [(5, 6)]
+Polynomial : 1*
+sage: s_simple = s.simplify(); s_simple
+Graph :      [1, 2] [[2], [3]] [(2, 3)]
+Polynomial : 2*
 \end{lstlisting}
 In a future version of \texttt{admcycles} (after improving our algorithms for graph isomorphisms), we plan to automate this process.
 
 
 \subsection{A basis of the tautological ring and tautological relations} \label{Sect:basis}
-Using the function \verb|generating_indices(g,n,r)| one can compute the indices (for the list \texttt{tautgens(g,n,r)}) of a basis of $RH^{2r}(\M_{g,n})$, assuming that the generalized Faber-Zagier relations (see \cite{pixtonrels,pandhapixton,jandarels}) between the additive generators $[\Gamma, \alpha]$ give a complete set of relations between them. The function \verb|Tautvecttobasis| converts a vector with respect to the whole generating set into a vector in this basis. The function \verb|TautolgicalClass.basis_vector(r)| converts a \verb|TautologicalClass| into such a vector. \todo{expand FZconjectureholds}
+Using the function \verb|generating_indices(g,n,r)| one can compute the indices (for the list \texttt{tautgens(g,n,r)}) of a basis of $RH^{2r}(\M_{g,n})$, assuming that the generalized Faber-Zagier relations (see \cite{pixtonrels,pandhapixton,jandarels}) between the additive generators $[\Gamma, \alpha]$ give a complete set of relations between them. 
+For many concrete examples of $(g,n,r)$, this conjecture can be checked using \texttt{admcycles} via the function \verb|FZ_conjecture_holds(g,n,r)| (see \cite[Appendix B]{lambdaformula} and the documentation of the function for more details). For the computation we show below, let us verify that the generalized Faber-Zagier relations for $RH^{2\cdot 2}(\M_{2,0})$ are complete:
+\begin{lstlisting}
+sage: FZ_conjecture_holds(2,0,2)
+True
+\end{lstlisting}
+Assuming the relations are complete as discussed above, the function \verb|Tautvecttobasis| converts a vector with respect to the whole generating set into a vector in this basis. The function \verb|TautologicalClass.basis_vector(r)| converts a \verb|TautologicalClass| into such a vector.
 
 Continuing the example from Section \ref{Sect:entertaut} we see:
 \begin{lstlisting}
@@ -668,20 +699,25 @@ sage: generating_indices(2,0,2)
 sage: t3.basis_vector(2)
 (-48, 22)
 \end{lstlisting}
-This means that generators \verb|L[0]|, \verb|L[1]|  form a basis of $RH^4(\M_2)$ and the \verb|TautolgicalClass| \verb|t3=2*L[3]+L[4]| is equivalent to \verb|-48*L[0]+22*L[1]|.
+This means that generators \verb|L[0]|, \verb|L[1]|  form a basis of $RH^4(\M_2)$ and the \verb|TautologicalClass| \verb|t3=2*L[3]+L[4]| is equivalent to \verb|-48*L[0]+22*L[1]|.
 
-We can also directly verify tautological relations using the built-in function \verb|TautologicalClass.is_zero|. Below we verify the known relation $\kappa = \psi - \delta_0 \in R^1(\M_{1,n})$ for $n=4$. Here $\psi$ is the sum of all $\psi_i$ and $\delta_0$ is the sum of all separating boundary divisors, i.e. those having a genus $0$ component. For this, we list all stable graphs with one edge via \verb|list_strata(g,n,1)|. We exclude the graph \verb|gamma| with a self-loop by requiring that the number of vertices \verb|gamma.num_verts()| is at least $2$.
+We can also directly verify tautological relations using the built-in function \verb|is_zero| of \texttt{TautologicalClass}. It checks if the tautological class is contained in the ideal generated by the $3$-spin relations \cite{pandhapixton} (what we call the generalized Faber-Zagier relations above). Below we verify the known relation $\kappa = \psi - \delta_0 \in R^1(\M_{1,n})$ for $n=4$. Here $\psi$ is the sum of all $\psi_i$ and $\delta_0$ is the sum of all separating boundary divisors, i.e. those having a genus $0$ component. For this, we list all stable graphs with one edge via \verb|list_strata(g,n,1)|. We exclude the graph \verb|gamma| with a self-loop by requiring that the number of vertices \verb|gamma.numvert()| is at least $2$. Then we can convert these graphs \verb|bd| to tautological classes by using \verb|to_tautological_class|.
 \begin{lstlisting}
 sage: R = TautologicalRing(1, 4)
 sage: bgraphs = [bd for bd in list_strata(1,4,1) if bd.num_verts() > 1]
-sage: del0 = sum(R(bd) for bd in bgraphs)
+sage: del0 = sum(bd.to_tautological_class() for bd in bgraphs)
 sage: psisum = sum(R.psi(i) for i in range(1,5))
 sage: rel = R.kappa(1) - psisum + del0
 sage: rel.is_zero()
 True
 \end{lstlisting}
-
-It is also possible to express tautological classes in a basis of the tautological ring of suitable open subsets of $\M_{g,n}$, e.g. to verify that some relation holds on the locus of compact type curves. This works with the optional argument \texttt{moduli} of \texttt{TautologicalRing} that was described in Section~\ref{Sect:ring}. We recall that moduli can be one of \texttt{'st'} (stable), \texttt{'tl'} (treelike), \texttt{'ct'} (compact type), \texttt{'rt'} (rational tails) or \texttt{'sm'} (smooth). The functions \verb|basis_vector| and \verb|is_zero| depend very much on the underlying moduli. For instance, we can verify the relation \[\lambda_1 = \frac{B_2}{2} \kappa_1 = \frac{1}{12} \kappa_1 \in H^2(\mathcalorig{M}_g)\] following from Mumford's computation~\cite{mumfordtowards} in the case $g=3$:
+As a shorthand for \verb|is_zero| one can also simply compare to the integer \texttt{0} as follows:
+\begin{lstlisting}
+sage: rel == 0
+True
+\end{lstlisting}
+It is also possible to express tautological classes in a basis of the tautological ring of suitable open subsets of $\M_{g,n}$, e.g. to verify that some relation holds on the locus of compact type curves. This works with the optional argument \texttt{moduli} of \texttt{TautologicalRing} that was described in Section~\ref{Sect:ring}. 
+We recall that moduli can be one of \texttt{'st'} (stable), \texttt{'tl'} (treelike), \texttt{'ct'} (compact type), \texttt{'rt'} (rational tails) or \texttt{'sm'} (smooth). The functions \verb|basis_vector| and \verb|is_zero| depend very much on the underlying moduli. For instance, we can verify the relation \[\lambda_1 = \frac{B_2}{2} \kappa_1 = \frac{1}{12} \kappa_1 \in H^2(\mathcalorig{M}_g)\] following from Mumford's computation~\cite{mumfordtowards} in the case $g=3$:
 \begin{lstlisting}
 sage: R = TautologicalRing(3, 0, moduli='sm')
 sage: R.kappa(1).basis_vector()
@@ -689,9 +725,34 @@ sage: R.kappa(1).basis_vector()
 sage: R.lambdaclass(1).basis_vector()
 (1/12)
 \end{lstlisting}
+It is also possible to start with a class on a bigger moduli (e.g. the default locus \texttt{'st'} of all stable curves) and check whether it vanishes on a smaller subset using the optional parameter \texttt{moduli} of the functions \verb|is_zero| or \verb|basis_vector|:
+\newpage
+\begin{lstlisting}
+sage: R = TautologicalRing(2, 0)
+sage: u = R.lambdaclass(2)
+sage: u.is_zero()
+False
+sage: u.is_zero(moduli='ct')
+True
+sage: u.basis_vector()
+(-3/2, 1/2)
+sage: u.basis_vector(moduli='ct')
+()
+\end{lstlisting}
+The vanishing here was expected as on $\mathcalorig{M}^{\mathrm{ct}}_{2,0}$ the tautological ring in complex degree $2$ vanishes:
+\begin{lstlisting}
+sage: R = TautologicalRing(2, 0, moduli='ct')
+sage: R.socle_degree()
+1
+\end{lstlisting}
+
 In practice, much of the time in some computations is spent on calculating generalized Faber-Zagier relations between tautological cycles on $\M_{g,n}$. However, once computed, the relations can be saved to a file and be reloaded in a later session using the functions \verb|save_FZrels()| and \verb|load_FZrels()|. Careful: the function \verb|save_FZrels()| creates (and overwrites previous version of) a file \verb|new_geninddb.pkl| which depending on the previous computations can be quite large.
 
 \subsection{Pulling back tautological classes to the boundary} \label{Sect:tautpullback}
+Recall that for a stable graph $\Gamma$ we have a gluing map
+\begin{equation} \label{eqn:xigamma} \xi_\Gamma : \M_{\Gamma} = \prod_{i=1}^m \M_{g(v_i),n(v_i)} \to \M_{g,n}\end{equation}
+taking one stable curve for each of the vertices $v_1, \ldots, v_m$ of $\Gamma$ and gluing them together according to the edges of $\Gamma$. By \cite[Appendix A]{Graber2001}, the pullback of a tautological class under $\xi_\Gamma$ is contained in the tensor product of the tautological rings of the factors $\M_{g(v_i),n(v_i)}$ above, and this operation is implemented in \admcycles.
+
 Below we pull back a generator of $RH^4(\M_{4})$ to the boundary divisor with genus partition $4=2+2$. This produces an element of type \verb|prodtautclass|, a tautological class on a product of moduli spaces, in this case $\M_{2,1} \times \M_{2,1}$. Two elements on the same product of spaces can be added and multiplied and further operations like pushforwards under (partial) gluing maps are supported. More details are given in the documentation of the class \texttt{prodtautclass}.
 
 In the example below, we want to express the pullback to $\M_{2,1} \times \M_{2,1}$ in terms of a basis of $H^2(\M_{2,1} \times \M_{2,1})$ obtained from the preferred bases of the factors $H^*(\M_{2,1})$ given by \verb|generating_indices|. We can either represent the result as a list of matrices (giving the coefficients in the tensor product bases) or as a combined vector (using the option \verb|vecout=true|).
@@ -701,7 +762,7 @@ sage: bdry=StableGraph([2,2],[[1],[2]],[(1,2)])
 sage: generator=tautgens(4,0,2)[3]; generator
 Graph :      [1, 3] [[2], [3]] [(2, 3)]
 Polynomial : 1*psi_3^1
-sage: pullback=bdry.boundary_pullback(generator);
+sage: pullback=bdry.boundary_pullback(generator)
 sage: pullback.totensorTautbasis(2)
 [
                            [-3]
@@ -730,11 +791,9 @@ sage: pullback.totensorTautbasis(2,vecout=true)
 % Polynomial : 1*
 
 \subsection{Pushing forward classes from the boundary} \label{Sect:bdrypushforward}
-Recall that for a stable graph $\Gamma$ we have a gluing map
-\[\xi_\Gamma : \M_{\Gamma} = \prod_{i=1}^m \M_{g(v_i),n(v_i)} \to \M_{g,n}\]
-taking one stable curve for each of the vertices $v_1, \ldots, v_m$ of $\Gamma$ and gluing them together according to the edges of $\Gamma$. The pushforward under $\xi_\Gamma$ sends a product of tautological classes on the factors $\M_{g(v_i),n(v_i)}$ to a tautological class of $\M_{g,n}$. This operation is implemented by the function \verb|boundary_pushforward| of \texttt{StableGraph}.
+The pushforward under the map $\xi_\Gamma$ in \eqref{eqn:xigamma} sends a product of tautological classes on the factors $\M_{g(v_i),n(v_i)}$ to a tautological class of $\M_{g,n}$. This operation is implemented by the function \verb|boundary_pushforward| of \texttt{StableGraph}.
 
-That is, if \texttt{Gamma} is a \texttt{StableGraph} and \texttt{[c1, ..., cm]} is a list whose $i$th element \texttt{ci} is a \texttt{tautclass} on the $i$th factor $\M_{g(v_i),n(v_i)}$ of $\M_\Gamma$, then
+That is, if \texttt{Gamma} is a \texttt{StableGraph} and \texttt{[c1, ..., cm]} is a list whose $i$th element \texttt{ci} is a \texttt{TautologicalClass} on the $i$th factor $\M_{g(v_i),n(v_i)}$ of $\M_\Gamma$, then
 \begin{center} \verb|Gamma.boundary_pushforward([c1, ..., cm])| \end{center} is the pushforward of the product of the \texttt{ci}. Here, the markings for the class \texttt{ci} are supposed to go from $1$ to $n(v_i)$, where the $j$th marking corresponds to leg number $j$ on the $i$th vertex of \texttt{Gamma}.
 
 As an illustration, we verify that the package correctly computes the excess intersection formula proved in \cite{Graber2001} for the self-intersection of a boundary divisor in $\M_{3,3}$.
@@ -752,10 +811,40 @@ Polynomial : (-1)*psi_4^1
 sage: (Bclass*Bclass-si1-si2).is_zero()
 True
 \end{lstlisting}
-Note that eg. for the term \texttt{s2} we needed to hand the function the term \texttt{-psiclass(1,2,3)} in the first vertex, since in the graph \texttt{B} the half-edge \texttt{4} is leg number \texttt{1} in the list of legs at the first vertex (and we have $(g(v_1),n(v_1))=(2,3)$ for this vertex).
+Note that eg. for the term \texttt{si2} we needed to hand the function the term \texttt{-psiclass(1,2,3)} in the first vertex, since in the graph \texttt{B} the half-edge \texttt{4} is leg number \texttt{1} in the list of legs at the first vertex (and we have $(g(v_1),n(v_1))=(2,3)$ for this vertex).
 
 
 \section{Special cycle classes}
+Beyond the already mentioned standard tautological classes $\psi_i$, $\kappa_a$ and $\lambda_d$ and boundaries from Section~\ref{Sect:entertaut}, \verb|admcycles| provides more advanced constructions that we describe now. The corresponding functions are summarized in the array below.
+\begin{center}\begin{tabular}{lll}
+\verb|TautologicalRing| method & standalone function & manual section \\ \hline
+\verb|double_ramification_cycle| & \verb|DR_cycle| & \ref{Sect:DR} \\
+\verb|theta_class| & \verb|ThetaClass| & \ref{Sect:DR} \\
+\verb|differential_stratum| & \verb|Strataclass| & \ref{Sect:strata} \\
+\verb|generalized_lambda|  & \verb|generalized_lambda| & \ref{Sect:generalizedlambda} \\
+\verb|hyperelliptic_cycle| & \verb|Hyperell| & \ref{Sect:admccycles} \\
+\verb|bielliptic_cycle| & \verb|Biell| &  \ref{Sect:admccycles} \\
+\end{tabular}\end{center}
+
+A convenient way to find out about tautological class constructions is to use the \emph{tab completion} feature of SageMath. When you enter a part of a name and press the tab key (denoted \verb|<TAB>|  below) the program will show you all available completions. It can be used to discover the names in the admcycles module.
+\begin{lstlisting}
+sage: import admcycles
+sage: admcycles.<TAB>
+admcycles.Biell         admcycles.DR_phi               ...
+admcycles.DR            admcycles.DRpoly               ...
+admcycles.DR_cycle      admcycles.FZ_conjecture_holds  ...
+admcycles.DR_cycle_old  admcycles.GRRcomp              ...
+\end{lstlisting}
+Similarly one can discover the the methods of \verb|TautologicalRing| starting with the letter \texttt{d}:
+\begin{lstlisting}
+sage: R = TautologicalRing(2, 2)
+sage: R.d<TAB>
+R.differential_stratum      R.dump
+R.dimension                 R.dumps
+R.double_ramification_cycle
+\end{lstlisting}
+
+
 \subsection{Double ramification cycles} \label{Sect:DR}
 A particularly interesting family of cycles on $\M_{g,n}$ is given by the double ramification cycles. Fixing $g,n$ they are indexed by nonnegative integers $k,d \geq 0$ and a tuple $A=(a_1,a_2, \ldots, a_n)$ of integers summing to $k(2g-2+n)$.
 
@@ -770,9 +859,10 @@ with coefficients being polynomials in a formal variable $r$. We obtain a usual 
 While this demonstrates that the cycle $P_g^{d,k}(A)$ is useful for $k=0, d=g$, it has many interesting properties for other values of $k,d$:
 \begin{itemize}
     \item for $k$ arbitrary and $d=1$, the restriction of $2^{-1} P_g^{1,k}(A)$ to the compact-type locus $\mathcalorig{M}_{g,n}^\textup{ct}$ gives the pullback of the theta divisor on the universal Jacobian $\mathcalorig{J}$ over $\mathcalorig{M}_{g,n}^\textup{ct}$ under the extension of the Abel-Jacobi section
-    \[\mathcalorig{M}_{g,n} \to \mathcalorig{J}, (C,p_1, \ldots, p_n) \mapsto (\omega_C^\textup{log})^{\otimes k}(- \sum_{i=1}^n a_i p_i),\]
+    \begin{align*}\mathcalorig{M}_{g,n} &\to \mathcalorig{J},\\ (C,p_1, \ldots, p_n) &\mapsto (\omega_C^\textup{log})^{\otimes k}(- \sum_{i=1}^n a_i p_i),\end{align*}
     see \cite{Hain2013Normal-function, Grushevsky2012The-zero-sectio}.
-    \item for $k$ arbitrary and $d=g$, various geometric definitions of a double ramification cycle have been put forward and an equality with $2^{-g} P_g^{g,k}(A)$ is conjectured (see \cite[Section 1.6]{holmesschmitt} for an overview). Recently, this equality has been established on $\mathcalorig{M}_{g,n}^\textup{ct}$ for $k \geq 1$ and one of the $a_i$ satisfying $a_i<k$ or $k \nmid a_i$, see \cite[Corollary 1.2]{holmesschmitt}.
+    \item for $k$ arbitrary and $d=g$, various geometric definitions of a double ramification cycle have been put forward and an equality with $2^{-g} P_g^{g,k}(A)$ was conjectured in \cite{FP, SchmittDimension}
+    (see \cite[Section 1.6]{pluricanonical} for an overview of the various definitions).  Recently, this conjecture was proven in \cite{bhpss} based on earlier results of \cite{pluricanonical}. %Recently, this equality has been established on $\mathcalorig{M}_{g,n}^\textup{ct}$ for $k \geq 1$ and one of the $a_i$ satisfying $a_i<k$ or $k \nmid a_i$, see \cite[Corollary 1.2]{holmesschmitt}.
     \item for $k$ arbitrary and $d>g$, the class $P_g^{d,k}(A)$ vanishes by \cite{claderjanda}.
 \end{itemize}
 In \texttt{admcycles}, the formula for $P_g^{d,k}(A)$ has been implemented. The function \verb|DR_cycle(g,A,d,k)| returns the cycle $2^{-d} P_g^{d,k}(A)$. The factor $2^{-d}$ was chosen such that \verb|DR_cycle(g,A)| indeed gives the cycle $\DR_g(A)$. With the option \texttt{rpoly=True}, it is even possible to compute the cycle $2^{-d} P_g^{d,r,k}(A)$ whose coefficients are polynomials in the variable $r$.
@@ -805,8 +895,23 @@ sage: f = intersect.evaluate(); factor(f)
 sage: g = f.subs({a3:-a1-a2,b3:-b1-b2}); factor(g)
 (1/24) * (a2*b1 - a1*b2)^2
 \end{lstlisting}
+The formula of the cycle $P_g^{d,r,k}(A)$ in \cite{Janda2016Double-ramifica} is obtained as a simplification (modulo $r$) of a cycle
+\begin{equation} \label{eqn:chiodocoeff}
+r^{2d-2g+1} \epsilon_* c_d(- R^* \pi_* \mathcal{L})
+\end{equation}
+appearing in \cite[Corollary 4, Proposition 5]{Janda2016Double-ramifica} (see there for the notation). The cycle \eqref{eqn:chiodocoeff} is often called a \emph{Chiodo class} and it is relevant for certain computations (see \cite{Hurwitznum1, Hurwitznum2}). Since the latest version of \texttt{admcycles}, the cycle \eqref{eqn:chiodocoeff} can be obtained using the optional parameters \verb|chiodo_coeff = True| and \verb|r_coeff| of \verb|DR_cycle|, which evaluates the expression \eqref{eqn:chiodocoeff} at the value \verb|r_coeff| of $r$.
+\begin{lstlisting}
+sage: g=2; A=(5,-1); d=2; k=1
+sage: Chiodo = DR_cycle(g,A,d,k,chiodo_coeff=True,r_coeff=7)
+\end{lstlisting}
+As a special case of this formula, we can obtain the cycle class $\theta_{g,n} \in R^*(\M_{g,n})$ described in \cite{norbury}, which is accessible via the function \texttt{ThetaClass}.
+\begin{lstlisting}
+sage: T = ThetaClass(1,1)
+sage: T == 3*psiclass(1,1,1)
+True
+\end{lstlisting}
 
-\subsection{Strata of \texorpdfstring{$k$}{k}-differentials}
+\subsection{Strata of \texorpdfstring{$k$}{k}-differentials} \label{Sect:strata}
 Let $g,n,k \geq 0$ with $2g-2+n>0$ and let $\textbf{m} = (m_1, \ldots, m_n) \in \mathbb{Z}^n$ with $\sum_i m_i = k(2g-2)$. Consider the subset
 \[\mathcalorig{H}_g^k(\textbf{m}) = \left\{(C,p_1, \ldots, p_n) \in \mathcalorig{M}_{g,n} : \omega_C^{\otimes k}\left(\sum_{i=1}^n m_i p_i \right) \cong \mathcalorig{O}_C \right\} \subset \mathcalorig{M}_{g,n}.\]
 Denote by $\overline{\mathcalorig{H}}_g^k(\textbf{m})$ the closure of $\mathcalorig{H}_g^k(\textbf{m})$ inside $\M_{g,n}$. Since the above equality of line bundles is equivalent to the existence of a meromorphic $k$-differential $\eta$ on $C$ with zeros and poles exactly at the points $p_i$ with multiplicities $m_i$, the subsets $\overline{\mathcalorig{H}}_g^k(\textbf{m})$ are called \emph{strata of $k$-differentials}.
@@ -826,23 +931,25 @@ These strata are of interest in algebraic geometry, the theory of flat surfaces 
     \begin{tabular}{c|c|c|c}
     codim & $\textbf{m}=0$ & $\textbf{m}=k \cdot \textbf{m}'$ for $\textbf{m}' \in \mathbb{Z}^n_{\geq 0}$ & $\textbf{m} \neq k \cdot \textbf{m}'$ for $\textbf{m}' \in \mathbb{Z}^n_{\geq 0}$ \\ \hline
     $k=0$ & 0 & 0 & $g$\\
-    $k=1$ & 0\tnote{1} & $g-1$ & $g$\\
-    $k>1$ & 0\tnote{1} & $g-1$ and\tnote{2}~ $g$ & $g$
+    $k=1$ & 0 & $g-1$ & $g$\\
+    $k>1$ & 0 & $g-1$ and $g$ & $g$
     \end{tabular}
 
-\begin{tiny}
-\begin{tablenotes}
-\item [1] This forces $g=1$.
-\item [2] The set $\overline{\mathcalorig{H}}_g^1(\textbf{m}') \subset \overline{\mathcalorig{H}}_g^k(\textbf{m})$ is a union of components of codimension $g-1$ in $\M_{g,n}$, with all other components of $\overline{\mathcalorig{H}}_g^k(\textbf{m})$ having pure codimension $g$.
-\end{tablenotes}
-\end{tiny}
+% \begin{tiny}
+% \begin{tablenotes}
+% \item [1] This forces $g=1$.
+% \item [2] The set $\overline{\mathcalorig{H}}_g^1(\textbf{m}') \subset \overline{\mathcalorig{H}}_g^k(\textbf{m})$ is a union of components of codimension $g-1$ in $\M_{g,n}$, with all other components of $\overline{\mathcalorig{H}}_g^k(\textbf{m})$ having pure codimension $g$.
+% \end{tablenotes}
+% \end{tiny}
 \end{threeparttable}
     \end{center}
 % \end{table}
-\caption{Dimension theory of $\overline{\mathcalorig{H}}_g^k(\textbf{m})$}
+\caption{Dimension theory of $\overline{\mathcalorig{H}}_g^k(\textbf{m})$. Note that for $k>1$ and $\textbf{m}=k \cdot \textbf{m}'$ with  $\textbf{m}' \in \mathbb{Z}^n_{\geq 0}$, the set $\overline{\mathcalorig{H}}_g^1(\textbf{m}') \subset \overline{\mathcalorig{H}}_g^k(\textbf{m})$ is a union of components of codimension $g-1$ in $\M_{g,n}$, with all other components of $\overline{\mathcalorig{H}}_g^k(\textbf{m})$ having pure codimension $g$.}
 \end{figure}
 
-For $k \geq 1$, the papers \cite{FP, SchmittDimension} present conjectural relations between the fundamental classes $[\overline{\mathcalorig{H}}_g^k(\textbf{m})]$ and the formulas for the double ramification cycles proposed by Pixton (see Section \ref{Sect:DR}). As explained in the papers, these conjectures can be used to recursively determine all cycles
+For $k \geq 1$, the papers \cite{FP, SchmittDimension} present conjectural relations between the fundamental classes $[\overline{\mathcalorig{H}}_g^k(\textbf{m})]$ and the formulas for the double ramification cycles proposed by Pixton (see Section \ref{Sect:DR}). 
+The conjectures were recently proven in \cite{bhpss} based on results from \cite{pluricanonical}.
+As explained in the papers, these conjectures can be used to recursively determine all cycles
 \begin{itemize}
     \item $[\overline{\mathcalorig{H}}_g^k(\textbf{m})] \in RH^{2g}(\M_{g,n})$ for $k \geq 1$ and $\textbf{m} \neq k \textbf{m}'$ for some $\textbf{m}' \in \mathbb{Z}_{\geq 0}^n$,
     \item $[\overline{\mathcalorig{H}}_g^1(\textbf{m})] \in RH^{2g-2}(\M_{g,n})$ for $k = 1$ and $\textbf{m}  \in \mathbb{Z}_{\geq 0}^n$.
@@ -859,20 +966,21 @@ True
 
 
 
-\subsection{Generalized lambda classes}
+\subsection{Generalized lambda classes} \label{Sect:generalizedlambda}
 Let $\pi \colon \mathcalorig{C}_{g,n}\to \M_{g,n}$ be the universal curve and assume $n\geq 1$. Every divisor of $\mathcalorig{C}_{g,n}$, up to pullback of divisors on $\M_{g,n}$, takes the form
 \[
 D= l\tilde{K} + \sum^n_{p=1}d_p\sigma_p + \sum_{\substack{h\leq g,\\ 1\in S\subset [n]}}a_{h,S} C_{h,S}
 \]
-for some integers $l$, $d_p$, $a_{h,S}$. Here $\tilde{K}=c_1(\omega_\pi)$ is the first Chern class of the relative dualizing sheaf,  $\sigma_p$ is the class of the $p$th section and
+for some integers $l$, $d_p$, $a_{h,S}$.  Here $\tilde{K}=c_1(\omega_\pi)$ is the first Chern class of the relative dualizing sheaf,  $\sigma_p$ is the class of the $p$th section and
 \[
 C_{h,S} = \xi_* \left[\M_{h,S\cup\{\bullet\}} \times \M_{g-h,[n]\backslash S \cup \{\star,x\}}\right]\in \mathrm{CH}^1(\M_{g,[n]\cup\{x\}})=\mathrm{CH}^1(\mathcalorig{C}_{g,n}).
 \]
+The fact that every divisor $D$ on $\mathcalorig{C}_{g,n}$ can be written in this form up to pullbacks from $\M_{g,n}$ follows from the identification $\mathcalorig{C}_{g,n} \cong \M_{g,n+1}$ and the computation of the Picard group of the moduli spaces of stable curves due to Harer \cite{harer} and Arbarello-Cornalba \cite{arbarellocornalba}.
 In \cite{PRvZ} a formula is given for the Chern character $\operatorname{ch}(R^\bullet\pi_*\mathcalorig{O} (D))$. This Chern character can be computed up to degree $\verb|dmax|$ using  $\verb|generalized_chern_hodge(l,d,a,dmax,g,n)|$. It takes as input an integer $\verb|l|$, a list $\verb|d=[d1,...,dn]|$ of the integers $d_i$ and a list of triples $\verb|a=[[h1,S1,ahS1],...,[hn,Sn,ahSn]]|$ where the $\verb|ahSi|$ are the integers $a_{h,S}$ above (given in any order). It is enough to just include the triples $\verb|[h,S,ahS]|$ for which $a_{h,S}$ is nonzero.
 
 %It is also possible to just compute the degree $i$ part $\operatorname{ch}_i(R^\bullet\pi_*\mathcal{O}(D))$ with $\verb|generalized_chern_hodge_single(i,l,d,a,g,n)|$.
 
-Using \verb|generalized_lambda(i,l,d,a,g,n)| the Chern class $c_i(-R^\bullet \pi_* \mathcal{O}(D))$ can be computed directly. In particular when $l=1$ and the $d_i$ and  $a_{h,S}$ are zero, this equals the normal $\lambda$ class
+Using \verb|generalized_lambda(i,l,d,a,g,n)| the Chern class $c_i(-R^\bullet \pi_* \mathcalorig{O}(D))$ can be computed directly. In particular when $l=1$ and the $d_p$ and  $a_{h,S}$ are zero, this equals the normal $\lambda$ class.
 \begin{lstlisting}
 sage: g=3;n=1
 sage: l=1;d=[0];a=[]
@@ -882,15 +990,18 @@ sage: (s-t).is_zero()
 True
 \end{lstlisting}
 
-Let $d_1,...,d_n$ be integers such that $\sum_{i=1}^n d_i$ is divisible by $2g-2$. Let $l=\sum_{i=1}^n d_i /(2g-2)$ and let $a_{h,S}$ be integers such that
+Let $d_1,...,d_n$ be integers such that $\sum_{i=1}^n d_i$ is divisible by $2g-2$ and let $\phi \in V_{g,n}^0$ be an element of the stability space $V_{g,n}^0$ defined in \cite[Definition 3.2]{KassPagani1}. This $\phi$ is an assignment which given a stable curve $(C,p_1, \ldots, p_n) \in \M_{g,n}$ associates a real number $\phi(C,p_1, \ldots, p_n)_{C'}$ to every irreducible component $C'$ of $C$. These numbers must sum to zero as $C'$ runs through the components of $C$, they only depend on the stable graph of $C$ and must be compatible with degenerations of curves. Given this data, Kass and Pagani construct a compactification $\overline{\mathcalorig{J}}_{g,n}(\phi)$ of the universal Jacobian over $\M_{g,n}$.
+
+Let now $l=\sum_{i=1}^n d_i /(2g-2)$ and let $a_{h,S}$ be integers such that
 \[
  D(\phi)=l\tilde{K} + \sum d_i \sigma_i + \sum a_{h,S}(\phi) C_{h,S}
 \]
-is $\phi$-stable on the locus of stable curves with one node (for definitions see \cite{KassPagani1} or \cite{PRvZ}). For the shifted\footnote{This shift is due to the fact that the literature on double ramification cycles uses the "log-convention", i.e. the entries of the input sum to $l(2g-2+n)$.} vector $A=(d_1+l, \ldots, d_n+l)$, the paper \cite{HKP} proves an equality
+is $\phi$-stable on the locus of stable curves with one node (for definitions see \cite{KassPagani1} or \cite{PRvZ}). For the shifted\footnote{This shift is due to the fact that the literature on double ramification cycles uses the ``log-convention'', i.e. the entries of the input sum to $l(2g-2+n)$.} vector $A=(d_1+l, \ldots, d_n+l)$, the paper \cite{HKP} proves an equality
 \begin{equation}\label{eq:DRphi}
-\textup{DR}_g(A)|_{U(\phi)} = c_g(-R^\bullet \pi_* D(\phi))|_{U(\phi)}
+\textup{DR}_g(A)|_{U(\phi)} = c_g(-R^\bullet \pi_* \mathcalorig{O}(D(\phi)))|_{U(\phi)}
 \end{equation}
-on the largest open locus $U(\phi)\subset \M_{g,n}$ where the Abel-Jacobi section $s_{l,d}(\phi)\colon  \M_{g,n}  \dashrightarrow \mathcalorig{J}_{g,n}(\phi)$
+on the largest open locus $U(\phi)\subset \M_{g,n}$ where the Abel-Jacobi section 
+$$s_{l,d}(\phi)\colon  \M_{g,n}  \dashrightarrow \overline{\mathcalorig{J}}_{g,n}(\phi), (C,p_1, \ldots, p_n) \mapsto \omega_C^{\otimes l}\left( - \sum_{i=1}^n d_i p_i\right)$$
 %\begin{align*}
 %    s_{l,d}(\phi)\colon  \M_{g,n} & \dashedrightarrow \mathcal{J}_{g,n}(\phi)\\
 %    (C,p_i) \mapsto \omega^l_\pi \left( \sum d_i \sigma_i +\sum a_{h,S} C_{h,S}\right)
@@ -899,7 +1010,7 @@ extends to a morphism. In particular $U(\phi)$ always includes $\mathcalorig{M}_
 
 
 
-The function \verb|DR_phi(g,d)| computes $c_g(-R^\bullet \pi_* D(\phi))$. We can verify equality (\ref{eq:DRphi}).
+The function \verb|DR_phi(g,d)| computes $c_g(-R^\bullet \pi_* \mathcalorig{O}(D(\phi)))$. We can verify equality~\eqref{eq:DRphi}.
 \begin{lstlisting}
 sage: g=2;d=[1,-1]
 sage: (DR_cycle(g,d)-DR_phi(g,d)).is_zero()
@@ -923,7 +1034,8 @@ sage: (DR_cycle(g,d)-DR_phi(g,d)).basis_vector(moduli='ct')
 \subsubsection{Hyperelliptic and bielliptic cycles}
 Before we go into details of how to specify general admissible cover cycles, let us mention the important cases of hyperelliptic and bielliptic cycles.
 
-Given $g,n,m \geq 0$ with $n \leq 2g+2$ and  $2g-2+n+2m >0$, we have the locus $\overline{H}_{g,n,2m} \subset \M_{g,n+2m}$ of curves $(C,p_1, \ldots, p_n, q_1, q_1', \ldots, q_{m}, q_{m}')$ such that $C$ is hyperelliptic with $p_1, \ldots, p_n$ fixed points of the hyperelliptic involution and the pairs $q_i, q_i'$ being exchanged by this involution. An analogous definition gives the locus $\overline{B}_{g,n,2m} \subset \M_{g,n+2m}$ of bielliptic curves with $n \leq 2g-2$ fixed points and $m$ pairs of points forming orbits under the bielliptic involution.
+Recall that a smooth curve $C$ is called \emph{hyperelliptic} if $C$ admits a double cover $C \to \mathbb{P}^1$ and is called \emph{bielliptic} if it admits a double cover $C \to E$ of \emph{some} smooth genus $1$ curve $E$. In both cases we have an involution $C \to C$ that exchanges the two sheets of the cover.
+Given $g,n,m \geq 0$ with $n \leq 2g+2$ and  $2g-2+n+2m >0$, we have the locus $\overline{H}_{g,n,2m} \subset \M_{g,n+2m}$ which is the closure of the locus of smooth curves $(C,p_1, \ldots, p_n, q_1, q_1', \ldots, q_{m}, q_{m}')$ such that $C$ is hyperelliptic with $p_1, \ldots, p_n$ fixed points of the hyperelliptic involution and the pairs $q_i, q_i'$ being exchanged by this involution. An analogous definition gives the locus $\overline{B}_{g,n,2m} \subset \M_{g,n+2m}$ as the closure of the set of bielliptic curves with $n \leq 2g-2$ fixed points and $m$ pairs of points forming orbits under the bielliptic involution.
 
 Then the fundamental class of the (reduced) loci $\overline{H}_{g,n,2m}$ and $\overline{B}_{g,n,2m}$ can (in many cases) be computed by the functions \verb|Hyperell(g,n,m)| and \verb|Biell(g,n,m)| of our program.
 
@@ -941,7 +1053,9 @@ sage: H2.basis_vector()
 Here we need to divide \verb|irrbdiv()| by two, the degree of the corresponding gluing map.
 
 \subsubsection{Creating and identifying general admissible cover cycles}
-In general, an admissible cover cycle is specified by a genus, a group as well as monodromy data. Currently, intersections are only implemented for cyclic groups. Below we will study bielliptic curves in genus $2$, which are double covers of elliptic curves branched over two points. As a first step we enter the ramification data.
+Generalizing the case of hyperelliptic and bielliptic cycles, we can consider loci of curves $C$ admitting a cover $C \to D$ to a second curve $D$ such that the cover is Galois with respect to a fixed finite group $G$. Cycles defined via such covers were studied in
+\cite{schmittvanzelm}.
+In general, such an admissible cover cycle is specified by the genus $g$ of the curve $C$, the finite group $G$, as well as monodromy data (we refer the reader to \cite[Section 1.3]{schmittvanzelm} for the precise definitions). Currently, intersections are only implemented for cyclic groups. Below we will study bielliptic curves in genus $2$, which are double covers of elliptic curves branched over two points. As a first step we enter the monodromy data.
 \begin{lstlisting}
 sage: G=PermutationGroup([(1,2)])
 sage: list(G)
@@ -949,21 +1063,20 @@ sage: list(G)
 sage: H=HurData(G,[G[1],G[1]])
 \end{lstlisting}
 
-The function \verb|HurData| takes the group $G$ as the first argument and as the second a list of group elements $\alpha \in G$, each of which corresponds to the G-orbit of some marking $p \in C$. Here $\alpha$ is a generator of the stabilizer of $p$ under the group action $G \curvearrowright C$, which gives the monodromy around $p$. In other words, the natural action of the stabilizer $G_p = \langle \alpha \rangle$ on a tangent vector $v \in T_p C$ is given by \[\alpha . v = \exp(2 \pi i/\mathrm{ord}(h)) v.\]
+The function \verb|HurData| takes the group $G$ as the first argument and as the second a list of group elements $\alpha \in G$, each of which corresponds to the $G$-orbit of some marking $p \in C$. Here $\alpha$ is a generator of the stabilizer of $p$ under the group action $G \curvearrowright C$, which gives the monodromy around $p$. In other words, the natural action of the stabilizer $G_p = \langle \alpha \rangle$ on a tangent vector $v \in T_p C$ is given by \[\alpha . v = \exp(2 \pi i/\mathrm{ord}(h)) v.\]
 
-Thus in the example above, we have two markings, both with stabilizer generated by \verb|G[1]=(1,2)| which acts by multiplication of $-1$ on the tangent space.
+Thus in the example above, we have two markings, both with stabilizer generated by \verb|G[1]=(1,2)| which acts by multiplication by $-1$ on the tangent space.
 
-To identify the admissible cover cycle (inside the moduli space $\M_{g,n}$ with $n$ the total number of marked points from the ramification data) in terms of tautological classes, one can use the function \verb|Hidentify|.
-
+To identify the admissible cover cycle (inside the moduli space $\M_{g,n}$ with $n$ the total number of marked points from the monodromy data) in terms of tautological classes, one can use the function \verb|Hidentify|.
 %It computes intersection numbers with a basis of the tautological ring of complementary dimension and then inverts the pairing matrix to obtain a tautological representation of the Hurwitz cycle.
-It pulls back the admissible cover cycle to all boundary divisors and (recursively) identifies the pullback itself in terms of tautological classes. It compares this pullback to the pullback of a basis of the tautological ring. Often this pullback map is injective in cohomology such that one can then write the admissible cover cycle in terms of the basis using linear algebra. Sometimes, it is necessary to additionally intersect with some monomials in $\kappa$ and $\psi$-classes.
+It pulls back the admissible cover cycle to all boundary divisors and (recursively) identifies the pullback itself in terms of tautological classes. It compares this pullback to the pullback of a basis of the tautological ring. Often this pullback map is injective in cohomology so that one can then write the admissible cover cycle in terms of the basis using linear algebra. Sometimes, it is necessary to additionally intersect with some monomials in $\kappa$ and $\psi$-classes.
 
 To apply \verb|Hidentify| one gives the genus and the monodromy data as arguments.
 %With the additional argument \verb|redundancy=true| it computes the intersection numbers with all tautological generators of complementary degree and checks if they are compatible with the FZ-relations.
-The standard output format is an instance of the class \verb|tautclass|. For those users familiar with Aaron Pixton's implementation of the tautological ring, there is the option \verb|vecout=true| which returns instead a vector with respect to the generating set of the tautological ring provided by this program.
+The standard output format is an instance of the class \verb|TautologicalClass|. For those users familiar with Aaron Pixton's implementation of the tautological ring, there is the option \verb|vecout=true| which returns instead a vector with respect to the generating set of the tautological ring provided by this program.
 \begin{lstlisting}
-sage: vbeta = Hidentify(2, H, vecout=true)    # not tested (too long)
-sage: vector(vbeta)                           # not tested (too long)
+sage: vbeta = Hidentify(2, H, vecout=true) # not tested
+sage: vector(vbeta) # not tested
 (517/4, -33, 11/4, 243/4, -125/4, 15/2, 41/4, 125, 99/4, -41, -1137/4, -285/4, 0, 0, 0, 0, 0, 0, -57/8, -3/8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 \end{lstlisting}
 The output above means specifically, that inside $\M_{2,2}$ the locus of bielliptic curves with the two points fixed by the involution being the marked points is given (in the generating set \verb|gens=all_strata(2,3,(1,2))| produced by Pixton's program) as $517/4 \cdot \verb|gens[0]| - 33 \cdot \verb|gens[1]| + \ldots$.
@@ -984,7 +1097,7 @@ If we only want to remember a subset of the markings, we can use the optional pa
 
 
 \subsubsection{Example: Specifying and Identifying \texorpdfstring{$[\overline B_2]$}{[B 2]} by hand} \label{Sect:B2}
-The locus $\overline B_2 \subset \M_{2}$ of bielliptic curves is a divisor. A bielliptic genus $2$ curve is ramified over two points. In the following we want to use the methods of the previous section to identify its cycle class.
+The locus $\overline B_2 \subset \M_{2}$ of bielliptic curves is a divisor. A bielliptic genus $2$ curve is ramified over two points. In the following we use the methods of the previous section to identify its cycle class.
 
 Now when treating admissible cover cycles in general, our program a priori handles the cycle where all possible ramification points are marked. In this case, this is the cycle $[\overline B_{2,2,0}] \in RH^6(\M_{2,2})$ of bielliptic curves $C$ with the two ramification points $p_1, p_2$ marked. By specifying \verb|markings=[]| when calling \verb|Hidentify|, we tell it to remember none of the markings, in other words to push forward under the map $\pi: \M_{2,2} \to \M_2$ forgetting the markings.
 \begin{lstlisting}
@@ -994,15 +1107,15 @@ sage: B22 = Hidentify(2, H, markings=[])
 sage: B22.basis_vector(1)
 (30, -9)
 \end{lstlisting}
-We want to compare the result with the known formulas for $[\overline B_2]$. For $\delta_0$ the class of the irreducible boundary of $\M_2$ and $\delta_1$ the class of the boundary divisor with genus-splitting $(1,1)$, it is known that $[\overline B_2]=\frac{3}{2} \delta_0 + 6 \delta_1$ (see \cite{faberbiell}). If we want to enter this combination of $\delta_0$ and $\delta_1$, we have to be careful about conventions, though: the corresponding gluing maps $\xi: \M_{1,2} \to \M_{2}$ and $\xi':\M_{1,1} \times \M_{1,1} \to \M_2$ both have degree $2$. This corresponds to the fact that the associated stable graphs both have an automorphism group of order $2$. Hence we have to divide by a factor of two and obtain:
+We compare the result with the known formulas for $[\overline B_2]$. For $\delta_0$ the class of the irreducible boundary of $\M_2$ and $\delta_1$ the class of the boundary divisor with genus-splitting $(1,1)$, it is known that $[\overline B_2]=\frac{3}{2} \delta_0 + 6 \delta_1$ (see \cite{faberbiell}). If we want to enter this combination of $\delta_0$ and $\delta_1$, we have to be careful about conventions, though: the corresponding gluing maps $\xi: \M_{1,2} \to \M_{2}$ and $\xi':\M_{1,1} \times \M_{1,1} \to \M_2$ both have degree $2$. This corresponds to the fact that the associated stable graphs both have an automorphism group of order $2$. Hence we have to divide by a factor of two and obtain:
 \begin{lstlisting}
-sage: Biell2 = 3/4*irrbdiv(2,0) + 3*sepbdiv(1,(),2,0)
-sage: Biell2.basis_vector(1)
+sage: B22_formula = 3/4*irrbdiv(2,0) + 3*sepbdiv(1,(),2,0)
+sage: B22_formula.basis_vector(1)
 (15/2, -9/4)
 \end{lstlisting}
 We see that up to a factor of $4$ the two vectors \verb|(30, -9)| and \verb|(15/2, -9/4)| agree. Where does this factor come from?
 
-For this recall that the cycle \verb|Biell| above is equal to $\pi_* [\overline B_{2,2,0}]$. Since for the generic bielliptic curve $C$ there are two choices of orderings for marking $p_1, p_2$, this explains a factor of $2$. On the other hand, the hyperelliptic involution $\sigma: C \to C$ on $C$ exchanges $p_1$ and $p_2$. Thus $\sigma \in \operatorname{Aut}(C)$, but $\sigma \notin \operatorname{Aut}(C,p_1,p_2)$. This missing automorphism factor explains another factor of $2$ in the pushforward under $\pi$, so in fact $[\overline B_2] = \frac{1}{4} \pi_* [\overline B_{2,2,0}]$.
+For this recall that the cycle \verb|B22| above is equal to $\pi_* [\overline B_{2,2,0}]$. Since for the generic bielliptic curve $C$ there are two choices of orderings for marking $p_1, p_2$, this explains a factor of $2$. On the other hand, the hyperelliptic involution $\sigma: C \to C$ on $C$ exchanges $p_1$ and $p_2$. Thus $\sigma \in \operatorname{Aut}(C)$, but $\sigma \notin \operatorname{Aut}(C,p_1,p_2)$. This missing automorphism factor explains another factor of $2$ in the pushforward under $\pi$, so in fact $[\overline B_2] = \frac{1}{4} \pi_* [\overline B_{2,2,0}]$.
 
 Note that since the cycles of bielliptic loci are implemented via the function \verb|Biell|, we could have taken a shortcut above.
 \begin{lstlisting}
@@ -1083,7 +1196,7 @@ Note that while originally the cycle $[\overline{\mathcalorig{H}}_{2,\mathbb{Z}/
 \vspace{+16 pt}
 \noindent Vincent Delecroix \\
 \noindent Laboratoire Bordelais de Recherche en Informatique \\
-\noindent Universit\'e de Bordeaux \\
+\noindent CNRS - Universit\'e de Bordeaux \\
 \noindent \href{mailto:vincent.delecroix@u-bordeaux.fr}{vincent.delecroix@u-bordeaux.fr}
 
 \vspace{+16 pt}

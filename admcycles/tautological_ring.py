@@ -986,16 +986,16 @@ class TautologicalClass(Element):
         if moduli > P._moduli:
             raise ValueError("moduli={!r} is larger than the moduli {!r} of the parent".format(_moduli_to_str[moduli], _moduli_to_str[P._moduli]))
 
-        if moduli != P._moduli:
-            P = self.parent()
-            R = TautologicalRing(P._g, P._markings, moduli, base_ring=P.base_ring())
-            return R(self).basis_vector(r)
-
         if r is None:
             r = self.degree_list()
             if len(r) != 1:
                 raise ValueError('for non-homogeneous term, set r to the desired degree')
             r = r[0]
+
+        if moduli != P._moduli:
+            P = self.parent()
+            R = TautologicalRing(P._g, P._markings, moduli, base_ring=P.base_ring())
+            return R(self).basis_vector(r)
 
         P = self.parent()
         from .admcycles import Tautvecttobasis
@@ -2053,6 +2053,41 @@ class TautologicalRing(UniqueRepresentation, Parent):
             res.append(self.element_class(self, [Graphtodecstratum(stratum)]))
         return res
 
+    def list_generators(self, r):
+        r"""
+        Lists all tautological classes of degree r in the tautological ring.
+
+        INPUT:
+
+        r : integer
+        The degree r of of the classes.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2,0)
+            sage: R.list_generators(2)
+            [0] : Graph :      [2] [[]] []
+            Polynomial : 1*(kappa_2^1 )_0
+            [1] : Graph :      [2] [[]] []
+            Polynomial : 1*(kappa_1^2 )_0
+            [2] : Graph :      [1, 1] [[2], [3]] [(2, 3)]
+            Polynomial : 1*(kappa_1^1 )_0
+            [3] : Graph :      [1, 1] [[2], [3]] [(2, 3)]
+            Polynomial : 1*psi_2^1
+            [4] : Graph :      [1] [[2, 3]] [(2, 3)]
+            Polynomial : 1*(kappa_1^1 )_0
+            [5] : Graph :      [1] [[2, 3]] [(2, 3)]
+            Polynomial : 1*psi_2^1
+            [6] : Graph :      [0, 1] [[3, 4, 5], [6]] [(3, 4), (5, 6)]
+            Polynomial : 1*
+            [7] : Graph :      [0] [[3, 4, 5, 6]] [(3, 4), (5, 6)]
+            Polynomial : 1*
+        """
+        L=self.generators(r)
+        for i in range(len(L)):
+            print('['+repr(i)+'] : '+repr(L[i]))
+
     # TODO: if elements were immutable, this could be cached
     # TODO: full support for all moduli
     def basis(self, d=None):
@@ -2238,6 +2273,35 @@ class TautologicalRing(UniqueRepresentation, Parent):
             raise ValueError('the number n+2m must equal the total number of marked points')
         from .admcycles import Biell
         return self(Biell(self._g, n, m))
+
+    def generalized_lambda(self, deg, l, d, a):
+        r"""
+        Computes the Chern class c_deg of the derived pushforward of a line bundle
+        \O(D) on the universal curve C_{g,n} over the space Mbar_{g,n} of stable curves, for
+
+          D = l \tilde{K} + sum_{i=1}^n d_i \sigma_i  +  \sum_{h,S} a_{h,S} C_{h,S}
+
+        where the numbers l, d_i and a_{h,S} are integers, \tilde{K} is the relative canonical
+        class of the morphism C_{g,n} -> Mbar_{g,n}, \sigma_i is the image of the ith section
+        and C_{h,S} is the boundary divisor of C_{g,n} where the moving point lies on a genus h
+        component with markings given by the set S.
+
+        For more information see the documentation of :func:`~admcycles.GRRcomp.generalized_lambda`.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2,1)
+            sage: l = 1; d = [0]; a = []
+            sage: t = R.generalized_lambda(1,l,d,a)
+            sage: t.basis_vector()
+            (1/2, -1/2, -1/2) 
+        """
+        if len(d) != self._n:
+            raise ValueError('the number of entries of d equal the total number of marked points')
+        from .GRRcomp import generalized_lambda
+        return self(generalized_lambda(deg, l, d, a, self._g, self._n))
+
 
     def differential_stratum(self, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pull'):
         r"""
