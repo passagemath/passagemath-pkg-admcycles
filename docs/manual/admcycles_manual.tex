@@ -726,6 +726,7 @@ sage: R.lambdaclass(1).basis_vector()
 (1/12)
 \end{lstlisting}
 It is also possible to start with a class on a bigger moduli (e.g. the default locus \texttt{'st'} of all stable curves) and check whether it vanishes on a smaller subset using the optional parameter \texttt{moduli} of the functions \verb|is_zero| or \verb|basis_vector|:
+\newpage
 \begin{lstlisting}
 sage: R = TautologicalRing(2, 0)
 sage: u = R.lambdaclass(2)
@@ -738,7 +739,7 @@ sage: u.basis_vector()
 sage: u.basis_vector(moduli='ct')
 ()
 \end{lstlisting}
-The vanishing here was expected as on $\mathcal{M}_{2,0}$ the degree 1 cohomology vanishes on compact type:
+The vanishing here was expected as on $\mathcalorig{M}^{\mathrm{ct}}_{2,0}$ the tautological ring in complex degree $2$ vanishes:
 \begin{lstlisting}
 sage: R = TautologicalRing(2, 0, moduli='ct')
 sage: R.socle_degree()
@@ -818,15 +819,14 @@ Beyond the already mentioned standard tautological classes $\psi_i$, $\kappa_a$ 
 \begin{center}\begin{tabular}{lll}
 \verb|TautologicalRing| method & standalone function & manual section \\ \hline
 \verb|double_ramification_cycle| & \verb|DR_cycle| & \ref{Sect:DR} \\
-\verb|-|  & \verb|DR_phi| & \ref{Sect:DR} \\
-\verb|theta_class| & \verb|ThetaClass| &  \\
+\verb|theta_class| & \verb|ThetaClass| & \ref{Sect:DR} \\
 \verb|differential_stratum| & \verb|Strataclass| & \ref{Sect:strata} \\
-\verb|-|  & \verb|generalized_lambda| & \ref{Sect:generalizedlambda} \\
+\verb|generalized_lambda|  & \verb|generalized_lambda| & \ref{Sect:generalizedlambda} \\
 \verb|hyperelliptic_cycle| & \verb|Hyperell| & \ref{Sect:admccycles} \\
 \verb|bielliptic_cycle| & \verb|Biell| &  \ref{Sect:admccycles} \\
 \end{tabular}\end{center}
 
-A convenient way to find out about tautological class constructions is to use the \emph{tab completion} feature of SageMath. When you enter a part of a name and press the tab key (denoted `<TAB>` below) the program will show you all available completions. It can be used to discover the names in the admcycles module or the methods of \verb|TautologicalRing|
+A convenient way to find out about tautological class constructions is to use the \emph{tab completion} feature of SageMath. When you enter a part of a name and press the tab key (denoted \verb|<TAB>|  below) the program will show you all available completions. It can be used to discover the names in the admcycles module.
 \begin{lstlisting}
 sage: import admcycles
 sage: admcycles.<TAB>
@@ -834,6 +834,9 @@ admcycles.Biell         admcycles.DR_phi               ...
 admcycles.DR            admcycles.DRpoly               ...
 admcycles.DR_cycle      admcycles.FZ_conjecture_holds  ...
 admcycles.DR_cycle_old  admcycles.GRRcomp              ...
+\end{lstlisting}
+Similarly one can discover the the methods of \verb|TautologicalRing| starting with the letter \texttt{d}:
+\begin{lstlisting}
 sage: R = TautologicalRing(2, 2)
 sage: R.d<TAB>
 R.differential_stratum      R.dump
@@ -891,6 +894,21 @@ sage: f = intersect.evaluate(); factor(f)
 (1/216) * (a2*b1 - a3*b1 - a1*b2 + a3*b2 + a1*b3 - a2*b3)^2
 sage: g = f.subs({a3:-a1-a2,b3:-b1-b2}); factor(g)
 (1/24) * (a2*b1 - a1*b2)^2
+\end{lstlisting}
+The formula of the cycle $P_g^{d,r,k}(A)$ in \cite{Janda2016Double-ramifica} is obtained as a simplification (modulo $r$) of a cycle
+\begin{equation} \label{eqn:chiodocoeff}
+r^{2d-2g+1} \epsilon_* c_d(- R^* \pi_* \mathcal{L})
+\end{equation}
+appearing in \cite[Corollary 4, Proposition 5]{Janda2016Double-ramifica} (see there for the notation). The cycle \eqref{eqn:chiodocoeff} is often called a \emph{Chiodo class} and it is relevant for certain computations (see \cite{Hurwitznum1, Hurwitznum2}). Since the latest version of \texttt{admcycles}, the cycle \eqref{eqn:chiodocoeff} can be obtained using the optional parameters \verb|chiodo_coeff = True| and \verb|r_coeff| of \verb|DR_cycle|, which evaluates the expression \eqref{eqn:chiodocoeff} at the value \verb|r_coeff| of $r$.
+\begin{lstlisting}
+sage: g=2; A=(5,-1); d=2; k=1
+sage: Chiodo = DR_cycle(g,A,d,k,chiodo_coeff=True,r_coeff=7)
+\end{lstlisting}
+As a special case of this formula, we can obtain the cycle class $\theta_{g,n} \in R^*(\M_{g,n})$ described in \cite{norbury}, which is accessible via the function \texttt{ThetaClass}.
+\begin{lstlisting}
+sage: T = ThetaClass(1,1)
+sage: T == 3*psiclass(1,1,1)
+True
 \end{lstlisting}
 
 \subsection{Strata of \texorpdfstring{$k$}{k}-differentials} \label{Sect:strata}

@@ -2274,6 +2274,35 @@ class TautologicalRing(UniqueRepresentation, Parent):
         from .admcycles import Biell
         return self(Biell(self._g, n, m))
 
+    def generalized_lambda(self, deg, l, d, a):
+        r"""
+        Computes the Chern class c_deg of the derived pushforward of a line bundle
+        \O(D) on the universal curve C_{g,n} over the space Mbar_{g,n} of stable curves, for
+
+          D = l \tilde{K} + sum_{i=1}^n d_i \sigma_i  +  \sum_{h,S} a_{h,S} C_{h,S}
+
+        where the numbers l, d_i and a_{h,S} are integers, \tilde{K} is the relative canonical
+        class of the morphism C_{g,n} -> Mbar_{g,n}, \sigma_i is the image of the ith section
+        and C_{h,S} is the boundary divisor of C_{g,n} where the moving point lies on a genus h
+        component with markings given by the set S.
+
+        For more information see the documentation of :func:`~admcycles.GRRcomp.generalized_lambda`.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2,1)
+            sage: l = 1; d = [0]; a = []
+            sage: t = R.generalized_lambda(1,l,d,a)
+            sage: t.basis_vector()
+            (1/2, -1/2, -1/2) 
+        """
+        if len(d) != self._n:
+            raise ValueError('the number of entries of d equal the total number of marked points')
+        from .GRRcomp import generalized_lambda
+        return self(generalized_lambda(deg, l, d, a, self._g, self._n))
+
+
     def differential_stratum(self, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pull'):
         r"""
         Return the fundamental class of the closure of the stratum of ``k``-differentials
