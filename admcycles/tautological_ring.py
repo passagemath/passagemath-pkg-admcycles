@@ -986,16 +986,16 @@ class TautologicalClass(Element):
         if moduli > P._moduli:
             raise ValueError("moduli={!r} is larger than the moduli {!r} of the parent".format(_moduli_to_str[moduli], _moduli_to_str[P._moduli]))
 
-        if moduli != P._moduli:
-            P = self.parent()
-            R = TautologicalRing(P._g, P._markings, moduli, base_ring=P.base_ring())
-            return R(self).basis_vector(r)
-
         if r is None:
             r = self.degree_list()
             if len(r) != 1:
                 raise ValueError('for non-homogeneous term, set r to the desired degree')
             r = r[0]
+
+        if moduli != P._moduli:
+            P = self.parent()
+            R = TautologicalRing(P._g, P._markings, moduli, base_ring=P.base_ring())
+            return R(self).basis_vector(r)
 
         P = self.parent()
         from .admcycles import Tautvecttobasis
