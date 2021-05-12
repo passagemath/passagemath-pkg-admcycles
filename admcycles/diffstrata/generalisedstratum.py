@@ -33,82 +33,82 @@ from admcycles.diffstrata.aux import (hash_AG, unite_embedded_graphs,
 
 #######################################################################
 #######################################################################
-###### Recursive Calculations and Degeneration Graphs
+# Recursive Calculations and Degeneration Graphs
 #######################################################################
-## The idea is to do all calculations recursively.
-## In particular, the Degeneration Graph is itself a recursive object.
+# The idea is to do all calculations recursively.
+# In particular, the Degeneration Graph is itself a recursive object.
 ##
-## The key observation is that:
-## * Each 3-level graph arises by either clutching a top component of
-##      a BIC to a BIC of its bottom component of a BIC of the top
-##      component to the bottom component.
-## * On the other hand, each 3-level graph is the intersection of
-##      two (different) BICs of the Stratum.
-## * Therefore, for each BIC B of the Stratum, every BIC Bt in the top
-##      component corresponds to a unique BIC B' of the stratum, so
-##      that the 3-level graph (Bt clutched to the bottom component of B)
-##      is B*B' (i.e. delta_1 of this graph is B', delta_2 is B).
-##      The same is true for the BICs of the bottom component.
-## * We thus obtain two maps, for each BIC B of the stratum:
-##      * top_to_bic mapping BICs of the top component to BICs of
-##          the stratum
-##      * bot_to_bic mapping BICs of the bottom component to BICs of
-##          the stratum
-## * These maps have disjoint images.
-## * These maps fail to be embeddings precisely when the intersection
-##      of two BICs is not irreducible (i.e. clutching different BICs
-##      to a component results in the intersection with the same divisor)
-##      or when there are automorphisms involved (i.e. several ways of
-##      undegenerating to the same BIC).
-## We can thereby express the clutching of a product of BICs in the top
-## and bottom components of a BIC in our stratum as a product of BICs of
-## our stratum. Hence the procedure is recursive.
+# The key observation is that:
+# * Each 3-level graph arises by either clutching a top component of
+# a BIC to a BIC of its bottom component of a BIC of the top
+# component to the bottom component.
+# * On the other hand, each 3-level graph is the intersection of
+# two (different) BICs of the Stratum.
+# * Therefore, for each BIC B of the Stratum, every BIC Bt in the top
+# component corresponds to a unique BIC B' of the stratum, so
+# that the 3-level graph (Bt clutched to the bottom component of B)
+# is B*B' (i.e. delta_1 of this graph is B', delta_2 is B).
+# The same is true for the BICs of the bottom component.
+# * We thus obtain two maps, for each BIC B of the stratum:
+# * top_to_bic mapping BICs of the top component to BICs of
+# the stratum
+# * bot_to_bic mapping BICs of the bottom component to BICs of
+# the stratum
+# * These maps have disjoint images.
+# * These maps fail to be embeddings precisely when the intersection
+# of two BICs is not irreducible (i.e. clutching different BICs
+# to a component results in the intersection with the same divisor)
+# or when there are automorphisms involved (i.e. several ways of
+# undegenerating to the same BIC).
+# We can thereby express the clutching of a product of BICs in the top
+# and bottom components of a BIC in our stratum as a product of BICs of
+# our stratum. Hence the procedure is recursive.
 ##
-## Therefore, the GenDegenerationGraph needs to remember only the BICs
-## together with, for each BIC, top and bottom components and the two maps.
+# Therefore, the GenDegenerationGraph needs to remember only the BICs
+# together with, for each BIC, top and bottom components and the two maps.
 ##
-## More precisely, the Degeneration Graph of a GeneralisedStratum
-## consists of the following information:
-## * The BICs inside the Stratum.
-## * For each BIC, its top and bottom component (GeneralisedStratum
-##      together with a dictionary Stratum points -> LevelGraph points)
-## * For each BIC, the BICs of its top and bottom component, together
-##      with the maps top_to_bic and bot_to_bic.
+# More precisely, the Degeneration Graph of a GeneralisedStratum
+# consists of the following information:
+# * The BICs inside the Stratum.
+# * For each BIC, its top and bottom component (GeneralisedStratum
+# together with a dictionary Stratum points -> LevelGraph points)
+# * For each BIC, the BICs of its top and bottom component, together
+# with the maps top_to_bic and bot_to_bic.
 ##
-## We can now calculate the GenDegenerationGraph:
-## * Step 1: Calculate all BICs in a GeneralisedStratum.
-## * Step 2: Separate these into top an bottom component.
-## * Step 3: Calculate all BICs in every top and bottom component.
-## * Step 4: Calculate top_to_bic and bot_to_bic for each BIC in the
-##      Stratum (as dictionaries: index of BIC in top/bottom ->
-##      index of BIC in stratum)
+# We can now calculate the GenDegenerationGraph:
+# * Step 1: Calculate all BICs in a GeneralisedStratum.
+# * Step 2: Separate these into top an bottom component.
+# * Step 3: Calculate all BICs in every top and bottom component.
+# * Step 4: Calculate top_to_bic and bot_to_bic for each BIC in the
+# Stratum (as dictionaries: index of BIC in top/bottom ->
+# index of BIC in stratum)
 ##
-## In particular, we this implies the following recursive algorithm for
-## the EmbeddedLevelGraph of an arbitrary product of BICs in the stratum:
-## INPUT: Product of BICs.
-## OUTPUT: EmbeddedLevelGraph.
-## * Step 1: Choose a BIC B from the product (e.g. the first).
-## * Step 2: Find the preimages of the other BICs in the product under
-##      top_to_bic and bot_to_bic of B.
-## * This gives (possibly multiple) products of BICs in the top and bottom
-##      stratum of B.
-## * Step 3: Apply to product in top an bottom to get two EmbeddedLevelGraphs
-## * Step 4: Return the clutching of the top and bottom graph.
+# In particular, we this implies the following recursive algorithm for
+# the EmbeddedLevelGraph of an arbitrary product of BICs in the stratum:
+# INPUT: Product of BICs.
+# OUTPUT: EmbeddedLevelGraph.
+# * Step 1: Choose a BIC B from the product (e.g. the first).
+# * Step 2: Find the preimages of the other BICs in the product under
+# top_to_bic and bot_to_bic of B.
+# * This gives (possibly multiple) products of BICs in the top and bottom
+# stratum of B.
+# * Step 3: Apply to product in top an bottom to get two EmbeddedLevelGraphs
+# * Step 4: Return the clutching of the top and bottom graph.
 ##
-## Moreover, we can generate the "lookup list", consisting of the non-empty
-## products of BICs in each stratum.
-## For this, we record all intersections that give 3-level graphs in each
-## GenDegenerationGraph (i.e. (2,1) means that there exists a 3-level graph
-## C such that delta(1) of C is bics[2] and delta(2) of C is bics[1]).
-## Note that this is equivalent to 2 being in the image of top_to_bic(1).
+# Moreover, we can generate the "lookup list", consisting of the non-empty
+# products of BICs in each stratum.
+# For this, we record all intersections that give 3-level graphs in each
+# GenDegenerationGraph (i.e. (2,1) means that there exists a 3-level graph
+# C such that delta(1) of C is bics[2] and delta(2) of C is bics[1]).
+# Note that this is equivalent to 2 being in the image of top_to_bic(1).
 ##
-## The key observation here is that any profile (i_1,...,i_n) can be
-## written as a "domino" of 3-level graphs, i.e. (i_1,i_2)(i_2,_3)...(i_n-1,i_n).
+# The key observation here is that any profile (i_1,...,i_n) can be
+# written as a "domino" of 3-level graphs, i.e. (i_1,i_2)(i_2,_3)...(i_n-1,i_n).
 ##
-## However, for the recursive generation of the lookup list, it is enough
-## to take a profile and add the top generations of the first bic and the
-## bottom degenerations of the last bic to obtain a profile with length
-## increased by one (see the implementation below for more details.)
+# However, for the recursive generation of the lookup list, it is enough
+# to take a profile and add the top generations of the first bic and the
+# bottom degenerations of the last bic to obtain a profile with length
+# increased by one (see the implementation below for more details.)
 ##
 #######################################################################
 #######################################################################
@@ -369,11 +369,11 @@ class GeneralisedStratum(SageObject):
                 for profile in self._lookup_list[-2]:
                     first = profile[0]
                     for i in self.DG.top_to_bic(first).values():
-                        self._lookup_list[-1].add((i,)+profile)
+                        self._lookup_list[-1].add((i,) + profile)
                     if len(profile) > 1:
                         last = profile[-1]
                         for i in self.DG.bot_to_bic(last).values():
-                            self._lookup_list[-1].add(profile+(i,))
+                            self._lookup_list[-1].add(profile + (i,))
                 self._lookup_list[-1] = list(self._lookup_list[-1])
                 new_profiles = len(self._lookup_list[-1])
             self._lookup_list.pop()
@@ -470,7 +470,7 @@ class GeneralisedStratum(SageObject):
             graph_list = []
             for i, sig in enumerate(self._sig_list):
                 g = admcycles.diffstrata.levelgraph.smooth_LG(sig)
-                dmp = {j: (i, j-1) for j in range(1, sig.n+1)}
+                dmp = {j: (i, j - 1) for j in range(1, sig.n + 1)}
                 graph_list.append((self, g, dmp, {0: 0}))
             self._smooth_LG = unite_embedded_graphs(tuple(graph_list))
         return self._smooth_LG
@@ -538,7 +538,7 @@ class GeneralisedStratum(SageObject):
             return -1
         # add residue conditions from RT for every connected component:
         M = self.smooth_LG.full_residue_matrix
-        return (sum([2*sig.g + sig.n - 1 for sig in self._sig_list])
+        return (sum([2 * sig.g + sig.n - 1 for sig in self._sig_list])
                 - M.rank() - 1)
 
     @property
@@ -565,20 +565,20 @@ class GeneralisedStratum(SageObject):
         self._bics = []
         if self.is_empty():
             return
-        ## The BICs are the products of BICs for each connected component
-        ## (satisfying the residue condition).
-        ## Moreover, if there are several connected components, we also need
-        ## to include the smooth stratum on each level.
+        # The BICs are the products of BICs for each connected component
+        # (satisfying the residue condition).
+        # Moreover, if there are several connected components, we also need
+        # to include the smooth stratum on each level.
         emb_bic_list = []
 
-        ## First, we establish the dictionaries for the EmbeddedLevelGraphs:
-        ## * the marked points of the stratum are numbered (i,j) where (i,j)
-        ##      is the j-th point on the i-th connected component.
-        ##      Note that j is the index in sig, i.e. starts at 0.
-        ## * on each BIC, the i-th point of the signature is the point i+1
-        ## mp_dict maps the points on the BIC to the points of the stratum
+        # First, we establish the dictionaries for the EmbeddedLevelGraphs:
+        # * the marked points of the stratum are numbered (i,j) where (i,j)
+        # is the j-th point on the i-th connected component.
+        # Note that j is the index in sig, i.e. starts at 0.
+        # * on each BIC, the i-th point of the signature is the point i+1
+        # mp_dict maps the points on the BIC to the points of the stratum
         for i, sig in enumerate(self._sig_list):
-            mp_dict = {j: (i, j-1) for j in range(1, sig.n+1)}
+            mp_dict = {j: (i, j - 1) for j in range(1, sig.n + 1)}
             # We can't build the EmbeddedLevelGraph until we have the data for all
             # components (otherwise we mess up the legality check, etc.)
             # So for now, we just store the generating info for each connected
@@ -604,9 +604,8 @@ class GeneralisedStratum(SageObject):
         for prod_graph in prod_bics:
             # levels are stored in values of the dict in component 3 of each
             # tuple:
-            if (any(0 in g[3].values() for g in prod_graph) and
-                    any(-1 in g[3].values() for g in prod_graph)
-                ):
+            if any(0 in g[3].values() for g in prod_graph) and \
+               any(-1 in g[3].values() for g in prod_graph):
                 # NOTE: This actually builds the EmbeddedLevelGraphs!
                 pg = unite_embedded_graphs(prod_graph)
                 if pg.is_legal():  # check r-GRC
@@ -615,35 +614,35 @@ class GeneralisedStratum(SageObject):
         self._bics = admcycles.diffstrata.bic.isom_rep(self._bics)
         return self._bics
 
-    #### Ideally, we could always work with enhanced profiles, never with graphs.
-    #### Then edge maps could work like this:
-    ## Def: A leg is a tuple consisting of:
-    ## * an enhanced profile (of a levelgraph)
-    ## * the levelstratum inside the profile (e.g. for the profile (1,2,3) this would
-    ##   be either 1^top, 3^bot, (12) or (23)). These were computed for the stratum anyway.
-    ## * an orbit of a marked point of this gen levelstratum, which corresponds to an edge
-    ##   of the corresponding graph
-    ##   i.e. an ordered tuple of marked points equivalent by automorphisms of the corresponding
-    ##   BIC or 3-level graph (which should be also an automorphism of the full graph??!!)
+    # Ideally, we could always work with enhanced profiles, never with graphs.
+    # Then edge maps could work like this:
+    # Def: A leg is a tuple consisting of:
+    # * an enhanced profile (of a levelgraph)
+    # * the levelstratum inside the profile (e.g. for the profile (1,2,3) this would
+    # be either 1^top, 3^bot, (12) or (23)). These were computed for the stratum anyway.
+    # * an orbit of a marked point of this gen levelstratum, which corresponds to an edge
+    # of the corresponding graph
+    # i.e. an ordered tuple of marked points equivalent by automorphisms of the corresponding
+    # BIC or 3-level graph (which should be also an automorphism of the full graph??!!)
     ##
-    ## Then:
-    ## INPUT: (leg, enhanced profile)
-    ## The enhanced profile should be that of a degeneration of the graph of leg (!)
+    # Then:
+    # INPUT: (leg, enhanced profile)
+    # The enhanced profile should be that of a degeneration of the graph of leg (!)
     ##
-    ## OUTPUT: leg (on the second profile)
+    # OUTPUT: leg (on the second profile)
     ##
-    ## Case 1:
-    ##   The levelstratum of the leg is unchanged by the degeneration.
-    ##   i.e.: (1,2) and (1,2,3) for an edge on (1,2).
-    ##   In this case the output is trivially the same edge embedded into (1,2,3)
-    ##   (because (1,2) is still a level of (1,2,3)).
+    # Case 1:
+    # The levelstratum of the leg is unchanged by the degeneration.
+    # i.e.: (1,2) and (1,2,3) for an edge on (1,2).
+    # In this case the output is trivially the same edge embedded into (1,2,3)
+    # (because (1,2) is still a level of (1,2,3)).
     ##
-    ## Case 2:
-    ##   The levelstratum is degenerated,
-    ##   i.e.: (1,2) and (1,3,2) for an leg e on (1,2).
-    ##   In this case we know that e (by checking the sign of the order) is either
-    ##   a leg on 1^bot or 2^top and the degeneration is given by top_to_bic_inv (or
-    ##   bot_to_bic_inv) of 3, where we can then track the marked point associated to e.
+    # Case 2:
+    # The levelstratum is degenerated,
+    # i.e.: (1,2) and (1,3,2) for an leg e on (1,2).
+    # In this case we know that e (by checking the sign of the order) is either
+    # a leg on 1^bot or 2^top and the degeneration is given by top_to_bic_inv (or
+    # bot_to_bic_inv) of 3, where we can then track the marked point associated to e.
     ####
 
     # TODO: This should work "smarter", see above.
@@ -705,19 +704,19 @@ class GeneralisedStratum(SageObject):
             return [first_isom] + list(isoms)
 
     #####
-    ### Common degenerations:
-    ## This should eat two graphs, given by their "enhanced profile" i.e. things we can
-    ## feed to graph_lookup (a list of BICs and an index) and also return a list of
-    ## enhanced profiles.
+    # Common degenerations:
+    # This should eat two graphs, given by their "enhanced profile" i.e. things we can
+    # feed to graph_lookup (a list of BICs and an index) and also return a list of
+    # enhanced profiles.
 
-    ### Naive approach:
-    ## do a (set-wise) degeneration of the profile and just go through the list
-    ## checking which ones are actually degenerations:
-    ## INPUT: Profile + index
-    ## OUTPUT: List of profiles + indices
+    # Naive approach:
+    # do a (set-wise) degeneration of the profile and just go through the list
+    # checking which ones are actually degenerations:
+    # INPUT: Profile + index
+    # OUTPUT: List of profiles + indices
 
-    ## TODO: There should be a smart way! For that one has to understand
-    ## how to correctly encode the irreducible components of the profiles.
+    # TODO: There should be a smart way! For that one has to understand
+    # how to correctly encode the irreducible components of the profiles.
 
     @cached_method
     def common_degenerations(self, s_enh_profile, o_enh_profile):
@@ -806,7 +805,7 @@ class GeneralisedStratum(SageObject):
                     s_add_gen, o_add_gen, amb_enh_profile)
                 if prod == 0 or prod == self.ZERO:
                     continue
-                return_list.append(s_coeff*o_coeff * prod)
+                return_list.append(s_coeff * o_coeff * prod)
         return_value = self.ELGsum(return_list)
         if return_value == 0:
             return self.ZERO
@@ -973,9 +972,9 @@ class GeneralisedStratum(SageObject):
             squished_level = get_squished_level(ep, amb_enh_profile)
             ll = self.bics[p[squished_level]].ell
             xi_top = self.xi_at_level(squished_level, ep, quiet=True)
-            xi_bot = self.xi_at_level(squished_level+1, ep, quiet=True)
+            xi_bot = self.xi_at_level(squished_level + 1, ep, quiet=True)
             xis = -xi_top + xi_bot
-            summand = 1/QQ(ll) * self.gen_pullback_taut(xis, min_com, ep)
+            summand = 1 / QQ(ll) * self.gen_pullback_taut(xis, min_com, ep)
             # calL pulled back to min_com:
             summand -= 1 / \
                 QQ(ll) * self.gen_pullback_taut(self.calL(ep,
@@ -1075,8 +1074,8 @@ class GeneralisedStratum(SageObject):
                 c * self.gen_pullback(AG, o_enh_profile, amb_enh_profile))
         return self.ELGsum(return_list)
 
-    ## TODO: There should be a better way for this, using just BICs and where
-    ## marked points go ... (see discussion above)
+    # TODO: There should be a better way for this, using just BICs and where
+    # marked points go ... (see discussion above)
     @cached_method
     def explicit_edge_becomes_long(self, enh_profile, edge):
         """
@@ -1169,7 +1168,7 @@ class GeneralisedStratum(SageObject):
                         e[1])) == stop_level)]
         return edges
 
-    ### Finding codimension one degenerations:
+    # Finding codimension one degenerations:
     # This is not very fancy yet.
     # At the moment, we take a profile and check at which places we can compatibly
     # insert a BIC (similarly to creating the lookup_list).
@@ -1216,11 +1215,11 @@ class GeneralisedStratum(SageObject):
             deg_list.append(tuple(profile[:] + [bic]))
         # For the "middle" entries of the profile, we have to check
         # compatibility
-        for i in range(len(profile)-1):
+        for i in range(len(profile) - 1):
             for bic in self.DG.bot_to_bic(profile[i]).values():  # candidates
-                if bic in self.DG.top_to_bic(profile[i+1]).values():
+                if bic in self.DG.top_to_bic(profile[i + 1]).values():
                     deg_list.append(
-                        tuple(profile[:i+1] + [bic] + profile[i+1:]))
+                        tuple(profile[:i + 1] + [bic] + profile[i + 1:]))
         deg_list = list(set(deg_list))  # remove duplicates
         # We now build the list of enhanced profiles:
         enh_list = []
@@ -1375,7 +1374,7 @@ class GeneralisedStratum(SageObject):
         if len(p) == 1:
             if l != 0:
                 raise RuntimeError(
-                    "BIC can only be squished at level 0!" % (enh_profile, l))
+                    "BIC can only be squished at level 0!")
             return ((), 0)
         new_p = list(p)
         new_p.pop(l)
@@ -1390,9 +1389,9 @@ class GeneralisedStratum(SageObject):
                 (enh_profile, l, new_p))
         return (new_p, enhancements[0])
 
-    ### Partial order
-    ## The lookup graph gives a partial order on the BICs (the 3-level graph (i,j)
-    ## implies i > j).
+    # Partial order
+    # The lookup graph gives a partial order on the BICs (the 3-level graph (i,j)
+    # implies i > j).
     @cached_method
     def lies_over(self, i, j):
         """
@@ -1419,7 +1418,7 @@ class GeneralisedStratum(SageObject):
                 % (j, i, i, j)
             return False
 
-    ### Merging profiles (with respect to lies_over)
+    # Merging profiles (with respect to lies_over)
     @cached_method
     def merge_profiles(self, p, q):
         """
@@ -1440,9 +1439,9 @@ class GeneralisedStratum(SageObject):
             (5,)
         """
         # input profiles should be sorted:
-        assert all(self.lies_over(p[i], p[i+1]) for i in range(len(p)-1)),\
+        assert all(self.lies_over(p[i], p[i + 1]) for i in range(len(p) - 1)),\
             "Profile %r not sorted!" % (p,)
-        assert all(self.lies_over(q[i], q[i+1]) for i in range(len(q)-1)),\
+        assert all(self.lies_over(q[i], q[i + 1]) for i in range(len(q) - 1)),\
             "Profile %r not sorted!" % (q,)
         new_profile = []
         next_p = 0
@@ -1467,18 +1466,18 @@ class GeneralisedStratum(SageObject):
         new_profile += q[next_q:]
         return tuple(new_profile)
 
-    ### Better graph lookup:
-    ## Here we should really work with "enhanced dominos", because
-    ## otherwise it's not clear how the list indices of degenerations are related
-    ## to each other.
-    ## Therefore, arguments are:
-    ##   * a sorted(!) list of BICs, i.e. an element of the lookup_list
-    ##   * a (consistent) choice of components of the involved 3-level graph (i.e.
-    ##      enhanced dominos)
-    ## This can consistently produce a graph.
+    # Better graph lookup:
+    # Here we should really work with "enhanced dominos", because
+    # otherwise it's not clear how the list indices of degenerations are related
+    # to each other.
+    # Therefore, arguments are:
+    # * a sorted(!) list of BICs, i.e. an element of the lookup_list
+    # * a (consistent) choice of components of the involved 3-level graph (i.e.
+    # enhanced dominos)
+    # This can consistently produce a graph.
     ##
-    ## For now, we use the workaround to forcibly only work with sorted profiles
-    ## where the indexing is at least consistent.
+    # For now, we use the workaround to forcibly only work with sorted profiles
+    # where the indexing is at least consistent.
     ###
 
     def lookup_graph(self, bic_list, index=0):
@@ -1509,8 +1508,8 @@ class GeneralisedStratum(SageObject):
 
         """
         # this is a bit stupid, but whatever...
-        if all(self.lies_over(bic_list[i], bic_list[i+1])
-               for i in range(len(bic_list)-1)):
+        if all(self.lies_over(bic_list[i], bic_list[i + 1])
+               for i in range(len(bic_list) - 1)):
             return self.lookup(bic_list)[index]
         else:
             return None
@@ -1716,7 +1715,7 @@ class GeneralisedStratum(SageObject):
             return None
         profile, _i = enh_profile
         # The BIC that will give us the level is BIC l-1 in the profile:
-        bic_number = profile[l-1]
+        bic_number = profile[l - 1]
         B = self.bics[bic_number]
         # We extract the subgraph from the underlying LevelGraph, so we have
         # to work with the internal level numbering:
@@ -1844,7 +1843,7 @@ class GeneralisedStratum(SageObject):
         # to level l:
         p, _i = enh_profile
         # TODO: edge cases
-        B = self.bics[p[l-1]]
+        B = self.bics[p[l - 1]]
         clutching_info = B.split()
         # we simply replace the top and bottom components of B by our graphs:
         assert clutching_info['top'] == top_graph.X == B.top
@@ -2017,7 +2016,7 @@ class GeneralisedStratum(SageObject):
 
         """
         profile, _ = enh_profile
-        three_level_profile = (profile[l-1], profile[l])
+        three_level_profile = (profile[l - 1], profile[l])
         # in case this is reducible, we have to find the correct enhanced
         # profile:
         possible_enhancements = len(self.lookup(three_level_profile))
@@ -2091,7 +2090,7 @@ class GeneralisedStratum(SageObject):
         top_graph, se_top = self.sub_graph_from_level(
             enh_profile, l, direction='above', return_split_edges=True)
         bot_graph, se_bot = self.sub_graph_from_level(
-            enh_profile, l+1, direction='below', return_split_edges=True)
+            enh_profile, l + 1, direction='below', return_split_edges=True)
         # We construct the clutching info by splitting the 3-level graph around l
         # Note that the middle level is really the same as that of enh_profile (that's
         # why we have to care about components of the profile here), but the leg
@@ -2243,7 +2242,7 @@ class GeneralisedStratum(SageObject):
         for c, p in enumerate(self.lookup_list[l]):
             if not quiet:
                 print('Building all graphs in %r (%r/%r)...' %
-                      (p, c+1, len(self.lookup_list[l])))
+                      (p, c + 1, len(self.lookup_list[l])))
                 sys.stdout.flush()
             # quiet=False gives A LOT of output here...
             for i in range(len(self.lookup(p, quiet=True))):
@@ -2251,7 +2250,7 @@ class GeneralisedStratum(SageObject):
         return tuple(ep_list)
 
     #########################################################
-    #### Checks
+    # Checks
     #########################################################
 
     def check_dims(self, codim=None, quiet=False):
@@ -2337,7 +2336,7 @@ class GeneralisedStratum(SageObject):
         return return_value
 
     ###########
-    ### Chern class calculation:
+    # Chern class calculation:
     def psi(self, leg):
         """
         CURRENTLY ONLY ALLOWED FOR CONNECTED STRATA!!!!
@@ -2441,7 +2440,7 @@ class GeneralisedStratum(SageObject):
                     print("Calculating power %r..." % i)
                 return 1
             return self.ELGsum(
-                [status(i) * QQ((1, factorial(i))) * self.pow(T, i, amb)
+                [_status(i) * QQ((1, factorial(i))) * self.pow(T, i, amb)
                  for i in range(N + 1)])
         # Calculate instead product of exp(AG):
         e = self.taut_from_graph(*amb)
@@ -2478,8 +2477,8 @@ class GeneralisedStratum(SageObject):
         N = self.dim()
         if amb is None:
             amb = ((), 0)
-        return self.ELGsum([QQ(-l)**k/QQ(factorial(k+1)) *
-                            self.pow(T, k, amb) for k in range(N+1)])
+        return self.ELGsum([QQ(-l)**k / QQ(factorial(k + 1)) *
+                            self.pow(T, k, amb) for k in range(N + 1)])
 
     @property
     def xi(self):
@@ -2524,7 +2523,7 @@ class GeneralisedStratum(SageObject):
         """
         if n == 0:
             return self.ONE
-        return self.xi * self.xi_pow(n-1)
+        return self.xi * self.xi_pow(n - 1)
 
     @cached_method
     def xi_with_leg(self, leg=None, quiet=True, with_leg=False):
@@ -2586,7 +2585,7 @@ class GeneralisedStratum(SageObject):
         # find internal leg number on smooth graph corresponding to l:
         G = self.lookup_graph(tuple())
         internal_leg = G.dmp_inv[l]  # leg number on graph
-        xi = (k+1) * self.psi(internal_leg)
+        xi = (k + 1) * self.psi(internal_leg)
         add_gens = [self.additive_generator([(b,), 0]) for b in bot_bic_list]
         self._xi = xi + admcycles.diffstrata.elgtautclass.ELGTautClass(
             self, [(-self.bics[bot_bic_list[i]].ell, AG) for i, AG in enumerate(add_gens)])
@@ -2747,7 +2746,7 @@ class GeneralisedStratum(SageObject):
                     enh_profile, leg_dict=new_leg_dict))
             elif AG.codim == 1:
                 coeff, glued_AG = self.glue_AG_at_level(AG, enh_profile, l)
-                next_taut = (c*coeff, glued_AG)
+                next_taut = (c * coeff, glued_AG)
             else:
                 raise RuntimeError(
                     "Classes in xi should all be of codim 0 or 1! %s" % l_xi)
@@ -2805,7 +2804,7 @@ class GeneralisedStratum(SageObject):
                 profile[l])[bic_index] for bic_index in AGprofile]
         elif l == len(profile):
             new_bics = [self.DG.bot_to_bic(
-                profile[l-1])[bic_index] for bic_index in AGprofile]
+                profile[l - 1])[bic_index] for bic_index in AGprofile]
         else:  # we are in the middle of the corresponding 3-level graph:
             three_level_profile, enhancement = self.three_level_profile_for_level(
                 enh_profile, l)
@@ -2858,7 +2857,7 @@ class GeneralisedStratum(SageObject):
             stack_factor *= QQ(self.bics[new_bics[i]].ell) / \
                 QQ(L.bics[AGprofile[i]].ell)
         stack_factor *= QQ(len(glued_graph.automorphisms)) / \
-            QQ(len(AG._G.automorphisms)*len(GAG._G.automorphisms))
+            QQ(len(AG._G.automorphisms) * len(GAG._G.automorphisms))
         return (stack_factor, glued_AG)
 
     def calL(self, enh_profile=None, l=0):
@@ -2877,7 +2876,7 @@ class GeneralisedStratum(SageObject):
         if enh_profile is None or enh_profile == ((), 0):
             for i, B in enumerate(self.bics):
                 ll = self.bics[i].ell
-                result.append(ll*self.taut_from_graph((i,)))
+                result.append(ll * self.taut_from_graph((i,)))
         else:
             # Morally, L = G.level(squished_level)
             # but we have to use splitting_info_at_level to glue in safely!
@@ -2885,19 +2884,19 @@ class GeneralisedStratum(SageObject):
             for i, B in enumerate(L.bics):
                 BAG = L.additive_generator(((i,), 0))
                 sf, glued_AG = self.glue_AG_at_level(BAG, enh_profile, l)
-                coeff = QQ(sf*B.ell)
+                coeff = QQ(sf * B.ell)
                 result.append(coeff * glued_AG.as_taut())
         if not result:
             return self.ZERO
         return self.ELGsum(result)
 
-    ################################################################
-    ############ SEC 9 FORMULAS ####################################
-    ################################################################
-    ## The following formulas check various identities used in    ##
-    ## and around sec 9 of the paper. They also serve as examples ##
-    ## for the methods introduced above.                          ##
-    ################################################################
+    ##############################################################
+    # SEC 9 FORMULAS                                             #
+    ##############################################################
+    # The following formulas check various identities used in    #
+    # and around sec 9 of the paper. They also serve as examples #
+    # for the methods introduced above.                          #
+    ##############################################################
 
     @property
     def c1_E(self):
@@ -2911,11 +2910,11 @@ class GeneralisedStratum(SageObject):
 
         """
         N = self.dim() + 1
-        c1E = [N*self.xi]
+        c1E = [N * self.xi]
         for i, B in enumerate(self.bics):
             Ntop = B.top.dim() + 1
             l = B.ell
-            c1E.append(((N-Ntop)*l)*self.taut_from_graph((i,)))
+            c1E.append(((N - Ntop) * l) * self.taut_from_graph((i,)))
         return self.ELGsum(c1E)
 
     @property
@@ -2927,14 +2926,14 @@ class GeneralisedStratum(SageObject):
             ELGTautClass: c_2 of the Tangent bundle of self.
         """
         N = QQ(self.dim() + 1)
-        c2E = [N*(N-1)/QQ(2) * (self.xi_pow(2))]
+        c2E = [N * (N - 1) / QQ(2) * (self.xi_pow(2))]
         for i, B in enumerate(self.bics):
             Ntop = B.top.dim() + 1
             xitop = self.xi_at_level(0, ((i,), 0))
             xibot = self.xi_at_level(1, ((i,), 0))
             l = QQ(B.ell)
-            c2E.append(l/2 * ((N*(N-1) - Ntop*(Ntop-1))*xitop +
-                              ((N-Ntop)**2 + Ntop - N)*xibot))
+            c2E.append(l / 2 * ((N * (N - 1) - Ntop * (Ntop - 1)) * xitop +
+                                ((N - Ntop)**2 + Ntop - N) * xibot))
         for ep in self.enhanced_profiles_of_length(2):
             p, _ = ep
             delta0 = self.bics[p[0]]
@@ -2943,8 +2942,8 @@ class GeneralisedStratum(SageObject):
             Nd1 = delta1.top.dim() + 1
             ld0 = QQ(delta0.ell)
             ld1 = QQ(delta1.ell)
-            factor = QQ(1)/QQ(2) * ld0 * ld1 * \
-                (N*(N-2*Nd0)-Nd1*(Nd1-2*Nd0)-N+Nd1)
+            factor = QQ(1) / QQ(2) * ld0 * ld1 * \
+                (N * (N - 2 * Nd0) - Nd1 * (Nd1 - 2 * Nd0) - N + Nd1)
             c2E.append(factor * self.taut_from_graph(*ep))
         return self.ELGsum(c2E)
 
@@ -2960,21 +2959,21 @@ class GeneralisedStratum(SageObject):
             ELGTautClass: ch_1(T)^n
         """
         N = QQ(self.dim() + 1)
-        chpow = [QQ(N**n)/QQ(factorial(n)) * self.xi_pow(n)]
-        for L in range(1, n+1):
+        chpow = [QQ(N**n) / QQ(factorial(n)) * self.xi_pow(n)]
+        for L in range(1, n + 1):
             summand = []
             for ep in self.enhanced_profiles_of_length(L):
                 p, _ = ep
                 delta = [self.bics[b] for b in p]
                 ld = [B.ell for B in delta]
                 Nd = [B.top.dim() + 1 for B in delta]
-                exi = self.exp(N*self.xi_at_level(0, ep), amb=ep)
+                exi = self.exp(N * self.xi_at_level(0, ep), amb=ep)
                 factor = 1
                 td_prod = self.taut_from_graph(*ep)
                 for i in range(L):
-                    factor *= (N - Nd[i])*ld[i]
+                    factor *= (N - Nd[i]) * ld[i]
                     td_prod = self.intersection(td_prod,
-                                                self.td_contrib(-ld[i]*(N-Nd[i]),
+                                                self.td_contrib(-ld[i] * (N - Nd[i]),
                                                                 self.cnb(ep, ep, self.squish(ep, i)), ep),
                                                 ep)
                 prod = self.intersection(exi, td_prod, ep)
@@ -2991,13 +2990,13 @@ class GeneralisedStratum(SageObject):
             ELGTautClass: ch_2
         """
         N = QQ(self.dim() + 1)
-        ch2E = [N/QQ(2) * (self.xi_pow(2))]
+        ch2E = [N / QQ(2) * (self.xi_pow(2))]
         for i, B in enumerate(self.bics):
             Ntop = B.top.dim() + 1
             xitop = self.xi_at_level(0, ((i,), 0))
             xibot = self.xi_at_level(1, ((i,), 0))
             l = QQ(B.ell)
-            ch2E.append(l/2 * ((N - Ntop)*(xitop + xibot)))
+            ch2E.append(l / 2 * ((N - Ntop) * (xitop + xibot)))
         for ep in self.enhanced_profiles_of_length(2):
             p, _ = ep
             delta0 = self.bics[p[0]]
@@ -3005,7 +3004,7 @@ class GeneralisedStratum(SageObject):
             Nd1 = delta1.top.dim() + 1
             ld0 = QQ(delta0.ell)
             ld1 = QQ(delta1.ell)
-            factor = QQ(1)/QQ(2) * ld0 * ld1 * (N - Nd1)
+            factor = QQ(1) / QQ(2) * ld0 * ld1 * (N - Nd1)
             ch2E.append(factor * self.taut_from_graph(*ep))
         return self.ELGsum(ch2E)
 
@@ -3020,8 +3019,8 @@ class GeneralisedStratum(SageObject):
             ELGTautClass: sum of ch_0 to ch_d.
         """
         N = QQ(self.dim() + 1)
-        ch_E = [N/QQ(factorial(d)) * self.xi_pow(d)]
-        for L in range(1, d+1):
+        ch_E = [N / QQ(factorial(d)) * self.xi_pow(d)]
+        for L in range(1, d + 1):
             summand = []
             for ep in self.enhanced_profiles_of_length(L):
                 p, _ = ep
@@ -3036,10 +3035,10 @@ class GeneralisedStratum(SageObject):
                     td_prod = self.intersection(
                         td_prod, self.td_contrib(-ld[i], self.cnb(ep, ep, self.squish(ep, i)), ep), ep)
                 inner_sum = []
-                for j in range(d-L+1):
+                for j in range(d - L + 1):
                     pr = self.intersection(self.pow(self.xi_at_level(
-                        0, ep), j, ep), td_prod.degree(d-j), ep)
-                    inner_sum.append(QQ(1)/QQ(factorial(j)) * pr)
+                        0, ep), j, ep), td_prod.degree(d - j), ep)
+                    inner_sum.append(QQ(1) / QQ(factorial(j)) * pr)
                 summand.append(factor * self.ELGsum(inner_sum))
             ch_E.append(self.ELGsum(summand))
         return self.ELGsum(ch_E)
@@ -3057,7 +3056,7 @@ class GeneralisedStratum(SageObject):
             ELGTautClass: exp(xi)
         """
         if not self._polelist and len(self._g) == 1:
-            stop = 2*self._g[0]
+            stop = 2 * self._g[0]
         else:
             stop = None
         if not quiet:
@@ -3090,7 +3089,7 @@ class GeneralisedStratum(SageObject):
         G = self.lookup_graph(*enh_profile)
         L = G.level(level)
         if not L._polelist and len(L._g) == 1:
-            if exponent >= 2*L._g[0]:
+            if exponent >= 2 * L._g[0]:
                 return self.ZERO
         if enh_profile == ((), 0):
             assert level == 0
@@ -3136,14 +3135,14 @@ class GeneralisedStratum(SageObject):
         """
         # Prop. 9.2
         N = QQ(self.dim() + 1)
-        PB = [N*self.exp_xi() + (-1)*self.ONE]
+        PB = [N * self.exp_xi() + (-1) * self.ONE]
         for L in range(1, N):
             inner = []
             for enh_profile in self.enhanced_profiles_of_length(L):
                 p, _ = enh_profile
                 B = self.bics[p[0]]
                 Ntop = B.top.dim() + 1
-                summand = (-1)**L * (Ntop*self.exp_xi() + (-1)*self.ONE)
+                summand = (-1)**L * (Ntop * self.exp_xi() + (-1) * self.ONE)
                 prod_list = []
                 for i in range(L):
                     ll = self.bics[p[i]].ell
@@ -3182,7 +3181,7 @@ class GeneralisedStratum(SageObject):
             print('Starting charToPol...')
         C = ch.list_by_degree()
         # throw out factorials:
-        p = [factorial(k)*c for k, c in enumerate(C)]
+        p = [factorial(k) * c for k, c in enumerate(C)]
         # calculate recursively using Newton's identity:
         E = [self.ONE]
         if upto is None:
@@ -3191,9 +3190,9 @@ class GeneralisedStratum(SageObject):
             if not quiet:
                 print('Calculating c_%r...' % k)
             ek = []
-            for i in range(1, k+1):
-                ek.append((-1)**(i-1) * E[k-i]*p[i])
-            E.append(QQ(1)/QQ(k) * self.ELGsum(ek))
+            for i in range(1, k + 1):
+                ek.append((-1)**(i - 1) * E[k - i] * p[i])
+            E.append(QQ(1) / QQ(k) * self.ELGsum(ek))
         return E
 
     def top_chern_class_alt(self, quiet=True):
@@ -3211,17 +3210,17 @@ class GeneralisedStratum(SageObject):
         N = self.dim()
         for p in partitions(N):
             l = sum(p.values())
-            factor = (-1)**(N-l)
+            factor = (-1)**(N - l)
             # for r, n in enumerate(p.values()):
             # factor *= QQ(factorial(r)**n)/QQ(factorial(n))
             ch_prod = self.ONE
             for i, n in p.items():
-                factor *= QQ(factorial(i-1)**n)/QQ(factorial(n))
+                factor *= QQ(factorial(i - 1)**n) / QQ(factorial(n))
                 if i == 1:
                     ch_prod *= self.ch1_pow(n)
                 else:
                     ch_prod *= ch[i]**n
-            top_c.append(factor*ch_prod)
+            top_c.append(factor * ch_prod)
         return self.ELGsum(top_c)
 
     def top_chern_class_direct(self, quiet=True):
@@ -3236,7 +3235,7 @@ class GeneralisedStratum(SageObject):
         """
         N = self.dim()
         top_c = []
-        for L in range(N+1):
+        for L in range(N + 1):
             if not quiet:
                 print('Going through %r profiles of length %r...' %
                       (len(self.enhanced_profiles_of_length(L)), L))
@@ -3248,7 +3247,7 @@ class GeneralisedStratum(SageObject):
                 for l in ld:
                     ld_prod *= l
                 inner = []
-                for K in WeightedIntegerVectors(N-L, [1]*(L+1)):
+                for K in WeightedIntegerVectors(N - L, [1] * (L + 1)):
                     xi_prod = self.taut_from_graph(*ep)
                     for i, k in enumerate(K):
                         xi_prod = self.intersection(
@@ -3278,16 +3277,16 @@ class GeneralisedStratum(SageObject):
         N = self.dim()
         p, _ = ep
         L = len(p)
-        ld   = [self.bics[b].ell           for b in p]
+        ld = [self.bics[b].ell for b in p]
         Nvec = [self.bics[b].top.dim() + 1 for b in p]
-        Nvec.append(N+1)
+        Nvec.append(N + 1)
         ld_prod = 1
         for l in ld:
             ld_prod *= l
-        xi_prod = self.xi_at_level_pow(0, ep, Nvec[0]-1)
-        for i in range(1, L+1):
+        xi_prod = self.xi_at_level_pow(0, ep, Nvec[0] - 1)
+        for i in range(1, L + 1):
             xi_prod = self.intersection(
-                xi_prod, self.xi_at_level_pow(i, ep, Nvec[i]-Nvec[i-1]-1), ep)
+                xi_prod, self.xi_at_level_pow(i, ep, Nvec[i] - Nvec[i - 1] - 1), ep)
         xi_at_level_prod = (Nvec[0] * xi_prod).evaluate(quiet=True)
         if not quiet:
             print("Product of xis at levels: %r" % xi_at_level_prod)
@@ -3297,13 +3296,13 @@ class GeneralisedStratum(SageObject):
             (G.level(i).xi_at_level_pow(
                 0, ((), 0), G.level(i).dim())).evaluate(
                 quiet=True) for i in range(
-                L+1)]
+                L + 1)]
         if not quiet:
             print(top_xi_at_level)
         prod = Nvec[0]
         for x in top_xi_at_level:
             prod *= x
-        tot_prod = AG.stack_factor*prod
+        tot_prod = AG.stack_factor * prod
         if not quiet:
             print("Stack factor: %r" % AG.stack_factor)
             print("Product: %r" % prod)
@@ -3355,20 +3354,20 @@ class GeneralisedStratum(SageObject):
         G = self.lookup_graph(*ep)
         L = G.level(level)
         key = L.dict_key()
-        from .cache import TOP_XIS as cache
-        if key not in cache:
+        from .cache import TOP_XIS
+        if key not in TOP_XIS:
             N = L.dim()
             if not quiet:
                 print('(calc)', end=' ')
                 sys.stdout.flush()
             top_xi = L.xi_at_level_pow(0, ((), 0), N)
-            answer = cache[key] = top_xi.evaluate(quiet=True)
+            answer = TOP_XIS[key] = top_xi.evaluate(quiet=True)
             return answer
         else:
             if not quiet:
                 print('(cache)', end=' ')
                 sys.stdout.flush()
-            return cache[key]
+            return TOP_XIS[key]
 
     def euler_char_immediate_evaluation(self, quiet=True):
         """
@@ -3396,13 +3395,13 @@ class GeneralisedStratum(SageObject):
         """
         N = self.dim()
         ec = 0
-        for L in range(N+1):
+        for L in range(N + 1):
             if not quiet:
                 total = len(self.enhanced_profiles_of_length(L, quiet=False))
                 print('Going through %r profiles of length %r...' % (total, L))
             for i, ep in enumerate(self.enhanced_profiles_of_length(L)):
                 if not quiet:
-                    print('%r / %r, %r:' % (i+1, total, ep), end=' ')
+                    print('%r / %r, %r:' % (i + 1, total, ep), end=' ')
                     sys.stdout.flush()
                 p, _ = ep
                 ld = [self.bics[b].ell for b in p]
@@ -3418,7 +3417,7 @@ class GeneralisedStratum(SageObject):
                 if not quiet:
                     print("Calculating xi at", end=' ')
                     sys.stdout.flush()
-                for i in range(L+1):
+                for i in range(L + 1):
                     if not quiet:
                         print('level %r' % i, end=' ')
                         sys.stdout.flush()
@@ -3571,26 +3570,26 @@ class GeneralisedStratum(SageObject):
                 for l in ld:
                     ld_prod *= l
                 inner = []
-                for K in WeightedIntegerVectors(n-L, [1]*(L+1)):
+                for K in WeightedIntegerVectors(n - L, [1] * (L + 1)):
                     if not quiet:
                         print('xi coefficient: k_0:', K[0], end=' ')
-                        print('N-L-sum:', N-L-sum(K[1:]), end=' ')
-                        print('Binomial:', binomial(N-L-sum(K[1:]), K[0]))
-                    factor = binomial(N-L-sum(K[1:]), K[0])
+                        print('N-L-sum:', N - L - sum(K[1:]), end=' ')
+                        print('Binomial:', binomial(N - L - sum(K[1:]), K[0]))
+                    factor = binomial(N - L - sum(K[1:]), K[0])
                     prod = self.xi_at_level_pow(0, ep, K[0])
                     for i, k in list(enumerate(K))[1:]:
                         if not quiet:
                             print('k_%r: %r' % (i, k), end=' ')
-                            print('r_Gamma,i:', (N-Nd[i-1]), end=' ')
+                            print('r_Gamma,i:', (N - Nd[i - 1]), end=' ')
                             print('L-i: %r, sum: %r' %
-                                  (L-i, sum(K[i+1:])), end=' ')
+                                  (L - i, sum(K[i + 1:])), end=' ')
                             print('Binomial:', binomial(
-                                (N-Nd[i-1]) - (L-i) - sum(K[i+1:]), k+1))
-                        factor *= binomial((N-Nd[i-1]) -
-                                           (L-i) - sum(K[i+1:]), k+1)
-                        squish = self.squish(ep, i-1)
+                                (N - Nd[i - 1]) - (L - i) - sum(K[i + 1:]), k + 1))
+                        factor *= binomial((N - Nd[i - 1]) -
+                                           (L - i) - sum(K[i + 1:]), k + 1)
+                        squish = self.squish(ep, i - 1)
                         X_pow = self.pow(
-                            ld[i-1] * self.cnb(ep, ep, squish), k, ep)
+                            ld[i - 1] * self.cnb(ep, ep, squish), k, ep)
                         prod = self.intersection(prod, X_pow, ep)
                     inner.append(factor * prod)
                 summand.append(ld_prod * self.ELGsum(inner))
@@ -3608,7 +3607,7 @@ class GeneralisedStratum(SageObject):
             ELGTautClass: Chern character of the tangent bundle.
         """
         N = QQ(self.dim() + 1)
-        ch_E = [N*self.ONE]
+        ch_E = [N * self.ONE]
         for L, profiles in enumerate(self.lookup_list):
             if not quiet:
                 print('Going through %r profiles of length %r...' %
@@ -3624,7 +3623,7 @@ class GeneralisedStratum(SageObject):
                 bic_prod = self.ONE
                 for Di in p:
                     bic_prod *= self.exp_bic(Di)
-                summand.append(factor*bic_prod)
+                summand.append(factor * bic_prod)
             ch_E.append(self.ELGsum(summand))
         return self.exp_xi(quiet=quiet) * self.ELGsum(ch_E)
 
@@ -3639,7 +3638,7 @@ class GeneralisedStratum(SageObject):
             ELGTautClass: Chern character of the tangent bundle.
         """
         N = QQ(self.dim() + 1)
-        ch_E = [N*self.exp_xi(quiet=quiet)]
+        ch_E = [N * self.exp_xi(quiet=quiet)]
         for L in range(1, N):
             if not quiet:
                 print('Going through %r profiles of length %r...' %
@@ -3661,7 +3660,7 @@ class GeneralisedStratum(SageObject):
                         td_prod, self.td_contrib(-ld[i], self.cnb(ep, ep, self.squish(ep, i)), ep), ep)
                 exi = self.exp(self.xi_at_level(0, ep), ep)
                 pr = self.intersection(exi, td_prod, ep)
-                summand.append(factor*pr)
+                summand.append(factor * pr)
             ch_E.append(self.ELGsum(summand))
         return self.ELGsum(ch_E)
 
@@ -3675,7 +3674,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: top Chern class of the tangent bundle.
         """
-        return self.charToPol(self.P_B*self.exp_L())[-1]
+        return self.charToPol(self.P_B * self.exp_L())[-1]
 
     def first_term(self, top=False, quiet=True):
         """
@@ -3700,15 +3699,15 @@ class GeneralisedStratum(SageObject):
         if top:
             if not quiet:
                 print('Calculating exp_xi_L...')
-            exp_xi_L = self.ELGsum([N*B.ell*self.exp(self.xi_at_level(0, ((i,), 0)), ((
-                i,), 0), quiet=quiet) for i, B in enumerate(self.bics)] + [(-1)*L])
+            exp_xi_L = self.ELGsum([N * B.ell * self.exp(self.xi_at_level(0, ((i,), 0)), ((
+                i,), 0), quiet=quiet) for i, B in enumerate(self.bics)] + [(-1) * L])
             last = exp_xi_L
             if not quiet:
                 print('Calculating recursive exponential factors: ', end=' ')
-            for k in range(1, N-1):
+            for k in range(1, N - 1):
                 if not quiet:
                     print(k, end=' ')
-                last = QQ(1)/QQ(k+1) * L * last
+                last = QQ(1) / QQ(k + 1) * L * last
                 if last == self.ZERO:
                     break
                 exp_xi_L._psi_list.extend(last.psi_list)
@@ -3716,7 +3715,7 @@ class GeneralisedStratum(SageObject):
                 print('Done!')
                 print('Adding exp_xi...')
             res = self.ELGsum(
-                [N*self.exp_xi(quiet=quiet), -self.ONE, exp_xi_L])
+                [N * self.exp_xi(quiet=quiet), -self.ONE, exp_xi_L])
         else:
             if not quiet:
                 print('Calculating exp(xi+L)...')
@@ -3754,12 +3753,12 @@ class GeneralisedStratum(SageObject):
                 B = self.bics[p[0]]
                 Ntop = B.top.dim() + 1
                 if not inside:
-                    summand = (-1)**L * (Ntop*self.exp_xi() - self.ONE)
+                    summand = (-1)**L * (Ntop * self.exp_xi() - self.ONE)
                 else:
                     if not quiet:
                         print('Calculating inner exp(xi): ', end=' ')
-                    summand = (-1)**L * (Ntop*self.exp(self.xi_at_level(0, enh_profile),
-                                                       enh_profile, quiet=quiet) - self.taut_from_graph(*enh_profile))
+                    summand = (-1)**L * (Ntop * self.exp(self.xi_at_level(0, enh_profile),
+                                                         enh_profile, quiet=quiet) - self.taut_from_graph(*enh_profile))
                 prod_list = []
                 for i in range(L):
                     ll = self.bics[p[i]].ell
@@ -3810,7 +3809,7 @@ class GeneralisedStratum(SageObject):
         return self.ELGsum(ch)
 
     ################################################################
-    ############ END OF SEC 9 FORMULAS #############################
+    # END OF SEC 9 FORMULAS                                        #
     ################################################################
 
     def res_stratum_class(self, cond, debug=False):
@@ -3857,7 +3856,7 @@ class GeneralisedStratum(SageObject):
             if debug:
                 print("Appending with coefficient -%r" % l)
             bic_list.append((l, i))
-        st_class += self.ELGsum([-l*self.taut_from_graph((i,), 0)
+        st_class += self.ELGsum([-l * self.taut_from_graph((i,), 0)
                                  for l, i in bic_list])
         return st_class
 
@@ -3907,19 +3906,19 @@ class GeneralisedStratum(SageObject):
         """
         # key = (tuple(sorted(psis.items())), tuple(sig))
         key = adm_key(sig, psis)
-        from .cache import ADM_EVALS as cache
-        if key not in cache:
+        from .cache import ADM_EVALS
+        if key not in ADM_EVALS:
             DS = admcycles.admcycles.decstratum(stgraph, psi=psis)
             Stratum_class = admcycles.stratarecursion.Strataclass(g, 1, sig)
             if not quiet or admcycles_output:
                 print("DS: %r\n Stratum_class: %r" % (DS, Stratum_class))
-            product = Stratum_class*DS  # in admcycles!
+            product = Stratum_class * DS  # in admcycles!
             if not quiet or admcycles_output:
                 print("Product: %r" % product.evaluate())
-            answer = cache[key] = product.evaluate()  # in admcycles!
+            answer = ADM_EVALS[key] = product.evaluate()  # in admcycles!
             return answer
         else:
-            return cache[key]
+            return ADM_EVALS[key]
 
     def remove_res_cond(self, psis=None):
         """
@@ -3983,7 +3982,7 @@ class GeneralisedStratum(SageObject):
         # so we can use it to build our new AdditiveGenerator:
         new_AG = new_stratum.additive_generator(((), 0), psis)
         if new_stratum.dim() == self.dim() + 1:
-            new_class = new_AG.as_taut()*new_stratum.res_stratum_class(lost_cond)
+            new_class = new_AG.as_taut() * new_stratum.res_stratum_class(lost_cond)
         else:
             # rank did not drop so all residue conditions are gone:
             assert not new_rc
@@ -4135,7 +4134,7 @@ class GeneralisedStratum(SageObject):
         # Because only the RCs changed, G still lives inside this stratum
         # so we can use it to build our new AdditiveGenerator:
         new_AG = new_stratum.additive_generator(((), 0), psis)
-        new_class = new_AG.as_taut()*new_stratum.res_stratum_class(lost_cond)
+        new_class = new_AG.as_taut() * new_stratum.res_stratum_class(lost_cond)
         result = new_class.evaluate(quiet=quiet)
         return result
 
@@ -4176,7 +4175,7 @@ class GeneralisedStratum(SageObject):
             e = G.edges()[0]
             pre_e = [(m[1][e[0]] - self._n, m[1][e[1]] - self._n)
                      for m in graph_morphisms]
-            coeff = sum(QQ(B.ell)/QQ(B.LG.prong(e)) for e in pre_e)
+            coeff = sum(QQ(B.ell) / QQ(B.LG.prong(e)) for e in pre_e)
             if not quiet:
                 print(
                     '\nFound BIC %r with stable graph %r in preimage with %r degenerations' %
@@ -4262,7 +4261,7 @@ class GeneralisedStratum(SageObject):
             return self.ZERO
         sig = self._sig_list[0].sig
         kappa = [sum(sig) * self.xi]
-        kappa.extend([m * self.psi(i+1) for i, m in enumerate(sig)])
+        kappa.extend([m * self.psi(i + 1) for i, m in enumerate(sig)])
         for b, B in enumerate(self.bics):
             # reminder: B.emb_bot: MP on bottom level -> MP on B
             sum_mi = sum(B.bot.stratum_point_order(p) for p in B.emb_bot)
@@ -4280,7 +4279,7 @@ class GeneralisedStratum(SageObject):
             sum_k = sum(B.LG.prongs.values())
             # reminder: B.emb_bot: MP on bottom level -> MP on B
             mis = [B.bot.stratum_point_order(p) for p in B.emb_bot]
-            factor = B.ell * (sum(QQ(m*(m+2))/QQ(m+1) for m in mis) - sum_k)
+            factor = B.ell * (sum(QQ(m * (m + 2)) / QQ(m + 1) for m in mis) - sum_k)
             kappa.append(factor * self.taut_from_graph((b,)))
         return self.ELGsum(kappa)
 
@@ -4304,7 +4303,7 @@ class GeneralisedStratum(SageObject):
         sigs = [m for sig in self._sig_list for m in sig.sig]
         if any(m == -1 for m in sigs):
             raise ValueError('Cannot compute EKZ kappa for simple poles!')
-        return sum(QQ(m*(m+2))/QQ(m+1) for m in sigs)
+        return sum(QQ(m * (m + 2)) / QQ(m + 1) for m in sigs)
 
     def horizontal_pushforward(self, graphs=None, psis=None):
         """
@@ -4362,7 +4361,7 @@ class GeneralisedStratum(SageObject):
             new_sig = list(sig) + [-1, -1]
             if self._polelist:
                 # meromorphic: have to add extra residue condition
-                rc = [(0, n), (0, n+1)]
+                rc = [(0, n), (0, n + 1)]
                 X = GeneralisedStratum(
                     [admcycles.diffstrata.sig.Signature(new_sig)])
                 tautlist = [X.res_stratum_class(
@@ -4371,9 +4370,9 @@ class GeneralisedStratum(SageObject):
                 # holomorphic: only residue cond is RT -> OK to work directly
                 # with Strataclass
                 tautlist = [
-                    admcycles.stratarecursion.Strataclass(g-1, 1, new_sig)]
+                    admcycles.stratarecursion.Strataclass(g - 1, 1, new_sig)]
             ptc = admcycles.admcycles.prodtautclass(G, protaut=tautlist)
-            stack_factor = QQ(1)/QQ(2)
+            stack_factor = QQ(1) / QQ(2)
             yield G, stack_factor * psi_contr * ptc.pushforward()
         if len(self._polelist) >= 2:
             # in this case, we also have horizontal divisors of compact type
@@ -4389,13 +4388,13 @@ class GeneralisedStratum(SageObject):
                 gl, gr = G.genera()
                 sigl = [sig[l - 1] for l in G.legs(0) if l <= n] + [-1]
                 sigr = [sig[l - 1] for l in G.legs(1) if l <= n] + [-1]
-                if sum(sigl) != 2*gl - 2 or sum(sigr) != 2*gr - 2:
+                if sum(sigl) != 2 * gl - 2 or sum(sigr) != 2 * gr - 2:
                     continue
                 if all(a >= 0 for a in sigl) or all(a >= 0 for a in sigr):
                     continue
                 # we need the class of the disconnected stratum where the
                 # residues at the simple poles add up to zero:
-                rc = [(0, len(sigl)-1), (1, len(sigr)-1)]
+                rc = [(0, len(sigl) - 1), (1, len(sigr) - 1)]
                 X = GeneralisedStratum([admcycles.diffstrata.sig.Signature(
                     sigl), admcycles.diffstrata.sig.Signature(sigr)])
                 ptc = X.res_stratum_class(rc).to_prodtautclass()
@@ -4404,7 +4403,7 @@ class GeneralisedStratum(SageObject):
                 # now we replace the underlying (disconnected!) graph
                 # of ptc by the (connected!) graph G:
                 ptc.gamma = G
-                stack_factor = QQ(1)/QQ(G.automorphism_number())
+                stack_factor = QQ(1) / QQ(G.automorphism_number())
                 yield G, stack_factor * psi_contr * ptc.pushforward()
 
 #################################################################
@@ -4455,7 +4454,7 @@ class LevelStratum(GeneralisedStratum):
             self._leg_dict = {}
             for i in range(len(sig_list)):
                 for j in range(sig_list[i].n):
-                    self._leg_dict[i+j+1] = (i, j)
+                    self._leg_dict[i + j + 1] = (i, j)
         else:
             self._leg_dict = leg_dict
         # build inverse dictionary
@@ -4522,9 +4521,9 @@ class LevelStratum(GeneralisedStratum):
     def inv_leg_dict(self):
         return self._inv_leg_dict
 
-    ## Psi classes are numbered according to the points of the stratum, but we want
-    ## to use them for the points of the graph. The leg_dicts translate between these,
-    ## we make this a little more user friendly.
+    # Psi classes are numbered according to the points of the stratum, but we want
+    # to use them for the points of the graph. The leg_dicts translate between these,
+    # we make this a little more user friendly.
     def stratum_number(self, n):
         """
         Returns a tuple (i,j) for the point j on the component i that corresponds

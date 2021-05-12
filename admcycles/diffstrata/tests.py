@@ -32,8 +32,8 @@ def test_calL(sig):
     X = GeneralisedStratum([Signature(sig)])
     for i, B in enumerate(X.bics):
         ll = lcm(B.LG.prongs.values())
-        assert X.calL(((i,), 0), 0) + ll*X.cnb(((i,), 0), ((i,), 0)) + X.gen_pullback_taut(X.xi_at_level(0, ((i,), 0)),
-                                                                                           ((i,), 0), ((i,), 0)) + (-1)*X.gen_pullback_taut(X.xi_at_level(1, ((i,), 0)), ((i,), 0), ((i,), 0)) == X.ZERO
+        assert X.calL(((i,), 0), 0) + ll * X.cnb(((i,), 0), ((i,), 0)) + X.gen_pullback_taut(X.xi_at_level(0, ((i,), 0)),
+                                                                                             ((i,), 0), ((i,), 0)) + (-1) * X.gen_pullback_taut(X.xi_at_level(1, ((i,), 0)), ((i,), 0), ((i,), 0)) == X.ZERO
 
 
 def meromorphic_tests():
@@ -159,7 +159,7 @@ class BananaSuite:
             k (int): order of zero
         """
         self._k = k
-        self._X = GeneralisedStratum([Signature((k, 1, -k-1))])
+        self._X = GeneralisedStratum([Signature((k, 1, -k - 1))])
 
     def D(self, i, a=1):
         """
@@ -179,14 +179,14 @@ class BananaSuite:
                     len(B.LG.ordersonvertex(v)) == 3 and
                     len(B.LG.edges) == 2 and
                         a in B.LG.prongs.values()):
-                    assert -self._k-1 in B.LG.ordersonvertex(v),\
+                    assert -self._k - 1 in B.LG.ordersonvertex(v),\
                         "%r" % B
                     return self._X.taut_from_graph((b,))
         elif i == 2:
             for b, B in enumerate(self._X.bics):
                 v = B.LG.verticesonlevel(0)[0]
                 if (B.LG.genus(v) == 1 and len(B.LG.ordersonvertex(v)) == 2):
-                    assert -self._k-1 in B.LG.ordersonvertex(v),\
+                    assert -self._k - 1 in B.LG.ordersonvertex(v),\
                         "%r" % B
                     return self._X.taut_from_graph((b,))
         elif i == 3:
@@ -206,7 +206,7 @@ class BananaSuite:
                     len(B.LG.ordersonvertex(v)) == 4 and
                     len(B.LG.edges) == 2 and
                         a in B.LG.prongs.values()):
-                    assert -self._k-1 in B.LG.ordersonvertex(v),\
+                    assert -self._k - 1 in B.LG.ordersonvertex(v),\
                         "%r" % B
                     return self._X.taut_from_graph((b,))
         else:
@@ -225,21 +225,21 @@ class BananaSuite:
         check_list = []
 
         def delta(k, a):
-            if a == k/2:
-                return QQ(1)/QQ(2)
+            if a == k / 2:
+                return QQ(1) / QQ(2)
             else:
                 return 1
-        for a in range(1, self._k+1):
+        for a in range(1, self._k + 1):
             si = (self.D(1, a)**2).evaluate(quiet=True)
-            rhs = -QQ(delta(self._k+1, a)*self._k *
-                      gcd(a, self._k+1-a))/QQ(lcm(a, self._k+1-a))
+            rhs = -QQ(delta(self._k + 1, a) * self._k *
+                      gcd(a, self._k + 1 - a)) / QQ(lcm(a, self._k + 1 - a))
             check_list.append(si == rhs)
             if not quiet:
                 print("D(1,%r)^2 = %r, RHS = %r" % (a, si, rhs))
         for a in range(1, self._k):
             si = (self.D(5, a)**2).evaluate(quiet=True)
-            rhs = -QQ(delta(self._k, a)*(self._k+1) *
-                      gcd(a, self._k-a))/QQ(lcm(a, self._k-a))
+            rhs = -QQ(delta(self._k, a) * (self._k + 1) *
+                      gcd(a, self._k - a)) / QQ(lcm(a, self._k - a))
             check_list.append(si == rhs)
             if not quiet:
                 print("D(5,%r)^2 = %r, RHS = %r" % (a, si, rhs))
@@ -416,12 +416,12 @@ def commutativity_check(sig):
         RP = X.taut_from_graph((T[-1],))
         for i in range(1, n):
             PR *= X.taut_from_graph((T[i],))
-            RP *= X.taut_from_graph((T[-1-i],))
+            RP *= X.taut_from_graph((T[-1 - i],))
         print(T[0], T[1])
         RP = RP.evaluate(quiet=True)
         PR = PR.evaluate(quiet=True)
         if PR - RP != 0:
-            print(T, " gives ", PR-RP)
+            print(T, " gives ", PR - RP)
             raise RuntimeError
 
 
@@ -441,10 +441,10 @@ def c2_banana_tests(k):
         sage: from admcycles.diffstrata.tests import c2_banana_tests
         sage: for k in range(1,10): assert c2_banana_tests(k) == 0
     """
-    X = GeneralisedStratum([Signature((-k-1, k, 1))])
-    assert (X.c2_E).evaluate(quiet=True) == QQ(k*(k+1))/QQ(6)
-    return (X.c2_E).evaluate(quiet=True) - QQ(1)/QQ(2) * \
-        (X.c1_E**2 + (-2)*X.ch2_E).evaluate(quiet=True)
+    X = GeneralisedStratum([Signature((-k - 1, k, 1))])
+    assert (X.c2_E).evaluate(quiet=True) == QQ(k * (k + 1)) / QQ(6)
+    return (X.c2_E).evaluate(quiet=True) - QQ(1) / QQ(2) * \
+        (X.c1_E**2 + (-2) * X.ch2_E).evaluate(quiet=True)
 
 
 def c2_test(sig):
@@ -459,7 +459,7 @@ def c2_test(sig):
     """
     X = GeneralisedStratum([Signature(sig)])
     c2ev = (X.c2_E).evaluate(quiet=True)
-    diff = c2ev - QQ(1)/QQ(2)*(X.c1_E**2 + (-2)*X.ch2_E).evaluate(quiet=True)
+    diff = c2ev - QQ(1) / QQ(2) * (X.c1_E**2 + (-2) * X.ch2_E).evaluate(quiet=True)
     assert diff == 0
     return c2ev
 
@@ -474,7 +474,7 @@ def c1_test(k):
         sage: for k in range(2,20): assert c1_test(k)
     """
     X = GeneralisedStratum([Signature((k, -k))])
-    return (X.c1_E).evaluate(quiet=True) == QQ(k*k - 1)/QQ(12)
+    return (X.c1_E).evaluate(quiet=True) == QQ(k * k - 1) / QQ(12)
 
 
 def ch1_pow_test(sig_tuple, deg=3):
@@ -520,7 +520,7 @@ def ch1_pow_test(sig_tuple, deg=3):
     if codim > 1:
         print('Products with graphs of codim %r:' % codim)
         for ep in X.enhanced_profiles_of_length(codim):
-            print((diff*X.taut_from_graph(*ep)).evaluate(quiet=True), end=' ')
+            print((diff * X.taut_from_graph(*ep)).evaluate(quiet=True), end=' ')
             sys.stdout.flush()
     print()
 
@@ -591,7 +591,7 @@ def chern_poly_test(sig):
             print('Products with graphs of codim %r:' % codim)
             for ep in X.enhanced_profiles_of_length(codim):
                 print('Profile %r' % (ep,), end=' ')
-                ev = (diff[codim]*X.taut_from_graph(*ep)).evaluate(quiet=True)
+                ev = (diff[codim] * X.taut_from_graph(*ep)).evaluate(quiet=True)
                 print(ev, end=' ')
                 sys.stdout.flush()
                 evs.append(ev)
@@ -680,7 +680,7 @@ class C3_coefficient_hunter:
             for ep in X.enhanced_profiles_of_length(codim):
                 print('Profile %r' % (ep,), end=' ')
                 self._add_eq(
-                    (expr*X.taut_from_graph(*ep)).evaluate(quiet=True))
+                    (expr * X.taut_from_graph(*ep)).evaluate(quiet=True))
 
     def _add_eq(self, expr):
         print("Adding equation: %r" % expr)
@@ -742,7 +742,7 @@ class IntersectionMatrix:
         sys.stdout.flush()
         classes = []
         info_vec = []
-        for l in range(k+1):
+        for l in range(k + 1):
             xi_deg = k - l
             for ep in self.X.enhanced_profiles_of_length(l):
                 AG = self.X.additive_generator(ep)
@@ -762,7 +762,7 @@ class IntersectionMatrix:
                         i += 1
                 # not the most efficient way, but good enough for now:
                 for exponents in WeightedIntegerVectors(
-                        xi_deg, [1]*len(pos_dim_level_dict)):
+                        xi_deg, [1] * len(pos_dim_level_dict)):
                     if any(exponents[i] > level_dims[pos_dim_level_dict[i]]
                            for i in range(len(pos_dim_level_dict))):
                         continue
@@ -798,7 +798,7 @@ class IntersectionMatrix:
         sys.stdout.flush()
         for i, x in enumerate(x_classes):
             for j, y in enumerate(y_classes):
-                prod = x*y
+                prod = x * y
                 assert prod.is_equidimensional()
                 assert prod == self.X.ZERO or prod.psi_list[0][1].degree == self.X.dim(
                 )
@@ -834,7 +834,7 @@ class IntersectionMatrix:
             k (int, optional): degree. Defaults to 1.
         """
         for row in range(len(self.int_matrix(k))):
-            self.print_row(row+1, k)
+            self.print_row(row + 1, k)
 
     def info(self, i, k=1):
         """
@@ -870,7 +870,7 @@ class IntersectionMatrix:
             String: info of the two factors at this entry
         """
         # math notation, i.e. starting at 1!!
-        return self.info(row-1, k) + ' * ' + self.info(col-1, self.X.dim()-k)
+        return self.info(row - 1, k) + ' * ' + self.info(col - 1, self.X.dim() - k)
 
     def print_row(self, row, k=1):
         """
@@ -880,12 +880,12 @@ class IntersectionMatrix:
             row (int): row (math notation, i.e. starting at 1)
             k (int, optional): degree. Defaults to 1.
         """
-        ## use math notation, i.e. starting at 1!!
+        # use math notation, i.e. starting at 1!!
         M = self.int_matrix(k)
         print("Row %r" % row)
-        for col, value in enumerate(M[row-1]):
+        for col, value in enumerate(M[row - 1]):
             print('Col %r: %s value: %r' %
-                  (col+1, self.entry(row, col+1, k), value))
+                  (col + 1, self.entry(row, col + 1, k), value))
 
     def print_col(self, col, k=1):
         """
@@ -895,12 +895,12 @@ class IntersectionMatrix:
             col (int): column (math notation, i.e. starting at 1)
             k (int, optional): degree. Defaults to 1.
         """
-        ## use math notation, i.e. starting at 1!!
+        # use math notation, i.e. starting at 1!!
         M = self.int_matrix(k)
         print("Col %r" % col)
         for row in range(len(M)):
             print('Row %r: %s value: %r' %
-                  (row+1, self.entry(row+1, col, k), M[row][col-1]))
+                  (row + 1, self.entry(row + 1, col, k), M[row][col - 1]))
 
 #########################################
 

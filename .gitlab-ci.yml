@@ -17,7 +17,7 @@ before_script:
   - conda config --set channel_priority strict
   # Install the required bits of the SageMath distribution
   # NOTE: starting from sage 9.3 one could use numpy>= 1.20.0 (see https://trac.sagemath.org/ticket/31364)
-  - conda create -n sagemath numpy'<1.20.0' sagelib=$SAGEMATH_VERSION python=$PYTHON_VERSION gap-defaults sympy matplotlib-base ipywidgets maxima sphinx make
+  - conda create -n sagemath numpy'<1.20.0' sagelib=$SAGEMATH_VERSION python=$PYTHON_VERSION gap-defaults sympy matplotlib-base ipywidgets maxima sphinx make flake8
   - source activate sagemath
   # Work around https://github.com/conda-forge/sagelib-feedstock/issues/99
   - ln -s `which python` $CONDA_PREFIX/bin/sage-system-python || true
@@ -28,6 +28,19 @@ coverage:
   script:
     - sage -coverage --summary ${CI_PROJECT_DIR}/admcycles/*.py
   coverage: '/^Global score: (\d+.\d+)\%/'
+
+pep8:
+  script:
+    # E501 line too long
+    # E741 ambiguous variable names
+    # N801 class names should use CapWords convention
+    # N802 function name should be lowercase
+    # N806 variable in function should be lowercase
+    # N813 camelcase imported as lowercase
+    # N817 camelcase imported as acronym
+    # W503 line break before binary operator
+    # W504 line break after binary operator
+    - flake8 --ignore=E501,E741,N801,N802,N803,N806,N813,N817,W503,W504 --exclude='__init__.py' ${CI_PROJECT_DIR}/admcycles
 
 test:
   script:

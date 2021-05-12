@@ -18,12 +18,12 @@ from admcycles.diffstrata.sig import Signature
 
 ############################################################
 ############################################################
-#### Old BIC generation:
-#### This was the first attempt at generating BICs
-#### (generating all stable graphs with admcycles and then
-#### putting all possible bipartite structures etc on them).
-#### It's nice for historic reasons but painfully slow!
-#### Definitely use bic_alt below instead!!!
+# Old BIC generation:
+# This was the first attempt at generating BICs
+# (generating all stable graphs with admcycles and then
+# putting all possible bipartite structures etc on them).
+# It's nice for historic reasons but painfully slow!
+# Definitely use bic_alt below instead!!!
 ############################################################
 ############################################################
 
@@ -52,11 +52,11 @@ def bics(g, orders):
     print('WARNING! This is not the normal BIC generation algorithm!')
     print("Only use if you know what you're doing!")
     n = len(orders)
-    bound = g+n
+    bound = g + n
     result = []  # list of levelgraphs
-    orderdict = {i+1: orders[i] for i in range(n)}
+    orderdict = {i + 1: orders[i] for i in range(n)}
 
-    for e in range(1, bound+1):
+    for e in range(1, bound + 1):
         # look at which stgraphs in Mbar_g,n with e edges are bipartite
         for gr in new_list_strata(g, n, e):
             check = SageGraph(gr).is_bipartite(True)
@@ -94,26 +94,26 @@ def bics_on_bipgr(gr, vertup, vertdown, orderdict):
     # orders of half-edges (not legs)
     degs = []
     for v in range(numvert):
-        degs.append(2*gr.genera(v)-2-sum([orderdict[l]
-                                          for l in gr.list_markings(v)]))
+        degs.append(2 * gr.genera(v) - 2 - sum([orderdict[l]
+                                                for l in gr.list_markings(v)]))
         # if degs<0:
         #     return []
 
     weightparts = []
     for v in vertup:
         vweightpart = []
-        for part in OrderedPartitions(degs[v]+len(helist[v]), len(helist[v])):
+        for part in OrderedPartitions(degs[v] + len(helist[v]), len(helist[v])):
             # dictionary of weights from edges connected to vertex v
-            vdic = {helist[v][i]: part[i]-1 for i in range(len(helist[v]))}
+            vdic = {helist[v][i]: part[i] - 1 for i in range(len(helist[v]))}
             vdic.update(
-                {halfedgeinvers[helist[v][i]]: -part[i]-1 for i in range(len(helist[v]))})
-            #print vdic
+                {halfedgeinvers[helist[v][i]]: -part[i] - 1 for i in range(len(helist[v]))})
+            # print vdic
             vweightpart.append(vdic)
         weightparts += [vweightpart]
-        #print weightparts
+        # print weightparts
 
     for parts in itertools.product(*weightparts):
-        #print parts
+        # print parts
         poleorders = dicunion(orderdict, *parts)
         CandGraph = admcycles.diffstrata.levelgraph.LevelGraph(
             gr.genera(
@@ -134,7 +134,7 @@ def new_list_strata(g, n, r):
 
 ############################################################
 ############################################################
-#### New BIC generation. This is currently used.
+# New BIC generation. This is currently used.
 ############################################################
 ############################################################
 
@@ -191,14 +191,14 @@ def bic_alt_noiso(sig):
     if isinstance(sig, tuple):
         sig = Signature(sig)
     # for keeping track of the numbered half-edges, we remember the index
-    zeros = [i+1 for i, a in enumerate(sig.sig) if a > 0]
+    zeros = [i + 1 for i, a in enumerate(sig.sig) if a > 0]
     z = sig.z
-    poles = [i+1 for i, a in enumerate(sig.sig) if a < 0]
+    poles = [i + 1 for i, a in enumerate(sig.sig) if a < 0]
     p = sig.p
-    marked_points = [i+1 for i, a in enumerate(sig.sig) if a == 0]
+    marked_points = [i + 1 for i, a in enumerate(sig.sig) if a == 0]
     mp = len(marked_points)
     g = sig.g
-    orders = {i+1: ord for i, ord in enumerate(sig.sig)}
+    orders = {i + 1: ord for i, ord in enumerate(sig.sig)}
 
     n = sig.n
 
@@ -226,7 +226,7 @@ def bic_alt_noiso(sig):
 
     found = []
 
-    for bot_comp_len in range(1, z+mp+1):
+    for bot_comp_len in range(1, z + mp + 1):
         # every component on bottom level needs at least one zero or two marked points
         # (in case it's genus 0 and has only one edge with a pole of order -2k going up...)
         # Therefore, we split the zeros into top and bottom and distribute
@@ -236,7 +236,7 @@ def bic_alt_noiso(sig):
             for i in [0, 1]:
                 if mp > 0 or len(parts[i]) >= bot_comp_len:
                     bottom_zeros = parts[i]
-                    top_zeros = parts[1-i]
+                    top_zeros = parts[1 - i]
                 else:
                     continue
                 # if there are no marked points, every component needs a zero
@@ -250,7 +250,7 @@ def bic_alt_noiso(sig):
                         bottom_zeros, bot_comp_len)
                 for distr_bot_zeros in bot_zero_gen:
                     # partition genus into top, bottom and graph:
-                    for total_g_bot in range(g_bot_max+1):
+                    for total_g_bot in range(g_bot_max + 1):
                         for total_g_top in range(
                                 g_top_min, g - total_g_bot + 1):
                             total_g_graph = g - total_g_bot - total_g_top
@@ -262,7 +262,7 @@ def bic_alt_noiso(sig):
                                 # added and we need at least one edge going up (adding at least a pole of order -(k+1))
                                 # So if sum(zeros) < k(2g-2)+(k+1), we're
                                 # screwed
-                                if not all(sum(orders[bz] for bz in distr_bot_zeros[c]) >= sig.k*(
+                                if not all(sum(orders[bz] for bz in distr_bot_zeros[c]) >= sig.k * (
                                         distr_bot_g[c] - 2) + sig.k + 1 for c in range(bot_comp_len)):
                                     continue
                                 # start distributing poles, first between top
@@ -271,7 +271,7 @@ def bic_alt_noiso(sig):
                                         multiset_partitions(poles, 2), iter([[poles, []]])):
                                     for ip in pole_ind:  # no poles => nothing to distribute
                                         bottom_poles = pole_parts[ip]
-                                        top_poles = pole_parts[1-ip]
+                                        top_poles = pole_parts[1 - ip]
                                         # if k == 1, poles on top necessary for g=0 components
                                         if sig.k == 1 and total_g_top == 0 and len(
                                                 top_poles) == 0:
@@ -283,9 +283,9 @@ def bic_alt_noiso(sig):
                                             # half-edges:
                                             spaces_bot = [(-sum(orders[tz] for tz in distr_bot_zeros[c])
                                                            - sum(orders[tp] for tp in distr_bot_poles[c])
-                                                           + sig.k*(2*distr_bot_g[c] - 2)) for c in range(bot_comp_len)]
+                                                           + sig.k * (2 * distr_bot_g[c] - 2)) for c in range(bot_comp_len)]
                                             # retest: each space must be at least -(k+1)
-                                            if not all(s <= -(sig.k+1)
+                                            if not all(s <= -(sig.k + 1)
                                                        for s in spaces_bot):
                                                 continue
                                             # get the total orders of poles on the top components.
@@ -300,7 +300,7 @@ def bic_alt_noiso(sig):
                                                 # we get poles of order -1 from edges at the top iff we can
                                                 # add edges with poles of order -3 at the bottom end
                                                 max_poles_from_edges = sum(
-                                                    [(-s/3) if s % 3 == 0 else (int(-s/3) - 1) for s in spaces_bot])
+                                                    [(-s / 3) if s % 3 == 0 else (int(-s / 3) - 1) for s in spaces_bot])
                                                 max_total_pole_order_top = sum(
                                                     orders[p] for p in top_poles) - max_poles_from_edges
                                                 max_poles_top = len(
@@ -310,10 +310,10 @@ def bic_alt_noiso(sig):
                                                     "Not implemented for k>2")
                                             # each g=0 component on top level needs at least poles of total order -2*k
                                             max_g0_top = min(
-                                                int(-max_total_pole_order_top / (2*sig.k)), max_poles_top)
+                                                int(-max_total_pole_order_top / (2 * sig.k)), max_poles_top)
                                             # iterate over top components
                                             for top_comp_len in range(
-                                                    1, total_g_top+max_g0_top+1):
+                                                    1, total_g_top + max_g0_top + 1):
                                                 # now we know all vertices and the genus distribution, we know the number of edges:
                                                 num_of_edges = top_comp_len + bot_comp_len + total_g_graph - 1
                                                 # "global" condition on bottom: for each edge there will be
@@ -321,7 +321,7 @@ def bic_alt_noiso(sig):
                                                 if (sum(sum(orders[bz] for bz in distr_bot_zeros[c])
                                                         + sum(orders[bp] for bp in distr_bot_poles[c])
                                                         for c in range(bot_comp_len))
-                                                        - (sig.k+1)*num_of_edges < sig.k*(2*total_g_bot - 2*bot_comp_len)):
+                                                        - (sig.k + 1) * num_of_edges < sig.k * (2 * total_g_bot - 2 * bot_comp_len)):
                                                     continue
                                                 # distribute genus and poles
                                                 for distr_top_g in _distribute_part_ordered(
@@ -332,9 +332,9 @@ def bic_alt_noiso(sig):
                                                         # (effectively this should only concern g=0 components here...)
                                                         if not all(sum(orders[tp] for tp in distr_top_poles[c])
                                                                    # Edges may give additional poles if k > 1
-                                                                   + (1-sig.k) * \
+                                                                   + (1 - sig.k) * \
                                                                    num_of_edges
-                                                                   <= sig.k*(2*distr_top_g[c] - 2)
+                                                                   <= sig.k * (2 * distr_top_g[c] - 2)
                                                                    for c in range(top_comp_len)):
                                                             continue
                                                         # distribute remaining zeros optionally
@@ -349,14 +349,14 @@ def bic_alt_noiso(sig):
                                                                           for c in range(top_comp_len)]  # yapf: disable
                                                             # retest:
                                                             if not all(
-                                                                    s >= (1-sig.k)*num_of_edges for s in spaces_top):
+                                                                    s >= (1 - sig.k) * num_of_edges for s in spaces_top):
                                                                 continue
                                                             # We distribute the edges together with their prongs/poleorders
                                                             # before we check for connectednes
                                                             # We start on bottom level, because there each half-edge
                                                             # comes with a mandatory pole:
                                                             for half_edges_bot, orders_he in _place_legs_on_bot(
-                                                                    spaces_bot, num_of_edges, n+num_of_edges, sig.k, only_even):
+                                                                    spaces_bot, num_of_edges, n + num_of_edges, sig.k, only_even):
                                                                 # note for the numbering of half-edges:
                                                                 # * the HE on bot are numbered n+num_of_edges+1,...,n+2*num_of_edges
                                                                 # * the HE on top are numbered the same for now, i.e. edges are (l,l) ,
@@ -370,9 +370,9 @@ def bic_alt_noiso(sig):
                                                                     # add in the orders for top edges (note the offset)
                                                                     for c in half_edges_bot:
                                                                         for l in c:
-                                                                            orders_he[l-num_of_edges] = - \
-                                                                                2*sig.k - orders_he[l]
-                                                                    genera = distr_top_g+distr_bot_g
+                                                                            orders_he[l - num_of_edges] = - \
+                                                                                2 * sig.k - orders_he[l]
+                                                                    genera = distr_top_g + distr_bot_g
                                                                     # Distribute order 0 marked points
                                                                     for distr_mp in _distribute_points(
                                                                             marked_points, len(genera)):
@@ -380,11 +380,11 @@ def bic_alt_noiso(sig):
                                                                         legs = ([distr_top_zeros[c] + distr_top_poles[c]
                                                                                  + distr_mp[c]
                                                                                  # renumber top HE
-                                                                                 + [l-num_of_edges for l in half_edges_top[c]]
+                                                                                 + [l - num_of_edges for l in half_edges_top[c]]
                                                                                  for c in range(top_comp_len)]  # top component
                                                                                 + [distr_bot_zeros[c] + distr_bot_poles[c]
                                                                                     # offset
-                                                                                    + distr_mp[c+top_comp_len]
+                                                                                    + distr_mp[c + top_comp_len]
                                                                                     + half_edges_bot[c]
                                                                                     for c in range(bot_comp_len)]  # bot component
                                                                                 )  # yapf: disable
@@ -393,13 +393,13 @@ def bic_alt_noiso(sig):
                                                                                 len(ls) < 3 for c, ls in enumerate(legs) if genera[c] == 0):
                                                                             continue
                                                                         lg_data = (genera, legs,
-                                                                                   [(l, l+num_of_edges) for l in range(
-                                                                                       n+1, n+num_of_edges+1)],
+                                                                                   [(l, l + num_of_edges) for l in range(
+                                                                                       n + 1, n + num_of_edges + 1)],
                                                                                    # orders as dict
                                                                                    _merge_dicts(
                                                                                        orders, orders_he),
                                                                                    # levels
-                                                                                   [0]*top_comp_len + \
+                                                                                   [0] * top_comp_len + \
                                                                                    [-1] * \
                                                                                    bot_comp_len,
                                                                                    # True
@@ -461,16 +461,16 @@ def _merge_dicts(x, y):
 
 
 def _place_legs_on_bot(space, num_of_points, start, k, only_even):
-    ## iterator distributing n legs with pole orders on (bottom) components according to space (each pole order is at least -(k+1))
-    ## here space is a list of k(2g-2)-stuff we already placed on each bottom component
-    ## return a pair (pointlist,orderdict) where
-    ## * pointlist is a nested list of points (numbered start+1,...,n)
-    ## * orderdict is a dictionary leg number : order
+    # iterator distributing n legs with pole orders on (bottom) components according to space (each pole order is at least -(k+1))
+    # here space is a list of k(2g-2)-stuff we already placed on each bottom component
+    # return a pair (pointlist,orderdict) where
+    # * pointlist is a nested list of points (numbered start+1,...,n)
+    # * orderdict is a dictionary leg number : order
     legal_splits = []
     distr = []  # list to hold the current distribution
 
     def split(n):
-        ## distribute n points onto space and add to distr
+        # distribute n points onto space and add to distr
         # note that space and distr are accessed from back to front...
         if n == 0:
             # done
@@ -487,16 +487,16 @@ def _place_legs_on_bot(space, num_of_points, start, k, only_even):
             # moreover, we may place at most n-remaining_comp points on this
             # component
             if only_even:
-                possibilities = [[c*2 for c in pos]
-                                 for pos in sage_part(-current/2, min_part=ceil((k+1)/2.), max_length=n-remaining_comp)]
+                possibilities = [[c * 2 for c in pos]
+                                 for pos in sage_part(-current / 2, min_part=ceil((k + 1) / 2.), max_length=n - remaining_comp)]
             else:
-                possibilities = sage_part(-current, min_part=k+1,
-                                          max_length=n-remaining_comp).list()
+                possibilities = sage_part(-current, min_part=k + 1,
+                                          max_length=n - remaining_comp).list()
             if possibilities:  # check if non-empty
                 for possibility in possibilities:
                     distr.append(possibility)
                     # recursion
-                    split(n-len(possibility))
+                    split(n - len(possibility))
                     # undo damage
                     distr.pop()
             space.append(current)
@@ -518,10 +518,10 @@ def _place_legs_on_bot(space, num_of_points, start, k, only_even):
 
 
 def _place_legs_on_top(space, orders_bot, k):
-    ## iterator distributing n legs with zero orders (determined by their friends on the bottom component)
-    ## onto the top components according to space
-    ## here space is a list of k(2g_comp-2)-stuff we already placed on each top component
-    ## return a pointlist (numbered according to keys of orders_bot for now...)
+    # iterator distributing n legs with zero orders (determined by their friends on the bottom component)
+    # onto the top components according to space
+    # here space is a list of k(2g_comp-2)-stuff we already placed on each top component
+    # return a pointlist (numbered according to keys of orders_bot for now...)
     legal_splits = []
     distr = [[] for _ in space]  # list to hold current distribution
     # we sort the points by order, as the ones with the highest order are the hardest to place
@@ -542,11 +542,11 @@ def _place_legs_on_top(space, orders_bot, k):
             # components that don't have a point yet
             remaining_comp = len([hit for hit in distr if not hit])
             remaining_pole_order = 0 if k == 1 else sum(
-                o for o in [-2*k - orders_bot[l] for l in keys] if o < 0)
+                o for o in [-2 * k - orders_bot[l] for l in keys] if o < 0)
             if remaining_comp > len(keys):
                 return
             current = keys.pop()
-            current_order = -2*k - orders_bot[current]
+            current_order = -2 * k - orders_bot[current]
             # try to place current on all components
             for i in range(len(space)):
                 if space[i] >= current_order + remaining_pole_order:
@@ -563,8 +563,8 @@ def _place_legs_on_top(space, orders_bot, k):
 
 
 def _distribute_fully(points, n):
-    ## iterator distributing list of points onto n components, where each component gets at least one point
-    ## return a nested list of points
+    # iterator distributing list of points onto n components, where each component gets at least one point
+    # return a nested list of points
     # generate partitions into n subsets of permuted_points:
     for part in multiset_partitions(points, n):
         # we need to consider all permutations (multiset_partitions sorts!)
@@ -573,16 +573,16 @@ def _distribute_fully(points, n):
 
 
 def _b_ary_gen(x, b, n):
-    ## generator for reverse b-ary integers x of length n
+    # generator for reverse b-ary integers x of length n
     for _ in itertools.repeat(None, n):
         r = x % b
-        x = (x-r)//b
+        x = (x - r) // b
         yield r
 
 
 def _distribute_points(points, n):
-    ## iterator distributing list of points onto n components (some might not receive any)
-    ## return a nested list of points
+    # iterator distributing list of points onto n components (some might not receive any)
+    # return a nested list of points
     l = len(points)
     # n^l possibilities:
     for i in range(n**l):
@@ -594,8 +594,8 @@ def _distribute_points(points, n):
 
 
 def _distribute_part_ordered(g, n):
-    ## iterator of partitions (g_1,...,g_k) of g of length k <= n distributed onto n points
-    ## return a list of length n (that sums to g)
+    # iterator of partitions (g_1,...,g_k) of g of length k <= n distributed onto n points
+    # return a list of length n (that sums to g)
     if n < g:
         maxi = n
     else:
@@ -604,9 +604,9 @@ def _distribute_part_ordered(g, n):
         # partitions are dictionaries {g_i : multiplicity}
         part = []
         for k in part_dict.keys():
-            part += [k]*part_dict[k]
+            part += [k] * part_dict[k]
         # fill up with zeros:
-        part += (n-len(part))*[0]
+        part += (n - len(part)) * [0]
         yield part
         # we do not have to permute if everything else is permuted....
         # for perm_part in set(permutations(part)):

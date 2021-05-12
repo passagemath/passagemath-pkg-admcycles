@@ -345,7 +345,7 @@ class AdditiveGenerator (SageObject):
             ONE = self._X.taut_from_graph(*amb)
         if n == 0:
             return ONE
-        return self._X.intersection(self.as_taut(), self.pow(n-1, amb), amb)
+        return self._X.intersection(self.as_taut(), self.pow(n - 1, amb), amb)
 
     @cached_method
     def exp(self, c, amb=None, stop=None):
@@ -403,7 +403,7 @@ class AdditiveGenerator (SageObject):
             stop = self._X.dim() + 1
         while k < stop and f != self._X.ZERO:
             k += 1
-            coeff *= c/k
+            coeff *= c / k
             f = self.pow(k, amb)
             e.append(coeff * f)
         return e
@@ -532,7 +532,7 @@ class AdditiveGenerator (SageObject):
             print(self)
             print("Product of level-wise integrals: %r" % prod)
             print("Stack factor: %r" % self.stack_factor)
-            print("Total: %r" % (prod*self.stack_factor))
+            print("Total: %r" % (prod * self.stack_factor))
             print("----------------------------------------------------")
         return self.stack_factor * prod
 
@@ -609,7 +609,7 @@ class AdditiveGenerator (SageObject):
                 stgraph_level = T._X.smooth_LG.LG.stgraph
                 adm_psis = T.psi_list[0][0] * admcycles.admcycles.decstratum(
                     stgraph_level, psi=psis)
-                adm_psis_taut = adm_psis.to_tautological_class() # admcycles.admcycles.tautclass([adm_psis])
+                adm_psis_taut = adm_psis.to_tautological_class()  # admcycles.admcycles.tautclass([adm_psis])
                 tautlist = [tautlist[0] * adm_psis_taut]
                 ptc = admcycles.admcycles.prodtautclass(
                     stgraph_level, protaut=tautlist)

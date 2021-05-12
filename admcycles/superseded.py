@@ -20,8 +20,10 @@ import inspect
 
 from sage.misc.lazy_attribute import lazy_attribute
 
+
 def merge_request_url(num):
     return "https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/{}".format(num)
+
 
 def deprecation(merge_request, message, stacklevel=3):
     message += '\n'
@@ -31,19 +33,21 @@ def deprecation(merge_request, message, stacklevel=3):
     # the deprecated function which called this function.
     warn(message, DeprecationWarning, stacklevel)
 
+
 class DeprecatedFunctionAlias(object):
     """
     A wrapper around methods or functions which automatically prints a
     deprecation message.
     """
+
     def __init__(self, merge_request, func, module, instance=None, unbound=None):
         try:
             self.__dict__.update(func.__dict__)
         except AttributeError:
-            pass # Cython classes don't have __dict__
+            pass  # Cython classes don't have __dict__
         self.merge_request = merge_request
         self.func = func
-        self.instance = instance # for use with methods
+        self.instance = instance  # for use with methods
         self.unbound = unbound
         self.__module__ = module
         if isinstance(func, type(deprecation)):

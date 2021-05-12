@@ -1,6 +1,7 @@
 r"""
 Tautological subring of the cohomology ring of the moduli space of curves.
 """
+
 import numbers
 
 from sage.misc.cachefunc import cached_method
@@ -25,15 +26,15 @@ from sage.arith.all import factorial, bernoulli, multinomial
 
 from sage.modules.free_module_element import vector
 
-from .moduli import MODULI_ST, MODULI_TL, get_moduli, socle_degree
+from .moduli import _moduli_to_str, _str_to_moduli, MODULI_ST, MODULI_TL, get_moduli, socle_degree
 from .admcycles import decstratum
 from .stable_graph import StableGraph
 
 _CommutativeRings = Rings().Commutative()
 
-from .moduli import _moduli_to_str, _str_to_moduli, get_moduli
 
 # NOTE: replaces admcycles.tautclass
+
 class TautologicalClass(Element):
     r"""
     An element of a tautological ring.
@@ -67,6 +68,7 @@ class TautologicalClass(Element):
         Graph :      [2] [[1]] []
         Polynomial : psi_1
     """
+
     def __init__(self, parent, terms):
         r"""
         INPUT:
@@ -96,7 +98,8 @@ class TautologicalClass(Element):
                 else:
                     self._terms[t.gamma] = t
         elif isinstance(terms, dict):
-            self._terms = {t: terms[t].dimension_filter(parent._moduli) for t in terms if not t.vanishes(parent._moduli)}
+            self._terms = {t: terms[t].dimension_filter(parent._moduli)
+                           for t in terms if not t.vanishes(parent._moduli)}
         else:
             raise TypeError
 
@@ -252,7 +255,7 @@ class TautologicalClass(Element):
             return result
 
     # TODO: change the name?
-    def toprodtautclass(self,g=None,n=None):
+    def toprodtautclass(self, g=None, n=None):
         P = self.parent()
         if g is not None or n is not None:
             from .superseded import deprecation
@@ -377,7 +380,7 @@ class TautologicalClass(Element):
         elif other.is_one():
             # TODO: if elements were immutable we could return self
             return self.copy()
-        new_terms = {g: other*term for g, term in self._terms.items()}
+        new_terms = {g: other * term for g, term in self._terms.items()}
         return P.element_class(P, new_terms)
 
     def _mul_(self, other):
@@ -413,8 +416,8 @@ class TautologicalClass(Element):
         P = self.parent()
         if P._markings and P._markings[-1] != P._n:
             # TODO: maybe we want something more efficient for non-standard markings?
-            dic_to_std = {j: i+1 for i, j in enumerate(P._markings)}
-            dic_from_std = {i+1: j for i, j in enumerate(P._markings)}
+            dic_to_std = {j: i + 1 for i, j in enumerate(P._markings)}
+            dic_from_std = {i + 1: j for i, j in enumerate(P._markings)}
             return (self.rename_legs(dic_to_std, inplace=False) * other.rename_legs(dic_to_std, inplace=False)).rename_legs(dic_from_std, inplace=False)
 
         new_terms = {}
@@ -461,7 +464,7 @@ class TautologicalClass(Element):
             return f
         result = f + self
         y = self
-        for k in range(2, dmax+1):
+        for k in range(2, dmax + 1):
             y = y * self
             result += QQ((1, factorial(k))) * y
         return result
@@ -597,7 +600,8 @@ class TautologicalClass(Element):
         P = self.parent()
         moduli = get_moduli(moduli, P._moduli)
         if moduli > P._moduli:
-            raise ValueError("moduli={!r} is larger than the moduli {!r} of the parent".format(_moduli_to_str[moduli], _moduli_to_str[P._moduli]))
+            raise ValueError("moduli={!r} is larger than the moduli {!r} of the parent".format(
+                _moduli_to_str[moduli], _moduli_to_str[P._moduli]))
         if moduli != P._moduli:
             R = TautologicalRing(P._g, P._markings, moduli, base_ring=P.base_ring())
             return not R(self)
@@ -617,7 +621,7 @@ class TautologicalClass(Element):
             sage: ((1 + R.psi(1))**2).degree_list()
             [0, 1, 2]
         """
-        return sorted(set(d for t in self._terms.values() for g,n,d in t.gnr_list()))
+        return sorted(set(d for t in self._terms.values() for g, n, d in t.gnr_list()))
 
     def forgetful_pullback(self, forget=None):
         r"""
@@ -733,7 +737,7 @@ class TautologicalClass(Element):
             k = ZZ(len(forget))
             forget = sorted(forget)
             for i in range(len(forget) - 1):
-                if forget[i] == forget[i+1]:
+                if forget[i] == forget[i + 1]:
                     raise ValueError('multiple marking {} in forget'.format(forget[i]))
             for i in forget:
                 if i not in P._markings:
@@ -796,7 +800,8 @@ class TautologicalClass(Element):
         new_markings = tuple(sorted(clean_dic.values()))
         if new_markings != P._markings:
             if inplace:
-                raise ValueError('invalid inplace operation: change of markings {} -> {}'.format(P._markings, new_markings))
+                raise ValueError(
+                    'invalid inplace operation: change of markings {} -> {}'.format(P._markings, new_markings))
             R = TautologicalRing(P._g, new_markings, P._moduli, base_ring=P.base_ring())
         else:
             R = P
@@ -831,7 +836,7 @@ class TautologicalClass(Element):
         P = self.parent()
         if P._markings and P._markings[-1] == P._n:
             return self
-        return self.rename_legs({j: i+1 for i, j in enumerate(P._markings)}, inplace=False)
+        return self.rename_legs({j: i + 1 for i, j in enumerate(P._markings)}, inplace=False)
 
     def vector(self, r=None):
         r"""
@@ -984,7 +989,8 @@ class TautologicalClass(Element):
         P = self.parent()
         moduli = get_moduli(moduli, P._moduli)
         if moduli > P._moduli:
-            raise ValueError("moduli={!r} is larger than the moduli {!r} of the parent".format(_moduli_to_str[moduli], _moduli_to_str[P._moduli]))
+            raise ValueError("moduli={!r} is larger than the moduli {!r} of the parent".format(
+                _moduli_to_str[moduli], _moduli_to_str[P._moduli]))
 
         if r is None:
             r = self.degree_list()
@@ -1029,7 +1035,7 @@ class TautologicalClass(Element):
         from .superseded import deprecation
         deprecation(109, 'gnr_list is deprecated. Please use degree_list instead.')
         P = self.parent()
-        return  [(P._g, P._n, d) for d in self.degree_list()]
+        return [(P._g, P._n, d) for d in self.degree_list()]
 
     def coeff_subs(self, *args, **kwds):
         from .superseded import deprecation
@@ -1129,14 +1135,14 @@ class TautologicalRing(UniqueRepresentation, Parent):
             markings.sort()
             if markings and markings[0] <= 0:
                 raise ValueError('markings must be positive integers')
-            if any(markings[i] == markings[i+1] for i in range(n-1)):
+            if any(markings[i] == markings[i + 1] for i in range(n - 1)):
                 raise ValueError('repeated marking')
             markings = tuple(markings)
         elif isinstance(n, numbers.Integral):
             if n < 0:
                 raise ValueError('n must be a non-negative integer')
             n = ZZ(n)
-            markings = tuple(range(1, n+1))
+            markings = tuple(range(1, n + 1))
         else:
             raise TypeError('invalid input')
 
@@ -1145,7 +1151,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
         elif base_ring not in _CommutativeRings:
             raise ValueError('base_ring (={}) must be a commutative ring'.format(base_ring))
 
-        if (g,n) in [(0,0), (0,1), (0,2), (1,0)]:
+        if (g, n) in [(0, 0), (0, 1), (0, 2), (1, 0)]:
             raise ValueError('unstable pair (g,n) = ({}, {})'.format(g, n))
 
         return super(TautologicalRing, cls).__classcall__(cls, g, markings, moduli, base_ring)
@@ -1268,7 +1274,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
            self._markings == other._markings and \
            self._moduli <= other._moduli and \
            self.base_ring().has_coerce_map_from(other.base_ring()):
-               return True
+            return True
 
     def construction(self):
         r"""
@@ -1381,7 +1387,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
         return elts
 
     # TODO: if immutable, we could cache the method
-    #@cached_method
+    # @cached_method
     def zero(self):
         r"""
         Return the zero element.
@@ -1485,11 +1491,11 @@ class TautologicalRing(UniqueRepresentation, Parent):
             Polynomial : (kappa_1)_0
         """
         if a == 0:
-            return (2*self._g - 2 + self._n) * self.one()
+            return (2 * self._g - 2 + self._n) * self.one()
         elif a < 0:
             return self.zero()
         else:
-            return self(self.trivial_graph(), kappa=[[0]*(a-1)+[1]])
+            return self(self.trivial_graph(), kappa=[[0] * (a - 1) + [1]])
 
     def lambdaclass(self, d, pull=True):
         r"""
@@ -1549,11 +1555,11 @@ class TautologicalRing(UniqueRepresentation, Parent):
             if g == 0:
                 return self.fundamental_class()
             elif g == 1:
-                newmarks = list(range(2, n+1))
+                newmarks = list(range(2, n + 1))
                 R = TautologicalRing(1, 1, moduli=self._moduli)
                 return R.lambdaclass(d, pull=False).forgetful_pullback(newmarks)
             else:
-                newmarks = list(range(1, n+1))
+                newmarks = list(range(1, n + 1))
                 R = TautologicalRing(g, 0, moduli=self._moduli)
                 return R.lambdaclass(d, pull=False).forgetful_pullback(newmarks)
 
@@ -1581,9 +1587,8 @@ class TautologicalRing(UniqueRepresentation, Parent):
         if self._g == 0:
             return self.zero()
         g = self._g
-        n = self._n
         last = self._markings[-1] if self._markings else 0
-        G = StableGraph([g-1], [list(self._markings) + [last+1, last+2]], [(last+1, last+2)])
+        G = StableGraph([g - 1], [list(self._markings) + [last + 1, last + 2]], [(last + 1, last + 2)])
         return self(G)
 
     # alias
@@ -1622,7 +1627,8 @@ class TautologicalRing(UniqueRepresentation, Parent):
         """
         g = self._g
         last = self._markings[-1] if self._markings else 1
-        G = StableGraph([h,g-h], [list(A) + [last+1], sorted(set(self._markings) - set(A)) + [last+2]], [(last+1, last+2)])
+        G = StableGraph([h, g - h], [list(A) + [last + 1], sorted(set(self._markings) -
+                        set(A)) + [last + 2]], [(last + 1, last + 2)])
         return self(G)
 
     # alias
@@ -1630,7 +1636,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
 
     # TODO: if immutable, we could cache the result
     # (this was wrongly cached before merge request !109)
-    #@cached_method
+    # @cached_method
     def hodge_chern_character(self, d):
         r"""
         Return the chern character `ch_d(E)` of the Hodge bundle `E` on `\bar
@@ -1665,29 +1671,29 @@ class TautologicalRing(UniqueRepresentation, Parent):
         if g == 0:
             return self.zero()
         from .admcycles import list_strata
-        bdries = list_strata(g,n,1)
+        bdries = list_strata(g, n, 1)
         irrbdry = bdries.pop(0)
 
         d = ZZ(d)
 
         if d == 0:
-            return g*self.fundamental_class()
-        elif d%2 == 0 or d < 0:
+            return g * self.fundamental_class()
+        elif d % 2 == 0 or d < 0:
             return self.zero()
 
         from .admcycles import psicl
-        psipsisum_onevert = sum(((-1)**i)*(psicl(n+1, 1)**i)*(psicl(n+2,1)**(d-1-i)) for i in range(d))
-        psipsisum_twovert = sum(((-1)**i)*(psicl(n+1, 2)**i)*(psicl(n+2, 2)**(d-1-i)) for i in range(d))
+        psipsisum_onevert = sum(((-1)**i) * (psicl(n + 1, 1)**i) * (psicl(n + 2, 1)**(d - 1 - i)) for i in range(d))
+        psipsisum_twovert = sum(((-1)**i) * (psicl(n + 1, 2)**i) * (psicl(n + 2, 2)**(d - 1 - i)) for i in range(d))
 
-        contrib = self.kappa(d) - sum(self.psi(i)**d for i in range(1, n+1))
+        contrib = self.kappa(d) - sum(self.psi(i)**d for i in range(1, n + 1))
 
         # old: contrib=kappaclass(d,g,n)-sum([psiclass(i,g,n) for i in range(1,n+1)])
-        contrib += (QQ(1)/2) * self(irrbdry, poly=psipsisum_onevert)
+        contrib += (QQ(1) / 2) * self(irrbdry, poly=psipsisum_onevert)
         contrib += sum(QQ((1, ind.automorphism_number())) * self(ind, poly=psipsisum_twovert) for ind in bdries)
 
         contrib.dimension_filter()
 
-        return bernoulli(d+1) / factorial(d+1) * contrib
+        return bernoulli(d + 1) / factorial(d + 1) * contrib
 
     # TODO
     # The function below is useful in some computations and does not need to know about the parent TautologicalRing
@@ -1743,18 +1749,19 @@ class TautologicalRing(UniqueRepresentation, Parent):
             Polynomial : 1/24*
         """
         if isinstance(char, TautologicalClass):
-            arg = [(-1)**(s-1)*factorial(s-1)*char.simplified(r=s) for s in range(1,t+1)]
+            arg = [(-1)**(s - 1) * factorial(s - 1) * char.simplified(r=s) for s in range(1, t + 1)]
         else:
-            arg = [(-1)**(s-1)*factorial(s-1)*char(s) for s in range(1,t+1)]
+            arg = [(-1)**(s - 1) * factorial(s - 1) * char(s) for s in range(1, t + 1)]
 
-        exp = sum(multinomial(s.to_exp())/factorial(len(s)) * prod(arg[k-1] for k in s) for s in Partitions(t))
+        exp = sum(multinomial(s.to_exp()) / factorial(len(s)) * prod(arg[k - 1] for k in s) for s in Partitions(t))
         if t == 0:
             return exp * self.fundamental_class()
         return exp.simplified(r=t)
 
     def _check_stable_graph(self, stg):
         if stg.g() != self._g or stg.n() != self._n:
-            raise ValueError('invalid stable graph (has g={}, n={} instead of g={}, n={})'.format(stg.g(), stg.n(), self._g, self._n))
+            raise ValueError('invalid stable graph (has g={}, n={} instead of g={}, n={})'.format(
+                stg.g(), stg.n(), self._g, self._n))
         markings = tuple(sorted(stg.list_markings()))
         if markings != self._markings:
             raise ValueError('invalid stable graph (has markings={} instead of {})'.format(markings, self._markings))
@@ -1821,7 +1828,6 @@ class TautologicalRing(UniqueRepresentation, Parent):
             return self.element_class(self, [dec])
         elif isinstance(arg, (tuple, list)):
             # a sequence of decstratum
-            terms = []
             for term in arg:
                 if not isinstance(term, decstratum):
                     raise TypeError('must be a sequence of decstrata')
@@ -1873,7 +1879,8 @@ class TautologicalRing(UniqueRepresentation, Parent):
         """
         from .admcycles import Graphtodecstratum
         from . import DR
-        strata = DR.all_strata(self._g, r, tuple(range(1, self._n+1)), moduli_type=get_moduli(self._moduli,DRpy=True))
+        strata = DR.all_strata(self._g, r, tuple(range(1, self._n + 1)),
+                               moduli_type=get_moduli(self._moduli, DRpy=True))
         stratmod = []
         if len(v) != len(strata):
             raise ValueError('input v has wrong length')
@@ -1884,7 +1891,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
             currstrat.poly *= v[i]
             stratmod.append(currstrat)
         if self._markings and self._markings[-1] != self._n:
-            dic = {i+1: j for i, j in enumerate(self._markings)}
+            dic = {i + 1: j for i, j in enumerate(self._markings)}
             R = self.standard_markings()
             return R.element_class(R, stratmod).rename_legs(dic, inplace=False)
         else:
@@ -1963,8 +1970,9 @@ class TautologicalRing(UniqueRepresentation, Parent):
         from .admcycles import Graphtodecstratum, generating_indices
         from . import DR
         genind = generating_indices(self._g, self._n, r, moduli=_moduli_to_str[self._moduli])
-        #TODO: maybe use the method TautologicalRing.generators?
-        strata = DR.all_strata(self._g, r, tuple(range(1, self._n+1)), moduli_type=get_moduli(self._moduli, DRpy=True))
+        # TODO: maybe use the method TautologicalRing.generators?
+        strata = DR.all_strata(self._g, r, tuple(range(1, self._n + 1)),
+                               moduli_type=get_moduli(self._moduli, DRpy=True))
         stratmod = []
         if len(v) != len(genind):
             from warnings import warn
@@ -1977,7 +1985,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
             stratmod.append(currstrat)
 
         if self._markings and self._markings[-1] != self._n:
-            dic = {i+1: j for i, j in enumerate(self._markings)}
+            dic = {i + 1: j for i, j in enumerate(self._markings)}
             R = self.standard_markings()
             return R.element_class(R, stratmod).rename_legs(dic, inplace=False)
         else:
@@ -2053,7 +2061,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
             return []
 
         res = []
-        for stratum in all_strata(self._g, r, tuple(range(1, self._n+1)), moduli_type=get_moduli(self._moduli,DRpy=True)):
+        for stratum in all_strata(self._g, r, tuple(range(1, self._n + 1)), moduli_type=get_moduli(self._moduli, DRpy=True)):
             res.append(self.element_class(self, [Graphtodecstratum(stratum)]))
         return res
 
@@ -2088,9 +2096,9 @@ class TautologicalRing(UniqueRepresentation, Parent):
             [7] : Graph :      [0] [[3, 4, 5, 6]] [(3, 4), (5, 6)]
             Polynomial : 1
         """
-        L=self.generators(r)
+        L = self.generators(r)
         for i in range(len(L)):
-            print('['+repr(i)+'] : '+repr(L[i]))
+            print('[' + repr(i) + '] : ' + repr(L[i]))
 
     # TODO: if elements were immutable, this could be cached
     # TODO: full support for all moduli
@@ -2161,16 +2169,14 @@ class TautologicalRing(UniqueRepresentation, Parent):
             Polynomial : psi_7
         """
         triv = self.trivial_graph()
-        g = self._g
-        n = self._n
-        for V in IntegerVectors(d, 1+n):
-            psi = {i:a for i,a in zip(self._markings, V[1:]) if a}
+        for V in IntegerVectors(d, 1 + self._n):
+            psi = {i: a for i, a in zip(self._markings, V[1:]) if a}
             for kV in Partitions(V[0]):
                 kappa = []
-                for i,a in enumerate(kV.to_exp()):
+                for i, a in enumerate(kV.to_exp()):
                     if not a:
                         continue
-                    kappa.extend([0] * (i + 1- len(kappa)))
+                    kappa.extend([0] * (i + 1 - len(kappa)))
                     kappa[i] = a
                 yield self(triv, psi=psi, kappa=[kappa])
 
@@ -2194,7 +2200,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
             4
         """
         from .DR import num_strata
-        return num_strata(self._g, r, tuple(range(1, self._n+1)), self._moduli)
+        return num_strata(self._g, r, tuple(range(1, self._n + 1)), self._moduli)
 
     def double_ramification_cycle(self, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None):
         r"""
@@ -2252,7 +2258,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: H.forgetful_pushforward([1]).fund_evaluate()
             6
         """
-        if n+2*m != self._n:
+        if n + 2 * m != self._n:
             raise ValueError('the number n+2m must equal the total number of marked points')
         from .admcycles import Hyperell
         return self(Hyperell(self._g, n, m))
@@ -2274,7 +2280,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: B.forgetful_pushforward([2]).fund_evaluate()
             3
         """
-        if n+2*m != self._n:
+        if n + 2 * m != self._n:
             raise ValueError('the number n+2m must equal the total number of marked points')
         from .admcycles import Biell
         return self(Biell(self._g, n, m))
@@ -2300,15 +2306,14 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: l = 1; d = [0]; a = []
             sage: t = R.generalized_lambda(1,l,d,a)
             sage: t.basis_vector()
-            (1/2, -1/2, -1/2) 
+            (1/2, -1/2, -1/2)
         """
         if len(d) != self._n:
             raise ValueError('the number of entries of d equal the total number of marked points')
         from .GRRcomp import generalized_lambda
         return self(generalized_lambda(deg, l, d, a, self._g, self._n))
 
-
-    def differential_stratum(self, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pull'):
+    def differential_stratum(self, k, mu, virt=False, res_cond=(), xi_power=0, method='pull'):
         r"""
         Return the fundamental class of the closure of the stratum of ``k``-differentials
         with vanishing and pole orders ``mu``.
@@ -2329,7 +2334,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
         if len(mu) != self._n:
             raise ValueError('the length of partition mu must equal the total number of marked points')
         from .stratarecursion import Strataclass
-        return self(Strataclass(self._g, k, mu, virt=virt, res_cond = res_cond, xi_power = xi_power, method = method))
+        return self(Strataclass(self._g, k, mu, virt=virt, res_cond=res_cond, xi_power=xi_power, method=method))
 
 
 class TautologicalRingFunctor(ConstructionFunctor):
@@ -2351,6 +2356,7 @@ class TautologicalRingFunctor(ConstructionFunctor):
         Polynomial : (x^2 + 2)*(kappa_1)_0
     """
     rank = 10
+
     def __init__(self, g, markings, moduli):
         Functor.__init__(self, _CommutativeRings, _CommutativeRings)
         self.g = g
@@ -2359,7 +2365,7 @@ class TautologicalRingFunctor(ConstructionFunctor):
 
     def _repr_(self):
         return 'TautologicalRingFunctor(g={}, n={}, moduli={!r})'.format(
-                self.g, self.markings, _moduli_to_str[self.moduli])
+            self.g, self.markings, _moduli_to_str[self.moduli])
 
     def _apply_functor(self, R):
         return TautologicalRing(self.g, self.markings, self.moduli, base_ring=R)
@@ -2369,15 +2375,15 @@ class TautologicalRingFunctor(ConstructionFunctor):
         Return the merge of two tautological ring functors.
         """
         if isinstance(other, TautologicalRingFunctor) and \
-            self.g == other.g and \
-            self.markings == other.markings:
+                self.g == other.g and \
+                self.markings == other.markings:
             return TautologicalRingFunctor(self.g, self.markings, min(self.moduli, other.moduli))
 
     def __eq__(self, other):
         return isinstance(other, TautologicalRingFunctor) and \
-               self.g == other.g and \
-               self.markings == other.markings and \
-               self.moduli == other.moduli
+            self.g == other.g and \
+            self.markings == other.markings and \
+            self.moduli == other.moduli
 
     def __ne__(self, other):
         return not (self == other)

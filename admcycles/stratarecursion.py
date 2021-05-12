@@ -124,7 +124,7 @@ def twistenum(g, k, mu):
             B.append(i)
     Atot = sum([mu[i] for i in A])
 
-    for g0 in range(g+1):  # g0 = genus of center vertex
+    for g0 in range(g + 1):  # g0 = genus of center vertex
         # iterate over possible partitions of the rest of the genera to vertices
         for totgenlist in Partitions(g - g0):
             # list containing lists of indices with equal total genus
@@ -144,20 +144,20 @@ def twistenum(g, k, mu):
                     for z in range(len(p[j])):
                         gra += [[totgenlist[cl[j][0]] - z, [], z + 1, []]
                                 for _ in range(p[j][z])]
-                        numed += p[j][z]*(z+1)
+                        numed += p[j][z] * (z + 1)
 
                 # iterate over additional markings sent to v_0
                 for markings0 in subsets(B):
                     # vertex v0 unstable
-                    if g0 == 0 and numed+len(A)+len(markings0) <= 2:
+                    if g0 == 0 and numed + len(A) + len(markings0) <= 2:
                         continue
                     Btot = sum([mu[i] for i in markings0])
-                    if not k.divides(Atot+Btot):
+                    if not k.divides(Atot + Btot):
                         continue
 
                     Brest = [b for b in B if b not in markings0]
 
-                    Itotal = (Atot + Btot) // k - 2*numed - (2*g0-2)
+                    Itotal = (Atot + Btot) // k - 2 * numed - (2 * g0 - 2)
 
                     # Itotal is the total number of ADDITIONAL twists k that can be distributed to the various edges
                     # (all have k as default anyway, so each edge has at least a pole of order 2*k on the central vertex)
@@ -166,23 +166,23 @@ def twistenum(g, k, mu):
 
                     vertcl = classes(gra)
 
-                    for coarsesttwistdist in IntegerVectors(Itotal, len(vertcl)-1):
+                    for coarsesttwistdist in IntegerVectors(Itotal, len(vertcl) - 1):
                         # distribute the additional twists on the classes of outlying vertices
                         twist = []
                         # twist will be a list for every class of outlying vertex recording a list of all possible twist->edge distr.
                         # element of the list for the class {3,4,5} have the form
                         # [[a,b],[c],[d,e,f]] if v_3 has two edges, v_4 one and v_5 three
 
-                        for i in range(len(vertcl)-1):
+                        for i in range(len(vertcl) - 1):
                             # for each of the classes collect the possibilities to distribute inside this class
                             vertcltwistlist = []
                             # will be added as an element to twist
-                            for coarsetwistdist in Partitions(coarsesttwistdist[i]+len(vertcl[i+1]), length=len(vertcl[i+1])):
+                            for coarsetwistdist in Partitions(coarsesttwistdist[i] + len(vertcl[i + 1]), length=len(vertcl[i + 1])):
                                 # coarsetwistdist describes how twists are distributed to the vertices in vertcl[i+1]
                                 # artificially added ones to be able to use Partitions
 
                                 inditwist = [Partitions(
-                                    coarsetwistdist[v]+gra[vertcl[i+1][v]][2]-1, length=gra[vertcl[i+1][v]][2]) for v in range(len(vertcl[i+1]))]
+                                    coarsetwistdist[v] + gra[vertcl[i + 1][v]][2] - 1, length=gra[vertcl[i + 1][v]][2]) for v in range(len(vertcl[i + 1]))]
                                 # list for every vertex in the class giving all possible twists of the edges of this vertex
 
                                 vertcltwistlist += itertools.product(
@@ -203,9 +203,9 @@ def twistenum(g, k, mu):
                             twicla = classes(grap)
                             # print((twicla,len(twicla)-1,Brest))
 
-                            for pa in SetPart(set(Brest), len(twicla)-1):
-                                mpar = [SetPart(pa[c], len(twicla[c+1]))
-                                        for c in range(len(twicla)-1)]
+                            for pa in SetPart(set(Brest), len(twicla) - 1):
+                                mpar = [SetPart(pa[c], len(twicla[c + 1]))
+                                        for c in range(len(twicla) - 1)]
                                 if not mpar and Brest:
                                     continue
                                 for part in itertools.product(*mpar):
@@ -217,24 +217,24 @@ def twistenum(g, k, mu):
                                         for j in i:
                                             # we are now at the vertex v_count and need to check if the twist-condition is satisfied
                                             graph[count][1] = list(j)
-                                            if (2*graph[count][0]-2)*k + k*sum(-l+1 for l in graph[count][3]) != sum(mu[l] for l in graph[count][1]):
+                                            if (2 * graph[count][0] - 2) * k + k * sum(-l + 1 for l in graph[count][3]) != sum(mu[l] for l in graph[count][1]):
                                                 adm = False
                                             count += 1
                                     if adm:
                                         sgraph = (
-                                            (graph[0][0], tuple(sorted(m+1 for m in graph[0][1]))),)
-                                        sgraph += tuple(sorted(((gv, tuple(sorted(m+1 for m in marki)), tuple(
-                                            sorted(k*t for t in etwist))) for gv, marki, enu, etwist in graph[1:])))
+                                            (graph[0][0], tuple(sorted(m + 1 for m in graph[0][1]))),)
+                                        sgraph += tuple(sorted(((gv, tuple(sorted(m + 1 for m in marki)), tuple(
+                                            sorted(k * t for t in etwist))) for gv, marki, enu, etwist in graph[1:])))
                                         lis.append(sgraph)
 
     return list(set(lis))
 
 
-def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pull'):
+def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull'):
     r"""
     Returns the fundamental class of the closure of the stratum of k-differentials in genus g in Mbar_{g,n}
-    with vanishing and pole orders mu. 
-    
+    with vanishing and pole orders mu.
+
     The class is computed using a formula from papers by Farkas-Pandharipande and Schmitt,
     proven by [HoSc]_ and [BHPSS]_.
     The formula for differentials with residue conditions is based on unpublished work
@@ -246,31 +246,31 @@ def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pul
 
     - ``k`` -- integer ; power of the canonical line bundle in definition of stratum
 
-    - ``mu`` -- tuple ; tuple of integers of length n giving zero and pole multiplicities 
+    - ``mu`` -- tuple ; tuple of integers of length n giving zero and pole multiplicities
       of k-differential, required to sum up to k*(2g-2)
 
-    - ``virt``   -- bool (default: `False`); if True, k=1 and all entries of mu nonnegative, this 
-      computes the virtual codimension g class supported on the codimension g-1 stratum of 
+    - ``virt``   -- bool (default: `False`); if True, k=1 and all entries of mu nonnegative, this
+      computes the virtual codimension g class supported on the codimension g-1 stratum of
       holomorphic 1-differentials.
 
-    - ``res_cond``   -- tuple (default: `()`); tuple of residue conditions. Each entry of 
+    - ``res_cond``   -- tuple (default: `()`); tuple of residue conditions. Each entry of
       res_cond can be of one of the following two types:
-      
-        - an integer i from 1, ..., n indicating a marking pi with mu[i]<0, such that the 
-          differential eta is required to have a pole with vanishing residue at the marking. 
-          
+
+        - an integer i from 1, ..., n indicating a marking pi with mu[i]<0, such that the
+          differential eta is required to have a pole with vanishing residue at the marking.
+
         - a tuple (c1, ..., cn) of rational numbers indicating that a condition
           c1 * Res_{p1}(eta) + ... + cn * Res_{pn}(eta) = 0
           is imposed. Currently only implemented for ci in {0,1}.
-      
-      The function then computes the class of the closure of the locus of smooth curves 
+
+      The function then computes the class of the closure of the locus of smooth curves
       having such a differential eta. Currently only implemented for k=1.
 
-    - ``xi_power``   -- integer (default: `0`); if positive, returns the pushforward of 
+    - ``xi_power``   -- integer (default: `0`); if positive, returns the pushforward of
       the corresponding power of the first Chern class xi = c_1(O(-1)) of the tautological
       bundle on the moduli space of multi-scale differentials from [BCGGM3].
       Currently only implemented for k=1 and with method = 'diffstrata'.
-    
+
     - ``method``   -- string (default: `'pull'`); when computing a stratum of 1-differentials
       with residue conditions, there are two choices here: 'pull' will compute it via boundary
       pullbacks of higher genus strata, 'diffstrata' will use the package `diffstrata`, which
@@ -278,7 +278,7 @@ def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pul
       results should be equal.
 
     WARNING::
-    
+
         Imposing residue conditions at poles of high order leads to very long computations,
         since the method works by computing strata of differentials on high-genus moduli
         spaces.
@@ -310,118 +310,116 @@ def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pul
 
         sage: (Strataclass(1,1,(2,-2)) - Biell(1,0,1)).is_zero()
         True
-    
+
     Some tests of computations involving residue conditions::
-    
+
         sage: from admcycles import Strataclass
         sage: OmegaR = Strataclass(1,1,(6,-4,-2),res_cond=(3,))
         sage: OmegaRalt = Strataclass(1,1,(6,-4,-2),res_cond=(2,)) # long time
         sage: (OmegaR - OmegaRalt).is_zero() # long time
-        True        
-        sage: (OmegaR.forgetful_pushforward([2,3])).fund_evaluate() 
-        42  
+        True
+        sage: (OmegaR.forgetful_pushforward([2,3])).fund_evaluate()
+        42
         sage: a=4; (a+2)**2 + a**2 - 10 # formula from [Castorena-Gendron, Cor. 5.5]
-        42        
+        42
         sage: OmegaR2 = Strataclass(1,1,(4,-2,-2),res_cond=(3,))
         sage: (OmegaR2.forgetful_pushforward([2,3])).fund_evaluate()
-        10              
+        10
         sage: OmegaR3 = Strataclass(1,1,(5,-3,-2),res_cond=(2,)) #  not tested
         sage: (OmegaR3.forgetful_pushforward([2,3])).fund_evaluate() #  not tested
         24
         sage: a=3; (a+2)**2 + a**2 - 10 # formula from [Castorena-Gendron, Cor. 5.5] #  not tested
-        24        
+        24
         sage: OmegaR5 = Strataclass(2,1,(5,-1,-2),res_cond=(3,)) #  not tested
         sage: OmegaR5.is_zero() # vanishes by residue theorem # not tested
         True
-        
+
     We can also check that the two ways of computing residue conditions (via pullbacks and
-    via the package diffstrata) coincide::   
-     
+    via the package diffstrata) coincide::
+
         sage: a = Strataclass(1,1,(4,-2,-2), res_cond=(2,))
         sage: b = Strataclass(1,1,(4,-2,-2), res_cond=(2,), method='diffstrata')
         sage: (a-b).is_zero()
         True
-        
+
     The following computes the locus of genus 1 curves admitting a differential with multiplicity
     vector (8,-2,-2,-2,-2) at the markings such that the sum of residues at p2 and p3 equals zero::
-    
-        sage: c = Strataclass(1,1,(8,-2,-2,-2,-2), res_cond=((0,1,1,0,0),))  
+
+        sage: c = Strataclass(1,1,(8,-2,-2,-2,-2), res_cond=((0,1,1,0,0),))
     """
     n = len(mu)
     R = TautologicalRing(g, n)
     k = ZZ(k)
-    if sum(mu) != k*(2*g-2):
+    if sum(mu) != k * (2 * g - 2):
         raise ValueError('mu must be a partition of k*(2g-2).')
-    
 
-    
-    if method == 'diffstrata' or xi_power > 0 or any(isinstance(rc,Iterable) for rc in res_cond):
+    if method == 'diffstrata' or xi_power > 0 or any(isinstance(rc, Iterable) for rc in res_cond):
         # preprocessing residue conditions
         fancy_res_cond = []
         for rc in res_cond:
-            if isinstance(rc,Iterable):
+            if isinstance(rc, Iterable):
                 if not all(a == 0 or a == 1 for a in rc):
                     raise NotImplementedError('Only residue conditions with coefficients 0,1 implemented.')
-                fancy_res_cond.append([(0,i) for i, a in enumerate(rc) if a == 1])
+                fancy_res_cond.append([(0, i) for i, a in enumerate(rc) if a == 1])
             else:
-                fancy_res_cond.append([(0,rc-1)])          
-                    
-        X = admcycles.diffstrata.generalisedstratum.GeneralisedStratum(sig_list = [admcycles.diffstrata.sig.Signature(tuple(mu))], res_cond = fancy_res_cond)
+                fancy_res_cond.append([(0, rc - 1)])
+
+        X = admcycles.diffstrata.generalisedstratum.GeneralisedStratum(
+            sig_list=[admcycles.diffstrata.sig.Signature(tuple(mu))], res_cond=fancy_res_cond)
         return (X.xi**xi_power).to_prodtautclass().pushforward()
-    
-    
-    if len(res_cond)>0:
+
+    if len(res_cond) > 0:
         # res_cond = tuple(res_cond) # make sure it is of type tuple
-        if not k==1:
+        if not k == 1:
             raise NotImplementedError('Residue conditions only implemented for k=1')
         if virt:
             raise ValueError('Residue conditions not compatible with virt=True')
-        
+
         res_cond = sorted(res_cond)
-        poles = [i for (i,mui) in enumerate(mu) if mui<0] # indices of poles
-        
-        if len(poles)==1:  # residue conditions are automatic
+        poles = [i for (i, mui) in enumerate(mu) if mui < 0]  # indices of poles
+
+        if len(poles) == 1:  # residue conditions are automatic
             return Strataclass(g, k, mu, virt=virt)
-        
-        if any(mu[i-1]>=0 for i in res_cond): # try imposing residue cond. at non-pole
+
+        if any(mu[i - 1] >= 0 for i in res_cond):  # try imposing residue cond. at non-pole
             raise ValueError('Residue conditions can only be imposed at poles')
-        if any(mu[i-1]==-1 for i in res_cond): # try imposing residue cond. at simple pole
+        if any(mu[i - 1] == -1 for i in res_cond):  # try imposing residue cond. at simple pole
             return R.zero()
-        
-        num_add_marks = len([1 for i in res_cond if mu[i-1]%2]) # additional markings 
-        maxleg = n + num_add_marks+2
-        
-        genera = [g] + [ceil(-mu[i-1]/2) for i in res_cond]
+
+        num_add_marks = len([1 for i in res_cond if mu[i - 1] % 2])  # additional markings
+        maxleg = n + num_add_marks + 2
+
+        genera = [g] + [ceil(-mu[i - 1] / 2) for i in res_cond]
         munew = []
         outermus = []
         markcounter = 1
         legs = [[]]
-        edges = [(maxleg+2*j, maxleg+2*j+1) for j in range(len(res_cond))] 
-        
-        for i in range(1,n+1):
+        edges = [(maxleg + 2 * j, maxleg + 2 * j + 1) for j in range(len(res_cond))]
+
+        for i in range(1, n + 1):
             if i not in res_cond:
                 legs[0].append(markcounter)
-                munew.append(mu[i-1])
-                markcounter+=1
+                munew.append(mu[i - 1])
+                markcounter += 1
             else:
                 legs[0].append(maxleg)
-                if mu[i-1]%2 == 0:
-                    legs.append([maxleg+1])
-                    outermus.append([-mu[i-1]-2])
+                if mu[i - 1] % 2 == 0:
+                    legs.append([maxleg + 1])
+                    outermus.append([-mu[i - 1] - 2])
                 else:
-                    legs.append([maxleg+1,markcounter])
-                    outermus.append([-mu[i-1]-2,1])
+                    legs.append([maxleg + 1, markcounter])
+                    outermus.append([-mu[i - 1] - 2, 1])
                     munew.append(1)
-                    markcounter+=1
-                maxleg+=2    
+                    markcounter += 1
+                maxleg += 2
         gamma = StableGraph(genera, legs, edges)
-        
+
         outerg = sum(genera)
-        outerclass = Strataclass(outerg, k, munew, virt=False)         
-        
+        outerclass = Strataclass(outerg, k, munew, virt=False)
+
         pullb = gamma.boundary_pullback(outerclass)
-        return pullb.factor_reconstruct(0,[Strataclass(genera[j+1],1,outermus[j]) for j in range(len(res_cond))])
-    
+        return pullb.factor_reconstruct(0, [Strataclass(genera[j + 1], 1, outermus[j]) for j in range(len(res_cond))])
+
     if (g == 0) or all(m == 0 for m in mu):
         return R.fundamental_class()
 
@@ -434,7 +432,7 @@ def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pul
         return Strataclass(g, 1, tuple(m // k for m in mu))
 
     ordering_permutation = Word(mu).standard_permutation().inverse()
-    ordering_dict = {i+1: j for i, j in enumerate(ordering_permutation)}
+    ordering_dict = {i + 1: j for i, j in enumerate(ordering_permutation)}
     # this is the dictionary such that renaming the answer with standard-ordering according to ordering_dict gives correct answer
     sortmu = tuple(sorted(mu))
 
@@ -443,7 +441,7 @@ def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pul
         if meromorphic or virt:  # return codim g class
             ans_preord = R.from_vector(v, g)
         else:
-            ans_preord = R.from_vector(v, g-1)
+            ans_preord = R.from_vector(v, g - 1)
         ans_preord.rename_legs(ordering_dict)
         return ans_preord
     except KeyError:
@@ -459,12 +457,12 @@ def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pul
         bdry_list.pop(indfind1[0])  # remove the trivial graph
 
         # right hand side of recursion
-        result = DR_cycle(g, tuple((m+k for m in sortmu)))
+        result = DR_cycle(g, tuple((m + k for m in sortmu)))
         result -= Strataboundarysum(g, k, sortmu, bdry_list)
 
         v = result.vector(g)
         StrataDB.set_cache(v, *(g, k, sortmu, virt))
-        result = R.from_vector(v, g) # gives simplified version of result
+        result = R.from_vector(v, g)  # gives simplified version of result
         result.rename_legs(ordering_dict)
         return result
     else:
@@ -473,7 +471,7 @@ def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pul
         assert k == 1, (g, k, mu)
 
         sortmuprime = list(sortmu) + [-1]
-        sortmuprime[n-1] += 1
+        sortmuprime[n - 1] += 1
         sortmuprime = tuple(sortmuprime)
 
         bdry_list = twistenum(g, k, sortmuprime)
@@ -483,18 +481,18 @@ def Strataclass(g, k, mu, virt=False, res_cond = (), xi_power = 0, method = 'pul
         bdry_list.pop(indfind1[0])  # remove the trivial graph
 
         indfind2 = tuple((i for i, l in enumerate(bdry_list) if len(
-            l) == 2 and l[0][0] == 0 and l[0][1] == (n, n+1) and l[1][0] == g))
+            l) == 2 and l[0][0] == 0 and l[0][1] == (n, n + 1) and l[1][0] == g))
         assert len(indfind2) == 1, (g, k, mu)
         bdry_list.pop(indfind2[0])
 
         preresult = DR_cycle(g, tuple(m + k for m in sortmuprime))
         preresult -= Strataboundarysum(g, k, sortmuprime, bdry_list)
-        result = preresult.forgetful_pushforward([n+1])
-        result *= (1/sortmuprime[n-1])
+        result = preresult.forgetful_pushforward([n + 1])
+        result *= (1 / sortmuprime[n - 1])
 
-        v = result.vector(g-1)
+        v = result.vector(g - 1)
         StrataDB.set_cache(v, *(g, k, sortmu, virt))
-        result = R.from_vector(v, g-1) # gives simplified version of result
+        result = R.from_vector(v, g - 1)  # gives simplified version of result
         result.rename_legs(ordering_dict)
         return result
 
@@ -508,16 +506,16 @@ def Strataboundarysum(g, k, mu, bdry_list, termsout=False):
         genera = [b[0] for b in vdata]
         legs = [list(b[1]) for b in vdata]  # just markings at the moment
         edges = []
-        maxleg = n+1
+        maxleg = n + 1
         # stores twist at legs and half-edges
-        twist = {i: mu[i-1] for i in range(1, n+1)}
+        twist = {i: mu[i - 1] for i in range(1, n + 1)}
         for v, (_, _, twistvect) in list(enumerate(vdata))[1:]:
             for I in twistvect:
                 legs[0].append(maxleg)
-                legs[v].append(maxleg+1)
-                edges.append((maxleg, maxleg+1))
-                twist[maxleg] = -I-k
-                twist[maxleg+1] = I-k
+                legs[v].append(maxleg + 1)
+                edges.append((maxleg, maxleg + 1))
+                twist[maxleg] = -I - k
+                twist[maxleg + 1] = I - k
                 maxleg += 2
         bdry_graph = StableGraph(genera, legs, edges)
 
@@ -527,7 +525,7 @@ def Strataboundarysum(g, k, mu, bdry_list, termsout=False):
 
         bdry_term = bdry_graph.boundary_pushforward(vertterms)
         coeff = prod([I for (_, _, twistvect) in vdata[1:] for I in twistvect])
-        coeff /= k**(len(genera)-1) * automorphism_number_fixing_twist(bdry_graph, twist)
+        coeff /= k**(len(genera) - 1) * automorphism_number_fixing_twist(bdry_graph, twist)
         resultterms += [coeff * bdry_term]
     if termsout:
         return resultterms
