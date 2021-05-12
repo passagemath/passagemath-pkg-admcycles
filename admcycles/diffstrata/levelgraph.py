@@ -27,7 +27,7 @@ def smooth_LG(sig):
     if sig.k != 1:
         raise ValueError("The signature is not for an abelian differential")
     return LevelGraph.fromPOlist(
-        [sig.g], [list(range(1, sig.n+1))], [], sig.sig, [0])
+        [sig.g], [list(range(1, sig.n + 1))], [], sig.sig, [0])
 
 
 class LevelGraph(KLevelGraph):
@@ -118,7 +118,7 @@ class LevelGraph(KLevelGraph):
                              " Legs: " + repr(len(sortedlegs)) +
                              " Pole orders: " + repr(len(poleordersaslist)))
         poleorderdict = {sortedlegs[i]: poleordersaslist[i]
-                          for i in range(len(sortedlegs))}
+                         for i in range(len(sortedlegs))}
         return cls(genera, legs, edges, poleorderdict, levels, quiet)
 
     @classmethod
@@ -128,7 +128,7 @@ class LevelGraph(KLevelGraph):
                    kLG.poleorders, kLG.levels, quiet=True)
 
     def __repr__(self):
-        return "LevelGraph("+self.input_as_string()+")"
+        return "LevelGraph(" + self.input_as_string() + ")"
 
     def __hash__(self):
         return hash(repr(self))
@@ -147,24 +147,24 @@ class LevelGraph(KLevelGraph):
                 + repr(self.levels) + ',True')
 
     ##########################################################
-    #### Interface:
-    ####   --- provide a series of methods that translate various data
-    ####   (maybe this can be optimised by smart caching later, so only
-    ####    these should be used...)
-    #### up to now, we have:
-    ####    * prongs_list :
-    ####            returns : list of tuples (edge,prong)
-    ####    * prong :
-    ####            INPUT : edge
-    ####            returns : prong order at edge
-    ####    * _pointtype :
-    ####            INPUT : order (integer)
-    ####            returns : pole/marked point/zero (string)
-    ####    * is_meromorphic :
-    ####            returns : boolean (check for pole among marked points)
-    ####    * highestorderpole :
-    ####            INPUT : vertex
-    ####            returns : leg name (at v) or -1 if none found
+    # Interface:
+    # --- provide a series of methods that translate various data
+    # (maybe this can be optimised by smart caching later, so only
+    # these should be used...)
+    # up to now, we have:
+    # * prongs_list :
+    # returns : list of tuples (edge,prong)
+    # * prong :
+    #            INPUT : edge
+    # returns : prong order at edge
+    # * _pointtype :
+    #            INPUT : order (integer)
+    # returns : pole/marked point/zero (string)
+    # * is_meromorphic :
+    # returns : boolean (check for pole among marked points)
+    # * highestorderpole :
+    #            INPUT : vertex
+    # returns : leg name (at v) or -1 if none found
     #########################################################
     @cached_method
     def prongs_list(self):
@@ -209,12 +209,12 @@ class LevelGraph(KLevelGraph):
                 leg = l
         return leg
     #########################################################
-    #### end interface
+    # end interface
     #########################################################
 
     #################################################################
-    ### Cleanup functions
-    ### USE ONLY IN __init__!!! KLevelGraphs should be static!!!
+    # Cleanup functions
+    # USE ONLY IN __init__!!! KLevelGraphs should be static!!!
     #################################################################
     def _gen_prongs(self):
         """
@@ -224,7 +224,7 @@ class LevelGraph(KLevelGraph):
         return {e: self.prong(e) for e in self.edges}
 
     #################################################################
-    #### Extract a subgraph
+    # Extract a subgraph
     #################################################################
 
     def extract(self, vertices, edges):
@@ -352,7 +352,7 @@ class LevelGraph(KLevelGraph):
             sigs, res_cond, leg_dict)
 
     #################################################################
-    #### Check Residue condition (via inconvenient vertices/edges)
+    # Check Residue condition (via inconvenient vertices/edges)
     #################################################################
 
     @cached_method
@@ -424,7 +424,7 @@ class LevelGraph(KLevelGraph):
             return True
         # check if v has two edges into one connected component that don't lie below v,
         # i.e. if v can be redeemed:
-        abovegraph = self.UG_above_level(l-1)
+        abovegraph = self.UG_above_level(l - 1)
         cc = self.underlying_graph.subgraph([w for w in abovegraph.connected_component_containing_vertex(
             v_graph) if w[2] == 'res' or self.levelofvertex(w[0]) >= l])
         cc.delete_vertex(v_graph)
@@ -470,7 +470,7 @@ class LevelGraph(KLevelGraph):
         # above e is still connected after e is removed (e is not a bridge)
         l = self.levelofleg(e[0])
         # note that verticesabove checks for >l
-        abovegraph = self.UG_above_level(l-1)
+        abovegraph = self.UG_above_level(l - 1)
         # edges are encoded by (self.vertex(e[0]),self.vertex(e[1]),e) in
         # underlying_graph!
         cut = abovegraph.is_cut_edge(
@@ -530,7 +530,7 @@ class LevelGraph(KLevelGraph):
         return True
 
     #################################################################
-    #### Squishing ---- i.e. contracting horizontal edges / levels
+    # Squishing ---- i.e. contracting horizontal edges / levels
     #################################################################
 
     def squish_horizontal(self, e):
@@ -546,7 +546,7 @@ class LevelGraph(KLevelGraph):
         """
         return LevelGraph(*self._squish_horizontal(e), quiet=True)
 
-    def squish_vertical_slow(self, l, quiet=False):
+    def squish_vertical_slow(self, l, adddata, quiet=False):
         """
         Squish the level l (and the next lower level!) and return the new graph.
         If addata=True is specified, we additionally return a boolean that tells
@@ -611,11 +611,11 @@ class LevelGraph(KLevelGraph):
         return self.fromKLevelGraph(super(LevelGraph, self).delta(k, quiet))
 
     #################################################################
-    #### end Squishing
+    # end Squishing
     #################################################################
 
     #################################################################
-    #### Twist groups
+    # Twist groups
     #################################################################
 
     def twist_group(self, quiet=True, with_degree=False):
@@ -636,7 +636,7 @@ class LevelGraph(KLevelGraph):
         N = len(self.edges)
         M = FreeModule(ZZ, N)
         # kernel of projections to Z/prong Z
-        K = M.submodule([M.basis()[i]*self.prong(e)
+        K = M.submodule([M.basis()[i] * self.prong(e)
                          for i, e in enumerate(self.edges)])
         if not quiet:
             print("kernel:", K)
@@ -655,7 +655,7 @@ class LevelGraph(KLevelGraph):
         ll = [lcm([d.prong(e) for e in d.edges]) for d in deltas]
         if not quiet:
             print("lcms:", ll)
-        st_basis = [sum([ll[l-1] * M.basis()[i] for i, e in enumerate(self.edges)
+        st_basis = [sum([ll[l - 1] * M.basis()[i] for i, e in enumerate(self.edges)
                          if self.crosseslevel(e, self.internal_level_number(l))])
                     for l in range(1, self.numberoflevels())]
         S = M.submodule(st_basis)

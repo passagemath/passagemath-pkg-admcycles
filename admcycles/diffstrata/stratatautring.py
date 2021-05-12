@@ -10,34 +10,34 @@ import admcycles.diffstrata.embeddedlevelgraph
 
 #######################################################################
 #######################################################################
-###### Point Dictionaries
+# Point Dictionaries
 #######################################################################
-## * Points on generalised strata are of the form (i,j) where i is the
-##      index of the component and j is the index in the signature of
-##      the component.
-## * An EmbeddedLevelGraph is a LevelGraph together with a dictionary
-##      mapping all non-half-edges (i.e. marked points) to the the points
-##      of the associated stratum.
-##      Note that the numbering of points starts with 1 while the indices
-##      of the signatures start with 0. I.e. in the case of a gen. stratum
-##      with only one component, the dictionary is i -> (0,i-1).
-## * For clutching, we need dictionaries that map points of strata to
-##      points of other strata. This allows us to embed clutched LevelGraphs
-##      by composition.
-## * When splitting a BIC into top and bottom, we consequently need to
-##      remember the dictionary that maps marked points of the top and
-##      bottom  gen. stratum into the points of stratum the BIC was
-##      embedded into.
+# * Points on generalised strata are of the form (i,j) where i is the
+# index of the component and j is the index in the signature of
+# the component.
+# * An EmbeddedLevelGraph is a LevelGraph together with a dictionary
+# mapping all non-half-edges (i.e. marked points) to the the points
+# of the associated stratum.
+# Note that the numbering of points starts with 1 while the indices
+# of the signatures start with 0. I.e. in the case of a gen. stratum
+# with only one component, the dictionary is i -> (0,i-1).
+# * For clutching, we need dictionaries that map points of strata to
+# points of other strata. This allows us to embed clutched LevelGraphs
+# by composition.
+# * When splitting a BIC into top and bottom, we consequently need to
+# remember the dictionary that maps marked points of the top and
+# bottom  gen. stratum into the points of stratum the BIC was
+# embedded into.
 ##
-## Thus, a splitting of a BIC inside stratum X must result in two generalised
-## strata, top and bottom, as well as three dictionaries:
-##      * emb_top: points of top -> points of X
-##      * emb_bot: points of bottom -> points of X
-##      * clutching: points of top -> points of bottom
-## All of these dictionaries are injective, the keys of emp_top and clutching
-## give a partition of the points of top, the keys of emb_bot and the values
-## of clutching give a partition of the points of bottom and the values of
-## emb_top and emb_bot give a partition of the points of X.
+# Thus, a splitting of a BIC inside stratum X must result in two generalised
+# strata, top and bottom, as well as three dictionaries:
+# * emb_top: points of top -> points of X
+# * emb_bot: points of bottom -> points of X
+# * clutching: points of top -> points of bottom
+# All of these dictionaries are injective, the keys of emp_top and clutching
+# give a partition of the points of top, the keys of emb_bot and the values
+# of clutching give a partition of the points of bottom and the values of
+# emb_top and emb_bot give a partition of the points of X.
 #######################################################################
 #######################################################################
 
@@ -122,9 +122,9 @@ def clutch(
     """
     if top is None or bottom is None:
         return None
-    ## Build new EmbeddedLevelGraph:
-    ## This is somewhat similar to levelstratum's unite_embedded_graphs
-    ## but here the result is embedded into a _different_ stratum!
+    # Build new EmbeddedLevelGraph:
+    # This is somewhat similar to levelstratum's unite_embedded_graphs
+    # but here the result is embedded into a _different_ stratum!
     # In case top, middle or bottom are LevelStrata, we replace them by their smooth
     # component (this is mainly to allow clutch to eat the output of split...)
     if isinstance(top, admcycles.diffstrata.generalisedstratum.LevelStratum):
@@ -377,7 +377,7 @@ class GenDegenerationGraph(SageObject):
         return "GenDegenerationGraph(X=%r)" % self.X
 
     def _append_triple_prod(self, t):
-        ## append the tuple t to _triple_prods (both the list and the set...)
+        # append the tuple t to _triple_prods (both the list and the set...)
         self._triple_prods.append(t)
         self._triple_prod_set.add(t)
 

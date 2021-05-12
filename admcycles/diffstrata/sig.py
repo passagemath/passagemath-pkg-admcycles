@@ -45,9 +45,9 @@ class kSignature(object):
         """
         self.sig = tuple(sig)
         sum_sig = sum(sig)
-        if sum_sig % (2*k) != 0:
+        if sum_sig % (2 * k) != 0:
             raise ValueError("Error! Illegal signature: Genus not an integer")
-        self.g = int(sum_sig/(2*k)) + 1
+        self.g = int(sum_sig / (2 * k)) + 1
         self.n = len(sig)
         self.k = k
         self.poles = tuple(p for p in sig if p < 0)
