@@ -52,11 +52,11 @@ class TautologicalClass(Element):
         sage: ds1 = R(gamma, kappa=[[1],[]])
         sage: ds1
         Graph :      [1, 2] [[1, 2], [3]] [(2, 3)]
-        Polynomial : 1*(kappa_1^1 )_0
+        Polynomial : (kappa_1)_0
         sage: ds2 = R(gamma, kappa=[[],[1]])
         sage: ds2
         Graph :      [1, 2] [[1, 2], [3]] [(2, 3)]
-        Polynomial : 1*(kappa_1^1 )_1
+        Polynomial : (kappa_1)_1
         sage: t = ds1 + ds2
         sage: (t - R(gamma) * R.kappa(1)).is_zero()
         True
@@ -65,7 +65,7 @@ class TautologicalClass(Element):
 
         sage: psiclass(1, 2, 1)  # psi_1 on M_{2,1}
         Graph :      [2] [[1]] []
-        Polynomial : 1*psi_1^1
+        Polynomial : psi_1
     """
     def __init__(self, parent, terms):
         r"""
@@ -132,13 +132,13 @@ class TautologicalClass(Element):
             sage: f = (1 - 2 * R.psi(1) + 3 * R.psi(2)**2)**2
             sage: f.degree_part(0)
             Graph :      [1] [[1, 2]] []
-            Polynomial : 1*
+            Polynomial : 1
             sage: f.degree_part(1)
             Graph :      [1] [[1, 2]] []
-            Polynomial : (-4)*psi_1^1
+            Polynomial : -4*psi_1
             sage: f.degree_part(2)
             Graph :      [1] [[1, 2]] []
-            Polynomial : 6*psi_2^2 +4*psi_1^2
+            Polynomial : 6*psi_2^2 + 4*psi_1^2
         """
         P = self.parent()
         new_terms = {}
@@ -159,7 +159,7 @@ class TautologicalClass(Element):
             sage: f = (1 - 2 * R.psi(1) + 3 * R.psi(2)**2)**2
             sage: f.degree_cap(1)
             Graph :      [1] [[1, 2]] []
-            Polynomial : 1*+(-4)*psi_1^1
+            Polynomial : 1 - 4*psi_1
         """
         P = self.parent()
         new_terms = {}
@@ -181,23 +181,23 @@ class TautologicalClass(Element):
             sage: t = a1 * R.psi(1) + a2 * R.psi(2)
             sage: t
             Graph :      [2] [[1, 2]] []
-            Polynomial : a1*psi_1^1 +a2*psi_2^1
+            Polynomial : a1*psi_1 + a2*psi_2
             sage: t.subs({a2: 1 - a1})
             Graph :      [2] [[1, 2]] []
-            Polynomial : a1*psi_1^1 +(-a1 + 1)*psi_2^1
+            Polynomial : a1*psi_1 + (-a1 + 1)*psi_2
             sage: t
             Graph :      [2] [[1, 2]] []
-            Polynomial : a1*psi_1^1 +a2*psi_2^1
+            Polynomial : a1*psi_1 + a2*psi_2
 
             sage: t = (a1 - a2) * R.psi(1) + (a1 + a2) * R.psi(2)
             sage: t.subs({a1: a2})
             Graph :      [2] [[1, 2]] []
-            Polynomial : 2*a2*psi_2^1
+            Polynomial : 2*a2*psi_2
             sage: t.subs({a1: 0, a2: 0})
             0
             sage: t
             Graph :      [2] [[1, 2]] []
-            Polynomial : (a1 - a2)*psi_1^1 +(a1 + a2)*psi_2^1
+            Polynomial : (a1 - a2)*psi_1 + (a1 + a2)*psi_2
         """
         new_terms = {}
         for g, term in self._terms.items():
@@ -233,11 +233,11 @@ class TautologicalClass(Element):
             sage: t = 7 + R.psi(1) + 3 * R.psi(2) - R.psi(3)
             sage: t.FZsimplify()
             Graph :      [0] [[1, 2, 3, 4]] []
-            Polynomial : 7*+3*(kappa_1^1 )_0
+            Polynomial : 7 + 3*(kappa_1)_0
 
             sage: t.FZsimplify(r=0)
             Graph :      [0] [[1, 2, 3, 4]] []
-            Polynomial : 7*
+            Polynomial : 7
         """
         if self.is_empty():
             return self
@@ -276,10 +276,10 @@ class TautologicalClass(Element):
             sage: t = R.psi(1) + 11*R.psi(1)
             sage: t
             Graph :      [2] [[1]] []
-            Polynomial : 12*psi_1^1
+            Polynomial : 12*psi_1
             sage: t.simplify()
             Graph :      [2] [[1]] []
-            Polynomial : 12*psi_1^1
+            Polynomial : 12*psi_1
         """
         P = self.parent()
         if g is not None or n is not None or r is not None:
@@ -332,10 +332,10 @@ class TautologicalClass(Element):
             sage: R = TautologicalRing(1, 1)
             sage: R(1) + 1
             Graph :      [1] [[1]] []
-            Polynomial : 2*
+            Polynomial : 2
             sage: 1 + R(1)
             Graph :      [1] [[1]] []
-            Polynomial : 2*
+            Polynomial : 2
         """
         if self.is_empty():
             # TODO: if elements were immutable we could return other
@@ -364,7 +364,7 @@ class TautologicalClass(Element):
             sage: R = TautologicalRing(2, 2)
             sage: -3/5 * R.psi(1)
             Graph :      [2] [[1, 2]] []
-            Polynomial : (-3/5)*psi_1^1
+            Polynomial : -3/5*psi_1
             sage: 0 * R.psi(1) == 1 * R.zero() == R.zero()
             True
             sage: assert (0 * R.psi(1)).parent() is R
@@ -388,11 +388,11 @@ class TautologicalClass(Element):
             sage: R = TautologicalRing(2, 2)
             sage: R.psi(1) * R.psi(2)
             Graph :      [2] [[1, 2]] []
-            Polynomial : 1*psi_1^1 psi_2^1
+            Polynomial : psi_1*psi_2
 
             sage: R.generators(1)[3] * R.generators(2)[23]
             Graph :      [0, 1, 1] [[1, 2, 4], [5, 6], [7]] [(4, 5), (6, 7)]
-            Polynomial : 1*(kappa_1^1 )_2
+            Polynomial : (kappa_1)_2
 
             sage: (R.zero() * R.one()) == (R.one() * R.zero()) == R.zero()
             True
@@ -406,7 +406,7 @@ class TautologicalClass(Element):
             sage: g2 = StableGraph([0], [[1,2,4,7]], [(1,2)])
             sage: R2(g2) * (1 + R2.psi(4)) * (1 + R2.psi(7))
             Graph :      [0] [[1, 2, 4, 7]] [(1, 2)]
-            Polynomial : 1*+1*psi_7^1 +1*psi_4^1
+            Polynomial : 1 + psi_7 + psi_4
         """
         if self.is_empty() or other.is_empty():
             return self.parent().zero()
@@ -443,7 +443,7 @@ class TautologicalClass(Element):
             sage: R = TautologicalRing(1, 2)
             sage: R.psi(1).exp()
             Graph :      [1] [[1, 2]] []
-            Polynomial : 1*+1*psi_1^1 +1/2*psi_1^2
+            Polynomial : 1 + psi_1 + 1/2*psi_1^2
 
         TESTS::
 
@@ -497,7 +497,7 @@ class TautologicalClass(Element):
             sage: s = t.forgetful_pushforward([1])
             sage: s
             Graph :      [2] [[]] []
-            Polynomial : 2*
+            Polynomial : 2
             sage: s.fund_evaluate()
             2
         """
@@ -637,10 +637,10 @@ class TautologicalClass(Element):
             sage: b = R.psi(2).forgetful_pullback([3])
             sage: b
             Graph :      [1] [[1, 2, 3]] []
-            Polynomial : 1*psi_2^1
+            Polynomial : psi_2
             <BLANKLINE>
-            Graph :       [1, 0] [[1, 4], [2, 3, 5]] [(4, 5)]
-            Polynomial : (-1)*
+            Graph :      [1, 0] [[1, 4], [2, 3, 5]] [(4, 5)]
+            Polynomial : -1
             sage: b.parent()
             TautologicalRing(g=1, n=3, moduli='st') over Rational Field
         """
@@ -680,16 +680,16 @@ class TautologicalClass(Element):
             sage: s1 = R.psi(3)^2
             sage: s1.forgetful_pushforward([3])
             Graph :      [1] [[1, 2]] []
-            Polynomial : 1*(kappa_1^1 )_0
+            Polynomial : (kappa_1)_0
             sage: s1.forgetful_pushforward([2,3])
             Graph :      [1] [[1]] []
-            Polynomial : 1*
+            Polynomial : 1
 
             sage: R = TautologicalRing(1, [2, 5, 6])
             sage: s1 = R.psi(5)^2
             sage: s1.forgetful_pushforward([5])
             Graph :      [1] [[2, 6]] []
-            Polynomial : 1*(kappa_1^1 )_0
+            Polynomial : (kappa_1)_0
             sage: s1.forgetful_pushforward([5]).parent()
             TautologicalRing(g=1, n=(2, 6), moduli='st') over Rational Field
 
@@ -698,7 +698,7 @@ class TautologicalClass(Element):
             sage: t = gens1[1] + 2*gens1[3]
             sage: t.forgetful_pushforward([2])
             Graph :      [2] [[1]] []
-            Polynomial : 3*
+            Polynomial : 3
             sage: t.forgetful_pushforward([2]).parent()
             TautologicalRing(g=2, n=1, moduli='st') over Rational Field
 
@@ -764,7 +764,7 @@ class TautologicalClass(Element):
             sage: cl = R.psi(1) * R.psi(2)
             sage: cl.rename_legs({2:5}, inplace=False)
             Graph :      [1] [[1, 5]] []
-            Polynomial : 1*psi_1^1 psi_5^1
+            Polynomial : psi_1*psi_5
             sage: parent(cl.rename_legs({2:5}, inplace=False))
             TautologicalRing(g=1, n=(1, 5), moduli='st') over Rational Field
 
@@ -824,7 +824,7 @@ class TautologicalClass(Element):
             sage: a = R(g, psi={4:1}) + R(g, psi={7:2}) + R(g, kappa=[[0,0,1]])
             sage: a.standard_markings()
             Graph :      [3] [[1, 2, 4, 7]] [(4, 7)]
-            Polynomial : 1*psi_1^1 +1*psi_2^2 +1*(kappa_3^1 )_0
+            Polynomial : psi_1 + psi_2^2 + (kappa_3)_0
             sage: a.standard_markings().parent()
             TautologicalRing(g=4, n=2, moduli='st') over Rational Field
         """
@@ -848,7 +848,7 @@ class TautologicalClass(Element):
             (2/3)
             sage: R.from_vector([2/3], 0)
             Graph :      [1] [[1, 2]] []
-            Polynomial : 2/3*
+            Polynomial : 2/3
 
         Degree one examples::
 
@@ -857,7 +857,7 @@ class TautologicalClass(Element):
             (1, 0, 0, 0, 0)
             sage: R.from_vector([1,0,0,0,0], 1)
             Graph :      [1] [[1, 2]] []
-            Polynomial : 1*(kappa_1^1 )_0
+            Polynomial : (kappa_1)_0
 
             sage: psi1 = R.psi(1)
             sage: psi1.vector()
@@ -891,7 +891,7 @@ class TautologicalClass(Element):
             (0, 1, 0, 0, 0)
             sage: R.from_vector((0, 1, 0, 0, 0), 1)
             Graph :      [1] [[4, 7]] []
-            Polynomial : 1*psi_4^1
+            Polynomial : psi_4
 
             sage: TautologicalRing(1, 1).zero().vector()
             Traceback (most recent call last):
@@ -1067,16 +1067,16 @@ class TautologicalRing(UniqueRepresentation, Parent):
         Multivariate Polynomial Ring in x, y over TautologicalRing(g=2, n=0, moduli='st') over Rational Field
         sage: R.kappa(1) * x + R.kappa(2) * y  # TODO: horrible display
         (Graph :      [2] [[]] []
-         Polynomial : 1*(kappa_1^1 )_0 )*x + (Graph :      [2] [[]] []
-         Polynomial : 1*(kappa_2^1 )_0 )*y
+        Polynomial : (kappa_1)_0)*x + (Graph :      [2] [[]] []
+        Polynomial : (kappa_2)_0)*y
 
         sage: V = FreeModule(R, 2)
         sage: V
         Ambient free module of rank 2 over TautologicalRing(g=2, n=0, moduli='st') over Rational Field
         sage: V((R.kappa(1), R.kappa(2)))  # TODO: horrible display
         (Graph :      [2] [[]] []
-         Polynomial : 1*(kappa_1^1 )_0 , Graph :      [2] [[]] []
-         Polynomial : 1*(kappa_2^1 )_0 )
+        Polynomial : (kappa_1)_0, Graph :      [2] [[]] []
+        Polynomial : (kappa_2)_0)
 
     TESTS::
 
@@ -1283,13 +1283,13 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R = TautologicalRing(1, 1)
             sage: QQ['x'].gen() * R.psi(1) # indirect doctest
             Graph :      [1] [[1]] []
-            Polynomial : x*psi_1^1
+            Polynomial : x*psi_1
 
             sage: A = TautologicalRing(3, 2, moduli='st', base_ring=QQ['x'])
             sage: B = TautologicalRing(3, 2, moduli='tl', base_ring=QQ)
             sage: A.psi(1) + B.psi(2) # indirect doctest
             Graph :      [3] [[1, 2]] []
-            Polynomial : 1*psi_1^1 +1*psi_2^1
+            Polynomial : psi_1 + psi_2
             sage: (A.psi(1) + B.psi(2)).parent()
             TautologicalRing(g=3, n=2, moduli='tl') over Univariate Polynomial Ring in x over Rational Field
         """
@@ -1408,7 +1408,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R = TautologicalRing(2, 1)
             sage: R.fundamental_class()
             Graph :      [2] [[1]] []
-            Polynomial : 1*
+            Polynomial : 1
 
             sage: R.fundamental_class() ** 2 == R.fundamental_class()
             True
@@ -1435,15 +1435,15 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R = TautologicalRing(2, 3)
             sage: R.psi(2)
             Graph :      [2] [[1, 2, 3]] []
-            Polynomial : 1*psi_2^1
+            Polynomial : psi_2
             sage: R.psi(3)
             Graph :      [2] [[1, 2, 3]] []
-            Polynomial : 1*psi_3^1
+            Polynomial : psi_3
 
             sage: R = TautologicalRing(3, 2)
             sage: R.psi(1)
             Graph :      [3] [[1, 2]] []
-            Polynomial : 1*psi_1^1
+            Polynomial : psi_1
 
         TESTS::
 
@@ -1477,12 +1477,12 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R = TautologicalRing(3, 1)
             sage: R.kappa(2)
             Graph :      [3] [[1]] []
-            Polynomial : 1*(kappa_2^1 )_0
+            Polynomial : (kappa_2)_0
 
             sage: R = TautologicalRing(3, 2)
             sage: R.kappa(1)
             Graph :      [3] [[1, 2]] []
-            Polynomial : 1*(kappa_1^1 )_0
+            Polynomial : (kappa_1)_0
         """
         if a == 0:
             return (2*self._g - 2 + self._n) * self.one()
@@ -1516,21 +1516,21 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R = TautologicalRing(2, 0)
             sage: R.lambdaclass(1)
             Graph :      [2] [[]] []
-            Polynomial : 1/12*(kappa_1^1 )_0
+            Polynomial : 1/12*(kappa_1)_0
             <BLANKLINE>
             Graph :      [1] [[2, 3]] [(2, 3)]
-            Polynomial : 1/24*
+            Polynomial : 1/24
             <BLANKLINE>
             Graph :      [1, 1] [[2], [3]] [(2, 3)]
-            Polynomial : 1/24*
+            Polynomial : 1/24
 
             sage: R = TautologicalRing(1, 1)
             sage: R.lambdaclass(1)
             Graph :      [1] [[1]] []
-            Polynomial : 1/12*(kappa_1^1 )_0 +(-1/12)*psi_1^1
+            Polynomial : 1/12*(kappa_1)_0 - 1/12*psi_1
             <BLANKLINE>
             Graph :      [0] [[3, 4, 1]] [(3, 4)]
-            Polynomial : 1/24*
+            Polynomial : 1/24
 
         TESTS::
 
@@ -1571,12 +1571,12 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R = TautologicalRing(2, 5)
             sage: R.irreducible_boundary_divisor()
             Graph :      [1] [[1, 2, 3, 4, 5, 6, 7]] [(6, 7)]
-            Polynomial : 1*
+            Polynomial : 1
 
             sage: R = TautologicalRing(3, 0)
             sage: R.irreducible_boundary_divisor()
             Graph :      [2] [[1, 2]] [(1, 2)]
-            Polynomial : 1*
+            Polynomial : 1
         """
         if self._g == 0:
             return self.zero()
@@ -1608,17 +1608,17 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R = TautologicalRing(2, 5)
             sage: R.separable_boundary_divisor(1, (1,3,4))
             Graph :      [1, 1] [[1, 3, 4, 6], [2, 5, 7]] [(6, 7)]
-            Polynomial : 1*
+            Polynomial : 1
 
             sage: R = TautologicalRing(3, 3)
             sage: R.separable_boundary_divisor(1, (2,))
             Graph :      [1, 2] [[2, 4], [1, 3, 5]] [(4, 5)]
-            Polynomial : 1*
+            Polynomial : 1
 
             sage: R = TautologicalRing(2, [4, 6])
             sage: R.separable_boundary_divisor(1, (6,))
             Graph :      [1, 1] [[6, 7], [4, 8]] [(7, 8)]
-            Polynomial : 1*
+            Polynomial : 1
         """
         g = self._g
         last = self._markings[-1] if self._markings else 1
@@ -1649,13 +1649,13 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R = TautologicalRing(1, 2)
             sage: R.hodge_chern_character(1)
             Graph :      [1] [[1, 2]] []
-            Polynomial : 1/12*(kappa_1^1 )_0 +(-1/12)*psi_1^1 +(-1/12)*psi_2^1
+            Polynomial : 1/12*(kappa_1)_0 - 1/12*psi_1 - 1/12*psi_2
             <BLANKLINE>
             Graph :      [0] [[1, 2, 3, 4]] [(3, 4)]
-            Polynomial : 1/24*
+            Polynomial : 1/24
             <BLANKLINE>
             Graph :      [0, 1] [[1, 2, 3], [4]] [(3, 4)]
-            Polynomial : 1/12*
+            Polynomial : 1/12
         """
         if self._markings and self._markings[-1] != len(self._markings):
             raise NotImplementedError('hodge_chern_character unsupported with non-standard markings')
@@ -1710,10 +1710,10 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R = TautologicalRing(1, 1)
             sage: R.chern_character_to_class(1, R.hodge_chern_character)
             Graph :      [1] [[1]] []
-            Polynomial : 1/12*(kappa_1^1 )_0 +(-1/12)*psi_1^1
+            Polynomial : 1/12*(kappa_1)_0 - 1/12*psi_1
             <BLANKLINE>
             Graph :      [0] [[3, 4, 1]] [(3, 4)]
-            Polynomial : 1/24*
+            Polynomial : 1/24
 
         Note that the output of generalized_hodge_chern takes the form of a chern character::
 
@@ -1767,14 +1767,14 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R = TautologicalRing(2,1)
             sage: R(2/3)
             Graph :      [2] [[1]] []
-            Polynomial : 2/3*
+            Polynomial : 2/3
 
         From a stable graph with decorations::
 
             sage: g = StableGraph([1], [[1,2,3]], [(2,3)])
             sage: R(g)
             Graph :      [1] [[1, 2, 3]] [(2, 3)]
-            Polynomial : 1*
+            Polynomial : 1
 
         A stable graph outside of the open set defines by the moduli gives zero::
 
@@ -1789,10 +1789,10 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: arg = [decstratum(g), decstratum(gg, kappa=[[1]])]
             sage: R(arg)
             Graph :      [2] [[1]] []
-            Polynomial : 1*(kappa_1^1 )_0
+            Polynomial : (kappa_1)_0
             <BLANKLINE>
             Graph :      [1] [[1, 2, 3]] [(2, 3)]
-            Polynomial : 1*
+            Polynomial : 1
 
         Empty argument::
 
@@ -1843,32 +1843,33 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R = TautologicalRing(1, 2)
             sage: R.from_vector((0, -1, 0, 1, 0), 1)
             Graph :      [1] [[1, 2]] []
-            Polynomial : (-1)*psi_1^1
+            Polynomial : -psi_1
             <BLANKLINE>
             Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
-            Polynomial : 1*
+            Polynomial : 1
 
             sage: R = TautologicalRing(1, [4, 7])
             sage: R.from_vector((0, -1, 0, 1, 0), 1)
             Graph :      [1] [[4, 7]] []
-            Polynomial : (-1)*psi_4^1
+            Polynomial : -psi_4
             <BLANKLINE>
             Graph :      [0, 1] [[1, 4, 7], [5]] [(1, 5)]
-            Polynomial : 1*
+            Polynomial : 1
 
         This also works with non-standard moduli::
 
             sage: R = TautologicalRing(2,0,moduli='ct')
             sage: R.generators(1)
             [Graph :      [2] [[]] []
-             Polynomial : 1*(kappa_1^1 )_0 , Graph :      [1, 1] [[2], [3]] [(2, 3)]
-             Polynomial : 1*]
+             Polynomial : (kappa_1)_0,
+             Graph :      [1, 1] [[2], [3]] [(2, 3)]
+             Polynomial : 1]
             sage: R.from_vector((1,2),1)
             Graph :      [2] [[]] []
-            Polynomial : 1*(kappa_1^1 )_0
+            Polynomial : (kappa_1)_0
             <BLANKLINE>
             Graph :      [1, 1] [[2], [3]] [(2, 3)]
-            Polynomial : 2*
+            Polynomial : 2
         """
         from .admcycles import Graphtodecstratum
         from . import DR
@@ -1937,18 +1938,18 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R = TautologicalRing(2, 1)
             sage: R.from_basis_vector((1,0,-2), 1)
             Graph :      [2] [[1]] []
-            Polynomial : 1*(kappa_1^1 )_0
+            Polynomial : (kappa_1)_0
             <BLANKLINE>
             Graph :      [1, 1] [[3], [1, 4]] [(3, 4)]
-            Polynomial : (-2)*
+            Polynomial : -2
 
             sage: R = TautologicalRing(2, [3])
             sage: R.from_basis_vector((1,0,-2), 1)
             Graph :      [2] [[3]] []
-            Polynomial : 1*(kappa_1^1 )_0
+            Polynomial : (kappa_1)_0
             <BLANKLINE>
             Graph :      [1, 1] [[1], [3, 4]] [(1, 4)]
-            Polynomial : (-2)*
+            Polynomial : -2
 
         TESTS::
 
@@ -1996,14 +1997,17 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R = TautologicalRing(2,0)
             sage: R.generators(1)
             [Graph :      [2] [[]] []
-             Polynomial : 1*(kappa_1^1 )_0 , Graph :      [1, 1] [[2], [3]] [(2, 3)]
-             Polynomial : 1*, Graph :      [1] [[2, 3]] [(2, 3)]
-             Polynomial : 1*]
+             Polynomial : (kappa_1)_0,
+             Graph :      [1, 1] [[2], [3]] [(2, 3)]
+             Polynomial : 1,
+             Graph :      [1] [[2, 3]] [(2, 3)]
+             Polynomial : 1]
             sage: R = TautologicalRing(2,0,moduli='ct')
             sage: R.generators(1)
             [Graph :      [2] [[]] []
-             Polynomial : 1*(kappa_1^1 )_0 , Graph :      [1, 1] [[2], [3]] [(2, 3)]
-             Polynomial : 1*]
+             Polynomial : (kappa_1)_0,
+             Graph :      [1, 1] [[2], [3]] [(2, 3)]
+             Polynomial : 1]
             sage: R = TautologicalRing(2,0,moduli='sm')
             sage: R.generators(1)
             []
@@ -2068,21 +2072,21 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R = TautologicalRing(2,0)
             sage: R.list_generators(2)
             [0] : Graph :      [2] [[]] []
-            Polynomial : 1*(kappa_2^1 )_0
+            Polynomial : (kappa_2)_0
             [1] : Graph :      [2] [[]] []
-            Polynomial : 1*(kappa_1^2 )_0
+            Polynomial : (kappa_1^2)_0
             [2] : Graph :      [1, 1] [[2], [3]] [(2, 3)]
-            Polynomial : 1*(kappa_1^1 )_0
+            Polynomial : (kappa_1)_0
             [3] : Graph :      [1, 1] [[2], [3]] [(2, 3)]
-            Polynomial : 1*psi_2^1
+            Polynomial : psi_2
             [4] : Graph :      [1] [[2, 3]] [(2, 3)]
-            Polynomial : 1*(kappa_1^1 )_0
+            Polynomial : (kappa_1)_0
             [5] : Graph :      [1] [[2, 3]] [(2, 3)]
-            Polynomial : 1*psi_2^1
+            Polynomial : psi_2
             [6] : Graph :      [0, 1] [[3, 4, 5], [6]] [(3, 4), (5, 6)]
-            Polynomial : 1*
+            Polynomial : 1
             [7] : Graph :      [0] [[3, 4, 5, 6]] [(3, 4), (5, 6)]
-            Polynomial : 1*
+            Polynomial : 1
         """
         L=self.generators(r)
         for i in range(len(L)):
@@ -2106,14 +2110,15 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R = TautologicalRing(2, 0)
             sage: R.basis(2)
             [Graph :      [2] [[]] []
-             Polynomial : 1*(kappa_2^1 )_0 ,
+             Polynomial : (kappa_2)_0,
              Graph :      [2] [[]] []
-             Polynomial : 1*(kappa_1^2 )_0 ]
+             Polynomial : (kappa_1^2)_0]
             sage: R2 = TautologicalRing(2, 1, moduli='ct')
             sage: R2.basis(1)
             [Graph :      [2] [[1]] []
-             Polynomial : 1*(kappa_1^1 )_0 , Graph :      [2] [[1]] []
-             Polynomial : 1*psi_1^1 ]
+             Polynomial : (kappa_1)_0,
+             Graph :      [2] [[1]] []
+             Polynomial : psi_1]
         """
         if d is None:
             result = []
@@ -2137,23 +2142,23 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: from admcycles import TautologicalRing
             sage: for a in TautologicalRing(0, 4).kappa_psi_polynomials(1): print(a)
             Graph :      [0] [[1, 2, 3, 4]] []
-            Polynomial : 1*(kappa_1^1 )_0
+            Polynomial : (kappa_1)_0
             Graph :      [0] [[1, 2, 3, 4]] []
-            Polynomial : 1*psi_1^1
+            Polynomial : psi_1
             Graph :      [0] [[1, 2, 3, 4]] []
-            Polynomial : 1*psi_2^1
+            Polynomial : psi_2
             Graph :      [0] [[1, 2, 3, 4]] []
-            Polynomial : 1*psi_3^1
+            Polynomial : psi_3
             Graph :      [0] [[1, 2, 3, 4]] []
-            Polynomial : 1*psi_4^1
+            Polynomial : psi_4
 
             sage: for a in TautologicalRing(1, [2,7]).kappa_psi_polynomials(1): print(a)
             Graph :      [1] [[2, 7]] []
-            Polynomial : 1*(kappa_1^1 )_0
+            Polynomial : (kappa_1)_0
             Graph :      [1] [[2, 7]] []
-            Polynomial : 1*psi_2^1
+            Polynomial : psi_2
             Graph :      [1] [[2, 7]] []
-            Polynomial : 1*psi_7^1
+            Polynomial : psi_7
         """
         triv = self.trivial_graph()
         g = self._g
@@ -2221,10 +2226,10 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: R = TautologicalRing(1, 1)
             sage: R.theta_class()
             Graph :      [1] [[1]] []
-            Polynomial : 11/6*(kappa_1^1 )_0 +1/6*psi_1^1
+            Polynomial : 11/6*(kappa_1)_0 + 1/6*psi_1
             <BLANKLINE>
             Graph :      [0] [[3, 4, 1]] [(3, 4)]
-            Polynomial : 1/24*
+            Polynomial : 1/24
             sage: R = TautologicalRing(2, 1, moduli='ct')
             sage: R.theta_class()
             0
@@ -2343,7 +2348,7 @@ class TautologicalRingFunctor(ConstructionFunctor):
         sage: x = polygen(QQ, 'x')
         sage: (x**2 + 2) * TautologicalRing(1, 1).generators(1)[0]
         Graph :      [1] [[1]] []
-        Polynomial : (x^2 + 2)*(kappa_1^1 )_0
+        Polynomial : (x^2 + 2)*(kappa_1)_0
     """
     rank = 10
     def __init__(self, g, markings, moduli):

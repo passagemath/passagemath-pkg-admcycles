@@ -51,21 +51,21 @@ generators of :math:`\mathrm{RH}^{2r}(\overline{\mathcal{M}}_{g,n})` of degree :
 
     sage: list_tautgens(2,0,2) #generators of R^2(\Mbar_{2,0})
     [0] : Graph :      [2] [[]] []
-    Polynomial : 1*(kappa_2^1 )_0
+    Polynomial : (kappa_2)_0
     [1] : Graph :      [2] [[]] []
-    Polynomial : 1*(kappa_1^2 )_0
+    Polynomial : (kappa_1^2)_0
     [2] : Graph :      [1, 1] [[2], [3]] [(2, 3)]
-    Polynomial : 1*(kappa_1^1 )_0
+    Polynomial : (kappa_1)_0
     [3] : Graph :      [1, 1] [[2], [3]] [(2, 3)]
-    Polynomial : 1*psi_2^1
+    Polynomial : psi_2
     [4] : Graph :      [1] [[2, 3]] [(2, 3)]
-    Polynomial : 1*(kappa_1^1 )_0
+    Polynomial : (kappa_1)_0
     [5] : Graph :      [1] [[2, 3]] [(2, 3)]
-    Polynomial : 1*psi_2^1
+    Polynomial : psi_2
     [6] : Graph :      [0, 1] [[3, 4, 5], [6]] [(3, 4), (5, 6)]
-    Polynomial : 1*
+    Polynomial : 1
     [7] : Graph :      [0] [[3, 4, 5, 6]] [(3, 4), (5, 6)]
-    Polynomial : 1*
+    Polynomial : 1
 
 Generators are given by a stable graph, decorated with a monomial in
 :math:`\kappa` and :math:`\psi`-classes (see below for an explanation of the
@@ -77,10 +77,10 @@ and compute linear combinations of the elements ``L[i]`` of this list::
     sage: t3=2*L[3]+L[4]
     sage: t3
     Graph :      [1] [[2, 3]] [(2, 3)]
-    Polynomial : 1*(kappa_1^1 )_0
+    Polynomial : (kappa_1)_0
     <BLANKLINE>
     Graph :      [1, 1] [[2], [3]] [(2, 3)]
-    Polynomial : 2*psi_2^1
+    Polynomial : 2*psi_2
 
 Stable graphs are represented by three lists:
 
@@ -111,17 +111,17 @@ map forgetting marking :math:`3`, obtaining the class :math:`\kappa_1` on
 
     sage: s1.forgetful_pushforward([3])
     Graph :      [1] [[1, 2]] []
-    Polynomial : 1*(kappa_1^1 )_0
+    Polynomial : (kappa_1)_0
 
 Similarly, we can pull back the class :math:`\psi_2` on :math:`\overline{\mathcal{M}}_{1,2}`::
 
     sage: s2 = psiclass(2,1,2)
     sage: s2.forgetful_pullback([3])
     Graph :      [1] [[1, 2, 3]] []
-    Polynomial : 1*psi_2^1
+    Polynomial : psi_2
     <BLANKLINE>
     Graph :      [1, 0] [[1, 4], [2, 3, 5]] [(4, 5)]
-    Polynomial : (-1)*
+    Polynomial : -1
 
 Given a tautological class ``t``, the function :func:`t.evaluate()
 <admcycles.tautological_ring.TautologicalClass.evaluate>` computes the integral
@@ -216,7 +216,7 @@ expressed in terms of a basis of the tautological ring on
     sage: generator = tautgens(4,0,2)[3]
     sage: generator
     Graph :      [1, 3] [[2], [3]] [(2, 3)]
-    Polynomial : 1*psi_3^1
+    Polynomial : psi_3
     sage: pullback = bdry.boundary_pullback(generator)
     sage: pullback.totensorTautbasis(2)
     [
@@ -249,10 +249,10 @@ gluing map::
     sage: Bclass = B.boundary_pushforward() # class of undecorated boundary divisor
     sage: si1 = B.boundary_pushforward([fundclass(2,3),-psiclass(2,1,2)]); si1
     Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
-    Polynomial : (-1)*psi_5^1
+    Polynomial : -psi_5
     sage: si2 = B.boundary_pushforward([-psiclass(1,2,3),fundclass(1,2)]); si2
     Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
-    Polynomial : (-1)*psi_4^1
+    Polynomial : -psi_4
 
 si1 is obtained by pushing forward the fundamental class on the genus 2 vertex
 times :math:`-\psi_h` on the second vertex (where :math:`h` is the half-edge).

@@ -1905,15 +1905,15 @@ class StableGraph(SageObject):
             sage: Bclass=B.boundary_pushforward() # class of undecorated boundary divisor
             sage: Bclass*Bclass
             Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
-            Polynomial : (-1)*psi_5^1 +(-1)*psi_4^1
+            Polynomial : -psi_5 - psi_4
             sage: R1 = TautologicalRing(2,3)
             sage: R2 = TautologicalRing(1,2)
             sage: si1=B.boundary_pushforward([R1.fundamental_class(),-R2.psi(2)]); si1
             Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
-            Polynomial : (-1)*psi_5^1
+            Polynomial : -psi_5
             sage: si2=B.boundary_pushforward([-R1.psi(1), R2.fundamental_class()]); si2
             Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
-            Polynomial : (-1)*psi_4^1
+            Polynomial : -psi_4
             sage: a = Bclass*Bclass-si1-si2
             sage: a.simplify()
             0
@@ -2011,7 +2011,7 @@ class StableGraph(SageObject):
             sage: g = StableGraph([0,0], [[1,3,4], [2,5,6]], [(3,5),(4,6)])
             sage: g.to_tautological_class()
             Graph :      [0, 0] [[1, 3, 4], [2, 5, 6]] [(3, 5), (4, 6)]
-            Polynomial : 1*
+            Polynomial : 1
 
         TESTS::
 
@@ -2022,7 +2022,7 @@ class StableGraph(SageObject):
             doctest:...: DeprecationWarning: to_tautclass is deprecated. Please use to_tautological_class instead.
             See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
             Graph :      [0, 0] [[1, 3, 4], [2, 5, 6]] [(3, 5), (4, 6)]
-            Polynomial : 1*
+            Polynomial : 1
        """
         if R is None:
             from .tautological_ring import TautologicalRing

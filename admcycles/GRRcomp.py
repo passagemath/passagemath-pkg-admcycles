@@ -143,13 +143,13 @@ def generalized_hodge_chern(l,d,a,dmax=None,g=None,n=None):
     sage: l=0;d=[1,-1];a=[[1,[],-1]]
     sage: generalized_hodge_chern(l,d,a,1,g,n)
     Graph :      [1] [[1, 2]] []
-    Polynomial : 1/12*(kappa_1^1 )_0 +(-13/12)*psi_1^1 +(-1/12)*psi_2^1
+    Polynomial : 1/12*(kappa_1)_0 - 13/12*psi_1 - 1/12*psi_2
     <BLANKLINE>
     Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
-    Polynomial : 1/24*
+    Polynomial : 1/24
     <BLANKLINE>
     Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
-    Polynomial : (-11/12)*
+    Polynomial : -11/12
   """
   g, n = handle_g_n(g, n)
   if dmax is None:
@@ -187,13 +187,13 @@ def generalized_hodge_chern_single(t,l,d,a,g=None,n=None):
       sage: l=0; d=[1,-1]; a=[[1,[],-1]]
       sage: generalized_hodge_chern_single(1, l, d, a, 1, 2)
       Graph :      [1] [[1, 2]] []
-      Polynomial : 1/12*(kappa_1^1 )_0 +(-13/12)*psi_1^1 +(-1/12)*psi_2^1
+      Polynomial : 1/12*(kappa_1)_0 - 13/12*psi_1 - 1/12*psi_2
       <BLANKLINE>
       Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
-      Polynomial : 1/24*
+      Polynomial : 1/24
       <BLANKLINE>
       Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
-      Polynomial : (-11/12)*
+      Polynomial : -11/12
 
   TESTS::
 
@@ -202,13 +202,13 @@ def generalized_hodge_chern_single(t,l,d,a,g=None,n=None):
       See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
       sage: generalized_hodge_chern_single(1, l, d, a)
       Graph :      [1] [[1, 2]] []
-      Polynomial : 1/12*(kappa_1^1 )_0 +(-13/12)*psi_1^1 +(-1/12)*psi_2^1
+      Polynomial : 1/12*(kappa_1)_0 - 13/12*psi_1 - 1/12*psi_2
       <BLANKLINE>
       Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
-      Polynomial : 1/24*
+      Polynomial : 1/24
       <BLANKLINE>
       Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
-      Polynomial : (-11/12)*
+      Polynomial : -11/12
   """
   g, n = handle_g_n(g, n)
   if n==0:
@@ -230,10 +230,10 @@ def todd_inv_exp(a, t, g=None, n=None):
     sage: from admcycles.GRRcomp import *
     sage: todd_inv_exp([],1,1,2)
     Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
-    Polynomial : 1/24*
+    Polynomial : 1/24
     <BLANKLINE>
     Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
-    Polynomial : 1/12*
+    Polynomial : 1/12
   """
   g, n = handle_g_n(g, n)
   a.sort(key=operator.itemgetter(1, 2))  # Order a to our convention
@@ -477,13 +477,13 @@ def generalized_lambda(deg,l,d,a,g=None,n=None):
       sage: l = 1; d = [0]; a = []
       sage: t = generalized_lambda(1,l,d,a,2,1);t
       Graph :      [2] [[1]] []
-      Polynomial : 1/12*(kappa_1^1 )_0 +(-1/12)*psi_1^1
+      Polynomial : 1/12*(kappa_1)_0 - 1/12*psi_1
       <BLANKLINE>
       Graph :      [1] [[3, 4, 1]] [(3, 4)]
-      Polynomial : 1/24*
+      Polynomial : 1/24
       <BLANKLINE>
       Graph :      [1, 1] [[3], [1, 4]] [(3, 4)]
-      Polynomial : 1/12*
+      Polynomial : 1/12
       sage: t.basis_vector()
       (1/2, -1/2, -1/2)      
 
@@ -530,13 +530,13 @@ def DR_phi(g,d):
       sage: from admcycles.GRRcomp import *
       sage: DR_phi(1, [1,-1])
       Graph :      [1] [[1, 2]] []
-      Polynomial : (-1/12)*(kappa_1^1 )_0 +13/12*psi_1^1 +1/12*psi_2^1
+      Polynomial : -1/12*(kappa_1)_0 + 13/12*psi_1 + 1/12*psi_2
       <BLANKLINE>
       Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
-      Polynomial : (-1/24)*
+      Polynomial : -1/24
       <BLANKLINE>
       Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
-      Polynomial : (-1/12)*
+      Polynomial : -1/12
 
   The different ways of computing the DR cycle coincide when d is of the form
   [0,...,\pm 1,...,\mp 1,...,0]::
@@ -554,7 +554,7 @@ def DR_phi(g,d):
       sage: g = 1; d = [2,0]
       sage: (DR_phi(g,d)-DR_cycle(g,d)).FZsimplify()
       Graph :      [1] [[1, 2]] []
-      Polynomial : (-1)*(kappa_1^1 )_0 +4*psi_1^1
+      Polynomial : -(kappa_1)_0 + 4*psi_1
 
   On the locus of compact type curves we have equality for all vectors d where
   the entries sum to 0.::

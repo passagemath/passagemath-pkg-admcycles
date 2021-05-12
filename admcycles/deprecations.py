@@ -7,10 +7,10 @@ Test the deprecations from the former tautclass (see https://gitlab.com/jo314sch
     sage: gamma = StableGraph([1,2],[[1,2],[3]],[(2,3)])
     sage: ds1 = decstratum(gamma, kappa=[[1],[]]); ds1
     Graph :      [1, 2] [[1, 2], [3]] [(2, 3)]
-    Polynomial : 1*(kappa_1^1 )_0
+    Polynomial : (kappa_1)_0
     sage: ds2 = decstratum(gamma, kappa=[[],[1]]); ds2
     Graph :      [1, 2] [[1, 2], [3]] [(2, 3)]
-    Polynomial : 1*(kappa_1^1 )_1
+    Polynomial : (kappa_1)_1
     sage: t = tautclass([ds1, ds2])
     sage: (t - gamma.to_tautclass() * kappaclass(1,3,1)).is_zero()
     doctest:...: DeprecationWarning: to_tautclass is deprecated. Please use to_tautological_class instead.
@@ -43,26 +43,26 @@ Test the deprecations from the former tautclass (see https://gitlab.com/jo314sch
     [(2, 3, 1), (2, 3, 2)]
 
     sage: psiclass(1, 1, 1).toprodtautclass(1, 1)
-    doctest:...:  DeprecationWarning: the arguments 'g' and 'n' of TautologicalClass.toprodtautclass are deprecated.
+    doctest:...: DeprecationWarning: the arguments 'g' and 'n' of TautologicalClass.toprodtautclass are deprecated.
     See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     Outer graph : [1] [[1]] []
     Vertex 0 :
     Graph :      [1] [[1]] []
-    Polynomial : 1*psi_1^1
+    Polynomial : psi_1
 
     sage: psiclass(1, 1, 1).simplify(1, 1, 1)
     doctest:...: DeprecationWarning: the arguments 'g, n, r'  of TautologicalClass.simplify are deprecated.
     See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     Graph :      [1] [[1]] []
-    Polynomial : 1*psi_1^1
+    Polynomial : psi_1
 
     sage: a = (QQ['x'].gen() * psiclass(1, 1, 1))
     sage: a.coeff_subs(x=1)
     doctest:...: DeprecationWarning: coeff_subs is deprecated. Please use subs instead.
     See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
     Graph :      [1] [[1]] []
-    Polynomial : 1*psi_1^1
+    Polynomial : psi_1
     sage: a
     Graph :      [1] [[1]] []
-    Polynomial : 1*psi_1^1
+    Polynomial : psi_1
 """
