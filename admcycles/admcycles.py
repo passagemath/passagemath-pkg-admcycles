@@ -1679,34 +1679,41 @@ class KappaPsiPolynomial(object):
       sage: m5 = ([[]], {})
       sage: KappaPsiPolynomial([m1, m2, m3, m4, m5], [x-1, -1, x+2, -3, - x + 3])
       (x - 1)*(kappa_2*kappa_3)_0*psi_1^2 - (kappa_1*kappa_3)_0 + (x + 2)*psi_1 - 3*psi_1*psi_2 - x + 3
+
+      sage: m1 = ([[]], {1:1})
+      sage: m2 = ([[]], {})
+      sage: KappaPsiPolynomial([m1, m2], [3, 4])
+      3*psi_1 + 4
     """
     result = ''
-    signs = []
-    abs_terms = []
     for i, (c, m) in enumerate(zip(self.coeff, self.monom)):
       cs = repr(c)
       ms = self._monomial_str(*m)
+      has_add_or_sub = '+' in cs[1:] or '-' in cs[1:]
       if i:
-        if cs[0] == '-' and ('+' not in cs[1:] and '-' not in cs[1:]):
-          result += ' - '
-          cs = repr(-c)
-        elif not ms:
-          result += ' - '
-          cs = cs[1:]
+        if cs[0] == '-':
+          if not has_add_or_sub:
+            result += ' - '
+            cs = repr(-c)
+          elif not ms:
+            result += ' - '
+            cs = cs[1:]
+          else:
+            result += ' + '
         else:
           result += ' + '
+
       if not ms:
         result += '{}'.format(cs)
+      elif has_add_or_sub:
+        result += '({})*{}'.format(cs, ms)
+      elif cs == '1':
+        result += ms
+      elif cs == '-1':
+        result += '-{}'.format(ms)
       else:
-        if (i == 0 and ('+' in cs[1:] or '-' in cs[1:])) or \
-           (i > 0 and ('+' in cs or '-' in cs)):
-          cs = '(' + cs + ')'
-        if cs == '1':
-          result += ms
-        elif cs == '-1':
-          result += '-{}'.format(ms)
-        else:
-          result += '{}*{}'.format(cs, ms)
+        result += '{}*{}'.format(cs, ms)
+
     return result if result else '0'
 
   # TODO: this should rather be called "normalize"
