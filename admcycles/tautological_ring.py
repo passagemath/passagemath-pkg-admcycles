@@ -1545,9 +1545,9 @@ class TautologicalRing(UniqueRepresentation, Parent):
             sage: for d,g,n in inputs:
             ....:     R = TautologicalRing(g, n)
             ....:     assert (R.lambdaclass(d) - R.lambdaclass(d,pull=False)).is_zero()
-        
+
         Check for https://gitlab.com/jo314schmitt/admcycles/issues/58::
-        
+
             sage: R = TautologicalRing(4,0)
             sage: L = R.lambdaclass(4)
             sage: L == R.double_ramification_cycle(())
