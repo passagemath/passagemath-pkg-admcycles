@@ -396,7 +396,7 @@ class TautologicalClass(Element):
             # TODO: if elements were immutable we could return self
             return self.copy()
         new_terms = {g: other * term for g, term in self._terms.items()}
-        return P.element_class(P, new_terms)
+        return P.element_class(P, new_terms, clean=False)
 
     def _mul_(self, other):
         r"""
@@ -439,14 +439,19 @@ class TautologicalClass(Element):
         for t1 in self._terms.values():
             for t2 in other._terms.values():
                 for g, term in t1.multiply(t2, P)._terms.items():
-                    if g in new_terms:
-                        new_terms[g].poly += term.poly
-                    else:
-                        new_terms[g] = term
+                    if g.vanishes(P._moduli):
+                        continue
+                    term.dimension_filter()
+                    term.poly.consolidate(force=False)
+                    if term:
+                        if g in new_terms:
+                            new_terms[g].poly += term.poly
+                        else:
+                            new_terms[g] = term
         for g in list(new_terms):
             if not new_terms[g]:
                 del new_terms[g]
-        return P.element_class(P, new_terms)
+        return P.element_class(P, new_terms, clean=False)
 
     def exp(self):
         r"""
