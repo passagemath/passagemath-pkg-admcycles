@@ -1874,7 +1874,7 @@ class decstratum(object):
             self.poly = kppoly([(kappa, psi)], [1])
         else:
             if isinstance(poly, kppoly):
-                self.poly = poly
+                self.poly = poly.copy()
             # if isinstance(poly,sage.rings.integer.Integer) or isinstance(poly,sage.rings.rational.Rational):
             else:
                 self.poly = poly * onekppoly(gamma.num_verts())
