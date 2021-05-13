@@ -353,7 +353,7 @@ def Astructures(Gamma, A, identGamma=None, identA=None):
 
             while remaining_vertices:
                 newcurrent_vertices = set()
-                for e in deepcopy(remaining_edges):
+                for e in list(remaining_edges):
                     if Gamma.vertex(e[0]) in current_vertices:
                         vnew = Gamma.vertex(e[1])
                         remaining_edges.remove(e)
@@ -1494,11 +1494,8 @@ def tautclass(arg, g=None, n=None):
         raise TypeError('invalid input for tautclass')
 
 # TODO: storing the data as (unordered) lists is very inefficient!
-# This is just a datastructure. Not exposed
-# Simpler if we had: (monomial) -> coefficient
+# Simpler if we had a dictionary: (monomial) -> coefficient
 # that would require a hashable version of monomial
-
-
 class KappaPsiPolynomial(object):
     r"""
     Polynomial in kappa and psi-classes on a common stable graph.
@@ -1741,7 +1738,7 @@ class KappaPsiPolynomial(object):
         return result if result else '0'
 
     # TODO: this should rather be called "normalize"
-    def consolidate(self):
+    def consolidate(self, force=True):
         r"""
         Remove trailing zeroes in kappa and l with psi[l]=0 and things with coeff=0
         and sum up again.
@@ -1756,16 +1753,44 @@ class KappaPsiPolynomial(object):
           sage: kppoly([([[], [0,1]], {})], [0]).consolidate()   # known bug
           0
         """
-        for (kappa, psi) in self.monom:
+        modified = force
+        for i in range(len(self.monom)):
+            kappa, psi = self.monom[i]
             for kap in kappa:
-                remove_trailing_zeros(kap)
+                if kap and kap[-1] == 0:
+                    modified = True
+                    while kap and not kap[-1]:
+                        kap.pop()
             for l in list(psi):
-                if psi[l] == 0:
+                if not psi[l]:
+                    modified = True
                     psi.pop(l)
-        # now we must check for newly identified duplicates
-        newself = kppoly([], []) + self
-        self.monom = newself.monom
-        self.coeff = newself.coeff
+
+        # now we check for possibly newly identified duplicates
+        if modified:
+            i = 0
+            while i < len(self.monom):
+                if not self.coeff[i]:
+                    self.coeff.pop(i)
+                    self.monom.pop(i)
+                    continue
+                m = self.monom[i]
+                j = i + 1
+                while True:
+                    try:
+                        j = self.monom.index(m, j)
+                    except ValueError:
+                        break
+                    else:
+                        self.coeff[i] += self.coeff[j]
+                        self.monom.pop(j)
+                        self.coeff.pop(j)
+                if not self.coeff[i]:
+                    self.monom.pop(i)
+                    self.coeff.pop(i)
+                else:
+                    i += 1
+
         return self
 
 
@@ -2041,26 +2066,28 @@ class decstratum(object):
 
     # remove all terms that must vanish for dimension reasons
     def dimension_filter(self, moduli='st'):
-        for i in range(len(self.poly.monom)):
+        to_drop = []
+        for i in range(len(self.poly.monom)-1, -1, -1):
             (kappa, psi) = self.poly.monom[i]
             for v in range(self.gamma.num_verts()):
-                # local check: we are not exceeding dimension at any of the vertices
-                # 3 *self.gamma.genera(v) - 3 + self.gamma.num_legs(v):
-                if sum([(k + 1) * kappa[v][k] for k in range(len(kappa[v]))]) + sum([psi[l] for l in self.gamma.legs(v, copy=False) if l in psi]) > socle_degree(self.gamma.genera(v), self.gamma.num_legs(v), get_moduli(moduli)):
-                    self.poly.coeff[i] = 0
+                # local check: we are not exceeding the socle degree at any of the vertices
+                kappa_deg = sum([(k + 1) * kappa[v][k] for k in range(len(kappa[v]))])
+                psi_deg = sum([psi[l] for l in self.gamma.legs(v, copy=False) if l in psi])
+                socle = socle_degree(self.gamma.genera(v), self.gamma.num_legs(v), get_moduli(moduli))
+                if kappa_deg + psi_deg  > socle:
+                    self.poly.monom.pop(i)
+                    self.poly.coeff.pop(i)
                     break
-                # global check: the total codimension of the term of the decstratum is not higher than the total dimension of the ambient space
-                # if self.poly.deg(i)+len(self.gamma.edges)>3*self.gamma.g()-3+len(self.gamma.list_markings()):
-                #     self.poly.coeff[i]=0
-                #     break
-        return self.consolidate()
+        return self
 
     # remove all terms of degree higher than dmax
     def degree_cap(self, dmax):
-        for i in range(len(self.poly.monom)):
+        to_drop = []
+        for i in range(len(self.poly.monom)-1, -1, -1):
             if self.poly.deg(i) + self.gamma.num_edges() > dmax:
-                self.poly.coeff[i] = 0
-        return self.consolidate()
+                self.poly.monom.pop(i)
+                self.poly.coeff.pop(i)
+        return self
 
     # returns degree d part of self
     def degree_part(self, d):
@@ -2141,9 +2168,9 @@ class decstratum(object):
 
                 newpoly = kppoly([], [])
                 for (kappa, psi, coeff) in result.poly:
-                    trunckappa = deepcopy(kappa)
+                    trunckappa = [kap[:] for kap in kappa]
                     trunckappa[v] = []
-                    truncpsi = deepcopy(psi)
+                    truncpsi = psi.copy()
                     for l in result.gamma.legs(v, copy=False):
                         truncpsi.pop(l, 0)
                     trunckppoly = kppoly([(trunckappa, truncpsi)], [coeff])  # kppoly-term supported away from vertex v
@@ -2167,7 +2194,7 @@ class decstratum(object):
                         kappapoly = prod([kappacl(v, i + 1, numvert)**kappav[i] for i in range(len(kappav))])
 
                         def psiminuspoly(l):
-                            psivminus = deepcopy(psiv)
+                            psivminus = psiv.copy()
                             psivminus[l] -= 1
                             return kppoly([([[] for i in range(numvert)], psivminus)], [1])
 
@@ -2239,10 +2266,10 @@ class decstratum(object):
                 binomdist = [list(range(0, m + 1)) for m in kappa[v]]
 
                 for bds in itertools.product(*binomdist):
-                    kappa_new = deepcopy(kappa)
+                    kappa_new = [kap[:] for kap in kappa]
                     kappa_new[v] = list(bds)
 
-                    psi_new = deepcopy(psi)
+                    psi_new = psi.copy()
                     psi_new[a] = sum([(i + 1) * (kappa[v][i] - bds[i]) for i in range(len(bds))])
                     polyv = polyv + kppoly([(kappa_new, psi_new)], [((-1)**(sum([(kappa[v][i] - bds[i]) for i in range(len(bds))])))
                                            * coeff * prod([binomial(kappa[v][i], bds[i]) for i in range(len(bds))])])
@@ -2275,9 +2302,9 @@ class decstratum(object):
                     if psi[j] == 0:  # no real psi class here
                         continue
                     # rational component, which is placed last in the graphs above, doesn't get kappa classes
-                    kappa_new = deepcopy(kappa) + [[]]
+                    kappa_new = [kap[:] for kap in kappa] + [[]]
+                    psi_new = psi.copy()
 
-                    psi_new = deepcopy(psi)
                     # psi**b at leg l is replaced by -psi^(b-1) at the leg connecting v to the new rational component
                     psi_new[newleg] = psi_new.pop(j) - 1
 
@@ -3196,7 +3223,7 @@ class prodtautclass(object):
                 legs += [[renamedic[l] for l in ll] for ll in gr._legs]
                 edges += [(renamedic[e0], renamedic[e1]) for (e0, e1) in gr._edges]
 
-                grpoly = deepcopy(s.poly)
+                grpoly = s.poly.copy()
                 grpoly.rename_legs(renamedic)
                 grpoly.expand_vertices(start, numvert)
                 poly *= grpoly
@@ -3283,7 +3310,7 @@ class prodtautclass(object):
                 vertdata += [[j, {legs[j][lcount]:lcount +
                                   1 for lcount in range(len(legs[j]))}] for j in range(start, len(genera))]
 
-                grpoly = deepcopy(s.poly)
+                grpoly = s.poly.copy()
                 grpoly.rename_legs(renamedic)
                 grpoly.expand_vertices(start, numvert)
                 poly *= grpoly

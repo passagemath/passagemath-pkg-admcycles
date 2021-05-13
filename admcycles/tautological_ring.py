@@ -69,28 +69,29 @@ class TautologicalClass(Element):
         Polynomial : psi_1
     """
 
-    def __init__(self, parent, terms):
+    def __init__(self, parent, terms, clean=True):
         r"""
         INPUT:
 
         parent : a class:`TautologicalRing`
         terms : a list of class:`~admcycles.admcycles.decstratum`
-        consolidated : boolean
-          whether the list terms is already simplified
+        clean: boolean (default ``True``)
+          whether to apply ``dimension_filter`` and ``consolidate`` on the input
         """
         Element.__init__(self, parent)
 
         if isinstance(terms, (tuple, list)):
-            for t in terms:
-                if not isinstance(t, decstratum):
-                    raise ValueError
-                t.dimension_filter(parent._moduli)
             self._terms = {}
             for t in terms:
+                if not isinstance(t, decstratum):
+                    raise TypeError
                 if t.gamma.is_mutable():
                     raise ValueError('mutable stable graph in a decstratum when building TautologicalClass')
                 if t.gamma.vanishes(parent._moduli):
                     continue
+                if clean:
+                    t.dimension_filter(parent._moduli)
+                    t.consolidate()
                 if t.gamma in self._terms:
                     self._terms[t.gamma].poly += t.poly
                     if not self._terms[t.gamma]:
@@ -98,8 +99,22 @@ class TautologicalClass(Element):
                 else:
                     self._terms[t.gamma] = t
         elif isinstance(terms, dict):
-            self._terms = {t: terms[t].dimension_filter(parent._moduli)
-                           for t in terms if not t.vanishes(parent._moduli)}
+            if clean:
+                self._terms = {}
+                for gamma, term in terms.items():
+                    if gamma != term.gamma:
+                        raise ValueError
+                    if gamma.vanishes(parent._moduli):
+                        continue
+                    term.dimension_filter(parent._moduli)
+                    term.consolidate()
+                    if term:
+                        if gamma in self._terms:
+                            self._terms[gamma] += term
+                        else:
+                            self._terms[gamma] = term
+            else:
+                self._terms = terms
         else:
             raise TypeError
 
@@ -325,7 +340,7 @@ class TautologicalClass(Element):
             # TODO: if elements were immutable we could return self
             return self.copy()
         P = self.parent()
-        return P.element_class(P, {g: -term for g, term in self._terms.items()})
+        return P.element_class(P, {g: -term for g, term in self._terms.items()}, clean=False)
 
     def _add_(self, other):
         r"""
@@ -355,7 +370,7 @@ class TautologicalClass(Element):
                     del new_terms[g]
             else:
                 new_terms[g] = term
-        return P.element_class(P, new_terms)
+        return P.element_class(P, new_terms, clean=False)
 
     def _lmul_(self, other):
         r"""
