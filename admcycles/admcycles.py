@@ -1493,6 +1493,7 @@ def tautclass(arg, g=None, n=None):
     else:
         raise TypeError('invalid input for tautclass')
 
+
 # TODO: storing the data as (unordered) lists is very inefficient!
 # Simpler if we had a dictionary: (monomial) -> coefficient
 # that would require a hashable version of monomial
@@ -2066,15 +2067,14 @@ class decstratum(object):
 
     # remove all terms that must vanish for dimension reasons
     def dimension_filter(self, moduli='st'):
-        to_drop = []
-        for i in range(len(self.poly.monom)-1, -1, -1):
+        for i in range(len(self.poly.monom) - 1, -1, -1):
             (kappa, psi) = self.poly.monom[i]
             for v in range(self.gamma.num_verts()):
                 # local check: we are not exceeding the socle degree at any of the vertices
                 kappa_deg = sum([(k + 1) * kappa[v][k] for k in range(len(kappa[v]))])
                 psi_deg = sum([psi[l] for l in self.gamma.legs(v, copy=False) if l in psi])
                 socle = socle_degree(self.gamma.genera(v), self.gamma.num_legs(v), get_moduli(moduli))
-                if kappa_deg + psi_deg  > socle:
+                if kappa_deg + psi_deg > socle:
                     self.poly.monom.pop(i)
                     self.poly.coeff.pop(i)
                     break
@@ -2082,8 +2082,7 @@ class decstratum(object):
 
     # remove all terms of degree higher than dmax
     def degree_cap(self, dmax):
-        to_drop = []
-        for i in range(len(self.poly.monom)-1, -1, -1):
+        for i in range(len(self.poly.monom) - 1, -1, -1):
             if self.poly.deg(i) + self.gamma.num_edges() > dmax:
                 self.poly.monom.pop(i)
                 self.poly.coeff.pop(i)
