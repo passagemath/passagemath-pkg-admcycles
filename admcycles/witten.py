@@ -120,7 +120,7 @@ def rspin_coeff(num,g,r,n=0,dvector=(),r_coeff=None,step=1,m0given=-1,deggiven=-
       mvalues.append(total*ZZ(m-1)**(-h0))
     else:
       #print(m-1)
-      mvalues.append(total*ZZ(m-1)**(-h0)*ZZ(m)**(-r)) # undo the rescaling by r**degree
+      mvalues.append(ZZ(-1)**(r-g)*total*ZZ(m-1)**(-r+g-h0)*ZZ(m)**(-r)) # undo the rescaling by r**degree
   #print(mrange,mvalues, scalar_factor, r, h0)
   mpoly = ZZ(-1)**(r-g)*(interpolate(mrange, mvalues)*scalar_factor).simplify_rational()
   if r_coeff is not None:
@@ -227,16 +227,40 @@ def Wittenrspin(g, Avector, r_coeff = None, d = None, rpoly = False, moduli = 's
     <BLANKLINE>
     Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
     Polynomial : (-1/48*r + 1/24)*
+
   
   Instead of calculating the asymptotic, polynomial behaviour of Witten's class, 
   we can also input a concrete value for r, using the option r_coeff. Below we
-  verify the CohFT property of Witten's class::
+  verify the CohFT property of Witten's class, first for a separating boundary
+  divisor::
   
-    sage: R.<r> = PolynomialRing(QQ,1)
-    sage: H1 = Wittenrspin(1, (5,r-2, r-3))
-    sage: H2 = Strataclass(1, 1, (5,-2,-3), res_cond=(2,))
-    sage: (H1+H2).is_zero()
-    True       
+    sage: from admcycles import StableGraph
+    sage: A = Wittenrspin(2,(1,1),r_coeff=4)
+    sage: gr = StableGraph([1,1],[[1,2,3],[4]],[(3,4)])
+    sage: pb = gr.boundary_pullback(A)
+    sage: vector(pb.totensorTautbasis(1)[1])
+    (0, 3/4, 0, 3/4, 3/4)
+    sage: B = Wittenrspin(1,(1,1,2),r_coeff=4)
+    sage: B.toTautbasis()
+    (0, 1/4, 0, 1/4, 1/4)
+    sage: C = Wittenrspin(1,(0,),r_coeff=4)
+    sage: C.toTautbasis()
+    (3)
+
+  Then for a nonseparating boundary divisor::
+  
+    sage: B = Wittenrspin(2,(2,),r_coeff=4)
+    sage: gr = StableGraph([1],[[1,2,3]],[(2,3)])
+    sage: pb = gr.boundary_pullback(B)
+    sage: pb.totensorTautbasis(1)
+    (0, 1/2, 1/4, 1/4, -1/4)
+    sage: A1 = Wittenrspin(1,(2,1,1),r_coeff=4)
+    sage: A2 = Wittenrspin(1,(2,0,2),r_coeff=4)
+    sage: A3 = Wittenrspin(1,(2,2,0),r_coeff=4)
+    sage: L=[t.toTautbasis() for t in [A1,A2,A3]]; L
+    [(0, 1/2, 0, 0, 1/4), (0, 0, 0, 1/4, -1/4), (0, 0, 1/4, 0, -1/4)]
+    sage: sum(L)
+    (0, 1/2, 1/4, 1/4, -1/4)
   """
   n = len(Avector)
   
