@@ -261,6 +261,23 @@ def Wittenrspin(g, Avector, r_coeff = None, d = None, rpoly = False, moduli = 's
     [(0, 1/2, 0, 0, 1/4), (0, 0, 0, 1/4, -1/4), (0, 0, 1/4, 0, -1/4)]
     sage: sum(L)
     (0, 1/2, 1/4, 1/4, -1/4)
+
+
+  We can also check manually, that interpolating the above results for
+  large r precisely gives the output of the option rpoly=True::
+  
+    sage: from admcycles.double_ramification_cycle import interpolate
+    sage: H1 = Wittenrspin(1, (3, (1/2,-1), (1/2,-2)), rpoly=True)
+    sage: H1.toTautbasis()
+    (0, -1/4*r^2 + 5/2*r - 3, 1/4*r^2 - r, 1/4*r^2 - r - 3, -1/4*r^2 + 1/2*r + 5)
+    sage: res=[]
+    sage: pts = list(range(6,11,2))
+    sage: for r in pts:
+    ....:     res.append(r**(1-1+1)*Wittenrspin(1, (3, 1/2*r-1, 1/2*r-2),r_coeff=r).toTautbasis(1,3,1))
+    ....: 
+    sage: v = vector([interpolate(pts, [a[i] for a in res]) for i in range(5)])
+    sage: v-H1.toTautbasis()
+    (0, 0, 0, 0, 0)
   """
   n = len(Avector)
   
