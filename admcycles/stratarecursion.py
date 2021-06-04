@@ -456,6 +456,9 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull'):
         assert len(indfind1) == 1, (g, k, mu, tuple(indfind1))
         bdry_list.pop(indfind1[0])  # remove the trivial graph
 
+        if not meromorphic:
+            # throw out all graphs not in closure of holomorphic locus 
+            bdry_list = [u for u in bdry_list if len(u)>=3]
         # right hand side of recursion
         result = DR_cycle(g, tuple((m + k for m in sortmu)))
         result -= Strataboundarysum(g, k, sortmu, bdry_list)
