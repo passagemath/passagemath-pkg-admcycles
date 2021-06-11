@@ -184,7 +184,7 @@ Next:
 def quasi_stable_multidegrees(G, v): # here G is a stable graph and v a vertex
     #Not trying to do this at all efficiently for now; just want something that works. 
     valence_list = [len(stuff) for stuff in G.legs()]
-    weight_list = [[1 - v .. v - 2 ] for v in valence_list]
+    weight_list = [list(range(1-v,v-1)) for v in valence_list]
     output = []
 
 
