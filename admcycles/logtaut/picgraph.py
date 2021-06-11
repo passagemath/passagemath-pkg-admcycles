@@ -49,7 +49,7 @@ class PicGraph(StableGraph):
             return ZZ(0) 
         # return self.extract_subgraph(V)[0].edges()
         EV = len((self.extract_subgraph(V)[0 ]).edges())
-        Vc = [i for i in range(len(self.genera()))] if not i in V]
+        Vc = [i for i in range(len(self.genera())) if not i in V]
         EVc = len((self.extract_subgraph(Vc)[0 ]).edges())
         return  len(self.edges()) - EV - EVc
     
@@ -57,6 +57,16 @@ class PicGraph(StableGraph):
         return self.subset_deg(V) + ZZ(1)/2  * self.subset_valence(V)
 
     def is_quasistable(self, v): #checks whether quasi-stable, with respect to the vertex v
+        r"""
+        Check whether the the PicGraph is quasi-stable with respect to the vertex v.
+
+        EXAMPLES::
+
+            sage: from admcycles.logtaut import *
+            sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [1,-1])
+            sage: PG.is_quasistable(0)
+            True
+        """
         vertices = list(range(len(self.genera())))
         other_vertices = [x for x in vertices if not x == v]
         strict_ineq_subsets = [V + [v] for V in sub_lists(other_vertices)]
