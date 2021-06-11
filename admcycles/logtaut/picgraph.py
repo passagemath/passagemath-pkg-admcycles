@@ -4,14 +4,18 @@ from admcycles import StableGraph
 
 import itertools
 
-# function to generate all the sub lists
-def sub_lists (l):
-    lists = [[]]
-    for i in range(len(l) + 1 ):
-        for j in range(i):
-            lists.append(l[j: i])
-    return lists
+# # function to generate all the sub lists
+# def sub_lists (l):
+#     lists = [[]]
+#     for i in range(len(l) + 1 ):
+#         for j in range(i):
+#             lists.append(l[j: i])
+#     return lists
 
+def powerset(iterable):
+    "powerset([1,2,3]) --> () (1,) (2,) (3,) (1,2) (1,3) (2,3) (1,2,3)"
+    s = list(iterable)
+    return [list(a) for a in itertools.chain.from_iterable(itertools.combinations(s, r) for r in range(len(s)+1))]
 
 class PicGraph(StableGraph):
     def __init__(self, genera, legs, edges, multideg, mutable=False, check=True):
@@ -140,7 +144,7 @@ class PicGraph(StableGraph):
         """
         vertices = list(range(len(self.genera())))
         other_vertices = [x for x in vertices if not x == v]
-        strict_ineq_subsets = [V + [v] for V in sub_lists(other_vertices)]
+        strict_ineq_subsets = [V + [v] for V in powerset(other_vertices)]
         for V in strict_ineq_subsets:
             # print(V)
             # print(self.subset_beta(V))
@@ -230,7 +234,7 @@ def quasi_stable_multidegrees(G, v, td = 0): # here G is a stable graph and v a 
     # print(valence_list)
     weight_list = [[a for a in range(1-x,x)] for x in valence_list]
     # print(weight_list)
-    edge_subsets = sub_lists(G.edges())
+    edge_subsets = powerset(G.edges())
     output = []
     for WW in itertools.product(*weight_list):
         for EE in edge_subsets:
