@@ -15,7 +15,7 @@ from sage.categories.rings import Rings
 from sage.structure.unique_representation import UniqueRepresentation
 from sage.structure.richcmp import op_EQ, op_NE
 from sage.structure.parent import Parent
-from sage.structure.element import Element, parent
+from sage.structure.element import ModuleElement, parent
 
 from sage.rings.integer_ring import ZZ
 from sage.rings.rational_field import QQ
@@ -35,7 +35,7 @@ _CommutativeRings = Rings().Commutative()
 
 # NOTE: replaces admcycles.tautclass
 
-class TautologicalClass(Element):
+class TautologicalClass(ModuleElement):
     r"""
     An element of a tautological ring.
 
@@ -78,7 +78,7 @@ class TautologicalClass(Element):
         consolidated : boolean
           whether the list terms is already simplified
         """
-        Element.__init__(self, parent)
+        ModuleElement.__init__(self, parent)
 
         if isinstance(terms, (tuple, list)):
             for t in terms:
@@ -1090,6 +1090,10 @@ class TautologicalRing(UniqueRepresentation, Parent):
         sage: TestSuite(TautologicalRing(1, 1)).run()
         sage: TestSuite(TautologicalRing(1, [3])).run()
         sage: TestSuite(TautologicalRing(1, 1, 'tl', QQ['x,y'])).run()
+
+        sage: cm = get_coercion_model()
+        sage: cm.get_action(QQ, TautologicalRing(2,0))
+        Left scalar multiplication by Rational Field on TautologicalRing(g=2, n=0, moduli='st') over Rational Field
     """
     Element = TautologicalClass
 
@@ -1364,6 +1368,9 @@ class TautologicalRing(UniqueRepresentation, Parent):
             [2] [[1, 3, 4]] []
         """
         return StableGraph([self._g], [list(self._markings)], [], mutable=False)
+
+    def _an_element_(self):
+        return self.one()
 
     def some_elements(self):
         r"""
