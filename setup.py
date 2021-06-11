@@ -27,5 +27,5 @@ setup(
       "Programming Language :: Python :: 2.7",
     ], # classifiers list: https://pypi.python.org/pypi?%3Aaction=list_classifiers
     keywords = "SageMath geometry moduli space curve",
-    packages = ["admcycles", "admcycles/diffstrata"],
+    packages = ["admcycles", "admcycles/diffstrata", "admcycles/logtaut"],
 )
