@@ -84,6 +84,20 @@ class PicGraph(StableGraph):
         return sum([m[i] for i in V])
 
     def subset_valence(self, V):
+        r"""
+        Computes the number of edges between V and its complement, for V a subset of the vertices of the PicGraph.
+        
+        INPUT:
+        
+        - ``V`` -- (list) List of vertices of the PicGraph.
+        
+        EXAMPLES::
+        
+            sage: from admcycles.logtaut import *
+            sage: PG = PicGraph([1,2,1],[[1,2],[3,4],[5]],[(2,3),(4,5)], [4,-1,-1])
+            sage: PG.subset_valence([0])
+            1
+        """
         if len(V) == len(self.genera()) or len(V) == 0 :
             return ZZ(0) 
         # return self.extract_subgraph(V)[0].edges()
@@ -93,6 +107,20 @@ class PicGraph(StableGraph):
         return  len(self.edges()) - EV - EVc
     
     def subset_beta(self, V):#the constant from section 4 of Abreu-Pacini, The Universal...
+        r"""
+        Computes the constant from section 4 of Abreu-Pacini, The Universal... for V a subset of the vertices of the PicGraph.
+        
+        INPUT:
+        
+        - ``V`` -- (list) List of vertices of the PicGraph.
+        
+        EXAMPLES::
+        
+            sage: from admcycles.logtaut import *
+            sage: PG = PicGraph([1,2,1],[[1,2],[3,4],[5]],[(2,3),(4,5)], [4,-1,-1])
+            sage: PG.subset_beta([0])
+            1
+        """
         return self.subset_deg(V) + ZZ(1)/2  * self.subset_valence(V)
 
     def is_quasistable(self, v): #checks whether quasi-stable, with respect to the vertex v
@@ -135,9 +163,22 @@ class PicPhiGraph(StableGraph):# these shoudl correspond to points on the compac
          It is given as a list containign two lists; the first ia a multidegree 
          as for a graph in PicGraph, the second is a list of edges. 
          """
+    def __repr__(self):
+        r"""
+        Returns string representation of PicPhiGraph.
         
+        EXAMPLES::
+        
+            sage: from admcycles.logtaut import *
+            sage: PPG = PicPhiGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [[1,-1], [(1,4), (2,5)]])
+            sage: PPG
+            [0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [[1,-1], [(1,4), (2,5)]]
+        """
+        return repr([(g,self.gen_multideg[0][i]) for i, g in enumerate(self._genera)]) + ' ' + repr(self._legs) + ' ' + repr(self._edges) + ' ' + repr(self.gen_multideg[1])
+
+
     def vertex_multideg(self):
-        return self.gen_multideg[0 ]
+        return self.gen_multideg[0]
 
     def divided_edges(self):
         return self.gen_multideg[1]
@@ -181,11 +222,26 @@ Next:
 - map from PL functions to tautological classes?! More subtle, probably. 
 """
 
-def quasi_stable_multidegrees(G, v): # here G is a stable graph and v a vertex
+def quasi_stable_multidegrees(G, v, td = 0): # here G is a stable graph and v a vertex
+    # if not td = 0:
+    #     raise ValueError("Sorry, not yet implemented for non-zero total degree")
     #Not trying to do this at all efficiently for now; just want something that works. 
     valence_list = [len(stuff) for stuff in G.legs()]
-    weight_list = [[1 - v .. v - 2 ] for v in valence_list]
+    # print(valence_list)
+    weight_list = [[a for a in range(1-x,x)] for x in valence_list]
+    # print(weight_list)
+    edge_subsets = sub_lists(G.edges())
     output = []
+    for WW in itertools.product(*weight_list):
+        for EE in edge_subsets:
+            WW = list(WW)
+            if sum(WW) + len(EE) == td:
+                Gphi = PicPhiGraph(G.genera(), G.legs(), G.edges(), [WW, EE])
+                #   print(Gphi)
+                # print(Gphi.vertex_multideg(), Gphi.divided_edges())
+                if Gphi.is_quasistable(v):
+                    output.append(Gphi)
+    return output
 
 
-    return 123
+
