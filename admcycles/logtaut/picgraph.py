@@ -1,6 +1,6 @@
 from sage.all_cmdline import *   # import sage library
 
-from admcycles import *
+from admcycles import StableGraph
 
 # function to generate all the sub lists
 def sub_lists (l):
@@ -37,10 +37,47 @@ class PicGraph(StableGraph):
             if len(genera) != len(multideg):
                 raise ValueError("multideg should be a list of integers of the same length as the list of genera")
 
+    def __repr__(self):
+        r"""
+        Returns string representation of PicGraph.
+        
+        EXAMPLES::
+        
+            sage: from admcycles.logtaut import *
+            sage: PGs = PicGraph([1,2,1],[[1,2],[3,4],[5]],[(2,3),(4,5)], [4,-1,-1])
+            sage: PGs
+            [(1, 4), (2, -1), (1, -1)] [[1, 2], [3, 4], [5]] [(2, 3), (4, 5)]
+        """
+        return repr([(g,self.multideg[i]) for i, g in enumerate(self._genera)]) + ' ' + repr(self._legs) + ' ' + repr(self._edges)
+
     def total_degree(self):
+        r"""
+        Computes the total degree of the line bundle described by the PicGraph.
+        
+        EXAMPLES::
+        
+            sage: from admcycles.logtaut import PicGraph
+            sage: PG = PicGraph([1,2],[[1,2],[3]],[(2,3)], [4,-2])
+            sage: PG.total_degree()
+            2
+        """
         return sum(self.multideg)
 
     def subset_deg(self,V):#here V is a list of integers between 0 and the length of the list of vertices -1
+        r"""
+        Computes the total degree of the line bundle supported on the vertices V of the PicGraph.
+        
+        INPUT:
+        
+        - ``V`` -- (list) List of vertices of the PicGraph.
+        
+        EXAMPLES::
+        
+            sage: from admcycles.logtaut import *
+            sage: PG = PicGraph([1,2,1],[[1,2],[3,4],[5]],[(2,3),(4,5)], [4,-1,-1])
+            sage: PG.subset_deg([0,2])
+            3
+        """
         m = self.multideg
         return sum([m[i] for i in V])
 
@@ -59,6 +96,10 @@ class PicGraph(StableGraph):
     def is_quasistable(self, v): #checks whether quasi-stable, with respect to the vertex v
         r"""
         Check whether the the PicGraph is quasi-stable with respect to the vertex v.
+        
+        INPUT:
+
+        - ``v`` -- (integer) vertex with respect to which stability is checked
 
         EXAMPLES::
 
