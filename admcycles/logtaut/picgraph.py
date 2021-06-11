@@ -1,6 +1,5 @@
 from sage.all_cmdline import *   # import sage library
 
-_sage_const_1 = Integer(1); _sage_const_0 = Integer(0); _sage_const_0p5 = RealNumber('0.5'); _sage_const_2 = Integer(2); _sage_const_123 = Integer(123); _sage_const_3 = Integer(3); _sage_const_4 = Integer(4); _sage_const_5 = Integer(5); _sage_const_6 = Integer(6); _sage_const_7 = Integer(7)
 from admcycles import *
 
 # function to generate all the sub lists
@@ -55,7 +54,7 @@ class PicGraph(StableGraph):
         return  len(self.edges()) - EV - EVc
     
     def subset_beta(self, V):#the constant from section 4 of Abreu-Pacini, The Universal...
-        return self.subset_deg(V) + _sage_const_0p5  * self.subset_valence(V)
+        return self.subset_deg(V) + ZZ(1)/2  * self.subset_valence(V)
 
     def is_quasistable(self, v): #checks whether quasi-stable, with respect to the vertex v
         vertices = list(range(len(self.genera())))
@@ -88,7 +87,7 @@ class PicPhiGraph(StableGraph):# these shoudl correspond to points on the compac
         return self.gen_multideg[0 ]
 
     def divided_edges(self):
-        return self.gen_multideg[_sage_const_1 ]
+        return self.gen_multideg[1]
 
     def contracted_graph(self):
         return PicGraph(self.genera(), self.legs(), self.edges(), self.vertex_multideg())
@@ -97,14 +96,14 @@ class PicPhiGraph(StableGraph):# these shoudl correspond to points on the compac
 
     def expanded_graph(self):
         new_genera = self.genera() + [ZZ(0)  for a in self.divided_edges()]#add a vertex in the middle of each edge to be subdivided
-        i = max(self.leglist()) + _sage_const_1  # make sure we don't repeat leg labels
+        i = max(self.leglist()) + 1  # make sure we don't repeat leg labels
         new_legs = self.legs()
         new_edges = [e for e in self.edges() if not e in self.divided_edges()] # remove the edges that get divided
         for v in self.divided_edges():
-            new_legs = new_legs + [[i, i+_sage_const_1 ]] # add two new legs to each new vertex
-            new_edges = new_edges + [(v[0 ], i),(i+_sage_const_1 , v[_sage_const_1 ])] # join them up with the old half-edges
-            i = i + _sage_const_2 
-        mymultideg = self.vertex_multideg() + [_sage_const_1  for a in self.divided_edges()]
+            new_legs = new_legs + [[i, i+1 ]] # add two new legs to each new vertex
+            new_edges = new_edges + [(v[0 ], i),(i+1 , v[1 ])] # join them up with the old half-edges
+            i = i + 2
+        mymultideg = self.vertex_multideg() + [ZZ(1)  for a in self.divided_edges()]
         return PicGraph(new_genera, new_legs, new_edges, mymultideg)
     
     def is_quasistable(self,v):
@@ -117,7 +116,7 @@ def assign_multidegree(G, d):# G a StableGraph, d a list of integers of same len
     return PicGraph(G.genera(),G.legs(),G.edges(), d)
 
 def quasi_stable_multidegrees(G, v): # here G is a stable graph and v a vertex
-    return _sage_const_123 
+    return 123
 
 PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [1,-1])
 PG.is_quasistable(0)
