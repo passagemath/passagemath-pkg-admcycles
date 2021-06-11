@@ -197,7 +197,7 @@ class PicPhiGraph(StableGraph):# these shoudl correspond to points on the compac
             new_legs = new_legs + [[i, i+1 ]] # add two new legs to each new vertex
             new_edges = new_edges + [(v[0 ], i),(i+1 , v[1 ])] # join them up with the old half-edges
             i = i + 2
-        mymultideg = self.vertex_multideg() + [ZZ(1)  for a in self.divided_edges()]
+        mymultideg = self.vertex_multideg() + [ZZ(-1)  for a in self.divided_edges()]
         return PicGraph(new_genera, new_legs, new_edges, mymultideg)
     
     def is_quasistable(self,v):
@@ -235,7 +235,7 @@ def quasi_stable_multidegrees(G, v, td = 0): # here G is a stable graph and v a 
     for WW in itertools.product(*weight_list):
         for EE in edge_subsets:
             WW = list(WW)
-            if sum(WW) + len(EE) == td:
+            if sum(WW) - len(EE) == td:
                 Gphi = PicPhiGraph(G.genera(), G.legs(), G.edges(), [WW, EE])
                 #   print(Gphi)
                 # print(Gphi.vertex_multideg(), Gphi.divided_edges())
