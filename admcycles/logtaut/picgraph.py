@@ -2,6 +2,8 @@ from sage.all_cmdline import *   # import sage library
 
 from admcycles import *
 
+import itertools
+
 # function to generate all the sub lists
 def sub_lists (l):
     lists = [[]]
@@ -89,7 +91,7 @@ class PicPhiGraph(StableGraph):# these shoudl correspond to points on the compac
         """
         the generalised multidegree puts an integer weight on each vertex,
          and ALSO picks out some edges to get a weight -1 `in the middle'. 
-         IT is given as a list containign two lists; the first ia a multidegree 
+         It is given as a list containign two lists; the first ia a multidegree 
          as for a graph in PicGraph, the second is a list of edges. 
          """
         
@@ -125,19 +127,24 @@ class PicPhiGraph(StableGraph):# these shoudl correspond to points on the compac
 def assign_multidegree(G, d):# G a StableGraph, d a list of integers of same length as number of vertices
     return PicGraph(G.genera(),G.legs(),G.edges(), d)
 
-def quasi_stable_multidegrees(G, v): # here G is a stable graph and v a vertex
-    return 123
-
 PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [1,-1])
 PG.is_quasistable(0)
 
 PPG = PicPhiGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [[1,-1], [(1,4), (2,5)]])
 """
 Next: 
-- list all the quasistable multidegrees of a given multidegree (input a PicGraph, output a list of PicPhiGraphs)
+- list all the quasistable multidegrees of a given graph (input a StableGraph, output a list of PicPhiGraphs)
 - Give the corresponding fan in N^E
 - write an algorithm to move an arbitrary tot-deg-zero divisor on Gamma to a quasi-stable thing. 
 - start to write down some nice PL functions on the fans
 - map from PL functions to tautological classes?! More subtle, probably. 
 """
 
+def quasi_stable_multidegrees(G, v): # here G is a stable graph and v a vertex
+    #Not trying to do this at all efficiently for now; just want something that works. 
+    valence_list = [len(stuff) for stuff in G.legs()]
+    weight_list = [[1 - v .. v - 2 ] for v in valence_list]
+    output = []
+
+
+    return 123
