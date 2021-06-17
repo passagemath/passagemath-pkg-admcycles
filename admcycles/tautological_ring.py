@@ -441,7 +441,7 @@ class TautologicalClass(Element):
                 for g, term in t1.multiply(t2, P)._terms.items():
                     if g.vanishes(P._moduli):
                         continue
-                    term.dimension_filter()
+                    term.dimension_filter(moduli=P._moduli)
                     term.poly.consolidate(force=False)
                     if term:
                         if g in new_terms:
