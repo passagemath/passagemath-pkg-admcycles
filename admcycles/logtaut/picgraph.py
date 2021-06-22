@@ -400,9 +400,20 @@ class FlowOnGraph(StableGraph):
         return [self.flow[e[0]] for e in self.edges()]
 
     def has_vanishing_outgoing_slopes(self):
-        for h in G.list_markings():
-            if flowdict[h] != 0: return False
-        return True
+        r"""
+        Checks if slope vanishes at markings.
+        
+        EXAMPLES::
+        
+            sage: from admcycles.logtaut import FlowOnGraph
+            sage: WG = FlowOnGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], {1 : 2, 4: -2, 2:1, 5:-1, 3:0, 6:0, 7:4 })
+            sage: WG.has_vanishing_outgoing_slopes()
+            False
+            sage: WG = FlowOnGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], {1 : 2, 4: -2, 2:1, 5:-1, 3:0, 6:0, 7:0 })
+            sage: WG.has_vanishing_outgoing_slopes()
+            True
+        """
+        return all(self.flow[h]==0 for h in self.list_markings())
 
     def is_Suzumura_consistent(self):
         r"""
