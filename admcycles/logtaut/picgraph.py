@@ -346,34 +346,34 @@ Next want to find cone associated to a StableGraph and a flow f.
 
 
 #Realised that the following is covered by the `flow' concept from the StableGraph code.
-# class WeightedGraph(StableGraph):
-#     def __init__(self, genera, legs, edges, weighting, mutable=False, check=True):
-#         r"""
-#         weight puts an integer (or symbolic, or ...) weight on each half-edge, satisfying 
-#         w(h) + w(i(h)) = 0
-#          """
-#         StableGraph.__init__(self, genera, legs, edges, mutable=False, check=True)
-#         self.weighting = weighting
-#         if check: 
-#             for e in self.edges():
-#                 if not self.weighting[e[0]] + self.weighting[e[1]] == 0:
-#                     raise ValueError("this is not a weighting! Opposite half-edges should have opposite weight. ")
+class FlowOnGraph(StableGraph):
+    def __init__(self, genera, legs, edges, flow, mutable=False, check=True):
+        r"""
+        weight puts an integer (or symbolic, or ...) weight on each half-edge, satisfying 
+        w(h) + w(i(h)) = 0
+         """
+        StableGraph.__init__(self, genera, legs, edges, mutable=False, check=True)
+        self.flow = flow
+        if check: 
+            for e in self.edges():
+                if not self.flow[e[0]] + self.flow[e[1]] == 0:
+                    raise ValueError("this is not a flow! Opposite half-edges should have opposite weight. ")
 
-#     def __repr__(self):
-#         r"""
-#         Returns string representation of WeightedGraph.
+    def __repr__(self):
+        r"""
+        Returns string representation of FlowOnGraph.
         
-#         EXAMPLES::
+        EXAMPLES::
         
-#             sage: from admcycles.logtaut import *
-#             sage: WG = WeightedGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], {1 : 2, 4: -2, 2:1, 5:-1, 3:0, 6:0, 7:4 })
-#             sage: WG
-#             [0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [[1,-1], [(1,4), (2,5)]]
-#         """
-#         return repr(self._genera) + ' ' + repr(self._legs) + ' ' + repr(self._edges) + ' ' + repr(self.weighting)
+            sage: from admcycles.logtaut import *
+            sage: WG = FlowOnGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], {1 : 2, 4: -2, 2:1, 5:-1, 3:0, 6:0, 7:4 })
+            sage: WG
+            [0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [[1,-1], [(1,4), (2,5)]]
+        """
+        return repr(self._genera) + ' ' + repr(self._legs) + ' ' + repr(self._edges) + ' ' + repr(self.weighting)
 
-#     def has_vanishing_outgoing_slopes(self):
-        
+    def has_vanishing_outgoing_slopes(self):
+        return 123
 
 
 
