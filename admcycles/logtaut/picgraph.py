@@ -4,14 +4,6 @@ from admcycles import StableGraph
 
 import itertools
 
-# # function to generate all the sub lists
-# def sub_lists (l):
-#     lists = [[]]
-#     for i in range(len(l) + 1 ):
-#         for j in range(i):
-#             lists.append(l[j: i])
-#     return lists
-
 def powerset(iterable):
     "powerset([1,2,3]) --> () (1,) (2,) (3,) (1,2) (1,3) (2,3) (1,2,3)"
     s = list(iterable)
@@ -253,6 +245,15 @@ class PicGraph(StableGraph):
             cones.append(FF.cone())
         return Fan(cones, discard_faces = True)
 
+    def complete_fan(self, v):
+        QSlist = vquasi_stable_multidegree_list(self, v)
+        mycones = []
+        for PPG in QSlist: 
+            EPPG = PPG.expanded_graph()
+
+
+        return Fan(mycones)
+
 
 
 
@@ -300,7 +301,6 @@ class PicPhiGraph(StableGraph):# these should correspond to points on the compac
         """
         return repr([(g,self.gen_multideg[0][i]) for i, g in enumerate(self._genera)]) + ' ' + repr(self._legs) + ' ' + repr(self._edges) + ' ' + repr(self.gen_multideg[1])
 
-
     def vertex_multideg(self):
         return self.gen_multideg[0]
 
@@ -309,8 +309,6 @@ class PicPhiGraph(StableGraph):# these should correspond to points on the compac
 
     def contracted_graph(self):
         return PicGraph(self.genera(), self.legs(), self.edges(), self.vertex_multideg())
-
-
 
     def expanded_graph(self, newdeg = -1):
         new_genera = self.genera() + [ZZ(0)  for a in self.divided_edges()]#add a vertex in the middle of each edge to be subdivided
@@ -326,9 +324,6 @@ class PicPhiGraph(StableGraph):# these should correspond to points on the compac
     
     def is_vquasistable(self,v):
         return self.expanded_graph().is_vquasistable(v)
-
-
-
 
 def assign_multidegree(G, d):# G a StableGraph, d a list of integers of same length as number of vertices
     return PicGraph(G.genera(),G.legs(),G.edges(), d)
@@ -373,9 +368,6 @@ def vquasi_stable_multidegree_list(G, v, td = 0): # here G is a stable graph and
 """
 Next want to find cone associated to a StableGraph and a flow f. 
 """
-
-
-
 
 #Realised that the following is covered by the `flow' concept from the StableGraph code.
 class FlowOnGraph(StableGraph):
@@ -444,9 +436,6 @@ class FlowOnGraph(StableGraph):
         return Cone(vlist).dual()
 
     
-
-
-
 def flow_from_list(G, ll):
     r"""
     Take a StableGraph and a list of integers of length equal to number of edges, and outputs a FlowOnGraph,  with zero flow on outgoing legs. 
