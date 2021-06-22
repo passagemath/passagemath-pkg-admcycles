@@ -221,6 +221,38 @@ class PicGraph(StableGraph):
             if are_linearly_equivalent(G.expanded_graph(), self):
                 return G
 
+    def list_relevant_flows(self):
+        r"""
+        not checked whether this algorithm works!! Quite likely it does not always product a complete list. And surely it is not efficient. 
+        But I want something to play with for now... 
+
+        EXAMPLES::
+            sage: from admcycles.logtaut import *
+            sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [-3,3])
+            sage: mylist = PG.list_relevant_flows()
+            sage: for FF in mylist:
+            sage:   FF = FF.edge_list_format()
+            sage:   assert list(PG.flow_divergence(FF)) == PG.multideg
+        """
+        BB = self.cycle_basis()
+        first = self.flow_solve(self.multideg)
+        output = [first]
+        m = max([abs(i) for i in first])
+        MM = range(-m, m)
+        d = dim(self.cycle_space())
+        e = len(self.edges())
+        for v in itertools.product(MM, repeat=d):
+            newvect = [first[i] + sum([v[f]*BB[f][i] for f in range(0, d)]) for i in range(0, e)]
+            output.append(newvect)
+        return [flow_from_list(self, v) for v in output]
+
+    def incomplete_fan(self):
+        mylist = self.list_relevant_flows()
+        cones = []
+        for FF in mylist:
+            cones.append(FF.cone())
+        return Fan(cones, discard_faces = True)
+
 
 
 
@@ -372,7 +404,7 @@ class FlowOnGraph(StableGraph):
         """
         return repr(self._genera) + ' ' + repr(self._legs) + ' ' + repr(self._edges) + ' ' + repr(self.flow)
 
-    def edge_list(self):
+    def edge_list_format(self):
         return [self.flow[e[0]] for e in self.edges()]
 
     def has_vanishing_outgoing_slopes(self):
@@ -392,13 +424,16 @@ class FlowOnGraph(StableGraph):
         return all(self.flow[h]==0 for h in self.list_markings())
 
     def is_Suzumura_consistent(self):
-        return "not implemented yet, todo"
+        r"""
+        Checks that the flow has no strict directed cycles
+        """
+        return "not implemented yet, sorry"
     
     def cone(self):
         r"""
         Returns cone of edge-length-assignments such that the flow can be realised by a PL function on the graph with those edge-lengths. 
-        cf. Lemma 4.4 of [Holmes, Extending the double ramiﬁcation cycle by resolving the Abel-Jacobi map, JIMJ]. 
-
+        Cf. Lemma 4.4 of [Holmes, Extending the double ramiﬁcation cycle by resolving the Abel-Jacobi map, JIMJ]. 
+        Need to think more about where this cone should actually live; at the moment it is some random toric lattice. In compact type it is the zero-dimensional cone, but I can't decide where it should live so have not implemented that yet. 
         EXAMPLES::
         
             sage: from admcycles.logtaut import *
@@ -417,7 +452,6 @@ class FlowOnGraph(StableGraph):
         for b in B: 
             vlist.append([b[i]*self.flow[self.edges()[i][0]] for i in range(0, len(b))])
             vlist.append([-b[i]*self.flow[self.edges()[i][0]] for i in range(0, len(b))])
-        print(vlist)
         return Cone(vlist).dual()
 
     
