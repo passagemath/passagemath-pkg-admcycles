@@ -349,7 +349,7 @@ Next want to find cone associated to a StableGraph and a flow f.
 class FlowOnGraph(StableGraph):
     def __init__(self, genera, legs, edges, flow, mutable=False, check=True):
         r"""
-        weight puts an integer (or symbolic, or ...) weight on each half-edge, satisfying 
+        flow puts an integer (or symbolic, or ...) weight on each half-edge, satisfying 
         w(h) + w(i(h)) = 0
          """
         StableGraph.__init__(self, genera, legs, edges, mutable=False, check=True)
@@ -368,13 +368,32 @@ class FlowOnGraph(StableGraph):
             sage: from admcycles.logtaut import *
             sage: WG = FlowOnGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], {1 : 2, 4: -2, 2:1, 5:-1, 3:0, 6:0, 7:4 })
             sage: WG
-            [0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [[1,-1], [(1,4), (2,5)]]
+            [0, 0] [[1, 2, 3], [4, 5, 6, 7]] [(1, 4), (2, 5), (3, 6)] {1: 2, 4: -2, 2: 1, 5: -1, 3: 0, 6: 0, 7: 4}
         """
-        return repr(self._genera) + ' ' + repr(self._legs) + ' ' + repr(self._edges) + ' ' + repr(self.weighting)
+        return repr(self._genera) + ' ' + repr(self._legs) + ' ' + repr(self._edges) + ' ' + repr(self.flow)
+
+    def edge_list(self):
+        return [self.flow[e[0]] for e in self.edges()]
 
     def has_vanishing_outgoing_slopes(self):
         return 123
 
 
 
-
+def flow_from_list(G, ll):
+    r"""
+    Take a StableGraph and a list of integers of length equal to number of edges, and outputs a FlowOnGraph,  with zero flow on outgoing legs. 
+     INPUT:
+    - ``G`` -- (StableGraph)
+    - ``ll`` -- (list) must have same length as number of edges of G
+    EXAMPLES::
+    
+    """
+    flowdict = {}
+    for e in range(0, len(G.edges())):
+        flowdict[G.edges()[e][0]] = ll[e]
+        flowdict[G.edges()[e][1]] = -ll[e]
+    for h in G.list_markings():
+        flowdict[h] = 0
+    return FlowOnGraph(G.genera(), G.legs(), G.edges(), flowdict)
+            
