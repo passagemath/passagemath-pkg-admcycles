@@ -376,7 +376,40 @@ class FlowOnGraph(StableGraph):
         return [self.flow[e[0]] for e in self.edges()]
 
     def has_vanishing_outgoing_slopes(self):
-        return 123
+        for h in G.list_markings():
+            if flowdict[h] != 0: return False
+        return True
+
+    def is_Suzumura_consistent(self):
+        return "not implemented yet, todo"
+    
+    def cone(self):
+        r"""
+        Returns cone of edge-length-assignments such that the flow can be realised by a PL function on the graph with those edge-lengths. 
+        cf. Lemma 4.4 of [Holmes, Extending the double ramiﬁcation cycle by resolving the Abel-Jacobi map, JIMJ]. 
+
+        EXAMPLES::
+        
+            sage: from admcycles.logtaut import *
+            sage: FG = FlowOnGraph([0,0],[[1,2],[4,5]],[(1,4),(2,5)], {1 : 2, 4: -2, 2:1, 5:-1})
+            sage: FG.cone().rays()
+            M(1, 2) in 2-d lattice M
+        """
+        B = self.cycle_basis()
+        if len(B) == 0: return "todo for compact type"
+        d = len(B[0])
+        vlist = []
+        for j in range(0, d):
+            a = [0 for i in range(0, d-1)]
+            a.insert(j, 1)
+            vlist.append(a)
+        for b in B: 
+            vlist.append([b[i]*self.flow[self.edges()[i][0]] for i in range(0, len(b))])
+            vlist.append([-b[i]*self.flow[self.edges()[i][0]] for i in range(0, len(b))])
+        print(vlist)
+        return Cone(vlist).dual()
+
+    
 
 
 
