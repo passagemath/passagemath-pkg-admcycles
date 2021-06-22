@@ -127,9 +127,9 @@ class PicGraph(StableGraph):
         """
         return self.subset_deg(V) + ZZ(1)/2  * self.subset_valence(V)
 
-    def is_quasistable(self, v): #checks whether quasi-stable, with respect to the vertex v
+    def is_vquasistable(self, v): #checks whether vquasi-stable, with respect to the vertex v
         r"""
-        Check whether the the PicGraph is quasi-stable with respect to the vertex v.
+        Check whether the the PicGraph is vquasi-stable with respect to the vertex v.
         
         INPUT:
 
@@ -139,7 +139,7 @@ class PicGraph(StableGraph):
 
             sage: from admcycles.logtaut import *
             sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [1,-1])
-            sage: PG.is_quasistable(0)
+            sage: PG.is_vquasistable(0)
             True
         """
         vertices = list(range(len(self.genera())))
@@ -157,7 +157,95 @@ class PicGraph(StableGraph):
                 return False
         return True
 
-class PicPhiGraph(StableGraph):# these shoudl correspond to points on the compactified jacobian a la Abreu-Pacini/(or Esteves or ....)
+    def laplacian(self):
+        rows = []
+        vertexlist = [a for a in range(len(self.genera()))]
+        for v in vertexlist:
+            this_row = []
+            for u in vertexlist:
+                if u != v:
+                    this_row.append(len(self.edges_between(u,v)))
+                else:
+                    nn = 0
+                    for u in vertexlist:
+                        if u != v:
+                            nn = nn - len(self.edges_between(u,v))
+                    this_row.append(nn)
+            rows.append(this_row)
+        return matrix(rows)
+
+    def is_principal(self):
+        r"""
+        Check whether the multidegree on the PicGraph is the divisor of a Piecewise-linear function. If so, output such a function. 
+        
+        INPUT:
+
+        EXAMPLES::
+
+            sage: from admcycles.logtaut import *
+            sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [1,-1])
+            sage: PG.is_principal()
+            False
+        """
+        L = self.laplacian()
+        M  =L.pseudoinverse()
+        mm = M * matrix(self.multideg).transpose()
+        mm0 = mm[0]
+        mm = mm - matrix([mm[0] for i in range(0, mm.dimensions()[0])])
+        if denominator(mm) == 1: 
+            return True
+        return False
+
+    def pullback_to_subdivision(self, EE):
+        G = assign_divisions(self, EE)
+        GG = G.expanded_graph(newdeg = 0)
+        return GG
+
+    def vquasistable_representative(self, v):
+        r"""
+        Finds the unique vquasi-stable representative of the PicGraph with respect to the vertex v.
+        
+        INPUT:
+
+        - ``v`` -- (integer) vertex with respect to which stability is checked
+
+        EXAMPLES::
+
+            sage: from admcycles.logtaut import *
+            sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [3,-3])
+            sage: PG.vquasistable_representative(0)
+            [(0, 0), (0, 0)] [[1, 2, 3], [4, 5, 6, 7]] [(1, 4), (2, 5), (3, 6)] []
+        """
+        QSlist = vquasi_stable_multidegree_list(self, v)
+        for G in QSlist:
+            if are_linearly_equivalent(G.expanded_graph(), self):
+                return G
+
+
+
+
+def are_linearly_equivalent(G1,G2):
+    r""" Check whether two PicGraphs are linearly equivalent. It first checks that the underlying graphs are the same! If you want to be 
+    flexible about pullbacks, need a new function. 
+    
+        INPUT:
+    - ``G1`` -- (PicGraph) first PicGraph
+    - ``G2`` -- (PicGraph) second PicGraph; must have same underlying graph as the first
+    EXAMPLES::
+
+        sage: from admcycles.logtaut import *
+        sage: G1 = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [1,-1])
+        sage: G2 = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [0,0])
+        sage: are_linearly_equivalent(G1,G2)
+        False
+    """    
+    if G1.genera() != G2.genera(): return False#, "Lists of genera do not match. "
+    if G1.legs() != G2.legs(): return False#,"Lists of legs do not match. "
+    if G1.edges() != G2.edges(): return False#,"Lists of edges do not match. "
+    G = PicGraph(G1.genera(), G1.legs(), G1.edges(), [G1.multideg[i] - G2.multideg[i] for i in range(0, len(G1.multideg))])
+    return G.is_principal()
+
+class PicPhiGraph(StableGraph):# these should correspond to points on the compactified jacobian a la Abreu-Pacini/(or Esteves or ....)
     def __init__(self, genera, legs, edges, gen_multideg, mutable=False, check=True):
         StableGraph.__init__(self, genera, legs, edges, mutable=False, check=True)
         self.gen_multideg = gen_multideg 
@@ -192,7 +280,7 @@ class PicPhiGraph(StableGraph):# these shoudl correspond to points on the compac
 
 
 
-    def expanded_graph(self):
+    def expanded_graph(self, newdeg = -1):
         new_genera = self.genera() + [ZZ(0)  for a in self.divided_edges()]#add a vertex in the middle of each edge to be subdivided
         i = max(self.leglist()) + 1  # make sure we don't repeat leg labels
         new_legs = self.legs()
@@ -201,11 +289,11 @@ class PicPhiGraph(StableGraph):# these shoudl correspond to points on the compac
             new_legs = new_legs + [[i, i+1 ]] # add two new legs to each new vertex
             new_edges = new_edges + [(v[0 ], i),(i+1 , v[1 ])] # join them up with the old half-edges
             i = i + 2
-        mymultideg = self.vertex_multideg() + [ZZ(-1)  for a in self.divided_edges()]
+        mymultideg = self.vertex_multideg() + [ZZ(newdeg)  for a in self.divided_edges()]#note we give the new legs weight -1 instead of 1. This is different from Sam's convention, but same as in Abreu-Pacini. I don't think it matters really. 
         return PicGraph(new_genera, new_legs, new_edges, mymultideg)
     
-    def is_quasistable(self,v):
-        return self.expanded_graph().is_quasistable(v)
+    def is_vquasistable(self,v):
+        return self.expanded_graph().is_vquasistable(v)
 
 
 
@@ -213,20 +301,23 @@ class PicPhiGraph(StableGraph):# these shoudl correspond to points on the compac
 def assign_multidegree(G, d):# G a StableGraph, d a list of integers of same length as number of vertices
     return PicGraph(G.genera(),G.legs(),G.edges(), d)
 
+def assign_divisions(G, E):# G a PicGraph, E a list of edges to divide
+    return PicPhiGraph(G.genera(),G.legs(),G.edges(), [G.multideg, E])
+
 PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [1,-1])
-PG.is_quasistable(0)
+PG.is_vquasistable(0)
 
 PPG = PicPhiGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [[1,-1], [(1,4), (2,5)]])
 """
 Next: 
-- list all the quasistable multidegrees of a given graph (input a StableGraph, output a list of PicPhiGraphs)
+- list all the vquasistable multidegrees of a given graph (input a StableGraph, output a list of PicPhiGraphs)
 - Give the corresponding fan in N^E
-- write an algorithm to move an arbitrary tot-deg-zero divisor on Gamma to a quasi-stable thing. 
+- write an algorithm to move an arbitrary tot-deg-zero divisor on Gamma to a vquasi-stable thing. 
 - start to write down some nice PL functions on the fans
 - map from PL functions to tautological classes?! More subtle, probably. 
 """
 
-def quasi_stable_multidegrees(G, v, td = 0): # here G is a stable graph and v a vertex
+def vquasi_stable_multidegree_list(G, v, td = 0): # here G is a stable graph and v a vertex
     # if not td = 0:
     #     raise ValueError("Sorry, not yet implemented for non-zero total degree")
     #Not trying to do this at all efficiently for now; just want something that works. 
@@ -243,9 +334,47 @@ def quasi_stable_multidegrees(G, v, td = 0): # here G is a stable graph and v a 
                 Gphi = PicPhiGraph(G.genera(), G.legs(), G.edges(), [WW, EE])
                 #   print(Gphi)
                 # print(Gphi.vertex_multideg(), Gphi.divided_edges())
-                if Gphi.is_quasistable(v):
+                if Gphi.is_vquasistable(v):
                     output.append(Gphi)
     return output
+
+"""
+Next want to find cone associated to a StableGraph and a flow f. 
+"""
+
+
+
+
+#Realised that the following is covered by the `flow' concept from the StableGraph code.
+# class WeightedGraph(StableGraph):
+#     def __init__(self, genera, legs, edges, weighting, mutable=False, check=True):
+#         r"""
+#         weight puts an integer (or symbolic, or ...) weight on each half-edge, satisfying 
+#         w(h) + w(i(h)) = 0
+#          """
+#         StableGraph.__init__(self, genera, legs, edges, mutable=False, check=True)
+#         self.weighting = weighting
+#         if check: 
+#             for e in self.edges():
+#                 if not self.weighting[e[0]] + self.weighting[e[1]] == 0:
+#                     raise ValueError("this is not a weighting! Opposite half-edges should have opposite weight. ")
+
+#     def __repr__(self):
+#         r"""
+#         Returns string representation of WeightedGraph.
+        
+#         EXAMPLES::
+        
+#             sage: from admcycles.logtaut import *
+#             sage: WG = WeightedGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], {1 : 2, 4: -2, 2:1, 5:-1, 3:0, 6:0, 7:4 })
+#             sage: WG
+#             [0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [[1,-1], [(1,4), (2,5)]]
+#         """
+#         return repr(self._genera) + ' ' + repr(self._legs) + ' ' + repr(self._edges) + ' ' + repr(self.weighting)
+
+#     def has_vanishing_outgoing_slopes(self):
+        
+
 
 
 
