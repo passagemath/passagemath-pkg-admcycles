@@ -224,8 +224,8 @@ class PicGraph(StableGraph):
             sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [-3,3])
             sage: mylist = PG.list_relevant_flows()
             sage: for FF in mylist:
-            sage:   FF = FF.edge_list_format()
-            sage:   assert list(PG.flow_divergence(FF)) == PG.multideg
+            ....:     FF = FF.edge_list_format()
+            ....:     assert list(PG.flow_divergence(FF)) == PG.multideg
         """
         BB = self.cycle_basis()
         first = self.flow_solve(self.multideg)
@@ -250,7 +250,8 @@ class PicGraph(StableGraph):
         QSlist = vquasi_stable_multidegree_list(self, v)
         mycones = []
         for PPG in QSlist: 
-            EPPG = PPG.expanded_graph()
+            EPPG = PPG.expanded_graph(newdeg = -1)
+            
 
 
         return Fan(mycones)
