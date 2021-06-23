@@ -116,7 +116,7 @@ class PicGraph(StableGraph):
             sage: from admcycles.logtaut import *
             sage: PG = PicGraph([1,2,1],[[1,2],[3,4],[5]],[(2,3),(4,5)], [4,-1,-1])
             sage: PG.subset_beta([0])
-            1
+            9/2
         """
         return self.subset_deg(V) + ZZ(1)/2  * self.subset_valence(V)
 
@@ -298,7 +298,7 @@ class PicPhiGraph(StableGraph):# these should correspond to points on the compac
             sage: from admcycles.logtaut import *
             sage: PPG = PicPhiGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [[1,-1], [(1,4), (2,5)]])
             sage: PPG
-            [0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [[1,-1], [(1,4), (2,5)]]
+            [(0, 1), (0, -1)] [[1, 2, 3], [4, 5, 6, 7]] [(1, 4), (2, 5), (3, 6)] [(1, 4), (2, 5)]
         """
         return repr([(g,self.gen_multideg[0][i]) for i, g in enumerate(self._genera)]) + ' ' + repr(self._legs) + ' ' + repr(self._edges) + ' ' + repr(self.gen_multideg[1])
 
