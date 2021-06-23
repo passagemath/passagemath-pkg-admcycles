@@ -1,4 +1,5 @@
 from sage.all_cmdline import *   # import sage library
+from sage.graphs.digraph import DiGraph
 
 from admcycles import StableGraph
 
@@ -376,7 +377,7 @@ class FlowOnGraph(StableGraph):
         flow puts an integer (or symbolic, or ...) weight on each half-edge, satisfying 
         w(h) + w(i(h)) = 0
          """
-        StableGraph.__init__(self, genera, legs, edges, mutable=False, check=True)
+        StableGraph.__init__(self, genera, legs, edges, mutable=mutable, check=check)
         self.flow = flow
         if check: 
             for e in self.edges():
@@ -396,6 +397,39 @@ class FlowOnGraph(StableGraph):
         """
         return repr(self._genera) + ' ' + repr(self._legs) + ' ' + repr(self._edges) + ' ' + repr(self.flow)
 
+    def copy(self, mutable=True):
+        r"""
+        Return a copy of this graph.
+
+        When it is asked for an immutable copy of an immutable graph the
+        current graph is returned without copy.
+
+        INPUT:
+
+        - ``mutable`` - (boolean, default ``True``) whether the returned graph must
+          be mutable
+
+        EXAMPLES::
+
+            sage: from admcycles.logtaut import FlowOnGraph
+            sage: WG = FlowOnGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], {1 : 2, 4: -2, 2:1, 5:-1, 3:0, 6:0, 7:0 })
+            sage: WG2 = WG.copy()
+            sage: WG2 == WG
+            True
+            sage: WG2.is_mutable()
+            True
+            sage: WG2 is WG
+            False
+
+            sage: WG.copy(mutable=False) is WG
+            True
+        """
+        if not self.is_mutable() and not mutable:
+            # avoid copy when immutability holds for both
+            return self
+        G = StableGraph.copy(self, mutable)
+        return FlowOnGraph(G._genera, G._legs, G._edges, copy(self.flow), mutable)
+
     def edge_list_format(self):
         return [self.flow[e[0]] for e in self.edges()]
 
@@ -414,12 +448,95 @@ class FlowOnGraph(StableGraph):
             True
         """
         return all(self.flow[h]==0 for h in self.list_markings())
+    
+    def zero_flow_contraction(self):
+        r"""
+        Return the FlowOnGraph obtained by contracting all edges of flow zero.
+        
+        EXAMPLES::
+        
+            sage: from admcycles.logtaut import FlowOnGraph
+            sage: WG = FlowOnGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], {1 : 2, 4: -2, 2:1, 5:-1, 3:0, 6:0, 7:4 })
+            sage: WG.zero_flow_contraction()
+            [0] [[1, 2, 4, 5, 7]] [(1, 4), (2, 5)] {1: 2, 4: -2, 2: 1, 5: -1, 7: 4}
+        """
+        G = self.copy(mutable=True)
+        for e in self.edges():
+            if self.flow[e[0]]==0:
+                G.contract_edge(e)
+                G.flow.pop(e[0])
+                G.flow.pop(e[1])
+        return G        
+        
+    
+    def _digraph(self, contract = False, dictionaries = False):
+        r"""
+        Return a Sage DiGraph representing the FlowOnGraph. It has a directed edge for each edge with positive flow
+        and two directed edges in opposite direction for an edge with vanishing flow.
+
+        INPUT:
+
+        - ``contract`` -- (bool, default: False) return graph where edges of flow zero are contracted 
+        
+        - ``dictionaries`` -- (bool, default: False) return tuple (Gamma, dicv, dice) mapping vertices and 
+          edges of the StableGraph to the vertices and edges of the DiGraph
+
+        EXAMPLES::
+        
+            sage: from admcycles.logtaut import FlowOnGraph
+            sage: WG = FlowOnGraph([0,1,2],[[1,2,3,4],[5,6,7,8],[9]],[(1,4),(2,5),(3,6),(8,9)], {1 : 2, 4: -2, 2:1, 5:-1, 3:0, 6:0, 7:0, 8:-3, 9:3 })
+            sage: D = WG._digraph()
+            sage: D.edges()
+            [(0, 0, 2), (0, 1, 0), (1, 0, 0), (1, 0, 1), (1, 2, 3)]
+            sage: D2 = WG._digraph(contract=True)
+            sage: D2.edges()
+            [(0, 0, 1), (0, 0, 2), (0, 1, 3)]
+        """
+        if contract:
+            return self.zero_flow_contraction()._digraph(dictionaries=dictionaries)
+        vertices = list(range(self.num_verts()))
+        edges = []
+        for e0,e1 in self.edges():
+            if self.flow[e0]<=0: #negative flow = going out of vertex, in direction of half-edge e0
+                edges.append((self.vertex(e0), self.vertex(e1), -self.flow[e0]))
+            if self.flow[e0]>=0: #positive flow = going into vertex, in direction of half-edge e0
+                edges.append((self.vertex(e1), self.vertex(e0), self.flow[e0]))
+            # for self.flow[e0]==0, both edges are added
+        return DiGraph([vertices,edges], format='vertices_and_edges', multiedges=True, loops=True)
 
     def is_Suzumura_consistent(self):
         r"""
-        Checks that the flow has no strict directed cycles
+        Checks that the flow has no strict directed cycles.
+        
+        EXAMPLES::
+
+            sage: from admcycles.logtaut import FlowOnGraph
+            sage: WG = FlowOnGraph([1,1],[[1,2],[3,4]],[(1,3),(2,4)], {1 : 2, 2: 3, 3: -2, 4: -3})
+            sage: WG.is_Suzumura_consistent()
+            True
+            sage: WG = FlowOnGraph([1,1],[[1,2],[3,4]],[(1,3),(2,4)], {1 : 2, 2: -3, 3: -2, 4: 3})
+            sage: WG.is_Suzumura_consistent()
+            False
+            sage: WG = FlowOnGraph([1,1],[[1,2],[3,4]],[(1,3),(2,4)], {1 : 0, 2: -3, 3: 0, 4: 3})
+            sage: WG.is_Suzumura_consistent()
+            False
+            sage: WG = FlowOnGraph([1,1],[[1,2],[3,4]],[(1,3),(2,4)], {1 : 0, 2: 0, 3: 0, 4: 0})
+            sage: WG.is_Suzumura_consistent()
+            True
+            sage: WG = FlowOnGraph([1,1],[[1,2],[3,4,5,6]],[(1,3),(2,4),(5,6)], {1 : 0, 2: 0, 3: 0, 4: 0, 5 : 1, 6 : -1})
+            sage: WG.is_Suzumura_consistent()
+            False
+            sage: WG = FlowOnGraph([1,1],[[1,2],[3,4,5,6]],[(1,3),(2,4),(5,6)], {1 : 0, 2: 0, 3: 0, 4: 0, 5 : 0, 6 : 0})
+            sage: WG.is_Suzumura_consistent()
+            True
+            sage: WG = FlowOnGraph([1,1,1],[[1,2],[3,4],[5,6]],[(2,3),(4,5),(6,1)], {1:-1,6:1,2:-7,3:7,4:-1,5:1})
+            sage: WG.is_Suzumura_consistent()
+            True
+            sage: WG = FlowOnGraph([1,1,1],[[1,2],[3,4],[5,6]],[(2,3),(4,5),(6,1)], {1:-1,6:1,2:7,3:-7,4:1,5:-1})
+            sage: WG.is_Suzumura_consistent()
+            False
         """
-        return "not implemented yet, sorry"
+        return self._digraph(contract=True).is_directed_acyclic()
     
     def cone(self):
         r"""
