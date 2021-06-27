@@ -231,7 +231,7 @@ class PicGraph(StableGraph):
         first = self.flow_solve(self.multideg)
         output = [first]
         m = max([abs(i) for i in first])
-        MM = range(-m, m)
+        MM = range(-m,m)
         d = dim(self.cycle_space())
         e = len(self.edges())
         for v in itertools.product(MM, repeat=d):
@@ -247,14 +247,36 @@ class PicGraph(StableGraph):
         return Fan(cones, discard_faces = True)
 
     def complete_fan(self, v):
+        smalllattice = self.incomplete_fan().lattice()
         QSlist = vquasi_stable_multidegree_list(self, v)
         mycones = []
         for PPG in QSlist: 
-            EPPG = PPG.expanded_graph(newdeg = -1)
-            
-
-
-        return Fan(mycones)
+            # print("PPG", PPG)
+            oldE = PPG.edges()
+            EPPGqs = PPG.expanded_graph(newdeg = -1)
+            # print("EPPGqs", EPPGqs)
+            newE = EPPGqs.edges()
+            #This graph EPPG is equipped with the quasi-stable degree. Now we need to also pull abck the degree from the oridginal graph, then take the diffeerence. 
+            EPPG_other_deg = self.pullback_to_subdivision(newE)
+            EPPG = PicGraph(EPPGqs.genera(), EPPGqs.legs(), EPPGqs.edges(), [EPPGqs.multideg[i] - EPPG_other_deg.multideg[i] for i in range(0, len(EPPGqs.genera()))])
+            newfan = EPPG.incomplete_fan()
+            biglattice = newfan.lattice()
+            def oldedgemap(x):
+                i = [a for a in x.dict().keys()][0]
+                e = newE[i]
+                for j in range(0, len(oldE)):
+                    ee = oldE[j]
+                    if e[0] == ee[0] or e[1] == ee[1] or e[0] == ee[1] or e[1] == ee[0]:
+                        return smalllattice.basis()[j]
+            # print(oldedgemap(biglattice.basis()[1]))
+            HH = Hom(biglattice, smalllattice)
+            latticemap = HH(oldedgemap)
+            pushed_fan = FanMorphism(latticemap, newfan).codomain_fan()
+            # mycones.append([c for c in pushed_fan.cones()])
+            mycones = mycones + [c for c in pushed_fan.cones()]
+            # print([c for c in pushed_fan.cones()])#[item for sublist in pushed_fan for item in sublist])
+            #still need to take imtage; make them live in the same place!
+        return Fan([a for b in mycones for a in b], discard_faces=True)
 
 
 
@@ -313,6 +335,18 @@ class PicPhiGraph(StableGraph):# these should correspond to points on the compac
         return PicGraph(self.genera(), self.legs(), self.edges(), self.vertex_multideg())
 
     def expanded_graph(self, newdeg = -1):
+        r"""
+        Returns the graph obtained by subdividing along the listed edges. The new edges are given multidegree newdeg, which defaults to -1. 
+        The leg labels of the new graph are a superset of the leg labels of the old graph. 
+        The genera of the new vertices in the expanded graph are listed after those of the old graph. 
+        
+        EXAMPLES::
+        
+            sage: from admcycles.logtaut import *
+            sage: PPG = PicPhiGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [[1,-1], [(1,4), (2,5)]])
+            sage: PPG.expanded_graph()
+            [(0, 1), (0, -1), (0, -1), (0, -1)] [[1, 2, 3], [4, 5, 6, 7], [8, 9], [10, 11]] [(3, 6), (1, 8), (9, 4), (2, 10), (11, 5)]
+        """
         new_genera = self.genera() + [ZZ(0)  for a in self.divided_edges()]#add a vertex in the middle of each edge to be subdivided
         i = max(self.leglist()) + 1  # make sure we don't repeat leg labels
         new_legs = self.legs()
@@ -321,7 +355,7 @@ class PicPhiGraph(StableGraph):# these should correspond to points on the compac
             new_legs = new_legs + [[i, i+1 ]] # add two new legs to each new vertex
             new_edges = new_edges + [(v[0 ], i),(i+1 , v[1 ])] # join them up with the old half-edges
             i = i + 2
-        mymultideg = self.vertex_multideg() + [ZZ(newdeg)  for a in self.divided_edges()]#note we give the new legs weight -1 instead of 1. This is different from Sam's convention, but same as in Abreu-Pacini. I don't think it matters really. 
+        mymultideg = self.vertex_multideg() + [ZZ(newdeg)  for a in self.divided_edges()]#note we give the new legs weight -1 instead of 1. This is different from Sam's convention, but same as in Abreu-Pacini. I don't think it matters really.
         return PicGraph(new_genera, new_legs, new_edges, mymultideg)
     
     def is_vquasistable(self,v):
@@ -367,9 +401,7 @@ def vquasi_stable_multidegree_list(G, v, td = 0): # here G is a stable graph and
                     output.append(Gphi)
     return output
 
-"""
-Next want to find cone associated to a StableGraph and a flow f. 
-"""
+
 
 #Realised that the following is covered by the `flow' concept from the StableGraph code.
 class FlowOnGraph(StableGraph):
@@ -543,17 +575,21 @@ class FlowOnGraph(StableGraph):
         r"""
         Returns cone of edge-length-assignments such that the flow can be realised by a PL function on the graph with those edge-lengths. 
         Cf. Lemma 4.4 of [Holmes, Extending the double ramiﬁcation cycle by resolving the Abel-Jacobi map, JIMJ]. 
-        Need to think more about where this cone should actually live; at the moment it is some random toric lattice. In compact type it is the zero-dimensional cone, but I can't decide where it should live so have not implemented that yet. 
+        
         EXAMPLES::
         
             sage: from admcycles.logtaut import *
             sage: FG = FlowOnGraph([0,0],[[1,2],[4,5]],[(1,4),(2,5)], {1 : 2, 4: -2, 2:1, 5:-1})
             sage: FG.cone().rays()
             M(1, 2) in 2-d lattice M
+            sage: FG = FlowOnGraph([0,0,0],[[1,2],[4,5,6],[7]],[(1,4),(6,7)], {1 : 2, 4: -2, 2:1, 5:-1, 6:0, 7:0})
+            sage: FG.cone().rays()
+            M(0, 1),
+            M(1, 0)
+            in 2-d lattice M
         """
         B = self.cycle_basis()
-        if len(B) == 0: return "todo for compact type"
-        d = len(B[0])
+        d = len(self.edges())
         vlist = []
         for j in range(0, d):
             a = [0 for i in range(0, d-1)]
