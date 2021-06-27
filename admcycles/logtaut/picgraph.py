@@ -1,5 +1,13 @@
+import numbers
+
 from sage.all_cmdline import *   # import sage library
 from sage.graphs.digraph import DiGraph
+
+from sage.structure.unique_representation import UniqueRepresentation
+from sage.structure.richcmp import op_EQ, op_NE
+from sage.structure.parent import Parent
+from sage.structure.element import ModuleElement, parent
+
 
 from admcycles import StableGraph
 
@@ -618,3 +626,244 @@ def flow_from_list(G, ll):
         flowdict[h] = 0
     return FlowOnGraph(G.genera(), G.legs(), G.edges(), flowdict)
             
+class GraphStabilityCondition(ModuleElement):
+    r"""
+    A Kass-Pagani stability condition.
+    """
+    def __init__(self, parent, d, degdict):
+        r"""
+        INPUT:
+
+        parent : a class:`GraphStabilitySpace`
+        d : total degree
+        degdict : a dictionary
+        """
+        ModuleElement.__init__(self, parent)
+        
+        self._degdict = degdict
+        self.d = d
+        
+        @cached_function
+        def zero_weight(gamma, v):
+            r"""
+            Underlying weight function before degree shift.
+            """
+            g = gamma.g()
+            n = gamma.n()
+            #TODO: check that g,n agree with parent g,n
+            if gamma.num_verts()==2 and gamma.num_edges()==1:
+                if n==0 and gamma.genera(0)==gamma.genera(1):
+                    return ZZ(0)
+        
+        self._zero_weight = zero_weight
+        
+    def weight(self, gamma, v):
+        g = gamma.g()
+        zw = self._zero_weight(gamma,v)
+        if g != 1:
+            return zw + self.d/(ZZ(2)*g-2)*(ZZ(2)*gamma.genera(v)-2+gamma.num_legs(v))
+        return zw + self.d*ZZ(1 in gamma.legs(v))
+
+    def copy(self):
+        P = self.parent()
+        return P.element_class(P, {g: t.copy() for g, t in self._terms.items()})
+
+    def __neg__(self):
+        P = self.parent()
+        return P.element_class(P, -self.d, {k:-self._degdict[k] for k in self._degdict})
+
+    def _add_(self, other):
+        r"""
+        TESTS::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(1, 1)
+            sage: R(1) + 1
+            Graph :      [1] [[1]] []
+            Polynomial : 2
+            sage: 1 + R(1)
+            Graph :      [1] [[1]] []
+            Polynomial : 2
+        """
+        P = self.parent()
+        return P.element_class(P, self.d+other.d, {k:self._degdict[k]+other._degdict[k] for k in self._degdict})
+
+    def _lmul_(self, other):
+        r"""
+        Scalar multiplication by ``other``.
+
+        TESTS::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2, 2)
+            sage: -3/5 * R.psi(1)
+            Graph :      [2] [[1, 2]] []
+            Polynomial : -3/5*psi_1
+            sage: 0 * R.psi(1) == 1 * R.zero() == R.zero()
+            True
+            sage: assert (0 * R.psi(1)).parent() is R
+            sage: assert (1 * R.zero()).parent() is R
+        """
+        P = self.parent()
+        assert parent(other) is self.base_ring()
+        return P.element_class(P, other*self.d, {k:other*self._degdict[k] for k in self._degdict})
+
+    def __bool__(self):
+        r"""
+        TESTS::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(1, 1)
+            sage: bool(R.psi(1))
+            True
+            sage: bool(R.zero())
+            False
+        """
+        return not (self.d.is_zero() and all(self._degdict[k] for k in self._degdict))
+
+    # Python 2 support
+    __nonzero__ = __bool__
+
+
+class GraphStabilitySpace(UniqueRepresentation, Parent):
+    r"""
+    The space of Kass-Pagani stability conditions.
+    """
+    Element = GraphStabilityCondition
+
+    @staticmethod
+    def __classcall__(cls, g, n=None, base_ring=None):
+        if not isinstance(g, numbers.Integral) or g < 0:
+            raise ValueError('g must be a non-negative integer')
+        g = ZZ(g)
+        if n is None:
+            n = ZZ.zero()
+        elif isinstance(n, numbers.Integral):
+            if n < 0:
+                raise ValueError('n must be a non-negative integer')
+            n = ZZ(n)
+        else:
+            raise TypeError('invalid input')
+
+        if base_ring is None:
+            base_ring = QQ
+        elif base_ring not in _CommutativeRings:
+            raise ValueError('base_ring (={}) must be a commutative ring'.format(base_ring))
+
+        if (g, n) in [(0, 0), (0, 1), (0, 2), (1, 0)]:
+            raise ValueError('unstable pair (g,n) = ({}, {})'.format(g, n))
+
+        return super(GraphStabilitySpace, cls).__classcall__(cls, g, n, base_ring)
+
+    def __init__(self, g, n, base_ring):
+        r"""
+        INPUT:
+
+        g : integer
+          genus
+        n : integer
+          number of markings          
+        base_ring : ring
+          base ring
+        """
+        Parent.__init__(self, base=base_ring, category=VectorSpaces(base_ring))
+        self._g = g
+        self._n = n
+
+    def _coerce_map_from_(self, other):
+        r"""
+        TESTS::
+
+            sage: from admcycles import TautologicalRing
+            sage: TautologicalRing(1, 1, base_ring=QQ['x','y']).has_coerce_map_from(TautologicalRing(1, 1, base_ring=QQ))
+            True
+
+            sage: M11st = TautologicalRing(1, 1, moduli='st')
+            sage: M11ct = TautologicalRing(1, 1, moduli='ct')
+            sage: M11st.has_coerce_map_from(M11ct)
+            False
+            sage: M11ct.has_coerce_map_from(M11st)
+            True
+        """
+        if isinstance(other, GraphStabilitySpace) and \
+           self._g == other._g and \
+           self._n == other._n and \
+           self.base_ring().has_coerce_map_from(other.base_ring()):
+            return True
+
+    def _base_tuples(self):
+        return ((1,(1,2,3))) #TODO: implement
+
+    def _an_element_(self):
+        #TODO: return something more interesting
+        return self.zero()
+
+    def some_elements(self):
+        r"""
+        Return some elements in this tautological ring.
+
+        This is mostly used for sage test system.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: _  = TautologicalRing(0, [4, 5, 7]).some_elements()
+            sage: _ = TautologicalRing(2, [4, 7]).some_elements()
+        """
+        raise NotImplementedError()
+
+    def zero(self):
+        r"""
+        Return the zero element.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: TautologicalRing(0, 4).zero()
+            0
+        """
+        return self.element_class(self, self.base_ring().zero(), {k:self.base_ring().zero() for k in self._base_tuples()})
+
+    def _element_constructor_(self, d, degdict):
+        r"""
+        TESTS::
+
+            sage: from admcycles import TautologicalRing, StableGraph
+            sage: R = TautologicalRing(2,1)
+            sage: R(2/3)
+            Graph :      [2] [[1]] []
+            Polynomial : 2/3
+
+        From a stable graph with decorations::
+
+            sage: g = StableGraph([1], [[1,2,3]], [(2,3)])
+            sage: R(g)
+            Graph :      [1] [[1, 2, 3]] [(2, 3)]
+            Polynomial : 1
+
+        A stable graph outside of the open set defines by the moduli gives zero::
+
+            sage: Rct = TautologicalRing(2, 1, moduli='ct')
+            sage: Rct(g)
+            0
+
+        From a sequence of decorated strata::
+
+            sage: from admcycles.admcycles import decstratum
+            sage: gg = StableGraph([2], [[1]], [])
+            sage: arg = [decstratum(g), decstratum(gg, kappa=[[1]])]
+            sage: R(arg)
+            Graph :      [2] [[1]] []
+            Polynomial : (kappa_1)_0
+            <BLANKLINE>
+            Graph :      [1] [[1, 2, 3]] [(2, 3)]
+            Polynomial : 1
+
+        Empty argument::
+
+            sage: from admcycles import TautologicalRing
+            sage: TautologicalRing(1, 1)([])
+            0
+        """
+        return self.element_class(self, d, degdict)
+ 
