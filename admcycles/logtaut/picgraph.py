@@ -867,3 +867,29 @@ class GraphStabilitySpace(UniqueRepresentation, Parent):
         """
         return self.element_class(self, d, degdict)
  
+
+def naive_completeness_check(FF, n):
+    d = FF.dim()
+    NN = range(0,n)
+    out = []
+    for v in itertools.product(NN, repeat=d):
+        if not FF.support_contains(v):
+            out.append(v)
+            print("missing", v)
+    return out
+
+def is_affine_complete(FF):#checks whether a fan in the positive orthant completely fills the interior of that orthant
+    d = FF.lattice_dim()
+    posvlist = []
+    for j in range(0, d):
+        a = [0 for i in range(0, d-1)]
+        a.insert(j, 1)
+        posvlist.append(a)
+    negvlist = [[-b for b in a] for a in posvlist]
+    conelist = [c for C in FF.cones() for c in C]  
+    for S in powerset(range(0, d)):
+        if len(S) != 0:
+            rays = [negvlist[i] for i in S] + [posvlist[i] for i in range(0, d) if not i in S]
+            conelist.append(Cone(rays, lattice = FF.lattice()))
+    return Fan(conelist, discard_faces = True).is_complete()
+
