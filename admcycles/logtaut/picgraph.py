@@ -224,30 +224,52 @@ class PicGraph(StableGraph):
 
     def list_relevant_flows(self):
         r"""
-        not checked whether this algorithm works!! Quite likely it does not always product a complete list. And surely it is not efficient. 
-        But I want something to play with for now... 
-
+        Outputs a list of the suzumura consistent flows with the given multidegree. 
         EXAMPLES::
             sage: from admcycles.logtaut import *
-            sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [-3,3])
-            sage: mylist = PG.list_relevant_flows()
-            sage: for FF in mylist:
-            ....:     FF = FF.edge_list_format()
-            ....:     assert list(PG.flow_divergence(FF)) == PG.multideg
-        """
-        BB = self.cycle_basis()
-        first = self.flow_solve(self.multideg)
-        output = [first]
-        m = max([abs(i) for i in first])
-        MM = range(-m,m)
-        d = dim(self.cycle_space())
-        e = len(self.edges())
-        for v in itertools.product(MM, repeat=d):
-            newvect = [first[i] + sum([v[f]*BB[f][i] for f in range(0, d)]) for i in range(0, e)]
-            output.append(newvect)
-        return [flow_from_list(self, v) for v in output]
+            sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [-4,4]) 
+            sage: PG.list_relevant_flows() 
+            [[0, 0] [[1, 2, 3], [4, 5, 6, 7]] [(1, 4), (2, 5), (3, 6)] {4: 2, 1: -2, 5: 1, 2: -1, 6: 1, 3: -1, 7: 0},
+            [0, 0] [[1, 2, 3], [4, 5, 6, 7]] [(1, 4), (2, 5), (3, 6)] {4: 1, 1: -1, 5: 2, 2: -2, 6: 1, 3: -1, 7: 0},
+            [0, 0] [[1, 2, 3], [4, 5, 6, 7]] [(1, 4), (2, 5), (3, 6)] {4: 1, 1: -1, 5: 1, 2: -1, 6: 2, 3: -2, 7: 0}]
+            """
+        flowlist = acyclic_flows(self.multideg, self.legs(), self.edges())
+        return [FlowOnGraph(self.genera(), self.legs(), self.edges(), flowdict) for flowdict in flowlist]
+        # BB = self.cycle_basis()
+        # first = self.flow_solve(self.multideg)
+        # output = [first]
+        # m = max([abs(i) for i in first])
+        # MM = range(-m,m)
+        # d = dim(self.cycle_space())
+        # e = len(self.edges())
+        # for v in itertools.product(MM, repeat=d):
+        #     newvect = [first[i] + sum([v[f]*BB[f][i] for f in range(0, d)]) for i in range(0, e)]
+        #     output.append(newvect)
+        # return [flow_from_list(self, v) for v in output]
 
     def incomplete_fan(self):
+        r"""
+        Outputs the incomplete fan for this picgraph. 
+        EXAMPLES::
+            sage: from admcycles.logtaut import *
+            sage: G1 = PicGraph([0,0],[[1,2,3],[4,5,6]],[(1,4),(2,5),(3,6)], [4,-4])                                                                
+            sage: FFF = G1.complete_fan(0)                                                                                                          
+            sage: FFF.rays() 
+            M(0, 0, 1),
+            M(0, 1, 0),
+            M(1, 0, 0),
+            M(1, 1, 1),
+            M(1, 1, 2),
+            M(1, 2, 1),
+            M(1, 2, 2),
+            M(1, 3, 3),
+            M(2, 1, 1),
+            M(2, 1, 2),
+            M(2, 2, 1),
+            M(3, 1, 3),
+            M(3, 3, 1)
+            in 3-d lattice M
+        """
         mylist = self.list_relevant_flows()
         cones = []
         for FF in mylist:
@@ -893,3 +915,102 @@ def is_affine_complete(FF):#checks whether a fan in the positive orthant complet
             conelist.append(Cone(rays, lattice = FF.lattice()))
     return Fan(conelist, discard_faces = True).is_complete()
 
+
+
+#from Aaron Pixton: 
+def acyclic_flows(weights, legs, edges):
+    def leg_in_edge(l):
+        for e in edges:
+            if l == e[0] or l== e[1]:
+                return 1
+        return 0
+    Linternal = [[l for l in L if leg_in_edge(l) == 1] for L in legs]
+    Loutgoing = [[l for l in L if leg_in_edge(l) == 0] for L in legs]
+    Loutgoing = [a for b in Loutgoing for a in b]
+    Loutgoing = list(set(Loutgoing))
+    internal_dicts = acyclic_recur(weights, [0 for i in range(len(weights))], Linternal, edges, {})
+    dicts = []
+    for DD in internal_dicts:
+        for L in Loutgoing:
+            DD[L] = 0
+    return internal_dicts
+
+# notes on source_constraints logic:
+# 1 if must be a source (connected by a 0 to a source)
+# -2 if cannot be a source (skipped over when looking for earliest source)
+# -1 if cannot be a source but will be eligible after 1's are processed
+#    (connected by non-0 to a source)
+def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
+  ans_list = []
+  n = len(weights)
+  maxc = max(source_constraints)
+  if maxc < 1:
+    for i in range(n):
+      if source_constraints[i] == -1:
+        source_constraints[i] = 0
+  done = true
+  for i in range(n):
+    if weights[i] < 0:
+      continue
+    if source_constraints[i] < 0:
+      continue
+    if maxc == 1 and source_constraints[i] < 1:
+      continue
+    Lincident = [x for x in legs[i] if not x in flow_dict]
+    k = len(Lincident)
+    if k == 0:
+      continue
+    done = false
+    Lpair = []
+    for x in Lincident:
+      for e in edges:
+        if e[0] == x:
+          Lpair.append(e[1])
+          break
+        if e[1] == x:
+          Lpair.append(e[0])
+          break
+    Lvert = []
+    for l in Lpair:
+      for j in range(n):
+        if l in legs[j]:
+          Lvert.append(j)
+          break
+    for new_flow in IntegerVectors(weights[i],k):
+      violates_constraints = false
+      for j in range(k):
+        if new_flow[j] == 0:
+          if maxc < 1 and Lvert[j] < i or source_constraints[Lvert[j]] < 0:
+            violates_constraints = true
+            break
+        else:
+          if Lvert[j] == i or source_constraints[Lvert[j]] == 1:
+            violates_constraints = true
+            break
+      if violates_constraints:
+        continue
+      if not set([Lvert[j] for j in range(k) if new_flow[j] == 0]).isdisjoint(set([Lvert[j] for j in range(k) if new_flow[j] > 0])):
+        continue
+      new_weights = copy(weights)
+      new_constraints = copy(source_constraints)
+      new_flow_dict = copy(flow_dict)
+      if maxc < 1:
+        for j in range(i):
+          new_constraints[j] = -2
+      for j in range(k):
+        x = new_flow[j]
+        new_weights[Lvert[j]] += x
+        new_flow_dict[Lincident[j]] = x
+        new_flow_dict[Lpair[j]] = -x
+        if x == 0:
+          new_constraints[Lvert[j]] = 1
+        else:
+          new_constraints[Lvert[j]] = -1
+      new_weights[i] = 0
+      new_constraints[i] = 0
+      ans_list += acyclic_recur(new_weights, new_constraints, legs, edges, new_flow_dict)
+    if maxc == 1:
+      return ans_list
+  if max(weights) == 0 and done:
+    return [flow_dict]
+  return ans_list
