@@ -192,7 +192,7 @@ class QuadraticLevelGraph(KLevelGraph):
         Return boolean
         """
         # Note that if there aren't any covers, we must return false.
-        return any(cov.is_legal(quiet=True) for (cov, _) in self.canonical_covers_primitive())
+        return any(cov.is_legal() for cov in self.canonical_covers_primitive())
 
     @cached_method
     def is_legal_global_square(self,quiet=False,excluded_poles=None):
@@ -204,7 +204,7 @@ class QuadraticLevelGraph(KLevelGraph):
         Return boolean
         """
         # Note that if there aren't any covers, we must return false.
-        return self.canonical_cover_global_square()[0].is_legal(quiet=True)
+        return self.canonical_cover_global_square().is_legal()
 
     #################################################################
     #### Squishing ---- i.e. contracting horizontal edges / levels
@@ -315,6 +315,7 @@ class QuadraticLevelGraph(KLevelGraph):
             LevelGraph([1, 1, 1, 1, 0],[[1], [2], [3, 5], [4, 6], [7, 8, 9, 10, 11, 12]],[(1, 4), (2, 3), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -1, -2],True)]
         """
         # We only import LevelGraph here locally to avoid import loops
+        from admcycles.diffstrata.klevelgraphcover import KLevelGraphCover
         from admcycles.diffstrata.levelgraph import LevelGraph
 
         vertsplit = [] # list of list of tuples of vertices, indicating if a vertex may have one or two preimages (or both)
@@ -349,19 +350,23 @@ class QuadraticLevelGraph(KLevelGraph):
             newverts = [] # newverts[i] will be a 2-tuple of the preimages of the vertex at index i (in self.genera). If a vertex has only one preimage, say j, the 2-tuple will be (j,j).
             newlegs = []
             newlevels = []
+            dicv = {}
             i = 0 #Index of next new vertex
-            for v in split:
+            for j, v in enumerate(split):
                 if len(v) == 1:
                     # v has only one preimage
                     newverts.append((i,i))
                     newlegs.append([])
                     newlevels.append(self.levels[v[0]])
+                    dicv[i] = j
                     i += 1
                 else:
                     # v has two preimages
                     newverts.append((i,i+1))
                     newlegs += [[],[]]
                     newlevels += [self.levels[v[0]], self.levels[v[0]]]
+                    dicv[i] = j
+                    dicv[i+1] = j
                     i += 2
 
             legs_in_edges = [] # Collect all legs that are part of an edge
@@ -447,7 +452,7 @@ class QuadraticLevelGraph(KLevelGraph):
                             connected = False
                             break
                     if connected:
-                        yield (LG, dicl)
+                        yield KLevelGraphCover(LG, self, dicl, dicv)
 
     def canonical_cover_global_square(self):
         """
@@ -464,6 +469,7 @@ class QuadraticLevelGraph(KLevelGraph):
             (LevelGraph([1, 1, 1, 1],[[1], [2, 3, 4], [5], [6, 7, 8]],[(1, 2), (5, 6)],{1: 0, 2: -2, 3: 1, 4: 1, 5: 0, 6: -2, 7: 1, 8: 1},[0, -1, 0, -1],True), {1: 1, 2: 2, 3: 3, 4: 4, 5: 1, 6: 2, 7: 3, 8: 4})
         """
         # We only import LevelGraph here locally to avoid import loops
+        from admcycles.diffstrata.klevelgraphcover import KLevelGraphCover
         from admcycles.diffstrata.levelgraph import LevelGraph
 
         if any(p % 2 != 0 for p in self.poleorders.values()):
@@ -480,4 +486,7 @@ class QuadraticLevelGraph(KLevelGraph):
         newlevels = self.levels + self.levels
         dicl = {l : l for legs in self.legs for l in legs}
         dicl.update({l+max_leg : l for legs in self.legs for l in legs})
-        return (LevelGraph(newgenera, newlegs, newedges, newpoleorders, newlevels), dicl)
+        dicv = {i: i for i in range(len(self.genera))}
+        dicv.update({i+len(self.genera): i for i in range(len(self.genera))})
+        return KLevelGraphCover(LevelGraph(newgenera, newlegs, newedges,
+        newpoleorders, newlevels), self, dicl, dicv)
