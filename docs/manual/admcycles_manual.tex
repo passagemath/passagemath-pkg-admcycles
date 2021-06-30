@@ -221,7 +221,7 @@ Instead of discussing the details of the algorithms in \admcycles{}, this docume
 \href{https://share.cocalc.com/share/0a48957b67f375b9e3107216504ca0c4efb678fd/admcycles%20tutorial.ipynb?viewer=share}{Click here to open example computations on share.cocalc.com}.
 \end{center}
 One way to explore \admcycles{} is to go through these examples and refer back to the text below for additional explanations and background.
-While the code in the examples is mostly self-explanatory, some basic familiarity with with \Sage{} and the Python programming language (e.g. as explained in the \href{https://doc.sagemath.org/html/en/tutorial/index.html}{official \Sage{} tutorial}) is helpful.
+While the code in the examples is mostly self-explanatory, some basic familiarity with \Sage{} and the Python programming language (e.g. as explained in the \href{https://doc.sagemath.org/html/en/tutorial/index.html}{official \Sage{} tutorial}) is helpful.
 
 \subsection*{Applications of \admcycles{}}
 By now the package \admcycles{} has been used in a variety of contexts. Its original purpose was computing new examples of admissible cover cycles in~\cite{schmittvanzelm}, e.g. computing the class of the hyperelliptic locus in $\overline{\mathcalorig{M}}_5$ and $\overline{\mathcalorig{M}}_6$ and the locus of bielliptic cycles in $\overline{\mathcalorig{M}}_4$. It was also used to verify results about Hodge integrals on bielliptic cycles in~\cite{hurwitzhodge} and on loci of cyclic triple covers of rational curves in~\cite{somerstep}.
@@ -739,7 +739,7 @@ sage: u.basis_vector()
 sage: u.basis_vector(moduli='ct')
 ()
 \end{lstlisting}
-The vanishing here was expected as on $\mathcalorig{M}^{\mathrm{ct}}_{2,0}$ the tautological ring in complex degree $2$ vanishes:
+The vanishing here was expected as on $\mathcalorig{M}^{\mathrm{ct}}_{2,0}$ the tautological ring in degree $2$ vanishes:
 \begin{lstlisting}
 sage: R = TautologicalRing(2, 0, moduli='ct')
 sage: R.socle_degree()
@@ -835,7 +835,7 @@ admcycles.DR            admcycles.DRpoly               ...
 admcycles.DR_cycle      admcycles.FZ_conjecture_holds  ...
 admcycles.DR_cycle_old  admcycles.GRRcomp              ...
 \end{lstlisting}
-Similarly one can discover the the methods of \verb|TautologicalRing| starting with the letter \texttt{d}:
+Similarly one can discover the methods of \verb|TautologicalRing| starting with the letter \texttt{d}:
 \begin{lstlisting}
 sage: R = TautologicalRing(2, 2)
 sage: R.d<TAB>
