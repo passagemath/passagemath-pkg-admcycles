@@ -764,6 +764,18 @@ class Gstgraph(object):
             Traceback (most recent call last):
             ...
             ValueError: Riemann-Hurwitz formula not satisfied in this Gstgraph.
+
+        Check issues related to previous bug in quotient_graph:
+
+            sage: from admcycles.admcycles import StableGraph, HurData, trivGgraph, Htautclass, Hdecstratum
+            sage: gamma = StableGraph([0, 0, 1], [[1, 2, 5], [3, 6, 14], [13]], [(5, 6), (13, 14)])
+            sage: G = SymmetricGroup(2)
+            sage: H = HurData(G,[G[1],G[1],G[0]])
+            sage: trivGg = trivGgraph(2, H)
+            sage: trivGclass = Htautclass([Hdecstratum(trivGg)])
+            sage: A = trivGclass.quotient_pullback(gamma.to_tautological_class())
+            sage: all(u.Gr.quotient_graph().is_isomorphic(gamma) for u in A.terms)
+            True
         """
         dicv.clear()
         dicvinv.clear()
@@ -810,10 +822,13 @@ class Gstgraph(object):
                 raise ValueError('Riemann-Hurwitz formula not satisfied in this Gstgraph.')
             quot_genera += [ZZ(qgenus)]
 
+        unused_legs = legset.copy()
         quot_edges = []
         for e in self.gamma.edges(copy=False):
-            if e[0] in legset:
+            if e[0] in unused_legs:
                 quot_edges += [(e[0], dicl[e[1]])]
+                unused_legs.remove(e[0])
+                unused_legs.remove(dicl[e[1]])
 
         quot_graph = stgraph(quot_genera, quot_leg, quot_edges, mutable=True)
         quot_graph.tidy_up()
@@ -5665,16 +5680,29 @@ def pushpullcompat(g, n1, n2, r1):
     return True
 
 
-# test delta-pullback composed with delta-pushforward is multiplication with delta-degree for classes in R^r(\bar M_{g',b}) on space of quotient curves
 def deltapullpush(g, H, r):
+    r"""
+    Test that delta-pullback composed with delta-pushforward is multiplication with delta-degree
+    for classes in R^r(\bar M_{g',b}) on space of quotient curves for Hurwitz data (g, H).
+
+    TESTS::
+
+        sage: from admcycles.admcycles import deltapullpush, HurData
+        sage: G = SymmetricGroup(2)
+        sage: H = HurData(G,[G[1],G[1],G[0]])
+        sage: deltapullpush(2, H, 2)
+        True
+    """
     trivGg = trivGgraph(g, H)
     trivGclass = Htautclass([Hdecstratum(trivGg)])
     ddeg = trivGg.delta_degree(0)
     quotgr = trivGg.quotient_graph()
     gprime = quotgr.genera(0)
-    bprime = quotgr.num_legs(0)
+    bmarkings = quotgr.list_markings()
 
-    gens = tautgens(gprime, bprime, r)
+    from .tautological_ring import TautologicalRing
+    R = TautologicalRing(gprime, bmarkings)
+    gens = R.generators(r)
 
     for cl in gens:
         clpp = trivGclass.quotient_pullback(cl).quotient_pushforward()

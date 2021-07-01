@@ -2083,6 +2083,17 @@ class TautologicalRing(UniqueRepresentation, Parent):
             (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0)
             (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0)
             (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1)
+
+        Test compatibility with nonstandard markings::
+
+            sage: R = TautologicalRing(1,[2,4])
+            sage: R.generators(1)
+            [Graph :      [1] [[2, 4]] []
+             Polynomial : (kappa_1)_0, Graph :      [1] [[2, 4]] []
+             Polynomial : psi_2, Graph :      [1] [[2, 4]] []
+             Polynomial : psi_4, Graph :      [0, 1] [[1, 2, 4], [5]] [(1, 5)]
+             Polynomial : 1, Graph :      [0] [[1, 2, 4, 5]] [(1, 5)]
+             Polynomial : 1]
         """
         if r is None:
             result = []
@@ -2097,8 +2108,12 @@ class TautologicalRing(UniqueRepresentation, Parent):
             return []
 
         res = []
-        for stratum in all_strata(self._g, r, tuple(range(1, self._n + 1)), moduli_type=get_moduli(self._moduli, DRpy=True)):
-            res.append(self.element_class(self, [Graphtodecstratum(stratum)]))
+        if self._markings and self._markings[-1] == self._n:
+            for stratum in all_strata(self._g, r, tuple(range(1, self._n + 1)), moduli_type=get_moduli(self._moduli, DRpy=True)):
+                res.append(self.element_class(self, [Graphtodecstratum(stratum)]))
+        else:
+            for stratum in all_strata(self._g, r, tuple(range(1, self._n + 1)), moduli_type=get_moduli(self._moduli, DRpy=True)):
+                res.append(self.element_class(self, [Graphtodecstratum(stratum).rename_legs({i + 1: j for i, j in enumerate(self._markings)})]))
         return res
 
     def list_generators(self, r):
