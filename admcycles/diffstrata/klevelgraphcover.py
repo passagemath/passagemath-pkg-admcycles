@@ -3,8 +3,9 @@ from __future__ import print_function
 from collections import defaultdict
 
 # pylint does not know sage
-from sage.structure.sage_object import SageObject  # pylint: disable=import-error
 from sage.arith.misc import gcd  # pylint: disable=import-error
+from sage.structure.sage_object import SageObject  # pylint: disable=import-error
+from sage.rings.qqbar import QQbar  # pylint: disable=import-error
 
 from admcycles.diffstrata.klevelgraph import KLevelGraph
 from admcycles.diffstrata.levelgraph import LevelGraph
@@ -22,23 +23,25 @@ class KLevelGraphCover(SageObject):
         The base
     lmap : {cover.legs: base.legs}
         Map of legs
-    vmap : {range(len(cover.genera)): range(len(base.genera))}
+    vmap (optional) : {range(len(cover.genera)): range(len(base.genera))}
         Map of vertices
 
     EXAMPLES ::
 
     """
 
-    def __init__(self, cover, base, lmap, vmap):
+    def __init__(self, cover, base, lmap, vmap, ltau, vtau):
         self.cover = cover
         self.base = base
         self.lmap = lmap
         self.vmap = vmap
+        self._vtau = vtau
+        self._ltau = ltau
         self.vmap_inv = defaultdict(list)
         for (v1, v2) in vmap.items():
             self.vmap_inv[v2].append(v1)
 
-        # TODO: Do some sanity checks (Riemann-Hurwitz etc.)?
+        # TODO: Do some sanity checks (Riemann-Hurwitz, orders, order of tau etc.)?
 
     def __eq__(self, other):
         if not isinstance(other, KLevelGraphCover):
@@ -48,6 +51,23 @@ class KLevelGraphCover(SageObject):
             self.base == other.base) and (
             self.lmap == other.lmap) and (
             self.vmap == other.vmap)
+
+    @property
+    def k(self):
+        return self.base.sig.k
+
+    def ltau(self, l, i):
+        for _ in range(i):
+            l = self._ltau[l]
+        return l
+
+    def etau(self, e, i):
+        return (self.ltau(e[0], i), self.ltau(e[1], i))
+
+    def vtau(self, v, i):
+        for _ in range(i):
+            v = self._vtau[v]
+        return v
 
     def reduced_type_of_vertex(self, v):
         k = self.base.sig.k
@@ -126,6 +146,9 @@ class KLevelGraphCover(SageObject):
         """
         g = self.base.genus(v)
         k_v, reduced_type = self.reduced_type_of_vertex(v)
+        if g == 0 and all(o >= -1 for o in reduced_type) and \
+                sum(1 for o in reduced_type if o == -1) == 1:
+            return True
         if g == 0 and gcd(reduced_type + [k_v]) != 1:
             return True
         if g == 1 and reduced_type == [-1,1]:
@@ -137,14 +160,254 @@ class KLevelGraphCover(SageObject):
             return True
         return False
 
+    def effective_cycle_vectors(self, v):
+        """
+        For a vertex v of the base, TODO
+
+        Args:
+            v (int): vertex number (index of self.base.genera)
+
+        Yields:
+            [{int: element of QQbar}]: TODO
+
+        EXAMPLES ::
+            sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
+            sage: from admcycles.diffstrata.klevelgraphcover import KLevelGraphCover
+            sage: B = KLevelGraph([1, 3, 0],[[1], [3, 5, 7], [6]],[(1, 3), (5, 6)],{1: 0, 3: -4, 5: 0, 6: -4, 7: 12},[0 -1, -2],2,True)
+            sage: C = KLevelGraph([1, 3, 0],[[1, 2], [3, 4, 5, 7], [6]],[(1, 3), (2, 4), (5, 6)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 0, 6: -2, 7: 8},[0, -1, -2],1,True)
+            sage: lmap = {1: 1, 2: 1, 3: 3, 4: 3, 5: 5, 6: 6, 7: 7}
+            sage: vmap = {0: 0, 1: 1, 2: 2}
+            sage: ltau = {1: 2, 2: 1, 3: 4, 4: 3, 5: 5, 6: 6, 7: 7}
+            sage: vtau = {0: 0, 1: 1, 2: 2}
+            sage: cov = KLevelGraphCover(C, B, lmap, vmap, ltau, vtau)
+            sage: list(cov.effective_cycle_vectors(0))
+            []
+            sage: list(cov.effective_cycle_vectors(1))
+            [{3: 1}]
+            sage: list(cov.effective_cycle_vectors(2))
+            []
+        """
+        vecs = []
+        vc = self.vmap_inv[v][0]
+        legs_cov = [l for l in self.cover.legsatvertex(vc) if self.cover.orderatleg(l) <= -1 and any(l in e for e in self.cover.edges)]
+        legs = [l for l in self.base.legsatvertex(v) if self.base.orderatleg(l) <= -self.k and any(l in e for e in self.base.edges)]
+        assert set(self.lmap[l] for l in legs_cov) == set(legs)
+        if not legs:
+            return
+        cycles = self.cover.simple_cycles(vc)
+        # cycles are in a form ((vertices), (edges)).
+        # A list [(v1, v2, e), ...] where e is the edge from v1 to v2 is more
+        # convenient for now, so we convert it
+        tmp = []
+        for vs, es in cycles:
+            c = []
+            for i in range(len(es)):
+                c.append((vs[i], vs[i+1], es[i]))
+            tmp.append(c)
+        cycles = tmp
+        for c in cycles:
+            vec_cov = {l : 0 for l in legs_cov}
+            for v1, v2, e, i in [(self.vtau(v1, i), self.vtau(v2, i), self.etau(e, i), i) \
+                    for (v1, v2, e) in c for i in range(self.base.sig.k)]:
+                if v1 == v2:
+                    # This edge is a self-loop. This should not happen and we
+                    # don't handle it.
+                    raise ValueError("Self-loops are not permitted")
+                if v1 == vc:
+                    # We are leaving vertex v through the edge e
+                    if e[0] in vec_cov:
+                        vec_cov[e[0]] += QQbar.zeta(self.k)**i
+                    elif e[1] in vec_cov:
+                        vec_cov[e[1]] += QQbar.zeta(self.k)**i
+                    else:
+                        raise RuntimeError("Edge not found")
+                elif v2 == vc:
+                    # We are entering vertex v through the edge e
+                    if e[0] in vec_cov:
+                        vec_cov[e[0]] -= QQbar.zeta(self.k)**i
+                    elif e[1] in vec_cov:
+                        vec_cov[e[1]] -= QQbar.zeta(self.k)**i
+                    else:
+                        raise RuntimeError("Edge not found")
+            if any(r != 0 for r in vec_cov.values()):
+                vec = {}
+                for l, r in vec_cov.items():
+                    lb = self.lmap[l]
+                    rb = r**self.k
+                    if lb in vec:
+                        assert(vec[lb] == rb)
+                    else:
+                        vec[lb] = rb
+                # Normalize vec to easily check for linear independence
+                # We normalize such that the first non-zero entry is 1, where
+                # the order is given by the list legs.
+                d = None
+                for l in legs:
+                    if vec[l] != 0:
+                        d = vec[l]
+                        break
+                assert d is not None
+                vec = {l: r/d for l, r in vec.items()}
+                if not vec in vecs:
+                    vecs.append(vec)
+                    yield vec
+
+    def is_admissible_cycle(self, v, r):
+        """
+        Check if r is an admissible cycle-vector for v.
+
+        Note that we make havy use of the fact that there are no horizontal
+        edges!
+        """
+        if not self.is_inconvenient_vertex(v):
+            # The vertex is not inconvenient at all
+            return True
+        if not any(w != 0 for w in r.values()):
+            # The cycle is not effective
+            return False
+        k = self.k
+        if k > 2:
+            raise NotImplementedError("Not implemented for k > 2!")
+        g = self.base.genus(v)
+        k_v, reduced_type = self.reduced_type_of_vertex(v)
+        # The only cases we have to check carefully are the once from
+        # [GT, Theoreme 1.10] where more then one line is missing.
+        # In all other cases, only the origin is missing and the existence
+        # of any effective cycle is sufficient.
+        if k_v != 2 or g != 0:
+            return True
+        poles = [-o for o in reduced_type if o < -2]
+        odd_poles = [o for o in poles if o % 2 == 1]
+        zeros = [o for o in reduced_type if o > -2] # including -1
+        if len(zeros) != 2 or odd_poles:
+            return True
+        p = len(poles)
+        if p < 2:
+            return True
+        a1, a2 = zeros
+        if a1 == a2:
+            # This may only be the case ((2p+b-5)^2; -b,-b-2,-4^{p-2})
+            b = a1+5-2*p
+            if b % 2 != 0 or b < 4:
+                return True
+            if not sorted(reduced_type) == sorted([a1, a1, -b, -b-2] + [-4 for _ in range(p-2)]):
+                return True
+            # This indeed is the above case.
+            # The vector (1, 1, 0, ..., 0) is missing.
+
+            # The vector r should be normalized, but better check
+            assert 1 in r.values()
+
+            if b != 4:
+                for l in self.base.legsatvertex(v):
+                    if l in r:
+                        if self.base.orderatleg(l) in (-b, -b-2):
+                            if r[l] != 1:
+                                return True
+                        else:
+                            assert self.base.orderatleg(l) == -4
+                            if r[l] != 0:
+                                return True
+            else:
+                # If b == 4, the possition of the 1s is not uniquely determined.
+                onesAtFour = 0
+                for l in self.base.legsatvertex(v):
+                    if l in r:
+                        if self.base.orderatleg(l) == -6:
+                            if r[l] != 1:
+                                return True
+                        else:
+                            assert self.base.orderatleg(l) == -4
+                            if r[l] == 1:
+                                onesAtFour += 1
+                            elif r[l] == 0:
+                                continue
+                            else:
+                                return True
+                return onesAtFour != 1
+        elif abs(a1 - a2) == 2:
+            # This may only be the case (2p+b-7, 2p+b-5; -b^2,-4^{p-2})
+            b = min(a1,a2)+7-2*p
+            if b % 2 != 0 or b < 4:
+                return True
+            if not sorted(reduced_type) == sorted([a1, a2, -b, -b] + [-4 for _ in range(p-2)]):
+                return True
+            # This indeed is the above case.
+            # The vector (1, 1, 0, ..., 0) is missing.
+
+            # The vector r should be normalized, but better check
+            assert 1 in r.values()
+
+            if b != 4:
+                for l in self.base.legsatvertex(v):
+                    if l in r:
+                        if self.base.orderatleg(l) == -b:
+                            if r[l] != 1:
+                                return True
+                        else:
+                            assert self.base.orderatleg(l) == -4
+                            if r[l] != 0:
+                                return True
+            else:
+                # If b == 4, the possition of the 1s is not uniquely determined.
+                assert all(self.base.orderatleg(l) == -4 for l in self.base.legsatvertex(v) if l in r)
+                vals = sorted(set(r.values()))
+                if vals != [0, 1] and vals != [1]:
+                    return True
+                return sum(w for w in r.values()) != 2
+        else:
+            return True
+
     def is_legal(self):
+        if any(o < -self.k for o in self.base.sig.sig):
+            raise NotImplementedError("Meromorphic strata not implemented")
+
+        # TODO Check for horizontal edges?
+
+        # Strictily speaking, this test is not necessary.
+        # But it may be faster to check the cover first.
+        # TODO: Do some branchmarks
         if not self.cover.is_legal():
             return False
-        # TODO Check for horizontal edges?
+
         for v in range(len(self.base.genera)):
             if self.is_illegal_vertex(v):
                 return False
             if self.is_inconvenient_vertex(v):
-                print("Warning: legality check not sufficient!")
+                R = self.effective_cycle_vectors(v)
+                r1 = next(R, None)
+                if r1 is None:
+                    # There is no effective cycle at all
+                    return False
+                r2 = next(R, None)
+                if r2 is not None:
+                    # There is a pair of indipendent cycles
+                    return True
+                # legal iff r1 is admissible for v
+                return self.is_admissible_cycle(v, r1)
         return True
-        #raise NotImplementedError()
+
+#################################
+#### Additional tests
+#################################
+
+def test_empty_strata():
+    """
+    TESTS ::
+    
+    sage: from admcycles.diffstrata.klevelgraphcover import test_empty_strata
+    sage: test_empty_strata()
+    """
+    from admcycles.diffstrata import bic_alt
+    from admcycles.diffstrata.sig import QuadraticSignature
+    sigs = [QuadraticSignature((4,), "p"),
+            QuadraticSignature((1,3), "p"),
+            QuadraticSignature((-1,1), "p"),
+            QuadraticSignature((-2,2), "gs"),
+            QuadraticSignature((2,-2,-2,-2), "p"),
+            QuadraticSignature((2,-4,-2), "p")]
+    for sig in sigs:
+        if bic_alt(sig):
+            print("Should not appear for %s:" % (sig,))
+            for b in bic_alt(sig):
+                print(b)

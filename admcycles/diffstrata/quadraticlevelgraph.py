@@ -351,6 +351,7 @@ class QuadraticLevelGraph(KLevelGraph):
             newlegs = []
             newlevels = []
             dicv = {}
+            vtau = {}
             i = 0 #Index of next new vertex
             for j, v in enumerate(split):
                 if len(v) == 1:
@@ -359,6 +360,7 @@ class QuadraticLevelGraph(KLevelGraph):
                     newlegs.append([])
                     newlevels.append(self.levels[v[0]])
                     dicv[i] = j
+                    vtau[i] = i
                     i += 1
                 else:
                     # v has two preimages
@@ -367,6 +369,8 @@ class QuadraticLevelGraph(KLevelGraph):
                     newlevels += [self.levels[v[0]], self.levels[v[0]]]
                     dicv[i] = j
                     dicv[i+1] = j
+                    vtau[i] = i+1
+                    vtau[i+1] = i
                     i += 2
 
             legs_in_edges = [] # Collect all legs that are part of an edge
@@ -374,6 +378,7 @@ class QuadraticLevelGraph(KLevelGraph):
             newedges = [] # This will be a list of tuples of tuples: For every edge, we add a tuple t1. Each entry t2 of t1 consist of one or two edges and corresponds to one possibility to choose the preimages of the edge in question.
             newpoleorders = {}
             dicl = {}
+            ltau = {}
             for e in self.edges:
                 legs_in_edges += [e[0], e[1]]
                 v0 = self.vertex(e[0])
@@ -400,6 +405,10 @@ class QuadraticLevelGraph(KLevelGraph):
                     dicl[i+1] = e[0]
                     dicl[i+2] = e[1]
                     dicl[i+3] = e[1]
+                    ltau[i] = i+1
+                    ltau[i+1] = i
+                    ltau[i+2] = i+3
+                    ltau[i+3] = i+2
                     i += 4
                 else: # Edge is a fixpoint
                     newedges.append((((i, i+1),),))
@@ -409,6 +418,8 @@ class QuadraticLevelGraph(KLevelGraph):
                     newpoleorders[i+1] = self.poleorders[e[1]] + 1
                     dicl[i] = e[0]
                     dicl[i+1] = e[1]
+                    ltau[i] = i+1
+                    ltau[i+1] = i
                     i += 2
             for l in [l for ls in self.legs for l in ls]:
                 if l in legs_in_edges:
@@ -421,11 +432,14 @@ class QuadraticLevelGraph(KLevelGraph):
                     newpoleorders[i+1] = self.poleorders[l] / 2
                     dicl[i] = l
                     dicl[i+1] = l
+                    ltau[i] = i+1
+                    ltau[i+1] = i
                     i += 2
                 else: # Leg is a fixpoint
                     newlegs[newverts[v][0]].append(i)
                     newpoleorders[i] = self.poleorders[l] + 1
                     dicl[i] = l
+                    ltau[i] = i
                     i += 1
 
             newgenera = []
@@ -452,7 +466,7 @@ class QuadraticLevelGraph(KLevelGraph):
                             connected = False
                             break
                     if connected:
-                        yield KLevelGraphCover(LG, self, dicl, dicv)
+                        yield KLevelGraphCover(LG, self, dicl, dicv, ltau, vtau)
 
     def canonical_cover_global_square(self):
         """
@@ -486,7 +500,11 @@ class QuadraticLevelGraph(KLevelGraph):
         newlevels = self.levels + self.levels
         dicl = {l : l for legs in self.legs for l in legs}
         dicl.update({l+max_leg : l for legs in self.legs for l in legs})
+        ltau = {l : l+max_leg for legs in self.legs for l in legs}
+        ltau.update({l+max_leg : l for legs in self.legs for l in legs})
         dicv = {i: i for i in range(len(self.genera))}
         dicv.update({i+len(self.genera): i for i in range(len(self.genera))})
+        vtau = {i: i+len(self.genera) for i in range(len(self.genera))}
+        vtau.update({i+len(self.genera): i for i in range(len(self.genera))})
         return KLevelGraphCover(LevelGraph(newgenera, newlegs, newedges,
-        newpoleorders, newlevels), self, dicl, dicv)
+                newpoleorders, newlevels), self, dicl, dicv, ltau, vtau)

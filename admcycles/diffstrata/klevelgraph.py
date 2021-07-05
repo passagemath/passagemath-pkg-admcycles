@@ -1,6 +1,7 @@
 from __future__ import print_function
 
 from copy import deepcopy
+from collections import defaultdict
 
 # pylint does not know sage
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
@@ -111,6 +112,7 @@ class KLevelGraph(SageObject):
         self._has_long_edge = None
         self._is_long = {}
         self._is_bic = None
+        self._extended_adjacency_list = None
 
     @classmethod
     def fromPOlist(cls, genera, legs, edges,
@@ -721,6 +723,83 @@ class KLevelGraph(SageObject):
             tuple: tuple encoding the vertex of the Underlying Graph.
         """
         return (v, self.genera[v], 'LG')
+
+    #################################################################
+    #### Methods for finding cycles
+    #################################################################
+    def extended_adjacency_list(self, v):
+        """
+        Returns the list of all vertices adjacent to v together with all edges
+        between those vertices
+
+        EXAMPLES ::
+            sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
+            sage: G = KLevelGraph([1, 3, 0],[[1, 2], [3, 4, 5, 7], [6]],[(1, 3), (2, 4), (5, 6)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 0, 6: -2, 7: 8},[-2, -1, 0],1,True)
+            sage: dict(G.extended_adjacency_list(0))
+            {1: [(1, 3), (2, 4)]}
+            sage: dict(G.extended_adjacency_list(1))
+            {0: [(1, 3), (2, 4)], 2: [(5, 6)]}
+            sage: dict(G.extended_adjacency_list(2))
+            {1: [(5, 6)]}
+        """
+        if self._extended_adjacency_list is None:
+            self._extended_adjacency_list = {v : defaultdict(list) for v in range(len(self.genera))}
+            for e in self.edges:
+                l1, l2 = e
+                v1 = self.vertex(l1)
+                v2 = self.vertex(l2)
+                self._extended_adjacency_list[v1][v2].append(e)
+                self._extended_adjacency_list[v2][v1].append(e)
+        return self._extended_adjacency_list[v]
+
+    def simple_cycles(self, v):
+        """
+        For a vertex v, generate a list of all simple cycles through
+        v, i.e. a list of tuples of edges (e_1, ..., e_n) such
+        that v is incident to e_1 and e_n.
+
+        Args:
+            v (int): vertex number (index of self.genera)
+
+        Yields:
+            ((int), (int)): tuple of tuples ((v, ..., v), (e_1, ..., e_n))
+
+        EXAMPLES ::
+            sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
+            sage: G = KLevelGraph([1, 3, 0],[[1, 2], [3, 4, 5, 7], [6]],[(1, 3), (2, 4), (5, 6)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 0, 6: -2, 7: 8},[-2, -1, 0],1,True)
+            sage: sorted(G.simple_cycles(0))
+            [((0, 1, 0), ((1, 3), (2, 4))), ((0, 1, 0), ((2, 4), (1, 3)))]
+            sage: list(G.simple_cycles(1))
+            []
+            sage: list(G.simple_cycles(2))
+            []
+        """
+        L = self.levelofvertex(v)
+        def al(v1):
+            return {v: es for v, es in self.extended_adjacency_list(v1).items() \
+                    if self.levelofvertex(v) >= L}
+
+        # A list of partial cycles starting in v of the form
+        # ([e_1, ..., e_n], [v_1, ..., v_n]), where
+        # the lists are the edges (resp. vertices) used.
+        # (v_1 is the first vertex visited after visiting v.)
+        partial_cycles = [([e], [v1]) for v1, es in al(v).items() for e in es]
+
+        while partial_cycles:
+            es, vs = partial_cycles.pop()
+            if vs[-1] == v:
+                yield (tuple([v] + vs), tuple(es))
+                continue
+            possible_nexts = al(vs[-1])
+            for v1 in possible_nexts:
+                if v1 in vs:
+                    # The cycles wouldn't be simple
+                    continue
+                for e in possible_nexts[v1]:
+                    if e in es:
+                        # The cycle wouldn't be simple
+                        continue
+                    partial_cycles.append((es + [e], vs + [v1]))
 
     #################################################################
     #### Extract a subgraph
