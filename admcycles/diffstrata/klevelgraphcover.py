@@ -160,7 +160,7 @@ class KLevelGraphCover(SageObject):
             return True
         return False
 
-    def effective_cycle_vectors(self, v):
+    def effective_generalized_cycle_vectors(self, v, joined_poles=None):
         """
         For a vertex v of the base, TODO
 
@@ -173,24 +173,28 @@ class KLevelGraphCover(SageObject):
         EXAMPLES ::
             sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
             sage: from admcycles.diffstrata.klevelgraphcover import KLevelGraphCover
-            sage: B = KLevelGraph([1, 3, 0],[[1], [3, 5, 7], [6]],[(1, 3), (5, 6)],{1: 0, 3: -4, 5: 0, 6: -4, 7: 12},[0 -1, -2],2,True)
-            sage: C = KLevelGraph([1, 3, 0],[[1, 2], [3, 4, 5, 7], [6]],[(1, 3), (2, 4), (5, 6)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 0, 6: -2, 7: 8},[0, -1, -2],1,True)
-            sage: lmap = {1: 1, 2: 1, 3: 3, 4: 3, 5: 5, 6: 6, 7: 7}
+            sage: B = KLevelGraph([1, 3, 0],[[1, 8, 9], [3, 5, 7], [6, 10, 11]],[(1, 3), (5, 6)],{1: 0, 3: -4, 5: 0, 6: -4, 7: 12, 8: -3, 9: 3, 10: -4, 11: 4},[0 -1, -2],2,True)
+            sage: C = KLevelGraph([1, 3, 0],[[1, 2, 8, 9], [3, 4, 5, 7], [6, 10, 11, 12, 13]],[(1, 3), (2, 4), (5, 6)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 0, 6: -2, 7: 8, 8: -4, 9: 4, 10: -2, 11: 2, 12: -2, 13: 2},[0, -1, -2],1,True)
+            sage: lmap = {1: 1, 2: 1, 3: 3, 4: 3, 5: 5, 6: 6, 7: 7, 8: 8, 9: 9, 10: 10, 11: 11, 12: 10, 13: 11}
             sage: vmap = {0: 0, 1: 1, 2: 2}
-            sage: ltau = {1: 2, 2: 1, 3: 4, 4: 3, 5: 5, 6: 6, 7: 7}
+            sage: ltau = {1: 2, 2: 1, 3: 4, 4: 3, 5: 5, 6: 6, 7: 7, 8: 8, 9: 9, 10: 12, 11: 13, 12: 10, 13: 11}
             sage: vtau = {0: 0, 1: 1, 2: 2}
             sage: cov = KLevelGraphCover(C, B, lmap, vmap, ltau, vtau)
-            sage: list(cov.effective_cycle_vectors(0))
+            sage: list(cov.effective_generalized_cycle_vectors(0))
             []
-            sage: list(cov.effective_cycle_vectors(1))
+            sage: list(cov.effective_generalized_cycle_vectors(1))
             [{3: 1}]
-            sage: list(cov.effective_cycle_vectors(2))
+            sage: list(cov.effective_generalized_cycle_vectors(2))
+            [{6: 0, 10: 1}]
+            sage: list(cov.effective_generalized_cycle_vectors(2, joined_poles=[[8, 10, 12]]))
+            [{6: 0, 10: 1}]
+            sage: list(cov.effective_generalized_cycle_vectors(2, joined_poles=[[10], [12]]))
             []
         """
         vecs = []
         vc = self.vmap_inv[v][0]
-        legs_cov = [l for l in self.cover.legsatvertex(vc) if self.cover.orderatleg(l) <= -1 and any(l in e for e in self.cover.edges)]
-        legs = [l for l in self.base.legsatvertex(v) if self.base.orderatleg(l) <= -self.k and any(l in e for e in self.base.edges)]
+        legs_cov = [l for l in self.cover.legsatvertex(vc) if self.cover.orderatleg(l) <= -1]
+        legs = [l for l in self.base.legsatvertex(v) if self.base.orderatleg(l) <= -self.k]
         assert set(self.lmap[l] for l in legs_cov) == set(legs)
         if not legs:
             return
@@ -198,16 +202,53 @@ class KLevelGraphCover(SageObject):
         # cycles are in a form ((vertices), (edges)).
         # A list [(v1, v2, e), ...] where e is the edge from v1 to v2 is more
         # convenient for now, so we convert it
-        tmp = []
-        for vs, es in cycles:
+        cycles = []
+        for vs, es in self.cover.simple_cycles(vc):
             c = []
             for i in range(len(es)):
                 c.append((vs[i], vs[i+1], es[i]))
-            tmp.append(c)
-        cycles = tmp
+            cycles.append(c)
+
+        # We add the free-pole-paths to the cycles, but not all of them:
+        # We want only those where both ends are joined by a residue condition
+        # or both ends do not appear in any residue condition.
+        # To handle everything at once in the following, we add a "phantom vertex" at every end of each path.
+        # We name the fake vertex added to the half edges l by -l, and the
+        # corresponding edge (-l, l).
+        # Make shure we don't produce naming conflicts
+        assert all(l >= 1 for legs in self.cover.legs for l in legs)
+        for vs, es, l1, l2 in self.cover.pole_paths(vc):
+            if joined_poles is not None:
+                good_cycle = True
+                for r in joined_poles:
+                    if (l1 in r and l2 not in r) or \
+                            (l2 in r and l1 not in r):
+                        good_cycle = False
+                        break
+                if not good_cycle:
+                    continue
+            c = [(-l1, vs[0], (-l1, l1))] 
+            for i in range(len(es)):
+                c.append((vs[i], vs[i+1], es[i]))
+            c.append((vs[-1], -l2, (-l2, l2)))
+            cycles.append(c)
+
+        def fakevtau(v1, i):
+            if v1 < 0:
+                return -self.ltau(-v1, i)
+            else:
+                return self.vtau(v1, i)
+
+        def fakeetau(e, i):
+            if e[0] < 0:
+                l = self.ltau(e[1], i)
+                return (-l, l)
+            else:
+                return self.etau(e, i)
+
         for c in cycles:
             vec_cov = {l : 0 for l in legs_cov}
-            for v1, v2, e, i in [(self.vtau(v1, i), self.vtau(v2, i), self.etau(e, i), i) \
+            for v1, v2, e, i in [(fakevtau(v1, i), fakevtau(v2, i), fakeetau(e, i), i) \
                     for (v1, v2, e) in c for i in range(self.base.sig.k)]:
                 if v1 == v2:
                     # This edge is a self-loop. This should not happen and we
@@ -358,10 +399,7 @@ class KLevelGraphCover(SageObject):
         else:
             return True
 
-    def is_legal(self):
-        if any(o < -self.k for o in self.base.sig.sig):
-            raise NotImplementedError("Meromorphic strata not implemented")
-
+    def is_legal(self, joined_poles=None):
         # TODO Check for horizontal edges?
 
         # Strictily speaking, this test is not necessary.
@@ -374,7 +412,7 @@ class KLevelGraphCover(SageObject):
             if self.is_illegal_vertex(v):
                 return False
             if self.is_inconvenient_vertex(v):
-                R = self.effective_cycle_vectors(v)
+                R = self.effective_generalized_cycle_vectors(v, joined_poles)
                 r1 = next(R, None)
                 if r1 is None:
                     # There is no effective cycle at all

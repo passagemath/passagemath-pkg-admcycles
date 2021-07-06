@@ -251,6 +251,9 @@ class KLevelGraph(SageObject):
     ####    * simplepolesatvertex :
     ####            INPUT : index of genera
     ####            returns : list of legs with pole order -1
+    ####    * freepolesatvertex :
+    ####            INPUT : index of genera
+    ####            returns : list of legs with pole order <= -1 that are not part of an edge
     ####    * genus :
     ####            INPUT : index of genera
     ####            returns : genus
@@ -356,6 +359,11 @@ class KLevelGraph(SageObject):
     @cached_method
     def simplepolesatvertex(self, v):
         return [l for l in self.legsatvertex(v) if self.orderatleg(l) == -1]
+
+    @cached_method
+    def freepolesatvertex(self, v):
+        return [l for l in self.legsatvertex(v) if self.orderatleg(l) <= -1 \
+                and not self.is_halfedge(l)]
 
     @cached_method
     def genus(self, v=None):
@@ -755,8 +763,8 @@ class KLevelGraph(SageObject):
     def simple_cycles(self, v):
         """
         For a vertex v, generate a list of all simple cycles through
-        v, i.e. a list of tuples of edges (e_1, ..., e_n) such
-        that v is incident to e_1 and e_n.
+        v "at or above level", i.e. a list of tuples of edges (e_1, ..., e_n)
+        such that v is incident to e_1 and e_n.
 
         Args:
             v (int): vertex number (index of self.genera)
@@ -800,6 +808,68 @@ class KLevelGraph(SageObject):
                         # The cycle wouldn't be simple
                         continue
                     partial_cycles.append((es + [e], vs + [v1]))
+
+    def pole_paths(self, v):
+        """
+        For a vertex v, generate a list of all simple paths through
+        v "at or above level" that start and end in a marked pole.
+
+        Args:
+            v (int): vertex number (index of self.genera)
+
+        Yields:
+            ((int), (int), l1, l2): tuple of tuples ((v, ..., v), (e_1, ..., e_n), l1, l2), where l1, l2 are the poles.
+
+        EXAMPLES ::
+            sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
+            sage: G = KLevelGraph([1, 3],[[1, 2, 6, 8], [3, 4, 5, 7]],[(1, 3), (2, 4)],{1: 0, 2: 0, 3: -2, 4: -2, 5: -1, 6: 2, 7: 9, 8: -2},[-1, 0],1,True)
+            sage: sorted(G.pole_paths(0))
+            [((1, 0), ((1, 3),), 5, 8), ((1, 0), ((2, 4),), 5, 8)]
+            sage: list(G.pole_paths(1))
+            []
+        """
+        L = self.levelofvertex(v)
+        def al(v1):
+            return {v: es for v, es in self.extended_adjacency_list(v1).items() \
+                    if self.levelofvertex(v) >= L}
+
+        # We first search for all paths from v to a pole and join the afterwards.
+        paths_to_poles = [] # List of tuples ([edges], [vertices], l)
+        def join_path(p):
+            es, vs, l = p
+            vs = vs[1:] # remove v for now
+            for p2 in paths_to_poles:
+                if any(v1 in vs for v1 in p2[1]) or \
+                        any(e1 in es for e1 in p2[0]):
+                    # Joined path would not be simple
+                    continue
+                yield (tuple(list(reversed(vs)) + [v] + p2[1]),
+                        tuple(list(reversed(es)) + p2[0]),
+                        l, p2[2])
+            paths_to_poles.append((es, vs, l))
+
+
+        # A list of partial paths starting in v of the form
+        # ([e_1, ..., e_n], [v, v_1, ..., v_n]), where
+        # the lists are the edges (resp. vertices) used.
+        # (v_1 is the first vertex visited after visiting v.)
+        partial_paths = [([], [v])]
+
+        while partial_paths:
+            es, vs = partial_paths.pop()
+            for l in self.freepolesatvertex(vs[-1]):
+                for p in join_path((es, vs, l)):
+                    yield p
+            possible_nexts = al(vs[-1])
+            for v1 in possible_nexts:
+                if v1 in vs:
+                    # The cycles wouldn't be simple
+                    continue
+                for e in possible_nexts[v1]:
+                    if e in es:
+                        # The cycle wouldn't be simple
+                        continue
+                    partial_paths.append((es + [e], vs + [v1]))
 
     #################################################################
     #### Extract a subgraph
