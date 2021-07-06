@@ -418,8 +418,8 @@ class QuadraticLevelGraph(KLevelGraph):
                     newpoleorders[i+1] = self.poleorders[e[1]] + 1
                     dicl[i] = e[0]
                     dicl[i+1] = e[1]
-                    ltau[i] = i+1
-                    ltau[i+1] = i
+                    ltau[i] = i
+                    ltau[i+1] = i+1
                     i += 2
             for l in [l for ls in self.legs for l in ls]:
                 if l in legs_in_edges:

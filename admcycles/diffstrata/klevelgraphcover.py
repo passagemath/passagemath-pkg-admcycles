@@ -37,11 +37,49 @@ class KLevelGraphCover(SageObject):
         self.vmap = vmap
         self._vtau = vtau
         self._ltau = ltau
+        self.lmap_inv = defaultdict(list)
+        for (l1, l2) in lmap.items():
+            self.lmap_inv[l2].append(l1)
         self.vmap_inv = defaultdict(list)
         for (v1, v2) in vmap.items():
             self.vmap_inv[v2].append(v1)
 
-        # TODO: Do some sanity checks (Riemann-Hurwitz, orders, order of tau etc.)?
+        # TODO: Do some sanity checks (Riemann-Hurwitz, orders, order of tau, internal level numbers agree, etc.)
+
+    def __repr__(self):
+        return "KLevelGraphCover("+self.input_as_string()+")"
+
+    def __hash__(self):
+        return hash(repr(self))
+
+    def __str__(self):
+        return (
+            "KLevelGraphCover " +
+            repr(
+                self.cover) +
+            ' ' +
+            repr(
+                self.base) +
+            ' ' +
+            repr(
+                self.lmap) +
+            ' ' +
+            repr(
+                self.vmap) +
+            ' ' +
+            repr(
+                self._ltau) +
+            ' ' +
+            repr(
+                self._vtau))
+
+    def input_as_string(self):
+        """
+        return a string that can be given as argument to __init__ to give self
+        """
+        return (repr(self.cover) + ',' + repr(self.base) + ','
+                + repr(self.lmap) + ',' + repr(self.vmap) + ','
+                + repr(self._ltau) + ',' + repr(self._vtau))
 
     def __eq__(self, other):
         if not isinstance(other, KLevelGraphCover):
@@ -50,7 +88,9 @@ class KLevelGraphCover(SageObject):
             self.cover == other.cover) and (
             self.base == other.base) and (
             self.lmap == other.lmap) and (
-            self.vmap == other.vmap)
+            self.vmap == other.vmap) and (
+            self._ltau == other._ltau) and (
+            self._vtau == other._vtau)
 
     @property
     def k(self):

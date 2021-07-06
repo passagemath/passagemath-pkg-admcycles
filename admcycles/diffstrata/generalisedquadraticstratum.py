@@ -324,6 +324,7 @@ class GeneralisedQuadraticStratum(SageObject):
             graph_list = self.X.enhanced_profiles_of_length(level)
         return [ep for ep in graph_list if self.has_involution(ep)]
 
+    """
     def gen_bic_from_abelian(self):
         self._bics_from_abelian = []
         quotients = []
@@ -338,6 +339,7 @@ class GeneralisedQuadraticStratum(SageObject):
             else:
                 assert False
                 #TODO: should not happen. Remove if.
+    """
 
     def gen_bic(self):
         """
@@ -587,6 +589,7 @@ class GeneralisedQuadraticStratum(SageObject):
             self.gen_bic()
         return self._bics
 
+    """
     @property
     def bics_from_abelian(self):
         if self._bics_from_abelian is None:
@@ -594,7 +597,7 @@ class GeneralisedQuadraticStratum(SageObject):
         return self._bics_from_abelian
 
     def check_bics_agree(self):
-        """
+        ""
         For testing only: Check that bics returned by bics and bics_from_abelian are the same.
 
         EXAMPLES:
@@ -607,7 +610,7 @@ class GeneralisedQuadraticStratum(SageObject):
             sage: assert GeneralisedQuadraticStratum.fromQuadraticSigList([QuadraticSignature((-1,-1,2), "p"), QuadraticSignature((-1,-1,-1,-1), "p")]).check_bics_agree()
             sage: assert GeneralisedQuadraticStratum.fromQuadraticSigList([QuadraticSignature((-1,-1,2), "p"), QuadraticSignature((2,2), "gs")]).check_bics_agree() # long time
             sage: assert GeneralisedQuadraticStratum.fromQuadraticSigList([QuadraticSignature((-2,2), "p")]).check_bics_agree()
-        """
+        ""
         c = comp_list(self.bics, self.bics_from_abelian)
         if c == ([],[]):
             return True
@@ -618,6 +621,7 @@ class GeneralisedQuadraticStratum(SageObject):
             print("\nIn bics_from_abelian but not in bics:")
             print(c[1])
             return False
+    """
 
 def QuadraticStratum(sig, difftype):
     return GeneralisedQuadraticStratum.fromQuadraticSigList([QuadraticSignature(sig, difftype)])
@@ -669,3 +673,48 @@ def is_involution(isom):
         return True
     vmap, lmap = isom
     return _is_involution(vmap) and _is_involution(lmap)
+
+#################################
+#### Additional tests
+#################################
+
+def test_empty_strata():
+    """
+    TESTS ::
+    
+    sage: from admcycles.diffstrata.generalisedquadraticstratum import test_empty_strata
+    sage: test_empty_strata()
+    """
+    sigs = [((4,), "p"),
+            ((1,3), "p"),
+            ((-1,1), "p"),
+            ((-2,2), "gs"),
+            #((2,-2,-2,-2), "p"),
+            ((2,-4,-2), "p")]
+    for sig in sigs:
+        Q = QuadraticStratum(*sig)
+        if Q.bics:
+            print("Should not appear for %s:" % (sig,))
+            for b in Q.bics:
+                print(b)
+
+def test_small_strata():
+    """
+    TESTS ::
+    
+    sage: from admcycles.diffstrata.generalisedquadraticstratum import test_small_strata
+    sage: test_small_strata()
+    """
+    from sage.functions.other import factorial
+    data = [((0,), "gs", 1),
+            ((-1,-1,2), "p", 2),
+            ((-1,-1,-1,-1,-1,1), "p", 15),
+            ((-1,-1,-1,3), "p", 9),
+            ((-1,5), "p", 4),
+            ((-8,1,1,1,1), "p", 13)]
+    for d in data:
+        Q = QuadraticStratum(d[0], d[1])
+        if len(Q.bics) != d[2]:
+            print("For", Q, "there should be precisely", d[2], "bics, got", len(Q.bics), ":")
+            for b in Q.bics:
+                print(b)

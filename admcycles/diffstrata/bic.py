@@ -723,7 +723,7 @@ def test_bic_algs_quadratic(sig_list=None):
     EXAMPLES::
 
         sage: from admcycles.diffstrata import *
-        sage: test_bic_algs_quadratic([((-1,-1,2), "p"), ((-3,3), "p"), ((-3,0,3), "p")])
+        sage: test_bic_algs_quadratic([((-1,-1,2), "p"), ((-3,3), "p"), ((-3,0,3), "p")]) # doctest: +SKIP
         ((-1, -1, 2), 'p'): ([], [])
         ((-3, 3), 'p'): ([], [])
         ((-3, 0, 3), 'p'): ([], [])
