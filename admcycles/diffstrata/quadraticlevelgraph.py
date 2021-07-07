@@ -305,11 +305,11 @@ class QuadraticLevelGraph(KLevelGraph):
 
             sage: from admcycles.diffstrata.quadraticlevelgraph import *
             sage: G = QuadraticLevelGraph.fromPOlist([1,1], [[1],[2,3,4]], [(1,2)], [0,-4,1,3],[0,-1])
-            sage: [LG for (LG, _) in G.canonical_covers_primitive()]
+            sage: [c.cover for c in G.canonical_covers_primitive()]
             [LevelGraph([1, 1, 2],[[1], [2], [3, 4, 5, 6]],[(1, 3), (2, 4)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 4},[0, 0, -1],True)]
 
             sage: G = QuadraticLevelGraph.fromPOlist([1,1,0], [[1], [2,3], [4,5,6,7]], [(1,2), (3,4)], [0,-4,4,-4,4,-3,-1], [0,-1,-2])
-            sage: [LG for (LG, _) in G.canonical_covers_primitive()]
+            sage: [c.cover for c in G.canonical_covers_primitive()]
             [LevelGraph([1, 1, 1, 0],[[1], [2], [3, 4, 5, 6], [7, 8, 9, 10, 11, 12]],[(1, 3), (2, 4), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -2],True),
             LevelGraph([1, 1, 1, 1, 0],[[1], [2], [3, 5], [4, 6], [7, 8, 9, 10, 11, 12]],[(1, 3), (2, 4), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -1, -2],True),
             LevelGraph([1, 1, 1, 1, 0],[[1], [2], [3, 5], [4, 6], [7, 8, 9, 10, 11, 12]],[(1, 4), (2, 3), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -1, -2],True)]
@@ -479,7 +479,8 @@ class QuadraticLevelGraph(KLevelGraph):
 
             sage: from admcycles.diffstrata.quadraticlevelgraph import *
             sage: G = QuadraticLevelGraph.fromPOlist([1,1], [[1],[2,3,4]], [(1,2)], [0,-4,2,2],[0,-1])
-            sage: G.canonical_cover_global_square()
+            sage: c = G.canonical_cover_global_square()
+            sage: (c.cover, c.lmap)
             (LevelGraph([1, 1, 1, 1],[[1], [2, 3, 4], [5], [6, 7, 8]],[(1, 2), (5, 6)],{1: 0, 2: -2, 3: 1, 4: 1, 5: 0, 6: -2, 7: 1, 8: 1},[0, -1, 0, -1],True), {1: 1, 2: 2, 3: 3, 4: 4, 5: 1, 6: 2, 7: 3, 8: 4})
         """
         # We only import LevelGraph here locally to avoid import loops

@@ -48,7 +48,10 @@ class GeneralisedQuadraticStratum(SageObject):
         self._smooth_QLG = None
         self._DG = None
         self._lookup_list = None
-        self._res_cond = res_cond + self.res_cond_cover()
+        #self._res_cond = res_cond + self.res_cond_cover() # TODO do we really
+                                                          # want to add
+                                                          # res_cond_cover???
+        self._res_cond = res_cond
         self.X = GeneralisedStratum(self._sig_list_cover, self._res_cond)
 
     def res_cond_cover(self):
@@ -56,6 +59,8 @@ class GeneralisedQuadraticStratum(SageObject):
         Returns the residue conditions coming from the covering, i.e. the
         residues of the preimages of a point of the quadratic differential must
         add up to zero.
+
+        TODO unused, maybe remove
         """
         return [t for t in self.dcover_inv.values() if self._sig_list_cover[t[0][0]].sig[t[0][1]] < 0]
 
@@ -706,7 +711,7 @@ def test_small_strata():
     sage: test_small_strata()
     """
     from sage.functions.other import factorial
-    data = [((0,), "gs", 1),
+    data = [((0,), "gs", 0),
             ((-1,-1,2), "p", 2),
             ((-1,-1,-1,-1,-1,1), "p", 15),
             ((-1,-1,-1,3), "p", 9),

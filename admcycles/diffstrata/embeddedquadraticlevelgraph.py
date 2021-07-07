@@ -229,9 +229,11 @@ class EmbeddedQuadraticLevelGraph(SageObject):
         Returns:
             bool: result of R-GRC.
         """
-        print("WARNING: handle poles!!!")
-        #TODO
-        return self.covering.is_legal() and not self.is_empty()
+        joined_poles = None
+        if self.Q._res_cond:
+            joined_poles = [[self.dmp_cover_inv[p] for p in poles] \
+                            for poles in self.Q._res_cond]
+        return self.covering.is_legal(joined_poles=joined_poles) and not self.is_empty()
 
     def is_isomorphic(self,other):
         """
