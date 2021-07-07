@@ -28,7 +28,7 @@ import admcycles.diffstrata.embeddedlevelgraph
 import admcycles.diffstrata.additivegenerator
 import admcycles.diffstrata.elgtautclass
 
-from admcycles.diffstrata.aux import (hash_AG, unite_embedded_graphs,
+from admcycles.diffstrata.auxiliary import (hash_AG, unite_embedded_graphs,
                                       adm_key, get_squished_level)
 
 #######################################################################
