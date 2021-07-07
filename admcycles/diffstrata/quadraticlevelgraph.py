@@ -250,7 +250,7 @@ class QuadraticLevelGraph(KLevelGraph):
         """
         return self.fromKLevelGraph(super(QuadraticLevelGraph, self).squish_vertical_slow(l,quiet=quiet))
 
-    def squish_vertical(self,l,quiet=True):
+    def squish_vertical(self,l,vdict={},quiet=True):
         """
         Squish the level l (and the next lower level!) and return the new graph.
 
@@ -270,9 +270,9 @@ class QuadraticLevelGraph(KLevelGraph):
             sage: G.squish_vertical(0)
             QuadraticLevelGraph([2],[[3, 4]],[],{3: 1, 4: 3},[0],True)
         """
-        return QuadraticLevelGraph(*self._squish_vertical(l,quiet=quiet),quiet=True)
+        return QuadraticLevelGraph(*self._squish_vertical(l,vdict=vdict,quiet=quiet),quiet=True)
 
-    def delta(self,k,quiet=False):
+    def delta(self,k,vdict=None,quiet=False):
         """
         Squish all levels except for the k-th.
 
@@ -284,7 +284,7 @@ class QuadraticLevelGraph(KLevelGraph):
 
         Return the corresponding divisor.
         """
-        return self.fromKLevelGraph(super(QuadraticLevelGraph, self).delta(k,quiet))
+        return self.fromKLevelGraph(super(QuadraticLevelGraph,self).delta(k,vdict,quiet))
 
     #################################################################
     #### end Squishing

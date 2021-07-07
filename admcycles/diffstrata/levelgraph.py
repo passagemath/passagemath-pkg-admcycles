@@ -579,7 +579,7 @@ class LevelGraph(KLevelGraph):
         return self.fromKLevelGraph(
             super(LevelGraph, self).squish_vertical_slow(l, adddata, quiet))
 
-    def squish_vertical(self, l, quiet=True):
+    def squish_vertical(self, l, vdict={}, quiet=True):
         """
         Squish the level l (and the next lower level!) and return the new graph.
 
@@ -599,9 +599,9 @@ class LevelGraph(KLevelGraph):
             sage: G.squish_vertical(0)
             LevelGraph([3],[[3, 4]],[],{3: 1, 4: 3},[0],True)
         """
-        return LevelGraph(*self._squish_vertical(l, quiet=quiet), quiet=True)
+        return LevelGraph(*self._squish_vertical(l, vdict=vdict, quiet=quiet), quiet=True)
 
-    def delta(self, k, quiet=False):
+    def delta(self, k, vdict=None, quiet=False):
         """
         Squish all levels except for the k-th.
 
@@ -613,7 +613,7 @@ class LevelGraph(KLevelGraph):
 
         Return the corresponding divisor.
         """
-        return self.fromKLevelGraph(super(LevelGraph, self).delta(k, quiet))
+        return self.fromKLevelGraph(super(LevelGraph, self).delta(k, vdict, quiet))
 
     #################################################################
     #### end Squishing
@@ -680,13 +680,14 @@ class LevelGraph(KLevelGraph):
     #### Quotient by involution
     #################################################################
 
-    def quadratic_quotient(self, inv, dicl={}):
+    def quadratic_quotient(self, inv, dicl={}, dicv={}):
         """
         Compute the quadratic differential given by the quotient by the given involution.
 
         Args:
             inv: An involution given by (vmap, lmap) that is compatible with the differential (i.e. only legs with the same order are exchanged).
             dicl: Will be filled with the quotient map on the legs
+            dicv: Will be filled with the quotient map on the vertices
         
         Returns:
             QuadraticLevelGraph: The quotient level graph.
@@ -703,6 +704,7 @@ class LevelGraph(KLevelGraph):
         from admcycles.diffstrata.quadraticlevelgraph import QuadraticLevelGraph
 
         dicl.clear()
+        dicv.clear()
 
         (vmap, lmap) = inv
         vorbits = [] # The orbits of vertices under inv, i.e. the new vertices
@@ -740,6 +742,8 @@ class LevelGraph(KLevelGraph):
         newlevels = []
         i = 1
         for v in vorbits:
+            for vv in v:
+                dicv[vv] = len(newgenera)
             newgenera.append(quad_genera[v])
             newlevels.append(self.levels[v[0]])
             _newlegs = []

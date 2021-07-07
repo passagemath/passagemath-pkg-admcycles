@@ -703,12 +703,12 @@ def test_empty_strata():
             for b in Q.bics:
                 print(b)
 
-def test_small_strata():
+def test_small_strata_bics():
     """
     TESTS ::
     
-    sage: from admcycles.diffstrata.generalisedquadraticstratum import test_small_strata
-    sage: test_small_strata()
+    sage: from admcycles.diffstrata.generalisedquadraticstratum import test_small_strata_bics
+    sage: test_small_strata_bics()
     """
     from sage.functions.other import factorial
     data = [((0,), "gs", 0),
@@ -720,6 +720,27 @@ def test_small_strata():
     for d in data:
         Q = QuadraticStratum(d[0], d[1])
         if len(Q.bics) != d[2]:
+            print("For", Q, "there should be precisely", d[2], "bics, got", len(Q.bics), ":")
+            for b in Q.bics:
+                print(b)
+
+def test_small_strata_tripple_prods():
+    """
+    TESTS ::
+    
+    sage: from admcycles.diffstrata.generalisedquadraticstratum import test_small_strata_tripple_prods
+    sage: test_small_strata_tripple_prods()
+    """
+    from sage.functions.other import factorial
+    data = [((0,), "gs", 0),
+            ((-1,-1,2), "p", 0),
+            ((-1,-1,-1,-1,-1,1), "p", 20),
+            ((-1,-1,-1,3), "p", 10),
+            #((-1,5), "p", 4), TODO
+            ((-8,1,1,1,1), "p", 15)]
+    for d in data:
+        Q = QuadraticStratum(d[0], d[1])
+        if len(Q.DG.triple_prods) != d[2]:
             print("For", Q, "there should be precisely", d[2], "bics, got", len(Q.bics), ":")
             for b in Q.bics:
                 print(b)

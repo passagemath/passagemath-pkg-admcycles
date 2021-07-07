@@ -53,7 +53,8 @@ def clutch_abelian(
         middle=None,
         clutch_dict_lower={},
         clutch_dict_long={},
-        emb_dict_mid={}):
+        emb_dict_mid={},
+        ldicts=None):
     """
     Clutch EmbeddedLevelGraphs top and bottom to get a new EmbeddedLevelGraph.
 
@@ -100,6 +101,10 @@ def clutch_abelian(
         emb_dict_mid (dict, optional): dictionary giving the embedding of the
             resulting EmbeddedLevelGraph, i.e. points on middle stratum -> point on
             enveloping stratum.
+        ldicts (list, optional): Will be filled with a list of dicts giving the
+            renaming of the legs on each component, i.e. points of the old
+            stratum -> points on the new stratum. The order of the dicts is
+            top, (middle,) bottom.
 
     Returns:
         EmbeddedLevelGraph: Clutched LevelGraph together with embedding.
@@ -237,6 +242,8 @@ def clutch_abelian(
                 newdmp[newlegnumber] = emb_dict[emb_g.dmp[l]]
             except KeyError:
                 pass
+        if ldicts is not None:
+            ldicts.append(leg_dict)
         leg_number_shift += legs
         # build (nested) list of legs:
         newlegs += [[leg_dict[l] for l in comp] for comp in emb_g.LG.legs]
@@ -347,18 +354,46 @@ def clutch_quadratic(
             middle, admcycles.diffstrata.generalisedquadraticstratum.GeneralisedQuadraticStratum):
         # in particular, middle is not None!
         middle = middle.smooth_QLG
+    ldicts = []
     cover = clutch_abelian(
             Q.X,
-            top.cover,
-            bottom.cover,
+            top.ELG_cover,
+            bottom.ELG_cover,
             clutch_dict,
             emb_dict_top,
             emb_dict_bot,
             middle = None if middle is None else middle.cover,
-            clutch_dict_lower={},
-            clutch_dict_long={},
-            emb_dict_mid={})
-    return admcycles.diffstrata.embeddedquadraticlevelgraph.EmbeddedQuadraticLevelGraph.fromEmbeddedLevelGraph(Q, cover)
+            clutch_dict_lower = clutch_dict_lower,
+            clutch_dict_long = clutch_dict_long,
+            emb_dict_mid = emb_dict_mid,
+            ldicts = ldicts)
+    # reconstruct ltau and vtau from the ones on top, middle, bottom
+    ltau = {}
+    if middle is None:
+        dictmapping = [(top, ldicts[0]), (bottom, ldicts[1])]
+    else:
+        dictmapping = [(top, ldicts[0]), (middle, ldicts[1]), (bottom, ldicts[2])]
+    for (comp, ldict) in dictmapping:
+        print("FOOBAA", ldict, top.covering._ltau)
+        for l, ll in ldict.items():
+            # l is a leg of comp.ELG_cover, ll of cover
+            ltau[ll] = ldict[comp.covering._ltau[l]]
+    # we can reconstruct vtau from ltau, as all vertices have at least
+    # one adjacent leg
+    vtau = {}
+    for v in range(len(cover.LG.genera)):
+        l = cover.LG.legsatvertex(v)[0]
+        vtau[v] = cover.LG.vertex(ltau[l])
+
+    EQLG = admcycles.diffstrata.embeddedquadraticlevelgraph.EmbeddedQuadraticLevelGraph.fromEmbeddedLevelGraph(Q, cover, ltau, vtau)
+
+    if not EQLG.is_legal():
+        # This should not happen if R-GRC is checked!
+        print("Illegal clutch attempted: %r, %r via %r" % (top,bottom,clutch_dict))
+        print("%r in %r" % (EQLG, EQLG.Q))
+        raise RuntimeError("Illegal clutch, this should not happen anymore!")
+
+    return EQLG
 
 class GenDegenerationGraph(SageObject):
     """
@@ -464,9 +499,9 @@ class GenDegenerationGraph(SageObject):
                 elif isinstance(B, admcycles.diffstrata.embeddedquadraticlevelgraph.EmbeddedQuadraticLevelGraph):
                     try:
                         G = clutch_quadratic(self.X, Bt, B.bot,
-                                             B.cover.clutch_dict,
-                                             B.cover.emb_top,
-                                             B.cover.emb_bot)
+                                             B.ELG_cover.clutch_dict,
+                                             B.ELG_cover.emb_top,
+                                             B.ELG_cover.emb_bot)
                     except (RuntimeError, ValueError) as e:
                         print("Fixme:", e)
                         continue
@@ -532,9 +567,9 @@ class GenDegenerationGraph(SageObject):
                 elif isinstance(B, admcycles.diffstrata.embeddedquadraticlevelgraph.EmbeddedQuadraticLevelGraph):
                     try:
                         G = clutch_quadratic(self.X, B.top, Bb,
-                                             B.cover.clutch_dict,
-                                             B.cover.emb_top,
-                                             B.cover.emb_bot)
+                                             B.ELG_cover.clutch_dict,
+                                             B.ELG_cover.emb_top,
+                                             B.ELG_cover.emb_bot)
                     except (RuntimeError, ValueError) as e:
                         print("Fixme:", e)
                         continue

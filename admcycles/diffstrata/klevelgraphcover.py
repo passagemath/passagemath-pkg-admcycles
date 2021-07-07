@@ -96,15 +96,15 @@ class KLevelGraphCover(SageObject):
     def k(self):
         return self.base.sig.k
 
-    def ltau(self, l, i):
+    def ltau(self, l, i=1):
         for _ in range(i):
             l = self._ltau[l]
         return l
 
-    def etau(self, e, i):
+    def etau(self, e, i=1):
         return (self.ltau(e[0], i), self.ltau(e[1], i))
 
-    def vtau(self, v, i):
+    def vtau(self, v, i=1):
         for _ in range(i):
             v = self._vtau[v]
         return v
@@ -464,6 +464,53 @@ class KLevelGraphCover(SageObject):
                 # legal iff r1 is admissible for v
                 return self.is_admissible_cycle(v, r1)
         return True
+
+    def delta(self, i):
+        """
+        Squish all levels except for i.
+
+        Note that delta(1) contracts everything except top-level and that the
+        argument is interpreted via internal_level_number (i.e. a relative level number).
+
+        Args:
+            i (int): Level not to be squished.
+
+        Returns:
+            KLevelGraphCover
+        """
+        vdelta = {}
+        newBase = self.base.delta(i, vdelta)
+
+        vdelta_cov = {}
+        newCover = self.cover.delta(i, vdelta_cov)
+
+        vdelta_cov_inv = defaultdict(list)
+        for v, vv in vdelta_cov.items():
+            vdelta_cov_inv[vv].append(v)
+
+        # As a test, make shure that vdelta is compatible with tau
+        # TODO maybe remove this test. Moreover, we don't really need
+        # all of vdelta_inv, a section of vdelta would suffice.
+        for vs in vdelta_cov_inv.values():
+            assert all(self.vtau(v) in vs for v in vs)
+
+        test1 = {v: vdelta_cov_inv[v] \
+                   for v in range(len(newCover.genera))}
+        test2 = {v: vdelta_cov_inv[v][0] \
+                   for v in range(len(newCover.genera))}
+        test3 = {v: self.vtau(vdelta_cov_inv[v][0]) \
+                   for v in range(len(newCover.genera))}
+        test4 = {v: vdelta_cov[self.vtau(vdelta_cov_inv[v][0])] \
+                   for v in range(len(newCover.genera))}
+
+        newLegsCover = [l for legs in newCover.legs for l in legs]
+        newLtau = {l: ll for l, ll in self._ltau.items() if l in newLegsCover}
+        newVtau = {v: vdelta_cov[self.vtau(vdelta_cov_inv[v][0])] \
+                   for v in range(len(newCover.genera))}
+        newLmap = {l: ll for l, ll in self.lmap.items() if l in newLegsCover}
+        newVmap = {v: vdelta[self.vmap[vdelta_cov_inv[v][0]]] \
+                   for v in range(len(newCover.genera))}
+        return KLevelGraphCover(newCover, newBase, newLtau, newVtau, newLmap, newVmap)
 
 #################################
 #### Additional tests

@@ -66,92 +66,41 @@ class EmbeddedQuadraticLevelGraph(SageObject):
         self._bot = None
 
     @classmethod
-    def fromEmbeddedLevelGraph(cls, Q, ELG):
+    def fromEmbeddedLevelGraph(cls, Q, ELG, ltau, vtau):
         """
         Creates the EmbeddedQuadraticLevelGraph that is the quotient of ELG.
 
         Args:
             Q (GeneralisedQuadraticStratum): enveloping stratum
             ELG (EmbeddedLevelGraph): level graph embedded into Q.X
+            ltau (dic): involution on the legs of ELG.LG
+            vtau (dic): involution on the vertices of ELG.LG
 
         Raises:
-            ValueError: if the given graph doesn't admit a non-empty quadratic
-                        quotient
+            ValueError: if the given involutions aren't compatible with
+                        Q.dcover
 
         EXAMPLES ::
         sage: from admcycles.diffstrata import *
         sage: Q = QuadraticStratum((0,), "gs")
         sage: G = Q.smooth_QLG
-        sage: assert EmbeddedQuadraticLevelGraph.fromEmbeddedLevelGraph(Q, G.ELG_cover) == G # doctest: +SKIP
+        sage: EmbeddedQuadraticLevelGraph.fromEmbeddedLevelGraph(Q, G.ELG_cover, G.covering._ltau, G.covering._vtau) == G
+        True
         """
-        raise NotImplementedError("FIX THIS")
+        from admcycles.diffstrata.klevelgraphcover import KLevelGraphCover
 
-        def _is_valid_involution(LG, inv):
-            """
-            Check if the given involution produces a valid quadratic quotient.
-
-            We find those by checking
-                - there are no genus 1 vertices without fixed points and
-                - that the number of fixed points on each vertex statisfies #FP=2g-2 (mod 4),
-                - that there aren't more then 2g+2 fixed points per vertex.
-
-            Args:
-                LG (LevelGraph): The level graph
-                inv (dict, dict): The involution given as (vmap, lmap)
-
-            Returns:
-                bool
-            """
-            (vmap, lmap) = inv
-
-            # Check if inv is an involution
-            if any(lmap[lmap[i]] != i for i in lmap):
-                return False
-
-            fixed_verts = [v for v in vmap if v == vmap[v]]
-
-            # If there aren't any fixed vertices there can't be any fixed points.
-            if len(fixed_verts) == 0:
-                return True
-            fixed_legs = [l for l in lmap if l == lmap[l]]
-
-            # Fixed points can only sit on fixed vertices, so we only need to check those.
-            for v in fixed_verts:
-                fixed_legs_v = [l for l in fixed_legs if LG.vertex(l) == v]
-                if (len(fixed_legs_v) - 2*LG.genera[v] + 2) % 4 != 0:
-                    return False
-                if len(fixed_legs_v) > 2*LG.genera[v] + 2:
-                    return False
-            return True
-
-        friend_dmp = {l: Q.involution[ll] for (l, ll) in ELG.dmp.items()}
-        friend = EmbeddedLevelGraph(Q.X, ELG.LG, friend_dmp, ELG.dlevels)
-        # It's not clear to me if the quotient depends on the choosen involution.
-        # For now, we compute all possible quotients and complain if they aren't
-        # isomorphic.
-        # TODO: Solve this problem.
-        quot = None
-        for inv in friend.isomorphisms(ELG):
-            if not _is_valid_involution(ELG.LG, inv):
-                continue
-            dcover = {}
-            QLG = ELG.LG.quadratic_quotient(inv, dcover)
-            dmp = {dcover[l]: Q.dcover[ll] for (l, ll) in ELG.dmp.items()}
-            newQuot = cls(Q, QLG, dmp, ELG.dlevels, ELG, dcover)
-            if not newQuot.is_legal(): # TODO: checking for is_empty should be
-                                       #sufficient.
-                continue
-            if quot is None:
-                quot = newQuot
+        lmap = {}
+        vmap = {}
+        QLG = ELG.LG.quadratic_quotient((vtau, ltau), lmap, vmap)
+        dmp = {}
+        for (l, ll) in ELG.dmp.items():
+            if lmap[l] in dmp:
+                if not dmp[lmap[l]] == Q.dcover[ll]:
+                    raise ValueError("lmap is not compatible with Q.dcover")
             else:
-                if not quot.is_isomorphic(newQuot):
-                    print("Quotients of %r are NOT isomorphic: %r, %r" % (ELG, quot, cls(Q, QLG, dmp, ELG.dlevels, ELG, dcover)))
-                    assert False
-
-        if quot is None:
-            raise ValueError("Graph %r does not admit a non-empty quadratic \
-                             quotient" % (ELG,))
-        return quot
+                dmp[lmap[l]] = Q.dcover[ll]
+        cov = KLevelGraphCover(ELG.LG, QLG, lmap, vmap, ltau, vtau)
+        return cls(Q, cov, dmp, ELG.dmp, ELG.dlevels)
 
     def __repr__(self):
         return "EmbeddedQuadraticLevelGraph(Q=%r,covering=%r,dmp=%r,dmp_cover=%r,dlevels=%r)" % (self.Q, self.covering, self.dmp, self.dmp_cover, self.dlevels)
@@ -215,13 +164,6 @@ class EmbeddedQuadraticLevelGraph(SageObject):
             return False
         return self.covering == other.covering and self.dmp == other.dmp and self.dmp_cover == other.dmp_cover and self.dlevels == other.dlevels
 
-    def is_empty(self):
-        """
-        Check if self is empty.
-        """
-        return any(self.level(l).is_empty() \
-                for l in range(self.number_of_levels))
-                
     def is_legal(self):
         """
         Check the R-GRC for self.
@@ -233,7 +175,7 @@ class EmbeddedQuadraticLevelGraph(SageObject):
         if self.Q._res_cond:
             joined_poles = [[self.dmp_cover_inv[p] for p in poles] \
                             for poles in self.Q._res_cond]
-        return self.covering.is_legal(joined_poles=joined_poles) and not self.is_empty()
+        return self.covering.is_legal(joined_poles=joined_poles)
 
     def is_isomorphic(self,other):
         """
@@ -403,20 +345,13 @@ class EmbeddedQuadraticLevelGraph(SageObject):
             EmbeddedQuadraticLevelGraph: Embedded BIC (result of applying
                 delta to the underlying LevelGraph)
         """
-        newLGcover = self.cover.LG.delta(i, quiet=True)
-        newdmpcover = self.cover.dmp.copy()
-        # level_number is (positive!) relative level number.
-        newdlevelscover = {l: -newLGcover.level_number(l)
-                           for l in newLGcover.levels}
-        newcover = EmbeddedLevelGraph(self.Q.X, newLGcover, newdmpcover,
-                                      newdlevelscover)
-        newQLG = self.QLG.delta(i, quiet=True)
+        newCovering = self.covering.delta(i)
+        newdmpcover = self.dmp_cover.copy()
         newdmp = self.dmp.copy()
-        newlevels = {l: -newQLG.level_number(l) for l in newLGcover.levels}
-        newdcover = {l: self.dcover[l] for l in self.dcover
-                     if l in flatten(newLGcover.legs)}
-        return EmbeddedQuadraticLevelGraph(self.Q, newQLG, newdmp, newlevels,
-                                           newcover, newdcover)
+        newlevels = {l: -newCovering.base.level_number(l) \
+                     for l in newCovering.base.levels}
+        return EmbeddedQuadraticLevelGraph(self.Q, newCovering, newdmp,
+                                           newdmpcover, newlevels)
 
     @property
     def involution(self):

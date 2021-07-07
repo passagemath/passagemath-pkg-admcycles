@@ -1070,7 +1070,7 @@ class KLevelGraph(SageObject):
         else:
             return returngraph
 
-    def _squish_vertical(self, l, quiet=True):
+    def _squish_vertical(self, l, vdict={}, quiet=True):
         """
         Squish the level l (and the next lower level!) and return the raw data for the new graph.
 
@@ -1094,7 +1094,10 @@ class KLevelGraph(SageObject):
         Returns:
             tuple: raw data of the new graph
         """
+        vdict.clear()
         if l == None:
+            vdict.update({v: v for v in range(len(self.genera))})
+            # TODO This should fail (wrong return type?)
             return self
         ll = self.nextlowerlevel(l)
         levelset = set([l, ll])
@@ -1102,6 +1105,7 @@ class KLevelGraph(SageObject):
             if not quiet:
                 print("Warning: Illegal level to contract: " + repr(l))
             else:
+                vdict.update({v: v for v in range(len(self.genera))})
                 return (self.genera, self.legs, self.edges,
                         self.poleorders, self.levels)
         vertices = self.verticesonlevel(l) + self.verticesonlevel(ll)
@@ -1114,6 +1118,7 @@ class KLevelGraph(SageObject):
             leg: v for v in vertices for leg in self.legsatvertex(v)}
         legs_of_vertex = {v: self.legsatvertex(v)[:] for v in vertices}
         deleted_legs = []
+        contracted_verts = {}
         while edges:
             start, end = edges.pop()
             v = vertex_of_leg[start]
@@ -1129,6 +1134,7 @@ class KLevelGraph(SageObject):
             else:
                 # if e connects two different vertices, combine their data
                 # (moving everything from w to v)
+                contracted_verts[w] = v
                 genus_of_vertex[v] += genus_of_vertex[w]
                 del genus_of_vertex[w]
                 for leg in legs_of_vertex[w]:
@@ -1147,14 +1153,18 @@ class KLevelGraph(SageObject):
         for v in range(len(self.genera)):
             if v in vertices:
                 if v in genus_of_vertex:
+                    vdict[v] = len(newgenera)
                     newgenera.append(genus_of_vertex[v])
                     newlegs.append(legs_of_vertex[v][:])
                     newlevels.append(l)
                 # otherwise it has been deleted
             else:
+                vdict[v] = len(newgenera)
                 newgenera.append(self.genus(v))
                 newlegs.append(self.legsatvertex(v)[:])
                 newlevels.append(self.levelofvertex(v))
+        for v in contracted_verts:
+            vdict[v] = vdict[contracted_verts[v]]
 
         # for the edges, we remove those with a delted edge:
         newedges = []
@@ -1171,7 +1181,7 @@ class KLevelGraph(SageObject):
 
         return [newgenera, newlegs, newedges, newpoleorders, newlevels]
 
-    def squish_vertical(self, l, quiet=True):
+    def squish_vertical(self, l, vdict={}, quiet=True):
         """
         Squish the level l (and the next lower level!) and return the new graph.
 
@@ -1195,10 +1205,10 @@ class KLevelGraph(SageObject):
         """
         # Python2 only allows keyword arguments after *() arguments, so we need
         # to repack
-        dat = self._squish_vertical(l, quiet=quiet) + [self.sig.k]
+        dat = self._squish_vertical(l, vdict=vdict, quiet=quiet) + [self.sig.k]
         return KLevelGraph(*dat, quiet=True)
 
-    def delta(self, k, quiet=False):
+    def delta(self, k, vdict=None, quiet=False):
         """
         Squish all levels except for the k-th.
 
@@ -1208,9 +1218,16 @@ class KLevelGraph(SageObject):
         WARNING: Currently giving an out of range level (e.g.
             0 or >= maxlevel) squishes the entire graph!!!
 
+        If an empty dict vdcit is given, it is filled with the map
+        "vertices of self -> vertices of self.delta".
+
         Return the corresponding divisor.
         """
         G = self
+        vdict2 = {}
+        if vdict is not None:
+            vdict.clear()
+            vdict.update({v: v for v in range(len(self.genera))})
         if self.is_horizontal():
             print("Error: Cannot delta a graph with horizontal edges!")
             return deepcopy(G)
@@ -1226,7 +1243,12 @@ class KLevelGraph(SageObject):
             # note that it is important that internal_level_number of
             # self and not G is called in the argument, as the relative
             # numbering of levels in G changes, but the internal names don't
-            G = G.squish_vertical(self.internal_level_number(i), quiet=quiet)
+            G = G.squish_vertical(self.internal_level_number(i), vdict=vdict2, quiet=quiet)
+            if vdict is not None:
+                for v, vv in vdict.items():
+                    vdict[v] = vdict2[vv]
+                vdict2 = {}
+                
         return G
 
     #################################################################
