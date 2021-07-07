@@ -29,7 +29,7 @@ import admcycles.diffstrata.additivegenerator
 import admcycles.diffstrata.elgtautclass
 
 from admcycles.diffstrata.auxiliary import (hash_AG, unite_embedded_graphs,
-                                      adm_key, get_squished_level)
+                                            adm_key, get_squished_level)
 
 #######################################################################
 #######################################################################
