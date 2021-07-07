@@ -11,7 +11,7 @@ import admcycles.stratarecursion
 
 import admcycles.diffstrata.elgtautclass
 
-from admcycles.diffstrata.aux import hash_AG
+from admcycles.diffstrata.auxiliary import hash_AG
 
 
 class AdditiveGenerator (SageObject):
