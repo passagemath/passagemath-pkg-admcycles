@@ -468,8 +468,9 @@ class KLevelGraphCover(SageObject):
 
         # Strictily speaking, this test is not necessary.
         # But it may be faster to check the cover first.
-        # TODO: Do some branchmarks
-        if not self.cover.is_legal():
+        # TODO: Do some benchmarks
+        excluded_poles = [] if joined_poles is None else flatten(joined_poles)
+        if not self.cover.is_legal(tuple(excluded_poles)):
             return False
 
         for v in range(len(self.base.genera)):
@@ -484,9 +485,10 @@ class KLevelGraphCover(SageObject):
                 r2 = next(R, None)
                 if r2 is not None:
                     # There is a pair of indipendent cycles
-                    return True
+                    continue
                 # legal iff r1 is admissible for v
-                return self.is_admissible_cycle(v, r1)
+                if not self.is_admissible_cycle(v, r1):
+                    return False
         return True
 
     def delta(self, i):
