@@ -374,7 +374,6 @@ def clutch_quadratic(
     else:
         dictmapping = [(top, ldicts[0]), (middle, ldicts[1]), (bottom, ldicts[2])]
     for (comp, ldict) in dictmapping:
-        print("FOOBAA", ldict, top.covering._ltau)
         for l, ll in ldict.items():
             # l is a leg of comp.ELG_cover, ll of cover
             ltau[ll] = ldict[comp.covering._ltau[l]]

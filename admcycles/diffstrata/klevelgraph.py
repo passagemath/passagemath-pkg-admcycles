@@ -1118,6 +1118,7 @@ class KLevelGraph(SageObject):
             leg: v for v in vertices for leg in self.legsatvertex(v)}
         legs_of_vertex = {v: self.legsatvertex(v)[:] for v in vertices}
         deleted_legs = []
+        # Keep track of deleted vertices and where they have been contracted to
         contracted_verts = {}
         while edges:
             start, end = edges.pop()
@@ -1135,6 +1136,12 @@ class KLevelGraph(SageObject):
                 # if e connects two different vertices, combine their data
                 # (moving everything from w to v)
                 contracted_verts[w] = v
+                if w in contracted_verts.values():
+                    # There already are vertices contracted to w, fix those
+                    # entries
+                    for v1, v2 in contracted_verts.items():
+                        if v2 == w:
+                            contracted_verts[v1] = v
                 genus_of_vertex[v] += genus_of_vertex[w]
                 del genus_of_vertex[w]
                 for leg in legs_of_vertex[w]:

@@ -737,10 +737,10 @@ def test_small_strata_tripple_prods():
             ((-1,-1,-1,-1,-1,1), "p", 20),
             ((-1,-1,-1,3), "p", 10),
             #((-1,5), "p", 4), TODO
-            ((-8,1,1,1,1), "p", 15)]
+            ((-8,1,1,1,1), "p", 18)]
     for d in data:
         Q = QuadraticStratum(d[0], d[1])
         if len(Q.DG.triple_prods) != d[2]:
-            print("For", Q, "there should be precisely", d[2], "bics, got", len(Q.bics), ":")
-            for b in Q.bics:
+            print("For", Q, "there should be precisely", d[2], "triple prods, got", len(Q.triple_prods), ":")
+            for b in Q.DG.triple_prods:
                 print(b)

@@ -4,8 +4,9 @@ from collections import defaultdict
 
 # pylint does not know sage
 from sage.arith.misc import gcd  # pylint: disable=import-error
-from sage.structure.sage_object import SageObject  # pylint: disable=import-error
+from sage.misc.flatten import flatten # pylint: disable=import-error
 from sage.rings.qqbar import QQbar  # pylint: disable=import-error
+from sage.structure.sage_object import SageObject  # pylint: disable=import-error
 
 from admcycles.diffstrata.klevelgraph import KLevelGraph
 from admcycles.diffstrata.levelgraph import LevelGraph
@@ -44,7 +45,26 @@ class KLevelGraphCover(SageObject):
         for (v1, v2) in vmap.items():
             self.vmap_inv[v2].append(v1)
 
+        # TODO make execution of tests dependent on some switch
+        self._sanity_check()
+
+    def _sanity_check(self):
+        """
+        Checks the sanity of the input data.
+
+        Raises ValueError if input data is invalid.
+        """
         # TODO: Do some sanity checks (Riemann-Hurwitz, orders, order of tau, internal level numbers agree, etc.)
+
+        # Make shure lmap and vmap are valid
+        if set(self.lmap.keys()) != set(flatten(self.cover.legs)):
+            raise ValueError("lmap has invalid keys")
+        if set(self.vmap.keys()) != set(range(len(self.cover.genera))):
+            raise ValueError("vmap has invalid keys")
+        if set(self.lmap.values()) != set(flatten(self.base.legs)):
+            raise ValueError("lmap has invalid values", self)
+        if set(self.vmap.values()) != set(range(len(self.base.genera))):
+            raise ValueError("vmap has invalid values")
 
     def __repr__(self):
         return "KLevelGraphCover("+self.input_as_string()+")"
@@ -389,6 +409,7 @@ class KLevelGraphCover(SageObject):
                             assert self.base.orderatleg(l) == -4
                             if r[l] != 0:
                                 return True
+                return False
             else:
                 # If b == 4, the possition of the 1s is not uniquely determined.
                 onesAtFour = 0
@@ -429,6 +450,7 @@ class KLevelGraphCover(SageObject):
                             assert self.base.orderatleg(l) == -4
                             if r[l] != 0:
                                 return True
+                return False
             else:
                 # If b == 4, the possition of the 1s is not uniquely determined.
                 assert all(self.base.orderatleg(l) == -4 for l in self.base.legsatvertex(v) if l in r)
@@ -438,6 +460,8 @@ class KLevelGraphCover(SageObject):
                 return sum(w for w in r.values()) != 2
         else:
             return True
+
+        raise RuntimeError("Should never be reached")
 
     def is_legal(self, joined_poles=None):
         # TODO Check for horizontal edges?
@@ -479,38 +503,23 @@ class KLevelGraphCover(SageObject):
             KLevelGraphCover
         """
         vdelta = {}
-        newBase = self.base.delta(i, vdelta)
+        newBase = self.base.delta(i, vdelta, quiet=True)
 
         vdelta_cov = {}
-        newCover = self.cover.delta(i, vdelta_cov)
+        newCover = self.cover.delta(i, vdelta_cov, quiet=True)
 
         vdelta_cov_inv = defaultdict(list)
         for v, vv in vdelta_cov.items():
             vdelta_cov_inv[vv].append(v)
 
-        # As a test, make shure that vdelta is compatible with tau
-        # TODO maybe remove this test. Moreover, we don't really need
-        # all of vdelta_inv, a section of vdelta would suffice.
-        for vs in vdelta_cov_inv.values():
-            assert all(self.vtau(v) in vs for v in vs)
-
-        test1 = {v: vdelta_cov_inv[v] \
-                   for v in range(len(newCover.genera))}
-        test2 = {v: vdelta_cov_inv[v][0] \
-                   for v in range(len(newCover.genera))}
-        test3 = {v: self.vtau(vdelta_cov_inv[v][0]) \
-                   for v in range(len(newCover.genera))}
-        test4 = {v: vdelta_cov[self.vtau(vdelta_cov_inv[v][0])] \
-                   for v in range(len(newCover.genera))}
-
-        newLegsCover = [l for legs in newCover.legs for l in legs]
+        newLegsCover = flatten(newCover.legs)
         newLtau = {l: ll for l, ll in self._ltau.items() if l in newLegsCover}
         newVtau = {v: vdelta_cov[self.vtau(vdelta_cov_inv[v][0])] \
                    for v in range(len(newCover.genera))}
         newLmap = {l: ll for l, ll in self.lmap.items() if l in newLegsCover}
         newVmap = {v: vdelta[self.vmap[vdelta_cov_inv[v][0]]] \
                    for v in range(len(newCover.genera))}
-        return KLevelGraphCover(newCover, newBase, newLtau, newVtau, newLmap, newVmap)
+        return KLevelGraphCover(newCover, newBase, newLmap, newVmap, newLtau, newVtau)
 
 #################################
 #### Additional tests

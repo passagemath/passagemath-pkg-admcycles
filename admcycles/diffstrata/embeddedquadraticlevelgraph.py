@@ -65,6 +65,32 @@ class EmbeddedQuadraticLevelGraph(SageObject):
         self._top = None
         self._bot = None
 
+        # TODO make execution of tests dependent on some switch
+        self._sanity_check()
+
+    def _sanity_check(self):
+        """
+        Checks the sanity of the input data.
+
+        Raises ValueError if input data is invalid.
+        """
+
+        # Make shure dmp and dmp_cover are valid
+        if not all(l in flatten(self.covering.base.legs) and \
+                not self.covering.base.is_halfedge(l) \
+                for l in self.dmp.keys()):
+            raise ValueError("dmp has invalid keys")
+        if not all(l in flatten(self.covering.cover.legs) and \
+                not self.covering.cover.is_halfedge(l) \
+                for l in self.dmp_cover.keys()):
+            raise ValueError("dmp_cover has invalid keys")
+        tmp = set((i, j) for i, sig in enumerate(self.Q._sig_list) for j in range(sig.n) )
+        if set(self.dmp.values()) != tmp:
+            raise ValueError("dmp has invalid values")
+        tmp = set((i, j) for i, sig in enumerate(self.Q._sig_list_cover) for j in range(sig.n))
+        if set(self.dmp_cover.values()) != tmp:
+            raise ValueError("dmp_cover has invalid values")
+
     @classmethod
     def fromEmbeddedLevelGraph(cls, Q, ELG, ltau, vtau):
         """
