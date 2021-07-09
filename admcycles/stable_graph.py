@@ -1916,7 +1916,25 @@ class StableGraph(SageObject):
     # TODO: adapt to TautologicalRing
     def boundary_pullback(self, other):
         r"""
-        pulls back the tautclass/decstratum other to self and returns a prodtautclass with gamma=self
+        Pulls back the TautologicalClass or decstratum other to self and
+        returns a prodtautclass with gamma=self.
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph, psiclass
+            sage: G = StableGraph([0, 2], [[1, 2, 4, 3], [5]], [(3, 5)])
+            sage: H = StableGraph([2],[[1,2,4]],[])
+            sage: a = H.boundary_pushforward([psiclass(3,2,3)]); a
+            Graph :      [2] [[1, 2, 4]] []
+            Polynomial : psi_4
+            sage: G.boundary_pullback(a)
+            Outer graph : [0, 2] [[1, 2, 4, 3], [5]] [(3, 5)]
+            Vertex 0 :
+            Graph :      [0] [[1, 2, 3, 4]] []
+            Polynomial : psi_3
+            Vertex 1 :
+            Graph :      [2] [[1]] []
+            Polynomial : 1
         """
         from .tautological_ring import TautologicalClass
         from .admcycles import decstratum
@@ -1932,7 +1950,8 @@ class StableGraph(SageObject):
             # I would suggest to move it out of this class
             from .admcycles import (common_degenerations, prodtautclass,
                                     onekppoly, kppoly, kappacl, psicl)
-            commdeg = common_degenerations(self, other.gamma, modiso=True)
+            rename = not (set(self.list_markings()) == set(range(1, self.n() + 1)))
+            commdeg = common_degenerations(self, other.gamma, modiso=True, rename=rename)
             result = prodtautclass(self.copy(mutable=False), [])
 
             for (Gamma, dicv1, dicl1, dicv2, dicl2) in commdeg:
