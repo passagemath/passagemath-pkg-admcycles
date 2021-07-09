@@ -3166,10 +3166,18 @@ class prodtautclass(object):
 
     def _tautological_ring(self):
         r"""
-        Return the target of the gluing map.
+        Return the target tautological ring of the gluing map pushforward.
+
+        EXAMPLES::
+
+            sage: from admcycles.admcycles import prodtautclass, StableGraph
+            sage: H = StableGraph([2],[[1,2,4]],[])
+            sage: b = prodtautclass(H)
+            sage: b._tautological_ring()
+            TautologicalRing(g=2, n=(1, 2, 4), moduli='st') over Rational Field
         """
         from .tautological_ring import TautologicalRing
-        return TautologicalRing(self.gamma.g(), self.gamma.n())
+        return TautologicalRing(self.gamma.g(), self.gamma.list_markings())
 
     def factors(self):
         r"""
@@ -3187,6 +3195,15 @@ class prodtautclass(object):
         r"""
         Return the tautological class obtained by pushing forward under the gluing
         map associated to gamma.
+
+        EXAMPLES::
+
+            sage: from admcycles.admcycles import prodtautclass, StableGraph, psiclass, fundclass
+            sage: G = StableGraph([0, 2], [[1, 2, 4, 3], [5]], [(3, 5)])
+            sage: b = prodtautclass(G, protaut = [psiclass(4,0,4), fundclass(2,1)])
+            sage: b.pushforward()
+            Graph :      [0, 2] [[1, 2, 4, 3], [5]] [(3, 5)]
+            Polynomial : psi_3
         """
         if R is None:
             R = self._tautological_ring()
