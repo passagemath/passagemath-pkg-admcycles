@@ -182,7 +182,38 @@ class GeneralisedStratumCommon(SageObject):
         """
         return self.dim() + 1
 
-    # TODO: This should work "smarter", see comment in GeneralisedStratum
+    #### Ideally, we could always work with enhanced profiles, never with graphs.
+    #### Then edge maps could work like this:
+    ## Def: A leg is a tuple consisting of:
+    ## * an enhanced profile (of a levelgraph)
+    ## * the levelstratum inside the profile (e.g. for the profile (1,2,3) this would
+    ##   be either 1^top, 3^bot, (12) or (23)). These were computed for the stratum anyway.
+    ## * an orbit of a marked point of this gen levelstratum, which corresponds to an edge
+    ##   of the corresponding graph
+    ##   i.e. an ordered tuple of marked points equivalent by automorphisms of the corresponding
+    ##   BIC or 3-level graph (which should be also an automorphism of the full graph??!!)
+    ##
+    ## Then:
+    ## INPUT: (leg, enhanced profile)
+    ## The enhanced profile should be that of a degeneration of the graph of leg (!)
+    ##
+    ## OUTPUT: leg (on the second profile)
+    ##
+    ## Case 1:
+    ##   The levelstratum of the leg is unchanged by the degeneration.
+    ##   i.e.: (1,2) and (1,2,3) for an edge on (1,2).
+    ##   In this case the output is trivially the same edge embedded into (1,2,3)
+    ##   (because (1,2) is still a level of (1,2,3)).
+    ##
+    ## Case 2:
+    ##   The levelstratum is degenerated,
+    ##   i.e.: (1,2) and (1,3,2) for an leg e on (1,2).
+    ##   In this case we know that e (by checking the sign of the order) is either
+    ##   a leg on 1^bot or 2^top and the degeneration is given by top_to_bic_inv (or
+    ##   bot_to_bic_inv) of 3, where we can then track the marked point associated to e.
+    ####
+
+    # TODO: This should work "smarter", see above.
     @cached_method
     def explicit_leg_maps(self, enh_profile, enh_deg_profile, only_one=False):
         """
