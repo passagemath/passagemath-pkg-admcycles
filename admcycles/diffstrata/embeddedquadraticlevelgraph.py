@@ -109,7 +109,7 @@ class EmbeddedQuadraticLevelGraph(SageObject):
         EXAMPLES ::
         sage: from admcycles.diffstrata import *
         sage: Q = QuadraticStratum((0,), "gs")
-        sage: G = Q.smooth_QLG
+        sage: G = Q.smooth_LG
         sage: EmbeddedQuadraticLevelGraph.fromEmbeddedLevelGraph(Q, G.ELG_cover, G.covering._ltau, G.covering._vtau) == G
         True
         """
@@ -378,6 +378,32 @@ class EmbeddedQuadraticLevelGraph(SageObject):
                      for l in newCovering.base.levels}
         return EmbeddedQuadraticLevelGraph(self.Q, newCovering, newdmp,
                                            newdmpcover, newlevels)
+
+    def squish_vertical(self, level):
+        """
+        Squish level crossing below level 'level'.
+
+        Note that in contrast to the levelgraph method, we work with relative
+        level numbers here!
+
+        Args:
+            level (int): relative (!) level number.
+
+        Returns:
+            EmbeddedQuadraticLevelGraph: Result of squishing.
+
+        EXAMPLES ::
+
+        """
+        newCovering = self.covering.squish_vertical(
+            self.covering.base.internal_level_number(level))
+        newdmpcover = self.dmp_cover.copy()
+        newdmp = self.dmp.copy()
+        # level_number is (positive!) relative level number.
+        newdlevels = {l: -newCovering.base.level_number(l) \
+                      for l in newCovering.base.levels}
+        return EmbeddedQuadraticLevelGraph(self.Q, newCovering, newdmp,
+                                           newdmpcover, newdlevels)
 
     @property
     def involution(self):

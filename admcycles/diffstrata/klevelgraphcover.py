@@ -491,6 +491,38 @@ class KLevelGraphCover(SageObject):
                     return False
         return True
 
+    def squish_vertical(self, i):
+        """
+        Squish the level l (and the next lower level!) and return the new graph.
+
+        WARNING: Level l-1 does not exist anymore afterwards!!!
+
+        Args:
+            l (int): (internal) level number
+            quiet (bool, optional): No output. Defaults to True.
+
+        Returns:
+            KLevelGraphCover
+        """
+        vsquish = {}
+        newBase = self.base.squish_vertical(i, vsquish, quiet=True)
+
+        vsquish_cov = {}
+        newCover = self.cover.squish_vertical(i, vsquish_cov, quiet=True)
+
+        vsquish_cov_inv = defaultdict(list)
+        for v, vv in vsquish_cov.items():
+            vsquish_cov_inv[vv].append(v)
+
+        newLegsCover = flatten(newCover.legs)
+        newLtau = {l: ll for l, ll in self._ltau.items() if l in newLegsCover}
+        newVtau = {v: vsquish_cov[self.vtau(vsquish_cov_inv[v][0])] \
+                   for v in range(len(newCover.genera))}
+        newLmap = {l: ll for l, ll in self.lmap.items() if l in newLegsCover}
+        newVmap = {v: vsquish[self.vmap[vsquish_cov_inv[v][0]]] \
+                   for v in range(len(newCover.genera))}
+        return KLevelGraphCover(newCover, newBase, newLmap, newVmap, newLtau, newVtau)
+
     def delta(self, i):
         """
         Squish all levels except for i.

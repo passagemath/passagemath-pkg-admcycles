@@ -346,14 +346,14 @@ def clutch_quadratic(
     # smooth component (this is mainly to allow clutch to eat the output of
     # split...)
     if isinstance(top, admcycles.diffstrata.generalisedquadraticstratum.GeneralisedQuadraticStratum):
-        top = top.smooth_QLG
+        top = top.smooth_LG
     if isinstance(
             bottom, admcycles.diffstrata.generalisedquadraticstratum.GeneralisedQuadraticStratum):
-        bottom = bottom.smooth_QLG
+        bottom = bottom.smooth_LG
     if isinstance(
             middle, admcycles.diffstrata.generalisedquadraticstratum.GeneralisedQuadraticStratum):
         # in particular, middle is not None!
-        middle = middle.smooth_QLG
+        middle = middle.smooth_LG
     ldicts = []
     cover = clutch_abelian(
             Q.X,

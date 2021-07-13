@@ -5,6 +5,7 @@ import itertools
 from sage.structure.sage_object import SageObject # pylint: disable=import-error
 
 from admcycles.diffstrata.generalisedstratum import GeneralisedStratum
+from admcycles.diffstrata.generalisedstratum_common import GeneralisedStratumCommon
 from admcycles.diffstrata.embeddedlevelgraph import EmbeddedLevelGraph
 from admcycles.diffstrata.embeddedquadraticlevelgraph import EmbeddedQuadraticLevelGraph
 from admcycles.diffstrata.sig import Signature, QuadraticSignature
@@ -13,7 +14,7 @@ from admcycles.diffstrata.aux import unite_embedded_quadratic_graphs
 import admcycles.diffstrata.stratatautring
 import admcycles
 
-class GeneralisedQuadraticStratum(SageObject):
+class GeneralisedQuadraticStratum(GeneralisedStratumCommon):
     """
     A union of (meromorphic) quadratic strata with residue conditions.
 
@@ -37,17 +38,15 @@ class GeneralisedQuadraticStratum(SageObject):
 
     def __init__(self, sig_list, sig_list_cover, dcover, res_cond=[]):
         assert all(sig.k == 2 for sig in sig_list)
+        super(GeneralisedQuadraticStratum, self).__init__(k=2)
         self._sig_list = sig_list
         self._h0 = len(sig_list)
         self._sig_list_cover = sig_list_cover
-        self._bics = None
         self._bics_from_abelian = None
         self._involution = None
         self._dcover = dcover
         self._dcover_inv = None
-        self._smooth_QLG = None
-        self._DG = None
-        self._lookup_list = None
+        self._smooth_LG = None
         #self._res_cond = res_cond + self.res_cond_cover() # TODO do we really
                                                           # want to add
                                                           # res_cond_cover???
@@ -122,7 +121,7 @@ class GeneralisedQuadraticStratum(SageObject):
             % (self._sig_list,self._sig_list_cover,self._dcover,self._res_cond)
 
     @property
-    def smooth_QLG(self):
+    def smooth_LG(self):
         """
         The smooth EmbeddedQuadraticLevelGraph inside a GeneralisedQuadraticStratum.
 
@@ -132,34 +131,34 @@ class GeneralisedQuadraticStratum(SageObject):
 
             sage: from admcycles.diffstrata import *
             sage: X=QuadraticStratum((2,2), "p")
-            sage: X.smooth_QLG.QLG
+            sage: X.smooth_LG.QLG
             QuadraticLevelGraph([2],[[1, 2]],[],{1: 2, 2: 2},[0],True)
 
             Note that we get a single disconnected graph if the stratum is
             disconnected.
 
             sage: X=GeneralisedQuadraticStratum.fromQuadraticSigList([QuadraticSignature((0,), "gs"), QuadraticSignature((0,), "gs")])
-            sage: X.smooth_QLG.QLG
+            sage: X.smooth_LG.QLG
             QuadraticLevelGraph([1, 1],[[1], [2]],[],{1: 0, 2: 0},[0, 0],True)
 
         Returns:
             EmbeddedLevelGraph: The output of unite_embedded_graphs applied to
                 the (embedded) smooth_LGs of each component of self.
         """
-        if not self._smooth_QLG:
+        if not self._smooth_LG:
             graph_list = []
             for i, sig in enumerate(self._sig_list):
                 g = admcycles.diffstrata.quadraticlevelgraph.smooth_QLG(sig)
                 dmp = {j: (i, j-1) for j in range(1, sig.n+1)}
                 graph_list.append((self, g, dmp, {0: 0}))
-            smooth_QLGs = unite_embedded_quadratic_graphs(tuple(graph_list))
-            self._smooth_QLG = next(smooth_QLGs)
+            smooth_LGs = unite_embedded_quadratic_graphs(tuple(graph_list))
+            self._smooth_LG = next(smooth_LGs)
 
             # There should be only one graph up to isomorphism.
-            for QLG in smooth_QLGs:
-                assert QLG.is_isomorphic(self._smooth_QLG)
+            for LG in smooth_LGs:
+                assert QLG.is_isomorphic(self._smooth_LG)
 
-        return self._smooth_QLG
+        return self._smooth_LG
 
     @property
     def involution(self):
@@ -192,14 +191,6 @@ class GeneralisedQuadraticStratum(SageObject):
             for (l, ll) in self._dcover.items():
                 self._dcover_inv[ll].append(l)
         return self._dcover_inv
-
-    @property
-    def DG(self):
-        assert not self.is_empty()
-        if self._DG is None:
-            self._DG = admcycles.diffstrata.stratatautring.GenDegenerationGraph(
-                self)
-        return self._DG
 
     def quotient(self, enh_profile):
         """
@@ -328,23 +319,6 @@ class GeneralisedQuadraticStratum(SageObject):
         else:
             graph_list = self.X.enhanced_profiles_of_length(level)
         return [ep for ep in graph_list if self.has_involution(ep)]
-
-    """
-    def gen_bic_from_abelian(self):
-        self._bics_from_abelian = []
-        quotients = []
-        for ELG in self.find_quadratic():
-            try:
-                quotients.append(self.quotient(ELG))
-            except ValueError:
-                pass
-        for b in isom_rep(quotients):
-            if b.is_legal():
-                self._bics_from_abelian.append(b)
-            else:
-                assert False
-                #TODO: should not happen. Remove if.
-    """
 
     def gen_bic(self):
         """
@@ -545,88 +519,6 @@ class GeneralisedQuadraticStratum(SageObject):
         if self.X.smooth_LG.residue_zero(p_cover):
             return True
         return False
-
-    @property
-    def lookup_list(self):
-        """
-        The list of all (ordered) profiles.
-
-        Note that starting with SAGE 9.0 profile numbering is no longer deterministic.
-
-        Note that this generates all graphs and can take a long time for large strata!
-
-        Returns:
-            list: Nested list of tuples.
-
-        EXAMPLES ::
-
-        """
-        if self.is_empty():
-            return []
-        if self._lookup_list is None:
-            # First, we build the "lookup-list", i.e. the list of all profiles:
-            # the non-empty profiles can be found recursively:
-            # given a profile, we create new profiles by adding top and bottom
-            # degenerations of the corresponding bic to the begining and end.
-            self._lookup_list = [[tuple()]]  # only one with 0 levels
-            n = len(self.bics)
-            self._lookup_list += [[(i,) for i in range(n)]]  # bics
-            new_profiles = n
-            while new_profiles:
-                # we temporarily work with a set to avoid duplicates
-                self._lookup_list.append(set())
-                for profile in self._lookup_list[-2]:
-                    first = profile[0]
-                    for i in self.DG.top_to_bic(first).values():
-                        self._lookup_list[-1].add((i,)+profile)
-                    if len(profile) > 1:
-                        last = profile[-1]
-                        for i in self.DG.bot_to_bic(last).values():
-                            self._lookup_list[-1].add(profile+(i,))
-                self._lookup_list[-1] = list(self._lookup_list[-1])
-                new_profiles = len(self._lookup_list[-1])
-            self._lookup_list.pop()
-        return self._lookup_list
-
-    @property
-    def bics(self):
-        if self._bics is None:
-            self.gen_bic()
-        return self._bics
-
-    """
-    @property
-    def bics_from_abelian(self):
-        if self._bics_from_abelian is None:
-            self.gen_bic_from_abelian()
-        return self._bics_from_abelian
-
-    def check_bics_agree(self):
-        ""
-        For testing only: Check that bics returned by bics and bics_from_abelian are the same.
-
-        EXAMPLES:
-
-            sage: from admcycles.diffstrata import *
-            sage: assert QuadraticStratum((-1,-1,2), "p").check_bics_agree()
-            sage: assert QuadraticStratum((2,2), "p").check_bics_agree()
-            sage: assert QuadraticStratum((2,2), "gs").check_bics_agree()
-            sage: assert QuadraticStratum((-1,1), "p").check_bics_agree()
-            sage: assert GeneralisedQuadraticStratum.fromQuadraticSigList([QuadraticSignature((-1,-1,2), "p"), QuadraticSignature((-1,-1,-1,-1), "p")]).check_bics_agree()
-            sage: assert GeneralisedQuadraticStratum.fromQuadraticSigList([QuadraticSignature((-1,-1,2), "p"), QuadraticSignature((2,2), "gs")]).check_bics_agree() # long time
-            sage: assert GeneralisedQuadraticStratum.fromQuadraticSigList([QuadraticSignature((-2,2), "p")]).check_bics_agree()
-        ""
-        c = comp_list(self.bics, self.bics_from_abelian)
-        if c == ([],[]):
-            return True
-        else:
-            print("Bics don't agree!")
-            print("\nIn bics but not in bics_from_abelian:")
-            print(c[0])
-            print("\nIn bics_from_abelian but not in bics:")
-            print(c[1])
-            return False
-    """
 
 def QuadraticStratum(sig, difftype):
     return GeneralisedQuadraticStratum.fromQuadraticSigList([QuadraticSignature(sig, difftype)])
