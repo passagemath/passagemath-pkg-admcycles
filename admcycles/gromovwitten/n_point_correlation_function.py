@@ -159,7 +159,8 @@ def memoize(function):
 def point_correlation_function(n,K,t=2,method_theta='recursive'):
 
     r"""
-    Returns the n point correlation function truncated. This truncation, if it's not specified by t, is computed to be the lowest required to compute the invariant K.
+    Returns the n point correlation function truncated. This truncation, if it's not specified by t, is computed to be the lowest required to compute the invariant K. 
+    The computation is done using the non-recursive formula.
 
 
     INPUT:
