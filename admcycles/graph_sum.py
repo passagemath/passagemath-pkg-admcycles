@@ -10,7 +10,7 @@ from admcycles.double_ramification_cycle import DR_cycle
 from .tautological_ring import TautologicalRing
 
 import itertools
-from copy import deepcopy, copy
+from copy import copy
 
 from sage.combinat.integer_vector import IntegerVectors
 from sage.combinat.combinat import bernoulli_polynomial
@@ -193,21 +193,29 @@ def DR11_graphs(g, maxdeg=None):
     return result
 
 
-def removedups(li, comp=None, inplace=True):
-    if inplace:
-        l = li
-    else:
-        l = deepcopy(li)  # could be done more efficiently
+def removedups(li, comp=None):
+    """
+    Remove duplicates in a list ``li`` according to a comparison function.
+
+    This works inplace and modifies ``li``.
+
+    EXAMPLES::
+
+        sage: from admcycles.graph_sum import removedups
+        sage: L = [4,6,3,2,4,99,1,3,2]
+        sage: removedups(L)
+        sage: L
+        [6, 4, 99, 1, 3, 2]
+    """
     if comp is None:
         def comp(a, b):
             return a == b
-    n = len(l)
-    currn = len(l)
+    n = len(li)
+    currn = len(li)
     for i in range(n, -1, -1):
-        if any(comp(l[i], l[j]) for j in range(i + 1, currn)):
-            l.pop(i)
+        if any(comp(li[i], li[j]) for j in range(i + 1, currn)):
+            li.pop(i)
             currn -= 1
-    return l
 
 # Global factor = 1/|Aut(Gamma)|
 
