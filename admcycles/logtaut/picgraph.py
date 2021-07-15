@@ -1014,3 +1014,69 @@ def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
   if max(weights) == 0 and done:
     return [flow_dict]
   return ans_list
+
+
+
+
+
+
+
+
+  """
+now moving to PL functions
+"""
+from admcycles.admcycles import *
+
+def list_maximal_strata(g, n):
+    return list_strata(g, n, 3*g - 3 + n)
+
+# degeneration_graph(1,2) 
+# common_degenerations(G1, G2, rename = True)
+
+# OK, this global stuff is hard; let's do something local. Still need to define a PL/PP function on a fan in a lattice. 
+
+# v = vector([0,1]) 
+# f = sage.geometry.fan.RationalPolyhedralFan([(0,)], [v], None)
+# print(f)
+class ConeMorphism():
+    def __init__(self, domain_cone, codomain_cone, latticemap, check = True):
+        self.domain_cone = domain_cone
+        self.codomain_cone = codomain_cone
+        self.latticemap = latticemap
+        if check:
+            # print("checking", self.domain_cone, self.codomain_cone, self.latticemap)
+            assert latticemap in Hom(domain_cone.lattice(), codomain_cone.lattice())
+            fm = FanMorphism(latticemap, Fan([domain_cone]), codomain = Fan([codomain_cone]))
+
+
+
+
+
+class StackyFan():
+    def __init__(self, cones, facemaps):
+        self.cones = cones
+        self.facemaps = facemaps
+    
+def stackify_fan(fan, check = True):
+    FCL = fan.cone_lattice()
+    mylist = [a for a in FCL.list()]
+    del mylist[-1]
+    long_morphism_list = list(FCL.chains().elements_of_depth_iterator(2))
+    morphism_list = [a for a in long_morphism_list if not a[1] == fan]
+    # print([[P[0], P[1], Hom(P[0].lattice(), P[1].lattice())] for P in morphism_list][0])
+    facemaps = [ConeMorphism(P[0], P[1], Hom(P[0].lattice(), P[1].lattice())(1), check = check) for P in morphism_list]
+    return StackyFan(mylist, facemaps)
+
+
+class PL_function(sage.geometry.fan.RationalPolyhedralFan):
+    def __init__(self,cones,rays,lattice,function_dict, is_complete=None,virtual_rays=None, check = True):
+        sage.geometry.fan.RationalPolyhedralFan.__init__(self,cones,rays,lattice,is_complete=None,virtual_rays=None)
+        self.function_dict = function_dict
+        r"""
+        EXAMPLES:
+            sage: v = vector([0,1])
+            sage: PL_function([(0,)], [v], None, {})
+
+        """
+        if self.check:
+            self.function_dict.keys = self.cones
