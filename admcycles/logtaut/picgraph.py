@@ -1025,6 +1025,67 @@ def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
   """
 now moving to PL functions
 """
+
+# class FiniteCat(Category):
+#     def __init__(self, graph_dict, composition, check = False):
+#         r"""Input:
+#         graph_dict a dictionary of dictionaries. Keys at first level are objects, keys at second level are (targets of outgoing edges, values at second level are lists of vertices (all need to have a common parent). )
+#         composition is a the composition rule for the category. It is a dictionary whose keys are ordered pairs (`tuples' of length 2, like (1,2) ) of composable morphisms, and whose value is the composite. 
+#         """
+#         sage.graphs.digraph.DiGraph.__init__(self, data = graph_dict, format='dict_of_dicts', loops = True, vertex_labels=True,  multiedges=True, weighted = True)
+#         self.graph_dict = graph_dict
+#         self.composition = composition
+#         if check:
+#             return NotImplementedError("Idea is to check that composition is actually defined on all pairs of arrows - to do. ")
+#     def __repr__(self):
+#         return "Finite category with " + str(len(self.graph_dict)) + " objects. "
+#     def composite(self, e1, e2):
+#         r"""compose two arrows"""
+#         return self.composition[(e1, e2)]
+#     def hom_set(self, v1, v2):
+#         r"""homomorphisms from first to second object"""
+#         return self.graph_dict[v1][v2]
+
+
+class FiniteCat(sage.graphs.digraph.DiGraph):
+    def __init__(self, graph_dict, composition, check = False):
+        r"""INPUT:
+
+        - ``graph_dict`` -- (dict) a dictionary of dictionaries. Keys at first level are objects, keys at second level are (targets of outgoing edges, values at second level are lists of vertices (all need to have a common parent).
+        - ``composition`` -- the composition rule for the category. Can be given as a dictionary or a function. If a dictionary, then the keys are ordered pairs (`tuples' of length 2, like (1,2) ) of composable morphisms, and whose value is the composite. Here the ordering is important. This is supposed to be consistent with writing e1*e2 if e1 and e2 are functions. In other words, we assume that e2 goes from a to b and e1 goes from b to c, and the composite goes from a to c.
+        """
+        sage.graphs.digraph.DiGraph.__init__(self, data = graph_dict, format='dict_of_dicts', loops = True, vertex_labels=True,  multiedges=True, weighted = True)
+        self.graph_dict = graph_dict
+        if isinstance(composition, dict):
+            def fun(f, g):
+                return composition[(f,g)]
+            self.composition = fun
+        else: self.composition = composition
+        if check:
+            return NotImplementedError("Idea is to check that composition is actually defined on all pairs of arrows - to do. ")
+    def __repr__(self):
+        return "Finite category with " + str(len(self.graph_dict)) + " objects. "
+    def composite(self, e1, e2):
+        r"""compose two arrows. Here the ordering is important. This is supposed to be consistent with writing e1*e2 if e1 and e2 are functions. In other words, we assume that e2 goes from a to b and e1 goes from b to c, and the composite goes from a to c. """
+        return self.composition(e1, e2)
+    def hom_set(self, v1, v2):
+        r"""homomorphisms from first to second object"""
+        return self.graph_dict[v1][v2]
+    def objects(self):
+        return list(self.graph_dict)
+# def Digraph_to_FiniteCat(DG):
+#     if not DG.is_directed_acyclic():
+#         return ValueError("Graph is not directed acyclic, so I don't know how to define composition")
+#     # if not len(DG.multiple_edges()) == 0:
+#     #     return ValueError("Graph has multiple edges, so I don't know how to define composition. ")
+#     objectlist = DG.vertices()
+#     mydict = {}
+#     for S in objectlist:
+#         outgoingdict = {}
+#         for T in objectlist: 
+#             return True
+
+
 from admcycles.admcycles import *
 
 def list_maximal_strata(g, n):
@@ -1047,27 +1108,70 @@ class ConeMorphism():
             # print("checking", self.domain_cone, self.codomain_cone, self.latticemap)
             assert latticemap in Hom(domain_cone.lattice(), codomain_cone.lattice())
             fm = FanMorphism(latticemap, Fan([domain_cone]), codomain = Fan([codomain_cone]))
+    def compose(self, CM, check = True):
+        r"""Composing two cone morphisms. 
+        EXAMPLES::
+
+            sage: from admcycles.logtaut import *
+            sage: C3 = Cone([[0,1,0], [1,0,1]])
+            sage: C2 = Cone([[0,1],[1,0]])
+            sage: C1 = Cone([[1]])
+            sage: CM32 = ConeMorphism(C3, C2, Hom(C3.lattice(), C2.lattice())([[1,0],[0,1],[0,0]]))
+            sage: CM21 = ConeMorphism(C2, C1, Hom(C2.lattice(), C1.lattice())([[1],[0]]))
+            sage: CM31 = ConeMorphism(C3, C1, Hom(C3.lattice(), C1.lattice())([[1],[0], [0]]))
+            sage: CM21.compose(CM32, check = True) == CM31
+            True
+            """
+        assert self.domain_cone == CM.codomain_cone
+        return ConeMorphism(CM.domain_cone, self.codomain_cone, self.latticemap * CM.latticemap, check = check)
+    def __eq__(self, other):
+        if not self.domain_cone == other.domain_cone:
+            return False
+        if not self.codomain_cone == other.codomain_cone:
+            return False
+        for R in self.domain_cone.rays():
+            if not self.latticemap(R) == other.latticemap(R):
+                return False
+        return True
+    def domain(self): 
+        return self.domain_cone
+    def codomain(self): 
+        return self.codomain_cone
 
 
 
-
-
-class StackyFan():
+class StackyFan(FiniteCat):
+    r"""
+    There are things to decide here. The cone list shoudl probabyl be complete, but how complete do we want the list of facemaps to be? Shoudl it include all the identities on cones? Is it enough just to include maps between cones of consecutive (or equal) dimensions? 
+    Lemma: Let C be a strictly convex rational polyhedral cone, and F a face of C. Then there exists a chain of faces F = F_0 \sub F_1 \sub \cdots \sub F_n = C such that each F_i is a face of F_{i + 1} and dim F_i + 1 = dim(F_{i + 1}). 
+    Proof. Follows from the fact that maximal faces have dimension 1 less than that of C, and that every proper face is a face of a maximal face. \qed
+    So I think perhaps we just want to include the maps which go between cones of consecutive or equal dimensions. 
+    Or maybe the structure shoudl be a digraph? But then we still have to decide whether we want alll arrows or just a generating set. Is there a nice equivalence on digraphs? 
+    """
     def __init__(self, cones, facemaps):
-        self.cones = cones
-        self.facemaps = facemaps
+        graphdict = {A:{} for A in cones}
+        for F in facemaps:
+            graphdict[F.domain()][F.codomain()] = [F]
+        def comp(f, g):
+            return f.compose(g)
+        FiniteCat.__init__(self, graphdict, comp)
+    
     def __repr__(self):
-        return "Stacky fan with " + str(len(self.cones)) + " cones and "  + str(len(self.facemaps)) + " face maps. "
-
+        return "Stacky fan with " + str(len(self.objects())) + " cones and many face maps. "
+    def is_face_of(self, C1, C2):
+        r"""here C1, C2 are cones, and this function will check whether C1 is a face of C2. If all facemaps are given this is fast, but if only a generating set is given then there is something to check. """
+        return NotImplementedError
+    
     
 def stackify_fan(fan, check = True):
-    FCL = fan.cone_lattice()
+    FCL = fan.cone_lattice()#this is terribly slow! Can we do somethign faster? Is it always enough to check inclusions of cones of consecutive dimensions? 
     mylist = [a for a in FCL.list()]
     del mylist[-1]
-    long_morphism_list = list(FCL.chains().elements_of_depth_iterator(2))
-    morphism_list = [a for a in long_morphism_list if not a[1] == fan]
+    long_morphism_list = list(FCL.chains())
+    del long_morphism_list[0]
+    morphism_list = [a for a in long_morphism_list if not a[-1] == fan]
     # print([[P[0], P[1], Hom(P[0].lattice(), P[1].lattice())] for P in morphism_list][0])
-    facemaps = [ConeMorphism(P[0], P[1], Hom(P[0].lattice(), P[1].lattice())(1), check = check) for P in morphism_list]
+    facemaps = [ConeMorphism(P[0], P[-1], Hom(P[0].lattice(), P[-1].lattice())(1), check = check) for P in morphism_list]
     return StackyFan(mylist, facemaps)
 
 
