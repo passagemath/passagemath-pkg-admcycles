@@ -1056,6 +1056,9 @@ class StackyFan():
     def __init__(self, cones, facemaps):
         self.cones = cones
         self.facemaps = facemaps
+    def __repr__(self):
+        return "Stacky fan with " + str(len(self.cones)) + " cones and "  + str(len(self.facemaps)) + " face maps. "
+
     
 def stackify_fan(fan, check = True):
     FCL = fan.cone_lattice()
