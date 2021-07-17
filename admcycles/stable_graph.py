@@ -1654,7 +1654,7 @@ class StableGraph(SageObject):
 
     def contract_edge(self, e, adddata=False):
         r"""
-        Contracts the edge e=(e0,e1).
+        Contracts the edge e=(e0,e1) or the list of edges e.
 
         This method returns nothing by default. But if ``adddata`` is set to
         ``True``, then it returns a tuple ``(av, edgegraph, vnum)`` where
@@ -1671,6 +1671,8 @@ class StableGraph(SageObject):
 
           - ``diccv`` is a dictionary mapping old vertex numbers to new vertex
             numbers
+        
+        When e is a list of edges, only ``diccv`` is returned.
 
         EXAMPLES::
 
@@ -1703,9 +1705,35 @@ class StableGraph(SageObject):
             Traceback (most recent call last):
             ...
             ValueError: the graph is not mutable; use a copy instead
+        
+        Contracting multiple edges at once::
+        
+            sage: from admcycles import StableGraph
+            sage: G = StableGraph([0,1,2],[[1,2,3,4],[5,6],[7]],[(2,3),(4,5),(6,7)],mutable=True)
+            sage: G.contract_edge([(2,3),(4,5)],adddata=True)
+            {0: 0, 1: 0, 2: 1}
+            sage: G
+            [2, 2] [[1, 6], [7]] [(6, 7)]
+            sage: G.contract_edge([(6,7)])
+            sage: G
+            [4] [[1]] []
+            sage: G.contract_edge([],adddata=True)
+            {0:0}
         """
         if not self._mutable:
             raise ValueError("the graph is not mutable; use a copy instead")
+        
+        if len(e)==0 or isinstance(e[0], tuple):
+            # e is a list of edges
+            if adddata:
+                diccv = {i:i for i in range(self.num_verts())}
+                for ed in e:
+                    _, _, _, dicnew = self.contract_edge(ed, adddata=True)
+                    diccv = {i:dicnew[diccv[i]] for i in diccv}
+                return diccv
+            for ed in e:
+                self.contract_edge(ed)
+            return None
 
         v0 = self.vertex(e[0])
         v1 = self.vertex(e[1])
