@@ -1718,7 +1718,7 @@ class StableGraph(SageObject):
             sage: G
             [4] [[1]] []
             sage: G.contract_edge([],adddata=True)
-            {0:0}
+            {0: 0}
         """
         if not self._mutable:
             raise ValueError("the graph is not mutable; use a copy instead")
