@@ -1091,8 +1091,7 @@ from admcycles.admcycles import *
 def list_maximal_strata(g, n):
     return list_strata(g, n, 3*g - 3 + n)
 
-# degeneration_graph(1,2) 
-# common_degenerations(G1, G2, rename = True)
+
 
 # OK, this global stuff is hard; let's do something local. Still need to define a PL/PP function on a fan in a lattice. 
 
@@ -1174,7 +1173,6 @@ def stackify_fan(fan, check = True):
     facemaps = [ConeMorphism(P[0], P[-1], Hom(P[0].lattice(), P[-1].lattice())(1), check = check) for P in morphism_list]
     return StackyFan(mylist, facemaps)
 
-
 class PL_function(sage.geometry.fan.RationalPolyhedralFan):
     def __init__(self,cones,rays,lattice,function_dict, is_complete=None,virtual_rays=None, check = True):
         sage.geometry.fan.RationalPolyhedralFan.__init__(self,cones,rays,lattice,is_complete=None,virtual_rays=None)
@@ -1187,3 +1185,9 @@ class PL_function(sage.geometry.fan.RationalPolyhedralFan):
         """
         if self.check:
             self.function_dict.keys = self.cones
+
+
+
+degeneration_graph(1,2) 
+common_degenerations(G1, G2, rename = True)
+
