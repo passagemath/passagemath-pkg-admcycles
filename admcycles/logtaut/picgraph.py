@@ -659,6 +659,38 @@ class GraphStabilityCondition(ModuleElement):
         parent : a class:`GraphStabilitySpace`
         d : total degree
         degdict : a dictionary
+        
+        EXAMPLES::
+
+            sage: from admcycles.logtaut import GraphStabilitySpace
+            sage: from admcycles import StableGraph
+            sage: V = GraphStabilitySpace(1,2)
+            sage: phi = V(0,{(0,(1,2)):3, (1,):5, (2,):-5})
+            sage: G = StableGraph([1,0],[[5],[3,1,2]],[(5,3)])
+            sage: phi.weight(G,1)
+            3
+            sage: phi.weight(G,0)
+            -3
+        
+        TESTS::
+
+            sage: from admcycles.logtaut import *
+            sage: from admcycles import list_strata
+            sage: V = GraphStabilitySpace(1,2)
+            sage: phi = V(0,{(0,(1,2)):3, (1,):5, (2,):-5})
+            sage: for e in range(3):
+            ....:     for gamma in list_strata(1,2,e):
+            ....:         for v in range(gamma.num_verts()):
+            ....:             print(gamma,v,phi.weight(gamma,v))
+            ....:
+            [1] [[1, 2]] [] 0 0
+            [0] [[1, 2, 3, 4]] [(3, 4)] 0 0
+            [0, 1] [[1, 2, 3], [4]] [(3, 4)] 0 3
+            [0, 1] [[1, 2, 3], [4]] [(3, 4)] 1 -3
+            [0, 0] [[1, 2, 5], [3, 4, 6]] [(3, 4), (5, 6)] 0 3
+            [0, 0] [[1, 2, 5], [3, 4, 6]] [(3, 4), (5, 6)] 1 -3
+            [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] 0 5
+            [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] 1 -5
         """
         ModuleElement.__init__(self, parent)
         
@@ -672,10 +704,61 @@ class GraphStabilityCondition(ModuleElement):
             """
             g = gamma.g()
             n = gamma.n()
+            #If gamma is not in canonical_label form, call the function again
+            H = gamma.copy()
+            dicv, _ = H.set_canonical_label(certificate=True)
+            H.set_immutable()
+            if gamma != H:
+                return zero_weight(H, dicv[v])
+            
             #TODO: check that g,n agree with parent g,n
+            if gamma.num_verts()==1:
+                return ZZ(0)
+            
             if gamma.num_verts()==2 and gamma.num_edges()==1:
-                if n==0 and gamma.genera(0)==gamma.genera(1):
-                    return ZZ(0)
+                if n==0:
+                    if gamma.genera(v)<gamma.genera(1-v):
+                        return degdict[(gamma.genera(v),())]
+                    elif gamma.genera(v)==gamma.genera(1-v):
+                        return ZZ(0)
+                    else:
+                        return -degdict[(gamma.genera(1-v),())]
+                if 1 not in gamma.legs(v):
+                    v=1-v
+                    sign = -ZZ(1)
+                else:
+                    sign = ZZ(1)
+                return sign*degdict[(gamma.genera(v),gamma.list_markings(v))]
+            
+            if sorted(gamma.genera())==[0,g-1] and gamma.num_edges()==2:
+                u = gamma.genera().index(0)
+                if len(gamma.legs(u))==3 and len(gamma.list_markings(u))==1:
+                    j = gamma.list_markings(u)
+                    sign = ZZ(-1)**(u != v)
+                    return sign*degdict[j]
+            
+            # The above concludes the input of the base cases from degdict
+            # Now we need to start the actual recursion
+            # First we contract all edges not having EXACTLY one half-edge at v and see if this changes the graph
+            # if so, we compute the weight of v as - sum of other weights
+            H = gamma.copy()
+            dicv = H.contract_edge([e for e in gamma.edges() if sum(1 for a in e if a in gamma.legs(v))!=1],adddata=True)
+            
+            if H != gamma or gamma.num_verts()>2:
+                H.set_immutable()
+                return -sum([zero_weight(H,w) for w in range(H.num_verts()) if w!=dicv[v]], ZZ(0))
+            
+            # Now we know that gamma has precisely two vertices, at least two edges and no self-edges
+            if n == 0:
+                return ZZ(0) # see Kass-Pagani, Proposition 3.9
+            # Compute E3 = weight of genus zero vertex in (g=0) -3 edges- (g-2; 1,...,n)
+            if g>=2:
+                E3 = -sum(degdict[(i,)] for i in range(1,n+1))/ZZ(2*g-2)
+            else:
+                E3 = 0 # will not appear with nonzero coefficient
+            e = gamma.num_edges()
+            h = gamma.genera(v)
+            return (e-2+2*h)*E3+sum(degdict[(i,)] for i in gamma.list_markings(v))
         
         self._zero_weight = zero_weight
         
@@ -685,6 +768,52 @@ class GraphStabilityCondition(ModuleElement):
         if g != 1:
             return zw + self.d/(ZZ(2)*g-2)*(ZZ(2)*gamma.genera(v)-2+gamma.num_legs(v))
         return zw + self.d*ZZ(1 in gamma.legs(v))
+
+    def _compatibility_check(self, maxedge=None):
+        r"""
+        Checks compatibility of the stability condition with all edge contractions
+        of stable graphs (for up to maxedge edges).
+        
+        EXAMPLES::
+        
+            sage: from admcycles.logtaut import GraphStabilitySpace
+            sage: V = GraphStabilitySpace(3,2)
+            sage: phi = V(0,{(0,(1,2)):17, (1,(1,)):9, (1,(1,2)):-4, (2,(1,)):-2, (2,(1,2)):0, (1,):0, (2,):-9})
+            sage: phi._compatibility_check()
+            True
+            sage: phi = V(5,{(0,(1,2)):17, (1,(1,)):9, (1,(1,2)):-4, (2,(1,)):-2, (2,(1,2)):0, (1,):0, (2,):-9})
+            sage: phi._compatibility_check()
+            True
+            sage: V = GraphStabilitySpace(2,2)
+            sage: phi = V(9,{(0,(1,2)):17, (1,(1,)):9, (1,(1,2)):-4, (1,):0, (2,):-9})
+            sage: phi._compatibility_check()
+            True
+            sage: V = GraphStabilitySpace(3,0)
+            sage: phi = V(0,{(1,()):8})
+            sage: phi._compatibility_check()
+            True
+            sage: V = GraphStabilitySpace(5,0)
+            sage: phi = V(-1,{(1,()):8, (2,()):-3})
+            sage: phi._compatibility_check(5)
+            True
+            sage: V = GraphStabilitySpace(0,5)
+            sage: phi = V(17,{(0,(1,2)):8, (0,(1,3)):3, (0,(1,4)):-1, (0,(1,5)):8, (0,(1,2,3)):9, (0,(1,2,4)):-3, (0,(1,2,5)):0, (0,(1,3,4)):-5, (0,(1,3,5)):2, (0,(1,4,5)):-133})
+            sage: phi._compatibility_check()
+            True
+        """
+        g, n = self.parent()._g, self.parent()._n
+        if maxedge is None:
+            maxedge = 3*g-3
+        from admcycles import list_strata
+        for d in range(1,maxedge+1):
+            for gamma in list_strata(g,n,d):
+                for e in gamma.edges():
+                    H = gamma.copy()
+                    av, _, vnum, _ = H.contract_edge(e,adddata=True)
+                    H.set_immutable()
+                    if not sum(self.weight(gamma,w) for w in vnum) == self.weight(H,av):
+                        return (False, gamma,e)
+        return True
 
     def copy(self):
         P = self.parent()
