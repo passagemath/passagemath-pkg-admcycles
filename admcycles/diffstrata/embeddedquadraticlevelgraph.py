@@ -555,3 +555,20 @@ class EmbeddedQuadraticLevelGraph(SageObject):
                 for i in range(len(dmpscov)):
                     dmp_LG[lmap_inv[dmp_inv[l]][i]] = dmpscov[i]
             yield cls(Q,covering,dmp,dmp_LG,dlevels)
+
+    @property
+    @cached_method
+    def full_residue_matrix(self):
+        """
+        Residue matrix with GRC conditions, the conditions from the covering
+        and RT conditions (for each vertex of the cover).
+
+        Returns:
+            matrix: Matrix with # of poles of cover columns and a row for each condition.
+        """
+        M = self.Q.residue_matrix()
+        if M:
+            M = M.stack(self.ELG_cover.residue_matrix_from_RT)
+        else:
+            M = self.ELG_cover.residue_matrix_from_RT
+        return M

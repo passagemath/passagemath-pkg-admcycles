@@ -2,6 +2,9 @@ from __future__ import print_function
 
 import itertools
 
+from sage.matrix.constructor import matrix  # pylint: disable=import-error
+from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
+from sage.rings.rational_field import QQ  # pylint: disable=import-error
 from sage.structure.sage_object import SageObject # pylint: disable=import-error
 
 from admcycles.diffstrata.generalisedstratum import GeneralisedStratum
@@ -52,6 +55,7 @@ class GeneralisedQuadraticStratum(GeneralisedStratumCommon):
                                                           # res_cond_cover???
         self._res_cond = res_cond
         self.X = GeneralisedStratum(self._sig_list_cover, self._res_cond)
+        self._polelist = list(set(dcover[p] for p in self.X._polelist))
 
     def res_cond_cover(self):
         """
@@ -320,6 +324,78 @@ class GeneralisedQuadraticStratum(GeneralisedStratumCommon):
             graph_list = self.X.enhanced_profiles_of_length(level)
         return [ep for ep in graph_list if self.has_involution(ep)]
 
+    @cached_method
+    def residue_matrix(self):
+        """
+        Calculate the matrix associated to the residue space,
+        i.e. a matrix with a line for every residue condition and a column for every pole of self.
+
+        The residue conditions consist of the ones coming from the GRC
+        (in _res_cond) and the covering.
+        For inclusion of the residue theorem on each component, use smooth_LG.full_residue_matrix!
+        """
+        M1 = self.X.residue_matrix()
+        M2 = self.residue_matrix_from_cover()
+        M = M1.stack(M2)
+        return M
+
+    def residue_matrix_from_cover(self):
+        """
+        Calculate the matrix given by the residue constrains imposed by the
+        covering.
+
+        Returns:
+            SAGE matrix: residue matrix (with QQ coefficients)
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import QuadraticStratum
+            sage: Q=QuadraticStratum((-2,2), "p")
+            sage: Q.residue_matrix_from_cover()
+            [1 1]
+
+            sage: Q=QuadraticStratum((-3,-3,2), "p")
+            sage: Q.residue_matrix_from_cover().echelon_form()
+            [1 0]
+            [0 1]
+        """
+        res_vec = []
+        for q in self._polelist:
+            res_c = self.dcover_inv[q]
+            # note: int(True)=1, int(False)=0
+            res_vec += [[int(p in res_c) for p in self.X._polelist]]
+        return matrix(QQ, res_vec)
+
+    @cached_method
+    def dim(self):
+        """
+        Return the dimension of the projectivized stratum.
+
+        Empty strata return -1.
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata import *
+            sage: Q=QuadraticStratum((-1,5), "p")
+            sage: Q.dim()
+            3
+            sage: all(B.top.dim() + B.bot.dim() == Q.dim()-1 for B in Q.bics)
+            True
+        """
+        if self.is_empty():
+            return -1
+        # add residue conditions from RT for every connected component:
+        M = self.smooth_LG.full_residue_matrix
+        dim = 0
+        for sig in self._sig_list:
+            if sig.difftype == "p":
+                dim += 2*sig.g + sig.n - 2
+            else:
+                assert sig.difftype == "gs"
+                dim += 2*sig.g + sig.n - 1
+        dim += - M.rank() + len(self._polelist) - 1
+        return dim
+
     def gen_bic(self):
         """
         Generates all BICs (using bic) as EmbeddedLevelGraphs.
@@ -393,6 +469,9 @@ class GeneralisedQuadraticStratum(GeneralisedStratumCommon):
         """
         if self.X.is_empty():
             return True
+        #### TODO ####
+        #### THIS IMPLEMENTATION IS CRAP!!!! ####
+        ##############
         for (i, sig) in enumerate(self._sig_list):
             if sig.difftype == "gs" or sig.g >= 3:
                 continue
