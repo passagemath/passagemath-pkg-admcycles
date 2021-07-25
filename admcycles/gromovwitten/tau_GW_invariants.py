@@ -42,9 +42,89 @@ from admcycles.gromovwitten.invariants_elliptic_curve import*
 #Note: Until now, the genus was omitted, we where assuming that it was already the correct one. Here the genus comes from the genus of the graph. We should add what 
 #      happens if the genus does not corresponds to the correct one.
 
+
 var('alpha beta omega')
 
-def invariant_construction(dict_inv,comb):
+def sign_class(gmm):
+    r"""
+    Returns 1 if gmm is an odd class or 0 otherwise
+
+    """
+
+    if gmm == 1 or gmm == omega:
+        return 0
+    else:
+        return 1
+
+def sign_product_class(L):
+    r"""
+    Returns 1 if the product of the classes of L has odd degree, or 0 otherwise.
+
+    INPUT: 
+    
+    L : list
+        List [gmm1,gmm2,...] of classes inside {1,alpha,beta,omega} representing the product of
+        the respective evaluation classes in the cohomology of Mgn(E,-)
+
+    """
+
+    result = 0 
+
+    for gmm in L:
+        result += sign_class(gmm)
+        result = result%2
+    return result
+
+def sign_prod_tensor(L1,L2):
+    r"""
+    Returns the exponent of the sign resulting from the product of the classes represented by
+    L1 and L2 inside the tensor product cohomology groups.
+
+    INPUT
+
+    L1 : list 
+         List  [L11,L12,...] of list L1i. Each L1i is of the same form as the input of sign_product_class
+
+    L1 : list 
+         List  [L21,L22,...] of list L1i. Each L2i is of the same form as the input of sign_product_class
+    
+    """
+
+
+    sign = 0 
+
+    for i in range(len(L2)-1):
+        for j in range(i+1,len(L1)):
+            sign += sign_product_class(L1[j])*sign_product_class(L2[i])
+
+    return sign%2
+
+def sign_prod_tensor2(L):
+    r"""
+    Returns the exponent of the sign arising from the product of the classes inside the list L.
+
+    INPUT:
+
+    L : list
+        List of list [L1,...Ln] where each L_i is of the same form as the input of sign_prod_tensor
+    
+    """
+
+    e = len(L)
+
+    if e == 0 or e == 1:
+        return 0
+
+    sign = sign_prod_tensor(L[0],L[1])
+    L0 = [L[0][i]+L[1][i] for i in range(len(L[0]))]
+
+    new_L = [L0]+L[2:]
+    sign += sign_prod_tensor2(new_L)
+
+    return sign%2
+    
+
+def invariant_construction(dict_inv,comb,L):
 
     r"""
     Returns the multiplication of invariants corresponding to the end of the recursion
@@ -67,28 +147,40 @@ def invariant_construction(dict_inv,comb):
           assign to the edge (h1,h2).    
 
     """
+    L_aux = [[copy(ll)   for ll in l]   for l in L]
+
 
     dict_inv2 = {key:[copy(dict_inv[key][0]),[copy(l) for l in dict_inv[key][1]]] for key in dict_inv}
     
     for key in comb: #we add the classes collected in comb to the classes of dict_inv
         dict_inv2[key[1]][1].append([key[0],comb[key][0]])
         dict_inv2[key[3]][1].append([key[2],comb[key][1]])
+        L1 = [[1] for v in dict_inv] 
+        L1[key[1]].append(comb[key][0])
+        L1[key[3]].append(comb[key][1])
+        L_aux.append(L1)
+
+    sign = sign_prod_tensor2(L_aux)
 
     result = 1
+    genera = []
 
     for v in dict_inv2: #we construct the general GW class and compute the invariants
         ev_class = dict_inv2[v][1]
         ev_class.sort()
         new_ev = [l[1] for l in ev_class]
-        GW_class = GW_class_E(new_ev,dict_inv2[v][0])
+        dec = dict_inv2[v][0]
+        GW_class = GW_class_E(dec.gamma.g(),len(new_ev),new_ev,tautclass([dec]))
         inv_v = GW_class.kappa_reduction()
         result = result*inv_v
+        genera.append(v)
+    
 
-    return result
+    return (-1)**sign* result
 
 
 
-def invariant_recursion(dict_inv,vertices,dict_deg,edges,loops,comb):
+def invariant_recursion(dict_inv,vertices,dict_deg,edges,loops,comb,L):
 
     r"""
     Returns the sum (over all the possible combinations of classes assign 
@@ -135,11 +227,14 @@ def invariant_recursion(dict_inv,vertices,dict_deg,edges,loops,comb):
 
     if len(vertices) == 0: #recursion ends
         conditional = True
+
         for vert in dict_deg:
             if dict_deg[vert] != 0:
                 return 0
+
         #print("dic_deg end rec",dict_deg) #NOTE: might happend that we have here degree still positive and hence must be zero
-        return invariant_construction(dict_inv,comb) 
+        return invariant_construction(dict_inv,comb,L) 
+
     else:
         v = vertices[0] #vertix where we apply the recursion5tf
         new_vertices = vertices[1:]
@@ -168,17 +263,24 @@ def invariant_recursion(dict_inv,vertices,dict_deg,edges,loops,comb):
             for edge in edges_v: # all edges that are not loops must have class 1 at the vertix
                 h = (edge[0],v,edge[1],edge[2])
                 comb[h]=[1,omega]
+
             for c in loop_comb: #for every possible assignment we compute the formula
                 com = copy(comb)
                 sign =  0
+
                 for s in range(len(c)):
                     s1 = loop_list[s]
+                    
                     if c[s][0] == alpha:
                         sign += 1
                     s2 = (s1[0],v,s1[1],s1[2])
-                    com[tuple(s2)] = c[s] # we add the assignments to the dictionary
-                inv = invariant_recursion(dict_inv,new_vertices,dict_deg, edges,loops,com) #apply recursion 
+
+                    # print('\n\n\n\n',c,'\n\n0',c[s],'\n\n\n')
+                    com[tuple(s2)] = list(c[s]) # we add the assignments to the dictionary
+
+                inv = invariant_recursion(dict_inv,new_vertices,dict_deg, edges,loops,com,L) #apply recursion 
                 result +=  (-1)**sign*inv #we have to take care of some signs
+
             return result   
 
         #Now we are in the case where we have different partitions.
@@ -192,6 +294,7 @@ def invariant_recursion(dict_inv,vertices,dict_deg,edges,loops,comb):
             p0 = len(edges_v) - len(part) #compute number of 0, 1 and 2 in the partition
             j = 0 
             stop = True
+
             while stop:
                 if j >= len(part):
                     stop = False
@@ -216,6 +319,7 @@ def invariant_recursion(dict_inv,vertices,dict_deg,edges,loops,comb):
                     combination[h1] = [omega,1] #add the edge to the dictionary
                     ed_v_aux.remove(h) #remove the edge for not be count in the next combination
                     #dict_deg1[v]+=-2
+
                 #NOTE:qUESTIION: ARE WE DECREASING THE DEGREES WHEN WE PUT W???? We don't need to do it since with the partition we are fulling all the degree
                 Comb1 = Combinations(range(len(ed_v_aux)),p1)
 
@@ -263,37 +367,50 @@ def invariant_recursion(dict_inv,vertices,dict_deg,edges,loops,comb):
                             for comb3 in loop_comb:
 
                                 combination4 = copy(combination3)
-                                
+                                # print("check this out",comb3)
+                                # print("some",combination4)
                                 for s in range(len(comb3)):
                                     s1 = loop_list[s]
                                     if comb3[s][0] == alpha: #the alpha assignments needs to change the sign
                                         sign +=1
                                     s2 = (s1[0],v,s1[1],s1[2])
-                                    combination4[s2] = [comb3[s]]
+                                    # print("2this too",s2,"\n\n",s,"\n\n·",comb3)
+                                    combination4[s2] = [comb3[s][0],comb3[s][1]]
 
-                                inv = invariant_recursion(dict_inv,new_vertices,dict_deg3, edges,loops,combination4)
+                                inv = invariant_recursion(dict_inv,new_vertices,dict_deg3, edges,loops,combination4,L)
                                 result += (-1)**sign* inv
                         else:
-                            inv = invariant_recursion(dict_inv,new_vertices,dict_deg3, edges,loops,combination3)
+                            inv = invariant_recursion(dict_inv,new_vertices,dict_deg3, edges,loops,combination3,L)
                             result += (-1)**sign* inv
         return result
                         
 
 def complete_zeros(decstr_class):
+    r"""
+    Returns the decorated stratum class decstr_class but adding to the dictionary of psi classes in 
+    the Kppoly i:0 for each i that is not in the the dictionary already
+
+    """
+
     poly = decstr_class.poly
     monom = poly.monom
     coeff = poly.coeff
     gamma = decstr_class.gamma
     new_monom = []
+
     for term in monom:
         psi = term[1]
+        
         for v in gamma._legs:
             for leg in v:
                 if leg not in psi:
                     psi[leg] = 0
+
         new_monom.append((term[0],psi))
+
     new_poly = KappaPsiPolynomial(new_monom,coeff)
     new_decstr = decstratum(gamma,poly = new_poly)
+
     return new_decstr 
 
 class GW_class_E(object):
@@ -301,25 +418,127 @@ class GW_class_E(object):
     A class in the cohomology of M_g,n of the form a decorated stratum class and a Gromov Witten class. Internally it's represented by a list of evaluation classes 
     corresponding to each marked point, and a decorated stratum class as a decstratum object.
 
+    EXAMPLE::
+
+        sage: from admcycles.gromovwitten.tau_GW_invariants import GW_class_E,alpha,beta,omega
+        sage: from admcycles import psiclass, kappaclass, StableGraph
+        sage: I = GW_class_E(1,1,[omega]); I
+        Descendent classes:[omega]
+        Tautological class:
+        Graph :      [1] [[1]] []
+        Polynomial : 1*
+        sage: I = GW_class_E(1,2,[alpha,beta],psiclass(1,1,2)); I
+        Descendent classes:[alpha, beta]
+        Tautological class:
+        Graph :      [1] [[1, 2]] []
+        Polynomial : 1*psi_1^1
+        sage: I = GW_class_E(2,2,[omega,1],psiclass(1,2,2)*kappaclass(1,2,2)); I
+        Descendent classes:[omega, 1]
+        Tautological class:
+        Graph :      [2] [[1, 2]] []
+        Polynomial : 1*(kappa_1^1 )_0 psi_1^1
+
 
     """
-    def __init__(self, evaluation_class, decstratum):
+
+    def __init__(self,g,n, evaluation_class, tau_class= None):
 
         self.evaluation_class = evaluation_class 
-        #self.mark__points = len(evaluation_class) 
-        self.decstratum = complete_zeros(decstratum)
-        self.gamma = self.decstratum.gamma
-        self.poly = self.decstratum.poly
-        self.genus = self.gamma.g()
-        self.mark_points = len(self.decstratum.gamma._legs)-2 * len(self.decstratum.gamma._edges)
+        self.genus = g 
+        self.mark_points = n
+
+        if tau_class == None:
+
+            if 2*g-2+n <= 0:
+                self.tau_class = [1]
+                self.decstratum = 1 #NOTE:wirte invariant on these cases.
+            else:
+                dec = lambdaclass(0,g,n).terms[0]
+                dec1 = complete_zeros(dec)
+                self.tau_class = tautclass([dec1]) 
+                self.decstratum = self.tau_class.terms[0]
+                self.gamma = self.decstratum.gamma
+                self.poly = self.decstratum.poly
+            
+        else:
+
+            new_decs = []
+            for decs in tau_class.terms:
+                new_decs.append(complete_zeros(decs))
+
+            self.tau_class = tautclass(new_decs)
+            self.decstratum = self.tau_class.terms[0]
+            self.gamma = self.decstratum.gamma
+            self.poly = self.decstratum.poly
 
     def __repr__(self):
 
-        return 'Descendent classes:' + repr(self.evaluation_class) + '\n' + 'Tautological class:'+'\n'+ repr(self.decstratum)
+        return 'Descendent classes: ' + repr(self.evaluation_class) + '\n' + 'Tautological class: '+'\n'+ repr(self.tau_class)
 
 
+    def dimension_filter(self):
+        r"""
+        Returns the GW_class_E resulting from erasing from self the term that do not satisfy the degree axiom.
+
+        """
+
+        g = self.genus
+        n = self.mark_points
+        tau_class = self.tau_class
+        eval_classes = self.evaluation_class
 
 
+        vdim = 2*(2*g-2+n) #virtual dimension
+
+        # now we compute the degree coming from the evaluation classes
+
+        d_ev = 0
+
+        for i in range(n):
+            ev = eval_classes[i]
+            if ev == omega:
+                d_ev += 2
+            elif ev != 1:
+                d_ev += 1
+
+    
+        if d_ev%2 != 0: #if the degree is odd, it does not satisfy the degree axiom
+            return GW_class_E(g,n,eval_classes,[0])
+
+        if tau_class == [1]: # unstable case: 2g-2+n<= 0
+            if d_ev == vdim:
+                return self
+            else:
+                return GW_class_E(g,n,eval_classes,[0])
+        
+        else: #case with tautological classes
+
+            d = vdim - d_ev # degree the tautological class must have
+            new_dec_list = []
+            
+            for dec in tau_class.terms: #check if the decstratum of tau_class satisfy this degree
+                new_dec = dec.degree_part(d/2)
+                if new_dec != [] or len(new_dec.poly) != 0:
+                    new_dec_list.append(new_dec)
+                
+            #build the new GW_class_E class
+            new_class = GW_class_E(g,n,eval_classes, tautclass(new_dec_list))
+
+            return new_class
+
+    def odd_classes(self):
+        r"""
+        Returns a Boolean True-False. It returns true if the number of alpha classes of self is equal
+        to the number of beta classes. It returns False otherwise.
+        """
+
+        k = 0
+        for ev in  self.evaluation_class:
+            if ev == alpha:
+                k += 1
+            elif ev == beta:
+                k += -1
+        return k == 0
     
 
     def mark_legs(self):
@@ -331,9 +550,34 @@ class GW_class_E(object):
         corresponding evaluation class. In other words it returns a dictionary 
         of the form {v:[[mark leg,class]...]}
 
+        EXAMPLE::
+
+            sage: from admcycles.gromovwitten.tau_GW_invariants import GW_class_E,alpha,beta,omega
+            ....: from admcycles import psiclass, kappaclass, StableGraph
+            ....:
+            sage: G = StableGraph([0,1,1],[[1,2,4,5],[3,6,7],[8,9]],[(4,6),(5,8),(7,9)])
+            ....: I = GW_class_E(3,3,[1,omega,omega],psiclass(1,3,3)*psiclass(3,3,3)*G.boundary_pushforward())
+            ....:
+            sage: I.mark_legs()
+            {0: [[1, 1], [2, omega]], 1: [[3, omega]], 2: []}
+            sage: G = StableGraph([0,1,0],[[1,2,4,5],[3,6,7],[8,9,10,11]],[(4,6),(5,8),(7,9),(10,11)])
+            ....: I = GW_class_E(3,3,[omega,alpha,beta],psiclass(3,3,3)*kappaclass(1,3,3)*G.boundary_pushforward())
+            ....:
+            sage: I.mark_legs()
+            {0: [[1, omega], [2, alpha]], 1: [[3, beta]], 2: []}
+            sage: G = StableGraph([0,1,0,1],[[1,2,4,5],[3,6,7],[8,9,10,11,12,13],[14,15,16]],[(4,6),(5,8),(7,9),(10,11),(14,13)])
+            ....: I = GW_class_E(3,6,[omega,alpha,1,beta,1,omega],G.boundary_pushforward())
+            ....: I.mark_legs()
+            ....:
+            {0: [[1, omega], [2, alpha]],
+            1: [[3, 1]],
+            2: [[12, beta]],
+            3: [[15, 1], [16, omega]]}
+
+
         """
 
-        gamma = self. gamma
+        gamma = self.gamma
         ev_classes = self.evaluation_class
         mark_legs = {j :[] for j in range(len(gamma._legs))} #here we can earn a loop
         legs = [copy(gamma._legs[i]) for i in range(len(gamma._legs))]
@@ -341,6 +585,7 @@ class GW_class_E(object):
         for edge in gamma._edges:
             h1,h2 = (-1,-1)
             i = 0 
+
             while (h1<0 or h2<0) and (i<len(legs)): #remove the edges from the list of legs at ever vertix
                 if edge[0] in legs[i]:
                     h1 = 0
@@ -351,15 +596,18 @@ class GW_class_E(object):
                 i+=1
 
         ordered_mark_legs = [] #we want the marked legs ordered so that we can assign the respective evaluation class
+        
         for i in range(len(legs)):
             for leg in legs[i]:
                 ordered_mark_legs.append([leg,i])
+        
         ordered_mark_legs.sort() #we order the marked legs
+        
         for i in range(len(ev_classes)): #we can earn a loop
             ordered_mark_legs[i] = ordered_mark_legs[i]+[ev_classes[i]]
-        #for i in range(len(ordered_mark_legs)):
             j = ordered_mark_legs[i][1]
             mark_legs[j].append([ordered_mark_legs[i][0],ordered_mark_legs[i][2]])
+        
         return mark_legs 
     
     def edges_vertix(self):
@@ -371,32 +619,69 @@ class GW_class_E(object):
         Similarly loops_vertix is a dictionary of the form {v1:[[h1,h2,v1],...]} 
         where now, (h1,h2) is a edge between v1 and itself, i. e. a loop.
 
+
+        EXAMPLE::
+
+            sage: G = StableGraph([0,1,1],[[1,2,4,5],[3,6,7],[8,9]],[(4,6),(5,8),(7,9)])
+            ....: I = GW_class_E(3,3,[1,omega,omega],psiclass(1,3,3)*psiclass(3,3,3)*G.boundary_pushforward())
+            ....:
+            sage: I.edges_vertix()
+            [{0: [[4, 6, 1], [5, 8, 2]],
+            1: [[6, 4, 0], [7, 9, 2]],
+            2: [[8, 5, 0], [9, 7, 1]]},
+            {0: [], 1: [], 2: []}]
+            sage: G = StableGraph([0,1,0,1],[[1,2,4,5],[3,6,7],[8,9,10,11,12,13],[14,15,16]],[(4,6),(5,8),(7,9),(10,11),(14,13)])
+            ....: I = GW_class_E(3,6,[omega,alpha,1,beta,1,omega],G.boundary_pushforward())
+            ....:
+            sage: I.edges_vertix()
+            [{0: [[4, 6, 1], [5, 8, 2]],
+            1: [[6, 4, 0], [7, 9, 2]],
+            2: [[8, 5, 0], [9, 7, 1], [13, 14, 3]],
+            3: [[14, 13, 2]]},
+            {0: [], 1: [], 2: [[10, 11, 2]], 3: []}]
+            sage: G = StableGraph([0,1,0,1],[[1,2,4,5,17,18],[3,6,7],[8,9,10,11,12,13],[14,15,16]],[(4,6),(5,8),(7,9),(10,11),(14,13),(17,18)])
+            ....: I = GW_class_E(3,6,[omega,alpha,1,beta,1,omega],G.boundary_pushforward())
+            ....:
+            sage: I.edges_vertix()
+            [{0: [[4, 6, 1], [5, 8, 2]],
+            1: [[6, 4, 0], [7, 9, 2]],
+            2: [[8, 5, 0], [9, 7, 1], [13, 14, 3]],
+            3: [[14, 13, 2]]},
+            {0: [[17, 18, 0]], 1: [], 2: [[10, 11, 2]], 3: []}]
+
+
+
         """
         gamma = self.gamma
         edges = gamma._edges
         legs = gamma._legs
         edges_vertix ={i:[] for i in range(len(gamma._genera))}
         loops_vertix = {i:[] for i in range(len(gamma._genera))}
+       
         for edge in gamma._edges:
             v1,v2 = (-1,-1)
             i = 0 
+            
             while (v1<0 or v2<0) and (i<len(legs)): # look for the vertices of the edge
                 if edge[0] in legs[i]:
                     v1 = i
                 if edge[1] in legs[i]:
                     v2 = i
                 i+=1
+
             if v1 == v2: #if the edge begins and ends in the same vertix, we add it to loops_vertix
                 loops_vertix[v1].append([edge[0],edge[1],v2])
+
             else: # if its not a loop, we add it to edges_vertix
                 edges_vertix[v1].append([edge[0],edge[1],v2])
                 edges_vertix[v2].append([edge[1],edge[0],v1])
+
         return [edges_vertix,loops_vertix]       
                 
                     
             
 
-    def cohomology_degree(self):
+    def cohomology_degree(self):#NOTE: not needed 
 
         r"""
         Returns a list of integers whose length is the length of the Kppoly of self
@@ -405,21 +690,28 @@ class GW_class_E(object):
 
         """
         d1 = 2*(self.genus - 1) #first we fix the degree of the GWclass.
+
         for ev_class in self.evaluation_class:
+
             if ev_class == alpha or ev_class == beta:
                 d1+= 1
             elif ev_class == omega:
                 d1+=2
+
         p = self.poly 
         list_deg = [d1 for i in p[0]] #for every term of the Kppoly, we have to add the degree of the corresponding term
+        
         for i in range(len(p)):
             kappas = p[i][0]
             psi_classes = p[i][1]
+            
             for k in range(len(kappas)):#sum the degree of the kappa classes
                 for j in range(len(kappas[k])):
                     list_deg[i] += 2*j*kappas[k][j]
+            
             for psi in psi_classes: #sum the degree of the psi classes
                 list_deg[i] += 2*psi_classes[psi]
+
         return list_deg
 
     def cohomology_degree_vertix(self):
@@ -432,24 +724,50 @@ class GW_class_E(object):
         2*(2*(g(v)-1)+n(v)) - "deg of the part of dec_str correspoing to v"-
         - "deg of the evaluations classes at the vertix v".
 
+        
+        EXAMPLE::
+
+            sage: I = GW_class_E(2,2,[alpha,beta],psiclass(1,2,2)*psiclass(2,2,2)**2)
+            sage: I.cohomology_degree_vertix()
+            {0: 0}
+            sage: I = GW_class_E(2,2,[alpha,beta],psiclass(1,2,2)*psiclass(2,2,2))
+            sage: I.cohomology_degree_vertix()
+            {0: 2}
+            sage: G = StableGraph([1,1],[[1,2,4],[3,5]],[(4,5)])
+            ....: I = GW_class_E(2,3,[omega,alpha,beta],psiclass(3,2,3)*psiclass(2,2,3)*G.boundary_pushforward())
+            ....:
+            sage: I.cohomology_degree_vertix()
+            {0: 1, 1: 1}
+            sage: G = StableGraph([0,1,0,1],[[1,2,4,5,17,18],[3,6,7],[8,9,10,11,12,13],[14,15,16]],[(4,6),(5,8),(7,9),(10,11),(14,13),(17,18)])
+            ....: I = GW_class_E(3,6,[omega,alpha,1,beta,1,omega],G.boundary_pushforward())
+            ....:
+            sage: I.cohomology_degree_vertix()
+            {0: 5, 1: 6, 2: 7, 3: 4}
+
         """
 
         gamma = self.gamma
         p = self.poly.monom[0] #we assume only a monomial
         dict_deg = {i:2*(2*gamma._genera[i]-2+len(gamma._legs[i])) for i in range(len(gamma._genera))}
         mark_legs = self.mark_legs() #we need to know at every vertix the evaluation classes
+
         for i in range(len(gamma._genera)):
             d = 0
+
             for leg in mark_legs[i]:#sum the deg of evaluation classes
                 if leg[1] == alpha or leg[1] == beta:
                     d+=1
                 elif leg[1] == omega:
                     d+=2
+
             for k in range(len(p[0][i])):#sum the deg of kappa classes
                 d += 2*(k+1)*p[0][i][k]
+
             for leg in gamma._legs[i]:#sum the deg of psi classes
                 d += 2* p[1][leg] 
+
             dict_deg[i] += - d
+
         return dict_deg
 
     #@cache
@@ -461,88 +779,135 @@ class GW_class_E(object):
         for erasing the kappa classes of the tau class. If there are only psi classes, apply the respective formula relating the invariang with the insertion of the tipe in 
         invariants_elliptic_curve.
 
+        EXAMPLE::
+
+            sage: from admcycles.gromovwitten.tau_GW_invariants import GW_class_E,alpha,beta,omega
+            sage: from admcycles import psiclass, kappaclass
+            sage: I = GW_class_E(1,1,[omega])
+            sage: I.kappa_reduction()
+            G2
+            sage: I = GW_class_E(2,2,[alpha,beta],psiclass(1,2,2)*psiclass(2,2,2)**2)
+            sage: I.kappa_reduction()
+            3/2*G2^2 + 1/4*G4
+            sage: I = GW_class_E(2,2,[omega,1],psiclass(1,2,2)*kappaclass(2,2,2))
+            sage: I.kappa_reduction()
+            2*G2^2 + 1/3*G4
+            sage: I = GW_class_E(2,3,[omega,alpha,beta],psiclass(3,2,3)*kappaclass(1,2,3)**2)
+            sage: I.kappa_reduction()
+            -78*G2^3 + 55/6*G2*G4 + 49/24*G6
+
+
         """
 
         gamma = self.gamma
+
         if len(gamma._genera) != 1 or len(gamma._edges)!= 0: # if the decorated stratum class is not  the trivial graph, do again invariant 
-            return self.invariant()
+            return self.invariant_decstratum()
+
         else:
             poly = self.poly
             result = 0
-            list_deg = self.cohomology_degree()
+            list_deg = self.cohomology_degree()#NOTE: not needed
             g = self.genus
             n = self.mark_points
+
             for i in range(len(poly)):
+                #NOTE:Why do I have this conditional
                 if True:#list_deg[i] == 2*(3*g-3+n):#change degrees here
+
                     kappas = poly[i][0][0]
                     psiclasses = poly[i][1]
-                    
+
                     if sum(kappas)==0:
 
                         descendent_insertions = []  # constructs the descent insertion that will give us the invariant
-                        for l in range(len(gamma._legs[0])):
-                            leg = gamma._legs[0][l]
-                            psiclass_ins = [leg,0]
+                        legs = gamma._legs[0]
+                        legs.sort()
+
+                        for l in range(len(legs)):
+                            leg = legs[l]
+                            k_l = 0
+
                             if leg in psiclasses:
-                                psiclass_ins = [leg,psiclasses[leg]]
+                                k_l = psiclasses[leg]
                             eval_class = self.evaluation_class[l] #we assume that the legs of the graph are numbered as 1,...,n
                             
                             # descent_ins = descent_insertion(eval_class,formal_psi_class =psiclass_ins) 
-                            descendent_insertions.append([psiclass_ins[1],eval_class])
+                            descendent_insertions.append([k_l,eval_class])
+
+                       
                         ins = descendent_GW_class_E([],[],descendent_insertions) # creates the insertion it needs to compute                   
-
+                        # print("tooEEE",ins)
                         insert = ins.connected_invariant()
-
+                        # print("termmmesseEEE",insert)
                         result = result + poly[i][2]* insert#do the sum over the polynomial of the decorated stratum class
+                    
                     else:
                         v1 = [] #we'll create a polynomial ring to where we'll do all the operations with the kappa and psi classes, and then we'll create the respective KappaPsiPolynomial
                         l1 = len(kappas)
                         l2 = len(psiclasses)
+
                         for l in range(l1): # creates variables representing the kappa classes.
                             v1.append('k'+str(l))
+
                         for l in range(l2+1): # creates variables representing the psi classes.
                             v1.append('psi'+str(l))
+
                         Raux = PolynomialRing(QQ,v1) #creates the ring where we are going to do the operations.
                         V = Raux.gens()
                         K = V[:l1]
                         Psi = V[l1:]
                         p = 1 #we'll create a polynomial representing the induction formula for erasing the kappa classes throught the forgetful morphism
                         aux = 0
+
                         for i in range(len(kappas)): 
+
                             if aux == 0 and kappas[i] != 0: #the first non zero kappa class is where we apply the induction
                                 aux = 1
                                 p = p*(K[i]-Psi[l2]**(i+1))**(kappas[i]-1)*Psi[l2]**(i+1+1) #the k_a1 is transformed into psi_(n+1)^(a1+1) and we use the formula of the pullback of kappa classes in the rest
+                            
                             else:
                                 p = p*(K[i]-Psi[l2]**(i+1))**(kappas[i]) # we use formula of the pullback of kappa classes through forgetful morphisms
+                        
+                        psi_list = []
                         for key in psiclasses: #add the rest of the psi classes
-                            p = p*Psi[key-1]**(psiclasses[key])
+                            psi_list.append((key,psiclasses[key]))
+
+                        psi_list.sort()
+
+                        for j in range(len(psi_list)):
+                            p = p*Psi[j]**(psi_list[j][1])
                         coeff = p.dict() #now we want to create the respective KappaPsiPolynomial
                         
                         for key in coeff:
+
                             monomials = []
                             coefficients = []
                             coefficients.append(coeff[key]) #list of coefficients of the KPpoly
                             kappa_monom = key[:l1] #kappa classes of the monomial as a tuple
+                            
                             psi_list = key[l1:]
                             psi_monom = {} #we need psi classes as a dictionary
                             kappa_monom = list(kappa_monom) 
+
                             for i in range(len(psi_list)): # creates the psi classes of the monomial
                                 psi_monom[i+1] = psi_list[i]
+
                             monomials.append(([kappa_monom],psi_monom)) #creates the monomial of the KPpoly
                             KPpoly = KappaPsiPolynomial(monomials,coefficients)
                             Gamma = trivgraph(gamma._genera[0], len(gamma._legs[0])+1) #we add a marked point 
+                            
                             new_dec = decstratum(Gamma, poly = KPpoly) #creates the new decstratum where we need  to apply induction
-                            new_GWclass =  GW_class_E(self.evaluation_class +[1],new_dec) #we add to the GW class a new evaluation class using the fundamental class axiom
+                            new_GWclass =  GW_class_E(new_dec.gamma.g(),len(self.evaluation_class)+1,self.evaluation_class +[1],tautclass([new_dec])) #we add to the GW class a new evaluation class using the fundamental class axiom
+                            
                             result = result + new_GWclass.kappa_reduction() #we apply recursion, now we have one psiclass more and a kappa class less
+
             return result
 
 
-
-
-    def invariant(self): 
-
+    def invariant(self):
         r"""
-        Returns the invariant of a Generañ Gromov Witten class as a polynomial 
+        Returns the invariant of a General Gromov Witten class as a polynomial 
         in G2, G4 and G6.
 
         The idea is to implement the general formula recursively working on 
@@ -551,20 +916,105 @@ class GW_class_E(object):
         possible combinations for the evaluation classes we need to add at every 
         edge. 
 
+        
+        EXAMPLE::
+
+            sage: from admcycles.gromovwitten.tau_GW_invariants import GW_class_E,alpha,beta,omega
+            sage: from admcycles import psiclass, kappaclass, StableGraph
+            sage: I = GW_class_E(1,1,[omega])
+            sage: I.invariant()
+            G2
+            sage: I = GW_class_E(2,2,[alpha,beta],psiclass(1,2,2)*psiclass(2,2,2)**2)
+            sage: I.invariant()
+            3/2*G2^2 + 1/4*G4
+            sage: G = StableGraph([1,1],[[1,2,4],[3,5]],[(4,5)])
+            ....: I = GW_class_E(2,3,[omega,alpha,beta],psiclass(3,2,3)*kappaclass(1,2,3)*G.boundary_pushforward())
+            ....:
+            sage: I.invariant()
+            -2*G2^3 + 5/6*G2*G4
+            sage: G = StableGraph([0,1,1],[[1,2,4,5],[3,6,7],[8,9]],[(4,6),(5,8),(7,9)])
+            ....: I = GW_class_E(3,3,[omega,alpha,beta],psiclass(3,3,3)*kappaclass(1,3,3)*G.boundary_pushforward())
+            ....:
+            sage: I.invariant()
+            0
+            sage: G = StableGraph([0,1,1],[[1,2,4,5],[3,6,7],[8,9]],[(4,6),(5,8),(7,9)])
+            ....: I = GW_class_E(3,3,[1,omega,omega],psiclass(1,3,3)*kappaclass(1,3,3)*G.boundary_pushforward())
+            ....:
+            sage: I.invariant()
+            16*G2^4 - 50/3*G2^2*G4 + 25/18*G4^2 + 7/12*G2*G6
+
+
+
 
         """
+        new_GW_class = self.dimension_filter() #erase the terms that do not satisfy the degree axiom
+        tau_class = new_GW_class.tau_class
+
+        result = 0
+
+        if tau_class.terms == [] or not self.odd_classes(): #in this situation the invariant is zero
+            return 0
         
+        elif tau_class == [1]: #if there tautological class is 1, move to descendent invariants
+            new_class =   descendent_GW_class_E([],[],[[0,ev] for ev in self.evaluation_class])
+            return new_class.connected_invariant()
         
+        else: #else, compute the invariant term by term 
+            for decs in tau_class.terms:
+                for term in decs.poly:
+                    new_poly = KappaPsiPolynomial([(term[0],term[1])],[term[2]])
+                    new_dec = decstratum(decs.gamma,poly = new_poly)
+                    new_class =  GW_class_E(new_GW_class.genus,new_GW_class.mark_points,new_GW_class.evaluation_class,tautclass([new_dec]))
+                    i = new_class.invariant_decstratum()
+                    result += i
+            
+            return result
+
+    def invariant_decstratum(self): 
+
+        r"""
+        Returns the invariant of a Generañ Gromov Witten class whose tautological class has only
+        one decstratum class, as a polynomial in G2, G4 and G6.
+
+
+        EXAMPLE::
+
+            sage: from admcycles.gromovwitten.tau_GW_invariants import GW_class_E,alpha,beta,omega
+            ....: from admcycles import psiclass, kappaclass, StableGraph
+            ....:
+            sage: I = GW_class_E(2,2,[alpha,beta],psiclass(1,2,2)*psiclass(2,2,2)**2)
+            sage: I.invariant_decstratum()
+            3/2*G2^2 + 1/4*G4
+            sage: G = StableGraph([1,1],[[1,2,4],[3,5]],[(4,5)])
+            ....: I = GW_class_E(2,3,[omega,alpha,beta],psiclass(3,2,3)*psiclass(2,2,3)*G.boundary_pushforward())
+            ....:
+            sage: I.invariant_decstratum()
+            -2*G2^3 + 5/6*G2*G4
+            sage: G = StableGraph([0,1,1],[[1,2,4,5],[3,6,7],[8,9]],[(4,6),(5,8),(7,9)])
+            ....: I = GW_class_E(3,3,[1,omega,omega],psiclass(1,3,3)*psiclass(3,3,3)*G.boundary_pushforward())
+            ....:
+            sage: I.invariant_decstratum()
+            4*G2^4 - 10/3*G2^2*G4 + 25/36*G4^2
+
+
+        """
+
         
         gamma = self.gamma
         legs = gamma._legs
+
+        if len(self.poly) == 0:
+            return 0
+
         dict_deg = self.cohomology_degree_vertix() # dictionary of the form vertix: cohomology deg left
         edges, loops = self.edges_vertix() # dictionaries of the form v1:[[h1,h2,v2]...] where (h1,h2) is an edge between v1 and v2
         aux_vertices = []
+
         for i in range(len(edges)):#we want to beggin the iteration of the vertix with less legs
             if dict_deg[i]-2*len(loops[i])<0: #if some vertix has already degree bigger than the dimension, the invariant is 0
                 return 0
             aux_vertices.append([len(edges[i])+len(loops[i]),i])
+
         aux_vertices.sort() 
 
         #NOTE: I did this because I thought that beginning with the vertix with less
@@ -577,158 +1027,107 @@ class GW_class_E(object):
         for v in vertices:
             for edge in edges_aux[v]:
                 edges_aux[edge[2]].remove([edge[1],edge[0],v])
+
         for v in vertices:
             if len(edges_aux[v])== 0 and len(loops[v])==0:
                 vertices.remove(v) #If the vertix has no edge, is because we will assign the classes of its edges at the iterations of other edges and it can be remove
+        
         comb = {} #In this dictionary we will assign to each edge the respective classe.
                   #It will be of the form {[h1,v1,h2,v2]:[gamma_1,gamma_2]} where (h1,h2) edge from v1 to v2
         #we construct the dec str classes at each vertix
+
         mark_legs = self.mark_legs()
         dict_inv = {} #dictionary that will assign to every vertix, the tuple [dec_str,ev_classes]
         poly = self.poly[0] # We assume just one monomial
-
+        
         for i in range(len(gamma._genera)):
             v_legs =gamma._legs[i]
             v_legs.sort()
             gamma_v = StableGraph([gamma._genera[i]],[v_legs],[])
             kappa = [poly[0][i]]
+
             psi_classes = {leg:poly[1][leg] for leg in gamma._legs[i]}
-            p = kppoly([(kappa,psi_classes)],[poly[2]])
+            p = kppoly([(kappa,psi_classes)],[1])
             dec_str = decstratum(gamma_v,poly = p)
+
             ev_classes = [ev_class for ev_class in mark_legs[i]]
             dict_inv[i] = [dec_str,ev_classes]
-        return invariant_recursion(dict_inv,vertices,dict_deg,edges_aux,loops, comb)
         
+        legs = list(gamma.list_markings())
+        legs.sort()
+        L = []
 
-# the function invariant was the first approach. It not finish and slower.
-    
-    def invariant2(self):
-        r"""
-
-        Given a General GW class the function compute the invariant of the class by reducing by recursion it to the case of a dec stratum classes with trivial graphs 
-        (calling the previous function). To do so, we apply the formula resulting after applying the splitting and reduction axiom. The idea is to list all the possible 
-        combinations of classes that we have to add to the formula. This amount is index in the  set {1,alpha,beta,omega}^(#edges of gamma). To avoid unnecessary combination
-        of classes, the idea is to compute work on the edges linking two vertices and see there all the possible combinations up  to repetition. 
-
-        For example, if from the vertix v1 to the vertix v2 there are 3 edges (h1,h2,h3) the combination {h1:(1,omega),h2:(1,omega),h3:(alpha,beta)} gives the same term in 
-        the sum as {h1:(1,omega),h2:(alpha,beta),h3:(1,omega)}.
-
-
-        """
-
-        gamma = self.gamma
-        edges = gamma._edges
-        if len(gamma._edges)== 0: #if the graph is trivial we apply kappa_reduction
-            return self.kappa_reduction()
-        links = {} #dictionary whose key are going to be pairs of vertices of gamma and their value the list od edges between both vertices
-        mark_legs = [copy(legs_v) for legs_v in gamma._legs] #list of legs associated to the marked points
-
-        for edge in edges:
-            h1 = edge[0]
-            h2 = edge[1]
-            v1 = -1
-            v2 = -1
-            i = 0
-            while (v1<0 or v2<0) and i<len(gamma._legs): # we find which is the vertices associated to each half edge
-                if h1 in gamma._legs[i]:
-                    v1 = i
-                    mark_legs[i].remove(h1) #remove the half edge from the list of edges
-                if h2 in gamma._legs[i]:
-                    mark_legs[i].remove(h2) #remove the half edge from the list of edges
-                    v2 = i
-                i += 1
-
-            if (v1,v2) in links: #we add the edge to our dictionary links. case we already have (v1,v2) in links
-                links[(v1,v2)] += [[h1,h2]]
-            elif (v2,v1) in links: #case (v2,v1) is already in links
-                links[(v2,v1)] += [[h2,h1]]
-            else: #case nor (v1,v2) neither (v2,v1) are in links
-                links[(v1,v2)] = [[h1,h2]]
-
-        mark_leg_ord = [] #we need the list of legs ordered so that we can associate properly the corresponding evaluation class
-        for i in range(len(mark_legs)):
-            mark_leg_ord += [(leg,i) for leg in mark_legs[i]]
-        mark_leg_ord.sort() #we order the new list of marked legs
-        gamma_classes = [[] for i in gamma._genera] #list of evaluation classes corresponding to every vertix
-        #NOTE: I should check what happen to vertices without marked legs. Also some loop can be included in others
-        for j in range(len(mark_leg_ord)):
-            leg = mark_leg_ord[j]
-            gamma_classes[leg[1]].append(self.evaluation_class[j])
+        for i in range(len(legs)):
+            L1 = [[1] for v in range(len(gamma._genera))]
+            v = gamma.vertex(legs[i])
+            L1[v].append(self.evaluation_class[i])
+            L.append(L1)
         
-        ins = {} #dictionary whose keys are going to we the vertices and their values tuples of the form (tau class of the vertix, eval classes corresponding to the vertix )
-        #Note: We are assuming that the KPpoly of the dec. str. class is just one term. Try to do the general clase.
-        p = self.poly 
-        for i in range(len(gamma._genera)):
-            k_class = p.monom[0][0][i] #kappa classes of the vertix i
-            p_class = {}
-            for j in range(len(gamma._legs[i])): #for every leg in i we take it's psi class
-                leg = gamma._legs[i][j]
-                if leg in p.monom[0][1]:
-                    p_class[j+1]=p.monom[0][1][leg]
-            kp_poly = KappaPsiPolynomial([([k_class],p_class)],[1]) #create the KPpolynomial 
-            gamma_v = trivgraph(gamma._genera[i],len(gamma._legs[i]))
+        return poly[2]* invariant_recursion(dict_inv,vertices,dict_deg,edges_aux,loops, comb,L)
+g = 1
+# n = 5
+# r = 1
 
-            tau_class = decstratum(gamma_v,poly =kp_poly) #create the dec. stratum class
-            ins[i] = (tau_class, gamma_classes[i]) #add the vertice to the dictionary
+# M = FZreconstruct(g,n,r)
+# T = tautgens(g,n,r)
+# index = generating_indices(g,n,r)
+# print(generating_indices(g,n,r))
+# print(M)
+# print(T)
+
+# inv = []
+# for t in T:
+#     I =  GW_class_E(g,n,[1,omega,omega,omega,omega],t)
+#     # I1 = rel_class_P1xE(1,2,[1,p],[1,omega],t.forgetful_pullback([3]))
+#     inv.append(I.invariant())
+# print(inv)
+
+
+# for i in range(len(T)):
+#     #I = GW_class_K3(g,n,[[p,0],[1,0]],T[i])
+#     print(T[i].forgetful_pullback([3]),'\n',"hohoh")
+#     I =  GW_class_E(g,n+1,[1,omega,omega],T[i].forgetful_pullback([3]) )
+#     invariants.append(I.invariant())
+
+# results = []
+
+# for row  in M:
+#     result = 0
+#     for i in range(len(row)):
+#         result += row[i]*inv[i]
+#     print("row", i ,'\n',"invariant:", result)
+#     results.append(result)
+
+# print(inv)
+# print(results)
+# print(M)
+
+
+# g = 3
+# n = 1
+# r = 3
+
+# M = FZreconstruct(g,n,r)
+# T = tautgens(g,n,r)
+
+# invariants = []
+# for i in range(len(T)):
+#     I = GW_class_E(g,n,[omega],psiclass(1,3,1)*T[i])
+#     print(I)
+#     invariants.append(I.invariant())
+# results = []
+# for row  in M:
+#     result = 0
+#     for i in range(len(row)):
         
-        #Now we want to add all the possible evaluation classes coming from applying the splitting axiom and the reduction axiom.
-        
-        combinations = [] #list of the lists of the same lenght as links such that each term is the list of all possible classes corresponding to the link that 
-                          # we have to add following the axioms. This possible classes are as combinations with repetitions of the classes of the basis 
-        links_list = list(links) 
-        for key in links_list:
-            if key[0] ==key[1]: #case of all the loops of a given vertices
-                combinations.append( list(combinations_with_replacement([1, alpha], len(links[key])))) #all the possibilities out of repetitions are the combinations 
-                                                                                                       #with replacements of {1,alpha} gathered in the number of edges of the link
-            else: #case of edges connecting two vertices
-                combinations.append( list(combinations_with_replacement([1, alpha, beta, omega], len(links[key]))))#same as before but the cominations runs along the basis
+#         result += row[i]*invariants[i]
+#     results.append(result)
+#     print("row", row ,'\n',"invariant:", result)
 
-        all_combinations = cartesian_product(combinations) #All the possible evluation classes are the cartisian product of all the lists in combinations
+# print(invariants)
+# print(results)
+# print(M)
+# print(T)
+# print(I)
 
-        result = 0 #we have to do now the sum index in the set all_combinations
-        for ev_classes in all_combinations:
-            coeff = p.coeff[0] 
-            ins_aux = {key:ins[key] for key in ins} #copy of ins that we will use to create the corresponding GW invariant attached to each vertix
-            for l in range(len(links_list)): #we need to go from each edge in each link to the vertices in order to apply the formula
-                v1 = links_list[l][0]
-                v2 = links_list[l][1]
-                if v1!=v2: #case for links from different vertices
-                    n1,n2,n3,n4 = (0,0,0,0) #we need to compute a coefficient corresponding to g^{ij} and the repetitions that we have avoid while doing the combinations
-                                            # we need to count the number of time we have each class in the combination
-                    for k in ev_classes[l]:
-                        if k ==1:
-                            n1+=1
-                            new_eval = [1,omega] #class that we will add
-                        elif k == alpha:
-                            n2+=1
-                            new_eval = [alpha,beta]
-                        elif k == beta:
-                            n3+=1
-                            new_eval = [beta,alpha]
-                        elif k == omega:
-                            n4+=1
-                            new_eval = [omega,1]
-                        ins_aux[v1]=(ins_aux[v1][0],ins_aux[v1][1]+[new_eval[0]]) #we add the classes to the corresponding vertices
-                        ins_aux[v2]=(ins_aux[v2][0],ins_aux[v2][1]+[new_eval[1]])
-                    coeff = coeff* (-1)**(n2)*factorial(n1+n2+n3+n4)/(factorial(n1)*factorial(n2)*factorial(n3)*factorial(n4)) #coefficient that we need
-                else: #case of loops ona vertix
-                    n1,n2 = (0,0) #again, we need to compute a coefficient
-                    for k in ev_classes[l]:
-                        if k ==1:
-                            n1+=1
-                            new_eval = [1,omega]
-                        elif k == alpha:
-                            n2+=1
-                            new_eval = [alpha,beta]
-                        ins_aux[v1]=(ins_aux[v1][0],ins_aux[v1][1]+new_eval) #we add the class to the vertix
-                    coeff =2* coeff* (-1)**(n2)*factorial(n1+n2)/(factorial(n1)*factorial(n2)) #coefficient of the term
-            invariant = coeff #invariant attached to this combination
-
-            for v in ins_aux:  #we have to do the product over all the GW invariants corresponding to each vertix
-                ins_v = GW_class_E(ins_aux[v][1],ins_aux[v][0]) #create the GW class
-
-                invariant = invariant* ins_v.kappa_reduction() 
-            result += invariant #sum over every combination
-        return result
-
-
+# hola

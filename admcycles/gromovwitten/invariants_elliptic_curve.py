@@ -35,7 +35,6 @@ from sage.categories.cartesian_product import*
 from itertools import*
 from functools import wraps
 from admcycles.gromovwitten.n_point_correlation_function import point_correlation_function
-from admcycles.gromovwitten.n_point_correlation_function_new_try import point_correlation_function2
 from admcycles.gromovwitten.recursive_correlation_function import recursive_correlation_function
 
 R = PolynomialRing(QQ,'G2,G4,G6') #algebra of quasimodular forms
@@ -100,12 +99,12 @@ def stationary_invariants(n,K,t=2,method_theta='recursive',method_pcf = 'recursi
         84*G2^6 + 121/3*G2^4*G4 - 907/21*G2^2*G4^2 - 283/72*G2^3*G6 + 325/28*G4^3 - 859/720*G2*G4*G6 + 539/4320*G6^2
 
     """
+    # print("stationary·",K}
 
     if n!=len(K):
         return "wrong input" #NOTE : Rise exceptions/ERROR
             ##Jo: I propose that instead of giving n,K and complaining if n != len(K), you just create a function taking K and set n=len(K)
             ##As a further comment: to complain that an input makes no sense, you should use 'raise ValueError('n must be the length of K')'
-
     else:
 
         T= PowerSeriesRing(R,n,"Z") #I think this is not needed
@@ -696,7 +695,10 @@ def Hodge_reduction2(n,K,H):
 
 
     if H == []: #if there is no hodge descent we apply reduction_neg
-        return reduction_neg(n,K)
+        
+        result = reduction_neg(n,K)
+        # print("nos vamoos",K,result)
+        return result
 
     else: #if we have Hodge descent, we have to reduce it to the case without them.
 
@@ -1140,6 +1142,7 @@ class descendent_GW_class_E(object):
                         else:
                             new_insertion = descendent_GW_class_E(lambda_ins,[],New_descent_insertion)
                             inv = inv*new_insertion.connected_invariant()
+                    # print("we ahve the term",part[s],'\n', inv)
                     result += coeff * inv
             return self.disconnected_invariant() - result
 

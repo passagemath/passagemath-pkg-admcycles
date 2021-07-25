@@ -39,7 +39,7 @@ from sage.rings.derivation import*
 # from admcycles.gromovwitten.invariants_elliptic_curve import insertion
 # from admcycles.gromovwitten.invariants_elliptic_curve import descent_insertion
 from admcycles.gromovwitten.invariants_elliptic_curve import*
-from admcycles.gromovwitten.tau_GW_invariants_new import*
+from admcycles.gromovwitten.tau_GW_invariants import*
 import time
 #from sage.matrix.matrix1 import*
 #from sage.matrix.matrix0 import*
@@ -83,6 +83,67 @@ def DR_cycle_memory(g):
     g : integer 
         Integer g>0 representing the genus of overline(M)_{g,2}
 
+    EXAMPLE::
+
+        sage: DR_cycle_memory(1)
+        Graph :      [1] [[1, 2]] []
+        Polynomial : 1/2*psi_1^1
+
+        Graph :      [1] [[1, 2]] []
+        Polynomial : 1/2*psi_2^1
+
+        Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
+        Polynomial : (-1/24)*
+        sage: DR_cycle_memory(2)
+        Graph :      [2] [[1, 2]] []
+        Polynomial : 1/8*psi_1^2
+
+        Graph :      [2] [[1, 2]] []
+        Polynomial : 1/4*psi_1^1 psi_2^1
+
+        Graph :      [2] [[1, 2]] []
+        Polynomial : 1/8*psi_2^2
+
+        Graph :      [1, 1] [[2, 4], [1, 5]] [(4, 5)]
+        Polynomial : (-1/4)*psi_2^1
+
+        Graph :      [1, 1] [[2, 4], [1, 5]] [(4, 5)]
+        Polynomial : (-1/8)*psi_4^1
+
+        Graph :      [1, 1] [[2, 4], [1, 5]] [(4, 5)]
+        Polynomial : (-1/4)*psi_1^1
+
+        Graph :      [1, 1] [[2, 4], [1, 5]] [(4, 5)]
+        Polynomial : (-1/8)*psi_5^1
+
+        Graph :      [1] [[4, 5, 1, 2]] [(4, 5)]
+        Polynomial : 1/240*psi_4^1
+
+        Graph :      [1] [[4, 5, 1, 2]] [(4, 5)]
+        Polynomial : (-1/48)*psi_1^1
+
+        Graph :      [1] [[4, 5, 1, 2]] [(4, 5)]
+        Polynomial : (-1/48)*psi_2^1
+
+        Graph :      [0, 1] [[5, 2, 7], [6, 1, 8]] [(5, 6), (7, 8)]
+        Polynomial : 1/60*
+
+        Graph :      [0, 1] [[5, 1, 7], [6, 2, 8]] [(5, 6), (7, 8)]
+        Polynomial : 1/60*
+
+        Graph :      [0, 1] [[5, 1, 2, 7], [6, 8]] [(5, 6), (7, 8)]
+        Polynomial : (-1/240)*
+
+        Graph :      [0, 1] [[5, 6, 2, 7], [1, 8]] [(5, 6), (7, 8)]
+        Polynomial : 1/48*
+
+        Graph :      [0, 1] [[5, 6, 1, 7], [2, 8]] [(5, 6), (7, 8)]
+        Polynomial : 1/48*
+
+        Graph :      [0] [[5, 6, 7, 8, 1, 2]] [(5, 6), (7, 8)]
+        Polynomial : 1/1152*
+
+
     """
 
     A = vector((1,-1))
@@ -112,7 +173,6 @@ def DR_list(g):
     g : integer 
         Integer g>0 representing the genus of overline(M)_{g,2}
 
-
     """
     #A = vector((1,-1))
     result = []
@@ -135,6 +195,47 @@ def psi_infty(k,g):
     
     k : integer 
         Integer k >= 0 representing the exponent of the class psi_{infty}
+
+    EXAMPLES::
+
+            
+        sage: from admcycles.gromovwitten.invariants_k3_surface import psi_infty
+        sage: psi_infty(0,1)
+        Graph :      [1] [[1, 2]] []
+        Polynomial : 1/2*psi_1^1
+
+        Graph :      [1] [[1, 2]] []
+        Polynomial : 1/2*psi_2^1
+
+        Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
+        Polynomial : (-1/24)*
+        sage: psi_infty(1,2)
+        Graph :      [1, 1] [[2, 4], [1, 5]] [(4, 5)]
+        Polynomial : 1/8*psi_1^1 psi_2^1
+
+        Graph :      [1, 1] [[2, 4], [1, 5]] [(4, 5)]
+        Polynomial : 1/8*psi_2^1 psi_5^1
+
+        Graph :      [1, 1] [[2, 4], [1, 5]] [(4, 5)]
+        Polynomial : 1/8*psi_1^1 psi_4^1
+
+        Graph :      [1, 1] [[2, 4], [1, 5]] [(4, 5)]
+        Polynomial : 1/8*psi_4^1 psi_5^1
+
+        Graph :      [0, 1] [[5, 6, 2, 7], [1, 8]] [(5, 6), (7, 8)]
+        Polynomial : (-1/96)*psi_1^1
+
+        Graph :      [0, 1] [[5, 6, 2, 7], [1, 8]] [(5, 6), (7, 8)]
+        Polynomial : (-1/96)*psi_8^1
+
+        Graph :      [0, 1] [[5, 6, 1, 7], [2, 8]] [(5, 6), (7, 8)]
+        Polynomial : (-1/96)*psi_2^1
+
+        Graph :      [0, 1] [[5, 6, 1, 7], [2, 8]] [(5, 6), (7, 8)]
+        Polynomial : (-1/96)*psi_8^1
+
+        Graph :      [0, 0] [[8, 9, 2, 10], [6, 7, 1, 11]] [(6, 7), (8, 9), (10, 11)]
+        Polynomial : 1/1152*
 
 
     """
@@ -181,6 +282,34 @@ def J_loc(g,n):
 
     k : integer 
         Integer k>0 representing the markings of  M_{g,k}(P^1/0,1)
+    
+    EXAMPLES::
+
+        sage: from admcycles.gromovwitten.invariants_k3_surface import J_loc
+        sage: J_loc(0,4)
+        Graph :      [0] [[1, 2, 3, 4, 5]] []
+        Polynomial : 1*psi_1^2
+        sage: J_loc(2,1)
+        Graph :      [2] [[1, 2]] []
+        Polynomial : (-1/12)*(kappa_1^1 )_0
+
+        Graph :      [2] [[1, 2]] []
+        Polynomial : 13/12*psi_1^1
+
+        Graph :      [2] [[1, 2]] []
+        Polynomial : 1/12*psi_2^1
+
+        Graph :      [0, 2] [[1, 2, 4], [5]] [(4, 5)]
+        Polynomial : (-1/12)*
+
+        Graph :      [1, 1] [[4], [1, 2, 5]] [(4, 5)]
+        Polynomial : (-1/12)*
+
+        Graph :      [1, 1] [[2, 4], [1, 5]] [(4, 5)]
+        Polynomial : (-1/12)*
+
+        Graph :      [1] [[4, 5, 1, 2]] [(4, 5)]
+        Polynomial : (-1/24)*
 
 
     """
@@ -199,10 +328,10 @@ def J_loc(g,n):
 
                 if l <= 3*g2-3+n+1 and l >= 0: #by dimension reason outisde these conditions psi_{n+1}^l = 0.
 
-                    tau_class = psiclass(n+1,g2,n+1)**l*lambdaclass(j,g2,n+1) #we create the class
+                    tau_class = psiclass(1,g2,n+1)**l*lambdaclass(j,g2,n+1) #we create the class
 
                     result = result + (-1)**(g2+n+l)*tau_class #we update the class
-                    result.simplify()
+
 
         elif 2*g2-2+n+1 > 0 and g1 > 0 : #second case for the computation of the euler class of the normal bundle.
 
@@ -218,8 +347,8 @@ def J_loc(g,n):
                         tau_class1 = psiclass(n+1,g2,n+1)**l *lambdaclass(j,g2,n+1) #first side of the tensor product
                         psi_inf = psi_infty(k,g1) #second side of the tensor product
 
-                        H2 = [i+1 for i in range(n+1)]
-                        G = StableGraph([g1,g2],[[n+2,n+3],H2],[(n+3,n+1)])
+                        H2 = [i+1 for i in range(n)]+[n+3]
+                        G = StableGraph([g1,g2],[[n+1,n+2],H2],[(n+2,n+3)])
                         tau_class2 = G.boundary_pushforward([psi_inf,tau_class1]) # do the pushforward through the gluing morphism
 
                         result = result + (-1)**(g2+n+l)*tau_class2 #update the class
@@ -227,57 +356,56 @@ def J_loc(g,n):
     return result
 
 
-def J0_loc(g): #NOTE: THis might not be needed
+# def J0_loc(g): #NOTE: THis might not be needed
 
-    r"""
-    Returns the class J_g(0,0) as a tautological class inside M_{g,2}.
+#     r"""
+#     Returns the class J_g(0,0) as a tautological class inside M_{g,2}.
 
-    INPUT:
-    g : integer 
-        Integer g>0 representing the genus of  M_{g,0}(P^1/0,1)
-
-
-    """
+#     INPUT:
+#     g : integer 
+#         Integer g>0 representing the genus of  M_{g,0}(P^1/0,1)
 
 
-    n = 0
+#     """
 
-    result = 0*lambdaclass(0,g,n+1) 
 
-    for g1 in range(g+1):
+#     n = 0
 
-        g2 = g-g1
+#     result = 0*lambdaclass(0,g,n+1) 
 
-        if 2*g2-2+n+1 > 0 and g1 == 0 :
+#     for g1 in range(g+1):
 
-            for j in range(g2+1):
-                l = n + g2 -2 -j
+#         g2 = g-g1
 
-                if l <= 3*g2-3+n+1 and l >= 0:
+#         if 2*g2-2+n+1 > 0 and g1 == 0 :
 
-                    tau_class = psiclass(n+1,g2,n+1)**l*lambdaclass(j,g2,n+1)
-                    tau_class.simplify()
+#             for j in range(g2+1):
+#                 l = n + g2 -2 -j
 
-                    result = result + (-1)**(g2+n+l)*tau_class
-                    result.simplify()
+#                 if l <= 3*g2-3+n+1 and l >= 0:
 
-        elif 2*g2-2+n+1 > 0 and g1 > 0 :
+#                     tau_class = psiclass(1,g2,n+1)**l*lambdaclass(j,g2,n+1)
 
-            for j in range(g2 + 1):
+#                     result = result + (-1)**(g2+n+l)*tau_class
 
-                for l in range(3*g2 - 2 + n):
-                    k = n + g2 - 3 - j - l
 
-                    if k >= 0 and k <= 2*g1 - 1:
+#         elif 2*g2-2+n+1 > 0 and g1 > 0 :
 
-                        tau_class1 = psiclass(n+1,g2,n+1)**l *lambdaclass(j,g2,n+1)
-                        psi_inf = psi_infty(k,g1)
-                        H2 = [i+1 for i in range(n+1)]
-                        G = StableGraph([g1,g2],[[n+2,n+3],H2],[(n+3,n+1)])
-                        tau_class2 = G.boundary_pushforward([psi_inf,tau_class1])
-                        result = result + (-1)**(g2+n+l)*tau_class2
+#             for j in range(g2 + 1):
 
-    return result
+#                 for l in range(3*g2 - 2 + n):
+#                     k = n + g2 - 3 - j - l
+
+#                     if k >= 0 and k <= 2*g1 - 1:
+
+#                         tau_class1 = psiclass(n+1,g2,n+1)**l *lambdaclass(j,g2,n+1)
+#                         psi_inf = psi_infty(k,g1)
+#                         H2 = [i+1 for i in range(n)]+[n+3]
+#                         G = StableGraph([g1,g2],[[n+1,n+2],H2],[(n+2,n+3)])
+#                         tau_class2 = G.boundary_pushforward([psi_inf,tau_class1])
+#                         result = result + (-1)**(g2+n+l)*tau_class2
+
+#     return result
 
 
 
@@ -297,6 +425,43 @@ def J_class(g,k,n):
     k : integer 
         Integer k>=0 and k<n representing the number of evaluation classes that are the class of a point.   
 
+    EXAMPLE::
+
+        sage: from admcycles.gromovwitten.invariants_k3_surface import J_class
+        sage: J_class(0,4,5)
+        Graph :      [0] [[1, 2, 3, 4, 5, 11]] []
+        Polynomial : 1*psi_1^2
+
+        Graph :      [0, 0] [[2, 3, 4, 5, 12], [1, 11, 13]] [(12, 13)]
+        Polynomial : (-1)*psi_12^1
+        sage: J_class(1,2,2)
+        Graph :      [1] [[1, 2, 3]] []
+        Polynomial : (-1/12)*(kappa_1^1 )_0
+
+        Graph :      [1] [[1, 2, 3]] []
+        Polynomial : 13/12*psi_1^1
+
+        Graph :      [1] [[1, 2, 3]] []
+        Polynomial : 1/12*psi_2^1
+
+        Graph :      [1] [[1, 2, 3]] []
+        Polynomial : 1/12*psi_3^1
+
+        Graph :      [0, 1] [[2, 3, 5], [1, 6]] [(5, 6)]
+        Polynomial : (-1/12)*
+
+        Graph :      [0, 1] [[1, 3, 5], [2, 6]] [(5, 6)]
+        Polynomial : (-1/12)*
+
+        Graph :      [0, 1] [[1, 2, 5], [3, 6]] [(5, 6)]
+        Polynomial : (-1/12)*
+
+        Graph :      [0, 1] [[1, 2, 3, 5], [6]] [(5, 6)]
+        Polynomial : (-1/12)*
+
+        Graph :      [0] [[5, 6, 1, 2, 3]] [(5, 6)]
+        Polynomial : (-1/24)*
+    
 
     """
 
@@ -305,7 +470,7 @@ def J_class(g,k,n):
             return 0*psiclass(1,g,n+1)
         
     if k == 0: 
-        J0 = J0_loc(g) #it might just be J_loc(g,0)
+        J0 = J_loc(g,0)  #it might just be J_loc(g,0)
         result = 0*lambdaclass(0,g,n+1)
         for dec in J0.terms:
             i = max(dec.gamma.leglist())
@@ -406,17 +571,30 @@ class rel_class_P1xE(object):
 
     The eval_class_P1 and eval_class_E together represent the evaluation classes ev_i(gamma) = eval_class_P1[i-1] \otimes eval_class_E[i-1].
 
+    EXAMPLE::
+
+        sage: from admcycles.gromovwitten.invariants_k3_surface import rel_class_P1xE,p,omega
+        sage: from admcycles import psiclass
+        sage: I = rel_class_P1xE(0,1,[p],[1]); I
+        Evaluation classes: [(p, 1)]
+        Tautological class: 1
+        sage: I = rel_class_P1xE(1,3,[p,1,p],[omega,1,1],psiclass(1,1,3)); I
+        Evaluation classes: [(p, omega), (1, 1), (p, 1)]
+        Tautological class: Graph :      [1] [[1, 2, 3]] []
+        Polynomial : 1*psi_1^1
+
+
     """
 
 
-    def __init__(self,g,n, eval_class_P1,eval_class_E, tau_class = None):
+    def __init__(self,g,n, eval_class_P1,eval_class_E, tau_class = None,reorder = None):
 
         self.eval_class_P1 = eval_class_P1
         self.eval_class_E = eval_class_E
         self.rel_eval_class = [(1,omega)]
         self.eval_classes = [( eval_class_P1[i],eval_class_E[i]) for i in range(n)]
 
-        if tau_class == None:
+        if tau_class == None or tau_class == 1:
 
             if 2*g-2+n+1 <= 0:
                 self.tau_class = 1
@@ -426,6 +604,11 @@ class rel_class_P1xE(object):
                 self.decstratum = self.tau_class.terms 
         
         else:
+            if reorder != None:
+                d = {i+1:i+2 for i in range(n)}
+                d[n+1] = 1
+                tau_class.rename_legs(d)
+
             self.tau_class = tau_class
             self.decstratum = tau_class.terms
 
@@ -435,7 +618,7 @@ class rel_class_P1xE(object):
 
     def __repr__(self):
 
-        return 'Evaluation classes:' + repr(self.eval_classes) + '\n' + 'Tautological class:'+ repr(self.tau_class)
+        return 'Evaluation classes: ' + repr(self.eval_classes) + '\n' + 'Tautological class: '+ repr(self.tau_class)
 
     def dimension_filter(self):
         r"""
@@ -495,7 +678,18 @@ class rel_class_P1xE(object):
     def invariant(self):
         r"""
         Returns the relative invariant of self as a polynomial in the quasimodular forms G2, G4 and G6. 
-            
+
+        EXAMPLE::
+
+            sage: from admcycles.gromovwitten.invariants_k3_surface import rel_class_P1xE,p,omega
+            sage: from admcycles import psiclass
+            sage: I = rel_class_P1xE(2,2,[p,1],[omega,omega],psiclass(2,2,3))
+            sage: I.invariant()
+            16*G2^4 - 20*G2^2*G4 + 7/6*G2*G6
+            sage: I = rel_class_P1xE(1,2,[p,1],[omega,1],psiclass(1,1,3))
+            sage: I.invariant()
+            -2*G2^2 + 5/6*G4
+   
         """
 
         new_GW_class = self.dimension_filter() #erase the terms not satisfying the degree axiom.
@@ -510,6 +704,7 @@ class rel_class_P1xE(object):
         for evclass in eval_P1: #comptue the number of classes of points
             if evclass == p:
                 k += 1
+
         n = new_GW_class.marked_points
         g = new_GW_class.genus
 
@@ -529,17 +724,19 @@ class rel_class_P1xE(object):
             return 0
 
         J_kn = J_class(g,k,n) #compute J_g(k,n) and relabel the legs.
-        j_kn2 = rename(J_kn)
+        J_kn2 = rename(J_kn)
 
         tauclass = new_GW_class.tau_class
-        tau_class = tauclass  * J_kn #new tautological class to insert in the product formula
+        tau_class = tauclass  * J_kn2 #new tautological class to insert in the product formula
 
         if len(tau_class.terms) == 0:
             return 0
         # we apply the product formula to reduce the invariant to an invariant on E.
-        class_E = GW_class_E(new_GW_class.genus,new_GW_class.marked_points+1,new_GW_class.eval_class_E+[omega],tau_class)
 
-        return class_E.invariant()
+        class_E = GW_class_E(new_GW_class.genus,new_GW_class.marked_points+1,[omega]+new_GW_class.eval_class_E,tau_class)
+        inv = class_E.invariant()
+        
+        return inv
 
 
 #------------------Ionel-Getzler vanishing---------------------
@@ -593,71 +790,49 @@ def is_trivial_graph(G):
     """
     return len(G._edges) == 0 and len(G._genera) == 1
 
-def order_tau_gens(g,n,r):
+
+def memoize_echelon(function):
     r"""
-    Returns a matrix resulting from reordering the columms of FZreconstruct(g,n,r) such that the first
-    columms represent the elements of the list generators with trivial stable graph. If also returns the number
-    of elements if tautgens(g,n,r) with trivial graph and the dictionaries keeping the track of the reordering
 
-    INPUT:
-    g : integer.
-       Integer >= 0 representing the genus of M_gn.
-    
-    n : integer.
-        Integer >= 0 representing the number of marked points of M_gn.
+    Function for storing a cache of DR_cycle_memory.
 
-    r : integer
-        Integer >= 0 representing the degree of the tautological ring of M_gn.
+    """
+    memo = {}
+    @wraps(function)
+    def wrapper(*args):
+        k = args
+        if k in memo: 
+            return memo[k]
+        else: 
+            rv = function(*args)
+            memo[k] = rv
+            return rv
+    return wrapper
+
+@memoize_echelon
+def echelon_form_taut_rel(g,n,r):
+    r"""
+    Returns the echelon form of the matrix resulting from erasing the zero rows of the matrix
+    of tautological relations FZreconstruct(g,n,r).
+
+    EXAMPLE::
+
+        sage: from admcycles.gromovwitten.invariants_k3_surface import echelon_form_taut_rel
+        sage: echelon_form_taut_rel(2,1,1)
+        [    1    -1  -7/5 -1/10]
+        sage: echelon_form_taut_rel(1,2,1)
+        [    1     0     0    -1 -1/12]
+        [    0     1     0    -1 -1/24]
+        [    0     0     1    -1 -1/24]
 
     """
 
-    M = FZreconstruct(g,n,r) #matrix of tautological relations on RH^{r}(M_gn).
-    basis = tautgens(g,n,r) #list of generators of RH^{r}(M_gn).
 
-    triv_dec = [] #split the list of generators into the ones with trivial graph and the rest
-    non_trivial_dec = []
+    M1 = FZreconstruct(g,n,r)
+    M2 = erased_zeros(M1)
+    M = M2.echelon_form()
+    return M 
 
-    for i in range(len(basis)): 
-        if is_trivial_graph(basis[i].terms[0].gamma):
-            triv_dec.append(i)
-        else:
-            non_trivial_dec.append(i)
-
-    M2 = M.matrix_from_columns(triv_dec+non_trivial_dec) #reorder the matrix M
-
-    new_order = triv_dec + non_trivial_dec
-    d1,d2 = {},{} #keep truck of the new order through dictionaries
-
-    for i in range(len(new_order)):
-        d2[i] = new_order[i]
-        d1[new_order[i]] = i
-
-    return M2,len(triv_dec),d1,d2 
-
-
-def express_as_boundary_gens(g,n,r):
-    r"""
-    Returns the matrix resulting from doing the gaussean elimination to FZreconstruct(g,n,r) such that
-    the first elements of the matrix are the elements of tautgens(g,n,r) with trivial stable graph. It also 
-    returns the dictionaries keeping the track of this reordering and the number of elements with trivial graph
-    
-    INPUT:
-    g : integer.
-       Integer >= 0 representing the genus of M_gn.
-    
-    n : integer.
-        Integer >= 0 representing the number of marked points of M_gn.
-
-    r : integer
-        Integer >= 0 representing the degree of the tautological ring of M_gn.
-
-    """
-
-    M, l,d1,d2 = order_tau_gens(g,n,r) #reorder FZreconstruct(g,n,r)  
-    M2 = erased_zeros(M) #erase zero rows
-    M3 = M2.echelon_form() #Compute the echelon form
-
-    return M3,l,d1,d2
 
 def express_as_boundary(t):
     r"""
@@ -668,6 +843,32 @@ def express_as_boundary(t):
     INPUT:
     t : tautclass
        tautclass object from admcycles representing a tautological class.
+
+    EXAMPLES::
+
+        sage: from admcycles.gromovwitten.invariants_k3_surface import express_as_boundary
+        sage: from admcycles import psiclass,kappaclass
+        sage: t = psiclass(1,1,1)
+        sage: express_as_boundary(t)
+        Graph :      [0] [[3, 4, 1]] [(3, 4)]
+        Polynomial : 1/24*
+        sage: t = psiclass(1,2,1)*kappaclass(1,2,1)
+        sage: express_as_boundary(t)
+        Graph :      [1, 0, 1] [[4], [1, 5, 6], [7]] [(4, 5), (6, 7)]
+        Polynomial : 21/10*
+
+        Graph :      [0, 1] [[4, 1, 6], [5, 7]] [(4, 5), (6, 7)]
+        Polynomial : 3/10*
+
+        Graph :      [0, 1] [[4, 5, 6], [1, 7]] [(4, 5), (6, 7)]
+        Polynomial : (-1/240)*
+
+        Graph :      [0, 1] [[4, 5, 1, 6], [7]] [(4, 5), (6, 7)]
+        Polynomial : 17/80*
+
+        Graph :      [0] [[4, 5, 6, 7, 1]] [(4, 5), (6, 7)]
+        Polynomial : 1/192*
+
     """
 
     decs = t.terms[0]
@@ -680,26 +881,36 @@ def express_as_boundary(t):
 
     gens = tautgens(g,n,r)
 
-    M,l,d1,d2 = express_as_boundary_gens(g,n,r) #compute the echelon form of FZreconstruct(g,n,r)
+    l = 0
+
+    for tau in gens:
+        if len(tau.terms[0].gamma._genera) == 1 and len(tau.terms[0].gamma._edges) == 0:
+            l += 1
+        else:
+            break 
+
+    M = echelon_form_taut_rel(g,n,r) #compute the echelon form of FZreconstruct(g,n,r)
 
 
     v = t.toTautbasis() #rewrite the t in terms of the generators.
+    index = generating_indices(g,n,r)
 
     new_decs = [] 
 
     for i in range(len(v)):
+        if v[i] != 0:
+            j = index[i]
+            if j >= l:#if the graph of the decstratum is not trivial add it 
+                new_decs.append(v[i]*gens[j])
 
-        if d1[i] >= l: #if the graph of the decstratum is not trivial add it 
-            new_decs.append(v[i]*gens[i])
-        else: #if it's trivial rewrite it in terms of the boundary
-            j = d1[i]
-            rowj = M.row(j)
+            else: #if it's trivial rewrite it in terms of the boundary
+                rowj = M.row(j)
 
-            for m in range(j+1,len(rowj)):
-                if rowj[m] != 0:
-                    new_decs.append(rowj[m]*gens[d2[m]])
+                for m in range(j+1,len(rowj)):
+                    if rowj[m] != 0:
+                        new_decs.append(-v[i]*rowj[m]*gens[m])
 
-    return tautclass(new_decs)
+    return sum(new_decs)
 
 #------------------------1/Delta QMOD = 1/Delta Q[G2,G4,G6]----------------
 
@@ -720,7 +931,17 @@ def Diff(poly):
 
     poly : element of the ring R.
 
+    EXAMPLE::
+
+        sage: from admcycles.gromovwitten.invariants_k3_surface import Diff,G2,G4,G6,Delta
+        sage: Diff(G2)
+        -2*G2^2 + 5/6*G4
+        sage: Diff(G2*G4*Delta+G6*Delta)
+        14*G2^2*G4*Delta + 2435/42*G4^2*Delta + 127/10*G2*G6*Delta
+
+
     """
+
     R = PolynomialRing(QQ,'G2,G4,G6,Delta') 
     G = R.gens()
     G2 = G[0]
@@ -731,9 +952,9 @@ def Diff(poly):
     #we construct the derivation corresponding to the differential operator
 
     Der = R.derivation_module() 
-    Im1 = Rational(1/12)*(  (-24*G2)**2- (-240*G4))
-    Im2 = Rational(1/3)*((-24*G2)*(-240*G4) - (-504*G6))
-    Im3 = Rational(1/2)* ((-24*G2)*(-504*G6) - (-240*G4)**2 )
+    Im1 = Rational(-1/(24*12))*(  (-24*G2)**2- (240*G4))
+    Im2 = Rational(1/(240*3))*((-24*G2)*(240*G4) - (-504*G6))
+    Im3 = Rational(1/(-504*2))* ((-24*G2)*(-504*G6) - (240*G4)**2 )
     Im4 = 24*G2*Delta
     image = [ Im1,Im2 , Im3 , Im4]
     D = R.derivation(image) #this is the differential operators q \partial/\partial q
@@ -752,9 +973,19 @@ def Yau_Zaslow_for(g):
     g : integer 
         Integer g>0 representing the genus of  M_{g,g}(S,s+hf).
   
+    EXAMPLE::
+
+        sage: from admcycles.gromovwitten.invariants_k3_surface import Yau_Zaslow_for
+        sage: Yau_Zaslow_for(0)
+        Delta
+        sage: Yau_Zaslow_for(2)
+        4*G2^4*Delta - 10/3*G2^2*G4*Delta + 25/36*G4^2*Delta
+        sage: Yau_Zaslow_for(4)
+        16*G2^8*Delta - 80/3*G2^6*G4*Delta + 50/3*G2^4*G4^2*Delta - 125/27*G2^2*G4^3*Delta + 625/1296*G4^4*Delta
 
 
     """
+    
     R = PolynomialRing(QQ,'G2,G4,G6,Delta') 
     G = R.gens()
     G2 = G[0]
@@ -776,6 +1007,19 @@ def no_marking_loop_graph(G):
 
     G : Stable Graph.
         StablGraph object from admcycles
+    
+    EXAMPLE::
+
+
+        sage: from admcycles.gromovwitten.invariants_k3_surface import no_marking_loop_graph
+        sage: from admcycles import StableGraph
+        sage: G = StableGraph([2,2],[[1,2,6,7],[3,4,5,8,9,10,11]],[(6,8),(7,9),(10,11)])
+        sage: no_marking_loop_graph(G)
+        [2, 2] [[6], [8]] [(6, 8)]
+        sage: G = StableGraph([1,1,1],[[1,2,6,7,12],[3,4,8,9,10,11,13],[5,14,15]],[(6,8),(7,9),(10,11),(12,14),(13,15)])
+        sage: no_marking_loop_graph(G)
+        [1, 1, 1] [[6, 12], [8, 13], [14, 15]] [(6, 8), (12, 14), (13, 15)]
+
 
     """
 
@@ -799,7 +1043,10 @@ def no_marking_loop_graph(G):
         for j in range(i+1,len(G._genera)):
             edge_ij = G.edges_between(i,j)
             for k in range(1,len(edge_ij)):
-                edges.remove(edge_ij[k])
+                if edge_ij[k] in edges:
+                    edges.remove(edge_ij[k])
+                else:
+                    edges.remove((edge_ij[k][1],edge_ij[k][0]))
                 legs[i].remove(edge_ij[k][0])
                 legs[j].remove(edge_ij[k][1])
 
@@ -860,6 +1107,27 @@ def graph_filter(G):
 
     G : Stable Graph.
         StablGraph object from admcycles
+
+    EXAMPLE::
+
+        sage: from admcycles.gromovwitten.invariants_k3_surface import graph_filter
+        sage: from admcycles import StableGraph
+        sage: G = StableGraph([2,2],[[1,2,4,5],[3,6,7,8,9]],[(6,4),(7,5),(8,9)])
+        sage: graph_filter(G)
+        False
+        sage: G = StableGraph([1,1,1],[[1,2,6,7,12],[3,4,8,9,10,11,13],[5,14,15]],[(6,8),(7,9),(10,11),(12,14),(13,15)])
+        sage: graph_filter(G)
+        True
+        sage: G = StableGraph([0,0,1,1,1,1,1,1],[[1,2,3],[6,7,8],[4],[5],[9,10],[11],[12,13],[14]],[(2,4),(3,5),(6,1),(8,9),
+        ....: (10,11),(12,7),(13,14)])
+        ....:
+        sage: graph_filter(G)
+        False
+        sage: G = StableGraph([0,0,1,1,1,1,1,0],[[1,2,3],[6,7,8],[4],[5],[9,10],[11],[12,13],[14,15,16]],[(2,4),(3,5),(6,1),
+        ....: (8,9),(10,11),(12,7),(13,14)])
+        sage: graph_filter(G)
+        True
+
 
 
     """
@@ -991,6 +1259,39 @@ def found_paths(G,v0,v1,p_edges,p_vertices,w,one_side):
 
 #--------------------------------Combinations for splitting axioms--------------------
 
+
+
+def is_zero_on_S(L,v0,v):
+    r"""
+    Returns the boolean True if v = v0, if len(L) < 2, or if the integral of the classes 
+    in the list L on S is not zero. Otherwise it returns False.
+
+    INPUT: 
+
+    L : list.
+        List of symbolic variables representing the basis of H^{2}(S).
+    v0 : integer
+         Integer representing the vertex of the stable graph where in the splitting
+         formula the reduced class lie.
+    v : integer
+        Integer representing the vertex of the stable graph where we want to compute the contribution
+        inside the splitting formula and where we want to compute the integral on S.
+
+    """
+    if v == v0:
+        return True
+    elif len(L) == 1 or len(L) == 0:
+        return True
+
+    elif L == [f,f]:
+        return False
+
+    elif L == [s,s] or  L == [s,f] or L == [f,s] or L[0] == L[1]:
+        return True
+    else:
+        return False 
+
+
 def list_class(n):
     r"""
     Returns the list of generators of the cohommology group H^2(S)
@@ -1004,7 +1305,7 @@ def list_class_pairs(n):
     S such that  gmm_1 * gamma_2 = p.
     """
 
-    result = [(1,p),(p,1),(s,f),(f,s)]
+    result = [(1,p),(p,1),(s,f),(f,s),(f,f)]
     L = list_class(n)
     for i in range(2,22):
         result.append((L[i],L[i]))
@@ -1026,6 +1327,7 @@ def edge_weight(n):
         return 0
 
 def cond_stop(i,d0,w,d1,l0,l1):
+
     if i > d0 or w > d1:
         return False 
     else:
@@ -1036,7 +1338,7 @@ def cond_stop(i,d0,w,d1,l0,l1):
         else:
             return True
 
-def edges_combinations(e,d_deg,d_edges,left_edges,comb,L_comb):
+def edges_combinations(v,e,d_deg,v_classes,d_edges,left_edges,comb,L_comb):
     r"""
     Returns the list [d,...] of dictionary where each dictionary is of the form 
     {h: ev} where h is a half edge of an edge between two different vertices, and ev 
@@ -1073,7 +1375,7 @@ def edges_combinations(e,d_deg,d_edges,left_edges,comb,L_comb):
              a possible distribution of the diagonal class along the edges.
 
     """
-
+    
     v0 = left_edges[e][0]
     v1 = left_edges[e][1]
     d0 =d_deg[v0]
@@ -1092,14 +1394,13 @@ def edges_combinations(e,d_deg,d_edges,left_edges,comb,L_comb):
 
     #remove the edges form d_edges
 
-    d_edges2 = {v: [copy(edge) for edge in d_edges[v]]  for v in d_edges}
+    d_edges2 = {v2: [copy(edge) for edge in d_edges[v2]]  for v2 in d_edges}
     d_edges2[v0].remove(e)
     d_edges2[v1].remove((e[1],e[0]))
 
 
     for i in [0,1,2]: # i = 0 represent the choice (0,p), i = 2 represent the choice (p,0)
                       # i = 1 represent the choice of (gmm1,gmm2) with both classes in H^2(S)
-
         w = edge_weight(i)
 
         l0 = len(d_edges2[v0])
@@ -1110,12 +1411,12 @@ def edges_combinations(e,d_deg,d_edges,left_edges,comb,L_comb):
         if cond: 
             #update the degree of the vertices
             d_deg2 = copy(d_deg)
+            
             d_deg2[v0] = d0 - i 
             d_deg2[v1] = d1 - w
 
-            comb2 = copy(comb)
-            L_comb2 = copy(L_comb)
-
+            comb2 = [copy(comb[0]),copy(comb[1])]
+            # L_comb2 = copy(L_comb)#NOTE: not using this
             if len(left_edges2) > 0: #if there are more edges, continue recursion
 
                 e2 = L[0][1] #next edge to study
@@ -1123,61 +1424,79 @@ def edges_combinations(e,d_deg,d_edges,left_edges,comb,L_comb):
                 #update the combination and apply recursion 
 
                 if i == 0:
-                    comb2[e] = (0,p)
-                    L_comb = L_comb + edges_combinations(e2,d_deg2,d_edges2,left_edges2,comb2,[])
+                    comb2[0][e[0]] = 1
+                    comb2[0][e[1]] = p
+
+                    L_comb = L_comb + edges_combinations(v,e2,d_deg2,v_classes,d_edges2,left_edges2,comb2,[])
 
                 elif i == 2:
-                    comb2[e] = (p,0)
-                    L_comb = L_comb + edges_combinations(e2,d_deg2,d_edges2,left_edges2,comb2,[])
+                    comb2[0][e[0]] = p 
+                    comb2[0][e[1]] = 1
+
+                    L_comb = L_comb + edges_combinations(v,e2,d_deg2,v_classes,d_edges2,left_edges2,comb2,[])
                 
                 else:
-                    LL = list_class(1)
+                    LL = list_class_pairs(1)[2:]
                     for gmm in LL: #if the choice is i = 1, there are 22 possible choices
+                        v_classes2 = {key:copy(v_classes[key]) for key in v_classes}
+                        comb3 = [copy(comb[0]),copy(comb[1])]
+                        comb3[0][e[0]] = gmm[0]
+                        comb3[0][e[1]] = gmm[1]
+                        v_classes2[v0].append(gmm[0])
+                        v_classes2[v1].append(gmm[1])
 
-                        comb3 = copy(comb)
-                        if gmm == s:
-                            comb3[e] = (s,f)
-                            L_comb = L_comb + edges_combinations(e2,d_deg2,d_edges2,left_edges2,comb3,[])
-                        elif gmm == f:
-                            comb3[e] = (f,s)
-                            L_comb = L_comb + edges_combinations(e2,d_deg2,d_edges2,left_edges2,comb3,[])
-                        else:
-                            comb3[e] = (gmm,gmm)
-                            L_comb = L_comb + edges_combinations(e2,d_deg2,d_edges2,left_edges2,comb3,[])
+                        if gmm == (f,f):
+                            comb3[1] = comb3[1] * 2
+                        
+                        if is_zero_on_S(v_classes2[v0],v0,v) and is_zero_on_S(v_classes2[v1],v1,v):
+                            L_comb = L_comb + edges_combinations(v,e2,d_deg2,v_classes2,d_edges2,left_edges2,comb3,[])
                         
             else: #if there are no more edges, we finish the recursion
-
                 #uodate the distribution comb2 and add it to the list of possible distributions
                 if i == 0:
-                    comb2[e[0]] = 0
-                    comb2[e[1]] = p
+                    comb2[0][e[0]] = 1
+                    comb2[0][e[1]] = p
+
+                    for vv in v_classes:
+                        if v_classes[vv] == [s,s] and vv != v:
+                            comb2[1] = comb2[1] * (-2)
                     L_comb.append(comb2)
 
                     return L_comb
 
                 elif i == 2:
-                    comb2[e[0]] = p 
-                    comb2[e[1]] = 0
+                    comb2[0][e[0]] = p 
+                    comb2[0][e[1]] = 1
+                    for vv in v_classes:
+                        if v_classes[vv] == [s,s] and vv != v:
+                            comb2[1] = comb2[1] * (-2)
                     L_comb.append(comb2)
 
                     return L_comb
 
                 else:
 
-                    LL = list_class(1)
+                    LL = list_class_pairs(1)[2:]
 
                     for gmm in LL:
-                        comb3 = copy(comb)
-                        if gmm == s:
-                            comb3[e[0]] = s
-                            comb3[e[1]] = f
-                        elif gmm == f:
-                            comb3[e[0]] = f
-                            comb3[e[1]] = s
-                        else:
-                            comb3[e[0]] = gmm
-                            comb3[e[1]] = gmm
-                        L_comb.append(comb3)
+
+                        v_classes2 = {key:copy(v_classes[key]) for key in v_classes}
+                        comb3 = [copy(comb[0]),copy(comb[1])]
+                        comb3[0][e[0]] = gmm[0]
+                        comb3[0][e[1]] = gmm[1]
+                        v_classes2[v0].append(gmm[0])
+                        v_classes2[v1].append(gmm[1])
+
+                        if gmm == (f,f):
+                            comb3[1] = comb3[1] * 2
+                
+                        if is_zero_on_S(v_classes2[v0],v0,v) and is_zero_on_S(v_classes2[v1],v1,v):
+
+                            for vv in v_classes2:
+                                if v_classes2[vv] == [s,s] and vv!= v:
+                                    comb3[1] = comb3[1] * (-2)
+
+                            L_comb.append(comb3)
 
                     return L_comb
 
@@ -1221,6 +1540,26 @@ def kppoly_class_vertex(kpp,G,v):
 
     v : integer
         Integer representing the vertex v of G.
+
+    EXAMPLE::
+
+
+        sage: from admcycles.gromovwitten.invariants_k3_surface import kppoly_class_vertex
+        sage: from admcycles import StableGraph
+        sage: from admcycles.admcycles import KappaPsiPolynomial
+        sage: G = StableGraph([1,1,1],[[1,2,3],[4,5,6],[7,8]],[(3,4),(6,7)])
+        sage: poly = KappaPsiPolynomial([([[1],[1],[]],{1:1,4:1,8:2})],[2])
+        sage: kppoly_class_vertex(poly,G,0)
+        Graph :      [1] [[1, 2, 3]] []
+        Polynomial : 1*(kappa_1^1 )_0 psi_1^1
+        sage: kppoly_class_vertex(poly,G,1)
+        Graph :      [1] [[1, 2, 3]] []
+        Polynomial : 1*(kappa_1^1 )_0 psi_1^1
+        sage: kppoly_class_vertex(poly,G,2)
+        Graph :      [1] [[1, 2]] []
+        Polynomial : 1*psi_2^2
+
+    
     """
 
     edges_v = G._legs[v]
@@ -1242,7 +1581,7 @@ def kppoly_class_vertex(kpp,G,v):
         else:
             new_psi[rename[i]] = 0
     
-    new_kpp = KappaPsiPolynomial([([kappas],new_psi)],[coeff])
+    new_kpp = KappaPsiPolynomial([([kappas],new_psi)],[1])
 
     # build the respective trivial stable graph
 
@@ -1255,7 +1594,7 @@ def kppoly_class_vertex(kpp,G,v):
 def splitting_vertex(I,v,d_deg,d_loop):
     r"""
     Returns the invariant corresponding to the term of the reduced splittinng/reduction axiom for which
-    the reduced virtual class lies in the verteex v. We are assuming the the tautological class
+    the reduced virtual class lies in the vertex v. We are assuming the the tautological class
     of I has only one decstratum class and its stable graph is not trivial.
 
     INPUT
@@ -1274,29 +1613,35 @@ def splitting_vertex(I,v,d_deg,d_loop):
              dictionary of the form {v:[(h1,h2),...]} of the type of the function loops.
     """
 
+
     G = I.decstratum_list[0].gamma 
-    d_degv = {v1:d_deg[v1][2] for v1 in d_deg} #NOTE This is wrogn use the commented aprt below
-    d_degv[v] = d_deg[v][0]
+    # d_degv = {v1:d_deg[v1][2] for v1 in d_deg} #NOTE This is wrogn use the commented aprt below
+    # d_degv[v] = d_deg[v][0]
     edges_dict = half_edge_dict(G)
 
-    # d_degv = {}
+    d_degv = {}
 
-    # for v1 in d_deg:
-    #     if v1 == v:
-    #         d_degv[v] = d_deg[v][0]
-    #     else:
-    #         if G._genera[v1] == 0:
-    #             d_degv[v1] =  d_deg[v][1]
-    #         elif G._genera[v1] == 1:
-    #             d_degv[v1] = d_deg[v][2]
-    #         else:
-    #             d_degv[v1] = -1
+    for v1 in d_deg:
+        if v1 == v:
+            d_degv[v] = d_deg[v][0]
+        else:
+            if G._genera[v1] == 0:
+                d_degv[v1] =  d_deg[v1][2]
+            elif G._genera[v1] == 1:
+                d_degv[v1] = d_deg[v1][2]
+            else:
+                d_degv[v1] = -1
 
     # new_classes keep the track of the evaluation classes and tautological classes already 
     # assigned to each vertex
 
     new_classes = {v1:(G._genera[v1],len(G._legs[v1]),eval_vertex(I,v1) ,kppoly_class_vertex(I.decstratum_list[0].poly,G,v1)) for v1 in range(len(G._genera))}
- 
+
+    coeff = 1
+    for vv in new_classes:
+        if vv!=v:
+            coeff = coeff* new_classes[vv][3].evaluate()
+
     # We compute now the possible choices of classes for the self loops 
 
     loop_list = []
@@ -1310,16 +1655,22 @@ def splitting_vertex(I,v,d_deg,d_loop):
     loop_comb =[] #we want to rewrite each combination as a dictionary {half edge: evaluation class}
     
     for comb in loop_comb_list:
-        d_loop = {}
-
+        d_loop_comb = [{},1]
+        is_zero = True
         for i in range(len(comb)):
             e0 = loop_list[i][1][0]
             e1= loop_list[i][1][1]
-            d_loop[e0] = comb[i][0]
-            d_loop[e1] = comb[i][1]
+            d_loop_comb[0][e0] = comb[i][0]
+            d_loop_comb[0][e1] = comb[i][1]
+            if (comb[i][0],comb[i][1]) == (f,f):
+                if loop_list[i][0] != v:
+                    is_zero = False
+                    break
+                d_loop_comb[1] = d_loop_comb[1] * 2
 
-        loop_comb.append(d_loop)
-  
+        if is_zero:
+            loop_comb.append(d_loop_comb)
+
     # now we compute the possible choices of evaluation classes for edges between different vertices
     left_edges = {} #dictionary of the form {(h1,h2):(v1,v2),..} with h_i half edge at v_i
     d_edges = {v1:[] for v1 in range(len(G._genera))} #dictionary of the form {v:[edge,..],...} 
@@ -1335,12 +1686,32 @@ def splitting_vertex(I,v,d_deg,d_loop):
             d_edges[v1].append((e[1],e[0]))
 
     #compute all the possibilities for edges between different vertices
-        
-    edge_comb = edges_combinations(e,d_degv,d_edges,left_edges,{},[])
+    if len(left_edges) != 0:
+        e = list(left_edges)[0]
+        v_classes = {}
+        for key in d_degv:
+            odd_v = []
+            for leg in new_classes[key][2]:
+                if deg_ev_class(new_classes[key][2][leg]) == 1:
+                    odd_v.append(new_classes[key][2][leg])
+            v_classes[key] = odd_v
 
-    L1 = [i for i in range(len(loop_comb))]
+        cond = True
+        for vv in v_classes:
+            if not is_zero_on_S(v_classes[vv],vv,v):
+                cond = False 
+                break
+        if cond:
+           
+            
+            edge_comb = edges_combinations(v,e,d_degv,v_classes,d_edges,left_edges,[{},1],[])
+        else:
+            edge_comb = []
+    else: 
+        edge_comb = [[{},1]]
+
     L2 = [i for i in range(len(edge_comb))]
-    
+    L1 = [i for i in range(len(loop_comb))]
     #compute all the possible combinations
 
     total_combination = list(cartesian_product([L1,L2]))
@@ -1356,16 +1727,19 @@ def splitting_vertex(I,v,d_deg,d_loop):
         
         #update new_classes 
 
-        d_loop = loop_comb[comb[0]]
-        d_edges = edge_comb[comb[1]]
-        for h in d_loop:
+        d_loop_comb = loop_comb[comb[0]][0]
+        d_edges = edge_comb[comb[1]][0]
+
+        for h in d_loop_comb:
+
             v1 = edges_dict[h]
-            new_classes[v1][2][h] = d_loop[h]
+            new_classes[v1][2][h] = d_loop_comb[h]
         for h in d_edges:
+
             v1 = edges_dict[h]
             new_classes[v1][2][h] = d_edges[h]
         
-        term = 1 
+        term = loop_comb[comb[0]][1]*edge_comb[comb[1]][1]
 
         #build the invarinats
 
@@ -1374,10 +1748,12 @@ def splitting_vertex(I,v,d_deg,d_loop):
             if v1 ==v: #the reduced invariant
                 ev_classes_v = [(new_classes[v][2][h],0) for h in G._legs[v]] #NOTE: we assume that the legs of G._legs[v] are ordered
                 new_GW_class =  GW_class_K3(new_classes[v][0], new_classes[v][1],ev_classes_v, new_classes[v][3])
+
                 term = term * new_GW_class.invariant()
 
             else: #the virtual invariants 
-                if G._genera[v] == 0:
+               
+                if G._genera[v1] == 0:
                     term = term * new_classes[v1][3].evaluate()
                 else:
                     term = term *24* new_classes[v1][3].evaluate()
@@ -1386,170 +1762,6 @@ def splitting_vertex(I,v,d_deg,d_loop):
     return result
 
 
-
-
-
-
-
-
-
-
-# def vertex_combination(v0,d_deg,left_edges,dis_comb,L_comb):
-#     d_nbhd 
-#     L = [(d_deg[v],v) for v in d_nbhd]
-#     L.sort()
-#     v1 = L[0][1]
-#     E_between(v1,v2) #in left edges
-#     d_deg2 = copy(d_deg)
-#     left_edges2 = {v:copy(left_edges[v]) for v in left_edges}
-#     d_nbhd2 = copy(d_nbhd)
-#     dis_comb2 = copy(dis_comb)
-#     L_comb2 = copy(L_comb)
-#     L_comb = L_comb + comb_two_vertices(v0,v1,E_between(v1,v2), d_deg2,d_nbhd2,left_edges2,dis_comb2,L_comb2)
-#     return L_comb
-
-# def comb_two_vertices(v0,v1,E, d_deg,d_nbhd,left_edges,d_comb,L_comb):
-
-#     e = E[0]
-#     E2 = E[1:]
-#     d0 = d_deg[v0]
-#     d1 = d_deg[v1]
-
-#     for i in [0,1,2]:
-
-#         d_comb2 = copy(d_comb)
-#         w = edge_weight(i)
-
-#         if i <= d0 and  w <= d1:
-#             d_comb2[e] = i
-
-#             d_deg2 = copy(d_deg)
-#             d_deg2[v0] = d_deg[v0]-i 
-#             d_deg2[v1] = d_deg[v1]-w 
-
-#             left_edges2 = {v:copy(left_edges[v]) for v in left_edges}
-#             left_edges2[v0].remove(e)
-#             left_edges2[v1].remove((e[1],e[0]))
-
-
-
-#             if len(E) == 0:
-
-#                             if i == 0:
-#                                 d_comb2[e] = (0,p)
-#                                 L_comb.append(d_comb2)
-#                             elif i == 2:
-#                                 d_comb2[e] = (p,0)
-#                                 L_comb.append(d_comb2)
-#                             else:
-#                                 L = list_class(1)
-#                                 for gmm in L:
-#                                     d_comb3 = copy(d_comb2)
-#                                     if gmm == s:
-#                                         d_comb3[e] = (s,f)
-#                                     elif gmm == f:
-#                                         d_comb3[e] = (f,s)
-#                                     else:
-#                                         d_comb32[e] = (gmm,gmm)
-#                                     L_comb.append(d_comb3)
-
-#             else:
-#                 if i == 0:
-#                     d_comb2[e] = (0,p)
-#                     L_comb = L_comb + comb_two_vertices(v0,v1,E2, d_deg2,d_nbhd2,left_edges2,d_comb2,L_comb2)
-
-#                 elif i == 2:
-#                     d_comb2[e] = (p,0)
-#                     L_comb = L_comb + comb_two_vertices(v0,v1,E2, d_deg2,d_nbhd2,left_edges2,d_comb2,L_comb2)
-#                 else:
-#                     L = list_class(1)
-#                     for gmm in L:
-#                         d_comb3 = copy(d_comb2)
-#                         if gmm == s:
-#                             d_comb3[e] = (s,f)
-#                         elif gmm == f:
-#                             d_comb3[e] = (f,s)
-#                         else:
-#                             d_comb3[e] = (gmm,gmm)
-#                         L_comb = L_comb + comb_two_vertices(v0,v1,E2, d_deg2,d_nbhd2,left_edges2,d_comb3,L_comb2)
-
-                
-
-#     return L_comb 
-
-
-# def comb_two_vertices(d0,d1,E,d_comb,L_comb):
-
-#     e = E[0]
-#     E = E[1:]
-
-#     for i in [0,1,2]:
-
-#         d_comb_copy = copy(d_comb)
-#         w = edge_weight(i)
-
-#         if i <= d0 and  w <= d1:
-#             d_comb_copy[e] = i
-
-#             if len(E) == 0:
-#                 if i == 0:
-#                     d_comb_copy[e] = (0,p)
-#                     L_comb.append(d_comb_copy)
-#                 elif i == 2:
-#                     d_comb_copy[e] = (p,0)
-#                     L_comb.append(d_comb_copy)
-#                 else:
-#                     L = list_class(1)
-#                     for gmm in L:
-#                         d_comb_copy2 = copy(d_comb_copy)
-#                         if gmm == s:
-#                             d_comb_copy2[e] = (s,f)
-#                         elif gmm == f:
-#                             d_comb_copy2[e] = (f,s)
-#                         else:
-#                             d_comb_copy2[e] = (gmm,gmm)
-#                         L_comb.append(d_comb_copy2)
-
-#             else:
-#                 if i == 0:
-#                     d_comb_copy[e] = (0,p)
-#                     L_comb = L_comb + comb_two_vertices(d0-i,d1-w,E,d_comb_copy,[])
-
-#                 elif i == 2:
-#                     d_comb_copy[e] = (p,0)
-#                     L_comb = L_comb + comb_two_vertices(d0-i,d1-w,E,d_comb_copy,[])
-#                 else:
-#                     L = list_class(1)
-#                     for gmm in L:
-#                         d_comb_copy2 = copy(d_comb_copy)
-#                         if gmm == s:
-#                             d_comb_copy2[e] = (s,f)
-#                         elif gmm == f:
-#                             d_comb_copy2[e] = (f,s)
-#                         else:
-#                             d_comb_copy2[e] = (gmm,gmm)
-                        
-#                         L_comb = L_comb + comb_two_vertices(d0-i,d1-w,E,d_comb_copy2,[])
-#     return L_comb 
-
-
-# def add_gamma(comb):
-#     new_comb = []
-    
-#     for d in comb:
-#         ones = []
-#         new_d = {}
-#         for key in d:
-#             if d[key]== 0:
-#                 new_d[key] = (0,p)
-#             elif d[key] == 2:
-#                 new_d[key] = (p,0)
-#             else:
-#                 ones.append(key)
-#                 new_d[key] = 1
-
-
-        
 
 def deg_formula_term(n1,n2,g1,g2,eval_P1,eval_E,eval_S,tau_class):
 
@@ -1586,6 +1798,7 @@ def deg_formula_term(n1,n2,g1,g2,eval_P1,eval_E,eval_S,tau_class):
 
     """
 
+
     result = 0
 
     if 2*g1-2+n1+1 <= 0: #unstable case in P1xE, we have to pullback tautological classes through the forgetful morphism
@@ -1598,17 +1811,19 @@ def deg_formula_term(n1,n2,g1,g2,eval_P1,eval_E,eval_S,tau_class):
                 new_tau_class = tau_class.forgetful_pullback([n2+1])
             else:
                 new_tau_class = tau_class
+        if (g1,n1) == (0,1):
+            return 0
 
         #build the relative Gromov Witten classes
         PxE_class = rel_class_P1xE(g1,n1,eval_P1,eval_E)    
-        S_rel_class = rel_GW_class_K3(g2,n2,eval_S,1,new_tau_class,tau_class)
+        S_rel_class = rel_GW_class_K3(g2,n2,eval_S,1,new_tau_class,reorder = None)
 
         #compute the relative invariants
 
         return  PxE_class.invariant() * S_rel_class.rel_invariant()
     
     elif 2*g2-2+n2+1 <= 0: #unstable case in S
-
+        
         if tau_class == 1:
             new_tau_class = None 
         else:
@@ -1619,14 +1834,14 @@ def deg_formula_term(n1,n2,g1,g2,eval_P1,eval_E,eval_S,tau_class):
 
         #build the relative classes and compute the relative invariants
 
-        PxE_class = rel_class_P1xE(g1,n1,eval_P1,eval_E,new_tau_class)
+        PxE_class = rel_class_P1xE(g1,n1,eval_P1,eval_E,new_tau_class,reorder = True)
         S_rel_class = rel_GW_class_K3(g2,n2,eval_S,1)
 
         return  PxE_class.invariant() * S_rel_class.rel_invariant()
 
     # if non of the sides are unstable, we have to pullback through gluing morphisms
     # We construct the stable graph
-
+    
     H1 = [i+1 for i in range(n1)]+[n1+n2+1]
     H2 = [i+1+n1 for i in range(n2)]+[n1+n2+2]
     G = StableGraph([g1,g2],[H1,H2],[(n1+n2+1,n1+n2+2)])
@@ -1636,13 +1851,14 @@ def deg_formula_term(n1,n2,g1,g2,eval_P1,eval_E,eval_S,tau_class):
     new_tau_class = G.boundary_pullback(tau_class)
     new_tau_list = new_tau_class.terms
 
+
     # Compute the relative invariants for each decstratum of the pullback
     
     for term in new_tau_list:
         new_tau_class1  = tautclass([term[0]])
         new_tau_class2 = tautclass([term[1]])
-        PxE_class = rel_class_P1xE(g1,n1,eval_P1,eval_E,new_tau_class1)
-        S_rel_class = rel_GW_class_K3(g2,n2,eval_S,1,new_tau_class2,tau_class)
+        PxE_class = rel_class_P1xE(g1,n1,eval_P1,eval_E,new_tau_class1,reorder = True)
+        S_rel_class = rel_GW_class_K3(g2,n2,eval_S,1,new_tau_class2,reorder = None)
 
         result +=  PxE_class.invariant() * S_rel_class.rel_invariant()
 
@@ -1652,8 +1868,16 @@ def loops(G):
     r"""
     Returns the dictionary {v:[(h1,h2),...]} where v are the vertices of the stable graph G, and 
     [(h1,h2),...] is the list of edges that end and begins at v.
+
+
+    EXAMPLE::
     
-    
+        sage: from admcycles.gromovwitten.invariants_k3_surface import loops
+        sage: from admcycles import StableGraph
+        sage: G = StableGraph([1,1,1],[[1,2,3],[4,5,6],[7,8,9,10,11]],[(1,2),(3,4),(6,7),(8,9),(10,11)])
+        sage: loops(G)
+        {0: [(1, 2)], 1: [], 2: [(8, 9), (10, 11)]}
+
     """
 
     d_loop = {}
@@ -1662,7 +1886,46 @@ def loops(G):
     
     return d_loop
 
+
+
+
+def is_unit_dec(dec):
+    r"""
+    Returns the Boolean True if the decorated stratum class dec is the unit, or False otherwise. 
+    
+    """
+    result = False
+    G = dec.gamma
+    kpp = dec.poly
+    if len(G._genera) == 1 and len(G._edges) == 0:
+        kappas = kpp[0][0][0]
+        psi = kpp[0][1]
+        for key in psi:
+            if psi[key] != 0:
+                return False
+        for k in kappas:
+            if k != 0:
+                return False 
+        result = True 
+            
+    return result
         
+
+
+def is_unit_taut(taut):
+    r"""
+    Returns the Boolean True if the tautological class taut is the unit, or False otherwise. 
+
+    """
+
+
+    if taut == 1:
+        return True
+    elif len(taut.terms) == 1 and is_unit_dec(taut.terms[0]):
+        return True      
+    return False
+
+
 
 def unit_tautring(g,n):
     r"""
@@ -1726,6 +1989,39 @@ def kppoly_deg_vertex(kpp,edges_v, v):
 var('s f gamma1 gamma2 gamma3 gamma4 gamma5 gamma6 gamma7 gamma8 gamma9 gamma10')
 var('gamma11 gamma12 gamma13 gamma14 gamma15 gamma16 gamma17 gamma18 gamma19 gamma20')
 
+
+def split_decstratum(dec):
+    r"""
+    Returns the list of terms of the decorated stratum class dec. 
+
+    EXAMPLE:
+
+        sage: from admcycles.gromovwitten.invariants_k3_surface import split_decstratum
+        ....: from admcycles import StableGraph
+        ....: from admcycles.admcycles import KappaPsiPolynomial,decstratum
+        ....:
+        sage: G = StableGraph([1,1,1],[[1,2,3],[4,5,6],[7,8]],[(3,4),(6,7)])
+        ....: kpp = KappaPsiPolynomial([([[1],[1],[]],{1:1,4:1,8:2}),([[],[],[2]],{3:1,4:1,5:2,8:1})],[2,3])
+        ....: dec = decstratum(G,poly = kpp)
+        ....:
+        sage: split_decstratum(dec)
+        [Graph :      [1, 1, 1] [[1, 2, 3], [4, 5, 6], [7, 8]] [(3, 4), (6, 7)]
+        Polynomial : 2*(kappa_1^1 )_0 (kappa_1^1 )_1 psi_1^1 psi_4^1 psi_8^2 ,
+        Graph :      [1, 1, 1] [[1, 2, 3], [4, 5, 6], [7, 8]] [(3, 4), (6, 7)]
+        Polynomial : 3*(kappa_1^2 )_2 psi_3^1 psi_4^1 psi_5^2 psi_8^1 ]
+        
+    
+    """
+    result = []
+    poly = dec.poly
+
+    for term in poly:
+        kp = KappaPsiPolynomial([(term[0],term[1])],[term[2]])
+        new_dec = decstratum(dec.gamma, poly = kp)
+        result.append(new_dec)
+
+    return result
+
 def deg_ev_class(ev):
     r"""
     Returns the complex degree of a class of the basis of the cohomology of S.
@@ -1744,6 +2040,54 @@ def deg_ev_class(ev):
     else:
         return 1
 
+def is_degree_one_class(L):
+    r"""
+    Returns the boolean True or False whether there is in the list L a evaluation class
+    of degree 2. 
+    """
+
+    for ev in L:
+        if deg_ev_class(ev) == 1:
+            return True
+    return False
+
+
+def is_degree_zero_class(L):
+    r"""
+    Returns the boolean True or False whether there is in the list L a evaluation class
+    of degree 0. 
+    """
+
+    for ev in L:
+        if deg_ev_class(ev) == 0:
+            return True
+    return False
+
+
+# def order_descendent_classes(L):
+#     ones = []
+#     section = []
+#     fiber = []
+#     gammas = []
+#     points = []
+#     for tau in L:
+#         if tau[0] == 1:
+#             ones.append([tau[1],tau[0]])
+#         elif tau[0] == s:
+#             section.append([tau[1],tau[0]])
+#         elif tau[0] == f:
+#             fiber.append([tau[1],tau[0]])
+#         elif tau[0] == p:
+#             points.append([tau[1],tau[0]])
+#         else:
+#             gammas.append([tau[1],tau[0]])
+#     ones.sort()
+#     section.sort()
+#     fiber.sort()
+#     gammas.sort()
+#     points.sort()
+#     L1 = ones+section+fiber+gammas+points
+#     return [ [tau[1],tau[0]] for tau in L1]
 
 class GW_class_K3(object):
     r"""
@@ -1759,19 +2103,36 @@ class GW_class_K3(object):
     n : integer 
         Integer n>0 representing the number of marked points of M_{g,n}(S,--).
     
-    descendent_classes: list
+    descendent_classes : list
         List of length n whose i-th element is a tuples (delta_i,k_i) where k_i is a non negative integer and delta_i is one of the symbolic 
         variables 1,s,f,gamma_1,...,gamma_20,p. Each of these tuples represent the descendent class tau_{k_i}(delta_i):=psi_i^{k_i}ev_i*(delta_i). 
     
-    tau_class: tautclass object
+    tau_class : tautclass object
         tautclass object from admcycles representing the pullback of the tautological class to M_{g,n}(S.--).
+    
+    EXAMPLE::
+
+        sage: from admcycles.gromovwitten.invariants_k3_surface import GW_class_K3,s,f,p
+        sage: from admcycles import psiclass, kappaclass
+        sage: I = GW_class_K3(0,3,[[s,0],[f,0],[1,0]]); I
+        Descendent classes:[[s, 0], [f, 0], [1, 0]]
+        Tautological class:Graph :      [0] [[1, 2, 3]] []
+        Polynomial : 1*
+        sage: I = GW_class_K3(2,3,[[s,0],[f,0],[p,0]],psiclass(3,2,3)*kappaclass(1,2,3)); I
+        Descendent classes:[[s, 0], [f, 0], [p, 0]]
+        Tautological class:Graph :      [2] [[1, 2, 3]] []
+        Polynomial : 1*(kappa_1^1 )_0 psi_3^1
+
+
+    
     """
 
     def __init__(self, g, n, descendent_classes, tau_class = None ):
-
-        self.eval_classes = [desc[0] for desc in descendent_classes]
-        self.psi_K3 = [desc[1] for desc in descendent_classes]
-        self.descendent_classes = descendent_classes
+        # descendent_classes_ordered = order_descendent_classes(descendent_classes)
+        descendent_classes_ordered = descendent_classes
+        self.eval_classes = [desc[0] for desc in descendent_classes_ordered]
+        self.psi_K3 = [desc[1] for desc in descendent_classes_ordered]
+        self.descendent_classes = descendent_classes_ordered
 
         if tau_class == None:
 
@@ -1783,9 +2144,17 @@ class GW_class_K3(object):
                 self.tau_class = unit_tautring(g,n)
                 self.decstratum_list = self.tau_class.terms
         else:
+            if tau_class == 1:
+                if 2*g-2+n <= 0:
+                    self.tau_class = 1
+                    self.decstratum_list = [1]
 
-            self.tau_class = tau_class.dimension_filter()
-            self.decstratum_list = tau_class.terms
+                else:
+                    self.tau_class = unit_tautring(g,n)
+                    self.decstratum_list = self.tau_class.terms
+            else:
+                self.tau_class = tau_class.dimension_filter()
+                self.decstratum_list = tau_class.terms
         
         self.genus = g
         self.marked_points = n
@@ -1793,7 +2162,7 @@ class GW_class_K3(object):
     
     def __repr__(self):
 
-        return 'Descendent classes:' + repr(self.descendent_classes) + '\n' + 'Tautological class:'+ repr(self.tau_class)
+        return 'Descendent classes: ' + repr(self.descendent_classes) + '\n' + 'Tautological class: '+ repr(self.tau_class)
 
 
 
@@ -1858,7 +2227,8 @@ class GW_class_K3(object):
         ev_classes = self.eval_classes
         G = decs.gamma 
 
-        L_markings = G.list_markings()
+        L_markings = list(G.list_markings())
+        L_markings.sort()
         d = {L_markings[i]:ev_classes[i] for i in range(len(L_markings))}
 
         return d
@@ -1868,11 +2238,30 @@ class GW_class_K3(object):
         r"""
         Returns the  dictionary {v:(rdeg,vdeg1,vdeg2)} where v are the vertices of the stable graph of the first decstratum 
         class of self. For each vertex v, rdeg is the reduced dimension of v minus the degree of the tautological class and the evaluation
-        classes and evaluation classes correcponding to v. Similarly, if the genus of v is >= 2, vdeg1 and vdeg2 
-        are -1. If g(v) = 0, vdeg2 = -1 and vdeg1 is the respective virtual dimension related to v minus the 
-        degree of the correspinding classes. Analogously, if g(v) = 1, vdeg1 = -1 and vdeg2 is the respective virtual
-        dimension minus the degree of the repective classes. We again assume that self.tau_class.terms has
-        only one decorated stratum class.
+        classes correcponding to v. Similarly, vdeg1 is 3g(v)-3+n(v) minus the degree of the tautological class
+        corresponding to the vertex v (if g(v) >= 0, it is fixed to be -1). Similarly, vdeg2 is -1 if g(v)>=2, 
+        0 minus the degree of the evaluation classes corresponding to v if g(v) = 1, or 2 minusminus the degree of the evaluation classes 
+        corresponding to v if g(v) = 0.
+
+        EXAMPLE::
+
+            sage: from admcycles.gromovwitten.invariants_k3_surface import  GW_class_K3,s,f,p,gamma1
+            ....: from admcycles import StableGraph
+            ....: from admcycles.admcycles import KappaPsiPolynomial,decstratum,tautclass
+            ....:
+            sage: G = StableGraph([2,1,0],[[1,2,3],[4,5,6],[7,8,9]],[(3,4),(6,7)])
+            ....: kpp = KappaPsiPolynomial([([[],[1],[]],{1:1,6:1,8:0})],[1])
+            ....: dec = decstratum(G,poly = kpp)
+            ....:
+            sage: I = GW_class_K3(3,4,[[s,0],[s,0],[f,0],[gamma1,0],[1,0]],tautclass([dec]))
+            sage: I.deg_dict()
+            {0: (2, -1, -1), 1: (1, 1, -1), 2: (2, 0, 1)}
+            sage: I = GW_class_K3(3,4,[[s,0],[s,0],[1,0],[gamma1,0],[1,0]],tautclass([dec]))
+            sage: I.deg_dict()
+            {0: (2, -1, -1), 1: (2, 1, 0), 2: (2, 0, 1)}
+
+
+
 
         """
 
@@ -1907,7 +2296,7 @@ class GW_class_K3(object):
                     vd2 = -deg_eval 
 
             d_deg[v] = (G._genera[v]+G.num_legs(v)-deg_taut-deg_eval,vd1,vd2 ) #update the value
-        
+
         return d_deg
             
 
@@ -1920,6 +2309,8 @@ class GW_class_K3(object):
 
         """
 
+        G = self.tau_class.terms[0].gamma
+        coeff = self.tau_class.terms[0].poly.coeff[0]
         d_deg = self.deg_dict()
 
         d_loop = loops(G) #each loop add degree 2 to the degree of each vertex
@@ -1937,9 +2328,11 @@ class GW_class_K3(object):
                 B1.append(v)
             else:
                 B2.append(v)
-            if d_deg[v][1] != 0 or d_deg[v][2] < 0:
+            if d_deg[v][1] != 0 and G._genera[v] == 0:
                 A1.append(v)
-
+            
+            elif d_deg[v][2] < 0 and G._genera[v] == 1:
+                A1.append(v)
         if len(A1) > 1: #there are two vertices with virtual part zero, the invariant is zero
             return 0
 
@@ -1948,23 +2341,79 @@ class GW_class_K3(object):
             if A1[0] in B1:
                 return 0
             else: #only one vertex must contribute with the reduced invariant.
-                return splitting_vertex(self,A1[0],d_deg,d_loop) 
+                return coeff*splitting_vertex(self,A1[0],d_deg,d_loop) 
 
         else: #More than one vertex contribute with reduced invariants
 
             result = 0
             for v in B2:
                 result += splitting_vertex(self,v,d_deg,d_loop) #do the respective term of the splitting axiom with reduced contribution on v
-            return result 
+            return coeff* result 
             
 
 
         
+    # def memoize_invariant_K3(function):
+    #     r"""
 
+    #     Function for storing a cache of DR_cycle_memory.
+
+    #     """
+    #     memo = {}
+    #     @wraps(function)
+    #     def wrapper(*args):
+    #         g = args
+    #         if g in memo: 
+    #             return memo[g]
+    #         else: 
+    #             rv = function(*args)
+    #             memo[g] = rv
+    #             return rv
+    #     return wrapper
+
+    # @memoize_invariant_K3
     def invariant(self):
         r"""
         
         Returns Gromov Witten invariant of self as an element of 1/Delta QMod = 1/Delta Q[G2,G4,G6].
+        
+        EXAMPLE::
+
+            sage: from admcycles.gromovwitten.invariants_k3_surface import GW_class_K3,s,f,p,gamma1
+            sage: from admcycles import psiclass, kappaclass, StableGraph
+            sage: I = GW_class_K3(0,0,[])
+            sage: I.invariant()
+            Delta
+            sage: I = GW_class_K3(0,3,[[s,0],[f,0],[s,0]])
+            sage: I.invariant()
+            528*G2^2*Delta - 48*G2*Delta + 20*G4*Delta + Delta
+            sage: I = GW_class_K3(0,3,[[s,0],[f,0],[s,0]])
+            sage: I.invariant()
+            528*G2^2*Delta - 48*G2*Delta + 20*G4*Delta + Delta
+            sage: I = GW_class_K3(1,1,[[1,0]],psiclass(1,1,1)**2)
+            sage: I.invariant()
+            0
+            sage: I = GW_class_K3(1,1,[[s,0]],kappaclass(1,1,1))
+            sage: I.invariant()
+            44*G2^2*Delta - 2*G2*Delta + 5/3*G4*Delta
+            sage: I = GW_class_K3(2,1,[[p,0]],psiclass(1,2,1))
+            sage: I.invariant()
+            -8/3*G2^3*Delta + 4/3*G2*G4*Delta - 7/360*G6*Delta
+            sage: G = StableGraph([1,0,0],[[1,5],[2,6,7],[3,8,4]],[(5,6),(7,8)])
+            ....: t = G.boundary_pushforward()
+            ....: I = GW_class_K3(1,4,[[1,0],[s,0],[f,0],[s,0]],t)
+            ....: I.invariant()
+            ....:
+            0
+            sage: G = StableGraph([1,0,0],[[1,5],[2,6,7],[3,8,4]],[(5,6),(7,8)])
+            ....: t = G.boundary_pushforward()
+            ....: I = GW_class_K3(1,4,[[s,0],[s,0],[f,0],[1,0]],t)
+            ....: I.invariant()
+            ....:
+            -40*G2^3*Delta + 2*G2^2*Delta + 10*G2*G4*Delta - 5/6*G4*Delta + 7/12*G6*Delta
+
+            
+        
         """
 
         R = PolynomialRing(QQ,'G2,G4,G6,Delta') 
@@ -1983,6 +2432,8 @@ class GW_class_K3(object):
         tau_class  = GW_class.tau_class
         decstratum_list = GW_class.decstratum_list
 
+
+
         if len(decstratum_list) == 0:
             return 0 
 
@@ -1997,10 +2448,10 @@ class GW_class_K3(object):
             desc = des_classes[0]
 
             if desc[0] == 1 and desc[1] == 1:
-                return -Yau_Zaslow_for(0)
+                return -2*Yau_Zaslow_for(0)
 
             elif desc[0] == s and desc[1] == 0:
-                return Diff(Yau_Zaslow_for(0))
+                return - Yau_Zaslow_for(0) + Diff(Yau_Zaslow_for(0))
 
             elif desc[0] == f and desc[1] == 0:
                 return Yau_Zaslow_for(0)
@@ -2034,7 +2485,7 @@ class GW_class_K3(object):
                     new_desc = desc2
                 
                 else:
-                    new_desc = desc2
+                    new_desc = desc1
                 
                 if new_desc[0] == p or new_desc[1] == 0:
                     return 0
@@ -2049,13 +2500,13 @@ class GW_class_K3(object):
 
                 else:
                     if desc1[0] == s and desc2[0] == s:
-                        return -bernoulli(2)/2*(8/bernoulli(4)*G4 + (4/bernoulli(2)*G2)**2)*Delta+(24*G2)**2*Delta
+                        return  -(- Yau_Zaslow_for(0) + Diff(Yau_Zaslow_for(0)))+Diff(- Yau_Zaslow_for(0) + Diff(Yau_Zaslow_for(0)))
 
                     elif desc1[0] == s and desc2[0] == f:
-                        return Diff(Yau_Zaslow_for(0))
+                        return -Yau_Zaslow_for(0) + Diff(Yau_Zaslow_for(0))
                     
                     elif desc1[0] == f and desc2[0] == s:
-                        return Diff(Yau_Zaslow_for(0))
+                        return -Yau_Zaslow_for(0) + Diff(Yau_Zaslow_for(0))
                     
                     elif desc1[0] == f and desc2[0] == f:
                         return Yau_Zaslow_for(0)
@@ -2076,10 +2527,20 @@ class GW_class_K3(object):
             
             elif ev_classes[i] == s:
                 new_class = GW_class_K3(g,n-1,des_classes[:i]+des_classes[i+1:])
-                return Diff(new_class.invariant())
+                inv = new_class.invariant()
+                return -inv+Diff(inv)
             
             else:
                 return 0
+        
+        elif (g,n) == (1,0):
+            return 0
+
+        elif is_unit_taut(tau_class) and is_degree_zero_class(ev_classes):
+            return 0
+
+        elif is_unit_taut(tau_class) and is_degree_one_class(ev_classes):
+            return GW_class.divisor_eq()
 
         else:
 
@@ -2092,12 +2553,67 @@ class GW_class_K3(object):
                 i += 1
             
             if stop: #apply Ionel-Getzler vanishing
-
                 return self.G_I_vanishing()
 
             else: #apply degeneration formula
+                result = 0 
+                for dec in decstratum_list:
+                    list_dec = split_decstratum(dec)
+                    for dec2 in list_dec:
+                        new_class =  GW_class_K3(g,n,GW_class.descendent_classes,tautclass([dec2]))
+                        if is_trivial_graph(dec.gamma) or dec2.poly.deg()+len(dec2.gamma._legs)<g:
+                            result += new_class.degeneration_for()
+                        else:                         
+                            result += new_class.G_I_vanishing()
+                return result
 
-                return self.degeneration_for()
+
+    def divisor_eq(self):
+        r"""
+        Returns the invariant resulting from applying first the divisor equatiation to go down 
+        in the recursion. Its assume that the tautological class of self is the unit and
+        one of the evaluation classes has degree 2.
+
+        EXAMPLE:: 
+
+            sage: from admcycles.gromovwitten.invariants_k3_surface import GW_class_K3,s,f,p,gamma1
+            sage: I = GW_class_K3(0,3,[[s,0],[f,0],[s,0]])
+            sage: I. divisor_eq()
+            528*G2^2*Delta - 48*G2*Delta + 20*G4*Delta + Delta
+            sage: I = GW_class_K3(0,4,[[1,0],[f,0],[s,0],[p,0]])
+            sage: I. divisor_eq()
+            0
+            sage: I = GW_class_K3(1,2,[[gamma1,0],[p,0]])
+            sage: I. divisor_eq()
+            0
+            sage: I = GW_class_K3(1,3,[[s,0],[f,0],[p,0]])
+            sage: I. divisor_eq()
+            -40*G2^3*Delta + 2*G2^2*Delta + 10*G2*G4*Delta - 5/6*G4*Delta + 7/12*G6*Delta
+
+
+        """
+
+        ev_classes = self.eval_classes
+        des_classes = self.descendent_classes
+        coeff = 1
+        if self.tau_class != 1:
+            coeff = self.tau_class.terms[0].poly.coeff[0]
+
+        for i in range(len(ev_classes)):
+
+            if  deg_ev_class(ev_classes[i]) == 1:
+                new_class = GW_class_K3(self.genus,self.marked_points-1,des_classes[:i]+des_classes[i+1:])
+
+                if ev_classes[i] ==  s:
+                    return coeff*(-new_class.invariant()+Diff(new_class.invariant()))
+                elif ev_classes[i] == f:
+                    return coeff*new_class.invariant()
+                else:
+                    return 0
+        return 0 
+        
+
+        
 
 
     def G_I_vanishing(self):
@@ -2105,6 +2621,29 @@ class GW_class_K3(object):
         Returns the invariant of self applying the Ionel -Getzler vanishing to the decorated statum 
         classes with trivial stable graph and then the splitting/reduced axiom to reduced the invariant
         to invariants lower in the recursion. 
+
+        EXAMPLE::
+
+            sage: from admcycles.gromovwitten.invariants_k3_surface import GW_class_K3,s,f,p,gamma1
+            sage: from admcycles import psiclass, kappaclass,StableGraph
+            sage: I = GW_class_K3(0,4,[[1,0],[s,0],[s,0],[f,0]],psiclass(1,0,4))
+            sage: I. G_I_vanishing()
+            528*G2^2*Delta - 48*G2*Delta + 20*G4*Delta + Delta
+            sage: I = GW_class_K3(1,1,[[s,0]],kappaclass(1,1,1))
+            sage: I. G_I_vanishing()
+            44*G2^2*Delta - 2*G2*Delta + 5/3*G4*Delta
+            sage: G = StableGraph([1,0,0],[[1,5],[2,6,7],[3,8,4]],[(5,6),(7,8)])
+            ....: t = G.boundary_pushforward()
+            ....: I = GW_class_K3(1,4,[[s,0],[1,0],[p,0],[1,0]],t)
+            ....: I. G_I_vanishing()
+            ....:
+            -40*G2^3*Delta + 2*G2^2*Delta + 10*G2*G4*Delta - 5/6*G4*Delta + 7/12*G6*Delta
+            sage: I = GW_class_K3(2,1,[[f,0]],psiclass(1,2,1)*kappaclass(1,2,1))
+            sage: I. G_I_vanishing()
+            10*G2^2*Delta + 5/6*G4*Delta
+
+
+
         """
 
         result = 0
@@ -2115,8 +2654,9 @@ class GW_class_K3(object):
             G = dec.gamma 
             tau_1 = tautclass([dec])
             if len(G._genera)== 1 and len(G._edges) == 0: #if the stable graph is trivial we express it in terms of the boundary
-                
+
                 tau_2 = express_as_boundary(tau_1)
+
                 new_GW_class = GW_class_K3(self.genus,self.marked_points,self.descendent_classes,tau_2)
                 result += new_GW_class.G_I_vanishing()
             
@@ -2127,8 +2667,7 @@ class GW_class_K3(object):
                         kpp = KappaPsiPolynomial( [(t[0],t[1])], [t[2]])
                         new_dec = decstratum(G,poly = kpp)
                         taut = tautclass([new_dec])
-
-                        new_GW_class = GW_class_K3(self.genus,self.marked_points,self.descendent_classes,tautclass([new_dec]))
+                        new_GW_class = GW_class_K3(self.genus,self.marked_points,self.descendent_classes,taut)
                         result += new_GW_class.splitting() #apply the splitting/reduced axiom
         return result 
 
@@ -2137,6 +2676,28 @@ class GW_class_K3(object):
         r"""
         
         Returns Gromov Witten invariant of self using the degeneration formula assuming that (g,n)>(0,2) and some evaluation class is the class of a point.. 
+        
+        EXAMPLE::
+
+            sage: from admcycles.gromovwitten.invariants_k3_surface import GW_class_K3,s,f,p,gamma1
+            sage: from admcycles import psiclass, kappaclass,StableGraph
+            sage: I = GW_class_K3(0,4,[[1,0],[1,0],[s,0],[p,0]],psiclass(1,0,4))
+            sage: I.degeneration_for()
+            0
+            sage: I = GW_class_K3(1,1,[[p,0]])
+            sage: I.degeneration_for()
+            -2*G2^2*Delta + 5/6*G4*Delta
+            sage: I = GW_class_K3(2,1,[[p,0]],psiclass(1,2,1))
+            sage: I.degeneration_for()
+            -8/3*G2^3*Delta + 4/3*G2*G4*Delta - 7/360*G6*Delta
+            sage: I = GW_class_K3(1,2,[[f,0],[p,0]])
+            sage: I.degeneration_for()
+            -2*G2^2*Delta + 5/6*G4*Delta
+            sage: I = GW_class_K3(2,2,[[s,0],[p,0]],psiclass(1,2,2))
+            sage: I.degeneration_for()
+            -72*G2^4*Delta + 4*G2^3*Delta + 40/3*G2^2*G4*Delta - 5/3*G2*G4*Delta + 25/18*G4^2*Delta + 7/6*G2*G6*Delta
+
+        
         """
 
 
@@ -2151,27 +2712,72 @@ class GW_class_K3(object):
         eval_P1 = [] #list of evaluation classes that must lie in P1xE (the part of P1).
         eval_E = [] #list of evaluation classes that must lie in P1xE.
         eval_unfix = [] #list of evaluation classes that are not fixed.
+        new_order_P1xE = {}
+        new_order_S = {}
+        new_order_unfix = {}
+        dict_unfix = {}
 
-        for evclass in eval_classes: #fill the above lists
+        j1 = 1
+        j2 = 1
+        j3 = 1
+        for i in range(len(eval_classes)): #fill the above lists
+            evclass = eval_classes[i]
 
             if evclass == f:
+                new_order_P1xE[i+1] = j1
+                j1 += 1
+
                 eval_P1.append(p)
                 eval_E.append(1)
 
             elif evclass == p:
+                new_order_P1xE[i+1] = j1
+                j1 += 1
                 eval_P1.append(p)
                 eval_E.append(omega)
 
             elif evclass == s or evclass == 1:
+                new_order_unfix[i+1] = j3
+                dict_unfix[j3] = i+1
+                j3 += 1
                 eval_unfix.append(evclass)
 
             else:
+                new_order_S[i+1] = j2
+                j2 += 1
                 eval_S.append(evclass)
+
+        l = len(eval_unfix)
+       
+        new_order = copy(new_order_P1xE)
+        if l == 0:
+            tau_class1 = deepcopy(tau_class)
+            new_order1 = copy(new_order)
+            for key in new_order_S:
+                new_order1[key] = new_order_S[key] + len(eval_P1)
+            tau_class1.rename_legs(new_order1)
+
+        new_order2 = copy(new_order)
+        for key in new_order_unfix:
+            new_order2[key] = new_order_unfix[key] + len(eval_P1)
+        for key in new_order_S:
+            new_order2[key] = new_order_S[key] + len(eval_P1) + l
+        tau_class2 = deepcopy(tau_class)
+        tau_class2.rename_legs(new_order2)
+
+        new_order3 = copy(new_order)
+        for key in new_order_S:
+            new_order3[key] = new_order_S[key] + len(eval_P1) 
+        for key in new_order_unfix:
+            new_order3[key] = new_order_unfix[key] + len(eval_P1) +len(eval_S)
+        tau_class3 = deepcopy(tau_class)
+        tau_class3.rename_legs(new_order3)
+
                 
         for g1 in range(0,g+1): #we begin with the degeneration formula. Split the genus.
 
             g2 = g-g1
-            
+             #NOTE this part can go outside the for loop
             new_eval_P1 = copy(eval_P1)
             new_eval_E = copy(eval_E)
             new_eval_S = copy(eval_S)
@@ -2188,25 +2794,45 @@ class GW_class_K3(object):
             
             #we begin with the splitting of of the evaluation classes.
             
-            l = len(eval_unfix)
+            
             n1 = len(new_eval_P1)
             n2 = len(new_eval_S)
 
             if l == 0: #Case where all evaluation classes are fixed
-                result += deg_formula_term(n1,n2,g1,g2,eval_P1,eval_E,eval_S,tau_class)
+                result += deg_formula_term(n1,n2,g1,g2,eval_P1,eval_E,eval_S,tau_class1)
             
             else:
                 
                 #First we have to do the cases where all the unfix classes goes to one side
+                term =  deg_formula_term(n1,len(eval_S),g1,g2,new_eval_P1,new_eval_E,eval_S,tau_class2)
 
-                result += deg_formula_term(n1,len(eval_S),g1,g2,new_eval_P1,new_eval_E,eval_S,tau_class)
-                result += deg_formula_term(len(eval_P1),n2,g1,g2,eval_P1,eval_E,new_eval_S,tau_class)
-                
+                result += term 
+
+                term = deg_formula_term(len(eval_P1),n2,g1,g2,eval_P1,eval_E,new_eval_S,tau_class3)
+
+                result += term
+
                 if l > 1: 
                     S = OrderedSetPartitions(l,2) #we do the partitions of length two of the list of unfixed classes 
 
                     for S1,S2 in S: #for each partition split the classes
+                        
+                        new_order4 = copy(new_order)
+                        SS1 = list(S1)
+                        for k1 in range(len(SS1)):
+                            new_order4[dict_unfix[SS1[k1]]] = k1+1 + len(eval_P1)
+                        
+                        l2 = len(new_order4)
+                        for k2 in new_order_S:
+                            new_order4[k2] = l + new_order_S[k2]
 
+                        SS2 = list(S2)
+                        l3 = len(new_order4)
+                        for k3 in range(len(SS2)):
+                            new_order4[dict_unfix[SS2[k3]]] = k3 +1+ l3 
+                        tau_class4 = deepcopy(tau_class)
+                        tau_class4.rename_legs(new_order4)
+                        
                         new_eval_P1 = copy(eval_P1)
                         new_eval_E = copy(eval_E)
 
@@ -2225,11 +2851,13 @@ class GW_class_K3(object):
                         n2 = len(new_eval_S)
 
                         #construct the two insertions and multiply the invariants
+                        term = deg_formula_term(n1,n2,g1,g2,new_eval_P1,new_eval_E,new_eval_S,tau_class4)
 
-                        result += deg_formula_term(n1,n2,g1,g2,new_eval_P1,new_eval_E,new_eval_S,tau_class)
-
+                        result += term
 
         return result
+
+
 
 
 class rel_GW_class_K3(object):
@@ -2246,23 +2874,48 @@ class rel_GW_class_K3(object):
     n : integer 
         Integer n>0 representing the number of marked points of M_{g,n}(S/E,(1),--).
     
-    eval_classes: list
+    eval_classes : list
         List of length n whose elements are elements of the basis {1,s,f,p,gamma_1,...,gamma_20} of the cohomology of S.
     
-    rel_eval_class: symbolic variable
+    rel_eval_class : symbolic variable
         Simbolic variable between 1,alpha,beta,omega, representing an element of the basis {1,alpha,beta,omega} of the cohomology of E.
     
-    tau_class: tautclass object
+    tau_class : tautclass object
         tautclass object from admcycles representing the pullback of the tautological class to M_{g,n}(S.--).
     
-    tau_class_pre: tautclass object
-        tautclass object from admcycles representing the tautological class in M_{g,n} such that its pullback 
-        through the forgetful morphism is tau_class
-    
+    reorder : NoneType
+              NoneType denoting whether the markings of the tautological class are properly ordered
+              (the first marking is the corresponding to the relative marking) or not. If not, it rename 
+              the legs to be properly ordered.
+
+    EXAMPLE::
+
+        sage: from admcycles.gromovwitten.invariants_k3_surface import rel_GW_class_K3,s,f,p,gamma1
+        sage: from admcycles import psiclass, kappaclass,StableGraph
+        sage: I = rel_GW_class_K3(0,0,[],1); I
+        evaluation classes: []
+        relative evaluation class: 1
+        Tautological class: 1
+        sage: I = rel_GW_class_K3(1,1,[s],1,psiclass(1,1,2)); I
+        evaluation classes: [s]
+        relative evaluation class: 1
+        Tautological class: Graph :      [1] [[1, 2]] []
+        Polynomial : 1*psi_1^1
+        sage: I = rel_GW_class_K3(2,3,[1,s,p],1,kappaclass(1,2,4)); I
+        evaluation classes: [1, s, p]
+        relative evaluation class: 1
+        Tautological class: Graph :      [2] [[1, 2, 3, 4]] []
+        Polynomial : 1*(kappa_1^1 )_0
+        sage: I = rel_GW_class_K3(1,3,[],1,psiclass(2,1,4)*psiclass(4,1,4),reorder = True); I
+        evaluation classes: []
+        relative evaluation class: 1
+        Tautological class: Graph :      [1] [[1, 2, 3, 4]] []
+        Polynomial : 1*psi_3^1 psi_1^1
+   
     
     """
 
-    def __init__(self, g, n, eval_classes ,rel_eval_class, tau_class = None,tau_class_pre = None ):
+    def __init__(self, g, n, eval_classes ,rel_eval_class, tau_class = None,reorder = None):
 
         self.eval_classes = eval_classes
         self.rel_eval_class = rel_eval_class
@@ -2278,31 +2931,29 @@ class rel_GW_class_K3(object):
                 self.decstratum_list = self.tau_class.terms
         else:
             if tau_class == 1:
-                self.tau_class = 1
-                self.decstratum_list = [1]
+                if 2*g-2+n+1 <= 0:
+                    self.tau_class = 1
+                    self.decstratum_list = [1]
+                else:
+                    self.tau_class = unit_tautring(g,n+1)
+                    self.decstratum_list = self.tau_class.terms
+
             else:
+                if reorder != None:
+                    d = {i+1:i+2 for i in range(n)}
+                    d[n+1] = 1
+                    tau_class.rename_legs(d)
+
                 self.tau_class = tau_class.dimension_filter()
                 self.decstratum_list = tau_class.terms
-        if tau_class_pre == None:
 
-            if 2*g-2+n+1 <= 0:
-                self.tau_class_pre = 1
-
-            else:
-                self.tau_class_pre = unit_tautring(g,n+1)
-        else:
-            if tau_class_pre == 1:
-                self.tau_class_pre = 1
-            else:
-                self.tau_class_pre = tau_class_pre.dimension_filter()
-        
         self.genus = g
         self.marked_points = n
 
     
     def __repr__(self):
 
-        return 'evaluation classes:' + repr(self.eval_classes)+'\n'+'relative evaluation class'+ repr(self.rel_eval_class)+ '\n' + 'Tautological class:'+ repr(self.tau_class)
+        return 'evaluation classes: ' + repr(self.eval_classes)+'\n'+'relative evaluation class: '+ repr(self.rel_eval_class)+ '\n' + 'Tautological class: '+ repr(self.tau_class)
 
 
 
@@ -2312,13 +2963,34 @@ class rel_GW_class_K3(object):
         
         Returns the relative Gromov Witten invariant of self as an element of 1/Delta QMod = 1/Delta Q[G2,G4,G6].
         
+        EXAMPLE::
+
+            sage: from admcycles.gromovwitten.invariants_k3_surface import rel_GW_class_K3,s,f,p,gamma1
+            sage: from admcycles import psiclass, kappaclass,StableGraph
+
+sage: I = rel_GW_class_K3(0,0,[],1)
+sage: I.rel_invariant()
+Delta
+sage: I = rel_GW_class_K3(1,1,[s],1,psiclass(1,1,2))
+sage: I.rel_invariant()
+20*G2^2*Delta - G2*Delta + 5/3*G4*Delta
+sage: I = rel_GW_class_K3(1,2,[gamma1,s],1,psiclass(1,1,3))
+sage: I.rel_invariant()
+0
+sage: I = rel_GW_class_K3(1,2,[s,s],1,psiclass(1,1,3))
+sage: I.rel_invariant()
+448*G2^3*Delta - 44*G2^2*Delta + 40*G2*G4*Delta + G2*Delta - 5/3*G4*Delta + 7/6*G6*Delta
+
+
+
         """
+
 
         g = self.genus
         n = self.marked_points
-        eval_classes =  self.eval_classes
+        eval_classes =  [f]+self.eval_classes
         tau_class  =self.tau_class
-        tau_class_pre = self.tau_class_pre
+
         decstratum_list = self.decstratum_list
         rel_class = self.rel_eval_class
         
@@ -2327,16 +2999,21 @@ class rel_GW_class_K3(object):
         
         if g == 0 and n == 0: #if (g,n) = (0,0) the relative invariant coincides with the regular invariant
             return Yau_Zaslow_for(0)
+        if g == 0 and n == 1:
+            I =  GW_class_K3(0,2,[(ev,0) for ev in eval_classes])
+            return I.invariant()
+        # if (g,n) == (1,0):
+
+        #     v = tau_class.toTautbasis()
+        #     return v[0]*bernoulli(2)/2*Delta*(-24)*G2
 
         #we compute the invariant from the degeneration formula
         #First we need to compute the regular invariant and then rest the part of the degeneration formula where we can apply recursion
 
-        if tau_class == 1:
-            GW_class = GW_class_K3(g,n,[(ev,0) for ev in eval_classes])
-        else:
-            GW_class = GW_class_K3(g,n,[(ev,0) for ev in eval_classes],tau_class_pre)
-
+        GW_class = GW_class_K3(g,n+1,[(ev,0) for ev in eval_classes],tau_class)
         result = GW_class.invariant()
+
+
         
         #NOTE: Need a dimension filter around here.
 
@@ -2346,22 +3023,72 @@ class rel_GW_class_K3(object):
         eval_P1 = []
         eval_E = []
         eval_unfix = []
+        new_order_P1xE = {1:1}
+        new_order_S = {}
+        new_order_unfix = {}
+        dict_unfix = {}
 
-        for evclass in eval_classes:
+
+        j1 = 1
+        j2 = 1
+        j3 = 1
+        for i in range(len(eval_classes)): #fill the above lists
+            evclass = eval_classes[i]
+
             if evclass == f:
+                new_order_P1xE[i+1] = j1
+                j1 += 1
+
                 eval_P1.append(p)
                 eval_E.append(1)
 
             elif evclass == p:
+                new_order_P1xE[i+1] = j1
+                j1 += 1
                 eval_P1.append(p)
                 eval_E.append(omega)
 
             elif evclass == s or evclass == 1:
+                new_order_unfix[i+1] = j3
+                dict_unfix[j3] = i+1
+                j3 += 1
                 eval_unfix.append(evclass)
 
             else:
+                new_order_S[i+1] = j2
+                j2 += 1
                 eval_S.append(evclass)
-                
+
+        l = len(eval_unfix)
+        
+        new_order = copy(new_order_P1xE)
+        if l == 0:
+            tau_class1 = deepcopy(tau_class)
+            new_order1 = copy(new_order)
+            for key in new_order_S:
+                new_order1[key] = new_order_S[key] + len(eval_P1)
+            tau_class1.rename_legs(new_order1)
+
+        new_order2 = copy(new_order)
+        for key in new_order_unfix:
+            new_order2[key] = new_order_unfix[key] + len(eval_P1)
+        for key in new_order_S:
+            new_order2[key] = new_order_S[key] + len(eval_P1) + l
+        tau_class2 = deepcopy(tau_class)
+        tau_class2.rename_legs(new_order2)
+        
+        if len(eval_P1) != 0: #NOTE: this happens always
+            new_order3 = copy(new_order)
+            for key in new_order_S:
+                new_order3[key] = new_order_S[key] + len(eval_P1) 
+            for key in new_order_unfix:
+                new_order3[key] = new_order_unfix[key] + len(eval_P1) +len(eval_S)
+            tau_class3 = deepcopy(tau_class)
+            tau_class3.rename_legs(new_order3)
+
+
+
+
         for g1 in range(0,g+1):
 
             g2 = g-g1
@@ -2384,22 +3111,38 @@ class rel_GW_class_K3(object):
             l = len(eval_unfix)
             n1 = len(new_eval_P1)
             n2 = len(new_eval_S)
-
+            
             if l == 0:
                 if len(eval_P1) != 0:
-                    result += -deg_formula_term(n1,n2,g1,g2,eval_P1,eval_E,eval_S,tau_class_pre)
+                    result += -deg_formula_term(n1,n2,g1,g2,eval_P1,eval_E,eval_S,tau_class1)
             else:
-                result += -deg_formula_term(n1,len(eval_S),g1,g2,new_eval_P1,new_eval_E,eval_S,tau_class_pre)
 
+                result += -deg_formula_term(n1,len(eval_S),g1,g2,new_eval_P1,new_eval_E,eval_S,tau_class2)
+                
                 if len(eval_P1) != 0:
                     
-                    result += -deg_formula_term(len(eval_P1),n2,g1,g2,eval_P1,eval_E,new_eval_S,tau_class_pre)
+                    result += -deg_formula_term(len(eval_P1),n2,g1,g2,eval_P1,eval_E,new_eval_S,tau_class3)
                 
                 if l > 1:
                     S = OrderedSetPartitions(l,2)
 
                     for S1,S2 in S:
+                        
+                        new_order4 = copy(new_order)
+                        SS1 = list(S1)
+                        for k1 in range(len(SS1)):
+                            new_order4[dict_unfix[SS1[k1]]] = k1+1 + len(eval_P1)
+                        
+                        l2 = len(new_order4)
+                        for k2 in new_order_S:
+                            new_order4[k2] = l + new_order_S[k2]
 
+                        SS2 = list(S2)
+                        l3 = len(new_order4)
+                        for k3 in range(len(SS2)):
+                            new_order4[dict_unfix[SS2[k3]]] = k3 +1+ l3 
+                        tau_class4 = deepcopy(tau_class)
+                        tau_class4.rename_legs(new_order4)
 
                         new_eval_P1 = copy(eval_P1)
                         new_eval_E = copy(eval_E)
@@ -2418,24 +3161,271 @@ class rel_GW_class_K3(object):
                         n1 = len(new_eval_P1)
                         n2 = len(new_eval_S)
 
-                        result += -deg_formula_term(n1,n2,g1,g2,new_eval_P1,new_eval_E,new_eval_S,tau_class_pre)
+                        result += -deg_formula_term(n1,n2,g1,g2,new_eval_P1,new_eval_E,new_eval_S,tau_class4)
 
         return result
 
+# 
+
+# print(FZreconstruct(1,4,1))
+# print(tautgens(1,4,1))
+# print(echelon_form_taut_rel(1,4,1))
+# print(psiclass(3,1,4).toTautbasis())
+# print(psiclass(4,1,4).toTautbasis())
+# T = psiclass(3,1,3)
+# print(T.forgetful_pullback([4]))
+# print('\n \n',T.forgetful_pullback([4])*T.forgetful_pullback([4]))
+# print('\n \n',T.forgetful_pullback([4])**2)
+# hola
+
+# I =  GW_class_E(1,3,[1,omega,omega],psiclass(1,1,3))
+# print(Diff(Delta)*I.invariant())
+
+# t = psiclass(3,1,3).forgetful_pullback([4])#-lambdaclass(1,1,3)
+# print(t)
+# print(t.terms[1])
+
+# I =  GW_class_E(1,2,[1,omega],kappaclass(1,1,2))
+
+# print(I.invariant())
+
+# hola
+
+# t = kappaclass(1,1,2) - psiclass(2,1,2)
+# print(t.toTautbasis())
+# I = descendent_GW_class_E([],[],[[0,omega],[2,omega]])
+# print(I.connected_invariant())
+# hola
+# I = descendent_GW_class_E([],[],[[0,1],[0,omega],[0,1],[0,omega],[0,omega],[0,omega]])
+# print(I.disconnected_invariant())
+# I = descendent_GW_class_E([],[],[[0,alpha],[0,beta],[0,1],[0,omega],[0,omega],[0,omega]])
+# print(I.disconnected_invariant())
+# I = descendent_GW_class_E([],[],[[1,1],[0,omega],[0,omega],[0,omega]])
+# print(I.disconnected_invariant())
+# I = descendent_GW_class_E([],[],[[0,1],[1,omega],[0,omega],[0,omega]])
+# print(I.disconnected_invariant())
+
+# hola
+# I = descendent_GW_class_E([1],[],[[0,1],[0,omega],[0,omega],[0,omega]])
+# print(I.connected_invariant())
+# hola
+# t = psiclass(2,1,3)
+# tt = t.rename_legs({3:1,1:2,2:3})
+# print(tt)
+# hola
+# I = rel_GW_class_K3(1,1,[s],1,psiclass(1,1,2))
+# # print(I)
+
+# I =  GW_class_E(2,2,[omega,omega],(kappaclass(1,2,2)-psiclass(1,2,2))*(psiclass(1,2,2)-lambdaclass(1,2,2)))
+# print(I.invariant())
+# hola
+# I1 = GW_class_K3(1,3,[[1,0],[p,0],[p,0]])
+# i1 = I1.invariant()
+
+# A1 = vector((1,-1))
+# t = psiclass(4,1,4)**2-psiclass(4,1,4)*lambdaclass(1,1,4)
+# D1 = DR_cycle(1,A1)
+# G0 = StableGraph([1,0],[[4,6],[1,2,3,7]],[(6,7)])
+# t1 = G0.boundary_pushforward([D1,lambdaclass(0,0,4)])
+# t2 = t-t1
+# t3 = t2.forgetful_pullback([5])
+# print(D1)
+# print(t3)
+# print(t3.toTautbasis(1,5,2))
+# print(len(t3.terms))
+# hola 
+
+
+
+
+# t1 = psiclass(1,1,4)**2-lambdaclass(1,1,4)*psiclass(1,1,4)
+# t = t1.forgetful_pullback([5])
+# print(t.toTautbasis())
+
+# G1 = StableGraph([0,1],[[5,1,6],[4,2,3,7]],[(6,7)])
+# kpp = KappaPsiPolynomial([([[],[]],{7:1})],[1])
+# dec = decstratum(G1,poly = kpp)
+# t2 = psiclass(1,1,5)**2-psiclass(1,1,5)*lambdaclass(1,1,5)
+# t3 = tautclass([dec])
+# t4 = G1.boundary_pushforward([lambdaclass(0,0,3),lambdaclass(1,1,4)])
+# t = t2-t3+t4
+# print(t.toTautbasis())
+# error 
+
+
+# t3 = -psiclass(1,1,5)+lambdaclass(1,1,5)
+
+# t4 = G1.boundary_pushforward([lambdaclass(0,0,3)],[-psiclass(4,1,4)*lambdaclass(1,1,5)])
+# print(t4.toTautbasis)
+# error
+# A1 = vector((1,-1))
+# A2 = vector((1,0,-1))
+
+# D1 = DR_cycle(1,A1)
+# D2 = DR_cycle(1,A2)
+
+# G0 = StableGraph([1,0],[[1,6],[2,3,4,7]],[(6,7)])
+# t1 = -G0.boundary_pushforward([D1,lambdaclass(0,0,4)])
+# t = t1.forgetful_pullback([5])
+# print(t.toTautbasis(1,5,2))
+
+# # G1 = StableGraph([0,1],[[4,5,6],[1,2,3,7]],[(6,7)])
+# G2 = StableGraph([1,0],[[1,6],[5,2,3,4,7]],[(6,7)])
+# G3 = StableGraph([1,0],[[5,1,6],[4,2,3,7]],[(6,7)])
+# # t1 = G1.boundary_pushforward([lambdaclass(0,0,3),tt])
+# t2 = G2.boundary_pushforward([D1,lambdaclass(0,0,5)])
+# t3 = G3.boundary_pushforward([D2,lambdaclass(0,0,4)])
+# t4 =-t2-t3
+# print(t4.toTautbasis())
+
+# hola 
+# print(kappaclass(1,1,1).forgetful_pullback([2]))
+
+# I2 = rel_class_P1xE(1,1,[p],[omega],kappaclass(1,1,1).forgetful_pullback([2]))
+# i2 = I2.invariant()
+
+# I =  GW_class_E(1,2,[1,omega],psiclass(1,1,2))
+
+# print(I.invariant())
+# print(I)
+
+# # print("siiu",i1)
+# # print("another",i2)
+
+# hola
+
+
+# I3 = rel_class_P1xE(1,1,[p],[1],psiclass(1,1,2))
+# i3 = I3.invariant()
+# print(I.rel_invariant())
+# print(i1,'\n',i2,'\n',i3)
+# print(i1-Delta*i2-Diff(Delta)*i3)
+
+# hola
+
+# print(FZreconstruct(1,3,1))
+# T = tautgens(1,3,1)
+# print(T)
+# print(tautgens(1,3,1))
+# print(echelon_form_taut_rel(1,3,1))
+
+# I = GW_class_K3(1,3,[[s,0],[p,0],[1,0]],T[2])
+# print("our initial thig",I)
+# i = I.invariant()
+# print("end",i ,I)
+# hola
+# # I5 = GW_class_K3(1,2,[[s,0],[p,0]])
+# i5 = I5.invariant()
+# print("end",i5 )
+# I7 = GW_class_K3(1,2,[[f,0],[p,0]])
+# i7 = I7.invariant()
+# print("end",i7 )
+# I6 = GW_class_K3(1,1,[[p,0]])
+# i6 = I6.invariant()
+# print("end",i6 )
+# print(Diff(i6))
+# print(Diff(Diff(Diff(Delta))))
+# print(Diff(Diff(Delta)))
+# print(i7 +Rational(2/24)*(Diff(Diff(Delta))+Diff(Delta)))
+# # # print(2*i5 +Rational(2/24)*(Diff(Diff(Diff(Delta)))+Diff(Diff(Delta))))
+# hola
+
+# g = 1
+# n = 3
+# r = 1
+# print("g,n,r",g,n,r)
+
+
+# M = FZreconstruct(g,n,r)
+# T = tautgens(g,n,r)
+# print(generating_indices(g,n,r))
+# print(M)
+# print(echelon_form_taut_rel(g,n,r))
+# print(T)
+# print(M[3])
+# print(T[2])
+# I5 = GW_class_K3(g,n,[[s,0],[f,0],[s,0]],T[2])
+# i5 = I5.invariant()
+# print("end",i5 )
+# I4  = GW_class_K3(1,3,[[s,0],[f,0],[p,0]])
+# i4 = I4.invariant()
+# I2 = GW_class_K3(1,3,[[f,0],[f,0],[p,0]])
+# i2 = I2.invariant()
+# I3 = rel_class_P1xE(1,1,[p],[omega])
+# i3 = I3.invariant()*Delta
+# print("end",i2 )
+# print("end",i4)
+# print("end",2*i2+2*i4)
+# print(-2*i3+Diff(i3))
+# print(i3)
+# hola
+# I3 = GW_class_K3(g,n,[[s,0],[f,0],[f,0]],T[2])
+# i3  = I3.invariant()
+# print("end",i3 )
+# I1 = GW_class_K3(g,n,[[s,0],[1,0],[p,0]],T[2])
+# i1 = I1.invariant()
+# I0 = GW_class_K3(g,n,[[s,0],[p,0],[1,0]],T[2])
+# i0 = I0.invariant()
+# print("end",i1)
+# print(i0,'\n',i1,'\n',i2,'\n',i3,'\n',i4,'\n',i5)
+# print("hhhahah", i0+i1+i5+i2+2*i3+20*i4)
+# hola
+# hola
 
 
 # g = 2
 # n = 1
 # r = 2
+# print("g,n,r",g,n,r)
 
-# M = FZreconstruct(g,n+1,r)
-# T = tautgens(g,n+1,r)
+
+# M = FZreconstruct(g,n,r)
+# T = tautgens(g,n,r)
+# print(generating_indices(g,n,r))
+# print(M)
+# print(echelon_form_taut_rel(g,n,r))
+# print(T)
+# print(M[11])
+# print(T[11])
+# I1 = GW_class_K3(1,1,[[p,0]])
+# i1 = I1.invariant()
+# I2 = GW_class_K3(2,2,[[gamma,0]])
+# i2 = I2.invariant()
+# print("end",i1)
+# print(-i1+Diff(i1))
+# hola
+
+
+
+# # print(1/24*(26*i1+2*i2+2*i3+2*i5))
+
+# inv = []
+# for t in T:
+#     I =  GW_class_E(g,n+1,[1,omega,omega],t.forgetful_pullback([3]) )
+#     # I1 = rel_class_P1xE(1,2,[1,p],[1,omega],t.forgetful_pullback([3]))
+#     inv.append(I.invariant())
+# print(inv)
+# hola
+# I2 = rel_class_P1xE(0,2,[1,p],[1,omega])
+# I3 =  rel_GW_class_K3(1,0,[],1,T[0].forgetful_pullback([2]))
+# print("I1,I2,I3$",I1,I2,I3)
+# i1 = I1.invariant()
+# i2 = I2.invariant()
+# i3 = I3.rel_invariant()
+# print(i1,'\n',i2,'\n',i3)
+# print(1/Delta*i1 +i2*i3 )
+# hola
 # invariants = []
 
-
+# # I = GW_class_K3(g,n,[[1,0],[p,0]],T[0])
+# # print("the invariant",I.invariant())
+# # hola
 # for i in range(len(T)):
-#     I = GW_class_K3(g,n,[[0,f]],T[i])
+#     I = GW_class_K3(g,n,[[s,0],[gamma1,0],[gamma1,0]],T[i])
+#     # print(T[i].forgetful_pullback([3]),'\n',"hohoh")
+#     # I =  GW_class_E(g,n+1,[1,omega,omega],T[i].forgetful_pullback([3]) )
 #     invariants.append(I.invariant())
+#     print('\n','next invariant','\n')
 
 # results = []
 
@@ -2450,8 +3440,308 @@ class rel_GW_class_K3(object):
 # print(invariants)
 # print(results)
 # print(M)
+# print(echelon_form_taut_rel(g,n,r))
 
 
+# hola
+# print(4*Diff(Diff(Diff(Delta)))+8*Diff(Diff(Delta))+4*Diff(Delta))
+# hola
+# I =  descendent_GW_class_E([1],[],[[0,omega],[0,1]])
+# print(I.connected_invariant())
+# hola
+# I =  descendent_GW_class_E([],[],[[0,omega],[0,omega],[2,1],[0,1]])
+# # print(I.connected_invariant())
+# I =  descendent_GW_class_E([],[],[[1,1],[0,omega]])
+# print(I.connected_invariant())
+
+# hola
+# I1 = GW_class_E(2,2,[omega,omega],lambdaclass(1,2,2)*psiclass(2,2,2))
+# print(I1)
+
+# i1 = I1.invariant()
+# print(i1)
+# hola
+# I1 = GW_class_E(2,2,[omega,omega],psiclass(1,2,2)*psiclass(2,2,2))
+# print(I1)
+
+# i1 = I1.invariant()
+# print(i1)
+# hola
+# I2 = GW_class_E(1,2,[omega,1],lambdaclass(1,1,2))
+# print(I2)
+# i2 = I2.invariant()
+# print(i2)
+# hola
+# print(kappaclass(1,1,1).evaluate())
+# print(Diff(Delta))
+# print("result ",Delta*i1+Diff(Delta)*i2 )
+
+# i2 = I2.invariant()
+# print("invriants",i1,'\n',i2,'\n',i1*i2)
+# hola
+# print(FZreconstruct(1,1,1))
+# print(lambdaclass(1,1,1).toTautbasis())
+# print(generating_indices(1,1,1))
+# print(tautgens(1,1,1))
+
+# I = rel_GW_class_K3(1,0,[],1,lambdaclass(1,1,1))
+# i2 = I.rel_invariant()
+
+# # hola
+# I1 =rel_GW_class_K3(1,0,[],1,psiclass(1,1,1))
+# i1 = I1.rel_invariant()
+# print("jeje",i1)
+# hola
+
+# I1 = GW_class_K3(1,1,[[f,0]],psiclass(1,1,1))
+# i1 = I1.invariant()
+# print(i1)
+# # hola
+# I3=I = rel_GW_class_K3(1,0,[],1,psiclass(1,1,1))
+# i3 = I3.rel_invariant()
+
+# print("chee",i3)
+# hhola
+# print(echelon_form_taut_rel(1,1,1))
+# print(tautgens(1,1,1))
+# holi
+# G1 = StableGraph([1,1],[[1,3],[2,4]],[(3,4)])
+# G2 = StableGraph([1,1],[[3],[1,2,4]],[(3,4)])
+
+# t = G1.boundary_pushforward() + G2.boundary_pushforward() 
+# print(t)
+# tt = t*(psiclass(1,2,2)-lambdaclass(1,2,2))
+# print("\n\n\n ejem\n",tt)
+
+# I2 = GW_class_E(2,2,[omega,omega],tt)
+# print(I2)
+# i2 = I2.invariant()
+# print(i2)
+# hola
+# G1 = StableGraph([1,1],[[3],[1,4]],[(3,4)])
+
+# t = G1.boundary_pushforward() 
+# print("the Tttt",t)
+
+# I5 = rel_class_P1xE(2,1,[p],[omega],t.forgetful_pullback([2]),reorder=True)
+# i5 = I5.invariant()
+# print(i5)
+
+# hola
+# I4 = GW_class_K3(2,1,[[p,0]],t)
+# i4  = I4.invariant()
+# print(i4)
+# hola
+
+# print(i2)
+# print(Rational(1/24)*(2*i1+i4+i3))
+# hola
+# print("cabia")
+# hola
+
+
+# print(i3)
+# print(Delta*i3+i1*i2)
+# print(I1)()
+# print(I2)
+# print(I3)
+# hola
+# t = psiclass(1,2,1).forgetful_pullback([2])
+# t.rename_legs({1:2,2:1})
+# t1 = tautclass([t.terms[1]])
+# t2 = t1*lambdaclass(1,2,2)
+
+# T = tautgens(2,2,2)
+# index = generating_indices(2,2,2)
+# M = FZreconstruct(2,2,2)
+# print(index)
+# # t = lambdaclass(0,2,2)
+# # for i in range(len(T)):
+# #     t+= T[i]*M[20][i]
+
+# # print(t)
+# # hola
+# taut = []
+# invariants = []
+# for i in range(len(T)):
+#     taut.append(T[i]) 
+#     II =  GW_class_E(2,2,[omega,omega],T[i])
+#     invariants.append(II.invariant())
+# result1 = []
+# result2 = []
+# result3 = []
+# for row in M:
+#     result = 0
+#     t = lambdaclass(0,2,2)
+#     for i in range(len(row)):
+#         result = row[i]*invariants[i]
+#         if i != 0:
+#             t += row[i]*T[i]
+#         else :
+#             result3.append(row[0]* invariants[0])
+#     print("hola",t)
+
+#     II =  GW_class_E(2,2,[omega,omega],t)
+#     result2.append(II.invariant())
+#     result1.append(result)
+
+# print("check",result1)
+# print("chooo",result2)
+# print("chooo",result3)
+# hola
+# hola
+# print(t)
+# tt= t*(psiclass(1,2,2)-lambdaclass(1,2,2))
+
+# I =  GW_class_E(2,2,[omega,omega],t1*lambdaclass(1,2,2))
+# print(I.invariant())
+# hola
+# I1 = GW_class_K3(0,3,[[f,0],[f,0],[f,0]])
+# i1 = I1.invariant()
+
+# I2 = GW_class_K3(0,3,[[f,0],[s,0],[f,0]])
+# i2 = I2.invariant()
+# print("the invariant",i1)
+# print("the invariant",i2)
+# print((i1+i2))
+# hola
+# I3  = GW_class_K3(0,3,[[s,0],[s,0],[f,0]])
+# i3  = I3.invariant()
+# print("the invariant",i3)
+# I4 = GW_class_K3(0,3,[[s,0],[s,0],[s,0]])
+# i4 = I4.invariant()
+# print("the invariant",i4)
+# I5 = GW_class_K3(0,3,[[s,0],[f,0],[f,0]])
+# i5 = I5.invariant()
+# print("the invariant",i5)
+# print(1/24*(2*i1+i2+2*i3+i4+i5))
+
+# print(kappaclass(1,1,1).forgetful_pullback([2]).rename_legs({2:1,1:2}))
+# hola
+# I1 = GW_class_K3(1,1,[[f,0]],psiclass(1,1,1))
+# i1 = I1.invariant()
+# print(i1)
+# ola
+# t = kappaclass(1,2,2)-psiclass(2,2,2)
+
+# I3 = rel_class_P1xE(1,1,[p],[omega],psiclass(1,1,1).forgetful_pullback([2]),reorder = True)
+# print(I3)
+# i3 = I3.invariant()
+# print(i3)
+# print(I3)
+
+# hola
+
+# t = (kappaclass(1,2,2)-psiclass(1,2,2))*(psiclass(1,2,2)-lambdaclass(1,2,2))
+# I2 = GW_class_E(1,2,[1,omega],psiclass(1,1,2))
+
+# i2 = I2.invariant()
+# print("the invariant",'\n',i2)
+# print('\n',I2)
+# hola
+
+# I2 = GW_class_K3(1,1,[[p,0]])
+# i2 = I2.invariant()
+# print("the invariant",Diff(i2))
+# hola
+# T = tautgens(1,1,1)
+# print(FZreconstruct(1,1,1))
+# I3  = GW_class_K3(1,1,[[f,0]],psiclass(1,1,1))
+# i3  = I3.invariant()
+# print("the invariant",i3)
+# hola
+# I4 = GW_class_K3(0,3,[[s,0],[s,0],[s,0]])
+# i4 = I4.invariant()
+# print("the invariant",i4)
+# I5 = GW_class_K3(0,3,[[s,0],[f,0],[f,0]])
+# i5 = I5.invariant()
+# print("the invariant",i5)
+
+# print(26*i1+2*i2+2*i3+2*i5)
+# I1 = GW_class_K3(1,3,[[s,0],[f,0],[p,0]])
+# I2 = GW_class_K3(1,3,[[f,0],[f,0],[p,0]])
+# print(2*I1.invariant()+2*I2.invariant())
+# hola
+
+# a = Diff(Diff(Delta))
+# b = Diff(a)
+# c = Diff(b)
+# print(4*a+8*b+4*c)
+# hola
+# T = tautgens(1,1,1)
+# print(T)
+# print(echelon_form_taut_rel(1,1,1))
+# hola
+# G = StableGraph([0,0],[[2,7,5],[1,8,6]],[(5,6),(7,8)])
+# print(no_marking_loop_graph(G))
+# jhola
+# I = GW_class_E(1,2,[omega,omega])
+# print(I.invariant())
+# hola
+# G1 = StableGraph([1,1],[[1,3],[2,4]],[(3,4)])
+# G2 = StableGraph([1,1],[[3],[1,2,4]],[(3,4)])
+
+# t = G1.boundary_pushforward() +G2.boundary_pushforward() 
+# print(t)
+# tt = t*(psiclass(2,2,2)-lambdaclass(1,2,2))
+# t = psiclass(1,1,1).forgetful_pullback([2])
+# tt = t.terms
+# print(tt[1])
+# I = GW_class_E(1,2,[1,omega],tautclass([tt[1]]))
+# print(I.invariant())
+# hola
+# I = rel_GW_class_K3(1,0,[],1,psiclass(1,1,1))
+# print(I.rel_invariant())
+# hola
+
+
+# g = 2
+# n = 2
+# r = 2
+# print("g,n,r",g,n,r)
+
+# M = FZreconstruct(g,n,r)
+# T = tautgens(g,n,r)
+
+# for i in range(len(T)):
+#     print(i,'\n',T[i])
+
+# print(echelon_form_taut_rel(g,n,r))
+# # M = echelon_form_taut_rel(g,n,r)
+# print(M)
+
+# # hola
+# invariants = []
+
+
+# for i in range(len(T)):
+#     I = GW_class_K3(g,n,[[s,0],[s,0]],T[i])
+#     print("strart", I)
+#     invariants.append(I.invariant())
+#     print('\n','next invariant','\n')
+
+# results = []
+
+# for row  in M:
+    
+#     result = 0
+#     for i in range(len(row)):
+        
+#         result += row[i]*invariants[i]
+#     print("row", i ,'\n',"invariant:", result)
+#     results.append(result)
+
+# print(invariants)
+# for i in range(len(invariants)):
+#     print("term", i, '\n',"the inv",invariants[i])
+# print("resuilt",results)
+# print(M)
+
+# print(echelon_form_taut_rel(g,n,r))
+# for i in range(len(T)):
+#     print(i,'\n',T[i])
+# print(I)
+# hola
 
 
 
