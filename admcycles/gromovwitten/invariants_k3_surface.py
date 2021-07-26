@@ -40,6 +40,7 @@ from sage.rings.derivation import*
 # from admcycles.gromovwitten.invariants_elliptic_curve import descent_insertion
 from admcycles.gromovwitten.invariants_elliptic_curve import*
 from admcycles.gromovwitten.tau_GW_invariants import*
+from admcycles.gromovwitten.qmod_forms import*
 import time
 #from sage.matrix.matrix1 import*
 #from sage.matrix.matrix0 import*
@@ -734,9 +735,8 @@ class rel_class_P1xE(object):
         # we apply the product formula to reduce the invariant to an invariant on E.
 
         class_E = GW_class_E(new_GW_class.genus,new_GW_class.marked_points+1,[omega]+new_GW_class.eval_class_E,tau_class)
-        inv = class_E.invariant()
-        
-        return inv
+    
+        return class_E.invariant()
 
 
 #------------------Ionel-Getzler vanishing---------------------
@@ -1118,13 +1118,10 @@ def graph_filter(G):
         sage: G = StableGraph([1,1,1],[[1,2,6,7,12],[3,4,8,9,10,11,13],[5,14,15]],[(6,8),(7,9),(10,11),(12,14),(13,15)])
         sage: graph_filter(G)
         True
-        sage: G = StableGraph([0,0,1,1,1,1,1,1],[[1,2,3],[6,7,8],[4],[5],[9,10],[11],[12,13],[14]],[(2,4),(3,5),(6,1),(8,9),
-        ....: (10,11),(12,7),(13,14)])
-        ....:
+        sage: G = StableGraph([0,0,1,1,1,1,1,1],[[1,2,3],[6,7,8],[4],[5],[9,10],[11],[12,13],[14]],[(2,4),(3,5),(6,1),(8,9),(10,11),(12,7),(13,14)])
         sage: graph_filter(G)
         False
-        sage: G = StableGraph([0,0,1,1,1,1,1,0],[[1,2,3],[6,7,8],[4],[5],[9,10],[11],[12,13],[14,15,16]],[(2,4),(3,5),(6,1),
-        ....: (8,9),(10,11),(12,7),(13,14)])
+        sage: G = StableGraph([0,0,1,1,1,1,1,0],[[1,2,3],[6,7,8],[4],[5],[9,10],[11],[12,13],[14,15,16]],[(2,4),(3,5),(6,1),(8,9),(10,11),(12,7),(13,14)])
         sage: graph_filter(G)
         True
 
@@ -1997,13 +1994,11 @@ def split_decstratum(dec):
     EXAMPLE:
 
         sage: from admcycles.gromovwitten.invariants_k3_surface import split_decstratum
-        ....: from admcycles import StableGraph
-        ....: from admcycles.admcycles import KappaPsiPolynomial,decstratum
-        ....:
+        sage: from admcycles import StableGraph
+        sage: from admcycles.admcycles import KappaPsiPolynomial,decstratum
         sage: G = StableGraph([1,1,1],[[1,2,3],[4,5,6],[7,8]],[(3,4),(6,7)])
-        ....: kpp = KappaPsiPolynomial([([[1],[1],[]],{1:1,4:1,8:2}),([[],[],[2]],{3:1,4:1,5:2,8:1})],[2,3])
-        ....: dec = decstratum(G,poly = kpp)
-        ....:
+        sage: kpp = KappaPsiPolynomial([([[1],[1],[]],{1:1,4:1,8:2}),([[],[],[2]],{3:1,4:1,5:2,8:1})],[2,3])
+        sage: dec = decstratum(G,poly = kpp)
         sage: split_decstratum(dec)
         [Graph :      [1, 1, 1] [[1, 2, 3], [4, 5, 6], [7, 8]] [(3, 4), (6, 7)]
         Polynomial : 2*(kappa_1^1 )_0 (kappa_1^1 )_1 psi_1^1 psi_4^1 psi_8^2 ,
@@ -2246,13 +2241,11 @@ class GW_class_K3(object):
         EXAMPLE::
 
             sage: from admcycles.gromovwitten.invariants_k3_surface import  GW_class_K3,s,f,p,gamma1
-            ....: from admcycles import StableGraph
-            ....: from admcycles.admcycles import KappaPsiPolynomial,decstratum,tautclass
-            ....:
+            sage: from admcycles import StableGraph
+            sage: from admcycles.admcycles import KappaPsiPolynomial,decstratum,tautclass
             sage: G = StableGraph([2,1,0],[[1,2,3],[4,5,6],[7,8,9]],[(3,4),(6,7)])
-            ....: kpp = KappaPsiPolynomial([([[],[1],[]],{1:1,6:1,8:0})],[1])
-            ....: dec = decstratum(G,poly = kpp)
-            ....:
+            sage: kpp = KappaPsiPolynomial([([[],[1],[]],{1:1,6:1,8:0})],[1])
+            sage: dec = decstratum(G,poly = kpp)
             sage: I = GW_class_K3(3,4,[[s,0],[s,0],[f,0],[gamma1,0],[1,0]],tautclass([dec]))
             sage: I.deg_dict()
             {0: (2, -1, -1), 1: (1, 1, -1), 2: (2, 0, 1)}
@@ -2372,7 +2365,7 @@ class GW_class_K3(object):
     #     return wrapper
 
     # @memoize_invariant_K3
-    def invariant(self):
+    def invariant(self,h = None):
         r"""
         
         Returns Gromov Witten invariant of self as an element of 1/Delta QMod = 1/Delta Q[G2,G4,G6].
@@ -2400,21 +2393,20 @@ class GW_class_K3(object):
             sage: I.invariant()
             -8/3*G2^3*Delta + 4/3*G2*G4*Delta - 7/360*G6*Delta
             sage: G = StableGraph([1,0,0],[[1,5],[2,6,7],[3,8,4]],[(5,6),(7,8)])
-            ....: t = G.boundary_pushforward()
-            ....: I = GW_class_K3(1,4,[[1,0],[s,0],[f,0],[s,0]],t)
-            ....: I.invariant()
-            ....:
+            sage: t = G.boundary_pushforward()
+            sage: I = GW_class_K3(1,4,[[1,0],[s,0],[f,0],[s,0]],t)
+            sage: I.invariant()
             0
             sage: G = StableGraph([1,0,0],[[1,5],[2,6,7],[3,8,4]],[(5,6),(7,8)])
-            ....: t = G.boundary_pushforward()
-            ....: I = GW_class_K3(1,4,[[s,0],[s,0],[f,0],[1,0]],t)
-            ....: I.invariant()
-            ....:
+            sage: t = G.boundary_pushforward()
+            sage: I = GW_class_K3(1,4,[[s,0],[s,0],[f,0],[1,0]],t)
+            sage: I.invariant()
             -40*G2^3*Delta + 2*G2^2*Delta + 10*G2*G4*Delta - 5/6*G4*Delta + 7/12*G6*Delta
 
             
         
         """
+
 
         R = PolynomialRing(QQ,'G2,G4,G6,Delta') 
         G = R.gens()
@@ -2422,6 +2414,11 @@ class GW_class_K3(object):
         G4 = G[1]
         G6 = G[2]
         Delta = G[3]
+
+        if h != None:
+            gen_series = self.invariant().quo_rem(Delta)[0]
+            return coeff_series_delta(h,gen_series)
+
             
         GW_class = self.dimension_filter() #erased the terms not satisfying the degree axiom
 
@@ -2633,10 +2630,9 @@ class GW_class_K3(object):
             sage: I. G_I_vanishing()
             44*G2^2*Delta - 2*G2*Delta + 5/3*G4*Delta
             sage: G = StableGraph([1,0,0],[[1,5],[2,6,7],[3,8,4]],[(5,6),(7,8)])
-            ....: t = G.boundary_pushforward()
-            ....: I = GW_class_K3(1,4,[[s,0],[1,0],[p,0],[1,0]],t)
-            ....: I. G_I_vanishing()
-            ....:
+            sage: t = G.boundary_pushforward()
+            sage: I = GW_class_K3(1,4,[[s,0],[1,0],[p,0],[1,0]],t)
+            sage: I. G_I_vanishing()
             -40*G2^3*Delta + 2*G2^2*Delta + 10*G2*G4*Delta - 5/6*G4*Delta + 7/12*G6*Delta
             sage: I = GW_class_K3(2,1,[[f,0]],psiclass(1,2,1)*kappaclass(1,2,1))
             sage: I. G_I_vanishing()
@@ -2967,19 +2963,18 @@ class rel_GW_class_K3(object):
 
             sage: from admcycles.gromovwitten.invariants_k3_surface import rel_GW_class_K3,s,f,p,gamma1
             sage: from admcycles import psiclass, kappaclass,StableGraph
-
-sage: I = rel_GW_class_K3(0,0,[],1)
-sage: I.rel_invariant()
-Delta
-sage: I = rel_GW_class_K3(1,1,[s],1,psiclass(1,1,2))
-sage: I.rel_invariant()
-20*G2^2*Delta - G2*Delta + 5/3*G4*Delta
-sage: I = rel_GW_class_K3(1,2,[gamma1,s],1,psiclass(1,1,3))
-sage: I.rel_invariant()
-0
-sage: I = rel_GW_class_K3(1,2,[s,s],1,psiclass(1,1,3))
-sage: I.rel_invariant()
-448*G2^3*Delta - 44*G2^2*Delta + 40*G2*G4*Delta + G2*Delta - 5/3*G4*Delta + 7/6*G6*Delta
+            sage: I = rel_GW_class_K3(0,0,[],1)
+            sage: I.rel_invariant()
+            Delta
+            sage: I = rel_GW_class_K3(1,1,[s],1,psiclass(1,1,2))
+            sage: I.rel_invariant()
+            20*G2^2*Delta - G2*Delta + 5/3*G4*Delta
+            sage: I = rel_GW_class_K3(1,2,[gamma1,s],1,psiclass(1,1,3))
+            sage: I.rel_invariant()
+            0
+            sage: I = rel_GW_class_K3(1,2,[s,s],1,psiclass(1,1,3))
+            sage: I.rel_invariant()
+            448*G2^3*Delta - 44*G2^2*Delta + 40*G2*G4*Delta + G2*Delta - 5/3*G4*Delta + 7/6*G6*Delta
 
 
 
@@ -3165,6 +3160,12 @@ sage: I.rel_invariant()
 
         return result
 
+
+# I = GW_class_K3(3,3,[[p,0],[p,0],[p,0]])
+# for k in range(10):
+#     print(k,'\n',I.invariant(h = k))
+
+# hola
 # 
 
 # print(FZreconstruct(1,4,1))

@@ -35,6 +35,7 @@ from sage.combinat.combination import Combinations #combinations
 # from admcycles.gromovwitten.invariants_elliptic_curve import insertion
 # from admcycles.gromovwitten.invariants_elliptic_curve import descent_insertion
 from admcycles.gromovwitten.invariants_elliptic_curve import*
+from admcycles.gromovwitten.qmod_forms import*
 
 #Note: I have implemented only the case in which the Generall GW class is of the form a dec. stratum class times the GW class. I  should define the class in general 
 #      as a tautological class and the GW class and then decompose the tau class as sum of stratum classes.
@@ -553,22 +554,18 @@ class GW_class_E(object):
         EXAMPLE::
 
             sage: from admcycles.gromovwitten.tau_GW_invariants import GW_class_E,alpha,beta,omega
-            ....: from admcycles import psiclass, kappaclass, StableGraph
-            ....:
+            sage: from admcycles import psiclass, kappaclass, StableGraph
             sage: G = StableGraph([0,1,1],[[1,2,4,5],[3,6,7],[8,9]],[(4,6),(5,8),(7,9)])
-            ....: I = GW_class_E(3,3,[1,omega,omega],psiclass(1,3,3)*psiclass(3,3,3)*G.boundary_pushforward())
-            ....:
+            sage: I = GW_class_E(3,3,[1,omega,omega],psiclass(1,3,3)*psiclass(3,3,3)*G.boundary_pushforward())
             sage: I.mark_legs()
             {0: [[1, 1], [2, omega]], 1: [[3, omega]], 2: []}
             sage: G = StableGraph([0,1,0],[[1,2,4,5],[3,6,7],[8,9,10,11]],[(4,6),(5,8),(7,9),(10,11)])
-            ....: I = GW_class_E(3,3,[omega,alpha,beta],psiclass(3,3,3)*kappaclass(1,3,3)*G.boundary_pushforward())
-            ....:
+            sage: I = GW_class_E(3,3,[omega,alpha,beta],psiclass(3,3,3)*kappaclass(1,3,3)*G.boundary_pushforward())
             sage: I.mark_legs()
             {0: [[1, omega], [2, alpha]], 1: [[3, beta]], 2: []}
             sage: G = StableGraph([0,1,0,1],[[1,2,4,5],[3,6,7],[8,9,10,11,12,13],[14,15,16]],[(4,6),(5,8),(7,9),(10,11),(14,13)])
-            ....: I = GW_class_E(3,6,[omega,alpha,1,beta,1,omega],G.boundary_pushforward())
-            ....: I.mark_legs()
-            ....:
+            sage: I = GW_class_E(3,6,[omega,alpha,1,beta,1,omega],G.boundary_pushforward())
+            sage: I.mark_legs()
             {0: [[1, omega], [2, alpha]],
             1: [[3, 1]],
             2: [[12, beta]],
@@ -623,16 +620,14 @@ class GW_class_E(object):
         EXAMPLE::
 
             sage: G = StableGraph([0,1,1],[[1,2,4,5],[3,6,7],[8,9]],[(4,6),(5,8),(7,9)])
-            ....: I = GW_class_E(3,3,[1,omega,omega],psiclass(1,3,3)*psiclass(3,3,3)*G.boundary_pushforward())
-            ....:
+            sage: I = GW_class_E(3,3,[1,omega,omega],psiclass(1,3,3)*psiclass(3,3,3)*G.boundary_pushforward())
             sage: I.edges_vertix()
             [{0: [[4, 6, 1], [5, 8, 2]],
             1: [[6, 4, 0], [7, 9, 2]],
             2: [[8, 5, 0], [9, 7, 1]]},
             {0: [], 1: [], 2: []}]
             sage: G = StableGraph([0,1,0,1],[[1,2,4,5],[3,6,7],[8,9,10,11,12,13],[14,15,16]],[(4,6),(5,8),(7,9),(10,11),(14,13)])
-            ....: I = GW_class_E(3,6,[omega,alpha,1,beta,1,omega],G.boundary_pushforward())
-            ....:
+            sage: I = GW_class_E(3,6,[omega,alpha,1,beta,1,omega],G.boundary_pushforward())
             sage: I.edges_vertix()
             [{0: [[4, 6, 1], [5, 8, 2]],
             1: [[6, 4, 0], [7, 9, 2]],
@@ -640,8 +635,7 @@ class GW_class_E(object):
             3: [[14, 13, 2]]},
             {0: [], 1: [], 2: [[10, 11, 2]], 3: []}]
             sage: G = StableGraph([0,1,0,1],[[1,2,4,5,17,18],[3,6,7],[8,9,10,11,12,13],[14,15,16]],[(4,6),(5,8),(7,9),(10,11),(14,13),(17,18)])
-            ....: I = GW_class_E(3,6,[omega,alpha,1,beta,1,omega],G.boundary_pushforward())
-            ....:
+            sage: I = GW_class_E(3,6,[omega,alpha,1,beta,1,omega],G.boundary_pushforward())
             sage: I.edges_vertix()
             [{0: [[4, 6, 1], [5, 8, 2]],
             1: [[6, 4, 0], [7, 9, 2]],
@@ -734,13 +728,11 @@ class GW_class_E(object):
             sage: I.cohomology_degree_vertix()
             {0: 2}
             sage: G = StableGraph([1,1],[[1,2,4],[3,5]],[(4,5)])
-            ....: I = GW_class_E(2,3,[omega,alpha,beta],psiclass(3,2,3)*psiclass(2,2,3)*G.boundary_pushforward())
-            ....:
+            sage: I = GW_class_E(2,3,[omega,alpha,beta],psiclass(3,2,3)*psiclass(2,2,3)*G.boundary_pushforward())
             sage: I.cohomology_degree_vertix()
             {0: 1, 1: 1}
             sage: G = StableGraph([0,1,0,1],[[1,2,4,5,17,18],[3,6,7],[8,9,10,11,12,13],[14,15,16]],[(4,6),(5,8),(7,9),(10,11),(14,13),(17,18)])
-            ....: I = GW_class_E(3,6,[omega,alpha,1,beta,1,omega],G.boundary_pushforward())
-            ....:
+            sage: I = GW_class_E(3,6,[omega,alpha,1,beta,1,omega],G.boundary_pushforward())
             sage: I.cohomology_degree_vertix()
             {0: 5, 1: 6, 2: 7, 3: 4}
 
@@ -905,7 +897,7 @@ class GW_class_E(object):
             return result
 
 
-    def invariant(self):
+    def invariant(self,h = None):
         r"""
         Returns the invariant of a General Gromov Witten class as a polynomial 
         in G2, G4 and G6.
@@ -928,18 +920,15 @@ class GW_class_E(object):
             sage: I.invariant()
             3/2*G2^2 + 1/4*G4
             sage: G = StableGraph([1,1],[[1,2,4],[3,5]],[(4,5)])
-            ....: I = GW_class_E(2,3,[omega,alpha,beta],psiclass(3,2,3)*kappaclass(1,2,3)*G.boundary_pushforward())
-            ....:
+            sage: I = GW_class_E(2,3,[omega,alpha,beta],psiclass(3,2,3)*kappaclass(1,2,3)*G.boundary_pushforward())
             sage: I.invariant()
             -2*G2^3 + 5/6*G2*G4
             sage: G = StableGraph([0,1,1],[[1,2,4,5],[3,6,7],[8,9]],[(4,6),(5,8),(7,9)])
-            ....: I = GW_class_E(3,3,[omega,alpha,beta],psiclass(3,3,3)*kappaclass(1,3,3)*G.boundary_pushforward())
-            ....:
+            sage: I = GW_class_E(3,3,[omega,alpha,beta],psiclass(3,3,3)*kappaclass(1,3,3)*G.boundary_pushforward())
             sage: I.invariant()
             0
             sage: G = StableGraph([0,1,1],[[1,2,4,5],[3,6,7],[8,9]],[(4,6),(5,8),(7,9)])
-            ....: I = GW_class_E(3,3,[1,omega,omega],psiclass(1,3,3)*kappaclass(1,3,3)*G.boundary_pushforward())
-            ....:
+            sage: I = GW_class_E(3,3,[1,omega,omega],psiclass(1,3,3)*kappaclass(1,3,3)*G.boundary_pushforward())
             sage: I.invariant()
             16*G2^4 - 50/3*G2^2*G4 + 25/18*G4^2 + 7/12*G2*G6
 
@@ -947,28 +936,32 @@ class GW_class_E(object):
 
 
         """
-        new_GW_class = self.dimension_filter() #erase the terms that do not satisfy the degree axiom
-        tau_class = new_GW_class.tau_class
+        if h == None:
+            new_GW_class = self.dimension_filter() #erase the terms that do not satisfy the degree axiom
+            tau_class = new_GW_class.tau_class
 
-        result = 0
+            result = 0
 
-        if tau_class.terms == [] or not self.odd_classes(): #in this situation the invariant is zero
-            return 0
-        
-        elif tau_class == [1]: #if there tautological class is 1, move to descendent invariants
-            new_class =   descendent_GW_class_E([],[],[[0,ev] for ev in self.evaluation_class])
-            return new_class.connected_invariant()
-        
-        else: #else, compute the invariant term by term 
-            for decs in tau_class.terms:
-                for term in decs.poly:
-                    new_poly = KappaPsiPolynomial([(term[0],term[1])],[term[2]])
-                    new_dec = decstratum(decs.gamma,poly = new_poly)
-                    new_class =  GW_class_E(new_GW_class.genus,new_GW_class.mark_points,new_GW_class.evaluation_class,tautclass([new_dec]))
-                    i = new_class.invariant_decstratum()
-                    result += i
+            if tau_class.terms == [] or not self.odd_classes(): #in this situation the invariant is zero
+                return 0
             
-            return result
+            elif tau_class == [1]: #if there tautological class is 1, move to descendent invariants
+                new_class =   descendent_GW_class_E([],[],[[0,ev] for ev in self.evaluation_class])
+                return new_class.connected_invariant()
+            
+            else: #else, compute the invariant term by term 
+                for decs in tau_class.terms:
+                    for term in decs.poly:
+                        new_poly = KappaPsiPolynomial([(term[0],term[1])],[term[2]])
+                        new_dec = decstratum(decs.gamma,poly = new_poly)
+                        new_class =  GW_class_E(new_GW_class.genus,new_GW_class.mark_points,new_GW_class.evaluation_class,tautclass([new_dec]))
+                        i = new_class.invariant_decstratum()
+                        result += i
+                
+                return result
+        else:
+            gen_series = self.invariant()
+            return  coeff_series(h,gen_series)
 
     def invariant_decstratum(self): 
 
@@ -980,19 +973,16 @@ class GW_class_E(object):
         EXAMPLE::
 
             sage: from admcycles.gromovwitten.tau_GW_invariants import GW_class_E,alpha,beta,omega
-            ....: from admcycles import psiclass, kappaclass, StableGraph
-            ....:
+            sage: from admcycles import psiclass, kappaclass, StableGraph
             sage: I = GW_class_E(2,2,[alpha,beta],psiclass(1,2,2)*psiclass(2,2,2)**2)
             sage: I.invariant_decstratum()
             3/2*G2^2 + 1/4*G4
             sage: G = StableGraph([1,1],[[1,2,4],[3,5]],[(4,5)])
-            ....: I = GW_class_E(2,3,[omega,alpha,beta],psiclass(3,2,3)*psiclass(2,2,3)*G.boundary_pushforward())
-            ....:
+            sage: I = GW_class_E(2,3,[omega,alpha,beta],psiclass(3,2,3)*psiclass(2,2,3)*G.boundary_pushforward())
             sage: I.invariant_decstratum()
             -2*G2^3 + 5/6*G2*G4
             sage: G = StableGraph([0,1,1],[[1,2,4,5],[3,6,7],[8,9]],[(4,6),(5,8),(7,9)])
-            ....: I = GW_class_E(3,3,[1,omega,omega],psiclass(1,3,3)*psiclass(3,3,3)*G.boundary_pushforward())
-            ....:
+            sage: I = GW_class_E(3,3,[1,omega,omega],psiclass(1,3,3)*psiclass(3,3,3)*G.boundary_pushforward())
             sage: I.invariant_decstratum()
             4*G2^4 - 10/3*G2^2*G4 + 25/36*G4^2
 
@@ -1064,7 +1054,12 @@ class GW_class_E(object):
             L.append(L1)
         
         return poly[2]* invariant_recursion(dict_inv,vertices,dict_deg,edges_aux,loops, comb,L)
-g = 1
+
+
+# I =  GW_class_E(2,1,[omega],psiclass(1,2,1)**2)
+# print(I.invariant(h=10))
+# holaa
+# # g = 1
 # n = 5
 # r = 1
 
