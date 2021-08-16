@@ -14,7 +14,7 @@ from sage.rings.power_series_ring import*
 from sage.rings.power_series_ring import PowerSeriesRing
 from sage.rings.multi_power_series_ring import MPowerSeriesRing_generic
 from sage.rings.multi_power_series_ring_element import*
-#from sage.rings.multi_power_series_ring_element import exp
+
 from sage.arith.misc import* #for bernulli
 from sage.misc.functional import* #for is_odd
 from sage.functions.other import* #floor
@@ -34,16 +34,15 @@ from sage.combinat.cartesian_product import*
 from sage.categories.cartesian_product import*
 from itertools import*
 from functools import wraps
-from admcycles.gromovwitten.n_point_correlation_function import point_correlation_function
-from admcycles.gromovwitten.recursive_correlation_function import recursive_correlation_function
+from admcycles.gromovwitten.n_point_correlation_function import*
+from admcycles.gromovwitten.qmod_forms import*
+
 
 R = PolynomialRing(QQ,'G2,G4,G6') #algebra of quasimodular forms
 G = R.gens()
 G2 = G[0]
 G4 = G[1]
 G6 = G[2]
-
-#NOTE: Add the option to choose the normalization of the quasi modular forms
 
 
 def memoize_stationary(function):
@@ -61,7 +60,7 @@ def memoize_stationary(function):
         if keys in memo:
             rv = memo[keys]
             return rv
-        else: #we have never computed the invariant
+        else: 
             rv = function(*args)
             memo[keys] = rv
             return rv
@@ -84,10 +83,10 @@ def stationary_invariants(n,K,t=2,method_theta='recursive',method_pcf = 'recursi
     t: integer 
         Integer denoting the truncation of the power expansion of theta
         
-    method : string
+    method_theta : string
         String denoting the method of computing the power expansion of theta. 
 
-    method : string
+    method_pcf : string
         String denoting the method of computing the power expansion of the n-point correlation function. 
     
     EXAMPLES::
@@ -99,42 +98,39 @@ def stationary_invariants(n,K,t=2,method_theta='recursive',method_pcf = 'recursi
         84*G2^6 + 121/3*G2^4*G4 - 907/21*G2^2*G4^2 - 283/72*G2^3*G6 + 325/28*G4^3 - 859/720*G2*G4*G6 + 539/4320*G6^2
 
     """
-    # print("stationary·",K}
 
-    if n!=len(K):
-        return "wrong input" #NOTE : Rise exceptions/ERROR
-            ##Jo: I propose that instead of giving n,K and complaining if n != len(K), you just create a function taking K and set n=len(K)
-            ##As a further comment: to complain that an input makes no sense, you should use 'raise ValueError('n must be the length of K')'
-    else:
 
-        T= PowerSeriesRing(R,n,"Z") #I think this is not needed
-        FT = T.fraction_field()    #
-        S=PowerSeriesRing(R,n,"z")  # 
-        z = S.gens() #
-        Z = T.gens() #
-        FZ = FT.gens() #
+    T= PowerSeriesRing(R,n,"Z") #I think this is not needed
+    FT = T.fraction_field()    #
+    S=PowerSeriesRing(R,n,"z")  # 
+    z = S.gens() #
+    Z = T.gens() #
+    FZ = FT.gens() #
 
-        if method_pcf == 'determinant' or n==1: # we use the non recursive method for compution the n-point correlation function
+    if method_pcf == 'determinant' or n==1: # we use the non recursive method for compution the n-point correlation function
+        t = sum(K)+2*n+1
+        FNew = det_point_correlation_function(n,t)
 
-            FNew = point_correlation_function(n,K,t,method_theta)
-            solution = FNew.coefficients()
-            term = prod(Z[i]**(K[i]+2) for i in range(n)) #term of F_n whose coefficient is the quasimodular form we need to compute
+        solution = FNew.coefficients()
+        term = prod(Z[i]**(K[i]+2) for i in range(n)) #term of F_n whose coefficient is the quasimodular form we need to compute
 
-            return solution.get(term,0)
+        return solution.get(term,0)
 
-        else: #we use the recursive method for computing the n point correlation function
+    else: #we use the recursive method for computing the n point correlation function
 
-            t = sum(K)+2*n+1
-            FNew = recursive_correlation_function(n,t)
-            solution = FNew.coefficients()
-            term = prod(Z[i]**(K[i]+2) for i in range(n)) #term of F_n whose coefficient is the quasimodular form we need to compute
+        t = sum(K)+2*n+1
+        FNew = recursive_correlation_function(n,t)
+        solution = FNew.coefficients()
+        term = prod(Z[i]**(K[i]+2) for i in range(n)) #term of F_n whose coefficient is the quasimodular form we need to compute
+        
+        return solution.get(term,0)
 
-            return solution.get(term,0)
 
             
 var('alpha beta omega')
 
-#NOTE: I have used recursion for the reduction formula, but I believe the general formula is faster
+
+
 def ord_alpha_beta(K):
     r"""
     Returns a tuple of the form (sign, tau_k_i1(gamma_i1)*...*tau_k_in(gamma_in)) where k_i1<=....<=k_in and sign is the sign coming from ordering the insertion.
@@ -147,14 +143,14 @@ def ord_alpha_beta(K):
     """
 
     KK = [copy(k) for k in K] 
-    KK.sort() #Ordered the insertion
+    KK.sort() # ordered the insertion
     KKK = [copy(k) for k in KK] # copy of the ordered list KK that we will use for computing the sign
     perm = []
-    for k in K: #Now we computed the sign coming from ordering the insertion
+    for k in K: # Now we compute the sign coming from ordering the insertion
         j = KKK.index(k)
         KKK[j]=0
         perm.append(j+1)
-    perm = Permutation(perm) #permutation that maps K to KK.
+    perm = Permutation(perm) # permutation that maps K to KK.
     return perm.sign(), KK
 
 
@@ -162,40 +158,39 @@ def ord_alpha_beta(K):
 def ord_ins(K):
     r"""
     Returns a tuple of the form (sign, tau_k_i1(gamma_i1)*...*tau_k_in(gamma_in)) where the insertion tau_k_i1(gamma_i1)*...*tau_k_in(gamma_in)
-    is ordered by first the descent insertion with evaluation class 1, followed by the ones with evaluation class alpha, next the beta classes 
+    is ordered by first the descendent insertion with evaluation class 1, followed by the ones with evaluation class alpha, next the beta classes 
     and finally the omega classes. Sign is the sign coming from reordering the insertion.
-    k_i1<=....<=k_in and sign is the sign coming from reordering the insertion.
 
     INPUT:
 
     K : list
-        List of integers K=[k1,...,kn] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
+        List of integers K=[[k1,gamma_1],...,[kn,gamma_m]] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
 
     """
-    upto = 0 #exponent of -1 representing the sign
-    ones = [] #list of descent insertions with evaluation class 1
-    alphas = [] #list of descent insertions with evaluation class alpha
-    betas = [] #list of descent insertions with evaluation class beta
-    omegas = [] #list of descent insertions with evaluation class omega
-    count_betas = 0 #we will count the number of beta classes before a descent insertion inside K
-    for des in K: #first, we split the insertion into the different evaluation class lists counting the signs
+    upto = 0 # exponent of -1 representing the sign
+    ones = [] # list of descendent insertions with evaluation class 1
+    alphas = [] # list of descendent insertions with evaluation class alpha
+    betas = [] # list of descendent insertions with evaluation class beta
+    omegas = [] # list of descendent insertions with evaluation class omega
+    count_betas = 0 # we will count the number of beta classes before a descendent insertion inside K
+    for des in K: # first, we split the insertion into the different evaluation class lists counting the signs
         if des[1] == 1:
             ones.append(des)
         elif des[1] == omega:
             omegas.append(des)
         elif des[1] == alpha:
             alphas.append(des)
-            upto += count_betas #update the sign, since to isolate the alpha classes, we need to commute them with the beta classes before it in K.
+            upto += count_betas # update the sign, since to isolate the alpha classes, we need to commute them with the beta classes before it in K.
         else:
             betas.append(des)
-            count_betas+=1 #counts the betas that appears in the insertion until the current position
-    ones.sort() #once we have isolated the descent classes by their evaluation class we have to order them by their degrees
+            count_betas+=1 # counts the betas that appears in the insertion until the current position
+    ones.sort() # once we have isolated the descendent classes by their evaluation class we have to order them by their degrees
     omegas.sort()
     sign1 ,alphas = ord_alpha_beta(alphas)
     sign2 ,betas = ord_alpha_beta(betas)
     return (-1)**(upto)*sign1*sign2,ones+alphas+betas+omegas
 
-#NOTE: check this works, not finish, need a sign more
+
 
 def reduction2(n,K):
     r"""
@@ -207,7 +202,7 @@ def reduction2(n,K):
         Integer n of M_{g,n}(X,beta).
 
     K : list
-        List of tuples [k,gamma] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
+        List of tuples [[k,gamma],..] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
         k is an integer and gamma is an element of the basis of the cohomology.
 
     """
@@ -267,8 +262,8 @@ def reduction2(n,K):
                         comb_coeff = Rational((1,factorial(desc[0])))* comb_coeff
 
                     comb_coeff = comb_coeff* factorial(sum_k) #coeffitient of the formula without the sign
-                    sta_inv =[l, omega] #new descent insertion 
-                    new_K.append(sta_inv) #we add the descent insertion to the stationary invariant
+                    sta_inv =[l, omega] #new descendent insertion 
+                    new_K.append(sta_inv) #we add the descendent insertion to the stationary invariant
 
                 result += coeff*coeff1*comb_coeff*reduction_neg(len(new_K),new_K) #NOTE need yet the sign and the combinatorial number
         return result
@@ -290,7 +285,7 @@ def reduction(n,K):
         Integer n of M_{g,n}(X,beta).
 
     K : list
-        List of tuples [k,gamma] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
+        List of tuples [[k,gamma],...] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
         k is an integer and gamma is an element of the basis of the cohomology.
 
     EXAMPLES::
@@ -301,6 +296,8 @@ def reduction(n,K):
         15*G2^3 + 15/2*G2*G4 + 1/4*G6
         sage: reduction(4,[[3,1],[1,alpha],[2,beta],[6,omega]])
         -1001/5*G2^7 - 2506/5*G2^5*G4 - 1823/4*G2^3*G4^2 - 2093/40*G2^4*G6 + 4109/36*G2*G4^3 - 7389/440*G2^2*G4*G6 + 404411/15840*G4^2*G6 + 1189/900*G2*G6^2
+
+
     """
 
     if n == 0:
@@ -327,7 +324,7 @@ def reduction(n,K):
 def derivative(n,K,tau):
 
     r"""
-    Returns the stationary invariant of the insertion without hodge insertions after doing the derivative by the descent insertion tau.
+    Returns the stationary invariant of the insertion without hodge insertions after applying the derivative by the descendent insertion tau.
 
     INPUT:
 
@@ -335,11 +332,11 @@ def derivative(n,K,tau):
         Integer n of M_{g,n}(X,beta).
 
     K : list
-        List of tuples [k,gamma] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
+        List of tuples [[k,gamma],...] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
         k is an integer and gamma is an element of the basis of the cohomology.
 
     tau: list
-        List of two element [k,gamma] denoting the descent insertion tau_k(gamma)
+        List of two element [k,gamma] denoting the descendent insertion tau_k(gamma)
 
 
 
@@ -357,10 +354,7 @@ def derivative(n,K,tau):
     return result
 
 def memoize_reduction_neg(function):
-    r"""
 
-
-    """
     memo = {}
     @wraps(function)
     def wrapper(*args):
@@ -382,7 +376,8 @@ def memoize_reduction_neg(function):
 def reduction_neg(n,K):
 
     r"""
-    Returns the stationary invariant of the insertion without hodge insertions after replaciong the negative descents by the respective operators and applying these operators.
+    Returns the stationary invariant of the insertion without hodge insertions after replaciong the negative descendents by the respective operators and 
+    applying these operators.
 
     INPUT:
 
@@ -390,7 +385,7 @@ def reduction_neg(n,K):
         Integer n of M_{g,n}(X,beta).
 
     K : list
-        List of tuples [k,gamma] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
+        List of tuples [[k,gamma],...] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
         k is an integer and gamma is an element of the basis of the cohomology.
 
     EXAMPLES::
@@ -402,14 +397,14 @@ def reduction_neg(n,K):
         5/6*G2^3 + 5/12*G2*G4 + 1/72*G6
 
 
-
-
     """
+
     for i in range(n):
         if K[i][0]<0:
             k=-1-K[i][0]
             gamma1 = K[i][1]
             K1 = K[:i]+K[i+1:]
+
             if (k,gamma1) != (1,omega):
                 if gamma1 == omega:
                     tau = [k,1]
@@ -425,6 +420,7 @@ def reduction_neg(n,K):
                     return (-1)**(k)*derivative(n-1,K1,tau)
             else:
                 return reduction_neg(n-1,K1)-derivative(n-1,K1,[1,1])
+
     return reduction(n,K)
 
 
@@ -443,7 +439,7 @@ def V(k,n,K):
         Integer n of M_{g,n}(X,beta).
 
     K : list
-        List of tuples [k,gamma] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
+        List of tuples [[k,gamma],...] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
         k is an integer and gamma is an element of the basis of the cohomology.
 
 
@@ -520,7 +516,7 @@ def overline_W(k,n,K):
         Integer n of M_{g,n}(X,beta).
 
     K : list
-        List of tuples [k,gamma] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
+        List of tuples [[k,gamma],...] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
         k is an integer and gamma is an element of the basis of the cohomology.
 
 
@@ -562,7 +558,7 @@ def W(k,n,K):
         Integer n of M_{g,n}(X,beta).
 
     K : list
-        List of tuples [k,gamma] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
+        List of tuples [[k,gamma],...] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
         k is an integer and gamma is an element of the basis of the cohomology.
         
     """
@@ -589,95 +585,96 @@ def W(k,n,K):
     return result
 
 
-#NOTE: correct this, the signs of the derivatives are wrong, however the other method is done------------------------------------------------------------------------------------------------------------------------------
-def varphi(k,n,K,H):
+# #NOTE: correct this, the signs of the derivatives are wrong, however the other method is done------------------------------------------------------------------------------------------------------------------------------
+# def varphi(k,n,K,H):
 
-    r"""
-    Returns the invariant of the insertion hodge insertions H after multiplying by varphi_k (it can be seen as an operator).
+#     r"""
+#     Returns the invariant of the insertion hodge insertions H after multiplying by varphi_k (it can be seen as an operator).
 
-    INPUT:
+#     INPUT:
 
-    k : integer 
-        Integer representing the class varphi_k we are multiplying by.
+#     k : integer 
+#         Integer representing the class varphi_k we are multiplying by.
 
-    n : integer 
-        Integer n of M_{g,n}(X,beta).
+#     n : integer 
+#         Integer n of M_{g,n}(X,beta).
 
-    K : list
-        List of tuples [k,gamma] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
-        k is an integer and gamma is an element of the basis of the cohomology.
+#     K : list
+#         List of tuples [k,gamma] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
+#         k is an integer and gamma is an element of the basis of the cohomology.
 
-    H : the list of chern characters that the insertion has. 
+#     H : the list of chern characters that the insertion has. 
 
-    """
+#     """
 
-    result = (-1)**(k+1)* Hodge_reduction(n+1,[[k+1,1]]+K,H)
-    for i in range(k):
-        result = result + (-1)**i*(Hodge_reduction(n+2,[[i,1],[k-1-i,omega]]+K,H)-Hodge_reduction(n+2,[[i,alpha],[k-1-i,beta]]+K,H))
-    for i in range(n):
-        gamma = K[i][1]
-        l = K[i][0]
-        if l>= 0:
-            if gamma == 1:
-                K1=[[k+l,1]]+ K[:i]+K[i+1:]
-                result = result +(-1)**k*(Hodge_reduction(n,K1,H))
-            elif gamma == omega:
-                K1= [[k+l,omega]]+K[:i]+K[i+1:]
-                result = result -Hodge_reduction(n,K1,H)
-            elif gamma == alpha:
-                K1= [[k+l,alpha]] + K[:i]+K[i+1:]
-                result = result +(-1)**k*Hodge_reduction(n,K1,H)
-            elif gamma == beta:
-                K1= [[k+l,beta]]+K[:i]+K[i+1:]
-                result = result + Hodge_reduction(n,K1,H)
-    return bernoulli(k+1)/factorial(k+1)*result
+#     result = (-1)**(k+1)* Hodge_reduction(n+1,[[k+1,1]]+K,H)
+#     for i in range(k):
+#         result = result + (-1)**i*(Hodge_reduction(n+2,[[i,1],[k-1-i,omega]]+K,H)-Hodge_reduction(n+2,[[i,alpha],[k-1-i,beta]]+K,H))
+#     for i in range(n):
+#         gamma = K[i][1]
+#         l = K[i][0]
+#         if l>= 0:
+#             if gamma == 1:
+#                 K1=[[k+l,1]]+ K[:i]+K[i+1:]
+#                 result = result +(-1)**k*(Hodge_reduction(n,K1,H))
+#             elif gamma == omega:
+#                 K1= [[k+l,omega]]+K[:i]+K[i+1:]
+#                 result = result -Hodge_reduction(n,K1,H)
+#             elif gamma == alpha:
+#                 K1= [[k+l,alpha]] + K[:i]+K[i+1:]
+#                 result = result +(-1)**k*Hodge_reduction(n,K1,H)
+#             elif gamma == beta:
+#                 K1= [[k+l,beta]]+K[:i]+K[i+1:]
+#                 result = result + Hodge_reduction(n,K1,H)
+#     return bernoulli(k+1)/factorial(k+1)*result
 
 
 #----------------NOTE: CHECK THIS------------------
 
-def Hodge_reduction(n,K,H):
+# def Hodge_reduction(n,K,H):
 
-    r"""
-    Returns the invariant of the insertion with Hodge descent H and descent insertion K by recursively erasing the chern characters.
+#     r"""
+#     Returns the invariant of the insertion with Hodge descendent H and descendent insertion K by recursively erasing the chern characters.
     
-    INPUT:
+#     INPUT:
 
-    n : integer 
-        Integer n of M_{g,n}(X,beta).
+#     n : integer 
+#         Integer n of M_{g,n}(X,beta).
 
-    K : list
-        List of tuples [k,gamma] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
-        k is an integer and gamma is an element of the basis of the cohomology.
+#     K : list
+#         List of tuples [k,gamma] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
+#         k is an integer and gamma is an element of the basis of the cohomology.
 
-    H : the list of chern characters that the insertion has. 
+#     H : the list of chern characters that the insertion has. 
 
-    EXAMPLES::
+#     EXAMPLES::
 
-        sage: from admcycles.gromovwitten import Hodge_reduction
-        sage: var('alpha beta omega')
-        (alpha, beta, omega)
-        sage: Hodge_reduction(3,[[-2,1],[3,1],[4,omega]],[3])
-        -7/432*G2^4 - 7/432*G2^2*G4 - 19/5184*G4^2 - 7/6480*G2*G6
+#         sage: from admcycles.gromovwitten import Hodge_reduction
+#         sage: var('alpha beta omega')
+#         (alpha, beta, omega)
+#         sage: Hodge_reduction(3,[[-2,1],[3,1],[4,omega]],[3])
+#         -7/432*G2^4 - 7/432*G2^2*G4 - 19/5184*G4^2 - 7/6480*G2*G6
 
 
 
-    """
+#     """
 
-    if H == []:
-        return reduction_neg(n,K)
-    else:
-        for k in H:
-            if k%2==0:
-                return 0
-        k = H[0]
-        H1=H[1:]
-        return varphi(k,n,K,H1)
+#     if H == []:
+#         return reduction_neg(n,K)
+#     else:
+#         for k in H:
+#             if k%2==0:
+#                 return 0
+#         k = H[0]
+#         H1=H[1:]
+#         return varphi(k,n,K,H1)
 #-----------------------------------------------------------------------------------------------------------------------------------------------------
 
 
-def Hodge_reduction2(n,K,H):
+def Hodge_reduction(n,K,H):
     r"""
-    Returns the invariant of the insertion with Hodge descent H (only of chern character) and descent insertion K by recursively erasing the chern characters applying directly the operator Y_k.
+    Returns the invariant of the insertion with Hodge descendent H (only of chern character) and descendent insertions K by recursively erasing the Chern characters 
+    applying directly the operator Y_k.
     
     INPUT:
 
@@ -685,7 +682,7 @@ def Hodge_reduction2(n,K,H):
         Integer n of M_{g,n}(X,beta).
 
     K : list
-        List of tuples [k,gamma] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
+        List of tuples [[k,gamma],...] defining the insertion tau_k1(gamma_1)*...*tau_kn(gamma_n).
         k is an integer and gamma is an element of the basis of the cohomology.
 
     H : list
@@ -694,10 +691,9 @@ def Hodge_reduction2(n,K,H):
     """
 
 
-    if H == []: #if there is no hodge descent we apply reduction_neg
+    if H == []: #if there is no hodge descendent we apply reduction_neg
         
         result = reduction_neg(n,K)
-        # print("nos vamoos",K,result)
         return result
 
     else: #if we have Hodge descent, we have to reduce it to the case without them.
@@ -709,7 +705,7 @@ def Hodge_reduction2(n,K,H):
         k = H[len(H)-1] #we begin with the last chern class
         H1=H[:len(H)-1]
 
-        result = Hodge_reduction2(n+1,[[k+1,1]]+K,H1) #first part of the formula of the operator Y_k
+        result = Hodge_reduction(n+1,[[k+1,1]]+K,H1) #first part of the formula of the operator Y_k
 
         sign1 = 0 #we need to keep the track of some sign due to the derivatives of the fomrulas
 
@@ -722,54 +718,30 @@ def Hodge_reduction2(n,K,H):
             if ins[1] in [1,omega]: #if the class of the derivative has even degree, there is no sign
                 sign2 = 0
 
-            result += -(-1)**sign2*Hodge_reduction2(n,new_K,H1)
+            result += -(-1)**sign2*Hodge_reduction(n,new_K,H1)
 
             if ins[1] in [alpha,beta]: #the sign of the derivative comes from the number of odd degree classes before it
                 sign1 += 1
 
         for i in range(k): # last part of the formula of the operator Y_k
 
-            f1 =Hodge_reduction2(n+2,[[i,1],[k-1-i,omega]]+K,H1)
-            f2 = Hodge_reduction2(n+2,[[i,alpha],[k-1-i,beta]]+K,H1)
+            f1 =Hodge_reduction(n+2,[[i,1],[k-1-i,omega]]+K,H1)
+            f2 = Hodge_reduction(n+2,[[i,alpha],[k-1-i,beta]]+K,H1)
             result += (-1)**i*(f1-f2)
 
         return bernoulli(k+1)/factorial(k+1)*result
 
-
-#I have writen two classes, one for descent insertions and other  for general insertions.
-#However I have not change the previous functions to this classes. I extract the information to the class
-# and call the function using this information, rather than applying the function to the class directly.
-
-#I have programm the classes without any addition neither multiplication. 
-#I think tha this should be useful for all the previous reduction functions and operator.
-#It should be faster if in their recursion, instead of computing the invariant, just compute the reduced insertion
-# that gives the same invariant.
-    
-# class descent_insertion(object):
-
-#     r"""
-    
-#     A class form of the product of a psiclass with the pullback of a class of E through  the evaluation maps.
-    
-#     Internally, it is represented by a class of the basis of the cohomology of E (using the Hodge grading) and by a psi class.
-#     Hodge basis of the cohomology is {1,alpha,beta,omega}. The psi class is created by ``psiclass`` or by a formal_psi_class psi_i^a of the form of a list [i,a]    
+def deg_ev_class(ev):
+    if ev == 1:
+        return 0
+    elif ev == omega:
+        return 2
+    else:
+        return 1
 
 
-#     """
 
-#     def __init__(self, eval_class, psi_class = None, formal_psi_class = None ):
 
-#         self.eval_class = eval_class #evaluation class
-
-#         if formal_psi_class == None:
-#             self.psi_class = psi_class
-#             self.eval_map =list(psi_class.terms[0].poly.monom[0][1].keys())[0]
-#             self.psiclass_deg =list(psi_class.terms[0].poly.monom[0][1].values())[0]
-
-#         else:
-#             #self.psi_class = psiclass(formal_psi_class[0])*formal_psi_class[1]
-#             self.eval_map = formal_psi_class[0] #index of the psi class
-#             self.psiclass_deg = formal_psi_class[1] #exponent of the psi class
 
 
 
@@ -777,32 +749,57 @@ class descendent_GW_class_E(object):
 
     r"""
     
-    Insertion formed by a Hodge descent (which is a product of Chern characters) and a insertion (without Hodge class).
+    Insertion formed by a Hodge descendent(which is a product of Chern characters and lambda classes) and a insertion (without Hodge class).
 
     
-    Internally, it is represented by a list of integers [k1,...km] representing the product of chern characters ch_k1...ch_km, by 
-        and by a list of descent insertions.
+    Internally, it is represented by: 
 
+        lambda_classes : list
+                         List of positive integers [l_1,...l_k] representing the multiplication of lambda classes lambda_{l_1}...lambda_{l_k}
+        
+        Chern_char : list 
+                      List of positive integers [m_1,...m_k'] representing the multiplication of Chern characters ch_{m_1}...ch_{m_k'}
+        
+        descendent_insertions : list
+                                List of tuples [[k_1,gamma_1],...,[k_n,gamma_n]] representing the insertion tau_{k_1}(gamma_1)...tau_{k_n}(gamma_n)
+
+    EXAMPLE::
+
+    sage: from admcycles.gromovwitten.descendent_invariants_E import descendent_GW_class_E,omega,alpha,beta
+    
+    sage: I1 = descendent_GW_class_E([],[],[[1,omega],[1,alpha],[1,beta],[1,1]]);I1
+    Descendent classes: [[1, omega], [1, alpha], [1, beta], [1, 1]]
+    Lambda classes: []
+    Chern characters: []
+
+    sage: I2 = descendent_GW_class_E([1,2],[],[[1,alpha],[1,beta],[0,1]]);I2
+    Descendent classes: [[1, alpha], [1, beta], [0, 1]]
+    Lambda classes: [1, 2]
+    Chern characters: []
+
+    sage: I3 = descendent_GW_class_E([],[1,3],[[0,omega],[0,1]]);I3
+    Descendent classes: [[0, omega], [0, 1]]
+    Lambda classes: []
+    Chern characters: [1, 3]
 
 
     """
 
     def __init__(self,lambda_classes, Chern_char, descendent_insertions):
-        #NOTE: one can add the genus as an option, so that the invariant is zero if it does not coincide with the proper value. If it's not specify, it computes the genus such that the invariant is not directly zero
 
         lambda_classes.sort()
         Chern_char.sort()
 
         self.lambda_classes = lambda_classes #lambda classes of the insertion
         self.Chern_char = Chern_char #chern characters of the insertion
-        self.descendent_insertions = descendent_insertions #list of descent insertions 
-        #self.descendent_insertions_list = [[tau.psiclass_deg,tau.eval_class] for tau in descendent_insertions] #list of descent insertion given as a list of tuples tau_k(gamma)= [k,gamma]
+        self.descendent_insertions = descendent_insertions #list of descendentinsertions 
         self.eval_classes = [ev[1] for ev in descendent_insertions]
         self.n_points = len(descendent_insertions) #number of marked points
 
     def __repr__(self):
 
-        return 'Descendent classes:' + repr(self.descendent_insertions) + '\n' + 'Lambda classes:'+ repr(self.lambda_classes)+'\n'+'Chern characters:'+repr(self.Chern_char)
+        return 'Descendent classes: ' + repr(self.descendent_insertions) + '\n' + 'Lambda classes: '+ repr(self.lambda_classes)+'\n'+'Chern characters: '+repr(self.Chern_char)
+
 
     def odd_classes(self):
 
@@ -813,6 +810,28 @@ class descendent_GW_class_E(object):
             elif ev == beta:
                 k += -1
         return k == 0
+    
+
+    def g(self):
+        r"""
+        Returns the genus of the insertion. It is fixed by the degree axiom.
+        
+        EXAMPLE:: 
+
+            sage: from admcycles.gromovwitten.descendent_invariants_E import descendent_GW_class_E,omega,alpha,beta
+            sage: I1 = descendent_GW_class_E([],[],[[1,omega],[1,alpha],[1,beta],[1,1]])
+            sage: I1.g()
+            2.0
+
+
+        """
+        
+        deg = 2*(sum(self.lambda_classes)+sum(self.Chern_char))
+        for des in self.descendent_insertions:
+            deg += 2*des[0] + deg_ev_class(des[1])
+        
+        return 1/4*(4-2*len(self.descendent_insertions)+deg)
+
 
     def sort(self):
         r"""
@@ -870,11 +889,146 @@ class descendent_GW_class_E(object):
 
         return sign, descendent_GW_class_E(self.lambda_classes,self.Chern_char,ones+new_alphas+new_betas+omegas)
 
-    def memoize_disconnected(function):
-        r"""
 
+    def check_string(self):
+        r"""
+        Returns whether we can apply the string equation in order to compute the invariant of self.
+        
+        """
+
+        if len(self.eval_classes) <= 3 and int(self.g()) == 0:
+            return False
+        else:
+            for des in self.descendent_insertions:
+                if des == [0,1]:
+                    return True
+            return False
+
+
+    def check_divisor(self):
+        r"""
+        Returns whether we can apply the divisor equation in order to compute the invariant of self.
+        
+        """
+        if len(self.eval_classes) <= 3 and int(self.g())== 0:
+            return False
+        else:
+            for des in self.descendent_insertions:
+                if des == [0,omega]:
+                    return True
+            return False
+
+
+    def check_dilation(self):
+        r"""
+        Returns whether we can apply the dilation equation in order to compute the invariant of self.
+        
+        """
+        if len(self.eval_classes) <= 3 and int(self.g()) == 0:
+            return False
+        else:
+            for des in self.descendent_insertions:
+                if des == [1,1]:
+                    return True
+            return False
+
+
+    def string(self):
+        r"""
+        Returns the invariant of self applying first the string equation. It assumes that we can apply the equation.
+
+        EXAMPLE::
+        sage: from admcycles.gromovwitten.descendent_invariants_E import descendent_GW_class_E,omega,alpha,beta
+        sage: I = descendent_GW_class_E([],[],[[0,omega],[0,1],[1,alpha],[1,beta],[1,1]])
+        sage: I.string()
+        -16*G2^2 + 20/3*G4
+
+        sage: I = descendent_GW_class_E([],[],[[0,omega],[0,1],[3,omega],[1,1]])
+        sage: I.string()
+        -10*G2^3 + 5/6*G2*G4 + 7/24*G6
 
         """
+
+        for i in range(len(self.descendent_insertions)):
+            if self.descendent_insertions[i] == [0,1]:
+                break
+        desc = self.descendent_insertions[:i]+self.descendent_insertions[i+1:]
+        result = 0
+        for j in range(len(desc)):
+            new_desc = [copy(t) for t in desc]
+            if new_desc[j][0] > 0:
+                new_desc[j][0] += -1
+                new_class = descendent_GW_class_E([],[], new_desc)
+                result += new_class.connected_invariant()
+        return result 
+
+
+    def dilation(self):
+        r"""
+        Returns the invariant of self applying first the dilation equation. It assumes that we can apply the equation.
+
+        EXAMPLE::
+
+        sage: from admcycles.gromovwitten.descendent_invariants_E import descendent_GW_class_E,omega,alpha,beta
+        sage: I = descendent_GW_class_E([],[],[[0,omega],[0,1],[1,alpha],[1,beta],[1,1]])
+        sage: I.dilation()
+        -16*G2^2 + 20/3*G4
+
+        sage: I = descendent_GW_class_E([],[],[[0,omega],[0,1],[3,omega],[1,1]])
+        sage: I.dilation()
+        -10*G2^3 + 5/6*G2*G4 + 7/24*G6
+
+        """
+
+        for i in range(len(self.descendent_insertions)):
+            if self.descendent_insertions[i] == [1,1]:
+                break
+        desc = self.descendent_insertions[:i]+self.descendent_insertions[i+1:]
+        new_class = descendent_GW_class_E([],[], desc)
+        coef = 2 * int(new_class.g())-2+len(desc)
+        if coef == 0:
+            return 0
+        else:
+            return coef* new_class.connected_invariant()
+
+
+
+    def divisor(self):
+        r"""
+        Returns the invariant of self applying first the divisor equation. It assumes that we can apply the equation.
+
+        EXAMPLE::
+
+        sage: from admcycles.gromovwitten.descendent_invariants_E import descendent_GW_class_E,omega,alpha,beta
+        sage: I = descendent_GW_class_E([],[],[[0,omega],[0,1],[1,alpha],[1,beta],[1,1]])
+        sage: I.divisor()
+        -16*G2^2 + 20/3*G4
+
+        sage: I = descendent_GW_class_E([],[],[[0,omega],[0,1],[3,omega],[1,1]])
+        sage: I.divisor()
+        -10*G2^3 + 5/6*G2*G4 + 7/24*G6
+
+        """
+
+        for i in range(len(self.descendent_insertions)):
+            if self.descendent_insertions[i] == [0,omega]:
+                break
+        desc = self.descendent_insertions[:i]+self.descendent_insertions[i+1:]
+        new_class = descendent_GW_class_E([],[], desc)
+        result = Diff(new_class.connected_invariant())
+
+        for j in range(len(desc)):
+            new_desc = [copy(t) for t in desc]
+            if new_desc[j][1] == 1 and new_desc[j][0] > 0:
+                new_desc[j] = [new_desc[j][0]-1, omega]
+                new_class = descendent_GW_class_E([],[], new_desc)
+                result += new_class.connected_invariant()
+        return result     
+        
+
+
+    def memoize_disconnected(function):
+
         memo = {}
         @wraps(function)
         def wrapper(*args):
@@ -886,27 +1040,48 @@ class descendent_GW_class_E(object):
             if keys in memo:
                 rv = memo[keys]
                 return sign*rv
-            else: #we have never computed the invariant
+            else: 
                 rv = function(new_GW_class)
                 memo[keys] = rv
                 return sign*rv
         return wrapper
-    #NOTE: error in case n = 5, t = 3. I think it's because it does not satisfies the minimum value of t
+
     @memoize_disconnected
     def disconnected_invariant(self):
         r"""
         Returns the disconnected invariant of self as a polynomial in the quasimodular forms G2, G4 and G6. 
+
+        EXAMPLE::
+
+        sage: from admcycles.gromovwitten.descendent_invariants_E import descendent_GW_class_E,omega,alpha,beta
+        sage: I = descendent_GW_class_E([],[],[[0,omega],[0,1],[3,omega],[1,1]])
+        sage: I.disconnected_invariant()
+        -15/2*G2^3 + 5/4*G2*G4 + 7/24*G6
+
+        sage: I = descendent_GW_class_E([],[],[[0,omega],[0,1],[3,alpha],[1,1],[1,beta]])
+        sage: I.disconnected_invariant()
+        -36*G2^3 + 6*G2*G4 + 7/5*G6
+
+        sage: I = descendent_GW_class_E([],[],[[0,omega],[1,omega],[3,alpha],[1,1],[1,beta]])
+        sage: I.disconnected_invariant()
+        1792/3*G2^5 - 448/9*G2^3*G4 - 5920/63*G2*G4^2 - 2024/45*G2^2*G6 + 532/27*G4*G6
+
+        sage: I = descendent_GW_class_E([],[],[[1,omega],[2,omega],[3,alpha],[1,1],[1,beta]])
+        sage: I.disconnected_invariant()
+        3360*G2^6 + 4840/3*G2^4*G4 - 36280/21*G2^2*G4^2 - 1415/9*G2^3*G6 + 3250/7*G4^3 - 859/18*G2*G4*G6 + 539/108*G6^2
+
             
         """
+
         if not self.odd_classes():
             return 0
             
         lambdas = self.lambda_classes 
 
-        if len(lambdas) == 0: #if we do Hodge_reduction2
-            return Hodge_reduction2(self.n_points,self.descendent_insertions,self.Chern_char)
+        if len(lambdas) == 0: #we do Hodge_reduction
+            return Hodge_reduction(self.n_points,self.descendent_insertions,self.Chern_char)
 
-        else: #else, we have to trnasform the lambda classes into chern characters
+        else: #else, we have to change the lambda classes by Chern characters
 
             end =len(lambdas)-1 #we apply induction on the lambda classes, starting by the biggest one
             l = lambdas[end]
@@ -956,28 +1131,61 @@ class descendent_GW_class_E(object):
             else:
                 return 0
 
-#---------------------------Not needed---------------------------
 
-    # def disconnected_invariant2(self):
-    #     r"""
-    #     Returns the disconnected invariant of self as a polynomial in the quasimodular forms G2, G4 and G6 in the case when there is no lambda classes.
-            
-    #     """
-    #     return Hodge_reduction2(self.n_points,self.descendent_insertions,self.Chern_char)
 
-#---------------------------------------------------------------
+
+#----------------------------might no me need old version--------------------------
     
+    # def connected_invariant22(self):
+    #     r"""
+    #     Returns the connected invariant of self without Hodge classes, as a polynomial in the quasimodular forms G2, G4 and G6.
+
+    #     """
+
+    #     n = self.n_points
+    #     if n == 1:
+    #         return self.disconnected_invariant()
+    #     else:
+    #         signs = []
+    #         desc_list = self.descendent_insertions
+    #         lambdas = self.lambda_classes
+    #         for i in range(n):
+    #             if desc_list[i][1] == alpha or desc_list[i][1] == beta:
+    #                 signs.append((i,1))
+    #             else:
+    #                 signs.append((i,0))
+    #         partitions = SetPartitions(n).list()[1:]
+    #         result = 0
+    #         for part in partitions:
+    #             copy_signs = [copy(l) for l in signs]
+    #             inv = 1
+    #             coeff = 1
+    #             for subset in part:
+    #                 New_descent_insertion = []
+    #                 exp = 0
+    #                 for i in subset:
+    #                     New_descent_insertion.append(self.descendent_insertions[i-1])
+    #                     #NOTE: one should only take care of the sign if the class is alpha or beta
+    #                     if desc_list[i-1][1] == alpha or desc_list[i-1][1] == beta:
+    #                         j = 0
+    #                         cond = True
+    #                         while j < len(copy_signs) and cond:#NOTE: this can be done more beautiful
+    #                             if copy_signs[j][0]== i-1:
+    #                                 cond = False
+    #                             else:
+    #                                 exp += copy_signs[j][1]
+    #                                 j+=1
+    #                         copy_signs = copy_signs[:j]+copy_signs[j+1:]
+    #                 coeff = coeff*(-1)**(exp)
+    #                 new_insertion = descendent_GW_class_E([],[],New_descent_insertion)
+    #                 inv = inv*new_insertion.connected_invariant2()
+    #             result += coeff * inv
+    #         return self.disconnected_invariant() - result
+    
+#---------------------
 
 
 
-
-
-
-
-
-#NOTE: NO  0000 LAMBDA CLASSES!!!
-
-    #----------------------------might no me need--------------------------
     def connected_invariant2(self):
         r"""
         Returns the connected invariant of self without Hodge classes, as a polynomial in the quasimodular forms G2, G4 and G6.
@@ -985,24 +1193,45 @@ class descendent_GW_class_E(object):
         """
 
         n = self.n_points
+
+        if not self.odd_classes(): # if the number of alpha classes is not equal to the number of beta classes the invariant is zero.
+            return 0
+
         if n == 1:
             return self.disconnected_invariant()
-        else:
-            signs = []
+        
+        #apply string, divisor, or dilation equation if its possible 
+
+        elif self.check_string():
+            return self.string()
+        elif self.check_dilation():
+            return self.dilation()
+        elif self.check_divisor():
+            return self.divisor()
+
+        else: #we move to disconnected invariants
+
+            signs = [] #we need to keep track of the sign coming from odd classes
             desc_list = self.descendent_insertions
-            lambdas = self.lambda_classes
+
             for i in range(n):
                 if desc_list[i][1] == alpha or desc_list[i][1] == beta:
                     signs.append((i,1))
                 else:
                     signs.append((i,0))
-            partitions = SetPartitions(n).list()[1:]
+
+            #we compute each term of the formula relating connected and disconnected invariants
+
+            partitions = SetPartitions(n).list()[1:] #we forget about the trivial partition
             result = 0
+
             for part in partitions:
+
                 copy_signs = [copy(l) for l in signs]
                 inv = 1
                 coeff = 1
-                for subset in part:
+
+                for subset in part: #for each subset we compute the invariant
                     New_descent_insertion = []
                     exp = 0
                     for i in subset:
@@ -1011,21 +1240,23 @@ class descendent_GW_class_E(object):
                         if desc_list[i-1][1] == alpha or desc_list[i-1][1] == beta:
                             j = 0
                             cond = True
-                            while j < len(copy_signs) and cond:#NOTE: this can be done more beautiful
+                            while j < len(copy_signs) and cond: #NOTE: this can be done more beautiful
                                 if copy_signs[j][0]== i-1:
                                     cond = False
                                 else:
                                     exp += copy_signs[j][1]
                                     j+=1
                             copy_signs = copy_signs[:j]+copy_signs[j+1:]
-                    coeff = coeff*(-1)**(exp)
+
+                    coeff = coeff*(-1)**(exp) #we construct the insertion and compute the invariant.
                     new_insertion = descendent_GW_class_E([],[],New_descent_insertion)
                     inv = inv*new_insertion.connected_invariant2()
+
                 result += coeff * inv
             return self.disconnected_invariant() - result
+
     # ---------------------------------------------------------------
-    #NOTE: NO lambda_0 classes as input as it's 1
-    #@cache
+
 
 
     def memoize_connected(function):
@@ -1049,13 +1280,34 @@ class descendent_GW_class_E(object):
                 memo[keys] = rv
                 return sign*rv
         return wrapper
-    #NOTE: error in case n = 5, t = 3. I think it's because it does not satisfies the minimum value of t
+    
     @memoize_connected
     def connected_invariant(self):
         r"""
         Returns the connected invariant of self when it has lambda classes (no chern characters), as a polynomial in the quasimodular forms G2, G4 and G6.
 
+        EXAMPLE::
+
+        sage: from admcycles.gromovwitten.descendent_invariants_E import descendent_GW_class_E,omega,alpha,beta
+        sage: I = descendent_GW_class_E([],[],[[0,omega],[0,1],[3,omega],[1,1]])
+        sage: I.connected_invariant()
+        -10*G2^3 + 5/6*G2*G4 + 7/24*G6
+
+        sage: I = descendent_GW_class_E([],[],[[0,omega],[0,1],[3,alpha],[1,1],[1,beta]])
+        sage: I.connected_invariant()
+        -48*G2^3 + 4*G2*G4 + 7/5*G6
+
+        sage: I = descendent_GW_class_E([],[],[[0,omega],[1,omega],[3,alpha],[1,1],[1,beta]])
+        sage: I.connected_invariant()
+        2048/3*G2^5 - 256/9*G2^3*G4 - 320/3*G2*G4^2 - 2128/45*G2^2*G6 + 532/27*G4*G6
+
+        sage: I = descendent_GW_class_E([],[],[[1,omega],[2,omega],[3,alpha],[1,1],[1,beta]])
+        sage: I.connected_invariant()
+        10240/3*G2^6 + 14720/9*G2^4*G4 - 5200/3*G2^2*G4^2 - 476/3*G2^3*G6 + 12500/27*G4^3 - 1295/27*G2*G4*G6 + 539/108*G6^2
+
+
         """
+
         if not self.odd_classes():
             return 0
 
@@ -1112,7 +1364,7 @@ class descendent_GW_class_E(object):
                             if lambda_comb[s] > 0: #lambda 0 is 1
                                 lambda_ins.append(lambda_comb[s])
 
-                        #we creat the list of descent insertions, computing the signs
+                        #we creat the list of descendent insertions, computing the signs
                         subset = part[s]
                         New_descent_insertion = []
                         exp = 0 #exponent of (-1) that will determine the signs
@@ -1135,19 +1387,25 @@ class descendent_GW_class_E(object):
 
                         #we create the new insertion and compute the invariant
 
-                        if len(lambdas) == 0:#NOTE: what is this?
+                        if len(lambdas) == 0:
                             new_insertion = descendent_GW_class_E([],[],New_descent_insertion)
                             inv = inv*new_insertion.connected_invariant2()
 
                         else:
                             new_insertion = descendent_GW_class_E(lambda_ins,[],New_descent_insertion)
                             inv = inv*new_insertion.connected_invariant()
-                    # print("we ahve the term",part[s],'\n', inv)
+
                     result += coeff * inv
             return self.disconnected_invariant() - result
 
 
 #-------------------------CHECK THIS NEW WAY OF COMPUTING CONNECTED INVARIANTS-------------
+# it is not check yet. The idea is first move to stationary invariants in the connected frame and then move to disconnected invariants.
+# At first sight the speed its the same. However, once we have implemented the divisor equation, this formula should be faster. The reason why 
+# is because now we can apply the divisor equation before moving to the disconnected setting. 
+
+
+
 
     def connected_invariant3(self):
 
@@ -1156,7 +1414,7 @@ class descendent_GW_class_E(object):
         K = self.descendent_insertions
         n = len(K)
 
-        if len(lambdas)>0 and len(Hodge_char)>0:
+        if len(lambdas)>0 or len(Hodge_char)>0:
             return self.connected_invariant()
         else:
 
@@ -1216,8 +1474,8 @@ class descendent_GW_class_E(object):
                                 comb_coeff = Rational((1,factorial(desc[0])))* comb_coeff
 
                             comb_coeff = comb_coeff* factorial(sum_k) #coeffitient of the formula without the sign
-                            sta_inv =[l, omega] #new descent insertion 
-                            new_K.append(sta_inv) #we add the descent insertion to the stationary invariant
+                            sta_inv =[l, omega] #new descendent insertion 
+                            new_K.append(sta_inv) #we add the descendent insertion to the stationary invariant
                         
                         descendents = []
                         
@@ -1229,4 +1487,33 @@ class descendent_GW_class_E(object):
                         new_class = descendent_GW_class_E([],[],descendents)
                         result += coeff*coeff1*comb_coeff*new_class.connected_invariant() #NOTE need yet the sign and the combinatorial number
                 return result
+
+def check_conjecture_lambda(g):
+    r"""
+    Returns whether the conjecture on <\lambda_{g-1}\tau_{g-1}(omega)> holds.
+
+    INPUT:
+
+    g : integer
+        Integer representing the genus.
+
+    EXAMPLE::
+
+    sage: from admcycles.gromovwitten import  check_conjecture_lambda
+    sage: check_conjecture_lambda(1)
+    True
+    sage: check_conjecture_lambda(2)
+    True
+    sage: check_conjecture_lambda(3)
+    True
+    """
+
+    if g == 1:
+        I = descendent_GW_class_E([],[],[[0,omega]])
+        return I.connected_invariant() == factorial(g)/2**(g-1)*2/factorial(2*g)*G_poly(2*g)
+
+    I = descendent_GW_class_E([g-1],[],[[g-1,omega]])
+    return I.connected_invariant() == factorial(g)/2**(g-1)*2/factorial(2*g)*G_poly(2*g)
+
+
 
