@@ -48,7 +48,7 @@ GG = RR.gens()
 GG2 = GG[0]
 GG4 = GG[1]
 GG6 = GG[2]
-Delta_G = GG[3]
+Delta = GG[3]
 
 RR1 = PolynomialRing(QQ,'C2,C4,C6,Delta_inv') #algebra 1/Delta Q[C2,C4,C6]
 CC = RR1.gens()
@@ -77,11 +77,11 @@ def Diff2(poly):
 
     EXAMPLE::
 
-        sage: from admcycles.gromovwitten.invariants_k3_surface import Diff,G2,G4,G6,Delta
-        sage: Diff(G2)
+        sage: from admcycles.gromovwitten.qmod_forms import Diff2,G2,G4,G6
+        sage: Diff2(G2)
         -2*G2^2 + 5/6*G4
-        sage: Diff(G2*G4*Delta+G6*Delta)
-        14*G2^2*G4*Delta + 2435/42*G4^2*Delta + 127/10*G2*G6*Delta
+        sage: Diff2(G2*G4+G6)
+        -10*G2^2*G4 + 2435/42*G4^2 - 113/10*G2*G6
 
 
     """
@@ -113,11 +113,11 @@ def Diff(poly):
 
     EXAMPLE::
 
-        sage: from admcycles.gromovwitten.invariants_k3_surface import Diff,G2,G4,G6,Delta
+        sage: from admcycles.gromovwitten.qmod_forms import Diff,G2,G4,G6,Delta
         sage: Diff(G2)
         -2*G2^2 + 5/6*G4
         sage: Diff(G2*G4*Delta+G6*Delta)
-        14*G2^2*G4*Delta + 2435/42*G4^2*Delta + 127/10*G2*G6*Delta
+        14*G2^2*G4*Delta_inv + 2435/42*G4^2*Delta_inv + 127/10*G2*G6*Delta_inv
 
 
     """
@@ -157,6 +157,18 @@ def normalization(p, To):
           - If To = "C" we change p to C2, C4, and C6.
           - If To = "E" we change p to E2, E4, and E6.
          If To is not one of the above, it returns p.
+    
+    EXAMPLE::
+    
+        sage: from admcycles.gromovwitten.qmod_forms import normalization,G2,G4,G6,Delta
+        sage: poly = -10*G2**2*G4 + 2435/42*G4**2 - 113/10*G2*G6
+        sage: normalization(poly, 'C')
+        -120*C2^2*C4 + 58440/7*C4^2 - 4068*C2*C6
+
+        sage: normalization(poly, 'E')
+        -1/13824*E2^2*E4 + 487/483840*E4^2 - 113/120960*E2*E6
+
+
     
     """
     
@@ -284,6 +296,19 @@ def G_poly(k):
 
     k : integer 
         Integer k index of the quasimodular form G_k
+
+    EXAMPLE::
+
+        sage: from admcycles.gromovwitten.qmod_forms import G_poly
+        sage: G_poly(8)
+        120*G4^2
+
+        sage: G_poly(12)
+        1209600/13*G4^3 + 12600/13*G6^2
+
+        sage: G_poly(16)
+        5588352000/17*G4^4 + 127008000/17*G4*G6^2
+
         
     """
     if is_odd(k) or k<=0:
@@ -309,7 +334,20 @@ def G(k,h):
     
     h : integer 
         Integer h denoting the truncation of the power series.
-        
+
+    EXAMPLE:: 
+
+        sage: from admcycles.gromovwitten.qmod_forms import G
+        sage: G(2,7)
+        8*q^7 + 12*q^6 + 6*q^5 + 7*q^4 + 4*q^3 + 3*q^2 + q - 1/24 + O(q)^8
+
+        sage: G(4,7)
+        344*q^7 + 252*q^6 + 126*q^5 + 73*q^4 + 28*q^3 + 9*q^2 + q + 1/240 + O(q)^8
+
+        sage: G(6,7)
+        16808*q^7 + 8052*q^6 + 3126*q^5 + 1057*q^4 + 244*q^3 + 33*q^2 + q - 1/504 + O(q)^8
+
+
     """
 
 
@@ -326,6 +364,29 @@ def G(k,h):
 def coeff_series(h,p):
     r"""
     Returns the coefficient of q^h of the power series of the quasimodular form p. It assumes that p is an element of Q[G2,G4,G6].
+    
+    INPUT:
+
+    h : integer
+        non negative integer representing the term which coefficient we want to extract.
+
+    p : element of R
+        element of R = Q[G2,G4,G6]
+
+
+    EXAMPLE::
+
+        sage: from admcycles.gromovwitten.qmod_forms import coeff_series,G2,G4,G6
+        sage: coeff_series(4,G2)
+        7
+
+        sage: coeff_series(4,G4)
+        73
+
+        sage: coeff_series(4,G6)
+        1057
+
+
     """
 
 
@@ -350,7 +411,30 @@ def coeff_series(h,p):
 
 def coeff_series_delta(h,p):
     r"""
-    Returns the coefficient of q^h of the power series of p, where p is an element of 1/Delta Q[G2,G4,G6].
+    Returns the coefficient of q^h of the power series of q/Delta*p, where p is an element of 1/Delta Q[G2,G4,G6].
+        
+    INPUT:
+
+    h : integer
+        non negative integer representing the term which coefficient we want to extract.
+
+    p : element of R
+        element of R = Q[G2,G4,G6]    
+
+
+    EXAMPLE::   
+        
+        sage: from admcycles.gromovwitten.qmod_forms import coeff_series_delta,G2,G4,G6
+        sage: coeff_series_delta(4,G2)
+        12825/4
+
+        sage: coeff_series_delta(4,G4)
+        55743/8
+
+        sage: coeff_series_delta(4,G6)
+        581115/28
+    
+    
     """
 
     R = PolynomialRing(QQ,'G2,G4,G6') 

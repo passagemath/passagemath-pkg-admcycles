@@ -1155,7 +1155,7 @@ class GW_class_E(object):
         
         EXAMPLE::
 
-        sage: from admcycles.gromovwitten.invariants_E import check_tau_relation
+        sage: from admcycles.gromovwitten import GW_class_E
         sage: I = GW_class_E(1,3,[omega,1,1])
         sage: I.check_tau_relation(2)
         True
@@ -1180,14 +1180,14 @@ class GW_class_E(object):
             result = 0
             for i in range(len(row)):
                 result += row[i]*invariants[i]
-            if result != 0:
-                print("error",row)
-                for i in range(len(row)):
-                    if row[i] == -1:
-                        print(i,T[i],'\n\n',invariants[i],'\n\n',result)
+            # if result != 0:
+            #     # print("error",row)
+            #     for i in range(len(row)):
+            #         if row[i] == -1:
+            #             print(i,T[i],'\n\n',invariants[i],'\n\n',result)
 
             results.append(result)
-        print(invariants,'\n\n\n',results)
+        # print(invariants,'\n\n\n',results)
         return results == zeros
 
 # The following function compute the expression fof the pushforward of the virtual fundamental class as tautological class.
@@ -1240,20 +1240,3 @@ def vir_class_taut(g,n,h):
 
     return M_inv*v
 
-# I =  descendent_GW_class_E([],[],[[1,alpha],[0,beta],[0,omega]])
-# print(I.connected_invariant())
-# hola
-
-# T = tautgens(2,3,3)
-# G = StableGraph([0, 0, 1] ,[[1, 3, 9], [7, 10, 11], [8, 2, 12]] ,[(7, 8), (9, 10), (11, 12)])
-# t = G.boundary_pushforward()
-# print(t,'\n',T[470])
-# I = GW_class_E(2,3,[1,alpha,beta],psiclass(2,2,3)*T[470])
-# print('\n\n invariant : ',I.invariant())
-# print(I)
-# hola
-
-# I = GW_class_E(2,4,[beta,alpha,alpha,beta],psiclass(2,2,4)**2)
-# print(I.check_tau_relation(2))
-# print(I)
-# hola

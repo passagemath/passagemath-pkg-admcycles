@@ -239,7 +239,6 @@ def J_loc(g,n):
 
                         H2 = [i+2 for i in range(n)]+[n+3]
                         G = StableGraph([g1,g2],[[1,n+2],H2],[(n+2,n+3)])
-                        # print("the graph",G,'\n\n\n the tauclass',tau_class1,'\n\n\n the psi infty', psi_inf)
                         tau_class2 = G.boundary_pushforward([psi_inf,tau_class1]) # do the pushforward through the gluing morphism
                         result = result + (-1)**(g2+n+l)*tau_class2 #update the class
 
