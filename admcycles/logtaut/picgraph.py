@@ -1176,11 +1176,72 @@ now moving to PL functions
 #         return self.graph_dict[v1][v2]
 
 
+class As (Category):
+    def super_categories(self):
+        return []
+
+    class ParentMethods:
+        def fA(self):
+            return "A"
+        f = fA
+
+class GeneratedSubCat(Category):
+    def super_categories(self):
+        return []
+    def __init__(self, morphism_tuple, check = False):
+        r"""
+        I think we want to think of this as being a (non-full!) subcategory of some given category. We give a finite list of objects and of morphisms between them. Then this shoudl be the smallest subcat containing all of these things. 
+        In fact, we could just give a list of the morphisms, since these know their sources and targets. 
+        
+        INPUT:
+        - ``morphism_tuple`` -- (tuple) A tuple of objects in some given category. Taking it as a tuple since sage wants something hashable. 
+        """
+        if len(morphism_tuple) == 0:
+            return ValueError('Without any morphisms we cant guess the parent category. ')
+        dlist = [[f.domain(), f.codomain()] for f in morphism_tuple]
+        elist  = [a for b in dlist for a in b]
+        self.objects = list(set(elist))#collect together all the domains and codomains of all the morphisms into one list
+        self.starting_morphisms = list(morphism_tuple)
+        #         graphdict = {A:{} for A in cones}
+        # for F in facemaps:
+        #     graphdict[F.domain()][F.codomain()] = [F]
+        graphdict = {A:{B:[] for B in self.objects} for A in self.objects}
+        for F in self.starting_morphisms:
+            asd = graphdict[F.domain()][F.codomain()]
+            graphdict[F.domain()][F.codomain()] = asd + [F]
+        self.graphdict = graphdict
+        self.graph = DiGraph(data = graphdict, format='dict_of_dicts', loops = True, vertex_labels=True,  multiedges=True, weighted = True)
+        return None
+
+        # DiGraph.__init__(self, data = graph_dict, format='dict_of_dicts', loops = True, vertex_labels=True,  multiedges=True, weighted = True)
+        # self.graph_dict = graph_dict
+        # if isinstance(composition, dict):
+        #     def fun(f, g):
+        #         return composition[(f,g)]
+        #     self.composition = fun
+        # else: self.composition = composition
+        # if check:
+        #     return NotImplementedError("Idea is to check that composition is actually defined on all pairs of arrows - to do. ")
+    # def __repr__(self):
+    #     return "Finite category with " + str(len(self.graph_dict)) + " objects. "
+    # def composite(self, e1, e2):
+    #     r"""compose two arrows. Here the ordering is important. This is supposed to be consistent with writing e1*e2 if e1 and e2 are functions. In other words, we assume that e2 goes from a to b and e1 goes from b to c, and the composite goes from a to c. """
+    #     return self.composition(e1, e2)
+    # def hom_set(self, v1, v2):
+    #     r"""homomorphisms from first to second object"""
+    #     return self.graph_dict[v1][v2]
+    # def objects(self):
+    #     return list(self.graph_dict)
+
+
 class FiniteCat(sage.graphs.digraph.DiGraph):
     def __init__(self, graph_dict, composition, check = False):
-        r"""INPUT:
-
-        - ``graph_dict`` -- (dict) a dictionary of dictionaries. Keys at first level are objects, keys at second level are (targets of outgoing edges, values at second level are lists of vertices (all need to have a common parent).
+        r"""
+        I think we want to think of this as being a (non-full!) subcategory of some given category. We give a finite list of pbjects and of morphisms between them. Then this shoudl be the smallest subcat containing all of these things. 
+        In fact, we could just give a list of the morphisms, since these know their sources and targets. 
+        
+        INPUT:
+        - ``graph_dict`` -- (dict) a dictionary of dictionaries. Keys at first level are objects, keys at second level are targets of outgoing edges, values at second level are lists of vertices (all need to have a common parent).
         - ``composition`` -- the composition rule for the category. Can be given as a dictionary or a function. If a dictionary, then the keys are ordered pairs (`tuples' of length 2, like (1,2) ) of composable morphisms, and whose value is the composite. Here the ordering is important. This is supposed to be consistent with writing e1*e2 if e1 and e2 are functions. In other words, we assume that e2 goes from a to b and e1 goes from b to c, and the composite goes from a to c.
         """
         sage.graphs.digraph.DiGraph.__init__(self, data = graph_dict, format='dict_of_dicts', loops = True, vertex_labels=True,  multiedges=True, weighted = True)
@@ -1270,7 +1331,7 @@ class ConeMorphism():
 
 class StackyFan(FiniteCat):
     r"""
-    There are things to decide here. The cone list shoudl probabyl be complete, but how complete do we want the list of facemaps to be? Shoudl it include all the identities on cones? Is it enough just to include maps between cones of consecutive (or equal) dimensions? 
+    There are things to decide here. The cone list should probabyl be complete, but how complete do we want the list of facemaps to be? Shoudl it include all the identities on cones? Is it enough just to include maps between cones of consecutive (or equal) dimensions? 
     Lemma: Let C be a strictly convex rational polyhedral cone, and F a face of C. Then there exists a chain of faces F = F_0 \sub F_1 \sub \cdots \sub F_n = C such that each F_i is a face of F_{i + 1} and dim F_i + 1 = dim(F_{i + 1}). 
     Proof. Follows from the fact that maximal faces have dimension 1 less than that of C, and that every proper face is a face of a maximal face. \qed
     So I think perhaps we just want to include the maps which go between cones of consecutive or equal dimensions. 
@@ -1317,6 +1378,27 @@ class PL_function(sage.geometry.fan.RationalPolyhedralFan):
 
 
 
-degeneration_graph(1,2) 
-common_degenerations(G1, G2, rename = True)
+# degeneration_graph(1,2) 
+# common_degenerations(G1, G2, rename = True)
+
+
+
+class EuclideanDomains(Category):
+     # operations on the category itself
+     def super_categories(self):
+         [Rings()]
+     def dummy(self): # TODO: find some good examples
+          pass
+     class ParentMethods: # holds the generic operations on parents
+          # TODO: find a good example of an operation
+          pass
+
+     class ElementMethods:# holds the generic operations on elements
+          def gcd(x,y):
+              # Euclid algorithms
+              pass
+
+     class MorphismMethods: # holds the generic operations on morphisms
+          # TODO: find a good example of an operation
+          pass
 
