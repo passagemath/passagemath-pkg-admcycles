@@ -1155,7 +1155,7 @@ class GW_class_E(object):
         
         EXAMPLE::
 
-        sage: from admcycles.gromovwitten import GW_class_E
+        sage: from admcycles.gromovwitten import GW_class_E,omega
         sage: I = GW_class_E(1,3,[omega,1,1])
         sage: I.check_tau_relation(2)
         True

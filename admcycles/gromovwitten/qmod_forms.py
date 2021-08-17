@@ -421,7 +421,6 @@ def coeff_series_delta(h,p):
     p : element of R
         element of R = Q[G2,G4,G6]    
 
-
     EXAMPLE::   
         
         sage: from admcycles.gromovwitten.qmod_forms import coeff_series_delta,G2,G4,G6
@@ -433,8 +432,7 @@ def coeff_series_delta(h,p):
 
         sage: coeff_series_delta(4,G6)
         581115/28
-    
-    
+
     """
 
     R = PolynomialRing(QQ,'G2,G4,G6') 
@@ -446,15 +444,17 @@ def coeff_series_delta(h,p):
     S = PowerSeriesRing(QQ,1,"q")
     Q = S.gens()
     q = Q[0]  
-    phi = R.hom([G(2,h),G(4,h),G(6,h)],S)
+    phi = R.hom([G(2,h+1),G(4,h+1),G(6,h+1)],S)
 
-    disc_form = Rational(1/1728)*((240*G(4,h+1))**3-(-504*G(6,h+1))**2)
+    disc_form = Rational(1/1728)*((240*G(4,h+2))**3-(-504*G(6,h+2))**2)
     new_p = disc_form.quo_rem(q)[0].inverse()*phi(p)
 
     d = new_p.dict()
 
-    if h not in d:
+    print(new_p,'\n,',d)
+
+    if h+1 not in d:
         return 0
     else:
-        return d[h]
+        return d[h+1]
 
