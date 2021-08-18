@@ -1176,42 +1176,42 @@ now moving to PL functions
 #         return self.graph_dict[v1][v2]
 
 
-class As (Category):
-    def super_categories(self):
-        return []
+# class As (Category):
+#     def super_categories(self):
+#         return []
 
-    class ParentMethods:
-        def fA(self):
-            return "A"
-        f = fA
+#     class ParentMethods:
+#         def fA(self):
+#             return "A"
+#         f = fA
 
-class GeneratedSubCat(Category):
-    def super_categories(self):
-        return []
-    def __init__(self, morphism_tuple, check = False):
-        r"""
-        I think we want to think of this as being a (non-full!) subcategory of some given category. We give a finite list of objects and of morphisms between them. Then this shoudl be the smallest subcat containing all of these things. 
-        In fact, we could just give a list of the morphisms, since these know their sources and targets. 
+# class GeneratedSubCat(Category):
+#     def super_categories(self):
+#         return []
+#     def __init__(self, morphism_tuple, check = False):
+#         r"""
+#         I think we want to think of this as being a (non-full!) subcategory of some given category. We give a finite list of objects and of morphisms between them. Then this shoudl be the smallest subcat containing all of these things. 
+#         In fact, we could just give a list of the morphisms, since these know their sources and targets. 
         
-        INPUT:
-        - ``morphism_tuple`` -- (tuple) A tuple of objects in some given category. Taking it as a tuple since sage wants something hashable. 
-        """
-        if len(morphism_tuple) == 0:
-            return ValueError('Without any morphisms we cant guess the parent category. ')
-        dlist = [[f.domain(), f.codomain()] for f in morphism_tuple]
-        elist  = [a for b in dlist for a in b]
-        self.objects = list(set(elist))#collect together all the domains and codomains of all the morphisms into one list
-        self.starting_morphisms = list(morphism_tuple)
-        #         graphdict = {A:{} for A in cones}
-        # for F in facemaps:
-        #     graphdict[F.domain()][F.codomain()] = [F]
-        graphdict = {A:{B:[] for B in self.objects} for A in self.objects}
-        for F in self.starting_morphisms:
-            asd = graphdict[F.domain()][F.codomain()]
-            graphdict[F.domain()][F.codomain()] = asd + [F]
-        self.graphdict = graphdict
-        self.graph = DiGraph(data = graphdict, format='dict_of_dicts', loops = True, vertex_labels=True,  multiedges=True, weighted = True)
-        return None
+#         INPUT:
+#         - ``morphism_tuple`` -- (tuple) A tuple of objects in some given category. Taking it as a tuple since sage wants something hashable. 
+#         """
+#         if len(morphism_tuple) == 0:
+#             return ValueError('Without any morphisms we cant guess the parent category. ')
+#         dlist = [[f.domain(), f.codomain()] for f in morphism_tuple]
+#         elist  = [a for b in dlist for a in b]
+#         self.objects = list(set(elist))#collect together all the domains and codomains of all the morphisms into one list
+#         self.starting_morphisms = list(morphism_tuple)
+#         #         graphdict = {A:{} for A in cones}
+#         # for F in facemaps:
+#         #     graphdict[F.domain()][F.codomain()] = [F]
+#         graphdict = {A:{B:[] for B in self.objects} for A in self.objects}
+#         for F in self.starting_morphisms:
+#             asd = graphdict[F.domain()][F.codomain()]
+#             graphdict[F.domain()][F.codomain()] = asd + [F]
+#         self.graphdict = graphdict
+#         self.graph = DiGraph(data = graphdict, format='dict_of_dicts', loops = True, vertex_labels=True,  multiedges=True, weighted = True)
+#         return None
 
         # DiGraph.__init__(self, data = graph_dict, format='dict_of_dicts', loops = True, vertex_labels=True,  multiedges=True, weighted = True)
         # self.graph_dict = graph_dict
@@ -1288,93 +1288,151 @@ def list_maximal_strata(g, n):
 # v = vector([0,1]) 
 # f = sage.geometry.fan.RationalPolyhedralFan([(0,)], [v], None)
 # print(f)
-class ConeMorphism():
-    def __init__(self, domain_cone, codomain_cone, latticemap, check = True):
-        self.domain_cone = domain_cone
-        self.codomain_cone = codomain_cone
+# class ConeMorphism():
+#     def __init__(self, domain_cone, codomain_cone, latticemap, check = True):
+#         self.domain_cone = domain_cone
+#         self.codomain_cone = codomain_cone
+#         self.latticemap = latticemap
+#         if check:
+#             # print("checking", self.domain_cone, self.codomain_cone, self.latticemap)
+#             assert latticemap in Hom(domain_cone.lattice(), codomain_cone.lattice())
+#             fm = FanMorphism(latticemap, Fan([domain_cone]), codomain = Fan([codomain_cone]))
+#     def compose(self, CM, check = True):
+#         r"""Composing two cone morphisms. 
+#         EXAMPLES::
+
+#             sage: from admcycles.logtaut import *
+#             sage: C3 = Cone([[0,1,0], [1,0,1]])
+#             sage: C2 = Cone([[0,1],[1,0]])
+#             sage: C1 = Cone([[1]])
+#             sage: CM32 = ConeMorphism(C3, C2, Hom(C3.lattice(), C2.lattice())([[1,0],[0,1],[0,0]]))
+#             sage: CM21 = ConeMorphism(C2, C1, Hom(C2.lattice(), C1.lattice())([[1],[0]]))
+#             sage: CM31 = ConeMorphism(C3, C1, Hom(C3.lattice(), C1.lattice())([[1],[0], [0]]))
+#             sage: CM21.compose(CM32, check = True) == CM31
+#             True
+#             """
+#         assert self.domain_cone == CM.codomain_cone
+#         return ConeMorphism(CM.domain_cone, self.codomain_cone, self.latticemap * CM.latticemap, check = check)
+#     def __eq__(self, other):
+#         if not self.domain_cone == other.domain_cone:
+#             return False
+#         if not self.codomain_cone == other.codomain_cone:
+#             return False
+#         for R in self.domain_cone.rays():
+#             if not self.latticemap(R) == other.latticemap(R):
+#                 return False
+#         return True
+#     def domain(self): 
+#         return self.domain_cone
+#     def codomain(self): 
+#         return self.codomain_cone
+
+class AbstractFanMorphism(FanMorphism):
+    def __init__(self, latticemap, domain_fan, codomain, check = True):
+        FanMorphism.__init__(self, latticemap, domain_fan, codomain, check = check)
         self.latticemap = latticemap
-        if check:
-            # print("checking", self.domain_cone, self.codomain_cone, self.latticemap)
-            assert latticemap in Hom(domain_cone.lattice(), codomain_cone.lattice())
-            fm = FanMorphism(latticemap, Fan([domain_cone]), codomain = Fan([codomain_cone]))
+        # self.codomain_cone = codomain_cone
+        # self.latticemap = latticemap
+        # if check:
+        #     # print("checking", self.domain_cone, self.codomain_cone, self.latticemap)
+        #     assert latticemap in Hom(domain_cone.lattice(), codomain_cone.lattice())
+        #     fm = FanMorphism(latticemap, Fan([domain_cone]), codomain = Fan([codomain_cone]))
     def compose(self, CM, check = True):
-        r"""Composing two cone morphisms. 
+        r"""Composing two fan morphisms. 
         EXAMPLES::
 
             sage: from admcycles.logtaut import *
-            sage: C3 = Cone([[0,1,0], [1,0,1]])
-            sage: C2 = Cone([[0,1],[1,0]])
-            sage: C1 = Cone([[1]])
-            sage: CM32 = ConeMorphism(C3, C2, Hom(C3.lattice(), C2.lattice())([[1,0],[0,1],[0,0]]))
-            sage: CM21 = ConeMorphism(C2, C1, Hom(C2.lattice(), C1.lattice())([[1],[0]]))
-            sage: CM31 = ConeMorphism(C3, C1, Hom(C3.lattice(), C1.lattice())([[1],[0], [0]]))
-            sage: CM21.compose(CM32, check = True) == CM31
+            sage: F3 = Fan([Cone([[0,1,0], [1,0,1]])])
+            sage: F2 = Fan([Cone([[0,1],[1,0]])])
+            sage: F1 = Fan([Cone([[1]])])
+            sage: FM32 = AbstractFanMorphism(Hom(F3.lattice(), F2.lattice())([[1,0],[0,1],[0,0]]), F3, F2)
+            sage: FM21 = AbstractFanMorphism(Hom(F2.lattice(), F1.lattice())([[1],[0]]), F2, F1)
+            sage: FM31 = AbstractFanMorphism(Hom(F3.lattice(), F1.lattice())([[1],[0], [0]]), F3, F1)
+            sage: FM21.compose(FM32, check = True) == FM31
             True
             """
-        assert self.domain_cone == CM.codomain_cone
-        return ConeMorphism(CM.domain_cone, self.codomain_cone, self.latticemap * CM.latticemap, check = check)
+        assert self.domain_fan() == CM.codomain_fan()
+        return AbstractFanMorphism(self.latticemap * CM.latticemap, CM.domain_fan(), self.codomain_fan(), check = check)
     def __eq__(self, other):
-        if not self.domain_cone == other.domain_cone:
+        if not self.domain_fan() == other.domain_fan():
             return False
-        if not self.codomain_cone == other.codomain_cone:
+        if not self.codomain_fan() == other.codomain_fan():
             return False
-        for R in self.domain_cone.rays():
+        for R in self.domain_fan().rays():
             if not self.latticemap(R) == other.latticemap(R):
                 return False
         return True
-    def domain(self): 
-        return self.domain_cone
-    def codomain(self): 
-        return self.codomain_cone
-
 
 
 class StackyFan(FiniteCat):
     r"""
-    There are things to decide here. The cone list should probabyl be complete, but how complete do we want the list of facemaps to be? Shoudl it include all the identities on cones? Is it enough just to include maps between cones of consecutive (or equal) dimensions? 
+    There are things to decide here. The cone list should probably be complete, but how complete do we want the list of facemaps to be? Shoudl it include all the identities on cones? Is it enough just to include maps between cones of consecutive (or equal) dimensions? 
     Lemma: Let C be a strictly convex rational polyhedral cone, and F a face of C. Then there exists a chain of faces F = F_0 \sub F_1 \sub \cdots \sub F_n = C such that each F_i is a face of F_{i + 1} and dim F_i + 1 = dim(F_{i + 1}). 
     Proof. Follows from the fact that maximal faces have dimension 1 less than that of C, and that every proper face is a face of a maximal face. \qed
     So I think perhaps we just want to include the maps which go between cones of consecutive or equal dimensions. 
     Or maybe the structure shoudl be a digraph? But then we still have to decide whether we want alll arrows or just a generating set. Is there a nice equivalence on digraphs? 
     """
-    def __init__(self, cones, facemaps):
-        graphdict = {A:{} for A in cones}
+    def __init__(self, fans, facemaps):
+        graphdict = {A:{} for A in fans}
         for F in facemaps:
-            graphdict[F.domain()][F.codomain()] = [F]
+            graphdict[F.domain_fan()][F.codomain_fan()] = [F]
         def comp(f, g):
             return f.compose(g)
         FiniteCat.__init__(self, graphdict, comp)
     
     def __repr__(self):
-        return "Stacky fan with " + str(len(self.objects())) + " cones and many face maps. "
+        return "Stacky fan built from " + str(len(self.objects())) + " fans and some face maps. "
     def is_face_of(self, C1, C2):
         r"""here C1, C2 are cones, and this function will check whether C1 is a face of C2. If all facemaps are given this is fast, but if only a generating set is given then there is something to check. """
+        return NotImplementedError
+    def list_cones(self):
         return NotImplementedError
     
     
 def stackify_fan(fan, check = True):
-    FCL = fan.cone_lattice()#this is terribly slow! Can we do somethign faster? Is it always enough to check inclusions of cones of consecutive dimensions? 
-    mylist = [a for a in FCL.list()]
-    del mylist[-1]
-    long_morphism_list = list(FCL.chains())
-    del long_morphism_list[0]
-    morphism_list = [a for a in long_morphism_list if not a[-1] == fan]
-    # print([[P[0], P[1], Hom(P[0].lattice(), P[1].lattice())] for P in morphism_list][0])
-    facemaps = [ConeMorphism(P[0], P[-1], Hom(P[0].lattice(), P[-1].lattice())(1), check = check) for P in morphism_list]
-    return StackyFan(mylist, facemaps)
+    Did = End(fan.lattice()).one()
+    return StackyFan([fan], [AbstractFanMorphism(Did, fan, fan)])
+    # FCL = fan.cone_lattice()#this is terribly slow! Can we do somethign faster? Is it always enough to check inclusions of cones of consecutive dimensions? 
+    # mylist = [a for a in FCL.list()]
+    # del mylist[-1]
+    # long_morphism_list = list(FCL.chains())
+    # del long_morphism_list[0]
+    # morphism_list = [a for a in long_morphism_list if not a[-1] == fan]
+    # # print([[P[0], P[1], Hom(P[0].lattice(), P[1].lattice())] for P in morphism_list][0])
+    # facemaps = [ConeMorphism(P[0], P[-1], Hom(P[0].lattice(), P[-1].lattice())(1), check = check) for P in morphism_list]
+    # return StackyFan(mylist, facemaps)
 
-class PL_function(sage.geometry.fan.RationalPolyhedralFan):
+class PL_function_on_fan(sage.geometry.fan.RationalPolyhedralFan):
     def __init__(self,cones,rays,lattice,function_dict, is_complete=None,virtual_rays=None, check = True):
         sage.geometry.fan.RationalPolyhedralFan.__init__(self,cones,rays,lattice,is_complete=None,virtual_rays=None)
         self.function_dict = function_dict
         r"""
         EXAMPLES:
+            sage: from admcycles.logtaut import *
             sage: v = vector([0,1])
-            sage: PL_function([(0,)], [v], None, {})
+            sage: PL_function_on_fan([(0,)], [v], None, {})
 
         """
         if self.check:
-            self.function_dict.keys = self.cones
+            assert self.function_dict.keys == self.generating_cones(), "we only want to store the function on the maximal cones; else is just inefficient. Could make a routine to throw out others... "
+            for C in self.generating_cones():
+                assert C.contains(self.function_dict[C]), "the `linear function' on a given cone should be given as an element of the dual cone"
+                for C2 in self.generating_cones():
+                    C3 = C.intersection(C2)
+                    f = self.function_dict[C]
+                    f2 = self.function_dict[C2]
+                    for r in C3.rays():
+                        assert r * f == r * f2
+    def __eq__(self, other):
+        return NotImplementedError
+    def __sum__(self, other):
+        return NotImplementedError
+
+
+
+class PL_function_on_stacky_fan(StackyFan):
+    def __init__(self):
+        return NotImplementedError
 
 
 
@@ -1383,22 +1441,22 @@ class PL_function(sage.geometry.fan.RationalPolyhedralFan):
 
 
 
-class EuclideanDomains(Category):
-     # operations on the category itself
-     def super_categories(self):
-         [Rings()]
-     def dummy(self): # TODO: find some good examples
-          pass
-     class ParentMethods: # holds the generic operations on parents
-          # TODO: find a good example of an operation
-          pass
+# class EuclideanDomains(Category):
+#      # operations on the category itself
+#      def super_categories(self):
+#          [Rings()]
+#      def dummy(self): # TODO: find some good examples
+#           pass
+#      class ParentMethods: # holds the generic operations on parents
+#           # TODO: find a good example of an operation
+#           pass
 
-     class ElementMethods:# holds the generic operations on elements
-          def gcd(x,y):
-              # Euclid algorithms
-              pass
+#      class ElementMethods:# holds the generic operations on elements
+#           def gcd(x,y):
+#               # Euclid algorithms
+#               pass
 
-     class MorphismMethods: # holds the generic operations on morphisms
-          # TODO: find a good example of an operation
-          pass
+#      class MorphismMethods: # holds the generic operations on morphisms
+#           # TODO: find a good example of an operation
+#           pass
 
