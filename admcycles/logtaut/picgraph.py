@@ -1237,36 +1237,76 @@ now moving to PL functions
     # def objects(self):
     #     return list(self.graph_dict)
 
-
 class FiniteCat(sage.graphs.digraph.DiGraph):
-    def __init__(self, graph_dict, composition, check = False):
+    def __init__(self, objects, gen_morphisms, check = False):
         r"""
-        I think we want to think of this as being a (non-full!) subcategory of some given category. We give a finite list of pbjects and of morphisms between them. Then this shoudl be the smallest subcat containing all of these things. 
-        In fact, we could just give a list of the morphisms, since these know their sources and targets. 
+        I think we want to think of this as being a (non-full!) subcategory of some given category. We give a finite list of pbjects and of morphisms between them. 
         
         INPUT:
-        - ``graph_dict`` -- (dict) a dictionary of dictionaries. Keys at first level are objects, keys at second level are targets of outgoing edges, values at second level are lists of vertices (all need to have a common parent).
-        - ``composition`` -- the composition rule for the category. Can be given as a dictionary or a function. If a dictionary, then the keys are ordered pairs (`tuples' of length 2, like (1,2) ) of composable morphisms, and whose value is the composite. Here the ordering is important. This is supposed to be consistent with writing e1*e2 if e1 and e2 are functions. In other words, we assume that e2 goes from a to b and e1 goes from b to c, and the composite goes from a to c.
+        - ``objects`` -- (list) a list of objects; shoudl all have same parent. 
+        - ``gen_morphisms`` -- (list) a list of objects; sources and targets shoudl be among the objects. We will add in composites automatically. We require these to have a domain() and a codomain() which are among the given objects. 
+        # - ``morphism_equality`` -- (function) a function which given two morphisms in the bigger category, tells us whether they are equal
         """
+        self.objects = objects
+        self.gen_morphisms = gen_morphisms
+        graph_dict = {A:{} for A in objects}
+        for F in gen_morphisms:
+            graph_dict[F.domain()][F.codomain()] = [F]
         sage.graphs.digraph.DiGraph.__init__(self, data = graph_dict, format='dict_of_dicts', loops = True, vertex_labels=True,  multiedges=True, weighted = True)
-        self.graph_dict = graph_dict
-        if isinstance(composition, dict):
-            def fun(f, g):
-                return composition[(f,g)]
-            self.composition = fun
-        else: self.composition = composition
         if check:
-            return NotImplementedError("Idea is to check that composition is actually defined on all pairs of arrows - to do. ")
+            return NotImplementedError, "could try to check all hom sets are finite, but that sounds like a lot of work! Also if not finite then algorithm may not terminate (word problem for groups)"
     def __repr__(self):
-        return "Finite category with " + str(len(self.graph_dict)) + " objects. "
-    def composite(self, e1, e2):
-        r"""compose two arrows. Here the ordering is important. This is supposed to be consistent with writing e1*e2 if e1 and e2 are functions. In other words, we assume that e2 goes from a to b and e1 goes from b to c, and the composite goes from a to c. """
-        return self.composition(e1, e2)
+        return "Finite category with " + str(len(self.objects)) + " objects. "
+    def composite(self, p1, p2):
+        r"""compose two paths. Here the ordering is important. This is supposed to be consistent with writing e1*e2 if e1 and e2 are functions. In other words, we assume that e2 goes from a to b and e1 goes from b to c, and the composite goes from a to c. """
+        return NotImplementedError
     def hom_set(self, v1, v2):
         r"""homomorphisms from first to second object"""
-        return self.graph_dict[v1][v2]
+        return NotImplementedError, "this is bascially word problem for group presentations"
     def objects(self):
         return list(self.graph_dict)
+    def generating_morphisms(self):
+        return self.gen_morphisms
+    
+
+
+
+
+# class FiniteCat(sage.graphs.digraph.DiGraph):
+#     def __init__(self, graph_dict, composition, check = False):
+#         r"""
+#         I think we want to think of this as being a (non-full!) subcategory of some given category. We give a finite list of pbjects and of morphisms between them. Then this shoudl be the smallest subcat containing all of these things. 
+#         In fact, we could just give a list of the morphisms, since these know their sources and targets. 
+        
+#         INPUT:
+#         - ``graph_dict`` -- (dict) a dictionary of dictionaries. Keys at first level are objects, keys at second level are targets of outgoing edges, values at second level are lists of vertices (all need to have a common parent).
+#         - ``composition`` -- the composition rule for the category. Can be given as a dictionary or a function. If a dictionary, then the keys are ordered pairs (`tuples' of length 2, like (1,2) ) of composable morphisms, and whose value is the composite. Here the ordering is important. This is supposed to be consistent with writing e1*e2 if e1 and e2 are functions. In other words, we assume that e2 goes from a to b and e1 goes from b to c, and the composite goes from a to c.
+#         """
+#         sage.graphs.digraph.DiGraph.__init__(self, data = graph_dict, format='dict_of_dicts', loops = True, vertex_labels=True,  multiedges=True, weighted = True)
+#         self.graph_dict = graph_dict
+#         if isinstance(composition, dict):
+#             def fun(f, g):
+#                 return composition[(f,g)]
+#             self.composition = fun
+#         else: self.composition = composition
+#         if check:
+#             return NotImplementedError("Idea is to check that composition is actually defined on all pairs of arrows - to do. ")
+#     def __repr__(self):
+#         return "Finite category with " + str(len(self.graph_dict)) + " objects. "
+#     def composite(self, e1, e2):
+#         r"""compose two arrows. Here the ordering is important. This is supposed to be consistent with writing e1*e2 if e1 and e2 are functions. In other words, we assume that e2 goes from a to b and e1 goes from b to c, and the composite goes from a to c. """
+#         return self.composition(e1, e2)
+#     def hom_set(self, v1, v2):
+#         r"""homomorphisms from first to second object"""
+#         return self.graph_dict[v1][v2]
+#     def objects(self):
+#         return list(self.graph_dict)
+
+
+
+
+
+
 # def Digraph_to_FiniteCat(DG):
 #     if not DG.is_directed_acyclic():
 #         return ValueError("Graph is not directed acyclic, so I don't know how to define composition")
@@ -1331,12 +1371,13 @@ def list_maximal_strata(g, n):
 #     def codomain(self): 
 #         return self.codomain_cone
 
-class AbstractFanMorphism(FanMorphism):
-    def __init__(self, latticemap, domain_fan, codomain, check = True):
-        FanMorphism.__init__(self, latticemap, domain_fan, codomain, check = check)
+class AbstractFanMorphism():
+    def __init__(self, latticemap, domain_fan, codomain_fan, check = True):
+        self.fan_morphism = FanMorphism(latticemap, domain_fan, codomain_fan, check = check)
         self.latticemap = latticemap
-        # self.codomain_cone = codomain_cone
-        # self.latticemap = latticemap
+        self.domain_fan = domain_fan
+        self.codomain_fan = codomain_fan
+        self.latticemap = latticemap
         # if check:
         #     # print("checking", self.domain_cone, self.codomain_cone, self.latticemap)
         #     assert latticemap in Hom(domain_cone.lattice(), codomain_cone.lattice())
@@ -1366,6 +1407,10 @@ class AbstractFanMorphism(FanMorphism):
             if not self.latticemap(R) == other.latticemap(R):
                 return False
         return True
+    def domain(self):
+        return self.domain_fan()
+    def codomain(self):
+        return self.codomain_fan()
 
 
 class StackyFan(FiniteCat):
@@ -1377,15 +1422,9 @@ class StackyFan(FiniteCat):
     Or maybe the structure shoudl be a digraph? But then we still have to decide whether we want alll arrows or just a generating set. Is there a nice equivalence on digraphs? 
     """
     def __init__(self, fans, facemaps):
-        graphdict = {A:{} for A in fans}
-        for F in facemaps:
-            graphdict[F.domain_fan()][F.codomain_fan()] = [F]
-        def comp(f, g):
-            return f.compose(g)
-        FiniteCat.__init__(self, graphdict, comp)
-    
-    def __repr__(self):
-        return "Stacky fan built from " + str(len(self.objects())) + " fans and some face maps. "
+        FiniteCat.__init__(self, fans, facemaps)
+    # def __repr__(self):
+    #     return "Stacky fan built from " + str(len(self.objects())) + " fans and some face maps. "
     def is_face_of(self, C1, C2):
         r"""here C1, C2 are cones, and this function will check whether C1 is a face of C2. If all facemaps are given this is fast, but if only a generating set is given then there is something to check. """
         return NotImplementedError
@@ -1464,3 +1503,19 @@ class PL_function_on_stacky_fan(StackyFan):
 #           # TODO: find a good example of an operation
 #           pass
 
+def positive_orthant(n):
+    return Cone([[0 for j in range(0,i)] + [1] + [0 for j in range(i, n-1)] for i in range(n)])
+
+
+
+class ModuliStableTropicalCurves(StackyFan):
+    def __init__(self, g, n):
+        self.g = g
+        self.n = n
+        self.DG = degeneration_graph(g, n)
+        self.strata = [[b[0] for b in a] for a in self.DG[0]]
+        self.fanlist = []
+        for S in self.strata:
+            self.fanlist.append(Fan(positive_orthant(S.num_edges())))
+        StackyFan.__init__(self, {}, [])
+        "I think this needs more thought. On the one hand StackyFan just wants the objects of the category fo be fans. On the other hand, for what we do here it is really important to remember the isomoprhism between the ambient lattive and the free group generated by edges. Shoudl think about the best way to set this up. Maybe a StackyFan together with a dictionary whose keys are stablegraphs and whose elements are the isomoprhisms between the lattice of the standard fan and the free group on the edges? But this is just the same data as an ordering of the edges, which is actualyl given to us by the graph! Hmmm..."
