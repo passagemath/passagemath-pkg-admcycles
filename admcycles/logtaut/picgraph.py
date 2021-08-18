@@ -134,7 +134,8 @@ class PicGraph(StableGraph):
         
         INPUT:
 
-        - ``v`` -- (integer) vertex with respect to which stability is checked
+        - ``v`` -- Stability parameter. Might be an integer (i.e. a vertex) with respect to which stability is checked in the sense of Esteves/Abreu-Pacini. Or might be a Kass-Pagani stability condition. 
+
 
         EXAMPLES::
 
@@ -143,20 +144,23 @@ class PicGraph(StableGraph):
             sage: PG.is_vquasistable(0)
             True
         """
-        vertices = list(range(len(self.genera())))
-        other_vertices = [x for x in vertices if not x == v]
-        strict_ineq_subsets = [V + [v] for V in powerset(other_vertices)]
-        for V in strict_ineq_subsets:
-            # print(V)
-            # print(self.subset_beta(V))
-            if self.subset_beta(V) <= 0  and len(V) != len(self.genera()):
-                return False
-            Vc = [i for i in vertices if not i in V]
-            # print(Vc)
-            # print(self.subset_beta(Vc))
-            if self.subset_beta(Vc) < 0 :
-                return False
-        return True
+        if type(v) == Integer:
+            vertices = list(range(len(self.genera())))
+            other_vertices = [x for x in vertices if not x == v]
+            strict_ineq_subsets = [V + [v] for V in powerset(other_vertices)]
+            for V in strict_ineq_subsets:
+                # print(V)
+                # print(self.subset_beta(V))
+                if self.subset_beta(V) <= 0  and len(V) != len(self.genera()):
+                    return False
+                Vc = [i for i in vertices if not i in V]
+                # print(Vc)
+                # print(self.subset_beta(Vc))
+                if self.subset_beta(Vc) < 0 :
+                    return False
+            return True
+        if True: #want to check here that v is a KP stability condition, but struggling to do so. 
+            return NotImplementedError #Maybe Johannes can put something here?
 
     def laplacian(self):
         rows = []
