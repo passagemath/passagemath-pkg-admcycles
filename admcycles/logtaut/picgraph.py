@@ -143,8 +143,16 @@ class PicGraph(StableGraph):
             sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [1,-1])
             sage: PG.is_vquasistable(0)
             True
+            sage: V = GraphStabilitySpace(1,2)
+            sage: phi = V(0,{(0,(1,2)):3, (1,):5, (2,):-5})
+            sage: PGs = PicGraph([0,1],[[1,2,3],[4]],[(3,4)], [4,-4])
+            sage: PGs.is_vquasistable(phi)
+            False
+            sage: PGs = PicGraph([0,1],[[1,2,3],[4]],[(3,4)], [3,-3])
+            sage: PGs.is_vquasistable(phi)
+            True
         """
-        if type(v) == Integer:
+        if isinstance(v, (int, Integer)):
             vertices = list(range(len(self.genera())))
             other_vertices = [x for x in vertices if not x == v]
             strict_ineq_subsets = [V + [v] for V in powerset(other_vertices)]
@@ -159,8 +167,16 @@ class PicGraph(StableGraph):
                 if self.subset_beta(Vc) < 0 :
                     return False
             return True
-        if True: #want to check here that v is a KP stability condition, but struggling to do so. 
-            return NotImplementedError #Maybe Johannes can put something here?
+        if isinstance(v,GraphStabilityCondition): #want to check here that v is a KP stability condition, but struggling to do so. 
+            vnum = self.num_verts()
+            phidic = {w : v.weight(self,w) for w in range(vnum)}
+            for numI0 in range(1,vnum):
+                for I0 in Subsets(range(vnum)):
+                    # Implement formula from Definition 4.1 in [KassPagani - The stability space of compactified universal Jacobians]
+                    s = self.subset_deg(I0) - sum(phidic[w] for w in I0)
+                    if abs(s)>self.subset_valence(I0)/ZZ(2):
+                        return False
+            return True #Maybe Johannes can put something here? # Jo: ok, gave it a try
 
     def laplacian(self):
         rows = []
@@ -401,10 +417,11 @@ def assign_multidegree(G, d):# G a StableGraph, d a list of integers of same len
 def assign_divisions(G, E):# G a PicGraph, E a list of edges to divide
     return PicPhiGraph(G.genera(),G.legs(),G.edges(), [G.multideg, E])
 
-PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [1,-1])
-PG.is_vquasistable(0)
+# PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [1,-1])
+# PG.is_vquasistable(0)
 
-PPG = PicPhiGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [[1,-1], [(1,4), (2,5)]])
+# PPG = PicPhiGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [[1,-1], [(1,4), (2,5)]])
+# I commented this out - it creates problems since it would use stuff in the file that is only defined below
 """
 Next: 
 - list all the vquasistable multidegrees of a given graph (input a StableGraph, output a list of PicPhiGraphs)
@@ -663,6 +680,16 @@ class GraphStabilityCondition(ModuleElement):
         parent : a class:`GraphStabilitySpace`
         d : total degree
         degdict : a dictionary
+        
+        The dictionary degdict assigns vertex weights for basic graphs (corresponding
+        to a basis of the space of stability conditions). Its keys are::
+        
+            - (h,m) : tuple of genus h and tuple m of markings
+                      gives weight of associated vertex in graph with 2 vertices, 1 edge
+                      convention: 1 in m (for n>0), or h<g/2 (for n=0)
+            - (i,)  : tuple of integer i, giving index of a marking
+                      gives weight of vertex containing i in graph with 2 vertices (genera 0, g-1)
+                      connected by 2 edges, with genus 0 vertex carrying precisely marking i
         
         EXAMPLES::
 
