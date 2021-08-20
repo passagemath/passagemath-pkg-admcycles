@@ -151,7 +151,14 @@ class PicGraph(StableGraph):
             sage: PGs = PicGraph([0,1],[[1,2,3],[4]],[(3,4)], [3,-3])
             sage: PGs.is_vquasistable(phi)
             True
-        """
+            sage: phi = V(0,{(0,(1,2)):3, (1,):5, (2,):-5})
+            sage: PGs = PicGraph([0,0],[[1,2,3,4],[5,6]],[(3,5),(4,6)], [4,-4])
+            sage: PGs.is_vquasistable(phi)
+            False
+            sage: PGs = PicGraph([0,0],[[1,2,3,4],[5,6]],[(3,5),(4,6)], [1,-1])
+            sage: PGs.is_vquasistable(phi)
+            True
+            """
         if isinstance(v, (int, Integer)):
             vertices = list(range(len(self.genera())))
             other_vertices = [x for x in vertices if not x == v]
@@ -167,7 +174,7 @@ class PicGraph(StableGraph):
                 if self.subset_beta(Vc) < 0 :
                     return False
             return True
-        if isinstance(v,GraphStabilityCondition): #want to check here that v is a KP stability condition, but struggling to do so. 
+        if isinstance(v,GraphStabilityCondition): 
             vnum = self.num_verts()
             phidic = {w : v.weight(self,w) for w in range(vnum)}
             for numI0 in range(1,vnum):
@@ -176,7 +183,7 @@ class PicGraph(StableGraph):
                     s = self.subset_deg(I0) - sum(phidic[w] for w in I0)
                     if abs(s)>self.subset_valence(I0)/ZZ(2):
                         return False
-            return True #Maybe Johannes can put something here? # Jo: ok, gave it a try
+            return True #Maybe Johannes can put something here? # Jo: ok, gave it a try # D: Thanks!!
 
     def laplacian(self):
         rows = []
@@ -228,7 +235,7 @@ class PicGraph(StableGraph):
         
         INPUT:
 
-        - ``v`` -- (integer) vertex with respect to which stability is checked
+        - ``v`` -- condition with respect to which stability is checked
 
         EXAMPLES::
 
@@ -242,9 +249,10 @@ class PicGraph(StableGraph):
             if are_linearly_equivalent(G.expanded_graph(), self):
                 return G
 
+#todo: make the next function output also flows with some zeros in. 
     def list_relevant_flows(self):
         r"""
-        Outputs a list of the suzumura consistent flows with the given multidegree. 
+        Outputs a list of the suzumura consistent flows with the given multidegree. The current implementation seems only to include flows which are non-zero on every edge (check). If so, should expand this a bit. 
         EXAMPLES::
             sage: from admcycles.logtaut import *
             sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [-4,4]) 
@@ -267,7 +275,7 @@ class PicGraph(StableGraph):
         #     output.append(newvect)
         # return [flow_from_list(self, v) for v in output]
 
-    def incomplete_fan(self):
+    def incomplete_fan(self):=-
         r"""
         Outputs the incomplete fan for this picgraph. 
         EXAMPLES::
@@ -290,21 +298,23 @@ class PicGraph(StableGraph):
             M(3, 3, 1)
             in 3-d lattice M
         """
-        mylist = self.list_relevant_flows()
+        mylist = self.list_relevant_flows() 
         cones = []
+        e = self.num_edges()
+        NN = ToricLattice(e)
         for FF in mylist:
             cones.append(FF.cone())
-        return Fan(cones, discard_faces = True)
+        return Fan(cones, discard_faces = True, lattice = NN)
 
     def complete_fan(self, v):
         smalllattice = self.incomplete_fan().lattice()
         QSlist = vquasi_stable_multidegree_list(self, v)
         mycones = []
         for PPG in QSlist: 
-            # print("PPG", PPG)
+            print("PPG", PPG)
             oldE = PPG.edges()
             EPPGqs = PPG.expanded_graph(newdeg = -1)
-            # print("EPPGqs", EPPGqs)
+            print("EPPGqs", EPPGqs)
             newE = EPPGqs.edges()
             #This graph EPPG is equipped with the quasi-stable degree. Now we need to also pull abck the degree from the oridginal graph, then take the diffeerence. 
             EPPG_other_deg = self.pullback_to_subdivision(newE)
@@ -321,14 +331,13 @@ class PicGraph(StableGraph):
             # print(oldedgemap(biglattice.basis()[1]))
             HH = Hom(biglattice, smalllattice)
             latticemap = HH(oldedgemap)
-            pushed_fan = FanMorphism(latticemap, newfan).codomain_fan()
+            pushed_fan = FanMorphism(latticemap, newfan).codomain_fan() #Not sure this step is justified. 
             # mycones.append([c for c in pushed_fan.cones()])
             mycones = mycones + [c for c in pushed_fan.cones()]
-            # print([c for c in pushed_fan.cones()])#[item for sublist in pushed_fan for item in sublist])
+            print([c.rays() for c in pushed_fan.generating_cones()])#[item for sublist in pushed_fan for item in sublist])
             #still need to take imtage; make them live in the same place!
-        return Fan([a for b in mycones for a in b], discard_faces=True)
-
-
+            Fan([a for b in mycones for a in b], discard_faces=True, lattice = smalllattice)
+        return Fan([a for b in mycones for a in b], discard_faces=True, lattice = smalllattice)
 
 
 def are_linearly_equivalent(G1,G2):
@@ -352,6 +361,7 @@ def are_linearly_equivalent(G1,G2):
     G = PicGraph(G1.genera(), G1.legs(), G1.edges(), [G1.multideg[i] - G2.multideg[i] for i in range(0, len(G1.multideg))])
     return G.is_principal()
 
+#I think there is a problem with the next function: it shoudl require that the complement of the subdivided edges forms a connected graph (or something like that). 
 class PicPhiGraph(StableGraph):# these should correspond to points on the compactified jacobian a la Abreu-Pacini/(or Esteves or ....)
     def __init__(self, genera, legs, edges, gen_multideg, mutable=False, check=True):
         StableGraph.__init__(self, genera, legs, edges, mutable=False, check=True)
@@ -417,19 +427,6 @@ def assign_multidegree(G, d):# G a StableGraph, d a list of integers of same len
 def assign_divisions(G, E):# G a PicGraph, E a list of edges to divide
     return PicPhiGraph(G.genera(),G.legs(),G.edges(), [G.multideg, E])
 
-# PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [1,-1])
-# PG.is_vquasistable(0)
-
-# PPG = PicPhiGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [[1,-1], [(1,4), (2,5)]])
-# I commented this out - it creates problems since it would use stuff in the file that is only defined below
-"""
-Next: 
-- list all the vquasistable multidegrees of a given graph (input a StableGraph, output a list of PicPhiGraphs)
-- Give the corresponding fan in N^E
-- write an algorithm to move an arbitrary tot-deg-zero divisor on Gamma to a vquasi-stable thing. 
-- start to write down some nice PL functions on the fans
-- map from PL functions to tautological classes?! More subtle, probably. 
-"""
 
 def vquasi_stable_multidegree_list(G, v, td = 0): # here G is a stable graph and v a vertex
     # if not td = 0:
@@ -453,8 +450,6 @@ def vquasi_stable_multidegree_list(G, v, td = 0): # here G is a stable graph and
     return output
 
 
-
-#Realised that the following is covered by the `flow' concept from the StableGraph code.
 class FlowOnGraph(StableGraph):
     def __init__(self, genera, legs, edges, flow, mutable=False, check=True):
         r"""
@@ -792,7 +787,8 @@ class GraphStabilityCondition(ModuleElement):
             return (e-2+2*h)*E3+sum(degdict[(i,)] for i in gamma.list_markings(v))
         
         self._zero_weight = zero_weight
-        
+    def __repr__(self):
+        return "A Kass-Pagani stability condition in genus " + str(self.parent()._g) +  " with " + str(self.parent()._n) + " markings. \n The degree dictionary is " + str(self._degdict) + "."
     def weight(self, gamma, v):
         g = gamma.g()
         zw = self._zero_weight(gamma,v)
@@ -1186,83 +1182,6 @@ def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
 now moving to PL functions
 """
 
-# class FiniteCat(Category):
-#     def __init__(self, graph_dict, composition, check = False):
-#         r"""Input:
-#         graph_dict a dictionary of dictionaries. Keys at first level are objects, keys at second level are (targets of outgoing edges, values at second level are lists of vertices (all need to have a common parent). )
-#         composition is a the composition rule for the category. It is a dictionary whose keys are ordered pairs (`tuples' of length 2, like (1,2) ) of composable morphisms, and whose value is the composite. 
-#         """
-#         sage.graphs.digraph.DiGraph.__init__(self, data = graph_dict, format='dict_of_dicts', loops = True, vertex_labels=True,  multiedges=True, weighted = True)
-#         self.graph_dict = graph_dict
-#         self.composition = composition
-#         if check:
-#             return NotImplementedError("Idea is to check that composition is actually defined on all pairs of arrows - to do. ")
-#     def __repr__(self):
-#         return "Finite category with " + str(len(self.graph_dict)) + " objects. "
-#     def composite(self, e1, e2):
-#         r"""compose two arrows"""
-#         return self.composition[(e1, e2)]
-#     def hom_set(self, v1, v2):
-#         r"""homomorphisms from first to second object"""
-#         return self.graph_dict[v1][v2]
-
-
-# class As (Category):
-#     def super_categories(self):
-#         return []
-
-#     class ParentMethods:
-#         def fA(self):
-#             return "A"
-#         f = fA
-
-# class GeneratedSubCat(Category):
-#     def super_categories(self):
-#         return []
-#     def __init__(self, morphism_tuple, check = False):
-#         r"""
-#         I think we want to think of this as being a (non-full!) subcategory of some given category. We give a finite list of objects and of morphisms between them. Then this shoudl be the smallest subcat containing all of these things. 
-#         In fact, we could just give a list of the morphisms, since these know their sources and targets. 
-        
-#         INPUT:
-#         - ``morphism_tuple`` -- (tuple) A tuple of objects in some given category. Taking it as a tuple since sage wants something hashable. 
-#         """
-#         if len(morphism_tuple) == 0:
-#             return ValueError('Without any morphisms we cant guess the parent category. ')
-#         dlist = [[f.domain(), f.codomain()] for f in morphism_tuple]
-#         elist  = [a for b in dlist for a in b]
-#         self.objects = list(set(elist))#collect together all the domains and codomains of all the morphisms into one list
-#         self.starting_morphisms = list(morphism_tuple)
-#         #         graphdict = {A:{} for A in cones}
-#         # for F in facemaps:
-#         #     graphdict[F.domain()][F.codomain()] = [F]
-#         graphdict = {A:{B:[] for B in self.objects} for A in self.objects}
-#         for F in self.starting_morphisms:
-#             asd = graphdict[F.domain()][F.codomain()]
-#             graphdict[F.domain()][F.codomain()] = asd + [F]
-#         self.graphdict = graphdict
-#         self.graph = DiGraph(data = graphdict, format='dict_of_dicts', loops = True, vertex_labels=True,  multiedges=True, weighted = True)
-#         return None
-
-        # DiGraph.__init__(self, data = graph_dict, format='dict_of_dicts', loops = True, vertex_labels=True,  multiedges=True, weighted = True)
-        # self.graph_dict = graph_dict
-        # if isinstance(composition, dict):
-        #     def fun(f, g):
-        #         return composition[(f,g)]
-        #     self.composition = fun
-        # else: self.composition = composition
-        # if check:
-        #     return NotImplementedError("Idea is to check that composition is actually defined on all pairs of arrows - to do. ")
-    # def __repr__(self):
-    #     return "Finite category with " + str(len(self.graph_dict)) + " objects. "
-    # def composite(self, e1, e2):
-    #     r"""compose two arrows. Here the ordering is important. This is supposed to be consistent with writing e1*e2 if e1 and e2 are functions. In other words, we assume that e2 goes from a to b and e1 goes from b to c, and the composite goes from a to c. """
-    #     return self.composition(e1, e2)
-    # def hom_set(self, v1, v2):
-    #     r"""homomorphisms from first to second object"""
-    #     return self.graph_dict[v1][v2]
-    # def objects(self):
-    #     return list(self.graph_dict)
 
 class FiniteCat(sage.graphs.digraph.DiGraph):
     def __init__(self, objects, gen_morphisms, check = False):
@@ -1294,57 +1213,6 @@ class FiniteCat(sage.graphs.digraph.DiGraph):
         return list(self.graph_dict)
     def generating_morphisms(self):
         return self.gen_morphisms
-    
-
-
-
-
-# class FiniteCat(sage.graphs.digraph.DiGraph):
-#     def __init__(self, graph_dict, composition, check = False):
-#         r"""
-#         I think we want to think of this as being a (non-full!) subcategory of some given category. We give a finite list of pbjects and of morphisms between them. Then this shoudl be the smallest subcat containing all of these things. 
-#         In fact, we could just give a list of the morphisms, since these know their sources and targets. 
-        
-#         INPUT:
-#         - ``graph_dict`` -- (dict) a dictionary of dictionaries. Keys at first level are objects, keys at second level are targets of outgoing edges, values at second level are lists of vertices (all need to have a common parent).
-#         - ``composition`` -- the composition rule for the category. Can be given as a dictionary or a function. If a dictionary, then the keys are ordered pairs (`tuples' of length 2, like (1,2) ) of composable morphisms, and whose value is the composite. Here the ordering is important. This is supposed to be consistent with writing e1*e2 if e1 and e2 are functions. In other words, we assume that e2 goes from a to b and e1 goes from b to c, and the composite goes from a to c.
-#         """
-#         sage.graphs.digraph.DiGraph.__init__(self, data = graph_dict, format='dict_of_dicts', loops = True, vertex_labels=True,  multiedges=True, weighted = True)
-#         self.graph_dict = graph_dict
-#         if isinstance(composition, dict):
-#             def fun(f, g):
-#                 return composition[(f,g)]
-#             self.composition = fun
-#         else: self.composition = composition
-#         if check:
-#             return NotImplementedError("Idea is to check that composition is actually defined on all pairs of arrows - to do. ")
-#     def __repr__(self):
-#         return "Finite category with " + str(len(self.graph_dict)) + " objects. "
-#     def composite(self, e1, e2):
-#         r"""compose two arrows. Here the ordering is important. This is supposed to be consistent with writing e1*e2 if e1 and e2 are functions. In other words, we assume that e2 goes from a to b and e1 goes from b to c, and the composite goes from a to c. """
-#         return self.composition(e1, e2)
-#     def hom_set(self, v1, v2):
-#         r"""homomorphisms from first to second object"""
-#         return self.graph_dict[v1][v2]
-#     def objects(self):
-#         return list(self.graph_dict)
-
-
-
-
-
-
-# def Digraph_to_FiniteCat(DG):
-#     if not DG.is_directed_acyclic():
-#         return ValueError("Graph is not directed acyclic, so I don't know how to define composition")
-#     # if not len(DG.multiple_edges()) == 0:
-#     #     return ValueError("Graph has multiple edges, so I don't know how to define composition. ")
-#     objectlist = DG.vertices()
-#     mydict = {}
-#     for S in objectlist:
-#         outgoingdict = {}
-#         for T in objectlist: 
-#             return True
 
 
 from admcycles.admcycles import *
@@ -1353,50 +1221,44 @@ def list_maximal_strata(g, n):
     return list_strata(g, n, 3*g - 3 + n)
 
 
+class ConeMorphism():
+    def __init__(self, domain_cone, codomain_cone, latticemap, check = True):
+        self.domain_cone = domain_cone
+        self.codomain_cone = codomain_cone
+        self.latticemap = latticemap
+        if check:
+            # print("checking", self.domain_cone, self.codomain_cone, self.latticemap)
+            assert latticemap in Hom(domain_cone.lattice(), codomain_cone.lattice())
+            fm = FanMorphism(latticemap, Fan([domain_cone]), codomain = Fan([codomain_cone]))
+    def compose(self, CM, check = True):
+        r"""Composing two cone morphisms. 
+        EXAMPLES::
 
-# OK, this global stuff is hard; let's do something local. Still need to define a PL/PP function on a fan in a lattice. 
-
-# v = vector([0,1]) 
-# f = sage.geometry.fan.RationalPolyhedralFan([(0,)], [v], None)
-# print(f)
-# class ConeMorphism():
-#     def __init__(self, domain_cone, codomain_cone, latticemap, check = True):
-#         self.domain_cone = domain_cone
-#         self.codomain_cone = codomain_cone
-#         self.latticemap = latticemap
-#         if check:
-#             # print("checking", self.domain_cone, self.codomain_cone, self.latticemap)
-#             assert latticemap in Hom(domain_cone.lattice(), codomain_cone.lattice())
-#             fm = FanMorphism(latticemap, Fan([domain_cone]), codomain = Fan([codomain_cone]))
-#     def compose(self, CM, check = True):
-#         r"""Composing two cone morphisms. 
-#         EXAMPLES::
-
-#             sage: from admcycles.logtaut import *
-#             sage: C3 = Cone([[0,1,0], [1,0,1]])
-#             sage: C2 = Cone([[0,1],[1,0]])
-#             sage: C1 = Cone([[1]])
-#             sage: CM32 = ConeMorphism(C3, C2, Hom(C3.lattice(), C2.lattice())([[1,0],[0,1],[0,0]]))
-#             sage: CM21 = ConeMorphism(C2, C1, Hom(C2.lattice(), C1.lattice())([[1],[0]]))
-#             sage: CM31 = ConeMorphism(C3, C1, Hom(C3.lattice(), C1.lattice())([[1],[0], [0]]))
-#             sage: CM21.compose(CM32, check = True) == CM31
-#             True
-#             """
-#         assert self.domain_cone == CM.codomain_cone
-#         return ConeMorphism(CM.domain_cone, self.codomain_cone, self.latticemap * CM.latticemap, check = check)
-#     def __eq__(self, other):
-#         if not self.domain_cone == other.domain_cone:
-#             return False
-#         if not self.codomain_cone == other.codomain_cone:
-#             return False
-#         for R in self.domain_cone.rays():
-#             if not self.latticemap(R) == other.latticemap(R):
-#                 return False
-#         return True
-#     def domain(self): 
-#         return self.domain_cone
-#     def codomain(self): 
-#         return self.codomain_cone
+            sage: from admcycles.logtaut import *
+            sage: C3 = Cone([[0,1,0], [1,0,1]])
+            sage: C2 = Cone([[0,1],[1,0]])
+            sage: C1 = Cone([[1]])
+            sage: CM32 = ConeMorphism(C3, C2, Hom(C3.lattice(), C2.lattice())([[1,0],[0,1],[0,0]]))
+            sage: CM21 = ConeMorphism(C2, C1, Hom(C2.lattice(), C1.lattice())([[1],[0]]))
+            sage: CM31 = ConeMorphism(C3, C1, Hom(C3.lattice(), C1.lattice())([[1],[0], [0]]))
+            sage: CM21.compose(CM32, check = True) == CM31
+            True
+            """
+        assert self.domain_cone == CM.codomain_cone
+        return ConeMorphism(CM.domain_cone, self.codomain_cone, self.latticemap * CM.latticemap, check = check)
+    def __eq__(self, other):
+        if not self.domain_cone == other.domain_cone:
+            return False
+        if not self.codomain_cone == other.codomain_cone:
+            return False
+        for R in self.domain_cone.rays():
+            if not self.latticemap(R) == other.latticemap(R):
+                return False
+        return True
+    def domain(self): 
+        return self.domain_cone
+    def codomain(self): 
+        return self.codomain_cone
 
 class AbstractFanMorphism():
     def __init__(self, latticemap, domain_fan, codomain_fan, check = True):
@@ -1460,8 +1322,8 @@ class StackyFan(FiniteCat):
     
     
 def stackify_fan(fan, check = True):
-    Did = End(fan.lattice()).one()
-    return StackyFan([fan], [AbstractFanMorphism(Did, fan, fan)])
+    # Did = End(fan.lattice()).one()
+    return StackyFan([fan], [])#[AbstractFanMorphism(Did, fan, fan)])
     # FCL = fan.cone_lattice()#this is terribly slow! Can we do somethign faster? Is it always enough to check inclusions of cones of consecutive dimensions? 
     # mylist = [a for a in FCL.list()]
     # del mylist[-1]
@@ -1505,30 +1367,6 @@ class PL_function_on_stacky_fan(StackyFan):
         return NotImplementedError
 
 
-
-# degeneration_graph(1,2) 
-# common_degenerations(G1, G2, rename = True)
-
-
-
-# class EuclideanDomains(Category):
-#      # operations on the category itself
-#      def super_categories(self):
-#          [Rings()]
-#      def dummy(self): # TODO: find some good examples
-#           pass
-#      class ParentMethods: # holds the generic operations on parents
-#           # TODO: find a good example of an operation
-#           pass
-
-#      class ElementMethods:# holds the generic operations on elements
-#           def gcd(x,y):
-#               # Euclid algorithms
-#               pass
-
-#      class MorphismMethods: # holds the generic operations on morphisms
-#           # TODO: find a good example of an operation
-#           pass
 
 def positive_orthant(n):
     return Cone([[0 for j in range(0,i)] + [1] + [0 for j in range(i, n-1)] for i in range(n)])
