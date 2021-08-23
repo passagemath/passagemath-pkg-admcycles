@@ -635,7 +635,7 @@ class EmbeddedLevelGraph(SageObject):
         # Check if any levels are empty:
         # Note that this can only happen if self.X has simple poles (as we never
         # have horizontal edges)
-        if self.X.simple_poles():
+        if list(self.X.simple_poles()):
             if any(self.level(l).is_empty()
                    for l in range(self.number_of_levels)):
                 return False

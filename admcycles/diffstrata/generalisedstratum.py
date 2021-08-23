@@ -270,9 +270,19 @@ class GeneralisedStratum(SageObject):
         return self._AGs[ag_hash]
 
     def simple_poles(self):
-        simple_poles = [
-            p for p in self._polelist if self.stratum_point_order(p) == -1]
-        return simple_poles
+        """
+        Return an iterator over simple poles.
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata import *
+            sage: X = GeneralisedStratum([Signature((1,1))])
+            sage: list(X.simple_poles())
+            []
+        """
+        for p in self._polelist:
+            if self.stratum_point_order(p) == -1:
+                yield p
 
     @cached_method
     def is_empty(self):
@@ -285,16 +295,30 @@ class GeneralisedStratum(SageObject):
         EXAMPLES::
 
             sage: from admcycles.diffstrata import *
-            sage: X=Stratum((1,-1))
+            sage: X = Stratum((1,-1))
             sage: X.is_empty()
             True
+            sage: X = Stratum((1,1))
+            sage: X.is_empty()
+            False
         """
-        for p in self.simple_poles():
-            if self.smooth_LG.residue_zero(p):
-                return True
-        return False
+        return any(self.smooth_LG.residue_zero(p)
+                   for p in self.simple_poles())
 
     def is_disconnected(self):
+        """
+        Return whether self is not connected.
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata import *
+            sage: X = Stratum((1,1))
+            sage: X.is_disconnected()
+            False
+            sage: X = GeneralisedStratum([Signature((5,1)),Signature((1,3))])
+            sage: X.is_disconnected()
+            True
+        """
         return self._h0 > 1
 
     def stratum_point_order(self, p):
@@ -739,12 +763,12 @@ class GeneralisedStratum(SageObject):
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((4,))])
 
-            To retrieve the actual EmbeddedLevelGraphs, we must use lookup_graph.
-            (Because of BIC renumbering between different SAGE versions we can't provide any concrete examples :/)
+        To retrieve the actual EmbeddedLevelGraphs, we must use lookup_graph.
+        (Because of BIC renumbering between different SAGE versions we can't provide any concrete examples :/)
 
-            Note that the number of components can also go down.
+        Note that the number of components can also go down.
 
-            Providing common graphs works:
+        Providing common graphs works::
 
             sage: X.common_degenerations(((2,),0),((2,),0))
             [((2,), 0)]
