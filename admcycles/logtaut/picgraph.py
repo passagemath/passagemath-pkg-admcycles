@@ -7,6 +7,9 @@ from sage.structure.unique_representation import UniqueRepresentation
 from sage.structure.richcmp import op_EQ, op_NE
 from sage.structure.parent import Parent
 from sage.structure.element import ModuleElement, parent
+import sage.geometry.cone_catalog
+
+from collections import defaultdict
 
 
 from admcycles import StableGraph
@@ -260,6 +263,9 @@ class PicGraph(StableGraph):
             [[0, 0] [[1, 2, 3], [4, 5, 6, 7]] [(1, 4), (2, 5), (3, 6)] {4: 2, 1: -2, 5: 1, 2: -1, 6: 1, 3: -1, 7: 0},
             [0, 0] [[1, 2, 3], [4, 5, 6, 7]] [(1, 4), (2, 5), (3, 6)] {4: 1, 1: -1, 5: 2, 2: -2, 6: 1, 3: -1, 7: 0},
             [0, 0] [[1, 2, 3], [4, 5, 6, 7]] [(1, 4), (2, 5), (3, 6)] {4: 1, 1: -1, 5: 1, 2: -1, 6: 2, 3: -2, 7: 0}]
+            sage: PG = PicGraph([0,0,0],[[1,2],[3,4],[5,6]],[(2,3),(4,5),(6,1)], [2,-1,-1])
+            sage: PG.list_relevant_flows() # has zero flow on some edge
+            [[0, 0, 0] [[1, 2], [3, 4], [5, 6]] [(2, 3), (4, 5), (6, 1)] {1: 1, 6: -1, 2: 1, 3: -1, 4: 0, 5: 0}]
             """
         flowlist = acyclic_flows(self.multideg, self.legs(), self.edges())
         return [FlowOnGraph(self.genera(), self.legs(), self.edges(), flowdict) for flowdict in flowlist]
@@ -275,7 +281,7 @@ class PicGraph(StableGraph):
         #     output.append(newvect)
         # return [flow_from_list(self, v) for v in output]
 
-    def incomplete_fan(self):=-
+    def incomplete_fan(self):
         r"""
         Outputs the incomplete fan for this picgraph. 
         EXAMPLES::
@@ -1056,22 +1062,80 @@ def naive_completeness_check(FF, n):
             print("missing", v)
     return out
 
-def is_affine_complete(FF):#checks whether a fan in the positive orthant completely fills the interior of that orthant
+# def is_affine_complete_old(FF):
+    # d = FF.lattice_dim()
+    # posvlist = []
+    # for j in range(0, d):
+        # a = [0 for i in range(0, d-1)]
+        # a.insert(j, 1)
+        # posvlist.append(a)
+    # negvlist = [[-b for b in a] for a in posvlist]
+    # conelist = [c for C in FF.cones() for c in C]  
+    # for S in powerset(range(0, d)):
+        # if len(S) != 0:
+            # rays = [negvlist[i] for i in S] + [posvlist[i] for i in range(0, d) if not i in S]
+            # conelist.append(Cone(rays, lattice = FF.lattice()))
+    # try:
+        # return Fan(conelist, discard_faces = True).is_complete()
+    # except ValueError:  # can happen if FF union the cones above 
+        # return False
+
+def cone_contains(P, Q):
+    r"""
+    Checks if cone P contains cone Q.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.logtaut.picgraph import cone_contains
+        sage: C = Cone([(1,0),(0,1)])
+        sage: D = Cone([(1,0),(1,1)])
+        sage: cone_contains(C,D)
+        True
+        sage: cone_contains(D,C)
+        False
+    """
+    return all(P.contains(v) for v in Q.rays())
+
+def is_affine_complete(FF):
+    r"""
+    Checks whether a fan in the positive orthant completely fills the interior of that orthant.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.logtaut import *
+        sage: is_affine_complete(Fan([Cone([[1,0],[0,1]])]))
+        True
+        sage: C1 = Cone([[1,0],[1,1]])
+        sage: C2 = Cone([[0,1],[1,1]])
+        sage: F = Fan([C1, C2], discard_faces=True)
+        sage: is_affine_complete(F)
+        True
+        sage: F = Fan([C1])
+        sage: is_affine_complete(F)
+        False
+        sage: F = Fan([Cone([[1,0,0],[0,1,0],[0,0,1]])])
+        sage: F2 = F.subdivide(new_rays=[(1,1,0)])
+        sage: is_affine_complete(F2)
+        True  
+    """
     d = FF.lattice_dim()
-    posvlist = []
-    for j in range(0, d):
-        a = [0 for i in range(0, d-1)]
-        a.insert(j, 1)
-        posvlist.append(a)
-    negvlist = [[-b for b in a] for a in posvlist]
-    conelist = [c for C in FF.cones() for c in C]  
-    for S in powerset(range(0, d)):
-        if len(S) != 0:
-            rays = [negvlist[i] for i in S] + [posvlist[i] for i in range(0, d) if not i in S]
-            conelist.append(Cone(rays, lattice = FF.lattice()))
-    return Fan(conelist, discard_faces = True).is_complete()
-
-
+    Orth = cones.nonnegative_orthant(d)
+    Facets = Orth.facets()
+    if FF.dim() != d:
+        return False
+    for cone in FF:
+        if cone.dim() != d or not cone_contains(Orth,cone):
+            return False
+    # Now we know that all generating cones are full-dimensional and contained in the positive Orthant.
+    # Then boundary cones are (d-1)-dimensional.
+    for cone in FF(codim=1):
+        if len(cone.star_generator_indices()) != 2 and not any(cone_contains(Fa,cone) for Fa in Facets):
+            # cone is not contained in any facet of the orthant, and also not contained in precisely two d-dimensional cones
+            return False
+    # If any point in the (strict) positive orthant was not contained in FF, we could draw a line from that to a generic point 
+    # in FF and would hit a facet of FF not contained in any of the facets of the orthant and only bounding on one maximal cone
+    # of FF; since this is excluded, the fan is affine complete.
+    return True
 
 #from Aaron Pixton: 
 def acyclic_flows(weights, legs, edges):
@@ -1195,9 +1259,9 @@ class FiniteCat(sage.graphs.digraph.DiGraph):
         """
         self.objects = objects
         self.gen_morphisms = gen_morphisms
-        graph_dict = {A:{} for A in objects}
+        graph_dict = {A:defaultdict(list) for A in objects}
         for F in gen_morphisms:
-            graph_dict[F.domain()][F.codomain()] = [F]
+            graph_dict[F.domain()][F.codomain()].append(F)
         sage.graphs.digraph.DiGraph.__init__(self, data = graph_dict, format='dict_of_dicts', loops = True, vertex_labels=True,  multiedges=True, weighted = True)
         if check:
             return NotImplementedError, "could try to check all hom sets are finite, but that sounds like a lot of work! Also if not finite then algorithm may not terminate (word problem for groups)"
@@ -1210,7 +1274,7 @@ class FiniteCat(sage.graphs.digraph.DiGraph):
         r"""homomorphisms from first to second object"""
         return NotImplementedError, "this is bascially word problem for group presentations"
     def objects(self):
-        return list(self.graph_dict)
+        return list(self.graph_dict) # don't we want to return self.objects here ? Also not good to call function same thing as internal variable objects
     def generating_morphisms(self):
         return self.gen_morphisms
 
@@ -1367,9 +1431,13 @@ class PL_function_on_stacky_fan(StackyFan):
         return NotImplementedError
 
 
+# note that this function already exists:
+# sage: cones.nonnegative_orthant(3)
+# 3-d cone in 3-d lattice N
+positive_orthant = cones.nonnegative_orthant
 
-def positive_orthant(n):
-    return Cone([[0 for j in range(0,i)] + [1] + [0 for j in range(i, n-1)] for i in range(n)])
+#def positive_orthant(n):
+#    return Cone([[0 for j in range(0,i)] + [1] + [0 for j in range(i, n-1)] for i in range(n)])
 
 
 
@@ -1384,3 +1452,5 @@ class ModuliStableTropicalCurves(StackyFan):
             self.fanlist.append(Fan(positive_orthant(S.num_edges())))
         StackyFan.__init__(self, {}, [])
         "I think this needs more thought. On the one hand StackyFan just wants the objects of the category fo be fans. On the other hand, for what we do here it is really important to remember the isomoprhism between the ambient lattive and the free group generated by edges. Shoudl think about the best way to set this up. Maybe a StackyFan together with a dictionary whose keys are stablegraphs and whose elements are the isomoprhisms between the lattice of the standard fan and the free group on the edges? But this is just the same data as an ordering of the edges, which is actualyl given to us by the graph! Hmmm..."
+        # I think that by fixing a representative of each stable graph with degeneration_graph, we do have a canonical ordering on the edges
+        # So in principle I think all the data needed is there, but probably we should write functions to conveniently access this data.
