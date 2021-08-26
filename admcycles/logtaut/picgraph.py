@@ -397,6 +397,24 @@ class PicPhiGraph(StableGraph):# these should correspond to points on the compac
     def divided_edges(self):
         return self.gen_multideg[1]
 
+    def complement_connected(self):
+        r"""
+        Checks if the graph obtained by cutting subdivided edges is still connected.
+        
+        EXAMPLES::
+
+            sage: from admcycles.logtaut import *
+            sage: PPG = PicPhiGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [[1,-1], [(1,4), (2,5)]])
+            sage: PPG.complement_connected()
+            True
+            sage: PPG = PicPhiGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [[1,-1], [(1,4), (2,5), (3,6)]])
+            sage: PPG.complement_connected()        
+        """
+        cutedges = self.divided_edges()
+        cutlegs = [e[i] for e in cutedges for i in [0,1]]
+        H = StableGraph(self.genera(), [[a for a in l if a not in cutlegs] for l in self.legs()], [e for e in self.edges() if e not in cutedges])
+        return H._graph()[0].is_connected()
+
     def contracted_graph(self):
         return PicGraph(self.genera(), self.legs(), self.edges(), self.vertex_multideg())
 
