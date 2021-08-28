@@ -2519,9 +2519,8 @@ class Hdecstratum(object):
             #   * ldict1, ldict2 are the leg-maps from legs of self.Gr.gamma, other.gamma to Gamma3
             if self.Gr.gamma.num_edges() == 0:  # TODO: implement intersection with non-trivial Gstgraph
                 # minimal number of edge-orbits to hope for generic graph
-                other_ne = other.gamma.num_edges()
-                mindeg = (QQ(other_ne) / self.Gr.G.order()).ceil()
-                maxdeg = other_ne
+                maxdeg = other.gamma.num_edges()
+                mindeg = (QQ(maxdeg) / self.Gr.G.order()).ceil()
 
                 Ggrdegenerations = [list_Hstrata(self.Gr.gamma.g(), self.Gr.hdata, r) for r in range(maxdeg + 1)]
 
