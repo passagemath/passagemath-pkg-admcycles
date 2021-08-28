@@ -350,6 +350,9 @@ def graph_count_automorphisms(G, vertex_orbits=False):
 
 
 def count_automorphisms(M, grouping, vertex_orbits=False):
+    """
+    M adjacency matrix
+    """
     nr, nc = M.nrows(), M.ncols()
     count = ZZ.zero()
     PermList = [Permutations(list(range(len(group)))) for group in grouping]
@@ -378,7 +381,7 @@ def count_automorphisms(M, grouping, vertex_orbits=False):
                 if L1 != L2:
                     good = False
                     break
-            if good is False:
+            if not good:
                 break
         if good:
             count += 1
@@ -389,7 +392,7 @@ def count_automorphisms(M, grouping, vertex_orbits=False):
         orbit_list = []
         vertices_used = []
         while len(vertices_used) < nr - 1:
-            i = [ii for ii in range(1, nr) if ii not in vertices_used][0]
+            i = next(ii for ii in range(1, nr) if ii not in vertices_used)
             orbit = []
             for sigma in isom_list:
                 if sigma[i - 1] not in orbit:
