@@ -9,6 +9,11 @@ from sage.structure.parent import Parent
 from sage.structure.element import ModuleElement, parent
 import sage.geometry.cone_catalog
 
+from sage.categories.functor import Functor
+from sage.categories.pushout import ConstructionFunctor
+from sage.categories.algebras import Algebras
+from sage.categories.rings import Rings
+
 from collections import defaultdict
 
 
@@ -1480,12 +1485,12 @@ _CommutativeRings = Rings().Commutative()
 
 # NOTE: replaces admcycles.tautclass
 
-class PiecewisePolynomial(Element):
+class PiecewisePolynomial(ModuleElement):
     r"""
     A piecewise polynomial function on a (possibly stacky) fan.
     """
 
-    def __init__(self, parent, terms):
+    def __init__(self, parent, polydict):
         r"""
         INPUT:
 
@@ -1494,79 +1499,104 @@ class PiecewisePolynomial(Element):
         consolidated : boolean
           whether the list terms is already simplified
         """
-        Element.__init__(self, parent)
+        ModuleElement.__init__(self, parent)
 
-        if isinstance(terms, (tuple, list)):
-            for t in terms:
-                if not isinstance(t, decstratum):
-                    raise ValueError
-                t.dimension_filter(parent._moduli)
-            self._terms = {}
-            for t in terms:
-                if t.gamma.is_mutable():
-                    raise ValueError('mutable stable graph in a decstratum when building TautologicalClass')
-                if t.gamma.vanishes(parent._moduli):
-                    continue
-                if t.gamma in self._terms:
-                    self._terms[t.gamma].poly += t.poly
-                    if not self._terms[t.gamma]:
-                        del self._terms[t.gamma]
-                else:
-                    self._terms[t.gamma] = t
-        elif isinstance(terms, dict):
-            self._terms = {t: terms[t].dimension_filter(parent._moduli)
-                           for t in terms if not t.vanishes(parent._moduli)}
+        if isinstance(polydict, dict):
+            # Convert keys of polydict from possibly abstract cones into Cone_of_fan objects
+            # TODO: can this be avoided?
+            if not self.parent().is_stacky():
+                f = self.parent()._fan
+                polydict = {f.cone_containing(c): polydict[c] for c in polydict}
+            self._polydict = polydict
+            # TODO: implement check option for parent ring and check procedure
         else:
             raise TypeError
 
+    def polynomial(self, c):
+        r"""
+        Return polynomial on c, where c is a cone (for non-stacky fans) or a tuple (ob, c) ...
+        
+        EXAMPLES::
+        
+            sage: from admcycles.logtaut.picgraph import PiecewisePolynomialRing
+            sage: F = Fan([Cone([(1,0),(0,1)]), Cone([(1,0), (0,-1)])])
+            sage: R = PiecewisePolynomialRing(F)
+            sage: S = R.polynomial_ring()
+            sage: x0, x1 = S.gens()
+            sage: di = {Cone([(1,0),(0,1)]) : x0, Cone([(1,0),(0,-1)]): x0+x1}
+            sage: a = R(di)
+            sage: a.polynomial(Cone([(1,0),(0,1)]))
+            x0
+            sage: a.polynomial(Cone([(0,1),(1,0)]))
+            x0
+            sage: a.polynomial(F.cone_containing((1,-1)))
+            x0 + x1
+        """
+        P = self.parent()
+        if not P.is_stacky():
+            try:
+                return self._polydict[c]
+            except KeyError:
+                F = P._fan
+                return self._polydict[F.cone_containing(c)]
+        return P.element_class(P, {g: t.copy() for g, t in self._polydict.items()})
+
     def copy(self):
         P = self.parent()
-        return P.element_class(P, {g: t.copy() for g, t in self._terms.items()})
+        return P.element_class(P, {g: t.copy() for g, t in self._polydict.items()})
 
     def _repr_(self):
-        if not self._terms:
-            return '0'
-        return '\n\n'.join(repr(self._terms[g]) for g in sorted(self._terms))
-
-    def is_empty(self):
-        return not self._terms
+        s = 'Piecewise polynomial on '+repr(self.parent()._fan)+'\n'
+        if not self.parent()._stacky:
+            s += '\n'.join(repr(tuple(g.rays()))+' : '+repr(t) for g, t in self._polydict.items())
+            return s
 
     def __neg__(self):
-        if self.is_empty():
-            # TODO: if elements were immutable we could return self
-            return self.copy()
+        r"""
+        TESTS::
+
+            sage: from admcycles.logtaut.picgraph import PiecewisePolynomialRing
+            sage: F1 = Fan([Cone([(1,1),(0,1)]), Cone([(1,1), (0,-1)])])
+            sage: C11 = Cone([(1,1),(0,1)]); C12 = Cone([(1,1),(0,-1)])
+            sage: F1 = Fan([C11, C12])
+            sage: R.<x0,x1> = PolynomialRing(QQ,2)
+            sage: D1 = {C11: 2*x0, C12: x0+x1}
+            sage: a = PiecewisePolynomialRing(F1)(D1)
+            sage: -a
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(0, 1), N(1, 1)) : -2*x0
+            (N(0, -1), N(1, 1)) : -x0 - x1
+        """
         P = self.parent()
-        return P.element_class(P, {g: -term for g, term in self._terms.items()})
+        return P.element_class(P, {g: -term for g, term in self._polydict.items()})
 
     def _add_(self, other):
         r"""
         TESTS::
 
-            sage: from admcycles import TautologicalRing
-            sage: R = TautologicalRing(1, 1)
-            sage: R(1) + 1
-            Graph :      [1] [[1]] []
-            Polynomial : 2
-            sage: 1 + R(1)
-            Graph :      [1] [[1]] []
-            Polynomial : 2
+            sage: from admcycles.logtaut.picgraph import PiecewisePolynomialRing
+            sage: F1 = Fan([Cone([(1,1),(0,1)]), Cone([(1,1), (0,-1)])])
+            sage: F2 = Fan([Cone([(1,-1),(0,1)]), Cone([(1,-1), (0,-1)])])
+            sage: C11 = Cone([(1,1),(0,1)]); C12 = Cone([(1,1),(0,-1)])
+            sage: C21 = Cone([(1,-1),(0,1)]); C22 = Cone([(1,-1),(0,-1)])
+            sage: F1 = Fan([C11, C12])
+            sage: F2 = Fan([C21, C22])
+            sage: R.<x0,x1> = PolynomialRing(QQ,2)
+            sage: D1 = {C11: 2*x0, C12: x0+x1}
+            sage: D2 = {C21: x0**2, C22: x1**2}
+            sage: a = PiecewisePolynomialRing(F1)(D1)
+            sage: b = PiecewisePolynomialRing(F2)(D2)
+            sage: a+b
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(0, 1), N(1, 1)) : x0^2 + 2*x0
+            (N(1, -1), N(1, 1)) : x0^2 + x0 + x1
+            (N(0, -1), N(1, -1)) : x1^2 + x0 + x1
         """
-        if self.is_empty():
-            # TODO: if elements were immutable we could return other
-            return other.copy()
-        if other.is_empty():
-            # TODO: if elements were immutable we could return self
-            return self.copy()
         P = self.parent()
-        new_terms = {g: t.copy() for g, t in self._terms.items()}
-        for g, term in other._terms.items():
-            if g in new_terms:
-                new_terms[g].poly += term.poly
-                if not new_terms[g]:
-                    del new_terms[g]
-            else:
-                new_terms[g] = term
-        return P.element_class(P, new_terms)
+        Q = other.parent()
+        if P._fan == Q._fan:
+            return P.element_class(P, {c:self.polynomial(c) + other.polynomial(c) for c in self._polydict})
+        raise ValueError('functions live on different fans')
 
     def _lmul_(self, other):
         r"""
@@ -1574,15 +1604,17 @@ class PiecewisePolynomial(Element):
 
         TESTS::
 
-            sage: from admcycles import TautologicalRing
-            sage: R = TautologicalRing(2, 2)
-            sage: -3/5 * R.psi(1)
-            Graph :      [2] [[1, 2]] []
-            Polynomial : -3/5*psi_1
-            sage: 0 * R.psi(1) == 1 * R.zero() == R.zero()
-            True
-            sage: assert (0 * R.psi(1)).parent() is R
-            sage: assert (1 * R.zero()).parent() is R
+            sage: from admcycles.logtaut.picgraph import PiecewisePolynomialRing
+            sage: F1 = Fan([Cone([(1,1),(0,1)]), Cone([(1,1), (0,-1)])])
+            sage: C11 = Cone([(1,1),(0,1)]); C12 = Cone([(1,1),(0,-1)])
+            sage: F1 = Fan([C11, C12])
+            sage: R.<x0,x1> = PolynomialRing(QQ,2)
+            sage: D1 = {C11: 2*x0, C12: x0+x1}
+            sage: a = PiecewisePolynomialRing(F1)(D1)
+            sage: 3*a
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(0, 1), N(1, 1)) : 6*x0
+            (N(0, -1), N(1, 1)) : 3*x0 + 3*x1
         """
         P = self.parent()
         assert parent(other) is self.base_ring()
@@ -1591,58 +1623,36 @@ class PiecewisePolynomial(Element):
         elif other.is_one():
             # TODO: if elements were immutable we could return self
             return self.copy()
-        new_terms = {g: other * term for g, term in self._terms.items()}
+        new_terms = {g: other * term for g, term in self._polydict.items()}
         return P.element_class(P, new_terms)
 
     def _mul_(self, other):
         r"""
         TESTS::
 
-            sage: from admcycles import TautologicalRing
-            sage: R = TautologicalRing(2, 2)
-            sage: R.psi(1) * R.psi(2)
-            Graph :      [2] [[1, 2]] []
-            Polynomial : psi_1*psi_2
-
-            sage: R.generators(1)[3] * R.generators(2)[23]
-            Graph :      [0, 1, 1] [[1, 2, 4], [5, 6], [7]] [(4, 5), (6, 7)]
-            Polynomial : (kappa_1)_2
-
-            sage: (R.zero() * R.one()) == (R.one() * R.zero()) == R.zero()
-            True
-            sage: R.one() * R.one() == R.one()
-            True
-
-        Multiplication with non-standard markings::
-
-            sage: from admcycles import StableGraph
-            sage: R2 = TautologicalRing(1, [4, 7])
-            sage: g2 = StableGraph([0], [[1,2,4,7]], [(1,2)])
-            sage: R2(g2) * (1 + R2.psi(4)) * (1 + R2.psi(7))
-            Graph :      [0] [[1, 2, 4, 7]] [(1, 2)]
-            Polynomial : 1 + psi_7 + psi_4
+            sage: from admcycles.logtaut.picgraph import PiecewisePolynomialRing
+            sage: F1 = Fan([Cone([(1,1),(0,1)]), Cone([(1,1), (0,-1)])])
+            sage: F2 = Fan([Cone([(1,-1),(0,1)]), Cone([(1,-1), (0,-1)])])
+            sage: C11 = Cone([(1,1),(0,1)]); C12 = Cone([(1,1),(0,-1)])
+            sage: C21 = Cone([(1,-1),(0,1)]); C22 = Cone([(1,-1),(0,-1)])
+            sage: F1 = Fan([C11, C12])
+            sage: F2 = Fan([C21, C22])
+            sage: R.<x0,x1> = PolynomialRing(QQ,2)
+            sage: D1 = {C11: 2*x0, C12: x0+x1}
+            sage: D2 = {C21: x0**2, C22: x1**2}
+            sage: a = PiecewisePolynomialRing(F1)(D1)
+            sage: b = PiecewisePolynomialRing(F2)(D2)
+            sage: a*b
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(0, 1), N(1, 1)) : 2*x0^3
+            (N(1, -1), N(1, 1)) : x0^3 + x0^2*x1
+            (N(0, -1), N(1, -1)) : x0*x1^2 + x1^3
         """
-        if self.is_empty() or other.is_empty():
-            return self.parent().zero()
         P = self.parent()
-        if P._markings and P._markings[-1] != P._n:
-            # TODO: maybe we want something more efficient for non-standard markings?
-            dic_to_std = {j: i + 1 for i, j in enumerate(P._markings)}
-            dic_from_std = {i + 1: j for i, j in enumerate(P._markings)}
-            return (self.rename_legs(dic_to_std, inplace=False) * other.rename_legs(dic_to_std, inplace=False)).rename_legs(dic_from_std, inplace=False)
-
-        new_terms = {}
-        for t1 in self._terms.values():
-            for t2 in other._terms.values():
-                for g, term in t1.multiply(t2, P)._terms.items():
-                    if g in new_terms:
-                        new_terms[g].poly += term.poly
-                    else:
-                        new_terms[g] = term
-        for g in list(new_terms):
-            if not new_terms[g]:
-                del new_terms[g]
-        return P.element_class(P, new_terms)
+        Q = other.parent()
+        if P._fan == Q._fan:
+            return P.element_class(P, {c:self.polynomial(c) * other.polynomial(c) for c in self._polydict})
+        raise ValueError('functions live on different fans')
 
     def _richcmp_(self, other, op):
         r"""
@@ -1796,6 +1806,26 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
         else:
             raise ValueError('fan must be RationalPolyhedralFan or StackyFan')
         
+    def polynomial_ring(self):
+        r"""
+        The polynomial ring containing the individual polynomials on cones (with respect to common
+        lattice in case of non-stacky fans).
+        
+        EXAMPLES::
+        
+            sage: from admcycles.logtaut.picgraph import *
+            sage: F = Fan([Cone([(1,0),(1,1)]), Cone([(1,1),(0,1)])])
+            sage: S = PiecewisePolynomialRing(F)
+            sage: S.polynomial_ring()
+            Multivariate Polynomial Ring in x0, x1 over Rational Field
+        """
+        return PolynomialRing(self.base_ring(), self._fan.dim(), 'x')
+
+    def is_stacky(self):
+        r"""
+        Returns whether the underlying fan is stacky.
+        """
+        return self._stacky
 
     def is_integral_domain(self):
         r"""
@@ -1831,8 +1861,8 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
             True
         """
         if isinstance(other, PiecewisePolynomialRing) and \
-           self._fan.refines(other.fan) and \ #TODO: Implement
-           self.base_ring().has_coerce_map_from(other.base_ring()):
+           self._fan.refines(other._fan) and \
+           self.base_ring().has_coerce_map_from(other.base_ring()): #TODO: Implement
             return True
 
     def construction(self):
@@ -1875,17 +1905,10 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
             sage: _  = TautologicalRing(0, [4, 5, 7]).some_elements()
             sage: _ = TautologicalRing(2, [4, 7]).some_elements()
         """
-        raise NotImplementedError
-        # base_elts = [self(s) for s in self.base_ring().some_elements()]
-        # elts = base_elts[:2] + base_elts[-2:]
-        # elts.append(self.irreducible_boundary_divisor())
-        # if self._markings:
-            # elts.append(self.psi(self._markings[0]))
-        # if self._g > 0:
-            # elts.append(self.kappa(1))
-        # return elts
+        base_elts = [self(s) for s in self.base_ring().some_elements()]
+        elts = base_elts[:2] + base_elts[-2:]
+        return elts
 
-    # TODO: continue here
     # TODO: if immutable, we could cache the method
     # @cached_method
     def zero(self):
@@ -1898,7 +1921,9 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
             sage: TautologicalRing(0, 4).zero()
             0
         """
-        return self.element_class(self, [])
+        if not self.is_stacky():
+            return self.element_class(self, {c:self.polynomial_ring().zero() for c in self._fan.cones(codim=0)})
+        raise NotImplementedError
 
     # TODO: if immutable, we could cache the method
     # @cached_method
@@ -1919,74 +1944,46 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
             sage: R.fundamental_class() ** 2 == R.fundamental_class()
             True
         """
-        return self(self.trivial_graph())
+        if not self.is_stacky():
+            return self.element_class(self, {c:self.polynomial_ring().one() for c in self._fan.cones(codim=0)})
+        raise NotImplementedError
 
-    def _element_constructor_(self, arg, kappa=None, psi=None, poly=None):
+    def _element_constructor_(self, arg):
         r"""
         TESTS::
 
-            sage: from admcycles import TautologicalRing, StableGraph
-            sage: R = TautologicalRing(2,1)
-            sage: R(2/3)
-            Graph :      [2] [[1]] []
-            Polynomial : 2/3
-
-        From a stable graph with decorations::
-
-            sage: g = StableGraph([1], [[1,2,3]], [(2,3)])
-            sage: R(g)
-            Graph :      [1] [[1, 2, 3]] [(2, 3)]
-            Polynomial : 1
-
-        A stable graph outside of the open set defines by the moduli gives zero::
-
-            sage: Rct = TautologicalRing(2, 1, moduli='ct')
-            sage: Rct(g)
-            0
-
-        From a sequence of decorated strata::
-
-            sage: from admcycles.admcycles import decstratum
-            sage: gg = StableGraph([2], [[1]], [])
-            sage: arg = [decstratum(g), decstratum(gg, kappa=[[1]])]
-            sage: R(arg)
-            Graph :      [2] [[1]] []
-            Polynomial : (kappa_1)_0
-            <BLANKLINE>
-            Graph :      [1] [[1, 2, 3]] [(2, 3)]
-            Polynomial : 1
-
-        Empty argument::
-
-            sage: from admcycles import TautologicalRing
-            sage: TautologicalRing(1, 1)([])
-            0
+            sage: from admcycles.logtaut.picgraph import PiecewisePolynomialRing
+            sage: F1 = Fan([Cone([(1,0),(1,1)]), Cone([(1,1),(0,1)])])
+            sage: F2 = Fan([Cone([(1,0),(0,1)])])
+            sage: F2 = Fan([Cone([(1,0),(2,1)]), Cone([(2,1),(1,1)]), Cone([(1,1),(0,1)])])
+            sage: R = PiecewisePolynomialRing(F1)
+            sage: S = R.polynomial_ring()
+            sage: x0, x1 = S.gens()
+            sage: di = {Cone([(1,0),(1,1)]) : x0**2, Cone([(1,1),(0,1)]) : x0*x1}
+            sage: a = R(di)
+            sage: a
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(1, 0), N(1, 1)) : x0^2
+            (N(1, 1), N(0, 1)) : x0*x1
+            sage: R2 = PiecewisePolynomialRing(F2)
+            sage: b = R2(a)
+            sage: b
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(1, 0), N(2, 1)) : x0^2
+            (N(1, 1), N(2, 1)) : x0^2
+            (N(0, 1), N(1, 1)) : x0*x1
         """
-        if isinstance(arg, TautologicalClass):
+        if isinstance(arg, PiecewisePolynomial):
             P = arg.parent()
-            if P._g != self._g or P._n != self._n:
-                raise ValueError('incompatible moduli spaces')
-            return self.element_class(self, {g: term.copy() for g, term in arg._terms.items()})
-        elif not arg:
-            return self.zero()
-        elif isinstance(arg, StableGraph):
-            self._check_stable_graph(arg)
-            if arg.vanishes(self._moduli):
-                return self.zero()
-            if psi is not None:
-                if not isinstance(psi, dict):
-                    raise ValueError('psi must be a dictionary')
-                for i in psi:
-                    if not any(i in arg._legs[v] for v in range(arg.num_verts())):
-                        raise ValueError('unknown marking {} for psi'.format(i))
-            dec = decstratum(arg, kappa=kappa, psi=psi, poly=poly)
-            return self.element_class(self, [dec])
-        elif isinstance(arg, (tuple, list)):
-            # a sequence of decstratum
-            for term in arg:
-                if not isinstance(term, decstratum):
-                    raise TypeError('must be a sequence of decstrata')
-                self._check_stable_graph(term.gamma)
+            if P == self:
+                return self.element_class(self, {g: term.copy() for g, term in arg._polydict.items()})
+            if P.is_stacky() or self.is_stacky():
+                raise NotImplementedError
+            if not self._fan.refines(P._fan):
+                raise ValueError('can only create element from piecewise polynomial on coarser fan')
+            di = {c:arg._polydict[P._fan.cone_containing(sum(c.rays(), c.lattice().zero()))] for c in self._fan.cones(codim=0)}
+            return self.element_class(self, di)
+        elif isinstance(arg, dict):
             return self.element_class(self, arg)
         else:
             raise NotImplementedError('unknown argument of type arg={}'.format(arg))
@@ -2014,28 +2011,47 @@ class PiecewisePolynomialRingFunctor(ConstructionFunctor):
 
     def __init__(self, fan):
         Functor.__init__(self, _CommutativeRings, _CommutativeRings)
-        self.fan = fan
+        self._fan = fan
 
     def _repr_(self):
         return 'TautologicalRingFunctor(fan={})'.format(
-            self.fan)
+            self._fan)
 
     def _apply_functor(self, R):
-        return PiecewisePolynomialRing(self.fan, base_ring=R)
+        return PiecewisePolynomialRing(self._fan, base_ring=R)
 
     def merge(self, other):
         r"""
         Return the merge of two tautological ring functors.
         """
-        if isinstance(other, PiecewisePolynomialRingFunctor) and \
-                self.fan == other.fan:
-            return PiecewisePolynomialRingFunctor(self.fan)
+        if isinstance(other, PiecewisePolynomialRingFunctor):
+            if self._fan == other._fan:
+                return PiecewisePolynomialRingFunctor(self._fan)
+            return PiecewisePolynomialRingFunctor(self._fan.common_refinement(other._fan))
+        # if isinstance(other, PiecewisePolynomialRingFunctor) and \
+                # self._fan == other._fan:
+            # return PiecewisePolynomialRingFunctor(self._fan)
 
     def __eq__(self, other):
         return isinstance(other, PiecewisePolynomialRingFunctor) and \
-            self.fan == other.fan
+            self._fan == other._fan
 
     def __ne__(self, other):
         return not (self == other)
 
     __hash__ = ConstructionFunctor.__hash__
+
+def refines(self, other):
+    r"""
+    Returns whether the fan self refines other.
+    
+    EXAMPLES::
+    
+        sage: F1 = Fan([Cone([(1,0),(1,1)]), Cone([(1,1),(0,1)])])
+        sage: F2 = Fan([Cone([(1,0),(0,1)])])
+        sage: refines(F1, F2)
+        True    
+    """
+    return self.common_refinement(other) == self
+    
+sage.geometry.fan.RationalPolyhedralFan.refines = refines
