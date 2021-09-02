@@ -413,7 +413,8 @@ class PicPhiGraph(StableGraph):# these should correspond to points on the compac
             sage: PPG.complement_connected()
             True
             sage: PPG = PicPhiGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [[1,-1], [(1,4), (2,5), (3,6)]])
-            sage: PPG.complement_connected()        
+            sage: PPG.complement_connected()
+            False
         """
         cutedges = self.divided_edges()
         cutlegs = [e[i] for e in cutedges for i in [0,1]]
@@ -1265,7 +1266,7 @@ def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
 
 
 
-  """
+"""
 now moving to PL functions
 """
 
@@ -1660,101 +1661,56 @@ class PiecewisePolynomial(ModuleElement):
 
         TESTS::
 
-            sage: from admcycles import TautologicalRing
-            sage: R = TautologicalRing(2,2)
-            sage: R.zero() == R.zero()
-            True
-            sage: R.zero() == R.psi(1)
+            sage: from admcycles.logtaut.picgraph import PiecewisePolynomialRing
+            sage: F = FaceFan(lattice_polytope.cross_polytope(3))
+            sage: R = PiecewisePolynomialRing(F)
+            sage: a = R.one()
+            sage: b = R.zero()
+            sage: a == b
             False
-            sage: R.psi(1) == R.zero()
-            False
-            sage: R.psi(1) == R.psi(1)
-            True
-            sage: R.psi(1) == R.psi(2)
-            False
-
-            sage: R.zero() != R.zero()
-            False
-            sage: R.zero() != R.psi(1)
-            True
-            sage: R.psi(1) != R.zero()
-            True
-            sage: R.psi(1) != R.psi(1)
-            False
-            sage: R.psi(1) != R.psi(2)
-            True
-            sage: R = TautologicalRing(1,1)
-            sage: A = R(1) + R.psi(1) - R.kappa(1)
-            sage: A == R.zero()
-            False
-            sage: A == R.one()
-            True
+            sage: b == 0*a
+            True    
         """
         if op != op_EQ and op != op_NE:
             raise TypeError('incomparable')
 
-        # TODO: is there a smarter choice of ordering?
-        D = set(self.degree_list())
-        D.update(other.degree_list())
-        D = sorted(D)
-
-        # NOTE: .vector(d) is much cheaper than .basis_vector(d) so we do that first
-        equal = all((self.vector(d) == other.vector(d) or self.basis_vector(d) == other.basis_vector(d)) for d in D)
+        equal = (self.parent()==other.parent()) and (self._polydict == other._polydict)
         return equal == (op == op_EQ)
 
     def __bool__(self):
         r"""
+        Translates function to bool value (True if nonzero, False if zero).
+        
         TESTS::
 
-            sage: from admcycles import TautologicalRing
-            sage: R = TautologicalRing(1, 1)
-            sage: bool(R.psi(1))
+            sage: from admcycles.logtaut.picgraph import PiecewisePolynomialRing
+            sage: F = FaceFan(lattice_polytope.cross_polytope(3))
+            sage: R = PiecewisePolynomialRing(F)
+            sage: bool(R.one())
             True
             sage: bool(R.zero())
             False
         """
-        # NOTE: .vector(d) is much cheaper than .basis_vector(d) so we do that first
-        return not all(self.vector(d).is_zero() or self.basis_vector(d).is_zero() for d in self.degree_list())
+        return not all(b.is_zero() for b in self._polydict.values())
 
     # Python 2 support
     __nonzero__ = __bool__
 
-    def is_zero(self, moduli=None):
+    def is_zero(self):
         r"""
-        Return whether this class is a known tautological relation (using
-        Pixton's implementation of the generalized Faber-Zagier relations).
-
-        If optional argument `moduli` is given, it checks the vanishing on
-        an open subset of the current moduli of stable curves.
+        Checks whether function is zero.
 
         EXAMPLES::
 
-            sage: from admcycles import TautologicalRing
-            sage: R = TautologicalRing(3, 0)
-            sage: diff = R.kappa(1) - 12 * R.lambdaclass(1)
-            sage: diff.is_zero()
+            sage: from admcycles.logtaut.picgraph import PiecewisePolynomialRing
+            sage: F = FaceFan(lattice_polytope.cross_polytope(3))
+            sage: R = PiecewisePolynomialRing(F)
+            sage: R.one().is_zero()
             False
-
-            sage: S = TautologicalRing(3, 0, moduli='sm')
-            sage: S(diff).is_zero()
+            sage: R.zero().is_zero()
             True
-            sage: diff.is_zero(moduli='sm')
-            True
-            sage: S(diff).is_zero(moduli='st')
-            Traceback (most recent call last):
-            ...
-            ValueError: moduli='st' is larger than the moduli 'sm' of the parent
         """
-        P = self.parent()
-        moduli = get_moduli(moduli, P._moduli)
-        if moduli > P._moduli:
-            raise ValueError("moduli={!r} is larger than the moduli {!r} of the parent".format(
-                _moduli_to_str[moduli], _moduli_to_str[P._moduli]))
-        if moduli != P._moduli:
-            R = TautologicalRing(P._g, P._markings, moduli, base_ring=P.base_ring())
-            return not R(self)
-        else:
-            return not self
+        return not self
 
 
 class PiecewisePolynomialRing(UniqueRepresentation, Parent):
@@ -1862,7 +1818,7 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
         """
         if isinstance(other, PiecewisePolynomialRing) and \
            self._fan.refines(other._fan) and \
-           self.base_ring().has_coerce_map_from(other.base_ring()): #TODO: Implement
+           self.base_ring().has_coerce_map_from(other.base_ring()):
             return True
 
     def construction(self):
@@ -1964,7 +1920,7 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
             sage: a
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
             (N(1, 0), N(1, 1)) : x0^2
-            (N(1, 1), N(0, 1)) : x0*x1
+            (N(0, 1), N(1, 1)) : x0*x1
             sage: R2 = PiecewisePolynomialRing(F2)
             sage: b = R2(a)
             sage: b
@@ -2047,6 +2003,7 @@ def refines(self, other):
     
     EXAMPLES::
     
+        sage: from admcycles.logtaut.picgraph import refines
         sage: F1 = Fan([Cone([(1,0),(1,1)]), Cone([(1,1),(0,1)])])
         sage: F2 = Fan([Cone([(1,0),(0,1)])])
         sage: refines(F1, F2)
