@@ -286,7 +286,7 @@ class PicGraph(StableGraph):
         #     output.append(newvect)
         # return [flow_from_list(self, v) for v in output]
 
-    def incomplete_fan(self):
+    def incomplete_fan(self, flows = False):
         r"""
         Outputs the incomplete fan for this picgraph. 
         EXAMPLES::
@@ -310,22 +310,28 @@ class PicGraph(StableGraph):
             in 3-d lattice M
         """
         mylist = self.list_relevant_flows() 
-        cones = []
-        e = self.num_edges()
-        NN = ToricLattice(e)
-        for FF in mylist:
-            cones.append(FF.cone())
-        return Fan(cones, discard_faces = True, lattice = NN)
+        cones_and_flows = [[FF, FF.cone()] for FF in mylist]
+        cones = [X[1] for X in cones_and_flows]
+        Dfan = Fan(cones, discard_faces = True, lattice = NN)
+        if flows == False:
+            return Dfan
+        mcones = Dfan.generating_cones()
+        mcones_and_flows = {}
+        for C in mcones:
+            Cflows = [a[0] for a in cones_and_flows if a[1] == C]
+            assert len(Cflows) == 1
+            mcones_and_flows[C] = Cflows[0]
+        return Dfan, mcones_and_flows
 
     def complete_fan(self, v):
         smalllattice = self.incomplete_fan().lattice()
         QSlist = vquasi_stable_multidegree_list(self, v)
         mycones = []
         for PPG in QSlist: 
-            print("PPG", PPG)
+            # print("PPG", PPG)
             oldE = PPG.edges()
             EPPGqs = PPG.expanded_graph(newdeg = -1)
-            print("EPPGqs", EPPGqs)
+            # print("EPPGqs", EPPGqs)
             newE = EPPGqs.edges()
             #This graph EPPG is equipped with the quasi-stable degree. Now we need to also pull abck the degree from the oridginal graph, then take the diffeerence. 
             EPPG_other_deg = self.pullback_to_subdivision(newE)
@@ -345,10 +351,20 @@ class PicGraph(StableGraph):
             pushed_fan = FanMorphism(latticemap, newfan).codomain_fan() #Not sure this step is justified. 
             # mycones.append([c for c in pushed_fan.cones()])
             mycones = mycones + [c for c in pushed_fan.cones()]
-            print([c.rays() for c in pushed_fan.generating_cones()])#[item for sublist in pushed_fan for item in sublist])
-            #still need to take imtage; make them live in the same place!
+            # print([c.rays() for c in pushed_fan.generating_cones()])#[item for sublist in pushed_fan for item in sublist])
+            #still need to take image; make them live in the same place!
             Fan([a for b in mycones for a in b], discard_faces=True, lattice = smalllattice)
         return Fan([a for b in mycones for a in b], discard_faces=True, lattice = smalllattice)
+
+        def convex_pl_function(self, v):
+            CF = self.complete_fan(v)
+            maximal_cones = CF.generating_cones()
+            CFrays = FF.rays()
+            return NotImplementedError
+
+
+
+
 
 
 def are_linearly_equivalent(G1,G2):
@@ -1424,37 +1440,12 @@ def stackify_fan(fan, check = True):
     # facemaps = [ConeMorphism(P[0], P[-1], Hom(P[0].lattice(), P[-1].lattice())(1), check = check) for P in morphism_list]
     # return StackyFan(mylist, facemaps)
 
-class PL_function_on_fan(sage.geometry.fan.RationalPolyhedralFan):
-    def __init__(self,cones,rays,lattice,function_dict, is_complete=None,virtual_rays=None, check = True):
-        sage.geometry.fan.RationalPolyhedralFan.__init__(self,cones,rays,lattice,is_complete=None,virtual_rays=None)
-        self.function_dict = function_dict
-        r"""
-        EXAMPLES:
-            sage: from admcycles.logtaut import *
-            sage: v = vector([0,1])
-            sage: PL_function_on_fan([(0,)], [v], None, {})
-
-        """
-        if self.check:
-            assert self.function_dict.keys == self.generating_cones(), "we only want to store the function on the maximal cones; else is just inefficient. Could make a routine to throw out others... "
-            for C in self.generating_cones():
-                assert C.contains(self.function_dict[C]), "the `linear function' on a given cone should be given as an element of the dual cone"
-                for C2 in self.generating_cones():
-                    C3 = C.intersection(C2)
-                    f = self.function_dict[C]
-                    f2 = self.function_dict[C2]
-                    for r in C3.rays():
-                        assert r * f == r * f2
-    def __eq__(self, other):
-        return NotImplementedError
-    def __sum__(self, other):
-        return NotImplementedError
 
 
 
-class PL_function_on_stacky_fan(StackyFan):
-    def __init__(self):
-        return NotImplementedError
+# class PL_function_on_stacky_fan(StackyFan):
+#     def __init__(self):
+#         return NotImplementedError
 
 
 # note that this function already exists:
@@ -1480,6 +1471,7 @@ class ModuliStableTropicalCurves(StackyFan):
         "I think this needs more thought. On the one hand StackyFan just wants the objects of the category fo be fans. On the other hand, for what we do here it is really important to remember the isomoprhism between the ambient lattive and the free group generated by edges. Shoudl think about the best way to set this up. Maybe a StackyFan together with a dictionary whose keys are stablegraphs and whose elements are the isomoprhisms between the lattice of the standard fan and the free group on the edges? But this is just the same data as an ordering of the edges, which is actualyl given to us by the graph! Hmmm..."
         # I think that by fixing a representative of each stable graph with degeneration_graph, we do have a canonical ordering on the edges
         # So in principle I think all the data needed is there, but probably we should write functions to conveniently access this data.
+        return NotImplementedError
         
 _CommutativeRings = Rings().Commutative()
 
@@ -2012,3 +2004,4 @@ def refines(self, other):
     return self.common_refinement(other) == self
     
 sage.geometry.fan.RationalPolyhedralFan.refines = refines
+
