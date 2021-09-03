@@ -309,21 +309,28 @@ class PicGraph(StableGraph):
             M(3, 3, 1)
             in 3-d lattice M
         """
+        e = self.num_edges()
+        NN = ToricLattice(e)
         mylist = self.list_relevant_flows() 
         cones_and_flows = [[FF, FF.cone()] for FF in mylist]
+        # print(cones_and_flows)
         cones = [X[1] for X in cones_and_flows]
         Dfan = Fan(cones, discard_faces = True, lattice = NN)
         if flows == False:
             return Dfan
+        # print([C.rays() for C in Dfan.generating_cones()])
         mcones = Dfan.generating_cones()
+        # print([C.rays() for C in mcones])
         mcones_and_flows = {}
         for C in mcones:
-            Cflows = [a[0] for a in cones_and_flows if a[1] == C]
+            Cflows = [a[0] for a in cones_and_flows if a[1].is_equivalent(C)]
             assert len(Cflows) == 1
+            # if not len(Cflows) == 1:
+            #     print(self, C.rays(), Cflows)
             mcones_and_flows[C] = Cflows[0]
         return Dfan, mcones_and_flows
 
-    def complete_fan(self, v):
+    def complete_fan(self, v, flows = False):
         smalllattice = self.incomplete_fan().lattice()
         QSlist = vquasi_stable_multidegree_list(self, v)
         mycones = []
@@ -336,7 +343,11 @@ class PicGraph(StableGraph):
             #This graph EPPG is equipped with the quasi-stable degree. Now we need to also pull abck the degree from the oridginal graph, then take the diffeerence. 
             EPPG_other_deg = self.pullback_to_subdivision(newE)
             EPPG = PicGraph(EPPGqs.genera(), EPPGqs.legs(), EPPGqs.edges(), [EPPGqs.multideg[i] - EPPG_other_deg.multideg[i] for i in range(0, len(EPPGqs.genera()))])
-            newfan = EPPG.incomplete_fan()
+            if not flows: newfan =EPPG.incomplete_fan(flows = flows)
+            else:
+                XXX = EPPG.incomplete_fan(flows = True)
+                newfan = XXX[0]
+                flow_dict = XXX[1]
             biglattice = newfan.lattice()
             def oldedgemap(x):
                 i = [a for a in x.dict().keys()][0]
@@ -353,7 +364,7 @@ class PicGraph(StableGraph):
             mycones = mycones + [c for c in pushed_fan.cones()]
             # print([c.rays() for c in pushed_fan.generating_cones()])#[item for sublist in pushed_fan for item in sublist])
             #still need to take image; make them live in the same place!
-            Fan([a for b in mycones for a in b], discard_faces=True, lattice = smalllattice)
+            print("asd", Fan([a for b in mycones for a in b], discard_faces=True, lattice = smalllattice), "sad")
         return Fan([a for b in mycones for a in b], discard_faces=True, lattice = smalllattice)
 
         def convex_pl_function(self, v):
@@ -680,6 +691,8 @@ class FlowOnGraph(StableGraph):
             M(1, 0)
             in 2-d lattice M
         """
+        e = self.num_edges()
+        NN = ToricLattice(e)
         B = self.cycle_basis()
         d = len(self.edges())
         vlist = []
@@ -690,7 +703,7 @@ class FlowOnGraph(StableGraph):
         for b in B: 
             vlist.append([b[i]*self.flow[self.edges()[i][0]] for i in range(0, len(b))])
             vlist.append([-b[i]*self.flow[self.edges()[i][0]] for i in range(0, len(b))])
-        return Cone(vlist).dual()
+        return Cone(vlist, NN.dual()).dual()
 
     
 def flow_from_list(G, ll):
