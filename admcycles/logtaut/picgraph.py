@@ -337,12 +337,15 @@ class PicGraph(StableGraph):
             # if not len(Cflows) == 1:
             #     print(self, C.rays(), Cflows)
             mcones_and_flows[C] = Cflows[0]
-        return Dfan, mcones_and_flows
+        if flows:
+            return Dfan, mcones_and_flows
+        else: return Dfan
 
     def complete_fan(self, v, flows = False):
         smalllattice = self.incomplete_fan().lattice()
         QSlist = vquasi_stable_multidegree_list(self, v)
         mycones = []
+        myflows = {}
         test = []
         for PPG in QSlist: 
             # print("PPG", PPG)
@@ -353,7 +356,7 @@ class PicGraph(StableGraph):
             #This graph EPPG is equipped with the quasi-stable degree. Now we need to also pull abck the degree from the oridginal graph, then take the diffeerence. 
             EPPG_other_deg = self.pullback_to_subdivision(newE)
             EPPG = PicGraph(EPPGqs.genera(), EPPGqs.legs(), EPPGqs.edges(), [EPPGqs.multideg[i] - EPPG_other_deg.multideg[i] for i in range(0, len(EPPGqs.genera()))])
-            if not flows: newfan =EPPG.incomplete_fan(flows = flows)
+            if not flows: newfan =EPPG.incomplete_fan(flows = False)
             else:
                 XXX = EPPG.incomplete_fan(flows = True)
                 newfan = XXX[0]
@@ -369,14 +372,23 @@ class PicGraph(StableGraph):
             # print(oldedgemap(biglattice.basis()[1]))
             HH = Hom(biglattice, smalllattice)
             latticemap = HH(oldedgemap)
-            pushed_fan = FanMorphism(latticemap, newfan).codomain_fan() #Not sure this step is justified. 
+            FM = FanMorphism(latticemap, newfan)
+            pushed_fan = FM.codomain_fan() #Not sure this step is justified. 
             # mycones.append([c for c in pushed_fan.cones()])
+            if flows: 
+                for CC in newfan.generating_cones():#[a for b in newfan.cones() for a in b]:
+                    print(CC, type(CC))
+                    print(FM)
+                    imCC = FM.image_cone(CC)
+                    myflows[imCC] = flow_dict[CC]
             mycones = mycones + [c for c in pushed_fan.cones()]
             # print([c.rays() for c in pushed_fan.generating_cones()])#[item for sublist in pushed_fan for item in sublist])
             #still need to take image; make them live in the same place!
         #     print(PPG)
         #     test.append(Fan([a for b in mycones for a in b], discard_faces=True, lattice = smalllattice))
         # return test
+        if flows:
+            return Fan([a for b in mycones for a in b], discard_faces=True, lattice = smalllattice), myflows
         return Fan([a for b in mycones for a in b], discard_faces=True, lattice = smalllattice)
 
         def convex_pl_function(self, v):

@@ -17,4 +17,4 @@ phi = V(0,{(0,(1,2)):3, (1,):0.1, (2,):-0.1})
 PGs = PicGraph([0,0],[[1,3,4],[2, 5,6]],[(3,5),(4,6)], [0, 0])  
 print("Is phi a small stability condition?", PGs.is_vquasistable(phi))
 
-PGs = PicGraph([0,0],[[1,2,3,4],[5,6]],[(3,5),(4,6)], [4,-4])  
+PGs = PicGraph([0,0],[[1,3,4],[2, 5,6]],[(3,5),(4,6)], [4,-4])  
