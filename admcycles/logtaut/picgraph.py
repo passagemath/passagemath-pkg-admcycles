@@ -376,9 +376,7 @@ class PicGraph(StableGraph):
             pushed_fan = FM.codomain_fan() #Not sure this step is justified. 
             # mycones.append([c for c in pushed_fan.cones()])
             if flows: 
-                for CC in newfan.generating_cones():#[a for b in newfan.cones() for a in b]:
-                    print(CC, type(CC))
-                    print(FM)
+                for CC in flow_dict.keys():#[a for b in newfan.cones() for a in b]:
                     imCC = FM.image_cone(CC)
                     myflows[imCC] = flow_dict[CC]
             mycones = mycones + [c for c in pushed_fan.cones()]
@@ -391,14 +389,57 @@ class PicGraph(StableGraph):
             return Fan([a for b in mycones for a in b], discard_faces=True, lattice = smalllattice), myflows
         return Fan([a for b in mycones for a in b], discard_faces=True, lattice = smalllattice)
 
-        def convex_pl_function(self, v):
-            CF = self.complete_fan(v)
-            maximal_cones = CF.generating_cones()
-            CFrays = FF.rays()
-            return NotImplementedError
+    def convex_pl_function(self, v):
+        CF = self.complete_fan(v)
+        maximal_cones = CF.generating_cones()
+        CFrays = FF.rays()
+        return NotImplementedError
+    
+    def values_of_second_PL_function(self, v, vert0 = 0):
+        XXX = self.complete_fan(v, flows = True)
+        CF = XXX[0]
+        flow_dict = XXX[1]
+        fdk = [a for a in flow_dict.keys()]
+        mylattice = CF.lattice()
+        myrays = CF.rays()
+        value_dict = {}
+        for RR in myrays:
+            RC = Cone([RR], lattice = mylattice)
+            if RC in fdk:#shoudl always be true, but problem with ssuzumra implementation. 
+                myflow = flow_dict[RC]
+                edge_leng_dict = {}
+                for i in range(len(self.edges())):
+                    edge_leng_dict[self.edges()[i]] = RR[i]
+                alpha = myflow.integrate(vert0, edge_leng_dict)
+                value_dict[RC] = sum([alpha[i] * self.multideg[i] for i in range(len(self.genera()))])
+        return value_dict
+
+    def normalised_f2(self, v, vert0 = 0):
+        asd = self.values_of_second_PL_function(v, vert0)
+        mylist = [[C.rays()[0], asd[C]] for C in [a for a in asd.keys()]]
+        print(mylist)
+        newlist = []
+        for xx in mylist:
+            coords = xx[0]
+            ilen = sum(coords)**(-1)
+            normalisedcoords = [a * ilen for a in coords]
+            normalisedval = xx[1] * ilen
+            newlist.append([normalisedcoords, normalisedval])
+        return newlist
 
 
 
+
+
+        
+
+
+
+
+# def a_val_of_second_PL_function(PG, cone, flow)
+
+
+#I think it should be enough to compute the values of F_2 on the rays, i.e. we can ignore graphs that get subdivided. 
 
 
 
@@ -728,6 +769,26 @@ class FlowOnGraph(StableGraph):
             vlist.append([b[i]*self.flow[self.edges()[i][0]] for i in range(0, len(b))])
             vlist.append([-b[i]*self.flow[self.edges()[i][0]] for i in range(0, len(b))])
         return Cone(vlist, NN.dual()).dual()
+
+    def integrate(self, v, edge_length_dict, val_at_v = 0):
+        resultdict = {v:val_at_v}
+        nvert = len(self.genera())
+        done = False
+        HH = self.legs()
+        while not done:
+            donevertices = [a for a in resultdict.keys()]
+            for e in self.edges():
+                for vv in donevertices:
+                    if e[0] in HH[vv]:
+                        outv = [a for a in range(nvert) if e[1] in HH[a]][0]
+                        resultdict[outv] = resultdict[vv] + self.flow[e[0]] * edge_length_dict[e]
+                    if e[1] in HH[vv]:
+                        outv = [a for a in range(nvert) if e[0] in HH[a]][0]
+                        resultdict[outv] = resultdict[vv] + self.flow[e[1]] * edge_length_dict[e]
+            if len(resultdict.keys()) == len(self.genera()):
+                done = True
+        return [resultdict[i] for i in range(nvert)]
+
 
     
 def flow_from_list(G, ll):

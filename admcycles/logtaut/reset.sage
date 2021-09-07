@@ -1,3 +1,4 @@
+#from Users.davidholmes1.Github_projects.admcycles.admcycles.logtaut.picgraph import FlowOnGraph
 import importlib
 import admcycles
 from admcycles.logtaut import *
@@ -18,3 +19,10 @@ PGs = PicGraph([0,0],[[1,3,4],[2, 5,6]],[(3,5),(4,6)], [0, 0])
 print("Is phi a small stability condition?", PGs.is_vquasistable(phi))
 
 PGs = PicGraph([0,0],[[1,3,4],[2, 5,6]],[(3,5),(4,6)], [4,-4])  
+
+FPG = FlowOnGraph([0,0],[[1,3,4],[2, 5,6]],[(3,5),(4,6)], {1:1, 2:-1, 3:3, 5:-3, 4:1, 6:-1})
+
+
+valuelist = PGs.normalised_f2(phi)
+points = [a[0] + [a[1]] for a in valuelist]
+PP = Polyhedron(points)
