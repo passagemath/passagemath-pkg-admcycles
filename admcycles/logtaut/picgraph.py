@@ -191,6 +191,14 @@ class PicGraph(StableGraph):
                     s = self.subset_deg(I0) - sum(phidic[w] for w in I0)
                     if abs(s)>self.subset_valence(I0)/ZZ(2):
                         return False
+            MM = self.list_markings()
+            for vertn in range(1, vnum):
+                if self.genera()[vertn] == 0:
+                    HH = self.legs()[vertn]
+                    if len(HH) == 2:
+                        if not HH[0] in MM and not HH[1] in MM:
+                            if not self.multideg[vertn] == -1:
+                                return False
             return True #Maybe Johannes can put something here? # Jo: ok, gave it a try # D: Thanks!!
 
     def laplacian(self):
@@ -334,6 +342,7 @@ class PicGraph(StableGraph):
         smalllattice = self.incomplete_fan().lattice()
         QSlist = vquasi_stable_multidegree_list(self, v)
         mycones = []
+        test = []
         for PPG in QSlist: 
             # print("PPG", PPG)
             oldE = PPG.edges()
@@ -364,7 +373,9 @@ class PicGraph(StableGraph):
             mycones = mycones + [c for c in pushed_fan.cones()]
             # print([c.rays() for c in pushed_fan.generating_cones()])#[item for sublist in pushed_fan for item in sublist])
             #still need to take image; make them live in the same place!
-            print("asd", Fan([a for b in mycones for a in b], discard_faces=True, lattice = smalllattice), "sad")
+            print(PPG)
+            test.append(Fan([a for b in mycones for a in b], discard_faces=True, lattice = smalllattice))
+        return test
         return Fan([a for b in mycones for a in b], discard_faces=True, lattice = smalllattice)
 
         def convex_pl_function(self, v):
