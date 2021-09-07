@@ -198,7 +198,7 @@ class PicGraph(StableGraph):
                         HH = self.legs()[vertn]
                         if len(HH) == 2:
                             if not HH[0] in MM and not HH[1] in MM:
-                                if not self.multideg[vertn] == -1:
+                                if not self.multideg[vertn] in [0,-1]:
                                     return False
             return True #Maybe Johannes can put something here? # Jo: ok, gave it a try # D: Thanks!!
 
