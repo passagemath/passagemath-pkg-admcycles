@@ -2106,3 +2106,38 @@ def refines(self, other):
     
 sage.geometry.fan.RationalPolyhedralFan.refines = refines
 
+def PL_from_ray_values(data):
+    r"""
+    Takes list data with entries of the form [vector, value] and computes the minimal
+    fan and convex function on the span of all vectors that take the corresponding values
+    at the vectors.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.logtaut import PL_from_ray_values    
+        sage: PL_from_ray_values([[[1,0],0], [[0,1],0], [[1,1],-1]])
+        Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+        (N(0, 1), N(1, 1)) : -x0
+        (N(1, 0), N(1, 1)) : -x1
+        sage: PL_from_ray_values([[[1,0,0],1], [[0,1,0],2], [[0,0,1],-3]])
+        Piecewise polynomial on Rational polyhedral fan in 3-d lattice N
+        (N(1, 0, 0), N(0, 1, 0), N(0, 0, 1)) : x0 + 2*x1 - 3*x2
+        sage: PL_from_ray_values([[[1,0],1], [[0,1],1], [[0,-1],1], [[-1,0],1]])
+        Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+        (N(0, 1), N(-1, 0)) : -x0 + x1
+        (N(0, -1), N(-1, 0)) : -x0 - x1
+        (N(0, -1), N(1, 0)) : x0 - x1
+        (N(0, 1), N(1, 0)) : x0 + x1
+    """
+    dim = len(data[0][0]) # dimension of underlying fan
+    zvect = vector(QQ,dim*[0]+[1])
+    veclist = [vector(QQ, a+[b]) for a,b in data]+[zvect] # maybe [0,0,...,-1] here?
+    C = Cone(veclist)
+    lower_facet_data = [(c,n) for (c,n) in zip(C.facets(),C.facet_normals()) if zvect not in c]
+    R = PolynomialRing(QQ,dim,'x')
+    x = R.gens()
+    fan_data = {Cone([list(r)[:-1] for r in c.rays()]):(-1/n[dim])*sum(ai*xi for ai, xi in zip(n[:-1], x)) for c,n in lower_facet_data}
+    F = Fan(fan_data.keys())
+    S = PiecewisePolynomialRing(F)
+    return S(fan_data)
+    
