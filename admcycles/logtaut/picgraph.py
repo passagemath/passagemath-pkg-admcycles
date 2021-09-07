@@ -378,7 +378,7 @@ class PicGraph(StableGraph):
             if flows: 
                 for CC in flow_dict.keys():#[a for b in newfan.cones() for a in b]:
                     imCC = FM.image_cone(CC)
-                    myflows[imCC] = flow_dict[CC]
+                    myflows[imCC] = [flow_dict[CC], PPG.gen_multideg]
             mycones = mycones + [c for c in pushed_fan.cones()]
             # print([c.rays() for c in pushed_fan.generating_cones()])#[item for sublist in pushed_fan for item in sublist])
             #still need to take image; make them live in the same place!
@@ -406,12 +406,15 @@ class PicGraph(StableGraph):
         for RR in myrays:
             RC = Cone([RR], lattice = mylattice)
             if RC in fdk:#shoudl always be true, but problem with ssuzumra implementation. 
-                myflow = flow_dict[RC]
+                myflow = flow_dict[RC][0]
+                stable_multideg = flow_dict[RC][1][0]
+                print(stable_multideg)
+                print(self.multideg)
                 edge_leng_dict = {}
                 for i in range(len(self.edges())):
                     edge_leng_dict[self.edges()[i]] = RR[i]
                 alpha = myflow.integrate(vert0, edge_leng_dict)
-                value_dict[RC] = sum([alpha[i] * self.multideg[i] for i in range(len(self.genera()))])
+                value_dict[RC] = sum([alpha[i] * (self.multideg[i] + stable_multideg[i]) for i in range(len(self.genera()))])
         return value_dict
 
     def normalised_f2(self, v, vert0 = 0):
