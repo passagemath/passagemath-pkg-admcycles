@@ -385,20 +385,58 @@ def DR_coeff_setup(G, g, n, d, Avector, k, chiodo_coeff):
     return exp_list, given_weights, scalar_factor, exp_list_fine
 
 
-def DR_coeff_new(G, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff):
-    gamma = G.gamma  # underlying stable graph of decstratum G
-    kappa, _ = G.poly.monom[0]
-    # kappa is a list of length = # vertices, of entries like [3,0,2] meaning that at this vertex there is a kappa_1^3 * kappa_3^2
-    # _ = psi is a dictionary and psi[3]=4 means there is a decoration psi^4 at marking/half-edge 3
+def DR_coeff_new(G, g, n, d, Avector, k = 0, rpoly = False, chiodo_coeff = False, r_coeff = None, directweights=False):
+    r"""
+    Computes the coefficient of the decorated stratum G in the DR-cycle.
+    
+    For directweights= True, assume that G is a (pre)stable graph, and 
+    Avector = exp_list, given_weights, where
+      
+      * exp_list = [c for each edge decorated with (-psi -psi')^c]
+      * given_weights = [weight(v) for v in gamma.vertices()]
+    
+    and computes the (r=0)-coefficient of x^exp_list in the expression
+    
+    r^(-h^1(G))/Aut(G) \sum_w \prod_{e in E(Gamma)} exp(w(h) w(h')/2 * x_e).
+    
+    EXAMPLES::
+    
+        sage: from admcycles.double_ramification_cycle import DR_coeff_new
+        sage: from admcycles import StableGraph
+        sage: gamma = StableGraph([0],[[1,2,3]],[(2,3)])
+        sage: DR_coeff_new(gamma,1,1,1,([1],[0]), directweights=True)
+        -1/24
+        sage: DR_coeff_new(gamma,1,1,1,([2],[0]), directweights=True)
+        -1/480
+        sage: gamma = StableGraph([0,0],[[1],[2]],[(1,2)])
+        sage: DR_coeff_new(gamma,0,0,1,([1],[7,-7]), directweights=True)
+        -49/4
+        sage: DR_coeff_new(gamma,0,0,0,([0],[7,-7]), directweights=True)
+        1/2
+    """
+    if directweights:
+        gamma = G
+        exp_list, given_weights = Avector
+        m0 = sum(abs(c) for c in given_weights) #TODO: can probably be improved
+        scalar_factor = ZZ(1)/gamma.automorphism_number() / prod(factorial(c) for c in exp_list) * ZZ(2)**(-sum(exp_list))
+        exp_list_fine=None
+        
+    else:
+        gamma = G.gamma  # underlying stable graph of decstratum G
+        kappa, _ = G.poly.monom[0]
+        # kappa is a list of length = # vertices, of entries like [3,0,2] meaning that at this vertex there is a kappa_1^3 * kappa_3^2
+        # _ = psi is a dictionary and psi[3]=4 means there is a decoration psi^4 at marking/half-edge 3
 
-    if not chiodo_coeff and any(len(kalist) > 1 for kalist in kappa):
-        return 0  # vertices can only carry powers of kappa_1, no higher kappas allowed
+        if not chiodo_coeff and any(len(kalist) > 1 for kalist in kappa):
+            return 0  # vertices can only carry powers of kappa_1, no higher kappas allowed
 
-    # value from which on the Pixton-sum below will be polynomial in m
-    m0 = ceil(sum([abs(i) for i in Avector]) / ZZ(2)) + g * abs(k)
-    # TODO: verify this is still ok with chiodo_coeff
+        # value from which on the Pixton-sum below will be polynomial in m
+        m0 = ceil(sum([abs(i) for i in Avector]) / ZZ(2)) + g * abs(k)
+        # TODO: verify this is still ok with chiodo_coeff
+        
+        exp_list, given_weights, scalar_factor, exp_list_fine = DR_coeff_setup(G, g, n, d, Avector, k, chiodo_coeff)
+
     h0 = gamma.num_edges() - gamma.num_verts() + 1  # first Betti number of the graph Gamma
-    exp_list, given_weights, scalar_factor, exp_list_fine = DR_coeff_setup(G, g, n, d, Avector, k, chiodo_coeff)
 
     if chiodo_coeff:
         deg = 2 * d
