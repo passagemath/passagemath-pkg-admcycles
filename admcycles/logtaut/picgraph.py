@@ -2140,4 +2140,55 @@ def PL_from_ray_values(data):
     F = Fan(fan_data.keys())
     S = PiecewisePolynomialRing(F)
     return S(fan_data)
+
+def PL_from_fan_and_ray_values(F, data):
+    r"""
+    Takes a fan F and a list data with entries of the form [vector, value] and computes 
+    a piecewise linear function on the fan that take the corresponding values
+    at the vectors. This assumes that each maximal cone of the fan contains sufficiently
+    many of the vectors above to uniquely determine the result.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.logtaut.picgraph import PL_from_fan_and_ray_values
+        sage: F = Fan([Cone([[1,0],[1,1]]), Cone([[1,1],[0,1]])])
+        sage: PL_from_fan_and_ray_values(F, [[[1,0],0], [[0,1],0], [[1,1],-1]])
+        Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+        (N(1, 0), N(1, 1)) : -x1
+        (N(0, 1), N(1, 1)) : -x0
+        sage: V = [[0,0,1],[1,0,1],[0,1,1],[1,1,1],[2,0,1]]
+        sage: F = Fan([Cone([V[0], V[1], V[2], V[3]]), Cone([V[1],V[3],V[4]])])
+        sage: data = list(zip(V, [0,2,3,5,2]))
+        sage: PL_from_fan_and_ray_values(F, data)
+        Piecewise polynomial on Rational polyhedral fan in 3-d lattice N
+        (N(0, 1, 1), N(0, 0, 1), N(1, 0, 1), N(1, 1, 1)) : 2*x0 + 3*x1
+        (N(1, 0, 1), N(2, 0, 1), N(1, 1, 1)) : 3*x1 + 2*x2
+        sage: data2 = list(zip(V, [0,2,3,6,2]))
+        sage: PL_from_fan_and_ray_values(F, data2)
+        Traceback (most recent call last):
+        ...
+        ValueError: Cone with the following rays contains contradictory data:
+        N(0, 1, 1),
+        N(0, 0, 1),
+        N(1, 0, 1),
+        N(1, 1, 1)
+        in 3-d lattice N
+    """
+    dim = F.dim()
+    di = dict()
+    R = PolynomialRing(QQ,dim,'x')
+    x = R.gens()
+    for C in F.cones(codim=0):
+        Cvecs = [[v,b] for v, b in data if v in C]
+        A = matrix([v for v, _ in Cvecs])
+        bv = vector([b for _, b in Cvecs])
+        if A.rank() < dim:
+            raise ValueError('Cone with the following rays does not contain enough data:\n'+repr(C.rays()))
+        try:
+            sol = A.solve_right(bv)
+        except ValueError:
+            raise ValueError('Cone with the following rays contains contradictory data:\n'+repr(C.rays()))
+        di[C] = sum(ai*xi for ai, xi in zip(sol,x))
+    S = PiecewisePolynomialRing(F)
+    return S(di)  
     
