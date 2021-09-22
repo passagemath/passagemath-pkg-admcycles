@@ -10,7 +10,7 @@ import admcycles.diffstrata.embeddedlevelgraph
 
 #################################################################
 #################################################################
-### Auxillary functions:
+#   Auxiliary functions:
 #################################################################
 #################################################################
 
@@ -149,7 +149,7 @@ def get_squished_level(deg_ep, ep):
 
 #################################################################
 #################################################################
-### Auxillary functions for caching:
+#    Auxiliary functions for caching:
 #################################################################
 #################################################################
 
@@ -194,7 +194,7 @@ def adm_key(sig, psis):
         tuple: nested tuple
     """
     sorted_psis = {}
-    sorted_sig  = []
+    sorted_sig = []
     psi_by_order = defaultdict(list)
     # sort signature and relabel psis accordingly:
     # NOTE: Psis are labelled 'mathematically', i.e. 1,...,len(sig)
@@ -215,8 +215,8 @@ def adm_key(sig, psis):
     while i < len(sig):
         order = sorted_sig[i]
         for j, psi_exp in enumerate(sorted(psi_by_order[order])):
-            assert sorted_sig[i+j] == order
-            ordered_sorted_psis[i+j+1] = psi_exp
+            assert sorted_sig[i + j] == order
+            ordered_sorted_psis[i + j + 1] = psi_exp
         while i < len(sig) and sorted_sig[i] == order:
             i += 1
     return (tuple(sorted_sig), tuple(sorted(ordered_sorted_psis.items())))

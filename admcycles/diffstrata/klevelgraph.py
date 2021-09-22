@@ -9,6 +9,7 @@ from sage.misc.flatten import flatten  # pylint: disable=import-error
 from sage.functions.generalized import sign  # pylint: disable=import-error
 from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
 from sage.graphs.graph import Graph  # pylint: disable=import-error
+from sage.plot.text import text  # pylint: disable=import-error
 
 from admcycles.admcycles import GraphIsom
 from admcycles.stable_graph import StableGraph as stgraph
@@ -19,12 +20,16 @@ class KLevelGraph(SageObject):
     r"""
     Create a (stable) level graph for a k-differential.
 
-    NOTE: This is a low-level class and should NEVER be invoced directly!
-    Preferably, EmbeddedLevelGraphs should be used and these should be
-    generated automatically by Stratum (or GeneralisedStratum).
+    .. NOTE::
 
-    NOTE: We don't inherit from stgraph/StableGraph anymore, as KLevelGraphs
-    should be static objects!
+        This is a low-level class and should NEVER be invoked directly!
+        Preferably, ``EmbeddedLevelGraphs`` should be used and these should be
+        generated automatically by ``Stratum`` (or ``GeneralisedStratum``).
+
+    .. NOTE::
+
+        We do not inherit from stgraph/StableGraph anymore, as KLevelGraphs
+        should be static objects!
 
     Extends admcycles stgraph to represent a level graph as a stgraph,
     i.e. a list of genera, a list of legs and a list of edges, plus a list of
@@ -63,7 +68,7 @@ class KLevelGraph(SageObject):
         of the list corresponds to the order at the leg with the marking i+1
         (because lists start at 0 and the legs are positive integers).
 
-    EXAMPLES ::
+    EXAMPLES::
 
         Creating a level graph with three components on different levels of genus 1,
         3 and 0. The bottom level has a horizontal node.
@@ -126,11 +131,11 @@ class KLevelGraph(SageObject):
                              " Legs: " + repr(len(sortedlegs)) +
                              " Pole orders: " + repr(len(poleordersaslist)))
         poleorderdict = {sortedlegs[i]: poleordersaslist[i]
-                          for i in range(len(sortedlegs))}
+                         for i in range(len(sortedlegs))}
         return cls(genera, legs, edges, poleorderdict, levels, k, quiet)
 
     def __repr__(self):
-        return "KLevelGraph("+self.input_as_string()+")"
+        return "KLevelGraph(" + self.input_as_string() + ")"
 
     def __hash__(self):
         return hash(repr(self))
@@ -160,9 +165,9 @@ class KLevelGraph(SageObject):
         """
         return a string that can be given as argument to __init__ to give self
         """
-        return (repr(self.genera) + ',' + repr(self.legs) + ','
-                + repr(self.edges) + ',' + repr(self.poleorders) + ','
-                + repr(self.levels) + ',' + repr(self.sig.k) + ',True')
+        return (repr(self.genera) + ',' + repr(self.legs) + ',' +
+                repr(self.edges) + ',' + repr(self.poleorders) + ',' +
+                repr(self.levels) + ',' + repr(self.sig.k) + ',True')
 
     def __eq__(self, other):
         if not isinstance(other, KLevelGraph):
@@ -177,7 +182,7 @@ class KLevelGraph(SageObject):
                             self.poleorders == other.poleorders) and (
                                 self.sig.k == other.sig.k)
 
-    ## reimplementing the admcycles stuff we use:
+    # reimplementing the admcycles stuff we use:
     @cached_method
     def g(self):
         genus = sum(self.genera) + len(self.edges) - \
@@ -209,82 +214,82 @@ class KLevelGraph(SageObject):
         return tuple(s)
 
     ##########################################################
-    #### Interface:
-    ####   --- provide a series of methods that translate various data
-    ####   (maybe this can be optimised by smart caching later, so only
-    ####    these should be used...)
-    #### up to now, we have:
-    ####    * vertex : (overloaded from admcycles)
-    ####            INPUT : leg
-    ####            returns : vertex of leg (index of genera)
-    ####    * vertex_list :
-    ####            returns : list of vertices (index of genera)
-    ####    * edges_list :
-    ####            returns : list of edges
-    ####    * levelofvertex :
-    ####            INPUT : index of genera
-    ####            returns : level number (negative)
-    ####    * levelofleg :
-    ####            INPUT : leg label (given as positive integer)
-    ####            returns : level number (negative)
-    ####    * orderatleg :
-    ####            INPUT : leg label (given as positive integer)
-    ####            returns : poleorder (integer)
-    ####    * ordersonvertex :
-    ####            INPUT : index of genera
-    ####            returns : list of poleorders (integers)
-    ####    * verticesonlevel :
-    ####            INPUT : level number (negative)
-    ####            returns : list of indices of genera
-    ####    * edgesatvertex :
-    ####            INPUT : index of genera
-    ####            returns : list of edges
-    ####    * legsatvertex :
-    ####            INPUT : index of genera
-    ####            returns : list of legs
-    ####    * simplepolesatvertex :
-    ####            INPUT : index of genera
-    ####            returns : list of legs with pole order -1
-    ####    * genus :
-    ####            INPUT : index of genera
-    ####            returns : genus
-    ####    * codim :
-    ####            returns : codimension
-    ####    * is_bic :
-    ####            returns : boolean
-    ####    * edgesatlevel :
-    ####            INPUT : level number (negative)
-    ####            returns : list of edges with at least one node at that level (or horizontal)
-    ####    * horizontaledgesatlevel :
-    ####            INPUT : level number (negative)
-    ####            returns : list of horizontal edges
-    ####    * nextlowerlevel :
-    ####            INPUT : level number
-    ####            returns : level number of next lower level
-    ####    * lowest_level :
-    ####            returns : level number of lowest level
-    ####    * is_horizontal :
-    ####            INPUT : edge (or none for whole graph)
-    ####            returns : boolean success
-    ####    * has_loop :
-    ####            INPUT : vertex
-    ####            returns : boolean success
-    ####    * edgesgoingupfromlevel :
-    ####            INPUT : level
-    ####            returns : list of edges with e[1] on level
-    ####    * verticesabove :
-    ####            INPUT : level
-    ####            returns : list of vertices with level > l
-    ####    * edgesabove :
-    ####            INPUT : level
-    ####            returns : list of edges with level of each vertex > l
-    ####    * crosseslevel :
-    ####            INPUT : edge, level
-    ####            returns : boolean
-    ####    * edgesgoingpastlevel :
-    ####            INPUT : level
-    ####            returns : list of edges with start level > l and
-    ####                      end level < l
+    # Interface:
+    #   --- provide a series of methods that translate various data
+    #   (maybe this can be optimised by smart caching later, so only
+    #    these should be used...)
+    # up to now, we have:
+    #    * vertex : (overloaded from admcycles)
+    #            INPUT : leg
+    #            returns : vertex of leg (index of genera)
+    #    * vertex_list :
+    #            returns : list of vertices (index of genera)
+    #    * edges_list :
+    #            returns : list of edges
+    #    * levelofvertex :
+    #            INPUT : index of genera
+    #            returns : level number (negative)
+    #    * levelofleg :
+    #            INPUT : leg label (given as positive integer)
+    #            returns : level number (negative)
+    #    * orderatleg :
+    #            INPUT : leg label (given as positive integer)
+    #            returns : poleorder (integer)
+    #    * ordersonvertex :
+    #            INPUT : index of genera
+    #            returns : list of poleorders (integers)
+    #    * verticesonlevel :
+    #            INPUT : level number (negative)
+    #            returns : list of indices of genera
+    #    * edgesatvertex :
+    #            INPUT : index of genera
+    #            returns : list of edges
+    #    * legsatvertex :
+    #            INPUT : index of genera
+    #            returns : list of legs
+    #    * simplepolesatvertex :
+    #            INPUT : index of genera
+    #            returns : list of legs with pole order -1
+    #    * genus :
+    #            INPUT : index of genera
+    #            returns : genus
+    #    * codim :
+    #            returns : codimension
+    #    * is_bic :
+    #            returns : boolean
+    #    * edgesatlevel :
+    #            INPUT : level number (negative)
+    #            returns : list of edges with at least one node at that level (or horizontal)
+    #    * horizontaledgesatlevel :
+    #            INPUT : level number (negative)
+    #            returns : list of horizontal edges
+    #    * nextlowerlevel :
+    #            INPUT : level number
+    #            returns : level number of next lower level
+    #    * lowest_level :
+    #            returns : level number of lowest level
+    #    * is_horizontal :
+    #            INPUT : edge (or none for whole graph)
+    #            returns : boolean success
+    #    * has_loop :
+    #            INPUT : vertex
+    #            returns : boolean success
+    #    * edgesgoingupfromlevel :
+    #            INPUT : level
+    #            returns : list of edges with e[1] on level
+    #    * verticesabove :
+    #            INPUT : level
+    #            returns : list of vertices with level > l
+    #    * edgesabove :
+    #            INPUT : level
+    #            returns : list of edges with level of each vertex > l
+    #    * crosseslevel :
+    #            INPUT : edge, level
+    #            returns : boolean
+    #    * edgesgoingpastlevel :
+    #            INPUT : level
+    #            returns : list of edges with start level > l and
+    #                      end level < l
     #########################################################
     @cached_method
     def vertex(self, leg):
@@ -342,10 +347,7 @@ class KLevelGraph(SageObject):
         """
         Check if leg has an edge attached to it.
         """
-        for e in self.edges:
-            if e[0] == leg or e[1] == leg:
-                return True
-        return False
+        return any(e[0] == leg or e[1] == leg for e in self.edges)
 
     @cached_method
     def simplepolesatvertex(self, v):
@@ -355,9 +357,10 @@ class KLevelGraph(SageObject):
     def genus(self, v=None):
         """
         Return the genus of vertex v.
-        If v==None, return genus of the complete KLevelGraph.
+
+        If v is None, return genus of the complete KLevelGraph.
         """
-        if v == None:
+        if v is None:
             return self.g()  # from admcycles
         else:
             return self.genera[v]
@@ -376,8 +379,8 @@ class KLevelGraph(SageObject):
         """
         Return the codim = No. of levels of self + horizontal edges.
         """
-        return (self.numberoflevels() - 1
-                + len([e for e in self.edges if self.is_horizontal(e)]))
+        return (self.numberoflevels() - 1 +
+                sum(1 for e in self.edges if self.is_horizontal(e)))
 
     @cached_method
     def edgesatlevel(self, level):
@@ -492,28 +495,20 @@ class KLevelGraph(SageObject):
         """
         Check if edge e is a horizontal edge or if self has a horizontal edge.
         """
-        if e == None:
-            for e in self.edges:
-                if self.is_horizontal(e):
-                    return True
-            return False
-        if not (e in self.edges):
+        if e is None:
+            return any(self.is_horizontal(e) for e in self.edges)
+        if e not in self.edges:
             print("Warning: " + repr(e) + " is not an edge of this graph!")
             return False
-        if self.levelofleg(e[0]) == self.levelofleg(e[1]):
-            return True
-        else:
-            return False
+        return self.levelofleg(e[0]) == self.levelofleg(e[1])
 
     @cached_method
     def has_loop(self, v):
         """
         Check if vertex v has a loop.
         """
-        for e in self.edgesatvertex(v):
-            if self.vertex(e[0]) == self.vertex(e[1]):
-                return True
-        return False
+        return any(self.vertex(e[0]) == self.vertex(e[1])
+                   for e in self.edgesatvertex(v))
 
     @cached_method
     def edgesgoingupfromlevel(self, l):
@@ -543,8 +538,8 @@ class KLevelGraph(SageObject):
         Return a list of all edges above level l, i.e. start and end vertex
         have level > l.
         """
-        return [e for e in self.edges if self.levelofleg(e[0]) > l
-                and self.levelofleg(e[1]) > l]
+        return [e for e in self.edges
+                if self.levelofleg(e[0]) > l and self.levelofleg(e[1]) > l]
 
     @cached_method
     def crosseslevel(self, e, l):
@@ -558,14 +553,14 @@ class KLevelGraph(SageObject):
         """
         Return list of edges that go from above level l to below level l.
         """
-        return [e for e in self.edges if self.levelofleg(e[0]) > l
-                and self.levelofleg(e[1]) < l]
+        return [e for e in self.edges
+                if self.levelofleg(e[0]) > l > self.levelofleg(e[1])]
     #########################################################
-    #### end interface
+    # end interface
     #########################################################
 
     #########################################################
-    #### Checks
+    # Checks
     #########################################################
     @cached_method
     def checkadmissible(self, quiet=False):
@@ -597,7 +592,7 @@ class KLevelGraph(SageObject):
         Check if the orders add up to k*(2g-2) on each component.
         """
         for v, g in enumerate(self.genera):
-            if sum(self.ordersonvertex(v)) != self.sig.k*(2*g-2):
+            if sum(self.ordersonvertex(v)) != self.sig.k * (2 * g - 2):
                 if not quiet:
                     print("Warning: Component " +
                           repr(v) +
@@ -614,7 +609,7 @@ class KLevelGraph(SageObject):
         Check if graph is stable.
         """
         # total graph:
-        e = 2*self.genus() - 2 + len(self.leglist)
+        e = 2 * self.genus() - 2 + len(self.leglist)
         if e < 0:
             if not quiet:
                 print("Warning: Total graph not stable! 2g-2+n = " + repr(e))
@@ -622,7 +617,7 @@ class KLevelGraph(SageObject):
 
         # components:
         for v in range(len(self.genera)):
-            if 3*self.genus(v) - 3 + len(self.legsatvertex(v)) < 0:
+            if 3 * self.genus(v) - 3 + len(self.legsatvertex(v)) < 0:
                 if not quiet:
                     print("Warning: Component " +
                           repr(v) +
@@ -653,8 +648,8 @@ class KLevelGraph(SageObject):
                 return False
             # iff the pole order at e[0] is > the poleorder at e[1], e[0]
             # should be on a higher level than e[1]
-            if (sign(self.orderatleg(e[0]) - self.orderatleg(e[1]))
-                    != sign(self.levelofleg(e[0]) - self.levelofleg(e[1]))):
+            if (sign(self.orderatleg(e[0]) - self.orderatleg(e[1])) !=
+                    sign(self.levelofleg(e[0]) - self.levelofleg(e[1]))):
                 if not quiet:
                     print("Warning: Orders at edge " + repr(e) +
                           " do not respect level crossing!")
@@ -667,16 +662,16 @@ class KLevelGraph(SageObject):
         return True
 
     #################################################################
-    ### End checks
+    # End checks
     #################################################################
 
     #################################################################
-    ### Cleanup functions
-    ### USE ONLY IN __init__!!! KLevelGraphs should be static!!!
+    # Cleanup functions
+    # USE ONLY IN __init__!!! KLevelGraphs should be static!!!
     #################################################################
     def _init_more(self):
         """
-        This should be used _only_ for intialisation!
+        This should be used _only_ for initialisation!
 
         Make sure everything is in order, in particular:
         * sortedlevels is fine
@@ -691,8 +686,8 @@ class KLevelGraph(SageObject):
         self.leglist = flatten(self.legs)
         # legs as dictionary
         self.legdict = {l: v for v in range(len(self.genera))
-                         for l in self.legs[v]}
-        self.maxleg = max([max(j+[0]) for j in self.legs])
+                        for l in self.legs[v]}
+        self.maxleg = max([max(j + [0]) for j in self.legs])
         # maxlevel is named a bit misleading, as it is the LOWEST level
         # (the max of the absolute values...)
         self.maxlevel = max([abs(l) for l in self.levels])
@@ -719,7 +714,7 @@ class KLevelGraph(SageObject):
         return (v, self.genera[v], 'LG')
 
     #################################################################
-    #### Extract a subgraph
+    # Extract a subgraph
     #################################################################
     def extract(self, vertices, edges):
         """
@@ -782,8 +777,18 @@ class KLevelGraph(SageObject):
         abovegraph = self.underlying_graph.subgraph(vertices)
         return abovegraph
 
+    def UG_without_infinity(self):
+        """
+        Subgraph of Underlying Graph without the vertices at infinity.
+
+        Returns:
+            SAGE graph
+        """
+        vertices = [self.UG_vertex(i) for i, _ in enumerate(self.genera)]
+        return self.underlying_graph.subgraph(vertices)
+
     #################################################################
-    #### Squishing ---- i.e. contracting horizontal edges / levels
+    # Squishing ---- i.e. contracting horizontal edges / levels
     #################################################################
 
     def _squish_horizontal(self, e):
@@ -832,7 +837,7 @@ class KLevelGraph(SageObject):
         """
         Squish the horizontal edge e and return the new graph.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
             sage: G = KLevelGraph.fromPOlist([1,1], [[1,2],[3,4]], [(2,3)], [1,-1,-1,1],[0,0],1)
@@ -859,7 +864,7 @@ class KLevelGraph(SageObject):
         At the moment, we remember all the edges (ee) that connect level l to
         level l-1. We then create a new KLevelGraph with the same data as self,
         the only difference being that all vertices of level l-1 have now been
-        assigned level l. We then remmove all (now horizontal!) edges in ee.
+        assigned level l. We then remove all (now horizontal!) edges in ee.
 
         In particular, all points and edges retain their numbering (only the level might have changed).
 
@@ -869,10 +874,10 @@ class KLevelGraph(SageObject):
         don't have legal pole orders for being horizontal (so checkedgeorders
         complains each time the constructor is called :/).
         """
-        if l == None:
+        if l is None:
             return self
         ll = self.nextlowerlevel(l)
-        if ll == False:
+        if ll is False:
             if not quiet:
                 print("Warning: Illegal level to contract: " + repr(l))
             if adddata:
@@ -885,8 +890,8 @@ class KLevelGraph(SageObject):
 
         vv = self.verticesonlevel(ll)
         # edges that go to next lower level, i.e. will be contracted
-        ee = [e for e in self.edgesatlevel(l) if self.levelofleg(e[1]) == ll
-              and not self.is_horizontal(e)]
+        ee = [e for e in self.edgesatlevel(l)
+              if self.levelofleg(e[1]) == ll and not self.is_horizontal(e)]
 
         if not quiet:
             print("Contracting edges", ee)
@@ -925,7 +930,7 @@ class KLevelGraph(SageObject):
         At the moment, we remember all the edges (ee) that connect level l to
         level l-1. We then create a new KLevelGraph with the same data as self,
         the only difference being that all vertices of level l-1 have now been
-        assigned level l. We then remmove all edges in ee.
+        assigned level l. We then remove all edges in ee.
 
         (In contrast to the old squish_vertical_slow, this is now done in
         one step and not recursively so we avoid a lot of the copying of graphs.)
@@ -941,11 +946,11 @@ class KLevelGraph(SageObject):
         Returns:
             tuple: raw data of the new graph
         """
-        if l == None:
+        if l is None:
             return self
         ll = self.nextlowerlevel(l)
         levelset = set([l, ll])
-        if ll == False:
+        if ll is False:
             if not quiet:
                 print("Warning: Illegal level to contract: " + repr(l))
             else:
@@ -1003,7 +1008,7 @@ class KLevelGraph(SageObject):
                 newlegs.append(self.legsatvertex(v)[:])
                 newlevels.append(self.levelofvertex(v))
 
-        # for the edges, we remove those with a delted edge:
+        # for the edges, we remove those with a deleted edge:
         newedges = []
         for start, end in self.edges:
             if start in deleted_legs:
@@ -1033,7 +1038,7 @@ class KLevelGraph(SageObject):
         Returns:
             KLevelGraph: new levelgraph with one level less.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
             sage: G = KLevelGraph.fromPOlist([1,2], [[1],[2,3,4]], [(1,2)], [0,-2,1,3],[0,-1],1)
@@ -1063,10 +1068,10 @@ class KLevelGraph(SageObject):
             return deepcopy(G)
         # recursive squishing forces us to go backwards, as the lower squished
         # level is always removed.
-        for i in reversed(range(self.numberoflevels()-1)):
+        for i in reversed(range(self.numberoflevels() - 1)):
             # unfortunately delta and squish use slightly incompatible level
             # numbering, as the "illegal" squish here is k-1
-            if abs(k)-1 == i:
+            if abs(k) - 1 == i:
                 continue
             if not quiet:
                 print("Squishing level", i)
@@ -1077,14 +1082,14 @@ class KLevelGraph(SageObject):
         return G
 
     #################################################################
-    #### end Squishing
+    # end Squishing
     #################################################################
 
     #################################################################
-    #### Isomorphisms
-    #### DEPRECATED!!!! USE EmbeddedLevelGraphs instead!
+    # Isomorphisms
+    # DEPRECATED!!!! USE EmbeddedLevelGraphs instead!
     ####
-    #### This only remains for the BIC generation comparison tests.
+    # This only remains for the BIC generation comparison tests.
     #################################################################
     def _init_invariant(self):
         """
@@ -1116,16 +1121,16 @@ class KLevelGraph(SageObject):
         """
         Check if a "vertex isomorphism" preserves the (relative) level structure
         """
-        return all([self.sortedlevels.index(self.levelofvertex(sv))
-                    == other.sortedlevels.index(other.levelofvertex(ov))
-                    for sv, ov in dV.items()])
+        return all(self.sortedlevels.index(self.levelofvertex(sv)) ==
+                   other.sortedlevels.index(other.levelofvertex(ov))
+                   for sv, ov in dV.items())
 
     def _legisom_preserves_poleorders(self, other, dL):
         """
         Check if a "leg isomorphism" preserves pole orders.
         """
-        return all([self.orderatleg(sl) == other.orderatleg(ol)
-                    for sl, ol in dL.items()])
+        return all(self.orderatleg(sl) == other.orderatleg(ol)
+                   for sl, ol in dL.items())
 
     def _leveliso(self, other, dV):
         """
@@ -1155,15 +1160,15 @@ class KLevelGraph(SageObject):
         # GraphIsoms consist of a tuple (dV,dL), where dV is a dictionary
         # translating the vertices and dL is one for the legs.
         levelisoms = [[dV, dL, self._leveliso(other, dV)] for [dV, dL] in isoms
-                      if self._genisom_preserves_levels(other, dV)
-                      and self._legisom_preserves_poleorders(other, dL)]
+                      if self._genisom_preserves_levels(other, dV) and
+                      self._legisom_preserves_poleorders(other, dL)]
         if adddata:
-            return (levelisoms != [], levelisoms)
+            return (bool(levelisoms), levelisoms)
         else:
-            return (levelisoms != [])
+            return (bool(levelisoms))
 
     #################################################################
-    #### Plotting
+    # Plotting
     #################################################################
     def plot_obj(self):
         """
@@ -1189,9 +1194,9 @@ class KLevelGraph(SageObject):
         for l in sorted(set(self.levels)):
             points_at_level = [leg for leg in self.list_markings()
                                if self.levelofleg(leg) == l]
-            if points_at_level == []:
+            if not points_at_level:
                 continue
-            legtext += "\nAt level %s: "%l
+            legtext += "\nAt level %s: " % l
             for leg in points_at_level:
                 legtext += "\n" + self._pointtype(leg)
                 legtext += " of order " + repr(self.orderatleg(leg))

@@ -21,6 +21,14 @@ to compute with the tautological ring of the moduli space of multi-scale
 differentials, a compactification of strata of flat surfaces. It is particularly
 tailored towards computing Euler characteristics of these spaces.
 
+Detailed information on the package is contained in the documents
+
+- `admcycles -- a Sage package for calculations in the tautological ring of the 
+  moduli space of stable curves [arxiv:2002.01709] <https://arxiv.org/abs/2002.01709>`_
+- `diffstrata -- a Sage package for calculations in the tautological ring of the
+  moduli space of Abelian differentials [arxiv:2006.12815] <https://arxiv.org/abs/2006.12815>`_
+
+
 Installation
 ------------
 
@@ -208,3 +216,15 @@ Authors
 - `Vincent Delecroix <http://www.labri.fr/perso/vdelecro/>`_
 - `Jason van Zelm <https://sites.google.com/view/jasonvanzelm>`_
 - `Jonathan Zachhuber <https://www.uni-frankfurt.de/50278800>`_
+
+Funding
+-------
+Johannes Schmitt was supported by the grant SNF-200020162928 and has received funding
+from the European Research Council (ERC) under the European Union Horizon 2020 research
+and innovation programme (grant agreement No 786580). He also profited from the SNF Early 
+Postdoc.Mobility grant 184245 and also wants to thank the Max Planck Institute for Mathematics 
+in Bonn for its hospitality.
+Vincent Delecroix was a guest of the Max-Planck Institut and then of the Hausdorff Institut
+for Mathematics during the development of the project.
+Jason van Zelm was supported by the Einstein Foundation Berlin during the course of this
+work.

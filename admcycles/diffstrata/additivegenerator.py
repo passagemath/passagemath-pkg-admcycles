@@ -11,7 +11,7 @@ import admcycles.stratarecursion
 
 import admcycles.diffstrata.elgtautclass
 
-from admcycles.diffstrata.aux import hash_AG
+from admcycles.diffstrata.auxiliary import hash_AG
 
 
 class AdditiveGenerator (SageObject):
@@ -49,7 +49,7 @@ class AdditiveGenerator (SageObject):
         # Careful! These are leg numbers on the whole graph, not on
         # the graphs inside the LevelStrata!!
         self._level_dict = {}
-        if not leg_dict is None:
+        if leg_dict is not None:
             for l in leg_dict:
                 self._level_dict[l] = self._G.LG.level_number(
                     self._G.LG.levelofleg(l))
@@ -96,7 +96,7 @@ class AdditiveGenerator (SageObject):
 
     def __str__(self):
         str = ""
-        if not self._leg_dict is None:
+        if self._leg_dict is not None:
             for l in self._leg_dict:
                 str += "Psi class %r with exponent %r on level %r * "\
                     % (l, self._leg_dict[l], self._level_dict[l])
@@ -105,7 +105,7 @@ class AdditiveGenerator (SageObject):
 
     def __mul__(self, other):
         """
-        Multiply to psi products on the same graph (add dictioaries).
+        Multiply to psi products on the same graph (add dictionaries).
 
         Args:
             other (AdditiveGenerator): Product of psi classes on same graph.
@@ -113,7 +113,7 @@ class AdditiveGenerator (SageObject):
         Returns:
             AdditiveGenerator: Product of psi classes on same graph.
 
-        EXAMPLES ::
+        EXAMPLES::
 
 
             Also works without legs.
@@ -321,7 +321,7 @@ class AdditiveGenerator (SageObject):
         Returns:
             bool: True if there exists a leg map, False otherwise.
 
-        EXAMPLES ::
+        EXAMPLES::
 
         """
         return self._X.is_degeneration(self._enh_profile, ambient_enh_profile)
@@ -345,7 +345,7 @@ class AdditiveGenerator (SageObject):
             ONE = self._X.taut_from_graph(*amb)
         if n == 0:
             return ONE
-        return self._X.intersection(self.as_taut(), self.pow(n-1, amb), amb)
+        return self._X.intersection(self.as_taut(), self.pow(n - 1, amb), amb)
 
     @cached_method
     def exp(self, c, amb=None, stop=None):
@@ -403,7 +403,7 @@ class AdditiveGenerator (SageObject):
             stop = self._X.dim() + 1
         while k < stop and f != self._X.ZERO:
             k += 1
-            coeff *= c/k
+            coeff *= c / k
             f = self.pow(k, amb)
             e.append(coeff * f)
         return e
@@ -532,7 +532,7 @@ class AdditiveGenerator (SageObject):
             print(self)
             print("Product of level-wise integrals: %r" % prod)
             print("Stack factor: %r" % self.stack_factor)
-            print("Total: %r" % (prod*self.stack_factor))
+            print("Total: %r" % (prod * self.stack_factor))
             print("----------------------------------------------------")
         return self.stack_factor * prod
 
@@ -547,7 +547,7 @@ class AdditiveGenerator (SageObject):
             prodtautclass: the prodtautclass of self, multiplied with the Strataclasses of
                 the levels and all residue conditions removed.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,))
@@ -555,26 +555,31 @@ class AdditiveGenerator (SageObject):
             Outer graph : [2] [[1]] []
             Vertex 0 :
             Graph :      [2] [[1]] []
-            Polynomial : (-7/24)*(kappa_1^1 )_0
+            Polynomial : -7/24*(kappa_1)_0 + 79/24*psi_1
             <BLANKLINE>
             <BLANKLINE>
             Vertex 0 :
-            Graph :      [2] [[1]] []
-            Polynomial : 79/24*psi_1^1
+            Graph :      [1] [[1, 3, 4]] [(3, 4)]
+            Polynomial : -1/48
             <BLANKLINE>
             <BLANKLINE>
             Vertex 0 :
-            Graph :      [1, 1] [[8], [1, 9]] [(8, 9)]
-            Polynomial : (-19/24)*
-            <BLANKLINE>
-            <BLANKLINE>
-            Vertex 0 :
-            Graph :      [1] [[1, 8, 9]] [(8, 9)]
-            Polynomial : (-1/48)*
+            Graph :      [1, 1] [[3], [1, 4]] [(3, 4)]
+            Polynomial : -19/24
             sage: from admcycles.stratarecursion import Strataclass
             sage: X=GeneralisedStratum([Signature((4,-2,-2))], res_cond=[[(0,1)], [(0,2)]])
             sage: (X.additive_generator(((),0)).to_prodtautclass().pushforward() - Strataclass(1, 1, [4,-2,-2], res_cond=[2])).is_zero()
             True
+
+        TESTS::
+
+            sage: from admcycles import diffstrata, psiclass
+            sage: X = diffstrata.generalisedstratum.GeneralisedStratum(sig_list = [diffstrata.sig.Signature(tuple([8,-3,-2,-3]))], res_cond = [[(0,1)],[(0,2)]])
+            sage: X.psi(1).evaluate()
+            9
+            sage: v = X.ONE.to_prodtautclass().pushforward()
+            sage: (v*psiclass(1,1,4)).evaluate()
+            9
         """
         LG = self._G.LG
         stgraph = LG.stgraph
@@ -602,9 +607,9 @@ class AdditiveGenerator (SageObject):
                 assert len(tautlist) == 1
                 # we have to include the psi contribution:
                 stgraph_level = T._X.smooth_LG.LG.stgraph
-                adm_psis = admcycles.admcycles.decstratum(
+                adm_psis = T.psi_list[0][0] * admcycles.admcycles.decstratum(
                     stgraph_level, psi=psis)
-                adm_psis_taut = admcycles.admcycles.tautclass([adm_psis])
+                adm_psis_taut = adm_psis.to_tautological_class()  # admcycles.admcycles.tautclass([adm_psis])
                 tautlist = [tautlist[0] * adm_psis_taut]
                 ptc = admcycles.admcycles.prodtautclass(
                     stgraph_level, protaut=tautlist)
@@ -618,4 +623,3 @@ class AdditiveGenerator (SageObject):
             prod = prod.factor_pullback(
                 vertices[l], ptc)  # returns product (!)
         return prod
-

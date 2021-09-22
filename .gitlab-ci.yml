@@ -3,6 +3,7 @@ image: continuumio/miniconda3:latest
 variables:
   SAGEMATH_VERSION: '9.1'
   PYTHON_VERSION: '3'
+  SAGE_TEST_CMD: 'sage -tp --force-lib --long'
 
 before_script:
   # These are taken from SageMath's .ci/setup-make-parallelity.sh. If anything
@@ -15,7 +16,8 @@ before_script:
   - conda config --add channels conda-forge
   - conda config --set channel_priority strict
   # Install the required bits of the SageMath distribution
-  - conda create -n sagemath sagelib=$SAGEMATH_VERSION python=$PYTHON_VERSION gap-defaults sympy matplotlib-base ipywidgets maxima
+  # NOTE: starting from sage 9.3 one could use numpy>= 1.20.0 (see https://trac.sagemath.org/ticket/31364)
+  - conda create -n sagemath numpy'<1.20.0' sagelib=$SAGEMATH_VERSION python=$PYTHON_VERSION gap-defaults sympy matplotlib-base ipywidgets maxima sphinx make flake8
   - source activate sagemath
   # Work around https://github.com/conda-forge/sagelib-feedstock/issues/99
   - ln -s `which python` $CONDA_PREFIX/bin/sage-system-python || true
@@ -27,6 +29,19 @@ coverage:
     - sage -coverage --summary ${CI_PROJECT_DIR}/admcycles/*.py
   coverage: '/^Global score: (\d+.\d+)\%/'
 
+pep8:
+  script:
+    # E501 line too long
+    # E741 ambiguous variable names
+    # N801 class names should use CapWords convention
+    # N802 function name should be lowercase
+    # N806 variable in function should be lowercase
+    # N813 camelcase imported as lowercase
+    # N817 camelcase imported as acronym
+    # W503 line break before binary operator
+    # W504 line break after binary operator
+    - flake8 --ignore=E501,E741,N801,N802,N803,N806,N813,N817,W503,W504 --exclude='__init__.py' ${CI_PROJECT_DIR}/admcycles
+
 test:
   script:
     # We cd to HOME since some sage commands refuse to run if others have write
@@ -34,8 +49,8 @@ test:
     # checked out source of admcycles.
     - cd
     # doctests
-    - sage -tp --force-lib --long ${CI_PROJECT_DIR}/admcycles
-    - sage -tp --force-lib --long ${CI_PROJECT_DIR}/docs/source
+    - ${SAGE_TEST_CMD} ${CI_PROJECT_DIR}/admcycles
+    - ${SAGE_TEST_CMD} ${CI_PROJECT_DIR}/docs/source
     # unittests
     - ${CI_PROJECT_DIR}/tests/run_tests.sh
     # doctests from the manual
@@ -43,19 +58,40 @@ test:
     - sage -python extract_tests.py
     - cd
     - sage -t --force-lib ${CI_PROJECT_DIR}/docs/manual/doctests.rst
+    # build documentation
+    - cd ${CI_PROJECT_DIR}/docs/
+    - make html SPHINXOPTS="-W"
 
+# On sagemath 8.9 we specifically disable long doctests because otherwise
+# we ran into trouble with double_ramification_cycle.py. We tracked it up
+# up to a bug with the sage-singular interface. See
+#   https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/122
+#   https://trac.sagemath.org/ticket/27261
 test-89:
   extends:
     - test
   variables:
     SAGEMATH_VERSION: '8.9'
     PYTHON_VERSION: '2.7'
+    SAGE_TEST_CMD: 'sage -tp --force-lib'
 
 test-90:
   extends:
     - test
   variables:
     SAGEMATH_VERSION: '9.0'
+
+test-91:
+  extends:
+    - test
+  variables:
+    SAGEMATH_VERSION: '9.1'
+
+test-92:
+  extends:
+    - test
+  variables:
+    SAGEMATH_VERSION: '9.2'
 
 benchmark:
   # Run benchmarks and publish the results as build artifacts.
@@ -72,7 +108,7 @@ benchmark:
   script:
     # Install ASV in a fresh environment
     - conda deactivate
-    - conda create -n asv asv python=2.7 git coreutils
+    - conda create -n asv asv git coreutils
     - source activate asv
     # Perform minimal git configuration for ASV
     - git config --global user.name 'CI Benchmark'

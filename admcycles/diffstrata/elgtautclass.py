@@ -8,6 +8,7 @@ from sage.structure.sage_object import SageObject  # pylint: disable=import-erro
 from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
 
 import admcycles.diffstrata.additivegenerator
+import admcycles.admcycles
 
 
 class ELGTautClass (SageObject):
@@ -86,10 +87,10 @@ class ELGTautClass (SageObject):
         return self.__add__(other)
 
     def __neg__(self):
-        return (-1)*self
+        return (-1) * self
 
     def __sub__(self, other):
-        return self + (-1)*other
+        return self + (-1) * other
 
     def __mul__(self, other):
         if 0 == other:
@@ -103,7 +104,7 @@ class ELGTautClass (SageObject):
             return self * other.as_taut()
         try:
             # check if other is a tautological class
-            _other_psi_list = other._psi_list
+            other._psi_list
         except AttributeError:
             # attempt scalar multiplication:
             new_psis = [(coeff * other, psi) for coeff, psi in self._psi_list]
@@ -174,7 +175,7 @@ class ELGTautClass (SageObject):
         Returns:
             QQ: integral of self on X
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((0,0))])
@@ -254,7 +255,7 @@ class ELGTautClass (SageObject):
             boolean: True if self has at most one summand and that is of the form
                 AdditiveGenerator(((), 0), psis).
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,))
@@ -284,7 +285,7 @@ class ELGTautClass (SageObject):
             prodtautclass: admcycles prodtautclass corresponding to self pushed forward
                 to the stable graph with one vertex.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,))
@@ -292,28 +293,23 @@ class ELGTautClass (SageObject):
             Outer graph : [2] [[1]] []
             Vertex 0 :
             Graph :      [2] [[1]] []
-            Polynomial : (-7/24)*(kappa_1^1 )_0
+            Polynomial : -7/24*(kappa_1)_0 + 79/24*psi_1
             <BLANKLINE>
             <BLANKLINE>
             Vertex 0 :
-            Graph :      [2] [[1]] []
-            Polynomial : 79/24*psi_1^1
+            Graph :      [1] [[1, 2, 3]] [(2, 3)]
+            Polynomial : -1/48
             <BLANKLINE>
             <BLANKLINE>
             Vertex 0 :
-            Graph :      [1, 1] [[6], [1, 7]] [(6, 7)]
-            Polynomial : (-19/24)*
-            <BLANKLINE>
-            <BLANKLINE>
-            Vertex 0 :
-            Graph :      [1] [[1, 6, 7]] [(6, 7)]
-            Polynomial : (-1/48)*
+            Graph :      [1, 1] [[2], [1, 3]] [(2, 3)]
+            Polynomial : -19/24
             sage: (X.xi^X.dim()).evaluate() == (X.xi^X.dim()).to_prodtautclass().pushforward().evaluate()
             True
         """
         G = self._X.smooth_LG
         stgraph = G.LG.stgraph
-        total = 0
+        total = admcycles.admcycles.prodtautclass(stgraph, terms=[])
         for c, AG in self.psi_list:
             ptc = AG.to_prodtautclass()
             # sort vertices by connected component:
@@ -323,10 +319,13 @@ class ELGTautClass (SageObject):
             for v, _ in enumerate(G.LG.genera):
                 mp_on_stratum = G.dmp[G.LG.legs[v][0]]
                 # find this marked point on AG:
+                l_AG = AG._G.dmp_inv[mp_on_stratum]
+                # get the corresponding vertex
                 LG = AG._G.LG
+                v_AG = LG.vertex(l_AG)
                 # we use the underlying graph:
-                UG_v = LG.UG_vertex(v)
-                for w, g, kind in LG.underlying_graph.connected_component_containing_vertex(
+                UG_v = LG.UG_vertex(v_AG)
+                for w, g, kind in LG.UG_without_infinity().connected_component_containing_vertex(
                         UG_v):
                     if kind != 'LG':
                         continue
@@ -337,4 +336,3 @@ class ELGTautClass (SageObject):
             pf = ptc.partial_pushforward(stgraph, vertex_map, leg_map)
             total += c * pf
         return total
-
