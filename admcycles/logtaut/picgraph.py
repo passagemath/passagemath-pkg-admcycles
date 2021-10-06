@@ -408,8 +408,8 @@ class PicGraph(StableGraph):
             if RC in fdk:#shoudl always be true, but problem with ssuzumra implementation. 
                 myflow = flow_dict[RC][0]
                 stable_multideg = flow_dict[RC][1][0]
-                print(stable_multideg)
-                print(self.multideg)
+                # print(stable_multideg)
+                # print(self.multideg)
                 edge_leng_dict = {}
                 for i in range(len(self.edges())):
                     edge_leng_dict[self.edges()[i]] = RR[i]
@@ -417,10 +417,16 @@ class PicGraph(StableGraph):
                 value_dict[RC] = sum([alpha[i] * (self.multideg[i] + stable_multideg[i]) for i in range(len(self.genera()))])
         return value_dict
 
+    def second_PL_function(self, v, vert0 = 0):
+        mydict = self.values_of_second_PL_function(v, vert0 = vert0)
+        mykeys = mydict.keys()
+        myrays = [[c.rays()[0].coefficients(), mydict[c]] for c in mykeys]
+        return PL_from_ray_values(myrays)
+
     def normalised_f2(self, v, vert0 = 0):
         asd = self.values_of_second_PL_function(v, vert0)
         mylist = [[C.rays()[0], asd[C]] for C in [a for a in asd.keys()]]
-        print(mylist)
+        # print(mylist)
         newlist = []
         for xx in mylist:
             coords = xx[0]
