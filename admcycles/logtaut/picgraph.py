@@ -2003,6 +2003,39 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
             return self.element_class(self, {c:self.polynomial_ring().one() for c in self._fan.cones(codim=0)})
         raise NotImplementedError
 
+    def phi(self, C):
+        r"""
+        Return the piecewise linear function associated to the cone C of the underlying fan.
+        
+        For a simplicial fan and C a ray, it is supported on the star of C: it is the unique linear function
+        equal to 1 on the generator of that ray and zero on all other rays of the fan. For C general,
+        it is the product of phi_R for R in the rays of C.
+        
+        EXAMPLES::
+
+            sage: from admcycles.logtaut.picgraph import PiecewisePolynomialRing
+            sage: F1 = Fan([Cone([(1,0),(1,1)]), Cone([(1,1),(0,1)])])
+            sage: R = PiecewisePolynomialRing(F1)
+            sage: R.phi(Cone([(1,1)]))
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(1, 0), N(1, 1)) : x1
+            (N(0, 1), N(1, 1)) : x0
+            sage: R.phi(Cone([(1,0),(1,1)]))
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(1, 0), N(1, 1)) : x0*x1 - x1^2
+            (N(0, 1), N(1, 1)) : 0
+        """
+        if self.is_stacky() or not self._fan.is_simplicial():
+            raise ValueError('phi only implemented for simplicial fans')
+        if C.dim() == 1:
+            data = [[r, ZZ(r in C)] for r in self._fan.rays()]
+            return PL_from_fan_and_ray_values(self._fan, data)
+            # CoF = self._fan.cone_containing(C)
+            # starcones = CoF.star_generators()            
+        else:
+            return prod(self.phi(r) for r in C.faces(1))
+        
+
     def _element_constructor_(self, arg):
         r"""
         TESTS::
