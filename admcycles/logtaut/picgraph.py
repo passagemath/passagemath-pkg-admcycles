@@ -1554,6 +1554,30 @@ class StackyFan(FiniteCat):
         return self._dim
     def refines(self, other):
         return self.objects==other.objects and all(self.fan(ob).refines(other.fan(ob)) for ob in self.objects) #TODO: ignores facemaps
+    def common_refinement(self, other):
+        r"""
+        Computes the common refinement of self and other, assuming that the underlying objects agree.
+        
+        EXAMPLES::
+        
+            sage: from admcycles.logtaut.picgraph import StackyFan
+            sage: F11 = Fan([Cone([(1,0),(0,1)]), Cone([(1,0),(0,-1)])])
+            sage: F12 = Fan([Cone([(1,1),(0,1)]), Cone([(1,1),(0,-1)])])
+            sage: F21 = Fan([Cone([(0,0,1),(1,0,1),(0,1,1),(1,1,1)])])
+            sage: F22 = F21.make_simplicial()
+            sage: SF1 = StackyFan({0:F11, 's':F21},[])
+            sage: SF2 = StackyFan({0:F12, 's':F22},[])
+            sage: SF = SF1.common_refinement(SF2)
+            sage: SF.fan(0).rays()
+            N(0,  1),
+            N(0, -1),
+            N(1,  0),
+            N(1,  1)
+            in 2-d lattice N
+            sage: SF.fan('s')==F22
+            True
+        """
+        return StackyFan({ob: f.common_refinement(other._fandict[ob]) for ob, f in self._fandict.items()} , self._facemapdict) #TODO: ignores facemaps
     def __hash__(self):
         return hash(tuple(sorted(self._fandict.items())))
     
@@ -1719,8 +1743,6 @@ class PiecewisePolynomial(ModuleElement):
         TESTS::
 
             sage: from admcycles.logtaut.picgraph import PiecewisePolynomialRing
-            sage: F1 = Fan([Cone([(1,1),(0,1)]), Cone([(1,1), (0,-1)])])
-            sage: F2 = Fan([Cone([(1,-1),(0,1)]), Cone([(1,-1), (0,-1)])])
             sage: C11 = Cone([(1,1),(0,1)]); C12 = Cone([(1,1),(0,-1)])
             sage: C21 = Cone([(1,-1),(0,1)]); C22 = Cone([(1,-1),(0,-1)])
             sage: F1 = Fan([C11, C12])
@@ -1735,6 +1757,22 @@ class PiecewisePolynomial(ModuleElement):
             (N(0, 1), N(1, 1)) : x0^2 + 2*x0
             (N(1, -1), N(1, 1)) : x0^2 + x0 + x1
             (N(0, -1), N(1, -1)) : x1^2 + x0 + x1
+            
+            sage: from admcycles.logtaut.picgraph import StackyFan, PiecewisePolynomialRing
+            sage: F11 = Fan([Cone([(1,0),(0,1)]), Cone([(1,0),(0,-1)])])
+            sage: F12 = Fan([Cone([(1,1),(0,1)]), Cone([(1,1),(0,-1)])])
+            sage: SF1 = StackyFan({0:F11},[])
+            sage: SF2 = StackyFan({0:F12},[])
+            sage: R1 = PiecewisePolynomialRing(SF1)
+            sage: R2 = PiecewisePolynomialRing(SF2)
+            sage: R11 = PiecewisePolynomialRing(F11)
+            sage: R12 = PiecewisePolynomialRing(F12)
+            sage: a = R11.phi(Cone([(1,0)]))
+            sage: b = R12.phi(Cone([(0,1)]))
+            sage: A = R1({0:a})
+            sage: B = R2({0:b})
+            sage: C = A+B
+            
         """
         P = self.parent()
         Q = other.parent()
@@ -1935,10 +1973,11 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
         else:
             raise ValueError('fan must be RationalPolyhedralFan or StackyFan')
         
-    def polynomial_ring(self):
+    def polynomial_ring(self, ob=None):
         r"""
         The polynomial ring containing the individual polynomials on cones (with respect to common
         lattice in case of non-stacky fans).
+        If ob is given (in stacky case) instead return PiecewisePolynomialRing on fan associated to ob.
         
         EXAMPLES::
         
@@ -1948,7 +1987,9 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
             sage: S.polynomial_ring()
             Multivariate Polynomial Ring in x0, x1 over Rational Field
         """
-        return PolynomialRing(self.base_ring(), self._fan.dim(), 'x')
+        if not self.is_stacky() or ob is None:
+            return PolynomialRing(self.base_ring(), self._fan.dim(), 'x')
+        return PiecewisePolynomialRing(self._fan.fan(ob), base_ring=self.base_ring())
 
     def is_stacky(self):
         r"""
@@ -2189,11 +2230,15 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
             P = arg.parent()
             if P == self:
                 return self.element_class(self, {g: term.copy() for g, term in arg._polydict.items()})
-            if P.is_stacky() or self.is_stacky():
-                raise NotImplementedError
+            #if P.is_stacky() or self.is_stacky():
+                # raise NotImplementedError
             if not self._fan.refines(P._fan):
                 raise ValueError('can only create element from piecewise polynomial on coarser fan')
-            di = {c:arg._polydict[P._fan.cone_containing(sum(c.rays(), c.lattice().zero()))] for c in self._fan.cones(codim=0)}
+            if P.is_stacky():
+                F = self._fan
+                di = {c: self.polynomial_ring(c)(arg._polydict[c])   for c in F.maxobjects()}
+            else:
+                di = {c:arg._polydict[P._fan.cone_containing(sum(c.rays(), c.lattice().zero()))] for c in self._fan.cones(codim=0)}
             return self.element_class(self, di)
         elif isinstance(arg, dict):
             return self.element_class(self, arg)
