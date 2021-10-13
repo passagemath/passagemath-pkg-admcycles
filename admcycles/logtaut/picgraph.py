@@ -1754,6 +1754,32 @@ class PiecewisePolynomial(ModuleElement):
             return P.element_class(P, {c:self.polynomial(c) * other.polynomial(c) for c in self._polydict})
         raise ValueError('functions live on different fans')
 
+    def pushforward(self, F):
+        r"""
+        Computes the pushforward of self to a fan F that is coarser than the underlying
+        fan of self.
+        
+        EXAMPLES::
+        
+            sage: from admcycles.logtaut.picgraph import PiecewisePolynomialRing
+            sage: F1 = Fan([Cone([(1,0),(1,1)]), Cone([(1,1),(0,1)])])
+            sage: R = PiecewisePolynomialRing(F1)
+            sage: tau = R.phi(Cone([(1,1)]))
+            sage: F2 = Fan([Cone([(1,0),(0,1)])])
+            sage: tau.pushforward(F2)  # pi_*(E) = 0
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(1, 0), N(0, 1)) : 0
+            sage: (tau**2).pushforward(F2) # pi_*(E^2) = - [pt]
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(1, 0), N(0, 1)) : -x0*x1
+        """
+        P = self.parent()
+        Q = PiecewisePolynomialRing(F, base_ring=P.base_ring())
+        S = Q.polynomial_ring()
+        dic, dicinv = refinedicts(P._fan, F)
+        polydict = {C : S(Q.phiinverse(C)**(-1)*sum(P.phiinverse(D)*self.polynomial(D) for D in dicinv[C])) for C in F.cones(codim=0)}
+        return Q(polydict)
+
     def _richcmp_(self, other, op):
         r"""
         Implementation of comparisons (``==`` and ``!=``).
@@ -1854,6 +1880,7 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
         """
         Parent.__init__(self, base=base_ring, category=Algebras(base_ring).Commutative())
         self._fan = fan
+        self._phiinvdict = None
         if isinstance(fan, sage.geometry.fan.RationalPolyhedralFan):
             self._stacky = False
         elif isinstance(fan, StackyFan):
@@ -2034,6 +2061,37 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
             # starcones = CoF.star_generators()            
         else:
             return prod(self.phi(r) for r in C.faces(1))
+    
+    def phiinverse(self, C):
+        r"""
+        Return the rational function phi_C^(-1) associated to the cone C of the
+        underlying fan.
+
+        EXAMPLES::
+
+            sage: from admcycles.logtaut.picgraph import PiecewisePolynomialRing
+            sage: F1 = Fan([Cone([(1,0),(1,1)]), Cone([(1,1),(0,1)])])
+            sage: R = PiecewisePolynomialRing(F1)
+            sage: R.phiinverse(Cone([(1,0),(1,1)]))
+            1/(x0*x1 - x1^2)
+            sage: C = Cone([(0,0,1),(1,0,1),(0,1,1),(1,1,1)])
+            sage: F2 = Fan([C])
+            sage: R = PiecewisePolynomialRing(F2)
+            sage: R.phiinverse(C)
+            (-x2)/(-x0^2*x1^2 + x0^2*x1*x2 + x0*x1^2*x2 - x0*x1*x2^2)
+            sage: F3=F2.subdivide(new_rays=[vector(QQ,(1,1,2))])
+            sage: R = PiecewisePolynomialRing(F3)
+            sage: sum(R.phiinverse(C) for C in F3.cones(codim=0)) # should agree with phiinverse for F2
+            x2/(x0^2*x1^2 - x0^2*x1*x2 - x0*x1^2*x2 + x0*x1*x2^2) 
+        """
+        if self._phiinvdict is not None:
+            return self._phiinvdict[C]
+        # compute entire dictionary at once
+        Fsimp = self._fan.make_simplicial()
+        R = PiecewisePolynomialRing(Fsimp)
+        dic, dicinv = refinedicts(Fsimp, self._fan)
+        self._phiinvdict = {C: sum(R.phi(D).polynomial(D)**(-1) for D in dicinv[C]) for C in dicinv}
+        return self._phiinvdict[C]
         
 
     def _element_constructor_(self, arg):
@@ -2144,6 +2202,36 @@ def refines(self, other):
     return self.common_refinement(other) == self
     
 sage.geometry.fan.RationalPolyhedralFan.refines = refines
+
+def refinedicts(self, other):
+    r"""
+    For fan self refining the fan other, return dictionaries dic, dicinv, where
+    dic sends maximal cones of self to the cones of other containing them, and dicinv
+    sends maximal cones of other to the list of cones of self contained in them.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.logtaut.picgraph import refinedicts
+        sage: F1 = Fan([Cone([(1,0),(1,1)]), Cone([(1,1),(0,1)])])
+        sage: F2 = Fan([Cone([(1,0),(0,1)])])
+        sage: dic, dicinv = refinedicts(F1, F2)
+        sage: [(C.rays(), dic[C].rays()) for C in dic]
+        [(N(1, 0),
+          N(1, 1)
+          in 2-d lattice N, N(1, 0),
+          N(0, 1)
+          in 2-d lattice N), (N(0, 1),
+          N(1, 1)
+          in 2-d lattice N, N(1, 0),
+          N(0, 1)
+          in 2-d lattice N)]
+    """
+    dic = {C : other.cone_containing(C) for C in self.cones(codim=0)}
+    dicinv = defaultdict(list)
+    for C in dic:
+        dicinv[dic[C]].append(C)
+    return dic, dict(dicinv)
+    
 
 def PL_from_ray_values(data):
     r"""
