@@ -1534,6 +1534,8 @@ class StackyFan(FiniteCat):
         self._facemapdict = facemaps
     # def __repr__(self):
     #     return "Stacky fan built from " + str(len(self.objects())) + " fans and some face maps. "
+    def __eq__(self, other):
+        return self._fandict==other._fandict and self._facemapdict==other._facemapdict
     def is_face_of(self, C1, C2):
         r"""here C1, C2 are cones, and this function will check whether C1 is a face of C2. If all facemaps are given this is fast, but if only a generating set is given then there is something to check. """
         return NotImplementedError
@@ -1771,8 +1773,13 @@ class PiecewisePolynomial(ModuleElement):
             sage: b = R12.phi(Cone([(0,1)]))
             sage: A = R1({0:a})
             sage: B = R2({0:b})
-            sage: C = A+B
-            
+            sage: A+B
+            Piecewise polynomial on Finite category with 1 objects.
+            0 :
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(0, 1), N(1, 1)) : x1
+            (N(1, 1), N(1, 0)) : x0
+            (N(0, -1), N(1, 0)) : x0   
         """
         P = self.parent()
         Q = other.parent()
@@ -1829,6 +1836,27 @@ class PiecewisePolynomial(ModuleElement):
             (N(0, 1), N(1, 1)) : 2*x0^3
             (N(1, -1), N(1, 1)) : x0^3 + x0^2*x1
             (N(0, -1), N(1, -1)) : x0*x1^2 + x1^3
+
+            sage: from admcycles.logtaut.picgraph import StackyFan, PiecewisePolynomialRing
+            sage: F11 = Fan([Cone([(1,0),(0,1)]), Cone([(1,0),(0,-1)])])
+            sage: F12 = Fan([Cone([(1,1),(0,1)]), Cone([(1,1),(0,-1)])])
+            sage: SF1 = StackyFan({0:F11},[])
+            sage: SF2 = StackyFan({0:F12},[])
+            sage: R1 = PiecewisePolynomialRing(SF1)
+            sage: R2 = PiecewisePolynomialRing(SF2)
+            sage: R11 = PiecewisePolynomialRing(F11)
+            sage: R12 = PiecewisePolynomialRing(F12)
+            sage: a = R11.phi(Cone([(1,0)]))
+            sage: b = R12.phi(Cone([(0,1)]))
+            sage: A = R1({0:a})
+            sage: B = R2({0:b})
+            sage: A*B
+            Piecewise polynomial on Finite category with 1 objects.
+            0 :
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(0, 1), N(1, 1)) : -x0^2 + x0*x1
+            (N(1, 1), N(1, 0)) : 0
+            (N(0, -1), N(1, 0)) : 0
         """
         P = self.parent()
         Q = other.parent()
@@ -2284,7 +2312,7 @@ class PiecewisePolynomialRingFunctor(ConstructionFunctor):
         if isinstance(other, PiecewisePolynomialRingFunctor):
             if self._fan == other._fan:
                 return PiecewisePolynomialRingFunctor(self._fan)
-            return PiecewisePolynomialRingFunctor(self._fan.common_refinement(other._fan))
+            return PiecewisePolynomialRingFunctor(self._fan.common_refinement(other._fan)) 
         # if isinstance(other, PiecewisePolynomialRingFunctor) and \
                 # self._fan == other._fan:
             # return PiecewisePolynomialRingFunctor(self._fan)
