@@ -27,3 +27,8 @@ valuelist = PGs.normalised_f2(phi)
 points = [a[0] + [a[1]] for a in valuelist]
 PP = Polyhedron(points)
 
+# 
+G = StableGraph([1,1],[[1,2],[3,4]], [(1,3), (2,4)])
+EG = StableGraph([1,1,0],[[1,2],[3,4],[5,6]], [(1,3), (2,5), (6,4)])
+dflow = {1:3, 3:-3, 2:1, 5:-1, 6:1, 4:-1}
+subdivided_edges_to_lin_combs_of_edges(G, EG, dflow)
