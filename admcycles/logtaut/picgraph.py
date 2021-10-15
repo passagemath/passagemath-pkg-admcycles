@@ -265,7 +265,6 @@ class PicGraph(StableGraph):
         for G in QSlist:
             if are_linearly_equivalent(G.expanded_graph(), self):
                 return G
-
 #todo: make the next function output also flows with some zeros in. 
     def list_relevant_flows(self):
         r"""
@@ -435,22 +434,6 @@ class PicGraph(StableGraph):
             normalisedval = xx[1] * ilen
             newlist.append([normalisedcoords, normalisedval])
         return newlist
-
-
-
-
-
-        
-
-
-
-
-# def a_val_of_second_PL_function(PG, cone, flow)
-
-
-#I think it should be enough to compute the values of F_2 on the rays, i.e. we can ignore graphs that get subdivided. 
-
-
 
 def are_linearly_equivalent(G1,G2):
     r""" Check whether two PicGraphs are linearly equivalent. It first checks that the underlying graphs are the same! If you want to be 
