@@ -1365,6 +1365,36 @@ def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
     return [flow_dict]
   return ans_list
 
+def subdivided_edges_to_lin_combs_of_edges(G, EG, FF):
+    # Here G is a graph, EG is a subdivision of E, and F is a flow on EG. 
+    # I'm assuming that EG has the new vertices appended at the end of the vertex list, 
+    # and that the new edges are built by inserting new legs inside the old edge (as in the construction in the above code). 
+    nE = len(G.edges())
+    nEtilde = len(EG.edges())
+    #output will be an ne x netilde matrix with rational (maybe integer) entries. 
+    B = EG.cycle_basis()
+    flow_span_basis = []
+    for gamma in B:
+        Dvect = []
+        for i in range(len(gamma)):
+            Dvect.append(gamma[i] * FF[EG.edges()[i][0]])
+        flow_span_basis.append(Dvect)
+    # Need to define a collection of netilde vectors of length ne (these will be the columns of our matrix). 
+    # coldict = {}
+    # for e in EG.edges():
+    #     if e in G.edges():
+    #         out = []
+    #         for x in G.edges():
+    #             if x == e:
+    #                 out.append(1)
+    #             else: out.append(0)
+    #         coldict[e] = out
+    V = VectorSpace(QQ, nE * nEtilde)
+    biglist = []
+    for i in range(nE * nE):
+        thisrow = []
+    M1 = Matrix(biglist)
+    return "aaaaaaah"
 
 
 
