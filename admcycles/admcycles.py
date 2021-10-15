@@ -222,17 +222,24 @@ def degeneration_graph(g, n, rmax=None):
 
     return (deglist, invlist)
 
-# finds Gr in the degeneration_graph of the corresponding (g,n), where markdic is a dictionary sending markings of Gr to 1,2,..,n
-# returns a tuple (r,i,dicv,dicl), where
-#   * the graph isomorphic to Gr is in degeneration_graph(g,n)[0][r][i][0]
-#   * dicv, dicl are dictionaries giving the morphism of stgraphs from Gr to degeneration_graph(g,n)[0][r][i][0]
+
 
 
 def deggrfind(Gr, markdic=None):
-    # global Graph1
-    # global Graph2
-    # global Grdeggrfind
-    # Grdeggrfind = deepcopy(Gr)
+    r"""
+    Finds Gr in the degeneration_graph of the corresponding (g,n), where markdic is 
+    a dictionary sending markings of Gr to 1,2,..,n.
+    Returns a tuple (r,i,dicv,dicl), where
+      * the graph isomorphic to Gr is in degeneration_graph(g,n)[0][r][i][0]
+      * dicv, dicl are dictionaries giving the morphism of stgraphs from Gr to 
+        degeneration_graph(g,n)[0][r][i][0]
+    
+    EXAMPLES::
+    
+        sage: from admcycles.admcycles import StableGraph, deggrfind
+        sage: deggrfind(StableGraph([0],[[1,4,6]],[(4,6)]))
+        (1, 0, {0: 0}, {1: 1, 4: 2, 6: 3})
+    """
     g = Gr.g()
     n = len(Gr.list_markings())
     r = Gr.num_edges()

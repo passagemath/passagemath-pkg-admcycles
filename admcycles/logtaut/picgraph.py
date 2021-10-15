@@ -17,7 +17,8 @@ from sage.categories.rings import Rings
 from collections import defaultdict
 
 
-from admcycles import StableGraph
+from admcycles import StableGraph, TautologicalRing
+from admcycles.admcycles import degeneration_graph, deggrfind, dicv_reconstruct
 
 import itertools
 
@@ -1634,14 +1635,148 @@ class ModuliStableTropicalCurves(StackyFan):
         # I think that by fixing a representative of each stable graph with degeneration_graph, we do have a canonical ordering on the edges
         # So in principle I think all the data needed is there, but probably we should write functions to conveniently access this data.
         # return NotImplementedError
+
+# degeneration_graph computes a data structure containing all isomorphism classes of stable graphs of genus g with n markings 1,...,n and the information about one-edge degenerations between them as well as a lookup table for graph-invariants, to quickly identify the index of a given graph
+# optional argument: rmax = maximal number of edges that should be computed (so rmax < 3*g-3+n means only a partial degeneration graph is computed - if function had been called with higher rmax before, a larger degeneration_graph will be returned
+# the function will look for previous calls in the dictionary of cached_function and restart from there
+# output = (deglist,invlist)
+# deglist is a list [L0,L1,L2,...] where Lk is itself a list [G0,G1,G2,...] with all isomorphism classes of stable graphs having k edges
+# the entries Gj have the form [stgraph Gr, (tuple of the half-edges of Gr), set of morphisms to L(j-1), set of morphisms from L(j+1)]
+# a morphism A->B is of the form (DT,halfedgeimages), where
+#   * DT is the number of B in L(j-1) or of A in L(j+1)
+#   * halfedgeimages is a tuple (of length #halfedges(B)) with entries 0,1,...,#halfedges(A)-1, where halfedgeimages[i]=j means halfedge number i of B corresponds to halfedge number j in A
+# invlist is a list [I0,I1,I2,...] where Ik is a list [invariants,boundaries], where
+#   * invariants is a list of all Gr.invariant() for Gr in Lk
+#   * boundaries is a list [i0,i1,i2,...] of indices such that the Graphs in Lk with invariant number N (in invariants) are G(i(N)+1), ..., G(i(N+1))
+
+
+# degeneration_graph(g,n)[0][r][i][0]
+
     
-    def tautological_class(self, f):
+    def maximal_graph_containing(self, gamma):
+        r"""
+        Given a stable graph gamma, return a tuple (Gamma, dicv, dicl, dice) of a 3-valent
+        graph Gamma and maps dicv: V(Gamma) -> V(gamma), dicl: H(gamma) -> H(Gamma),
+        dice: E(gamma) -> E(Gamma) writing Gamma as a specialization of gamma.
+        
+        EXAMPLES::
+        
+            sage: from admcycles.logtaut.picgraph import ModuliStableTropicalCurves
+            sage: from admcycles import StableGraph
+            sage: M = ModuliStableTropicalCurves(0,5)
+            sage: gamma = StableGraph([0,0],[[1,3,5,6],[2,4,9]],[(9,6)])
+            sage: M.maximal_graph_containing(gamma)
+            ([0, 0, 0] [[1, 6, 8], [2, 4, 7], [3, 5, 9]] [(6, 7), (8, 9)],
+             {0: 0, 1: 1, 2: 0},
+             {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 9: 7},
+             {(9, 6): (6, 7)})        
+        """
+        g,n = (self._g, self._n)
+        r, i, _, dicl = deggrfind(gamma)
+        dicl = {i:dicl[i] for i in dicl if i>n} # removing the markings
+        for e in range(gamma.num_edges(), 3*g-3+n):
+            he, mor = self._DG[0][r][i][1], self._DG[0][r][i][3]
+            mor = next(iter(mor))
+            hetarget = self._DG[0][r+1][mor[0]][1]
+            diclnew = {a:hetarget[b] for a,b in zip(he, mor[1])}
+            dicl = {a: diclnew[dicl[a]] for a in dicl}
+            r+=1
+            i = mor[0]
+        dicl.update({i:i for i in range(1,n+1)}) # putting markings back in
+        Gamma = self._DG[0][r][i][0]
+        dicv = dicv_reconstruct(Gamma, gamma, dicl)
+        dice = dict()
+        for e in gamma.edges():
+            ep = (dicl[e[0]], dicl[e[1]])
+            if ep in Gamma.edges():
+                dice[e]=ep
+            else:
+                dice[e]=(ep[1], ep[0])
+        return (Gamma, dicv, dicl, dice)
+        
+    
+    def tautological_class(self, f, d=None):
         r"""
         Converts the piecewise polynomial function f on Mgntrop (with coefficients in
-        the tautological ring) into a TautologicalClass.
+        the tautological ring) into a TautologicalClass. If d is given, only compute 
+        codimension d (with respect to piecewise polynomial) part of the class.
+        
+        EXAMPLES::
+        
+            sage: from admcycles.logtaut.picgraph import ModuliStableTropicalCurves, PiecewisePolynomialRing, positive_orthant
+            sage: M = ModuliStableTropicalCurves(1,2)
+            sage: L = M._maxgraphs; L
+            [[0, 0] [[1, 2, 3], [4, 5, 6]] [(3, 4), (5, 6)],
+             [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)]]
+            sage: R = PiecewisePolynomialRing(M)
+            sage: S = PiecewisePolynomialRing(Fan([positive_orthant(2)]))
+            sage: tau = S.phi(Cone([(1,0)]))
+            sage: f = R({L[0]: tau, L[1]: S.zero()})
+            sage: f
+            Piecewise polynomial on Finite category with 2 objects.
+            [0, 0] [[1, 2, 3], [4, 5, 6]] [(3, 4), (5, 6)] :
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(1, 0), N(0, 1)) : x0
+            [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] :
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(1, 0), N(0, 1)) : 0
+            sage: t = M.tautological_class(f); t
+            Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
+            Polynomial : 1
+            sage: t = M.tautological_class(f**2); t
+            Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
+            Polynomial : -psi_5
+            sage: tau2 = S.phi(Cone([(0,1)]))
+            sage: g = R({L[0]: tau2, L[1]: tau+tau2})
+            sage: g
+            Piecewise polynomial on Finite category with 2 objects.
+            [0, 0] [[1, 2, 3], [4, 5, 6]] [(3, 4), (5, 6)] :
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(1, 0), N(0, 1)) : x1
+            [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] :
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(1, 0), N(0, 1)) : x0 + x1
+            sage: s = M.tautological_class(g); s
+            Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
+            Polynomial : 1/2
+            sage: s2 = M.tautological_class(g**2); s2
+            Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
+            Polynomial : -psi_4
+            <BLANKLINE>
+            Graph :      [0, 0] [[5, 2, 7], [6, 1, 8]] [(5, 6), (7, 8)]
+            Polynomial : 1
+            sage: (s**2-s2).simplify()
+            0
         """
-        R = TautologicalRing(self._g, self._n)
-        return R.zero()
+        g,n = (self._g, self._n)
+        R = TautologicalRing(g,n)
+        if d is None:
+            return sum((self.tautological_class(f,e) for e in range(3*g-3+n+1)), R.zero())
+        result = R.zero()
+        for t in R.generators(d):
+            ds = list(t._terms.values())[0]
+            # if t contains kappa-classes, or psi at markings, it cannot appear
+            kap, psi, _ = ds.poly[0]
+            gamma = ds.gamma
+            if any(k for k in kap) or any(i<=n for i in psi):
+                continue
+            # now we know ds is a StableGraph, decorated with powers of psi-classes at half-edges
+            # look up maximal cone that can tell us the correct coefficient
+            Gamma, _, _, dice = self.maximal_graph_containing(gamma)
+            R = f.parent().polynomial_ring()
+            x = R.gens()
+            E = Gamma.edges()
+            # compute the monomial which is the product of x_e ^ d_e where e runs through
+            # edges of Gamma coming from gamma, and d_e = d_1 + d_2 + 1 is the correct degree to give us
+            # the decoration psi_h^d_1 psi_h'^d_2 on the edge e            
+            mono = prod((x[E.index(dice[e])]**(psi.get(e[0],0)+psi.get(e[1],0)+1) for e in gamma.edges()), R.one())
+            # C is coefficient of mono in the correct monomial
+            C = f.polynomial((Gamma, positive_orthant(3*g-3+n)))[mono]
+            # Now you just have to stick together the correct binomial factors, signs, automorphism factors etc.
+            scalar_factor = ZZ(1) / ds.automorphism_number()
+            scalar_factor *= prod(((-1)**(psi.get(e[0],0)+psi.get(e[1],0))) * binomial(psi.get(e[0],0)+psi.get(e[1],0), psi.get(e[0],0)) for e in gamma.edges())
+            result += scalar_factor * C * t
+        return result
     
     
         
