@@ -1366,6 +1366,11 @@ def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
     return [flow_dict]
   return ans_list
 
+#The purpose of the next function is to translate from a PL function on the cone of the subdivided graph to a PL function on the cone of the original graph, given the additional data of a flow. 
+# IT gives the matrix of a linear function from edges of small graph to edges of subdivided graph. 
+#It is uniqeuly determined by the following two properties:
+# - when you compose with the `summation map' you get the identity on the edges of the original graph
+# - it takes ever vector coming by (pairing a flow with a directed cycle) to zero. 
 def subdivided_edges_to_lin_combs_of_edges(G, EG, FF):
     # Here G is a graph, EG is a subdivision of E, and F is a flow on EG. 
     # I'm assuming that EG has the new vertices appended at the end of the vertex list, 
@@ -1377,25 +1382,28 @@ def subdivided_edges_to_lin_combs_of_edges(G, EG, FF):
     flow_span_basis = []
     for gamma in B:
         Dvect = []
-        for i in range(len(gamma)):
-            Dvect.append(gamma[i] * FF[EG.edges()[i][0]])
+        for e in range(nEtilde):   
+            Dvect.append(FF[EG.edges()[e][0]] * gamma[e])
+        # for i in range(len(gamma)):
+        #     Dvect.append(gamma[i] * FF[EG.edges()[i][0]])
         flow_span_basis.append(Dvect)
-    # Need to define a collection of netilde vectors of length ne (these will be the columns of our matrix). 
-    # coldict = {}
-    # for e in EG.edges():
-    #     if e in G.edges():
-    #         out = []
-    #         for x in G.edges():
-    #             if x == e:
-    #                 out.append(1)
-    #             else: out.append(0)
-    #         coldict[e] = out
-    V = VectorSpace(QQ, nE * nEtilde)
-    biglist = []
-    for i in range(nE * nE):
-        thisrow = []
-    M1 = Matrix(biglist)
-    return "aaaaaaah"
+    M2_rows = []
+    for e in G.edges():
+        Dvect = []
+        for se in EG.edges():
+            if e == se or e[0] == se[1] or e[1] == se[0] or e[0] == se[0] or e[1] == se[1]:
+                Dvect.append(1)
+            else:
+                Dvect.append(0)
+        M2_rows.append(Dvect)
+    Mrows = flow_span_basis + M2_rows
+    M = Matrix(Mrows)
+    outmatrows = []
+    for i in range(nE):
+        Vi = [0 for a in B] + [0 for a in range(0, i)] + [1] + [0 for a in range(nE - i - 1)]
+        # outmatrows.append(Vi)
+        outmatrows.append(M.solve_right(Vi))    
+    return Matrix(outmatrows).transpose()
 
 
 
