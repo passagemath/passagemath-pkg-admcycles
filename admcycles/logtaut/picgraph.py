@@ -421,7 +421,74 @@ class PicGraph(StableGraph):
         mydict = self.values_of_second_PL_function(v, vert0 = vert0)
         mykeys = mydict.keys()
         myrays = [[c.rays()[0].coefficients(), mydict[c]] for c in mykeys]
+        #TODO: why do we not need PL_from_fan_and_ray_values(self.complete_fan(v), myrays) here??
         return PL_from_ray_values(myrays)
+        
+    def first_PP_function(self, v, dmax, vert0 = 0):
+        r"""
+        Compute function f_1 from formula of logDR.
+        
+        EXAMPLES::
+        
+            sage: from admcycles.logtaut.picgraph import *
+            sage: V = GraphStabilitySpace(1,2)
+            sage: phi = V(0,{(0,(1,2)):3, (1,):0.1, (2,):-0.1})
+            sage: PGs = PicGraph([0,0],[[1,3,4],[2, 5,6]],[(3,5),(4,6)], [3, -3])
+            sage: PGs.first_PP_function(phi,2)
+        """
+        g = self.g()
+        n = self.n()
+        CF, flow_dict = self.complete_fan(v, flows = True)
+        #need to get our hands on list of
+        # * maximal cones C of complete fan
+        # * extended graph EG and flow FF on EG associated to C
+        polydict = dict()
+        for C, EG, FF in magicallist:
+            S = PolynomialRing(QQ,self.num_edges(),'x') # Polynomial ring on unexpanded graph
+            x = S.gens()
+            T = PolynomialRing(QQ,EG.num_edges(),'y')   # Polynomial ring on expanded graph
+            y = T.gens()
+
+            # For directweights= True, assume that G is a (pre)stable graph, and 
+            # Avector = exp_list, given_weights, where
+              
+              # * exp_list = [c for each edge decorated with (-psi -psi')^c]
+              # * given_weights = [weight(v) for v in gamma.vertices()]
+            
+            # and computes the (r=0)-coefficient of x^exp_list in the expression
+            
+            # r^(-h^1(G))/Aut(G) \sum_w \prod_{e in E(Gamma)} exp(w(h) w(h')/2 * x_e).
+
+            
+            # write down the piecewise polynomial function on EG
+            EGpoly = T.zero()
+            numEG = EG.num_edges()
+            EGweights = [0 for i in range(numEG)]  #TODO: create list of weights on vertices of EG
+            for d in range(dmax+1):
+                for W in IntegerVectors(d, numEG):
+                    # want to compute the coefficient of y^W 
+                    # for this: need graph EGc obtained from EG by contracting edges with weight 0 in W
+                    if 0 in W:
+                        EGc = EG.copy()
+                        _,_,_,diccv = EGc.contract_edge([e for i,e in enumerate(EG.edges()) if W[i]==0], adddata=True)
+                        Wc = [w for w in W if w !=0]
+                        given_weights=[sum(EGweights[w] for w in range(numEG) if diccv[w]==v) for v in range(EGc.num_verts())]
+                    else:
+                        EGc = EG
+                        Wc = W
+                        given_weights = EGweights
+                    dat = (W, given_weights)
+                    coe = DR_coeff_new(EGc, g, n, d, dat, directweights=True)
+                    EGpoly += coe * T.monomial(*W)
+                    
+            # now we substitute the appropriate linear combinations of the variables x_j 
+            # of self into the variables y_i of the expanded graph
+            M = subdivided_edges_to_lin_combs_of_edges(self, EG, FF)
+            subsdict = {yi:sum(M[i,j]*xj for j,xj in enumerate(x)) for i,yi in enumerate(y)}
+            result = S(EGpoly.subs(subsdict))
+            polydict[C] = result
+        R = PiecewisePolynomialRing(CF)
+        return R(polydict)
 
     def normalised_f2(self, v, vert0 = 0):
         asd = self.values_of_second_PL_function(v, vert0)
@@ -1657,21 +1724,45 @@ class ModuliStableTropicalCurves(StackyFan):
         # So in principle I think all the data needed is there, but probably we should write functions to conveniently access this data.
         # return NotImplementedError
 
-# degeneration_graph computes a data structure containing all isomorphism classes of stable graphs of genus g with n markings 1,...,n and the information about one-edge degenerations between them as well as a lookup table for graph-invariants, to quickly identify the index of a given graph
-# optional argument: rmax = maximal number of edges that should be computed (so rmax < 3*g-3+n means only a partial degeneration graph is computed - if function had been called with higher rmax before, a larger degeneration_graph will be returned
-# the function will look for previous calls in the dictionary of cached_function and restart from there
-# output = (deglist,invlist)
-# deglist is a list [L0,L1,L2,...] where Lk is itself a list [G0,G1,G2,...] with all isomorphism classes of stable graphs having k edges
-# the entries Gj have the form [stgraph Gr, (tuple of the half-edges of Gr), set of morphisms to L(j-1), set of morphisms from L(j+1)]
-# a morphism A->B is of the form (DT,halfedgeimages), where
-#   * DT is the number of B in L(j-1) or of A in L(j+1)
-#   * halfedgeimages is a tuple (of length #halfedges(B)) with entries 0,1,...,#halfedges(A)-1, where halfedgeimages[i]=j means halfedge number i of B corresponds to halfedge number j in A
-# invlist is a list [I0,I1,I2,...] where Ik is a list [invariants,boundaries], where
-#   * invariants is a list of all Gr.invariant() for Gr in Lk
-#   * boundaries is a list [i0,i1,i2,...] of indices such that the Graphs in Lk with invariant number N (in invariants) are G(i(N)+1), ..., G(i(N+1))
+    def DRPicGraph(self, Avector, gamma):
+        r"""
+        Return the PicGraph on gamma with weights induced by the line bundle
+        omega_log^k(-sum_i a_i p_i), as it appears in the cycle DR_g(Avector).
+        
+        EXAMPLES::
 
-
-# degeneration_graph(g,n)[0][r][i][0]
+            sage: from admcycles import StableGraph
+            sage: from admcycles.logtaut.picgraph import ModuliStableTropicalCurves
+            sage: M = ModuliStableTropicalCurves(2,3)
+            sage: M.DRPicGraph([-1,6,5],StableGraph([1,1],[[1,2,4],[3,5]],[(4,5)]))
+            [(1, 1), (1, -1)] [[1, 2, 4], [3, 5]] [(4, 5)]
+        """
+        g, n = self._g, self._n
+        k = ZZ(sum(Avector)/ZZ(2*g-2+n))
+        weights = [k*(2*gi-2+gamma.num_legs(i))-sum(Avector[j-1] for j in gamma.list_markings(i)) for i,gi in enumerate(gamma.genera())]
+        return PicGraph(gamma.genera(), gamma.legs(), gamma.edges(), weights)
+    
+    def second_PL_function(self, Avector, phi):
+        r"""
+        Return second PL function from logDR formula with respect to stability
+        condition phi.
+        
+        EXAMPLES::
+        
+            sage: from admcycles.logtaut.picgraph import GraphStabilitySpace, ModuliStableTropicalCurves
+            sage: V = GraphStabilitySpace(1,2)
+            sage: phi = V(0,{(0,(1,2)):3, (1,):0.1, (2,):-0.1})
+            sage: M = ModuliStableTropicalCurves(1,2)
+            sage: M.second_PL_function([3,-3], phi)
+        """
+        #TODO: example above currently produces a bug. maybe wrong stability condition??
+        polydict = dict()
+        for gamma in self._maxgraphs:
+            Pgamma = self.DRPicGraph(Avector, gamma)
+            polydict[gamma] = Pgamma.second_PL_function(phi)
+        SF = StackyFan({gamma: poly.parent()._fan for gamma, poly in polydict.items()},[])
+        R = PiecewisePolynomialRing(SF)
+        return R(polydict)
 
     
     def maximal_graph_containing(self, gamma):
@@ -2481,6 +2572,35 @@ class PiecewisePolynomialRingFunctor(ConstructionFunctor):
         return not (self == other)
 
     __hash__ = ConstructionFunctor.__hash__
+
+
+def logDR(g, Avector, d=None, phi=None):
+    r"""
+    Return the log double ramification cycle DR_g(Avector) in codimension d,
+    computed via the stability condition phi.
+    """
+    n = len(Avector)
+    k = ZZ(sum(Avector)/ZZ(2*g-2+n))
+    M = ModuliStableTropicalCurves(g,n)
+    if phi is None:
+        raise NotImplementedError('currently stability condition must be specified by hand')
+    # the class eta
+    R = TautologicalRing(g,n)
+    eta = k**2 *R.kappa(1)-sum(Avector[i]**2 * R.psi(i+1) for i in range(n))
+    expeta = (-ZZ(1)/2*eta).exp(d)  # exp(-1/2 eta) computed up to codimension d 
+    
+    # the class f_2
+    f2 = M.second_PL_function(Avector, phi)
+    expf2 = sum(ZZ(1)/factorial(j) * f2**j for j in range(d+1))
+    
+    # the class f_1
+    f1 = M.first_PP_function(Avector, d, phi)
+    
+    expeta=ZZ(1) #TODO: remove once products of taut. classes and PP functions work
+    return expeta*expf2*f1 #TODO: extract codimension d part
+    
+    
+
 
 def refines(self, other):
     r"""

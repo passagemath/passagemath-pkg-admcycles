@@ -392,7 +392,7 @@ def DR_coeff_new(G, g, n, d, Avector, k = 0, rpoly = False, chiodo_coeff = False
     For directweights= True, assume that G is a (pre)stable graph, and 
     Avector = exp_list, given_weights, where
       
-      * exp_list = [c for each edge decorated with (-psi -psi')^c]
+      * exp_list = [c for each edge decorated with (-psi -psi')^(c-1)]
       * given_weights = [weight(v) for v in gamma.vertices()]
     
     and computes the (r=0)-coefficient of x^exp_list in the expression

@@ -433,9 +433,9 @@ class TautologicalClass(Element):
                 del new_terms[g]
         return P.element_class(P, new_terms)
 
-    def exp(self):
+    def exp(self, dmax=None):
         r"""
-        Return the exponential of this tautological class.
+        Return the exponential of this tautological class up to degree dmax.
 
         The exponential is defined as ``exp(x) = 1 + x + 1/2*x^2 + ... ``.
         It is well defined as long as ``x`` has no degree zero term.
@@ -459,7 +459,8 @@ class TautologicalClass(Element):
             raise ValueError('non-zero degree zero term')
         P = self.parent()
         f = P.one()
-        dmax = P.socle_degree()
+        if dmax is None:
+            dmax = P.socle_degree()
         if dmax == 0:
             return f
         result = f + self
