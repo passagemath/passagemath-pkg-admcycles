@@ -19,6 +19,7 @@ from collections import defaultdict
 
 from admcycles import StableGraph, TautologicalRing
 from admcycles.admcycles import degeneration_graph, deggrfind, dicv_reconstruct
+from admcycles.double_ramification_cycle import DR_coeff_new
 
 import itertools
 
@@ -421,8 +422,7 @@ class PicGraph(StableGraph):
         mydict = self.values_of_second_PL_function(v, vert0 = vert0)
         mykeys = mydict.keys()
         myrays = [[c.rays()[0].coefficients(), mydict[c]] for c in mykeys]
-        #TODO: why do we not need PL_from_fan_and_ray_values(self.complete_fan(v), myrays) here??
-        return PL_from_ray_values(myrays)
+        return PL_from_fan_and_ray_values(self.complete_fan(v), myrays)
         
     def first_PP_function(self, v, dmax, vert0 = 0):
         r"""
@@ -443,10 +443,15 @@ class PicGraph(StableGraph):
         # * maximal cones C of complete fan
         # * extended graph EG and flow FF on EG associated to C
         polydict = dict()
-        for C, EG, FF in magicallist:
+        # TODO: magicallist
+        for C in (C for C in flow_dict if C.dim()==3*g-3+n):
+            FOG = flow_dict[C][0]
+            EG = FOG
+            FF = FOG.flow
+            
             S = PolynomialRing(QQ,self.num_edges(),'x') # Polynomial ring on unexpanded graph
             x = S.gens()
-            T = PolynomialRing(QQ,EG.num_edges(),'y')   # Polynomial ring on expanded graph
+            T = PolynomialRing(S,EG.num_edges(),'y')   # Polynomial ring on expanded graph
             y = T.gens()
 
             # For directweights= True, assume that G is a (pre)stable graph, and 
@@ -463,21 +468,21 @@ class PicGraph(StableGraph):
             # write down the piecewise polynomial function on EG
             EGpoly = T.zero()
             numEG = EG.num_edges()
-            EGweights = [0 for i in range(numEG)]  #TODO: create list of weights on vertices of EG
+            EGweights = flow_dict[C][1][0]+[-1 for i in flow_dict[C][1][1]]
             for d in range(dmax+1):
                 for W in IntegerVectors(d, numEG):
                     # want to compute the coefficient of y^W 
                     # for this: need graph EGc obtained from EG by contracting edges with weight 0 in W
                     if 0 in W:
                         EGc = EG.copy()
-                        _,_,_,diccv = EGc.contract_edge([e for i,e in enumerate(EG.edges()) if W[i]==0], adddata=True)
+                        diccv = EGc.contract_edge([e for i,e in enumerate(EG.edges()) if W[i]==0], adddata=True)
                         Wc = [w for w in W if w !=0]
-                        given_weights=[sum(EGweights[w] for w in range(numEG) if diccv[w]==v) for v in range(EGc.num_verts())]
+                        given_weights=[sum(EGweights[w] for w in range(EG.num_verts()) if diccv[w]==v) for v in range(EGc.num_verts())]
                     else:
                         EGc = EG
                         Wc = W
                         given_weights = EGweights
-                    dat = (W, given_weights)
+                    dat = (Wc, given_weights)
                     coe = DR_coeff_new(EGc, g, n, d, dat, directweights=True)
                     EGpoly += coe * T.monomial(*W)
                     
@@ -1467,7 +1472,7 @@ def subdivided_edges_to_lin_combs_of_edges(G, EG, FF):
     M = Matrix(Mrows)
     outmatrows = []
     for i in range(nE):
-        Vi = [0 for a in B] + [0 for a in range(0, i)] + [1] + [0 for a in range(nE - i - 1)]
+        Vi = vector(QQ,[0 for a in B] + [0 for a in range(0, i)] + [1] + [0 for a in range(nE - i - 1)])
         # outmatrows.append(Vi)
         outmatrows.append(M.solve_right(Vi))    
     return Matrix(outmatrows).transpose()
@@ -2574,7 +2579,7 @@ class PiecewisePolynomialRingFunctor(ConstructionFunctor):
     __hash__ = ConstructionFunctor.__hash__
 
 
-def logDR(g, Avector, d=None, phi=None):
+def logDR(g, Avector, d=None, phi=0):
     r"""
     Return the log double ramification cycle DR_g(Avector) in codimension d,
     computed via the stability condition phi.
@@ -2582,8 +2587,8 @@ def logDR(g, Avector, d=None, phi=None):
     n = len(Avector)
     k = ZZ(sum(Avector)/ZZ(2*g-2+n))
     M = ModuliStableTropicalCurves(g,n)
-    if phi is None:
-        raise NotImplementedError('currently stability condition must be specified by hand')
+    # if phi is None:
+      #  phi = 0 # raise NotImplementedError('currently stability condition must be specified by hand')
     # the class eta
     R = TautologicalRing(g,n)
     eta = k**2 *R.kappa(1)-sum(Avector[i]**2 * R.psi(i+1) for i in range(n))
