@@ -423,6 +423,55 @@ class PicGraph(StableGraph):
         mykeys = mydict.keys()
         myrays = [[c.rays()[0].coefficients(), mydict[c]] for c in mykeys]
         return PL_from_fan_and_ray_values(self.complete_fan(v), myrays)
+
+    def second_PL_function2(self, v, vert0 = 0):
+        r"""
+        Compute function f_2 from formula of logDR via maximal cones.
+        
+        EXAMPLES::
+        
+            sage: from admcycles.logtaut.picgraph import *
+            sage: V = GraphStabilitySpace(1,2)
+            sage: phi = V(0,{(0,(1,2)):3, (1,):0.1, (2,):-0.1})
+            sage: PGs = PicGraph([0,0],[[1,3,4],[2, 5,6]],[(3,5),(4,6)], [3, -3])
+            sage: PGs.second_PL_function2(phi)
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(1, 2), N(1, 1)) : 2*x0 - x1
+            (N(2, 1), N(1, 0)) : 0
+            (N(1, 2), N(0, 1)) : 0
+            (N(2, 1), N(1, 1)) : -x0 + 2*x1   
+        """
+        g = self.g()
+        n = self.n()
+        CF, flow_dict = self.complete_fan(v, flows = True)
+        #need to get our hands on list of
+        # * maximal cones C of complete fan
+        # * extended graph EG and flow FF on EG associated to C
+        polydict = dict()
+        # TODO: magicallist
+        for C in (C for C in flow_dict if C.dim()==3*g-3+n):
+            FOG = flow_dict[C][0]
+            EG = FOG
+            FF = FOG.flow
+            
+            S = PolynomialRing(QQ,self.num_edges(),'x') # Polynomial ring on unexpanded graph
+            x = S.gens()
+            T = PolynomialRing(S,EG.num_edges(),'y')   # Polynomial ring on expanded graph
+            y = T.gens()
+            
+            # write down the piecewise polynomial function on EG
+            EGweights = flow_dict[C][1][0]+[-1 for i in flow_dict[C][1][1]]
+            edge_leng_dict = {e : yi for e, yi in zip(EG.edges(), y)}
+            alpha = EG.integrate(vert0, edge_leng_dict)
+            EGpoly = sum([alpha[i] * EGweights[i] for i in range(EG.num_verts())], T.zero())
+            # now we substitute the appropriate linear combinations of the variables x_j 
+            # of self into the variables y_i of the expanded graph
+            M = subdivided_edges_to_lin_combs_of_edges(self, EG, FF)
+            subsdict = {yi:sum(M[i,j]*xj for j,xj in enumerate(x)) for i,yi in enumerate(y)}
+            result = S(EGpoly.subs(subsdict))
+            polydict[C] = result
+        R = PiecewisePolynomialRing(CF)
+        return R(polydict)
         
     def first_PP_function(self, v, dmax, vert0 = 0):
         r"""
