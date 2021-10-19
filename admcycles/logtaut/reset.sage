@@ -32,3 +32,9 @@ G = StableGraph([1,1],[[1,2],[3,4]], [(1,3), (2,4)])
 EG = StableGraph([1,1,0],[[1,2],[3,4],[5,6]], [(1,3), (2,5), (6,4)])
 dflow = {1:3, 3:-3, 2:1, 5:-1, 6:2, 4:-2}
 subdivided_edges_to_lin_combs_of_edges(G, EG, dflow)
+
+
+V = GraphStabilitySpace(1,2)
+phi = V(0,{(0,(1,2)):3, (1,):0.1, (2,):-0.1})
+M = ModuliStableTropicalCurves(1,2)
+M.second_PL_function([3,-3], phi)
