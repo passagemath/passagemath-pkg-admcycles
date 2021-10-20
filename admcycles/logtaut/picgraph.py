@@ -464,12 +464,17 @@ class PicGraph(StableGraph):
             
             # write down the piecewise polynomial function on EG
             EGweights = flow_dict[C][1][0]+[-1 for i in flow_dict[C][1][1]]
+            intlegweights = [sum(FF[l] for l in LL if l>n) for LL in EG.legs()]
+            legweights = [sum(FF[l] for l in LL) for LL in EG.legs()]
             edge_leng_dict = {e : yi for e, yi in zip(EG.edges(), y)}
             alpha = EG.integrate(vert0, edge_leng_dict)
-            EGpoly = sum([alpha[i] * EGweights[i] for i in range(EG.num_verts())], T.zero())
+            print(EG)
+            print(alpha,EGweights,legweights,intlegweights)
+            EGpoly = sum([alpha[i] * (2*EGweights[i]+legweights[i]) for i in range(EG.num_verts())], T.zero())
             # now we substitute the appropriate linear combinations of the variables x_j 
             # of self into the variables y_i of the expanded graph
             M = subdivided_edges_to_lin_combs_of_edges(self, EG, FF)
+            print(M)
             subsdict = {yi:sum(M[i,j]*xj for j,xj in enumerate(x)) for i,yi in enumerate(y)}
             result = S(EGpoly.subs(subsdict))
             polydict[C] = result
@@ -673,7 +678,7 @@ def vquasi_stable_multidegree_list(G, v, td = 0): # here G is a stable graph and
     #Not trying to do this at all efficiently for now; just want something that works. 
     valence_list = [len(stuff) for stuff in G.legs()]
     # print(valence_list)
-    weight_list = [[a for a in range(1-x,x)] for x in valence_list]
+    weight_list = [[a for a in range(floor(v.weight(G, i))-x,ceil(v.weight(G, i)) + x)] for i,x in enumerate(valence_list)] #[[a for a in range(1-x,x)] for x in valence_list]
     # print(weight_list)
     edge_subsets = powerset(G.edges())
     output = []
