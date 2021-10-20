@@ -1805,7 +1805,7 @@ class ModuliStableTropicalCurves(StackyFan):
         
             sage: from admcycles.logtaut.picgraph import GraphStabilitySpace, ModuliStableTropicalCurves
             sage: V = GraphStabilitySpace(1,2)
-            sage: phi = V(0,{(0,(1,2)):3, (1,):0.1, (2,):-0.1})
+            sage: phi = V(0,{(0,(1,2)):0.3, (1,):0.1, (2,):-0.1})
             sage: M = ModuliStableTropicalCurves(1,2)
             sage: M.second_PL_function([3,-3], phi)
         """
@@ -1813,7 +1813,7 @@ class ModuliStableTropicalCurves(StackyFan):
         polydict = dict()
         for gamma in self._maxgraphs:
             Pgamma = self.DRPicGraph(Avector, gamma)
-            polydict[gamma] = Pgamma.second_PL_function(phi)
+            polydict[gamma] = Pgamma.second_PL_function2(phi)
         SF = StackyFan({gamma: poly.parent()._fan for gamma, poly in polydict.items()},[])
         R = PiecewisePolynomialRing(SF)
         return R(polydict)
