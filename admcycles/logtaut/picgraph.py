@@ -329,8 +329,8 @@ class PicGraph(StableGraph):
         Dfan = Fan(cones, discard_faces = True, lattice = NN)
         if flows == False:
             return Dfan
-        if not cones_and_flows:
-            return Dfan, dict()
+        #if not cones_and_flows:
+        #    return Dfan, dict()
         # print([C.rays() for C in Dfan.generating_cones()])
         mcones = Dfan.generating_cones()
         # print([C.rays() for C in mcones])
@@ -470,7 +470,7 @@ class PicGraph(StableGraph):
             alpha = EG.integrate(vert0, edge_leng_dict)
             print(EG)
             print(alpha,EGweights,legweights,intlegweights)
-            EGpoly = sum([alpha[i] * (2*EGweights[i]+legweights[i]) for i in range(EG.num_verts())], T.zero())
+            EGpoly = sum([alpha[i] * (2*EGweights[i]-legweights[i]) for i in range(EG.num_verts())], T.zero())
             # now we substitute the appropriate linear combinations of the variables x_j 
             # of self into the variables y_i of the expanded graph
             M = subdivided_edges_to_lin_combs_of_edges(self, EG, FF)
