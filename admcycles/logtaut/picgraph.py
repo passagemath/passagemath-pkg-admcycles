@@ -15,6 +15,7 @@ from sage.categories.algebras import Algebras
 from sage.categories.rings import Rings
 
 from collections import defaultdict
+from copy import copy
 
 
 from admcycles import StableGraph, TautologicalRing
@@ -328,6 +329,8 @@ class PicGraph(StableGraph):
         Dfan = Fan(cones, discard_faces = True, lattice = NN)
         if flows == False:
             return Dfan
+        if not cones_and_flows:
+            return Dfan, dict()
         # print([C.rays() for C in Dfan.generating_cones()])
         mcones = Dfan.generating_cones()
         # print([C.rays() for C in mcones])
@@ -473,9 +476,9 @@ class PicGraph(StableGraph):
         R = PiecewisePolynomialRing(CF)
         return R(polydict)
         
-    def first_PP_function(self, v, dmax, vert0 = 0):
+    def first_PP_function(self, dmax, v, vert0 = 0):
         r"""
-        Compute function f_1 from formula of logDR.
+        Compute function f_1 from formula of logDR up to degree dmax.
         
         EXAMPLES::
         
@@ -483,7 +486,7 @@ class PicGraph(StableGraph):
             sage: V = GraphStabilitySpace(1,2)
             sage: phi = V(0,{(0,(1,2)):3, (1,):0.1, (2,):-0.1})
             sage: PGs = PicGraph([0,0],[[1,3,4],[2, 5,6]],[(3,5),(4,6)], [3, -3])
-            sage: PGs.first_PP_function(phi,2)
+            sage: PGs.first_PP_function(2,phi)
         """
         g = self.g()
         n = self.n()
@@ -1818,6 +1821,28 @@ class ModuliStableTropicalCurves(StackyFan):
         R = PiecewisePolynomialRing(SF)
         return R(polydict)
 
+    def first_PP_function(self, Avector, dmax, phi):
+        r"""
+        Return first PP function from logDR formula with respect to stability
+        condition phi, up to degree dmax.
+        
+        EXAMPLES::
+        
+            sage: from admcycles.logtaut.picgraph import GraphStabilitySpace, ModuliStableTropicalCurves
+            sage: V = GraphStabilitySpace(1,2)
+            sage: phi = V(0,{(0,(1,2)):0.3, (1,):0.1, (2,):-0.1})
+            sage: M = ModuliStableTropicalCurves(1,2)
+            sage: M.second_PL_function([3,-3], phi)
+        """
+        #TODO: example above currently produces a bug. maybe wrong stability condition??
+        polydict = dict()
+        for gamma in self._maxgraphs:
+            Pgamma = self.DRPicGraph(Avector, gamma)
+            polydict[gamma] = Pgamma.first_PP_function(dmax, phi)
+        SF = StackyFan({gamma: poly.parent()._fan for gamma, poly in polydict.items()},[])
+        R = PiecewisePolynomialRing(SF)
+        return R(polydict)
+
     
     def maximal_graph_containing(self, gamma):
         r"""
@@ -2012,7 +2037,7 @@ class PiecewisePolynomial(ModuleElement):
 
     def copy(self):
         P = self.parent()
-        return P.element_class(P, {g: t.copy() for g, t in self._polydict.items()})
+        return P.element_class(P, {g: copy(t) for g, t in self._polydict.items()})
 
     def _repr_(self):
         s = 'Piecewise polynomial on '+repr(self.parent()._fan)+'\n'
@@ -2650,8 +2675,9 @@ def logDR(g, Avector, d=None, phi=0):
     # the class f_1
     f1 = M.first_PP_function(Avector, d, phi)
     
-    expeta=ZZ(1) #TODO: remove once products of taut. classes and PP functions work
-    return expeta*expf2*f1 #TODO: extract codimension d part
+    # expeta=ZZ(1) #TODO: remove once products of taut. classes and PP functions work
+    # TODO: for now return tautological and PP part separately
+    return (expeta, expf2*f1) #TODO: extract codimension d part
     
     
 
