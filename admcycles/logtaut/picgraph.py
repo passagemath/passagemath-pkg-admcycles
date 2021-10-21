@@ -1423,6 +1423,10 @@ def acyclic_flows(weights, legs, edges):
 def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
   ans_list = []
   n = len(weights)
+  for i in range(n):
+    if source_constraints[i] == 1:
+      if len([x for x in legs[i] if not flow_dict.has_key(x)]) == 0:
+        source_constraints[i] = -2
   maxc = max(source_constraints)
   if maxc < 1:
     for i in range(n):
