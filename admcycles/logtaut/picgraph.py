@@ -329,8 +329,8 @@ class PicGraph(StableGraph):
         Dfan = Fan(cones, discard_faces = True, lattice = NN)
         if flows == False:
             return Dfan
-        #if not cones_and_flows:
-        #    return Dfan, dict()
+        if not cones_and_flows:
+            return Dfan, dict()
         # print([C.rays() for C in Dfan.generating_cones()])
         mcones = Dfan.generating_cones()
         # print([C.rays() for C in mcones])
@@ -468,13 +468,13 @@ class PicGraph(StableGraph):
             legweights = [sum(FF[l] for l in LL) for LL in EG.legs()]
             edge_leng_dict = {e : yi for e, yi in zip(EG.edges(), y)}
             alpha = EG.integrate(vert0, edge_leng_dict)
-            print(EG)
-            print(alpha,EGweights,legweights,intlegweights)
-            EGpoly = sum([alpha[i] * (2*EGweights[i]-legweights[i]) for i in range(EG.num_verts())], T.zero())
+            #print(EG)
+            #print(alpha,EGweights,legweights,intlegweights)
+            EGpoly = sum([alpha[i] * (-2*EGweights[i]+legweights[i]) for i in range(EG.num_verts())], T.zero())
             # now we substitute the appropriate linear combinations of the variables x_j 
             # of self into the variables y_i of the expanded graph
             M = subdivided_edges_to_lin_combs_of_edges(self, EG, FF)
-            print(M)
+            #print(M)
             subsdict = {yi:sum(M[i,j]*xj for j,xj in enumerate(x)) for i,yi in enumerate(y)}
             result = S(EGpoly.subs(subsdict))
             polydict[C] = result
@@ -540,7 +540,8 @@ class PicGraph(StableGraph):
                         Wc = W
                         given_weights = EGweights
                     dat = (Wc, given_weights)
-                    coe = DR_coeff_new(EGc, g, n, d, dat, directweights=True)
+                    coe = EGc.automorphism_number()*DR_coeff_new(EGc, g, n, d, dat, directweights=True)
+                    # print(EGc.automorphism_number(), self.automorphism_number()) 
                     EGpoly += coe * T.monomial(*W)
                     
             # now we substitute the appropriate linear combinations of the variables x_j 
@@ -678,7 +679,10 @@ def vquasi_stable_multidegree_list(G, v, td = 0): # here G is a stable graph and
     #Not trying to do this at all efficiently for now; just want something that works. 
     valence_list = [len(stuff) for stuff in G.legs()]
     # print(valence_list)
-    weight_list = [[a for a in range(floor(v.weight(G, i))-x,ceil(v.weight(G, i)) + x)] for i,x in enumerate(valence_list)] #[[a for a in range(1-x,x)] for x in valence_list]
+    if isinstance(v, Integer):
+        weight_list = [[a for a in range(1-x,x)] for x in valence_list]
+    else:
+        weight_list = [[a for a in range(floor(v.weight(G, i))-x,ceil(v.weight(G, i)) + x)] for i,x in enumerate(valence_list)] #[[a for a in range(1-x,x)] for x in valence_list]
     # print(weight_list)
     edge_subsets = powerset(G.edges())
     output = []
