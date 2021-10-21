@@ -444,6 +444,7 @@ class PicGraph(StableGraph):
             (N(1, 2), N(0, 1)) : 0
             (N(2, 1), N(1, 1)) : -x0 + 2*x1   
         """
+        #print(self)
         g = self.g()
         n = self.n()
         CF, flow_dict = self.complete_fan(v, flows = True)
@@ -454,6 +455,7 @@ class PicGraph(StableGraph):
         # TODO: magicallist
         for C in (C for C in flow_dict if C.dim()==3*g-3+n):
             FOG = flow_dict[C][0]
+            #print(FOG)
             EG = FOG
             FF = FOG.flow
             
@@ -2683,7 +2685,7 @@ def logDR(g, Avector, d=None, phi=0):
     
     # the class f_2
     f2 = M.second_PL_function(Avector, phi)
-    expf2 = sum(ZZ(1)/factorial(j) * f2**j for j in range(d+1))
+    expf2 = sum(ZZ(1)/factorial(j) * (ZZ(1)/2*f2)**j for j in range(d+1))
     
     # the class f_1
     f1 = M.first_PP_function(Avector, d, phi)
