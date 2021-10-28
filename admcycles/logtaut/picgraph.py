@@ -191,8 +191,8 @@ class PicGraph(StableGraph):
             # for numI0 in range(1,vnum):
                 # print("numI0", numI0)
             for I0 in Subsets(range(vnum)):
-                if len(I0) == vnum:
-                    pass 
+                if len(I0) == vnum or len(I0) == 0:
+                    continue 
                 # print(I0, self.subset_deg(I0), self.subset_valence(I0))
                 # Implement formula from Definition 4.1 in [KassPagani - The stability space of compactified universal Jacobians]
                 s = self.subset_deg(I0) - sum(phidic[w] for w in I0)
