@@ -2229,6 +2229,14 @@ class PiecewisePolynomial(ModuleElement):
             sage: (tau**2).pushforward(F2) # pi_*(E^2) = - [pt]
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
             (N(1, 0), N(0, 1)) : -x0*x1
+        
+        No longer gives errors for pushforwards in non-simplicial fans::
+        
+            sage: T = Fan([Cone([(1,0),(2,1)]), Cone([(2,1),(0,1)])])     
+            sage: Tr = PiecewisePolynomialRing(T)
+            sage: Tr.one().pushforward(Fan([Cone([(1,0),(0,1)])]))
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(1, 0), N(0, 1)) : 1
         """
         P = self.parent()
         Q = PiecewisePolynomialRing(F, base_ring=P.base_ring())
@@ -2540,7 +2548,7 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
             # CoF = self._fan.cone_containing(C)
             # starcones = CoF.star_generators()            
         else:
-            return prod(self.phi(r) for r in C.faces(1))
+            return C.span().index_in(C.lattice())*prod(self.phi(r) for r in C.faces(1))
     
     def phiinverse(self, C):
         r"""
