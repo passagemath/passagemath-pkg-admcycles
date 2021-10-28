@@ -681,12 +681,13 @@ def vquasi_stable_multidegree_list(G, v, td = 0): # here G is a stable graph and
     # if not td = 0:
     #     raise ValueError("Sorry, not yet implemented for non-zero total degree")
     #Not trying to do this at all efficiently for now; just want something that works. 
-    valence_list = [len(stuff) for stuff in G.legs()]
+    # valence_list = [len(stuff) for stuff in G.legs()]
+    valence_list = [G.subset_valence([asd]) for asd in range(G.num_verts())]
     # print(valence_list)
     if isinstance(v, Integer):
         weight_list = [[a for a in range(1-x,x)] for x in valence_list]
     else:
-        weight_list = [[a for a in range(floor(v.weight(G, i))-x,ceil(v.weight(G, i)) + x)] for i,x in enumerate(valence_list)] #[[a for a in range(1-x,x)] for x in valence_list]
+        weight_list = [[a for a in range(floor(v.weight(G, i) - x/ZZ(2)),ceil(v.weight(G, i) + x/ZZ(2)))] for i,x in enumerate(valence_list)] #[[a for a in range(1-x,x)] for x in valence_list]
     # print(weight_list)
     edge_subsets = powerset(G.edges())
     output = []
