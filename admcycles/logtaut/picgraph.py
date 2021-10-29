@@ -671,7 +671,23 @@ class PicPhiGraph(StableGraph):# these should correspond to points on the compac
         return PicGraph(new_genera, new_legs, new_edges, mymultideg)
     
     def is_vquasistable(self,v):
-        return self.expanded_graph().is_vquasistable(v)
+        Egraph = self.expanded_graph()
+        vnum = self.num_verts()
+        newvnum = len(self.gen_multideg[1])
+        phidic = {w : v.weight(self,w) for w in range(vnum)}
+        for vv in range(newvnum):
+            phidic[vnum + vv] = -1
+        # print(phidic)
+        for I0 in Subsets(range(vnum + newvnum)):
+            if len(I0) == vnum + newvnum or len(I0) == 0:
+                continue 
+            # Implement formula from Definition 4.1 in [KassPagani - The stability space of compactified universal Jacobians]
+            s = Egraph.subset_deg(I0) - sum(phidic[w] for w in I0)
+            if abs(s)>Egraph.subset_valence(I0)/ZZ(2):
+                # print(I0, Egraph.subset_deg(I0), Egraph.subset_valence(I0))
+                # print(I0,abs(s) - Egraph.subset_valence(I0)/ZZ(2))
+                return False
+        return True
 
 def assign_multidegree(G, d):# G a StableGraph, d a list of integers of same length as number of vertices
     return PicGraph(G.genera(),G.legs(),G.edges(), d)
@@ -699,8 +715,8 @@ def vquasi_stable_multidegree_list(G, v, td = 0): # here G is a stable graph and
             WW = list(WW)
             if sum(WW) - len(EE) == td:
                 Gphi = PicPhiGraph(G.genera(), G.legs(), G.edges(), [WW, EE])
-                #   print(Gphi)
-                # print(Gphi.vertex_multideg(), Gphi.divided_edges())
+                # print(Gphi)
+                # print(Gphi.vertex_multideg(), Gphi.divided_edges(), Gphi.is_vquasistable(v))
                 if Gphi.is_vquasistable(v):
                     output.append(Gphi)
     return output
