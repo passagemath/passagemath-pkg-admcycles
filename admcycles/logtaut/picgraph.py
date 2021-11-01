@@ -8,6 +8,7 @@ from sage.structure.richcmp import op_EQ, op_NE
 from sage.structure.parent import Parent
 from sage.structure.element import ModuleElement, parent
 import sage.geometry.cone_catalog
+from sage.geometry import fan
 
 from sage.categories.functor import Functor
 from sage.categories.pushout import ConstructionFunctor
