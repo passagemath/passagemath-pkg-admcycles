@@ -1445,35 +1445,36 @@ def acyclic_flows(weights, legs, edges):
     return internal_dicts
 
 # notes on source_constraints logic:
-# 1 if must be a source (connected by a 0 to a source)
-# -2 if cannot be a source (skipped over when looking for earliest source)
-# -1 if cannot be a source but will be eligible after 1's are processed
-#    (connected by non-0 to a source)
+# start out all at 0
+# -3: not in current set
+# -2: not in current set but will be a candidate for next set
+# -1: could be dragged by a 0 edge into the current set
+#  0: candidate for current set
+#  1: definitely in current set
 def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
+  #print([weights,source_constraints,flow_dict])
   ans_list = []
   n = len(weights)
-  for i in range(n):
-    if source_constraints[i] == 1:
-      if len([x for x in legs[i] if not x in flow_dict]) == 0:
-        source_constraints[i] = -2
   maxc = max(source_constraints)
-  if maxc < 1:
+  if maxc < 0:
     for i in range(n):
-      if source_constraints[i] == -1:
-        source_constraints[i] = 0
-  done = true
-  for i in range(n):
-    if weights[i] < 0:
-      continue
-    if source_constraints[i] < 0:
-      continue
-    if maxc == 1 and source_constraints[i] < 1:
-      continue
+      if source_constraints[i] <= -2:
+        source_constraints[i] += 2
+  maxc = max(source_constraints)
+  if maxc < 0:
+    if max(weights) == 0 and len(flow_dict) == 2*len(edges):
+      return [flow_dict]
+    return []
+  i = min([j for j in range(n) if source_constraints[j] >= 0])
+  if source_constraints[i] == 0 and len([x for x in legs[i] if not x in flow_dict]) > 0:
+    new_weights = copy(weights)
+    new_constraints = copy(source_constraints)
+    new_flow_dict = copy(flow_dict)
+    new_constraints[i] = -3
+    ans_list += acyclic_recur(new_weights, new_constraints, legs, edges, new_flow_dict)
+  if weights[i] >= 0:
     Lincident = [x for x in legs[i] if not x in flow_dict]
     k = len(Lincident)
-    if k == 0:
-      continue
-    done = false
     Lpair = []
     for x in Lincident:
       for e in edges:
@@ -1493,11 +1494,11 @@ def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
       violates_constraints = false
       for j in range(k):
         if new_flow[j] == 0:
-          if maxc < 1 and Lvert[j] < i or source_constraints[Lvert[j]] < 0:
+          if source_constraints[Lvert[j]] < -1:
             violates_constraints = true
             break
         else:
-          if Lvert[j] == i or source_constraints[Lvert[j]] == 1:
+          if source_constraints[Lvert[j]] == 1:
             violates_constraints = true
             break
       if violates_constraints:
@@ -1507,9 +1508,6 @@ def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
       new_weights = copy(weights)
       new_constraints = copy(source_constraints)
       new_flow_dict = copy(flow_dict)
-      if maxc < 1:
-        for j in range(i):
-          new_constraints[j] = -2
       for j in range(k):
         x = new_flow[j]
         new_weights[Lvert[j]] += x
@@ -1518,14 +1516,10 @@ def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
         if x == 0:
           new_constraints[Lvert[j]] = 1
         else:
-          new_constraints[Lvert[j]] = -1
+          new_constraints[Lvert[j]] = -2
       new_weights[i] = 0
-      new_constraints[i] = 0
+      new_constraints[i] = -1
       ans_list += acyclic_recur(new_weights, new_constraints, legs, edges, new_flow_dict)
-    if maxc == 1:
-      return ans_list
-  if max(weights) == 0 and done:
-    return [flow_dict]
   return ans_list
 
 #The purpose of the next function is to translate from a PL function on the cone of the subdivided graph to a PL function on the cone of the original graph, given the additional data of a flow. 
