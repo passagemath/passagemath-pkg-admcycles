@@ -676,7 +676,7 @@ class PicPhiGraph(StableGraph):# these should correspond to points on the compac
         newvnum = len(self.gen_multideg[1])
         phidic = {w : v.weight(self,w) for w in range(vnum)}
         for vv in range(newvnum):
-            phidic[vnum + vv] = -1
+            phidic[vnum + vv] = 0
         # print(phidic)
         for I0 in Subsets(range(vnum + newvnum)):
             if len(I0) == vnum + newvnum or len(I0) == 0:
