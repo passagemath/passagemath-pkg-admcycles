@@ -679,8 +679,9 @@ class PicPhiGraph(StableGraph):# these should correspond to points on the compac
             phidic[vnum + vv] = 0
         # print(phidic)
         for I0 in Subsets(range(vnum + newvnum)):
-            if len(I0) == vnum + newvnum or len(I0) == 0:
-                continue 
+            I1 = I0.intersection(Set(range(vnum)))
+            if len(I1) == vnum or len(I1) == 0:
+                continue
             # Implement formula from Definition 4.1 in [KassPagani - The stability space of compactified universal Jacobians]
             s = Egraph.subset_deg(I0) - sum(phidic[w] for w in I0)
             if abs(s)>Egraph.subset_valence(I0)/ZZ(2):
