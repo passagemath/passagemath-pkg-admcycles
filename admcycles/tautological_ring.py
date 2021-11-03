@@ -14,7 +14,7 @@ from sage.categories.rings import Rings
 
 from sage.structure.unique_representation import UniqueRepresentation
 from sage.structure.richcmp import op_EQ, op_NE
-from sage.structure.parent import Parent
+from sage.rings.ring import Algebra
 from sage.structure.element import ModuleElement, parent
 
 from sage.rings.integer_ring import ZZ
@@ -1065,7 +1065,7 @@ class TautologicalClass(ModuleElement):
         return self
 
 
-class TautologicalRing(UniqueRepresentation, Parent):
+class TautologicalRing(UniqueRepresentation, Algebra):
     r"""
     The tautological subgring of the (even degree) cohomology of the moduli space of curves.
 
@@ -1114,7 +1114,17 @@ class TautologicalRing(UniqueRepresentation, Parent):
         sage: cm = get_coercion_model()
         sage: cm.get_action(QQ, TautologicalRing(2,0))
         Left scalar multiplication by Rational Field on TautologicalRing(g=2, n=0, moduli='st') over Rational Field
+
+    Test for https://gitlab.com/jo314schmitt/admcycles/-/issues/70::
+
+        sage: from admcycles import TautologicalRing
+        sage: W = TautologicalRing(1,1)
+        sage: V = PolynomialRing(W, 'x,y')
+        sage: V.one()
+        Graph :      [1] [[1]] []
+        Polynomial : 1
     """
+
     Element = TautologicalClass
 
     @staticmethod
@@ -1193,11 +1203,17 @@ class TautologicalRing(UniqueRepresentation, Parent):
         base_ring : ring
           base ring
         """
-        Parent.__init__(self, base=base_ring, category=Algebras(base_ring).Commutative().FiniteDimensional())
+        Algebra.__init__(self, base_ring, category=Algebras(base_ring).Commutative().FiniteDimensional())
         self._g = g
         self._markings = markings
         self._n = len(markings)
         self._moduli = moduli
+
+    # NOTE: even though the category contains the axiom Commutative(), is_commutative is reimplemented in sage.rings.ring.Ring
+    # see https://gitlab.com/jo314schmitt/admcycles/-/issues/70
+    # see https://trac.sagemath.org/ticket/32810
+    def is_commutative(self):
+        return True
 
     @cached_method
     def standard_markings(self):
