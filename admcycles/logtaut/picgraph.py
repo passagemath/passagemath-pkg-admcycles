@@ -445,10 +445,10 @@ class PicGraph(StableGraph):
             sage: PGs = PicGraph([0,0],[[1,3,4],[2, 5,6]],[(3,5),(4,6)], [3, -3])
             sage: PGs.second_PL_function2(phi)
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
-            (N(1, 2), N(1, 1)) : 2*x0 - x1
-            (N(2, 1), N(1, 0)) : 0
-            (N(1, 2), N(0, 1)) : 0
-            (N(2, 1), N(1, 1)) : -x0 + 2*x1   
+            (N(1, 2), N(1, 1)) : -2*x0 - 2*x1
+            (N(2, 1), N(1, 0)) : -6*x1
+            (N(1, 2), N(0, 1)) : -6*x0
+            (N(2, 1), N(1, 1)) : -2*x0 - 2*x1
         """
         #print(self)
         g = self.g()
@@ -500,6 +500,11 @@ class PicGraph(StableGraph):
             sage: phi = V(0,{(0,(1,2)):3, (1,):0.1, (2,):-0.1})
             sage: PGs = PicGraph([0,0],[[1,3,4],[2, 5,6]],[(3,5),(4,6)], [3, -3])
             sage: PGs.first_PP_function(2,phi)
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(1, 2), N(1, 1)) : -7/80*x0^2 + 1/5*x0*x1 - 7/80*x1^2 - 1/12*x0 - 1/12*x1 + 1
+            (N(2, 1), N(1, 0)) : -1/240*x0^2 + 7/60*x0*x1 - 61/240*x1^2 - 1/12*x0 - 1/12*x1 + 1
+            (N(1, 2), N(0, 1)) : -61/240*x0^2 + 7/60*x0*x1 - 1/240*x1^2 - 1/12*x0 - 1/12*x1 + 1
+            (N(2, 1), N(1, 1)) : -7/80*x0^2 + 1/5*x0*x1 - 7/80*x1^2 - 1/12*x0 - 1/12*x1 + 1
         """
         g = self.g()
         n = self.n()
@@ -901,12 +906,13 @@ class FlowOnGraph(StableGraph):
             sage: from admcycles.logtaut import *
             sage: FG = FlowOnGraph([0,0],[[1,2],[4,5]],[(1,4),(2,5)], {1 : 2, 4: -2, 2:1, 5:-1})
             sage: FG.cone().rays()
-            M(1, 2) in 2-d lattice M
+            N(1, 2)
+            in 2-d lattice N
             sage: FG = FlowOnGraph([0,0,0],[[1,2],[4,5,6],[7]],[(1,4),(6,7)], {1 : 2, 4: -2, 2:1, 5:-1, 6:0, 7:0})
             sage: FG.cone().rays()
-            M(0, 1),
-            M(1, 0)
-            in 2-d lattice M
+            N(0, 1),
+            N(1, 0)
+            in 2-d lattice N
         """
         e = self.num_edges()
         NN = ToricLattice(e)
@@ -1844,6 +1850,18 @@ class ModuliStableTropicalCurves(StackyFan):
             sage: phi = V(0,{(0,(1,2)):0.3, (1,):0.1, (2,):-0.1})
             sage: M = ModuliStableTropicalCurves(1,2)
             sage: M.second_PL_function([3,-3], phi)
+            Piecewise polynomial on Finite category with 2 objects.
+            [0, 0] [[1, 2, 3], [4, 5, 6]] [(3, 4), (5, 6)] :
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(0, 1), N(1, 0)) : 0
+            [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] :
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(1, 2), N(1, 3)) : -6*x0
+            (N(2, 1), N(1, 1)) : -2*x0 - 2*x1
+            (N(3, 1), N(1, 0)) : -6*x1
+            (N(0, 1), N(1, 3)) : -6*x0
+            (N(1, 2), N(1, 1)) : -2*x0 - 2*x1
+            (N(3, 1), N(2, 1)) : -6*x1
         """
         #TODO: example above currently produces a bug. maybe wrong stability condition??
         polydict = dict()
@@ -1865,7 +1883,19 @@ class ModuliStableTropicalCurves(StackyFan):
             sage: V = GraphStabilitySpace(1,2)
             sage: phi = V(0,{(0,(1,2)):0.3, (1,):0.1, (2,):-0.1})
             sage: M = ModuliStableTropicalCurves(1,2)
-            sage: M.second_PL_function([3,-3], phi)
+            sage: M.first_PP_function([3,-3], 1, phi)
+            Piecewise polynomial on Finite category with 2 objects.
+            [0, 0] [[1, 2, 3], [4, 5, 6]] [(3, 4), (5, 6)] :
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(0, 1), N(1, 0)) : -1/12*x1 + 1
+            [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] :
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(1, 2), N(1, 3)) : -1/12*x0 - 1/12*x1 + 1
+            (N(2, 1), N(1, 1)) : -1/12*x0 - 1/12*x1 + 1
+            (N(3, 1), N(1, 0)) : -1/12*x0 - 1/12*x1 + 1
+            (N(0, 1), N(1, 3)) : -1/12*x0 - 1/12*x1 + 1
+            (N(1, 2), N(1, 1)) : -1/12*x0 - 1/12*x1 + 1
+            (N(3, 1), N(2, 1)) : -1/12*x0 - 1/12*x1 + 1
         """
         #TODO: example above currently produces a bug. maybe wrong stability condition??
         polydict = dict()
