@@ -9,6 +9,7 @@ from sage.structure.parent import Parent
 from sage.structure.element import ModuleElement, parent
 import sage.geometry.cone_catalog
 from sage.geometry import fan
+from sage.geometry.fan import Cone_of_fan
 
 from sage.categories.functor import Functor
 from sage.categories.pushout import ConstructionFunctor
@@ -352,6 +353,7 @@ class PicGraph(StableGraph):
         else: return Dfan
 
     def complete_fan(self, v, flows = False):
+        g, n = self.g(), self.n()
         smalllattice = self.incomplete_fan().lattice()
         QSlist = vquasi_stable_multidegree_list(self, v)
         mycones = []
@@ -396,8 +398,8 @@ class PicGraph(StableGraph):
         #     test.append(Fan([a for b in mycones for a in b], discard_faces=True, lattice = smalllattice))
         # return test
         if flows:
-            return Fan([a for b in mycones for a in b], discard_faces=True, lattice = smalllattice), myflows
-        return Fan([a for b in mycones for a in b], discard_faces=True, lattice = smalllattice)
+            return Fan([a for b in mycones for a in b if a.dim()==3*g-3+n], discard_faces=True, lattice = smalllattice), myflows
+        return Fan([a for b in mycones for a in b if a.dim()==3*g-3+n], discard_faces=True, lattice = smalllattice)
 
     def convex_pl_function(self, v):
         CF = self.complete_fan(v)
@@ -1853,7 +1855,7 @@ class ModuliStableTropicalCurves(StackyFan):
             Piecewise polynomial on Finite category with 2 objects.
             [0, 0] [[1, 2, 3], [4, 5, 6]] [(3, 4), (5, 6)] :
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
-            (N(0, 1), N(1, 0)) : 0
+            (N(1, 0), N(0, 1)) : 0
             [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] :
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
             (N(1, 2), N(1, 3)) : -6*x0
@@ -1887,7 +1889,7 @@ class ModuliStableTropicalCurves(StackyFan):
             Piecewise polynomial on Finite category with 2 objects.
             [0, 0] [[1, 2, 3], [4, 5, 6]] [(3, 4), (5, 6)] :
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
-            (N(0, 1), N(1, 0)) : -1/12*x1 + 1
+            (N(1, 0), N(0, 1)) : -1/12*x1 + 1
             [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] :
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
             (N(1, 2), N(1, 3)) : -1/12*x0 - 1/12*x1 + 1
@@ -2061,8 +2063,8 @@ class PiecewisePolynomial(ModuleElement):
             # TODO: can this be avoided?
             P = self.parent()
             f = P._fan
-            if not self.parent().is_stacky():
-                polydict = {f.cone_containing(c): polydict[c] for c in polydict}
+            if not self.parent().is_stacky(): # and not all(isinstance(c,Cone_of_fan) for c in polydict)
+                polydict = {Cone_of_fan(f,[i for i,r in enumerate(f.rays()) if r in c.rays()]): polydict[c] for c in polydict} # f.cone_containing(c)
             self._polydict = polydict
             # TODO: implement check option for parent ring and check procedure
         else:
@@ -2585,7 +2587,8 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
         if self.is_stacky() or not self._fan.is_simplicial():
             raise ValueError('phi only implemented for simplicial fans')
         if C.dim() == 1:
-            data = [[r, ZZ(r in C)] for r in self._fan.rays()]
+            rC = C.rays()[0]
+            data = [[r, ZZ(r == rC)] for r in self._fan.rays()]
             return PL_from_fan_and_ray_values(self._fan, data)
             # CoF = self._fan.cone_containing(C)
             # starcones = CoF.star_generators()            
@@ -2877,7 +2880,8 @@ def PL_from_fan_and_ray_values(F, data):
     Takes a fan F and a list data with entries of the form [vector, value] and computes 
     a piecewise linear function on the fan that take the corresponding values
     at the vectors. This assumes that each maximal cone of the fan contains sufficiently
-    many of the vectors above to uniquely determine the result.
+    many of the vectors above to uniquely determine the result and that vectors are 
+    generators of the rays of the fan.
     
     EXAMPLES::
     
@@ -2909,8 +2913,9 @@ def PL_from_fan_and_ray_values(F, data):
     di = dict()
     R = PolynomialRing(QQ,dim,'x')
     x = R.gens()
+    LL = F.lattice()
     for C in F.cones(codim=0):
-        Cvecs = [[v,b] for v, b in data if v in C]
+        Cvecs = [[v,b] for v, b in data if LL(v) in C.rays()]
         A = matrix([v for v, _ in Cvecs])
         bv = vector([b for _, b in Cvecs])
         if A.rank() < dim:
