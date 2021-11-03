@@ -2728,6 +2728,44 @@ def logDR(g, Avector, d=None, phi=0):
     r"""
     Return the log double ramification cycle DR_g(Avector) in codimension d,
     computed via the stability condition phi.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.logtaut.picgraph import ModuliStableTropicalCurves, GraphStabilitySpace, logDR
+        sage: V = GraphStabilitySpace(1,2)
+        sage: phi = V(0,{(0,(1,2)):1/3, (1,):-1/10, (2,):1/10})
+        sage: A = [2,-2]
+        sage: tpart, pppart = logDR(1,A,2,phi)
+        sage: M = ModuliStableTropicalCurves(1,2)
+        sage: push = pppart.pushforward(M)
+        sage: tpush = M.tautological_class(push)
+        sage: t = tpart * tpush
+        
+    After pushforward to Mbar_1,2, this cycle should agree with the 
+    classical double ramification cycle::
+        
+        sage: from admcycles import DR_cycle
+        sage: DR_cycle(1,A).vector()
+        (0, 2, 2, 0, -1/24)
+        sage: t.vector(1)
+        (0, 2, 2, 0, -1/24)
+        sage: DR_cycle(1,A,d=2).vector(2)
+        (0, 0, 0, 0, 2, 4, 2, 0, 0, 0, 1/240, -1/12, -1/12, 0, -41/240)
+        sage: t.vector(2)
+        (0, 0, 0, 0, 2, 4, 2, 0, 0, 0, 1/240, -1/12, -1/12, 0, -41/240)
+
+    We can also check a computation of a double-double ramification cycle::
+
+        sage: B = [-6,6]
+        sage: tpartB, pppartB = logDR(1,B,2,phi)
+        sage: push = (pppart*pppartB).pushforward(M)
+        sage: tpush = M.tautological_class(push)
+        sage: t = tpart * tpartB * tpush
+        sage: t.evaluate()
+        -1/6
+        sage: grcd = gcd(A[0],B[0])
+        sage: (DR_cycle(1,[grcd,-grcd])*DR_cycle(1,[0,0])).evaluate()
+        -1/6
     """
     n = len(Avector)
     k = ZZ(sum(Avector)/ZZ(2*g-2+n))
