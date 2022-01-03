@@ -1929,7 +1929,7 @@ class decstratum(object):
     # Python2 compatibility
     __nonzero__ = __bool__
 
-    def copy(self, mutable=True):
+    def copy(self, mutable=False):
         S = decstratum.__new__(decstratum)
         S.gamma = self.gamma.copy(mutable)
         S.poly = self.poly.copy()
