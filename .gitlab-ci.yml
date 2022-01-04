@@ -1,7 +1,6 @@
 image: continuumio/miniconda3:latest
 
 variables:
-  SAGEMATH_VERSION: '9.1'
   PYTHON_VERSION: '3'
   SAGE_TEST_CMD: 'sage -tp --force-lib --long'
 
@@ -42,7 +41,7 @@ pep8:
     # W504 line break after binary operator
     - flake8 --ignore=E501,E741,N801,N802,N803,N806,N813,N817,W503,W504 --exclude='__init__.py' ${CI_PROJECT_DIR}/admcycles
 
-test:
+.test:
   script:
     # We cd to HOME since some sage commands refuse to run if others have write
     # access to the current directory. Use ${CI_PROJECT_DIR} to reference the
@@ -68,30 +67,37 @@ test:
 #   https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/122
 #   https://trac.sagemath.org/ticket/27261
 test-89:
-  extends:
-    - test
+  extends: .test
   variables:
     SAGEMATH_VERSION: '8.9'
     PYTHON_VERSION: '2.7'
     SAGE_TEST_CMD: 'sage -tp --force-lib'
 
 test-90:
-  extends:
-    - test
+  extends: .test
   variables:
     SAGEMATH_VERSION: '9.0'
 
 test-91:
-  extends:
-    - test
+  extends: .test
   variables:
     SAGEMATH_VERSION: '9.1'
 
 test-92:
-  extends:
-    - test
+  extends: .test
   variables:
     SAGEMATH_VERSION: '9.2'
+
+test-93:
+  extends: .test
+  variables:
+    SAGEMATH_VERSION: '9.3'
+
+test-94:
+  extends: .test
+  variables:
+    SAGEMATH_VERSION: '9.4'
+
 
 benchmark:
   # Run benchmarks and publish the results as build artifacts.
