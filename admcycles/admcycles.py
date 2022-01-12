@@ -2796,9 +2796,6 @@ def generating_indices(g, n, r, FZ=True, moduli='st'):
       If instead of 'st' one of 'ct', 'rt' or 'sm' is given, compute a basis for the tautological
       ring of the corresponding open subset of `\bar M_{g,n}`.
 
-    symm : integer (default: 0)
-      Compute relations that are fixed by the action of the symmetric group S_symm on the first symm points.
-
     EXAMPLES::
 
       sage: from admcycles import generating_indices
