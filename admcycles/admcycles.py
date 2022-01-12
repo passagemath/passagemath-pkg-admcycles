@@ -2781,7 +2781,7 @@ def Graphtodecstratum(G):
 
 
 @cached_function
-def generating_indices(g, n, r, FZ=True, moduli='st', symm=0):
+def generating_indices(g, n, r, FZ=True, moduli='st'):
     r"""
     Returns the indices of a basis of `R^r(\bar M_{g,n})` in terms of the standard list of generators.
     This assumes that the generalized Faber-Zagier relations [PPZ15]_ are a complete set of relations.
@@ -2815,7 +2815,7 @@ def generating_indices(g, n, r, FZ=True, moduli='st', symm=0):
         raise NotImplementedError('generating_indices not implemented for treelike curves')
     if FZ or r <= (3 * g - 3 + n) / QQ(2) or not (g <= 1 or (g == 2 and n <= 19)):
         # r < 3 is an extremely rough first approximation of when it is better to use the FZ approach
-        rel = DR.rels_matrix(g, r, n, symm, moduli_type=get_moduli(moduli, DRpy=True), FZ= r < 3 and symm == 0)
+        rel = DR.rels_matrix(g, r, n, 0, moduli_type=get_moduli(moduli, DRpy=True), FZ= r < 3)
         relconv = matrix([DR.convert_vector_to_monomial_basis(rel.row(i), g, r, tuple(range(1, n + 1)),
                          moduli_type=get_moduli(moduli, DRpy=True)) for i in range(rel.nrows())])
         del(rel)
