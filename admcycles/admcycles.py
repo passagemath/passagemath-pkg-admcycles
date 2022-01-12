@@ -2781,7 +2781,7 @@ def Graphtodecstratum(G):
 
 
 @cached_function
-def generating_indices(g, n, r, FZ=True, moduli='st'):
+def generating_indices(g, n, r, FZ=True, moduli='st', symm=0):
     r"""
     Returns the indices of a basis of `R^r(\bar M_{g,n})` in terms of the standard list of generators.
     This assumes that the generalized Faber-Zagier relations [PPZ15]_ are a complete set of relations.
@@ -2795,6 +2795,9 @@ def generating_indices(g, n, r, FZ=True, moduli='st'):
     moduli : string (default: 'st')
       If instead of 'st' one of 'ct', 'rt' or 'sm' is given, compute a basis for the tautological
       ring of the corresponding open subset of `\bar M_{g,n}`.
+
+    symm : integer (default: 0)
+      Compute relations that are fixed by the action of the symmetric group S_symm on the first symm points.
 
     EXAMPLES::
 
@@ -2811,7 +2814,8 @@ def generating_indices(g, n, r, FZ=True, moduli='st'):
     if moduli == 'tl':
         raise NotImplementedError('generating_indices not implemented for treelike curves')
     if FZ or r <= (3 * g - 3 + n) / QQ(2) or not (g <= 1 or (g == 2 and n <= 19)):
-        rel = matrix(DR.list_all_FZ(g, r, tuple(range(1, n + 1)), moduli_type=get_moduli(moduli, DRpy=True)))
+        # r < 3 is an extremely rough first approximation of when it is better to use the FZ approach
+        rel = DR.rels_matrix(g, r, n, symm, moduli_type=get_moduli(moduli, DRpy=True), FZ= r < 3 and symm == 0)
         relconv = matrix([DR.convert_vector_to_monomial_basis(rel.row(i), g, r, tuple(range(1, n + 1)),
                          moduli_type=get_moduli(moduli, DRpy=True)) for i in range(rel.nrows())])
         del(rel)
@@ -3601,7 +3605,7 @@ def converttoTautvect(D, g=None, n=None, r=None, moduli='st'):
 def Pixtongraph(G, kappa, psi):
     firstcol = [-1]
     for v in range(G.num_verts()):
-        entry = G.genera(v)
+        entry = 0*DR.X + G.genera(v)
         for k in range(len(kappa[v])):
             entry += kappa[v][k] * (DR.X)**(k + 1)
         firstcol.append(entry)
@@ -3609,7 +3613,7 @@ def Pixtongraph(G, kappa, psi):
 
     for l in G.list_markings():
         vert = G.vertex(l)
-        entry = 1
+        entry = 0*DR.X + 1
         if l in psi:
             entry += psi[l] * DR.X
         columns.append([l] + [0 for i in range(vert)] + [entry] + [0 for i in range(G.num_verts() - vert - 1)])
@@ -3617,7 +3621,7 @@ def Pixtongraph(G, kappa, psi):
         v0 = G.vertex(e0)
         v1 = G.vertex(e1)
         if v0 == v1:
-            entry = 2
+            entry = 0*DR.X + 2
             if (psi.get(e0, 0) != 0) and (psi.get(e1, 0) == 0):
                 entry += psi[e0] * DR.X
             if (psi.get(e1, 0) != 0) and (psi.get(e0, 0) == 0):
@@ -3630,12 +3634,12 @@ def Pixtongraph(G, kappa, psi):
             columns.append([0] + [0 for i in range(v0)] + [entry] + [0 for i in range(G.num_verts() - v0 - 1)])
         else:
             col = [0 for i in range(G.num_verts() + 1)]
-            entry = 1
+            entry = 0*DR.X + 1
             if e0 in psi:
                 entry += psi[e0] * DR.X
             col[v0 + 1] = entry
 
-            entry = 1
+            entry = 0*DR.X + 1
             if e1 in psi:
                 entry += psi[e1] * DR.X
             col[v1 + 1] = entry

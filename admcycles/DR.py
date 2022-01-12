@@ -1157,8 +1157,36 @@ def FZ_param_list(n, markings=()):
     return final_list
 
 
+# remove this and use rels_matrix instead?
 def FZ_matrix(g, r, markings=(), moduli_type=MODULI_ST):
     return matrix(list_all_FZ(g, r, markings, moduli_type))
+
+
+def rels_matrix(g, r, n, symm, moduli_type, FZ):
+#    m = get_memory_usage()
+    if FZ:
+        if symm != 0:
+            print("FZ_matrix not implemented with symmetry")
+            return
+        rel = matrix(list_all_FZ(g, r, get_marks(n, symm), moduli_type))
+#        dprint("memory diff matrix computation for g = %s, n = %s, r = %s, moduli_type = %s, FZ = %s : %s",
+#                g, r, n, moduli_type, FZ, floor(get_memory_usage() - m))
+        return rel
+    drels = derived_rels(g, r, n, symm, moduli_type)
+    pnrels = possibly_new_FZ(g, r, n, moduli_type)
+    if symm != n:
+        pnrels = [partial_unsymmetrize_vec(p, g, r, get_marks(n, symm),
+            get_marks(n, n), moduli_type) for p in pnrels]
+    allrels = drels + pnrels
+    reldic={}
+    for i in range(len(allrels)):
+        for j in range(len(allrels[i])):
+            reldic[i,allrels[i][j][0]] = allrels[i][j][1]
+    rel = matrix(reldic, sparse=True)
+#    dprint("memory diff relation matrix computation for g = %s, n = %s, r = %s, moduli_type = %s, FZ = %s: %s",
+#            g, r, n, moduli_type, FZ, floor(get_memory_usage() - m))
+    return rel
+
 
 #####################################
 
@@ -2044,6 +2072,7 @@ def insertion_pullback(vec, g, r, n, new_mark, dic, symm, moduli_type, from_smal
         dic.update({max_leg : dic[new_mark]})
         del(dic[new_mark])
         vec2 = [[cachedswap(x[0], g, r, n + 1, dic, symm + (new_mark == 1), moduli_type), x[1]] for x in vec2]
+        vec2.sort()
     return vec2, dic
 
 
@@ -2063,6 +2092,7 @@ def resolve_dic(G, olddic, old, new):
     return G
 
 
+#assumes that symm is not zero
 def swap_pts(num, g, r, n, dic, symm, moduli_type):
     markings = get_marks(n, symm)
     G = single_stratum(num, g, r, markings, moduli_type)
@@ -2081,7 +2111,7 @@ def hashableswap(num, g, r, n, hashdic, symm, moduli_type):
 
 
 def cachedswap(num, g, r, n, dic, symm, moduli_type):
-    return hashableswap(num, g, r, n, tuple([(k, dic[k]) for k in dic.keys()]), symm, moduli_type)
+    return hashableswap(num, g, r, n, tuple([(k, dic[k]) for k in dic.keys()]), symm + (symm == 0), moduli_type)
 
 
 @cached_function
@@ -2516,6 +2546,7 @@ def pullback_derived_rels(g, r, n, symm, moduli_type):
                         answer.append(rel2)
    # dprint("End pullback_derived (%s,%s,%s,%s): %s", g,
    #        r, n, moduli_type, floor(get_memory_usage()))
+    answer = remove_duplicates(answer)
     return answer
 
 def get_pullback_dictionary(n, vec, symm):
@@ -2561,6 +2592,7 @@ def interior_derived_rels(g, r, n, symm, moduli_type):
                         answer.append(rel2)
    # dprint("End interior_derived (%s,%s,%s,%s): %s", g,
    #        r, n, moduli_type, floor(get_memory_usage()))
+   # answer = remove_duplicates(answer)
     return answer
 
 
@@ -2656,6 +2688,8 @@ def unsymmetrize_vec(vec, g, r, markings=(), moduli_type=MODULI_ST):
 def derived_rels(g, r, n, symm, moduli_type):
    # dprint("Start derived (%s,%s,%s,%s): %s", g, r,
    #        n, moduli_type, floor(get_memory_usage()))
+    if dim_form(g, n, moduli_type) < r:
+        return []
     markings = get_marks(n, symm)
     answer = [simplify_sparse(idr) for idr in copy(interior_derived_rels(g, r, n, symm, moduli_type))]
     if moduli_type <= MODULI_SM:
