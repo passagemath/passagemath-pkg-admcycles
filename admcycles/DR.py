@@ -3160,13 +3160,27 @@ def DR_coeff_m(m, num, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
 
 def interpolate(A, B, var='x'):
     r"""
-    Lagrange interpolations (over the rationals)
+    Univariate Lagrange interpolation over the rationals.
 
     EXAMPLES::
 
+        sage: from admcycles.double_ramification_cycle import interpolate
+        sage: p = interpolate([1/2, -2, 3], [4/5, 2/3, -7/6])
+        sage: p(1/2)
+        4/5
+        sage: p(-2)
+        2/3
+        sage: p(3)
+        -7/6
+
+    TESTS::
+
         sage: from admcycles.DR import interpolate
-        sage: interpolate([1, 2, 3], [3, 4, 3])
-        -x^2 + 4*x
+        sage: from admcycles.DR import interpolate
+        sage: parent(interpolate([], []))
+        Univariate Polynomial Ring in x over Rational Field
+        sage: parent(interpolate([], [], 'r'))
+        Univariate Polynomial Ring in r over Rational Field
     """
     if len(A) != len(B):
         raise ValueError
