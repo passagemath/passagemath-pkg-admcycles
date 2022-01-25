@@ -2812,7 +2812,7 @@ def generating_indices(g, n, r, FZ=True, moduli='st'):
         raise NotImplementedError('generating_indices not implemented for treelike curves')
     if FZ or r <= (3 * g - 3 + n) / QQ(2) or not (g <= 1 or (g == 2 and n <= 19)):
         # r < 3 is an extremely rough first approximation of when it is better to use the FZ approach
-        rel = DR.rels_matrix(g, r, n, 0, moduli_type=get_moduli(moduli, DRpy=True), FZ= r < 3)
+        rel = DR.rels_matrix(g, r, n, 0, moduli_type=get_moduli(moduli, DRpy=True), FZ=r < 3)
         relconv = matrix([DR.convert_vector_to_monomial_basis(rel.row(i), g, r, tuple(range(1, n + 1)),
                          moduli_type=get_moduli(moduli, DRpy=True)) for i in range(rel.nrows())])
         del(rel)
@@ -3602,7 +3602,7 @@ def converttoTautvect(D, g=None, n=None, r=None, moduli='st'):
 def Pixtongraph(G, kappa, psi):
     firstcol = [-1]
     for v in range(G.num_verts()):
-        entry = 0*DR.X + G.genera(v)
+        entry = 0 * DR.X + G.genera(v)
         for k in range(len(kappa[v])):
             entry += kappa[v][k] * (DR.X)**(k + 1)
         firstcol.append(entry)
@@ -3610,7 +3610,7 @@ def Pixtongraph(G, kappa, psi):
 
     for l in G.list_markings():
         vert = G.vertex(l)
-        entry = 0*DR.X + 1
+        entry = 0 * DR.X + 1
         if l in psi:
             entry += psi[l] * DR.X
         columns.append([l] + [0 for i in range(vert)] + [entry] + [0 for i in range(G.num_verts() - vert - 1)])
@@ -3618,7 +3618,7 @@ def Pixtongraph(G, kappa, psi):
         v0 = G.vertex(e0)
         v1 = G.vertex(e1)
         if v0 == v1:
-            entry = 0*DR.X + 2
+            entry = 0 * DR.X + 2
             if (psi.get(e0, 0) != 0) and (psi.get(e1, 0) == 0):
                 entry += psi[e0] * DR.X
             if (psi.get(e1, 0) != 0) and (psi.get(e0, 0) == 0):
@@ -3631,12 +3631,12 @@ def Pixtongraph(G, kappa, psi):
             columns.append([0] + [0 for i in range(v0)] + [entry] + [0 for i in range(G.num_verts() - v0 - 1)])
         else:
             col = [0 for i in range(G.num_verts() + 1)]
-            entry = 0*DR.X + 1
+            entry = 0 * DR.X + 1
             if e0 in psi:
                 entry += psi[e0] * DR.X
             col[v0 + 1] = entry
 
-            entry = 0*DR.X + 1
+            entry = 0 * DR.X + 1
             if e1 in psi:
                 entry += psi[e1] * DR.X
             col[v1 + 1] = entry

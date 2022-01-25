@@ -2266,7 +2266,7 @@ def single_insertion_pullback(num, g, r, n, new_mark, symm, moduli_type, from_sm
         if (new_mark > 1 and new_mark < max_leg) or (new_mark == 1 and symm == 0):
             for j in range(1, G.M.ncols()):
                 if GG.M[0, j][0] == new_mark:
-                    GG.M[0, j] += max_leg - GG.M[0,j][0]
+                    GG.M[0, j] += max_leg - GG.M[0, j][0]
         GG.add_edge(i, 0, min(new_mark, max_leg))
         answer.append(
             (num_of_stratum(GG, g, r, new_markings, moduli_type), 1))
@@ -2398,7 +2398,7 @@ def recursive_betti(g, r, markings=(), moduli_type=MODULI_ST):
     relations = []
     partial_sym_map = symmetrize_map(g, r, get_marks(n, 0), markings, moduli_type)
     for rel in [unsymmetrize_vec(br, g, r, get_marks(n, 0), moduli_type)
-            for br in choose_basic_rels(g, r, n, moduli_type)]:
+                for br in choose_basic_rels(g, r, n, moduli_type)]:
         rel2 = []
         for x in rel:
             rel2.append([partial_sym_map[x[0]], x[1]])
@@ -2441,8 +2441,8 @@ def recursive_betti(g, r, markings=(), moduli_type=MODULI_ST):
                             which_gen_list[num] = num_of_stratum(
                                 G_copy, g, r, markings, moduli_type)
                         rel_list = [unsymmetrize_vec(br, g2, r - r0,
-                            get_marks(d, 0), moduli_type) for br in
-                            choose_basic_rels(g2, r - r0, d, moduli_type)]
+                                    get_marks(d, 0), moduli_type) for br in
+                                    choose_basic_rels(g2, r - r0, d, moduli_type)]
                         rel_list += interior_derived_rels(g2,
                                                           r - r0, d, 0, moduli_type)
                         for rel0 in rel_list:
@@ -2491,7 +2491,6 @@ def subsequences(n, l, symm):
                         sequ.append(1)
                 answer.append(sequ)
     return answer
-
 
 
 @cached_function
@@ -2550,11 +2549,12 @@ def pullback_derived_rels(g, r, n, symm, moduli_type):
     answer = remove_duplicates(answer)
     return answer
 
+
 def get_pullback_dictionary(n, vec, symm):
     if n == 0:
         return 0, {}
     n0 = n - len(vec)
-    leftover_marks = [1 for _ in range(max(symm, 1) - vec.count(1))] + [m for m in range(2, n - symm + 2) if not m in vec]
+    leftover_marks = [1 for _ in range(max(symm, 1) - vec.count(1))] + [m for m in range(2, n - symm + 2) if m not in vec]
     # note the difference between local_symm = 0 and local_symm = 1
     local_symm = leftover_marks.count(1)
     initial_marks = get_marks(n0, local_symm)
@@ -2593,7 +2593,7 @@ def interior_derived_rels(g, r, n, symm, moduli_type):
                         answer.append(rel2)
     dprint("End interior_derived (%s,%s,%s,%s): %s", g,
            r, n, moduli_type, floor(get_memory_usage()))
-   # answer = remove_duplicates(answer)
+    # answer = remove_duplicates(answer)
     return answer
 
 
