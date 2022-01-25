@@ -1170,21 +1170,21 @@ def rels_matrix(g, r, n, symm, moduli_type, FZ):
             return
         rel = matrix(list_all_FZ(g, r, get_marks(n, symm), moduli_type))
         dprint("memory diff matrix computation for g = %s, n = %s, r = %s, moduli_type = %s, FZ = %s : %s",
-                g, r, n, moduli_type, FZ, floor(get_memory_usage() - m))
+               g, r, n, moduli_type, FZ, floor(get_memory_usage() - m))
         return rel
     drels = derived_rels(g, r, n, symm, moduli_type)
     pnrels = possibly_new_FZ(g, r, n, moduli_type)
     if symm != n:
         pnrels = [partial_unsymmetrize_vec(p, g, r, get_marks(n, symm),
-            get_marks(n, n), moduli_type) for p in pnrels]
+                  get_marks(n, n), moduli_type) for p in pnrels]
     allrels = drels + pnrels
-    reldic={}
+    reldic = {}
     for i in range(len(allrels)):
         for j in range(len(allrels[i])):
-            reldic[i,allrels[i][j][0]] = allrels[i][j][1]
+            reldic[i, allrels[i][j][0]] = allrels[i][j][1]
     rel = matrix(reldic, sparse=True)
     dprint("memory diff relation matrix computation for g = %s, n = %s, r = %s, moduli_type = %s, FZ = %s: %s",
-            g, r, n, moduli_type, FZ, floor(get_memory_usage() - m))
+           g, r, n, moduli_type, FZ, floor(get_memory_usage() - m))
     return rel
 
 
@@ -2067,9 +2067,9 @@ def insertion_pullback(vec, g, r, n, new_mark, dic, symm, moduli_type, from_smal
     vec2 = simplify_sparse(vec2)
     max_leg = n - max(symm, 1) + 2
     if new_mark > max_leg:
-        dic.update({max_leg : new_mark})
+        dic.update({max_leg: new_mark})
     if new_mark in dic.keys():
-        dic.update({max_leg : dic[new_mark]})
+        dic.update({max_leg: dic[new_mark]})
         del(dic[new_mark])
         vec2 = [[cachedswap(x[0], g, r, n + 1, dic, symm + (new_mark == 1), moduli_type), x[1]] for x in vec2]
         vec2.sort()
@@ -2087,12 +2087,12 @@ def resolve_dic(G, olddic, old, new):
                     GG.M[0, old] += dic[new] - GG.M[0, old][0]
                     if dic[dic[new]] == new:
                         return GG
-                    dic.update({new : dic[dic[new]]})
+                    dic.update({new: dic[dic[new]]})
                     return resolve_dic(GG, dic, j, new)
     return G
 
 
-#assumes that symm is not zero
+# assumes that symm is not zero
 def swap_pts(num, g, r, n, dic, symm, moduli_type):
     markings = get_marks(n, symm)
     G = single_stratum(num, g, r, markings, moduli_type)
@@ -2100,14 +2100,14 @@ def swap_pts(num, g, r, n, dic, symm, moduli_type):
         GG = Graph(G.M)
         for j in range(1, G.M.ncols()):
             if GG.M[0, j][0] == n - symm + 1:
-                GG = resolve_dic(GG, dic, j ,n - symm + 1)
+                GG = resolve_dic(GG, dic, j, n - symm + 1)
                 return num_of_stratum(GG, g, r, markings, moduli_type)
     print("dictionary error")
 
 
 @cached_function
 def hashableswap(num, g, r, n, hashdic, symm, moduli_type):
-    return swap_pts(num, g, r, n, {i[0] : i[1] for i in hashdic}, symm, moduli_type)
+    return swap_pts(num, g, r, n, {i[0]: i[1] for i in hashdic}, symm, moduli_type)
 
 
 def cachedswap(num, g, r, n, dic, symm, moduli_type):
@@ -2247,6 +2247,7 @@ def single_kappa_psi_multiple(num, kappa_partition, psi_exps, g, r, n=0, moduli_
             (num_of_stratum(GGG, g, rnew, markings, moduli_type), 1))
     return answer
 
+
 @cached_function
 def single_insertion_pullback(num, g, r, n, new_mark, symm, moduli_type, from_small):
     markings = get_marks(n, symm)
@@ -2370,9 +2371,9 @@ def choose_basic_rels(g, r, n, moduli_type):
            n, moduli_type, floor(get_memory_usage()))
     dprint("%s,%s,%s,%s: rank %s", g, r, n,
            moduli_type, sym_ngen - previous_rank)
-   # if moduli_type > -1:
-   #     dsave("sparse-%s,%s,%s,%s|%s,%s,%s", g, r, n, moduli_type,
-   #           len(answer), sym_ngen - previous_rank, floor(get_memory_usage()))
+    # if moduli_type > -1:
+    #     dsave("sparse-%s,%s,%s,%s|%s,%s,%s", g, r, n, moduli_type,
+    #           len(answer), sym_ngen - previous_rank, floor(get_memory_usage()))
     # if moduli_type >= 0 and sym_ngen-previous_rank != betti(g,r,tuple([1 for i in range(n)]),moduli_type):
     #  dprint("ERROR: %s,%s,%s,%s",g,r,n,moduli_type)
     #  return
@@ -2475,7 +2476,7 @@ def recursive_betti(g, r, markings=(), moduli_type=MODULI_ST):
 
 def subsequences(n, l, symm):
     if symm == 0:
-        return list(map(list,list(Subsets(n, l))))
+        return list(map(list, list(Subsets(n, l))))
     answer = []
     for ss in range(max(l - (n - symm), 0), min(l, symm) + 1):
         for uss in Subsets(tuple(range(2, n - symm + 2)), l - ss):
@@ -2557,7 +2558,7 @@ def get_pullback_dictionary(n, vec, symm):
     # note the difference between local_symm = 0 and local_symm = 1
     local_symm = leftover_marks.count(1)
     initial_marks = get_marks(n0, local_symm)
-    dic = {initial_marks[i] : leftover_marks[i] for i in range(n0) if not (leftover_marks[i] == 1 or leftover_marks[i] == initial_marks[i])}
+    dic = {initial_marks[i]: leftover_marks[i] for i in range(n0) if not (leftover_marks[i] == 1 or leftover_marks[i] == initial_marks[i])}
     return local_symm, dic
 
 
@@ -2658,7 +2659,7 @@ def partial_unsymmetrize_vec(vec, g, r, markings, symm_markings, moduli_type):
         for j in unsym_map[x[0]]:
             aut += j[1]
         for j in unsym_map[x[0]]:
-            vec2.append([j[0], QQ(x[1]*j[1]/aut)])
+            vec2.append([j[0], QQ(x[1] * j[1] / aut)])
     vec2 = simplify_sparse(vec2)
     return vec2
 
