@@ -1012,8 +1012,8 @@ def possibly_new_FZ(g, r, n=0, moduli_type=MODULI_ST):
     m = 3 * r - g - 1 - n
     if m < 0:
         return []
-   # dprint("Start FZ (%s,%s,%s,%s): %s", g, r, n, moduli_type,
-   #        floor(get_memory_usage()))
+    dprint("Start FZ (%s,%s,%s,%s): %s", g, r, n, moduli_type,
+           floor(get_memory_usage()))
     markings = (1,) * n
     ngen = num_strata(g, r, markings, moduli_type)
     relations = []
@@ -1035,8 +1035,8 @@ def possibly_new_FZ(g, r, n=0, moduli_type=MODULI_ST):
                 if coeff != 0:
                     relation.append([j, coeff])
             relations.append(relation)
-   # dprint("End FZ (%s,%s,%s,%s): %s", g, r, n, moduli_type,
-   #        floor(get_memory_usage()))
+    dprint("End FZ (%s,%s,%s,%s): %s", g, r, n, moduli_type,
+           floor(get_memory_usage()))
     return relations
 
 
@@ -1163,14 +1163,14 @@ def FZ_matrix(g, r, markings=(), moduli_type=MODULI_ST):
 
 
 def rels_matrix(g, r, n, symm, moduli_type, FZ):
-#    m = get_memory_usage()
+    m = get_memory_usage()
     if FZ:
         if symm != 0:
             print("FZ_matrix not implemented with symmetry")
             return
         rel = matrix(list_all_FZ(g, r, get_marks(n, symm), moduli_type))
-#        dprint("memory diff matrix computation for g = %s, n = %s, r = %s, moduli_type = %s, FZ = %s : %s",
-#                g, r, n, moduli_type, FZ, floor(get_memory_usage() - m))
+        dprint("memory diff matrix computation for g = %s, n = %s, r = %s, moduli_type = %s, FZ = %s : %s",
+                g, r, n, moduli_type, FZ, floor(get_memory_usage() - m))
         return rel
     drels = derived_rels(g, r, n, symm, moduli_type)
     pnrels = possibly_new_FZ(g, r, n, moduli_type)
@@ -1183,8 +1183,8 @@ def rels_matrix(g, r, n, symm, moduli_type, FZ):
         for j in range(len(allrels[i])):
             reldic[i,allrels[i][j][0]] = allrels[i][j][1]
     rel = matrix(reldic, sparse=True)
-#    dprint("memory diff relation matrix computation for g = %s, n = %s, r = %s, moduli_type = %s, FZ = %s: %s",
-#            g, r, n, moduli_type, FZ, floor(get_memory_usage() - m))
+    dprint("memory diff relation matrix computation for g = %s, n = %s, r = %s, moduli_type = %s, FZ = %s: %s",
+            g, r, n, moduli_type, FZ, floor(get_memory_usage() - m))
     return rel
 
 
@@ -2100,7 +2100,7 @@ def swap_pts(num, g, r, n, dic, symm, moduli_type):
         GG = Graph(G.M)
         for j in range(1, G.M.ncols()):
             if GG.M[0, j][0] == n - symm + 1:
-                GG = resolve_dic(GG, dic, j ,n - symm + 1) 
+                GG = resolve_dic(GG, dic, j ,n - symm + 1)
                 return num_of_stratum(GG, g, r, markings, moduli_type)
     print("dictionary error")
 
@@ -2339,11 +2339,11 @@ def choose_basic_rels(g, r, n, moduli_type):
         sym_possible_rels = possibly_new_FZ(g, r, n, moduli_type)
     if not sym_possible_rels:
         return []
-   # dprint("Start basic_rels (%s,%s,%s,%s): %s", g, r,
-   #        n, moduli_type, floor(get_memory_usage()))
+    dprint("Start basic_rels (%s,%s,%s,%s): %s", g, r,
+           n, moduli_type, floor(get_memory_usage()))
     previous_rels = derived_rels(g, r, n, n, moduli_type)
     nrels = len(previous_rels)
-   # dprint("%s gens, %s oldrels", sym_ngen, nrels)
+    dprint("%s gens, %s oldrels", sym_ngen, nrels)
     D = {}
     for i in range(nrels):
         for x in previous_rels[i]:
@@ -2351,7 +2351,7 @@ def choose_basic_rels(g, r, n, moduli_type):
     if nrels > 0:
         row_order, col_order = choose_orders_sparse(D, nrels, sym_ngen)
         previous_rank = compute_rank_sparse(D, row_order, col_order)
-   #     dprint("rank %s", previous_rank)
+        dprint("rank %s", previous_rank)
     else:
         previous_rank = 0
         row_order = []
@@ -2365,11 +2365,11 @@ def choose_basic_rels(g, r, n, moduli_type):
         if compute_rank_sparse(D, row_order, col_order) > previous_rank:
             answer.append(sym_possible_rels[j])
             previous_rank += 1
-   #     dprint("rank %s", previous_rank)
-   # dprint("End basic_rels (%s,%s,%s,%s): %s", g, r,
-   #        n, moduli_type, floor(get_memory_usage()))
-   # dprint("%s,%s,%s,%s: rank %s", g, r, n,
-   #        moduli_type, sym_ngen - previous_rank)
+        dprint("rank %s", previous_rank)
+    dprint("End basic_rels (%s,%s,%s,%s): %s", g, r,
+           n, moduli_type, floor(get_memory_usage()))
+    dprint("%s,%s,%s,%s: rank %s", g, r, n,
+           moduli_type, sym_ngen - previous_rank)
    # if moduli_type > -1:
    #     dsave("sparse-%s,%s,%s,%s|%s,%s,%s", g, r, n, moduli_type,
    #           len(answer), sym_ngen - previous_rank, floor(get_memory_usage()))
@@ -2497,8 +2497,8 @@ def subsequences(n, l, symm):
 def pullback_derived_rels(g, r, n, symm, moduli_type):
     if r == 0:
         return []
-   # dprint("Start pullback_derived (%s,%s,%s,%s): %s", g,
-   #        r, n, moduli_type, floor(get_memory_usage()))
+    dprint("Start pullback_derived (%s,%s,%s,%s): %s", g,
+           r, n, moduli_type, floor(get_memory_usage()))
     answer = []
     for n0 in range(n):
         if dim_form(g, n0, moduli_type) >= r:
@@ -2544,8 +2544,8 @@ def pullback_derived_rels(g, r, n, symm, moduli_type):
                             if vec2[i + 1] == 1:
                                 local_symm += 1
                         answer.append(rel2)
-   # dprint("End pullback_derived (%s,%s,%s,%s): %s", g,
-   #        r, n, moduli_type, floor(get_memory_usage()))
+    dprint("End pullback_derived (%s,%s,%s,%s): %s", g,
+           r, n, moduli_type, floor(get_memory_usage()))
     answer = remove_duplicates(answer)
     return answer
 
@@ -2563,8 +2563,8 @@ def get_pullback_dictionary(n, vec, symm):
 
 @cached_function
 def interior_derived_rels(g, r, n, symm, moduli_type):
-   # dprint("Start interior_derived (%s,%s,%s,%s): %s", g,
-   #        r, n, moduli_type, floor(get_memory_usage()))
+    dprint("Start interior_derived (%s,%s,%s,%s): %s", g,
+           r, n, moduli_type, floor(get_memory_usage()))
     answer = copy(pullback_derived_rels(g, r, n, symm, moduli_type))
     for r0 in range(r):
         local_symm = max(symm - (r - r0), 0)
@@ -2590,8 +2590,8 @@ def interior_derived_rels(g, r, n, symm, moduli_type):
                         if local_symm < symm:
                             rel2 = [[symm_map[y[0]], y[1]] for y in rel2]
                         answer.append(rel2)
-   # dprint("End interior_derived (%s,%s,%s,%s): %s", g,
-   #        r, n, moduli_type, floor(get_memory_usage()))
+    dprint("End interior_derived (%s,%s,%s,%s): %s", g,
+           r, n, moduli_type, floor(get_memory_usage()))
    # answer = remove_duplicates(answer)
     return answer
 
@@ -2686,8 +2686,8 @@ def unsymmetrize_vec(vec, g, r, markings=(), moduli_type=MODULI_ST):
 
 
 def derived_rels(g, r, n, symm, moduli_type):
-   # dprint("Start derived (%s,%s,%s,%s): %s", g, r,
-   #        n, moduli_type, floor(get_memory_usage()))
+    dprint("Start derived (%s,%s,%s,%s): %s", g, r,
+           n, moduli_type, floor(get_memory_usage()))
     if dim_form(g, n, moduli_type) < r:
         return []
     markings = get_marks(n, symm)
@@ -2720,7 +2720,7 @@ def derived_rels(g, r, n, symm, moduli_type):
                         G_copy.replace_vertex_with_graph(i, strata2[num])
                         which_gen_list[num] = num_of_stratum(
                             G_copy, g, r, markings, moduli_type)
-                    rel_list = [unsymmetrize_vec(br, g2, r - r0, get_marks(d, 0), moduli_type) for br in choose_basic_rels(g2, r - r0, d, moduli_type)] 
+                    rel_list = [unsymmetrize_vec(br, g2, r - r0, get_marks(d, 0), moduli_type) for br in choose_basic_rels(g2, r - r0, d, moduli_type)]
                     rel_list += interior_derived_rels(g2, r - r0, d, 0, moduli_type)
                     for rel0 in rel_list:
                         relation = []
@@ -2730,8 +2730,8 @@ def derived_rels(g, r, n, symm, moduli_type):
                         relation = simplify_sparse(relation)
                         answer.append(relation)
     answer = remove_duplicates(answer)
-   # dprint("End derived (%s,%s,%s,%s): %s", g, r, n,
-   #        moduli_type, floor(get_memory_usage()))
+    dprint("End derived (%s,%s,%s,%s): %s", g, r, n,
+           moduli_type, floor(get_memory_usage()))
     return answer
 
 
