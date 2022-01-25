@@ -121,7 +121,7 @@ MODULI_ST = 3
 # All functions calling DR.py with the option moduli_type should use the function
 # get_moduli(m, DRpy=True) to correctly translate to the conventions of the file below.
 
-ENABLE_DPRINT = True
+ENABLE_DPRINT = False
 ENABLE_DSAVE = False
 
 
