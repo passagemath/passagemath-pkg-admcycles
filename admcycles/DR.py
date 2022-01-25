@@ -3064,7 +3064,7 @@ def DR_coeff_new(num, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
     m0 = ceil(sum([abs(i) for i in dvector]) / ZZ(2)) + g * abs(kval)
     h0 = nc - nr - n + 1
     deg = 2 * sum(exp_list)
-    mrange = list(range(m0 + 1, m0 + deg + 2))
+    mrange = range(m0 + 1, m0 + deg + 2)
     mvalues = []
     for m in mrange:
         total = 0
@@ -3081,7 +3081,7 @@ def DR_coeff_new(num, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
             total += term
         mvalues.append(QQ((total, m**h0)))
     mpoly = interpolate(mrange, mvalues)
-    return mpoly.subs(X=0) * scalar_factor
+    return mpoly.subs(x=0) * scalar_factor
 
 
 def DR_coeff_setup_m(m, num, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
@@ -3158,18 +3158,19 @@ def DR_coeff_m(m, num, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
     return total
 
 
-def interpolate(A, B):
-    X = SR.var('X')
-    l = len(A)
-    poly = 0
-    M = []
-    for i in range(l):
-        M.append(vector([a**i for a in A]))
-    M.append(vector(B))
-    ker = Matrix(M).kernel().basis()[0]
-    for i in range(l):
-        poly += (QQ(-ker[i]) / QQ(ker[-1])) * X**i
-    return poly
+def interpolate(A, B, var='x'):
+    r"""
+    Lagrange interpolations (over the rationals)
+
+    EXAMPLES::
+
+        sage: from admcycles.DR import interpolate
+        sage: interpolate([1, 2, 3], [3, 4, 3])
+        -x^2 + 4*x
+    """
+    if len(A) != len(B):
+        raise ValueError
+    return QQ[var].lagrange_polynomial(zip(A, B))
 
 
 def DR_compute(g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
