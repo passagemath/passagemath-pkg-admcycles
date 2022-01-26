@@ -13,7 +13,6 @@ from sage.arith.misc import factorial, binomial, bernoulli, multinomial
 from sage.matrix.constructor import matrix, Matrix
 from sage.combinat.all import Combinations, IntegerVectors, Partitions, Permutations, Subsets
 from sage.functions.other import floor, ceil
-from sage.symbolic.ring import SR
 from sage.modules.free_module_element import vector
 from sage.modules.free_module import span
 from sage.misc.getusage import get_memory_usage
