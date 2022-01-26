@@ -3175,7 +3175,6 @@ def interpolate(A, B, var='x'):
     TESTS::
 
         sage: from admcycles.DR import interpolate
-        sage: from admcycles.DR import interpolate
         sage: parent(interpolate([], []))
         Univariate Polynomial Ring in x over Rational Field
         sage: parent(interpolate([], [], 'r'))
