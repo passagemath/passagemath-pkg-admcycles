@@ -11,6 +11,7 @@ from six.moves import range
 from admcycles.admcycles import Tautvecttobasis, tautgens
 from admcycles.stable_graph import StableGraph
 from .tautological_ring import TautologicalRing
+from .DR import interpolate
 import admcycles.DR as DR
 
 from sage.combinat.subset import Subsets
@@ -19,7 +20,6 @@ from sage.functions.other import floor, ceil
 from sage.misc.misc_c import prod
 from sage.rings.all import PolynomialRing, QQ, ZZ
 from sage.modules.free_module_element import vector
-from sage.rings.polynomial.polynomial_ring import polygen
 from sage.rings.polynomial.multi_polynomial_element import MPolynomial
 from sage.misc.cachefunc import cached_function
 from sage.rings.power_series_ring import PowerSeriesRing
@@ -307,31 +307,6 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
         return v
 
 
-def interpolate(A, B):
-    r"""
-    Univariate Lagrange interpolation over the rationals.
-
-    EXAMPLES::
-
-        sage: from admcycles.double_ramification_cycle import interpolate
-        sage: p = interpolate([1/2, -2, 3], [4/5, 2/3, -7/6])
-        sage: p(1/2)
-        4/5
-        sage: p(-2)
-        2/3
-        sage: p(3)
-        -7/6
-
-    TESTS::
-
-        sage: from admcycles.double_ramification_cycle import interpolate
-        sage: parent(interpolate([], []))
-        Univariate Polynomial Ring in r over Rational Field
-    """
-    R = polygen(QQ, 'r').parent()
-    return R.lagrange_polynomial(zip(A, B))
-
-
 def DR_coeff_setup(G, g, n, d, Avector, k, chiodo_coeff):
     gamma = G.gamma
     kappa, psi = G.poly.monom[0]
@@ -465,7 +440,7 @@ def mpoly_special(exp_list, h0, u, Vbasis, start, degr, chiodo_coeff, r_coeff, s
             mvalues.append(scalar_factor(0, m) * total * (m**(2 * d - h0)))
         else:
             mvalues.append(total / QQ(m**h0))
-    result = interpolate(mrange, mvalues)
+    result = interpolate(mrange, mvalues, 'r')
     if result.degree() > degr:
         raise ValueError('Polynomial has higher degree in r than expected!')
     return result
@@ -507,7 +482,7 @@ def mpoly_affine_sum(P, u, Vbasis, start, degr):
             total += P(m, *v)
         mvalues.append(total)
 
-    return interpolate(mrange, mvalues)
+    return interpolate(mrange, mvalues, 'r')
 
 ############
 #
