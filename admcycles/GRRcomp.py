@@ -280,7 +280,7 @@ def todd_inv_exp_graphs(a, t1, tvect, g, n):
     We check that https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/149 does not reappear::
 
         sage: from admcycles.GRRcomp import todd_inv_exp_graphs
-        sage: len(todd_inv_exp_graphs([[1, [1], -1]], 1, [1], 3, 2)._terms) == 5 
+        sage: len(todd_inv_exp_graphs([[1, [1], -1]], 1, [1], 3, 2)._terms) == 5
         True
     """
     # assume a is ordered
