@@ -274,6 +274,15 @@ def todd_inv_sigma(t, g, n):
 ##
 # The graphs in the sigma part
 def todd_inv_exp_graphs(a, t1, tvect, g, n):
+    r"""
+    TESTS:
+
+    We check that https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/149 does not reappear::
+
+        sage: from admcycles.GRRcomp import todd_inv_exp_graphs
+        sage: len(todd_inv_exp_graphs([[1, [1], -1]], 1, [1], 3, 2)._terms) == 5 
+        True
+    """
     # assume a is ordered
     tvn = [tvi for tvi in tvect if tvi != 0]
     atn = [ai for ai, tvi in zip(a, tvect) if tvi != 0]
