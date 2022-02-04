@@ -1,5 +1,4 @@
-r"""
-Recursive computation of strata of k-differentials
+r""" Recursive computation of strata of k-differentials
 
 This is following the papers [FaPa18]_ by Farkas-Pandharipande and [Sch18]_ by Schmitt.
 """
@@ -13,7 +12,12 @@ from .tautological_ring import TautologicalRing
 
 import itertools
 from copy import deepcopy
-from collections import Iterable
+
+try:
+    # NOTE: on Python 3.10 Iterable is only available in collections.abc
+    from collections.abc import Iterable
+except ImportError:
+    from collections import Iterable
 
 from sage.misc.misc import subsets
 from sage.combinat.integer_vector import IntegerVectors

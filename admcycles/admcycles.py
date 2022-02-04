@@ -6,7 +6,12 @@ from six.moves import range
 from copy import deepcopy
 import itertools
 import pickle
-from collections import Iterable
+
+try:
+    # NOTE: on Python 3.10 Iterable is only in collections.abc
+    from collections.abc import Iterable
+except ImportError:
+    from collections import Iterable
 
 from sage.arith.all import factorial, bernoulli, gcd, lcm, multinomial
 from sage.groups.perm_gps.permgroup import PermutationGroup
