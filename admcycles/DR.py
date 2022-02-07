@@ -15,7 +15,6 @@ from sage.combinat.all import Combinations, IntegerVectors, Partitions, Permutat
 from sage.functions.other import floor, ceil
 from sage.modules.free_module_element import vector
 from sage.modules.free_module import span
-from sage.misc.getusage import get_memory_usage
 
 # Sage code by Aaron Pixton (apixton@mit.edu)
 #
@@ -122,6 +121,26 @@ MODULI_ST = 3
 
 ENABLE_DPRINT = True
 ENABLE_DSAVE = False
+
+
+def get_memory_usage():
+    """
+    Return the memory usage of the current process in megabytes.
+
+    This function was part of sage.misc.getusage but the module was
+    removed in sage 9.5
+
+    OUTPUT: a float representing the number of megabytes used.
+
+    EXAMPLES::
+
+        sage: t = get_memory_usage(); t  # random
+        873.98046875
+        sage: type(t)
+        <... 'float'>
+    """
+    import psutil
+    return psutil.Process().memory_info().vms / 1048576
 
 
 def dprint(string, *args):
