@@ -111,10 +111,21 @@ benchmark:
   artifacts:
     paths:
       - .asv/html
+  before_script:
+    # These are taken from SageMath's .ci/setup-make-parallelity.sh. If anything
+    # in our tests uses lots of RAM, then we should probably source the full
+    # script from SageMath instead.
+    - export CPUTHREADS=`cat /proc/cpuinfo | grep -E '^processor' | wc -l`
+    - export SAGE_NUM_THREADS=$((CPUTHREADS + 1))
+    - export MAKEFLAGS="-j $SAGE_NUM_THREADS -l $((CPUTHREADS - 1)).8"
   script:
+    # Enable packages from conda-forge
+    - conda config --add channels conda-forge
+    - conda config --set channel_priority strict
+    # Work around https://github.com/conda-forge/sagelib-feedstock/issues/99
+    - ln -s `which python` $CONDA_PREFIX/bin/sage-system-python || true
     # Install ASV in a fresh environment
-    - conda deactivate
-    - conda create -n asv asv git coreutils
+    - conda create -n asv python='3.8' asv git coreutils
     - source activate asv
     # Perform minimal git configuration for ASV
     - git config --global user.name 'CI Benchmark'
