@@ -98,6 +98,10 @@ test-94:
   variables:
     SAGEMATH_VERSION: '9.4'
 
+test-95:
+  extends: .test
+  variables:
+    SAGEMATH_VERSION: '9.5'
 
 benchmark:
   # Run benchmarks and publish the results as build artifacts.
