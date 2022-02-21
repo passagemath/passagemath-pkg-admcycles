@@ -13,7 +13,7 @@ from .tautological_ring import TautologicalRing
 
 import itertools
 from copy import deepcopy
-from collections import Iterable
+from collections.abc import Iterable
 
 from sage.misc.misc import subsets
 from sage.combinat.integer_vector import IntegerVectors
