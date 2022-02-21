@@ -141,7 +141,7 @@ def get_memory_usage():
         <... 'float'>
     """
     import psutil
-    return psutil.Process().memory_info().vms / 1048576
+    return psutil.Process().memory_info().vms / float(1048576)
 
 
 def dprint(string, *args):
