@@ -6,7 +6,7 @@ from six.moves import range
 from copy import deepcopy
 import itertools
 import pickle
-from collections import Iterable
+from collections.abc import Iterable
 
 from sage.arith.all import factorial, bernoulli, gcd, lcm, multinomial
 from sage.groups.perm_gps.permgroup import PermutationGroup

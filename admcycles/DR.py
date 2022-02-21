@@ -134,6 +134,7 @@ def get_memory_usage():
 
     EXAMPLES::
 
+        sage: from admcycles.DR import get_memory_usage
         sage: t = get_memory_usage(); t  # random
         873.98046875
         sage: type(t)
