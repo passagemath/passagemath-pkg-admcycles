@@ -134,13 +134,14 @@ def get_memory_usage():
 
     EXAMPLES::
 
+        sage: from admcycles.DR import get_memory_usage
         sage: t = get_memory_usage(); t  # random
         873.98046875
         sage: type(t)
         <... 'float'>
     """
     import psutil
-    return psutil.Process().memory_info().vms / 1048576
+    return psutil.Process().memory_info().vms / float(1048576)
 
 
 def dprint(string, *args):
