@@ -8,37 +8,6 @@ from admcycles import *
 import collections
 import itertools
 
-def psiint(tau):
-    r"""
-    Given a genus g and a list tau=(tau1, ..., taun) this computes the integral
-      \int_{Mbar_g,n} psi_1^tau1 ... psi_n^taun.
-
-    INPUT::
-
-        - tau : list of integers
-
-    EXAMPLES::
-
-        sage: from admcycles import *
-        sage: psiint([1])
-        1/24
-        sage: psiint([1,2])
-        0
-        sage: psiint([1,3])
-        0
-        sage: psiint([1,4])
-        1/384
-    """
-    n = len(tau)   # number of markings
-    deg = sum(tau) # degree of the insertion psi_1^tau1 ... psi_n^taun
-    # There exists at most one g such that the corresponding integral is nonzero, determined by the relation 3g-3+n = deg
-    gtild = deg + _sage_const_3  - n
-    if gtild%_sage_const_3  == _sage_const_0 :
-        g = gtild//_sage_const_3 
-        psiproduct = prod(psiclass(i+_sage_const_1 ,g,n)**tau[i] for i in range(n))
-        return psiproduct.evaluate()
-    else:
-        return _sage_const_0 
 
 def aut_mu(mu):
     r"""
@@ -50,6 +19,7 @@ def aut_mu(mu):
 
     EXAMPLES::
 
+        sage: from admcycles.hurwitz.hurwitz_numbers import aut_mu
         sage: aut_mu([1,2,3])
         1
         sage: aut_mu([1,1,2])
@@ -77,6 +47,7 @@ def monodromy_generator(each_profile):
 
     EXAMPLES::
         
+        sage: from admcycles.hurwitz.hurwitz_numbers import monodromy_generator
         sage: monodromy_generator([])
         []
         sage: monodromy_generator([1,2,3])
@@ -122,6 +93,7 @@ def tuple_to_list(profiles):
 
     EXAMPLES::
         
+        sage: from admcycles.hurwitz.hurwitz_numbers import tuple_to_list
         sage: tuple_to_list((()))
         []
         sage: tuple_to_list((6),(6))
@@ -159,6 +131,7 @@ def connected_hurwitz(target_g,degree,profiles):
 
     EXAMPLES::
         
+        sage: from admcycles.hurwitz.hurwitz_numbers import connected_hurwitz
         sage: connected_hurwitz(0,1,(()))
         1
         sage: connected_hurwitz(0,3,((3),(3)))
@@ -262,6 +235,7 @@ def simple_ramification_ELSV(mu,g):
         
     EXAMPLES::
     
+        sage: from admcycles.hurwitz.hurwitz_numbers import simple_ramification_ELSV
         sage: simple_ramification_ELSV([3],0)
         1
         sage: simple_ramification_ELSV([3],1)
@@ -322,6 +296,7 @@ def conjugacy_size(profile):
 
     EXAMPLES::
         
+        sage: from admcycles.hurwitz.hurwitz_numbers import conjugacy_size
         sage: conjugacy_size([2,1])
         3
         sage: conjugacy_size([5])
@@ -362,6 +337,7 @@ def cycle_to_permu(cycles,degree):
 
     EXAMPLES::
         
+        sage: from admcycles.hurwitz.hurwitz_numbers import cycle_to_permu
         sage: cycle_to_permu([(1,2),(3,4)],4)
         [2, 1, 4, 3]
         sage: cycle_to_permu([(1,2,3),(4,5)],5)
@@ -395,6 +371,7 @@ def disconnected_burnside(genus,degree,profiles):
 
     EXAMPLES::
         
+        sage: from admcycles.hurwitz.hurwitz_numbers import disconnected_burnside
         sage: disconnected_burnside(0,6,[[6],[6]])
         1/6
         sage: disconnected_burnside(0,7,[[7],[4,1,1,1],[4,1,1,1]])
@@ -461,6 +438,7 @@ def q_orbifold_r_spin_Hurwitz(g,partition,q,r):
 
     EXAMPLES::
         
+        sage: from admcycles.hurwitz.hurwitz_numbers import q_orbifold_r_spin_Hurwitz
         sage: q_orbifold_r_spin_Hurwitz(0,[5],1,2)
         1/2
         sage: q_orbifold_r_spin_Hurwitz(1,[2,1],1,1)
@@ -549,6 +527,7 @@ def profile_translator_to_new(profiles):
 
     EXAMPLES::
 
+        sage: from admcycles.hurwitz.hurwitz_numbers import profile_translator_to_new
         sage: profile_translator_to_new([[3,2,1],[2,2,2],[1,1,4]])
         [(1, 3), (1, 2), (1, 1), (2, 2), (2, 2), (2, 2), (3, 1), (3, 1), (3, 4)]
         sage: profile_translator_to_new([[2,2],[1,3]])
@@ -578,6 +557,7 @@ def profile_translator_to_old(profiles):
 
     EXAMPLES::
 
+        sage: from admcycles.hurwitz.hurwitz_numbers import profile_translator_to_old
         sage: profile_translator_to_old([(1, 1), (1, 1)])
         [[1, 1]]
         sage: profile_translator_to_old([(1, 2), (1, 2), (2, 1), (2, 3)])
@@ -617,6 +597,7 @@ def ELSV_reader(profiles):
 
     EXAMPLES::
 
+        sage: from admcycles.hurwitz.hurwitz_numbers import ELSV_reader
         sage: ELSV_reader([[2,1,1],[2,1,1],[2,1,1]])
         (True, [1, 1, 2])
         sage: ELSV_reader([[2,1,1],[2,1,1],[2,1,1],[4]])
@@ -680,6 +661,7 @@ def R_ELSV_Reader(profiles):
 
     EXAMPLES::
 
+        sage: from admcycles.hurwitz.hurwitz_numbers import R_ELSV_Reader
         sage: R_ELSV_Reader([[5],[3,1,1],[3,1,1]])
         (True, 1)
         sage: R_ELSV_Reader([[5],[3,1,1],[3,1,1],[3,1,1]])
@@ -769,6 +751,7 @@ def branch_k_partition(profiles,k):
 
     EXAMPLES::
 
+        sage: from admcycles.hurwitz.hurwitz_numbers import branch_k_partition
         sage: branch_k_partition([(1,1),(1,1),(1,2),(1,3)],2)
         [[[(1, 1), (1, 1), (1, 2)], [(1, 3)]],
          [[(1, 1), (1, 1), (1, 3)], [(1, 2)]],
@@ -937,6 +920,7 @@ def sumup_degrees(profiles):
 
     EXAMPLES::
 
+        sage: from admcycles.hurwitz.hurwitz_numbers import sumup_degrees
         sage: sumup_degrees([(1, 1), (1, 1)])
         2
         sage: sumup_degrees([(1, 2), (2,2)])
@@ -961,6 +945,7 @@ def degree_coumpter(profiles):
         
     EXAMPLES::
 
+        sage: from admcycles.hurwitz.hurwitz_numbers import degree_coumpter
         sage: degree_coumpter([(1,2),(2,2)])
         2
         sage: degree_coumpter([(1,2),(1,3),(2,2),(2,2),(2,1)])
@@ -999,6 +984,7 @@ def two_times_domain_genus_computer(profiles,base_genus,degree):
 
     EXAMPLES::
 
+        sage: from admcycles.hurwitz.hurwitz_numbers import two_times_domain_genus_computer
         sage: two_times_domain_genus_computer([(1,2),(2,2)],0,2)
         0
         sage: two_times_domain_genus_computer([(1,2),(2,2)],1,2)
@@ -1023,6 +1009,7 @@ def breakup_list(profiles):
 
     EXAMPLES::
 
+        sage: from admcycles.hurwitz.hurwitz_numbers import breakup_list
         sage: breakup_list([(1,2),(2,1),(2,1),(3,2)])
         ([[(1, 2)], [(2, 1), (2, 1)], [(3, 2)]], 1)
         sage: breakup_list([(1,3),(1,1),(2,1),(2,1),(2,2),(3,2),(3,2)])
@@ -1068,6 +1055,7 @@ def another_tuple_to_list(profiles):
         
     EXAMPLES::
     
+        sage: from admcycles.hurwitz.hurwitz_numbers import another_tuple_to_list
         sage: another_tuple_to_list(((1,2),(1,3),(2,2),(2,3)))
         [(1, 2), (1, 3), (2, 2), (2, 3)]
     
@@ -1104,6 +1092,7 @@ def connected_recursion(base_genus,degree,profiles):
         
     EXAMPLES::
 
+        sage: from admcycles.hurwitz.hurwitz_numbers import connected_recursion
         sage: connected_recursion(0,5,((1,2),(1,2),(1,1),(2,4),(2,1),(3,4),(3,1)))
         2
         sage: connected_recursion(0,6,((1, 3), (1, 3), (2, 3), (2, 1), (2, 1), (2, 1), (3, 3), (3, 1), (3, 1), (3, 1), (4, 3), (4, 1), (4, 1), (4, 1)))
@@ -1236,6 +1225,7 @@ def connected_hurwitz_recursion(base_genus,degree,profiles):
         
     EXAMPLES::
 
+        sage: from admcycles.hurwitz.hurwitz_numbers import connected_hurwitz_recursion
         sage: connected_hurwitz_recursion(0,5,[[2,2,1],[4,1],[4,1]])
         2
         sage: connected_hurwitz_recursion(0,6,[[3,3],[3,1,1,1],[3,1,1,1],[3,1,1,1]])
