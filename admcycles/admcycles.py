@@ -6,7 +6,10 @@ from six.moves import range
 from copy import deepcopy
 import itertools
 import pickle
-from collections import Iterable
+try:
+    from collections.abc import Iterable
+except ImportError:
+    from collections import Iterable
 
 from sage.arith.all import factorial, bernoulli, gcd, lcm, multinomial
 from sage.groups.perm_gps.permgroup import PermutationGroup
@@ -401,6 +404,13 @@ def common_degenerations(G1, G2, modiso=False, rename=False):
         G1 = G2
         G2 = temp
         switched = True
+
+    if G1.num_edges() == 0 and modiso:
+        # G1 is trivial graph, we want to avoid having to compute entire degeneration tree here
+        if switched:
+            return [(G2, {v: v for v in range(G2.num_verts())}, {l: l for l in G2.leglist()}, {v: 0 for v in range(G2.num_verts())}, {l: l for l in mkings})]
+        else:
+            return [(G2, {v: 0 for v in range(G2.num_verts())}, {l: l for l in mkings}, {v: v for v in range(G2.num_verts())}, {l: l for l in G2.leglist()})]
 
     if rename:
         markdic = {mkings[i]: i + 1 for i in range(n)}
@@ -1929,7 +1939,7 @@ class decstratum(object):
     # Python2 compatibility
     __nonzero__ = __bool__
 
-    def copy(self, mutable=True):
+    def copy(self, mutable=False):
         S = decstratum.__new__(decstratum)
         S.gamma = self.gamma.copy(mutable)
         S.poly = self.poly.copy()

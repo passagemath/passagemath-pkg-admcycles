@@ -13,10 +13,8 @@ from sage.arith.misc import factorial, binomial, bernoulli, multinomial
 from sage.matrix.constructor import matrix, Matrix
 from sage.combinat.all import Combinations, IntegerVectors, Partitions, Permutations, Subsets
 from sage.functions.other import floor, ceil
-from sage.symbolic.ring import SR
 from sage.modules.free_module_element import vector
 from sage.modules.free_module import span
-from sage.misc.getusage import get_memory_usage
 
 # Sage code by Aaron Pixton (apixton@mit.edu)
 #
@@ -123,6 +121,27 @@ MODULI_ST = 3
 
 ENABLE_DPRINT = True
 ENABLE_DSAVE = False
+
+
+def get_memory_usage():
+    """
+    Return the memory usage of the current process in megabytes.
+
+    This function was part of sage.misc.getusage but the module was
+    removed in sage 9.5
+
+    OUTPUT: a float representing the number of megabytes used.
+
+    EXAMPLES::
+
+        sage: from admcycles.DR import get_memory_usage
+        sage: t = get_memory_usage(); t  # random
+        873.98046875
+        sage: type(t)
+        <... 'float'>
+    """
+    import psutil
+    return psutil.Process().memory_info().vms / float(1048576)
 
 
 def dprint(string, *args):
@@ -3064,7 +3083,7 @@ def DR_coeff_new(num, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
     m0 = ceil(sum([abs(i) for i in dvector]) / ZZ(2)) + g * abs(kval)
     h0 = nc - nr - n + 1
     deg = 2 * sum(exp_list)
-    mrange = list(range(m0 + 1, m0 + deg + 2))
+    mrange = range(m0 + 1, m0 + deg + 2)
     mvalues = []
     for m in mrange:
         total = 0
@@ -3081,7 +3100,7 @@ def DR_coeff_new(num, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
             total += term
         mvalues.append(QQ((total, m**h0)))
     mpoly = interpolate(mrange, mvalues)
-    return mpoly.subs(X=0) * scalar_factor
+    return mpoly.subs(x=0) * scalar_factor
 
 
 def DR_coeff_setup_m(m, num, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
@@ -3158,18 +3177,32 @@ def DR_coeff_m(m, num, g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):
     return total
 
 
-def interpolate(A, B):
-    X = SR.var('X')
-    l = len(A)
-    poly = 0
-    M = []
-    for i in range(l):
-        M.append(vector([a**i for a in A]))
-    M.append(vector(B))
-    ker = Matrix(M).kernel().basis()[0]
-    for i in range(l):
-        poly += (QQ(-ker[i]) / QQ(ker[-1])) * X**i
-    return poly
+def interpolate(A, B, var='x'):
+    r"""
+    Univariate Lagrange interpolation over the rationals.
+
+    EXAMPLES::
+
+        sage: from admcycles.double_ramification_cycle import interpolate
+        sage: p = interpolate([1/2, -2, 3], [4/5, 2/3, -7/6])
+        sage: p(1/2)
+        4/5
+        sage: p(-2)
+        2/3
+        sage: p(3)
+        -7/6
+
+    TESTS::
+
+        sage: from admcycles.DR import interpolate
+        sage: parent(interpolate([], []))
+        Univariate Polynomial Ring in x over Rational Field
+        sage: parent(interpolate([], [], 'r'))
+        Univariate Polynomial Ring in r over Rational Field
+    """
+    if len(A) != len(B):
+        raise ValueError
+    return QQ[var].lagrange_polynomial(zip(A, B))
 
 
 def DR_compute(g, r, n=0, dvector=(), kval=0, moduli_type=MODULI_ST):

@@ -19,12 +19,12 @@ setup(
     author_email="jo314schmitt@gmail.com",
     license="GPLv2+",
     classifiers=[
-      "Development Status :: 4 - Beta",
+      "Development Status :: 5 - Production/Stable",
       "Intended Audience :: Science/Research",
-      "Topic :: Software Development :: Build Tools",
       "Topic :: Scientific/Engineering :: Mathematics",
       "License :: OSI Approved :: GNU General Public License v2 or later (GPLv2+)",
       "Programming Language :: Python :: 2.7",
+      "Programming Language :: Python :: 3"
     ], # classifiers list: https://pypi.python.org/pypi?%3Aaction=list_classifiers
     keywords = "SageMath geometry moduli space curve",
     packages = ["admcycles", "admcycles/diffstrata", "admcycles/hurwitz"],
