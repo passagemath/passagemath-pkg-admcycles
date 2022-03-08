@@ -8,9 +8,33 @@ from admcycles import *
 from admcycles.double_ramification_cycle import *
 from admcycles.stratarecursion import classes
 import itertools
-#Computes evaluation of product of tautclasses (in list tautlist) in a memory-efficient way
+
 def smart_prod_evaluate(tautlist):
-    return sum(prod(terlis).evaluate() for terlis in itertools.product(*(t.terms for t in tautlist)))
+    r"""
+    Computes the evaluation of a product of tautological classes 
+    in a memory-efficient way.
+    
+    EXAMPLES::
+    
+        sage: from admcycles import lambdaclass
+        sage: from admcycles.hurwitz.elsv import smart_prod_evaluate
+        sage: smart_prod_evaluate([lambdaclass(1,2,0), lambdaclass(2,2,0)])
+        1/5760
+        sage: (lambdaclass(1,2,0)*lambdaclass(2,2,0)).evaluate()
+        1/5760
+    
+    TESTS::
+    
+        sage: smart_prod_evaluate([])
+        1
+    """
+    if len(tautlist) == 0:
+        return ZZ(1)
+    R = tautlist[0].parent()  # relevant tautological ring
+    result = 0
+    for termlist in itertools.product(*(t._terms.values() for t in tautlist)):
+        result += prod(R([t]) for t in termlist).evaluate()
+    return result
 
 
 #                            ELSV LIBRARY
@@ -32,7 +56,8 @@ def smart_prod_evaluate(tautlist):
 
 
 def Omegaclass(g, r, k, A, x):
-    r"""Returns the class epsilon_*c(-R^* \pi_* L) of Cor 4 in JPPZ (https://arxiv.org/pdf/1602.04705.pdf).
+    r"""
+    Returns the class epsilon_*c(-R^* \pi_* L) of Cor 4 in JPPZ (https://arxiv.org/pdf/1602.04705.pdf).
     
     The class is additionally weighted by the degree parameter x: the degree d of the class is multiplied by x**d. Setting x=1 recovers the class in JPPZ.
     
@@ -41,24 +66,35 @@ def Omegaclass(g, r, k, A, x):
     For more details go to the 'chiodo_coeff=True' option of the 'DR_cycle' function.
     """
     n = len(A)
-    return sum( (r**(_sage_const_2 *g - _sage_const_2 *d - _sage_const_1 ))*(x**d)*DR_cycle(g,A,d,k,chiodo_coeff=True,r_coeff=r) for d in (ellipsis_range(_sage_const_0  ,Ellipsis, (_sage_const_3 *g - _sage_const_3  + n))));
+    return sum( (r**(ZZ(2)*g - 2*d - 1))*(x**d)*DR_cycle(g,A,d,k,chiodo_coeff=True,r_coeff=r) for d in range(3*g-3+n+1))
 
 
-def WeightPsiMonomials(B,d,g,n):
+def WeightPsiMonomials(B,d,g):
     r"""
     Expansion of the degree d of the class 1/(prod_i (1 - B_i*psiclass(i,g,n))).
+    
+    EXAMPLES::
+    
+        sage: from admcycles.hurwitz.elsv import WeightPsiMonomials
+        sage: WeightPsiMonomials([2,5],2,3)
+        Graph :      [3] [[1, 2]] []
+        Polynomial : 4*psi_1^2 + 10*psi_1*psi_2 + 25*psi_2^2
+        sage: WeightPsiMonomials([2,5],3,4)
+        Graph :      [4] [[1, 2]] []
+        Polynomial : 8*psi_1^3 + 20*psi_1^2*psi_2 + 50*psi_1*psi_2^2 + 125*psi_2^3
     """
-    AAA = IntegerVectors(d,n);
-    KK = AAA.cardinality() - _sage_const_1 ;
-    return sum( [prod( [(B[i]*psiclass(i+_sage_const_1 ,g,n))**(AAA[j][i])  for i in (ellipsis_range(_sage_const_0  ,Ellipsis, n-_sage_const_1 ))]) for j in (ellipsis_range(_sage_const_0  ,Ellipsis, KK))]);
+    n = len(B)
+    AAA = IntegerVectors(d,n)
+    return sum( [prod( [(B[i]*psiclass(i+1,g,n))**(a[i])  for i in range(n)]) for a in AAA]);
 
 
 def OmegaclassIntegral(g, n, r, k, A, B, x):
-    r"""Returns the integral over M_{g,n} bar of the class epsilon_*c(-R^* \pi_* L) of Cor 4 in JPPZ (https://arxiv.org/pdf/1602.04705.pdf), weighted by the degree parameter x as above, and divided by prod_i (1 - B_i*psiclass(i,g,n))
+    r"""
+    Returns the integral over M_{g,n} bar of the class epsilon_*c(-R^* \pi_* L) of Cor 4 in JPPZ (https://arxiv.org/pdf/1602.04705.pdf), weighted by the degree parameter x as above, and divided by prod_i (1 - B_i*psiclass(i,g,n))
     
     Both vectors A and B must be of length n.
     """
-    return sum( (r**(_sage_const_2 *g - _sage_const_2 *d - _sage_const_1 ))*(x**d)*smart_prod_evaluate([DR_cycle(g,A,d,s,chiodo_coeff=True,r_coeff=r),WeightPsiMonomials(B, _sage_const_3 *g - _sage_const_3  + n - d,g,n)]) for d in (ellipsis_range(_sage_const_0  ,Ellipsis, (_sage_const_3 *g - _sage_const_3  + n))))
+    return sum( (r**(ZZ(2)*g - 2*d - 1 ))*(x**d)*smart_prod_evaluate([DR_cycle(g,A,d,k,chiodo_coeff=True,r_coeff=r),WeightPsiMonomials(B, _sage_const_3 *g - _sage_const_3  + n - d,g)]) for d in range(3*g-3+n+1))
 
 
 def expclass(X, g, n):
@@ -177,11 +213,6 @@ def MonotoneHurwitzNumber(g,mu):
 def partition_automorphism_number(part):
     return prod(factorial(len(s)) for s in classes(part))
 
-def WeightPsiMonomials(B,d,g,n):
-    AAA = IntegerVectors(d,n);
-    KK = AAA.cardinality() - _sage_const_1 ;
-    return sum( [prod( [(B[i]*psiclass(i+_sage_const_1 ,g,n))**(AAA[j][i])  for i in (ellipsis_range(_sage_const_0  ,Ellipsis, n-_sage_const_1 ))]) for j in (ellipsis_range(_sage_const_0  ,Ellipsis, KK))]);
-
 def expterm_strict(g,n,d):
     return sum( _sage_const_1 /(partition_automorphism_number(lamb))*prod( kappaclass(lamb[i],g,n)*(-_sage_const_1 /lamb[i]) for i in (ellipsis_range(_sage_const_0  ,Ellipsis, len(lamb) - _sage_const_1 ))) for lamb in Partitions(d))
 
@@ -213,7 +244,7 @@ def StrictlyMonotoneHurwitzNumber(g,mu):
     P = prod(binomial(_sage_const_2 *mu[i],mu[i])*mu[i] for i in (ellipsis_range(_sage_const_0  ,Ellipsis, n-_sage_const_1 )))*(_sage_const_2 **g);
     AA = IntegerVectors(_sage_const_3 *g - _sage_const_3  + n,_sage_const_3 )
     KK = AA.cardinality() - _sage_const_1 
-    BB = (sum( crocodile(AA[j][_sage_const_0 ],g,n)*TripleLambdaterm(AA[j][_sage_const_1 ],g,n)*WeightPsiMonomials(mu,AA[j][_sage_const_2 ],g,n) for j in (ellipsis_range(_sage_const_0  ,Ellipsis, KK)))).evaluate();
+    BB = (sum( crocodile(AA[j][_sage_const_0 ],g,n)*TripleLambdaterm(AA[j][_sage_const_1 ],g,n)*WeightPsiMonomials(mu,AA[j][_sage_const_2 ],g) for j in (ellipsis_range(_sage_const_0  ,Ellipsis, KK)))).evaluate();
     return (P*BB)/partition_automorphism_number(mu)
 
 #Checking the Crocodile ELSV formula via Harer-Zagier formula:
