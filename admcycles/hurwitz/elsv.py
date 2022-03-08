@@ -96,12 +96,8 @@ def OmegaclassIntegral(g, n, r, k, A, B, x):
     """
     return sum( (r**(ZZ(2)*g - 2*d - 1 ))*(x**d)*smart_prod_evaluate([DR_cycle(g,A,d,k,chiodo_coeff=True,r_coeff=r),WeightPsiMonomials(B, _sage_const_3 *g - _sage_const_3  + n - d,g)]) for d in range(3*g-3+n+1))
 
-
-def expclass(X, g, n):
-    r"""
-    For a cohomology class X in M_{g,n} bar of degree at least one, returns its formal exponential class.
-    """
-    return fundclass(g,n) + sum([(X**k)*(_sage_const_1 /gamma(k+_sage_const_1 )) for k in (ellipsis_range(_sage_const_1 ,Ellipsis,(_sage_const_3 *g - _sage_const_3  + n)))]);
+# the previous function expclass is not used, and anyway is implemented already:
+# given a tautological class c, you can compute it via c.exp()
 
 
 #               2. q-ORBIFOLD r-SPIN HURWITZ NUMBERS
@@ -120,28 +116,57 @@ def HurwitzNumber(g,mu,r,q):
     ---  [C_{id}]^{connected} is the operator that collects the coefficient of the id permutation given by all possible tuplas in the expansion of the product above which span a transitive subgroup of the symmetric group S_{|mu|}. [FOR US: divisions by factors of (r+1) to be double-checked]
     
     The ELSV formula appearing is the one given in KLPS (https://arxiv.org/pdf/1703.06725.pdf)[Conjecture 6.1.], now proved.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.hurwitz.elsv import HurwitzNumber
+        sage: HurwitzNumber(1,(2,2),1,4)
+        14/3
+        sage: HurwitzNumber(0,(5,),2,1)
+        0
+        sage: HurwitzNumber(1,(2,1),1,1)
+        1/3
+        sage: HurwitzNumber(0,(3,3,3),10,1)
+        10
+        sage: from admcycles.hurwitz.hurwitz_numbers import q_orbifold_r_spin_Hurwitz
+        sage: q_orbifold_r_spin_Hurwitz(2,[3,3],1,5)
+        30755/16
+        sage: q_orbifold_r_spin_Hurwitz(2,[4,2],1,5)
+        313445/144
+        sage: HurwitzNumber(2,[3,3],5,1)
+        30755/16
+        sage: HurwitzNumber(2,[4,2],5,1)
+        313445/144    
     """
+    #TODO: need separate case for g=0, n<=2
     n = len(mu)
-    if (-sum(mu) % (q*r))==(q*(_sage_const_2 *g - _sage_const_2  + n) % (q*r)):
-        A = tuple(((-mui) % (r*q) for mui in mu));
-        C = prod([ (((mui/(q*r))**floor(mui/(q*r))/(gamma(floor(mui/(q*r))+_sage_const_1 )))*((q*r)**(mui/(q*r)))) for mui in mu])*(r**(_sage_const_2 *g-_sage_const_2 +n))*((q*r)**((_sage_const_2 *g-_sage_const_2 +n)/r));
-        B = tuple(((mui/r/q) for mui in mu))
-        print('For r=%s and q=%s, the q-orbifold r-spin Hurwitz number of genus %g for mu = %s is: '%(r,q,g,mu)+repr(C*OmegaclassIntegral(g,n,r*q,q,A,B,_sage_const_1 )))
-    else:
-        print('This Hurwitz number does not exist: recall that (2g - 2 + n)q + sum_i mu_i should be zero mod qr.')
-    return _sage_const_0 ; 
+    if (-sum(mu) % (q*r))!=(q*(ZZ(2)*g - 2  + n) % (q*r)):
+        raise ValueError('This Hurwitz number does not exist: recall that (2g - 2 + n)q + sum_i mu_i should be zero mod qr.')
+    A = tuple(((-mui) % (r*q) for mui in mu));
+    C = prod([ (((mui/(q*r))**floor(mui/(q*r))/(gamma(floor(mui/(q*r))+_sage_const_1 )))*((q*r)**(mui/(q*r)))) for mui in mu])*(r**(ZZ(2)*g-2 +n))*((q*r)**((ZZ(2) *g-2 +n)/r));
+    B = tuple(((mui/r/q) for mui in mu))
+    return C*OmegaclassIntegral(g,n,r*q,q,A,B,_sage_const_1 )
+
 
 
 def HurwitzNumbers(g,n,r,q,maxpart): 
     r"""
     Returns the entire list of q-orbifold r-spin Hurwitz numbers of genus g and ramification profile mu of length n with parts are not exceeding the parameter maxpart.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.hurwitz.elsv import HurwitzNumbers
+        sage: HurwitzNumbers(2,2,5,1,6)
+        For r=5 and q=1, the q-orbifold r-spin Hurwitz number of genus 2 for mu = [1, 0] is: 1/16
+        For r=5 and q=1, the q-orbifold r-spin Hurwitz number of genus 2 for mu = [6, 0] is: 44703/8
+        For r=5 and q=1, the q-orbifold r-spin Hurwitz number of genus 2 for mu = [5, 1] is: 447295/144
+        For r=5 and q=1, the q-orbifold r-spin Hurwitz number of genus 2 for mu = [4, 2] is: 313445/144
+        For r=5 and q=1, the q-orbifold r-spin Hurwitz number of genus 2 for mu = [3, 3] is: 30755/16
+        For r=5 and q=1, the q-orbifold r-spin Hurwitz number of genus 2 for mu = [6, 5] is: 2625515/8    
     """
     for mu in IntegerVectorsModPermutationGroup(SymmetricGroup(n), max_part=maxpart):
-        if (-sum(mu) % (q*r))==(q*(_sage_const_2 *g - _sage_const_2  + n) % (q*r)):
-            A = tuple(((-mui) % (r*q) for mui in mu))
-            C = prod([ (((mui/(q*r))**floor(mui/(q*r))/(gamma(floor(mui/(q*r))+_sage_const_1 )))*((q*r)**(mui/(q*r)))) for mui in mu])*(r**(_sage_const_2 *g-_sage_const_2 +n))*((q*r)**((_sage_const_2 *g-_sage_const_2 +n)/r));
-            B = tuple(((mui/r/q) for mui in mu))
-            print('For r=%s and q=%s, the q-orbifold r-spin Hurwitz number of genus %g for mu = %s is: '%(r,q,g,mu)+repr(C*OmegaclassIntegral(g,n,r*q,q,A,B,_sage_const_1 )))
+        if (-sum(mu) % (q*r))==(q*(ZZ(2)*g - 2  + n) % (q*r)):
+            print('For r=%s and q=%s, the q-orbifold r-spin Hurwitz number of genus %g for mu = %s is: '%(r,q,g,mu)+repr(HurwitzNumber(g,mu,r,q)))
 
 
 
