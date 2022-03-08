@@ -52,8 +52,8 @@ def my_import(module_name, func_name='*'):
     python = Python()
     python.eval('from ' + module_name + ' import ' + func_name, globals())
 
-my_import("Hurwitz")
-
+# my_import("Hurwitz")
+from admcycles.hurwitz.Hurwitz import *
 
 class AdmissibleCoverGraph(object):
 	r"""
@@ -74,15 +74,17 @@ class AdmissibleCoverGraph(object):
 		- ramification: dictionary, that  of ramification profiles for every label of source
 		- degree: the degree of the restirction of the map to each vertex
 		
-
-
-		sage: G1 = StableGraph([0, 1, 2], [[1,2,3,4,5], [6,7],[8,9]], [(5,6),(4,8)])
-		sage: G2 = StableGraph([0, 1], [[1,2,3],[4,5]],[(3,4)])
-		sage: vertices = {0:0, 1:1, 2:1}
-		sage: halfedges = {1:1, 2:1, 3:2, 4:3, 5:3, 6:4, 7:5, 8:4, 9:5}
-		sage: ramification = {1:3, 2:1, 3:2, 4:2, 5:1, 6:1, 7:1, 8:2, 9:2}
-		sage: degree = {0:3, 1:1, 2:2}
-		sage: Cover1=AdmissibleCoverGraph(G1,G2,vertices, halfedges, degree)
+        EXAMPLES::
+        
+            sage: from admcycles import StableGraph
+            sage: from admcycles.hurwitz.admcover import *
+            sage: G1 = StableGraph([0, 1, 2], [[1,2,3,4,5], [6,7],[8,9]], [(5,6),(4,8)])
+            sage: G2 = StableGraph([0, 1], [[1,2,3],[4,5]],[(3,4)])
+            sage: vertices = {0:0, 1:1, 2:1}
+            sage: halfedges = {1:1, 2:1, 3:2, 4:3, 5:3, 6:4, 7:5, 8:4, 9:5}
+            sage: ramification = {1:3, 2:1, 3:2, 4:2, 5:1, 6:1, 7:1, 8:2, 9:2}
+            sage: degree = {0:3, 1:1, 2:2}
+            sage: Cover1=AdmissibleCoverGraph(G1,G2,vertices, halfedges, ramification, degree, 3)
 		"""
 		if check:
 			if not isinstance(source, StableGraph) or\
