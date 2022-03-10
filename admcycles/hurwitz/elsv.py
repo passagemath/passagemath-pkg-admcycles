@@ -172,16 +172,27 @@ def HurwitzNumbers(g,n,r,q,maxpart):
 
 def HurwitzNumberPolynomialpart(g,mu,r,q):
     r"""
-    Returns only the integral over the moduli space of curves appearing in the ELSV formula. This is known to be a polynomial in the parts mu_i after the reminder of the parts mu_i modulo q*r gets fixed.
+    Returns only the integral over the moduli space of curves appearing in the 
+    ELSV formula. This is known to be a polynomial in the parts mu_i after the 
+    remainder of the parts mu_i modulo q*r gets fixed.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.hurwitz.elsv import HurwitzNumberPolynomialpart
+        sage: R = QQ[x]
+        sage: points = [[i,HurwitzNumberPolynomialpart(2,[1,i],1,1)] for i in range(1,10)]
+        sage: R.lagrange_polynomial(points)
+        1/1152*x^5 + 1/1920*x^4
+    
+    We see that the above polynomial of degree 5 goes through 9 data points that 
+    we constructed.
     """
     n = len(mu)
-    if (-sum(mu) % (q*r))==(q*(_sage_const_2 *g - _sage_const_2  + n) % (q*r)):
-        A = tuple(((-mui) % (r*q) for mui in mu))
-        B = tuple(((mui/r/q) for mui in mu))
-        print('For r=%s and q=%s, the integral of the Omega class of genus %g for mu = %s is: '%(r,q,g,mu)+repr(OmegaclassIntegral(g,n,r*q,q,A,B,_sage_const_1 )))
-    else:
-        print('This Hurwitz number does not exist: recall that (2g - 2 + n)q + sum_i mu_i should be zero mod qr.')
-    return _sage_const_0 
+    if (-sum(mu) % (q*r)) !=(q*(ZZ(2)*g - 2  + n) % (q*r)):
+        raise ValueError('This Hurwitz number does not exist: recall that (2g - 2 + n)q + sum_i mu_i should be zero mod qr.')
+    A = tuple(((-mui) % (r*q) for mui in mu))
+    B = tuple(((mui/r/q) for mui in mu))
+    return OmegaclassIntegral(g,n,r*q,q,A,B,1)
 
 
 
@@ -190,23 +201,61 @@ def HurwitzNumberPolynomialpart(g,mu,r,q):
 
 
 def partition_automorphism_number(part):
+    r"""
+    Returns the number of automorphisms of the partition (given as list of numbers).
+    
+    EXAMPLES::
+    
+        sage: from admcycles.hurwitz.elsv import partition_automorphism_number
+        sage: partition_automorphism_number([5,5,5,4,4,2,2,2,2,1])
+        288
+        sage: factorial(3)*factorial(2)*factorial(4)
+        288
+    """
     return prod(factorial(len(s)) for s in classes(part))
 
 def doublefactorial(n):
-    if n % _sage_const_2  == _sage_const_0 :
-        return factorial(n/_sage_const_2 )*_sage_const_2 **(n/_sage_const_2 );
-    if (n + _sage_const_1 ) % _sage_const_2  == _sage_const_0 :
-        return factorial(n)/_sage_const_2 **((n - _sage_const_1 )/_sage_const_2 )/factorial((n - _sage_const_1 )/_sage_const_2 );
+    r"""
+    Returns the double factorial of n.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.hurwitz.elsv import doublefactorial
+        sage: [doublefactorial(n) for n in range(10)]
+        [1, 1, 2, 3, 8, 15, 48, 105, 384, 945]    
+    """
+    return ZZ(n).multifactorial(2)
 
 def expterm(g,n,d):
     r"""
-    Returns the exponential of kappa classes appearing e.g. in ALS (https://arxiv.org/pdf/1512.07026.pdf)[Proposition 11.6].
-    It can be adapted to produce exponential of kappa classes from generic formal power series, as it is at times needed from topological recursion.
+    Returns the exponential of kappa classes appearing e.g. in 
+    ALS (https://arxiv.org/pdf/1512.07026.pdf)[Proposition 11.6].
+    It can be adapted to produce exponential of kappa classes from generic
+    formal power series, as it is at times needed from topological recursion.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.hurwitz.elsv import expterm
+        sage: expterm(2,3,2)
+        Graph :      [2] [[1, 2, 3]] []
+        Polynomial : -21/2*(kappa_2)_0 + 9/2*(kappa_1^2)_0
+        sage: expterm(2,3,3)
+        Graph :      [2] [[1, 2, 3]] []
+        Polynomial : -69*(kappa_3)_0 + 63/2*(kappa_1*kappa_2)_0 - 9/2*(kappa_1^3)_0
+        sage: expterm(2,0,3)
+        Graph :      [2] [[]] []
+        Polynomial : -69*(kappa_3)_0 + 63/2*(kappa_1*kappa_2)_0 - 9/2*(kappa_1^3)_0
+        sage: expterm(1,2,3)    
+        0
     """
-    R = PolynomialRing(QQ, names=('U',)); (U,) = R._first_ngens(1);
-    M = _sage_const_3 *g - _sage_const_3  + n;
-    t = taylor( -log( _sage_const_1  + sum( doublefactorial(_sage_const_2 *k + _sage_const_1 )*U**k for k in (ellipsis_range(_sage_const_1  ,Ellipsis, M)))) , (U, _sage_const_0 ), _sage_const_3 *g - _sage_const_3  + n)
-    return sum( _sage_const_1 /(partition_automorphism_number(lamb))*prod( t.coefficients()[lamb[i]-_sage_const_1 ][_sage_const_0 ]*kappaclass(lamb[i],g,n) for i in (ellipsis_range(_sage_const_0  ,Ellipsis, len(lamb) - _sage_const_1 ))) for lamb in Partitions(d))
+    R = PolynomialRing(QQ, names=('U',))
+    (U,) = R._first_ngens(1)
+    M = ZZ(3)*g - 3  + n
+    if M < d:
+        return TautologicalRing(g,n).zero()
+    f = -log(1+ sum( doublefactorial(2*k+1)*U**k for k in range(1,M+1)))
+    t = taylor(f, (U, 0), M)
+    return sum( ZZ(1)/partition_automorphism_number(lamb)*prod( t.coefficients()[l-1][0]*kappaclass(l,g,n) for l in lamb) for lamb in Partitions(d))
 
 def doublefactorialterm(g,n,d,mu):
     AAA = IntegerVectors(d,n);
