@@ -395,17 +395,38 @@ def Delta_h(h,g,n):
     return R(G)
 
 def crocodile(h,g,n):
-    return Delta_h(h,g,n)*(_sage_const_1 /_sage_const_2 **(_sage_const_3 *h)/factorial(_sage_const_2 *h))
+    r"""
+    Return the crocodile class with h edges.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.hurwitz.elsv import crocodile
+        sage: crocodile(1,2,3)
+        Graph :      [1] [[1, 2, 3, 4, 5]] [(4, 5)]
+        Polynomial : 1/16
+        sage: crocodile(3,4,0)
+        Graph :      [1] [[1, 2, 3, 4, 5, 6]] [(1, 2), (3, 4), (5, 6)]
+        Polynomial : 1/368640
+    """
+    return Delta_h(h,g,n)*(ZZ(1)/ZZ(2)**(3*h)/factorial(ZZ(2) *h))
 
 def StrictlyMonotoneHurwitzNumber(g,mu):
     r"""
     Returns the ELSV formula in (https://arxiv.org/pdf/1710.07851.pdf)[Cor 12.3].
+    
+    EXAMPLES::
+    
+        sage: from admcycles.hurwitz.elsv import StrictlyMonotoneHurwitzNumber
+        sage: [StrictlyMonotoneHurwitzNumber(1,(k,)) for k in range(1,10)]
+        [0, 1, 10, 70, 420, 2310, 12012, 60060, 291720]
+        sage: StrictlyMonotoneHurwitzNumber(2,(7,))
+        66066    
     """
-    n = len(mu);
-    P = prod(binomial(_sage_const_2 *mu[i],mu[i])*mu[i] for i in (ellipsis_range(_sage_const_0  ,Ellipsis, n-_sage_const_1 )))*(_sage_const_2 **g);
-    AA = IntegerVectors(_sage_const_3 *g - _sage_const_3  + n,_sage_const_3 )
+    n = len(mu)
+    P = prod(binomial(ZZ(2)*mu[i],mu[i])*mu[i] for i in range(n))*(ZZ(2)**g)
+    AA = IntegerVectors(3*g - 3 + n,3)
     KK = AA.cardinality() - _sage_const_1 
-    BB = (sum( crocodile(AA[j][_sage_const_0 ],g,n)*TripleLambdaterm(AA[j][_sage_const_1 ],g,n)*WeightPsiMonomials(mu,AA[j][_sage_const_2 ],g) for j in (ellipsis_range(_sage_const_0  ,Ellipsis, KK)))).evaluate();
+    BB = (sum(crocodile(a[0],g,n)*TripleLambdaterm(a[1],g,n)*WeightPsiMonomials(mu,a[2],g) for a in AA)).evaluate();
     return (P*BB)/partition_automorphism_number(mu)
 
 #Checking the Crocodile ELSV formula via Harer-Zagier formula:
@@ -416,6 +437,15 @@ def Hurwitz_from_epsilon(g,k):
     This number, for len(mu)=1, should correspond with the Strictly Monotone Hurwitz numbers of genus g and partition given by the only part 2mu.
     
     EXAMPLES:
+    
+        sage: from admcycles.hurwitz.elsv import StrictlyMonotoneHurwitzNumber, Hurwitz_from_epsilon
+        sage: [2*k*Hurwitz_from_epsilon(1,k) for k in range(2,10)]
+        [1, 10, 70, 420, 2310, 12012, 60060, 291720]
+        sage: [StrictlyMonotoneHurwitzNumber(1,(k,)) for k in range(2,10)]
+        [1, 10, 70, 420, 2310, 12012, 60060, 291720]
+        sage: Hurwitz_from_epsilon(2,7)*2*7
+        66066
+    
     In genus g=2:
         StrictlyMonotoneHurwitzNumber(2,(7,)) = Hurwitz_from_epsilon(2,7) = 4719.
     In genus g=1:
@@ -441,7 +471,8 @@ def Hurwitz_from_epsilon(g,k):
         26508947850
         218257003965/2
     """
-    R = PolynomialRing(QQ, names=('U',)); (U,) = R._first_ngens(1);
-    t = taylor( ((U/sinh(U))**_sage_const_2 )*(U/tanh(U))**(k) , (U, _sage_const_0 ), _sage_const_2 *g + _sage_const_2 )
-    return (_sage_const_2 **(k - _sage_const_2 *g))*doublefactorial(_sage_const_2 *k - _sage_const_1 )/(_sage_const_2 *k)/factorial(k - _sage_const_2 *g + _sage_const_1 )*t.coefficients()[g][_sage_const_0 ]
+    R = PolynomialRing(QQ, names=('U',))
+    (U,) = R._first_ngens(1)
+    t = taylor( ((U/sinh(U))**2 )*(U/tanh(U))**(k) , (U, 0), 2 *g + 2 )
+    return (ZZ(2)**(k - ZZ(2)*g))*doublefactorial(ZZ(2)*k - 1)/(2*k)/factorial(ZZ(k)-2*g +1 )*t.coefficients()[g][0]
 
