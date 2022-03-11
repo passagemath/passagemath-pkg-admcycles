@@ -181,7 +181,7 @@ def HurwitzNumberPolynomialpart(g,mu,r,q):
         sage: from admcycles.hurwitz.elsv import HurwitzNumberPolynomialpart
         sage: R = QQ[x]
         sage: points = [[i,HurwitzNumberPolynomialpart(2,[1,i],1,1)] for i in range(1,10)]
-        sage: R.lagrange_polynomial(points)
+        sage: R.lagrange_polynomial(points) # long time
         1/1152*x^5 + 1/1920*x^4
     
     We see that the above polynomial of degree 5 goes through 9 data points that 
@@ -258,9 +258,27 @@ def expterm(g,n,d):
     return sum( ZZ(1)/partition_automorphism_number(lamb)*prod( t.coefficients()[l-1][0]*kappaclass(l,g,n) for l in lamb) for lamb in Partitions(d))
 
 def doublefactorialterm(g,n,d,mu):
-    AAA = IntegerVectors(d,n);
-    KK = AAA.cardinality() - _sage_const_1 ;
-    return sum( [prod( [ doublefactorial(_sage_const_2 *(mu[i] + (AAA[j][i])) - _sage_const_1 )/doublefactorial(_sage_const_2 *mu[i] - _sage_const_1 )*(psiclass(i+_sage_const_1 ,g,n))**(AAA[j][i])  for i in (ellipsis_range(_sage_const_0  ,Ellipsis, n-_sage_const_1 ))]) for j in (ellipsis_range(_sage_const_0  ,Ellipsis, KK))]);
+    r"""
+    Computes the terms involving double factorials in the formula
+    for monotone Hurwitz numbers.
+    
+    EXAMPLES::
+
+        sage: from admcycles.hurwitz.elsv import doublefactorialterm
+        sage: doublefactorialterm(1,3,2,[2,1,3])
+        Graph :      [1] [[1, 2, 3]] []
+        Polynomial : 35*psi_1^2 + 15*psi_1*psi_2 + 35*psi_1*psi_3 + 15*psi_2^2 + 21*psi_2*psi_3 + 63*psi_3^2
+        sage: doublefactorialterm(2,3,2,[2,1,3])
+        Graph :      [2] [[1, 2, 3]] []
+        Polynomial : 35*psi_1^2 + 15*psi_1*psi_2 + 35*psi_1*psi_3 + 15*psi_2^2 + 21*psi_2*psi_3 + 63*psi_3^2
+        sage: doublefactorialterm(1,3,4,[2,1,3])
+        0
+        sage: doublefactorialterm(1,3,3,[1,1,2])
+        Graph :      [1] [[1, 2, 3]] []
+        Polynomial : 105*psi_1^3 + 45*psi_1^2*psi_2 + 75*psi_1^2*psi_3 + 45*psi_1*psi_2^2 + 45*psi_1*psi_2*psi_3 + 105*psi_1*psi_3^2 + 105*psi_2^3 + 75*psi_2^2*psi_3 + 105*psi_2*psi_3^2 + 315*psi_3^3
+    """
+    AAA = IntegerVectors(d,n)
+    return sum( [prod( [ doublefactorial(ZZ(2)*(mu[i] + a[i]) - 1 )/doublefactorial(ZZ(2) *mu[i] - 1)*(psiclass(i+1,g,n))**a[i]  for i in range(n)]) for a in AAA]);
 
 def MonotoneHurwitzNumber(g,mu):
     r"""
@@ -269,10 +287,23 @@ def MonotoneHurwitzNumber(g,mu):
     As for the normalisation employed here, (the possibly disconnected counterpart of) the Hurwitz number is the one described in ALS (https://arxiv.org/pdf/1512.07026.pdf), where the definition is given in equation (26) for the second block and trivial nu, and the ELSV formula for the connected Hurwitz numbers is given in Proposition 6.11.
     
     More precisely, we compute here h_{g,mu}^{\leq} := (1/d!)*[C_{id}]^{connected}. C_{mu}h_{2g - 2 + len(mu) + d}(J_2, ..., J_d), where d is the size of mu, J_i are the Jucys-Murphy elements, and the h_k are the complete homogeneous polynomials of degree k.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.hurwitz.elsv import MonotoneHurwitzNumber
+        sage: MonotoneHurwitzNumber(1,[3,2])
+        320
+        sage: MonotoneHurwitzNumber(1,[2,1,1])
+        324
+        sage: MonotoneHurwitzNumber(2,[2,2])
+        1143/2
+        sage: MonotoneHurwitzNumber(2,[3,2,1])
+        390320
     """
-    n = len(mu);
-    P = prod(factorial(_sage_const_2 *mu[i])/factorial(mu[i])/factorial(mu[i]) for i in (ellipsis_range(_sage_const_0  ,Ellipsis, n-_sage_const_1 )));
-    AA = sum(expterm(g,n,d)*doublefactorialterm(g,n,_sage_const_3 *g - _sage_const_3  + n  - d,mu) for d in (ellipsis_range(_sage_const_0  ,Ellipsis, _sage_const_3 *g - _sage_const_3  + n))).evaluate();
+    #TODO: it would be good if we had some independent double check of some of these numbers
+    n = len(mu)
+    P = prod(factorial(ZZ(2)*mu[i])/factorial(mu[i])/factorial(mu[i]) for i in range(n));
+    AA = sum(expterm(g,n,d)*doublefactorialterm(g,n,ZZ(3)*g - 3 + n - d,mu) for d in range(3*g-3+n+1)).evaluate();
     return P*AA
 
 
@@ -284,35 +315,91 @@ def MonotoneHurwitzNumber(g,mu):
 #==========================================================================================
 
 
-def partition_automorphism_number(part):
-    return prod(factorial(len(s)) for s in classes(part))
-
 def expterm_strict(g,n,d):
-    return sum( _sage_const_1 /(partition_automorphism_number(lamb))*prod( kappaclass(lamb[i],g,n)*(-_sage_const_1 /lamb[i]) for i in (ellipsis_range(_sage_const_0  ,Ellipsis, len(lamb) - _sage_const_1 ))) for lamb in Partitions(d))
+    r"""
+    Computes the degree d part of exp(- \sum_a kappa_a / a).
+    
+    EXAMPLES::
+    
+        sage: from admcycles.hurwitz.elsv import expterm_strict
+        sage: expterm_strict(2,3,3)
+        Graph :      [2] [[1, 2, 3]] []
+        Polynomial : -1/3*(kappa_3)_0 + 1/2*(kappa_1*kappa_2)_0 - 1/6*(kappa_1^3)_0
+        sage: expterm_strict(7,2,4)
+        Graph :      [7] [[1, 2]] []
+        Polynomial : -1/4*(kappa_4)_0 + 1/3*(kappa_1*kappa_3)_0 + 1/8*(kappa_2^2)_0 - 1/4*(kappa_1^2*kappa_2)_0 + 1/24*(kappa_1^4)_0
+    """
+    return sum( ZZ(1)/(partition_automorphism_number(lamb))*prod( kappaclass(lamb[i],g,n)*(-ZZ(1)/lamb[i]) for i in range(len(lamb))) for lamb in Partitions(d))
 
 def TripleLambdaterm(d,g,n):
     r"""
-    Returns the degree d of the class Lambda(-1)*Lambda(-1)*Lambda(1/2)*exp(kappa classes) appearing in https://arxiv.org/pdf/1710.07851.pdf)[Cor 12.3]
+    Returns the degree d of the class Lambda(-1)*Lambda(-1)*Lambda(1/2)*exp(kappa classes) appearing in https://arxiv.org/pdf/1710.07851.pdf)[Cor 12.3].
+    
+    EXAMPLES::
+    
+        sage: from admcycles.hurwitz.elsv import TripleLambdaterm
+        sage: TripleLambdaterm(2,1,3)
+        Graph :      [1] [[1, 2, 3]] []
+        Polynomial : -1/8*(kappa_1)_0*psi_2 - 1/8*(kappa_1)_0*psi_3 + 5/8*(kappa_1^2)_0 - 1/8*(kappa_1)_0*psi_1 - 1/2*(kappa_2)_0
+        <BLANKLINE>
+        Graph :      [0] [[1, 2, 3, 4, 5]] [(4, 5)]
+        Polynomial : 1/16*(kappa_1)_0
+        <BLANKLINE>
+        Graph :      [1, 0] [[1, 4], [2, 3, 5]] [(4, 5)]
+        Polynomial : 1/8*(kappa_1)_0
+        <BLANKLINE>
+        Graph :      [1, 0] [[2, 4], [1, 3, 5]] [(4, 5)]
+        Polynomial : 1/8*(kappa_1)_0
+        <BLANKLINE>
+        Graph :      [1, 0] [[3, 5], [1, 2, 4]] [(4, 5)]
+        Polynomial : 1/8*(kappa_1)_0
+        <BLANKLINE>
+        Graph :      [1, 0] [[5], [1, 2, 3, 4]] [(4, 5)]
+        Polynomial : 1/8*(kappa_1)_0 + 1/8*(kappa_1)_1
+    
+    TESTS::
+    
+        sage: TripleLambdaterm(3,2,2).vector()
+        (-1/3, 9/16, -1639/6912, -1/16, 181/2304, -1/16, 181/2304, -19/2304, -19/1152, -19/2304, 1/6912, 1/2304, 1/2304, 1/6912, 1/16, -181/2304, 19/2304, -1/6912, 1/16, -181/2304, 19/1152, 19/1152, 19/2304, -1/2304, -1/1152, -1/2304, -1/2304, -1/2304, -1/6912, -181/1152, 19/1152, 19/2304, 19/1152, 19/2304, -1/1152, -1/2304, -1/2304, -1/3456, -19/1152, 1/2304, 1/2304, -19/1152, 1/1152, 1/2304, -19/1152, 1/1152, 1/2304, -19/2304, 1/2304, 1/2304, 1/2304, -1/2304, -1/1152, -181/1152, 19/1152, 19/1152, 19/2304, 19/2304, -1/2304, -1/2304, -1/3456, 1/16, -181/2304, 19/1152, 19/2304, 1/16, -181/2304, 19/1152, 19/2304, -1/2304, -1/2304, -1/6912, -1/2304, -1/2304, -1/6912, -19/1152, 1/2304, -19/1152, 1/2304, -19/1152, 1/2304, -19/1152, 1/2304, 1/32, -181/4608, 19/2304, 19/2304, 19/2304, -1/6912, -1/6912, -1/2304, -1/2304, -1/4608, -1/2304, -1/4608, -19/2304, 1/2304, 1/4608, -19/2304, 1/2304, 1/2304, -19/2304, 1/2304, 1/2304, -19/2304, -19/2304, 1/2304, 1/2304, 1/2304, 1/2304, -19/2304, 1/2304, 1/2304, 1/4608, -19/2304, -19/2304, 1/2304, 1/2304, 1/4608, 1/2304, 1/4608, -19/2304, -19/2304, 1/2304, 1/2304, 1/4608, 1/2304, 1/4608, -19/2304, -19/2304, 1/2304, 1/2304, 1/2304, 1/4608, 1/4608, -1/2304, -1/2304, -1/2304, -1/1152, -1/2304, -1/2304, -1/2304, -1/2304, -1/2304, -1/2304, -1/2304, -1/2304, -1/2304, -1/2304, -19/9216, 1/4608, 1/9216, 1/9216, -1/9216, -1/4608, -1/4608, -1/4608, -1/4608, -1/4608, -1/6912, -1/6912)
     """
-    AA = IntegerVectors(d,_sage_const_4 );
-    KK = AA.cardinality() - _sage_const_1 ;
-    return sum((-_sage_const_1 )**(AA[j][_sage_const_0 ])*lambdaclass(AA[j][_sage_const_0 ],g,n)*(-_sage_const_1 )**(AA[j][_sage_const_1 ])*lambdaclass(AA[j][_sage_const_1 ],g,n)*(_sage_const_1 /_sage_const_2 )**(AA[j][_sage_const_2 ])*lambdaclass(AA[j][_sage_const_2 ],g,n)*expterm_strict(g,n,AA[j][_sage_const_3 ]) for j in (ellipsis_range(_sage_const_0  ,Ellipsis, KK)))
+    AA = IntegerVectors(d,4)
+    return sum((-ZZ(1))**(a[0])*lambdaclass(a[0],g,n)*(-ZZ(1))**(a[1])*lambdaclass(a[1],g,n)*(ZZ(1)/2)**(a[2])*lambdaclass(a[2],g,n)*expterm_strict(g,n,a[3]) for a in AA)
 
 def Delta_h(h,g,n):
-    if h < _sage_const_0 :
-        print('The genus of the crocodile class cannot be negative');
+    r"""
+    Returns the class of the stratum with precisely h self-nodes.
+    Note: following our general conventions, we do not divide by the
+    degree of the gluing map here.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.hurwitz.elsv import Delta_h
+        sage: Delta_h(1,2,3)
+        Graph :      [1] [[1, 2, 3, 4, 5]] [(4, 5)]
+        Polynomial : 1
+        sage: Delta_h(2,2,3)
+        Graph :      [0] [[1, 2, 3, 4, 5, 6, 7]] [(4, 5), (6, 7)]
+        Polynomial : 1
+        sage: Delta_h(3,2,3)
+        0
+        sage: Delta_h(3,4,0)
+        Graph :      [1] [[1, 2, 3, 4, 5, 6]] [(1, 2), (3, 4), (5, 6)]
+        Polynomial : 1
+    """
+    if h < 0:
+        raise ValueError('The genus of the crocodile class cannot be negative')
+    R = TautologicalRing(g,n)
     if h > g:
-        return _sage_const_0 *fundclass(g,n)
-    G = StableGraph([g-h],[list(range(_sage_const_1 ,n+_sage_const_2 *h+_sage_const_1 ))], [(_sage_const_2 *i-_sage_const_1 +n,_sage_const_2 *i+n) for i in range(_sage_const_1 ,h+_sage_const_1 )])
-    if h <=g:
-        return G.to_tautclass()
+        return R.zero()
+    G = StableGraph([g-h],[list(range(1,n+2*h+1))], [(2*i-1+n,2*i+n) for i in range(1,h+1)])
+    return R(G)
 
 def crocodile(h,g,n):
     return Delta_h(h,g,n)*(_sage_const_1 /_sage_const_2 **(_sage_const_3 *h)/factorial(_sage_const_2 *h))
 
 def StrictlyMonotoneHurwitzNumber(g,mu):
     r"""
-    Returns the ELSV formula in (https://arxiv.org/pdf/1710.07851.pdf)[Cor 12.3]
+    Returns the ELSV formula in (https://arxiv.org/pdf/1710.07851.pdf)[Cor 12.3].
     """
     n = len(mu);
     P = prod(binomial(_sage_const_2 *mu[i],mu[i])*mu[i] for i in (ellipsis_range(_sage_const_0  ,Ellipsis, n-_sage_const_1 )))*(_sage_const_2 **g);
@@ -322,12 +409,6 @@ def StrictlyMonotoneHurwitzNumber(g,mu):
     return (P*BB)/partition_automorphism_number(mu)
 
 #Checking the Crocodile ELSV formula via Harer-Zagier formula:
-
-def doublefactorial(n):
-    if n % _sage_const_2  == _sage_const_0 :
-        return factorial(n/_sage_const_2 )*_sage_const_2 **(n/_sage_const_2 );
-    if (n + _sage_const_1 ) % _sage_const_2  == _sage_const_0 :
-        return factorial(n)/_sage_const_2 **((n - _sage_const_1 )/_sage_const_2 )/factorial((n - _sage_const_1 )/_sage_const_2 );
 
 def Hurwitz_from_epsilon(g,k):
     r"""Returns the number of ways of obtaining a genus g Riemann surface by identifying in pairs the sides of a (2k)-gon epsilon_g(k), divided by an extra factor of (2k) as in, e.g., https://arxiv.org/pdf/1807.11437.pdf.
