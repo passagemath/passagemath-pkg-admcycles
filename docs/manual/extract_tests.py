@@ -28,10 +28,7 @@ while l:
                 outfile.write(doctest)
         else:
             if l.startswith("sage: "):
-                if "?" in l:
-                    bad_doctest = True
-                else:
-                    bad_doctest = False
+                bad_doctest = "?" in l or "<TAB>" in l
             if not bad_doctest:
                 l = l.strip()
                 if l:

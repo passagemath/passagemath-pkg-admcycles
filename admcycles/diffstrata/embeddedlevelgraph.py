@@ -86,7 +86,7 @@ class EmbeddedLevelGraph(SageObject):
         """
         A more user-friendly display of __str__ :-)
 
-        EXAMPLES ::
+        EXAMPLES::
 
         """
         def _list_print(L):
@@ -167,14 +167,14 @@ class EmbeddedLevelGraph(SageObject):
             self._ell = lcm(self.LG.prongs.values())
         return self._ell
 
-    ## Dawei's positivity coefficients
+    # Dawei's positivity coefficients
     @property
     def b(self):
         if self.X._h0 > 1:
             raise ValueError('Cannot compute b on disconnected stratum.')
         g = self.X._sig_list[0].g
         val = 0
-        ## super inefficient, but probably good enough for now:
+        # super inefficient, but probably good enough for now:
         # take the underlying StableGraph and, for each edge,
         # contract all other edges and check which graph we end up with:
         stgraph = self.LG.stgraph
@@ -188,17 +188,17 @@ class EmbeddedLevelGraph(SageObject):
             if len(curr_graph.genera()) == 2:
                 # compact type:
                 i = min(curr_graph.genera())
-                val += QQ(6*i*(g-i))/QQ((g+3)*self.LG.prong(e))
+                val += QQ(6 * i * (g - i)) / QQ((g + 3) * self.LG.prong(e))
             else:
                 # irreducible
                 assert len(curr_graph.genera()) == 1
-                val += QQ(g+1) / QQ((g+3) * self.LG.prong(e))
+                val += QQ(g + 1) / QQ((g + 3) * self.LG.prong(e))
         return self.ell * val
 
     @property
     def c(self):
         return self.ell * (self.bot.kappa_EKZ -
-                           self.X.kappa_EKZ * QQ(self.bot.N)/QQ(self.X.N))
+                           self.X.kappa_EKZ * QQ(self.bot.N) / QQ(self.X.N))
     ######
 
     @property
@@ -242,7 +242,7 @@ class EmbeddedLevelGraph(SageObject):
         and edges of the underlying graph are of the form:
                 (UG_vertex, UG_vertex, edge name)
         We now add vertices 'at level infinity' by adding, for each res_cond of self.X
-            * a UG_vertex calles (i, 0, 'res') (where i is the index of the condition in res_cond
+            * a UG_vertex called (i, 0, 'res') (where i is the index of the condition in res_cond
                 we are currently considering)
         and edges so that each residue condition corresponds to an edge from the corresponding
         pole to some residue at 'level infinity'. We store these in the form:
@@ -358,8 +358,7 @@ class EmbeddedLevelGraph(SageObject):
                 * leg_orbits, a nested list giving the orbits of the points on the level
                     under the automorphism group of self.
 
-        EXAMPLES ::
-
+        EXAMPLES::
 
             For the banana graph, the automorphisms fix the marked points but permute
             the edges. (ALL CONCRETE EXAMPLES REMOVED DUE TO INCONSISTENT BIC NUMBERING BETWEEN SAGE VERSIONS!!!)
@@ -376,9 +375,9 @@ class EmbeddedLevelGraph(SageObject):
         except KeyError:
             # for the residue conditions: We add the residue conditions from
             # the enveloping stratum:
-            # We do this by passing those poles with residue forced zero
-            # as those to be ignored in the residue calcuations performed by the
-            # LevelGraph:
+            # We do this by passing those poles with residue forced
+            # zero as those to be ignored in the residue calculations
+            # performed by the LevelGraph:
             # We have to translate them to points on self:
             # Note that self.LG knows the "level at infinity"
             excluded_poles = tuple(self.dmp_inv[p] for p in flatten(
@@ -414,14 +413,11 @@ class EmbeddedLevelGraph(SageObject):
             bool: True if they are in the same orbit of self.level(levelofleg),
                     False, otherwise.
 
-        EXAMPLES ::
+        EXAMPLES::
 
-
-            Note the assymetric banana graph.
-
+            Note the asymmetric banana graph.
 
             The symmetric one has isomorphisms.
-
 
             Legs are isomorphic to themselves.
 
@@ -461,7 +457,7 @@ class EmbeddedLevelGraph(SageObject):
         Returns:
             set: set of edges in aut-orbit of edge.
 
-        EXAMPLES ::
+        EXAMPLES::
 
         """
         if edge not in self.LG.edges:
@@ -486,7 +482,7 @@ class EmbeddedLevelGraph(SageObject):
         Returns:
             int: length of the aut-orbit of edge.
 
-        EXAMPLES ::
+        EXAMPLES::
 
 
             Prongs influence the orbit length.
@@ -539,7 +535,7 @@ class EmbeddedLevelGraph(SageObject):
         Returns:
             EmbeddedLevelGraph: Result of squishing.
 
-        EXAMPLES ::
+        EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((4,))])
@@ -589,7 +585,7 @@ class EmbeddedLevelGraph(SageObject):
         Note that clutch_dict, emb_top and emb_bot are dictionaries between
         points of strata, i.e. after applying dmp to the points!
 
-        EXAMPLES ::
+        EXAMPLES::
 
         """
         if not self.is_bic():
@@ -678,7 +674,7 @@ class EmbeddedLevelGraph(SageObject):
                 dict: map of vertices
                 dict: map of legs
 
-        EXAMPLES ::
+        EXAMPLES::
 
         """
         if not self._automorphisms:
@@ -701,11 +697,11 @@ class EmbeddedLevelGraph(SageObject):
                 dict: vertices of self.LG -> vertices of other.LG
                 dict: legs of self.LG -> legs of other.LG
         """
-        #### Isomorphisms of EmbeddedLevelGraphs:
-        ## An isomorphism of EmbeddedLevelGraph is a set of compatible level isomorphisms.
-        ## We iterate through the isomorphisms on each level and yield whenever we find
-        ## compatible levelisomorphisms for all levels.
-        ## Note that we use dlevels for this, as these should be compatible.
+        # Isomorphisms of EmbeddedLevelGraphs:
+        # An isomorphism of EmbeddedLevelGraph is a set of compatible level isomorphisms.
+        # We iterate through the isomorphisms on each level and yield whenever we find
+        # compatible levelisomorphisms for all levels.
+        # Note that we use dlevels for this, as these should be compatible.
         # There are (at least) two ways in which this can be optimised:
         # * don't go through the entire product before checking edge compatibility!
         # * choose a smart ordering of levels (e.g. number of vertices)
@@ -745,15 +741,15 @@ class EmbeddedLevelGraph(SageObject):
                 dict: vertices of self.LG -> vertices of other.LG
                 dict: legs of self.LG -> legs of other.LG
         """
-        #### Isomorphisms of levels:
-        ## An isomorphism of levels consist of
-        ## * a map: vertices to vertices
-        ## * a map: legs to legs
-        ## respecting:
-        ## * the genus,
-        ## * the number of legs on every vertex,
-        ## * the order at every leg,
-        ## * the marked points of the stratum (via dmp).
+        # Isomorphisms of levels:
+        # An isomorphism of levels consist of
+        # * a map: vertices to vertices
+        # * a map: legs to legs
+        # respecting:
+        # * the genus,
+        # * the number of legs on every vertex,
+        # * the order at every leg,
+        # * the marked points of the stratum (via dmp).
         ####
         # First, we extract the data for level l from self and other.
         # Note that we do not use stratum_from_level to avoid all the overhead.
@@ -944,4 +940,3 @@ class EmbeddedLevelGraph(SageObject):
                 for l_map in l_maps:
                     isom_legs.update(l_map)
                 yield return_isom_vert.copy(), isom_legs.copy()
-

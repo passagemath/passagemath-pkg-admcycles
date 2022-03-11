@@ -14,3 +14,8 @@ Some examples are available in the :ref:`tutorial`
    DRmodule
    admcyclesmodule
    stable_graph
+   tautological_ring
+   double_ramification_cycle
+   GRRcomp
+   stratarecursion
+   references

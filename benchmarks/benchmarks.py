@@ -1,6 +1,7 @@
 from sage.all import cached_function, PermutationGroup, Partitions, prod
-from admcycles import psiclass, lambdaclass, list_strata
+from admcycles import psiclass, lambdaclass, list_strata, Hyperell
 from admcycles.diffstrata import Stratum
+from admcycles.double_ramification_cycle import DR_cycle
 import admcycles.diffstrata.cache
 
 # ASV forks before running a benchmark so all caches are empty when a benchmark
@@ -64,30 +65,42 @@ class AlgebraInTautologicalRing(Benchmark):
         d, g, n, p = dgnp
         lambdaclass(d,g,n)**p
 
-    time_lambda_power.params = [NoProduct('d, g, p, n'), (1, 3, 2, 3), (2, 4, 0, 2)]
+    time_lambda_power.params = [NoProduct('d, g, n, p'), (1, 3, 2, 3), (2, 4, 0, 2)]
 
-class StrataEulerCharacteristic(Benchmark):
-    def time_ec(self, sig):
-        X = Stratum(sig)
-        X.euler_characteristic()
+class TautologicalClasses(Benchmark):
+    def time_lambda(self, dgn):
+        d, g, n = dgn
+        lambdaclass(d,g,n)
 
-    def time_ec_no_cache(self, sig):
+    time_lambda.params = [NoProduct('d, g, n'), (2, 2, 8), (3, 4, 3), (4, 4, 0)]
+
+    def time_double_ramification_cycle(self, gAk):
+        g, A, k = gAk
+        DR_cycle(g, A, k=k)
+
+    time_double_ramification_cycle.params = [NoProduct('g, A, k'), (2, (3,1,1,1,1,1), 1), (3, (4,4,-1), 1), (3, (5,1,1,1), 1)]
+
+    def time_hyperelliptic_locus(self, gnm):
+        g, n, m = gnm
+        Hyperell(g, n, m)
+
+    # NOTE: because of https://gitlab.com/jo314schmitt/admcycles/-/issues/57 we
+    # can not benchmark m != 0 for now
+    time_hyperelliptic_locus.params = [NoProduct('g, n, m'), (2, 1, 0), (3, 0, 0)]
+
+class AbelianDifferentials(Benchmark):
+    def time_euler_characteristic(self, sig):
         admcycles.diffstrata.cache.ADM_EVALS = admcycles.diffstrata.cache.FakeCache()
         admcycles.diffstrata.cache.TOP_XIS = admcycles.diffstrata.cache.FakeCache()
         X = Stratum(sig)
         X.euler_characteristic()
 
-    time_ec.params = time_ec_no_cache.params = [NoProduct('Signature'), (3, 1), (2, -3, 3), (50, -52, 2)]
+    time_euler_characteristic.params = [NoProduct('Signature'), (3, 1), (2, -3, 3), (50, -52, 2)]
 
-class StrataTopXiPowers(Benchmark):
     def time_top_xi_powers(self, sig):
-        X = Stratum(sig)
-        X.top_xi_at_level(((), 0), 0)
-
-    def time_top_xi_powers_no_cache(self, sig):
         admcycles.diffstrata.cache.ADM_EVALS = admcycles.diffstrata.cache.FakeCache()
         admcycles.diffstrata.cache.TOP_XIS = admcycles.diffstrata.cache.FakeCache()
         X = Stratum(sig)
         X.top_xi_at_level(((), 0), 0)
 
-    time_top_xi_powers.params = time_top_xi_powers_no_cache.params = [NoProduct('Signature'), (8,), (1, -3, 4), (2, -3, 3), (80, -82, 1, 1)]
+    time_top_xi_powers.params = [NoProduct('Signature'), (8,), (1, -3, 4), (2, -3, 3), (80, -82, 1, 1)]

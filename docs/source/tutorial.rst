@@ -6,7 +6,10 @@
 admcycles Tutorial
 ******************
 
-Below we show how to use ``admcycles`` for computations in the tautological ring of the moduli space :math:`\overline{\mathcal{M}}_{g,n}` of stable curves. More detailed explanations are available in the preprint [Delecroix-Schmitt-vanZelm]_.
+Below we show how to use ``admcycles`` for computations in the tautological
+ring of the moduli space :math:`\overline{\mathcal{M}}_{g,n}` of stable curves.
+More detailed explanations are available in the preprint
+[DeScvZ]_.
 
 To use ``admcycles``, the first thing you need to do is import it::
 
@@ -18,21 +21,23 @@ classes as combinations of divisors (here on
 
     sage: t1 = 3*sepbdiv(1,(1,2),3,4)-psiclass(4,3,4)^2
 
-Above, the function ``sepbdiv(g1,A1,g,n)`` returns the class of a boundary
+Above, the function :func:`~admcycles.admcycles.sepbdiv` returns the class of a boundary
 divisor, the pushforward of the fundamental class under the gluing map
 :math:`\overline{\mathcal{M}}_{g_1, A_1 \cup \{\bullet\}} \times
 \overline{\mathcal{M}}_{g-g_1, A_1^c \cup \{\bullet\}} \to
-\overline{\mathcal{M}}_{g, n}`, and ``psiclass(i,g,n)`` returns :math:`\psi_i`
-on :math:`\overline{\mathcal{M}}_{g,n}`. To avoid having to type g,n  in long
-formulas, we can use ``reset_g_n(g,n)`` to set them once::
+\overline{\mathcal{M}}_{g, n}`, and :func:`~admcycles.admcycles.psiclass` returns
+:math:`\psi_i` on :math:`\overline{\mathcal{M}}_{g,n}`. To avoid having to type g,n in long
+formulas, we can define a :class:`~admcycles.tautological_ring.TautologicalRing`
+in which computations are performed::
 
-    sage: reset_g_n(2,1)
-    sage: t2 = -1/3*irrbdiv()*lambdaclass(1)
+    sage: R = TautologicalRing(2, 1)
+    sage: t2 = -1/3*R.irreducible_boundary_divisor()*R.lambdaclass(1)
 
 To get explanations about a function such as ``irrbdiv``, you can type the name
 of the function followed by a question mark::
 
     sage: irrbdiv?  # not tested
+    sage: R.irreducible_boundary_divisor? # not tested
 
 Tautological classes
 ====================
@@ -41,41 +46,41 @@ Creating tautological classes
 -----------------------------
 
 One way to enter a tautological class is to first use the function
-``list_tautgens(g,n,r)`` to print a list of generators of
-:math:`\mathrm{RH}^{2r}(\overline{\mathcal{M}}_{g,n})`::
+:func:`list_tautgens(g,n,r) <admcycles.admcycles.list_tautgens>` to print a list of
+generators of :math:`\mathrm{RH}^{2r}(\overline{\mathcal{M}}_{g,n})` of degree :math:`r`::
 
     sage: list_tautgens(2,0,2) #generators of R^2(\Mbar_{2,0})
     [0] : Graph :      [2] [[]] []
-    Polynomial : 1*(kappa_2^1 )_0
+    Polynomial : (kappa_2)_0
     [1] : Graph :      [2] [[]] []
-    Polynomial : 1*(kappa_1^2 )_0
+    Polynomial : (kappa_1^2)_0
     [2] : Graph :      [1, 1] [[2], [3]] [(2, 3)]
-    Polynomial : 1*(kappa_1^1 )_0
+    Polynomial : (kappa_1)_0
     [3] : Graph :      [1, 1] [[2], [3]] [(2, 3)]
-    Polynomial : 1*psi_2^1
+    Polynomial : psi_2
     [4] : Graph :      [1] [[2, 3]] [(2, 3)]
-    Polynomial : 1*(kappa_1^1 )_0
+    Polynomial : (kappa_1)_0
     [5] : Graph :      [1] [[2, 3]] [(2, 3)]
-    Polynomial : 1*psi_2^1
+    Polynomial : psi_2
     [6] : Graph :      [0, 1] [[3, 4, 5], [6]] [(3, 4), (5, 6)]
-    Polynomial : 1*
+    Polynomial : 1
     [7] : Graph :      [0] [[3, 4, 5, 6]] [(3, 4), (5, 6)]
-    Polynomial : 1*
+    Polynomial : 1
 
 Generators are given by a stable graph, decorated with a monomial in
 :math:`\kappa` and :math:`\psi`-classes (see below for an explanation of the
 representation of stable graphs). One can create a list ``L`` of the generators
-we printed above using ``tautgens(g,n,r)`` and compute linear combinations of
-the elements ``L[i]`` of this list::
+we printed above using :func:`tautgens(g,n,r) <admcycles.admcycles.tautgens>`
+and compute linear combinations of the elements ``L[i]`` of this list::
 
     sage: L = tautgens(2,0,2)
     sage: t3=2*L[3]+L[4]
     sage: t3
-    Graph :      [1, 1] [[2], [3]] [(2, 3)]
-    Polynomial : 2*psi_2^1
-    <BLANKLINE>
     Graph :      [1] [[2, 3]] [(2, 3)]
-    Polynomial : 1*(kappa_1^1 )_0
+    Polynomial : (kappa_1)_0
+    <BLANKLINE>
+    Graph :      [1, 1] [[2], [3]] [(2, 3)]
+    Polynomial : 2*psi_2
 
 Stable graphs are represented by three lists:
 
@@ -83,9 +88,10 @@ Stable graphs are represented by three lists:
 * a list ``legs`` of lists of legs and half-edges at these vertices,
 * a list ``edges`` of pairs ``(h1,h2)`` of half-edges forming an edge.
 
-A stable graph can be created manually using ``StableGraph(genera,legs,edges)``
-by specifying these three lists. Below we create a stable graph with two
-vertices of genus 1, carrying half-edges 2,3 which form an edge::
+A stable graph can be created manually using
+:class:`StableGraph(genera,legs,edges) <admcycles.stable_graph.StableGraph>` by
+specifying these three lists. Below we create a stable graph with two vertices
+of genus 1, carrying half-edges 2,3 which form an edge::
 
     sage: G = StableGraph([1,1],[[2],[3]],[(2,3)]); G
     [1, 1] [[2], [3]] [(2, 3)]
@@ -105,24 +111,24 @@ map forgetting marking :math:`3`, obtaining the class :math:`\kappa_1` on
 
     sage: s1.forgetful_pushforward([3])
     Graph :      [1] [[1, 2]] []
-    Polynomial : 1*(kappa_1^1 )_0
+    Polynomial : (kappa_1)_0
 
 Similarly, we can pull back the class :math:`\psi_2` on :math:`\overline{\mathcal{M}}_{1,2}`::
 
     sage: s2 = psiclass(2,1,2)
     sage: s2.forgetful_pullback([3])
     Graph :      [1] [[1, 2, 3]] []
-    Polynomial : 1*psi_2^1
+    Polynomial : psi_2
     <BLANKLINE>
     Graph :      [1, 0] [[1, 4], [2, 3, 5]] [(4, 5)]
-    Polynomial : (-1)*
+    Polynomial : -1
 
-Given a tautological class ``t``, the function ``t.evaluate()`` computes the
-integral of ``t`` against the fundamental class of
-:math:`\overline{\mathcal{M}}_{g,n}`, i.e. the degree of the zero-cycle part of
-``t``. Below we compute the intersection number
-:math:`\int_{\overline{\mathcal{M}}_{1,3}} \psi_2 \psi_3^2` We check the
-equality
+Given a tautological class ``t``, the function :func:`t.evaluate()
+<admcycles.tautological_ring.TautologicalClass.evaluate>` computes the integral
+of ``t`` against the fundamental class of :math:`\overline{\mathcal{M}}_{g,n}`,
+i.e. the degree of the zero-cycle part of ``t``. Below we compute the
+intersection number :math:`\int_{\overline{\mathcal{M}}_{1,3}} \psi_2 \psi_3^2`
+We check the equality
 
 .. math::
 
@@ -138,48 +144,39 @@ predicted by the String equation::
     sage: s4.evaluate()
     1/12
 
-Using ``simplify()`` to reduce number of terms in tautclass::
-
-    sage: psisum = psiclass(1,2,1) + 3 * psiclass(1,2,1); psisum
-    Graph :      [2] [[1]] []
-    Polynomial : 1*psi_1^1
-    <BLANKLINE>
-    Graph :      [2] [[1]] []
-    Polynomial : 3*psi_1^1
-    sage: psisimple = psisum.simplify(); psisimple
-    Graph :      [2] [[1]] []
-    Polynomial : 4*psi_1^1
-
 A basis of the tautological ring and tautological relations
 -----------------------------------------------------------
 
 The package can compute the generalized Faber-Zagier relations between the
-generators above. The function ``generating_indices(g,n,r)`` computes a list of
-indices of ``tautgens(g,n,r)`` forming a basis of
+generators above. The function :func:`generating_indices(g,n,r)
+<admcycles.admcycles.generating_indices>` computes a list of indices of
+func:`tautgens(g,n,r) <admcycles.admcycles.tautgens>` forming a basis of
 :math:`\mathrm{RH}^{2r}(\overline{\mathcal{M}}_{g,n})`::
 
     sage: generating_indices(2,0,2)
     [0, 1]
 
-Then, the function ``toTautbasis(g,n,r)`` can be used to express a tautological class in this basis::
+Then, the method :meth:`basis_vector(r)
+<admcycles.tautological_ring.TautologicalClass.basis_vector>` can be used to
+express a tautological class in this basis::
 
-    sage: t3.toTautbasis(2,0,2)
+    sage: t3.basis_vector(2)
     (-48, 22)
 
 This means that the class ``t3`` we defined above as the linear combination
 ``t3=2*L[3]+L[4]`` can be expressed as ``t3=-48*L[0]+22*L[1]`` in terms of the
 basis ``L[0],L[1]`` of :math:`\mathrm{RH}^{4}(\overline{\mathcal{M}}_{2,0})`.
 
-We can also use the function ``is_zero`` to check a tautological relation.
-Below, we verify the divisor relation :math:`\kappa - \psi + \delta_0 = 0` on
-:math:`\overline{\mathcal{M}}_{1,4}`::
+We can also use the function :meth:`is_zero()
+<admcycles.tautological_ring.TautologicalClass.is_zero>` to check a
+tautological relation.  Below, we verify the divisor relation :math:`\kappa -
+\psi + \delta_0 = 0` on :math:`\overline{\mathcal{M}}_{1,4}`::
 
     sage: g=1; n=4
-    sage: reset_g_n(g,n)
     sage: bgraphs = [bd for bd in list_strata(g,n,1) if bd.numvert()>1]
-    sage: del0 = sum([bd.to_tautclass() for bd in bgraphs]) # sum of boundary classes with separating node
-    sage: psisum = sum([psiclass(i) for i in range(1,n+1)]) # sum of psi-classes
-    sage: rel = kappaclass(1)-psisum+del0
+    sage: del0 = sum([bd.to_tautological_class() for bd in bgraphs]) # sum of boundary classes with separating node
+    sage: psisum = sum([psiclass(i,g,n) for i in range(1,n+1)]) # sum of psi-classes
+    sage: rel = kappaclass(1,g,n)-psisum+del0
     sage: rel.is_zero()
     True
 
@@ -187,12 +184,24 @@ Comparing classes on open subsets of :math:`\overline{\mathcal{M}}_{1,4}` using
 parameter ``moduli`` to be one of ``'st'``, ``'tl'``, ``'ct'``, ``'rt'`` or
 ``'sm'``::
 
-    sage: kappaclass(1,3,0).toTautbasis(moduli='sm')
+    sage: kappaclass(1,3,0).basis_vector(moduli='sm')
     (1)
-    sage: lambdaclass(1,3,0).toTautbasis(moduli='sm')
+    sage: lambdaclass(1,3,0).basis_vector(moduli='sm')
     (1/12)
     sage: diff = lambdaclass(1,3,0) - (1/12)*kappaclass(1,3,0)
     sage: diff.is_zero(moduli='sm')
+    True
+
+The same computation can be performed by declaring the proper moduli when constructing
+the :class:`~admcycles.tautological_ring.TautologicalRing`::
+
+    sage: R = TautologicalRing(3, 0, moduli='sm')
+    sage: R.kappa(1).basis_vector()
+    (1)
+    sage: R.lambdaclass(1).basis_vector()
+    (1/12)
+    sage: diff = R.lambdaclass(1) - (1/12)*R.kappa(1)
+    sage: diff.is_zero()
     True
 
 Pulling back tautological classes to a boundary divisor
@@ -207,7 +216,7 @@ expressed in terms of a basis of the tautological ring on
     sage: generator = tautgens(4,0,2)[3]
     sage: generator
     Graph :      [1, 3] [[2], [3]] [(2, 3)]
-    Polynomial : 1*psi_3^1
+    Polynomial : psi_3
     sage: pullback = bdry.boundary_pullback(generator)
     sage: pullback.totensorTautbasis(2)
     [
@@ -240,10 +249,10 @@ gluing map::
     sage: Bclass = B.boundary_pushforward() # class of undecorated boundary divisor
     sage: si1 = B.boundary_pushforward([fundclass(2,3),-psiclass(2,1,2)]); si1
     Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
-    Polynomial : (-1)*psi_5^1
+    Polynomial : -psi_5
     sage: si2 = B.boundary_pushforward([-psiclass(1,2,3),fundclass(1,2)]); si2
     Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
-    Polynomial : (-1)*psi_4^1
+    Polynomial : -psi_4
 
 si1 is obtained by pushing forward the fundamental class on the genus 2 vertex
 times :math:`-\psi_h` on the second vertex (where :math:`h` is the half-edge).
@@ -259,7 +268,10 @@ Special cycle classes
 Double ramification cycles
 --------------------------
 
-Double ramification cycles are computed by the function ``DR_cycle(g,A)``. Below we verify a multiplicativity relation between DR-cycles from the paper [Holmes-Pixton-Schmitt]_::
+Double ramification cycles are computed by the function
+:func:`~admcycles.double_ramification_cycle.DR_cycle`. Below we verify a
+multiplicativity relation between DR-cycles from the paper
+[HoPiSc19]_::
 
     sage: A = vector((2,4,-6)); B = vector((-3,-1,4))
     sage: diff = DR_cycle(1,A)*DR_cycle(1,B)-DR_cycle(1,A)*DR_cycle(1,A+B)
@@ -276,7 +288,7 @@ Calculating DR-cycles as classes with polynomial coefficients in the input::
     sage: diff.is_zero(moduli='tl')
     True
 
-Checking intersection numbers of DR-cycles with lambdaclass from [Buryak-Rossi]_::
+Checking intersection numbers of DR-cycles with lambdaclass from [BuRo]_::
 
     sage: intersect = DR_cycle(1,A)*DR_cycle(1,B)*lambdaclass(1,1,3)
     sage: f = intersect.evaluate(); factor(f)
@@ -287,7 +299,7 @@ Checking intersection numbers of DR-cycles with lambdaclass from [Buryak-Rossi]_
 Strata of k-differentials
 -------------------------
 
-Strata of k-differentials using ``Strataclass(g,k,mu)`` with ``mu`` vector of
+Strata of k-differentials using :func:`~admcycles.stratarecursion.Strataclass` with ``mu`` vector of
 zero and pole multiplicities::
 
     sage: L = Strataclass(2,1,(3,-1)); L.is_zero()
@@ -300,7 +312,7 @@ Generalized lambda classes
 
 Computing Chern classes of :math:`R \pi_* \mathcal{O}(D)` for the universal
 curve :math:`\mathcal{C}_{g,n} \to \overline{\mathcal{M}}_{g,n}` using
-``generalized_lambda``::
+:func:`~admcycles.GRRcomp.generalized_lambda`::
 
     sage: g=3; n=1
     sage: l=1; d=[0]; a=[]
@@ -321,14 +333,13 @@ Computing the cycle of the hyperelliptic locus in genus 3::
 The cycle of hyperelliptic curves of genus 3 with 0 marked fixed points of
 the involution and 0 marked pairs of conjugate points::
 
-    sage: H.toTautbasis()
+    sage: H.basis_vector()
     (3/4, -9/4, -1/8)
 
 We compare with the known expression :math:`H=9 \cdot \lambda_1-\delta_0-3\cdot \delta_1`::
 
-    sage: reset_g_n(3, 0)
-    sage: H2 = 9*lambdaclass(1)-(1/2)*irrbdiv()-3*sepbdiv(1,())
-    sage: H2.toTautbasis()
+    sage: H2 = 9*lambdaclass(1,3,0)-(1/2)*irrbdiv(3,0)-3*sepbdiv(1,(),3,0)
+    sage: H2.basis_vector()
     (3/4, -9/4, -1/8)
 
 Creating and identifying general admissible cover cycles
@@ -365,7 +376,7 @@ of) the locus of bielliptic curves :math:`C` inside
     sage: G = PermutationGroup([(1,2)])
     sage: H = HurData(G,[G[1],G[1]])
     sage: Biell = Hidentify(2,H,markings=[])
-    sage: Biell.toTautbasis(2,0,1)
+    sage: Biell.basis_vector(1)
     (30, -9)
 
 We can compare this to a known formula :math:`[\overline{B}_2] = 3/2
@@ -373,9 +384,9 @@ We can compare this to a known formula :math:`[\overline{B}_2] = 3/2
 returns two times the class :math:`\delta_{\text{irr}}` since in general the
 convention is not to divide by automorphisms of stable graphs::
 
-    sage: reset_g_n(2, 0)
-    sage: Biell2 = 3/4*irrbdiv()+ 3*sepbdiv(1,())
-    sage: Biell2.toTautbasis(2,0,1)
+    sage: g=2; n=0
+    sage: Biell2 = 3/4*irrbdiv(g,n)+ 3*sepbdiv(1,(),g,n)
+    sage: Biell2.basis_vector(1)
     (15/2, -9/4)
 
 Example: Hurwitz-Hodge integrals
@@ -387,7 +398,7 @@ Computing the Hurwitz-Hodge integral :math:`\int_{\overline{B}_{2,2,0}} \lambda_
     1/48
 
 Computing Hurwitz-Hodge integral of cyclic triple covers of genus 0 curves
-against :math:`\lambda_1`, see [Owens-Somerstep]_::
+against :math:`\lambda_1`, see [OwSo]_::
 
     sage: G = PermutationGroup([(1,2,3)])
     sage: g1 = G('(1,2,3)')
@@ -397,26 +408,40 @@ against :math:`\lambda_1`, see [Owens-Somerstep]_::
     sage: (t*lambdaclass(1,2,0)).evaluate()
     2/9
 
-Citing ``admcycles``
-====================
+Moduli space of Abelian differentials
+=====================================
 
-If you use ``admcycles`` in your research, consider citing the preprint [Delecroix-Schmitt-vanZelm]_.
+The submodule ``admcycles.diffstrata`` allows to perform computations in the moduli
+space of multi-scale differentials as described in [BaChGeGrMo]_. To use it, the first
+thing to do is to import it::
 
-References
-==========
+    sage: from admcycles.diffstrata import *
 
-.. [Buryak-Rossi] Alexandr Buryak, Paolo Rossi
-   "Quadratic double ramification integrals and the noncommutative KdV hierarchy"
-   `arXiv:1909.11617 [math.AG] <https://arxiv.org/abs/1909.11617>`_
+The object :class:`admcycles.diffstrata.generalisedstratum.Stratum` represents a stratum
+of differentials on Riemann surface, that is the moduli space
+`(X, p_1, \ldots, p_n, \omega)` where `X` is a Riemann surface, the `p_i` are distinct
+marked points on `X` and `\omega` is a differential with prescribed divisor supported
+on the `p_i`. Here are the two strata of holomorphic differentials in genus 2::
 
-.. [Delecroix-Schmitt-vanZelm] Vincent Delecroix, Johannes Schmitt, Jason van Zelm
-   "admcycles - a {S}age package for calculations in the tautological ring of the moduli space of stable curves"
-   forthcoming
+    sage: S2 = Stratum((2,))  # single zero
+    sage: S11 = Stratum((1,1)) # two simple zeros
 
-.. [Holmes-Pixton-Schmitt] David Holmes, Aaron Pixton, Johannes Schmitt
-   "Multiplicativity of the double ramification cycle"
-   `Documenta Mathematica, 24. (2019) <https://www.elibm.org/article/10011958>`_
+Given a stratum, one can build associated cohomology classes in the associated
+tautological ring and evaluate them against the fundamental class::
 
-.. [Owens-Somerstep] Bryson Owens, Seamus Somerstep
-   "Boundary Expression for Chern Classes of the Hodge Bundle on Spaces of Cyclic Covers"
-   `arXiv:1912.07720 [math.AG] <https://arxiv.org/abs/1912.07720>`_
+    sage: (S11.xi^2 * S11.psi(1) * S11.psi(2)).evaluate()
+    -1/720
+
+Or its Euler characteristic (see [CoMoZa-b]_)::
+
+    sage: S2.euler_characteristic()
+    -1/40
+    sage: S11.euler_characteristic()
+    1/30
+
+The complete documentation of the package is available in [CoMoZa-a]_.
+
+Citing ``admcycles`` and ``diffstrata``
+=======================================
+
+If you use ``admcycles`` in your research, consider citing the preprint [DeScvZ]_ and additionally, if your computations use the moduli space of multiscale differentials, consider citing [CoMoZa-a]_.
