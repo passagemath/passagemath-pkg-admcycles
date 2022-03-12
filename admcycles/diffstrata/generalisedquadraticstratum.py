@@ -13,7 +13,7 @@ from admcycles.diffstrata.embeddedlevelgraph import EmbeddedLevelGraph
 from admcycles.diffstrata.embeddedquadraticlevelgraph import EmbeddedQuadraticLevelGraph
 from admcycles.diffstrata.sig import Signature, QuadraticSignature
 from admcycles.diffstrata.bic import isom_rep, comp_list
-from admcycles.diffstrata.aux import unite_embedded_quadratic_graphs
+from admcycles.diffstrata.auxiliary import unite_embedded_quadratic_graphs
 import admcycles.diffstrata.stratatautring
 import admcycles
 
