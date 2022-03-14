@@ -146,5 +146,6 @@ from admcycles.double_ramification_cycle import DR_coeff_new
 
 V = GraphStabilitySpace(2,2)
 phi = V(0,{(0,(1,2)):1, (1,(1,2)):0.1, (1,(1,)):0.11, (1,):0.15, (2,):0.1})
-PG = PicGraph([0,0],[[1,2,3],[4,5,6]],[(1,4),(2,5),(3,6)], [6,-6])
+PG = PicGraph([0,0],[[1,2,3],[4,5,6]],[(1,4),(2,5),(3,6)], [4,-4])
 FF = PG.complete_fan(phi)
+FF.rays()

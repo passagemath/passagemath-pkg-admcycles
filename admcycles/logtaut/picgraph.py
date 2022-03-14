@@ -141,9 +141,9 @@ class PicGraph(StableGraph):
         """
         return self.subset_deg(V) + ZZ(1)/2  * self.subset_valence(V)
 
-    def is_vquasistable(self, v,  paranoid = False): #checks whether vquasi-stable, with respect to the vertex v
+    def is_quasistable(self, v,  paranoid = False): #checks whether quasi-stable, with respect to the vertex v
         r"""
-        Check whether the the PicGraph is vquasi-stable with respect to the stability parameter v.
+        Check whether the the PicGraph is quasi-stable with respect to the stability parameter v.
         
         INPUT:
 
@@ -154,22 +154,22 @@ class PicGraph(StableGraph):
 
             sage: from admcycles.logtaut import *
             sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [1,-1])
-            sage: PG.is_vquasistable(0)
+            sage: PG.is_quasistable(0)
             True
             sage: V = GraphStabilitySpace(1,2)
             sage: phi = V(0,{(0,(1,2)):3, (1,):5, (2,):-5})
             sage: PGs = PicGraph([0,1],[[1,2,3],[4]],[(3,4)], [4,-4])
-            sage: PGs.is_vquasistable(phi)
+            sage: PGs.is_quasistable(phi)
             False
             sage: PGs = PicGraph([0,1],[[1,2,3],[4]],[(3,4)], [3,-3])
-            sage: PGs.is_vquasistable(phi)
+            sage: PGs.is_quasistable(phi)
             True
             sage: phi = V(0,{(0,(1,2)):3, (1,):5, (2,):-5})
             sage: PGs = PicGraph([0,0],[[1,2,3,4],[5,6]],[(3,5),(4,6)], [4,-4])
-            sage: PGs.is_vquasistable(phi)
+            sage: PGs.is_quasistable(phi)
             False
             sage: PGs = PicGraph([0,0],[[1,2,3,4],[5,6]],[(3,5),(4,6)], [1,-1])
-            sage: PGs.is_vquasistable(phi)
+            sage: PGs.is_quasistable(phi)
             True
             """
         if isinstance(v, (int, Integer)):
@@ -284,9 +284,9 @@ class PicGraph(StableGraph):
         GG = G.expanded_graph(newdeg = 0)
         return GG
 
-    def vquasistable_representative(self, v):
+    def quasistable_representative(self, v):
         r"""
-        Finds the unique vquasi-stable representative of the PicGraph with respect to the vertex v.
+        Finds the unique quasi-stable representative of the PicGraph with respect to the vertex v.
         
         INPUT:
 
@@ -298,17 +298,17 @@ class PicGraph(StableGraph):
             sage: V = GraphStabilitySpace(1,2)
             sage: phi = V(0,{(0,(1,2)):3, (1,):0.1, (2,):-0.1})
             sage: PGs = PicGraph([0,0],[[1,3,4],[2, 5,6]],[(3,5),(4,6)], [0, 0])
-            sage: PGs.vquasistable_representative(phi)
+            sage: PGs.quasistable_representative(phi)
             [(0, 0), (0, 0)] [[1, 3, 4], [2, 5, 6]] [(3, 5), (4, 6)] []
             sage: PGs = PicGraph([0,0],[[1,3,4],[2, 5,6]],[(3,5),(4,6)], [5, -5])
-            sage: PGs.vquasistable_representative(phi)
+            sage: PGs.quasistable_representative(phi)
             [(0, 1), (0, -1)] [[1, 3, 4], [2, 5, 6]] [(3, 5), (4, 6)] []
            """
            #old doctest:
             # sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [3,-3])
-            # sage: PG.vquasistable_representative(0)
+            # sage: PG.quasistable_representative(0)
             # [(0, 0), (0, 0)] [[1, 2, 3], [4, 5, 6, 7]] [(1, 4), (2, 5), (3, 6)] []
-        QSlist = vquasi_stable_multidegree_list(self, v)
+        QSlist = quasi_stable_multidegree_list(self, v)
         for G in QSlist:
             if are_linearly_equivalent(G.expanded_graph(), self):
                 return G
@@ -380,9 +380,37 @@ class PicGraph(StableGraph):
         else: return Dfan
 
     def complete_fan(self, v, flows = False):
+        r"""
+        Returns complete fan associated to a stability condition. 
+
+        INPUT:         
+            - ``v`` -- Stability parameter. 
+
+        EXAMPLES::
+            sage: from admcycles.logtaut import *    
+            sage: V = GraphStabilitySpace(2,2) 
+            sage: phi = V(0,{(0,(1,2)):1, (1,(1,2)):0.1, (1,(1,)):0.11, (1,):0.15, (2,):0.1}) 
+            sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6]],[(1,4),(2,5),(3,6)], [4,-4]) 
+            sage: FF = PG.complete_fan(phi) 
+            sage: FF.rays()  
+            N(0, 0, 1),
+            N(0, 1, 0),
+            N(1, 0, 0),
+            N(1, 1, 1),
+            N(1, 1, 2),
+            N(1, 2, 1),
+            N(1, 2, 2),
+            N(1, 3, 3),
+            N(2, 1, 1),
+            N(2, 1, 2),
+            N(2, 2, 1),
+            N(3, 1, 3),
+            N(3, 3, 1)
+            in 3-d lattice N
+        """
         g, n = self.g(), self.n()
         smalllattice = self.incomplete_fan().lattice()
-        QSlist = vquasi_stable_multidegree_list(self, v)
+        QSlist = quasi_stable_multidegree_list(self, v)
         mycones = []
         myflows = {}
         test = []
@@ -705,7 +733,7 @@ class PicPhiGraph(StableGraph):# these should correspond to points on the compac
         mymultideg = self.vertex_multideg() + [ZZ(newdeg)  for a in self.divided_edges()]#note we give the new legs weight -1 instead of 1. This is different from Sam's convention, but same as in Abreu-Pacini. I don't think it matters really.
         return PicGraph(new_genera, new_legs, new_edges, mymultideg)
     
-    def is_vquasistable(self,v):
+    def is_quasistable(self,v):
         Egraph = self.expanded_graph()
         vnum = self.num_verts()
         newvnum = len(self.gen_multideg[1])
@@ -732,7 +760,7 @@ def assign_divisions(G, E):# G a PicGraph, E a list of edges to divide
     return PicPhiGraph(G.genera(),G.legs(),G.edges(), [G.multideg, E])
 
 
-def vquasi_stable_multidegree_list(G, v, td = 0): # here G is a stable graph and v a vertex
+def quasi_stable_multidegree_list(G, v, td = 0): # here G is a stable graph and v a vertex
     # if not td = 0:
     #     raise ValueError("Sorry, not yet implemented for non-zero total degree")
     #Not trying to do this at all efficiently for now; just want something that works. 
@@ -752,8 +780,8 @@ def vquasi_stable_multidegree_list(G, v, td = 0): # here G is a stable graph and
             if sum(WW) - len(EE) == td:
                 Gphi = PicPhiGraph(G.genera(), G.legs(), G.edges(), [WW, EE])
                 # print(Gphi)
-                # print(Gphi.vertex_multideg(), Gphi.divided_edges(), Gphi.is_vquasistable(v))
-                if Gphi.is_vquasistable(v):
+                # print(Gphi.vertex_multideg(), Gphi.divided_edges(), Gphi.is_quasistable(v))
+                if Gphi.is_quasistable(v):
                     output.append(Gphi)
     return output
 
@@ -2930,8 +2958,8 @@ def PL_from_fan_and_ray_values(F, data):
         Traceback (most recent call last):
         ...
         ValueError: Cone with the following rays contains contradictory data:
-        N(0, 1, 1),
         N(0, 0, 1),
+        N(0, 1, 1),
         N(1, 0, 1),
         N(1, 1, 1)
         in 3-d lattice N
