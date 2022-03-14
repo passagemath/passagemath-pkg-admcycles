@@ -3,13 +3,15 @@ Cache of computations of top xi evaluations and various evaluation of tautologic
 """
 
 from ast import literal_eval
-import os, os.path
+import os
+import os.path
 
 from sage.env import DOT_SAGE
 import sage.misc.persist
 
 from admcycles.diffstrata.adm_eval_cache import ADM_EVAL_CACHE
 from admcycles.diffstrata.xi_cache import XI_TOP_CACHE
+
 
 class Cache(dict):
     r"""
@@ -34,6 +36,7 @@ class Cache(dict):
         sage: C
         {2: 'two', 3: 'three'}
     """
+
     def __init__(self, values=None, filename=None):
         self._filename = filename
         if values is None:
@@ -84,7 +87,8 @@ class Cache(dict):
         """
         if filename is None:
             filename = self._filename
-        if filename is not None and os.path.isfile(filename) and os.stat(filename).st_size:
+        if filename is not None and os.path.isfile(
+                filename) and os.stat(filename).st_size:
             self.update(sage.misc.persist.load(filename))
             if filename != self._filename:
                 self.save_to_sobj_file()
@@ -110,6 +114,7 @@ class Cache(dict):
         dict.__setitem__(self, key, value)
         self.save_to_sobj_file()
 
+
 class FakeCache(Cache):
     r"""
     A cache where ``__setitem__`` does not do anything.
@@ -124,14 +129,17 @@ class FakeCache(Cache):
         sage: C
         {}
     """
+
     def __setitem__(self, key, value):
         pass
+
 
 ADM_EVALS_FILENAME = os.path.join(DOT_SAGE, 'adm_evals.sobj')
 TOP_XIS_FILENAME = os.path.join(DOT_SAGE, 'top_xis.sobj')
 
 ADM_EVALS = Cache(ADM_EVAL_CACHE, ADM_EVALS_FILENAME)
 TOP_XIS = Cache(XI_TOP_CACHE, TOP_XIS_FILENAME)
+
 
 def list_top_xis(xi_dict=TOP_XIS):
     """
@@ -149,6 +157,7 @@ def list_top_xis(xi_dict=TOP_XIS):
     for key in sorted(xi_dict):
         sig_list, rcs = key
         yield (sig_list, rcs, xi_dict[key])
+
 
 def print_top_xis(xi_dict=TOP_XIS):
     """
@@ -183,9 +192,9 @@ def print_top_xis(xi_dict=TOP_XIS):
     MIDDLE = 45
     RIGHT = 13
     print('{:<{width}}'.format('Stratum', width=LEFT) + '|' +
-        '{:<{width}}'.format(' Residue Conditions', width=MIDDLE) + '|' +
-        '{:<{width}}'.format(' xi^dim', width=RIGHT))
-    print('-'*(LEFT+MIDDLE+RIGHT))
+          '{:<{width}}'.format(' Residue Conditions', width=MIDDLE) + '|' +
+          '{:<{width}}'.format(' xi^dim', width=RIGHT))
+    print('-' * (LEFT + MIDDLE + RIGHT))
     for sig_list, res_conds, xi in list_top_xis(xi_dict):
         if len(sig_list) == 1:
             sig = sig_list[0]
@@ -199,8 +208,9 @@ def print_top_xis(xi_dict=TOP_XIS):
             else:
                 rcs = [list(c) for c in res_conds]
         print('{:<{width}}'.format(str(sig), width=LEFT) + '| ' +
-            '{:<{width}}'.format(str(rcs), width=MIDDLE-1) + '| ' +
-            '{:<{width}}'.format(str(xi), width=RIGHT-1))
+              '{:<{width}}'.format(str(rcs), width=MIDDLE - 1) + '| ' +
+              '{:<{width}}'.format(str(xi), width=RIGHT - 1))
+
 
 def print_adm_evals(adm_dict=ADM_EVALS):
     """
@@ -236,16 +246,17 @@ def print_adm_evals(adm_dict=ADM_EVALS):
     MIDDLE = 45
     RIGHT = 13
     print('{:<{width}}'.format('Stratum', width=LEFT) + '|' +
-        '{:<{width}}'.format(' Psis', width=MIDDLE) + '|' +
-        '{:<{width}}'.format(' eval', width=RIGHT))
-    print('-'*(LEFT+MIDDLE+RIGHT))
+          '{:<{width}}'.format(' Psis', width=MIDDLE) + '|' +
+          '{:<{width}}'.format(' eval', width=RIGHT))
+    print('-' * (LEFT + MIDDLE + RIGHT))
     for key in sorted(adm_dict):  # sort by stratum
         sig, psis = key
         value = adm_dict[key]
         dpsis = dict(psis)
         print('{:<{width}}'.format(str(sig), width=LEFT) + '| ' +
-            '{:<{width}}'.format(str(dpsis), width=MIDDLE-1) + '| ' +
-            '{:<{width}}'.format(str(value), width=RIGHT-1))
+              '{:<{width}}'.format(str(dpsis), width=MIDDLE - 1) + '| ' +
+              '{:<{width}}'.format(str(value), width=RIGHT - 1))
+
 
 def jsonify_dict(d):
     json_dict = {}
@@ -253,11 +264,13 @@ def jsonify_dict(d):
         json_dict[str(k)] = v
     return json_dict
 
+
 def unjsonify_dict(json_dict):
     restored_dict = {}
     for k, v in json_dict.items():
         restored_dict[literal_eval(k)] = v
     return restored_dict
+
 
 def import_adm_evals(filename):
     """
@@ -268,6 +281,7 @@ def import_adm_evals(filename):
     """
     ADM_EVALS.update_from_sobj_file(filename)
 
+
 def import_top_xis(filename):
     """
     Import a dictionary of the form LevelStratum.dict_key : value into the cache.
@@ -276,6 +290,7 @@ def import_top_xis(filename):
         filename (String): sobj filename
     """
     TOP_XIS.update_from_sobj_file(filename)
+
 
 def load_adm_evals():
     """
@@ -289,6 +304,7 @@ def load_adm_evals():
         dict: cache dictionary
     """
     return ADM_EVALS
+
 
 def load_xis():
     """

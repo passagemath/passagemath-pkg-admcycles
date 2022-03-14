@@ -1,7 +1,7 @@
 .. _admcyclesmodule:
 
-Module `admcycles`
-==================
+Module ``admcycles``
+====================
 
 .. automodule:: admcycles.admcycles
    :members:
