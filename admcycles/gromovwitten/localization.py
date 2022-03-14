@@ -3,6 +3,8 @@ from admcycles.admcycles import *
 from sage.graphs.graph_coloring import all_graph_colorings
 from sage.combinat.subset import dict_to_list
 from sage.rings.rational import *
+from sage.structure.sage_object import SageObject
+from sage.graphs.graph_generators import graphs
 
 # The entire program is aimed at computing the GW classes of \mathbb{P}^n in the following way:
 # 1. We determine all the classes of decorated graphs that appear in the localization formula - first WITHOUT specifying genera on the vertices
@@ -404,6 +406,22 @@ class DecoratedGraph(SageObject):
                 euler_class+=summand
         return euler_class
 def GW_Classes_Projective_Space(dimension, genus, degree, insertions, simplify=False):  
+    r"""
+    Computes a list of the GW classes of P^dimension.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.gromovwitten import *
+        sage: GW_Classes_Projective_Space(2,0,2,[(2,0),(2,0),(2,0),(2,0),(2,0)])
+        [Graph :      [0, 0] [[1, 4, 6], [2, 5, 7, 3]] [(6, 7)]
+         Polynomial : -3*psi_7 + 3/2*psi_3
+
+         Graph :      [0, 0] [[1, 4, 6, 3], [2, 5, 7]] [(6, 7)]
+         Polynomial : 2*psi_6 + 2/3*psi_3
+
+         Graph :      [0, 0, 0] [[1, 4, 6], [2, 5, 8], [3, 7, 9]] [(6, 7), (8, 9)]
+         Polynomial : -1/6]
+    """
     #computes a list of the GW classes of P^dimension: of the type I_(g, len(insertions)([tau_k(hyperplane class^i) for i,k in insertions]) where 0 =< g =< genus
     #for example: GW_Classes_Projective_Space(2,0,2,[(2,0),(2,0),(2,0),(2,0),(2,0)]) yields kappaclass(1,0,5) (up to Pixton relations). In particular, <pt,pt,pt,pt,pt>_(d=2,g=0)^(P^2)=1, which is classical.
     #If "simplify" is set to True, then the class is computed using a basis of the tautological ring in the relevant cohomology degree.
