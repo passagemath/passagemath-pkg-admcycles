@@ -2166,6 +2166,7 @@ def single_psi_multiple(num, which_psi, g, r, n=0, moduli_type=MODULI_ST, symm=0
 def single_kappa_multiple(num, which_kappa, g, r, n=0, moduli_type=MODULI_ST, symm=0):
     r"""
     Takes the index of a stratum ``num`` and returns the index of its multiplication by a kappa-class.
+    This uses the multi-indexed pushforward kappa-classes, rather than monomials in kappa-classes.
     """
     markings = get_marks(n, symm)
     G = single_stratum(num, g, r, markings, moduli_type)
@@ -2319,7 +2320,7 @@ def num_new_rels(g, r, n=0, moduli_type=MODULI_ST):
 @cached_function
 def choose_basic_rels(g, r, n, moduli_type):
     r"""
-    Return a basis of relations of the tautological ring invariant under symmetry.
+    Return a basis of new relations of the tautological ring invariant under symmetry.
     """
     if 3 * r < g + n + 1:
         return []
@@ -2478,7 +2479,7 @@ def subsequences(n, l, symm):
     answer = []
     for ones in range(min(l, sym) + 1):
         for others in Subsets(tuple(range(2, n - sym + 2)), l - ones):
-            answer.append([1 for _ in range(ones)] + list(others))
+            answer.append([1 for _ in range(ones)] + sorted(list(others)))
     return answer
 
 
@@ -2500,7 +2501,8 @@ def pullback_derived_rels(g, r, n=0, moduli_type=MODULI_ST, symm=0):
                 for vec in subsequences(n, n - n0, symm):
                     local_symm = max(symm, 1) - vec.count(1)
                     if local_symm < n0:
-                        rel2 = partial_unsymmetrize_vec(rel, g, r, get_marks(n0, local_symm), get_marks(n0, n0), moduli_type)
+                        rel2 = partial_unsymmetrize_vec(rel, g, r, get_marks(n0, local_symm),
+                                                        get_marks(n0, n0), moduli_type)
                     else:
                         rel2 = copy(rel)
                     for i in range(n - n0):
@@ -2508,8 +2510,10 @@ def pullback_derived_rels(g, r, n=0, moduli_type=MODULI_ST, symm=0):
                             rel2, g, r, n0 + i, vec[i], moduli_type, local_symm, False)
                         if vec[i] == 1:
                             local_symm += 1
-                    answer.append(rel2)
+                    answer.append(simplify_sparse(rel2))
         else:
+            if moduli_type == MODULI_ST and not ((g == 0 and n0 < 3) or (g == 1 and n0 == 0)):
+                continue
             basic_rels = choose_basic_rels(g, r, n0, MODULI_SMALL)
             k = r - dim_form(g, n0, moduli_type)
             for rel in basic_rels:
@@ -2518,7 +2522,8 @@ def pullback_derived_rels(g, r, n=0, moduli_type=MODULI_ST, symm=0):
                     for vec in subsequences(n0 + k - 1, k - 1, local_symm2):
                         local_symm = max(local_symm2, 1) - vec.count(1)
                         if local_symm < n0:
-                            rel2 = partial_unsymmetrize_vec(rel, g, r, get_marks(n0, local_symm), get_marks(n0, n0), MODULI_SMALL)
+                            rel2 = partial_unsymmetrize_vec(rel, g, r, get_marks(n0, local_symm),
+                                                            get_marks(n0, n0), MODULI_SMALL)
                         else:
                             rel2 = copy(rel)
                         for i in range(k - 1):
@@ -2536,7 +2541,7 @@ def pullback_derived_rels(g, r, n=0, moduli_type=MODULI_ST, symm=0):
                                 rel2, g, r, n0 + k + i, vec2[i + 1], moduli_type, local_symm, False)
                             if vec2[i + 1] == 1:
                                 local_symm += 1
-                        answer.append(rel2)
+                        answer.append(simplify_sparse(rel2))
     dprint("End pullback_derived (%s,%s,%s,%s): %s", g,
            r, n, moduli_type, floor(get_memory_usage()))
     answer = remove_duplicates(answer)
@@ -2575,7 +2580,7 @@ def interior_derived_rels(g, r, n=0, moduli_type=MODULI_ST, symm=0):
                             rcur += m
                         if local_symm < symm:
                             rel2 = [[symm_map[y[0]], y[1]] for y in rel2]
-                        answer.append(rel2)
+                        answer.append(simplify_sparse(rel2))
     dprint("End interior_derived (%s,%s,%s,%s): %s", g,
            r, n, moduli_type, floor(get_memory_usage()))
     # answer = remove_duplicates(answer)
@@ -2699,7 +2704,7 @@ def derived_rels(g, r, n=0, moduli_type=MODULI_ST, symm=0):
     if dim_form(g, n, moduli_type) < r:
         return []
     markings = get_marks(n, symm)
-    answer = [simplify_sparse(idr) for idr in copy(interior_derived_rels(g, r, n, moduli_type, symm))]
+    answer = copy(interior_derived_rels(g, r, n, moduli_type, symm))
     if moduli_type <= MODULI_SM:
         return answer
     for r0 in range(1, r):
