@@ -1,7 +1,6 @@
 image: continuumio/miniconda3:latest
 
 variables:
-  PYTHON_VERSION: '3'
   SAGE_TEST_CMD: 'sage -tp --force-lib --long'
 
 before_script:
@@ -15,8 +14,7 @@ before_script:
   - conda config --add channels conda-forge
   - conda config --set channel_priority strict
   # Install the required bits of the SageMath distribution
-  # NOTE: starting from sage 9.3 one could use numpy>= 1.20.0 (see https://trac.sagemath.org/ticket/31364)
-  - conda create -n sagemath numpy'<1.20.0' sagelib=$SAGEMATH_VERSION python=$PYTHON_VERSION gap-defaults sympy matplotlib-base ipywidgets maxima sphinx make flake8
+  - conda create -n sagemath $CONDA_PKGS
   - source activate sagemath
   # Work around https://github.com/conda-forge/sagelib-feedstock/issues/99
   - ln -s `which python` $CONDA_PREFIX/bin/sage-system-python || true
@@ -27,8 +25,12 @@ coverage:
   script:
     - sage -coverage --summary ${CI_PROJECT_DIR}/admcycles/*.py
   coverage: '/^Global score: (\d+.\d+)\%/'
+  variables:
+    CONDA_PKGS: "sagelib"
 
 pep8:
+  variables:
+    CONDA_PKGS: "flake8"
   script:
     # E501 line too long
     # E741 ambiguous variable names
@@ -69,35 +71,42 @@ pep8:
 test-89:
   extends: .test
   variables:
-    SAGEMATH_VERSION: '8.9'
-    PYTHON_VERSION: '2.7'
-    SAGE_TEST_CMD: 'sage -tp --force-lib'
+    SAGE_TEST_CMD: "sage -tp --force-lib"
+    # NOTE: starting from sage 9.3 one could use numpy>= 1.20.0 (see https://trac.sagemath.org/ticket/31364)
+    # NOTE: without libiconv, something is broken (https://gitlab.com/jo314schmitt/admcycles/-/issues/80)
+    CONDA_PKGS: "python=2.7 libiconv sagelib=8.9 numpy<1.20.0 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
 
 test-90:
   extends: .test
   variables:
-    SAGEMATH_VERSION: '9.0'
+    # NOTE: markupsafe changed soft_unicode to soft_str in 2.1.0 and is incompatible sphinx
+    # see https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/154
+    CONDA_PKGS: "libiconv sagelib=9.0 numpy<1.20.0 markupsafe<2.1.0 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
 
 test-91:
   extends: .test
   variables:
-    SAGEMATH_VERSION: '9.1'
+    CONDA_PKGS: "libiconv sagelib=9.1 numpy<1.20.0 markupsafe<2.1.0 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
 
 test-92:
   extends: .test
   variables:
-    SAGEMATH_VERSION: '9.2'
+    CONDA_PKGS: "sagelib=9.2 numpy<1.20.0 markupsafe<2.1.0 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
 
 test-93:
   extends: .test
   variables:
-    SAGEMATH_VERSION: '9.3'
+    CONDA_PKGS: "sagelib=9.3 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
 
 test-94:
   extends: .test
   variables:
-    SAGEMATH_VERSION: '9.4'
+    CONDA_PKGS: "sagelib=9.4 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
 
+test-95:
+  extends: .test
+  variables:
+    CONDA_PKGS: "sagelib=9.5 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
 
 benchmark:
   # Run benchmarks and publish the results as build artifacts.
@@ -111,10 +120,21 @@ benchmark:
   artifacts:
     paths:
       - .asv/html
+  before_script:
+    # These are taken from SageMath's .ci/setup-make-parallelity.sh. If anything
+    # in our tests uses lots of RAM, then we should probably source the full
+    # script from SageMath instead.
+    - export CPUTHREADS=`cat /proc/cpuinfo | grep -E '^processor' | wc -l`
+    - export SAGE_NUM_THREADS=$((CPUTHREADS + 1))
+    - export MAKEFLAGS="-j $SAGE_NUM_THREADS -l $((CPUTHREADS - 1)).8"
   script:
+    # Enable packages from conda-forge
+    - conda config --add channels conda-forge
+    - conda config --set channel_priority strict
+    # Work around https://github.com/conda-forge/sagelib-feedstock/issues/99
+    - ln -s `which python` $CONDA_PREFIX/bin/sage-system-python || true
     # Install ASV in a fresh environment
-    - conda deactivate
-    - conda create -n asv asv git coreutils
+    - conda create -n asv python='3.8' asv git coreutils
     - source activate asv
     # Perform minimal git configuration for ASV
     - git config --global user.name 'CI Benchmark'
