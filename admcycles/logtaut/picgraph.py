@@ -213,6 +213,21 @@ class PicGraph(StableGraph):
             return True #Maybe Johannes can put something here? # Jo: ok, gave it a try # D: Thanks!!
 
     def laplacian(self):
+        r"""
+        Computes the laplacian matrix of a PicGraph. This is a (symmetric) square integer matrix of size the number of vertices. 
+        THe off-diagonal entries count the edges between two vertices. The diagonal entries make the row (and column) sums zero. 
+        
+        INPUT: 
+        
+        EXAMPLES::
+            
+            sage: from admcycles.logtaut import *
+            sage: PGs = PicGraph([1,2,1],[[1,2],[3,4],[5]],[(2,3),(4,5)], [4,-1,-1])
+            sage: PGs.laplacian()
+            [-1  1  0]
+            [ 1 -2  1]
+            [ 0  1 -1]
+        """
         rows = []
         vertexlist = [a for a in range(len(self.genera()))]
         for v in vertexlist:
@@ -252,6 +267,19 @@ class PicGraph(StableGraph):
         return False
 
     def pullback_to_subdivision(self, EE):
+        r"""
+        Given a subset of the edges, return the PicGraph obtained by inserting a vertex in the middle of each of the given edge, with degree 0. 
+        
+        INPUT:
+            - ``EE`` -- A list which is a subset of the list of edges (as ordered pairs of legs). 
+
+        EXAMPLES::
+
+            sage: from admcycles.logtaut import *
+            sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [1,-1])
+            sage: PG.pullback_to_subdivision([(1,4)]) 
+            [(0, 1), (0, -1), (0, 0)] [[1, 2, 3], [4, 5, 6, 7], [8, 9]] [(2, 5), (3, 6), (1, 8), (9, 4)]
+        """
         G = assign_divisions(self, EE)
         GG = G.expanded_graph(newdeg = 0)
         return GG
@@ -267,10 +295,19 @@ class PicGraph(StableGraph):
         EXAMPLES::
 
             sage: from admcycles.logtaut import *
-            sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [3,-3])
-            sage: PG.vquasistable_representative(0)
-            [(0, 0), (0, 0)] [[1, 2, 3], [4, 5, 6, 7]] [(1, 4), (2, 5), (3, 6)] []
-        """
+            sage: V = GraphStabilitySpace(1,2)
+            sage: phi = V(0,{(0,(1,2)):3, (1,):0.1, (2,):-0.1})
+            sage: PGs = PicGraph([0,0],[[1,3,4],[2, 5,6]],[(3,5),(4,6)], [0, 0])
+            sage: PGs.vquasistable_representative(phi)
+            [(0, 0), (0, 0)] [[1, 3, 4], [2, 5, 6]] [(3, 5), (4, 6)] []
+            sage: PGs = PicGraph([0,0],[[1,3,4],[2, 5,6]],[(3,5),(4,6)], [5, -5])
+            sage: PGs.vquasistable_representative(phi)
+            [(0, 1), (0, -1)] [[1, 3, 4], [2, 5, 6]] [(3, 5), (4, 6)] []
+           """
+           #old doctest:
+            # sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [3,-3])
+            # sage: PG.vquasistable_representative(0)
+            # [(0, 0), (0, 0)] [[1, 2, 3], [4, 5, 6, 7]] [(1, 4), (2, 5), (3, 6)] []
         QSlist = vquasi_stable_multidegree_list(self, v)
         for G in QSlist:
             if are_linearly_equivalent(G.expanded_graph(), self):
@@ -310,22 +347,12 @@ class PicGraph(StableGraph):
         EXAMPLES::
             sage: from admcycles.logtaut import *
             sage: G1 = PicGraph([0,0],[[1,2,3],[4,5,6]],[(1,4),(2,5),(3,6)], [4,-4])                                                                
-            sage: FFF = G1.complete_fan(0)                                                                                                          
+            sage: FFF = G1.incomplete_fan()                                                                                                          
             sage: FFF.rays() 
-            M(0, 0, 1),
-            M(0, 1, 0),
-            M(1, 0, 0),
-            M(1, 1, 1),
-            M(1, 1, 2),
-            M(1, 2, 1),
-            M(1, 2, 2),
-            M(1, 3, 3),
-            M(2, 1, 1),
-            M(2, 1, 2),
-            M(2, 2, 1),
-            M(3, 1, 3),
-            M(3, 3, 1)
-            in 3-d lattice M
+            N(1, 2, 2),
+            N(2, 1, 2),
+            N(2, 2, 1)
+            in 3-d lattice N
         """
         e = self.num_edges()
         NN = ToricLattice(e)
@@ -447,10 +474,10 @@ class PicGraph(StableGraph):
             sage: PGs = PicGraph([0,0],[[1,3,4],[2, 5,6]],[(3,5),(4,6)], [3, -3])
             sage: PGs.second_PL_function2(phi)
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
-            (N(1, 2), N(1, 1)) : -2*x0 - 2*x1
-            (N(2, 1), N(1, 0)) : -6*x1
-            (N(1, 2), N(0, 1)) : -6*x0
-            (N(2, 1), N(1, 1)) : -2*x0 - 2*x1
+            (N(1, 1), N(1, 2)) : -2*x0 - 2*x1
+            (N(1, 0), N(2, 1)) : -6*x1
+            (N(0, 1), N(1, 2)) : -6*x0
+            (N(1, 1), N(2, 1)) : -2*x0 - 2*x1
         """
         #print(self)
         g = self.g()
@@ -503,10 +530,10 @@ class PicGraph(StableGraph):
             sage: PGs = PicGraph([0,0],[[1,3,4],[2, 5,6]],[(3,5),(4,6)], [3, -3])
             sage: PGs.first_PP_function(2,phi)
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
-            (N(1, 2), N(1, 1)) : -7/80*x0^2 + 1/5*x0*x1 - 7/80*x1^2 - 1/12*x0 - 1/12*x1 + 1
-            (N(2, 1), N(1, 0)) : -1/240*x0^2 + 7/60*x0*x1 - 61/240*x1^2 - 1/12*x0 - 1/12*x1 + 1
-            (N(1, 2), N(0, 1)) : -61/240*x0^2 + 7/60*x0*x1 - 1/240*x1^2 - 1/12*x0 - 1/12*x1 + 1
-            (N(2, 1), N(1, 1)) : -7/80*x0^2 + 1/5*x0*x1 - 7/80*x1^2 - 1/12*x0 - 1/12*x1 + 1
+            (N(1, 1), N(1, 2)) : -7/80*x0^2 + 1/5*x0*x1 - 7/80*x1^2 - 1/12*x0 - 1/12*x1 + 1
+            (N(1, 0), N(2, 1)) : -1/240*x0^2 + 7/60*x0*x1 - 61/240*x1^2 - 1/12*x0 - 1/12*x1 + 1
+            (N(0, 1), N(1, 2)) : -61/240*x0^2 + 7/60*x0*x1 - 1/240*x1^2 - 1/12*x0 - 1/12*x1 + 1
+            (N(1, 1), N(2, 1)) : -7/80*x0^2 + 1/5*x0*x1 - 7/80*x1^2 - 1/12*x0 - 1/12*x1 + 1
         """
         g = self.g()
         n = self.n()
@@ -1758,8 +1785,8 @@ class StackyFan(FiniteCat):
             sage: SF2 = StackyFan({0:F12, 's':F22},[])
             sage: SF = SF1.common_refinement(SF2)
             sage: SF.fan(0).rays()
-            N(0,  1),
             N(0, -1),
+            N(0,  1),
             N(1,  0),
             N(1,  1)
             in 2-d lattice N
@@ -1852,18 +1879,18 @@ class ModuliStableTropicalCurves(StackyFan):
             sage: phi = V(0,{(0,(1,2)):0.3, (1,):0.1, (2,):-0.1})
             sage: M = ModuliStableTropicalCurves(1,2)
             sage: M.second_PL_function([3,-3], phi)
-            Piecewise polynomial on Finite category with 2 objects.
+            Piecewise polynomial on Finite category with 2 objects. 
             [0, 0] [[1, 2, 3], [4, 5, 6]] [(3, 4), (5, 6)] :
-            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
-            (N(1, 0), N(0, 1)) : 0
-            [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] :
-            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
-            (N(1, 2), N(1, 3)) : -6*x0
-            (N(2, 1), N(1, 1)) : -2*x0 - 2*x1
-            (N(3, 1), N(1, 0)) : -6*x1
-            (N(0, 1), N(1, 3)) : -6*x0
-            (N(1, 2), N(1, 1)) : -2*x0 - 2*x1
-            (N(3, 1), N(2, 1)) : -6*x1
+                Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+                (N(1, 0), N(0, 1)) : 0
+                [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] :
+                    Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+                    (N(1, 2), N(1, 3)) : -6*x0
+                    (N(1, 1), N(2, 1)) : -2*x0 - 2*x1
+                    (N(1, 0), N(3, 1)) : -6*x1
+                    (N(0, 1), N(1, 3)) : -6*x0
+                    (N(1, 1), N(1, 2)) : -2*x0 - 2*x1
+                    (N(2, 1), N(3, 1)) : -6*x1
         """
         #TODO: example above currently produces a bug. maybe wrong stability condition??
         polydict = dict()
@@ -1886,18 +1913,18 @@ class ModuliStableTropicalCurves(StackyFan):
             sage: phi = V(0,{(0,(1,2)):0.3, (1,):0.1, (2,):-0.1})
             sage: M = ModuliStableTropicalCurves(1,2)
             sage: M.first_PP_function([3,-3], 1, phi)
-            Piecewise polynomial on Finite category with 2 objects.
+            Piecewise polynomial on Finite category with 2 objects. 
             [0, 0] [[1, 2, 3], [4, 5, 6]] [(3, 4), (5, 6)] :
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
             (N(1, 0), N(0, 1)) : -1/12*x1 + 1
             [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] :
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
             (N(1, 2), N(1, 3)) : -1/12*x0 - 1/12*x1 + 1
-            (N(2, 1), N(1, 1)) : -1/12*x0 - 1/12*x1 + 1
-            (N(3, 1), N(1, 0)) : -1/12*x0 - 1/12*x1 + 1
+            (N(1, 1), N(2, 1)) : -1/12*x0 - 1/12*x1 + 1
+            (N(1, 0), N(3, 1)) : -1/12*x0 - 1/12*x1 + 1
             (N(0, 1), N(1, 3)) : -1/12*x0 - 1/12*x1 + 1
-            (N(1, 2), N(1, 1)) : -1/12*x0 - 1/12*x1 + 1
-            (N(3, 1), N(2, 1)) : -1/12*x0 - 1/12*x1 + 1
+            (N(1, 1), N(1, 2)) : -1/12*x0 - 1/12*x1 + 1
+            (N(2, 1), N(3, 1)) : -1/12*x0 - 1/12*x1 + 1
         """
         #TODO: example above currently produces a bug. maybe wrong stability condition??
         polydict = dict()
@@ -1923,8 +1950,8 @@ class ModuliStableTropicalCurves(StackyFan):
             sage: gamma = StableGraph([0,0],[[1,3,5,6],[2,4,9]],[(9,6)])
             sage: M.maximal_graph_containing(gamma)
             ([0, 0, 0] [[1, 6, 8], [2, 4, 7], [3, 5, 9]] [(6, 7), (8, 9)],
-             {0: 0, 1: 1, 2: 0},
-             {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 9: 7},
+             {1: 1, 0: 0, 2: 0},
+             {9: 7, 6: 6, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5},
              {(9, 6): (6, 7)})        
         """
         g,n = (self._g, self._n)
@@ -2858,8 +2885,8 @@ def PL_from_ray_values(data):
         (N(1, 0, 0), N(0, 1, 0), N(0, 0, 1)) : x0 + 2*x1 - 3*x2
         sage: PL_from_ray_values([[[1,0],1], [[0,1],1], [[0,-1],1], [[-1,0],1]])
         Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
-        (N(0, 1), N(-1, 0)) : -x0 + x1
-        (N(0, -1), N(-1, 0)) : -x0 - x1
+        (N(-1, 0), N(0, 1)) : -x0 + x1
+        (N(-1, 0), N(0, -1)) : -x0 - x1
         (N(0, -1), N(1, 0)) : x0 - x1
         (N(0, 1), N(1, 0)) : x0 + x1
     """
@@ -2896,8 +2923,8 @@ def PL_from_fan_and_ray_values(F, data):
         sage: data = list(zip(V, [0,2,3,5,2]))
         sage: PL_from_fan_and_ray_values(F, data)
         Piecewise polynomial on Rational polyhedral fan in 3-d lattice N
-        (N(0, 1, 1), N(0, 0, 1), N(1, 0, 1), N(1, 1, 1)) : 2*x0 + 3*x1
-        (N(1, 0, 1), N(2, 0, 1), N(1, 1, 1)) : 3*x1 + 2*x2
+        (N(0, 0, 1), N(0, 1, 1), N(1, 0, 1), N(1, 1, 1)) : 2*x0 + 3*x1
+        (N(1, 0, 1), N(1, 1, 1), N(2, 0, 1)) : 3*x1 + 2*x2
         sage: data2 = list(zip(V, [0,2,3,6,2]))
         sage: PL_from_fan_and_ray_values(F, data2)
         Traceback (most recent call last):
