@@ -11,6 +11,7 @@ from six.moves import range
 
 from admcycles.admcycles import Tautv_to_tautclass, tautclass
 from admcycles.DR import *
+from admcycles import TautologicalRing
 
 # from sage.combinat.subset import Subsets
 from sage.arith.all import factorial, lcm
@@ -24,6 +25,7 @@ from collections import Iterable
 from sage.rings.integer import Integer
 from sage.calculus.var import var
 from sage.misc.functional import symbolic_sum
+from sage.symbolic.ring import SR
 
 
 # Computation of Witten's rspin class for large r
@@ -241,10 +243,10 @@ def Wittenrspin(g, Avector, r_coeff = None, d = None, rpoly = False, moduli = 's
     sage: vector(pb.totensorTautbasis(1)[1])
     (0, 3/4, 0, 3/4, 3/4)
     sage: B = Wittenrspin(1,(1,1,2),r_coeff=4)
-    sage: B.toTautbasis()
+    sage: B.basis_vector()
     (0, 1/4, 0, 1/4, 1/4)
     sage: C = Wittenrspin(1,(0,),r_coeff=4)
-    sage: C.toTautbasis()
+    sage: C.basis_vector()
     (3)
 
   Then for a nonseparating boundary divisor::
@@ -257,7 +259,7 @@ def Wittenrspin(g, Avector, r_coeff = None, d = None, rpoly = False, moduli = 's
     sage: A1 = Wittenrspin(1,(2,1,1),r_coeff=4)
     sage: A2 = Wittenrspin(1,(2,0,2),r_coeff=4)
     sage: A3 = Wittenrspin(1,(2,2,0),r_coeff=4)
-    sage: L=[t.toTautbasis() for t in [A1,A2,A3]]; L
+    sage: L=[t.basis_vector() for t in [A1,A2,A3]]; L
     [(0, 1/2, 0, 0, 1/4), (0, 0, 0, 1/4, -1/4), (0, 0, 1/4, 0, -1/4)]
     sage: sum(L)
     (0, 1/2, 1/4, 1/4, -1/4)
@@ -268,15 +270,15 @@ def Wittenrspin(g, Avector, r_coeff = None, d = None, rpoly = False, moduli = 's
   
     sage: from admcycles.double_ramification_cycle import interpolate
     sage: H1 = Wittenrspin(1, (3, (1/2,-1), (1/2,-2)), rpoly=True)
-    sage: H1.toTautbasis()
+    sage: H1.basis_vector()
     (0, -1/4*r^2 + 5/2*r - 3, 1/4*r^2 - r, 1/4*r^2 - r - 3, -1/4*r^2 + 1/2*r + 5)
     sage: res=[]
     sage: pts = list(range(6,11,2))
     sage: for r in pts:
-    ....:     res.append(r**(1-1+1)*Wittenrspin(1, (3, 1/2*r-1, 1/2*r-2),r_coeff=r).toTautbasis(1,3,1))
+    ....:     res.append(r**(1-1+1)*Wittenrspin(1, (3, 1/2*r-1, 1/2*r-2),r_coeff=r).basis_vector(1))
     ....: 
     sage: v = vector([interpolate(pts, [a[i] for a in res]) for i in range(5)])
-    sage: v-H1.toTautbasis()
+    sage: v-H1.basis_vector()
     (0, 0, 0, 0, 0)
   """
   n = len(Avector)
@@ -339,13 +341,15 @@ def Wittenrspin(g, Avector, r_coeff = None, d = None, rpoly = False, moduli = 's
 
   rvect = rspin_compute(g,d,n,tuple(AvectorX),r_coeff,step,m0=-1,deg=-1,moduli_type=modu)
   if not rpoly:
-    rvect = rvect.subs(X=0)
+    rvect = rvect.subs(x=0)
   rvect = convert_vector_to_monomial_basis(rvect, g, d, tuple(range(1, n+1)), modu)
   
   if rpoly:
-    rvect = vector((b.subs(X=r) for b in rvect))
+    rvect = vector((b.subs(x=r) for b in rvect))
   
-  return Tautv_to_tautclass(rvect, g, n, d, moduli=moduli)  
+  R = TautologicalRing(g, n, moduli=moduli)
+  return R.from_vector(rvect, d)
+  #return Tautv_to_tautclass(rvect, g, n, d, moduli=moduli)  
 
 @cached_function
 def Pmpolynomial(m):
