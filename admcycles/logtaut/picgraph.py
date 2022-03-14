@@ -143,7 +143,7 @@ class PicGraph(StableGraph):
 
     def is_vquasistable(self, v,  paranoid = False): #checks whether vquasi-stable, with respect to the vertex v
         r"""
-        Check whether the the PicGraph is vquasi-stable with respect to the vertex v.
+        Check whether the the PicGraph is vquasi-stable with respect to the stability parameter v.
         
         INPUT:
 
