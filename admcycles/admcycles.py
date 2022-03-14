@@ -1922,6 +1922,9 @@ class decstratum(object):
         if psi is None:
             psi = {}
         if poly is None:
+            # NOTE: the following might be wrong as the Python integer 1 is unlikely to
+            # be an element of the base ring
+            # See https://gitlab.com/jo314schmitt/admcycles/-/issues/83
             self.poly = kppoly([(kappa, psi)], [1])
         else:
             if isinstance(poly, kppoly):
