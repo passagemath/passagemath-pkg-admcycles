@@ -1123,6 +1123,12 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         sage: V.one()
         Graph :      [1] [[1]] []
         Polynomial : 1
+
+    Test for https://gitlab.com/jo314schmitt/admcycles/-/issues/79::
+
+        sage: from admcycles import TautologicalRing
+        sage: TautologicalRing(2, 0).gens()
+        (...)
     """
 
     Element = TautologicalClass
@@ -2117,12 +2123,12 @@ class TautologicalRing(UniqueRepresentation, Algebra):
                 result.extend(self.generators(r))
             return result
 
-        from .DR import all_strata
-        from .admcycles import Graphtodecstratum
         r = ZZ(r)
         if r < 0 or r > self.socle_degree():
             return []
 
+        from .DR import all_strata
+        from .admcycles import Graphtodecstratum
         res = []
         if self._markings and self._markings[-1] == self._n:
             for stratum in all_strata(self._g, r, tuple(range(1, self._n + 1)), moduli_type=get_moduli(self._moduli, DRpy=True)):
@@ -2131,6 +2137,124 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             for stratum in all_strata(self._g, r, tuple(range(1, self._n + 1)), moduli_type=get_moduli(self._moduli, DRpy=True)):
                 res.append(self.element_class(self, [Graphtodecstratum(stratum).rename_legs({i + 1: j for i, j in enumerate(self._markings)})]))
         return res
+
+    # NOTE: by convention we make gens return a tuple. We do not use the generic gens
+    # which performs some caching and does not allow extra arguments.
+    def gens(self, r=None):
+        r"""
+        Return a tuple whose entries are module generators for this tautological ring.
+
+        INPUT:
+
+        r: integer (optional)
+        If provided, return generators in the given degree only.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2,0)
+            sage: R.gens(1)
+            (Graph :      [2] [[]] []
+             Polynomial : (kappa_1)_0,
+             Graph :      [1, 1] [[2], [3]] [(2, 3)]
+             Polynomial : 1,
+             Graph :      [1] [[2, 3]] [(2, 3)]
+             Polynomial : 1)
+        """
+        return tuple(self.generators(r))
+
+    def ngens(self, r=None):
+        r"""
+        Return the number of generators.
+
+        INPUT:
+
+        r: integer (optional)
+        If provided, return the number of generators of the given degree.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2, 0)
+            sage: R.ngens()
+            29
+            sage: R.ngens(2)
+            8
+
+        TESTS::
+
+            sage: R = TautologicalRing(2,0,moduli='ct')
+            sage: R.socle_degree()
+            1
+            sage: R.ngens()
+            3
+            sage: len(R.generators(1))
+            2
+        """
+        if r is None:
+            return sum(self.ngens(r) for r in range(self.socle_degree() + 1))
+
+        r = ZZ(r)
+        if r < 0 or r > self.socle_degree():
+            return ZZ.zero()
+
+        try:
+            ngens = self._ngens
+        except AttributeError:
+            ngens = self._ngens = [None] * (self.socle_degree() + 1)
+
+        from .DR import num_strata
+        if ngens[r] is None:
+            ngens[r] = ZZ(num_strata(self._g, r, tuple(range(1, self._n + 1)), moduli_type=get_moduli(self._moduli, DRpy=True)))
+
+        return ngens[r]
+
+    def gen(self, i=0, r=None):
+        r"""
+        Return the ``i``-th generator.
+
+        INPUT:
+
+        i : integer (default ``0``)
+        The number of the generator.
+
+        r : integer (optional)
+        If provided, return the ``i``-th generator in degree ``r``.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2, 0)
+            sage: R.gen(23)
+            Graph :      [0, 1] [[3, 4, 5], [6]] [(3, 4), (5, 6)]
+            Polynomial : (kappa_1)_1
+            sage: [R.ngens(i) for i in range(4)]
+            [1, 3, 8, 17]
+            sage: R.gen(11,3)
+            Graph :      [0, 1] [[3, 4, 5], [6]] [(3, 4), (5, 6)]
+            Polynomial : (kappa_1)_1
+            sage: R.gen(2, 3)
+            Graph :      [2] [[]] []
+            Polynomial : (kappa_1^3)_0
+
+        TESTS::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2, 0)
+            sage: R.generators() == [R.gen(i) for i in range(R.ngens())]
+            True
+            sage: R.generators(3) == [R.gen(i, 3) for i in range(R.ngens(3))]
+            True
+        """
+        if i < 0 or i > self.ngens(r):
+            raise ValueError('undefined generator')
+
+        if r is None:
+            r = 0
+            while i >= self.ngens(r):
+                i -= self.ngens(r)
+                r += 1
+        return self.generators(r)[i]
 
     def list_generators(self, r):
         r"""
