@@ -30,6 +30,16 @@ from .moduli import _moduli_to_str, _str_to_moduli, MODULI_ST, MODULI_TL, get_mo
 from .admcycles import decstratum
 from .stable_graph import StableGraph
 
+###for presentation: 
+from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
+from sage.rings.polynomial.term_order import TermOrder
+from sage.combinat.integer_vector_weighted import WeightedIntegerVectors
+from sage.matrix.constructor import matrix
+###
+
+
+
+
 _CommutativeRings = Rings().Commutative()
 
 
@@ -2402,6 +2412,62 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             raise ValueError('the length of partition mu must equal the total number of marked points')
         from .stratarecursion import Strataclass
         return self(Strataclass(self._g, k, mu, virt=virt, res_cond=res_cond, xi_power=xi_power, method=method))
+    
+    def presentation(self, generators = False, assume_FZ = True):
+        r"""
+        gives an ideal in a polynomial ring in the given generators, which is a presentation of the tautoligcal ring. Assumes FZ relations are sufficient unless otherwise instructed. 
+        INPUT: 
+        - generators (list) --- optional, if provided we will use the given elements as ring generators (it is the user's responsibility to check they generate as an algebra)
+        
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+        """
+        if not assume_FZ:
+            return NotImplementedError("Need to insert a step checking FZ conjecture here. ")
+        if not generators:
+            generators = self.basis()
+        gens = []
+        gen_degree_list  =[]
+        for gen in generators:
+            if not len(gen.degree_list()) == 1:
+                return NotImplementedError("So far assuming the generators are homogeneous. ")
+            m = max(gen.degree_list())
+            # print('m',m)
+            if not m == 0:
+                gens.append(gen)
+                gen_degree_list.append(m)
+        T = TermOrder("wdeglex", gen_degree_list)
+        ngens = len(gens)
+        R = PolynomialRing(QQ, 'x', ngens, order = T)
+        x = R.gens()
+        maxdeg = self.socle_degree()
+        LL = [WeightedIntegerVectors(maxdeg + i + 1,gen_degree_list)  for i in range(min(gen_degree_list))]
+        LL2 = [a for b in LL for a in b]
+        deg_ideal = R.ideal([R({tuple(a):1}) for a in LL2])#this is not maximally efficient, I guess
+        ideal_gens = []
+        for deg in range(maxdeg):
+            deg += 1
+            exponent_tuples_to_try = WeightedIntegerVectors(deg,gen_degree_list)
+            taut_monomials_to_try = [prod([gens[i]**w[i] for i in range(len(gens))]) for w in exponent_tuples_to_try]
+            poly_monomials_to_try = [R({tuple(w):1}) for w in exponent_tuples_to_try]
+            rels = matrix([m.basis_vector(deg) for m in taut_monomials_to_try]).kernel().gens()#need to specify the degree, as some elements may be zero! 
+            for r in rels:
+                # print('relation found:', r)
+                P = sum([r[i] * poly_monomials_to_try[i] for i in range(len(r))])
+                ideal_gens.append(P)
+        genlist = (R.ideal(ideal_gens) + deg_ideal).groebner_basis()
+        for i in range(ngens):
+            i = ngens - i - 1
+            elim = False
+            for f in genlist:
+                if not f.coefficient(x[i]) == 0 and f.coefficient(x[i]).is_constant() :
+                    elim = True
+            if elim:
+                I = R.ideal(genlist).elimination_ideal(x[i])
+                genlist = I.gens()
+        return R.ideal(list(genlist)).groebner_basis(), gens
+        
 
 
 class TautologicalRingFunctor(ConstructionFunctor):
