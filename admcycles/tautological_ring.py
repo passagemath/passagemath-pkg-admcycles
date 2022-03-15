@@ -2138,6 +2138,31 @@ class TautologicalRing(UniqueRepresentation, Algebra):
                 res.append(self.element_class(self, [Graphtodecstratum(stratum).rename_legs({i + 1: j for i, j in enumerate(self._markings)})]))
         return res
 
+    # NOTE: by convention we make gens return a tuple. We do not use the generic gens
+    # which performs some caching and does not allow extra arguments.
+    def gens(self, r=None):
+        r"""
+        Return a tuple whose entries are module generators for this tautological ring.
+
+        INPUT:
+
+        r: integer (optional)
+        If provided, return generators in the given degree only.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2,0)
+            sage: R.gens(1)
+            (Graph :      [2] [[]] []
+             Polynomial : (kappa_1)_0,
+             Graph :      [1, 1] [[2], [3]] [(2, 3)]
+             Polynomial : 1,
+             Graph :      [1] [[2, 3]] [(2, 3)]
+             Polynomial : 1)
+        """
+        return tuple(self.generators(r))
+
     def ngens(self, r=None):
         r"""
         Return the number of generators.
