@@ -2155,6 +2155,16 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             29
             sage: R.ngens(2)
             8
+
+        TESTS::
+
+            sage: R = TautologicalRing(2,0,moduli='ct')
+            sage: R.socle_degree()
+            1
+            sage: R.ngens()
+            3
+            sage: len(R.generators(1))
+            2
         """
         if r is None:
             return sum(self.ngens(r) for r in range(self.socle_degree() + 1))
@@ -2168,9 +2178,9 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         except AttributeError:
             ngens = self._ngens = [None] * (self.socle_degree() + 1)
 
-        from .DR import all_strata
+        from .DR import num_strata
         if ngens[r] is None:
-            ngens[r] = sum(ZZ.one() for stratum in all_strata(self._g, r, tuple(range(1, self._n + 1)), moduli_type=get_moduli(self._moduli, DRpy=True)))
+            ngens[r] = ZZ(num_strata(self._g, r, tuple(range(1, self._n + 1)), moduli_type=get_moduli(self._moduli, DRpy=True)))
 
         return ngens[r]
 
@@ -2191,6 +2201,11 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             sage: from admcycles import TautologicalRing
             sage: R = TautologicalRing(2, 0)
             sage: R.gen(23)
+            Graph :      [0, 1] [[3, 4, 5], [6]] [(3, 4), (5, 6)]
+            Polynomial : (kappa_1)_1
+            sage: [R.ngens(i) for i in range(4)]
+            [1, 3, 8, 17]
+            sage: R.gen(11,3)
             Graph :      [0, 1] [[3, 4, 5], [6]] [(3, 4), (5, 6)]
             Polynomial : (kappa_1)_1
             sage: R.gen(2, 3)
