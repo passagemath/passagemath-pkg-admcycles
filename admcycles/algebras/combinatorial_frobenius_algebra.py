@@ -4,31 +4,36 @@ Frobenius algebra built from a basis.
 This file is intended to move to sage source code.
 """
 
+from admcycles.categories.frobenius_algebras import CommutativeFrobeniusAlgebras
+from sage.categories.algebras_with_basis import AlgebrasWithBasis
+from sage.combinat.free_module import CombinatorialFreeModule
+from sage.misc.abstract_method import abstract_method
+
 class CombinatorialFrobeniusAlgebra(CombinatorialFreeModule):
-    def __init__(self, base_ring, dim):
-        self._dim = dim
-        Parent.__init__(self, base=base_ring, category=Algebras(QQ).Commutative())
+    def __init__(self, base_ring, basis_keys=None, category=None, prefix=None, names=None, **keywords):
+        category = Bialgebras(base_ring).or_subcategry(categry)
+        CombinatorialFreeModule.__init__(self, base_ring, basis_keys, category, prefix, names, **keywords)
 
     def _repr_(self):
         return 'Combinatorial Frobenius algebra of dimension {}'.format(self._dim)
 
-    def vector_space(self):
-        return QQ**self._r
-
-    def eta_on_basis(self, a, b):
-        # non-degenerate symmetric bilinear form
-        return ((a + b) % self._r == 0) / self._r
-
+    @abstract_method
     def product_on_basis(self, a, b):
-        V = self.vector_space()
-        v = [0] * self._r
-        v[(a + b) % self._r] = 1
-        return self.vector_space()(v)
+        raise NotImplementedError
 
-    def eta(self, u, v):
-        u = self.vector_space()(u)
-        v = self.vector_space()(v)
-        return sum(self.eta_on_basis(a, b) * u[a] * v[b] for a in range(self._r) for b in range(self._r))
+    @abstract_method
+    def trace_on_basis(self, a):
+        raise NotImplementedError
 
-    def unit(self):
-        return self.vector_space()([1] * self._r)
+    def trace(self, x):
+        r"""
+        Return the trace of ``x``.
+        """
+        return sum(coeff * self.trace_on_basis(key) for key, coeff in self.monomial_coefficients(copy=False))
+
+    def frobenius_form(self, x, y):
+        r"""
+        Return the Frobenius form of ``x`` and ``y``.
+        """
+        return self.trace(x * y)
+
