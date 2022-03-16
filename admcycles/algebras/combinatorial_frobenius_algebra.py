@@ -32,6 +32,18 @@ class CombinatorialFrobeniusAlgebra(CombinatorialFreeModule):
     def trace_on_basis(self, a):
         raise NotImplementedError
 
+    def coproduct_on_basis(self, a):
+        r"""
+        Return the Frobenius form evaluated at ``(a,b)``.
+        """
+        pass
+
+    def frobenius_form_on_basis(self, a, b):
+        r"""
+        Return the Frobenius form evaluated at ``(a,b)``.
+        """
+        return self.trace(self.product_on_basis(a, b))
+
     def trace(self, x):
         r"""
         Return the trace of ``x``.

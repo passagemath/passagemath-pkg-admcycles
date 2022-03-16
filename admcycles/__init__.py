@@ -22,4 +22,6 @@ from .double_ramification_cycle import (Hain_divisor, DR_cycle, DR_cycle_old, DR
 from .graph_sum import graph_sum
 
 from .stratarecursion import Strataclass
+
+import admcycles.algebras.catalog as frobenius_algebras
 from .cohomological_field_theory import CohFT

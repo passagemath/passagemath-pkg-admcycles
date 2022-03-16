@@ -28,14 +28,17 @@ class ChiodoFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
         sage: TestSuite(ChiodoFrobeniusAlgebra(3, 1)).run()
         sage: TestSuite(ChiodoFrobeniusAlgebra(3, 2)).run()
     """
-    def __init__(self, r, s=0, prefix='V'):
+    def __init__(self, r, s=0, base_ring=QQ, prefix='V'):
         R = Zmod(r)
         CombinatorialFrobeniusAlgebra.__init__(self,
-                                               base_ring=QQ,
+                                               base_ring=base_ring,
                                                basis_keys=R,
                                                prefix=prefix)
         self._s = R(s)
 
+    def change_ring(self, base_ring):
+        return ChiodoFrobeniusAlgebra(self.dimension(), self._s, base_ring, self.prefix())
+        
     def _repr_(self):
         return 'Chiodo Frobenius Algebra r={} s={}'.format(self.dimension(), self._s)
 
@@ -67,7 +70,7 @@ class ChiodoFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
 
     def one(self):
         r"""
-        Return the unit
+        Returns the unit
 
         EXAMPLES::
 

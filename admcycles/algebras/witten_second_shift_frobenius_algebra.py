@@ -32,11 +32,6 @@ class WittensecondFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
         return 'Witten shifted along v_{{r-1}} of dimension {}'.format(self.dimension())
 
     def trace_on_basis(self, a):
-        """
-        eta(u,v) = trace(u * v)
-
-        trace(u) = eta(u,1) = eta(1,u)
-        """
         R = self.base_ring()
         if a == (self.dimension() - 1):
             return R.one()
