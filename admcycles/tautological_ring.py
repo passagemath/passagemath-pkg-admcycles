@@ -1480,7 +1480,6 @@ class TautologicalRing(UniqueRepresentation, Algebra):
                     result._terms[g] = term.copy()
         return result
 
-
     # TODO: if immutable, we could cache the method
     # @cached_method
     def fundamental_class(self):
