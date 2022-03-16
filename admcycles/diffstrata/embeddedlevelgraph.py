@@ -661,7 +661,7 @@ class EmbeddedLevelGraph(SageObject):
         respecting the embedding, see doc of isomorphisms).
 
         OUTPUT:
-        
+
         A list of pairs ``(map_of_vertices, map_of_legs)``. Both ``maps_of_vertices``
         and ``map_of_legs`` are dictionaries.
         """
@@ -678,7 +678,7 @@ class EmbeddedLevelGraph(SageObject):
         be permuted if this is "fixed" by the embedding).
 
         INPUT:
-        
+
         other: EmbeddedLevelGraph
         The (potentially) isomorphic EmbeddedLevelGraph.
 

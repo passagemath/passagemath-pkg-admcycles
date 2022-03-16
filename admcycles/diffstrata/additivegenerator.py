@@ -316,7 +316,7 @@ class AdditiveGenerator (SageObject):
         of ambient_enh_profile.
 
         INPUT:
-        
+
         ambient_enh_profile: tuple
         An enhanced profile.
 
@@ -494,7 +494,7 @@ class AdditiveGenerator (SageObject):
         on the levels.
 
         INPUT:
-        
+
         quiet: boolean (optional)
         If set to true, then get no output. Defaults to False.
 

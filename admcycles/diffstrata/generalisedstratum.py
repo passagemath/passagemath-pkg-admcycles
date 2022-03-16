@@ -3590,7 +3590,7 @@ class GeneralisedStratum(SageObject):
 
         alg: str (optional)
         Algorithm used (see above). Defaults to 'fast'.
-        
+
         upto: integer (optional)
         highest degree of polynomial to calculate. Defaults to None (i.e. dim so the whole polynomial).
 
