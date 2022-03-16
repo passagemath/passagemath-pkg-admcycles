@@ -1,4 +1,4 @@
-.. _additivegenerator
+.. _additivegeneratormodule:
 
 Module ``diffstrata.additivegenerator``
 ========================================

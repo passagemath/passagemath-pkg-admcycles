@@ -1,4 +1,4 @@
-.. _auxiliary
+.. _auxiliarymodule:
 
 Module ``diffstrata.auxiliary``
 ===============================

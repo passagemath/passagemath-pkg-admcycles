@@ -1,4 +1,4 @@
-.. _cache
+.. _cachemodule:
 
 Module ``diffstrata.cache``
 ===========================

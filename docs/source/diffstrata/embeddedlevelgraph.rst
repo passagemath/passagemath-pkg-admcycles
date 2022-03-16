@@ -1,4 +1,4 @@
-.. embeddedlevelgraph
+.. _embeddedlevelgraphmodule:
 
 Module ``diffstrata.embeddedlevelgraph``
 ========================================

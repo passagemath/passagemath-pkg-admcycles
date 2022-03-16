@@ -1,4 +1,4 @@
-.. _xi_cache
+.. _xi_cachemodule:
 
 Module ``diffstrata.xi_cache``
 ==============================

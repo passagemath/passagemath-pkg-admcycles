@@ -1,4 +1,4 @@
-.. _elgtautclass
+.. _elgtautclassmodule:
 
 Module ``diffstrata.elgtautclass``
 ==================================

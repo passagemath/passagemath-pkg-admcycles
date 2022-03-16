@@ -1,4 +1,4 @@
-.. klevelgraph
+.. _klevelgraphmodule:
 
 Module ``diffstrata.klevelgraph``
 =================================

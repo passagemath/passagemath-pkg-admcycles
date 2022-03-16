@@ -1,4 +1,4 @@
-.. _bic
+.. _bicmodule:
 
 Module ``diffstrata.bic``
 =========================

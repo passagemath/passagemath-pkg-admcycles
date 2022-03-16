@@ -1,4 +1,4 @@
-.. _stratatautring
+.. _stratatautringmodule:
 
 Module ``diffstrata.stratatautring``
 ====================================

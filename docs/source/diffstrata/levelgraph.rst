@@ -1,4 +1,4 @@
-.. _levelgraph
+.. _levelgraphmodule:
 
 Module ``diffstrata.levelgraph``
 ================================

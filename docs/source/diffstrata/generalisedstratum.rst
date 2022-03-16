@@ -1,4 +1,4 @@
-.. generalisedstratum
+.. _generalisedstratummodule:
 
 Module ``diffstrata.generalisedstratum``
 ========================================

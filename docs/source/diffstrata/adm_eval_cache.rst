@@ -1,4 +1,4 @@
-.. _adm_eval_cache
+.. _adm_eval_cachemodule:
 
 Module ``diffstrata.adm_eval_cache``
 ====================================
