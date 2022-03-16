@@ -2422,6 +2422,11 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         EXAMPLES::
 
             sage: from admcycles import TautologicalRing
+            sage: TR = TautologicalRing(2,0)
+            sage: I, f = TR.presentation()
+            sage: R = I.gens()[0].parent()
+            sage: I == R.ideal([2*R.0*R.1 + R.1^2, 40*R.0^3 - 43*R.1^3, R.1^4])
+            True
         """
         if not assume_FZ:
             return NotImplementedError("Need to insert a step checking FZ conjecture here. ")
@@ -2431,7 +2436,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         gen_degree_list  =[]
         for gen in generators:
             if not len(gen.degree_list()) == 1:
-                return NotImplementedError("So far assuming the generators are homogeneous. ")
+                return NotImplementedError("So far needs to assume the generators are homogeneous. ")
             m = max(gen.degree_list())
             # print('m',m)
             if not m == 0:
@@ -2457,16 +2462,32 @@ class TautologicalRing(UniqueRepresentation, Algebra):
                 P = sum([r[i] * poly_monomials_to_try[i] for i in range(len(r))])
                 ideal_gens.append(P)
         genlist = (R.ideal(ideal_gens) + deg_ideal).groebner_basis()
+        elimlist = []
         for i in range(ngens):
             i = ngens - i - 1
             elim = False
             for f in genlist:
                 if not f.coefficient(x[i]) == 0 and f.coefficient(x[i]).is_constant() :
                     elim = True
+                    elimlist.append(i)
+                    # print(elimlist)
+                    break
             if elim:
                 I = R.ideal(genlist).elimination_ideal(x[i])
                 genlist = I.gens()
-        return R.ideal(list(genlist)).groebner_basis(), gens
+        # print('R1', R)
+        # print('EL', elimlist)
+        # elimlist.reverse()
+        # print(elimlist)
+        # print(gens)
+        for i in elimlist:
+            # print(len(gens), i)
+            R = R.remove_var(x[i], order='degrevlex')
+            gens.pop(i)
+        # print('R, genlist:', R, list(genlist))
+        II = R.ideal(list(genlist))
+        Rhom = R.hom(gens, self)
+        return II, Rhom#, gens
         
 
 
