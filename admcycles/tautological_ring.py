@@ -1443,6 +1443,35 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         """
         return self.element_class(self, [])
 
+    def sum(self, list_classes):
+        r"""
+        TESTS::
+
+            sage: from admcycles import TautologicalRing, psiclass
+            sage: R = TautologicalRing(1, 2)
+            sage: R.sum([R(1),R(1),R(0),R(1)])
+            Graph :      [1] [[1, 2]] []
+            Polynomial : 3
+            sage: R.sum([psiclass(1,1,2),psiclass(2,1,2)]) == psiclass(1,1,2) + psiclass(2,1,2)
+            True
+            sage: R.sum([1,1])
+            Graph :      [1] [[1, 2]] []
+            Polynomial : 2
+        """
+        result = self.zero()
+         #{g: t.copy() for g, t in self._terms.items()}
+        for i in list_classes:
+            i = self.coerce(i)
+            for g, term in i._terms.items():
+                if g in result._terms:
+                    result._terms[g].poly += (term.poly).copy()
+                    if not result._terms[g]:
+                        del result._terms[g]
+                else:
+                    result._terms[g] = term.copy()
+        return result
+
+
     # TODO: if immutable, we could cache the method
     # @cached_method
     def fundamental_class(self):
