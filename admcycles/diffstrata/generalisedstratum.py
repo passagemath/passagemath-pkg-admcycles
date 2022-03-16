@@ -4435,7 +4435,7 @@ class GeneralisedStratum(SageObject):
     def masur_veech_volume(self):
         """
         If self is a connected stratum of holomorphic differentials,
-        calculate the Masur-Veech volume of self using the formula
+        calculate the Masur-Veech volume of self using the formula [CMSZ20]_
         of Chen-Möller-Sauvaget-Zagier.
         Otherwise throws NotImplementedError.
 

@@ -16,6 +16,10 @@ References
    *Quadratic double ramification integrals and the noncommutative KdV hierarchy*
    `arXiv:1909.11617 [math.AG] <https://arxiv.org/abs/1909.11617>`_
 
+.. [CMSZ2020] D. Chen, M. Möller, A. Sauvaget, D. Zagier
+   *Masur–Veech volumes and intersection theory on moduli spaces of Abelian differentials*
+   `Invent. Math. 222 (2020), 283-373. <https://doi.org/10.1007/s00222-020-00969-4>`_
+
 .. [CJ18] E. Clader, F. Janda
    *Pixton's double ramification cycle relations*
    Geom. Topol. 22 (2018), no. 2, 1069–1108.
