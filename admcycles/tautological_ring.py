@@ -2413,7 +2413,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         from .stratarecursion import Strataclass
         return self(Strataclass(self._g, k, mu, virt=virt, res_cond=res_cond, xi_power=xi_power, method=method))
     
-    def presentation(self, generators = None, assume_FZ = True):
+    def presentation(self, generators = None, assume_FZ = True, eliminate_generators = None):
         r"""
         Computes a presentation of the tautological ring as a quotient of
         a polynomial ring by an ideal, where the generators of the polynomial
@@ -2434,12 +2434,19 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             sage: R = I.ring()
             sage: I == R.ideal([2*R.0*R.1 + R.1^2, 40*R.0^3 - 43*R.1^3, R.1^4])
             True
+            sage: R.ngens()
+            2
+            sage: I, f = TR.presentation(eliminate_generators = False)
+            sage: R = I.ring()
+            sage: R.ngens()
+            5
             
         By specifying generators lambda_1 and delta_1, we can check a result by 
         Faber.
 
             sage: gens = (TR.lambdaclass(1), 1/2*TR.sepbdiv(1,()))
             sage: I, f = TR.presentation(gens)
+            sage: R = I.ring()
             sage: x0, x1 = R.gens()
             sage: I == R.ideal([x1^2 + x0*x1, 5*x0^3 - x0^2 * x1])
             True
@@ -2463,6 +2470,10 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             return NotImplementedError("Need to insert a step checking FZ conjecture here. ")
         if generators is None:
             generators = self.basis()
+            if eliminate_generators is None: 
+                eliminate_generators = True
+        if eliminate_generators is None:
+            eliminate_generators = False
         gens = []
         gen_degree_list  =[]
         for gen in generators:
@@ -2508,10 +2519,11 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         # elimlist.reverse()
         # print(elimlist)
         # print(gens)
-        for i in elimlist:
-            # print(len(gens), i)
-            R = R.remove_var(x[i], order='degrevlex')
-            gens.pop(i)
+        if eliminate_generators:
+            for i in elimlist:
+                # print(len(gens), i)
+                R = R.remove_var(x[i], order='degrevlex')
+                gens.pop(i)
         # print('R, genlist:', R, list(genlist))
         II = R.ideal(list(genlist))
         Rhom = R.hom(gens, self)
