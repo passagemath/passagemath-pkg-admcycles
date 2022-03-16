@@ -3507,7 +3507,6 @@ class prodtautclass(object):
         # R = self._tautological_ring()
         from .tautological_ring import TautologicalRing
         R = TautologicalRing(self.gamma.genera(m), self.gamma.num_legs(m))
-        result = R.zero()
         result = R.sum([prod([(t[oi] * othertestclass[oi]).evaluate() for oi in otherindices]) * R([t[m]]) for t in self.terms])
         result.simplify()
         return 1 / prod(otherintersection, QQ(1)) * result
