@@ -1465,7 +1465,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             sage: R.sum(['a', 'b', 'c'])
             Traceback (most recent call last):
             ...
-            TypeError: no canonical coercion from <class 'str'> to TautologicalRing(g=1, n=2, moduli='st') over Rational Field
+            TypeError: no canonical coercion from <... 'str'> to TautologicalRing(g=1, n=2, moduli='st') over Rational Field
         """
         result = self.zero()
         for t in classes:
