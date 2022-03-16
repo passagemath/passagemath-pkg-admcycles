@@ -150,10 +150,6 @@ class TautologicalClass(ModuleElement):
             False
             sage: R.psi(1).is_nilpotent()
             True
-
-            sage: R = TautologicalRing(0, 3, base_ring=Zmod(4))
-            sage: R(2).is_nilpotent()
-            True
         """
         return self.constant_coefficient().is_nilpotent()
 
@@ -236,20 +232,23 @@ class TautologicalClass(ModuleElement):
             sage: f = (1 - x * R.psi(1)) * (1/3 + y * R.kappa(2))
             sage: f.constant_coefficient()
             1/3
+
+        TESTS::
+
+            sage: from admcycles import TautologicalRing, StableGraph
+            sage: R = TautologicalRing(3,2)
+            sage: Gamma = StableGraph([3],[[2,1]],[]); Gamma
+            [3] [[2, 1]] []
+            sage: a = R.one() + R(Gamma); a
+            Graph :      [3] [[1, 2]] []
+            Polynomial : 1
+            <BLANKLINE>
+            Graph :      [3] [[2, 1]] []
+            Polynomial : 1
+            sage: a.constant_coefficient()
+            2
         """
-        s0 = self.degree_part(0)
-        if not s0._terms:
-            return self.base_ring().zero()
-        assert len(s0._terms) == 1
-        strat, = s0._terms.values()
-        assert strat.gamma == self.parent().trivial_graph()
-        kppoly = strat.poly
-        assert kppoly.monom == [([[]], {})]
-        # NOTE: in principle, it should not be necessary to convert to the
-        # base ring. But the code in admcycles.py is not careful enough
-        # with respect to the parent of monomials.
-        # See https://gitlab.com/jo314schmitt/admcycles/-/issues/83
-        return self.base_ring()(kppoly.coeff[0])
+        return self.fund_evaluate()
 
     def degree_cap(self, dmax):
         r"""
