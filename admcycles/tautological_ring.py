@@ -1443,9 +1443,11 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         """
         return self.element_class(self, [])
 
-    def sum(self, list_classes):
+    def sum(self, classes):
         r"""
-        TESTS::
+        Return the sum of ``classes``.
+
+        EXAMPLES::
 
             sage: from admcycles import TautologicalRing, psiclass
             sage: R = TautologicalRing(1, 2)
@@ -1457,14 +1459,21 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             sage: R.sum([1,1])
             Graph :      [1] [[1, 2]] []
             Polynomial : 2
+
+        Your elements must be coercible into the tautological ring::
+
+            sage: R.sum(['a', 'b', 'c'])
+            Traceback (most recent call last):
+            ...
+            TypeError: no canonical coercion from <class 'str'> to TautologicalRing(g=1, n=2, moduli='st') over Rational Field
         """
         result = self.zero()
-         #{g: t.copy() for g, t in self._terms.items()}
-        for i in list_classes:
-            i = self.coerce(i)
-            for g, term in i._terms.items():
+        for t in classes:
+            t = self.coerce(t)
+            for g, term in t._terms.items():
+                # TODO: implement a sum for list of KappaPsiPolynomial
                 if g in result._terms:
-                    result._terms[g].poly += (term.poly).copy()
+                    result._terms[g].poly += term.poly
                     if not result._terms[g]:
                         del result._terms[g]
                 else:
