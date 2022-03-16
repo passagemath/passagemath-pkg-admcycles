@@ -2413,9 +2413,16 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         from .stratarecursion import Strataclass
         return self(Strataclass(self._g, k, mu, virt=virt, res_cond=res_cond, xi_power=xi_power, method=method))
     
-    def presentation(self, generators = False, assume_FZ = True):
+    def presentation(self, generators = None, assume_FZ = True):
         r"""
-        gives an ideal in a polynomial ring in the given generators, which is a presentation of the tautoligcal ring. Assumes FZ relations are sufficient unless otherwise instructed. 
+        Computes a presentation of the tautological ring as a quotient of
+        a polynomial ring by an ideal, where the generators of the polynomial
+        ring are sent to the given generators.
+        
+        The function returns the above ideal in a polynomial ring together with
+        a ring homomorphism. Assumes FZ relations are sufficient unless otherwise 
+        instructed. 
+        
         INPUT: 
         - generators (list) --- optional, if provided we will use the given elements as ring generators (it is the user's responsibility to check they generate as an algebra)
         
@@ -2424,13 +2431,37 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             sage: from admcycles import TautologicalRing
             sage: TR = TautologicalRing(2,0)
             sage: I, f = TR.presentation()
-            sage: R = I.gens()[0].parent()
+            sage: R = I.ring()
             sage: I == R.ideal([2*R.0*R.1 + R.1^2, 40*R.0^3 - 43*R.1^3, R.1^4])
+            True
+            
+        By specifying generators lambda_1 and delta_1, we can check a result by 
+        Faber.
+
+            sage: gens = (TR.lambdaclass(1), 1/2*TR.sepbdiv(1,()))
+            sage: I, f = TR.presentation(gens)
+            sage: x0, x1 = R.gens()
+            sage: I == R.ideal([x1^2 + x0*x1, 5*x0^3 - x0^2 * x1])
+            True
+            sage: r = f(x1^2 + x0*x1)
+            sage: r.is_zero()
+            True
+        
+        Going to the locus of smooth curves, we check Theorem 1.1 in Canning-Larson.
+        
+            sage: TR = TautologicalRing(7, 0, moduli = 'sm')
+            sage: gens = (TR.kappa(1), TR.kappa(2))
+            sage: I, f = TR.presentation(gens)
+            sage: R = I.ring(); R
+            Multivariate Polynomial Ring in x0, x1 over Rational Field
+            sage: kap1, kap2 = R.gens()
+            sage: idgens = [2423*kap1^2*kap2 - 52632*kap2^2, 1152000*kap2^2 - 2423*kap1^4, 16000*kap1^3*kap2 - 731*kap1^5]
+            sage: I == R.ideal(idgens)
             True
         """
         if not assume_FZ:
             return NotImplementedError("Need to insert a step checking FZ conjecture here. ")
-        if not generators:
+        if generators is None:
             generators = self.basis()
         gens = []
         gen_degree_list  =[]
@@ -2438,7 +2469,6 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             if not len(gen.degree_list()) == 1:
                 return NotImplementedError("So far needs to assume the generators are homogeneous. ")
             m = max(gen.degree_list())
-            # print('m',m)
             if not m == 0:
                 gens.append(gen)
                 gen_degree_list.append(m)
@@ -2447,18 +2477,16 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         R = PolynomialRing(QQ, 'x', ngens, order = T)
         x = R.gens()
         maxdeg = self.socle_degree()
-        LL = [WeightedIntegerVectors(maxdeg + i + 1,gen_degree_list)  for i in range(min(gen_degree_list))]
+        LL = [WeightedIntegerVectors(maxdeg + i + 1,gen_degree_list)  for i in range(max(gen_degree_list))]
         LL2 = [a for b in LL for a in b]
         deg_ideal = R.ideal([R({tuple(a):1}) for a in LL2])#this is not maximally efficient, I guess
         ideal_gens = []
-        for deg in range(maxdeg):
-            deg += 1
+        for deg in range(1,maxdeg+1):
             exponent_tuples_to_try = WeightedIntegerVectors(deg,gen_degree_list)
             taut_monomials_to_try = [prod([gens[i]**w[i] for i in range(len(gens))]) for w in exponent_tuples_to_try]
             poly_monomials_to_try = [R({tuple(w):1}) for w in exponent_tuples_to_try]
             rels = matrix([m.basis_vector(deg) for m in taut_monomials_to_try]).kernel().gens()#need to specify the degree, as some elements may be zero! 
             for r in rels:
-                # print('relation found:', r)
                 P = sum([r[i] * poly_monomials_to_try[i] for i in range(len(r))])
                 ideal_gens.append(P)
         genlist = (R.ideal(ideal_gens) + deg_ideal).groebner_basis()
