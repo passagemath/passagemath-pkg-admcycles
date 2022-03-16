@@ -18,4 +18,17 @@ Some examples are available in the :ref:`tutorial`
    double_ramification_cycle
    GRRcomp
    stratarecursion
+   diffstrata/additivegenerator
+   diffstrata/adm_eval_cache
+   diffstrata/auxiliary
+   diffstrata/bic
+   diffstrata/cache
+   diffstrata/elgtautclass
+   diffstrata/embeddedlevelgraph
+   diffstrata/generalisedstratum
+   diffstrata/klevelgraph
+   diffstrata/levelgraph
+   diffstrata/sig
+   diffstrata/stratatautring
+   diffstrata/xi_cache
    references
