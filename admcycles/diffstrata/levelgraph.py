@@ -18,11 +18,13 @@ def smooth_LG(sig):
     """
     The smooth (i.e. one vertex) LevelGraph in the stratum (sig).
 
-    Args:
-        sig (Signature): signature of the stratum.
+    INPUT:
 
-    Returns:
-        LevelGraph: The smooth graph in the stratum.
+    sig (Signature): signature of the stratum.
+
+    OUTPUT:
+
+    LevelGraph: The smooth graph in the stratum.
     """
     if sig.k != 1:
         raise ValueError("The signature is not for an abelian differential")
@@ -34,12 +36,16 @@ class LevelGraph(KLevelGraph):
     r"""
     Create a (stable) level graph.
 
-    NOTE: This is a low-level class and should NEVER be invoced directly!
-    Preferably, EmbeddedLevelGraphs should be used and these should be
-    generated automatically by Stratum (or GeneralisedStratum).
+    ..NOTE::
 
-    NOTE: We don't inherit from stgraph/StableGraph anymore, as LevelGraphs
-    should be static objects!
+        This is a low-level class and should NEVER be invoced directly!
+        Preferably, EmbeddedLevelGraphs should be used and these should be
+        generated automatically by Stratum (or GeneralisedStratum).
+
+    .. NOTE::
+
+        We don't inherit from stgraph/StableGraph anymore, as LevelGraphs
+        should be static objects!
 
     Extends admcycles stgraph to represent a level graph as a stgraph,
     i.e. a list of genera, a list of legs and a list of edges, plus a list of
@@ -53,51 +59,56 @@ class LevelGraph(KLevelGraph):
     INPUT:
 
     genera : list
-        List of genera of the vertices of length m.
+    List of genera of the vertices of length m.
+
     legs : list
-        List of length m, where ith entry is list of legs attached to vertex i.
-        By convention, legs are unique positive integers.
+    List of length m, where ith entry is list of legs attached to vertex i.
+    By convention, legs are unique positive integers.
+
     edges : list
-        List of edges of the graph. Each edge is a 2-tuple of legs.
+    List of edges of the graph. Each edge is a 2-tuple of legs.
+
     poleorders : dictionary
-        Dictionary of the form leg number : poleorder
+    Dictionary of the form leg number : poleorder
+
     levels : list
-        List of length m, where the ith entry corresponds to the level of
-        vertex i.
-        By convention, top level is 0 and levels go down by 1, in particular
-        they are NEGATIVE numbers!
+    List of length m, where the ith entry corresponds to the level of
+    vertex i.
+    By convention, top level is 0 and levels go down by 1, in particular
+    they are NEGATIVE numbers!
+
     quiet : optional boolean (default = False)
-        Suppresses most error messages.
+    Suppresses most error messages.
 
     ALTERNATIVELY, the pole orders can be supplied as a list by calling
     LevelGraph.fromPOlist:
+
     poleorders : list
-        List of order of the zero (+) or pole (-) at each leg. The ith element
-        of the list corresponds to the order at the leg with the marking i+1
-        (because lists start at 0 and the legs are positive integers).
+    List of order of the zero (+) or pole (-) at each leg. The ith element
+    of the list corresponds to the order at the leg with the marking i+1
+    (because lists start at 0 and the legs are positive integers).
 
-    EXAMPLES::
+    EXAMPLES:
 
-        Creating a level graph with three components on different levels of genus 1,
-        3 and 0. The bottom level has a horizontal node.
+    Creating a level graph with three components on different levels of genus 1,
+    3 and 0. The bottom level has a horizontal node.::
 
         sage: from admcycles.diffstrata import *
         sage: G = LevelGraph.fromPOlist([1,3,0],[[1,2],[3,4,5],[6,7,8,9]],[(2,3),(5,6),(7,8)],[2,-2,0,6,-2,0,-1,-1,0],[-2,-1,0]); G  #  doctest: +SKIP
         LevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0},[-2, -1, 0],True)
 
-        or alternatively:
+    or alternatively::
 
         sage: LevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0},[-2, -1, 0],quiet=True)
         LevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0},[-2, -1, 0],True)
 
-        We get a warning if the graph has non-stable components: (not any more ;-))
+    We get a warning if the graph has non-stable components: (not any more ;-))::
 
         sage: G = LevelGraph.fromPOlist([1,3,0,0],[[1,2],[3,4,5],[6,7,8,9],[10]],[(2,3),(5,6),(7,8),(9,10)],[2,-2,0,6,-2,0,-1,-1,0,-2],[-3,-2,0,-1]); G  # doctest: +SKIP
         Warning: Component 3 is not stable: g = 0 but only 1 leg(s)!
         Warning: Graph not stable!
         LevelGraph([1, 3, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9], [10]],[(3, 2), (6, 5), (7, 8), (9, 10)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0, 10: -2},[-3, -2, 0, -1],True)
     """
-
     def __init__(self, genera, legs, edges, poleorders, levels, quiet=False):
         super(LevelGraph, self).__init__(
             genera, legs, edges, poleorders, levels, 1, quiet)
@@ -251,24 +262,29 @@ class LevelGraph(KLevelGraph):
         """
         Return the LevelStratum at (relative) level l.
 
-        Args:
-            l (int): relative level number (0,...,codim)
-            excluded_poles (tuple, defaults to None): a list of poles (legs of the graph,
-                that are marked points of the stratum!) to be ignored for r-GRC.
+        INPUT:
 
-        Returns:
-            LevelStratum: the LevelStratum, i.e.
-                * a list of Signatures (one for each vertex on the level)
-                * a list of residue conditions, i.e. a list [res_1,...,res_r]
-                    where each res_k is a list of tuples [(i_1,j_1),...,(i_n,j_n)]
-                    where each tuple (i,j) refers to the point j (i.e. index) on the
-                    component i and such that the residues at these points add up
-                    to 0.
-                * a dictionary of legs, i.e. n -> (i,j) where n is the original
-                    number of the point (on the LevelGraph self) and i is the
-                    number of the component, j the index of the point in the signature tuple.
-                Note that LevelStratum is a GeneralisedStratum together with
-                a leg dictionary.
+        l (int): relative level number (0,...,codim)
+
+        excluded_poles (tuple, defaults to None): a list of poles (legs of the graph,
+        that are marked points of the stratum!) to be ignored for r-GRC.
+
+        OUTPUT:
+
+        LevelStratum: the LevelStratum, i.e.
+
+        * a list of Signatures (one for each vertex on the level)
+        * a list of residue conditions, i.e. a list [res_1,...,res_r]
+          where each res_k is a list of tuples [(i_1,j_1),...,(i_n,j_n)]
+          where each tuple (i,j) refers to the point j (i.e. index) on the
+          component i and such that the residues at these points add up
+          to 0.
+        * a dictionary of legs, i.e. n -> (i,j) where n is the original
+          number of the point (on the LevelGraph self) and i is the
+          number of the component, j the index of the point in the signature tuple.
+
+        Note that LevelStratum is a GeneralisedStratum together with
+        a leg dictionary.
         """
         if self.is_horizontal():
             print("Error: Cannot extract levels of a graph with horizontal edges!")
