@@ -37,6 +37,7 @@ from sage.matrix.constructor import matrix
 
 _CommutativeRings = Rings().Commutative()
 
+
 # NOTE: replaces admcycles.tautclass
 class TautologicalClass(ModuleElement):
     r"""
@@ -2406,7 +2407,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         from .stratarecursion import Strataclass
         return self(Strataclass(self._g, k, mu, virt=virt, res_cond=res_cond, xi_power=xi_power, method=method))
 
-    def presentation(self, generators = None, assume_FZ = True):
+    def presentation(self, generators=None, assume_FZ=True):
         r"""
         Computes a presentation of the tautological ring as a quotient of
         a polynomial ring by an ideal, where the generators of the polynomial
@@ -2460,7 +2461,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         if generators is None:
             generators = self.basis()
         gens = []
-        gen_degree_list  =[]
+        gen_degree_list = []
         for gen in generators:
             if not len(gen.degree_list()) == 1:
                 return NotImplementedError("So far needs to assume the generators are homogeneous. ")
@@ -2470,18 +2471,18 @@ class TautologicalRing(UniqueRepresentation, Algebra):
                 gen_degree_list.append(m)
         T = TermOrder("wdeglex", gen_degree_list)
         ngens = len(gens)
-        R = PolynomialRing(QQ, 'x', ngens, order = T)
+        R = PolynomialRing(QQ, 'x', ngens, order=T)
         x = R.gens()
         maxdeg = self.socle_degree()
-        LL = [WeightedIntegerVectors(maxdeg + i + 1,gen_degree_list)  for i in range(max(gen_degree_list))]
+        LL = [WeightedIntegerVectors(maxdeg + i + 1, gen_degree_list) for i in range(max(gen_degree_list))]
         LL2 = [a for b in LL for a in b]
         # NOTE: this is not maximally efficient, I guess
-        deg_ideal = R.ideal([R({tuple(a):1}) for a in LL2])
+        deg_ideal = R.ideal([R({tuple(a): 1}) for a in LL2])
         ideal_gens = []
-        for deg in range(1,maxdeg+1):
-            exponent_tuples_to_try = WeightedIntegerVectors(deg,gen_degree_list)
+        for deg in range(1, maxdeg + 1):
+            exponent_tuples_to_try = WeightedIntegerVectors(deg, gen_degree_list)
             taut_monomials_to_try = [prod([gens[i]**w[i] for i in range(len(gens))]) for w in exponent_tuples_to_try]
-            poly_monomials_to_try = [R({tuple(w):1}) for w in exponent_tuples_to_try]
+            poly_monomials_to_try = [R({tuple(w): 1}) for w in exponent_tuples_to_try]
             # NOTE: need to specify the degree, as some elements may be zero!
             rels = matrix([m.basis_vector(deg) for m in taut_monomials_to_try]).kernel().gens()
             for r in rels:
@@ -2493,7 +2494,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             i = ngens - i - 1
             elim = False
             for f in genlist:
-                if not f.coefficient(x[i]) == 0 and f.coefficient(x[i]).is_constant() :
+                if not f.coefficient(x[i]) == 0 and f.coefficient(x[i]).is_constant():
                     elim = True
                     elimlist.append(i)
                     break
