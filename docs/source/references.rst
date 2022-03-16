@@ -6,15 +6,15 @@ References
 
 .. [BHPSS] Y. Bae, D. Holmes, R. Pandharipande, J. Schmitt, R. Schwarz
    *Pixton's formula and Abel-Jacobi theory on the Picard stack*
-   `arXiv:2004.08676 [math.AG] <https://arxiv.org/abs/2004.08676>`_
+   :arxiv:`2004.08676` [math.AG]
 
 .. [BaChGeGrMo] M. Bainbridge, D. Chen, Q. Gendron, S. Grushevsky, M. Möller
    *The moduli space of multi-scale differentials*
-   `arXiv:1910.13492 [math.AG] <https://arxiv.org/abs/1910.13492>`_
+   :arxiv:`1910.13492` [math.AG]
 
 .. [BuRo] Alexandr Buryak, Paolo Rossi
    *Quadratic double ramification integrals and the noncommutative KdV hierarchy*
-   `arXiv:1909.11617 [math.AG] <https://arxiv.org/abs/1909.11617>`_
+   :arxiv:`1909.11617` [math.AG]
 
 .. [CMSZ2020] D. Chen, M. Möller, A. Sauvaget, D. Zagier
    *Masur–Veech volumes and intersection theory on moduli spaces of Abelian differentials*
@@ -30,11 +30,11 @@ References
 
 .. [CoMoZa-b] M. Costantini, M. Möller, J. Zachhuber
    *The Chern classes and the Euler characteristic of the moduli spaces of abelian differentials*
-   `arXiv:2006.12803 [math.AG] <https://arxiv.org/abs/2006.12803>`_
+   :arXiv:`2006.12803` [math.AG]
 
 .. [DeScvZ] V. Delecroix, J. Schmitt, J. van Zelm
    *"admcycles - a {S}age package for calculations in the tautological ring of the moduli space of stable curves"*
-   `arXiv:2002.01709 [math.AG] <https://arxiv.org/abs/2002.01709>`_
+   :arXiv:`2002.01709` [math.AG]
 
 .. [Fa99] C. Faber
    *A conjectural description of the tautological ring of the moduli
@@ -71,7 +71,7 @@ References
 
 .. [HoSc] D. Holmes and J. Schmitt
    *Infinitesimal structure of the pluricanonical double ramification locus*
-   `arXiv:1909.11981 [math.AG] <https://arxiv.org/abs/1909.11981>`_
+   :arXiv:`1909.11981` [math.AG]
 
 .. [Io02] E.-N. Ionel
    *Topological recursive relations in H^(2g)(M_g,n)*
@@ -92,11 +92,11 @@ References
 
 .. [Nor] P. Norbury
    *A new cohomology class on the moduli space of curves*
-   `arXiv:1712.03662 [math.AG] <https://arxiv.org/abs/1712.03662>`_
+   :arXiv:`1712.03662` [math.AG]
 
 .. [OwSo] B. Owens, S. Somerstep
    *Boundary Expression for Chern Classes of the Hodge Bundle on Spaces of Cyclic Covers*
-   `arXiv:1912.07720 [math.AG] <https://arxiv.org/abs/1912.07720>`_
+   :arXiv:`1912.07720` [math.AG]
 
 .. [PRvZ20] N. Pagani, A. Ricolfi, J. van Zelm
    *Pullbacks of universal Brill-Noether classes via Abel-Jacobi morphisms*
