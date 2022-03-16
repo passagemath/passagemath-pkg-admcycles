@@ -2421,6 +2421,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         - generators (list) --- optional, if provided we will use the given
           elements as ring generators (it is the user's responsibility to check
           they generate as an algebra)
+        - elimimate_generators (bool) --- optional, decides whether to keep around unnecessary ring generators. 
 
         EXAMPLES::
 
@@ -2438,7 +2439,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             5
             
         By specifying generators lambda_1 and delta_1, we can check a result by 
-        Faber.
+        Faber.::
 
             sage: gens = (TR.lambdaclass(1), 1/2*TR.sepbdiv(1,()))
             sage: I, f = TR.presentation(gens)
@@ -2511,17 +2512,10 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             if elim:
                 I = R.ideal(genlist).elimination_ideal(x[i])
                 genlist = I.gens()
-        # print('R1', R)
-        # print('EL', elimlist)
-        # elimlist.reverse()
-        # print(elimlist)
-        # print(gens)
         if eliminate_generators:
             for i in elimlist:
-                # print(len(gens), i)
                 R = R.remove_var(x[i], order='degrevlex')
                 gens.pop(i)
-        # print('R, genlist:', R, list(genlist))
         II = R.ideal(list(genlist))
         Rhom = R.hom(gens, self)
         return II, Rhom
