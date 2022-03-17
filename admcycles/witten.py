@@ -298,8 +298,8 @@ def Wittenrspin(g, Avector, r_coeff=None, d=None, rpoly=False, moduli='st'):
       sage: res=[]
       sage: pts = list(range(6,11,2))
       sage: for r in pts:
-      ....:     res.append(r**(1-1+1)*Wittenrspin(1, (3, 1/2*r-1, 1/2*r-2),r_coeff=r).basis_vector(1))
-      ....:
+      ....:  res.append(r**(1-1+1)*Wittenrspin(1, (3, 1/2*r-1, 1/2*r-2),r_coeff=r).basis_vector(1))
+      ....: 
       sage: v = vector([interpolate(pts, [a[i] for a in res],'r') for i in range(5)])
       sage: v-H1.basis_vector()
       (0, 0, 0, 0, 0)
