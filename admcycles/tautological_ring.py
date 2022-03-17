@@ -2452,7 +2452,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             sage: r.is_zero()
             True
 
-        Going to the locus of smooth curves, we check Theorem 1.1 in Canning-Larson.::
+        Going to the locus of smooth curves, we check Theorem 1.1 in Canning-Larson (we correct the exponent of kap1 in the last term).::
 
             sage: TR = TautologicalRing(7, 0, moduli = 'sm')
             sage: gens = (TR.kappa(1), TR.kappa(2))
@@ -2463,6 +2463,31 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             sage: idgens = [2423*kap1^2*kap2 - 52632*kap2^2, 1152000*kap2^2 - 2423*kap1^4, 16000*kap1^3*kap2 - 731*kap1^5]
             sage: I == R.ideal(idgens)
             True
+            
+        Theorem 1.2 in Canning-Larson (we correct the signs in the first term).::
+
+            sage: TR = TautologicalRing(8, 0, moduli = 'sm')
+            sage: gens = (TR.kappa(1), TR.kappa(2))
+            sage: I, f = TR.presentation(gens)
+            sage: R = I.ring(); R
+            Multivariate Polynomial Ring in x0, x1 over Rational Field
+            sage: kap1, kap2 = R.gens()
+            sage: idgens = [714894336*kap2^2 - 55211328*kap1^2*kap2 + 1058587*kap1^4, 62208000*kap1*kap2^2 - 95287*kap1^5, 144000*kap1^3*kap2 - 5617*kap1^5]
+            sage: I == R.ideal(idgens)
+            True
+            
+        Theorem 1.3 in Canning-Larson (corrected the last coefficient of the third generator).::
+
+            sage: TR = TautologicalRing(9, 0, moduli = 'sm')
+            sage: gens = (TR.kappa(1), TR.kappa(2), TR.kappa(3))
+            sage: I, f = TR.presentation(gens)
+            sage: R = I.ring(); R
+            Multivariate Polynomial Ring in x0, x1, x2 over Rational Field
+            sage: kap1, kap2, kap3 = R.gens()
+            sage: idgens = [5195*kap1^4 + 3644694*kap1*kap3 + 749412*kap2^2 - 265788*kap1^2*kap2, 33859814400*kap2*kap3 - 95311440*kap1^3*kap2 + 2288539*kap1^5, 19151377*kap1^5 + 16929907200*kap1*kap2^2 - 1142345520*kap1^3*kap2,  1422489600*kap3^2 - 983*kap1^6, 1185408000*kap2^3 - 47543*kap1^6]
+            sage: I == R.ideal(idgens)
+            True  
+            
         """
         if not assume_FZ:
             return NotImplementedError("Need to insert a step checking FZ conjecture here. ")
