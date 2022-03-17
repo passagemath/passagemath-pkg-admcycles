@@ -2407,7 +2407,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         from .stratarecursion import Strataclass
         return self(Strataclass(self._g, k, mu, virt=virt, res_cond=res_cond, xi_power=xi_power, method=method))
 
-    def presentation(self, generators=None, assume_FZ=True, eliminate_generators=None):
+    def presentation(self, generators=None, assume_FZ=True, eliminate_generators=None, output= 'pres'):
         r"""
         Computes a presentation of the tautological ring as a quotient of
         a polynomial ring by an ideal, where the generators of the polynomial
@@ -2423,6 +2423,10 @@ class TautologicalRing(UniqueRepresentation, Algebra):
           elements as ring generators (it is the user's responsibility to check
           they generate as an algebra)
         - elimimate_generators (bool) --- optional, decides whether to keep around unnecessary ring generators.
+        - output (str) --- optional. Can be::
+            'pres', in which case returns a surjecion from a polynomial ring to self, and an ideal of that ring (the kernel)
+            'lists', in which case it returns generators for the ideal, then lists of generators for R and a correspondng list of generators for TR. 
+            'fun', in which case it returns an ideal, a rung hom from free polynomial ring to self, and a function from self to free polynomial ring (a lift). This does not allow the user to choose their own basis. 
 
         EXAMPLES::
 
@@ -2491,11 +2495,15 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         """
         if not assume_FZ:
             return NotImplementedError("Need to insert a step checking FZ conjecture here. ")
+        if output == 'fun' and not generators is None:
+            return NotImplementedError('if you want an inverse, please let me choose my own generators for now. Otherwise I would have to do a bit of linear algebra... ')
         if generators is None:
             generators = self.basis()
             if eliminate_generators is None:
                 eliminate_generators = True
         if eliminate_generators is None:
+            eliminate_generators = False
+        if output in ['lists', 'fun']:
             eliminate_generators = False
         gens = []
         gen_degree_list = []
@@ -2543,8 +2551,24 @@ class TautologicalRing(UniqueRepresentation, Algebra):
                 R = R.remove_var(x[i], order='degrevlex')
                 gens.pop(i)
         II = R.ideal(list(genlist))
-        Rhom = R.hom(gens, self)
-        return II, Rhom
+        if output == 'pres':
+            Rhom = R.hom(gens, self)
+            return II, Rhom
+        if output == 'lists':
+            return II, gens, R.gens()
+#            return II, gens[i]:R.gens()[i] for i in range(ngens)}, {R.gens()[i]:gens[i] for i in range(ngens)}
+        if output == 'fun':
+            Rhom = R.hom(gens, self)
+            def f(tautelt):
+                polyelt = 0
+                gennum = 0
+                for d in range(1, self.socle_degree()):
+                    vd = tautelt.basis_vector(d)
+                    polyelt += sum([vd[i] * R.gens()[i + gennum] for i in range(len(vd))])
+                    gennum += len(vd)
+                return polyelt + tautelt.basis_vector(0)[0]
+            return II, Rhom, f
+            
 
 
 class TautologicalRingFunctor(ConstructionFunctor):
