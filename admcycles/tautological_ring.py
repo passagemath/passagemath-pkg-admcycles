@@ -988,6 +988,7 @@ class TautologicalClass(ModuleElement):
             Graph :      [1] [[1, 2]] []
             Polynomial : psi_1*psi_2
         """
+        
         if not bool(self._terms): #if tautclass is 0, return 0
             return 0
         num_leg=self.parent()._n
