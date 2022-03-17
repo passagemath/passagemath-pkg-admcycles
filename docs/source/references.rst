@@ -16,21 +16,26 @@ References
    *Quadratic double ramification integrals and the noncommutative KdV hierarchy*
    :arxiv:`1909.11617` [math.AG]
 
+.. [CMSZ2020] D. Chen, M. Möller, A. Sauvaget, D. Zagier
+   *Masur–Veech volumes and intersection theory on moduli spaces of Abelian differentials*
+   Invent. Math. 222 (2020), 283-373.
+   :doi:`10.1007/s00222-020-00969-4`
+
 .. [CJ18] E. Clader, F. Janda
    *Pixton's double ramification cycle relations*
    Geom. Topol. 22 (2018), no. 2, 1069–1108.
 
 .. [CoMoZa-a] M. Costantini, M. Möller, J. Zachhuber
    *diffstrata -- a Sage package for calculations in the tautological ring of the moduli space of Abelian differentials*
-   `arXiv:2006.12815 [math.AG] <arXiv:2006.12815 [math.AG]>`_
+   :arxiv:`2006.12815` [math.AG]
 
 .. [CoMoZa-b] M. Costantini, M. Möller, J. Zachhuber
    *The Chern classes and the Euler characteristic of the moduli spaces of abelian differentials*
-   :arXiv:`2006.12803` [math.AG]
+   :arxiv:`2006.12803` [math.AG]
 
 .. [DeScvZ] V. Delecroix, J. Schmitt, J. van Zelm
    *"admcycles - a {S}age package for calculations in the tautological ring of the moduli space of stable curves"*
-   :arXiv:`2002.01709` [math.AG]
+   :arxiv:`2002.01709` [math.AG]
 
 .. [Fa99] C. Faber
    *A conjectural description of the tautological ring of the moduli
@@ -67,7 +72,7 @@ References
 
 .. [HoSc] D. Holmes and J. Schmitt
    *Infinitesimal structure of the pluricanonical double ramification locus*
-   :arXiv:`1909.11981` [math.AG]
+   :arxiv:`1909.11981` [math.AG]
 
 .. [Io02] E.-N. Ionel
    *Topological recursive relations in H^(2g)(M_g,n)*
@@ -88,11 +93,11 @@ References
 
 .. [Nor] P. Norbury
    *A new cohomology class on the moduli space of curves*
-   :arXiv:`1712.03662` [math.AG]
+   :arxiv:`1712.03662` [math.AG]
 
 .. [OwSo] B. Owens, S. Somerstep
    *Boundary Expression for Chern Classes of the Hodge Bundle on Spaces of Cyclic Covers*
-   :arXiv:`1912.07720` [math.AG]
+   :arxiv:`1912.07720` [math.AG]
 
 .. [PRvZ20] N. Pagani, A. Ricolfi, J. van Zelm
    *Pullbacks of universal Brill-Noether classes via Abel-Jacobi morphisms*

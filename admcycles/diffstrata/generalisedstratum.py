@@ -14,6 +14,8 @@ from sage.rings.rational_field import QQ  # pylint: disable=import-error
 from sage.functions.other import factorial  # pylint: disable=import-error
 from sage.combinat.integer_vector_weighted import WeightedIntegerVectors  # pylint: disable=import-error
 from sage.functions.other import binomial  # pylint: disable=import-error
+from sage.symbolic.constants import pi, I  # pylint: disable=import-error
+from sage.misc.misc_c import prod  # pylint: disable=import-error
 
 from copy import deepcopy
 
@@ -4468,6 +4470,47 @@ class GeneralisedStratum(SageObject):
                 ptc.gamma = G
                 stack_factor = QQ(1) / QQ(G.automorphism_number())
                 yield G, stack_factor * psi_contr * ptc.pushforward()
+
+    def masur_veech_volume(self):
+        """
+        If self is a connected stratum of holomorphic differentials,
+        calculate the Masur-Veech volume of self using the formula [CMSZ2020]_
+        of Chen-Möller-Sauvaget-Zagier.
+        Otherwise throws NotImplementedError.
+
+        EXAMPLES:
+
+            sage: from admcycles.diffstrata import Stratum
+            sage: X = Stratum((0,))
+            sage: X.masur_veech_volume()
+            1/3*pi^2
+
+            sage: X = Stratum((2,))
+            sage: X.masur_veech_volume()
+            1/120*pi^4
+
+            sage: X = Stratum((1,1))
+            sage: X.masur_veech_volume()
+            1/135*pi^4
+
+            sage: X = Stratum((4,))
+            sage: X.masur_veech_volume()
+            61/108864*pi^6
+
+            sage: X = Stratum((-1,-1,0))
+            sage: X.masur_veech_volume()
+            Traceback (most recent call last):
+            ...
+            NotImplementedError
+
+        """
+        if self._h0 != 1 or self._p != 0:
+            raise NotImplementedError
+        g = self._g[0]
+        n = self._n
+        return - 2 * (2 * I * pi)**(2 * g) / factorial(2 * g - 3 + n) * \
+            (self.xi_pow(2 * g - 2) *
+             prod(self.psi(l) for l in range(1, n + 1))).evaluate()
 
 #################################################################
 #################################################################
