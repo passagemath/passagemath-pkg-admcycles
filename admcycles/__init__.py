@@ -24,4 +24,7 @@ from .graph_sum import graph_sum
 from .stratarecursion import Strataclass
 
 import admcycles.algebras.catalog as frobenius_algebras
-from .cohomological_field_theory import CohFT
+
+from sage.misc.lazy_import import lazy_import
+lazy_import('admcycles.cohomological_field_theory', 'CohFT')
+del lazy_import

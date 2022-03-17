@@ -11,14 +11,14 @@ class SpinChiodoFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
     Should this throw an error when r is not even? How does one implement this?
     
     """
-    def __init__(self, r, prefix='SC'):
+    def __init__(self, r, base_ring=QQ, prefix='SC'):
         s = (r/2)
         R = Zmod(s-1)
         CombinatorialFrobeniusAlgebra.__init__(self,
                                                base_ring=QQ,
                                                basis_keys=R,
                                                prefix=prefix)
-
+     
     def _repr_(self):
         return 'Spin Chiodo of dimension {}'.format(self.dimension())
 
@@ -34,7 +34,7 @@ class SpinChiodoFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
         if a+b <= (self.dimension() - 1):
             return B[(a + b)]
         else:
-            return sum(B[(a + b - self.dimension())] 
+            return B[(a + b - self.dimension())] 
 
     def one(self):
         return self.basis()[0]
