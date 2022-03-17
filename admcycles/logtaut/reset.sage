@@ -144,8 +144,29 @@ from admcycles.double_ramification_cycle import DR_coeff_new
 # F = Pgamma.complete_fan(phi)
 # print("decimal", F.cones())
 
-V = GraphStabilitySpace(2,2)
-phi = V(0,{(0,(1,2)):1, (1,(1,2)):0.1, (1,(1,)):0.11, (1,):0.15, (2,):0.1})
-PG = PicGraph([0,0],[[1,2,3],[4,5,6]],[(1,4),(2,5),(3,6)], [4,-4])
-FF = PG.complete_fan(phi)
-FF.rays()
+# V = GraphStabilitySpace(2,2)
+# phi = V(0,{(0,(1,2)):1, (1,(1,2)):0.1, (1,(1,)):0.11, (1,):0.15, (2,):0.1})
+# PG = PicGraph([0,0],[[1,2,3],[4,5,6]],[(1,4),(2,5),(3,6)], [4,-4])
+# FF = PG.complete_fan(phi)
+# FF.rays()
+
+(g,n) = (2,2)
+V = GraphStabilitySpace(g,n)
+phi = V(0,{(0,(1,2)):0.3, (1,(1,2)):0.17, (1,(1,)):0.11, (1,):0.15, (2,):-0.1})                
+M = ModuliStableTropicalCurves(2,2)
+A  =[2,-2]
+f1 = M.first_PP_function(A, 2,phi)  
+f2 = M.second_PL_function(A, phi) 
+R = PiecewisePolynomialRing(M)
+# M.tautological_class(f1,1)
+# M.tautological_class(f2,2)
+
+
+(g,n) = (1,2)
+V = GraphStabilitySpace(g,n)
+phi = V(0,{(0,(1,2)):3, (1,):0.1, (2,):-0.1}) 
+M = ModuliStableTropicalCurves(g,n)
+A  =[6,-6]
+f1 = M.first_PP_function(A, 1,phi)  
+f2 = M.second_PL_function(A, phi) 
+R = PiecewisePolynomialRing(M)
