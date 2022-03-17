@@ -1023,6 +1023,51 @@ def flow_from_list(G, ll):
         flowdict[h] = 0
     return FlowOnGraph(G.genera(), G.legs(), G.edges(), flowdict)
             
+def KassPagani_basis(g,n):
+    r"""
+    Parameters
+    ----------
+    g : int
+        genus
+    n : int
+        number of markinga
+
+    Returns
+    -------
+    A list which gives the basis vectors, of the forms
+            - (h,m) : tuple of genus h and tuple m of markings
+                      convention: 1 in m (for n>0), or h<g/2 (for n=0)
+                      [gives weight of associated vertex in graph with 2 vertices, 1 edge]
+            - (i,)  : tuple of integer i, giving index of a marking
+                      connected by 2 edges, with genus 0 vertex carrying precisely marking i
+                      [gives weight of associated vertex in graph with 2 vertices, 1 edge]
+    """
+    assert(2*g - 2 + n >0)
+    output = []
+    if n==0:
+        for h in range(1, floor((g-1)/2) + 1):
+            output.append((h, []))
+    else:
+        for h in range(g+1):
+            for m in powerset(range(2,n+1)):
+                m.append(1)
+                if 2*h-2 + len(m) + 1 >0 and 2*(g-h) - 2 + n - len(m) + 1 >0:
+                    output.append((h, m))
+    if g==0:
+        return output
+    if g==1 and n == 1:
+        return output
+    for i in range(1, n+1):
+        output.append((i,))
+    return output
+            
+            
+            
+        
+        
+    
+
+
 class GraphStabilityCondition(ModuleElement):
     r"""
     A Kass-Pagani stability condition.
