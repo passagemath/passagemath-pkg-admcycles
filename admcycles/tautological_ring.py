@@ -2406,8 +2406,8 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             raise ValueError('the length of partition mu must equal the total number of marked points')
         from .stratarecursion import Strataclass
         return self(Strataclass(self._g, k, mu, virt=virt, res_cond=res_cond, xi_power=xi_power, method=method))
-    
-    def presentation(self, generators = None, assume_FZ = True, eliminate_generators = None):
+
+    def presentation(self, generators=None, assume_FZ=True, eliminate_generators=None):
         r"""
         Computes a presentation of the tautological ring as a quotient of
         a polynomial ring by an ideal, where the generators of the polynomial
@@ -2422,7 +2422,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         - generators (list) --- optional, if provided we will use the given
           elements as ring generators (it is the user's responsibility to check
           they generate as an algebra)
-        - elimimate_generators (bool) --- optional, decides whether to keep around unnecessary ring generators. 
+        - elimimate_generators (bool) --- optional, decides whether to keep around unnecessary ring generators.
 
         EXAMPLES::
 
@@ -2438,8 +2438,8 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             sage: R = I.ring()
             sage: R.ngens()
             5
-            
-        By specifying generators lambda_1 and delta_1, we can check a result by 
+
+        By specifying generators lambda_1 and delta_1, we can check a result by
         Faber.::
 
             sage: gens = (TR.lambdaclass(1), 1/2*TR.sepbdiv(1,()))
@@ -2463,7 +2463,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             sage: idgens = [2423*kap1^2*kap2 - 52632*kap2^2, 1152000*kap2^2 - 2423*kap1^4, 16000*kap1^3*kap2 - 731*kap1^5]
             sage: I == R.ideal(idgens)
             True
-            
+
         Theorem 1.2 in Canning-Larson (we correct the signs in the first term).::
 
             sage: TR = TautologicalRing(8, 0, moduli = 'sm')
@@ -2475,7 +2475,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             sage: idgens = [714894336*kap2^2 - 55211328*kap1^2*kap2 + 1058587*kap1^4, 62208000*kap1*kap2^2 - 95287*kap1^5, 144000*kap1^3*kap2 - 5617*kap1^5]
             sage: I == R.ideal(idgens)
             True
-            
+
         Theorem 1.3 in Canning-Larson (corrected the last coefficient of the third generator).::
 
             sage: TR = TautologicalRing(9, 0, moduli = 'sm')
@@ -2486,14 +2486,14 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             sage: kap1, kap2, kap3 = R.gens()
             sage: idgens = [5195*kap1^4 + 3644694*kap1*kap3 + 749412*kap2^2 - 265788*kap1^2*kap2, 33859814400*kap2*kap3 - 95311440*kap1^3*kap2 + 2288539*kap1^5, 19151377*kap1^5 + 16929907200*kap1*kap2^2 - 1142345520*kap1^3*kap2,  1422489600*kap3^2 - 983*kap1^6, 1185408000*kap2^3 - 47543*kap1^6]
             sage: I == R.ideal(idgens)
-            True  
-            
+            True
+
         """
         if not assume_FZ:
             return NotImplementedError("Need to insert a step checking FZ conjecture here. ")
         if generators is None:
             generators = self.basis()
-            if eliminate_generators is None: 
+            if eliminate_generators is None:
                 eliminate_generators = True
         if eliminate_generators is None:
             eliminate_generators = False
