@@ -21,12 +21,15 @@ from sage.rings.all import PolynomialRing, QQ, ZZ
 from sage.modules.free_module_element import vector
 # from sage.rings.polynomial.polynomial_ring import polygen
 from sage.rings.polynomial.multi_polynomial_element import MPolynomial
-from collections import Iterable
 from sage.rings.integer import Integer
 from sage.calculus.var import var
 from sage.misc.functional import symbolic_sum
 from sage.symbolic.ring import SR
 
+try:
+    from collections.abc import Iterable
+except ImportError:
+    from collections import Iterable
 
 # Computation of Witten's rspin class for large r
 
