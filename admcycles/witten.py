@@ -124,7 +124,7 @@ def rspin_coeff(num,g,r,n=0,dvector=(),r_coeff=None,step=1,m0given=-1,deggiven=-
       #print(m-1)
       mvalues.append(ZZ(-1)**(r-g)*total*ZZ(m-1)**(-r+g-h0)*ZZ(m)**(-r)) # undo the rescaling by r**degree
   #print(mrange,mvalues, scalar_factor, r, h0)
-  mpoly = ZZ(-1)**(r-g)*(interpolate(mrange, mvalues)*scalar_factor).simplify_rational()
+  mpoly = ZZ(-1)**(r-g)*(interpolate(mrange, mvalues).subs(x=X)*scalar_factor).simplify_rational()
   if r_coeff is not None:
     mpoly = QQ(mpoly.subs(X=r_coeff))
   return mpoly
@@ -216,21 +216,14 @@ def Wittenrspin(g, Avector, r_coeff = None, d = None, rpoly = False, moduli = 's
   
     sage: Wittenrspin(1,(2,r-2),rpoly=True)
     Graph :      [1] [[1, 2]] []
-    Polynomial : (1/12*r^2 - 5/24*r + 1/12)*(kappa_1^1 )_0 
-    <BLANKLINE>
-    Graph :      [1] [[1, 2]] []
-    Polynomial : (-1/12*r^2 + 29/24*r - 37/12)*psi_1^1 
-    <BLANKLINE>
-    Graph :      [1] [[1, 2]] []
-    Polynomial : (-1/12*r^2 + 17/24*r - 13/12)*psi_2^1 
-    <BLANKLINE>
-    Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
-    Polynomial : (1/12*r^2 - 17/24*r + 13/12)*
+    Polynomial : (1/12*r^2 - 5/24*r + 1/12)*(kappa_1)_0 + (-1/12*r^2 + 29/24*r - 37/12)*psi_1 + (-1/12*r^2 + 17/24*r - 13/12)*psi_2
     <BLANKLINE>
     Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
-    Polynomial : (-1/48*r + 1/24)*
+    Polynomial : -1/48*r + 1/24
+    <BLANKLINE>
+    Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
+    Polynomial : 1/12*r^2 - 17/24*r + 13/12
 
-  
   Instead of calculating the asymptotic, polynomial behaviour of Witten's class, 
   we can also input a concrete value for r, using the option r_coeff. Below we
   verify the CohFT property of Witten's class, first for a separating boundary
@@ -277,7 +270,7 @@ def Wittenrspin(g, Avector, r_coeff = None, d = None, rpoly = False, moduli = 's
     sage: for r in pts:
     ....:     res.append(r**(1-1+1)*Wittenrspin(1, (3, 1/2*r-1, 1/2*r-2),r_coeff=r).basis_vector(1))
     ....: 
-    sage: v = vector([interpolate(pts, [a[i] for a in res]) for i in range(5)])
+    sage: v = vector([interpolate(pts, [a[i] for a in res],'r') for i in range(5)])
     sage: v-H1.basis_vector()
     (0, 0, 0, 0, 0)
   """
@@ -341,11 +334,11 @@ def Wittenrspin(g, Avector, r_coeff = None, d = None, rpoly = False, moduli = 's
 
   rvect = rspin_compute(g,d,n,tuple(AvectorX),r_coeff,step,m0=-1,deg=-1,moduli_type=modu)
   if not rpoly:
-    rvect = rvect.subs(x=0)
+    rvect = rvect.subs(X=0)
   rvect = convert_vector_to_monomial_basis(rvect, g, d, tuple(range(1, n+1)), modu)
   
   if rpoly:
-    rvect = vector((b.subs(x=r) for b in rvect))
+    rvect = vector((b.subs(X=r) for b in rvect))
   
   R = TautologicalRing(g, n, moduli=moduli)
   return R.from_vector(rvect, d)
