@@ -138,6 +138,56 @@ class TautologicalClass(ModuleElement):
     def is_empty(self):
         return not self._terms
 
+    def is_nilpotent(self):
+        r"""
+        Return whether this element is nilpotent.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(1, 1)
+            sage: R.one().is_nilpotent()
+            False
+            sage: R.psi(1).is_nilpotent()
+            True
+        """
+        return self.constant_coefficient().is_nilpotent()
+
+    def is_unit(self):
+        r"""
+        Return whether this element is a unit.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(1, 1)
+            sage: R.one().is_unit()
+            True
+            sage: R.psi(1).is_unit()
+            False
+        """
+        return self.constant_coefficient().is_unit()
+
+    def inverse_of_unit(self):
+        r"""
+        Return the inverse of this element.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(0, 5)
+            sage: (R.one() + R.psi(1)).inverse_of_unit()
+            Graph :      [0] [[1, 2, 3, 4, 5]] []
+            Polynomial : 1 - psi_1 + psi_1^2
+        """
+        try:
+            from sage.rings.polynomial.misc import inverse_of_unit
+        except ImportError:
+            # NOTE: this is only in beta versions of sage
+            # see https://trac.sagemath.org/ticket/33499
+            from .misc import inverse_of_unit
+        return inverse_of_unit(self)
+
     # TODO: shouldn't this be called homogeneous_component?
     def degree_part(self, d):
         r"""
@@ -165,6 +215,40 @@ class TautologicalClass(ModuleElement):
             if term:
                 new_terms[g] = term
         return P.element_class(P, new_terms)
+
+    def constant_coefficient(self):
+        r"""
+        Return the coefficient in degree zero as an element in the base ring.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2, 1)
+            sage: (1/3 - R.psi(1) + R.kappa(2)).constant_coefficient()
+            1/3
+
+            sage: A.<x, y> = QQ[]
+            sage: R = TautologicalRing(2, 1, base_ring=A)
+            sage: f = (1 - x * R.psi(1)) * (1/3 + y * R.kappa(2))
+            sage: f.constant_coefficient()
+            1/3
+
+        TESTS::
+
+            sage: from admcycles import TautologicalRing, StableGraph
+            sage: R = TautologicalRing(3,2)
+            sage: Gamma = StableGraph([3],[[2,1]],[]); Gamma
+            [3] [[2, 1]] []
+            sage: a = R.one() + R(Gamma); a
+            Graph :      [3] [[1, 2]] []
+            Polynomial : 1
+            <BLANKLINE>
+            Graph :      [3] [[2, 1]] []
+            Polynomial : 1
+            sage: a.constant_coefficient()
+            2
+        """
+        return self.fund_evaluate()
 
     def degree_cap(self, dmax):
         r"""
