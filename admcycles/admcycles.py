@@ -45,25 +45,7 @@ def reset_g_n(gloc, nloc):
 
 Hdatabase = {}
 
-# stgraph is a class modelling stable graphs G
-# all vertices and all legs are uniquely globally numbered by integers, vertices numbered by 1,2...,m
-# G.genera = list of genera of m vertices
-# G.legs = list of length m, where ith entry is set of legs attached to vertex i
-# CONVENTION: usually legs are labelled 1,2,3,4,....
-# G.edges = edges of G, given as list of ordered 2-tuples, sorted in ascending order by smallest element
-# TODO: do I really need sorted in ascending order ...
-#
-# G.g() = total genus of G
-
-#  Examples
-#  --------
-#  Creating a stgraph with two vertices of genera 3,5 joined
-#  by an edge with a self-loop at the genus 3 vertex.
-#     sage: stgraph([3,5],[[1,3,5],[2]],[(1,2),(3,5)])
-#     [3, 5] [[1, 3, 5], [2]] [(1, 2), (3, 5)]
-
 stgraph = StableGraph
-
 
 def trivgraph(g, n):
     """
@@ -75,14 +57,20 @@ def trivgraph(g, n):
         sage: trivgraph(1,1)
         [1] [[1]] []
     """
-    return stgraph([g], [list(range(1, n + 1))], [])
+    return StableGraph([g], [list(range(1, n + 1))], [])
 
 
-# gives a list of dual graphs for \bar M_{g,n} of codimension r, i.e. with r edges
-# TODO: Huge potential for optimization, at the moment consecutively degenerate and check for isomorphisms
 def list_strata(g, n, r):
+    r"""
+    List of dual graphs in `\mathcal{M}_{g,n}` of codimension r (ie r edges).
+
+
+    TODO: Huge potential for optimization, at the moment consecutively
+    degenerate and check for isomorphisms. See
+    https://gitlab.com/jo314schmitt/admcycles/-/issues/27
+    """
     if r == 0:
-        return [stgraph([g], [list(range(1, n + 1))], [])]
+        return [StableGraph([g], [list(range(1, n + 1))], [])]
     Lold = list_strata(g, n, r - 1)
     Lnew = []
     for G in Lold:
@@ -110,22 +98,48 @@ def list_strata(g, n, r):
 
     return Ldupfree
 
-# degeneration_graph computes a data structure containing all isomorphism classes of stable graphs of genus g with n markings 1,...,n and the information about one-edge degenerations between them as well as a lookup table for graph-invariants, to quickly identify the index of a given graph
-# optional argument: rmax = maximal number of edges that should be computed (so rmax < 3*g-3+n means only a partial degeneration graph is computed - if function had been called with higher rmax before, a larger degeneration_graph will be returned
-# the function will look for previous calls in the dictionary of cached_function and restart from there
-# output = (deglist,invlist)
-# deglist is a list [L0,L1,L2,...] where Lk is itself a list [G0,G1,G2,...] with all isomorphism classes of stable graphs having k edges
-# the entries Gj have the form [stgraph Gr, (tuple of the half-edges of Gr), set of morphisms to L(j-1), set of morphisms from L(j+1)]
-# a morphism A->B is of the form (DT,halfedgeimages), where
-#   * DT is the number of B in L(j-1) or of A in L(j+1)
-#   * halfedgeimages is a tuple (of length #halfedges(B)) with entries 0,1,...,#halfedges(A)-1, where halfedgeimages[i]=j means halfedge number i of B corresponds to halfedge number j in A
-# invlist is a list [I0,I1,I2,...] where Ik is a list [invariants,boundaries], where
-#   * invariants is a list of all Gr.invariant() for Gr in Lk
-#   * boundaries is a list [i0,i1,i2,...] of indices such that the Graphs in Lk with invariant number N (in invariants) are G(i(N)+1), ..., G(i(N+1))
-
 
 @cached_function
 def degeneration_graph(g, n, rmax=None):
+    r"""
+    Return a data structure containing all isomorphism classes of stable graphs
+    of genus g with markings 1,...,n.
+
+    The data structure contains information about one-edge degenerations between the stable graphs
+    as well as a lookup table for graph-invariants, to quickly identify the index of a given graph.
+
+    The function will look for previous calls in the dictionary of
+    cached_function and restart from there.
+
+    INPUT:
+
+    - ``g`` - the genus
+
+    - ``n`` - the number of markings
+
+    - ``rmax`` - maximal number of edges that should be computed (so rmax <
+      3*g-3+n means only a partial degeneration graph is computed - if function
+      had been called with higher rmax before, a larger degeneration_graph will
+      be returned
+
+    OUTPUT:
+
+    A pair ``(deglist,invlist)`` where
+
+    - ``deglist`` is a list [L0,L1,L2,...] where Lk is itself a list [G0,G1,G2,...] with all isomorphism classes of stable graphs having k edges
+      the entries Gj have the form [StableGraph Gr, (tuple of the half-edges of Gr), set of morphisms to L(j-1), set of morphisms from L(j+1)]
+      a morphism A->B is of the form (DT,halfedgeimages), where
+      - DT is the number of B in L(j-1) or of A in L(j+1)
+      - halfedgeimages is a tuple (of length #halfedges(B)) with entries
+        0,1,...,#halfedges(A)-1, where halfedgeimages[i]=j means halfedge
+        number i of B corresponds to halfedge number j in A
+
+    - invlist is a list [I0,I1,I2,...] where Ik is a list [invariants,boundaries], where
+      - invariants is a list of all Gr.invariant() for Gr in Lk
+      - boundaries is a list [i0,i1,i2,...] of indices such that the Graphs in
+        Lk with invariant number N (in invariants) are G(i(N)+1), ...,
+        G(i(N+1))
+    """
     if rmax is None:
         rmax = 3 * g - 3 + n
     if rmax > 3 * g - 3 + n:
@@ -144,14 +158,14 @@ def degeneration_graph(g, n, rmax=None):
                 pass
 
     if r0 == -1:  # function has not been called before
-        deglist = [[[stgraph([g], [list(range(1, n + 1))], []), (), set(), set()]]]
+        deglist = [[[StableGraph([g], [list(range(1, n + 1))], []), (), set(), set()]]]
         invlist = [[[deglist[0][0][0].invariant()], [-1, 0]]]
 
     for r in range(r0 + 1, rmax + 1):
         deglist += [[]]  # add empty list L(r)
         templist = []
 
-        # first we must degenerate all stgraphs in degree r-1 and record how the degeneration went
+        # first we must degenerate all StableGraph in degree r-1 and record how the degeneration went
         for i in range(len(deglist[r - 1])):
             Gr = deglist[r - 1][i][0]
             deg_Gr = Gr.degenerations()
@@ -188,7 +202,7 @@ def degeneration_graph(g, n, rmax=None):
             # go through templist[tempbdry[i]+1], ..., templist[tempbdry[i+1]]
             isomcl = []
             for j in range(tempbdry[i] + 1, tempbdry[i + 1] + 1):
-                Gr = templist[j][0]  # must check if stgraph Gr is isomorphic to any of the graphs in isomcl
+                Gr = templist[j][0]  # must check if StableGraph Gr is isomorphic to any of the graphs in isomcl
                 new_graph = True
                 for k in range(len(isomcl)):
                     Gr2 = isomcl[k]
@@ -228,7 +242,7 @@ def degeneration_graph(g, n, rmax=None):
 # finds Gr in the degeneration_graph of the corresponding (g,n), where markdic is a dictionary sending markings of Gr to 1,2,..,n
 # returns a tuple (r,i,dicv,dicl), where
 #   * the graph isomorphic to Gr is in degeneration_graph(g,n)[0][r][i][0]
-#   * dicv, dicl are dictionaries giving the morphism of stgraphs from Gr to degeneration_graph(g,n)[0][r][i][0]
+#   * dicv, dicl are dictionaries giving the morphism of stable graphs from Gr to degeneration_graph(g,n)[0][r][i][0]
 
 
 def deggrfind(Gr, markdic=None):
@@ -263,7 +277,7 @@ def deggrfind(Gr, markdic=None):
     print((Inv, list_strata(2, 2, 0)[0].invariant()))
 
 
-# returns the list of all A-structures on Gamma, for two stgraphs A,Gamma
+# returns the list of all A-structures on Gamma, for two stable graphs A,Gamma
 # the output is a list [(dicv1,dicl1),(dicv2,dicl2),...], where
 #   * dicv are (surjective) dictionaries from the vertices of Gamma to the vertices of A
 #   * dicl are (injective)  dictionaries from the legs of A to the legs of Gamma
@@ -384,7 +398,7 @@ def Astructures(Gamma, A, identGamma=None, identA=None):
 
 # find a list commdeg of generic (G1,G2)-stgraphs G3
 # Elements of this list will have the form (G3,vdict1,ldict1,vdict2,ldict2), where
-#   * G3 is a stgraph
+#   * G3 is a StableGraph
 #   * vdict1, vdict2 are the vertex-maps from vertices of G3 to G1 and G2
 #   * ldict1, ldict2 are the leg-maps from legs of G1 and G2 to G3
 # modiso = True means we give a list of generic (G1,G2)-stgraphs G3 up to isomorphisms of G3
@@ -489,17 +503,20 @@ def common_degenerations(G1, G2, modiso=False, rename=False):
     return commdeg
 
 
-# Gstgraph is a class modelling stable graphs Gamma with action of a group G and character data at legs
-#
-# Gamma.G = finite group acting on Gamma
-# Gamma.gamma = underlying stable graph gamma of type stgraph
-# Gamma.vertact and G.legact = dictionary, assigning to tuples (g,x) of g in G and x a vertex/leg a new vertex/leg
-# Gamma.character = dictionary, assigning to leg l a tuple (h,e,k) of
-#   * a generator h in G of the stabilizer of l
-#   * the order e of the stabilizer
-#   * an integer 0<=k<e such that h acts on the tangent space of the curve at the leg l by exp(2 pi i/e * k)
-
 class Gstgraph(object):
+    r"""
+    A stable graphs endowed with an action of a group and a character data at each leg.
+
+    Attributes:
+
+    - ``G`` : finite group acting on Gamma
+    - ``gamma``: underlying stable graph gamma of type StableGraph
+    - ``vertact``, ``G.legact``: dictionaries, assigning to tuples ``(g,x)`` of ``g`` in G and ``x`` a vertex/leg a new vertex/leg
+    - ``character``: dictionary, assigning to leg l a tuple (h,e,k) of
+      * a generator h in G of the stabilizer of l
+      * the order e of the stabilizer
+      * an integer 0<=k<e such that h acts on the tangent space of the curve at the leg l by exp(2 pi i/e * k)
+    """
     def __init__(self, G, gamma, vertact, legact, character, hdata=None):
         self.G = G
         self.gamma = gamma
@@ -569,7 +586,7 @@ class Gstgraph(object):
     # converts self into a prodHclass (with gamma0 being the corresponding trivial graph)
 
     def to_prodHclass(self):
-        return prodHclass(stgraph([self.gamma.g()], [list(self.gamma.list_markings())], []), [self.to_decHstratum()])
+        return prodHclass(StableGraph([self.gamma.g()], [list(self.gamma.list_markings())], []), [self.to_decHstratum()])
 
     # converts self into a decHstratum (with gamma0 being the corresponding trivial graph)
     def to_decHstratum(self):
@@ -621,7 +638,7 @@ class Gstgraph(object):
         G_new = self.vstabilizer(i)
         lgs = self.gamma.legs(i, copy=True)  # takes list of legs attached to i
         egs = self.gamma.edges_between(i, i)
-        gamma_new = stgraph([self.gamma.genera(i)], [lgs], egs)
+        gamma_new = StableGraph([self.gamma.genera(i)], [lgs], egs)
 
         vertact_new = {}
         for g in G_new:
@@ -840,7 +857,7 @@ class Gstgraph(object):
                 unused_legs.remove(e[0])
                 unused_legs.remove(dicl[e[1]])
 
-        quot_graph = stgraph(quot_genera, quot_leg, quot_edges, mutable=True)
+        quot_graph = StableGraph(quot_genera, quot_leg, quot_edges, mutable=True)
         quot_graph.tidy_up()
         quot_graph.set_immutable()
 
@@ -1077,7 +1094,7 @@ class Gstgraph(object):
                                                               ] += [self.legact[(NumtoG[j], I[alpha])]]
 
                                         # all the data is now ready to generate the new graph
-                                        new_Ggraph = Gstgraph(G, stgraph(new_genera, new_legs_plus, new_edges), {
+                                        new_Ggraph = Gstgraph(G, StableGraph(new_genera, new_legs_plus, new_edges), {
                                         }, new_legact, new_character, hdata=self.hdata)
                                         new_Ggraph.vertact_reconstruct()
                                         degen += [new_Ggraph]
@@ -1163,7 +1180,7 @@ class Gstgraph(object):
                                                                       ] += [self.legact[(NumtoG[j], I[alpha])]]
 
                                                 # all the data is now ready to generate the new graph
-                                                new_Ggraph = Gstgraph(G, stgraph(new_genera, new_legs_plus, new_edges), {
+                                                new_Ggraph = Gstgraph(G, StableGraph(new_genera, new_legs_plus, new_edges), {
                                                 }, new_legact, new_character, hdata=self.hdata)
                                                 new_Ggraph.vertact_reconstruct()
                                                 degen += [new_Ggraph]
@@ -1283,7 +1300,7 @@ def trivGgraph(gen, D):
             character[j + 1 + n] = (L[j] * e[0] * L[j].inverse(), e[1], e[2])
         n += len(L)
 
-    gamma = stgraph([gen], [list(range(1, n + 1))], [])
+    gamma = StableGraph([gen], [list(range(1, n + 1))], [])
 
     return Gstgraph(G, gamma, vertact, legact, character, hdata=D)
 
@@ -2357,7 +2374,7 @@ class decstratum(object):
             for v in range(self.gamma.num_verts()):
                 psiv = {(lnum + 1): psi[self.gamma._legs[v][lnum]]
                         for lnum in range(len(self.gamma._legs[v])) if self.gamma._legs[v][lnum] in psi}
-                currterm.append(decstratum(stgraph([self.gamma.genera(v)], [list(
+                currterm.append(decstratum(StableGraph([self.gamma.genera(v)], [list(
                     range(1, len(self.gamma._legs[v]) + 1))], []), kappa=[kappa[v]], psi=psiv))
             currterm[0].poly *= coeff
             terms.append(currterm)
@@ -2420,7 +2437,7 @@ class Htautclass(object):
         if self.terms == []:
             raise ValueError('Htautclass does not know its graph, failed to convert to prodHclass')
         else:
-            gamma0 = stgraph([self.terms[0].Gr.gamma.g()], [self.terms[0].Gr.gamma.list_markings()], [])
+            gamma0 = StableGraph([self.terms[0].Gr.gamma.g()], [self.terms[0].Gr.gamma.list_markings()], [])
             terms = [t.to_decHstratum() for t in self.terms]
             return prodHclass(gamma0, terms)
 
@@ -2779,7 +2796,7 @@ def Graphtodecstratum(G):
                 if G.M[k, j].degree() >= 1:
                     psi[legname + 1] = G.M[k, j][1]
                 legname += 2
-    return decstratum(stgraph(genera, legs, edges), kappa=kappa, psi=psi)
+    return decstratum(StableGraph(genera, legs, edges), kappa=kappa, psi=psi)
 
 # returns the indices of a generating set of R^r \bar M_{g,n} in Pixton's all_strata(g,r,(1,..,n),MODULI_ST)
 # usually this is computed by using the FZ-relations
@@ -2975,7 +2992,7 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
         if len(markings) < n:
             return tautclass([])
         else:
-            return tautclass([decstratum(stgraph([g], [list(range(1, n + 1))], []))])
+            return tautclass([decstratum(StableGraph([g], [list(range(1, n + 1))], []))])
 
     if not cohom_is_taut(g, len(markings), 2 * (3 * g - 3 + len(markings) - r)):
         print('Careful, Hurwitz cycle ' + repr((g, dat)) + ' might not be tautological!\n')
@@ -3039,7 +3056,7 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
         irrpullback = False
         if g >= 1 and (A.rank() < ngens or redundancy):
             irrpullback = True
-            irrbd = stgraph([g - 1], [list(range(1, N + 3))], [(N + 1, N + 2)])
+            irrbd = StableGraph([g - 1], [list(range(1, N + 3))], [(N + 1, N + 2)])
             A = block_matrix([[A], [pullback_matrix(g, N, 3 * g - 3 + N - r, bdry=irrbd)]], subdivide=False)
 
         kpinters = False
@@ -3055,7 +3072,7 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
         # now we must compute the pullbacks of ( forgetful_* \bar H) to the boundary, collect in vector b
         # if kpinters, we also must compute the intersection numbers with polynomials in kppolynomials and concatenate to b
         b = []
-        bar_H = prodHclass(stgraph([g], [list(range(1, N + 1))], []), [decHstratum(stgraph([g],
+        bar_H = prodHclass(StableGraph([g], [list(range(1, N + 1))], []), [decHstratum(StableGraph([g],
                            [list(range(1, N + 1))], []), {0: (g, dat)}, [[0, markingdictionary]])])
 
         for bdry in bdrydiv:
@@ -3274,7 +3291,7 @@ class prodtautclass(object):
             result += R(StableGraph(genera, legs, edges), poly=poly)
         return result
 
-    # given a stgraph gamma0 and (dicv,dicl) a morphism from self.gamma to gamma0 (i.e. self.gamma is a specialization of gamma0)
+    # given a StableGraph gamma0 and (dicv,dicl) a morphism from self.gamma to gamma0 (i.e. self.gamma is a specialization of gamma0)
     # returns the prodtautclass on gamma0 obtained by the partial pushforward along corresponding gluing maps
     def partial_pushforward(self, gamma0, dicv, dicl):
         gamma = self.gamma
@@ -3286,7 +3303,7 @@ class prodtautclass(object):
         # now create list of preimage-graphs, where leg-names and orders are preserved so that decstratums can be used unchanged
         preimgr = []
         for v in range(gamma0.num_verts()):
-            preimgr.append(stgraph([gamma.genera(w) for w in preimv[v]], [gamma.legs(w) for w in preimv[v]], [e for e in gamma.edges(copy=False) if (
+            preimgr.append(StableGraph([gamma.genera(w) for w in preimv[v]], [gamma.legs(w) for w in preimv[v]], [e for e in gamma.edges(copy=False) if (
                 gamma.vertex(e[0]) in preimv[v] and gamma.vertex(e[1]) in preimv[v]) and not (e[0] in usedlegs or e[1] in usedlegs)], mutable=True))
 
         # now go through self.terms, split decstrata onto preimgr (creating temporary prodtautclasses)
@@ -3359,7 +3376,7 @@ class prodtautclass(object):
                 grpoly.expand_vertices(start, numvert)
                 poly *= grpoly
 
-            gamma = stgraph(genera, legs, edges)
+            gamma = StableGraph(genera, legs, edges)
 
             result.terms.append(decHstratum(gamma, spaces, vertdata, dicv0, dicl0, poly))
         return result
@@ -3600,7 +3617,7 @@ def converttoTautvect(D, g=None, n=None, r=None, moduli='st'):
                                  g, r, markings, moduli_type=get_moduli(moduli, DRpy=True)): coeff})
         return result
 
-# returns a Pixton-style graph given a stgraph G and data kappa and psi as in kppoly
+# returns a Pixton-style graph given a StableGraph G and data kappa and psi as in kppoly
 
 
 def Pixtongraph(G, kappa, psi):
@@ -4061,7 +4078,7 @@ class prodHclass(object):
 #      s+='\n\n'
         return s.rstrip('\n\n')
 
-# takes a genus g, a HurwitzData H and a stgraph bdry with exactly one edge, whose markings are a subset of the markings 1,2,..., N of trivGgraph(g,H)
+# takes a genus g, a HurwitzData H and a StableGraph bdry with exactly one edge, whose markings are a subset of the markings 1,2,..., N of trivGgraph(g,H)
 # returns a list with entries (Gr,mult,dicv,dicl) giving all boundary Gstgraphs derived from (g,H) which are specializations of (the forgetful pullback of) Gr, where
 #   * Gr is a Gstgraph
 #   * mult is a rational number giving an appropriate multiplicity for the intersection
@@ -4199,7 +4216,7 @@ def preHbdrystructures(g, H):
 
 
 # summands in prodHclass
-#  * gamma is a stgraph on which this summand lives
+#  * gamma is a StableGraph on which this summand lives
 #  * spaces is a dictionary, assigning entries of the form [g,Hdata] of a genus and HurwitzData Hdata to integer labels a - since these change a lot and are replaced frequently by multiple new labels, this data structure hopefully allows for flexibility
 #  * vertdata gives a list of entries of the form [a, dicl] for each vertex v of gamma, where a is a label (sent to (g,Hdata) by spaces) and dicl is an injective dictionary mapping leg-names of v to the corresponding (standard) numbers of the Hurwitz space of (g,Hdata)
 #  * poly is a kppoly on gamma
@@ -4239,7 +4256,7 @@ class decHstratum(object):
 
     # self represents a morphism H_1 x ... x H_r -i-> M_1 x ... x M_r -pf-> M_1'x ... x M_g', where the first map i is the inclusion of Hurwitz stacks and the second map pf is a product of forgetful maps of some of the M_i. The spaces M_j' are those belonging to the vertices of self.gamma
     # prodforgetpullback takes a dictionary spacelist mapping space labels a_1, ..., a_r to the lists of vertices j using these spaces (i.e. the M_j'-component of pf depends on the M_a_i argument if j in spacelist[a_i])
-    # it returns the pullback of self.poly under pf, which is a prodtautclass on a stgraph being the disjoint union of M_1, ..., M_r (in the order of spacelist.keys())
+    # it returns the pullback of self.poly under pf, which is a prodtautclass on a StableGraph being the disjoint union of M_1, ..., M_r (in the order of spacelist.keys())
     # this function is meant as an auxiliary function for self.evaluate()
     def prodforgetpullback(self, spacelist):
         alist = list(spacelist)
@@ -4250,10 +4267,10 @@ class decHstratum(object):
         N = {a: self.spaces[a][1].nummarks() for a in spacelist}
         forgetlegs = [list(set(range(1, N[self.vertdata[v][0]] + 1)) - set(self.vertdata[v][1].values()))
                       for v in range(self.gamma.num_verts())]
-        resultgraph = stgraph([self.spaces[a][0] for a in spacelist], [list(range(1, N[a] + 1)) for a in N], [])
+        resultgraph = StableGraph([self.spaces[a][0] for a in spacelist], [list(range(1, N[a] + 1)) for a in N], [])
 
         # rename splitted kppolys to match the standard names of markings on the M_i and wrap them in decstrata
-        trivgraphs = [stgraph([self.gamma.genera(i)], [list(self.vertdata[i][1].values())], [])
+        trivgraphs = [StableGraph([self.gamma.genera(i)], [list(self.vertdata[i][1].values())], [])
                       for i in range(self.gamma.num_verts())]
         splitdecs = [[s[i].rename_legs(self.vertdata[i][1]) for i in range(len(s))] for s in splitdecs]
         splitdecs = [[decstratum(trivgraphs[i], poly=s[i]) for i in range(len(s))] for s in splitdecs]
@@ -4419,10 +4436,10 @@ def forgetful_diagonal(g, n, leglists, legdics, T=None):
     # inpu = (g,n,leglists,legdics,T)
     r = len(leglists)
     if T is None:
-        T = tautclass([decstratum(stgraph([g], [list(range(1, n + 1))], []))])
+        T = tautclass([decstratum(StableGraph([g], [list(range(1, n + 1))], []))])
 
-    gamma = stgraph([g for i in range(r)], [list(range(1, n + 1)) for i in range(r)], [])
-    result = prodtautclass(gamma, [[decstratum(stgraph([g], [list(range(1, n + 1))], [])) for i in range(r)]])
+    gamma = StableGraph([g for i in range(r)], [list(range(1, n + 1)) for i in range(r)], [])
+    result = prodtautclass(gamma, [[decstratum(StableGraph([g], [list(range(1, n + 1))], [])) for i in range(r)]])
 
     # We want to obtain small diagonal by intersecting Delta_12, Delta_13, ..., Delta_1r
     # since we will forget markings in the factors 2,..,r, only components of Delta_1i are relevant which have sufficient cohomological degree in the second factor (all others vanish in the pushforward having positive-dimensional fibres)
@@ -4436,7 +4453,7 @@ def forgetful_diagonal(g, n, leglists, legdics, T=None):
                 print("In computation of diagonal : H^%s(bar M_%s,%s) not necessarily tautological" % (rdeg, g, n))
 
         # now compute diagonal
-        Dgamma = stgraph([g, g], [list(range(1, n + 1)), list(range(1, n + 1))], [])
+        Dgamma = StableGraph([g, g], [list(range(1, n + 1)), list(range(1, n + 1))], [])
         Delta = prodtautclass(Dgamma, [])
         for deg in range(0, (3 * g - 3 + n) + 1):
             gi1 = generating_indices(g, n, deg)
@@ -4464,7 +4481,7 @@ def forgetful_diagonal(g, n, leglists, legdics, T=None):
             # note: there can be no half-edge names in the range 1,..,n so simply renaming legs is possible
             t[i].rename_legs(rndics[i])
 
-    result.gamma = stgraph([g for i in range(r)], deepcopy(leglists), [])
+    result.gamma = StableGraph([g for i in range(r)], deepcopy(leglists), [])
 
     return result.consolidate()
 
@@ -5501,7 +5518,7 @@ def barH(g, dat, markings=None):
     N = len(markings)
     msorted = sorted(markings)
     markingdictionary = {i + 1: msorted[i] for i in range(N)}
-    return prodHclass(stgraph([g], [list(range(1, N + 1))], []), [decHstratum(stgraph([g], [list(range(1, N + 1))], []), {0: (g, dat)}, [[0, markingdictionary]])])
+    return prodHclass(StableGraph([g], [list(range(1, N + 1))], []), [decHstratum(StableGraph([g], [list(range(1, N + 1))], []), {0: (g, dat)}, [[0, markingdictionary]])])
 
 
 def Hyperell(g, n=0, m=0):

@@ -1,22 +1,36 @@
 r"""
 The possible different moduli.
+
+This module defines constants for the different moduli availabe in admcycles
+
+- ``MODULI_SM`` : smooth curves
+- ``MODULI_RT`` : rational tail (tree with genus 0 vertices but one)
+- ``MODULI_CT`` : compact type (tree with any kind of vertices)
+- ``MODULI_TL`` : tree like (tree with possibly self-loops)
+- ``MODULI_ST`` : stable curves
+
+EXAMPLES::
+
+    sage: import admcycles.moduli as moduli
+    sage: moduli.MODULI_CT
+    2
 """
 
 import numbers
 
 # Moduli types
-MODULI_SM = 0  # smooth (no edge, just the trivial graph)
-MODULI_RT = 1  # rational tails (tree with genus 0 vertices but one)
-MODULI_CT = 2  # compact type (tree with any kind of vertices)
-MODULI_TL = 3  # tree like (tree with self-loops)
-MODULI_ST = 4  # stable curves (general case)
+MODULI_SM = 0  # smooth curves
+MODULI_RT = 1  # rational tails
+MODULI_CT = 2  # compact type
+MODULI_TL = 3  # tree like
+MODULI_ST = 4  # stable curves
 
 _moduli_to_str = {
-    MODULI_SM: 'sm',    # smooth curves
-    MODULI_RT: 'rt',    # rational tails
-    MODULI_CT: 'ct',    # compact type
-    MODULI_TL: 'tl',    # tree like
-    MODULI_ST: 'st'     # all stable curves
+    MODULI_SM: 'sm',
+    MODULI_RT: 'rt',
+    MODULI_CT: 'ct',
+    MODULI_TL: 'tl',
+    MODULI_ST: 'st'
 }
 _str_to_moduli = {v: k for k, v in _moduli_to_str.items()}
 
