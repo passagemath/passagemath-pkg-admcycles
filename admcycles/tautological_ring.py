@@ -26,6 +26,8 @@ from sage.arith.all import factorial, bernoulli, multinomial
 
 from sage.modules.free_module_element import vector
 
+from sage.groups.perm_gps.constructor import SymmetricGroup
+
 from .moduli import _moduli_to_str, _str_to_moduli, MODULI_ST, MODULI_TL, get_moduli, socle_degree
 from .admcycles import decstratum
 from .stable_graph import StableGraph
@@ -960,14 +962,13 @@ class TautologicalClass(ModuleElement):
         """
         if not bool(self._terms):  # if tautclass is 0, return True
             return True
-        num_leg=self.parent()._n
-        if G == None:
+        num_leg = self.parent()._n
+        if G is None:
             G = SymmetricGroup(num_leg)
         for g in G:
             if self.sn_action(g) != self:
                 return False
         return True
-
 
     def symmetrize(self, G=None):
         r"""
@@ -987,16 +988,16 @@ class TautologicalClass(ModuleElement):
             Polynomial : psi_1*psi_2
         """
 
-        if not bool(self._terms): #if tautclass is 0, return 0
+        if not bool(self._terms):  # if tautclass is 0, return 0
             return 0
         num_leg = self.parent()._n
-        if G == None:
+        if G is None:
             G = SymmetricGroup(num_leg)
-        summed_class=0
+        summed_class = 0
         for g in G:
-            summed_class = summed_class+ Sn_action(self, g)
+            summed_class = summed_class + self.sn_action(g)
 
-        return (1/G.order())*summed_class
+        return (1 / G.order()) * summed_class
 
     def standard_markings(self):
         r"""
