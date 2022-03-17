@@ -920,8 +920,7 @@ class TautologicalClass(ModuleElement):
         else:
             return R([t.rename_legs(dic, inplace=False) for t in self._terms.values()])
 
-
-    def sn_action(self,g):
+    def sn_action(self, g):
         r"""
         Applies group action by g on self
 
@@ -995,7 +994,7 @@ class TautologicalClass(ModuleElement):
             G = SymmetricGroup(num_leg)
         summed_class=0
         for g in G:
-            summed_class = summed_class+ Sn_action(self,g)
+            summed_class = summed_class+ Sn_action(self, g)
 
         return (1/G.order())*summed_class
 
