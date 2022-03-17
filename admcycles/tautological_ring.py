@@ -2,6 +2,7 @@ r"""
 Tautological subring of the cohomology ring of the moduli space of curves.
 """
 
+import itertools
 import numbers
 
 from sage.misc.cachefunc import cached_method
@@ -28,7 +29,7 @@ from sage.modules.free_module_element import vector
 
 from .moduli import _moduli_to_str, _str_to_moduli, MODULI_ST, MODULI_TL, get_moduli, socle_degree
 from .admcycles import decstratum
-from .stable_graph import StableGraph
+from .stable_graph import StableGraph, StableGraphUnion
 
 _CommutativeRings = Rings().Commutative()
 
@@ -1305,6 +1306,14 @@ class TautologicalRing(UniqueRepresentation, Algebra):
     def is_commutative(self):
         return True
 
+    # NOTE: this is broken as it should have been inhertied from categories... but it
+    # is only available for ModulesWithBasis...
+    def tensor(*parents, **kwds):
+        from sage.categories.tensor import tensor
+        constructor = kwds.pop('constructor', tensor)
+        cat = constructor.category_from_parents(parents)
+        return parents[0].__class__.Tensor(parents, category=cat)
+
     @cached_method
     def standard_markings(self):
         r"""
@@ -1744,6 +1753,13 @@ class TautologicalRing(UniqueRepresentation, Algebra):
 
         return self.chern_character_to_class(d, self.hodge_chern_character)
 
+    def irreducible_boundary_graph(self):
+        g = self._g
+        if g == 0:
+            raise ValueError('no irreducible boundary divisor in genus 0')
+        last = self._markings[-1] if self._markings else 0
+        return StableGraph([g - 1], [list(self._markings) + [last + 1, last + 2]], [(last + 1, last + 2)])
+
     def irreducible_boundary_divisor(self):
         r"""
         Return the pushforward of the fundamental class under the irreducible
@@ -1765,10 +1781,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         """
         if self._g == 0:
             return self.zero()
-        g = self._g
-        last = self._markings[-1] if self._markings else 0
-        G = StableGraph([g - 1], [list(self._markings) + [last + 1, last + 2]], [(last + 1, last + 2)])
-        return self(G)
+        return self(self.irreducible_boundary_graph())
 
     # alias
     irrbdiv = irreducible_boundary_divisor
@@ -1941,7 +1954,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         if stg.g() != self._g or stg.n() != self._n:
             raise ValueError('invalid stable graph (has g={}, n={} instead of g={}, n={})'.format(
                 stg.g(), stg.n(), self._g, self._n))
-        markings = tuple(sorted(stg.list_markings()))
+        markings = tuple(stg.list_markings(sort=True))
         if markings != self._markings:
             raise ValueError('invalid stable graph (has markings={} instead of {})'.format(markings, self._markings))
 
@@ -2412,6 +2425,24 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         for i in range(len(L)):
             print('[' + repr(i) + '] : ' + repr(L[i]))
 
+    def relations(self, r, method='FZ'):
+        r"""
+        Return the subspace of relations in degree ``r``.
+        """
+        if self._moduli == 'tl':
+            raise NotImplementedError('not implemented for treelike curves')
+        if method == 'FZ':
+            from sage.matrix.constructor import matrix
+            from .DR import list_all_FZ, convert_vector_to_monomial_basis
+            DR_moduli = get_moduli(self._moduli, DRpy=True)
+            rel = matrix(list_all_FZ(self._g, r, tuple(range(1, self._n + 1)), moduli_type=DR_moduli))
+            relconv = matrix([convert_vector_to_monomial_basis(rel.row(i), self._g, r, tuple(range(1, self._n + 1)), moduli_type=DR_moduli) for i in range(rel.nrows())])
+            return relconv
+        elif method == 'pairing':
+            pass
+        else:
+            raise ValueError('invalid')
+
     # TODO: if elements were immutable, this could be cached
     # TODO: full support for all moduli
     def basis(self, d=None):
@@ -2701,3 +2732,156 @@ class TautologicalRingFunctor(ConstructionFunctor):
         return not (self == other)
 
     __hash__ = ConstructionFunctor.__hash__
+
+###################
+# tensor products #
+###################
+
+class TautologicalClassTensor(TautologicalClass):
+    r"""
+    A tensor product of tautological classes
+    """
+    def degree_list(self):
+        r"""
+        Return the list of multi-degrees of the terms of self.
+        """
+        raise NotImplementedError
+
+# keys are StableGraphUnion
+class TautologicalRingTensor(TautologicalRing):
+    r"""
+    Tensor product of tautological rings
+
+    EXAMPLES::
+
+        sage: from admcycles import TautologicalRing
+        sage: R1 = TautologicalRing(1, [1])
+        sage: R2 = TautologicalRing(1, [2])
+        sage: U = tensor([R1, R2])
+        sage: U
+        TautologicalRingTensor(((1, [1]) # (1, [2])), moduli=st) over Rational Field
+        sage: U.zero()
+        0
+        sage: U.one()
+        Graph :      [1] [[1]] [] # [1] [[2]] []
+        Polynomial : 1
+
+    TESTS::
+
+        sage: from admcycles import TautologicalRing
+        sage: R1 = TautologicalRing(1, [1, 4])
+        sage: R2 = TautologicalRing(1, [2, 3])
+        sage: U = tensor([R1, R2])
+        sage: TestSuite(U).run() # not tested
+    """
+    Element = TautologicalClassTensor
+
+    @staticmethod
+    def __classcall_private__(cls, rings, **kwds):
+        from .tautological_ring import TautologicalRing
+        rings = tuple(rings)
+        if not rings:
+            raise ValueError
+        if any(not isinstance(ring, TautologicalRing) for ring in rings):
+            raise ValueError
+        base_ring = rings[0].base_ring()
+        if any(ring.base_ring() is not base_ring for ring in rings):
+            raise ValueError
+        moduli = rings[0]._moduli
+        if any(ring._moduli != moduli for ring in rings):
+            raise ValueError
+        return super(TautologicalRing, cls).__classcall__(cls, rings, **kwds)
+
+    def __init__(self, rings, **kwds):
+        base_ring = rings[0].base_ring()
+        Algebra.__init__(self, base_ring, category=Algebras(base_ring).Commutative().FiniteDimensional().TensorProducts())
+        self._rings = rings
+        self._g = tuple(ring._g for ring in rings)
+        self._markings = tuple(ring._markings for ring in rings)
+        if len(set().union(*self._markings)) != sum(map(len, self._markings)):
+            raise ValueError('repeated markings')
+        self._n = tuple(ring._n for ring in rings)
+        self._moduli = rings[0]._moduli
+
+    def _repr_(self):
+       return 'TautologicalRingTensor(({}), moduli={}) over {}'.format(
+               ' # '.join('({}, {})'.format(gv, list(nv)) for gv, nv in zip(self._g, self._markings)),
+               _moduli_to_str[self._moduli],
+               self.base_ring())
+
+    @cached_method
+    def trivial_graph(self):
+        r"""
+        Return the stable graph corresponding to the full stratum.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: T1 = TautologicalRing(2, [1, 3])
+            sage: T2 = TautologicalRing(1, [2])
+            sage: U = tensor([T1, T2])
+            sage: U.trivial_graph()
+            [2] [[1, 3]] [] # [1] [[2]] []
+        """
+        return StableGraphUnion([factor.trivial_graph() for factor in self._rings])
+
+    def irreducible_boundary_graphs(self):
+        r"""
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: T1 = TautologicalRing(2, [1, 3])
+            sage: T2 = TautologicalRing(1, [4])
+            sage: T3 = TautologicalRing(1, [2])
+            sage: U = tensor([T1, T2, T3])
+            sage: U.irreducible_boundary_graphs()
+            [[1] [[1, 3, 5, 6]] [(5, 6)] # [1] [[4]] [] # [1] [[2]] [],
+             [2] [[1, 3]] [] # [0] [[4, 5, 6]] [(5, 6)] # [1] [[2]] [],
+             [2] [[1, 3]] [] # [1] [[4]] [] # [0] [[2, 5, 6]] [(5, 6)]]
+
+            sage: U = tensor([TautologicalRing(2), TautologicalRing(2)])
+            sage: U.irreducible_boundary_graphs()
+            [[1] [[1, 2]] [(1, 2)] # [2] [[]] [], [2] [[]] [] # [1] [[1, 2]] [(1, 2)]]
+        """
+        res = []
+        ones = [factor.trivial_graph() for factor in self._rings]
+        if not any(factor._markings for factor in self._rings):
+            last = 0
+        else:
+            last = max(markings[-1] if markings else 0 for markings in self._markings)
+        for i in range(len(self._rings)):
+            irr = ones[:]
+            g = self._g[i]
+            markings = self._markings[i]
+            irr[i] = StableGraph([g - 1], [list(markings) + [last + 1, last + 2]], [(last + 1, last + 2)])
+            res.append(StableGraphUnion(irr))
+        return res
+
+    def irreducible_boundary_divisors(self):
+        return [self(gamma) for gamma in self.irreducible_boundary_graphs()]
+
+    def irreducible_boundary_divisor(self):
+        r"""
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: T1 = TautologicalRing(2, [1, 3])
+            sage: T2 = TautologicalRing(1, [4])
+            sage: T3 = TautologicalRing(1, [2])
+            sage: U = tensor([T1, T2, T3])
+            sage: U.irreducible_boundary_divisor()
+            Graph :      [1] [[1, 3, 5, 6]] [(5, 6)] # [1] [[4]] [] # [1] [[2]] []
+            Polynomial : 1
+            <BLANKLINE>
+            Graph :      [2] [[1, 3]] [] # [0] [[4, 5, 6]] [(5, 6)] # [1] [[2]] []
+            Polynomial : 1
+            <BLANKLINE>
+            Graph :      [2] [[1, 3]] [] # [1] [[4]] [] # [0] [[2, 5, 6]] [(5, 6)]
+            Polynomial : 1
+        """
+        return sum(self.irreducible_boundary_divisors())
+
+    def some_elements(self):
+        return [self.one()] + self.irreducible_boundary_divisors()
+
+TautologicalRing.Tensor = TautologicalRingTensor
