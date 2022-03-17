@@ -1046,13 +1046,14 @@ def KassPagani_basis(g,n):
     output = []
     if n==0:
         for h in range(1, floor((g-1)/2) + 1):
-            output.append((h, []))
+            output.append((h, ()))
     else:
         for h in range(g+1):
             for m in powerset(range(2,n+1)):
                 m.append(1)
+                m.sort()
                 if 2*h-2 + len(m) + 1 >0 and 2*(g-h) - 2 + n - len(m) + 1 >0:
-                    output.append((h, m))
+                    output.append((h, tuple(m)))
     if g==0:
         return output
     if g==1 and n == 1:
@@ -2827,7 +2828,7 @@ class PiecewisePolynomialRingFunctor(ConstructionFunctor):
     __hash__ = ConstructionFunctor.__hash__
 
 
-def logDR(g, Avector, d=None, phi=0):
+def logDR(g, Avector, d=None, phi=None):
     r"""
     Return the log double ramification cycle DR_g(Avector) in codimension d,
     computed via the stability condition phi.
@@ -2871,6 +2872,11 @@ def logDR(g, Avector, d=None, phi=0):
         -1/6
     """
     n = len(Avector)
+    if phi is None and sum(Avector) == 0:
+        V = GraphStabilitySpace(g,n)
+        LL = KassPagani_basis(g, n)
+        phi = V(0, {LL[i]:choice([-1,1])*(2^(-g-n))*random() for i in range(len(LL))})
+        print('Chosen', phi)
     k = ZZ(sum(Avector)/ZZ(2*g-2+n))
     M = ModuliStableTropicalCurves(g,n)
     # if phi is None:
