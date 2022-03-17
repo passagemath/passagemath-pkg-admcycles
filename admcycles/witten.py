@@ -10,7 +10,8 @@ import itertools
 from six.moves import range
 
 from admcycles.admcycles import Tautv_to_tautclass, tautclass
-from admcycles.DR import *
+from admcycles.DR import X, MODULI_ST, MODULI_RT, MODULI_CT, MODULI_SM, single_stratum, autom_count, interpolate, num_strata, convert_vector_to_monomial_basis
+
 from admcycles import TautologicalRing
 
 # from sage.combinat.subset import Subsets
@@ -25,6 +26,8 @@ from sage.rings.integer import Integer
 from sage.calculus.var import var
 from sage.misc.functional import symbolic_sum
 from sage.symbolic.ring import SR
+from copy import copy
+from sage.misc.cachefunc import cached_function
 
 try:
     from collections.abc import Iterable
