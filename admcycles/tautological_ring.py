@@ -920,6 +920,85 @@ class TautologicalClass(ModuleElement):
         else:
             return R([t.rename_legs(dic, inplace=False) for t in self._terms.values()])
 
+    
+    def sn_action(self, g):
+        r"""
+        Applies group action by g on self
+
+        INPUT::
+        g: element of symmetric group
+
+        EXAMPLES::
+
+            sage: from admcycles import *
+            sage: R=TautologicalRing(1,2)                                                   
+            sage: cl=R.psi(1)*R.psi(2)                                                      
+            sage: G=SymmetricGroup(2)                                                                                                             
+            sage: g=G('(1,2)')
+            sage: cl.sn_action(g)
+            Graph :      [1] [[1, 2]] []
+            Polynomial : psi_2*psi_1
+        """
+        dic=g.dict()
+        out_class=self.copy()
+        out_class.rename_legs(dic)
+        return out_class
+
+
+    def is_symmetric(self, G=None):
+        r"""
+        Checks if self is symmetric under action of G
+
+        INPUT::
+        G: subgroup of symmetric group, if no argument is given take Sn
+
+        EXAMPLES::
+
+            sage: from admcycles import *
+            sage: R=TautologicalRing(1,2)                                                   
+            sage: cl=R.psi(1)*R.psi(2)                                                                                                                                                                  
+            sage: cl.is_symmetic()
+            True
+        """
+        if not bool(self._terms): #if tautclass is 0, return True
+            return True
+        num_leg=self.parent()._n
+        if G==None:
+            G = SymmetricGroup(num_leg)
+        for g in G:
+            if sn_action(self,g) != self:
+                return False
+        return True
+
+
+    def symmetrize(self, G=None):
+        r"""
+        returns symmetrisation of self under action of G
+
+        INPUT::
+        G: subgroup of symmetric group, if no argument is given take Sn
+
+        EXAMPLES::
+
+            sage: from admcycles import *
+            sage: R=TautologicalRing(1,2)                                                   
+            sage: cl=R.psi(1)*R.psi(2)                                                      
+            sage: G=SymmetricGroup(2)                                                                                                             
+            sage: cl.symmetrize()
+            Graph :      [1] [[1, 2]] []
+            Polynomial : psi_1*psi_2
+        """
+        if not bool(self._terms): #if tautclass is 0, return 0
+            return 0
+        num_leg=self.parent()._n
+        if G==None:
+            G = SymmetricGroup(num_leg)
+        summed_class=0
+        for g in G:
+            summed_class=summed_class+ Sn_action(self,g) 
+
+        return (1/G.order())*summed_class
+
     def standard_markings(self):
         r"""
         Return an isomorphic tautological class where standard markings `{1, 2, ..., n}`
