@@ -1,12 +1,11 @@
 r"""
 Frobenius algebra built from a basis.
-
-This file is intended to move to sage source code.
 """
 
 from admcycles.categories.frobenius_algebras import FrobeniusAlgebras
 from sage.combinat.free_module import CombinatorialFreeModule
 from sage.misc.abstract_method import abstract_method
+from sage.misc.cachefunc import cached_method
 
 
 class CombinatorialFrobeniusAlgebra(CombinatorialFreeModule):
@@ -32,25 +31,20 @@ class CombinatorialFrobeniusAlgebra(CombinatorialFreeModule):
     def trace_on_basis(self, a):
         raise NotImplementedError
 
-    # NOTE: what is the purpose of this function?
-    # NOTE: Why is it called product_tensor and not tensor_product?
-    def product_tensor_on_basis(self, a, b, c):
-        r"""
-        Return the coefficent of the basis vector ``v_c`` of the Frobenius form evaluated at ``(v_a,v_b)``.
-        """
-        prod = self.product_on_basis(a,b).monomial_coefficients()
-        if (prod.get(c) == None):
-            return 0
-        else:
-            return prod.get(c)
-
     def coproduct_on_basis(self, a):
         r"""
-        Return the Frobenius form evaluated at ``(a,b)``.
+        Return the coproduct evaluated at ``(a)``.
         """
-        I = list(self._indices)
+        I = self._indices
         B = self.basis()
         return sum(sum(self.product_on_basis(a, m)[b] * self.frobenius_coform_on_basis(m, c) for m in I) * B[b].tensor(B[c]) for b in I for c in I)
+
+    def coproduct_tensor_on_basis(self, a, b, c):
+        r"""
+        Return the coefficient of ``v_b x v_a`` of the coproduct evaluated at ``v_a``.
+        """
+        I = self._indices
+        return sum(self.product_on_basis(a, m)[b] * self.frobenius_coform_on_basis(m, c) for m in I)
 
     def frobenius_form_on_basis(self, a, b):
         r"""
@@ -94,3 +88,99 @@ class CombinatorialFrobeniusAlgebra(CombinatorialFreeModule):
         """
         x = self.coerce(x)
         return sum(coeff * self.trace_on_basis(key) for (key, coeff) in x.monomial_coefficients(copy=False).items())
+
+    @cached_method
+    def _h_matrix(self):
+        r"""
+        Matrix to compute the topological field theory in higher genera.
+        """
+        from sage.matrix.constructor import matrix
+        I = self._indices
+        h = matrix(self.dimension(), [sum(self.product_on_basis(c, d)[b] * self.coproduct_tensor_on_basis(a, c, d) for c in I for d in I) for b in I for a in I])
+        h.set_immutable()
+        return h
+
+    @cached_method
+    def _omega_g_1(self, g):
+        r"""
+        Return the dictionary ``{a: omega_g_1(v_a)}``.
+        """
+        h_pow_g = self._h_matrix() ** g
+        return {a: self.trace(self.from_vector(h_pow_g.column(i))) for i, a in enumerate(self._indices)}
+
+    def topological_field_theory_on_basis(self, g, a):
+        r"""
+        Return the value of the topological field theory.
+
+        INPUT:
+
+        V: Frobenius algebra
+        g: genus
+        a: is a list of indices
+
+        OUTPUT:
+
+        omega_{g,n}(v_{a1} x ... x v_{an})
+
+        EXAMPLES::
+
+            sage: from admcycles import frobenius_algebras
+            sage: import itertools
+
+        Testing Chiodo TFT::
+
+            sage: def tft_chiodo(g, a, r):
+            ....:     return r**(2*g - 1) if sum(a, 0) % r == 0 else 0
+            sage: for r in range(1, 6):
+            ....:     C = frobenius_algebras.Chiodo(r)
+            ....:     for g in range(4):
+            ....:         for n in range(6):
+            ....:             for a in itertools.product(C.indices(), repeat=n):
+            ....:                 lhs = C.tft_on_basis(g, a)
+            ....:                 rhs = tft_chiodo(g, a, r)
+            ....:                 assert lhs == rhs, 'r={} g={} a={} C.tft(g,a)={} tft_chiodo(g,a,r)={}'.format(r, g, a, lhs, rhs)
+
+        Testing Witten TFT (first shift)::
+
+            sage: def tft_witten1(g, a, r):
+            ....:    return (r-1)**g if (g-1-sum(a)) % (r-1) == 0 else 0
+            sage: for r in range(2, 6):
+            ....:     W1 = frobenius_algebras.Witten1(r)
+            ....:     for g in range(4):
+            ....:         for n in range(6):
+            ....:             for a in itertools.product(W1.indices(), repeat=n):
+            ....:                 lhs = W1.tft_on_basis(g, a)
+            ....:                 rhs = tft_witten1(g, a, r)
+            ....:                 assert lhs == rhs, 'r={} g={} a={} W1.tft(g,a)={} tft_witten1={}'.format(r, g, a, lhs, rhs)
+        """
+        n = len(a)
+        if n == 0:
+            vg = self._omega_g_1(g)
+            return sum(c * vg[i] for i, c in self.one().monomial_coefficients().items())
+        elif n == 1:
+            if g == 0:
+                return self.trace_on_basis(a[0])
+            elif g > 0:
+                return self._omega_g_1(g)[a[0]]
+        elif n >= 2:
+            result = self.base_ring().zero()
+            for i, coeff in self.product_on_basis(a[n-2], a[n-1]).monomial_coefficients().items():
+                result += coeff * self.tft_on_basis(g, a[0:n-2] + (i,))
+            return result
+
+    tft_on_basis = topological_field_theory_on_basis
+
+    def topological_field_theory(self):
+        r"""
+        Return the topological field associated to this Frobenius algebra.
+
+        EXAMPLES::
+
+            sage: from admcycles import frobenius_algebras
+            sage: C = frobenius_algebras.Chiodo(4)
+            sage: O = C.tft()
+        """
+        from admcycles.cohomological_field_theory import CohFT
+        return CohFT(self, self.frobenius_matrix(), self.tft_on_basis)
+
+    tft = topological_field_theory

@@ -12,6 +12,8 @@ class SpinChiodoFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
     
     """
     def __init__(self, r, base_ring=QQ, prefix='SC'):
+        if r % 2 == 1 or r <= 0:
+            raise ValueError('r must be positive and even')
         s = (r/2)
         R = Zmod(s-1)
         CombinatorialFrobeniusAlgebra.__init__(self,
@@ -20,7 +22,7 @@ class SpinChiodoFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
                                                prefix=prefix)
      
     def _repr_(self):
-        return 'Spin Chiodo of dimension {}'.format(self.dimension())
+        return 'Spin Chiodo of dimension {}, the dimension must be even'.format(self.dimension())
 
     def trace_on_basis(self, a):
         R = self.base_ring()

@@ -1,0 +1,118 @@
+]0;~/cohomological_field_theory/admcycles/admcycles/algebras[01;34m~/cohomological_field_theory/admcycles/admcycles/algebras[00m$ [K]0;~/cohomological_field_theory/admcycles/admcycles/algebras[01;34m~/cohomological_field_theory/admcycles/admcycles/algebras[00m$ exit[Ktsage [K[K[K[K[Kexpitsagecd ..[3Plscd admcycles/ls[Kgit diff[3Pcd ..[3Plssage -t admcycles/tautological_ring.py [23Pecho $PYTHONPATHsage -t --force-lib witten_frobenius_algebra.py cd algebras/[Ksage -t --force-lib witten_frobenius_algebra.py [32Pecho $PYTHONPATH
+
+]0;~/cohomological_field_theory/admcycles/admcycles/algebras[01;34m~/cohomological_field_theory/admcycles/admcycles/algebras[00m$ cd ..
+]0;~/cohomological_field_theory/admcycles/admcycles[01;34m~/cohomological_field_theory/admcycles/admcycles[00m$ ls
+DR.py       Rmatrices.py  [0m[01;34m__pycache__[0m   [01;34malgebras[0m    cohomological_field_theory.py  [01;34mdiffstrata[0m                    graph_sum.py  stable_graph.py     superseded.py
+GRRcomp.py  __init__.py   admcycles.py  [01;34mcategories[0m  deprecations.py                double_ramification_cycle.py  moduli.py     stratarecursion.py  tautological_ring.py
+]0;~/cohomological_field_theory/admcycles/admcycles[01;34m~/cohomological_field_theory/admcycles/admcycles[00m$ cd ..
+]0;~/cohomological_field_theory/admcycles[01;34m~/cohomological_field_theory/admcycles[00m$ export PYTHONPATH=$()p)w)d)
+]0;~/cohomological_field_theory/admcycles[01;34m~/cohomological_field_theory/admcycles[00m$ cd [K[K[Kcd ..
+]0;~/cohomological_field_theory[01;34m~/cohomological_field_theory[00m$ cd ..export PYTHONPATH=$(pwd)cd ..[K[3Plscd ..echo $PYTHONPATHxit[K[Kt[1Ppitsagecd ..[3Plscd admcycles/ls[Kgit diff[3Pcd ..[3Plssage -t admcycles/tautological_ring.py [C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[23Pecho $PYTHONPATHsage -t --force-lib witten_frobenius_algebra.py [C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[32Pecho $PYTHONPATHsage -t --force-lib witten_frobenius_algebra.py [C[1@a[1@d[1@m[1@c[1@y[1@c[1@l[1@e[1@s[1@/[1@a[1@d[1@m[1@c[1@y[1@c[1@l[1@e[1@s[1@/
+too few successful tests, not using stored timings
+Running doctests with ID 2022-03-17-17-31-54-4235c360.
+Git branch: develop
+Using --optional=4ti2,barvinok,benzene,bliss,buckygen,build,ccache,coxeter3,cryptominisat,csdp,cunningham_tables,database_cremona_ellcurve,database_kohel,database_symbolic_data,debian,dot2tex,e_antic,fricas,frobby,gap_jupyter,gap_packages,glucose,gp2c,igraph,kenzo,latte_int,libsemigroups,lidia,lrslib,mcqd,meataxe,normaliz,notedown,palettable,pandoc_attributes,pari_elldata,pari_galpol,pip,plantri,polylib,polytopes_db_4d,pycosat,pynormaliz,pysingular,rst2ipynb,rubiks,saclib,sage,sage_spkg,sip,sirocco,tdlib,texttable,tides
+Features to be detected: 4ti2,benzene,bliss,buckygen,conway_polynomials,csdp,database_cremona_ellcurve,database_cremona_mini_ellcurve,database_jones_numfield,database_knotinfo,dvipng,graphviz,imagemagick,jupymake,kenzo,latte_int,lrslib,mcqd,meataxe,pandoc,pdf2svg,plantri,pynormaliz,rubiks,sage.combinat,sage.geometry.polyhedron,sage.graphs,sage.plot,sage.rings.number_field,sage.rings.real_double,sage.symbolic,sage_numerical_backends_coin,sagemath_doc_html,sphinx,tdlib
+Doctesting 1 file.
+sage -t --random-seed=128913797908242261267534782034824878364 admcycles/admcycles/witten_frobenius_algebra.py
+    FileNotFoundError in doctesting framework
+**********************************************************************
+Traceback (most recent call last):
+  File "/ext/sage/9.5/local/var/lib/sage/venv-python3.9.9/lib/python3.9/site-packages/sage/doctest/forker.py", line 2475, in __call__
+    doctests, extras = self._run(runner, options, results)
+  File "/ext/sage/9.5/local/var/lib/sage/venv-python3.9.9/lib/python3.9/site-packages/sage/doctest/forker.py", line 2523, in _run
+    doctests, extras = self.source.create_doctests(sage_namespace)
+  File "/ext/sage/9.5/local/var/lib/sage/venv-python3.9.9/lib/python3.9/site-packages/sage/doctest/sources.py", line 740, in create_doctests
+    raise IOError(errno.ENOENT, "File does not exist", self.path)
+FileNotFoundError: [Errno 2] File does not exist: 'admcycles/admcycles/witten_frobenius_algebra.py'
+
+----------------------------------------------------------------------
+sage -t --random-seed=128913797908242261267534782034824878364 admcycles/admcycles/witten_frobenius_algebra.py  # FileNotFoundError in doctesting framework
+----------------------------------------------------------------------
+Total time for all tests: 0.1 seconds
+    cpu time: 0.0 seconds
+    cumulative wall time: 0.0 seconds
+Features detected for doctesting: 
+[1m=========================================================================== test session starts ===========================================================================[0m
+platform linux -- Python 3.9.9, pytest-6.2.5, py-1.11.0, pluggy-1.0.0
+sensitiveurl: .*
+rootdir: /home/user/cohomological_field_theory
+plugins: anyio-3.5.0, hypothesis-6.36.1, base-url-1.4.2, cov-3.0.0, forked-1.4.0, html-3.1.1, ipynb-1.1.1, metadata-1.11.0, mock-3.7.0, param-0.1.1, repeat-0.9.1, selenium-2.0.1, timeout-2.1.0, variables-1.9.0, xdist-2.5.0
+[1mcollecting ... [0m[1mcollected 0 items                                                                                                                                                         [0m
+
+[33m========================================================================== [33mno tests ran[0m[33m in 0.03s[0m[33m ==========================================================================[0m
+[31mERROR: file or directory not found: admcycles/admcycles/witten_frobenius_algebra.py
+[0m
+]0;~/cohomological_field_theory[01;34m~/cohomological_field_theory[00m$ sage -t --force-lib admcycles/admcycles/witten_frobenius_algebra.py [C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[Kls
+ TODO.md   [0m[01;34madmcycles[0m   frobenius_demo.ipynb   frobenius_tests.sh  'list of Frobenius algebras.md'   tft.ipynb
+]0;~/cohomological_field_theory[01;34m~/cohomological_field_theory[00m$ lssage -t --force-lib admcycles/admcycles/witten_frobenius_algebra.py [C[C[1@a[1@l[1@g[1@e[1@b[1@r[1@a[1@s[1@/
+too few successful tests, not using stored timings
+Running doctests with ID 2022-03-17-17-32-21-c11c7879.
+Git branch: develop
+Using --optional=4ti2,barvinok,benzene,bliss,buckygen,build,ccache,coxeter3,cryptominisat,csdp,cunningham_tables,database_cremona_ellcurve,database_kohel,database_symbolic_data,debian,dot2tex,e_antic,fricas,frobby,gap_jupyter,gap_packages,glucose,gp2c,igraph,kenzo,latte_int,libsemigroups,lidia,lrslib,mcqd,meataxe,normaliz,notedown,palettable,pandoc_attributes,pari_elldata,pari_galpol,pip,plantri,polylib,polytopes_db_4d,pycosat,pynormaliz,pysingular,rst2ipynb,rubiks,saclib,sage,sage_spkg,sip,sirocco,tdlib,texttable,tides
+Features to be detected: 4ti2,benzene,bliss,buckygen,conway_polynomials,csdp,database_cremona_ellcurve,database_cremona_mini_ellcurve,database_jones_numfield,database_knotinfo,dvipng,graphviz,imagemagick,jupymake,kenzo,latte_int,lrslib,mcqd,meataxe,pandoc,pdf2svg,plantri,pynormaliz,rubiks,sage.combinat,sage.geometry.polyhedron,sage.graphs,sage.plot,sage.rings.number_field,sage.rings.real_double,sage.symbolic,sage_numerical_backends_coin,sagemath_doc_html,sphinx,tdlib
+Doctesting 1 file.
+sage -t --random-seed=321832162706471085680194588641353691036 admcycles/admcycles/algebras/witten_frobenius_algebra.py
+    [12 tests, 0.32 s]
+----------------------------------------------------------------------
+All tests passed!
+----------------------------------------------------------------------
+Total time for all tests: 0.4 seconds
+    cpu time: 0.3 seconds
+    cumulative wall time: 0.3 seconds
+Features detected for doctesting: 
+[1m=========================================================================== test session starts ===========================================================================[0m
+platform linux -- Python 3.9.9, pytest-6.2.5, py-1.11.0, pluggy-1.0.0
+sensitiveurl: .*
+rootdir: /home/user/cohomological_field_theory/admcycles
+plugins: anyio-3.5.0, hypothesis-6.36.1, base-url-1.4.2, cov-3.0.0, forked-1.4.0, html-3.1.1, ipynb-1.1.1, metadata-1.11.0, mock-3.7.0, param-0.1.1, repeat-0.9.1, selenium-2.0.1, timeout-2.1.0, variables-1.9.0, xdist-2.5.0
+[1mcollecting ... [0m[1mcollected 0 items / 1 error                                                                                                                                               [0m
+
+================================================================================= ERRORS ==================================================================================
+[31m[1m_____________________________________________________ ERROR collecting admcycles/algebras/witten_frobenius_algebra.py _____________________________________________________[0m
+[31mImportError while importing test module '/home/user/cohomological_field_theory/admcycles/admcycles/algebras/witten_frobenius_algebra.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+admcycles/admcycles/algebras/witten_frobenius_algebra.py:4: in <module>
+    from .combinatorial_frobenius_algebra import CombinatorialFrobeniusAlgebra
+E   ImportError: attempted relative import with no known parent package[0m
+========================================================================= short test summary info =========================================================================
+ERROR admcycles/admcycles/algebras/witten_frobenius_algebra.py
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+[31m============================================================================ [31m[1m1 error[0m[31m in 0.54s[0m[31m =============================================================================[0m
+]0;~/cohomological_field_theory[01;34m~/cohomological_field_theory[00m$ sage -t --force-lib admcycles/admcycles/algebras/witten_frobenius_algebra.py [1P[1P[1P[1P[1P[1P[1@q[1@c[1@o[1@h[C[1@_[1@P[1@1[1@2
+too few successful tests, not using stored timings
+Running doctests with ID 2022-03-17-17-33-26-9b725645.
+Git branch: develop
+Using --optional=4ti2,barvinok,benzene,bliss,buckygen,build,ccache,coxeter3,cryptominisat,csdp,cunningham_tables,database_cremona_ellcurve,database_kohel,database_symbolic_data,debian,dot2tex,e_antic,fricas,frobby,gap_jupyter,gap_packages,glucose,gp2c,igraph,kenzo,latte_int,libsemigroups,lidia,lrslib,mcqd,meataxe,normaliz,notedown,palettable,pandoc_attributes,pari_elldata,pari_galpol,pip,plantri,polylib,polytopes_db_4d,pycosat,pynormaliz,pysingular,rst2ipynb,rubiks,saclib,sage,sage_spkg,sip,sirocco,tdlib,texttable,tides
+Features to be detected: 4ti2,benzene,bliss,buckygen,conway_polynomials,csdp,database_cremona_ellcurve,database_cremona_mini_ellcurve,database_jones_numfield,database_knotinfo,dvipng,graphviz,imagemagick,jupymake,kenzo,latte_int,lrslib,mcqd,meataxe,pandoc,pdf2svg,plantri,pynormaliz,rubiks,sage.combinat,sage.geometry.polyhedron,sage.graphs,sage.plot,sage.rings.number_field,sage.rings.real_double,sage.symbolic,sage_numerical_backends_coin,sagemath_doc_html,sphinx,tdlib
+Doctesting 1 file.
+sage -t --random-seed=238388097963291084314984274202022030485 admcycles/admcycles/algebras/qcoh_P12_frobenius_algebra.py
+    [2 tests, 0.30 s]
+----------------------------------------------------------------------
+All tests passed!
+----------------------------------------------------------------------
+Total time for all tests: 0.3 seconds
+    cpu time: 0.3 seconds
+    cumulative wall time: 0.3 seconds
+Features detected for doctesting: 
+[1m=========================================================================== test session starts ===========================================================================[0m
+platform linux -- Python 3.9.9, pytest-6.2.5, py-1.11.0, pluggy-1.0.0
+sensitiveurl: .*
+rootdir: /home/user/cohomological_field_theory/admcycles
+plugins: anyio-3.5.0, hypothesis-6.36.1, base-url-1.4.2, cov-3.0.0, forked-1.4.0, html-3.1.1, ipynb-1.1.1, metadata-1.11.0, mock-3.7.0, param-0.1.1, repeat-0.9.1, selenium-2.0.1, timeout-2.1.0, variables-1.9.0, xdist-2.5.0
+[1mcollecting ... [0m[1mcollected 0 items / 1 error                                                                                                                                               [0m
+
+================================================================================= ERRORS ==================================================================================
+[31m[1m____________________________________________________ ERROR collecting admcycles/algebras/qcoh_P12_frobenius_algebra.py ____________________________________________________[0m
+[31mImportError while importing test module '/home/user/cohomological_field_theory/admcycles/admcycles/algebras/qcoh_P12_frobenius_algebra.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+admcycles/admcycles/algebras/qcoh_P12_frobenius_algebra.py:1: in <module>
+    from .combinatorial_frobenius_algebra import CombinatorialFrobeniusAlgebra
+E   ImportError: attempted relative import with no known parent package[0m
+========================================================================= short test summary info =========================================================================
+ERROR admcycles/admcycles/algebras/qcoh_P12_frobenius_algebra.py
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+[31m============================================================================ [31m[1m1 error[0m[31m in 0.54s[0m[31m =============================================================================[0m
+]0;~/cohomological_field_theory[01;34m~/cohomological_field_theory[00m$ [K]0;~/cohomological_field_theory[01;34m~/cohomological_field_theory[00m$ 

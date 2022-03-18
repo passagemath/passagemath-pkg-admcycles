@@ -5,22 +5,22 @@ from sage.rings.finite_rings.integer_mod_ring import Zmod
 
 class TrivialFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
     r"""
-    The trivial Frobenius Algebra
+    The trivial Frobenius Algebra.
 
     EXAMPLES::
 
-        sage: from admcycles.algebras.trivial_frobenius_algebra import TrivialFrobeniusAlgebra
-        sage: A1 = TrivialFrobeniusAlgebra()
+        sage: from admcycles import frobenius_algebras
+        sage: A1 = frobenius_algebras.Trivial()
         sage: A1
         Trivial Frobenius Algebra of dimension 1
 
     TESTS::
 
-        sage: from admcycles.algebras.trivial_frobenius_algebra import TrivialFrobeniusAlgebra
-        sage: TestSuite(TrivialFrobeniusAlgebra()).run()
+        sage: from admcycles import frobenius_algebras
+        sage: TestSuite(frobenius_algebras.Trivial()).run()
     """
     def __init__(self, prefix='A1'):
-        R = Zmod(1)
+        R = (0,)
         CombinatorialFrobeniusAlgebra.__init__(self,
                                                base_ring=QQ,
                                                basis_keys=R,

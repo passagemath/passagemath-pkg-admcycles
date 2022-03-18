@@ -10,8 +10,8 @@ class ChiodoFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
 
     EXAMPLES::
 
-        sage: from admcycles.algebras.chiodo_frobenius_algebra import ChiodoFrobeniusAlgebra
-        sage: V = ChiodoFrobeniusAlgebra(4)
+        sage: from admcycles import frobenius_algebras
+        sage: V = frobenius_algebras.Chiodo(4)
         sage: V
         Chiodo Frobenius Algebra r=4 s=0
         sage: v0, v1, v2, v3 = V.basis()
@@ -20,13 +20,13 @@ class ChiodoFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
 
     TESTS::
 
-        sage: from admcycles.algebras.chiodo_frobenius_algebra import ChiodoFrobeniusAlgebra
-        sage: TestSuite(ChiodoFrobeniusAlgebra(1)).run()
-        sage: TestSuite(ChiodoFrobeniusAlgebra(2, 0)).run()
-        sage: TestSuite(ChiodoFrobeniusAlgebra(2, 1)).run()
-        sage: TestSuite(ChiodoFrobeniusAlgebra(3, 0)).run()
-        sage: TestSuite(ChiodoFrobeniusAlgebra(3, 1)).run()
-        sage: TestSuite(ChiodoFrobeniusAlgebra(3, 2)).run()
+        sage: from admcycles import frobenius_algebras
+        sage: TestSuite(frobenius_algebras.Chiodo(1)).run()
+        sage: TestSuite(frobenius_algebras.Chiodo(2, 0)).run()
+        sage: TestSuite(frobenius_algebras.Chiodo(2, 1)).run()
+        sage: TestSuite(frobenius_algebras.Chiodo(3, 0)).run()
+        sage: TestSuite(frobenius_algebras.Chiodo(3, 1)).run()
+        sage: TestSuite(frobenius_algebras.Chiodo(3, 2)).run()
     """
     def __init__(self, r, s=0, base_ring=QQ, prefix='V'):
         R = Zmod(r)
@@ -38,7 +38,7 @@ class ChiodoFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
 
     def change_ring(self, base_ring):
         return ChiodoFrobeniusAlgebra(self.dimension(), self._s, base_ring, self.prefix())
-        
+
     def _repr_(self):
         return 'Chiodo Frobenius Algebra r={} s={}'.format(self.dimension(), self._s)
 
@@ -48,8 +48,8 @@ class ChiodoFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
 
         EXAMPLES::
 
-            sage: from admcycles.algebras.chiodo_frobenius_algebra import ChiodoFrobeniusAlgebra
-            sage: V = ChiodoFrobeniusAlgebra(3, 2)
+            sage: from admcycles import frobenius_algebras
+            sage: V = frobenius_algebras.Chiodo(3, 2)
             sage: a, b, c = V._indices
             sage: V.trace_on_basis(a)
             1/3
@@ -74,8 +74,8 @@ class ChiodoFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
 
         EXAMPLES::
 
-            sage: from admcycles.algebras.chiodo_frobenius_algebra import ChiodoFrobeniusAlgebra
-            sage: V = ChiodoFrobeniusAlgebra(4)
+            sage: from admcycles import frobenius_algebras
+            sage: V = frobenius_algebras.Chiodo(4)
             sage: V.one()
             V[0]
             sage: v0, v1, v2, v3 = V.basis()

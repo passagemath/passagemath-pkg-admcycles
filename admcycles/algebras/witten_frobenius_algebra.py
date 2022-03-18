@@ -61,8 +61,8 @@ class Witten2FrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
 
     EXAMPLES::
 
-        sage: from admcycles.algebras.witten_frobenius_algebra import Witten2FrobeniusAlgebra
-        sage: W = Witten2FrobeniusAlgebra(4)
+        sage: from admcycles import frobenius_algebras
+        sage: W = frobenius_algebras.Witten2(4)
         sage: W
         Witten shifted along v_{r-1} of dimension 3
 
