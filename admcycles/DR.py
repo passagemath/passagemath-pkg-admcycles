@@ -1206,10 +1206,10 @@ def rels_matrix(g, r, n, symm, moduli_type, FZ):
     TESTS::
 
       sage: from admcycles.DR import rels_matrix
-      sage: sum(rels_matrix(2,2,4,1,2,false).echelon_form().column(-1))
+      sage: sum(rels_matrix(2,2,4,2,1,false).echelon_form().column(-1))
       38
 
-      sage: rels_matrix(2,2,4,1,0,false).echelon_form()[0]==rels_matrix(2,2,4,1,0,true).echelon_form()[0]
+      sage: rels_matrix(2,2,4,0,1,false).echelon_form()[0]==rels_matrix(2,2,4,0,1,true).echelon_form()[0]
       True
     """
     m = get_memory_usage()
