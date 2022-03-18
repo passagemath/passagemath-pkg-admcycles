@@ -26,7 +26,7 @@ from sage.arith.all import factorial, bernoulli, multinomial
 
 from sage.modules.free_module_element import vector
 
-from sage.groups.perm_gps.constructor import SymmetricGroup
+from sage.groups.perm_gps.permgroup_named import SymmetricGroup
 
 from .moduli import _moduli_to_str, _str_to_moduli, MODULI_ST, MODULI_TL, get_moduli, socle_degree
 from .admcycles import decstratum
