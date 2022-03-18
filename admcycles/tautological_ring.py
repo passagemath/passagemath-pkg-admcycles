@@ -957,7 +957,7 @@ class TautologicalClass(ModuleElement):
             sage: from admcycles import *
             sage: R=TautologicalRing(1,2)
             sage: cl=R.psi(1)*R.psi(2)
-            sage: cl.is_symmetic()
+            sage: cl.is_symmetric()
             True
         """
         if not bool(self._terms):  # if tautclass is 0, return True
