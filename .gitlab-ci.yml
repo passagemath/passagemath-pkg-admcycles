@@ -177,8 +177,9 @@ pages:
   script:
     - cd docs
     - make html
+    - mv build/html ../public
   artifacts:
     paths:
-      - docs/build/html
+      - public
   only:
     - master
