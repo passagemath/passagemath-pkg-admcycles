@@ -43,16 +43,7 @@ from admcycles.tautological_ring import TautologicalRing
 
 from admcycles.admcycles import FZreconstruct
 
-def my_import(module_name, func_name='*'):
-    import os
-    os.system('sage --preparse ' + module_name + '.sage')
-    os.system('mv ' + module_name + '.sage.py ' + module_name + '.py')
 
-    from sage.misc.python import Python
-    python = Python()
-    python.eval('from ' + module_name + ' import ' + func_name, globals())
-
-# my_import("Hurwitz")
 from admcycles.hurwitz.Hurwitz import *
 
 class AdmissibleCoverGraph(object):
@@ -775,25 +766,26 @@ class AdmissibleCoverGraph(object):
 
 
 
-
-
-
-
-
-
-
-        
-
-
-
-
-        
-
-
 #Element of the tautological ring
 class TautologicalAdmClass(ModuleElement):
     r"""
-    It is represented by a list 'terms' of objects of type decoratedTargetCoverStratumClass
+    An element of the tautological vector space.
+
+    It is represented by a list 'terms' of objects of type decoratedTargetCoverStratumClass.
+    It should not be constructed directly, but by its parent or other functions.
+
+    sage: from admcycles.hurwitz.admcover import *
+        sage: R = TautologicalRing(3,1)
+        sage: gamma = StableGraph([1,2],[[1,2],[3]],[(2,3)])
+        sage: ds1 = R(gamma, kappa=[[1],[]])
+        sage: ds1
+        Graph :      [1, 2] [[1, 2], [3]] [(2, 3)]
+        Polynomial : (kappa_1)_0
+        sage: ds2 = R(gamma, kappa=[[],[1]])
+        sage: ds2
+        Graph :      [1, 2] [[1, 2], [3]] [(2, 3)]
+        Polynomial : (kappa_1)_1
+        sage: t = ds1 + ds2
     """
     def __init__(self, parent, terms):
         r"""
@@ -907,7 +899,7 @@ class TautologicalAdmClass(ModuleElement):
             sage: R=TautologicalRing(0,5)
             sage: gamma=StableGraph([0,0],[[1,2,3,6],[4,5,7]],[(6,7)])
             sage: b=R(gamma,psi={1:1})  
-            sage: c=b.delta_pullback(1,2,{1:[2],2:[2],3:[2],4:[2],5:[1,1]})
+            sage: c=delta_pullback(b,1,2,{1:[2],2:[2],3:[2],4:[2],5:[1,1]})
             sage: d=c.delta_pushforward()
             sage: d
             Graph :      [0, 0] [[1, 2, 3, 6], [4, 5, 7]] [(6, 7)]
@@ -936,6 +928,16 @@ class TautologicalAdmClass(ModuleElement):
 
 
 class TautologicalAdmRing(UniqueRepresentation, Parent):
+    r"""
+    The tautological vector space of the Chow group of the moduli space of admissible covers with coefficients in QQ
+
+    EXAMPLES::
+
+        sage: from admcycles.hurwitz.admcover import *
+        sage: TautologicalAdmRing(3,1,[1,2,3],3,{1:[3],2:[2,1],3:[2,1]})
+        TautologicalAdmRing(h=3, g=1, n=3, d=3, ram={1: [3], 2: [2, 1], 3: [2, 1]})
+                
+    """
     Element = TautologicalAdmClass
     #h genus of top curve, g genus of target curve, n number of markings of target curve, d degree of cover, ram ramification as dict with markings of target as keys and boolean check existence, if it should be checked whether stratum is not empty, standard is that it is checked.
     @staticmethod
@@ -1079,6 +1081,22 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
         return super(TautologicalAdmRing, cls).__classcall__(cls, h, g, markings, d, tuple_ram)
 
     def __init__(self, h,g, markings, d, tuple_ram):
+        r"""
+        INPUT:
+
+        h : integer
+          genus of source curve
+        g : integer
+          genus of target curve
+        markings : tuple of distinct positive integers
+          list of markings of the target curve
+        d : integer
+            degree of cover
+        tuple_ram:
+            a dictionary containg the ram
+
+        """
+        #R=TautologicalAdmRing(3,1,[1,2,3],3,{1:[3],2:[2,1],3:[2,1]}) 
         #print('init called')
         Parent.__init__(self, base=QQ, category=VectorSpaces(QQ))
         #print('reached after parent')
@@ -1126,16 +1144,68 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
         return AdmissibleCoverGraph(sourceGraph, targetGraph, vertexMap, halfedgeMap, sourceRam, degree, self._d)
 
     def zero(self):
+        r"""
+        Return the zero element.
+
+        EXAMPLES::
+            sage: from admcycles.hurwitz.admcover import *
+            sage: R=TautologicalAdmRing(3,1,[1,2,3],3,{1:[3],2:[2,1],3:[2,1]},False)        
+            sage: R.zero()                                                                  
+            0
+
+        """
         return self.element_class(self,[])
 
     def fundamental_class(self):
+        r"""
+        Returns trivial cover with no decoration.
+
+        EXAMPLES::
+
+            sage: from admcycles.hurwitz.admcover import *
+            sage: R=TautologicalAdmRing(3,1,[1,2,3],3,{1:[3],2:[2,1],3:[2,1]},False)
+            sage: R.fundamental_class()
+            cover is: source curve is: [3] [[1, 2, 3, 4, 5]] []
+            target curve is: [1] [[1, 2, 3]] []
+            map on vertices is: {0: 0}
+            map on legs is: {1: 1, 2: 2, 3: 2, 4: 3, 5: 3}
+            ramification on markings is: {1: 3, 2: 2, 3: 1, 4: 2, 5: 1}
+            degree on each vertex is: {0: 3}
+            global degree is: 3
+            
+            decoration on target is: 1
+            
+        """
         return self(self.trivial_cov())
 
     one = fundamental_class
 
     def psi(self, i):
-        #give i-th psi class on tautological ring
-        # b= R.psi(3)
+        r"""
+        Return the class `\psi_i` on `\Adm_{h,g,n,d,lambda}` (as pullback form source).
+
+        INPUT:
+
+        i : integer
+            the leg number associated to the psi class
+
+        EXAMPLES::
+
+            sage: from admcycles.hurwitz.admcover import *
+            sage: R=TautologicalAdmRing(3,1,[1,2,3],3,{1:[3],2:[2,1],3:[2,1]},False)
+            sage: R.psi(5)
+            cover is: source curve is: [3] [[1, 2, 3, 4, 5]] []
+            target curve is: [1] [[1, 2, 3]] []
+            map on vertices is: {0: 0}
+            map on legs is: {1: 1, 2: 2, 3: 2, 4: 3, 5: 3}
+            ramification on markings is: {1: 3, 2: 2, 3: 1, 4: 2, 5: 1}
+            degree on each vertex is: {0: 3}
+            global degree is: 3
+            
+            decoration on target is: psi_3
+            
+
+        """
         trivCov=self.trivial_cov()
         if not i in trivCov._source.leglist():
             raise ValueError('such i does not exist')
@@ -1147,7 +1217,32 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
         #return self.element_class(self, newTerm)
         return self(self.trivial_cov(), psi={i:1})
     def kappa(self, a):
-        #c=R.kappa(1)
+        r"""
+        Return the class `\kappa_a` on `\Adm_{h,g,n,d,lambda}` (as pullback form source).
+
+        INPUT:
+
+        a : integer
+            the vertex number associated to the psi class
+
+        EXAMPLES::
+
+            sage: from admcycles.hurwitz.admcover import *
+            sage: R=TautologicalAdmRing(3,1,[1,2,3],3,{1:[3],2:[2,1],3:[2,1]},False)
+            sage: R.kappa(2)
+            cover is: source curve is: [3] [[1, 2, 3, 4, 5]] []
+            target curve is: [1] [[1, 2, 3]] []
+            map on vertices is: {0: 0}
+            map on legs is: {1: 1, 2: 2, 3: 2, 4: 3, 5: 3}
+            ramification on markings is: {1: 3, 2: 2, 3: 1, 4: 2, 5: 1}
+            degree on each vertex is: {0: 3}
+            global degree is: 3
+            
+            decoration on target is: 3*(kappa_2)_0
+            
+            
+        """
+        
         trivCov=self.trivial_cov()
 
         if a == 0:
@@ -4521,7 +4616,7 @@ def phipulldeltapushtest(h,g,d,r,ram):
         i+=1
         #print('current element called in testfunction:')
         #print(el)
-        pulled=phi_pullback(cl,g,len(ram.keys()),d,ram)
+        pulled=phi_pullback(el,g,len(ram.keys()),d,ram)
         #print('this is pulled relation')
         #print(pulled)
         #input('this was pulled relation')
