@@ -224,11 +224,25 @@ class Graph:
     def replace_vertex_with_graph(self, i, G):
         nv = self.num_vertices()
         ne = self.num_edges()
-        # i should have degree d, there should be no classes near i, and G should have markings 1,...,d and genus equal to the genus of i
-        hedge_list = []
+        # i should have degree d, there should be no classes near i, and G should have genus equal to the genus of i
+        hedge_list_ones = []
+        hedge_list_others = []
+        unsym_cols = [-1]
+        mark_nr = -1
+        for k in range(1, G.M.ncols()):
+            if G.M[0, k] > 0:
+                if G.M[0, k] == 1:
+                    mark_nr += 1
+                unsym_cols.append(G.M[0, k] + mark_nr)
+            else:
+                unsym_cols.append(0)
         for k in range(1, self.M.ncols()):
             for j in range(self.M[i, k][0]):
-                hedge_list.append(k)
+                if self.M[0, k] == 1:
+                    hedge_list_ones.append(k)
+                else:
+                    hedge_list_others.append(k)
+        hedge_list = hedge_list_ones + hedge_list_others
         self.del_vertex(i)
         for j in range(G.num_edges() - len(hedge_list)):
             self.add_edge(0, 0)
@@ -237,7 +251,7 @@ class Graph:
         col = ne + 1
         for k in range(1, G.M.ncols()):
             if G.M[0, k] > 0:
-                mark = ZZ(G.M[0, k])
+                mark = ZZ(unsym_cols[k])
                 for j in range(G.num_vertices()):
                     if self.M[nv + j, hedge_list[mark - 1]] == 0:
                         self.M[nv + j, hedge_list[mark - 1]] = G.M[j + 1, k]
@@ -2737,6 +2751,10 @@ def derived_rels(g, r, n=0, moduli_type=MODULI_ST, symm=0):
                         good = False
                         break
                 if good:
+                    localsymm = 0
+                    for j in range(G.M.ncols()):
+                        if G.M[i, j][0] == 1 and G.M[0, j][0] == 1:
+                            localsymm += 1
                     g2 = G.M[i, 0][0]
                     if 3 * (r - r0) < g2 + 1:
                         continue
@@ -2744,7 +2762,7 @@ def derived_rels(g, r, n=0, moduli_type=MODULI_ST, symm=0):
                     if dim_form(g2, d, moduli_type) < r - r0:
                         continue
                     strata2 = all_strata(
-                        g2, r - r0, get_marks(d, 0), moduli_type)
+                        g2, r - r0, get_marks(d, localsymm), moduli_type)
                     which_gen_list = [
                         -1 for num in range(len(strata2))]
                     for num in range(len(strata2)):
@@ -2752,8 +2770,8 @@ def derived_rels(g, r, n=0, moduli_type=MODULI_ST, symm=0):
                         G_copy.replace_vertex_with_graph(i, strata2[num])
                         which_gen_list[num] = num_of_stratum(
                             G_copy, g, r, markings, moduli_type)
-                    rel_list = [unsymmetrize_vec(br, g2, r - r0, get_marks(d, 0), moduli_type) for br in choose_basic_rels(g2, r - r0, d, moduli_type)]
-                    rel_list += interior_derived_rels(g2, r - r0, d, moduli_type, 0)
+                    rel_list = [partial_unsymmetrize_vec(br, g2, r - r0, get_marks(d, localsymm), get_marks(d, d), moduli_type) for br in choose_basic_rels(g2, r - r0, d, moduli_type)]
+                    rel_list += interior_derived_rels(g2, r - r0, d, moduli_type, localsymm)
                     for rel0 in rel_list:
                         relation = []
                         for x0, x1 in rel0:
