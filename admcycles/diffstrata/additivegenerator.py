@@ -315,14 +315,14 @@ class AdditiveGenerator (SageObject):
         Check if ambient_enh_profile is an ambient graph, i.e. self is a degeneration
         of ambient_enh_profile.
 
-        Args:
-            ambient_enh_profile (tuple): enhanced profile.
+        INPUT:
 
-        Returns:
-            bool: True if there exists a leg map, False otherwise.
+        ambient_enh_profile: tuple
+        An enhanced profile.
 
-        EXAMPLES::
+        OUTPUT:
 
+        True if there exists a leg map, False otherwise.
         """
         return self._X.is_degeneration(self._enh_profile, ambient_enh_profile)
 
@@ -490,18 +490,23 @@ class AdditiveGenerator (SageObject):
         The psi monomials on the levels are evaluated using admcycles (after
         removing residue conditions).
 
-        Args:
-            quiet (bool, optional): No output. Defaults to False.
-            warnings_only (bool, optional): Output warnings. Defaults to False.
-            admcycles_output (bool, optional): Output admcycles debugging info
-                (used when evaluating levels). Defaults to False.
+        Raises a RuntimeError if there are inconsistencies with the psi degrees
+        on the levels.
 
-        Raises:
-            RuntimeError: raised if there are inconsistencies with the psi
-            degrees on the levels.
+        INPUT:
 
-        Returns:
-            QQ: integral of self on X.
+        quiet: boolean (optional)
+        If set to true, then get no output. Defaults to False.
+
+        warnings_only: boolean (optional)
+        If set to true, then output warnings. Defaults to False.
+
+        admcycles_output: boolean (optional)
+        If set to true, prints debugging info (used when evaluating levels). Defaults to False.
+
+        OUTPUT:
+
+        the integral of self on X as a rational number.
         """
         if self.degree < self._X.dim():
             if not quiet or warnings_only:

@@ -1924,6 +1924,9 @@ class decstratum(object):
         if psi is None:
             psi = {}
         if poly is None:
+            # NOTE: the following might be wrong as the Python integer 1 is unlikely to
+            # be an element of the base ring
+            # See https://gitlab.com/jo314schmitt/admcycles/-/issues/83
             self.poly = kppoly([(kappa, psi)], [1])
         else:
             if isinstance(poly, kppoly):
@@ -3489,6 +3492,7 @@ class prodtautclass(object):
           In principle, it is also possible to reconstruct all factors v_i (up to scaling) just assuming
           that the prodtautclass is a pure tensor (product of pullbacks from factors).
         """
+
         s = self.gamma.num_verts()
         if not len(otherfactors) == s - 1:
             raise ValueError('otherfactors must have exactly one entry for each vertex not equal to m')
@@ -3509,9 +3513,7 @@ class prodtautclass(object):
         # R = self._tautological_ring()
         from .tautological_ring import TautologicalRing
         R = TautologicalRing(self.gamma.genera(m), self.gamma.num_legs(m))
-        result = R.zero()
-        for t in self.terms:
-            result += prod([(t[oi] * othertestclass[oi]).evaluate() for oi in otherindices]) * R([t[m]])
+        result = R.sum([prod([(t[oi] * othertestclass[oi]).evaluate() for oi in otherindices]) * R([t[m]]) for t in self.terms])
         result.simplify()
         return 1 / prod(otherintersection, QQ(1)) * result
 
