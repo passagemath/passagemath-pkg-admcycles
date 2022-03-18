@@ -2817,7 +2817,7 @@ def generating_indices(g, n, r, FZ=True, moduli='st'):
         raise NotImplementedError('generating_indices not implemented for treelike curves')
     if FZ or r <= (3 * g - 3 + n) / QQ(2) or not (g <= 1 or (g == 2 and n <= 19)):
         # r < 3 is an extremely rough first approximation of when it is better to use the FZ approach
-        rel = DR.rels_matrix(g, r, n, moduli_type=get_moduli(moduli, DRpy=True), symm=0, FZ=r < 3)
+        rel = DR.rels_matrix(g, r, n, symm=0, moduli_type=get_moduli(moduli, DRpy=True), FZ=r < 3)
         relconv = matrix([DR.convert_vector_to_monomial_basis(rel.row(i), g, r, tuple(range(1, n + 1)),
                          moduli_type=get_moduli(moduli, DRpy=True)) for i in range(rel.nrows())])
         del(rel)

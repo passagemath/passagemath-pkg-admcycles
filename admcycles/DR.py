@@ -1195,7 +1195,7 @@ def FZ_matrix(g, r, markings=(), moduli_type=MODULI_ST):
     return matrix(list_all_FZ(g, r, markings, moduli_type))
 
 
-def rels_matrix(g, r, n, moduli_type, symm, FZ):
+def rels_matrix(g, r, n, symm, moduli_type, FZ):
     r"""
     Returns a matrix containing all FZ-relations for given ``g``, ``r``, ``n``, ``moduli_type``.
     The relations are invariant under the symmetry action on the first ``symm`` points.
@@ -1221,7 +1221,7 @@ def rels_matrix(g, r, n, moduli_type, symm, FZ):
         dprint("memory diff matrix computation for g = %s, n = %s, r = %s, moduli_type = %s, FZ = %s : %s",
                g, r, n, moduli_type, FZ, floor(get_memory_usage() - m))
         return rel
-    drels = derived_rels(g, r, n, moduli_type, symm)
+    drels = derived_rels(g, r, n, symm, moduli_type)
     pnrels = possibly_new_FZ(g, r, n, moduli_type)
     if symm != n:
         pnrels = [partial_unsymmetrize_vec(p, g, r, get_marks(n, symm),
@@ -2090,37 +2090,37 @@ def convert_vector_to_pushforward_basis(vec, g, r, markings=(), moduli_type=MODU
     return vec2
 
 
-def kappa_multiple(vec, which_kappa, g, r, n=0, moduli_type=MODULI_ST, symm=0):
+def kappa_multiple(vec, which_kappa, g, r, n, symm, moduli_type=MODULI_ST):
     r"""
     For a relation ``vec`` we return its multiplcation by a kappa-class.
     """
     vec2 = []
     for x in vec:
-        for y in single_kappa_multiple(x[0], which_kappa, g, r, n, moduli_type, symm):
+        for y in single_kappa_multiple(x[0], which_kappa, g, r, n, symm, moduli_type):
             vec2.append([y[0], x[1] * y[1]])
     vec2 = simplify_sparse(vec2)
     return vec2
 
 
-def psi_multiple(vec, which_psi, g, r, n=0, moduli_type=MODULI_ST, symm=0):
+def psi_multiple(vec, which_psi, g, r, n, symm, moduli_type=MODULI_ST):
     r"""
     For a relation ``vec`` we return its multiplcation by a psi-class.
     """
     vec2 = []
     for x in vec:
-        for y in single_psi_multiple(x[0], which_psi, g, r, n, moduli_type, symm):
+        for y in single_psi_multiple(x[0], which_psi, g, r, n, symm, moduli_type):
             vec2.append([y[0], x[1] * y[1]])
     vec2 = simplify_sparse(vec2)
     return vec2
 
 
-def insertion_pullback(vec, g, r, n=0, new_mark=1, moduli_type=MODULI_ST, symm=0, from_small=False):
+def insertion_pullback(vec, new_mark, g, r, n, symm, moduli_type=MODULI_ST, from_small=False):
     r"""
     For a relation ``vec`` we return its pullback along the forgetfulmap that forgets a point.
     """
     vec2 = []
     for x in vec:
-        for y in single_insertion_pullback(x[0], g, r, n, new_mark, moduli_type, symm, from_small):
+        for y in single_insertion_pullback(x[0], new_mark, g, r, n, symm, moduli_type, from_small):
             vec2.append([y[0], x[1] * y[1]])
     vec2 = simplify_sparse(vec2)
     return vec2
@@ -2166,7 +2166,7 @@ def num_of_stratum(G, g, r, markings=(), moduli_type=MODULI_ST):
 
 
 @cached_function
-def single_psi_multiple(num, which_psi, g, r, n=0, moduli_type=MODULI_ST, symm=0):
+def single_psi_multiple(num, which_psi, g, r, n, symm, moduli_type=MODULI_ST):
     r"""
     Takes the index of a stratum ``num`` and returns the index of its multiplication by a psi-class.
     """
@@ -2196,7 +2196,7 @@ def single_psi_multiple(num, which_psi, g, r, n=0, moduli_type=MODULI_ST, symm=0
 
 
 @cached_function
-def single_kappa_multiple(num, which_kappa, g, r, n=0, moduli_type=MODULI_ST, symm=0):
+def single_kappa_multiple(num, which_kappa, g, r, n, symm, moduli_type=MODULI_ST):
     r"""
     Takes the index of a stratum ``num`` and returns the index of its multiplication by a kappa-class.
     This uses the multi-indexed pushforward kappa-classes, rather than monomials in kappa-classes.
@@ -2268,7 +2268,7 @@ def single_kappa_psi_multiple(num, kappa_partition, psi_exps, g, r, n=0, moduli_
 
 
 @cached_function
-def single_insertion_pullback(num, g, r, n=0, new_mark=1, moduli_type=MODULI_ST, symm=0, from_small=False):
+def single_insertion_pullback(num, new_mark, g, r, n, symm, moduli_type=MODULI_ST, from_small=False):
     r"""
     Takes the index of a stratum ``num`` and returns the index of its pullback along the forgetfulmap that foregets a point.
     """
@@ -2366,7 +2366,7 @@ def choose_basic_rels(g, r, n, moduli_type):
         return []
     dprint("Start basic_rels (%s,%s,%s,%s): %s", g, r,
            n, moduli_type, floor(get_memory_usage()))
-    previous_rels = derived_rels(g, r, n, moduli_type, n)
+    previous_rels = derived_rels(g, r, n, n, moduli_type)
     nrels = len(previous_rels)
     dprint("%s gens, %s oldrels", sym_ngen, nrels)
     D = {}
@@ -2428,7 +2428,7 @@ def recursive_betti(g, r, markings=(), moduli_type=MODULI_ST):
             rel2.append([partial_sym_map[x[0]], x[1]])
         rel2 = simplify_sparse(rel2)
         relations.append(rel2)
-    for rel in interior_derived_rels(g, r, n, moduli_type, 0):
+    for rel in interior_derived_rels(g, r, n, 0, moduli_type):
         rel2 = []
         for x in rel:
             rel2.append([partial_sym_map[x[0]], x[1]])
@@ -2468,7 +2468,7 @@ def recursive_betti(g, r, markings=(), moduli_type=MODULI_ST):
                                     get_marks(d, 0), moduli_type) for br in
                                     choose_basic_rels(g2, r - r0, d, moduli_type)]
                         rel_list += interior_derived_rels(g2,
-                                                          r - r0, d, moduli_type, 0)
+                                                          r - r0, d, 0, moduli_type)
                         for rel0 in rel_list:
                             relation = []
                             for x in rel0:
@@ -2517,7 +2517,7 @@ def subsequences(n, l, symm):
 
 
 @cached_function
-def pullback_derived_rels(g, r, n=0, moduli_type=MODULI_ST, symm=0):
+def pullback_derived_rels(g, r, n, symm, moduli_type=MODULI_ST):
     r"""
     Returns a list of relations that are derived from relations with
     less points by pulling back along the forgetfulmap that forgets a point.
@@ -2540,7 +2540,7 @@ def pullback_derived_rels(g, r, n=0, moduli_type=MODULI_ST, symm=0):
                         rel2 = copy(rel)
                     for i in range(n - n0):
                         rel2 = insertion_pullback(
-                            rel2, g, r, n0 + i, vec[i], moduli_type, local_symm, False)
+                            rel2, vec[i], g, r, n0 + i, local_symm, moduli_type, False)
                         if vec[i] == 1:
                             local_symm += 1
                     answer.append(simplify_sparse(rel2))
@@ -2561,17 +2561,17 @@ def pullback_derived_rels(g, r, n=0, moduli_type=MODULI_ST, symm=0):
                             rel2 = copy(rel)
                         for i in range(k - 1):
                             rel2 = insertion_pullback(
-                                rel2, g, r, n0 + i, vec[i], MODULI_SMALL, local_symm, False)
+                                rel2, vec[i], g, r, n0 + i, local_symm, MODULI_SMALL, False)
                             if vec[i] == 1:
                                 local_symm += 1
                         local_symm = local_symm2
                         rel2 = insertion_pullback(
-                            rel2, g, r, n0 + k - 1, vec2[0], moduli_type, local_symm, True)
+                            rel2, vec2[0], g, r, n0 + k - 1, local_symm, moduli_type, True)
                         if vec2[0] == 1:
                             local_symm += 1
                         for i in range(n - n0 - k):
                             rel2 = insertion_pullback(
-                                rel2, g, r, n0 + k + i, vec2[i + 1], moduli_type, local_symm, False)
+                                rel2, vec2[i + 1], g, r, n0 + k + i, local_symm, moduli_type, False)
                             if vec2[i + 1] == 1:
                                 local_symm += 1
                         answer.append(simplify_sparse(rel2))
@@ -2582,20 +2582,20 @@ def pullback_derived_rels(g, r, n=0, moduli_type=MODULI_ST, symm=0):
 
 
 @cached_function
-def interior_derived_rels(g, r, n=0, moduli_type=MODULI_ST, symm=0):
+def interior_derived_rels(g, r, n, symm, moduli_type=MODULI_ST):
     r"""
     Returns a list of relations that are derived from relations with
     lower codimension by multlication with psi- and kappa-classes.
     """
     dprint("Start interior_derived (%s,%s,%s,%s): %s", g,
            r, n, moduli_type, floor(get_memory_usage()))
-    answer = copy(pullback_derived_rels(g, r, n, moduli_type, symm))
+    answer = copy(pullback_derived_rels(g, r, n, symm, moduli_type))
     for r0 in range(r):
         local_symm = max(symm - (r - r0), 0)
         if local_symm < symm:
             symm_map = symmetrize_map(g, r, get_marks(n, local_symm), get_marks(n, symm), moduli_type)
         pullback_rels = [partial_unsymmetrize_vec(v, g, r0, get_marks(n, local_symm), get_marks(n, n), moduli_type) for v in choose_basic_rels(g, r0, n, moduli_type)]
-        pullback_rels += pullback_derived_rels(g, r0, n, moduli_type, local_symm)
+        pullback_rels += pullback_derived_rels(g, r0, n, local_symm, moduli_type)
         for rel in pullback_rels:
             for i in range(r - r0 + 1):
                 for sigma in Partitions(i):
@@ -2605,11 +2605,11 @@ def interior_derived_rels(g, r, n=0, moduli_type=MODULI_ST, symm=0):
                         for m in range(n - local_symm):
                             for mm in range(tau[m]):
                                 rel2 = psi_multiple(
-                                    rel2, get_marks(n, local_symm)[-m - 1], g, rcur, n, moduli_type, local_symm)
+                                    rel2, get_marks(n, local_symm)[-m - 1], g, rcur, n, local_symm, moduli_type)
                                 rcur += 1
                         for m in sigma:
                             rel2 = kappa_multiple(
-                                rel2, m, g, rcur, n, moduli_type, local_symm)
+                                rel2, m, g, rcur, n, local_symm, moduli_type)
                             rcur += m
                         if local_symm < symm:
                             rel2 = [[symm_map[y[0]], y[1]] for y in rel2]
@@ -2726,7 +2726,7 @@ def unsymmetrize_vec(vec, g, r, markings=(), moduli_type=MODULI_ST):
     return vec2
 
 
-def derived_rels(g, r, n=0, moduli_type=MODULI_ST, symm=0):
+def derived_rels(g, r, n, symm, moduli_type=MODULI_ST):
     r"""
     Returns a list of relations that are derived from relations with
     lower genus, codimension, and/or number of points.
@@ -2737,7 +2737,7 @@ def derived_rels(g, r, n=0, moduli_type=MODULI_ST, symm=0):
     if dim_form(g, n, moduli_type) < r:
         return []
     markings = get_marks(n, symm)
-    answer = copy(interior_derived_rels(g, r, n, moduli_type, symm))
+    answer = copy(interior_derived_rels(g, r, n, symm, moduli_type))
     if moduli_type <= MODULI_SM:
         return answer
     for r0 in range(1, r):
@@ -2771,7 +2771,7 @@ def derived_rels(g, r, n=0, moduli_type=MODULI_ST, symm=0):
                         which_gen_list[num] = num_of_stratum(
                             G_copy, g, r, markings, moduli_type)
                     rel_list = [partial_unsymmetrize_vec(br, g2, r - r0, get_marks(d, localsymm), get_marks(d, d), moduli_type) for br in choose_basic_rels(g2, r - r0, d, moduli_type)]
-                    rel_list += interior_derived_rels(g2, r - r0, d, moduli_type, localsymm)
+                    rel_list += interior_derived_rels(g2, r - r0, d, localsymm, moduli_type)
                     for rel0 in rel_list:
                         relation = []
                         for x0, x1 in rel0:
