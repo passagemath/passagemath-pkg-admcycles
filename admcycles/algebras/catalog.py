@@ -16,6 +16,7 @@ from sage.misc.lazy_import import lazy_import
 
 lazy_import('admcycles.algebras.trivial_frobenius_algebra', 'TrivialFrobeniusAlgebra', 'Trivial')
 lazy_import('admcycles.algebras.chiodo_frobenius_algebra', 'ChiodoFrobeniusAlgebra', 'Chiodo')
+lazy_import('admcycles.algebras.witten_frobenius_algebra', 'Witten0FrobeniusAlgebra', 'Witten0')
 lazy_import('admcycles.algebras.witten_frobenius_algebra', 'Witten1FrobeniusAlgebra', 'Witten1')
 lazy_import('admcycles.algebras.witten_frobenius_algebra', 'Witten2FrobeniusAlgebra', 'Witten2')
 lazy_import('admcycles.algebras.quantum_cohomology_frobenius_algebra', 'QuantumCohomologyP12FrobeniusAlgebra', 'QuantumCohomologyP12')

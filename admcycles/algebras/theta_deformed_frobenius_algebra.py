@@ -9,6 +9,8 @@ class ThetadeformedFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
     The chosen basis is the flat one wrt the bilinear form eta.
     """
     def __init__(self, r, epsilon, prefix='Theta_epsilon'):
+        if r <= 1:
+            raise ValueError('r must be greater than one')
         R = tuple(range(1,r))
         CombinatorialFrobeniusAlgebra.__init__(self,
                                                base_ring=QQ,

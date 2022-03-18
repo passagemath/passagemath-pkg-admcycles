@@ -1,3 +1,9 @@
+r"""
+This module implements the spin Chiodo Frobenius algebra.
+
+[GKL]_
+"""
+
 from .combinatorial_frobenius_algebra import CombinatorialFrobeniusAlgebra
 from sage.rings.rational_field import QQ
 from sage.arith.srange import srange
@@ -5,11 +11,22 @@ from sage.rings.finite_rings.integer_mod_ring import Zmod
 
 class SpinChiodoFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
     r"""
-    Spin Chiodo for even r [[GKL]](https://arxiv.org/pdf/2104.05697.pdf) pg.38
+    Spin Chiodo for even r.
+
+    See [GKL]_ (page 38)
     The chosen basis is the flat one wrt the bilinear form eta.
-    
-    Should this throw an error when r is not even? How does one implement this?
-    
+
+    EXAMPLES::
+
+        sage: from admcycles import frobenius_algebras
+        sage: SC = frobenius_algebras.SpinChiodo(4)
+        sage: SC
+        Spin Chiodo of dimension 1, the dimension must be even
+
+    TESTS::
+
+        sage: from admcycles import frobenius_algebras
+        sage: TestSuite(frobenius_algebras.SpinChiodo(4)).run()
     """
     def __init__(self, r, base_ring=QQ, prefix='SC'):
         if r % 2 == 1 or r <= 0:
@@ -20,7 +37,6 @@ class SpinChiodoFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
                                                base_ring=QQ,
                                                basis_keys=R,
                                                prefix=prefix)
-     
     def _repr_(self):
         return 'Spin Chiodo of dimension {}, the dimension must be even'.format(self.dimension())
 

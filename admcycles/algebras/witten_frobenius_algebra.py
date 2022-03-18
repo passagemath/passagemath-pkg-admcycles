@@ -1,10 +1,78 @@
 r"""
 Shifted Witten Frobenius algebras
+
+This module contains three shifts of the Witten r-spin Frobenius algebra (where
+`r` is the dimension parameter).
+
+- :class:`Witten0FrobeniusAlgebra` [PPZ15]_ (page 6)
+- :class:`Witten1FrobeniusAlgebra` shifted along Witten r-spin along `(0,..,0,r)` [PPZ15]_ (pages 24-25)
+- :class:`Witten2FrobeniusAlgebra` shifted along `(0,r,0,...,0)` [PPZ15]_ (page 46)
+
+EXAMPLES::
+
+    sage: from admcycles import frobenius_algebras
+    sage: frobenius_algebras.Witten0(3)
+    sage: frobenius_algebras.Witten1(3)
+    sage: frobenius_algebras.Witten2(3)
 """
 from .combinatorial_frobenius_algebra import CombinatorialFrobeniusAlgebra
 from sage.rings.rational_field import QQ
 from sage.arith.srange import srange
 from sage.rings.finite_rings.integer_mod_ring import Zmod
+
+class Witten0FrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
+    r"""
+    The Witten Frobenius algebra
+
+    See [PPZ15]_ page 6.
+    The chosen basis is the flat one wrt the bilinear form eta.
+
+    EXAMPLES::
+
+        sage: from admcycles import frobenius_algebras
+        sage: W = frobenius_algebras.Witten0(4)
+        sage: W
+        Witten algebra of dimension 3
+
+    TESTS::
+
+        sage: from admcycles import frobenius_algebras
+        sage: W = frobenius_algebras.Witten0(4)
+        sage: TestSuite(W).run()
+    """
+    def __init__(self, r, prefix='W0'):
+        if r <= 1:
+            raise ValueError('r must be greater than one')
+        R = Zmod(r-1)
+        CombinatorialFrobeniusAlgebra.__init__(self,
+                                               base_ring=QQ,
+                                               basis_keys=R,
+                                               prefix=prefix)
+
+    def _repr_(self):
+        return 'Witten algebra of dimension {}'.format(self.dimension())
+
+    def trace_on_basis(self, a):
+        """
+        eta(u,v) = trace(u * v)
+
+        trace(u) = eta(u,1) = eta(1,u)
+        """
+        R = self.base_ring()
+        if a == self.dimension() - 1:
+            return R.one()
+        else:
+            return R.zero()
+
+    def product_on_basis(self, a, b):
+        B = self.basis()
+        if (a+b) < self.dimension():
+            return B[a + b]
+        else:
+            return 0
+
+    def one(self):
+        return self.basis().list()[0]
 
 class Witten1FrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
     r"""
@@ -16,7 +84,7 @@ class Witten1FrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
         sage: from admcycles import frobenius_algebras
         sage: W = frobenius_algebras.Witten1(4)
         sage: W
-        Witten shifted along v_{1} of dimension 3
+        Witten algebra shifted along v_{1} of dimension 3
 
     TESTS::
 
@@ -25,6 +93,8 @@ class Witten1FrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
         sage: TestSuite(W).run()
     """
     def __init__(self, r, prefix='W1'):
+        if r <= 1:
+            raise ValueError('r must be greater than one')
         R = Zmod(r-1)
         CombinatorialFrobeniusAlgebra.__init__(self,
                                                base_ring=QQ,
@@ -32,7 +102,7 @@ class Witten1FrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
                                                prefix=prefix)
 
     def _repr_(self):
-        return 'Witten shifted along v_{{1}} of dimension {}'.format(self.dimension())
+        return 'Witten algebra shifted along v_{{1}} of dimension {}'.format(self.dimension())
 
     def trace_on_basis(self, a):
         """
@@ -64,7 +134,7 @@ class Witten2FrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
         sage: from admcycles import frobenius_algebras
         sage: W = frobenius_algebras.Witten2(4)
         sage: W
-        Witten shifted along v_{r-1} of dimension 3
+        Witten algebra shifted along v_{r-1} of dimension 3
 
     TESTS::
 
@@ -73,6 +143,8 @@ class Witten2FrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
         sage: TestSuite(W).run()
     """
     def __init__(self, r, prefix='W2'):
+        if r <= 1:
+            raise ValueError('r must be greater than one')
         R = Zmod(r-1)
         CombinatorialFrobeniusAlgebra.__init__(self,
                                                base_ring=QQ,
@@ -80,7 +152,7 @@ class Witten2FrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
                                                prefix=prefix)
 
     def _repr_(self):
-        return 'Witten shifted along v_{{r-1}} of dimension {}'.format(self.dimension())
+        return 'Witten algebra shifted along v_{{r-1}} of dimension {}'.format(self.dimension())
 
     def trace_on_basis(self, a):
         R = self.base_ring()

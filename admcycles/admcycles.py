@@ -3438,6 +3438,10 @@ class prodtautclass(object):
                 t[0] = other * t[0]
             return new
 
+    def __pow__(self, exponent):
+        if isinstance(exponent, (Integer, Rational, int)):
+            return prod(exponent * [self],prodtautclass(self.gamma))
+
     def dimension_filter(self):
         for t in self.terms:
             for s in t:
