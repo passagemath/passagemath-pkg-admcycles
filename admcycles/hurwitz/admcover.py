@@ -774,27 +774,17 @@ class TautologicalAdmClass(ModuleElement):
     It is represented by a list 'terms' of objects of type decoratedTargetCoverStratumClass.
     It should not be constructed directly, but by its parent or other functions.
 
-    sage: from admcycles.hurwitz.admcover import *
-        sage: R = TautologicalRing(3,1)
-        sage: gamma = StableGraph([1,2],[[1,2],[3]],[(2,3)])
-        sage: ds1 = R(gamma, kappa=[[1],[]])
-        sage: ds1
-        Graph :      [1, 2] [[1, 2], [3]] [(2, 3)]
-        Polynomial : (kappa_1)_0
-        sage: ds2 = R(gamma, kappa=[[],[1]])
-        sage: ds2
-        Graph :      [1, 2] [[1, 2], [3]] [(2, 3)]
-        Polynomial : (kappa_1)_1
-        sage: t = ds1 + ds2
+    EXAMPLES::
+
+        TODO
+
     """
     def __init__(self, parent, terms):
         r"""
         INPUT:
 
         parent : a class:`TautologicalAdmRing`
-        terms : a list of class:`~admcycles.admcycles.decstratum`
-        consolidated : boolean
-          whether the list terms is already simplified
+        terms : a list of decorated stratum classes
         """
         #print('constr called with:')
         #print(parent)
@@ -848,6 +838,23 @@ class TautologicalAdmClass(ModuleElement):
         return P.element_class(P, {g: -term for g, term in self._terms.items()})    
 
     def _add_(self, other):
+        r"""
+        TESTS::
+            sage: from admcycles.hurwitz.admcover import*
+            sage: R=TautologicalAdmRing(3,1,[1,2,3],3,{1:[3],2:[2,1],3:[2,1]},False) 
+            sage: R.psi(5)+R.kappa(3)                                                       
+            cover is: source curve is: [3] [[1, 2, 3, 4, 5]] []
+            target curve is: [1] [[1, 2, 3]] []
+            map on vertices is: {0: 0}
+            map on legs is: {1: 1, 2: 2, 3: 2, 4: 3, 5: 3}
+            ramification on markings is: {1: 3, 2: 2, 3: 1, 4: 2, 5: 1}
+            degree on each vertex is: {0: 3}
+            global degree is: 3
+            
+            decoration on target is: psi_3 + 3*(kappa_3)_0
+            
+        """
+
         if self.is_empty():
             return other.copy()
 
@@ -881,6 +888,24 @@ class TautologicalAdmClass(ModuleElement):
         return P.element_class(P,new_terms)
 
     def _lmul_(self,other):
+        r"""
+        Scalar multiplication by ``other``.
+
+        TESTS::
+            sage: from admcycles.hurwitz.admcover import*
+            sage: R=TautologicalAdmRing(3,1,[1,2,3],3,{1:[3],2:[2,1],3:[2,1]},False) 
+            sage: -3/5 * R.psi(3)
+            cover is: source curve is: [3] [[1, 2, 3, 4, 5]] []
+            target curve is: [1] [[1, 2, 3]] []
+            map on vertices is: {0: 0}
+            map on legs is: {1: 1, 2: 2, 3: 2, 4: 3, 5: 3}
+            ramification on markings is: {1: 3, 2: 2, 3: 1, 4: 2, 5: 1}
+            degree on each vertex is: {0: 3}
+            global degree is: 3
+            
+            decoration on target is: -3/5*psi_2
+            
+        """
         P=self.parent()
         assert parent(other) is self.base_ring()
         if other.is_zero():
@@ -892,7 +917,10 @@ class TautologicalAdmClass(ModuleElement):
 
 
     def delta_pushforward(self):
-        """
+        r"""
+
+        Pushforward of the tautological class by the map forgetting everything but the target curve
+
         EXAMPLES::
         
             sage: from admcycles.hurwitz.admcover import *
@@ -1240,7 +1268,7 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
             
             decoration on target is: 3*(kappa_2)_0
             
-            
+
         """
         
         trivCov=self.trivial_cov()
