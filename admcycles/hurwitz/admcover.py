@@ -1307,10 +1307,17 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
         else:
             raise NotImplementedError('unknown argument of type arg={}'.format(arg))
 
-
-#delta pullback of a TautologicalClass to Adm h,g,n,d,ram, where g and n are specified by the input
 def delta_pullback(cl,h,d,ram,check=True):
     r"""
+    Computes the pullback of a tautological class by the target map delta.
+
+    INPUT:
+
+    -cl: a tautological class
+    -h: an integer: genus of the target curves
+    -d: an integer: degree of the morphisms
+    -ram: a dictionary with markings as keys and ramification lists as values
+
     EXAMPLES::
     
         sage: from admcycles.hurwitz.admcover import *
@@ -1340,16 +1347,8 @@ def delta_pullback(cl,h,d,ram,check=True):
             #print(len(cov.targetIsosRespectingRam()))
             #input('this is new term')
             if cov in pulled_terms:
-                #print('pullback_correction term is')
-                #print(cov.pullback_correction())
-                #print('prod_of_autoram is:')
-                #print(cov.prod_of_ram())
                 pulled_terms[cov]._stratumclass.poly+=ZZ(1)/len(cov.relativeAutomorphisms())* cov.prod_of_ram()*classOfCov._stratumclass.poly
             else:
-                #print('pullback_correction term is')
-                #print(cov.pullback_correction())
-                #print('prod_of_autoram is:')
-                #print(cov.prod_of_ram())
                 pulled_terms[cov]=ZZ(1)/len(cov.relativeAutomorphisms())*  cov.prod_of_ram()*classOfCov
 
     return CD.element_class(CD, pulled_terms)
@@ -1361,16 +1360,39 @@ def delta_pullback(cl,h,d,ram,check=True):
 
 #computes the phi pullback of a TautologicalClass to Adm h,g,n,d,ram, where h is specified by the input
 def phi_pullback(cl,g,n,d,ram,check=True):
+    r"""
+    Computes the pullback of a tautological class by the source map phi.
+
+    INPUT:
+
+    -cl: a tautological class
+    -g: an integer: genus of the target curves
+    -n: an integer: number of markings of target curve
+    -d: an integer: degree of the morphisms
+    -ram: a dictionary with markings as keys and ramification lists as values
+
+
+
+    EXAMPLES::
+
+        sage: from admcycles.hurwitz.admcover import *
+        sage: gamma=StableGraph([1,1],[[3,5],[1,2,4,6]],[(3,4),(5,6)])
+        sage: R=TautologicalRing(3,2)
+        sage: a=R(gamma,psi={3:2})
+        sage: phi_pullback(a,1,2,3,{1:[3],2:[3]})
+        cover is:
+        source curve is: [0, 1, 1] [[1, 2, 3, 5, 7], [4], [6, 8]]
+        [(3, 4), (5, 6), (7, 8)]
+        target curve is: [0, 1] [[1, 2, 3], [4]] [(3, 4)]
+        map on vertices is: {0: 0, 1: 1, 2: 1}
+        map on legs is: {1: 1, 2: 2, 3: 3, 4: 4, 5: 3, 6: 4, 7: 3, 8: 4}
+        ramification on markings is: {1: 3, 2: 3, 3: 1, 4: 1, 5: 1,
+        6: 1, 7: 1, 8: 1}
+        degree on each vertex is: {0: 3, 1: 1, 2: 2}
+        global degree is: 3
+        decoration on target is: -psi_3*psi_4^2 - psi_4^3
+    """
     P=cl.parent()
-    #print('genus of target curve will be ' + str(P._g))
-    #print('genus of source curve will be ' + str(g))
-    #print('number of target markings is ' + str(n))
-    #print('degree is ' + str(d))
-    #print('ramification is')
-    #print(ram)
-    #print('el is:')
-    #print(self)
-    #input('this was input of phi_pullback')
     CD=TautologicalAdmRing(P._g,g,n,d,ram,check_existence=check) #codomain
     pulled_terms={}
 
@@ -1458,7 +1480,7 @@ class AdmissibleCoverIso(object):
  
 
 class stableGraphIso(object):
-    """
+    r"""
     a stable graph iso object consists of a source graph and a target graph and has two dictionaries describing the map on the level of vertices and edges
     """
     def __init__(self, source, target, vertexMap, legMap, check = True):
@@ -1515,8 +1537,10 @@ class stableGraphIso(object):
 
 
 class almSurjAStruct(object):
-    #consists of a cover a stable graph A and an A-structure on the source, stored by dicv (dictionary that maps vertices of source to vertices of A) 
-    #and dicl (dictionary that maps halfedges of A to halfedges of source)
+    r"""
+    consists of a cover a stable graph A and an A-structure on the source, stored by dicv (dictionary that maps vertices of source to vertices of A) 
+    and dicl (dictionary that maps halfedges of A to halfedges of source)
+    """
     def __init__(self, cov, A, dicv, dicl, check = True):
         if check:
             if not isinstance(cov, AdmissibleCoverGraph):
@@ -1997,8 +2021,11 @@ def CreateSmoothCover(inGraph, d ,mon, monFromGenus = []):
 
     return computedCover
 
-#Computes out of the genus of a source curve and a list of ramification and the degree genus of a possibly existing top curve
+
 def RiemannHurwitz(downgenus, ramifications, d, check=True):
+    r"""
+    Computes out of the genus of a source curve and a list of ramification and the degree genus of a possibly existing top curve
+    """
     #Could check more here, but one should know how to use it...
     if check:
         for i in ramifications:
@@ -2052,8 +2079,12 @@ def cached_monodromy_representation_hurwitz(downGenus,d,ramification,check=True)
 
         
         return uniqueMon
-#takes as an input a smooth stabke graph and a dictionary of ramification profiles at each point and the degree. returns a list that contains all admissible graph covers up to relabeling the source curve with these properties
+
 def listSmoothCovers(inGraph, ramifications, d, unorderedDict = {}, check = True):
+    r"""
+    Takes as an input a smooth stabke graph and a dictionary of ramification profiles at each point and the degree. 
+    Returns a list that contains all admissible graph covers up to relabeling the source curve with these properties.
+    """
     startTime=time.time()
 
     if check:
@@ -2098,27 +2129,9 @@ def listSmoothCovers(inGraph, ramifications, d, unorderedDict = {}, check = True
     preTupleRam=[tuple(i) for i in sortedRam]
     tupleRam=tuple(preTupleRam)
     posKey=(downGenus, d, tupleRam)
-    #if 'smoothDict' in globals():
-        #print(posKey)
-    #    if posKey in smoothDict.keys():
-            #unorderedMon= smoothDict[posKey].copy()
-            #print('sth found in dictionary')
-            #input("\n enter to continue")
-    #    else:
-            #unorderedMon=list(monodromy_representation_hurwitz(downGenus,d,ramifications.values(), connected=False)[1])
-            #smoothDict[posKey]=unorderedMon.copy()
-    #        print('sth added')
-    #        print('len of smoothDict is:')
-    #        print(len(smoothDict))
-            #input("\n enter to continue")
-    #else:
-    
-    #    unorderedMon=list(monodromy_representation_hurwitz(downGenus,d,ramifications.values(), connected=False)[1])
+
     unorderedMon=cached_monodromy_representation_hurwitz(posKey[0],posKey[1],posKey[2],check=True)
-    #print(unorderedMon)
-    #time.sleep(1)
-    #print("Time for monodromy_representation_hurwitz", time.time()-hurwitzTime)
-    #afterHurwitzTime=time.time()
+
 
     #translate output into dictionary
     monDicts=[monDictFromList(inGraph,ramifications,mon) for mon in unorderedMon.copy()]
@@ -2179,34 +2192,6 @@ def listSmoothCovers(inGraph, ramifications, d, unorderedDict = {}, check = True
                 listOfCovers.append(CreateSmoothCover(inGraph,d,l1,l2))
 
 
-
-
-
-
-
-            
-    #monodromySetsList = monodromy_representation_hurwitz(downGenus,d,ramList,False)[1]
-
-    #print(monodromySetsList)
-    #Possibility of making things faster by removing everything that comes from permutations
-    #monodromyRepresentations=[]
-    #for i in list(range(0,len(monodromySetsList))):
-    #    print(monodromySetsList[i])
-    #    monodromyRepresentations.append(recMonFill(ramifications,monodromySetsList[i],d))
-    
-    #return monodromyRepresentations
-    
-    #for mon in monodromySetsList:
-
-
-
-
-
-
-
-
-
-
     #Now we want to create a list that contains a list with entrys of the following form:
     #they are tuples, where the first one is a dictionary with keys the legs of inGraph and entries the group element of the monodromy representation at this point.
     #The second entry is a set of the other elements of the monodromy representation, which are not contained in the dictionary
@@ -2244,12 +2229,15 @@ def monDictFromList(inGraph, ramifications, ramList):
 
 
 
-#a recursive method that finds all ways of fitting monodromies into a given base curve, so all monodromy representations over the base curve
-#leftRamType is the dictionary of ramifications that are still to fill, leftMon has the monodromies that we can still use and curRep carries the current monodromy representation
-#it ends, when there are no more monodromies to fill, so if leftRamType is empty. In this case it returns the dictionary with the monodromy representation and a list of the ununsed mondromies,
-#which we wull need, as they correspond to the nontrivial path on the curve.
+
 
 def recMonFill(leftRamType, leftMon,d, curRep={}, listSolutions=[]):
+    r"""
+        a recursive method that finds all ways of fitting monodromies into a given base curve, so all monodromy representations over the base curve
+        leftRamType is the dictionary of ramifications that are still to fill, leftMon has the monodromies that we can still use and curRep carries the current monodromy representation
+        it ends, when there are no more monodromies to fill, so if leftRamType is empty. In this case it returns the dictionary with the monodromy representation and a list of the ununsed mondromies,
+        which we wull need, as they correspond to the nontrivial path on the curve.
+    """
     #print("Input is")
     #print(leftRamType)
     #print(leftMon)
@@ -2300,10 +2288,12 @@ def correctRam(SdElement, ramType, d):
         return True
     return False
 
-#a recursive method that finds all ways of fitting monodromies into a given base curve, so all monodromy representations over the base curve in the following way
-#Takes as an input the list of ramifications, the genus of the targetCurve and the degee of the map, and, possibly also an already existing monodromy representation
-#Outputs a tuple, with the dictionary giving the mondromy over a marking. This does not include the elements coming from the fundamental group of the base curve, they have to be considered later
 def listUncompMonRep(leftRamType,d,curRep={}, listSolutions=[]):
+    r"""
+        a recursive method that finds all ways of fitting monodromies into a given base curve, so all monodromy representations over the base curve in the following way
+        Takes as an input the list of ramifications, the genus of the targetCurve and the degee of the map, and, possibly also an already existing monodromy representation
+        Outputs a tuple, with the dictionary giving the mondromy over a marking. This does not include the elements coming from the fundamental group of the base curve, they have to be considered later
+    """
     if len(leftRamType)==0:
         listSolutions.append(curRep)
     else:
@@ -2318,8 +2308,10 @@ def listUncompMonRep(leftRamType,d,curRep={}, listSolutions=[]):
     return listSolutions
 
 
-#lists all isos between two given admissible covers in 
 def listCoverIso(sourceCover, targetCover, check = True):
+    r"""
+        lists all isos between two given admissible covers 
+    """
     if check:
         if not isinstance(sourceCover, AdmissibleCoverGraph) or\
            not isinstance(targetCover, AdmissibleCoverGraph):
@@ -2379,13 +2371,10 @@ def isCoverIsomorphic(sourceCover, targetCover, overId=False, check=True):
 
         return False
 
-    #if len(listCoverIso(sourceCover, targetCover, False)) > 0:
-    #    return True
-    #else:
-    #     return False
-
-#Takes a list of admissiblecovergraphs and removes isomorphic objects
 def removeIsomorphicObjects(coverList, canBeOptimized=True, overId = False ,check = True):
+    r"""
+        Takes a list of admissiblecovergraphs and removes isomorphic objects
+    """
     if check:
         if not isinstance(coverList, list):
             raise TypeError('coverList has to be list')
@@ -2477,11 +2466,6 @@ def isStructureIsomorphic(firstStructure, secondStructure, strongIso=False, chec
         else: 
             return False
 
-
-
-
-
-
 def removeIsomorphicAStruct(structList, strongIso=False, check=True):
     if check:
         if not isinstance(structList, list):
@@ -2506,11 +2490,6 @@ def removeIsomorphicAStruct(structList, strongIso=False, check=True):
             #print('added')
 
     return uniqueStruct
-
-
-
-
-
 
 #takes as an input an admissible cover graph and glues the two given points in the base curve
 #returns a list of the corresponding admissible covers
@@ -2649,11 +2628,12 @@ def degenerateSeperating(inCover1, inCover2, e1,e2,check=True):
 
     return gluedCovers
 
-#now we have everything to list all covers over a curve with one edge, both in seperating and non-seperating way
 
-#takes as input a stable graph with one non-seperating edge, a dictionary with the ramification at each leg, a degree and says if the covers should be connected
-#returns a list of all coverings with inGraph as target and given ramification
 def listOneNonSeperating(inGraph, ramification, d, connected=False, check=True):
+    r"""
+    Takes as input a stable graph with one non-seperating edge, a dictionary with the ramification at each leg, a degree and says if the covers should be connected
+    returns a list of all coverings with inGraph as target and given ramification
+    """
 
     if check:
         if not isinstance(inGraph, StableGraph):
@@ -2698,6 +2678,10 @@ def listOneNonSeperating(inGraph, ramification, d, connected=False, check=True):
 #this does 
 
 def listOneSeperating(inGraph, ramification, d, connected=False, check=True):
+    r"""
+    Takes as input a stable graph with one non-seperating edge, a dictionary with the ramification at each leg, a degree and says if the covers should be connected
+    returns a list of all coverings with inGraph as target and given ramification
+    """
     if check:
         if not isinstance(inGraph, StableGraph):
             raise TypeError('inGraph has to be a stable Graph')
@@ -2743,39 +2727,35 @@ def listOneSeperating(inGraph, ramification, d, connected=False, check=True):
 
 
 
-#Takes a connected graph as input and ramifiction profile over markings and lists all possible covers
 def degenerateOneEdgeWithRam(inGraph, ramification,d, connected=False, check=True):
-        if check:
-            if not isinstance(inGraph, StableGraph):
-                raise TypeError('inGraph has to be a stable Graph')
-            if len(inGraph._edges) != 1 or \
-                  len(inGraph._genera) >2:
-                raise ValueError('base graph has to have one edge and must be connected')
-            if not isinstance(ramification, dict):
-                raise TypeError('ramification has to be a dictionary')
-            if not isinstance(d, (int, Integer)):
-                raise TypeError('degree has to be integer')
-            if not set(ramification.keys()) == set(elementUnion(inGraph._legs)):
-                raise ValueError('keys of ramification have to be the legs of inGraph')
-        
-            for i in ramification.keys():
-                if not isinstance(ramification[i],list):
-                    raise TypeError('all entrys of ramifications have to be lists')
-                if not all([isinstance(ramification[i][j], (int, Integer)) for j in list(range(0, len(ramification[i])))]):
-                    raise TypeError('all entrys of ramification have to be lists of integers')
-                if not sum(ramification[i]) == d:
-                    raise ValueError('ramifications have to sum up to d')
+    r"""
+    Lists all possible covers over a graph with one edge and fixed ramification over markings and edges
+    """
+    if check:
+        if not isinstance(inGraph, StableGraph):
+            raise TypeError('inGraph has to be a stable Graph')
+        if len(inGraph._edges) != 1 or \
+              len(inGraph._genera) >2:
+            raise ValueError('base graph has to have one edge and must be connected')
+        if not isinstance(ramification, dict):
+            raise TypeError('ramification has to be a dictionary')
+        if not isinstance(d, (int, Integer)):
+            raise TypeError('degree has to be integer')
+        if not set(ramification.keys()) == set(elementUnion(inGraph._legs)):
+            raise ValueError('keys of ramification have to be the legs of inGraph')
+    
+        for i in ramification.keys():
+            if not isinstance(ramification[i],list):
+                raise TypeError('all entrys of ramifications have to be lists')
+            if not all([isinstance(ramification[i][j], (int, Integer)) for j in list(range(0, len(ramification[i])))]):
+                raise TypeError('all entrys of ramification have to be lists of integers')
+            if not sum(ramification[i]) == d:
+                raise ValueError('ramifications have to sum up to d')
 
-        if len(inGraph._genera) == 1:
-            return listOneNonSeperating(inGraph, ramification,d,connected)
-        else:
-            return listOneSeperating(inGraph, ramification,d,connected)
-
-
-
-        
-
-
+    if len(inGraph._genera) == 1:
+        return listOneNonSeperating(inGraph, ramification,d,connected)
+    else:
+        return listOneSeperating(inGraph, ramification,d,connected)
 
 #a routine, that lists all possible ramifications, without checking if they exist.
 def posRams(inGraph,d):
@@ -2827,8 +2807,12 @@ def allGraphCoverings(inGraph, d, connected=False, check=True):
         coverList=coverList+degenerateOneEdgeWithRam(inGraph,ram,d,connected)
     return removeIsomorphicObjects(coverList)
 
-#main function, lists all covers over inGraph, ramification describes ramifications over all markings, over edges any ramification possible with possible double entries
 def covOverGraphMarkRam(inGraph, ramification, d, connected=False, topGenus=-1, check=True, remove=False, overId=False):
+    r"""
+    Lists all covers over a fixed graph with given ramification over its markings of degree d.
+
+    
+    """
     if check:
         if not isinstance(inGraph, StableGraph):
             raise TypeError('inGraph has to be a stable Graph')
