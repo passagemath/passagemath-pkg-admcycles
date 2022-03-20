@@ -26,8 +26,6 @@ from sage.arith.all import factorial, bernoulli, multinomial
 
 from sage.modules.free_module_element import vector
 
-from sage.groups.perm_gps.permgroup_named import SymmetricGroup
-
 from .moduli import _moduli_to_str, _str_to_moduli, MODULI_ST, MODULI_TL, get_moduli, socle_degree
 from .admcycles import decstratum
 from .stable_graph import StableGraph
@@ -924,80 +922,82 @@ class TautologicalClass(ModuleElement):
 
     def sn_action(self, g):
         r"""
-        Applies group action by g on self
+        Applies the permutation ``g`` to the markings.
 
-        INPUT::
-        g: element of symmetric group
+        INPUT:
+
+         g: permutation in the symmetric group `S_n`
 
         EXAMPLES::
 
-            sage: from admcycles import *
-            sage: R=TautologicalRing(1,2)
-            sage: cl=R.psi(1)*R.psi(2)
-            sage: G=SymmetricGroup(2)
-            sage: g=G('(1,2)')
-            sage: cl.sn_action(g)
-            Graph :      [1] [[1, 2]] []
-            Polynomial : psi_2*psi_1
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(1, 2)
+            sage: G = SymmetricGroup(2)
+            sage: g = G('(1,2)')
+            sage: R.psi(1).sn_action(g) == R.psi(2)
+            True
         """
-        dic = g.dict()
-        out_class = self.copy()
-        out_class.rename_legs(dic)
-        return out_class
+        return self.rename_legs(g.dict(), inplace=False)
 
     def is_symmetric(self, G=None):
         r"""
-        Checks if self is symmetric under action of G
+        Return whether this tautological class is symmetric under the action of G.
 
-        INPUT::
-        G: subgroup of symmetric group, if no argument is given take Sn
+        INPUT:
+
+        G: (optional) subgroup of symmetric group
+        if no argument is given take Sn
 
         EXAMPLES::
 
-            sage: from admcycles import *
-            sage: R=TautologicalRing(1,2)
-            sage: cl=R.psi(1)*R.psi(2)
-            sage: cl.is_symmetric()
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(1, 2)
+            sage: (R.psi(1) * R.psi(2)).is_symmetric()
             True
+            sage: R.psi(1).is_symmetric()  # psi(1) = psi(2) in H^*(M_{1,2})
+            True
+
+            sage: R = TautologicalRing(2, 2)
+            sage: R.psi(1).is_symmetric()
+            False
         """
-        if not bool(self._terms):  # if tautclass is 0, return True
+        if not self._terms:  # if tautclass is 0, return True
             return True
         num_leg = self.parent()._n
         if G is None:
+            from sage.groups.perm_gps.permgroup_named import SymmetricGroup
             G = SymmetricGroup(num_leg)
-        for g in G:
+        for g in G.gens():
             if self.sn_action(g) != self:
                 return False
         return True
 
     def symmetrize(self, G=None):
         r"""
-        returns symmetrisation of self under action of G
+        Return the symmetrization of self under the action of ``G``.
 
-        INPUT::
-        G: subgroup of symmetric group, if no argument is given take Sn
+        INPUT:
+
+        G: (optional) subgroup of symmetric group
+        if no argument is given take Sn
 
         EXAMPLES::
 
-            sage: from admcycles import *
-            sage: R=TautologicalRing(1,2)
-            sage: cl=R.psi(1)*R.psi(2)
-            sage: G=SymmetricGroup(2)
-            sage: cl.symmetrize()
-            Graph :      [1] [[1, 2]] []
-            Polynomial : psi_1*psi_2
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2, 2)
+            sage: R.psi(1).symmetrize()
+            Graph :      [2] [[1, 2]] []
+            Polynomial : 1/2*psi_1 + 1/2*psi_2
         """
-
-        if not bool(self._terms):  # if tautclass is 0, return 0
-            return 0
-        num_leg = self.parent()._n
+        P = self.parent()
+        res = P.zero()
+        if not self._terms:  # if tautclass is 0, return 0
+            return res
         if G is None:
-            G = SymmetricGroup(num_leg)
-        summed_class = 0
-        for g in G:
-            summed_class = summed_class + self.sn_action(g)
+            from sage.groups.perm_gps.permgroup_named import SymmetricGroup
+            G = SymmetricGroup(P._n)
 
-        return (1 / G.order()) * summed_class
+        return P.sum(self.sn_action(g) for g in G) / G.cardinality()
 
     def standard_markings(self):
         r"""
