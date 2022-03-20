@@ -179,7 +179,7 @@ class LevelGraph(KLevelGraph):
     #########################################################
     @cached_method
     def prongs_list(self):
-        return [(e, p) for e, p in self.prongs.items()]
+        return list(self.prongs.items())
 
     @cached_method
     def prong(self, e):

@@ -907,7 +907,7 @@ class GeneralisedStratum(SageObject):
                     for _cs, s_pb in s_add_gen.pull_back(L).psi_list
                     for _co, o_pb in o_add_gen.pull_back(L).psi_list]
             return admcycles.diffstrata.elgtautclass.ELGTautClass(
-                self, [(c, AG) for c, AG in prod])
+                self, list(prod))
         elif NB == 0 or NB == self.ZERO:
             # product with 0 is 0 ...
             return NB  # maybe better: always self.ZERO?
@@ -927,7 +927,7 @@ class GeneralisedStratum(SageObject):
                 ),
                 L)
                 for L in degenerations]
-            return self.ELGsum([tcls for tcls in summands])
+            return self.ELGsum(list(summands))
 
     def normal_bundle(self, enh_profile, ambient=None):
         """
