@@ -29,8 +29,8 @@ def identify_class(tautring, d, pairfunction = None, pullfunction = None, FZpull
     
     EXAMPLES::
     
-        sage: from admcycles.identify_classes import identify_class
-        sage: from admcycles import TautologicalRing
+        sage: from .identify_classes import identify_class
+        sage: from .tautological_ring import TautologicalRing
         sage: R = TautologicalRing(2,1)
         sage: cl = 3*R.psi(1) -2*R.kappa(1)
         sage: def pairf(a):
@@ -71,8 +71,8 @@ def identify_class(tautring, d, pairfunction = None, pullfunction = None, FZpull
                 break
     if not rank_sufficient:
         raise ValueError('Intersection numbers and/or pullbacks are not enough to determine this class')
-    print(M)
-    print(v)
+    #print(M)
+    #print(v)
     w = M.solve_right(vector(QQ,v))
     return tautring.from_basis_vector(w, d)
             
@@ -92,52 +92,136 @@ def solve_perfect_pairing(g,n,k, list_evaluate):
     return output
 
 
-#k is the codim
-#bdiv_indices are just the index of stable graphs counting from 1
-def solve_clutch_pullback(g,n,k,bdiv_indices, pullback_classes):
-    if 2*k > 2*g -2 + n:
+def solve_perfect_pairing(g, n, d, list_evaluate):
+    r"""
+    Identify a tautological class in degree d by specifying its intersection pairing
+    with classes in complementary degree and/or its pullback under
+    boundary gluing morphisms.
+    
+    INPUT::
+    
+    
+        - list_evaluate (list) : the list of intersection numbers 
+    
+    EXAMPLES::
+    
+        sage: from .identify_classes import solve_perfect_pairing
+        sage: from .tautological_ring import TautologicalRing
+        sage: R = TautologicalRing(1,3)
+        sage: cl = R.psi(1) -2*R.kappa(1)
+        sage: def pairf(a):
+        ....:     return (a*cl).evaluate()
+        sage: cl2 = solve_perfect_pairing(1, 3, 1,
+        ....: [pairf(x) for x in R.generators(2)])
+        sage: cl == cl2
+        True
+    
+    """
+    d_dual = 3*g -3 +n - d
+    ind = admcycles.admcycles.generating_indices(g,n,d)
+    gen = admcycles.admcycles.tautgens(g,n,d)
+    gen_dual = admcycles.admcycles.tautgens(g,n,d_dual)
+    intersection_pairing_matrix = []
+    for i in ind:
+        intersection_vector = [(gen[i]*X).evaluate() for X in gen_dual]
+        intersection_pairing_matrix.append(intersection_vector)
+    Sol = list(matrix(intersection_pairing_matrix).solve_left(matrix(list_evaluate)))[0]
+    output = sum(Sol[i]*gen[ind[i]] for i in range(0,len(ind)))
+    return output
+
+
+
+def solve_clutch_pullback(g, n, d, bdiv_indices, pullback_classes):
+    r"""
+    Identify a tautological class in degree d by specifying its with
+    its pullback under boundary gluing morphisms.
+    
+    INPUT::
+    
+    
+        - bdiv_indices(list) : the list of indices(in the tautgen list)
+                                to which we will pullback
+        - pullback_classes(list) : the list of pullbacks of the tautological
+                                    class with respect to the bdiv listed
+    
+    EXAMPLES::
+    
+        sage: from .identify_classes import solve_clutch_pullback
+        sage: from .tautological_ring import TautologicalRing
+        sage: R = TautologicalRing(1,3)
+        sage: stgraphs = [list(x._terms)[0] for x in R.generators(1)[4:]]
+        sage: cl = R.psi(1) -2*R.kappa(1)
+        sage: def pullf(gr):
+        ....:     return gr.boundary_pullback(cl)
+        sage: cl2 = solve_clutch_pullback(1, 3, 1, range(len(stgraphs)),
+        ....: [pullf(gr) for gr in stgraphs])
+        sage: cl == cl2
+        True
+    
+    """
+    
+    if 2*d > 2*g -2 + n:
         print(" It may not work because the codim is too large")
-    ListV = [T.totensorTautbasis(k,vecout=True) for T in pullback_classes]
-    ListM = Pullback_Matrices(g,n,k)
+    ListV = [T.totensorTautbasis(d,vecout=True) for T in pullback_classes]
+    ListM = Pullback_Matrices(g,n,d)
     ListM_1 = [ListM[i-1] for i in bdiv_indices]
     Sol = SolveMultLin(ListM_1,ListV)
-    ind = admcycles.admcycles.generating_indices(g,n,k)
-    gen = admcycles.admcycles.tautgens(g,n,k)
+    ind = admcycles.admcycles.generating_indices(g,n,d)
+    gen = admcycles.admcycles.tautgens(g,n,d)
     output = sum(Sol[i]*gen[ind[i]] for i in range(0,len(ind)))
     return output
     
 
-# To generate a list of matrices of the clutching pullback maps.
 @cached_function
-def Pullback_Matrices(g,n,k):
-   
-    print("Computing the pullback matrix for genus="+ str(g)+ " and number of markings= "+str(n)+" and codim=" + str(k))
-    L1 = admcycles.admcycles.tautgens(g,n,k)
-    Listgen1 = admcycles.admcycles.generating_indices(g,n,k)
-    L2 = admcycles.admcycles.tautgens(g,n,1)
-    if g==0 or n<3:
-        t=[i for i in range(n+1,len(L2))]
-    else:
-        t=[i for i in range(n+1,len(L2)-1)]
+def Pullback_Matrices(g, n, d, ind_list=None):
+    r"""
+    Compute the pullback matrices of give degree d and list of boundary stratum.
 
+    INPUT::
+
+
+        - ind_list (list): the list of indices of the boundary stratum, 0 indicates
+                            the first graph appearing in the generator list of degree
+                            d tautological classes
+
+    EXAMPLES::
+
+    sage: from .identify_classes import Pullback_Matrices
+    sage: from .tautological_ring import TautologicalRing
+    sage: Pullback_Matrices(1, 2, 1)
+    [
+    [1]  [1]
+    [0], [1]
+    ]
+        
+    """
+   
+    L1 = admcycles.admcycles.tautgens(g, n, d)
+    Listgen1 = admcycles.admcycles.generating_indices(g, n, d)
+    L2 = admcycles.admcycles.tautgens(g, n, 1)
         
     M_list=[]
-    for b in t:
+    if not ind_list:
+        ind_list = range(len(L2)-n)
+        
+    for a in ind_list:
+        b = a+n+1
         M0=[]
         Q = None
         if b == len(L2)-1:
-            Q = standard_dual_graph(L2[b].terms[0].gamma,n)
+            Q = list(L2[b].standard_markings()._terms)[0]
         else:
-            Q = L2[b].terms[0].gamma
+            Q = list(L2[b]._terms)[0])
         
         for i in Listgen1:
             T = Q.boundary_pullback(L1[i])            
-            M0 = M0+[T.totensorTautbasis(k,vecout=True)]
+            M0 = M0+ [T.totensorTautbasis(k, vecout=True)]
         M = matrix(M0)
         M_list = M_list+[M]
     return M_list
 
 def SolveMultLin(ListM,ListV):
+    
     dim = ListM[0].nrows()
     assert(all(Q.nrows() for Q in ListM))
     NewM = []
