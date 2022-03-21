@@ -2695,7 +2695,7 @@ def partial_unsymmetrize_vec(vec, g, r, markings, symm_markings, moduli_type):
         for j in unsym_map[x[0]]:
             aut += j[1]
         for j in unsym_map[x[0]]:
-            vec2.append([j[0], QQ(x[1] * j[1] / aut)])
+            vec2.append([j[0], QQ(x[1] * j[1] / QQ(aut))])
     vec2 = simplify_sparse(vec2)
     return vec2
 
