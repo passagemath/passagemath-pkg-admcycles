@@ -3422,9 +3422,62 @@ def glueInCoverNoTargetShift(largeGraphCover, smallGraphCover,sourceDict, target
 
 def allOverMhn1(h,n,d,ram,k, conn=True, genusTop=-1, check = True):
     r"""
-    lists all cover of degree d over Mhnbar up to k edges with given ramification
+    lists all cover of degree d over Mhnbar up to k edges with given ramification by using gluing
 
-    NEED EXAMPLES +TEST HERE!
+    EXAMPLES::
+
+        sage: from admcycles.hurwitz.admcover import *
+        sage: allOverMhn1(1,2,2,{1:[2],2:[2]},1)
+        [source curve is: [2] [[1, 2]] []
+         target curve is: [1] [[1, 2]] []
+         map on vertices is: {0: 0}
+         map on legs is: {1: 1, 2: 2}
+         ramification on markings is: {1: 2, 2: 2}
+         degree on each vertex is: {0: 2}
+         global degree is: 2
+         ,
+         source curve is: [1] [[1, 2, 3, 4]] [(3, 4)]
+         target curve is: [0] [[1, 2, 3, 4]] [(3, 4)]
+         map on vertices is: {0: 0}
+         map on legs is: {1: 1, 2: 2, 3: 3, 4: 4}
+         ramification on markings is: {1: 2, 2: 2, 3: 2, 4: 2}
+         degree on each vertex is: {0: 2}
+         global degree is: 2
+         ,
+         source curve is: [0] [[1, 2, 3, 4, 5, 6]] [(3, 4), (5, 6)]
+         target curve is: [0] [[1, 2, 3, 4]] [(3, 4)]
+         map on vertices is: {0: 0}
+         map on legs is: {1: 1, 2: 2, 3: 3, 4: 4, 5: 3, 6: 4}
+         ramification on markings is: {1: 2, 2: 2, 3: 1, 4: 1, 5: 1, 6: 1}
+         degree on each vertex is: {0: 2}
+         global degree is: 2
+         ,
+         source curve is: [0, 1, 1] [[1, 2, 3, 5], [4], [6]] [(3, 4), (5, 6)]
+         target curve is: [0, 1] [[1, 2, 3], [4]] [(3, 4)]
+         map on vertices is: {0: 0, 1: 1, 2: 1}
+         map on legs is: {1: 1, 2: 2, 3: 3, 4: 4, 5: 3, 6: 4}
+         ramification on markings is: {1: 2, 2: 2, 3: 1, 4: 1, 5: 1, 6: 1}
+         degree on each vertex is: {0: 2, 1: 1, 2: 1}
+         global degree is: 2
+         ,
+         source curve is: [0, 1] [[1, 2, 3, 5], [4, 6]] [(3, 4), (5, 6)]
+         target curve is: [0, 1] [[1, 2, 3], [4]] [(3, 4)]
+         map on vertices is: {0: 0, 1: 1}
+         map on legs is: {1: 1, 2: 2, 3: 3, 4: 4, 5: 3, 6: 4}
+         ramification on markings is: {1: 2, 2: 2, 3: 1, 4: 1, 5: 1, 6: 1}
+         degree on each vertex is: {0: 2, 1: 2}
+         global degree is: 2
+         ]
+
+    TESTS::
+
+        sage: from admcycles.hurwitz.admcover import *
+        sage: a=allOverMhn1(2,0,2,{},3)  
+        sage: len(a)
+        22
+        sage: b=allOverMhn1(1,3,3,{1:[3],2:[3],3:[3]},2)
+        sage: len(b) 
+        60
     """
     if check:
         if not isinstance(h, (int, Integer)):
@@ -3449,26 +3502,85 @@ def allOverMhn1(h,n,d,ram,k, conn=True, genusTop=-1, check = True):
 
         if not isinstance(genusTop, (int, Integer)):
             raise TypeError('genus g of source curve has to be integer')
-    print('start computing possible target graphs')
+    #print('start computing possible target graphs')
     possibleTargetGraphes=[]
     for i in range(0,k+1):
         possibleTargetGraphes=possibleTargetGraphes+admcycles.list_strata(h,len(ram),i)
-    print('number of possible target graphs:')
-    print(len(possibleTargetGraphes))
+    #print('number of possible target graphs:')
+    #print(len(possibleTargetGraphes))
     outCov=[]
     i=1
     for gamma in possibleTargetGraphes:
-        print('start covOverGraphMarkRam')
-        print('computing ', i , ' of', len(possibleTargetGraphes))
+        #print('start covOverGraphMarkRam')
+        #print('computing ', i , ' of', len(possibleTargetGraphes))
         #time.sleep(5)
         outCov=outCov+covOverGraphMarkRam(gamma, ram, d, connected=conn, topGenus=genusTop, check=True)
         #print(outCov)
-        print('len of outCov:')
-        print(len(outCov))
+        #print('len of outCov:')
+        #print(len(outCov))
         i+=1
     return removeIsomorphicObjects(outCov)
-#lists all cover of degree d over Mhnbar up to k edges with given ramification by using degeneration
+
 def allOverMhn2(h,n,d,ram,k, conn=True, genusTop=-1, useDict=True, overId=False, check = True):
+    r"""
+    lists all cover of degree d over Mhnbar up to k edges with given ramification by using degeneration
+
+    EXAMPLES::
+
+        sage: from admcycles.hurwitz.admcover import *
+        sage: allOverMhn2(1,2,2,{1:[2],2:[2]},1)
+        [source curve is: [2] [[1, 2]] []
+         target curve is: [1] [[1, 2]] []
+         map on vertices is: {0: 0}
+         map on legs is: {1: 1, 2: 2}
+         ramification on markings is: {1: 2, 2: 2}
+         degree on each vertex is: {0: 2}
+         global degree is: 2
+         ,
+         source curve is: [1] [[1, 2, 3, 4]] [(3, 4)]
+         target curve is: [0] [[1, 2, 3, 4]] [(3, 4)]
+         map on vertices is: {0: 0}
+         map on legs is: {1: 1, 2: 2, 3: 3, 4: 4}
+         ramification on markings is: {1: 2, 2: 2, 3: 2, 4: 2}
+         degree on each vertex is: {0: 2}
+         global degree is: 2
+         ,
+         source curve is: [0] [[1, 2, 3, 4, 5, 6]] [(3, 4), (5, 6)]
+         target curve is: [0] [[1, 2, 3, 4]] [(3, 4)]
+         map on vertices is: {0: 0}
+         map on legs is: {1: 1, 2: 2, 3: 3, 4: 4, 5: 3, 6: 4}
+         ramification on markings is: {1: 2, 2: 2, 3: 1, 4: 1, 5: 1, 6: 1}
+         degree on each vertex is: {0: 2}
+         global degree is: 2
+         ,
+         source curve is: [0, 1, 1] [[1, 2, 3, 5], [4], [6]] [(3, 4), (5, 6)]
+         target curve is: [0, 1] [[1, 2, 3], [4]] [(3, 4)]
+         map on vertices is: {0: 0, 1: 1, 2: 1}
+         map on legs is: {1: 1, 2: 2, 3: 3, 4: 4, 5: 3, 6: 4}
+         ramification on markings is: {1: 2, 2: 2, 3: 1, 4: 1, 5: 1, 6: 1}
+         degree on each vertex is: {0: 2, 1: 1, 2: 1}
+         global degree is: 2
+         ,
+         source curve is: [0, 1] [[1, 2, 3, 5], [4, 6]] [(3, 4), (5, 6)]
+         target curve is: [0, 1] [[1, 2, 3], [4]] [(3, 4)]
+         map on vertices is: {0: 0, 1: 1}
+         map on legs is: {1: 1, 2: 2, 3: 3, 4: 4, 5: 3, 6: 4}
+         ramification on markings is: {1: 2, 2: 2, 3: 1, 4: 1, 5: 1, 6: 1}
+         degree on each vertex is: {0: 2, 1: 2}
+         global degree is: 2
+         ]
+
+    
+    TESTS::
+
+        sage: from admcycles.hurwitz.admcover import *
+        sage: a=allOverMhn2(2,0,2,{},3)  
+        sage: len(a)
+        22
+        sage: b=allOverMhn2(1,3,3,{1:[3],2:[3],3:[3]},2)
+        sage: len(b) 
+        60
+    """
     if check:
         if not isinstance(h, (int, Integer)):
             raise TypeError('genus h of target curve has to be integer')
@@ -3540,6 +3652,9 @@ def allOverMhn2(h,n,d,ram,k, conn=True, genusTop=-1, useDict=True, overId=False,
 
 
 def compareDicUse(h,n,d,ram,k, conn=True, genusTop=-1, check = True):
+    r"""
+    A testing method, which compares if dicuse in allOverMhn2 makes sense
+    """
     if check:
         if not isinstance(h, (int, Integer)):
             raise TypeError('genus h of target curve has to be integer')
@@ -3591,8 +3706,10 @@ def compareDicUse(h,n,d,ram,k, conn=True, genusTop=-1, check = True):
     print('length of computed list is:')
     print(len(list1))
 
-#compares Mhn1 and Mhn2
 def compareOverMhn(h,n,d,ram,k, conn=True, genusTop=-1, check = True):
+    r"""
+    A testing method, which compares degenerating method with gluing method
+    """
     if check:
         if not isinstance(h, (int, Integer)):
             raise TypeError('genus h of target curve has to be integer')
@@ -3644,11 +3761,6 @@ def compareOverMhn(h,n,d,ram,k, conn=True, genusTop=-1, check = True):
     print('length of computed list is:')
     print(len(list1))
 
-
-
-
-
-
 #computes the pullback in the sense of Carl Lian with genus h in target, g in source degree d and for the stable graph A, this works only for simple ramification!
 def computePullback1(g,h,d,A,ram = None,check=True):
     if check:
@@ -3696,35 +3808,8 @@ def computePullback1(g,h,d,A,ram = None,check=True):
         print(A.list_markings())
         return []
 
-
-    #possibleTargetGraphes=[]
-    #for i in range(0,numEdgeA+1):
-    #    possibleTargetGraphes=possibleTargetGraphes+admcycles.list_strata(h,b,i)
-    #print('possibleTargetGraphs are:')
-    #print(possibleTargetGraphes)
-    #print('number of possible targets:')
-    #print(len(possibleTargetGraphes))
-    #time.sleep(3)
-    
-
     
     possibleUnorderedCoverings=allOverMhn1(h,b,d,ram, numEdgeA,conn=True, genusTop=g)
-    #for gamma in possibleTargetGraphes:
-    #    print('start covOverGraphMarkRam')
-        #time.sleep(5)
-    
-    #    possibleUnorderedCoverings=possibleUnorderedCoverings+covOverGraphMarkRam(gamma, ram, d, connected=True, topGenus=g, check=True)
-
-    #print('len of possible coverings')
-    #print(len(possibleUnorderedCoverings))
-    #possibleCoverings=[cov.normalise() for cov in possibleUnorderedCoverings]
-
-    #if len(removeIsomorphicObjects(possibleCoverings)) != len(removeIsomorphicObjects(possibleUnorderedCoverings)):
-    #    raise ValueError('serious problem with theory')
-
-    #print('start doing sth for AStruct')
-    #time.sleep(100)
-
     unorderLength=len(possibleUnorderedCoverings)
     i=1
     AStructList=[]
@@ -3790,35 +3875,9 @@ def computePullback2(g,h,d,A,ram = None, overId = False, check=True):
         return []
 
 
-    #possibleTargetGraphes=[]
-    #for i in range(0,numEdgeA+1):
-    #    possibleTargetGraphes=possibleTargetGraphes+admcycles.list_strata(h,b,i)
-    #print('possibleTargetGraphs are:')
-    #print(possibleTargetGraphes)
-    #print('number of possible targets:')
-    #print(len(possibleTargetGraphes))
-    #time.sleep(3)
-    
 
     
     possibleUnorderedCoverings=allOverMhn2(h,b,d,ram, numEdgeA,conn=True, genusTop=g, overId=overId)
-    #for gamma in possibleTargetGraphes:
-    #    print('start covOverGraphMarkRam')
-        #time.sleep(5)
-    
-    #    possibleUnorderedCoverings=possibleUnorderedCoverings+covOverGraphMarkRam(gamma, ram, d, connected=True, topGenus=g, check=True)
-
-    #print('len of possible coverings')
-    #print(len(possibleUnorderedCoverings))
-    #print(possibleUnorderedCoverings)
-    #input('press to continue')
-    #possibleCoverings=[cov.normalise() for cov in possibleUnorderedCoverings]
-
-    #if len(removeIsomorphicObjects(possibleCoverings)) != len(removeIsomorphicObjects(possibleUnorderedCoverings)):
-    #    raise ValueError('serious problem with theory')
-
-    #print('start doing sth for AStruct')
-    #time.sleep(100)
 
     unorderLength=len(possibleUnorderedCoverings)
     i=1
@@ -4236,40 +4295,6 @@ def covOverGraphMarkRam2(inGraph, ramification, d, connected=False, topGenus=-1,
         for cov in oldCov:
             curCov=curCov+covInvertContraction(cov, contractData[len(edgesCopy)-1-i])
 
-    #we compute the generic graph in Mgn
-    #genusInGraph=inGraph.g()
-    # genericTarget=StableGraph([genusInGraph], [list(inGraph.list_markings())],[])
-    # curDegenGraphs= listSmoothCovers(genericTarget, ramification, d)
-    # #here we degenerate every node, at first we split it away and then degenerate the non-separating nodes
-    # for v in range(0,len(inGraph._genera)-1):
-    #     numNonSeperatingEdgeAtV=len(inGraph.edges_between(v, v))
-    #     markingsAtV=inGraph.list_markings(v)
-    #     curDegenOld=curDegenGraphs.copy()
-    #     curDegenGraphs=[]
-    #     for oldCov in curDegenOld:
-    #         seperateNodeDegenerated=degenerateSeparating2(oldCov, v, inGraph._genera[v]+numNonSeperatingEdgeAtV, list(markingsAtV))
-    #         #now we add the non-seperating degenerations:
-    #         curDegenGraphs=seperateNodeDegenerated.copy()
-    #         for i in range(0,numNonSeperatingEdgeAtV):
-    #             curDegenOld=curDegenGraphs.copy()
-    #             curDegenGraphs=[]
-    #             for oldCov in curDegenGraphs:
-    #                 curDegenGraphs=curDegenGraphs+degenerateNonSeparating2(oldCov,v)
-
-
-
-    #         #curDegenGraphs=curDegenGraphs+degenerateSeparating2(oldCov, v, inGraph._genera[v]+numNonSeperatingEdgeAtV, list(markingsAtV))
-    
-    # #for v in range(0,len(inGraph._genera)):
-    # #    numNonSeperatingEdgeAtV=len(inGraph.edges_between(v, v))
-    # #    for i in range(0,numNonSeperatingEdgeAtV):
-    # #        curDegenOld=curDegenGraphs.copy()
-    # #        curDegenGraphs=[]
-    # #        for oldCov in curDegenOld:
-    # #            curDegenGraphs=curDegenGraphs+degenerateNonSeparating2(oldCov,v)
-
-
-    
     newCovList=curCov.copy()
 
     if connected:
