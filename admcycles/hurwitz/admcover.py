@@ -3761,74 +3761,193 @@ def compareOverMhn(h,n,d,ram,k, conn=True, genusTop=-1, check = True):
     print('length of computed list is:')
     print(len(list1))
 
-#computes the pullback in the sense of Carl Lian with genus h in target, g in source degree d and for the stable graph A, this works only for simple ramification!
-def computePullback1(g,h,d,A,ram = None,check=True):
-    if check:
-        if not isinstance(g, (int, Integer)):
-            raise TypeError('genus g of source curve has to be integer')
-        if not isinstance(h, (int, Integer)):
-            raise TypeError('genus h of target curve has to be integer')
-        if not isinstance(d, (int, Integer)):
-            raise TypeError('degree d of target curve has to be integer')
-        if not isinstance(A, StableGraph):
-            raise TypeError('A has to be stable graph')
-        if not A.g()==g:
-            raise ValueError('genus of source of cover has to be genus of A')
-        if ram != None:
-            if not isinstance(ram, dict):
-                raise TypeError('ram has to be a dictionary')
-
-            if not set(ram.keys()) == set(range(1, len(ram)+1)):
-                raise ValueError('keys of ram have to be 1,...,n')
-
-            for i in ram.keys():
-                if not isinstance(ram[i],list):
-                    raise TypeError('all entrys of ramifications have to be lists')
-                if not all([isinstance(ram[i][j], (int, Integer)) for j in list(range(0, len(ram[i])))]):
-                    raise TypeError('all entrys of ramification have to be lists of integers')
-                if not sum(ram[i]) == d:
-                    raise ValueError('ramifications have to sum up to d')
-
-    #b is number of marked points in target
-    #N is number of marked points in source
-    if ram == None:
-        b = (2*g-2)-d*(2*h-2)
-        N = (d-1)*b
-        simRam=[2]+[1 for i in range(0,d-2)]
-        ram={i: simRam for i in range(1, b+1)}
-    else:
-        b=len(ram)
-        N=sum([len(ram[i]) for i in ram.keys()])
-
-    numEdgeA=len(A._edges)
-    #print(N)
-
-    if not set(A.list_markings()) == set(range(1, N+1)):
-        print('wrong markings')
-        print(A.list_markings())
-        return []
-
-    
-    possibleUnorderedCoverings=allOverMhn1(h,b,d,ram, numEdgeA,conn=True, genusTop=g)
-    unorderLength=len(possibleUnorderedCoverings)
-    i=1
-    AStructList=[]
-    for cov in possibleUnorderedCoverings:
-        print(i, 'of', unorderLength)
-        AStructList=AStructList+listFeasibleAStructures(cov,A)
-        #print('cur state of AStructList')
-        #print(AStructList)
-        print('length of AStructList')
-        print(len(AStructList))
-        i+=1
-
-    isoClasses=removeIsomorphicAStruct(AStructList)
-    #sys.stdout = open('output.txt', 'w')
-    #print(isoClasses)
-    #sys.stdout.close()
-    return isoClasses
 
 def computePullback2(g,h,d,A,ram = None, overId = False, check=True):
+    r"""
+    computes the pullback in the sense of Carl Lian with genus h in target, g in source degree d and for the stable graph A.
+
+    EXAMPLES::
+    sage: from admcycles.hurwitz.admcover import *
+    sage: A=StableGraph([2],[[1,2,3,4]],[(3,4)])
+    sage: computePullback2(3,1,3,A,{1:[3],2:[3]})                                                                                                                                                                      
+    [cover is: 
+     source curve is: [2] [[1, 2, 3, 4]] [(3, 4)]
+     target curve is: [0] [[1, 2, 3, 4]] [(3, 4)]
+     map on vertices is: {0: 0}
+     map on legs is: {1: 1, 2: 2, 3: 3, 4: 4}
+     ramification on markings is: {1: 3, 2: 3, 3: 3, 4: 3}
+     degree on each vertex is: {0: 3}
+     global degree is: 3
+     
+     A is: [2] [[1, 2, 3, 4]] [(3, 4)]
+     map on vertices is: {0: 0}
+     map on legs is: {1: 1, 2: 2, 3: 3, 4: 4}
+     ,
+     cover is: 
+     source curve is: [1] [[1, 2, 3, 4, 5, 6]] [(3, 4), (5, 6)]
+     target curve is: [0] [[1, 2, 3, 4]] [(3, 4)]
+     map on vertices is: {0: 0}
+     map on legs is: {1: 1, 2: 2, 3: 3, 4: 4, 5: 3, 6: 4}
+     ramification on markings is: {1: 3, 2: 3, 3: 1, 4: 1, 5: 2, 6: 2}
+     degree on each vertex is: {0: 3}
+     global degree is: 3
+     
+     A is: [2] [[1, 2, 3, 4]] [(3, 4)]
+     map on vertices is: {0: 0}
+     map on legs is: {1: 1, 2: 2, 3: 5, 4: 6}
+     ,
+     cover is: 
+     source curve is: [1] [[1, 2, 3, 4, 5, 6]] [(3, 4), (5, 6)]
+     target curve is: [0] [[1, 2, 3, 4]] [(3, 4)]
+     map on vertices is: {0: 0}
+     map on legs is: {1: 1, 2: 2, 3: 3, 4: 4, 5: 3, 6: 4}
+     ramification on markings is: {1: 3, 2: 3, 3: 1, 4: 1, 5: 2, 6: 2}
+     degree on each vertex is: {0: 3}
+     global degree is: 3
+     
+     A is: [2] [[1, 2, 3, 4]] [(3, 4)]
+     map on vertices is: {0: 0}
+     map on legs is: {1: 1, 2: 2, 3: 3, 4: 4}
+     ,
+     cover is: 
+     source curve is: [0] [[1, 2, 3, 4, 5, 6, 7, 8]] [(3, 4), (5, 6), (7, 8)]
+     target curve is: [0] [[1, 2, 3, 4]] [(3, 4)]
+     map on vertices is: {0: 0}
+     map on legs is: {1: 1, 2: 2, 3: 3, 4: 4, 5: 3, 6: 4, 7: 3, 8: 4}
+     ramification on markings is: {1: 3, 2: 3, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1}
+     degree on each vertex is: {0: 3}
+     global degree is: 3
+     
+     A is: [2] [[1, 2, 3, 4]] [(3, 4)]
+     map on vertices is: {0: 0}
+     map on legs is: {1: 1, 2: 2, 3: 7, 4: 8}
+     ,
+     cover is: 
+     source curve is: [0, 1] [[1, 2, 3, 5, 7], [4, 6, 8]] [(3, 4), (5, 6), (7, 8)]
+     target curve is: [0, 1] [[1, 2, 3], [4]] [(3, 4)]
+     map on vertices is: {0: 0, 1: 1}
+     map on legs is: {1: 1, 2: 2, 3: 3, 4: 4, 5: 3, 6: 4, 7: 3, 8: 4}
+     ramification on markings is: {1: 3, 2: 3, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1}
+     degree on each vertex is: {0: 3, 1: 3}
+     global degree is: 3
+     
+     A is: [2] [[1, 2, 3, 4]] [(3, 4)]
+     map on vertices is: {0: 0, 1: 0}
+     map on legs is: {1: 1, 2: 2, 3: 7, 4: 8}
+     ,
+     cover is: 
+     source curve is: [0, 1] [[1, 2, 3, 5, 7], [4, 6, 8]] [(3, 4), (5, 6), (7, 8)]
+     target curve is: [0, 1] [[1, 2, 3], [4]] [(3, 4)]
+     map on vertices is: {0: 0, 1: 1}
+     map on legs is: {1: 1, 2: 2, 3: 3, 4: 4, 5: 3, 6: 4, 7: 3, 8: 4}
+     ramification on markings is: {1: 3, 2: 3, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1}
+     degree on each vertex is: {0: 3, 1: 3}
+     global degree is: 3
+     
+     A is: [2] [[1, 2, 3, 4]] [(3, 4)]
+     map on vertices is: {0: 0, 1: 0}
+     map on legs is: {1: 1, 2: 2, 4: 7, 3: 8}
+     ,
+     cover is: 
+     source curve is: [0, 1, 1] [[1, 2, 3, 5, 7], [4], [6, 8]] [(3, 4), (5, 6), (7, 8)]
+     target curve is: [0, 1] [[1, 2, 3], [4]] [(3, 4)]
+     map on vertices is: {0: 0, 1: 1, 2: 1}
+     map on legs is: {1: 1, 2: 2, 3: 3, 4: 4, 5: 3, 6: 4, 7: 3, 8: 4}
+     ramification on markings is: {1: 3, 2: 3, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1}
+     degree on each vertex is: {0: 3, 1: 1, 2: 2}
+     global degree is: 3
+     
+     A is: [2] [[1, 2, 3, 4]] [(3, 4)]
+     map on vertices is: {0: 0, 1: 0, 2: 0}
+     map on legs is: {1: 1, 2: 2, 3: 7, 4: 8}
+     ,
+     cover is: 
+     source curve is: [0, 1, 1] [[1, 2, 3, 5, 7], [4], [6, 8]] [(3, 4), (5, 6), (7, 8)]
+     target curve is: [0, 1] [[1, 2, 3], [4]] [(3, 4)]
+     map on vertices is: {0: 0, 1: 1, 2: 1}
+     map on legs is: {1: 1, 2: 2, 3: 3, 4: 4, 5: 3, 6: 4, 7: 3, 8: 4}
+     ramification on markings is: {1: 3, 2: 3, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1}
+     degree on each vertex is: {0: 3, 1: 1, 2: 2}
+     global degree is: 3
+     
+     A is: [2] [[1, 2, 3, 4]] [(3, 4)]
+     map on vertices is: {0: 0, 1: 0, 2: 0}
+     map on legs is: {1: 1, 2: 2, 4: 7, 3: 8}
+     ]
+
+    TESTS::
+    sage: from admcycles.hurwitz.admcover import *
+    sage: A=StableGraph([1,1],[[3,5],[1,2,4,6]],[(3,4),(5,6)])
+    sage: computePullback2(3,1,3,A,{1:[3],2:[3]}) 
+    [cover is: 
+     source curve is: [0, 1, 1] [[1, 2, 3, 5, 7], [4], [6, 8]] [(3, 4), (5, 6), (7, 8)]
+     target curve is: [0, 1] [[1, 2, 3], [4]] [(3, 4)]
+     map on vertices is: {0: 0, 1: 1, 2: 1}
+     map on legs is: {1: 1, 2: 2, 3: 3, 4: 4, 5: 3, 6: 4, 7: 3, 8: 4}
+     ramification on markings is: {1: 3, 2: 3, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1}
+     degree on each vertex is: {0: 3, 1: 1, 2: 2}
+     global degree is: 3
+     
+     A is: [1, 1] [[3, 5], [1, 2, 4, 6]] [(3, 4), (5, 6)]
+     map on vertices is: {0: 1, 1: 1, 2: 0}
+     map on legs is: {1: 1, 2: 2, 4: 5, 6: 7, 3: 6, 5: 8}
+     ]
+
+    sage: A=StableGraph([2],[[1,2]],[(1,2)])                                                                                                                                                                           
+    sage: computePullback2(3,2,2,A,{})                                                                                                                                                                                 
+    [cover is: 
+     source curve is: [2] [[1, 2]] [(1, 2)]
+     target curve is: [1] [[1, 2]] [(1, 2)]
+     map on vertices is: {0: 0}
+     map on legs is: {1: 1, 2: 2}
+     ramification on markings is: {1: 2, 2: 2}
+     degree on each vertex is: {0: 2}
+     global degree is: 2
+     
+     A is: [2] [[1, 2]] [(1, 2)]
+     map on vertices is: {0: 0}
+     map on legs is: {1: 1, 2: 2}
+     ,
+     cover is: 
+     source curve is: [1, 1] [[2, 3], [1, 4]] [(1, 2), (3, 4)]
+     target curve is: [1] [[1, 2]] [(1, 2)]
+     map on vertices is: {0: 0, 1: 0}
+     map on legs is: {1: 1, 2: 2, 3: 1, 4: 2}
+     ramification on markings is: {1: 1, 2: 1, 3: 1, 4: 1}
+     degree on each vertex is: {0: 1, 1: 1}
+     global degree is: 2
+     
+     A is: [2] [[1, 2]] [(1, 2)]
+     map on vertices is: {0: 0, 1: 0}
+     map on legs is: {1: 3, 2: 4}
+     ,
+     cover is: 
+     source curve is: [1] [[1, 2, 3, 4]] [(1, 2), (3, 4)]
+     target curve is: [1] [[1, 2]] [(1, 2)]
+     map on vertices is: {0: 0}
+     map on legs is: {1: 1, 2: 2, 3: 1, 4: 2}
+     ramification on markings is: {1: 1, 2: 1, 3: 1, 4: 1}
+     degree on each vertex is: {0: 2}
+     global degree is: 2
+     
+     A is: [2] [[1, 2]] [(1, 2)]
+     map on vertices is: {0: 0}
+     map on legs is: {1: 3, 2: 4}
+     ,
+     cover is: 
+     source curve is: [1, 1] [[1, 3], [2, 4]] [(1, 2), (3, 4)]
+     target curve is: [1, 1] [[1], [2]] [(1, 2)]
+     map on vertices is: {0: 0, 1: 1}
+     map on legs is: {1: 1, 2: 2, 3: 1, 4: 2}
+     ramification on markings is: {1: 1, 2: 1, 3: 1, 4: 1}
+     degree on each vertex is: {0: 2, 1: 2}
+     global degree is: 2
+     
+     A is: [2] [[1, 2]] [(1, 2)]
+     map on vertices is: {0: 0, 1: 0}
+     map on legs is: {1: 3, 2: 4}
+     ]                                                                                                                                                   
+    """
     if check:
         if not isinstance(g, (int, Integer)):
             raise TypeError('genus g of source curve has to be integer')
