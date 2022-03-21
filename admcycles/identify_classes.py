@@ -29,8 +29,8 @@ def identify_class(tautring, d, pairfunction = None, pullfunction = None, FZpull
     
     EXAMPLES::
     
-        sage: from .identify_classes import identify_class
-        sage: from .tautological_ring import TautologicalRing
+        sage: from admcycles.identify_classes import identify_class
+        sage: from admcycles import TautologicalRing
         sage: R = TautologicalRing(2,1)
         sage: cl = 3*R.psi(1) -2*R.kappa(1)
         sage: def pairf(a):
@@ -75,21 +75,6 @@ def identify_class(tautring, d, pairfunction = None, pullfunction = None, FZpull
     #print(v)
     w = M.solve_right(vector(QQ,v))
     return tautring.from_basis_vector(w, d)
-            
-
-# The list_evaluate is the list of intersection numbers of the class to be computed with classes in dual degree.
-def solve_perfect_pairing(g,n,k, list_evaluate):
-    k_dual = 3*g -3 +n - k
-    ind = admcycles.admcycles.generating_indices(g,n,k)
-    gen = admcycles.admcycles.tautgens(g,n,k)
-    gen_dual = admcycles.admcycles.tautgens(g,n,k_dual)
-    intersection_pairing_matrix = []
-    for i in ind:
-        intersection_vector = [(gen[i]*X).evaluate() for X in gen_dual]
-        intersection_pairing_matrix.append(intersection_vector)
-    Sol = list(matrix(intersection_pairing_matrix).solve_left(matrix(list_evaluate)))[0]
-    output = sum(Sol[i]*gen[ind[i]] for i in range(0,len(ind)))
-    return output
 
 
 def solve_perfect_pairing(g, n, d, list_evaluate):
@@ -105,8 +90,8 @@ def solve_perfect_pairing(g, n, d, list_evaluate):
     
     EXAMPLES::
     
-        sage: from .identify_classes import solve_perfect_pairing
-        sage: from .tautological_ring import TautologicalRing
+        sage: from admcycles.identify_classes import solve_perfect_pairing
+        sage: from admcycles import TautologicalRing
         sage: R = TautologicalRing(1,3)
         sage: cl = R.psi(1) -2*R.kappa(1)
         sage: def pairf(a):
@@ -146,8 +131,8 @@ def solve_clutch_pullback(g, n, d, bdiv_indices, pullback_classes):
     
     EXAMPLES::
     
-        sage: from .identify_classes import solve_clutch_pullback
-        sage: from .tautological_ring import TautologicalRing
+        sage: from admcycles.identify_classes import solve_clutch_pullback
+        sage: from admcycles import TautologicalRing
         sage: R = TautologicalRing(1,3)
         sage: stgraphs = [list(x._terms)[0] for x in R.generators(1)[4:]]
         sage: cl = R.psi(1) -2*R.kappa(1)
@@ -186,8 +171,8 @@ def Pullback_Matrices(g, n, d, ind_list=None):
 
     EXAMPLES::
 
-    sage: from .identify_classes import Pullback_Matrices
-    sage: from .tautological_ring import TautologicalRing
+    sage: from admcycles.identify_classes import Pullback_Matrices
+    sage: from admcycles import TautologicalRing
     sage: Pullback_Matrices(1, 2, 1)
     [
     [1]  [1]
