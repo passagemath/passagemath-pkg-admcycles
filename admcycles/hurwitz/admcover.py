@@ -4020,9 +4020,10 @@ def computePullback2(g,h,d,A,ram = None, overId = False, check=True):
 
 computePullback=computePullback2
 
-
-#takes as an input a cover, a stable graph A, and an A structure on the source graph, returns true, if the A structure is feasible in the sense of Carl Lian and false otherwise.
 def isFeasibleAStructure(cov1, A, dicv, dicl):
+    r"""
+    takes as an input a cover, a stable graph A, and an A structure on the source graph, returns true, if the A structure is feasible in the sense of Carl Lian and false otherwise.
+    """
     #print('call of isFeasibleAStructure')
     imEdges=[]
     for (i,j) in A._edges:
@@ -4064,12 +4065,10 @@ def listFeasibleAStructures(cov1, A, check = True):
     return feasibleList
 
 
-
-
-#takes as an input dictionaries with points as keys and their ramifications as value and computes all possible ways to glue the vertices together
-
-
 def doublePossibleGluings(dict1, dict2, allGluings=[], currentGluing=[]):
+    r"""
+    takes as an input dictionaries with points as keys and their ramifications as value and computes all possible ways to glue the vertices together
+    """
     if len(dict1) == 0:
         allGluings.append(currentGluing)
         #currentGluing.clear()
@@ -4087,25 +4086,30 @@ def doublePossibleGluings(dict1, dict2, allGluings=[], currentGluing=[]):
     return allGluings
 
 def possibleGluings(dict1, dict2, allGluings=[], currentGluing=[]):
+    r"""
+    takes as an input dictionaries with points as keys and their ramifications as value and computes all possible ways to glue the vertices together and removes same things
+    """
     gluings=doublePossibleGluings(dict1, dict2, allGluings=[], currentGluing=[])
     listOfSet=[frozenset(glu) for glu in gluings]
     cleanedListofSet=list(dict.fromkeys(listOfSet))
     return [list(glu) for glu in cleanedListofSet]
 
-
-
-#Takes a list of lists as input and gives out the union of all elements
         
 def elementUnion(inList):
+    r"""
+    Takes a list of lists as input and gives out the union of all elements
+    """
     outList=[]
     for i in list(range(0, len(inList))):
         for j in list(range(0, len(inList[i]))):
             outList.append(inList[i][j])
     return outList
 
-#degenerate vertex v of target into two vertices with genera g1 and g(v)-g1 and legs M and complement and glue in all possible covers over this new pair of vertices
-#cannot deal with situation, where v has a non-seperating edge yet
 def degenerateSeparating2(inCover, v, g1, M, check=True):
+    r"""
+    degenerate vertex v of target into two vertices with genera g1 and g(v)-g1 and legs M and complement and glue in all possible covers over this new pair of vertices
+    cannot deal with situation, where v has a non-seperating edge yet
+    """
     if check:
         if not isinstance(inCover, AdmissibleCoverGraph):
             raise TypeError('inCover has to be AdmissibleCoverGraph')
@@ -4232,6 +4236,10 @@ def degenerateSeparating2(inCover, v, g1, M, check=True):
     return removeIsomorphicObjects(labeledGluedCovers)
 
 def degenerateNonSeparating2(inCover, v, check=True):
+    r"""
+    degenerate vertex v of target into one vertex with genus g-1 and a new self-edge and glue in all possible covers over this new pair of vertices
+    cannot deal with situation, where v has a non-seperating edge yet
+    """
     if check:
         if not isinstance(inCover, AdmissibleCoverGraph):
             raise TypeError('inCover has to be AdmissibleCoverGraph')
@@ -4327,16 +4335,11 @@ def degenerateNonSeparating2(inCover, v, check=True):
 
 
 
-
-
-
-
-
-
-
-#largeCover is a cover and smallCover is a cover that is glued in over v (vertex of target of largeCover),
-#returns a dictionary with keys the halfedges of the source of smallCover and value the corresponding halfedge in the source of largeCover, leaves edges invariant
 def identifyDegenSubgraph(largeCover,smallCover,v):
+    r"""
+    largeCover is a cover and smallCover is a cover that is glued in over v (vertex of target of largeCover),
+    returns a dictionary with keys the halfedges of the source of smallCover and value the corresponding halfedge in the source of largeCover, leaves edges invariant
+    """
     #print('start identify sub graph')
     #print(largeCover)
     #print(smallCover)
@@ -4374,6 +4377,59 @@ def identifyDegenSubgraph(largeCover,smallCover,v):
 
 
 def covOverGraphMarkRam2(inGraph, ramification, d, connected=False, topGenus=-1, check=True, remove=False):
+    r"""
+    computes all covers of degree d with given ramification of inGraph by degenerating the generic cover. 
+    In general much slower than covOverGraphMarkRam, but useful for testing
+    INPUT:
+
+    inGraph: a stable graph
+    ramification: a dictionary storing the ramification with markings as keys and lists as values
+    d: an integer for the degree
+    connected: boolean checking whether source is connected
+    topGenus: an integer, genus of the curve
+    check: boolean checking whether input makes sense
+    remove: boolean whether to remove isomorphic covers
+    overId: boolean whether to consider isomorphisms allowing non trivial auto of target
+
+    EXAMPLES::
+
+        sage: from admcycles.hurwitz.admcover import *      
+        sage: gamma=StableGraph([1],[[1,2]],[(1,2)])
+        sage: covOverGraphMarkRam2(gamma,{},2,remove=True)                                                                      
+        [source curve is: [2] [[1, 2]] [(1, 2)]
+         target curve is: [1] [[1, 2]] [(1, 2)]
+         map on vertices is: {0: 0}
+         map on legs is: {1: 1, 2: 2}
+         ramification on markings is: {1: 2, 2: 2}
+         degree on each vertex is: {0: 2}
+         global degree is: 2
+         ,
+         source curve is: [1, 1] [[1, 2], [3, 4]] [(1, 2), (3, 4)]
+         target curve is: [1] [[1, 2]] [(1, 2)]
+         map on vertices is: {0: 0, 1: 0}
+         map on legs is: {1: 1, 2: 2, 3: 1, 4: 2}
+         ramification on markings is: {1: 1, 2: 1, 3: 1, 4: 1}
+         degree on each vertex is: {0: 1, 1: 1}
+         global degree is: 2
+         ,
+         source curve is: [1, 1] [[2, 3], [1, 4]] [(1, 2), (3, 4)]
+         target curve is: [1] [[1, 2]] [(1, 2)]
+         map on vertices is: {0: 0, 1: 0}
+         map on legs is: {1: 1, 2: 2, 3: 1, 4: 2}
+         ramification on markings is: {1: 1, 2: 1, 3: 1, 4: 1}
+         degree on each vertex is: {0: 1, 1: 1}
+         global degree is: 2
+         ,
+         source curve is: [1] [[1, 2, 3, 4]] [(1, 2), (3, 4)]
+         target curve is: [1] [[1, 2]] [(1, 2)]
+         map on vertices is: {0: 0}
+         map on legs is: {1: 1, 2: 2, 3: 1, 4: 2}
+         ramification on markings is: {1: 1, 2: 1, 3: 1, 4: 1}
+         degree on each vertex is: {0: 2}
+         global degree is: 2
+         ]
+
+    """
     if check:
         if not isinstance(inGraph, StableGraph):
             raise TypeError('inGraph has to be a stable Graph')
@@ -4431,6 +4487,9 @@ def covOverGraphMarkRam2(inGraph, ramification, d, connected=False, topGenus=-1,
         return normalisedCoverings
 
 def degenerateOnceEverywhere(inCov, v= None):
+    r"""
+    glues in instead of v all covers of generations, if v is not set it degenerates at all possible v
+    """
     if v == None:
         outList=[]
         for w in range(0, len(inCov._target._genera)):
@@ -4454,6 +4513,9 @@ def degenerateOnceEverywhere(inCov, v= None):
     return outList
 
 def compareTwoMethods(inGraph, ramification, d,connected=False, topGenus=-1, remove=False):
+    r"""
+    compares covOverGraphMarkRam and covOverGraphMarkRam by checking that they return the same and also shows their time
+    """
     startTime1=time.time()
     list1=covOverGraphMarkRam(inGraph, ramification, d, connected=connected, topGenus=topGenus, remove=remove)
     
@@ -4486,6 +4548,9 @@ def compareTwoMethods(inGraph, ramification, d,connected=False, topGenus=-1, rem
 
 
 def checkifSame(inList1, inList2):
+    r"""
+    checks whether two lists contain the same elements
+    """
     cleanedList1=removeIsomorphicObjects(inList1)
     cleanedList2=removeIsomorphicObjects(inList2)
 
@@ -4513,8 +4578,10 @@ def checkifSame(inList1, inList2):
                 return False
     return True
 
-#gets out of a contracted graph and the adddata given by contract_edge the original graph
 def invertContraction(inGraph, adddata):
+    r"""
+    gets out of a contracted graph and the adddata given by contract_edge the original graph
+    """
     av=adddata[0]
     edgegraph=adddata[1]
     vnum=adddata[2]
@@ -4525,8 +4592,7 @@ def invertContraction(inGraph, adddata):
         
         outGraph.degenerate_nonsep(av)
 
-        
-
+    
     #separating case
     if len(vnum) == 2:
         outGraph.degenerate_sep(av,edgegraph._genera[0], edgegraph.list_markings(0))
@@ -4534,8 +4600,10 @@ def invertContraction(inGraph, adddata):
 
     return outGraph
 
-#takes an inCov and adddata from a contraction that leads to the target in inCov, lists all degenerations of inCov over the target we started from
 def covInvertContraction(inCov, adddata):
+    r"""
+    takes an inCov and adddata from a contraction that leads to the target in inCov, lists all degenerations of inCov over the target we started from
+    """
     av=adddata[0]
     edgegraph=adddata[1]
     vnum=adddata[2]
@@ -4550,8 +4618,10 @@ def covInvertContraction(inCov, adddata):
         #print(adddata)
         return degenerateSeparating2(inCov,av,edgegraph._genera[0],list(edgegraph.list_markings(0)))
 
-#gives a list of A structures on a graph G that comes from contracting the edgelist
 def AStructuresContract(inGraph, A, edgeList, check = True):
+    r"""
+    gives a list of A structures on a graph G that comes from contracting the edgelist
+    """
     if check:
         for e in edgeList:
             if e not in inGraph._edges:
@@ -4577,8 +4647,10 @@ def AStructuresContract(inGraph, A, edgeList, check = True):
         #print(structList)
     return structList
 
-#an alternative method that computes all AStrucutres on Gamma
 def altAStruct(inGraph, A):
+    r"""
+    an alternative method that computes all AStrucutres on Gamma
+    """
     if A.num_edges() > inGraph.num_edges():
         return []
     g = inGraph.g()
@@ -4606,6 +4678,9 @@ def altAStruct(inGraph, A):
 
 
 def altRemoveIsomorphicObjects(coverList, check=True):
+    r"""
+    Takes a list of admissible cover graphs and returns a list of isomorphism types
+    """
     if check:
         if not isinstance(coverList, list):
             raise TypeError('coverList has to be list')
@@ -4655,6 +4730,9 @@ def altRemoveIsomorphicObjects(coverList, check=True):
     return uniqueCoverings
 
 def numOfConjugates(g, d,check=True):
+    r"""
+    Returns the cardinality of the conjugacy class of group element g in Sd.
+    """
     gList=list(g)
     cycLengths=[]
     for cyc in gList:
@@ -4674,45 +4752,58 @@ def numOfConjugates(g, d,check=True):
     divisor=divisorFromOne*prod(facFromFormula.values())
     return factorial(d)/divisor
 
-#computes the Pullback of a decorated stratum class to Admhgndl where h is topGenus.
-#If source form is true, then we write decoration on cover to the source, else to the target
-def deltaPullback(decClass, topGenus, ramification, d, sourceForm=False, check=True):
-    if check:
-        inGraph=decClass.gamma
-        if not isinstance(decClass, decstratum):
-            raise ValueError('decClass needs to be decorated stratumclass')
-        if not isinstance(inGraph, StableGraph):
-            raise TypeError('inGraph has to be a stable Graph')
-        if not isinstance(ramification, dict):
-            raise TypeError('ramification has to be a dictionary')
-        if not isinstance(d, (int, Integer)):
-            raise TypeError('degree has to be integer')
-        if not set(ramification.keys()) == set(elementUnion([inGraph.list_markings(i) for i in range(0, len(inGraph._genera))])):
-            raise ValueError('keys of ramification have to be the markings of inGraph')
-        if not isinstance(topGenus, (int, Integer)):
-            raise TypeError('genus of top curve has to be integer')
+# def deltaPullback(decClass, topGenus, ramification, d, sourceForm=False, check=True):
+#     r"""
+#     computes the Pullback of a decorated stratum class to Admhgndl where h is topGenus.
+#     If source form is true, then we write decoration on cover to the source, else to the target.
+
+#     INPUT:
+#     -decClass: a decorated stretum class, so an element of the tautological ring of the moduli space of curves
+#     -topGenus: h of Admhgndl
+#     -ramification: a dictionary with markings as keys and ramification lists as values
+#     -d: d of Admhgndl
+    
+#     EXAMPLES::
+
+#     """
+#     if check:
+#         inGraph=decClass.gamma
+#         if not isinstance(decClass, decstratum):
+#             raise ValueError('decClass needs to be decorated stratumclass')
+#         if not isinstance(inGraph, StableGraph):
+#             raise TypeError('inGraph has to be a stable Graph')
+#         if not isinstance(ramification, dict):
+#             raise TypeError('ramification has to be a dictionary')
+#         if not isinstance(d, (int, Integer)):
+#             raise TypeError('degree has to be integer')
+#         if not set(ramification.keys()) == set(elementUnion([inGraph.list_markings(i) for i in range(0, len(inGraph._genera))])):
+#             raise ValueError('keys of ramification have to be the markings of inGraph')
+#         if not isinstance(topGenus, (int, Integer)):
+#             raise TypeError('genus of top curve has to be integer')
         
-        for i in ramification.keys():
-            if not isinstance(ramification[i],list):
-                raise TypeError('all entrys of ramifications have to be lists')
-            if not all([isinstance(ramification[i][j], (int, Integer)) for j in list(range(0, len(ramification[i])))]):
-                raise TypeError('all entrys of ramification have to be lists of integers')
-            if not sum(ramification[i]) == d:
-                raise ValueError('ramifications have to sum up to d')
+#         for i in ramification.keys():
+#             if not isinstance(ramification[i],list):
+#                 raise TypeError('all entrys of ramifications have to be lists')
+#             if not all([isinstance(ramification[i][j], (int, Integer)) for j in list(range(0, len(ramification[i])))]):
+#                 raise TypeError('all entrys of ramification have to be lists of integers')
+#             if not sum(ramification[i]) == d:
+#                 raise ValueError('ramifications have to sum up to d')
 
-    occuringCovers=covOverGraphMarkRam(decClass.gamma, ramification, d, connected=True, topGenus=topGenus, check=False, remove=True)
+#     occuringCovers=covOverGraphMarkRam(decClass.gamma, ramification, d, connected=True, topGenus=topGenus, check=False, remove=True)
 
-    sumList=[]
-    for cov in occuringCovers:
-        corClass=decoratedTargetCoverStratumClass(cov, decClass)
-        if sourceForm:
-            sumList.append(corClass.correspDecSourceStratum())
-        else:
-            sumList.append(corClass)
-    return sumList
+#     sumList=[]
+#     for cov in occuringCovers:
+#         corClass=decoratedTargetCoverStratumClass(cov, decClass)
+#         if sourceForm:
+#             sumList.append(corClass.correspDecSourceStratum())
+#         else:
+#             sumList.append(corClass)
+#     return sumList
 
-#takes as input a tuple of numbers and returns the cardinality of the automorphism group of this tuple
 def cardOfRamAut(inList, check=True):
+    r"""
+    takes as input a tuple of numbers and returns the cardinality of the automorphism group of this tuple
+    """
     if check:
         if not isinstance(inList,list):
             raise TypeError('inList has to be list')
@@ -4730,9 +4821,11 @@ def cardOfRamAut(inList, check=True):
     facOfdicEnt=[factorial(j) for j in dicEnt.values()]
     return prod(facOfdicEnt)
 
-#computes the alternative Hurwitz number which gives the degree of delta, takes same input as connected_hurwitz
-#@lru_cache(maxsize=None)
 def altConnectedHurwitz(g,d,profiles):
+    r"""
+    computes the alternative Hurwitz number which gives the degree of delta, takes same input as connected_hurwitz.
+    This is classical Hurwitz number multiplied with the number auf automorphisms of the ramificatoin tuples.
+    """
     #print('called with')
     #print(g)
     #print(d)
@@ -4746,9 +4839,11 @@ def altConnectedHurwitz(g,d,profiles):
     #print(hurNumb*prod(autCard))
     return hurNumb*prod(autCard)
 
-#test for push-pull: takes all stable graphes parametrising boundary strata in Mgnbar up to m edges and computes the pushpull and checks if it is multipliation by degree:
 def pushpulltest(g,n,d,m,ram):
     r"""
+    test for push-pull: takes all stable graphes parametrising boundary strata in Mgnbar up to m edges and computes the pushpull and checks if it is multipliation by degree.
+    Returns a list of cases where it went wrong.
+
     TESTS::
         sage: from admcycles.hurwitz.admcover import *
         sage: pushpulltest(0,5,3,2,{1:[2,1],2:[2,1],3:[3],4:[3],5:[3]})[1] 
@@ -4795,8 +4890,10 @@ def pushpulltest(g,n,d,m,ram):
     #print('worked in ' + str(count) + ' out of ' + str(len(graphList)) + ' cases ')
     return((correctList,failedList))
 
-#lists all relations as Tautological classes in Mgnbar of degree r
 def allrels(g,n,r):
+    r"""
+    lists all relations as Tautological classes in Mgnbar of degree r
+    """
     R=TautologicalRing(g,n)
     gens=R.generators(r) #lists generators
     rels=FZreconstruct(g,n,r)
@@ -4808,9 +4905,11 @@ def allrels(g,n,r):
         outList.append(curEl)
     return outList
 
-#takes all relations in Mhnbar of degree r, where n is number of marking of top curve. Pulls back to these relations under phi to Admhgndram and pushs forward by delta and checks if this is zero
 def phipulldeltapushtest(h,g,d,r,ram):
     r"""
+    Takes all relations in Mhnbar of degree r, where n is number of marking of top curve. 
+    Pulls back to these relations under phi to Admhgndram and pushs forward by delta and checks if this is zero.
+
     TESTS::
         (second example has non-triv autos)
         sage: from admcycles.hurwitz.admcover import *
