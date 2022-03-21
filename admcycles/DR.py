@@ -2721,7 +2721,7 @@ def unsymmetrize_vec(vec, g, r, markings=(), moduli_type=MODULI_ST):
     for x in vec:
         aut = len(unsym_map[x[0]])
         for j in unsym_map[x[0]]:
-            vec2.append([j, QQ(x[1] / aut)])
+            vec2.append([j, x[1] / QQ(aut)])
     vec2 = simplify_sparse(vec2)
     return vec2
 
@@ -2870,7 +2870,7 @@ def compute_rank_sparse(D, row_order, col_order):
             if row_order_rank[ii] > row_order_rank[i]:
                 T.append(ii)
         for k in S[1:]:
-            rat = QQ(D[i, k] / D[i, j])
+            rat = D[i, k] / QQ(D[i, j])
             for ii in T:
                 if (ii, k) not in D:
                     D[ii, k] = 0
