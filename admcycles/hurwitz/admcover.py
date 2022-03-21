@@ -2809,9 +2809,95 @@ def allGraphCoverings(inGraph, d, connected=False, check=True):
 
 def covOverGraphMarkRam(inGraph, ramification, d, connected=False, topGenus=-1, check=True, remove=False, overId=False):
     r"""
-    Lists all covers over a fixed graph with given ramification over its markings of degree d.
+    Lists all covers over a fixed graph with given ramification over its markings of degree d, which describe a nonempty stratum.
 
-    
+    INPUT:
+
+    inGraph: a stable graph
+    ramification: a dictionary storing the ramification with markings as keys and lists as values
+    d: an integer for the degree
+    connected: boolean checking whether source is connected
+    topGenus: an integer, genus of the curve
+    check: boolean checking whether input makes sense
+    remove: boolean whether to remove isomorphic covers
+    overId: boolean whether to consider isomorphisms allowing non trivial auto of target
+
+    EXAMPLES::
+
+        sage: from admcycles.hurwitz.admcover import *
+        sage: gamma=StableGraph([0,1],[[1,2,4],[3,5]],[(2,3),(4,5)])
+        sage: dic={1:[3]}
+        sage: covOverGraphMarkRam(gamma,dic,3) 
+        [source curve is: [1, 3] [[1, 2, 4], [3, 5]] [(2, 3), (4, 5)]
+         target curve is: [0, 1] [[1, 2, 4], [3, 5]] [(2, 3), (4, 5)]
+         map on vertices is: {0: 0, 1: 1}
+         map on legs is: {1: 1, 2: 2, 3: 3, 4: 4, 5: 5}
+         ramification on markings is: {1: 3, 2: 3, 3: 3, 4: 3, 5: 3}
+         degree on each vertex is: {0: 3, 1: 3}
+         global degree is: 3
+         ,
+         source curve is: [0, 2] [[1, 2, 4, 6, 8], [3, 5, 7, 9]] [(2, 3), (4, 5), (6, 7), (8, 9)]
+         target curve is: [0, 1] [[1, 2, 4], [3, 5]] [(2, 3), (4, 5)]
+         map on vertices is: {0: 0, 1: 1}
+         map on legs is: {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 4, 7: 5, 8: 4, 9: 5}
+         ramification on markings is: {1: 3, 2: 3, 3: 3, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1}
+         degree on each vertex is: {0: 3, 1: 3}
+         global degree is: 3
+         ,
+         source curve is: [0, 1, 2] [[1, 2, 4, 6, 8], [5, 9], [3, 7]] [(2, 3), (4, 5), (6, 7), (8, 9)]
+         target curve is: [0, 1] [[1, 2, 4], [3, 5]] [(2, 3), (4, 5)]
+         map on vertices is: {0: 0, 1: 1, 2: 1}
+         map on legs is: {1: 1, 2: 2, 3: 3, 4: 2, 5: 3, 6: 4, 7: 5, 8: 4, 9: 5}
+         ramification on markings is: {1: 3, 2: 2, 3: 2, 4: 1, 5: 1, 6: 2, 7: 2, 8: 1, 9: 1}
+         degree on each vertex is: {0: 3, 1: 1, 2: 2}
+         global degree is: 3
+         ,
+         source curve is: [0, 2] [[1, 2, 4, 6, 8], [3, 5, 7, 9]] [(2, 3), (4, 5), (6, 7), (8, 9)]
+         target curve is: [0, 1] [[1, 2, 4], [3, 5]] [(2, 3), (4, 5)]
+         map on vertices is: {0: 0, 1: 1}
+         map on legs is: {1: 1, 2: 2, 3: 3, 4: 2, 5: 3, 6: 4, 7: 5, 8: 4, 9: 5}
+         ramification on markings is: {1: 3, 2: 1, 3: 1, 4: 2, 5: 2, 6: 1, 7: 1, 8: 2, 9: 2}
+         degree on each vertex is: {0: 3, 1: 3}
+         global degree is: 3
+         ]
+
+    TESTS::
+
+        sage: from admcycles.hurwitz.admcover import *      
+        sage: gamma=StableGraph([1],[[1,2]],[(1,2)])
+        sage: covOverGraphMarkRam(gamma,{},2)                                                                                                                                                                                  
+        [source curve is: [2] [[1, 2]] [(1, 2)]
+         target curve is: [1] [[1, 2]] [(1, 2)]
+         map on vertices is: {0: 0}
+         map on legs is: {1: 1, 2: 2}
+         ramification on markings is: {1: 2, 2: 2}
+         degree on each vertex is: {0: 2}
+         global degree is: 2
+         ,
+         source curve is: [1, 1] [[1, 2], [3, 4]] [(1, 2), (3, 4)]
+         target curve is: [1] [[1, 2]] [(1, 2)]
+         map on vertices is: {0: 0, 1: 0}
+         map on legs is: {1: 1, 2: 2, 3: 1, 4: 2}
+         ramification on markings is: {1: 1, 2: 1, 3: 1, 4: 1}
+         degree on each vertex is: {0: 1, 1: 1}
+         global degree is: 2
+         ,
+         source curve is: [1, 1] [[2, 3], [1, 4]] [(1, 2), (3, 4)]
+         target curve is: [1] [[1, 2]] [(1, 2)]
+         map on vertices is: {0: 0, 1: 0}
+         map on legs is: {1: 1, 2: 2, 3: 1, 4: 2}
+         ramification on markings is: {1: 1, 2: 1, 3: 1, 4: 1}
+         degree on each vertex is: {0: 1, 1: 1}
+         global degree is: 2
+         ,
+         source curve is: [1] [[1, 2, 3, 4]] [(1, 2), (3, 4)]
+         target curve is: [1] [[1, 2]] [(1, 2)]
+         map on vertices is: {0: 0}
+         map on legs is: {1: 1, 2: 2, 3: 1, 4: 2}
+         ramification on markings is: {1: 1, 2: 1, 3: 1, 4: 1}
+         degree on each vertex is: {0: 2}
+         global degree is: 2
+         ]
     """
     if check:
         if not isinstance(inGraph, StableGraph):
@@ -2994,33 +3080,21 @@ def covOverGraphAllRam(inGraph, ramification,d, overId = False, check=True):
     return removeIsomorphicObjects(covList, overId=overId)
 
 
-
-
-
-
-    
-
-
-    
-    #oldBase=genericBase.copy()
-    #for i in range(0, len(inGraph._genera)):
-    #    newBaseGenera=oldBase._genera[:i-1]+inGraph._genera[i]+[0]
-    #    newBaseLegs=oldBase._legs[:i-1]+inGraph._legs[i]+[j for j in oldBase._legs[i] if j not in inGraph._legs[i]]
-    #    newBaseEdges=oldBase._edges
-    #    for (i,j) in edgesToGlueSeperating:
-    
-#        if (i in inGraph._legs[i-1] and (i,j) not in oldBase._edges: 
-
-#takes as input genus g
 def codimOneBoundAdm(g,n,d, connected=False):
+    r"""
+    returns all boundary strate of Admghndl describing non-empty boundary starta of codimension one
+    """
     targetGraphs=admcycles.list_strata(g,n,1)
     coverList=[]
     for tar in targetGraphs:
         coverList=coverList+allGraphCoverings(tar,d,connected)
     return removeIsomorphicObjects(coverList)
 
-#takes the graph we want to cover as input, a list with covers over each smooth component and a dictionary with keys the edges of inGraph and value a list of edges we want to introduce on the top graph:
 def glueCoversWithDict(inGraph, smoothCovers, glueDict, check = True):
+    r"""
+    computes the admissible covers of inGraph that is constructed by gluing together
+    the components of smoothCovers according to glue dict
+    """
     if check:
         if not isinstance(inGraph, StableGraph):
             raise TypeError('inGraph has to be a stable Graph')
@@ -3100,13 +3174,10 @@ def glueCoversWithDict(inGraph, smoothCovers, glueDict, check = True):
     return AdmissibleCoverGraph(globalSource,inGraph,globalVertexMap,globalHalfedgeMap,globalRamification,newDegree,smoothCovers[0]._globalDegree)
 
 
-
-
-
-
-
-#takes as input genus g of target curve, number of markings n, ramification with markings as keys. Optional arguments are genus of top curve
 def codimOneBoundAdmRam(g,n,ram,d,h=-1,connected=True,check=True):
+    r"""
+    computes all non-empty boundary strata of Admhgndl of codimension one.
+    """
     if check:
         if not isinstance(g, (int, Integer)):
             raise TypeError('genus g has to be integer')
@@ -3143,10 +3214,12 @@ def codimOneBoundAdmRam(g,n,ram,d,h=-1,connected=True,check=True):
 
     return removeIsomorphicObjects(coverList)
 
-#takes as an input an admissible cover graph called largeGraph a vertex and another admissible cover graph called smallGraph, that is glued in, the gluing 
-#is described on the level of the source curve by sourceDict and on the level of the target curve by targetDict
-#the keys of targetDict are those legs, that belong to an edge of largeGraphCover that end in v
 def glueInCover(largeGraphCover, smallGraphCover,sourceDict, targetDict,v,check=True):
+    r"""
+    takes as an input an admissible cover graph called largeGraphCover a vertex and another admissible cover graph called smallGraphCover that is glued in, 
+    the gluing is described on the level of the source curve by sourceDict and on the level of the target curve by targetDict
+    the keys of targetDict are those legs, that belong to an edge of largeGraphCover that end in v
+    """
     if check == True:
         if not isinstance(largeGraphCover, AdmissibleCoverGraph):
             raise TypeError('largeGraphCover must be AdmissibleCoverGraph')
@@ -3194,12 +3267,6 @@ def glueInCover(largeGraphCover, smallGraphCover,sourceDict, targetDict,v,check=
         shiftedLegs=[i+targetLegShift for i in legList]
         shiftedTargetLegs.append(shiftedLegs)
     
-
-    #shiftedSourceEdgesFromSecondCover=[]
-    #for (i,j) in largeGraphCover._source._edges:
-    #    shiftedSourceEdgesFromSecondCover.append((i+sourceLegShift, j+sourceLegShift))
-    #shiftedSourceEdgesFromGluing = [(i,j+sourceLegShift) for (i,j) in topGluing]
-
     newSource=smallGraphCover._source
     newTarget=smallGraphCover._target
     newVertexMap=smallGraphCover._vertexMap
@@ -3290,9 +3357,6 @@ def glueInCoverNoTargetShift(largeGraphCover, smallGraphCover,sourceDict, target
     sourceLegShift=max(elementUnion(smallGraphCover._source._legs),default=0)
     
 
-    #oldGeneraDown=largeGraphCover._target._genera.copy()
-    #newGeneraDown=smallGraphCover._target._genera+oldGeneraTop.remove(oldGeneraTop[v])
-
     shiftedSourceLegs=[]
     for legList in largeGraphCover._source._legs:
         shiftedLegs=[i+sourceLegShift for i in legList]
@@ -3304,12 +3368,6 @@ def glueInCoverNoTargetShift(largeGraphCover, smallGraphCover,sourceDict, target
         shiftedLegs=[i+targetLegShift for i in legList]
         shiftedTargetLegs.append(shiftedLegs)
     
-
-    #shiftedSourceEdgesFromSecondCover=[]
-    #for (i,j) in largeGraphCover._source._edges:
-    #    shiftedSourceEdgesFromSecondCover.append((i+sourceLegShift, j+sourceLegShift))
-    #shiftedSourceEdgesFromGluing = [(i,j+sourceLegShift) for (i,j) in topGluing]
-
     newSource=smallGraphCover._source
     newTarget=smallGraphCover._target
     newVertexMap=smallGraphCover._vertexMap
@@ -3362,8 +3420,12 @@ def glueInCoverNoTargetShift(largeGraphCover, smallGraphCover,sourceDict, target
     gluedCover= AdmissibleCoverGraph(newSource, newTarget, newVertexMap, newHalfedgeMap, newRamification, newDegree, newGlobalDegree)
     return gluedCover.copy()
 
-#lists all cover of degree d over Mhnbar up to k edges with given ramification
 def allOverMhn1(h,n,d,ram,k, conn=True, genusTop=-1, check = True):
+    r"""
+    lists all cover of degree d over Mhnbar up to k edges with given ramification
+
+    NEED EXAMPLES +TEST HERE!
+    """
     if check:
         if not isinstance(h, (int, Integer)):
             raise TypeError('genus h of target curve has to be integer')
