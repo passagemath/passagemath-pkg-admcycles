@@ -2,7 +2,6 @@ from __future__ import absolute_import
 from __future__ import print_function
 
 from sage.rings.rational_field import QQ
-from sage.rings.integer_ring import ZZ
 from sage.matrix.constructor import matrix, vector
 from sage.matrix.special import block_matrix
 
@@ -218,7 +217,7 @@ def solve_clutch_pullback(g, n, d, bdiv_indices, pullback_classes):
 def SolveMultLin(ListM, ListV):
 
     dim = ListM[0].nrows()
-    assert(all(Q.nrows() for Q in ListM))
+    assert(all(Q.nrows() == dim for Q in ListM))
     NewM = []
     NewV = []
     for Q in ListM:
