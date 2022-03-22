@@ -1,13 +1,10 @@
 from __future__ import absolute_import
 from __future__ import print_function
-
-import itertools
-
-from sage.structure.sage_object import SageObject  
+  
 from sage.misc.cachefunc import cached_method  
 from sage.rings.rational_field import QQ  
 from sage.rings.integer_ring import ZZ
-from sage.matrix.constructor import matrix,vector
+from sage.matrix.constructor import matrix, vector
 from sage.misc.cachefunc import cached_function
 
 from sage.matrix.special import block_matrix
@@ -42,7 +39,7 @@ def identify_class(tautring, d, pairfunction = None, pullfunction = None, FZpull
     """
     gens = tautring.basis(d)
     ngens = len(gens)
-    M = matrix(QQ,0,ngens)
+    M = matrix(QQ, 0, ngens)
     v = []
     rank_sufficient = (ngens == 0)
     if pairfunction is not None and not rank_sufficient:
@@ -52,7 +49,7 @@ def identify_class(tautring, d, pairfunction = None, pullfunction = None, FZpull
         else:
             gens_dual = tautring.generators(d_dual)
         inters = [[(a*X).evaluate() for a in gens] for X in gens_dual]
-        M = block_matrix([[M],[matrix(QQ,inters)]],subdivide = False)
+        M = block_matrix([[M], [matrix(QQ, inters)]], subdivide = False)
         v += [pairfunction(a) for a in gens_dual]
         rank_sufficient = (M.rank() == ngens)
     
@@ -64,7 +61,7 @@ def identify_class(tautring, d, pairfunction = None, pullfunction = None, FZpull
         graphs.append(irrgraph)
         for gam in graphs:
             pulls = [gam.boundary_pullback(a).totensorTautbasis(d, vecout=True) for a in gens]
-            M = block_matrix([[M],[matrix(QQ,pulls).transpose()]],subdivide = False)
+            M = block_matrix([[M], [matrix(QQ, pulls).transpose()]],subdivide = False)
             v += [pullfunction(a).totensorTautbasis(d, vecout=True) for a in gens_dual]
             rank_sufficient = (M.rank() == ngens)
             if rank_sufficient:
@@ -102,10 +99,10 @@ def solve_perfect_pairing(g, n, d, list_evaluate):
         True
     
     """
-    d_dual = 3*g -3 +n - d
-    ind = admcycles.admcycles.generating_indices(g,n,d)
-    gen = admcycles.admcycles.tautgens(g,n,d)
-    gen_dual = admcycles.admcycles.tautgens(g,n,d_dual)
+    d_dual = 3*g - 3 + n - d
+    ind = admcycles.admcycles.generating_indices(g, n, d)
+    gen = admcycles.admcycles.tautgens(g, n, d)
+    gen_dual = admcycles.admcycles.tautgens(g, n, d_dual)
     intersection_pairing_matrix = []
     for i in ind:
         intersection_vector = [(gen[i]*X).evaluate() for X in gen_dual]
@@ -145,15 +142,15 @@ def solve_clutch_pullback(g, n, d, bdiv_indices, pullback_classes):
     
     """
     
-    if 2*d > 2*g -2 + n:
+    if 2*d > 2*g - 2 + n:
         print(" It may not work because the codim is too large")
-    ListV = [T.totensorTautbasis(d,vecout=True) for T in pullback_classes]
-    ListM = Pullback_Matrices(g,n,d)
+    ListV = [T.totensorTautbasis(d, vecout=True) for T in pullback_classes]
+    ListM = Pullback_Matrices(g, n, d)
     ListM_1 = [ListM[i-1] for i in bdiv_indices]
-    Sol = SolveMultLin(ListM_1,ListV)
+    Sol = SolveMultLin(ListM_1, ListV)
     ind = admcycles.admcycles.generating_indices(g,n,d)
     gen = admcycles.admcycles.tautgens(g,n,d)
-    output = sum(Sol[i]*gen[ind[i]] for i in range(0,len(ind)))
+    output = sum(Sol[i]*gen[ind[i]] for i in range(len(ind)))
     return output
     
 
@@ -187,11 +184,11 @@ def Pullback_Matrices(g, n, d, ind_list=None):
         
     M_list=[]
     if not ind_list:
-        ind_list = range(len(L2)-n)
+        ind_list = range(len(L2) - n)
         
     for a in ind_list:
-        b = a+n+1
-        M0=[]
+        b = a + n + 1
+        M0 = []
         Q = None
         if b == len(L2)-1:
             Q = list(L2[b].standard_markings()._terms)[0]
@@ -202,7 +199,7 @@ def Pullback_Matrices(g, n, d, ind_list=None):
             T = Q.boundary_pullback(L1[i])            
             M0 = M0+ [T.totensorTautbasis(k, vecout=True)]
         M = matrix(M0)
-        M_list = M_list+[M]
+        M_list = M_list + [M]
     return M_list
 
 def SolveMultLin(ListM,ListV):
