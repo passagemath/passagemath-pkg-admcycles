@@ -26,9 +26,9 @@ def identify_class(tautring, d, pairfunction=None, pullfunction=None,
         sage: from admcycles.identify_classes import identify_class
         sage: from admcycles import TautologicalRing
         sage: R = TautologicalRing(2, 1)
-        sage: cl = 3*R.psi(1) -2*R.kappa(1)
+        sage: cl = 3 * R.psi(1) -2 * R.kappa(1)
         sage: def pairf(a):
-        ....:     return (a*cl).evaluate()
+        ....:     return (a * cl).evaluate()
         sage: cl2 = identify_class(R, 1, pairfunction = pairf)
         sage: cl == cl2
         True
@@ -45,7 +45,7 @@ def identify_class(tautring, d, pairfunction=None, pullfunction=None,
             gens_dual = tautring.basis(d_dual)
         else:
             gens_dual = tautring.generators(d_dual)
-        inters = [[(a*X).evaluate() for a in gens] for X in gens_dual]
+        inters = [[(a * X).evaluate() for a in gens] for X in gens_dual]
         M = block_matrix([[M], [matrix(QQ, inters)]], subdivide=False)
         v += [pairfunction(a) for a in gens_dual]
         rank_sufficient = (M.rank() == ngens)
@@ -148,26 +148,26 @@ def solve_perfect_pairing(g, n, d, list_evaluate):
         sage: from admcycles.identify_classes import solve_perfect_pairing
         sage: from admcycles import TautologicalRing
         sage: R = TautologicalRing(1,3)
-        sage: cl = R.psi(1) -2*R.kappa(1)
+        sage: cl = R.psi(1) -2 * R.kappa(1)
         sage: def pairf(a):
-        ....:     return (a*cl).evaluate()
+        ....:     return (a * cl).evaluate()
         sage: cl2 = solve_perfect_pairing(1, 3, 1,
         ....: [pairf(x) for x in R.generators(2)])
         sage: cl == cl2
         True
 
     """
-    d_dual = 3*g - 3 + n - d
+    d_dual = 3 * g - 3 + n - d
     ind = admcycles.admcycles.generating_indices(g, n, d)
     gen = admcycles.admcycles.tautgens(g, n, d)
     gen_dual = admcycles.admcycles.tautgens(g, n, d_dual)
     M_intpair = []
 
     for i in ind:
-        intersection_vector = [(gen[i]*X).evaluate() for X in gen_dual]
+        intersection_vector = [(gen[i] * X).evaluate() for X in gen_dual]
         M_intpair.append(intersection_vector)
     Sol = list(matrix(M_intpair).solve_left(matrix(list_evaluate)))[0]
-    output = sum(Sol[i]*gen[ind[i]] for i in range(0, len(ind)))
+    output = sum(Sol[i] * gen[ind[i]] for i in range(0, len(ind)))
     return output
 
 
@@ -192,7 +192,7 @@ def solve_clutch_pullback(g, n, d, bdiv_indices, pullback_classes):
         sage: from admcycles import TautologicalRing
         sage: R = TautologicalRing(1,3)
         sage: stgraphs = [list(x._terms)[0] for x in R.generators(1)[4:]]
-        sage: cl = R.psi(1) -2*R.kappa(1)
+        sage: cl = R.psi(1) -2 * R.kappa(1)
         sage: def pullf(gr):
         ....:     return gr.boundary_pullback(cl)
         sage: cl2 = solve_clutch_pullback(1, 3, 1, range(len(stgraphs)),
@@ -202,7 +202,7 @@ def solve_clutch_pullback(g, n, d, bdiv_indices, pullback_classes):
 
     """
 
-    if 2*d > 2*g - 2 + n:
+    if 2 * d > 2 * g - 2 + n:
         print(" It may not work because the codim is too large")
     ListV = [T.totensorTautbasis(d, vecout=True) for T in pullback_classes]
     ListM = Pullback_Matrices(g, n, d)
@@ -210,7 +210,7 @@ def solve_clutch_pullback(g, n, d, bdiv_indices, pullback_classes):
     Sol = SolveMultLin(ListM_1, ListV)
     ind = admcycles.admcycles.generating_indices(g, n, d)
     gen = admcycles.admcycles.tautgens(g, n, d)
-    output = sum(Sol[i]*gen[ind[i]] for i in range(len(ind)))
+    output = sum(Sol[i] * gen[ind[i]] for i in range(len(ind)))
     return output
 
 
