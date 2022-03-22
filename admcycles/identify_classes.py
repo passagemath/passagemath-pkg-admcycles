@@ -1,9 +1,11 @@
 from __future__ import absolute_import
 from __future__ import print_function
- 
+
+
 from sage.rings.rational_field import QQ  
 from sage.rings.integer_ring import ZZ
 from sage.matrix.constructor import matrix,vector
+
 
 from sage.matrix.special import block_matrix
 
@@ -17,7 +19,8 @@ def identify_class(tautring, d, pairfunction = None, pullfunction = None, FZpull
     boundary gluing morphisms.
     
     INPUT::
-     
+    
+    
         - FZpull (bool, default = True) : whether to use FZ relations to
           limit number of generators that pairing is computed with
     
@@ -46,7 +49,7 @@ def identify_class(tautring, d, pairfunction = None, pullfunction = None, FZpull
         else:
             gens_dual = tautring.generators(d_dual)
         inters = [[(a*X).evaluate() for a in gens] for X in gens_dual]
-        M = block_matrix([[M], [matrix(QQ, inters)]],subdivide = False)
+        M = block_matrix([[M], [matrix(QQ,inters)]], subdivide = False)
         v += [pairfunction(a) for a in gens_dual]
         rank_sufficient = (M.rank() == ngens)
     
@@ -58,22 +61,15 @@ def identify_class(tautring, d, pairfunction = None, pullfunction = None, FZpull
         graphs.append(irrgraph)
         for gam in graphs:
             pulls = [gam.boundary_pullback(a).totensorTautbasis(d, vecout=True) for a in gens]
-            M = block_matrix([[M], [matrix(QQ, pulls).transpose()]], subdivide = False)
+            M = block_matrix([[M], [matrix(QQ, pulls).transpose()]],subdivide = False)
             v += [pullfunction(a).totensorTautbasis(d, vecout=True) for a in gens_dual]
             rank_sufficient = (M.rank() == ngens)
             if rank_sufficient:
                 break
     if not rank_sufficient:
         raise ValueError('Intersection numbers and/or pullbacks are not enough to determine this class')
-    # print(M)
-    # print(v)
+    print(M)
+    print(v)
     w = M.solve_right(vector(QQ, v))
     return tautring.from_basis_vector(w, d)
-            
-
-
-
-
-
-
 
