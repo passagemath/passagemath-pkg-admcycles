@@ -2417,7 +2417,7 @@ class Htautclass(object):
     # returns self as a prodHclass on the correct trivial graph
     # TODO: if self.terms==[], this does not produce a meaningful result
     def to_prodHclass(self):
-        if self.terms == []:
+        if not self.terms:
             raise ValueError('Htautclass does not know its graph, failed to convert to prodHclass')
         else:
             gamma0 = stgraph([self.terms[0].Gr.gamma.g()], [self.terms[0].Gr.gamma.list_markings()], [])
@@ -2436,7 +2436,7 @@ class Htautclass(object):
     # effectively: pushforward self (divide by deg(delta)), multiply with other, then pull back entire thing
     # TODO: verify that this is allowed
     def quotient_pullback(self, other):
-        if self.terms == []:
+        if not self.terms:
             return deepcopy(self)  # self=0, so pullback still zero
         g = self.terms[0].Gr.gamma.g()
         hdata = self.terms[0].Gr.hdata
@@ -2545,7 +2545,7 @@ class Hdecstratum(object):
                         currentdeg = []
                         currentmultiplicity = []
                         otstructures = Astructures(Gamma3.gamma, other.gamma)
-                        if otstructures == []:
+                        if not otstructures:
                             continue
                         AutGr = equiGraphIsom(Gamma3, Gamma3)
 
@@ -2586,7 +2586,7 @@ class Hdecstratum(object):
             # sum everything up and return it
             result = Htautclass([])
             for count in range(len(commdeg)):
-                if commdeg[count][1] == []:
+                if not commdeg[count][1]:
                     continue
                 Gamma3 = commdeg[count][0]
                 gammaresultpoly = kppoly([], [])
@@ -3819,7 +3819,7 @@ class prodHclass(object):
             for v in range(t.gamma.num_verts()):
                 spacelist[t.vertdata[v][0]].append(v)
             for a in spacelist:
-                if spacelist[a] == []:
+                if not spacelist[a]:
                     spacelist.pop(a)
 
             for a in spacelist:
@@ -4276,7 +4276,7 @@ class decHstratum(object):
         for v in range(self.gamma.num_verts()):
             spacelist[self.vertdata[v][0]].append(v)
         for a in spacelist:
-            if spacelist[a] == []:
+            if not spacelist[a]:
                 spacelist.pop(a)
         alist = list(spacelist)
 
@@ -4287,7 +4287,7 @@ class decHstratum(object):
         for t in pfp.terms:
             tempresult = 1
             for i in range(len(alist)):
-                if t[i].gamma.edges() == []:  # decstratum t[i] is a pure kppoly
+                if not t[i].gamma.edges():  # decstratum t[i] is a pure kppoly
                     tempresult *= (Hdecstratum(Gr[i], poly=t[i].poly)).quotient_pushforward().evaluate()
                 else:
                     tempresult *= (prodGr[i] * t[i]).evaluate()
