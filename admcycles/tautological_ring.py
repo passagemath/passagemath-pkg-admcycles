@@ -960,6 +960,15 @@ class TautologicalClass(ModuleElement):
             sage: R = TautologicalRing(2, 2)
             sage: R.psi(1).is_symmetric()
             False
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2, 3)
+            sage: G = PermutationGroup([(1,2)])
+            sage: a = R.psi(1) + R.psi(2)
+            sage: a.is_symmetric(G)
+            True
+            sage: a.is_symmetric()
+            False
         """
         if not self._terms:  # if tautclass is 0, return True
             return True
