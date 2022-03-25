@@ -1462,7 +1462,7 @@ class StableGraph(SageObject):
         self._maxleg += 2
         return (self._maxleg - 1, self._maxleg)
 
-    def rename_legs(self, dic, shift=None, inplace=True, return_dicts=False, mutable=False):
+    def rename_legs(self, dic, shift=None, tidyup=True, inplace=True, return_dicts=False, mutable=False):
         r"""
         Rename the markings according to the dictionary ``dic``.
 
@@ -1585,10 +1585,12 @@ class StableGraph(SageObject):
         if inplace:
             result = self
             result.relabel({}, all_legs_relabelling, inplace=True)
-            result.tidy_up()
+            if tidyup:  # by default it will sort the list of legs and edges
+                result.tidy_up()
         else:
             result = self.relabel({}, all_legs_relabelling, inplace=False, mutable=True)
-            result.tidy_up()
+            if tidyup:  # by default it will sort the list of legs and edges
+                result.tidy_up()
             if not mutable:
                 result.set_immutable()
 
