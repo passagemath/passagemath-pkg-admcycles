@@ -237,11 +237,11 @@ class SpinStratum(GeneralisedStratum):
 
             sage: from admcycles.diffstrata.spinstratum import SpinStratum
             sage: from admcycles.diffstrata.sig import Signature
-            sage: X = SpinStratum([Signature((4,-2,-1,-1))],res_cond=[
-            ....: [(0,2),(0,3)]])
-            sage: X.remove_pair_res()
-            ELGT_SpinClass(X=SpinStratum(sig_list=[Signature((4, -2, -1, -1))],res_cond=[]),psi_list=[(-1, AG_with_spin(X=SpinStratum(sig_list=[Signature((4, -2, -1, -1))],res_cond=[]),enh_profile=((6,), 0),leg_dict={})), (-3, AG_with_spin(X=SpinStratum(sig_list=[Signature((4, -2, -1, -1))],res_cond=[]),enh_profile=((15,), 0),leg_dict={})), (-1, AG_with_spin(X=SpinStratum(sig_list=[Signature((4, -2, -1, -1))],res_cond=[]),enh_profile=((2,), 0),leg_dict={})), (-3, AG_with_spin(X=SpinStratum(sig_list=[Signature((4, -2, -1, -1))],res_cond=[]),enh_profile=((11,), 0),leg_dict={})), (-1, AG_with_spin(X=SpinStratum(sig_list=[Signature((4, -2, -1, -1))],res_cond=[]),enh_profile=((12,), 0),leg_dict={})), (-1, AG_with_spin(X=SpinStratum(sig_list=[Signature((4, -2, -1, -1))],res_cond=[]),enh_profile=((18,), 0),leg_dict={}))])
-
+            sage: from admcycles.admcycles import psiclass
+            sage: X = SpinStratum([Signature((4,-2,-1,-1))],res_cond=[[(0,2),(0,3)]])
+            sage: cl1 = X.remove_pair_res().to_prodtautclass_spin().pushforward()
+            sage: (psiclass(1,1,4)**2*cl1).evaluate()
+            5/24
 
         """
         if not self.eff_pair_res == []:
@@ -1006,6 +1006,10 @@ def FP_Strataclass_spin(sig, termsout=False):
         result = sum(resultterms)
         result.simplify()
         return result
+
+#############################################################################
+########################Some useful functions################################
+#############################################################################
 
 
 def save_spin_stratum():
