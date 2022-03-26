@@ -434,8 +434,14 @@ def bic_alt_noiso(sig):
                                                                             # this should not happen!
                                                                             print(
                                                                                 "Not admissible(!): ", LG)
-    found = list(set(found))  # remove duplicates
-    return found
+    found_new = []
+    found_set = set()
+    for x in found:
+        if x not in found_set:
+            found_new.append(x)
+            found_set.add(x)
+    # found = list(set(found))  # remove duplicates
+    return found_new
 
 
 def bic_alt(sig):
