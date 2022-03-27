@@ -920,7 +920,7 @@ class TautologicalClass(ModuleElement):
         else:
             return R([t.rename_legs(dic, inplace=False) for t in self._terms.values()])
 
-    def sn_action(self, g):
+    def permutation_action(self, g):
         r"""
         Applies the permutation ``g`` to the markings.
 
@@ -934,7 +934,7 @@ class TautologicalClass(ModuleElement):
             sage: R = TautologicalRing(1, 2)
             sage: G = SymmetricGroup(2)
             sage: g = G('(1,2)')
-            sage: R.psi(1).sn_action(g) == R.psi(2)
+            sage: R.psi(1).permutation_action(g) == R.psi(2)
             True
         """
         return self.rename_legs(g.dict(), inplace=False)
@@ -977,7 +977,7 @@ class TautologicalClass(ModuleElement):
             from sage.groups.perm_gps.permgroup_named import SymmetricGroup
             G = SymmetricGroup(num_leg)
         for g in G.gens():
-            if self.sn_action(g) != self:
+            if self.permutation_action(g) != self:
                 return False
         return True
 
@@ -1006,7 +1006,7 @@ class TautologicalClass(ModuleElement):
             from sage.groups.perm_gps.permgroup_named import SymmetricGroup
             G = SymmetricGroup(P._n)
 
-        return P.sum(self.sn_action(g) for g in G) / G.cardinality()
+        return P.sum(self.permutation_action(g) for g in G) / G.cardinality()
 
     def standard_markings(self):
         r"""
