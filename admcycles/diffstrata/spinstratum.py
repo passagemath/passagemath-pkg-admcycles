@@ -488,11 +488,11 @@ def standardise_sig(sig, res_cond=[]):
     leg_dict = {}
     for i in range(0, len(sig)):
         if sig[i] == 0:
-            p = sum([f for m, f in freq.items() if m != 0])
+            p = sum([f for j, f in freq.items() if j != 0])
             leg_dict[i + 1] = p + freq[0] - counter[0] + 1
             counter[0] -= 1
         if sig[i] != 0:
-            p = sum([f for m, f in freq.items() if (m != 0 and m < sig[i])])
+            p = sum([f for j, f in freq.items() if (j != 0 and j < sig[i])])
             leg_dict[i + 1] = p + freq[sig[i]] - counter[sig[i]] + 1
             counter[sig[i]] -= 1
     output = []
@@ -598,9 +598,9 @@ def is_base_case(sig, g, n, k):
             return [g, n, k, result]
 
     if g == 2 and n == 1:
-        Q = (QQ(1 / 2) * admcycles.admcycles.tautgens(2, 1, 1)[0] -
-             QQ(7 / 2) * admcycles.admcycles.tautgens(2, 1, 1)[1] +
-             QQ(1 / 2) * admcycles.admcycles.tautgens(2, 1, 1)[2])
+        Q = (QQ(1) / QQ(2) * admcycles.admcycles.tautgens(2, 1, 1)[0] -
+             QQ(7) / QQ(2) * admcycles.admcycles.tautgens(2, 1, 1)[1] +
+             QQ(1) / QQ(2) * admcycles.admcycles.tautgens(2, 1, 1)[2])
         result = Q.basis_vector()
         return [g, n, k, result]
 
