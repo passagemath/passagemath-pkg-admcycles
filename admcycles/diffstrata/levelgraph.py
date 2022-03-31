@@ -638,7 +638,10 @@ class LevelGraph(KLevelGraph):
                 list1.sort()
             new_legs.append(list1)
         new_edges = [(legdict[e[0]], legdict[e[1]]) for e in self.edges]
-        new_poleorders = {legdict[i]: self.poleorders[i] for i in self.poleorders}
+        new_poleorders = {legdict[i]: j for i, j in self.poleorders.items()}
+        if tidyup:
+            new_edges.sort()
+            new_poleorders = {a: b for a, b in sorted(new_poleorders.items())}
         newLG = LevelGraph(self.genera, new_legs, new_edges,
                            new_poleorders, self.levels)
         return newLG
