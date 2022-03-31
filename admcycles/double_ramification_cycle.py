@@ -583,7 +583,7 @@ def multivariate_interpolate(f, d, n, gridwidth=1, R=None, generator=None, grids
         lagr = prod([prod([generator[i] - (j * gridwidth + shift[i])
                     for j in range(d + 1) if j != p[i]]) for i in range(n)])
         pval = [gridwidth * p[i] + shift[i] for i in range(n)]
-        
+
         # global fex,lagrex, pvalex
         # fex=f
         # lagrex=lagr
@@ -627,7 +627,7 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
       of coefficient ring)
 
     - ``spin``-- bool (default: False`); if True, return the spin DR polynomial, the ramification
-      data will be considered as (2*a1 + 1,...,2*an +1) where ai are the generators 
+      data will be considered as (2*a1 + 1,...,2*an +1) where ai are the generators
 
     EXAMPLES::
 
@@ -683,7 +683,7 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
     if spin:
         shiftvec = (g - 2 + n, *(-1 for i in range(n - 1)))  # to set an initial of Avector whose k is odd
         interp = multivariate_interpolate(f, 2 * d + dplus, n, gridwidth, R=ring, generator=gens, gridshift=shiftvec)
-    else:        
+    else:
         interp = multivariate_interpolate(f, 2 * d + dplus, n, gridwidth, R=ring, generator=gens)
 
     if not tautout:
