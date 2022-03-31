@@ -630,6 +630,19 @@ class LevelGraph(KLevelGraph):
     # end Squishing
     #################################################################
 
+    def relabel(self, legdict, tidyup=True):
+        new_legs = []
+        for vlegs in self.legs:
+            list1 = [legdict[i] for i in vlegs]
+            if tidyup:
+                list1.sort()
+            new_legs.append(list1)
+        new_edges = [(legdict[e[0]], legdict[e[1]]) for e in self.edges]
+        new_poleorders = {legdict[i]: self.poleorders[i] for i in self.poleorders}
+        newLG = LevelGraph(self.genera, new_legs, new_edges,
+                           new_poleorders, self.levels)
+        return newLG
+
     #################################################################
     # Twist groups
     #################################################################
