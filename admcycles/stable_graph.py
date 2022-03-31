@@ -1462,7 +1462,7 @@ class StableGraph(SageObject):
         self._maxleg += 2
         return (self._maxleg - 1, self._maxleg)
 
-    def rename_legs(self, dic, shift=None, tidyup=True, inplace=True, return_dicts=False, mutable=False):
+    def rename_legs(self, dic, shift=None, inplace=True, return_dicts=False, mutable=False, tidyup=True):
         r"""
         Rename the markings according to the dictionary ``dic``.
 

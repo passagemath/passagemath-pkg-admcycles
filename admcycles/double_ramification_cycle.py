@@ -80,7 +80,7 @@ def DR_cycle_old(g, Avector, d=None, k=None, tautout=True, basis=False):
 #
 ############
 
-def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None, moduli='st', base_ring=QQ):
+def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None, moduli='st', base_ring=QQ, spin=False):
     r"""Returns the k-twisted Double ramification cycle in genus g and codimension d
     for the partition Avector of k*(2g-2+n). If some elements of Avector are elements of a
     polynomial ring, compute DR-polynomial and substitute the entries of Avector - the result
@@ -115,6 +115,9 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
     - ``moduli`` -- string (default: `'st'`); moduli on which DR is computed
 
     - ``base_ring`` -- string (default: `QQ`); ring of coefficients of the DR-cycle
+
+    - ``spin`` -- bool (default: `False`); if True, compute the spin DR-cycle, and
+      the input ramification data will be updated to ai*2+1 for ai in Avector
 
     EXAMPLES::
 
@@ -217,6 +220,26 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
       Graph :      [0, 1] [[2, 3, 5], [1, 6]] [(5, 6)]
       Polynomial : -1/2*a1^2
 
+    We can compute the spin DR cycle as constructed in [Costantini-Sauvaget-Schmitt-21]::
+
+      sage: spinDR=DR_cycle(2,(4,-2,-1),spin=True)
+      sage: spinDR.basis_vector()
+      (-367, 122, -117, -372, -319, 28, 405, 268, 841, 397, 709, 427, -600, -923, 216, -422, -388, 285, -370, -612, 850, 364, -850, 243/2, 16, -227/2, -243/2, -122, -49, 89/2, 168, 26, -125/2, -48, 10, -45/2, 76, 24, -35/2, 79, -207/2, -31, -90, 195/2)
+
+    We can compute the spin DR as a polynomial::
+
+      sage: R.<a>=PolynomialRing(QQ,2)
+      sage: DR_cycle(1,(a,-a),spin=True)
+      Graph :      [1] [[1, 2]] []
+      Polynomial : -1/4*(kappa_1)_0 + (a^2 + a + 1/4)*psi_1 + (a^2 - a + 1/4)*psi_2
+      <BLANKLINE>
+      Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
+      Polynomial : 1/24
+      <BLANKLINE>
+      Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
+      Polynomial : -1/4
+
+
     TESTS::
 
       sage: from admcycles import DR_cycle, DR_cycle_old
@@ -254,6 +277,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
       sage: r = Dr.parent().base().gens()[0]  # extract coefficient variable r
       sage: Dr.subs({r:8}) == D8
       True
+
     """
     if d is None:
         d = g
@@ -262,7 +286,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
     if any(isinstance(ai, MPolynomial) for ai in Avector):
         # compute DRpoly and substitute the ai in there
         pol, gens = DRpoly(g, d, n, tautout=tautout, basis=basis, gensout=True,
-                           chiodo_coeff=chiodo_coeff, moduli=moduli)
+                           chiodo_coeff=chiodo_coeff, moduli=moduli, spin=spin)
         subsdict = {gens[i]: Avector[i] for i in range(n)}
 
         if tautout:
@@ -271,6 +295,8 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
             pol.simplify()
             return pol
         return pol.apply_map(lambda x: x.subs(subsdict))
+    if spin:
+        Avector = [2 * a + 1 for a in Avector]
 
     Asum = sum(Avector)
 
@@ -291,7 +317,9 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
             raise ValueError('The entries of Avector must sum to k*(2g-2+n) mod r_coeff.')
     R = TautologicalRing(g, n, moduli, base_ring=base_ring)
     gens = tautgens(g, n, d, decst=True, moduli=moduli)
-    v = vector([DR_coeff_new(decs, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff) for decs in gens])
+
+    v = vector([DR_coeff_new(decs, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff, spin=spin) for decs in gens])
+
     if not chiodo_coeff:
         v *= 1 / ZZ(2)**d
     # v1=vector([QQ(a) for a in DR.convert_vector_to_monomial_basis(v,g,d,tuple(range(1, n+1)),DR.MODULI_ST)])
@@ -360,7 +388,7 @@ def DR_coeff_setup(G, g, n, d, Avector, k, chiodo_coeff):
     return exp_list, given_weights, scalar_factor, exp_list_fine
 
 
-def DR_coeff_new(G, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff):
+def DR_coeff_new(G, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff, spin=False):
     gamma = G.gamma  # underlying stable graph of decstratum G
     kappa, _ = G.poly.monom[0]
     # kappa is a list of length = # vertices, of entries like [3,0,2] meaning that at this vertex there is a kappa_1^3 * kappa_3^2
@@ -397,8 +425,13 @@ def DR_coeff_new(G, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff):
         deg = 0
         m0 = r_coeff - 1
 
+    if spin:
+        spin_factor = QQ(1) / QQ(2 ** (g - h0))
+    else:
+        spin_factor = QQ(1)
+
     # mpoly = mpoly_affine_sum(P, u, Vbasis,m0+1,deg)
-    mpoly = mpoly_special(exp_list, h0, u, Vbasis, m0 + 1, deg, chiodo_coeff, r_coeff, scalar_factor, exp_list_fine, d)
+    mpoly = spin_factor * mpoly_special(exp_list, h0, u, Vbasis, m0 + 1, deg, chiodo_coeff, r_coeff, scalar_factor, exp_list_fine, d, spin)
 
     # mpoly = interpolate(mrange, mvalues)
     if rpoly:
@@ -411,7 +444,7 @@ def DR_coeff_new(G, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff):
     return mpoly.subs(r=0) * scalar_factor
 
 
-def mpoly_special(exp_list, h0, u, Vbasis, start, degr, chiodo_coeff, r_coeff, scalar_factor, exp_list_fine, d):
+def mpoly_special(exp_list, h0, u, Vbasis, start, degr, chiodo_coeff, r_coeff, scalar_factor, exp_list_fine, d, spin=False):
     r"""
     Return the sum of the rational function in DR_coeff_new over the
     affine space u + V modulo r in ZZ^n as a univariate polynomial in r.
@@ -423,6 +456,8 @@ def mpoly_special(exp_list, h0, u, Vbasis, start, degr, chiodo_coeff, r_coeff, s
     if chiodo_coeff and r_coeff is None:
         # temporary security measure: interpolate with one more value, check degree still at most degr
         mrange.append(start + degr + 1)
+    if spin:
+        mrange = [2 * q for q in mrange]  # if spin is true, only consider r even
     mvalues = []
     rank = len(Vbasis)
     ulen = len(u)
@@ -433,13 +468,15 @@ def mpoly_special(exp_list, h0, u, Vbasis, start, degr, chiodo_coeff, r_coeff, s
             v = u + sum([coeff[i] * Vbasis[i] for i in range(rank)])
             v = [vi % m for vi in v]
             if chiodo_coeff:
-                total += prod(econtrib(exp_list_fine[i][0], exp_list_fine[i][1], -v[i] % m, m) for i in range(ulen))
+                if not spin or all(x % 2 == 1 for x in v):  # if spin is true, only count the odd weightings
+                    total += prod(econtrib(exp_list_fine[i][0], exp_list_fine[i][1], -v[i] % m, m) for i in range(ulen))
             else:
-                total += prod([(v[i] * (m - v[i]))**exp_list[i] for i in range(ulen)])
+                if not spin or all(x % 2 == 1 for x in v):  # if spin is true, only count the odd weightings
+                    total += prod([(v[i] * (m - v[i]))**exp_list[i] for i in range(ulen)])
         if chiodo_coeff:
-            mvalues.append(scalar_factor(0, m) * total * (m**(2 * d - h0)))
+            mvalues.append(scalar_factor(0, m) * total * (m ** (2 * d - h0)))
         else:
-            mvalues.append(total / QQ(m**h0))
+            mvalues.append(total / QQ(m ** h0))
     result = interpolate(mrange, mvalues, 'r')
     if result.degree() > degr:
         raise ValueError('Polynomial has higher degree in r than expected!')
@@ -491,7 +528,7 @@ def mpoly_affine_sum(P, u, Vbasis, start, degr):
 ############
 
 
-def multivariate_interpolate(f, d, n, gridwidth=1, R=None, generator=None):
+def multivariate_interpolate(f, d, n, gridwidth=1, R=None, generator=None, gridshift=None):
     r"""Takes a vector/number-valued function f on n variables and interpolates it on a grid around 0.
     Returns a vector with entries in a polynomial ring.
 
@@ -506,6 +543,12 @@ def multivariate_interpolate(f, d, n, gridwidth=1, R=None, generator=None):
 
     - ``generator``-- list (default: `None`); list of n variables in the above polynomial
       ring to be used in output; if None, use first n generators of ring
+
+    - ``enlarge``-- integer (default: `1`); the factor of enlarging the gridwidth during
+      interpolating the values
+
+    - ``gridshift``-- tuple (default: `None`); of length n to shift the
+      grid before interpolation takes place
 
     EXAMPLES::
 
@@ -528,14 +571,19 @@ def multivariate_interpolate(f, d, n, gridwidth=1, R=None, generator=None):
     cube = [list(range(d + 1))] * n
     points = itertools.product(*cube)
     # shift cube containing evaluation points in negative direction to reduce abs value of evaluation points
-    shift = floor((d + 1) / QQ(2)) * gridwidth
+    # the customized shift will also be taken into account
+    if gridshift is None:
+        shift = [-floor((d + 1) / QQ(2)) * gridwidth for i in range(n)]
+    else:
+        shift = [gridshift[i] - floor((d + 1) / QQ(2)) * gridwidth for i in range(n)]
     result = 0
 
     for p in points:
         # compute Lagrange polynomial not vanishing exactly at gridwidth*p
-        lagr = prod([prod([generator[i] - (j * gridwidth - shift)
+        lagr = prod([prod([generator[i] - (j * gridwidth + shift[i])
                     for j in range(d + 1) if j != p[i]]) for i in range(n)])
-        pval = [gridwidth * coord - shift for coord in p]
+        pval = [gridwidth * p[i] + shift[i] for i in range(n)]
+        
         # global fex,lagrex, pvalex
         # fex=f
         # lagrex=lagr
@@ -549,7 +597,7 @@ def multivariate_interpolate(f, d, n, gridwidth=1, R=None, generator=None):
     return result
 
 
-def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, gensout=False, chiodo_coeff=False, moduli='st'):
+def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, gensout=False, chiodo_coeff=False, moduli='st', spin=False):
     r"""
     Return the Double ramification cycle in genus g with n markings in degree d as a
     tautclass with polynomial coefficients. Evaluated at a point (a_1, ..., a_n) with
@@ -577,6 +625,9 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
 
     - ``gensout``-- bool (default: `False`); if True, return (DR polynomial, list of generators
       of coefficient ring)
+
+    - ``spin``-- bool (default: False`); if True, return the spin DR polynomial, the ramification
+      data will be considered as (2*a1 + 1,...,2*an +1) where ai are the generators 
 
     EXAMPLES::
 
@@ -617,7 +668,7 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
       True
     """
     def f(*Avector):
-        return DR_cycle(g, Avector, d, tautout=False, basis=basis, moduli=moduli)
+        return DR_cycle(g, Avector, d, tautout=False, basis=basis, moduli=moduli, spin=spin)
         # k=floor(QQ(sum(Avector))/(2 * g - 2 + n))
         # return vector([QQ(e) for e in DR_red(g,d,n,Avector, k, basis)])
         # return vector(DR_compute(g,d,n,Avector, k))
@@ -629,7 +680,11 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
 
     R = TautologicalRing(g, n, moduli)
     gridwidth = 2 * g - 2 + n
-    interp = multivariate_interpolate(f, 2 * d + dplus, n, gridwidth, R=ring, generator=gens)
+    if spin:
+        shiftvec = (g - 2 + n, *(-1 for i in range(n - 1)))  # to set an initial of Avector whose k is odd
+        interp = multivariate_interpolate(f, 2 * d + dplus, n, gridwidth, R=ring, generator=gens, gridshift=shiftvec)
+    else:        
+        interp = multivariate_interpolate(f, 2 * d + dplus, n, gridwidth, R=ring, generator=gens)
 
     if not tautout:
         ans = interp
