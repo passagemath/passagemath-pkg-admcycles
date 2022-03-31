@@ -228,7 +228,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
 
     We can compute the spin DR as a polynomial::
 
-      sage: R.<a>=PolynomialRing(QQ,2)
+      sage: R.<a>=PolynomialRing(QQ,1)
       sage: DR_cycle(1,(a,-a),spin=True)
       Graph :      [1] [[1, 2]] []
       Polynomial : -1/4*(kappa_1)_0 + (a^2 + a + 1/4)*psi_1 + (a^2 - a + 1/4)*psi_2
@@ -681,7 +681,7 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
     R = TautologicalRing(g, n, moduli)
     gridwidth = 2 * g - 2 + n
     if spin:
-        shiftvec = (g - 2 + n, *(-1 for i in range(n - 1)))  # to set an initial of Avector whose k is odd
+        shiftvec = tuple([g - 2 + n] + [-1 for i in range(n - 1)])  # to set an initial of Avector whose k is odd
         interp = multivariate_interpolate(f, 2 * d + dplus, n, gridwidth, R=ring, generator=gens, gridshift=shiftvec)
     else:
         interp = multivariate_interpolate(f, 2 * d + dplus, n, gridwidth, R=ring, generator=gens)
