@@ -1896,15 +1896,15 @@ class StableGraph(SageObject):
             sage: B = StableGraph([2,1],[[4,1,2],[3,5]],[(4,5)])
             sage: Bclass = B.boundary_pushforward() # class of undecorated boundary divisor
             sage: Bclass * Bclass
-            Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
+            Graph :      [2, 1] [[1, 2, 4], [3, 5]] [(4, 5)]
             Polynomial : -psi_5 - psi_4
             sage: R1 = TautologicalRing(2,3)
             sage: R2 = TautologicalRing(1,2)
             sage: si1 = B.boundary_pushforward([R1.fundamental_class(),-R2.psi(2)]); si1
-            Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
+            Graph :      [2, 1] [[1, 2, 4], [3, 5]] [(4, 5)]
             Polynomial : -psi_5
             sage: si2 = B.boundary_pushforward([-R1.psi(1), R2.fundamental_class()]); si2
-            Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
+            Graph :      [2, 1] [[1, 2, 4], [3, 5]] [(4, 5)]
             Polynomial : -psi_4
             sage: a = Bclass * Bclass - si1 - si2
             sage: a.simplify()
@@ -1942,7 +1942,7 @@ class StableGraph(SageObject):
         if isinstance(other, TautologicalClass):
             from .admcycles import prodtautclass
             result = prodtautclass(self.copy(mutable=False), [])
-            for t in other._terms.values():
+            for t in other._as_decstrata():
                 result += self.boundary_pullback(t)
             return result
         elif isinstance(other, decstratum):

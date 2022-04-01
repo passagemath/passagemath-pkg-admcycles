@@ -1514,7 +1514,7 @@ def tautclass(arg, g=None, n=None):
             g = arg[0].gamma.g()
         if n is None:
             n = tuple(sorted(arg[0].gamma.list_markings()))
-        return TautologicalRing(g, n)(arg)
+        return TautologicalRing(g, n)([(ds.gamma, ds.poly) for ds in arg])
     else:
         raise TypeError('invalid input for tautclass')
 
@@ -1673,6 +1673,8 @@ class decstratum(object):
         Polynomial : (kappa_1)_0
     """
     def __init__(self, gamma, kappa=None, psi=None, poly=None):
+        #from .superseded import deprecation
+        #deprecation(9999, 'decstratum is deprecated; use tautological_ring.TautologicalClass instead')
         self.gamma = gamma.copy(mutable=False)  # pick an immutable copy (possibly avoids copy)
         if kappa is None:
             kappa = [[] for i in range(gamma.num_verts())]
@@ -1777,10 +1779,10 @@ class decstratum(object):
 
             sage: from admcycles import TautologicalRing
             sage: P = TautologicalRing(1,2).psi(1)
-            sage: P * next(iter(P._terms.values()))
+            sage: P * next(iter(P._as_decstrata()))
             Graph :      [1] [[1, 2]] []
             Polynomial : psi_1^2
-            sage: next(iter(P._terms.values())) * P
+            sage: next(iter(P._as_decstrata())) * P
             Graph :      [1] [[1, 2]] []
             Polynomial : psi_1^2
         """
@@ -1801,7 +1803,7 @@ class decstratum(object):
             p = p1 * p2
             return p.pushforward()
         elif isinstance(other, TautologicalClass):
-            return other.parent()([self]) * other
+            return other.parent()(self.gamma, poly=self.poly) * other
         else:
             # assume scalar multiplication
             new = self.copy(mutable=False)
@@ -1835,7 +1837,7 @@ class decstratum(object):
         EXAMPLES::
 
             sage: from admcycles.admcycles import decstratum, StableGraph
-            sage: d = decstratum(StableGraph([1],[[1,2,3]],[(2,3)]),psi={1:1})
+            sage: d = decstratum(StableGraph([1],[[1,2,3]],[(2,3)]), psi={1:1})
             sage: dt = d.to_tautological_class()
             sage: dt.parent()
             TautologicalRing(g=2, n=1, moduli='st') over Rational Field
@@ -1843,7 +1845,7 @@ class decstratum(object):
         from .tautological_ring import TautologicalRing
         g = self.gamma.g()
         n = self.gamma.n()  # TODO: adapt to nonstandard markings
-        return TautologicalRing(g, n)([self])
+        return TautologicalRing(g, n)(self.gamma, poly=self.poly)
 
     def toTautvect(self, g=None, n=None, r=None):
         return converttoTautvect(self, g, n, r)
@@ -1982,7 +1984,7 @@ class decstratum(object):
                     trunckppoly = kppoly([(trunckappa, truncpsi)], [coeff])  # kppoly-term supported away from vertex v
 
                     kappav = kappa[v]
-                    psiv = {l: psi.get(l, 0) for l in result.gamma.legs(v, copy=False) if l != m}
+                    psiv = {l: psi[l] for l in result.gamma.legs(v, copy=False) if l != m and l in psi}
                     psivpoly = kppoly([([[] for i in range(numvert)], psiv)], [1])
                     a_m = psi.get(m, 0)
 
@@ -1996,12 +1998,18 @@ class decstratum(object):
                     for cvect in itertools.product(*cposs):
                         currpoly += prod([binomial(kappav[i], cvect[i]) for i in range(len(cvect))]) * prod([kappacl(v, i + 1, numvert)**cvect[i] for i in range(
                             len(cvect))]) * psivpoly * kappacl(v, a_m + sum([(kappav[i] - cvect[i]) * (i + 1) for i in range(len(cvect))]) - 1, numvert, g=g, n=n)
-                    if a_m == 0:
+                    if a_m == 0 and psiv:
                         kappapoly = prod([kappacl(v, i + 1, numvert)**kappav[i] for i in range(len(kappav))])
 
                         def psiminuspoly(l):
                             psivminus = psiv.copy()
-                            psivminus[l] -= 1
+                            if psivminus[l] == 1:
+                                del psivminus[l]
+                            else:
+                                psivminus[l] -= 1
+
+                            # NOTE: the Python integer 1 here might be in the wrong base ring
+                            # see https://gitlab.com/jo314schmitt/admcycles/-/issues/83
                             return kppoly([([[] for i in range(numvert)], psivminus)], [1])
 
                         currpoly += sum([psiminuspoly(l) for l in psiv if psiv[l] > 0]) * kappapoly
@@ -2020,14 +2028,13 @@ class decstratum(object):
             return result
 
     # TODO: why the rename argument is here? shouldn't it always be True?
-
     def forgetful_pullback_list(self, newmark, rename=True):
         r"""
         Return a list of :class:`decstratum` that corresponds to the pullback under
         the forgetful map which forget the markings in ``newmark``.
         """
         if not newmark:
-            return [self]
+            return [(self.gamma, self.poly)]
         if rename:
             # Make sure that none of the newmark appears as a leg of the graph
             mleg = max(self.gamma._maxleg + 1, max(newmark) + 1)
@@ -2115,17 +2122,21 @@ class decstratum(object):
                     psi_new[newleg] = psi_new.pop(j) - 1
 
                     polyl[j] = polyl[j] + kppoly([(kappa_new, psi_new)], [-coeff])
-            partpullback += [decstratum(grv, poly=polyv)] + [decstratum(grl[l], poly=polyl[l])
+            partpullback += [(grv, polyv)] + [(grl[l], polyl[l])
                                                              for l in rnself.gamma.legs(v, copy=False) if len(polyl[l]) > 0]
 
-        # now partpullback is list of decstratums; call recursively on the next newmark
+        # now partpullback is list of pairs (stable_graph, kappa_psi_poly); call recursively on the next newmark
+        for elt in partpullback:
+            assert isinstance(elt, tuple) and len(elt) == 2, elt
+            assert isinstance(elt[0], StableGraph), elt
+            assert isinstance(elt[1], KappaPsiPolynomial), elt
         result = []
-        for ds in partpullback:
-            result.extend(ds.forgetful_pullback_list(nextnewmark))
+        for gamma, poly in partpullback:
+            result.extend(decstratum(gamma, poly=poly).forgetful_pullback_list(nextnewmark))
         return result
 
     def forgetful_pullback(self, newmark, rename=True):
-        return tautclass(self.forgetful_pullback_list(newmark, rename))
+        return tautclass([decstratum(gamma, poly=poly) for gamma, poly in self.forgetful_pullback_list(newmark, rename)])
 
     def convert_to_prodtautclass(self):
         r"""
@@ -2201,7 +2212,7 @@ class Htautclass(object):
     def __mul__(self, other):
         from .tautological_ring import TautologicalClass
         if isinstance(other, TautologicalClass):
-            return sum([a * b for a in self.terms for b in other._terms.values()])
+            return sum([a * b for a in self.terms for b in other._as_decstrata()])
 
     def __repr__(self):
         return '\n\n'.join(repr(self.terms[i])
@@ -2243,15 +2254,14 @@ class Htautclass(object):
 
         push = (QQ(1) / deltadeg) * self.quotient_pushforward()
         pro = push * other
-        pro.dimension_filter()
 
         # result = quotient pullback of pro to trivGg
         result = Htautclass([])
-        edgenums = set(t.gamma.num_edges() for t in pro._terms.values())
+        edgenums = set(t.gamma.num_edges() for t in pro._as_decstrata())
         Hstrata = {i: list_Hstrata(g, hdata, i) for i in edgenums}
         Hquots = {i: list_quotgraphs(g, hdata, i, True) for i in edgenums}
 
-        for t in pro._terms.values():
+        for t in pro._as_decstrata():
             # t is a decstratum on \bar M_{g',b} living on a graph t.gamma
             # list all Hstrata having quotient graph t.gamma, then pull back t.poly and scale by right multiplicity
             (r, ti, tdicv, tdicl) = deggrfind(t.gamma)
@@ -2971,11 +2981,18 @@ class prodtautclass(object):
                 try:
                     declists.append(t.terms)
                 except AttributeError:
-                    declists.append(t._terms.values())
+                    declists.append(t._as_decstrata())
             self.terms = [deepcopy(list(c)) for c in itertools.product(*declists)]
         else:
             self.terms = [[decstratum(StableGraph([self.gamma.genera(i)], [list(
                 range(1, self.gamma.num_legs(i) + 1))], [])) for i in range(self.gamma.num_verts())]]
+
+        # temporary check
+        assert isinstance(self.terms, list)
+        for term in self.terms:
+            assert isinstance(term, list), type(term)
+            assert len(term) == self.gamma.num_verts(), (len(term), self.gamma.num_verts())
+            assert all(isinstance(dec, decstratum) for dec in term), list(map(type, term))
 
     def _tautological_ring(self):
         r"""
@@ -3015,7 +3032,7 @@ class prodtautclass(object):
             sage: G = StableGraph([0, 2], [[1, 2, 4, 3], [5]], [(3, 5)])
             sage: b = prodtautclass(G, protaut = [psiclass(4,0,4), fundclass(2,1)])
             sage: b.pushforward()
-            Graph :      [0, 2] [[1, 2, 4, 3], [5]] [(3, 5)]
+            Graph :      [0, 2] [[1, 2, 3, 4], [5]] [(3, 5)]
             Polynomial : psi_3
         """
         if R is None:
@@ -3056,7 +3073,10 @@ class prodtautclass(object):
                 grpoly.rename_legs(renamedic)
                 grpoly.expand_vertices(start, numvert)
                 poly *= grpoly
-            result += R(StableGraph(genera, legs, edges), poly=poly)
+            gamma = StableGraph(genera, legs, edges, mutable=True)
+            gamma.tidy_up()
+            gamma.set_immutable()
+            result += R(gamma, poly=poly)
         return result
 
     # given a stgraph gamma0 and (dicv,dicl) a morphism from self.gamma to gamma0 (i.e. self.gamma is a specialization of gamma0)
@@ -3089,7 +3109,7 @@ class prodtautclass(object):
             temppush = [s.pushforward() for s in tempclasses]
             # for v in range(gamma0.num_verts()):
             #   temppush[v].rename_legs(rndics[v],rename=True)
-            for comb in itertools.product(*[tp._terms.values() for tp in temppush]):
+            for comb in itertools.product(*[tp._as_decstrata() for tp in temppush]):
                 result.terms.append(list(comb))
         return result
 
@@ -3214,7 +3234,7 @@ class prodtautclass(object):
                     # in the end: must output all possible combinations of those tautclasses
                     vertextautcl = []
                     for v, Rfac in enumerate(self.factors()):
-                        vertextautcl.append(list(T1[v].multiply(T2[v], Rfac)._terms.values()))
+                        vertextautcl.append(T1[v].multiply(T2[v], Rfac)._as_decstrata())
                     for choice in itertools.product(*vertextautcl):
                         result += prodtautclass(self.gamma, [list(choice)])
             return result
@@ -3295,7 +3315,7 @@ class prodtautclass(object):
         # R = self._tautological_ring()
         from .tautological_ring import TautologicalRing
         R = TautologicalRing(self.gamma.genera(m), self.gamma.num_legs(m))
-        result = R.sum([prod([(t[oi] * othertestclass[oi]).evaluate() for oi in otherindices]) * R([t[m]]) for t in self.terms])
+        result = R.sum([prod([(t[oi] * othertestclass[oi]).evaluate() for oi in otherindices]) * R(t[m].gamma, poly=t[m].poly) for t in self.terms])
         result.simplify()
         return 1 / prod(otherintersection, QQ(1)) * result
 
@@ -4054,7 +4074,6 @@ class decHstratum(object):
             term = prodtautclass(resultgraph)
             for j in range(len(alist)):
                 t = prod([s[i].forgetful_pullback(forgetlegs[i]) for i in spacelist[alist[j]]])
-                t.dimension_filter()
                 t = t.toprodtautclass()
                 term = term.factor_pullback([j], t)
             result += term
