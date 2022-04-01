@@ -14,7 +14,7 @@ References
 
 .. [Boi15] Corentin Boissy
    *Connected components of the strata of the moduli space of meromorphic differentials*
-   :arxiv:`1211.4951` [math.GT] <https://arxiv.org/abs/1211.4951>`_
+   :arxiv:`1211.4951` [math.GT]
 
 .. [BuRo] Alexandr Buryak, Paolo Rossi
    *Quadratic double ramification integrals and the noncommutative KdV hierarchy*
@@ -39,7 +39,7 @@ References
 
 .. [CSS21] M. Costantini, A. Sauvaget, J. Schmitt
    *Integrals of psi-classes on twisted double ramification cycles and spaces of differentials*
-   :arxiv:`2112.04238` [math.AG] <https://arxiv.org/abs/2112.04238>`_
+   :arxiv:`2112.04238` [math.AG]
 
 .. [DeScvZ] V. Delecroix, J. Schmitt, J. van Zelm
    *"admcycles - a {S}age package for calculations in the tautological ring of the moduli space of stable curves"*
@@ -90,9 +90,9 @@ References
    *Double ramification cycles on the moduli spaces of curves*
    Publ. math. IHES 125 (2017), 221–266.
 
-.. [KZ03] Maxim Kontsevich, Anton Zorich
+.. [KZ03] M. Kontsevich, A. Zorich
    *Connected components of the moduli spaces of Abelian differentials with prescribed singularities*
-    Invent. Math. 153 (2003): no. 3, 631-678. <https://link.springer.com/article/10.1007/s00222-003-0303-x>`_
+   Invent. Math. 153 (2003): no. 3, 631-678.
 
 .. [Lo95] E. Looijenga
    *On the tautological ring of Mg*
