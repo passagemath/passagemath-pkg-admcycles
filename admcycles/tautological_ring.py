@@ -129,7 +129,7 @@ class TautologicalClass(ModuleElement):
 
     def dimension_filter(self):
         from .superseded import deprecation
-        deprecation(999, 'the method dimension_filter does not do anything')
+        deprecation(176, 'the method TautologicalClass.dimension_filter is deprecated and does not do anything')
 
     def _repr_(self):
         if not self._terms:
@@ -617,7 +617,6 @@ class TautologicalClass(ModuleElement):
         B = P.base_ring()
         if P._moduli != MODULI_ST:
             raise NotImplementedError('evaluate only available for the moduli of stable curves')
-
 
         ans = zero = B.zero()
         self = self.degree_part(P.socle_degree())
@@ -2064,8 +2063,8 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             sage: R(arg)
             doctest:warning
             ...
-            DeprecationWarning: does not accept decstratum anymore
-            See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/999 for details.
+            DeprecationWarning: TautologicalClass will not accept decstratum input in the future
+            See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/176 for details.
             Graph :      [2] [[1]] []
             Polynomial : (kappa_1)_0
             <BLANKLINE>
@@ -2114,7 +2113,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             for term in arg:
                 if isinstance(term, decstratum):
                     from .superseded import deprecation
-                    deprecation(999, 'does not accept decstratum anymore')
+                    deprecation(176, 'TautologicalClass will not accept decstratum input in the future')
                     gamma = term.gamma
                     poly = term.poly
                 elif isinstance(term, (tuple, list)) and len(term) == 2:

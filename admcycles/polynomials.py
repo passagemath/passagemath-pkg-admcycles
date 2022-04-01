@@ -4,7 +4,8 @@ Polynomials for StableGraph decorations.
 from sage.misc.misc_c import prod
 from sage.rings.all import Integer, Rational
 
-from .moduli import get_moduli, socle_degree
+from .moduli import socle_degree
+
 
 class KappaPsiPolynomial(object):
     r"""

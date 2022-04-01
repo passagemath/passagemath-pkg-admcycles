@@ -20,13 +20,15 @@ from sage.functions.other import floor, ceil, binomial
 from sage.misc.cachefunc import cached_function
 from sage.misc.misc_c import prod
 from sage.modules.free_module_element import vector
-from sage.rings.all import Integer, Rational, QQ, ZZ
+from sage.rings.all import Integer, QQ, ZZ
 from sage.modules.free_module import span
 
 from .moduli import MODULI_ST, get_moduli, socle_degree
 from . import DR
 
-initialized = True
+from .polynomials import KappaPsiPolynomial, kappaadd
+kppoly = KappaPsiPolynomial
+
 g = Integer(0)
 n = Integer(3)
 
@@ -1519,10 +1521,6 @@ def tautclass(arg, g=None, n=None):
         raise TypeError('invalid input for tautclass')
 
 
-from .polynomials import KappaPsiPolynomial, kappaadd
-kppoly = KappaPsiPolynomial
-
-
 def kappacl(vertex, index, numvert, g=None, n=None):
     r"""
     Returns the polynomial (kappa_index)_vertex
@@ -1673,8 +1671,6 @@ class decstratum(object):
         Polynomial : (kappa_1)_0
     """
     def __init__(self, gamma, kappa=None, psi=None, poly=None):
-        #from .superseded import deprecation
-        #deprecation(9999, 'decstratum is deprecated; use tautological_ring.TautologicalClass instead')
         self.gamma = gamma.copy(mutable=False)  # pick an immutable copy (possibly avoids copy)
         if kappa is None:
             kappa = [[] for i in range(gamma.num_verts())]
@@ -2123,7 +2119,7 @@ class decstratum(object):
 
                     polyl[j] = polyl[j] + kppoly([(kappa_new, psi_new)], [-coeff])
             partpullback += [(grv, polyv)] + [(grl[l], polyl[l])
-                                                             for l in rnself.gamma.legs(v, copy=False) if len(polyl[l]) > 0]
+                             for l in rnself.gamma.legs(v, copy=False) if len(polyl[l]) > 0]
 
         # now partpullback is list of pairs (stable_graph, kappa_psi_poly); call recursively on the next newmark
         for elt in partpullback:
