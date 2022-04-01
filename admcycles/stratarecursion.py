@@ -461,7 +461,7 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull'):
 
         # right hand side of recursion
         result = DR_cycle(g, tuple((m + k for m in sortmu)))
-        result -= Strataboundarysum(g, k, sortmu, bdry_list)
+        result -= Strataboundarysum(g, k, sortmu, bdry_list=bdry_list)
 
         v = result.vector(g)
         StrataDB.set_cache(v, *(g, k, sortmu, virt))
@@ -489,7 +489,7 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull'):
         bdry_list.pop(indfind2[0])
 
         preresult = DR_cycle(g, tuple(m + k for m in sortmuprime))
-        preresult -= Strataboundarysum(g, k, sortmuprime, bdry_list)
+        preresult -= Strataboundarysum(g, k, sortmuprime, bdry_list=bdry_list)
         result = preresult.forgetful_pushforward([n + 1])
         result *= (1 / sortmuprime[n - 1])
 
@@ -500,9 +500,41 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull'):
         return result
 
 
-def Strataboundarysum(g, k, mu, bdry_list, termsout=False):
-    r""" Returns sum of boundary terms in Conjecture A for entries of bdry_list. These entries have the format from the output of twistenum, but might be a subset of these.
+def Strataboundarysum(g, k, mu, bdry_list=None, termsout=False, spin=False):
+    r"""
+    Returns sum of boundary terms in Conjecture A for entries of bdry_list.
+    These entries have the format from the output of twistenum, but might be a subset of these.
+
+    INPUT:
+
+        - g (integer): genus
+
+        - k (integer): power of canonical bundle
+
+        - bdry_list (list, default=None): a sublist of all the twisted stable graphs; if not
+          specified, it will just use the whole list
+
+        - termsout (bool, default=False): if true, then the output will not be simplified
+
+        - spin (bool, default=False): if true, then compute the spin strata boundary sum
+
+    EXAMPLES::
+
+        sage: from admcycles.stratarecursion import Strataboundarysum
+        sage: from admcycles.double_ramification_cycle import DR_cycle
+        sage: Strataboundarysum(2,1,(3,-2),spin=True).basis_vector()
+        (-139, 46, -109, -99, 219, 194, 174, 136, -318, 91/2, -45/2, -15, -46, -25/2)
+
     """
+    if spin:
+        if k != 1:
+            raise NotImplementedError
+        mu = tuple([2 * i for i in mu])
+        from admcycles.diffstrata.spinstratum import Spin_strataclass
+
+    if bdry_list is None:
+        bdry_list = twistenum(g, 1, mu)
+
     resultterms = []
     n = len(mu)
     for vdata in bdry_list:
@@ -521,14 +553,26 @@ def Strataboundarysum(g, k, mu, bdry_list, termsout=False):
                 twist[maxleg + 1] = I - k
                 maxleg += 2
         bdry_graph = StableGraph(genera, legs, edges)
-
-        vertterms = [Strataclass(genera[0], k, [twist[l] for l in legs[0]])]
-        vertterms += [Strataclass(genera[v], 1, [twist[l] // k for l in legs[v]])
-                      for v in range(1, len(genera))]
-
-        bdry_term = bdry_graph.boundary_pushforward(vertterms)
         coeff = prod([I for (_, _, twistvect) in vdata[1:] for I in twistvect])
         coeff /= k**(len(genera) - 1) * automorphism_number_fixing_twist(bdry_graph, twist)
+
+        if spin:
+            if any(y % 2 != 0 for _, y in twist.items()):
+                resultterms += [0]
+                continue
+            else:
+                vertterms = []
+                for v in range(0, len(genera)):
+                    mu_v = tuple([twist[l] for l in legs[v]])
+                    vertterms += [Spin_strataclass(mu_v)]
+                bdry_term = bdry_graph.boundary_pushforward(vertterms)
+
+        else:
+            vertterms = [Strataclass(genera[0], k, [twist[l] for l in legs[0]])]
+            vertterms += [Strataclass(genera[v], 1, [twist[l] // k for l in legs[v]])
+                          for v in range(1, len(genera))]
+            bdry_term = bdry_graph.boundary_pushforward(vertterms)
+
         resultterms += [coeff * bdry_term]
     if termsout:
         return resultterms

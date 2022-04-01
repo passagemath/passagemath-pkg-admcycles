@@ -583,46 +583,46 @@ class AdditiveGenerator (SageObject):
             Outer graph : [0, 0] [[1, 2, 3], [4, 5, 6]] []
             Vertex 0 :
             Graph :      [0] [[1, 2, 3]] []
-            Polynomial : 1*
+            Polynomial : 1
             Vertex 1 :
             Graph :      [0] [[1, 2, 3]] []
-            Polynomial : 1*
+            Polynomial : 1
 
         We fixed the problem that the markings of the prodtautclass of an AdditiveGenerator are usually not the standard one,
         and hence its pushforward to M_g,n is not comparable to that of other AdditiveGenerator by adding the keyword "relabel"::
 
             sage: X=Stratum((2,2))
-            sage: cl = X.additive_generator(((1,),0)).to_prodtautclass(relabel=True)+X.additive_generator(((0,),0)).to_prodtautclass(relabel=True)
+            sage: cl=X.additive_generator(((0,),0)).to_prodtautclass(relabel=True)
             sage: cl.pushforward()
             Graph :      [2, 0] [[2, 3, 4], [1, 5, 6]] [(3, 5), (4, 6)]
-            Polynomial : -7/24*(kappa_1)_0 + 7/24*psi_3 + 7/24*psi_4 + 79/24*psi_2
+            Polynomial : -7/48*(kappa_1)_0 + 7/48*psi_3 + 7/48*psi_4 + 79/48*psi_2
             <BLANKLINE>
             Graph :      [1, 0] [[2, 3, 4, 7, 8], [1, 5, 6]] [(3, 5), (4, 6), (7, 8)]
-            Polynomial : -1/48
+            Polynomial : -1/96
             <BLANKLINE>
             Graph :      [0, 2, 0] [[2, 3, 4, 7], [8], [1, 5, 6]] [(3, 5), (4, 6), (7, 8)]
-            Polynomial : -79/24
+            Polynomial : -79/48
             <BLANKLINE>
             Graph :      [0, 2, 0] [[2, 3, 7], [4, 8], [1, 5, 6]] [(3, 5), (4, 6), (7, 8)]
-            Polynomial : -79/24
+            Polynomial : -79/48
             <BLANKLINE>
             Graph :      [0, 2, 0] [[2, 4, 7], [3, 8], [1, 5, 6]] [(3, 5), (4, 6), (7, 8)]
-            Polynomial : -79/24
+            Polynomial : -79/48
             <BLANKLINE>
             Graph :      [0, 2, 0] [[3, 4, 7], [2, 8], [1, 5, 6]] [(3, 5), (4, 6), (7, 8)]
-            Polynomial : -7/24
+            Polynomial : -7/48
             <BLANKLINE>
             Graph :      [1, 1, 0] [[2, 4, 7], [3, 8], [1, 5, 6]] [(3, 5), (4, 6), (7, 8)]
-            Polynomial : -19/24
+            Polynomial : -19/48
             <BLANKLINE>
             Graph :      [1, 1, 0] [[2, 7], [3, 4, 8], [1, 5, 6]] [(3, 5), (4, 6), (7, 8)]
-            Polynomial : -19/24
+            Polynomial : -19/48
             <BLANKLINE>
             Graph :      [1, 1, 0] [[4, 7], [2, 3, 8], [1, 5, 6]] [(3, 5), (4, 6), (7, 8)]
-            Polynomial : -19/24
+            Polynomial : -19/48
             <BLANKLINE>
             Graph :      [1, 1, 0] [[7], [2, 3, 4, 8], [1, 5, 6]] [(3, 5), (4, 6), (7, 8)]
-            Polynomial : -19/24
+            Polynomial : -19/48
 
 
         TESTS::

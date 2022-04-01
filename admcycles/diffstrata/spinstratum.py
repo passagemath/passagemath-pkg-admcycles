@@ -1,13 +1,10 @@
 from __future__ import absolute_import
 from __future__ import print_function
 
-import itertools
 import sage.misc.persist
 
-from sage.misc.misc_c import prod
-from sage.rings.all import QQ, ZZ
+from sage.rings.all import QQ
 from sage.matrix.constructor import matrix, vector
-from sage.functions.other import floor, ceil
 from sage.misc.cachefunc import cached_function
 from sage.combinat.all import SetPartitions
 
@@ -15,7 +12,6 @@ from copy import deepcopy
 
 import admcycles.admcycles
 import admcycles.stratarecursion
-from admcycles.admcycles import Tautv_to_tautclass
 
 import admcycles.diffstrata.levelgraph
 import admcycles.diffstrata.bic
@@ -270,6 +266,62 @@ class SpinStratum(GeneralisedStratum):
         else:
             raise NotImplementedError
 
+    def smooth_con_stratum_prodtautclass(self):
+        r"""
+        To compute the spin stratum class of a connected stratum. The output will be a
+        product tautological class. By making use of standised signature, we will do
+        the core computation in the function smooth_stratum_standard().
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata.spinstratum import SpinStratum
+            sage: from admcycles.diffstrata.sig import Signature
+            sage: X=SpinStratum([Signature((4,0,-2))])
+            sage: X.smooth_con_stratum_prodtautclass().pushforward().basis_vector()
+            (-63/2, 21/2, -20, -63/2, -37/2, 38, 61/2, 61/2, 147/2, 29, 57/2, 29, -41, -60, 21, -63/2, -42, 61/2, -41, -139/2, 147/2, 63/2, -147/2, 21/2, 0, -21/2, -7, -21/2, -19/2, 19/2, 21/2, -21/2, 1, -21/2, 0, 0, 21/2, 21/2, -7, 1, -1, -1, 0, 7)
+
+        """
+        res_cond = self._res_cond
+        sig = self._sig_list[0].sig
+        g = self._sig_list[0].g
+        LG = self.smooth_LG.LG
+        stgraph0 = LG.stgraph
+
+        if all(x == 0 for x in sig):  # it is just g=1 and the stratum class is just fundclass of M_1,n
+            t = deepcopy(smooth_stratum_standard(sig))
+            if all(w == 0 for w in t[3]):
+                result = admcycles.admcycles.prodtautclass(stgraph0, terms=[])
+            else:
+                ind = admcycles.admcycles.generating_indices(t[0], t[1], t[2])
+                gen = admcycles.admcycles.tautgens(t[0], t[1], t[2])
+                result = sum([t[3][i] * gen[ind[i]]
+                              for i in range(0, len(t[3]))]).toprodtautclass()
+            return result
+
+        L = standardise_sig(sig, res_cond)  # We use the standardised signature
+        simplified = L[0]
+        num_of_reg = L[1]
+        legs = {x2: x1 for x1, x2 in L[2].items()}
+        new_rc = L[3]
+
+        # The stratum classes of signature with 0s are essentially just the
+        # forgetful pullback of stratum class of signature without 0s.
+        # We use the function smooth_stratum_standard to do the pullbacks solving.
+
+        t = deepcopy(smooth_stratum_standard(simplified, tuple(new_rc)))
+        if all(w == 0 for w in t[3]):
+            cl = admcycles.admcycles.fundclass(g, len(simplified))
+        else:
+            ind = admcycles.admcycles.generating_indices(t[0], t[1], t[2])
+            gen = admcycles.admcycles.tautgens(t[0], t[1], t[2])
+            cl = sum([t[3][i] * gen[ind[i]] for i in range(0, len(t[3]))])
+        if num_of_reg != 0:
+            cl = cl.forgetful_pullback([len(simplified) + i
+                                        for i in range(1, L[1] + 1)])
+        result = cl.rename_legs(legs, inplace=False).toprodtautclass()
+        # print(str(legs)+ "\n"+ str(cl) + "\n" + str(result))
+        return result
+
 #######################################################################
 #######################################################################
 # Define the spin version additive generators #########################
@@ -300,7 +352,7 @@ class AG_with_spin (AdditiveGenerator):
         str += "Graph %r" % (self._enh_profile,)
         return str
 
-    def to_prodtautclass_spin(self, rearrange_markings=True, off_spin=False):
+    def to_prodtautclass_spin(self, rearrange_markings=True):
         r"""
         This function is to compute the product tautological class of an
         additive generator with spin. It is basically the same as
@@ -309,14 +361,6 @@ class AG_with_spin (AdditiveGenerator):
         without spin. One may need to use this because the original
         to_prodtautclass has some bugs for disconnected strata.
         """
-
-        if off_spin:
-            data = stgraph_from_LG(self._G)
-            stgraph = data[0]
-            prodtaut = self.to_prodtautclass()
-            result = admcycles.admcycles.prodtautclass(stgraph, prodtaut.terms)
-            return result
-
         LG = self._G.LG
         stgraph = LG.stgraph
 
@@ -353,7 +397,7 @@ class AG_with_spin (AdditiveGenerator):
             # of simple poles.
             if (self.X.res_cond == [] or
                len(self.X.eff_pair_res) < len(self.X.pair_res_cond)):
-                stratum_class = self.smooth_con_stratum_prodtautclass()
+                stratum_class = self.X.smooth_con_stratum_prodtautclass()
                 stratum_class = stratum_class.pushforward()
                 protaut = [stratum_class * adm_psis_taut]
                 result = admcycles.admcycles.prodtautclass(stgraph,
@@ -399,8 +443,8 @@ class AG_with_spin (AdditiveGenerator):
             alpha.append(ptc)
             vertices.append(LG.verticesonlevel(LG.internal_level_number(l)))
 
-        if rearrange_markings:
-            prodtautst = stgraph_from_LG(self._G)[0]
+        if rearrange_markings:  # if we want the labels of stgraph correspond to the markings
+            prodtautst = self._G.relabel(self._G.standard_markings(), tidyup=False).LG.stgraph
             prod = admcycles.admcycles.prodtautclass(prodtautst)
 
         else:
@@ -412,62 +456,30 @@ class AG_with_spin (AdditiveGenerator):
 
         return self.stack_factor * prod
 
-    # To compute the stratum class of a connected stratum. The output will be a
-    # product tautological class.
-    # By making use of standised signature, we will do the core computation in
-    # the function smooth_stratum_standard().
-    def smooth_con_stratum_prodtautclass(self):
-        res_cond = self.X._res_cond
-        sig = self.X._sig_list[0].sig
-        g = self.X._sig_list[0].g
-        # n = self.X._sig_list[0].n
-        LG = self.X.smooth_LG.LG
-        stgraph0 = LG.stgraph
-
-        if all(x == 0 for x in sig):
-            t = deepcopy(smooth_stratum_standard(sig))
-            # print(str(t))
-            if all(w == 0 for w in t[3]):
-                result = admcycles.admcycles.prodtautclass(stgraph0, terms=[])
-            else:
-                ind = admcycles.admcycles.generating_indices(t[0], t[1], t[2])
-                gen = admcycles.admcycles.tautgens(t[0], t[1], t[2])
-                result = sum([t[3][i] * gen[ind[i]]
-                              for i in range(0, len(t[3]))]).toprodtautclass()
-            return result
-
-        L = standardise_sig(sig, res_cond)  # We use the standardised signature
-        # print("Computing the stratum class of signature: " +
-        #       str(sig)+'\n'+ str(L))
-        simplified = L[0]
-        num_of_reg = L[1]
-        legs = {x2: x1 for x1, x2 in L[2].items()}
-        new_rc = L[3]
-
-        # The stratum classes of signature with 0s are essentially just the
-        # forgetful pullback of stratum class of signature without 0s.
-
-        t = deepcopy(smooth_stratum_standard(simplified, tuple(new_rc)))
-        if all(w == 0 for w in t[3]):
-            cl = admcycles.admcycles.fundclass(g, len(simplified))
-        else:
-            ind = admcycles.admcycles.generating_indices(t[0], t[1], t[2])
-            gen = admcycles.admcycles.tautgens(t[0], t[1], t[2])
-            cl = sum([t[3][i] * gen[ind[i]] for i in range(0, len(t[3]))])
-        if num_of_reg != 0:
-            cl = cl.forgetful_pullback([len(simplified) + i
-                                        for i in range(1, L[1] + 1)])
-        result = cl.rename_legs(legs, inplace=False).toprodtautclass()
-        # print(str(legs)+ "\n"+ str(cl) + "\n" + str(result))
-        return result
-
-# To standardise the signature by sorting the markings according its order of
-# singularity. The 0s will be sorted out.
-# The output is a list consisting of the simplified signature, number of 0s
-# and the leg dict.
-
 
 def standardise_sig(sig, res_cond=[]):
+    r"""
+    To standardise the arrangement of entries in the signature, such that it go from low to high and all the 0s
+    are placed at the right end. This is just to reduce the required memory and time to compute the stratum classes.
+    It returns
+
+            1. the simplified sig (0s removed);
+            2. number of 0s;
+            3. the leg_dict of rearrangement;
+            4. new res_cond
+
+    INPUT:
+
+        - sig (tuple): a tuple of integers
+        - res_cond (list, default=[]): the list of res_cond
+
+    EXAMPLES::
+
+        sage: from admcycles.diffstrata.spinstratum import standardise_sig
+        sage: standardise_sig((2,4,-1,0,-1), res_cond=[[(0,2),(0,4)]])
+        [(-1, -1, 2, 4), 1, {1: 3, 2: 4, 3: 1, 4: 5, 5: 2}, [((0, 0), (0, 1))]]
+
+    """
     res = deepcopy(res_cond)
     new_rc = []
     l = list(set(sig))
@@ -515,17 +527,28 @@ def standardise_sig(sig, res_cond=[]):
     output.append(new_rc)
     return output
 
-# This function is to compute the spin stratum class of a standardised
-# signature and the results are cached.
-
 
 @cached_function
 def smooth_stratum_standard(sig, res_cond=()):
+    r"""
+    This function is to compute the spin stratum class of a standardised
+    signature i.e. it is ordered and has no 0s (or all are 0s), also the
+    stratum has only one component. The results are cached.
 
+    EXAMPLES::
+
+        sage: from admcycles.diffstrata.spinstratum import smooth_stratum_standard
+        sage: smooth_stratum_standard((-1,-1,4))
+        [2,
+         3,
+         2,
+         (0, 0, 4, 0, -11/2, -12, 0, -7/2, 0, 1/2, 35/2, 4, 0, -12, 0, 0, 0, -2, 19/2, 0, 7/2, 0, 0, 0, 2, 0, -7/2, 0, 2, -2, 5/2, -13/2, 9/2, 8, 0, 0, 0, 17/2, -11, 2, -2, -9/2, 0, 2)]
+
+
+    """
     assert((sum([x for x in sig]) == -2 and len(sig) == 3) or
            all(j == 0 for j in sig) or all(j != 0 for j in sig))
-    # print("Handling the clutching pullback for signature: " + str(sig))
-    X = None
+
     if res_cond != ():
         rc = []
         for q in res_cond:
@@ -552,6 +575,7 @@ def smooth_stratum_standard(sig, res_cond=()):
     if check_basic != []:
         return check_basic
 
+    # Solve the pullback equations
     ListM = Pullback_Matrices(g, n, r)
     prodtaut_list = bdry_pullback_classify(X)
     tensorTaut_list = []
@@ -564,15 +588,11 @@ def smooth_stratum_standard(sig, res_cond=()):
             length = len(ListM[i][0])
             v = vector(QQ, length)
             tensorTaut_list.append(v)
-    # print(str(sig))
-    # print(str(tensorTaut_list))
-    # print(str(ListM))
 
     sol_inTautbasis = SolveMultLin(ListM, tensorTaut_list)
-    # print(str(sol_inTautbasis))
     return [g, n, k, sol_inTautbasis]
 
-# To give the stratum classes with spin for the ground cases.
+# To give the stratum classes with spin for the easy cases.
 
 
 def is_base_case(sig, g, n, k):
@@ -607,103 +627,6 @@ def is_base_case(sig, g, n, k):
     return []
 
 
-def stgraph_from_LG(embedded_LG):
-    num_discon_stratum = embedded_LG.X._h0
-    n_list = [0 for i in range(num_discon_stratum)]
-    for t in embedded_LG.dmp_inv:
-        n_list[t[0]] += 1
-    n_sums = [0] + [sum(n_list[i] for i in range(j))
-                    for j in range(1, num_discon_stratum)]
-    LG = embedded_LG.LG
-    st = LG.stgraph
-    new_leg_dict = {}
-    h = 1
-    for i in range(1, len(LG.poleorders) + 1):
-        if i in embedded_LG.dmp:
-            new_leg_dict[i] = (embedded_LG.dmp[i][1] +
-                               n_sums[embedded_LG.dmp[i][0]] + 1)
-        else:
-            new_leg_dict[i] = len(embedded_LG.dmp) + h
-            h = h + 1
-    legs = [[] for i in range(0, len(st._genera))]
-    for i in range(0, len(st._genera)):
-        for j in range(0, len(st._legs[i])):
-            legs[i].append(new_leg_dict[st._legs[i][j]])
-    edges = [(new_leg_dict[q[0]], new_leg_dict[q[1]]) for q in st._edges]
-    B = StableGraph(st._genera, legs, edges)
-    leg_dict_inv = {v: k for k, v in new_leg_dict.items()}
-    return (B, leg_dict_inv)
-
-
-def standard_dual_graph(G, n):
-    genera = G._genera
-    legs = G._legs
-    edges = G._edges
-    new_markings = [[] for i in range(0, len(legs))]
-    new_leg_dict = {}
-    h = 1
-    for i in range(0, len(legs)):
-        for j in legs[i]:
-            if j > n:
-                new_leg_dict[j] = n + h
-                new_markings[i].append(n + h)
-                h += 1
-
-            else:
-                new_leg_dict[j] = j
-                new_markings[i].append(j)
-        new_markings[i].sort()
-    new_edges = [(new_leg_dict[q[0]], new_leg_dict[q[1]]) for q in edges]
-    B = StableGraph(genera, new_markings, new_edges)
-    return B
-
-
-def Astructures_list(stratum):
-    X = stratum
-    sig = X._sig_list[0].sig
-    g = X._sig_list[0].g
-    n = X._sig_list[0].n
-    # r = 0
-    # if any(m < 0 for m in sig):
-    #    r = len(X.res_cond) + 1
-    # k = g + r - 1
-    h = 0
-    if g == 0 or n < 3:
-        h = len(admcycles.admcycles.tautgens(g, n, 1))
-    else:
-        h = len(admcycles.admcycles.tautgens(g, n, 1)) - 1
-    Astructure_list = [[] for i in range(n + 1, h)]
-    Agraphs = []
-    for i in range(n + 1, h):
-        graph1 = list(admcycles.admcycles.tautgens(g, n, 1)[i]._terms)[0]
-        graph1 = standard_dual_graph(graph1, n)
-        Agraphs.append(graph1)
-    bic_stgraph = [stgraph_from_LG(bic) for bic in X.bics]
-
-    for j, G in enumerate(Agraphs):
-        sig0 = [sig[i - 1] for i in G._legs[0] if i < n + 1]
-        node_sing = 2 * G._genera[0] - 2 - sum(sig0)
-
-        if node_sing == -1:
-            Astructure_list[j].append(0)
-
-        if len(G._genera) == 1:
-            Astructure_list[j].append(1)
-
-        for num, st in enumerate(bic_stgraph):
-            stgraph = st[0]
-            # stdic = st[1]
-            # a = G._edges[0][0]
-            # b = G._edges[0][1]
-            # Embgr = X.bics[num]
-            A_list = admcycles.admcycles.Astructures(stgraph, G)
-
-            if A_list != []:
-                Astructure_list[j].append([st, A_list, num])
-
-    return Astructure_list
-
-
 def bdry_pullback_classify(stratum):
     X = stratum
     sig = X._sig_list[0].sig
@@ -722,10 +645,14 @@ def bdry_pullback_classify(stratum):
     bddiv_codim1_LG_prodtautclass_list = [[] for i in range(n + 1, h)]
     Agraphs = []
     for i in range(n + 1, h):
-        graph1 = list(admcycles.admcycles.tautgens(g, n, 1)[i]._terms)[0]
-        graph1 = standard_dual_graph(graph1, n)
-        Agraphs.append(graph1)
-    bic_stgraph = [stgraph_from_LG(bic) for bic in X.bics]
+        if i == len(admcycles.admcycles.tautgens(g, n, 1)) - 1:
+            graph1 = list(admcycles.admcycles.tautgens(g, n, 1)[i]._terms)[0]
+            Q = graph1.copy()
+            Q.tidy_up()
+        else:
+            Q = list(admcycles.admcycles.tautgens(g, n, 1)[i]._terms)[0]
+        Agraphs.append(Q)
+    bic_stgraph = [bic.relabel(bic.standard_markings(), tidyup=False) for bic in X.bics]
 
     for j, G in enumerate(Agraphs):
         sig0 = [sig[i - 1] for i in G._legs[0] if i < n + 1]
@@ -764,13 +691,11 @@ def bdry_pullback_classify(stratum):
                 Intersect = prodtaut.factor_pullback([0], stratum_class)
                 # print(str(Intersect))
                 bddiv_codim1_LG_prodtautclass_list[j].append(Intersect)
-            for num, st in enumerate(bic_stgraph):
-                stgraph = st[0]
-                stdic = st[1]
+            for num, bic in enumerate(bic_stgraph):
+                stgraph = bic.LG.stgraph
                 a = G._edges[0][0]
                 b = G._edges[0][1]
-                Embgr = X.bics[num]
-                # print(str(stgraph) + "     " + str(G))
+
                 Astructure_list = admcycles.admcycles.Astructures(stgraph, G)
 
                 if Astructure_list != []:
@@ -778,7 +703,7 @@ def bdry_pullback_classify(stratum):
                     AG = AG_addspin(X.additive_generator(((num,), 0)))
                     prodtaut_temp = AG.to_prodtautclass_spin()
                     # print(str(prodtaut_temp))
-                    ell = Embgr.ell
+                    ell = bic.ell
                     for w in Astructure_list:
                         G_no_edge = StableGraph(G._genera, G._legs, [])
                         image_half_edges = [(w[1][e[0]], w[1][e[1]])
@@ -794,61 +719,11 @@ def bdry_pullback_classify(stratum):
                                                               w[0], w[1])
                         E = admcycles.admcycles.prodtautclass(G, E_temp.terms)
                         # print(str(E_temp)+"\n" +str(E))
-                        kappa_e = AG._G.LG.prong((stdic[w[1][a]],
-                                                  stdic[w[1][b]]))
+                        kappa_e = bic.LG.prong((w[1][a], w[1][b]))
                         Intersect = QQ(ell / kappa_e) * E
                         bddiv_codim1_LG_prodtautclass_list[j].append(Intersect)
 
     return bddiv_codim1_LG_prodtautclass_list
-
-
-def bdry_pullback_classify_nospin(stratum):
-    X = stratum
-    sig = X._sig_list[0].sig
-    g = X._sig_list[0].g
-    n = X._sig_list[0].n
-    r = 0
-    if any(m < 0 for m in sig):
-        r = len(X.res_cond) + 1
-    k = g + r - 1
-    h = 0
-    if g == 0 or n < 3:
-        h = len(admcycles.admcycles.tautgens(g, n, 1))
-    else:
-        h = len(admcycles.admcycles.tautgens(g, n, 1)) - 1
-
-    Agraphs = []
-    for i in range(n + 1, h):
-        graph1 = list(admcycles.admcycles.tautgens(g, n, 1)[i]._terms)[0]
-        graph1 = standard_dual_graph(graph1, n)
-        Agraphs.append(graph1)
-
-    L = Astructures_list(stratum)
-    output = [[] for i in range(n + 1, h)]
-    for i, s in enumerate(L):
-        G = Agraphs[i]
-        for q in s:
-            if len(q) > 1:
-                t, dic_list, num = q
-                stgraph, stdic = t
-                Embgr = X.bics[num]
-                # print(str(num))
-                # print(str(Embgr))
-                a = G._edges[0][0]
-                b = G._edges[0][1]
-                AG = AG_addspin(X.additive_generator(((num,), 0)), 0)
-                prodtaut = AG.to_prodtautclass_spin(off_spin=True)
-                ell = Embgr.ell
-                # total = []
-                for w in dic_list:
-                    E = prodtaut.partial_pushforward(G, w[0], w[1])
-                    kappa_e = AG._G.LG.prong((stdic[w[1][a]], stdic[w[1][b]]))
-                    Intersect = QQ(ell / kappa_e) * E
-                    u = Intersect.totensorTautbasis(k, vecout=True)
-                    # print(str(u))
-                    output[i].append(u)
-
-    return output
 
 
 # To generate a list of matrices of the clutching pullback maps.
@@ -868,7 +743,9 @@ def Pullback_Matrices(g, n, r):
     for b in t:
         M0 = []
         if b == len(L2) - 1:
-            Q = standard_dual_graph(list(L2[b]._terms)[0], n)
+            graph1 = list(L2[b]._terms)[0]
+            Q = graph1.copy()
+            Q.tidy_up()
         else:
             Q = list(L2[b]._terms)[0]
         for i in Listgen1:
@@ -947,11 +824,20 @@ class ELGT_with_spin (ELGTautClass):
         return total
 
 
+#############################################################################
+# Some useful functions #####################################################
+#############################################################################
+
+
+# turn a ELGTautClass to spin version
+
 def ELGT_addspin(elgt):
     X = SpinStratum(elgt._X._sig_list, elgt._X._res_cond)
     psi_list = [(c, AG_addspin(AG)) for c, AG in elgt._psi_list]
     return ELGT_with_spin(X, psi_list)
 
+
+# turn a AdditiveGenerator to spin version
 
 def AG_addspin(ag):
     assert(isinstance(ag, AdditiveGenerator))
@@ -959,57 +845,11 @@ def AG_addspin(ag):
     return AG_with_spin(X, ag._enh_profile, ag._leg_dict)
 
 
+# turn a stratum to spin version
+
 def addspin(stratum):
     assert(isinstance(stratum, GeneralisedStratum))
     return SpinStratum(stratum._sig_list, stratum._res_cond)
-
-
-def FP_Strataclass_spin(sig, termsout=False):
-    Sig0 = Signature(sig)
-    g = Sig0.g
-    n = Sig0.n
-    resultterms = []
-    bdry_list = admcycles.stratarecursion.twistenum(g, 1, sig)
-    for vdata in bdry_list:
-        genera = [b[0] for b in vdata]
-        legs = [list(b[1]) for b in vdata]  # just markings at the moment
-        edges = []
-        maxleg = n + 1
-        # stores twist at legs and half-edges
-        twist = {i: sig[i - 1] for i in range(1, n + 1)}
-        for v, (_, _, twistvect) in list(enumerate(vdata))[1:]:
-            for I in twistvect:
-                legs[0].append(maxleg)
-                legs[v].append(maxleg + 1)
-                edges.append((maxleg, maxleg + 1))
-                twist[maxleg] = -I - 1
-                twist[maxleg + 1] = I - 1
-                maxleg += 2
-        bdry_graph = StableGraph(genera, legs, edges)
-
-        coeff = prod([I for (_, _, twistvect) in vdata[1:] for I in twistvect])
-        coeff /= admcycles.stratarecursion.automorphism_number_fixing_twist(bdry_graph, twist)
-
-        if any(y % 2 != 0 for _, y in twist.items()):
-            resultterms += [0]
-
-        else:
-            vertterms = []
-            for v in range(0, len(genera)):
-                sigv = tuple([twist[l] for l in legs[v]])
-                vertterms += [Spin_strataclass(sigv).pushforward()]
-            bdry_term = bdry_graph.boundary_pushforward(vertterms)
-            resultterms += [coeff * bdry_term]
-    if termsout:
-        return resultterms
-    else:
-        result = sum(resultterms)
-        result.simplify()
-        return result
-
-#############################################################################
-# Some useful functions #####################################################
-#############################################################################
 
 
 def save_spin_stratum():
@@ -1023,73 +863,3 @@ def load_spin_stratum():
     for a, b in cachedict.items():
         smooth_stratum_standard.set_cache(b, *a[0])
     return
-
-
-def DR_cycle_spin(g, Avector, d=None, k=None, tautout=True):
-
-    if d is None:
-        d = g
-    n = len(Avector)
-    Asum = sum(Avector)
-
-    if k is None:
-        if Asum % (2 * g - 2 + n) == 0:
-            k = floor(Asum / (2 * g - 2 + n))
-        else:
-            raise ValueError('If a value of r_coeff is specified,' +
-                             'the parameter k must be specified.')
-
-    gens = admcycles.admcycles.tautgens(g, n, d, decst=True)
-    v = vector([DR_coeff_new_spin(decs, g, n, d, Avector, k) for decs in gens])
-    # print(str(v))
-    v *= 1 / ZZ(2) ** d
-    return Tautv_to_tautclass(v, g, n, d)
-
-
-def DR_coeff_new_spin(G, g, n, d, Avector, k):
-    gamma = G.gamma
-    kappa, _ = G.poly.monom[0]
-    if any(len(kalist) > 1 for kalist in kappa):
-        return 0
-    m0 = ceil(sum([abs(i) for i in Avector]) / ZZ(2)) + g * abs(k)
-    h0 = gamma.num_edges() - gamma.num_verts() + 1
-    exp_list, given_weights, scalar_factor, exp_list_fine = admcycles.double_ramification_cycle.DR_coeff_setup(G, g, n, d, Avector, k, False)
-
-    deg = 2 * sum(exp_list)
-
-    u = gamma.flow_solve(given_weights)
-    Vbasis = gamma.cycle_basis()
-
-    mpoly = mpoly_special_spin(exp_list, h0, u, Vbasis, m0 + 1, deg, scalar_factor, exp_list_fine, d)
-    # print(str(mpoly))
-    factor_even = QQ((2 ** (g - h0 - 1)) * (2 ** (g - h0) + 1) / (2 ** (2 * g - 2 * h0)))
-    factor_odd = QQ((2 ** (g - h0 - 1)) * (2 ** (g - h0) - 1) / (2 ** (2 * g - 2 * h0)))
-    if h0 == 0:
-        return mpoly.subs(r=0) * scalar_factor * (factor_even - factor_odd)
-
-    coeff_odd_weight = mpoly.subs(r=0)
-    result = coeff_odd_weight * scalar_factor * (factor_even - factor_odd)
-    return result
-
-
-def mpoly_special_spin(exp_list, h0, u, Vbasis, start,
-                       degr, scalar_factor, exp_list_fine, d):
-    mrange = list(range(start, start + degr + 1))
-    mrange_new = [2 * q for q in mrange]
-    mvalues_odd = []
-    rank = len(Vbasis)
-    ulen = len(u)
-
-    for m in mrange_new:
-        total_odd = 0
-        for coeff in itertools.product(*[list(range(m)) for i in range(rank)]):
-            v = u + sum([coeff[i] * Vbasis[i] for i in range(rank)])
-            v = [vi % m for vi in v]
-            if all(x % 2 == 1 for x in v):
-                total_odd += prod([(v[i] * (m - v[i])) ** exp_list[i] for i in range(ulen)])
-        mvalues_odd.append(total_odd / QQ(m ** h0))
-    result_odd = admcycles.double_ramification_cycle.interpolate(mrange_new, mvalues_odd)
-    # print(str(mvalues_odd))
-    if result_odd.degree() > degr:
-        raise ValueError('Polynomial has higher degree in r than expected!')
-    return result_odd
