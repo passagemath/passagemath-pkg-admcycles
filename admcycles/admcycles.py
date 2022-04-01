@@ -2974,7 +2974,6 @@ class prodtautclass(object):
         """
         if R is None:
             R = self._tautological_ring()
-        result = R.zero()
         terms = []
         for t in self.terms:
             # we have to combine the graphs from all terms such that there are no collisions of half-edge names
