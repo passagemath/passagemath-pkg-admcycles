@@ -396,7 +396,6 @@ class KappaPsiPolynomial(object):
         return self
 
 
-
 def kappaadd(a, b):
     r"""
     Return sum of kappa-vectors for same vertex, so [0,2]+[1,2,3]=[1,4,3]
