@@ -1611,8 +1611,67 @@ class decstratum(object):
     We adopt the convention that: kappa_a = pi_*(psi_{n+1}^{a+1}), where
     pi is the universal curve over the moduli space, psi_{n+1} is the psi-class
     at the marking n+1 that is forgotten by pi.
-    """
 
+    TESTS::
+
+        sage: from admcycles.admcycles import decstratum, kppoly, stgraph
+        sage: gamma1 = stgraph([1, 2], [[1, 2], [3]], [(2, 3)])
+        sage: ds1 = decstratum(gamma1)
+        sage: ds1
+        Graph :      [1, 2] [[1, 2], [3]] [(2, 3)]
+        Polynomial : 1
+
+        sage: gamma2 = stgraph([3], [[1]], [])
+        sage: poly2 = kppoly([([[1]], {})], [1])
+        sage: ds2 = decstratum(gamma2, poly=poly2)
+        sage: ds2
+        Graph :      [3] [[1]] []
+        Polynomial : (kappa_1)_0
+
+        sage: p1 = ds1.convert_to_prodtautclass()
+        sage: p1
+        Outer graph : [1, 2] [[1, 2], [3]] [(2, 3)]
+        Vertex 0 :
+        Graph :      [1] [[1, 2]] []
+        Polynomial : 1
+        Vertex 1 :
+        Graph :      [2] [[1]] []
+        Polynomial : 1
+        sage: p2 = ds1.gamma.boundary_pullback(ds2)
+        sage: p2
+        Outer graph : [1, 2] [[1, 2], [3]] [(2, 3)]
+        Vertex 0 :
+        Graph :      [1] [[1, 2]] []
+        Polynomial : (kappa_1)_0
+        Vertex 1 :
+        Graph :      [2] [[1]] []
+        Polynomial : 1
+        <BLANKLINE>
+        <BLANKLINE>
+        Vertex 0 :
+        Graph :      [1] [[1, 2]] []
+        Polynomial : 1
+        Vertex 1 :
+        Graph :      [2] [[1]] []
+        Polynomial : (kappa_1)_0
+        sage: p = p1 * p2
+        sage: p
+        Outer graph : [1, 2] [[1, 2], [3]] [(2, 3)]
+        Vertex 0 :
+        Graph :      [1] [[1, 2]] []
+        Polynomial : (kappa_1)_0
+        Vertex 1 :
+        Graph :      [2] [[1]] []
+        Polynomial : 1
+        <BLANKLINE>
+        <BLANKLINE>
+        Vertex 0 :
+        Graph :      [1] [[1, 2]] []
+        Polynomial : 1
+        Vertex 1 :
+        Graph :      [2] [[1]] []
+        Polynomial : (kappa_1)_0
+    """
     def __init__(self, gamma, kappa=None, psi=None, poly=None):
         self.gamma = gamma.copy(mutable=False)  # pick an immutable copy (possibly avoids copy)
         if kappa is None:
@@ -1715,6 +1774,7 @@ class decstratum(object):
     def __rmul__(self, other):
         r"""
         TESTS::
+
             sage: from admcycles import TautologicalRing
             sage: P = TautologicalRing(1,2).psi(1)
             sage: P * next(iter(P._terms.values()))
@@ -1814,8 +1874,29 @@ class decstratum(object):
                 self.poly.coeff.pop(i)
         return self
 
-    # returns degree d part of self
     def degree_part(self, d):
+        r"""
+        Return the degree d part of self.
+
+        EXAMPLES::
+
+            sage: from admcycles.admcycles import decstratum, stgraph, kppoly
+            sage: gamma = stgraph([1, 1], [[1, 2], [3, 4]], [(1, 3), (2,4)])
+            sage: p = kppoly([([[], [0,1]], {1:1}), ([[0,1],[]],{})], [1, 1])
+            sage: ds = decstratum(gamma, poly=p)
+            sage: ds
+            Graph :      [1, 1] [[1, 2], [3, 4]] [(1, 3), (2, 4)]
+            Polynomial : (kappa_2)_1*psi_1 + (kappa_2)_0
+            sage: ds.degree_part(3)
+            Graph :      [1, 1] [[1, 2], [3, 4]] [(1, 3), (2, 4)]
+            Polynomial : 0
+            sage: ds.degree_part(4)
+            Graph :      [1, 1] [[1, 2], [3, 4]] [(1, 3), (2, 4)]
+            Polynomial : (kappa_2)_0
+            sage: ds
+            Graph :      [1, 1] [[1, 2], [3, 4]] [(1, 3), (2, 4)]
+            Polynomial : (kappa_2)_1*psi_1 + (kappa_2)_0
+        """
         result = self.copy(mutable=False)
         for i in range(len(result.poly.monom)):
             if result.poly.deg(i) + result.gamma.num_edges() != d:
@@ -2046,9 +2127,28 @@ class decstratum(object):
     def forgetful_pullback(self, newmark, rename=True):
         return tautclass(self.forgetful_pullback_list(newmark, rename))
 
-    # converts the decstratum self to a prodtautclass on self.gamma
     def convert_to_prodtautclass(self):
-        # TODO: to be changed (direct access to private attributes _genera, _legs)
+        r"""
+        Converts the decstratum self to a prodtautclass on self.gamma
+
+        The component corresponding to a vertex `v` of the dual graph is
+        relabeled on `{1, 2, ..., n_v - 1}`.
+
+        EXAMPLES::
+
+            sage: from admcycles.admcycles import stgraph, decstratum
+            sage: ds = decstratum(stgraph([2, 2], [[1], [2]], [(1, 2)]), kappa=[[0,1], [0,1]])
+            sage: ds.convert_to_prodtautclass()
+            Outer graph : [2, 2] [[1], [2]] [(1, 2)]
+            Vertex 0 :
+            Graph :      [2] [[1]] []
+            Polynomial : (kappa_2)_0
+            Vertex 1 :
+            Graph :      [2] [[1]] []
+            Polynomial : (kappa_2)_0
+        """
+        # TODO: to be changed (direct access to private attributes StableGraph._genera
+        # and StableGraph._legs)
         terms = []
         for (kappa, psi, coeff) in self.poly:
             currterm = []
@@ -3199,12 +3299,18 @@ class prodtautclass(object):
         result.simplify()
         return 1 / prod(otherintersection, QQ(1)) * result
 
-    # returns the cohomological degree 2r part of self, where we see self as a cohomology vector in
-    # H*(\bar M_{g1,n1} x \bar M_{g2,n2} x ... x \bar M_{gm,nm}) with m the number of vertices of self.gamma
-    # currently only implemented for m=1 (returns vector) or m=2 (returns list of matrices of length r+1)
-    # if vecout=True, in the case m=2 a vector is returned that is the concatenation of all row vectors of the matrices
     # TODO: make r optional argument?
     def totensorTautbasis(self, r, vecout=False):
+        r"""
+        Return the cohomological degree 2r part of self.
+
+        Here we see self as an element in the cohomology `H*(\bar M_{g1,n1} x
+        \bar M_{g2,n2} x ... x \bar M_{gm,nm})` with `m` the number of vertices
+        of self.gamma currently only implemented for m=1 (returns vector) or
+        m=2 (returns list of matrices of length r+1) if vecout=True, in the
+        case m=2 a vector is returned that is the concatenation of all row
+        vectors of the matrices
+        """
         if self.gamma.num_verts() == 1:
             g = self.gamma.genera(0)
             n = self.gamma.num_legs(0)

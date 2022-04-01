@@ -14,26 +14,28 @@ from sage.categories.rings import Rings
 
 from sage.structure.unique_representation import UniqueRepresentation
 from sage.structure.richcmp import op_EQ, op_NE
-from sage.rings.ring import Algebra
 from sage.structure.element import ModuleElement, parent
 
+from sage.rings.ring import Algebra
+from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
+from sage.rings.polynomial.term_order import TermOrder
 from sage.rings.integer_ring import ZZ
 from sage.rings.rational_field import QQ
+
 from sage.combinat.all import Partitions
 from sage.combinat.integer_vector import IntegerVectors
+from sage.combinat.integer_vector_weighted import WeightedIntegerVectors
 
 from sage.arith.all import factorial, bernoulli, multinomial
 
 from sage.modules.free_module_element import vector
 
+from sage.matrix.constructor import matrix
+
 from .moduli import _moduli_to_str, _str_to_moduli, MODULI_ST, MODULI_TL, get_moduli, socle_degree
 from .admcycles import decstratum
 from .stable_graph import StableGraph
-
-from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
-from sage.rings.polynomial.term_order import TermOrder
-from sage.combinat.integer_vector_weighted import WeightedIntegerVectors
-from sage.matrix.constructor import matrix
+from .polynomials import KappaPsiPolynomial
 
 _CommutativeRings = Rings().Commutative()
 
@@ -52,13 +54,13 @@ class TautologicalClass(ModuleElement):
     EXAMPLES::
 
         sage: from admcycles import *
-        sage: R = TautologicalRing(3,1)
-        sage: gamma = StableGraph([1,2],[[1,2],[3]],[(2,3)])
-        sage: ds1 = R(gamma, kappa=[[1],[]])
+        sage: R = TautologicalRing(3, 1)
+        sage: gamma = StableGraph([1, 2], [[1, 2], [3]], [(2, 3)])
+        sage: ds1 = R(gamma, kappa=[[1], []])
         sage: ds1
         Graph :      [1, 2] [[1, 2], [3]] [(2, 3)]
         Polynomial : (kappa_1)_0
-        sage: ds2 = R(gamma, kappa=[[],[1]])
+        sage: ds2 = R(gamma, kappa=[[], [1]])
         sage: ds2
         Graph :      [1, 2] [[1, 2], [3]] [(2, 3)]
         Polynomial : (kappa_1)_1
@@ -193,6 +195,7 @@ class TautologicalClass(ModuleElement):
         return inverse_of_unit(self)
 
     # TODO: shouldn't this be called homogeneous_component?
+    # TODO: make this more efficient
     def degree_part(self, d):
         r"""
         Return the homogeneous component of degree ``d``.
@@ -704,6 +707,12 @@ class TautologicalClass(ModuleElement):
             Traceback (most recent call last):
             ...
             ValueError: moduli='st' is larger than the moduli 'sm' of the parent
+
+        TESTS::
+
+            sage: from admcycles import TautologicalRing
+            sage: TautologicalRing(3, 0).lambdaclass(3).basis_vector()
+            (67/30, -7/10, 1/15, 3/10, -1/10, 1/5, -2/5, 0, 1/10, 0)
         """
         P = self.parent()
         moduli = get_moduli(moduli, P._moduli)
@@ -891,13 +900,13 @@ class TautologicalClass(ModuleElement):
         TESTS::
 
             sage: from admcycles import *
-            sage: G1 = StableGraph([1,1],[[1,2,4],[3,5]],[(4,5)])
+            sage: G1 = StableGraph([1, 1], [[1, 2, 4],[3, 5]],[(4, 5)])
             sage: A = G1.to_tautological_class()
-            sage: _ = A.rename_legs({1:3,3:1})
+            sage: _ = A.rename_legs({1: 3, 3: 1})
             sage: list(A._terms)
             [[1, 1] [[2, 3, 4], [1, 5]] [(4, 5)]]
             sage: for g, t in A._terms.items():
-            ....:     assert g == t.gamma
+            ....:     assert g == G1.rename_legs({1: 3, 3: 1}, inplace=False)
         """
         if rename is not None:
             from .superseded import deprecation
@@ -1712,13 +1721,20 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             Graph :      [0] [[3, 4, 1]] [(3, 4)]
             Polynomial : 1/24
 
+        sage: R_3_0 = TautologicalRing(3, 0)
+        sage: R_3_1 = TautologicalRing(3, 1)
+        sage: R_3_0.lambdaclass(3).forgetful_pullback([1]) == R_3_1.lambdaclass(3, pull=False)
+        True
+
         TESTS::
 
             sage: from admcycles import lambdaclass
-            sage: inputs = [(0,0,4), (1,1,3), (1,2,1), (2,2,1), (3,2,1), (-1,2,1), (2,3,2)]
+            sage: inputs = [(0,0,4), (1,1,3), (1,2,1), (2,2,1), (3,2,1), (-1,2,1), (2,3,2), (3,3,1)]
             sage: for d,g,n in inputs:
             ....:     R = TautologicalRing(g, n)
-            ....:     assert (R.lambdaclass(d) - R.lambdaclass(d,pull=False)).is_zero()
+            ....:     cl1 = R.lambdaclass(d)
+            ....:     cl2 = R.lambdaclass(d,pull=False)
+            ....:     assert (cl1 - cl2).is_zero(), (cl1.basis_vector(), cl2.basis_vector())
 
         Check for https://gitlab.com/jo314schmitt/admcycles/issues/58::
 
@@ -1868,15 +1884,12 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         psipsisum_onevert = sum(((-1)**i) * (psicl(n + 1, 1)**i) * (psicl(n + 2, 1)**(d - 1 - i)) for i in range(d))
         psipsisum_twovert = sum(((-1)**i) * (psicl(n + 1, 2)**i) * (psicl(n + 2, 2)**(d - 1 - i)) for i in range(d))
 
-        contrib = self.kappa(d) - sum(self.psi(i)**d for i in range(1, n + 1))
+        terms = [self.kappa(d)]
+        terms.extend(-self.psi(i)**d for i in range(1, n + 1))
+        terms.append((QQ(1) / 2) * self(irrbdry, poly=psipsisum_onevert))
+        terms.extend(QQ((1, ind.automorphism_number())) * self(ind, poly=psipsisum_twovert) for ind in bdries)
 
-        # old: contrib=kappaclass(d,g,n)-sum([psiclass(i,g,n) for i in range(1,n+1)])
-        contrib += (QQ(1) / 2) * self(irrbdry, poly=psipsisum_onevert)
-        contrib += sum(QQ((1, ind.automorphism_number())) * self(ind, poly=psipsisum_twovert) for ind in bdries)
-
-        contrib.dimension_filter()
-
-        return bernoulli(d + 1) / factorial(d + 1) * contrib
+        return bernoulli(d + 1) / factorial(d + 1) * self.sum(terms)
 
     # TODO
     # The function below is useful in some computations and does not need to know about the parent TautologicalRing
