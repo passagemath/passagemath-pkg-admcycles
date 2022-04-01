@@ -47,6 +47,7 @@ class KappaPsiPolynomial(object):
         return not (self - other)
 
     def __ne__(self, other):
+        # TODO: perform something more efficient
         if type(self) != type(other):
             raise TypeError
         return bool(self - other)
@@ -147,9 +148,10 @@ class KappaPsiPolynomial(object):
                     new.monom.pop(ind)
                     new.coeff.pop(ind)
             except ValueError:
-                if c != 0:
-                    new.monom.append((k[:], p.copy()))
-                    new.coeff.append(c)
+                if not c:
+                    raise RuntimeError('zero coefficient in a polynomial')
+                new.monom.append(([x[:] for x in k], p.copy()))
+                new.coeff.append(c)
         return new
 
     def __sub__(self, other):
@@ -166,9 +168,10 @@ class KappaPsiPolynomial(object):
                     new.monom.pop(ind)
                     new.coeff.pop(ind)
             except ValueError:
-                if c != 0:
-                    new.monom.append((k[:], p.copy()))
-                    new.coeff.append(-c)
+                if not c:
+                    raise RuntimeError('zero coefficient in a polynomial')
+                new.monom.append(([x[:] for x in k], p.copy()))
+                new.coeff.append(-c)
         return new
 
     def degree_list(self):
