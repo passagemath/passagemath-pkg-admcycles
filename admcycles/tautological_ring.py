@@ -47,7 +47,7 @@ class TautologicalClass(ModuleElement):
 
     Internally, a ``TautologicalClass`` is represented by a dictionary whose
     keys are :class:`admcycles.stable_graph.StableGraph` and the
-    values are multi-variate polynomials. Such element should never be constructed
+    values are :class:`polynomials.KappaPsiPolynomial`. Such element should never be constructed
     directly by calling :class:`TautologicalClass`. Instead use the parent class
     :class:`TautologicalRing` or dedicated functions as in the examples below
 
