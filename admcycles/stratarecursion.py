@@ -9,6 +9,7 @@ from .stable_graph import StableGraph
 from admcycles.double_ramification_cycle import DR_cycle
 import admcycles.diffstrata.sig
 import admcycles.diffstrata.generalisedstratum
+import admcycles.diffstrata.spinstratum
 from .tautological_ring import TautologicalRing
 
 import itertools
@@ -287,7 +288,7 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
 
     - ``spin_conj``   -- bool (default: `False`); if we assume the conjecture in [CSS21]_ to be true,
       we will compute the spin stratum class by first compute the holomorphic strata of the same genus,
-      then use the conjecture to recursively compute the input stratum class       
+      then use the conjecture to recursively compute the input stratum class
 
     WARNING::
 
@@ -375,12 +376,10 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
             raise NotImplementedError
         if any(x % 2 != 0 for x in mu):
             raise ValueError('The signature is not of spin type')
-        import admcycles.diffstrata.spinstratum
-
         if xi_power > 0 or res_cond != () or all(x >= 0 for x in mu) or g == 0 or not spin_conj:
             # in these cases, we do not use the conjecture
             method = 'diffstrata'
-    
+
     n = len(mu)
     R = TautologicalRing(g, n)
     k = ZZ(k)
@@ -403,13 +402,12 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
 
         elgtclass = X.xi ** xi_power  # ELGTautClass of the xi class with power
 
-        if spin:  # if spin, we turn the ELGTautClass into spin version         
+        if spin:  # if spin, we turn the ELGTautClass into spin version
             elgtspin = admcycles.diffstrata.spinstratum.ELGT_addspin(elgtclass)
             return elgtspin.to_prodtautclass_spin().pushforward()
 
         return elgtclass.to_prodtautclass().pushforward()
 
-        
     if len(res_cond) > 0:
         # res_cond = tuple(res_cond) # make sure it is of type tuple
         if not k == 1:
@@ -558,7 +556,7 @@ def Strataboundarysum(g, k, mu, bdry_list=None, termsout=False, spin=False, spin
         - spin (bool, default=False): if true, then compute the spin strata boundary sum
 
         - spin_conj (bool, default=False): if true, then we will assume the spin Conjecture A
-          to be true
+          to be true and the summand will be computed by recursion on this formula
 
     EXAMPLES::
 
@@ -573,7 +571,6 @@ def Strataboundarysum(g, k, mu, bdry_list=None, termsout=False, spin=False, spin
             raise NotImplementedError
         if any(x % 2 != 0 for x in mu):
             raise ValueError('This signature is not of spin type')
-        from admcycles.diffstrata.spinstratum import Spin_strataclass
 
     if bdry_list is None:
         bdry_list = twistenum(g, 1, mu)

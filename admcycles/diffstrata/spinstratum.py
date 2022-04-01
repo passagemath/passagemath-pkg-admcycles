@@ -146,12 +146,12 @@ class SpinStratum(GeneralisedStratum):
             sage: from admcycles.diffstrata.sig import Signature
             sage: X = SpinStratum([Signature((4,-2,-2))])
             sage: X = SpinStratum([Signature((4,-3,-1))])
-            Traceback (most recent call last)
+            Traceback (most recent call last):
             ...
             ValueError: The Stratum does not have spin components
             sage: X = SpinStratum([Signature((4,-2,-1,-1))])
             sage: X = SpinStratum([Signature((4,-1,-1,-1,-1))])
-            Traceback (most recent call last)
+            Traceback (most recent call last):
             ...
             NotImplementedError: We can only handle one pair of simple poles
 
@@ -163,7 +163,7 @@ class SpinStratum(GeneralisedStratum):
             t = len(self.sim_pole_list)
             if t > 2:
                 raise NotImplementedError("We can only handle " +
-                                   "one pair of simple poles")
+                                          "one pair of simple poles")
             if not t % 2 == 0:
                 raise ValueError("The Stratum does not have spin components")
 
@@ -630,7 +630,7 @@ def is_base_case(sig, g, n, k):
             return [g, n, k, vector([-QQ(1)])]
 
     if g == 2 and n == 1:
-        return [g, n, k, vector([QQ(1)/2, -QQ(7)/2, QQ(1)/2])]
+        return [g, n, k, vector([QQ(1) / 2, -QQ(7) / 2, QQ(1) / 2])]
 
     return []
 
@@ -733,7 +733,7 @@ def Pullback_Matrices(g, n, r):
     k = g + r - 1
     L1 = admcycles.admcycles.tautgens(g, n, k)
     Listgen1 = admcycles.admcycles.generating_indices(g, n, k)
-   
+
     graph_list = admcycles.admcycles.list_strata(g, n, 1)
     if g != 0 and n >= 3:
         graph_list = [G for i, G in enumerate(graph_list) if i != 0]

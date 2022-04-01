@@ -596,7 +596,7 @@ def multivariate_interpolate(f, d, n, gridwidth=1, R=None, generator=None, grids
         # global fex,lagrex, pvalex
         # fex=f
         # lagrex=lagr
-        # pvalex=pval   
+        # pvalex=pval
         if n == 1:  # avoid problems with multiplication of polynomial with vector
             mult = lagr / value
             result += vector((e * mult for e in f(*pval)))
@@ -689,7 +689,7 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
     gridwidth = 2 * g - 2 + n
     if spin:
         shiftvec = tuple([g - 2 + n] + [-1 for i in range(n - 1)])  # to set an initial of Avector whose k is odd
-        R_transf = PolynomialRing(QQ,'x',1)
+        R_transf = PolynomialRing(QQ, 'x', 1)
         transf_poly = 2 * R_transf.gens()[0] + 1
         interp = multivariate_interpolate(f, 2 * d + dplus, n, gridwidth, R=ring, generator=gens, gridshift=shiftvec, transf_poly=transf_poly)
         interp = interp.subs({gens[i]: (QQ(1) / 2) * (gens[i] - QQ(1)) for i in range(n)})
