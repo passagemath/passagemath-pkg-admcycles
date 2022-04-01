@@ -3035,6 +3035,7 @@ class prodtautclass(object):
         if R is None:
             R = self._tautological_ring()
         result = R.zero()
+        terms = []
         for t in self.terms:
             # we have to combine the graphs from all terms such that there are no collisions of half-edge names
             #   * genera will be the concatenation of all t[i].gamma.genera
@@ -3043,7 +3044,6 @@ class prodtautclass(object):
             maxleg = max(self.gamma.leglist() + [0]) + 1
             genera = []
             legs = []
-            # TODO: to be changed (direct access to "hidden" attributes)
             edges = self.gamma.edges()
             numvert = sum(s.gamma.num_verts() for s in t)  # total number of vertices in new graph
             poly = onekppoly(numvert)
@@ -3070,11 +3070,12 @@ class prodtautclass(object):
                 grpoly.rename_legs(renamedic)
                 grpoly.expand_vertices(start, numvert)
                 poly *= grpoly
+
             gamma = StableGraph(genera, legs, edges, mutable=True)
             gamma.tidy_up()
             gamma.set_immutable()
-            result += R(gamma, poly=poly)
-        return result
+            terms.append(R(gamma, poly=poly))
+        return R.sum(terms)
 
     # given a stgraph gamma0 and (dicv,dicl) a morphism from self.gamma to gamma0 (i.e. self.gamma is a specialization of gamma0)
     # returns the prodtautclass on gamma0 obtained by the partial pushforward along corresponding gluing maps
