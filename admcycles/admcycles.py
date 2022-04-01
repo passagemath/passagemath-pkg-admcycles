@@ -2488,7 +2488,8 @@ class Hdecstratum(object):
                 psinew[qdicl[l]] = psinew.get(qdicl[l], 0) + psi[l]
                 coeffnew *= (QQ(1) / self.Gr.character[l][1])**psi[l]
             coeffnew *= prod(deltadeg.values())
-            resultpoly += kppoly([(kappanew, psinew)], [coeffnew])
+            if coeffnew:
+                resultpoly += kppoly([(kappanew, psinew)], [coeffnew])
         return tautclass([decstratum(quotgr, poly=resultpoly)])
 
 

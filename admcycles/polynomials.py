@@ -353,8 +353,6 @@ class KappaPsiPolynomial(object):
             5*(kappa_2)_1
             sage: KappaPsiPolynomial([([[0, 0], [0,1,0]], {})], [3]).consolidate()
             3*(kappa_2)_1
-            sage: KappaPsiPolynomial([([[], [0,1]], {})], [0]).consolidate()
-            0
         """
         modified = force
         for i in range(len(self.monom)):
