@@ -28,6 +28,9 @@ from . import DR
 
 from .polynomials import KappaPsiPolynomial, kappaadd
 kppoly = KappaPsiPolynomial
+kappacl = KappaPsiPolynomial.kappa
+psicl = KappaPsiPolynomial.psi
+onekppoly = KappaPsiPolynomial.one
 
 g = Integer(0)
 n = Integer(3)
@@ -1520,69 +1523,6 @@ def tautclass(arg, g=None, n=None):
     else:
         raise TypeError('invalid input for tautclass')
 
-
-def kappacl(vertex, index, numvert, g=None, n=None):
-    r"""
-    Returns the polynomial (kappa_index)_vertex
-
-    INPUT:
-
-    vertex : integer
-      the vertex on which the kappa class is supported
-    index : integer
-      the index of the kappa class
-    numvert : integer
-      the total number of vertices
-
-    EXAMPLES::
-
-      sage: from admcycles.admcycles import kappacl
-      sage: kappacl(0, 2, 4)
-      (kappa_2)_0
-      sage: kappacl(2, 1, 3)
-      (kappa_1)_2
-    """
-    # if g is not None or n is not None:
-    #   raise ValueError('g or n should not be provided')
-    if index == 0:
-        return (2 * g - 2 + n) * onekppoly(numvert)
-    if index < 0:
-        return KappaPsiPolynomial([], [])
-    li = [[] for i in range(numvert)]
-    li[vertex] = (index - 1) * [0] + [1]
-    return KappaPsiPolynomial([(li, {})], [1])
-
-
-def psicl(leg, numvert):
-    r"""
-    Return the polynomial (psi)_leg - must give total number of vertices
-
-    EXAMPLES::
-
-      sage: from admcycles.admcycles import psicl
-      sage: psicl(1, 4)
-      psi_1
-    """
-    li = [[] for i in range(numvert)]
-    return KappaPsiPolynomial([(li, {leg: 1})], [1])
-
-
-def onekppoly(numvert):
-    r"""
-    Return one as a kappa-psi polynomial
-
-    INPUT:
-
-    numvert : integer
-      the number of vertices
-
-    EXAMPLES::
-
-      sage: from admcycles.admcycles import onekppoly
-      sage: onekppoly(4)
-      1
-    """
-    return KappaPsiPolynomial([([[] for cnt in range(numvert)], {})], [1])
 
 #  def clean(self):
 #    for k in self.coeff.keys():

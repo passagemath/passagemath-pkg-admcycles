@@ -42,6 +42,74 @@ class KappaPsiPolynomial(object):
         self.monom = monom
         self.coeff = coeff
 
+    @staticmethod
+    def kappa(vertex, index, numvert, g=None, n=None):
+        r"""
+        Returns the polynomial (kappa_index)_vertex
+
+        INPUT:
+
+        vertex : integer
+          the vertex on which the kappa class is supported
+        index : integer
+          the index of the kappa class
+        numvert : integer
+          the total number of vertices
+
+        EXAMPLES::
+
+          sage: from admcycles.polynomials import KappaPsiPolynomial
+          sage: KappaPsiPolynomial.kappa(0, 2, 4)
+          (kappa_2)_0
+          sage: KappaPsiPolynomial.kappa(2, 1, 3)
+          (kappa_1)_2
+        """
+        if index == 0:
+            return (2 * g - 2 + n) * KappaPsiPolynomial.one(numvert)
+        if index < 0:
+            return KappaPsiPolynomial([], [])
+        li = [[] for i in range(numvert)]
+        li[vertex] = (index - 1) * [0] + [1]
+        # NOTE: the Python integer 1 is likely to be in the wrong base ring
+        # see https://gitlab.com/jo314schmitt/admcycles/-/issues/83
+        return KappaPsiPolynomial([(li, {})], [1])
+
+    @staticmethod
+    def psi(leg, numvert):
+        r"""
+        Return the polynomial (psi)_leg - must give total number of vertices
+
+        EXAMPLES::
+
+          sage: from admcycles.polynomials import KappaPsiPolynomial
+          sage: KappaPsiPolynomial.psi(1, 4)
+          psi_1
+        """
+        li = [[] for i in range(numvert)]
+        # NOTE: the Python integer 1 is likely to be in the wrong base ring
+        # see https://gitlab.com/jo314schmitt/admcycles/-/issues/83
+        return KappaPsiPolynomial([(li, {leg: 1})], [1])
+
+    @staticmethod
+    def one(numvert):
+        r"""
+        Return one as a kappa-psi polynomial
+
+        INPUT:
+
+        numvert : integer
+          the number of vertices
+
+        EXAMPLES::
+
+          sage: from admcycles.polynomials import KappaPsiPolynomial
+          sage: KappaPsiPolynomial.one(4)
+          1
+        """
+        # NOTE: the Python integer 1 is likely to be in the wrong base ring
+        # see https://gitlab.com/jo314schmitt/admcycles/-/issues/83
+        return KappaPsiPolynomial([([[] for cnt in range(numvert)], {})], [1])
+
     def __eq__(self, other):
         # TODO: perform something more efficient
         if type(self) != type(other):
@@ -127,11 +195,11 @@ class KappaPsiPolynomial(object):
 
         Check that mutable data are not shared between the result and the terms::
 
-            sage: from admcycles.admcycles import kappacl, psicl
-            sage: A = kappacl(0,2,2)
-            sage: B = psicl(3,2)
+            sage: from admcycles.polynomials import KappaPsiPolynomial
+            sage: A = KappaPsiPolynomial.kappa(0, 2, 2)
+            sage: B = KappaPsiPolynomial.psi(3, 2)
             sage: C = A + B
-            sage: C.monom[1][1].update({2:3})
+            sage: C.monom[1][1].update({2: 3})
             sage: A
             (kappa_2)_0
             sage: B
@@ -207,7 +275,7 @@ class KappaPsiPolynomial(object):
             psipoly = KappaPsiPolynomial([([[] for i in range(numvert)], psipolydict)], [1])
 
             # pullback of kappa-classes
-            kappapoly = prod([prod([sum([kappacl(w, k + 1, numvert) for w in preim[v]])**kappa[v][k]
+            kappapoly = prod([prod([sum([KappaPsiPolynomial.kappa(w, k + 1, numvert) for w in preim[v]])**kappa[v][k]
                              for k in range(len(kappa[v]))]) for v in range(numvert_self)])
 
             resultpoly += coeff * psipoly * kappapoly
