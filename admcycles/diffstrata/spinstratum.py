@@ -67,7 +67,7 @@ class SpinStratum(GeneralisedStratum):
         Spin Stratum
         A stratum with signature of even type will has spin structure, i.e.
         its connected components can be partitioned to two non-empty sets.
-        cf. [KZ03], [Boi15]
+        cf. [KZ03]_ and [Boi15]_
         This is also true if there are pairs of simple poles, such that
         their residues r_i + r_i+1 = 0. In this code, we only handle the
         cases of at most 1 pair of simple poles.
@@ -139,17 +139,33 @@ class SpinStratum(GeneralisedStratum):
         r"""
         This is just a method for initializing a spin stratum, checking whether
         the stratum really has spin structure.
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata.spinstratum import SpinStratum
+            sage: from admcycles.diffstrata.sig import Signature
+            sage: X = SpinStratum([Signature((4,-2,-2))])
+            sage: X = SpinStratum([Signature((4,-3,-1))])
+            Traceback (most recent call last)
+            ...
+            ValueError: The Stratum does not have spin components
+            sage: X = SpinStratum([Signature((4,-2,-1,-1))])
+            sage: X = SpinStratum([Signature((4,-1,-1,-1,-1))])
+            Traceback (most recent call last)
+            ...
+            NotImplementedError: We can only handle one pair of simple poles
+
         """
 
         if len(self.odd_sing_list) - len(self.sim_pole_list) > 0:
-            raise RuntimeError("The Stratum does not have spin components")
+            raise ValueError("The Stratum does not have spin components")
         elif len(self.sim_pole_list) > 0:
             t = len(self.sim_pole_list)
             if t > 2:
-                raise RuntimeError("We can only handle " +
+                raise NotImplementedError("We can only handle " +
                                    "one pair of simple poles")
             if not t % 2 == 0:
-                raise RuntimeError("The Stratum does not have spin components")
+                raise ValueError("The Stratum does not have spin components")
 
             M1 = self.smooth_LG.residue_matrix_from_RT
             if self.res_cond != []:
@@ -194,7 +210,7 @@ class SpinStratum(GeneralisedStratum):
                     break
 
             if self.pair_res_cond is None:
-                raise RuntimeError("The Stratum does not have spin components")
+                raise ValueError("The Stratum does not have spin components")
             if t == 1 and a == 1:
                 self._res_cond = []
             elif not self.is_empty():
@@ -598,31 +614,23 @@ def smooth_stratum_standard(sig, res_cond=()):
 def is_base_case(sig, g, n, k):
     if g == 0:
         if all(q % 2 == 0 for q in sig):
-            result = admcycles.admcycles.fundclass(0, n).basis_vector()
-            return [g, n, k, result]
+            return [g, n, k, vector([QQ(1)])]
 
         # case of (0,-1,-1)
         if n == 3:
-            result = -admcycles.admcycles.fundclass(0, 3).basis_vector()
-            return [g, n, k, result]
+            return [g, n, k, vector([-QQ(1)])]
 
         # case of (2k,-2k,-1,-1)
         if n == 4:
-            psiclass = admcycles.admcycles.psiclass(1, 0, 4).basis_vector()
-            result = psiclass
+            result = admcycles.admcycles.psiclass(1, 0, 4).basis_vector()
             return [g, n, k, result]
 
     if g == 1:
         if all(t == 0 for t in sig):
-            result = -admcycles.admcycles.fundclass(1, n).basis_vector()
-            return [g, n, k, result]
+            return [g, n, k, vector([-QQ(1)])]
 
     if g == 2 and n == 1:
-        Q = (QQ(1) / QQ(2) * admcycles.admcycles.tautgens(2, 1, 1)[0] -
-             QQ(7) / QQ(2) * admcycles.admcycles.tautgens(2, 1, 1)[1] +
-             QQ(1) / QQ(2) * admcycles.admcycles.tautgens(2, 1, 1)[2])
-        result = Q.basis_vector()
-        return [g, n, k, result]
+        return [g, n, k, vector([QQ(1)/2, -QQ(7)/2, QQ(1)/2])]
 
     return []
 
@@ -636,22 +644,15 @@ def bdry_pullback_classify(stratum):
     # if any(m < 0 for m in sig):
     #    r = len(X.res_cond) + 1
     # k = g + r - 1
-    h = 0
-    if g == 0 or n < 3:
-        h = len(admcycles.admcycles.tautgens(g, n, 1))
+    Agraphs = admcycles.admcycles.list_strata(g, n, 1)
+    if g != 0 and n >= 3:
+        Agraphs = [G for i, G in enumerate(Agraphs) if i != 0]
     else:
-        h = len(admcycles.admcycles.tautgens(g, n, 1)) - 1
+        G = Agraphs[0].copy()
+        G.tidy_up()
+        Agraphs[0] = G
 
-    bddiv_codim1_LG_prodtautclass_list = [[] for i in range(n + 1, h)]
-    Agraphs = []
-    for i in range(n + 1, h):
-        if i == len(admcycles.admcycles.tautgens(g, n, 1)) - 1:
-            graph1 = list(admcycles.admcycles.tautgens(g, n, 1)[i]._terms)[0]
-            Q = graph1.copy()
-            Q.tidy_up()
-        else:
-            Q = list(admcycles.admcycles.tautgens(g, n, 1)[i]._terms)[0]
-        Agraphs.append(Q)
+    bddiv_codim1_LG_prodtautclass_list = [[] for G in Agraphs]
     bic_stgraph = [bic.relabel(bic.standard_markings(), tidyup=False) for bic in X.bics]
 
     for j, G in enumerate(Agraphs):
@@ -730,29 +731,24 @@ def bdry_pullback_classify(stratum):
 @cached_function
 def Pullback_Matrices(g, n, r):
     k = g + r - 1
-    # print("Computing the pullback matrix for genus="+
-    # str(g)+ " and number of markings= "+str(n)+" and codim=" + str(k))
     L1 = admcycles.admcycles.tautgens(g, n, k)
     Listgen1 = admcycles.admcycles.generating_indices(g, n, k)
-    L2 = admcycles.admcycles.tautgens(g, n, 1)
-    if g == 0 or n < 3:
-        t = [i for i in range(n + 1, len(L2))]
-    else:
-        t = [i for i in range(n + 1, len(L2) - 1)]
+   
+    graph_list = admcycles.admcycles.list_strata(g, n, 1)
+    if g != 0 and n >= 3:
+        graph_list = [G for i, G in enumerate(graph_list) if i != 0]
+
     M_list = []
-    for b in t:
+    for G in graph_list:
         M0 = []
-        if b == len(L2) - 1:
-            graph1 = list(L2[b]._terms)[0]
-            Q = graph1.copy()
-            Q.tidy_up()
-        else:
-            Q = list(L2[b]._terms)[0]
+        if len(G._genera) == 1:
+            G = G.copy()
+            G.tidy_up()
         for i in Listgen1:
-            T = Q.boundary_pullback(L1[i])
+            T = G.boundary_pullback(L1[i])
             M0 = M0 + [T.totensorTautbasis(k, vecout=True)]
         M = matrix(M0)
-        M_list = M_list + [M]
+        M_list.append(M)
     return M_list
 
 
@@ -855,11 +851,9 @@ def addspin(stratum):
 def save_spin_stratum():
     cachedict = dict(smooth_stratum_standard.cache)
     sage.misc.persist.save(cachedict, 'spin_stratum_cache')
-    return
 
 
 def load_spin_stratum():
     cachedict = sage.misc.persist.load('spin_stratum_cache.sobj')
     for a, b in cachedict.items():
         smooth_stratum_standard.set_cache(b, *a[0])
-    return

@@ -576,20 +576,9 @@ class AdditiveGenerator (SageObject):
             sage: (X.additive_generator(((),0)).to_prodtautclass().pushforward() - Strataclass(1, 1, [4,-2,-2], res_cond=[2])).is_zero()
             True
 
-        We fixed the problem that if the ELGTautClass from removing residue conditions of the level stratum has only one term::
-
-            sage: X=GeneralisedStratum([Signature((0,-1,-1)),Signature((0,-1,-1))], res_cond=[[(0,1),(1,1)]])
-            sage: X.additive_generator(((),0)).to_prodtautclass()
-            Outer graph : [0, 0] [[1, 2, 3], [4, 5, 6]] []
-            Vertex 0 :
-            Graph :      [0] [[1, 2, 3]] []
-            Polynomial : 1
-            Vertex 1 :
-            Graph :      [0] [[1, 2, 3]] []
-            Polynomial : 1
-
-        We fixed the problem that the markings of the prodtautclass of an AdditiveGenerator are usually not the standard one,
-        and hence its pushforward to M_g,n is not comparable to that of other AdditiveGenerator by adding the keyword "relabel"::
+        We noticed the problem that the markings of the prodtautclass of an AdditiveGenerator are usually not the standard one,
+        and hence its pushforward to M_g,n is not comparable to that of other AdditiveGenerator. Thus we solve this
+        by adding the keyword "relabel"::
 
             sage: X=Stratum((2,2))
             sage: cl=X.additive_generator(((0,),0)).to_prodtautclass(relabel=True)
@@ -634,6 +623,20 @@ class AdditiveGenerator (SageObject):
             sage: v = X.ONE.to_prodtautclass().pushforward()
             sage: (v*psiclass(1,1,4)).evaluate()
             9
+
+        We fixed the problem that when the ELGTautClass arised from removing residue conditions of a level stratum has only one term, the
+        original algorithm would break down. We can test it::
+
+            sage: X=GeneralisedStratum([Signature((0,-1,-1)),Signature((0,-1,-1))], res_cond=[[(0,1),(1,1)]])
+            sage: X.additive_generator(((),0)).to_prodtautclass()
+            Outer graph : [0, 0] [[1, 2, 3], [4, 5, 6]] []
+            Vertex 0 :
+            Graph :      [0] [[1, 2, 3]] []
+            Polynomial : 1
+            Vertex 1 :
+            Graph :      [0] [[1, 2, 3]] []
+            Polynomial : 1
+
         """
         LG = self._G.LG
         stgraph = LG.stgraph
@@ -650,7 +653,7 @@ class AdditiveGenerator (SageObject):
             result = admcycles.admcycles.prodtautclass(stgraph, protaut=[adm_psis_taut * stratum_class])
             return result
 
-        # Now, since we are dealing with nontrivial graphs
+        # Now, we are dealing with nontrivial graphs
         alpha = []  # prodtautclasses on levels
         vertices = []  # embedding of level into stgraph
         for l in range(self.codim + 1):

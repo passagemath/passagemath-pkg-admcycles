@@ -636,14 +636,16 @@ class EmbeddedLevelGraph(SageObject):
 
     def standard_markings(self):
         r"""
-        Construct a dictionary for relabelling the markings. A standard label of the legs
-        is one that half edges are labelled by larger numbers and the legs of the
-        are compatible to the legs of the stratum.
+        Construct a dictionary for relabelling the markings. A standard labelling will label the legs
+        of markings first and then the half edges. If the generalised stratum has only one component,
+        the standard label of a marking will be exactly the position of that marking in the signature.
 
         EXAMPLES::
 
             sage: from admcycles.diffstrata.generalisedstratum import Stratum
             sage: X=Stratum((1,1))
+            sage: X.bics[0]
+            EmbeddedLevelGraph(LG=LevelGraph([1, 0],[[1, 2], [3, 4, 5, 6]],[(1, 5), (2, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1})
             sage: X.bics[0].standard_markings()
             {1: 3, 2: 4, 3: 1, 4: 2, 5: 5, 6: 6}
 

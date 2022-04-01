@@ -117,7 +117,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
     - ``base_ring`` -- string (default: `QQ`); ring of coefficients of the DR-cycle
 
     - ``spin`` -- bool (default: `False`); if True, compute the spin DR-cycle, and
-      the input ramification data will be updated to ai*2+1 for ai in Avector
+      the input ramification data has to be odd numbers
 
     EXAMPLES::
 
@@ -222,14 +222,14 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
 
     We can compute the spin DR cycle as constructed in [Costantini-Sauvaget-Schmitt-21]::
 
-      sage: spinDR=DR_cycle(2,(4,-2,-1),spin=True)
+      sage: spinDR=DR_cycle(2,(9,-3,-1),spin=True)
       sage: spinDR.basis_vector()
       (-367, 122, -117, -372, -319, 28, 405, 268, 841, 397, 709, 427, -600, -923, 216, -422, -388, 285, -370, -612, 850, 364, -850, 243/2, 16, -227/2, -243/2, -122, -49, 89/2, 168, 26, -125/2, -48, 10, -45/2, 76, 24, -35/2, 79, -207/2, -31, -90, 195/2)
 
     We can compute the spin DR as a polynomial::
 
       sage: R.<a>=PolynomialRing(QQ,1)
-      sage: DR_cycle(1,(a,-a),spin=True)
+      sage: DR_cycle(1,(2*a+1,-2*a+1),spin=True)
       Graph :      [1] [[1, 2]] []
       Polynomial : -1/4*(kappa_1)_0 + (a^2 + a + 1/4)*psi_1 + (a^2 - a + 1/4)*psi_2
       <BLANKLINE>
@@ -295,8 +295,10 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
             pol.simplify()
             return pol
         return pol.apply_map(lambda x: x.subs(subsdict))
+
     if spin:
-        Avector = [2 * a + 1 for a in Avector]
+        if any(x % 2 != 1 for x in Avector):
+            raise ValueError('The ramification data is not of spin type')
 
     Asum = sum(Avector)
 
@@ -528,7 +530,7 @@ def mpoly_affine_sum(P, u, Vbasis, start, degr):
 ############
 
 
-def multivariate_interpolate(f, d, n, gridwidth=1, R=None, generator=None, gridshift=None):
+def multivariate_interpolate(f, d, n, gridwidth=1, R=None, generator=None, gridshift=None, transf_poly=None):
     r"""Takes a vector/number-valued function f on n variables and interpolates it on a grid around 0.
     Returns a vector with entries in a polynomial ring.
 
@@ -549,6 +551,9 @@ def multivariate_interpolate(f, d, n, gridwidth=1, R=None, generator=None, grids
 
     - ``gridshift``-- tuple (default: `None`); of length n to shift the
       grid before interpolation takes place
+
+    - ``transf_poly``-- polynomial (default: `None`); a polynomial of single variable of how to
+      modify the input values to the function
 
     EXAMPLES::
 
@@ -582,13 +587,16 @@ def multivariate_interpolate(f, d, n, gridwidth=1, R=None, generator=None, grids
         # compute Lagrange polynomial not vanishing exactly at gridwidth*p
         lagr = prod([prod([generator[i] - (j * gridwidth + shift[i])
                     for j in range(d + 1) if j != p[i]]) for i in range(n)])
+
         pval = [gridwidth * p[i] + shift[i] for i in range(n)]
+        value = lagr.subs({generator[i]: pval[i] for i in range(n)})
+        if transf_poly is not None:
+            pval = [transf_poly(val) for val in pval]
 
         # global fex,lagrex, pvalex
         # fex=f
         # lagrex=lagr
-        # pvalex=pval
-        value = lagr.subs({generator[i]: pval[i] for i in range(n)})
+        # pvalex=pval   
         if n == 1:  # avoid problems with multiplication of polynomial with vector
             mult = lagr / value
             result += vector((e * mult for e in f(*pval)))
@@ -626,8 +634,7 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
     - ``gensout``-- bool (default: `False`); if True, return (DR polynomial, list of generators
       of coefficient ring)
 
-    - ``spin``-- bool (default: False`); if True, return the spin DR polynomial, the ramification
-      data will be considered as (2*a1 + 1,...,2*an +1) where ai are the generators
+    - ``spin``-- bool (default: False`); if True, return the spin DR polynomial
 
     EXAMPLES::
 
@@ -682,7 +689,10 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
     gridwidth = 2 * g - 2 + n
     if spin:
         shiftvec = tuple([g - 2 + n] + [-1 for i in range(n - 1)])  # to set an initial of Avector whose k is odd
-        interp = multivariate_interpolate(f, 2 * d + dplus, n, gridwidth, R=ring, generator=gens, gridshift=shiftvec)
+        R_transf = PolynomialRing(QQ,'x',1)
+        transf_poly = 2 * R_transf.gens()[0] + 1
+        interp = multivariate_interpolate(f, 2 * d + dplus, n, gridwidth, R=ring, generator=gens, gridshift=shiftvec, transf_poly=transf_poly)
+        interp = interp.subs({gens[i]: (QQ(1) / 2) * (gens[i] - QQ(1)) for i in range(n)})
     else:
         interp = multivariate_interpolate(f, 2 * d + dplus, n, gridwidth, R=ring, generator=gens)
 
