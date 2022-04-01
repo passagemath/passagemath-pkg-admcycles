@@ -379,7 +379,7 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
         if xi_power > 0 or res_cond != () or all(x >= 0 for x in mu) or g == 0 or not spin_conj:
             # in these cases, we do not use the conjecture
             method = 'diffstrata'
-
+    print('Handling sig: ' + str(mu))
     n = len(mu)
     R = TautologicalRing(g, n)
     k = ZZ(k)
@@ -531,7 +531,7 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
         result *= (1 / sortmuprime[n - 1])
 
         v = result.vector(g - 1)
-        StrataDB.set_cache(v, *(g, k, sortmu, virt))
+        StrataDB.set_cache(v, *(g, k, sortmu, virt, spin))
         result = R.from_vector(v, g - 1)  # gives simplified version of result
         result.rename_legs(ordering_dict)
         return result
