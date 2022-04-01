@@ -248,10 +248,10 @@ gluing map::
     sage: B = StableGraph([2,1],[[4,1,2],[3,5]],[(4,5)])
     sage: Bclass = B.boundary_pushforward() # class of undecorated boundary divisor
     sage: si1 = B.boundary_pushforward([fundclass(2,3),-psiclass(2,1,2)]); si1
-    Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
+    Graph :      [2, 1] [[1, 2, 4], [3, 5]] [(4, 5)]
     Polynomial : -psi_5
     sage: si2 = B.boundary_pushforward([-psiclass(1,2,3),fundclass(1,2)]); si2
-    Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
+    Graph :      [2, 1] [[1, 2, 4], [3, 5]] [(4, 5)]
     Polynomial : -psi_4
 
 si1 is obtained by pushing forward the fundamental class on the genus 2 vertex
