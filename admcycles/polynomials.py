@@ -38,6 +38,7 @@ class KappaPsiPolynomial(object):
             assert isinstance(m[0], list), m[0]  # kappa part
             assert isinstance(m[1], dict), m[1]  # psi part
         assert len(monom) == len(coeff)
+        assert all(coeff)
         self.monom = monom
         self.coeff = coeff
 
