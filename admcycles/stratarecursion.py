@@ -379,7 +379,7 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
         if xi_power > 0 or res_cond != () or all(x >= 0 for x in mu) or g == 0 or not spin_conj:
             # in these cases, we do not use the conjecture
             method = 'diffstrata'
-    print('Handling sig: ' + str(mu))
+
     n = len(mu)
     R = TautologicalRing(g, n)
     k = ZZ(k)
