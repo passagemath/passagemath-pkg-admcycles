@@ -2119,7 +2119,7 @@ class decstratum(object):
 
                     polyl[j] = polyl[j] + kppoly([(kappa_new, psi_new)], [-coeff])
             partpullback += [(grv, polyv)] + [(grl[l], polyl[l])
-                             for l in rnself.gamma.legs(v, copy=False) if len(polyl[l]) > 0]
+                                              for l in rnself.gamma.legs(v, copy=False) if len(polyl[l]) > 0]
 
         # now partpullback is list of pairs (stable_graph, kappa_psi_poly); call recursively on the next newmark
         for elt in partpullback:
