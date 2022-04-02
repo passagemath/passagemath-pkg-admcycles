@@ -1,3 +1,10 @@
+r"""
+Spin Stratum: A stratum with signature of even type will has spin structure, i.e.
+its connected components can be partitioned to two non-empty sets.
+
+cf. [KZ03]_ and [Boi15]_
+
+"""
 from __future__ import absolute_import
 from __future__ import print_function
 
@@ -64,12 +71,8 @@ class SpinStratum(GeneralisedStratum):
 
     def __init__(self, sig_list, res_cond=None, pair_res_cond=None):
         r"""
-        Spin Stratum
-        A stratum with signature of even type will has spin structure, i.e.
-        its connected components can be partitioned to two non-empty sets.
-        cf. [KZ03]_ and [Boi15]_
-        This is also true if there are pairs of simple poles, such that
-        their residues r_i + r_i+1 = 0. In this code, we only handle the
+        A stratum can have spin structure if there are pairs of simple poles,
+        such that their residues r_i + r_i+1 = 0. In this code, we only handle the
         cases of at most 1 pair of simple poles.
 
 
@@ -231,7 +234,7 @@ class SpinStratum(GeneralisedStratum):
         r"""
         This method will return the psi polynomial of the stratum in the
         tautological ring of ambient stratum (without a residue condition
-        on the pair of simple poles. The formula follows [Sau19] and we pick
+        on the pair of simple poles. The formula follows Sauvaget-19 and we pick
         the leg of a simple pole for the elimination of psi class.
 
         Only the BICs, which have some odd enhancement (so odd even are half
@@ -372,10 +375,38 @@ class AG_with_spin (AdditiveGenerator):
         r"""
         This function is to compute the product tautological class of an
         additive generator with spin. It is basically the same as
-        to_prodtautclass(), just include more case divisions.
-        *The off_spin option is just to compute the pushforward of the class
-        without spin. One may need to use this because the original
-        to_prodtautclass has some bugs for disconnected strata.
+        toprodtautclass, but just includes more case divisions.
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata.spinstratum import SpinStratum,AG_with_spin
+            sage: from admcycles.diffstrata.sig import Signature
+            sage: X = SpinStratum([Signature((4,-2))])
+            sage: AG_with_spin(X, ((1,),0)).to_prodtautclass_spin()
+            Outer graph : [1, 0] [[3, 4], [1, 2, 5, 6]] [(3, 5), (4, 6)]
+            Vertex 0 :
+            Graph :      [1] [[1, 2]] []
+            Polynomial : -1/2
+            Vertex 1 :
+            Graph :      [0] [[1, 2, 3, 4]] []
+            Polynomial : psi_4
+            <BLANKLINE>
+            <BLANKLINE>
+            Vertex 0 :
+            Graph :      [1] [[1, 2]] []
+            Polynomial : -1/2
+            Vertex 1 :
+            Graph :      [0, 0] [[2, 3, 11], [1, 4, 12]] [(11, 12)]
+            Polynomial : 3
+            <BLANKLINE>
+            <BLANKLINE>
+            Vertex 0 :
+            Graph :      [1] [[1, 2]] []
+            Polynomial : -1/2
+            Vertex 1 :
+            Graph :      [0, 0] [[3, 4, 11], [1, 2, 12]] [(11, 12)]
+            Polynomial : -3
+
         """
         LG = self._G.LG
         stgraph = LG.stgraph
