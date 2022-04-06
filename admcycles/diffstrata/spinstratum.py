@@ -824,11 +824,12 @@ class ELGT_with_spin (ELGTautClass):
 
     def to_prodtautclass_spin(self):
         G = self.X.smooth_LG
+        print(str(G))
         stgraph = G.LG.stgraph
         total = admcycles.admcycles.prodtautclass(stgraph, terms=[])
         for c, AG in self._psi_list:
             legdictlen = len(AG._G.dmp)
-            ptc = AG.to_prodtautclass_spin()
+            ptc = AG.to_prodtautclass_spin(rearrange_markings=False)
             vertex_map = {}
             for v, _ in enumerate(G.LG.genera):
                 mp_on_stratum = G.dmp[G.LG.legs[v][0]]
