@@ -422,6 +422,8 @@ class AG_with_spin (AdditiveGenerator):
         # moduli space of curves.
         if any(self.level(l).zeroStratumClass()
                for l in range(self.codim + 1)):
+            if rearrange_markings:
+                stgraph = self._G.relabel(self._G.standard_markings(), tidyup=False).LG.stgraph
             return admcycles.admcycles.prodtautclass(stgraph, terms=[])
 
         # To handle the case that the stratum is connected
@@ -824,12 +826,12 @@ class ELGT_with_spin (ELGTautClass):
 
     def to_prodtautclass_spin(self):
         G = self.X.smooth_LG
-        print(str(G))
+        # print(str(G))
         stgraph = G.LG.stgraph
         total = admcycles.admcycles.prodtautclass(stgraph, terms=[])
         for c, AG in self._psi_list:
             legdictlen = len(AG._G.dmp)
-            ptc = AG.to_prodtautclass_spin(rearrange_markings=False)
+            ptc = AG.to_prodtautclass_spin()
             vertex_map = {}
             for v, _ in enumerate(G.LG.genera):
                 mp_on_stratum = G.dmp[G.LG.legs[v][0]]
@@ -844,7 +846,7 @@ class ELGT_with_spin (ELGTautClass):
                         continue
                     vertex_map[w] = v
             leg_map = {i: i for i in range(1, legdictlen + 1)}
-            # print(str(stgraph)+"\n"+ str(leg_map)+ "\n" + str(self)+
+            # print(str(stgraph)+"\n"+ str(leg_map)+ "\n"+ str(vertex_map)+ "\n" + str(self)+
             # "\n" + str(ptc))
             pf = ptc.partial_pushforward(stgraph, vertex_map, leg_map)
             # print(str(pf) + "\n" + str(ptc)+ "\n" + str(c))
