@@ -298,7 +298,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
 
     if spin:
         if any(x % 2 != 1 for x in Avector):
-            raise ValueError('The ramification data is not of spin type')
+            raise ValueError('The ramification data is not of spin type.')
 
     Asum = sum(Avector)
 
@@ -317,6 +317,10 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
                 raise ValueError('If a value of r_coeff is specified, the parameter k must be specified.')
         if sum(Avector) % r_coeff != k * (2 * g - 2 + n) % r_coeff:
             raise ValueError('The entries of Avector must sum to k*(2g-2+n) mod r_coeff.')
+    if spin:
+        if k % 2 != 1:
+            raise ValueError('The integer k has to be odd for spin DR.')
+
     R = TautologicalRing(g, n, moduli, base_ring=base_ring)
     gens = tautgens(g, n, d, decst=True, moduli=moduli)
 

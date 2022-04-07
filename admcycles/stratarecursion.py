@@ -371,20 +371,33 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
         True
 
     """
-    if spin:
-        if k != 1:
-            raise NotImplementedError
-        if any(x % 2 != 0 for x in mu):
-            raise ValueError('The signature is not of spin type')
-        if xi_power > 0 or res_cond != () or all(x >= 0 for x in mu) or g == 0 or not spin_conj:
-            # in these cases, we do not use the conjecture
-            method = 'diffstrata'
-
     n = len(mu)
     R = TautologicalRing(g, n)
     k = ZZ(k)
     if sum(mu) != k * (2 * g - 2):
         raise ValueError('mu must be a partition of k*(2g-2).')
+
+    # Hbar has codimension g
+    meromorphic = any(not k.divides(m) or m < 0 for m in mu)
+
+    if spin:
+        method = 'diffstrata'
+        if any(m % 2 != 0 for m in mu):
+            raise ValueError('The signature is not of spin type')
+        if k > 1:
+            if k % 2 != 1:
+                raise ValueError('The integer k has to be odd if we want to have spin structure.')
+            if not spin_conj or not meromorphic or res_cond != () or xi_power != 0:
+                raise NotImplementedError
+            method = 'pull'  # for k>1, we do not use diffstrata
+        elif res_cond == () and meromorphic and spin_conj:
+            method = 'pull'  # in this cases, we do not use diffstrata
+
+    if (g == 0):
+        return R.fundamental_class()
+
+    if all(m == 0 for m in mu):
+        return -R.fundamental_class() if spin else R.fundamental_class()
 
     if method == 'diffstrata' or xi_power > 0 or any(isinstance(rc, Iterable) for rc in res_cond):
         # preprocessing residue conditions
@@ -459,12 +472,6 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
 
         pullb = gamma.boundary_pullback(outerclass)
         return pullb.factor_reconstruct(0, [Strataclass(genera[j + 1], 1, outermus[j]) for j in range(len(res_cond))])
-
-    if (g == 0) or all(m == 0 for m in mu):
-        return R.fundamental_class()
-
-    # Hbar has codimension g
-    meromorphic = any(not k.divides(m) or m < 0 for m in mu)
 
     if k > 1 and not meromorphic and not virt:
         # all entries divisible by k and nonnegative AND user wants a codim g-1 class
@@ -566,11 +573,17 @@ def Strataboundarysum(g, k, mu, bdry_list=None, termsout=False, spin=False, spin
         (-139, 46, -109, -99, 219, 194, 174, 136, -318, 91/2, -45/2, -15, -46, -25/2)
 
     """
+    if all(m >= 0 for m in mu) and all(k.divides(m) for m in mu):
+        raise ValueError('The boundary sum of such signature is not of pure dimension')
+
     if spin:
-        if k != 1:
-            raise NotImplementedError
-        if any(x % 2 != 0 for x in mu):
+        if any(m % 2 != 0 for m in mu):
             raise ValueError('This signature is not of spin type')
+        if k > 1:
+            if k % 2 != 1:
+                raise ValueError('The integer k has to be odd if we want to have spin structure.')
+            if not spin_conj:
+                raise NotImplementedError
 
     if bdry_list is None:
         bdry_list = twistenum(g, 1, mu)
@@ -596,24 +609,15 @@ def Strataboundarysum(g, k, mu, bdry_list=None, termsout=False, spin=False, spin
         coeff = prod([I for (_, _, twistvect) in vdata[1:] for I in twistvect])
         coeff /= k**(len(genera) - 1) * automorphism_number_fixing_twist(bdry_graph, twist)
 
-        if spin:
-            if any(y % 2 != 0 for _, y in twist.items()):
-                resultterms += [0]
-                continue
-            else:
-                vertterms = []
-                for v in range(0, len(genera)):
-                    mu_v = tuple([twist[l] for l in legs[v]])
-                    vertterms += [Strataclass(genera[v], 1, mu_v, spin=True, spin_conj=spin_conj)]
-                bdry_term = bdry_graph.boundary_pushforward(vertterms)
-
+        if spin and any(y % 2 != 0 for _, y in twist.items()):
+            continue
         else:
-            vertterms = [Strataclass(genera[0], k, [twist[l] for l in legs[0]])]
-            vertterms += [Strataclass(genera[v], 1, [twist[l] // k for l in legs[v]])
+            vertterms = [Strataclass(genera[0], k, [twist[l] for l in legs[0]], spin=spin, spin_conj=spin_conj)]
+            vertterms += [Strataclass(genera[v], 1, [twist[l] // k for l in legs[v]], spin=spin, spin_conj=spin_conj)
                           for v in range(1, len(genera))]
             bdry_term = bdry_graph.boundary_pushforward(vertterms)
+            resultterms += [coeff * bdry_term]
 
-        resultterms += [coeff * bdry_term]
     if termsout:
         return resultterms
     else:
