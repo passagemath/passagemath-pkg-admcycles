@@ -573,12 +573,11 @@ def Strataboundarysum(g, k, mu, bdry_list=None, termsout=False, spin=False, spin
         (-139, 46, -109, -99, 219, 194, 174, 136, -318, 91/2, -45/2, -15, -46, -25/2)
 
     """
-    if all(m >= 0 for m in mu) and all(k.divides(m) for m in mu):
-        raise ValueError('The boundary sum of such signature is not of pure dimension')
-
     if spin:
         if any(m % 2 != 0 for m in mu):
             raise ValueError('This signature is not of spin type')
+        if all(m >= 0 for m in mu) and all(k.divides(m) for m in mu):
+            raise ValueError('The boundary sum with spin should not be called by such signature')
         if k > 1:
             if k % 2 != 1:
                 raise ValueError('The integer k has to be odd if we want to have spin structure.')
