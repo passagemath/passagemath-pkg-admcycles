@@ -370,6 +370,19 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
         sage: cl1==cl2
         True
 
+    If we assume the conjecture above, we can also compute spin strata of meromorphic k-differentials
+    for k > 1. Below we check that they restrict under a boundary gluing map as expected::
+
+        sage: from admcycles import StableGraph
+        sage: from admcycles.admcycles import prodtautclass
+        sage: H = Strataclass(2,3,[10,-4],spin=True,spin_conj=True)
+        sage: gamma = StableGraph([1,1],[[1,3],[2,4]],[(3, 4)])
+        sage: pb = gamma.boundary_pullback(H)
+        sage: H1 = Strataclass(1,3,[10,-10],spin=True,spin_conj=True)
+        sage: H2 = Strataclass(1,3,[-4,4],spin=True,spin_conj=True)
+        sage: prot = prodtautclass(gamma, protaut=[H1, H2])
+        sage: pb.totensorTautbasis(2) == prot.totensorTautbasis(2)
+        True
     """
     n = len(mu)
     R = TautologicalRing(g, n)

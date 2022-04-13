@@ -239,6 +239,24 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
       Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
       Polynomial : -1/4
 
+    This can be used to check Theorem 1.4 in [CSS21]_ for g=2, n=2::
+
+        sage: g=2; n=2
+        sage: from admcycles import psiclass
+        sage: T = PolynomialRing(QQ,n,'a')
+        sage: avec = T.gens()
+        sage: k = sum(avec)/(2*g-2+n)
+        sage: R.<z> = PowerSeriesRing(T, default_prec = 2*g+10)
+        sage: cosh = 1/2*(exp(z)+exp(-z))
+        sage: sinh = 1/2*(exp(z)-exp(-z))
+        sage: S = sinh(z/2)/(z/2)
+        sage: Sprime = S.derivative()
+        sage: helpfun = exp(avec[0]*z*Sprime(k*z)/S(k*z))*cosh(z/2)/S(z)*prod(S(avec[i]*z) for i in range(1,n))/S(k*z)**(2*g+n-1)
+        sage: 2**(-g)*helpfun[2*g]
+        23/5898240*a0^4 - 29/1474560*a0^3*a1 + 157/2949120*a0^2*a1^2 - 53/1474560*a0*a1^3 + 103/5898240*a1^4 + 1/6144*a0^2 - 1/9216*a0*a1 + 11/18432*a1^2 - 1/2880
+        sage: a0, a1 = T.gens()
+        sage: (DR_cycle(g,(a0, a1), chiodo_coeff=True, spin=True)*psiclass(1,2,2)^(2*g-3+n)).evaluate()
+        23/5898240*a0^4 - 29/1474560*a0^3*a1 + 157/2949120*a0^2*a1^2 - 53/1474560*a0*a1^3 + 103/5898240*a1^4 + 1/6144*a0^2 - 1/9216*a0*a1 + 11/18432*a1^2 - 1/2880
 
     TESTS::
 
@@ -317,9 +335,8 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
                 raise ValueError('If a value of r_coeff is specified, the parameter k must be specified.')
         if sum(Avector) % r_coeff != k * (2 * g - 2 + n) % r_coeff:
             raise ValueError('The entries of Avector must sum to k*(2g-2+n) mod r_coeff.')
-    if spin:
-        if k % 2 != 1:
-            raise ValueError('The integer k has to be odd for spin DR.')
+    if spin and k % 2 != 1:
+        raise ValueError('The integer k has to be odd for spin DR.')
 
     R = TautologicalRing(g, n, moduli, base_ring=base_ring)
     gens = tautgens(g, n, d, decst=True, moduli=moduli)
