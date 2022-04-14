@@ -12,11 +12,11 @@ except ImportError:
     from collections import Iterable
 
 from sage.arith.all import factorial, bernoulli, gcd, lcm, multinomial
+from sage.arith.misc import binomial
 from sage.groups.perm_gps.permgroup import PermutationGroup
 from sage.matrix.constructor import matrix
 from sage.matrix.special import block_matrix
 from sage.combinat.all import Permutations, Subsets, Partitions
-from sage.functions.other import floor, ceil, binomial
 from sage.misc.cachefunc import cached_function
 from sage.misc.misc_c import prod
 from sage.modules.free_module_element import vector
@@ -604,7 +604,7 @@ class Gstgraph(object):
                 for g in spaces[v][1].G:
                     for gprime in quotrep:
                         masterdicl[self.legact[(gprime * g, l)]] = tGraph.legact[(g, n)]
-                n += floor(QQ(gord) / self.character[l][1])
+                n += ZZ(gord) // self.character[l][1]
 
         vertdata = []
         for w in range(self.gamma.num_verts()):
@@ -890,12 +890,12 @@ class Gstgraph(object):
         n = self.G.order()
 
         # verify that Hurwitz space is nonempty #TODO: this assumes G cyclic (like the rest of the function)
-        if (n == 2 and len([1 for l in quotgr.legs(0, copy=False) if self.character[l][1] == 2]) % 2 == 1) or (n > 2 and prod([self.character[l][0]**(ZZ(self.character[l][2]).inverse_mod(n)) for l in quotgr.legs(0, copy=False) if self.character[l][1] != 1]) != self.G.one()):
+        if (n == 2 and len([1 for l in quotgr.legs(0, copy=False) if self.character[l][1] == 2]) % 2) or (n > 2 and prod([self.character[l][0]**(ZZ(self.character[l][2]).inverse_mod(n)) for l in quotgr.legs(0, copy=False) if self.character[l][1] != 1]) != self.G.one()):
             return 0
 
         # compute number of homomorphisms of pi_1(punctured base curve) to G giving correct Hurwitz datum by inclusion-exclusion type formula
-        sigmagcd = ceil(QQ(n) / lcm([self.character[l][1] for l in quotgr.legs(0, copy=False)]))
-        primfac = set(sigmagcd.prime_factors())
+        sigmagcd = QQ(n) / lcm([self.character[l][1] for l in quotgr.legs(0, copy=False)])
+        primfac = set(sigmagcd.ceil().prime_factors())
         numhom = 0
         for S in Subsets(primfac):
             numhom += (-1)**len(S) * (QQ(n) / prod(S))**(2 * gprime)
@@ -970,7 +970,7 @@ class Gstgraph(object):
                     legs.difference_update(last)
                     for alpha in legs:
                         e[alpha] = self.character[alpha][1]
-                        r = floor(GtoNum[self.character[alpha][0]] * e[alpha] / QQ(n))
+                        r = (GtoNum[self.character[alpha][0]] * e[alpha] / QQ(n)).floor()
                         k[alpha] = (self.character[alpha][2] * r.inverse_mod(e[alpha])) % e[alpha]
                         nu[alpha] = k[alpha].inverse_mod(e[alpha])  # case e[alpha]=1 works, produces nu[alpha]=0
 
@@ -986,8 +986,8 @@ class Gstgraph(object):
                         n2_min = lcm([e[alpha] for alpha in I2])
 
                         # TODO: following for-loop has great optimization potential, but current form should be sufficient for now
-                        for n1_add in range(1, floor(QQ(n) / n1_min + 1)):
-                            for n2_add in range(1, floor(QQ(n) / n2_min + 1)):
+                        for n1_add in range(1, ZZ(n) // n1_min + 1):
+                            for n2_add in range(1, ZZ(n) // n2_min + 1):
                                 n1 = n1_add * n1_min  # nj is the order of the stabilizer of the preimage of vertex j-1 in dege
                                 n2 = n2_add * n2_min
                                 # lcm condition from connectedness of final graph
@@ -995,9 +995,9 @@ class Gstgraph(object):
                                     # we must make sure that the order e of the stabilizer of the preimage of the separating edge and the
                                     # corresponding characters (described by k1,k2) at the legs produce nonempty Hurwitz spaces
                                     # this amounts to a congruence relation mod n1, n2, which can be explicitly solved
-                                    A1 = -floor(sum([QQ(n1) / e[alpha] * nu[alpha] for alpha in I1]))
-                                    e_new = floor(QQ(n1) / gcd(n1, A1))
-                                    nu1 = floor(QQ(A1 % n1) / (QQ(n1) / e_new))
+                                    A1 = -(sum([QQ(n1) / e[alpha] * nu[alpha] for alpha in I1])).floor()
+                                    e_new = ZZ(n1) // n1.gcd(A1)
+                                    nu1 = (QQ(A1 % n1) / (QQ(n1) / e_new)).floor()
                                     nu2 = e_new - nu1
                                     k1 = nu1.inverse_mod(e_new)
                                     k2 = nu2.inverse_mod(e_new)
@@ -1028,10 +1028,10 @@ class Gstgraph(object):
 
                                     # now all choices are made, and we construct the degenerated graph, to add it to degen
                                     # first: use Riemann-Hurwitz to compute the genera of the vertices above 0,1
-                                    g1 = floor((n1 * (2 * dege.genera(0) - 2) + n1 *
-                                               (sum([1 - QQ(1) / e[alpha] for alpha in I1]) + 1 - QQ(1) / e_new)) / QQ(2) + 1)
-                                    g2 = floor((n2 * (2 * dege.genera(1) - 2) + n2 *
-                                               (sum([1 - QQ(1) / e[alpha] for alpha in I2]) + 1 - QQ(1) / e_new)) / QQ(2) + 1)
+                                    g1 = ((n1 * (2 * dege.genera(0) - 2) + n1 *
+                                           (sum([1 - QQ(1) / e[alpha] for alpha in I1]) + 1 - QQ(1) / e_new)) / QQ(2) + 1).floor()
+                                    g2 = ((n2 * (2 * dege.genera(1) - 2) + n2 *
+                                           (sum([1 - QQ(1) / e[alpha] for alpha in I2]) + 1 - QQ(1) / e_new)) / QQ(2) + 1).floor()
 
                                     # nonemptyness condition #TODO: is this the only thing you need to require?
                                     if g1 < 0 or g2 < 0:
@@ -1048,7 +1048,7 @@ class Gstgraph(object):
                                     m0 = self.gamma._maxleg + 1
                                     m = self.gamma._maxleg + 1
 
-                                    for j in range(QQ(n) / e_new):
+                                    for j in range(ZZ(n) // e_new):
                                         new_legs[j % (QQ(n) / n1)] += [m]
                                         new_legs[(j % (QQ(n) / n2)) + (QQ(n) / n1)] += [m + 1]
                                         new_edges += [(m, m + 1)]
@@ -1090,11 +1090,11 @@ class Gstgraph(object):
                         n0_min = lcm([e[alpha] for alpha in I])
 
                         # TODO: following for-loop has great optimization potential, but current form should be sufficient for now
-                        for n0_add in range(1, floor(QQ(n) / n0_min + 1)):
+                        for n0_add in range(1, ZZ(n) // n0_min + 1):
                             n0 = n0_add * n0_min  # n0 is the order of the stabilizer of any of the vertices
                             if n0.divides(n):
                                 for e_new in n0.divisors():
-                                    for g0 in [x for x in range(floor(QQ(n) / (2 * n0) + 1)) if gcd(x, QQ(n) / n0) == 1]:
+                                    for g0 in [x for x in range(ZZ(n) // (2 * n0) + 1) if gcd(x, QQ(n) / n0) == 1]:
                                         for nu1 in [j for j in range(e_new) if gcd(j, e_new) == 1]:
                                             # g0==0 means only one vertex and then there is a symmetry inverting edges
                                             if g0 == 0 and nu1 > QQ(e_new) / 2:
@@ -1120,8 +1120,8 @@ class Gstgraph(object):
 
                                             # now all choices are made, and we construct the degenerated graph, to add it to degen
                                             # first: use Riemann-Hurwitz to compute the genera of the vertices above 0,1
-                                            gen0 = floor(
-                                                (n0 * (2 * dege.genera(0) - 2) + n0 * (sum([1 - QQ(1) / e[alpha] for alpha in I]) + 2 - QQ(2) / e_new)) / QQ(2) + 1)
+                                            gen0 = (
+                                                (n0 * (2 * dege.genera(0) - 2) + n0 * (sum([1 - QQ(1) / e[alpha] for alpha in I]) + 2 - QQ(2) / e_new)) / QQ(2) + 1).floor()
 
                                             # nonemptyness condition #TODO: is this the only thing you need to require?
                                             if gen0 < 0:
@@ -1138,7 +1138,7 @@ class Gstgraph(object):
                                             m0 = self.gamma._maxleg + 1
                                             m = self.gamma._maxleg + 1
 
-                                            for j in range(QQ(n) / e_new):
+                                            for j in range(ZZ(n) // e_new):
                                                 new_legs[j % (QQ(n) / n0)] += [m]
                                                 new_legs[(j + g0) % (QQ(n) / n0)] += [m + 1]
                                                 new_edges += [(m, m + 1)]
@@ -1243,11 +1243,11 @@ class HurwitzData:
 
     def nummarks(self):
         g = self.G.order()
-        N = sum([QQ(g) / r[1] for r in self.l])
-        return floor(N)
+        N = ZZ.sum(g // r[1] for r in self.l)
+        return N
 
 # HurData takes a group G and a list l of group elements (giving monodromy around the corresponding markings) and gives back the corresponding Hurwitz data
-# This ist just a more convenient way to enter HurwitzData
+# This is just a more convenient way to enter HurwitzData
 
 
 def HurData(G, l):
@@ -1377,7 +1377,7 @@ def cyclicGstgraph(Gr, n, perm, cha, sigma=None):
     character = {}
 
     for cycleno in range(len(perm)):
-        e = floor(QQ(n) / len(perm[cycleno]))  # order of stabilizer
+        e = ZZ(n) // len(perm[cycleno])  # order of stabilizer
         for j in range(len(perm[cycleno])):
             perm_dic[perm[cycleno][j]] = perm[cycleno][(j + 1) % len(perm[cycleno])]
             character[perm[cycleno][j]] = (sigma**(len(perm[cycleno])), e, cha[cycleno])
@@ -2532,8 +2532,8 @@ class Hdecstratum(object):
             #   * ldict1, ldict2 are the leg-maps from legs of self.Gr.gamma, other.gamma to Gamma3
             if self.Gr.gamma.num_edges() == 0:  # TODO: implement intersection with non-trivial Gstgraph
                 # minimal number of edge-orbits to hope for generic graph
-                mindeg = ceil(QQ(other.gamma.num_edges()) / self.Gr.G.order())
                 maxdeg = other.gamma.num_edges()
+                mindeg = (QQ(maxdeg) / self.Gr.G.order()).ceil()
 
                 Ggrdegenerations = [list_Hstrata(self.Gr.gamma.g(), self.Gr.hdata, r) for r in range(maxdeg + 1)]
 
