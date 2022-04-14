@@ -30,11 +30,15 @@ from .moduli import _moduli_to_str, _str_to_moduli, MODULI_ST, MODULI_TL, get_mo
 from .admcycles import decstratum
 from .stable_graph import StableGraph
 
+from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
+from sage.rings.polynomial.term_order import TermOrder
+from sage.combinat.integer_vector_weighted import WeightedIntegerVectors
+from sage.matrix.constructor import matrix
+
 _CommutativeRings = Rings().Commutative()
 
 
 # NOTE: replaces admcycles.tautclass
-
 class TautologicalClass(ModuleElement):
     r"""
     An element of a tautological ring.
@@ -138,6 +142,56 @@ class TautologicalClass(ModuleElement):
     def is_empty(self):
         return not self._terms
 
+    def is_nilpotent(self):
+        r"""
+        Return whether this element is nilpotent.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(1, 1)
+            sage: R.one().is_nilpotent()
+            False
+            sage: R.psi(1).is_nilpotent()
+            True
+        """
+        return self.constant_coefficient().is_nilpotent()
+
+    def is_unit(self):
+        r"""
+        Return whether this element is a unit.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(1, 1)
+            sage: R.one().is_unit()
+            True
+            sage: R.psi(1).is_unit()
+            False
+        """
+        return self.constant_coefficient().is_unit()
+
+    def inverse_of_unit(self):
+        r"""
+        Return the inverse of this element.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(0, 5)
+            sage: (R.one() + R.psi(1)).inverse_of_unit()
+            Graph :      [0] [[1, 2, 3, 4, 5]] []
+            Polynomial : 1 - psi_1 + psi_1^2
+        """
+        try:
+            from sage.rings.polynomial.misc import inverse_of_unit
+        except ImportError:
+            # NOTE: this is only in beta versions of sage
+            # see https://trac.sagemath.org/ticket/33499
+            from .misc import inverse_of_unit
+        return inverse_of_unit(self)
+
     # TODO: shouldn't this be called homogeneous_component?
     def degree_part(self, d):
         r"""
@@ -165,6 +219,40 @@ class TautologicalClass(ModuleElement):
             if term:
                 new_terms[g] = term
         return P.element_class(P, new_terms)
+
+    def constant_coefficient(self):
+        r"""
+        Return the coefficient in degree zero as an element in the base ring.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2, 1)
+            sage: (1/3 - R.psi(1) + R.kappa(2)).constant_coefficient()
+            1/3
+
+            sage: A.<x, y> = QQ[]
+            sage: R = TautologicalRing(2, 1, base_ring=A)
+            sage: f = (1 - x * R.psi(1)) * (1/3 + y * R.kappa(2))
+            sage: f.constant_coefficient()
+            1/3
+
+        TESTS::
+
+            sage: from admcycles import TautologicalRing, StableGraph
+            sage: R = TautologicalRing(3,2)
+            sage: Gamma = StableGraph([3],[[2,1]],[]); Gamma
+            [3] [[2, 1]] []
+            sage: a = R.one() + R(Gamma); a
+            Graph :      [3] [[1, 2]] []
+            Polynomial : 1
+            <BLANKLINE>
+            Graph :      [3] [[2, 1]] []
+            Polynomial : 1
+            sage: a.constant_coefficient()
+            2
+        """
+        return self.fund_evaluate()
 
     def degree_cap(self, dmax):
         r"""
@@ -1123,6 +1211,12 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         sage: V.one()
         Graph :      [1] [[1]] []
         Polynomial : 1
+
+    Test for https://gitlab.com/jo314schmitt/admcycles/-/issues/79::
+
+        sage: from admcycles import TautologicalRing
+        sage: TautologicalRing(2, 0).gens()
+        (...)
     """
 
     Element = TautologicalClass
@@ -1442,6 +1536,43 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             0
         """
         return self.element_class(self, [])
+
+    def sum(self, classes):
+        r"""
+        Return the sum of ``classes``.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing, psiclass
+            sage: R = TautologicalRing(1, 2)
+            sage: R.sum([R(1),R(1),R(0),R(1)])
+            Graph :      [1] [[1, 2]] []
+            Polynomial : 3
+            sage: R.sum([psiclass(1,1,2),psiclass(2,1,2)]) == psiclass(1,1,2) + psiclass(2,1,2)
+            True
+            sage: R.sum([1,1])
+            Graph :      [1] [[1, 2]] []
+            Polynomial : 2
+
+        Your elements must be coercible into the tautological ring::
+
+            sage: R.sum(['a', 'b', 'c'])
+            Traceback (most recent call last):
+            ...
+            TypeError: no canonical coercion from <... 'str'> to TautologicalRing(g=1, n=2, moduli='st') over Rational Field
+        """
+        result = self.zero()
+        for t in classes:
+            t = self.coerce(t)
+            for g, term in t._terms.items():
+                # TODO: implement a sum for list of KappaPsiPolynomial
+                if g in result._terms:
+                    result._terms[g].poly += term.poly
+                    if not result._terms[g]:
+                        del result._terms[g]
+                else:
+                    result._terms[g] = term.copy()
+        return result
 
     # TODO: if immutable, we could cache the method
     # @cached_method
@@ -2117,12 +2248,12 @@ class TautologicalRing(UniqueRepresentation, Algebra):
                 result.extend(self.generators(r))
             return result
 
-        from .DR import all_strata
-        from .admcycles import Graphtodecstratum
         r = ZZ(r)
         if r < 0 or r > self.socle_degree():
             return []
 
+        from .DR import all_strata
+        from .admcycles import Graphtodecstratum
         res = []
         if self._markings and self._markings[-1] == self._n:
             for stratum in all_strata(self._g, r, tuple(range(1, self._n + 1)), moduli_type=get_moduli(self._moduli, DRpy=True)):
@@ -2131,6 +2262,124 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             for stratum in all_strata(self._g, r, tuple(range(1, self._n + 1)), moduli_type=get_moduli(self._moduli, DRpy=True)):
                 res.append(self.element_class(self, [Graphtodecstratum(stratum).rename_legs({i + 1: j for i, j in enumerate(self._markings)})]))
         return res
+
+    # NOTE: by convention we make gens return a tuple. We do not use the generic gens
+    # which performs some caching and does not allow extra arguments.
+    def gens(self, r=None):
+        r"""
+        Return a tuple whose entries are module generators for this tautological ring.
+
+        INPUT:
+
+        r: integer (optional)
+        If provided, return generators in the given degree only.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2,0)
+            sage: R.gens(1)
+            (Graph :      [2] [[]] []
+             Polynomial : (kappa_1)_0,
+             Graph :      [1, 1] [[2], [3]] [(2, 3)]
+             Polynomial : 1,
+             Graph :      [1] [[2, 3]] [(2, 3)]
+             Polynomial : 1)
+        """
+        return tuple(self.generators(r))
+
+    def ngens(self, r=None):
+        r"""
+        Return the number of generators.
+
+        INPUT:
+
+        r: integer (optional)
+        If provided, return the number of generators of the given degree.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2, 0)
+            sage: R.ngens()
+            29
+            sage: R.ngens(2)
+            8
+
+        TESTS::
+
+            sage: R = TautologicalRing(2,0,moduli='ct')
+            sage: R.socle_degree()
+            1
+            sage: R.ngens()
+            3
+            sage: len(R.generators(1))
+            2
+        """
+        if r is None:
+            return sum(self.ngens(r) for r in range(self.socle_degree() + 1))
+
+        r = ZZ(r)
+        if r < 0 or r > self.socle_degree():
+            return ZZ.zero()
+
+        try:
+            ngens = self._ngens
+        except AttributeError:
+            ngens = self._ngens = [None] * (self.socle_degree() + 1)
+
+        from .DR import num_strata
+        if ngens[r] is None:
+            ngens[r] = ZZ(num_strata(self._g, r, tuple(range(1, self._n + 1)), moduli_type=get_moduli(self._moduli, DRpy=True)))
+
+        return ngens[r]
+
+    def gen(self, i=0, r=None):
+        r"""
+        Return the ``i``-th generator.
+
+        INPUT:
+
+        i : integer (default ``0``)
+        The number of the generator.
+
+        r : integer (optional)
+        If provided, return the ``i``-th generator in degree ``r``.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2, 0)
+            sage: R.gen(23)
+            Graph :      [0, 1] [[3, 4, 5], [6]] [(3, 4), (5, 6)]
+            Polynomial : (kappa_1)_1
+            sage: [R.ngens(i) for i in range(4)]
+            [1, 3, 8, 17]
+            sage: R.gen(11,3)
+            Graph :      [0, 1] [[3, 4, 5], [6]] [(3, 4), (5, 6)]
+            Polynomial : (kappa_1)_1
+            sage: R.gen(2, 3)
+            Graph :      [2] [[]] []
+            Polynomial : (kappa_1^3)_0
+
+        TESTS::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2, 0)
+            sage: R.generators() == [R.gen(i) for i in range(R.ngens())]
+            True
+            sage: R.generators(3) == [R.gen(i, 3) for i in range(R.ngens(3))]
+            True
+        """
+        if i < 0 or i > self.ngens(r):
+            raise ValueError('undefined generator')
+
+        if r is None:
+            r = 0
+            while i >= self.ngens(r):
+                i -= self.ngens(r)
+                r += 1
+        return self.generators(r)[i]
 
     def list_generators(self, r):
         r"""
@@ -2402,6 +2651,169 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             raise ValueError('the length of partition mu must equal the total number of marked points')
         from .stratarecursion import Strataclass
         return self(Strataclass(self._g, k, mu, virt=virt, res_cond=res_cond, xi_power=xi_power, method=method))
+
+    def presentation(self, generators=None, assume_FZ=True, eliminate_generators=None, output='pres'):
+        r"""
+        Computes a presentation of the tautological ring as a quotient of
+        a polynomial ring by an ideal, where the generators of the polynomial
+        ring are sent to the given generators.
+
+        The function returns the above ideal in a polynomial ring together with
+        a ring homomorphism. Assumes FZ relations are sufficient unless otherwise
+        instructed.
+
+        INPUT:
+
+        - generators (list) --- optional, if provided we will use the given
+          elements as ring generators (it is the user's responsibility to check
+          they generate as an algebra)
+        - elimimate_generators (bool) --- optional, decides whether to keep around unnecessary ring generators.
+        - output (str) --- optional. Can be::
+            'pres', in which case returns a surjecion from a polynomial ring to self, and an ideal of that ring (the kernel)
+            'lists', in which case it returns generators for the ideal, then lists of generators for R and a correspondng list of generators for TR.
+            'fun', in which case it returns an ideal, a rung hom from free polynomial ring to self, and a function from self to free polynomial ring (a lift). This does not allow the user to choose their own basis.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: TR = TautologicalRing(2,0)
+            sage: I, f = TR.presentation()
+            sage: R = I.ring()
+            sage: I == R.ideal([2*R.0*R.1 + R.1^2, 40*R.0^3 - 43*R.1^3, R.1^4])
+            True
+            sage: R.ngens()
+            2
+            sage: I, f = TR.presentation(eliminate_generators = False)
+            sage: R = I.ring()
+            sage: R.ngens()
+            5
+
+        By specifying generators lambda_1 and delta_1, we can check a result by
+        Faber.::
+
+            sage: gens = (TR.lambdaclass(1), 1/2*TR.sepbdiv(1,()))
+            sage: I, f = TR.presentation(gens)
+            sage: R = I.ring()
+            sage: x0, x1 = R.gens()
+            sage: I == R.ideal([x1^2 + x0*x1, 5*x0^3 - x0^2 * x1])
+            True
+            sage: r = f(x1^2 + x0*x1)
+            sage: r.is_zero()
+            True
+
+        Going to the locus of smooth curves, we check Theorem 1.1 in Canning-Larson (we correct the exponent of kap1 in the last term).::
+
+            sage: TR = TautologicalRing(7, 0, moduli = 'sm')
+            sage: gens = (TR.kappa(1), TR.kappa(2))
+            sage: I, f = TR.presentation(gens)
+            sage: R = I.ring(); R
+            Multivariate Polynomial Ring in x0, x1 over Rational Field
+            sage: kap1, kap2 = R.gens()
+            sage: idgens = [2423*kap1^2*kap2 - 52632*kap2^2, 1152000*kap2^2 - 2423*kap1^4, 16000*kap1^3*kap2 - 731*kap1^5]
+            sage: I == R.ideal(idgens)
+            True
+
+        Theorem 1.2 in Canning-Larson (we correct the signs in the first term).::
+
+            sage: TR = TautologicalRing(8, 0, moduli = 'sm')
+            sage: gens = (TR.kappa(1), TR.kappa(2))
+            sage: I, f = TR.presentation(gens)
+            sage: R = I.ring(); R
+            Multivariate Polynomial Ring in x0, x1 over Rational Field
+            sage: kap1, kap2 = R.gens()
+            sage: idgens = [714894336*kap2^2 - 55211328*kap1^2*kap2 + 1058587*kap1^4, 62208000*kap1*kap2^2 - 95287*kap1^5, 144000*kap1^3*kap2 - 5617*kap1^5]
+            sage: I == R.ideal(idgens)
+            True
+
+        Theorem 1.3 in Canning-Larson (corrected the last coefficient of the third generator).::
+
+            sage: TR = TautologicalRing(9, 0, moduli = 'sm')
+            sage: gens = (TR.kappa(1), TR.kappa(2), TR.kappa(3))
+            sage: I, f = TR.presentation(gens)
+            sage: R = I.ring(); R
+            Multivariate Polynomial Ring in x0, x1, x2 over Rational Field
+            sage: kap1, kap2, kap3 = R.gens()
+            sage: idgens = [5195*kap1^4 + 3644694*kap1*kap3 + 749412*kap2^2 - 265788*kap1^2*kap2, 33859814400*kap2*kap3 - 95311440*kap1^3*kap2 + 2288539*kap1^5, 19151377*kap1^5 + 16929907200*kap1*kap2^2 - 1142345520*kap1^3*kap2,  1422489600*kap3^2 - 983*kap1^6, 1185408000*kap2^3 - 47543*kap1^6]
+            sage: I == R.ideal(idgens)
+            True
+
+        """
+        if not assume_FZ:
+            return NotImplementedError("Need to insert a step checking FZ conjecture here. ")
+        if output == 'fun' and generators is not None:
+            return NotImplementedError('if you want an inverse, please let me choose my own generators for now. Otherwise I would have to do a bit of linear algebra... ')
+        if generators is None:
+            generators = self.basis()
+            if eliminate_generators is None:
+                eliminate_generators = True
+        if eliminate_generators is None:
+            eliminate_generators = False
+        if output in ['lists', 'fun']:
+            eliminate_generators = False
+        gens = []
+        gen_degree_list = []
+        for gen in generators:
+            if not len(gen.degree_list()) == 1:
+                return NotImplementedError("So far needs to assume the generators are homogeneous. ")
+            m = max(gen.degree_list())
+            if not m == 0:
+                gens.append(gen)
+                gen_degree_list.append(m)
+        T = TermOrder("wdeglex", gen_degree_list)
+        ngens = len(gens)
+        R = PolynomialRing(QQ, 'x', ngens, order=T)
+        x = R.gens()
+        maxdeg = self.socle_degree()
+        LL = [WeightedIntegerVectors(maxdeg + i + 1, gen_degree_list) for i in range(max(gen_degree_list))]
+        LL2 = [a for b in LL for a in b]
+        # NOTE: this is not maximally efficient, I guess
+        deg_ideal = R.ideal([R({tuple(a): 1}) for a in LL2])
+        ideal_gens = []
+        for deg in range(1, maxdeg + 1):
+            exponent_tuples_to_try = WeightedIntegerVectors(deg, gen_degree_list)
+            taut_monomials_to_try = [prod([gens[i]**w[i] for i in range(len(gens))]) for w in exponent_tuples_to_try]
+            poly_monomials_to_try = [R({tuple(w): 1}) for w in exponent_tuples_to_try]
+            # NOTE: need to specify the degree, as some elements may be zero!
+            rels = matrix([m.basis_vector(deg) for m in taut_monomials_to_try]).kernel().gens()
+            for r in rels:
+                P = sum([r[i] * poly_monomials_to_try[i] for i in range(len(r))])
+                ideal_gens.append(P)
+        genlist = (R.ideal(ideal_gens) + deg_ideal).groebner_basis()
+        elimlist = []
+        for i in range(ngens):
+            i = ngens - i - 1
+            elim = False
+            for f in genlist:
+                if not f.coefficient(x[i]) == 0 and f.coefficient(x[i]).is_constant():
+                    elim = True
+                    elimlist.append(i)
+                    break
+            if elim:
+                I = R.ideal(genlist).elimination_ideal(x[i])
+                genlist = I.gens()
+        if eliminate_generators:
+            for i in elimlist:
+                R = R.remove_var(x[i], order='degrevlex')
+                gens.pop(i)
+        II = R.ideal(list(genlist))
+        if output == 'pres':
+            Rhom = R.hom(gens, self)
+            return II, Rhom
+        if output == 'lists':
+            return II, gens, R.gens()
+#            return II, gens[i]:R.gens()[i] for i in range(ngens)}, {R.gens()[i]:gens[i] for i in range(ngens)}
+        if output == 'fun':
+            Rhom = R.hom(gens, self)
+
+            def f(tautelt):
+                polyelt = 0
+                gennum = 0
+                for d in range(1, self.socle_degree()):
+                    vd = tautelt.basis_vector(d)
+                    polyelt += sum([vd[i] * R.gens()[i + gennum] for i in range(len(vd))])
+                    gennum += len(vd)
+                return polyelt + tautelt.basis_vector(0)[0]
+            return II, Rhom, f
 
 
 class TautologicalRingFunctor(ConstructionFunctor):

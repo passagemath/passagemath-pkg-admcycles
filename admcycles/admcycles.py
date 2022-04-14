@@ -1922,6 +1922,9 @@ class decstratum(object):
         if psi is None:
             psi = {}
         if poly is None:
+            # NOTE: the following might be wrong as the Python integer 1 is unlikely to
+            # be an element of the base ring
+            # See https://gitlab.com/jo314schmitt/admcycles/-/issues/83
             self.poly = kppoly([(kappa, psi)], [1])
         else:
             if isinstance(poly, kppoly):
@@ -2414,7 +2417,7 @@ class Htautclass(object):
     # returns self as a prodHclass on the correct trivial graph
     # TODO: if self.terms==[], this does not produce a meaningful result
     def to_prodHclass(self):
-        if self.terms == []:
+        if not self.terms:
             raise ValueError('Htautclass does not know its graph, failed to convert to prodHclass')
         else:
             gamma0 = stgraph([self.terms[0].Gr.gamma.g()], [self.terms[0].Gr.gamma.list_markings()], [])
@@ -2433,7 +2436,7 @@ class Htautclass(object):
     # effectively: pushforward self (divide by deg(delta)), multiply with other, then pull back entire thing
     # TODO: verify that this is allowed
     def quotient_pullback(self, other):
-        if self.terms == []:
+        if not self.terms:
             return deepcopy(self)  # self=0, so pullback still zero
         g = self.terms[0].Gr.gamma.g()
         hdata = self.terms[0].Gr.hdata
@@ -2542,7 +2545,7 @@ class Hdecstratum(object):
                         currentdeg = []
                         currentmultiplicity = []
                         otstructures = Astructures(Gamma3.gamma, other.gamma)
-                        if otstructures == []:
+                        if not otstructures:
                             continue
                         AutGr = equiGraphIsom(Gamma3, Gamma3)
 
@@ -2583,7 +2586,7 @@ class Hdecstratum(object):
             # sum everything up and return it
             result = Htautclass([])
             for count in range(len(commdeg)):
-                if commdeg[count][1] == []:
+                if not commdeg[count][1]:
                     continue
                 Gamma3 = commdeg[count][0]
                 gammaresultpoly = kppoly([], [])
@@ -3271,9 +3274,44 @@ class prodtautclass(object):
             result += R(StableGraph(genera, legs, edges), poly=poly)
         return result
 
-    # given a stgraph gamma0 and (dicv,dicl) a morphism from self.gamma to gamma0 (i.e. self.gamma is a specialization of gamma0)
-    # returns the prodtautclass on gamma0 obtained by the partial pushforward along corresponding gluing maps
     def partial_pushforward(self, gamma0, dicv, dicl):
+        r"""
+        Given a stgraph gamma0 and (dicv,dicl) a morphism from self.gamma to gamma0 (i.e.
+        self.gamma is a specialization of gamma0), it returns the prodtautclass on gamma0
+        obtained by the partial pushforward along corresponding gluing maps.
+
+        Notice that in this version, one needs to 'unedge' the edges of gamma0 and also
+        the corresponding edges in self.gamma; otherwise the method rename_legs will not
+        function.
+
+        INPUT::
+
+                - gamma0 (StableGraph): the graph obtained by some contraction of edges
+                                        of self.gamma
+                - dicv (dict): a dictionary describing the map of vertice of self.gamma
+                               to vertices gamma0
+                - dicl (dict): a dictionary describing the map of legs of gamma0 to
+                               self.gamma
+
+        EXAMPLES::
+
+            sage: from admcycles.admcycles import StableGraph, prodtautclass, decstratum
+            sage: G = StableGraph([2,0],[[2,3,4],[1,5,6]],[(3,5)])
+            sage: G1 = StableGraph([1,1],[[2,10],[1,3,11]],[(10,11)])
+            sage: G2 = StableGraph([0],[[1,2,3]],[])
+            sage: d1 = decstratum(G1, [[], [0,1]], {1: 1})
+            sage: d2 = decstratum(G2)
+            sage: E = prodtautclass(G, [[d1, d2]])
+            sage: G0 = StableGraph([2],[[1,2,3,4]],[])
+            sage: E.partial_pushforward(G0, {0:0,1:0}, {3: 6, 4: 4, 2: 2, 1: 1})
+            Outer graph : [2] [[1, 2, 3, 4]] []
+            Vertex 0 :
+            Graph :      [1, 1, 0] [[9, 12], [2, 4, 13], [1, 11, 3]] [(9, 11), (12, 13)]
+            Polynomial : (kappa_2)_1*psi_2
+
+
+
+        """
         gamma = self.gamma
         preimv = [[] for v in gamma0.genera(copy=False)]
         for w in dicv:
@@ -3294,13 +3332,13 @@ class prodtautclass(object):
                   for v in range(gamma0.num_verts())]
 
         for v in range(gamma0.num_verts()):
-            preimgr[v].rename_legs(rndics[v], shift=preimgr[v]._maxleg)
+            preimgr[v].rename_legs(rndics[v], shift=preimgr[v]._maxleg, tidyup=False)
 
         for t in self.terms:
             tempclasses = [prodtautclass(preimgr[v], [[t[i] for i in preimv[v]]]) for v in range(gamma0.num_verts())]
             temppush = [s.pushforward() for s in tempclasses]
             # for v in range(gamma0.num_verts()):
-            #   temppush[v].rename_legs(rndics[v],rename=True)
+            #    temppush[v].rename_legs(rndics[v])
             for comb in itertools.product(*[tp._terms.values() for tp in temppush]):
                 result.terms.append(list(comb))
         return result
@@ -3486,6 +3524,7 @@ class prodtautclass(object):
           In principle, it is also possible to reconstruct all factors v_i (up to scaling) just assuming
           that the prodtautclass is a pure tensor (product of pullbacks from factors).
         """
+
         s = self.gamma.num_verts()
         if not len(otherfactors) == s - 1:
             raise ValueError('otherfactors must have exactly one entry for each vertex not equal to m')
@@ -3506,9 +3545,7 @@ class prodtautclass(object):
         # R = self._tautological_ring()
         from .tautological_ring import TautologicalRing
         R = TautologicalRing(self.gamma.genera(m), self.gamma.num_legs(m))
-        result = R.zero()
-        for t in self.terms:
-            result += prod([(t[oi] * othertestclass[oi]).evaluate() for oi in otherindices]) * R([t[m]])
+        result = R.sum([prod([(t[oi] * othertestclass[oi]).evaluate() for oi in otherindices]) * R([t[m]]) for t in self.terms])
         result.simplify()
         return 1 / prod(otherintersection, QQ(1)) * result
 
@@ -3817,7 +3854,7 @@ class prodHclass(object):
             for v in range(t.gamma.num_verts()):
                 spacelist[t.vertdata[v][0]].append(v)
             for a in spacelist:
-                if spacelist[a] == []:
+                if not spacelist[a]:
                     spacelist.pop(a)
 
             for a in spacelist:
@@ -4274,7 +4311,7 @@ class decHstratum(object):
         for v in range(self.gamma.num_verts()):
             spacelist[self.vertdata[v][0]].append(v)
         for a in spacelist:
-            if spacelist[a] == []:
+            if not spacelist[a]:
                 spacelist.pop(a)
         alist = list(spacelist)
 
@@ -4285,7 +4322,7 @@ class decHstratum(object):
         for t in pfp.terms:
             tempresult = 1
             for i in range(len(alist)):
-                if t[i].gamma.edges() == []:  # decstratum t[i] is a pure kppoly
+                if not t[i].gamma.edges():  # decstratum t[i] is a pure kppoly
                     tempresult *= (Hdecstratum(Gr[i], poly=t[i].poly)).quotient_pushforward().evaluate()
                 else:
                     tempresult *= (prodGr[i] * t[i]).evaluate()

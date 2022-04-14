@@ -24,10 +24,10 @@ tailored towards computing Euler characteristics of these spaces.
 Detailed information on the package is contained in the documents
 
 - `admcycles -- a Sage package for calculations in the tautological ring of the 
-  moduli space of stable curves [arxiv:2002.01709] <https://arxiv.org/abs/2002.01709>`_
+  moduli space of stable curves [arXiv:2002.01709] <https://arxiv.org/abs/2002.01709>`_
 - `diffstrata -- a Sage package for calculations in the tautological ring of the
-  moduli space of Abelian differentials [arxiv:2006.12815] <https://arxiv.org/abs/2006.12815>`_
-
+  moduli space of Abelian differentials [arXiv:2006.12815] <https://arxiv.org/abs/2006.12815>`_
+- `online documentation <https://jo314schmitt.gitlab.io/admcycles/>`_
 
 Installation
 ------------
@@ -181,14 +181,16 @@ Here is a more advanced computation::
 Building documentation
 ----------------------
 
-To build the documentation, go in the repository docs/ and
-then run in a console::
+The documentation is available online at https://jo314schmitt.gitlab.io/admcycles/
+
+You can alternatively build the documentation as follows. Go in the repository
+docs/ and then run in a console::
 
     $ sage -sh
     (sage-sh)$ make html
     (sage-sh)$ exit
 
-The documentation is then available in docs/build/
+The documentation is then available in the folder docs/build/html/.
 
 Running doctests
 ----------------

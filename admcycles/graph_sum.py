@@ -1,9 +1,9 @@
 r"""
 Double ramification cycle
 """
-
 from __future__ import absolute_import, print_function
 from six.moves import range
+
 from admcycles.admcycles import list_strata
 from admcycles.stable_graph import StableGraph
 from admcycles.double_ramification_cycle import DR_cycle
@@ -52,12 +52,10 @@ def graph_sum(g, n, decgraphs=None, globalfact=None, vertterm=None, legterm=None
       of cohomological degrees to vertices and half-edges
     """
     if maxdeg is None:
-        if deg is None:
-            maxdeg = 3 * g - 3 + n
-        else:
-            maxdeg = deg
+        maxdeg = 3 * g - 3 + n if deg is None else deg
     if decgraphs is None:
-        decgraphs = [(gr, None) for ednum in range(3 * g - 3 + n + 1) for gr in list_strata(g, n, ednum)]
+        decgraphs = [(gr, None) for ednum in range(3 * g - 3 + n + 1)
+                     for gr in list_strata(g, n, ednum)]
     if globalfact is None:
         def globalfact(a, b):
             return 1
@@ -255,19 +253,16 @@ def DR11_sum(g, deg=None, **kwds):
         deg = g
     return graph_sum(g, 2, decgraphs=DR11_graphs(g, maxdeg=deg), globalfact=divbyaut, vertterm=DR11_vterm, edgeterm=DR11_eterm, deg=deg, **kwds)
 
-# decorate the graphs of DR11_graphs(g) with a choice of half-edge at each non-root vertex
-
 
 def DR11_decgraphs(g, maxdeg=None):
-    if maxdeg is None:
-        maxdeg = 3 * g - 3 + 2
-    graphs = DR11_graphs(g, maxdeg)
-    result = []
-    for gr in graphs:
-        L = [v for v in gr[0].legs if not (1 in v)]
+    """
+    Decorate the graphs of DR11_graphs(g) with a choice of half-edge
+    at each non-root vertex.
+    """
+    for gr0, _ in DR11_graphs(g, maxdeg):
+        L = [v for v in gr0.legs if 1 not in v]
         for choice in itertools.product(*L):
-            result.append((gr[0], choice))
-    return result
+            yield (gr0, choice)
 
 
 def divbyaut_new(gamma, dec):

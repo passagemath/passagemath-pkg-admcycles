@@ -18,6 +18,7 @@
 
 try:
     from sage.all import *
+    from sage.misc.sagedoc import extlinks
 except ImportError:
     raise ValueError("the documentation must be compiled with Sage")
 
@@ -47,6 +48,7 @@ extensions = [
     'sphinx.ext.autodoc',
     'sphinx.ext.mathjax',
     'sphinx.ext.viewcode',
+    'sphinx.ext.extlinks'
 ]
 
 # Add any paths that contain templates here, relative to this directory.
