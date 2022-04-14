@@ -3274,9 +3274,44 @@ class prodtautclass(object):
             result += R(StableGraph(genera, legs, edges), poly=poly)
         return result
 
-    # given a stgraph gamma0 and (dicv,dicl) a morphism from self.gamma to gamma0 (i.e. self.gamma is a specialization of gamma0)
-    # returns the prodtautclass on gamma0 obtained by the partial pushforward along corresponding gluing maps
     def partial_pushforward(self, gamma0, dicv, dicl):
+        r"""
+        Given a stgraph gamma0 and (dicv,dicl) a morphism from self.gamma to gamma0 (i.e.
+        self.gamma is a specialization of gamma0), it returns the prodtautclass on gamma0
+        obtained by the partial pushforward along corresponding gluing maps.
+
+        Notice that in this version, one needs to 'unedge' the edges of gamma0 and also
+        the corresponding edges in self.gamma; otherwise the method rename_legs will not
+        function.
+
+        INPUT::
+
+                - gamma0 (StableGraph): the graph obtained by some contraction of edges
+                                        of self.gamma
+                - dicv (dict): a dictionary describing the map of vertice of self.gamma
+                               to vertices gamma0
+                - dicl (dict): a dictionary describing the map of legs of gamma0 to
+                               self.gamma
+
+        EXAMPLES::
+
+            sage: from admcycles.admcycles import StableGraph, prodtautclass, decstratum
+            sage: G = StableGraph([2,0],[[2,3,4],[1,5,6]],[(3,5)])
+            sage: G1 = StableGraph([1,1],[[2,10],[1,3,11]],[(10,11)])
+            sage: G2 = StableGraph([0],[[1,2,3]],[])
+            sage: d1 = decstratum(G1, [[], [0,1]], {1: 1})
+            sage: d2 = decstratum(G2)
+            sage: E = prodtautclass(G, [[d1, d2]])
+            sage: G0 = StableGraph([2],[[1,2,3,4]],[])
+            sage: E.partial_pushforward(G0, {0:0,1:0}, {3: 6, 4: 4, 2: 2, 1: 1})
+            Outer graph : [2] [[1, 2, 3, 4]] []
+            Vertex 0 :
+            Graph :      [1, 1, 0] [[9, 12], [2, 4, 13], [1, 11, 3]] [(9, 11), (12, 13)]
+            Polynomial : (kappa_2)_1*psi_2
+
+
+
+        """
         gamma = self.gamma
         preimv = [[] for v in gamma0.genera(copy=False)]
         for w in dicv:
@@ -3297,13 +3332,13 @@ class prodtautclass(object):
                   for v in range(gamma0.num_verts())]
 
         for v in range(gamma0.num_verts()):
-            preimgr[v].rename_legs(rndics[v], shift=preimgr[v]._maxleg)
+            preimgr[v].rename_legs(rndics[v], shift=preimgr[v]._maxleg, tidyup=False)
 
         for t in self.terms:
             tempclasses = [prodtautclass(preimgr[v], [[t[i] for i in preimv[v]]]) for v in range(gamma0.num_verts())]
             temppush = [s.pushforward() for s in tempclasses]
             # for v in range(gamma0.num_verts()):
-            #   temppush[v].rename_legs(rndics[v],rename=True)
+            #    temppush[v].rename_legs(rndics[v])
             for comb in itertools.product(*[tp._terms.values() for tp in temppush]):
                 result.terms.append(list(comb))
         return result

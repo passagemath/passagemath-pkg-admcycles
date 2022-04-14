@@ -541,7 +541,7 @@ class AdditiveGenerator (SageObject):
             print("----------------------------------------------------")
         return self.stack_factor * prod
 
-    def to_prodtautclass(self):
+    def to_prodtautclass(self, relabel=False):
         """
         Transform self into an admcycles prodtautclass on the underlying stgraph of self.
 
@@ -576,6 +576,7 @@ class AdditiveGenerator (SageObject):
             sage: (X.additive_generator(((),0)).to_prodtautclass().pushforward() - Strataclass(1, 1, [4,-2,-2], res_cond=[2])).is_zero()
             True
 
+
         TESTS::
 
             sage: from admcycles import diffstrata, psiclass
@@ -585,46 +586,89 @@ class AdditiveGenerator (SageObject):
             sage: v = X.ONE.to_prodtautclass().pushforward()
             sage: (v*psiclass(1,1,4)).evaluate()
             9
+
+        We noticed the problem that the markings of the prodtautclass of an AdditiveGenerator are usually not the standard one,
+        and hence its pushforward to M_g,n is not comparable to that of other AdditiveGenerator. Thus we solve this
+        by adding the keyword "relabel"::
+
+            sage: X=diffstrata.generalisedstratum.Stratum((4,-2))
+            sage: X.additive_generator(((1,),0)).to_prodtautclass(relabel=True)
+            Outer graph : [1, 0] [[3, 4], [1, 2, 5, 6]] [(3, 5), (4, 6)]
+            Vertex 0 :
+            Graph :      [1] [[1, 2]] []
+            Polynomial : 1/2
+            Vertex 1 :
+            Graph :      [0] [[1, 2, 3, 4]] []
+            Polynomial : psi_4
+            <BLANKLINE>
+            <BLANKLINE>
+            Vertex 0 :
+            Graph :      [1] [[1, 2]] []
+            Polynomial : 1/2
+            Vertex 1 :
+            Graph :      [0, 0] [[2, 3, 9], [1, 4, 12]] [(9, 12)]
+            Polynomial : 3
+            <BLANKLINE>
+            <BLANKLINE>
+            Vertex 0 :
+            Graph :      [1] [[1, 2]] []
+            Polynomial : 1/2
+            Vertex 1 :
+            Graph :      [0, 0] [[3, 4, 9], [1, 2, 12]] [(9, 12)]
+            Polynomial : -3
+
+
+        We fixed the problem that when the ELGTautClass arised from removing residue conditions of a level stratum has only one term, the
+        original algorithm would break down. We can test it::
+
+            sage: X=diffstrata.generalisedstratum.GeneralisedStratum([diffstrata.sig.Signature((0,-1,-1)),diffstrata.sig.Signature((0,-1,-1))], res_cond=[[(0,1),(1,1)]])
+            sage: X.additive_generator(((),0)).to_prodtautclass()
+            Outer graph : [0, 0] [[1, 2, 3], [4, 5, 6]] []
+            Vertex 0 :
+            Graph :      [0] [[1, 2, 3]] []
+            Polynomial : 1
+            Vertex 1 :
+            Graph :      [0] [[1, 2, 3]] []
+            Polynomial : 1
+
         """
         LG = self._G.LG
         stgraph = LG.stgraph
         if any(self.level(l).zeroStratumClass()
                for l in range(self.codim + 1)):
             return admcycles.admcycles.prodtautclass(stgraph, terms=[])  # ZERO
+
+        if len(LG.genera) == 1 and self._X.res_cond == []:  # just some stratum class without res_cond
+            adm_psis = admcycles.admcycles.decstratum(stgraph, psi=self.leg_dict)
+            adm_psis_taut = admcycles.admcycles.tautclass([adm_psis])
+            sig = self._X._sig_list[0].sig
+            g = self._X._sig_list[0].g
+            stratum_class = admcycles.stratarecursion.Strataclass(g, 1, sig)
+            result = admcycles.admcycles.prodtautclass(stgraph, protaut=[adm_psis_taut * stratum_class])
+            return result
+
+        # Now, we are dealing with nontrivial graphs
         alpha = []  # prodtautclasses on levels
         vertices = []  # embedding of level into stgraph
         for l in range(self.codim + 1):
-            # we pass the psis on this level and hope that in-between terms vanish
-            # for dimension reasons:
-            psis = self.psis_on_level(l)
-            # ELGTautClass on self.level(l) with possibly less RCs
+            psis = self.psis_on_level(l)  # the psi classes on level l
             T = self.level(l).remove_res_cond(psis)
-            if T._X.res_cond or len(T.psi_list) > 1:
-                alpha.append(T.to_prodtautclass())
-            else:
-                # Now T is at most a psi product on T._X:
-                psis = T.psi_list[0][1].leg_dict
-                # self.level(l) has no residue conditions: take prodtautclass
-                # of Strataclass
-                tautlist = [admcycles.stratarecursion.Strataclass(
-                    sig.g, 1, sig.sig) for sig in self.level(l)._sig_list]
-                # as it is not ZERO it must be connected!
-                assert len(tautlist) == 1
-                # we have to include the psi contribution:
-                stgraph_level = T._X.smooth_LG.LG.stgraph
-                adm_psis = T.psi_list[0][0] * admcycles.admcycles.decstratum(
-                    stgraph_level, psi=psis)
-                adm_psis_taut = adm_psis.to_tautological_class()  # admcycles.admcycles.tautclass([adm_psis])
-                tautlist = [tautlist[0] * adm_psis_taut]
-                ptc = admcycles.admcycles.prodtautclass(
-                    stgraph_level, protaut=tautlist)
-                alpha.append(ptc)
-            # Finally, we save the vertices of this level (as vertices of
-            # stgraph)
+
+            # turn to the to_prodtautclass of ELGTautClass which will recursively be solved
+            alpha.append(T.to_prodtautclass())
             vertices.append(LG.verticesonlevel(LG.internal_level_number(l)))
-        # now we pull back all the alphas to a prodtautclass on stgraph:
         prod = self.stack_factor * admcycles.admcycles.prodtautclass(stgraph)
+
         for l, ptc in enumerate(alpha):
-            prod = prod.factor_pullback(
-                vertices[l], ptc)  # returns product (!)
+            prod = prod.factor_pullback(vertices[l], ptc)  # returns product (!)
+
+        if relabel:
+            # we standardise the marking of the EmbeddedLevelGraph and leg_dict for psi
+            standard_legdict = self._G.standard_markings()
+            newEmbLG = self._G.relabel(standard_legdict, tidyup=False)
+            stgraph = newEmbLG.LG.stgraph
+
+            # get the prodtaut under the standardised stable graph
+            prod = admcycles.admcycles.prodtautclass(stgraph, prod.terms)
+
         return prod
