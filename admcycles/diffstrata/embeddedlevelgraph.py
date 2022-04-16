@@ -110,7 +110,7 @@ class EmbeddedLevelGraph(SageObject):
             for v in LG.verticesonlevel(internal_l):
                 print("* A vertex (number %r) of genus %r" % (v, LG.genus(v)))
         levels_of_mps = list(
-            set([LG.level_number(LG.levelofleg(leg)) for leg in self.dmp]))
+            set(LG.level_number(LG.levelofleg(leg)) for leg in self.dmp))
         print("The marked points are on level%s" %
               _list_print(sorted(levels_of_mps)))
         print("More precisely, we have:")
@@ -424,10 +424,7 @@ class EmbeddedLevelGraph(SageObject):
         emb_other_leg = self.level(level)._leg_dict[other_leg]
         for orbit in self.level(level).leg_orbits:
             if emb_leg in orbit:
-                if emb_other_leg in orbit:
-                    return True
-                else:
-                    return False
+                return emb_other_leg in orbit
         else:
             raise RuntimeError(
                 "leg %r not in any orbit %r of %r" %

@@ -319,7 +319,7 @@ def Astructures(Gamma, A, identGamma=None, identA=None):
         morphisms = new_morphisms
 
     # now pick out the morphisms actually landing in position (rA,iA)
-    new_morphisms = set([mor for mor in morphisms if mor[0] == iA])
+    new_morphisms = set(mor for mor in morphisms if mor[0] == iA)
     morphisms = new_morphisms
 
     # at the end we have to precompose with the automorphisms of Gamma
@@ -355,7 +355,8 @@ def Astructures(Gamma, A, identGamma=None, identA=None):
 
             dicv = {Gamma.vertex(dicl[h]): A.vertex(h) for h in dicl}
             remaining_vertices = set(range(Gamma.num_verts())) - set(dicv)
-            remaining_edges = set([e for e in Gamma.edges(copy=False) if e[0] not in dicl.values()])
+            remaining_edges = set(e for e in Gamma.edges(copy=False)
+                                  if e[0] not in dicl.values())
             current_vertices = set(dicv)
 
             while remaining_vertices:
@@ -435,7 +436,8 @@ def common_degenerations(G1, G2, modiso=False, rename=False):
 
     descendants1 = set([i1])
     for r in range(r1 + 1, r2 + 1):
-        descendants1 = set([d[0] for i in descendants1 for d in deglist[r - 1][i][3]])
+        descendants1 = set(d[0] for i in descendants1
+                           for d in deglist[r - 1][i][3])
 
     descendants2 = set([i2])
 
@@ -487,8 +489,8 @@ def common_degenerations(G1, G2, modiso=False, rename=False):
 
         # (except in last step) compute new descendants
         if r < r1 + r2:
-            descendants1 = set([d[0] for i in descendants1 for d in deglist[r][i][3]])
-            descendants2 = set([d[0] for i in descendants2 for d in deglist[r][i][3]])
+            descendants1 = set(d[0] for i in descendants1 for d in deglist[r][i][3])
+            descendants2 = set(d[0] for i in descendants2 for d in deglist[r][i][3])
 
     return commdeg
 
@@ -4952,7 +4954,8 @@ def dicv_reconstruct(Gamma, A, dicl):
     else:
         dicv = {Gamma.vertex(dicl[h]): A.vertex(h) for h in dicl}
         remaining_vertices = set(range(Gamma.num_verts())) - set(dicv)
-        remaining_edges = set([e for e in Gamma.edges(copy=False) if e[0] not in dicl.values()])
+        remaining_edges = set(e for e in Gamma.edges(copy=False)
+                              if e[0] not in dicl.values())
         current_vertices = set(dicv)
 
         while remaining_vertices:
