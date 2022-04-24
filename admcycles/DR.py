@@ -1226,7 +1226,7 @@ def rels_matrix(g, r, n, symm, moduli_type, FZ):
     if symm != n:
         if symm == 0:
             pnrels = [unsymmetrize_vec(p, g, r, get_marks(n, symm),
-                                    moduli_type) for p in pnrels]
+                                       moduli_type) for p in pnrels]
         else:
             pnrels = [partial_unsymmetrize_vec(p, g, r, get_marks(n, symm),
                       get_marks(n, n), moduli_type) for p in pnrels]
