@@ -1224,8 +1224,12 @@ def rels_matrix(g, r, n, symm, moduli_type, FZ):
     drels = derived_rels(g, r, n, symm, moduli_type)
     pnrels = possibly_new_FZ(g, r, n, moduli_type)
     if symm != n:
-        pnrels = [partial_unsymmetrize_vec(p, g, r, get_marks(n, symm),
-                  get_marks(n, n), moduli_type) for p in pnrels]
+        if symm == 0:
+            pnrels = [unsymmetrize_vec(p, g, r, get_marks(n, symm),
+                                    moduli_type) for p in pnrels]
+        else:
+            pnrels = [partial_unsymmetrize_vec(p, g, r, get_marks(n, symm),
+                      get_marks(n, n), moduli_type) for p in pnrels]
     allrels = drels + pnrels
     reldic = {}
     for i in range(len(allrels)):
@@ -2616,7 +2620,7 @@ def interior_derived_rels(g, r, n, symm, moduli_type=MODULI_ST):
                         answer.append(simplify_sparse(rel2))
     dprint("End interior_derived (%s,%s,%s,%s): %s", g,
            r, n, moduli_type, floor(get_memory_usage()))
-    # answer = remove_duplicates(answer)
+    answer = remove_duplicates(answer)
     return answer
 
 
