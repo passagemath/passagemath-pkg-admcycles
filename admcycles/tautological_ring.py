@@ -1385,7 +1385,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         base_ring : ring
           base ring
         """
-        Algebra.__init__(self, base_ring, category=Algebras(base_ring).Commutative().FiniteDimensional())
+        Algebra.__init__(self, base_ring, category=Algebras(base_ring).Commutative().FiniteDimensional().Unital())
         self._g = g
         self._markings = markings
         self._n = len(markings)
@@ -1396,6 +1396,31 @@ class TautologicalRing(UniqueRepresentation, Algebra):
     # see https://trac.sagemath.org/ticket/32810
     def is_commutative(self):
         return True
+
+    # TODO: a finite dimensional unital algebra has finitely many elements if and only
+    # if the base ring is finite. Move this logic to categories.
+    def is_finite(self):
+        r"""
+        Return whether this algebra is finite.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2, [4, 7])
+            sage: R.is_finite()
+            False
+
+        TESTS::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2, 1)
+            sage: S = sage.rings.polynomial.polynomial_ring.PolynomialRing_commutative(R, 'eta')
+            sage: eta = S.gen()
+            sage: T = S.quotient_by_principal_ideal(eta^2 + eta * R.lambdaclass(1) + R.lambdaclass(2))
+            sage: T.gen() ** 2 + T.gen() * T(R.lambdaclass(1)) + T(R.lambdaclass(2))
+            0
+        """
+        return self.base_ring().is_finite()
 
     @cached_method
     def standard_markings(self):
