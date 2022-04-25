@@ -745,6 +745,9 @@ class Gstgraph(object):
         dicv, dicl are dictionaries that record the quotient map of vertices and legs,
         dicvinv is a dictionary giving some section of dicv (going from vertices of
         quotient to vertices of self).
+        If relabel=False, the legs of the quotient graph are labeled with the
+        label of their smallest preimage. Otherwise, the labels are normalized
+        to 1,...,n such that the ordering of the labels is preserved.
 
         EXAMPLES::
 
@@ -786,6 +789,15 @@ class Gstgraph(object):
             sage: A = trivGclass.quotient_pullback(gamma.to_tautological_class())
             sage: all(u.Gr.quotient_graph().is_isomorphic(gamma) for u in A.terms)
             True
+
+        Check that the markings of the quotient graphs are the same for all graphs in a given stratum.
+
+            sage: from admcycles.admcycles import HurData, list_Hstrata
+            sage: G = CyclicPermutationGroup(4)
+            sage: g = G.gen()
+            sage: H = HurData(G, [g, g^2, g^3, g^2])
+            sage: all(sorted(G.quotient_graph().list_markings()) == [1, 2, 4, 5] for G in list_Hstrata(2, H, 1))
+            True
         """
         dicv.clear()
         dicvinv.clear()
@@ -809,11 +821,13 @@ class Gstgraph(object):
 
         for l in deepcopy(leglist):
             if l in leglist:  # has not yet been part of orbit of previous point
-                for g in self.G:
-                    if self.legact[(g, l)] in leglist:
-                        # note that leg-names in quotient graph equal the name of one preimage in self
-                        dicl[self.legact[(g, l)]] = l
-                        leglist.remove(self.legact[(g, l)])
+                orbit = set(self.legact[(g, l)] for g in self.G)
+                min_l = min(orbit)
+                for ll in orbit:
+                    # note that leg-names in quotient graph equal the name of one preimage in self
+                    # and as a "canoncial" choice we choose the smallest one
+                    dicl[ll] = min_l
+                    leglist.remove(ll)
 
         # create new stgraph with vertices/legs given by values of dicv, dicl
         quot_leg = [[] for j in range(countv)]  # list of legs of quotient
@@ -2860,6 +2874,19 @@ def generating_indices(g, n, r, FZ=True, moduli='st'):
 
 
 def Hintnumbers(g, dat, indices=None, redundancy=False):
+    r"""
+    TESTS::
+
+        We test that the function works correctly if the product Hbar * tautclass(...) is empty for some indices.
+
+        sage: from admcycles.admcycles import HurData, Hintnumbers
+        sage: G = CyclicPermutationGroup(2)
+        sage: g = G.gen()
+        sage: e = G.one()
+        sage: dat = HurData(G, [g, e, g, e])
+        sage: Hintnumbers(0, dat)
+        [4, 1, 2, 2, 1, 2, 2, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0]
+    """
     Hbar = Htautclass([Hdecstratum(trivGgraph(g, dat), poly=onekppoly(1))])
     dimens = Hbar.terms[0].Gr.dim()
     markins = tuple(range(1, 1 + len(Hbar.terms[0].Gr.gamma.list_markings())))
@@ -2873,7 +2900,16 @@ def Hintnumbers(g, dat, indices=None, redundancy=False):
         effindices = indices
 
     for i in effindices:
-        intnumbers += [(Hbar * (tautclass([Graphtodecstratum(strata[i])]))).quotient_pushforward().evaluate()]
+        # If the below product does not have any terms, quotient_pushforward
+        # returns ZZ(0) and evaluate raises an exception.
+        # TODO: A better way to fix this may be to add arguments g, n to
+        # Htautclass, then quotient_pushforward can always return a
+        # tautological class.
+        prod = Hbar * tautclass([Graphtodecstratum(strata[i])])
+        if prod.terms:
+            intnumbers += [prod.quotient_pushforward().evaluate()]
+        else:
+            intnumbers += [ZZ(0)]
 
     if not redundancy:
         return intnumbers
