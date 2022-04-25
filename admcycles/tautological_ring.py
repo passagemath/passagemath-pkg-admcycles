@@ -14,7 +14,6 @@ from sage.categories.rings import Rings
 
 from sage.structure.unique_representation import UniqueRepresentation
 from sage.structure.richcmp import op_EQ, op_NE
-from sage.rings.ring import Algebra
 from sage.rings.ring import CommutativeAlgebra
 from sage.structure.element import ModuleElement, parent
 
