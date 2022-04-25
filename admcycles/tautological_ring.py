@@ -15,6 +15,7 @@ from sage.categories.rings import Rings
 from sage.structure.unique_representation import UniqueRepresentation
 from sage.structure.richcmp import op_EQ, op_NE
 from sage.rings.ring import Algebra
+from sage.rings.ring import CommutativeAlgebra
 from sage.structure.element import ModuleElement, parent
 
 from sage.rings.integer_ring import ZZ
@@ -1241,7 +1242,7 @@ class TautologicalClass(ModuleElement):
         return self
 
 
-class TautologicalRing(UniqueRepresentation, Algebra):
+class TautologicalRing(UniqueRepresentation, CommutativeAlgebra):
     r"""
     The tautological subgring of the (even degree) cohomology of the moduli space of curves.
 
@@ -1385,7 +1386,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         base_ring : ring
           base ring
         """
-        Algebra.__init__(self, base_ring, category=Algebras(base_ring).Commutative().FiniteDimensional())
+        CommutativeAlgebra.__init__(self, base_ring, category=Algebras(base_ring).Commutative().FiniteDimensional())
         self._g = g
         self._markings = markings
         self._n = len(markings)
@@ -1415,7 +1416,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             return self
         return TautologicalRing(self._g, self._n, moduli=self._moduli, base_ring=self.base_ring())
 
-    def is_integral_domain(self):
+    def is_integral_domain(self, proof=False):
         r"""
         Return ``False`` unless the tautological ring is supported in degree 0 and the base ring
         is an integral domain.
@@ -1434,9 +1435,9 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             sage: TautologicalRing(0,3,base_ring=ZZ.quotient(8)).is_integral_domain()
             False
         """
-        return self.socle_degree() == 0 and self.base_ring().is_integral_domain()
+        return self.socle_degree() == 0 and self.base_ring().is_integral_domain(proof=proof)
 
-    def is_field(self):
+    def is_field(self, proof=False):
         r"""
         Return ``False`` unless the tautological ring is supported in degree 0 and the base ring
         is a field.
@@ -1455,7 +1456,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             sage: TautologicalRing(0,3,base_ring=ZZ.quotient(5)).is_field()
             True
         """
-        return self.socle_degree() == 0 and self.base_ring().is_field()
+        return self.socle_degree() == 0 and self.base_ring().is_field(proof=proof)
 
     def is_prime_field(self):
         r"""
