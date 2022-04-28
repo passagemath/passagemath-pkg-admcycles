@@ -19,6 +19,7 @@ from sage.matrix.special import block_matrix
 from sage.combinat.all import Permutations, Subsets, Partitions
 from sage.misc.cachefunc import cached_function
 from sage.misc.misc_c import prod
+from sage.misc.flatten import flatten
 from sage.modules.free_module_element import vector
 from sage.rings.all import Integer, Rational, QQ, ZZ
 from sage.modules.free_module import span
@@ -738,13 +739,16 @@ class Gstgraph(object):
         dil.update({j: legdiclist[(L[0], augment_dic[j])] for j in e})    # here we assume that L[0]=id_G
         divGr.update({j: oldvertno + j for j in range(Gr.gamma.num_verts())})
 
-    def quotient_graph(self, dicv={}, dicvinv={}, dicl={}):
+    def quotient_graph(self, dicv={}, dicvinv={}, dicl={}, relabel=False):
         r"""
         Computes the quotient graph of self under the group action.
 
         dicv, dicl are dictionaries that record the quotient map of vertices and legs,
         dicvinv is a dictionary giving some section of dicv (going from vertices of
         quotient to vertices of self).
+        If relabel=False, the legs of the quotient graph are labeled with the
+        label of their smallest preimage. Otherwise, the labels are normalized
+        to 1,...,n such that the ordering of the labels is preserved.
 
         EXAMPLES::
 
@@ -786,6 +790,15 @@ class Gstgraph(object):
             sage: A = trivGclass.quotient_pullback(gamma.to_tautological_class())
             sage: all(u.Gr.quotient_graph().is_isomorphic(gamma) for u in A.terms)
             True
+
+        Check that the markings of the quotient graphs are the same for all graphs in a given stratum.
+
+            sage: from admcycles.admcycles import HurData, list_Hstrata
+            sage: G = CyclicPermutationGroup(4)
+            sage: g = G.gen()
+            sage: H = HurData(G, [g, g^2, g^3, g^2])
+            sage: all(sorted(G.quotient_graph().list_markings()) == [1, 2, 4, 5] for G in list_Hstrata(2, H, 1))
+            True
         """
         dicv.clear()
         dicvinv.clear()
@@ -809,11 +822,13 @@ class Gstgraph(object):
 
         for l in deepcopy(leglist):
             if l in leglist:  # has not yet been part of orbit of previous point
-                for g in self.G:
-                    if self.legact[(g, l)] in leglist:
-                        # note that leg-names in quotient graph equal the name of one preimage in self
-                        dicl[self.legact[(g, l)]] = l
-                        leglist.remove(self.legact[(g, l)])
+                orbit = set(self.legact[(g, l)] for g in self.G)
+                min_l = min(orbit)
+                for ll in orbit:
+                    # note that leg-names in quotient graph equal the name of one preimage in self
+                    # and as a "canoncial" choice we choose the smallest one
+                    dicl[ll] = min_l
+                    leglist.remove(ll)
 
         # create new stgraph with vertices/legs given by values of dicv, dicl
         quot_leg = [[] for j in range(countv)]  # list of legs of quotient
@@ -841,6 +856,18 @@ class Gstgraph(object):
                 unused_legs.remove(dicl[e[1]])
 
         quot_graph = stgraph(quot_genera, quot_leg, quot_edges, mutable=True)
+        if relabel:
+            markings = sorted(quot_graph.list_markings())
+            legdict = {old: new + 1 for new, old in enumerate(markings)}
+            max_marking = max(legdict.values())
+            halfedges = quot_graph.halfedges()
+            for h in halfedges:
+                assert h > max_marking
+                legdict[h] = h
+            quot_graph.relabel({}, legdict, inplace=True)
+            dicl_new = {l1: legdict[l2] for l1, l2 in dicl.items()}
+            dicl.clear()
+            dicl.update(dicl_new)
         quot_graph.tidy_up()
         quot_graph.set_immutable()
 
@@ -912,28 +939,134 @@ class Gstgraph(object):
             self.vertact = {(g, v): self.gamma.vertex(self.legact[(g, self.gamma.legs(
                 v, copy=False)[0])]) for g in self.G for v in range(self.gamma.num_verts())}
 
-    # returns a list of all possible codimension 1 degenerations of the Gstgraph self occurring at the vertex v (and the elements of the orbit of v under G
-    # for this, v is extracted and seen as a Gstgraph with its own stabilizer group as symmetries and then split up according to the classification of boundary divisors in Hurwitz stacks. Then all possible degenerations of v are glued back in equivariantly to the original graph
-    # NOTE: we do not guarantee that (by global symmetries of the graph) all these degenerations are nonisomorphic
-    # TODO: Guarantee that for codim 0 to codim 1 all boundary components are only listed exactly once?
+    def degenerations(self, dege, contracted_edge):
+        r"""
+        For a codimension 1 degeneration dege of self.quotient_graph(relabel=True) list all
+        degenerations [G0, ...] of self such that Gi.quotient_graph(relabel=True) is isomorphic to dege.
+        contracted_edge is the edge of dege that needs to be contracted to obtain
+        a graph that is isomorphic to self.quotient_graph(rename=True).
+        If dege has more than two vertices, we do not guarantee that the graphs Gi are
+        unique up to isomorphism.
+        """
 
-    def degenerations(self, v):
-        # for more than one vertex, extract v and proceed as described above
+        dicv = {}
+        dicvinv = {}
+        dicl = {}
+        quot_Graph = self.quotient_graph(dicv=dicv, dicvinv=dicvinv, dicl=dicl, relabel=True)
+
+        # We need for each leg of quot_Graph the preimages of this leg in self
+        dicl_pre = {l: [] for l in dicl.values()}
+        for l1, l2 in dicl.items():
+            dicl_pre[l2].append(l1)
+
+        # A priory dege_contr is only isomorphic to self.quotient_graph
+        # We rename the edges of dege such that dege_contr IS self.quotient_graph
+        dege_contr = dege.copy(mutable=True)
+        dege_contr.contract_edge(contracted_edge)
+        is_iso, (_, legdict) = dege_contr.is_isomorphic(quot_Graph, certificate=True)
+        if not is_iso:
+            raise ValueError("The supplied graph and edge contraction do not give rise to a graph isomorphic to self.quotient_graph(relabel=True)")
+        max_leg = max(legdict.values())
+        legdict[contracted_edge[0]] = max_leg + 1
+        legdict[contracted_edge[1]] = max_leg + 2
+        dege = dege.relabel({}, legdict)
+        contracted_edge = (max_leg + 1, max_leg + 2)
+
+        # if self has more than one vertex, extract v and see it as a Gstgraph with
+        # its own stabilizer group as symmetries and then split up according
+        # to the classification of boundary divisors in Hurwitz stacks.
+        # Then all possible degenerations of v are glued back in equivariantly
+        # to the original graph
         if self.gamma.num_verts() > 1:
+            # determine a vertex v of self that lies in the fiber above the
+            # vertex of self.quotient_graph() the edge is contracted to.
+            v = None
+            v1_dege = dege.vertex(contracted_edge[0])
+            v2_dege = dege.vertex(contracted_edge[1])
+            if quot_Graph.num_verts() == 1:
+                # Any vertex of self is ok
+                v = 0
+            else:
+                # At least on of the vertices of dege adjacent to the contracted
+                # edge has an additional adjacent leg. The vertex of
+                # self.quotient_graph adjacent to the image of this leg
+                # is the vertex we are looking for.
+                l_dege = None
+                for legs in (dege.legs(v1_dege, copy=False), dege.legs(v2_dege, copy=False)):
+                    if len(legs) <= 1:
+                        continue
+                    l_dege = [l for l in legs if l not in contracted_edge][0]
+                    break
+                assert l_dege is not None
+                v_quot = None
+                for v_tmp, legs in enumerate(quot_Graph.legs(copy=False)):
+                    if l_dege in legs:
+                        v_quot = v_tmp
+                        break
+                assert v_quot is not None
+                v = None
+                for v1, v2 in dicv.items():
+                    if v2 == v_quot:
+                        v = v1
+                        break
+            assert v is not None
+
             v0 = self.extract_vertex(v)
-            L = v0.degenerations(0)
+
+            # In theory we need to extract the corresponding subgraph from dege,
+            # but we need to adjust the markings: leg i of self is mapped to
+            # some leg j1 in self.quotien_graph(), but to some other leg
+            # j2 in v0.quotient_graph(). Hence we need to relabel leg j1 of
+            # the extracted subgraph to j2. While doing so, we need to make
+            # sure that the new edge is relabled to some valid value.
+            v_tmp = [v1_dege, v2_dege] if v1_dege != v2_dege else [v1_dege]
+            dege_sub = dege.extract_subgraph(v_tmp, rename=False, mutable=True)[0]
+            dicl_v0 = {}
+            v0.quotient_graph(dicl=dicl_v0, relabel=True)
+
+            # For the relevant legs j1 in self.quotient_graph() we need a pre-
+            # image i that is actually contained in v0.
+            dicl_pre_v0_section = {}
+            legs_v0 = flatten(v0.gamma.legs(copy=False))
+            for l1, ls in dicl_pre.items():
+                for l2 in ls:
+                    if l2 in legs_v0:
+                        dicl_pre_v0_section[l1] = l2
+                        break
+            lm = {l: dicl_v0[dicl_pre_v0_section[l]]
+                  for l in flatten(dege_sub.legs(copy=True))
+                  if l in dicl_pre_v0_section}
+            max_leg = max(lm.values())
+            lm[contracted_edge[0]] = max_leg + 1
+            lm[contracted_edge[1]] = max_leg + 2
+            dege_sub.relabel({}, lm, inplace=True)
+            dege_sub.set_immutable()
+            contracted_edge_sub = (max_leg + 1, max_leg + 2)
+
+            L = v0.degenerations(dege_sub, contracted_edge_sub)
             M = [self.copy() for j in range(len(L))]
             for j in range(len(L)):
                 M[j].equivariant_glue_vertex(v, L[j])
             return M
+
         if self.gamma.num_verts() == 1:
-            dicv = {}
-            dicvinv = {}
-            dicl = {}
-            quot_Graph = self.quotient_graph(dicv=dicv, dicvinv=dicvinv, dicl=dicl)
+            quot_degen = [dege]
+            # If self has a self-loop that is connecting both vertices
+            # of dege, we need to consider both possible "orientations" as
+            # the G-action on each end differs by sign.
+            # TODO: There is some optimization potential: If there are multiple
+            # such edges, we may not need to consider all the possible combinations.
+            if dege.num_verts() == 2:
+                edges_between = [tuple(sorted(e)) for e in dege.edges_between(0, 1)]
+                edges_between.remove(contracted_edge)
+                if edges_between:
+                    for edges in itertools.chain.from_iterable(itertools.combinations(edges_between, r) for r in range(1, len(edges_between) + 1)):
 
-            quot_degen = quot_Graph.degenerations(0)
-
+                        lm = {}
+                        for l1, l2 in edges:
+                            lm[l1] = l2
+                            lm[l2] = l1
+                        quot_degen.append(dege.relabel({}, lm))
             degen = []  # list of degenerations
 
             if self.G.is_cyclic():
@@ -964,22 +1097,25 @@ class Gstgraph(object):
                 nu = {}
 
                 for dege in quot_degen:
-                    # all legs in dege come from legs of self, except the one added by the degeneration, which is last in the list dege.edges
-                    last = dege.edges(copy=False)[dege.num_edges() - 1]
+                    # all legs in dege come from legs of self, except the one added by the degeneration
                     legs = set(dege.leglist())
-                    legs.difference_update(last)
+                    legs.difference_update(contracted_edge)
                     for alpha in legs:
-                        e[alpha] = self.character[alpha][1]
-                        r = (GtoNum[self.character[alpha][0]] * e[alpha] / QQ(n)).floor()
-                        k[alpha] = (self.character[alpha][2] * r.inverse_mod(e[alpha])) % e[alpha]
+                        alpha_pre = dicl_pre[alpha][0]
+                        e[alpha] = self.character[alpha_pre][1]
+                        r = (GtoNum[self.character[alpha_pre][0]] * e[alpha] / QQ(n)).floor()
+                        k[alpha] = (self.character[alpha_pre][2] * r.inverse_mod(e[alpha])) % e[alpha]
                         nu[alpha] = k[alpha].inverse_mod(e[alpha])  # case e[alpha]=1 works, produces nu[alpha]=0
 
                     if dege.num_verts() == 2:
                         I1 = dege.legs(0, copy=True)
-                        last = dege.edges(copy=False)[dege.num_edges() - 1]
-                        I1.remove(last[0])
                         I2 = dege.legs(1, copy=True)
-                        I2.remove(last[1])
+                        if contracted_edge[0] in I1:
+                            I1.remove(contracted_edge[0])
+                            I2.remove(contracted_edge[1])
+                        else:
+                            I1.remove(contracted_edge[1])
+                            I2.remove(contracted_edge[0])
                         I = I1 + I2
 
                         n1_min = lcm([e[alpha] for alpha in I1])
@@ -1070,22 +1206,23 @@ class Gstgraph(object):
                                         for alpha in range(len(I1)):
                                             for j in range(QQ(n) / e[I[alpha]]):
                                                 new_legs_plus[(md[alpha] + j) % (QQ(n) / n1)
-                                                              ] += [self.legact[(NumtoG[j], I[alpha])]]
+                                                              ] += [self.legact[(NumtoG[j], dicl_pre[I[alpha]][0])]]
                                         for alpha in range(len(I1), len(I)):
                                             for j in range(QQ(n) / e[I[alpha]]):
                                                 new_legs_plus[(md[alpha] + j) % (QQ(n) / n2) + (QQ(n) / n1)
-                                                              ] += [self.legact[(NumtoG[j], I[alpha])]]
+                                                              ] += [self.legact[(NumtoG[j], dicl_pre[I[alpha]][0])]]
 
                                         # all the data is now ready to generate the new graph
                                         new_Ggraph = Gstgraph(G, stgraph(new_genera, new_legs_plus, new_edges), {
                                         }, new_legact, new_character, hdata=self.hdata)
                                         new_Ggraph.vertact_reconstruct()
-                                        degen += [new_Ggraph]
+                                        if not any(equiGraphIsom(G, new_Ggraph)
+                                                   for G in degen):
+                                            degen += [new_Ggraph]
                     if dege.num_verts() == 1:  # case of self-loop
                         I = dege.legs(0, copy=True)
-                        last = dege.edges(copy=False)[dege.num_edges() - 1]
-                        I.remove(last[0])  # remove the legs corresponding to the degenerated edge
-                        I.remove(last[1])
+                        I.remove(contracted_edge[0])  # remove the legs corresponding to the degenerated edge
+                        I.remove(contracted_edge[1])
 
                         n0_min = lcm([e[alpha] for alpha in I])
 
@@ -1160,13 +1297,15 @@ class Gstgraph(object):
                                                 for alpha in range(len(I)):
                                                     for j in range(QQ(n) / e[I[alpha]]):
                                                         new_legs_plus[(md[alpha] + j) % (QQ(n) / n0)
-                                                                      ] += [self.legact[(NumtoG[j], I[alpha])]]
+                                                                      ] += [self.legact[(NumtoG[j], dicl_pre[I[alpha]][0])]]
 
                                                 # all the data is now ready to generate the new graph
                                                 new_Ggraph = Gstgraph(G, stgraph(new_genera, new_legs_plus, new_edges), {
                                                 }, new_legact, new_character, hdata=self.hdata)
                                                 new_Ggraph.vertact_reconstruct()
-                                                degen += [new_Ggraph]
+                                                if not any(equiGraphIsom(G, new_Ggraph)
+                                                           for G in degen):
+                                                    degen += [new_Ggraph]
                 return degen
             else:
                 print('Degenerations for non-cyclic groups not implemented!')
@@ -1288,39 +1427,129 @@ def trivGgraph(gen, D):
     return Gstgraph(G, gamma, vertact, legact, character, hdata=D)
 
 
-# gives a (duplicate-free) list of Gstgraphs for the Hurwitz space of genus g with HurwitzData H in codimension r
-# TODO: Huge potential for optimization, at the moment consecutively degenerate and check for isomorphisms
-
 @cached_function
+def Hcovers_degeneration_graph(g, H, rmax=None):
+    r"""
+    Returns a nested list L where L[r][i] is a (duplicate-free) list of all Gstgraphs G for which
+    G.quotient_graph(relabel=True) is isomorphic to the graph given by degeneration_graph(...)[r][i].
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import degeneration_graph, Hcovers_degeneration_graph, HurData
+        sage: G = CyclicPermutationGroup(2)
+        sage: g = G.gen()
+        sage: H = HurData(G, [g, g, g, g])
+        sage: degGr = degeneration_graph(0, 4)[0]
+        sage: Hcovs = Hcovers_degeneration_graph(1, H)
+        sage: for r in range(2):
+        ....:     for l_Ggr, (stGr, _, _, _) in zip(Hcovs[r], degGr[r]):
+        ....:         assert all(Ggr.quotient_graph(relabel=True).is_isomorphic(stGr) for Ggr in l_Ggr)
+    """
+
+    g_base = trivGgraph(g, H).quotient_graph().g()
+    n_base = len(H.l)
+
+    # initialize covermap
+    if rmax is None or rmax > 3 * g_base - 3 + n_base:
+        rmax = 3 * g_base - 3 + n_base
+
+    r0 = -1
+    for r0 in range(3 * g_base - 3 + n, -2, -1):
+        try:
+            covermap = Hcovers_degeneration_graph.cached(g, H, r0)
+            break
+        except KeyError:
+            pass
+
+    if r0 == -1:  # function has not been called before
+        covermap = [[[trivGgraph(g, H)]]]
+
+    # compute the possible covers for each degeneration
+    degGr = degeneration_graph(g_base, n_base, rmax)[0]
+
+    for r in range(max(r0 + 1, 1), rmax + 1):
+        covermap.append([])  # add empty list L(r)
+
+        for (Gr, halfedges, edge_contractions, _) in degGr[r]:
+            templist = []
+            (gr_index, halfedgeimages) = next(iter(edge_contractions))  # get an arbitrary edge contraction
+            # determine which edge of Gr needs to be contracted to obtain
+            # the graph degGr[r-1][gr_index].
+            halfedges_in_image = [halfedges[h] for h in halfedgeimages]
+
+            halfedges = set(Gr.halfedges())
+            halfedges.difference_update(halfedges_in_image)
+            assert len(halfedges) == 2
+            contracted_edge = tuple(sorted(halfedges))
+            for cover_contracted in covermap[r - 1][gr_index]:
+                for G in cover_contracted.degenerations(Gr, contracted_edge):
+                    if not any(equiGraphIsom(G, H) for H in templist):
+                        templist.append(G)
+            covermap[-1].append(templist)
+
+    # remove old entry from cached_function dict if more has been computed now
+    if rmax > r0 and r0 != -1:
+        Hcovers_degeneration_graph.cache.pop(((g, H, r0), ()))
+
+    return covermap
+
+
 def list_Hstrata(g, H, r):
+    r"""
+    Gives a (duplicate-free) list of Gstgraphs for the Hurwitz space of genus g with HurwitzData H in codimension r.
+    """
+
     if r == 0:
         return [trivGgraph(g, H)]
-    Lold = list_Hstrata(g, H, r - 1)
-    Lnew = []
-    for Gr in Lold:
-        for v in range(Gr.gamma.num_verts()):
-            Lnew += Gr.degenerations(v)
-    # now Lnew contains a list of all possible degenerations of graphs G with codimension r-1
-    # need to identify duplicates
 
-    if not Lnew:
+    g_base = trivGgraph(g, H).quotient_graph().g()
+    n_base = len(H.l)
+    if r > 3 * g_base - 3 + n_base:
         return []
 
-    Ldupfree = [Lnew[0]]
-    count = 1
-    # duplicate-free list of strata
+    covermap = Hcovers_degeneration_graph(g, H, r)
+    return flatten(covermap[r])
 
-    for i in range(1, len(Lnew)):
-        newgraph = True
-        for j in range(count):
-            if equiGraphIsom(Lnew[i], Ldupfree[j]):
-                newgraph = False
-                break
-        if newgraph:
-            Ldupfree += [Lnew[i]]
-            count += 1
 
-    return Ldupfree
+def list_Hcovers(Gr, H, g=None):
+    r"""
+    For a given stabel graph list all possible H-covers.
+    The markings of Gr must be [1, ..., len(H.l)].
+    If g is not given, it is computed from Gr and H.
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import list_Hcovers, HurData, stgraph, trivGgraph, equiGraphIsom
+        sage: G = CyclicPermutationGroup(2)
+        sage: g = G.gen()
+        sage: H = HurData(G, [g, g, g, g])
+
+        sage: Gr = stgraph([0], [[1,2,3,4]], [])
+        sage: list_Hcovers(Gr, H)
+        [[1] [[1, 2, 3, 4]] []]
+
+        sage: Gr = stgraph([0, 0], [[1,2,5], [3,4,6]], [(5,6)])
+        sage: list_Hcovers(Gr, H)
+        [[0, 0] [[5, 7, 1, 2], [6, 8, 3, 4]] [(5, 6), (7, 8)]]
+    """
+
+    if g is None:
+        d = H.G.order()
+        g = (d * (2 * Gr.g() - 2) + sum(d / l[1] * (l[1] - 1) for l in H.l) + 2) / 2
+        assert g.is_integer()
+        g = ZZ(g)
+
+    if Gr.num_edges() == 0:
+        return [trivGgraph(g, H)]
+
+    # We contract an arbitrary edge, list all covers for the contracted
+    # graph and degenerate those.
+    contracted_edge = Gr.edges(copy=False)[0]
+    Gr_contr = Gr.copy(mutable=True)
+    Gr_contr.contract_edge(contracted_edge)
+    return flatten([G.degenerations(Gr, contracted_edge)
+                    for G in list_Hcovers(Gr_contr, H, g)])
+
 
 # gives a list of the quotgraphs of the entries of list_Hstrata(g,H,r) and the corresponding dictionaries
 # list elements are of the form [quotient graph,deggrfind(quotient graph),dicv,dicvinv,dicl]
@@ -2860,6 +3089,19 @@ def generating_indices(g, n, r, FZ=True, moduli='st'):
 
 
 def Hintnumbers(g, dat, indices=None, redundancy=False):
+    r"""
+    TESTS::
+
+        We test that the function works correctly if the product Hbar * tautclass(...) is empty for some indices.
+
+        sage: from admcycles.admcycles import HurData, Hintnumbers
+        sage: G = CyclicPermutationGroup(2)
+        sage: g = G.gen()
+        sage: e = G.one()
+        sage: dat = HurData(G, [g, e, g, e])
+        sage: Hintnumbers(0, dat)
+        [4, 1, 2, 2, 1, 2, 2, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0]
+    """
     Hbar = Htautclass([Hdecstratum(trivGgraph(g, dat), poly=onekppoly(1))])
     dimens = Hbar.terms[0].Gr.dim()
     markins = tuple(range(1, 1 + len(Hbar.terms[0].Gr.gamma.list_markings())))
@@ -2873,7 +3115,16 @@ def Hintnumbers(g, dat, indices=None, redundancy=False):
         effindices = indices
 
     for i in effindices:
-        intnumbers += [(Hbar * (tautclass([Graphtodecstratum(strata[i])]))).quotient_pushforward().evaluate()]
+        # If the below product does not have any terms, quotient_pushforward
+        # returns ZZ(0) and evaluate raises an exception.
+        # TODO: A better way to fix this may be to add arguments g, n to
+        # Htautclass, then quotient_pushforward can always return a
+        # tautological class.
+        prod = Hbar * tautclass([Graphtodecstratum(strata[i])])
+        if prod.terms:
+            intnumbers += [prod.quotient_pushforward().evaluate()]
+        else:
+            intnumbers += [ZZ(0)]
 
     if not redundancy:
         return intnumbers
