@@ -2222,6 +2222,10 @@ class decstratum(object):
     def __repr__(self):
         return 'Graph :      ' + repr(self.gamma) + '\n' + 'Polynomial : ' + repr(self.poly)
 
+    def _unicode_art_(self):
+        from sage.typeset.unicode_art import unicode_art
+        return unicode_art('Graph :') * self.gamma._unicode_art_() * unicode_art('\nPolynomial : ' + repr(self.poly))
+
     # returns a list of lists of the form [kp1,kp2,...,kpr] where r is the number of vertices in self.gamma and kpj is a kppoly being the part of self.poly living on the jth vertex (we put coeff in the first vertex)
     def split(self):
         result = []
