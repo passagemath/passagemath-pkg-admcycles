@@ -2356,6 +2356,22 @@ class PiecewisePolynomial(ModuleElement):
             return P.element_class(P, {c:self._polydict[c] * other._polydict[c] for c in self._polydict})
         raise ValueError('functions live on different fans')
 
+    def degree_part(self, d):
+        r"""
+        Return the homogeneous component of degree ``d``.
+        """
+        P = self.parent()
+        D = {}
+        for g, term in self._polydict.items():
+            if hasattr(term,"_polydict"):
+                D[g] = term.degree_part(d)
+            else:
+                D[g] = term.parent()(0)
+                for coeff,monom in term:
+                    if monom.degree() == d:
+                        D[g] += coeff*monom
+        return P.element_class(P, D)
+
     def pushforward(self, F):
         r"""
         Computes the pushforward of self to a (stacky) fan F that is coarser than the underlying
