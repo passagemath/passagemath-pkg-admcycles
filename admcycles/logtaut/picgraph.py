@@ -2736,14 +2736,9 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
         """
         if self.is_stacky():
             raise ValueError('phiinverse only implemented for non-stacky fans')
-        if self._phiinvdict is not None:
-            return self._phiinvdict[C]
-        # compute entire dictionary at once
-        Fsimp = self._fan.make_simplicial()
-        R = PiecewisePolynomialRing(Fsimp)
-        dic, dicinv = refinedicts(Fsimp, self._fan)
-        self._phiinvdict = {C: sum(R.phi(D).polynomial(D)**(-1) for D in dicinv[C]) for C in dicinv}
-        return self._phiinvdict[C]
+        # We compute phiinverse without reference to the fan for optimization
+        # purposes.
+        return cphiinv(C)
         
 
     def _element_constructor_(self, arg):
@@ -3161,3 +3156,18 @@ def weak_acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
     return [flow_dict]
   return ans_list
 
+@cached_function
+def cphiinv(C):
+  r"""
+  Return the rational function phi_C^(-1) associated to a cone C.
+
+  EXAMPLES::
+
+      sage: from admcycles.logtaut.picgraph import cphiinv
+      sage: cphiinv(Cone([(1,0,0),(0,1,0),(1,0,1),(0,1,1)]))
+      (-x0 - x1)/(-x0^2*x1*x2 - x0*x1^2*x2 + x0*x1*x2^2)
+  """
+  F = Fan([C])
+  Fsimp = F.make_simplicial()
+  R = PiecewisePolynomialRing(Fsimp)
+  return sum(R.phi(D).polynomial(D)**(-1) for D in Fsimp.cones(codim=0))
