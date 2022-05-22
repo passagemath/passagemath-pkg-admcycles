@@ -1202,6 +1202,7 @@ def FZ_methods_sanity_check(g, r, n, moduli_type):
 
     TESTS::
 
+      sage: from admcycles.DR import FZ_methods_sanity_check
       sage: FZ_methods_sanity_check(2,2,4,1)
       True
     """
