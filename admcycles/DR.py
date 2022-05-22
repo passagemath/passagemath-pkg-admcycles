@@ -1195,12 +1195,34 @@ def FZ_matrix(g, r, markings=(), moduli_type=MODULI_ST):
     return matrix(list_all_FZ(g, r, markings, moduli_type))
 
 
-def rels_matrix(g, r, n, symm, moduli_type, FZ):
+def FZ_methods_sanity_check(g, r, n, moduli_type):
+    r"""
+    We check if computing the FZ-relations by using Pixton's 3-spin formula and
+    by using new relations give the same result.
+
+    TESTS::
+
+      sage: FZ_methods_sanity_check(2,2,4,1)
+      True
+    """
+    def echelon_without_zeros(M):
+        M.echelonize()
+        for i, r in enumerate(M.rows()):
+            if r.is_zero():
+                break
+        return M.matrix_from_rows(range(i))
+
+    spin3 = rels_matrix(g, r, n, 0, moduli_type, True)
+    newrels = rels_matrix(g, r, n, 0, moduli_type, False)
+    return echelon_without_zeros(spin3) == echelon_without_zeros(newrels)
+
+
+def rels_matrix(g, r, n, symm, moduli_type, usespin):
     r"""
     Returns a matrix containing all FZ-relations for given ``g``, ``r``, ``n``, ``moduli_type``.
     The relations are invariant under the symmetry action on the first ``symm`` points.
-    When ``FZ`` is True the relations are computed using Pixton's 3-spin formula.
-    When ``FZ`` is False the relations are computed by deriving old relations and
+    When ``usespin`` is True the relations are computed using Pixton's 3-spin formula.
+    When ``usespin`` is False the relations are computed by deriving old relations and
     combining them with (possibly) new relations.
 
     TESTS::
@@ -1208,18 +1230,15 @@ def rels_matrix(g, r, n, symm, moduli_type, FZ):
       sage: from admcycles.DR import rels_matrix
       sage: sum(rels_matrix(2,2,4,2,1,false).echelon_form().column(-1))
       38
-
-      sage: rels_matrix(2,2,4,0,1,false).echelon_form()[0]==rels_matrix(2,2,4,0,1,true).echelon_form()[0]
-      True
     """
     m = get_memory_usage()
-    if FZ:
+    if usespin:
         if symm != 0:
             print("FZ_matrix not implemented with symmetry")
             return
         rel = matrix(list_all_FZ(g, r, get_marks(n, symm), moduli_type))
-        dprint("memory diff matrix computation for g = %s, n = %s, r = %s, moduli_type = %s, FZ = %s : %s",
-               g, r, n, moduli_type, FZ, floor(get_memory_usage() - m))
+        dprint("memory diff matrix computation for g = %s, n = %s, r = %s, moduli_type = %s, 3spin = %s : %s",
+               g, r, n, moduli_type, usespin, floor(get_memory_usage() - m))
         return rel
     drels = derived_rels(g, r, n, symm, moduli_type)
     pnrels = possibly_new_FZ(g, r, n, moduli_type)
@@ -1236,8 +1255,8 @@ def rels_matrix(g, r, n, symm, moduli_type, FZ):
         for j in range(len(allrels[i])):
             reldic[i, allrels[i][j][0]] = allrels[i][j][1]
     rel = matrix(reldic, sparse=True)
-    dprint("memory diff relation matrix computation for g = %s, n = %s, r = %s, moduli_type = %s, FZ = %s: %s",
-           g, r, n, moduli_type, FZ, floor(get_memory_usage() - m))
+    dprint("memory diff relation matrix computation for g = %s, n = %s, r = %s, moduli_type = %s, 3spin = %s: %s",
+           g, r, n, moduli_type, usespin, floor(get_memory_usage() - m))
     return rel
 
 

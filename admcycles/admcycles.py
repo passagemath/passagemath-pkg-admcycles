@@ -2783,13 +2783,23 @@ def Graphtodecstratum(G):
                 legname += 2
     return decstratum(stgraph(genera, legs, edges), kappa=kappa, psi=psi)
 
+
+def check_FZ_consistency(g, n, r, moduli):
+    r"""
+    Check if the different methods of computing the FZ relations give the same result.
+    """
+    if moduli == 'tl':
+        raise NotImplementedError('generating_indices not implemented for treelike curves')
+    return DR.FZ_methods_sanity_check(g, r, n, moduli_type=get_moduli(moduli, DRpy=True))
+
+
 # returns the indices of a generating set of R^r \bar M_{g,n} in Pixton's all_strata(g,r,(1,..,n),MODULI_ST)
 # usually this is computed by using the FZ-relations
 # however, if r is greater than half the dimension of \bar M_{g,n} and all cohomology is tautological, we rather compute a generating set using Poincare duality and the intersection pairing
 
 
 @cached_function
-def generating_indices(g, n, r, FZ=True, moduli='st'):
+def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
     r"""
     Returns the indices of a basis of `R^r(\bar M_{g,n})` in terms of the standard list of generators.
     This assumes that the generalized Faber-Zagier relations [PPZ15]_ are a complete set of relations.
@@ -2799,6 +2809,11 @@ def generating_indices(g, n, r, FZ=True, moduli='st'):
     FZ : bool (default: True)
       Whether FZ relations are used to compute the basis. If False (only for moduli='st'),
       instead compute basis by pairing matrix from opposite degree.
+
+    FZmethod : string (default: None)
+      Which method is to be used for computing FZ relations, the options are '3spin' and 'newrels'.
+      If no method is supplied we use the 3-spin formula when ``r`` < 3 and
+      the new relation method otherwise.
 
     moduli : string (default: 'st')
       If instead of 'st' one of 'ct', 'rt' or 'sm' is given, compute a basis for the tautological
@@ -2819,8 +2834,14 @@ def generating_indices(g, n, r, FZ=True, moduli='st'):
     if moduli == 'tl':
         raise NotImplementedError('generating_indices not implemented for treelike curves')
     if FZ or r <= (3 * g - 3 + n) / QQ(2) or not (g <= 1 or (g == 2 and n <= 19)):
+        if FZmethod is None:
+            spinmethod = r < 3
+        if FZmethod == '3spin':
+            spinmethod = True
+        if FZmethod == 'newrels':
+            spinmethod = False
         # r < 3 is an extremely rough first approximation of when it is better to use the FZ approach
-        rel = DR.rels_matrix(g, r, n, symm=0, moduli_type=get_moduli(moduli, DRpy=True), FZ=r < 3)
+        rel = DR.rels_matrix(g, r, n, symm=0, moduli_type=get_moduli(moduli, DRpy=True), usespin=spinmethod)
         relconv = matrix([DR.convert_vector_to_monomial_basis(rel.row(i), g, r, tuple(range(1, n + 1)),
                          moduli_type=get_moduli(moduli, DRpy=True)) for i in range(rel.nrows())])
         del(rel)
