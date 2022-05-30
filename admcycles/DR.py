@@ -1210,8 +1210,8 @@ def FZ_methods_sanity_check(g, r, n, moduli_type):
         M.echelonize()
         for i, r in enumerate(M.rows()):
             if r.is_zero():
-                break
-        return M.matrix_from_rows(range(i))
+                return M.matrix_from_rows(range(i))
+        return M
 
     spin3 = rels_matrix(g, r, n, 0, moduli_type, True)
     newrels = rels_matrix(g, r, n, 0, moduli_type, False)
