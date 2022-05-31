@@ -179,7 +179,7 @@ class LevelGraph(KLevelGraph):
     #########################################################
     @cached_method
     def prongs_list(self):
-        return [(e, p) for e, p in self.prongs.items()]
+        return list(self.prongs.items())
 
     @cached_method
     def prong(self, e):
@@ -629,6 +629,22 @@ class LevelGraph(KLevelGraph):
     #################################################################
     # end Squishing
     #################################################################
+
+    def relabel(self, legdict, tidyup=True):
+        new_legs = []
+        for vlegs in self.legs:
+            list1 = [legdict[i] for i in vlegs]
+            if tidyup:
+                list1.sort()
+            new_legs.append(list1)
+        new_edges = [(legdict[e[0]], legdict[e[1]]) for e in self.edges]
+        new_poleorders = {legdict[i]: j for i, j in self.poleorders.items()}
+        if tidyup:
+            new_edges.sort()
+            new_poleorders = {a: b for a, b in sorted(new_poleorders.items())}
+        newLG = LevelGraph(self.genera, new_legs, new_edges,
+                           new_poleorders, self.levels)
+        return newLG
 
     #################################################################
     # Twist groups
