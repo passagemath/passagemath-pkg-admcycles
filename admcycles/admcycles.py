@@ -2038,8 +2038,8 @@ class KappaPsiPolynomial(object):
                 while counter < len(self.monom) and self.monom[hash_list[counter][1]] == self.monom[um]:
                     new_coeff[i] += self.coeff[hash_list[counter][1]]
                     counter += 1
-            self.monom = new_monom
-            self.coeff = new_coeff
+            self.monom = [new_monom[i] for i in range(len(unique_monom)) if new_coeff[i] != 0]
+            self.coeff = [new_coeff[i] for i in range(len(unique_monom)) if new_coeff[i] != 0]
 
         return self
 

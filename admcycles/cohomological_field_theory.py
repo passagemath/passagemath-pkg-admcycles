@@ -562,9 +562,11 @@ class CohFT:
                 for j in range(d):
                     edge_cont[i][j] = numerator_edge_cont[i][j]/(u+v)
             non_zero_indices_edge_cont = [[i,j] for j in range(d) for i in range(d) if edge_cont[i][j] != 0]
+            
+            result_list = []
 
             for gamma in (gam for e in range(3*g-3+n+1) for gam in list_strata(g,n,e)):
-                print(gamma)
+                # print(gamma)
                 half_edges = sum(gamma.legs(),[])
                 m = len(half_edges)
                 if m == 1:
@@ -606,8 +608,8 @@ class CohFT:
 
                         #print("Gonna substitute the ", n, " variables ",     [0]*0 + [psi_dict[0+1]] + [0]*(m-0-1))
                         one = onekppoly(gamma.num_verts())
-                        R_conts_markings = [powerseries_ring_subs(Rpsi_applied_to_ai[i][leg_indices[i]], [0]*i + [psi_dict[i+1]] + [0]*(m-i-1), one=one) for i in range(n)]
-                        R_conts_edges = [powerseries_ring_subs(edge_cont[dict_half_edges_to_indices[he0]][dict_half_edges_to_indices[he1]], [psi_dict[he0], psi_dict[he1]], one=onekppoly(gamma.num_verts())) for [he0,he1] in gamma.edges()]
+                        R_conts_markings = [powerseries_ring_subs(PsiPowerRing(Rpsi_applied_to_ai[i][leg_indices[i]]), [0]*i + [psi_dict[i+1]] + [0]*(m-i-1), one=one) for i in range(n)]
+                        R_conts_edges = [powerseries_ring_subs(PsiPowerRing(edge_cont[dict_half_edges_to_indices[he0]][dict_half_edges_to_indices[he1]]), [psi_dict[he0], psi_dict[he1]], one=onekppoly(gamma.num_verts())) for [he0,he1] in gamma.edges()]
                         #R_conts_markings = [Rpsi_applied_to_ai[i][leg_indices[i]].subs({he_to_psis[i+1] : psi_dict[i+1]}) for i in range(n)]
                         #R_conts_edges = [edge_cont[dict_half_edges_to_indices[he0]][dict_half_edges_to_indices[he1]].subs({u:psi_dict[he0], v: psi_dict[he1]}) for [he0,he1] in gamma.edges()]
                         # print((Omega_prodtaut * prod(R_conts_markings) * prod(R_conts_edges)).pushforward() / ZZ(gamma.automorphism_number()))
@@ -616,8 +618,8 @@ class CohFT:
                         # TODO: give psidec = R_conts_markings + R_conts_edges instead of the product below
                         partial_result = (Omega_prodtaut).pushforward(psidec = R_conts_markings + R_conts_edges) / ZZ(gamma.automorphism_number())
                         #print(partial_result)
-                        result += 1 #partial_result#(Omega_prodtaut).pushforward(psidec = prod(R_conts_markings, onekppoly(gamma.num_verts())) * prod(R_conts_edges, onekppoly(gamma.num_verts()))) / ZZ(gamma.automorphism_number())
-            return result
+                        result_list += [partial_result] #partial_result#(Omega_prodtaut).pushforward(psidec = prod(R_conts_markings, onekppoly(gamma.num_verts())) * prod(R_conts_edges, onekppoly(gamma.num_verts()))) / ZZ(gamma.automorphism_number())
+            return TR.sum(result_list)
         return CohFT(self.V, self.eta, ROmega, self.basis(), self.unit)
 
 
