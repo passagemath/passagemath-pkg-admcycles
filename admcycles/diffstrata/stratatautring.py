@@ -58,50 +58,64 @@ def clutch(
 
     If middle is specified, we do a "double clutching" top - middle - bottom to
     give a graph in X.
-    NOTE:
+
+    .. NOTE::
+
         * this cannot be split into two steps, as the intermediate graph is
-            not a graph in X!
+          not a graph in X!
         * We include the possibility to clutch points in the top component *past*
-            the middle to the bottom component (long edges!)
+          the middle to the bottom component (long edges!)
 
     This is the inverse procedure to EmbeddedLevelGraph.split() and
     GeneralisedStratum.doublesplit().
 
     Note that if top or bottom is None, we return None.
 
-    Args:
-        X (GeneralisedStratum): Stratum that the clutched graph will live in
-        top (EmbeddedLevelGraph): Top component to be clutched
-        bottom (EmbeddedLevelGraph): Bottom component to be clutched
-        middle (EmbeddedLevelGraph, optional, defaults to None): Middle component to
-            be clutched.
-        clutch_dict (dict): The dictionary giving the clutching information,
-            (i.e. the edges that will be inserted).
-            In the case of a "simple clutch", i.e. top to bottom with no middle,
-            a dictionary:
-                point on top stratum -> point on bottom stratum
-            In the case of a middle graph, i.e. a "double clutching":
-                point on top stratum -> point on middle stratum.
-            In this case, we also need clutch_dict_lower for the other clutching
-            and clutch_dict_long for the long edges.
-        clutch_dict_lower (dict, optional): In the case of a "double clutching", the
-            info for the "lower" clutching, i.e. a dictionary
-                point on middle stratum -> point on bottom stratum
-        clutch_dict_long (dict, optional): In the case of a "double clutching", the
-            info for the "long edges", i.e. a dictionary
-                point on top stratum -> point on bottom stratum
-        emb_dict_top (dict): dictionary giving the embedding of the resulting
-            EmbeddedLevelGraph, i.e. points on top stratum -> point on
-            enveloping stratum.
-        emb_dict_bot (dict): dictionary giving the embedding of the resulting
-            EmbeddedLevelGraph, i.e. points on bottom stratum -> point on
-            enveloping stratum.
-        emb_dict_mid (dict, optional): dictionary giving the embedding of the
-            resulting EmbeddedLevelGraph, i.e. points on middle stratum -> point on
-            enveloping stratum.
+    INPUT:
 
-    Returns:
-        EmbeddedLevelGraph: Clutched LevelGraph together with embedding.
+    X (GeneralisedStratum): Stratum that the clutched graph will live in
+
+    top (EmbeddedLevelGraph): Top component to be clutched
+
+    bottom (EmbeddedLevelGraph): Bottom component to be clutched
+
+    middle (EmbeddedLevelGraph, optional, defaults to None): Middle component to
+    be clutched.
+
+    clutch_dict (dict): The dictionary giving the clutching information,
+    (i.e. the edges that will be inserted).
+    In the case of a "simple clutch", i.e. top to bottom with no middle,
+    a dictionary:
+
+    * point on top stratum -> point on bottom stratum
+      In the case of a middle graph, i.e. a "double clutching":
+    * point on top stratum -> point on middle stratum.
+      In this case, we also need clutch_dict_lower for the other clutching
+      and clutch_dict_long for the long edges.
+
+    clutch_dict_lower (dict, optional): In the case of a "double clutching", the
+    info for the "lower" clutching, i.e. a dictionary
+    point on middle stratum -> point on bottom stratum
+
+    clutch_dict_long (dict, optional): In the case of a "double clutching", the
+    info for the "long edges", i.e. a dictionary
+    point on top stratum -> point on bottom stratum
+
+    emb_dict_top (dict): dictionary giving the embedding of the resulting
+    EmbeddedLevelGraph, i.e. points on top stratum -> point on
+    enveloping stratum.
+
+    emb_dict_bot (dict): dictionary giving the embedding of the resulting
+    EmbeddedLevelGraph, i.e. points on bottom stratum -> point on
+    enveloping stratum.
+
+    emb_dict_mid (dict, optional): dictionary giving the embedding of the
+    resulting EmbeddedLevelGraph, i.e. points on middle stratum -> point on
+    enveloping stratum.
+
+    OUTPUT:
+
+    EmbeddedLevelGraph: Clutched LevelGraph together with embedding.
 
     Returns:
         tuple: EmbeddedLevelGraph: as above
@@ -329,20 +343,22 @@ class GenDegenerationGraph(SageObject):
 
     A degeneration graph of a (generalised) stratum is built recursively.
     For that we need to know:
-        * The BICs inside X
-        * For each BIC its top and bottom component (generalised strata)
-        * For each BIC the clutching map of these components
-        * For each top and bottom component of each BIC an embedding of their
-            respective BICs into BIC(X)
+
+    * The BICs inside X
+    * For each BIC its top and bottom component (generalised strata)
+    * For each BIC the clutching map of these components
+    * For each top and bottom component of each BIC an embedding of their
+      respective BICs into BIC(X)
+
     This allows us to translate products of BICs on X into clutchings of
     products of BICs on top and bottom components and gives a recursive
     procedure to compute the LevelGraph(s) for any product of BICs in X.
 
-    Args:
-        X (GeneralisedStratum): The GeneralisedStratum we give the degeneration
-            graph of.
-    """
+    INPUT:
 
+    X (GeneralisedStratum): The GeneralisedStratum we give the degeneration
+    graph of.
+    """
     def __init__(self, X):
         self.X = X
         self.n = len(self.X.bics)  # possibly generates all bics of X (!)
@@ -361,9 +377,9 @@ class GenDegenerationGraph(SageObject):
         # from the ones we're searching through for bot (and vice versa).
         # This happens for every bic, though.
         self._unused_bics_top = [
-            [i for i in range(self.n)] for _ in range(self.n)]
+            list(range(self.n)) for _ in range(self.n)]
         self._unused_bics_bot = [
-            [i for i in range(self.n)] for _ in range(self.n)]
+            list(range(self.n)) for _ in range(self.n)]
         # To build all LevelGraphs inside a (generalised) stratum, we store all
         # tuples of indices of bics that give a (non-empty!) 3-level graph:
         # Note that the multiplicities tell us something about automorphisms
@@ -512,20 +528,20 @@ class GenDegenerationGraph(SageObject):
         A dictionary for each 3-level graph mapping (indices of) BICs of the middle level
         to (indices of) BICs of the enveloping stratum.
 
-        Args:
-            enh_profile (tuple): Enhanced profile of a 3-level graph.
+        Raises a RuntimeError if
 
-        Raises:
-            RuntimeError: Raised if enh_profile is not a 3-level graph.
-            RuntimeError: Raised if a degeneration of the middle level is isomorphic
-                    (after squishing) to more than one BIC of X.
-            RuntimeError: Raised if no isomorphic BIC of X is found.
+        * either enh_profile is not a 3-level graph
+        * or if a degeneration of the middle level is isomorphic
+          (after squishing) to more than one BIC of X.
+        * or if no isomorphic BIC of X is found.
 
-        Returns:
-            dict: dictionary: indices of bics of the middle level -> indices of X.bics
+        INPUT:
 
-        EXAMPLES::
+        enh_profile (tuple): Enhanced profile of a 3-level graph.
 
+        OUPUT:
+
+        dictionary: indices of bics of the middle level -> indices of X.bics
         """
         if enh_profile not in self._middle_to_bic:
             p, i = enh_profile
@@ -635,14 +651,13 @@ class GenDegenerationGraph(SageObject):
         Note that this can be more than one (if the intersection is not
         irreducible).
 
-        Args:
-            enh_profile (tuple): enhanced profile of a 3-level graph.
+        INPUT:
 
-        Returns:
-            dict: index of X.bics -> list of indices of {middle level of enh_profile}.bics.
+        enh_profile (tuple): enhanced profile of a 3-level graph.
 
-        EXAMPLES::
+        OUTPUT:
 
+        index of X.bics -> list of indices of {middle level of enh_profile}.bics.
         """
         if enh_profile not in self._middle_to_bic_inv:
             self._middle_to_bic_inv[enh_profile] = {}

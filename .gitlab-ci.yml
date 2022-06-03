@@ -169,3 +169,17 @@ benchmark:
     # Render results for Pages and publish them if we can
     - rm -rf .asv/pages
     - asv publish --no-pull `git rev-list HEAD | tail -n 1`..HEAD
+
+pages:
+  variables:
+    CONDA_PKGS: "sagelib gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
+  stage: deploy
+  script:
+    - cd docs
+    - make html
+    - mv build/html ../public
+  artifacts:
+    paths:
+      - public
+  only:
+    - master
