@@ -1,3 +1,8 @@
+r"""
+Quantum cohomology related Frobenius algebras
+
+See [DuZh98]_ for the definition.
+"""
 from .combinatorial_frobenius_algebra import CombinatorialFrobeniusAlgebra
 from sage.rings.rational_field import QQ
 from sage.arith.srange import srange
@@ -6,6 +11,7 @@ from sage.rings.finite_rings.integer_mod_ring import Zmod
 class QuantumCohomologyP12FrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
     r"""
     The (orbifold) Quantum Cohomology of the projective line with 2 orbifold points of weights 1 and 2.
+
     The chosen basis is the flat one wrt the bilinear form eta.
 
     EXAMPLES::
@@ -23,7 +29,7 @@ class QuantumCohomologyP12FrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
     def __init__(self,  prefix='QCohP12'):
         CombinatorialFrobeniusAlgebra.__init__(self,
                                                base_ring=QQ,
-                                               basis_keys=Zmod(3),
+                                               basis_keys=(0,1,2),
                                                prefix=prefix)
 
     def _repr_(self):

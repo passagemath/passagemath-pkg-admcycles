@@ -32,6 +32,16 @@ References
    *"admcycles - a {S}age package for calculations in the tautological ring of the moduli space of stable curves"*
    `arXiv:2002.01709 [math.AG] <https://arxiv.org/abs/2002.01709>`_
 
+.. [DuZh98] B. Dubrovin, Y. Zhang
+   *Extended affine Weyl groups and Frobenius manifolds*
+   Compos. Math. 111, No. 2, (1998), 167-219.
+   arxiv:`hep-th/9611200`
+
+.. [DOSS14] P. Dunin-Barkowski, N. Orantin, S. Shadrin, L. Spitz
+   *Identification of the Givental formula with the spectral curve topological recursion procedure*
+   Commun. Math. Phys. 328, No. 2, 669-700 (2014).
+   arxiv:`1211.4021`
+
 .. [Fa99] C. Faber
    *A conjectural description of the tautological ring of the moduli
    space of curves*
@@ -73,6 +83,10 @@ References
    *Topological recursive relations in H^(2g)(M_g,n)*
    Invent. Math. 148 (2002), no. 3, 627–658.
 
+.. [GKL] A. Giacchetto, R. Kramer, D. Lewański
+   *A new spin on Hurwitz theory and ELSV via theta characteristics*
+   :arxiv:`2104.05697`
+
 .. [JPPZ17] F. Janda, R. Pandharipande, A. Pixton, D. Zvonkine
    *Double ramification cycles on the moduli spaces of curves*
    Publ. math. IHES 125 (2017), 221–266.
@@ -80,6 +94,10 @@ References
 .. [Lo95] E. Looijenga
    *On the tautological ring of Mg*
    Invent. Math. 121 (1995), no. 2, 411-419.
+
+.. [LPSZ] D. Lewanski, A. Popolitov, S. Shadrin, D. Zvonkine
+   *Chiodo formulas for the r-th roots and topological recursion*
+   :arxiv:`1504.07439`
 
 .. [Mu83] D. Mumford
    *Towards an enumerative geometry of the moduli space of curves*
@@ -101,6 +119,7 @@ References
 .. [PPZ15] R. Pandharipande, A. Pixton, D. Zvonkine
    *Relations on \bar M_{g,n} via 3-spin structures*
    J. Amer. Math. Soc. 23 (2015), no. 1, 279–309.
+   :arxiv:`1607.00978`
 
 .. [Sch18] J. Schmitt
    *Dimension theory of the moduli space of twisted k-differentials*

@@ -1,7 +1,7 @@
 r"""
 This module implements the spin Chiodo Frobenius algebra.
 
-[GKL]_
+See [GKL]_.
 """
 
 from .combinatorial_frobenius_algebra import CombinatorialFrobeniusAlgebra

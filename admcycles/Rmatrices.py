@@ -66,12 +66,12 @@ def Witten2_Rmatrix(r, max_deg):
     # Flip the matrix and return it
     return M.transpose()[::-1,:].transpose()
 
-def PPolynomial_Series(r, a)
+def PPolynomial_Series(r, a):
     # Code the series P_m(r,a) z^m polynomials from [[PPZ]] pg. 49
     R = PowerSeriesRing(QQ,'z', default_prec = max_deg + 1)
     z = R.gens()[0]
     P = 1
-    for  i in range(m+1)
+    for  i in range(m+1):
         P
 
 

@@ -1776,6 +1776,8 @@ class KappaPsiPolynomial(object):
           5*(kappa_2)_1
           sage: kppoly([([[0, 0], [0,1,0]], {})], [3]).consolidate()
           3*(kappa_2)_1
+          sage: kppoly([([[0, 0], [0,1,0]], {}), ([[1], [0, 1]], {}), ([[0, 0], [0,1]], {})], [3,5,4]).consolidate()
+          7*(kappa_2)_1 + 5*(kappa_1)_0*(kappa_2)_1
           sage: kppoly([([[], [0,1]], {})], [0]).consolidate()   # known bug
           0
         """
@@ -1791,6 +1793,26 @@ class KappaPsiPolynomial(object):
                 if not psi[l]:
                     modified = True
                     psi.pop(l)
+
+        def hash_monomial(i):
+            return hash(self._monomial_str(i[0],i[1]))
+
+        # now we check for possibly newly identified duplicates
+        if modified:
+            hash_list = [tuple([hash_monomial(mon),i]) for i,mon in enumerate(self.monom)]
+            hash_list.sort()
+            unique_monom = [hash_list[i][1] for i in range(len(self.monom)) if i == 0 or self.monom[hash_list[i][1]] != self.monom[hash_list[i-1][1]]]
+            new_monom = [self.monom[i] for i in unique_monom]
+            new_coeff = [0 for i in unique_monom]
+            counter = 0
+            for i,um in enumerate(unique_monom):
+                while counter < len(self.monom) and self.monom[hash_list[counter][1]] == self.monom[um]:
+                    new_coeff[i] += self.coeff[hash_list[counter][1]]
+                    counter += 1
+            self.monom = new_monom
+            self.coeff = new_coeff
+
+        return self
 
         # now we check for possibly newly identified duplicates
         if modified:
@@ -1945,6 +1967,16 @@ class decstratum(object):
         S.poly = self.poly.copy()
         return S
 
+    def internal_mult(self, psidec):
+        r"""
+        Given list psidec of KappaPsiPolynomials, multiply the underlying polynomial
+        of the decstratum with all of them, taking care of dimensional vanishings at
+        each step.
+        """
+        for dec in psidec:
+            self.poly *= dec
+            self.dimension_filter()
+    
     def automorphism_number(self):
         r"""Returns number of automorphisms of underlying graph fixing decorations by kappa and psi-classes.
         Currently assumes that self has exaclty one nonzero term."""
@@ -3216,7 +3248,7 @@ class prodtautclass(object):
     # def forgetful_pullback(self,newmark,rename=True):
     #     return sum([c.forgetful_pullback(newmark,rename) for c in self.terms])
 
-    def pushforward(self, R=None):
+    def pushforward(self, R=None, psidec=None):
         r"""
         Return the tautological class obtained by pushing forward under the gluing
         map associated to gamma.
@@ -3268,7 +3300,18 @@ class prodtautclass(object):
                 grpoly.rename_legs(renamedic)
                 grpoly.expand_vertices(start, numvert)
                 poly *= grpoly
-            result += R(StableGraph(genera, legs, edges), poly=poly)
+            tempres = decstratum(StableGraph(genera, legs, edges), poly=poly)
+            if psidec is not None:
+                # continue here next time
+                # do internal multiplication of decstratum with list psidec of decorations
+                # this should check if psidec is a single KappaPsiPolynomial, or a list of such polynomials
+                # and do dimension filter after each step
+                # change Raction to give list of decorations instead of their product
+                psideccopy = [i.copy() for i in psidec]
+                for i in psideccopy:
+                    i.expand_vertices(0, numvert)
+                tempres.internal_mult(psideccopy)
+            result += R([tempres])
         return result
 
     # given a stgraph gamma0 and (dicv,dicl) a morphism from self.gamma to gamma0 (i.e. self.gamma is a specialization of gamma0)
