@@ -1254,6 +1254,10 @@ def rels_matrix(g, r, n, symm, moduli_type, usespin):
             pnrels = [partial_unsymmetrize_vec(p, g, r, get_marks(n, symm),
                       get_marks(n, n), moduli_type) for p in pnrels]
     allrels = drels + pnrels
+    if not allrels:
+        ngen = num_strata(g, r, get_marks(n, symm), moduli_type)
+        allrels.append([0 for i in range(ngen)])
+        return matrix(allrels)
     reldic = {}
     for i in range(len(allrels)):
         for j in range(len(allrels[i])):
