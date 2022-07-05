@@ -1957,7 +1957,7 @@ class KappaPsiPolynomial(SageObject):
                     deg += 1
                     kappa_str.append(kappa_name + index_prefix + num_str(deg, indices) + exponent_prefix + num_str(power, exponents) if power != 1 else kappa_name + index_prefix + num_str(deg, indices))
             if kappa_str:
-                result.append(('({})'+index_prefix+'{}').format('*'.join(kappa_str), num_str(v, indices)))
+                result.append(('({})' + index_prefix + '{}').format('*'.join(kappa_str), num_str(v, indices)))
 
         # psi part
         for i, j in psi.items():
