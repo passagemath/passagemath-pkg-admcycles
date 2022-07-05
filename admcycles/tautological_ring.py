@@ -155,7 +155,7 @@ class TautologicalClass(ModuleElement):
             ╰┬┬╯
              12
             <BLANKLINE>
-            Polynomial : 2*psi_1 + 2*psi_2
+            Polynomial : 2*ψ₁ + 2*ψ₂
             Graph :
              ╭╮
              45
