@@ -22,6 +22,28 @@ try:
 except ImportError:
     raise ValueError("the documentation must be compiled with Sage")
 
+extlinks = extlinks.copy()
+for key, value in list(extlinks.items()):
+    cs = (value[0].count('%s'), value[1].count('%s'))
+    if cs != (1, 1):
+        if key == 'python' and cs == (1, 0):
+            extlinks[key] = (value[0], 'python %s')
+        elif key == 'trac' and cs == (1, 0):
+            extlinks[key] = (value[0], 'trac ticket #%s')
+        elif key == 'wikipedia' and cs == (1, 0):
+            extlinks[key] = (value[0], 'Wikipedia article %s')
+        elif key == 'arxiv' and cs == (1, 0):
+            extlinks[key] = (value[0], 'arXiv %s')
+        elif key == 'oeis' and cs == (1, 0):
+            extlinks[key] = (value[0], 'OEIS sequence %s')
+        elif key == 'doi' and cs == (1, 0):
+            extlinks[key] = (value[0], 'doi: %s')
+        elif key == 'pari' and cs == (1, 0):
+            extlinks[key] = (value[0], 'pari: %s')
+        elif key == 'mathscinet':
+            extlinks[key] = (value[0], 'MathSciNet %s')
+        else:
+            raise ValueError('do not know how to fix the extlink {}: {}'.format(key, value))
 
 # -- Project information -----------------------------------------------------
 
