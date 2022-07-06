@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 r"""
 Tautological subring of the cohomology ring of the moduli space of curves.
 """

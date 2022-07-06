@@ -1985,15 +1985,15 @@ class KappaPsiPolynomial(SageObject):
                     result += ' + '
 
             if not ms:
-                result += '{}'.format(cs)
+                result += cs
             elif has_add_or_sub:
-                result += '({})*{}'.format(cs, ms)
+                result += '(' + cs + ')*' + ms
             elif cs == '1':
                 result += ms
             elif cs == '-1':
-                result += '-{}'.format(ms)
+                result += '-' + ms
             else:
-                result += '{}*{}'.format(cs, ms)
+                result += cs + '*' + ms
 
         return result if result else '0'
 
