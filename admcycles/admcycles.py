@@ -1945,7 +1945,7 @@ class KappaPsiPolynomial(SageObject):
             elif n == 0:
                 return digits_str[0]
             else:
-                return ''.join(digits_str[d] for d in ZZ(n).digits(10))
+                return ''.join(digits_str[d] for d in reversed(ZZ(n).digits(10)))
 
         result = []
 
@@ -2024,14 +2024,14 @@ class KappaPsiPolynomial(SageObject):
 
           sage: from admcycles.admcycles import KappaPsiPolynomial
           sage: x = polygen(ZZ)
-          sage: m1 = ([[0,1,1]], {1: 2})
-          sage: m2 = ([[1,0,1]], {})
-          sage: m3 =([[]], {1:1})
+          sage: m1 = ([[0,1,1]], {13: 25})
+          sage: m2 = ([[1,0,1] + [0] * 10 + [1]], {})
+          sage: m3 =([[]], {1:123})
           sage: m4 = ([], {1:1,2:1})
           sage: m5 = ([[]], {})
           sage: p = KappaPsiPolynomial([m1, m2, m3, m4, m5], [x-1, -1, x+2, -3, - x + 3])
           sage: unicode_art(p)
-          (x - 1)*(κ₂*κ₃)₀*ψ₁² - (κ₁*κ₃)₀ + (x + 2)*ψ₁ - 3*ψ₁*ψ₂ - x + 3
+          (x - 1)*(κ₂*κ₃)₀*ψ₁₃²⁵ - (κ₁*κ₃*κ₁₄)₀ + (x + 2)*ψ₁¹²³ - 3*ψ₁*ψ₂ - x + 3
           sage: m1 = ([[]], {1:1})
           sage: m2 = ([[]], {})
           sage: p = KappaPsiPolynomial([m1, m2], [3, 4])
