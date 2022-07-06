@@ -11,6 +11,7 @@ try:
 except ImportError:
     from collections import Iterable
 
+from sage.structure.sage_object import SageObject
 from sage.arith.all import factorial, bernoulli, gcd, lcm, multinomial
 from sage.arith.misc import binomial
 from sage.groups.perm_gps.permgroup import PermutationGroup
@@ -1751,7 +1752,7 @@ def tautclass(arg, g=None, n=None):
 # TODO: storing the data as (unordered) lists is very inefficient!
 # Simpler if we had a dictionary: (monomial) -> coefficient
 # that would require a hashable version of monomial
-class KappaPsiPolynomial(object):
+class KappaPsiPolynomial(SageObject):
     r"""
     Polynomial in kappa and psi-classes on a common stable graph.
 
@@ -1920,10 +1921,32 @@ class KappaPsiPolynomial(object):
         if isinstance(exponent, (Integer, Rational, int)):
             return prod(exponent * [self])
 
-    def _monomial_str(self, kappa, psi):
+    def _monomial_str(self, kappa, psi, unicode=False):
         r"""
         Return the string representation of the monomial ``kappa``, ``psi``.
         """
+        if unicode:
+            kappa_name = u"κ"
+            psi_name = u"ψ"
+            index_prefix = u""
+            exponent_prefix = u""
+            indices = u"₀₁₂₃₄₅₆₇₈₉"
+            exponents = u"⁰¹²³⁴⁵⁶⁷⁸⁹"
+        else:
+            kappa_name = "kappa"
+            psi_name = "psi"
+            index_prefix = "_"
+            exponent_prefix = "^"
+            indices = exponents = "0123456789"
+
+        def num_str(n, digits_str, minus='-'):
+            if n < 0:
+                raise ValueError
+            elif n == 0:
+                return digits_str[0]
+            else:
+                return ''.join(digits_str[d] for d in reversed(ZZ(n).digits(10)))
+
         result = []
 
         # kappa part
@@ -1932,17 +1955,49 @@ class KappaPsiPolynomial(object):
             for deg, power in enumerate(kappa_v):
                 if power:
                     deg += 1
-                    kappa_str.append('kappa_%d^%d' % (deg, power) if power != 1 else 'kappa_%d' % deg)
+                    kappa_str.append(kappa_name + index_prefix + num_str(deg, indices) + exponent_prefix + num_str(power, exponents) if power != 1 else kappa_name + index_prefix + num_str(deg, indices))
             if kappa_str:
-                result.append('({})_{}'.format('*'.join(kappa_str), v))
+                result.append(('({})' + index_prefix + '{}').format('*'.join(kappa_str), num_str(v, indices)))
 
         # psi part
         for i, j in psi.items():
-            result.append('psi_%d^%d' % (i, j) if j != 1 else 'psi_%d' % i)
+            result.append(psi_name + index_prefix + num_str(i, indices) + exponent_prefix + num_str(j, exponents) if j != 1 else psi_name + index_prefix + num_str(i, indices))
 
         return '*'.join(result)
 
-    def __repr__(self):
+    def str(self, unicode=False):
+        result = ''
+        for i, (c, m) in enumerate(zip(self.coeff, self.monom)):
+            cs = repr(c)
+            ms = self._monomial_str(kappa=m[0], psi=m[1], unicode=unicode)
+            has_add_or_sub = '+' in cs[1:] or '-' in cs[1:]
+            if i:
+                if cs[0] == '-':
+                    if not has_add_or_sub:
+                        result += ' - '
+                        cs = repr(-c)
+                    elif not ms:
+                        result += ' - '
+                        cs = cs[1:]
+                    else:
+                        result += ' + '
+                else:
+                    result += ' + '
+
+            if not ms:
+                result += cs
+            elif has_add_or_sub:
+                result += '(' + cs + ')*' + ms
+            elif cs == '1':
+                result += ms
+            elif cs == '-1':
+                result += '-' + ms
+            else:
+                result += cs + '*' + ms
+
+        return result if result else '0'
+
+    def _repr_(self):
         r"""
         TESTS::
 
@@ -1961,36 +2016,30 @@ class KappaPsiPolynomial(object):
           sage: KappaPsiPolynomial([m1, m2], [3, 4])
           3*psi_1 + 4
         """
-        result = ''
-        for i, (c, m) in enumerate(zip(self.coeff, self.monom)):
-            cs = repr(c)
-            ms = self._monomial_str(*m)
-            has_add_or_sub = '+' in cs[1:] or '-' in cs[1:]
-            if i:
-                if cs[0] == '-':
-                    if not has_add_or_sub:
-                        result += ' - '
-                        cs = repr(-c)
-                    elif not ms:
-                        result += ' - '
-                        cs = cs[1:]
-                    else:
-                        result += ' + '
-                else:
-                    result += ' + '
+        return self.str(unicode=False)
 
-            if not ms:
-                result += '{}'.format(cs)
-            elif has_add_or_sub:
-                result += '({})*{}'.format(cs, ms)
-            elif cs == '1':
-                result += ms
-            elif cs == '-1':
-                result += '-{}'.format(ms)
-            else:
-                result += '{}*{}'.format(cs, ms)
+    def _unicode_art_(self):
+        r"""
+        TESTS::
 
-        return result if result else '0'
+          sage: from admcycles.admcycles import KappaPsiPolynomial
+          sage: x = polygen(ZZ)
+          sage: m1 = ([[0,1,1]], {13: 25})
+          sage: m2 = ([[1,0,1] + [0] * 10 + [1]], {})
+          sage: m3 =([[]], {1:123})
+          sage: m4 = ([], {1:1,2:1})
+          sage: m5 = ([[]], {})
+          sage: p = KappaPsiPolynomial([m1, m2, m3, m4, m5], [x-1, -1, x+2, -3, - x + 3])
+          sage: unicode_art(p)
+          (x - 1)*(κ₂*κ₃)₀*ψ₁₃²⁵ - (κ₁*κ₃*κ₁₄)₀ + (x + 2)*ψ₁¹²³ - 3*ψ₁*ψ₂ - x + 3
+          sage: m1 = ([[]], {1:1})
+          sage: m2 = ([[]], {})
+          sage: p = KappaPsiPolynomial([m1, m2], [3, 4])
+          sage: unicode_art(p)
+          3*ψ₁ + 4
+        """
+        from sage.typeset.unicode_art import UnicodeArt
+        return UnicodeArt([self.str(unicode=True)])
 
     # TODO: this should rather be called "normalize"
     def consolidate(self, force=True):
@@ -2125,7 +2174,7 @@ def onekppoly(numvert):
 # TODO: Multiplication with other kppoly
 
 
-class decstratum(object):
+class decstratum(SageObject):
     r"""
     A tautological class given by a boundary stratum, decorated by a polynomial in
     kappa-classes on the vertices and psi-classes on the legs (i.e. half-edges
@@ -2221,6 +2270,29 @@ class decstratum(object):
 
     def __repr__(self):
         return 'Graph :      ' + repr(self.gamma) + '\n' + 'Polynomial : ' + repr(self.poly)
+
+    def _unicode_art_(self):
+        r"""
+        TESTS::
+
+          sage: from admcycles.stable_graph import StableGraph
+          sage: from admcycles.admcycles import decstratum
+          sage: g = StableGraph([0, 0], [[1, 3], [2, 4, 5, 6]], [(3, 4), (5, 6)])
+          sage: D = decstratum(g, [[0,1], []], {1: 1})
+          sage: unicode_art(D)
+          Graph :
+           ╭───╮
+           │   │╭╮
+           3   456
+          ╭┴╮ ╭┴┴┴╮
+          │0│ │0  │
+          ╰┬╯ ╰┬──╯
+           1   2
+          <BLANKLINE>
+          Polynomial : (κ₂)₀*ψ₁
+        """
+        from sage.typeset.unicode_art import unicode_art
+        return unicode_art('Graph :') * unicode_art(self.gamma) * (unicode_art('\nPolynomial : ') + unicode_art(self.poly))
 
     # returns a list of lists of the form [kp1,kp2,...,kpr] where r is the number of vertices in self.gamma and kpj is a kppoly being the part of self.poly living on the jth vertex (we put coeff in the first vertex)
     def split(self):
