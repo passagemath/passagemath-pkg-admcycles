@@ -78,9 +78,9 @@ class TautologicalClass(ModuleElement):
         r"""
         INPUT:
 
-        parent : a class:`TautologicalRing`
-        terms : a list of class:`~admcycles.admcycles.decstratum`
-        clean: boolean (default ``True``)
+        - parent : a class:`TautologicalRing`
+        - terms : a list of class:`~admcycles.admcycles.decstratum`
+        - clean: boolean (default ``True``)
           whether to apply ``dimension_filter`` and ``consolidate`` on the input
         """
         ModuleElement.__init__(self, parent)
