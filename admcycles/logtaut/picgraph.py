@@ -1056,9 +1056,11 @@ def KassPagani_basis(g,n):
                     output.append((h, tuple(m)))
     if g==0:
         return output
-    if g==1 and n == 1:
-        return output
-    for i in range(1, n+1):
+    if g==1:
+        nmax = n-1
+    else:
+        nmax = n
+    for i in range(1, nmax+1):
         output.append((i,))
     return output
             
@@ -1125,8 +1127,20 @@ class GraphStabilityCondition(ModuleElement):
         """
         ModuleElement.__init__(self, parent)
         
+        degdict = copy(degdict)
+        
+        # g=1 special treatment
+        if self.parent()._g == 1:
+            n = self.parent()._n
+            missing = [(i,) for i in range(1,n+1) if (i,) not in degdict]
+            if len(missing) > 1:
+                raise ValueError('must specify degree on vertex (i,) for all but at most one marking i')
+            if len(missing) == 1:
+                degdict[missing[0]] = d-sum(degdict[(i,)] for i in range(1,n+1) if (i,) != missing[0])
+
         self._degdict = degdict
         self.d = d
+               
         
         @cached_function
         def zero_weight(gamma, v):
@@ -1375,7 +1389,24 @@ class GraphStabilitySpace(UniqueRepresentation, Parent):
             return True
 
     def _base_tuples(self):
-        return ((1,(1,2,3))) #TODO: implement
+        return KassPagani_basis(self._g, self._n)
+    
+    def basis(self, d=0):
+        r"""
+        Returns a basis of stability conditions in degree d.
+        
+        EXAMPLE::
+        
+            sage: from admcycles.logtaut.picgraph import GraphStabilitySpace
+            sage: V = GraphStabilitySpace(1, 2)
+            sage: V.basis()
+            [A Kass-Pagani stability condition in genus 1 with 2 markings. 
+              The degree dictionary is {(0, (1, 2)): 1, (1,): 0, (2,): 0}.,
+             A Kass-Pagani stability condition in genus 1 with 2 markings. 
+              The degree dictionary is {(0, (1, 2)): 0, (1,): 1, (2,): -1}.]            
+        """
+        bt = self._base_tuples()
+        return [self(d, {c: ZZ(b==c) for c in bt}) for b in bt]
 
     def _an_element_(self):
         #TODO: return something more interesting
@@ -1955,16 +1986,16 @@ class ModuliStableTropicalCurves(StackyFan):
             sage: M.second_PL_function([3,-3], phi)
             Piecewise polynomial on Finite category with 2 objects. 
             [0, 0] [[1, 2, 3], [4, 5, 6]] [(3, 4), (5, 6)] :
-                Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
-                (N(1, 0), N(0, 1)) : 0
-                [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] :
-                    Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
-                    (N(1, 2), N(1, 3)) : -6*x0
-                    (N(1, 1), N(2, 1)) : -2*x0 - 2*x1
-                    (N(1, 0), N(3, 1)) : -6*x1
-                    (N(0, 1), N(1, 3)) : -6*x0
-                    (N(1, 1), N(1, 2)) : -2*x0 - 2*x1
-                    (N(2, 1), N(3, 1)) : -6*x1
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(1, 0), N(0, 1)) : 0
+            [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] :
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(1, 2), N(1, 3)) : -6*x0
+            (N(1, 1), N(2, 1)) : -2*x0 - 2*x1
+            (N(1, 0), N(3, 1)) : -6*x1
+            (N(0, 1), N(1, 3)) : -6*x0
+            (N(1, 1), N(1, 2)) : -2*x0 - 2*x1
+            (N(2, 1), N(3, 1)) : -6*x1
         """
         #TODO: example above currently produces a bug. maybe wrong stability condition??
         polydict = dict()
@@ -2710,7 +2741,8 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
             # CoF = self._fan.cone_containing(C)
             # starcones = CoF.star_generators()            
         else:
-            return C.span().index_in(C.lattice())*prod(self.phi(r) for r in C.faces(1))
+            return C.span().index_in_saturation()*prod(self.phi(r) for r in C.faces(1))
+            # return C.span().index_in(C.lattice())*prod(self.phi(r) for r in C.faces(1))
     
     def phiinverse(self, C):
         r"""
@@ -2839,10 +2871,13 @@ class PiecewisePolynomialRingFunctor(ConstructionFunctor):
     __hash__ = ConstructionFunctor.__hash__
 
 
-def logDR(g, Avector, d=None, phi=None):
+def logDR(g, Avector, d=None, phi=None, phiout=False):
     r"""
     Return the log double ramification cycle DR_g(Avector) in codimension d,
     computed via the stability condition phi.
+    
+    If no phi is specified, it chooses a suitable small non-degenerate
+    phi. For phiout=True, this phi is returned as part of the data.
     
     EXAMPLES::
     
@@ -2906,6 +2941,8 @@ def logDR(g, Avector, d=None, phi=None):
     
     # expeta=ZZ(1) #TODO: remove once products of taut. classes and PP functions work
     # TODO: for now return tautological and PP part separately
+    if phiout:
+        return (expeta, expf2*f1, phi)
     return (expeta, expf2*f1) #TODO: extract codimension d part
     
     
