@@ -2922,7 +2922,7 @@ def logDR(g, Avector, d=None, phi=None, phiout=False):
         V = GraphStabilitySpace(g,n)
         LL = KassPagani_basis(g, n)
         phi = V(0, {LL[i]:choice([-1,1])*(2**(-g-n))*random() for i in range(len(LL))})
-        print('Chosen', phi)
+        # print('Chosen', phi)
     k = ZZ(sum(Avector)/ZZ(2*g-2+n))
     M = ModuliStableTropicalCurves(g,n)
     # if phi is None:
