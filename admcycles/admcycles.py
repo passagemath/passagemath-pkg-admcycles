@@ -3016,6 +3016,20 @@ def Graphtodecstratum(G):
 def check_FZ_consistency(g, n, r, moduli):
     r"""
     Check if the different methods of computing the FZ relations give the same result.
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import check_FZ_consistency
+        sage: check_FZ_consistency(2,2,2,'st')
+        True
+        sage: all(check_FZ_consistency(9,0,i,'sm') for i in range(10))
+        True
+        sage: import itertools
+        sage: data = [(0,5), (1,3), (2,2), (3,0), (4,1)]
+        sage: degrees = [0,1,2,3]
+        sage: moduli = ['st', 'ct', 'rt', 'sm']
+        sage: all(check_FZ_consistency(*a, b, c) for a,b,c in itertools.product(data,degrees,moduli))
+        True
     """
     if moduli == 'tl':
         raise NotImplementedError('generating_indices not implemented for treelike curves')

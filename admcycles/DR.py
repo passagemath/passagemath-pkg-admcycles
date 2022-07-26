@@ -1234,6 +1234,12 @@ def rels_matrix(g, r, n, symm, moduli_type, usespin):
       sage: from admcycles.DR import rels_matrix
       sage: sum(rels_matrix(2,2,4,2,1,false).echelon_form().column(-1))
       38
+      sage: from admcycles.DR import rels_matrix, MODULI_RT
+      sage: def betti(g,n,r):
+      ....:     M = rels_matrix(g, r, n, n, MODULI_RT, False)
+      ....:     return M.ncols()-M.rank()
+      sage: [betti(5,2,i) for i in range(6)]
+      [1, 3, 6, 6, 3, 1]
     """
     m = get_memory_usage()
     if usespin:
