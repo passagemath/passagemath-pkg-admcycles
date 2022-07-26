@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 r"""
 Tautological subring of the cohomology ring of the moduli space of curves.
 """
@@ -138,6 +139,38 @@ class TautologicalClass(ModuleElement):
         if not self._terms:
             return '0'
         return '\n\n'.join(repr(self._terms[g]) for g in sorted(self._terms))
+
+    def _unicode_art_(self):
+        r"""
+        Return unicode art for the tautological class.
+
+        EXAMPLES::
+
+            sage: from admcycles import *
+            sage: D = DR_cycle(1,(2,-2))
+            sage: unicode_art(D)
+            Graph :
+            <BLANKLINE>
+            ╭──╮
+            │1 │
+            ╰┬┬╯
+             12
+            <BLANKLINE>
+            Polynomial : 2*ψ₁ + 2*ψ₂
+            Graph :
+             ╭╮
+             45
+            ╭┴┴╮
+            │0 │
+            ╰┬┬╯
+             12
+            <BLANKLINE>
+            Polynomial : -1/24
+        """
+        from sage.typeset.unicode_art import unicode_art, UnicodeArt
+        if not self._terms:
+            return unicode_art('0')
+        return prod((self._terms[g]._unicode_art_() for g in sorted(self._terms)), UnicodeArt())
 
     def is_empty(self):
         return not self._terms
