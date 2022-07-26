@@ -1239,7 +1239,7 @@ class TautologicalClass(ModuleElement):
 
     ###########################################################################
     # Deprecated methods from the former tautclass                            #
-    # See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109      #
+    # See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109      #
     ###########################################################################
     def toTautvect(self, g=None, n=None, r=None):
         from .superseded import deprecation
@@ -1324,7 +1324,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         sage: cm.get_action(QQ, TautologicalRing(2,0))
         Left scalar multiplication by Rational Field on TautologicalRing(g=2, n=0, moduli='st') over Rational Field
 
-    Test for https://gitlab.com/jo314schmitt/admcycles/-/issues/70::
+    Test for https://gitlab.com/modulispaces/admcycles/-/issues/70::
 
         sage: from admcycles import TautologicalRing
         sage: W = TautologicalRing(1,1)
@@ -1333,7 +1333,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         Graph :      [1] [[1]] []
         Polynomial : 1
 
-    Test for https://gitlab.com/jo314schmitt/admcycles/-/issues/79::
+    Test for https://gitlab.com/modulispaces/admcycles/-/issues/79::
 
         sage: from admcycles import TautologicalRing
         sage: TautologicalRing(2, 0).gens()
@@ -1425,7 +1425,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         self._moduli = moduli
 
     # NOTE: even though the category contains the axiom Commutative(), is_commutative is reimplemented in sage.rings.ring.Ring
-    # see https://gitlab.com/jo314schmitt/admcycles/-/issues/70
+    # see https://gitlab.com/modulispaces/admcycles/-/issues/70
     # see https://trac.sagemath.org/ticket/32810
     def is_commutative(self):
         return True
@@ -1841,7 +1841,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             ....:     R = TautologicalRing(g, n)
             ....:     assert (R.lambdaclass(d) - R.lambdaclass(d,pull=False)).is_zero()
 
-        Check for https://gitlab.com/jo314schmitt/admcycles/issues/58::
+        Check for https://gitlab.com/modulispaces/admcycles/issues/58::
 
             sage: R = TautologicalRing(4,0)
             sage: L = R.lambdaclass(4)

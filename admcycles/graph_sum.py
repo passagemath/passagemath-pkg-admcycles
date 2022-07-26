@@ -375,7 +375,7 @@ def expclass(x, g=None, n=None):
         sage: R = TautologicalRing(1, 2)
         sage: expclass(R.psi(1))
         doctest:...: DeprecationWarning: expclass is deprecated. Please use the exp method of TautologicalClass instead
-        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+        See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
         Graph :      [1] [[1, 2]] []
         Polynomial : 1 + psi_1 + 1/2*psi_1^2
 

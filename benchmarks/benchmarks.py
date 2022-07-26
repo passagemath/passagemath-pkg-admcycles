@@ -58,7 +58,7 @@ class Evaluation(Benchmark):
 
 class AlgebraInTautologicalRing(Benchmark):
     def time_lambda_and_psi_product1(self):
-        # from https://gitlab.com/jo314schmitt/admcycles/issues/28
+        # from https://gitlab.com/modulispaces/admcycles/issues/28
         lambdaclass(3,3,3) * psiclass(1,3,3)**2 * psiclass(2,3,3)**2 * psiclass(3,3,3)**2
 
     def time_lambda_power(self, dgnp):
@@ -84,7 +84,7 @@ class TautologicalClasses(Benchmark):
         g, n, m = gnm
         Hyperell(g, n, m)
 
-    # NOTE: because of https://gitlab.com/jo314schmitt/admcycles/-/issues/57 we
+    # NOTE: because of https://gitlab.com/modulispaces/admcycles/-/issues/57 we
     # can not benchmark m != 0 for now
     time_hyperelliptic_locus.params = [NoProduct('g, n, m'), (2, 1, 0), (3, 0, 0)]
 
