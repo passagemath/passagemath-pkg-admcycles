@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 from __future__ import absolute_import
 from __future__ import print_function
 
@@ -14,6 +15,8 @@ from sage.rings.rational_field import QQ  # pylint: disable=import-error
 from sage.functions.other import factorial  # pylint: disable=import-error
 from sage.combinat.integer_vector_weighted import WeightedIntegerVectors  # pylint: disable=import-error
 from sage.functions.other import binomial  # pylint: disable=import-error
+from sage.symbolic.constants import pi, I  # pylint: disable=import-error
+from sage.misc.misc_c import prod  # pylint: disable=import-error
 
 from copy import deepcopy
 
@@ -28,8 +31,8 @@ import admcycles.diffstrata.embeddedlevelgraph
 import admcycles.diffstrata.additivegenerator
 import admcycles.diffstrata.elgtautclass
 
-from admcycles.diffstrata.aux import (hash_AG, unite_embedded_graphs,
-                                      adm_key, get_squished_level)
+from admcycles.diffstrata.auxiliary import (hash_AG, unite_embedded_graphs,
+                                            adm_key, get_squished_level)
 
 #######################################################################
 #######################################################################
@@ -121,14 +124,13 @@ class GeneralisedStratum(SageObject):
     A GeneralisedStratum is uniquely identified by the following information:
 
     * sig_list : list of signatures [sig_1,...,sig_n], where sig_i is the Signature
-        of the component i,
-
+      of the component i,
     * res_cond : list of residue conditions, i.e. [R_1,...,R_n] where each R_l is
-        a list of tuples (i,j), corresponding to the j-th component of sig_i, that
-        share a residue condition (i.e. the residues at these poles add up to 0).
+      a list of tuples (i,j), corresponding to the j-th component of sig_i, that
+      share a residue condition (i.e. the residues at these poles add up to 0).
+
     Note that the residue theorem for each component will be added automatically.
     """
-
     def __init__(self, sig_list, res_cond=None):
         assert all(sig.k == 1 for sig in sig_list)
         self._h0 = len(sig_list)
@@ -241,14 +243,19 @@ class GeneralisedStratum(SageObject):
         directly, as the objects are cached here, i.e. the _same_ object is returned
         on every call.
 
-        Args:
-            enh_profile (tuple): enhanced profile
-            leg_dict (dict, optional): Dictionary mapping legs of the underlying
-                graph of enh_profile to positive integers, corresponding to
-                the power of the psi class associated to this leg. Defaults to None.
+        INPUT:
 
-        Returns:
-            AdditiveGenerator: the (cached) AdditiveGenerator
+        enh_profile: tuple
+        The enhanced profile
+
+        leg_dict: dict (optional)
+        A dictionary mapping legs of the underlying
+        graph of enh_profile to positive integers, corresponding to
+        the power of the psi class associated to this leg. Defaults to None.
+
+        OUTPUT:
+
+        The AdditiveGenerator
 
         EXAMPLES::
 
@@ -270,9 +277,19 @@ class GeneralisedStratum(SageObject):
         return self._AGs[ag_hash]
 
     def simple_poles(self):
-        simple_poles = [
-            p for p in self._polelist if self.stratum_point_order(p) == -1]
-        return simple_poles
+        """
+        Return an iterator over simple poles.
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata import *
+            sage: X = GeneralisedStratum([Signature((1,1))])
+            sage: list(X.simple_poles())
+            []
+        """
+        for p in self._polelist:
+            if self.stratum_point_order(p) == -1:
+                yield p
 
     @cached_method
     def is_empty(self):
@@ -285,16 +302,30 @@ class GeneralisedStratum(SageObject):
         EXAMPLES::
 
             sage: from admcycles.diffstrata import *
-            sage: X=Stratum((1,-1))
+            sage: X = Stratum((1,-1))
             sage: X.is_empty()
             True
+            sage: X = Stratum((1,1))
+            sage: X.is_empty()
+            False
         """
-        for p in self.simple_poles():
-            if self.smooth_LG.residue_zero(p):
-                return True
-        return False
+        return any(self.smooth_LG.residue_zero(p)
+                   for p in self.simple_poles())
 
     def is_disconnected(self):
+        """
+        Return whether self is not connected.
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata import *
+            sage: X = Stratum((1,1))
+            sage: X.is_disconnected()
+            False
+            sage: X = GeneralisedStratum([Signature((5,1)),Signature((1,3))])
+            sage: X.is_disconnected()
+            True
+        """
         return self._h0 > 1
 
     def stratum_point_order(self, p):
@@ -655,22 +686,22 @@ class GeneralisedStratum(SageObject):
         If enh_deg_profile is not a degeneration (on the level of profiles), None is
         returned.
 
-        Args:
-            enh_profile (enhanced profile): tuple (profile, index).
-            enh_deg_profile (enhanced profile): tuple (profile, index).
-            only_one (bool, optional): Give only one (the 'first') map (or None if none exist).
-                Defaults to False.
+        Raises a RuntimeError if enh_profile is empty and a UserWarning if
+        there are no degenerations in the appropriate profile.
 
-        Raises:
-            RuntimeError: If enh_profile is empty.
-            UserWarning: If there are no degenerations in the appropriate profile.
+        INPUT:
 
-        Returns:
-            list of dicts: List of the leg isomorphisms, None if not a degeneration,
-                only one dict if only_one=True.
+        enh_profile (enhanced profile): tuple (profile, index).
 
-        EXAMPLES::
+        enh_deg_profile (enhanced profile): tuple (profile, index).
 
+        only_one (bool, optional): Give only one (the 'first') map (or None if none exist).
+        Defaults to False.
+
+        OUTPUT:
+
+        list of dicts: List of the leg isomorphisms, None if not a degeneration,
+        only one dict if only_one=True.
         """
         profile = enh_profile[0]
         deg_profile = enh_deg_profile[0]
@@ -723,28 +754,32 @@ class GeneralisedStratum(SageObject):
         """
         Find common degenerations of two graphs.
 
-        Args:
-            s_enh_profile (tuple): Enhanced profile, i.e. a tuple (p,k) consisting of
-                * a sorted (!) profile p
-                * an index in self.lookup(p)
-                thus giving the information of an EmbeddedLevelGraph in self.
-            o_enh_profile (tuple): Enhanced profile.
+        INPUT:
 
-        Returns:
-            list: list of enhanced profiles, i.e. entries of type [tuple profile, index]
-                    (that undegenerate to the two given graphs).
+        s_enh_profile (tuple): Enhanced profile, i.e. a tuple (p,k) consisting of
+
+        * a sorted (!) profile p
+        * an index in self.lookup(p)
+          thus giving the information of an EmbeddedLevelGraph in self.
+
+        o_enh_profile (tuple): Enhanced profile.
+
+        OUTPUT:
+
+        A list of enhanced profiles, i.e. entries of type [tuple profile, index]
+        (that undegenerate to the two given graphs).
 
         EXAMPLES::
 
             sage: from admcycles.diffstrata import *
             sage: X=GeneralisedStratum([Signature((4,))])
 
-            To retrieve the actual EmbeddedLevelGraphs, we must use lookup_graph.
-            (Because of BIC renumbering between different SAGE versions we can't provide any concrete examples :/)
+        To retrieve the actual EmbeddedLevelGraphs, we must use lookup_graph.
+        (Because of BIC renumbering between different SAGE versions we can't provide any concrete examples :/)
 
-            Note that the number of components can also go down.
+        Note that the number of components can also go down.
 
-            Providing common graphs works:
+        Providing common graphs works::
 
             sage: X.common_degenerations(((2,),0),((2,),0))
             [((2,), 0)]
@@ -773,18 +808,21 @@ class GeneralisedStratum(SageObject):
         """
         Excess intersection of two tautological classes in Chow of ambient_enh_profile.
 
-        Args:
-            s_taut_class (ELGTautClass): tautological class
-            o_taut_class (ELGTautClass): tautological class
-            amb_enh_profile (tuple, optional): enhanced profile of ambient graph.
-                    Defaults to None.
+        Raises a RuntimeError if any summand of any tautological class is not on
+        a degeneration of ambient_enh_profile.
 
-        Raises:
-            RuntimeError: raised if any summand of any tautological class is not on
-                    a degeneration of ambient_enh_profile.
+        INPUT:
 
-        Returns:
-            ELGTautClass: Tautological class on common degenerations
+        s_taut_class (ELGTautClass): tautological class
+
+        o_taut_class (ELGTautClass): tautological class
+
+        amb_enh_profile (tuple, optional): enhanced profile of ambient graph.
+        Defaults to None.
+
+        OUTPUT:
+
+        ELGTautClass: Tautological class on common degenerations
         """
         # check input:
         if amb_enh_profile is None:
@@ -823,18 +861,19 @@ class GeneralisedStratum(SageObject):
         Note that as AdditiveGenerators and enhanced profiles are hashable,
         this method can (and will) be cached (in contrast with intersection).
 
-        Args:
-            s_add_gen (AdditiveGenerator): first AG
-            o_add_gen (AdditiveGenerator): second AG
-            amb_enh_profile (tuple, optional): enhanced profile of ambient graph.
-                    Defaults to None.
+        Raises a RuntimeError if any of the AdditiveGenerators is not on
+        a degeneration of ambient_enh_profile.
 
-        Raises:
-            RuntimeError: raised if any of the AdditiveGenerators is not on
-                    a degeneration of ambient_enh_profile.
+        INPUT:
 
-        Returns:
-            ELGTautClass: Tautological class on common degenerations
+        s_add_gen (AdditiveGenerator): first AG
+        o_add_gen (AdditiveGenerator): second AG
+        amb_enh_profile (tuple, optional): enhanced profile of ambient graph.
+        Defaults to None.
+
+        OUTPUT:
+
+        A Tautological class on common degenerations
         """
         if amb_enh_profile is None:
             amb_enh_profile = ((), 0)
@@ -869,7 +908,7 @@ class GeneralisedStratum(SageObject):
                     for _cs, s_pb in s_add_gen.pull_back(L).psi_list
                     for _co, o_pb in o_add_gen.pull_back(L).psi_list]
             return admcycles.diffstrata.elgtautclass.ELGTautClass(
-                self, [(c, AG) for c, AG in prod])
+                self, list(prod))
         elif NB == 0 or NB == self.ZERO:
             # product with 0 is 0 ...
             return NB  # maybe better: always self.ZERO?
@@ -889,7 +928,7 @@ class GeneralisedStratum(SageObject):
                 ),
                 L)
                 for L in degenerations]
-            return self.ELGsum([tcls for tcls in summands])
+            return self.ELGsum(list(summands))
 
     def normal_bundle(self, enh_profile, ambient=None):
         """
@@ -928,21 +967,22 @@ class GeneralisedStratum(SageObject):
         Note that for a trivial normal bundle (transversal intersection)
         we return 1 (int) and NOT self.ONE !!
 
-        The reason is that the ``correct'' ONE would be the ambient graph and that
+        The reason is that the correct ONE would be the ambient graph and that
         is a pain to keep track of in intersection....
 
-        Args:
-            s_enh_profile (tuple): enhanced profile
-            o_enh_profile (tuple): enhanced profile
-            amb_enh_profile (tuple, optional): enhanced profile. Defaults to None.
+        Raises a RuntimeError if s_enh_profile or o_enh_profile do not
+        degenerate from amb_enh_profile.
 
-        Raises:
-            RuntimeError: Raised if s_enh_profile or o_enh_profile do not degenerate
-                from amb_enh_profile.
+        INPUT:
 
-        Returns:
-            ELGTautClass: Product of normal bundles appearing.
-            1 if the intersection is transversal.
+        s_enh_profile (tuple): enhanced profile
+        o_enh_profile (tuple): enhanced profile
+        amb_enh_profile (tuple, optional): enhanced profile. Defaults to None.
+
+        OUTPUT:
+
+        ELGTautClass: Product of normal bundles appearing.
+        1 if the intersection is transversal.
         """
         # check/normalise input:
         if amb_enh_profile is None:
@@ -1087,16 +1127,18 @@ class GeneralisedStratum(SageObject):
         However, we count each graph only once, even if there are several ways
         to undegenerate (see examples).
 
-        Args:
-            enh_profile (tuple): enhanced profile: (profile, index).
-            edge (tuple): edge of the LevelGraph associated to enh_profile:
-                (start leg, end leg).
+        Raises a RuntimeError if the leg is not a leg of the graph of enh_profile.
 
-        Raises:
-            RuntimeError: Raised if the leg is not a leg of the graph of enh_profile.
+        INPUT:
 
-        Returns:
-            list: list of enhanced profiles.
+        enh_profile (tuple): enhanced profile: (profile, index).
+
+        edge (tuple): edge of the LevelGraph associated to enh_profile:
+        (start leg, end leg).
+
+        OUTPUT:
+
+        The list of enhanced profiles.
 
         EXAMPLES::
 
@@ -1180,15 +1222,16 @@ class GeneralisedStratum(SageObject):
         """
         Degenerations of enh_profile with one more level.
 
-        Args:
-            enh_profile (enhanced profile): tuple (profile, index)
+        Raises a RuntimeError if we find a degeneration that doesn't squish
+        back to the graph we started with.
 
-        Raises:
-            RuntimeError: Error if we find a degeneration that doesn't squish
-                back to the graph we started with.
+        INPUT:
 
-        Returns:
-            list: list of enhanced profiles.
+        enh_profile (enhanced profile): tuple (profile, index)
+
+        OUTPUT:
+
+        list of enhanced profiles.
 
         EXAMPLES::
 
@@ -1196,7 +1239,7 @@ class GeneralisedStratum(SageObject):
             sage: X=GeneralisedStratum([Signature((4,))])
             sage: assert all(len(p) == 2 for p, _ in X.codim_one_degenerations(((2,),0)))
 
-            Empty profile gives all bics:
+        Empty profile gives all bics:
 
             sage: assert X.codim_one_degenerations(((),0)) == [((0,), 0), ((1,), 0), ((2,), 0), ((3,), 0), ((4,), 0), ((5,), 0), ((6,), 0), ((7,), 0)]
         """
@@ -1236,16 +1279,15 @@ class GeneralisedStratum(SageObject):
         Profiles that are 1-level degenerations of amb_enh_profile and include
         s_enh_profile and o_enh_profile.
 
-        Args:
-            s_enh_profile (tuple): enhanced profile
-            o_enh_profile (tuple): enhanced profile
-            amb_enh_profile (tuple): enhanced profile
+        INPUT:
 
-        Returns:
-            list: list of enhanced profiles
+        s_enh_profile (tuple): enhanced profile
+        o_enh_profile (tuple): enhanced profile
+        amb_enh_profile (tuple): enhanced profile
 
-        EXAMPLES::
+        OUTPUT:
 
+        list of enhanced profiles
         """
         if amb_enh_profile is None:
             amb_enh_profile = ((), 0)
@@ -1265,18 +1307,16 @@ class GeneralisedStratum(SageObject):
         The minimal dimension graph that is undegeneration of both s_enh_profile
         and o_enh_profile.
 
-        Args:
-            s_enh_profile (tuple): enhanced profile
-            o_enh_profile (tuple): enhanced profile
+        Raises a RuntimeError if there are no common undgenerations in the intersection profile.
 
-        Raises:
-            RuntimeError: If there are no common undgenerations in the intersection profile.
+        INPUT:
 
-        Returns:
-            tuple: enhanced profile
+        s_enh_profile (tuple): enhanced profile
+        o_enh_profile (tuple): enhanced profile
 
-        EXAMPLES::
+        OUTPUT:
 
+        tuple: enhanced profile
         """
         s_profile = s_enh_profile[0]
         o_profile = o_enh_profile[0]
@@ -1397,15 +1437,15 @@ class GeneralisedStratum(SageObject):
         """
         Determine if (i,j) is a 3-level graph.
 
-        Args:
-            i (int): Index of BIC.
-            j (int): Index of BIC.
+        INPUT:
 
-        Returns:
-            bool: True if (i,j) is a 3-level graph, False otherwise.
+        i (int): Index of BIC.
 
-        EXAMPLES::
+        j (int): Index of BIC.
 
+        OUTPUT:
+
+        bool: True if (i,j) is a 3-level graph, False otherwise.
         """
         if j in self.DG.bot_to_bic(i).values():
             assert i in self.DG.top_to_bic(j).values(),\
@@ -1668,19 +1708,22 @@ class GeneralisedStratum(SageObject):
 
         Note: For l==0 or l==number_of_levels we just return enh_profile.
 
-        Args:
-            l (int): (relative) level number.
-            direction (str, optional): 'above' or 'below'. Defaults to 'below'.
-            return_split_edges (bool, optional. Defaults to False): also return a tuple
-                of the edges split across level l.
+        INPUT:
 
-        Returns:
-            EmbeddedLevelGraph: Subgraph of top/bottom component of the bic at profile[l-1].
+        l (int): (relative) level number.
+        direction (str, optional): 'above' or 'below'. Defaults to 'below'.
+        return_split_edges (bool, optional. Defaults to False): also return a tuple
+        of the edges split across level l.
 
-            If return_split_edges=True: Returns tuple (G,e) where
-                * G is the EmbeddedLevelGraph
-                * e is a tuple of edges of enh_profile that connect legs above level
-                    l with those below (i.e. those edges needed for clutching!)
+        OUTPUT:
+
+        EmbeddedLevelGraph: Subgraph of top/bottom component of the bic at profile[l-1].
+
+        If return_split_edges=True: Returns tuple (G,e) where
+
+        * G is the EmbeddedLevelGraph
+        * e is a tuple of edges of enh_profile that connect legs above level
+          l with those below (i.e. those edges needed for clutching!)
 
         EXAMPLES::
 
@@ -1876,30 +1919,26 @@ class GeneralisedStratum(SageObject):
 
         This method is mainly intended for being fed into clutch.
 
-        Args:
-            enh_profile (tuple): enhanced profile.
+        Raises a ValueError if self is not a 3-level graph.
 
-        Raises:
-            ValueError: Raised if self is not a 3-level graph.
+        INPUT:
+
+        enh_profile (tuple): enhanced profile.
 
         Returns:
-            dict: A dictionary consisting of:
-                X:                  GeneralisedStratum self,
-                top:                LevelStratum top level of top BIC,
-                bottom:             LevelStratum bottom level of bottom BIC,
-                middle:             LevelStratum level -1 of enh_profile,
-                emb_dict_top:       dict: points of top stratum -> points of X,
-                emb_dict_bot:       dict: points of bottom stratum -> points of X,
-                emb_dict_mid:       dict: points of middle stratum -> points of X,
-                clutch_dict:        dict: points of top stratum -> points of middle stratum,
-                clutch_dict_lower:  dict: points of middle stratum -> points of bottom stratum,
-                clutch_dict_long:   dict: points of top stratum -> points of bottom stratum.
 
-        EXAMPLES::
+        A dictionary consisting of
 
-
-        Long edges work.
-
+        * X:                  GeneralisedStratum self,
+        * top:                LevelStratum top level of top BIC,
+        * bottom:             LevelStratum bottom level of bottom BIC,
+        * middle:             LevelStratum level -1 of enh_profile,
+        * emb_dict_top:       dict: points of top stratum -> points of X,
+        * emb_dict_bot:       dict: points of bottom stratum -> points of X,
+        * emb_dict_mid:       dict: points of middle stratum -> points of X,
+        * clutch_dict:        dict: points of top stratum -> points of middle stratum,
+        * clutch_dict_lower:  dict: points of middle stratum -> points of bottom stratum,
+        * clutch_dict_long:   dict: points of top stratum -> points of bottom stratum.
         """
         p, i = enh_profile
         if not len(p) == 2:
@@ -2002,18 +2041,16 @@ class GeneralisedStratum(SageObject):
         """
         Find the 3-level graph that has level l of enh_profile as its middle level.
 
-        Args:
-            enh_profile (tuple): enhanced profile
-            l (int): (relative) level number
+        A RuntimeError is raised if no unique (or no) 3-level graph is found.
 
-        Raises:
-            RuntimeError: raised if no unique (or no) 3-level graph is found.
+        INPUT:
 
-        Returns:
-            tuple: enhanced profile of the 3-level graph.
+        enh_profile (tuple): enhanced profile
+        l (int): (relative) level number
 
-        EXAMPLES::
+        OUTPUT:
 
+        tuple: enhanced profile of the 3-level graph.
         """
         profile, _ = enh_profile
         three_level_profile = (profile[l - 1], profile[l])
@@ -2149,9 +2186,10 @@ class GeneralisedStratum(SageObject):
         """
         Retrieve the splitting and embedding dictionaries for splitting at level l,
         as well as the level in 'standard form', i.e. as either:
-            * a top of a BIC
-            * a bot of a BIC
-            * a middle of a 3-level graph
+
+        * a top of a BIC
+        * a bot of a BIC
+        * a middle of a 3-level graph
 
         This is essentially only a frontend for split_graph_at_level and
         doublesplit_graph_before_and_after_level and saves us the annoying
@@ -2161,30 +2199,32 @@ class GeneralisedStratum(SageObject):
         dmp's of the splitting dictionary, which can (and will) be different
         from leg_dict of the level!
 
-        Args:
-            enh_profile (tuple): enhanced profile
-            l (int): (relative) level number
+        INPUT:
 
-        Returns:
-            tuple: (splitting dict, leg_dict, level) where
-                splitting dict is the splitting dictionary:
-                * X:            GeneralisedStratum self.X
-                * top:          EmbeddedLevelGraph: top component
-                * bottom:       EmbeddedLevelGraph: bottom component
-                * clutch_dict:  clutching dictionary mapping ex-half-edges on
-                        top to their partners on bottom (both as points in the
-                        respective strata via dmp!)
-                * emb_dict_top: a dictionary embedding top into the stratum of self
-                * emb_dict_bot: a dictionary embedding bot into the stratum of self
+        enh_profile (tuple): enhanced profile
+        l (int): (relative) level number
 
-                leg_dict is the dmp at the current level (to be used instead
-                of leg_dict of G.level(l)!!!)
+        OUTPUT:
 
-                and level is the 'standardised' LevelStratum at l (as described above).
+        tuple: (splitting dict, leg_dict, level) where
+        splitting dict is the splitting dictionary:
+
+        * X:            GeneralisedStratum self.X
+        * top:          EmbeddedLevelGraph: top component
+        * bottom:       EmbeddedLevelGraph: bottom component
+        * clutch_dict:  clutching dictionary mapping ex-half-edges on
+          top to their partners on bottom (both as points in the
+          respective strata via dmp!)
+        * emb_dict_top: a dictionary embedding top into the stratum of self
+        * emb_dict_bot: a dictionary embedding bot into the stratum of self
+
+        leg_dict is the dmp at the current level (to be used instead
+        of leg_dict of G.level(l)!!!)
+
+        and level is the 'standardised' LevelStratum at l (as described above).
 
         Note that clutch_dict, emb_top and emb_bot are dictionaries between
         points of strata, i.e. after applying dmp to the points!
-
         """
         profile, _ = enh_profile
         # For this, we have to distinguish again, if we're gluing into the middle
@@ -2357,15 +2397,14 @@ class GeneralisedStratum(SageObject):
         """
         Tautological class from the graph with enhanced profile (profile, index).
 
-        Args:
-            profile (iterable): profile
-            index (int, optional): Index of profile. Defaults to 0.
+        INPUT:
 
-        Returns:
-            ELGTautClass: Tautological class consisting just of this one graph.
+        profile (iterable): profile
+        index (int, optional): Index of profile. Defaults to 0.
 
-        EXAMPLES::
+        OUTPUT:
 
+        ELGTautClass: Tautological class consisting just of this one graph.
         """
         return self.additive_generator((tuple(profile), index)).as_taut()
 
@@ -2530,21 +2569,25 @@ class GeneralisedStratum(SageObject):
         """
         xi class of self expressed using Sauvaget's relation (with optionally a choice of leg)
 
-        Args:
-            leg (tuple, optional): leg on self, i.e. tuple (i,j) for the j-th element
-                of the signature of the i-th component. Defaults to None. In this case,
-                an optimal leg is chosen.
-            quiet (bool, optional): No output. Defaults to False.
-            with_leg (bool, optional): Return choice of leg. Defaults to False.
+        INPUT:
 
-        Returns:
-            ELGTautClass: xi in terms of psi and bics according to Sauvaget.
-            (ELGTautClass, tuple): if with_leg=True, where tuple is the corresponding
-                leg on the level i.e. (component, signature index) used.
+        leg (tuple, optional): leg on self, i.e. tuple (i,j) for the j-th element
+        of the signature of the i-th component. Defaults to None. In this case,
+        an optimal leg is chosen.
 
-        EXAMPLES::
+        quiet (bool, optional): No output. Defaults to False.
 
-            In the stratum (2,-2) the pole is chosen by default (there is no 'error term'):
+        with_leg (bool, optional): Return choice of leg. Defaults to False.
+
+        OUTPUT:
+
+        ELGTautClass: xi in terms of psi and bics according to Sauvaget.
+        (ELGTautClass, tuple): if with_leg=True, where tuple is the corresponding
+        leg on the level i.e. (component, signature index) used.
+
+        EXAMPLES:
+
+        In the stratum (2,-2) the pole is chosen by default (there is no 'error term')::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,-2))
@@ -2561,7 +2604,7 @@ class GeneralisedStratum(SageObject):
             -1 * Psi class 2 with exponent 1 on level 0 * Graph ((), 0) +
             <BLANKLINE>
 
-            We can specify the zero instead and pick up the extra divisor:
+        We can specify the zero instead and pick up the extra divisor::
 
             sage: print(X.xi_with_leg(leg=(0,0)))  # 'unsafe' (order of summands might change) # doctest:+SKIP
             Tautological class on Stratum: (2, -2)
@@ -2689,29 +2732,29 @@ class GeneralisedStratum(SageObject):
 
         This corresponds to xi_Gamma^[i] in the paper.
 
-        Args:
-            l (int): level number (0,...,codim)
-            enh_profile (tuple): enhanced profile
-            leg (int, optional): leg (as a leg of enh_profile!!!), to be used
-                in Sauvaget's relation. Defaults to None, i.e. optimal choice.
+        RuntimeError raised if classes produced by xi on the level have
+        unexpected codimension. ValueError is raised if the leg provided is not
+        found on the level.
 
-        Raises:
-            RuntimeError: raised if classes produced by xi on the level have
-                unexpected codimension.
-            ValueError: if the leg provided is not found on the level.
+        INPUT:
 
-        Returns:
-            ELGTautClass: tautological class consisting of psi classes on
+        l (int): level number (0,...,codim)
+        enh_profile (tuple): enhanced profile
+        leg (int, optional): leg (as a leg of enh_profile!!!), to be used
+        in Sauvaget's relation. Defaults to None, i.e. optimal choice.
+
+        OUTPUT:
+
+        ELGTautClass: tautological class consisting of psi classes on
                 enh_profile and graphs with oner more level.
 
-        EXAMPLES::
+        EXAMPLES:
 
-            Compare multiplication with xi to xi_at_level (for top-degree):
+        Compare multiplication with xi to xi_at_level (for top-degree)::
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,-2,0))
             sage: assert all(X.xi_at_level(0, ((i,),0)) == X.xi*X.taut_from_graph((i,)) for i in range(len(X.bics)))
-
         """
         if enh_profile == ((), 0):
             assert l == 0
@@ -2903,11 +2946,9 @@ class GeneralisedStratum(SageObject):
         """
         The first chern class of Omega^1(log) (Thm 1.1).
 
-        Returns:
-            ELGTautClass: c_1(E) according to Thm 1.1.
+        OUTPUT:
 
-        EXAMPLES::
-
+        ELGTautClass: c_1(E) according to Thm 1.1.
         """
         N = self.dim() + 1
         c1E = [N * self.xi]
@@ -3073,18 +3114,20 @@ class GeneralisedStratum(SageObject):
 
         Note that when working with xi_at_level on enh_profile, multiplication
         should always take place in CH(enh_profile), i.e. using intersection
-        instead of *. This is simplified for powers by this method.
+        instead of ``*``. This is simplified for powers by this method.
 
         Moreover, by Sauvaget, xi^n = 0 for n >= 2g for connected holomorphic
         strata, so we check this before calculating.
 
-        Args:
-            level (int): level of enh_profile.
-            enh_profile (tuple): enhanced profile of self.
-            exponent (int): exponent
+        INPUT:
 
-        Returns:
-            ELGTautClass: Pushforward of (xi_{enh_profile}^[l])^n to self.
+        level (int): level of enh_profile.
+        enh_profile (tuple): enhanced profile of self.
+        exponent (int): exponent
+
+        OUTPUT:
+
+        ELGTautClass: Pushforward of (xi_{enh_profile}^[l])^n to self.
         """
         G = self.lookup_graph(*enh_profile)
         L = G.level(level)
@@ -3498,15 +3541,26 @@ class GeneralisedStratum(SageObject):
 
         This uses chern_poly.
 
-        Args:
-            inside (bool, optional): passed to chern_poly. Defaults to True.
-            prod (bool, optional): passed to chern_poly. Defaults to True.
-            top (bool, optional): passed to chern_poly. Defaults to False.
-            quiet (bool, optional): passed to chern_poly. Defaults to True.
-            alg (str, optional): passed to chern_poly. Defaults to 'fast'.
+        INPUT:
 
-        Returns:
-            ELGTautClass: c_top(T) of self.
+        inside: bool (optional)
+        Passed to chern_poly. Defaults to True.
+
+        prod: bool (optional)
+        Passed to chern_poly. Defaults to True.
+
+        top: bool (optional)
+        Passed to chern_poly. Defaults to False.
+
+        quiet: bool (optional)
+        Passed to chern_poly. Defaults to True.
+
+        alg: str (optional)
+        Passed to chern_poly. Defaults to 'fast'.
+
+        OUTPUT:
+
+        c_top(T) of self.
         """
         return self.chern_poly(inside=inside, prod=prod,
                                top=top, quiet=quiet, alg=alg)[-1]
@@ -3518,20 +3572,34 @@ class GeneralisedStratum(SageObject):
 
         The optional keyword argument alg determines how the Chern character
         is computed and can be either:
-            * fast (default): use ch_E_fast
-            * bic_prod: use ch_E_prod
-            * other: use ch_E
 
-        Args:
-            inside (bool, optional): passed to ch_E. Defaults to True.
-            prod (bool, optional): passed to ch_E. Defaults to True.
-            top (bool, optional): passed to ch_E. Defaults to False.
-            quiet (bool, optional): no output. Defaults to True.
-            alg (str, optional): algorithm used (see above). Defaults to 'fast'.
-            upto (int, optional): highest degree of polynomial to calculate. Defaults to None (i.e. dim so the whole polynomial).
+        * fast (default): use ch_E_fast
+        * bic_prod: use ch_E_prod
+        * other: use ch_E
 
-        Returns:
-            list: Chern polynomial as list of ELGTautClasses (indexed by degree)
+        INPUT:
+
+        inside: bool (optional)
+        Passed to ch_E. Defaults to True.
+
+        prod: bool (optional)
+        Passed to ch_E. Defaults to True.
+
+        top: bool (optional)
+        Passed to ch_E. Defaults to False.
+
+        quiet: bool (optional)
+        No output. Defaults to True.
+
+        alg: str (optional)
+        Algorithm used (see above). Defaults to 'fast'.
+
+        upto: integer (optional)
+        highest degree of polynomial to calculate. Defaults to None (i.e. dim so the whole polynomial).
+
+        OUTPUT:
+
+        The Chern polynomial as list of ELGTautClasses (indexed by degree)
         """
         if alg == 'bic_prod':
             ch = self.ch_E_prod(quiet=quiet)
@@ -3816,15 +3884,13 @@ class GeneralisedStratum(SageObject):
         """
         The class of the stratum cut out by cond inside self.
 
-        Args:
-            cond (list): list of a residue condition, i.e. a list of poles of self.
+        INPUT:
 
-        Returns:
-            ELGTautClass: Tautological class of Prop. 9.3
+        cond (list): list of a residue condition, i.e. a list of poles of self.
 
-        EXAMPLES::
+        OUTPUT:
 
-
+        Tautological class of Prop. 9.3
         """
         st_class = -1 * self.xi_with_leg(quiet=True)
         bic_list = []
@@ -4405,6 +4471,47 @@ class GeneralisedStratum(SageObject):
                 ptc.gamma = G
                 stack_factor = QQ(1) / QQ(G.automorphism_number())
                 yield G, stack_factor * psi_contr * ptc.pushforward()
+
+    def masur_veech_volume(self):
+        """
+        If self is a connected stratum of holomorphic differentials,
+        calculate the Masur-Veech volume of self using the formula [CMSZ2020]_
+        of Chen-Möller-Sauvaget-Zagier.
+        Otherwise throws NotImplementedError.
+
+        EXAMPLES:
+
+            sage: from admcycles.diffstrata import Stratum
+            sage: X = Stratum((0,))
+            sage: X.masur_veech_volume()
+            1/3*pi^2
+
+            sage: X = Stratum((2,))
+            sage: X.masur_veech_volume()
+            1/120*pi^4
+
+            sage: X = Stratum((1,1))
+            sage: X.masur_veech_volume()
+            1/135*pi^4
+
+            sage: X = Stratum((4,))
+            sage: X.masur_veech_volume()
+            61/108864*pi^6
+
+            sage: X = Stratum((-1,-1,0))
+            sage: X.masur_veech_volume()
+            Traceback (most recent call last):
+            ...
+            NotImplementedError
+
+        """
+        if self._h0 != 1 or self._p != 0:
+            raise NotImplementedError
+        g = self._g[0]
+        n = self._n
+        return - 2 * (2 * I * pi)**(2 * g) / factorial(2 * g - 3 + n) * \
+            (self.xi_pow(2 * g - 2) *
+             prod(self.psi(l) for l in range(1, n + 1))).evaluate()
 
 #################################################################
 #################################################################

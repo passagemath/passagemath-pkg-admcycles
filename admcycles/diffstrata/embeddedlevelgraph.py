@@ -23,28 +23,28 @@ class EmbeddedLevelGraph(SageObject):
     Thus, dmp is a dictionary mapping integers to tuples of integers.
 
     Attributes:
-        LG (LevelGraph): underlying LevelGraph
-        X (GeneralisedStratum): enveloping stratum
-        dmp (dict): (bijective!) dictionary marked points of LG -> points of stratum
-        dmp_inv (dict): inverse of dmp
-        dlevels (dict): (bijective!) dictionary levels of LG -> new level numbering
-        dlevels_inv (dict): inverse of dlevels
-        top (GeneralisedStratum): (if self is a BIC) top component
-        bot (GeneralisedStratum): (if self is a BIC) bottom component
-        clutch_dict (dict): (if self is a BIC) dictionary mapping points of top
-            stratum to points of bottom stratum where there is an edge in self.
-        emb_top (dict): (if self is a BIC) dictionary mapping points of stratum top
-            to the corresponding points of the enveloping stratum.
-        emb_bot (dict): (if self is a BIC) dictionary mapping points of stratum bot
-            to the corresponding points of the enveloping stratum.
-        automorphisms (list of list of dicts): automorphisms
-        codim (int): codimension of LevelGraph in stratum
-        number_of_levels (int): Number of levels of self.
+
+    * LG (LevelGraph): underlying LevelGraph
+    * X (GeneralisedStratum): enveloping stratum
+    * dmp (dict): (bijective!) dictionary marked points of LG -> points of stratum
+    * dmp_inv (dict): inverse of dmp
+    * dlevels (dict): (bijective!) dictionary levels of LG -> new level numbering
+    * dlevels_inv (dict): inverse of dlevels
+    * top (GeneralisedStratum): (if self is a BIC) top component
+    * bot (GeneralisedStratum): (if self is a BIC) bottom component
+    * clutch_dict (dict): (if self is a BIC) dictionary mapping points of top
+      stratum to points of bottom stratum where there is an edge in self.
+    * emb_top (dict): (if self is a BIC) dictionary mapping points of stratum top
+      to the corresponding points of the enveloping stratum.
+    * emb_bot (dict): (if self is a BIC) dictionary mapping points of stratum bot
+      to the corresponding points of the enveloping stratum.
+    * automorphisms (list of list of dicts): automorphisms
+    * codim (int): codimension of LevelGraph in stratum
+      number_of_levels (int): Number of levels of self.
 
     Note that attempting to access any of the attributes top, bot, clutch_dict,
     emb_top or emb_bot will raise a ValueError if self is not a BIC.
     """
-
     def __init__(self, X, LG, dmp, dlevels):
         """
         Initialises EmbeddedLevelGraph.
@@ -85,9 +85,6 @@ class EmbeddedLevelGraph(SageObject):
     def explain(self):
         """
         A more user-friendly display of __str__ :-)
-
-        EXAMPLES::
-
         """
         def _list_print(L):
             if len(L) > 1:
@@ -239,17 +236,17 @@ class EmbeddedLevelGraph(SageObject):
 
         More precisely: Recall that the underlying_graph of self.LG has vertices
         and edges of self.LG stored in the form UG_vertex = (vertex number, genus, 'LG')
-        and edges of the underlying graph are of the form:
-                (UG_vertex, UG_vertex, edge name)
+        and edges of the underlying graph are of the form: (UG_vertex, UG_vertex, edge name)
         We now add vertices 'at level infinity' by adding, for each res_cond of self.X
-            * a UG_vertex called (i, 0, 'res') (where i is the index of the condition in res_cond
-                we are currently considering)
-        and edges so that each residue condition corresponds to an edge from the corresponding
-        pole to some residue at 'level infinity'. We store these in the form:
-            * (res_vertex, UG_vertex, resiedgej)
-        Here UG_vertex is the vertex of self.LG, in the form (vertex number, genus, 'LG'),
-        that res_vertex is attached to and j is the leg of that vertex (as a leg of self.LG!)
-        corresponding to the pole that resi should be attached to.
+
+        * a UG_vertex called (i, 0, 'res') (where i is the index of the condition in res_cond
+          we are currently considering) and edges so that each residue
+          condition corresponds to an edge from the corresponding pole to some
+          residue at 'level infinity'. We store these in the form:
+        * (res_vertex, UG_vertex, resiedgej)
+          Here UG_vertex is the vertex of self.LG, in the form (vertex number, genus, 'LG'),
+          that res_vertex is attached to and j is the leg of that vertex (as a leg of self.LG!)
+          corresponding to the pole that resi should be attached to.
         """
         # remove any that might already be there:
         existing_residues = [v for v in self.LG.underlying_graph.vertices()
@@ -296,8 +293,9 @@ class EmbeddedLevelGraph(SageObject):
         """
         Residue matrix with GRC conditions and RT conditions (for each vertex).
 
-        Returns:
-            matrix: Matrix with # of poles columns and a row for each condition.
+        OUTPUT:
+
+        A matrix with number of poles columns and a row for each condition.
         """
         M = self.X.residue_matrix()
         if M:
@@ -338,37 +336,30 @@ class EmbeddedLevelGraph(SageObject):
         Note that this is cached, i.e. on first call, it is stored in the dictionary
         _level.
 
-        Args:
-            l (int): relative level number (0,...,codim)
+        INPUT:
 
-        Returns:
-            LevelStratum: the LevelStratum, i.e.
-                * a list of Signatures (one for each vertex on the level)
-                * a list of residue conditions, i.e. a list [res_1,...,res_r]
-                    where each res_k is a list of tuples [(i_1,j_1),...,(i_n,j_n)]
-                    where each tuple (i,j) refers to the point j (i.e. index) on the
-                    component i and such that the residues at these points add up
-                    to 0.
-                * a dictionary of legs, i.e. n -> (i,j) where n is the original
-                    number of the point (on the LevelGraph self) and i is the
-                    number of the component, j the index of the point in the signature tuple.
-                Note that LevelStratum is a GeneralisedStratum together with
-                a leg dictionary.
-                Here, we provide an additional attribute:
-                * leg_orbits, a nested list giving the orbits of the points on the level
-                    under the automorphism group of self.
+        l: integer
+        The relative level number (0,...,codim)
 
-        EXAMPLES::
+        OUTPUT:
 
-            For the banana graph, the automorphisms fix the marked points but permute
-            the edges. (ALL CONCRETE EXAMPLES REMOVED DUE TO INCONSISTENT BIC NUMBERING BETWEEN SAGE VERSIONS!!!)
+        The LevelStratum that is
 
+        * a list of Signatures (one for each vertex on the level)
+        * a list of residue conditions, i.e. a list [res_1,...,res_r]
+          where each res_k is a list of tuples [(i_1,j_1),...,(i_n,j_n)]
+          where each tuple (i,j) refers to the point j (i.e. index) on the
+          component i and such that the residues at these points add up
+          to 0.
+        * a dictionary of legs, i.e. n -> (i,j) where n is the original
+          number of the point (on the LevelGraph self) and i is the
+          number of the component, j the index of the point in the signature tuple.
 
-            For the V-graph, the automorphisms permute edges on different components.
+        Note that LevelStratum is a GeneralisedStratum together with
+        a leg dictionary. Here, we provide an additional attribute:
 
-
-            In the stratum (4), there are more complicated examples.
-
+        * leg_orbits, a nested list giving the orbits of the points on the level
+          under the automorphism group of self.
         """
         try:
             LS = self._level[l]
@@ -447,18 +438,17 @@ class EmbeddedLevelGraph(SageObject):
         """
         The edge orbit of edge in self.
 
-        Args:
-            edge (tuple): edge of self.LG, i.e. tuple (start leg, end leg), where
-                start leg should not be on a lower level than end leg.
+        raises a ValueError if edge is not an edge of self.LG
 
-        Raises:
-            ValueError: if edge is not an edge of self.LG
+        INPUT:
 
-        Returns:
-            set: set of edges in aut-orbit of edge.
+        edge: tuple
+        An edge of ``self.LG``, i.e. tuple (start leg, end leg), where start
+        leg should not be on a lower level than end leg.
 
-        EXAMPLES::
+        OUTPUT:
 
+        The set of edges in automorphism orbit of ``edge``.
         """
         if edge not in self.LG.edges:
             raise ValueError("%r is not an edge of %r!" % (edge, self))
@@ -568,25 +558,23 @@ class EmbeddedLevelGraph(SageObject):
         """
         Splits embedded BIC self into top and bottom component.
 
-        Raises:
-            ValueError: Raised if self is not a BIC.
+        Raises a ValueError if self is not a BIC.
 
-        Returns:
-            dict: dictionary consising of
-                * X:            GeneralisedStratum self.X
-                * top:          LevelStratum: top component
-                * bottom:       LevelStratum: bottom component
-                * clutch_dict:  clutching dictionary mapping ex-half-edges on
-                        top to their partners on bottom (both as points in the
-                        respective strata!)
-                * emb_dict_top: a dictionary embedding top into the stratum of self
-                * emb_dict_bot: a dictionary embedding bot into the stratum of self
+        OUTPUT:
+
+        A dictionary consising of
+
+        * the GeneralisedStratum self.X
+        * the top component LevelStratum
+        * the bottom component LevelStratum
+        * the clutching dictionary mapping ex-half-edges on
+          top to their partners on bottom (both as points in the
+          respective strata!)
+        * a dictionary embedding top into the stratum of self
+        * a dictionary embedding bot into the stratum of self
 
         Note that clutch_dict, emb_top and emb_bot are dictionaries between
         points of strata, i.e. after applying dmp to the points!
-
-        EXAMPLES::
-
         """
         if not self.is_bic():
             raise ValueError(
@@ -635,7 +623,7 @@ class EmbeddedLevelGraph(SageObject):
         # Check if any levels are empty:
         # Note that this can only happen if self.X has simple poles (as we never
         # have horizontal edges)
-        if self.X.simple_poles():
+        if list(self.X.simple_poles()):
             if any(self.level(l).is_empty()
                    for l in range(self.number_of_levels)):
                 return False
@@ -645,6 +633,66 @@ class EmbeddedLevelGraph(SageObject):
         poles_in_rc_stratum = flatten(self.X.res_cond, max_level=1)
         poles_in_rc_graph = tuple(self.dmp_inv[p] for p in poles_in_rc_stratum)
         return self.LG.is_legal(excluded_poles=poles_in_rc_graph, quiet=True)
+
+    def standard_markings(self):
+        r"""
+        Construct a dictionary for relabelling the markings. A standard labelling will label the legs
+        of markings first and then the half edges. If the generalised stratum has only one component,
+        the standard label of a marking will be exactly the position of that marking in the signature.
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata.generalisedstratum import Stratum
+            sage: X=Stratum((1,1))
+            sage: X.bics[0]
+            EmbeddedLevelGraph(LG=LevelGraph([1, 0],[[1, 2], [3, 4, 5, 6]],[(1, 5), (2, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1})
+            sage: X.bics[0].standard_markings()
+            {1: 3, 2: 4, 3: 1, 4: 2, 5: 5, 6: 6}
+
+        """
+        n_list = [0 for i in range(self.X._h0)]  # list of number of markings on each component of the stratum
+        for t in self.dmp_inv:
+            n_list[t[0]] += 1
+
+        # list such that the j-th entry is the sum of numbers of
+        # markings on the components of smaller indices
+        n_sums = [0] + [sum(n_list[i] for i in range(j))
+                        for j in range(1, self.X._h0)]
+        new_leg_dict = {}  # the mapping dict for relabelling the legs
+        h = 1
+        for i in range(1, len(self.LG.poleorders) + 1):
+            if i in self.dmp:
+                new_leg_dict[i] = (self.dmp[i][1] +
+                                   n_sums[self.dmp[i][0]] + 1)
+            else:
+                new_leg_dict[i] = len(self.dmp) + h
+                h = h + 1
+        return new_leg_dict
+
+    def relabel(self, legdict, tidyup=True):
+        r"""
+        Relabel the EmbeddedLevelGraph by a given dictionary.
+
+        INPUT:
+
+            - legdict (dict): A dictionary indicating the map from old markings
+              to the new ones
+
+        EXAMPLES::
+            sage: from admcycles.diffstrata.generalisedstratum import Stratum
+            sage: X = Stratum((1,1))
+            sage: dict1={1: 3, 2: 4, 3: 1, 4: 2, 5: 5, 6: 6}
+            sage: X.bics[0].relabel(dict1)
+            EmbeddedLevelGraph(LG=LevelGraph([1, 0],[[3, 4], [1, 2, 5, 6]],[(3, 5), (4, 6)],{1: 1, 2: 1, 3: 0, 4: 0, 5: -2, 6: -2},[0, -1],True),dmp={1: (0, 0), 2: (0, 1)},dlevels={0: 0, -1: -1})
+
+        """
+        newLG = self.LG.relabel(legdict, tidyup)
+        new_dmp = {legdict[i]: j for i, j in self.dmp.items()}
+        if tidyup:
+            new_dmp = {a: b for a, b in sorted(new_dmp.items())}
+        newEmbLG = EmbeddedLevelGraph(self.X, newLG, new_dmp, self.dlevels)
+
+        return newEmbLG
 
     def is_isomorphic(self, other):
         """
@@ -672,13 +720,10 @@ class EmbeddedLevelGraph(SageObject):
         The automorphisms of self (as automorphisms of the underlying LevelGraph,
         respecting the embedding, see doc of isomorphisms).
 
-        Returns:
-            list: list of tuples:
-                dict: map of vertices
-                dict: map of legs
+        OUTPUT:
 
-        EXAMPLES::
-
+        A list of pairs ``(map_of_vertices, map_of_legs)``. Both ``maps_of_vertices``
+        and ``map_of_legs`` are dictionaries.
         """
         if not self._automorphisms:
             self._automorphisms = list(self.isomorphisms(self))
@@ -692,13 +737,18 @@ class EmbeddedLevelGraph(SageObject):
         is not necessarily an isomorphism of the LevelGraphs (the numbered points may
         be permuted if this is "fixed" by the embedding).
 
-        Args:
-            other (EmbeddedLevelGraph): The (potentially) isomorphic EmbeddedLevelGraph.
+        INPUT:
 
-        Yields:
-            tuple: The next compatible isomorphism:
-                dict: vertices of self.LG -> vertices of other.LG
-                dict: legs of self.LG -> legs of other.LG
+        other: EmbeddedLevelGraph
+        The (potentially) isomorphic EmbeddedLevelGraph.
+
+        OUTPUT:
+
+        An iterator going trough isomorphisms. Each isomorphism is encoded by a
+        pair of dictionaries ``(vertex_map, leg_map)`` The dictionaries
+        ``vertex_map`` (respectively ``leg_map``) is to the mapping of the
+        vertices (resp. legs) of ``self.LG`` to the vertices (resp. legs) of
+        ``other.LG``.
         """
         # Isomorphisms of EmbeddedLevelGraphs:
         # An isomorphism of EmbeddedLevelGraph is a set of compatible level isomorphisms.

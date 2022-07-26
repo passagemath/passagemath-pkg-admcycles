@@ -1874,7 +1874,7 @@ class StackyFan(FiniteCat):
     def dim(self):
         return self._dim
     def refines(self, other):
-        return self.objects==other.objects and all(self.fan(ob).refines(other.fan(ob)) for ob in self.objects) #TODO: ignores facemaps
+        return set(self.objects)==set(other.objects) and all(self.fan(ob).refines(other.fan(ob)) for ob in self.objects) #TODO: ignores facemaps
     def common_refinement(self, other):
         r"""
         Computes the common refinement of self and other, assuming that the underlying objects agree.
@@ -2172,6 +2172,26 @@ class ModuliStableTropicalCurves(StackyFan):
 _CommutativeRings = Rings().Commutative()
 
 
+def multi_truncate(poly, d):
+    r"""
+    Truncates a multivariate polynomial to degree at most d.
+    
+    EXAMPLES::
+
+        sage: from admcycles.logtaut.picgraph import *
+        sage: R.<a,b> = PolynomialRing(QQ)
+        sage: f = a^3 + a*b + b^2 - a + 16
+        sage: multi_truncate(f, 2)
+        a*b + b^2 - a + 16
+        sage: multi_truncate(f, 1)
+        -a + 16
+        sage: multi_truncate(f, 3)
+        a^3 + a*b + b^2 - a + 16
+    """
+    R = poly.parent()
+    di = poly.dict()
+    return R(dict([(k, c) for k, c in di.items() if sum(k) <= d]))
+
 # NOTE: replaces admcycles.tautclass
 
 class PiecewisePolynomial(ModuleElement):
@@ -2243,6 +2263,42 @@ class PiecewisePolynomial(ModuleElement):
         else:
             s += '\n'.join(repr(g)+' :\n'+repr(t) for g, t in self._polydict.items())
         return s
+
+    def _unicode_art_(self):
+        r"""
+        Return unicode art for the piecewise polynomial.
+        """
+        from sage.typeset.unicode_art import unicode_art, UnicodeArt
+        s = unicode_art('Piecewise polynomial on '+repr(self.parent()._fan))
+        if not self.parent()._stacky:
+            s *= prod([unicode_art(repr(tuple(g.rays()))+' : '+repr(t)) for g, t in self._polydict.items()], UnicodeArt())
+        else:
+            s *= prod([g._unicode_art_()*unicode_art(repr(t)) for g, t in self._polydict.items()], UnicodeArt())
+        return s
+
+    def truncate(self, d):
+        r"""
+        Truncate polynomials to degree at most d on all cones.
+
+        EXAMPLES::
+        
+            sage: from admcycles.logtaut.picgraph import PiecewisePolynomialRing
+            sage: F1 = Fan([Cone([(1,1),(0,1)]), Cone([(1,1), (0,-1)])])
+            sage: C11 = Cone([(1,1),(0,1)]); C12 = Cone([(1,1),(0,-1)])
+            sage: F1 = Fan([C11, C12])
+            sage: R.<x0,x1> = PolynomialRing(QQ,2)
+            sage: D1 = {C11: 2*x0*x1^2 + x0 + 5, C12: x0^3+x1^3 + x1 + 5}
+            sage: a = PiecewisePolynomialRing(F1)(D1)        
+            sage: a.truncate(2)
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(0, 1), N(1, 1)) : x0 + 5
+            (N(0, -1), N(1, 1)) : x1 + 5
+        """
+        P = self.parent()
+        if not P._stacky:
+            return P.element_class(P, {g: multi_truncate(term, d) for g, term in self._polydict.items()})
+        else:
+            return P.element_class(P, {g: term.truncate(d) for g, term in self._polydict.items()})
 
     def __neg__(self):
         r"""
@@ -2918,6 +2974,8 @@ def logDR(g, Avector, d=None, phi=None, phiout=False):
         -1/6
     """
     n = len(Avector)
+    if d is None:
+        d = g
     if phi is None and sum(Avector) == 0:
         V = GraphStabilitySpace(g,n)
         LL = KassPagani_basis(g, n)
@@ -2942,8 +3000,8 @@ def logDR(g, Avector, d=None, phi=None, phiout=False):
     # expeta=ZZ(1) #TODO: remove once products of taut. classes and PP functions work
     # TODO: for now return tautological and PP part separately
     if phiout:
-        return (expeta, expf2*f1, phi)
-    return (expeta, expf2*f1) #TODO: extract codimension d part
+        return (expeta, (expf2*f1).truncate(d), phi)
+    return (expeta, (expf2*f1).truncate(d)) #TODO: extract codimension d part
     
     
 
