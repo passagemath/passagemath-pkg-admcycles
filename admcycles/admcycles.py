@@ -3100,7 +3100,7 @@ def check_FZ_consistency(g, n, r, moduli):
         sage: data = [(0,5), (1,3), (2,2), (3,0), (4,1)]
         sage: degrees = [0,1,2,3]
         sage: moduli = ['st', 'ct', 'rt', 'sm']
-        sage: all(check_FZ_consistency(*a, b, c) for a,b,c in itertools.product(data,degrees,moduli))
+        sage: all(check_FZ_consistency(*a, r=b, moduli=c) for a,b,c in itertools.product(data,degrees,moduli))
         True
     """
     if moduli == 'tl':
