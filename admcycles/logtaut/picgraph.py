@@ -2221,7 +2221,10 @@ class PiecewisePolynomial(ModuleElement):
             # TODO: implement check option for parent ring and check procedure
         else:
             raise TypeError
-
+            
+    def get_fan(self):
+        return self.parent()._fan
+    
     def polynomial(self, c):
         r"""
         Return polynomial on c, where c is a cone (for non-stacky fans) or a tuple (ob, c) ...
