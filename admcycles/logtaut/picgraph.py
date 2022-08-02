@@ -7,7 +7,7 @@ from sage.structure.unique_representation import UniqueRepresentation
 from sage.structure.richcmp import op_EQ, op_NE
 from sage.structure.parent import Parent
 from sage.structure.element import ModuleElement, parent
-import sage.geometry.cone_catalog
+# import sage.geometry.cone_catalog
 from sage.geometry import fan
 from sage.geometry.fan import Cone_of_fan
 
@@ -2055,9 +2055,9 @@ class ModuliStableTropicalCurves(StackyFan):
             sage: gamma = StableGraph([0,0],[[1,3,5,6],[2,4,9]],[(9,6)])
             sage: M.maximal_graph_containing(gamma)
             ([0, 0, 0] [[1, 6, 8], [2, 4, 7], [3, 5, 9]] [(6, 7), (8, 9)],
-             {1: 1, 0: 0, 2: 0},
-             {9: 7, 6: 6, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5},
-             {(9, 6): (6, 7)})        
+             {0: 0, 1: 1, 2: 0},
+             {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 9: 7},
+             {(9, 6): (6, 7)})
         """
         g,n = (self._g, self._n)
         r, i, _, dicl = deggrfind(gamma)
