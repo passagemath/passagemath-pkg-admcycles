@@ -119,7 +119,7 @@ MODULI_ST = 3
 # All functions calling DR.py with the option moduli_type should use the function
 # get_moduli(m, DRpy=True) to correctly translate to the conventions of the file below.
 
-ENABLE_DPRINT = True
+ENABLE_DPRINT = False
 ENABLE_DSAVE = False
 
 
@@ -224,11 +224,25 @@ class Graph:
     def replace_vertex_with_graph(self, i, G):
         nv = self.num_vertices()
         ne = self.num_edges()
-        # i should have degree d, there should be no classes near i, and G should have markings 1,...,d and genus equal to the genus of i
-        hedge_list = []
+        # i should have degree d, there should be no classes near i, and G should have genus equal to the genus of i
+        hedge_list_ones = []
+        hedge_list_others = []
+        unsym_cols = [-1]
+        mark_nr = -1
+        for k in range(1, G.M.ncols()):
+            if G.M[0, k] > 0:
+                if G.M[0, k] == 1:
+                    mark_nr += 1
+                unsym_cols.append(G.M[0, k] + mark_nr)
+            else:
+                unsym_cols.append(0)
         for k in range(1, self.M.ncols()):
             for j in range(self.M[i, k][0]):
-                hedge_list.append(k)
+                if self.M[0, k] == 1:
+                    hedge_list_ones.append(k)
+                else:
+                    hedge_list_others.append(k)
+        hedge_list = hedge_list_ones + hedge_list_others
         self.del_vertex(i)
         for j in range(G.num_edges() - len(hedge_list)):
             self.add_edge(0, 0)
@@ -237,7 +251,7 @@ class Graph:
         col = ne + 1
         for k in range(1, G.M.ncols()):
             if G.M[0, k] > 0:
-                mark = ZZ(G.M[0, k])
+                mark = ZZ(unsym_cols[k])
                 for j in range(G.num_vertices()):
                     if self.M[nv + j, hedge_list[mark - 1]] == 0:
                         self.M[nv + j, hedge_list[mark - 1]] = G.M[j + 1, k]
@@ -1040,7 +1054,7 @@ def possibly_new_FZ(g, r, n=0, moduli_type=MODULI_ST):
     ngen = num_strata(g, r, markings, moduli_type)
     relations = []
     for i in range(m + 1):
-        if m - i % 2:
+        if (m - i) % 2:
             continue
         for sigma in Partitions(i):
             # TODO: the line above should iterate directly over the set
@@ -1179,8 +1193,88 @@ def FZ_param_list(n, markings=()):
     return final_list
 
 
+# remove this and use rels_matrix instead?
 def FZ_matrix(g, r, markings=(), moduli_type=MODULI_ST):
     return matrix(list_all_FZ(g, r, markings, moduli_type))
+
+
+def FZ_methods_sanity_check(g, r, n, moduli_type):
+    r"""
+    We check if computing the FZ-relations by using Pixton's 3-spin formula and
+    by using new relations give the same result.
+
+    TESTS::
+
+      sage: from admcycles.DR import FZ_methods_sanity_check
+      sage: FZ_methods_sanity_check(2,2,4,1)
+      True
+    """
+    def echelon_without_zeros(M):
+        M.echelonize()
+        for i, r in enumerate(M.rows()):
+            if r.is_zero():
+                return M.matrix_from_rows(range(i))
+        return M
+
+    spin3 = rels_matrix(g, r, n, 0, moduli_type, True)
+    newrels = rels_matrix(g, r, n, 0, moduli_type, False)
+    return echelon_without_zeros(spin3) == echelon_without_zeros(newrels)
+
+
+def rels_matrix(g, r, n, symm, moduli_type, usespin):
+    r"""
+    Returns a matrix containing all FZ-relations for given ``g``, ``r``, ``n``, ``moduli_type``.
+    The relations are invariant under the symmetry action on the first ``symm`` points.
+    When ``usespin`` is True the relations are computed using Pixton's 3-spin formula.
+    When ``usespin`` is False the relations are computed by deriving old relations and
+    combining them with (possibly) new relations.
+
+    TESTS::
+
+      sage: from admcycles.DR import rels_matrix
+      sage: sum(rels_matrix(2,2,4,2,1,false).echelon_form().column(-1))
+      38
+      sage: from admcycles.DR import rels_matrix, MODULI_RT, betti
+      sage: def betti2(g,n,r):
+      ....:     M = rels_matrix(g, r, n, n, MODULI_RT, False)
+      ....:     return M.ncols()-M.rank()
+      sage: [betti2(5,2,i) for i in range(6)]
+      [1, 3, 6, 6, 3, 1]
+      sage: [betti(5,i,(1,1),MODULI_RT) for i in range(6)]
+      [1, 3, 6, 6, 3, 1]
+    """
+    m = get_memory_usage()
+    if usespin:
+        if symm != 0:
+            print("FZ_matrix not implemented with symmetry")
+            return
+        rel = matrix(list_all_FZ(g, r, get_marks(n, symm), moduli_type))
+        dprint("memory diff matrix computation for g = %s, n = %s, r = %s, moduli_type = %s, 3spin = %s : %s",
+               g, r, n, moduli_type, usespin, floor(get_memory_usage() - m))
+        return rel
+    drels = derived_rels(g, r, n, symm, moduli_type)
+    pnrels = possibly_new_FZ(g, r, n, moduli_type)
+    if symm != n:
+        if symm == 0:
+            pnrels = [unsymmetrize_vec(p, g, r, get_marks(n, symm),
+                                       moduli_type) for p in pnrels]
+        else:
+            pnrels = [partial_unsymmetrize_vec(p, g, r, get_marks(n, symm),
+                      get_marks(n, n), moduli_type) for p in pnrels]
+    allrels = drels + pnrels
+    if not allrels:
+        ngen = num_strata(g, r, get_marks(n, symm), moduli_type)
+        allrels.append([0 for i in range(ngen)])
+        return matrix(allrels)
+    reldic = {}
+    for i in range(len(allrels)):
+        for j in range(len(allrels[i])):
+            reldic[i, allrels[i][j][0]] = allrels[i][j][1]
+    rel = matrix(reldic, sparse=True)
+    dprint("memory diff relation matrix computation for g = %s, n = %s, r = %s, moduli_type = %s, 3spin = %s: %s",
+           g, r, n, moduli_type, usespin, floor(get_memory_usage() - m))
+    return rel
+
 
 #####################################
 
@@ -2035,37 +2129,37 @@ def convert_vector_to_pushforward_basis(vec, g, r, markings=(), moduli_type=MODU
     return vec2
 
 
-def kappa_multiple(vec, which_kappa, g, r, n=0, moduli_type=MODULI_ST):
+def kappa_multiple(vec, which_kappa, g, r, n, symm, moduli_type=MODULI_ST):
+    r"""
+    For a relation ``vec`` we return its multiplcation by a kappa-class.
+    """
     vec2 = []
     for x in vec:
-        for y in single_kappa_multiple(x[0], which_kappa, g, r, n, moduli_type):
+        for y in single_kappa_multiple(x[0], which_kappa, g, r, n, symm, moduli_type):
             vec2.append([y[0], x[1] * y[1]])
     vec2 = simplify_sparse(vec2)
     return vec2
 
 
-def psi_multiple(vec, which_psi, g, r, n=0, moduli_type=MODULI_ST):
+def psi_multiple(vec, which_psi, g, r, n, symm, moduli_type=MODULI_ST):
+    r"""
+    For a relation ``vec`` we return its multiplcation by a psi-class.
+    """
     vec2 = []
     for x in vec:
-        for y in single_psi_multiple(x[0], which_psi, g, r, n, moduli_type):
+        for y in single_psi_multiple(x[0], which_psi, g, r, n, symm, moduli_type):
             vec2.append([y[0], x[1] * y[1]])
     vec2 = simplify_sparse(vec2)
     return vec2
 
 
-def insertion_pullback(vec, g, r, n=0, new_mark=1, moduli_type=MODULI_ST):
+def insertion_pullback(vec, new_mark, g, r, n, symm, moduli_type=MODULI_ST, from_small=False):
+    r"""
+    For a relation ``vec`` we return its pullback along the forgetfulmap that forgets a point.
+    """
     vec2 = []
     for x in vec:
-        for y in single_insertion_pullback(x[0], g, r, n, new_mark, moduli_type):
-            vec2.append([y[0], x[1] * y[1]])
-    vec2 = simplify_sparse(vec2)
-    return vec2
-
-
-def insertion_pullback2(vec, g, r, n=0, new_mark=1, moduli_type=MODULI_ST):
-    vec2 = []
-    for x in vec:
-        for y in single_insertion_pullback2(x[0], g, r, n, new_mark, moduli_type):
+        for y in single_insertion_pullback(x[0], new_mark, g, r, n, symm, moduli_type, from_small):
             vec2.append([y[0], x[1] * y[1]])
     vec2 = simplify_sparse(vec2)
     return vec2
@@ -2111,8 +2205,11 @@ def num_of_stratum(G, g, r, markings=(), moduli_type=MODULI_ST):
 
 
 @cached_function
-def single_psi_multiple(num, which_psi, g, r, n=0, moduli_type=MODULI_ST):
-    markings = tuple(range(1, n + 1))
+def single_psi_multiple(num, which_psi, g, r, n, symm, moduli_type=MODULI_ST):
+    r"""
+    Takes the index of a stratum ``num`` and returns the index of its multiplication by a psi-class.
+    """
+    markings = get_marks(n, symm)
     G = single_stratum(num, g, r, markings, moduli_type)
     answer = []
     for j in range(1, G.M.ncols()):
@@ -2138,8 +2235,12 @@ def single_psi_multiple(num, which_psi, g, r, n=0, moduli_type=MODULI_ST):
 
 
 @cached_function
-def single_kappa_multiple(num, which_kappa, g, r, n=0, moduli_type=MODULI_ST):
-    markings = tuple(range(1, n + 1))
+def single_kappa_multiple(num, which_kappa, g, r, n, symm, moduli_type=MODULI_ST):
+    r"""
+    Takes the index of a stratum ``num`` and returns the index of its multiplication by a kappa-class.
+    This uses the multi-indexed pushforward kappa-classes, rather than monomials in kappa-classes.
+    """
+    markings = get_marks(n, symm)
     G = single_stratum(num, g, r, markings, moduli_type)
     answer = []
     for i in range(1, G.M.nrows()):
@@ -2206,16 +2307,26 @@ def single_kappa_psi_multiple(num, kappa_partition, psi_exps, g, r, n=0, moduli_
 
 
 @cached_function
-def single_insertion_pullback(num, g, r, n=0, new_mark=1, moduli_type=MODULI_ST):
-    markings = tuple(range(1, n + 1))
-    new_markings = tuple(range(1, n + 2))
-    G = single_stratum(num, g, r, markings, moduli_type)
+def single_insertion_pullback(num, new_mark, g, r, n, symm, moduli_type=MODULI_ST, from_small=False):
+    r"""
+    Takes the index of a stratum ``num`` and returns the index of its pullback along the forgetfulmap that foregets a point.
+    """
+    markings = get_marks(n, symm)
+    if new_mark == 1:
+        new_markings = get_marks(n + 1, symm + 1)
+    else:
+        new_markings = get_marks(n + 1, symm)
+    if from_small:
+        G = single_stratum(num, g, r, markings, MODULI_SMALL)
+    else:
+        G = single_stratum(num, g, r, markings, moduli_type)
     answer = []
     for i in range(1, G.M.nrows()):
         GG = Graph(G.M)
-        for j in range(1, G.M.ncols()):
-            if GG.M[0, j][0] >= new_mark:
-                GG.M[0, j] += 1
+        if not (new_mark == 1 and symm > 0):
+            for j in range(1, G.M.ncols()):
+                if GG.M[0, j][0] >= new_mark:
+                    GG.M[0, j] += 1
         GG.add_edge(i, 0, new_mark)
         answer.append(
             (num_of_stratum(GG, g, r, new_markings, moduli_type), 1))
@@ -2244,74 +2355,33 @@ def single_insertion_pullback(num, g, r, n=0, new_mark=1, moduli_type=MODULI_ST)
                           1] += (x - 1) * X
                     answer.append(
                         (num_of_stratum(GGG, g, r, new_markings, moduli_type), -1))
-            if G.M[i, j][0] == 2:
-                if G.M[i, j][1] >= 1 or G.M[i, j][2] >= 1:
-                    x = G.M[i, j][1]
-                    y = G.M[i, j][2]
-                    row1 = [GG.M[i, k] for k in range(GG.M.ncols())]
-                    row2 = [0 for k in range(GG.M.ncols())]
-                    row1[j] = 0
-                    row1[-1] = 0
-                    row2[j] = 1
-                    row2[-1] = 1
-                    if y >= 1:
-                        row1[j] = 1 + x * X
-                        GGG = Graph(GG.M)
-                        GGG.split_vertex(i, row1, row2)
-                        GGG.M[-2, -
-                              1] += (y - 1) * X
-                        answer.append(
-                            (num_of_stratum(GGG, g, r, new_markings, moduli_type), -1))
-                    if x >= 1:
-                        row1[j] = 1 + y * X
-                        GGG = Graph(GG.M)
-                        GGG.split_vertex(i, row1, row2)
-                        GGG.M[-2, -
-                              1] += (x - 1) * X
-                        answer.append(
-                            (num_of_stratum(GGG, g, r, new_markings, moduli_type), -1))
-    return answer
-
-
-@cached_function
-def single_insertion_pullback2(num, g, r, n=0, new_mark=1, moduli_type=MODULI_ST):
-    markings = tuple(range(1, n + 1))
-    new_markings = tuple(range(1, n + 2))
-    G = single_stratum(num, g, r, markings, MODULI_SMALL)
-    answer = []
-    for i in range(1, G.M.nrows()):
-        GG = Graph(G.M)
-        for j in range(1, G.M.ncols()):
-            if GG.M[0, j][0] >= new_mark:
-                GG.M[0, j] += 1
-        GG.add_edge(i, 0, new_mark)
-        answer.append(
-            (num_of_stratum(GG, g, r, new_markings, moduli_type), 1))
-        for j in range(1, r + 1):
-            for k in range(GG.M[i, 0][j]):
-                GGG = Graph(GG.M)
-                GGG.M[i, 0] -= X**j
-                GGG.M[i, -1] += j * X
-                answer.append(
-                    (num_of_stratum(GGG, g, r, new_markings, moduli_type), -1))
-        if moduli_type <= MODULI_SM:
-            continue
-        for j in range(1, G.M.ncols()):
-            if G.M[i, j][0] == 1:
-                if G.M[i, j][1] >= 1:
-                    x = G.M[i, j][1]
-                    GGG = Graph(GG.M)
-                    row1 = [GG.M[i, k] for k in range(GG.M.ncols())]
-                    row2 = [0 for k in range(GG.M.ncols())]
-                    row1[j] = 0
-                    row1[-1] = 0
-                    row2[j] = 1
-                    row2[-1] = 1
-                    GGG.split_vertex(i, row1, row2)
-                    GGG.M[-2, -
-                          1] += (x - 1) * X
-                    answer.append(
-                        (num_of_stratum(GGG, g, r, new_markings, moduli_type), -1))
+            if not from_small:
+                if G.M[i, j][0] == 2:
+                    if G.M[i, j][1] >= 1 or G.M[i, j][2] >= 1:
+                        x = G.M[i, j][1]
+                        y = G.M[i, j][2]
+                        row1 = [GG.M[i, k] for k in range(GG.M.ncols())]
+                        row2 = [0 for k in range(GG.M.ncols())]
+                        row1[j] = 0
+                        row1[-1] = 0
+                        row2[j] = 1
+                        row2[-1] = 1
+                        if y >= 1:
+                            row1[j] = 1 + x * X
+                            GGG = Graph(GG.M)
+                            GGG.split_vertex(i, row1, row2)
+                            GGG.M[-2, -
+                                  1] += (y - 1) * X
+                            answer.append(
+                                (num_of_stratum(GGG, g, r, new_markings, moduli_type), -1))
+                        if x >= 1:
+                            row1[j] = 1 + y * X
+                            GGG = Graph(GG.M)
+                            GGG.split_vertex(i, row1, row2)
+                            GGG.M[-2, -
+                                  1] += (x - 1) * X
+                            answer.append(
+                                (num_of_stratum(GGG, g, r, new_markings, moduli_type), -1))
     return answer
 
 
@@ -2320,7 +2390,10 @@ def num_new_rels(g, r, n=0, moduli_type=MODULI_ST):
 
 
 @cached_function
-def choose_basic_rels(g, r, n=0, moduli_type=MODULI_ST):
+def choose_basic_rels(g, r, n, moduli_type):
+    r"""
+    Return a basis of new relations of the tautological ring invariant under symmetry.
+    """
     if 3 * r < g + n + 1:
         return []
     sym_ngen = num_strata(g, r, tuple([1 for i in range(n)]), moduli_type)
@@ -2332,7 +2405,7 @@ def choose_basic_rels(g, r, n=0, moduli_type=MODULI_ST):
         return []
     dprint("Start basic_rels (%s,%s,%s,%s): %s", g, r,
            n, moduli_type, floor(get_memory_usage()))
-    previous_rels = derived_rels(g, r, n, moduli_type)
+    previous_rels = derived_rels(g, r, n, n, moduli_type)
     nrels = len(previous_rels)
     dprint("%s gens, %s oldrels", sym_ngen, nrels)
     D = {}
@@ -2354,17 +2427,16 @@ def choose_basic_rels(g, r, n=0, moduli_type=MODULI_ST):
         row_order.append(nrels)
         nrels += 1
         if compute_rank_sparse(D, row_order, col_order) > previous_rank:
-            answer.append(unsymmetrize_vec(sym_possible_rels[j], g, r, tuple(
-                range(1, n + 1)), moduli_type))
+            answer.append(sym_possible_rels[j])
             previous_rank += 1
         dprint("rank %s", previous_rank)
     dprint("End basic_rels (%s,%s,%s,%s): %s", g, r,
            n, moduli_type, floor(get_memory_usage()))
     dprint("%s,%s,%s,%s: rank %s", g, r, n,
            moduli_type, sym_ngen - previous_rank)
-    if moduli_type > -1:
-        dsave("sparse-%s,%s,%s,%s|%s,%s,%s", g, r, n, moduli_type,
-              len(answer), sym_ngen - previous_rank, floor(get_memory_usage()))
+    # if moduli_type > -1:
+    #     dsave("sparse-%s,%s,%s,%s|%s,%s,%s", g, r, n, moduli_type,
+    #           len(answer), sym_ngen - previous_rank, floor(get_memory_usage()))
     # if moduli_type >= 0 and sym_ngen-previous_rank != betti(g,r,tuple([1 for i in range(n)]),moduli_type):
     #  dprint("ERROR: %s,%s,%s,%s",g,r,n,moduli_type)
     #  return
@@ -2387,14 +2459,15 @@ def recursive_betti(g, r, markings=(), moduli_type=MODULI_ST):
     ngen = num_strata(g, r, markings, moduli_type)
     dprint("%s gens", ngen)
     relations = []
-    partial_sym_map = partial_symmetrize_map(g, r, markings, moduli_type)
-    for rel in choose_basic_rels(g, r, n, moduli_type):
+    partial_sym_map = symmetrize_map(g, r, get_marks(n, 0), markings, moduli_type)
+    for rel in [unsymmetrize_vec(br, g, r, get_marks(n, 0), moduli_type)
+                for br in choose_basic_rels(g, r, n, moduli_type)]:
         rel2 = []
         for x in rel:
             rel2.append([partial_sym_map[x[0]], x[1]])
         rel2 = simplify_sparse(rel2)
         relations.append(rel2)
-    for rel in interior_derived_rels(g, r, n, moduli_type):
+    for rel in interior_derived_rels(g, r, n, 0, moduli_type):
         rel2 = []
         for x in rel:
             rel2.append([partial_sym_map[x[0]], x[1]])
@@ -2430,10 +2503,11 @@ def recursive_betti(g, r, markings=(), moduli_type=MODULI_ST):
                             G_copy.replace_vertex_with_graph(i, strata2[num])
                             which_gen_list[num] = num_of_stratum(
                                 G_copy, g, r, markings, moduli_type)
-                        rel_list = copy(choose_basic_rels(
-                            g2, r - r0, d, moduli_type))
+                        rel_list = [unsymmetrize_vec(br, g2, r - r0,
+                                    get_marks(d, 0), moduli_type) for br in
+                                    choose_basic_rels(g2, r - r0, d, moduli_type)]
                         rel_list += interior_derived_rels(g2,
-                                                          r - r0, d, moduli_type)
+                                                          r - r0, d, 0, moduli_type)
                         for rel0 in rel_list:
                             relation = []
                             for x in rel0:
@@ -2463,24 +2537,30 @@ def recursive_betti(g, r, markings=(), moduli_type=MODULI_ST):
     return ngen - rank
 
 
-def subsequences(seq, l):
+def subsequences(n, l, symm):
     """
-    Return all subsequences of length ``l`` a list ``seq``.
+    Return all subsequences of length ``l`` of ``n`` points with symmetry in the first ``symm`` points.
 
     EXAMPLES::
 
         sage: from admcycles.DR import subsequences
-        sage: subsequences([2,3,5,7],2)
-        [[2, 3], [2, 5], [2, 7], [3, 5], [3, 7], [5, 7]]
-        sage: subsequences([4,3,2,1],2)
-        [[4, 3], [4, 2], [4, 1], [3, 2], [3, 1], [2, 1]]
+        sage: subsequences(5,2,2)
+        [[2, 3], [2, 4], [3, 4], [1, 2], [1, 3], [1, 4], [1, 1]]
     """
-    S = tuple(range(len(seq)))
-    return [[seq[i] for i in subset] for subset in Subsets(S, l)]
+    sym = max(symm, 1)
+    answer = []
+    for ones in range(min(l, sym) + 1):
+        for others in Subsets(tuple(range(2, n - sym + 2)), l - ones):
+            answer.append([1 for _ in range(ones)] + sorted(list(others)))
+    return answer
 
 
 @cached_function
-def pullback_derived_rels(g, r, n=0, moduli_type=MODULI_ST):
+def pullback_derived_rels(g, r, n, symm, moduli_type=MODULI_ST):
+    r"""
+    Returns a list of relations that are derived from relations with
+    less points by pulling back along the forgetfulmap that forgets a point.
+    """
     if r == 0:
         return []
     dprint("Start pullback_derived (%s,%s,%s,%s): %s", g,
@@ -2490,94 +2570,184 @@ def pullback_derived_rels(g, r, n=0, moduli_type=MODULI_ST):
         if dim_form(g, n0, moduli_type) >= r:
             basic_rels = choose_basic_rels(g, r, n0, moduli_type)
             for rel in basic_rels:
-                for vec in subsequences(list(range(1, n + 1)), n - n0):
-                    rel2 = copy(rel)
+                for vec in subsequences(n, n - n0, symm):
+                    local_symm = max(symm, 1) - vec.count(1)
+                    if local_symm < n0:
+                        rel2 = partial_unsymmetrize_vec(rel, g, r, get_marks(n0, local_symm),
+                                                        get_marks(n0, n0), moduli_type)
+                    else:
+                        rel2 = copy(rel)
                     for i in range(n - n0):
                         rel2 = insertion_pullback(
-                            rel2, g, r, n0 + i, vec[i], moduli_type)
-                    answer.append(rel2)
+                            rel2, vec[i], g, r, n0 + i, local_symm, moduli_type, False)
+                        if vec[i] == 1:
+                            local_symm += 1
+                    answer.append(simplify_sparse(rel2))
         else:
+            if moduli_type == MODULI_ST and not ((g == 0 and n0 < 3) or (g == 1 and n0 == 0)):
+                continue
             basic_rels = choose_basic_rels(g, r, n0, MODULI_SMALL)
             k = r - dim_form(g, n0, moduli_type)
             for rel in basic_rels:
-                for vec in subsequences(list(range(1, n0 + k - 1 + 1)), k - 1):
-                    for vec2 in subsequences(list(range(1, n + 1)), n - n0 - k + 1):
-                        rel2 = copy(rel)
+                for vec2 in subsequences(n, n - n0 - k + 1, symm):
+                    local_symm2 = max(symm, 1) - vec2.count(1)
+                    for vec in subsequences(n0 + k - 1, k - 1, local_symm2):
+                        local_symm = max(local_symm2, 1) - vec.count(1)
+                        if local_symm < n0:
+                            rel2 = partial_unsymmetrize_vec(rel, g, r, get_marks(n0, local_symm),
+                                                            get_marks(n0, n0), MODULI_SMALL)
+                        else:
+                            rel2 = copy(rel)
                         for i in range(k - 1):
                             rel2 = insertion_pullback(
-                                rel2, g, r, n0 + i, vec[i], MODULI_SMALL)
-                        rel2 = insertion_pullback2(
-                            rel2, g, r, n0 + k - 1, vec2[0], moduli_type)
+                                rel2, vec[i], g, r, n0 + i, local_symm, MODULI_SMALL, False)
+                            if vec[i] == 1:
+                                local_symm += 1
+                        local_symm = local_symm2
+                        rel2 = insertion_pullback(
+                            rel2, vec2[0], g, r, n0 + k - 1, local_symm, moduli_type, True)
+                        if vec2[0] == 1:
+                            local_symm += 1
                         for i in range(n - n0 - k):
                             rel2 = insertion_pullback(
-                                rel2, g, r, n0 + k + i, vec2[i + 1], moduli_type)
-                        answer.append(rel2)
+                                rel2, vec2[i + 1], g, r, n0 + k + i, local_symm, moduli_type, False)
+                            if vec2[i + 1] == 1:
+                                local_symm += 1
+                        answer.append(simplify_sparse(rel2))
     dprint("End pullback_derived (%s,%s,%s,%s): %s", g,
            r, n, moduli_type, floor(get_memory_usage()))
+    answer = remove_duplicates(answer)
     return answer
 
 
 @cached_function
-def interior_derived_rels(g, r, n=0, moduli_type=MODULI_ST):
+def interior_derived_rels(g, r, n, symm, moduli_type=MODULI_ST):
+    r"""
+    Returns a list of relations that are derived from relations with
+    lower codimension by multlication with psi- and kappa-classes.
+    """
     dprint("Start interior_derived (%s,%s,%s,%s): %s", g,
            r, n, moduli_type, floor(get_memory_usage()))
-    answer = copy(pullback_derived_rels(g, r, n, moduli_type))
+    answer = copy(pullback_derived_rels(g, r, n, symm, moduli_type))
     for r0 in range(r):
-        pullback_rels = copy(choose_basic_rels(g, r0, n, moduli_type))
-        pullback_rels += pullback_derived_rels(g, r0, n, moduli_type)
+        local_symm = max(symm - (r - r0), 0)
+        if local_symm < symm:
+            symm_map = symmetrize_map(g, r, get_marks(n, local_symm), get_marks(n, symm), moduli_type)
+        pullback_rels = [partial_unsymmetrize_vec(v, g, r0, get_marks(n, local_symm), get_marks(n, n), moduli_type) for v in choose_basic_rels(g, r0, n, moduli_type)]
+        pullback_rels += pullback_derived_rels(g, r0, n, local_symm, moduli_type)
         for rel in pullback_rels:
             for i in range(r - r0 + 1):
                 for sigma in Partitions(i):
-                    for tau in IntegerVectors(r - r0 - i, n):
+                    for tau in IntegerVectors(r - r0 - i, n - local_symm):
                         rel2 = copy(rel)
                         rcur = r0
-                        for m in range(n):
+                        for m in range(n - local_symm):
                             for mm in range(tau[m]):
                                 rel2 = psi_multiple(
-                                    rel2, m + 1, g, rcur, n, moduli_type)
+                                    rel2, get_marks(n, local_symm)[-m - 1], g, rcur, n, local_symm, moduli_type)
                                 rcur += 1
                         for m in sigma:
                             rel2 = kappa_multiple(
-                                rel2, m, g, rcur, n, moduli_type)
+                                rel2, m, g, rcur, n, local_symm, moduli_type)
                             rcur += m
-                        answer.append(rel2)
+                        if local_symm < symm:
+                            rel2 = [[symm_map[y[0]], y[1]] for y in rel2]
+                        answer.append(simplify_sparse(rel2))
     dprint("End interior_derived (%s,%s,%s,%s): %s", g,
            r, n, moduli_type, floor(get_memory_usage()))
+    answer = remove_duplicates(answer)
     return answer
 
 
 @cached_function
-def symmetrize_map(g, r, markings=(), moduli_type=MODULI_ST):
-    markings2 = tuple([1 for i in markings])
+def symmetrize_map(g, r, markings, symm_markings, moduli_type):
+    r"""
+    Returns the map for symmetrizing a stratum by replacing its ``markings`` with ``symm_markings``.
+    Requires ``symm_markings`` to be more symmetrized than ``markings``.
+    """
     gens = all_strata(g, r, markings, moduli_type)
-    map = []
+    dif = markings.count(1) - 2
+    symm_map = []
     for G in gens:
         GG = Graph(G.M)
         for i in range(1, GG.M.ncols()):
             if GG.M[0, i][0] > 0:
-                GG.M[0, i] = R(1)
-        map.append(num_of_stratum(GG, g, r, markings2, moduli_type))
-    return map
+                GG.M[0, i] = R(symm_markings[GG.M[0, i][0] + dif])
+        symm_map.append(num_of_stratum(GG, g, r, symm_markings, moduli_type))
+    return symm_map
 
 
 @cached_function
-def partial_symmetrize_map(g, r, markings=(), moduli_type=MODULI_ST):
-    markings1 = tuple(range(1, len(markings) + 1))
-    gens = all_strata(g, r, markings1, moduli_type)
-    map = []
-    for G in gens:
-        GG = Graph(G.M)
-        for i in range(1, GG.M.ncols()):
-            if GG.M[0, i][0] > 0:
-                GG.M[0, i] = R(markings[GG.M[0, i][0] - 1])
-        map.append(num_of_stratum(GG, g, r, markings, moduli_type))
-    return map
+def partial_unsymmetrize_map(g, r, markings, symm_markings, moduli_type):
+    r"""
+    Returns map that replaces a stratum with ``markings`` by a linear combination of strata with ``symm_markings``.
+    This is an inverse of symmetrize_map.
+    The coefficient of each stratum in the output is the size of its orbit under the corresponding symmetric action.
+    Requires ``symm_markings`` to be more symmetrized than ``markings``.
+    """
+    target_symm = markings.count(1)
+    symm = symm_markings.count(1)
+    n = len(markings)
+    if target_symm == symm:
+        print("this should not be happening?")
+        return -1
+    if target_symm + 1 < symm:
+        return [partial_unsymmetrize_vec(us, g, r, markings, get_marks(n, target_symm + 1), moduli_type) for us in partial_unsymmetrize_map(g, r, get_marks(n, target_symm + 1), symm_markings, moduli_type)]
+    gens = all_strata(g, r, markings, moduli_type)
+    orbits = {}
+    for i in range(len(gens)):
+        if i in orbits.keys():
+            continue
+        orbits[i] = 1
+        G = gens[i]
+        for j in range(1, G.M.ncols()):
+            if G.M[0, j][0] == 2:
+                pt2 = j
+                break
+        for j in range(1, G.M.ncols()):
+            if G.M[0, j][0] == 1:
+                GG = Graph(G.M)
+                GG.M[0, j] += 1
+                GG.M[0, pt2] -= 1
+                num = num_of_stratum(GG, g, r, markings, moduli_type)
+                if num in orbits.keys():
+                    orbits[num] = orbits[num] + 1
+                else:
+                    orbits[num] = 1
+    symm_map = symmetrize_map(g, r, markings, symm_markings, moduli_type)
+    result = [[] for i in range(num_strata(g, r, symm_markings, moduli_type))]
+    for k in orbits.keys():
+        result[symm_map[k]].append([k, orbits[k]])
+    return result
 
 
+def partial_unsymmetrize_vec(vec, g, r, markings, symm_markings, moduli_type):
+    r"""
+    Applies partial_symmetrize_map to a relation to calculate its unsymmetrized version.
+    """
+    if markings == symm_markings:
+        return vec
+    unsym_map = partial_unsymmetrize_map(g, r, markings, symm_markings, moduli_type)
+    vec2 = []
+    for x in vec:
+        aut = 0
+        for j in unsym_map[x[0]]:
+            aut += j[1]
+        for j in unsym_map[x[0]]:
+            vec2.append([j[0], x[1] * j[1] / QQ(aut)])
+    vec2 = simplify_sparse(vec2)
+    return vec2
+
+
+# this is faster than partial_unsymmetrize_map when both are defined
 @cached_function
 def unsymmetrize_map(g, r, markings=(), moduli_type=MODULI_ST):
+    r"""
+    Does the same as partial_unsymmetrize_map but is faster.
+    Only works for unsymmetrizing from complete symmetry.
+    """
     markings2 = tuple([1 for i in markings])
-    sym_map = symmetrize_map(g, r, markings, moduli_type)
+    sym_map = symmetrize_map(g, r, markings, get_marks(len(markings), len(markings)), moduli_type)
     map = [[] for i in range(num_strata(g, r, markings2, moduli_type))]
     for i in range(len(sym_map)):
         map[sym_map[i]].append(i)
@@ -2590,24 +2760,23 @@ def unsymmetrize_vec(vec, g, r, markings=(), moduli_type=MODULI_ST):
     for x in vec:
         aut = len(unsym_map[x[0]])
         for j in unsym_map[x[0]]:
-            vec2.append([j, QQ((x[1], aut))])
+            vec2.append([j, x[1] / QQ(aut)])
     vec2 = simplify_sparse(vec2)
     return vec2
 
 
-def derived_rels(g, r, n=0, moduli_type=MODULI_ST):
+def derived_rels(g, r, n, symm, moduli_type=MODULI_ST):
+    r"""
+    Returns a list of relations that are derived from relations with
+    lower genus, codimension, and/or number of points.
+    This is done by taking a Graph and inserting a relation at a vertex.
+    """
     dprint("Start derived (%s,%s,%s,%s): %s", g, r,
            n, moduli_type, floor(get_memory_usage()))
-    markings = tuple([1 for _ in range(n)])
-    # generators = all_strata(g, r, markings, moduli_type)
-    sym_map = symmetrize_map(g, r, tuple(range(1, n + 1)), moduli_type)
-    answer = []
-    for rel in interior_derived_rels(g, r, n, moduli_type):
-        rel2 = []
-        for x in rel:
-            rel2.append([sym_map[x[0]], x[1]])
-        rel2 = simplify_sparse(rel2)
-        answer.append(rel2)
+    if dim_form(g, n, moduli_type) < r:
+        return []
+    markings = get_marks(n, symm)
+    answer = copy(interior_derived_rels(g, r, n, symm, moduli_type))
     if moduli_type <= MODULI_SM:
         return answer
     for r0 in range(1, r):
@@ -2621,6 +2790,10 @@ def derived_rels(g, r, n=0, moduli_type=MODULI_ST):
                         good = False
                         break
                 if good:
+                    localsymm = 0
+                    for j in range(G.M.ncols()):
+                        if G.M[i, j][0] == 1 and G.M[0, j][0] == 1:
+                            localsymm += 1
                     g2 = G.M[i, 0][0]
                     if 3 * (r - r0) < g2 + 1:
                         continue
@@ -2628,7 +2801,7 @@ def derived_rels(g, r, n=0, moduli_type=MODULI_ST):
                     if dim_form(g2, d, moduli_type) < r - r0:
                         continue
                     strata2 = all_strata(
-                        g2, r - r0, tuple(range(1, d + 1)), moduli_type)
+                        g2, r - r0, get_marks(d, localsymm), moduli_type)
                     which_gen_list = [
                         -1 for num in range(len(strata2))]
                     for num in range(len(strata2)):
@@ -2636,9 +2809,8 @@ def derived_rels(g, r, n=0, moduli_type=MODULI_ST):
                         G_copy.replace_vertex_with_graph(i, strata2[num])
                         which_gen_list[num] = num_of_stratum(
                             G_copy, g, r, markings, moduli_type)
-                    rel_list = copy(choose_basic_rels(
-                        g2, r - r0, d, moduli_type))
-                    rel_list += interior_derived_rels(g2, r - r0, d, moduli_type)
+                    rel_list = [partial_unsymmetrize_vec(br, g2, r - r0, get_marks(d, localsymm), get_marks(d, d), moduli_type) for br in choose_basic_rels(g2, r - r0, d, moduli_type)]
+                    rel_list += interior_derived_rels(g2, r - r0, d, localsymm, moduli_type)
                     for rel0 in rel_list:
                         relation = []
                         for x0, x1 in rel0:
@@ -2650,6 +2822,13 @@ def derived_rels(g, r, n=0, moduli_type=MODULI_ST):
     dprint("End derived (%s,%s,%s,%s): %s", g, r, n,
            moduli_type, floor(get_memory_usage()))
     return answer
+
+
+@cached_function
+def get_marks(n, symm):
+    if symm == 0:
+        return tuple(range(1, n + 1))
+    return tuple([1 for _ in range(symm)]) + tuple(range(2, n - symm + 2))
 
 
 def remove_duplicates(L):
@@ -2730,7 +2909,7 @@ def compute_rank_sparse(D, row_order, col_order):
             if row_order_rank[ii] > row_order_rank[i]:
                 T.append(ii)
         for k in S[1:]:
-            rat = QQ((D[i, k], D[i, j]))
+            rat = D[i, k] / QQ(D[i, j])
             for ii in T:
                 if (ii, k) not in D:
                     D[ii, k] = 0
