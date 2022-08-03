@@ -629,14 +629,14 @@ class StableGraph(SageObject):
             sage: H = StableGraph([1, 0, 1], [[1], [2, 3, 5], [4, 6]], [(1, 2), (3, 4), (5, 6)])
             sage: _ = G.is_isomorphic(H, certificate=True)
 
-        Check for https://gitlab.com/jo314schmitt/admcycles/issues/22::
+        Check for https://gitlab.com/modulispaces/admcycles/issues/22::
 
             sage: g1 = StableGraph([0, 0], [[1, 3], [2,4]], [(1, 2), (3, 4)])
             sage: g2 = StableGraph([0, 0], [[1], [2]], [(1, 2)])
             sage: g1.is_isomorphic(g2)
             False
 
-        Check for https://gitlab.com/jo314schmitt/admcycles/issues/24::
+        Check for https://gitlab.com/modulispaces/admcycles/issues/24::
 
             sage: gr1 = StableGraph([0, 0, 0, 2, 1, 2], [[1, 2, 6], [3, 7, 8], [4, 5, 9], [10], [11], [12]], [(6, 7), (8, 9), (3, 10), (4, 11), (5, 12)])
             sage: gr2 = StableGraph([0, 0, 1, 1, 1, 2], [[1, 2, 5, 6, 7], [3, 4, 8], [9], [10], [11], [12]], [(7, 8), (3, 9), (4, 10), (5, 11), (6, 12)])
@@ -1462,7 +1462,7 @@ class StableGraph(SageObject):
         self._maxleg += 2
         return (self._maxleg - 1, self._maxleg)
 
-    def rename_legs(self, dic, shift=None, inplace=True, return_dicts=False, mutable=False):
+    def rename_legs(self, dic, shift=None, inplace=True, return_dicts=False, mutable=False, tidyup=True):
         r"""
         Rename the markings according to the dictionary ``dic``.
 
@@ -1585,10 +1585,12 @@ class StableGraph(SageObject):
         if inplace:
             result = self
             result.relabel({}, all_legs_relabelling, inplace=True)
-            result.tidy_up()
+            if tidyup:  # by default it will sort the list of legs and edges
+                result.tidy_up()
         else:
             result = self.relabel({}, all_legs_relabelling, inplace=False, mutable=True)
-            result.tidy_up()
+            if tidyup:  # by default it will sort the list of legs and edges
+                result.tidy_up()
             if not mutable:
                 result.set_immutable()
 
@@ -2032,7 +2034,7 @@ class StableGraph(SageObject):
             sage: g = StableGraph([0,0], [[1,3,4], [2,5,6]], [(3,5),(4,6)])
             sage: g.to_tautclass()
             doctest:...: DeprecationWarning: to_tautclass is deprecated. Please use to_tautological_class instead.
-            See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+            See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
             Graph :      [0, 0] [[1, 3, 4], [2, 5, 6]] [(3, 5), (4, 6)]
             Polynomial : 1
        """
@@ -2052,7 +2054,7 @@ class StableGraph(SageObject):
         return FreeModule(ZZ, ne)
 
     # TODO: implement cache as this is used intensively in the flow code below
-    # See https://gitlab.com/jo314schmitt/admcycles/issues/14
+    # See https://gitlab.com/modulispaces/admcycles/issues/14
     def spanning_tree(self, root=0):
         r"""
         Return a spanning tree.
