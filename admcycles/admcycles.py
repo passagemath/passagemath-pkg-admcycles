@@ -2204,7 +2204,7 @@ class decstratum(SageObject):
         if poly is None:
             # NOTE: the following might be wrong as the Python integer 1 is unlikely to
             # be an element of the base ring
-            # See https://gitlab.com/jo314schmitt/admcycles/-/issues/83
+            # See https://gitlab.com/modulispaces/admcycles/-/issues/83
             self.poly = kppoly([(kappa, psi)], [1])
         else:
             if isinstance(poly, kppoly):
@@ -5439,10 +5439,10 @@ def kappaclass(a, g=None, n=None):
       sage: from admcycles import kappaclass, reset_g_n
       sage: reset_g_n(1, 2)
       doctest:...: DeprecationWarning: reset_g_n is deprecated. Please use TautologicalRing instead.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+      See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
       sage: a = kappaclass(2)
       doctest:...: DeprecationWarning: Use of kappaclass without specifying g,n is deprecated.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+      See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
       sage: a
       Graph :      [1] [[1, 2]] []
       Polynomial : (kappa_2)_0
@@ -5500,10 +5500,10 @@ def psiclass(i, g=None, n=None):
       sage: from admcycles import psiclass, reset_g_n
       sage: reset_g_n(2, 2)
       doctest:...: DeprecationWarning: reset_g_n is deprecated. Please use TautologicalRing instead.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+      See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
       sage: a = psiclass(1)
       doctest:...: DeprecationWarning: Use of psiclass without specifying g,n is deprecated.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+      See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
       sage: a
       Graph :      [2] [[1, 2]] []
       Polynomial : psi_1
@@ -5567,10 +5567,10 @@ def sepbdiv(g1, A, g=None, n=None):
       sage: from admcycles import sepbdiv, reset_g_n
       sage: reset_g_n(2, 2)
       doctest:...: DeprecationWarning: reset_g_n is deprecated. Please use TautologicalRing instead.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+      See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
       sage: a = sepbdiv(1, [1])
       doctest:...: DeprecationWarning: Use of sepbdiv without specifying g,n is deprecated.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+      See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
       sage: parent(a)
       TautologicalRing(g=2, n=2, moduli='st') over Rational Field
     """
@@ -5631,10 +5631,10 @@ def irrbdiv(g=None, n=None):
       sage: from admcycles import irrbdiv, reset_g_n
       sage: reset_g_n(1, 1)
       doctest:...: DeprecationWarning: reset_g_n is deprecated. Please use TautologicalRing instead.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+      See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
       sage: irrbdiv()
       doctest:...: DeprecationWarning: Use of irrbdiv without specifying g,n is deprecated.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+      See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
       Graph :      [0] [[1, 2, 3]] [(2, 3)]
       Polynomial : 1
     """
@@ -5862,10 +5862,10 @@ def lambdaclass(d, g=None, n=None, pull=True):
 
       sage: reset_g_n(1,1)
       doctest:...: DeprecationWarning: reset_g_n is deprecated. Please use TautologicalRing instead.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+      See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
       sage: lambdaclass(1)
       doctest:...: DeprecationWarning: Use of lambdaclass without specifying g,n is deprecated.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+      See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
       Graph :      [1] [[1]] []
       Polynomial : 1/12*(kappa_1)_0 - 1/12*psi_1
       <BLANKLINE>
