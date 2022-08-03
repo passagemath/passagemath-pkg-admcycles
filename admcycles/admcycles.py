@@ -3159,11 +3159,11 @@ def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
         rel = DR.rels_matrix(g, r, n, symm=0, moduli_type=get_moduli(moduli, DRpy=True), usespin=spinmethod)
         relconv = matrix([DR.convert_vector_to_monomial_basis(rel.row(i), g, r, tuple(range(1, n + 1)),
                          moduli_type=get_moduli(moduli, DRpy=True)) for i in range(rel.nrows())])
-        del(rel)
+        del rel
         reverseindices = list(range(relconv.ncols()))
         reverseindices.reverse()
         reordrelconv = relconv.matrix_from_columns(reverseindices)
-        del(relconv)
+        del relconv
         reordrelconv.echelonize()  # (algorithm='classical')
 
         reordnongens = reordrelconv.pivots()

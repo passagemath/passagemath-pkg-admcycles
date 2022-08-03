@@ -419,7 +419,7 @@ class EmbeddedLevelGraph(SageObject):
         other_level = self.LG.level_number(self.LG.levelofleg(other_leg))
         if level != other_level:
             return False
-        assert(level == other_level)
+        assert level == other_level
         emb_leg = self.level(level)._leg_dict[leg]
         emb_other_leg = self.level(level)._leg_dict[other_leg]
         for orbit in self.level(level).leg_orbits:
@@ -910,7 +910,7 @@ class EmbeddedLevelGraph(SageObject):
         def vertex_maps(sl, tl):
             if not sl:
                 # all entries of tl should be None at this point:
-                assert(all(tv is None for tv in tl))
+                assert all(tv is None for tv in tl)
                 legal_v_maps.append(curr_v_map.copy())
                 return
             curr_v = sl.pop()
@@ -941,7 +941,7 @@ class EmbeddedLevelGraph(SageObject):
         def leg_maps(sl, tl):
             if not sl:
                 # all entries of tl should be None at this point:
-                assert(all(tleg is None for tleg in tl))
+                assert all(tleg is None for tleg in tl)
                 legal_l_maps.append(curr_l_map.copy())
                 return
             curr_l = sl.pop()
