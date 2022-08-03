@@ -951,7 +951,34 @@ class TautologicalAdmClass(ModuleElement):
         #pushed_terms={cov._target: cov.prod_of_hurwitz()*term._stratumclass for cov,term in self._terms.items()}
         return CD.element_class(CD, pushed_terms)
 
+    def evaluate(self):
+        r"""
+        Computes integral against the fundamental class of the admissible
+        cover space, i.e. the degree as a zero cycle.
 
+        EXAMPLES::
+        
+            sage: from admcycles.hurwitz.admcover import phi_pullback
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2,1)
+            sage: for D in R.generators(1):
+            ....:     intnum = phi_pullback(D,1,1,3,{1:[3]}).evaluate()
+            ....:     print(D)
+            ....:     print(intnum)
+            Graph :      [2] [[1]] []
+            Polynomial : (kappa_1)_0
+            3/8
+            Graph :      [2] [[1]] []
+            Polynomial : psi_1
+            1/24
+            Graph :      [1, 1] [[3], [1, 4]] [(3, 4)]
+            Polynomial : 1
+            0
+            Graph :      [1] [[3, 4, 1]] [(3, 4)]
+            Polynomial : 1
+            10/3
+        """
+        return self.delta_pushforward().evaluate()
 
 
 
