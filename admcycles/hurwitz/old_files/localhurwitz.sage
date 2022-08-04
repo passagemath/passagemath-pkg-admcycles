@@ -395,7 +395,6 @@ def disconnected_burnside(genus,degree,profiles):
         1
         sage: disconnected_burnside(1,4,[[2,1,1],[2,1,1]])
         80
-        
     """     
     n=factorial(degree);
     all_partitions = Partitions(degree).list();
@@ -465,7 +464,6 @@ def q_orbifold_r_spin_Hurwitz(g,partition,q,r):
         1/3
         sage: q_orbifold_r_spin_Hurwitz(0,[3,3,3],1,10)
         10
-        
     """   
     
     n = len(partition);
@@ -626,8 +624,7 @@ def ELSV_reader(profiles):
         sage: ELSV_reader([[4],[2,1,1],[2,1,1],[4]])
         (False, -1)
         sage: ELSV_reader([[2,2],[4],[2,1,1],[2,1,1]])
-        (False, -1)
-        
+        (False, -1)   
     """    
     
 
@@ -810,8 +807,6 @@ def branch_k_partition(profiles,k):
          [[(1, 2)], [(1, 3)], [(1, 3), (1, 3)]],
          [[(1, 3)], [(1, 2)], [(1, 3), (1, 3)]],
          [[(1, 3)], [(1, 3)], [(1, 2), (1, 3)]]]
-         
-
     """        
     
     profiles.sort();
@@ -935,7 +930,6 @@ def sumup_degrees(profiles):
         2
         sage: sumup_degrees([(1, 2), (2,2)])
         4
-        
     """        
     degree_sum=0;
     for ii in profiles:
@@ -959,7 +953,6 @@ def degree_coumpter(profiles):
         2
         sage: degree_coumpter([(1,2),(1,3),(2,2),(2,2),(2,1)])
         5
-        
     """            
     degree=0;
     position=profiles[0][0]
@@ -997,7 +990,6 @@ def two_times_domain_genus_computer(profiles,base_genus,degree):
         0
         sage: two_times_domain_genus_computer([(1,2),(2,2)],1,2)
         4
-        
     """        
             
     ramifications=sumup_degrees(profiles)-len(profiles);
@@ -1064,7 +1056,6 @@ def another_tuple_to_list(profiles):
     
         sage: another_tuple_to_list(((1,2),(1,3),(2,2),(2,3)))
         [(1, 2), (1, 3), (2, 2), (2, 3)]
-    
     """
     my_list=[];
     for profile in profiles:
@@ -1104,7 +1095,6 @@ def connected_recursion(base_genus,degree,profiles):
         6
         sage: connected_recursion(0,5,((1, 2), (1, 2), (1, 1), (2, 3), (2, 1), (2, 1), (3, 3), (3, 1), (3, 1), (4, 3), (4, 1), (4, 1)))
         12
-        
     """    
     
     profiles=another_tuple_to_list(profiles);
@@ -1252,7 +1242,6 @@ def connected_hurwitz_recursion(base_genus,degree,profiles):
         1440
         sage: connected_hurwitz_recursion(2,2,[[]])
         15/2
-     
     """    
     new_profiles=tuple(profile_translator_to_new(profiles));
     return connected_recursion(base_genus,degree,new_profiles);
