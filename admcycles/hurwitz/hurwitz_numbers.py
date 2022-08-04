@@ -142,6 +142,49 @@ def connected_hurwitz(target_g,degree,profiles):
         0
         sage: connected_hurwitz(0,4,((2,2),(2,1,1),(2,1,1),(2,1,1),(2,1,1)))
         12
+    """
+    return ZZ(len(monodromy_representations(target_g,degree,profiles,connected=True)))/factorial(degree)
+
+def monodromy_representations(target_g,degree,profiles,connected=True):
+    r"""
+    Compute the list of monodromy representations for covers with a fixed target genus,
+    degree and list of ramification profiles.
+    
+    Each representation is a tuple (a1, b1, ..., ag, bg, gamma1, ..., gammab) of elements
+    in the SymmetricGroup(degree), giving the images of the standard generators of
+    the fundamental group of the punctured target curve. Thus they satisfy
+    
+    a1*b1*a1^{-1}*b1^{-1} * ... * ag^{-1}*bg^{-1} * gamma1 * ... * gammab = 1.
+    
+    INPUT::
+
+        - target_g : a non-negative integer
+        
+        - degree : a non-negative integer
+        
+        - profiles : a tuple of tuples of positive integers or empty
+        
+        - connected : bool (default: True) whether to restrict to representations 
+                      leading to a connected cover
+
+    EXAMPLES::
+        
+        sage: from admcycles.hurwitz.hurwitz_numbers import monodromy_representations
+        sage: monodromy_representations(0,3,((3,),(3,)))
+        [[(1,2,3), (1,3,2)], [(1,3,2), (1,2,3)]]
+        sage: monodromy_representations(1,2,())
+        [[(), (1,2)], [(1,2), ()], [(1,2), (1,2)]]
+        sage: monodromy_representations(1,2,(), connected=False)
+        [[(), ()], [(), (1,2)], [(1,2), ()], [(1,2), (1,2)]]
+    
+    We can check that the outputs satisfy the relation of the fundamental group
+    in an example::
+    
+        sage: m = monodromy_representations(1,3,((3,)))[0]
+        sage: m
+        [(1,3,2), (2,3), (1,3,2)]
+        sage: m[0]*m[1]*m[0]^(-1)*m[1]^(-1)*m[2]
+        ()
     """ 
     final_results = [];
     
@@ -197,7 +240,7 @@ def connected_hurwitz(target_g,degree,profiles):
                 group_elements_2=[];
                 if group_product == identity:
                     G_sub = PermutationGroup(group_elements);
-                    if G_sub.is_transitive((ellipsis_range(_sage_const_1 ,Ellipsis,degree))) == True:
+                    if (not connected) or G_sub.is_transitive((ellipsis_range(_sage_const_1 ,Ellipsis,degree))):
                         big_counter=big_counter+_sage_const_1 ;
                         final_results.append(group_elements);
     if target_g==_sage_const_0 :
@@ -212,13 +255,13 @@ def connected_hurwitz(target_g,degree,profiles):
                 if group_product == identity:
                     G_sub = PermutationGroup(group_elements);
 
-                    if G_sub.is_transitive((ellipsis_range(_sage_const_1 ,Ellipsis,degree))) == True:
+                    if (not connected) or G_sub.is_transitive((ellipsis_range(_sage_const_1 ,Ellipsis,degree))):
                         
                         big_counter=big_counter+_sage_const_1 ;
                         final_results.append(group_elements);
     hurwitz_number =  big_counter/factorial(degree);
     
-    return big_counter/factorial(degree)
+    return final_results
     
     
 def simple_ramification_ELSV(mu,g):
