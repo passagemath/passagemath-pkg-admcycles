@@ -2,7 +2,8 @@ from admcycles import StableGraph
 from admcycles import admcycles
 import collections
 from collections import Counter
-from itertools import combinations
+import itertools
+import operator
 from functools import lru_cache
 from admcycles.admcycles import kppoly
 from admcycles.admcycles import decstratum
@@ -18,6 +19,7 @@ import numbers
 
 from sage.misc.cachefunc import cached_method
 from sage.misc.misc_c import prod
+from sage.misc.functional import order
 
 from sage.categories.functor import Functor
 from sage.categories.pushout import ConstructionFunctor
@@ -30,11 +32,18 @@ from sage.structure.parent import Parent
 from sage.structure.element import ModuleElement, parent
 
 from sage.rings.integer_ring import ZZ
+from sage.rings.integer import Integer
 from sage.rings.rational_field import QQ
 from sage.combinat.all import Partitions
 from sage.combinat.integer_vector import IntegerVectors
+from sage.combinat.subset import Subsets
+
+from sage.groups.perm_gps.permgroup_named import SymmetricGroup
+from sage.groups.perm_gps.permgroup import PermutationGroup
+from sage.categories.vector_spaces import VectorSpaces
 
 from sage.arith.all import factorial, bernoulli, multinomial
+from sage.functions.other import floor
 
 from sage.modules.free_module_element import vector
 
@@ -44,7 +53,7 @@ from admcycles.tautological_ring import TautologicalRing
 from admcycles.admcycles import FZreconstruct
 
 
-from admcycles.hurwitz.Hurwitz import *
+from admcycles.hurwitz.hurwitz_numbers import connected_hurwitz, monodromy_representations
 
 class AdmissibleCoverGraph(object):
     r"""
@@ -2080,7 +2089,7 @@ def cached_monodromy_representation_hurwitz(downGenus,d,ramification,check=True)
             if not sum(ramification[i]) == d:
                 raise ValueError('ramifications have to sum up to d')
     list_ram=[list(i) for i in ramification]
-    monList= list(monodromy_representation_hurwitz(downGenus,d,list_ram, connected=False)[1])
+    monList= list(monodromy_representations(downGenus,d,list_ram, connected=False))
     if monList == []:
         return []
     else:
