@@ -155,6 +155,30 @@ def connected_hurwitz(target_g,degree,profiles):
     return ZZ(len(monodromy_representations(target_g,degree,profiles,connected=True)))/factorial(degree)
 
 def disconnected_hurwitz(target_g,degree,profiles):
+    r"""
+    Computes the possibly disconnected Hurwitz number given the target genus, 
+    degree of the map, and ramification profiles given as a list/tuple of 
+    partitions of degree. 
+    
+    This uses an enumeration of monodromy representations within Sage.
+    
+    INPUT::
+
+        - target_g : non negative integer
+        
+        - degree : positive integer
+        
+        - profiles : a list/tuple of list/tuples of positive integers, each of which is a partition of degree
+        
+
+    EXAMPLES::
+        
+        sage: from admcycles.hurwitz.hurwitz_numbers import disconnected_hurwitz
+        sage: disconnected_hurwitz(0,6,[[6],[6]])
+        1/6
+        sage: disconnected_hurwitz(1,2,[])
+        2
+    """     
     target_g = ZZ(target_g)
     degree = ZZ(degree)
     return ZZ(len(monodromy_representations(target_g,degree,profiles,connected=False)))/factorial(degree)    
@@ -413,13 +437,17 @@ def cycle_to_permu(cycles,degree):
 
 
 
-def disconnected_burnside(genus,degree,profiles):
+def disconnected_burnside(target_g,degree,profiles):
     r"""
-    This function computes the possibly disconnected Hurwitz number given the domain genus, degree of the map, and
-    ramification profiles given as a list/tuple of partitions of degree. This uses burnside formula for computation
+    Computes the possibly disconnected Hurwitz number given the target genus, 
+    degree of the map, and ramification profiles given as a list/tuple of 
+    partitions of degree. 
+    
+    This uses the Burnside character formula for computation.
+    
     INPUT::
 
-        - genus : non negative integer
+        - target_g : non negative integer
         
         - degree : positive integer
         
@@ -437,7 +465,7 @@ def disconnected_burnside(genus,degree,profiles):
         80
         
     """     
-    genus = ZZ(genus)
+    target_g = ZZ(target_g)
     degree = ZZ(degree)
     n=factorial(degree);
     all_partitions = Partitions(degree).list();
@@ -471,7 +499,7 @@ def disconnected_burnside(genus,degree,profiles):
                 product=product*char_permu*size_C_g/rho_dimension;
                 continue;
         
-        product=product*(rho_dimension/n)**(_sage_const_2 -_sage_const_2 *genus);
+        product=product*(rho_dimension/n)**(_sage_const_2 -_sage_const_2 *target_g);
         result=result+product;
         product=_sage_const_1 ;
         counter=counter+_sage_const_1 ;
@@ -1023,7 +1051,7 @@ def degree_coumpter(profiles):
     
 
 
-def two_times_domain_genus_computer(profiles,base_genus,degree):
+def two_times_domain_genus_computer(profiles,target_g,degree):
     r"""
     Given ramification profiles labelled by each branch point: i.e. in a form of a list of tuples. 
     and the genus of the target curves and the degree of the map, this function computes two times the
@@ -1037,7 +1065,7 @@ def two_times_domain_genus_computer(profiles,base_genus,degree):
 
         - profiles : list of tuple of integers
         
-        - base_genus : nonnegative integer
+        - target_g : nonnegative integer
         
         - degree : positive integer
 
@@ -1052,7 +1080,7 @@ def two_times_domain_genus_computer(profiles,base_genus,degree):
     """        
             
     ramifications=sumup_degrees(profiles)-len(profiles);
-    return (_sage_const_2 *base_genus-_sage_const_2 )*degree+ramifications+_sage_const_2 ;
+    return (_sage_const_2 *target_g-_sage_const_2 )*degree+ramifications+_sage_const_2 ;
     
     
 def breakup_list(profiles):
@@ -1130,7 +1158,7 @@ def another_tuple_to_list(profiles):
   
   
 @cached_function
-def connected_recursion(base_genus,degree,profiles):
+def connected_recursion(target_g,degree,profiles):
     r"""
     Given a list of tuples which are all the ramification profiles labelled by branch points, the degree
     of the target Riemann surfafce, and the degree of the map. This function computes the connected Hurwitz number
@@ -1143,7 +1171,7 @@ def connected_recursion(base_genus,degree,profiles):
 
     INPUT::
     
-        - base_genus : non negative integer
+        - target_g : non negative integer
         
         - degree : positive integer
 
@@ -1160,19 +1188,19 @@ def connected_recursion(base_genus,degree,profiles):
         12
         
     """    
-    base_genus = ZZ(base_genus)
+    target_g = ZZ(target_g)
     degree = ZZ(degree)
     profiles=another_tuple_to_list(profiles);
     old_profiles=profile_translator_to_old(profiles);
    
-    if R_ELSV_Reader(old_profiles)[_sage_const_0 ]==True and base_genus==_sage_const_0 :
+    if R_ELSV_Reader(old_profiles)[_sage_const_0 ]==True and target_g==_sage_const_0 :
        
         return R_ELSV_Reader(old_profiles)[_sage_const_1 ];
     
-    if ELSV_reader(old_profiles)[_sage_const_0 ]==True and base_genus==_sage_const_0 :
+    if ELSV_reader(old_profiles)[_sage_const_0 ]==True and target_g==_sage_const_0 :
         mu=ELSV_reader(old_profiles)[_sage_const_1 ];
         
-        g=two_times_domain_genus_computer(profiles,base_genus,degree)/_sage_const_2 ;
+        g=two_times_domain_genus_computer(profiles,target_g,degree)/_sage_const_2 ;
         
         return simple_ramification_ELSV(mu,int(g));
     if profiles==[[]] and degree==_sage_const_1 :
@@ -1180,8 +1208,8 @@ def connected_recursion(base_genus,degree,profiles):
      
 
     if degree <=_sage_const_2 :
-        return connected_hurwitz(base_genus,degree,old_profiles);
-    disconnected_hurwitz=disconnected_burnside(base_genus,degree,old_profiles);
+        return connected_hurwitz(target_g,degree,old_profiles);
+    disconnected_hurwitz=disconnected_burnside(target_g,degree,old_profiles);
     
     for profile in old_profiles:
         if len(profile)==_sage_const_1 :
@@ -1228,7 +1256,7 @@ def connected_recursion(base_genus,degree,profiles):
                     break;
                 if red_flag==_sage_const_0 :
                     #two_times_domain_genus=0;
-                    two_times_domain_genus=two_times_domain_genus_computer(geometric_partition_ii,base_genus,ref_degree);
+                    two_times_domain_genus=two_times_domain_genus_computer(geometric_partition_ii,target_g,ref_degree);
                     if two_times_domain_genus<_sage_const_0  or two_times_domain_genus%_sage_const_2 ==_sage_const_1 :
                         
                         
@@ -1256,7 +1284,7 @@ def connected_recursion(base_genus,degree,profiles):
                 
                 degree=sum(old_profiles_of_one_component[_sage_const_0 ]);
                 
-                hurwitz_of_this_component=connected_recursion(base_genus,degree,tuple(profiles_of_one_component));
+                hurwitz_of_this_component=connected_recursion(target_g,degree,tuple(profiles_of_one_component));
                     
                 product=product*hurwitz_of_this_component;
             rest=rest+_sage_const_1 /factorial(k)*product;
@@ -1264,7 +1292,7 @@ def connected_recursion(base_genus,degree,profiles):
     return disconnected_hurwitz-rest;
 
 
-def connected_hurwitz_recursion(base_genus,degree,profiles):    
+def connected_hurwitz_recursion(target_g,degree,profiles):    
     r"""
     Given a list of lists of integers, i.e. the ramfication profiles,the degree
     of the target Riemann surfafce, and the degree of the map. This function computes the connected Hurwitz number
@@ -1277,7 +1305,7 @@ def connected_hurwitz_recursion(base_genus,degree,profiles):
 
     INPUT::
     
-        - base_genus : non negative integer
+        - target_g : non negative integer
         
         - degree : positve integer
 
@@ -1311,9 +1339,36 @@ def connected_hurwitz_recursion(base_genus,degree,profiles):
      
     """    
     new_profiles=tuple(profile_translator_to_new(profiles));
-    return connected_recursion(base_genus,degree,new_profiles);
+    return connected_recursion(target_g,degree,new_profiles);
 
 def gap_disconnected_hurwitz(target_g,degree,profiles):
+    r"""
+    Computes the possibly disconnected Hurwitz number given the target genus, 
+    degree of the map, and ramification profiles given as a list/tuple of 
+    partitions of degree. 
+    
+    This uses the optional package MapClass for GAP to compute the number of
+    monodromy representations.
+    
+    INPUT::
+
+        - target_g : non negative integer
+        
+        - degree : positive integer
+        
+        - profiles : a list/tuple of list/tuples of positive integers, each of which is a partition of degree
+        
+
+    EXAMPLES::
+        
+        sage: from admcycles.hurwitz.hurwitz_numbers import gap_disconnected_hurwitz
+        sage: gap_disconnected_hurwitz(0,6,[[6],[6]]) # optional - gap_packages
+        1/6
+        sage: gap_disconnected_hurwitz(0,7,[[7],[4,1,1,1],[4,1,1,1]]) # optional - gap_packages
+        1
+        sage: gap_disconnected_hurwitz(1,4,[[2,1,1],[2,1,1]]) # optional - gap_packages
+        80
+    """     
     prof = [''.join(repr(a) for a in monodromy_generator(pro)) for pro in profiles]
     prof_input = '['+', '.join(s for s in prof)+']'
     gap.load_package("mapclass")
@@ -1321,6 +1376,49 @@ def gap_disconnected_hurwitz(target_g,degree,profiles):
     return ZZ(gap(input_string))/factorial(degree)
 
 def gap_connected_hurwitz(target_g,degree,profiles,mapclass_terms=False):
+    r"""
+    Computes the connected Hurwitz number given the target genus, 
+    degree of the map, and ramification profiles given as a list/tuple of 
+    partitions of degree. 
+    
+    This uses the optional package MapClass for GAP to enumerate
+    monodromy representations and then checks which ones are transitive.
+    
+    INPUT::
+
+        - target_g : non negative integer
+        
+        - degree : positive integer
+        
+        - profiles : a list/tuple of list/tuples of positive integers, each of which is a partition of degree
+        
+    EXAMPLES::
+
+        sage: from admcycles.hurwitz.hurwitz_numbers import gap_connected_hurwitz
+        sage: gap_connected_hurwitz(0,5,[[2,2,1],[4,1],[4,1]]) # optional - gap_packages
+        2
+        sage: gap_connected_hurwitz(0,6,[[3,3],[3,1,1,1],[3,1,1,1],[3,1,1,1]]) # optional - gap_packages
+        6
+        sage: gap_connected_hurwitz(0,5,[[2,2,1],[3,1,1],[3,1,1],[3,1,1]]) # optional - gap_packages
+        12
+        sage: gap_connected_hurwitz(1,4,[[3,1]]) # optional - gap_packages
+        9
+        sage: gap_connected_hurwitz(1,4,[[3,1],[3,1]]) # optional - gap_packages
+        135
+        sage: gap_connected_hurwitz(1,4,[[2,2],[3,1]]) # optional - gap_packages
+        36
+        sage: gap_connected_hurwitz(1,3,[[2,1],[2,1],[2,1],[2,1]]) # optional - gap_packages
+        160
+        sage: gap_connected_hurwitz(2,3,[[2,1],[2,1],[2,1],[2,1]]) # optional - gap_packages
+        5824
+        sage: gap_connected_hurwitz(0,4,[[2,2],[3,1],[3,1],[2,2]]) # optional - gap_packages
+        3
+        sage: gap_connected_hurwitz(0,5,[[2,2,1]]+[[2,1,1,1]]*6) # optional - gap_packages
+        1440
+        sage: gap_connected_hurwitz(2,2,[[]]) # optional - gap_packages
+        15/2
+    """   
+    profiles = sorted(profiles)
     if not profiles:
         prof_input = '[()]'  # stopgap measure to avoid error
     else:
@@ -1358,9 +1456,9 @@ def gap_connected_hurwitz(target_g,degree,profiles,mapclass_terms=False):
 
 _testcases = [(0,2,((2,),(2,),(2,),(2,))),
               (1,3,((3,),)),
-              (2,2,()),
-              (1,5,((2,2,1),))
+              (2,2,())
               ]
+_hard_testcases = [(1,5,((2,2,1),))]
 
 def _run_tests():
     r"""
@@ -1380,12 +1478,15 @@ def _run_tests():
         Connected numbers : 15/2 15/2 15/2
         Disconnected numbers : 8 8 8
         (1, 5, ((2, 2, 1),))
-        Connected numbers : 24 24 24
-        Disconnected numbers : 31 31 31
+        Connected numbers : 24 24
+        Disconnected numbers : 31 31
     """
     # This test only works for the updated version MapClass 1.4.5+
     for t in _testcases:
         print(t)
         print('Connected numbers :', connected_hurwitz(*t), connected_hurwitz_recursion(*t), gap_connected_hurwitz(*t))
         print('Disconnected numbers :', disconnected_hurwitz(*t), disconnected_burnside(*t), gap_disconnected_hurwitz(*t))
-    
+    for t in _hard_testcases:
+        print(t)
+        print('Connected numbers :', connected_hurwitz_recursion(*t), gap_connected_hurwitz(*t))
+        print('Disconnected numbers :', disconnected_burnside(*t), gap_disconnected_hurwitz(*t))    
