@@ -36,7 +36,7 @@ def aut_mu(mu):
     return aut_mu
 
 
-def monodromy_generator(each_profile):
+def monodromy_generator(each_profile, trivial_tuple = False):
     r"""
     Given a list of positive integers each_profile=[a_1,..,a_2], this gives a list of tuples which corresponds to an
     element in the symmetric group of order the sum of elements in the input list 
@@ -44,12 +44,17 @@ def monodromy_generator(each_profile):
     INPUT::
 
         - each_profile : list of integers
+        
+        - trivial_tuple : if True, return [()] instead of [] for
+                          each_profile == [1, .., 1]
 
     EXAMPLES::
         
         sage: from admcycles.hurwitz.hurwitz_numbers import monodromy_generator
         sage: monodromy_generator([])
         []
+        sage: monodromy_generator([], trivial_tuple = True)
+        [()]
         sage: monodromy_generator([1,2,3])
         [(1, 2, 3), (4, 5)]
         sage: monodromy_generator([2,3,5])
@@ -57,7 +62,7 @@ def monodromy_generator(each_profile):
         sage: monodromy_generator([5,4,1,1])
         [(1, 2, 3, 4, 5), (6, 7, 8, 9)]
     """   
-    each_profile.sort(reverse=True);
+    each_profile = sorted(each_profile, reverse=True)
     monodromy_class = [];
     counter = _sage_const_0 ;
     for ramification_degree in each_profile:
@@ -79,6 +84,8 @@ def monodromy_generator(each_profile):
         counter = counter+ramification_degree;
         prev_ramification = ramification_degree;
         monodromy_class.append(monodromy);
+    if trivial_tuple and (not monodromy_class):
+        return [()]
     return monodromy_class;
     
            
@@ -143,7 +150,14 @@ def connected_hurwitz(target_g,degree,profiles):
         sage: connected_hurwitz(0,4,((2,2),(2,1,1),(2,1,1),(2,1,1),(2,1,1)))
         12
     """
+    target_g = ZZ(target_g)
+    degree = ZZ(degree)
     return ZZ(len(monodromy_representations(target_g,degree,profiles,connected=True)))/factorial(degree)
+
+def disconnected_hurwitz(target_g,degree,profiles):
+    target_g = ZZ(target_g)
+    degree = ZZ(degree)
+    return ZZ(len(monodromy_representations(target_g,degree,profiles,connected=False)))/factorial(degree)    
 
 def monodromy_representations(target_g,degree,profiles,connected=True):
     r"""
@@ -423,6 +437,8 @@ def disconnected_burnside(genus,degree,profiles):
         80
         
     """     
+    genus = ZZ(genus)
+    degree = ZZ(degree)
     n=factorial(degree);
     all_partitions = Partitions(degree).list();
     G=SymmetricGroup(degree);
@@ -1129,7 +1145,7 @@ def connected_recursion(base_genus,degree,profiles):
     
         - base_genus : non negative integer
         
-        - degree : positve integer
+        - degree : positive integer
 
         - profiles : list of tuple of integers
         
@@ -1144,7 +1160,8 @@ def connected_recursion(base_genus,degree,profiles):
         12
         
     """    
-    
+    base_genus = ZZ(base_genus)
+    degree = ZZ(degree)
     profiles=another_tuple_to_list(profiles);
     old_profiles=profile_translator_to_old(profiles);
    
@@ -1296,5 +1313,79 @@ def connected_hurwitz_recursion(base_genus,degree,profiles):
     new_profiles=tuple(profile_translator_to_new(profiles));
     return connected_recursion(base_genus,degree,new_profiles);
 
-    
+def gap_disconnected_hurwitz(target_g,degree,profiles):
+    prof = [''.join(repr(a) for a in monodromy_generator(pro)) for pro in profiles]
+    prof_input = '['+', '.join(s for s in prof)+']'
+    gap.load_package("mapclass")
+    input_string = f"TotalNumberTuples(SymmetricGroup({degree}), "+prof_input+f", {target_g})"
+    return ZZ(gap(input_string))/factorial(degree)
 
+def gap_connected_hurwitz(target_g,degree,profiles,mapclass_terms=False):
+    if not profiles:
+        prof_input = '[()]'  # stopgap measure to avoid error
+    else:
+        prof = [''.join(repr(a) for a in monodromy_generator(pro, trivial_tuple=True)) for pro in profiles]
+        prof_input = '['+', '.join(s for s in prof)+']'
+    
+    # GAP preparations
+    gap.load_package("mapclass")
+    G = gap(f"SymmetricGroup({degree})")
+    indices = gap(f"[1..{degree}]")
+    SG = gap('Subgroup')
+    IT = gap('IsTransitive')
+    
+    orbits = gap(f"AllMCOrbits(SymmetricGroup({degree}), {target_g}, "+prof_input+")")
+    if mapclass_terms:
+        result = dict()
+        sageG = SymmetricGroup(degree)
+    else:
+        result = 0
+    
+    for orb in orbits:
+        tt = orb.attribute('TupleTable')
+        s = tt[1]
+        t = s.attribute('tuple')
+        H = SG(G,t)
+        if IT(H,indices):
+            # monodromy representation acts transitively, i.e. cover connected
+            contribution = ZZ(len(tt))/ZZ(orb.attribute('CentralizerSize'))
+            if mapclass_terms:
+                result[tuple([sageG(u) for u in t])] = contribution
+            else:
+                result += contribution     
+    return result
+
+
+_testcases = [(0,2,((2,),(2,),(2,),(2,))),
+              (1,3,((3,),)),
+              (2,2,()),
+              (1,5,((2,2,1),))
+              ]
+
+def _run_tests():
+    r"""
+    Test consistency of various ways of computing Hurwitz numbers.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.hurwitz.hurwitz_numbers import _run_tests
+        sage: _run_tests() # optional - gap_packages
+        (0, 2, ((2,), (2,), (2,), (2,)))
+        Connected numbers : 1/2 1/2 1/2
+        Disconnected numbers : 1/2 1/2 1/2
+        (1, 3, ((3,),))
+        Connected numbers : 3 3 3
+        Disconnected numbers : 3 3 3
+        (2, 2, ())
+        Connected numbers : 15/2 15/2 15/2
+        Disconnected numbers : 8 8 8
+        (1, 5, ((2, 2, 1),))
+        Connected numbers : 24 24 24
+        Disconnected numbers : 31 31 31
+    """
+    # This test only works for the updated version MapClass 1.4.5+
+    for t in _testcases:
+        print(t)
+        print('Connected numbers :', connected_hurwitz(*t), connected_hurwitz_recursion(*t), gap_connected_hurwitz(*t))
+        print('Disconnected numbers :', disconnected_hurwitz(*t), disconnected_burnside(*t), gap_disconnected_hurwitz(*t))
+    
