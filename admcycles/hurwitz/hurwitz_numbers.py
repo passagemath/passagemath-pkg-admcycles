@@ -536,9 +536,17 @@ def q_orbifold_r_spin_Hurwitz(g,partition,q,r):
         1/3
         sage: q_orbifold_r_spin_Hurwitz(0,[3,3,3],1,10)
         10
-        
-    """   
     
+    TESTS:
+    
+    Make sure that previous issue with ELSV implementation was resolved::
+    
+        sage: q_orbifold_r_spin_Hurwitz(1,(2,2),4,1)
+        14/3
+    """   
+    correction_factor=aut_mu(partition)/factorial((_sage_const_2 *g-_sage_const_2 +len(partition)+sum(partition))/r);
+    if q==_sage_const_1  and r==_sage_const_1 :
+        return simple_ramification_ELSV(partition,g)*correction_factor;
     n = len(partition);
     degree=sum(partition);
     if n==_sage_const_1  and g==_sage_const_0 :
@@ -569,35 +577,45 @@ def q_orbifold_r_spin_Hurwitz(g,partition,q,r):
         integer_part = floor(mu/(q*r));
         part_3 = part_3*(mu/(q*r))**(integer_part)/(gamma(integer_part+_sage_const_1 ));
     combinatorial_data = part_1*part_2*part_3;
-
+    
     chiodo_datum = [];
     for mu in partition:
-        chiodo_datum.append(-mu%(q*r));
+        chiodo_datum.append(q*r-mu%(q*r));
     
+    #print(chiodo_datum);
     integral=_sage_const_0 ; dimension = _sage_const_3 *g-_sage_const_3 +n;my_product=_sage_const_1 ;summand=_sage_const_0 ;
     for d in range(dimension+_sage_const_1 ):
+        
+        
         
         degree = d;
         
         all_list = IntegerVectors(_sage_const_3 *g-_sage_const_3 +n-degree,max_length=n).list();
-        chiodo_d_term = DR_cycle(g,chiodo_datum,d=degree,k=q,chiodo_coeff=True,r_coeff=q*r)#*(r^(2*g-2*degree-1));
+        chiodo_d_term = DR_cycle(g,chiodo_datum,d=degree,k=q,chiodo_coeff=True,r_coeff=q*r)*((q*r)**(_sage_const_2 *g-_sage_const_2 *degree-_sage_const_1 ));
+        #print(chiodo_d_term);
         
         psi_term = _sage_const_1 ;
         for one_list in all_list:
         
-            for j in range(len(one_list)):
+            for j in range(len(one_list)):       
                 coefficient = one_list[j];
                 
                 psi_term = psi_term*(psiclass(j+_sage_const_1 ,g,n)*(partition[j]/(q*r)))**coefficient;
-        
-            my_product = psi_term*chiodo_d_term;
             
+            my_product = psi_term*chiodo_d_term;      
+            #print(psi_term);
             summand=my_product.evaluate();
+            #print(summand);
             
-            integral=integral+summand/(r**(_sage_const_2 *degree-_sage_const_2 *g+_sage_const_1 ));
+            
+            integral=integral+summand;
+            
             psi_term=_sage_const_1 ;
-    
-    
+        #print(degree)
+        #print(integral)
+    #print(integral);
+    #print(DR_cycle(g,-chiodo_datum,d=degree,k=q,chiodo_coeff=True,r_coeff=q*r).evaluate())
+    #print(integral);
     return integral*combinatorial_data
 
 
@@ -1294,8 +1312,8 @@ def connected_recursion(target_g,degree,profiles):
 
 def connected_hurwitz_recursion(target_g,degree,profiles):    
     r"""
-    Given a list of lists of integers, i.e. the ramfication profiles,the degree
-    of the target Riemann surfafce, and the degree of the map. This function computes the connected Hurwitz number
+    Given a list of lists of integers, i.e. the ramfication profiles,the genus
+    of the target Riemann surface, and the degree of the map. This function computes the connected Hurwitz number
     associated with these ramification profiles.
     
     This uses connected-disconnected recursion and the disconnected Hurwitz numbers are computed using burside formula
@@ -1338,6 +1356,8 @@ def connected_hurwitz_recursion(target_g,degree,profiles):
         15/2
      
     """    
+    if profiles==[[]]:
+       profiles=[[1]*degree];
     new_profiles=tuple(profile_translator_to_new(profiles));
     return connected_recursion(target_g,degree,new_profiles);
 
