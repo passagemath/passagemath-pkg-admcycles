@@ -829,7 +829,7 @@ class Gstgraph(object):
                 min_l = min(orbit)
                 for ll in orbit:
                     # note that leg-names in quotient graph equal the name of one preimage in self
-                    # and as a "canoncial" choice we choose the smallest one
+                    # and as a "canonical" choice we choose the smallest one
                     dicl[ll] = min_l
                     leglist.remove(ll)
 

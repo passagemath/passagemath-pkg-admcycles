@@ -744,7 +744,7 @@ class EmbeddedLevelGraph(SageObject):
 
         OUTPUT:
 
-        An iterator going trough isomorphisms. Each isomorphism is encoded by a
+        An iterator going through isomorphisms. Each isomorphism is encoded by a
         pair of dictionaries ``(vertex_map, leg_map)`` The dictionaries
         ``vertex_map`` (respectively ``leg_map``) is to the mapping of the
         vertices (resp. legs) of ``self.LG`` to the vertices (resp. legs) of
