@@ -101,26 +101,41 @@ def hurwitz_number(target_g, profiles=None, degree=None, source_g=None, connecte
     Different methods are implemented for computing the Hurwitz numbers, e.g. using the
     GAP package MapClass (if it is installed)::
     
-        sage: 
+        sage: hurwitz_number(1, [[2],[2]], degree=4, method='mapclass')
+        60
     
     While method = 'burnside', 'mapclass' are quite fast, the naive enumeration of 
     monodromy representations via method = 'monodromies' quickly becomes very slow::
 
-        sage: %time hurwitz_number(1, [[2],[2]], degree=4, method='burnside') # random
-        CPU times: user 17.4 ms, sys: 0 ns, total: 17.4 ms
-        Wall time: 17 ms
-        60
-        sage: %time hurwitz_number(1, [[2],[2]], degree=4, method='mapclass') # random optional - gap_packages
-        CPU times: user 62.3 ms, sys: 71 ms, total: 133 ms
-        Wall time: 1.44 s
-        60    
-        sage: %time hurwitz_number(1, [[2],[2]], degree=4, method='monodromies') # random
-        CPU times: user 11.1 s, sys: 10.8 ms, total: 11.1 s
-        Wall time: 11.1 s
-        60        
+        sage: from admcycles.hurwitz import *
+        sage: from sage.misc.sage_timeit import sage_timeit
+        sage: sage_timeit("hurwitz_number(1, [[2],[2]], degree=4, method='burnside')", globals(),number=1)  # random output
+        1 loop, best of 3: 24.1 μs per loop
+        sage: sage_timeit("hurwitz_number(1, [[2],[2]], degree=4, method='mapclass')", globals(),number=1)  # random output optional - gap_packages
+        1 loop, best of 3: 379 ms per loop
+        sage: sage_timeit("hurwitz_number(1, [[2],[2]], degree=4, method='monodromies')", globals(),number=1)  # random output
+        1 loop, best of 3: 13 s per loop
+    
+    It is possible to only specify some of the ramification, and fill up e.g. with simple
+    ramification points. For this, the source genus must be specified.
+    Here we compute an example of a classical simple Hurwitz number h_{1,[2,2]}:
+    
+        sage: hurwitz_number(0,[[2,2]],source_g=1,fill_profiles=[2])
+        480
+    
+    In this context, if we want to count covers where the (specified) ramification points
+    are individually marked, we can do so with the optional parameter labelled_ramification.
+    This multiplies the result by the number of automorphisms of the given profiles, which
+    is 2 in the above example::
+    
+        sage: hurwitz_number(0,[[2,2]],source_g=1,fill_profiles=[2], labelled_ramification=True)
+        960    
+    
+    Some further checks and examples:
     
     For the Hurwitz numbers of degree d covers of genus 0 curves with simple ramification,
-    we can check a formula proven by Graber-Pandharipande::
+    we can check a formula proven by Graber-Pandharipande. If profiles is not specified,
+    it is always assumed to consist of simple ramification points::
 
         sage: H0 = {d:hurwitz_number(0,degree=d,source_g=0) for d in range(1,7)}    
         sage: d = 6
@@ -202,7 +217,7 @@ def hurwitz_number(target_g, profiles=None, degree=None, source_g=None, connecte
         if not delta_b % (degree - len(fill_profiles)) == 0:
             raise ValueError('missing ramification degree not divisible by ramification degree of fill_profiles')
         new_profile_number = delta_b/(degree - len(fill_profiles))
-        profiles += new_profile_number*[[ZZ(a) for a in fill_profiles]+(degree-s)*[ZZ(1)]]   
+        profiles += new_profile_number*[fill_profiles] 
     
     # if check_RH is False and RH is still not satisfied, return 0
     b = sum(degree - len(p) for p in profiles)
