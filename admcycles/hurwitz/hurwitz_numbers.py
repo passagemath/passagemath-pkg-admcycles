@@ -1412,6 +1412,11 @@ def gap_connected_hurwitz(target_g,degree,profiles,mapclass_terms=False):
         
         - profiles : a list/tuple of list/tuples of positive integers, each of which is a partition of degree
         
+        - mapclass_terms : bool (default: False), if True split the Hurwitz number
+                           into contributions from mapping class orbits of monodromy representations;
+                           returns a dictionary sending representatives of the monodromy representation
+                           to their contribution to the Hurwitz number
+        
     EXAMPLES::
 
         sage: from admcycles.hurwitz.hurwitz_numbers import gap_connected_hurwitz
@@ -1437,6 +1442,13 @@ def gap_connected_hurwitz(target_g,degree,profiles,mapclass_terms=False):
         1440
         sage: gap_connected_hurwitz(2,2,[[]]) # optional - gap_packages
         15/2
+    
+    Some examples where Hurwitz number is split into orbits of monodromy representations::
+    
+        sage: gap_connected_hurwitz(0,2,[[2],[2],[2],[2]],mapclass_terms=True)
+        {((1,2), (1,2), (1,2), (1,2)): 1/2}
+        sage: gap_connected_hurwitz(0,5,[[2,2,1],[4,1],[4,1]],mapclass_terms=True)
+        {((1,3)(4,5), (1,2,5,3), (2,3,4,5)): 1, ((1,3)(2,5), (1,2,4,3), (2,3,4,5)): 1}    
     """   
     profiles = sorted(profiles)
     if not profiles:
@@ -1468,7 +1480,7 @@ def gap_connected_hurwitz(target_g,degree,profiles,mapclass_terms=False):
             # monodromy representation acts transitively, i.e. cover connected
             contribution = ZZ(len(tt))/ZZ(orb.attribute('CentralizerSize'))
             if mapclass_terms:
-                result[tuple([sageG(u) for u in t])] = contribution
+                result[tuple([sageG(u) for u in t])] = contribution  #TODO: ensure that ordering is same as in mondromy_representations
             else:
                 result += contribution     
     return result
