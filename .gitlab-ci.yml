@@ -71,7 +71,7 @@ pep8:
 test-89:
   extends: .test
   variables:
-    SAGE_TEST_CMD: "sage -tp --force-lib"
+    SAGE_TEST_CMD: "sage -tp --force-lib -T 1800"
     # NOTE: starting from sage 9.3 one could use numpy>= 1.20.0 (see https://trac.sagemath.org/ticket/31364)
     # NOTE: without libiconv, something is broken (https://gitlab.com/modulispaces/admcycles/-/issues/80)
     CONDA_PKGS: "python=2.7 libiconv sagelib=8.9 numpy<1.20.0 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
