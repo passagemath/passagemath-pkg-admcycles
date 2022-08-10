@@ -35,12 +35,12 @@ class AdditiveGenerator (SageObject):
         corresponding to enh_profile in X.
 
         Args:
-            X (GeneralisedStrataum): enveloping stratum
+            X (GeneralisedStratum): enveloping stratum
 
             enh_profile (tuple): enhanced profile (in X)
 
             leg_dict (dict, optional): dictionary leg of enh_profile -> exponent
-                encoding a psi monomial. Defaults to None.
+            encoding a psi monomial. Defaults to None.
         """
         self._X = X
         self._hash = hash_AG(leg_dict, enh_profile)

@@ -6,7 +6,9 @@ from six.moves import range
 from copy import deepcopy
 import itertools
 import pickle
+
 try:
+    # NOTE: on Python 3.10 Iterable is only in collections.abc
     from collections.abc import Iterable
 except ImportError:
     from collections import Iterable
@@ -827,7 +829,7 @@ class Gstgraph(object):
                 min_l = min(orbit)
                 for ll in orbit:
                     # note that leg-names in quotient graph equal the name of one preimage in self
-                    # and as a "canoncial" choice we choose the smallest one
+                    # and as a "canonical" choice we choose the smallest one
                     dicl[ll] = min_l
                     leglist.remove(ll)
 
@@ -2202,7 +2204,7 @@ class decstratum(SageObject):
         if poly is None:
             # NOTE: the following might be wrong as the Python integer 1 is unlikely to
             # be an element of the base ring
-            # See https://gitlab.com/jo314schmitt/admcycles/-/issues/83
+            # See https://gitlab.com/modulispaces/admcycles/-/issues/83
             self.poly = kppoly([(kappa, psi)], [1])
         else:
             if isinstance(poly, kppoly):
@@ -3082,13 +3084,37 @@ def Graphtodecstratum(G):
                 legname += 2
     return decstratum(stgraph(genera, legs, edges), kappa=kappa, psi=psi)
 
+
+def check_FZ_consistency(g, n, r, moduli):
+    r"""
+    Check if the different methods of computing the FZ relations give the same result.
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import check_FZ_consistency
+        sage: check_FZ_consistency(2,2,2,'st')
+        True
+        sage: all(check_FZ_consistency(9,0,i,'sm') for i in range(10))
+        True
+        sage: import itertools
+        sage: data = [(0,5), (1,3), (2,2), (3,0), (4,1)]
+        sage: degrees = [0,1,2,3]
+        sage: moduli = ['st', 'ct', 'rt', 'sm']
+        sage: all(check_FZ_consistency(*a, r=b, moduli=c) for a,b,c in itertools.product(data,degrees,moduli))
+        True
+    """
+    if moduli == 'tl':
+        raise NotImplementedError('generating_indices not implemented for treelike curves')
+    return DR.FZ_methods_sanity_check(g, r, n, moduli_type=get_moduli(moduli, DRpy=True))
+
+
 # returns the indices of a generating set of R^r \bar M_{g,n} in Pixton's all_strata(g,r,(1,..,n),MODULI_ST)
 # usually this is computed by using the FZ-relations
 # however, if r is greater than half the dimension of \bar M_{g,n} and all cohomology is tautological, we rather compute a generating set using Poincare duality and the intersection pairing
 
 
 @cached_function
-def generating_indices(g, n, r, FZ=True, moduli='st'):
+def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
     r"""
     Returns the indices of a basis of `R^r(\bar M_{g,n})` in terms of the standard list of generators.
     This assumes that the generalized Faber-Zagier relations [PPZ15]_ are a complete set of relations.
@@ -3098,6 +3124,11 @@ def generating_indices(g, n, r, FZ=True, moduli='st'):
     FZ : bool (default: True)
       Whether FZ relations are used to compute the basis. If False (only for moduli='st'),
       instead compute basis by pairing matrix from opposite degree.
+
+    FZmethod : string (default: None)
+      Which method is to be used for computing FZ relations, the options are '3spin' and 'newrels'.
+      If no method is supplied we use the 3-spin formula when ``r`` < 3 and
+      the new relation method otherwise.
 
     moduli : string (default: 'st')
       If instead of 'st' one of 'ct', 'rt' or 'sm' is given, compute a basis for the tautological
@@ -3118,14 +3149,21 @@ def generating_indices(g, n, r, FZ=True, moduli='st'):
     if moduli == 'tl':
         raise NotImplementedError('generating_indices not implemented for treelike curves')
     if FZ or r <= (3 * g - 3 + n) / QQ(2) or not (g <= 1 or (g == 2 and n <= 19)):
-        rel = matrix(DR.list_all_FZ(g, r, tuple(range(1, n + 1)), moduli_type=get_moduli(moduli, DRpy=True)))
+        if FZmethod is None:
+            spinmethod = r < 3
+        if FZmethod == '3spin':
+            spinmethod = True
+        if FZmethod == 'newrels':
+            spinmethod = False
+        # r < 3 is an extremely rough first approximation of when it is better to use the FZ approach
+        rel = DR.rels_matrix(g, r, n, symm=0, moduli_type=get_moduli(moduli, DRpy=True), usespin=spinmethod)
         relconv = matrix([DR.convert_vector_to_monomial_basis(rel.row(i), g, r, tuple(range(1, n + 1)),
                          moduli_type=get_moduli(moduli, DRpy=True)) for i in range(rel.nrows())])
-        del(rel)
+        del rel
         reverseindices = list(range(relconv.ncols()))
         reverseindices.reverse()
         reordrelconv = relconv.matrix_from_columns(reverseindices)
-        del(relconv)
+        del relconv
         reordrelconv.echelonize()  # (algorithm='classical')
 
         reordnongens = reordrelconv.pivots()
@@ -3964,7 +4002,7 @@ def converttoTautvect(D, g=None, n=None, r=None, moduli='st'):
 def Pixtongraph(G, kappa, psi):
     firstcol = [-1]
     for v in range(G.num_verts()):
-        entry = G.genera(v)
+        entry = 0 * DR.X + G.genera(v)
         for k in range(len(kappa[v])):
             entry += kappa[v][k] * (DR.X)**(k + 1)
         firstcol.append(entry)
@@ -3972,7 +4010,7 @@ def Pixtongraph(G, kappa, psi):
 
     for l in G.list_markings():
         vert = G.vertex(l)
-        entry = 1
+        entry = 0 * DR.X + 1
         if l in psi:
             entry += psi[l] * DR.X
         columns.append([l] + [0 for i in range(vert)] + [entry] + [0 for i in range(G.num_verts() - vert - 1)])
@@ -3980,7 +4018,7 @@ def Pixtongraph(G, kappa, psi):
         v0 = G.vertex(e0)
         v1 = G.vertex(e1)
         if v0 == v1:
-            entry = 2
+            entry = 0 * DR.X + 2
             if (psi.get(e0, 0) != 0) and (psi.get(e1, 0) == 0):
                 entry += psi[e0] * DR.X
             if (psi.get(e1, 0) != 0) and (psi.get(e0, 0) == 0):
@@ -3993,12 +4031,12 @@ def Pixtongraph(G, kappa, psi):
             columns.append([0] + [0 for i in range(v0)] + [entry] + [0 for i in range(G.num_verts() - v0 - 1)])
         else:
             col = [0 for i in range(G.num_verts() + 1)]
-            entry = 1
+            entry = 0 * DR.X + 1
             if e0 in psi:
                 entry += psi[e0] * DR.X
             col[v0 + 1] = entry
 
-            entry = 1
+            entry = 0 * DR.X + 1
             if e1 in psi:
                 entry += psi[e1] * DR.X
             col[v1 + 1] = entry
@@ -5401,10 +5439,10 @@ def kappaclass(a, g=None, n=None):
       sage: from admcycles import kappaclass, reset_g_n
       sage: reset_g_n(1, 2)
       doctest:...: DeprecationWarning: reset_g_n is deprecated. Please use TautologicalRing instead.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+      See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
       sage: a = kappaclass(2)
       doctest:...: DeprecationWarning: Use of kappaclass without specifying g,n is deprecated.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+      See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
       sage: a
       Graph :      [1] [[1, 2]] []
       Polynomial : (kappa_2)_0
@@ -5462,10 +5500,10 @@ def psiclass(i, g=None, n=None):
       sage: from admcycles import psiclass, reset_g_n
       sage: reset_g_n(2, 2)
       doctest:...: DeprecationWarning: reset_g_n is deprecated. Please use TautologicalRing instead.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+      See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
       sage: a = psiclass(1)
       doctest:...: DeprecationWarning: Use of psiclass without specifying g,n is deprecated.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+      See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
       sage: a
       Graph :      [2] [[1, 2]] []
       Polynomial : psi_1
@@ -5529,10 +5567,10 @@ def sepbdiv(g1, A, g=None, n=None):
       sage: from admcycles import sepbdiv, reset_g_n
       sage: reset_g_n(2, 2)
       doctest:...: DeprecationWarning: reset_g_n is deprecated. Please use TautologicalRing instead.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+      See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
       sage: a = sepbdiv(1, [1])
       doctest:...: DeprecationWarning: Use of sepbdiv without specifying g,n is deprecated.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+      See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
       sage: parent(a)
       TautologicalRing(g=2, n=2, moduli='st') over Rational Field
     """
@@ -5593,10 +5631,10 @@ def irrbdiv(g=None, n=None):
       sage: from admcycles import irrbdiv, reset_g_n
       sage: reset_g_n(1, 1)
       doctest:...: DeprecationWarning: reset_g_n is deprecated. Please use TautologicalRing instead.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+      See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
       sage: irrbdiv()
       doctest:...: DeprecationWarning: Use of irrbdiv without specifying g,n is deprecated.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+      See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
       Graph :      [0] [[1, 2, 3]] [(2, 3)]
       Polynomial : 1
     """
@@ -5824,10 +5862,10 @@ def lambdaclass(d, g=None, n=None, pull=True):
 
       sage: reset_g_n(1,1)
       doctest:...: DeprecationWarning: reset_g_n is deprecated. Please use TautologicalRing instead.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+      See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
       sage: lambdaclass(1)
       doctest:...: DeprecationWarning: Use of lambdaclass without specifying g,n is deprecated.
-      See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+      See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
       Graph :      [1] [[1]] []
       Polynomial : 1/12*(kappa_1)_0 - 1/12*psi_1
       <BLANKLINE>
