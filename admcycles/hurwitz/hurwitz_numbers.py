@@ -8,6 +8,8 @@ from admcycles import *
 import collections
 import itertools
 
+def hurwitz_number(target_g=None, )
+
 
 def aut_mu(mu):
     r"""
