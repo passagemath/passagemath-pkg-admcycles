@@ -33,7 +33,7 @@ def graph_sum(g, n, decgraphs=None, globalfact=None, vertterm=None, legterm=None
 
     - ``globalfact`` -- function; globalfact(gamma,dec) gets handed the parameters gamma,dec as arguments and gives out a number that is multiplied with the corresponding term in the graph sum; default is 1
 
-    - ``vertterm`` -- function; ``vertterm(gv,nv,maxdeg **kwargs)`` takes arguments local genus gv and number of legs nv
+    - ``vertterm`` -- function; ``vertterm(gv,nv,maxdeg, **kwargs)`` takes arguments local genus gv and number of legs nv
       and maxdeg gets handed the parameters gamma,dec,v as optional keyworded arguments and gives out a
       tautological class on Mbar_{gv,nv}; the class is assumed to be of degree at most maxdeg,
       if deg is given, the class is exactly of degree deg

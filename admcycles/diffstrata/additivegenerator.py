@@ -36,7 +36,9 @@ class AdditiveGenerator (SageObject):
 
         Args:
             X (GeneralisedStratum): enveloping stratum
+
             enh_profile (tuple): enhanced profile (in X)
+
             leg_dict (dict, optional): dictionary leg of enh_profile -> exponent
             encoding a psi monomial. Defaults to None.
         """
