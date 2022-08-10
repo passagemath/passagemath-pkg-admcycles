@@ -51,7 +51,7 @@ def rspin_edge_factor(w1, m, d1, d2):
         S += R(rspin_leg_factor(i, (w1 + i) % (m - 1))(X=m) *
                rspin_leg_factor(d - i, (m - 2 - i - w1) % (m - 1))(X=m) * X**i)
     S /= X + 1
-    assert(S.denominator() == 1)
+    assert S.denominator() == 1
     S = S.numerator()
     # print(-S[d1])
     return -S[d1]
