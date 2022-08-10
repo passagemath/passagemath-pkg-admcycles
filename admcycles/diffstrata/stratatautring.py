@@ -539,7 +539,7 @@ class GenDegenerationGraph(SageObject):
 
         enh_profile (tuple): Enhanced profile of a 3-level graph.
 
-        OUPUT:
+        OUTPUT:
 
         dictionary: indices of bics of the middle level -> indices of X.bics
         """

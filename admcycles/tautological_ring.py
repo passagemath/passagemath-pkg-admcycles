@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 r"""
 Tautological subring of the cohomology ring of the moduli space of curves.
 """
@@ -77,9 +78,9 @@ class TautologicalClass(ModuleElement):
         r"""
         INPUT:
 
-        parent : a class:`TautologicalRing`
-        terms : a list of class:`~admcycles.admcycles.decstratum`
-        clean: boolean (default ``True``)
+        - parent : a class:`TautologicalRing`
+        - terms : a list of class:`~admcycles.admcycles.decstratum`
+        - clean: boolean (default ``True``)
           whether to apply ``dimension_filter`` and ``consolidate`` on the input
         """
         ModuleElement.__init__(self, parent)
@@ -138,6 +139,38 @@ class TautologicalClass(ModuleElement):
         if not self._terms:
             return '0'
         return '\n\n'.join(repr(self._terms[g]) for g in sorted(self._terms))
+
+    def _unicode_art_(self):
+        r"""
+        Return unicode art for the tautological class.
+
+        EXAMPLES::
+
+            sage: from admcycles import *
+            sage: D = DR_cycle(1,(2,-2))
+            sage: unicode_art(D)
+            Graph :
+            <BLANKLINE>
+            ╭──╮
+            │1 │
+            ╰┬┬╯
+             12
+            <BLANKLINE>
+            Polynomial : 2*ψ₁ + 2*ψ₂
+            Graph :
+             ╭╮
+             45
+            ╭┴┴╮
+            │0 │
+            ╰┬┬╯
+             12
+            <BLANKLINE>
+            Polynomial : -1/24
+        """
+        from sage.typeset.unicode_art import unicode_art, UnicodeArt
+        if not self._terms:
+            return unicode_art('0')
+        return prod((self._terms[g]._unicode_art_() for g in sorted(self._terms)), UnicodeArt())
 
     def is_empty(self):
         return not self._terms
@@ -924,6 +957,94 @@ class TautologicalClass(ModuleElement):
         else:
             return R([t.rename_legs(dic, inplace=False) for t in self._terms.values()])
 
+    def permutation_action(self, g):
+        r"""
+        Applies the permutation ``g`` to the markings.
+
+        INPUT:
+
+         g: permutation in the symmetric group `S_n`
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(1, 2)
+            sage: G = SymmetricGroup(2)
+            sage: g = G('(1,2)')
+            sage: R.psi(1).permutation_action(g) == R.psi(2)
+            True
+        """
+        return self.rename_legs(g.dict(), inplace=False)
+
+    def is_symmetric(self, G=None):
+        r"""
+        Return whether this tautological class is symmetric under the action of G.
+
+        INPUT:
+
+        G: (optional) subgroup of symmetric group
+        if no argument is given take Sn
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(1, 2)
+            sage: (R.psi(1) * R.psi(2)).is_symmetric()
+            True
+            sage: R.psi(1).is_symmetric()  # psi(1) = psi(2) in H^*(M_{1,2})
+            True
+
+            sage: R = TautologicalRing(2, 2)
+            sage: R.psi(1).is_symmetric()
+            False
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2, 3)
+            sage: G = PermutationGroup([(1,2)])
+            sage: a = R.psi(1) + R.psi(2)
+            sage: a.is_symmetric(G)
+            True
+            sage: a.is_symmetric()
+            False
+        """
+        if not self._terms:  # if tautclass is 0, return True
+            return True
+        num_leg = self.parent()._n
+        if G is None:
+            from sage.groups.perm_gps.permgroup_named import SymmetricGroup
+            G = SymmetricGroup(num_leg)
+        for g in G.gens():
+            if self.permutation_action(g) != self:
+                return False
+        return True
+
+    def symmetrize(self, G=None):
+        r"""
+        Return the symmetrization of self under the action of ``G``.
+
+        INPUT:
+
+        G: (optional) subgroup of symmetric group
+        if no argument is given take Sn
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2, 2)
+            sage: R.psi(1).symmetrize()
+            Graph :      [2] [[1, 2]] []
+            Polynomial : 1/2*psi_1 + 1/2*psi_2
+        """
+        P = self.parent()
+        res = P.zero()
+        if not self._terms:  # if tautclass is 0, return 0
+            return res
+        if G is None:
+            from sage.groups.perm_gps.permgroup_named import SymmetricGroup
+            G = SymmetricGroup(P._n)
+
+        return P.sum(self.permutation_action(g) for g in G) / G.cardinality()
+
     def standard_markings(self):
         r"""
         Return an isomorphic tautological class where standard markings `{1, 2, ..., n}`
@@ -1118,7 +1239,7 @@ class TautologicalClass(ModuleElement):
 
     ###########################################################################
     # Deprecated methods from the former tautclass                            #
-    # See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109      #
+    # See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109      #
     ###########################################################################
     def toTautvect(self, g=None, n=None, r=None):
         from .superseded import deprecation
@@ -1203,7 +1324,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         sage: cm.get_action(QQ, TautologicalRing(2,0))
         Left scalar multiplication by Rational Field on TautologicalRing(g=2, n=0, moduli='st') over Rational Field
 
-    Test for https://gitlab.com/jo314schmitt/admcycles/-/issues/70::
+    Test for https://gitlab.com/modulispaces/admcycles/-/issues/70::
 
         sage: from admcycles import TautologicalRing
         sage: W = TautologicalRing(1,1)
@@ -1212,7 +1333,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         Graph :      [1] [[1]] []
         Polynomial : 1
 
-    Test for https://gitlab.com/jo314schmitt/admcycles/-/issues/79::
+    Test for https://gitlab.com/modulispaces/admcycles/-/issues/79::
 
         sage: from admcycles import TautologicalRing
         sage: TautologicalRing(2, 0).gens()
@@ -1304,7 +1425,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         self._moduli = moduli
 
     # NOTE: even though the category contains the axiom Commutative(), is_commutative is reimplemented in sage.rings.ring.Ring
-    # see https://gitlab.com/jo314schmitt/admcycles/-/issues/70
+    # see https://gitlab.com/modulispaces/admcycles/-/issues/70
     # see https://trac.sagemath.org/ticket/32810
     def is_commutative(self):
         return True
@@ -1720,7 +1841,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             ....:     R = TautologicalRing(g, n)
             ....:     assert (R.lambdaclass(d) - R.lambdaclass(d,pull=False)).is_zero()
 
-        Check for https://gitlab.com/jo314schmitt/admcycles/issues/58::
+        Check for https://gitlab.com/modulispaces/admcycles/issues/58::
 
             sage: R = TautologicalRing(4,0)
             sage: L = R.lambdaclass(4)

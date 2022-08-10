@@ -354,7 +354,7 @@ class SpinStratum(GeneralisedStratum):
 class AG_with_spin (AdditiveGenerator):
 
     def __init__(self, X, enh_profile, leg_dict=None):
-        assert(isinstance(X, SpinStratum))
+        assert isinstance(X, SpinStratum)
         super(AG_with_spin, self).__init__(X, enh_profile, leg_dict)
         self.X = X
 
@@ -595,8 +595,7 @@ def smooth_stratum_standard(sig, res_cond=()):
 
 
     """
-    assert((sum([x for x in sig]) == -2 and len(sig) == 3) or
-           all(j == 0 for j in sig) or all(j != 0 for j in sig))
+    assert (sum([x for x in sig]) == -2 and len(sig) == 3) or all(j == 0 for j in sig) or all(j != 0 for j in sig)
 
     if res_cond != ():
         rc = []
@@ -787,7 +786,7 @@ def Pullback_Matrices(g, n, r):
 
 def SolveMultLin(ListM, ListV):
     dim = ListM[0].nrows()
-    assert(all(Q.nrows() == dim for Q in ListM))
+    assert all(Q.nrows() == dim for Q in ListM)
     NewM = []
     NewV = []
     for Q in ListM:
@@ -810,7 +809,7 @@ def SolveMultLin(ListM, ListV):
 class ELGT_with_spin (ELGTautClass):
 
     def __init__(self, X, psi_list):
-        assert(isinstance(X, SpinStratum))
+        assert isinstance(X, SpinStratum)
         super(ELGT_with_spin, self).__init__(X, psi_list)
         self.X = X
 
@@ -870,7 +869,7 @@ def ELGT_addspin(elgt):
 # turn a AdditiveGenerator to spin version
 
 def AG_addspin(ag):
-    assert(isinstance(ag, AdditiveGenerator))
+    assert isinstance(ag, AdditiveGenerator)
     X = addspin(ag._X)
     return AG_with_spin(X, ag._enh_profile, ag._leg_dict)
 
@@ -878,7 +877,7 @@ def AG_addspin(ag):
 # turn a stratum to spin version
 
 def addspin(stratum):
-    assert(isinstance(stratum, GeneralisedStratum))
+    assert isinstance(stratum, GeneralisedStratum)
     return SpinStratum(stratum._sig_list, stratum._res_cond)
 
 
