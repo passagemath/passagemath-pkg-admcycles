@@ -7,9 +7,228 @@ _sage_const_3 = Integer(3); _sage_const_0 = Integer(0); _sage_const_1 = Integer(
 from admcycles import *
 import collections
 import itertools
+try:
+    # NOTE: on Python 3.10 Iterable is only in collections.abc
+    from collections.abc import Iterable
+except ImportError:
+    from collections import Iterable
 
-def hurwitz_number(target_g=None, )
+def hurwitz_number(target_g, profiles=None, degree=None, source_g=None, connected=True, 
+                   method='burnside', labelled_ramification=False, check_RH=False,
+                   fill_profiles=False):
+    r"""
+    Computes the Hurwitz number counting covers of curves with specified target genus,
+    degree and ramification profiles over fixed points of the target curve.
+    
+    INPUT::
+    
+        * target_g : genus of the target curve
+        
+        * profiles : list of ramification profiles, which are themselves lists of integers
+        
+        * degree : degree of the cover
+        
+        * source_g : genus of the source curve
+        
+        * connected : bool (default: True)
+          If False, gives count of possibly disconnected covers of given arithmetic genus
+        
+        * method : algorithm to use for computation:
+                      
+          * 'burnside': use Burnside character formula to compute disconnected invariants,
+            possibly combined with the connected-disconnected recursion
+          
+          * 'monodromies': do a naive enumeration of monodromy representations and count
+            their number (see function ``monodromy_representations``)
+          
+          * 'mapclass': use the MapClass package of GAP (requires installation of MapClass 1.4.5+
+            in the GAP version used by SageMath)
+        
+        * labelled_ramification: bool (default: False)
+          If True, return the number of covers where given elements of ramification profiles
+          are marked
+        
+        * check_RH: bool (default: False)
+          If True, raise an error if the Riemann-Hurwitz formula for given genera, degrees
+          and profiles is not satisfied. If False, return 0 in this case.
+        
+        * fill_profiles: bool or list (default: False)
+          If True and when Riemann-Hurwitz formula is not satisfied, fill up the list
+          profiles of ramification profiles with the given profile (e.g. fill_profiles = [2])
+          fills up with points of simple ramification
+    
+    EXAMPLES:
+    
+    Computing the (weighted) number of covers (g=2) -> (g=1) of degree 3 with one point
+    of full ramification [3]::
+    
+        sage: from admcycles.hurwitz import hurwitz_number
+        sage: hurwitz_number(1,[[3]])
+        3
+    
+    If profiles is empty, we must additionally specify the degree::
+    
+        sage: hurwitz_number(2,[],degree=2)
+        15/2
+        
+    For convenience, we can leave the target genus unspecified and instead give the source
+    genus; the genus of the target is computed by the Riemann-Hurwitz formula::
+    
+        sage: hurwitz_number(None, [[2,2,1]], source_g=2)
+        24
+    
+    If we give data inconsistent with Riemann-Hurwitz, the function returns 0 for 
+    check_RH = False, and raises an error for check_RH = True::
+    
+        sage: hurwitz_number(1, profiles=[[4],[3,1],[2],[2],[2]], source_g=6, check_RH=False)
+        0
+        sage: hurwitz_number(1, profiles=[[4],[3,1],[2],[2],[2]], source_g=6, check_RH=True)
+        Traceback (most recent call last):
+        ...
+        ValueError: Riemann-Hurwitz formula not satisfied: 2*6-2 != 4*(2*1-2)+8        
+    
+    Instead of counting connected covers, we can also allow disconnected covers, where the
+    source curve has arithmetic genus determined by Riemann-Hurwitz. In the following
+    example there is a single disconnected cover (two copies of the base curve mapping
+    via the identity). This cover has an automorphism of order 2, increasing the Hurwitz
+    number by 1/2::
+    
+        sage: hurwitz_number(2, [], degree=2)
+        15/2
+        sage: hurwitz_number(2, [], degree=2, connected=False)
+        8        
+    
+    Different methods are implemented for computing the Hurwitz numbers, e.g. using the
+    GAP package MapClass (if it is installed)::
+    
+        sage: 
+    
+    While method = 'burnside', 'mapclass' are quite fast, the naive enumeration of 
+    monodromy representations via method = 'monodromies' quickly becomes very slow::
 
+        sage: %time hurwitz_number(1, [[2],[2]], degree=4, method='burnside') # random
+        CPU times: user 17.4 ms, sys: 0 ns, total: 17.4 ms
+        Wall time: 17 ms
+        60
+        sage: %time hurwitz_number(1, [[2],[2]], degree=4, method='mapclass') # random optional - gap_packages
+        CPU times: user 62.3 ms, sys: 71 ms, total: 133 ms
+        Wall time: 1.44 s
+        60    
+        sage: %time hurwitz_number(1, [[2],[2]], degree=4, method='monodromies') # random
+        CPU times: user 11.1 s, sys: 10.8 ms, total: 11.1 s
+        Wall time: 11.1 s
+        60        
+    
+    For the Hurwitz numbers of degree d covers of genus 0 curves with simple ramification,
+    we can check a formula proven by Graber-Pandharipande::
+
+        sage: H0 = {d:hurwitz_number(0,degree=d,source_g=0) for d in range(1,7)}    
+        sage: d = 6
+        sage: H0[d]
+        1088640
+        sage: (2*d-3)/d*sum(binomial(2*d-4,2*i-2)*i^2*(d-i)^2*H0[i]*H0[d-i] for i in range(1,d))
+        1088640    
+    
+    A similar recursion for covers from g=1 to g=0::
+    
+        sage: H1 = {d:hurwitz_number(0,degree=d,source_g=1) for d in range(1,7)}
+        sage: d=5
+        sage: H1[d]
+        1189440
+        sage: d/6*binomial(d,2)*(2*d-1)*H0[d]+sum(binomial(2*d-2,2*i-2)*(4*d-2)*i^2*(d-i)*H0[i]*H1[d-i] for i in range(1,d))    
+        1189440
+
+    hurwitz_number(0, degree=2, source_g=3)
+    hurwitz_number(0, profiles=[[3],[2],[2]], degree=3)
+    hurwitz_number(0, profiles={1:[3], 2:[2,1], 3:[2,1]})
+    
+    TESTS::
+    hurwitz_number(0, profiles=[[3],[3]], degree=2)
+    hurwitz_number(1, profiles=[[4],[3,1],[2],[2],[2]], target_g=6) # fill up with simple ramification
+    hurwitz_number(1, profiles=[[4],[3,1],[2],[2],[2]], target_g=6, check_RH=True)
+    hurwitz_number(1, profiles=[[4],[3,1],[2],[2],[2]], target_g=4) # ramification degree already too high
+    hurwitz_number(2, degree=1)
+    hurwitz_number(2, degree=1, source_g=3)
+    """
+    # Ensuring profiles to an iterable
+    if isinstance(profiles, dict):
+        profiles = list(profiles.values())
+    if profiles is None and degree is not None and source_g is not None:
+        if degree == 1:
+            profiles = []
+        else:
+            # assume simple ramification
+            profiles = (2*source_g-2-degree*(2*target_g-2))*[[ZZ(2)]+(degree-2)*[ZZ(1)]]
+    if not isinstance(profiles, Iterable):
+        raise ValueError('unknown input format for profiles, please give list or tuple')
+    
+    # Reconstructing degree from given profiles
+    if degree is None:
+        if not profiles:
+            raise ValueError('either degree or at least one ramification profile must be specified')
+        degree = sum(profiles[0])
+    degree = ZZ(degree)
+    
+    # Recording the desired factor for labelling ramification points
+    if labelled_ramification:
+        aut_factor = prod(aut_mu(p) for p in profiles)
+    else:
+        aut_factor = 1
+    
+    # convert profiles to standard format [[2,1],[3],[3],[1,1,1],...]
+    profiles = [[ZZ(a) for a in p]+(degree - sum(p))*[ZZ(1)] for p in profiles]
+    if any(sum(p)>degree for p in profiles):
+        raise ValueError('profiles contains ramification profile with sum greater than degree')
+    
+    # Riemann-Hurwitz checks and possibly filling up profiles with simple ramification points
+    b = sum(degree - len(p) for p in profiles)
+    if not b%2 == 0:
+        raise ValueError('ramification divisor has odd degree')
+    if source_g is None:
+        source_g = ZZ((degree*(2*target_g-2)+b+2)/ZZ(2))
+    source_g = ZZ(source_g)
+    if target_g is None:
+        target_g = ZZ((2*source_g -2-b)/(2*degree)+1)
+    target_g = ZZ(target_g)
+    
+    delta_b = 2*source_g-2 - degree*(2*target_g-2)-b
+    if delta_b != 0 and check_RH:
+        raise ValueError(f"Riemann-Hurwitz formula not satisfied: 2*{source_g}-2 != {degree}*(2*{target_g}-2)+{b}")
+    if delta_b > 0 and fill_profiles:
+        s = sum(fill_profiles)
+        if s > degree:
+            raise ValueError('given ramification for filling up profiles is larger than specified degree')
+        fill_profiles = [ZZ(a) for a in fill_profiles]+(degree-s)*[ZZ(1)]
+        if not delta_b % (degree - len(fill_profiles)) == 0:
+            raise ValueError('missing ramification degree not divisible by ramification degree of fill_profiles')
+        new_profile_number = delta_b/(degree - len(fill_profiles))
+        profiles += new_profile_number*[[ZZ(a) for a in fill_profiles]+(degree-s)*[ZZ(1)]]   
+    
+    # if check_RH is False and RH is still not satisfied, return 0
+    b = sum(degree - len(p) for p in profiles)
+    delta_b = 2*source_g-2 - degree*(2*target_g-2)-b
+    if not check_RH and delta_b != 0:
+        return ZZ(0)        
+    
+    # at this point, source_g, target_g, degree are Integer variables, 
+    # profiles is a list of lists Ri of integers such that sum(Ri) == degree
+    # and such that the Riemann-Hurwitz formula is satisfied
+    
+    t = (target_g, degree, profiles)
+    if method == 'burnside':
+        if connected:
+            result = connected_hurwitz_recursion(*t)
+        else:
+            result = disconnected_burnside(*t)
+    if method == 'monodromies':
+        result = ZZ(len(monodromy_representations(*t,connected=connected)))/factorial(degree)
+    if method == 'mapclass':
+        if connected:
+            result = gap_connected_hurwitz(*t)
+        else:
+            result = gap_disconnected_hurwitz(*t)
+    
+    return aut_factor * result
 
 def aut_mu(mu):
     r"""
