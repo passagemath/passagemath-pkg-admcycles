@@ -925,6 +925,7 @@ class TautologicalAdmClass(ModuleElement):
         return P.element_class(P, new_terms)
 
 
+
     def delta_pushforward(self):
         r"""
 
@@ -1315,6 +1316,77 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
             return self.zero()
         else:
             return self(self.trivial_cov(), kappa=[[0] * (a - 1) + [1]])
+
+
+
+    def generators(self, r=None):
+        r"""
+        INPUT:
+
+        r : integer (optional)
+            the degree. If provided, only returns the generators of a given degree.
+
+        EXAMPLES::
+
+            sage: from admcycles.hurwitz.admcover import *
+            sage: R=TautologicalAdmRing(2,1,1,3,{1:[3]})                                    
+            sage: R.generators()                                                            
+            [cover is: source curve is: [2] [[1]] []
+             target curve is: [1] [[1]] []
+             map on vertices is: {0: 0}
+             map on legs is: {1: 1}
+             ramification on markings is: {1: 3}
+             degree on each vertex is: {0: 3}
+             global degree is: 3
+             
+             decoration on target is: 1
+             ,
+             cover is: source curve is: [2] [[1]] []
+             target curve is: [1] [[1]] []
+             map on vertices is: {0: 0}
+             map on legs is: {1: 1}
+             ramification on markings is: {1: 3}
+             degree on each vertex is: {0: 3}
+             global degree is: 3
+             
+             decoration on target is: (kappa_1)_0
+             ,
+             cover is: source curve is: [2] [[1]] []
+             target curve is: [1] [[1]] []
+             map on vertices is: {0: 0}
+             map on legs is: {1: 1}
+             ramification on markings is: {1: 3}
+             degree on each vertex is: {0: 3}
+             global degree is: 3
+             
+             decoration on target is: psi_1
+             ,
+             cover is: source curve is: [1] [[1, 2, 3]] [(2, 3)]
+             target curve is: [0] [[3, 4, 1]] [(3, 4)]
+             map on vertices is: {0: 0}
+             map on legs is: {1: 1, 2: 3, 3: 4}
+             ramification on markings is: {1: 3, 2: 3, 3: 3}
+             degree on each vertex is: {0: 3}
+             global degree is: 3
+             
+             decoration on target is: 3
+             
+             
+             cover is: source curve is: [0] [[1, 2, 3, 4, 5]] [(2, 3), (4, 5)]
+             target curve is: [0] [[3, 4, 1]] [(3, 4)]
+             map on vertices is: {0: 0}
+             map on legs is: {1: 1, 2: 3, 3: 4, 4: 3, 5: 4}
+             ramification on markings is: {1: 3, 2: 2, 3: 2, 4: 1, 5: 1}
+             degree on each vertex is: {0: 3}
+             global degree is: 3
+             
+             decoration on target is: 2
+             ]
+
+        """
+        target=self.targetRing()
+        return [delta_pullback(gen,self._h, self._d, self._ram, check=False) for gen in target.generators(r)]
+        
 
         
 
