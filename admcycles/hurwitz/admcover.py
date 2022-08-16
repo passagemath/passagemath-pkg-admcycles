@@ -1385,7 +1385,13 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
 
         """
         target=self.targetRing()
-        return [delta_pullback(gen,self._h, self._d, self._ram, check=False) for gen in target.generators(r)]
+        tar_gens=target.generators(r)
+        outList=[]
+        for gen in tar_gens:
+            pulled_back=delta_pullback(gen,self._h, self._d, self._ram, check=False)
+            for k in pulled_back._terms.keys():
+                outList.append(self.element_class(self,{k: pulled_back._terms[k]}))
+        return outList
         
 
         
