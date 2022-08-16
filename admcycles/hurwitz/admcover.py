@@ -1370,8 +1370,7 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
              global degree is: 3
              
              decoration on target is: 3
-             
-             
+             ,
              cover is: source curve is: [0] [[1, 2, 3, 4, 5]] [(2, 3), (4, 5)]
              target curve is: [0] [[3, 4, 1]] [(3, 4)]
              map on vertices is: {0: 0}
