@@ -101,7 +101,7 @@ def hurwitz_number(target_g, profiles=None, degree=None, source_g=None, connecte
     Different methods are implemented for computing the Hurwitz numbers, e.g. using the
     GAP package MapClass (if it is installed)::
     
-        sage: hurwitz_number(1, [[2],[2]], degree=4, method='mapclass')
+        sage: hurwitz_number(1, [[2],[2]], degree=4, method='mapclass') # optional - gap_packages
         60
     
     While method = 'burnside', 'mapclass' are quite fast, the naive enumeration of 
