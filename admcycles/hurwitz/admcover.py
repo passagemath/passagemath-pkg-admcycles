@@ -1328,7 +1328,7 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
 
         EXAMPLES::
 
-            sage: from admcycles.hurwitz.admcover import *
+            sage: from admcycles.hurwitz.admcover import TautologicalAdmRing
             sage: R=TautologicalAdmRing(2,1,1,3,{1:[3]})                                    
             sage: R.generators()                                                            
             [cover is: source curve is: [2] [[1]] []
@@ -1338,7 +1338,7 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
              ramification on markings is: {1: 3}
              degree on each vertex is: {0: 3}
              global degree is: 3
-             
+            <BLANKLINE>
              decoration on target is: 1
              ,
              cover is: source curve is: [2] [[1]] []
@@ -1348,7 +1348,7 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
              ramification on markings is: {1: 3}
              degree on each vertex is: {0: 3}
              global degree is: 3
-             
+            <BLANKLINE>
              decoration on target is: (kappa_1)_0
              ,
              cover is: source curve is: [2] [[1]] []
@@ -1358,7 +1358,7 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
              ramification on markings is: {1: 3}
              degree on each vertex is: {0: 3}
              global degree is: 3
-             
+            <BLANKLINE>
              decoration on target is: psi_1
              ,
              cover is: source curve is: [1] [[1, 2, 3]] [(2, 3)]
@@ -1368,8 +1368,8 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
              ramification on markings is: {1: 3, 2: 3, 3: 3}
              degree on each vertex is: {0: 3}
              global degree is: 3
-             
-             decoration on target is: 3
+            <BLANKLINE>
+             decoration on target is: 1
              ,
              cover is: source curve is: [0] [[1, 2, 3, 4, 5]] [(2, 3), (4, 5)]
              target curve is: [0] [[3, 4, 1]] [(3, 4)]
@@ -1378,18 +1378,53 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
              ramification on markings is: {1: 3, 2: 2, 3: 2, 4: 1, 5: 1}
              degree on each vertex is: {0: 3}
              global degree is: 3
-             
-             decoration on target is: 2
+            <BLANKLINE>
+             decoration on target is: 1
              ]
 
+        NOTE:
+        
+        For now, the generators are not guaranteed to be pairwise non-isomorphic. As an
+        example, the two following generators are equivalent::
+        
+            sage: from admcycles.hurwitz.admcover import isCoverIsomorphic
+            sage: R=TautologicalAdmRing(3,2,0,2,dict())
+            sage: L = R.generators(1)   
+            sage: a = L[1]; a
+            cover is: source curve is: [1, 1, 1] [[1], [3], [2, 4]] [(1, 2), (3, 4)]
+            target curve is: [1, 1] [[2], [3]] [(2, 3)]
+            map on vertices is: {0: 0, 1: 0, 2: 1}
+            map on legs is: {1: 2, 2: 3, 3: 2, 4: 3}
+            ramification on markings is: {1: 1, 2: 1, 3: 1, 4: 1}
+            degree on each vertex is: {0: 1, 1: 1, 2: 2}
+            global degree is: 2
+            <BLANKLINE>
+            decoration on target is: 1
+            <BLANKLINE>
+            sage: b = L[2]; b
+            cover is: source curve is: [1, 1, 1] [[1, 3], [2], [4]] [(1, 2), (3, 4)]
+            target curve is: [1, 1] [[2], [3]] [(2, 3)]
+            map on vertices is: {0: 0, 1: 1, 2: 1}
+            map on legs is: {1: 2, 2: 3, 3: 2, 4: 3}
+            ramification on markings is: {1: 1, 2: 1, 3: 1, 4: 1}
+            degree on each vertex is: {0: 2, 1: 1, 2: 1}
+            global degree is: 2
+            <BLANKLINE>
+            decoration on target is: 1
+            <BLANKLINE>
+            sage: ga = list(a._terms.keys())[0]
+            sage: gb = list(b._terms.keys())[0]  
+            sage: isCoverIsomorphic(ga, gb)
+            True   
         """
         target=self.targetRing()
         tar_gens=target.generators(r)
         outList=[]
         for gen in tar_gens:
             pulled_back=delta_pullback(gen,self._h, self._d, self._ram, check=False)
-            for k in pulled_back._terms.keys():
-                outList.append(self.element_class(self,{k: pulled_back._terms[k]}))
+            for k, t in pulled_back._terms.items():
+                c = t._stratumclass.poly.coeff[0]
+                outList.append(ZZ(1)/c*self.element_class(self,{k: t}))
         return outList
         
 
