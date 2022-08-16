@@ -613,7 +613,7 @@ class GeneralisedStratum(SageObject):
             # So for now, we just store the generating info for each connected
             # component separately.
             emb_bic_list_cur = []
-            for g in admcycles.diffstrata.bic.bic_alt_noiso(sig.sig):
+            for g in admcycles.diffstrata.bic.bic_alt(sig.sig):
                 level_dict = {g.internal_level_number(0): 0,
                               g.internal_level_number(-1): -1}
                 EG = (self, g, mp_dict, level_dict)

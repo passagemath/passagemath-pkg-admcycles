@@ -139,13 +139,13 @@ def clutch(
     # but here the result is embedded into a _different_ stratum!
     # In case top, middle or bottom are LevelStrata, we replace them by their smooth
     # component (this is mainly to allow clutch to eat the output of split...)
-    if isinstance(top, admcycles.diffstrata.generalisedstratum.LevelStratum):
+    if isinstance(top, admcycles.diffstrata.generalisedkstratum.KLevelStratum):
         top = top.smooth_LG
     if isinstance(
-            bottom, admcycles.diffstrata.generalisedstratum.LevelStratum):
+            bottom, admcycles.diffstrata.generalisedkstratum.KLevelStratum):
         bottom = bottom.smooth_LG
     if isinstance(
-            middle, admcycles.diffstrata.generalisedstratum.LevelStratum):
+            middle, admcycles.diffstrata.generalisedkstratum.KLevelStratum):
         # in particular, middle is not None!
         middle = middle.smooth_LG
     # genera simply get combined
@@ -184,6 +184,7 @@ def clutch(
     newedges = []
     newpoleorders = {}
     newdmp = {}  # the new embedding is given by the emb_dicts
+    newdeck = {}
     # For adding the new edges, we have to record the new leg numbers and this will
     # happen at different stages (on each component).
     # The idea is, for each set of edges, to create a list of the form
@@ -253,6 +254,8 @@ def clutch(
         newlegs += [[leg_dict[l] for l in comp] for comp in emb_g.LG.legs]
         # finally, the edges are renumbered accordingly:
         newedges += [(leg_dict[e[0]], leg_dict[e[1]]) for e in emb_g.LG.edges]
+        # and the deck transformation:
+        newdeck.update({leg_dict[l1] : leg_dict[l2] for l1, l2 in emb_g.LG.deck.items()})
         # We now record the clutching information:
         # Note that the points to be clutched are points on the Stratum!
         #
@@ -321,7 +324,7 @@ def clutch(
             list(zip(*clutch_edges_mb))
 
     LG = admcycles.diffstrata.levelgraph.LevelGraph(
-        newgenera, newlegs, newedges, newpoleorders, newlevels
+        newgenera, newlegs, newedges, newpoleorders, newlevels, X.k, newdeck
     )
 
     ELG = admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(
@@ -329,7 +332,7 @@ def clutch(
 
     if not ELG.is_legal():
         # This should not happen if R-GRC is checked!
-        # print("Illegal clutch attempted: %r, %r" % (top,bottom))
+        print("Illegal clutch attempted: %r, %r" % (top,bottom))
         raise RuntimeError("Illegal clutch, this should not happen anymore!")
 
     return ELG
@@ -462,7 +465,7 @@ class GenDegenerationGraph(SageObject):
                         break
                 else:  # no break
                     raise RuntimeError(
-                        "delta(1) of %s, %s, not found in list of BICs of %s" %
+                        "delta(1) of %s, %s, not found in list of BICs of %r" %
                         (G, squished_bic, self.X))
             self._top_to_bic[i] = top_to_bic.copy()
         return self._top_to_bic[i]

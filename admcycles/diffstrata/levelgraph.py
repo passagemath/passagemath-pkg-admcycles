@@ -1,4 +1,5 @@
 from copy import deepcopy
+from collections import defaultdict
 
 # pylint does not know sage
 from sage.modules.free_module import FreeModule  # pylint: disable=import-error
@@ -12,7 +13,7 @@ from admcycles.diffstrata.sig import Signature
 from admcycles.diffstrata.klevelgraph import KLevelGraph
 
 
-def smooth_LG(sig):
+def smooth_LG(sig, cover_of_k=1, deck=None):
     """
     The smooth (i.e. one vertex) LevelGraph in the stratum (sig).
 
@@ -27,7 +28,7 @@ def smooth_LG(sig):
     if sig.k != 1:
         raise ValueError("The signature is not for an abelian differential")
     return LevelGraph.fromPOlist(
-        [sig.g], [list(range(1, sig.n + 1))], [], sig.sig, [0])
+        [sig.g], [list(range(1, sig.n + 1))], [], sig.sig, [0], cover_of_k, deck)
 
 
 class LevelGraph(KLevelGraph):
@@ -107,15 +108,39 @@ class LevelGraph(KLevelGraph):
         Warning: Graph not stable!
         LevelGraph([1, 3, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9], [10]],[(3, 2), (6, 5), (7, 8), (9, 10)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0, 10: -2},[-3, -2, 0, -1],True)
     """
-    def __init__(self, genera, legs, edges, poleorders, levels, quiet=False):
+    def __init__(self, genera, legs, edges, poleorders, levels, cover_of_k=1, deck=None, quiet=False):
         super().__init__(
             genera, legs, edges, poleorders, levels, 1, quiet)
-        # the prong orders are stored in a dictionary edge : prong order
-        self.prongs = self._gen_prongs()
+        self._extended_adjacency_list = None
+        self.cover_of_k = cover_of_k
+        if deck is None:
+            if cover_of_k is None:
+                self.deck = None
+            elif cover_of_k == 1:
+                self.deck = {l : l for l in self.leglist}
+            else:
+                raise ValueError()
+        else:
+            self.deck = deck
+            assert all((deck[e[0]], deck[e[1]]) in edges for e in edges)
+
+        if self.cover_of_k is not None:
+            # Check that the k-th power of the deck transformation is the identity
+            deck_pow = self.deck
+            for i in range(cover_of_k-1):
+                deck_pow = {l1 : self.deck[l2] for l1, l2 in deck_pow.items()}
+            assert deck_pow == {l : l for l in self.leglist}
+
+    @classmethod
+    def fromKLevelGraph(cls, kLG):
+        if kLG.k != 1:
+            raise ValueError()
+
+        return cls(kLG.genera, kLG.legs, kLG.edges, kLG.poleorders, kLG.levels, quiet=kLG.quiet)
 
     @classmethod
     def fromPOlist(cls, genera, legs, edges,
-                   poleordersaslist, levels, quiet=False):
+                   poleordersaslist, levels, cover_of_k=1, deck=None, quiet=False):
         """
         This gives a LevelGraph where the poleorders are given as a list, not
         directly as a dictionary.
@@ -128,13 +153,8 @@ class LevelGraph(KLevelGraph):
                              " Pole orders: " + repr(len(poleordersaslist)))
         poleorderdict = {sortedlegs[i]: poleordersaslist[i]
                          for i in range(len(sortedlegs))}
-        return cls(genera, legs, edges, poleorderdict, levels, quiet)
-
-    @classmethod
-    def fromKLevelGraph(cls, kLG):
-        assert kLG.sig.k == 1
-        return cls(kLG.genera, kLG.legs, kLG.edges,
-                   kLG.poleorders, kLG.levels, quiet=True)
+        return cls(genera, legs, edges, poleorderdict, levels, cover_of_k,
+                   deck, quiet)
 
     def __repr__(self):
         return "LevelGraph(" + self.input_as_string() + ")"
@@ -153,7 +173,8 @@ class LevelGraph(KLevelGraph):
         """
         return (repr(self.genera) + ',' + repr(self.legs) + ','
                 + repr(self.edges) + ',' + repr(self.poleorders) + ','
-                + repr(self.levels) + ',True')
+                + repr(self.levels) + ',' + repr(self.cover_of_k) + ','
+                + repr(self.deck) + ',True')
 
     ##########################################################
     # Interface:
@@ -174,20 +195,13 @@ class LevelGraph(KLevelGraph):
     # * highestorderpole :
     #            INPUT : vertex
     # returns : leg name (at v) or -1 if none found
+    # * rename_legs_by :
+    #            INPUT : n
+    # returns : a new level graph whose legs are obtained by adding n to each
+    #           leg of self.
+    # * deck_v :
+    # returns : the induced deck transformation on the vertices
     #########################################################
-    @cached_method
-    def prongs_list(self):
-        return list(self.prongs.items())
-
-    @cached_method
-    def prong(self, e):
-        """
-        The prong order is the pole order of the higher-level pole +1
-        """
-        if self.levelofleg(e[0]) > self.levelofleg(e[1]):
-            return self.orderatleg(e[0]) + 1
-        else:
-            return self.orderatleg(e[1]) + 1
 
     @cached_method
     def _pointtype(self, order):
@@ -217,20 +231,192 @@ class LevelGraph(KLevelGraph):
                 minorder = self.orderatleg(l)
                 leg = l
         return leg
+
+    def rename_legs_by(self, n):
+        new_legs = [[l + n for l in ll] for ll in self.legs]
+        new_edges = [(e1 + n, e2 + n) for (e1, e2) in self.edges]
+        new_poleorders = {l + n : o for l, o in self.poleorders.items()}
+        new_deck = {l1 + n : l2 + n for l1, l2 in self.deck.items()}
+        return LevelGraph(self.genera, new_legs, new_edges, new_poleorders, self.levels, self.cover_of_k, new_deck)
+
+    @cached_method
+    def deck_v(self):
+        res = {}
+        for v, ls in enumerate(self.legs):
+            l = ls[0]
+            res[v] = self.vertex(self.deck[l])
+        return res
+
+    def set_deck(self, cover_of_k, deck):
+        self.cover_of_k = cover_of_k
+        self.deck = deck
+
+    @cached_method
+    def descending_automorphisms(self):
+        """
+        Return the subset of automorphisms that descend to well-defined automorphisms of the quotient.
+
+        Unlike EmbeddedLevelGraph.descending_automorphisms, this considers automorhpisms
+        of the totally marked cover.
+        """
+        if self.cover_of_k is not None and self.cover_of_k > 2:
+            raise NotImplementedError("The current implementation is certainly wrong for k>2")
+        ret = []
+        for v_map, l_map in self.automorphisms():
+            # each vertex has a adjacent edge, hence it suffices to check
+            # compatibility on the legs
+            good = True
+            _, quot_lmap = self.quotient_with_map()
+            for l1, l2 in self.deck.items():
+                if quot_lmap[l_map[l1]] != quot_lmap[l_map[l2]]:
+                    good = False
+                    break
+            if good:
+                ret.append((v_map, l_map))
+        return ret
     #########################################################
     # end interface
     #########################################################
 
+
     #################################################################
-    # Cleanup functions
-    # USE ONLY IN __init__!!! KLevelGraphs should be static!!!
+    #### Methods for finding cycles
     #################################################################
-    def _gen_prongs(self):
+    def extended_adjacency_list(self, v):
         """
-        Generate the dictionary edge : prong order.
-        The prong order is the pole order of the higher-level pole +1
+        Returns the list of all vertices adjacent to v together with all edges
+        between those vertices
+
+        EXAMPLES ::
+            sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
+            sage: G = KLevelGraph([1, 3, 0],[[1, 2], [3, 4, 5, 7], [6]],[(1, 3), (2, 4), (5, 6)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 0, 6: -2, 7: 8},[-2, -1, 0],1,True)
+            sage: dict(G.extended_adjacency_list(0))
+            {1: [(1, 3), (2, 4)]}
+            sage: dict(G.extended_adjacency_list(1))
+            {0: [(1, 3), (2, 4)], 2: [(5, 6)]}
+            sage: dict(G.extended_adjacency_list(2))
+            {1: [(5, 6)]}
         """
-        return {e: self.prong(e) for e in self.edges}
+        if self._extended_adjacency_list is None:
+            self._extended_adjacency_list = {v : defaultdict(list) for v in range(len(self.genera))}
+            for e in self.edges:
+                l1, l2 = e
+                v1 = self.vertex(l1)
+                v2 = self.vertex(l2)
+                self._extended_adjacency_list[v1][v2].append(e)
+                self._extended_adjacency_list[v2][v1].append(e)
+        return self._extended_adjacency_list[v]
+
+    def simple_cycles(self, v):
+        """
+        For a vertex v, generate a list of all simple cycles through
+        v "at or above level", i.e. a list of tuples of edges (e_1, ..., e_n)
+        such that v is incident to e_1 and e_n.
+
+        Args:
+            v (int): vertex number (index of self.genera)
+
+        Yields:
+            ((int), (int)): tuple of tuples ((v, ..., v), (e_1, ..., e_n))
+
+        EXAMPLES ::
+            sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
+            sage: G = KLevelGraph([1, 3, 0],[[1, 2], [3, 4, 5, 7], [6]],[(1, 3), (2, 4), (5, 6)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 0, 6: -2, 7: 8},[-2, -1, 0],1,True)
+            sage: sorted(G.simple_cycles(0))
+            [((0, 1, 0), ((1, 3), (2, 4))), ((0, 1, 0), ((2, 4), (1, 3)))]
+            sage: list(G.simple_cycles(1))
+            []
+            sage: list(G.simple_cycles(2))
+            []
+        """
+        L = self.levelofvertex(v)
+        def al(v1):
+            return {v: es for v, es in self.extended_adjacency_list(v1).items() \
+                    if self.levelofvertex(v) >= L}
+
+        # A list of partial cycles starting in v of the form
+        # ([e_1, ..., e_n], [v_1, ..., v_n]), where
+        # the lists are the edges (resp. vertices) used.
+        # (v_1 is the first vertex visited after visiting v.)
+        partial_cycles = [([e], [v1]) for v1, es in al(v).items() for e in es]
+
+        while partial_cycles:
+            es, vs = partial_cycles.pop()
+            if vs[-1] == v:
+                yield (tuple([v] + vs), tuple(es))
+                continue
+            possible_nexts = al(vs[-1])
+            for v1 in possible_nexts:
+                if v1 in vs:
+                    # The cycles wouldn't be simple
+                    continue
+                for e in possible_nexts[v1]:
+                    if e in es:
+                        # The cycle wouldn't be simple
+                        continue
+                    partial_cycles.append((es + [e], vs + [v1]))
+
+    def pole_paths(self, v):
+        """
+        For a vertex v, generate a list of all simple paths through
+        v "at or above level" that start and end in a marked pole.
+
+        Args:
+            v (int): vertex number (index of self.genera)
+
+        Yields:
+            ((int), (int), l1, l2): tuple of tuples ((v, ..., v), (e_1, ..., e_n), l1, l2), where l1, l2 are the poles.
+
+        EXAMPLES ::
+            sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
+            sage: G = KLevelGraph([1, 3],[[1, 2, 6, 8], [3, 4, 5, 7]],[(1, 3), (2, 4)],{1: 0, 2: 0, 3: -2, 4: -2, 5: -1, 6: 2, 7: 9, 8: -2},[-1, 0],1,True)
+            sage: sorted(G.pole_paths(0))
+            [((1, 0), ((1, 3),), 5, 8), ((1, 0), ((2, 4),), 5, 8)]
+            sage: list(G.pole_paths(1))
+            []
+        """
+        L = self.levelofvertex(v)
+        def al(v1):
+            return {v: es for v, es in self.extended_adjacency_list(v1).items() \
+                    if self.levelofvertex(v) >= L}
+
+        # We first search for all paths from v to a pole and join the afterwards.
+        paths_to_poles = [] # List of tuples ([edges], [vertices], l)
+        def join_path(p):
+            es, vs, l = p
+            vs = vs[1:] # remove v for now
+            for p2 in paths_to_poles:
+                if any(v1 in vs for v1 in p2[1]) or \
+                        any(e1 in es for e1 in p2[0]):
+                    # Joined path would not be simple
+                    continue
+                yield (tuple(list(reversed(vs)) + [v] + p2[1]),
+                        tuple(list(reversed(es)) + p2[0]),
+                        l, p2[2])
+            paths_to_poles.append((es, vs, l))
+
+
+        # A list of partial paths starting in v of the form
+        # ([e_1, ..., e_n], [v, v_1, ..., v_n]), where
+        # the lists are the edges (resp. vertices) used.
+        # (v_1 is the first vertex visited after visiting v.)
+        partial_paths = [([], [v])]
+
+        while partial_paths:
+            es, vs = partial_paths.pop()
+            for l in self.freepolesatvertex(vs[-1]):
+                for p in join_path((es, vs, l)):
+                    yield p
+            possible_nexts = al(vs[-1])
+            for v1 in possible_nexts:
+                if v1 in vs:
+                    # The cycles wouldn't be simple
+                    continue
+                for e in possible_nexts[v1]:
+                    if e in es:
+                        # The cycle wouldn't be simple
+                        continue
+                    partial_paths.append((es + [e], vs + [v1]))
 
     #################################################################
     # Extract a subgraph
@@ -244,21 +430,32 @@ class LevelGraph(KLevelGraph):
         Returns the levelgraph consisting of vertices, edges and all legs on
         vertices (of self) with their original poleorders and the original
         level structure.
+
+        Note that the deck transformation of the extracted graph may no longer
+        be valid.
         """
-        return self.fromKLevelGraph(
-            super().extract(vertices, edges))
+        newvertices = deepcopy([self.genera[i] for i in vertices])
+        newlegs = deepcopy([self.legs[i] for i in vertices])
+        newedges = deepcopy(edges)
+        newpoleorders = deepcopy({l: self.orderatleg(l)
+                                  for l in flatten(newlegs)})
+        newlevels = deepcopy([self.levels[i] for i in vertices])
+        leglist = flatten(newlegs)
+        newdeck = {l1 : l2 for l1, l2 in self.deck.items() if l1 in leglist and l2 in leglist}
+        return LevelGraph(newvertices, newlegs, newedges,
+                           newpoleorders, newlevels, self.cover_of_k, newdeck)
 
     def levelGraph_from_subgraph(self, G):
         """
         Returns the LevelGraph associated to a subgraph of underlying_graph
         (with the level structure induced by self)
         """
-        return self.fromKLevelGraph(
-            super().levelGraph_from_subgraph(G))
+        vertex_list = [v[0] for v in G.vertices() if v[2] == 'LG']
+        return self.extract(vertex_list, G.edge_labels())
 
     def stratum_from_level(self, l, excluded_poles=None):
         """
-        Return the LevelStratum at (relative) level l.
+        Return the KLevelStratum at (relative) level l.
 
         INPUT:
 
@@ -269,7 +466,7 @@ class LevelGraph(KLevelGraph):
 
         OUTPUT:
 
-        LevelStratum: the LevelStratum, i.e.
+        KLevelStratum: the KLevelStratum, i.e.
 
         * a list of Signatures (one for each vertex on the level)
         * a list of residue conditions, i.e. a list [res_1,...,res_r]
@@ -281,12 +478,11 @@ class LevelGraph(KLevelGraph):
           number of the point (on the LevelGraph self) and i is the
           number of the component, j the index of the point in the signature tuple.
 
-        Note that LevelStratum is a GeneralisedStratum together with
+        Note that KLevelStratum is a GeneralisedStratum together with
         a leg dictionary.
         """
         if self.is_horizontal():
-            print("Error: Cannot extract levels of a graph with horizontal edges!")
-            return None
+            raise NotImplementedError("Cannot extract levels of a graph with horizontal edges!")
         internal_l = self.internal_level_number(l)
         # first, we extract the obvious information from self at this level:
         vv = self.verticesonlevel(internal_l)
@@ -301,6 +497,10 @@ class LevelGraph(KLevelGraph):
             sig_v = Signature(tuple(self.orderatleg(leg)
                                     for leg in legs_on_level[-1]))
             sigs += [sig_v]
+        # Now we construct the deck transformation for the new signature
+        deck = {}
+        for n, p in leg_dict.items():
+            deck[p] = leg_dict[self.deck[n]]
         # Now we hunt for residue conditions.
         # We work with the underlying graph to include the "level at infinity":
         # We "cheat" here, to catch the edges going up from level l: These are the
@@ -362,8 +562,17 @@ class LevelGraph(KLevelGraph):
                     res_cond_c += [leg_dict[leg]]
             if res_cond_c:
                 res_cond += [res_cond_c]
-        return admcycles.diffstrata.generalisedstratum.LevelStratum(
-            sigs, res_cond, leg_dict)
+        return admcycles.diffstrata.generalisedkstratum.KLevelStratum(
+            self.cover_of_k, sigs, deck, res_cond, leg_dict)
+
+    @cached_method
+    def quotient_with_map(self):
+        import admcycles.diffstrata.klevelgraphcover as klgc
+        cov = klgc.KLevelGraphCover.from_cover(self)
+        return (cov.base, cov.lmap)
+
+    def quotient(self):
+        return self.quotient_with_map()[0]
 
     #################################################################
     # Check Residue condition (via inconvenient vertices/edges)
@@ -406,7 +615,8 @@ class LevelGraph(KLevelGraph):
             if w[2] == 'res':  # vertex at infinity
                 continue
             for l in self.list_markings(w[0]):
-                if (self.orderatleg(l) < 0) and (l not in excluded_poles):
+                if (self.orderatleg(l) < 0) and (l not in excluded_poles) and \
+                        (l not in self.nonfree_poles):
                     return True
         return False
 
@@ -531,17 +741,21 @@ class LevelGraph(KLevelGraph):
 
         Return boolean
         """
-        for v in range(len(self.genera)):
-            if self.is_illegal_vertex(v, excluded_poles=excluded_poles):
-                if not quiet:
-                    print("Vertex", v, "is illegal!")
-                return False
-        for e in self.edges:
-            if self.is_illegal_edge(e, excluded_poles=excluded_poles):
-                if not quiet:
-                    print("Edge", e, "is illegal!")
-                return False
-        return True
+        if self.cover_of_k == 1:
+            for v in range(len(self.genera)):
+                if self.is_illegal_vertex(v, excluded_poles=excluded_poles):
+                    if not quiet:
+                        print("Vertex", v, "is illegal!")
+                    return False
+            for e in self.edges:
+                if self.is_illegal_edge(e, excluded_poles=excluded_poles):
+                    if not quiet:
+                        print("Edge", e, "is illegal!")
+                    return False
+            return True
+        else:
+            cover = admcycles.diffstrata.klevelgraphcover.KLevelGraphCover.from_cover(self)
+            return cover.is_legal()
 
     #################################################################
     # Squishing ---- i.e. contracting horizontal edges / levels
@@ -551,6 +765,8 @@ class LevelGraph(KLevelGraph):
         """
         Squish the horizontal edge e and return the new graph.
 
+        Note that deck may no longer be valid afterwards.
+
         EXAMPLES::
 
             sage: from admcycles.diffstrata import *
@@ -558,7 +774,45 @@ class LevelGraph(KLevelGraph):
             sage: G.squish_horizontal((2,3))
             LevelGraph([2],[[1, 4]],[],{1: 1, 4: 1},[0],True)
         """
-        return LevelGraph(*self._squish_horizontal(e), quiet=True)
+        # make sure v <= w
+        [v, w] = sorted([self.vertex(e[0]), self.vertex(e[1])])
+
+        if not self.is_horizontal(e):
+            print("Warning: " + repr(e) +
+                  " is not a horizontal edge -- Not contracting.")
+            return (self.genera, self.legs, self.edges,
+                    self.poleorders, self.levels)
+
+        newgenera = deepcopy(self.genera)
+        newlegs = deepcopy(self.legs)
+        newedges = deepcopy(self.edges)
+        newpoleorders = deepcopy(self.poleorders)
+        newlevels = deepcopy(self.levels)
+        newdeck = {l1 : l2 for l1, l2 in self.deck.items()
+                       if l1 not in e and l2 not in e}
+        if v == w:
+            # --horizontal loop getting contracted---
+            # add genus to node:
+            newgenera[v] += 1
+        else:
+            # --horizontal edge getting contracted---
+            # transfer genus and legs from w to v:
+            newgenera[v] += newgenera[w]
+            newlegs[v] += newlegs[w]
+            # remove all traces of w
+            newgenera.pop(w)
+            newlegs.pop(w)
+            newlevels.pop(w)
+        # remove edge:
+        newedges.remove(e)
+        # remove legs
+        newlegs[v].remove(e[0])
+        newlegs[v].remove(e[1])
+        # remove poleorders
+        del newpoleorders[e[1]]
+        del newpoleorders[e[0]]
+
+        return [newgenera, newlegs, newedges, newpoleorders, newlevels, self.cover_of_k, newdeck]
 
     def squish_vertical_slow(self, l, adddata, quiet=False):
         """
@@ -585,14 +839,72 @@ class LevelGraph(KLevelGraph):
         don't have legal pole orders for being horizontal (so checkedgeorders
         complains each time the constructor is called :/).
         """
-        return self.fromKLevelGraph(
-            super().squish_vertical_slow(l, adddata, quiet))
+        if l is None:
+            return self
+        ll = self.nextlowerlevel(l)
+        if ll is False:
+            if not quiet:
+                print("Warning: Illegal level to contract: " + repr(l))
+            if adddata:
+                return (self, False, None)
+            else:
+                return self
+
+        if not quiet:
+            print("Squishing levels", l, "and", ll)
+
+        vv = self.verticesonlevel(ll)
+        # edges that go to next lower level, i.e. will be contracted
+        ee = [e for e in self.edgesatlevel(l)
+              if self.levelofleg(e[1]) == ll and not self.is_horizontal(e)]
+
+        if not quiet:
+            print("Contracting edges", ee)
+
+        newgenera = deepcopy(self.genera)
+        newlegs = deepcopy(self.legs)
+        newedges = deepcopy(self.edges)
+        newpoleorders = deepcopy(self.poleorders)
+        newlevels = deepcopy(self.levels)
+        newdeck = deepcopy(self.deck)
+
+        # raise level
+        for v in vv:
+            newlevels[v] = l
+        returngraph = KLevelGraph(
+            newgenera,
+            newlegs,
+            newedges,
+            newpoleorders,
+            newlevels,
+            self.cover_of_k,
+            newdeck,
+            True)
+        # contract edges that are now horizontal:
+        for e in ee:
+            returngraph = returngraph.squish_horizontal(e)
+
+        if adddata:
+            return (returngraph, True, flatten(ee))
+        else:
+            return returngraph
 
     def squish_vertical(self, l, quiet=True):
         """
         Squish the level l (and the next lower level!) and return the new graph.
 
         WARNING: Level l-1 does not exist anymore afterwards!!!
+
+        Implementation:
+        At the moment, we remember all the edges (ee) that connect level l to
+        level l-1. We then create a new KLevelGraph with the same data as self,
+        the only difference being that all vertices of level l-1 have now been
+        assigned level l. We then remove all edges in ee.
+
+        (In contrast to the old squish_vertical_slow, this is now done in
+        one step and not recursively so we avoid a lot of the copying of graphs.)
+
+        In particular, all points and edges retain their numbering (only the level might have changed).
 
         Args:
             l (int): (internal) level number
@@ -608,7 +920,89 @@ class LevelGraph(KLevelGraph):
             sage: G.squish_vertical(0)
             LevelGraph([3],[[3, 4]],[],{3: 1, 4: 3},[0],True)
         """
-        return LevelGraph(*self._squish_vertical(l, quiet=quiet), quiet=True)
+        if l is None:
+            return self
+        ll = self.nextlowerlevel(l)
+        levelset = set([l, ll])
+        if ll is False:
+            if not quiet:
+                print("Warning: Illegal level to contract: " + repr(l))
+            else:
+                return (self.genera, self.legs, self.edges,
+                        self.poleorders, self.levels, self.cover_of_k, self.deck)
+        vertices = self.verticesonlevel(l) + self.verticesonlevel(ll)
+        # edges that go to next lower level, i.e. will be contracted
+        edges = [e for e in self.edges if set(
+            [self.levelofleg(e[0]), self.levelofleg(e[1])]) == levelset]
+        # we use two dictionaries for quick lookup while we reorder the info:
+        genus_of_vertex = {v: self.genus(v) for v in vertices}
+        vertex_of_leg = {
+            leg: v for v in vertices for leg in self.legsatvertex(v)}
+        legs_of_vertex = {v: self.legsatvertex(v)[:] for v in vertices}
+        deleted_legs = []
+        while edges:
+            start, end = edges.pop()
+            v = vertex_of_leg[start]
+            w = vertex_of_leg[end]
+            del vertex_of_leg[start]
+            del vertex_of_leg[end]
+            legs_of_vertex[v].remove(start)
+            legs_of_vertex[w].remove(end)
+            deleted_legs.extend([start, end])
+            if v == w:
+                # if e (now) connects a vertex to itself, increase its genus
+                genus_of_vertex[v] += 1
+            else:
+                # if e connects two different vertices, combine their data
+                # (moving everything from w to v)
+                genus_of_vertex[v] += genus_of_vertex[w]
+                del genus_of_vertex[w]
+                for leg in legs_of_vertex[w]:
+                    vertex_of_leg[leg] = v
+                    legs_of_vertex[v].append(leg)
+                del legs_of_vertex[w]
+        # Build new graph with this data:
+        # We use sets for more efficient lookup:
+        vertices = set(vertices)
+        deleted_legs = set(deleted_legs)
+
+        newgenera = []
+        newlegs = []
+        newlevels = []
+        # we copy the untouched vertices and insert the new ones:
+        for v in range(len(self.genera)):
+            if v in vertices:
+                if v in genus_of_vertex:
+                    newgenera.append(genus_of_vertex[v])
+                    newlegs.append(legs_of_vertex[v][:])
+                    newlevels.append(l)
+                # otherwise it has been deleted
+            else:
+                newgenera.append(self.genus(v))
+                newlegs.append(self.legsatvertex(v)[:])
+                newlevels.append(self.levelofvertex(v))
+
+        # for the edges, we remove those with a deleted edge:
+        newedges = []
+        for start, end in self.edges:
+            if start in deleted_legs:
+                assert end in deleted_legs
+                continue
+            assert end not in deleted_legs
+            newedges.append((start, end))
+        # for the new poleorders, we only have to remove the deleted legs:
+        newpoleorders = {
+            leg: p for leg,
+            p in self.poleorders.items() if leg not in deleted_legs}
+
+        # we gather the subset of deck consisting of the still existing
+        # vertices
+        leglist = flatten(newlegs)
+        newdeck = {l1 : l2 for l1, l2 in self.deck.items() if l1 in leglist}
+        assert all(l in leglist for l in newdeck.values())
+
+        return LevelGraph(newgenera, newlegs, newedges, newpoleorders,
+                          newlevels, self.cover_of_k, newdeck, quiet=True)
 
     def delta(self, k, quiet=False):
         """
@@ -622,7 +1016,23 @@ class LevelGraph(KLevelGraph):
 
         Return the corresponding divisor.
         """
-        return self.fromKLevelGraph(super().delta(k, quiet))
+        G = self
+        if self.is_horizontal():
+            raise NotImplementedError("Cannot delta a graph with horizontal edges!")
+        # recursive squishing forces us to go backwards, as the lower squished
+        # level is always removed.
+        for i in reversed(range(self.numberoflevels() - 1)):
+            # unfortunately delta and squish use slightly incompatible level
+            # numbering, as the "illegal" squish here is k-1
+            if abs(k) - 1 == i:
+                continue
+            if not quiet:
+                print("Squishing level", i)
+            # note that it is important that internal_level_number of
+            # self and not G is called in the argument, as the relative
+            # numbering of levels in G changes, but the internal names don't
+            G = G.squish_vertical(self.internal_level_number(i), quiet=quiet)
+        return G
 
     #################################################################
     # end Squishing
@@ -637,11 +1047,13 @@ class LevelGraph(KLevelGraph):
             new_legs.append(list1)
         new_edges = [(legdict[e[0]], legdict[e[1]]) for e in self.edges]
         new_poleorders = {legdict[i]: j for i, j in self.poleorders.items()}
+        new_deck = {legdict[i]: legdict[j] for i, j in self.deck.items()}
         if tidyup:
             new_edges.sort()
             new_poleorders = {a: b for a, b in sorted(new_poleorders.items())}
         newLG = LevelGraph(self.genera, new_legs, new_edges,
-                           new_poleorders, self.levels)
+                           new_poleorders, self.levels, self.cover_of_k,
+                           new_deck)
         return newLG
 
     #################################################################

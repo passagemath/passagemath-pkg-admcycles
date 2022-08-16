@@ -1,7 +1,9 @@
 from collections import defaultdict
+import itertools
 
 # pylint does not know sage
 from sage.misc.flatten import flatten  # pylint: disable=import-error
+from sage.arith.misc import gcd  # pylint: disable=import-error
 
 import admcycles.diffstrata.levelgraph
 import admcycles.diffstrata.embeddedlevelgraph
@@ -14,13 +16,6 @@ import admcycles.diffstrata.embeddedlevelgraph
 
 
 def unite_embedded_graphs(gen_LGs):
-    return admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(
-        *unite_embedded_k_graphs(
-            gen_LGs,
-            admcycles.diffstrata.levelgraph.LevelGraph))
-
-
-def unite_embedded_k_graphs(gen_LGs, clsLG):
     """
     Create a (disconnected) EmbeddedLevelGraph from a tuple of tuples that generate EmbeddedLevelGraphs.
 
@@ -42,10 +37,6 @@ def unite_embedded_k_graphs(gen_LGs, clsLG):
     * dmp (dict): (partial) dictionary of marked points
     * dlevels (dict): (partial) dictionary of levels
 
-    clsELG: class of the graph to return, either EmbeddedLevelGraph or EmbeddedQuadraticLevelGraph
-
-    clsLG: class of the underlying levelgraph, either LevelGraph or QuadraticLevelGraph
-
     OUTPUT:
 
     The (disconnected) LevelGraph obtained from the input with the legs
@@ -59,11 +50,16 @@ def unite_embedded_k_graphs(gen_LGs, clsLG):
     newedges = []
     newdmp = {}
     newdlevels = {}
+    newdeck = {}
     max_leg_number = 0
     oldX = gen_LGs[0][0]  # for check that all belong to the same stratum:
+    new_cover_of_k = oldX.k
     for emb_g in gen_LGs:
         # Unpack tuple:
         X, LG, dmp, dlevels = emb_g
+        if LG.deck is None:
+            newdeck = None
+            new_cover_of_k = None
         if X != oldX:
             raise RuntimeError(
                 "Can't unite graphs on different Strata! %r" % gen_LGs)
@@ -96,13 +92,49 @@ def unite_embedded_k_graphs(gen_LGs, clsLG):
         newlegs += [[leg_dict[l] for l in comp] for comp in LG.legs]
         # finally, the edges are renumbered accordingly:
         newedges += [(leg_dict[e[0]], leg_dict[e[1]]) for e in LG.edges]
+        # we collect the data for the deck transformation:
+        if newdeck is not None:
+            for l in LG.leglist:
+                newdeck[leg_dict[l]] = leg_dict[LG.deck[l]]
     # the levels are already numbered according to the embedding dict
     newdlevels = {l: l for l in newlevels}
-    newLG = clsLG(
-        newgenera, newlegs, newedges, newpoleorders, newlevels
+    newLG = admcycles.diffstrata.levelgraph.LevelGraph(
+        newgenera, newlegs, newedges, newpoleorders, newlevels, new_cover_of_k, newdeck
     )
-    return (X, newLG, newdmp, newdlevels)
+    return admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(
+            X, newLG, newdmp, newdlevels
+    )
 
+def prod_of_level_graph(X, LG, part_embs):
+    max_leg = max(LG.leglist)
+    LGs = [LG] + [LG.rename_legs_by(max_leg * n) for n in range(1, len(part_embs))]
+    new_genera = flatten([LG.genera for LG in LGs])
+    new_legs = flatten([LG.legs for LG in LGs], max_level=1)
+    new_edges = flatten([LG.edges for LG in LGs], max_level=1)
+    new_poleorders = {l : o for l, o in itertools.chain(*[LG.poleorders.items() for LG in LGs])}
+    new_levels = flatten([LG.levels for LG in LGs])
+    # We need to build the new deck transformation: If n = len(part_mebs), then
+    # the new transformation sends the legs of the first n-1 components
+    # to the corresponding leg of the next component. The images of the legs
+    # of the n-th component lie on the first component and are determined by
+    # LG.deck.
+    new_deck = {}
+    for l in LG.leglist:
+        for i in range(len(part_embs) - 1):
+            new_deck[l + max_leg * i] = l + max_leg * (i + 1)
+        new_deck[l + max_leg * (len(part_embs) - 1)] = LG.deck[l] 
+    new_LG = admcycles.diffstrata.levelgraph.LevelGraph(new_genera, new_legs, new_edges, new_poleorders, new_levels, X.k, new_deck)
+    part_embs_corrected = {l + i * max_leg : p for i, pe in enumerate(part_embs) for l, p in pe.items()}
+    emb = part_embs_corrected.copy()
+    for l, p in part_embs_corrected.items():
+        pp = X.deck[p]
+        ll = new_LG.deck[l]
+        while ll != l:
+            emb[ll] = pp
+            pp = X.deck[pp]
+            ll = new_LG.deck[ll]
+        assert pp == p
+    return new_LG, emb
 
 def sort_with_dict(l):
     """
@@ -151,6 +183,22 @@ def get_squished_level(deg_ep, ep):
         raise RuntimeError("%r is not a degeneration of %r!" % (deg_ep, p))
     return i
 
+def get_orbits(d):
+    orbits = []
+    seen = set()
+    for l in d:
+        if l in seen:
+            continue
+        o = [l]
+        seen.add(l)
+        ll = d[l]
+        while l != ll:
+            o.append(ll)
+            seen.add(ll)
+            ll = d[ll]
+        orbits.append(o)
+    return orbits
+
 #################################################################
 #################################################################
 #    Auxiliary functions for caching:
@@ -180,7 +228,7 @@ def hash_AG(leg_dict, enh_profile):
     return (leg_hash, tuple(enh_profile[0]), enh_profile[1])
 
 
-def adm_key(sig, psis):
+def adm_key(k, sig, psis):
     """
     The hash of a psi monomial on a connected stratum without residue conditions.
 
@@ -223,4 +271,19 @@ def adm_key(sig, psis):
             ordered_sorted_psis[i + j + 1] = psi_exp
         while i < len(sig) and sorted_sig[i] == order:
             i += 1
-    return (tuple(sorted_sig), tuple(sorted(ordered_sorted_psis.items())))
+    return (k, tuple(sorted_sig), tuple(sorted(ordered_sorted_psis.items())))
+
+def primitive_fundamental_class(sig):
+    if sig.k == 1:
+        Stratum_class = admcycles.stratarecursion.Strataclass(sig.g, sig.k, sig.sig)
+    else:
+        Stratum_class = admcycles.stratarecursion.Strataclass(sig.g, sig.k, sig.sig, virt=True)
+    if sig.k == 2 and gcd([sig.k] + list(sig.sig)) == 2:
+        sig_half = [int(s/2) for s in sig.sig]
+        Stratum_class -= admcycles.stratarecursion.Strataclass(sig.g, 1, sig_half, virt=True)
+    if sig.k >= 3:
+        raise NotImplementedError
+        # TODO: We need to subtract the class of the
+        # stratum with signature (m_1/d, ..., m_n/d) where d = gcd(k,
+        # m_1, ..., m_n)?
+    return Stratum_class

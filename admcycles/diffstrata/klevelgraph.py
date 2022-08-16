@@ -1,17 +1,40 @@
 from copy import deepcopy
+from collections import defaultdict
+import itertools
 
 # pylint does not know sage
-from sage.structure.sage_object import SageObject  # pylint: disable=import-error
-from sage.rings.integer_ring import ZZ  # pylint: disable=import-error
-from sage.misc.flatten import flatten  # pylint: disable=import-error
+from sage.combinat.set_partition import SetPartitions  # pylint: disable=import-error
 from sage.functions.generalized import sign  # pylint: disable=import-error
-from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
 from sage.graphs.graph import Graph  # pylint: disable=import-error
+from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
+from sage.misc.flatten import flatten  # pylint: disable=import-error
+from sage.misc.mrange import cartesian_product_iterator  # pylint: disable=import-error
 from sage.plot.text import text  # pylint: disable=import-error
+from sage.rings.integer_ring import ZZ  # pylint: disable=import-error
+from sage.structure.sage_object import SageObject  # pylint: disable=import-error
 
 from admcycles.admcycles import GraphIsom
 from admcycles.stable_graph import StableGraph as stgraph
-from admcycles.diffstrata.sig import kSignature
+from admcycles.diffstrata.sig import KSignature
+
+###
+### We should move a lot of methods back to LevelGraph!!!
+###
+
+def smooth_KLG(sig):
+    """
+    The smooth (i.e. one vertex) KLevelGraph in the stratum (sig).
+
+    INPUT:
+
+    sig (KSignature): signature of the stratum.
+
+    OUTPUT:
+
+    KLevelGraph: The smooth graph in the stratum.
+    """
+    return KLevelGraph.fromPOlist(
+        [sig.g], [list(range(1, sig.n + 1))], [], sig.sig, [0], sig.k)
 
 
 class KLevelGraph(SageObject):
@@ -108,9 +131,10 @@ class KLevelGraph(SageObject):
         self.edges = edges
         self.poleorders = poleorders
         self.levels = levels
+        self.k = k
         # the signature consists of the marked points that are not half-edges
         sig_list = tuple(poleorders[l] for l in self.list_markings())
-        self.sig = kSignature(sig_list, k)
+        self.sig = KSignature(sig_list, k)
         # associated stgraph...
         self._stgraph = None
         self._init_more()  # initiate some things and make sure all is in order
@@ -119,6 +143,9 @@ class KLevelGraph(SageObject):
         self._has_long_edge = None
         self._is_long = {}
         self._is_bic = None
+        # the prong orders are stored in a dictionary edge : prong order
+        self.prongs = self._gen_prongs()
+        self.quiet = quiet
 
     @classmethod
     def fromPOlist(cls, genera, legs, edges,
@@ -162,7 +189,7 @@ class KLevelGraph(SageObject):
                 self.levels) +
             ' ' +
             repr(
-                self.k))
+                self.sig.k))
 
     def input_as_string(self):
         """
@@ -200,7 +227,8 @@ class KLevelGraph(SageObject):
             self._stgraph = stgraph([int(g) for g in self.genera],
                                     [[int(l) for l in leg_list]
                                      for leg_list in self.legs],
-                                    self.edges)
+                                    self.edges,
+                                    check=False)
         return self._stgraph
 
     @cached_method
@@ -293,6 +321,8 @@ class KLevelGraph(SageObject):
     #            INPUT : level
     #            returns : list of edges with start level > l and
     #                      end level < l
+    #    * canonical covers :
+    #            returns : returns a list of all possible canonical covers of self
     #########################################################
     @cached_method
     def vertex(self, leg):
@@ -355,6 +385,11 @@ class KLevelGraph(SageObject):
     @cached_method
     def simplepolesatvertex(self, v):
         return [l for l in self.legsatvertex(v) if self.orderatleg(l) == -1]
+
+    @cached_method
+    def freepolesatvertex(self, v):
+        return [l for l in self.legsatvertex(v) if self.orderatleg(l) <= -1 \
+                and not self.is_halfedge(l)]
 
     @cached_method
     def genus(self, v=None):
@@ -558,9 +593,457 @@ class KLevelGraph(SageObject):
         """
         return [e for e in self.edges
                 if self.levelofleg(e[0]) > l > self.levelofleg(e[1])]
+
+    @cached_method
+    def canonical_covers(self):
+        """
+        Compute all possible normalised primitive canonical covers of self.
+
+        Yields:
+            (LevelGraph, dict): Yields level graphs of all possible (abelian) covers together with a dictionary legs of cover -> legs of self.
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata.quadraticlevelgraph import *
+            sage: G = QuadraticLevelGraph.fromPOlist([1,1], [[1],[2,3,4]], [(1,2)], [0,-4,1,3],[0,-1])
+            sage: [c.cover for c in G.canonical_covers_primitive()]
+            [LevelGraph([1, 1, 2],[[1], [2], [3, 4, 5, 6]],[(1, 3), (2, 4)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 4},[0, 0, -1],True)]
+
+            sage: G = QuadraticLevelGraph.fromPOlist([1,1,0], [[1], [2,3], [4,5,6,7]], [(1,2), (3,4)], [0,-4,4,-4,4,-3,-1], [0,-1,-2])
+            sage: [c.cover for c in G.canonical_covers_primitive()]
+            [LevelGraph([1, 1, 1, 0],[[1], [2], [3, 4, 5, 6], [7, 8, 9, 10, 11, 12]],[(1, 3), (2, 4), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -2],True),
+            LevelGraph([1, 1, 1, 1, 0],[[1], [2], [3, 5], [4, 6], [7, 8, 9, 10, 11, 12]],[(1, 3), (2, 4), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -1, -2],True),
+            LevelGraph([1, 1, 1, 1, 0],[[1], [2], [3, 5], [4, 6], [7, 8, 9, 10, 11, 12]],[(1, 4), (2, 3), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -1, -2],True)]
+        """
+        covers = []
+
+        # We only import LevelGraph here locally to avoid import loops
+        from admcycles.diffstrata.klevelgraphcover import KLevelGraphCover
+        from admcycles.diffstrata.levelgraph import LevelGraph
+
+        if self.sig.k == 1:
+            dicl = {l : l for l in self.leglist}
+            dicv = {n : n for n in range(len(self.genera))}
+            ltau = dicl
+            vtau = dicv
+            return [KLevelGraphCover(LevelGraph.fromKLevelGraph(self), self, dicl, dicv, ltau, vtau)]
+            return
+        if self.sig.k != 2:
+            raise NotImplementedError()
+
+        vertsplit = [] # list of list of tuples of vertices, indicating if a vertex may have one or two preimages (or both)
+        for v in range(len(self.genera)):
+            num_odd_markings = sum(1 for l in self.legs[v] if self.poleorders[l] % 2 != 0)
+            if num_odd_markings == 0:
+                if self.genera[v] == 0 \
+                        or (self.genera[v] == 1
+                                and all(self.poleorders[l] == 0
+                                    for l in self.legs[v])) \
+                        or 2*self.genera[v] % 2 != 0:
+                    # Vertices of genus 0 must split because otherwise the oders
+                    # of the cover would sum up to -4.
+                    # For the other two conditions, note that
+                    # there aren't fixpoint free involutions on tori and
+                    # that for involutions on curves with even genus the number
+                    # of fixed points is always congruent 2 (mod 4) by
+                    # Riemann Hurwitz, so in this cases we must have
+                    # two preimages.
+                    # (If the vertex wouldn't split, the genera of the cover and
+                    # the vertex would be related by
+                    # 4g(vertex)-4 = 2g(cover)-2.)
+                    vertsplit.append([(v,v)])
+                else:
+                    # v may have one or two preimages
+                    vertsplit.append([(v,), (v,v)])
+            else:
+                # v has fixed pointd and thus may have only one preimage
+                vertsplit.append([(v,)])
+
+        for split in itertools.product(*vertsplit):
+            newverts = [] # newverts[i] will be a 2-tuple of the preimages of the vertex at index i (in self.genera). If a vertex has only one preimage, say j, the 2-tuple will be (j,j).
+            newlegs = []
+            newlevels = []
+            dicv = {}
+            vtau = {}
+            i = 0 #Index of next new vertex
+            for j, v in enumerate(split):
+                if len(v) == 1:
+                    # v has only one preimage
+                    newverts.append((i,i))
+                    newlegs.append([])
+                    newlevels.append(self.levels[v[0]])
+                    dicv[i] = j
+                    vtau[i] = i
+                    i += 1
+                else:
+                    # v has two preimages
+                    newverts.append((i,i+1))
+                    newlegs += [[],[]]
+                    newlevels += [self.levels[v[0]], self.levels[v[0]]]
+                    dicv[i] = j
+                    dicv[i+1] = j
+                    vtau[i] = i+1
+                    vtau[i+1] = i
+                    i += 2
+
+            legs_in_edges = [] # Collect all legs that are part of an edge
+            i = 1 # Label of the next new leg
+            newedges = [] # This will be a list of tuples of tuples: For every edge, we add a tuple t1. Each entry t2 of t1 consist of one or two edges and corresponds to one possibility to choose the preimages of the edge in question.
+            newpoleorders = {}
+            dicl = {}
+            ltau = {}
+            for e in self.edges:
+                legs_in_edges += [e[0], e[1]]
+                v0 = self.vertex(e[0])
+                v1 = self.vertex(e[1])
+                if self.poleorders[e[0]] % 2 == 0: # Edge is not a fixpoint
+                    if newverts[v0][0] != newverts[v0][1] and newverts[v1][0] != newverts[v1][1]:
+                        # Non of the two vertices joint by e is fixed.
+                        # In this case there are two possible new edges,
+                        # the "straight" ones and the criss-cross ones.
+                        newedges.append((
+                                ((i, i+2), (i+1, i+3)), # "straight" edges
+                                ((i, i+3), (i+1, i+2)))) # criss-cross edges
+                    else:
+                        newedges.append((((i, i+2), (i+1, i+3)),))
+                    newlegs[newverts[v0][0]].append(i)
+                    newlegs[newverts[v0][1]].append(i+1)
+                    newlegs[newverts[v1][0]].append(i+2)
+                    newlegs[newverts[v1][1]].append(i+3)
+                    newpoleorders[i] = self.poleorders[e[0]] / 2
+                    newpoleorders[i+1] = self.poleorders[e[0]] / 2
+                    newpoleorders[i+2] = self.poleorders[e[1]] / 2
+                    newpoleorders[i+3] = self.poleorders[e[1]] / 2
+                    dicl[i] = e[0]
+                    dicl[i+1] = e[0]
+                    dicl[i+2] = e[1]
+                    dicl[i+3] = e[1]
+                    ltau[i] = i+1
+                    ltau[i+1] = i
+                    ltau[i+2] = i+3
+                    ltau[i+3] = i+2
+                    i += 4
+                else: # Edge is a fixpoint
+                    newedges.append((((i, i+1),),))
+                    newlegs[newverts[v0][0]].append(i)
+                    newlegs[newverts[v1][0]].append(i+1)
+                    newpoleorders[i] = self.poleorders[e[0]] + 1
+                    newpoleorders[i+1] = self.poleorders[e[1]] + 1
+                    dicl[i] = e[0]
+                    dicl[i+1] = e[1]
+                    ltau[i] = i
+                    ltau[i+1] = i+1
+                    i += 2
+            for l in [l for ls in self.legs for l in ls]:
+                if l in legs_in_edges:
+                    continue
+                v = self.vertex(l)
+                if self.poleorders[l] % 2 == 0: # Leg is not a fixpoint
+                    newlegs[newverts[v][0]].append(i)
+                    newlegs[newverts[v][1]].append(i+1)
+                    newpoleorders[i] = self.poleorders[l] / 2
+                    newpoleorders[i+1] = self.poleorders[l] / 2
+                    dicl[i] = l
+                    dicl[i+1] = l
+                    ltau[i] = i+1
+                    ltau[i+1] = i
+                    i += 2
+                else: # Leg is a fixpoint
+                    newlegs[newverts[v][0]].append(i)
+                    newpoleorders[i] = self.poleorders[l] + 1
+                    dicl[i] = l
+                    ltau[i] = i
+                    i += 1
+
+            # For some reason, the poleorders sometimes end up to be rationals,
+            # but we want integers.
+            newpoleorders = {l: int(p) for l, p in newpoleorders.items()}
+            newgenera = []
+            for legs in newlegs:
+                newgenera.append(int(sum([newpoleorders[l] for l in legs]) / 2 + 1))
+
+            for edges in itertools.product(*newedges):
+                _newedges = [edge for e in edges for edge in e]
+                LG = LevelGraph(newgenera, newlegs, _newedges, newpoleorders, newlevels, self.sig.k, ltau)
+                # We need to check that the graph is still "connected".
+                # Note however, that for generalised strata the graph may
+                # be disconnected, but the preimage of each connected
+                # component must be connected again.
+                # TODO: This check is very inefficient at the moment.
+                # Maybe we should should assume that self is connected
+                # in the beginning? Then we would only need to check for
+                # "global" connectednes here.
+                connected = True
+                for (v1, v2) in newverts:
+                    if v1 == v2:
+                        continue
+                    if not LG.UG_vertex(v1) in LG.underlying_graph.connected_component_containing_vertex(LG.UG_vertex(v2), sort=False):
+                        connected = False
+                        break
+                if connected:
+                    covers.append(KLevelGraphCover(LG, self, dicl, dicv, ltau, vtau))
+
+        return covers
+
+    @cached_method
+    def is_legal(self,quiet=False,excluded_poles=None):
+        """
+        Check if self has illegal vertices or edges, assuming that self is a primitive quadratic differential.
+
+        excluded_poles may be a tuple (hashing!) of poles to be excluded for r-GRC.
+
+        Return boolean
+        """
+        # Note that if there aren't any covers, we must return false.
+        assert excluded_poles is None
+        return any(cov.is_legal() for cov in self.canonical_covers())
+
+    @cached_method
+    def prongs_list(self):
+        return list(self.prongs.items())
+
+    @cached_method
+    def prong(self, e):
+        """
+        The prong order is the pole order of the higher-level pole +k
+        """
+        if self.levelofleg(e[0]) > self.levelofleg(e[1]):
+            return self.orderatleg(e[0]) + self.k 
+        else:
+            return self.orderatleg(e[1]) + self.k
+
+    @cached_method
+    def automorphisms(self):
+        """
+        Return a list of all automorphisms of self.
+        Each automorphism is given as tuple (vmap, lmap).
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
+            sage: KLG = KLevelGraph([1, 0], [[1, 2], [3, 4, 5, 6]], [(2, 4), (1, 3)], {1: 0, 2: 0, 3: -4, 4: -4, 5: -1, 6: 5}, [0, -1], 2)
+            sage: KLG.automorphisms()
+            [({1: 1, 0: 0}, {5: 5, 6: 6, 3: 3, 4: 4, 2: 2, 1: 1}),
+             ({1: 1, 0: 0}, {5: 5, 6: 6, 3: 4, 4: 3, 2: 1, 1: 2})]
+        """
+        return self.isomorphisms(self)
+
+    def isomorphisms(self, other):
+        """
+        Return a list of all isomorphisms of self and other
+        Each isomorphism is given as tuple (vmap, lmap).
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
+            sage: KLG = KLevelGraph([1, 0], [[1, 2], [3, 4, 5, 6]], [(2, 4), (1, 3)], {1: 0, 2: 0, 3: -4, 4: -4, 5: -1, 6: 5}, [0, -1], 2)
+            sage: KLG.automorphisms()
+            [({1: 1, 0: 0}, {5: 5, 6: 6, 3: 3, 4: 4, 2: 2, 1: 1}),
+             ({1: 1, 0: 0}, {5: 5, 6: 6, 3: 4, 4: 3, 2: 1, 1: 2})]
+        """
+        def div(G, v):
+            """
+            Return the ordered (!) type of the vertex, i.e. the divisor of the
+            differential on the corresponding connected component.
+            """
+            return sorted(G.poleorders[l] for l in G.legs[v])
+
+        def mapping_orders(p):
+            """
+            Given a list p, yield all possible permutations of p that fix the
+            first element.
+            """
+            for pp in itertools.permutations(p[1:]):
+                yield [p[0]] + list(pp)
+
+        def complete_lmap(vs, vmap, part_lmap):
+            """
+            Given a map of the vertices vs of self, returs all possible
+            completions of the partial leg map.
+            """
+            # Collect the unmapped legs of each vertex
+            unmapped_legs_self = {}
+            unmapped_legs_other = {}
+            for v in vs:
+                unmapped_legs_self[v] = [l for l in self.legs[v] if l not in part_lmap]
+                unmapped_legs_other[vmap[v]] = [l for l in other.legs[vmap[v]] if l not in part_lmap.values()]
+            cur_part_maps = [part_lmap]
+            for v in vs:
+                _cur_part_maps = cur_part_maps
+                cur_part_maps = []
+                for m in _cur_part_maps:
+                    # We need to map the unmapped legs of v to the unmapped
+                    # legs of vmap[v], such that the poleorders agree
+                    # TODO can be imporved by sorting first
+                    ls_v1 = unmapped_legs_self[v]
+                    ls_v2 = unmapped_legs_other[vmap[v]]
+                    for perm in itertools.permutations(ls_v2):
+                        if all(self.poleorders[l1] == other.poleorders[l2]
+                               for l1, l2 in zip(ls_v1, perm)):
+                            mm = m.copy()
+                            for l1, l2 in zip(ls_v1, perm):
+                                mm[l1] = l2
+                            cur_part_maps.append(mm)
+            return cur_part_maps
+
+        def level_isomorphisms(level, part_lmap):
+            """
+            An iterator yielding all isomorphisms of the given level that
+            respect the partial leg map given my part_lmap.
+            """
+            vs_self = self.verticesonlevel(level)
+            vs_other = other.verticesonlevel(level)
+            """
+            # We already checked this
+            if len(vs_self) != len(vs_other):
+                return
+            if sorted(div(self, v) for v in vs_self) != sorted(div(other, v) for v in vs_other):
+                return
+            """
+            vmap = {}
+            # Some part of vmap is already fixed by part_lmap
+            for l1, l2 in part_lmap.items():
+                v1 = self.vertex(l1)
+                if v1 in vs_self:
+                    if v1 in vmap:
+                        if vmap[v1] != other.vertex(l2):
+                            return
+                    vmap[v1] = other.vertex(l2)
+            # Make sure the vertices mapped so far have the same types
+            for v1, v2 in vmap.items():
+                if div(self, v1) != div(other, v2):
+                    return
+            # For the remaining vertices, we need to map them to a vertice
+            # of the same type.
+            vs_unmapped_self = [v for v in vs_self if v not in vmap]
+            vs_unmapped_other = [v for v in vs_other if v not in vmap.values()]
+            vs_unmapped_by_type_self = defaultdict(list)
+            vs_unmapped_by_type_other = defaultdict(list)
+            for v in vs_unmapped_self:
+                vs_unmapped_by_type_self[tuple(div(self, v))].append(v)
+            for v in vs_unmapped_other:
+                vs_unmapped_by_type_other[tuple(div(other, v))].append(v)
+            # We now iterate over all possible completions of vmap
+            part_vmaps = [vmap]
+            for mu in vs_unmapped_by_type_self:
+                part_vmaps_old = part_vmaps
+                part_vmaps = []
+                vs_self = vs_unmapped_by_type_self[mu]
+                vs_other = vs_unmapped_by_type_other[mu]
+                for perm_other in permutations(vs_other):
+                    for vmap_old in part_vmaps_old:
+                        vmap_cur = vmap_old[:]
+                        for v_self, v_other in zip(vs_self, perm_other):
+                            vmap_cur[v_self] = v_other
+                        part_vmaps.append(vmap_cur)
+                
+            for vmap_cur in part_vmaps:
+                for lmap_cur in complete_lmap(vs_self, vmap_cur, part_lmap):
+                    yield (vmap_cur, lmap_cur)
+
+        # we do some quick tests first
+        if len(self.genera) != len(other.genera):
+            return []
+        if len(self.edges) != len(other.edges):
+            return []
+        if sorted(l for l in flatten(self.legs) if not self.is_halfedge(l)) != \
+                sorted(l for l in flatten(other.legs) if not other.is_halfedge(l)):
+            return []
+        for level in sorted(set(self.levels)):
+            mus_self = sorted(div(self, v) for v in self.verticesonlevel(level))
+            mus_other = sorted(div(other, v) for v in other.verticesonlevel(level))
+            if mus_self != mus_other:
+                return []
+
+        vmap = {}
+        lmap = {l: l for l in flatten(self.legs) if not self.is_halfedge(l)}
+        # Check that lmap preserves the levels
+        for l in lmap:
+            if self.levels[self.vertex(l)] != other.levels[other.vertex(l)]:
+                return []
+        part_maps = [(vmap, lmap)]
+        # we travers all levels from bottom to top
+        for level in sorted(set(self.levels)):
+            _part_maps = part_maps
+            part_maps = []
+            es_self = self.edgesgoingupfromlevel(level)
+            es_other = other.edgesgoingupfromlevel(level)
+            if len(es_self) != len(es_other):
+                return []
+            for vmap, lmap in _part_maps:
+                for vmap_level, lmap_level in level_isomorphisms(level, lmap):
+                    vv = vmap.copy()
+                    vv.update(vmap_level)
+                    ll = lmap.copy()
+                    ll.update(lmap_level)
+                    # we add the legs on the higher levels that are now fixed by
+                    # the edges
+                    good_map = True
+                    for e1 in es_self:
+                        # by convention, e[1] is on the current level, while
+                        # e[0] is on higher level
+                        l1_high, l1_cur = e1
+                        l2_cur = ll[l1_cur]
+                        for e2 in es_other:
+                            if e2[1] == l2_cur:
+                                l2_high = e2[0]
+                                # We need to check that l2_high is actually
+                                # on the same level as l1_high
+                                if self.levels[self.vertex(l1_high)] != \
+                                        other.levels[other.vertex(l2_high)]:
+                                    good_map = False
+                                    break
+                                ll[l1_high] = l2_high
+                                break
+                        else:
+                            raise RuntimeError("No edge found!")
+                        if not good_map:
+                            break
+                    if good_map:
+                        part_maps.append((vv, ll))
+        # Check that the maps are bijections
+        for vmap, lmap in part_maps:
+            #assert len(set(vmap.values())) == len(vmap.values()) # map is injective
+            assert sorted(vmap.values()) == list(range(len(other.genera))) # map is surjective
+            #assert len(set(lmap.values())) == len(lmap.values()) # map is inkective
+            assert sorted(lmap.values()) == sorted(flatten(other.legs)) # map is surjective
+        return part_maps
+
+    @cached_method
+    def is_connected(self):
+        adjacency_dict = {v: [] for v in range(len(self.genera))}
+        for e in self.edges:
+            v1 = self.vertex(e[0])
+            v2 = self.vertex(e[1])
+            adjacency_dict[v1].append(v2)
+            adjacency_dict[v2].append(v1)
+
+        # We determine the connected component of the first vertex
+        conn_verts = [0]
+        to_process = [0]
+        while to_process:
+            cur = to_process.pop()
+            for v in adjacency_dict[cur]:
+                if v not in conn_verts:
+                    conn_verts.append(v)
+                    to_process.append(v)
+
+        return len(conn_verts) == len(self.genera)
+
     #########################################################
     # end interface
     #########################################################
+
+    #################################################################
+    # Cleanup functions
+    # USE ONLY IN __init__!!! KLevelGraphs should be static!!!
+    #################################################################
+    def _gen_prongs(self):
+        """
+        Generate the dictionary edge : prong order.
+        The prong order is the pole order of the higher-level pole +1
+        """
+        return {e: self.prong(e) for e in self.edges}
 
     #########################################################
     # Checks
@@ -703,6 +1186,9 @@ class KLevelGraph(SageObject):
                                        [(self.UG_vertex(self.vertex(e[0])), self.UG_vertex(self.vertex(e[1])), e)
                                         for e in self.edges]],
                                       format='vertices_and_edges', loops=True, multiedges=True)
+        # NOTE: As for the vertices "at infinity", the non-free poles might
+        # be added in case of an EmbeddedLevelGraph!
+        self.nonfree_poles = []
 
     def UG_vertex(self, v):
         """
@@ -719,31 +1205,6 @@ class KLevelGraph(SageObject):
     #################################################################
     # Extract a subgraph
     #################################################################
-    def extract(self, vertices, edges):
-        """
-        Extract the subgraph of self (as a KLevelGraph) consisting of vertices
-        (as list of indices) and edges (as list of edges).
-
-        Returns the levelgraph consisting of vertices, edges and all legs on
-        vertices (of self) with their original poleorders and the original
-        level structure.
-        """
-        newvertices = deepcopy([self.genera[i] for i in vertices])
-        newlegs = deepcopy([self.legs[i] for i in vertices])
-        newedges = deepcopy(edges)
-        newpoleorders = deepcopy({l: self.orderatleg(l)
-                                  for l in flatten(newlegs)})
-        newlevels = deepcopy([self.levels[i] for i in vertices])
-        return KLevelGraph(newvertices, newlegs, newedges,
-                           newpoleorders, newlevels, self.sig.k)
-
-    def levelGraph_from_subgraph(self, G):
-        """
-        Returns the KLevelGraph associated to a subgraph of underlying_graph
-        (with the level structure induced by self)
-        """
-        vertex_list = [v[0] for v in G.vertices(sort=True) if v[2] == 'LG']
-        return self.extract(vertex_list, G.edge_labels())
 
     def UG_vertices_above_level(self, l):
         """
@@ -789,304 +1250,6 @@ class KLevelGraph(SageObject):
         """
         vertices = [self.UG_vertex(i) for i, _ in enumerate(self.genera)]
         return self.underlying_graph.subgraph(vertices)
-
-    #################################################################
-    # Squishing ---- i.e. contracting horizontal edges / levels
-    #################################################################
-
-    def _squish_horizontal(self, e):
-        """
-        Squish the horizontal edge e and returns the raw data for the new graph.
-        """
-        # make sure v <= w
-        [v, w] = sorted([self.vertex(e[0]), self.vertex(e[1])])
-
-        if not self.is_horizontal(e):
-            print("Warning: " + repr(e) +
-                  " is not a horizontal edge -- Not contracting.")
-            return (self.genera, self.legs, self.edges,
-                    self.poleorders, self.levels)
-
-        newgenera = deepcopy(self.genera)
-        newlegs = deepcopy(self.legs)
-        newedges = deepcopy(self.edges)
-        newpoleorders = deepcopy(self.poleorders)
-        newlevels = deepcopy(self.levels)
-        if v == w:
-            # --horizontal loop getting contracted---
-            # add genus to node:
-            newgenera[v] += 1
-        else:
-            # --horizontal edge getting contracted---
-            # transfer genus and legs from w to v:
-            newgenera[v] += newgenera[w]
-            newlegs[v] += newlegs[w]
-            # remove all traces of w
-            newgenera.pop(w)
-            newlegs.pop(w)
-            newlevels.pop(w)
-        # remove edge:
-        newedges.remove(e)
-        # remove legs
-        newlegs[v].remove(e[0])
-        newlegs[v].remove(e[1])
-        # remove poleorders
-        del newpoleorders[e[1]]
-        del newpoleorders[e[0]]
-
-        return [newgenera, newlegs, newedges, newpoleorders, newlevels]
-
-    def squish_horizontal(self, e):
-        """
-        Squish the horizontal edge e and return the new graph.
-
-        EXAMPLES::
-
-            sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
-            sage: G = KLevelGraph.fromPOlist([1,1], [[1,2],[3,4]], [(2,3)], [1,-1,-1,1],[0,0],1)
-            sage: G.squish_horizontal((2,3))
-            KLevelGraph([2],[[1, 4]],[],{1: 1, 4: 1},[0],1,True)
-        """
-        # Python2 only allows keyword arguments after *() arguments, so we need
-        # to repack
-        dat = self._squish_horizontal(e) + [self.sig.k]
-        return KLevelGraph(*dat, quiet=True)
-
-    def squish_vertical_slow(self, l, adddata=False, quiet=False):
-        """
-        Squish the level l (and the next lower level!) and return the new graph.
-        If addata=True is specified, we additionally return a boolean that tells
-        us if a level was squished and the legs that no longer exist.
-
-        More precisely, adddata=True returns a tuple (G,boolean,legs) where
-        * G is the (possibly non-contracted) graph and
-        * boolean tells us if a level was squished
-        * legs is the (possibly empty) list of legs that don't exist anymore
-
-        Implementation:
-        At the moment, we remember all the edges (ee) that connect level l to
-        level l-1. We then create a new KLevelGraph with the same data as self,
-        the only difference being that all vertices of level l-1 have now been
-        assigned level l. We then remove all (now horizontal!) edges in ee.
-
-        In particular, all points and edges retain their numbering (only the level might have changed).
-
-        WARNING: Level l-1 does not exist anymore afterwards!!!
-
-        Downside: At the moment we get a warning for each edge in ee, as these
-        don't have legal pole orders for being horizontal (so checkedgeorders
-        complains each time the constructor is called :/).
-        """
-        if l is None:
-            return self
-        ll = self.nextlowerlevel(l)
-        if ll is False:
-            if not quiet:
-                print("Warning: Illegal level to contract: " + repr(l))
-            if adddata:
-                return (self, False, None)
-            else:
-                return self
-
-        if not quiet:
-            print("Squishing levels", l, "and", ll)
-
-        vv = self.verticesonlevel(ll)
-        # edges that go to next lower level, i.e. will be contracted
-        ee = [e for e in self.edgesatlevel(l)
-              if self.levelofleg(e[1]) == ll and not self.is_horizontal(e)]
-
-        if not quiet:
-            print("Contracting edges", ee)
-
-        newgenera = deepcopy(self.genera)
-        newlegs = deepcopy(self.legs)
-        newedges = deepcopy(self.edges)
-        newpoleorders = deepcopy(self.poleorders)
-        newlevels = deepcopy(self.levels)
-
-        # raise level
-        for v in vv:
-            newlevels[v] = l
-        returngraph = KLevelGraph(
-            newgenera,
-            newlegs,
-            newedges,
-            newpoleorders,
-            newlevels,
-            self.sig.k,
-            True)
-        # contract edges that are now horizontal:
-        for e in ee:
-            returngraph = returngraph.squish_horizontal(e)
-
-        if adddata:
-            return (returngraph, True, flatten(ee))
-        else:
-            return returngraph
-
-    def _squish_vertical(self, l, quiet=True):
-        """
-        Squish the level l (and the next lower level!) and return the raw data for the new graph.
-
-        Implementation:
-        At the moment, we remember all the edges (ee) that connect level l to
-        level l-1. We then create a new KLevelGraph with the same data as self,
-        the only difference being that all vertices of level l-1 have now been
-        assigned level l. We then remove all edges in ee.
-
-        (In contrast to the old squish_vertical_slow, this is now done in
-        one step and not recursively so we avoid a lot of the copying of graphs.)
-
-        In particular, all points and edges retain their numbering (only the level might have changed).
-
-        WARNING: Level l-1 does not exist anymore afterwards!!!
-
-        Args:
-            l (int): (internal) level number
-            quiet (bool, optional): No output. Defaults to True.
-
-        Returns:
-            tuple: raw data of the new graph
-        """
-        if l is None:
-            return self
-        ll = self.nextlowerlevel(l)
-        levelset = set([l, ll])
-        if ll is False:
-            if not quiet:
-                print("Warning: Illegal level to contract: " + repr(l))
-            else:
-                return (self.genera, self.legs, self.edges,
-                        self.poleorders, self.levels)
-        vertices = self.verticesonlevel(l) + self.verticesonlevel(ll)
-        # edges that go to next lower level, i.e. will be contracted
-        edges = [e for e in self.edges if set(
-            [self.levelofleg(e[0]), self.levelofleg(e[1])]) == levelset]
-        # we use two dictionaries for quick lookup while we reorder the info:
-        genus_of_vertex = {v: self.genus(v) for v in vertices}
-        vertex_of_leg = {
-            leg: v for v in vertices for leg in self.legsatvertex(v)}
-        legs_of_vertex = {v: self.legsatvertex(v)[:] for v in vertices}
-        deleted_legs = []
-        while edges:
-            start, end = edges.pop()
-            v = vertex_of_leg[start]
-            w = vertex_of_leg[end]
-            del vertex_of_leg[start]
-            del vertex_of_leg[end]
-            legs_of_vertex[v].remove(start)
-            legs_of_vertex[w].remove(end)
-            deleted_legs.extend([start, end])
-            if v == w:
-                # if e (now) connects a vertex to itself, increase its genus
-                genus_of_vertex[v] += 1
-            else:
-                # if e connects two different vertices, combine their data
-                # (moving everything from w to v)
-                genus_of_vertex[v] += genus_of_vertex[w]
-                del genus_of_vertex[w]
-                for leg in legs_of_vertex[w]:
-                    vertex_of_leg[leg] = v
-                    legs_of_vertex[v].append(leg)
-                del legs_of_vertex[w]
-        # Build new graph with this data:
-        # We use sets for more efficient lookup:
-        vertices = set(vertices)
-        deleted_legs = set(deleted_legs)
-
-        newgenera = []
-        newlegs = []
-        newlevels = []
-        # we copy the untouched vertices and insert the new ones:
-        for v in range(len(self.genera)):
-            if v in vertices:
-                if v in genus_of_vertex:
-                    newgenera.append(genus_of_vertex[v])
-                    newlegs.append(legs_of_vertex[v][:])
-                    newlevels.append(l)
-                # otherwise it has been deleted
-            else:
-                newgenera.append(self.genus(v))
-                newlegs.append(self.legsatvertex(v)[:])
-                newlevels.append(self.levelofvertex(v))
-
-        # for the edges, we remove those with a deleted edge:
-        newedges = []
-        for start, end in self.edges:
-            if start in deleted_legs:
-                assert end in deleted_legs
-                continue
-            assert end not in deleted_legs
-            newedges.append((start, end))
-        # for the new poleorders, we only have to remove the deleted legs:
-        newpoleorders = {
-            leg: p for leg,
-            p in self.poleorders.items() if leg not in deleted_legs}
-
-        return [newgenera, newlegs, newedges, newpoleorders, newlevels]
-
-    def squish_vertical(self, l, quiet=True):
-        """
-        Squish the level l (and the next lower level!) and return the new graph.
-
-        In particular, all points and edges retain their numbering (only the level might have changed).
-
-        WARNING: Level l-1 does not exist anymore afterwards!!!
-
-        Args:
-            l (int): (internal) level number
-            quiet (bool, optional): No output. Defaults to True.
-
-        Returns:
-            KLevelGraph: new levelgraph with one level less.
-
-        EXAMPLES::
-
-            sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
-            sage: G = KLevelGraph.fromPOlist([1,2], [[1],[2,3,4]], [(1,2)], [0,-2,1,3],[0,-1],1)
-            sage: G.squish_vertical(0)
-            KLevelGraph([3],[[3, 4]],[],{3: 1, 4: 3},[0],1,True)
-        """
-        # Python2 only allows keyword arguments after *() arguments, so we need
-        # to repack
-        dat = self._squish_vertical(l, quiet=quiet) + [self.sig.k]
-        return KLevelGraph(*dat, quiet=True)
-
-    def delta(self, k, quiet=False):
-        """
-        Squish all levels except for the k-th.
-
-        Note that delta(1) contracts everything except top-level and that
-        the argument is interpreted via internal_level_number
-
-        WARNING: Currently giving an out of range level (e.g.
-            0 or >= maxlevel) squishes the entire graph!!!
-
-        Return the corresponding divisor.
-        """
-        G = self
-        if self.is_horizontal():
-            print("Error: Cannot delta a graph with horizontal edges!")
-            return deepcopy(G)
-        # recursive squishing forces us to go backwards, as the lower squished
-        # level is always removed.
-        for i in reversed(range(self.numberoflevels() - 1)):
-            # unfortunately delta and squish use slightly incompatible level
-            # numbering, as the "illegal" squish here is k-1
-            if abs(k) - 1 == i:
-                continue
-            if not quiet:
-                print("Squishing level", i)
-            # note that it is important that internal_level_number of
-            # self and not G is called in the argument, as the relative
-            # numbering of levels in G changes, but the internal names don't
-            G = G.squish_vertical(self.internal_level_number(i), quiet=quiet)
-        return G
-
-    #################################################################
-    # end Squishing
-    #################################################################
 
     #################################################################
     # Isomorphisms
@@ -1145,6 +1308,7 @@ class KLevelGraph(SageObject):
 
     def is_isomorphic(self, other, adddata=False):
         """
+        TODO Use self.isomorphisms
         DEPRECATED!!! Instead, use EmbeddedLevelGraph!!!
 
         Check if self is isomorphic to other.
@@ -1170,6 +1334,23 @@ class KLevelGraph(SageObject):
         else:
             return (bool(levelisoms))
 
+    def relabel(self, legdict, tidyup=True):
+        # TODO this is basically the same as Levelgraph.relabel
+        new_legs = []
+        for vlegs in self.legs:
+            list1 = [legdict[i] for i in vlegs]
+            if tidyup:
+                list1.sort()
+            new_legs.append(list1)
+        new_edges = [(legdict[e[0]], legdict[e[1]]) for e in self.edges]
+        new_poleorders = {legdict[i]: j for i, j in self.poleorders.items()}
+        if tidyup:
+            new_edges.sort()
+            new_poleorders = {a: b for a, b in sorted(new_poleorders.items())}
+        newLG = KLevelGraph(self.genera, new_legs, new_edges,
+                           new_poleorders, self.levels, self.k, self.quiet)
+        return newLG
+    
     #################################################################
     # Plotting
     #################################################################

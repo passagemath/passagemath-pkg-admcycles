@@ -7,7 +7,10 @@ from sage.misc.flatten import flatten  # pylint: disable=import-error
 from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
 from sage.rings.rational_field import QQ  # pylint: disable=import-error
 from sage.arith.functions import lcm  # pylint: disable=import-error
+from sage.arith.misc import gcd  # pylint: disable=import-error
 
+from admcycles.diffstrata.auxiliary import get_orbits
+import admcycles.diffstrata
 
 class EmbeddedLevelGraph(SageObject):
     """
@@ -65,10 +68,15 @@ class EmbeddedLevelGraph(SageObject):
         self._emb_top = None
         self._emb_bot = None
         self._automorphisms = None
+        self._k_automorphisms = None
         self._level = {}
         self._ell = None
         self.codim = self.LG.codim()
         self.number_of_levels = len(set(self.dlevels.keys()))
+
+        if LG.deck is not None:
+            for l, p in self.dmp.items():
+                assert dmp[self.LG.deck[l]] == self.X.deck[p]
 
     def __repr__(self):
         return "EmbeddedLevelGraph(LG=%r,dmp=%r,dlevels=%r)" % (
@@ -145,6 +153,27 @@ class EmbeddedLevelGraph(SageObject):
         return self.LG.is_bic()
 
     @property
+    def ell_quotient(self):
+        """
+        If self is a BIC: the lcm of the prongs of the k-quotient.
+
+        Raises:
+            RuntimeError: raised if self is not a BIC.
+
+        Returns:
+            int: lcm of the prongs.
+        """
+        # TODO UNUSED!! Maybe remove?
+        if self._ell is None:
+            if not self.is_bic():
+                raise RuntimeError("ell only defined for BICs!")
+            from admcycles.diffstrata.klevelgraphcover import KLevelGraphCover
+            cov = KLevelGraphCover.from_cover(self.LG)
+            self._ell = lcm(kappa / gcd(kappa, self.X.k)
+                                for kappa in cov.base.prongs.values())
+        return self._ell
+
+    @property
     def ell(self):
         """
         If self is a BIC: the lcm of the prongs.
@@ -158,7 +187,7 @@ class EmbeddedLevelGraph(SageObject):
         if self._ell is None:
             if not self.is_bic():
                 raise RuntimeError("ell only defined for BICs!")
-            self._ell = lcm(self.LG.prongs.values())
+            self._ell = lcm(kappa for kappa in self.LG.prongs.values())
         return self._ell
 
     # Dawei's positivity coefficients
@@ -250,6 +279,8 @@ class EmbeddedLevelGraph(SageObject):
                              if v[2] == 'res']
         for v in existing_residues:
             self.LG.underlying_graph.delete_vertex(v)
+        # remove any non-free poles:
+        self.LG.nonfree_poles = []
         # add a vertex for every residue condition:
         # TODO: remove duplicates?
         edges = []
@@ -259,6 +290,7 @@ class EmbeddedLevelGraph(SageObject):
                 e_name = 'res%redge%r' % (i, self.dmp_inv[p])
                 v_on_graph = self.LG.vertex(self.dmp_inv[p])
                 edges.append((self.LG.UG_vertex(v_on_graph), v_name, e_name))
+                self.LG.nonfree_poles.append(self.dmp_inv[p])
         self.LG.underlying_graph.add_edges(edges)
 
     @property
@@ -370,6 +402,11 @@ class EmbeddedLevelGraph(SageObject):
             # Note that self.LG knows the "level at infinity"
             excluded_poles = tuple(self.dmp_inv[p] for p in flatten(
                 self.X.res_cond, max_level=1))
+            if "warning_poles_shown" not in globals():
+                global warning_poles_shown
+                warning_poles_shown = True
+                print("Warning: reset excluded poles")
+            excluded_poles = None
             LS = self.LG.stratum_from_level(l, excluded_poles=excluded_poles)
             # add automorphism info
             LS.leg_orbits = []
@@ -614,13 +651,20 @@ class EmbeddedLevelGraph(SageObject):
         Returns:
             bool: result of R-GRC.
         """
+        #print("Checking legality of", repr(self))
+        #for l in range(self.number_of_levels):
+        #    print("\tLevel", l, ":", repr(self.level(l)))
+        #    print("\t\tIs empty:", self.level(l).is_empty())
         # Check if any levels are empty:
-        # Note that this can only happen if self.X has simple poles (as we never
-        # have horizontal edges)
-        if list(self.X.simple_poles()):
+        # Note that for k=1 this can only happen if self.X has simple poles
+        # (as we never have horizontal edges)
+        if self.LG.cover_of_k != 1 or list(self.X.simple_poles()):
             if any(self.level(l).is_empty()
                    for l in range(self.number_of_levels)):
                 return False
+        # TODO aren't we done at this point???
+        return True
+
         # poles are excluded if they are contained in _any_ residue condition of the stratum.
         # In particular, they are _not_ excluded if they are only restrained by
         # the RT on some component!
@@ -709,6 +753,21 @@ class EmbeddedLevelGraph(SageObject):
             return False
 
     @property
+    def k_automorphisms(self):
+        """
+        The automorphisms of the quotient k-graph.
+
+        OUTPUT:
+
+        A list of pairs ``(map_of_vertices, map_of_legs)``. Both ``maps_of_vertices``
+        and ``map_of_legs`` are dictionaries.
+        """
+        if not self._k_automorphisms:
+            quot_LG = self.LG.quotient()
+            self._k_automorphisms = list(quot_LG.automorphisms())
+        return self._k_automorphisms
+
+    @property
     def automorphisms(self):
         """
         The automorphisms of self (as automorphisms of the underlying LevelGraph,
@@ -744,27 +803,58 @@ class EmbeddedLevelGraph(SageObject):
         vertices (resp. legs) of ``self.LG`` to the vertices (resp. legs) of
         ``other.LG``.
         """
-        # Isomorphisms of EmbeddedLevelGraphs:
-        # An isomorphism of EmbeddedLevelGraph is a set of compatible level isomorphisms.
-        # We iterate through the isomorphisms on each level and yield whenever we find
-        # compatible levelisomorphisms for all levels.
-        # Note that we use dlevels for this, as these should be compatible.
-        # There are (at least) two ways in which this can be optimised:
-        # * don't go through the entire product before checking edge compatibility!
-        # * choose a smart ordering of levels (e.g. number of vertices)
-        isom_vertices = {}
-        isom_legs = {}
-        for level_isos in itertools.product(
-                *[self._level_iso(other, l) for l in self.dlevels.values()]):
-            for level_iso_v, level_iso_l in level_isos:
-                isom_vertices.update(level_iso_v)
-                isom_legs.update(level_iso_l)
-            # check edge compatibility
-            for e in self.LG.edges:
-                if (isom_legs[e[0]], isom_legs[e[1]]) not in other.LG.edges:
+        # We relabel the underlying level graph of other to fit the labeling
+        # of self.
+        ldict = {}
+        for l_self, p in self.dmp.items():
+            l_other = other.dmp_inv[p]
+            ldict[l_other] = l_self
+        # We need to add the edges to ldict
+        next_l = max(ldict.values()) + 1
+        for l in flatten(other.LG.legs):
+            if not l in ldict:
+                ldict[l] = next_l
+                next_l += 1
+        other_LG = other.LG.relabel(ldict)
+
+        # We adjust the level numbers of other_LG to make our live easier
+        if not self.number_of_levels == other.number_of_levels:
+            return
+        self_levels = sorted(set(self.LG.levels))
+        other_levels = sorted(set(other.LG.levels))
+        level_dict = {a: b for a, b in zip(other_levels, self_levels)}
+        new_levels = [level_dict[a] for a in other.LG.levels]
+        other_LG.levels = new_levels
+        other_LG = admcycles.diffstrata.levelgraph.LevelGraph(
+                other_LG.genera,
+                other_LG.legs,
+                other_LG.edges,
+                other_LG.poleorders,
+                new_levels,
+                other_LG.cover_of_k,
+                other_LG.deck,
+                other_LG.quiet)
+        
+        # We now iterate through all isomorphisms of self.LG and other_LG and
+        # check the compatibility with the deck transformation
+
+        isoms = []
+        for (vmap, lmap) in self.LG.isomorphisms(other_LG):
+            if self.X.k == 1:
+                isoms.append((vmap, lmap))
+            good_isom = True
+            for l1, l2 in lmap.items():
+                if lmap[self.LG.deck[l1]] != other_LG.deck[l2]:
+                    good_isom = False
                     break
-            else:  # no break
-                yield isom_vertices.copy(), isom_legs.copy()
+            if good_isom:
+                isoms.append((vmap, lmap))
+
+        # We need to translate the isomorphisms back to the original marking of other
+        ldict_inv = {l2: l1 for l1, l2 in ldict.items()}
+        for (vmap, lmap) in isoms:
+            lmap_corrected = {l1: ldict_inv[l2] for l1, l2 in lmap.items()}
+            yield (vmap, lmap_corrected)
 
     def _level_iso(self, other, l):
         """
@@ -987,3 +1077,72 @@ class EmbeddedLevelGraph(SageObject):
                 for l_map in l_maps:
                     isom_legs.update(l_map)
                 yield return_isom_vert.copy(), isom_legs.copy()
+
+    def fix_deck(self):
+        """
+        If self is a smooth levelgraph, fix the deck transformation of the underlying level graph to match the deck transformation of the ambient stratum.
+        """
+        if self.LG.edges:
+            raise ValueError("Can only fix the deck transformation for the smooth graph")
+
+        new_deck = {l : self.dmp_inv[self.X.deck[self.dmp[l]]]
+                      for l in self.LG.leglist}
+        self.LG.set_deck(self.X.k, new_deck)
+
+    def canonical_quotient(self):
+        """
+        Return the quotient of self where the legs are relabeled to match
+        the signature of the quotient stratum in a canonical way.
+        More precisely, we define an order on the points (i, j) of the underlying
+        stratum as
+        (i1, j1) < (i2, j2) iff i1 < i2 or (i1 == i2 and j1 < j2).
+        Then we consider the induced order on the G-orbits of the points, i.e.
+        O1 < O2 iff min(O1) < min(O2).
+        If the G-orbits are O1 < O2 < ... < On, then the leg i of the returned
+        graph corresponds to the image of Oi.
+        """
+
+        class Pnt:
+            def __init__(self, p):
+                self.p = p
+
+            def __eq__(self, p2):
+                return self.p == p2.p
+            
+            def __lt__(self, p2):
+                return (
+                    (self.p[0] < p2.p[0]) or
+                    (self.p[0] == p2.p[0] and self.p[1] < p2.p[1])
+                    )
+
+            def __hash__(self):
+                return hash(self.p)
+
+        class Orbit:
+            def __init__(self, o):
+                self.o = o
+                self.m = min(o)
+
+            def __eq__(self, o2):
+                return self.m == o2.m
+
+            def __lt__(self, o2):
+                return self.m < o2.m
+
+        orbits = get_orbits(self.X.deck)
+        orbits = sorted(Orbit([Pnt(p) for p in o]) for o in orbits)
+        
+        quot, lmap = self.LG.quotient_with_map()
+        # We first record how we need to rename the legs
+        legdict = {}
+        for i, o in enumerate(orbits):
+            l = self.dmp_inv[o.o[0].p]
+            legdict[lmap[l]] = i + 1
+        # We need to add the halfedges to the dict
+        next_l = len(orbits) + 1
+        for l in flatten(quot.legs):
+            if l in legdict:
+                continue
+            legdict[l] = next_l
+            next_l += 1
+        return quot.relabel(legdict)

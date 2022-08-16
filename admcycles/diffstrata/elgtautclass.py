@@ -270,7 +270,7 @@ class ELGTautClass (SageObject):
         return len(
             self.psi_list) == 1 and self.psi_list[0][1].enh_profile == ((), 0)
 
-    def to_prodtautclass(self):
+    def to_prodtautclass(self, relabel=False):
         """
         Transforms self into an admcycles prodtautclass on the stable graph of the smooth
         graph of self._X.
@@ -304,32 +304,48 @@ class ELGTautClass (SageObject):
             sage: (X.xi^X.dim()).evaluate() == (X.xi^X.dim()).to_prodtautclass().pushforward().evaluate()
             True
         """
+        """
+        if relabel:
+            # we standardise the marking of the EmbeddedLevelGraph
+            if self._G.X._h0 > 1:
+                raise NotImplementedError("Relabeling not implemented for disconnected/non-primitive strata")
+            standard_legdict = self._G.standard_markings()
+            newEmbLG = self._G.relabel(standard_legdict, tidyup=False)
+            stgraph = newEmbLG.LG.quotient().stgraph
+        """
         G = self._X.smooth_LG
-        stgraph = G.LG.stgraph
+        quot, lmap = G.LG.quotient_with_map()
+        # For later use, we build a section of lmap
+        lmap_sec = {l2: l1 for l1, l2 in lmap.items()}
+        stgraph = quot.stgraph
         total = admcycles.admcycles.prodtautclass(stgraph, terms=[])
         for c, AG in self.psi_list:
             ptc = AG.to_prodtautclass()
             # sort vertices by connected component:
             vertex_map = {}
-            # note that every vertex of G has at least one leg (that is a
-            # marked point of _X):
-            for v, _ in enumerate(G.LG.genera):
-                mp_on_stratum = G.dmp[G.LG.legs[v][0]]
-                # find this marked point on AG:
-                l_AG = AG._G.dmp_inv[mp_on_stratum]
+            # note that every vertex of quot has at least one leg (that is a
+            # image of a marked point of _X).
+            # We need to find the corresponding leg of AG._G.quotient()
+            # and map the corresponding connected component of AG._G.quotient()
+            # to this vertex of quot.
+            quot_AG, lmap_AG = AG._G.LG.quotient_with_map()
+            for v, _ in enumerate(quot.genera):
+                mp_on_stratum = G.dmp[lmap_sec[quot.legs[v][0]]]
+                # find this marked point on quot_AG:
+                l_AG = lmap_AG[AG._G.dmp_inv[mp_on_stratum]]
                 # get the corresponding vertex
-                LG = AG._G.LG
-                v_AG = LG.vertex(l_AG)
+                v_AG = quot_AG.vertex(l_AG)
                 # we use the underlying graph:
-                UG_v = LG.UG_vertex(v_AG)
-                for w, g, kind in LG.UG_without_infinity().connected_component_containing_vertex(
+                # TODO most likely faster with an add-hoc implementation
+                UG_v = quot_AG.UG_vertex(v_AG)
+                for w, g, kind in quot_AG.UG_without_infinity().connected_component_containing_vertex(
                         UG_v):
                     if kind != 'LG':
                         continue
                     vertex_map[w] = v
-            # map legs of AG._G to smooth_LG
+            # map legs of quot to quot_AG
             # CAREFUL: This goes in the OTHER direction!
-            leg_map = {G.dmp_inv[mp]: ldeg for ldeg, mp in AG._G.dmp.items()}
+            leg_map = {lmap[G.dmp_inv[mp]]: lmap_AG[ldeg] for ldeg, mp in AG._G.dmp.items()}
             pf = ptc.partial_pushforward(stgraph, vertex_map, leg_map)
             total += c * pf
         return total

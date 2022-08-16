@@ -3,11 +3,15 @@
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
 from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
 from sage.rings.rational_field import QQ  # pylint: disable=import-error
+from sage.combinat.subset import Subsets  # pylint: disable=import-error
+from sage.misc.mrange import cartesian_product_iterator  # pylint: disable=import-error
+from sage.arith.misc import gcd  # pylint: disable=import-error
 
 import admcycles.admcycles
 import admcycles.stratarecursion
 
 import admcycles.diffstrata.elgtautclass
+import admcycles.diffstrata.embeddedlevelgraph
 
 from admcycles.diffstrata.auxiliary import hash_AG
 
@@ -285,20 +289,30 @@ class AdditiveGenerator (SageObject):
         except AttributeError:
             # to get g_Gamma, we have to take the product of prongs/lcm for
             # each bic:
-            prod = 1
-            for k in self._G.LG.prongs.values():
-                prod *= k
+            from admcycles.diffstrata.klevelgraphcover import KLevelGraphCover
+            quot_LG = KLevelGraphCover.from_cover(self._G.LG).base
+            prod_kappa = 1
+            prod_gcds = 1
+            for kappa in quot_LG.prongs.values():
+                prod_kappa *= kappa
+                prod_gcds *= gcd(kappa, self._X.k)
 
             p, _ = self.enh_profile
 
-            bic_contr = 1
+            ell = 1
             for i in p:
-                bic_contr *= self._X.bics[i].ell
+                ell *= self._X.bics[i].ell
 
-            stack_factor = QQ(prod) / QQ(bic_contr *
-                                         len(self._G.automorphisms))
+            self._stack_factor = QQ(prod_kappa) / QQ(ell *
+                                         len(quot_LG.automorphisms()) *
+                                         (prod_gcds ** 2))
 
-            self._stack_factor = stack_factor
+            # We might have to correct the above stack factor.
+            # This is the case if there are multiple partially marked graphs
+            # that cover the same k-graph.
+
+            self._stack_factor *= self._X.stack_correction(self.enh_profile)
+    
             return self._stack_factor
 
     @cached_method
@@ -429,6 +443,10 @@ class AdditiveGenerator (SageObject):
                 undegeneration map divided by the number of such maps.
 
         """
+        # TODO for k > 1 there is some potetial for optimization: If two explicit
+        # leg maps only differ by the deck transformation, it should be enough to consider one of them.
+        # (Is the same true for all k and leg maps that only differ by an
+        # automorphism?)
         if self._leg_dict is None:
             # trivial pullback
             return admcycles.diffstrata.elgtautclass.ELGTautClass(
@@ -541,6 +559,18 @@ class AdditiveGenerator (SageObject):
             print("----------------------------------------------------")
         return self.stack_factor * prod
 
+    @cached_method
+    def leg_dict_quotient(self):
+        _, lmap = self._G.LG.quotient_with_map()
+        d = {}
+        for l, e in self.leg_dict.items():
+            ll = lmap[l]
+            if ll in d:
+                d[ll] += e
+            else:
+                d[ll] = e
+        return d
+
     def to_prodtautclass(self, relabel=False):
         """
         Transform self into an admcycles prodtautclass on the underlying stgraph of self.
@@ -633,18 +663,20 @@ class AdditiveGenerator (SageObject):
 
         """
         LG = self._G.LG
-        stgraph = LG.stgraph
+        stgraph = LG.quotient().stgraph
         if any(self.level(l).zeroStratumClass()
                for l in range(self.codim + 1)):
             return admcycles.admcycles.prodtautclass(stgraph, terms=[])  # ZERO
 
-        if len(LG.genera) == 1 and self._X.res_cond == []:  # just some stratum class without res_cond
-            adm_psis = admcycles.admcycles.decstratum(stgraph, psi=self.leg_dict)
+        if len(LG.quotient().genera) == 1 and self._X.res_cond == []:  # just some stratum class without res_cond
+            adm_psis = admcycles.admcycles.decstratum(stgraph, psi=self.leg_dict_quotient())
             adm_psis_taut = admcycles.admcycles.tautclass([adm_psis])
-            sig = self._X._sig_list[0].sig
-            g = self._X._sig_list[0].g
-            stratum_class = admcycles.stratarecursion.Strataclass(g, 1, sig)
-            result = admcycles.admcycles.prodtautclass(stgraph, protaut=[adm_psis_taut * stratum_class])
+            _, ksig, _ = next(self._X.prim_k_sig_list())
+            from admcycles.diffstrata.auxiliary import primitive_fundamental_class
+            stratum_class = primitive_fundamental_class(ksig)
+            assert self.stack_factor == 1
+            coeff = self._X.ord_G() / QQ(self._X.k)
+            result = admcycles.admcycles.prodtautclass(stgraph, protaut=[coeff * adm_psis_taut * stratum_class])
             return result
 
         # Now, we are dealing with nontrivial graphs
@@ -656,7 +688,7 @@ class AdditiveGenerator (SageObject):
 
             # turn to the to_prodtautclass of ELGTautClass which will recursively be solved
             alpha.append(T.to_prodtautclass())
-            vertices.append(LG.verticesonlevel(LG.internal_level_number(l)))
+            vertices.append(LG.quotient().verticesonlevel(LG.quotient().internal_level_number(l)))
         prod = self.stack_factor * admcycles.admcycles.prodtautclass(stgraph)
 
         for l, ptc in enumerate(alpha):
@@ -666,7 +698,7 @@ class AdditiveGenerator (SageObject):
             # we standardise the marking of the EmbeddedLevelGraph and leg_dict for psi
             standard_legdict = self._G.standard_markings()
             newEmbLG = self._G.relabel(standard_legdict, tidyup=False)
-            stgraph = newEmbLG.LG.stgraph
+            stgraph = newEmbLG.LG.quotient().stgraph
 
             # get the prodtaut under the standardised stable graph
             prod = admcycles.admcycles.prodtautclass(stgraph, prod.terms)

@@ -113,7 +113,7 @@ def genusthreetests():
         sage: from admcycles.diffstrata import *
         sage: X=GeneralisedStratum([Signature((4,))])
 
-        sage: v_banana = [i for i, B in enumerate(X.bics) if B.LG.genera == [1,1,0]]
+        sage: v_banana = [i for i, B in enumerate(X.bics) if sorted(B.LG.genera) == [0,1,1]]
         sage: v_banana_taut=X.taut_from_graph((v_banana[0],))
         sage: g1_banana = [i for i, B in enumerate(X.bics) if B.LG.genera == [1,1]]
         sage: g1_banana_taut=X.taut_from_graph((g1_banana[0],))
