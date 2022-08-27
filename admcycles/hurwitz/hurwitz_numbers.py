@@ -111,7 +111,7 @@ def hurwitz_number(target_g, profiles=None, degree=None, source_g=None, connecte
         sage: from sage.misc.sage_timeit import sage_timeit
         sage: sage_timeit("hurwitz_number(1, [[2],[2]], degree=4, method='burnside')", globals(),number=1)  # random output
         1 loop, best of 3: 24.1 μs per loop
-        sage: sage_timeit("hurwitz_number(1, [[2],[2]], degree=4, method='mapclass')", globals(),number=1)  # random output optional - gap_packages
+        sage: sage_timeit("hurwitz_number(1, [[2],[2]], degree=4, method='mapclass')", globals(),number=1)  # random output, optional - gap_packages
         1 loop, best of 3: 379 ms per loop
         sage: sage_timeit("hurwitz_number(1, [[2],[2]], degree=4, method='monodromies')", globals(),number=1)  # random output
         1 loop, best of 3: 13 s per loop
@@ -1681,9 +1681,9 @@ def gap_connected_hurwitz(target_g,degree,profiles,mapclass_terms=False):
     
     Some examples where Hurwitz number is split into orbits of monodromy representations::
     
-        sage: gap_connected_hurwitz(0,2,[[2],[2],[2],[2]],mapclass_terms=True)
+        sage: gap_connected_hurwitz(0,2,[[2],[2],[2],[2]],mapclass_terms=True) # optional - gap_packages
         {((1,2), (1,2), (1,2), (1,2)): 1/2}
-        sage: gap_connected_hurwitz(0,5,[[2,2,1],[4,1],[4,1]],mapclass_terms=True)
+        sage: gap_connected_hurwitz(0,5,[[2,2,1],[4,1],[4,1]],mapclass_terms=True) # optional - gap_packages
         {((1,3)(4,5), (1,2,5,3), (2,3,4,5)): 1, ((1,3)(2,5), (1,2,4,3), (2,3,4,5)): 1}    
     """   
     profiles = sorted(profiles)
