@@ -1245,20 +1245,23 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
 
     one = fundamental_class
 
-    def psi(self, i):
+    def psi(self, i, type='target'):
         r"""
-        Return the class `\psi_i` on `\Adm_{h,g,n,d,lambda}` (as pullback form source).
+        Return the class `\psi_i` on `\Adm_{h,g,n,d,lambda}` as pullback form source if type is source. 
+        If type is target 
 
         INPUT:
 
         i : integer
             the leg number associated to the psi class
+        type:
+            specifies if input is source or target decoration
 
         EXAMPLES::
 
             sage: from admcycles.hurwitz.admcover import *
             sage: R=TautologicalAdmRing(3,1,[1,2,3],3,{1:[3],2:[2,1],3:[2,1]},False)
-            sage: R.psi(5)
+            sage: R.psi(5, type='source')
             cover is: source curve is: [3] [[1, 2, 3, 4, 5]] []
             target curve is: [1] [[1, 2, 3]] []
             map on vertices is: {0: 0}
@@ -1268,20 +1271,44 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
             global degree is: 3
             
             decoration on target is: psi_3
+
+            sage: R.psi(1)                                                                  
+            cover is: source curve is: [3] [[1, 2, 3, 4, 5]] []
+            target curve is: [1] [[1, 2, 3]] []
+            map on vertices is: {0: 0}
+            map on legs is: {1: 1, 2: 2, 3: 2, 4: 3, 5: 3}
+            ramification on markings is: {1: 3, 2: 2, 3: 1, 4: 2, 5: 1}
+            degree on each vertex is: {0: 3}
+            global degree is: 3
+
+            decoration on target is: psi_1
+
+            sage: R.psi(1,type='source')                                                    
+            cover is: source curve is: [3] [[1, 2, 3, 4, 5]] []
+            target curve is: [1] [[1, 2, 3]] []
+            map on vertices is: {0: 0}
+            map on legs is: {1: 1, 2: 2, 3: 2, 4: 3, 5: 3}
+            ramification on markings is: {1: 3, 2: 2, 3: 1, 4: 2, 5: 1}
+            degree on each vertex is: {0: 3}
+            global degree is: 3
+
+            decoration on target is: 1/3*psi_1
+
+
             
 
         """
-        trivCov=self.trivial_cov()
-        if not i in trivCov._source.leglist():
-            raise ValueError('such i does not exist')
+        if type == 'source':
+            return phi_pullback(self.sourceRing().psi(i),self._g,self._n,self._d,self._ram)
+        
+        elif type == 'target':
+            return delta_pullback(self.targetRing().psi(i),self._h,self._d,self._ram)
 
-        #sourceStratum=decstratum(trivCov._source, psi={i:1})
-        #genericTarget=decoratedTargetCoverStratumClass(trivCov,decstratum(trivCov._target,poly=1))
-        #genericTarget.addSourceDecoration(sourceStratum)
-        #newTerm={sourceStratum: genericTarget}
-        #return self.element_class(self, newTerm)
-        return self(self.trivial_cov(), psi={i:1})
-    def kappa(self, a):
+        else:
+            raise ValueError('type of decoration needs to be either target or source')
+
+
+    def kappa(self, a, type = 'target'):
         r"""
         Return the class `\kappa_a` on `\Adm_{h,g,n,d,lambda}` (as pullback form source).
 
@@ -1294,7 +1321,7 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
 
             sage: from admcycles.hurwitz.admcover import *
             sage: R=TautologicalAdmRing(3,1,[1,2,3],3,{1:[3],2:[2,1],3:[2,1]},False)
-            sage: R.kappa(2)
+            sage: R.kappa(2, type='source')
             cover is: source curve is: [3] [[1, 2, 3, 4, 5]] []
             target curve is: [1] [[1, 2, 3]] []
             map on vertices is: {0: 0}
@@ -1304,18 +1331,30 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
             global degree is: 3
             
             decoration on target is: 3*(kappa_2)_0
+
+            sage: R.kappa(2)                                                                
+            cover is: source curve is: [3] [[1, 2, 3, 4, 5]] []
+            target curve is: [1] [[1, 2, 3]] []
+            map on vertices is: {0: 0}
+            map on legs is: {1: 1, 2: 2, 3: 2, 4: 3, 5: 3}
+            ramification on markings is: {1: 3, 2: 2, 3: 1, 4: 2, 5: 1}
+            degree on each vertex is: {0: 3}
+            global degree is: 3
+
+            decoration on target is: (kappa_2)_0
+
             
 
         """
         
-        trivCov=self.trivial_cov()
+        if type == 'source':
+            return phi_pullback(self.sourceRing().kappa(a),self._g,self._n,self._d,self._ram)
+        
+        elif type == 'target':
+            return delta_pullback(self.targetRing().kappa(a),self._h,self._d,self._ram)
 
-        if a == 0:
-            return (2 * self._g - 2 + self._n) * self.one()
-        elif a < 0:
-            return self.zero()
         else:
-            return self(self.trivial_cov(), kappa=[[0] * (a - 1) + [1]])
+            raise ValueError('type of decoration needs to be either target or source')
 
 
 
