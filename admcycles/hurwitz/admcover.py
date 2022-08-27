@@ -1280,9 +1280,9 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
             ramification on markings is: {1: 3, 2: 2, 3: 1, 4: 2, 5: 1}
             degree on each vertex is: {0: 3}
             global degree is: 3
-
+            
             decoration on target is: psi_1
-
+            
             sage: R.psi(1,type='source')                                                    
             cover is: source curve is: [3] [[1, 2, 3, 4, 5]] []
             target curve is: [1] [[1, 2, 3]] []
@@ -1291,9 +1291,9 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
             ramification on markings is: {1: 3, 2: 2, 3: 1, 4: 2, 5: 1}
             degree on each vertex is: {0: 3}
             global degree is: 3
-
+            
             decoration on target is: 1/3*psi_1
-
+            
 
             
 
@@ -1331,7 +1331,7 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
             global degree is: 3
             
             decoration on target is: 3*(kappa_2)_0
-
+            
             sage: R.kappa(2)                                                                
             cover is: source curve is: [3] [[1, 2, 3, 4, 5]] []
             target curve is: [1] [[1, 2, 3]] []
@@ -1340,9 +1340,9 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
             ramification on markings is: {1: 3, 2: 2, 3: 1, 4: 2, 5: 1}
             degree on each vertex is: {0: 3}
             global degree is: 3
-
+            
             decoration on target is: (kappa_2)_0
-
+            
             
 
         """
