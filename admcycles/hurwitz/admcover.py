@@ -851,7 +851,7 @@ class TautologicalAdmClass(ModuleElement):
         TESTS::
             sage: from admcycles.hurwitz.admcover import*
             sage: R=TautologicalAdmRing(3,1,[1,2,3],3,{1:[3],2:[2,1],3:[2,1]},False) 
-            sage: R.psi(5)+R.kappa(3)                                                       
+            sage: R.psi(5,type='source')+R.kappa(3, type='source')                                                       
             cover is: source curve is: [3] [[1, 2, 3, 4, 5]] []
             target curve is: [1] [[1, 2, 3]] []
             map on vertices is: {0: 0}
@@ -903,7 +903,7 @@ class TautologicalAdmClass(ModuleElement):
         TESTS::
             sage: from admcycles.hurwitz.admcover import*
             sage: R=TautologicalAdmRing(3,1,[1,2,3],3,{1:[3],2:[2,1],3:[2,1]},False) 
-            sage: -3/5 * R.psi(3)
+            sage: -3/5 * R.psi(3,type='source')
             cover is: source curve is: [3] [[1, 2, 3, 4, 5]] []
             target curve is: [1] [[1, 2, 3]] []
             map on vertices is: {0: 0}
