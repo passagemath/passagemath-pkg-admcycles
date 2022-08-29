@@ -42,23 +42,6 @@ def reset_g_n(gloc, nloc):
 
 Hdatabase = {}
 
-# stgraph is a class modelling stable graphs G
-# all vertices and all legs are uniquely globally numbered by integers, vertices numbered by 1,2...,m
-# G.genera = list of genera of m vertices
-# G.legs = list of length m, where ith entry is set of legs attached to vertex i
-# CONVENTION: usually legs are labelled 1,2,3,4,....
-# G.edges = edges of G, given as list of ordered 2-tuples, sorted in ascending order by smallest element
-# TODO: do I really need sorted in ascending order ...
-#
-# G.g() = total genus of G
-
-#  Examples
-#  --------
-#  Creating a stgraph with two vertices of genera 3,5 joined
-#  by an edge with a self-loop at the genus 3 vertex.
-#     sage: stgraph([3,5],[[1,3,5],[2]],[(1,2),(3,5)])
-#     [3, 5] [[1, 3, 5], [2]] [(1, 2), (3, 5)]
-
 stgraph = StableGraph
 
 
@@ -75,9 +58,25 @@ def trivgraph(g, n):
     return stgraph([g], [list(range(1, n + 1))], [])
 
 
-# gives a list of dual graphs for \bar M_{g,n} of codimension r, i.e. with r edges
-# TODO: Huge potential for optimization, at the moment consecutively degenerate and check for isomorphisms
+# TODO: replace with the faster admcycles.decorated_graph.stable_graphs
 def list_strata(g, n, r):
+    r"""
+    Return the list of dual graphs on `\bar{M}_{g,n}` of codimension ``r``, ie
+    with ``r`` edges.
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import list_strata
+        sage: list_strata(0, 4, 1)
+        [[0, 0] [[1, 2, 5], [3, 4, 6]] [(5, 6)],
+         [0, 0] [[1, 3, 5], [2, 4, 6]] [(5, 6)],
+         [0, 0] [[1, 4, 5], [2, 3, 6]] [(5, 6)]]
+        sage: list_strata(1, 2, 2)
+        [[0, 0] [[1, 2, 5], [3, 4, 6]] [(3, 4), (5, 6)],
+         [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)]]
+    """
+    # TODO: Huge potential for optimization, at the moment consecutively degenerate and check for isomorphisms
+
     if r == 0:
         return [stgraph([g], [list(range(1, n + 1))], [])]
     Lold = list_strata(g, n, r - 1)
@@ -107,22 +106,91 @@ def list_strata(g, n, r):
 
     return Ldupfree
 
-# degeneration_graph computes a data structure containing all isomorphism classes of stable graphs of genus g with n markings 1,...,n and the information about one-edge degenerations between them as well as a lookup table for graph-invariants, to quickly identify the index of a given graph
-# optional argument: rmax = maximal number of edges that should be computed (so rmax < 3*g-3+n means only a partial degeneration graph is computed - if function had been called with higher rmax before, a larger degeneration_graph will be returned
-# the function will look for previous calls in the dictionary of cached_function and restart from there
-# output = (deglist,invlist)
-# deglist is a list [L0,L1,L2,...] where Lk is itself a list [G0,G1,G2,...] with all isomorphism classes of stable graphs having k edges
-# the entries Gj have the form [stgraph Gr, (tuple of the half-edges of Gr), set of morphisms to L(j-1), set of morphisms from L(j+1)]
-# a morphism A->B is of the form (DT,halfedgeimages), where
-#   * DT is the number of B in L(j-1) or of A in L(j+1)
-#   * halfedgeimages is a tuple (of length #halfedges(B)) with entries 0,1,...,#halfedges(A)-1, where halfedgeimages[i]=j means halfedge number i of B corresponds to halfedge number j in A
-# invlist is a list [I0,I1,I2,...] where Ik is a list [invariants,boundaries], where
-#   * invariants is a list of all Gr.invariant() for Gr in Lk
-#   * boundaries is a list [i0,i1,i2,...] of indices such that the Graphs in Lk with invariant number N (in invariants) are G(i(N)+1), ..., G(i(N+1))
 
-
+# TODO: deprecate (this is superseeded by StableGraphPoset)
 @cached_function
 def degeneration_graph(g, n, rmax=None):
+    r"""
+    Return a data structure with all isomorphism classes of stable graphs of
+    genus ``g`` with ``n`` markings (from 1 to n).
+
+    The output contains all stable graphs and the information about one-edge
+    degenerations between them as well as a lookup table for graph-invariants,
+    to quickly identify the index of a given graph.
+
+    The optional argument ``rmax`` is the maximal number of edges that should
+    be computed (so ``rmax < 3*g-3+n`` means only a partial degeneration graph
+    is computed). If the function had been called with higher ``rmax`` before,
+    a larger degeneration_graph will be returned the function will look for
+    previous calls in the dictionary of cached_function and restart from there.
+
+    OUTPUT:
+
+    A pair ``(deglist, invlist)`` where ``deglist`` is a list
+    ``[L0,L1,L2,...]`` where each ``Lj`` is itself a list ``[G0, G1, G2, ...]``
+    with all isomorphism classes of stable graphs having ``k`` edges. The
+    entries ``Gj`` is a list of the form ``[stgraph, half_edges, morphisms_up,
+    morphisms_down]`` where
+
+    - ``stgraph`` is a :class:`~admcycles.stable_graph.StableGraph`
+
+    - ``half_edges`` is a tuple of half-edges of ``stgraph``
+
+    - ``morphisms_up`` is a set of morphisms to ``L(j-1)``
+
+    - ``morphisms_down`` is a set of morphisms from ``L(j+1)``
+
+    A morphism A->B between two stable graphs is a pair ``(DT, halfedgeimages)`` where
+
+    - ``DT`` is the index of ``B`` in L(j-1) or of ``A`` in L(j+1)
+
+    - ``halfedgeimages`` is a tuple of length the number of halfedges of ``B``
+      with entries 0,1,...,#halfedges(A)-1, where halfedgeimages[i]=j means
+      halfedge number i of B corresponds to halfedge number j in A
+
+    The second part ``invlist`` of the output is a list ``[I0, I1, I2, ...]``
+    where ``Ij`` is a pair ``[invariants, boundaries]`` where
+
+    - ``invariants`` is a list of all ``stgraph.invariant()`` for ``stgraph`` in Lj
+
+    - ``boundaries`` is a list ``[i0, i1, i2, ...]`` of indices such that the
+      Graphs in Lj with invariant number N (in invariants) are ``G(i(N)+1)``, ...,
+      ``G(i(N+1))``
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import degeneration_graph, trivgraph
+
+    Let us check some elementary properties for g=0 and n=4::
+
+        sage: deglist, invlist = degeneration_graph(0, 4)
+
+    The first element of ``deglist`` concerns the trivial graph (no edge). It
+    has three possible degenerations correspond to the three partitions of the
+    markings {1, 2, 3, 4} into two subsets of size two::
+
+        sage: len(deglist[0])
+        1
+        sage: stgraph, half_edges, morphisms_up, morphisms_down = deglist[0][0]
+        sage: stgraph == trivgraph(0, 4)
+        True
+        sage: morphisms_down
+        {(0, ()), (1, ()), (2, ())}
+        sage: len(morphisms_down) == len(deglist[1])
+        True
+
+    Here the invariants entirely determine the isomorphism class of the graph::
+
+        sage: all(boundaries[j+1] - boundaries[j] == 1 for _, boundaries in invlist for j in range(len(boundaries) - 1))
+        True
+
+    But this is not true anymore for 6 markings::
+
+        sage: deglist, invlist = degeneration_graph(0, 6)
+        sage: boundaries3 = invlist[3][1]
+        sage: all(boundaries3[j+1] - boundaries3[j] == 1 for j in range(len(boundaries3) - 1))
+        False
+    """
     if rmax is None:
         rmax = 3 * g - 3 + n
     if rmax > 3 * g - 3 + n:
@@ -144,21 +212,23 @@ def degeneration_graph(g, n, rmax=None):
         deglist = [[[stgraph([g], [list(range(1, n + 1))], []), (), set(), set()]]]
         invlist = [[[deglist[0][0][0].invariant()], [-1, 0]]]
 
-    for r in range(r0 + 1, rmax + 1):
+    for r in range(r0 + 1 + (r0 == -1), rmax + 1):
         deglist += [[]]  # add empty list L(r)
         templist = []
 
-        # first we must degenerate all stgraphs in degree r-1 and record how the degeneration went
+        # degenerate stgraphs from degree r-1 and record how the degeneration went
         for i in range(len(deglist[r - 1])):
             Gr = deglist[r - 1][i][0]
             deg_Gr = Gr.degenerations()
             for dGr in deg_Gr:
-                # since all degenerations deg_Gr have the same list of edges as Gr with the new edge appended and since stgraph.halfedges() returns the half-edges in this order, half-edge alpha of Gr corresponds to half-edge alpha in deg_Gr
+                # since all degenerations deg_Gr have the same list of edges as
+                # Gr with the new edge appended and since stgraph.halfedges()
+                # returns the half-edges in this order, half-edge alpha of Gr
+                # corresponds to half-edge alpha in deg_Gr
                 lis = tuple(range(len(deglist[r - 1][i][1])))
                 templist += [[dGr, dGr.halfedges(), set([(i, lis)]), set([])]]
 
-        # now templist contains a temporary list of all possible degenerations of deglist[r-1]
-        # we now proceed to consolidate this list to deglist[r], combining isomorphic entries
+        # now proceed to consolidate this list to deglist[r], combining isomorphic entries
         def inva(o):
             return o[0].invariant()
         templist.sort(key=inva)
@@ -222,13 +292,27 @@ def degeneration_graph(g, n, rmax=None):
 
     return (deglist, invlist)
 
-# finds Gr in the degeneration_graph of the corresponding (g,n), where markdic is a dictionary sending markings of Gr to 1,2,..,n
-# returns a tuple (r,i,dicv,dicl), where
-#   * the graph isomorphic to Gr is in degeneration_graph(g,n)[0][r][i][0]
-#   * dicv, dicl are dictionaries giving the morphism of stgraphs from Gr to degeneration_graph(g,n)[0][r][i][0]
 
-
+# TODO: deprecate (this is superseeded by StableGraphPoset)
 def deggrfind(Gr, markdic=None):
+    r"""
+    Find the stable graph ``Gr`` in the ``degeneration_graph`` data structure
+    (with corresponding (g,n)).
+
+    If specified, ``markdic`` is a dictionary sending markings of ``Gr`` to the
+    standard markings 1, 2,.., n.
+
+    OUTPUT:
+
+    A quadruple ``(r, i, dicv, dicl)`` where
+
+    - the graph isomorphic to ``Gr`` is in
+      ``degeneration_graph(g,n)[0][r][i][0]``
+
+    - ``dicv``, ``dicl`` are dictionaries giving the morphism of stgraphs from
+      Gr to ``degeneration_graph(g,n)[0][r][i][0]`` (``dicv`` for the vertex
+      relabelling and ``dicl`` for the leg relabelling)
+    """
     # global Graph1
     # global Graph2
     # global Grdeggrfind
@@ -255,33 +339,60 @@ def deggrfind(Gr, markdic=None):
             dicl = {l: Isom[1][markdic[l]] for l in markdic}
             dicl.update({l: Isom[1][l] for l in Gr.halfedges()})
             return (r, i, Isom[0], dicl)
-    print('Help, cannot find ' + repr(Gr))
-    print((g, n, r))
-    print((Inv, list_strata(2, 2, 0)[0].invariant()))
+    raise RuntimeError("Gr={} with g={} n={} r={} was not found".format(Gr, g, n, r))
 
 
-# returns the list of all A-structures on Gamma, for two stgraphs A,Gamma
-# the output is a list [(dicv1,dicl1),(dicv2,dicl2),...], where
-#   * dicv are (surjective) dictionaries from the vertices of Gamma to the vertices of A
-#   * dicl are (injective)  dictionaries from the legs of A to the legs of Gamma
-# optional input: identGamma, identA of the form  (rA,iA,dicvA,diclA) are result of deggrfind(A,markdic)
-# TODO: for now assume that markings are 1,2,...,n
+# TODO: replace with StableGraphPoset.all_paths
 def Astructures(Gamma, A, identGamma=None, identA=None):
+    r"""
+    Return the list of all ``A``-structures on ``Gamma``.
+
+    The ``A``-structures is the list of edge contractions of ``Gamma``
+    that gives ``A``.
+
+    INPUT:
+
+    Gamma : stable graph
+
+    A : stable graph
+
+    identGamma : an optional quadruple ``(r, i, dicv, dicl)``
+      if provided, it must correspond to the result of ``deggrfind(Gamma, markdic)``
+
+    identA: an optional quadruple ``(r, i ,dicv , dicl)``
+      if provided, it must correspond to the result of ``deggrfind(A, markdic)``
+
+    OUTPUT:
+
+    List of pairs ``[(dicv0, dicl0), (dicv1, dicl1), ...]``, where
+
+    - ``dicv`` are (surjective) dictionaries from the vertices of Gamma to the vertices of A
+
+    - ``dicl`` are (injective)  dictionaries from the legs of A to the legs of Gamma
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import Astructures
+        sage: from admcycles import StableGraph
+
+        sage: Gamma = StableGraph([0, 0], [[1, 2, 5], [3, 4, 6]], [(1, 2), (3, 4), (5, 6)])
+        sage: A = StableGraph([0], [[1, 2, 3, 4]], [(1, 2), (3, 4)])
+        sage: len(Astructures(Gamma, A))
+        8
+    """
+    # TODO: for now assume that markings are 1,2,...,n
     if A.num_edges() > Gamma.num_edges():
         return []
+
     g = Gamma.g()
     mark = Gamma.list_markings()
     n = len(mark)
 
     if g != A.g():
-        print('Error, Astructuring graphs of different genera')
-        print(Gamma)
-        print(A)
-        raise ValueError('A very specific bad thing happened')
-        return []
+        raise ValueError('Gamma={} and A={} have different genera'.format(Gamma, A))
     if set(mark) != set(A.list_markings()):
-        print('Error, Astructuring graphs with different markings')
-        return []
+        raise ValueError('Gamma={} and A={} have different markings'.format(Gamma, A))
+
     markdic = {mark[i - 1]: i for i in range(1, n + 1)}
 
     # first identify A and Gamma inside the degeneration graph
@@ -377,18 +488,54 @@ def Astructures(Gamma, A, identGamma=None, identA=None):
                 current_vertices = newcurrent_vertices
         # now dicv and dicl are done, so they are added to the list of known A-structures
         finalmorphisms += [(dicv, dicl)]
+
     return finalmorphisms
 
 
-# find a list commdeg of generic (G1,G2)-stgraphs G3
-# Elements of this list will have the form (G3,vdict1,ldict1,vdict2,ldict2), where
-#   * G3 is a stgraph
-#   * vdict1, vdict2 are the vertex-maps from vertices of G3 to G1 and G2
-#   * ldict1, ldict2 are the leg-maps from legs of G1 and G2 to G3
-# modiso = True means we give a list of generic (G1,G2)-stgraphs G3 up to isomorphisms of G3
-# if rename=True, the operation will also work if the markings of G1,G2 are not labelled 1,2,...,n; since this involves more bookkeeping, rename=False should run slightly faster
 def common_degenerations(G1, G2, modiso=False, rename=False):
+    r"""
+    Return a list of generic common degenerations of the two stable graphs ``G1`` and ``G2``.
+
+    OUTPUT:
+
+    A list of 5-tuples ``(G3, vdict1, ldict1, vdict2, ldict2)`` where
+
+    - ``G3`` is a :class:`~admcycles.stable_graph.StableGraph`
+
+    - ``vdict1`` and ``vdict2`` are the vertex-maps from vertices of ``G3`` to
+      ``G1`` and ``G2``
+
+    - ``ldict1`` and ``ldict2`` are the leg-maps from legs of ``G1`` and ``G2``
+      to ``G3``
+
+    - ``modiso = True`` means we give a list of generic (G1,G2)-stgraphs G3 up
+      to isomorphisms of G3
+
+    - ``rename = True``, the operation will also work if the markings of G1,G2
+      are not labelled 1,2,...,n; since this involves more bookkeeping,
+      ``rename=False`` should run slightly faster
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import common_degenerations
+        sage: from admcycles import StableGraph
+
+    An example with six (generic) common degenerations::
+
+        sage: g1 = StableGraph([0], [[1, 2, 3, 4, 5]], [(4, 5)])
+        sage: g2 = StableGraph([0, 0], [[1, 2, 6], [3, 4, 5, 7]], [(4, 5), (6, 7)])
+        sage: cd = common_degenerations(g1, g2, modiso=True)
+        sage: len(cd)
+        6
+
+    Note that the target actually consists of two (non-isomorphic) graphs::
+
+        sage: sorted(set(g3 for g3, _, _, _, _ in cd))
+        [[0, 0] [[1, 2, 4], [3, 5, 6, 7]] [(4, 5), (6, 7)],
+         [0, 0, 0] [[1, 2, 4], [3, 6, 8], [5, 7, 9]] [(4, 5), (6, 7), (8, 9)]]
+    """
     # TODO: fancy graph-theoretic implementation in case that G1 has a single edge?
+    # TODO: for genus zero and distinct marking there is a linear time algorithm !
 
     # almost brute force implementation below
     g = G1.g()
