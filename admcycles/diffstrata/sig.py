@@ -1,4 +1,4 @@
-class kSignature(object):
+class kSignature:
     """
     A signature of a stratum of k-differentials.
 

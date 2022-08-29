@@ -34,7 +34,7 @@ def deprecation(merge_request, message, stacklevel=3):
     warn(message, DeprecationWarning, stacklevel)
 
 
-class DeprecatedFunctionAlias(object):
+class DeprecatedFunctionAlias:
     """
     A wrapper around methods or functions which automatically prints a
     deprecation message.

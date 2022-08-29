@@ -63,19 +63,6 @@ pep8:
     - cd ${CI_PROJECT_DIR}/docs/
     - make html SPHINXOPTS="-W"
 
-# On sagemath 8.9 we specifically disable long doctests because otherwise
-# we ran into trouble with double_ramification_cycle.py. We tracked it up
-# up to a bug with the sage-singular interface. See
-#   https://gitlab.com/modulispaces/admcycles/-/merge_requests/122
-#   https://trac.sagemath.org/ticket/27261
-test-89:
-  extends: .test
-  variables:
-    SAGE_TEST_CMD: "sage -tp --force-lib -T 1800"
-    # NOTE: starting from sage 9.3 one could use numpy>= 1.20.0 (see https://trac.sagemath.org/ticket/31364)
-    # NOTE: without libiconv, something is broken (https://gitlab.com/modulispaces/admcycles/-/issues/80)
-    CONDA_PKGS: "python=2.7 libiconv sagelib=8.9 numpy<1.20.0 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
-
 test-90:
   extends: .test
   variables:

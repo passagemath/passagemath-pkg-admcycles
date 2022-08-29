@@ -503,7 +503,7 @@ def common_degenerations(G1, G2, modiso=False, rename=False):
 #   * the order e of the stabilizer
 #   * an integer 0<=k<e such that h acts on the tangent space of the curve at the leg l by exp(2 pi i/e * k)
 
-class Gstgraph(object):
+class Gstgraph:
     def __init__(self, G, gamma, vertact, legact, character, hdata=None):
         self.G = G
         self.gamma = gamma
@@ -1787,9 +1787,6 @@ class KappaPsiPolynomial(SageObject):
     def __bool__(self):
         return bool(self.monom)
 
-    # Python2 compatibility
-    __nonzero__ = __bool__
-
     def copy(self):
         r"""
         TESTS::
@@ -1928,12 +1925,12 @@ class KappaPsiPolynomial(SageObject):
         Return the string representation of the monomial ``kappa``, ``psi``.
         """
         if unicode:
-            kappa_name = u"κ"
-            psi_name = u"ψ"
-            index_prefix = u""
-            exponent_prefix = u""
-            indices = u"₀₁₂₃₄₅₆₇₈₉"
-            exponents = u"⁰¹²³⁴⁵⁶⁷⁸⁹"
+            kappa_name = "κ"
+            psi_name = "ψ"
+            index_prefix = ""
+            exponent_prefix = ""
+            indices = "₀₁₂₃₄₅₆₇₈₉"
+            exponents = "⁰¹²³⁴⁵⁶⁷⁸⁹"
         else:
             kappa_name = "kappa"
             psi_name = "psi"
@@ -2218,9 +2215,6 @@ class decstratum(SageObject):
 
     def __bool__(self):
         return bool(self.poly)
-
-    # Python2 compatibility
-    __nonzero__ = __bool__
 
     def copy(self, mutable=False):
         S = decstratum.__new__(decstratum)
@@ -2677,7 +2671,7 @@ class decstratum(SageObject):
 # stores list of Hdecstratums, together with methods for scalar multiplication from left and sum
 
 
-class Htautclass(object):
+class Htautclass:
     def __init__(self, terms):
         self.terms = terms
 
@@ -2795,7 +2789,7 @@ class Htautclass(object):
 # self.kappa = list of length len(self.gamma.genera) of lists of the form (3,0,2) meaning that this vertex carries kappa_1^3*kappa_3^2
 # self.psi   = dictionary, associating nonnegative integers to some legs, where psi[l]=3 means that there is a psi^3 at this leg
 # Convention: kappa_a = pi_*(c_1(omega_pi(sum p_i))^{a+1}), where pi is the universal curve over the moduli space, omega_pi the relative dualizing sheaf and p_i are the (images of the) sections of pi given by the marked points
-class Hdecstratum(object):
+class Hdecstratum:
     def __init__(self, Gr, kappa=None, psi=None, poly=None):
         self.Gr = Gr
         if kappa is None:
@@ -3516,7 +3510,7 @@ def kpintersection_matrix(g, n, d):
     return (matrix(B), kppolynomials)
 
 
-class prodtautclass(object):
+class prodtautclass:
     r"""
     A tautological class on the product of several spaces \bar M_{g_i, n_i},
     which correspond to the vertices of a stable graph.
@@ -4116,7 +4110,7 @@ def Tautvb_to_tautclass(v, g, n, r):
     return TautologicalRing(g, n).from_basis_vector(v, r)
 
 
-class prodHclass(object):
+class prodHclass:
     r"""
     A sum of gluing pushforwards of pushforwards of fundamental classes of
     Hurwitz spaces under products of forgetful morphisms.
@@ -4601,7 +4595,7 @@ def preHbdrystructures(g, H):
 #  * poly is a kppoly on gamma
 #  * dicv0 is a surjective dictionary mapping vertices of gamma to vertices of the including prodHclass
 #  * dicl0 is an injective dictionary mapping legs of gamma0 to legs of gamma
-class decHstratum(object):
+class decHstratum:
     def __init__(self, gamma, spaces, vertdata, dicv0=None, dicl0=None, poly=None):
         self.gamma = gamma
         self.spaces = spaces

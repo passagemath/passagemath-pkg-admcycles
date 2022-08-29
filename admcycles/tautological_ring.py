@@ -709,9 +709,6 @@ class TautologicalClass(ModuleElement):
         # NOTE: .vector(d) is much cheaper than .basis_vector(d) so we do that first
         return not all(self.vector(d).is_zero() or self.basis_vector(d).is_zero() for d in self.degree_list())
 
-    # Python 2 support
-    __nonzero__ = __bool__
-
     def is_zero(self, moduli=None):
         r"""
         Return whether this class is a known tautological relation (using

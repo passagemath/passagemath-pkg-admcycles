@@ -35,9 +35,9 @@ Installation
 Prerequisites
 ^^^^^^^^^^^^^
 
-Make sure that `SageMath <https://www.sagemath.org>`_ is installed on your
-computer. Detailed installation instructions for different operating systems
-are available `here
+Make sure that `SageMath <https://www.sagemath.org>`_ version 9.0 or later
+is installed on your computer. Detailed installation instructions for
+different operating systems are available `here
 <http://doc.sagemath.org/html/en/installation/binary.html>`_ and on the
 SageMath website.
 
