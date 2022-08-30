@@ -3,11 +3,9 @@ Code for computations involving Witten's r-spin class.
 Authors: Felix Janda (main author), Aaron Pixton (code improvements), Johannes Schmitt (integration into admcycles)
 """
 
-from __future__ import absolute_import, print_function
 
+from collections.abc import Iterable
 import itertools
-
-from six.moves import range
 
 from admcycles.admcycles import tautclass
 from admcycles.DR import X, MODULI_ST, MODULI_RT, MODULI_CT, MODULI_SM, single_stratum, autom_count, interpolate, num_strata, convert_vector_to_monomial_basis
@@ -27,11 +25,6 @@ from sage.misc.functional import symbolic_sum
 from sage.symbolic.ring import SR
 from copy import copy
 from sage.misc.cachefunc import cached_function
-
-try:
-    from collections.abc import Iterable
-except ImportError:
-    from collections import Iterable
 
 # Computation of Witten's rspin class for large r
 
