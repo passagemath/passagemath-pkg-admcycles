@@ -1,17 +1,9 @@
 # -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function
-from .stable_graph import StableGraph, GraphIsom
-from six.moves import range
 
+from collections.abc import Iterable
 from copy import deepcopy
 import itertools
 import pickle
-
-try:
-    # NOTE: on Python 3.10 Iterable is only in collections.abc
-    from collections.abc import Iterable
-except ImportError:
-    from collections import Iterable
 
 from sage.structure.sage_object import SageObject
 from sage.arith.all import factorial, bernoulli, gcd, lcm, multinomial
@@ -28,6 +20,7 @@ from sage.rings.all import Integer, Rational, QQ, ZZ
 from sage.modules.free_module import span
 
 from .moduli import MODULI_ST, get_moduli, socle_degree
+from .stable_graph import StableGraph, GraphIsom
 from . import DR
 
 initialized = True

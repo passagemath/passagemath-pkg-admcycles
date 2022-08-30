@@ -5,17 +5,14 @@ its connected components can be partitioned to two non-empty sets.
 cf. [KZ03]_ and [Boi15]_
 
 """
-from __future__ import absolute_import
-from __future__ import print_function
 
+from copy import deepcopy
 import sage.misc.persist
 
 from sage.rings.all import QQ
 from sage.matrix.constructor import matrix, vector
 from sage.misc.cachefunc import cached_function
 from sage.combinat.all import SetPartitions
-
-from copy import deepcopy
 
 import admcycles.admcycles
 import admcycles.stratarecursion

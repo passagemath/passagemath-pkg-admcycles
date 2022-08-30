@@ -1,5 +1,3 @@
-from __future__ import print_function
-
 from copy import deepcopy
 
 # pylint does not know sage

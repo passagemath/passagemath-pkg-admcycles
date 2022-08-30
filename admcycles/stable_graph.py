@@ -3,11 +3,13 @@ r"""
 Stable graphs
 """
 import itertools
-from sage.combinat.permutation import Permutations
 from collections import defaultdict
 
 from sage.misc.misc_c import prod
 
+from sage.structure.sage_object import SageObject
+
+from sage.combinat.permutation import Permutations
 from sage.combinat.subset import Subsets
 from sage.rings.integer_ring import ZZ
 from sage.modules.free_module import FreeModule
@@ -16,9 +18,7 @@ from sage.graphs.graph import Graph
 from sage.rings.all import Integer
 from sage.arith.all import factorial
 from sage.groups.perm_gps.permgroup_named import SymmetricGroup
-from sage.structure.sage_object import SageObject
 
-# graphics:
 from sage.plot.polygon import polygon2d
 from sage.plot.text import text
 from sage.plot.bezier_path import bezier_path

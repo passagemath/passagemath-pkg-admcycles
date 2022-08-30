@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 r"""
 Convenience tools for handling deprecations.
 
