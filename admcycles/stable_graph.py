@@ -2,13 +2,12 @@
 r"""
 Stable graphs
 """
+from collections import defaultdict, deque
 import itertools
-from collections import defaultdict
 
 from sage.misc.misc_c import prod
 
 from sage.structure.sage_object import SageObject
-
 from sage.combinat.permutation import Permutations
 from sage.combinat.subset import Subsets
 from sage.rings.integer_ring import ZZ
@@ -27,6 +26,7 @@ from sage.plot.circle import circle
 
 from .superseded import deprecated_function_alias
 from .moduli import MODULI_ST, MODULI_TL, MODULI_CT, MODULI_RT, MODULI_SM
+from .decorated_graph import DecoratedGraph
 
 
 class StableGraph(SageObject):
@@ -137,7 +137,6 @@ class StableGraph(SageObject):
         self._edges = edges
         self._maxleg = max([max(j + [0]) for j in self._legs])  # highest leg-label that occurs
         self._mutable = bool(mutable)
-        self._graph_cache = None
         self._canonical_label_cache = None
         self._hash = None
 
@@ -214,7 +213,6 @@ class StableGraph(SageObject):
         G._edges = [x[:] for x in self._edges]
         G._maxleg = self._maxleg
         G._mutable = mutable
-        G._graph_cache = None
         G._canonical_label_cache = None
         G._hash = None
         return G
@@ -314,62 +312,63 @@ class StableGraph(SageObject):
     def __ge__(self, other):
         return self == other or other < self
 
-    def _graph(self):
-        if not self._mutable and self._graph_cache is not None:
+    def _decorated_graph(self):
+        r"""
+        Return the underlying decorated graph together with the map
+        which to each edge associates the corresponding list of
+        pairs of legs on this graph.
+        """
+        try:
             return self._graph_cache
+        except AttributeError:
+            pass
 
-        # TODO: it should be much faster to build this graph...
-        from collections import defaultdict
+        genera = self._genera
 
-        legs = defaultdict(list)
+        # compute markings
+        leg_to_vertex = {}
+        for v, legs in enumerate(self._legs):
+            for l in legs:
+                leg_to_vertex[l] = v
+        markings = [l[:] for l in self._legs]
+        for l0, l1 in self._edges:
+            markings[leg_to_vertex[l0]].remove(l0)
+            markings[leg_to_vertex[l1]].remove(l1)
+        markings = [sorted(m, reverse=True) for m in markings]
 
-        # the multiplicity of edges is stored as integral labels
-        # on the graph
-        G = Graph(len(self._genera), loops=True, multiedges=False, weighted=True)
+        edge_to_legs = defaultdict(list)
         for li, lj in self._edges:
-            i = self.vertex(li)
-            j = self.vertex(lj)
-            if G.has_edge(i, j):
-                G.set_edge_label(i, j, G.edge_label(i, j) + 1)
+            i = leg_to_vertex[li]
+            j = leg_to_vertex[lj]
+            if i <= j:
+                edge_to_legs[(i, j)].append((li, lj))
             else:
-                G.add_edge(i, j, 1)
+                edge_to_legs[(j, i)].append((lj, li))
+        edges = [(i, j, len(value)) for (i, j), value in edge_to_legs.items()]
+        G = DecoratedGraph(genera, markings, edges, mutable=False)
 
-            if i < j:
-                legs[i, j].append((li, lj))
-            else:
-                legs[j, i].append((lj, li))
-
-        vertex_partition = defaultdict(list)
-        for i, (g, l) in enumerate(zip(self._genera, self._legs)):
-            l = sorted(self.list_markings(i))
-            inv = (g,) + tuple(l)
-            vertex_partition[inv].append(i)
-
-        vertex_data = sorted(vertex_partition)
-        partition = [vertex_partition[k] for k in vertex_data]
-
-        output = (G, vertex_data, dict(legs), partition)
+        output = (G, dict(edge_to_legs))
         if not self._mutable:
             self._graph_cache = output
         return output
 
-    def _canonical_label(self):
-        if not self._mutable and self._canonical_label_cache is not None:
-            return self._canonical_label_cache
-        G, _, _, partition = self._graph()
+    def to_unlabelled(self, return_leg_map=False, mutable=None):
+        r"""
+        Return the underlying :class:`~admcycles.decorated_graph.DecoratedGraph`.
 
-        # NOTE: we explicitly set algorithm='sage' since bliss got confused
-        # with edge labeled graphs. See
-        # https://trac.sagemath.org/ticket/28531
-        H, phi = G.canonical_label(partition=partition,
-                                   edge_labels=True,
-                                   certificate=True,
-                                   algorithm='sage')
+        EXAMPLES::
 
-        output = (H, phi)
-        if not self._mutable:
-            self._canonical_label_cache = output
-        return output
+            sage: from admcycles import StableGraph
+            sage: sg = StableGraph([0, 0, 1], [[1, 4, 5, 6], [2, 3, 7, 8, 9], [10, 11]], [(4, 5), (6, 7), (8, 10), (9, 11)])
+            sage: sg.to_unlabelled()
+            DecoratedGraph([0, 0, 1], [[1], [3, 2], []], [(0, 1, 1), (1, 2, 2), (0, 0, 1)])
+
+        With repeated markings::
+
+            sage: StableGraph([3, 5], [[2, 1, 1], [3, 1]], [(2, 3)]).to_unlabelled()
+            DecoratedGraph([3, 5], [[1, 1], [1]], [(0, 1, 1)])
+        """
+        return self._decorated_graph()[0]
 
     def set_canonical_label(self, certificate=False):
         r"""
@@ -448,19 +447,15 @@ class StableGraph(SageObject):
         if not self._mutable:
             raise ValueError("the graph must be mutable; use inplace=False")
 
-        G, vdat, legs, part = self._graph()
-        H, dicv = self._canonical_label()
-        invdicv = {j: i for i, j in dicv.items()}
+        G, edge_to_legs = self._decorated_graph()
+        H, phi = self._decorated_graph()[0].canonical_label(certificate=True)
+        dicv = dict(list(enumerate(phi)))
+        invdicv = {j: i for i, j in enumerate(phi)}
         if certificate:
             dicl = {}
 
-        # vdat: list of the possible (g, l0, l1, ...)
-        # where l0, l1, ... are the markings
-        # legs: dico: (i,j) -> list of edges given by pair of legs
-
         new_genera = [self._genera[invdicv[i]] for i in range(self.num_verts())]
-        assert new_genera == sorted(self._genera)
-        new_legs = [sorted(self.list_markings(invdicv[i])) for i in range(self.num_verts())]
+        new_legs = [list(self.list_markings(invdicv[i])) for i in range(self.num_verts())]
 
         can_edges = []
         for e0, e1, mult in G.edges(sort=False):
@@ -488,17 +483,17 @@ class StableGraph(SageObject):
             new_edges.extend((non_markings[i], non_markings[i + 1]) for i in range(k, k + 2 * mult, 2))
 
             if certificate:
-                assert len(legs[e0, e1]) == mult, (len(legs[e0, e1]), mult)
+                assert len(edge_to_legs[e0, e1]) == mult, (len(edge_to_legs[e0, e1]), mult)
                 if inv:
                     assert dicv[e0] == f1
                     assert dicv[e1] == f0
-                    for i, (l1, l0) in enumerate(legs[e0, e1]):
+                    for i, (l1, l0) in enumerate(edge_to_legs[e0, e1]):
                         dicl[l0] = non_markings[k + 2 * i]
                         dicl[l1] = non_markings[k + 2 * i + 1]
                 else:
                     assert dicv[e0] == f0
                     assert dicv[e1] == f1
-                    for i, (l0, l1) in enumerate(legs[e0, e1]):
+                    for i, (l0, l1) in enumerate(edge_to_legs[e0, e1]):
                         dicl[l0] = non_markings[k + 2 * i]
                         dicl[l1] = non_markings[k + 2 * i + 1]
 
@@ -646,54 +641,38 @@ class StableGraph(SageObject):
         if type(self) != type(other):
             raise TypeError
 
-        sG, svdat, slegs, spart = self._graph()
-        oG, ovdat, olegs, opart = other._graph()
+        sG, slegs = self._decorated_graph()
+        oG, olegs = other._decorated_graph()
+        if not certificate:
+            return sG.is_isomorphic(oG)
 
-        # first compare vertex data partitions
-        if svdat != ovdat or any(len(p) != len(q) for p, q in zip(spart, opart)):
+        ans, vertex_map = sG.is_isomorphic(oG, certificate=True)
+        if not ans:
             return (False, None) if certificate else False
 
-        # next, graph isomorphism
-        # NOTE: since canonical label maps the first atom of the partition to
-        # {0, ..., m_1 - 1} the second to {m_1, ..., m_1 + m_2 - 1}, etc we are
-        # guaranteed that the partitions match when the graphs are isomorphic.
-        sH, sphi = self._canonical_label()
-        oH, ophi = other._canonical_label()
-        if sH != oH:
-            return (False, None) if certificate else False
+        vertex_map = dict(list(enumerate(vertex_map)))
 
-        if certificate:
-            ophi_inv = {j: i for i, j in ophi.items()}
-            vertex_map = {i: ophi_inv[sphi[i]] for i in range(len(self._genera))}
+        # legs that are not part of edges are untouched
+        legs_map = {i: i for i in self.list_markings()}
 
-            legs_map = {}
-            # legs that are not part of edges are untouched
-            # (slot zero in the list is the genus)
-            for l in svdat:
-                for i in l[1:]:
-                    legs_map[i] = i
+        # pair of legs that form edges have moved
+        for (i, j), sl in slegs.items():
+            m = sG.edge_multiplicity(i, j)
+            assert len(sl) == m, (m, sl, self, other)
 
-            # pair of legs that form edges have moved
-            for (i, j), sl in slegs.items():
-                m = sG.edge_label(i, j)
-                assert len(sl) == m, (m, sl, self, other)
+            ii = vertex_map[i]
+            jj = vertex_map[j]
+            if ii <= jj:
+                ol = olegs[ii, jj]
+            else:
+                ol = [(b, a) for (a, b) in olegs[jj, ii]]
+            assert len(ol) == m, (m, sl, ol, self, other)
 
-                ii = ophi_inv[sphi[i]]
-                jj = ophi_inv[sphi[j]]
-                if ii <= jj:
-                    ol = olegs[ii, jj]
-                else:
-                    ol = [(b, a) for (a, b) in olegs[jj, ii]]
-                assert len(ol) == m, (m, sl, ol, self, other)
+            for (a, b), (c, d) in zip(sl, ol):
+                legs_map[a] = c
+                legs_map[b] = d
 
-                for (a, b), (c, d) in zip(sl, ol):
-                    legs_map[a] = c
-                    legs_map[b] = d
-
-            return True, (vertex_map, legs_map)
-
-        else:
-            return True
+        return True, (vertex_map, legs_map)
 
     def vertex_automorphism_group(self, *args, **kwds):
         r"""
@@ -732,10 +711,7 @@ class StableGraph(SageObject):
             sage: G.vertex_automorphism_group(algorithm='bliss')   # optional - bliss
             Permutation Group with generators [(1,2), (0,1)]
         """
-        G, _, _, partition = self._graph()
-        return G.automorphism_group(partition=partition,
-                                    edge_labels=True,
-                                    *args, **kwds)
+        return self._decorated_graph()[0].automorphism_group()
 
     def leg_automorphism_induce(self, g, A=None, check=True):
         r"""
@@ -814,7 +790,7 @@ class StableGraph(SageObject):
             A = SymmetricGroup(p)
         leg_pos = {j: i for i, j in enumerate(p)}
 
-        G, _, edge_to_legs, partition = self._graph()
+        G, edge_to_legs = self._decorated_graph()
 
         # promote automorphisms of G as automorphisms of the stable graph
         for u, v, lab in G.edges(sort=True):
@@ -856,7 +832,7 @@ class StableGraph(SageObject):
         """
         legs = sorted(sum(self._legs, []))
 
-        G, _, edge_to_legs, partition = self._graph()
+        G, edge_to_legs = self._decorated_graph()
 
         S = SymmetricGroup(legs)
         gens = []
@@ -917,9 +893,10 @@ class StableGraph(SageObject):
             Subgroup generated by [(1,6)(2,5)(3,4)(9,11)(10,12), (1,2)(3,6)(4,5)(7,9)(8,10), (11,12), (9,10), (7,8)] of (Symmetric group of order 12! as a permutation group)
         """
         legs = sorted(sum(self._legs, []))
-        G, _, edge_to_legs, partition = self._graph()
+        G, edge_to_legs = self._decorated_graph()
         # NOTE: this is too much generators. It is enough to move around the multiple
         # edges in each orbit of the vertex automorphism group.
+
         S = SymmetricGroup(legs)
         gens = []
         for g in self.vertex_automorphism_group().gens():
@@ -961,7 +938,7 @@ class StableGraph(SageObject):
             ....:     gr = StableGraph([0]+[glist[i] for i in p],[[1,2,3,4],[5],[6],[7],[8]],[(1,5),(2,6),(3,7),(4,8)])
             ....:     assert gr.automorphism_number() == 4, (gr, gr.automorphism_number())
         """
-        G, _, _, _ = self._graph()
+        G, _ = self._decorated_graph()
         aut = self.vertex_automorphism_group().cardinality()
 
         # edge automorphism
@@ -1104,27 +1081,21 @@ class StableGraph(SageObject):
             return sum([self.dim(v) for v in range(len(self._genera))])
         return 3 * self._genera[v] - 3 + len(self._legs[v])
 
-    # TODO: deprecate and remove
     def invariant(self):
         r"""
         Return a graph-invariant in form of a tuple of integers or tuples
 
-        At the moment this assumes that we only compare stable graph with same total
-        g and set of markings
-        currently returns sorted list of (genus,degree) for vertices
-
-        IDEAS:
-
-        * number of self-loops for each vertex
+        At the moment this assumes that we only compare stable graph with same
+        total g and set of markings.
 
         EXAMPLES::
 
             sage: from admcycles import StableGraph
             sage: Gr = StableGraph([3,5],[[1,3,5,7],[2]],[(1,2),(3,5)])
             sage: Gr.invariant()
-            ((3, 4, (7,)), (5, 1, ()))
+            (((), 13, -1, (1,), 5, 0), ((7,), 10, -1, (1,), 3, 1))
         """
-        return tuple(sorted([(self._genera[v], len(self._legs[v]), tuple(sorted(self.list_markings(v)))) for v in range(len(self._genera))]))
+        return self._decorated_graph()[0].vertex_partition()[1]
 
     def tidy_up(self):
         r"""
@@ -1165,19 +1136,17 @@ class StableGraph(SageObject):
 
             sage: from admcycles import StableGraph
 
-            sage: gam = StableGraph([3,5],[[1,3,7],[2,4]],[(1,2)])
+            sage: gam = StableGraph([3, 5], [[1, 3, 7], [2, 4]], [(1, 2)])
             sage: gam.list_markings(0)
             (3, 7)
             sage: gam.list_markings()
-            (3, 7, 4)
+            (3, 4, 7)
+
+            sage: gam = StableGraph([3, 5], [[1, 1, 2], [1, 3]], [(2, 3)])
+            sage: gam.list_markings()
+            (1, 1, 1)
         """
-        if v is None:
-            return tuple([j for v in range(len(self._genera))
-                          for j in self.list_markings(v)])
-        s = set(self._legs[v])
-        for e in self._edges:
-            s -= set(e)
-        return tuple(s)
+        return tuple(sorted(self._decorated_graph()[0].markings(v=v)))
 
     def leglist(self):
         r"""
@@ -2085,8 +2054,6 @@ class StableGraph(SageObject):
             sage: G.spanning_tree(2)
             ([(1, 1, 0), (2, 1, 1), None], {2}, [2, 1, 0])
         """
-        from collections import deque
-
         nv = len(self._genera)
         ne = len(self._edges)
 

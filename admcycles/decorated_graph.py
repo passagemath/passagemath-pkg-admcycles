@@ -385,32 +385,17 @@ class DecoratedGraph(SageObject):
             else:
                 yield from ((v, v) for v, m in enumerate(self._loops) if m)
 
-    @staticmethod
-    def from_leg_labelled_graph(stgraph, mutable=False):
-        genera = stgraph._genera
-        nv = len(genera)
-        markings = [sorted(stgraph.list_markings(v), reverse=True) for v in range(nv)]
-        inv_legs = {}
-        for i, legsi in enumerate(stgraph._legs):
-            for l in legsi:
-                inv_legs[l] = i
-        edges = defaultdict(int)
-        for u, v in stgraph._edges:
-            i = inv_legs[u]
-            j = inv_legs[v]
-            if i > j:
-                i, j = j, i
-            edges[(i, j)] += 1
-        edges = [(i, j, m) for (i, j), m in edges.items()]
-        return DecoratedGraph(genera, markings, edges, mutable=mutable)
-
-    def leg_labelled_graph(self):
+    def to_labelled(self):
         r"""
         EXAMPLES::
 
             sage: from admcycles.decorated_graph import DecoratedGraph
-            sage: DecoratedGraph([0], [[]], [(0, 0, 2)]).leg_labelled_graph()
+            sage: g = DecoratedGraph([0], [[]], [(0, 0, 2)])
+            sage: llg = g.to_labelled()
+            sage: llg
             [0] [[1, 2, 3, 4]] [(1, 2), (3, 4)]
+            sage: llg.to_unlabelled() == g
+            True
         """
         def next_leg(current_leg, taken_legs):
             current_leg += 1
