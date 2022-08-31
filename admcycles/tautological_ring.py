@@ -1398,7 +1398,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         if (g, n) in [(0, 0), (0, 1), (0, 2), (1, 0)]:
             raise ValueError('unstable pair (g,n) = ({}, {})'.format(g, n))
 
-        return super(TautologicalRing, cls).__classcall__(cls, g, markings, moduli, base_ring)
+        return super().__classcall__(cls, g, markings, moduli, base_ring)
 
     def __init__(self, g, markings, moduli, base_ring):
         r"""

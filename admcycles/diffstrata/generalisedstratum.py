@@ -4524,7 +4524,7 @@ class Stratum(GeneralisedStratum):
     """
 
     def __init__(self, sig):
-        super(Stratum, self).__init__(
+        super().__init__(
             [admcycles.diffstrata.sig.Signature(sig)])
 
 #################################################################
@@ -4553,7 +4553,7 @@ class LevelStratum(GeneralisedStratum):
     """
 
     def __init__(self, sig_list, res_cond=None, leg_dict=None):
-        super(LevelStratum, self).__init__(sig_list, res_cond)
+        super().__init__(sig_list, res_cond)
         if leg_dict is None:
             # assume the points were numbered 1...n
             self._leg_dict = {}
