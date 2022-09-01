@@ -39,7 +39,8 @@ Make sure that `SageMath <https://www.sagemath.org>`_ version 9.0 or later
 is installed on your computer. Detailed installation instructions for
 different operating systems are available `here
 <http://doc.sagemath.org/html/en/installation/binary.html>`_ and on the
-SageMath website.
+SageMath website. If you need to use admcycles with an older version of SageMath,
+use `admcycles version 1.3.2 <https://pypi.org/project/admcycles/1.3.2/>`_.
 
 All the command below must be run inside a console (the last character of the
 prompt is usally a ``$``). On Windows this is called ``SageMath Shell`` while
