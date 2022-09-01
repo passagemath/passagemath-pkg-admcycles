@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 r"""
 Chern character of the derived pushforward of a line bundle `\O(D)` on
 the universal curve C_{g,n} over the space Mbar_{g,n} of stable curves via

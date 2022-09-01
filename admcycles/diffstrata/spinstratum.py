@@ -5,17 +5,14 @@ its connected components can be partitioned to two non-empty sets.
 cf. [KZ03]_ and [Boi15]_
 
 """
-from __future__ import absolute_import
-from __future__ import print_function
 
+from copy import deepcopy
 import sage.misc.persist
 
 from sage.rings.all import QQ
 from sage.matrix.constructor import matrix, vector
 from sage.misc.cachefunc import cached_function
 from sage.combinat.all import SetPartitions
-
-from copy import deepcopy
 
 import admcycles.admcycles
 import admcycles.stratarecursion
@@ -94,7 +91,7 @@ class SpinStratum(GeneralisedStratum):
 
         """
 
-        super(SpinStratum, self).__init__(sig_list, res_cond)
+        super().__init__(sig_list, res_cond)
 
         if res_cond:
             self._res_cond = res_cond
@@ -355,7 +352,7 @@ class AG_with_spin (AdditiveGenerator):
 
     def __init__(self, X, enh_profile, leg_dict=None):
         assert isinstance(X, SpinStratum)
-        super(AG_with_spin, self).__init__(X, enh_profile, leg_dict)
+        super().__init__(X, enh_profile, leg_dict)
         self.X = X
 
     def __repr__(self):
@@ -810,7 +807,7 @@ class ELGT_with_spin (ELGTautClass):
 
     def __init__(self, X, psi_list):
         assert isinstance(X, SpinStratum)
-        super(ELGT_with_spin, self).__init__(X, psi_list)
+        super().__init__(X, psi_list)
         self.X = X
 
     def __repr__(self):

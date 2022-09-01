@@ -1,5 +1,3 @@
-from __future__ import print_function
-
 from copy import deepcopy
 
 # pylint does not know sage
@@ -110,7 +108,7 @@ class LevelGraph(KLevelGraph):
         LevelGraph([1, 3, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9], [10]],[(3, 2), (6, 5), (7, 8), (9, 10)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0, 10: -2},[-3, -2, 0, -1],True)
     """
     def __init__(self, genera, legs, edges, poleorders, levels, quiet=False):
-        super(LevelGraph, self).__init__(
+        super().__init__(
             genera, legs, edges, poleorders, levels, 1, quiet)
         # the prong orders are stored in a dictionary edge : prong order
         self.prongs = self._gen_prongs()
@@ -248,7 +246,7 @@ class LevelGraph(KLevelGraph):
         level structure.
         """
         return self.fromKLevelGraph(
-            super(LevelGraph, self).extract(vertices, edges))
+            super().extract(vertices, edges))
 
     def levelGraph_from_subgraph(self, G):
         """
@@ -256,7 +254,7 @@ class LevelGraph(KLevelGraph):
         (with the level structure induced by self)
         """
         return self.fromKLevelGraph(
-            super(LevelGraph, self).levelGraph_from_subgraph(G))
+            super().levelGraph_from_subgraph(G))
 
     def stratum_from_level(self, l, excluded_poles=None):
         """
@@ -588,7 +586,7 @@ class LevelGraph(KLevelGraph):
         complains each time the constructor is called :/).
         """
         return self.fromKLevelGraph(
-            super(LevelGraph, self).squish_vertical_slow(l, adddata, quiet))
+            super().squish_vertical_slow(l, adddata, quiet))
 
     def squish_vertical(self, l, quiet=True):
         """
@@ -624,7 +622,7 @@ class LevelGraph(KLevelGraph):
 
         Return the corresponding divisor.
         """
-        return self.fromKLevelGraph(super(LevelGraph, self).delta(k, quiet))
+        return self.fromKLevelGraph(super().delta(k, quiet))
 
     #################################################################
     # end Squishing

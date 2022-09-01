@@ -1,24 +1,12 @@
+# -*- coding: utf-8 -*-
 r""" Recursive computation of strata of k-differentials
 
 This is following the papers [FaPa18]_ by Farkas-Pandharipande and [Sch18]_ by Schmitt.
 """
-from __future__ import absolute_import, print_function
-from six.moves import range
-from .stable_graph import StableGraph
-from admcycles.double_ramification_cycle import DR_cycle
-import admcycles.diffstrata.sig
-import admcycles.diffstrata.generalisedstratum
-import admcycles.diffstrata.spinstratum
-from .tautological_ring import TautologicalRing
 
-import itertools
+from collections.abc import Iterable
 from copy import deepcopy
-
-try:
-    # NOTE: on Python 3.10 Iterable is only available in collections.abc
-    from collections.abc import Iterable
-except ImportError:
-    from collections import Iterable
+import itertools
 
 from sage.misc.misc import subsets
 from sage.combinat.integer_vector import IntegerVectors
@@ -28,6 +16,13 @@ from sage.rings.all import ZZ
 from sage.misc.cachefunc import cached_function
 from sage.combinat.words.word import Word
 from sage.functions.other import ceil
+
+from .stable_graph import StableGraph
+from admcycles.double_ramification_cycle import DR_cycle
+import admcycles.diffstrata.sig
+import admcycles.diffstrata.generalisedstratum
+import admcycles.diffstrata.spinstratum
+from .tautological_ring import TautologicalRing
 
 # Given a genus g, an order k and a partition mu of k(2g-2), twistenum
 # returns a list of graphs with twists

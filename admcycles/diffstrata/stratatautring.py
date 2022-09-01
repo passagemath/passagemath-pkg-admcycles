@@ -1,5 +1,3 @@
-from __future__ import print_function
-
 # pylint does not know sage
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
 from sage.misc.flatten import flatten  # pylint: disable=import-error

@@ -1,13 +1,7 @@
+# -*- coding: utf-8 -*-
 r"""
 Double ramification cycle
 """
-from __future__ import absolute_import, print_function
-from six.moves import range
-
-from admcycles.admcycles import list_strata
-from admcycles.stable_graph import StableGraph
-from admcycles.double_ramification_cycle import DR_cycle
-from .tautological_ring import TautologicalRing
 
 import itertools
 from copy import copy
@@ -18,6 +12,11 @@ from sage.arith.all import factorial
 from sage.functions.log import exp
 from sage.rings.all import QQ
 from sage.rings.power_series_ring import PowerSeriesRing
+
+from admcycles.admcycles import list_strata
+from admcycles.stable_graph import StableGraph
+from admcycles.double_ramification_cycle import DR_cycle
+from .tautological_ring import TautologicalRing
 
 # S.<x0,x1>=PowerSeriesRing(QQ,'x0,x1',default_prec=14)
 

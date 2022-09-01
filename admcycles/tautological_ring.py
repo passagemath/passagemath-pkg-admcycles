@@ -8,33 +8,31 @@ import numbers
 from sage.misc.cachefunc import cached_method
 from sage.misc.misc_c import prod
 
+from sage.structure.unique_representation import UniqueRepresentation
+from sage.structure.richcmp import op_EQ, op_NE
+from sage.structure.element import ModuleElement, parent
+
 from sage.categories.functor import Functor
 from sage.categories.pushout import ConstructionFunctor
 from sage.categories.algebras import Algebras
 from sage.categories.rings import Rings
 
-from sage.structure.unique_representation import UniqueRepresentation
-from sage.structure.richcmp import op_EQ, op_NE
-from sage.rings.ring import Algebra
-from sage.structure.element import ModuleElement, parent
-
-from sage.rings.integer_ring import ZZ
-from sage.rings.rational_field import QQ
+from sage.arith.all import factorial, bernoulli, multinomial
 from sage.combinat.all import Partitions
 from sage.combinat.integer_vector import IntegerVectors
-
-from sage.arith.all import factorial, bernoulli, multinomial
-
+from sage.rings.ring import Algebra
+from sage.rings.integer_ring import ZZ
+from sage.rings.rational_field import QQ
 from sage.modules.free_module_element import vector
+from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
+from sage.rings.polynomial.term_order import TermOrder
+from sage.combinat.integer_vector_weighted import WeightedIntegerVectors
+from sage.matrix.constructor import matrix
 
 from .moduli import _moduli_to_str, _str_to_moduli, MODULI_ST, MODULI_TL, get_moduli, socle_degree
 from .admcycles import decstratum
 from .stable_graph import StableGraph
 
-from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
-from sage.rings.polynomial.term_order import TermOrder
-from sage.combinat.integer_vector_weighted import WeightedIntegerVectors
-from sage.matrix.constructor import matrix
 
 _CommutativeRings = Rings().Commutative()
 
@@ -708,9 +706,6 @@ class TautologicalClass(ModuleElement):
         """
         # NOTE: .vector(d) is much cheaper than .basis_vector(d) so we do that first
         return not all(self.vector(d).is_zero() or self.basis_vector(d).is_zero() for d in self.degree_list())
-
-    # Python 2 support
-    __nonzero__ = __bool__
 
     def is_zero(self, moduli=None):
         r"""
@@ -1403,7 +1398,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         if (g, n) in [(0, 0), (0, 1), (0, 2), (1, 0)]:
             raise ValueError('unstable pair (g,n) = ({}, {})'.format(g, n))
 
-        return super(TautologicalRing, cls).__classcall__(cls, g, markings, moduli, base_ring)
+        return super().__classcall__(cls, g, markings, moduli, base_ring)
 
     def __init__(self, g, markings, moduli, base_ring):
         r"""

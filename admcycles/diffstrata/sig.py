@@ -1,4 +1,4 @@
-class kSignature(object):
+class kSignature:
     """
     A signature of a stratum of k-differentials.
 
@@ -112,7 +112,7 @@ class Signature(kSignature):
     """
 
     def __init__(self, sig):
-        super(Signature, self).__init__(sig, k=1)
+        super().__init__(sig, k=1)
 
 
 class QuadraticSignature(kSignature):
@@ -156,7 +156,7 @@ class QuadraticSignature(kSignature):
     """
 
     def __init__(self, sig, difftype):
-        super(QuadraticSignature, self).__init__(sig, k=2)
+        super().__init__(sig, k=2)
         assert difftype in ["p", "gs"]
         if difftype == "gs" and any(a % 2 != 0 for a in sig):
             raise ValueError(

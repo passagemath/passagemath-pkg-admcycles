@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 r"""
 Test the deprecations from the former tautclass (see https://gitlab.com/modulispaces/admcycles/-/merge_requests/109)::
 
