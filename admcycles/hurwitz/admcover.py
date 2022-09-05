@@ -5144,8 +5144,6 @@ def pushpulltest(g,n,d,m,ram):
         []
         sage: pushpulltest(1,3,3,2,{1:[2,1],2:[2,1],3:[3]})[1]  
         []
-        sage: pushpulltest(1,2,4,2,{1:[4],2:[1,1,1,1]})[1]
-        []
         sage: pushpulltest(2,1,3,2,{1:[3]})[1] 
         []
     """
@@ -5167,7 +5165,7 @@ def pushpulltest(g,n,d,m,ram):
     for gamma in graphList:
         #print(gamma)
         b=R(gamma)
-        S=TautologicalAdmRing(h,R._g,R._n,d,ram)
+        S=TautologicalAdmRing(h,R._g,R._n,d,ram,check_existence=False)
         c=S.delta_pullback(b, check=False)
         e=c.delta_pushforward()
         if e==hurNumb*b:
@@ -5228,7 +5226,7 @@ def phipulldeltapushtest(h,g,d,r,ram):
         i+=1
         #print('current element called in testfunction:')
         #print(el)
-        S=TautologicalAdmRing(h,g,len(ram.keys()),d,ram)
+        S=TautologicalAdmRing(h,g,len(ram.keys()),d,ram,check_existence=False)
         pulled=S.phi_pullback(el)
         #print('this is pulled relation')
         #print(pulled)
