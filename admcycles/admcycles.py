@@ -613,7 +613,7 @@ class Gstgraph:
 
             vertdata.append([a, wdicl])
 
-        return decHstratum(deepcopy(self.gamma), spaces, vertdata)
+        return decHstratum(self.gamma.copy(mutable=False), spaces, vertdata)
 
     # takes vertex v_i of the stable graph and returns a one-vertex Gstgraph with group G_{v_i} and all the legs and self-loops attached to v_i
     def extract_vertex(self, i):
@@ -809,7 +809,7 @@ class Gstgraph:
 
         countv = 0
         # compute orbits of G-action
-        for v in deepcopy(vertlist):
+        for v in vertlist[:]:
             if v in vertlist:  # has not yet been part of orbit of previous point
                 dicvinv[countv] = v
                 for g in self.G:
@@ -818,7 +818,7 @@ class Gstgraph:
                         vertlist.remove(self.vertact[(g, v)])
                 countv += 1
 
-        for l in deepcopy(leglist):
+        for l in leglist[:]:
             if l in leglist:  # has not yet been part of orbit of previous point
                 orbit = set(self.legact[(g, l)] for g in self.G)
                 min_l = min(orbit)
@@ -1137,8 +1137,8 @@ class Gstgraph:
                                     k2 = nu2.inverse_mod(e_new)
 
                                     # now we list all ways to distribute the markings, avoiding duplicates by symmetries
-                                    I1_temp = deepcopy(I1)
-                                    I2_temp = deepcopy(I2)
+                                    I1_temp = I1[:]
+                                    I2_temp = I2[:]
                                     # dictionary associating to a leg l in I the possible positions of l (from 0 to n/n1-1 if l in I1, ...)
                                     possi = {}
 
@@ -1239,7 +1239,7 @@ class Gstgraph:
                                             k2 = Integer(nu2).inverse_mod(e_new)
 
                                             # now we list all ways to distribute the markings, avoiding duplicates by symmetries
-                                            I_temp = deepcopy(I)
+                                            I_temp = I[:]
 
                                             # dictionary associating to a leg l in I the possible positions of l (from 0 to n/n1-1 if l in I1, ...)
                                             possi = {}
@@ -2670,14 +2670,19 @@ class Htautclass:
     def __init__(self, terms):
         self.terms = terms
 
+    def copy(self):
+        ans = Htautclass.__new__(Htautclass)
+        ans.terms = [Hds.copy(mutable=False) for Hds in self.terms]
+        return ans
+
     def __neg__(self):
         return (-1) * self
 
     def __add__(self, other):        # TODO: add += operation
         if other == 0:
-            return deepcopy(self)
-        new = deepcopy(self)
-        new.terms += deepcopy(other.terms)
+            return self.copy()
+        new = self.copy()
+        new.terms += [Hds.copy(mutable=False) for Hds in other.terms]
         return new.consolidate()
 
     def __radd__(self, other):
@@ -2687,7 +2692,7 @@ class Htautclass:
             return self + other
 
     def __rmul__(self, other):
-        new = deepcopy(self)
+        new = self.copy()
         for i in range(len(new.terms)):
             new.terms[i] = other * new.terms[i]
         return new
@@ -2798,6 +2803,12 @@ class Hdecstratum:
     # def deg(self):
         # return len(self.gamma.edges)+sum([sum([k[i]*(i+1) for i in range(len(k))]) for k in kappa])+sum(psi.values())
 
+    def copy(self, mutable=True):
+        ans = Hdecstratum.__new__(Hdecstratum)
+        ans.Gr = self.Gr.copy(mutable=mutable)
+        ans.poly = self.poly.copy()
+        return ans
+
     def __neg__(self):
         return (-1) * self
 
@@ -2806,7 +2817,7 @@ class Hdecstratum:
             return self.__mul__(other)
         # if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational):
         else:
-            new = deepcopy(self)
+            new = self.copy()
             new.poly *= other
             return new
 
@@ -3528,10 +3539,16 @@ class prodtautclass:
                     declists.append(t.terms)
                 except AttributeError:
                     declists.append(t._terms.values())
-            self.terms = [deepcopy(list(c)) for c in itertools.product(*declists)]
+            self.terms = [[ds.copy() for ds in c] for c in itertools.product(*declists)]
         else:
             self.terms = [[decstratum(StableGraph([self.gamma.genera(i)], [list(
                 range(1, self.gamma.num_legs(i) + 1))], [])) for i in range(self.gamma.num_verts())]]
+
+    def copy(self):
+        ans = prodtautclass.__new__(prodtautclass)
+        ans.gamma = self.gamma
+        ans.terms = [[ds.copy() for ds in t] for t in self.terms]
+        return ans
 
     def _tautological_ring(self):
         r"""
@@ -3749,7 +3766,7 @@ class prodtautclass:
                         for i in range(self.gamma.num_verts())]  # collect 1-terms on various factors here
         other.terms = []
         for t in prodcl.terms:
-            newterm = deepcopy(defaultterms)
+            newterm = [ds.copy() for ds in defaultterms]
             for j in range(len(vertices)):
                 newterm[vertices[j]] = t[j]
             other.terms.append(newterm)
@@ -3760,9 +3777,9 @@ class prodtautclass:
 
     def __add__(self, other):
         if other == 0:
-            return deepcopy(self)
-        new = deepcopy(self)
-        new.terms += deepcopy(other.terms)
+            return self.copy()
+        new = self.copy()
+        new.terms += [[ds.copy() for ds in t] for t in other.terms]
         return new.consolidate()
 
     def __radd__(self, other):
@@ -3811,8 +3828,7 @@ class prodtautclass:
             return result
         # if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
         else:
-            # new = self.copy()
-            new = deepcopy(self)
+            new = self.copy()
             for t in new.terms:
                 t[0] = other * t[0]
             return new
@@ -4770,7 +4786,7 @@ class decHstratum:
             # now repair self.poly, term by term, collecting the results in newpoly, which replaces self.poly at the end
             newpoly = kppoly([], [])
             for (kappa, psi, coeff) in self.poly:
-                trunckappa = deepcopy(kappa)
+                trunckappa = [l[:] for l in kappa]
                 kappav = trunckappa.pop(v)
                 trunckappa += [[] for i in range(num_newvert)]
                 trunckppoly = kppoly([(trunckappa, psi)], [coeff])
@@ -4857,7 +4873,7 @@ def forgetful_diagonal(g, n, leglists, legdics, T=None):
             # note: there can be no half-edge names in the range 1,..,n so simply renaming legs is possible
             t[i].rename_legs(rndics[i])
 
-    result.gamma = stgraph([g for i in range(r)], deepcopy(leglists), [])
+    result.gamma = stgraph([g for i in range(r)], [l[:] for l in leglists], [])
 
     return result.consolidate()
 
@@ -4955,7 +4971,7 @@ def dicv_reconstruct(Gamma, A, dicl):
 
         while remaining_vertices:
             newcurrent_vertices = set()
-            for e in deepcopy(remaining_edges):
+            for e in remaining_edges.copy():
                 if Gamma.vertex(e[0]) in current_vertices:
                     vnew = Gamma.vertex(e[1])
                     remaining_edges.remove(e)
