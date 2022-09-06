@@ -21,6 +21,8 @@ from sage.modules.free_module import span
 
 from .moduli import MODULI_ST, get_moduli, socle_degree
 from .stable_graph import StableGraph, GraphIsom
+from .stable_graph_poset import StableGraphPoset
+
 from . import DR
 
 initialized = True
@@ -58,7 +60,6 @@ def trivgraph(g, n):
     return stgraph([g], [list(range(1, n + 1))], [])
 
 
-# TODO: replace with the faster admcycles.decorated_graph.stable_graphs
 def list_strata(g, n, r):
     r"""
     Return the list of dual graphs on `\bar{M}_{g,n}` of codimension ``r``, ie
@@ -68,46 +69,26 @@ def list_strata(g, n, r):
 
         sage: from admcycles.admcycles import list_strata
         sage: list_strata(0, 4, 1)
-        [[0, 0] [[1, 2, 5], [3, 4, 6]] [(5, 6)],
+        [[0, 0] [[2, 3, 5], [1, 4, 6]] [(5, 6)],
          [0, 0] [[1, 3, 5], [2, 4, 6]] [(5, 6)],
-         [0, 0] [[1, 4, 5], [2, 3, 6]] [(5, 6)]]
+         [0, 0] [[1, 2, 5], [3, 4, 6]] [(5, 6)]]
         sage: list_strata(1, 2, 2)
-        [[0, 0] [[1, 2, 5], [3, 4, 6]] [(3, 4), (5, 6)],
-         [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)]]
+        [[0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)],
+         [0, 0] [[3, 5, 6], [1, 2, 4]] [(3, 4), (5, 6)]]
     """
-    # TODO: Huge potential for optimization, at the moment consecutively degenerate and check for isomorphisms
-
-    if r == 0:
-        return [stgraph([g], [list(range(1, n + 1))], [])]
-    Lold = list_strata(g, n, r - 1)
-    Lnew = []
-    for G in Lold:
-        for v in range(G.num_verts()):
-            Lnew += G.degenerations(v)
-    # now Lnew contains a list of all possible degenerations of graphs G with r-1 edges
-    # need to identify duplicates
-
-    if not Lnew:
+    if r > 3 * g - 3 + n:
         return []
-
-    Ldupfree = [Lnew[0]]
-    count = 1
-    # duplicate-free list of strata
-
-    for i in range(1, len(Lnew)):
-        newgraph = True
-        for j in range(count):
-            if Lnew[i].is_isomorphic(Ldupfree[j]):
-                newgraph = False
-                break
-        if newgraph:
-            Ldupfree += [Lnew[i]]
-            count += 1
-
-    return Ldupfree
+    return [dg.to_labelled() for dg in stable_graph_poset(g, n)[r]]
 
 
-# TODO: deprecate (this is superseeded by StableGraphPoset)
+# TODO: the caching should rather happen elsewhere
+@cached_function
+def stable_graph_poset(g, markings):
+    return StableGraphPoset(g, markings)
+
+
+# TODO: deprecate (this is superseded by the faster stable_graph_poset)
+# see https://gitlab.com/modulispaces/admcycles/-/issues/96
 @cached_function
 def degeneration_graph(g, n, rmax=None):
     r"""
@@ -293,7 +274,8 @@ def degeneration_graph(g, n, rmax=None):
     return (deglist, invlist)
 
 
-# TODO: deprecate (this is superseeded by StableGraphPoset)
+# TODO: deprecate (this is superseeded by stable_graph_poset)
+# see https://gitlab.com/modulispaces/admcycles/-/issues/96
 def deggrfind(Gr, markdic=None):
     r"""
     Find the stable graph ``Gr`` in the ``degeneration_graph`` data structure
@@ -342,8 +324,7 @@ def deggrfind(Gr, markdic=None):
     raise RuntimeError("Gr={} with g={} n={} r={} was not found".format(Gr, g, n, r))
 
 
-# TODO: replace with StableGraphPoset.all_paths
-def Astructures(Gamma, A, identGamma=None, identA=None):
+def Astructures(Gamma, A, identGamma=None, identA=None, new=True):
     r"""
     Return the list of all ``A``-structures on ``Gamma``.
 
@@ -370,14 +351,166 @@ def Astructures(Gamma, A, identGamma=None, identA=None):
 
     - ``dicl`` are (injective)  dictionaries from the legs of A to the legs of Gamma
 
-    EXAMPLES::
+    TESTS::
 
         sage: from admcycles.admcycles import Astructures
         sage: from admcycles import StableGraph
 
+        sage: def test(st1, st2):
+        ....:     new = Astructures(st1, st2, new=True)
+        ....:     old = Astructures(st1, st2, new=False)
+        ....:     new = sorted((sorted(dicv.items()), sorted(dicl.items())) for dicv, dicl in new)
+        ....:     old = sorted((sorted(dicv.items()), sorted(dicl.items())) for dicv, dicl in old)
+        ....:     assert new == old, (st1, st2)
+
         sage: Gamma = StableGraph([0, 0], [[1, 2, 5], [3, 4, 6]], [(1, 2), (3, 4), (5, 6)])
         sage: A = StableGraph([0], [[1, 2, 3, 4]], [(1, 2), (3, 4)])
-        sage: len(Astructures(Gamma, A))
+        sage: test(Gamma, A)
+
+        sage: Gamma = StableGraph([0], [[1, 2, 3, 4]], [(1, 2), (3, 4)])
+        sage: A = StableGraph([1], [[1, 2]], [(1, 2)])
+        sage: test(Gamma, A)
+
+        sage: Gamma = StableGraph([0, 0], [[1, 3, 5], [2, 4, 6]], [(1, 2), (3, 4), (5, 6)])
+        sage: A = StableGraph([0], [[1, 2, 3, 4]], [(1, 2), (3, 4)])
+        sage: test(Gamma, A)
+
+        sage: Gamma = StableGraph([0, 0], [[1, 2, 4], [3, 5, 6, 7]], [(4, 5), (6, 7)])
+        sage: A = StableGraph([0], [[1, 2, 3, 4, 5]], [(4, 5)])
+        sage: test(Gamma, A)
+
+        sage: Gamma = StableGraph([1, 1], [[1], [2]], [(1, 2)])
+        sage: test(Gamma, Gamma)
+    """
+    if not new:
+        return Astructures_old(Gamma, A, identGamma, identA)
+    else:
+        if identGamma is not None or identA is not None:
+            from superseded import deprecation
+            deprecation(191, 'Astructures: identGamma and identA are deprecated arguments')
+        return Astructures_new(Gamma, A)
+
+
+def morphism_lifts(morphism, markings, edge_to_legs1, edge_to_legs2):
+    r"""
+    Return the list of ``dicl`` for the given ``morphism``.
+
+    EXAMPLES::
+
+        sage: from admcycles.decorated_graph import DecoratedGraph, DecoratedGraphMorphism
+        sage: from admcycles.admcycles import morphism_lifts
+        sage: g1 = DecoratedGraph([0], [[]], [(0, 0, 2)])
+        sage: g2 = DecoratedGraph([1], [[]], [(0, 0, 1)])
+        sage: morphism = DecoratedGraphMorphism(g1, g2, [0], {(0, 0): {(0, 0): 1}})
+        sage: edge_to_legs1 = {(0, 0): [(1, 2), (3, 4)]}
+        sage: edge_to_legs2 = {(0, 0): [(1, 2)]}
+        sage: morphism_lifts(morphism, [], edge_to_legs1, edge_to_legs2)
+        [{1: 1, 2: 2}, {1: 2, 2: 1}, {1: 3, 2: 4}, {1: 4, 2: 3}]
+
+        sage: g1 = DecoratedGraph([0, 1], [[], []], [(0, 1, 1), (0, 0, 1)])
+        sage: g2 = DecoratedGraph([1, 1], [[], []], [(0, 1, 1)])
+        sage: morphism = DecoratedGraphMorphism(g1, g2, [0, 1], {(0, 1): {(0, 1): 1}})
+        sage: edge_to_legs1 = {(0, 1): [(1, 2)], (0, 0): [(3, 4)]}
+        sage: edge_to_legs2 = {(0, 1): [(1, 2)]}
+        sage: morphism_lifts(morphism, [], edge_to_legs1, edge_to_legs2)
+        [{1: 1, 2: 2}]
+
+        sage: g1 = DecoratedGraph([0, 0], [[], []], [(0, 1, 3)])
+        sage: g2 = DecoratedGraph([1], [[]], [(0, 0, 1)])
+        sage: morphism = DecoratedGraphMorphism(g1, g2, [0, 0], {(0, 0): {(0, 1): 1}})
+        sage: edge_to_legs1 = {(0, 1): [(1, 2), (3, 4), (5, 6)]}
+        sage: edge_to_legs2 = {(0, 0): [(1, 2)]}
+        sage: morphism_lifts(morphism, [], edge_to_legs1, edge_to_legs2)
+        [{1: 1, 2: 2}, {1: 2, 2: 1}, {1: 3, 2: 4}, {1: 4, 2: 3}, {1: 5, 2: 6}, {1: 6, 2: 5}]
+
+        sage: g1 = DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)])
+        sage: g2 = DecoratedGraph([0], [[]], [(0, 0, 2)])
+        sage: morphism = DecoratedGraphMorphism(g1, g2, [0, 0], {(0, 0): {(0, 0): 1, (1, 1): 1}})
+        sage: edge_to_legs1 = {(0, 1): [(1, 2)], (0, 0): [(3, 4)], (1, 1): [(5, 6)]}
+        sage: edge_to_legs2 = {(0, 0): [(1, 2), (3, 4)]}
+        sage: morphism_lifts(morphism, [], edge_to_legs1, edge_to_legs2)
+        [{1: 3, 2: 4, 3: 5, 4: 6},
+         {1: 3, 2: 4, 3: 6, 4: 5},
+         {1: 4, 2: 3, 3: 5, 4: 6},
+         {1: 4, 2: 3, 3: 6, 4: 5},
+         {1: 5, 2: 6, 3: 3, 4: 4},
+         {1: 5, 2: 6, 3: 4, 4: 3},
+         {1: 6, 2: 5, 3: 3, 4: 4},
+         {1: 6, 2: 5, 3: 4, 4: 3}]
+    """
+    preimages = []
+    g2 = morphism.codomain()
+    edges2 = list(g2.edges(multiplicities=False))
+    for u2, v2 in edges2:
+        preimage = morphism.edge_preimage(u2, v2, check=False)
+        edges1 = list(preimage.keys())
+        subsets_list = []
+        for (u1, v1) in edges1:
+            multiplicity = preimage[(u1, v1)]
+            legged_edges1 = edge_to_legs1[(u1, v1)]
+            if morphism.vertex_image(u1) != u2:
+                legged_edges1 = [e[::-1] for e in legged_edges1]
+            subsets = list(itertools.combinations(legged_edges1, multiplicity))
+            subsets_list.append(subsets)
+        preimage = [sum(x, ()) for x in itertools.product(*subsets_list)]
+        preimage = [P for E in preimage for P in itertools.permutations(E)]
+        if u2 == v2:
+            preimage = [[e[::-1] if i else e for i, e in zip(rev, E)] for E in preimage for rev in itertools.product([0, 1], repeat=g2.edge_multiplicity(u2, v2))]
+        preimages.append(preimage)
+
+    answer = []
+    for preimage_list in itertools.product(*preimages):
+        dicl = {i: i for i in markings}
+        for (u2, v2), preimage in zip(edges2, preimage_list):
+            for (a, b), (c, d) in zip(edge_to_legs2[(u2, v2)], preimage):
+                dicl[a] = c
+                dicl[b] = d
+        answer.append(dicl)
+
+    return answer
+
+
+def Astructures_new(Gamma, A):
+    r"""
+    Return the list of ``A``-structures on ``Gamma``.
+
+    This function goes through :class:`admcycles.stable_graph_poset.StableGraphPoset`.
+    """
+    # take the corresponding DecoratedGraph
+    g1, edge_to_legs1 = Gamma._decorated_graph()
+    g2, edge_to_legs2 = A._decorated_graph()
+
+    if g1.genus() != g2.genus() or g1.markings() != g2.markings():
+        raise ValueError('different genus or markings')
+
+    markings = tuple(g1.markings())
+    P = stable_graph_poset(g1.genus(), markings)
+    morphisms = P.morphisms(g1, g2)
+    if not morphisms:
+        return []
+
+    answer = []
+    for morphism in P.morphisms(g1, g2):
+        dicv = {v: morphism.vertex_image(v) for v in g1.vertices()}
+        answer.extend((dicv, dicl) for dicl in morphism_lifts(morphism, markings, edge_to_legs1, edge_to_legs2))
+    return answer
+
+
+def Astructures_old(Gamma, A, identGamma=None, identA=None):
+    r"""
+    Return the list of ``A``-structures on ``Gamma``.
+
+    This is the original implementation of Astructures that is meant to be
+    deprecated.
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import Astructures_old
+        sage: from admcycles import StableGraph
+
+        sage: Gamma = StableGraph([0, 0], [[1, 2, 5], [3, 4, 6]], [(1, 2), (3, 4), (5, 6)])
+        sage: A = StableGraph([0], [[1, 2, 3, 4]], [(1, 2), (3, 4)])
+        sage: len(Astructures_old(Gamma, A))
         8
     """
     # TODO: for now assume that markings are 1,2,...,n
@@ -585,9 +718,8 @@ def common_degenerations(G1, G2, modiso=False, rename=False):
         # look for intersection of descendants1, descendants2 and find generic (G1,G2)-struct
         for i in descendants1.intersection(descendants2):
             Gamma = deglist[r][i][0]
-            Gammafind = (r, i, {j: j for j in range(Gamma.num_verts())}, {l: l for l in Gamma.leglist()})
-            G1structures = Astructures(Gamma, G1, identGamma=Gammafind, identA=(r1, i1, dicv1, dicl1))
-            G2structures = Astructures(Gamma, G2, identGamma=Gammafind, identA=(r2, i2, dicv2, dicl2))
+            G1structures = Astructures(Gamma, G1)
+            G2structures = Astructures(Gamma, G2)
 
             if modiso is True:
                 AutGamma = GraphIsom(Gamma, Gamma)

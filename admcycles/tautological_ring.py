@@ -528,8 +528,8 @@ class TautologicalClass(ModuleElement):
             Polynomial : psi_1*psi_2
 
             sage: R.generators(1)[3] * R.generators(2)[23]
-            Graph :      [0, 1, 1] [[1, 2, 4], [6, 5], [7]] [(4, 5), (6, 7)]
-            Polynomial : (kappa_1)_2
+            Graph :      [0, 1, 1] [[1, 2, 4], [7], [6, 5]] [(4, 5), (6, 7)]
+            Polynomial : (kappa_1)_1
 
             sage: (R.zero() * R.one()) == (R.one() * R.zero()) == R.zero()
             True
@@ -1959,7 +1959,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             Graph :      [0] [[1, 2, 3, 4]] [(3, 4)]
             Polynomial : 1/24
             <BLANKLINE>
-            Graph :      [0, 1] [[1, 2, 3], [4]] [(3, 4)]
+            Graph :      [1, 0] [[3], [1, 2, 4]] [(3, 4)]
             Polynomial : 1/12
         """
         if self._markings and self._markings[-1] != len(self._markings):
