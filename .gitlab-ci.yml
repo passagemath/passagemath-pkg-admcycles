@@ -68,12 +68,14 @@ test-90:
   variables:
     # NOTE: markupsafe changed soft_unicode to soft_str in 2.1.0 and is incompatible sphinx
     # see https://gitlab.com/modulispaces/admcycles/-/merge_requests/154
-    CONDA_PKGS: "libiconv sagelib=9.0 numpy<1.20.0 markupsafe<2.1.0 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
+    # NOTE: some conda upgrade make it so that it is necessary to specify
+    # ipython_genutils
+    CONDA_PKGS: "libiconv ipython_genutils sagelib=9.0 numpy<1.20.0 markupsafe<2.1.0 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
 
 test-91:
   extends: .test
   variables:
-    CONDA_PKGS: "libiconv sagelib=9.1 numpy<1.20.0 markupsafe<2.1.0 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
+    CONDA_PKGS: "libiconv ipython_genutils sagelib=9.1 numpy<1.20.0 markupsafe<2.1.0 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
 
 test-92:
   extends: .test
