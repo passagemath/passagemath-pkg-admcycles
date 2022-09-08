@@ -25,6 +25,9 @@ from sage.groups.perm_gps.permgroup import PermutationGroup
 from .union_find import UnionFind
 from .vectors_mod_perm_group import vectors_mod_perm_group, is_trivial_group
 
+def _edge(u, v):
+    return (u, v) if u <= v else (v, u)
+
 
 def to_exp_list(p):
     r"""
@@ -385,7 +388,7 @@ class DecoratedGraph(SageObject):
             else:
                 yield from ((v, v) for v, m in enumerate(self._loops) if m)
 
-    def to_labelled(self):
+    def to_labelled(self, edge_map=False):
         r"""
         EXAMPLES::
 
@@ -396,6 +399,11 @@ class DecoratedGraph(SageObject):
             [0] [[1, 2, 3, 4]] [(1, 2), (3, 4)]
             sage: llg.to_unlabelled() == g
             True
+
+            sage: g.to_labelled(edge_map=True)[0] == llg
+            True
+            sage: g.to_labelled(edge_map=True)[1]
+            {(0, 0): [(1, 2), (3, 4)]}
         """
         def next_leg(current_leg, taken_legs):
             current_leg += 1
@@ -403,23 +411,24 @@ class DecoratedGraph(SageObject):
                 current_leg += 1
             return current_leg
 
-        edges = []
         legs = [sorted(m) for m in self._markings]
         l1 = 0
         taken_legs = set().union(*self._markings)
+        edge_to_legs = {}
         for i, j, mult in self.edges():
+            edge_to_legs[(i, j)] = []
             for _ in range(mult):
                 l0 = next_leg(l1, taken_legs)
                 l1 = next_leg(l0, taken_legs)
                 legs[i].append(l0)
                 legs[j].append(l1)
-                edges.append((l0, l1))
+                edge_to_legs[(i, j)].append((l0, l1))
 
         from admcycles.stable_graph import StableGraph
-        st = StableGraph(self._genera, legs, edges)
+        st = StableGraph(self._genera, legs, sum(edge_to_legs.values(), []))
         assert st.g() == self.g()
         assert st.n() == self.n()
-        return st
+        return (st, edge_to_legs) if edge_map else st
 
     def _repr_(self):
         r"""
@@ -596,6 +605,9 @@ class DecoratedGraph(SageObject):
         r"""
         Relabel the vertices of this stable graph.
         """
+        if not isinstance(perm, (tuple, list, dict)):
+            # assume we have an automorphism, ie a PermutationGroupElement
+            perm = perm.domain()
         if inplace:
             if not self._mutable:
                 raise ValueError('immutable stable graph; use .set_immutable()')
@@ -610,7 +622,7 @@ class DecoratedGraph(SageObject):
             ans._graph = self._graph.relabel(perm, inplace=False, immutable=not mutable)
             ans._mutable = mutable
 
-        if not isinstance(perm, (tuple, list)):
+        if not isinstance(perm, (tuple, list, dict)):
             # assume we have an automorphism, ie a PermutationGroupElement
             perm = perm.domain()
 
@@ -668,7 +680,7 @@ class DecoratedGraph(SageObject):
             sage: for aut in g.automorphism_group():
             ....:     assert g.relabelling_morphism(aut, codomain=g) == g.relabelling_morphism(aut)
         """
-        if not isinstance(perm, (tuple, list)):
+        if not isinstance(perm, (tuple, list, dict)):
             # assume we have an automorphism, ie a PermutationGroupElement
             perm = perm.domain()
 
@@ -1682,6 +1694,10 @@ class DecoratedGraphMorphism(SageObject):
                 self._edge_preimages != other._edge_preimages)
 
     def __hash__(self):
+        try:
+            return self._hash
+        except AttributeError:
+            pass
         preimages = tuple(sorted((e, tuple(sorted(preimages.items()))) for e, preimages in self._edge_preimages.items()))
         self._hash = hash((self._domain, self._codomain, self._vertex_images, preimages))
         return self._hash
@@ -1912,6 +1928,72 @@ class DecoratedGraphMorphism(SageObject):
                 m0 = self._domain.edge_multiplicity(u, v)
                 mult *= binomial(m0, m)
         return mult
+
+    def permutation_is_domain_automorphism_stabilizer(self, perm, check=True):
+        r"""
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph, DecoratedGraphMorphism
+            sage: g = DecoratedGraph([0, 0, 0, 0, 0, 0],
+            ....:                    [[], [], [], [], [], []],
+            ....:                    [(0, 1, 1), (1, 2, 1), (2, 0, 1), (3, 4, 1), (4, 5, 1), (5, 3, 1),
+            ....:                     (0, 3, 1), (1, 4, 1), (2, 5, 1)])
+            sage: h = DecoratedGraph([0], [[]], [(0, 0, 3)])
+            sage: mor = DecoratedGraphMorphism(g, h, [0] * 6, {(0, 0): {(0, 1): 1, (1, 2): 1, (0, 2): 1}})
+            sage: sum(1 for perm in g.automorphism_group() if mor.domain_automorphism_action(perm) == mor)
+            6
+            sage: sum(mor.permutation_is_domain_automorphism_stabilizer(perm) for perm in g.automorphism_group())
+            6
+
+            sage: mor = DecoratedGraphMorphism(g, h, [0] * 6, {(0, 0): {(0, 3): 1, (1, 4): 1, (2, 5): 1}})
+            sage: sum(1 for perm in g.automorphism_group() if mor.domain_automorphism_action(perm) == mor)
+            12
+            sage: sum(mor.permutation_is_domain_automorphism_stabilizer(perm) for perm in g.automorphism_group())
+            12
+        """
+        if check:
+            if self.domain().relabel(perm) != self.domain():
+                raise ValueError('not an automorphism')
+
+        if not isinstance(perm, (tuple, list, dict)):
+            # assume we have an automorphism, ie a PermutationGroupElement
+            perm = perm.domain()
+
+        return (all(self._vertex_images[v] == self._vertex_images[perm[v]] for v in self._domain.vertices()) and
+                 all(preimages == {_edge(perm[u1], perm[v1]): m for (u1, v1), m in preimages.items()} for (u2, v2), preimages in self._edge_preimages.items()))
+
+    def domain_automorphism_action(self, perm, check=True):
+        r"""
+        Precompose by an automorphism of the domain.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph, DecoratedGraphMorphism
+            sage: g = DecoratedGraph([0, 0, 0, 0, 0, 0],
+            ....:                    [[], [], [], [], [], []],
+            ....:                    [(0, 1, 1), (1, 2, 1), (2, 0, 1), (3, 4, 1), (4, 5, 1), (5, 3, 1),
+            ....:                     (0, 3, 1), (1, 4, 1), (2, 5, 1)])
+            sage: h = DecoratedGraph([0], [[]], [(0, 0, 4)])
+            sage: mor = DecoratedGraphMorphism(g, h, [0] * 6, {(0, 0): {(0, 1): 1, (1, 2): 1, (1, 4): 1, (4, 5): 1}})
+            sage: mor.domain_automorphism_action([1, 2, 0, 4, 5, 3])
+            DecoratedGraphMorphism(
+                domain=DecoratedGraph([0, 0, 0, 0, 0, 0], [[], [], [], [], [], []], [(0, 1, 1), (0, 2, 1), (0, 3, 1), (1, 2, 1), (1, 4, 1), (2, 5, 1), (3, 4, 1), (3, 5, 1), (4, 5, 1)]),
+                codomain=DecoratedGraph([0], [[]], [(0, 0, 4)]),
+                vertex_images=(0, 0, 0, 0, 0, 0),
+                edge_preimages={(0, 0): {(0, 2): 1, (1, 2): 1, (2, 5): 1, (3, 5): 1}})
+        """
+        if check:
+            if self.domain().relabel(perm) != self.domain():
+                raise ValueError('not an automorphism')
+
+        if not isinstance(perm, (tuple, list, dict)):
+            # assume we have an automorphism, ie a PermutationGroupElement
+            perm = perm.domain()
+
+        vertex_images = tuple(self._vertex_images[perm[v]] for v in self._domain.vertices())
+        edge_preimages = {(u2, v2): {_edge(perm[u1], perm[v1]): m for (u1, v1), m in preimages.items()}
+                                     for (u2, v2), preimages in self._edge_preimages.items()}
+        return DecoratedGraphMorphism(self._domain, self._codomain, vertex_images, edge_preimages)
 
 
 def trivial_decorated_graph(g, markings):

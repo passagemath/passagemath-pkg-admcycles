@@ -21,10 +21,11 @@ import itertools
 import numbers
 
 from sage.structure.sage_object import SageObject
+from sage.libs.gap.libgap import libgap
 from sage.combinat.integer_lists.invlex import IntegerListsLex
 
 from .decorated_graph import DecoratedGraph, DecoratedGraphMorphism, trivial_decorated_graph
-from .vectors_mod_perm_group import is_trivial_group
+from .vectors_mod_perm_group import is_trivial_group, orbit_representatives
 
 
 def vertex_merge_check(g1, g2, contracted_edge, vertex_map):
@@ -149,7 +150,7 @@ def loops_preimages(g1, g2, atom, v, edges, loops):
 
 def pre_morphism_lifts(g1, g2, vertex_map):
     r"""
-    Return the list of morphisms from the decorated graph ``g1``
+    Return the list of edge preimages from the decorated graph ``g1``
     to the decorated graph ``g2`` with the the given pre-morphism ``vertex_map``.
 
     EXAMPLES::
@@ -212,6 +213,24 @@ def pre_morphism_lifts(g1, g2, vertex_map):
         yield answer
 
 
+def generic_morphisms(g, g1, g2, vertex_map1, vertex_map2):
+    r"""
+    Iterate through the pairs ``(mor1, mor2)`` of morphisms from ``g``
+    to respectively ``g1`` and ``g2`` so that the pre-images of the
+    edges could cover the whole ``g``.
+    """
+    for edge_preimages1, edge_preimages2 in itertools.product(pre_morphism_lifts(g, g1, vertex_map1), pre_morphism_lifts(g, g2, vertex_map2)):
+        edge_covering = {(u, v): 0 for (u, v) in g.edges(multiplicities=False)}
+        for u1, v1 in g1.edges(multiplicities=False):
+            for (u, v), m in edge_preimages1[(u1, v1)].items():
+                edge_covering[(u, v)] += m
+        for u2, v2 in g2.edges(multiplicities=False):
+            for (u, v), m in edge_preimages2[(u2, v2)].items():
+                edge_covering[(u, v)] += m
+        if all(edge_covering[(u, v)] >= m for (u, v, m) in g.edges()):
+            yield (edge_preimages1, edge_preimages2)
+
+
 class StableGraphPoset(SageObject):
     r"""
     Poset of stable graphs of given genus and markings.
@@ -227,8 +246,9 @@ class StableGraphPoset(SageObject):
         self._markings = markings
         self._n = len(markings)
 
-        # g -> (edge contraction, loop contraction)
-        self._edges = [{trivial_decorated_graph(g, markings): ((), ())}]
+        g0 = trivial_decorated_graph(g, markings)
+        # g -> 4-tuple (edge_contractions, loop_contractions, separating_splitting, non-separating_splittings)
+        self._edges = [{g0: ([], [], [], [])}]
 
     def _repr_(self):
         return "StableGraphPoset({}, {})".format(self._g, self._markings)
@@ -268,7 +288,9 @@ class StableGraphPoset(SageObject):
                         relabel1 = list(range(v)) + [u] + list(range(v, nv - 1))
                         hhh, relabel2 = hh.canonical_label(certificate=True)
                         assert hhh in self._edges[-1]
+                        self._edges[-1][hhh][2].append((h, len(vertex_merges)))
                         vertex_merges.append((hhh, (u, v), tuple(relabel2[w] for w in relabel1)))
+
                     loop_contractions = []
                     for v in range(nv):
                         if h._loops[v]:
@@ -276,8 +298,11 @@ class StableGraphPoset(SageObject):
                             hh.contract_edge(v, v)
                             hhh, relabel = hh.canonical_label(certificate=True)
                             assert hhh in self._edges[-1]
+                            self._edges[-1][hhh][3].append((h, len(loop_contractions)))
                             loop_contractions.append((hhh, v, relabel))
-                    new_edges[h] = (tuple(vertex_merges), tuple(loop_contractions))
+
+                    new_edges[h] = (vertex_merges, loop_contractions, [], [])
+
             self._edges.append(new_edges)
 
     def __iter__(self):
@@ -527,3 +552,141 @@ class StableGraphPoset(SageObject):
                 for p in aut:
                     answer.add(tuple(relabel2_inverse[p(v)] for v in morphism))
             return list(answer)
+
+
+    def generic_common_degenerations(self, g1, g2, modiso=False):
+        r"""
+        Iterate through the generic common degenerations of the decorated
+        graphs ``g1`` and ``g2``.
+
+        OUTPUT:
+
+        a list of triples ``(mor1, mor2)`` where ``mor1`` and ``mor2`` are morphisms
+        with the same domain and codomains respectively ``g1`` and ``g2``.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: from admcycles.stable_graph_poset import StableGraphPoset
+
+            sage: P = StableGraphPoset(0, 5)
+            sage: g1 = DecoratedGraph([0, 0], [[1, 2], [3, 4, 5]], [(0, 1, 1)])
+            sage: g2 = DecoratedGraph([0, 0], [[1, 2, 3], [4, 5]], [(0, 1, 1)])
+            sage: list(P.generic_common_degenerations(g1, g2))
+
+            sage: P = StableGraphPoset(1, 1)
+            sage: g1 = DecoratedGraph([1], [[1]], [])
+            sage: g2 = DecoratedGraph([0], [[1]], [(0, 0, 1)])
+            sage: list(P.generic_common_degenerations(g1, g2))
+
+            sage: P = StableGraphPoset(2, 0)
+            sage: g = DecoratedGraph([0, 0], [[], []], [(0, 1, 3)])
+            sage: sum(1 for _ in P.generic_common_degenerations(g, g))
+            4
+            sage: sum(1 for _ in P.generic_common_degenerations(g, g, modiso=True))
+            2
+ 
+
+            sage: g1 = DecoratedGraph([1, 1], [[], []], [(0, 1, 1)])
+            sage: g2 = DecoratedGraph([0], [[]], [(0, 0, 2)])
+            sage: for (mor1, mor2) in P.generic_common_degenerations(g1, g2):
+            ....:     print(mor1)
+            ....:     print(mor2)
+            ....:     print('----------')
+            DecoratedGraphMorphism(
+                domain=DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)]),
+                codomain=DecoratedGraph([1, 1], [[], []], [(0, 1, 1)]),
+                vertex_images=(1, 0),
+                edge_preimages={(0, 1): {(0, 1): 1}})
+            DecoratedGraphMorphism(
+                domain=DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)]),
+                codomain=DecoratedGraph([0], [[]], [(0, 0, 2)]),
+                vertex_images=(0, 0),
+                edge_preimages={(0, 0): {(0, 0): 1, (1, 1): 1}})
+            ----------
+            DecoratedGraphMorphism(
+                domain=DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)]),
+                codomain=DecoratedGraph([1, 1], [[], []], [(0, 1, 1)]),
+                vertex_images=(0, 1),
+                edge_preimages={(0, 1): {(0, 1): 1}})
+            DecoratedGraphMorphism(
+                domain=DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)]),
+                codomain=DecoratedGraph([0], [[]], [(0, 0, 2)]),
+                vertex_images=(0, 0),
+                edge_preimages={(0, 0): {(0, 0): 1, (1, 1): 1}})
+            ----------
+        """
+        # TODO: optimize the case where g1 or g2 is trivial
+
+
+        def descendants(glist):
+            s = set(d[0] for g in glist for d in self._edges[g.num_edges()][g][2])
+            s.update(d[0] for g in glist for d in self._edges[g.num_edges()][g][3])
+            return s
+
+        dim = 3 * self._g - 3 + self._n
+
+        # avoid expensive group stuff when not needed
+        modiso = modiso and (g1.num_verts() != 1 or g2.num_verts() != 1)
+
+        r1 = g1.num_edges()
+        r2 = g2.num_edges()
+        self._update(min(r1 + r2 + 1, dim))
+        descendants1 = set([g1])
+        descendants2 = set([g2])
+        for _ in range(r1, r2):
+            descendants1 = descendants(descendants1)
+        for _ in range(r2, r1):
+            descendants2 = descendants(descendants2)
+
+        # NOTE: we can restrict the search to the descendants that correspond
+        # to morphisms where the preimages of mor1 and mor2 intersect
+        for r in range(max(r1, r2), min(r1 + r2, dim) + 1):
+            for g in descendants1.intersection(descendants2):
+                vertex_maps1 = self.pre_morphisms(g, g1)
+                vertex_maps2 = self.pre_morphisms(g, g2)
+                if not vertex_maps1 or not vertex_maps2:
+                    continue
+
+                vertex_maps = itertools.product(vertex_maps1, vertex_maps2)
+                if modiso:
+                    aut = g.automorphism_group()
+                    def action(x, g):
+                        return (tuple(g._act_on_list_on_position(list(x[0]))),
+                                tuple(g._act_on_list_on_position(list(x[1]))))
+                    vertex_maps = orbit_representatives(aut, vertex_maps, action)
+
+                # TODO: we might have stabilizer of the g1 and g2 vertex partitions
+                # of g. In that situation, some morphisms could be identified
+                # now we look for generic (g1, g2)-morphisms that is, the union
+                # of the pre-images of the edges of g1 and g2 cover g
+                for vertex_map1, vertex_map2 in vertex_maps:
+                    if modiso:
+                        if not is_trivial_group(aut):
+                            partition1 = [[] for _ in range(g1.num_verts())]
+                            for v, i in enumerate(vertex_map1):
+                                partition1[i].append(aut._domain_to_gap[v])
+                            stab1 = libgap.Stabilizer(aut, partition1, libgap.OnTuplesSets)
+                            partition2 = [[] for _ in range(g2.num_verts())]
+                            for v, i in enumerate(vertex_map2):
+                                partition2[i].append(aut._domain_to_gap[v])
+                            stab2 = libgap.Stabilizer(aut, partition2, libgap.OnTuplesSets)
+                            stab = aut.subgroup(gap_group=libgap.Intersection(stab1, stab2))
+                        else:
+                            stab = aut
+
+                    # TODO: set check to False
+                    morphism_pairs = ((DecoratedGraphMorphism(g, g1, vertex_map1, edge_preimages1, check=True),
+                                       DecoratedGraphMorphism(g, g2, vertex_map2, edge_preimages2, check=True))
+                                      for edge_preimages1, edge_preimages2 in generic_morphisms(g, g1, g2, vertex_map1, vertex_map2))
+                    if modiso:
+                        def action(x, g):
+                            return (x[0].domain_automorphism_action(g),
+                                    x[1].domain_automorphism_action(g))
+                        morphism_pairs = orbit_representatives(stab, morphism_pairs, action)
+                    yield from morphism_pairs
+
+            if r < r1 + r2:
+                # prepare for next round
+                descendants1 = descendants(descendants1)
+                descendants2 = descendants(descendants2)

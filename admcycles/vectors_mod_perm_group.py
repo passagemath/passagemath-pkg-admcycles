@@ -1,11 +1,15 @@
 r"""
-Generation of integer vectors up to permutation group actions.
+Various iterators.
 
-The central function in this module is :func:`vectors_mod_perm_group`
-which lists vectors up to the action of a permutation group. A similar
-feature is available in sage with ``IntegerVectorsModPermutationGroup``.
-However the function from this module is more general and faster
-(even though the sage code is in Cython).
+- :func:`ordered_set_partitions`: iterator through the ordered set
+  partitions of `range(n)` of fixed part sizes
+- :func:`integer_lists_lex`: iterator through the integer vectors
+  of fixed sum, fixed length and an upper bound on their entries
+- :func:`orbit_representatives`: naive implementation of the
+  computation of a set of representatives for a group action
+- :func:`vectors_mod_perm_group`: an efficient implementation
+  of `orbit_representatives` for group actions on integer vectors
+  by permutation
 """
 
 import collections
@@ -19,6 +23,245 @@ def is_trivial_group(group):
     Return whether ``group`` is a trivial group.
     """
     return group is None or all(g.is_one() for g in group.gens())
+
+
+def multiset_permutation_to_ordered_set_partition(l, m):
+    p = [[] for _ in range(m)]
+    for i, j in enumerate(l):
+        p[j].append(i)
+    return p
+
+
+def ordered_set_partitions(part_sizes):
+    r"""
+    A faster version of sage ``OrderedSetPartitions``.
+
+    See https://gitlab.com/modulispaces/admcycles/-/issues/100.
+
+    EXAMPLES::
+
+        sage: from admcycles.vectors_mod_perm_group import ordered_set_partitions
+        sage: [list(map(list, x)) for x in OrderedSetPartitions(range(5), [2,1,2]).list()] == list(ordered_set_partitions([2, 1, 2]))
+        True
+    """
+    l = []
+    for i, j in enumerate(part_sizes):
+        l.extend([i] * j)
+    yield multiset_permutation_to_ordered_set_partition(l, len(part_sizes))
+    while multiset_permutation_next_lex(l):
+        yield multiset_permutation_to_ordered_set_partition(l, len(part_sizes))
+
+
+def multiset_permutation_next_lex(l):
+    r"""
+    EXAMPLES::
+
+        sage: from admcycles.vectors_mod_perm_group import multiset_permutation_next_lex
+        sage: l = [0, 0, 1, 1, 2]
+        sage: while multiset_permutation_next_lex(l):
+        ....:     print(l)
+        [0, 0, 1, 2, 1]
+        [0, 0, 2, 1, 1]
+        [0, 1, 0, 1, 2]
+        [0, 1, 0, 2, 1]
+        [0, 1, 1, 0, 2]
+        [0, 1, 1, 2, 0]
+        ...
+        [1, 1, 2, 0, 0]
+        [1, 2, 0, 0, 1]
+        [1, 2, 0, 1, 0]
+        [1, 2, 1, 0, 0]
+        [2, 0, 0, 1, 1]
+        [2, 0, 1, 0, 1]
+        [2, 0, 1, 1, 0]
+        [2, 1, 0, 0, 1]
+        [2, 1, 0, 1, 0]
+        [2, 1, 1, 0, 0]
+    """
+    i = len(l) - 2
+    while i >= 0 and l[i] >= l[i + 1]:
+        i -= 1
+    if i == -1:
+        return 0
+    j = len(l) - 1
+    while l[j] <= l[i]:
+        j -= 1
+    l[i], l[j] = l[j], l[i]
+    l[i + 1:] = l[:i:-1]
+    return 1
+
+
+def integer_lists_lex(n, floor, ceiling):
+    r"""
+    Return the list of integers with sum ``n`` and upper bound ``ceiling``
+    on their parts.
+
+    Iteration is done lexicographically.
+
+    This is similar to a special case of sage ``IntegerListLex`` though much faster.
+    See https://gitlab.com/modulispaces/admcycles/-/issues/99.
+
+    EXAMPLES::
+
+        sage: from admcycles.vectors_mod_perm_group import integer_lists_lex
+        sage: L1 = list(integer_lists_lex(4, [0]*5, [2, 1, 2, 1, 1]))
+        sage: L2 = IntegerListsLex(4, length=5, ceiling=[2, 1, 2, 1, 1], element_constructor=list).list()
+        sage: assert L1 == L2[::-1]
+
+        sage: L1 = list(integer_lists_lex(4, [1, 1, 0, 0, 0], [2, 1, 2, 1, 1]))
+        sage: L2 = IntegerListsLex(4, length=5, floor=[1, 1, 0, 0, 0], ceiling=[2, 1, 2, 1, 1], element_constructor=list).list()
+        sage: assert L1 == L2[::-1]
+
+        sage: list(integer_lists_lex(1, [0, 0], [1, 0]))
+        [[1, 0]]
+        sage: list(integer_lists_lex(1, [1, 1], [2, 1]))
+        Traceback (most recent call last):
+        ...
+        ValueError: integer_lists_lex: invalid arguments
+    """
+    if len(floor) != len(ceiling):
+        raise ValueError('integer_lists_lex: invalid arguments')
+    n -= sum(floor)
+    ceiling = [j - i for i, j in zip(floor, ceiling)]
+    if n < 0 or any(i < 0 for i in ceiling) or sum(ceiling) < n:
+        return
+    l = [0] * len(ceiling)
+    i = len(ceiling) - 1
+    while n:
+        l[i] += min(n, ceiling[i])
+        n -= l[i]
+        i -= 1
+    yield [i + j for i, j in zip(floor, l)]
+    while integer_lists_lex_next(l, ceiling):
+        yield [i + j for i, j in zip(floor, l)]
+
+
+def integer_lists_lex_next(l, ceiling):
+    r"""
+    EXAMPLES::
+
+        sage: from admcycles.vectors_mod_perm_group import integer_lists_lex_next
+
+        sage: ceiling = [1, 2, 1]
+        sage: l = [0, 1, 1]
+        sage: print(integer_lists_lex_next(l, ceiling), l)
+        True [0, 2, 0]
+        sage: print(integer_lists_lex_next(l, ceiling), l)
+        True [1, 0, 1]
+        sage: print(integer_lists_lex_next(l, ceiling), l)
+        True [1, 1, 0]
+    """
+    # find the largest index with nonzero value that we can steal from
+    i = len(l) - 1
+    while i >= 0 and not l[i]:
+        i -= 1
+    if i == -1:
+        return False
+    # find the largest index l[i] can give to
+    # gather partial sum and reset
+    s = l[i] - 1
+    l[i] = 0
+    j = i - 1
+    while j >= 0 and l[j] == ceiling[j]:
+        s += l[j]
+        l[j] = 0
+        j -= 1
+    if j == -1:
+        return
+    assert j < i and l[j] < ceiling[j]
+    l[j] += 1
+    # fill l again from the end
+    i = len(l) - 1
+    while s:
+        l[i] += min(s, ceiling[i])
+        s -= l[i]
+        i -= 1
+    return True
+
+
+def orbit_representatives(group, domain, action, sort=False, return_sizes=False):
+    r"""
+    Return a set of representatives for the action of ``group`` on ``domain``.
+
+    INPUT:
+
+    group : a sage group
+
+    domain : a collection of hashable elements
+      the ground set on which ``group`` acts.
+
+    action : a function with to arguments
+      to a pair ``(x, g)`` return the action of the group
+      element ``g`` on the element ``x`` of the domain
+
+    sort : boolean (default ``False``)
+      if set to ``True`` then the minimum of each orbit is
+      taken as representative and the output is sorted
+
+    return_sizes : boolean (default ``False``)
+      if set to ``True`` also return the size of each orbit
+
+    EXAMPLES::
+
+        sage: import itertools
+        sage: from admcycles.vectors_mod_perm_group import orbit_representatives
+        sage: P = PermutationGroup(['(0,1)(2,3)', '(0,2)(1,3)'])
+        sage: L = list(itertools.product([0, 1], repeat=4))
+        sage: def action(x, g):
+        ....:    return tuple(x[g(i)] for i in range(4))
+        sage: rep = orbit_representatives(P, L, action, sort=True)
+        sage: rep
+        [(0, 0, 0, 0),
+         (0, 0, 0, 1),
+         (0, 0, 1, 1),
+         (0, 1, 0, 1),
+         (0, 1, 1, 0),
+         (0, 1, 1, 1),
+         (1, 1, 1, 1)]
+        sage: rep2 = orbit_representatives(P, L, action)
+        sage: len(rep) == len(rep2)
+        True
+
+        sage: orbit_representatives(P, L, action, sort=True, return_sizes=True)
+        [((0, 0, 0, 0), 1),
+         ((0, 0, 0, 1), 4),
+         ((0, 0, 1, 1), 2),
+         ((0, 1, 0, 1), 2),
+         ((0, 1, 1, 0), 2),
+         ((0, 1, 1, 1), 4),
+         ((1, 1, 1, 1), 1)]
+    """
+    if is_trivial_group(group):
+        return sorted(domain) if sort else domain
+    representatives = []
+    domain = set(domain)
+    while domain:
+        x = domain.pop()
+        todo = [x]
+        orbit = set([x])
+        while todo:
+            x = todo.pop()
+            assert x in orbit and x not in domain
+            for g in group.gens():
+                y = action(x, g)
+                if y not in orbit:
+                    domain.remove(y)
+                    orbit.add(y)
+                    todo.append(y)
+        if return_sizes:
+            length = len(orbit)
+            if sort:
+                representatives.append((min(orbit), length))
+            else:
+                representatives.append((orbit.pop(), length))
+        else:
+            if sort:
+                representatives.append(min(orbit))
+            else:
+                representatives.append(orbit.pop())
+    if sort:
+        representatives.sort()
+    return representatives
 
 
 def stabilizer_chain(group, domain_to_int=None):
@@ -187,6 +430,11 @@ def vectors_mod_perm_group(floor, ceiling, group=None, sgs=None):
     `\{floor[0], 1, ..., ceiling[0]\} \times \{floor[1], 1, ..., ceiling[1]\} \times ... \{floor[n-1], 1, ..., ceiling[n-1]\}`
     modulo the action of ``group``. This function iterate through representatives of the orbit.
 
+    A similar feature is available in sage with
+    ``IntegerVectorsModPermutationGroup``.  However this Python implementation
+    is more general and faster (even though the sage code is in Cython).
+    See https://gitlab.com/modulispaces/admcycles/-/issues/101.
+
     EXAMPLES::
 
         sage: from admcycles.vectors_mod_perm_group import vectors_mod_perm_group
@@ -242,18 +490,15 @@ def vectors_mod_perm_group(floor, ceiling, group=None, sgs=None):
         if not is_trivial_group(group):
             sgs = stabilizer_chain(group)
         else:
-            # NOTE: in Python >+ 3.3, the loop below could be replaced by a "yield from"
-            for t in itertools.product(*(range(f, c + 1) for f, c in zip(floor, ceiling))):
-                yield t
+            yield from itertools.product(*(range(f, c + 1) for f, c in zip(floor, ceiling)))
             return
 
     def canonical_children(v):
         j = len(v) - 1
         while j >= 1 and v[j] == floor[j]:
             j -= 1
-        for i in range(max(0, j), len(v)):
-            m = min([ceiling[i]] + [v[k] for k in sgs[1][i]])
-            if v[i] < m:
+        for i in range(j, len(v)):
+            if v[i] < ceiling[i] and all(v[i] < v[k] for k in sgs[1][i]):
                 child = list(v[:])
                 child[i] += 1
                 if vector_canonical_representative(child, group, sgs, flag=1):

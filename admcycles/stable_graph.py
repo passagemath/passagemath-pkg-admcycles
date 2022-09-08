@@ -1096,6 +1096,7 @@ class StableGraph(SageObject):
         self._edges.sort()
         self._maxleg = max([max(j + [0]) for j in self._legs])
 
+    # TODO: this is wrong with multiple markings
     def vertex(self, l):
         r"""
         Return vertex number of leg l
@@ -1823,7 +1824,7 @@ class StableGraph(SageObject):
             return self.num_edges() != self.num_verts() - 1
         elif moduli == MODULI_RT:
             return (self.num_edges() != self.num_verts() - 1) or \
-                sum(bool(g) for g in self._genera) != 1
+                sum(bool(g) for g in self._genera) > 1
         elif moduli == MODULI_SM:
             return bool(self._edges)
         else:
@@ -1926,7 +1927,7 @@ class StableGraph(SageObject):
                     v1preim[dicv1[w]].append(w)
 
                 graphpartition = [Gamma.extract_subgraph(
-                    v1preim[v], outgoing_legs=[dicl1[l] for l in self._legs[v]]) for v in range(len(self._genera))]
+                    v1preim[v], outgoing_legs=[dicl1.get(l, l) for l in self._legs[v]]) for v in range(len(self._genera))]
 
                 v2preim = [[] for v in range(len(other.gamma._genera))]
                 for w in dicv2:
@@ -1937,7 +1938,7 @@ class StableGraph(SageObject):
                 for (kappa, psi, coeff) in other.poly:
                     # psi-classes are transferred by dicl2, but kappa-classes might be split up if dicv2 has multiple preimages of same vertex
                     # multiply everything together in a kppoly on Gamma, then split up this polynomial according to graphpartition
-                    psipolydict = {dicl2[l]: psi[l] for l in psi}
+                    psipolydict = {dicl2.get(l, l): psi[l] for l in psi}
                     psipoly = kppoly([([[] for i in range(numvert)], psipolydict)], [1])
 
                     kappapoly = prod([prod([sum([kappacl(w, k + 1, numvert) for w in v2preim[v]])**kappa[v][k]
