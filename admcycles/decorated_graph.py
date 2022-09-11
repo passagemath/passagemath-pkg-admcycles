@@ -24,6 +24,8 @@ from sage.groups.perm_gps.permgroup import PermutationGroup
 
 from .union_find import UnionFind
 from .vectors_mod_perm_group import vectors_mod_perm_group, is_trivial_group
+from .moduli import MODULI_SM, MODULI_RT, MODULI_CT, MODULI_TL, MODULI_ST, get_moduli, num_edges_bound
+
 
 def _edge(u, v):
     return (u, v) if u <= v else (v, u)
@@ -62,9 +64,8 @@ def static_sparse_graph(graph):
     r"""
     Return a copy of ``graph`` as a static sparse graph.
 
-    This function is much faster than calling ``graph.copy(immutable=True)``.
-    But still, when computing the list of stable graphs in the degeneration
-    poset, most of the time is spent in copying sage graphs.
+    This function is much faster than calling ``graph.copy(immutable=True)`` but
+    still not optimal. See https://gitlab.com/modulispaces/admcycles/-/issues/95.
     """
     ans = Graph.__new__(Graph)
     ans._backend = StaticSparseBackend(graph, loops=False, multiedges=False)
@@ -82,7 +83,7 @@ class DecoratedGraph(SageObject):
 
     It is represented as a list of genera (as many as vertices), a list of loops
     (as many as vertices), a list of markings (as many as vertices) and an
-    underlying simple sage graphs whose edge labels encode the edge multiplicity.
+    underlying simple sage graphs whose edge labels encode the edge multiplicities.
     """
     __slots__ = ['_graph',  # underlying sage graph on vertex set {0, 1, ..., num_verts - 1}
                             # with multiplicity encoded as edge labels
@@ -143,6 +144,9 @@ class DecoratedGraph(SageObject):
 
     @staticmethod
     def _from_stable_graph(stgraph):
+        r"""
+        Build a ``DecoratedGraph`` from a ``StableGraph``.
+        """
         ans = DecoratedGraph.__new__(DecoratedGraph)
         nv = len(stgraph._genera)
         ans._genera = stgraph._genera[:]
@@ -215,16 +219,31 @@ class DecoratedGraph(SageObject):
             v = self._check_vertex(v)
         return bool(self._loops[u]) if u == v else self._graph.has_edge(u, v)
 
-    def add_edge(self, u, v, m=None, check=True):
+    def add_edge(self, u, v, m=1, check=True):
+        r"""
+        Add an edge ``(u, v)`` in this graph.
+
+        Both ``u`` and ``v`` must be vertices of the graph.
+
+        INPUT:
+
+        u, v : integers
+          two vertices of this decorated graph
+
+        m : integer (default 1)
+          a multiplicity for the edge
+
+        check : boolean (default ``True``)
+          if set to ``True`` perform some validity checks on the input
+        """
         if not self._mutable:
             raise ValueError('immutable graph')
-        if m is None:
-            m = 1
         if check:
             if not isinstance(m, numbers.Integral) and m >= 0:
                 raise ValueError('invalid multiplicity')
             u = self._check_vertex(u)
             v = self._check_vertex(v)
+            m = int(m)
         if u == v:
             self._loops[u] += m
         else:
@@ -239,6 +258,7 @@ class DecoratedGraph(SageObject):
         if check:
             if not isinstance(g, numbers.Integral) and g >= 0:
                 raise ValueError('invalid genus')
+            g = int(g)
             v = self._check_vertex(v)
         self._genera[v] = int(g)
 
@@ -269,6 +289,13 @@ class DecoratedGraph(SageObject):
         When asking for an immutable copy of an immutable graph, no copy is
         performed.
 
+        INPUT:
+
+        mutable : boolean or ``None`` (default ``None``)
+          if ``None`` the output has the same mutability status as this
+          stable graph. If ``mutable`` is set to ``True`` or ``False``
+          then the copy will respectively be mutable or immutable.
+
         EXAMPLES::
 
             sage: from admcycles.decorated_graph import DecoratedGraph
@@ -294,13 +321,11 @@ class DecoratedGraph(SageObject):
             return self
 
         ans = DecoratedGraph.__new__(DecoratedGraph)
-        ans._mutable = True
-        ans._graph = self._graph.copy(immutable=False)
         ans._markings = [m[:] for m in self._markings]
         ans._genera = self._genera[:]
         ans._loops = self._loops[:]
-        if not mutable:
-            ans.set_immutable()
+        ans._mutable = mutable
+        ans._graph = self._graph.copy(immutable=not mutable)
         return ans
 
     def markings(self, v=None):
@@ -312,25 +337,51 @@ class DecoratedGraph(SageObject):
         EXAMPLES::
 
             sage: from admcycles.decorated_graph import DecoratedGraph
-            sage: DecoratedGraph([1, 1], [[2, 1], [3, 1]], [(0, 1)]).markings()
+            sage: g = DecoratedGraph([1, 1], [[2, 1], [3, 1]], [(0, 1)])
+            sage: g.markings()
             [3, 2, 1, 1]
+            sage: g.markings(0)
+            [2, 1]
+            sage: g.markings(1)
+            [3, 1]
         """
         if v is None:
             all_markings = sum(self._markings, [])
             all_markings.sort(reverse=True)
             return all_markings
-        # TODO: should we do a copy
+        # TODO: should we do a copy?
         return self._markings[v]
 
     def num_verts(self):
         r"""
-        Return the number of vertices.
+        Return the number of vertices of this decorated graph.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: g = DecoratedGraph([2], [[]], [])
+            sage: g.num_verts()
+            1
         """
         return len(self._genera)
 
     def num_edges(self, multiplicities=True):
         r"""
-        Return the number of edges in the graph.
+        Return the number of edges of this decorated graph.
+
+        INPUT:
+
+        multiplicities : boolean (default ``True``)
+          if set to ``False`` return the number of edes without multiplities
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: g = DecoratedGraph([0, 1], [[1, 2], [3]], [(0, 0, 2), (0, 1, 1)])
+            sage: g.num_edges()
+            3
+            sage: g.num_edges(multiplicities=False)
+            2
         """
         if multiplicities:
             return sum(m for _, _, m in self._graph.edges()) + sum(self._loops)
@@ -388,8 +439,88 @@ class DecoratedGraph(SageObject):
             else:
                 yield from ((v, v) for v, m in enumerate(self._loops) if m)
 
-    def to_labelled(self, edge_map=False):
+    def vanishes(self, moduli):
         r"""
+        Return whether this decorated graph vanishes for the given ``moduli``.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: dg = DecoratedGraph([0, 0], [[1, 2, 3], [4, 5, 6]], [(0, 1, 1)])
+            sage: dg.vanishes('rational_tails') or dg.vanishes('compact_type') or dg.vanishes('tree_like')
+            False
+            sage: dg.vanishes('smooth')
+            True
+
+            sage: DecoratedGraph([0, 0], [[], []], [(0, 1, 3)]).vanishes('tree_like')
+            True
+            sage: DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)]).vanishes('tree_like')
+            False
+        """
+        moduli = get_moduli(moduli)
+
+        if moduli == MODULI_ST:
+            return False
+
+        nv = len(self._genera)
+        if moduli == MODULI_SM:
+            return nv > 1 or bool(self._loops[0])
+
+        if moduli <= MODULI_CT and any(self._loops):
+            return True
+        if moduli == MODULI_RT and sum(bool(g) for g in self._genera) > 1:
+            return True
+
+        ne = sum(m for _, _, m in self._graph.edges())
+        return ne != nv - 1
+
+    def moduli(self):
+        r"""
+        Return the minimum moduli on which this graph does not vanish.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: DecoratedGraph([0], [[3, 2, 1]], []).moduli()
+            0
+            sage: DecoratedGraph([0, 0], [[1, 2, 3], [4, 5, 6]], [(0, 1, 1)]).moduli()
+            1
+            sage: DecoratedGraph([1, 1], [[1], [2]], [(0, 1, 1)]).moduli()
+            2
+            sage: DecoratedGraph([0], [[3, 2, 1]], [(0, 0, 1)]).moduli()
+            3
+            sage: DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)]).moduli()
+            3
+            sage: DecoratedGraph([0, 0], [[], []], [(0, 1, 3)]).moduli()
+            4
+        """
+        nv = len(self._genera)
+        if nv == 1:
+            return MODULI_TL if self._loops[0] else MODULI_SM
+
+        ne = sum(m for _, _, m in self._graph.edges())
+        if ne != nv - 1:
+            return MODULI_ST
+
+        if any(self._loops):
+            return MODULI_TL
+        if sum(bool(g) for g in self._genera) > 1:
+            return MODULI_CT
+        return MODULI_RT
+
+    def to_labelled(self, edge_map=False, mutable=False):
+        r"""
+        Return a leg labelled graph corresponding to this decorated graph.
+
+        The output is of type :class:`admcycles.stable_graph.StableGraph`.
+
+        INPUT:
+
+        edge_map : boolean (default ``False``)
+          if set to ``True`` return a pair ``(stgraph, edge_to_legs)`` where
+          ``edge_to_legs`` is a dictionary mapping the edge of the decorated
+          graph to a list of pairs of legs.
+
         EXAMPLES::
 
             sage: from admcycles.decorated_graph import DecoratedGraph
@@ -405,29 +536,31 @@ class DecoratedGraph(SageObject):
             sage: g.to_labelled(edge_map=True)[1]
             {(0, 0): [(1, 2), (3, 4)]}
         """
-        def next_leg(current_leg, taken_legs):
-            current_leg += 1
-            while current_leg in taken_legs:
-                current_leg += 1
-            return current_leg
+        from .stable_graph import StableGraph
 
         legs = [sorted(m) for m in self._markings]
-        l1 = 0
-        taken_legs = set().union(*self._markings)
+        maxleg = max((m[0] for m in self._markings if m), default=0) + 1
         edge_to_legs = {}
         for i, j, mult in self.edges():
             edge_to_legs[(i, j)] = []
             for _ in range(mult):
-                l0 = next_leg(l1, taken_legs)
-                l1 = next_leg(l0, taken_legs)
+                l0 = maxleg
+                l1 = maxleg + 1
+                maxleg += 2
                 legs[i].append(l0)
                 legs[j].append(l1)
                 edge_to_legs[(i, j)].append((l0, l1))
 
-        from admcycles.stable_graph import StableGraph
-        st = StableGraph(self._genera, legs, sum(edge_to_legs.values(), []))
-        assert st.g() == self.g()
-        assert st.n() == self.n()
+        st = StableGraph.__new__(StableGraph)
+        st._genera = self._genera[:]
+        st._legs = legs
+        st._edges = sum(edge_to_legs.values(), [])
+        st._maxleg = maxleg
+        st._mutable = bool(mutable)
+        st._canonical_label_cache = None
+        st._hash = None
+        if not self._mutable and not mutable:
+            st._graph_cache = (self, edge_to_legs)
         return (st, edge_to_legs) if edge_map else st
 
     def _repr_(self):
@@ -646,6 +779,52 @@ class DecoratedGraph(SageObject):
 
         return ans
 
+    def identity_morphism(self):
+        r"""
+        Return the identity morphism contracting no edge.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: DecoratedGraph([0], [[1, 2, 3]], []).identity_morphism()
+            DecoratedGraphMorphism(
+                domain=DecoratedGraph([0], [[3, 2, 1]], []),
+                codomain=DecoratedGraph([0], [[3, 2, 1]], []),
+                vertex_images=(0,),
+                edge_preimages={})
+            sage: DecoratedGraph([2, 2], [[], []], [(0, 1, 2), (0, 0, 1)]).identity_morphism()
+            DecoratedGraphMorphism(
+                domain=DecoratedGraph([2, 2], [[], []], [(0, 1, 2), (0, 0, 1)]),
+                codomain=DecoratedGraph([2, 2], [[], []], [(0, 1, 2), (0, 0, 1)]),
+                vertex_images=(0, 1),
+                edge_preimages={(0, 0): {(0, 0): 1}, (0, 1): {(0, 1): 2}})
+        """
+        return DecoratedGraphMorphism(self, self, tuple(self.vertices()), {(u, v): {(u, v): m} for (u, v, m) in self.edges()}, check=False)
+
+    def trivial_morphism(self, codomain=None, check=True):
+        r"""
+        Return the trivial morphism contracting all edges.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: DecoratedGraph([0], [[1, 2, 3]], []).trivial_morphism()
+            DecoratedGraphMorphism(
+                domain=DecoratedGraph([0], [[3, 2, 1]], []),
+                codomain=DecoratedGraph([0], [[3, 2, 1]], []),
+                vertex_images=(0,),
+                edge_preimages={})
+            sage: DecoratedGraph([2, 2], [[], []], [(0, 1, 2), (0, 0, 1)]).trivial_morphism()
+            DecoratedGraphMorphism(
+                domain=DecoratedGraph([2, 2], [[], []], [(0, 1, 2), (0, 0, 1)]),
+                codomain=DecoratedGraph([6], [[]], []),
+                vertex_images=(0, 0),
+                edge_preimages={})
+        """
+        if codomain is None:
+            codomain = trivial_decorated_graph(self.genus(), self.markings())
+        return DecoratedGraphMorphism(self, codomain, (0,) * self.num_verts(), {}, check=check)
+
     def relabelling_morphism(self, perm, codomain=None):
         r"""
         Return the relabelling from this graph to the one relabelled with the permutation
@@ -778,9 +957,15 @@ class DecoratedGraph(SageObject):
         if all(len(atom) == 1 for atom in partition):
             # trivial partition
             perm = [None] * nv
+            trivial_perm = True
             for i, atom in enumerate(partition):
                 perm[atom[0]] = i
-            h = self._graph.relabel(perm, inplace=False, immutable=True)
+                trivial_perm &= atom[0] == i
+            if trivial_perm:
+                # trivial relabelling (avoids a lot of graph copies)
+                h = self._graph.copy(immutable=True)
+            else:
+                h = self._graph.relabel(perm, inplace=False, immutable=True)
             perm = tuple(perm)
         else:
             h, perm = self._graph.canonical_label(partition=partition, edge_labels=True, certificate=True)
@@ -891,7 +1076,7 @@ class DecoratedGraph(SageObject):
             self._automorphism_group = group
         return group
 
-    def vertices_are_in_same_orbit(self, v1, v2):
+    def vertices_are_in_same_orbit(self, v1, v2, check=True):
         r"""
         Return whether the vertices ``v1`` and ``v2`` belong to the same orbit
         under the automorphism group of this graph.
@@ -903,9 +1088,9 @@ class DecoratedGraph(SageObject):
             sage: [(u, v) for u in stg.vertices() for v in stg.vertices() if stg.vertices_are_in_same_orbit(u, v)]
             [(0, 0), (0, 2), (1, 1), (2, 0), (2, 2)]
         """
-        # NOTE: check can be dropped if time consuming
-        self._check_vertex(v1)
-        self._check_vertex(v2)
+        if check:
+            v1 = self._check_vertex(v1)
+            v2 = self._check_vertex(v2)
 
         # equality
         if v1 == v2:
@@ -1409,7 +1594,11 @@ class DecoratedGraph(SageObject):
     def _splitting_partitions(self, v, moduli):
         pass
 
-    def _canonical_splitting_data(self, v):
+    def _canonical_splitting_data(self, v,
+                                  min_multiplicity,
+                                  max_multiplicity,
+                                  min_genus,
+                                  max_genus):
         r"""
         Iterate through all the 5-tuples ``(mult, g, marking, loops, edges)``
         to be fed to :meth:`degenerate_sep`.
@@ -1439,13 +1628,18 @@ class DecoratedGraph(SageObject):
         snd_feature = None if len(features) == 1 else features[max_atom - 1]
 
         g = self._genera[v]
-        loops = self._loops[v]
+        l = self._loops[v]
+        if min_genus > g:
+            return
+        if min_multiplicity > l + 1:
+            return
+
         markings = self._markings[v]
-        neighbors = sorted(self._graph.neighbor_iterator(v))
+        neighbors = list(self._graph.neighbor_iterator(v))
         edge_mults = [self._graph.edge_label(v, w) for w in neighbors]
 
         # stability condition
-        stab = 2 * g + 2 * loops + sum(edge_mults) + len(markings)
+        stab = 2 * g + 2 * l + sum(edge_mults) + len(markings)
         dim = features[max_atom][1]
         assert stab >= 3
         if stab == 3:
@@ -1472,7 +1666,7 @@ class DecoratedGraph(SageObject):
             yield from vectors_mod_perm_group([0] * len(neighbors), edge_mults, group)
 
         def split_loops():
-            return range(1, loops + 2)
+            return range(min_multiplicity, max_multiplicity + 1)
 
         parts, marking_mults = to_exp_list(markings)
 
@@ -1484,18 +1678,17 @@ class DecoratedGraph(SageObject):
             return itertools.product(*(range(i == 0, c + 1) for i, c in enumerate(marking_mults)))
 
         def split_genus():
-            return range(self._genera[v] + 1)
+            return range(min_genus, max_genus + 1)
 
         # NOTE: all loops must go to the other vertex (the smaller one) because we put
         # priority on loops for canonical_edge
-        loops = self._loops[v]
         l0 = 0
         for edges0_mults in split_edges():
             for markings0_mults in split_markings():
                 for g0 in split_genus():
                     for mult in split_loops():
                         # check stability condition
-                        l1 = loops - mult + 1
+                        l1 = l - mult + 1
                         g1 = g - g0
                         edges1_mults = [m - m0 for m, m0 in zip(edge_mults, edges0_mults)]
                         markings1_mults = tuple([m - m0 for m, m0 in zip(marking_mults, markings0_mults)])
@@ -1528,7 +1721,7 @@ class DecoratedGraph(SageObject):
                                 continue
                             yield (mult, g0, markings0, l0, [(w, m) for w, m in zip(neighbors, edges0_mults) if m])
 
-    def canonical_degenerations(self, mutable=False, verbose=False):
+    def canonical_degenerations(self, target_max_moduli=None, current_moduli=None, target_moduli=None, mutable=False, verbose=False):
         r"""
         Iterate through the canonical degenerations of this stable graph.
 
@@ -1541,7 +1734,79 @@ class DecoratedGraph(SageObject):
             sage: sg2.contract_edge(u, v)
             sage: sg2.set_immutable()
             sage: assert(sg.canonical_label() in [sg3.canonical_label() for sg3 in sg2.canonical_degenerations()])
+
+        TESTS::
+
+            sage: def by_moduli(graph_list):
+            ....:     answer = [set() for _ in range(5)]
+            ....:     for g in graph_list:
+            ....:         answer[g.moduli()].add(g)
+            ....:     return answer
+
+        From smooth::
+
+            sage: for g in [DecoratedGraph([0], [[1, 2, 3, 4, 5]], []),
+            ....:           DecoratedGraph([3], [[]], []),
+            ....:           DecoratedGraph([3], [[1]], []),
+            ....:           DecoratedGraph([3], [[2, 1]], [])]:
+            ....:     l1 = by_moduli(g.canonical_degenerations())
+            ....:     l2 = [set(g.canonical_degenerations(current_moduli=0, target_moduli=m)) for m in range(5)]
+            ....:     assert l1 == l2
+
+        From rational tail not smooth::
+
+            sage: for g in [DecoratedGraph([0, 0], [[3, 2, 1], [3, 2, 1]], [(0, 1, 1)]),
+            ....:           DecoratedGraph([1, 0], [[2, 1], [1, 1]], [(0, 1, 1)]),
+            ....:           DecoratedGraph([1, 0], [[1, 1], [2, 1]], [(0, 1, 1)])]:
+            ....:     l1 = by_moduli(g.canonical_degenerations())
+            ....:     assert not l1[0]
+            ....:     del l1[0]
+            ....:     l2 = [set(g.canonical_degenerations(current_moduli=1, target_moduli=m)) for m in range(1, 5)]
+            ....:     assert l1 == l2
+
+        From compact type not rational tails::
+
+            sage: for g in [DecoratedGraph([1, 1], [[3, 2, 1], [3, 2, 1]], [(0, 1, 1)]),
+            ....:           DecoratedGraph([2, 1], [[2, 1], [1, 1]], [(0, 1, 1)]),
+            ....:           DecoratedGraph([2, 1], [[1, 1], [2, 1]], [(0, 1, 1)])]:
+            ....:     l1 = by_moduli(g.canonical_degenerations())
+            ....:     assert not l1[0] and not l1[1]
+            ....:     del l1[0:2]
+            ....:     l2 = [set(g.canonical_degenerations(current_moduli=2, target_moduli=m)) for m in range(2, 5)]
+            ....:     assert l1 == l2
+
+        From tree like not compact type::
+
+            sage: for g in [DecoratedGraph([0, 0], [[3, 2, 1], [3, 2, 1]], [(0, 1, 1), (1, 1, 1)]),
+            ....:           DecoratedGraph([1, 0], [[2, 1], [1, 1]], [(0, 1, 1), (1, 1, 3)]),
+            ....:           DecoratedGraph([1, 0], [[1, 1], [2, 1]], [(0, 1, 1), (1, 1, 3)])]:
+            ....:     l1 = by_moduli(g.canonical_degenerations())
+            ....:     assert not l1[0] and not l1[1] and not l1[2]
+            ....:     del l1[0:3]
+            ....:     l2 = [set(g.canonical_degenerations(current_moduli=3, target_moduli=m)) for m in range(3, 5)]
+            ....:     assert l1 == l2
+
+        From stable not tree like::
+
+            sage: for g in [DecoratedGraph([1, 0, 0, 0, 0], [[], [], [], [], []], [(i, j, 1) for i in range(5) for j in range(i, 5)]),
+            ....:           DecoratedGraph([1, 0], [[], []], [(0, 1, 4)])]:
+            ....:     l1 = by_moduli(g.canonical_degenerations())
+            ....:     assert not l1[0] and not l1[1] and not l1[2] and not l1[3]
+            ....:     del l1[0:4]
+            ....:     l2 = [set(g.canonical_degenerations(current_moduli=4, target_moduli=m)) for m in range(4, 5)]
+            ....:     assert l1 == l2
         """
+        if target_moduli is None and target_max_moduli is None:
+            target_max_moduli = MODULI_ST
+        elif target_moduli is not None and target_max_moduli is not None:
+            raise ValueError('at most one of target_moduli and target_max_moduli could be set')
+        if target_moduli is not None:
+            assert current_moduli is not None and target_moduli >= current_moduli
+            if target_moduli == MODULI_SM:
+                return
+        elif target_max_moduli == MODULI_SM:
+            return
+
         nv = self._graph.num_verts()
         if nv == 1:
             v = 0
@@ -1553,8 +1818,24 @@ class DecoratedGraph(SageObject):
                 return
             v = partition[-1][0]
 
+        g = self._genera[v]
+        l = self._loops[v]
+
+        if g > 0:
+            if target_moduli is None:
+                create_loop = target_max_moduli >= MODULI_TL
+            else:
+                if target_moduli < MODULI_TL:
+                    create_loop = False
+                elif target_moduli == MODULI_TL:
+                    create_loop = True
+                else:
+                    create_loop = current_moduli == MODULI_ST
+        else:
+            create_loop = False
+
         # loop creation
-        if self._genera[v]:
+        if create_loop:
             possibly_canonical = True
             if nv > 1 and len(features) > 1:
                 markings, dimension, g, l, mults = features[-1]
@@ -1574,9 +1855,48 @@ class DecoratedGraph(SageObject):
                     print('  v         = {}'.format(v))
 
         # vertex splitting
-        for mult, g0, markings0, loops0, edges0 in self._canonical_splitting_data(v):
+        if target_moduli is None:
+            if target_max_moduli <= MODULI_RT:
+                if g == 0:
+                    splitting_data = self._canonical_splitting_data(v, 1, 1, 0, 0)
+                elif g == 1:
+                    splitting_data = self._canonical_splitting_data(v, 1, 1, 0, 1)
+                else:
+                    splitting_data = itertools.chain(self._canonical_splitting_data(v, 1, 1, 0, 0),
+                                                     self._canonical_splitting_data(v, 1, 1, g, g))
+            elif target_max_moduli == MODULI_CT or target_max_moduli == MODULI_TL:
+                splitting_data = self._canonical_splitting_data(v, 1, 1, 0, g)
+            else:
+                assert target_max_moduli == MODULI_ST
+                splitting_data = self._canonical_splitting_data(v, 1, l + 1, 0, g)
+        else:
+            if target_moduli == MODULI_RT:
+                # current_moduli is SM or RT
+                if g == 0:
+                    splitting_data = self._canonical_splitting_data(v, 1, 1, 0, 0)
+                elif g == 1:
+                    splitting_data = self._canonical_splitting_data(v, 1, 1, 0, 1)
+                else:
+                    splitting_data = itertools.chain(self._canonical_splitting_data(v, 1, 1, 0, 0),
+                                                     self._canonical_splitting_data(v, 1, 1, g, g))
+            elif target_moduli == MODULI_CT:
+                if current_moduli < MODULI_CT:
+                    splitting_data = self._canonical_splitting_data(v, 1, 1, 1, g - 1)
+                else:
+                    splitting_data = self._canonical_splitting_data(v, 1, 1, 0, g)
+            if target_moduli == MODULI_TL:
+                if current_moduli < MODULI_TL:
+                    return
+                splitting_data = self._canonical_splitting_data(v, 1, 1, 0, g)
+            if target_moduli == MODULI_ST:
+                if current_moduli < MODULI_ST:
+                    splitting_data = self._canonical_splitting_data(v, 2, l + 1, 0, g)
+                else:
+                    splitting_data = self._canonical_splitting_data(v, 1, l + 1, 0, g)
+
+        for mult, g0, markings0, l0, edges0 in splitting_data:
             sg = self.copy(mutable=True)
-            sg.degenerate_sep(v, mult, g0, markings0, loops0, edges0, check=False)
+            sg.degenerate_sep(v, mult, g0, markings0, l0, edges0, check=False)
             if not mutable:
                 sg.set_immutable()
             if sg.edge_is_canonical(nv, v, check=False):
@@ -1587,7 +1907,7 @@ class DecoratedGraph(SageObject):
                 print('  v         = {}'.format(v))
                 print('  mult      = {}'.format(mult))
                 print('  markings0 = {}'.format(markings0))
-                print('  loops0    = {}'.format(loops0))
+                print('  loops0    = {}'.format(l0))
                 print('  edges0    = {}'.format(edges0))
 
 
@@ -1657,6 +1977,15 @@ class DecoratedGraphMorphism(SageObject):
             self._check()
 
     def _check(self):
+        r"""
+        TESTS::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph, DecoratedGraphMorphism
+            sage: dg = DecoratedGraphMorphism(DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)]),
+            ....:                        DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)]),
+            ....:                        (1, 0),
+            ....:                        {(0, 0): {(0, 0): 1}, (0, 1): {(0, 1): 1}, (1, 1): {(1, 1): 1}})
+        """
         if not isinstance(self._domain, DecoratedGraph):
             raise ValueError('invalid domain')
         if not isinstance(self._codomain, DecoratedGraph):
@@ -1667,14 +1996,16 @@ class DecoratedGraphMorphism(SageObject):
         if len(self._edge_preimages) != self._codomain.num_edges(multiplicities=False):
             raise ValueError('invalid edge_preimages')
         for (u1, v1), preimage in self._edge_preimages.items():
-            if not self._codomain.has_edge(u1, v1) or u1 > v1 or not all(isinstance(m, numbers.Integral) for m in preimage.values()) or sum(preimage.values()) > self._codomain.edge_multiplicity(u1, v1):
+            if (not self._codomain.has_edge(u1, v1) or
+                    u1 > v1 or
+                    not all(isinstance(m, numbers.Integral) and m > 0 for m in preimage.values()) or
+                    sum(preimage.values()) != self._codomain.edge_multiplicity(u1, v1)):
                 raise ValueError('invalid edge_preimages {}'.format(self._edge_preimages))
-            if not all(self._domain.has_edge(u2, v2) and
-                       u2 <= v2 and
-                       m > 0 and
-                       ((u1, v1) == (self._vertex_images[u2], self._vertex_images[v2]) or (u1, v1) == (self._vertex_images[v2], self._vertex_images[u2])) and
-                       m <= self._domain.edge_multiplicity(u2, v2)
-                       for (u2, v2), m in preimage.items()):
+            if any(not self._domain.has_edge(u2, v2) or
+                   u2 > v2 or
+                   m > self._domain.edge_multiplicity(u2, v2) and
+                   (u1, v1) != _edge(self._vertex_images[u2], self._vertex_images[v2])
+                   for (u2, v2), m in preimage.items()):
                 raise ValueError('invalid edge_preimages')
 
     def __eq__(self, other):
@@ -1960,7 +2291,7 @@ class DecoratedGraphMorphism(SageObject):
             perm = perm.domain()
 
         return (all(self._vertex_images[v] == self._vertex_images[perm[v]] for v in self._domain.vertices()) and
-                 all(preimages == {_edge(perm[u1], perm[v1]): m for (u1, v1), m in preimages.items()} for (u2, v2), preimages in self._edge_preimages.items()))
+                all(preimages == {_edge(perm[u1], perm[v1]): m for (u1, v1), m in preimages.items()} for (u2, v2), preimages in self._edge_preimages.items()))
 
     def domain_automorphism_action(self, perm, check=True):
         r"""
@@ -1992,7 +2323,7 @@ class DecoratedGraphMorphism(SageObject):
 
         vertex_images = tuple(self._vertex_images[perm[v]] for v in self._domain.vertices())
         edge_preimages = {(u2, v2): {_edge(perm[u1], perm[v1]): m for (u1, v1), m in preimages.items()}
-                                     for (u2, v2), preimages in self._edge_preimages.items()}
+                          for (u2, v2), preimages in self._edge_preimages.items()}
         return DecoratedGraphMorphism(self._domain, self._codomain, vertex_images, edge_preimages)
 
 
@@ -2023,16 +2354,29 @@ def trivial_decorated_graph(g, markings):
     return DecoratedGraph([g], [markings])
 
 
-def stable_graphs(g, markings, rmax):
+def stable_graphs(g, markings, rmax=None, moduli=None):
     r"""
-    Return the list of stable graphs of genus ``g``, given ``markings`` up to
-    dimension ``rmax``.
+    Return the list of stable graphs of genus ``g`` and given ``markings``.
 
     The output is a list of lists, where each bucket corresponds to the
     decorated graphs of given dimension. This function is similar to
     :func:`admcycles.admcycles.list_strata` but returns a list of lists of
     :class:`DecoratedGraph` rather than a list of
     :class:`admcycles.stable_graph.StableGraph`.
+
+    INPUT:
+
+    g : genus
+
+    markings : integer or list
+      the markings
+
+    rmax : integer
+      bound for the number of edges
+
+    moduli : string or integer
+      a moduli, either ``'stable'``, ``'tree_like'``, ``'compact_type'``,
+      ``'rational_tail'`` or ``'smooth'``.
 
     EXAMPLES::
 
@@ -2058,6 +2402,26 @@ def stable_graphs(g, markings, rmax):
         1 4 [1, 12, 43, 68, 39]
         1 5 [1, 27, 171, 470, 610, 297]
 
+    Genus 1 rational tails::
+
+        sage: for n in range(1, 6):
+        ....:     print(1, n, list(map(len, stable_graphs(1, n, moduli='rational_tails'))))
+        1 1 [1]
+        1 2 [1, 1]
+        1 3 [1, 4, 3]
+        1 4 [1, 11, 25, 15]
+        1 5 [1, 26, 130, 210, 105]
+
+    Genus 1 tree like::
+
+        sage: for n in range(1, 6):
+        ....:     print(1, n, list(map(len, stable_graphs(1, n, moduli='tree_like'))))
+        1 1 [1, 1]
+        1 2 [1, 2, 1]
+        1 3 [1, 5, 7, 3]
+        1 4 [1, 12, 36, 40, 15]
+        1 5 [1, 27, 156, 340, 315, 105]
+
     Genus 2::
 
         sage: for n in range(0, 5):
@@ -2068,20 +2432,68 @@ def stable_graphs(g, markings, rmax):
         2 3 [1, 9, 40, 112, 179, 156, 58]
         2 4 [1, 20, 134, 526, 1262, 1794, 1406, 465]
 
-    Genus 3::
+    Genus 2 with moduli::
+
+        sage: for n in range(0, 5):
+        ....:     for moduli in ['sm', 'rt', 'ct', 'tl']:
+        ....:         print(2, n, moduli, list(map(len, stable_graphs(2, n, moduli=moduli))))
+        2 0 sm [1]
+        2 0 rt [1]
+        2 0 ct [1, 1]
+        2 0 tl [1, 2, 2, 1]
+        2 1 sm [1]
+        2 1 rt [1]
+        2 1 ct [1, 1, 1]
+        2 1 tl [1, 2, 4, 2, 1]
+        2 2 sm [1]
+        2 2 rt [1, 1]
+        2 2 ct [1, 3, 4, 2]
+        2 2 tl [1, 4, 10, 12, 7, 2]
+        2 3 sm [1]
+        2 3 rt [1, 4, 3]
+        2 3 ct [1, 8, 20, 22, 9]
+        2 3 tl [1, 9, 33, 66, 69, 37, 9]
+        2 4 sm [1]
+        2 4 rt [1, 11, 25, 15]
+        2 4 ct [1, 19, 91, 183, 170, 60]
+        2 4 tl [1, 20, 119, 358, 601, 558, 275, 60]
+
+    Genus 3 with moduli::
 
         sage: for n in range(0, 3):
-        ....:     print(3, n, list(map(len, stable_graphs(3, n, 6 + n))))
-        3 0 [1, 2, 5, 9, 12, 8, 5]
-        3 1 [1, 3, 10, 26, 44, 51, 34, 12]
-        3 2 [1, 6, 27, 91, 216, 350, 370, 228, 66]
+        ....:     for moduli in ['sm', 'rt', 'ct', 'tl', 'st']:
+        ....:         print(3, n, moduli, list(map(len, stable_graphs(3, n, moduli=moduli))))
+        3 0 sm [1]
+        3 0 rt [1]
+        3 0 ct [1, 1, 1, 1]
+        3 0 tl [1, 2, 4, 6, 4, 2, 1]
+        3 0 st [1, 2, 5, 9, 12, 8, 5]
+        3 1 sm [1]
+        3 1 rt [1]
+        3 1 ct [1, 2, 3, 3, 1]
+        3 1 tl [1, 3, 8, 15, 16, 11, 5, 1]
+        3 1 st [1, 3, 10, 26, 44, 51, 34, 12]
+        3 2 sm [1]
+        3 2 rt [1, 1]
+        3 2 ct [1, 5, 12, 17, 13, 4]
+        3 2 tl [1, 6, 22, 55, 88, 89, 57, 22, 4]
+        3 2 st [1, 6, 27, 91, 216, 350, 370, 228, 66]
 
-    Genus 4::
+    Genus 4 with moduli::
 
         sage: for n in range(0, 2):
-        ....:     print(4, n, list(map(len, stable_graphs(4, n, 9 + n))))
-        4 0 [1, 3, 7, 21, 43, 75, 89, 81, 42, 17]
-        4 1 [1, 4, 17, 57, 161, 344, 565, 657, 534, 259, 67]
+        ....:     for moduli in ['sm', 'rt', 'ct', 'tl', 'st']:
+        ....:         print(4, n, moduli, list(map(len, stable_graphs(4, n, moduli=moduli))))
+        4 0 sm [1]
+        4 0 rt [1]
+        4 0 ct [1, 2, 2, 3, 2, 1]
+        4 0 tl [1, 3, 6, 13, 19, 21, 14, 9, 3, 1]
+        4 0 st [1, 3, 7, 21, 43, 75, 89, 81, 42, 17]
+        4 1 sm [1]
+        4 1 rt [1]
+        4 1 ct [1, 3, 7, 10, 11, 6, 2]
+        4 1 tl [1, 4, 14, 35, 70, 96, 97, 67, 34, 10, 2]
+        4 1 st [1, 4, 17, 57, 161, 344, 565, 657, 534, 259, 67]
 
     The big ones::
 
@@ -2097,19 +2509,64 @@ def stable_graphs(g, markings, rmax):
         [1, 8, 46, 202, 705, 1919, 3999, 6200, 6890, 5188, 2368, 511]
         sage: g=5; n=0; print(list(map(len, stable_graphs(g, n, 3 * g - 3 + n)))) # long time ~ 6 secs
         [1, 3, 11, 34, 100, 239, 492, 784, 1002, 926, 632, 260, 71]
+
+    TESTS:
+
+    All types are the same in genus 0::
+
+        sage: for n in range(3, 8):
+        ....:     l_rt = list(stable_graphs(0, n, -3 + n, 'rational_tails'))
+        ....:     l_ct = list(stable_graphs(0, n, -3 + n, 'compact_type'))
+        ....:     l_tl = list(stable_graphs(0, n, -3 + n, 'tree_like'))
+        ....:     l_st = list(stable_graphs(0, n, -3 + n, 'stable'))
+        ....:     assert l_rt == l_ct == l_tl == l_st
+
+    Compact type and rational tails are the same in genus 1::
+
+        sage: for n in range(1, 5):
+        ....:     l_rt = list(stable_graphs(1, n, moduli='rational_tails'))
+        ....:     l_ct = list(stable_graphs(1, n, moduli='compact_type'))
+        ....:     assert l_rt == l_ct
+
+    Compare filtering versus restricted canonical generation::
+
+        sage: for g, n in [(0, 3), (0, 4), (0, 5),
+        ....:              (1, 1), (1, 2), (1, 3),
+        ....:              (2, 0), (2, 1), (2, 2), (2, 3),
+        ....:              (3, 0), (3, 1),
+        ....:              (4, 0)]:
+        ....:     graph_list = stable_graphs(g, n)
+        ....:     for moduli in ['sm', 'rt', 'ct', 'tl']:
+        ....:         graph_list_moduli = stable_graphs(g, n, moduli=moduli)
+        ....:         subgraph_list = [[dg for dg in l if not dg.vanishes(moduli)] for l in graph_list_moduli]
+        ....:         length1 = [len(l) for l in graph_list_moduli]
+        ....:         length2 = [len(l) for l in subgraph_list if l]
+        ....:         assert length1 == length2
     """
-    if not isinstance(g, numbers.Integral) or not isinstance(rmax, numbers.Integral):
-        raise ValueError('invalid input')
+    if not isinstance(g, numbers.Integral):
+        raise TypeError('stable_graphs: invalid type for g')
     g = int(g)
-    rmax = int(rmax)
-    if g < 0 or rmax < 0:
+    if g < 0:
         raise ValueError('invalid input')
+
     graphs = [[trivial_decorated_graph(g, markings)]]
     n = graphs[0][0].num_markings()
-    if rmax > 3 * g - 3 + n:
-        raise ValueError('invalid argument r')
+    if 3 * g - 3 + n < 0:
+        raise ValueError('stable_graphs: unstable data (g, n)')
+
+    moduli = get_moduli(moduli)
+    bound = num_edges_bound(g, n, moduli)
+    if rmax is None:
+        rmax = bound
+    else:
+        if not isinstance(rmax, numbers.Integral):
+            raise TypeError('stable_graphs: invalid type for rmax')
+        rmax = int(rmax)
+        if rmax < 0 or rmax > bound:
+            raise ValueError('stable_graphs: invalid argument rmax (must be positive integer at most {})'.format(bound))
+
     for r in range(1, rmax + 1):
         graphs.append([])
         for g in graphs[-2]:
-            graphs[-1].extend(g.canonical_degenerations())
+            graphs[-1].extend(g.canonical_degenerations(moduli))
     return graphs
