@@ -16,16 +16,18 @@ the multiplicity available in
 :class:`admcycles.decorated_graph.DecoratedGraphMorphism.multiplicity`.
 """
 
+
 from collections import defaultdict
 import itertools
 import numbers
 
 from sage.structure.sage_object import SageObject
 from sage.libs.gap.libgap import libgap
-from sage.combinat.integer_lists.invlex import IntegerListsLex
 
-from .decorated_graph import DecoratedGraph, DecoratedGraphMorphism, trivial_decorated_graph
-from .vectors_mod_perm_group import is_trivial_group, orbit_representatives
+from .decorated_graph import DecoratedGraph, DecoratedGraphMorphism, trivial_decorated_graph, _edge
+from .vectors_mod_perm_group import is_trivial_group, orbit_representatives, integer_lists_lex
+from .moduli import MODULI_SM, MODULI_ST, get_moduli, num_edges_bound, _moduli_to_str
+from .union_find import UnionFind
 
 
 def vertex_merge_check(g1, g2, contracted_edge, vertex_map):
@@ -62,6 +64,8 @@ def loop_contraction_check(g1, g2, contracted_loop, vertex_map):
 
 def loops_preimages(g1, g2, atom, v, edges, loops):
     r"""
+    Helper for :func:`pre_morphism_lifts`.
+
     EXAMPLES::
 
         sage: from admcycles.decorated_graph import DecoratedGraph
@@ -70,8 +74,8 @@ def loops_preimages(g1, g2, atom, v, edges, loops):
         sage: g2 = DecoratedGraph([1], [[1]], [(0, 0, 1)])
         sage: atom = [0, 1, 2]
         sage: v = 0
-        sage: edges = [(0, 2, 1), (1, 2, 1)]
-        sage: loops = [(0, 1)]
+        sage: edges = [(0, 2, 0, 1), (1, 2, 0, 1)]
+        sage: loops = [(0, 0, 1)]
         sage: list(loops_preimages(g1, g2, atom, v, edges, loops))
         [{(0, 0): 1}]
 
@@ -80,7 +84,7 @@ def loops_preimages(g1, g2, atom, v, edges, loops):
         sage: atom = [0]
         sage: v = 0
         sage: edges = []
-        sage: loops = [(0, 2)]
+        sage: loops = [(0, 0, 2)]
         sage: list(loops_preimages(g1, g2, atom, v, edges, loops))
         [{(0, 0): 1}]
 
@@ -88,73 +92,119 @@ def loops_preimages(g1, g2, atom, v, edges, loops):
         sage: g2 = DecoratedGraph([1, 1], [[], []], [(0, 1, 1), (1, 1, 2)])
         sage: atom = [0, 1, 3, 4]
         sage: v = 1
-        sage: edges = [(0, 1, 2), (0, 3, 1), (1, 4, 1), (3, 4, 1)]
-        sage: loops = [(4, 1)]
+        sage: edges = [(0, 1, 0, 2), (0, 3, 0, 1), (1, 4, 0, 1), (3, 4, 0, 1)]
+        sage: loops = [(4, 0, 1)]
         sage: list(loops_preimages(g1, g2, atom, v, edges, loops))
-        [{(0, 1): 2},
-         {(0, 1): 1, (0, 3): 1},
+        [{(0, 1): 1, (3, 4): 1},
          {(0, 1): 1, (1, 4): 1},
-         {(0, 1): 1, (3, 4): 1},
-         {(0, 1): 1, (4, 4): 1},
-         {(0, 3): 1, (4, 4): 1},
+         {(0, 1): 1, (0, 3): 1},
+         {(0, 1): 2},
+         {(3, 4): 1, (4, 4): 1},
          {(1, 4): 1, (4, 4): 1},
-         {(3, 4): 1, (4, 4): 1}]
+         {(0, 3): 1, (4, 4): 1},
+         {(0, 1): 1, (4, 4): 1}]
     """
+    assert list(atom) == sorted(atom)
     nl2 = g2._loops[v]
     if not nl2:
-        yield {}
+        if (all(m_low == 0 for u, v, m_low, m_high in edges) and
+                all(m_low == 0 for v, m_low, m_high in loops)):
+            yield {}
         return
     nv1 = len(atom)
     if nv1 == 1:
-        yield {(atom[0], atom[0]): nl2}
+        if loops[0][1] <= nl2 <= loops[0][2]:
+            yield {(atom[0], atom[0]): nl2}
         return
 
-    edge_multiplicities = [m for u, v, m in edges]
-    loop_multiplicities = [m for v, m in loops]
+    edge_multiplicities = [m_high for u, v, m_low, m_high in edges]
+    edge_lower_bounds = [m_low for u, v, m_low, m_high in edges]
+    loop_multiplicities = [m_high for v, m_low, m_high in loops]
+    loop_lower_bounds = [m_low for v, m_low, m_high in loops]
     ne1 = sum(edge_multiplicities)
     nl1 = sum(loop_multiplicities)
     assert nv1 - 1 <= ne1 + nl1 - nl2
     assert nl2 <= ne1 + nl1
+    assert all(0 <= m_low <= m_high for _, _, m_low, m_high in edges)
+    assert all(0 <= m_low <= m_high for _, m_low, m_high in loops)
 
     # iterate through the nl2-subsets of edges or loops whose complement
-    # is connected. We contract a edge and b loops. These numbers must
+    # is connected. We contract a edges and b loops. These numbers must
     # satisfy
-    # a + b = ne1 + nl1 - nl2
-    # nv1 - 1 <= a <= ne1
-    # 0 <= b <= nl1 (or equivalently ne1 - nl2 <= a <= ne1 + nl1 - nl2)
-    min_contracted_edges = max(nv1 - 1, ne1 - nl2)
-    max_contracted_edges = min(ne1, ne1 + nl1 - nl2)
+    #   a + b = ne1 + nl1 - nl2
+    #   nv1 - 1 <= a <= ne1
+    #   ne1 - a >= sum(edge_lower_bounds)
+    #   0 <= b <= nl1 - sum(loop_lower_bounds)
+    min_contracted_edges = max(nv1 - 1, ne1 - nl2 + sum(loop_lower_bounds))
+    max_contracted_edges = min(ne1 - sum(edge_lower_bounds), ne1 + nl1 - nl2)
+    assert min_contracted_edges >= 0
+    assert max_contracted_edges >= 0
     for a in range(min_contracted_edges, max_contracted_edges + 1):
         b = ne1 + nl1 - nl2 - a
-
         if nv1 == 2:
             # optimize an easy case
             assert len(edge_multiplicities) == 1
             remaining_edges = [ne1 - a]
-            remaining_edges = [((u, v), m) for (u, v, m0), m in zip(edges, remaining_edges) if m]
-            for remaining_loops in IntegerListsLex(nl1 - b, length=len(loop_multiplicities), ceiling=loop_multiplicities, element_constructor=list):
-                remaining_loops = [((v, v), m) for (v, m0), m in zip(loops, remaining_loops) if m]
+            remaining_edges = [((u, v), m) for (u, v, _, m0), m in zip(edges, remaining_edges) if m]
+            for remaining_loops in integer_lists_lex(nl1 - b, loop_lower_bounds, loop_multiplicities):
+                remaining_loops = [((v, v), m) for (v, _, m0), m in zip(loops, remaining_loops) if m]
                 yield dict(remaining_edges + remaining_loops)
 
         else:
-            # in the general case, we rely on Graph.is_connected()
-            for remaining_edges in IntegerListsLex(ne1 - a, length=len(edge_multiplicities), ceiling=edge_multiplicities, element_constructor=list):
-                s1 = g1._graph.subgraph(vertices=atom, edges=[(u, v) for (u, v, m0), m in zip(edges, remaining_edges) if m != m0])
-                if not s1.is_connected():
+            # in the general case, we simply drop the non-connected ones
+            # TODO: it should not be too hard to implement a smarter iterator which
+            # does not go via filtering
+            # See https://gitlab.com/modulispaces/admcycles/-/issues/102
+            for remaining_edges in integer_lists_lex(ne1 - a, edge_lower_bounds, edge_multiplicities):
+                # connexity check
+                U = UnionFind(atom[-1] + 1)
+                fusions = 0
+                for (u, v, _, m0), m in zip(edges, remaining_edges):
+                    if m != m0:
+                        fusions += U.union(u, v)
+                if fusions != len(atom) - 1:
                     continue
-                remaining_edges = [((u, v), m) for (u, v, m0), m in zip(edges, remaining_edges) if m]
-                for remaining_loops in IntegerListsLex(nl1 - b, length=len(loop_multiplicities), ceiling=loop_multiplicities, element_constructor=list):
-                    remaining_loops = [((v, v), m) for (v, m0), m in zip(loops, remaining_loops) if m]
+                remaining_edges = [((u, v), m) for (u, v, _, m0), m in zip(edges, remaining_edges) if m]
+                for remaining_loops in integer_lists_lex(nl1 - b, loop_lower_bounds, loop_multiplicities):
+                    remaining_loops = [((v, v), m) for (v, _, m0), m in zip(loops, remaining_loops) if m]
                     yield dict(remaining_edges + remaining_loops)
 
 
-def pre_morphism_lifts(g1, g2, vertex_map):
+def _check_vertex_map(g1, g2, vertex_map):
+    for u, v, m in g1.edges():
+        U = vertex_map[u]
+        V = vertex_map[v]
+        if U != V:
+            assert g2.has_edge(U, V)
+
+    vertex_partition = [[] for _ in range(g2.num_verts())]
+    for i, j in enumerate(vertex_map):
+        vertex_partition[j].append(i)
+
+    for u2, v2, m2 in g2._graph.edges():
+        assert m2 == sum(g1._graph.edge_label(u1, v1)
+                         for u1 in vertex_partition[u2]
+                         for v1 in g1._graph.neighbor_iterator(u1)
+                         if v1 in vertex_partition[v2])
+
+
+def pre_morphism_lifts(g1, g2, vertex_map, forced_edges=None):
     r"""
     Return the list of edge preimages from the decorated graph ``g1``
     to the decorated graph ``g2`` with the the given pre-morphism ``vertex_map``.
 
-    EXAMPLES::
+    INPUT:
 
+    g1, g2: decorated graphs
+
+    vertex_map: tuple or list
+      the mapping of the vertices of ``g1`` to the ones of ``g2``
+
+    forced_edges: optional dictionary
+      some edges in ``g1`` that are forced to be in the edge preimages
+      of the morphism
+
+    EXAMPLES::
 
         sage: from admcycles.decorated_graph import DecoratedGraph
         sage: from admcycles.stable_graph_poset import pre_morphism_lifts
@@ -176,35 +226,94 @@ def pre_morphism_lifts(g1, g2, vertex_map):
         sage: vertex_map = (0, 0)
         sage: list(pre_morphism_lifts(g1, g2, vertex_map))
         [{}]
+
+        sage: g1 = DecoratedGraph([0, 0, 0, 0], [[], [], [], []], [(0, 0, 2), (1, 1, 1), (0, 1, 1), (1, 2, 1), (2, 3, 1), (2, 2, 1), (3, 3, 1)])
+        sage: g2 = DecoratedGraph([2, 1], [[], []], [(0, 0, 1), (0, 1, 1), (1, 1, 1)])
+        sage: vertex_map = (0, 0, 1, 1)
+        sage: list(pre_morphism_lifts(g1, g2, vertex_map))
+        [{(0, 0): {(1, 1): 1}, (0, 1): {(1, 2): 1}, (1, 1): {(3, 3): 1}},
+         {(0, 0): {(1, 1): 1}, (0, 1): {(1, 2): 1}, (1, 1): {(2, 2): 1}},
+         {(0, 0): {(0, 0): 1}, (0, 1): {(1, 2): 1}, (1, 1): {(3, 3): 1}},
+         {(0, 0): {(0, 0): 1}, (0, 1): {(1, 2): 1}, (1, 1): {(2, 2): 1}}]
+        sage: list(pre_morphism_lifts(g1, g2, vertex_map, {(0, 0): 1}))
+        [{(0, 0): {(0, 0): 1}, (0, 1): {(1, 2): 1}, (1, 1): {(3, 3): 1}},
+         {(0, 0): {(0, 0): 1}, (0, 1): {(1, 2): 1}, (1, 1): {(2, 2): 1}}]
+        sage: list(pre_morphism_lifts(g1, g2, vertex_map, {(0, 0): 1, (2, 2): 1}))
+        [{(0, 0): {(0, 0): 1}, (0, 1): {(1, 2): 1}, (1, 1): {(2, 2): 1}}]
+        sage: list(pre_morphism_lifts(g1, g2, vertex_map, {(0, 0): 1, (1, 1): 1}))
+        []
+
+        sage: g1 = DecoratedGraph([0, 0, 0], [[], [2, 1], [3]], [(0, 2, 1), (1, 2, 1), (0, 0, 1)])
+        sage: g2 = DecoratedGraph([0, 0], [[2, 1], [3]], [(0, 1, 1), (1, 1, 1)])
+        sage: vertex_map = (1, 0, 1)
+        sage: list(pre_morphism_lifts(g1, g2, vertex_map, {(0, 2): 1, (1, 2): 1}))
+        []
+
+        sage: g1 = DecoratedGraph([0, 1], [[], []], [(0, 1, 1), (0, 0, 1)])
+        sage: g2 = DecoratedGraph([1, 1], [[], []], [(0, 1, 1)])
+        sage: vertex_map = (1, 0)
+        sage: list(pre_morphism_lifts(g1, g2, vertex_map, {(0, 0): 1}))
+        []
+
+        sage: g1 = DecoratedGraph([0, 0, 0], [[1], [2], [3]], [(0, 1, 1), (0, 2, 1), (1, 2, 1)])
+        sage: g2 = DecoratedGraph([0, 0], [[2, 1], [3]], [(0, 1, 2)])
+        sage: vertex_map = (0, 0, 1)
+        sage: list(pre_morphism_lifts(g1, g2, vertex_map))
+        [{(0, 1): {(0, 2): 1, (1, 2): 1}}]
+
+        sage: g1 = DecoratedGraph([0, 0, 0], [[1], [2], [3]], [(0, 1, 1), (0, 2, 1), (1, 2, 1)])
+        sage: g2 = DecoratedGraph([0], [[3, 2, 1]], [(0, 0, 1)])
+        sage: vertex_map = (0, 0, 0)
+        sage: list(pre_morphism_lifts(g1, g2, vertex_map))
+        [{(0, 0): {(1, 2): 1}}, {(0, 0): {(0, 2): 1}}, {(0, 0): {(0, 1): 1}}]
+
+        sage: g = DecoratedGraph([0, 1], [[2, 1], [3]], [(0, 1, 1)])
+        sage: vertex_map = (0, 1)
+        sage: list(pre_morphism_lifts(g, g, vertex_map))
+        [{(0, 1): {(0, 1): 1}}]
+        sage: list(pre_morphism_lifts(g, g, vertex_map, {(0, 1): 0}))
+        [{(0, 1): {(0, 1): 1}}]
+        sage: list(pre_morphism_lifts(g, g, vertex_map, {(0, 1): 1}))
+        [{(0, 1): {(0, 1): 1}}]
+
+        sage: g1 = DecoratedGraph([0, 0], [[], []], [(0, 1, 3)])
+        sage: g2 = DecoratedGraph([0], [[]], [(0, 0, 2)])
+        sage: vertex_map = (0, 0)
+        sage: list(pre_morphism_lifts(g1, g2, vertex_map, {(0, 1): 2}))
+        [{(0, 0): {(0, 1): 2}}]
     """
     nv2 = g2.num_verts()
+    if forced_edges is None:
+        forced_edges = {}
 
     vertex_partition = [[] for _ in range(nv2)]
     for i, j in enumerate(vertex_map):
         vertex_partition[j].append(i)
 
-    # preimages of edges which are not self-loops are trivial
-    # to find : they are edges between the groups
-
+    # preimages of edges which are not self-loops are trivial to find : they
+    # are edges between the groups
     edge_preimages = defaultdict(dict)
     edges = [[] for _ in range(nv2)]  # edges in g1 for each atom
     loops = [[] for _ in range(nv2)]  # loops in g1 for each atom
-    for u, v, m in g1.edges():
+    for u, v, m1 in g1.edges():
         U = vertex_map[u]
         V = vertex_map[v]
         if U == V:
             if u == v:
-                loops[U].append((u, m))
+                loops[U].append((u, forced_edges.get((u, u), 0), m1))
             else:
-                edges[U].append((u, v, m))
+                edges[U].append((u, v, forced_edges.get((u, v), 0), m1))
         else:
-            if U > V:
-                U, V = V, U
-            edge_preimages[(U, V)][(u, v)] = m
+            edge_preimages[_edge(U, V)][(u, v)] = m1
+            if (u, v) in forced_edges:
+                forced_edges[u, v] = max(0, forced_edges[u, v] - m1)
 
-    # To determine preimages of loops, we have much more
-    # work. In each vertex partition, we need to contract
-    # a spanning subgraph
+    for u, v, m1 in g1.edges():
+        if vertex_map[u] != vertex_map[v] and forced_edges.get((u, v)):
+            return
+
+    # To determine preimages of loops, we have much more work. In each vertex
+    # partition, we need to contract a spanning subgraph
     for preimages_lists in itertools.product(*(loops_preimages(g1, g2, atom, v, edges[v], loops[v]) for v, atom in enumerate(vertex_partition))):
         answer = dict(edge_preimages)
         for v, data in enumerate(preimages_lists):
@@ -218,24 +327,46 @@ def generic_morphisms(g, g1, g2, vertex_map1, vertex_map2):
     Iterate through the pairs ``(mor1, mor2)`` of morphisms from ``g``
     to respectively ``g1`` and ``g2`` so that the pre-images of the
     edges could cover the whole ``g``.
+
+    EXAMPLES::
+
+        sage: from admcycles.decorated_graph import DecoratedGraph
+        sage: from admcycles.stable_graph_poset import generic_morphisms
+        sage: g = DecoratedGraph([0, 0, 0], [[1], [2], [3]], [(0, 1, 1), (0, 2, 1), (1, 2, 1)])
+        sage: g1 = DecoratedGraph([0, 0], [[2, 1], [3]], [(0, 1, 2)])
+        sage: g2 = DecoratedGraph([0], [[3, 2, 1]], [(0, 0, 1)])
+        sage: vertex_map1 = (0, 0, 1)
+        sage: vertex_map2 = (0, 0, 0)
+        sage: len(list(generic_morphisms(g, g1, g2, vertex_map1, vertex_map2)))
+        1
+
+        sage: g = DecoratedGraph([0, 1], [[2, 1], [3]], [(0, 1, 1)])
+        sage: vertex_map = (0, 1)
+        sage: len(list(generic_morphisms(g, g, g, vertex_map, vertex_map)))
+        1
+
+        sage: g = DecoratedGraph([0, 0], [[], []], [(0, 1, 3)])
+        sage: g1 = DecoratedGraph([1], [[]], [(0, 0, 1)])
+        sage: g2 = DecoratedGraph([0], [[]], [(0, 0, 2)])
+        sage: vertex_map1 = (0, 0)
+        sage: vertex_map2 = (0, 0)
+        sage: len(list(generic_morphisms(g, g1, g2, vertex_map1, vertex_map2)))
+        1
+
     """
-    for edge_preimages1, edge_preimages2 in itertools.product(pre_morphism_lifts(g, g1, vertex_map1), pre_morphism_lifts(g, g2, vertex_map2)):
-        edge_covering = {(u, v): 0 for (u, v) in g.edges(multiplicities=False)}
-        for u1, v1 in g1.edges(multiplicities=False):
-            for (u, v), m in edge_preimages1[(u1, v1)].items():
-                edge_covering[(u, v)] += m
-        for u2, v2 in g2.edges(multiplicities=False):
-            for (u, v), m in edge_preimages2[(u2, v2)].items():
-                edge_covering[(u, v)] += m
-        if all(edge_covering[(u, v)] >= m for (u, v, m) in g.edges()):
+    for edge_preimages1 in pre_morphism_lifts(g, g1, vertex_map1):
+        forced_edges = {(u, v): m for (u, v, m) in g.edges(multiplicities=True)}
+        for preimages in edge_preimages1.values():
+            for edge, m in preimages.items():
+                forced_edges[edge] -= m
+        assert all(m >= 0 for m in forced_edges.values())
+        for edge_preimages2 in pre_morphism_lifts(g, g2, vertex_map2, forced_edges):
             yield (edge_preimages1, edge_preimages2)
 
 
 class StableGraphPoset(SageObject):
     r"""
     Poset of stable graphs of given genus and markings.
-
-    Edges in the poset correspond to pre-morphisms.
     """
     def __init__(self, g, markings):
         self._g = g
@@ -246,87 +377,148 @@ class StableGraphPoset(SageObject):
         self._markings = markings
         self._n = len(markings)
 
+        # Vertices are integers
         g0 = trivial_decorated_graph(g, markings)
-        # g -> 4-tuple (edge_contractions, loop_contractions, separating_splitting, non-separating_splittings)
-        self._edges = [{g0: ([], [], [], [])}]
+        # list of stable graphs
+        self._graphs = [g0]
+        # inverse lookup of _graphs
+        self._graph_indices = {g0: 0}
+
+        # TODO: if optimization is needed, instead of lists of tuples we should
+        # rather use contiguous memory here
+        # lists of (j, u, v, relabel) for each graph
+        self._edge_contractions = [[]]
+        # list of lists of (j, v, relabel)
+        self._loop_contractions = [[]]
+        # list of lists of (j, poset_edge_index)
+        self._edge_degenerations = [[]]
+        # list of lists of (j, poset_edge_index)
+        self._loop_degenerations = [[]]
+
+        # list of graph indices so that _by_rank_and_moduli[r][moduli] is
+        # the list of rank r graphs with the given moduli (there are 5 of them)
+        self._by_rank_and_moduli = [[[0], [], [], [], []]]
+        self._by_rank_and_moduli.extend([[]] for _ in range(3 * self._g - 3 + self._n))
+        # list of number of edges for each graph
+        self._ranks = [0]
+        # list of moduli for each graph
+        self._moduli = [MODULI_SM]
 
     def _repr_(self):
         return "StableGraphPoset({}, {})".format(self._g, self._markings)
 
-    def _check(self):
+    def _update(self, r, moduli=MODULI_ST):
         r"""
-        TESTS::
-
-            sage: from admcycles.stable_graph_poset import StableGraphPoset
-            sage: for (g, n) in [(0, 5), (0, 6), (1, 1), (1, 2), (2, 0), (2, 1)]:
-            ....:     P = StableGraphPoset(g, n)
-            ....:     P._update(3 * g - 3 + n)
-            ....:     P._check()
+        Update the datastructure up to level ``r`` (included) and ``moduli`` (included).
         """
-        for s in range(len(self._edges)):
-            for g, (vertex_merges, loop_contractions) in self._edges[s].items():
-                for h, contracted_edge, vertex_map in vertex_merges:
-                    vertex_merge_check(g, h, contracted_edge, vertex_map)
-                for h, contracted_loop, vertex_map in loop_contractions:
-                    loop_contraction_check(g, h, contracted_loop, vertex_map)
+        if len(self._by_rank_and_moduli[r]) > moduli:
+            return
 
-    def _update(self, r):
-        r"""
-        Update the datastructure up to level ``r`` (included).
-        """
-        for s in range(len(self._edges), min(3 * self._g - 3 + self._n, r) + 1):
-            new_edges = {}
-            for g in self._edges[-1]:
-                for h in g.canonical_degenerations():
-                    nv = len(h._genera)
-                    h = h.canonical_label()
+        for s in range(1, min(3 * self._g - 3 + self._n, r) + 1):
+            for m in range(len(self._by_rank_and_moduli[s]), moduli + 1):
+                assert len(self._by_rank_and_moduli[s]) == m
+                self._by_rank_and_moduli[s].append([])
 
-                    vertex_merges = []
-                    for u, v in h._graph.edges(labels=False):
-                        hh = h.copy(mutable=True)
-                        hh.contract_edge(u, v)
+                # generate stable graphs with given moduli m from the previous levels
+                for mm in range(m + 1):
+                    for i in self._by_rank_and_moduli[s - 1][mm]:
+                        g = self._graphs[i]
+                        for h in g.canonical_degenerations(current_moduli=mm, target_moduli=m):
+                            h = h.canonical_label()
+                            if h in self._graph_indices:
+                                raise RuntimeError('s = {}, m = {}, mm = {}, g = {}, h = {}'.format(s, _moduli_to_str[m], _moduli_to_str[mm], g, h))
+                            self._graph_indices[h] = len(self._graphs)
+                            self._by_rank_and_moduli[s][m].append(len(self._graphs))
+                            self._graphs.append(h)
+                            self._ranks.append(s)
+                            self._moduli.append(m)
+                            self._edge_contractions.append([])
+                            self._loop_contractions.append([])
+                            self._edge_degenerations.append([])
+                            self._loop_degenerations.append([])
+
+                for i in self._by_rank_and_moduli[s][m]:
+                    g = self._graphs[i]
+                    nv = g.num_verts()
+
+                    # build the list of edge contractions
+                    for u, v in g._graph.edges(labels=False):
+                        gg = g.copy(mutable=True)
+                        gg.contract_edge(u, v)
                         relabel1 = list(range(v)) + [u] + list(range(v, nv - 1))
-                        hhh, relabel2 = hh.canonical_label(certificate=True)
-                        assert hhh in self._edges[-1]
-                        self._edges[-1][hhh][2].append((h, len(vertex_merges)))
-                        vertex_merges.append((hhh, (u, v), tuple(relabel2[w] for w in relabel1)))
+                        ggg, relabel2 = gg.canonical_label(certificate=True)
+                        j = self._graph_indices[ggg]
+                        relabel = tuple(relabel2[w] for w in relabel1)
+                        self._edge_degenerations[j].append((i, len(self._edge_contractions[i])))
+                        self._edge_contractions[i].append((j, u, v, relabel))
 
-                    loop_contractions = []
-                    for v in range(nv):
-                        if h._loops[v]:
-                            hh = h.copy(mutable=True)
-                            hh.contract_edge(v, v)
-                            hhh, relabel = hh.canonical_label(certificate=True)
-                            assert hhh in self._edges[-1]
-                            self._edges[-1][hhh][3].append((h, len(loop_contractions)))
-                            loop_contractions.append((hhh, v, relabel))
+                    # build the list of loop contractions
+                    for v, l in enumerate(g._loops):
+                        if l:
+                            gg = g.copy(mutable=True)
+                            gg.contract_edge(v, v)
+                            ggg, relabel = gg.canonical_label(certificate=True)
+                            j = self._graph_indices[ggg]
+                            self._loop_degenerations[j].append((i, len(self._loop_degenerations[i])))
+                            self._loop_contractions[i].append((j, v, relabel))
 
-                    new_edges[h] = (vertex_merges, loop_contractions, [], [])
+    def __len__(self):
+        return 3 * self._g - 3 + self._n
 
-            self._edges.append(new_edges)
-
-    def __iter__(self):
-        for r in range(3 * self._g - 3 + self._n + 1):
-            yield self[r]
-
-    def __getitem__(self, r):
+    def __getitem__(self, arg):
         r"""
         Return the list of canonical representatives of stable graphs with ``r`` edges.
 
         EXAMPLES::
 
             sage: from admcycles.stable_graph_poset import StableGraphPoset
-            sage: StableGraphPoset(2, 1)[1]
-            [DecoratedGraph([1], [[1]], [(0, 0, 1)]),
-             DecoratedGraph([1, 1], [[], [1]], [(0, 1, 1)])]
-        """
-        dim = 3 * self._g - 3 + self._n
-        if not isinstance(r, numbers.Integral) or r < 0 or r > dim:
-            raise ValueError('invalid input r={} > 3g-3+n={}'.format(r, dim))
-        self._update(r)
-        return list(self._edges[r])
+            sage: P = StableGraphPoset(2, 2)
+            sage: P[1]
+            [DecoratedGraph([2, 0], [[], [2, 1]], [(0, 1, 1)]),
+             DecoratedGraph([1, 1], [[1], [2]], [(0, 1, 1)]),
+             DecoratedGraph([1, 1], [[], [2, 1]], [(0, 1, 1)]),
+             DecoratedGraph([1], [[2, 1]], [(0, 0, 1)])]
+            sage: P[1, 'rational_tails']
+            [DecoratedGraph([2, 0], [[], [2, 1]], [(0, 1, 1)])]
+            sage: P[2, 'compact_type']
+            [DecoratedGraph([1, 0, 1], [[], [1], [2]], [(0, 1, 1), (1, 2, 1)]),
+             DecoratedGraph([1, 1, 0], [[], [], [2, 1]], [(0, 1, 1), (1, 2, 1)]),
+             DecoratedGraph([1, 1, 0], [[], [1], [2]], [(0, 2, 1), (1, 2, 1)]),
+             DecoratedGraph([1, 1, 0], [[], [], [2, 1]], [(0, 2, 1), (1, 2, 1)])]
+            sage: P[2, 'tree_like']
+            [DecoratedGraph([1, 0, 1], [[], [1], [2]], [(0, 1, 1), (1, 2, 1)]),
+             DecoratedGraph([1, 1, 0], [[], [], [2, 1]], [(0, 1, 1), (1, 2, 1)]),
+             DecoratedGraph([1, 1, 0], [[], [1], [2]], [(0, 2, 1), (1, 2, 1)]),
+             DecoratedGraph([1, 1, 0], [[], [], [2, 1]], [(0, 2, 1), (1, 2, 1)]),
+             DecoratedGraph([1, 0], [[1], [2]], [(0, 1, 1), (1, 1, 1)]),
+             DecoratedGraph([1, 0], [[], [2, 1]], [(0, 1, 1), (1, 1, 1)]),
+             DecoratedGraph([0], [[2, 1]], [(0, 0, 2)]),
+             DecoratedGraph([0, 1], [[1], [2]], [(0, 1, 1), (0, 0, 1)]),
+             DecoratedGraph([1, 0], [[], [2, 1]], [(0, 1, 1), (0, 0, 1)]),
+             DecoratedGraph([0, 1], [[], [2, 1]], [(0, 1, 1), (0, 0, 1)])]
 
-    def num_verts(self, r=None):
+        TESTS::
+
+            sage: from admcycles.decorated_graph import stable_graphs
+            sage: P = StableGraphPoset(2, [1] * 4)
+            sage: assert set(P[2, 'rational_tails']) == set(g.canonical_label() for g in stable_graphs(2, [1] * 4, rmax=2, moduli='rational_tails')[-1])
+            sage: assert set(P[2, 'compact_type']) == set(g.canonical_label() for g in stable_graphs(2, [1] * 4, rmax=2, moduli='compact_type')[-1])
+            sage: assert set(P[2, 'tree_like']) == set(g.canonical_label() for g in stable_graphs(2, [1] * 4, rmax=2, moduli='tree_like')[-1])
+        """
+        if isinstance(arg, numbers.Integral):
+            r = int(arg)
+            moduli = MODULI_ST
+        elif isinstance(arg, tuple) and len(arg) == 2 and isinstance(arg[0], numbers.Integral):
+            r = int(arg[0])
+            moduli = get_moduli(arg[1])
+        if r < 0:
+            raise IndexError('index must be positive')
+        if r > num_edges_bound(self._g, self._n, moduli):
+            return []
+        self._update(r, moduli)
+        return [self._graphs[i] for m in range(moduli + 1) for i in self._by_rank_and_moduli[r][m]]
+
+    def num_verts(self, r=None, moduli=None):
         r"""
         Return the number of stable graphs in this poset.
 
@@ -336,38 +528,71 @@ class StableGraphPoset(SageObject):
         EXAMPLES::
 
             sage: from admcycles.stable_graph_poset import StableGraphPoset
-            sage: print(list(map(len, StableGraphPoset(0, 4))))
-            [1, 3]
-            sage: print(list(map(len, StableGraphPoset(1, 1))))
-            [1, 1]
-            sage: print(list(map(len, StableGraphPoset(0, 5))))
-            [1, 10, 15]
-            sage: print(list(map(len, StableGraphPoset(1, 2))))
-            [1, 2, 2]
-            sage: print(list(map(len, StableGraphPoset(0, 6))))
-            [1, 25, 105, 105]
-            sage: print(list(map(len, StableGraphPoset(1, 3))))
-            [1, 5, 10, 7]
-            sage: print(list(map(len, StableGraphPoset(2, 0))))
-            [1, 2, 2, 2]
-            sage: print(list(map(len, StableGraphPoset(0, 7))))
-            [1, 56, 490, 1260, 945]
-            sage: print(list(map(len, StableGraphPoset(1, 4))))
-            [1, 12, 43, 68, 39]
-            sage: print(list(map(len, StableGraphPoset(2, 1))))
-            [1, 2, 5, 5, 3]
-            sage: print(list(map(len, StableGraphPoset(1, 5))))
-            [1, 27, 171, 470, 610, 297]
-            sage: print(list(map(len, StableGraphPoset(2, 2))))
-            [1, 4, 13, 24, 23, 10]
-            sage: print(list(map(len, StableGraphPoset(2, 3))))
-            [1, 9, 40, 112, 179, 156, 58]
-            sage: print(list(map(len, StableGraphPoset(3, 0))))
-            [1, 2, 5, 9, 12, 8, 5]
+            sage: for g, n in [(0, 4), (1, 1), (0, 5), (1, 2), (0, 6), (1, 3), (2, 0), (2, 1), (2, 2)]:
+            ....:      P = StableGraphPoset(g, n)
+            ....:      print(g, n, P.num_verts())
+            ....:      for moduli in range(5):
+            ....:          print(' ', P.num_verts(moduli=moduli), [P.num_verts(r, moduli) for r in range(3 * g - 3 + n + 1)])
+            0 4 4
+              1 [1, 0]
+              4 [1, 3]
+              4 [1, 3]
+              4 [1, 3]
+              4 [1, 3]
+            1 1 2
+              1 [1, 0]
+              1 [1, 0]
+              1 [1, 0]
+              2 [1, 1]
+              2 [1, 1]
+            0 5 26
+              1 [1, 0, 0]
+              26 [1, 10, 15]
+              26 [1, 10, 15]
+              26 [1, 10, 15]
+              26 [1, 10, 15]
+            1 2 5
+              1 [1, 0, 0]
+              2 [1, 1, 0]
+              2 [1, 1, 0]
+              4 [1, 2, 1]
+              5 [1, 2, 2]
+            0 6 236
+              1 [1, 0, 0, 0]
+              236 [1, 25, 105, 105]
+              236 [1, 25, 105, 105]
+              236 [1, 25, 105, 105]
+              236 [1, 25, 105, 105]
+            1 3 23
+              1 [1, 0, 0, 0]
+              8 [1, 4, 3, 0]
+              8 [1, 4, 3, 0]
+              16 [1, 5, 7, 3]
+              23 [1, 5, 10, 7]
+            2 0 7
+              1 [1, 0, 0, 0]
+              1 [1, 0, 0, 0]
+              2 [1, 1, 0, 0]
+              6 [1, 2, 2, 1]
+              7 [1, 2, 2, 2]
+            2 1 16
+              1 [1, 0, 0, 0, 0]
+              1 [1, 0, 0, 0, 0]
+              3 [1, 1, 1, 0, 0]
+              10 [1, 2, 4, 2, 1]
+              16 [1, 2, 5, 5, 3]
+            2 2 75
+              1 [1, 0, 0, 0, 0, 0]
+              2 [1, 1, 0, 0, 0, 0]
+              10 [1, 3, 4, 2, 0, 0]
+              36 [1, 4, 10, 12, 7, 2]
+              75 [1, 4, 13, 24, 23, 10]
         """
+        if moduli is None:
+            moduli = MODULI_ST
         if r is None:
-            return sum(len(self[r]) for r in range(3 * self._g - 3 + self._n + 1))
-        return len(self[r])
+            return sum(len(self[r, moduli]) for r in range(3 * self._g - 3 + self._n + 1))
+        return len(self[r, moduli])
 
     def morphisms(self, g1, g2):
         r"""
@@ -413,23 +638,102 @@ class StableGraphPoset(SageObject):
 
             sage: g1 = DecoratedGraph([0, 0, 1], [[1], [], []], [(0, 1, 1), (0, 2, 1), (1, 1, 1)])
             sage: g2 = DecoratedGraph([1, 0, 1], [[], [1], []], [(0, 1, 1), (1, 2, 1)])
-            sage: list(P.morphisms(g1, g2))
-            [DecoratedGraphMorphism(
-                 domain=DecoratedGraph([0, 0, 1], [[1], [], []], [(0, 1, 1), (0, 2, 1), (1, 1, 1)]),
-                 codomain=DecoratedGraph([1, 0, 1], [[], [1], []], [(0, 1, 1), (1, 2, 1)]),
-                 vertex_images=(1, 0, 2),
-                 edge_preimages={(0, 1): {(0, 1): 1}, (1, 2): {(0, 2): 1}}),
-             DecoratedGraphMorphism(
-                 domain=DecoratedGraph([0, 0, 1], [[1], [], []], [(0, 1, 1), (0, 2, 1), (1, 1, 1)]),
-                 codomain=DecoratedGraph([1, 0, 1], [[], [1], []], [(0, 1, 1), (1, 2, 1)]),
-                 vertex_images=(1, 2, 0),
-                 edge_preimages={(0, 1): {(0, 2): 1}, (1, 2): {(0, 1): 1}})]
+            sage: len(list(P.morphisms(g1, g2)))
+            2
         """
         for vertex_map in self.pre_morphisms(g1, g2):
             for edge_preimages in pre_morphism_lifts(g1, g2, vertex_map):
                 yield DecoratedGraphMorphism(g1, g2, vertex_map, edge_preimages, check=False)
 
-    def pre_morphisms(self, g1, g2):
+    def _pre_morphisms(self, i1, i2, relabel1):
+        r"""
+        Return the list of pre-morphisms between the graphs of indices ``i1``
+        and ``i2``.
+        """
+        g1 = self._graphs[i1]
+        g2 = self._graphs[i2]
+        ne1 = self._ranks[i1]
+        ne2 = self._ranks[i2]
+
+        edge_diff = ne1 - ne2
+        if edge_diff < 0:
+            return []
+
+        nv1 = g1.num_verts()
+        nv2 = g2.num_verts()
+        vertex_diff = nv1 - nv2
+        if vertex_diff < 0 or vertex_diff > edge_diff:
+            return []
+
+        genus1 = sum(g1._genera)
+        genus2 = sum(g2._genera)
+
+        num_loop_contractions = ne1 - ne2 - vertex_diff
+        if genus2 != genus1 + num_loop_contractions:
+            return []
+
+        nl2 = g2.num_loops()
+
+        if edge_diff == 0:
+            if i1 == i2:
+                return [tuple(p(v) for v in relabel1) for p in g2.automorphism_group()]
+            else:
+                return []
+
+        # perform a breadth first search in the poset
+        # TODO: this is a big waste if g2 has few edges as we run through
+        #       2^g1.num_edges() intermediate steps to obtain in the end
+        #       binomial(g1.num_edges(), g2.num_edges()) morphisms.
+        mod1 = self._moduli[i1]
+        mod2 = self._moduli[i2]
+        assert mod2 <= mod1
+        self._update(ne1, self._moduli[i1])
+
+        front = defaultdict(set)
+        new_front = defaultdict(set)
+
+        # perform vertex_diff many vertex merges
+        if relabel1 is None:
+            relabel1 = tuple(range(nv1))
+        front[i1].add(relabel1)
+        for ne in range(ne1, ne1 - vertex_diff, -1):
+            for i, morphisms in front.items():
+                for j, _, _, vertex_map in self._edge_contractions[i]:
+                    for morphism in morphisms:
+                        new_front[j].add(tuple(vertex_map[v] for v in morphism))
+            front, new_front = new_front, front
+            new_front.clear()
+
+        for i in list(front):
+            if self._graphs[i].num_loops() != nl2 + edge_diff - vertex_diff:
+                front.pop(i)
+
+        # perform the remaining loop contractions
+        for ne in range(ne1 - vertex_diff, ne2, -1):
+            for i, morphisms in front.items():
+                for j, _, vertex_map in self._loop_contractions[i]:
+                    for morphism in morphisms:
+                        new_front[j].add(tuple(vertex_map[v] for v in morphism))
+            front, new_front = new_front, front
+            new_front.clear()
+
+        # now compose with the inverse relabelling of can2 if needed and possily
+        # some automorphisms
+        if i2 not in front:
+            return []
+
+        aut = g2.automorphism_group()
+        if is_trivial_group(aut):
+            return list(front[i2])
+        else:
+            # TODO: do something less stupid
+            answer = set()
+            for morphism in front[i2]:
+                for p in aut.iteration(algorithm="BFS"):
+                    answer.add(tuple(p(v) for v in morphism))
+            return list(answer)
+
+    def pre_morphisms(self, g1, g2, canonical=False):
         r"""
         Return the list of pre-morphisms from ``g1`` to ``g2``.
 
@@ -460,101 +764,34 @@ class StableGraphPoset(SageObject):
             sage: P.pre_morphisms(g1, g2)
             [(1, 0, 2), (1, 2, 0)]
         """
-        if not isinstance(g1, DecoratedGraph) or not isinstance(g2, DecoratedGraph):
-            raise TypeError('g1 and g2 must be decorated graphs')
+        if not isinstance(g1, DecoratedGraph) or not isinstance(g2, DecoratedGraph) or g1.is_mutable() or g2.is_mutable():
+            raise TypeError('g1 and g2 must be immutable decorated graphs')
         if not (g1.genus() == g2.genus() == self._g and g1.num_markings() == g2.num_markings() == self._n):
             raise ValueError('g1 and g2 must have the same genus and markings as in the poset')
 
         ne1 = g1.num_edges()
-        ne2 = g2.num_edges()
-        edge_diff = ne1 - ne2
-        if edge_diff < 0:
-            return []
-
         nv1 = g1.num_verts()
+        mod1 = g1.moduli()
+        ne2 = g2.num_edges()
         nv2 = g2.num_verts()
-        vertex_diff = nv1 - nv2
-        if vertex_diff < 0 or vertex_diff > edge_diff:
+        mod2 = g2.moduli()
+        if ne1 < ne2 or mod1 < mod2 or nv2 > nv1:
             return []
-
-        genus1 = sum(g1._genera)
-        genus2 = sum(g2._genera)
-
-        num_loop_contractions = ne1 - ne2 - vertex_diff
-        if genus2 != genus1 + num_loop_contractions:
-            return []
-
-        nl2 = g2.num_loops()
-
-        if edge_diff == 0:
-            ans, perm = g1.is_isomorphic(g2, certificate=True)
-            if ans:
-                return [tuple(p(v) for v in perm) for p in g2.automorphism_group()]
-            else:
-                return []
-
-        # perform a breadth first search in the poset
-        # TODO: this is a big waste if g2 has few edges as we run through
-        #       2^g1.num_edges() intermediate steps to obtain in the end
-        #       binomial(g1.num_edges(), g2.num_edges()) morphisms.
-        self._update(ne1)
+        self._update(ne1, mod1)
         can1, relabel1 = g1.canonical_label(certificate=True)
         can2, relabel2 = g2.canonical_label(certificate=True)
-        # TODO: here we should get can1 as a key in self._edges
-        # since the automorphism group is cached
-        # one stupid way to do this would have to be a can -> can dictionary
-        assert can1 in self._edges[ne1]
-        assert can2 in self._edges[ne2]
+        i1 = self._graph_indices[can1]
+        i2 = self._graph_indices[can2]
 
-        front = defaultdict(set)
-        new_front = defaultdict(set)
-
-        # perform vertex_diff many vertex merges
-        front[can1].add(relabel1)
-        for ne in range(ne1, ne1 - vertex_diff, -1):
-            for g, morphisms in front.items():
-                for h, contracted_edge, vertex_map in self._edges[ne][g][0]:
-                    for morphism in morphisms:
-                        new_front[h].add(tuple(vertex_map[v] for v in morphism))
-            front, new_front = new_front, front
-            new_front.clear()
-
-        assert all(g.num_verts() == nv2 for g in front)
-        for g in list(front):
-            if g.num_loops() != nl2 + edge_diff - vertex_diff:
-                front.pop(g)
-
-        # perform the remaining loop contractions
-        for ne in range(ne1 - vertex_diff, ne2, -1):
-            for g, morphisms in front.items():
-                for h, contracted_loop, vertex_map in self._edges[ne][g][1]:
-                    for morphism in morphisms:
-                        new_front[h].add(tuple(vertex_map[v] for v in morphism))
-            front, new_front = new_front, front
-            new_front.clear()
-
-        assert all(g.num_verts() == nv2 and g.num_edges() == ne2 and g.num_loops() == nl2 for g in front)
-
-        # now compose with the inverse relabelling to can2 and possily
-        # some automorphisms
-        if can2 not in front:
+        ans = self._pre_morphisms(i1, i2, relabel1)
+        if not ans:
             return []
         relabel2_inverse = [None] * len(relabel2)
         for i, j in enumerate(relabel2):
             relabel2_inverse[j] = i
-        aut = can2.automorphism_group()
-        if is_trivial_group(aut):
-            return [tuple(relabel2_inverse[v] for v in morphism) for morphism in front[can2]]
-        else:
-            # TODO: do something less stupid
-            answer = set()
-            for morphism in front[can2]:
-                for p in aut:
-                    answer.add(tuple(relabel2_inverse[p(v)] for v in morphism))
-            return list(answer)
+        return [tuple(relabel2_inverse[v] for v in morphism) for morphism in ans]
 
-
-    def generic_common_degenerations(self, g1, g2, modiso=False):
+    def generic_common_degenerations(self, g1, g2, modiso=False, canonical=False, group_by_domain=False):
         r"""
         Iterate through the generic common degenerations of the decorated
         graphs ``g1`` and ``g2``.
@@ -572,12 +809,32 @@ class StableGraphPoset(SageObject):
             sage: P = StableGraphPoset(0, 5)
             sage: g1 = DecoratedGraph([0, 0], [[1, 2], [3, 4, 5]], [(0, 1, 1)])
             sage: g2 = DecoratedGraph([0, 0], [[1, 2, 3], [4, 5]], [(0, 1, 1)])
-            sage: list(P.generic_common_degenerations(g1, g2))
+            sage: len(list(P.generic_common_degenerations(g1, g2)))
+            1
+            sage: h1 = g1.relabel((1, 0))
+            sage: len(list(P.generic_common_degenerations(h1, g2)))
+            1
 
             sage: P = StableGraphPoset(1, 1)
             sage: g1 = DecoratedGraph([1], [[1]], [])
             sage: g2 = DecoratedGraph([0], [[1]], [(0, 0, 1)])
             sage: list(P.generic_common_degenerations(g1, g2))
+            [(DecoratedGraphMorphism(
+                  domain=DecoratedGraph([0], [[1]], [(0, 0, 1)]),
+                  codomain=DecoratedGraph([1], [[1]], []),
+                  vertex_images=(0,),
+                  edge_preimages={}),
+              DecoratedGraphMorphism(
+                  domain=DecoratedGraph([0], [[1]], [(0, 0, 1)]),
+                  codomain=DecoratedGraph([0], [[1]], [(0, 0, 1)]),
+                  vertex_images=(0,),
+                  edge_preimages={(0, 0): {(0, 0): 1}}))]
+
+            sage: P = StableGraphPoset(1, 3)
+            sage: g1 = DecoratedGraph([0], [[3, 2, 1]], [(0, 0, 1)])
+            sage: g2 = DecoratedGraph([0, 0], [[1, 2], [3]], [(0, 1, 1), (1, 1, 1)])
+            sage: len(list(P.generic_common_degenerations(g1, g2)))
+            2
 
             sage: P = StableGraphPoset(2, 0)
             sage: g = DecoratedGraph([0, 0], [[], []], [(0, 1, 3)])
@@ -585,75 +842,114 @@ class StableGraphPoset(SageObject):
             4
             sage: sum(1 for _ in P.generic_common_degenerations(g, g, modiso=True))
             2
- 
+            sage: for h, morphisms in P.generic_common_degenerations(g, g, group_by_domain=True):
+            ....:     print(h)
+            ....:     print(len(list(morphisms)))
+            DecoratedGraph([0, 0], [[], []], [(0, 1, 3)])
+            4
 
             sage: g1 = DecoratedGraph([1, 1], [[], []], [(0, 1, 1)])
             sage: g2 = DecoratedGraph([0], [[]], [(0, 0, 2)])
-            sage: for (mor1, mor2) in P.generic_common_degenerations(g1, g2):
-            ....:     print(mor1)
-            ....:     print(mor2)
-            ....:     print('----------')
-            DecoratedGraphMorphism(
-                domain=DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)]),
-                codomain=DecoratedGraph([1, 1], [[], []], [(0, 1, 1)]),
-                vertex_images=(1, 0),
-                edge_preimages={(0, 1): {(0, 1): 1}})
-            DecoratedGraphMorphism(
-                domain=DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)]),
-                codomain=DecoratedGraph([0], [[]], [(0, 0, 2)]),
-                vertex_images=(0, 0),
-                edge_preimages={(0, 0): {(0, 0): 1, (1, 1): 1}})
-            ----------
-            DecoratedGraphMorphism(
-                domain=DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)]),
-                codomain=DecoratedGraph([1, 1], [[], []], [(0, 1, 1)]),
-                vertex_images=(0, 1),
-                edge_preimages={(0, 1): {(0, 1): 1}})
-            DecoratedGraphMorphism(
-                domain=DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)]),
-                codomain=DecoratedGraph([0], [[]], [(0, 0, 2)]),
-                vertex_images=(0, 0),
-                edge_preimages={(0, 0): {(0, 0): 1, (1, 1): 1}})
-            ----------
+            sage: for g, morphisms in P.generic_common_degenerations(g1, g2, group_by_domain=True):
+            ....:     print(g)
+            ....:     print(len(list(morphisms)))
+            DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)])
+            2
+
+            sage: g1 = DecoratedGraph([1, 1], [[], []], [(0, 1, 1)])
+            sage: g2 = DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)])
+            sage: for h, morphisms in P.generic_common_degenerations(g1, g2, group_by_domain=True):
+            ....:     print(h)
+            ....:     print(len(list(morphisms)))
+            DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)])
+            4
+
+            sage: P = StableGraphPoset(1, 2)
+            sage: g1 = DecoratedGraph([0, 0], [[2, 1], []], [(0, 1, 1), (1, 1, 1)])
+            sage: g2 = DecoratedGraph([1], [[2, 1]], [])
+            sage: len(list(P.generic_common_degenerations(g1, g2)))
+            1
         """
-        # TODO: optimize the case where g1 or g2 is trivial
+        r1 = g1.num_edges()
+        r2 = g2.num_edges()
+        if not r1:
+            # avoid generating a big list of graphs
+            mor1 = g2.trivial_morphism(codomain=g1, check=False)
+            mor2 = g2.identity_morphism()
+            if group_by_domain:
+                yield (g2, [(mor1, mor2)])
+            else:
+                yield (mor1, mor2)
+            return
+        if not r2:
+            # avoid generating a big list of graphs
+            mor1 = g1.identity_morphism()
+            mor2 = g1.trivial_morphism(codomain=g2, check=False)
+            if group_by_domain:
+                yield (g1, [(mor1, mor2)])
+            else:
+                yield (mor1, mor2)
+            return
 
-
-        def descendants(glist):
-            s = set(d[0] for g in glist for d in self._edges[g.num_edges()][g][2])
-            s.update(d[0] for g in glist for d in self._edges[g.num_edges()][g][3])
+        def descendants(indices):
+            s = set(d[0] for i in indices for d in self._edge_degenerations[i])
+            s.update(d[0] for i in indices for d in self._loop_degenerations[i])
             return s
 
         dim = 3 * self._g - 3 + self._n
-
         # avoid expensive group stuff when not needed
         modiso = modiso and (g1.num_verts() != 1 or g2.num_verts() != 1)
 
-        r1 = g1.num_edges()
-        r2 = g2.num_edges()
-        self._update(min(r1 + r2 + 1, dim))
-        descendants1 = set([g1])
-        descendants2 = set([g2])
-        for _ in range(r1, r2):
-            descendants1 = descendants(descendants1)
-        for _ in range(r2, r1):
-            descendants2 = descendants(descendants2)
+        self._update(min(r1 + r2, dim))
+        h1, relabel1 = g1.canonical_label(certificate=True)
+        h2, relabel2 = g2.canonical_label(certificate=True)
+        relabel1_inv = [None] * len(relabel1)
+        for i, j in enumerate(relabel1):
+            relabel1_inv[j] = i
+        relabel2_inv = [None] * len(relabel2)
+        for i, j in enumerate(relabel2):
+            relabel2_inv[j] = i
+
+        i1 = self._graph_indices[h1]
+        i2 = self._graph_indices[h2]
+        if not r1:
+            descendants1 = descendants2 = set([i2])
+        elif not r2:
+            descendants1 = descendants2 = set([i1])
+        else:
+            descendants1 = set([i1])
+            descendants2 = set([i2])
+            for r in range(r1, r2):
+                descendants1 = descendants(descendants1)
+            for r in range(r2, r1):
+                descendants2 = descendants(descendants2)
 
         # NOTE: we can restrict the search to the descendants that correspond
         # to morphisms where the preimages of mor1 and mor2 intersect
         for r in range(max(r1, r2), min(r1 + r2, dim) + 1):
-            for g in descendants1.intersection(descendants2):
-                vertex_maps1 = self.pre_morphisms(g, g1)
-                vertex_maps2 = self.pre_morphisms(g, g2)
+            for i in descendants1.intersection(descendants2):
+                h = self._graphs[i]
+                nv = h.num_verts()
+                all_pairs = []
+                vertex_maps1 = self._pre_morphisms(i, i1, tuple(range(nv)))
+                vertex_maps2 = self._pre_morphisms(i, i2, tuple(range(nv)))
+
                 if not vertex_maps1 or not vertex_maps2:
                     continue
+                vertex_maps1 = [tuple(relabel1_inv[v] for v in vertex_map1) for vertex_map1 in vertex_maps1]
+                vertex_maps2 = [tuple(relabel2_inv[v] for v in vertex_map2) for vertex_map2 in vertex_maps2]
 
+                h = self._graphs[i]
+
+                # TODO: it is very naive to pick a complete product here
                 vertex_maps = itertools.product(vertex_maps1, vertex_maps2)
                 if modiso:
-                    aut = g.automorphism_group()
+                    aut = h.automorphism_group()
+
                     def action(x, g):
                         return (tuple(g._act_on_list_on_position(list(x[0]))),
                                 tuple(g._act_on_list_on_position(list(x[1]))))
+
                     vertex_maps = orbit_representatives(aut, vertex_maps, action)
 
                 # TODO: we might have stabilizer of the g1 and g2 vertex partitions
@@ -661,6 +957,12 @@ class StableGraphPoset(SageObject):
                 # now we look for generic (g1, g2)-morphisms that is, the union
                 # of the pre-images of the edges of g1 and g2 cover g
                 for vertex_map1, vertex_map2 in vertex_maps:
+                    morphism_pairs = [(DecoratedGraphMorphism(h, g1, vertex_map1, edge_preimages1, check=False),
+                                       DecoratedGraphMorphism(h, g2, vertex_map2, edge_preimages2, check=False))
+                                      for edge_preimages1, edge_preimages2 in generic_morphisms(h, g1, g2, vertex_map1, vertex_map2)]
+                    if not morphism_pairs:
+                        continue
+
                     if modiso:
                         if not is_trivial_group(aut):
                             partition1 = [[] for _ in range(g1.num_verts())]
@@ -675,16 +977,19 @@ class StableGraphPoset(SageObject):
                         else:
                             stab = aut
 
-                    # TODO: set check to False
-                    morphism_pairs = ((DecoratedGraphMorphism(g, g1, vertex_map1, edge_preimages1, check=True),
-                                       DecoratedGraphMorphism(g, g2, vertex_map2, edge_preimages2, check=True))
-                                      for edge_preimages1, edge_preimages2 in generic_morphisms(g, g1, g2, vertex_map1, vertex_map2))
-                    if modiso:
                         def action(x, g):
                             return (x[0].domain_automorphism_action(g),
                                     x[1].domain_automorphism_action(g))
+
                         morphism_pairs = orbit_representatives(stab, morphism_pairs, action)
-                    yield from morphism_pairs
+
+                    if group_by_domain:
+                        all_pairs.extend(morphism_pairs)
+                    else:
+                        yield from morphism_pairs
+
+                if group_by_domain and all_pairs:
+                    yield (h, all_pairs)
 
             if r < r1 + r2:
                 # prepare for next round

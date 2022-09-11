@@ -117,14 +117,14 @@ def integer_lists_lex(n, floor, ceiling):
         sage: list(integer_lists_lex(1, [1, 1], [2, 1]))
         Traceback (most recent call last):
         ...
-        ValueError: integer_lists_lex: invalid arguments
+        ValueError: integer_lists_lex: empty iteration
     """
     if len(floor) != len(ceiling):
         raise ValueError('integer_lists_lex: invalid arguments')
     n -= sum(floor)
     ceiling = [j - i for i, j in zip(floor, ceiling)]
     if n < 0 or any(i < 0 for i in ceiling) or sum(ceiling) < n:
-        return
+        raise ValueError('integer_lists_lex: empty iteration')
     l = [0] * len(ceiling)
     i = len(ceiling) - 1
     while n:
