@@ -20,21 +20,22 @@ _moduli_to_str = {
     MODULI_ST: 'st'     # all stable curves
 }
 _str_to_moduli = {
-        'sm': MODULI_SM,
-        'SM': MODULI_SM,
-        'smooth': MODULI_SM,
-        'rt': MODULI_RT,
-        'RT': MODULI_RT,
-        'rational_tails': MODULI_RT,
-        'ct': MODULI_CT,
-        'CT': MODULI_CT,
-        'compact_type': MODULI_CT,
-        'tl': MODULI_TL,
-        'TL': MODULI_TL,
-        'tree_like': MODULI_TL,
-        'st': MODULI_ST,
-        'ST': MODULI_ST,
-        'stable': MODULI_ST}
+    'sm': MODULI_SM,
+    'SM': MODULI_SM,
+    'smooth': MODULI_SM,
+    'rt': MODULI_RT,
+    'RT': MODULI_RT,
+    'rational_tails': MODULI_RT,
+    'ct': MODULI_CT,
+    'CT': MODULI_CT,
+    'compact_type': MODULI_CT,
+    'tl': MODULI_TL,
+    'TL': MODULI_TL,
+    'tree_like': MODULI_TL,
+    'st': MODULI_ST,
+    'ST': MODULI_ST,
+    'stable': MODULI_ST}
+
 
 def get_moduli(arg, default=MODULI_ST, DRpy=False):
     if DRpy:
@@ -74,6 +75,7 @@ def socle_degree(g, n, moduli):
         return g - 1 + (g == 0) - (n == 0)
     else:
         raise ValueError('unknown moduli')
+
 
 def num_edges_bound(g, n, moduli):
     r"""

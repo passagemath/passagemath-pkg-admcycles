@@ -12,8 +12,6 @@ from sage.groups.perm_gps.permgroup import PermutationGroup
 from sage.matrix.constructor import matrix
 from sage.matrix.special import block_matrix
 from sage.combinat.all import Permutations, Subsets, Partitions
-from sage.combinat.integer_lists.invlex import IntegerListsLex
-from sage.combinat.set_partition_ordered import OrderedSetPartitions
 from sage.misc.cachefunc import cached_function
 from sage.misc.misc_c import prod
 from sage.misc.flatten import flatten
@@ -24,12 +22,22 @@ from sage.modules.free_module import span
 from .moduli import MODULI_ST, get_moduli, socle_degree
 from .stable_graph import StableGraph, GraphIsom
 from .stable_graph_poset import StableGraphPoset
+from .vectors_mod_perm_group import is_trivial_group, ordered_set_partitions, integer_lists_lex
 
 from . import DR
 
 initialized = True
 g = Integer(0)
 n = Integer(3)
+
+NEW_DEFAULT_Astructures = True
+NEW_DEFAULT_common_degenerations = True
+
+
+def set_default(value1, value2):
+    global NEW_DEFAULT_Astructures, NEW_DEFAULT_common_degenerations
+    NEW_DEFAULT_Astructures = value1
+    NEW_DEFAULT_common_degenerations = value2
 
 
 def reset_g_n(gloc, nloc):
@@ -75,12 +83,18 @@ def list_strata(g, n, r):
          [0, 0] [[1, 3, 5], [2, 4, 6]] [(5, 6)],
          [0, 0] [[1, 2, 5], [3, 4, 6]] [(5, 6)]]
         sage: list_strata(1, 2, 2)
-        [[0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)],
-         [0, 0] [[3, 5, 6], [1, 2, 4]] [(3, 4), (5, 6)]]
+        [[0, 0] [[3, 5, 6], [1, 2, 4]] [(3, 4), (5, 6)],
+         [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)]]
     """
     if r > 3 * g - 3 + n:
         return []
-    return [dg.to_labelled() for dg in stable_graph_poset(g, n)[r]]
+    answer = [dg.to_labelled() for dg in stable_graph_poset(g, n)[r]]
+    if r == 1 and g >= 1:
+        # TODO: In many place the code expect to see the irreducible boundary at
+        # the first position which is now at the end. We just tweak that for now.
+        assert answer[-1].num_verts() == 1
+        answer.insert(0, answer.pop(-1))
+    return answer
 
 
 # TODO: the caching should rather happen elsewhere
@@ -326,7 +340,7 @@ def deggrfind(Gr, markdic=None):
     raise RuntimeError("Gr={} with g={} n={} r={} was not found".format(Gr, g, n, r))
 
 
-def Astructures(Gamma, A, identGamma=None, identA=None, new=True):
+def Astructures(Gamma, A, identGamma=None, identA=None, new=NEW_DEFAULT_Astructures):
     r"""
     Return the list of all ``A``-structures on ``Gamma``.
 
@@ -450,14 +464,14 @@ def morphism_lifts(morphism, markings, edge_to_legs1, edge_to_legs2):
         for (u1, v1) in edges1:
             multiplicity = preimage[(u1, v1)]
             legged_edges1 = edge_to_legs1[(u1, v1)]
-            if morphism.vertex_image(u1) != u2:
+            if morphism._vertex_images[u1] != u2:
                 legged_edges1 = [e[::-1] for e in legged_edges1]
             subsets = list(itertools.combinations(legged_edges1, multiplicity))
             subsets_list.append(subsets)
         preimage = [sum(x, ()) for x in itertools.product(*subsets_list)]
         preimage = [P for E in preimage for P in itertools.permutations(E)]
         if u2 == v2:
-            preimage = [[e[::-1] if i else e for i, e in zip(rev, E)] for E in preimage for rev in itertools.product([0, 1], repeat=g2.edge_multiplicity(u2, v2))]
+            preimage = [[e[::-1] if i else e for i, e in zip(rev, E)] for E in preimage for rev in itertools.product([0, 1], repeat=g2.edge_multiplicity(u2, v2, check=False))]
         preimages.append(preimage)
 
     answer = []
@@ -493,7 +507,7 @@ def Astructures_new(Gamma, A):
 
     answer = []
     for morphism in P.morphisms(g1, g2):
-        dicv = {v: morphism.vertex_image(v) for v in g1.vertices()}
+        dicv = {v: morphism._vertex_images[v] for v in g1.vertices()}
         answer.extend((dicv, dicl) for dicl in morphism_lifts(morphism, markings, edge_to_legs1, edge_to_legs2))
     return answer
 
@@ -627,7 +641,7 @@ def Astructures_old(Gamma, A, identGamma=None, identA=None):
     return finalmorphisms
 
 
-def common_degenerations(G1, G2, modiso=False, rename=False, new=False):
+def common_degenerations(G1, G2, modiso=False, rename=False, new=None):
     r"""
     Return a list of generic common degenerations of the two stable graphs ``G1`` and ``G2``.
 
@@ -669,7 +683,7 @@ def common_degenerations(G1, G2, modiso=False, rename=False, new=False):
 
         sage: sorted(set(g3 for g3, _, _, _, _ in cd))
         [[0, 0] [[1, 2, 4], [3, 5, 6, 7]] [(4, 5), (6, 7)],
-         [0, 0, 0] [[1, 2, 4], [3, 6, 8], [5, 7, 9]] [(4, 5), (6, 7), (8, 9)]]
+         [0, 0, 0] [[4, 6, 8], [1, 2, 5], [3, 7, 9]] [(4, 5), (6, 7), (8, 9)]]
 
     TESTS::
 
@@ -699,15 +713,22 @@ def common_degenerations(G1, G2, modiso=False, rename=False, new=False):
         sage: len(common_degenerations(st1, st2, new=False, modiso=True))
         2
     """
+    if rename:
+        if new is None:
+            new = False
+        elif new is True:
+            raise NotImplementedError
+    elif new is None:
+        new = NEW_DEFAULT_common_degenerations
     if not new:
         return common_degenerations_old(G1, G2, modiso, rename)
     else:
         return common_degenerations_new(G1, G2, modiso, rename)
 
 
-def generic_common_degeneration_lifts(mor1, mor2, edge_to_legs, edge_to_legs1, edge_to_legs2, modiso=False):
+def generic_common_degeneration_lifts(mor1, mor2, edge_to_legs, edge_to_legs1, edge_to_legs2):
     r"""
-    Iterate through the leg labelled pair of morphisms corresponding to
+    Iterate through the leg labelled pairs of morphisms corresponding to
     ``(mor1, mor2)`` up to the subgroup of automorphisms of the common domain
     which permute multi-edges and swaps loops.
 
@@ -801,14 +822,35 @@ def generic_common_degeneration_lifts(mor1, mor2, edge_to_legs, edge_to_legs1, e
          ({1: 3, 2: 4, 3: 5, 4: 6, 5: 1, 6: 2}, {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6}),
          ({1: 5, 2: 6, 3: 3, 4: 4, 5: 1, 6: 2}, {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6})]
 
+        sage: g = DecoratedGraph([0], [[1]], [(0, 0, 1)])
+        sage: mor = DecoratedGraphMorphism(g, g, [0], {(0, 0): {(0, 0): 1}})
+        sage: G, edge_to_legs = g.to_labelled(edge_map=True)
+        sage: list(generic_common_degeneration_lifts(mor, mor, edge_to_legs, edge_to_legs, edge_to_legs))
+        [({2: 2, 3: 3}, {2: 2, 3: 3}), ({2: 3, 3: 2}, {2: 2, 3: 3})]
+
         sage: g = DecoratedGraph([0, 0], [[], []], [(0, 1, 3)])
         sage: g1 = DecoratedGraph([1], [[]], [(0, 0, 1)])
         sage: g2 = DecoratedGraph([0], [[]], [(0, 0, 2)])
         sage: mor1 = DecoratedGraphMorphism(g, g1, [0, 0], {(0, 0): {(0, 1): 1}})
         sage: mor2 = DecoratedGraphMorphism(g, g2, [0, 0], {(0, 0): {(0, 1): 2}})
+
+        sage: from admcycles.admcycles import _morphism_check
+        sage: g = DecoratedGraph([0, 0, 0], [[2], [4, 3], [5, 1]], [(0, 1, 1), (0, 2, 1)])
+        sage: g1 = DecoratedGraph([0, 0], [[4, 3, 2], [5, 1]], [(0, 1, 1)])
+        sage: g2 = DecoratedGraph([0, 0], [[4, 3], [5, 2, 1]], [(0, 1, 1)])
+        sage: G, edge_to_legs = g.to_labelled(edge_map=True)
+        sage: G1, edge_to_legs1 = g1.to_labelled(edge_map=True)
+        sage: G2, edge_to_legs2 = g2.to_labelled(edge_map=True)
+        sage: mor1 = DecoratedGraphMorphism(g, g1, (0, 0, 1),{(0, 1): {(0, 2): 1}})
+        sage: mor2 = DecoratedGraphMorphism(g, g2,(1, 0, 1),{(0, 1): {(0, 1): 1}})
+        sage: dicv1 = {v: mor1.vertex_image(v) for v in g.vertices()}
+        sage: dicv2 = {v: mor2.vertex_image(v) for v in g.vertices()}
+        sage: for dicl1, dicl2 in generic_common_degeneration_lifts(mor1, mor2, edge_to_legs, edge_to_legs1, edge_to_legs2):
+        ....:     _morphism_check(G, G1, dicv1, dicl1)
+        ....:     _morphism_check(G, G2, dicv2, dicl2)
+
     """
     g = mor1.domain()
-    assert g == mor2.domain()
     g1 = mor1.codomain()
     g2 = mor2.codomain()
 
@@ -825,18 +867,18 @@ def generic_common_degeneration_lifts(mor1, mor2, edge_to_legs, edge_to_legs1, e
         for i, ((u, v), m) in enumerate(edge_preimages1[(u1, v1)].items()):
             edge_covering[(u, v)][0].append((u1, v1, m, (j, i)))
         part_sizes = [m for (u, v), m in edge_preimages1[(u1, v1)].items()]
-        partition_lists1.append(OrderedSetPartitions(range(m1), part_sizes))
+        partition_lists1.append(list(ordered_set_partitions(part_sizes)))
     for j, (u2, v2, m2) in enumerate(g2.edges()):
         for i, ((u, v), m) in enumerate(edge_preimages2[(u2, v2)].items()):
             edge_covering[(u, v)][1].append((u2, v2, m, (j, i)))
         part_sizes = [m for (u, v), m in edge_preimages2[(u2, v2)].items()]
-        partition_lists2.append(OrderedSetPartitions(range(m2), part_sizes))
+        partition_lists2.append(list(ordered_set_partitions(part_sizes)))
 
     common_parts_list = []
     num_swaps1 = 0
     num_swaps2 = 0
     for (u, v), (edges1, edges2) in edge_covering.items():
-        M_uv = g.edge_multiplicity(u, v)
+        M_uv = g.edge_multiplicity(u, v, check=False)
         edges1_mults = [m for _, _, m, _ in edges1]
         M1 = sum(edges1_mults)
         edges2_mults = [m for _, _, m, _ in edges2]
@@ -846,19 +888,10 @@ def generic_common_degeneration_lifts(mor1, mor2, edge_to_legs, edge_to_legs1, e
         # - a subset covered by both g1 and g2 of size m1 + m2 - m_uv
         # - a subset covered by g1 only of size m_uv - m2
         # - a subset covered by g2 only of size m_uv - m1
-        common_part = list(range(M1 + M2 - M_uv))
-        part1 = list(range(M1 + M2 - M_uv, M1))
-        part2 = list(range(M1, M_uv))
-        assert len(common_part) == M1 + M2 - M_uv
-        assert len(part1) == M_uv - M2
-        assert len(part2) == M_uv - M1
-
-        # inside each of common_part, part1, part2 we need to choose
-        # the correspoding subset of edges of g1 and g2
-        edges1_common_part = (perm for edges1_mults_common_part in IntegerListsLex(M1 + M2 - M_uv, length=len(edges1), ceiling=edges1_mults)
+        edges1_common_part = (perm for edges1_mults_common_part in integer_lists_lex(M1 + M2 - M_uv, [0] * len(edges1), edges1_mults)
                               for subset_list in itertools.product(*(itertools.combinations(range(m), cm) for m, cm in zip(edges1_mults, edges1_mults_common_part)))
                               for perm in itertools.product(*(itertools.permutations(subset) for subset in subset_list)))
-        edges2_common_part = (subset for edges2_mults_common_part in IntegerListsLex(M1 + M2 - M_uv, length=len(edges2), ceiling=edges2_mults)
+        edges2_common_part = (subset for edges2_mults_common_part in integer_lists_lex(M1 + M2 - M_uv, [0] * len(edges2), edges2_mults)
                               for subset in itertools.product(*(itertools.combinations(range(m), cm) for m, cm in zip(edges2_mults, edges2_mults_common_part))))
 
         common_parts_list.append(itertools.product(edges1_common_part, edges2_common_part))
@@ -876,12 +909,8 @@ def generic_common_degeneration_lifts(mor1, mor2, edge_to_legs, edge_to_legs1, e
 
     dicl1 = {}
     dicl2 = {}
-    nv1 = g1.num_verts()
-    nv2 = g2.num_verts()
     ne1 = g1.num_edges()
     ne2 = g2.num_edges()
-    l1 = sum(g1._loops)
-    l2 = sum(g2._loops)
     for common_parts in itertools.product(*common_parts_list):
         # the loops in g1 or g2
         # 1) are allowed to swap independently if they do not map to loops in g
@@ -907,13 +936,12 @@ def generic_common_degeneration_lifts(mor1, mor2, edge_to_legs, edge_to_legs1, e
                         # rules 2) and 3)
                         pass
 
-        for swap1, swap2 in itertools.product(itertools.product([0,1], repeat=num_swaps1), itertools.product([0,1], repeat=num_swaps2)):
+        for swap1, swap2 in itertools.product(itertools.product([0, 1], repeat=num_swaps1), itertools.product([0, 1], repeat=num_swaps2)):
             for partitions1, partitions2 in itertools.product(itertools.product(*partition_lists1), itertools.product(*partition_lists2)):
                 dicl1 = {}
                 dicl2 = {}
                 i_swap1 = 0
                 i_swap2 = 0
-                assert len(edge_covering) == len(common_parts)
                 for ((u, v), (edges1, edges2)), (common_parts1, common_parts2) in zip(edge_covering.items(), common_parts):
                     # In the image we fix
                     # - common part [0, ..., M1 + M2 - M_uv - 1]
@@ -921,20 +949,23 @@ def generic_common_degeneration_lifts(mor1, mor2, edge_to_legs, edge_to_legs1, e
                     # - disjoint part 2 [M1, ..., M_uv - 1]
                     # 1) g1 swap allowed iff not mapped to loop or mapped to common loop
                     # 2) g2 swap allowed iff not mapped to loop
-                    M_uv = g.edge_multiplicity(u, v)
+                    M_uv = g.edge_multiplicity(u, v, check=False)
                     M1 = sum(m for _, _, m, _ in edges1)
                     M2 = sum(m for _, _, m, _ in edges2)
                     counter_common = 0
                     counter_disjoint = M1 + M2 - M_uv
-                    assert len(edges1) == len(common_parts1)
                     for (u1, v1, m1, (j1, i1)), common in zip(edges1, common_parts1):
                         subset = partitions1[j1][i1]
                         disjoint = [i for i in range(m1) if i not in common]
                         for i in common:
                             a, b = edge_to_legs1[(u1, v1)][subset[i]]
                             c, d = edge_to_legs[(u, v)][counter_common]
-                            assert a not in dicl1 and b not in dicl1
-                            assert c not in dicl1.values() and d not in dicl1.values()
+                            if mor1._vertex_images[u] != u1:
+                                assert mor1._vertex_images[u] == v1
+                                assert mor1._vertex_images[v] == u1
+                                c, d = d, c
+                            else:
+                                assert mor1._vertex_images[v] == v1
                             counter_common += 1
                             if u1 == v1 and swap1[i_swap1]:
                                 dicl1[a] = d
@@ -946,8 +977,12 @@ def generic_common_degeneration_lifts(mor1, mor2, edge_to_legs, edge_to_legs1, e
                         for i in disjoint:
                             a, b = edge_to_legs1[(u1, v1)][subset[i]]
                             c, d = edge_to_legs[(u, v)][counter_disjoint]
-                            assert a not in dicl1 and b not in dicl1
-                            assert c not in dicl1.values() and d not in dicl1.values()
+                            if mor1._vertex_images[u] != u1:
+                                assert mor1._vertex_images[u] == v1
+                                assert mor1._vertex_images[v] == u1
+                                c, d = d, c
+                            else:
+                                assert mor1._vertex_images[v] == v1
                             counter_disjoint += 1
                             if u1 == v1 and u != v and swap1[i_swap1]:
                                 dicl1[a] = d
@@ -959,15 +994,18 @@ def generic_common_degeneration_lifts(mor1, mor2, edge_to_legs, edge_to_legs1, e
 
                     counter_common = 0
                     counter_disjoint = M1
-                    assert len(edges2) == len(common_parts2)
                     for (u2, v2, m2, (j2, i2)), common in zip(edges2, common_parts2):
                         subset = partitions2[j2][i2]
                         disjoint = [i for i in range(m2) if i not in common]
                         for i in common:
                             a, b = edge_to_legs2[(u2, v2)][subset[i]]
                             c, d = edge_to_legs[(u, v)][counter_common]
-                            assert a not in dicl2 and b not in dicl2
-                            assert c not in dicl2.values() and d not in dicl2.values()
+                            if mor2._vertex_images[u] != u2:
+                                assert mor2._vertex_images[u] == v2
+                                assert mor2._vertex_images[v] == u2
+                                c, d = d, c
+                            else:
+                                assert mor2._vertex_images[v] == v2
                             counter_common += 1
                             if u2 == v2 and u != v and swap2[i_swap2]:
                                 dicl2[a] = d
@@ -979,8 +1017,12 @@ def generic_common_degeneration_lifts(mor1, mor2, edge_to_legs, edge_to_legs1, e
                         for i in disjoint:
                             a, b = edge_to_legs2[(u2, v2)][subset[i]]
                             c, d = edge_to_legs[(u, v)][counter_disjoint]
-                            assert a not in dicl2 and b not in dicl2
-                            assert c not in dicl2.values() and d not in dicl2.values()
+                            if mor2._vertex_images[u] != u2:
+                                assert mor2._vertex_images[u] == v2
+                                assert mor2._vertex_images[v] == u2
+                                c, d = d, c
+                            else:
+                                assert mor2._vertex_images[v] == v2
                             counter_disjoint += 1
                             if u2 == v2 and u != v and swap2[i_swap2]:
                                 dicl2[a] = d
@@ -993,7 +1035,22 @@ def generic_common_degeneration_lifts(mor1, mor2, edge_to_legs, edge_to_legs1, e
                 assert i_swap1 == num_swaps1 and i_swap2 == num_swaps2
                 assert len(dicl1) == 2 * ne1
                 assert len(dicl2) == 2 * ne2
-                yield (dicl1, dicl2)
+                yield dicl1, dicl2
+
+
+def _morphism_check(domain, codomain, dicv, dicl):
+    r"""
+    A relatively cheap consistency check for morphisms of stable graph.
+    """
+    assert set(dicv) == set(range(len(domain._genera)))
+    assert set(dicv.values()) == set(range(len(codomain._genera)))
+    domain_legs = sum(domain._legs, [])
+    codomain_legs = sum(codomain._legs, [])
+    assert all(l in codomain_legs for l in dicl)
+    assert all(l in domain_legs for l in dicl)
+    for l1, l2 in codomain._edges:
+        assert codomain.vertex(l1) == dicv[domain.vertex(dicl[l1])]
+        assert codomain.vertex(l2) == dicv[domain.vertex(dicl[l2])]
 
 
 def common_degenerations_new(G1, G2, modiso=False, rename=False):
@@ -1002,22 +1059,55 @@ def common_degenerations_new(G1, G2, modiso=False, rename=False):
 
     - ``modiso`` - whether to also quotient by the action of automorphisms on the vertices
     """
+    assert G1.g() == G2.g() and G1.n() == G2.n()
     g1, edge_to_legs1 = G1._decorated_graph()
     g2, edge_to_legs2 = G2._decorated_graph()
 
     if g1.genus() != g2.genus() or g1.markings() != g2.markings():
         raise ValueError('different genus or markings')
 
+    answer = []
+
     markings = tuple(g1.markings())
     P = stable_graph_poset(g1.genus(), markings)
     answer = []
-    for mor1, mor2 in P.generic_common_degenerations(g1, g2, modiso):
-        G3, edge_to_legs = mor1.domain().to_labelled(edge_map=True)
-        dicv1 = {i: j for i, j in enumerate(mor1._vertex_images)}
-        dicv2 = {i: j for i, j in enumerate(mor2._vertex_images)}
-        answer.extend((G3, dicv1, dicl1, dicv2, dicl2) for dicl1, dicl2 in generic_common_degeneration_lifts(mor1, mor2, edge_to_legs, edge_to_legs1, edge_to_legs2, modiso))
+    for (g, morphisms) in P.generic_common_degenerations(g1, g2, modiso, group_by_domain=True):
+        G3, edge_to_legs = g.to_labelled(edge_map=True)
+        assert G3.g() == G1.g() and G3.n() == G1.n()
+
+        new_morphisms = []
+        for mor1, mor2 in morphisms:
+            dicv1 = {i: j for i, j in enumerate(mor1._vertex_images)}
+            dicv2 = {i: j for i, j in enumerate(mor2._vertex_images)}
+            new_morphisms.extend((G3, dicv1, dicl1, dicv2, dicl2) for dicl1, dicl2 in generic_common_degeneration_lifts(mor1, mor2, edge_to_legs, edge_to_legs1, edge_to_legs2))
+
+        if modiso:
+            aut = g.automorphism_group()
+            if not is_trivial_group(aut):
+                # TODO: iteration is very slow !
+                aut_G3 = list(G3.leg_automorphism_group().iteration(algorithm="BFS"))
+                todo = new_morphisms
+                new_morphisms = []
+                while todo:
+                    (G3, dicv1, dicl1, dicv2, dicl2) = todo.pop()
+                    new_morphisms.append((G3, dicv1, dicl1, dicv2, dicl2))
+                    for leg_perm in aut_G3:
+                        vert_perm = G3.leg_automorphism_induce(leg_perm, A=aut, check=False)
+
+                        image = (G3,
+                                 {vert_perm(v): dicv1[v] for v in dicv1},
+                                 {l: leg_perm(dicl1[l]) for l in dicl1},
+                                 {vert_perm(v): dicv2[v] for v in dicv2},
+                                 {l: leg_perm(dicl2[l]) for l in dicl2})
+                        try:
+                            todo.remove(image)
+                        except ValueError:
+                            pass
+
+        answer.extend(new_morphisms)
 
     return answer
+
 
 def common_degenerations_old(G1, G2, modiso, rename):
     # TODO: fancy graph-theoretic implementation in case that G1 has a single edge?
@@ -4227,6 +4317,8 @@ class prodtautclass:
             R = self._tautological_ring()
         result = R.zero()
         for t in self.terms:
+            assert len(t) == len(self.gamma._genera)
+
             # we have to combine the graphs from all terms such that there are no collisions of half-edge names
             #   * genera will be the concatenation of all t[i].gamma.genera
             #   * legs will be the concatenation of renamed versions of the t[i].gamma.legs

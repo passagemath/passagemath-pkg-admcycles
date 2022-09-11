@@ -1846,20 +1846,22 @@ class StableGraph(SageObject):
         EXAMPLES::
 
             sage: from admcycles import StableGraph, TautologicalRing
-            sage: B=StableGraph([2,1],[[4,1,2],[3,5]],[(4,5)])
-            sage: Bclass=B.boundary_pushforward() # class of undecorated boundary divisor
-            sage: Bclass*Bclass
+            sage: B = StableGraph([2,1],[[4,1,2],[3,5]],[(4,5)])
+            sage: Bclass = B.boundary_pushforward() # class of undecorated boundary divisor
+            sage: Bclass * Bclass
             Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
-            Polynomial : -psi_5 - psi_4
+            Polynomial : -psi_4 - psi_5
             sage: R1 = TautologicalRing(2,3)
             sage: R2 = TautologicalRing(1,2)
-            sage: si1=B.boundary_pushforward([R1.fundamental_class(),-R2.psi(2)]); si1
+            sage: si1 = B.boundary_pushforward([R1.fundamental_class(),-R2.psi(2)])
+            sage: si1
             Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
             Polynomial : -psi_5
-            sage: si2=B.boundary_pushforward([-R1.psi(1), R2.fundamental_class()]); si2
+            sage: si2 = B.boundary_pushforward([-R1.psi(1), R2.fundamental_class()])
+            sage: si2
             Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
             Polynomial : -psi_4
-            sage: a = Bclass*Bclass-si1-si2
+            sage: a = Bclass * Bclass - si1 - si2
             sage: a.simplify()
             0
         """
