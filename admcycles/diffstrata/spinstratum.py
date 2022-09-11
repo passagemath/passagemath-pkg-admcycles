@@ -34,16 +34,14 @@ def Spin_strataclass(sig, res_cond=[]):
     Compute the spin stratum class of given signature of even type (may
     have paired simple poles) and residue conditions.
 
+    INPUT:
 
-    INPUT::
-
-            - sig (tuple)
-            - res_cond (list): It is a list of lists corresponding to residue
-                               conditions. For example, sig=(4,-2,-1,-1) with the
-                               simple poles being paired. Then
-                               res_cond=[[(0,2), (0,3)]]. Here the zero indicate
-                               the components of a generalized stratum.
-
+    - sig (tuple)
+    - res_cond (list): It is a list of lists corresponding to residue
+      conditions. For example, sig=(4,-2,-1,-1) with the
+      simple poles being paired. Then
+      res_cond=[[(0,2), (0,3)]]. Here the zero indicate
+      the components of a generalized stratum.
 
     EXAMPLES::
 
@@ -72,15 +70,13 @@ class SpinStratum(GeneralisedStratum):
         such that their residues r_i + r_i+1 = 0. In this code, we only handle the
         cases of at most 1 pair of simple poles.
 
+        INPUT:
 
-        INPUT::
+        - sig_list (list): a list of tuples indicating the signatures
+          of the components of a generalised stratum
 
-                - sig_list (list): a list of tuples indicating the signatures
-                                   of the components of a generalised stratum
-
-                - res_cond (list): a list whose entries are lists corresponding
-                                   to residue conditions
-
+        - res_cond (list): a list whose entries are lists corresponding
+          to residue conditions
 
         EXAMPLES::
 
@@ -239,10 +235,9 @@ class SpinStratum(GeneralisedStratum):
         simple poles, are left. Hence, one can
         still recursively compute the spin classes.
 
-        INPUT::
+        INPUT:
 
-
-            - psis (list): a list of dicts indicating the psi polynomial
+        - psis (list): a list of dicts indicating the psi polynomial
 
         EXAMPLES::
 

@@ -3634,14 +3634,14 @@ class prodtautclass:
         the corresponding edges in self.gamma; otherwise the method rename_legs will not
         function.
 
-        INPUT::
+        INPUT:
 
-                - gamma0 (StableGraph): the graph obtained by some contraction of edges
-                                        of self.gamma
-                - dicv (dict): a dictionary describing the map of vertice of self.gamma
-                               to vertices gamma0
-                - dicl (dict): a dictionary describing the map of legs of gamma0 to
-                               self.gamma
+        - gamma0 (StableGraph): the graph obtained by some contraction of edges
+          of self.gamma
+        - dicv (dict): a dictionary describing the map of vertice of self.gamma
+          to vertices gamma0
+        - dicl (dict): a dictionary describing the map of legs of gamma0 to
+          self.gamma
 
         EXAMPLES::
 

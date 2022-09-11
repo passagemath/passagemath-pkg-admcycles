@@ -188,7 +188,7 @@ def Wittenrspin(g, Avector, r_coeff=None, d=None, rpoly=False, moduli='st'):
 
     for r >> 0 sufficiently large and divisible, evaluated at r=0.
 
-    INPUT::
+    INPUT:
 
     - ``g`` -- integer; underlying genus
 
