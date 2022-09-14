@@ -23,7 +23,7 @@ from sage.graphs.base.static_sparse_backend import StaticSparseBackend
 from sage.groups.perm_gps.permgroup import PermutationGroup
 
 from .union_find import UnionFind
-from .vectors_mod_perm_group import vectors_mod_perm_group, is_trivial_group
+from .integer_list import integer_lists_mod_perm_group, is_trivial_group
 from .moduli import MODULI_SM, MODULI_RT, MODULI_CT, MODULI_TL, MODULI_ST, get_moduli, num_edges_bound
 
 
@@ -1663,7 +1663,7 @@ class DecoratedGraph(SageObject):
             group = None
 
         def split_edges():
-            yield from vectors_mod_perm_group([0] * len(neighbors), edge_mults, group)
+            yield from integer_lists_mod_perm_group(0, sum(edge_mults), [0] * len(neighbors), edge_mults, group)
 
         def split_loops():
             return range(min_multiplicity, max_multiplicity + 1)

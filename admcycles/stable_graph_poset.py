@@ -25,7 +25,7 @@ from sage.structure.sage_object import SageObject
 from sage.libs.gap.libgap import libgap
 
 from .decorated_graph import DecoratedGraph, DecoratedGraphMorphism, trivial_decorated_graph, _edge
-from .vectors_mod_perm_group import is_trivial_group, orbit_representatives, integer_lists_lex
+from .integer_list import is_trivial_group, orbit_representatives, integer_lists_lex
 from .moduli import MODULI_SM, MODULI_ST, get_moduli, num_edges_bound, _moduli_to_str
 from .union_find import UnionFind
 
@@ -146,7 +146,7 @@ def loops_preimages(g1, g2, atom, v, edges, loops):
             assert len(edge_multiplicities) == 1
             remaining_edges = [ne1 - a]
             remaining_edges = [((u, v), m) for (u, v, _, m0), m in zip(edges, remaining_edges) if m]
-            for remaining_loops in integer_lists_lex(nl1 - b, loop_lower_bounds, loop_multiplicities):
+            for remaining_loops in integer_lists_lex(nl1 - b, nl1 - b, loop_lower_bounds, loop_multiplicities):
                 remaining_loops = [((v, v), m) for (v, _, m0), m in zip(loops, remaining_loops) if m]
                 yield dict(remaining_edges + remaining_loops)
 
@@ -155,7 +155,7 @@ def loops_preimages(g1, g2, atom, v, edges, loops):
             # TODO: it should not be too hard to implement a smarter iterator which
             # does not go via filtering
             # See https://gitlab.com/modulispaces/admcycles/-/issues/102
-            for remaining_edges in integer_lists_lex(ne1 - a, edge_lower_bounds, edge_multiplicities):
+            for remaining_edges in integer_lists_lex(ne1 - a, ne1 - a, edge_lower_bounds, edge_multiplicities):
                 # connexity check
                 U = UnionFind(atom[-1] + 1)
                 fusions = 0
@@ -165,7 +165,7 @@ def loops_preimages(g1, g2, atom, v, edges, loops):
                 if fusions != len(atom) - 1:
                     continue
                 remaining_edges = [((u, v), m) for (u, v, _, m0), m in zip(edges, remaining_edges) if m]
-                for remaining_loops in integer_lists_lex(nl1 - b, loop_lower_bounds, loop_multiplicities):
+                for remaining_loops in integer_lists_lex(nl1 - b, nl1 - b, loop_lower_bounds, loop_multiplicities):
                     remaining_loops = [((v, v), m) for (v, _, m0), m in zip(loops, remaining_loops) if m]
                     yield dict(remaining_edges + remaining_loops)
 

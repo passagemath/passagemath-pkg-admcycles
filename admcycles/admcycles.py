@@ -22,7 +22,7 @@ from sage.modules.free_module import span
 from .moduli import MODULI_ST, get_moduli, socle_degree
 from .stable_graph import StableGraph, GraphIsom
 from .stable_graph_poset import StableGraphPoset
-from .vectors_mod_perm_group import is_trivial_group, ordered_set_partitions, integer_lists_lex
+from .integer_list import is_trivial_group, ordered_set_partitions, integer_lists_lex
 
 from . import DR
 
@@ -888,10 +888,10 @@ def generic_common_degeneration_lifts(mor1, mor2, edge_to_legs, edge_to_legs1, e
         # - a subset covered by both g1 and g2 of size m1 + m2 - m_uv
         # - a subset covered by g1 only of size m_uv - m2
         # - a subset covered by g2 only of size m_uv - m1
-        edges1_common_part = (perm for edges1_mults_common_part in integer_lists_lex(M1 + M2 - M_uv, [0] * len(edges1), edges1_mults)
+        edges1_common_part = (perm for edges1_mults_common_part in integer_lists_lex(M1 + M2 - M_uv, M1 + M2 - M_uv, [0] * len(edges1), edges1_mults)
                               for subset_list in itertools.product(*(itertools.combinations(range(m), cm) for m, cm in zip(edges1_mults, edges1_mults_common_part)))
                               for perm in itertools.product(*(itertools.permutations(subset) for subset in subset_list)))
-        edges2_common_part = (subset for edges2_mults_common_part in integer_lists_lex(M1 + M2 - M_uv, [0] * len(edges2), edges2_mults)
+        edges2_common_part = (subset for edges2_mults_common_part in integer_lists_lex(M1 + M2 - M_uv, M1 + M2 - M_uv, [0] * len(edges2), edges2_mults)
                               for subset in itertools.product(*(itertools.combinations(range(m), cm) for m, cm in zip(edges2_mults, edges2_mults_common_part))))
 
         common_parts_list.append(itertools.product(edges1_common_part, edges2_common_part))
