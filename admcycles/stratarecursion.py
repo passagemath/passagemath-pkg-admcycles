@@ -420,10 +420,10 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
         elif res_cond == () and meromorphic and spin_conj:
             method = 'pull'  # in this cases, we do not use diffstrata
 
-    if (g == 0) and not (res_cond or xi_power):
+    if (g == 0) and not (res_cond or xi_power or primitive):
         return R.fundamental_class()
 
-    if all(m == 0 for m in mu) and not (res_cond or xi_power):
+    if all(m == 0 for m in mu) and not (res_cond or xi_power or primitive):
         return -R.fundamental_class() if spin else R.fundamental_class()
 
     if method == 'diffstrata' or xi_power > 0 or any(isinstance(rc, Iterable) for rc in res_cond):
@@ -526,7 +526,7 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
         # there exists a negative mu_i, do inclusion-exclusion formula
         divi = ZZ(gcd([k]+[mui for mui in mu]))
         # TODO: formula below can be improved using explicit inclusion-exclusion
-        result = Strataclass(g, k, sortmu) - sum(Strataclass(g, k, tuple((mui//d for mui in sortmu)), primitive=True) for d in divi.divisors()[:-1])
+        result = Strataclass(g, k, sortmu) - sum(Strataclass(g, k//d, tuple((mui//d for mui in sortmu)), primitive=True) for d in divi.divisors()[1:])
         codim = g   
     # at this point, we actually have to compute
     # we will compute the answer with standard ordering, store its vector in StrataDB and then return the renamed answer
@@ -537,7 +537,7 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
         assert len(indfind1) == 1, (g, k, mu, tuple(indfind1))
         bdry_list.pop(indfind1[0])  # remove the trivial graph
 
-        if False and virt:
+        if virt:
             # throw out all graphs not in closure of holomorphic locus 
             bdry_list = [u for u in bdry_list if len(u)>=3]
         # right hand side of recursion
@@ -652,7 +652,7 @@ def Strataboundarysum(g, k, mu, bdry_list=None, termsout=False, spin=False, spin
         if spin and any(y % 2 != 0 for _, y in twist.items()):
             continue
         else:
-            vertterms = [Strataclass(genera[0], k, [twist[l] for l in legs[0]], spin=spin, spin_conj=spin_conj, primitive=primitive and len(genera)>2)]
+            vertterms = [Strataclass(genera[0], k, [twist[l] for l in legs[0]], spin=spin, spin_conj=spin_conj, primitive=primitive and len(genera)<=2)]
             vertterms += [Strataclass(genera[v], 1, [twist[l] // k for l in legs[v]], spin=spin, spin_conj=spin_conj)
                           for v in range(1, len(genera))]
             bdry_term = bdry_graph.boundary_pushforward(vertterms)
