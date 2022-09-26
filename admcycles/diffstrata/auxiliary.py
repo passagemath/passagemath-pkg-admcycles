@@ -1,5 +1,3 @@
-from __future__ import print_function
-
 from collections import defaultdict
 
 # pylint does not know sage
@@ -33,20 +31,26 @@ def unite_embedded_k_graphs(gen_LGs, clsLG):
 
     This should be used on (products) of BICs in generalised strata.
 
-    Args:
-        gen_LGs (tuple): tuple of tuples that generate EmbeddedLevelGraphs.
-            More precisely, each tuple is of the form:
-                * X (GeneralisedStratum): Enveloping stratum (should be the same for all tuples!)
-                * LG (LevelGraph): Underlying LevelGraph
-                * dmp (dict): (partial) dictionary of marked points
-                * dlevels (dict): (partial) dictionary of levels
-        clsELG: class of the graph to return, either EmbeddedLevelGraph or EmbeddedQuadraticLevelGraph
-        clsLG: class of the underlying levelgraph, either LevelGraph or QuadraticLevelGraph
+    INPUT:
 
-    Returns:
-        EmbeddedLevelGraph: The (disconnected) LevelGraph obtained from the input with
-            the legs renumbered (continuously, starting with 1), and the levels numbered
-            according to the embedding.
+    gen_LGs: tuple
+    A tuple of tuples that generate EmbeddedLevelGraphs.
+    More precisely, each tuple is of the form:
+
+    * X (GeneralisedStratum): Enveloping stratum (should be the same for all tuples!)
+    * LG (LevelGraph): Underlying LevelGraph
+    * dmp (dict): (partial) dictionary of marked points
+    * dlevels (dict): (partial) dictionary of levels
+
+    clsELG: class of the graph to return, either EmbeddedLevelGraph or EmbeddedQuadraticLevelGraph
+
+    clsLG: class of the underlying levelgraph, either LevelGraph or QuadraticLevelGraph
+
+    OUTPUT:
+
+    The (disconnected) LevelGraph obtained from the input with the legs
+    renumbered (continuously, starting with 1), and the levels numbered
+    according to the embedding.
     """
     newgenera = []
     newlevels = []

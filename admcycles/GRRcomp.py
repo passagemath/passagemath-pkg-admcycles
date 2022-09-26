@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 r"""
 Chern character of the derived pushforward of a line bundle `\O(D)` on
 the universal curve C_{g,n} over the space Mbar_{g,n} of stable curves via
@@ -199,7 +200,7 @@ def generalized_hodge_chern_single(t, l, d, a, g=None, n=None):
 
         sage: reset_g_n(1, 2)
         doctest:...: DeprecationWarning: reset_g_n is deprecated. Please use TautologicalRing instead.
-        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+        See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
         sage: generalized_hodge_chern_single(1, l, d, a)
         Graph :      [1] [[1, 2]] []
         Polynomial : 1/12*(kappa_1)_0 - 13/12*psi_1 - 1/12*psi_2
@@ -274,6 +275,15 @@ def todd_inv_sigma(t, g, n):
 ##
 # The graphs in the sigma part
 def todd_inv_exp_graphs(a, t1, tvect, g, n):
+    r"""
+    TESTS:
+
+    We check that https://gitlab.com/modulispaces/admcycles/-/merge_requests/149 does not reappear::
+
+        sage: from admcycles.GRRcomp import todd_inv_exp_graphs
+        sage: len(todd_inv_exp_graphs([[1, [1], -1]], 1, [1], 3, 2)._terms) == 5
+        True
+    """
     # assume a is ordered
     tvn = [tvi for tvi in tvect if tvi != 0]
     atn = [ai for ai, tvi in zip(a, tvect) if tvi != 0]
@@ -283,7 +293,7 @@ def todd_inv_exp_graphs(a, t1, tvect, g, n):
            for i in range(L - 1)):
         # restrict to the case nonzero elements of tvect give a ordered sequence in a (i.e. each element smaller than or equal to the next).
 
-        Snc = powerset(set(range(1, n + 1)) - set(atn[-1][1]))  # Powerset of complement of Sn
+        Snc = list(powerset(set(range(1, n + 1)) - set(atn[-1][1])))  # Powerset of complement of Sn
 
         # The sum of different graphs (bigger than or equal (hn,Sn))
         for h in range(atn[-1][0], g + 1):
@@ -509,11 +519,11 @@ def generalized_lambda(deg, l, d, a, g=None, n=None):
         sage: from admcycles.GRRcomp import *
         sage: reset_g_n(3, 1)
         doctest:...: DeprecationWarning: reset_g_n is deprecated. Please use TautologicalRing instead.
-        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+        See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
         sage: l = 1; d = [0]; a = []
         sage: s = lambdaclass(2)
         doctest:...:     DeprecationWarning: Use of lambdaclass without specifying g,n is deprecated.
-        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+        See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
         sage: t = generalized_lambda(2, l, d, a)
         sage: (s-t).simplify()
         0
@@ -582,7 +592,7 @@ def DR_phi(g, d):
         (12, -4, 14, 7, -40, -10, -14, -12, 28, -4, 6, -1, 4, 0)
         sage: (DR_cycle(g,d) - DR_phi(g,d)).toTautbasis(moduli='ct')
         doctest:...: DeprecationWarning: toTautbasis is deprecated. Please use basis_vector instead.
-        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+        See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
         (0, 0, 0, 0, 0)
     """
     n = len(d)

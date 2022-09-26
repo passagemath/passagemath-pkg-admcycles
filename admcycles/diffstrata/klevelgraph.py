@@ -1,5 +1,3 @@
-from __future__ import print_function
-
 from copy import deepcopy
 
 # pylint does not know sage
@@ -43,58 +41,63 @@ class KLevelGraph(SageObject):
     INPUT:
 
     genera : list
-        List of genera of the vertices of length m.
+    List of genera of the vertices of length m.
+
     legs : list
-        List of length m, where ith entry is list of legs attached to vertex i.
-        By convention, legs are unique positive integers.
+    List of length m, where ith entry is list of legs attached to vertex i.
+    By convention, legs are unique positive integers.
+
     edges : list
-        List of edges of the graph. Each edge is a 2-tuple of legs.
+    List of edges of the graph. Each edge is a 2-tuple of legs.
+
     poleorders : dictionary
-        Dictionary of the form leg number : poleorder
+    Dictionary of the form leg number : poleorder
+
     levels : list
-        List of length m, where the ith entry corresponds to the level of
-        vertex i.
-        By convention, top level is 0 and levels go down by 1, in particular
-        they are NEGATIVE numbers!
+    List of length m, where the ith entry corresponds to the level of
+    vertex i.
+    By convention, top level is 0 and levels go down by 1, in particular
+    they are NEGATIVE numbers!
+
     k : int
-        The order of the differential.
+    The order of the differential.
+
     quiet : optional boolean (default = False)
-        Suppresses most error messages.
+    Suppresses most error messages.
 
     ALTERNATIVELY, the pole orders can be supplied as a list by calling
     KLevelGraph.fromPOlist:
     poleorders : list
-        List of order of the zero (+) or pole (-) at each leg. The ith element
-        of the list corresponds to the order at the leg with the marking i+1
-        (because lists start at 0 and the legs are positive integers).
+    List of order of the zero (+) or pole (-) at each leg. The ith element
+    of the list corresponds to the order at the leg with the marking i+1
+    (because lists start at 0 and the legs are positive integers).
 
-    EXAMPLES::
+    EXAMPLES:
 
-        Creating a level graph with three components on different levels of genus 1,
-        3 and 0. The bottom level has a horizontal node.
+    Creating a level graph with three components on different levels of genus 1,
+    3 and 0. The bottom level has a horizontal node.::
 
         sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
         sage: G = KLevelGraph.fromPOlist([1,3,0],[[1,2],[3,4,5],[6,7,8,9]],[(2,3),(5,6),(7,8)],[2,-2,0,6,-2,0,-1,-1,0],[-2,-1,0],1); G  #  doctest: +SKIP
         KLevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0},[-2, -1, 0],1,True)
 
-        or alternatively:
+    or alternatively::
 
         sage: KLevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0},[-2, -1, 0],1,quiet=True)
         KLevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0},[-2, -1, 0],1,True)
 
-        Creating a level graph with two components on different levels of genus 1 and 1 and a quadratic differential.
+    Creating a level graph with two components on different levels of genus 1 and 1 and a quadratic differential.::
 
         sage: KLevelGraph.fromPOlist([1,1],[[1],[2,3]],[(1,2)],[0,-4,4],[0,-1],2)
         KLevelGraph([1, 1],[[1], [2, 3]],[(1, 2)],{1: 0, 2: -4, 3: 4},[0, -1],2,True)
 
-        We get a warning if the graph has non-stable components: (not any more ;-))
+    We get a warning if the graph has non-stable components: (not any more ;-))::
 
         sage: G = KLevelGraph.fromPOlist([1,3,0,0],[[1,2],[3,4,5],[6,7,8,9],[10]],[(2,3),(5,6),(7,8),(9,10)],[2,-2,0,6,-2,0,-1,-1,0,-2],[-3,-2,0,-1],1); G  # doctest: +SKIP
         Warning: Component 3 is not stable: g = 0 but only 1 leg(s)!
         Warning: Graph not stable!
         KLevelGraph([1, 3, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9], [10]],[(3, 2), (6, 5), (7, 8), (9, 10)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0, 10: -2},[-3, -2, 0, -1],1,True)
     """
-
     def __init__(self, genera, legs, edges,
                  poleorders, levels, k, quiet=False):
         checks = False

@@ -1,16 +1,10 @@
+# -*- coding: utf-8 -*-
 r"""
 Double ramification cycle
 """
 
-from __future__ import absolute_import, print_function
-from six.moves import range
-from admcycles.admcycles import list_strata
-from admcycles.stable_graph import StableGraph
-from admcycles.double_ramification_cycle import DR_cycle
-from .tautological_ring import TautologicalRing
-
 import itertools
-from copy import deepcopy, copy
+from copy import copy
 
 from sage.combinat.integer_vector import IntegerVectors
 from sage.combinat.combinat import bernoulli_polynomial
@@ -18,6 +12,11 @@ from sage.arith.all import factorial
 from sage.functions.log import exp
 from sage.rings.all import QQ
 from sage.rings.power_series_ring import PowerSeriesRing
+
+from admcycles.admcycles import list_strata
+from admcycles.stable_graph import StableGraph
+from admcycles.double_ramification_cycle import DR_cycle
+from .tautological_ring import TautologicalRing
 
 # S.<x0,x1>=PowerSeriesRing(QQ,'x0,x1',default_prec=14)
 
@@ -33,12 +32,12 @@ def graph_sum(g, n, decgraphs=None, globalfact=None, vertterm=None, legterm=None
 
     - ``globalfact`` -- function; globalfact(gamma,dec) gets handed the parameters gamma,dec as arguments and gives out a number that is multiplied with the corresponding term in the graph sum; default is 1
 
-    - ``vertterm`` -- function; vertterm(gv,nv,maxdeg **kwargs) takes arguments local genus gv and number of legs nv
+    - ``vertterm`` -- function; ``vertterm(gv,nv,maxdeg, **kwargs)`` takes arguments local genus gv and number of legs nv
       and maxdeg gets handed the parameters gamma,dec,v as optional keyworded arguments and gives out a
       tautological class on Mbar_{gv,nv}; the class is assumed to be of degree at most maxdeg,
       if deg is given, the class is exactly of degree deg
 
-    - ``legterm`` -- function; legterm(gv,nv,i,maxdeg, **kwargs) similar to vertterm, except input is
+    - ``legterm`` -- function; ``legterm(gv,nv,i,maxdeg, **kwargs)`` similar to vertterm, except input is
       gv,nv,i,maxdeg where i is number of marking on Mbar_{gv,nv} associated to leg
       gamma, dec and origleg (number of leg in outer graph) given as keyworded arguments
 
@@ -52,12 +51,10 @@ def graph_sum(g, n, decgraphs=None, globalfact=None, vertterm=None, legterm=None
       of cohomological degrees to vertices and half-edges
     """
     if maxdeg is None:
-        if deg is None:
-            maxdeg = 3 * g - 3 + n
-        else:
-            maxdeg = deg
+        maxdeg = 3 * g - 3 + n if deg is None else deg
     if decgraphs is None:
-        decgraphs = [(gr, None) for ednum in range(3 * g - 3 + n + 1) for gr in list_strata(g, n, ednum)]
+        decgraphs = [(gr, None) for ednum in range(3 * g - 3 + n + 1)
+                     for gr in list_strata(g, n, ednum)]
     if globalfact is None:
         def globalfact(a, b):
             return 1
@@ -193,21 +190,29 @@ def DR11_graphs(g, maxdeg=None):
     return result
 
 
-def removedups(li, comp=None, inplace=True):
-    if inplace:
-        l = li
-    else:
-        l = deepcopy(li)  # could be done more efficiently
+def removedups(li, comp=None):
+    """
+    Remove duplicates in a list ``li`` according to a comparison function.
+
+    This works inplace and modifies ``li``.
+
+    EXAMPLES::
+
+        sage: from admcycles.graph_sum import removedups
+        sage: L = [4,6,3,2,4,99,1,3,2]
+        sage: removedups(L)
+        sage: L
+        [6, 4, 99, 1, 3, 2]
+    """
     if comp is None:
         def comp(a, b):
             return a == b
-    n = len(l)
-    currn = len(l)
+    n = len(li)
+    currn = len(li)
     for i in range(n, -1, -1):
-        if any(comp(l[i], l[j]) for j in range(i + 1, currn)):
-            l.pop(i)
+        if any(comp(li[i], li[j]) for j in range(i + 1, currn)):
+            li.pop(i)
             currn -= 1
-    return l
 
 # Global factor = 1/|Aut(Gamma)|
 
@@ -247,19 +252,16 @@ def DR11_sum(g, deg=None, **kwds):
         deg = g
     return graph_sum(g, 2, decgraphs=DR11_graphs(g, maxdeg=deg), globalfact=divbyaut, vertterm=DR11_vterm, edgeterm=DR11_eterm, deg=deg, **kwds)
 
-# decorate the graphs of DR11_graphs(g) with a choice of half-edge at each non-root vertex
-
 
 def DR11_decgraphs(g, maxdeg=None):
-    if maxdeg is None:
-        maxdeg = 3 * g - 3 + 2
-    graphs = DR11_graphs(g, maxdeg)
-    result = []
-    for gr in graphs:
-        L = [v for v in gr[0].legs if not (1 in v)]
+    """
+    Decorate the graphs of DR11_graphs(g) with a choice of half-edge
+    at each non-root vertex.
+    """
+    for gr0, _ in DR11_graphs(g, maxdeg):
+        L = [v for v in gr0.legs if 1 not in v]
         for choice in itertools.product(*L):
-            result.append((gr[0], choice))
-    return result
+            yield (gr0, choice)
 
 
 def divbyaut_new(gamma, dec):
@@ -372,7 +374,7 @@ def expclass(x, g=None, n=None):
         sage: R = TautologicalRing(1, 2)
         sage: expclass(R.psi(1))
         doctest:...: DeprecationWarning: expclass is deprecated. Please use the exp method of TautologicalClass instead
-        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+        See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
         Graph :      [1] [[1, 2]] []
         Polynomial : 1 + psi_1 + 1/2*psi_1^2
 
