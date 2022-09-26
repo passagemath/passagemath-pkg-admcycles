@@ -287,7 +287,7 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
       we will compute the spin stratum class by first compute the holomorphic strata of the same genus,
       then use the conjecture to recursively compute the input stratum class
 
-    - ``primitive``   -- bool (default: `False`); if true, return the stratum of primitive 
+    - ``primitive``   -- bool (default: `False`); if true, return the stratum of primitive
       k-differentials, i.e. those which are not a power of a k'-differential with k'<k
       This relies on Conjecture A' from [Sch18]_ .
 
@@ -409,12 +409,12 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
 
     # Hbar has codimension g
     meromorphic = any(not k.divides(m) or m < 0 for m in mu)
-    
-    if virt and (k>1 or meromorphic):
+
+    if virt and (k > 1 or meromorphic):
         raise ValueError('option virt=True only compatible with k=1 and mu nonnegative')
 
-    if k==1 or any(not k.divides(m) for m in mu):
-        primitive = False # for k=1 the primitive option should not do anything and is set to default False
+    if k == 1 or any(not k.divides(m) for m in mu):
+        primitive = False  # for k=1 the primitive option should not do anything and is set to default False
 
     if spin:
         method = 'diffstrata'
@@ -510,7 +510,7 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
         return pullb.factor_reconstruct(0, [Strataclass(genera[j + 1], 1, outermus[j]) for j in range(len(res_cond))])
 
     if k > 1 and not meromorphic and not primitive:
-        # all entries divisible by k and nonnegative 
+        # all entries divisible by k and nonnegative
         # return a mixed-degree class consisting of k-th powers of holomorphic abelian differentials (codim g-1)
         # plus primitive k-differentials (codim g)
         return Strataclass(g, 1, tuple(m // k for m in mu)) + Strataclass(g, 1, mu, primitive=True)
@@ -533,10 +533,10 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
 
     if meromorphic and primitive:
         # there exists a negative mu_i, do inclusion-exclusion formula
-        divi = ZZ(gcd([k]+[mui for mui in mu]))
+        divi = ZZ(gcd([k] + [mui for mui in mu]))
         # TODO: formula below can be improved using explicit inclusion-exclusion
-        result = Strataclass(g, k, sortmu) - sum(Strataclass(g, k//d, tuple((mui//d for mui in sortmu)), primitive=True) for d in divi.divisors()[1:])
-        codim = g   
+        result = Strataclass(g, k, sortmu) - sum(Strataclass(g, k // d, tuple((mui // d for mui in sortmu)), primitive=True) for d in divi.divisors()[1:])
+        codim = g
     # at this point, we actually have to compute
     # we will compute the answer with standard ordering, store its vector in StrataDB and then return the renamed answer
     elif meromorphic or virt or primitive:
@@ -547,14 +547,14 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
         bdry_list.pop(indfind1[0])  # remove the trivial graph
 
         if virt:
-            # throw out all graphs not in closure of holomorphic locus 
+            # throw out all graphs not in closure of holomorphic locus
             # bdry_list = [u for u in bdry_list if len(u)>=3]
             pass
         # right hand side of recursion
         result = DR_cycle(g, tuple((m + k for m in sortmu)), spin=spin)
         result -= Strataboundarysum(g, k, sortmu, bdry_list=bdry_list, spin=spin, spin_conj=spin_conj, primitive=primitive)
         if primitive:
-            result -= Strataclass(g, ZZ(1), tuple((mui//k for mui in sortmu)), virt=True)
+            result -= Strataclass(g, ZZ(1), tuple((mui // k for mui in sortmu)), virt=True)
         codim = g
     else:
         # return codimension g-1 class
@@ -580,7 +580,7 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
         preresult -= Strataboundarysum(g, k, sortmuprime, bdry_list=bdry_list)
         result = preresult.forgetful_pushforward([n + 1])
         result *= (1 / sortmuprime[n - 1])
-        codim = g-1
+        codim = g - 1
 
     v = result.vector(codim)
     StrataDB.set_cache(v, *(g, k, sortmu, virt, spin, primitive))
@@ -610,7 +610,7 @@ def Strataboundarysum(g, k, mu, bdry_list=None, termsout=False, spin=False, spin
         - spin_conj (bool, default=False): if true, then we will assume the spin Conjecture A
           to be true and the summand will be computed by recursion on this formula
 
-        - primitive (bool, default=False): if true, input the primitive class on central 
+        - primitive (bool, default=False): if true, input the primitive class on central
           vertices of star graphs with precisely one outlying vertex
 
     EXAMPLES::
@@ -622,8 +622,8 @@ def Strataboundarysum(g, k, mu, bdry_list=None, termsout=False, spin=False, spin
 
     """
     if primitive:
-        assert k > 1 and all(k.divides(mui) and mui>=0 for mui in mu)
-    
+        assert k > 1 and all(k.divides(mui) and mui >= 0 for mui in mu)
+
     if spin:
         if any(m % 2 != 0 for m in mu):
             raise ValueError('This signature is not of spin type')
