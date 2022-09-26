@@ -308,10 +308,19 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
         sage: L=Strataclass(2,1,(2,)); (L-Hyperell(2,1)).is_zero()
         True
 
-    In g=2, the locus Hbar_2(2,2) decomposes into the codimension 1 set of Hbar_2(1,1) and the
+    In g=2, the locus of primitive differentials in Hbar_2^2(4) is empty. On the other hand
+    Hbar_2(2,2) decomposes into the codimension 1 set of Hbar_2(1,1) and the
     codimension 2 set of curves (C,p,q) with p,q Weierstrass points. The latter is equal to the cycle
-    Hyperell(2,2). We can obtain it by subtracting the virtual cycle for the partition (1,1) from the
-    virtual cycle for the partition (2,2)::
+    Hyperell(2,2). We can obtain it by the option primitive = True::
+
+        sage: H4 = Strataclass(2,2,(4,),primitive=True)
+        sage: H4 == 0
+        True
+        sage: H22 = Strataclass(2,2,(2,2),primitive=True)
+        sage: Hyp = Hyperell(2,2)
+        sage: H22 == Hyp
+        True
+
 
     In g=1, the locus Hbar_1(2,-2) is the locus of curves (E,p,q) with p-q being 2-torsion in E.
     Equivalently, this is the locus of bielliptic curves with a pair of bielliptic conjugate points::
@@ -513,7 +522,7 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
 
     try:
         v = StrataDB.cached(g, k, sortmu, virt, spin, primitive)
-        if meromorphic or virt:  # return codim g class
+        if meromorphic or virt or primitive:  # return codim g class
             ans_preord = R.from_vector(v, g)
         else:
             ans_preord = R.from_vector(v, g - 1)
@@ -539,7 +548,8 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
 
         if virt:
             # throw out all graphs not in closure of holomorphic locus 
-            bdry_list = [u for u in bdry_list if len(u)>=3]
+            # bdry_list = [u for u in bdry_list if len(u)>=3]
+            pass
         # right hand side of recursion
         result = DR_cycle(g, tuple((m + k for m in sortmu)), spin=spin)
         result -= Strataboundarysum(g, k, sortmu, bdry_list=bdry_list, spin=spin, spin_conj=spin_conj, primitive=primitive)
@@ -652,7 +662,7 @@ def Strataboundarysum(g, k, mu, bdry_list=None, termsout=False, spin=False, spin
         if spin and any(y % 2 != 0 for _, y in twist.items()):
             continue
         else:
-            vertterms = [Strataclass(genera[0], k, [twist[l] for l in legs[0]], spin=spin, spin_conj=spin_conj, primitive=primitive and len(genera)<=2)]
+            vertterms = [Strataclass(genera[0], k, [twist[l] for l in legs[0]], spin=spin, spin_conj=spin_conj, primitive=False)]
             vertterms += [Strataclass(genera[v], 1, [twist[l] // k for l in legs[v]], spin=spin, spin_conj=spin_conj)
                           for v in range(1, len(genera))]
             bdry_term = bdry_graph.boundary_pushforward(vertterms)
