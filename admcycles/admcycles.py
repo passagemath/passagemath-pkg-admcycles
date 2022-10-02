@@ -3020,11 +3020,24 @@ def kappaadd(a, b):
         bprime = b
     return [aprime[i] + bprime[i] for i in range(len(aprime))]
 
-# converts a Pixton-style Graph (Matrix with univariate-Polynomial entries) into a decstratum
-# assume that markings on Graph are called 1,2,3,...,n
-
 
 def Graphtodecstratum(G):
+    r"""
+    Converts a Pixton-style Graph (matrix with univariate-Polynomial entries) into a decstratum.
+
+    Assume that markings on Graph are called 1, 2, 3, ..., n.
+
+    The function :func:`Pixtongraph` provides the conversion in the other direction.
+
+    EXAMPLES::
+
+        sage: from admcycles.DR.graph import Graph, R, X
+        sage: from admcycles.admcycles import Graphtodecstratum
+        sage: G = Graph(matrix(R, 3, 2, [-1, 0, 1, 1, X + 2, 1]))
+        sage: Graphtodecstratum(G)
+        Graph :      [1, 2] [[2], [3]] [(2, 3)]
+        Polynomial : (kappa_1)_1
+    """
     # first care about vertices, i.e. genera and kappa-classes
     genera = []
     kappa = []
@@ -3074,39 +3087,17 @@ def Graphtodecstratum(G):
     return decstratum(stgraph(genera, legs, edges), kappa=kappa, psi=psi)
 
 
-def check_FZ_consistency(g, n, r, moduli):
-    r"""
-    Check if the different methods of computing the FZ relations give the same result.
-
-    EXAMPLES::
-
-        sage: from admcycles.admcycles import check_FZ_consistency
-        sage: check_FZ_consistency(2,2,2,'st')
-        True
-        sage: all(check_FZ_consistency(9,0,i,'sm') for i in range(10))
-        True
-        sage: import itertools
-        sage: data = [(0,5), (1,3), (2,2), (3,0), (4,1)]
-        sage: degrees = [0,1,2,3]
-        sage: moduli = ['st', 'ct', 'rt', 'sm']
-        sage: all(check_FZ_consistency(*a, r=b, moduli=c) for a,b,c in itertools.product(data,degrees,moduli))
-        True
-    """
-    if moduli == 'tl':
-        raise NotImplementedError('generating_indices not implemented for treelike curves')
-    return DR.FZ_methods_sanity_check(g, r, n, moduli_type=get_moduli(moduli, DRpy=True))
-
-
-# returns the indices of a generating set of R^r \bar M_{g,n} in Pixton's all_strata(g,r,(1,..,n),MODULI_ST)
-# usually this is computed by using the FZ-relations
-# however, if r is greater than half the dimension of \bar M_{g,n} and all cohomology is tautological, we rather compute a generating set using Poincare duality and the intersection pairing
-
-
 @cached_function
 def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
     r"""
     Returns the indices of a basis of `R^r(\bar M_{g,n})` in terms of the standard list of generators.
-    This assumes that the generalized Faber-Zagier relations [PPZ15]_ are a complete set of relations.
+
+    This function assumes that the generalized Faber-Zagier relations [PPZ15]_
+    are a complete set of relations. For most parameters this is computed by
+    using the FZ-relations. However, if r is greater than half the dimension of
+    \bar M_{g,n} and all cohomology is tautological, we rather compute a
+    generating set using Poincare duality and the intersection pairing
+
 
     INPUT:
 
@@ -3985,10 +3976,27 @@ def converttoTautvect(D, g=None, n=None, r=None, moduli='st'):
                                  g, r, markings, moduli_type=get_moduli(moduli, DRpy=True)): coeff})
         return result
 
-# returns a Pixton-style graph given a stgraph G and data kappa and psi as in kppoly
-
 
 def Pixtongraph(G, kappa, psi):
+    r"""
+    Return a Pixton-style graph given a stgraph ``G`` and data ``kappa`` and
+    ``psi`` as in a :class:`KappaPsiPolynomial`.
+
+    The function :func:`Graphtodecstratum` provides the conversion in the other direction.
+
+    EXAMPLES::
+
+        sage: from admcycles import StableGraph
+        sage: from admcycles.admcycles import Pixtongraph, Graphtodecstratum
+        sage: st = StableGraph([0, 2], [[1, 2, 4], [3, 5]], [(4, 5)])
+        sage: G = Pixtongraph(st, [[], [0, 1]], {1: 1})
+        sage: G
+        [     -1       1       2       3       0]
+        [      0   X + 1       1       0       1]
+        [X^2 + 2       0       0       1       1]
+        sage: ds = Graphtodecstratum(G)
+        sage: assert ds.gamma.is_isomorphic(st)
+    """
     firstcol = [-1]
     for v in range(G.num_verts()):
         entry = 0 * DR.X + G.genera(v)
