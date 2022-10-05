@@ -787,7 +787,7 @@ class StableGraph(SageObject):
         Note that there is no check that ``g`` defines a valid automorphism of
         the vertices.
 
-        INPUT::
+        INPUT:
 
         - ``g`` - permutation automorphism of the vertices
 
