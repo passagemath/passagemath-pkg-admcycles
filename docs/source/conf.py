@@ -24,7 +24,7 @@ except ImportError:
 
 extlinks = extlinks.copy()
 for key, value in list(extlinks.items()):
-    cs = (value[0].count('%s'), value[1].count('%s'))
+    cs = (value[0].count('%s'), 1 if value[1] is None else value[1].count('%s'))
     if cs != (1, 1):
         if key == 'python' and cs == (1, 0):
             extlinks[key] = (value[0], 'python %s')
