@@ -109,17 +109,17 @@ def betti(g, r, marked_points=(), moduli_type=MODULI_ST):
 
     Check rank R^2(bar{M}_{2,3}) = 44::
 
-        sage: betti(2, 2, (1,2,3))
+        sage: betti(2, 2, (1,2,3))  # long time
         44
 
     Check rank R^2(bar{M}_{2,3})^{S_3} = 20::
 
-        sage: betti(2, 2, (1,1,1))
+        sage: betti(2, 2, (1,1,1))  # long time
         20
 
     Check rank R^2(bar{M}_{2,3})^{S_2} = 32 (S_2 interchanging markings 1 and 2)::
 
-        sage: betti(2, 2, (1,1,2))
+        sage: betti(2, 2, (1,1,2))  # long time
         32
 
     Check rank R^2(M^c_4) = rank R^3(M^c_4) = 6::
@@ -127,7 +127,7 @@ def betti(g, r, marked_points=(), moduli_type=MODULI_ST):
         sage: from admcycles.DR import MODULI_CT, MODULI_RT, MODULI_SM
         sage: betti(4, 2, (), MODULI_CT)
         6
-        sage: betti(4, 3, (), MODULI_CT)
+        sage: betti(4, 3, (), MODULI_CT)  # long time
         6
 
     We can use this to check that rank R^8(M^rt_{17,2})^(S_2)=122 < R^9(M^rt_{17,2})^(S_2) = 123.
@@ -160,29 +160,29 @@ def gorenstein(g, r, marked_points=(), moduli_type=MODULI_ST):
 
     Check rank Gor^3(bar{M}_{3}) = 10::
 
-        sage: gorenstein(3, 3)
+        sage: gorenstein(3, 3)  # long time
         10
 
     Check rank Gor^2(bar{M}_{2,2}) = 14::
 
-        sage: gorenstein(2, 2, (1,2))
+        sage: gorenstein(2, 2, (1,2))  # long time
         14
 
     Check rank Gor^2(bar{M}_{2,2})^{S_2} = 11::
 
-        sage: gorenstein(2, 2, (1,1))
+        sage: gorenstein(2, 2, (1,1))  # long time
         11
 
     Check rank Gor^2(M^c_{4}) = 6::
 
         sage: from admcycles.DR import MODULI_CT, MODULI_RT
 
-        sage: gorenstein(4, 2, (), MODULI_CT)
+        sage: gorenstein(4, 2, (), MODULI_CT)  # long time
         6
 
     Check rank Gor^4(M^rt_{8,2}) = 22::
 
-        sage: gorenstein(8, 4, (1,2), MODULI_RT)
+        sage: gorenstein(8, 4, (1,2), MODULI_RT)  # long time
         22
     """
     gorenstein_precompute(g, r, marked_points, moduli_type)
@@ -793,15 +793,15 @@ def rels_matrix(g, r, n, symm, moduli_type, usespin):
     TESTS::
 
       sage: from admcycles.DR import rels_matrix
-      sage: sum(rels_matrix(2, 2, 4, 2, 1, False).echelon_form().column(-1))
+      sage: sum(rels_matrix(2, 2, 4, 2, 1, False).echelon_form().column(-1))  # long time
       38
       sage: from admcycles.DR import rels_matrix, MODULI_RT, betti
       sage: def betti2(g, n, r):
       ....:     M = rels_matrix(g, r, n, n, MODULI_RT, False)
       ....:     return M.ncols() - M.rank()
-      sage: [betti2(5, 2, i) for i in range(6)]
+      sage: [betti2(5, 2, i) for i in range(6)]  # long time
       [1, 3, 6, 6, 3, 1]
-      sage: [betti(5, i, (1, 1), MODULI_RT) for i in range(6)]
+      sage: [betti(5, i, (1, 1), MODULI_RT) for i in range(6)]  # long time
       [1, 3, 6, 6, 3, 1]
     """
     m = get_memory_usage()
@@ -1248,7 +1248,7 @@ def goren_rels(g, r, markings=(), moduli_type=MODULI_ST):
     EXAMPLES::
 
         sage: from admcycles.DR.relations import goren_rels
-        sage: goren_rels(3, 2)
+        sage: goren_rels(3, 2)  # long time
         [
         (1, 0, 0, -41/21, 4/35, 0, 0, 0, -5/42, 41/504, 1/105, -11/140, 1/5040),
         (0, 1, 0, -89/7, -11/35, 0, 0, 0, -5/7, 103/168, -1/7, -47/70, -1/140),
