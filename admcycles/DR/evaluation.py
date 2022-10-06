@@ -209,7 +209,7 @@ def CTsum(psilist, kappalist):
 
 
 def CTconst(g):
-    return abs((ZZ(2) ** (ZZ(2) * g - 1) - 1) * bernoulli(ZZ(2) * g)) / (ZZ(2) ** (ZZ(2) * g - 1) * ZZ(2 * g).factorial())
+    return abs((ZZ(2) ** (2 * g - 1) - 1) * bernoulli(2 * g)) / (ZZ(2) ** (2 * g - 1) * ZZ(2 * g).factorial())
 
 
 def STrecur(psi):

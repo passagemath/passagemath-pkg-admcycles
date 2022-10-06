@@ -234,6 +234,10 @@ def multiply(r1, i1, r2, i2, g, rmax, markings=(), moduli_type=MODULI_ST):
 
 def check_associativity(g, r1, r2, r3, markings=(), moduli_type=MODULI_ST):
     r"""
+    Check associativity of the strata algebra.
+
+    If it fails a ``ValueError`` is raised.
+
     EXAMPLES::
 
         sage: from admcycles.DR.algebra import check_associativity
@@ -337,9 +341,9 @@ def convert_to_monomial_basis(num, g, r, markings=(), moduli_type=MODULI_ST):
     return answer
 
 
+# NOTE: this function is not used anywhere
 @cached_function
 def convert_to_pushforward_basis(num, g, r, markings=(), moduli_type=MODULI_ST):
-    print("convert_to_pushforward_basis(num={}, g={}, r={}, markings={}, moduli_type={})".format(num, g, r, markings, moduli_type))
     answer = []
     G = single_stratum(num, g, r, markings, moduli_type)
     genus_vec = []
@@ -386,6 +390,7 @@ def convert_vector_to_monomial_basis(vec, g, r, markings=(), moduli_type=MODULI_
     return vec2
 
 
+# NOTE: this function is not used anywhere
 def convert_vector_to_pushforward_basis(vec, g, r, markings=(), moduli_type=MODULI_ST):
     l = len(vec)
     vec2 = [0 for i in range(l)]
@@ -505,10 +510,8 @@ def single_kappa_multiple(num, which_kappa, g, r, n, symm, moduli_type=MODULI_ST
                         GG, g, r + which_kappa, markings, moduli_type), -G.M[i, 0][j]))
     return answer
 
-# Only doing this for markings=list(range(1,n+1)) right now.
-# Also, this function uses the monomial basis.
 
-
+# NOTE: this function is not used anywhere
 def single_kappa_psi_multiple(num, kappa_partition, psi_exps, g, r, n=0, moduli_type=MODULI_ST):
     markings = tuple(range(1, n + 1))
     G = single_stratum(num, g, r, markings, moduli_type)
