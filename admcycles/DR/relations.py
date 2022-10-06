@@ -353,16 +353,22 @@ def FZ_matrix(g, r, markings=(), moduli_type=MODULI_ST):
 
 def FZ_methods_sanity_check(g, r, n, moduli_type):
     r"""
-    We check if computing the FZ-relations by using Pixton's 3-spin formula and
+    Check whether computing the FZ-relations via Pixton's 3-spin formula and
     by using new relations give the same result.
 
     TESTS::
 
-      sage: from admcycles.DR import FZ_methods_sanity_check, MODULI_SM, MODULI_RT, MODULI_CT, MODULI_ST
-      sage: for (g, r, n) in [(0, 1, 5), (1, 0, 1), (1, 1, 1), (2, 2, 2)]:
-      ....:     for moduli_type in [MODULI_SM, MODULI_RT, MODULI_CT, MODULI_ST]:
-      ....:         if not FZ_methods_sanity_check(g, r, n, moduli_type):
-      ....:             print("ERROR: g={}, r={}, n={}, moduli_type={}".format(g, r, n, moduli_type))
+        sage: import itertools
+        sage: from admcycles.DR import FZ_methods_sanity_check, MODULI_SM, MODULI_RT, MODULI_CT, MODULI_ST
+        sage: gn = [(0, 5), (1, 1), (1, 2), (1, 3), (2, 2), (3, 0), (4, 1)]
+        sage: degrees = [0, 1, 2, 3]
+        sage: moduli = [MODULI_SM, MODULI_RT, MODULI_CT, MODULI_ST]
+        sage: for (g, n), r, moduli_type in itertools.product(gn, degrees, moduli):  # long time
+        ....:     if not FZ_methods_sanity_check(g, r, n, moduli_type):
+        ....:         print("ERROR: g={}, r={}, n={}, moduli_type={}".format(g, r, n, moduli_type))
+
+        sage: all(FZ_methods_sanity_check(9, i, 0, MODULI_SM) for i in range(10))  # long time
+        True
     """
     def echelon_without_zeros(M):
         M.echelonize()
