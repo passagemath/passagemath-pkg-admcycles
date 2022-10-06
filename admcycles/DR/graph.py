@@ -12,7 +12,7 @@ from sage.misc.cachefunc import cached_function
 from sage.misc.lazy_attribute import lazy_attribute
 
 from sage.rings.all import PolynomialRing, ZZ
-from sage.combinat.all import IntegerVectors, Partitions, Permutations
+from sage.combinat.all import IntegerVectors, Partitions
 from sage.functions.other import floor
 from sage.matrix.constructor import matrix
 
@@ -66,9 +66,14 @@ class Graph:
         else:
             self.M = matrix(R, 1, 1, -1)
 
+    def __repr__(self):
+        return repr(self.M)
+
     @lazy_attribute
     def degree_vec(self):
         r"""
+        Return the tuple of degrees of vertices.
+
         EXAMPLES::
 
             sage: from admcycles.DR.graph import Graph, X
@@ -76,7 +81,6 @@ class Graph:
             sage: gr.degree_vec
             (2,)
         """
-
         res = [0 for i in range(1, self.M.nrows())]
         for i in range(1, self.M.nrows()):
             for j in range(1, self.M.ncols()):
@@ -97,10 +101,10 @@ class Graph:
         return ans
 
     def degree(self, i):
+        r"""
+        Return the degree of vertex ``i``.
+        """
         return self.degree_vec[i - 1]
-
-    def __repr__(self):
-        return repr(self.M)
 
     def num_vertices(self):
         return self.M.nrows() - 1
@@ -256,17 +260,21 @@ class Graph:
 
 
 def graph_isomorphic(G1, G2):
+    r"""
+    Return whether ``G1`` and ``G2`` are isomorphic.
+    """
     if G1.invariant != G2.invariant:
         return False
-    else:
-        return isomorphic(G1.M, G2.M, G1.vertex_groupings, G2.vertex_groupings)
 
+    M1 = G1.M
+    M2 = G2.M
+    group1 = G1.vertex_groupings
+    group2 = G2.vertex_groupings
 
-def isomorphic(M1, M2, group1, group2):
-    nr, nc = M1.nrows(), M1.ncols()
-    PermList = [Permutations(list(range(len(group)))) for group in group1]
-    for sigma_data in itertools.product(*PermList):
-        sigma = [0 for i in range(nr - 1)]
+    nr = M1.nrows()
+    nc = M1.ncols()
+    for sigma_data in itertools.product(*(itertools.permutations(range(len(group))) for group in group1)):
+        sigma = [0] * (nr - 1)
         for i in range(len(group1)):
             for j in range(len(group1[i])):
                 sigma[group1[i][j] - 1] = group2[i][sigma_data[i][j]]
@@ -309,10 +317,9 @@ def count_automorphisms(M, grouping, vertex_orbits=False):
     """
     nr, nc = M.nrows(), M.ncols()
     count = ZZ.zero()
-    PermList = [Permutations(list(range(len(group)))) for group in grouping]
     if vertex_orbits:
         isom_list = []
-    for sigma_data in itertools.product(*PermList):
+    for sigma_data in itertools.product(*(itertools.permutations(range(len(group))) for group in grouping)):
         sigma = [0 for i in range(nr - 1)]
         for i in range(len(grouping)):
             for j in range(len(grouping[i])):
@@ -390,11 +397,11 @@ def graph_list_isomorphisms(G1, G2, only_one=False):
     group1 = G1.vertex_groupings
     group2 = G2.vertex_groupings
 
-    nr, nc = M1.nrows(), M2.ncols()
-    PermList = [Permutations(list(range(len(group)))) for group in group1]
+    nr = M1.nrows()
+    nc = M2.ncols()
     isom_list = []
-    for sigma_data in itertools.product(*PermList):
-        sigma = [0 for i in range(nr - 1)]
+    for sigma_data in itertools.product(*(itertools.permutations(range(len(group))) for group in group1)):
+        sigma = [0] * (nr - 1)
         for i in range(len(group1)):
             for j in range(len(group1[i])):
                 sigma[group1[i][j] - 1] = group2[i][sigma_data[i][j]]
@@ -435,9 +442,7 @@ def graph_list_isomorphisms(G1, G2, only_one=False):
                             used1.append(k)
                         if cols2[k - 1] == cols1[j - 1]:
                             edge_group2[-1].append(k)
-            edge_PermList = [Permutations(
-                list(range(len(edge_group)))) for edge_group in edge_group1]
-            for edge_sigma_data in itertools.product(*edge_PermList):
+            for edge_sigma_data in itertools.product(*(itertools.permutations(range(len(edge_group))) for edge_group in edge_group1)):
                 edge_sigma = [0 for i in range(nc - 1)]
                 for i in range(len(edge_group1)):
                     for j in range(len(edge_group1[i])):
