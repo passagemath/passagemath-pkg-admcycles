@@ -155,19 +155,30 @@ def interpolate(A, B, var='x'):
 
 
 def simplify_sparse(vec):
+    """
+    Collect coefficients in a list of pairs (index, coefficient).
+
+    This also sorts the indices and removes indices with zero coefficient.
+
+    EXAMPLES::
+
+        sage: from admcycles.DR.utils import simplify_sparse
+        sage: simplify_sparse([('b',6),('a',1),('c',2),('a',-1),('b',5)])
+        [['b', 11], ['c', 2]]
+    """
     vec.sort()
     vec2 = []
     last_index = None
-    for x in vec:
-        if x[0] == last_index:
-            if vec2[-1][1] == -x[1]:
-                vec2 = vec2[:-1]
+    for index, coeff in vec:
+        if index == last_index:
+            if vec2[-1][1] == -coeff:
+                vec2.pop()
                 last_index = None
             else:
-                vec2[-1][1] += x[1]
+                vec2[-1][1] += coeff
         else:
-            vec2.append(x)
-            last_index = x[0]
+            vec2.append([index, coeff])
+            last_index = index
     return vec2
 
 
