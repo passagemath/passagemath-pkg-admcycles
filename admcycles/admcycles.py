@@ -1146,16 +1146,16 @@ class Gstgraph:
                                         possi[I1[0]] = [0]  # use G-action to move marking I1[0] to zeroth vertex on the left
                                         I1_temp.pop(0)
                                         if I2:  # if there is one more leg on the other vertex, use stabilizer of zeroth left vertex to move
-                                            possi[I2[0]] = list(range(gcd(n1, QQ(n) / n2)))
+                                            possi[I2[0]] = list(range(gcd(n1, n // n2)))
                                             I2_temp.pop(0)
                                     else:
                                         if I2:
                                             possi[I2[0]] = [0]
                                             I2_temp.pop(0)
                                     for i in I1_temp:
-                                        possi[i] = list(range(QQ(n) / n1))
+                                        possi[i] = list(range(n // n1))
                                     for i in I2_temp:
-                                        possi[i] = list(range(QQ(n) / n2))
+                                        possi[i] = list(range(n // n2))
 
                                     # mark_dist is a list of the form [(v1,v2,...), ...] where leg I[0] goes to vertex number v1 in its orbit, ....
                                     mark_dist = itertools.product(*[possi[j] for j in I])
@@ -1171,8 +1171,8 @@ class Gstgraph:
                                     if g1 < 0 or g2 < 0:
                                         continue
 
-                                    new_genera = [g1 for j in range(QQ(n) / n1)] + [g2 for j in range(QQ(n) / n2)]
-                                    new_legs = [[] for j in range(QQ(n) / n1 + QQ(n) / n2)]
+                                    new_genera = [g1 for j in range(n // n1)] + [g2 for j in range(QQ(n) / n2)]
+                                    new_legs = [[] for j in range(n // n1 + n // n2)]
                                     new_legact = self.legact.copy()
                                     new_edges = self.gamma.edges()
                                     new_character = self.character.copy()
@@ -1183,31 +1183,31 @@ class Gstgraph:
                                     m = self.gamma._maxleg + 1
 
                                     for j in range(ZZ(n) // e_new):
-                                        new_legs[j % (QQ(n) / n1)] += [m]
-                                        new_legs[(j % (QQ(n) / n2)) + (QQ(n) / n1)] += [m + 1]
+                                        new_legs[j % (n // n1)] += [m]
+                                        new_legs[(j % (n // n2)) + (n // n1)] += [m + 1]
                                         new_edges += [(m, m + 1)]
-                                        new_legact[(sigma, m)] = m0 + ((m + 2 - m0) % (2 * QQ(n) / e_new))
+                                        new_legact[(sigma, m)] = m0 + ((m + 2 - m0) % (2 * n // e_new))
                                         new_legact[(sigma, m + 1)] = new_legact[(sigma, m)] + 1
-                                        new_character[m] = (NumtoG[(QQ(n) / e_new) % n], e_new, k1)
-                                        new_character[m + 1] = (NumtoG[(QQ(n) / e_new) % n], e_new, k2)
+                                        new_character[m] = (NumtoG[(n // e_new) % n], e_new, k1)
+                                        new_character[m + 1] = (NumtoG[(n // e_new) % n], e_new, k2)
 
                                         m += 2
 
                                     # take care of remaining actions of g in G-{sigma} on legs belonging to orbit of new edge
                                     for jplus in range(2, n + 1):
-                                        for m in range(m0, m0 + 2 * QQ(n) / e_new):
+                                        for m in range(m0, m0 + 2 * n // e_new):
                                             new_legact[(NumtoG[jplus % n], m)] = new_legact[(
                                                 sigma, new_legact[(NumtoG[(jplus - 1) % n], m)])]
 
                                     for md in mark_dist:
-                                        new_legs_plus = deepcopy(new_legs)
+                                        new_legs_plus = [l[:] for l in new_legs]
                                         for alpha in range(len(I1)):
-                                            for j in range(QQ(n) / e[I[alpha]]):
-                                                new_legs_plus[(md[alpha] + j) % (QQ(n) / n1)
+                                            for j in range(n // e[I[alpha]]):
+                                                new_legs_plus[(md[alpha] + j) % (n // n1)
                                                               ] += [self.legact[(NumtoG[j], dicl_pre[I[alpha]][0])]]
                                         for alpha in range(len(I1), len(I)):
-                                            for j in range(QQ(n) / e[I[alpha]]):
-                                                new_legs_plus[(md[alpha] + j) % (QQ(n) / n2) + (QQ(n) / n1)
+                                            for j in range(n // e[I[alpha]]):
+                                                new_legs_plus[(md[alpha] + j) % (n // n2) + (n // n1)
                                                               ] += [self.legact[(NumtoG[j], dicl_pre[I[alpha]][0])]]
 
                                         # all the data is now ready to generate the new graph
@@ -1229,7 +1229,7 @@ class Gstgraph:
                             n0 = n0_add * n0_min  # n0 is the order of the stabilizer of any of the vertices
                             if n0.divides(n):
                                 for e_new in n0.divisors():
-                                    for g0 in [x for x in range(ZZ(n) // (2 * n0) + 1) if gcd(x, QQ(n) / n0) == 1]:
+                                    for g0 in [x for x in range(ZZ(n) // (2 * n0) + 1) if gcd(x, n // n0) == 1]:
                                         for nu1 in [j for j in range(e_new) if gcd(j, e_new) == 1]:
                                             # g0==0 means only one vertex and then there is a symmetry inverting edges
                                             if g0 == 0 and nu1 > QQ(e_new) / 2:
@@ -1248,7 +1248,7 @@ class Gstgraph:
                                                 possi[I[0]] = [0]  # use G-action to move marking I1[0] to zeroth vertex
                                                 I_temp.pop(0)
                                             for i in I_temp:
-                                                possi[i] = list(range(QQ(n) / n0))
+                                                possi[i] = list(range(n // n0))
 
                                             # mark_dist is a list of the form [(v1,v2,...), ...] where leg I[0] goes to vertex number v1 in its orbit, ....
                                             mark_dist = itertools.product(*[possi[j] for j in I])
@@ -1262,8 +1262,8 @@ class Gstgraph:
                                             if gen0 < 0:
                                                 continue
 
-                                            new_genera = [gen0 for j in range(QQ(n) / n0)]
-                                            new_legs = [[] for j in range(QQ(n) / n0)]
+                                            new_genera = [gen0 for j in range(n // n0)]
+                                            new_legs = [[] for j in range(n // n0)]
                                             new_legact = self.legact.copy()
                                             new_edges = self.gamma.edges()
                                             new_character = self.character.copy()
@@ -1274,27 +1274,27 @@ class Gstgraph:
                                             m = self.gamma._maxleg + 1
 
                                             for j in range(ZZ(n) // e_new):
-                                                new_legs[j % (QQ(n) / n0)] += [m]
-                                                new_legs[(j + g0) % (QQ(n) / n0)] += [m + 1]
+                                                new_legs[j % (n // n0)] += [m]
+                                                new_legs[(j + g0) % (n // n0)] += [m + 1]
                                                 new_edges += [(m, m + 1)]
-                                                new_legact[(sigma, m)] = m0 + ((m + 2 - m0) % (2 * QQ(n) / e_new))
+                                                new_legact[(sigma, m)] = m0 + ((m + 2 - m0) % (2 * n // e_new))
                                                 new_legact[(sigma, m + 1)] = new_legact[(sigma, m)] + 1
-                                                new_character[m] = (NumtoG[(QQ(n) / e_new) % n], e_new, k1)
-                                                new_character[m + 1] = (NumtoG[(QQ(n) / e_new) % n], e_new, k2)
+                                                new_character[m] = (NumtoG[(n // e_new) % n], e_new, k1)
+                                                new_character[m + 1] = (NumtoG[(n // e_new) % n], e_new, k2)
 
                                                 m += 2
 
                                             # take care of remaining actions of g in G-{sigma} on legs belonging to orbit of new edge
                                             for jplus in range(2, n + 1):
-                                                for m in range(m0, m0 + 2 * QQ(n) / e_new):
+                                                for m in range(m0, m0 + 2 * n // e_new):
                                                     new_legact[(NumtoG[jplus % n], m)] = new_legact[(
                                                         sigma, new_legact[(NumtoG[(jplus - 1) % n], m)])]
 
                                             for md in mark_dist:
-                                                new_legs_plus = deepcopy(new_legs)
+                                                new_legs_plus = [l[:] for l in new_legs]
                                                 for alpha in range(len(I)):
-                                                    for j in range(QQ(n) / e[I[alpha]]):
-                                                        new_legs_plus[(md[alpha] + j) % (QQ(n) / n0)
+                                                    for j in range(n // e[I[alpha]]):
+                                                        new_legs_plus[(md[alpha] + j) % (n // n0)
                                                                       ] += [self.legact[(NumtoG[j], dicl_pre[I[alpha]][0])]]
 
                                                 # all the data is now ready to generate the new graph
