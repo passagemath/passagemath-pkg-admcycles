@@ -307,7 +307,7 @@ class LevelGraph(KLevelGraph):
         # edges of the graph above level l-1 that have a vertex on level l:
         # (see below for parsing of these edges)
         ee = []
-        for e in self.UG_above_level(internal_l - 1).edges():
+        for e in self.UG_above_level(internal_l - 1).edges(sort=True):
             for UG_vertex in e[:2]:
                 if UG_vertex[2] == 'res':
                     continue
@@ -450,7 +450,7 @@ class LevelGraph(KLevelGraph):
         for G in conn_comp:
             # edges from v to G:
             # (Careful: cc does not have any edges with v anymore, so we must use abovegraph!)
-            eeG = [e for e in abovegraph.edges()
+            eeG = [e for e in abovegraph.edges(sort=True)
                    if (e[0] == v_graph and e[1] in G.vertices(sort=False))
                    or (e[1] == v_graph and e[0] in G.vertices(sort=False))]
             if len(eeG) > 1:
