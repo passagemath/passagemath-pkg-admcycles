@@ -323,36 +323,12 @@ class StableGraph(SageObject):
         except AttributeError:
             pass
 
-        genera = self._genera
-
-        # compute markings
-        leg_to_vertex = {}
-        for v, legs in enumerate(self._legs):
-            for l in legs:
-                leg_to_vertex[l] = v
-        markings = [l[:] for l in self._legs]
-        for l0, l1 in self._edges:
-            markings[leg_to_vertex[l0]].remove(l0)
-            markings[leg_to_vertex[l1]].remove(l1)
-        markings = [sorted(m, reverse=True) for m in markings]
-
-        edge_to_legs = defaultdict(list)
-        for li, lj in self._edges:
-            i = leg_to_vertex[li]
-            j = leg_to_vertex[lj]
-            if i <= j:
-                edge_to_legs[(i, j)].append((li, lj))
-            else:
-                edge_to_legs[(j, i)].append((lj, li))
-        edges = [(i, j, len(value)) for (i, j), value in edge_to_legs.items()]
-        G = DecoratedGraph(genera, markings, edges, mutable=False)
-
-        output = (G, dict(edge_to_legs))
+        output = DecoratedGraph._from_stable_graph(self)
         if not self._mutable:
             self._graph_cache = output
         return output
 
-    def to_unlabelled(self, return_leg_map=False, mutable=None):
+    def to_unlabelled(self):
         r"""
         Return the underlying :class:`~admcycles.decorated_graph.DecoratedGraph`.
 
@@ -974,10 +950,11 @@ class StableGraph(SageObject):
         EXAMPLES::
 
             sage: from admcycles import StableGraph
-            sage: G = StableGraph([1,2],[[1,2],[3,4,5,6]],[(1,3),(2,4)]);G.n()
+            sage: G = StableGraph([1,2],[[1,2],[3,4,5,6]],[(1,3),(2,4)])
+            sage: G.n()
             2
         """
-        return len(self.list_markings())
+        return sum(map(len, self._legs)) - 2 * len(self._edges)
 
     def genera(self, i=None, copy=True):
         """
@@ -1093,7 +1070,7 @@ class StableGraph(SageObject):
             sage: from admcycles import StableGraph
             sage: Gr = StableGraph([3,5],[[1,3,5,7],[2]],[(1,2),(3,5)])
             sage: Gr.invariant()
-            (((), 13, -1, (1,), 5, 0), ((7,), 10, -1, (1,), 3, 1))
+            (((), 13, 5, 0, (1,)), ((7,), 10, 3, 1, (1,)))
         """
         return self._decorated_graph()[0].vertex_partition()[1]
 
@@ -1140,13 +1117,17 @@ class StableGraph(SageObject):
             sage: gam.list_markings(0)
             (3, 7)
             sage: gam.list_markings()
-            (3, 4, 7)
+            (3, 7, 4)
 
             sage: gam = StableGraph([3, 5], [[1, 1, 2], [1, 3]], [(2, 3)])
             sage: gam.list_markings()
             (1, 1, 1)
         """
-        return tuple(sorted(self._decorated_graph()[0].markings(v=v)))
+        E = set().union(*self._edges)
+        if v is not None:
+            return tuple(l for l in self._legs[v] if l not in E)
+        else:
+            return tuple(l for legs in self._legs for l in legs if l not in E)
 
     def leglist(self):
         r"""
