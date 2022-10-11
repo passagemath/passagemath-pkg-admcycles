@@ -23,10 +23,10 @@ def get_marks(n, symm):
 @cached_function
 def multiply(r1, i1, r2, i2, g, rmax, markings=(), moduli_type=MODULI_ST):
     r"""
-    Return the result of the multiplication fo the ``(r1, i1)``-th generator
+    Return the result of the multiplication of the ``(r1, i1)``-th generator
     with the ``(r2, i2)`` one.
 
-    The output is a list representing the coefficiens with respect to the
+    The output is a list representing the coefficients with respect to the
     generators in rank ``r1+r2``.
 
     EXAMPLES::
@@ -406,11 +406,10 @@ def kappa_multiple(vec, which_kappa, g, r, n, symm, moduli_type=MODULI_ST):
     Return the multiplication of the sparse vector ``vec`` by a kappa-class.
     """
     vec2 = []
-    for (num, coeff) in vec:
-        for (num2, coeff2) in single_kappa_multiple(num, which_kappa, g, r, n, symm, moduli_type):
+    for num, coeff in vec:
+        for num2, coeff2 in single_kappa_multiple(num, which_kappa, g, r, n, symm, moduli_type):
             vec2.append([num2, coeff * coeff2])
-    vec2 = simplify_sparse(vec2)
-    return vec2
+    return simplify_sparse(vec2)
 
 
 # TODO: why using (n, symm) rather than a tuple of markings here?
@@ -419,11 +418,10 @@ def psi_multiple(vec, which_psi, g, r, n, symm, moduli_type=MODULI_ST):
     Return the multiplication of the sparse vector ``vec`` by a psi-class.
     """
     vec2 = []
-    for (num, coeff) in vec:
-        for (num2, coeff2) in single_psi_multiple(num, which_psi, g, r, n, symm, moduli_type):
+    for num, coeff in vec:
+        for num2, coeff2 in single_psi_multiple(num, which_psi, g, r, n, symm, moduli_type):
             vec2.append([num2, coeff * coeff2])
-    vec2 = simplify_sparse(vec2)
-    return vec2
+    return simplify_sparse(vec2)
 
 
 # TODO: why using (n, symm) rather than a tuple of markings here?
@@ -435,8 +433,7 @@ def insertion_pullback(vec, new_mark, g, r, n, symm, moduli_type=MODULI_ST, from
     for x in vec:
         for y in single_insertion_pullback(x[0], new_mark, g, r, n, symm, moduli_type, from_small):
             vec2.append([y[0], x[1] * y[1]])
-    vec2 = simplify_sparse(vec2)
-    return vec2
+    return simplify_sparse(vec2)
 
 
 # TODO: why using (n, symm) rather than a tuple of markings here?
