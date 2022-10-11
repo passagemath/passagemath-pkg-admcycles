@@ -246,7 +246,7 @@ class EmbeddedLevelGraph(SageObject):
           corresponding to the pole that resi should be attached to.
         """
         # remove any that might already be there:
-        existing_residues = [v for v in self.LG.underlying_graph.vertices()
+        existing_residues = [v for v in self.LG.underlying_graph.vertices(sort=True)
                              if v[2] == 'res']
         for v in existing_residues:
             self.LG.underlying_graph.delete_vertex(v)

@@ -402,7 +402,7 @@ class LevelGraph(KLevelGraph):
         """
         if excluded_poles is None:
             excluded_poles = []
-        for w in G.vertices():
+        for w in G.vertices(sort=False):
             if w[2] == 'res':  # vertex at infinity
                 continue
             for l in self.list_markings(w[0]):
@@ -451,8 +451,8 @@ class LevelGraph(KLevelGraph):
             # edges from v to G:
             # (Careful: cc does not have any edges with v anymore, so we must use abovegraph!)
             eeG = [e for e in abovegraph.edges()
-                   if (e[0] == v_graph and e[1] in G.vertices())
-                   or (e[1] == v_graph and e[0] in G.vertices())]
+                   if (e[0] == v_graph and e[1] in G.vertices(sort=False))
+                   or (e[1] == v_graph and e[0] in G.vertices(sort=False))]
             if len(eeG) > 1:
                 # redeemed :-)
                 return False

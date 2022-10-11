@@ -97,6 +97,16 @@ test-95:
   variables:
     CONDA_PKGS: "sagelib=9.5 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
 
+test-96:
+  extends: .test
+  variables:
+    CONDA_PKGS: "sagelib=9.6 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
+
+test-97:
+  extends: .test
+  variables:
+    CONDA_PKGS: "sagelib=9.7 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
+
 benchmark:
   # Run benchmarks and publish the results as build artifacts.
   # For this to work properly, you need to
