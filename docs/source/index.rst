@@ -18,7 +18,7 @@ Some examples are available in the :ref:`tutorial`
    double_ramification_cycle
    GRRcomp
    stratarecursion
-   vectors_mod_perm_group
+   integer_list
    decorated_graph
    stable_graph_poset
    diffstrata/additivegenerator
