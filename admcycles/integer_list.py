@@ -14,7 +14,6 @@ Various iterators.
 """
 
 import collections
-import itertools
 
 from sage.libs.gap.libgap import libgap
 
