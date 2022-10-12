@@ -384,7 +384,7 @@ class DecoratedGraph(SageObject):
             2
         """
         if multiplicities:
-            return sum(m for _, _, m in self._graph.edges()) + sum(self._loops)
+            return sum(m for _, _, m in self._graph.edges(sort=False)) + sum(self._loops)
         else:
             return self._graph.num_edges() + sum(map(bool, self._loops))
 
@@ -471,7 +471,7 @@ class DecoratedGraph(SageObject):
         if moduli == MODULI_RT and sum(bool(g) for g in self._genera) > 1:
             return True
 
-        ne = sum(m for _, _, m in self._graph.edges())
+        ne = sum(m for _, _, m in self._graph.edges(sort=False))
         return ne != nv - 1
 
     def moduli(self):
@@ -498,7 +498,7 @@ class DecoratedGraph(SageObject):
         if nv == 1:
             return MODULI_TL if self._loops[0] else MODULI_SM
 
-        ne = sum(m for _, _, m in self._graph.edges())
+        ne = sum(m for _, _, m in self._graph.edges(sort=False))
         if ne != nv - 1:
             return MODULI_ST
 
@@ -1129,7 +1129,7 @@ class DecoratedGraph(SageObject):
             return [(u, v, 1) for u, v in self.edges(multiplicities=False)]
 
         edges = []
-        for u, v in self._graph.edges(labels=False):
+        for u, v in self._graph.edges(labels=False, sort=False):
             U = aut._domain_to_gap[u]
             V = aut._domain_to_gap[v]
             edges.append([U, V] if U <= V else [V, U])

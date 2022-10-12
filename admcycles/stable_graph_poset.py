@@ -181,7 +181,7 @@ def _check_vertex_map(g1, g2, vertex_map):
     for i, j in enumerate(vertex_map):
         vertex_partition[j].append(i)
 
-    for u2, v2, m2 in g2._graph.edges():
+    for u2, v2, m2 in g2._graph.edges(sort=False):
         assert m2 == sum(g1._graph.edge_label(u1, v1)
                          for u1 in vertex_partition[u2]
                          for v1 in g1._graph.neighbor_iterator(u1)
@@ -442,7 +442,7 @@ class StableGraphPoset(SageObject):
                     nv = g.num_verts()
 
                     # build the list of edge contractions
-                    for u, v in g._graph.edges(labels=False):
+                    for u, v in g._graph.edges(labels=False, sort=False):
                         gg = g.copy(mutable=True)
                         gg.contract_edge(u, v)
                         relabel1 = list(range(v)) + [u] + list(range(v, nv - 1))
