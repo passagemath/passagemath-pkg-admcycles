@@ -218,7 +218,7 @@ class DecoratedGraph(SageObject):
             else:
                 edge_to_legs[(v, u)].append((lv, lu))
         half_edges = set().union(*stgraph._edges)
-        markings = [sorted((h for h in l if h not in half_edges), reverse=True) for l in stgraph._legs]
+        ans._markings = [sorted((h for h in l if h not in half_edges), reverse=True) for l in stgraph._legs]
         for (u, v), value in edge_to_legs.items():
             if u == v:
                 ans._loops[u] += len(value)
