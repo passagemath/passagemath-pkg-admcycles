@@ -25,9 +25,8 @@ from sage.structure.sage_object import SageObject
 from sage.libs.gap.libgap import libgap
 
 from .decorated_graph import DecoratedGraph, DecoratedGraphMorphism, trivial_decorated_graph, _edge
-from .moduli import MODULI_TL, MODULI_ST
 from .integer_list import is_trivial_group, orbit_representatives, integer_lists_lex
-from .moduli import MODULI_SM, MODULI_ST, get_moduli, num_edges_bound, _moduli_to_str
+from .moduli import MODULI_SM, MODULI_TL, MODULI_ST, get_moduli, num_edges_bound, _moduli_to_str
 from .union_find import UnionFind
 
 
@@ -908,7 +907,6 @@ class StableGraphPoset(SageObject):
         dim = 3 * self._g - 3 + self._n
         # avoid expensive group stuff when not needed
         modiso = modiso and (g1.num_verts() != 1 or g2.num_verts() != 1)
-
 
         moduli_g1_g2 = max(g1.moduli(), g2.moduli())
         if moduli_g1_g2 == MODULI_TL:
