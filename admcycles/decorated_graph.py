@@ -84,6 +84,45 @@ class DecoratedGraph(SageObject):
     It is represented as a list of genera (as many as vertices), a list of loops
     (as many as vertices), a list of markings (as many as vertices) and an
     underlying simple sage graphs whose edge labels encode the edge multiplicities.
+
+    EXAMPLES::
+
+        sage: from admcycles.decorated_graph import DecoratedGraph
+
+    A decorated graph is constructed from a list of genera (one for each
+    vertex), a list of markings (as many lists as vertices) and a list of
+    edges. The edges are specified as triples ``(u, v, m)`` where ``u`` and
+    ``v`` are the extremities of the edge and ``m`` is the multiplicity of
+    the edge.
+
+    The graph with a single vertex carrying genus 3 and no edge::
+
+        sage: DecoratedGraph([3], [[]], [])
+        DecoratedGraph([3], [[]], [])
+
+    The graph with a single vertex carrying genus 0 and markings ``[1, 2, 3]``
+    and no edge::
+
+        sage: DecoratedGraph([0], [[1, 2, 3]], [])
+        DecoratedGraph([0], [[3, 2, 1]], [])
+
+    Note that markings are automatically sorted by decreasing order.
+
+    A graph with two vertices of genus zero and a triple edge between them::
+
+        sage: DecoratedGraph([0, 0], [[], []], [(0, 1, 3)])
+        DecoratedGraph([0, 0], [[], []], [(0, 1, 3)])
+
+    For multiplicity one edges ``m`` can be omitted::
+
+        sage: DecoratedGraph([1, 1], [[], []], [(0, 0, 2), (0, 1)])
+        DecoratedGraph([1, 1], [[], []], [(0, 1, 1), (0, 0, 2)])
+
+    Be aware that if an edge is repeated several times, only the last
+    occurrence matters::
+
+        sage: DecoratedGraph([1, 1], [[], []], [(0, 1, 4), (0, 1), (0, 1, 3)])
+        DecoratedGraph([1, 1], [[], []], [(0, 1, 3)])
     """
     __slots__ = ['_graph',  # underlying sage graph on vertex set {0, 1, ..., num_verts - 1}
                             # with multiplicity encoded as edge labels
@@ -96,6 +135,19 @@ class DecoratedGraph(SageObject):
                  '_automorphism_group']  # cache
 
     def __init__(self, genera=None, markings=None, edges=None, mutable=False):
+        r"""
+        INPUT:
+
+        genera: list
+          a genus for each vertex
+        markings: list of lists
+          the marking for each vertex
+        edges: list of pairs or triples
+          the list of edges specified as pairs of vertices or pair of vertices
+          and multiplicity
+        mutable: boolean
+          whether the graph is mutable
+        """
         nv = None
         if genera is not None:
             try:
