@@ -72,7 +72,7 @@ class StrataGeneration(Benchmark):
         L2 = Pixton_list_strata(g, n, m2, mod)
         [[common_degenerations(gam1, gam2, modiso=True) for gam1 in L1] for gam2 in L2]
         
-    time_common_degenerations.params = [NoProduct('g, n, mod, m1, m2'), (2, 3, 'st', 3, 3), (3, 2, 'ct', 4, 2), (12, 2, 8, 'sm')]
+    time_common_degenerations.params = [NoProduct('g, n, mod, m1, m2'), (2, 3, 'st', 3, 3), (3, 2, 'ct', 4, 2)]
 
 class FZRelations(Benchmark):
     def time_basis(self, gnrmod):
@@ -80,7 +80,7 @@ class FZRelations(Benchmark):
         R = TautologicalRing(g, n, moduli=mod)
         L = R.basis(r)
 
-    time_basis.params = [NoProduct('g, n, r, mod'), (4, 1, 4, 'st'), (5, 0, 5, 'ct'), (3, 4, 3, 'rt')]
+    time_basis.params = [NoProduct('g, n, r, mod'), (4, 1, 4, 'st'), (5, 0, 5, 'ct'), (3, 4, 3, 'rt'), (12, 2, 8, 'sm')]
 
 
 class Evaluation(Benchmark):
@@ -137,7 +137,7 @@ class TautologicalClasses(Benchmark):
     time_strataclass.params = [NoProduct('g, k, mu, **args'), (2, 1, (1,1)), (3, 1, (6,-2)), (2, 1, (6,-2,-2), False, [2]), (2, 2, (7,-1,-1,-1)), (2, 1, (8,-2,-4), False, (), 0, 'diffstrata', True, False)]
 
     def time_witten_rspin(self, gAargs):
-        Wittenrspin(*gkmuargs)
+        Wittenrspin(*gAargs)
 
     time_witten_rspin.params = [NoProduct('g, A, **args'), (2, (2,)), (1, (3, (1/2,-1), (1/2,-2))), (2,(1,1),4)]
 
