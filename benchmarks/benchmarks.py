@@ -83,7 +83,7 @@ class CommonDegenerations(Benchmark):
             for gam2 in self.L2:
                 common_degenerations(gam1, gam2, modiso=True)
 
-    time_common_degenerations.params = [NoProduct('g, n, mod, m1, m2'), (0, 6, 'st', 2, 2), (0, 6, 'st', 2, 3), (2, 3, 'st', 3, 3), (3, 2, 'ct', 4, 2), (3, 2, 'rt', 3, 3)]
+    time_common_degenerations.params = [NoProduct('g, n, mod, m1, m2'), (0, 6, 'st', 2, 2), (0, 6, 'st', 2, 3), (2, 3, 'st', 3, 3), (3, 2, 'ct', 4, 2)]
 
 
 class FZRelations(Benchmark):
@@ -128,7 +128,7 @@ class PairingMatrix(Benchmark):
     def time_pairing_matrix(self, gnmodm1m2):
         [[a * b for a in self.gens] for b in self.cogens]
 
-    time_pairing_matrix.params = [NoProduct('g, n, mod, m1, m2'), (3, 0, 'st', 3, 2), (2, 3, 'ct', 3, 2)]
+    time_pairing_matrix.params = [NoProduct('g, n, mod, m1, m2'), (3, 0, 'st', 3, 2), (2, 2, 'ct', 3, 2)]
 
 
 class TautologicalClasses(Benchmark):
@@ -157,16 +157,15 @@ class TautologicalClasses(Benchmark):
         Strataclass(*gkmuargs)
 
     time_strataclass.params = [NoProduct('g, k, mu, **args'),
-                               (2, 1, (1, 1)),
-                               (3, 1, (6, -2)),
-                               (2, 1, (6, -2, -2), False, (2,)),
-                               (2, 2, (7, -1, -1, -1)),
                                (2, 1, (8, -2, -4), False, (), 0, 'diffstrata', True, False)]
 
     def time_witten_rspin(self, gAargs):
         Wittenrspin(*gAargs)
 
-    time_witten_rspin.params = [NoProduct('g, A, **args'), (2, (2,)), (1, (3, (QQ((1, 2)), -1), (QQ((1, 2)), -2))), (2, (1, 1), 4)]
+    time_witten_rspin.params = [NoProduct('g, A, **args'),
+                                (2, (2,)),
+                                (1, (3, (QQ((1, 2)), -1), (QQ((1, 2)), -2))),
+                                (2, (1, 1), 4)]
 
 
 class AbelianDifferentials(Benchmark):
