@@ -6,6 +6,7 @@ Authors: Felix Janda (main author), Aaron Pixton (code improvements), Johannes S
 
 from collections.abc import Iterable
 import itertools
+import numbers
 
 from admcycles.admcycles import tautclass
 from admcycles.DR import X, MODULI_ST, MODULI_RT, MODULI_CT, MODULI_SM, single_stratum, autom_count, interpolate, num_strata, convert_vector_to_monomial_basis
@@ -316,7 +317,7 @@ def Wittenrspin(g, Avector, r_coeff=None, d=None, rpoly=False, moduli='st'):
         # Collect linear and constant coefficients of entries of AvectorX in
         # Cvector, Dvector
         for a in Avector:
-            if isinstance(a, (int, Integer)):
+            if isinstance(a, numbers.Integral):
                 AvectorX.append(Integer(a))
                 Cvector.append(QQ(0))
                 Dvector.append(Integer(a))
