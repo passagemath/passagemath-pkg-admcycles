@@ -1,4 +1,4 @@
-from sage.all import cached_function, PermutationGroup, Partitions, prod
+from sage.all import cached_function, QQ, PermutationGroup, Partitions, prod
 from admcycles import psiclass, lambdaclass, list_strata, Hyperell, TautologicalRing, Strataclass, Wittenrspin
 from admcycles.admcycles import common_degenerations
 from admcycles.diffstrata import Stratum
@@ -14,6 +14,7 @@ import admcycles.diffstrata.cache
 def nothing_is_cached():
     return None
 
+
 def to_exp_dict(p):
     d = {}
     for i in p:
@@ -23,22 +24,23 @@ def to_exp_dict(p):
             d[i] = 1
     return d
 
-def Pixton_list_strata(g, n, r, moduli='st'):
+
+def pixton_list_strata(g, n, r, moduli='st'):
     r"""
-    Enumerate all stable graphs of given genus g, number n
-    of marked points and moduli, via the subpackage DR.
-    
-    For benchmarking graph morphisms etc, this has the advantage 
-    that no caching happens in admcycles itself when creating this
-    list of graphs.
+    Enumerate all stable graphs of given genus g, number n of marked points and
+    moduli.
+
+    This is currently done via the subpackage DR which supports the moduli
+    option.
     """
-    from admcycles.DR .graph import all_pure_strata
-    from admcycles.admcycles import Graphtodecstratum    
+    from admcycles.DR.graph import all_pure_strata
+    from admcycles.admcycles import Graphtodecstratum
     from admcycles.moduli import get_moduli
-    MODU = get_moduli(moduli)
-    markings = tuple(range(1,n+1))
+    MODU = get_moduli(moduli, DRpy=True)
+    markings = tuple(range(1, n + 1))
     L = all_pure_strata(g, r, markings, MODU)
     return [Graphtodecstratum(t).gamma for t in L]
+
 
 class NoProduct:
     r"""
@@ -51,6 +53,7 @@ class NoProduct:
     def __repr__(self):
         return self._names
 
+
 class Benchmark:
     r"""
     Base class for benchmarks that understand the NoProduct marker defined above.
@@ -59,6 +62,7 @@ class Benchmark:
         if args and isinstance(args[0], NoProduct):
             raise NotImplementedError("this marker input will be ignored by ASV because we are throwing a NotImplementedError in setup()")
 
+
 class StrataGeneration(Benchmark):
     def time_list_strata(self, gn):
         g, n = gn
@@ -66,13 +70,21 @@ class StrataGeneration(Benchmark):
 
     time_list_strata.params = [NoProduct('g, n'), (0, 7), (1, 5), (2, 3), (3, 2), (4, 0)] # (2, 4) times out
 
+
+class CommonDegenerations(Benchmark):
+    def setup(self, *args):
+        super().setup(*args)
+        g, n, mod, m1, m2 = args[0]
+        self.L1 = pixton_list_strata(g, n, m1, mod)
+        self.L2 = pixton_list_strata(g, n, m2, mod)
+
     def time_common_degenerations(self, gnmodm1m2):
-        g, n, mod, m1, m2 = gnmodm1m2
-        L1 = Pixton_list_strata(g, n, m1, mod)
-        L2 = Pixton_list_strata(g, n, m2, mod)
-        [[common_degenerations(gam1, gam2, modiso=True) for gam1 in L1] for gam2 in L2]
-        
-    time_common_degenerations.params = [NoProduct('g, n, mod, m1, m2'), (2, 3, 'st', 3, 3), (3, 2, 'ct', 4, 2)]
+        for gam1 in self.L1:
+            for gam2 in self.L2:
+                common_degenerations(gam1, gam2, modiso=True)
+
+    time_common_degenerations.params = [NoProduct('g, n, mod, m1, m2'), (0, 6, 'st', 2, 2), (0, 6, 'st', 2, 3), (2, 3, 'st', 3, 3), (3, 2, 'ct', 4, 2), (3, 2, 'rt', 3, 3)]
+
 
 class FZRelations(Benchmark):
     def time_basis(self, gnrmod):
@@ -91,6 +103,7 @@ class Evaluation(Benchmark):
 
     time_psi_classes.params = [NoProduct('g, n'), (0, 33), (1, 18), (2, 16), (6, 10), (9, 7), (13, 5), (20, 4)]
 
+
 class AlgebraInTautologicalRing(Benchmark):
     def time_lambda_and_psi_product1(self):
         # from https://gitlab.com/modulispaces/admcycles/issues/28
@@ -102,12 +115,18 @@ class AlgebraInTautologicalRing(Benchmark):
 
     time_lambda_power.params = [NoProduct('d, g, n, p'), (1, 3, 2, 3), (2, 4, 0, 2)]
 
-    def time_pairing_matrix(self, gnmodm1m2):
-        g, n, mod, m1, m2 = gnmodm1m2
+
+class PairingMatrix(Benchmark):
+    def setup(self, *args):
+        super().setup(*args)
+
+        g, n, mod, m1, m2 = args[0]
         R = TautologicalRing(g, n, moduli=mod)
-        gens = R.generators(m1)
-        cogens = R.generators(m2)
-        [[a*b for a in gens] for b in cogens]
+        self.gens = R.generators(m1)
+        self.cogens = R.generators(m2)
+
+    def time_pairing_matrix(self, gnmodm1m2):
+        [[a * b for a in self.gens] for b in self.cogens]
 
     time_pairing_matrix.params = [NoProduct('g, n, mod, m1, m2'), (3, 0, 'st', 3, 2), (2, 3, 'ct', 3, 2)]
 
@@ -123,7 +142,10 @@ class TautologicalClasses(Benchmark):
         g, A, k = gAk
         DR_cycle(g, A, k=k)
 
-    time_double_ramification_cycle.params = [NoProduct('g, A, k'), (2, (3,1,1,1,1,1), 1), (3, (4,4,-1), 1), (3, (5,1,1,1), 1)]
+    time_double_ramification_cycle.params = [NoProduct('g, A, k'),
+                                             (2, (3, 1, 1, 1, 1, 1), 1),
+                                             (3, (4, 4, -1), 1),
+                                             (3, (5, 1, 1, 1), 1)]
 
     def time_hyperelliptic_locus(self, gnm):
         g, n, m = gnm
@@ -134,12 +156,17 @@ class TautologicalClasses(Benchmark):
     def time_strataclass(self, gkmuargs):
         Strataclass(*gkmuargs)
 
-    time_strataclass.params = [NoProduct('g, k, mu, **args'), (2, 1, (1,1)), (3, 1, (6,-2)), (2, 1, (6,-2,-2), False, [2]), (2, 2, (7,-1,-1,-1)), (2, 1, (8,-2,-4), False, (), 0, 'diffstrata', True, False)]
+    time_strataclass.params = [NoProduct('g, k, mu, **args'),
+                               (2, 1, (1, 1)),
+                               (3, 1, (6, -2)),
+                               (2, 1, (6, -2, -2), False, (2,)),
+                               (2, 2, (7, -1, -1, -1)),
+                               (2, 1, (8, -2, -4), False, (), 0, 'diffstrata', True, False)]
 
     def time_witten_rspin(self, gAargs):
         Wittenrspin(*gAargs)
 
-    time_witten_rspin.params = [NoProduct('g, A, **args'), (2, (2,)), (1, (3, (1/2,-1), (1/2,-2))), (2,(1,1),4)]
+    time_witten_rspin.params = [NoProduct('g, A, **args'), (2, (2,)), (1, (3, (QQ((1, 2)), -1), (QQ((1, 2)), -2))), (2, (1, 1), 4)]
 
 
 class AbelianDifferentials(Benchmark):
