@@ -1,5 +1,6 @@
 from sage.all import cached_function, PermutationGroup, Partitions, prod
-from admcycles import psiclass, lambdaclass, list_strata, Hyperell
+from admcycles import psiclass, lambdaclass, list_strata, Hyperell, TautologicalRing, Strataclass, Wittenrspin
+from admcycles.admcycles import common_degenerations
 from admcycles.diffstrata import Stratum
 from admcycles.double_ramification_cycle import DR_cycle
 import admcycles.diffstrata.cache
@@ -21,6 +22,23 @@ def to_exp_dict(p):
         else:
             d[i] = 1
     return d
+
+def Pixton_list_strata(g, n, r, moduli='st'):
+    r"""
+    Enumerate all stable graphs of given genus g, number n
+    of marked points and moduli, via the subpackage DR.
+    
+    For benchmarking graph morphisms etc, this has the advantage 
+    that no caching happens in admcycles itself when creating this
+    list of graphs.
+    """
+    from admcycles.DR .graph import all_pure_strata
+    from admcycles.admcycles import Graphtodecstratum    
+    from admcycles.moduli import get_moduli
+    MODU = get_moduli(moduli)
+    markings = tuple(range(1,n+1))
+    L = all_pure_strata(g, r, markings, MODU)
+    return [Graphtodecstratum(t).gamma for t in L]
 
 class NoProduct:
     r"""
@@ -48,6 +66,23 @@ class StrataGeneration(Benchmark):
 
     time_list_strata.params = [NoProduct('g, n'), (0, 7), (1, 5), (2, 3), (3, 2), (4, 0)] # (2, 4) times out
 
+    def time_common_degenerations(self, gnmodm1m2):
+        g, n, mod, m1, m2 = gnmodm1m2
+        L1 = Pixton_list_strata(g, n, m1, mod)
+        L2 = Pixton_list_strata(g, n, m2, mod)
+        [[common_degenerations(gam1, gam2, modiso=True) for gam1 in L1] for gam2 in L2]
+        
+    time_common_degenerations.params = [NoProduct('g, n, mod, m1, m2'), (2, 3, 'st', 3, 3), (3, 2, 'ct', 4, 2), (12, 2, 8, 'sm')]
+
+class FZRelations(Benchmark):
+    def time_basis(self, gnrmod):
+        g, n, r, mod = gnrmod
+        R = TautologicalRing(g, n, moduli=mod)
+        L = R.basis(r)
+
+    time_basis.params = [NoProduct('g, n, r, mod'), (4, 1, 4, 'st'), (5, 0, 5, 'ct'), (3, 4, 3, 'rt')]
+
+
 class Evaluation(Benchmark):
     def time_psi_classes(self, gn):
         g, n = gn
@@ -67,6 +102,16 @@ class AlgebraInTautologicalRing(Benchmark):
 
     time_lambda_power.params = [NoProduct('d, g, n, p'), (1, 3, 2, 3), (2, 4, 0, 2)]
 
+    def time_pairing_matrix(self, gnmodm1m2):
+        g, n, mod, m1, m2 = gnmodm1m2
+        R = TautologicalRing(g, n, moduli=mod)
+        gens = R.generators(m1)
+        cogens = R.generators(m2)
+        [[a*b for a in gens] for b in cogens]
+
+    time_pairing_matrix.params = [NoProduct('g, n, mod, m1, m2'), (3, 0, 'st', 3, 2), (2, 3, 'ct', 3, 2)]
+
+
 class TautologicalClasses(Benchmark):
     def time_lambda(self, dgn):
         d, g, n = dgn
@@ -84,9 +129,18 @@ class TautologicalClasses(Benchmark):
         g, n, m = gnm
         Hyperell(g, n, m)
 
-    # NOTE: because of https://gitlab.com/modulispaces/admcycles/-/issues/57 we
-    # can not benchmark m != 0 for now
-    time_hyperelliptic_locus.params = [NoProduct('g, n, m'), (2, 1, 0), (3, 0, 0)]
+    time_hyperelliptic_locus.params = [NoProduct('g, n, m'), (2, 1, 0), (3, 0, 0), (2, 0, 1)]
+
+    def time_strataclass(self, gkmuargs):
+        Strataclass(*gkmuargs)
+
+    time_strataclass.params = [NoProduct('g, k, mu, **args'), (2, 1, (1,1)), (3, 1, (6,-2)), (2, 1, (6,-2,-2), False, [2]), (2, 2, (7,-1,-1,-1)), (2, 1, (8,-2,-4), False, (), 0, 'diffstrata', True, False)]
+
+    def time_witten_rspin(self, gAargs):
+        Wittenrspin(*gkmuargs)
+
+    time_witten_rspin.params = [NoProduct('g, A, **args'), (2, (2,)), (1, (3, (1/2,-1), (1/2,-2))), (2,(1,1),4)]
+
 
 class AbelianDifferentials(Benchmark):
     def time_euler_characteristic(self, sig):
