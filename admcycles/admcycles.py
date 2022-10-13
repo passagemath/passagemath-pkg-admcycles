@@ -700,11 +700,12 @@ def common_degenerations(G1, G2, modiso=False, rename=False, new=None):
         ....:             st2 = g2.to_labelled()
         ....:             old = common_degenerations(st1, st2, modiso=True, new=False)
         ....:             new = common_degenerations(st1, st2, modiso=True, new=True)
-        ....:             assert len(old) == len(new)
+        ....:             assert len(old) == len(new), (g1, g2, len(old), len(new))
 
         sage: test(0, 4)
         sage: test(1, 1)
         sage: test(2, 0)
+        sage: test(2, 1)
 
         sage: st1 = StableGraph([1, 1], [[1], [2]], [(1, 2)])
         sage: st2 = StableGraph([0], [[1, 2, 3, 4]], [(1, 2), (3, 4)])
@@ -1071,7 +1072,7 @@ def common_degenerations_new(G1, G2, modiso=False, rename=False):
     markings = tuple(g1.markings())
     P = stable_graph_poset(g1.genus(), markings)
     answer = []
-    for (g, morphisms) in P.generic_common_degenerations(g1, g2, modiso, group_by_domain=True):
+    for (g, morphisms) in P.generic_common_degenerations(g1, g2, modiso=modiso, group_by_domain=True):
         G3, edge_to_legs = g.to_labelled(edge_map=True)
         assert G3.g() == G1.g() and G3.n() == G1.n()
 

@@ -25,6 +25,7 @@ from sage.structure.sage_object import SageObject
 from sage.libs.gap.libgap import libgap
 
 from .decorated_graph import DecoratedGraph, DecoratedGraphMorphism, trivial_decorated_graph, _edge
+from .moduli import MODULI_TL, MODULI_ST
 from .integer_list import is_trivial_group, orbit_representatives, integer_lists_lex
 from .moduli import MODULI_SM, MODULI_ST, get_moduli, num_edges_bound, _moduli_to_str
 from .union_find import UnionFind
@@ -791,7 +792,7 @@ class StableGraphPoset(SageObject):
             relabel2_inverse[j] = i
         return [tuple(relabel2_inverse[v] for v in morphism) for morphism in ans]
 
-    def generic_common_degenerations(self, g1, g2, modiso=False, canonical=False, group_by_domain=False):
+    def generic_common_degenerations(self, g1, g2, moduli=MODULI_ST, modiso=False, canonical=False, group_by_domain=False):
         r"""
         Iterate through the generic common degenerations of the decorated
         graphs ``g1`` and ``g2``.
@@ -835,6 +836,9 @@ class StableGraphPoset(SageObject):
             sage: g2 = DecoratedGraph([0, 0], [[1, 2], [3]], [(0, 1, 1), (1, 1, 1)])
             sage: len(list(P.generic_common_degenerations(g1, g2)))
             2
+            sage: from admcycles.moduli import MODULI_TL
+            sage: len(list(P.generic_common_degenerations(g1, g2, MODULI_TL)))
+            1
 
             sage: P = StableGraphPoset(2, 0)
             sage: g = DecoratedGraph([0, 0], [[], []], [(0, 1, 3)])
@@ -869,6 +873,11 @@ class StableGraphPoset(SageObject):
             sage: g2 = DecoratedGraph([1], [[2, 1]], [])
             sage: len(list(P.generic_common_degenerations(g1, g2)))
             1
+
+            sage: P21 = StableGraphPoset(2, 1)
+            sage: g1 = DecoratedGraph([1, 1], [[], [1]], [(0, 1, 1)])
+            sage: len(list(P21.generic_common_degenerations(g1, g1)))
+            3
         """
         r1 = g1.num_edges()
         r2 = g2.num_edges()
@@ -891,16 +900,26 @@ class StableGraphPoset(SageObject):
                 yield (mor1, mor2)
             return
 
-        def descendants(indices):
-            s = set(d[0] for i in indices for d in self._edge_degenerations[i])
-            s.update(d[0] for i in indices for d in self._loop_degenerations[i])
+        def descendants(indices, moduli):
+            s = set(j for i in indices for j, _ in self._edge_degenerations[i] if self._moduli[j] <= moduli)
+            s.update(j for i in indices for j, _ in self._loop_degenerations[i] if self._moduli[j] <= moduli)
             return s
 
         dim = 3 * self._g - 3 + self._n
         # avoid expensive group stuff when not needed
         modiso = modiso and (g1.num_verts() != 1 or g2.num_verts() != 1)
 
-        self._update(min(r1 + r2, dim))
+
+        moduli_g1_g2 = max(g1.moduli(), g2.moduli())
+        if moduli_g1_g2 == MODULI_TL:
+            # NOTE: MODULI_TL is not stable under common degenerations
+            moduli_g1_g2 = MODULI_ST
+        if moduli is not None:
+            moduli = min(moduli_g1_g2, moduli)
+        else:
+            moduli = moduli_g1_g2
+
+        self._update(min(r1 + r2, dim), moduli)
         h1, relabel1 = g1.canonical_label(certificate=True)
         h2, relabel2 = g2.canonical_label(certificate=True)
         relabel1_inv = [None] * len(relabel1)
@@ -920,9 +939,9 @@ class StableGraphPoset(SageObject):
             descendants1 = set([i1])
             descendants2 = set([i2])
             for r in range(r1, r2):
-                descendants1 = descendants(descendants1)
+                descendants1 = descendants(descendants1, moduli)
             for r in range(r2, r1):
-                descendants2 = descendants(descendants2)
+                descendants2 = descendants(descendants2, moduli)
 
         # NOTE: we can restrict the search to the descendants that correspond
         # to morphisms where the preimages of mor1 and mor2 intersect
@@ -993,5 +1012,5 @@ class StableGraphPoset(SageObject):
 
             if r < r1 + r2:
                 # prepare for next round
-                descendants1 = descendants(descendants1)
-                descendants2 = descendants(descendants2)
+                descendants1 = descendants(descendants1, moduli)
+                descendants2 = descendants(descendants2, moduli)
