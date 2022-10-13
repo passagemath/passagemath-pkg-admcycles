@@ -342,7 +342,7 @@ def Wittenrspin(g, Avector, r_coeff=None, d=None, rpoly=False, moduli='st'):
         assert C in ZZ
         assert sum(Dvector) == 2 * g - 2
     else:
-        AvectorX = Avector
+        AvectorX = [ZZ(a) for a in Avector]
         step = 0
 
     if d is None:
