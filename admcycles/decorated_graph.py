@@ -284,6 +284,18 @@ class DecoratedGraph(SageObject):
 
         check : boolean (default ``True``)
           if set to ``True`` perform some validity checks on the input
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: G = DecoratedGraph([1, 2, 3], [[2, 1], [1], []], [(0, 1, 2)], mutable=True); G
+            DecoratedGraph([1, 2, 3], [[2, 1], [1], []], [(0, 1, 2)], mutable=True)
+            sage: G.add_edge(0, 2); G
+            DecoratedGraph([1, 2, 3], [[2, 1], [1], []], [(0, 1, 2), (0, 2, 1)], mutable=True)
+            sage: G.add_edge(0, 1, 2); G
+            DecoratedGraph([1, 2, 3], [[2, 1], [1], []], [(0, 1, 4), (0, 2, 1)], mutable=True)
+            sage: G.add_edge(0, 0, 3); G
+            DecoratedGraph([1, 2, 3], [[2, 1], [1], []], [(0, 1, 4), (0, 2, 1), (0, 0, 3)], mutable=True)
         """
         if not self._mutable:
             raise ValueError('immutable graph')
@@ -302,6 +314,18 @@ class DecoratedGraph(SageObject):
                 self._graph.add_edge(u, v, m)
 
     def set_genus(self, v, g, check=True):
+        r"""
+        Set the genus of vertex v to be g.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: G = DecoratedGraph([1, 2], [[2, 1], [1]], [(0, 1, 2)], mutable=True); G
+            DecoratedGraph([1, 2], [[2, 1], [1]], [(0, 1, 2)], mutable=True)
+            sage: G.set_genus(0, 5)
+            sage: G
+            DecoratedGraph([5, 2], [[2, 1], [1]], [(0, 1, 2)], mutable=True)
+        """
         if not self._mutable:
             raise ValueError('immutable graph')
         if check:
@@ -398,8 +422,7 @@ class DecoratedGraph(SageObject):
             all_markings = sum(self._markings, [])
             all_markings.sort(reverse=True)
             return all_markings
-        # TODO: should we do a copy?
-        return self._markings[v]
+        return self._markings[v][:]
 
     def num_verts(self):
         r"""
@@ -421,7 +444,7 @@ class DecoratedGraph(SageObject):
         INPUT:
 
         multiplicities : boolean (default ``True``)
-          if set to ``False`` return the number of edes without multiplities
+          if set to ``False`` return the number of edges without multiplities
 
         EXAMPLES::
 
@@ -440,8 +463,20 @@ class DecoratedGraph(SageObject):
     def num_loops(self, multiplicities=True):
         r"""
         Return the number of loops.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: g = DecoratedGraph([0, 1], [[1, 2], [3]], [(0, 0, 2), (0, 1, 1)])
+            sage: g.num_loops()
+            2
+            sage: g.num_loops(multiplicities=False)
+            1
         """
-        return sum(self._loops)
+        if multiplicities:
+            return sum(self._loops)
+        else:
+            return sum(map(bool, self._loops))
 
     def edge_multiplicity(self, u, v, check=True):
         if check:
@@ -470,6 +505,11 @@ class DecoratedGraph(SageObject):
         If ``multiplicities`` is set to ``True`` (the default) then return a list
         of triples ``(u, v, edge_multiplicity)``. Otherwise, just return pairs
         ``(u, v)``.
+        If ``loops`` is set to ``True`` (the default), include the edges from
+        vertices to themselves.
+        If ``sort`` is set to ``True`` (default: False), sort the edges, where
+        the iteration starts with edges between different vertices, and then
+        (possibly) enumerates the loops.
 
         EXAMPLES::
 
@@ -629,12 +669,30 @@ class DecoratedGraph(SageObject):
     def is_mutable(self):
         r"""
         Return whether this graph is mutable.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: DecoratedGraph([1, 1], [[], []], [(0, 0, 3)]).is_mutable()
+            False
+            sage: DecoratedGraph([1, 1], [[], []], [(0, 0, 3)], mutable=True).is_mutable()
+            True
         """
         return self._mutable
 
     def set_immutable(self):
         r"""
         Set this graph immutable.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: g = DecoratedGraph([1, 1], [[], []], [(0, 0, 3)], mutable=True)
+            sage: g.is_mutable()
+            True
+            sage: g.set_immutable()
+            sage: g.is_mutable()
+            False
         """
         if self._mutable:
             self._graph = static_sparse_graph(self._graph)
@@ -693,6 +751,8 @@ class DecoratedGraph(SageObject):
             sage: from admcycles.decorated_graph import DecoratedGraph
             sage: DecoratedGraph([0], [[2, 1]], [(0, 0, 1)]).genus()
             1
+            sage: DecoratedGraph([1, 4], [[1], [1]], [(0, 1, 2), (1, 1, 1)]).genus()
+            7
         """
         return sum(self._genera) + sum(self._loops) + sum(mult for _, _, mult in self._graph.edges(sort=False)) - self._graph.num_verts() + 1
 
@@ -716,6 +776,8 @@ class DecoratedGraph(SageObject):
     def is_stable(self, v=None):
         r"""
         Return whether this decorated graph is stable.
+
+        If a vertex v is specified, return whether v is stable.
 
         EXAMPLES::
 
@@ -756,6 +818,14 @@ class DecoratedGraph(SageObject):
     def is_connected(self):
         r"""
         Return whether the graph is connected.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: DecoratedGraph([1, 4], [[1], [1]], [(0, 1, 2), (1, 1, 1)]).is_connected()
+            True
+            sage: DecoratedGraph([1, 4], [[1], [1]], [(1, 1, 1)]).is_connected()
+            False
         """
         return self._graph.is_connected()
 
