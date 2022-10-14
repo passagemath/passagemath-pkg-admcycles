@@ -701,9 +701,23 @@ class DecoratedGraph(SageObject):
     def __eq__(self, other):
         r"""
         Return whether ``self`` and ``other`` are equal.
+
+        TESTS::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: DecoratedGraph([3], [[]], []) == DecoratedGraph([3], [[]], [])
+            True
+            sage: DecoratedGraph([3], [[]], []) == DecoratedGraph([2, 1], [[], []], [])
+            False
+            sage: DecoratedGraph([3], [[]], []) == DecoratedGraph([3], [[1]], [])
+            False
+            sage: DecoratedGraph([1, 1], [[], []], [(0, 1, 1)]) == DecoratedGraph([1, 1], [[], []], [(0, 1, 2)])
+            False
+            sage: DecoratedGraph([3], [[]], []) == "hello"
+            False
         """
         if type(self) is not type(other):
-            raise TypeError('incomparable')
+            return NotImplemented
         return (self._loops == other._loops and
                 self._genera == other._genera and
                 self._markings == other._markings and
@@ -712,9 +726,23 @@ class DecoratedGraph(SageObject):
     def __ne__(self, other):
         r"""
         Return whether ``self`` and ``other`` are different.
+
+        TESTS::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: DecoratedGraph([3], [[]], []) != DecoratedGraph([3], [[]], [])
+            False
+            sage: DecoratedGraph([3], [[]], []) != DecoratedGraph([2, 1], [[], []], [])
+            True
+            sage: DecoratedGraph([3], [[]], []) != DecoratedGraph([3], [[1]], [])
+            True
+            sage: DecoratedGraph([1, 1], [[], []], [(0, 1, 1)]) != DecoratedGraph([1, 1], [[], []], [(0, 1, 2)])
+            True
+            sage: DecoratedGraph([3], [[]], []) != "hello"
+            True
         """
         if type(self) is not type(other):
-            raise TypeError('incomparable')
+            return NotImplemented
         return (self._loops != other._loops or
                 self._genera != other._genera or
                 self._markings != other._markings or
