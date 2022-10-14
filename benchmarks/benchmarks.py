@@ -157,15 +157,17 @@ class TautologicalClasses(Benchmark):
         Strataclass(*gkmuargs)
 
     time_strataclass.params = [NoProduct('g, k, mu, **args'),
+                               (3, 2, (3, 5)),
+                               (2, 1, (2, 4, -2, -2), False, (2,), 0, 'diffstrata'),
                                (2, 1, (8, -2, -4), False, (), 0, 'diffstrata', True, False)]
 
     def time_witten_rspin(self, gAargs):
         Wittenrspin(*gAargs)
 
     time_witten_rspin.params = [NoProduct('g, A, **args'),
-                                (2, (2,)),
-                                (1, (3, (QQ((1, 2)), -1), (QQ((1, 2)), -2))),
-                                (2, (1, 1), 4)]
+                                (3, (1,1,1,1)),
+                                (2, (5, (QQ((1, 2)), -1), (QQ((1, 2)), -2))),
+                                (3, (5,6), 7)]
 
 
 class AbelianDifferentials(Benchmark):
