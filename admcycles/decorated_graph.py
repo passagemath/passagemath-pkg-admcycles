@@ -883,7 +883,37 @@ class DecoratedGraph(SageObject):
 
     def relabel(self, perm, inplace=False, mutable=None):
         r"""
-        Relabel the vertices of this stable graph.
+        Return this graph with relabelled vertices.
+
+        INPUT:
+
+        perm: permutation (as a list or a sage permutation)
+          the permutation used to relabel the vertices
+        inplace: boolean (default ``False``)
+          if ``inplace=True``, the graph is relabelled in place.
+        mutable: boolean or ``None`` (default ``None``)
+          the mutability status of the returned graph. If set to
+          ``True`` or ``False`` then ``inplace`` must be ``False``.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: g = DecoratedGraph([0, 1, 2, 0], [[1], [2], [1], [2, 1]], [(0, 1), (0, 2, 2), (0, 3, 3)])
+            sage: g.relabel([1, 3, 0, 2])
+            DecoratedGraph([2, 0, 0, 1], [[1], [1], [2, 1], [2]], [(0, 1, 2), (1, 2, 3), (1, 3, 1)])
+
+            sage: g.relabel([1, 3, 0, 2], inplace=True)
+            Traceback (most recent call last):
+            ...
+            ValueError: cannot relabel immutable decorated graph inplace; use a mutable copy instead
+            sage: h = g.copy(mutable=True)
+            sage: h
+            DecoratedGraph([0, 1, 2, 0], [[1], [2], [1], [2, 1]], [(0, 1, 1), (0, 2, 2), (0, 3, 3)], mutable=True)
+            sage: h.relabel([1, 3, 0, 2], inplace=True)
+            DecoratedGraph([2, 0, 0, 1], [[1], [1], [2, 1], [2]], [(0, 1, 2), (1, 2, 3), (1, 3, 1)], mutable=True)
+
+            sage: g.relabel([1, 3, 0, 2], mutable=True)
+            DecoratedGraph([2, 0, 0, 1], [[1], [1], [2, 1], [2]], [(0, 1, 2), (1, 2, 3), (1, 3, 1)], mutable=True)
         """
         if not isinstance(perm, (tuple, list, dict)):
             # assume we have an automorphism, ie a PermutationGroupElement
@@ -894,7 +924,7 @@ class DecoratedGraph(SageObject):
 
         if inplace:
             if not self._mutable:
-                raise ValueError('immutable stable graph; use .set_immutable()')
+                raise ValueError('cannot relabel immutable decorated graph inplace; use a mutable copy instead')
             if mutable is not None:
                 raise ValueError('if inplace, mutable must be None')
             self._graph.relabel(perm, inplace=True)
