@@ -888,6 +888,10 @@ class DecoratedGraph(SageObject):
         if not isinstance(perm, (tuple, list, dict)):
             # assume we have an automorphism, ie a PermutationGroupElement
             perm = perm.domain()
+
+        if len(perm) != len(self._genera):
+            raise ValueError('invalid permutation')
+
         if inplace:
             if not self._mutable:
                 raise ValueError('immutable stable graph; use .set_immutable()')
@@ -901,13 +905,6 @@ class DecoratedGraph(SageObject):
             ans = DecoratedGraph.__new__(DecoratedGraph)
             ans._graph = self._graph.relabel(perm, inplace=False, immutable=not mutable)
             ans._mutable = mutable
-
-        if not isinstance(perm, (tuple, list, dict)):
-            # assume we have an automorphism, ie a PermutationGroupElement
-            perm = perm.domain()
-
-        if len(perm) != len(self._genera):
-            raise ValueError('invalid permutation')
 
         # NOTE: if this turns out to be too slow, we can do
         # inplace operations here
