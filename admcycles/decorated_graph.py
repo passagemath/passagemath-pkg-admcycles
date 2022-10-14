@@ -994,8 +994,18 @@ class DecoratedGraph(SageObject):
                 codomain=DecoratedGraph([6], [[]], []),
                 vertex_images=(0, 0),
                 edge_preimages={})
+
+        TESTS::
+
+            sage: g = DecoratedGraph([3, 3], [[], []], [])
+            sage: g.trivial_morphism()
+            Traceback (most recent call last):
+            ...
+            NotImplementedError: disconnected decorated graph
         """
         if codomain is None:
+            if not self._graph.is_connected():
+                raise NotImplementedError('disconnected decorated graph')
             codomain = trivial_decorated_graph(self.genus(), self.markings())
         return DecoratedGraphMorphism(self, codomain, (0,) * self.num_verts(), {}, check=check)
 
