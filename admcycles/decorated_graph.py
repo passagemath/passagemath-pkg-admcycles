@@ -479,12 +479,31 @@ class DecoratedGraph(SageObject):
             return sum(map(bool, self._loops))
 
     def edge_multiplicity(self, u, v, check=True):
+        r"""
+        Return the multiplicity of the edge from ``u`` to ``v``.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: g = DecoratedGraph([1, 1, 1], [[], [], []], [(0, 0, 2), (0, 1), (0, 2)])
+            sage: g.edge_multiplicity(0, 0)
+            2
+            sage: g.edge_multiplicity(0, 1)
+            1
+            sage: g.edge_multiplicity(1, 1)
+            0
+            sage: g.edge_multiplicity(1, 2)
+            0
+        """
         if check:
-            u, v = self._check_edge(u, v)
+            u = self._check_vertex(u)
+            v = self._check_vertex(v)
         if u == v:
             return self._loops[u]
-        else:
+        elif self._graph.has_edge(u, v):
             return self._graph.edge_label(u, v)
+        else:
+            return 0
 
     def vertices(self):
         r"""
