@@ -6,6 +6,7 @@ Authors: Felix Janda (main author), Aaron Pixton (code improvements), Johannes S
 
 from collections.abc import Iterable
 import itertools
+import numbers
 
 from admcycles.admcycles import tautclass
 from admcycles.DR import X, MODULI_ST, MODULI_RT, MODULI_CT, MODULI_SM, single_stratum, autom_count, interpolate, num_strata, convert_vector_to_monomial_basis
@@ -316,18 +317,18 @@ def Wittenrspin(g, Avector, r_coeff=None, d=None, rpoly=False, moduli='st'):
         # Collect linear and constant coefficients of entries of AvectorX in
         # Cvector, Dvector
         for a in Avector:
-            if isinstance(a, Integer):
-                AvectorX.append(a)
+            if isinstance(a, numbers.Integral):
+                AvectorX.append(Integer(a))
                 Cvector.append(QQ(0))
-                Dvector.append(a)
+                Dvector.append(Integer(a))
             elif isinstance(a, MPolynomial):
-                AvectorX.append(a[1] * X + a[0])
+                AvectorX.append(QQ(a[1]) * X + QQ(a[0]))
                 Cvector.append(QQ(a[1]))
-                Dvector.append(a[0])
+                Dvector.append(QQ(a[0]))
             elif isinstance(a, Iterable):
-                AvectorX.append(a[0] * X + a[1])
+                AvectorX.append(QQ(a[0]) * X + QQ(a[1]))
                 Cvector.append(QQ(a[0]))
-                Dvector.append(a[1])
+                Dvector.append(QQ(a[1]))
             else:
                 raise ValueError(
                     'Entries of Avector must be Integers, Polynomials or tuples (C_i, D_i)')
@@ -342,7 +343,7 @@ def Wittenrspin(g, Avector, r_coeff=None, d=None, rpoly=False, moduli='st'):
         assert C in ZZ
         assert sum(Dvector) == 2 * g - 2
     else:
-        AvectorX = Avector
+        AvectorX = [ZZ(a) for a in Avector]
         step = 0
 
     if d is None:
