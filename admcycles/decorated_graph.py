@@ -565,6 +565,13 @@ class DecoratedGraph(SageObject):
             sage: DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)]).vanishes('tree_like')
             False
         """
+        # NOTE: here
+        # - we do not test for stability
+        # - we ignore disconnected graphs (the condition ne != nv -1 is not
+        #   enough to have a tree)
+        # We should probably have something more robust?
+        # (see also the method moduli())
+
         moduli = get_moduli(moduli)
 
         if moduli == MODULI_ST:
@@ -602,6 +609,13 @@ class DecoratedGraph(SageObject):
             sage: DecoratedGraph([0, 0], [[], []], [(0, 1, 3)]).moduli()
             4
         """
+        # NOTE: here
+        # - we do not test for stability
+        # - we ignore disconnected graphs (the condition ne != nv -1 is not
+        #   enough to have a tree)
+        # We should probably have something more robust?
+        # (see also the method vanishes())
+
         nv = len(self._genera)
         if nv == 1:
             return MODULI_TL if self._loops[0] else MODULI_SM
