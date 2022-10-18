@@ -209,7 +209,33 @@ def CTsum(psilist, kappalist):
 
 
 def CTconst(g):
-    return abs((ZZ(2) ** (2 * g - 1) - 1) * bernoulli(2 * g)) / (ZZ(2) ** (2 * g - 1) * ZZ(2 * g).factorial())
+    """
+    Sequence of rational numbers related to Bernoulli numbers.
+
+    INPUT: an integer g
+
+    OUTPUT: a rational
+
+    EXAMPLES::
+
+        sage: from admcycles.DR.evaluation import CTconst
+        sage: [CTconst(g) for g in range(12)]
+        [1,
+         1/24,
+         7/5760,
+         31/967680,
+         127/154828800,
+         73/3503554560,
+         1414477/2678117105664000,
+         8191/612141052723200,
+         16931177/49950709902213120000,
+         5749691557/669659197233029971968000,
+         91546277357/420928638260761696665600000,
+         3324754717/603513268363481705349120000]
+    """
+    gg = 2 * ZZ(g)
+    power = ZZ(2)**(gg - 1)
+    return ((power - 1) * bernoulli(gg)).abs() / (power * ZZ(gg).factorial())
 
 
 def STrecur(psi):
