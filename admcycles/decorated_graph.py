@@ -1626,7 +1626,10 @@ class DecoratedGraph(SageObject):
         in the last group and its second end maximum possible. Then we
         further discriminate by prioritizing loops and higher multiplicity.
         Finally, in case of ties (or presence of automorphisms) we rely
-        on canonical labellings of the underlying graph.
+        on canonical labellings of the underlying graph. This last step
+        depends on the particular SageMath version you run and whether bliss is
+        present on your machine. The notion of canonical edge is hence
+        consistent on a given machine but might differ in distinct setups.
 
         EXAMPLES::
 
