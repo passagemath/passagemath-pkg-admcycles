@@ -1665,20 +1665,19 @@ class DecoratedGraph(SageObject):
             raise ValueError('stable graph with no edge')
 
         partition, _, atom_id = self.vertex_partition()
-        max_atom = len(partition) - 1
 
-        max_loop = max(self._loops[v] for v in partition[max_atom])
-        if max_loop:
-            candidates = [v for v in partition[max_atom] if self._loops[v] == max_loop]
-            if len(candidates) == 1:
-                vmax = candidates[0]
+        max_atom = len(partition) - 1
+        max_part = partition[max_atom]
+        vmax = max_part[0]
+        if self._loops[vmax]:
+            if len(max_part) == 1:
                 return (vmax, vmax)
             _, phi = self.canonical_label(certificate=True)
-            vmax = max(candidates, key=lambda v: phi[v])
+            vmax = max(max_part, key=lambda v: phi[v])
             return (vmax, vmax)
 
         max_atom_neighbor = 0
-        for v in partition[max_atom]:
+        for v in max_part:
             if max_atom_neighbor == max_atom:
                 break
             max_atom_neighbor = max(max_atom_neighbor, max(atom_id[w] for w in self._graph.neighbor_iterator(v)))
