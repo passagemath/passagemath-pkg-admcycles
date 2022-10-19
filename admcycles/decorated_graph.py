@@ -1249,6 +1249,9 @@ class DecoratedGraph(SageObject):
             ....:         ans, phi = s.is_isomorphic(t, certificate=True)
             ....:         assert ans, (s, t)
             ....:         assert s.relabel(phi) == t
+            sage: sg4 = DecoratedGraph([2, 1, 1], [[3], [2], [1]], [(2, 2, 2), (0, 1, 1), (1, 2, 1)])
+            sage: sg3.is_isomorphic(sg4)
+            False
         """
         partition_self, features_self, _ = self.vertex_partition()
         partition_other, features_other, _ = other.vertex_partition()
@@ -1279,6 +1282,12 @@ class DecoratedGraph(SageObject):
             Permutation Group with generators [(1,2), (0,1)]
             sage: DecoratedGraph([1, 1, 1], [[1], [1], [2]], [(0, 1, 1), (0, 2, 1), (1, 2, 1)]).automorphism_group()
             Permutation Group with generators [(0,1)]
+            sage: DecoratedGraph([1, 1, 1], [[], [], []], [(0, 1, 1), (1, 2, 1)]).automorphism_group()
+            Permutation Group with generators [(0,2)]
+            sage: DecoratedGraph([1, 1, 1], [[], [], []], [(0, 1, 1), (1, 2, 2)]).automorphism_group()
+            Permutation Group with generators [()]
+            sage: DecoratedGraph([1, 1, 2], [[], [], []], [(0, 1, 1), (1, 2, 1)]).automorphism_group()
+            Permutation Group with generators [()]
         """
         try:
             return self._automorphism_group
@@ -1616,7 +1625,7 @@ class DecoratedGraph(SageObject):
         follows. First the :meth:`vertex_partition` determines a partition
         of the vertices into groups. We consider only edges with one end
         in the last group and its second end maximum possible. Then we
-        further discriminate by prioritzing loops and higher multiplicity.
+        further discriminate by prioritizing loops and higher multiplicity.
         Finally, in case of ties (or presence of automorphisms) we rely
         on canonical labellings of the underlying graph.
 
