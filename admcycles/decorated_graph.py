@@ -21,8 +21,8 @@ from sage.arith.misc import binomial, factorial
 from sage.graphs.graph import Graph
 from sage.graphs.base.static_sparse_backend import StaticSparseBackend
 from sage.groups.perm_gps.permgroup import PermutationGroup
+from sage.sets.disjoint_set import DisjointSet_of_integers
 
-from .union_find import UnionFind
 from .integer_list import integer_lists_mod_perm_group, is_trivial_group
 from .moduli import MODULI_SM, MODULI_RT, MODULI_CT, MODULI_TL, MODULI_ST, get_moduli, num_edges_bound
 
@@ -1550,12 +1550,13 @@ class DecoratedGraph(SageObject):
                 if m > self.edge_multiplicity(u, v):
                     raise ValueError('invalid edges')
 
+        nv = self.num_verts()
         codomain = self.copy(mutable=True)
         graph = codomain._graph
         genera = codomain._genera
         loops = codomain._loops
         markings = codomain._markings
-        U = UnionFind(self.num_verts())
+        U = DisjointSet_of_integers(nv)
         remaining_edges = {(u, v): uv_mult for u, v, uv_mult in self.edges()}
         for u, v, m in edges:
             ru = U.find(u)
@@ -1586,9 +1587,7 @@ class DecoratedGraph(SageObject):
             remaining_edges[(u, v)] -= m
             assert remaining_edges[(u, v)] >= 0
 
-            assert sorted(graph) == U.roots()
-
-        roots = U.roots()
+        roots = [i for i in range(nv) if U.find(i) == i]
         roots_relabelling = {r: i for i, r in enumerate(roots)}
         graph.relabel(roots_relabelling)
         codomain._loops = [loops[r] for r in roots]
@@ -1596,14 +1595,14 @@ class DecoratedGraph(SageObject):
         codomain._markings = [markings[r] for r in roots]
         codomain.set_immutable()
 
-        vertex_images = [roots_relabelling[U._roots[v]] for v in self.vertices()]
+        vertex_images = [roots_relabelling[U.find(v)] for v in self.vertices()]
 
         edge_preimages = {}
         for (u, v), m in remaining_edges.items():
             if not m:
                 continue
-            im_u = roots_relabelling[U._roots[u]]
-            im_v = roots_relabelling[U._roots[v]]
+            im_u = roots_relabelling[U.find(u)]
+            im_v = roots_relabelling[U.find(v)]
             if im_u > im_v:
                 im_u, im_v = im_v, im_u
             if (im_u, im_v) not in edge_preimages:

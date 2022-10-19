@@ -23,11 +23,11 @@ import numbers
 
 from sage.structure.sage_object import SageObject
 from sage.libs.gap.libgap import libgap
+from sage.sets.disjoint_set import DisjointSet_of_integers
 
 from .decorated_graph import DecoratedGraph, DecoratedGraphMorphism, trivial_decorated_graph, _edge
 from .integer_list import is_trivial_group, orbit_representatives, integer_lists_lex
 from .moduli import MODULI_SM, MODULI_TL, MODULI_ST, get_moduli, num_edges_bound, _moduli_to_str
-from .union_find import UnionFind
 
 
 def vertex_merge_check(g1, g2, contracted_edge, vertex_map):
@@ -157,11 +157,13 @@ def loops_preimages(g1, g2, atom, v, edges, loops):
             # See https://gitlab.com/modulispaces/admcycles/-/issues/102
             for remaining_edges in integer_lists_lex(ne1 - a, ne1 - a, edge_lower_bounds, edge_multiplicities):
                 # connexity check
-                U = UnionFind(atom[-1] + 1)
+                U = DisjointSet_of_integers(atom[-1] + 1)
                 fusions = 0
                 for (u, v, _, m0), m in zip(edges, remaining_edges):
                     if m != m0:
-                        fusions += U.union(u, v)
+                        if U.find(u) != U.find(v):
+                            fusions += 1
+                            U.union(u, v)
                 if fusions != len(atom) - 1:
                     continue
                 remaining_edges = [((u, v), m) for (u, v, _, m0), m in zip(edges, remaining_edges) if m]
