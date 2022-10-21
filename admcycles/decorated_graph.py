@@ -1756,7 +1756,7 @@ class DecoratedGraph(SageObject):
     def degenerate_sep(self, v, mult, g, markings, loops, edges, check=True):
         r"""
         Degenerate vertex ``v`` into two vertices linked by an edge
-        with multiplicty ``mult``. The created vertex steals
+        with multiplicity ``mult``. The created vertex steals
         genera ``g``, ``loops`` many loops and ``edges`` (given
         as pairs ``(v_neighbor, multiplicity)``.
 
