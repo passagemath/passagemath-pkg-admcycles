@@ -1755,10 +1755,28 @@ class DecoratedGraph(SageObject):
     # TODO: change the name
     def degenerate_sep(self, v, mult, g, markings, loops, edges, check=True):
         r"""
-        Degenerate vertex ``v`` into two vertices linked by an edge
-        with multiplicity ``mult``. The created vertex steals
-        genera ``g``, ``loops`` many loops and ``edges`` (given
-        as pairs ``(v_neighbor, multiplicity)``.
+        Degenerate the vertex ``v`` into two vertices.
+
+        The newly created vertex gets label ``nv`` where ``nv`` is the number
+        of vertices of the this graph. This new vertex steals some of the
+        markings, genus and edges of ``v``. The original graph can be retrieved
+        by contracting the edge between vertex ``v`` and ``nv``. See
+        :meth:`contract_edge` and the examples below.
+
+        INPUT:
+
+        v: integer
+          the vertex to be split
+        mult: positive integer
+          the multiplicity of the edges between ``v`` and ``nv`` after
+          the splitting
+        g: non-negative integer
+          the genus of the newly created vertex ``nv``
+        markings: list of non-negative integers
+          the markings to be put on ``nv``
+        edges: list of pairs ``(u, m)``
+          the list of neighbors of ``v`` with multiplicities that
+          are transplanted on ``nv``.
 
         EXAMPLES::
 
@@ -1767,6 +1785,17 @@ class DecoratedGraph(SageObject):
             sage: sg.degenerate_sep(0, 2, 0, [2], 0, [])
             sage: sg
             DecoratedGraph([0, 0], [[1], [2]], [(0, 1, 2)], mutable=True)
+            sage: sg.contract_edge(0, 1)
+            sage: sg
+            DecoratedGraph([0], [[2, 1]], [(0, 0, 1)], mutable=True)
+
+            sage: sg = DecoratedGraph([3, 0, 0],[[1], [1], []], [(0, 0, 3), (0, 1, 3), (0, 2, 1)], mutable=True)
+            sage: sg.degenerate_sep(0, 2, 1, [1], 2, [(1, 1), (2, 0)])
+            sage: sg
+            DecoratedGraph([2, 0, 0, 1], [[], [1], [], [1]], [(0, 1, 2), (0, 2, 1), (0, 3, 2), (1, 3, 1), (3, 3, 2)], mutable=True)
+            sage: sg.contract_edge(0, 3)
+            sage: sg
+            DecoratedGraph([3, 0, 0], [[1], [1], []], [(0, 1, 3), (0, 2, 1), (0, 0, 3)], mutable=True)
         """
         if not self._mutable:
             raise ValueError("immutable graph")
@@ -1781,8 +1810,11 @@ class DecoratedGraph(SageObject):
             if not isinstance(mult, numbers.Integral):
                 raise ValueError("invalid multiplicity")
             mult = int(mult)
+            if not isinstance(loops, numbers.Integral):
+                raise ValueError("invalid loops")
+            loops = int(loops)
             if mult <= 0 or mult + loops - 1 > self._loops[v]:
-                raise ValueError("invalid multiplicity")
+                raise ValueError("invalid loops and multiplicity")
 
         nv = len(self._genera)
         self._graph.add_vertex(nv)
@@ -1816,10 +1848,8 @@ class DecoratedGraph(SageObject):
                 self._graph.delete_edge(v, w)
             else:
                 self._graph.set_edge_label(v, w, vw_mult - m)
-            self._graph.add_edge(nv, w, m)
-
-    def _splitting_partitions(self, v, moduli):
-        pass
+            if m:
+                self._graph.add_edge(nv, w, m)
 
     def _canonical_splitting_data(self, v,
                                   min_multiplicity,
