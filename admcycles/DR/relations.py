@@ -836,11 +836,10 @@ def rels_matrix(g, r, n, symm, moduli_type, usespin):
                       get_marks(n, n), moduli_type) for p in pnrels]
     allrels = drels + pnrels
     ngen = num_strata(g, r, get_marks(n, symm), moduli_type)
-    reldic = {}
-    for i in range(len(allrels)):
-        for j in range(len(allrels[i])):
-            reldic[i, allrels[i][j][0]] = allrels[i][j][1]
-    rel = matrix(len(allrels), ngen, reldic, sparse=True)
+    rel = matrix(QQ, len(allrels), ngen, sparse=True)
+    for i, r in enumerate(allrels):
+        for (j, c) in r:
+            rel[i, j] = c
     dprint("memory diff relation matrix computation for g = %s, n = %s, r = %s, moduli_type = %s, 3spin = %s: %s",
            g, r, n, moduli_type, usespin, floor(get_memory_usage() - m))
     return rel
