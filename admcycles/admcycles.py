@@ -3127,15 +3127,23 @@ def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
 
     EXAMPLES::
 
-      sage: from admcycles import generating_indices
-      sage: generating_indices(1,2,1)
-      [0, 1]
-      sage: generating_indices(1,2,1, FZ=False)
-      [0, 1]
-      sage: generating_indices(1,2,1,moduli='ct')
-      [0]
-      sage: generating_indices(1,1,1,moduli='ct')
-      []
+        sage: from admcycles import generating_indices
+        sage: generating_indices(1, 2, 1)
+        [0, 1]
+        sage: generating_indices(1, 2, 1, FZ=False)
+        [0, 1]
+        sage: generating_indices(1, 2, 1,moduli='ct')
+        [0]
+        sage: generating_indices(1, 1, 1, moduli='ct')
+        []
+
+    TESTS::
+
+        sage: from admcycles import generating_indices
+        sage: generating_indices(9, 0, 3, FZmethod='3spin', moduli='sm')
+        [0, 1, 2]
+        sage: generating_indices(9, 0, 3, FZmethod='newrels', moduli='sm')
+        [0, 1, 2]
     """
     if moduli == 'tl':
         raise NotImplementedError('generating_indices not implemented for treelike curves')
@@ -3148,6 +3156,9 @@ def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
             spinmethod = False
         # r < 3 is an extremely rough first approximation of when it is better to use the FZ approach
         rel = DR.rels_matrix(g, r, n, symm=0, moduli_type=get_moduli(moduli, DRpy=True), usespin=spinmethod)
+        if rel.nrows() == 0:  # no relation
+            genstobasis.set_cache(list((QQ**rel.ncols()).basis()), *(g, n, r, moduli))
+            return list(range(rel.ncols()))
         relconv = matrix([DR.convert_vector_to_monomial_basis(rel.row(i), g, r, tuple(range(1, n + 1)),
                          moduli_type=get_moduli(moduli, DRpy=True)) for i in range(rel.nrows())])
         del rel
@@ -4072,7 +4083,7 @@ def Tautvecttobasis(v, g, n, r, moduli='st'):
         reslen = len(res)
         return sum(res[i] * W(vector(QQ, reslen, {i: 1})) for i in range(reslen) if not res[i].is_zero())
     vecs = genstobasis(g, n, r, moduli=moduli)
-    assert len(vecs) == len(v)
+    assert len(vecs) == len(v), (vecs, v)
     res = vector(QQ, len(vecs[0]))
     for i in range(len(v)):
         if v[i] != 0:
@@ -4098,12 +4109,14 @@ def genstobasis(g, n, r, moduli='st'):
 
         sage: from admcycles import TautologicalRing
         sage: from admcycles.admcycles import genstobasis
-        sage: genstobasis(1,1,1)
+        sage: genstobasis(1, 1, 1)
         [(1), (1), (24)]
         sage: [t.evaluate() for t in TautologicalRing(1,1).generators(1)]
         [1/24, 1/24, 1]
-        sage: genstobasis(2,1,1,moduli='ct')
+        sage: genstobasis(2, 1, 1, moduli='ct')
         [(1, 0), (0, 1), (5/7, -5/7)]
+        sage: genstobasis(9, 0, 3, moduli='sm')
+        [(1, 0, 0), (0, 1, 0), (0, 0, 1)]
     """
     generating_indices(g, n, r, True, moduli=moduli)
     return genstobasis(g, n, r, moduli=moduli)
