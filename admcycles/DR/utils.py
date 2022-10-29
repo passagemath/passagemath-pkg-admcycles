@@ -33,7 +33,6 @@ def get_memory_usage():
         sage: type(t)
         <... 'float'>
     """
-    # return 0
     import psutil
     return psutil.Process().memory_info().vms / float(1048576)
 
