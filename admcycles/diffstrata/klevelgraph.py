@@ -12,6 +12,7 @@ from sage.misc.mrange import cartesian_product_iterator  # pylint: disable=impor
 from sage.plot.text import text  # pylint: disable=import-error
 from sage.rings.integer_ring import ZZ  # pylint: disable=import-error
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
+from sage.arith.misc import gcd  # pylint: disable=import-error
 
 from admcycles.admcycles import GraphIsom
 from admcycles.stable_graph import StableGraph as stgraph
@@ -596,6 +597,93 @@ class KLevelGraph(SageObject):
 
     @cached_method
     def canonical_covers(self):
+        """
+        Compute all possible normalised primitive canonical covers of self.
+
+        Yields:
+            (LevelGraph, dict): Yields level graphs of all possible (abelian) covers together with a dictionary legs of cover -> legs of self.
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata.quadraticlevelgraph import *
+            sage: G = QuadraticLevelGraph.fromPOlist([1,1], [[1],[2,3,4]], [(1,2)], [0,-4,1,3],[0,-1])
+            sage: [c.cover for c in G.canonical_covers_primitive()]
+            [LevelGraph([1, 1, 2],[[1], [2], [3, 4, 5, 6]],[(1, 3), (2, 4)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 4},[0, 0, -1],True)]
+
+            sage: G = QuadraticLevelGraph.fromPOlist([1,1,0], [[1], [2,3], [4,5,6,7]], [(1,2), (3,4)], [0,-4,4,-4,4,-3,-1], [0,-1,-2])
+            sage: [c.cover for c in G.canonical_covers_primitive()]
+            [LevelGraph([1, 1, 1, 0],[[1], [2], [3, 4, 5, 6], [7, 8, 9, 10, 11, 12]],[(1, 3), (2, 4), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -2],True),
+            LevelGraph([1, 1, 1, 1, 0],[[1], [2], [3, 5], [4, 6], [7, 8, 9, 10, 11, 12]],[(1, 3), (2, 4), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -1, -2],True),
+            LevelGraph([1, 1, 1, 1, 0],[[1], [2], [3, 5], [4, 6], [7, 8, 9, 10, 11, 12]],[(1, 4), (2, 3), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -1, -2],True)]
+        """
+        from admcycles.admcycles import list_Hcovers, HurData
+        from admcycles.stable_graph import GraphIsom
+        from sage.groups.perm_gps.permgroup_named import CyclicPermutationGroup
+        G = CyclicPermutationGroup(self.k)
+        a = G.gen()
+        # We build a dict {a^n: n}
+        powers = {a**n: n for n in range(self.k)}
+        # Make sure the legs are 1, ..., n
+        legs = sorted(l for l in flatten(self.legs) if not self.is_halfedge(l))
+        n = len(legs)
+        assert legs == list(range(1, n + 1))
+
+        H = HurData(G, [a**self.poleorders[l] for l in range(1, n+1)])
+        covers = []
+        for cov in list_Hcovers(self.stgraph, H):
+            # We need to check that the orders at the edges are the correct ones.
+            lmap_quot = {}
+            vmap_quot = {}
+            quot = cov.quotient_graph(dicv=vmap_quot, dicl=lmap_quot, relabel=True)
+            # A priori quot is only isomorphic to self.
+            for vmap, lmap in GraphIsom(quot, self.stgraph):
+                lmap_self = {l1: lmap[l2] for l1, l2 in lmap_quot.items()}
+                # TODO We do not need to check all the edges, one of each
+                # orbit suffices
+                good_cover = True
+                for l1 in flatten(cov.gamma.edges()):
+                    l2 = lmap_self[l1]
+                    b = cov.character[l1][0]
+                    o = powers[b]
+                    if (self.poleorders[l2] - o) % self.k != 0:
+                        good_cover = False
+                        break
+                if not good_cover:
+                    continue
+                # We need to build a level graph from the stgraph cov.gamma
+                deck = {}
+                for l in flatten(cov.gamma.legs()):
+                    deck[l] = cov.legact[(a, l)]
+                vtau = {}
+                for v in range(len(cov.gamma.genera())):
+                    vtau[v] = cov.vertact[(a, v)]
+                vmap_self = {v1: vmap[v2] for v1, v2 in vmap_quot.items()}
+                levels = [self.levels[vmap_self[v]] for v in range(len(cov.gamma.genera()))]
+                poleorders = {l1: (self.k + self.poleorders[l2]) / gcd(self.k, self.poleorders[l2]) - 1
+                              for l1, l2 in lmap_self.items()}
+                # We need to sort both entries of each edge such that ??
+                edges = []
+                l_lev = {}
+                for i, ls in enumerate(cov.gamma.legs()):
+                    for l in ls:
+                        l_lev[l] = levels[i]
+                for l1, l2 in cov.gamma.edges():
+                    if l_lev[l1] > l_lev[l2]:
+                        edges.append((l1, l2))
+                    elif l_lev[l1] < l_lev[l2]:
+                        edges.append((l2, l1))
+                    else:
+                        raise RuntimeError("We don't allow horizontal edges")
+                from admcycles.diffstrata.levelgraph import LevelGraph
+                from admcycles.diffstrata.klevelgraphcover import KLevelGraphCover
+                LG = LevelGraph(cov.gamma.genera(), cov.gamma.legs(), edges, poleorders, levels, cover_of_k=self.k, deck=deck, quiet=self.quiet)
+                covers.append(KLevelGraphCover(LG, self, lmap_self, vmap_self, deck, vtau))
+                break
+                # TODO We can break here?
+        return covers
+
+    @cached_method
+    def canonical_covers_old(self):
         """
         Compute all possible normalised primitive canonical covers of self.
 
