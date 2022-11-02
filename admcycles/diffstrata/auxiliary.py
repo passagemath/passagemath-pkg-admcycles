@@ -4,9 +4,11 @@ import itertools
 # pylint does not know sage
 from sage.misc.flatten import flatten  # pylint: disable=import-error
 from sage.arith.misc import gcd  # pylint: disable=import-error
+from sage.rings.all import ZZ
 
 import admcycles.diffstrata.levelgraph
 import admcycles.diffstrata.embeddedlevelgraph
+import admcycles.diffstrata.sig
 
 #################################################################
 #################################################################
@@ -273,17 +275,15 @@ def adm_key(k, sig, psis):
             i += 1
     return (k, tuple(sorted_sig), tuple(sorted(ordered_sorted_psis.items())))
 
-def primitive_fundamental_class(sig):
+def primitive_fundamental_class(sig, k_1_virt = False):
     if sig.k == 1:
-        Stratum_class = admcycles.stratarecursion.Strataclass(sig.g, sig.k, sig.sig)
-    else:
-        Stratum_class = admcycles.stratarecursion.Strataclass(sig.g, sig.k, sig.sig, virt=True)
-    if sig.k == 2 and gcd([sig.k] + list(sig.sig)) == 2:
-        sig_half = [int(s/2) for s in sig.sig]
-        Stratum_class -= admcycles.stratarecursion.Strataclass(sig.g, 1, sig_half, virt=True)
-    if sig.k >= 3:
-        raise NotImplementedError
-        # TODO: We need to subtract the class of the
-        # stratum with signature (m_1/d, ..., m_n/d) where d = gcd(k,
-        # m_1, ..., m_n)?
+        return admcycles.stratarecursion.Strataclass(sig.g, sig.k, sig.sig, virt=k_1_virt)
+
+    Stratum_class = admcycles.stratarecursion.Strataclass(sig.g, sig.k, sig.sig, virt=True)
+    dd = ZZ(gcd([sig.k] + list(sig.sig)))
+    for d in dd.divisors():
+        if d == 1:
+            continue
+        sig_d = admcycles.diffstrata.sig.KSignature([ZZ(mu/d) for mu in sig.sig], ZZ(sig.k/d))
+        Stratum_class -= primitive_fundamental_class(sig_d, k_1_virt=True)
     return Stratum_class

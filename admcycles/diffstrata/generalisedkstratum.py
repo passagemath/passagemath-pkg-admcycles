@@ -5035,12 +5035,12 @@ class GeneralisedKStratum(SageObject):
         square_factor = 1
         if self.k == 1:
             pass
-        elif self.k == 2:
+        elif self.k.is_prime():
             for _, sig, _ in self.prim_k_sig_list():
                 if sig.k == 1:
-                    square_factor *= 2**(len(sig.sig)-1)
+                    square_factor *= self.k**(len(sig.sig)-1)
         else:
-            raise NotImplementedError()
+            raise NotImplementedError("Stack correction not implemented for non-prime k")
         return square_factor * factor
 
     def boundary_pullback(self, G=None, quiet=True):
