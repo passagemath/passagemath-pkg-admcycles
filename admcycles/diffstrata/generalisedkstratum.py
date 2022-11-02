@@ -540,6 +540,7 @@ class GeneralisedKStratum(SageObject):
             sage: X.is_empty()
             False
         """
+        print("Checking for emptieness:", self)
         if any(self.smooth_LG.residue_zero(p)
                for p in self.simple_poles()):
             return True
@@ -5486,14 +5487,20 @@ class KLevelStratum(GeneralisedKStratum):
         rc = sorted([sorted([rc_dict[cond] for cond in conds])
                      for conds in self._res_cond])
         rc = tuple(tuple(c) for c in rc)
-        if self.k > 2:
-            raise NotImplementedError()
+        cor_deck = {rc_dict[p1]: rc_dict[p2] for p1, p2 in self.deck.items()}
         deck = []
-        for o in get_orbits(self.deck):
-            o = tuple(sorted(rc_dict[p] for p in o))
-            deck.append(o)
-        deck = tuple(sorted(deck))
-        return (sig, rc, deck)
+        remaining_mp = set(cor_deck.values())
+        while remaining_mp:
+            m = min(remaining_mp)
+            o = [m]
+            n = cor_deck[m]
+            while n != m:
+                o.append(n)
+                n = cor_deck[m]
+            remaining_mp.difference_update(o)
+            deck.append(tuple(o))
+        deck = tuple(deck)
+        return (self.k, sig, rc, deck)
 
     @property
     def leg_dict(self):
