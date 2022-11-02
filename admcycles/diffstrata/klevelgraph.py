@@ -599,6 +599,9 @@ class KLevelGraph(SageObject):
     def canonical_covers(self):
         """
         Compute all possible normalised primitive canonical covers of self.
+        
+        WARNING: This function is only supposed to work if self is connected,
+        but for performance reasons we do not check this!
 
         Yields:
             (LevelGraph, dict): Yields level graphs of all possible (abelian) covers together with a dictionary legs of cover -> legs of self.
@@ -879,12 +882,15 @@ class KLevelGraph(SageObject):
         Check if self has illegal vertices or edges, assuming that self is a primitive quadratic differential.
 
         excluded_poles may be a tuple (hashing!) of poles to be excluded for r-GRC.
+        
+        WARNING: This function is only supposed to work if self is connected,
+        but for performance reasons we do not check this!
 
         Return boolean
         """
         # Note that if there aren't any covers, we must return false.
         assert excluded_poles is None
-        return any(cov.is_legal() for cov in self.canonical_covers())
+        return any(cov.cover.is_legal() for cov in self.canonical_covers())
 
     @cached_method
     def prongs_list(self):

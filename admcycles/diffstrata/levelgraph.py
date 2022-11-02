@@ -8,7 +8,8 @@ from sage.arith.functions import lcm  # pylint: disable=import-error
 from sage.misc.flatten import flatten  # pylint: disable=import-error
 from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
 
-import admcycles.diffstrata.generalisedstratum
+#import admcycles.diffstrata.generalisedstratum
+import admcycles.diffstrata
 from admcycles.diffstrata.sig import Signature
 from admcycles.diffstrata.klevelgraph import KLevelGraph
 
@@ -733,29 +734,39 @@ class LevelGraph(KLevelGraph):
         return True
 
     @cached_method
+    def embedded_level_graph(self):
+        """
+        Returns one possible embedded level graph with self as the underlying graph
+
+        WARNING: This function is only supposed to work if self is connected,
+        but for performance reasons we do not check this!
+        """
+        sig = []
+        dmp = {}
+        deck = {}
+        for i, l in enumerate(flatten(self.list_markings())):
+            sig.append(self.poleorders[l])
+            dmp[l] = (0, i)
+        for l, p in dmp.items():
+            deck[p] = dmp[self.deck[l]]
+        dlevels = {l: l for l in self.levels}
+        sig_list = [Signature(sig)]
+        X = admcycles.diffstrata.generalisedkstratum.GeneralisedKStratum(self.cover_of_k, sig_list, deck)
+        return admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(X, self, dmp, dlevels)
+
+    @cached_method
     def is_legal(self, quiet=False, excluded_poles=None):
         """
         Check if self has illegal vertices or edges.
 
         excluded_poles may be a tuple (hashing!) of poles to be excluded for r-GRC.
 
+        WARNING: This function is only supposed to work if self is connected,
+        but for performance reasons we do not check this!
+
         Return boolean
         """
-        if self.cover_of_k == 1:
-            for v in range(len(self.genera)):
-                if self.is_illegal_vertex(v, excluded_poles=excluded_poles):
-                    if not quiet:
-                        print("Vertex", v, "is illegal!")
-                    return False
-            for e in self.edges:
-                if self.is_illegal_edge(e, excluded_poles=excluded_poles):
-                    if not quiet:
-                        print("Edge", e, "is illegal!")
-                    return False
-            return True
-        else:
-            cover = admcycles.diffstrata.klevelgraphcover.KLevelGraphCover.from_cover(self)
-            return cover.is_legal()
+        return self.embedded_level_graph().is_legal()
 
     #################################################################
     # Squishing ---- i.e. contracting horizontal edges / levels
