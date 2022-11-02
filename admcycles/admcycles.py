@@ -613,7 +613,7 @@ class Gstgraph:
 
             vertdata.append([a, wdicl])
 
-        return decHstratum(deepcopy(self.gamma), spaces, vertdata)
+        return decHstratum(self.gamma.copy(mutable=False), spaces, vertdata)
 
     # takes vertex v_i of the stable graph and returns a one-vertex Gstgraph with group G_{v_i} and all the legs and self-loops attached to v_i
     def extract_vertex(self, i):
@@ -633,7 +633,7 @@ class Gstgraph:
 
         character_new = {}
         for j in lgs:
-            character_new[j] = deepcopy(self.character[j])
+            character_new[j] = self.character[j]  # self.character[j] is a tuple, so no deepcopy is required
 
         return Gstgraph(G_new, gamma_new, vertact_new, legact_new, character_new)
 
@@ -809,7 +809,7 @@ class Gstgraph:
 
         countv = 0
         # compute orbits of G-action
-        for v in deepcopy(vertlist):
+        for v in vertlist[:]:
             if v in vertlist:  # has not yet been part of orbit of previous point
                 dicvinv[countv] = v
                 for g in self.G:
@@ -818,7 +818,7 @@ class Gstgraph:
                         vertlist.remove(self.vertact[(g, v)])
                 countv += 1
 
-        for l in deepcopy(leglist):
+        for l in leglist[:]:
             if l in leglist:  # has not yet been part of orbit of previous point
                 orbit = set(self.legact[(g, l)] for g in self.G)
                 min_l = min(orbit)
@@ -1137,8 +1137,8 @@ class Gstgraph:
                                     k2 = nu2.inverse_mod(e_new)
 
                                     # now we list all ways to distribute the markings, avoiding duplicates by symmetries
-                                    I1_temp = deepcopy(I1)
-                                    I2_temp = deepcopy(I2)
+                                    I1_temp = I1[:]
+                                    I2_temp = I2[:]
                                     # dictionary associating to a leg l in I the possible positions of l (from 0 to n/n1-1 if l in I1, ...)
                                     possi = {}
 
@@ -1146,16 +1146,16 @@ class Gstgraph:
                                         possi[I1[0]] = [0]  # use G-action to move marking I1[0] to zeroth vertex on the left
                                         I1_temp.pop(0)
                                         if I2:  # if there is one more leg on the other vertex, use stabilizer of zeroth left vertex to move
-                                            possi[I2[0]] = list(range(gcd(n1, QQ(n) / n2)))
+                                            possi[I2[0]] = list(range(gcd(n1, n // n2)))
                                             I2_temp.pop(0)
                                     else:
                                         if I2:
                                             possi[I2[0]] = [0]
                                             I2_temp.pop(0)
                                     for i in I1_temp:
-                                        possi[i] = list(range(QQ(n) / n1))
+                                        possi[i] = list(range(n // n1))
                                     for i in I2_temp:
-                                        possi[i] = list(range(QQ(n) / n2))
+                                        possi[i] = list(range(n // n2))
 
                                     # mark_dist is a list of the form [(v1,v2,...), ...] where leg I[0] goes to vertex number v1 in its orbit, ....
                                     mark_dist = itertools.product(*[possi[j] for j in I])
@@ -1171,11 +1171,11 @@ class Gstgraph:
                                     if g1 < 0 or g2 < 0:
                                         continue
 
-                                    new_genera = [g1 for j in range(QQ(n) / n1)] + [g2 for j in range(QQ(n) / n2)]
-                                    new_legs = [[] for j in range(QQ(n) / n1 + QQ(n) / n2)]
-                                    new_legact = deepcopy(self.legact)
+                                    new_genera = [g1 for j in range(n // n1)] + [g2 for j in range(QQ(n) / n2)]
+                                    new_legs = [[] for j in range(n // n1 + n // n2)]
+                                    new_legact = self.legact.copy()
                                     new_edges = self.gamma.edges()
-                                    new_character = deepcopy(self.character)
+                                    new_character = self.character.copy()
 
                                     # now go through the orbit of the edge and adjust all necessary data
                                     # TODO: to be changed (access to private maxleg attribute)
@@ -1183,31 +1183,31 @@ class Gstgraph:
                                     m = self.gamma._maxleg + 1
 
                                     for j in range(ZZ(n) // e_new):
-                                        new_legs[j % (QQ(n) / n1)] += [m]
-                                        new_legs[(j % (QQ(n) / n2)) + (QQ(n) / n1)] += [m + 1]
+                                        new_legs[j % (n // n1)] += [m]
+                                        new_legs[(j % (n // n2)) + (n // n1)] += [m + 1]
                                         new_edges += [(m, m + 1)]
-                                        new_legact[(sigma, m)] = m0 + ((m + 2 - m0) % (2 * QQ(n) / e_new))
+                                        new_legact[(sigma, m)] = m0 + ((m + 2 - m0) % (2 * n // e_new))
                                         new_legact[(sigma, m + 1)] = new_legact[(sigma, m)] + 1
-                                        new_character[m] = (NumtoG[(QQ(n) / e_new) % n], e_new, k1)
-                                        new_character[m + 1] = (NumtoG[(QQ(n) / e_new) % n], e_new, k2)
+                                        new_character[m] = (NumtoG[(n // e_new) % n], e_new, k1)
+                                        new_character[m + 1] = (NumtoG[(n // e_new) % n], e_new, k2)
 
                                         m += 2
 
                                     # take care of remaining actions of g in G-{sigma} on legs belonging to orbit of new edge
                                     for jplus in range(2, n + 1):
-                                        for m in range(m0, m0 + 2 * QQ(n) / e_new):
+                                        for m in range(m0, m0 + 2 * n // e_new):
                                             new_legact[(NumtoG[jplus % n], m)] = new_legact[(
                                                 sigma, new_legact[(NumtoG[(jplus - 1) % n], m)])]
 
                                     for md in mark_dist:
-                                        new_legs_plus = deepcopy(new_legs)
+                                        new_legs_plus = [l[:] for l in new_legs]
                                         for alpha in range(len(I1)):
-                                            for j in range(QQ(n) / e[I[alpha]]):
-                                                new_legs_plus[(md[alpha] + j) % (QQ(n) / n1)
+                                            for j in range(n // e[I[alpha]]):
+                                                new_legs_plus[(md[alpha] + j) % (n // n1)
                                                               ] += [self.legact[(NumtoG[j], dicl_pre[I[alpha]][0])]]
                                         for alpha in range(len(I1), len(I)):
-                                            for j in range(QQ(n) / e[I[alpha]]):
-                                                new_legs_plus[(md[alpha] + j) % (QQ(n) / n2) + (QQ(n) / n1)
+                                            for j in range(n // e[I[alpha]]):
+                                                new_legs_plus[(md[alpha] + j) % (n // n2) + (n // n1)
                                                               ] += [self.legact[(NumtoG[j], dicl_pre[I[alpha]][0])]]
 
                                         # all the data is now ready to generate the new graph
@@ -1229,7 +1229,7 @@ class Gstgraph:
                             n0 = n0_add * n0_min  # n0 is the order of the stabilizer of any of the vertices
                             if n0.divides(n):
                                 for e_new in n0.divisors():
-                                    for g0 in [x for x in range(ZZ(n) // (2 * n0) + 1) if gcd(x, QQ(n) / n0) == 1]:
+                                    for g0 in [x for x in range(ZZ(n) // (2 * n0) + 1) if gcd(x, n // n0) == 1]:
                                         for nu1 in [j for j in range(e_new) if gcd(j, e_new) == 1]:
                                             # g0==0 means only one vertex and then there is a symmetry inverting edges
                                             if g0 == 0 and nu1 > QQ(e_new) / 2:
@@ -1239,7 +1239,7 @@ class Gstgraph:
                                             k2 = Integer(nu2).inverse_mod(e_new)
 
                                             # now we list all ways to distribute the markings, avoiding duplicates by symmetries
-                                            I_temp = deepcopy(I)
+                                            I_temp = I[:]
 
                                             # dictionary associating to a leg l in I the possible positions of l (from 0 to n/n1-1 if l in I1, ...)
                                             possi = {}
@@ -1248,7 +1248,7 @@ class Gstgraph:
                                                 possi[I[0]] = [0]  # use G-action to move marking I1[0] to zeroth vertex
                                                 I_temp.pop(0)
                                             for i in I_temp:
-                                                possi[i] = list(range(QQ(n) / n0))
+                                                possi[i] = list(range(n // n0))
 
                                             # mark_dist is a list of the form [(v1,v2,...), ...] where leg I[0] goes to vertex number v1 in its orbit, ....
                                             mark_dist = itertools.product(*[possi[j] for j in I])
@@ -1262,11 +1262,11 @@ class Gstgraph:
                                             if gen0 < 0:
                                                 continue
 
-                                            new_genera = [gen0 for j in range(QQ(n) / n0)]
-                                            new_legs = [[] for j in range(QQ(n) / n0)]
-                                            new_legact = deepcopy(self.legact)
+                                            new_genera = [gen0 for j in range(n // n0)]
+                                            new_legs = [[] for j in range(n // n0)]
+                                            new_legact = self.legact.copy()
                                             new_edges = self.gamma.edges()
-                                            new_character = deepcopy(self.character)
+                                            new_character = self.character.copy()
 
                                             # now go through the orbit of the edge and adjust all necessary data
                                             # TODO: to be changed (access to private _maxleg attribute)
@@ -1274,27 +1274,27 @@ class Gstgraph:
                                             m = self.gamma._maxleg + 1
 
                                             for j in range(ZZ(n) // e_new):
-                                                new_legs[j % (QQ(n) / n0)] += [m]
-                                                new_legs[(j + g0) % (QQ(n) / n0)] += [m + 1]
+                                                new_legs[j % (n // n0)] += [m]
+                                                new_legs[(j + g0) % (n // n0)] += [m + 1]
                                                 new_edges += [(m, m + 1)]
-                                                new_legact[(sigma, m)] = m0 + ((m + 2 - m0) % (2 * QQ(n) / e_new))
+                                                new_legact[(sigma, m)] = m0 + ((m + 2 - m0) % (2 * n // e_new))
                                                 new_legact[(sigma, m + 1)] = new_legact[(sigma, m)] + 1
-                                                new_character[m] = (NumtoG[(QQ(n) / e_new) % n], e_new, k1)
-                                                new_character[m + 1] = (NumtoG[(QQ(n) / e_new) % n], e_new, k2)
+                                                new_character[m] = (NumtoG[(n // e_new) % n], e_new, k1)
+                                                new_character[m + 1] = (NumtoG[(n // e_new) % n], e_new, k2)
 
                                                 m += 2
 
                                             # take care of remaining actions of g in G-{sigma} on legs belonging to orbit of new edge
                                             for jplus in range(2, n + 1):
-                                                for m in range(m0, m0 + 2 * QQ(n) / e_new):
+                                                for m in range(m0, m0 + 2 * n // e_new):
                                                     new_legact[(NumtoG[jplus % n], m)] = new_legact[(
                                                         sigma, new_legact[(NumtoG[(jplus - 1) % n], m)])]
 
                                             for md in mark_dist:
-                                                new_legs_plus = deepcopy(new_legs)
+                                                new_legs_plus = [l[:] for l in new_legs]
                                                 for alpha in range(len(I)):
-                                                    for j in range(QQ(n) / e[I[alpha]]):
-                                                        new_legs_plus[(md[alpha] + j) % (QQ(n) / n0)
+                                                    for j in range(n // e[I[alpha]]):
+                                                        new_legs_plus[(md[alpha] + j) % (n // n0)
                                                                       ] += [self.legact[(NumtoG[j], dicl_pre[I[alpha]][0])]]
 
                                                 # all the data is now ready to generate the new graph
@@ -1376,7 +1376,7 @@ class HurwitzData:
         return repr((self.G, self.l))
 
     def __deepcopy__(self, memo):
-        return HurwitzData(self.G, deepcopy(self.l))
+        return HurwitzData(self.G, self.l.copy())
 
     def nummarks(self):
         g = self.G.order()
@@ -2670,14 +2670,19 @@ class Htautclass:
     def __init__(self, terms):
         self.terms = terms
 
+    def copy(self):
+        ans = Htautclass.__new__(Htautclass)
+        ans.terms = [Hds.copy(mutable=False) for Hds in self.terms]
+        return ans
+
     def __neg__(self):
         return (-1) * self
 
     def __add__(self, other):        # TODO: add += operation
         if other == 0:
-            return deepcopy(self)
-        new = deepcopy(self)
-        new.terms += deepcopy(other.terms)
+            return self.copy()
+        new = self.copy()
+        new.terms += [Hds.copy(mutable=False) for Hds in other.terms]
         return new.consolidate()
 
     def __radd__(self, other):
@@ -2687,7 +2692,7 @@ class Htautclass:
             return self + other
 
     def __rmul__(self, other):
-        new = deepcopy(self)
+        new = self.copy()
         for i in range(len(new.terms)):
             new.terms[i] = other * new.terms[i]
         return new
@@ -2798,6 +2803,12 @@ class Hdecstratum:
     # def deg(self):
         # return len(self.gamma.edges)+sum([sum([k[i]*(i+1) for i in range(len(k))]) for k in kappa])+sum(psi.values())
 
+    def copy(self, mutable=True):
+        ans = Hdecstratum.__new__(Hdecstratum)
+        ans.Gr = self.Gr.copy(mutable=mutable)
+        ans.poly = self.poly.copy()
+        return ans
+
     def __neg__(self):
         return (-1) * self
 
@@ -2806,7 +2817,7 @@ class Hdecstratum:
             return self.__mul__(other)
         # if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational):
         else:
-            new = deepcopy(self)
+            new = self.copy()
             new.poly *= other
             return new
 
@@ -3020,11 +3031,24 @@ def kappaadd(a, b):
         bprime = b
     return [aprime[i] + bprime[i] for i in range(len(aprime))]
 
-# converts a Pixton-style Graph (Matrix with univariate-Polynomial entries) into a decstratum
-# assume that markings on Graph are called 1,2,3,...,n
-
 
 def Graphtodecstratum(G):
+    r"""
+    Converts a Pixton-style Graph (matrix with univariate-Polynomial entries) into a decstratum.
+
+    Assume that markings on Graph are called 1, 2, 3, ..., n.
+
+    The function :func:`Pixtongraph` provides the conversion in the other direction.
+
+    EXAMPLES::
+
+        sage: from admcycles.DR.graph import Graph, R, X
+        sage: from admcycles.admcycles import Graphtodecstratum
+        sage: G = Graph(matrix(R, 3, 2, [-1, 0, 1, 1, X + 2, 1]))
+        sage: Graphtodecstratum(G)
+        Graph :      [1, 2] [[2], [3]] [(2, 3)]
+        Polynomial : (kappa_1)_1
+    """
     # first care about vertices, i.e. genera and kappa-classes
     genera = []
     kappa = []
@@ -3074,39 +3098,17 @@ def Graphtodecstratum(G):
     return decstratum(stgraph(genera, legs, edges), kappa=kappa, psi=psi)
 
 
-def check_FZ_consistency(g, n, r, moduli):
-    r"""
-    Check if the different methods of computing the FZ relations give the same result.
-
-    EXAMPLES::
-
-        sage: from admcycles.admcycles import check_FZ_consistency
-        sage: check_FZ_consistency(2,2,2,'st')
-        True
-        sage: all(check_FZ_consistency(9,0,i,'sm') for i in range(10))
-        True
-        sage: import itertools
-        sage: data = [(0,5), (1,3), (2,2), (3,0), (4,1)]
-        sage: degrees = [0,1,2,3]
-        sage: moduli = ['st', 'ct', 'rt', 'sm']
-        sage: all(check_FZ_consistency(*a, r=b, moduli=c) for a,b,c in itertools.product(data,degrees,moduli))
-        True
-    """
-    if moduli == 'tl':
-        raise NotImplementedError('generating_indices not implemented for treelike curves')
-    return DR.FZ_methods_sanity_check(g, r, n, moduli_type=get_moduli(moduli, DRpy=True))
-
-
-# returns the indices of a generating set of R^r \bar M_{g,n} in Pixton's all_strata(g,r,(1,..,n),MODULI_ST)
-# usually this is computed by using the FZ-relations
-# however, if r is greater than half the dimension of \bar M_{g,n} and all cohomology is tautological, we rather compute a generating set using Poincare duality and the intersection pairing
-
-
 @cached_function
 def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
     r"""
     Returns the indices of a basis of `R^r(\bar M_{g,n})` in terms of the standard list of generators.
-    This assumes that the generalized Faber-Zagier relations [PPZ15]_ are a complete set of relations.
+
+    This function assumes that the generalized Faber-Zagier relations [PPZ15]_
+    are a complete set of relations. For most parameters this is computed by
+    using the FZ-relations. However, if r is greater than half the dimension of
+    \bar M_{g,n} and all cohomology is tautological, we rather compute a
+    generating set using Poincare duality and the intersection pairing
+
 
     INPUT:
 
@@ -3125,15 +3127,23 @@ def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
 
     EXAMPLES::
 
-      sage: from admcycles import generating_indices
-      sage: generating_indices(1,2,1)
-      [0, 1]
-      sage: generating_indices(1,2,1, FZ=False)
-      [0, 1]
-      sage: generating_indices(1,2,1,moduli='ct')
-      [0]
-      sage: generating_indices(1,1,1,moduli='ct')
-      []
+        sage: from admcycles import generating_indices
+        sage: generating_indices(1, 2, 1)
+        [0, 1]
+        sage: generating_indices(1, 2, 1, FZ=False)
+        [0, 1]
+        sage: generating_indices(1, 2, 1,moduli='ct')
+        [0]
+        sage: generating_indices(1, 1, 1, moduli='ct')
+        []
+
+    TESTS::
+
+        sage: from admcycles import generating_indices
+        sage: generating_indices(9, 0, 3, FZmethod='3spin', moduli='sm')
+        [0, 1, 2]
+        sage: generating_indices(9, 0, 3, FZmethod='newrels', moduli='sm')
+        [0, 1, 2]
     """
     if moduli == 'tl':
         raise NotImplementedError('generating_indices not implemented for treelike curves')
@@ -3146,6 +3156,9 @@ def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
             spinmethod = False
         # r < 3 is an extremely rough first approximation of when it is better to use the FZ approach
         rel = DR.rels_matrix(g, r, n, symm=0, moduli_type=get_moduli(moduli, DRpy=True), usespin=spinmethod)
+        if rel.nrows() == 0:  # no relation
+            genstobasis.set_cache(list((QQ**rel.ncols()).basis()), *(g, n, r, moduli))
+            return list(range(rel.ncols()))
         relconv = matrix([DR.convert_vector_to_monomial_basis(rel.row(i), g, r, tuple(range(1, n + 1)),
                          moduli_type=get_moduli(moduli, DRpy=True)) for i in range(rel.nrows())])
         del rel
@@ -3537,10 +3550,16 @@ class prodtautclass:
                     declists.append(t.terms)
                 except AttributeError:
                     declists.append(t._terms.values())
-            self.terms = [deepcopy(list(c)) for c in itertools.product(*declists)]
+            self.terms = [[ds.copy() for ds in c] for c in itertools.product(*declists)]
         else:
             self.terms = [[decstratum(StableGraph([self.gamma.genera(i)], [list(
                 range(1, self.gamma.num_legs(i) + 1))], [])) for i in range(self.gamma.num_verts())]]
+
+    def copy(self):
+        ans = prodtautclass.__new__(prodtautclass)
+        ans.gamma = self.gamma
+        ans.terms = [[ds.copy() for ds in t] for t in self.terms]
+        return ans
 
     def _tautological_ring(self):
         r"""
@@ -3634,14 +3653,14 @@ class prodtautclass:
         the corresponding edges in self.gamma; otherwise the method rename_legs will not
         function.
 
-        INPUT::
+        INPUT:
 
-                - gamma0 (StableGraph): the graph obtained by some contraction of edges
-                                        of self.gamma
-                - dicv (dict): a dictionary describing the map of vertice of self.gamma
-                               to vertices gamma0
-                - dicl (dict): a dictionary describing the map of legs of gamma0 to
-                               self.gamma
+        - gamma0 (StableGraph): the graph obtained by some contraction of edges
+          of self.gamma
+        - dicv (dict): a dictionary describing the map of vertice of self.gamma
+          to vertices gamma0
+        - dicl (dict): a dictionary describing the map of legs of gamma0 to
+          self.gamma
 
         EXAMPLES::
 
@@ -3758,7 +3777,7 @@ class prodtautclass:
                         for i in range(self.gamma.num_verts())]  # collect 1-terms on various factors here
         other.terms = []
         for t in prodcl.terms:
-            newterm = deepcopy(defaultterms)
+            newterm = [ds.copy() for ds in defaultterms]
             for j in range(len(vertices)):
                 newterm[vertices[j]] = t[j]
             other.terms.append(newterm)
@@ -3769,9 +3788,9 @@ class prodtautclass:
 
     def __add__(self, other):
         if other == 0:
-            return deepcopy(self)
-        new = deepcopy(self)
-        new.terms += deepcopy(other.terms)
+            return self.copy()
+        new = self.copy()
+        new.terms += [[ds.copy() for ds in t] for t in other.terms]
         return new.consolidate()
 
     def __radd__(self, other):
@@ -3820,8 +3839,7 @@ class prodtautclass:
             return result
         # if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
         else:
-            # new = self.copy()
-            new = deepcopy(self)
+            new = self.copy()
             for t in new.terms:
                 t[0] = other * t[0]
             return new
@@ -3985,10 +4003,27 @@ def converttoTautvect(D, g=None, n=None, r=None, moduli='st'):
                                  g, r, markings, moduli_type=get_moduli(moduli, DRpy=True)): coeff})
         return result
 
-# returns a Pixton-style graph given a stgraph G and data kappa and psi as in kppoly
-
 
 def Pixtongraph(G, kappa, psi):
+    r"""
+    Return a Pixton-style graph given a stgraph ``G`` and data ``kappa`` and
+    ``psi`` as in a :class:`KappaPsiPolynomial`.
+
+    The function :func:`Graphtodecstratum` provides the conversion in the other direction.
+
+    EXAMPLES::
+
+        sage: from admcycles import StableGraph
+        sage: from admcycles.admcycles import Pixtongraph, Graphtodecstratum
+        sage: st = StableGraph([0, 2], [[1, 2, 4], [3, 5]], [(4, 5)])
+        sage: G = Pixtongraph(st, [[], [0, 1]], {1: 1})
+        sage: G
+        [     -1       1       2       3       0]
+        [      0   X + 1       1       0       1]
+        [X^2 + 2       0       0       1       1]
+        sage: ds = Graphtodecstratum(G)
+        sage: assert ds.gamma.is_isomorphic(st)
+    """
     firstcol = [-1]
     for v in range(G.num_verts()):
         entry = 0 * DR.X + G.genera(v)
@@ -4048,7 +4083,7 @@ def Tautvecttobasis(v, g, n, r, moduli='st'):
         reslen = len(res)
         return sum(res[i] * W(vector(QQ, reslen, {i: 1})) for i in range(reslen) if not res[i].is_zero())
     vecs = genstobasis(g, n, r, moduli=moduli)
-    assert len(vecs) == len(v)
+    assert len(vecs) == len(v), (vecs, v)
     res = vector(QQ, len(vecs[0]))
     for i in range(len(v)):
         if v[i] != 0:
@@ -4074,12 +4109,14 @@ def genstobasis(g, n, r, moduli='st'):
 
         sage: from admcycles import TautologicalRing
         sage: from admcycles.admcycles import genstobasis
-        sage: genstobasis(1,1,1)
+        sage: genstobasis(1, 1, 1)
         [(1), (1), (24)]
         sage: [t.evaluate() for t in TautologicalRing(1,1).generators(1)]
         [1/24, 1/24, 1]
-        sage: genstobasis(2,1,1,moduli='ct')
+        sage: genstobasis(2, 1, 1, moduli='ct')
         [(1, 0), (0, 1), (5/7, -5/7)]
+        sage: genstobasis(9, 0, 3, moduli='sm')
+        [(1, 0, 0), (0, 1, 0), (0, 0, 1)]
     """
     generating_indices(g, n, r, True, moduli=moduli)
     return genstobasis(g, n, r, moduli=moduli)
@@ -4762,7 +4799,7 @@ class decHstratum:
             # now repair self.poly, term by term, collecting the results in newpoly, which replaces self.poly at the end
             newpoly = kppoly([], [])
             for (kappa, psi, coeff) in self.poly:
-                trunckappa = deepcopy(kappa)
+                trunckappa = [l[:] for l in kappa]
                 kappav = trunckappa.pop(v)
                 trunckappa += [[] for i in range(num_newvert)]
                 trunckppoly = kppoly([(trunckappa, psi)], [coeff])
@@ -4849,7 +4886,7 @@ def forgetful_diagonal(g, n, leglists, legdics, T=None):
             # note: there can be no half-edge names in the range 1,..,n so simply renaming legs is possible
             t[i].rename_legs(rndics[i])
 
-    result.gamma = stgraph([g for i in range(r)], deepcopy(leglists), [])
+    result.gamma = stgraph([g for i in range(r)], [l[:] for l in leglists], [])
 
     return result.consolidate()
 
@@ -4947,7 +4984,7 @@ def dicv_reconstruct(Gamma, A, dicl):
 
         while remaining_vertices:
             newcurrent_vertices = set()
-            for e in deepcopy(remaining_edges):
+            for e in remaining_edges.copy():
                 if Gamma.vertex(e[0]) in current_vertices:
                     vnew = Gamma.vertex(e[1])
                     remaining_edges.remove(e)

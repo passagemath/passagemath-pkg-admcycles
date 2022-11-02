@@ -463,7 +463,7 @@ class StableGraph(SageObject):
         new_legs = [sorted(self.list_markings(invdicv[i])) for i in range(self.num_verts())]
 
         can_edges = []
-        for e0, e1, mult in G.edges():
+        for e0, e1, mult in G.edges(sort=False):
             f0 = dicv[e0]
             f1 = dicv[e1]
             inv = False
@@ -787,7 +787,7 @@ class StableGraph(SageObject):
         Note that there is no check that ``g`` defines a valid automorphism of
         the vertices.
 
-        INPUT::
+        INPUT:
 
         - ``g`` - permutation automorphism of the vertices
 
@@ -817,7 +817,7 @@ class StableGraph(SageObject):
         G, _, edge_to_legs, partition = self._graph()
 
         # promote automorphisms of G as automorphisms of the stable graph
-        for u, v, lab in G.edges():
+        for u, v, lab in G.edges(sort=True):
             gu = g(u)
             gv = g(v)
 
@@ -860,7 +860,7 @@ class StableGraph(SageObject):
 
         S = SymmetricGroup(legs)
         gens = []
-        for u, v, lab in G.edges():
+        for u, v, lab in G.edges(sort=True):
             if lab == 1 and u != v:
                 continue
 
@@ -965,7 +965,7 @@ class StableGraph(SageObject):
         aut = self.vertex_automorphism_group().cardinality()
 
         # edge automorphism
-        for i, j, lab in G.edges():
+        for i, j, lab in G.edges(sort=False):
             aut *= factorial(lab)
             if i == j:
                 aut *= 2**lab
