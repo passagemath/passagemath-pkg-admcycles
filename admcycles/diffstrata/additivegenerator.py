@@ -289,8 +289,7 @@ class AdditiveGenerator (SageObject):
         except AttributeError:
             # to get g_Gamma, we have to take the product of prongs/lcm for
             # each bic:
-            from admcycles.diffstrata.klevelgraphcover import KLevelGraphCover
-            quot_LG = KLevelGraphCover.from_cover(self._G.LG).base
+            quot_LG = self._G.LG.quotient()
             prod_kappa = 1
             prod_gcds = 1
             for kappa in quot_LG.prongs.values():

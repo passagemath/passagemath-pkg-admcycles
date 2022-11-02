@@ -11,7 +11,6 @@ from collections import defaultdict
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
 from sage.matrix.constructor import matrix, Matrix  # pylint: disable=import-error
 from sage.misc.flatten import flatten  # pylint: disable=import-error
-from sage.misc.misc import subsets  # pylint: disable=import-error
 from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
 from sage.rings.rational_field import QQ  # pylint: disable=import-error
 from sage.functions.other import factorial  # pylint: disable=import-error
@@ -39,7 +38,6 @@ import admcycles.diffstrata.levelgraph
 import admcycles.diffstrata.sig
 import admcycles.diffstrata.stratatautring
 
-from admcycles.diffstrata.klevelgraphcover import KLevelGraphCover
 from admcycles.diffstrata.auxiliary import (hash_AG, unite_embedded_graphs,
                                             adm_key, get_squished_level,
                                             prod_of_level_graph,
@@ -540,7 +538,6 @@ class GeneralisedKStratum(SageObject):
             sage: X.is_empty()
             False
         """
-        print("Checking for emptieness:", self)
         if any(self.smooth_LG.residue_zero(p)
                for p in self.simple_poles()):
             return True
@@ -1134,9 +1131,7 @@ class GeneralisedKStratum(SageObject):
             if self.h0_k > 1:
                 # we need the smooth component on each level
                 KLG = admcycles.diffstrata.klevelgraph.smooth_KLG(sig)
-                cov = KLG.canonical_covers()[0]
-                g = cov.cover
-                dicl = cov.lmap
+                g, dicl = KLG.canonical_covers()[0]
                 one_pre = {l1 : l2 for l2, l1 in dicl.items() if l1 <= len(pre_imgs[0])}
                 part_emb = [{l2 : pi[l1 - 1] for l1, l2 in one_pre.items()} for pi in pre_imgs]
                 for l in [0, -1]:
@@ -1467,8 +1462,8 @@ class GeneralisedKStratum(SageObject):
         """
         G = self.bics[bic]
         e = G.LG.edges[0]
-        cov = KLevelGraphCover.from_cover(G.LG)
-        kappa_e = cov.base.prong((cov.lmap[e[0]], cov.lmap[e[1]]))
+        KLG = G.LG.quotient()
+        kappa_e = KLG.prong((cov.lmap[e[0]], cov.lmap[e[1]]))
 
         top_psi = self.additive_generator(((bic,), 0), {e[0] : 1}).as_taut()
         bot_psi = self.additive_generator(((bic,), 0), {e[1] : 1}).as_taut()
@@ -4905,14 +4900,12 @@ class GeneralisedKStratum(SageObject):
                 return coeff
             # We can just use admcycles to evaluate:
             sig = next(self.prim_k_sig_list())[1]
-            cov = KLevelGraphCover.from_cover(LG)
-            KLG = KLevelGraphCover.from_cover(LG).base
-            # TODO use quotient()
+            KLG, lmap = LG.quotient_with_map()
 
             # We push down the psi-classes
             psis_k = {}
             for l, e in psis.items():
-                base_l = cov.lmap[l]
+                base_l = lmap[l]
                 if base_l not in psis_k:
                     psis_k[base_l] = e
                 else:
@@ -4994,31 +4987,7 @@ class GeneralisedKStratum(SageObject):
                 yield admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(ELG.X, ELG.LG, new_dmp, ELG.dlevels)
 
         def list_all_criss_cross(ELG):
-            LG = ELG.LG
-            edges = LG.edges
-            top_ends = [i for i, _ in edges]
-            deck_res = {i: j for i, j in LG.deck.items() if i in top_ends}
-            top_orbits = get_orbits(deck_res)
-            group = [{}]
-            for o in top_orbits:
-                deck_o = {i: i for i in o}
-                for _ in range(len(o)):
-                    group_old = group
-                    group = []
-                    for g in group_old:
-                        tmp = g.copy()
-                        tmp.update(deck_o)
-                        group.append(tmp)
-                        deck_o = {i: LG.deck[j] for i, j in deck_o.items()}
-            for g, os in cartesian_product_iterator((group, subsets(top_orbits))):
-                to_permute = flatten(os)
-                new_edges = []
-                for e in edges:
-                    if e[0] in to_permute:
-                        new_edges.append((g[e[0]], e[1]))
-                    else:
-                        new_edges.append(e)
-                new_LG = admcycles.diffstrata.levelgraph.LevelGraph(LG.genera, LG.legs, new_edges, LG.poleorders, LG.levels, LG.cover_of_k, LG.deck, LG.quiet)
+            for new_LG in ELG.LG.list_all_criss_cross():
                 yield admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(ELG.X, new_LG, ELG.dmp, ELG.dlevels)
 
         b = self.lookup_graph(*enhanced_profile)

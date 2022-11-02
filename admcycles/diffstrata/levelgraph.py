@@ -5,8 +5,10 @@ from collections import defaultdict
 from sage.modules.free_module import FreeModule  # pylint: disable=import-error
 from sage.rings.integer_ring import ZZ  # pylint: disable=import-error
 from sage.arith.functions import lcm  # pylint: disable=import-error
+from sage.misc.misc import subsets  # pylint: disable=import-error
 from sage.misc.flatten import flatten  # pylint: disable=import-error
 from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
+from sage.misc.mrange import cartesian_product_iterator  # pylint: disable=import-error
 
 #import admcycles.diffstrata.generalisedstratum
 import admcycles.diffstrata
@@ -282,6 +284,32 @@ class LevelGraph(KLevelGraph):
     # end interface
     #########################################################
 
+    def list_all_criss_cross(self):
+        import admcycles.diffstrata.auxiliary as aux
+
+        top_ends = [i for i, _ in self.edges]
+        deck_res = {i: j for i, j in self.deck.items() if i in top_ends}
+        top_orbits = aux.get_orbits(deck_res)
+        group = [{}]
+        for o in top_orbits:
+            deck_o = {i: i for i in o}
+            for _ in range(len(o)):
+                group_old = group
+                group = []
+                for g in group_old:
+                    tmp = g.copy()
+                    tmp.update(deck_o)
+                    group.append(tmp)
+                    deck_o = {i: self.deck[j] for i, j in deck_o.items()}
+        for g, os in cartesian_product_iterator((group, subsets(top_orbits))):
+            to_permute = flatten(os)
+            new_edges = []
+            for e in self.edges:
+                if e[0] in to_permute:
+                    new_edges.append((g[e[0]], e[1]))
+                else:
+                    new_edges.append(e)
+            yield LevelGraph(self.genera, self.legs, new_edges, self.poleorders, self.levels, self.cover_of_k, self.deck, self.quiet)
 
     #################################################################
     #### Methods for finding cycles
@@ -571,9 +599,42 @@ class LevelGraph(KLevelGraph):
 
     @cached_method
     def quotient_with_map(self):
-        import admcycles.diffstrata.klevelgraphcover as klgc
-        cov = klgc.KLevelGraphCover.from_cover(self)
-        return (cov.base, cov.lmap)
+        import admcycles.diffstrata.auxiliary as aux
+        ltau = self.deck
+        vtau = self.deck_v()
+        l_orbits = aux.get_orbits(ltau) # Orbits are the new legs, numbered 1,...,n
+        # We sort the l_orbits to make sure that the new legs are numbered in some deterministic way.
+        l_orbits.sort(key=lambda x: min(x))
+        v_orbits = aux.get_orbits(vtau) # Orbits are the new vertices, numbered 0,...,m
+        lmap = {}
+        for i, o in enumerate(l_orbits):
+            for l in o:
+                lmap[l] = i + 1
+        vmap = {}
+        for i, o in enumerate(v_orbits):
+            for v in o:
+                vmap[v] = i
+
+        leg_attachment = {} # Dictionary of new legs -> new vertices
+        new_poleorders = {}
+        for i, o in enumerate(l_orbits):
+            leg_attachment[i + 1] = vmap[self.vertex(o[0])]
+            new_poleorders[i + 1] = (self.poleorders[o[0]] + 1) * len(o) - self.cover_of_k
+
+        new_legs = [[] for _ in v_orbits]
+        for l, v in leg_attachment.items():
+            new_legs[v].append(l)
+
+        attached_poles = [[new_poleorders[l] for l in ls] for ls in new_legs]
+        new_genera = [int((sum(poles) / self.cover_of_k + 2) / 2) for poles in attached_poles]
+
+        new_edges = list(set(tuple(sorted([lmap[l1], lmap[l2]])) for l1, l2 in self.edges))
+        new_levels = [self.levels[o[0]] for o in v_orbits]
+
+        base = KLevelGraph(new_genera, new_legs, new_edges, new_poleorders,
+                           new_levels, self.cover_of_k, quiet=True)
+
+        return (base, lmap)
 
     def quotient(self):
         return self.quotient_with_map()[0]

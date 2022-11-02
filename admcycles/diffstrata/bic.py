@@ -637,7 +637,7 @@ def bic_covers(sig):
     Return the list of all primitive canonical covers of BICs of the given
     KSignature.
     """
-    return [(cov.cover, cov.lmap)
+    return [cov
             for graph in bic_alt(sig)
             for cov in graph.canonical_covers()]
 

@@ -619,260 +619,68 @@ class KLevelGraph(SageObject):
             LevelGraph([1, 1, 1, 1, 0],[[1], [2], [3, 5], [4, 6], [7, 8, 9, 10, 11, 12]],[(1, 3), (2, 4), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -1, -2],True),
             LevelGraph([1, 1, 1, 1, 0],[[1], [2], [3, 5], [4, 6], [7, 8, 9, 10, 11, 12]],[(1, 4), (2, 3), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -1, -2],True)]
         """
-        from admcycles.admcycles import list_Hcovers, HurData
-        from admcycles.stable_graph import GraphIsom
-        from sage.groups.perm_gps.permgroup_named import CyclicPermutationGroup
-        G = CyclicPermutationGroup(self.k)
-        a = G.gen()
-        # We build a dict {a^n: n}
-        powers = {a**n: n for n in range(self.k)}
-        # Make sure the legs are 1, ..., n
-        legs = sorted(l for l in flatten(self.legs) if not self.is_halfedge(l))
-        n = len(legs)
-        assert legs == list(range(1, n + 1))
+        import admcycles.diffstrata.levelgraph
+        # We first build the list of all legs and edges upstears and
+        # the store the deck transformation and the legdict.
+        ldict = {} # Dictionarie {legs of cover -> legs of self}
+        ldict_inv = {} # Dictionary {legs of self -> [legs of cover]}
+        deck = {}
+        poleorders = {}
 
-        H = HurData(G, [a**self.poleorders[l] for l in range(1, n+1)])
-        covers = []
-        for cov in list_Hcovers(self.stgraph, H):
-            # We need to check that the orders at the edges are the correct ones.
-            lmap_quot = {}
-            vmap_quot = {}
-            quot = cov.quotient_graph(dicv=vmap_quot, dicl=lmap_quot, relabel=True)
-            # A priori quot is only isomorphic to self.
-            for vmap, lmap in GraphIsom(quot, self.stgraph):
-                lmap_self = {l1: lmap[l2] for l1, l2 in lmap_quot.items()}
-                # TODO We do not need to check all the edges, one of each
-                # orbit suffices
-                good_cover = True
-                for l1 in flatten(cov.gamma.edges()):
-                    l2 = lmap_self[l1]
-                    b = cov.character[l1][0]
-                    o = powers[b]
-                    if (self.poleorders[l2] - o) % self.k != 0:
-                        good_cover = False
-                        break
-                if not good_cover:
-                    continue
-                # We need to build a level graph from the stgraph cov.gamma
-                deck = {}
-                for l in flatten(cov.gamma.legs()):
-                    deck[l] = cov.legact[(a, l)]
-                vtau = {}
-                for v in range(len(cov.gamma.genera())):
-                    vtau[v] = cov.vertact[(a, v)]
-                vmap_self = {v1: vmap[v2] for v1, v2 in vmap_quot.items()}
-                levels = [self.levels[vmap_self[v]] for v in range(len(cov.gamma.genera()))]
-                poleorders = {l1: (self.k + self.poleorders[l2]) / gcd(self.k, self.poleorders[l2]) - 1
-                              for l1, l2 in lmap_self.items()}
-                # We need to sort both entries of each edge such that ??
-                edges = []
-                l_lev = {}
-                for i, ls in enumerate(cov.gamma.legs()):
-                    for l in ls:
-                        l_lev[l] = levels[i]
-                for l1, l2 in cov.gamma.edges():
-                    if l_lev[l1] > l_lev[l2]:
-                        edges.append((l1, l2))
-                    elif l_lev[l1] < l_lev[l2]:
-                        edges.append((l2, l1))
-                    else:
-                        raise RuntimeError("We don't allow horizontal edges")
-                from admcycles.diffstrata.levelgraph import LevelGraph
-                from admcycles.diffstrata.klevelgraphcover import KLevelGraphCover
-                LG = LevelGraph(cov.gamma.genera(), cov.gamma.legs(), edges, poleorders, levels, cover_of_k=self.k, deck=deck, quiet=self.quiet)
-                covers.append(KLevelGraphCover(LG, self, lmap_self, vmap_self, deck, vtau))
-                break
-                # TODO We can break here?
-        return covers
+        next_l = 1
+        for l in flatten(self.legs):
+            num_pre = gcd(self.poleorders[l], self.k)
+            poleord_pre = (self.k + self.poleorders[l]) / num_pre - 1
+            preimages = list(range(next_l, num_pre + next_l))
+            for ll in preimages:
+                ldict[ll] = l
+                poleorders[ll] = poleord_pre
+                deck[ll] = ll + 1 if ll + 1 < num_pre + next_l else next_l
+            next_l += num_pre
+            ldict_inv[l] = preimages
 
-    @cached_method
-    def canonical_covers_old(self):
-        """
-        Compute all possible normalised primitive canonical covers of self.
+        # determine ONE possible set of edges
+        edges = []
+        for e in self.edges:
+            one_pre = (ldict_inv[e[0]][0], ldict_inv[e[1]][0])
+            edges.append(one_pre)
+            next_pre = (deck[one_pre[0]], deck[one_pre[1]])
+            while next_pre != one_pre:
+                edges.append(next_pre)
+                next_pre = (deck[next_pre[0]], deck[next_pre[1]])
+        
+        # determine the maximal number of preimages of each vertex
+        max_num_pres = [ZZ(gcd([self.poleorders[l] for l in ls] + [self.k])) for ls in self.legs]
 
-        Yields:
-            (LevelGraph, dict): Yields level graphs of all possible (abelian) covers together with a dictionary legs of cover -> legs of self.
-
-        EXAMPLES ::
-
-            sage: from admcycles.diffstrata.quadraticlevelgraph import *
-            sage: G = QuadraticLevelGraph.fromPOlist([1,1], [[1],[2,3,4]], [(1,2)], [0,-4,1,3],[0,-1])
-            sage: [c.cover for c in G.canonical_covers_primitive()]
-            [LevelGraph([1, 1, 2],[[1], [2], [3, 4, 5, 6]],[(1, 3), (2, 4)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 4},[0, 0, -1],True)]
-
-            sage: G = QuadraticLevelGraph.fromPOlist([1,1,0], [[1], [2,3], [4,5,6,7]], [(1,2), (3,4)], [0,-4,4,-4,4,-3,-1], [0,-1,-2])
-            sage: [c.cover for c in G.canonical_covers_primitive()]
-            [LevelGraph([1, 1, 1, 0],[[1], [2], [3, 4, 5, 6], [7, 8, 9, 10, 11, 12]],[(1, 3), (2, 4), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -2],True),
-            LevelGraph([1, 1, 1, 1, 0],[[1], [2], [3, 5], [4, 6], [7, 8, 9, 10, 11, 12]],[(1, 3), (2, 4), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -1, -2],True),
-            LevelGraph([1, 1, 1, 1, 0],[[1], [2], [3, 5], [4, 6], [7, 8, 9, 10, 11, 12]],[(1, 4), (2, 3), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -1, -2],True)]
-        """
         covers = []
 
-        # We only import LevelGraph here locally to avoid import loops
-        from admcycles.diffstrata.klevelgraphcover import KLevelGraphCover
-        from admcycles.diffstrata.levelgraph import LevelGraph
-
-        if self.sig.k == 1:
-            dicl = {l : l for l in self.leglist}
-            dicv = {n : n for n in range(len(self.genera))}
-            ltau = dicl
-            vtau = dicv
-            return [KLevelGraphCover(LevelGraph.fromKLevelGraph(self), self, dicl, dicv, ltau, vtau)]
-            return
-        if self.sig.k != 2:
-            raise NotImplementedError()
-
-        vertsplit = [] # list of list of tuples of vertices, indicating if a vertex may have one or two preimages (or both)
-        for v in range(len(self.genera)):
-            num_odd_markings = sum(1 for l in self.legs[v] if self.poleorders[l] % 2 != 0)
-            if num_odd_markings == 0:
-                if self.genera[v] == 0 \
-                        or (self.genera[v] == 1
-                                and all(self.poleorders[l] == 0
-                                    for l in self.legs[v])) \
-                        or 2*self.genera[v] % 2 != 0:
-                    # Vertices of genus 0 must split because otherwise the oders
-                    # of the cover would sum up to -4.
-                    # For the other two conditions, note that
-                    # there aren't fixpoint free involutions on tori and
-                    # that for involutions on curves with even genus the number
-                    # of fixed points is always congruent 2 (mod 4) by
-                    # Riemann Hurwitz, so in this cases we must have
-                    # two preimages.
-                    # (If the vertex wouldn't split, the genera of the cover and
-                    # the vertex would be related by
-                    # 4g(vertex)-4 = 2g(cover)-2.)
-                    vertsplit.append([(v,v)])
-                else:
-                    # v may have one or two preimages
-                    vertsplit.append([(v,), (v,v)])
-            else:
-                # v has fixed pointd and thus may have only one preimage
-                vertsplit.append([(v,)])
-
-        for split in itertools.product(*vertsplit):
-            newverts = [] # newverts[i] will be a 2-tuple of the preimages of the vertex at index i (in self.genera). If a vertex has only one preimage, say j, the 2-tuple will be (j,j).
-            newlegs = []
-            newlevels = []
-            dicv = {}
-            vtau = {}
-            i = 0 #Index of next new vertex
-            for j, v in enumerate(split):
-                if len(v) == 1:
-                    # v has only one preimage
-                    newverts.append((i,i))
-                    newlegs.append([])
-                    newlevels.append(self.levels[v[0]])
-                    dicv[i] = j
-                    vtau[i] = i
-                    i += 1
-                else:
-                    # v has two preimages
-                    newverts.append((i,i+1))
-                    newlegs += [[],[]]
-                    newlevels += [self.levels[v[0]], self.levels[v[0]]]
-                    dicv[i] = j
-                    dicv[i+1] = j
-                    vtau[i] = i+1
-                    vtau[i+1] = i
-                    i += 2
-
-            legs_in_edges = [] # Collect all legs that are part of an edge
-            i = 1 # Label of the next new leg
-            newedges = [] # This will be a list of tuples of tuples: For every edge, we add a tuple t1. Each entry t2 of t1 consist of one or two edges and corresponds to one possibility to choose the preimages of the edge in question.
-            newpoleorders = {}
-            dicl = {}
-            ltau = {}
-            for e in self.edges:
-                legs_in_edges += [e[0], e[1]]
-                v0 = self.vertex(e[0])
-                v1 = self.vertex(e[1])
-                if self.poleorders[e[0]] % 2 == 0: # Edge is not a fixpoint
-                    if newverts[v0][0] != newverts[v0][1] and newverts[v1][0] != newverts[v1][1]:
-                        # Non of the two vertices joint by e is fixed.
-                        # In this case there are two possible new edges,
-                        # the "straight" ones and the criss-cross ones.
-                        newedges.append((
-                                ((i, i+2), (i+1, i+3)), # "straight" edges
-                                ((i, i+3), (i+1, i+2)))) # criss-cross edges
-                    else:
-                        newedges.append((((i, i+2), (i+1, i+3)),))
-                    newlegs[newverts[v0][0]].append(i)
-                    newlegs[newverts[v0][1]].append(i+1)
-                    newlegs[newverts[v1][0]].append(i+2)
-                    newlegs[newverts[v1][1]].append(i+3)
-                    newpoleorders[i] = self.poleorders[e[0]] / 2
-                    newpoleorders[i+1] = self.poleorders[e[0]] / 2
-                    newpoleorders[i+2] = self.poleorders[e[1]] / 2
-                    newpoleorders[i+3] = self.poleorders[e[1]] / 2
-                    dicl[i] = e[0]
-                    dicl[i+1] = e[0]
-                    dicl[i+2] = e[1]
-                    dicl[i+3] = e[1]
-                    ltau[i] = i+1
-                    ltau[i+1] = i
-                    ltau[i+2] = i+3
-                    ltau[i+3] = i+2
-                    i += 4
-                else: # Edge is a fixpoint
-                    newedges.append((((i, i+1),),))
-                    newlegs[newverts[v0][0]].append(i)
-                    newlegs[newverts[v1][0]].append(i+1)
-                    newpoleorders[i] = self.poleorders[e[0]] + 1
-                    newpoleorders[i+1] = self.poleorders[e[1]] + 1
-                    dicl[i] = e[0]
-                    dicl[i+1] = e[1]
-                    ltau[i] = i
-                    ltau[i+1] = i+1
-                    i += 2
-            for l in [l for ls in self.legs for l in ls]:
-                if l in legs_in_edges:
-                    continue
-                v = self.vertex(l)
-                if self.poleorders[l] % 2 == 0: # Leg is not a fixpoint
-                    newlegs[newverts[v][0]].append(i)
-                    newlegs[newverts[v][1]].append(i+1)
-                    newpoleorders[i] = self.poleorders[l] / 2
-                    newpoleorders[i+1] = self.poleorders[l] / 2
-                    dicl[i] = l
-                    dicl[i+1] = l
-                    ltau[i] = i+1
-                    ltau[i+1] = i
-                    i += 2
-                else: # Leg is a fixpoint
-                    newlegs[newverts[v][0]].append(i)
-                    newpoleorders[i] = self.poleorders[l] + 1
-                    dicl[i] = l
-                    ltau[i] = i
-                    i += 1
-
-            # For some reason, the poleorders sometimes end up to be rationals,
-            # but we want integers.
-            newpoleorders = {l: int(p) for l, p in newpoleorders.items()}
-            newgenera = []
-            for legs in newlegs:
-                newgenera.append(int(sum([newpoleorders[l] for l in legs]) / 2 + 1))
-
-            for edges in itertools.product(*newedges):
-                _newedges = [edge for e in edges for edge in e]
-                LG = LevelGraph(newgenera, newlegs, _newedges, newpoleorders, newlevels, self.sig.k, ltau)
-                # We need to check that the graph is still "connected".
-                # Note however, that for generalised strata the graph may
-                # be disconnected, but the preimage of each connected
-                # component must be connected again.
-                # TODO: This check is very inefficient at the moment.
-                # Maybe we should should assume that self is connected
-                # in the beginning? Then we would only need to check for
-                # "global" connectednes here.
-                connected = True
-                for (v1, v2) in newverts:
-                    if v1 == v2:
-                        continue
-                    if not LG.UG_vertex(v1) in LG.underlying_graph.connected_component_containing_vertex(LG.UG_vertex(v2), sort=False):
-                        connected = False
-                        break
-                if connected:
-                    covers.append(KLevelGraphCover(LG, self, dicl, dicv, ltau, vtau))
+        # iterate over all possible combinations of numbers of pre-images
+        for num_pres in cartesian_product_iterator([mnp.divisors() for mnp in max_num_pres]):
+            # for each vertex, distribute the legs according to the number of preimages
+            legs = []
+            levels = []
+            for v, np in enumerate(num_pres):
+                levels.extend([self.levels[v] for _ in range(np)])
+                legs_v = [[] for _ in range(np)]
+                for l in self.legs[v]:
+                    next_l = ldict_inv[l][0]
+                    for i in range(len(ldict_inv[l])):
+                        legs_v[i % np].append(next_l)
+                        next_l = deck[next_l]
+                legs.extend(legs_v)
+            # now compute the genera
+            genera = []
+            for ls in legs:
+                sum_poles = sum(poleorders[l] for l in ls)
+                g = (sum_poles + 2) / 2
+                assert g.is_integer()
+                genera.append(ZZ(g))
+            
+            LG = admcycles.diffstrata.levelgraph.LevelGraph(genera, legs, edges, poleorders, levels, self.k, deck)
+            # now we need to iterate over all criss-cross variants
+            for cc in LG.list_all_criss_cross():
+                if cc.is_connected():
+                    covers.append((cc, ldict))
 
         return covers
 
@@ -890,7 +698,7 @@ class KLevelGraph(SageObject):
         """
         # Note that if there aren't any covers, we must return false.
         assert excluded_poles is None
-        return any(cov.cover.is_legal() for cov in self.canonical_covers())
+        return any(cov.is_legal() for cov, _ in self.canonical_covers())
 
     @cached_method
     def prongs_list(self):
