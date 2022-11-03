@@ -1502,6 +1502,7 @@ class GeneralisedKStratum(SageObject):
         """
         Alternative normal bundle formular for boundary divisors.
         """
+        assert False, "Still using old normalization of psi"
         G = self.bics[bic]
         e = G.LG.edges[0]
         KLG = G.LG.quotient()
@@ -3170,12 +3171,12 @@ class GeneralisedKStratum(SageObject):
             return self.psi_at_leg(l)**p
         if l is None:
             l, _, _ = self._choose_leg_for_sauvaget_relation(quiet=True)
-        m_bot = self.k_order(l)
-        res = (m_bot/self.k+1)**d * psi_l(d)
+        m = self._sig_list[l[0]].sig[l[1]]
+        res = (m + 1)**d * psi_l(d)
 
         for b in self.bics_with_leg_on_bottom(l):
             res -= self.bics[b].ell * \
-                        sum((m_bot/self.k+1)**(i-1) * self.xi_pow_chen(d-i, l) * psi_l(i-1) for i in range(1, d+1)) * \
+                        sum((m + 1)**(i-1) * self.xi_pow_chen(d-i, l) * psi_l(i-1) for i in range(1, d+1)) * \
                         self.additive_generator(((b,), 0)).as_taut()
         return res
 
@@ -3190,8 +3191,8 @@ class GeneralisedKStratum(SageObject):
             return self.psi_at_leg(l)**p
         if l is None:
             l, _, _ = self._choose_leg_for_sauvaget_relation(quiet=True)
-        m_bot = self.k_order(l)
-        res = (m_bot/self.k+1)**d * psi_l(d).evaluate()
+        m = self._sig_list[l[0]].sig[l[1]]
+        res = (m + 1)**d * psi_l(d).evaluate()
         if not quiet:
             print(res)
 
@@ -3213,7 +3214,7 @@ class GeneralisedKStratum(SageObject):
             #tmp = prod_kappa / len(B.k_automorphisms) * \
             #            sum((self.k+m_bot)**(i-1) * xi_pow_top(i) * psi_pow_bot(i) for i in range(1, d+1))
             tmp = self.additive_generator(((b,), 0)).stack_factor * B.ell * \
-                        sum((m_bot/self.k+1)**(i-1) * xi_pow_top(i) * psi_pow_bot(i) for i in range(1, d+1))
+                        sum((m + 1)**(i-1) * xi_pow_top(i) * psi_pow_bot(i) for i in range(1, d+1))
             if not quiet:
                 print(quot)
                 print(tmp)
@@ -3299,9 +3300,8 @@ class GeneralisedKStratum(SageObject):
         # find internal leg number on smooth graph corresponding to l:
         G = self.lookup_graph(tuple())
         internal_leg = G.dmp_inv[l]  # leg number on graph
-        # TODO m is not used
-        m_bot = self.k_order(l) 
-        xi = (m_bot/QQ(self.k)+1) * self.psi(internal_leg)
+        m = self._sig_list[l[0]].sig[l[1]]
+        xi = (m + 1) * self.psi(internal_leg)
         add_gens = [self.additive_generator([(b,), 0]) for b in bot_bic_list]
         self._xi = xi + admcycles.diffstrata.elgtautclass.ELGTautClass(
             self, [(-self.bics[bot_bic_list[i]].ell, AG) for i, AG in enumerate(add_gens)])
@@ -4952,6 +4952,11 @@ class GeneralisedKStratum(SageObject):
                     psis_k[base_l] = e
                 else:
                     psis_k[base_l] += e
+
+            # We need to correct the coefficent, because the psis on the cover
+            # and the psis differ by gcd(mi, k) / k
+            for l, e in psis_k.items():
+                coeff *= (gcd(KLG.poleorders[l], self.k) / self.k) ** e
 
             return coeff * self.adm_evaluate(
                 KLG.stgraph,
