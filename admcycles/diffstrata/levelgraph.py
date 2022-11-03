@@ -284,6 +284,81 @@ class LevelGraph(KLevelGraph):
     # end interface
     #########################################################
 
+    def list_all_criss_cross_unique(self):
+        import admcycles.diffstrata.auxiliary as aux
+
+        ccs = [self]
+        yield self
+
+        # We only need to consider edges for which both ends 
+        # of the deck-image lie on differnet vertices.
+        # TODO there are additional constrains, i.e. there must
+        # be more then one edge.
+        leg_to_v = {l : v for v, ls in enumerate(self.legs) for l in ls}
+        relevant_edges = []
+        other_edges = []
+        for (l1, l2) in self.edges:
+            if leg_to_v[l1] != leg_to_v[self.deck[l1]] and \
+                    leg_to_v[l2] != leg_to_v[self.deck[l2]]:
+                relevant_edges.append((l1, l2))
+            else:
+                other_edges.append((l1, l2))
+
+        def graph_from_operation(g):
+            new_edges = []
+            for e in relevant_edges:
+                new_edges.append((g[e[0]], e[1]))
+            new_edges.extend(other_edges)
+            return LevelGraph(self.genera, self.legs, new_edges, self.poleorders, self.levels, self.cover_of_k, self.deck, self.quiet)
+
+        top_ends = [i for i, _ in relevant_edges]
+        deck_res = {i: j for i, j in self.deck.items() if i in top_ends}
+        top_orbits = aux.get_orbits(deck_res)
+        gens = [{i: self.deck[i] for i in o} for o in top_orbits]
+        orders = []
+        # We only need to consider those generators of G for which
+        # we obtain a non-isomorphic graph by applying them once.
+        relevant_gens = []
+        relevant_orders = []
+        tmp_ccs = []
+        for g, o in zip(gens, orders):
+            LG = graph_from_operation(g)
+            if not self.is_isomorphic(LG):
+                relevant_gens.append(g)
+                relevant_orders.append(o)
+                if not any(G.is_isomorphic(LG) for G in tmp_ccs):
+                    tmp_ccs.append(LG)
+                    yield LG
+        ccs.extend(tmp_ccs)
+
+        # Now we need to compute all the group elements of the form
+        # g1^d1 * ... * gn^dn where gi are relevant gens and there is
+        # more then on di != 0
+        powers = []
+        for g, o in zip(relevant_gens, relevant_orders):
+            pws = {0: {i: i for i in g.values()}, 1: g}
+            tmp = g
+            for i in range(2, o):
+                tmp = {i: g[j] for i, j in tmp.items()}
+                pws[i] = tmp
+            powers.append(pws)
+                
+        group_elems = []
+        for ds in cartesian_product_iterator([range(0, o) for o in relevant_orders]):
+            if sum(ds) <= 1:
+                continue
+            tmp = {}
+            for d, pws in zip(ds, powers):
+                tmp.update(pws[d])
+        # For those group elements, we create the corresponding graphs
+        for g in group_elems:
+            LG = graph_from_operation(g)
+            if any(G.is_isomorphic(LG) for G in ccs):
+                continue
+            else:
+                ccs.append(LG)
+                yield LG
+
     def list_all_criss_cross(self):
         import admcycles.diffstrata.auxiliary as aux
 
@@ -301,14 +376,10 @@ class LevelGraph(KLevelGraph):
                     tmp.update(deck_o)
                     group.append(tmp)
                     deck_o = {i: self.deck[j] for i, j in deck_o.items()}
-        for g, os in cartesian_product_iterator((group, subsets(top_orbits))):
-            to_permute = flatten(os)
+        for g in group:
             new_edges = []
             for e in self.edges:
-                if e[0] in to_permute:
-                    new_edges.append((g[e[0]], e[1]))
-                else:
-                    new_edges.append(e)
+                new_edges.append((g[e[0]], e[1]))
             yield LevelGraph(self.genera, self.legs, new_edges, self.poleorders, self.levels, self.cover_of_k, self.deck, self.quiet)
 
     #################################################################

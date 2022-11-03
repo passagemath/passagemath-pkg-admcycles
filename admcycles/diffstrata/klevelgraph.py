@@ -678,7 +678,7 @@ class KLevelGraph(SageObject):
             
             LG = admcycles.diffstrata.levelgraph.LevelGraph(genera, legs, edges, poleorders, levels, self.k, deck)
             # now we need to iterate over all criss-cross variants
-            for cc in LG.list_all_criss_cross():
+            for cc in LG.list_all_criss_cross_unique():
                 if cc.is_connected():
                     covers.append((cc, ldict))
 
