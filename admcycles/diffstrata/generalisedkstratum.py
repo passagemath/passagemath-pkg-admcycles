@@ -726,12 +726,54 @@ class GeneralisedKStratum(SageObject):
                                    perm in Permutations([1, 1] + [0 for _ in
                                    range(p - 2)])):
                                 return True
+            if k == 3 and sig.g == 0:
+                if a == [-1, 4] and not b and not c and s == 3:
+                    if all_on_line(k, s_ind, [1, 1, 1]):
+                        return True
+                if a == [1, 2] and not b and not c and s == 3:
+                    if all_on_line(k, s_ind, [1, 1, 1]):
+                        return True
+                if a == [2, 4] and not b and not c and s == 4:
+                    for line in [[1, 1, -1, -1], [1, -1, 1, -1], [1, -1, -1, 1]]:
+                        if all_on_line(k, s_ind, line):
+                            return True
+                if a == [2, 7] and not b and not c and s == 5:
+                    if all_on_line(k, s_ind, [1, 1, 1, 1, 1]):
+                        return True
+                    if any(all_on_line(k, s_ind, list(perm)) for
+                           perm in Permutations([1, 1, 1, 1, -1])):
+                        return True
+                if a == [2, 10] and not b and not c and s == 6:
+                    if all_on_line(k, s_ind, [1, 1, 1, 1, 1, 1]):
+                        return True
+                    if any(all_on_line(k, s_ind, [1] + list(perm)) for
+                           perm in Permutations([1, 1, -1, -1, -1])):
+                        return True
+                if a == [5, 7] and not b and not c and s == 6:
+                    if all_on_line(k, s_ind, [1, 1, 1, 1, 1, 1]):
+                        return True
+            if k == 4 and sig.g == 0:
+                if a == [-1, 5] and not b and not c and s == 3:
+                    if any(all_on_line(k, s_ind, list(perm)) for
+                           perm in Permutations([1, 1, -4])):
+                        return True
+                if a == [3, 5] and not b and not c and s == 4:
+                    if all_on_line(k, s_ind, [1, 1, 1, 1]):
+                        return True
+                if a == [-1, 9] and not b and not c and s == 4:
+                    if all_on_line(k, s_ind, [1, 1, 1, 1]):
+                        return True
+                if a == [3, 13] and not b and not c and s == 6:
+                    if all_on_line(k, s_ind, [1, 1, 1, 1, 1, 1]):
+                        return True
+            if k == 6 and sig.g == 0:
+                if a == [-1, 7] and not b and not c and s == 3:
+                    if all_on_line(k, s_ind, [1, 1, 1]):
+                        return True
             if k >= 2 and sig.g == 0:
                 if a == [-1, 1] and not b and not c and s == 2:
                     if all_on_line(k, s_ind, [1, (-1)^k]):
                         return True
-            if k in [3, 4, 6] and sig.g == 0:
-                raise NotImplementedError
         # TODO Check the stuff from Prop. 3.24 and 3.25!!
                 
         return False
