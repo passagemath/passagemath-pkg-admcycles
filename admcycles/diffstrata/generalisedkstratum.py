@@ -5047,18 +5047,14 @@ class GeneralisedKStratum(SageObject):
                     count_iso += 1
         factor = count_iso / QQ(count_total)
 
-        # If self has squares of abelian differential, we need to correct the
+        # If self has non-primitive components, we need to correct the
         # factor
-        square_factor = 1
         if self.k == 1:
             pass
-        elif self.k.is_prime():
-            for _, sig, _ in self.prim_k_sig_list():
-                if sig.k == 1:
-                    square_factor *= self.k**(len(sig.sig)-1)
         else:
-            raise NotImplementedError("Stack correction not implemented for non-prime k")
-        return square_factor * factor
+            for _, sig, _ in self.prim_k_sig_list():
+                factor *= (self.k / sig.k)**(len(sig.sig)-1)
+        return factor
 
     def boundary_pullback(self, G=None, quiet=True):
         # while our graphs have underlying stable graphs, we don't
@@ -5512,7 +5508,7 @@ class KLevelStratum(GeneralisedKStratum):
             n = cor_deck[m]
             while n != m:
                 o.append(n)
-                n = cor_deck[m]
+                n = cor_deck[n]
             remaining_mp.difference_update(o)
             deck.append(tuple(o))
         deck = tuple(deck)
