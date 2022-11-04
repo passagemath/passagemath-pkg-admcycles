@@ -12,9 +12,9 @@ r = int(sys.argv[3])
 moduli = int(sys.argv[4])
 maxmem = int(sys.argv[5])
 maxtime = int(sys.argv[6])
-verbose = int(sys.argv[7])
+verbosity = int(sys.argv[7])
 
-if verbose:
+if verbosity >= 2:
     print(sys.argv)
     sys.stdout.flush()
 
@@ -24,7 +24,9 @@ resource.setrlimit(resource.RLIMIT_AS, (MAX_VIRTUAL_MEMORY, resource.RLIM_INFINI
 try:
     import sage.all
     from admcycles.DR import FZ_methods_sanity_check
-except (MemoryError, ImportError):
+except (MemoryError, ImportError) as e:
+    if verbosity >= 2:
+        print(e, file=sys.stderr)
     sys.exit(2)
 
 class TimeoutException(Exception):
@@ -38,14 +40,20 @@ signal.alarm(maxtime)
 
 try:
     result = FZ_methods_sanity_check(g, r, n, moduli)
-except TimeoutException:
+except TimeoutException as e:
     # time limit
+    if verbosity >= 2:
+        print(e, file=sys.stderr)
     sys.exit(2)
 except MemoryError:
     # (probably) memory limit
+    if verbosity >= 2:
+        print(e, file=sys.stderr)
     sys.exit(3)
 except Exception:
     # something
+    if verbosity >= 2:
+        print(e, file=sys.stderr)
     sys.exit(4)
 
 sys.exit(0 if result else 1)
