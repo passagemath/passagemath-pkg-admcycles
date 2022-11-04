@@ -54,7 +54,7 @@ for g in range(args.gmin, args.gmax + 1):
             print("g={} n={} r={}".format(g, n, r), end=' ')
             sys.stdout.flush()
 
-            sp = subprocess.run(["sage", "-python", "fz_check_once.py", str(g), str(n), str(r), str(moduli), str(args.maxmem), str(args.maxtime), str(int(args.verbose))], capture_output=True, text=True)
+            sp = subprocess.run([sys.executable, "fz_check_once.py", str(g), str(n), str(r), str(moduli), str(args.maxmem), str(args.maxtime), str(int(args.verbose))], capture_output=True, text=True)
 
             if sp.returncode == 0:
                 print("Success")
