@@ -662,7 +662,8 @@ class AdditiveGenerator (SageObject):
 
         """
         LG = self._G.LG
-        stgraph = LG.quotient().stgraph
+        KLG = LG.quotient()
+        stgraph = KLG.stgraph
         if any(self.level(l).zeroStratumClass()
                for l in range(self.codim + 1)):
             return admcycles.admcycles.prodtautclass(stgraph, terms=[])  # ZERO
@@ -675,6 +676,10 @@ class AdditiveGenerator (SageObject):
             stratum_class = primitive_fundamental_class(ksig)
             assert self.stack_factor == 1
             coeff = self._X.ord_G() / QQ(self._X.k)
+            # We need to correct the coefficent, because the psis on the cover
+            # and the psis differ by gcd(mi, k) / k
+            for l, e in self.leg_dict_quotient().items():
+                coeff *= (gcd(KLG.poleorders[l], self._X.k) / self._X.k) ** e
             result = admcycles.admcycles.prodtautclass(stgraph, protaut=[coeff * adm_psis_taut * stratum_class])
             return result
 
@@ -686,7 +691,7 @@ class AdditiveGenerator (SageObject):
             T = self.level(l).remove_res_cond(psis)
 
             # turn to the to_prodtautclass of ELGTautClass which will recursively be solved
-            alpha.append(T.to_prodtautclass())
+            alpha.append(T.to_prodtautclass(coefficient_correction = False))
             vertices.append(LG.quotient().verticesonlevel(LG.quotient().internal_level_number(l)))
         prod = self.stack_factor * admcycles.admcycles.prodtautclass(stgraph)
 

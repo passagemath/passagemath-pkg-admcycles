@@ -270,7 +270,7 @@ class ELGTautClass (SageObject):
         return len(
             self.psi_list) == 1 and self.psi_list[0][1].enh_profile == ((), 0)
 
-    def to_prodtautclass(self, relabel=False):
+    def to_prodtautclass(self, relabel=False, coefficient_correction=True):
         """
         Transforms self into an admcycles prodtautclass on the stable graph of the smooth
         graph of self._X.
@@ -348,4 +348,7 @@ class ELGTautClass (SageObject):
             leg_map = {lmap[G.dmp_inv[mp]]: lmap_AG[ldeg] for ldeg, mp in AG._G.dmp.items()}
             pf = ptc.partial_pushforward(stgraph, vertex_map, leg_map)
             total += c * pf
-        return total
+        if coefficient_correction:
+            return self._X.k / self._X.ord_G() * total
+        else:
+            return total

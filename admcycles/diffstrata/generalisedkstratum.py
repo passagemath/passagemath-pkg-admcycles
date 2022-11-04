@@ -3491,6 +3491,12 @@ class GeneralisedKStratum(SageObject):
             taut_list.append(next_taut)
         return admcycles.diffstrata.elgtautclass.ELGTautClass(self, taut_list)
 
+    def zeta_pow(self, n):
+        if self.res_cond:
+            return self.k ** n * self.xi_pow(n)
+        else:
+            return self.k ** n * self.xi_pow_chen(n)
+
     @cached_method
     def glue_AG_at_level(self, AG, enh_profile, l):
         """
@@ -5396,9 +5402,9 @@ class GeneralisedKStratum(SageObject):
             coeff = 2**(r-s+3) * (2*pi*I)**(2*g-2+s) / \
                     factorial(2*g - 3 + r + s)
             # We need to correct to coefficient
-            coeff *= self.k ** (2*g+s-3) * self.k / QQ(self.ord_G())
+            coeff *= self.k / QQ(self.ord_G())
             psis = [self.psi(pre_imgs[0][j][1] + 1) for j, m in enumerate(sig_k.sig) if m % 2 == 0]
-            cl = -self.xi_pow(2*g+s-3) * prod(psis)
+            cl = -self.zeta_pow(2*g+s-3) * prod(psis)
             return coeff * cl.evaluate()
         else:
             return NotImplementedError()
