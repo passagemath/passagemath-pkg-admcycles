@@ -3191,7 +3191,10 @@ class GeneralisedKStratum(SageObject):
         if l is None:
             l, _, _ = self._choose_leg_for_sauvaget_relation(quiet=True)
         m = self._sig_list[l[0]].sig[l[1]]
-        res = (m + 1)**d * psi_l(d)
+        if m == -1:
+            res = self.ZERO
+        else:
+            res = (m + 1)**d * psi_l(d)
 
         for b in self.bics_with_leg_on_bottom(l):
             res -= self.bics[b].ell * \
