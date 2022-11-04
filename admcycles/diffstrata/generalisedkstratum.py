@@ -11,7 +11,7 @@ from collections import defaultdict
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
 from sage.matrix.constructor import matrix, Matrix  # pylint: disable=import-error
 from sage.misc.flatten import flatten  # pylint: disable=import-error
-from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
+from sage.misc.cachefunc import cached_function, cached_method  # pylint: disable=import-error
 from sage.rings.rational_field import QQ  # pylint: disable=import-error
 from sage.functions.other import factorial  # pylint: disable=import-error
 from sage.combinat.integer_vector_weighted import WeightedIntegerVectors  # pylint: disable=import-error
@@ -20,7 +20,6 @@ from sage.functions.other import binomial  # pylint: disable=import-error
 from sage.symbolic.constants import pi, I  # pylint: disable=import-error
 from sage.misc.misc_c import prod  # pylint: disable=import-error
 from sage.arith.misc import gcd  # pylint: disable=import-error
-from sage.rings.number_field.number_field import CyclotomicField  # pylint: disable=import-error
 from sage.misc.mrange import cartesian_product_iterator  # pylin: disable=import-error
 from sage.modules.free_module import VectorSpace  # pylin: disable=import-error
 
@@ -41,7 +40,7 @@ import admcycles.diffstrata.stratatautring
 from admcycles.diffstrata.auxiliary import (hash_AG, unite_embedded_graphs,
                                             adm_key, get_squished_level,
                                             prod_of_level_graph,
-                                            get_orbits)
+                                            get_orbits, cyclotomic_field_cache)
 
 #######################################################################
 #######################################################################
@@ -180,7 +179,7 @@ class GeneralisedKStratum(SageObject):
 
     def __repr__(self):
         return "GeneralisedKStratum(k=%r,sig_list=%r,deck=%r,res_cond=%r)" % (
-            self._k, self._sig_list, self._deck, self._res_cond)
+            self._k, self._sig_list, self.deck, self._res_cond)
 
     def __str__(self):
         rep = ''
@@ -260,11 +259,15 @@ class GeneralisedKStratum(SageObject):
         return self._deck
 
     @cached_method
+    def deck_orbits(self):
+        return get_orbits(self.deck)
+
+    @cached_method
     def gens_G(self):
         """
         The generators of the group G.
         """
-        orbits = get_orbits(self.deck)
+        orbits = self.deck_orbits()
         gens = []
         for o in orbits:
             gens.append({p: self.deck[p] for p in o})
@@ -340,12 +343,12 @@ class GeneralisedKStratum(SageObject):
         Return the p-th power of the deck-transformation.
         """
         if p == 0:
-            return {a : a for a in self._deck.keys()}
+            return {a : a for a in self.deck.keys()}
         assert p >= 1
         if p == 1:
-            return self._deck
+            return self.deck
         dd = self.deck_pow(p - 1)
-        return {a : dd[b] for a, b in self._deck.items()}
+        return {a : dd[b] for a, b in self.deck.items()}
 
     @cached_method
     def deck_pows(self):
@@ -353,10 +356,10 @@ class GeneralisedKStratum(SageObject):
         Return a list of all powers of the deck-transformation,
         without duplicates.
         """
-        pows = [self._deck]
+        pows = [self.deck]
         for i in range(2, self.k + 1):
             d = self.deck_pow(i)
-            if d == self._deck:
+            if d == self.deck:
                 break
             else:
                 pows.append(d)
@@ -547,13 +550,23 @@ class GeneralisedKStratum(SageObject):
             Check if all residues are forced to be zero.
             """
             RM = self.smooth_LG.full_residue_matrix
-            rows = RM.rows()
-            n = len(self._polelist)
+            RM.echelonize()
+            pivots = RM.pivots()
+            @cached_function
+            def pivot_row(c):
+                for i, r in enumerate(RM.rows()):
+                    if r[c] != 0:
+                        return i
+            #cols_to_rows = {c: pivot_row(RM, c) for c in pivots}
             for p in poles:
                 i = self._polelist.index(p)
-                rows.append([int(i == j) for j in range(n)])
-            M = Matrix(rows)
-            return RM.rank() == M.rank()
+                # We need to check if adding the row (0, ..., 0, 1, 0, ..., 0)
+                # with 1 at position i to RM changes the rank
+                if i not in pivots:
+                    return False
+                if any(a != 0 for a in RM[pivot_row(i)][i + 1:]):
+                    return False
+            return True
 
         def all_on_line(k, poles, v):
             """
@@ -573,8 +586,7 @@ class GeneralisedKStratum(SageObject):
                 return False
             if valid_residues.dimension() == 0:
                 return True
-            zeta = CyclotomicField(k).gen()
-            zetas = [zeta**i for i in range(k)]
+            zetas = self.zeta_pows()
             non_zero_indices = [i for i, m in enumerate(v) if m != 0]
             rows = RM.rows()
             for coeffs in cartesian_product_iterator([zetas for _ in range(len(non_zero_indices))]):
@@ -1037,9 +1049,8 @@ class GeneralisedKStratum(SageObject):
         """
         if self.k == 1:
             return matrix(QQ, 0, len(self._polelist))
-        K = CyclotomicField(self.k)
-        zeta = K.gen()
-        orbits = get_orbits(self._deck)
+        K, zeta = self.cyclotomic_field_with_gen()
+        orbits = self.deck_orbits()
         orbit_length = {p : len(o) for o in orbits for p in o}
         rows = []
         for p in self._polelist:
@@ -1055,6 +1066,14 @@ class GeneralisedKStratum(SageObject):
             else:
                 rows.append([int(pp == p) for pp in self._polelist])
         return matrix(K, rows)
+
+    def cyclotomic_field_with_gen(self):
+        K, zeta, zeta_pows = cyclotomic_field_cache(self.k)
+        return (K, zeta)
+
+    def zeta_pows(self):
+        K, zeta, zeta_pows = cyclotomic_field_cache(self.k)
+        return zeta_pows
 
     @cached_method
     def residue_matrix_rank(self):
@@ -5450,7 +5469,7 @@ class KLevelStratum(GeneralisedKStratum):
 
     def __repr__(self):
         return "KLevelStratum(k=%r,sig_list=%r,deck=%r,res_cond=%r,leg_dict=%r)" % (
-            self._k, self._sig_list, self._deck, self._res_cond, self.leg_dict)
+            self._k, self._sig_list, self.deck, self._res_cond, self.leg_dict)
 
     def __str__(self):
         rep = ''

@@ -5,6 +5,8 @@ import itertools
 from sage.misc.flatten import flatten  # pylint: disable=import-error
 from sage.arith.misc import gcd  # pylint: disable=import-error
 from sage.rings.all import ZZ
+from sage.misc.cachefunc import cached_function  # pylint: disable=import-error
+from sage.rings.number_field.number_field import CyclotomicField  # pylint: disable=import-error
 
 import admcycles.diffstrata.levelgraph
 import admcycles.diffstrata.embeddedlevelgraph
@@ -287,3 +289,10 @@ def primitive_fundamental_class(sig, k_1_virt = False):
         sig_d = admcycles.diffstrata.sig.KSignature([ZZ(mu/d) for mu in sig.sig], ZZ(sig.k/d))
         Stratum_class -= primitive_fundamental_class(sig_d, k_1_virt=True)
     return Stratum_class
+
+@cached_function
+def cyclotomic_field_cache(k):
+    K = CyclotomicField(k)
+    zeta = K.gen()
+    zeta_pows = [zeta**i for i in range(k)]
+    return (K, zeta, zeta_pows)

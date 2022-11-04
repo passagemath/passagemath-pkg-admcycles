@@ -1129,7 +1129,7 @@ class EmbeddedLevelGraph(SageObject):
             def __lt__(self, o2):
                 return self.m < o2.m
 
-        orbits = get_orbits(self.X.deck)
+        orbits = self.X.deck_orbits
         orbits = sorted(Orbit([Pnt(p) for p in o]) for o in orbits)
         
         quot, lmap = self.LG.quotient_with_map()
