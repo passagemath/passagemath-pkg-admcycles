@@ -315,14 +315,15 @@ class LevelGraph(KLevelGraph):
         deck_res = {i: j for i, j in self.deck.items() if i in top_ends}
         top_orbits = aux.get_orbits(deck_res)
         gens = [{i: self.deck[i] for i in o} for o in top_orbits]
-        orders = []
+        orders = [len(o) for o in top_orbits]
         # We only need to consider those generators of G for which
         # we obtain a non-isomorphic graph by applying them once.
         relevant_gens = []
         relevant_orders = []
         tmp_ccs = []
         for g, o in zip(gens, orders):
-            LG = graph_from_operation(g)
+            g_ext = {i: g[i] if i in g else i for i in top_ends}
+            LG = graph_from_operation(g_ext)
             if not self.is_isomorphic(LG):
                 relevant_gens.append(g)
                 relevant_orders.append(o)
@@ -350,6 +351,7 @@ class LevelGraph(KLevelGraph):
             tmp = {}
             for d, pws in zip(ds, powers):
                 tmp.update(pws[d])
+            group_elems.append(tmp)
         # For those group elements, we create the corresponding graphs
         for g in group_elems:
             LG = graph_from_operation(g)
