@@ -651,26 +651,10 @@ class EmbeddedLevelGraph(SageObject):
         Returns:
             bool: result of R-GRC.
         """
-        #print("Checking legality of", repr(self))
-        #for l in range(self.number_of_levels):
-        #    print("\tLevel", l, ":", repr(self.level(l)))
-        #    print("\t\tIs empty:", self.level(l).is_empty())
-        # Check if any levels are empty:
-        # Note that for k=1 this can only happen if self.X has simple poles
-        # (as we never have horizontal edges)
-        if self.LG.cover_of_k != 1 or list(self.X.simple_poles()):
-            if any(self.level(l).is_empty()
-                   for l in range(self.number_of_levels)):
-                return False
-        # TODO aren't we done at this point???
+        if any(self.level(l).is_empty()
+               for l in range(self.number_of_levels)):
+            return False
         return True
-
-        # poles are excluded if they are contained in _any_ residue condition of the stratum.
-        # In particular, they are _not_ excluded if they are only restrained by
-        # the RT on some component!
-        poles_in_rc_stratum = flatten(self.X.res_cond, max_level=1)
-        poles_in_rc_graph = tuple(self.dmp_inv[p] for p in poles_in_rc_stratum)
-        return self.LG.is_legal(excluded_poles=poles_in_rc_graph, quiet=True)
 
     def standard_markings(self):
         r"""

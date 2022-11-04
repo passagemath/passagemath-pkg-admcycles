@@ -306,9 +306,11 @@ class LevelGraph(KLevelGraph):
 
         def graph_from_operation(g):
             new_edges = []
-            for e in relevant_edges:
-                new_edges.append((g[e[0]], e[1]))
-            new_edges.extend(other_edges)
+            for e in self.edges:
+                if e[0] in g:
+                    new_edges.append((g[e[0]], e[1]))
+                else:
+                    new_edges.append(e)
             return LevelGraph(self.genera, self.legs, new_edges, self.poleorders, self.levels, self.cover_of_k, self.deck, self.quiet)
 
         top_ends = [i for i, _ in relevant_edges]
@@ -322,8 +324,7 @@ class LevelGraph(KLevelGraph):
         relevant_orders = []
         tmp_ccs = []
         for g, o in zip(gens, orders):
-            g_ext = {i: g[i] if i in g else i for i in top_ends}
-            LG = graph_from_operation(g_ext)
+            LG = graph_from_operation(g)
             if not self.is_isomorphic(LG):
                 relevant_gens.append(g)
                 relevant_orders.append(o)
@@ -337,7 +338,7 @@ class LevelGraph(KLevelGraph):
         # more then on di != 0
         powers = []
         for g, o in zip(relevant_gens, relevant_orders):
-            pws = {0: {i: i for i in g.values()}, 1: g}
+            pws = {1: g}
             tmp = g
             for i in range(2, o):
                 tmp = {i: g[j] for i, j in tmp.items()}
@@ -350,14 +351,14 @@ class LevelGraph(KLevelGraph):
                 continue
             tmp = {}
             for d, pws in zip(ds, powers):
+                if d == 0:
+                    continue
                 tmp.update(pws[d])
             group_elems.append(tmp)
         # For those group elements, we create the corresponding graphs
         for g in group_elems:
             LG = graph_from_operation(g)
-            if any(G.is_isomorphic(LG) for G in ccs):
-                continue
-            else:
+            if not any(G.is_isomorphic(LG) for G in ccs):
                 ccs.append(LG)
                 yield LG
 
@@ -378,10 +379,14 @@ class LevelGraph(KLevelGraph):
                     tmp.update(deck_o)
                     group.append(tmp)
                     deck_o = {i: self.deck[j] for i, j in deck_o.items()}
-        for g in group:
+        for g, os in cartesian_product_iterator((group, subsets(top_orbits))):
+            to_permute = flatten(os)
             new_edges = []
             for e in self.edges:
-                new_edges.append((g[e[0]], e[1]))
+                if e[0] in to_permute:
+                    new_edges.append((g[e[0]], e[1]))
+                else:
+                    new_edges.append(e)
             yield LevelGraph(self.genera, self.legs, new_edges, self.poleorders, self.levels, self.cover_of_k, self.deck, self.quiet)
 
     #################################################################
