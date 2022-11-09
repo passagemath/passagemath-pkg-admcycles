@@ -271,13 +271,8 @@ class LevelGraph(KLevelGraph):
         for v_map, l_map in self.automorphisms():
             # each vertex has a adjacent edge, hence it suffices to check
             # compatibility on the legs
-            good = True
-            _, quot_lmap = self.quotient_with_map()
-            for l1, l2 in self.deck.items():
-                if quot_lmap[l_map[l1]] != quot_lmap[l_map[l2]]:
-                    good = False
-                    break
-            if good:
+            if all(l_map[self.deck[l]] == self.deck[l_map[l]]
+                    for l in flatten(self.legs)):
                 ret.append((v_map, l_map))
         return ret
     #########################################################
