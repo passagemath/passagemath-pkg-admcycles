@@ -3675,7 +3675,7 @@ class GeneralisedKStratum(SageObject):
             Ntop = B.top.dim() + 1
             l = B.ell
             c1E.append(((N - Ntop) * l) * self.taut_from_graph((i,)))
-        return self.ELGsum(c1E)
+        return self.k / QQ(self.ord_G()) * self.ELGsum(c1E)
 
     @property
     def c2_E(self):
@@ -3705,7 +3705,24 @@ class GeneralisedKStratum(SageObject):
             factor = QQ(1) / QQ(2) * ld0 * ld1 * \
                 (N * (N - 2 * Nd0) - Nd1 * (Nd1 - 2 * Nd0) - N + Nd1)
             c2E.append(factor * self.taut_from_graph(*ep))
-        return self.ELGsum(c2E)
+        return self.k / QQ(self.ord_G()) * self.ELGsum(c2E)
+
+    @property
+    def c1(self):
+        """
+        The first chern class of Omega^1.
+
+        OUTPUT:
+
+        ELGTautClass: c_1(E)
+        """
+        N = self.dim() + 1
+        c1E = [N * self.xi]
+        for i, B in enumerate(self.bics):
+            Ntop = B.top.dim() + 1
+            l = B.ell
+            c1E.append(((N - Ntop) * l - 1) * self.taut_from_graph((i,)))
+        return self.k / QQ(self.ord_G()) * self.ELGsum(c1E)
 
     @cached_method
     def ch1_pow(self, n):
@@ -3739,7 +3756,7 @@ class GeneralisedKStratum(SageObject):
                 prod = self.intersection(exi, td_prod, ep)
                 summand.append(factor * prod.degree(n))
             chpow.append(self.ELGsum(summand))
-        return factorial(n) * self.ELGsum(chpow)
+        return self.k / QQ(self.ord_G()) * factorial(n) * self.ELGsum(chpow)
 
     @property
     def ch2_E(self):
@@ -3766,7 +3783,7 @@ class GeneralisedKStratum(SageObject):
             ld1 = QQ(delta1.ell)
             factor = QQ(1) / QQ(2) * ld0 * ld1 * (N - Nd1)
             ch2E.append(factor * self.taut_from_graph(*ep))
-        return self.ELGsum(ch2E)
+        return self.k / QQ(self.ord_G()) * self.ELGsum(ch2E)
 
     def ch_E_alt(self, d):
         """
@@ -3801,7 +3818,7 @@ class GeneralisedKStratum(SageObject):
                     inner_sum.append(QQ(1) / QQ(factorial(j)) * pr)
                 summand.append(factor * self.ELGsum(inner_sum))
             ch_E.append(self.ELGsum(summand))
-        return self.ELGsum(ch_E)
+        return self.k / QQ(self.ord_G()) * self.ELGsum(ch_E)
 
     @cached_method
     def exp_xi(self, quiet=True):
@@ -4278,6 +4295,22 @@ class GeneralisedKStratum(SageObject):
             -1/40
         """
         return self.euler_char_immediate_evaluation()
+
+    def euler_characteristic_with_boundary(self):
+        """
+        Calculate the orbifold Euler characteristic of the multi scales
+        compactification of self.
+        """
+        ec = 0
+        for p in itertools.chain(*[self.enhanced_profiles_of_length(l)
+                for l in range(self.dim() + 1)]):
+            G = self.lookup_graph(*p)
+            levels = [G.level(l) for l in range(G.number_of_levels)]
+            if any(L.h0_k != 1 for L in levels):
+                continue
+            ec += self.additive_generator(p).stack_factor * prod(L.euler_characteristic() for L in levels)
+            # TODO do we need to multiply by d?
+        return ec
 
     def euler_char(self, quiet=True, alg='direct'):
         """
