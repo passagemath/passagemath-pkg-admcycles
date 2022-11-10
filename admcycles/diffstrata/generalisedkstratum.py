@@ -3183,8 +3183,8 @@ class GeneralisedKStratum(SageObject):
     def xi_pow_chen(self, d, l=None):
         if d == 0:
             return self.ONE
-        if self.res_cond:
-            raise NotImplementedError("Not implemented for strata with residue conditions")
+        #if self.res_cond:
+        #    raise NotImplementedError("Not implemented for strata with residue conditions")
         assert d >= 0
         def psi_l(p):
             return self.psi_at_leg(l)**p
@@ -3192,22 +3192,24 @@ class GeneralisedKStratum(SageObject):
             l, _, _ = self._choose_leg_for_sauvaget_relation(quiet=True)
         m = self._sig_list[l[0]].sig[l[1]]
         if m == -1:
-            res = self.ZERO
+            res = [self.ZERO]
         else:
-            res = (m + 1)**d * psi_l(d)
+            res = [(m + 1)**d * psi_l(d)]
 
         for b in self.bics_with_leg_on_bottom(l):
-            res -= self.bics[b].ell * \
-                        sum((m + 1)**(i-1) * self.xi_pow_chen(d-i, l) * psi_l(i-1) for i in range(1, d+1)) * \
-                        self.additive_generator(((b,), 0)).as_taut()
-        return res
+            d_top = self.bics[b].top.dim()
+            d_bot = d - d_top - 1
+            res.append(-self.bics[b].ell * \
+                        (m + 1)**(d_bot) * self.xi_pow_chen(d_top, l) * psi_l(d_bot) * \
+                        self.additive_generator(((b,), 0)).as_taut())
+        return self.ELGsum(res)
 
     @cached_method
-    def xi_pow_chen_alt(self, d, l=None, quiet=True):
+    def xi_pow_chen_alt(self, d, l=None):
+        if d != self.dim():
+            return 0
         if d == 0:
             return self.ONE.evaluate()
-        if self.res_cond:
-            raise NotImplementedError("Not implemented for strata with residue conditions")
         assert d >= 0
         def psi_l(p):
             return self.psi_at_leg(l)**p
@@ -3215,8 +3217,6 @@ class GeneralisedKStratum(SageObject):
             l, _, _ = self._choose_leg_for_sauvaget_relation(quiet=True)
         m = self._sig_list[l[0]].sig[l[1]]
         res = (m + 1)**d * psi_l(d).evaluate()
-        if not quiet:
-            print(res)
 
         for b in self.bics_with_leg_on_bottom(l):
             B = self.bics[b]
@@ -3229,17 +3229,14 @@ class GeneralisedKStratum(SageObject):
             else:
                 assert False
             def xi_pow_top(i):
-                return B.top.xi_pow_chen_alt(d-i)
+                return B.top.xi_pow_chen_alt(i)
             def psi_pow_bot(i):
-                return (B.bot.psi_at_leg(l_bot)**(i-1)).evaluate()
+                return (B.bot.psi_at_leg(l_bot)**i).evaluate()
 
-            #tmp = prod_kappa / len(B.k_automorphisms) * \
-            #            sum((self.k+m_bot)**(i-1) * xi_pow_top(i) * psi_pow_bot(i) for i in range(1, d+1))
+            d_top = B.top.dim()
+            d_bot = d - d_top - 1
             tmp = self.additive_generator(((b,), 0)).stack_factor * B.ell * \
-                        sum((m + 1)**(i-1) * xi_pow_top(i) * psi_pow_bot(i) for i in range(1, d+1))
-            if not quiet:
-                print(quot)
-                print(tmp)
+                        (m + 1)**(d_bot) * xi_pow_top(d_top) * psi_pow_bot(d_bot)
             res -= tmp
         return res
 
@@ -4089,73 +4086,6 @@ class GeneralisedKStratum(SageObject):
         return tot_prod == xi_at_level_prod
 
     def top_xi_at_level(self, ep, level, quiet=True):
-        """
-        Evaluate the top xi power on a level.
-
-        Note that this is _not_ computed on self but on the GeneralisedKStratum
-        corresponding to level l of ep (the result is a number!).
-
-        Moreover, all results are cached and the cache is synchronised with
-        the ``XI_TOPS`` cache.
-
-        The key for the cache is L.dict_key (where L is the LevelStratum).
-
-        Args:
-            ep (tuple): enhanced profile
-            level (int): level number of ep
-            quiet (bool, optional): No output. Defaults to True.
-
-        Returns:
-            QQ: integral of the top xi power against level l of ep.
-
-        EXAMPLES::
-
-            sage: from admcycles.diffstrata import *
-            sage: X=Stratum((2,))
-            sage: X.top_xi_at_level(((),0), 0)
-            -1/640
-
-        TESTS:
-
-        Check that the cache can be deactivated and reactivated::
-
-            sage: from admcycles.diffstrata import Stratum
-            sage: import admcycles.diffstrata.cache
-            sage: tmp = admcycles.diffstrata.cache.TOP_XIS
-            sage: admcycles.diffstrata.cache.TOP_XIS = admcycles.diffstrata.cache.FakeCache()
-            sage: X = Stratum((2,))
-            sage: X.top_xi_at_level(((),0), 0) is X.top_xi_at_level(((),0), 0)
-            False
-            sage: admcycles.diffstrata.cache.TOP_XIS = tmp
-            sage: X.top_xi_at_level(((),0), 0) is X.top_xi_at_level(((),0), 0)
-            True
-        """
-        G = self.lookup_graph(*ep)
-        L = G.level(level)
-        if not L.res_cond:
-            return self.top_xi_at_level_chen(ep, level)
-        else:
-            if "warning_top_xi" not in globals():
-                global warning_top_xi
-                warning_top_xi = True
-                print("Warning: top_xi_at_level could be much faster")
-        key = L.dict_key()
-        from .cache import TOP_XIS
-        if key not in TOP_XIS:
-            N = L.dim()
-            if not quiet:
-                print('(calc)', end=' ')
-                sys.stdout.flush()
-            top_xi = L.xi_at_level_pow(0, ((), 0), N)
-            answer = TOP_XIS[key] = top_xi.evaluate(quiet=True)
-            return answer
-        else:
-            if not quiet:
-                print('(cache)', end=' ')
-                sys.stdout.flush()
-        return TOP_XIS[key]
-
-    def top_xi_at_level_chen(self, ep, level, quiet=True):
         """
         Evaluate the top xi power on a level.
 
