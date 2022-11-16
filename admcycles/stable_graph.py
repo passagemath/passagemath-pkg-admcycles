@@ -2398,9 +2398,9 @@ class StableGraph(SageObject):
             sage: A._repr_svg_()
             '<?xml version="1.0" ...</svg>'
         """
-        def surface(g, shift=0):
+        def surface(g, shift=0, extra_width=0):
             st = [r'<g style="stroke:black;stroke-width:0.05;fill:tomato;fill-rule:evenodd">']
-            st += [rf'<path d="M {shift} 0 A 0.5 0.5, 0,0,0 {shift} 1 h {g} A0.5 0.5 0,0,0 {shift+g},0 Z m 0,0.5']
+            st += [rf'<path d="M {shift} 0 A 0.5 0.5, 0,0,0 {shift} 1 h {g+extra_width} A0.5 0.5 0,0,0 {shift+g+extra_width},0 Z m 0,0.5']
             for k in range(g):
                 st += ['m 0.2,0 a 0.3,0.1 0,0,0 0.6,0 Z m 0.8,0']
             st += [r'"/></g>']
@@ -2439,9 +2439,15 @@ class StableGraph(SageObject):
         delta = 1.5
         for vertex in range(N):
             g = self._genera[vertex]
-            resu2 += surface(g, shift=total_width)
-            bands.append((total_width, total_width + g))
-            total_width += g + delta
+            ed_top = len(half_edges[vertex])
+            ed_bot = len(open_edges[vertex])
+            if g == 0 and (ed_top > 1 or ed_bot > 1):
+                extra = max(ed_top, ed_bot) - 1
+            else:
+                extra = 0
+            resu2 += surface(g, shift=total_width, extra_width=extra)
+            bands.append((total_width, total_width + g + extra))
+            total_width += g + extra + delta
 
         resu3 = r'<g style="stroke:black;stroke-width:0.05;fill:none">'
         for vertex in range(N):
