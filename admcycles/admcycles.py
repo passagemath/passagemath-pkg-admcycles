@@ -961,9 +961,10 @@ class Gstgraph:
         # We rename the edges of dege such that dege_contr IS self.quotient_graph
         dege_contr = dege.copy(mutable=True)
         dege_contr.contract_edge(contracted_edge)
-        is_iso, (_, legdict) = dege_contr.is_isomorphic(quot_Graph, certificate=True)
+        is_iso, dicts = dege_contr.is_isomorphic(quot_Graph, certificate=True)
         if not is_iso:
             raise ValueError("The supplied graph and edge contraction do not give rise to a graph isomorphic to self.quotient_graph(relabel=True)")
+        (_, legdict) = dicts
         max_leg = max(legdict.values())
         legdict[contracted_edge[0]] = max_leg + 1
         legdict[contracted_edge[1]] = max_leg + 2
@@ -1020,7 +1021,7 @@ class Gstgraph:
             v_tmp = [v1_dege, v2_dege] if v1_dege != v2_dege else [v1_dege]
             dege_sub = dege.extract_subgraph(v_tmp, rename=False, mutable=True)[0]
             dicl_v0 = {}
-            v0.quotient_graph(dicl=dicl_v0, relabel=True)
+            v0_quot = v0.quotient_graph(dicl=dicl_v0, relabel=True)
 
             # For the relevant legs j1 in self.quotient_graph() we need a pre-
             # image i that is actually contained in v0.
@@ -1038,8 +1039,12 @@ class Gstgraph:
             lm[contracted_edge[0]] = max_leg + 1
             lm[contracted_edge[1]] = max_leg + 2
             dege_sub.relabel({}, lm, inplace=True)
-            dege_sub.set_immutable()
             contracted_edge_sub = (max_leg + 1, max_leg + 2)
+            # We need to remove all the edges that are not the edges of the
+            # quotient of v0 or the contracted edge (those edges are the images
+            # of edges between different G-images of v0).
+            dege_sub._edges = v0_quot.edges() + [contracted_edge_sub]
+            dege_sub.set_immutable()
 
             L = v0.degenerations(dege_sub, contracted_edge_sub)
             M = [self.copy() for j in range(len(L))]
@@ -1129,7 +1134,7 @@ class Gstgraph:
                                     # we must make sure that the order e of the stabilizer of the preimage of the separating edge and the
                                     # corresponding characters (described by k1,k2) at the legs produce nonempty Hurwitz spaces
                                     # this amounts to a congruence relation mod n1, n2, which can be explicitly solved
-                                    A1 = -(sum([QQ(n1) / e[alpha] * nu[alpha] for alpha in I1])).floor()
+                                    A1 = -QQ(sum([QQ(n1) / e[alpha] * nu[alpha] for alpha in I1])).floor()
                                     e_new = ZZ(n1) // n1.gcd(A1)
                                     nu1 = (QQ(A1 % n1) / (QQ(n1) / e_new)).floor()
                                     nu2 = e_new - nu1
@@ -1529,6 +1534,13 @@ def list_Hcovers(Gr, H, g=None):
         sage: Gr = stgraph([0, 0], [[1,2,5], [3,4,6]], [(5,6)])
         sage: list_Hcovers(Gr, H)
         [[0, 0] [[5, 7, 1, 2], [6, 8, 3, 4]] [(5, 6), (7, 8)]]
+
+        # Test that a previous bug in Gstgraph.degenerations is fixed
+        sage: H = HurData(G, [g*g, g, g])
+        sage: gr = stgraph([1, 0], [[4], [2, 3, 1, 5]], [(4, 5)])
+        sage: list_Hcovers(gr, H)
+        [[1, 1, 0] [[5], [7], [6, 8, 3, 4, 1, 2]] [(5, 6), (7, 8)],
+         [1, 0] [[5, 7], [6, 8, 3, 4, 1, 2]] [(5, 6), (7, 8)]]
     """
 
     if g is None:
