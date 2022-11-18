@@ -11,7 +11,7 @@ from collections import defaultdict
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
 from sage.matrix.constructor import matrix, Matrix  # pylint: disable=import-error
 from sage.misc.flatten import flatten  # pylint: disable=import-error
-from sage.misc.cachefunc import cached_function, cached_method  # pylint: disable=import-error
+from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
 from sage.rings.rational_field import QQ  # pylint: disable=import-error
 from sage.functions.other import factorial  # pylint: disable=import-error
 from sage.combinat.integer_vector_weighted import WeightedIntegerVectors  # pylint: disable=import-error
@@ -552,11 +552,13 @@ class GeneralisedKStratum(SageObject):
             RM = self.smooth_LG.full_residue_matrix
             RM.echelonize()
             pivots = RM.pivots()
-            @cached_function
+            pivot_rows_cache = {}
             def pivot_row(c):
-                for i, r in enumerate(RM.rows()):
-                    if r[c] != 0:
-                        return i
+                if c not in pivot_rows_cache:
+                    for i, r in enumerate(RM.rows()):
+                        if r[c] != 0:
+                            pivot_rows_cache[c] = i
+                return pivot_rows_cache[c]
             #cols_to_rows = {c: pivot_row(RM, c) for c in pivots}
             for p in poles:
                 i = self._polelist.index(p)

@@ -8,7 +8,6 @@ from sage.graphs.graph import Graph  # pylint: disable=import-error
 from sage.combinat.partition import Partitions, OrderedPartitions  # pylint: disable=import-error
 from sage.combinat.set_partition import SetPartitions  # pylint: disable=import-error
 from sage.combinat.permutation import Permutations  # pylint: disable=import-error
-from sage.misc.cachefunc import cached_function  # pylint: disable=import-error
 from sage.misc.mrange import cartesian_product_iterator  # pylin: disable=import-error
 
 import admcycles.diffstrata.levelgraph
@@ -614,7 +613,6 @@ def bic_alt_noiso(sig):
                                 yield graph
 
 
-@cached_function
 def bic_alt(sig):
     """
     The BICs of the stratum sig up to isomorphism of LevelGraphs.
@@ -631,7 +629,6 @@ def bic_alt(sig):
     return isom_rep(bic_alt_noiso(sig))  # remove duplicates up to iso
 
 
-@cached_function
 def bic_covers(sig):
     """
     Return the list of all primitive canonical covers of BICs of the given
