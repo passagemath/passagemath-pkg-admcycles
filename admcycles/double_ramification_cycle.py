@@ -2,11 +2,8 @@
 r"""
 Double ramification cycle
 """
-from __future__ import absolute_import, print_function
 
 import itertools
-
-from six.moves import range
 
 from admcycles.admcycles import Tautvecttobasis, tautgens
 from admcycles.stable_graph import StableGraph

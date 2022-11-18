@@ -3,11 +3,13 @@ r"""
 Stable graphs
 """
 import itertools
-from sage.combinat.permutation import Permutations
 from collections import defaultdict
 
 from sage.misc.misc_c import prod
 
+from sage.structure.sage_object import SageObject
+
+from sage.combinat.permutation import Permutations
 from sage.combinat.subset import Subsets
 from sage.rings.integer_ring import ZZ
 from sage.modules.free_module import FreeModule
@@ -16,9 +18,7 @@ from sage.graphs.graph import Graph
 from sage.rings.all import Integer
 from sage.arith.all import factorial
 from sage.groups.perm_gps.permgroup_named import SymmetricGroup
-from sage.structure.sage_object import SageObject
 
-# graphics:
 from sage.plot.polygon import polygon2d
 from sage.plot.text import text
 from sage.plot.bezier_path import bezier_path
@@ -463,7 +463,7 @@ class StableGraph(SageObject):
         new_legs = [sorted(self.list_markings(invdicv[i])) for i in range(self.num_verts())]
 
         can_edges = []
-        for e0, e1, mult in G.edges():
+        for e0, e1, mult in G.edges(sort=False):
             f0 = dicv[e0]
             f1 = dicv[e1]
             inv = False
@@ -629,14 +629,14 @@ class StableGraph(SageObject):
             sage: H = StableGraph([1, 0, 1], [[1], [2, 3, 5], [4, 6]], [(1, 2), (3, 4), (5, 6)])
             sage: _ = G.is_isomorphic(H, certificate=True)
 
-        Check for https://gitlab.com/jo314schmitt/admcycles/issues/22::
+        Check for https://gitlab.com/modulispaces/admcycles/issues/22::
 
             sage: g1 = StableGraph([0, 0], [[1, 3], [2,4]], [(1, 2), (3, 4)])
             sage: g2 = StableGraph([0, 0], [[1], [2]], [(1, 2)])
             sage: g1.is_isomorphic(g2)
             False
 
-        Check for https://gitlab.com/jo314schmitt/admcycles/issues/24::
+        Check for https://gitlab.com/modulispaces/admcycles/issues/24::
 
             sage: gr1 = StableGraph([0, 0, 0, 2, 1, 2], [[1, 2, 6], [3, 7, 8], [4, 5, 9], [10], [11], [12]], [(6, 7), (8, 9), (3, 10), (4, 11), (5, 12)])
             sage: gr2 = StableGraph([0, 0, 1, 1, 1, 2], [[1, 2, 5, 6, 7], [3, 4, 8], [9], [10], [11], [12]], [(7, 8), (3, 9), (4, 10), (5, 11), (6, 12)])
@@ -787,7 +787,7 @@ class StableGraph(SageObject):
         Note that there is no check that ``g`` defines a valid automorphism of
         the vertices.
 
-        INPUT::
+        INPUT:
 
         - ``g`` - permutation automorphism of the vertices
 
@@ -817,7 +817,7 @@ class StableGraph(SageObject):
         G, _, edge_to_legs, partition = self._graph()
 
         # promote automorphisms of G as automorphisms of the stable graph
-        for u, v, lab in G.edges():
+        for u, v, lab in G.edges(sort=True):
             gu = g(u)
             gv = g(v)
 
@@ -860,7 +860,7 @@ class StableGraph(SageObject):
 
         S = SymmetricGroup(legs)
         gens = []
-        for u, v, lab in G.edges():
+        for u, v, lab in G.edges(sort=True):
             if lab == 1 and u != v:
                 continue
 
@@ -965,7 +965,7 @@ class StableGraph(SageObject):
         aut = self.vertex_automorphism_group().cardinality()
 
         # edge automorphism
-        for i, j, lab in G.edges():
+        for i, j, lab in G.edges(sort=False):
             aut *= factorial(lab)
             if i == j:
                 aut *= 2**lab
@@ -2062,7 +2062,7 @@ class StableGraph(SageObject):
             sage: g = StableGraph([0,0], [[1,3,4], [2,5,6]], [(3,5),(4,6)])
             sage: g.to_tautclass()
             doctest:...: DeprecationWarning: to_tautclass is deprecated. Please use to_tautological_class instead.
-            See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/109 for details.
+            See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
             Graph :      [0, 0] [[1, 3, 4], [2, 5, 6]] [(3, 5), (4, 6)]
             Polynomial : 1
        """
@@ -2082,7 +2082,7 @@ class StableGraph(SageObject):
         return FreeModule(ZZ, ne)
 
     # TODO: implement cache as this is used intensively in the flow code below
-    # See https://gitlab.com/jo314schmitt/admcycles/issues/14
+    # See https://gitlab.com/modulispaces/admcycles/issues/14
     def spanning_tree(self, root=0):
         r"""
         Return a spanning tree.
