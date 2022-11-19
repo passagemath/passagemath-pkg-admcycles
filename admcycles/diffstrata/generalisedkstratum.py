@@ -4,8 +4,10 @@ from __future__ import print_function
 
 import itertools
 import sys
+import inspect
 from sympy.utilities.iterables import partitions
 from collections import defaultdict
+import functools
 
 # pylint does not know sage
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
@@ -41,6 +43,48 @@ from admcycles.diffstrata.auxiliary import (hash_AG, unite_embedded_graphs,
                                             adm_key, get_squished_level,
                                             prod_of_level_graph,
                                             get_orbits, cyclotomic_field_cache)
+
+class GeneralizedKStratumCache:
+    cache = {}
+
+    def __init__(self, method):
+        self.method = method
+        self.name = method.__name__
+        self.signature = inspect.signature(method)
+        functools.update_wrapper(self, method)
+
+    def _method_key(self, obj, *args, **kwargs):
+        bound_args = self.signature.bind(obj, *args, **kwargs).arguments
+        first = True
+        key = [self.name]
+        for param, default in self.signature.parameters.items():
+            if first:
+                assert param == "self"
+                first = False
+                continue
+            if param in bound_args:
+                key.append(bound_args[param])
+            else:
+                key.append(default.default)
+        return tuple(key)
+
+    def __get__(self, obj, objtype):
+        return functools.partial(self.__call__, obj)
+
+    def __call__(self, obj, *args, **kwargs):
+        class_key = obj.dict_key()
+        if not class_key in self.cache:
+            self.cache[class_key] = {}
+        c = self.cache[class_key]
+        method_key = self._method_key(obj, *args, **kwargs)
+        if not method_key in c:
+            c[method_key] = self.method(obj, *args, **kwargs)
+        return c[method_key]
+
+    def clear_cache(self):
+        self.cache.clear()
+
+shared_cached = GeneralizedKStratumCache
 
 #######################################################################
 #######################################################################
@@ -147,35 +191,37 @@ class GeneralisedKStratum(SageObject):
     """
     def __init__(self, k, sig_list, deck, res_cond=None):
         assert all(sig.k == 1 for sig in sig_list)
+        self._sig_list, self._deck, self._res_cond, self._rename_dict = self.canonicalize_input(sig_list, deck, res_cond)
+
         self._k = k
-        self._h0 = len(sig_list)
-        self._sig_list = sig_list
-        self._deck = deck
-        self._n = sum([sig.n for sig in sig_list])  # total number of points
-        self._g = [sig.g for sig in sig_list]
         # remember poles as (i,j) where i is the component and j is the index
         # in sig_i
-        self._polelist = [(i, j) for i, sig in enumerate(sig_list)
+        self._polelist = [(i, j) for i, sig in enumerate(self._sig_list)
                           for j in sig.pole_ind]
         self._p = len(self._polelist)
-        if res_cond is None:
-            res_cond = []
-        self._res_cond = res_cond
-        self.init_more()
 
-    def init_more(self):
-        self._bics = None
-        self._smooth_LG = None
-        self._all_graphs = None
-        self._lookup_list = None
-        self._lookup = {}
-        self._DG = None
-        # cache AdditiveGenerators:
-        self._AGs = {}
-        # tautological class of self:
-        self._ONE = None
-        # tautological class of zero:
-        self._ZERO = None
+    def __eq__(self, other):
+        return self.dict_key() == other.dict_key()
+
+    @property
+    @shared_cached
+    def h0(self):
+        return len(self._sig_list)
+
+    @property
+    @shared_cached
+    def n(self):
+        return sum([sig.n for sig in self._sig_list])  # total number of points
+
+    @property
+    @shared_cached
+    def g(self):
+        return [sig.g for sig in self._sig_list]
+
+    @property
+    @shared_cached
+    def _lookup(self):
+        return {}
 
     def __repr__(self):
         return "GeneralisedKStratum(k=%r,sig_list=%r,deck=%r,res_cond=%r)" % (
@@ -183,7 +229,7 @@ class GeneralisedKStratum(SageObject):
 
     def __str__(self):
         rep = ''
-        if self._h0 > 1:
+        if self.h0 > 1:
             rep += 'Product of Strata:\n'
         else:
             rep += 'Stratum: '
@@ -240,7 +286,7 @@ class GeneralisedKStratum(SageObject):
             else:
                 return "graphs"
         print(self)
-        print("Genus: %s" % self._g)
+        print("Genus: %s" % self.g)
         print("Dimension: %s" % self.dim())
         print("Boundary Graphs (without horizontal edges):")
         tot = 0
@@ -250,6 +296,71 @@ class GeneralisedKStratum(SageObject):
             tot += n
         print("Total graphs: %s" % tot)
 
+    @staticmethod
+    def canonicalize_input(sig_list, deck, res_cond):
+        """
+        Canonicalize the input datum by sorting it.
+
+        # TODO: WE CAN DO BETTER! If the same signature has two different
+        # (but equivalent) reisdue conditions, we may not recognize it!
+
+        More precisely, we sort each signature, sort this list and renumber
+        the residue conditions and the deck transformation accordingly.
+
+        Returns:
+            tuple: (sig_list, deck, res_cond, rename_dict)
+        """
+        assert all(sig.k == 1 for sig in sig_list)
+        rc_dict = {}
+        labeled_sig = [[(m, (i,j)) for j,m in enumerate(sig.sig)]
+                                   for i, sig in enumerate(sig_list)]
+        labeled_sig = [sorted(sig, key=lambda t: t[0]) for sig in labeled_sig]
+        labeled_sig = sorted(labeled_sig, key=lambda sig: [m for m, p in sig])
+        new_sig_list = tuple(admcycles.diffstrata.sig.Signature(tuple(m for m, p in sig)) for sig in labeled_sig)
+        rename_dict = {p: (i, j) for i, sig in enumerate(labeled_sig)
+                                 for j, (m, p) in enumerate(sig)}
+        if res_cond is None:
+            new_rc = []
+        else:
+            # TODO We should make sure that the residue conditions are
+            # invariant under deck.
+            new_rc = sorted([sorted([rename_dict[cond] for cond in conds])
+                         for conds in res_cond])
+        new_deck = {rename_dict[p1]: rename_dict[p2] for p1, p2 in deck.items()}
+        return (new_sig_list, new_deck, new_rc, rename_dict)
+
+    @cached_method
+    def dict_key(self):
+        """
+        The key for the cache.
+
+        More precisely, we use the canonicalized input and make eveything into a tuple.
+
+        Returns:
+            tuple: nested tuple.
+        """
+        sig = tuple(tuple(sig.sig) for sig in self._sig_list)
+        assert sorted(sig) == list(sig)
+        assert all(sorted(s) == list(s) for s in sig)
+        rc = tuple(tuple(c) for c in self._res_cond)
+        new_deck = []
+        remaining_mp = set(self._deck.values())
+        while remaining_mp:
+            m = min(remaining_mp)
+            o = [m]
+            n = self.deck[m]
+            while n != m:
+                o.append(n)
+                n = self._deck[n]
+            remaining_mp.difference_update(o)
+            new_deck.append(tuple(o))
+        new_deck = tuple(new_deck)
+        return (self._k, sig, rc, new_deck)
+
+    @property
+    def sig_list(self):
+        return self._sig_list
+
     @property
     def k(self):
         return self._k
@@ -258,11 +369,11 @@ class GeneralisedKStratum(SageObject):
     def deck(self):
         return self._deck
 
-    @cached_method
+    @shared_cached
     def deck_orbits(self):
         return get_orbits(self.deck)
 
-    @cached_method
+    @shared_cached
     def gens_G(self):
         """
         The generators of the group G.
@@ -296,7 +407,7 @@ class GeneralisedKStratum(SageObject):
         return prod(gcd(m, self.k) for sig in self.k_sig_list()
                                    for m in sig.sig)
 
-    @cached_method
+    @shared_cached
     def residue_conditions_from_RT(self):
         """
         TODO UNUSED!!
@@ -306,38 +417,7 @@ class GeneralisedKStratum(SageObject):
             d[p[0]].append(p)
         return list(d.values())
 
-    @cached_method
-    def pseudo_graph_with_infty(self):
-        sLG = deepcopy(self.smooth_LG)
-        genera = sLG.LG.genera
-        legs = sLG.LG.legs
-        edges = sLG.LG.edges
-        levels = [-1 for _ in genera]
-        deck = sLG.LG.deck
-        poleorders = sLG.LG.poleorders
-
-        next_v = len(genera)
-        next_l = max(flatten(legs)) + 1
-        genera += [-1 for _ in self._res_cond]
-        levels += [0 for _ in self._res_cond]
-        halfedge_dict = {}
-        for r in self._res_cond:
-            new_legs = []
-            for p in r:
-                l = sLG.dmp_inv[p]
-                new_legs.append(next_l)
-                # Is the order correct?
-                edges.append((l, next_l))
-                halfedge_dict[next_l] = l
-                next_l += 1
-            legs.append(new_legs)
-        halfedge_dict_inv = {l2: l1 for l1, l2 in halfedge_dict.items()}
-        for new_l, old_l in halfedge_dict.items():
-            deck[new_l] = halfedge_dict_inv[sLG.LG.deck[old_l]]
-            poleorders[new_l] = -2 - poleorders[old_l]
-        return admcycles.diffstrata.levelgraph.LevelGraph(genera, legs, edges, poleorders, levels, sLG.LG.cover_of_k, deck)
-
-    @cached_method
+    @shared_cached
     def deck_pow(self, p):
         """
         Return the p-th power of the deck-transformation.
@@ -350,7 +430,7 @@ class GeneralisedKStratum(SageObject):
         dd = self.deck_pow(p - 1)
         return {a : dd[b] for a, b in self.deck.items()}
 
-    @cached_method
+    @shared_cached
     def deck_pows(self):
         """
         Return a list of all powers of the deck-transformation,
@@ -403,11 +483,9 @@ class GeneralisedKStratum(SageObject):
         ag_hash = hash_AG(leg_dict, enh_profile)
         return self.additive_generator_from_hash(ag_hash)
 
+    @shared_cached
     def additive_generator_from_hash(self, ag_hash):
-        if ag_hash not in self._AGs:
-            self._AGs[ag_hash] = admcycles.diffstrata.additivegenerator.AdditiveGenerator.from_hash(
-                self, ag_hash)
-        return self._AGs[ag_hash]
+        return admcycles.diffstrata.additivegenerator.AdditiveGenerator.from_hash(self, ag_hash)
 
     def simple_poles(self):
         """
@@ -435,7 +513,7 @@ class GeneralisedKStratum(SageObject):
         """
         return len(self.k_sig_list())
 
-    @cached_method
+    @shared_cached
     def k_sig_list(self):
         """
         Return the list of signatures of the quotient by the deck-transformation.
@@ -514,7 +592,7 @@ class GeneralisedKStratum(SageObject):
                 well-defined %d-differential: The signature would be %r." %
                 (p, k_i, k_sig))
 
-    @cached_method
+    @shared_cached
     def k_order(self, l):
         len_orbit = 1
         ll = self.deck[l]
@@ -523,7 +601,8 @@ class GeneralisedKStratum(SageObject):
             ll = self.deck[ll]
         return (self._sig_list[l[0]].sig[l[1]] + 1) * len_orbit - self.k
 
-    @cached_method
+
+    @shared_cached
     def is_empty(self):
         """
         Checks if self fails to exist for residue reasons (simple pole with residue forced zero).
@@ -806,7 +885,7 @@ class GeneralisedKStratum(SageObject):
             sage: X.is_disconnected()
             True
         """
-        return self._h0 > 1
+        return self.h0 > 1
 
     def stratum_point_order(self, p):
         """
@@ -822,25 +901,11 @@ class GeneralisedKStratum(SageObject):
         return self._sig_list[i].sig[j]
 
     @property
-    def bics(self):
-        """
-        Initialise BIC list on first call.
-
-        Note that _bics is a list of tuples of EmbeddedLevelGraphs
-        (each tuple consists of one EmbeddedLevelGraph for every
-        connected component).
-        """
-        if self.is_empty():
-            return []
-        if self._bics is None:
-            return self.gen_bic()
-        return self._bics
-
-    @property
     def res_cond(self):
         return self._res_cond
 
     @property
+    @shared_cached
     def lookup_list(self):
         """
         The list of all (ordered) profiles.
@@ -865,54 +930,48 @@ class GeneralisedKStratum(SageObject):
         """
         if self.is_empty():
             return []
-        if self._lookup_list is None:
-            # First, we build the "lookup-list", i.e. the list of all profiles:
-            # the non-empty profiles can be found recursively:
-            # given a profile, we create new profiles by adding top and bottom
-            # degenerations of the corresponding bic to the beginning and end.
-            self._lookup_list = [[tuple()]]  # only one with 0 levels
-            n = len(self.bics)
-            self._lookup_list += [[(i,) for i in range(n)]]  # bics
-            new_profiles = n
-            while new_profiles:
-                # we temporarily work with a set to avoid duplicates
-                self._lookup_list.append(set())
-                for profile in self._lookup_list[-2]:
-                    first = profile[0]
-                    for i in self.DG.top_to_bic(first).values():
-                        self._lookup_list[-1].add((i,) + profile)
-                    if len(profile) > 1:
-                        last = profile[-1]
-                        for i in self.DG.bot_to_bic(last).values():
-                            self._lookup_list[-1].add(profile + (i,))
-                self._lookup_list[-1] = list(self._lookup_list[-1])
-                new_profiles = len(self._lookup_list[-1])
-            self._lookup_list.pop()
-        return self._lookup_list
+        # First, we build the "lookup-list", i.e. the list of all profiles:
+        # the non-empty profiles can be found recursively:
+        # given a profile, we create new profiles by adding top and bottom
+        # degenerations of the corresponding bic to the beginning and end.
+        lookup_list = [[tuple()]]  # only one with 0 levels
+        n = len(self.bics)
+        lookup_list += [[(i,) for i in range(n)]]  # bics
+        new_profiles = n
+        while new_profiles:
+            # we temporarily work with a set to avoid duplicates
+            lookup_list.append(set())
+            for profile in lookup_list[-2]:
+                first = profile[0]
+                for i in self.DG.top_to_bic(first).values():
+                    lookup_list[-1].add((i,) + profile)
+                if len(profile) > 1:
+                    last = profile[-1]
+                    for i in self.DG.bot_to_bic(last).values():
+                        lookup_list[-1].add(profile + (i,))
+            lookup_list[-1] = list(lookup_list[-1])
+            new_profiles = len(lookup_list[-1])
+        lookup_list.pop()
+        return lookup_list
 
     @property
+    @shared_cached
     def DG(self):
         assert not self.is_empty()
-        if self._DG is None:
-            self._DG = admcycles.diffstrata.stratatautring.GenDegenerationGraph(
-                self)
-        return self._DG
+        return admcycles.diffstrata.stratatautring.GenDegenerationGraph(self)
 
     @property
+    @shared_cached
     def ONE(self):
-        if self._ONE is None:
-            one = self.additive_generator((tuple(), 0))
-            self._ONE = one.as_taut()
-        return self._ONE
+        return self.additive_generator((tuple(), 0)).as_taut()
 
     @property
+    @shared_cached
     def ZERO(self):
-        if self._ZERO is None:
-            self._ZERO = admcycles.diffstrata.elgtautclass.ELGTautClass(self, [
-            ])
-        return self._ZERO
+        return admcycles.diffstrata.elgtautclass.ELGTautClass(self, [])
 
     @property
+    @shared_cached
     def all_graphs(self):
         """
         Nested list of all EmbeddedLevelGraphs in self.
@@ -938,22 +997,22 @@ class GeneralisedKStratum(SageObject):
         """
         if self.is_empty():
             return []
-        if self._all_graphs is None:
-            # We build the graph list from the lookup list:
-            # Note that lookup returns a list of graphs.
-            self._all_graphs = []
-            for l in self.lookup_list:
-                self._all_graphs.append(
-                    list(itertools.chain.from_iterable(self.lookup(g)
-                                                       for g in l))
-                )
-            # Ensure that degenerations of top and bottom match up:
-            assert all(k in self.DG.bot_to_bic(j).values()
-                       for k in range(self.DG.n)
-                       for j in self.DG.top_to_bic(k).values())
-        return self._all_graphs
+        # We build the graph list from the lookup list:
+        # Note that lookup returns a list of graphs.
+        all_graphs = []
+        for l in self.lookup_list:
+            all_graphs.append(
+                list(itertools.chain.from_iterable(self.lookup(g)
+                                                   for g in l))
+            )
+        # Ensure that degenerations of top and bottom match up:
+        assert all(k in self.DG.bot_to_bic(j).values()
+                   for k in range(self.DG.n)
+                   for j in self.DG.top_to_bic(k).values())
+        return all_graphs
 
     @property
+    @shared_cached
     def smooth_LG(self):
         """
         The smooth EmbeddedLevelGraph inside a LevelStratum.
@@ -977,17 +1036,16 @@ class GeneralisedKStratum(SageObject):
             EmbeddedLevelGraph: The output of unite_embedded_graphs applied to
                 the (embedded) smooth_LGs of each component of self.
         """
-        if not self._smooth_LG:
-            graph_list = []
-            for i, sig in enumerate(self._sig_list):
-                g = admcycles.diffstrata.levelgraph.smooth_LG(sig, None)
-                dmp = {j: (i, j - 1) for j in range(1, sig.n + 1)}
-                graph_list.append((self, g, dmp, {0: 0}))
-            self._smooth_LG = unite_embedded_graphs(tuple(graph_list))
-            self._smooth_LG.fix_deck()
-        return self._smooth_LG
+        graph_list = []
+        for i, sig in enumerate(self._sig_list):
+            g = admcycles.diffstrata.levelgraph.smooth_LG(sig, None)
+            dmp = {j: (i, j - 1) for j in range(1, sig.n + 1)}
+            graph_list.append((self, g, dmp, {0: 0}))
+        smooth_LG = unite_embedded_graphs(tuple(graph_list))
+        smooth_LG.fix_deck()
+        return smooth_LG
 
-    @cached_method
+    @shared_cached
     def residue_matrix(self):
         """
         Calculate the matrix associated to the residue space,
@@ -1077,11 +1135,11 @@ class GeneralisedKStratum(SageObject):
         K, zeta, zeta_pows = cyclotomic_field_cache(self.k)
         return zeta_pows
 
-    @cached_method
+    @shared_cached
     def residue_matrix_rank(self):
         return self.residue_matrix().rank()
 
-    @cached_method
+    @shared_cached
     def dim(self):
         """
         Return the dimension of the stratum, that is the sum of 2g_i + n_i - 1 - residue conditions -1 for projective.
@@ -1124,7 +1182,9 @@ class GeneralisedKStratum(SageObject):
         """
         return self.dim() + 1
 
-    def gen_bic(self):
+    @property
+    @shared_cached
+    def bics(self):
         """
         Generates all BICs (using bic) as EmbeddedLevelGraphs.
 
@@ -1135,7 +1195,6 @@ class GeneralisedKStratum(SageObject):
                 EmbeddedLevelGraph for every connected component that has
                 been fed to unite_embedded_graphs).
         """
-        self._bics = []
         if self.is_empty():
             return
         # The BICs are the products of BICs for each connected component
@@ -1221,6 +1280,7 @@ class GeneralisedKStratum(SageObject):
         # Careful: The only ones that are not allowed are those, where all
         #       components are on one level!!
         prod_bics = itertools.product(*emb_bic_list)
+        bics = []
         for prod_graph in prod_bics:
             # levels are stored in values of the dict in component 3 of each
             # tuple:
@@ -1229,10 +1289,9 @@ class GeneralisedKStratum(SageObject):
                 # NOTE: This actually builds the EmbeddedLevelGraphs!
                 pg = unite_embedded_graphs(prod_graph)
                 if pg.is_legal():  # check r-GRC
-                    self._bics.append(pg)
+                    bics.append(pg)
         # isomorphism classes:  (possibly figure out how to check earlier?)
-        self._bics = admcycles.diffstrata.bic.isom_rep(self._bics)
-        return self._bics
+        return admcycles.diffstrata.bic.isom_rep(bics)
 
     # Ideally, we could always work with enhanced profiles, never with graphs.
     # Then edge maps could work like this:
@@ -1266,7 +1325,7 @@ class GeneralisedKStratum(SageObject):
     ####
 
     # TODO: This should work "smarter", see above.
-    @cached_method
+    @shared_cached
     def explicit_leg_maps(self, enh_profile, enh_deg_profile, only_one=False):
         """
         Provide explicit leg maps (as list of dictionaries: legs of LG to legs of LG), from
@@ -1338,7 +1397,7 @@ class GeneralisedKStratum(SageObject):
     # TODO: There should be a smart way! For that one has to understand
     # how to correctly encode the irreducible components of the profiles.
 
-    @cached_method
+    @shared_cached
     def common_degenerations(self, s_enh_profile, o_enh_profile):
         """
         Find common degenerations of two graphs.
@@ -1442,7 +1501,7 @@ class GeneralisedKStratum(SageObject):
                 % (s_taut_class, o_taut_class, return_value)
         return return_value
 
-    @cached_method
+    @shared_cached
     def intersection_AG(self, s_add_gen, o_add_gen, amb_enh_profile=None):
         """
         Excess intersection formula for two AdditiveGenerators in Chow of amb_enh_profile.
@@ -1584,7 +1643,7 @@ class GeneralisedKStratum(SageObject):
 
     # This is an element of CH^s(ambient) where s is the cardinality of the intersection of profiles
     # or equivalently in CH^(c+s)(B) where c is the codimension of ambient.
-    @cached_method
+    @shared_cached
     def cnb(self, s_enh_profile, o_enh_profile, amb_enh_profile=None):
         """
         Common Normal bundle of two graphs in an ambient graph.
@@ -1659,7 +1718,7 @@ class GeneralisedKStratum(SageObject):
         assert NBprod.is_equidimensional(), "Not all summands in %s of same degree!" % NBprod
         return NBprod
 
-    @cached_method
+    @shared_cached
     def gen_pullback(self, add_gen, o_enh_profile, amb_enh_profile=None):
         """
         Generalised pullback of additive generator to o_enh_profile in amb_enh_profile.
@@ -1741,7 +1800,7 @@ class GeneralisedKStratum(SageObject):
 
     # TODO: There should be a better way for this, using just BICs and where
     # marked points go ... (see discussion above)
-    @cached_method
+    @shared_cached
     def explicit_edge_becomes_long(self, enh_profile, edge):
         """
         A list of enhanced profiles where the (explicit) edge 'edge' became long.
@@ -1769,7 +1828,7 @@ class GeneralisedKStratum(SageObject):
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((1,1))
-            sage: V=[ep for ep in X.enhanced_profiles_of_length(1) if X.lookup_graph(*ep).level(0)._h0 == 2]
+            sage: V=[ep for ep in X.enhanced_profiles_of_length(1) if X.lookup_graph(*ep).level(0).h0 == 2]
             sage: epV=V[0]
             sage: VLG=X.lookup_graph(*epV).LG
             sage: assert len(X.explicit_edge_becomes_long(epV, VLG.edges[1])) == 1
@@ -1793,7 +1852,7 @@ class GeneralisedKStratum(SageObject):
                             (edge, enh_profile))
         return ep_list
 
-    @cached_method
+    @shared_cached
     def explicit_edges_between_levels(
             self, enh_profile, start_level, stop_level):
         """
@@ -1842,7 +1901,7 @@ class GeneralisedKStratum(SageObject):
     # We then check "by hand", if this is ok with the enhanced structure, i.e.
     # on connected components.
     # Note that this check is bypassed if the input profile is irreducible.
-    @cached_method
+    @shared_cached
     def codim_one_degenerations(self, enh_profile):
         """
         Degenerations of enh_profile with one more level.
@@ -1897,7 +1956,7 @@ class GeneralisedKStratum(SageObject):
                     enh_list.append((p, i))
         return enh_list
 
-    @cached_method
+    @shared_cached
     def codim_one_common_undegenerations(
             self, s_enh_profile, o_enh_profile, amb_enh_profile=None):
         """
@@ -1926,7 +1985,7 @@ class GeneralisedKStratum(SageObject):
                 profile_list.append(ep)
         return profile_list
 
-    @cached_method
+    @shared_cached
     def minimal_common_undegeneration(self, s_enh_profile, o_enh_profile):
         """
         The minimal dimension graph that is undegeneration of both s_enh_profile
@@ -1964,7 +2023,7 @@ class GeneralisedKStratum(SageObject):
                 raise RuntimeError(
                     "No common undegeneration in profile %r" % intersection)
 
-    @cached_method
+    @shared_cached
     def is_degeneration(self, s_enh_profile, o_enh_profile):
         """
         Check if s_enh_profile is a degeneration of o_enh_profile.
@@ -2011,7 +2070,7 @@ class GeneralisedKStratum(SageObject):
                 # expected profile...
                 return False
 
-    @cached_method
+    @shared_cached
     def squish(self, enh_profile, l):
         """
         Squish level l of the graph associated to enh_profile. Returns the enhanced profile
@@ -2057,7 +2116,7 @@ class GeneralisedKStratum(SageObject):
     # Partial order
     # The lookup graph gives a partial order on the BICs (the 3-level graph (i,j)
     # implies i > j).
-    @cached_method
+    @shared_cached
     def lies_over(self, i, j):
         """
         Determine if (i,j) is a 3-level graph.
@@ -2084,7 +2143,7 @@ class GeneralisedKStratum(SageObject):
             return False
 
     # Merging profiles (with respect to lies_over)
-    @cached_method
+    @shared_cached
     def merge_profiles(self, p, q):
         """
         Merge profiles with respect to the ordering "lies_over".
@@ -2320,7 +2379,7 @@ class GeneralisedKStratum(SageObject):
                 sys.stdout.flush()  # MPI computer has congestion issues...
             return rep_list
 
-    @cached_method
+    @shared_cached
     def sub_graph_from_level(self, enh_profile, l,
                              direction='below', return_split_edges=False):
         """
@@ -2464,7 +2523,7 @@ class GeneralisedKStratum(SageObject):
             return (sub_graph, tuple(split_edges))
         return sub_graph
 
-    # @cached_method
+    # @shared_cached
     def split_graph_at_level(self, enh_profile, l):
         """
         Splits enh_profile self into top and bottom component at level l.
@@ -2529,7 +2588,7 @@ class GeneralisedKStratum(SageObject):
             top_graph.dmp[e[0]]: bot_graph.dmp[e[1]] for e in split_edges}
         return clutching_info
 
-    # @cached_method
+    # @shared_cached
     def doublesplit(self, enh_profile):
         """
         Splits embedded 3-level graph into top, middle and bottom component, along with
@@ -2663,7 +2722,7 @@ class GeneralisedKStratum(SageObject):
             'clutch_dict_lower': clutch_dict_lower,
             'clutch_dict_long': clutch_dict_long}
 
-    @cached_method
+    @shared_cached
     def three_level_profile_for_level(self, enh_profile, l):
         """
         Find the 3-level graph that has level l of enh_profile as its middle level.
@@ -2696,7 +2755,7 @@ class GeneralisedKStratum(SageObject):
                 (three_level_profile, l, enhancements))
         return (three_level_profile, enhancements[0])
 
-    # @cached_method
+    # @shared_cached
     def doublesplit_graph_before_and_after_level(self, enh_profile, l):
         """
         Split the graph enh_profile directly above and below level l.
@@ -2808,7 +2867,7 @@ class GeneralisedKStratum(SageObject):
             top_graph.dmp[e[0]]: bot_graph.dmp[e[1]] for e in top_to_bot}
         return clutching_info
 
-    # @cached_method
+    # @shared_cached
     def splitting_info_at_level(self, enh_profile, l):
         """
         Retrieve the splitting and embedding dictionaries for splitting at level l,
@@ -2876,7 +2935,7 @@ class GeneralisedKStratum(SageObject):
                   if k in d['middle'].leg_dict}
         return d, L_to_m, d['middle']
 
-    @cached_method
+    @shared_cached
     def enhanced_profiles_of_length(self, l, quiet=True):
         """
         A little helper for generating all enhanced profiles in self of a given length.
@@ -3024,7 +3083,7 @@ class GeneralisedKStratum(SageObject):
         ll = G.dmp_inv[l]
         return self.additive_generator(((), 0), leg_dict={ll:1}).as_taut()
 
-    # @cached_method
+    # @shared_cached
     def taut_from_graph(self, profile, index=0):
         """
         Tautological class from the graph with enhanced profile (profile, index).
@@ -3128,7 +3187,7 @@ class GeneralisedKStratum(SageObject):
             print('Done!')
         return e
 
-    @cached_method
+    @shared_cached
     def exp_bic(self, i):
         l = self.bics[i].ell
         AG = self.additive_generator(((i,), 0))
@@ -3181,7 +3240,7 @@ class GeneralisedKStratum(SageObject):
             self._xi = self.xi_with_leg(quiet=True)
             return self._xi
 
-    @cached_method
+    @shared_cached
     def xi_pow_chen(self, d, l=None):
         if d == 0:
             return self.ONE
@@ -3199,14 +3258,18 @@ class GeneralisedKStratum(SageObject):
             res = [(m + 1)**d * psi_l(d)]
 
         for b in self.bics_with_leg_on_bottom(l):
-            d_top = self.bics[b].top.dim()
-            d_bot = d - d_top - 1
-            res.append(-self.bics[b].ell * \
-                        (m + 1)**(d_bot) * self.xi_pow_chen(d_top, l) * psi_l(d_bot) * \
-                        self.additive_generator(((b,), 0)).as_taut())
+            B = self.bics[b]
+            for i in range(1, d+1):
+                if d-i > B.top.dim():
+                    continue
+                if i-1 > B.bot.dim():
+                    continue
+                res.append(-B.ell * \
+                            (m + 1)**(i-1) * self.xi_pow_chen(d-i, l) * psi_l(i-1) * \
+                            self.additive_generator(((b,), 0)).as_taut())
         return self.ELGsum(res)
 
-    @cached_method
+    @shared_cached
     def xi_pow_chen_alt(self, d, l=None):
         if d != self.dim():
             return 0
@@ -3242,7 +3305,7 @@ class GeneralisedKStratum(SageObject):
             res -= tmp
         return res
 
-    @cached_method
+    @shared_cached
     def xi_pow(self, n):
         """
         Cached method for calculating powers of xi.
@@ -3257,7 +3320,7 @@ class GeneralisedKStratum(SageObject):
             return self.ONE
         return self.xi * self.xi_pow(n - 1)
 
-    @cached_method
+    @shared_cached
     def xi_with_leg(self, leg=None, quiet=True, with_leg=False):
         """
         xi class of self expressed using Sauvaget's relation (with optionally a choice of leg)
@@ -3419,7 +3482,7 @@ class GeneralisedKStratum(SageObject):
                 bot_list.append(i)
         return bot_list
 
-    @cached_method
+    @shared_cached
     def xi_at_level(self, l, enh_profile, leg=None, quiet=True):
         """
         Pullback of xi on level l to enh_profile.
@@ -3491,12 +3554,9 @@ class GeneralisedKStratum(SageObject):
         return admcycles.diffstrata.elgtautclass.ELGTautClass(self, taut_list)
 
     def zeta_pow(self, n):
-        if self.res_cond:
-            return self.k ** n * self.xi_pow(n)
-        else:
-            return self.k ** n * self.xi_pow_chen(n)
+        return self.k ** n * self.xi_pow_chen(n)
 
-    @cached_method
+    @shared_cached
     def glue_AG_at_level(self, AG, enh_profile, l):
         """
         Glue an AdditiveGenerator into level l of enh_profile.
@@ -3565,7 +3625,7 @@ class GeneralisedKStratum(SageObject):
         # of the three above possibilities), is given by
         # splitting_info_at_level:
         d, leg_dict, L = self.splitting_info_at_level(enh_profile, l)
-        if AG._X is not L:
+        if AG._X != L:
             print(
                 "Warning! Additive Generator should live on level %r of %r! I hope you know what you're doing...." %
                 (l, enh_profile))
@@ -3723,7 +3783,7 @@ class GeneralisedKStratum(SageObject):
             c1E.append(((N - Ntop) * l - 1) * self.taut_from_graph((i,)))
         return self.k / QQ(self.ord_G()) * self.ELGsum(c1E)
 
-    @cached_method
+    @shared_cached
     def ch1_pow(self, n):
         """
         A direct formula for powers of ch_1
@@ -3819,7 +3879,7 @@ class GeneralisedKStratum(SageObject):
             ch_E.append(self.ELGsum(summand))
         return self.k / QQ(self.ord_G()) * self.ELGsum(ch_E)
 
-    @cached_method
+    @shared_cached
     def exp_xi(self, quiet=True):
         """
         Calculate exp(xi) using that no powers higher than 2g appear for connected
@@ -3831,8 +3891,8 @@ class GeneralisedKStratum(SageObject):
         Returns:
             ELGTautClass: exp(xi)
         """
-        if not self._polelist and len(self._g) == 1:
-            stop = 2 * self._g[0]
+        if not self._polelist and self.h0 == 1:
+            stop = 2 * self.g[0]
         else:
             stop = None
         if not quiet:
@@ -3890,7 +3950,7 @@ class GeneralisedKStratum(SageObject):
             power = self.intersection(power, xi, enh_profile)
         return power
 
-    @cached_method
+    @shared_cached
     def exp_L(self, quiet=True):
         """
         exp(calL)
@@ -5016,7 +5076,7 @@ class GeneralisedKStratum(SageObject):
     #################################################################
     #################################################################
 
-    @cached_method
+    @shared_cached
     def stack_correction(self, enhanced_profile):
         # TODO This should be a method of EmbeddedLevelGraph
         def list_all_embeddings(ELG):
@@ -5058,11 +5118,11 @@ class GeneralisedKStratum(SageObject):
             # make sure the marked points of stgraph are numbered 1,...,n
             num = 0
             mp_dict = {}  # dict: leg of marked point -> number of mp
-            for i in range(self._h0):
+            for i in range(self.h0):
                 for j in range(len(self._sig_list[i].sig)):
                     num += 1
                     mp_dict[ELG.dmp_inv[(i, j)]] = num
-            assert num == self._n
+            assert num == self.n
             stgraph.rename_legs(mp_dict, shift=num)  # shift edges accordingly
         if G is None:
             # total pullback
@@ -5081,7 +5141,7 @@ class GeneralisedKStratum(SageObject):
             # calculate preimage of edge:
             # note that leg names were shifted by n above!
             e = G.edges()[0]
-            pre_e = [(m[1][e[0]] - self._n, m[1][e[1]] - self._n)
+            pre_e = [(m[1][e[0]] - self.n, m[1][e[1]] - self.n)
                      for m in graph_morphisms]
             coeff = sum(QQ(B.ell) / QQ(B.LG.prong(e)) for e in pre_e)
             if not quiet:
@@ -5114,10 +5174,10 @@ class GeneralisedKStratum(SageObject):
             sage: X.kappa_1.evaluate()
             -3
         """
-        if self._h0 > 1:
+        if self.h0 > 1:
             return self.ZERO
         kappa = [self.kappa_1_AC]
-        for i in range(1, self._n + 1):
+        for i in range(1, self.n + 1):
             kappa.append(-self.psi(i))
         return self.ELGsum(kappa)
 
@@ -5149,13 +5209,13 @@ class GeneralisedKStratum(SageObject):
             sage: (X.kappa_1_AC.to_prodtautclass().pushforward() - kappaclass(1, 2, 2)*Strataclass(2, 1, [1,1])).is_zero()
             True
         """
-        if self._h0 > 1:
+        if self.h0 > 1:
             return self.ZERO
         kappa = [self.c1_E]
         for b, B in enumerate(self.bics):
             # note that every component has a pole!
             factor = B.ell * \
-                (B.bot.smooth_LG.full_residue_matrix.rank() - B.bot._h0)
+                (B.bot.smooth_LG.full_residue_matrix.rank() - B.bot.h0)
             if factor != 0:
                 kappa.append(factor * self.taut_from_graph((b,)))
         if not self._polelist:
@@ -5165,7 +5225,7 @@ class GeneralisedKStratum(SageObject):
 
     @property
     def kappa_1_dawei(self):
-        if self._h0 > 1:
+        if self.h0 > 1:
             return self.ZERO
         sig = self._sig_list[0].sig
         kappa = [sum(sig) * self.xi]
@@ -5180,7 +5240,7 @@ class GeneralisedKStratum(SageObject):
 
     @property
     def kappa_1_dawei_alt(self):
-        if self._h0 > 1:
+        if self.h0 > 1:
             return self.ZERO
         kappa = [self.kappa_EKZ * self.xi]
         for b, B in enumerate(self.bics):
@@ -5249,11 +5309,11 @@ class GeneralisedKStratum(SageObject):
                 is the pushed forward class of the horizontal divisor
                 corresponding to G.
         """
-        if self._h0 > 1:
+        if self.h0 > 1:
             raise StopIteration
-        g = self._g[0]
+        g = self.g[0]
         sig = self._sig_list[0].sig
-        n = self._n
+        n = self.n
         if psis:
             H = admcycles.admcycles.StableGraph(
                 [g], [list(range(1, n + 1))], [])
@@ -5347,11 +5407,11 @@ class GeneralisedKStratum(SageObject):
             NotImplementedError
 
         """
-        if self._h0 != 1 or self._p != 0:
+        if self.h0 != 1 or self._p != 0:
             raise NotImplementedError("Not implemented for strata that are disconnected or meromorphic")
         if self.k == 1:
-            g = self._g[0]
-            n = self._n
+            g = self.g[0]
+            n = self.n
             return - 2 * (2 * I * pi)**(2 * g) / factorial(2 * g - 3 + n) * \
                 (self.xi_pow(2 * g - 2) *
                  prod(self.psi(l) for l in range(1, n + 1))).evaluate()
@@ -5432,12 +5492,13 @@ class KLevelStratum(GeneralisedKStratum):
         super(KLevelStratum, self).__init__(k, sig_list, deck, res_cond)
         if leg_dict is None:
             # assume the points were numbered 1...n
-            self._leg_dict = {}
+            leg_dict = {}
             for i in range(len(sig_list)):
                 for j in range(sig_list[i].n):
-                    self._leg_dict[i + j + 1] = (i, j)
-        else:
-            self._leg_dict = leg_dict
+                    leg_dict[i + j + 1] = (i, j)
+        # We adjust the leg_dict, because the signature of the stratum
+        # has been canonicalized
+        self._leg_dict = {n: self._rename_dict[p] for n, p in leg_dict.items()}
         # build inverse dictionary
         self._inv_leg_dict = {v: k for k, v in self._leg_dict.items()}
 
@@ -5447,7 +5508,7 @@ class KLevelStratum(GeneralisedKStratum):
 
     def __str__(self):
         rep = ''
-        if self._h0 > 1:
+        if self.h0 > 1:
             rep += 'Product of Strata:\n'
         else:
             rep += 'Stratum: '
@@ -5464,48 +5525,6 @@ class KLevelStratum(GeneralisedKStratum):
         except AttributeError:
             pass
         return rep
-
-    @cached_method
-    def dict_key(self):
-        """
-        The hash-key for the cache of top-xi-powers.
-
-        More precisely, we sort each signature, sort this list and renumber
-        the residue conditions accordingly. Finally, everything is made into a tuple.
-
-        Returns:
-            tuple: nested tuple.
-        """
-        rc_dict = {}
-        sig = []
-        for new_i, new_sign in enumerate(
-                sorted(enumerate(self._sig_list), key=lambda k: k[1].sig)):
-            i, sign = new_sign
-            curr_sig = []
-            for new_j, s in enumerate(
-                    sorted(enumerate(sign.sig), key=lambda k: k[1])):
-                j, a = s
-                curr_sig.append(a)
-                rc_dict[(i, j)] = (new_i, new_j)
-            sig.append(tuple(curr_sig))
-        sig = tuple(sig)
-        rc = sorted([sorted([rc_dict[cond] for cond in conds])
-                     for conds in self._res_cond])
-        rc = tuple(tuple(c) for c in rc)
-        cor_deck = {rc_dict[p1]: rc_dict[p2] for p1, p2 in self.deck.items()}
-        deck = []
-        remaining_mp = set(cor_deck.values())
-        while remaining_mp:
-            m = min(remaining_mp)
-            o = [m]
-            n = cor_deck[m]
-            while n != m:
-                o.append(n)
-                n = cor_deck[n]
-            remaining_mp.difference_update(o)
-            deck.append(tuple(o))
-        deck = tuple(deck)
-        return (self.k, sig, rc, deck)
 
     @property
     def leg_dict(self):

@@ -889,6 +889,8 @@ class LevelGraph(KLevelGraph):
         dlevels = {l: l for l in self.levels}
         sig_list = [Signature(sig)]
         X = admcycles.diffstrata.generalisedkstratum.GeneralisedKStratum(self.cover_of_k, sig_list, deck)
+        # We need to correct dmp
+        dmp = {l: X._rename_dict[p] for l, p in dmp.items()}
         return admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(X, self, dmp, dlevels)
 
     @cached_method
