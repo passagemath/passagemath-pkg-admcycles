@@ -24,7 +24,7 @@ from sage.groups.perm_gps.permgroup_named import SymmetricGroup
 from .moduli import get_moduli, MODULI_SM, MODULI_RT, MODULI_CT, MODULI_TL, MODULI_ST
 from .decorated_graph import DecoratedGraph
 from .integer_list import ordered_set_partitions
-from .symmetric_function import Multipartition
+from .symmetric_functions import Multipartition
 
 
 class Exponent:
@@ -57,9 +57,9 @@ class Exponent:
 
         sage: from admcycles.decorated_graph_polynomial import Exponent, ETuple, Multipartition
         sage: e = Exponent(kappa={0: ETuple([1])},
-        ....:              psi_leg={(2, 1): Multipartition([(2, 2, 1), (1, 1, 2)])},
-        ....:              psi_edge={(0, 1): Multipartition([(2, 2, 0, 1), (2, 1, 1, 1)])},
-        ....:              psi_loop={1: Multipartition([(2, 2, 0, 1), (2, 1, 1, 1)])})
+        ....:              psi_leg={(2, 1): Multipartition('(2)^1(1)^2')},
+        ....:              psi_edge={(0, 1): Multipartition('(2,0)^1(1,1)^1(0,2)^1')},
+        ....:              psi_loop={1: Multipartition('(2,0)^1(1,1)^1')})
         sage: e
     """
     __slots__ = ['kappa', 'psi_leg', 'psi_edge',
@@ -68,6 +68,7 @@ class Exponent:
                  psi_edge=None, psi_loop=None, check=True):
 
         self.kappa = kappa if kappa is not None else {}
+
         self.psi_leg = psi_leg if psi_leg is not None else {}
         self.psi_edge = psi_edge if psi_edge is not None else {}
         self.psi_loop = psi_loop if psi_loop is not None else {}
@@ -233,15 +234,17 @@ class Exponent:
         self._hash = hash((kappa, legs, edges, loops))
         return self._hash
 
-    def kappa_psi_monomial(self, stgraph):
+    def kappa_psi_polynomial(self, stgraph):
         r"""
-        Return the old way data.
+        Return the :class:`KappaPsiPolynomial` corresponding to this monomial.
 
         EXAMPLES::
 
             sage: from admcycles.decorated_graph_polynomial import Exponent, ETuple, Multipartition
             sage: from admcycles.stable_graph import StableGraph
         """
+        from .admcycles import KappaPsiPolynomial
+
         dg, edge_to_legs = stgraph._decorated_graph()
 
         kappa = [[] for _ in dg.vertices()]
@@ -249,31 +252,43 @@ class Exponent:
             kappa[v] = [0] + list(exp)
             while kappa[v][-1] == 0:
                 kappa[v].pop()
+        p_kappa = KappaPsiPolynomial([(kappa, {})], [1])
 
         psi = {}
         for (vertex, marking), exp in self.psi_leg.items():
             if marking in psi:
                 raise ValueError("repeated marking")
-            if len(value) != 1:
+            if exp.degree() != 1 or len(exp) != 1:
                 raise ValueError("marking with multiplicity")
-            s, _ mult = exp[0]
+            s, _, mult = exp._data[0]
             if s != 1:
                 raise ValueError("marking with multiplicity")
             psi[marking] = mult
+        p_psi_leg = KappaPsiPolynomial([([[] for _ in dg.vertices()], psi)], [1])
+
+        p_psi_edge = KappaPsiPolynomial([([[] for _ in dg.vertices()], {})], [1])
         for edge, exp in self.psi_edge.items():
             edges = edge_to_legs[edge]
             assert len(exp) <= len(edges)
-            for (value1, value2), (leg1, leg2) in zip(value, edges):
-                psi[leg1] = value1
-                psi[leg2] = value2
+            for mp, coeff in exp.powersum_to_monomial_dict().items():
+                for (value1, value2), (leg1, leg2) in zip(mp.flat_iterator(), edges):
+                    psi[leg1] = value1
+                    psi[leg2] = value2
+                p_psi_edge *= KappaPsiPolynomial([([[] for _ in dg.vertices()], psi)],
+                                                 [coeff * mp.expand_monomial_num_terms()])
+
+        p_psi_loop = KappaPsiPolynomial([([[] for _ in dg.vertices()], {})], [1])
         for vertex, value in self.psi_loop.items():
             edges = edge_to_legs[vertex, vertex]
             assert len(value) <= len(edges)
-            for (value1, value2), (leg1, leg2) in zip(value, edges):
-                psi[leg1] = value1
-                psi[leg2] = value2
+            for mp, coeff in exp.powersum_to_monomial_dict().items():
+                for (value1, value2), (leg1, leg2) in zip(mp.flat_iterator(), edges):
+                    psi[leg1] = value1
+                    psi[leg2] = value2
+                p_psi_loop *= KappaPsiPolynomial([([[] for _ in dg.vertices()], psi)],
+                                                 [coeff * mp.expand_monomial_num_terms()])
 
-        return kappa, psi
+        return p_kappa * p_psi_leg * p_psi_edge * p_psi_loop
 
 
 class Polynomial:

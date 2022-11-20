@@ -15,6 +15,19 @@ def to_exp(l):
     return d
 
 
+def dict_product(d1, d2, f):
+    # TODO: avoid computing f(mp1,mp2) and f(mp2,mp1)
+    ans = {}
+    for mp1, coeff1 in d1.items():
+        for mp2, coeff2 in d2.items():
+            for mp, coeff in f(mp1, mp2).items():
+                if mp in ans:
+                    ans[mp] += coeff1 * coeff2 * coeff
+                else:
+                    ans[mp] = coeff1 * coeff2 * coeff
+    return ans
+
+
 class Multipartition(SageObject):
     r"""
     Multipartition.
@@ -151,6 +164,12 @@ class Multipartition(SageObject):
 
     def __len__(self):
         return sum(x[-1] for x in self._data)
+
+    def flat_iterator(self):
+        for x in self._data:
+            part = x[1:-1]
+            for i in range(x[-1]):
+                yield part
 
     def is_strict(self):
         r"""
@@ -295,6 +314,13 @@ class Multipartition(SageObject):
             raise ValueError('not enough variables in polynomial ring')
         return gens, n
 
+    def expand_monomial_num_terms(self, n):
+        if n < len(self):
+            return 0
+        multiplicities = [x[-1] for x in self._data]
+        multiplicities.append(n - sum(multiplicities))
+        return multinomial(*multiplicities)
+
     def expand_monomial(self, R):
         r"""
         Return the monomial polynomial associated to this multipartition in the
@@ -305,8 +331,13 @@ class Multipartition(SageObject):
             sage: from admcycles.symmetric_functions import Multipartition
             sage: mp = Multipartition('(2,1,0)^1(1,1,1)^1')
             sage: R = PolynomialRing(QQ, 'x1,y1,z1,x2,y2,z2,x3,y3,z3')
-            sage: mp.expand_monomial(R)
+            sage: poly = mp.expand_monomial(R)
+            sage: poly
             x1*y1*z1*x2^2*y2 + x1^2*y1*x2*y2*z2 + x1*y1*z1*x3^2*y3 + x2*y2*z2*x3^2*y3 + x1^2*y1*x3*y3*z3 + x2^2*y2*x3*y3*z3
+            sage: poly.subs(x1=1, y1=1, z1=1, x2=1, y2=1, z2=1, x3=1, y3=1, z3=1)
+            6
+            sage: mp.expand_monomial_num_terms()
+            6
         """
         if not self:
             return R.one()
@@ -370,6 +401,111 @@ class Multipartition(SageObject):
         k = len(self._data[0]) - 2
         gens, n = self._check_polynomial_ring(R)
 
+    def powersum_to_monomial_dict(self):
+        r"""
+        Return a dictionary of the expression of this multipartition
+        interpreted as a powersum in the monomial basis.
+
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import Multipartition
+            sage: R = QQ['x1,y1,x2,y2,x3,y3,x4,y4,x5,y5']
+            sage: Multipartition('(1,1,1)^1').powersum_to_monomial_dict()
+
+            sage: mp = Multipartition('(2,0)^1(0,2)^1(1,1)^2')
+            sage: ans = mp.powersum_to_monomial_dict()
+            sage: mp.expand_powersum(R) == sum(coeff * mp2.expand_monomial(R) for mp2, coeff in ans.items())
+            True
+        """
+        if not self:
+            return {self: 1}
+
+        ans = {Multipartition._new(()): 1}
+        for x in self._data:
+            for _ in range(x[-1]):
+                ans = dict_product(ans, {Multipartition._new((x[:-1] + (1,),)): 1}, Multipartition.monomial_product)
+        return ans
+
+    def monomial_to_powersum(mp):
+        r"""
+        Return a dictionary of the expression of this multipartition
+        interpreted as a monomial in the powersum basis.
+        """
+
+    def monomial_product(self, other):
+        r"""
+        Given two multi-partitions ``m1`` and ``m2`` return the product of the
+        corresponding MacMahon monomials.
+
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import Multipartition, monomial_product
+            sage: mp1 = Multipartition('(2,1)^1')
+            sage: mp2 = Multipartition('(2,2)^1(0,1)^1')
+            sage: mp1.monomial_product(mp2) == {
+            ....:            Multipartition('(2,2)^1(2,1)^1(0,1)^1'): 1,
+            ....:            Multipartition('(2,2)^2'): 2,
+            ....:            Multipartition('(4,3)^1(0,1)^1'): 1}
+            True
+
+        TESTS::
+
+            sage: from admcycles.symmetric_functions import Multipartition, monomial_product
+            sage: import sage.libs.symmetrica.all as symmetrica
+            sage: for p1, p2 in [([1], [2,1]), ([2,1], [1]), ([1, 1], [1, 1]), ([2, 1], [2, 1]), ([3, 2, 2, 1], [3, 3, 2, 1, 1, 1])]:
+            ....:     p1 = Partition(p1)
+            ....:     p2 = Partition(p2)
+            ....:     mp1 = Multipartition.from_sage(p1)
+            ....:     mp2 = Multipartition.from_sage(p2)
+            ....:     ans1 = symmetrica.mult_monomial_monomial({p1: 1}, {p2: 1}).monomial_coefficients()
+            ....:     ans2 = {k.sage(): v for k, v in mp1.monomial_product(mp2).items()}
+            ....:     assert ans1 == ans2, (p1, p2, ans1, ans2)
+        """
+        if type(other) is not Multipartition:
+            raise TypeError
+
+        if not self:
+            return {other: 1}
+        if not other:
+            return {self: 1}
+
+        d = self.degree()
+        if other.degree() != d:
+            raise ArithmeticError
+
+        # the vector of other multiplicities that we will distribute along
+        # the parts of self
+        self_mults = [x[-1] for x in self._data]
+        other_mults = [x[-1] for x in other._data]
+        res = [None] * len(self_mults)
+        ans = defaultdict(int)
+        for splitting in multiplicity_splitting_rec(self_mults, other_mults, res, 0):
+            # splitting tells us how to split the parts of self among the parts of other (+ a rest)
+            new_data = defaultdict(list)
+            for part, split in zip(self._data, splitting):
+                rem = part[-1]
+                for j, mj in enumerate(split):
+                    if mj:
+                        x = tuple(part[k] + other._data[j][k] for k in range(1, d + 1))
+                        new_data[x].append(mj)
+                        rem -= mj
+                if rem:
+                    assert rem > 0
+                    new_data[part[1:-1]].append(rem)
+            for j, mj in enumerate(other_mults):
+                if mj:
+                    assert mj > 0
+                    new_data[other._data[j][1:-1]].append(mj)
+
+            mult = 1
+            for k, v in new_data.items():
+                mult *= multinomial(*v)
+                new_data[k] = sum(v)
+            mp = Multipartition(new_data)
+            assert sum(x[0] * x[-1] for x in mp._data) == sum(x[0] * x[-1] for x in self) + sum(x[0] * x[-1] for x in other), (self, other, mp)
+            ans[mp] += mult
+        return ans
+
 def multiplicity_splitting_rec(mult1, mult2, res, i):
     r"""
     Helper for monomial products.
@@ -424,80 +560,5 @@ def multiplicity_splitting_rec(mult1, mult2, res, i):
         for j, v in enumerate(split):
             mult2[j] += v
 
-def monomial_product(mp1, mp2):
-    r"""
-    Given two multi-partitions ``m1`` and ``m2`` return the product of the
-    corresponding MacMahon monomials.
 
-    EXAMPLES::
 
-        sage: from admcycles.symmetric_functions import Multipartition, monomial_product
-        sage: mp1 = Multipartition('(2,1)^1')
-        sage: mp2 = Multipartition('(2,2)^1(0,1)^1')
-        sage: monomial_product(mp1, mp2) == {
-        ....:            Multipartition('(2,2)^1(2,1)^1(0,1)^1'): 1,
-        ....:            Multipartition('(2,2)^2'): 2,
-        ....:            Multipartition('(4,3)^1(0,1)^1'): 1}
-        True
-
-    TESTS::
-
-        sage: from admcycles.symmetric_functions import Multipartition, monomial_product
-        sage: import sage.libs.symmetrica.all as symmetrica
-        sage: for p1, p2 in [([1], [2,1]), ([2,1], [1]), ([1, 1], [1, 1]), ([2, 1], [2, 1]), ([3, 2, 2, 1], [3, 3, 2, 1, 1, 1])]:
-        ....:     p1 = Partition(p1)
-        ....:     p2 = Partition(p2)
-        ....:     mp1 = Multipartition.from_sage(p1)
-        ....:     mp2 = Multipartition.from_sage(p2)
-        ....:     ans1 = symmetrica.mult_monomial_monomial({p1: 1}, {p2: 1}).monomial_coefficients()
-        ....:     ans2 = {k.sage(): v for k, v in monomial_product(mp1, mp2).items()}
-        ....:     assert ans1 == ans2, (p1, p2, ans1, ans2)
-    """
-    if type(mp1) is not Multipartition or type(mp2) is not Multipartition:
-        raise TypeError
-
-    if not mp1:
-        return mp2
-    if not mp2:
-        return mp1
-
-    d = mp1.degree()
-    if mp2.degree() != d:
-        raise ArithmeticError
-
-    # the vector of mp2 multiplicities that we will distribute along
-    # the parts of mp1
-    mp1_mults = [x[-1] for x in mp1._data]
-    mp2_mults = [x[-1] for x in mp2._data]
-    res = [None] * len(mp1_mults)
-    ans = defaultdict(int)
-    for splitting in multiplicity_splitting_rec(mp1_mults, mp2_mults, res, 0):
-        # splitting tells us how to split the parts of mp1 among the parts of mp2 (+ a rest)
-        new_data = defaultdict(list)
-        for part, split in zip(mp1._data, splitting):
-            rem = part[-1]
-            for j, mj in enumerate(split):
-                if mj:
-                    x = tuple(part[k] + mp2._data[j][k] for k in range(1, d + 1))
-                    new_data[x].append(mj)
-                    rem -= mj
-            if rem:
-                assert rem > 0
-                new_data[part[1:-1]].append(rem)
-        for j, mj in enumerate(mp2_mults):
-            if mj:
-                assert mj > 0
-                new_data[mp2._data[j][1:-1]].append(mj)
-
-        mult = 1
-        for k, v in new_data.items():
-            mult *= multinomial(*v)
-            new_data[k] = sum(v)
-        mp = Multipartition(new_data)
-        assert sum(x[0] * x[-1] for x in mp._data) == sum(x[0] * x[-1] for x in mp1) + sum(x[0] * x[-1] for x in mp2), (mp1, mp2, mp)
-        ans[mp] += mult
-    return ans
-
-def monomial_to_powersum(m):
-    r"""
-    """
