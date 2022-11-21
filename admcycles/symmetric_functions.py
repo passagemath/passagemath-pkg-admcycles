@@ -1,9 +1,19 @@
+r"""
+Mac-Mahon symmetric functions.
+
+With 2 set of variables, Mac-Mahon symmetric functions is the (inverse limit)
+of multivariate polynomials in `\QQ[x_1, y_1, x_2, y_2, \ldots, x_n, y_n]`
+invariant under the diagonal actions of `S_n`.
+"""
+
+import bisect
 from collections import defaultdict
 
 from sage.structure.sage_object import SageObject
 from sage.arith.misc import multinomial
 from sage.misc.misc_c import prod
 from sage.rings.polynomial.polydict import ETuple
+from sage.rings.integer_ring import ZZ
 
 from .integer_list import integer_lists_lex, ordered_set_partitions
 
@@ -13,6 +23,19 @@ def to_exp(l):
     for v in l:
         d[v] += 1
     return d
+
+
+def tuple_basis(d, i):
+    r"""
+    EXAMPLES::
+
+        sage: from admcycles.symmetric_functions import tuple_basis
+        sage: tuple_basis(1, 0)
+        (1,)
+        sage: [tuple_basis(2, 0), tuple_basis(2, 1)]
+        [(1, 0), (0, 1)]
+    """
+    return (0,) * i + (1,) + (0,) * (d - i - 1)
 
 
 def dict_product(d1, d2, f):
@@ -54,12 +77,22 @@ class Multipartition(SageObject):
 
         sage: Multipartition('(3,1,1)^2(1,1,1)^3(1,0,0)^2(0,1,0)^2')
         Multipartition('(3,1,1)^2(1,1,1)^3(1,0,0)^2(0,1,0)^2')
+
+    Unit exponents can be omitted::
+
+        sage: Multipartition('(3,1,1)(1,1,1)^2(2,0,0)')
+        Multipartition('(3,1,1)^1(1,1,1)^2(2,0,0)^1')
+        sage: Multipartition('(3,1,1)(1,1,1)^2')
+        Multipartition('(3,1,1)^1(1,1,1)^2')
+        sage: Multipartition('(3,1,1)^2(1,1,1)')
+        Multipartition('(3,1,1)^2(1,1,1)^1')
     """
     # Multipartition._data holds a list of tuples
     # (sum, value1, value2, ..., valuek, multiplicity)
     # where sum = value1 + value2 + ... + valuek
     # sum is redundant but is convenient for ordering and addition
     __slots__ = ['_data', '_hash']
+
     def __init__(self, data, check=True):
         if not data:
             self._data = []
@@ -74,8 +107,10 @@ class Multipartition(SageObject):
             else:
                 if not data.startswith('('):
                     raise ValueError('invalid input string')
-                data = data[1:].split('(')
-                if not all(x.count(')^') == 1 for x in data):
+                if data.endswith(')'):
+                    data += '^1'
+                data = data[1:].replace(')(', ')^1(').split('(')
+                if not all(x.count(')^') for x in data):
                     raise ValueError('invalid input string')
                 data = [x.split(')^') for x in data]
                 data = {tuple(map(int, x[0].split(','))): int(x[1]) for x in data}
@@ -83,7 +118,7 @@ class Multipartition(SageObject):
             raise TypeError('invalid input')
 
         self._data = [(int(sum(v)),) + tuple(map(int, v)) + (int(data[v]),) for v in data]
-        self._data.sort(reverse=True)
+        self._data.sort()
         self._data = tuple(self._data)
         if check:
             self._check()
@@ -100,7 +135,7 @@ class Multipartition(SageObject):
         data = []
         for value, multiplicity in partition.to_exp_dict().items():
             data.append((value, value, multiplicity))
-        data.sort(reverse=True)
+        data.sort()
         return Multipartition._new(data)
 
     @staticmethod
@@ -125,7 +160,7 @@ class Multipartition(SageObject):
             if sum(x[1:-1]) != x[0]:
                 raise ValueError('invalid sum')
         for i in range(len(self._data) - 1):
-            if self._data[i][:-1] <= self._data[i+1][:-1]:
+            if self._data[i][:-1] >= self._data[i+1][:-1]:
                 raise ValueError('invalid order')
 
     def __bool__(self):
@@ -133,7 +168,7 @@ class Multipartition(SageObject):
 
     def _repr_(self):
         parts = []
-        for x in self._data:
+        for x in reversed(self._data):
             parts.append('(' + ','.join(map(str, x[1:-1])) + ')^' + str(x[-1]))
         return 'Multipartition(\'{}\')'.format(''.join(parts))
 
@@ -156,6 +191,42 @@ class Multipartition(SageObject):
 
     def __getitem__(self, i):
         return self._data[i]
+
+    def multiplicity(self, v, with_sum=False):
+        r"""
+        Return the multiplicity of the vector ``v`` in this multipartition.
+
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import Multipartition
+            sage: mp = Multipartition('(2,1,0)^3(1,2,0)^2(0,2,1)^1')
+            sage: mp.multiplicity((2,1,0))
+            3
+            sage: mp.multiplicity((1,2,0))
+            2
+            sage: mp.multiplicity((0,2,1))
+            1
+            sage: mp.multiplicity((3,0,0))
+            0
+            sage: mp.multiplicity((2,0,1))
+            0
+            sage: mp.multiplicity((1,0,2))
+            0
+            sage: mp.multiplicity((0,1,2))
+            0
+        """
+        if not self._data:
+            return 0
+        if not with_sum:
+            v = (sum(v),) + tuple(v)
+        else:
+            v = tuple(v)
+        if len(v) != len(self._data[0]) - 1:
+            raise ValueError('invalid input')
+        i = bisect.bisect_left(self._data, v)
+        if i == len(self._data):
+            return 0
+        return self._data[i][-1] if self._data[i][:-1] == v else 0
 
     def degree(self):
         if not self._data:
@@ -186,10 +257,43 @@ class Multipartition(SageObject):
             sage: Multipartition([(2, 0), (0, 2)]).is_strict()
             False
         """
-        if not self._data or len(self._data[0]) == 2:
+        if not self._data or len(self._data[0]) <= 3:
             return True
         for x in self._data:
             if any(x[i] < x[i+1] for i in range(1, len(x) - 2)):
+                return False
+        return True
+
+    def is_symmetric(self):
+        r"""
+        Return whether this multipartition is symmetric.
+
+        A multipartition is *symmetric* if it is invariant
+        under the symmetric group.
+
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import Multipartition
+            sage: Multipartition('(2,0)^2(0,2)^2').is_symmetric()
+            True
+            sage: Multipartition('(2,0)^3(0,2)^2').is_symmetric()
+            False
+            sage: Multipartition('(2,2)^2').is_symmetric()
+            True
+
+            sage: Multipartition('(3,1,1)(1,3,1)(1,1,3)').is_symmetric()
+            True
+            sage: Multipartition('(3,1,1)(1,3,1)').is_symmetric()
+            False
+        """
+        if not self._data or len(self._data[0]) <= 3:
+            return True
+        for x in self._data:
+            x1 = (x[0], x[2], x[1]) + x[3:-1]
+            if self.multiplicity(x1, True) != x[-1]:
+                return False
+            x2 = (x[0],) + x[2:-1] + (x[1],)
+            if self.multiplicity(x2, True) != x[-1]:
                 return False
         return True
 
@@ -199,7 +303,7 @@ class Multipartition(SageObject):
         if len(self._data[0]) != 3:
             raise ValueError
         l = []
-        for v, _, mult in self._data:
+        for v, _, mult in reversed(self._data):
             l.extend([v] * mult)
         return l
 
@@ -301,6 +405,15 @@ class Multipartition(SageObject):
         return self.linear_combination(other, 1, -1)
 
     def _check_polynomial_ring(self, R):
+        r"""
+        TESTS::
+
+            sage: from admcycles.symmetric_functions import Multipartition
+            sage: mp = Multipartition('(1,0,0)(0,1,0)^2(0,0,3)')
+            sage: R = QQ['x1,y1,z1,x2,y2,z2,x3,y3,z3,x4,y4,z4,x5,y5,z5']
+            sage: mp._check_polynomial_ring(R)
+            ([(x1, x2, x3, x4, x5), (y1, y2, y3, y4, y5), (z1, z2, z3, z4, z5)], 5)
+        """
         if not self:
             return
         k = len(self._data[0]) - 2
@@ -308,10 +421,8 @@ class Multipartition(SageObject):
         if len(gens) % k != 0:
             raise ValueError('invalid polynomial ring')
         n = len(gens) // k
-        gens = [gens[i::k] for i in range(n)]
+        gens = [gens[i::k] for i in range(k)]
         multiplicities = [x[-1] for x in self._data]
-        if sum(multiplicities) > n:
-            raise ValueError('not enough variables in polynomial ring')
         return gens, n
 
     def expand_monomial_num_terms(self, n):
@@ -336,8 +447,13 @@ class Multipartition(SageObject):
             x1*y1*z1*x2^2*y2 + x1^2*y1*x2*y2*z2 + x1*y1*z1*x3^2*y3 + x2*y2*z2*x3^2*y3 + x1^2*y1*x3*y3*z3 + x2^2*y2*x3*y3*z3
             sage: poly.subs(x1=1, y1=1, z1=1, x2=1, y2=1, z2=1, x3=1, y3=1, z3=1)
             6
-            sage: mp.expand_monomial_num_terms()
+            sage: mp.expand_monomial_num_terms(3)
             6
+
+            sage: Multipartition('(1,1)^3').expand_monomial(QQ['x,y'])
+            0
+            sage: Multipartition('(1,1)^3').expand_monomial(QQ['x1,y1,x2,y2,x3,y3'])
+            x1*y1*x2*y2*x3*y3
         """
         if not self:
             return R.one()
@@ -345,12 +461,13 @@ class Multipartition(SageObject):
         gens, n = self._check_polynomial_ring(R)
         multiplicities = [x[-1] for x in self._data]
         ans = []
+        if sum(x[-1] for x in self._data) > n:
+            return R.zero()
         for indices in ordered_set_partitions(multiplicities + [n - sum(multiplicities)]):
             ans.append(prod(gens[i][j]**x[i+1] for x, x_indices in zip(self._data, indices)
                                                for j in x_indices
                                                for i in range(k)))
         return R.sum(ans)
-
 
     def expand_powersum(self, R):
         r"""
@@ -373,17 +490,23 @@ class Multipartition(SageObject):
 
         MacMahon powersums (several sets of variables)::
 
-            sage: R = QQ['x1, y1, z1, x2, y2, z2, x3, y3, z3']
-            sage: Multipartition('(0,1,0)^1').expand_powersum(R)
+            sage: R1 = QQ['x1, y1, z1']
+            sage: R2 = QQ['x1, y1, z1, x2, y2, z2']
+            sage: R3 = QQ['x1, y1, z1, x2, y2, z2, x3, y3, z3']
+            sage: Multipartition('(0,1,0)^1').expand_powersum(R3)
             y1 + y2 + y3
-            sage: Multipartition('(1,3,2)^1').expand_powersum(R)
+            sage: Multipartition('(1,3,2)^1').expand_powersum(R3)
             x1*y1^3*z1^2 + x2*y2^3*z2^2 + x3*y3^3*z3^2
 
         The powersum is a multiplicative basis::
 
             sage: mp1 = Multipartition('(2,1,0)^1')
             sage: mp2 = Multipartition('(1,1,1)^1')
-            sage: mp1.expand_powersum(R) * mp2.expand_powersum(R) == (mp1 + mp2).expand_powersum(R)
+            sage: mp1.expand_powersum(R1) * mp2.expand_powersum(R1) == (mp1 + mp2).expand_powersum(R1)
+            True
+            sage: mp1.expand_powersum(R2) * mp2.expand_powersum(R2) == (mp1 + mp2).expand_powersum(R2)
+            True
+            sage: mp1.expand_powersum(R3) * mp2.expand_powersum(R3) == (mp1 + mp2).expand_powersum(R3)
             True
         """
         if not self:
@@ -396,41 +519,127 @@ class Multipartition(SageObject):
         return R.prod(ans)
 
     def expand_elementary(self, R):
-        if not self:
-            return R.one()
-        k = len(self._data[0]) - 2
-        gens, n = self._check_polynomial_ring(R)
-
-    def powersum_to_monomial_dict(self):
         r"""
-        Return a dictionary of the expression of this multipartition
-        interpreted as a powersum in the monomial basis.
+        Return the elementary polynomial associated to this multipartition in
+        the polynomial ring ``R``.
 
         EXAMPLES::
 
             sage: from admcycles.symmetric_functions import Multipartition
-            sage: R = QQ['x1,y1,x2,y2,x3,y3,x4,y4,x5,y5']
-            sage: Multipartition('(1,1,1)^1').powersum_to_monomial_dict()
+            sage: Multipartition('(1,0)').expand_elementary(QQ['x1,y1,x2,y2'])
+            x1 + x2
+            sage: Multipartition('(0,1)').expand_elementary(QQ['x1,y1,x2,y2'])
+            y1 + y2
+            sage: Multipartition('(2,1)').expand_elementary(QQ['x1,y1,x2,y2'])
+            0
+            sage: Multipartition('(2,1)').expand_elementary(QQ['x1,y1,x2,y2,x3,y3'])
+            y1*x2*x3 + x1*y2*x3 + x1*x2*y3
+            sage: Multipartition('(2,1)').expand_elementary(QQ['x1,y1,x2,y2,x3,y3,x4,y4'])
+            y1*x2*x3 + x1*y2*x3 + x1*x2*y3 + y1*x2*x4 + x1*y2*x4 + y1*x3*x4 + y2*x3*x4 + x1*y3*x4 + x2*y3*x4 + x1*x2*y4 + x1*x3*y4 + x2*x3*y4
+
+            sage: Multipartition('(1,0)^2').expand_elementary(QQ['x1,y1,x2,y2'])
+            x1^2 + 2*x1*x2 + x2^2
+            sage: Multipartition('(1,0)(0,1)').expand_elementary(QQ['x1,y1,x2,y2'])
+            x1*y1 + y1*x2 + x1*y2 + x2*y2
+        """
+        if not self:
+            return R.one()
+        k = len(self._data[0]) - 2
+        gens, n = self._check_polynomial_ring(R)
+        if any(x[0] > n for x in self._data):
+            return R.zero()
+        ans = []
+        for x in self._data:
+            multiplicities = x[1:-1]
+            ans.append(R.sum(R.prod(gens[i][j] for i, iindices in enumerate(indices[:-1])
+                                               for j in iindices)
+                             for indices in ordered_set_partitions(multiplicities + (n - x[0],)))**x[-1])
+        return R.prod(ans)
+
+    def expand_homogeneous(self, R):
+        r"""
+        Return the complete homogeneous polynomial associated to this multipartition
+        in the polynomial ring ``R``.
+        """
+        raise NotImplementedError
+
+    ################
+    # Base changes #
+    ################
+
+    def powersum_to_monomial(self):
+        r"""
+        Return a dictionary of the expression of this multipartition
+        interpreted as a powersum in the monomial basis.
+
+        We simply expand the product of monomials given that `p_{(a_1, a_2,
+        \ldots, a_k)} = m_{(a_1, a_2, \ldots, a_k)}`
+
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import Multipartition
+            sage: Multipartition('(3,1,2)').powersum_to_monomial()
+            {Multipartition('(3,1,2)^1'): 1}
 
             sage: mp = Multipartition('(2,0)^1(0,2)^1(1,1)^2')
-            sage: ans = mp.powersum_to_monomial_dict()
-            sage: mp.expand_powersum(R) == sum(coeff * mp2.expand_monomial(R) for mp2, coeff in ans.items())
+            sage: ans = mp.powersum_to_monomial()
+            sage: R1 = QQ['x1,y1']
+            sage: R2 = QQ['x1,y1,x2,y2']
+            sage: R3 = QQ['x1,y1,x2,y2,x3,y3']
+            sage: R4 = QQ['x1,y1,x2,y2,x3,y3,x4,y4']
+            sage: R5 = QQ['x1,y1,x2,y2,x3,y3,x4,y4,x5,y5']
+            sage: all(mp.expand_powersum(R) == sum(coeff * mp2.expand_monomial(R) for mp2, coeff in ans.items()) for R in [R1, R2, R3, R4, R5])
             True
         """
         if not self:
-            return {self: 1}
+            return {self: ZZ.one()}
 
-        ans = {Multipartition._new(()): 1}
+        ans = {Multipartition._new(()): ZZ.one()}
         for x in self._data:
+            powersum = {Multipartition._new((x[:-1] + (1,),)): ZZ.one()}
             for _ in range(x[-1]):
-                ans = dict_product(ans, {Multipartition._new((x[:-1] + (1,),)): 1}, Multipartition.monomial_product)
+                ans = dict_product(ans, powersum, Multipartition.monomial_product)
         return ans
 
-    def monomial_to_powersum(mp):
+    def monomial_to_powersum(self):
         r"""
         Return a dictionary of the expression of this multipartition
         interpreted as a monomial in the powersum basis.
         """
+        raise NotImplementedError
+
+    def elementary_to_monomial(self):
+        r"""
+        Return a dictionary of the expression of this multipartition
+        interpreted as a powersum in the monomial basis.
+
+        We simply expand the product of monomials given that `e_{(a_1, a_2,
+        \ldots, a_k)} = m_{(1,0,0,\ldots,0)^{a_1}), (0,1,0,\ldots,0)^{a_2}, \ldots, (0,0,0,\ldots,1)^{a_k})}`
+
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import Multipartition
+            sage: Multipartition('(3,1,2)').elementary_to_monomial()
+            {Multipartition('(1,0,0)^3(0,1,0)^1(0,0,1)^2'): 1}
+            sage: Multipartition('(0,0,1)').elementary_to_monomial()
+            {Multipartition('(0,0,1)^1'): 1}
+
+            sage: mp = Multipartition('(1,0)^1(0,1)^1(1,1)^2')
+            sage: ans = mp.elementary_to_monomial()
+            sage: R = QQ['x1,y1,x2,y2,x3,y3,x4,y4,x5,y5,x6,y6']
+            sage: mp.expand_elementary(R) == sum(coeff * mp2.expand_monomial(R) for mp2, coeff in ans.items())
+            True
+        """
+        if not self:
+            return {self: ZZ.one()}
+
+        deg = self.degree()
+        ans = {Multipartition._new(()): ZZ.one()}
+        for x in self._data:
+            elementary = {Multipartition._new(tuple((1,) + tuple_basis(deg, i) + (x[i + 1],) for i in range(deg - 1, -1, -1) if x[i + 1])): ZZ.one()}
+            for _ in range(x[-1]):
+                ans = dict_product(ans, elementary, Multipartition.monomial_product)
+        return ans
 
     def monomial_product(self, other):
         r"""
@@ -439,7 +648,7 @@ class Multipartition(SageObject):
 
         EXAMPLES::
 
-            sage: from admcycles.symmetric_functions import Multipartition, monomial_product
+            sage: from admcycles.symmetric_functions import Multipartition
             sage: mp1 = Multipartition('(2,1)^1')
             sage: mp2 = Multipartition('(2,2)^1(0,1)^1')
             sage: mp1.monomial_product(mp2) == {
@@ -450,7 +659,7 @@ class Multipartition(SageObject):
 
         TESTS::
 
-            sage: from admcycles.symmetric_functions import Multipartition, monomial_product
+            sage: from admcycles.symmetric_functions import Multipartition
             sage: import sage.libs.symmetrica.all as symmetrica
             sage: for p1, p2 in [([1], [2,1]), ([2,1], [1]), ([1, 1], [1, 1]), ([2, 1], [2, 1]), ([3, 2, 2, 1], [3, 3, 2, 1, 1, 1])]:
             ....:     p1 = Partition(p1)
