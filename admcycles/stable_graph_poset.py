@@ -464,6 +464,14 @@ class StableGraphPoset(SageObject):
                             self._loop_degenerations[j].append((i, len(self._loop_degenerations[i])))
                             self._loop_contractions[i].append((j, v, relabel))
 
+    def identify(self, g):
+        ne = g.num_edges()
+        mod = g.moduli()
+        self._update(ne, mod)
+        can, relabel = g.canonical_label(certificate=True)
+        i = self._graph_indices[can]
+        return (i, relabel)
+
     def __len__(self):
         return 3 * self._g - 3 + self._n
 
