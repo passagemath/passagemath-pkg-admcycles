@@ -44,7 +44,7 @@ from admcycles.diffstrata.auxiliary import (hash_AG, unite_embedded_graphs,
                                             prod_of_level_graph,
                                             get_orbits, cyclotomic_field_cache)
 
-class GeneralizedKStratumCache:
+class GeneralisedKStratumCache:
     cache = {}
 
     def __init__(self, method):
@@ -81,10 +81,11 @@ class GeneralizedKStratumCache:
             c[method_key] = self.method(obj, *args, **kwargs)
         return c[method_key]
 
-    def clear_cache(self):
-        self.cache.clear()
+    @staticmethod
+    def clear():
+        GeneralisedKStratum.cache.clear()
 
-shared_cached = GeneralizedKStratumCache
+shared_cached = GeneralisedKStratumCache
 
 #######################################################################
 #######################################################################
