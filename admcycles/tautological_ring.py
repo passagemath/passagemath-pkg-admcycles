@@ -32,6 +32,7 @@ from sage.matrix.constructor import matrix
 from .moduli import _moduli_to_str, _str_to_moduli, MODULI_ST, MODULI_TL, get_moduli, socle_degree
 from .admcycles import decstratum
 from .stable_graph import StableGraph
+from .stable_graph_poset import StableGraphPoset
 
 
 _CommutativeRings = Rings().Commutative()
@@ -1418,6 +1419,9 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         self._markings = markings
         self._n = len(markings)
         self._moduli = moduli
+
+        # TODO: we should store a single poset for all possible moduli
+        self._poset = StableGraphPoset(g, markings)
 
     # NOTE: even though the category contains the axiom Commutative(), is_commutative is reimplemented in sage.rings.ring.Ring
     # see https://gitlab.com/modulispaces/admcycles/-/issues/70
