@@ -38,7 +38,7 @@ def tuple_basis(d, i):
     return (0,) * i + (1,) + (0,) * (d - i - 1)
 
 
-def dict_product(d1, d2, f):
+def dict_prod(d1, d2, f):
     # TODO: avoid computing f(mp1,mp2) and f(mp2,mp1)
     ans = {}
     for mp1, coeff1 in d1.items():
@@ -49,6 +49,19 @@ def dict_product(d1, d2, f):
                 else:
                     ans[mp] = coeff1 * coeff2 * coeff
     return ans
+
+
+def dict_sum(d1, d2):
+    if len(d1) < len(d2):
+        d1, d2 = d2, d1
+    ans = d1.copy()
+    for mp, coeff in d2.items():
+        if mp in ans:
+            ans[mp] += coeff
+        else:
+            ans[mp] = coeff
+    return ans
+
 
 
 class Multipartition(SageObject):
@@ -166,11 +179,14 @@ class Multipartition(SageObject):
     def __bool__(self):
         return bool(self._data)
 
-    def _repr_(self):
+    def str(self):
         parts = []
         for x in reversed(self._data):
             parts.append('(' + ','.join(map(str, x[1:-1])) + ')^' + str(x[-1]))
-        return 'Multipartition(\'{}\')'.format(''.join(parts))
+        return ''.join(parts)
+
+    def _repr_(self):
+        return 'Multipartition(\'{}\')'.format(self.str())
 
     def __hash__(self):
         try:
@@ -598,7 +614,7 @@ class Multipartition(SageObject):
         for x in self._data:
             powersum = {Multipartition._new((x[:-1] + (1,),)): ZZ.one()}
             for _ in range(x[-1]):
-                ans = dict_product(ans, powersum, Multipartition.monomial_product)
+                ans = dict_prod(ans, powersum, Multipartition.monomial_product)
         return ans
 
     def monomial_to_powersum(self):
@@ -638,8 +654,31 @@ class Multipartition(SageObject):
         for x in self._data:
             elementary = {Multipartition._new(tuple((1,) + tuple_basis(deg, i) + (x[i + 1],) for i in range(deg - 1, -1, -1) if x[i + 1])): ZZ.one()}
             for _ in range(x[-1]):
-                ans = dict_product(ans, elementary, Multipartition.monomial_product)
+                ans = dict_prod(ans, elementary, Multipartition.monomial_product)
         return ans
+
+    def powersum_to_elementary(self):
+        r"""
+        Return a dictionary of the expression of this multipartition
+        interpreted as a powersum in the monomial basis.
+
+        The algorithm is a straightforward expansion of the identity
+
+        .. MATH::
+
+            \sum_{a} p_{a} s_1^{a_1} s_2^{a_2} \ldots s_n^{a_n} = \log \left( 1 + \sum_a e_a s_1^{a_1} s_2^{a_2} \cdots s_n^{a_n} \right)
+
+        where the sum is over non-zero non-negative vectors `a`.
+        """
+        if not self:
+            return {self: ZZ.one()}
+
+        raise NotImplementedError
+
+
+    #########
+    # Other #
+    #########
 
     def monomial_product(self, other):
         r"""
