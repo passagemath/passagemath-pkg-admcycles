@@ -787,6 +787,23 @@ class EmbeddedLevelGraph(SageObject):
         vertices (resp. legs) of ``self.LG`` to the vertices (resp. legs) of
         ``other.LG``.
         """
+        # Befor doing the more involved computiations, do some quick heuristics.
+        # Compare the genera
+        if sorted(self.LG.genera) != sorted(other.LG.genera):
+            return
+        # Compare the number of adjacent legs
+        if sorted(len(ls) for ls in self.LG.legs) != sorted(len(ls) for ls in other.LG.legs):
+            return
+        # Compare the number of edges
+        if len(self.LG.edges) != len(other.LG.edges):
+            return
+        # Compare the appearing poleorders
+        if sorted(self.LG.poleorders.values()) != sorted(other.LG.poleorders.values()):
+            return
+        # Compare the number of levels
+        if self.LG.numberoflevels() != other.LG.numberoflevels():
+            return
+
         # We relabel the underlying level graph of other to fit the labeling
         # of self.
         ldict = {}
@@ -799,7 +816,7 @@ class EmbeddedLevelGraph(SageObject):
             if not l in ldict:
                 ldict[l] = next_l
                 next_l += 1
-        other_LG = other.LG.relabel(ldict)
+        other_LG = other.LG.relabel(ldict, tidyup=False)
 
         # We adjust the level numbers of other_LG to make our live easier
         if not self.number_of_levels == other.number_of_levels:

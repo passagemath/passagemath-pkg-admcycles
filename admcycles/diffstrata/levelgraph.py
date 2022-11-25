@@ -127,12 +127,16 @@ class LevelGraph(KLevelGraph):
             self.deck = deck
             assert all((deck[e[0]], deck[e[1]]) in edges for e in edges)
 
+        """
+        #TODO: Make this check optional
+
         if self.cover_of_k is not None:
             # Check that the k-th power of the deck transformation is the identity
             deck_pow = self.deck
             for i in range(cover_of_k-1):
                 deck_pow = {l1 : self.deck[l2] for l1, l2 in deck_pow.items()}
             assert deck_pow == {l : l for l in self.leglist}
+        """
 
     @classmethod
     def fromKLevelGraph(cls, kLG):

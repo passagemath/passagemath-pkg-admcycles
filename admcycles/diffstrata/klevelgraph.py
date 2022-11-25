@@ -144,8 +144,6 @@ class KLevelGraph(SageObject):
         self._has_long_edge = None
         self._is_long = {}
         self._is_bic = None
-        # the prong orders are stored in a dictionary edge : prong order
-        self.prongs = self._gen_prongs()
         self.quiet = quiet
 
     @classmethod
@@ -244,6 +242,15 @@ class KLevelGraph(SageObject):
         for e in self.edges:
             s -= set(e)
         return tuple(s)
+
+    @property
+    @cached_method
+    def prongs(self):
+        """
+        Generate the dictionary edge : prong order.
+        The prong order is the pole order of the higher-level pole +1
+        """
+        return {e: self.prong(e) for e in self.edges}
 
     ##########################################################
     # Interface:
@@ -936,17 +943,6 @@ class KLevelGraph(SageObject):
     # end interface
     #########################################################
 
-    #################################################################
-    # Cleanup functions
-    # USE ONLY IN __init__!!! KLevelGraphs should be static!!!
-    #################################################################
-    def _gen_prongs(self):
-        """
-        Generate the dictionary edge : prong order.
-        The prong order is the pole order of the higher-level pole +1
-        """
-        return {e: self.prong(e) for e in self.edges}
-
     #########################################################
     # Checks
     #########################################################
@@ -1069,12 +1065,10 @@ class KLevelGraph(SageObject):
         * maxlevel is fine
         * underlying graph is fine
         """
+        # TODO make into cached properties
         self.sortedlevels = sorted(self.levels)
         # legs is a nested list:
         self.leglist = flatten(self.legs)
-        # legs as dictionary
-        self.legdict = {l: v for v in range(len(self.genera))
-                        for l in self.legs[v]}
         self.maxleg = max([max(j + [0]) for j in self.legs])
         # maxlevel is named a bit misleading, as it is the LOWEST level
         # (the max of the absolute values...)
@@ -1084,13 +1078,17 @@ class KLevelGraph(SageObject):
         # the vertices are of the form (i,g_i,'LG')
         # NOTE: In the case of an EmbeddedLevelGraph, vertices "at infinity" might
         # be added to this!
-        self.underlying_graph = Graph([[self.UG_vertex(i) for i in range(len(self.genera))],
-                                       [(self.UG_vertex(self.vertex(e[0])), self.UG_vertex(self.vertex(e[1])), e)
-                                        for e in self.edges]],
-                                      format='vertices_and_edges', loops=True, multiedges=True)
+        self._underlying_graph = None
         # NOTE: As for the vertices "at infinity", the non-free poles might
         # be added in case of an EmbeddedLevelGraph!
         self.nonfree_poles = []
+
+    @property
+    @cached_method
+    def legdict(self):
+        return {l: v for v in range(len(self.genera))
+                        for l in self.legs[v]}
+
 
     def UG_vertex(self, v):
         """
@@ -1107,6 +1105,16 @@ class KLevelGraph(SageObject):
     #################################################################
     # Extract a subgraph
     #################################################################
+
+    @property
+    def underlying_graph(self):
+        # TODO why does it not work if we make it into a cached_method?
+        if self._underlying_graph is None:
+            self._underlying_graph = Graph([[self.UG_vertex(i) for i in range(len(self.genera))],
+                                       [(self.UG_vertex(self.vertex(e[0])), self.UG_vertex(self.vertex(e[1])), e)
+                                        for e in self.edges]],
+                                      format='vertices_and_edges', loops=True, multiedges=True)
+        return self._underlying_graph
 
     def UG_vertices_above_level(self, l):
         """
