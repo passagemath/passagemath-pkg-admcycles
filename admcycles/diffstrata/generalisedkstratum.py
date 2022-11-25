@@ -83,7 +83,7 @@ class GeneralisedKStratumCache:
 
     @staticmethod
     def clear():
-        GeneralisedKStratum.cache.clear()
+        GeneralisedKStratumCache.cache.clear()
 
 shared_cached = GeneralisedKStratumCache
 
@@ -203,6 +203,10 @@ class GeneralisedKStratum(SageObject):
 
     def __eq__(self, other):
         return self.dict_key() == other.dict_key()
+
+    @staticmethod
+    def clear_shared_cache():
+        GeneralisedKStratumCache.clear()
 
     @property
     @shared_cached
