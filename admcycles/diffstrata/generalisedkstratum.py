@@ -42,7 +42,8 @@ import admcycles.diffstrata.stratatautring
 from admcycles.diffstrata.auxiliary import (hash_AG, unite_embedded_graphs,
                                             adm_key, get_squished_level,
                                             prod_of_level_graph,
-                                            get_orbits, cyclotomic_field_cache)
+                                            get_orbits, cyclotomic_field_cache,
+                                            ConsumeListIter)
 
 class GeneralisedKStratumCache:
     cache = {}
@@ -1271,8 +1272,7 @@ class GeneralisedKStratum(SageObject):
                     ))
             print("iter 3")
             emb_bic_list_cur = []
-            while comp_bics:
-                g, level_dict, part_emb = comp_bics.pop()
+            for g, level_dict, part_emb in ConsumeListIter(comp_bics):
                 mult = self.k / k
                 assert mult == len(pre_imgs)
                 g_prod, mp_dict = prod_of_level_graph(self, g, part_emb)
@@ -1292,7 +1292,12 @@ class GeneralisedKStratum(SageObject):
         # Careful: The only ones that are not allowed are those, where all
         #       components are on one level!!
         print("iter 4")
-        prod_bics = itertools.product(*emb_bic_list)
+        if len(emb_bic_list) > 1:
+            print("real product")
+            prod_bics = itertools.product(*emb_bic_list)
+        else:
+            print("consuming")
+            prod_bics = ((elm,) for elm in ConsumeListIter(emb_bic_list[0]))
         bics = []
         for prod_graph in prod_bics:
             # levels are stored in values of the dict in component 2 of each

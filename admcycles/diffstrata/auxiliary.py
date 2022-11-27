@@ -297,3 +297,16 @@ def cyclotomic_field_cache(k):
     zeta = K.gen()
     zeta_pows = [zeta**i for i in range(k)]
     return (K, zeta, zeta_pows)
+
+class ConsumeListIter:
+    def __init__(self, lst):
+        self.lst = lst
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self.lst:
+            return self.lst.pop()
+        else:
+            raise StopIteration
