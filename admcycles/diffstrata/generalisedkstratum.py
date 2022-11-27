@@ -1043,10 +1043,10 @@ class GeneralisedKStratum(SageObject):
         """
         graph_list = []
         for i, sig in enumerate(self._sig_list):
-            g = admcycles.diffstrata.levelgraph.smooth_LG(sig, None)
+            g = admcycles.diffstrata.levelgraph.smooth_LG(sig, None, None)
             dmp = {j: (i, j - 1) for j in range(1, sig.n + 1)}
-            graph_list.append((self, g, dmp, {0: 0}))
-        smooth_LG = unite_embedded_graphs(tuple(graph_list))
+            graph_list.append((g, dmp, {0: 0}))
+        smooth_LG = unite_embedded_graphs(self, tuple(graph_list))
         smooth_LG.fix_deck()
         return smooth_LG
 
@@ -1220,6 +1220,7 @@ class GeneralisedKStratum(SageObject):
             # So for now, we just store the generating info for each connected
             # component separately.
             comp_bics = []
+            print("iter 1")
             for g, dicl in admcycles.diffstrata.bic.bic_covers(sig):
                 level_dict = {g.internal_level_number(0): 0,
                               g.internal_level_number(-1): -1}
@@ -1255,6 +1256,7 @@ class GeneralisedKStratum(SageObject):
                                 for pi in pre_imgs]
                     #print(part_emb)
                     comp_bics.append((g, level_dict, part_emb))
+            print("iter 2")
             if self.h0_k > 1:
                 # we need the smooth component on each level
                 KLG = admcycles.diffstrata.klevelgraph.smooth_KLG(sig)
@@ -1267,8 +1269,10 @@ class GeneralisedKStratum(SageObject):
                         {0: l},  # one for each level
                         part_emb
                     ))
+            print("iter 3")
             emb_bic_list_cur = []
-            for g, level_dict, part_emb in comp_bics:
+            while comp_bics:
+                g, level_dict, part_emb = comp_bics.pop()
                 mult = self.k / k
                 assert mult == len(pre_imgs)
                 g_prod, mp_dict = prod_of_level_graph(self, g, part_emb)
@@ -1278,23 +1282,30 @@ class GeneralisedKStratum(SageObject):
                     deck_g = {l: mp_dict_inv[self.deck[mp_dict[l]]]
                               for l in g_prod.leglist}
                     g_prod.set_deck(self.k, deck_g)
-                EG = (self, g_prod, mp_dict, level_dict)
+                EG = (g_prod, mp_dict, level_dict)
                 emb_bic_list_cur.append(EG)
+            print("done")
+            del comp_bics
             emb_bic_list.append(emb_bic_list_cur)
+            del emb_bic_list_cur
         # The elements of _bics are now products of the (embedded) bics of the components
         # Careful: The only ones that are not allowed are those, where all
         #       components are on one level!!
+        print("iter 4")
         prod_bics = itertools.product(*emb_bic_list)
         bics = []
         for prod_graph in prod_bics:
-            # levels are stored in values of the dict in component 3 of each
+            # levels are stored in values of the dict in component 2 of each
             # tuple:
-            if any(0 in g[3].values() for g in prod_graph) and \
-               any(-1 in g[3].values() for g in prod_graph):
+            if any(0 in g[2].values() for g in prod_graph) and \
+               any(-1 in g[2].values() for g in prod_graph):
                 # NOTE: This actually builds the EmbeddedLevelGraphs!
-                pg = unite_embedded_graphs(prod_graph)
+                pg = unite_embedded_graphs(self, prod_graph)
                 if pg.is_legal():  # check r-GRC
                     bics.append(pg)
+        del emb_bic_list
+        del prod_bics
+        print("check for iso")
         # isomorphism classes:  (possibly figure out how to check earlier?)
         return admcycles.diffstrata.bic.isom_rep(bics)
 

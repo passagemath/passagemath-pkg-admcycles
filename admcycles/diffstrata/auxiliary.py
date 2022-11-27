@@ -19,7 +19,7 @@ import admcycles.diffstrata.sig
 #################################################################
 
 
-def unite_embedded_graphs(gen_LGs):
+def unite_embedded_graphs(X, gen_LGs):
     """
     Create a (disconnected) EmbeddedLevelGraph from a tuple of tuples that generate EmbeddedLevelGraphs.
 
@@ -47,64 +47,65 @@ def unite_embedded_graphs(gen_LGs):
     renumbered (continuously, starting with 1), and the levels numbered
     according to the embedding.
     """
-    newgenera = []
-    newlevels = []
-    newlegs = []
-    newpoleorders = {}
-    newedges = []
-    newdmp = {}
-    newdlevels = {}
-    newdeck = {}
-    max_leg_number = 0
-    oldX = gen_LGs[0][0]  # for check that all belong to the same stratum:
-    new_cover_of_k = oldX.k
-    for emb_g in gen_LGs:
-        # Unpack tuple:
-        X, LG, dmp, dlevels = emb_g
-        if LG.deck is None:
-            newdeck = None
-            new_cover_of_k = None
-        if X != oldX:
-            raise RuntimeError(
-                "Can't unite graphs on different Strata! %r" % gen_LGs)
-        # the genera are just appended
-        newgenera += LG.genera
-        # same for the levels, but while we're at it, we might just as well
-        # replace them by their embedding (then newdlevels will be trivial)
-        # and these should be consistens for all graphs in the tuple.
-        # Thus, newdlevels will be the identity.
-        newlevels += [dlevels[l] for l in LG.levels]
-        # the legs will have to be renumbered
-        leg_dict = {}  # old number -> new number
-        legs = 0
-        for i, l in enumerate(flatten(LG.legs)):
-            newlegnumber = max_leg_number + i + 1
-            leg_dict[l] = newlegnumber
-            # while we're at it, we add the pole orders:
-            newpoleorders[newlegnumber] = LG.poleorders[l]
-            # For the dictionary of marked points (for the embedding), we
-            # must distinguish if this is a marked point or a half-edge.
-            # Marked points are simply the ones for which we have a key
-            # in dmp :-)
-            try:
-                newdmp[newlegnumber] = dmp[l]
-            except KeyError:
-                pass
-            legs += 1
-        max_leg_number += legs
-        # append (nested) list of legs:
-        newlegs += [[leg_dict[l] for l in comp] for comp in LG.legs]
-        # finally, the edges are renumbered accordingly:
-        newedges += [(leg_dict[e[0]], leg_dict[e[1]]) for e in LG.edges]
-        # we collect the data for the deck transformation:
-        if newdeck is not None:
-            for l in LG.leglist:
-                newdeck[leg_dict[l]] = leg_dict[LG.deck[l]]
-    # the levels are already numbered according to the embedding dict
-    newdlevels = {l: l for l in newlevels}
-    newLG = admcycles.diffstrata.levelgraph.LevelGraph(
-        newgenera, newlegs, newedges, newpoleorders, newlevels, new_cover_of_k, newdeck
-    )
+    if len(gen_LGs) == 1 and gen_LGs[0][0].cover_of_k is not None:
+        newLG, newdmp, newdlevels = gen_LGs[0]
+        assert newLG.cover_of_k == X.k
+    else:
+        newgenera = []
+        newlevels = []
+        newlegs = []
+        newpoleorders = {}
+        newedges = []
+        newdmp = {}
+        newdlevels = {}
+        newdeck = {}
+        max_leg_number = 0
+        new_cover_of_k = X.k
+
+        for emb_g in gen_LGs:
+            # Unpack tuple:
+            LG, dmp, dlevels = emb_g
+            if LG.deck is None:
+                newdeck = None
+                new_cover_of_k = None
+            # the genera are just appended
+            newgenera += LG.genera
+            # same for the levels, but while we're at it, we might just as well
+            # replace them by their embedding (then newdlevels will be trivial)
+            # and these should be consistens for all graphs in the tuple.
+            # Thus, newdlevels will be the identity.
+            newlevels += [dlevels[l] for l in LG.levels]
+            # the legs will have to be renumbered
+            leg_dict = {}  # old number -> new number
+            legs = 0
+            for i, l in enumerate(flatten(LG.legs)):
+                newlegnumber = max_leg_number + i + 1
+                leg_dict[l] = newlegnumber
+                # while we're at it, we add the pole orders:
+                newpoleorders[newlegnumber] = LG.poleorders[l]
+                # For the dictionary of marked points (for the embedding), we
+                # must distinguish if this is a marked point or a half-edge.
+                # Marked points are simply the ones for which we have a key
+                # in dmp :-)
+                try:
+                    newdmp[newlegnumber] = dmp[l]
+                except KeyError:
+                    pass
+                legs += 1
+            max_leg_number += legs
+            # append (nested) list of legs:
+            newlegs += [[leg_dict[l] for l in comp] for comp in LG.legs]
+            # finally, the edges are renumbered accordingly:
+            newedges += [(leg_dict[e[0]], leg_dict[e[1]]) for e in LG.edges]
+            # we collect the data for the deck transformation:
+            if newdeck is not None:
+                for l in LG.leglist:
+                    newdeck[leg_dict[l]] = leg_dict[LG.deck[l]]
+        # the levels are already numbered according to the embedding dict
+        newdlevels = {l: l for l in newlevels}
+        newLG = admcycles.diffstrata.levelgraph.LevelGraph(
+            newgenera, newlegs, newedges, newpoleorders, newlevels, new_cover_of_k, newdeck
+        )
     return admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(
             X, newLG, newdmp, newdlevels
     )

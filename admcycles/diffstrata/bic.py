@@ -482,6 +482,8 @@ def construct_graphs(sig, bottom_level, edges, top_level):
     # We iterate over the cartesian product of all permutations of the numers (0, ..., o_i-1)
     # where o_i is the multiplicity the order o appears in the signature.
     first_permutation = True
+    # A lot of permutations give isomorphic graph. TODO maybe figure this out befor creating all the graphs?
+    found = []
     for mapping_perm in cartesian_product_iterator([
             list(Permutations(list(range(len(ord_to_leg[o]))))) for o in orders]):
         # We build a dict "mapping", such that mapping[l] is the index (counted form 1!)
@@ -505,7 +507,9 @@ def construct_graphs(sig, bottom_level, edges, top_level):
             if not graph.is_legal(quiet=True):
                 return
             first_permutation = False
-        yield graph
+        if not any(gr.is_isomorphic(graph) for gr in found):
+            found.append(graph)
+            yield graph
 
 
 def bic_alt_noiso(sig):
