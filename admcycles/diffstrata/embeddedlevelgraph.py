@@ -1,4 +1,6 @@
 import itertools
+from collections import defaultdict
+from copy import deepcopy
 
 # pylint does not know sage
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
@@ -11,6 +13,7 @@ from sage.arith.misc import gcd  # pylint: disable=import-error
 
 from admcycles.diffstrata.auxiliary import get_orbits
 import admcycles.diffstrata
+from admcycles.diffstrata.sig import Signature
 
 class EmbeddedLevelGraph(SageObject):
     """
@@ -59,7 +62,6 @@ class EmbeddedLevelGraph(SageObject):
         self.X = X
         self.dmp = dmp
         self.dmp_inv = {value: key for key, value in dmp.items()}
-        self.add_vertices_at_infinity()
         self.dlevels = dlevels
         self.dlevels_inv = {value: key for key, value in dlevels.items()}
         self._top = None
@@ -254,44 +256,115 @@ class EmbeddedLevelGraph(SageObject):
             self.split()
         return self._emb_top
 
-    def add_vertices_at_infinity(self):
+    @cached_method
+    def free_poles(self):
+        legs_in_res = [self.dmp_inv[p] for rc in self.X.res_cond for p in rc]
+        return [l for ls in self.LG.legs for l in ls
+                    if self.LG.poleorders[l] < 0 and \
+                    not self.LG.is_halfedge(l) and \
+                    l not in legs_in_res]
+
+    def stratum_from_level(self, l):
         """
-        We add the vertices at infinity to the underlying_graph of self.LG.
+        Return the KLevelStratum at (relative) level l.
 
-        These are given by the residue conditions.
+        INPUT:
 
-        More precisely: Recall that the underlying_graph of self.LG has vertices
-        and edges of self.LG stored in the form UG_vertex = (vertex number, genus, 'LG')
-        and edges of the underlying graph are of the form: (UG_vertex, UG_vertex, edge name)
-        We now add vertices 'at level infinity' by adding, for each res_cond of self.X
+        l (int): relative level number (0,...,codim)
 
-        * a UG_vertex called (i, 0, 'res') (where i is the index of the condition in res_cond
-          we are currently considering) and edges so that each residue
-          condition corresponds to an edge from the corresponding pole to some
-          residue at 'level infinity'. We store these in the form:
-        * (res_vertex, UG_vertex, resiedgej)
-          Here UG_vertex is the vertex of self.LG, in the form (vertex number, genus, 'LG'),
-          that res_vertex is attached to and j is the leg of that vertex (as a leg of self.LG!)
-          corresponding to the pole that resi should be attached to.
+        OUTPUT:
+
+        KLevelStratum: the KLevelStratum, i.e.
+
+        * a list of Signatures (one for each vertex on the level)
+        * a list of residue conditions, i.e. a list [res_1,...,res_r]
+          where each res_k is a list of tuples [(i_1,j_1),...,(i_n,j_n)]
+          where each tuple (i,j) refers to the point j (i.e. index) on the
+          component i and such that the residues at these points add up
+          to 0.
+        * a dictionary of legs, i.e. n -> (i,j) where n is the original
+          number of the point (on the LevelGraph self) and i is the
+          number of the component, j the index of the point in the signature tuple.
+
+        Note that KLevelStratum is a GeneralisedStratum together with
+        a leg dictionary.
         """
-        # remove any that might already be there:
-        existing_residues = [v for v in self.LG.underlying_graph.vertices(sort=True)
-                             if v[2] == 'res']
-        for v in existing_residues:
-            self.LG.underlying_graph.delete_vertex(v)
-        # remove any non-free poles:
-        self.LG.nonfree_poles = []
-        # add a vertex for every residue condition:
-        # TODO: remove duplicates?
-        edges = []
-        for i, rc in enumerate(self.X.res_cond):
-            v_name = (i, 0, 'res')
-            for p in rc:
-                e_name = 'res%redge%r' % (i, self.dmp_inv[p])
-                v_on_graph = self.LG.vertex(self.dmp_inv[p])
-                edges.append((self.LG.UG_vertex(v_on_graph), v_name, e_name))
-                self.LG.nonfree_poles.append(self.dmp_inv[p])
-        self.LG.underlying_graph.add_edges(edges)
+        if self.LG.is_horizontal():
+            raise NotImplementedError("Cannot extract levels of a graph with horizontal edges!")
+        internal_l = self.LG.internal_level_number(l)
+        # first, we extract the obvious information from self at this level:
+        vv = self.LG.verticesonlevel(internal_l)
+        legs_on_level = []
+        sigs = []
+        res_cond = []
+        leg_dict = {}
+        for i, v in enumerate(vv):
+            legs_on_level += [deepcopy(self.LG.legsatvertex(v))]
+            leg_dict.update([(n, (i, j))
+                             for j, n in enumerate(legs_on_level[-1])])
+            sig_v = Signature(tuple(self.LG.orderatleg(leg)
+                                    for leg in legs_on_level[-1]))
+            sigs += [sig_v]
+        # Now we construct the deck transformation for the new signature
+        deck = {}
+        for n, p in leg_dict.items():
+            deck[p] = leg_dict[self.LG.deck[n]]
+        # Now we hunt for residue conditions.
+        # We first build an adjacency list for the vertices above level l,
+        # including the vertices at infinity.
+        # We represent each vertex by its adjacent half-edges.
+        verts_above_l = [ls for i, ls in enumerate(self.LG.legs) if self.LG.levels[i] > internal_l]
+        # For each residue condition, we add a vertex and pseude-edges
+        next_l = max(max(ls) for ls in self.LG.legs) + 1
+        inf_edges = []
+        for rc in self.X.res_cond:
+            rc_legs = [self.dmp_inv[p] for p in rc]
+            v = []
+            for l in rc_legs:
+                v.append(next_l)
+                inf_edges.append((next_l, l))
+                next_l += 1
+            verts_above_l.append(v)
+        legs_to_verts = {l: i for i, ls in enumerate(verts_above_l) for l in ls}
+        adjacency = defaultdict(list)
+        for (l1, l2) in self.LG.edges + inf_edges:
+            if l1 in legs_to_verts and l2 in legs_to_verts:
+                adjacency[legs_to_verts[l1]].append(legs_to_verts[l2])
+                adjacency[legs_to_verts[l2]].append(legs_to_verts[l1])
+
+        conn_comps = []
+        to_handle = set(range(len(verts_above_l)))
+        while to_handle:
+            v = to_handle.pop()
+            current = [v]
+            current_new = [v]
+            while current_new:
+                v = current_new.pop()
+                for vv in adjacency[v]:
+                    if vv in current:
+                        continue
+                    else:
+                        current.append(vv)
+                        current_new.append(vv)
+                        to_handle.remove(vv)
+            conn_comps.append(current)
+
+        free_poles = self.free_poles()
+        has_free_pole = [any(l in free_poles for v in cc for l in verts_above_l[v]) for cc in conn_comps]
+
+        legs_to_cc = {l: i for i, cc in enumerate(conn_comps) for v in cc for l in verts_above_l[v]}
+        all_legs_on_level = flatten(legs_on_level)
+        # Now assemble the residue conditions
+        res_cond = [[] for _ in conn_comps]
+        for (l1, l2) in self.LG.edges + inf_edges:
+            if l2 in all_legs_on_level:
+                assert l1 in legs_to_verts
+                if has_free_pole[legs_to_cc[l1]]:
+                    continue
+                res_cond[legs_to_cc[l1]].append(leg_dict[l2])
+        res_cond = [rc for rc in res_cond if rc]
+        return admcycles.diffstrata.generalisedkstratum.KLevelStratum(
+            self.LG.cover_of_k, sigs, deck, res_cond, leg_dict)
 
     @property
     @cached_method
@@ -393,21 +466,7 @@ class EmbeddedLevelGraph(SageObject):
         try:
             LS = self._level[l]
         except KeyError:
-            # for the residue conditions: We add the residue conditions from
-            # the enveloping stratum:
-            # We do this by passing those poles with residue forced
-            # zero as those to be ignored in the residue calculations
-            # performed by the LevelGraph:
-            # We have to translate them to points on self:
-            # Note that self.LG knows the "level at infinity"
-            excluded_poles = tuple(self.dmp_inv[p] for p in flatten(
-                self.X.res_cond, max_level=1))
-            if "warning_poles_shown" not in globals():
-                global warning_poles_shown
-                warning_poles_shown = True
-                print("Warning: reset excluded poles")
-            excluded_poles = None
-            LS = self.LG.stratum_from_level(l, excluded_poles=excluded_poles)
+            LS = self.stratum_from_level(l)
             # add automorphism info
             LS.leg_orbits = []
             seen = set()
@@ -655,6 +714,44 @@ class EmbeddedLevelGraph(SageObject):
                for l in range(self.number_of_levels)):
             return False
         return True
+
+    def is_connected(self, with_infty=True):
+        if with_infty:
+            next_l = max(max(ls) for ls in self.LG.legs) + 1
+            inf_legs = []
+            inf_edges = []
+            for rc in self.X.res_cond:
+                rc_legs = [self.dmp_inv[p] for p in rc]
+                v = []
+                for l in rc_legs:
+                    v.append(next_l)
+                    inf_edges.append((next_l, l))
+                    next_l += 1
+                inf_legs.append(v)
+        else:
+            inf_legs = []
+            inf_edges = []
+
+        legs_to_verts = {l: i for i, ls in enumerate(self.LG.legs + inf_legs) for l in ls}
+        adjacency = defaultdict(list)
+        for (l1, l2) in self.LG.edges + inf_edges:
+            if l1 in legs_to_verts and l2 in legs_to_verts:
+                adjacency[legs_to_verts[l1]].append(legs_to_verts[l2])
+                adjacency[legs_to_verts[l2]].append(legs_to_verts[l1])
+
+        not_seen = set(range(1, len(self.LG.legs) + len(inf_legs)))
+        seen = [0]
+        new = [0]
+        while new:
+            v = new.pop()
+            for vv in adjacency[v]:
+                if vv in seen:
+                    continue
+                else:
+                    seen.append(vv)
+                    new.append(vv)
+                    not_seen.remove(vv)
+        return not bool(not_seen)
 
     def standard_markings(self):
         r"""

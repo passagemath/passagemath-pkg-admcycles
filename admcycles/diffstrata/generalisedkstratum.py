@@ -3065,7 +3065,7 @@ class GeneralisedKStratum(SageObject):
                 if not quiet:
                     print("Codimension", c, "Graph", repr(i) + ":", end=" ")
                 for l in range(g.numberoflevels()):
-                    L = g.stratum_from_level(l)
+                    L = emb_g.stratum_from_level(l)
                     if L.dim() == -1:
                         if quiet:
                             print("Codimension", c, "Graph",
@@ -5049,7 +5049,7 @@ class GeneralisedKStratum(SageObject):
                 print("Level %r disconnected." % self)
                 print("----------------------------------------------------")
             # Check if graph of residue conditions is disconnected:
-            if not LG.underlying_graph.is_connected():
+            if not G.is_connected():
                 print("TODO: Optimiziation potential: Even if the underlying abelian graph is disconnected, the k-graph may be connected.")
                 pass
                 """

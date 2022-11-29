@@ -1063,7 +1063,6 @@ class KLevelGraph(SageObject):
         * legdict is fine
         * maxleg is fine
         * maxlevel is fine
-        * underlying graph is fine
         """
         # TODO make into cached properties
         self.sortedlevels = sorted(self.levels)
@@ -1073,93 +1072,12 @@ class KLevelGraph(SageObject):
         # maxlevel is named a bit misleading, as it is the LOWEST level
         # (the max of the absolute values...)
         self.maxlevel = max([abs(l) for l in self.levels])
-        # construct the "underlying graph" (as a sage graph)
-        # the edges are labeled by their "real" name,
-        # the vertices are of the form (i,g_i,'LG')
-        # NOTE: In the case of an EmbeddedLevelGraph, vertices "at infinity" might
-        # be added to this!
-        self._underlying_graph = None
-        # NOTE: As for the vertices "at infinity", the non-free poles might
-        # be added in case of an EmbeddedLevelGraph!
-        self.nonfree_poles = []
 
     @property
     @cached_method
     def legdict(self):
         return {l: v for v in range(len(self.genera))
                         for l in self.legs[v]}
-
-
-    def UG_vertex(self, v):
-        """
-        Vertex of the underlying graph corresponding to v.
-
-        Args:
-            v (int): vertex number (index of self.genera)
-
-        Returns:
-            tuple: tuple encoding the vertex of the Underlying Graph.
-        """
-        return (v, self.genera[v], 'LG')
-
-    #################################################################
-    # Extract a subgraph
-    #################################################################
-
-    @property
-    def underlying_graph(self):
-        # TODO why does it not work if we make it into a cached_method?
-        if self._underlying_graph is None:
-            self._underlying_graph = Graph([[self.UG_vertex(i) for i in range(len(self.genera))],
-                                       [(self.UG_vertex(self.vertex(e[0])), self.UG_vertex(self.vertex(e[1])), e)
-                                        for e in self.edges]],
-                                      format='vertices_and_edges', loops=True, multiedges=True)
-        return self._underlying_graph
-
-    def UG_vertices_above_level(self, l):
-        """
-        The vertices above (internal) level l (including possible vertices at infinity).
-
-        Used for checking residue conditions.
-
-        Args:
-            l (int): internal level number
-
-        Returns:
-            list: list of vertices of self.underlying_graph
-        """
-        # note that verticesabove checks for >l
-        vertices_above = [self.UG_vertex(i) for i in self.verticesabove(l)]
-        vertices_above += [v for v in self.underlying_graph.vertices(sort=True)
-                           if v[2] == 'res']
-        return vertices_above
-
-    def UG_above_level(self, l):
-        """
-        Subgraph of Underlying Graph (including vertices at infinity) (strictly) above
-        (relative!) level l.
-
-        Args:
-            l (int): relative level number
-
-        Returns:
-            SAGE Graph: subgraph of self.underlying_graph with all vertices strictly
-                above level l.
-        """
-        internal_l = self.internal_level_number(l)
-        vertices = self.UG_vertices_above_level(internal_l)
-        abovegraph = self.underlying_graph.subgraph(vertices)
-        return abovegraph
-
-    def UG_without_infinity(self):
-        """
-        Subgraph of Underlying Graph without the vertices at infinity.
-
-        Returns:
-            SAGE graph
-        """
-        vertices = [self.UG_vertex(i) for i, _ in enumerate(self.genera)]
-        return self.underlying_graph.subgraph(vertices)
 
     #################################################################
     # Isomorphisms
