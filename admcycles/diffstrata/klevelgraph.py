@@ -236,8 +236,8 @@ class KLevelGraph(SageObject):
         Return the list of markings (non-edge legs) of self at vertex v.
         """
         if v is None:
-            return tuple([j for v in range(len(self.genera))
-                          for j in self.list_markings(v)])
+            return tuple(j for v in range(len(self.genera))
+                          for j in self.list_markings(v))
         s = set(self.legs[v])
         for e in self.edges:
             s -= set(e)
@@ -332,7 +332,6 @@ class KLevelGraph(SageObject):
     #    * canonical covers :
     #            returns : returns a list of all possible canonical covers of self
     #########################################################
-    @cached_method
     def vertex(self, leg):
         """
         The vertex (as index of genera) where leg is located.
@@ -345,23 +344,12 @@ class KLevelGraph(SageObject):
         """
         return self.legdict[leg]
 
-    @cached_method
-    def vertex_list(self):
-        return list(range(len(self.genera)))
-
-    @cached_method
-    def edges_list(self):
-        return self.edges
-
-    @cached_method
     def levelofvertex(self, v):
         return self.levels[v]
 
-    @cached_method
     def levelofleg(self, leg):
         return self.levelofvertex(self.vertex(leg))
 
-    @cached_method
     def orderatleg(self, leg):
         return self.poleorders[leg]
 
@@ -379,7 +367,6 @@ class KLevelGraph(SageObject):
         return [e for e in self.edges if self.vertex(e[0]) == v or
                 self.vertex(e[1]) == v]
 
-    @cached_method
     def legsatvertex(self, v):
         return self.legs[v]
 
@@ -399,7 +386,6 @@ class KLevelGraph(SageObject):
         return [l for l in self.legsatvertex(v) if self.orderatleg(l) <= -1 \
                 and not self.is_halfedge(l)]
 
-    @cached_method
     def genus(self, v=None):
         """
         Return the genus of vertex v.
@@ -440,7 +426,6 @@ class KLevelGraph(SageObject):
     def horizontaledgesatlevel(self, level):
         return [e for e in self.edgesatlevel(level) if self.is_horizontal(e)]
 
-    @cached_method
     def nextlowerlevel(self, l):
         """
         Return the next lower level number or  False if no legal level
@@ -532,7 +517,6 @@ class KLevelGraph(SageObject):
                 self._has_long_edge = False
         return self._has_long_edge
 
-    @cached_method
     def lowest_level(self):
         return self.sortedlevels[0]
 
@@ -692,7 +676,7 @@ class KLevelGraph(SageObject):
         return covers
 
     @cached_method
-    def is_legal(self,quiet=False,excluded_poles=None):
+    def is_legal(self,quiet=False):
         """
         Check if self has illegal vertices or edges, assuming that self is a primitive quadratic differential.
 
@@ -704,14 +688,11 @@ class KLevelGraph(SageObject):
         Return boolean
         """
         # Note that if there aren't any covers, we must return false.
-        assert excluded_poles is None
         return any(cov.is_legal() for cov, _ in self.canonical_covers())
 
-    @cached_method
     def prongs_list(self):
         return list(self.prongs.items())
 
-    @cached_method
     def prong(self, e):
         """
         The prong order is the pole order of the higher-level pole +k
@@ -855,8 +836,7 @@ class KLevelGraph(SageObject):
             return []
         if len(self.edges) != len(other.edges):
             return []
-        if sorted(l for l in flatten(self.legs) if not self.is_halfedge(l)) != \
-                sorted(l for l in flatten(other.legs) if not other.is_halfedge(l)):
+        if sorted(self.list_markings()) != sorted(other.list_markings()):
             return []
         for level in sorted(set(self.levels)):
             mus_self = sorted(div(self, v) for v in self.verticesonlevel(level))
@@ -865,7 +845,7 @@ class KLevelGraph(SageObject):
                 return []
 
         vmap = {}
-        lmap = {l: l for l in flatten(self.legs) if not self.is_halfedge(l)}
+        lmap = {l: l for l in self.list_markings()}
         # Check that lmap preserves the levels
         for l in lmap:
             if self.levels[self.vertex(l)] != other.levels[other.vertex(l)]:
@@ -946,7 +926,6 @@ class KLevelGraph(SageObject):
     #########################################################
     # Checks
     #########################################################
-    @cached_method
     def checkadmissible(self, quiet=False):
         """
         Run all kinds of checks on the level graph. Currently:
@@ -970,7 +949,6 @@ class KLevelGraph(SageObject):
             admissible = False
         return admissible
 
-    @cached_method
     def checkorders(self, quiet=False):
         """
         Check if the orders add up to k*(2g-2) on each component.
@@ -987,7 +965,6 @@ class KLevelGraph(SageObject):
                 return False
         return True
 
-    @cached_method
     def is_stable(self, quiet=False):
         """
         Check if graph is stable.
@@ -1013,7 +990,6 @@ class KLevelGraph(SageObject):
                 return False
         return True
 
-    @cached_method
     def checkedgeorders(self, quiet=False):
         """
         Check that the orders at nodes (i.e. edges) sum to -k*2 and that lower

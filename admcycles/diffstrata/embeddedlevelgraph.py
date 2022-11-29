@@ -150,30 +150,8 @@ class EmbeddedLevelGraph(SageObject):
             return False
         return self.LG == other.LG and self.dmp == other.dmp and self.dlevels == other.dlevels
 
-    @cached_method
     def is_bic(self):
         return self.LG.is_bic()
-
-    @property
-    def ell_quotient(self):
-        """
-        If self is a BIC: the lcm of the prongs of the k-quotient.
-
-        Raises:
-            RuntimeError: raised if self is not a BIC.
-
-        Returns:
-            int: lcm of the prongs.
-        """
-        # TODO UNUSED!! Maybe remove?
-        if self._ell is None:
-            if not self.is_bic():
-                raise RuntimeError("ell only defined for BICs!")
-            from admcycles.diffstrata.klevelgraphcover import KLevelGraphCover
-            cov = KLevelGraphCover.from_cover(self.LG)
-            self._ell = lcm(kappa / gcd(kappa, self.X.k)
-                                for kappa in cov.base.prongs.values())
-        return self._ell
 
     @property
     def ell(self):
@@ -259,9 +237,8 @@ class EmbeddedLevelGraph(SageObject):
     @cached_method
     def free_poles(self):
         legs_in_res = [self.dmp_inv[p] for rc in self.X.res_cond for p in rc]
-        return [l for ls in self.LG.legs for l in ls
+        return [l for l in self.LG.list_markings()
                     if self.LG.poleorders[l] < 0 and \
-                    not self.LG.is_halfedge(l) and \
                     l not in legs_in_res]
 
     def stratum_from_level(self, l):

@@ -211,7 +211,6 @@ class GeneralisedKStratum(SageObject):
         GeneralisedKStratumCache.clear()
 
     @property
-    @shared_cached
     def h0(self):
         return len(self._sig_list)
 
@@ -221,12 +220,10 @@ class GeneralisedKStratum(SageObject):
         return sum([sig.n for sig in self._sig_list])  # total number of points
 
     @property
-    @shared_cached
     def g(self):
         return [sig.g for sig in self._sig_list]
 
     @property
-    @shared_cached
     def _lookup(self):
         return {}
 
@@ -415,16 +412,6 @@ class GeneralisedKStratum(SageObject):
                                    for m in sig.sig)
 
     @shared_cached
-    def residue_conditions_from_RT(self):
-        """
-        TODO UNUSED!!
-        """
-        d = defaultdict(list)
-        for p in self._polelist:
-            d[p[0]].append(p)
-        return list(d.values())
-
-    @shared_cached
     def deck_pow(self, p):
         """
         Return the p-th power of the deck-transformation.
@@ -547,6 +534,7 @@ class GeneralisedKStratum(SageObject):
             k_sig_list.append(admcycles.diffstrata.sig.KSignature(cur_sig, self.k))
         return k_sig_list
 
+    @shared_cached
     def prim_k_sig_list(self):
         """
         For each primitive intermediate quotient yield a tuple
@@ -554,6 +542,7 @@ class GeneralisedKStratum(SageObject):
         k-differential and pre_imgs is a tuple (p_1, ..., p_n) where p_l[i] is a pre-image of the i-th entry of sig.
         Here the pre-image is given in the form (i', j') as usual.
         """
+        res = []
         handled_components = set()
         for i, sig in enumerate(self._sig_list):
             # It's sufficient to consider one component of each
@@ -592,12 +581,13 @@ class GeneralisedKStratum(SageObject):
             # pre-images are obtained by letteng deck^q act on pre_img for q=1,...,p-1.
             pre_imgs = [pre_img] + [[self.deck_pow(q)[j] for j in pre_img] for q in range(1, p)]
             try:
-                yield (k_i, admcycles.diffstrata.sig.KSignature(k_sig, k_i), pre_imgs)
+                res.append((k_i, admcycles.diffstrata.sig.KSignature(k_sig, k_i), pre_imgs))
             except(ValueError):
                 raise ValueError("The quotient of the i-th component under \
                 the %d-th power of the deck-transformation does not give a \
                 well-defined %d-differential: The signature would be %r." %
                 (p, k_i, k_sig))
+        return res
 
     @shared_cached
     def k_order(self, l):
@@ -1095,6 +1085,7 @@ class GeneralisedKStratum(SageObject):
             res_vec += [[int(p in res_c) for p in self._polelist]]
         return matrix(QQ, res_vec)
 
+    @shared_cached
     def matrix_from_deck_transformation(self):
         """
         Calculate the matrix for the deck transformation, i.e.
@@ -1742,7 +1733,8 @@ class GeneralisedKStratum(SageObject):
         assert NBprod.is_equidimensional(), "Not all summands in %s of same degree!" % NBprod
         return NBprod
 
-    @shared_cached
+    #TODO cache this?
+    #@shared_cached
     def gen_pullback(self, add_gen, o_enh_profile, amb_enh_profile=None):
         """
         Generalised pullback of additive generator to o_enh_profile in amb_enh_profile.
@@ -5018,7 +5010,7 @@ class GeneralisedKStratum(SageObject):
             if self.dim() == 0:
                 return coeff
             # We can just use admcycles to evaluate:
-            sig = next(self.prim_k_sig_list())[1]
+            sig = self.prim_k_sig_list()[0][1]
             KLG, lmap = LG.quotient_with_map()
 
             # We push down the psi-classes
@@ -5440,7 +5432,7 @@ class GeneralisedKStratum(SageObject):
                 (self.xi_pow(2 * g - 2) *
                  prod(self.psi(l) for l in range(1, n + 1))).evaluate()
         elif self.k == 2:
-            k, sig_k, pre_imgs = next(self.prim_k_sig_list())
+            k, sig_k, pre_imgs = self.prim_k_sig_list()[0]
             g = sig_k.g
             if self.k != k:
                 raise NotImplementedError("Only implemented for primitive strata")

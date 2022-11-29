@@ -210,7 +210,6 @@ class LevelGraph(KLevelGraph):
     # returns : the induced deck transformation on the vertices
     #########################################################
 
-    @cached_method
     def _pointtype(self, order):
         if order < 0:
             return "pole"
@@ -219,14 +218,12 @@ class LevelGraph(KLevelGraph):
         else:
             return "zero"
 
-    @cached_method
     def is_meromorphic(self):
         """
         Returns True iff at least one of the MARKED POINTS is a pole.
         """
         return any(self.orderatleg(l) < 0 for l in self.list_markings())
 
-    @cached_method
     def highestorderpole(self, v):
         """
         Returns the leg with the highest order free pole at v, -1 if no poles found.
@@ -604,53 +601,6 @@ class LevelGraph(KLevelGraph):
     def quotient(self):
         return self.quotient_with_map()[0]
 
-    #################################################################
-    # Check Residue condition (via inconvenient vertices/edges)
-    #################################################################
-
-    @cached_method
-    def is_inconvenient_vertex(self, v):
-        """
-        Check if vertex is inconvenient, i.e.
-        * g = 0
-        * no simple poles
-        * there exists a pole order m_i such that m_i > sum(m_j)-p-1
-        Return boolean
-        """
-        # inconvenient vertices are of genus 0 and have no simple poles.
-        if self.genus(v) > 0 or len(self.simplepolesatvertex(v)) > 0:
-            return False
-        # check inequality
-        ll = self.legsatvertex(v)
-        poles = [l for l in ll if self.orderatleg(l) < 0]
-        polesum = sum([-self.orderatleg(l) for l in poles])
-        p = len(poles)
-        for l in ll:
-            if self.orderatleg(l) > polesum - p - 1:
-                return True
-        return False
-
-    def _redeemed_by_merom_in_comp(self, G, excluded_poles=None):
-        """
-        Check if there is a pole in the subgraph G (intended to be a connected
-        component above a vertex).
-
-        excluded_poles are ignored (for r-GRC).
-
-        Returns boolean (True = exists a pole)
-        """
-        if excluded_poles is None:
-            excluded_poles = []
-        for w in G.vertices(sort=False):
-            if w[2] == 'res':  # vertex at infinity
-                continue
-            for l in self.list_markings(w[0]):
-                if (self.orderatleg(l) < 0) and (l not in excluded_poles) and \
-                        (l not in self.nonfree_poles):
-                    return True
-        return False
-
-    @cached_method
     def embedded_level_graph(self):
         """
         Returns one possible embedded level graph with self as the underlying graph
@@ -674,11 +624,9 @@ class LevelGraph(KLevelGraph):
         return admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(X, self, dmp, dlevels)
 
     @cached_method
-    def is_legal(self, quiet=False, excluded_poles=None):
+    def is_legal(self, quiet=False):
         """
         Check if self has illegal vertices or edges.
-
-        excluded_poles may be a tuple (hashing!) of poles to be excluded for r-GRC.
 
         WARNING: This function is only supposed to work if self is connected,
         but for performance reasons we do not check this!
