@@ -8,6 +8,7 @@ import inspect
 from sympy.utilities.iterables import partitions
 from collections import defaultdict
 import functools
+import gc
 
 # pylint does not know sage
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
@@ -1288,6 +1289,7 @@ class GeneralisedKStratum(SageObject):
             del comp_bics
             emb_bic_list.append(emb_bic_list_cur)
             del emb_bic_list_cur
+            gc.collect()
         # The elements of _bics are now products of the (embedded) bics of the components
         # Careful: The only ones that are not allowed are those, where all
         #       components are on one level!!
@@ -1310,6 +1312,7 @@ class GeneralisedKStratum(SageObject):
                     bics.append(pg)
         del emb_bic_list
         del prod_bics
+        gc.collect()
         print("check for iso")
         # isomorphism classes:  (possibly figure out how to check earlier?)
         return admcycles.diffstrata.bic.isom_rep(bics)
