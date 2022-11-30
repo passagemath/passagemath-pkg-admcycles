@@ -891,43 +891,10 @@ class EmbeddedLevelGraph(SageObject):
                 ldict[l] = next_l
                 next_l += 1
         other_LG = other.LG.relabel(ldict, tidyup=False)
-
-        # We adjust the level numbers of other_LG to make our live easier
-        if not self.number_of_levels == other.number_of_levels:
-            return
-        self_levels = sorted(set(self.LG.levels))
-        other_levels = sorted(set(other.LG.levels))
-        level_dict = {a: b for a, b in zip(other_levels, self_levels)}
-        new_levels = [level_dict[a] for a in other.LG.levels]
-        other_LG.levels = new_levels
-        other_LG = admcycles.diffstrata.levelgraph.LevelGraph(
-                other_LG.genera,
-                other_LG.legs,
-                other_LG.edges,
-                other_LG.poleorders,
-                new_levels,
-                other_LG.cover_of_k,
-                other_LG.deck,
-                other_LG.quiet)
         
-        # We now iterate through all isomorphisms of self.LG and other_LG and
-        # check the compatibility with the deck transformation
-
-        isoms = []
-        for (vmap, lmap) in self.LG.isomorphisms(other_LG):
-            if self.X.k == 1:
-                isoms.append((vmap, lmap))
-            good_isom = True
-            for l1, l2 in lmap.items():
-                if lmap[self.LG.deck[l1]] != other_LG.deck[l2]:
-                    good_isom = False
-                    break
-            if good_isom:
-                isoms.append((vmap, lmap))
-
         # We need to translate the isomorphisms back to the original marking of other
         ldict_inv = {l2: l1 for l1, l2 in ldict.items()}
-        for (vmap, lmap) in isoms:
+        for (vmap, lmap) in self.LG.isomorphisms(other_LG):
             lmap_corrected = {l1: ldict_inv[l2] for l1, l2 in lmap.items()}
             yield (vmap, lmap_corrected)
 

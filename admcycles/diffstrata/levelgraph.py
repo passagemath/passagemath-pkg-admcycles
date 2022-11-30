@@ -276,6 +276,13 @@ class LevelGraph(KLevelGraph):
                     for l in flatten(self.legs)):
                 ret.append((v_map, l_map))
         return ret
+
+    def isomorphisms(self, other):
+        return KLevelGraph.isomorphisms(self, other, (self.deck, other.deck))
+
+    def is_isomorphic(self, other):
+        return bool(self.isomorphisms(other))
+
     #########################################################
     # end interface
     #########################################################

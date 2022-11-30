@@ -718,10 +718,16 @@ class KLevelGraph(SageObject):
         """
         return self.isomorphisms(self)
 
-    def isomorphisms(self, other):
+    def isomorphisms(self, other, invariant_under=None):
         """
         Return a list of all isomorphisms of self and other
         Each isomorphism is given as tuple (vmap, lmap).
+
+        invariant_under might by a tuple (deck_self, deck_other) of deck
+        transformations on the legs of self and other. If given, only
+        return isomorphisms preserving those transformations.
+        WARNING: We assume without test that the deck transformations
+        preserve the levels and the pole orders.
 
         EXAMPLES::
 
@@ -751,38 +757,62 @@ class KLevelGraph(SageObject):
             Given a map of the vertices vs of self, returs all possible
             completions of the partial leg map.
             """
-            # Collect the unmapped legs of each vertex
-            unmapped_legs_self = {}
-            unmapped_legs_other = {}
-            for v in vs:
-                unmapped_legs_self[v] = [l for l in self.legs[v] if l not in part_lmap]
-                unmapped_legs_other[vmap[v]] = [l for l in other.legs[vmap[v]] if l not in part_lmap.values()]
             cur_part_maps = [part_lmap]
             for v in vs:
+                # We need to map the unmapped legs of v to the unmapped
+                # legs of vmap[v], such that the poleorders agree
+                # TODO can be imporved by sorting first
+                maps_v = []
+                one_map = cur_part_maps[0]
+                ls_v1 = [l for l in self.legs[v] if l not in one_map]
+                ls_v2 = [l for l in other.legs[vmap[v]] if l not in one_map.values()]
+                for perm in itertools.permutations(ls_v2):
+                    candidate = {l1: l2 for l1, l2 in zip(ls_v1, perm)}
+                    if any(self.poleorders[l1] != other.poleorders[l2]
+                           for l1, l2 in candidate.items()):
+                        continue
+                    maps_v.append(candidate)
                 _cur_part_maps = cur_part_maps
                 cur_part_maps = []
-                for m in _cur_part_maps:
-                    # We need to map the unmapped legs of v to the unmapped
-                    # legs of vmap[v], such that the poleorders agree
-                    # TODO can be imporved by sorting first
-                    ls_v1 = unmapped_legs_self[v]
-                    ls_v2 = unmapped_legs_other[vmap[v]]
-                    for perm in itertools.permutations(ls_v2):
-                        if all(self.poleorders[l1] == other.poleorders[l2]
-                               for l1, l2 in zip(ls_v1, perm)):
-                            mm = m.copy()
-                            for l1, l2 in zip(ls_v1, perm):
-                                mm[l1] = l2
-                            cur_part_maps.append(mm)
+                for m, m_v in cartesian_product_iterator([_cur_part_maps, maps_v]):
+                    mm = m.copy()
+                    mm.update(m_v)
+                    cur_part_maps.append(mm)
+                if invariant_under is not None:
+                    # Make sure that the current transformation is invariant
+                    # unde the deck transformations and add all legs that are
+                    # no forced.
+                    new_legs = ls_v1
+                    while new_legs:
+                        l1 = new_legs.pop()
+                        l1_deck = invariant_under[0][l1]
+                        if l1_deck not in new_legs and l1_deck not in cur_part_maps[0]:
+                            new_legs.append(l1_deck)
+                        _cur_part_maps = cur_part_maps
+                        cur_part_maps = []
+                        for m in _cur_part_maps:
+                            bad_map = False
+                            l2 = m[l1]
+                            l2_deck = invariant_under[1][l2]
+                            if l1_deck in m:
+                                if m[l1_deck] == l2_deck:
+                                    cur_part_maps.append(m)
+                            else:
+                                if l2_deck not in m.values():
+                                    m[l1_deck] = l2_deck
+                                    cur_part_maps.append(m)
+                        if not cur_part_maps:
+                            return []
+                            
             return cur_part_maps
 
-        def level_isomorphisms(level, part_lmap):
+        def level_isomorphisms(l_self, l_other, part_lmap):
             """
             An iterator yielding all isomorphisms of the given level that
             respect the partial leg map given my part_lmap.
             """
-            vs_self = self.verticesonlevel(level)
-            vs_other = other.verticesonlevel(level)
+            vs_self = self.verticesonlevel(l_self)
+            vs_other = other.verticesonlevel(l_other)
             """
             # We already checked this
             if len(vs_self) != len(vs_other):
@@ -838,9 +868,18 @@ class KLevelGraph(SageObject):
             return []
         if sorted(self.list_markings()) != sorted(other.list_markings()):
             return []
-        for level in sorted(set(self.levels)):
-            mus_self = sorted(div(self, v) for v in self.verticesonlevel(level))
-            mus_other = sorted(div(other, v) for v in other.verticesonlevel(level))
+
+        # The level might have a different numbering
+        if not self.numberoflevels() == other.numberoflevels():
+            return
+        self_levels = sorted(set(self.levels))
+        other_levels = sorted(set(other.levels))
+        level_dict = {a: b for a, b in zip(other_levels, self_levels)}
+
+        # More quick tests
+        for l_other, l_self in level_dict.items():
+            mus_self = sorted(div(self, v) for v in self.verticesonlevel(l_self))
+            mus_other = sorted(div(other, v) for v in other.verticesonlevel(l_other))
             if mus_self != mus_other:
                 return []
 
@@ -848,19 +887,24 @@ class KLevelGraph(SageObject):
         lmap = {l: l for l in self.list_markings()}
         # Check that lmap preserves the levels
         for l in lmap:
-            if self.levels[self.vertex(l)] != other.levels[other.vertex(l)]:
+            if self.levels[self.vertex(l)] != level_dict[other.levels[other.vertex(l)]]:
                 return []
+        # Check that lmap is invariant under deck
+        if invariant_under is not None:
+            for l in lmap:
+                if invariant_under[0][l] != invariant_under[1][l]:
+                    return []
         part_maps = [(vmap, lmap)]
         # we travers all levels from bottom to top
-        for level in sorted(set(self.levels)):
+        for l_other, l_self in level_dict.items():
             _part_maps = part_maps
             part_maps = []
-            es_self = self.edgesgoingupfromlevel(level)
-            es_other = other.edgesgoingupfromlevel(level)
+            es_self = self.edgesgoingupfromlevel(l_self)
+            es_other = other.edgesgoingupfromlevel(l_other)
             if len(es_self) != len(es_other):
                 return []
             for vmap, lmap in _part_maps:
-                for vmap_level, lmap_level in level_isomorphisms(level, lmap):
+                for vmap_level, lmap_level in level_isomorphisms(l_self, l_other, lmap):
                     vv = vmap.copy()
                     vv.update(vmap_level)
                     ll = lmap.copy()
@@ -879,7 +923,7 @@ class KLevelGraph(SageObject):
                                 # We need to check that l2_high is actually
                                 # on the same level as l1_high
                                 if self.levels[self.vertex(l1_high)] != \
-                                        other.levels[other.vertex(l2_high)]:
+                                        level_dict[other.levels[other.vertex(l2_high)]]:
                                     good_map = False
                                     break
                                 ll[l1_high] = l2_high
