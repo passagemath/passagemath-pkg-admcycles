@@ -7,7 +7,6 @@ from sage.rings.integer_ring import ZZ  # pylint: disable=import-error
 from sage.arith.functions import lcm  # pylint: disable=import-error
 from sage.misc.misc import subsets  # pylint: disable=import-error
 from sage.misc.flatten import flatten  # pylint: disable=import-error
-from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
 from sage.misc.mrange import cartesian_product_iterator  # pylint: disable=import-error
 
 #import admcycles.diffstrata.generalisedstratum
@@ -243,7 +242,6 @@ class LevelGraph(KLevelGraph):
         new_deck = {l1 + n : l2 + n for l1, l2 in self.deck.items()}
         return LevelGraph(self.genera, new_legs, new_edges, new_poleorders, self.levels, self.cover_of_k, new_deck)
 
-    @cached_method
     def deck_v(self):
         res = {}
         for v, ls in enumerate(self.legs):
@@ -255,7 +253,6 @@ class LevelGraph(KLevelGraph):
         self.cover_of_k = cover_of_k
         self.deck = deck
 
-    @cached_method
     def descending_automorphisms(self):
         """
         Return the subset of automorphisms that descend to well-defined automorphisms of the quotient.
@@ -566,7 +563,6 @@ class LevelGraph(KLevelGraph):
         vertex_list = [v[0] for v in G.vertices() if v[2] == 'LG']
         return self.extract(vertex_list, G.edge_labels())
 
-    @cached_method
     def quotient_with_map(self):
         import admcycles.diffstrata.auxiliary as aux
         ltau = self.deck
@@ -630,7 +626,6 @@ class LevelGraph(KLevelGraph):
         dmp = {l: X._rename_dict[p] for l, p in dmp.items()}
         return admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(X, self, dmp, dlevels)
 
-    @cached_method
     def is_legal(self, quiet=False):
         """
         Check if self has illegal vertices or edges.

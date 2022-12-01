@@ -6,7 +6,6 @@ from copy import deepcopy
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
 from sage.matrix.constructor import matrix  # pylint: disable=import-error
 from sage.misc.flatten import flatten  # pylint: disable=import-error
-from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
 from sage.rings.rational_field import QQ  # pylint: disable=import-error
 from sage.arith.functions import lcm  # pylint: disable=import-error
 from sage.arith.misc import gcd  # pylint: disable=import-error
@@ -234,7 +233,6 @@ class EmbeddedLevelGraph(SageObject):
             self.split()
         return self._emb_top
 
-    @cached_method
     def free_poles(self):
         legs_in_res = [self.dmp_inv[p] for rc in self.X.res_cond for p in rc]
         return [l for l in self.LG.list_markings()
@@ -344,7 +342,6 @@ class EmbeddedLevelGraph(SageObject):
             self.LG.cover_of_k, sigs, deck, res_cond, leg_dict)
 
     @property
-    @cached_method
     def residue_matrix_from_RT(self):
         """
         The matrix associated to the residue conditions imposed by the residue theorem
@@ -367,7 +364,6 @@ class EmbeddedLevelGraph(SageObject):
         return matrix(QQ, rows)
 
     @property
-    @cached_method
     def full_residue_matrix(self):
         """
         Residue matrix with GRC conditions and RT conditions (for each vertex).
@@ -500,7 +496,6 @@ class EmbeddedLevelGraph(SageObject):
                 "leg %r not in any orbit %r of %r" %
                 (leg, self.level(level).leg_orbits, self.level(level)))
 
-    @cached_method
     def edge_orbit(self, edge):
         """
         The edge orbit of edge in self.

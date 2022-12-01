@@ -6,7 +6,6 @@ import itertools
 from sage.combinat.set_partition import SetPartitions  # pylint: disable=import-error
 from sage.functions.generalized import sign  # pylint: disable=import-error
 from sage.graphs.graph import Graph  # pylint: disable=import-error
-from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
 from sage.misc.flatten import flatten  # pylint: disable=import-error
 from sage.misc.mrange import cartesian_product_iterator  # pylint: disable=import-error
 from sage.plot.text import text  # pylint: disable=import-error
@@ -212,7 +211,6 @@ class KLevelGraph(SageObject):
                                 self.sig.k == other.sig.k)
 
     # reimplementing the admcycles stuff we use:
-    @cached_method
     def g(self):
         genus = sum(self.genera) + len(self.edges) - \
             len(self.genera) + ZZ.one()
@@ -230,7 +228,6 @@ class KLevelGraph(SageObject):
                                     check=False)
         return self._stgraph
 
-    @cached_method
     def list_markings(self, v=None):
         r"""
         Return the list of markings (non-edge legs) of self at vertex v.
@@ -244,7 +241,6 @@ class KLevelGraph(SageObject):
         return tuple(s)
 
     @property
-    @cached_method
     def prongs(self):
         """
         Generate the dictionary edge : prong order.
@@ -353,16 +349,13 @@ class KLevelGraph(SageObject):
     def orderatleg(self, leg):
         return self.poleorders[leg]
 
-    @cached_method
     def ordersonvertex(self, v):
         return [self.orderatleg(leg) for leg in self.legsatvertex(v)]
 
-    @cached_method
     def verticesonlevel(self, level):
         return [v for v in range(len(self.genera))
                 if self.levelofvertex(v) == level]
 
-    @cached_method
     def edgesatvertex(self, v):
         return [e for e in self.edges if self.vertex(e[0]) == v or
                 self.vertex(e[1]) == v]
@@ -370,18 +363,15 @@ class KLevelGraph(SageObject):
     def legsatvertex(self, v):
         return self.legs[v]
 
-    @cached_method
     def is_halfedge(self, leg):
         """
         Check if leg has an edge attached to it.
         """
         return any(e[0] == leg or e[1] == leg for e in self.edges)
 
-    @cached_method
     def simplepolesatvertex(self, v):
         return [l for l in self.legsatvertex(v) if self.orderatleg(l) == -1]
 
-    @cached_method
     def freepolesatvertex(self, v):
         return [l for l in self.legsatvertex(v) if self.orderatleg(l) <= -1 \
                 and not self.is_halfedge(l)]
@@ -397,7 +387,6 @@ class KLevelGraph(SageObject):
         else:
             return self.genera[v]
 
-    @cached_method
     def numberoflevels(self):
         return len(set(self.levels))
 
@@ -406,7 +395,6 @@ class KLevelGraph(SageObject):
             self._is_bic = self.numberoflevels() == 2 and not self.is_horizontal()
         return self._is_bic
 
-    @cached_method
     def codim(self):
         """
         Return the codim = No. of levels of self + horizontal edges.
@@ -414,7 +402,6 @@ class KLevelGraph(SageObject):
         return (self.numberoflevels() - 1 +
                 sum(1 for e in self.edges if self.is_horizontal(e)))
 
-    @cached_method
     def edgesatlevel(self, level):
         """
         Return list of edges with at least one node at level.
@@ -422,7 +409,6 @@ class KLevelGraph(SageObject):
         return [e for e in self.edges if self.levelofleg(e[0]) == level or
                 self.levelofleg(e[1]) == level]
 
-    @cached_method
     def horizontaledgesatlevel(self, level):
         return [e for e in self.edgesatlevel(level) if self.is_horizontal(e)]
 
@@ -448,7 +434,6 @@ class KLevelGraph(SageObject):
         else:
             return self.sortedlevels[llindex]
 
-    @cached_method
     def internal_level_number(self, i):
         """
         Return the internal i-th level, e.g.
@@ -471,7 +456,6 @@ class KLevelGraph(SageObject):
         else:
             return reference_levels[i]
 
-    @cached_method
     def level_number(self, l):
         """
         Return the relative level number (positive!) of l, e.g.
@@ -493,7 +477,6 @@ class KLevelGraph(SageObject):
         except ValueError:
             return None
 
-    @cached_method
     def is_long(self, e):
         """
         Check if edge e is long, i.e. passes through more than one level.
@@ -506,7 +489,6 @@ class KLevelGraph(SageObject):
             self._is_long[e] = il
             return il
 
-    @cached_method
     def has_long_edge(self):
         if self._has_long_edge is None:
             for e in self.edges:
@@ -520,7 +502,6 @@ class KLevelGraph(SageObject):
     def lowest_level(self):
         return self.sortedlevels[0]
 
-    @cached_method
     def is_horizontal(self, e=None):
         """
         Check if edge e is a horizontal edge or if self has a horizontal edge.
@@ -532,7 +513,6 @@ class KLevelGraph(SageObject):
             return False
         return self.levelofleg(e[0]) == self.levelofleg(e[1])
 
-    @cached_method
     def has_loop(self, v):
         """
         Check if vertex v has a loop.
@@ -540,7 +520,6 @@ class KLevelGraph(SageObject):
         return any(self.vertex(e[0]) == self.vertex(e[1])
                    for e in self.edgesatvertex(v))
 
-    @cached_method
     def edgesgoingupfromlevel(self, l):
         """
         Return the edges going up from level l.
@@ -550,7 +529,6 @@ class KLevelGraph(SageObject):
         return [e for e in self.edges if self.levelofleg(e[1]) == l and
                 not self.is_horizontal(e)]
 
-    @cached_method
     def verticesabove(self, l):
         """
         Return list of all vertices above level l.
@@ -562,7 +540,6 @@ class KLevelGraph(SageObject):
         return [v for v in range(len(self.genera))
                 if self.levelofvertex(v) > l]
 
-    @cached_method
     def edgesabove(self, l):
         """
         Return a list of all edges above level l, i.e. start and end vertex
@@ -571,14 +548,12 @@ class KLevelGraph(SageObject):
         return [e for e in self.edges
                 if self.levelofleg(e[0]) > l and self.levelofleg(e[1]) > l]
 
-    @cached_method
     def crosseslevel(self, e, l):
         """
         Check if e crosses level l (i.e. starts > l and ends <= l)
         """
         return self.levelofleg(e[0]) > l and self.levelofleg(e[1]) <= l
 
-    @cached_method
     def edgesgoingpastlevel(self, l):
         """
         Return list of edges that go from above level l to below level l.
@@ -586,7 +561,6 @@ class KLevelGraph(SageObject):
         return [e for e in self.edges
                 if self.levelofleg(e[0]) > l > self.levelofleg(e[1])]
 
-    @cached_method
     def canonical_covers(self):
         """
         Compute all possible normalised primitive canonical covers of self.
@@ -675,7 +649,6 @@ class KLevelGraph(SageObject):
 
         return covers
 
-    @cached_method
     def is_legal(self,quiet=False):
         """
         Check if self has illegal vertices or edges, assuming that self is a primitive quadratic differential.
@@ -702,7 +675,6 @@ class KLevelGraph(SageObject):
         else:
             return self.orderatleg(e[1]) + self.k
 
-    @cached_method
     def automorphisms(self):
         """
         Return a list of all automorphisms of self.
@@ -942,7 +914,6 @@ class KLevelGraph(SageObject):
             assert sorted(lmap.values()) == sorted(flatten(other.legs)) # map is surjective
         return part_maps
 
-    @cached_method
     def is_connected(self):
         adjacency_dict = {v: [] for v in range(len(self.genera))}
         for e in self.edges:
@@ -1094,7 +1065,6 @@ class KLevelGraph(SageObject):
         self.maxlevel = max([abs(l) for l in self.levels])
 
     @property
-    @cached_method
     def legdict(self):
         return {l: v for v in range(len(self.genera))
                         for l in self.legs[v]}
