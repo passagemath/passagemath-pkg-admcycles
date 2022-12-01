@@ -331,7 +331,7 @@ def possible_bottom_levels(k, g_bottom, marked_points_bottom):
                 return (tuple(genera), tuple(marked_points))
 
     for genPart in Partitions(g_bottom):
-        genPart = list(genPart)
+        genPart = sorted(genPart)
         genPart.reverse()  # Make the order descinding
         for part in parts2[len(genPart)]:
             num_rational_comps = len(part[-1])
