@@ -948,6 +948,7 @@ class GeneralisedKStratum(SageObject):
                         lookup_list[-1].add(profile + (i,))
             lookup_list[-1] = list(lookup_list[-1])
             new_profiles = len(lookup_list[-1])
+            gc.collect()
         lookup_list.pop()
         return lookup_list
 
@@ -1193,6 +1194,7 @@ class GeneralisedKStratum(SageObject):
                 EmbeddedLevelGraph for every connected component that has
                 been fed to unite_embedded_graphs).
         """
+        print("Computing BICs for", [i[1] for i in self.prim_k_sig_list()])
         if self.is_empty():
             return
         # The BICs are the products of BICs for each connected component
@@ -1235,6 +1237,7 @@ class GeneralisedKStratum(SageObject):
                     global warning_part_emb_shown
                     warning_part_emb_shown = True
                     print("Warning: Very slow iteration over all embeddings")
+                seen = []
                 for exps in cartesian_product_iterator([[0]] + 
                         [range(k) for _ in range(len(one_pre) - 1)]):
                     # The exponents are in 0..k-1, i.e. are exponents for the
@@ -1247,8 +1250,14 @@ class GeneralisedKStratum(SageObject):
                     part_emb = [{l2 : self.deck_pow(e)[pi[l1 - 1]]
                                 for e, (l1, l2) in zip(exps_abs, one_pre.items())}
                                 for pi in pre_imgs]
+                    if part_emb in seen:
+                        continue
+                    else:
+                        seen.append(part_emb)
+                    # TODO IMPROVE!!!
                     #print(part_emb)
                     comp_bics.append((g, level_dict, part_emb))
+            print("comp_bics:", len(comp_bics))
             print("iter 2")
             if self.h0_k > 1:
                 # we need the smooth component on each level
@@ -1306,6 +1315,8 @@ class GeneralisedKStratum(SageObject):
         gc.collect()
         print("check for iso")
         # isomorphism classes:  (possibly figure out how to check earlier?)
+        import resource
+        print("Used memory:", resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, "MB")
         return admcycles.diffstrata.bic.isom_rep(bics)
 
     # Ideally, we could always work with enhanced profiles, never with graphs.
@@ -4281,6 +4292,7 @@ class GeneralisedKStratum(SageObject):
                             print("Product 0.", end=' ')
                             sys.stdout.flush()
                         break
+                    gc.collect()
                 if not quiet:
                     print('Done.')
                     sys.stdout.flush()
