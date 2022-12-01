@@ -1215,7 +1215,6 @@ class GeneralisedKStratum(SageObject):
             # So for now, we just store the generating info for each connected
             # component separately.
             comp_bics = []
-            print("iter 1")
             for g, dicl in admcycles.diffstrata.bic.bic_covers(sig):
                 level_dict = {g.internal_level_number(0): 0,
                               g.internal_level_number(-1): -1}
@@ -1257,8 +1256,6 @@ class GeneralisedKStratum(SageObject):
                     # TODO IMPROVE!!!
                     #print(part_emb)
                     comp_bics.append((g, level_dict, part_emb))
-            print("comp_bics:", len(comp_bics))
-            print("iter 2")
             if self.h0_k > 1:
                 # we need the smooth component on each level
                 KLG = admcycles.diffstrata.klevelgraph.smooth_KLG(sig)
@@ -1271,7 +1268,6 @@ class GeneralisedKStratum(SageObject):
                         {0: l},  # one for each level
                         part_emb
                     ))
-            print("iter 3")
             emb_bic_list_cur = []
             for g, level_dict, part_emb in ConsumeListIter(comp_bics):
                 mult = self.k / k
@@ -1285,7 +1281,6 @@ class GeneralisedKStratum(SageObject):
                     g_prod.set_deck(self.k, deck_g)
                 EG = (g_prod, mp_dict, level_dict)
                 emb_bic_list_cur.append(EG)
-            print("done")
             del comp_bics
             emb_bic_list.append(emb_bic_list_cur)
             del emb_bic_list_cur
@@ -1293,12 +1288,9 @@ class GeneralisedKStratum(SageObject):
         # The elements of _bics are now products of the (embedded) bics of the components
         # Careful: The only ones that are not allowed are those, where all
         #       components are on one level!!
-        print("iter 4")
         if len(emb_bic_list) > 1:
-            print("real product")
             prod_bics = itertools.product(*emb_bic_list)
         else:
-            print("consuming")
             prod_bics = ((elm,) for elm in ConsumeListIter(emb_bic_list[0]))
         bics = []
         for prod_graph in prod_bics:
@@ -1313,10 +1305,9 @@ class GeneralisedKStratum(SageObject):
         del emb_bic_list
         del prod_bics
         gc.collect()
-        print("check for iso")
         # isomorphism classes:  (possibly figure out how to check earlier?)
-        import resource
-        print("Used memory:", resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, "MB")
+        #import resource
+        #print("Used memory:", resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, "MB")
         return admcycles.diffstrata.bic.isom_rep(bics)
 
     # Ideally, we could always work with enhanced profiles, never with graphs.
