@@ -276,7 +276,7 @@ class AdditiveGenerator (SageObject):
         return level.dim()
 
     @property
-    def stack_factor(self):
+    def stack_factor_old(self):
         """
         The stack factor, that is the product of the prongs of the underlying graph
         divided by the product of the ells of the BICs and the automorphisms.
@@ -315,7 +315,7 @@ class AdditiveGenerator (SageObject):
             return self._stack_factor
 
     @property
-    def stack_factor_test(self):
+    def stack_factor(self):
         """
         The stack factor, that is the product of the prongs of the underlying graph
         divided by the product of the ells of the BICs and the automorphisms.
@@ -323,35 +323,37 @@ class AdditiveGenerator (SageObject):
         Returns:
             QQ: stack factor
         """
-        # to get g_Gamma, we have to take the product of prongs/lcm for
-        # each bic:
-        quot_LG = self._G.LG.quotient()
-        prod_kappa = 1
-        prod_gcds = 1
-        for kappa in quot_LG.prongs.values():
-            prod_kappa *= kappa
-            prod_gcds *= gcd(kappa, self._X.k)
+        try:
+            return self._stack_factor
+        except AttributeError:
+            # to get g_Gamma, we have to take the product of prongs/lcm for
+            # each bic:
+            quot_LG = self._G.LG.quotient()
+            prod_kappa = 1
+            prod_gcds = 1
+            for kappa in quot_LG.prongs.values():
+                prod_kappa *= kappa
+                prod_gcds *= gcd(kappa, self._X.k)
 
-        p, _ = self.enh_profile
+            p, _ = self.enh_profile
 
-        ell = 1
-        for i in p:
-            ell *= self._X.bics[i].ell
+            ell = 1
+            for i in p:
+                ell *= self._X.bics[i].ell
 
-        stack_factor = QQ(prod_kappa) / QQ(ell *
-                                     len(self._G.LG.descending_automorphisms()) *
-                                     prod_gcds)
+            self._stack_factor = QQ(prod_kappa) / QQ(ell *
+                                         len(self._G.LG.descending_automorphisms()) *
+                                         prod_gcds)
 
-        assert self._X.k == 2
-        for l in range(self._G.LG.numberoflevels()):
-            L = self._G.level(l)
-            for k, sig, _ in L.prim_k_sig_list():
-                if k == 2:
-                    continue
-                else:
-                    stack_factor /= 2**(len(sig.sig) - 1)
+            # If self has non-primitive components, we need to correct the
+            # factor
+            if self._X.k == 1:
+                pass
+            else:
+                for _, sig, _ in self_X.prim_k_sig_list():
+                    self._stack_factor *= (self._X.k / sig.k)**(len(sig.sig)-1)
 
-        return stack_factor
+            return self._stack_factor
 
     @cached_method
     def as_taut(self):
