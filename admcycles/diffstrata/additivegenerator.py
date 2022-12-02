@@ -5,7 +5,7 @@ from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
 from sage.rings.rational_field import QQ  # pylint: disable=import-error
 from sage.combinat.subset import Subsets  # pylint: disable=import-error
 from sage.misc.mrange import cartesian_product_iterator  # pylint: disable=import-error
-from sage.arith.misc import gcd  # pylint: disable=import-error
+from sage.arith.misc import gcd, is_prime  # pylint: disable=import-error
 
 import admcycles.admcycles
 import admcycles.stratarecursion
@@ -344,14 +344,14 @@ class AdditiveGenerator (SageObject):
 
             if self._X.k == 1:
                 pass
-            elif self._X.k == 2:
+            elif is_prime(self._X.k):
                 for l in range(self._G.LG.numberoflevels()):
                     L = self._G.level(l)
                     for k, sig, _ in L.prim_k_sig_list():
-                        if k == 2:
+                        if k == self._X.k:
                             continue
                         else:
-                            self._stack_factor /= QQ(2**(len(sig.sig) - 1))
+                            self._stack_factor /= QQ(self._X.k**(len(sig.sig) - 1))
             else:
                 raise NotImplementedError()
 

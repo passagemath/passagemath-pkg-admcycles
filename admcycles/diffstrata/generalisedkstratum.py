@@ -4256,16 +4256,8 @@ class GeneralisedKStratum(SageObject):
                     print('%r / %r, %r:' % (i + 1, total, ep), end=' ')
                     sys.stdout.flush()
                 p, _ = ep
-                ld = [self.bics[b].ell for b in p]
-                if p:
-                    NGammaTop = self.bics[p[0]].top.dim() + 1
-                else:
-                    NGammaTop = N + 1
-                ld_prod = 1
-                for l in ld:
-                    ld_prod *= l
                 AG = self.additive_generator(ep)
-                prod = ld_prod * NGammaTop * AG.stack_factor
+                prod = 1
                 if not quiet:
                     print("Calculating xi at", end=' ')
                     sys.stdout.flush()
@@ -4279,6 +4271,16 @@ class GeneralisedKStratum(SageObject):
                             print("Product 0.", end=' ')
                             sys.stdout.flush()
                         break
+                if prod != 0:
+                    ld = (self.bics[b].ell for b in p)
+                    ld_prod = 1
+                    for l in ld:
+                        ld_prod *= l
+                    if p:
+                        NGammaTop = self.bics[p[0]].top.dim() + 1
+                    else:
+                        NGammaTop = N + 1
+                    prod *= ld_prod * NGammaTop * AG.stack_factor
                 if not quiet:
                     print('Done.')
                     sys.stdout.flush()
