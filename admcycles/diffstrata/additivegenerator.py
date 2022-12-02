@@ -284,35 +284,32 @@ class AdditiveGenerator (SageObject):
         Returns:
             QQ: stack factor
         """
-        try:
-            return self._stack_factor
-        except AttributeError:
-            # to get g_Gamma, we have to take the product of prongs/lcm for
-            # each bic:
-            quot_LG = self._G.LG.quotient()
-            prod_kappa = 1
-            prod_gcds = 1
-            for kappa in quot_LG.prongs.values():
-                prod_kappa *= kappa
-                prod_gcds *= gcd(kappa, self._X.k)
+        # to get g_Gamma, we have to take the product of prongs/lcm for
+        # each bic:
+        quot_LG = self._G.LG.quotient()
+        prod_kappa = 1
+        prod_gcds = 1
+        for kappa in quot_LG.prongs.values():
+            prod_kappa *= kappa
+            prod_gcds *= gcd(kappa, self._X.k)
 
-            p, _ = self.enh_profile
+        p, _ = self.enh_profile
 
-            ell = 1
-            for i in p:
-                ell *= self._X.bics[i].ell
+        ell = 1
+        for i in p:
+            ell *= self._X.bics[i].ell
 
-            self._stack_factor = QQ(prod_kappa) / QQ(ell *
-                                         len(quot_LG.automorphisms()) *
-                                         (prod_gcds ** 2))
+        stack_factor = QQ(prod_kappa) / QQ(ell *
+                                     len(quot_LG.automorphisms()) *
+                                     (prod_gcds ** 2))
 
-            # We might have to correct the above stack factor.
-            # This is the case if there are multiple partially marked graphs
-            # that cover the same k-graph.
+        # We might have to correct the above stack factor.
+        # This is the case if there are multiple partially marked graphs
+        # that cover the same k-graph.
 
-            self._stack_factor *= self._X.stack_correction(self.enh_profile)
-    
-            return self._stack_factor
+        stack_factor *= self._X.stack_correction(self.enh_profile)
+
+        return stack_factor
 
     @property
     def stack_factor(self):
@@ -350,7 +347,7 @@ class AdditiveGenerator (SageObject):
             if self._X.k == 1:
                 pass
             else:
-                for _, sig, _ in self_X.prim_k_sig_list():
+                for _, sig, _ in self._X.prim_k_sig_list():
                     self._stack_factor *= (self._X.k / sig.k)**(len(sig.sig)-1)
 
             return self._stack_factor
