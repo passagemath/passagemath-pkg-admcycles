@@ -342,13 +342,18 @@ class AdditiveGenerator (SageObject):
                                          len(self._G.LG.descending_automorphisms()) *
                                          prod_gcds)
 
-            # If self has non-primitive components, we need to correct the
-            # factor
             if self._X.k == 1:
                 pass
+            if self._X.k == 2:
+                for l in range(self._G.LG.numberoflevels()):
+                    L = self._G.level(l)
+                    for k, sig, _ in L.prim_k_sig_list():
+                        if k == 2:
+                            continue
+                        else:
+                            self._stack_factor /= 2**(len(sig.sig) - 1)
             else:
-                for _, sig, _ in self._X.prim_k_sig_list():
-                    self._stack_factor *= (self._X.k / sig.k)**(len(sig.sig)-1)
+                raise NotImplementedError()
 
             return self._stack_factor
 
