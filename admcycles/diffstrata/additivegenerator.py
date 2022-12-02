@@ -344,7 +344,7 @@ class AdditiveGenerator (SageObject):
 
             if self._X.k == 1:
                 pass
-            if self._X.k == 2:
+            elif self._X.k == 2:
                 for l in range(self._G.LG.numberoflevels()):
                     L = self._G.level(l)
                     for k, sig, _ in L.prim_k_sig_list():
