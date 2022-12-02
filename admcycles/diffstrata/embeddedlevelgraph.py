@@ -440,61 +440,8 @@ class EmbeddedLevelGraph(SageObject):
             LS = self._level[l]
         except KeyError:
             LS = self.stratum_from_level(l)
-            # add automorphism info
-            LS.leg_orbits = []
-            seen = set()
-            for leg in LS._leg_dict:
-                if leg in seen:
-                    continue
-                curr_orbit = [LS._leg_dict[leg]]
-                for _v_map, l_map in self.automorphisms:
-                    curr_orbit.append(LS._leg_dict[l_map[leg]])
-                    seen.update([l_map[leg]])
-                LS.leg_orbits.append(list(set(curr_orbit))
-                                     )  # remove duplicates
             self._level[l] = LS
         return LS
-
-    def legs_are_isomorphic(self, leg, other_leg):
-        """
-        Check if leg and other_leg are in the same Aut-orbit of self.
-
-        Args:
-            leg (int): leg on self.LG
-            other_leg (int): leg on self.LG
-
-        Raises:
-            RuntimeError: If leg is not in any aut-orbit of the level it should be on.
-
-        Returns:
-            bool: True if they are in the same orbit of self.level(levelofleg),
-                    False, otherwise.
-
-        EXAMPLES::
-
-            Note the asymmetric banana graph.
-
-            The symmetric one has isomorphisms.
-
-            Legs are isomorphic to themselves.
-
-            It's symmetric.
-
-        """
-        level = self.LG.level_number(self.LG.levelofleg(leg))
-        other_level = self.LG.level_number(self.LG.levelofleg(other_leg))
-        if level != other_level:
-            return False
-        assert level == other_level
-        emb_leg = self.level(level)._leg_dict[leg]
-        emb_other_leg = self.level(level)._leg_dict[other_leg]
-        for orbit in self.level(level).leg_orbits:
-            if emb_leg in orbit:
-                return emb_other_leg in orbit
-        else:
-            raise RuntimeError(
-                "leg %r not in any orbit %r of %r" %
-                (leg, self.level(level).leg_orbits, self.level(level)))
 
     def edge_orbit(self, edge):
         """
