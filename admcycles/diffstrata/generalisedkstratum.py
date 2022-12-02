@@ -8,7 +8,6 @@ import inspect
 from sympy.utilities.iterables import partitions
 from collections import defaultdict
 import functools
-import gc
 
 # pylint does not know sage
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
@@ -948,7 +947,6 @@ class GeneralisedKStratum(SageObject):
                         lookup_list[-1].add(profile + (i,))
             lookup_list[-1] = list(lookup_list[-1])
             new_profiles = len(lookup_list[-1])
-            gc.collect()
         lookup_list.pop()
         return lookup_list
 
@@ -1284,7 +1282,6 @@ class GeneralisedKStratum(SageObject):
             del comp_bics
             emb_bic_list.append(emb_bic_list_cur)
             del emb_bic_list_cur
-            gc.collect()
         # The elements of _bics are now products of the (embedded) bics of the components
         # Careful: The only ones that are not allowed are those, where all
         #       components are on one level!!
@@ -1304,7 +1301,6 @@ class GeneralisedKStratum(SageObject):
                     bics.append(pg)
         del emb_bic_list
         del prod_bics
-        gc.collect()
         # isomorphism classes:  (possibly figure out how to check earlier?)
         #import resource
         #print("Used memory:", resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, "MB")
@@ -4283,7 +4279,6 @@ class GeneralisedKStratum(SageObject):
                             print("Product 0.", end=' ')
                             sys.stdout.flush()
                         break
-                    gc.collect()
                 if not quiet:
                     print('Done.')
                     sys.stdout.flush()
