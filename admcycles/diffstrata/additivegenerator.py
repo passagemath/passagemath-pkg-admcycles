@@ -338,7 +338,7 @@ class AdditiveGenerator (SageObject):
             for i in p:
                 ell *= self._X.bics[i].ell
 
-            self._stack_factor = QQ(prod_kappa) / QQ(ell *
+            self._stack_factor = prod_kappa / QQ(ell *
                                          len(self._G.LG.descending_automorphisms()) *
                                          prod_gcds)
 
@@ -351,9 +351,17 @@ class AdditiveGenerator (SageObject):
                         if k == 2:
                             continue
                         else:
-                            self._stack_factor /= 2**(len(sig.sig) - 1)
+                            self._stack_factor /= QQ(2**(len(sig.sig) - 1))
             else:
                 raise NotImplementedError()
+
+            # If self has non-primitive components, we need to correct the
+            # factor
+            if self._X.k == 1:
+                pass
+            else:
+                for _, sig, _ in self._X.prim_k_sig_list():
+                    self._stack_factor *= (self._X.k / QQ(sig.k))**(len(sig.sig)-1)
 
             return self._stack_factor
 
@@ -459,7 +467,7 @@ class AdditiveGenerator (SageObject):
             stop = self._X.dim() + 1
         while k < stop and f != self._X.ZERO:
             k += 1
-            coeff *= c / k
+            coeff *= c / QQ(k)
             f = self.pow(k, amb)
             e.append(coeff * f)
         return e
@@ -722,7 +730,7 @@ class AdditiveGenerator (SageObject):
             # We need to correct the coefficent, because the psis on the cover
             # and the psis differ by gcd(mi, k) / k
             for l, e in self.leg_dict_quotient().items():
-                coeff *= (gcd(KLG.poleorders[l], self._X.k) / self._X.k) ** e
+                coeff *= (gcd(KLG.poleorders[l], self._X.k) / QQ(self._X.k)) ** e
             result = admcycles.admcycles.prodtautclass(stgraph, protaut=[coeff * adm_psis_taut * stratum_class])
             return result
 

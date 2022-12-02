@@ -3765,7 +3765,7 @@ class GeneralisedKStratum(SageObject):
             xitop = self.xi_at_level(0, ((i,), 0))
             xibot = self.xi_at_level(1, ((i,), 0))
             l = QQ(B.ell)
-            c2E.append(l / 2 * ((N * (N - 1) - Ntop * (Ntop - 1)) * xitop +
+            c2E.append(l / QQ(2) * ((N * (N - 1) - Ntop * (Ntop - 1)) * xitop +
                                 ((N - Ntop)**2 + Ntop - N) * xibot))
         for ep in self.enhanced_profiles_of_length(2):
             p, _ = ep
@@ -3846,7 +3846,7 @@ class GeneralisedKStratum(SageObject):
             xitop = self.xi_at_level(0, ((i,), 0))
             xibot = self.xi_at_level(1, ((i,), 0))
             l = QQ(B.ell)
-            ch2E.append(l / 2 * ((N - Ntop) * (xitop + xibot)))
+            ch2E.append(l / QQ(2) * ((N - Ntop) * (xitop + xibot)))
         for ep in self.enhanced_profiles_of_length(2):
             p, _ = ep
             delta0 = self.bics[p[0]]
@@ -5023,7 +5023,7 @@ class GeneralisedKStratum(SageObject):
             # We need to correct the coefficent, because the psis on the cover
             # and the psis differ by gcd(mi, k) / k
             for l, e in psis_k.items():
-                coeff *= (gcd(KLG.poleorders[l], self.k) / self.k) ** e
+                coeff *= (gcd(KLG.poleorders[l], self.k) / QQ(self.k)) ** e
 
             return coeff * self.adm_evaluate(
                 KLG.stgraph,
@@ -5120,7 +5120,7 @@ class GeneralisedKStratum(SageObject):
             pass
         else:
             for _, sig, _ in self.prim_k_sig_list():
-                factor *= (self.k / sig.k)**(len(sig.sig)-1)
+                factor *= (self.k / QQ(sig.k))**(len(sig.sig)-1)
         return factor
 
     def boundary_pullback(self, G=None, quiet=True):
@@ -5426,7 +5426,7 @@ class GeneralisedKStratum(SageObject):
         if self.k == 1:
             g = self.g[0]
             n = self.n
-            return - 2 * (2 * I * pi)**(2 * g) / factorial(2 * g - 3 + n) * \
+            return - 2 * (2 * I * pi)**(2 * g) / QQ(factorial(2 * g - 3 + n)) * \
                 (self.xi_pow(2 * g - 2) *
                  prod(self.psi(l) for l in range(1, n + 1))).evaluate()
         elif self.k == 2:
@@ -5439,7 +5439,7 @@ class GeneralisedKStratum(SageObject):
             if r != 0 and not conjectural:
                 raise ValueError("For strata with even zeros the formula is conjectural. Use conjectural=True to use it anyway.")
             coeff = 2**(r-s+3) * (2*pi*I)**(2*g-2+s) / \
-                    factorial(2*g - 3 + r + s)
+                    QQ(factorial(2*g - 3 + r + s))
             # We need to correct to coefficient
             coeff *= self.k / QQ(self.ord_G())
             psis = [self.psi(pre_imgs[0][j][1] + 1) for j, m in enumerate(sig_k.sig) if m % 2 == 0]
@@ -5467,7 +5467,7 @@ class KStratum(GeneralisedKStratum):
         res_cond = []
         for i, m in enumerate(sig):
             g = gcd(k, m)
-            hat_m = (k + m) / g - 1
+            hat_m = int((k + m) / g) - 1
             cover_sig.extend(hat_m for _ in range(g))
             for jj in range(g):
                 deck[(0, j+jj)] = (0, j+((jj + 1) % g))
