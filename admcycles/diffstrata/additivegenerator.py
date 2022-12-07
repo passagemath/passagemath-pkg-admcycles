@@ -344,16 +344,14 @@ class AdditiveGenerator (SageObject):
 
             if self._X.k == 1:
                 pass
-            elif is_prime(self._X.k):
+            else:
                 for l in range(self._G.LG.numberoflevels()):
                     L = self._G.level(l)
                     for k, sig, _ in L.prim_k_sig_list():
                         if k == self._X.k:
                             continue
                         else:
-                            self._stack_factor /= QQ(self._X.k**(len(sig.sig) - 1))
-            else:
-                raise NotImplementedError()
+                            self._stack_factor /= (self._X.k / QQ(sig.k))**(len(sig.sig)-1)
 
             # If self has non-primitive components, we need to correct the
             # factor
