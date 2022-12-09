@@ -365,28 +365,25 @@ class LevelGraph(KLevelGraph):
     def list_all_criss_cross(self):
         import admcycles.diffstrata.auxiliary as aux
 
-        top_ends = [i for i, _ in self.edges]
-        deck_res = {i: j for i, j in self.deck.items() if i in top_ends}
-        top_orbits = aux.get_orbits(deck_res)
+        #half_edges = [i for e in self.edges for i in e]
+        half_edges = [i for i, _ in self.edges]
+        deck_res = {i: j for i, j in self.deck.items() if i in half_edges}
+        orbits = aux.get_orbits(deck_res)
         group = [{}]
-        for o in top_orbits:
+        for o in orbits:
             deck_o = {i: i for i in o}
+            group_old = group
+            group = []
             for _ in range(len(o)):
-                group_old = group
-                group = []
                 for g in group_old:
-                    tmp = g.copy()
-                    tmp.update(deck_o)
-                    group.append(tmp)
+                    g = g.copy()
+                    g.update(deck_o)
+                    group.append(g)
                     deck_o = {i: self.deck[j] for i, j in deck_o.items()}
-        for g, os in cartesian_product_iterator((group, subsets(top_orbits))):
-            to_permute = flatten(os)
+        for g in group:
             new_edges = []
             for e in self.edges:
-                if e[0] in to_permute:
-                    new_edges.append((g[e[0]], e[1]))
-                else:
-                    new_edges.append(e)
+                new_edges.append((g[e[0]], e[1]))
             yield LevelGraph(self.genera, self.legs, new_edges, self.poleorders, self.levels, self.cover_of_k, self.deck, self.quiet)
 
     #################################################################
