@@ -379,7 +379,7 @@ class LevelGraph(KLevelGraph):
                     g = g.copy()
                     g.update(deck_o)
                     group.append(g)
-                    deck_o = {i: self.deck[j] for i, j in deck_o.items()}
+                deck_o = {i: self.deck[j] for i, j in deck_o.items()}
         for g in group:
             new_edges = []
             for e in self.edges:
