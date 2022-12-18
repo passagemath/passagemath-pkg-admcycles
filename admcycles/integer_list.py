@@ -14,6 +14,7 @@ Various iterators.
 """
 
 import collections
+import itertools
 
 from sage.libs.gap.libgap import libgap
 
@@ -126,7 +127,7 @@ def integer_lists_lex(min_sum, max_sum, floor, ceiling):
         sage: list(integer_lists_lex(1, 1, [1, 1], [2, 1]))
         Traceback (most recent call last):
         ...
-        ValueError: integer_lists_lex: empty iteration
+        ValueError: integer_lists_lex_first: empty set
     """
     if len(floor) != len(ceiling):
         raise ValueError('integer_lists_lex: invalid arguments')
@@ -135,18 +136,41 @@ def integer_lists_lex(min_sum, max_sum, floor, ceiling):
     ceiling = [j - i for i, j in zip(floor, ceiling)]
     min_sum -= sum(floor)
     max_sum -= sum(floor)
-    if any(i < 0 for i in ceiling) or sum(ceiling) < min_sum or max_sum < 0:
-        raise ValueError('integer_lists_lex: empty iteration')
-    l = [0] * len(ceiling)
+    l = []
+    integer_lists_lex_first(l, min_sum, max_sum, ceiling)
+    yield [i + j for i, j in zip(floor, l)]
+    while integer_lists_lex_next(l, min_sum, max_sum, ceiling):
+        yield [i + j for i, j in zip(floor, l)]
+
+
+def integer_lists_lex_first(l, min_sum, max_sum, ceiling):
+    r"""
+    Set ``l`` to the smallest integer list with given constraints.
+
+    EXAMPLES::
+
+        sage: from admcycles.integer_list import integer_lists_lex_first
+        sage: l = []
+        sage: integer_lists_lex_first(l, 7, 7, [1, 2, 1, 3, 1])
+        sage: l
+        [0, 2, 1, 3, 1]
+
+        sage: from admcycles.integer_list import integer_lists_lex_first
+        sage: l = []
+        sage: integer_lists_lex_first(l, 1, 0, [1, 1, 1])
+        Traceback (most recent call last):
+        ...
+        ValueError: integer_lists_lex_first: empty set
+    """
+    if any(i < 0 for i in ceiling) or sum(ceiling) < min_sum or max_sum < min_sum:
+        raise ValueError('integer_lists_lex_first: empty set')
+    l[:] = [0] * len(ceiling)
     i = len(ceiling) - 1
     n = min_sum
     while n:
         l[i] += min(n, ceiling[i])
         n -= l[i]
         i -= 1
-    yield [i + j for i, j in zip(floor, l)]
-    while integer_lists_lex_next(l, min_sum, max_sum, ceiling):
-        yield [i + j for i, j in zip(floor, l)]
 
 
 def integer_lists_lex_next(l, min_sum, max_sum, ceiling):
@@ -222,6 +246,143 @@ def integer_lists_lex_next(l, min_sum, max_sum, ceiling):
         i -= 1
 
     return True
+
+
+def integer_matrices_lex(row_min_sums, row_max_sums, col_min_sums, col_max_sums):
+    r"""
+    Iterate through the matrices of non-negative integers with entries, row
+    sums and column sums restrictions.
+
+    INPUT:
+
+    - ``row_min_sums`` -- a list of ``nrows`` non-negative integers -- lower bounds
+      for row sums
+    - ``row_max_sums`` -- a list of ``nrows`` non-negative integers -- upper bounds
+      for row sums
+    - ``col_min_sums`` -- a list of ``ncols`` non-negative integers -- lower bounds
+      for column sums
+    - ``col_max_sums`` -- a list of ``ncols`` non-negative integers -- upper bounds
+      for column sums
+
+    REFERENCES:
+
+    - Barvinok "Matrices with prescribed rows and column sums" (2012)
+    - Brualdi "Combinatorial matrix classes" (2006)
+    - Brualdi, Ryser "Combinatorial matrix theory" (1991)
+
+    EXAMPLES::
+
+        sage: from admcycles.integer_list import integer_matrices_lex
+
+    Permutation matrices::
+
+        sage: for mat in integer_matrices_lex([1] * 3, [1] * 3, [1] * 3, [1] * 3):
+        ....:     print(mat)
+        [[0, 0, 1], [0, 1, 0], [1, 0, 0]]
+        [[0, 0, 1], [1, 0, 0], [0, 1, 0]]
+        [[0, 1, 0], [0, 0, 1], [1, 0, 0]]
+        [[0, 1, 0], [1, 0, 0], [0, 0, 1]]
+        [[1, 0, 0], [0, 0, 1], [0, 1, 0]]
+        [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+        sage: [sum(1 for _ in integer_matrices_lex([1] * n, [1] * n, [1] * n, [1] * n)) for n in range(1, 6)]
+        [1, 2, 6, 24, 120]
+
+    Consistency with filtering and transposition::
+
+        sage: from collections import defaultdict
+        sage: for (nrows, ncols) in [(1, 2), (2, 2), (1, 3), (2, 3), (1, 4), (2, 4), (3, 4)]:
+        ....:     counter = defaultdict(int)
+        ....:     for mat in integer_matrices_lex([0] * nrows, [2] * nrows, [0] * ncols, [2] * ncols):
+        ....:         row_sums = tuple(sum(mat[i][j] for j in range(ncols)) for i in range(nrows))
+        ....:         col_sums = tuple(sum(mat[i][j] for i in range(nrows)) for j in range(ncols))
+        ....:         counter[row_sums, col_sums] += 1
+        ....:     for (row_sums, col_sums), num in counter.items():
+        ....:         assert sum(1 for _ in integer_matrices_lex(row_sums, row_sums, col_sums, col_sums)) == num
+        ....:     transposed_counter = defaultdict(int)
+        ....:     for mat in integer_matrices_lex([0] * ncols, [2] * ncols, [0] * nrows, [2] * nrows):
+        ....:         row_sums = tuple(sum(mat[i][j] for j in range(nrows)) for i in range(ncols))
+        ....:         col_sums = tuple(sum(mat[i][j] for i in range(ncols)) for j in range(nrows))
+        ....:         transposed_counter[row_sums, col_sums] += 1
+        ....:     for row_sums, col_sums in counter:
+        ....:         assert counter[row_sums, col_sums] == transposed_counter[col_sums, row_sums]
+
+    TESTS::
+
+        sage: list(integer_matrices_lex([0,0], [2,1], [1,1,1], [3,3,3]))
+        [[[0, 1, 1], [1, 0, 0]], [[1, 0, 1], [0, 1, 0]], [[1, 1, 0], [0, 0, 1]]]
+    """
+    nrows = len(row_min_sums)
+    if len(row_max_sums) != nrows:
+        raise ValueError('row_min_sums and row_max_sums must be list of identical lengths')
+    ncols = len(col_min_sums)
+    if len(col_max_sums) != ncols:
+        raise ValueError('col_min_sums and col_max_sums must be list of identical lengths')
+    if nrows == 0 or ncols == 0:
+        raise ValueError('integer_matrices_lex: empty matrices {} x {}'.format(nrows, ncols))
+
+    # NOTE: there exist a matrix with prescribed row and column sums if and
+    # only if the sums coincide!
+    smin = max(sum(row_min_sums), sum(col_min_sums))
+    smax = min(sum(row_max_sums), sum(col_max_sums))
+    if (any(row_max_sums[i] < 0 or row_min_sums[i] > row_max_sums[i] for i in range(nrows)) or
+        any(col_max_sums[j] < 0 or col_min_sums[j] > col_max_sums[j] for j in range(ncols)) or
+        smin > smax):
+        raise ValueError('integer_matrices_lex: empty iteration')
+
+    # handle first trivial cases
+    if nrows == 1:
+        for row in integer_lists_lex(row_min_sums[0], row_max_sums[0], col_min_sums, col_max_sums):
+            yield [row]
+        return
+    if ncols == 1:
+        for col in integer_lists_lex(col_min_sums[0], col_max_sums[0], row_min_sums, row_max_sums):
+            yield [[x] for x in col]
+        return
+
+    # run through possible row and column sums
+    for s in range(smin, smax + 1):
+        for row_sums, col_sums in itertools.product(integer_lists_lex(s, s, row_min_sums, row_max_sums),
+                                                    integer_lists_lex(s, s, col_min_sums, col_max_sums)):
+            yield from integer_matrices_lex_s(row_sums, col_sums)
+
+def integer_matrices_lex_s(row_sums, col_sums):
+    if sum(row_sums) != sum(col_sums):
+        raise ValueError('integer_matrices_lex_s: empty iterator')
+
+    nrows = len(row_sums)
+    ncols = len(col_sums)
+
+    i = 0  # current row index
+    matrix = [[0] * ncols for _ in range(nrows)]  # current solution
+    dyn_col_sums = list(col_sums)
+    while True:
+        while i < nrows:
+            # update bound and add row
+            integer_lists_lex_first(matrix[i], row_sums[i], row_sums[i], dyn_col_sums)
+            for j in range(ncols):
+                dyn_col_sums[j] -= matrix[i][j]
+            i += 1
+
+        assert all(row_sums[ii] == sum(matrix[ii]) for ii in range(nrows))
+        assert all(sum(matrix[ii][j] for ii in range(nrows)) == col_sums[j] for j in range(ncols))
+
+        yield [row[:] for row in matrix]
+
+        i -= 1
+        for j in range(ncols):
+            dyn_col_sums[j] += matrix[i][j]
+        while not integer_lists_lex_next(matrix[i], row_sums[i], row_sums[i], dyn_col_sums):
+            i -= 1
+            if i < 0:
+                return
+            for j in range(ncols):
+                dyn_col_sums[j] += matrix[i][j]
+
+        assert all(row_sums[ii] == sum(matrix[ii]) for ii in range(i))
+
+        for j in range(ncols):
+            dyn_col_sums[j] -= matrix[i][j]
+        i += 1
 
 
 def orbit_representatives(group, domain, action, sort=False, return_sizes=False):
