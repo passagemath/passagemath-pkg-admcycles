@@ -2195,14 +2195,10 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             raise ValueError('input v has wrong length')
         v = vector(v)
         BR = v.parent().base_ring()
-        if BR == self.base_ring():
-            TR = self
-        else:
-            try:
-                BBR = coercion_model.common_parent(self.base_ring(), BR)
-            except TypeError:
-                BBR = BR
-            TR = TautologicalRing(self._g, self._n, moduli=self._moduli, base_ring=BBR)
+        try:
+            TR = coercion_model.common_parent(self, BR)
+        except TypeError:
+            TR = TautologicalRing(self._g, self._n, moduli=self._moduli, base_ring=BR)
         for i in range(len(v)):
             if not v[i]:
                 continue
