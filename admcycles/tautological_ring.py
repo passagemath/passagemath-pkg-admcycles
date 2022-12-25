@@ -11,6 +11,8 @@ from sage.misc.misc_c import prod
 from sage.structure.unique_representation import UniqueRepresentation
 from sage.structure.richcmp import op_EQ, op_NE
 from sage.structure.element import ModuleElement, parent
+from sage.structure.all import coercion_model
+
 
 from sage.categories.functor import Functor
 from sage.categories.pushout import ConstructionFunctor
@@ -2175,6 +2177,14 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             <BLANKLINE>
             Graph :      [1, 1] [[2], [3]] [(2, 3)]
             Polynomial : 2
+
+        TESTS::
+
+            sage: R = TautologicalRing(2,0)
+            sage: x = polygen(ZZ)
+            sage: v = vector((x,0,0,0,0,0,0,0))
+            sage: R.from_vector(v, 2).parent().base_ring()
+            Univariate Polynomial Ring in x over Rational Field
         """
         from .admcycles import Graphtodecstratum
         from . import DR
@@ -2183,6 +2193,12 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         stratmod = []
         if len(v) != len(strata):
             raise ValueError('input v has wrong length')
+        v = vector(v)
+        BR = v.parent().base_ring()
+        try:
+            TR = coercion_model.common_parent(self, BR)
+        except TypeError:
+            TR = TautologicalRing(self._g, self._n, moduli=self._moduli, base_ring=BR)
         for i in range(len(v)):
             if not v[i]:
                 continue
@@ -2191,10 +2207,10 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             stratmod.append(currstrat)
         if self._markings and self._markings[-1] != self._n:
             dic = {i + 1: j for i, j in enumerate(self._markings)}
-            R = self.standard_markings()
+            R = TR.standard_markings()
             return R.element_class(R, stratmod).rename_legs(dic, inplace=False)
         else:
-            return self.element_class(self, stratmod)
+            return TR.element_class(TR, stratmod)
 
     def dimension(self, r):
         r"""
