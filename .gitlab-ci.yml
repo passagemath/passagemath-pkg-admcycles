@@ -59,6 +59,15 @@ pep8:
     - sage -python extract_tests.py
     - cd
     - sage -t --force-lib ${CI_PROJECT_DIR}/docs/manual/doctests.rst
+    # doctests from the notebooks
+    - cd ${CI_PROJECT_DIR}/docs/notebooks/
+    - sage -python -m nbconvert *.ipynb --to asciidoc
+    - |
+      for file in *.asciidoc; do
+          sage extract_tests.py "$file";
+      done
+    - cd
+    - sage -t --force-lib ${CI_PROJECT_DIR}/docs/manual/*.rst
     # build documentation
     - cd ${CI_PROJECT_DIR}/docs/
     - make html SPHINXOPTS="-W"
