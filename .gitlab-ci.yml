@@ -67,7 +67,7 @@ pep8:
           sage extract_tests.py "$file";
       done
     - cd
-    - sage -t --force-lib ${CI_PROJECT_DIR}/docs/manual/*.rst
+    - sage -t --force-lib ${CI_PROJECT_DIR}/docs/notebooks/*.rst
     # build documentation
     - cd ${CI_PROJECT_DIR}/docs/
     - make html SPHINXOPTS="-W"
