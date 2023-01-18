@@ -803,18 +803,36 @@ class DecoratedGraph(SageObject):
             raise TypeError('mutable DecoratedGraph; use .set_immutable() first')
         return hash((self._graph, tuple(self._genera), tuple(self._loops), tuple(map(tuple, self._markings))))
 
-    def genus(self):
+    def genus(self, v=None):
         r"""
         Return the genus of this stable graph
+
+        If ``v`` is specified, return the genus at this vertex.
 
         EXAMPLES::
 
             sage: from admcycles.decorated_graph import DecoratedGraph
-            sage: DecoratedGraph([0], [[2, 1]], [(0, 0, 1)]).genus()
+            sage: G = DecoratedGraph([0], [[2, 1]], [(0, 0, 1)])
+            sage: G.genus()
             1
-            sage: DecoratedGraph([1, 4], [[1], [1]], [(0, 1, 2), (1, 1, 1)]).genus()
+            sage: G.genus(0)
+            0
+
+            sage: G = DecoratedGraph([1, 4], [[1], [1]], [(0, 1, 2), (1, 1, 1)])
+            sage: G.genus()
             7
+            sage: G.genus(0)
+            1
+            sage: G.genus(1)
+            4
+            sage: G.genus(2)
+            Traceback (most recent call last):
+            ...
+            ValueError: vertex out of range
         """
+        if v is not None:
+            v = self._check_vertex(v)
+            return self._genera[v]
         return sum(self._genera) + sum(self._loops) + sum(mult for _, _, mult in self._graph.edges(sort=False)) - self._graph.num_verts() + 1
 
     g = genus
