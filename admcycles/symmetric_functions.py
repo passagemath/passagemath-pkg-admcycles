@@ -14,12 +14,14 @@ Is there a canonical Schur basis for Mac-Mahon symmetric functions?
 import bisect
 from collections import defaultdict
 import itertools
+import numbers
 
 from sage.misc.misc_c import prod
 
 from sage.structure.sage_object import SageObject
+from sage.structure.richcmp import op_EQ, op_NE, op_LT, op_LE, op_GT, op_GE
 
-from sage.arith.misc import multinomial
+from sage.arith.misc import factorial, multinomial
 
 import sage.combinat.partition
 import sage.combinat.vector_partition
@@ -118,7 +120,23 @@ def tuple_basis(d, i):
     return (0,) * i + (1,) + (0,) * (d - i - 1)
 
 
-def dict_prod(d1, d2, f, args=(), kwds={}):
+def dict_scalar_mul_inplace(d, s):
+    to_remove = []
+    for k in d:
+        d[k] *= s
+        if not d[k]:
+            to_remove.append(k)
+    for k in to_remove:
+        del d[k]
+
+
+def dict_scalar_mul(d, s):
+    dd = d.copy()
+    dict_scalar_mul_inplace(dd, s)
+    return dd
+
+
+def dict_mul(d1, d2, f=None, args=(), kwds={}):
     r"""
     Return the (not necessarily commutative) product of the dictionary ``d1``
     and ``d2`` given by the multiplication ``f`` on basis.
@@ -126,37 +144,47 @@ def dict_prod(d1, d2, f, args=(), kwds={}):
     ans = {}
     for vp1, coeff1 in d1.items():
         for vp2, coeff2 in d2.items():
-            for vp, coeff in f(vp1, vp2, *args, **kwds).items():
+            if f is None:
+                vp = vp1 + vp2
                 if vp in ans:
-                    ans[vp] += coeff1 * coeff2 * coeff
+                    ans[vp] += coeff1 * coeff2
                 else:
-                    ans[vp] = coeff1 * coeff2 * coeff
+                    ans[vp] = coeff1 * coeff2
                 if not ans[vp]:
                     del ans[vp]
+            else:
+                for vp, coeff in f(vp1, vp2, *args, **kwds).items():
+                    if vp in ans:
+                        ans[vp] += coeff1 * coeff2 * coeff
+                    else:
+                        ans[vp] = coeff1 * coeff2 * coeff
+                    if not ans[vp]:
+                        del ans[vp]
     return ans
 
 
-def dict_sum_inplace(d1, d2, mul):
+def dict_add_inplace(d1, d2, mul):
     for vp, coeff in d2.items():
         if vp in d1:
             d1[vp] += mul * coeff
-            if not d1[vp]:
-                del d1[vp]
         else:
             d1[vp] = mul * coeff
+        if not d1[vp]:
+            del d1[vp]
     return d1
 
 
-def dict_sum(args):
+def dict_sum(args, coeffs=None):
     ans = {}
     for dic, coeff in args:
-        dict_sum_inplace(ans, dic, coeff)
+        if coeff:
+            dict_add_inplace(ans, dic, coeff)
     return ans
 
 
-def dict_diff(d1, d2):
+def dict_sub(d1, d2):
     ans = d1.copy()
-    dict_sum_inplace(ans, d2, -1)
+    dict_add_inplace(ans, d2, -1)
     return ans
 
 
@@ -306,6 +334,84 @@ class VectorPartition(SageObject):
             return NotImplemented
         return self._data != other._data
 
+    def __lt__(self, other):
+        return self._richcmp_(other, op_LT)
+
+    def __le__(self, other):
+        return self._richcmp_(other, op_LE)
+
+    def __gt__(self, other):
+        return self._richcmp_(other, op_GT)
+
+    def __ge__(self, other):
+        return self._richcmp_(other, op_GE)
+
+    def _richcmp_(self, other, op):
+        r"""
+        TESTS::
+
+            sage: from admcycles.symmetric_functions import VectorPartition
+            sage: vps = [VectorPartition('(0,1)^5'),
+            ....:        VectorPartition('(4,0)'),
+            ....:        VectorPartition('(3,0)(1,0)'),
+            ....:        VectorPartition('(2,0)^2'),
+            ....:        VectorPartition('(2,0)(1,0)^2'),
+            ....:        VectorPartition('')]
+            sage: all(vps[i] < vps[j] and vps[j] > vps[i] and vps[i] != vps[j] for i in range(1, len(vps)) for j in range(i))
+            True
+            sage: all(vps[i] <= vps[j] and vps[j] >= vps[i] for i in range(len(vps)) for j in range(i + 1))
+            True
+            sage: all(vps[i] == vps[i] for i in range(len(vps)))
+            True
+            sage: for i in range(len(vps)):
+            ....:     for j in range(len(vps)):
+            ....:         assert (vps[i] <= vps[j]) == (vps[i] < vps[j] or vps[i] == vps[j]), (vps[i], vps[j])
+            ....:         assert (vps[i] >= vps[j]) == (vps[i] > vps[j] or vps[i] == vps[j]), (vps[i], vps[j])
+        """
+        if type(self) is not type(other):
+            return NotImplemented
+
+        if op == op_EQ:
+            return self._data == other._data
+        if op == op_NE:
+            return self._data != other._data
+
+        if not self._data and not other._data:
+            return op == op_LE or op == op_GE
+        elif not self._data:
+            return op == op_LT or op == op_LE
+        elif not other._data:
+            return op == op_GT or op == op_GE
+
+        if len(self._data[0]) != len(other._data[0]):
+            raise ValueError('incomparable vector partition with different dimensions')
+
+        s_self = sum(x[0] * x[-1] for x in self._data)
+        s_other = sum(x[0] * x[-1] for x in other._data)
+        if s_self < s_other:
+            return op == op_LT or op == op_LE
+        if s_self > s_other:
+            return op == op_GT or op == op_GE
+
+        for x, y in zip(self.flat(reverse=True), other.flat(reverse=True)):
+            if sum(x) < sum(y):
+                return op == op_LT or op == op_LE
+            if sum(x) > sum(y):
+                return op == op_GT or op == op_GE
+
+        for x, y in zip(self.flat(reverse=True), other.flat(reverse=True)):
+            if x < y:
+                return op == op_LT or op == op_LE
+            if x > y:
+                return op == op_GT or op == op_GE
+
+        if len(self._data) < len(other._data):
+            return op == op_LT or op == op_LE
+        if len(self._data) > len(other._data):
+            return op == op_GT or op == op_GE
+
+        return op == op_LE or op == op_GE
+
     def __getitem__(self, i):
         return self._data[i]
 
@@ -353,11 +459,24 @@ class VectorPartition(SageObject):
     def __len__(self):
         return sum(x[-1] for x in self._data)
 
-    def flat_iterator(self):
-        for x in self._data:
-            part = x[1:-1]
-            for i in range(x[-1]):
-                yield part
+    def sum(self):
+        r"""
+        Return the sum of this vector partition.
+
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import VectorPartition
+            sage: VectorPartition('(2,1)^2(0,1)').sum()
+            (4, 3)
+        """
+        if not self._data:
+            raise ValueError
+        k = len(self._data[0]) - 2
+        ans = [0] * k
+        for x in self:
+            for i in range(k):
+                ans[i] += x[-1] * x[i + 1]
+        return tuple(ans)
 
     def is_strict(self):
         r"""
@@ -431,6 +550,10 @@ class VectorPartition(SageObject):
             for _ in range(v[-1]):
                 yield v[1:-1]
 
+    def factored(self, reverse=False):
+        for v in (reversed(self._data) if reverse else self._data):
+            yield v[1:-1], v[-1]
+
     def flat_flat(self, reverse=False):
         r"""
         EXAMPLES::
@@ -481,6 +604,9 @@ class VectorPartition(SageObject):
 
             sage: from admcycles.symmetric_functions import VectorPartition
 
+            sage: VectorPartition('(0,1)') + VectorPartition('(1,0)')
+            VectorPartition('(1,0)^1(0,1)^1')
+
             sage: VectorPartition('(1)^1(1)^1') + VectorPartition('(2)^1(1)^1')
             VectorPartition('(2)^1(1)^2')
             sage: VectorPartition('(2)^1(1)^1') + VectorPartition('(1)^1')
@@ -523,7 +649,7 @@ class VectorPartition(SageObject):
                 new_data.append(x + (m,))
                 i += 1
                 j += 1
-            elif sd[i][:-1] > od[j][:-1]:
+            elif sd[i][:-1] < od[j][:-1]:
                 if a == 1:
                     new_data.append(sd[i])
                 else:
@@ -578,6 +704,37 @@ class VectorPartition(SageObject):
         gens = [gens[i::k] for i in range(k)]
         multiplicities = [x[-1] for x in self._data]
         return gens, n
+
+    def expand(self, R, basis=BASIS_MONOMIAL):
+        r"""
+        Return the expansion in the polynomial ring ``R`` of the corresponding Mac-Mahon monomial.
+
+        INPUT:
+
+        - ``R`` -- a multivariate polynomial ring
+
+        - ``basis`` -- a string among ``"monomial"``, ``"powersum"``,
+          ``"elementary"`  or ``"homogeneous"`` (or shortcut ``"m"``, ``"p"``,
+          ``"e"`` or ``"h"``)
+
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import VectorPartition
+            sage: vp = VectorPartition('(1,1)^2(1,0)')
+            sage: R = QQ['x0,y0,x1,y1,x2,y2']
+            sage: vp.expand(R)
+            x0*y0*x1*y1*x2 + x0*y0*x1*x2*y2 + x0*x1*y1*x2*y2
+            sage: vp.expand(R, 'p')
+            x0^3*y0^2 + x0^2*y0^2*x1 + 2*x0^2*y0*x1*y1 + ... + x0*x2^2*y2^2 + x1*x2^2*y2^2 + x2^3*y2^2
+            sage: vp.expand(R, 'e')
+            x0*y0^2*x1^2 + y0^2*x1^3 + 2*x0^2*y0*x1*y1 + ... + 2*x0*x1*x2*y2^2 + x1^2*x2*y2^2
+            sage: vp.expand(R, 'h')
+            4*x0^3*y0^2 + 8*x0^2*y0^2*x1 + 5*x0*y0^2*x1^2 + ... + 8*x1*x2^2*y2^2 + 4*x2^3*y2^2
+        """
+        basis = get_basis(basis)
+        method_name = 'expand_{}'.format(_basis_to_long_str[basis])
+        method = getattr(VectorPartition, method_name)
+        return method(self, R)
 
     def expand_monomial_num_terms(self, n):
         if n < len(self):
@@ -710,6 +867,7 @@ class VectorPartition(SageObject):
                              for indices in ordered_set_partitions(multiplicities + (n - x[0],)))**x[-1])
         return R.prod(ans)
 
+
     def expand_homogeneous(self, R):
         r"""
         Return the complete homogeneous polynomial associated to this multipartition
@@ -797,7 +955,7 @@ class VectorPartition(SageObject):
         for x in self._data:
             powersum = {VectorPartition._new((x[:-1] + (1,),)): ZZ.one()}
             for _ in range(x[-1]):
-                ans = dict_prod(ans, powersum, VectorPartition.monomial_product)
+                ans = dict_mul(ans, powersum, VectorPartition.monomial_product)
         return ans
 
     def elementary_to_monomial(self, n=None):
@@ -830,7 +988,7 @@ class VectorPartition(SageObject):
         for x in self._data:
             elementary = {VectorPartition._new(tuple((1,) + tuple_basis(deg, i) + (x[i + 1],) for i in range(deg - 1, -1, -1) if x[i + 1])): ZZ.one()}
             for _ in range(x[-1]):
-                ans = dict_prod(ans, elementary, VectorPartition.monomial_product, args=(n,))
+                ans = dict_mul(ans, elementary, VectorPartition.monomial_product, args=(n,))
         return ans
 
     def homogeneous_to_monomial(self, n=None):
@@ -838,13 +996,14 @@ class VectorPartition(SageObject):
         Return a dictionary of the expression of this multipartition
         interpreted as a homogeneous in the monomial basis.
 
-        For a single vector `v` we use the formula
+        For a vector partition `[v]` of length one we use the formula
 
         .. MATH::
 
             h_v := \sum_{\lambda \mapsto v} \left( \prod_{i=1}^{\ell(\lambda)} \binom{|\lambda_i|}{\lambda_i} \right) m_\lambda
 
-        For a vector partition, the function takes a multiplication.
+        For a vector partition of length larger than 1, the function takes a
+        multiplication of the `h_v` where `v` are the parts.
 
         INPUT:
 
@@ -876,7 +1035,7 @@ class VectorPartition(SageObject):
         for x in self._data:
             homogeneous = {VectorPartition(v): prod(multinomial(vv) for vv in v) for v in fast_vector_partitions(x[1:-1]) if n is None or len(v) <= n}
             for _ in range(x[-1]):
-                ans = dict_prod(ans, homogeneous, VectorPartition.monomial_product, args=(n,))
+                ans = dict_mul(ans, homogeneous, VectorPartition.monomial_product, args=(n,))
         return ans
 
     def monomial_to_powersum(self):
@@ -902,25 +1061,102 @@ class VectorPartition(SageObject):
             ....:     x = dict_sum((vp.monomial_to_powersum(), coeff) for vp, coeff in vp0.powersum_to_monomial().items())
             ....:     assert x == {vp0: 1}
         """
-        answer = {}
+        ans = {}
         remaining = {self: QQ.one()}
         while remaining:
             item = max(remaining, key = lambda vp: len(vp))
             x = item.powersum_to_monomial()
             coeff = remaining[item] / ZZ(x[item])
-            if item in answer:
-                answer[item] += coeff
+            if item in ans:
+                ans[item] += coeff
             else:
-                answer[item] = coeff
-            dict_sum_inplace(remaining, x, -coeff)
-        return answer
+                ans[item] = coeff
+            dict_add_inplace(remaining, x, -coeff)
+        return ans
 
-    # TODO: make something more efficient
     def elementary_to_powersum(self):
+        r"""
+        Return the expression into powersum of this vector partition
+        interpreted as an elementary monomial.
+
+        Uses the explicit base change
+
+        .. MATH::
+
+            1 + \sum_{a + b > 0} e_{(a, b)} s^a t^b
+            =
+            \exp \left(
+            \sum_{k + l > 0} (-1)^{k+l-1} \frac{1}{k+l} \binom{k+l}{l} p_{(k,l)} s^k t^l
+            \right)
+
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import VectorPartition, dict_sum
+            sage: v = VectorPartition('(2,1)')
+            sage: v.elementary_to_powersum() == {
+            ....:     VectorPartition('(2,1)'): 1,
+            ....:     VectorPartition('(2,0)(0,1)'): -1/2,
+            ....:     VectorPartition('(1,1)(1,0)'): -1,
+            ....:     VectorPartition('(1,0)^2(0,1)'): 1/2}
+            True
+
+            sage: for vp in [VectorPartition('(1,0)^2(0,1)'), VectorPartition('(1,1,1)(1,0,0)^2')]:
+            ....:     assert vp.elementary_to_powersum() == dict_sum((u.monomial_to_powersum(), coeff) for u, coeff in vp.elementary_to_monomial().items())
+        """
+        ans = {VectorPartition._new(()): ZZ.one()}
+        for x in self._data:
+            term = {}
+            s = sum(x[1:-1])
+            for v in fast_vector_partitions(x[1:-1]):
+                vp = VectorPartition(v)
+                term[vp] = (-1)**(s - len(vp)) * prod((multinomial(v) / ZZ(sum(v)))**m / factorial(m) for v, m in vp.factored())
+            for _ in range(x[-1]):
+                ans = dict_mul(ans, term)
+        return ans
+
+    def homogeneous_to_powersum(self):
+        r"""
+        Return the expression into powersum of this vector partition
+        interpreted as an homogeneous monomial.
+
+        Uses the explicit base change
+
+        .. MATH::
+
+            1 + \sum_{a + b > 0} h_{(a, b)} s^a t^b
+            =
+            \exp \left(
+            \sum_{k + l > 0} \frac{1}{k+l} \binom{k+l}{l} p_{(k,l)} s^k t^l
+            \right)
+
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import VectorPartition, dict_sum
+            sage: v = VectorPartition('(2,1)')
+            sage: v.homogeneous_to_powersum() == {
+            ....:     VectorPartition('(2,1)'): 1,
+            ....:     VectorPartition('(2,0)(0,1)'): 1/2,
+            ....:     VectorPartition('(1,1)(1,0)'): 1,
+            ....:     VectorPartition('(1,0)^2(0,1)'): 1/2}
+            True
+
+            sage: for vp in [VectorPartition('(1,0)^2(0,1)'), VectorPartition('(1,1,1)(1,0,0)^2')]:
+            ....:     assert vp.homogeneous_to_powersum() == dict_sum((u.monomial_to_powersum(), coeff) for u, coeff in vp.homogeneous_to_monomial().items())
+        """
         if not self:
             return {self: ZZ.one()}
 
-        return dict_sum((vp.monomial_to_powersum(), coeff) for vp, coeff in self.elementary_to_monomial().items())
+        ans = {VectorPartition._new(()): ZZ.one()}
+        for x in self._data:
+            term = {}
+            s = sum(x[1:-1])
+            for v in fast_vector_partitions(x[1:-1]):
+                vp = VectorPartition(v)
+                term[vp] = prod((multinomial(v) / ZZ(sum(v)))**m / factorial(m) for v, m in vp.factored())
+            for _ in range(x[-1]):
+                ans = dict_mul(ans, term)
+
+        return ans
 
     def monomial_to_elementary(self):
         if not self:
@@ -929,11 +1165,85 @@ class VectorPartition(SageObject):
         raise NotImplementedError
 
     def powersum_to_elementary(self):
+        r"""
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import VectorPartition, dict_sum
+            sage: VectorPartition('(1,0)').powersum_to_elementary()
+            {VectorPartition('(1,0)^1'): 1}
+            sage: VectorPartition('(2,0)').powersum_to_elementary() == {
+            ....:     VectorPartition('(2,0)^1'): -2,
+            ....:     VectorPartition('(1,0)^2'): 1}
+            True
+
+            sage: for vp in [VectorPartition('(2,0)'), VectorPartition('(1,1)^2'), VectorPartition('(2,1,1)'), VectorPartition('(3,1,1)')]:
+            ....:     assert dict_sum((u.elementary_to_powersum(), coeff) for u, coeff in vp.powersum_to_elementary().items()) == {vp: 1}
+        """
+        if not self:
+            return {self: ZZ.one()}
+
+        ans = {VectorPartition._new(()): ZZ.one()}
+        for x in self._data:
+            s = sum(x[1:-1])
+            coeff = ZZ(-1)**(s + 1) * s / multinomial(x[1:-1])
+            term = {}
+            for v in fast_vector_partitions(x[1:-1]):
+                vp = VectorPartition(v)
+                assert len(v) == len(vp)
+                term[vp] = (-1)**(len(v) + 1) * coeff * factorial(len(v)) / ZZ(len(vp)) / prod(factorial(m) for _, m in vp.factored())
+            for _ in range(x[-1]):
+                ans = dict_mul(ans, term)
+        return ans
+
+    def homogeneous_to_elementary(self):
         if not self:
             return {self: ZZ.one()}
 
         raise NotImplementedError
 
+    def monomomial_to_homogeneous(self):
+        if not self:
+            return {self: ZZ.one()}
+
+        raise NotImplementedError
+
+    def powersum_to_homogeneous(self):
+        r"""
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import VectorPartition, dict_sum
+            sage: VectorPartition('(1,0)').powersum_to_homogeneous()
+            {VectorPartition('(1,0)^1'): 1}
+            sage: VectorPartition('(2,0)').powersum_to_homogeneous() == {
+            ....:     VectorPartition('(2,0)^1'): 2,
+            ....:     VectorPartition('(1,0)^2'): -1}
+            True
+
+            sage: for vp in [VectorPartition('(2,0)'), VectorPartition('(1,1)^2'), VectorPartition('(2,1,1)'), VectorPartition('(3,1,1)')]:
+            ....:     assert dict_sum((u.homogeneous_to_powersum(), coeff) for u, coeff in vp.powersum_to_homogeneous().items()) == {vp: 1}
+        """
+
+        if not self:
+            return {self: ZZ.one()}
+
+        ans = {VectorPartition._new(()): ZZ.one()}
+        for x in self._data:
+            s = sum(x[1:-1])
+            coeff = ZZ(s) / multinomial(x[1:-1])
+            term = {}
+            for v in fast_vector_partitions(x[1:-1]):
+                vp = VectorPartition(v)
+                assert len(v) == len(vp)
+                term[vp] = ZZ(-1)**(len(v) + 1) * coeff * factorial(len(v)) / ZZ(len(vp)) / prod(factorial(m) for _, m in vp.factored())
+            for _ in range(x[-1]):
+                ans = dict_mul(ans, term)
+        return ans
+
+    def elementary_to_homogeneous(self):
+        if not self:
+            return {self: ZZ.one()}
+
+        raise NotImplementedError
 
     #########
     # Other #
@@ -967,7 +1277,7 @@ class VectorPartition(SageObject):
         ans = {}
         for s in sself:
             for o in oother:
-                dict_sum_inplace(ans, s.monomial_product(o, n), 1)
+                dict_add_inplace(ans, s.monomial_product(o, n), 1)
 
         return {vp: coeff for vp, coeff in ans.items() if vp.is_strict()}
 
