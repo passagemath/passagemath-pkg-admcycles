@@ -21,6 +21,7 @@ from sage.rings.integer_ring import ZZ
 from sage.rings.rational_field import QQ
 from sage.combinat.all import Partitions
 from sage.combinat.integer_vector import IntegerVectors
+from sage.matrix.constructor import matrix
 
 from sage.arith.all import factorial, bernoulli, multinomial
 
@@ -29,6 +30,7 @@ from sage.modules.free_module_element import vector
 from .moduli import _moduli_to_str, _str_to_moduli, MODULI_ST, MODULI_TL, get_moduli, socle_degree
 from .admcycles import decstratum
 from .stable_graph import StableGraph
+from .identify_classes import identify_class
 
 _CommutativeRings = Rings().Commutative()
 
@@ -2393,6 +2395,65 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         from .DR import num_strata
         return num_strata(self._g, r, tuple(range(1, self._n + 1)), self._moduli)
 
+    @cached_method
+    def pairing_matrix(self, d, basis=False, ind_d=None, ind_dcomp=None):
+        r"""
+        Computes the matrix of the intersection pairing of generators in
+        degree d (rows) against generators of opposite degree (columns).
+
+        INPUT:
+
+        d : integer
+        degree of the classes associated to rows
+
+        basis : bool (default: False)
+        compute pairing of basis elements in the two degrees
+        
+        ind_d, ind_dcomp: tuple (optional)
+        lists of indices of generators in degrees d and its complementary degree
+        
+        NOTE:
+
+        The matrix is returned as an immutable object, to allow caching.
+
+        EXAMPLES::
+        
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(1,2)
+            sage: R.pairing_matrix(1)
+            [  1/8  1/12  1/12  1/24     1]
+            [ 1/12  1/24  1/24     0     1]
+            [ 1/12  1/24  1/24     0     1]
+            [ 1/24     0     0 -1/24     1]
+            [    1     1     1     1     0]
+            sage: R.pairing_matrix(1, basis=True)
+            [ 1/8 1/12]
+            [1/12 1/24]
+            sage: R.pairing_matrix(1, ind_d=(0,1), ind_dcomp=(1,2,3))
+            [1/12 1/12 1/24]
+            [1/24 1/24    0]
+        """
+        dcomp = self.socle_degree()-d
+
+        if ind_d is not None:
+            allgens = self.generators(d)
+            gens = [allgens[i] for i in ind_d]
+        elif basis:
+            gens = self.basis(d)
+        else:
+            gens = self.generators(d)
+
+        if ind_dcomp is not None:
+            allcogens = self.generators(dcomp)
+            cogens = [allcogens[i] for i in ind_dcomp]
+        elif basis:
+            cogens = self.basis(dcomp)
+        else:
+            cogens = self.generators(dcomp)
+
+        # TODO: for d = dcomp we only need to compute half of these numbers
+        return matrix(QQ, [[(a*b).evaluate() for b in cogens] for a in gens], immutable=True)
+
     def double_ramification_cycle(self, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None):
         r"""
         Return the k-twisted double ramification cycle in genus g and codimension d
@@ -2526,6 +2587,8 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             raise ValueError('the length of partition mu must equal the total number of marked points')
         from .stratarecursion import Strataclass
         return self(Strataclass(self._g, k, mu, virt=virt, res_cond=res_cond, xi_power=xi_power, method=method))
+    
+    identify_class = identify_class
 
 
 class TautologicalRingFunctor(ConstructionFunctor):

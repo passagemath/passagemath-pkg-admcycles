@@ -1,12 +1,9 @@
-from __future__ import absolute_import
-from __future__ import print_function
-
 from sage.rings.rational_field import QQ
 from sage.matrix.constructor import matrix, vector
 from sage.matrix.special import block_matrix
 
 import admcycles.admcycles
-from admcycles import list_strata
+from .admcycles import list_strata
 
 
 def identify_class(tautring, d, pairfunction=None, pullfunction=None,
