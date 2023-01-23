@@ -2833,7 +2833,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             sage: r.is_zero()
             True
 
-        Going to the locus of smooth curves, we check Theorem 1.1 in Canning-Larson (we correct the exponent of kap1 in the last term).::
+        Going to the locus of smooth curves, we check Theorem 1.1 in [CanLars]_ by Canning-Larson (we correct the exponent of kap1 in the last term).::
 
             sage: TR = TautologicalRing(7, 0, moduli = 'sm')
             sage: gens = (TR.kappa(1), TR.kappa(2))
@@ -2845,7 +2845,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             sage: I == R.ideal(idgens)
             True
 
-        Theorem 1.2 in Canning-Larson (we correct the signs in the first term).::
+        Theorem 1.2 in [CanLars]_ (we correct the signs in the first term).::
 
             sage: TR = TautologicalRing(8, 0, moduli = 'sm')
             sage: gens = (TR.kappa(1), TR.kappa(2))
@@ -2857,7 +2857,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             sage: I == R.ideal(idgens)
             True
 
-        Theorem 1.3 in Canning-Larson (corrected the last coefficient of the third generator).::
+        Theorem 1.3 in [CanLars]_ (corrected the last coefficient of the third generator).::
 
             sage: TR = TautologicalRing(9, 0, moduli = 'sm')
             sage: gens = (TR.kappa(1), TR.kappa(2), TR.kappa(3))
