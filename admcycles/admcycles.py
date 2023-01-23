@@ -3475,12 +3475,40 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
     else:
         return result
 
-# if bdry is given (as a stgraph with exactly one edge) it computes the matrix whose columns are the pullback of our preferred generating_indices(g,n,d) to the divisor bdry, identified in the (tensor product) Tautbasis
-# if bdry=None, concatenate all matrices for all possible boundary divisors (in their order inside list_strata(g,n,1))
-# if additionally irrbdry=False, omit the pullback to the irreducible boundary, since there computations get more complicated
 
 
+@cached_function
 def pullback_matrix(g, n, d, bdry=None, irrbdry=True):
+    r"""
+    Compute matrix representing pullback of basis of the tautological ring 
+    of Mbar_g,n in degree d under boundary pullbacks.
+    
+    If bdry is given (as a StableGraph with exactly one edge) it computes 
+    the matrix whose columns are the pullback of our preferred basis to the 
+    divisor bdry, identified in the (tensor product) Tautbasis.
+    If bdry=None, concatenate all matrices for all possible boundary 
+    divisors (in their order inside list_strata(g,n,1)).
+
+    If additionally irrbdry=False, omit the pullback to the irreducible 
+    boundary (since there computations get more complicated).
+    
+    EXAMPLES::
+    
+        sage: from admcycles.admcycles import StableGraph, pullback_matrix, list_strata
+        sage: pullback_matrix(2, 0, 1)
+        [ 1 -2]
+        [ 0  4]
+        [ 1 -2]
+        [ 1 -2]
+        sage: L = list_strata(2,0,1); L
+        [[1] [[1, 2]] [(1, 2)], [1, 1] [[1], [2]] [(1, 2)]]
+        sage: pullback_matrix(2, 0, 1, L[0])
+        [ 1 -2]
+        [ 0  4]
+        sage: pullback_matrix(2, 0, 1, L[1])
+        [ 1 -2]
+        [ 1 -2]
+    """
     genindices = generating_indices(g, n, d)  # indices of generators corresponding to columns of A
     strata = DR.all_strata(g, d, tuple(range(1, n + 1)))
     gens = [Graphtodecstratum(strata[i]) for i in genindices]

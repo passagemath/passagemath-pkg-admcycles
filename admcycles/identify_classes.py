@@ -3,7 +3,7 @@ from sage.matrix.constructor import matrix, vector
 from sage.matrix.special import block_matrix
 
 import admcycles.admcycles
-from .admcycles import list_strata
+from .admcycles import list_strata, generating_indices, pullback_matrix
 
 
 def identify_class(tautring, d, pairfunction=None, pullfunction=None,
@@ -26,10 +26,15 @@ def identify_class(tautring, d, pairfunction=None, pullfunction=None,
         sage: cl = 3 * R.psi(1) -2 * R.kappa(1)
         sage: def pairf(a):
         ....:     return (a * cl).evaluate()
-        sage: cl2 = identify_class(R, 1, pairfunction = pairf)
+        sage: cl2 = R.identify_class(1, pairfunction = pairf)
         sage: cl == cl2
         True
-
+        sage: def pullf(gamma):
+        ....:     return gamma.boundary_pullback(cl)
+        ....:
+        sage: cl3 = R.identify_class(1, pullfunction=pullf)
+        sage: cl == cl3
+        True
     """
     gens = tautring.basis(d)
     ngens = len(gens)
@@ -42,8 +47,9 @@ def identify_class(tautring, d, pairfunction=None, pullfunction=None,
             gens_dual = tautring.basis(d_dual)
         else:
             gens_dual = tautring.generators(d_dual)
-        inters = [[(a * X).evaluate() for a in gens] for X in gens_dual]
-        M = block_matrix([[M], [matrix(QQ, inters)]], subdivide=False)
+        ind_dcomp = tuple(generating_indices(tautring._g, tautring._n, d))
+        inters = tautring.pairing_matrix(d_dual, basis=FZpull, ind_dcomp=ind_dcomp)
+        M = block_matrix([[M], [inters]], subdivide=False)
         v += [pairfunction(a) for a in gens_dual]
         rank_sufficient = (M.rank() == ngens)
 
@@ -55,12 +61,12 @@ def identify_class(tautring, d, pairfunction=None, pullfunction=None,
             irrgraph = graphs.pop(0)
         graphs.append(irrgraph)
         for gam in graphs:
-            pulls = [gam.boundary_pullback(a).totensorTautbasis(d, vecout=True)
-                     for a in gens]
-            M = block_matrix([[M], [matrix(QQ, pulls).transpose()]],
+            pulls = pullback_matrix(tautring._g, tautring._n, d, bdry=gam)
+            # pulls = [gam.boundary_pullback(a).totensorTautbasis(d, vecout=True)
+            #          for a in gens]
+            M = block_matrix([[M], [pulls]],
                              subdivide=False)
-            v += [pullfunction(a).totensorTautbasis(d, vecout=True)
-                  for a in gens_dual]
+            v += list(pullfunction(gam).totensorTautbasis(d, vecout=True))
             rank_sufficient = (M.rank() == ngens)
             if rank_sufficient:
                 break
