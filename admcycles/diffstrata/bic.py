@@ -1,5 +1,3 @@
-from __future__ import print_function
-
 import itertools
 from math import ceil
 
@@ -81,7 +79,7 @@ def bics_on_bipgr(gr, vertup, vertdown, orderdict):
 
     numvert = len(gr.genera(copy=False))
     halfedges = gr.halfedges()
-    halfedgeinvers = {e0: e1 for (e0, e1) in gr.edges(copy=False)}
+    halfedgeinvers = dict(gr.edges(copy=False))
     halfedgeinvers.update({e1: e0 for (e0, e1) in gr.edges(copy=False)})
 
     levels = [0 for i in range(numvert)]
@@ -434,8 +432,14 @@ def bic_alt_noiso(sig):
                                                                             # this should not happen!
                                                                             print(
                                                                                 "Not admissible(!): ", LG)
-    found = list(set(found))  # remove duplicates
-    return found
+    found_new = []
+    found_set = set()
+    for x in found:
+        if x not in found_set:
+            found_new.append(x)
+            found_set.add(x)
+    # found = list(set(found))  # remove duplicates
+    return found_new
 
 
 def bic_alt(sig):
@@ -527,7 +531,7 @@ def _place_legs_on_top(space, orders_bot, k):
     # we sort the points by order, as the ones with the highest order are the hardest to place
     # note that this is actually reverse sorted, as the top order is -2k-bottom order, but this
     # is good, as we want to manipulate the list from the end
-    ordered_keys = [l for l, v in reversed(
+    ordered_keys = [l for l, _ in reversed(
         sorted(orders_bot.items(), key=lambda o: o[1]))]
 
     def splits(keys):
@@ -535,7 +539,7 @@ def _place_legs_on_top(space, orders_bot, k):
         if not keys:
             # done if we hit all components and all spaces are 0
             if all(distr) and all(s == 0 for s in space):
-                legal_splits.append([[a for a in c] for c in distr])
+                legal_splits.append([list(c) for c in distr])
             return
         else:
             # check if there are enough points left

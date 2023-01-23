@@ -63,30 +63,19 @@ pep8:
     - cd ${CI_PROJECT_DIR}/docs/
     - make html SPHINXOPTS="-W"
 
-# On sagemath 8.9 we specifically disable long doctests because otherwise
-# we ran into trouble with double_ramification_cycle.py. We tracked it up
-# up to a bug with the sage-singular interface. See
-#   https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/122
-#   https://trac.sagemath.org/ticket/27261
-test-89:
-  extends: .test
-  variables:
-    SAGE_TEST_CMD: "sage -tp --force-lib"
-    # NOTE: starting from sage 9.3 one could use numpy>= 1.20.0 (see https://trac.sagemath.org/ticket/31364)
-    # NOTE: without libiconv, something is broken (https://gitlab.com/jo314schmitt/admcycles/-/issues/80)
-    CONDA_PKGS: "python=2.7 libiconv sagelib=8.9 numpy<1.20.0 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
-
 test-90:
   extends: .test
   variables:
     # NOTE: markupsafe changed soft_unicode to soft_str in 2.1.0 and is incompatible sphinx
-    # see https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/154
-    CONDA_PKGS: "libiconv sagelib=9.0 numpy<1.20.0 markupsafe<2.1.0 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
+    # see https://gitlab.com/modulispaces/admcycles/-/merge_requests/154
+    # NOTE: some conda upgrade make it so that it is necessary to specify
+    # ipython_genutils
+    CONDA_PKGS: "libiconv ipython_genutils sagelib=9.0 numpy<1.20.0 markupsafe<2.1.0 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
 
 test-91:
   extends: .test
   variables:
-    CONDA_PKGS: "libiconv sagelib=9.1 numpy<1.20.0 markupsafe<2.1.0 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
+    CONDA_PKGS: "libiconv ipython_genutils sagelib=9.1 numpy<1.20.0 markupsafe<2.1.0 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
 
 test-92:
   extends: .test
@@ -107,6 +96,16 @@ test-95:
   extends: .test
   variables:
     CONDA_PKGS: "sagelib=9.5 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
+
+test-96:
+  extends: .test
+  variables:
+    CONDA_PKGS: "sagelib=9.6 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
+
+test-97:
+  extends: .test
+  variables:
+    CONDA_PKGS: "sagelib=9.7 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
 
 benchmark:
   # Run benchmarks and publish the results as build artifacts.
@@ -153,7 +152,7 @@ benchmark:
     # Clone performance data of previous runs
     - unset SSH_AUTH_SOCK
     - rm -rf .asv/results
-    - git clone -b master ${ASV_REPOSITORY:-https://gitlab.com/jo314schmitt/admcycles-asv.git} .asv/results
+    - git clone -b master ${ASV_REPOSITORY:-https://gitlab.com/modulispaces/admcycles-asv.git} .asv/results
     # Configure the statistics for this CI runner
     - cp asv-machine.generic.json ~/.asv-machine.json
     # ASV needs us to be on the master branch (as configured in asv.conf.json.)
@@ -169,3 +168,17 @@ benchmark:
     # Render results for Pages and publish them if we can
     - rm -rf .asv/pages
     - asv publish --no-pull `git rev-list HEAD | tail -n 1`..HEAD
+
+pages:
+  variables:
+    CONDA_PKGS: "sagelib gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
+  stage: deploy
+  script:
+    - cd docs
+    - make html
+    - mv build/html ../public
+  artifacts:
+    paths:
+      - public
+  only:
+    - master

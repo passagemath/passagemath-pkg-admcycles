@@ -1,5 +1,3 @@
-from __future__ import print_function
-
 # pylint does not know sage
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
 from sage.misc.flatten import flatten  # pylint: disable=import-error
@@ -377,9 +375,9 @@ class GenDegenerationGraph(SageObject):
         # from the ones we're searching through for bot (and vice versa).
         # This happens for every bic, though.
         self._unused_bics_top = [
-            [i for i in range(self.n)] for _ in range(self.n)]
+            list(range(self.n)) for _ in range(self.n)]
         self._unused_bics_bot = [
-            [i for i in range(self.n)] for _ in range(self.n)]
+            list(range(self.n)) for _ in range(self.n)]
         # To build all LevelGraphs inside a (generalised) stratum, we store all
         # tuples of indices of bics that give a (non-empty!) 3-level graph:
         # Note that the multiplicities tell us something about automorphisms
@@ -539,7 +537,7 @@ class GenDegenerationGraph(SageObject):
 
         enh_profile (tuple): Enhanced profile of a 3-level graph.
 
-        OUPUT:
+        OUTPUT:
 
         dictionary: indices of bics of the middle level -> indices of X.bics
         """

@@ -12,9 +12,22 @@ References
    *The moduli space of multi-scale differentials*
    :arxiv:`1910.13492` [math.AG]
 
+.. [Boi15] Corentin Boissy
+   *Connected components of the strata of the moduli space of meromorphic differentials*
+   :arxiv:`1211.4951` [math.GT]
+
 .. [BuRo] Alexandr Buryak, Paolo Rossi
    *Quadratic double ramification integrals and the noncommutative KdV hierarchy*
    :arxiv:`1909.11617` [math.AG]
+
+.. [CanLars] Samir Canning, Hannah Larson
+   *The Chow rings of the moduli spaces of curves of genus 7, 8, and 9*
+   :arxiv:`2104.05820` [math.AG]
+
+.. [CMSZ2020] D. Chen, M. Möller, A. Sauvaget, D. Zagier
+   *Masur–Veech volumes and intersection theory on moduli spaces of Abelian differentials*
+   Invent. Math. 222 (2020), 283-373.
+   :doi:`10.1007/s00222-020-00969-4`
 
 .. [CJ18] E. Clader, F. Janda
    *Pixton's double ramification cycle relations*
@@ -22,15 +35,19 @@ References
 
 .. [CoMoZa-a] M. Costantini, M. Möller, J. Zachhuber
    *diffstrata -- a Sage package for calculations in the tautological ring of the moduli space of Abelian differentials*
-   `arXiv:2006.12815 [math.AG] <arXiv:2006.12815 [math.AG]>`_
+   :arxiv:`2006.12815` [math.AG]
 
 .. [CoMoZa-b] M. Costantini, M. Möller, J. Zachhuber
    *The Chern classes and the Euler characteristic of the moduli spaces of abelian differentials*
-   :arXiv:`2006.12803` [math.AG]
+   :arxiv:`2006.12803` [math.AG]
+
+.. [CSS21] M. Costantini, A. Sauvaget, J. Schmitt
+   *Integrals of psi-classes on twisted double ramification cycles and spaces of differentials*
+   :arxiv:`2112.04238` [math.AG]
 
 .. [DeScvZ] V. Delecroix, J. Schmitt, J. van Zelm
    *"admcycles - a {S}age package for calculations in the tautological ring of the moduli space of stable curves"*
-   :arXiv:`2002.01709` [math.AG]
+   :arxiv:`2002.01709` [math.AG]
 
 .. [Fa99] C. Faber
    *A conjectural description of the tautological ring of the moduli
@@ -67,7 +84,7 @@ References
 
 .. [HoSc] D. Holmes and J. Schmitt
    *Infinitesimal structure of the pluricanonical double ramification locus*
-   :arXiv:`1909.11981` [math.AG]
+   :arxiv:`1909.11981` [math.AG]
 
 .. [Io02] E.-N. Ionel
    *Topological recursive relations in H^(2g)(M_g,n)*
@@ -76,6 +93,10 @@ References
 .. [JPPZ17] F. Janda, R. Pandharipande, A. Pixton, D. Zvonkine
    *Double ramification cycles on the moduli spaces of curves*
    Publ. math. IHES 125 (2017), 221–266.
+
+.. [KZ03] M. Kontsevich, A. Zorich
+   *Connected components of the moduli spaces of Abelian differentials with prescribed singularities*
+   Invent. Math. 153 (2003): no. 3, 631-678.
 
 .. [Lo95] E. Looijenga
    *On the tautological ring of Mg*
@@ -88,11 +109,11 @@ References
 
 .. [Nor] P. Norbury
    *A new cohomology class on the moduli space of curves*
-   :arXiv:`1712.03662` [math.AG]
+   :arxiv:`1712.03662` [math.AG]
 
 .. [OwSo] B. Owens, S. Somerstep
    *Boundary Expression for Chern Classes of the Hodge Bundle on Spaces of Cyclic Covers*
-   :arXiv:`1912.07720` [math.AG]
+   :arxiv:`1912.07720` [math.AG]
 
 .. [PRvZ20] N. Pagani, A. Ricolfi, J. van Zelm
    *Pullbacks of universal Brill-Noether classes via Abel-Jacobi morphisms*

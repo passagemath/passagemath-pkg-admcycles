@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 r"""
 Convenience tools for handling deprecations.
 
@@ -22,7 +23,7 @@ from sage.misc.lazy_attribute import lazy_attribute
 
 
 def merge_request_url(num):
-    return "https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/{}".format(num)
+    return "https://gitlab.com/modulispaces/admcycles/-/merge_requests/{}".format(num)
 
 
 def deprecation(merge_request, message, stacklevel=3):
@@ -34,7 +35,7 @@ def deprecation(merge_request, message, stacklevel=3):
     warn(message, DeprecationWarning, stacklevel)
 
 
-class DeprecatedFunctionAlias(object):
+class DeprecatedFunctionAlias:
     """
     A wrapper around methods or functions which automatically prints a
     deprecation message.
@@ -132,7 +133,7 @@ def deprecated_function_alias(merge_request, func):
         sage: g = deprecated_function_alias(13, number_of_partitions)
         sage: g(5)
         doctest:...: DeprecationWarning: g is deprecated. Please use sage.combinat.partition.number_of_partitions instead.
-        See https://gitlab.com/jo314schmitt/admcycles/-/merge_requests/13 for details.
+        See https://gitlab.com/modulispaces/admcycles/-/merge_requests/13 for details.
         7
     """
     module_name = None

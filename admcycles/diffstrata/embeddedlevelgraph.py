@@ -1,6 +1,3 @@
-from __future__ import absolute_import
-from __future__ import print_function
-
 import itertools
 
 # pylint does not know sage
@@ -110,7 +107,7 @@ class EmbeddedLevelGraph(SageObject):
             for v in LG.verticesonlevel(internal_l):
                 print("* A vertex (number %r) of genus %r" % (v, LG.genus(v)))
         levels_of_mps = list(
-            set([LG.level_number(LG.levelofleg(leg)) for leg in self.dmp]))
+            set(LG.level_number(LG.levelofleg(leg)) for leg in self.dmp))
         print("The marked points are on level%s" %
               _list_print(sorted(levels_of_mps)))
         print("More precisely, we have:")
@@ -249,7 +246,7 @@ class EmbeddedLevelGraph(SageObject):
           corresponding to the pole that resi should be attached to.
         """
         # remove any that might already be there:
-        existing_residues = [v for v in self.LG.underlying_graph.vertices()
+        existing_residues = [v for v in self.LG.underlying_graph.vertices(sort=True)
                              if v[2] == 'res']
         for v in existing_residues:
             self.LG.underlying_graph.delete_vertex(v)
@@ -419,15 +416,12 @@ class EmbeddedLevelGraph(SageObject):
         other_level = self.LG.level_number(self.LG.levelofleg(other_leg))
         if level != other_level:
             return False
-        assert(level == other_level)
+        assert level == other_level
         emb_leg = self.level(level)._leg_dict[leg]
         emb_other_leg = self.level(level)._leg_dict[other_leg]
         for orbit in self.level(level).leg_orbits:
             if emb_leg in orbit:
-                if emb_other_leg in orbit:
-                    return True
-                else:
-                    return False
+                return emb_other_leg in orbit
         else:
             raise RuntimeError(
                 "leg %r not in any orbit %r of %r" %
@@ -634,6 +628,66 @@ class EmbeddedLevelGraph(SageObject):
         poles_in_rc_graph = tuple(self.dmp_inv[p] for p in poles_in_rc_stratum)
         return self.LG.is_legal(excluded_poles=poles_in_rc_graph, quiet=True)
 
+    def standard_markings(self):
+        r"""
+        Construct a dictionary for relabelling the markings. A standard labelling will label the legs
+        of markings first and then the half edges. If the generalised stratum has only one component,
+        the standard label of a marking will be exactly the position of that marking in the signature.
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata.generalisedstratum import Stratum
+            sage: X=Stratum((1,1))
+            sage: X.bics[0]
+            EmbeddedLevelGraph(LG=LevelGraph([1, 0],[[1, 2], [3, 4, 5, 6]],[(1, 5), (2, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1})
+            sage: X.bics[0].standard_markings()
+            {1: 3, 2: 4, 3: 1, 4: 2, 5: 5, 6: 6}
+
+        """
+        n_list = [0 for i in range(self.X._h0)]  # list of number of markings on each component of the stratum
+        for t in self.dmp_inv:
+            n_list[t[0]] += 1
+
+        # list such that the j-th entry is the sum of numbers of
+        # markings on the components of smaller indices
+        n_sums = [0] + [sum(n_list[i] for i in range(j))
+                        for j in range(1, self.X._h0)]
+        new_leg_dict = {}  # the mapping dict for relabelling the legs
+        h = 1
+        for i in range(1, len(self.LG.poleorders) + 1):
+            if i in self.dmp:
+                new_leg_dict[i] = (self.dmp[i][1] +
+                                   n_sums[self.dmp[i][0]] + 1)
+            else:
+                new_leg_dict[i] = len(self.dmp) + h
+                h = h + 1
+        return new_leg_dict
+
+    def relabel(self, legdict, tidyup=True):
+        r"""
+        Relabel the EmbeddedLevelGraph by a given dictionary.
+
+        INPUT:
+
+            - legdict (dict): A dictionary indicating the map from old markings
+              to the new ones
+
+        EXAMPLES::
+            sage: from admcycles.diffstrata.generalisedstratum import Stratum
+            sage: X = Stratum((1,1))
+            sage: dict1={1: 3, 2: 4, 3: 1, 4: 2, 5: 5, 6: 6}
+            sage: X.bics[0].relabel(dict1)
+            EmbeddedLevelGraph(LG=LevelGraph([1, 0],[[3, 4], [1, 2, 5, 6]],[(3, 5), (4, 6)],{1: 1, 2: 1, 3: 0, 4: 0, 5: -2, 6: -2},[0, -1],True),dmp={1: (0, 0), 2: (0, 1)},dlevels={0: 0, -1: -1})
+
+        """
+        newLG = self.LG.relabel(legdict, tidyup)
+        new_dmp = {legdict[i]: j for i, j in self.dmp.items()}
+        if tidyup:
+            new_dmp = {a: b for a, b in sorted(new_dmp.items())}
+        newEmbLG = EmbeddedLevelGraph(self.X, newLG, new_dmp, self.dlevels)
+
+        return newEmbLG
+
     def is_isomorphic(self, other):
         """
         Check if self and other are isomorphic (as EmbeddedLevelGraphs).
@@ -684,7 +738,7 @@ class EmbeddedLevelGraph(SageObject):
 
         OUTPUT:
 
-        An iterator going trough isomorphisms. Each isomorphism is encoded by a
+        An iterator going through isomorphisms. Each isomorphism is encoded by a
         pair of dictionaries ``(vertex_map, leg_map)`` The dictionaries
         ``vertex_map`` (respectively ``leg_map``) is to the mapping of the
         vertices (resp. legs) of ``self.LG`` to the vertices (resp. legs) of
@@ -850,7 +904,7 @@ class EmbeddedLevelGraph(SageObject):
         def vertex_maps(sl, tl):
             if not sl:
                 # all entries of tl should be None at this point:
-                assert(all(tv is None for tv in tl))
+                assert all(tv is None for tv in tl)
                 legal_v_maps.append(curr_v_map.copy())
                 return
             curr_v = sl.pop()
@@ -881,7 +935,7 @@ class EmbeddedLevelGraph(SageObject):
         def leg_maps(sl, tl):
             if not sl:
                 # all entries of tl should be None at this point:
-                assert(all(tleg is None for tleg in tl))
+                assert all(tleg is None for tleg in tl)
                 legal_l_maps.append(curr_l_map.copy())
                 return
             curr_l = sl.pop()

@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 from __future__ import absolute_import
 
 # to avoid running into trouble when admcycles is run from Python
@@ -22,3 +23,4 @@ from .double_ramification_cycle import (Hain_divisor, DR_cycle, DR_cycle_old, DR
 from .graph_sum import graph_sum
 
 from .stratarecursion import Strataclass
+from .witten import Wittenrspin

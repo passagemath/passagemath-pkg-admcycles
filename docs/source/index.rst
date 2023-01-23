@@ -29,6 +29,7 @@ Some examples are available in the :ref:`tutorial`
    diffstrata/klevelgraph
    diffstrata/levelgraph
    diffstrata/sig
+   diffstrata/spinstratum
    diffstrata/stratatautring
    diffstrata/xi_cache
    references
