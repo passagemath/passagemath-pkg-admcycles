@@ -220,7 +220,7 @@ def solve_clutch_pullback(g, n, d, bdiv_indices, pullback_classes):
 def SolveMultLin(ListM, ListV):
 
     dim = ListM[0].nrows()
-    assert(all(Q.nrows() == dim for Q in ListM))
+    assert all(Q.nrows() == dim for Q in ListM)
     NewM = []
     NewV = []
     for Q in ListM:

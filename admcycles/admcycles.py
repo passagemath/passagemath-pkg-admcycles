@@ -3476,24 +3476,23 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
         return result
 
 
-
 @cached_function
 def pullback_matrix(g, n, d, bdry=None, irrbdry=True):
     r"""
-    Compute matrix representing pullback of basis of the tautological ring 
+    Compute matrix representing pullback of basis of the tautological ring
     of Mbar_g,n in degree d under boundary pullbacks.
-    
-    If bdry is given (as a StableGraph with exactly one edge) it computes 
-    the matrix whose columns are the pullback of our preferred basis to the 
+
+    If bdry is given (as a StableGraph with exactly one edge) it computes
+    the matrix whose columns are the pullback of our preferred basis to the
     divisor bdry, identified in the (tensor product) Tautbasis.
-    If bdry=None, concatenate all matrices for all possible boundary 
+    If bdry=None, concatenate all matrices for all possible boundary
     divisors (in their order inside list_strata(g,n,1)).
 
-    If additionally irrbdry=False, omit the pullback to the irreducible 
+    If additionally irrbdry=False, omit the pullback to the irreducible
     boundary (since there computations get more complicated).
-    
+
     EXAMPLES::
-    
+
         sage: from admcycles.admcycles import StableGraph, pullback_matrix, list_strata
         sage: pullback_matrix(2, 0, 1)
         [ 1 -2]
@@ -3521,10 +3520,13 @@ def pullback_matrix(g, n, d, bdry=None, irrbdry=True):
         for bdry in bdrydiv:
             if irrbdry or bdry.num_verts() != 1:
                 A = block_matrix([[A], [pullback_matrix(g, n, d, bdry)]], subdivide=False)
+        A.set_immutable()
         return A
     else:
         pullbacks = [bdry.boundary_pullback(cl).totensorTautbasis(d, True) for cl in gens]
-        return matrix(pullbacks).transpose()
+        A = matrix(pullbacks).transpose()
+        A.set_immutable()
+        return A
 
 
 def kpintersection_matrix(g, n, d):

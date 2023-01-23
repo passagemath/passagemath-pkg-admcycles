@@ -2664,16 +2664,16 @@ class TautologicalRing(UniqueRepresentation, Algebra):
 
         basis : bool (default: False)
         compute pairing of basis elements in the two degrees
-        
+
         ind_d, ind_dcomp: tuple (optional)
         lists of indices of generators in degrees d and its complementary degree
-        
+
         NOTE:
 
         The matrix is returned as an immutable object, to allow caching.
 
         EXAMPLES::
-        
+
             sage: from admcycles import TautologicalRing
             sage: R = TautologicalRing(1,2)
             sage: R.pairing_matrix(1)
@@ -2689,7 +2689,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             [1/12 1/12 1/24]
             [1/24 1/24    0]
         """
-        dcomp = self.socle_degree()-d
+        dcomp = self.socle_degree() - d
 
         if ind_d is not None:
             allgens = self.generators(d)
@@ -2708,7 +2708,9 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             cogens = self.generators(dcomp)
 
         # TODO: for d = dcomp we only need to compute half of these numbers
-        return matrix(QQ, [[(a*b).evaluate() for b in cogens] for a in gens], immutable=True)
+        M = matrix(QQ, [[(a * b).evaluate() for b in cogens] for a in gens])
+        M.set_immutable()
+        return M
 
     def double_ramification_cycle(self, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None):
         r"""
@@ -2843,7 +2845,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             raise ValueError('the length of partition mu must equal the total number of marked points')
         from .stratarecursion import Strataclass
         return self(Strataclass(self._g, k, mu, virt=virt, res_cond=res_cond, xi_power=xi_power, method=method))
-    
+
     identify_class = identify_class
 
     def presentation(self, generators=None, assume_FZ=True, eliminate_generators=None, output='pres'):
