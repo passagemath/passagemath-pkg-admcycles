@@ -816,14 +816,14 @@ def rels_matrix(g, r, n, symm, moduli_type, usespin):
         sage: rels_matrix(9, 3, 0, 0, MODULI_ST, False).ncols()
         356
     """
-    m = get_memory_usage()
+    # m = get_memory_usage()
     if usespin:
         if symm != 0:
             print("FZ_matrix not implemented with symmetry")
             return
         rel = matrix(list_all_FZ(g, r, get_marks(n, symm), moduli_type))
-        dprint("memory diff matrix computation for g = %s, n = %s, r = %s, moduli_type = %s, 3spin = %s : %s",
-               g, r, n, moduli_type, usespin, floor(get_memory_usage() - m))
+        # dprint("memory diff matrix computation for g = %s, n = %s, r = %s, moduli_type = %s, 3spin = %s : %s",
+        #        g, r, n, moduli_type, usespin, floor(get_memory_usage() - m))
         return rel
     drels = derived_rels(g, r, n, symm, moduli_type)
     pnrels = possibly_new_FZ(g, r, n, moduli_type)
@@ -840,8 +840,8 @@ def rels_matrix(g, r, n, symm, moduli_type, usespin):
     for i, r in enumerate(allrels):
         for (j, c) in r:
             rel[i, j] = c
-    dprint("memory diff relation matrix computation for g = %s, n = %s, r = %s, moduli_type = %s, 3spin = %s: %s",
-           g, r, n, moduli_type, usespin, floor(get_memory_usage() - m))
+    # dprint("memory diff relation matrix computation for g = %s, n = %s, r = %s, moduli_type = %s, 3spin = %s: %s",
+    #        g, r, n, moduli_type, usespin, floor(get_memory_usage() - m))
     return rel
 
 
