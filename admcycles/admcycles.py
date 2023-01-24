@@ -3335,10 +3335,13 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
 
     TESTS::
 
-      Hidentify(2, H, markings=[2], vecout=True)
+      sage: G = PermutationGroup([(1, 2)])
+      sage: H = HurData(G, [G[1], G[1]])
+      sage: Hidentify(2, H, markings=[2], vecout=True)
       (60, -21, 66, -123, -9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-    
-
+      sage: Hdatabase.clear() # remove the cached results from the previous computation
+      sage: Hidentify(2, H, markings=[2], vecout=True, method='pair')
+      (60, -21, 66, -123, -9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
     """
     Hbar = trivGgraph(g, dat)
     r = Hbar.dim()
@@ -3382,30 +3385,6 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
 
     # if not, proceed according to method given
     if method == 'pair' and not found:
-        if not (g <= 1 or (g == 2 and n <= 19)):
-            print('Careful, potentially outside of Gorenstein range!\n')
-        genscompl = generating_indices(g, n, r)      # indices of generators in rank with which \bar H will be paired
-        gens = generating_indices(g, n, 3 * g - 3 + n - r)  # indices of generators in rank in which \bar H sits
-
-        intnumbers = Hintnumbers(g, dat, indices=genscompl, redundancy=redundancy)
-        Mpairing = matrix(DR.pairing_submatrix(tuple(genscompl), tuple(gens), g, r, tuple(range(1, n + 1))))
-
-        # in Mpairing, the rows correspond to generators in genscompl, the columns to generators in gens
-        # we want to solve the equation Mpairing * x = intnumbers, which should have a unique solution
-        # then \bar H = sum_i x_i * generator(gens[i]) in R^(3g-3+n-r) \bar M_{g,n}
-        x = Mpairing.solve_right(vector(intnumbers))
-
-        strata = DR.all_strata(g, 3 * g - 3 + n - r, tuple(range(1, n + 1)))
-        stratmod = []
-        for i in range(len(gens)):
-            if x[i] == 0:
-                continue
-            currstrat = Graphtodecstratum(strata[gens[i]])
-            currstrat.poly *= x[i]
-            stratmod.append(currstrat)
-
-        result = tautclass(stratmod)
-        
         Hbar = Htautclass([Hdecstratum(trivGgraph(g, dat), poly=onekppoly(1))])
         def pairf(a):
             prod = Hbar * a
@@ -3414,10 +3393,8 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
             return prod.quotient_pushforward().evaluate()
         from .tautological_ring import TautologicalRing
         R = TautologicalRing(g, n)
-        result2 = R.identify_class(3 * g - 3 + n - r, pairfunction=pairf, check=redundancy)
-        
-        assert result==result2
-        
+        result = R.identify_class(3 * g - 3 + n - r, pairfunction=pairf, check=redundancy)
+
         if (g, dat) not in Hdatabase:
             Hdatabase[(g, dat)] = {}
         Hdatabase[(g, dat)][tuple(range(1, n + 1))] = result
