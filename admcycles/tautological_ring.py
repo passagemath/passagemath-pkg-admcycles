@@ -627,7 +627,7 @@ class TautologicalClass(ModuleElement):
         P = self.parent()
         if P._moduli != MODULI_ST:
             raise NotImplementedError('evaluate only available for the moduli of stable curves')
-        return sum(t.evaluate() for t in self._terms.values())
+        return sum((t.evaluate() for t in self._terms.values()), P.base_ring().zero())
 
     # TODO: change the name
     def fund_evaluate(self):
@@ -2590,9 +2590,16 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         gens = self.generators(d)
         return [gens[i] for i in generating_indices(self._g, self._n, d, moduli=_moduli_to_str[self._moduli])]
 
-    def kappa_psi_polynomials(self, d):
+    def kappa_psi_polynomials(self, d, combout=False):
         r"""
         Iterator over the polynomials in kappa and psi classes of degree ``d``.
+
+        For combout=True it returns a generator of triples
+        (kappalist, psidict, kppoly) of
+
+          * a list kappalist of exponents of kappa_i,
+          * a dictionary psidict sending i to the exponent of psi_i,
+          * the associated TautologicalClass for this monomial.
 
         EXAMPLES::
 
@@ -2616,6 +2623,16 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             Polynomial : psi_2
             Graph :      [1] [[2, 7]] []
             Polynomial : psi_7
+
+        Here is the option where the combinatorial data is output separately::
+
+            sage: for a in TautologicalRing(1, [2,7]).kappa_psi_polynomials(1, True): print(a)
+            ([1], {}, Graph :      [1] [[2, 7]] []
+            Polynomial : (kappa_1)_0)
+            ([], {2: 1}, Graph :      [1] [[2, 7]] []
+            Polynomial : psi_2)
+            ([], {7: 1}, Graph :      [1] [[2, 7]] []
+            Polynomial : psi_7)
         """
         triv = self.trivial_graph()
         for V in IntegerVectors(d, 1 + self._n):
@@ -2627,7 +2644,8 @@ class TautologicalRing(UniqueRepresentation, Algebra):
                         continue
                     kappa.extend([0] * (i + 1 - len(kappa)))
                     kappa[i] = a
-                yield self(triv, psi=psi, kappa=[kappa])
+                cl = self(triv, psi=psi, kappa=[kappa])
+                yield (kappa, psi, cl) if combout else cl
 
     def num_gens(self, r):
         r"""

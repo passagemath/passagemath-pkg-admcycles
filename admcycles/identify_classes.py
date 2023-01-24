@@ -7,13 +7,32 @@ from .admcycles import list_strata, generating_indices, pullback_matrix
 
 
 def identify_class(tautring, d, pairfunction=None, pullfunction=None,
-                   check=False):
+                   kappapsifunction=None, check=False):
     r"""
     Identify a tautological class in degree d by specifying its
     intersection pairing with classes in complementary degree
     and/or its pullback under boundary gluing morphisms.
 
     INPUT::
+
+        - tautring (TautologicalRing) : ring containing the class that
+          is to be identified
+
+        - d (integer): degree of the class
+
+        - pairfunction (function, optional): function taking classes in
+          complementary degree and returning the intersection product with
+          the desired class
+
+        - pullfunction (function, optional): function taking stable graphs
+          with at most two vertices and returning the prodtautclass obtained
+          by pulling back the desired class under the associated boundary
+          gluing map
+
+        - kappapsifunction (function, optional): function taking as arguments
+          a list and a dictionary (describing a polynomial in kappa and psi-
+          classes) and returning the intersection product of the desired class
+          with this polynomial (or None)
 
         - check (bool, default = False) : whether to use FZ relations to
           verify that intersection numbers/pullbacks are consistent with
@@ -37,8 +56,24 @@ def identify_class(tautring, d, pairfunction=None, pullfunction=None,
         sage: cl == cl3
         True
 
+    Here is some code to reconstruct the class 42*psi_1 on Mbar_0,6 from its intersection
+    numbers with psi-monomials (which have an explicit formula). Note that the associated
+    function kpfun is allowed to return None if kappa-classes show up::
+
+        sage: R = TautologicalRing(0,6)
+        sage: def kpfun(kap, psi):
+        ....:     if kap:
+        ....:         return None
+        ....:     b = vector(ZZ,[psi.get(i,0) for i in range(1,7)])+vector([1,0,0,0,0,0])
+        ....:     return 42*factorial(3)/prod(factorial(bi) for bi in b)
+        ....:
+        sage: cl4 = R.identify_class(1, kappapsifunction=kpfun)
+        sage: cl4 == 42*R.psi(1)
+        True
+
     TESTS::
 
+        sage: R = TautologicalRing(2, 1)
         sage: def bad_pairf(a):
         ....:     return (a * cl).evaluate() if not (a - R.kappa(3)).is_empty() else 0
         sage: R.identify_class(1, pairfunction = bad_pairf, check=True)
@@ -48,11 +83,11 @@ def identify_class(tautring, d, pairfunction=None, pullfunction=None,
     """
     gens = tautring.basis(d)
     ngens = len(gens)
+    d_dual = tautring.socle_degree() - d
     M = matrix(QQ, 0, ngens)
     v = []
     rank_sufficient = (ngens == 0)
     if pairfunction is not None and not rank_sufficient:
-        d_dual = tautring.socle_degree() - d
         if check:
             gens_dual = tautring.generators(d_dual)
         else:
@@ -78,13 +113,22 @@ def identify_class(tautring, d, pairfunction=None, pullfunction=None,
                              subdivide=False)
             v += list(pullfunction(gam).totensorTautbasis(d, vecout=True))
             rank_sufficient = (M.rank() == ngens)
-            if rank_sufficient:
+            if rank_sufficient and not check:
                 break
+
+    if kappapsifunction is not None and not rank_sufficient:
+        for kappa, psi, cl in tautring.kappa_psi_polynomials(d_dual, True):
+            intnum = kappapsifunction(kappa, psi)
+            if intnum is not None:
+                M = block_matrix(QQ, [[M], [matrix([[(c * cl).evaluate() for c in gens]])]], subdivide=False)
+                v.append(intnum)
+            rank_sufficient = (M.rank() == ngens)
+            if rank_sufficient and not check:
+                break
+
     if not rank_sufficient:
         raise ValueError('Intersection numbers and/or pullbacks are ' +
                          'not enough to determine this class')
-    # print(M)
-    # print(v)
     try:
         w = M.solve_right(vector(QQ, v))
     except ValueError:
