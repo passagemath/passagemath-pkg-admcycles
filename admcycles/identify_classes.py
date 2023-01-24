@@ -7,7 +7,7 @@ from .admcycles import list_strata, generating_indices, pullback_matrix
 
 
 def identify_class(tautring, d, pairfunction=None, pullfunction=None,
-                   FZpull=True):
+                   check=False):
     r"""
     Identify a tautological class in degree d by specifying its
     intersection pairing with classes in complementary degree
@@ -15,8 +15,9 @@ def identify_class(tautring, d, pairfunction=None, pullfunction=None,
 
     INPUT::
 
-        - FZpull (bool, default = True) : whether to use FZ relations to
-          limit number of generators that pairing is computed with
+        - check (bool, default = False) : whether to use FZ relations to
+          verify that intersection numbers/pullbacks are consistent with
+          known tautological relations
 
     EXAMPLES::
 
@@ -35,6 +36,15 @@ def identify_class(tautring, d, pairfunction=None, pullfunction=None,
         sage: cl3 = R.identify_class(1, pullfunction=pullf)
         sage: cl == cl3
         True
+    
+    TESTS::
+    
+        sage: def bad_pairf(a):
+        ....:     return (a * cl).evaluate() if not (a - R.kappa(3)).is_empty() else 0
+        sage: R.identify_class(1, pairfunction = bad_pairf, check=True)
+        Traceback (most recent call last):
+        ...
+        ValueError: intersection numbers or pullbacks are not consistent with FZ relations
     """
     gens = tautring.basis(d)
     ngens = len(gens)
@@ -43,12 +53,12 @@ def identify_class(tautring, d, pairfunction=None, pullfunction=None,
     rank_sufficient = (ngens == 0)
     if pairfunction is not None and not rank_sufficient:
         d_dual = tautring.socle_degree() - d
-        if FZpull:
-            gens_dual = tautring.basis(d_dual)
-        else:
+        if check:
             gens_dual = tautring.generators(d_dual)
+        else:
+            gens_dual = tautring.basis(d_dual)
         ind_dcomp = tuple(generating_indices(tautring._g, tautring._n, d))
-        inters = tautring.pairing_matrix(d_dual, basis=FZpull, ind_dcomp=ind_dcomp)
+        inters = tautring.pairing_matrix(d_dual, basis=not check, ind_dcomp=ind_dcomp)
         M = block_matrix([[M], [inters]], subdivide=False)
         v += [pairfunction(a) for a in gens_dual]
         rank_sufficient = (M.rank() == ngens)
@@ -75,7 +85,10 @@ def identify_class(tautring, d, pairfunction=None, pullfunction=None,
                          'not enough to determine this class')
     # print(M)
     # print(v)
-    w = M.solve_right(vector(QQ, v))
+    try:
+        w = M.solve_right(vector(QQ, v))
+    except ValueError:
+        raise ValueError('intersection numbers or pullbacks are not consistent with FZ relations')
     return tautring.from_basis_vector(w, d)
 
 

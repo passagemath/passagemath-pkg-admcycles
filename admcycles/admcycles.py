@@ -3299,7 +3299,7 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
       will return a vector for the space with smaller number of markings, where the
       markings are renamed in an order-preserving way.
 
-    - ``redundancy`` -- bool (default: `True`); compute pairings with all possible
+    - ``redundancy`` -- bool (default: `False`); compute pairings with all possible
       generators of complementary dimension (not only a generating set) and use the
       redundant intersections to check consistency of the result; only valid in case
       method='pair'.
@@ -3319,6 +3319,15 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
       <BLANKLINE>
       Graph :      [1, 1] [[2], [3]] [(2, 3)]
       Polynomial : -9
+
+    Check that pair and pull methods are compatible::
+    
+      sage: from admcycles.admcycles import Hdatabase
+      sage: Hdatabase.clear() # remove the cached results from the previous computation
+      sage: t2 = Hidentify(2, H, markings=[], method='pair')
+      sage: t == t2
+      True
+
       sage: G = PermutationGroup([(1, 2, 3)])
       sage: H = HurData(G, [G[1]])
       sage: t = Hidentify(2, H, markings=[]); t.is_zero()  # corresponding space is empty
@@ -3328,6 +3337,7 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
 
       Hidentify(2, H, markings=[2], vecout=True)
       (60, -21, 66, -123, -9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+    
 
     """
     Hbar = trivGgraph(g, dat)
@@ -3395,6 +3405,19 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
             stratmod.append(currstrat)
 
         result = tautclass(stratmod)
+        
+        Hbar = Htautclass([Hdecstratum(trivGgraph(g, dat), poly=onekppoly(1))])
+        def pairf(a):
+            prod = Hbar * a
+            if not prod.terms:
+                return QQ(0)
+            return prod.quotient_pushforward().evaluate()
+        from .tautological_ring import TautologicalRing
+        R = TautologicalRing(g, n)
+        result2 = R.identify_class(3 * g - 3 + n - r, pairfunction=pairf, check=redundancy)
+        
+        assert result==result2
+        
         if (g, dat) not in Hdatabase:
             Hdatabase[(g, dat)] = {}
         Hdatabase[(g, dat)][tuple(range(1, n + 1))] = result
