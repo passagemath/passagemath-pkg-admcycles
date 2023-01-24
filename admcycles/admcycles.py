@@ -3462,6 +3462,20 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
         from .tautological_ring import TautologicalRing
         R = TautologicalRing(g, N)
         result = R.from_basis_vector(x, 3 * g - 3 + N - r)
+        
+        # new code
+        from .tautological_ring import TautologicalRing
+        R = TautologicalRing(g, N)
+        bar_H = prodHclass(stgraph([g], [list(range(1, N + 1))], []), [decHstratum(stgraph([g],
+                           [list(range(1, N + 1))], []), {0: (g, dat)}, [[0, markingdictionary]])])
+        
+        def pullfun(gamma):
+            return bar_H.gamma0_pullback(gamma).toprodtautclass()
+        def kpfun(kappa, psi, cl):
+            return (bar_H * cl).evaluate()
+        
+        result = R.identify_class(3 * g - 3 + N - r, pullfunction=pullfun, kappapsifunction=kpfun, check=redundancy)
+        
         result = result.rename_legs(markingdictionary, inplace=False)
 
     # return section

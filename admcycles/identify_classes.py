@@ -30,9 +30,9 @@ def identify_class(tautring, d, pairfunction=None, pullfunction=None,
           gluing map
 
         - kappapsifunction (function, optional): function taking as arguments
-          a list and a dictionary (describing a polynomial in kappa and psi-
-          classes) and returning the intersection product of the desired class
-          with this polynomial (or None)
+          a list, dictionary and TautologicalClass (giving a polynomial in 
+          kappa and psi-classes) and returning the intersection product of 
+          the desired class with this polynomial (or None)
 
         - check (bool, default = False) : whether to use FZ relations to
           verify that intersection numbers/pullbacks are consistent with
@@ -61,7 +61,7 @@ def identify_class(tautring, d, pairfunction=None, pullfunction=None,
     function kpfun is allowed to return None if kappa-classes show up::
 
         sage: R = TautologicalRing(0,6)
-        sage: def kpfun(kap, psi):
+        sage: def kpfun(kap, psi, cl):
         ....:     if kap:
         ....:         return None
         ....:     b = vector(ZZ,[psi.get(i,0) for i in range(1,7)])+vector([1,0,0,0,0,0])
@@ -104,7 +104,7 @@ def identify_class(tautring, d, pairfunction=None, pullfunction=None,
                   if not gam.vanishes(moduli)]
         if len(graphs) > 0 and graphs[0].num_verts() == 1:
             irrgraph = graphs.pop(0)
-        graphs.append(irrgraph)
+            graphs.append(irrgraph)
         for gam in graphs:
             pulls = pullback_matrix(tautring._g, tautring._n, d, bdry=gam)
             # pulls = [gam.boundary_pullback(a).totensorTautbasis(d, vecout=True)
@@ -118,7 +118,7 @@ def identify_class(tautring, d, pairfunction=None, pullfunction=None,
 
     if kappapsifunction is not None and not rank_sufficient:
         for kappa, psi, cl in tautring.kappa_psi_polynomials(d_dual, True):
-            intnum = kappapsifunction(kappa, psi)
+            intnum = kappapsifunction(kappa, psi, cl)
             if intnum is not None:
                 M = block_matrix(QQ, [[M], [matrix([[(c * cl).evaluate() for c in gens]])]], subdivide=False)
                 v.append(intnum)
