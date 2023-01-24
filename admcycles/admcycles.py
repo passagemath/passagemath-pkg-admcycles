@@ -3403,79 +3403,18 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
         if len(markings) < n:
             result = Hidentify(g, dat, method, False, redundancy, markings)
     if method == 'pull' and not found:
-        # indices of generators in rank in which forgetful_* \bar H sits
-        gens = generating_indices(g, N, 3 * g - 3 + N - r)
-        ngens = len(gens)
-        bdrydiv = list_strata(g, N, 1)
-
-        # first compute matrix describing the pullbacks of the generators in gens to the boundary
-        # NEW: omit pullback to irreducible boundary, since this leads to computing FZ-relations on spaces with many markings
-        A = pullback_matrix(g, N, 3 * g - 3 + N - r, irrbdry=False)
-
-        irrpullback = False
-        if g >= 1 and (A.rank() < ngens or redundancy):
-            irrpullback = True
-            irrbd = stgraph([g - 1], [list(range(1, N + 3))], [(N + 1, N + 2)])
-            A = block_matrix([[A], [pullback_matrix(g, N, 3 * g - 3 + N - r, bdry=irrbd)]], subdivide=False)
-
-        kpinters = False
-        if A.rank() < ngens or redundancy:
-            # pullback to boundary not injective, try to throw in intersection numbers with kappa-psi-polynomials of complementary degree as well
-            kpinters = True
-            (B, kppolynomials) = kpintersection_matrix(g, N, 3 * g - 3 + N - r)
-            A = block_matrix([[A], [B]], subdivide=False)
-
-        if A.rank() < ngens:
-            print('Matrix rank in computation of ' + repr((g, dat)) + ' not full!\n')
-
-        # now we must compute the pullbacks of ( forgetful_* \bar H) to the boundary, collect in vector b
-        # if kpinters, we also must compute the intersection numbers with polynomials in kppolynomials and concatenate to b
-        b = []
-        bar_H = prodHclass(stgraph([g], [list(range(1, N + 1))], []), [decHstratum(stgraph([g],
-                           [list(range(1, N + 1))], []), {0: (g, dat)}, [[0, markingdictionary]])])
-
-        for bdry in bdrydiv:
-            if bdry.num_verts() != 1:
-                b += list(bar_H.gamma0_pullback(bdry).toprodtautclass().totensorTautbasis(3 * g - 3 + N - r, vecout=True))
-
-        if irrpullback:
-            b += list(bar_H.gamma0_pullback(irrbd).toprodtautclass().totensorTautbasis(3 * g - 3 + N - r, vecout=True))
-
-        if kpinters:
-            b += [(bar_H * kppo).evaluate() for kppo in kppolynomials]
-
-        # finally, the coefficients x of ( forgetful_* \bar H) in basis gens are the solutions of A*x=b
-        # the matrix A likely has many more rows than ngens, providing some redundancy
-        # if its rank is smaller than ngens, we cannot obtain ( forgetful_* \bar H) like this (at most restrict it to affine subvectorspace)
-        # this CANNOT happen if both degree r and degree 3*g-3+N-r are completely tautological!
-        try:
-            x = A.solve_right(vector(b))
-        except ValueError:
-            global examA
-            examA = A
-            global examb
-            examb = b
-            global Hexam
-            Hexam = (g, dat, method, vecout, redundancy, markings)
-            raise ValueError('In Hidentify, matrix equation has no solution')
-
-        from .tautological_ring import TautologicalRing
-        R = TautologicalRing(g, N)
-        result = R.from_basis_vector(x, 3 * g - 3 + N - r)
-        
-        # new code
         from .tautological_ring import TautologicalRing
         R = TautologicalRing(g, N)
         bar_H = prodHclass(stgraph([g], [list(range(1, N + 1))], []), [decHstratum(stgraph([g],
                            [list(range(1, N + 1))], []), {0: (g, dat)}, [[0, markingdictionary]])])
-        
+
         def pullfun(gamma):
             return bar_H.gamma0_pullback(gamma).toprodtautclass()
+
         def kpfun(kappa, psi, cl):
             return (bar_H * cl).evaluate()
-        
+
         result = R.identify_class(3 * g - 3 + N - r, pullfunction=pullfun, kappapsifunction=kpfun, check=redundancy)
-        
         result = result.rename_legs(markingdictionary, inplace=False)
 
     # return section

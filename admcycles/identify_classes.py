@@ -30,8 +30,8 @@ def identify_class(tautring, d, pairfunction=None, pullfunction=None,
           gluing map
 
         - kappapsifunction (function, optional): function taking as arguments
-          a list, dictionary and TautologicalClass (giving a polynomial in 
-          kappa and psi-classes) and returning the intersection product of 
+          a list, dictionary and TautologicalClass (giving a polynomial in
+          kappa and psi-classes) and returning the intersection product of
           the desired class with this polynomial (or None)
 
         - check (bool, default = False) : whether to use FZ relations to
