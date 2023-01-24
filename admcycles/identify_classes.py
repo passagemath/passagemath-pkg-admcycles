@@ -36,9 +36,9 @@ def identify_class(tautring, d, pairfunction=None, pullfunction=None,
         sage: cl3 = R.identify_class(1, pullfunction=pullf)
         sage: cl == cl3
         True
-    
+
     TESTS::
-    
+
         sage: def bad_pairf(a):
         ....:     return (a * cl).evaluate() if not (a - R.kappa(3)).is_empty() else 0
         sage: R.identify_class(1, pairfunction = bad_pairf, check=True)
@@ -116,7 +116,6 @@ def Pullback_Matrices(g, n, d, ind_list=None):
     ]
 
     """
-
     L1 = admcycles.admcycles.tautgens(g, n, d)
     Listgen1 = admcycles.admcycles.generating_indices(g, n, d)
     L2 = admcycles.admcycles.tautgens(g, n, 1)

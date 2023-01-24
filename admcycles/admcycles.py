@@ -3321,7 +3321,7 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
       Polynomial : -9
 
     Check that pair and pull methods are compatible::
-    
+
       sage: from admcycles.admcycles import Hdatabase
       sage: Hdatabase.clear() # remove the cached results from the previous computation
       sage: t2 = Hidentify(2, H, markings=[], method='pair')
@@ -3386,6 +3386,7 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
     # if not, proceed according to method given
     if method == 'pair' and not found:
         Hbar = Htautclass([Hdecstratum(trivGgraph(g, dat), poly=onekppoly(1))])
+
         def pairf(a):
             prod = Hbar * a
             if not prod.terms:
