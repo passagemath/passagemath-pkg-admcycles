@@ -19,7 +19,6 @@ import numbers
 from sage.misc.misc_c import prod
 
 from sage.structure.sage_object import SageObject
-from sage.structure.richcmp import op_EQ, op_NE, op_LT, op_LE, op_GT, op_GE
 
 from sage.arith.misc import factorial, multinomial
 
@@ -274,9 +273,9 @@ class VectorPartition(SageObject):
             for value, multiplicity in partition.to_exp_dict().items():
                 data.append((value, value, multiplicity))
             data.sort()
-            return VectorPartition._new(data)
+            return VectorPartition._new(tuple(data))
         elif isinstance(partition, sage.combinat.vector_partition.VectorPartition):
-            raise NotImplementedError
+            return VectorPartition(v._list)
         else:
             raise TypeError('invalid input; must either be a Partition or VectorPartition')
 
@@ -335,19 +334,21 @@ class VectorPartition(SageObject):
         return self._data != other._data
 
     def __lt__(self, other):
-        return self._richcmp_(other, op_LT)
+        return self._cmp_(other) < 0
 
     def __le__(self, other):
-        return self._richcmp_(other, op_LE)
+        return self._cmp_(other) <= 0
 
     def __gt__(self, other):
-        return self._richcmp_(other, op_GT)
+        return self._cmp_(other) > 0
 
     def __ge__(self, other):
-        return self._richcmp_(other, op_GE)
+        return self._cmp_(other) >= 0
 
-    def _richcmp_(self, other, op):
+    def _cmp_(self, other):
         r"""
+        Return the lexicographic comparison between ``self`` and ``other``.
+
         TESTS::
 
             sage: from admcycles.symmetric_functions import VectorPartition
@@ -371,17 +372,12 @@ class VectorPartition(SageObject):
         if type(self) is not type(other):
             return NotImplemented
 
-        if op == op_EQ:
-            return self._data == other._data
-        if op == op_NE:
-            return self._data != other._data
-
         if not self._data and not other._data:
-            return op == op_LE or op == op_GE
+            return 0
         elif not self._data:
-            return op == op_LT or op == op_LE
+            return -1
         elif not other._data:
-            return op == op_GT or op == op_GE
+            return 1
 
         if len(self._data[0]) != len(other._data[0]):
             raise ValueError('incomparable vector partition with different dimensions')
@@ -389,28 +385,28 @@ class VectorPartition(SageObject):
         s_self = sum(x[0] * x[-1] for x in self._data)
         s_other = sum(x[0] * x[-1] for x in other._data)
         if s_self < s_other:
-            return op == op_LT or op == op_LE
+            return -1
         if s_self > s_other:
-            return op == op_GT or op == op_GE
+            return 1
 
         for x, y in zip(self.flat(reverse=True), other.flat(reverse=True)):
             if sum(x) < sum(y):
-                return op == op_LT or op == op_LE
+                return -1
             if sum(x) > sum(y):
-                return op == op_GT or op == op_GE
+                return 1
 
         for x, y in zip(self.flat(reverse=True), other.flat(reverse=True)):
             if x < y:
-                return op == op_LT or op == op_LE
+                return -1
             if x > y:
-                return op == op_GT or op == op_GE
+                return 1
 
         if len(self._data) < len(other._data):
-            return op == op_LT or op == op_LE
+            return -1
         if len(self._data) > len(other._data):
-            return op == op_GT or op == op_GE
+            return 1
 
-        return op == op_LE or op == op_GE
+        return 0
 
     def __getitem__(self, i):
         return self._data[i]
@@ -478,6 +474,23 @@ class VectorPartition(SageObject):
                 ans[i] += x[-1] * x[i + 1]
         return tuple(ans)
 
+    def sum_sum(self):
+        r"""
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import VectorPartition
+            sage: VectorPartition('(2,1)^2(0,1)').sum_sum()
+            7
+        """
+        if not self._data:
+            return 0
+        k = len(self._data[0]) - 2
+        ans = 0
+        for x in self:
+            for i in range(k):
+                ans += x[-1] * x[i + 1]
+        return ans
+
     def is_strict(self):
         r"""
         Return whether this multipartition is strict.
@@ -535,6 +548,8 @@ class VectorPartition(SageObject):
 
     def flat(self, reverse=False):
         r"""
+        Iterator through ``vector`` that this vector partition is made of.
+
         EXAMPLES::
 
             sage: from admcycles.symmetric_functions import VectorPartition
@@ -551,11 +566,27 @@ class VectorPartition(SageObject):
                 yield v[1:-1]
 
     def factored(self, reverse=False):
+        r"""
+        Iterator through pairs ``(vector, multiplicity)`` that this vector partition
+        is made of.
+
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import VectorPartition
+            sage: list(VectorPartition('(2,0)^2(1,0)').factored())
+            [((1, 0), 1), ((2, 0), 2)]
+            sage: list(VectorPartition('(2,0)^2(1,0)').factored(reverse=True))
+            [((2, 0), 2), ((1, 0), 1)]
+        """
         for v in (reversed(self._data) if reverse else self._data):
             yield v[1:-1], v[-1]
 
     def flat_flat(self, reverse=False):
         r"""
+        Iterator through the elements as a standard permutation.
+
+        If the dimension is not one an error is raised.
+
         EXAMPLES::
 
             sage: from admcycles.symmetric_functions import VectorPartition
@@ -566,7 +597,7 @@ class VectorPartition(SageObject):
             [3, 3, 2, 2, 2]
         """
         if not self._data:
-            return []
+            return
         if len(self._data[0]) != 3:
             raise ValueError('can not flatten')
         for v, _, m in (reversed(self._data) if reverse else self._data):
@@ -575,6 +606,8 @@ class VectorPartition(SageObject):
 
     def sage_partition(self):
         r"""
+        Return the associated sage partition.
+
         EXAMPLES::
 
             sage: from admcycles.symmetric_functions import VectorPartition
@@ -589,6 +622,8 @@ class VectorPartition(SageObject):
 
     def sage_vector_partition(self):
         r"""
+        Return the associated sage vector partition.
+
         EXAMPLES::
 
             sage: from admcycles.symmetric_functions import VectorPartition
@@ -622,9 +657,9 @@ class VectorPartition(SageObject):
             raise TypeError
         sd = self._data
         od = other._data
-        if not sd and b == 1:
+        if (not sd or not a) and b == 1:
             return other
-        if not od and a == 1:
+        if (not od or not b) and a == 1:
             return self
 
         p = VectorPartition.__new__(VectorPartition)
@@ -637,36 +672,44 @@ class VectorPartition(SageObject):
             p._data = tuple(p._data)
             return p
 
+        if len(sd._data[0]) != len(od._data[0]):
+            raise ValueError('vector partitions of different order')
+
         new_data = []
         i = 0
         j = 0
+        sv = sd[0][:-1]
+        ov = od[0][:-1]
         while i < len(sd) and j < len(od):
-            if len(sd[i]) != len(od[j]):
-                raise ValueError('multi partitions of different order')
-            if sd[i][:-1] == od[j][:-1]:
-                x = sd[i][:-1]
+            if sv == ov:
                 m = a * sd[i][-1] + b * od[j][-1]
-                new_data.append(x + (m,))
+                new_data.append(sv + (m,))
                 i += 1
+                sv = sd[i][:-1]
                 j += 1
-            elif sd[i][:-1] < od[j][:-1]:
+                ov = od[i][:-1]
+            elif sv < ov:
                 if a == 1:
                     new_data.append(sd[i])
                 else:
-                    new_data.append(sd[i][:-1] + (a * sd[i][-1],))
+                    new_data.append(sv + (a * sd[i][-1],))
                 i += 1
+                sv = sd[i][:-1]
             else:
                 if b == 1:
                     new_data.append(od[j])
                 else:
-                    new_data.append(od[j][:-1] + (b * od[j][-1],))
+                    new_data.append(ov + (b * od[j][-1],))
                 j += 1
+                ov = od[i][:-1]
+
         while i < len(sd):
             if a == 1:
                 new_data.append(sd[i])
             else:
                 new_data.append(sd[i][:-1] + (a * sd[i],))
             i += 1
+
         while j < len(od):
             if b == 1:
                 new_data.append(od[j])
