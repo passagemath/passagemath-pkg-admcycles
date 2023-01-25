@@ -477,9 +477,20 @@ def stabilizer_chain(group, domain_to_int=None):
 
     This function is a central tool for :func:`integer_lists_mod_perm_group`.
 
+    The output is a pair ``(transversals, pre)`` where
+    - ``transversals`` is a list of lists. Each list ``transversals[i]``
+      is non-empty and made of pairs ``(element, permutation)``. The
+      first element ``e`` of the first pair is the visited element (and its
+      associated permutation is the identity). The rest of the pairs correspond
+      to the orbit of ``e`` under the stablizer of `\{0, 1, ..., e-1\}`.
+    - ``pre`` is a list of lists of indices of length the degree of ``group``.
+      The list ``pre[i]`` consists of the indices ``j`` smaller than ``i``
+      that can be permuted with ``i`` under the stabilizer of `\{0, 1, ..., j-1\}`.
+
     EXAMPLES::
 
         sage: from admcycles.integer_list import stabilizer_chain
+
         sage: P = PermutationGroup(['(1,3)(2,4,6)', '(2,4)'])
         sage: t, p = stabilizer_chain(P)
         sage: t
@@ -498,14 +509,23 @@ def stabilizer_chain(group, domain_to_int=None):
          [(3, ()), (5, (4,6))]]
         sage: p
         [[], [], [0], [1], [0, 2], [1, 3]]
+
+        sage: t, p = stabilizer_chain(SymmetricGroup(5))
+        sage: t
+        [[(0, ()), (4, (1,5)), (1, (1,2,5)), (2, (1,3,5)), (3, (1,4,5))],
+         [(1, ()), (4, (2,5)), (2, (2,3,5)), (3, (2,4,5))],
+         [(2, ()), (4, (3,5)), (3, (3,4,5))],
+         [(3, ()), (4, (4,5))]]
+        sage: p
+        [[], [0], [0, 1], [0, 1, 2], [0, 1, 2, 3]]
     """
     domain = group.domain()
     if domain_to_int is None:
         domain_to_int = {j: i for i, j in enumerate(domain)}
-    S = libgap(group)
+    S = libgap(group)  # stablizer of points already visited
     D = [group._domain_to_gap[p] for p in domain]
-    transversals = []
-    pre = [[] for _ in D]
+    transversals = []  # output
+    pre = [[] for _ in D]  # output
     for i, P in enumerate(D):
         if libgap.IsTrivial(S):
             break
@@ -527,11 +547,16 @@ def stabilizer_chain(group, domain_to_int=None):
             assert perm(domain[i]) == domain[j]
     for i, antecedants in enumerate(pre):
         assert all(k < i for k in antecedants)
+    assert all(len(l) == len(set(l)) for l in pre)
 
     return transversals, pre
 
 
-def vector_canonical_representative(v, group, sgs=None, flag=0):
+# NOTE: this code could end up with the computation of a whole orbit
+# sage: P = PermutationGroup(['(1,2)(6,7)', '(1,2,3,4,5)(6,7,8,9,10)'])
+# sage: vector_canonical_representative((1, 1, 1, 1, 1, 1, 2, 3, 4, 5), P)
+# Is there a better way to deal with non-transitive actions?
+def vector_canonical_representative(v, group, sgs, flag=0):
     r"""
     Return a max lex element in the orbit of ``v`` under ``group``.
 
@@ -556,6 +581,7 @@ def vector_canonical_representative(v, group, sgs=None, flag=0):
         sage: vector_canonical_representative((2, 2, 2, 1), SymmetricGroup(4), flag=1)
         True
 
+
     TESTS::
 
         sage: G1 = SymmetricGroup(8)
@@ -574,10 +600,6 @@ def vector_canonical_representative(v, group, sgs=None, flag=0):
         ....:         pll = p._act_on_list_on_position(ll)
         ....:         assert pll == list(r), (G, ll, p, pll, r)
     """
-    if sgs is None:
-        if not is_trivial_group(group):
-            sgs = stabilizer_chain(group)
-
     v0 = tuple(v)
     if sgs is None:
         if flag == 0:
@@ -630,8 +652,12 @@ def vector_canonical_representative(v, group, sgs=None, flag=0):
 def integer_lists_mod_perm_group(min_sum, max_sum, floor, ceiling, group=None, sgs=None):
     r"""
     Return an iterator through vectors with sum between ``min_sum`` and ``max_sum``,
-    lower bounds ``floor`` and upper bound ``ceiling`` on their entries modulo the
+    lower bounds ``floor`` and upper bounds ``ceiling`` on their entries modulo the
     action of ``group``.
+
+    The iterator actually yields the vector that are maximal with respect to the
+    lexicographic order in their orbit. This is checked via the function
+    :func:`vector_canonical_representative`.
 
     A similar feature is available in sage with
     ``IntegerVectorsModPermutationGroup``.  However this Python implementation
