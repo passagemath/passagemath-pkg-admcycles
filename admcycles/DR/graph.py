@@ -59,7 +59,10 @@ class Graph:
     """
     def __init__(self, M=None, genus_list=None):
         if M:
-            self.M = copy(M)
+            if M.base_ring() == R:
+                self.M = copy(M)
+            else:
+                self.M = M.change_ring(R)
         elif genus_list:
             self.M = matrix(R, len(genus_list) + 1,
                             1, [-1] + genus_list)
@@ -498,6 +501,15 @@ def degenerate(G_list, moduli_type=MODULI_ST):
 def decorate(G_list, r, moduli_type=MODULI_ST):
     r"""
     Add decorations to the graphs in ``G_list``.
+
+    EXAMPLES::
+
+        sage: from admcycles.DR.graph import Graph, X, decorate
+        sage: gr = Graph(matrix(3, 3, [-1, 0, 0, 1, 1, 1, 1, 1, 1]))
+        sage: list(map(len, decorate([[], [], [], [gr]], 1)))
+        [0, 0, 0, 2]
+        sage: list(map(len, decorate([[], [], [], [gr]], 2)))
+        [0, 0, 0, 9]
     """
     mod_size = moduli_type + 1
     if moduli_type == MODULI_SMALL:
