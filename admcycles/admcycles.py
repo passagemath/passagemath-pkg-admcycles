@@ -4718,7 +4718,7 @@ def converttoTautvect(D, g=None, n=None, r=None, moduli='st'):
         return result
 
 
-def Pixtongraph(G, kappa, psi):
+def Pixtongraph(G, kappa=None, psi=None):
     r"""
     Return a Pixton-style graph given a stgraph ``G`` and data ``kappa`` and
     ``psi`` as in a :class:`KappaPsiPolynomial`.
@@ -4730,6 +4730,10 @@ def Pixtongraph(G, kappa, psi):
         sage: from admcycles import StableGraph
         sage: from admcycles.admcycles import Pixtongraph, Graphtodecstratum
         sage: st = StableGraph([0, 2], [[1, 2, 4], [3, 5]], [(4, 5)])
+        sage: Pixtongraph(st)
+        [-1  1  2  3  0]
+        [ 0  1  1  0  1]
+        [ 2  0  0  1  1]
         sage: G = Pixtongraph(st, [[], [0, 1]], {1: 1})
         sage: G
         [     -1       1       2       3       0]
@@ -4738,6 +4742,10 @@ def Pixtongraph(G, kappa, psi):
         sage: ds = Graphtodecstratum(G)
         sage: assert ds.gamma.is_isomorphic(st)
     """
+    if kappa is None:
+        kappa = [[] for _ in range(len(G._genera))]
+    if psi is None:
+        psi = {}
     firstcol = [-1]
     for v in range(G.num_verts()):
         entry = 0 * DR.X + G.genera(v)
