@@ -1316,6 +1316,14 @@ class DecoratedGraph(SageObject):
             group = PermutationGroup([[]], domain=list(self.vertices()))
         else:
             group = self._graph.automorphism_group(partition=partition, edge_labels=True)
+            # TODO: graph automorphism makes crazy domain when there is a partition
+            # sage: g = Graph([(0,1),(1,2)])
+            # sage: g.automorphism_group(partition=[(1,),(0,2)])
+            # PermutationsGroup with generators [(0,2)]
+            # sage: g.automorphism_group(partition=[(1,),(0,2)]).domain()
+            # {1, 0, 2}
+            if list(group.domain()) != list(range(self.num_verts())):
+                group = PermutationGroup(group.gens(), domain=list(range(self.num_verts())))
         if not self._mutable:
             self._automorphism_group = group
         return group
