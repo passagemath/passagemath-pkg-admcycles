@@ -68,6 +68,9 @@ pep8:
       done
     - cd
     - sage -t --force-lib ${CI_PROJECT_DIR}/docs/source/notebooks/*.rst
+    - cd ${CI_PROJECT_DIR}/docs/source/notebooks/
+    - rm *.rst
+    - rm *.asciidoc
     # build documentation
     - cd ${CI_PROJECT_DIR}/docs/
     - make html SPHINXOPTS="-W"
