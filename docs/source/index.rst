@@ -11,6 +11,7 @@ Some examples are available in the :ref:`tutorial`
    :maxdepth: 2
 
    tutorial
+   examples
    DRmodule
    admcyclesmodule
    stable_graph
@@ -32,5 +33,4 @@ Some examples are available in the :ref:`tutorial`
    diffstrata/spinstratum
    diffstrata/stratatautring
    diffstrata/xi_cache
-   notebooks/Hurwitz\ numbers\ and\ ELSV\ formulas
    references
