@@ -71,7 +71,7 @@ extensions = [
     'sphinx.ext.mathjax',
     'sphinx.ext.viewcode',
     'sphinx.ext.extlinks',
-    'myst_nb',
+    'nbsphinx',
 ]
 
 # Add any paths that contain templates here, relative to this directory.
@@ -191,5 +191,4 @@ texinfo_documents = [
 # -- Extension configuration -------------------------------------------------
 
 default_role = 'math'
-myst_enable_extensions = ["dollarmath", "amsmath", "html_image"]
 jupyter_execute_notebooks = "off"
