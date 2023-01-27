@@ -5467,10 +5467,12 @@ class KStratum(GeneralisedKStratum):
         j = 0
         deck = {}
         res_cond = []
+        self.k_psi_dict = {}
         for i, m in enumerate(sig):
             g = gcd(k, m)
             hat_m = int((k + m) / g) - 1
             cover_sig.extend(hat_m for _ in range(g))
+            self.k_psi_dict[i + 1] = j + 1
             for jj in range(g):
                 deck[(0, j+jj)] = (0, j+((jj + 1) % g))
                 if i in vanishing_residues:
@@ -5478,6 +5480,10 @@ class KStratum(GeneralisedKStratum):
             j += g          
         super(KStratum, self).__init__(
             k, [admcycles.diffstrata.sig.Signature(cover_sig)], deck, res_cond)
+
+    def k_psi(self, l):
+        j = self.k_psi_dict[l]
+        return self.k / QQ(gcd(self.k_order((0,j-1)), self.k)) * self.psi(j)
 
 #################################################################
 #################################################################

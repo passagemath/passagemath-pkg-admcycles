@@ -3,6 +3,7 @@ from collections import Counter
 # pylint does not know sage
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
 from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
+from sage.rings.rational_field import QQ  # pylint: disable=import-error
 
 import admcycles.diffstrata.additivegenerator
 import admcycles.admcycles
@@ -200,6 +201,9 @@ class ELGTautClass (SageObject):
             print("To obtain a total of %r" % sum(DS_list))
             print("----------------------------------------------------")
         return sum(DS_list)
+
+    def k_evaluate(self):
+        return self._X.k / QQ(self._X.ord_G()) * self.evaluate()
 
     def extract(self, i):
         """
