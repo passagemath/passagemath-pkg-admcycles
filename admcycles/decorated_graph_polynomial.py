@@ -9,26 +9,21 @@ The :class:`Exponent` and :class:`DecoratedGraphPolynomial` below are intended t
 import itertools
 import numbers
 from collections import defaultdict
-import sys
 
 from sage.structure.sage_object import SageObject
-from sage.structure.richcmp import op_EQ, op_NE, op_LT, op_LE, op_GT, op_GE
 
-from sage.combinat.integer_lists.invlex import IntegerListsLex
 from sage.combinat.partition import Partitions
 
 from sage.rings.integer_ring import ZZ
 from sage.rings.polynomial.polydict import ETuple
 
-from sage.groups.perm_gps.permgroup import PermutationGroup
-from sage.groups.perm_gps.permgroup_named import SymmetricGroup
-
 from sage.combinat.integer_vector_weighted import WeightedIntegerVectors
+from sage.combinat.fast_vector_partitions import fast_vector_partitions
 
-from .moduli import get_moduli, socle_degree, MODULI_SM, MODULI_RT, MODULI_CT, MODULI_TL, MODULI_ST
-from .decorated_graph import DecoratedGraph, to_exp_list
-from .integer_list import ordered_set_partitions, integer_lists_lex, orbit_representatives
-from .symmetric_functions import VectorPartition, get_basis, BASIS_MONOMIAL, BASIS_POWERSUM, BASIS_ELEMENTARY, BASIS_HOMOGENEOUS, _basis_to_str
+from .moduli import get_moduli, socle_degree, MODULI_ST
+from .decorated_graph import to_exp_list
+from .integer_list import integer_lists_lex, orbit_representatives
+from .symmetric_functions import VectorPartition, get_basis, BASIS_MONOMIAL, _basis_to_str
 
 
 def tuple_add(t1, t2):
@@ -555,7 +550,6 @@ class Exponent:
                 kappav = []
             kappa.append(kappav)
 
-        coeff = 1
         psi = {}
         for (v, l), e in self.psi_leg.items():
             if l in psi:
@@ -577,22 +571,6 @@ class Exponent:
                     psi[l1] = e1
 
         return (kappa, psi)
-
-    def change_of_basis(self, basis1, basis2):
-        r"""
-        Return the dictionary corresponding to the a change of basis.
-        """
-        ans = {}
-
-        if not (self.psi_leg or self.psi_edge or self.psi_loop):
-            return self
-
-        psi_legs = {key: mp.change_of_basis(basis1, basis2) for key, mp in self.psi_leg.items()}
-        psi_edges = {key: mp.change_of_basis(basis1, basis2) for key, mp in self.psi_edge.items()}
-        psi_loops = {key: mp.change_of_basis(basis1, basis2) for key, mp in self.psi_loop.items()}
-
-        for (psi_leg, psi_edge, psi_loop) in itertools.product(psi_legs, psi_edges, psi_loops):
-            pass
 
 
 class DecoratedGraphPolynomial(SageObject):
@@ -666,7 +644,6 @@ class DecoratedGraphPolynomial(SageObject):
         """
         data = {}
         dg, edge_to_legs = ds.gamma._decorated_graph()
-        poly = ds.poly
         for monom, coeff in zip(ds.poly.monom, ds.poly.coeff):
             exp = Exponent.from_kappa_psi_monomial(ds.gamma, monom)
             data[exp] = coeff / exp.expand_monomial_num_terms(dg)
@@ -735,16 +712,11 @@ class DecoratedGraphPolynomial(SageObject):
     def change_of_basis(self, basis, inplace=True):
         basis = get_basis(basis)
         if self._basis == basis:
-            return self.copy() if self._mutable else self
+            return self.copy()
         if inplace and not self._mutable:
             raise ValueError('immutable polynomial; use a copy instead')
-        new_data = dict_sum((exp.change_of_basis(self._basis, basis), coeff) for exp, coeff in self._data.items())
-        if inplace:
-            self._data = new_data
-            self._basis = basis
-            return self
-        else:
-            return self._new(data, basis)
+
+        raise NotImplementedError
 
     def decstratum(self, stgraph):
         r"""
@@ -922,10 +894,14 @@ class DecoratedGraphPolynomial(SageObject):
         r"""
         Return the multiplication of the polynomials ``self`` and ``other``.
         """
+        if self._basis != other._basis:
+            raise ValueError('polynomials in different basis')
+
         data = {}
-        n = None
         for exp1, coeff1 in self._data.items():
-            for exp2, coeff2 in self._data.items():
+            for exp2, coeff2 in other._data.items():
+                kappa = None
+
                 psi_leg = {}
                 for key, mp1 in exp1.psi_leg.items():
                     if key in exp2.psi_leg:
@@ -933,9 +909,9 @@ class DecoratedGraphPolynomial(SageObject):
                             v, l = key
                             n = decorated_graph.markings(v).count(l)
                         mp2 = exp2.psi_leg[key]
-                        psi_loop[key] = mp1.monomial_product(mp2, n)
+                        psi_leg[key] = mp1.monomial_product(mp2, n)
                     else:
-                        psi_loop[key] = [{mp1: 1}]
+                        psi_leg[key] = [{mp1: 1}]
 
                 psi_edge = {}
                 for key, mp1 in exp1.psi_edge.items():
@@ -959,9 +935,17 @@ class DecoratedGraphPolynomial(SageObject):
                     else:
                         psi_loop[key] = [{mp1: 1}]
 
-
                 exp1.psi_edge
                 exp2.psi_edge
+
+                exp = Exponent(kappa, psi_leg, psi_edge, psi_loop, check=True)
+                if exp in data:
+                    data[exp] += coeff1 * coeff2
+                else:
+                    data[exp] = coeff1 * coeff2
+
+        raise NotImplementedError
+        return self._new(data, self._basis, self._mutable or other._mutable)
 
     def __mul__(self, other):
         return self.mul(other)
@@ -991,7 +975,6 @@ def kappa_exponents(d):
     for v in WeightedIntegerVectors(d, list(range(1, d + 1))):
         yield ETuple(list(v))
 
-from sage.combinat.fast_vector_partitions import fast_vector_partitions
 
 def psi_leg_exponents(d, multiplicity):
     r"""
@@ -1003,9 +986,9 @@ def psi_leg_exponents(d, multiplicity):
         sage: list(psi_leg_exponents(3, 3))
         [VectorPartition('(3)^1'),  VectorPartition('(2)^1(1)^1'),  VectorPartition('(1)^3')]
     """
-##    print("psi_leg_exponents(d={}, multiplicity={})".format(d, multiplicity))
     for v in Partitions(d, max_length=multiplicity):
         yield VectorPartition.from_sage(v)
+
 
 def psi_edge_exponents(d1, d2, multiplicity):
     r"""
@@ -1023,7 +1006,6 @@ def psi_edge_exponents(d1, d2, multiplicity):
         sage: list(psi_edge_exponents(0, 0, 2))
         [VectorPartition('')]
     """
-##    print("psi_edge_exponents(d1={}, d2={}, multiplicity={})".format(d1, d2, multiplicity))
     if d1 == d2 == 0:
         yield VectorPartition()
         return
@@ -1031,6 +1013,7 @@ def psi_edge_exponents(d1, d2, multiplicity):
     for v in fast_vector_partitions((d1, d2)):
         if len(v) <= multiplicity:
             yield VectorPartition(v)
+
 
 def psi_loop_exponents(d, multiplicity):
     r"""
@@ -1053,12 +1036,13 @@ def psi_loop_exponents(d, multiplicity):
         yield VectorPartition()
         return
 
-    for d1 in range((d + 1)//2, d + 1):
+    for d1 in range((d + 1) // 2, d + 1):
         d2 = d - d1
         assert d1 >= d2
         for v in fast_vector_partitions((d1, d2)):
             if len(v) <= multiplicity and all(x >= y for x, y in v):
                 yield VectorPartition(v)
+
 
 def exponents(g, min_d, max_d, with_kappa=True, with_psi=True, moduli=MODULI_ST):
     r"""
@@ -1149,7 +1133,7 @@ def exponents(g, min_d, max_d, with_kappa=True, with_psi=True, moduli=MODULI_ST)
     edges = g._graph.edges(labels=False, sort=True)
     for u in range(nv):
         for i, v in enumerate(sorted(g._graph.neighbor_iterator(u))):
-            half_edge_positions[u,v] = i
+            half_edge_positions[u, v] = i
     markings = [to_exp_list(m) for m in g._markings]
     num_markings = [len(markings[v][0]) for v in g.vertices()]
 
@@ -1183,8 +1167,8 @@ def exponents(g, min_d, max_d, with_kappa=True, with_psi=True, moduli=MODULI_ST)
                 print('  split_local_degrees =', split_local_degrees)
                 print('    kappa parts    =', [split_local_degrees[v][0] for v in g.vertices()])
                 print('    psi loop parts =', [split_local_degrees[v][1:2] for v in g.vertices()])
-                print('    psi leg parts =', [split_local_degrees[v][2:2+num_markings[v]] for v in g.vertices()])
-                print('    psi edge parts =', [split_local_degrees[v][2+num_markings[v]:] for v in g.vertices()])
+                print('    psi leg parts =', [split_local_degrees[v][2:2 + num_markings[v]] for v in g.vertices()])
+                print('    psi edge parts =', [split_local_degrees[v][2 + num_markings[v]:] for v in g.vertices()])
 
             # 3. iterate through the exponents for each part
             kappa_list = itertools.product(*[kappa_exponents(split_local_degrees[v][0]) for v in range(nv)])
@@ -1206,9 +1190,9 @@ def exponents(g, min_d, max_d, with_kappa=True, with_psi=True, moduli=MODULI_ST)
                     print(' (u={}, v={}) -> {}'.format(u, v, (split_local_degrees[u][2 + num_markings[u] + half_edge_positions[u, v]], split_local_degrees[v][2 + num_markings[v] + half_edge_positions[v, u]])))
 
             psi_edge_data = [psi_edge_exponents(split_local_degrees[u][2 + num_markings[u] + half_edge_positions[u, v]],
-                                            split_local_degrees[v][2 + num_markings[v] + half_edge_positions[v, u]],
-                                            g._graph.edge_label(u, v))
-                         for u, v in edges]
+                                                split_local_degrees[v][2 + num_markings[v] + half_edge_positions[v, u]],
+                                                g._graph.edge_label(u, v))
+                             for u, v in edges]
             # TODO: remove
             psi_edge_list = itertools.product(*psi_edge_data)
 
@@ -1222,7 +1206,6 @@ def exponents(g, min_d, max_d, with_kappa=True, with_psi=True, moduli=MODULI_ST)
                 print('  psi_leg_list =', psi_leg_list)
                 print('  kappa_list =', kappa_list)
                 print('  psi_edge_list =', psi_edge_list)
-
 
             for kappas, psi_loops, psi_legs, psi_edges in itertools.product(kappa_list, psi_loop_list, psi_leg_list, psi_edge_list):
                 e = Exponent.__new__(Exponent)
@@ -1306,7 +1289,8 @@ def exponent_canonical_representative(e, group, sgs=None, flag=0):
     r"""
     Return a max lex element in the orbit of ``e`` under ``group``.
     """
-    pass
+    raise NotImplementedError
+
 
 def polynomial_canonical_representative(p, group, sgs=None, flag=0):
     r"""
@@ -1320,54 +1304,4 @@ def polynomial_canonical_representative(p, group, sgs=None, flag=0):
     This mode is usually faster. If ``flag=2`` then return a pair ``(vmax, p)``
     such that the action of ``p`` on ``v`` gives ``vmax``.
     """
-    if sgs is None:
-        if not is_trivial_group(group):
-            sgs = stabilizer_chain(group)
-
-    p0 = p.copy(mutable=False)
-    if sgs is None:
-        if flag == 0:
-            return v0
-        elif flag == 1:
-            return True
-        elif flag == 2:
-            return v0, group.one()
-        else:
-            raise ValueError('invalid flag argument')
-    if flag == 0 or flag == 1:
-        todo = set([p0])
-        new_todo = set()
-    elif flag == 2:
-        todo = {p0: group.one()}
-        new_todo = {}
-    else:
-        raise ValueError('invalid flag argument')
-
-    for transversal in sgs[0]:
-        i = transversal[0][0]
-        # test whether we can bring a smaller element at position i
-        # using the stabilizer of {0, 1, ..., i-1}
-        m = max(v[j] for j, _ in transversal for v in todo)
-        if flag == 1 and m > v0[i]:
-            # better representative
-            return False
-        for j, perm in transversal:
-            for v in todo:
-                if m == v[j]:
-                    child = tuple(perm._act_on_list_on_position(list(v)))
-                    if flag == 2:
-                        new_todo[child] = perm * todo[v]
-                        assert tuple(new_todo[child]._act_on_list_on_position(list(v0))) == child
-                    else:
-                        new_todo.add(child)
-
-        todo, new_todo = new_todo, todo
-        new_todo.clear()
-
-    representative = max(todo)
-    if flag == 0:
-        return representative
-    if flag == 1:
-        return representative == v0
-    elif flag == 2:
-        return representative, todo[representative]
+    raise NotImplementedError
