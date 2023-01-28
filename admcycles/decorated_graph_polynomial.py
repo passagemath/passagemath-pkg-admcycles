@@ -12,10 +12,8 @@ from collections import defaultdict
 import sys
 
 from sage.structure.sage_object import SageObject
-from sage.structure.element import ModuleElement
 from sage.structure.richcmp import op_EQ, op_NE, op_LT, op_LE, op_GT, op_GE
 
-from sage.libs.gap.libgap import libgap
 from sage.combinat.integer_lists.invlex import IntegerListsLex
 from sage.combinat.partition import Partitions
 
@@ -967,130 +965,6 @@ class DecoratedGraphPolynomial(SageObject):
 
     def __mul__(self, other):
         return self.mul(other)
-
-
-class TautologicalClass(ModuleElement):
-    __slots__ = ['_terms', '_hash', '_mutable']
-    def __init__(self, parent, terms=None, mutable=False):
-        # keys are indices in the underlying StableGraphPoset
-        # values are DecoratedGraphPolynomial
-        self._terms = terms if terms is not None else {}
-        self._mutable = mutable
-        ModuleElement.__init__(self, parent)
-
-    def _new(self, terms):
-        parent = self.parent()
-        cls = parent.__make_element_class__(TautologicalClass)
-        return cls(parent, terms)
-
-    def _repr_(self):
-        R = self.parent()
-        if not self._terms:
-            return '0'
-        lines = ['Graph (id={}): {}\nDecoratedGraphPolynomial: {}'.format(t, R._poset._graphs[t], poly) for t, poly in self._terms.items()]
-        return '\n\n'.join(lines)
-
-    def _add_(self, other):
-        if not other._terms:
-            return self.copy() if self.is_mutable() else self
-        if not self._terms:
-            return other.copy() if other.is_mutable() else other
-        if len(self._terms) < len(other._terms):
-            self, other = other, self
-        new_terms = {g: poly.copy() for g, poly in self._terms.items()}
-        for g, term in other._terms.items():
-            if g in new_terms:
-                new_terms[g] += term
-            else:
-                new_terms[g] = term
-        return self._new(new_terms)
-
-
-def kappa(g, n, a):
-    r"""
-    Return the kappa class.
-
-    EXAMPLES::
-
-        sage: from admcycles.decorated_graph_polynomial import kappa
-        sage: kappa(2, 1, 1)
-        Graph (id=0): DecoratedGraph([2], [[1]], [])
-        DecoratedGraphPolynomial: (kappa_1)_0
-    """
-    from admcycles.tautological_ring import TautologicalRing
-    R = TautologicalRing(g, n)
-    t = 0 # index of the trivial graph in the poset
-    cls = R.__make_element_class__(TautologicalClass)
-    elt = cls(R)
-    exp = Exponent(kappa={0: ETuple({int(a)-1: 1}, length=3*int(g)-3+int(n))})
-    elt._terms[t] = DecoratedGraphPolynomial({exp: R.base_ring().one()})
-    return elt
-
-def psi(g, n, i):
-    r"""
-    Return the psi class.
-
-    EXAMPLES::
-
-        sage: from admcycles.decorated_graph_polynomial import psi
-        sage: psi(2, 1, 1)
-        Graph (id=0): DecoratedGraph([2], [[1]], [])
-        DecoratedGraphPolynomial: mpsi_leg(0,1)[(1)^1]
-    """
-    from admcycles.tautological_ring import TautologicalRing
-    R = TautologicalRing(g, n)
-    t = 0 # index of the trivial graph in the poset
-    cls = R.__make_element_class__(TautologicalClass)
-    elt = cls(R)
-    exp = Exponent(psi_leg={(0, i): VectorPartition('(1)')})
-    elt._terms[t] = DecoratedGraphPolynomial({exp: R.base_ring().one()})
-    return elt
-
-def irreducible_boundary_divisor(g, n):
-    r"""
-    Return the irreducible boundary divisor.
-
-    EXAMPLES::
-
-        sage: from admcycles.decorated_graph_polynomial import irreducible_boundary_divisor
-        sage: irreducible_boundary_divisor(2, 1)
-        Graph (id=2): DecoratedGraph([1], [[1]], [(0, 0, 1)])
-        DecoratedGraphPolynomial: 1
-    """
-    from admcycles.tautological_ring import TautologicalRing
-    if g == 0:
-        raise ValueError
-    R = TautologicalRing(g, n)
-    cls = R.__make_element_class__(TautologicalClass)
-    elt = cls(R)
-    dg = DecoratedGraph([g-1], [list(range(n, 0, -1))], [(0, 0, 1)])
-    t, _ = R._poset.identify(dg)
-    exp = Exponent()
-    elt._terms[t] = DecoratedGraphPolynomial({exp: R.base_ring().one()})
-    return elt
-
-def separable_boundary_divisor(g1, markings1, g2, markings2):
-    r"""
-    Return a separable boundary divisor.
-
-    EXAMPLES::
-
-        sage: from admcycles.decorated_graph_polynomial import separable_boundary_divisor
-        sage: separable_boundary_divisor(1, (1,2), 1, (3,))
-        Graph (id=5): DecoratedGraph([1, 1], [[2, 1], [3]], [(0, 1, 1)])
-        DecoratedGraphPolynomial: 1
-    """
-    from admcycles.tautological_ring import TautologicalRing
-    markings = list(markings1) + list(markings2)
-    markings.sort(reverse=True)
-    R = TautologicalRing(g1 + g2, tuple(markings))
-    cls = R.__make_element_class__(TautologicalClass)
-    elt = cls(R)
-    dg = DecoratedGraph([g1, g2], [markings1, markings2], [(0, 1, 1)])
-    t, _ = R._poset.identify(dg)
-    exp = Exponent()
-    elt._terms[t] = DecoratedGraphPolynomial({exp: R.base_ring().one()})
-    return elt
 
 
 ########################
