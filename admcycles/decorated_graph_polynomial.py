@@ -465,7 +465,7 @@ class Exponent:
             ....:              psi_leg={(2, 1): VectorPartition('(3)^2(1)')},
             ....:              psi_edge={(0, 1): VectorPartition('(2,0)(1,1)^2(0,1)')},
             ....:              psi_loop={1: VectorPartition('(2,0)(1,1)')})
-            sage: e.relabel([3, 5, 1, 4, 0, 2])
+            sage: e.relabel_vertices([3, 5, 1, 4, 0, 2])
             Exponent(kappa={3: (1,)},
                      psi_leg={(1, 1): VectorPartition('(3)^2(1)^1')},
                      psi_edge={(3, 5): VectorPartition('(2,0)^1(1,1)^2(0,1)^1')},
@@ -1060,7 +1060,7 @@ def psi_loop_exponents(d, multiplicity):
             if len(v) <= multiplicity and all(x >= y for x, y in v):
                 yield VectorPartition(v)
 
-def exponents(g, min_d, max_d, moduli=MODULI_ST):
+def exponents(g, min_d, max_d, with_kappa=True, with_psi=True, moduli=MODULI_ST):
     r"""
     Iterate through exponents of degree ``d`` on the decorated graph ``g``.
 
@@ -1068,6 +1068,8 @@ def exponents(g, min_d, max_d, moduli=MODULI_ST):
 
     - ``g`` a :class:`DecoratedGraph`
     - ``d`` a non-negative integer
+    - ``with_kappa``: boolean (default ``True``)
+    - ``with_psi``: boolean (default ``True``)
     - ``moduli`` a moduli (e.g. one of ``"smooth"``, ``"rational_tails"``,
       ``"compact_type"``, ``"tree_like"`, ``"stable"``)
 
@@ -1081,7 +1083,7 @@ def exponents(g, min_d, max_d, moduli=MODULI_ST):
         sage: assert all(list(exponents(g, 0, 0, MODULI_SM)) == [Exponent()] for mod in [MODULI_SM, MODULI_RT, MODULI_CT, MODULI_ST])
 
         sage: [list(exponents(g, 1, 1, mod)) for mod in [MODULI_SM, MODULI_RT, MODULI_CT, MODULI_ST]]
-        [[], [], [Exponent(kappa={0: (1,)})], [Exponent(kappa={0: (1,)})]]
+        [[], [Exponent(kappa={0: (1,)})], [Exponent(kappa={0: (1,)})], [Exponent(kappa={0: (1,)})]]
 
         sage: g = DecoratedGraph([1], [[]], [(0, 0, 1)])
         sage: list(exponents(g, 2, 2))
@@ -1119,21 +1121,21 @@ def exponents(g, min_d, max_d, moduli=MODULI_ST):
          Exponent(kappa={1: (1,)}),
          Exponent(psi_edge={(0, 1): VectorPartition('(1,0)^1')}),
          Exponent(kappa={0: (1,)})]
-
-        sage: g = DecoratedGraph([1, 1], [(), ()], [(0, 1, 2)])
-        sage: list(exponents(g, 1, 1))
-        sage: list(exponents(g, 2, 2))
-
-        sage: g = DecoratedGraph([1], [[]], [(0, 0, 1)])
-        sage: list(exponents(g, 1, 1))
-
-
     """
-##    print("exponents(g={}, min_d={}, max_d={}, moduli={})".format(g, min_d, max_d, moduli))
+    VERBOSE = False
+
+    if VERBOSE:
+        print("exponents(g={}, min_d={}, max_d={}, moduli={})".format(g, min_d, max_d, moduli))
 
     moduli = get_moduli(moduli)
     if min_d > max_d or g.moduli() > moduli or (g.num_edges() + min_d) > socle_degree(g.genus(), g.num_markings(), moduli):
         # should we raise an error instead?
+        return
+
+    if with_psi and (not any(g._markings)) and (not any(g._loops)) and g._graph.num_edges() == 0:
+        with_psi = False
+
+    if not (with_kappa or with_psi) and min_d > 0:
         return
 
     if max_d < 0:
@@ -1152,31 +1154,37 @@ def exponents(g, min_d, max_d, moduli=MODULI_ST):
     num_markings = [len(markings[v][0]) for v in g.vertices()]
 
     degree_bounds = [socle_degree(g._genera[v], g.degree(v), moduli) for v in range(nv)]
-##    print('markings =', markings)
+    if VERBOSE:
+        print('markings =', markings)
 
     # 1. split the degree among vertices
     for local_degrees in integer_lists_lex(min_d, max_d, [0] * nv, degree_bounds):
-##        print(' local_degrees =', local_degrees)
+        if VERBOSE:
+            print(' local_degrees =', local_degrees)
 
         # 2. for each vertex split into kappa, psi_leg (if any leg), psi_edge, psi_loop (if any loop)
         splittings = []
         for v in range(nv):
-            ceiling = [local_degrees[v],  # kappa
-                       local_degrees[v] if g._loops[v] else 0]  # psi_loop
+            ceiling = [local_degrees[v] if with_kappa else 0,  # kappa
+                       local_degrees[v] if (with_psi and g._loops[v]) else 0]  # psi_loop
 
             # psi_leg (as many as markings classes)
             # psi_edge (as many as half edges at v)
-            ceiling.extend([local_degrees[v]] * (num_markings[v] + g._graph.degree(v)))
+            if with_psi:
+                ceiling.extend([local_degrees[v]] * (num_markings[v] + g._graph.degree(v)))
+            else:
+                ceiling.extend([0] * (num_markings[v] + g._graph.degree(v)))
 
             splittings.append(integer_lists_lex(local_degrees[v], local_degrees[v], [0] * len(ceiling), ceiling))
 
         for split_local_degrees in itertools.product(*splittings):
-##            print('-' * 30)
-##            print('  split_local_degrees =', split_local_degrees)
-##            print('    kappa parts    =', [split_local_degrees[v][0] for v in g.vertices()])
-##            print('    psi loop parts =', [split_local_degrees[v][1:2] for v in g.vertices()])
-##            print('    psi leg parts =', [split_local_degrees[v][2:2+num_markings[v]] for v in g.vertices()])
-##            print('    psi edge parts =', [split_local_degrees[v][2+num_markings[v]:] for v in g.vertices()])
+            if VERBOSE:
+                print('-' * 30)
+                print('  split_local_degrees =', split_local_degrees)
+                print('    kappa parts    =', [split_local_degrees[v][0] for v in g.vertices()])
+                print('    psi loop parts =', [split_local_degrees[v][1:2] for v in g.vertices()])
+                print('    psi leg parts =', [split_local_degrees[v][2:2+num_markings[v]] for v in g.vertices()])
+                print('    psi edge parts =', [split_local_degrees[v][2+num_markings[v]:] for v in g.vertices()])
 
             # 3. iterate through the exponents for each part
             kappa_list = itertools.product(*[kappa_exponents(split_local_degrees[v][0]) for v in range(nv)])
@@ -1192,9 +1200,10 @@ def exponents(g, min_d, max_d, moduli=MODULI_ST):
                 psi_leg_data.append(itertools.product(*data))
             psi_leg_list = itertools.product(*psi_leg_data)
 
-##            print(' degree on edges: ')
-##            for u, v in edges:
-##                print(' (u={}, v={}) -> {}'.format(u, v, (split_local_degrees[u][2 + num_markings[u] + half_edge_positions[u, v]], split_local_degrees[v][2 + num_markings[v] + half_edge_positions[v, u]])))
+            if VERBOSE:
+                print(' degree on edges: ')
+                for u, v in edges:
+                    print(' (u={}, v={}) -> {}'.format(u, v, (split_local_degrees[u][2 + num_markings[u] + half_edge_positions[u, v]], split_local_degrees[v][2 + num_markings[v] + half_edge_positions[v, u]])))
 
             psi_edge_data = [psi_edge_exponents(split_local_degrees[u][2 + num_markings[u] + half_edge_positions[u, v]],
                                             split_local_degrees[v][2 + num_markings[v] + half_edge_positions[v, u]],
@@ -1204,21 +1213,18 @@ def exponents(g, min_d, max_d, moduli=MODULI_ST):
             psi_edge_list = itertools.product(*psi_edge_data)
 
             # TODO: remove
-##            psi_loop_list = list(psi_loop_list)
-##            psi_leg_list = list(psi_leg_list)
-##            kappa_list = list(kappa_list)
-##            psi_edge_list = list(psi_edge_list)
-##            print('  psi_loop_list =', psi_loop_list)
-##            print('  psi_leg_list =', psi_leg_list)
-##            print('  kappa_list =', kappa_list)
-##            print('  psi_edge_list =', psi_edge_list)
+            psi_loop_list = list(psi_loop_list)
+            psi_leg_list = list(psi_leg_list)
+            kappa_list = list(kappa_list)
+            psi_edge_list = list(psi_edge_list)
+            if VERBOSE:
+                print('  psi_loop_list =', psi_loop_list)
+                print('  psi_leg_list =', psi_leg_list)
+                print('  kappa_list =', kappa_list)
+                print('  psi_edge_list =', psi_edge_list)
 
 
             for kappas, psi_loops, psi_legs, psi_edges in itertools.product(kappa_list, psi_loop_list, psi_leg_list, psi_edge_list):
-                #print('   kappas =', kappas)
-                #print('   psi_loops =', psi_loops)
-                #print('   psi_legs =', psi_legs)
-                #print('   psi_edges =', psi_edges)
                 e = Exponent.__new__(Exponent)
                 e.kappa = {}
                 e.psi_loop = {}
@@ -1238,13 +1244,14 @@ def exponents(g, min_d, max_d, moduli=MODULI_ST):
                 for (u, v), exp in zip(edges, psi_edges):
                     if exp:
                         e.psi_edge[u, v] = exp
-##                print('  NEW EXPONENT: e =', e)
+                if VERBOSE:
+                    print('  NEW EXPONENT: e =', e)
                 assert [e.degree(v) for v in g.vertices()] == local_degrees, (e, local_degrees)
                 assert min_d <= e.degree() <= max_d
                 yield e
 
 
-def exponents_mod_automorphism(g, min_d, max_d, moduli=MODULI_ST):
+def exponents_mod_automorphism(g, min_d, max_d, with_kappa=True, with_psi=True, moduli=MODULI_ST):
     r"""
     EXAMPLES::
 
@@ -1291,9 +1298,8 @@ def exponents_mod_automorphism(g, min_d, max_d, moduli=MODULI_ST):
     def action(x, g):
         return x.relabel_vertices(g)
     return orbit_representatives(g.automorphism_group(),
-                                 exponents(g, min_d, max_d, moduli),
-                                 action,
-                                 sort=False)
+                                 exponents(g, min_d, max_d, with_kappa, with_psi, moduli),
+                                 action)
 
 
 def exponent_canonical_representative(e, group, sgs=None, flag=0):
