@@ -1237,7 +1237,7 @@ class StableGraph(SageObject):
                 return v
         return -1  # self does not have leg l
 
-    def list_markings(self, v=None):
+    def list_markings(self, v=None, sort=False):
         r"""
         Return the list of markings (non-edge legs) of self at vertex v.
 
@@ -1250,14 +1250,19 @@ class StableGraph(SageObject):
             (3, 7)
             sage: gam.list_markings()
             (3, 7, 4)
+            sage: gam.list_markings(sort=True)
+            (3, 4, 7)
         """
         if v is None:
-            return tuple([j for v in range(len(self._genera))
-                          for j in self.list_markings(v)])
+            markings = [j for v in range(len(self._genera))
+                          for j in self.list_markings(v)]
+            if sort:
+                markings.sort()
+            return tuple(markings)
         s = set(self._legs[v])
         for e in self._edges:
             s -= set(e)
-        return tuple(s)
+        return tuple(sorted(s)) if sort else tuple(s)
 
     def leglist(self):
         r"""
@@ -2722,3 +2727,80 @@ def GraphIsom(G, H, check=False):
             return Isomlist
 
     return Isomlist
+
+class StableGraphUnion(StableGraph):
+    r"""
+    A disjoint union of stable graphs
+
+    EXAMPLES::
+
+        sage: from admcycles.stable_graph import StableGraph, StableGraphUnion
+        sage: S1 = StableGraph([1], [[1,2]], [(1,2)])
+        sage: S2 = StableGraph([1], [[3]], [])
+        sage: StableGraphUnion([S1, S2])
+        [1] [[1, 2]] [(1, 2)] # [1] [[3]] []
+    """
+    __slots__ = ['_genera', '_legs', '_edges', '_vpartition', '_epartition',
+                 '_mutable', '_graph_cache', '_graphs', '_canonical_label_cache']
+
+    def __init__(self, graphs):
+        if len(set().union(*[vlegs for gamma in graphs for vlegs in gamma._legs])) != sum(len(vlegs) for gamma in graphs for vlegs in gamma._legs):
+            raise ValueError('shared leg')
+        self._graphs = tuple(gamma.copy(mutable=False) for gamma in graphs)
+        self._genera = []
+        self._vpartition = [0]
+        self._epartition = [0]
+        self._legs = []
+        self._edges = []
+        self._maxleg = []
+        self._mutable = False
+        self._graph_cache = None
+        self._canonical_label_cache = None
+        self._hash = None
+        for gamma in graphs:
+            self._genera.extend(gamma._genera)
+            self._legs.extend(gamma._legs)
+            self._edges.extend(gamma._edges)
+            self._vpartition.append(len(self._genera))
+            self._epartition.append(len(self._edges))
+
+    def __repr__(self):
+        return ' # '.join(repr(self._genera[self._vpartition[i]:self._vpartition[i+1]]) +
+                          ' ' +
+                          repr(self._legs[self._vpartition[i]:self._vpartition[i+1]]) +
+                          ' ' +
+                          repr(self._edges[self._epartition[i]:self._epartition[i+1]])
+                          for i in range(len(self._graphs)))
+
+    def __hash__(self):
+        return hash(self._graphs)
+
+    def g(self):
+        r"""
+        EXAMPLES::
+
+            sage: from admcycles.stable_graph import StableGraph, StableGraphUnion
+            sage: S1 = StableGraph([1], [[1, 2]], [(1, 2)])
+            sage: S2 = StableGraph([1], [[3]], [])
+            sage: StableGraphUnion([S1, S2]).g()
+            (2, 1)
+        """
+        return tuple(gamma.g() for gamma in self._graphs)
+
+    def n(self):
+        r"""
+        EXAMPLES::
+
+            sage: from admcycles.stable_graph import StableGraph, StableGraphUnion
+            sage: S1 = StableGraph([1], [[1, 2]], [(1, 2)])
+            sage: S2 = StableGraph([1], [[3]], [])
+            sage: StableGraphUnion([S1, S2]).n()
+            (0, 1)
+        """
+        return tuple(gamma.n() for gamma in self._graphs)
+
+    def list_markings(self, v=None, sort=False):
+        if v is None:
+            return tuple(gamma.list_markings(sort=sort) for gamma in self._graphs)
+        StableGraph.list_markings(v)
+
