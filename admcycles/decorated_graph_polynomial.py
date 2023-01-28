@@ -669,7 +669,7 @@ class DecoratedGraphPolynomial(SageObject):
     def _new(self, data, basis=None, mutable=None):
         ans = DecoratedGraphPolynomial.__new__(DecoratedGraphPolynomial)
         ans._data = data
-        ans._data = basis if basis is not None else self._basis
+        ans._basis = basis if basis is not None else self._basis
         ans._mutable = mutable if mutable is not None else self._mutable
         return ans
 
@@ -860,6 +860,7 @@ class DecoratedGraphPolynomial(SageObject):
         ans = DecoratedGraphPolynomial.__new__(DecoratedGraphPolynomial)
         ans._data = self._data.copy()
         ans._mutable = True
+        ans._basis = self._basis
         if not mutable:
             ans.set_immutable()
         return ans
@@ -876,6 +877,8 @@ class DecoratedGraphPolynomial(SageObject):
         """
         if type(self) is not type(other):
             raise TypeError
+        if self._basis != other._basis:
+            raise ValueError('polynomials in distinct bases')
         if len(self._data) < len(other._data):
             self, other = other, self
         ans = self.copy(mutable=True)
@@ -946,6 +949,19 @@ class DecoratedGraphPolynomial(SageObject):
 
         raise NotImplementedError
         return self._new(data, self._basis, self._mutable or other._mutable)
+
+    def scalar_multiplication(self, other, inplace=False):
+        r"""
+        """
+        if inplace and not self._mutable:
+            raise ValueError('immutable polynomial; use a copy instead')
+        if inplace:
+            for exp, coeff in self._data.items():
+                self._data[exp] = other * coeff
+            return self
+        else:
+            data = {exp: other * coeff for exp, coeff in self._data.items()}
+            return self._new(data)
 
     def __mul__(self, other):
         return self.mul(other)
