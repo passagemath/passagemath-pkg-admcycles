@@ -26,11 +26,10 @@ import sage.combinat.partition
 import sage.combinat.vector_partition
 from sage.combinat.partitions import ZS1_iterator
 from sage.combinat.fast_vector_partitions import fast_vector_partitions
-from sage.rings.polynomial.polydict import ETuple
 from sage.rings.integer_ring import ZZ
 from sage.rings.rational_field import QQ
 
-from .integer_list import integer_lists_lex, integer_matrices_lex, ordered_set_partitions
+from .integer_list import integer_lists_lex, ordered_set_partitions
 
 BASIS_MONOMIAL = 0
 BASIS_POWERSUM = 1
@@ -103,8 +102,10 @@ def to_exp_dict(l):
         d[v] += 1
     return d
 
+
 def to_exp_tuple(l):
     return sorted(to_exp_dict(l).items())
+
 
 def tuple_basis(d, i):
     r"""
@@ -267,6 +268,10 @@ class VectorPartition(SageObject):
             sage: from admcycles.symmetric_functions import VectorPartition
             sage: VectorPartition.from_sage(Partition([3,3,2,1,1,1]))
             VectorPartition('(3)^2(2)^1(1)^3')
+
+            sage: import sage.combinat.vector_partition as sage_vp
+            sage: VectorPartition.from_sage(sage_vp.VectorPartition([(0,1),(1,0),(1,0)]))
+            VectorPartition('(1,0)^2(0,1)^1')
         """
         if isinstance(partition, sage.combinat.partition.Partition):
             data = []
@@ -275,7 +280,7 @@ class VectorPartition(SageObject):
             data.sort()
             return VectorPartition._new(tuple(data))
         elif isinstance(partition, sage.combinat.vector_partition.VectorPartition):
-            return VectorPartition(v._list)
+            return VectorPartition(partition._list)
         else:
             raise TypeError('invalid input; must either be a Partition or VectorPartition')
 
@@ -301,7 +306,7 @@ class VectorPartition(SageObject):
             if sum(x[1:-1]) != x[0]:
                 raise ValueError('invalid sum')
         for i in range(len(self._data) - 1):
-            if self._data[i][:-1] >= self._data[i+1][:-1]:
+            if self._data[i][:-1] >= self._data[i + 1][:-1]:
                 raise ValueError('invalid order')
 
     def __bool__(self):
@@ -509,7 +514,7 @@ class VectorPartition(SageObject):
         if not self._data or len(self._data[0]) <= 3:
             return True
         for x in self._data:
-            if any(x[i] < x[i+1] for i in range(1, len(x) - 2)):
+            if any(x[i] < x[i + 1] for i in range(1, len(x) - 2)):
                 return False
         return True
 
@@ -744,7 +749,6 @@ class VectorPartition(SageObject):
             raise ValueError('invalid polynomial ring')
         n = len(gens) // k
         gens = [gens[i::k] for i in range(k)]
-        multiplicities = [x[-1] for x in self._data]
         return gens, n
 
     def expand(self, R, basis=BASIS_MONOMIAL):
@@ -817,9 +821,10 @@ class VectorPartition(SageObject):
         if sum(x[-1] for x in self._data) > n:
             return R.zero()
         for indices in ordered_set_partitions(multiplicities + [n - sum(multiplicities)]):
-            ans.append(prod(gens[i][j]**x[i+1] for x, x_indices in zip(self._data, indices)
-                                               for j in x_indices
-                                               for i in range(k)))
+            ans.append(prod(gens[i][j]**x[i + 1]
+                       for x, x_indices in zip(self._data, indices)
+                       for j in x_indices
+                       for i in range(k)))
         return R.sum(ans)
 
     def expand_powersum(self, R):
@@ -868,7 +873,7 @@ class VectorPartition(SageObject):
         gens, n = self._check_polynomial_ring(R)
         ans = []
         for x in self._data:
-            ans.append(R.sum(R.prod(gens[i][j]**x[i+1] for i in range(k)) for j in range(n)) ** x[-1])
+            ans.append(R.sum(R.prod(gens[i][j]**x[i + 1] for i in range(k)) for j in range(n)) ** x[-1])
         return R.prod(ans)
 
     def expand_elementary(self, R):
@@ -897,7 +902,6 @@ class VectorPartition(SageObject):
         """
         if not self:
             return R.one()
-        k = len(self._data[0]) - 2
         gens, n = self._check_polynomial_ring(R)
         if any(x[0] > n for x in self._data):
             return R.zero()
@@ -905,10 +909,9 @@ class VectorPartition(SageObject):
         for x in self._data:
             multiplicities = x[1:-1]
             ans.append(R.sum(R.prod(gens[i][j] for i, iindices in enumerate(indices[:-1])
-                                               for j in iindices)
+                             for j in iindices)
                              for indices in ordered_set_partitions(multiplicities + (n - x[0],)))**x[-1])
         return R.prod(ans)
-
 
     def expand_homogeneous(self, R):
         r"""
@@ -1106,7 +1109,7 @@ class VectorPartition(SageObject):
         ans = {}
         remaining = {self: QQ.one()}
         while remaining:
-            item = max(remaining, key = lambda vp: len(vp))
+            item = max(remaining, key=lambda vp: len(vp))
             x = item.powersum_to_monomial()
             coeff = remaining[item] / ZZ(x[item])
             if item in ans:
@@ -1195,7 +1198,6 @@ class VectorPartition(SageObject):
         ans = {VectorPartition._new(()): ZZ.one()}
         for x in self._data:
             term = {}
-            s = sum(x[1:-1])
             for v in fast_vector_partitions(x[1:-1]):
                 vp = VectorPartition(v)
                 term[vp] = prod((multinomial(v) / ZZ(sum(v)))**m / factorial(m) for v, m in vp.factored())
@@ -1421,6 +1423,7 @@ class VectorPartition(SageObject):
                 ans[vp] += mult
         return ans
 
+
 def multiplicity_splitting_rec(mult1, mult2, res, i):
     r"""
     Helper for monomial products.
@@ -1519,4 +1522,3 @@ def multipartitions(n):
                     data.append((v1, 0, v1, mj))
             data.sort()
             yield VectorPartition._new(data)
-
