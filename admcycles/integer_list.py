@@ -385,7 +385,7 @@ def integer_matrices_lex_s(row_sums, col_sums):
         i += 1
 
 
-def orbit_representatives(group, domain, action, sort=False, return_sizes=False):
+def orbit_representatives(group, domain, action, selector=None, return_sizes=False):
     r"""
     Return a set of representatives for the action of ``group`` on ``domain``.
 
@@ -400,9 +400,9 @@ def orbit_representatives(group, domain, action, sort=False, return_sizes=False)
       to a pair ``(x, g)`` return the action of the group
       element ``g`` on the element ``x`` of the domain
 
-    sort : boolean (default ``False``)
-      if set to ``True`` then the minimum of each orbit is
-      taken as representative and the output is sorted
+    selector : optional function of one argument
+      if set the function should return a representative
+      given the orbit as argument
 
     return_sizes : boolean (default ``False``)
       if set to ``True`` also return the size of each orbit
@@ -415,8 +415,8 @@ def orbit_representatives(group, domain, action, sort=False, return_sizes=False)
         sage: L = list(itertools.product([0, 1], repeat=4))
         sage: def action(x, g):
         ....:    return tuple(x[g(i)] for i in range(4))
-        sage: rep = orbit_representatives(P, L, action, sort=True)
-        sage: rep
+        sage: rep1 = orbit_representatives(P, L, action, selector=min)
+        sage: sorted(rep1)
         [(0, 0, 0, 0),
          (0, 0, 0, 1),
          (0, 0, 1, 1),
@@ -424,11 +424,20 @@ def orbit_representatives(group, domain, action, sort=False, return_sizes=False)
          (0, 1, 1, 0),
          (0, 1, 1, 1),
          (1, 1, 1, 1)]
-        sage: rep2 = orbit_representatives(P, L, action)
-        sage: len(rep) == len(rep2)
+        sage: rep2 = orbit_representatives(P, L, action, selector=max)
+        sage: sorted(rep2)
+        [(0, 0, 0, 0),
+         (1, 0, 0, 0),
+         (1, 0, 0, 1),
+         (1, 0, 1, 0),
+         (1, 1, 0, 0),
+         (1, 1, 1, 0),
+         (1, 1, 1, 1)]
+        sage: rep3 = orbit_representatives(P, L, action)
+        sage: len(rep1) == len(rep2) == len(rep3)
         True
 
-        sage: orbit_representatives(P, L, action, sort=True, return_sizes=True)
+        sage: sorted(orbit_representatives(P, L, action, selector=min, return_sizes=True))
         [((0, 0, 0, 0), 1),
          ((0, 0, 0, 1), 4),
          ((0, 0, 1, 1), 2),
@@ -438,7 +447,11 @@ def orbit_representatives(group, domain, action, sort=False, return_sizes=False)
          ((1, 1, 1, 1), 1)]
     """
     if is_trivial_group(group):
-        return sorted(domain) if sort else domain
+        return domain
+
+    if selector is None:
+        selector = lambda arg: next(iter(arg))
+
     representatives = []
     domain = set(domain)
     while domain:
@@ -454,19 +467,8 @@ def orbit_representatives(group, domain, action, sort=False, return_sizes=False)
                     domain.remove(y)
                     orbit.add(y)
                     todo.append(y)
-        if return_sizes:
-            length = len(orbit)
-            if sort:
-                representatives.append((min(orbit), length))
-            else:
-                representatives.append((orbit.pop(), length))
-        else:
-            if sort:
-                representatives.append(min(orbit))
-            else:
-                representatives.append(orbit.pop())
-    if sort:
-        representatives.sort()
+        representatives.append((selector(orbit), len(orbit)) if return_sizes else selector(orbit))
+
     return representatives
 
 
@@ -567,20 +569,24 @@ def vector_canonical_representative(v, group, sgs, flag=0):
 
     EXAMPLES::
 
-        sage: from admcycles.integer_list import vector_canonical_representative
-        sage: vector_canonical_representative((1, 2, 3, 1), SymmetricGroup(4))
+        sage: from admcycles.integer_list import vector_canonical_representative, stabilizer_chain
+
+        sage: S4 = SymmetricGroup(4)
+        sage: sc = stabilizer_chain(S4)
+        sage: vector_canonical_representative((1, 2, 3, 1), S4, sc)
         (3, 2, 1, 1)
+
         sage: t = [1, 4, 3, 2]
-        sage: r, p = vector_canonical_representative(t, SymmetricGroup(4), flag=2)
+        sage: r, p = vector_canonical_representative(t, S4, sc, flag=2)
         sage: p._act_on_list_on_position(t)
         [4, 3, 2, 1]
-        sage: vector_canonical_representative((1, 2, 3, 1), SymmetricGroup(4), flag=1)
-        False
-        sage: vector_canonical_representative((3, 2, 1, 1), SymmetricGroup(4), flag=1)
-        True
-        sage: vector_canonical_representative((2, 2, 2, 1), SymmetricGroup(4), flag=1)
-        True
 
+        sage: vector_canonical_representative((1, 2, 3, 1), S4, sc, flag=1)
+        False
+        sage: vector_canonical_representative((3, 2, 1, 1), S4, sc, flag=1)
+        True
+        sage: vector_canonical_representative((2, 2, 2, 1), S4, sc, flag=1)
+        True
 
     TESTS::
 
@@ -588,14 +594,15 @@ def vector_canonical_representative(v, group, sgs, flag=0):
         sage: G2 = TransitiveGroup(8, 5)
         sage: G3 = PermutationGroup(['(1,3,5,7)(2,4,6,8)', '(1,3)(2,4)'])
         sage: for G in [G1, G2, G3]:
+        ....:     sc = stabilizer_chain(G)
         ....:     l = [randint(0, 8) for _ in range(8)]
-        ....:     r = vector_canonical_representative(l, G)
-        ....:     assert vector_canonical_representative(r, G, flag=1)
+        ....:     r = vector_canonical_representative(l, G, sc)
+        ....:     assert vector_canonical_representative(r, G, sc, flag=1), (G, sc, l, r)
         ....:     for _ in range(10):
         ....:         # TODO: G.random_element() is broken
         ....:         g = G(libgap(G).Random())
         ....:         ll = g._act_on_list_on_position(l)
-        ....:         ans, p = vector_canonical_representative(ll, G, flag=2)
+        ....:         ans, p = vector_canonical_representative(ll, G, sc, flag=2)
         ....:         assert ans == r, (G, l, g, ans)
         ....:         pll = p._act_on_list_on_position(ll)
         ....:         assert pll == list(r), (G, ll, p, pll, r)
