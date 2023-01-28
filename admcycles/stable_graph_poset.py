@@ -465,11 +465,33 @@ class StableGraphPoset(SageObject):
                             self._loop_contractions[i].append((j, v, relabel))
 
     def identify(self, g):
+        r"""
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: from admcycles.stable_graph_poset import StableGraphPoset
+
+            sage: P = StableGraphPoset(2, 2)
+            sage: g = DecoratedGraph([2], [[2, 1]])
+            sage: P.identify(g)
+            (0, (0,))
+
+            sage: P = StableGraphPoset(2, 2)
+            sage: g = DecoratedGraph([1, 1], [[1], [2]], [(0, 1, 1)])
+            sage: P.identify(g)
+            (2, (0, 1))
+            sage: g = DecoratedGraph([1, 1], [[2], [1]], [(0, 1, 1)])
+            sage: P.identify(g)
+            (2, (1, 0))
+        """
         ne = g.num_edges()
         mod = g.moduli()
         self._update(ne, mod)
         can, relabel = g.canonical_label(certificate=True)
-        i = self._graph_indices[can]
+        try:
+            i = self._graph_indices[can]
+        except KeyError:
+            raise ValueError('invalid graph: g={} in {}'.format(g, self))
         return (i, relabel)
 
     def __len__(self):
