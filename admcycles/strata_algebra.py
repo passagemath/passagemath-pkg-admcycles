@@ -10,7 +10,9 @@ from sage.misc.cachefunc import cached_method
 from sage.categories.algebras import Algebras
 
 from sage.structure.unique_representation import UniqueRepresentation
-from sage.structure.element import ModuleElement, parent
+from sage.structure.element import ModuleElement
+
+from sage.categories.rings import Rings
 
 from sage.rings.ring import Algebra
 from sage.rings.integer_ring import ZZ
@@ -20,6 +22,8 @@ from .moduli import get_moduli, _moduli_to_str
 from .decorated_graph import DecoratedGraph
 from .decorated_graph_polynomial import ETuple, VectorPartition, Exponent, DecoratedGraphPolynomial, exponents_mod_automorphism
 from .stable_graph_poset import StableGraphPoset
+
+_CommutativeRings = Rings().Commutative()
 
 
 class StrataAlgebraElement(ModuleElement):
@@ -217,7 +221,7 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
             if exponent is not None:
                 raise ValueError
             R = arg.parent()
-            if P._g != self._g or P._markings != self._markings:
+            if R._g != self._g or R._markings != self._markings:
                 raise ValueError('incompatible moduli spaces')
             return self.element_class(self, arg._terms.copy(), mutable)
         elif isinstance(arg, DecoratedGraph):
@@ -225,7 +229,7 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
                 exponent = Exponent()
             elif not isinstance(exponent, Exponent):
                 raise ValueError
-            return self._element_constructor_graph_exponent(graph, exponent, mutable, check)
+            return self._element_constructor_graph_exponent(arg, exponent, mutable, check)
         else:
             raise NotImplementedError
 
@@ -248,7 +252,7 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
         r"""
         Return the unit element.
         """
-        t = 0 # index of the trivial graph in the poset
+        t = 0  # index of the trivial graph in the poset
         exp = Exponent()
         terms = {t: DecoratedGraphPolynomial({exp: self.base_ring().one()})}
         return self.element_class(self, terms, False)
@@ -264,8 +268,9 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
             sage: S.kappa(1)
             (kappa_1)_0
         """
-        t = 0 # index of the trivial graph in the poset
-        exp = Exponent(kappa={0: ETuple({int(a)-1: 1}, length=3*int(self._g)-3+int(self._n))})
+        t = 0  # index of the trivial graph in the poset
+        exp = Exponent(kappa={0: ETuple({int(a) - 1: 1},
+                                        length=3 * int(self._g) - 3 + int(self._n))})
         terms = {t: DecoratedGraphPolynomial({exp: self.base_ring().one()})}
         return self.element_class(self, terms, mutable)
 
@@ -280,7 +285,7 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
             sage: S.psi(1)
             mpsi_leg(0,1)[(1)^1]
         """
-        t = 0 # index of the trivial graph in the poset
+        t = 0  # index of the trivial graph in the poset
         exp = Exponent(psi_leg={(0, i): VectorPartition('(1)')})
         terms = {t: DecoratedGraphPolynomial({exp: self.base_ring().one()})}
         return self.element_class(self, terms, mutable)
