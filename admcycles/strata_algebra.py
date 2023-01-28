@@ -18,7 +18,7 @@ from sage.rings.rational_field import QQ
 
 from .moduli import get_moduli, _moduli_to_str
 from .decorated_graph import DecoratedGraph
-from .decorated_graph_polynomial import ETuple, VectorPartition, Exponent, DecoratedGraphPolynomial
+from .decorated_graph_polynomial import ETuple, VectorPartition, Exponent, DecoratedGraphPolynomial, exponents_mod_automorphism
 from .stable_graph_poset import StableGraphPoset
 
 
@@ -45,7 +45,8 @@ class StrataAlgebraElement(ModuleElement):
                 raise ValueError('mutable polynomial')
 
             # TODO:
-            # - test that the polynomial fits on the graph
+            # - test that keys are indeed in the corresponding poset
+            # - test that polynomials fits on the graph and do not vanish
             #   (in particular the kappa ETuple should be set to the correct length)
             # - test base ring
             # - test vanishing wrt parent
@@ -64,6 +65,8 @@ class StrataAlgebraElement(ModuleElement):
         R = self.parent()
         if not self._terms:
             return '0'
+        if len(self._terms) == 1 and list(self._terms.keys()) == [0]:
+            return str(self._terms[0])
         lines = ['Graph (id={}): {}\nDecoratedGraphPolynomial: {}'.format(t, R._poset._graphs[t], poly) for t, poly in self._terms.items()]
         return '\n\n'.join(lines)
 
@@ -86,6 +89,8 @@ class StrataAlgebraElement(ModuleElement):
         return R.element_class(R, new_terms, mutable)
 
 
+# NOTE: this is not quite the strata algebra as we set some terms to zero
+# (when the degree is beyond the socle degree)
 class StrataAlgebra(UniqueRepresentation, Algebra):
     Element = StrataAlgebraElement
 
@@ -197,10 +202,10 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
     def _element_constructor_graph_exponent(self, graph, exponent, mutable, check=True):
         if exponent is None:
             exponent = Exponent()
-        polynomial = DecoratedGraphPolynomial({exp: self.base_ring().one()}, mutable=False)
+        polynomial = DecoratedGraphPolynomial({exponent: self.base_ring().one()}, mutable=False)
         t, _ = self._poset.identify(graph)
         terms = {t: polynomial}
-        return self.element_class(terms, mutable)
+        return self.element_class(self, terms, mutable)
 
     def _element_constructor_(self, arg, exponent=None, mutable=False, check=True):
         if not arg:
@@ -254,8 +259,7 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
             sage: from admcycles.strata_algebra import StrataAlgebra
             sage: S = StrataAlgebra(2, 1)
             sage: S.kappa(1)
-            Graph (id=0): DecoratedGraph([2], [[1]], [])
-            DecoratedGraphPolynomial: (kappa_1)_0
+            (kappa_1)_0
         """
         t = 0 # index of the trivial graph in the poset
         exp = Exponent(kappa={0: ETuple({int(a)-1: 1}, length=3*int(self._g)-3+int(self._n))})
@@ -271,13 +275,90 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
             sage: from admcycles.strata_algebra import StrataAlgebra
             sage: S = StrataAlgebra(2, 1)
             sage: S.psi(1)
-            Graph (id=0): DecoratedGraph([2], [[1]], [])
-            DecoratedGraphPolynomial: mpsi_leg(0,1)[(1)^1]
+            mpsi_leg(0,1)[(1)^1]
         """
         t = 0 # index of the trivial graph in the poset
         exp = Exponent(psi_leg={(0, i): VectorPartition('(1)')})
         terms = {t: DecoratedGraphPolynomial({exp: self.base_ring().one()})}
         return self.element_class(self, terms, mutable)
+
+    def kappa_monomials(self, d):
+        r"""
+        Return the tuple of kappa monomials of degree ``d``.
+
+        EXAMPLES::
+
+            sage: from admcycles.strata_algebra import StrataAlgebra
+            sage: S = StrataAlgebra(2, 1)
+            sage: S.kappa_monomials(0)
+            (1,)
+            sage: S.kappa_monomials(1)
+            ((kappa_1)_0,)
+            sage: S.kappa_monomials(2)
+            ((kappa_2)_0, (kappa_1^2)_0)
+            sage: S.kappa_monomials(3)
+            ((kappa_3)_0, (kappa_1*kappa_2)_0, (kappa_1^3)_0)
+        """
+        return tuple(self._monomials(0, d, True, False))
+
+    def psi_monomials(self, d):
+        r"""
+        Return the tuple of psi monomials of degree ``d``.
+
+        EXAMPLES::
+
+            sage: from admcycles.strata_algebra import StrataAlgebra
+            sage: S = StrataAlgebra(2, 1)
+            sage: S.psi_monomials(0)
+            (1,)
+            sage: S.psi_monomials(1)
+            (mpsi_leg(0,1)[(1)^1],)
+            sage: S.psi_monomials(2)
+            (mpsi_leg(0,1)[(2)^1],)
+            sage: S.psi_monomials(3)
+            (mpsi_leg(0,1)[(3)^1],)
+        """
+        return tuple(self._monomials(0, d, False, True))
+
+    def kappa_psi_monomials(self, d):
+        r"""
+        Iterator through kappa-psi monomials of degree ``d``.
+
+        EXAMPLES::
+
+            sage: from admcycles.strata_algebra import StrataAlgebra
+            sage: S = StrataAlgebra(2, 1)
+            sage: S.kappa_psi_monomials(0)
+            (1,)
+            sage: S.kappa_psi_monomials(1)
+            (mpsi_leg(0,1)[(1)^1], (kappa_1)_0)
+            sage: S.kappa_psi_monomials(2)
+            (mpsi_leg(0,1)[(2)^1],
+             (kappa_1)_0*mpsi_leg(0,1)[(1)^1],
+             (kappa_2)_0,
+             (kappa_1^2)_0)
+            sage: S.kappa_psi_monomials(3)
+            (mpsi_leg(0,1)[(3)^1],
+             (kappa_1)_0*mpsi_leg(0,1)[(2)^1],
+             (kappa_2)_0*mpsi_leg(0,1)[(1)^1],
+             (kappa_1^2)_0*mpsi_leg(0,1)[(1)^1],
+             (kappa_3)_0,
+             (kappa_1*kappa_2)_0,
+             (kappa_1^3)_0)
+        """
+        return tuple(self._monomials(0, d, True, True))
+
+    def _monomials(self, t, d, with_kappa, with_psi):
+        r"""
+        Iterate through the decoration of the graph with index ``t`` in the
+        poset with given degree ``d``.
+        """
+        one = self.base_ring().one()
+        g = self._poset._graphs[t]
+        for exp in exponents_mod_automorphism(g, d, d, with_kappa, with_psi, self._moduli):
+            poly = DecoratedGraphPolynomial({exp: one}, mutable=False)
+            terms = {t: poly}
+            yield self.element_class(self, terms, False)
 
     def irreducible_boundary_divisor(self, mutable=False):
         r"""
@@ -291,9 +372,9 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
             Graph (id=2): DecoratedGraph([1], [[1]], [(0, 0, 1)])
             DecoratedGraphPolynomial: 1
         """
-        if g == 0:
+        if self._g == 0:
             raise ValueError
-        irr_bdry_graph = DecoratedGraph([g-1], [list(range(n, 0, -1))], [(0, 0, 1)])
+        irr_bdry_graph = DecoratedGraph([self._g - 1], [self._markings], [(0, 0, 1)])
         return self._element_constructor_graph_exponent(irr_bdry_graph, None, mutable, False)
 
     def separable_boundary_divisor(self, g1, markings1, g2, markings2, mutable=False):
@@ -303,10 +384,48 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
         EXAMPLES::
 
             sage: from admcycles.strata_algebra import StrataAlgebra
-            sage: S = StrataAlgebra(1, 3)
+            sage: S = StrataAlgebra(2, 3)
             sage: S.separable_boundary_divisor(1, (1,2), 1, (3,))
             Graph (id=5): DecoratedGraph([1, 1], [[2, 1], [3]], [(0, 1, 1)])
             DecoratedGraphPolynomial: 1
         """
+        if g1 + g2 != self._g:
+            raise ValueError
         dg = DecoratedGraph([g1, g2], [markings1, markings2], [(0, 1, 1)])
         return self._element_constructor_graph_exponent(dg, None, mutable, False)
+
+    @cached_method
+    def gens(self, d=None):
+        r"""
+        Return the tuple of module free generators.
+
+        INPUT:
+
+        d: integer (optional)
+        If provided, return generators in the given degree only.
+
+        EXAMPLES::
+
+            sage: from admcycles.strata_algebra import StrataAlgebra
+            sage: S = StrataAlgebra(2, 0)
+            sage: len(S.gens(1))
+            5
+        """
+        ans = []
+        one = self.base_ring().one()
+        for num_edges in range(d + 1):
+            self._poset._update(num_edges, self._moduli)
+            for mod in range(self._moduli + 1):
+                for t in self._poset._by_rank_and_moduli[num_edges][mod]:
+                    g = self._poset._graphs[t]
+                    for exp in exponents_mod_automorphism(g, d, d, moduli=self._moduli):
+                        poly = DecoratedGraphPolynomial({exp: one}, mutable=False)
+                        terms = {t: poly}
+                        ans.append(self.element_class(self, terms, False))
+        return tuple(ans)
+
+    def ngens(self, d=None):
+        r"""
+        Return the number of generators.
+        """
+        return len(self.gens(d))
