@@ -642,6 +642,9 @@ class VectorPartition(SageObject):
             sage: VectorPartition('(0,1)') + VectorPartition('(1,0)')
             VectorPartition('(1,0)^1(0,1)^1')
 
+            sage: VectorPartition('(1)(2)^2(3)^3') + VectorPartition('(1)(2)(3)(4)')
+            VectorPartition('(4)^1(3)^4(2)^3(1)^2')
+
             sage: VectorPartition('(1)^1(1)^1') + VectorPartition('(2)^1(1)^1')
             VectorPartition('(2)^1(1)^2')
             sage: VectorPartition('(2)^1(1)^1') + VectorPartition('(1)^1')
@@ -672,36 +675,32 @@ class VectorPartition(SageObject):
             p._data = tuple(p._data)
             return p
 
-        if len(sd._data[0]) != len(od._data[0]):
+        if len(sd[0]) != len(od[0]):
             raise ValueError('vector partitions of different order')
 
         new_data = []
         i = 0
         j = 0
-        sv = sd[0][:-1]
-        ov = od[0][:-1]
         while i < len(sd) and j < len(od):
+            sv = sd[i][:-1]
+            ov = od[j][:-1]
             if sv == ov:
                 m = a * sd[i][-1] + b * od[j][-1]
                 new_data.append(sv + (m,))
                 i += 1
-                sv = sd[i][:-1]
                 j += 1
-                ov = od[i][:-1]
             elif sv < ov:
                 if a == 1:
                     new_data.append(sd[i])
                 else:
                     new_data.append(sv + (a * sd[i][-1],))
                 i += 1
-                sv = sd[i][:-1]
             else:
                 if b == 1:
                     new_data.append(od[j])
                 else:
                     new_data.append(ov + (b * od[j][-1],))
                 j += 1
-                ov = od[i][:-1]
 
         while i < len(sd):
             if a == 1:
@@ -1144,7 +1143,9 @@ class VectorPartition(SageObject):
             True
 
             sage: for vp in [VectorPartition('(1,0)^2(0,1)'), VectorPartition('(1,1,1)(1,0,0)^2')]:
-            ....:     assert vp.elementary_to_powersum() == dict_sum((u.monomial_to_powersum(), coeff) for u, coeff in vp.elementary_to_monomial().items())
+            ....:     expr1 = vp.elementary_to_powersum()
+            ....:     expr2 = dict_sum((u.monomial_to_powersum(), coeff) for u, coeff in vp.elementary_to_monomial().items())
+            ....:     assert expr1 == expr2, (expr1, expr2)
         """
         ans = {VectorPartition._new(()): ZZ.one()}
         for x in self._data:
@@ -1184,7 +1185,9 @@ class VectorPartition(SageObject):
             True
 
             sage: for vp in [VectorPartition('(1,0)^2(0,1)'), VectorPartition('(1,1,1)(1,0,0)^2')]:
-            ....:     assert vp.homogeneous_to_powersum() == dict_sum((u.monomial_to_powersum(), coeff) for u, coeff in vp.homogeneous_to_monomial().items())
+            ....:     expr1 = vp.homogeneous_to_powersum()
+            ....:     expr2 = dict_sum((u.monomial_to_powersum(), coeff) for u, coeff in vp.homogeneous_to_monomial().items())
+            ....:     assert expr1 == expr2, (expr1, expr2)
         """
         if not self:
             return {self: ZZ.one()}
@@ -1220,7 +1223,8 @@ class VectorPartition(SageObject):
             True
 
             sage: for vp in [VectorPartition('(2,0)'), VectorPartition('(1,1)^2'), VectorPartition('(2,1,1)'), VectorPartition('(3,1,1)')]:
-            ....:     assert dict_sum((u.elementary_to_powersum(), coeff) for u, coeff in vp.powersum_to_elementary().items()) == {vp: 1}
+            ....:     expr = dict_sum((u.elementary_to_powersum(), coeff) for u, coeff in vp.powersum_to_elementary().items())
+            ....:     assert expr == {vp: 1}, (vp, expr)
         """
         if not self:
             return {self: ZZ.one()}
@@ -1263,7 +1267,8 @@ class VectorPartition(SageObject):
             True
 
             sage: for vp in [VectorPartition('(2,0)'), VectorPartition('(1,1)^2'), VectorPartition('(2,1,1)'), VectorPartition('(3,1,1)')]:
-            ....:     assert dict_sum((u.homogeneous_to_powersum(), coeff) for u, coeff in vp.powersum_to_homogeneous().items()) == {vp: 1}
+            ....:     expr = dict_sum((u.homogeneous_to_powersum(), coeff) for u, coeff in vp.powersum_to_homogeneous().items())
+            ....:     assert expr == {vp: 1}, (vp, expr)
         """
 
         if not self:
