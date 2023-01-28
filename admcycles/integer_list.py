@@ -325,8 +325,8 @@ def integer_matrices_lex(row_min_sums, row_max_sums, col_min_sums, col_max_sums)
     smin = max(sum(row_min_sums), sum(col_min_sums))
     smax = min(sum(row_max_sums), sum(col_max_sums))
     if (any(row_max_sums[i] < 0 or row_min_sums[i] > row_max_sums[i] for i in range(nrows)) or
-        any(col_max_sums[j] < 0 or col_min_sums[j] > col_max_sums[j] for j in range(ncols)) or
-        smin > smax):
+            any(col_max_sums[j] < 0 or col_min_sums[j] > col_max_sums[j] for j in range(ncols)) or
+            smin > smax):
         raise ValueError('integer_matrices_lex: empty iteration')
 
     # handle first trivial cases
@@ -344,6 +344,7 @@ def integer_matrices_lex(row_min_sums, row_max_sums, col_min_sums, col_max_sums)
         for row_sums, col_sums in itertools.product(integer_lists_lex(s, s, row_min_sums, row_max_sums),
                                                     integer_lists_lex(s, s, col_min_sums, col_max_sums)):
             yield from integer_matrices_lex_s(row_sums, col_sums)
+
 
 def integer_matrices_lex_s(row_sums, col_sums):
     if sum(row_sums) != sum(col_sums):
@@ -450,7 +451,8 @@ def orbit_representatives(group, domain, action, selector=None, return_sizes=Fal
         return domain
 
     if selector is None:
-        selector = lambda arg: next(iter(arg))
+        def selector(arg):
+            return next(iter(arg))
 
     representatives = []
     domain = set(domain)
