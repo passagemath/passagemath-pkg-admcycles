@@ -202,8 +202,11 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
     def _element_constructor_graph_exponent(self, graph, exponent, mutable, check=True):
         if exponent is None:
             exponent = Exponent()
-        polynomial = DecoratedGraphPolynomial({exponent: self.base_ring().one()}, mutable=False)
-        t, _ = self._poset.identify(graph)
+        polynomial = DecoratedGraphPolynomial({exponent: self.base_ring().one()}, mutable=True)
+        t, relabel = self._poset.identify(graph)
+        if any(i != j for i, j in enumerate(relabel)):
+            polynomial.relabel_vertices(relabel, inplace=True)
+        polynomial.set_immutable()
         terms = {t: polynomial}
         return self.element_class(self, terms, mutable)
 
