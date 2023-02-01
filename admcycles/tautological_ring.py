@@ -34,6 +34,7 @@ from sage.matrix.constructor import matrix
 from .moduli import _moduli_to_str, _str_to_moduli, MODULI_ST, MODULI_TL, get_moduli, socle_degree
 from .admcycles import decstratum
 from .stable_graph import StableGraph
+from .identify_classes import identify_class
 
 
 _CommutativeRings = Rings().Commutative()
@@ -626,7 +627,7 @@ class TautologicalClass(ModuleElement):
         P = self.parent()
         if P._moduli != MODULI_ST:
             raise NotImplementedError('evaluate only available for the moduli of stable curves')
-        return sum(t.evaluate() for t in self._terms.values())
+        return sum((t.evaluate() for t in self._terms.values()), P.base_ring().zero())
 
     # TODO: change the name
     def fund_evaluate(self):
@@ -2589,9 +2590,16 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         gens = self.generators(d)
         return [gens[i] for i in generating_indices(self._g, self._n, d, moduli=_moduli_to_str[self._moduli])]
 
-    def kappa_psi_polynomials(self, d):
+    def kappa_psi_polynomials(self, d, combout=False):
         r"""
         Iterator over the polynomials in kappa and psi classes of degree ``d``.
+
+        For combout=True it returns a generator of triples
+        (kappalist, psidict, kppoly) of
+
+          * a list kappalist of exponents of kappa_i,
+          * a dictionary psidict sending i to the exponent of psi_i,
+          * the associated TautologicalClass for this monomial.
 
         EXAMPLES::
 
@@ -2615,6 +2623,16 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             Polynomial : psi_2
             Graph :      [1] [[2, 7]] []
             Polynomial : psi_7
+
+        Here is the option where the combinatorial data is output separately::
+
+            sage: for a in TautologicalRing(1, [2,7]).kappa_psi_polynomials(1, True): print(a)
+            ([1], {}, Graph :      [1] [[2, 7]] []
+            Polynomial : (kappa_1)_0)
+            ([], {2: 1}, Graph :      [1] [[2, 7]] []
+            Polynomial : psi_2)
+            ([], {7: 1}, Graph :      [1] [[2, 7]] []
+            Polynomial : psi_7)
         """
         triv = self.trivial_graph()
         for V in IntegerVectors(d, 1 + self._n):
@@ -2626,7 +2644,8 @@ class TautologicalRing(UniqueRepresentation, Algebra):
                         continue
                     kappa.extend([0] * (i + 1 - len(kappa)))
                     kappa[i] = a
-                yield self(triv, psi=psi, kappa=[kappa])
+                cl = self(triv, psi=psi, kappa=[kappa])
+                yield (kappa, psi, cl) if combout else cl
 
     def num_gens(self, r):
         r"""
@@ -2649,6 +2668,67 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         """
         from .DR import num_strata
         return num_strata(self._g, r, tuple(range(1, self._n + 1)), self._moduli)
+
+    @cached_method
+    def pairing_matrix(self, d, basis=False, ind_d=None, ind_dcomp=None):
+        r"""
+        Computes the matrix of the intersection pairing of generators in
+        degree d (rows) against generators of opposite degree (columns).
+
+        INPUT:
+
+        d : integer
+        degree of the classes associated to rows
+
+        basis : bool (default: False)
+        compute pairing of basis elements in the two degrees
+
+        ind_d, ind_dcomp: tuple (optional)
+        lists of indices of generators in degrees d and its complementary degree
+
+        NOTE:
+
+        The matrix is returned as an immutable object, to allow caching.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(1,2)
+            sage: R.pairing_matrix(1)
+            [  1/8  1/12  1/12  1/24     1]
+            [ 1/12  1/24  1/24     0     1]
+            [ 1/12  1/24  1/24     0     1]
+            [ 1/24     0     0 -1/24     1]
+            [    1     1     1     1     0]
+            sage: R.pairing_matrix(1, basis=True)
+            [ 1/8 1/12]
+            [1/12 1/24]
+            sage: R.pairing_matrix(1, ind_d=(0,1), ind_dcomp=(1,2,3))
+            [1/12 1/12 1/24]
+            [1/24 1/24    0]
+        """
+        dcomp = self.socle_degree() - d
+
+        if ind_d is not None:
+            allgens = self.generators(d)
+            gens = [allgens[i] for i in ind_d]
+        elif basis:
+            gens = self.basis(d)
+        else:
+            gens = self.generators(d)
+
+        if ind_dcomp is not None:
+            allcogens = self.generators(dcomp)
+            cogens = [allcogens[i] for i in ind_dcomp]
+        elif basis:
+            cogens = self.basis(dcomp)
+        else:
+            cogens = self.generators(dcomp)
+
+        # TODO: for d = dcomp we only need to compute half of these numbers
+        M = matrix(QQ, [[(a * b).evaluate() for b in cogens] for a in gens])
+        M.set_immutable()
+        return M
 
     def double_ramification_cycle(self, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None):
         r"""
@@ -2783,6 +2863,8 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             raise ValueError('the length of partition mu must equal the total number of marked points')
         from .stratarecursion import Strataclass
         return self(Strataclass(self._g, k, mu, virt=virt, res_cond=res_cond, xi_power=xi_power, method=method))
+
+    identify_class = identify_class
 
     def presentation(self, generators=None, assume_FZ=True, eliminate_generators=None, output='pres'):
         r"""

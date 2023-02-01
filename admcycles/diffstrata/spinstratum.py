@@ -28,6 +28,8 @@ from admcycles.diffstrata.additivegenerator import AdditiveGenerator
 from admcycles.diffstrata.elgtautclass import ELGTautClass
 from admcycles.diffstrata.sig import Signature
 
+from admcycles.identify_classes import SolveMultLin
+
 
 def Spin_strataclass(sig, res_cond=[]):
     r"""
@@ -775,22 +777,6 @@ def Pullback_Matrices(g, n, r):
         M_list.append(M)
     return M_list
 
-
-def SolveMultLin(ListM, ListV):
-    dim = ListM[0].nrows()
-    assert all(Q.nrows() == dim for Q in ListM)
-    NewM = []
-    NewV = []
-    for Q in ListM:
-        NewM += list(Q.transpose())
-    NewM = matrix(NewM).transpose()
-    for W in ListV:
-        NewV += list(W)
-    NewV = matrix([NewV])
-    result = NewM.solve_left(NewV)
-    L = list(result)
-    Sol = vector(L[0])
-    return Sol
 
 #######################################################################
 #######################################################################
