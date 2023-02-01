@@ -644,7 +644,13 @@ class TautologicalClass(ModuleElement):
 
             sage: R = TautologicalRing(2,1,moduli='ct')
             sage: Rst = TautologicalRing(2,1)
-            sage: L = lambdaclass(2,2,1); all((Rst(t)*L).evaluate() == t.evaluate() for t in R.generators(2))
+            sage: L = lambdaclass(2,2,1)
+            sage: all((Rst(t)*L).evaluate() == t.evaluate() for t in R.generators(2))
+            True
+            sage: R = TautologicalRing(2,2,moduli='rt')
+            sage: Rst = TautologicalRing(2,2)
+            sage: LL = Rst.lambdaclass(2)*Rst.lambdaclass(1)
+            sage: all((Rst(t)*LL).evaluate() == t.evaluate() for t in R.generators(2))
             True
         """
         P = self.parent()
