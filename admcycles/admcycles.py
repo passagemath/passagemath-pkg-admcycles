@@ -3300,7 +3300,7 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
       will return a vector for the space with smaller number of markings, where the
       markings are renamed in an order-preserving way.
 
-    - ``redundancy`` -- bool (default: `True`); compute pairings with all possible
+    - ``redundancy`` -- bool (default: `False`); compute pairings with all possible
       generators of complementary dimension (not only a generating set) and use the
       redundant intersections to check consistency of the result; only valid in case
       method='pair'.
@@ -3320,6 +3320,15 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
       <BLANKLINE>
       Graph :      [1, 1] [[2], [3]] [(2, 3)]
       Polynomial : -9
+
+    Check that pair and pull methods are compatible::
+
+      sage: from admcycles.admcycles import Hdatabase
+      sage: Hdatabase.clear() # remove the cached results from the previous computation
+      sage: t2 = Hidentify(2, H, markings=[], method='pair')
+      sage: t == t2
+      True
+
       sage: G = PermutationGroup([(1, 2, 3)])
       sage: H = HurData(G, [G[1]])
       sage: t = Hidentify(2, H, markings=[]); t.is_zero()  # corresponding space is empty
@@ -3327,9 +3336,13 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
 
     TESTS::
 
-      Hidentify(2, H, markings=[2], vecout=True)
+      sage: G = PermutationGroup([(1, 2)])
+      sage: H = HurData(G, [G[1], G[1]])
+      sage: Hidentify(2, H, markings=[2], vecout=True)
       (60, -21, 66, -123, -9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-
+      sage: Hdatabase.clear() # remove the cached results from the previous computation
+      sage: Hidentify(2, H, markings=[2], vecout=True, method='pair')
+      (60, -21, 66, -123, -9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
     """
     Hbar = trivGgraph(g, dat)
     r = Hbar.dim()
@@ -3373,29 +3386,17 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
 
     # if not, proceed according to method given
     if method == 'pair' and not found:
-        if not (g <= 1 or (g == 2 and n <= 19)):
-            print('Careful, potentially outside of Gorenstein range!\n')
-        genscompl = generating_indices(g, n, r)      # indices of generators in rank with which \bar H will be paired
-        gens = generating_indices(g, n, 3 * g - 3 + n - r)  # indices of generators in rank in which \bar H sits
+        Hbar = Htautclass([Hdecstratum(trivGgraph(g, dat), poly=onekppoly(1))])
 
-        intnumbers = Hintnumbers(g, dat, indices=genscompl, redundancy=redundancy)
-        Mpairing = matrix(DR.pairing_submatrix(tuple(genscompl), tuple(gens), g, r, tuple(range(1, n + 1))))
+        def pairf(a):
+            prod = Hbar * a
+            if not prod.terms:
+                return QQ(0)
+            return prod.quotient_pushforward().evaluate()
+        from .tautological_ring import TautologicalRing
+        R = TautologicalRing(g, n)
+        result = R.identify_class(3 * g - 3 + n - r, pairfunction=pairf, check=redundancy)
 
-        # in Mpairing, the rows correspond to generators in genscompl, the columns to generators in gens
-        # we want to solve the equation Mpairing * x = intnumbers, which should have a unique solution
-        # then \bar H = sum_i x_i * generator(gens[i]) in R^(3g-3+n-r) \bar M_{g,n}
-        x = Mpairing.solve_right(vector(intnumbers))
-
-        strata = DR.all_strata(g, 3 * g - 3 + n - r, tuple(range(1, n + 1)))
-        stratmod = []
-        for i in range(len(gens)):
-            if x[i] == 0:
-                continue
-            currstrat = Graphtodecstratum(strata[gens[i]])
-            currstrat.poly *= x[i]
-            stratmod.append(currstrat)
-
-        result = tautclass(stratmod)
         if (g, dat) not in Hdatabase:
             Hdatabase[(g, dat)] = {}
         Hdatabase[(g, dat)][tuple(range(1, n + 1))] = result
@@ -3403,65 +3404,18 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
         if len(markings) < n:
             result = Hidentify(g, dat, method, False, redundancy, markings)
     if method == 'pull' and not found:
-        # indices of generators in rank in which forgetful_* \bar H sits
-        gens = generating_indices(g, N, 3 * g - 3 + N - r)
-        ngens = len(gens)
-        bdrydiv = list_strata(g, N, 1)
-
-        # first compute matrix describing the pullbacks of the generators in gens to the boundary
-        # NEW: omit pullback to irreducible boundary, since this leads to computing FZ-relations on spaces with many markings
-        A = pullback_matrix(g, N, 3 * g - 3 + N - r, irrbdry=False)
-
-        irrpullback = False
-        if g >= 1 and (A.rank() < ngens or redundancy):
-            irrpullback = True
-            irrbd = stgraph([g - 1], [list(range(1, N + 3))], [(N + 1, N + 2)])
-            A = block_matrix([[A], [pullback_matrix(g, N, 3 * g - 3 + N - r, bdry=irrbd)]], subdivide=False)
-
-        kpinters = False
-        if A.rank() < ngens or redundancy:
-            # pullback to boundary not injective, try to throw in intersection numbers with kappa-psi-polynomials of complementary degree as well
-            kpinters = True
-            (B, kppolynomials) = kpintersection_matrix(g, N, 3 * g - 3 + N - r)
-            A = block_matrix([[A], [B]], subdivide=False)
-
-        if A.rank() < ngens:
-            print('Matrix rank in computation of ' + repr((g, dat)) + ' not full!\n')
-
-        # now we must compute the pullbacks of ( forgetful_* \bar H) to the boundary, collect in vector b
-        # if kpinters, we also must compute the intersection numbers with polynomials in kppolynomials and concatenate to b
-        b = []
+        from .tautological_ring import TautologicalRing
+        R = TautologicalRing(g, N)
         bar_H = prodHclass(stgraph([g], [list(range(1, N + 1))], []), [decHstratum(stgraph([g],
                            [list(range(1, N + 1))], []), {0: (g, dat)}, [[0, markingdictionary]])])
 
-        for bdry in bdrydiv:
-            if bdry.num_verts() != 1:
-                b += list(bar_H.gamma0_pullback(bdry).toprodtautclass().totensorTautbasis(3 * g - 3 + N - r, vecout=True))
+        def pullfun(gamma):
+            return bar_H.gamma0_pullback(gamma).toprodtautclass()
 
-        if irrpullback:
-            b += list(bar_H.gamma0_pullback(irrbd).toprodtautclass().totensorTautbasis(3 * g - 3 + N - r, vecout=True))
+        def kpfun(kappa, psi, cl):
+            return (bar_H * cl).evaluate()
 
-        if kpinters:
-            b += [(bar_H * kppo).evaluate() for kppo in kppolynomials]
-
-        # finally, the coefficients x of ( forgetful_* \bar H) in basis gens are the solutions of A*x=b
-        # the matrix A likely has many more rows than ngens, providing some redundancy
-        # if its rank is smaller than ngens, we cannot obtain ( forgetful_* \bar H) like this (at most restrict it to affine subvectorspace)
-        # this CANNOT happen if both degree r and degree 3*g-3+N-r are completely tautological!
-        try:
-            x = A.solve_right(vector(b))
-        except ValueError:
-            global examA
-            examA = A
-            global examb
-            examb = b
-            global Hexam
-            Hexam = (g, dat, method, vecout, redundancy, markings)
-            raise ValueError('In Hidentify, matrix equation has no solution')
-
-        from .tautological_ring import TautologicalRing
-        R = TautologicalRing(g, N)
-        result = R.from_basis_vector(x, 3 * g - 3 + N - r)
+        result = R.identify_class(3 * g - 3 + N - r, pullfunction=pullfun, kappapsifunction=kpfun, check=redundancy)
         result = result.rename_legs(markingdictionary, inplace=False)
 
     # return section
@@ -3476,12 +3430,39 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
     else:
         return result
 
-# if bdry is given (as a stgraph with exactly one edge) it computes the matrix whose columns are the pullback of our preferred generating_indices(g,n,d) to the divisor bdry, identified in the (tensor product) Tautbasis
-# if bdry=None, concatenate all matrices for all possible boundary divisors (in their order inside list_strata(g,n,1))
-# if additionally irrbdry=False, omit the pullback to the irreducible boundary, since there computations get more complicated
 
-
+@cached_function
 def pullback_matrix(g, n, d, bdry=None, irrbdry=True):
+    r"""
+    Compute matrix representing pullback of basis of the tautological ring
+    of Mbar_g,n in degree d under boundary pullbacks.
+
+    If bdry is given (as a StableGraph with exactly one edge) it computes
+    the matrix whose columns are the pullback of our preferred basis to the
+    divisor bdry, identified in the (tensor product) Tautbasis.
+    If bdry=None, concatenate all matrices for all possible boundary
+    divisors (in their order inside list_strata(g,n,1)).
+
+    If additionally irrbdry=False, omit the pullback to the irreducible
+    boundary (since there computations get more complicated).
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import StableGraph, pullback_matrix, list_strata
+        sage: pullback_matrix(2, 0, 1)
+        [ 1 -2]
+        [ 0  4]
+        [ 1 -2]
+        [ 1 -2]
+        sage: L = list_strata(2,0,1); L
+        [[1] [[1, 2]] [(1, 2)], [1, 1] [[1], [2]] [(1, 2)]]
+        sage: pullback_matrix(2, 0, 1, L[0])
+        [ 1 -2]
+        [ 0  4]
+        sage: pullback_matrix(2, 0, 1, L[1])
+        [ 1 -2]
+        [ 1 -2]
+    """
     genindices = generating_indices(g, n, d)  # indices of generators corresponding to columns of A
     strata = DR.all_strata(g, d, tuple(range(1, n + 1)))
     gens = [Graphtodecstratum(strata[i]) for i in genindices]
@@ -3494,10 +3475,13 @@ def pullback_matrix(g, n, d, bdry=None, irrbdry=True):
         for bdry in bdrydiv:
             if irrbdry or bdry.num_verts() != 1:
                 A = block_matrix([[A], [pullback_matrix(g, n, d, bdry)]], subdivide=False)
+        A.set_immutable()
         return A
     else:
         pullbacks = [bdry.boundary_pullback(cl).totensorTautbasis(d, True) for cl in gens]
-        return matrix(pullbacks).transpose()
+        A = matrix(pullbacks).transpose()
+        A.set_immutable()
+        return A
 
 
 def kpintersection_matrix(g, n, d):
