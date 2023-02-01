@@ -6,7 +6,8 @@
 admcycles examples database
 ***************************
 
-Below are list of example computations in ``admcycles`` with explanations. The associated Jupyter-notebooks can be downloaded from the admcycles-gitlab repository.
+Below are list of example computations in ``admcycles`` with explanations. The associated Jupyter-notebooks can be downloaded from the 
+`admcycles-gitlab repository <https://gitlab.com/modulispaces/admcycles/-/tree/master/docs/source/notebooks>`_.
 
 Introductory presentations
 ==========================
@@ -50,3 +51,7 @@ The following is a list of calculations which illustrate results from various pa
    notebooks/Faber (1995) - Intersection-theoretical computations on Mbar
    notebooks/Norbury (2017) - A new cohomology class on the moduli space of curves
    notebooks/Zograf (2020) - An explicit formula for Witten's 2-correlators
+
+Contributors
+============
+The participants of the workshop `admcycles - coding intersection theory <https://sites.google.com/view/admcycles2022/home>`_ (Les Diablerets, 2022), in particular Danilo Lewański, Dimitrios Mitsios, Johannes Schmitt and Johannes Schwab.
