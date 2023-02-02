@@ -183,7 +183,7 @@ benchmark:
 
 pages:
   variables:
-    CONDA_PKGS: "sagelib gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make"
+    CONDA_PKGS: "sagelib gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make nbsphinx"
   stage: deploy
   script:
     - cd docs
