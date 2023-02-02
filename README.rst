@@ -194,7 +194,7 @@ docs/ and then run in a console::
 The documentation is then available in the folder docs/build/html/. Note that you
 need the package `nbsphinx <https://nbsphinx.readthedocs.io/en/0.8.12/>`_ to compile
 the full documentation including the example Jupyter notebooks. On most systems, you
-should be able to install nbsphinx by typing
+should be able to install nbsphinx by typing::
 
     $ sage -pip install nbsphinx
 
