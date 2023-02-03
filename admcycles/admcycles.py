@@ -18,6 +18,7 @@ from sage.misc.flatten import flatten
 from sage.modules.free_module_element import vector
 from sage.rings.all import Integer, Rational, QQ, ZZ
 from sage.modules.free_module import span
+from sage.parallel.decorate import parallel
 
 from .moduli import MODULI_ST, get_moduli, socle_degree
 from .stable_graph import StableGraph, GraphIsom
@@ -5122,7 +5123,7 @@ def cohom_is_taut(g, n, r):
 
 
 @cached_function
-def FZ_conjecture_holds(g, n, d, method='pair', quiet=True):
+def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1):
     r"""
     Checks if the set of generalized Faber-Zagier relations [PPZ15]_ in R^d(Mbar_{g,n}) is complete.
 
@@ -5159,13 +5160,20 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True):
 
         space = span(QQ, [[0 for i in range(quotdim)]])
 
-        for i, p in enumerate(per):
-            space += span(QQ, [[(a * cogens[p]).evaluate() for a in gens]])
+        @parallel(num_cpu)
+        def pairvect(ab):
+            alist, b = ab
+            return [(a * b).evaluate() for a in alist]
+
+        for i in range((len(per) / ZZ(num_cpu)).ceil()):
+            blist = [cogens[per[num_cpu * i + j]] for j in range(num_cpu)]
+            ablist = [[gens, b] for b in blist]
+            space += span(QQ, [vec for _, vec in pairvect(ablist)])
             if not quiet:
                 print((i + 1, space.rank()))
             if space.rank() == quotdim:
                 return True
-        return False
+        return (False, space)
 
     # Below is the code in case method == 'pull'
 
