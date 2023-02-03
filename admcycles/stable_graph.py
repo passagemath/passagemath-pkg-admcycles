@@ -2003,8 +2003,8 @@ class StableGraph(SageObject):
             sage: B=StableGraph([2,1],[[4,1,2],[3,5]],[(4,5)])
             sage: Bclass=B.boundary_pushforward() # class of undecorated boundary divisor
             sage: Bclass*Bclass
-            Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
-            Polynomial : -psi_5 - psi_4
+            Graph :      [1, 2] [[3, 4], [1, 2, 5]] [(4, 5)]
+            Polynomial : -psi_4 - psi_5
             sage: R1 = TautologicalRing(2,3)
             sage: R2 = TautologicalRing(1,2)
             sage: si1=B.boundary_pushforward([R1.fundamental_class(),-R2.psi(2)]); si1

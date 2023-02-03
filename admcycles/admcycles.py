@@ -2364,15 +2364,36 @@ class decstratum(SageObject):
 
         # TODO: be more clever in the multiplication. Many terms could be
         # zero because of the moduli encoded in R.
-        if other.gamma.num_edges() > self.gamma.num_edges():
-            return other.multiply(self, R)
         if self.gamma.num_edges() == other.gamma.num_edges() == 0:
             # both are just vertices with some markings and some kappa-psi-classes
             # multiply those kappa-psi-classes and return the result
             return R(self.gamma, poly=self.poly * other.poly)
-        p1 = self.convert_to_prodtautclass()
-        p2 = self.gamma.boundary_pullback(other)
-        return (p1 * p2).pushforward(R)
+        
+        
+        commdeg = common_degenerations(self.gamma, other.gamma, modiso=True)
+        result_list = []
+
+        for (Gamma, dicv1, dicl1, dicv2, dicl2) in commdeg:
+            numvert = Gamma.num_verts()
+            # first determine edges that are covered by self and other - for excess int. terms
+            legcount = {l: 0 for l in Gamma.leglist()}
+            for l in dicl1.values():
+                legcount[l] += 1
+            for l in dicl2.values():
+                legcount[l] += 1
+
+            excesspoly = onekppoly(numvert)
+            for e in Gamma._edges:
+                if legcount[e[0]] == 2:
+                    excesspoly *= ((-1) * (psicl(e[0], numvert) + psicl(e[1], numvert)))
+
+            resultpoly = kppoly_pullback(Gamma, self, dicv1, dicl1)
+            resultpoly *= kppoly_pullback(Gamma, other, dicv2, dicl2)
+            resultpoly *= excesspoly
+
+            result_list.append(decstratum(Gamma, poly = resultpoly))
+
+        return R.element_class(R, result_list, clean=True)
 
     def to_tautological_class(self):
         r"""
