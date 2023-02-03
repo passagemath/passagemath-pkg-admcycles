@@ -2368,8 +2368,7 @@ class decstratum(SageObject):
             # both are just vertices with some markings and some kappa-psi-classes
             # multiply those kappa-psi-classes and return the result
             return R(self.gamma, poly=self.poly * other.poly)
-        
-        
+
         commdeg = common_degenerations(self.gamma, other.gamma, modiso=True)
         result_list = []
 
@@ -2391,7 +2390,7 @@ class decstratum(SageObject):
             resultpoly *= kppoly_pullback(Gamma, other, dicv2, dicl2)
             resultpoly *= excesspoly
 
-            result_list.append(decstratum(Gamma, poly = resultpoly))
+            result_list.append(decstratum(Gamma, poly=resultpoly))
 
         return R.element_class(R, result_list, clean=True)
 
@@ -2698,6 +2697,7 @@ class decstratum(SageObject):
 
 # stores list of Hdecstratums, together with methods for scalar multiplication from left and sum
 
+
 def kppoly_pullback(gamma, ds, dicv, dicl):
     r"""
     Given the decstratum ds and a morphism xi from gamma to
@@ -2721,7 +2721,7 @@ def kppoly_pullback(gamma, ds, dicv, dicl):
     A = ds.gamma
     pol = ds.poly
     numvert = gamma.num_verts()
-    
+
     # partition vertices of gamma according to where they go in A
     vpreim = [[] for v in range(A.num_verts())]
     for w in dicv:
@@ -2741,6 +2741,7 @@ def kppoly_pullback(gamma, ds, dicv, dicl):
         resultpoly += coeff * psipoly * kappapoly
 
     return resultpoly
+
 
 class Htautclass:
     def __init__(self, terms):

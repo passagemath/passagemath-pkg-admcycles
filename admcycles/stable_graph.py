@@ -5,8 +5,6 @@ Stable graphs
 import itertools
 from collections import defaultdict
 
-from sage.misc.misc_c import prod
-
 from sage.structure.sage_object import SageObject
 
 from sage.combinat.permutation import Permutations
@@ -2056,7 +2054,7 @@ class StableGraph(SageObject):
             # NOTE: this is using much more than just stable graphs
             # I would suggest to move it out of this class
             from .admcycles import (common_degenerations, prodtautclass,
-                                    onekppoly, kppoly, kappacl, psicl, kppoly_pullback)
+                                    onekppoly, psicl, kppoly_pullback)
             rename = not (set(self.list_markings()) == set(range(1, self.n() + 1)))
             commdeg = common_degenerations(self, other.gamma, modiso=True, rename=rename)
             result = prodtautclass(self.copy(mutable=False), [])
