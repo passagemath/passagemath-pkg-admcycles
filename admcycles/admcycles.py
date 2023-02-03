@@ -5158,6 +5158,8 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1):
         cogens = tautgens(g, n, 3 * g - 3 + n - d)
         per = [i - 1 for i in Permutations(len(cogens)).random_element()]
 
+        maxedge_gens = max([gamma.num_edges() for a in gens for gamma in a._terms] + [0])
+
         space = span(QQ, [[0 for i in range(quotdim)]])
 
         @parallel(num_cpu)
@@ -5168,6 +5170,9 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1):
         for i in range((len(per) / ZZ(num_cpu)).ceil()):
             blist = [cogens[per[num_cpu * i + j]] for j in range(num_cpu) if num_cpu * i + j < len(per)]
             ablist = [[gens, b] for b in blist]
+            maxedge_cogens = max([gamma.num_edges() for b in blist for gamma in b._terms] + [0])
+            _ = degeneration_graph(g, n, maxedge_gens + maxedge_cogens)  # make sure graph is cached
+
             space += span(QQ, [vec for _, vec in pairvect(ablist)])
             if not quiet:
                 print((i + 1, space.rank()))
