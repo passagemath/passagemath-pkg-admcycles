@@ -5166,7 +5166,7 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1):
             return [(a * b).evaluate() for a in alist]
 
         for i in range((len(per) / ZZ(num_cpu)).ceil()):
-            blist = [cogens[per[num_cpu * i + j]] for j in range(num_cpu)]
+            blist = [cogens[per[num_cpu * i + j]] for j in range(num_cpu) if num_cpu * i + j < len(per)]
             ablist = [[gens, b] for b in blist]
             space += span(QQ, [vec for _, vec in pairvect(ablist)])
             if not quiet:
