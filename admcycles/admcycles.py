@@ -2706,14 +2706,11 @@ def kppoly_pullback(gamma, ds, dicv, dicl):
     for w in dicv:
         vpreim[dicv[w]].append(w)
 
-    # graphpartition = [Gamma.extract_subgraph(
-    #     v1preim[v], outgoing_legs=[dicl1[l] for l in self._legs[v]]) for v in range(len(self._genera))]
-
     resultpoly = kppoly([], [])
-    # now the stage is set to go through the polynomial of other term by term, pull them back according to dicv2, dicl2 and also add the excess-intersection terms
+    # now the stage is set to go through the polynomial of ds term by term, pull them back according to dicv, dicl
     for (kappa, psi, coeff) in pol:
-        # psi-classes are transferred by dicl2, but kappa-classes might be split up if dicv2 has multiple preimages of same vertex
-        # multiply everything together in a kppoly on Gamma, then split up this polynomial according to graphpartition
+        # psi-classes are transferred by dicl, but kappa-classes might be split up if dicv has multiple preimages of same vertex
+        # multiply everything together in a kppoly on gamma
         psipolydict = {dicl[l]: psi[l] for l in psi}
         psipoly = kppoly([([[] for i in range(numvert)], psipolydict)], [1])
 
