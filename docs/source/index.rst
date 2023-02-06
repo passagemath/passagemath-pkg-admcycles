@@ -18,6 +18,9 @@ Some examples are available in the :ref:`tutorial`
    double_ramification_cycle
    GRRcomp
    stratarecursion
+   integer_list
+   decorated_graph
+   stable_graph_poset
    diffstrata/additivegenerator
    diffstrata/adm_eval_cache
    diffstrata/auxiliary
