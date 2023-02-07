@@ -18,7 +18,13 @@ from sage.misc.flatten import flatten
 from sage.modules.free_module_element import vector
 from sage.rings.all import Integer, Rational, QQ, ZZ
 from sage.modules.free_module import span
-from sage.parallel.decorate import parallel
+
+try:
+    from pebble import ProcessPool
+    PEBBLE_INSTALLED = True
+except ImportError:
+    from sage.parallel.decorate import parallel
+    PEBBLE_INSTALLED = False
 
 from .moduli import MODULI_ST, get_moduli, socle_degree
 from .stable_graph import StableGraph, GraphIsom
@@ -5122,6 +5128,11 @@ def cohom_is_taut(g, n, r):
 # we give a reference for each of the claims, though we do not claim that this is the historically first such reference
 
 
+def _pairvect(argtuple):
+    alist, ind, blist = argtuple
+    return (ind, [(a * blist[ind]).evaluate() for a in alist])
+
+
 @cached_function
 def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1):
     r"""
@@ -5156,28 +5167,83 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1):
         pgens = tautgens(g, n, d)
         gens = [pgens[i] for i in gi]
         cogens = tautgens(g, n, 3 * g - 3 + n - d)
-        per = [i - 1 for i in Permutations(len(cogens)).random_element()]
-
         maxedge_gens = max([gamma.num_edges() for a in gens for gamma in a._terms] + [0])
-
         space = span(QQ, [[0 for i in range(quotdim)]])
 
-        @parallel(num_cpu)
-        def pairvect(ab):
-            alist, b = ab
-            return [(a * b).evaluate() for a in alist]
+        if PEBBLE_INSTALLED:
+            # partition indices of cogens according to number of edges
+            ind_list = [[] for i in range(3 * g - 3 + n - d + 1)]
+            for i, t in enumerate(cogens):
+                ind_list[max(gamma.num_edges() for gamma in t._terms)].append(i)
+            open_indices = []  # list of indices not yet processed
 
-        for i in range((len(per) / ZZ(num_cpu)).ceil()):
-            blist = [cogens[per[num_cpu * i + j]] for j in range(num_cpu) if num_cpu * i + j < len(per)]
-            ablist = [[gens, b] for b in blist]
-            maxedge_cogens = max([gamma.num_edges() for b in blist for gamma in b._terms] + [0])
-            _ = degeneration_graph(g, n, maxedge_gens + maxedge_cogens)  # make sure graph is cached
+            # threshold after how many failures we start pairing with generators of
+            # higher edge count
+            newedge_threshold = quotdim / 10 + 5
 
-            space += span(QQ, [vec for _, vec in pairvect(ablist)])
+            old_rank = 0  # rank of space so far
+            global_count = 0  # number of computed intersections
+
             if not quiet:
-                print((i + 1, space.rank()))
-            if space.rank() == quotdim:
-                return True
+                print("Beginning intersections")
+                print(f"Basis elements in degree {d}       : {quotdim}")
+                print(f"Generators in complementary degree : {len(cogens)}")
+                print(f"Distribution of number of edges for these generators: {len(cogens)}")
+                print([len(indis) for indis in ind_list])
+
+            for e in range(3 * g - 3 + n - d + 1):
+                if not quiet:
+                    print(f"Beginning intersections with generators of {e} edges.")
+                _ = degeneration_graph(g, n, maxedge_gens + e)  # make sure graph is cached
+                open_indices += ind_list[e]  # add indices of generators with e edges to working list
+
+                # below we start feeding a random ordering of the open indices into the calculation
+                arglist = [(gens, i, cogens) for i in Permutations(open_indices).random_element()]
+                frustration_count = 0
+
+                with ProcessPool(max_workers=num_cpu) as pool:
+                    future = pool.map(_pairvect, arglist)
+                    iterator = future.result()
+
+                    for result in iterator:
+                        ind, v = result  # index of cogenerator and produced vector
+                        open_indices.remove(ind)  # remove completed generator from list of open cases
+                        global_count += 1
+
+                        space += span(QQ, [v])
+                        new_rank = space.rank()
+                        if not quiet:
+                            print(f"Intersection {global_count} completed, rank : {new_rank}/{quotdim}")
+
+                        if new_rank > old_rank:
+                            frustration_count = 0
+                            if new_rank == quotdim:
+                                future.cancel()
+                                return True
+                        else:
+                            frustration_count += 1
+                            if e < 3 * g - 3 + n - d and frustration_count > newedge_threshold:
+                                future.cancel()
+                                break
+        else:
+            per = [i - 1 for i in Permutations(len(cogens)).random_element()]
+
+            @parallel(num_cpu)
+            def pairvect(ab):
+                alist, b = ab
+                return [(a * b).evaluate() for a in alist]
+
+            for i in range((len(per) / ZZ(num_cpu)).ceil()):
+                blist = [cogens[per[num_cpu * i + j]] for j in range(num_cpu) if num_cpu * i + j < len(per)]
+                ablist = [[gens, b] for b in blist]
+                maxedge_cogens = max([gamma.num_edges() for b in blist for gamma in b._terms] + [0])
+                _ = degeneration_graph(g, n, maxedge_gens + maxedge_cogens)  # make sure graph is cached
+
+                space += span(QQ, [vec for _, vec in pairvect(ablist)])
+                if not quiet:
+                    print((i + 1, space.rank()))
+                if space.rank() == quotdim:
+                    return True
         return (False, space)
 
     # Below is the code in case method == 'pull'
