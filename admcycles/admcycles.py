@@ -3456,7 +3456,7 @@ def kppoly_pullback(gamma, ds, dicv, dicl):
     for (kappa, psi, coeff) in pol:
         # psi-classes are transferred by dicl, but kappa-classes might be split up if dicv has multiple preimages of same vertex
         # multiply everything together in a kppoly on gamma
-        psipolydict = {dicl[l]: psi[l] for l in psi}
+        psipolydict = {dicl.get(l,l): psi[l] for l in psi}
         psipoly = kppoly([([[] for i in range(numvert)], psipolydict)], [1])
 
         kappapoly = prod([prod([sum([kappacl(w, k + 1, numvert) for w in vpreim[v]])**kappa[v][k]
