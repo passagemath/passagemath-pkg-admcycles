@@ -5129,8 +5129,8 @@ def cohom_is_taut(g, n, r):
 
 
 def _pairvect(argtuple):
-    alist, ind, blist = argtuple
-    return (ind, [(a * blist[ind]).evaluate() for a in alist])
+    alist, ind, b = argtuple
+    return (ind, [(a * b).evaluate() for a in alist])
 
 
 @cached_function
@@ -5198,7 +5198,7 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1):
                 open_indices += ind_list[e]  # add indices of generators with e edges to working list
 
                 # below we start feeding a random ordering of the open indices into the calculation
-                arglist = [(gens, i, cogens) for i in Permutations(open_indices).random_element()]
+                arglist = [(gens, i, cogens[i]) for i in Permutations(open_indices).random_element()]
                 frustration_count = 0
 
                 with ProcessPool(max_workers=num_cpu) as pool:
