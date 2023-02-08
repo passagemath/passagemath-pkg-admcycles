@@ -2434,7 +2434,8 @@ class decstratum(SageObject):
 
     # computes integral against the fundamental class of the corresponding moduli space
     # will not complain if terms are mixed degree or if some of them do not have the right codimension
-    def evaluate(self):
+    def evaluate(self, moduli='st'):
+        DRmoduli = get_moduli(moduli, DRpy=True)
         answer = 0
         for (kappa, psi, coeff) in self.poly:
             temp = 1
@@ -2443,10 +2444,10 @@ class decstratum(SageObject):
                 kappalist = []
                 for j in range(len(kappa[v])):
                     kappalist += [j + 1 for k in range(kappa[v][j])]
-                if sum(psilist + kappalist) != 3 * self.gamma.genera(v) - 3 + len(psilist):
+                if sum(psilist + kappalist) != socle_degree(self.gamma.genera(v), len(psilist), DRmoduli):
                     temp = 0
                     break
-                temp *= DR.socle_formula(self.gamma.genera(v), psilist, kappalist)
+                temp *= DR.socle_formula(self.gamma.genera(v), psilist, kappalist, moduli_type=DRmoduli)
             answer += coeff * temp
         return answer
 
