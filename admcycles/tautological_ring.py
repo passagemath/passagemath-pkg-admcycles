@@ -531,7 +531,7 @@ class TautologicalClass(ModuleElement):
             Polynomial : psi_1*psi_2
 
             sage: R.generators(1)[3] * R.generators(2)[23]
-            Graph :      [0, 1, 1] [[1, 2, 4], [5, 6], [7]] [(4, 5), (6, 7)]
+            Graph :      [0, 1, 1] [[1, 2, 3], [4, 5], [6]] [(3, 4), (5, 6)]
             Polynomial : (kappa_1)_2
 
             sage: (R.zero() * R.one()) == (R.one() * R.zero()) == R.zero()

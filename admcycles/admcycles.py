@@ -18,6 +18,7 @@ from sage.misc.flatten import flatten
 from sage.modules.free_module_element import vector
 from sage.rings.all import Integer, Rational, QQ, ZZ
 from sage.modules.free_module import span
+from sage.parallel.decorate import parallel
 
 from .moduli import MODULI_ST, get_moduli, socle_degree
 from .stable_graph import StableGraph, GraphIsom
@@ -2364,15 +2365,35 @@ class decstratum(SageObject):
 
         # TODO: be more clever in the multiplication. Many terms could be
         # zero because of the moduli encoded in R.
-        if other.gamma.num_edges() > self.gamma.num_edges():
-            return other.multiply(self, R)
         if self.gamma.num_edges() == other.gamma.num_edges() == 0:
             # both are just vertices with some markings and some kappa-psi-classes
             # multiply those kappa-psi-classes and return the result
             return R(self.gamma, poly=self.poly * other.poly)
-        p1 = self.convert_to_prodtautclass()
-        p2 = self.gamma.boundary_pullback(other)
-        return (p1 * p2).pushforward(R)
+
+        commdeg = common_degenerations(self.gamma, other.gamma, modiso=True)
+        result_list = []
+
+        for (Gamma, dicv1, dicl1, dicv2, dicl2) in commdeg:
+            numvert = Gamma.num_verts()
+            # first determine edges that are covered by self and other - for excess int. terms
+            legcount = {l: 0 for l in Gamma.leglist()}
+            for l in dicl1.values():
+                legcount[l] += 1
+            for l in dicl2.values():
+                legcount[l] += 1
+
+            excesspoly = onekppoly(numvert)
+            for e in Gamma._edges:
+                if legcount[e[0]] == 2:
+                    excesspoly *= ((-1) * (psicl(e[0], numvert) + psicl(e[1], numvert)))
+
+            resultpoly = kppoly_pullback(Gamma, self, dicv1, dicl1)
+            resultpoly *= kppoly_pullback(Gamma, other, dicv2, dicl2)
+            resultpoly *= excesspoly
+
+            result_list.append(decstratum(Gamma, poly=resultpoly))
+
+        return R.element_class(R, result_list, clean=True)
 
     def to_tautological_class(self):
         r"""
@@ -2677,6 +2698,51 @@ class decstratum(SageObject):
         return list(set(L))
 
 # stores list of Hdecstratums, together with methods for scalar multiplication from left and sum
+
+
+def kppoly_pullback(gamma, ds, dicv, dicl):
+    r"""
+    Given the decstratum ds and a morphism xi from gamma to
+    its underlying stable graph, specified by dicv, dicl,
+    calculate the pullback of the KappaPsiPolynomial on ds
+    under the map xi, and return it as a KappaPsiPolynomial
+    on gamma.
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import *
+        sage: A = StableGraph([4,5],[[1,2],[3]],[(2,3)])
+        sage: p = kppoly([([[1,1],[]],{1:2, 2:1,3:3})],[17])
+        sage: ds = decstratum(A, poly=p)
+        sage: gam = StableGraph([1,2,5],[[1,2,4],[3,5,6],[7]],[(2,3),(4,5),(6,7)])
+        sage: dicv = {0:0, 1:0, 2:1}
+        sage: dicl = {1:1, 2:6, 3:7}
+        sage: kppoly_pullback(gam, ds, dicv, dicl)
+        17*(kappa_1*kappa_2)_0*psi_1^2*psi_6*psi_7^3 + 17*(kappa_1)_0*(kappa_2)_1*psi_1^2*psi_6*psi_7^3 + 17*(kappa_2)_0*(kappa_1)_1*psi_1^2*psi_6*psi_7^3 + 17*(kappa_1*kappa_2)_1*psi_1^2*psi_6*psi_7^3
+    """
+    A = ds.gamma
+    pol = ds.poly
+    numvert = gamma.num_verts()
+
+    # partition vertices of gamma according to where they go in A
+    vpreim = [[] for v in range(A.num_verts())]
+    for w in dicv:
+        vpreim[dicv[w]].append(w)
+
+    resultpoly = kppoly([], [])
+    # now the stage is set to go through the polynomial of ds term by term, pull them back according to dicv, dicl
+    for (kappa, psi, coeff) in pol:
+        # psi-classes are transferred by dicl, but kappa-classes might be split up if dicv has multiple preimages of same vertex
+        # multiply everything together in a kppoly on gamma
+        psipolydict = {dicl[l]: psi[l] for l in psi}
+        psipoly = kppoly([([[] for i in range(numvert)], psipolydict)], [1])
+
+        kappapoly = prod([prod([sum([kappacl(w, k + 1, numvert) for w in vpreim[v]])**kappa[v][k]
+                         for k in range(len(kappa[v]))]) for v in range(A.num_verts())])
+
+        resultpoly += coeff * psipoly * kappapoly
+
+    return resultpoly
 
 
 class Htautclass:
@@ -5058,7 +5124,7 @@ def cohom_is_taut(g, n, r):
 
 
 @cached_function
-def FZ_conjecture_holds(g, n, d, method='pair', quiet=True):
+def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1):
     r"""
     Checks if the set of generalized Faber-Zagier relations [PPZ15]_ in R^d(Mbar_{g,n}) is complete.
 
@@ -5093,15 +5159,27 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True):
         cogens = tautgens(g, n, 3 * g - 3 + n - d)
         per = [i - 1 for i in Permutations(len(cogens)).random_element()]
 
+        maxedge_gens = max([gamma.num_edges() for a in gens for gamma in a._terms] + [0])
+
         space = span(QQ, [[0 for i in range(quotdim)]])
 
-        for i, p in enumerate(per):
-            space += span(QQ, [[(a * cogens[p]).evaluate() for a in gens]])
+        @parallel(num_cpu)
+        def pairvect(ab):
+            alist, b = ab
+            return [(a * b).evaluate() for a in alist]
+
+        for i in range((len(per) / ZZ(num_cpu)).ceil()):
+            blist = [cogens[per[num_cpu * i + j]] for j in range(num_cpu) if num_cpu * i + j < len(per)]
+            ablist = [[gens, b] for b in blist]
+            maxedge_cogens = max([gamma.num_edges() for b in blist for gamma in b._terms] + [0])
+            _ = degeneration_graph(g, n, maxedge_gens + maxedge_cogens)  # make sure graph is cached
+
+            space += span(QQ, [vec for _, vec in pairvect(ablist)])
             if not quiet:
                 print((i + 1, space.rank()))
             if space.rank() == quotdim:
                 return True
-        return False
+        return (False, space)
 
     # Below is the code in case method == 'pull'
 
