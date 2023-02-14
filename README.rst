@@ -29,6 +29,18 @@ Detailed information on the package is contained in the documents
   moduli space of Abelian differentials [arXiv:2006.12815] <https://arxiv.org/abs/2006.12815>`_
 - `online documentation <https://modulispaces.gitlab.io/admcycles/>`_
 
+**NEW: Online database with tautological relations (Feb 2023)**
+
+The latest version of admcycles includes an automated `online lookup <https://gitlab.com/modulispaces/relations-database>`_ of pre-calculated tautological relations (see `the list of available cases <https://modulispaces.gitlab.io/relations-database/index.html>`_).
+By default, if you attempt a calculation that needs tautological relations, the program will first try to look them up in your local storage (in the folder ``.sage/admcycles``). If not found there, the program will check the above database and download the relations to your computer in case they are available. If this fails as well, the program will then calculate the relations itself.
+
+If you would like to deactivate this online lookup, execute the following lines in a Sage session::
+
+    sage: from admcycles.admcycles import set_online_lookup_default
+    sage: set_online_lookup_default(False)
+
+If you have calculated and stored relations that are not yet in our database, we would be happy if you reach out so we can integrate them!
+
 Installation
 ------------
 
