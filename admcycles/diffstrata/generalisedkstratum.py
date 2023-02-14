@@ -18,6 +18,7 @@ from sage.rings.rational_field import QQ  # pylint: disable=import-error
 from sage.functions.other import factorial  # pylint: disable=import-error
 from sage.combinat.integer_vector_weighted import WeightedIntegerVectors  # pylint: disable=import-error
 from sage.combinat.permutation import Permutations  # pylint: disable=import-error
+from sage.combinat.partition import Partitions  # pylint: disable=import-error
 from sage.functions.other import binomial  # pylint: disable=import-error
 from sage.symbolic.constants import pi, I  # pylint: disable=import-error
 from sage.misc.misc_c import prod  # pylint: disable=import-error
@@ -3940,8 +3941,8 @@ class GeneralisedKStratum(SageObject):
         """
         G = self.lookup_graph(*enh_profile)
         L = G.level(level)
-        if not L._polelist and len(L._g) == 1:
-            if exponent >= 2 * L._g[0]:
+        if not L._polelist and len(L.g) == 1:
+            if exponent >= 2 * L.g[0]:
                 return self.ZERO
         if enh_profile == ((), 0):
             assert level == 0
@@ -4320,7 +4321,7 @@ class GeneralisedKStratum(SageObject):
             # TODO do we need to multiply by d?
         return ec
 
-    def euler_char(self, quiet=True, alg='direct'):
+    def euler_char_via_top_chern(self, quiet=True, alg='direct'):
         """
         Calculate the (Orbifold) Euler characteristic of self by computing the top
         Chern class and evaluating this.
@@ -4360,6 +4361,49 @@ class GeneralisedKStratum(SageObject):
         if not quiet:
             print('Evaluating...')
         return (-1)**self.dim() * tcc.evaluate(quiet=True)
+
+    def euler_char_from_fundamental_class(self, cls):
+        """
+        Given the fundamental class of a linear submanifold in M_g,n computes
+        the Euler characteristic of the linear submanifold.
+        """
+        if self.k != 1:
+            raise NotImplementedError("Only implemented for abelian strata")
+        # TODO move to Stratum!?
+        if len(cls.degree_list()) != 1:
+            raise ValueError("cls is not pure dimensional")
+        degree = cls.degree_list()[0]
+        dim_H = 3 * self.g[0] - 3 + self.n - degree
+        print("dim H:", dim_H)
+
+        def xi_distributions(G):
+            ls = G.number_of_levels
+            level_dims = [G.level(i).dim() for i in range(ls)]
+            for p in Partitions(dim_H+1, length = ls):
+                # We need a partionon of dim_H-ls of length ls that can include
+                # zeros.
+                p = [a - 1 for a in p]
+                if all(a <= d for a, d in zip(p, level_dims)):
+                    yield p
+
+        res = 0
+        for L in range(self.dim() + 1):
+            for p in self.enhanced_profiles_of_length(L):
+                print("Handling profile", p)
+                ld = (self.bics[b].ell for b in p[0])
+                ld_prod = 1
+                for l in ld:
+                    ld_prod *= l
+                for xi_pows in xi_distributions(self.lookup_graph(*p)):
+                    print("Handling xi_pows", xi_pows)
+                    xi_prod = self.taut_from_graph(*p)
+                    for t in (self.xi_at_level_pow(i, p, d) for i, d in enumerate(xi_pows)):
+                        xi_prod = self.intersection(xi_prod, t, p)
+                    ev = (xi_prod.to_prodtautclass().pushforward() * cls).evaluate()
+                    print("\t", ev)
+                    NGammaTop = xi_pows[0] + 1
+                    res += ld_prod * NGammaTop * ev
+        return res
 
     def top_chern_class(self, inside=True, prod=True,
                         top=False, quiet=True, alg='fast'):
