@@ -720,7 +720,7 @@ class AdditiveGenerator (SageObject):
         if len(LG.quotient().genera) == 1 and self._X.res_cond == []:  # just some stratum class without res_cond
             adm_psis = admcycles.admcycles.decstratum(stgraph, psi=self.leg_dict_quotient())
             adm_psis_taut = admcycles.admcycles.tautclass([adm_psis])
-            _, ksig, _ = next(self._X.prim_k_sig_list())
+            _, ksig, _ = self._X.prim_k_sig_list()[0]
             from admcycles.diffstrata.auxiliary import primitive_fundamental_class
             stratum_class = primitive_fundamental_class(ksig)
             assert self.stack_factor == 1

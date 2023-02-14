@@ -339,13 +339,7 @@ class ELGTautClass (SageObject):
                 l_AG = lmap_AG[AG._G.dmp_inv[mp_on_stratum]]
                 # get the corresponding vertex
                 v_AG = quot_AG.vertex(l_AG)
-                # we use the underlying graph:
-                # TODO most likely faster with an add-hoc implementation
-                UG_v = quot_AG.UG_vertex(v_AG)
-                for w, g, kind in quot_AG.UG_without_infinity().connected_component_containing_vertex(
-                        UG_v):
-                    if kind != 'LG':
-                        continue
+                for w in quot_AG.connected_component_containing_vertex(v_AG):
                     vertex_map[w] = v
             # map legs of quot to quot_AG
             # CAREFUL: This goes in the OTHER direction!

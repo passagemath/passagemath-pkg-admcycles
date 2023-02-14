@@ -915,6 +915,9 @@ class KLevelGraph(SageObject):
         return part_maps
 
     def is_connected(self):
+        return len(self.connected_component_containing_vertex(0)) == len(self.genera)
+
+    def connected_component_containing_vertex(self, v):
         adjacency_dict = {v: [] for v in range(len(self.genera))}
         for e in self.edges:
             v1 = self.vertex(e[0])
@@ -922,17 +925,17 @@ class KLevelGraph(SageObject):
             adjacency_dict[v1].append(v2)
             adjacency_dict[v2].append(v1)
 
-        # We determine the connected component of the first vertex
-        conn_verts = [0]
-        to_process = [0]
+        # We determine the connected component of the v
+        conn_verts = [v]
+        to_process = [v]
         while to_process:
             cur = to_process.pop()
-            for v in adjacency_dict[cur]:
-                if v not in conn_verts:
-                    conn_verts.append(v)
-                    to_process.append(v)
+            for w in adjacency_dict[cur]:
+                if w not in conn_verts:
+                    conn_verts.append(w)
+                    to_process.append(w)
 
-        return len(conn_verts) == len(self.genera)
+        return conn_verts
 
     #########################################################
     # end interface
