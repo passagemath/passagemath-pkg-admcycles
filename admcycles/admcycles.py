@@ -1,9 +1,15 @@
 # -*- coding: utf-8 -*-
 
-from collections.abc import Iterable
 from copy import deepcopy
 import itertools
+import os
 import pickle
+try:
+    from collections.abc import Iterable
+except ImportError:
+    from collections import Iterable
+
+from sage.env import DOT_SAGE
 
 from sage.structure.sage_object import SageObject
 from sage.arith.all import factorial, bernoulli, gcd, lcm, multinomial
@@ -22,6 +28,7 @@ from sage.modules.free_module import span
 from .moduli import MODULI_ST, get_moduli, socle_degree
 from .stable_graph import StableGraph, GraphIsom
 from . import DR
+from . import file_cache
 
 initialized = True
 g = Integer(0)
@@ -3111,10 +3118,16 @@ def Graphtodecstratum(G):
     return decstratum(stgraph(genera, legs, edges), kappa=kappa, psi=psi)
 
 
-@cached_function
+@file_cache.file_cached_function(
+    directory=os.path.join(DOT_SAGE, "admcycles"),
+    url="https://gitlab.com/modulispaces/relations-database/-/raw/master/data/",
+    remote_database_list="https://modulispaces.gitlab.io/relations-database/generating_indices_files",
+    env_var="ADMCYCLES_CACHE_DIR",
+    key=file_cache.ignore_args_key([3, 4]),
+    filename=file_cache.ignore_args_filename())
 def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
     r"""
-    Returns the indices of a basis of `R^r(\bar M_{g,n})` in terms of the standard list of generators.
+    Return the indices of a basis of `R^r(\bar M_{g,n})` in terms of the standard list of generators.
 
     This function assumes that the generalized Faber-Zagier relations [PPZ15]_
     are a complete set of relations. For most parameters this is computed by
@@ -3145,7 +3158,7 @@ def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
         [0, 1]
         sage: generating_indices(1, 2, 1, FZ=False)
         [0, 1]
-        sage: generating_indices(1, 2, 1,moduli='ct')
+        sage: generating_indices(1, 2, 1, moduli='ct')
         [0]
         sage: generating_indices(1, 1, 1, moduli='ct')
         []
@@ -3157,6 +3170,35 @@ def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
         [0, 1, 2]
         sage: generating_indices(9, 0, 3, FZmethod='newrels', moduli='sm')
         [0, 1, 2]
+
+    We do the same as above, but we avoid the use of any chached results.
+
+        sage: from admcycles import generating_indices
+        sage: generating_indices.f(1, 2, 1)
+        [0, 1]
+        sage: generating_indices.f(1, 2, 1, FZ=False)
+        [0, 1]
+        sage: generating_indices.f(1, 2, 1, moduli='ct')
+        [0]
+        sage: generating_indices.f(1, 1, 1, moduli='ct')
+        []
+
+    Test the oneline database::
+
+        sage: from admcycles import generating_indices
+        sage: from tempfile import mkdtemp
+        sage: from shutil import rmtree
+        sage: import os
+        sage: import pickle
+        sage: generating_indices.set_online_lookup(True)
+        sage: filename = "generating_indices_0_3_0_st.pkl"
+        sage: tmpdir = mkdtemp()
+        sage: filename_with_path = os.path.join(tmpdir, filename)
+        sage: generating_indices._FileCachedFunction__download(filename, filename_with_path)  # optional - internet
+        sage: f = open(filename_with_path, "rb")  # optional - internet
+        sage: pickle.load(f)  # optional - internet
+        [0]
+        sage: rmtree(tmpdir)
     """
     if moduli == 'tl':
         raise NotImplementedError('generating_indices not implemented for treelike curves')
@@ -3189,8 +3231,7 @@ def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
         gtob = {gens[j]: vector(QQ, len(gens), {j: 1}) for j in range(len(gens))}
         for i in range(len(reordnongens)):
             gtob[nongens[i]] = vector([-reordrelconv[i, reordrelconv.ncols() - j - 1] for j in gens])
-        genstobasis.set_cache([gtob[i] for i in range(reordrelconv.ncols())],
-                              *(g, n, r, moduli))
+        genstobasis.set_cache([gtob[i] for i in range(reordrelconv.ncols())], g, n, r, moduli)
         return gens
     else:
         if moduli != 'st':
@@ -4090,7 +4131,12 @@ def Tautvecttobasis(v, g, n, r, moduli='st'):
 
 # gives a list whose ith entry is the representation of the ith generator in all_strata(g,r,(1,..,n)) in the preferred basis computed by generating_indices(g,n,r)
 
-@cached_function
+@file_cache.file_cached_function(
+    directory=os.path.join(DOT_SAGE, "admcycles"),
+    url="https://gitlab.com/modulispaces/relations-database/-/raw/master/data/",
+    remote_database_list="https://modulispaces.gitlab.io/relations-database/genstobasis_files",
+    env_var="ADMCYCLES_CACHE_DIR",
+    pickle_wrappers=(file_cache.rational_vectors_to_py, file_cache.py_to_rational_vectors))
 def genstobasis(g, n, r, moduli='st'):
     r"""
     Returns the list of vectors expressing the generators of `R^r(\bar M_{g,n})` in terms of the
@@ -4114,8 +4160,38 @@ def genstobasis(g, n, r, moduli='st'):
         [(1, 0), (0, 1), (5/7, -5/7)]
         sage: genstobasis(9, 0, 3, moduli='sm')
         [(1, 0, 0), (0, 1, 0), (0, 0, 1)]
+
+    TESTS:
+
+    Test the oneline database::
+
+        sage: from admcycles import generating_indices
+        sage: from tempfile import mkdtemp
+        sage: from shutil import rmtree
+        sage: import os
+        sage: import pickle
+        sage: genstobasis.set_online_lookup(True)
+        sage: filename = "genstobasis_0_4_0_st.pkl"
+        sage: tmpdir = mkdtemp()
+        sage: filename_with_path = os.path.join(tmpdir, filename)
+        sage: genstobasis._FileCachedFunction__download(filename, filename_with_path)  # optional - internet
+        sage: f = open(filename_with_path, "rb")  # optional - internet
+        sage: pickle.load(f)  # optional - internet
+        [(1)]
+        sage: rmtree(tmpdir)
     """
-    generating_indices(g, n, r, True, moduli=moduli)
+    # We need to work around a caching issue:
+    # If generating_indices is in the cache, the call to generatig_indices
+    # will return the cached value without actually running the function,
+    # in particular without setting the cache for genstobasis.
+    # If at the same time genstobasis is not in the cache
+    # (which is the case if this function is actually executed), we have
+    # created an infinite loop.
+    # In this case we must force generating_indices to be executed.
+    if (g, n, r, moduli) in generating_indices.cache:
+        generating_indices.f(g, n, r, True, moduli=moduli)
+    else:
+        generating_indices(g, n, r, True, moduli=moduli)
     return genstobasis(g, n, r, moduli=moduli)
 
 
@@ -5057,7 +5133,13 @@ def cohom_is_taut(g, n, r):
 # we give a reference for each of the claims, though we do not claim that this is the historically first such reference
 
 
-@cached_function
+@file_cache.file_cached_function(
+    directory=os.path.join(DOT_SAGE, "admcycles"),
+    url="https://gitlab.com/modulispaces/relations-database/-/raw/master/data/",
+    remote_database_list="https://modulispaces.gitlab.io/relations-database/FZ_conjecture_holds_files",
+    env_var="ADMCYCLES_CACHE_DIR",
+    key=file_cache.ignore_args_key([4]),
+    filename=file_cache.ignore_args_filename())
 def FZ_conjecture_holds(g, n, d, method='pair', quiet=True):
     r"""
     Checks if the set of generalized Faber-Zagier relations [PPZ15]_ in R^d(Mbar_{g,n}) is complete.
@@ -5076,11 +5158,11 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True):
 
     EXAMPLES::
 
-      sage: from admcycles.admcycles import FZ_conjecture_holds
-      sage: FZ_conjecture_holds(1,4,1)
-      True
-      sage: FZ_conjecture_holds(2,3,1,method='pull')
-      True
+        sage: from admcycles.admcycles import FZ_conjecture_holds
+        sage: FZ_conjecture_holds(1,4,1)
+        True
+        sage: FZ_conjecture_holds(2,3,1,method='pull')
+        True
     """
     if g < 0 or n < 0 or d < 0 or d > 3 * g - 3 + n:
         return True  # nonsensical cases
@@ -5148,15 +5230,20 @@ def FZresulttable(output='betti'):
     EXAMPLES::
 
         sage: from admcycles.admcycles import FZresulttable
+        sage: # FZresulttable throws an error if there aren't any results stored
+        sage: # To make the success of the doctest independend from the order in which
+        sage: # the doctests are executed we just store something.
+        sage: from admcycles import generating_indices
+        sage: g = generating_indices(0,3,0)
         sage: s = FZresulttable(output='betti')
     """
     result = 'g\tn\tr=0'
     if output == 'betti':
         gicache = generating_indices.cache
-        bettidict = {(a[0], a[1], a[2]): len(gicache[(a, b)]) for a, b in dict(gicache)}
+        bettidict = {(a[0], a[1], a[2]): len(b) for a, b in gicache.items()}
     if output == 'FZconfirm':
         gicache = FZ_conjecture_holds.cache
-        bettidict = {(a[0], a[1], a[2]): gicache[(a, b)] for a, b in dict(gicache)}
+        bettidict = {(a[0], a[1], a[2]): b for a, b in gicache.items()}
     gnknowns = sorted(list(set((g, n) for g, n, _ in bettidict)))
 
     rmax = max(r for _, _, r in bettidict)
@@ -5214,75 +5301,88 @@ def kappapsipolys(g, n, d):
 ############
 
 
-# To ensure future compatibility: only append functions to this list! Do not change order of existing functions.
-PICKLED_FUNCTIONS = [generating_indices, genstobasis, FZ_conjecture_holds]
-
-
 def save_FZrels():
     """
     Saving previously computed Faber-Zagier relations [PPZ15]_ to file new_geninddb.pkl.
 
-    TESTS::
-
-        sage: from admcycles import *
-        sage: generating_indices(0,3,0)
-        [0]
-        sage: admcycles.genstobasis(0,3,0)
-        [(1)]
-        sage: cache1=deepcopy(dict(generating_indices.cache))
-        sage: cache2=deepcopy(dict(admcycles.genstobasis.cache))
-        sage: save_FZrels()
-        sage: generating_indices.clear_cache()
-        sage: admcycles.genstobasis.clear_cache()
-        sage: load_FZrels()
-        sage: cache1==dict(generating_indices.cache)
-        True
-        sage: cache2==dict(admcycles.genstobasis.cache)
-        True
+    Deprecated. Saving and loading of FZ relations is now handled automatically.
     """
-    with open('new_geninddb.pkl', 'wb') as file:
-        dumped = {fun[0]: dict(fun[1].cache)
-                  for fun in enumerate(PICKLED_FUNCTIONS)}
-        pickle.dump(dumped, file)
+    from .superseded import deprecation
+    deprecation(168, 'Saving and loading of FZ relations is now handled automatically.')
 
 
 def load_FZrels():
     """
-    Loading values
+    Loading values -- Deprecated
+    Please run convert_old_FZ_database() ones to convert your cache to the new format.
+    Saving and loading of FZ relations is handled automatically afterwards.
     """
-    try:
-        with open('new_geninddb.pkl', 'rb') as file:
-            dumped = pickle.load(file)
-            for k, cache in dumped.items():
-                # add some lines to account for additional argument in 'generating_indices' and 'genstobasis'
-                if (k == 0 and any(len(c[0]) == 4 for c in cache) or k == 1 and any(len(c[0]) == 3 for c in cache)):
-                    from sage.misc.cachefunc import NonpicklingDict
-                    d = NonpicklingDict()
-                    for u1, u2 in cache:
-                        d[(u1 + ('st',), u2)] = cache[(u1, u2)]
-                    cache = d
-                PICKLED_FUNCTIONS[k].cache.update(cache)
-    except IOError:
-        raise IOError('Could not find file new_geninddb.pkl\nIf you previously saved FZ relations in geninddb.pkl, try old_load_FZrels() followed by save_FZrels() to go to new format.\nType old_load_FZrels? for more info.')
+    from .superseded import deprecation
+    deprecation(168, ('The format of the cache file has changed. '
+                      'Please run convert_old_FZ_database() ones to convert your cache to the '
+                      'new format. '
+                      'Saving and loading of FZ relations is handled automatically afterwards.'))
 
 
-def old_load_FZrels():
+def convert_old_FZ_database():
+    r"""
+    Converts the relations saved using the old method.
+    Converts the `new_geminddb.pkl` file to a different file for each combination of a function and its arguments.
+    The old file contains data for the functions ``generating_indices``, ``genstobasis`` and ``FZ_conjecture_holds``.
     """
-    Loading values from old format in 'geninddb.pkl'.
-    If you previously saved FZ relations to this file, you should first call old_load_FZrels(), followed by save_FZrels() to save them to the new location 'new_geninddb.pkl'. From now on, you can load the relations from this new file using load_FZrels().
-    Once you are certain that the transfer worked, you can delete the file 'geninddb.pkl'.
+    old_file = "new_geninddb.pkl"
+    with open(old_file, 'rb') as old_rels:
+        old_dic = pickle.load(old_rels)
+
+    for gi in old_dic[0].keys():
+        generating_indices.set_cache(old_dic[0][gi], *gi[0])
+    for gb in old_dic[1].keys():
+        genstobasis.set_cache(old_dic[1][gb], *gb[0])
+    for fzch in old_dic[2].keys():
+        FZ_conjecture_holds.set_cache(old_dic[2][fzch], *fzch[0])
+
+
+def set_online_lookup(b):
+    r"""
+    Temporarily set online lookup for all supported functions.
+    Use func:`set_online_lookup_default` to save a default setting.
+
+    Those are currently :func:`genstobasi`, func:`generating_indices`, func:`FZ_conjecture_holds`.
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import set_online_lookup
+        sage: from admcycles.admcycles import genstobasis, generating_indices, FZ_conjecture_holds
+        sage: functions = [genstobasis, generating_indices, FZ_conjecture_holds]
+        sage: set_online_lookup(True)
+        sage: assert all(f.go_online == True for f in functions)
+        sage: set_online_lookup(False)
+        sage: assert all(f.go_online == False for f in functions)
     """
-    pkl_file = open('geninddb.pkl', 'rb')
-    dumpdic = pickle.load(pkl_file)
-    # Dictionary of the form
-    # {('generating_indices', (0, 3, 0)): [0],
-    # ('genstobasis', (2, 1, 0)): [(1)], ... }
-    for k, cache in dumpdic.items():
-        if k[0] == 'generating_indices':
-            generating_indices.set_cache(cache, *(k[1]))
-        if k[0] == 'genstobasis':
-            genstobasis.set_cache(cache, *(k[1]))
-    pkl_file.close()
+    functions = [genstobasis, generating_indices, FZ_conjecture_holds]
+    for f in functions:
+        f.set_online_lookup(b)
+
+
+def set_online_lookup_default(b):
+    r"""
+    Sets a default for online lookup for all supported functions.
+    Use func:`set_online_lookup` for a temporary setting.
+
+    Those are currently :func:`genstobasi`, func:`generating_indices`, func:`FZ_conjecture_holds`.
+    """
+    functions = [genstobasis, generating_indices, FZ_conjecture_holds]
+    for f in functions:
+        f.set_online_lookup_default(b)
+
+
+def download_FZ_database():
+    r"""
+    Download the remove database for all supported functions.
+    """
+    functions = [genstobasis, generating_indices, FZ_conjecture_holds]
+    for f in functions:
+        f.download_all()
 
 
 # looks up if the Hurwitz cycle for (g,dat) has already been computed. If yes, returns a fresh tautclass representing this
