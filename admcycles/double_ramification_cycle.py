@@ -300,16 +300,17 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
 
     if any(isinstance(ai, MPolynomial) for ai in Avector):
         # compute DRpoly and substitute the ai in there
-        pol, gens = DRpoly(g, d, n, tautout=tautout, basis=basis, gensout=True,
+        Avector = vector(Avector)
+        BR = Avector.parent().base_ring()
+        pol, gens = DRpoly(g, d, n, tautout=False, basis=basis, gensout=True,
                            chiodo_coeff=chiodo_coeff, moduli=moduli, spin=spin)
         subsdict = {gens[i]: Avector[i] for i in range(n)}
+        pol = pol.apply_map(lambda x: x.subs(subsdict))
 
         if tautout:
-            # TODO: with merge requests 109! the substitution do not modify in place anymore
-            pol = pol.subs(subsdict)
-            pol.simplify()
-            return pol
-        return pol.apply_map(lambda x: x.subs(subsdict))
+            R = TautologicalRing(g, n, moduli=moduli, base_ring=BR)
+            return R.from_vector(pol, d)
+        return pol
 
     if spin:
         if any(x % 2 != 1 for x in Avector):
