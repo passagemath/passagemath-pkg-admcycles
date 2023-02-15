@@ -1231,10 +1231,6 @@ class GeneralisedKStratum(SageObject):
                 # This corresponds to the differnet possibilies
                 # for criss-cross.
                 # TODO: figure out early of the other embeddings are needed.
-                if "warning_part_emb_shown" not in globals():
-                    global warning_part_emb_shown
-                    warning_part_emb_shown = True
-                    print("Warning: Very slow iteration over all embeddings")
                 seen = []
                 for exps in cartesian_product_iterator([[0]] + 
                         [range(k) for _ in range(len(one_pre) - 1)]):

@@ -260,11 +260,6 @@ class LevelGraph(KLevelGraph):
         Unlike EmbeddedLevelGraph.descending_automorphisms, this considers automorhpisms
         of the totally marked cover.
         """
-        if self.cover_of_k is not None and self.cover_of_k > 2:
-            if "warning_desc_auth_shown" not in globals():
-                global warning_desc_auth_shown
-                warning_desc_auth_shown = True
-                print("Warning: The current implementation of descending automorphisms may be wrong for k>2")
         ret = []
         for v_map, l_map in self.automorphisms():
             # each vertex has a adjacent edge, hence it suffices to check
