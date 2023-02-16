@@ -23,6 +23,7 @@ from sage.misc.misc_c import prod
 from sage.misc.flatten import flatten
 from sage.modules.free_module_element import vector
 from sage.rings.all import Integer, Rational, QQ, ZZ
+from sage.rings.finite_rings.finite_field_constructor import GF
 from sage.modules.free_module import span
 
 try:
@@ -5217,7 +5218,7 @@ def _pairvect(argtuple):
     env_var="ADMCYCLES_CACHE_DIR",
     key=file_cache.ignore_args_key([4, 5]),
     filename=file_cache.ignore_args_filename())
-def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1):
+def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1, modp=None):
     r"""
     Checks if the set of generalized Faber-Zagier relations [PPZ15]_ in R^d(Mbar_{g,n}) is complete.
 
@@ -5246,14 +5247,19 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1):
     gi = generating_indices(g, n, d)
     quotdim = len(gi)
 
+    if modp is None:
+        base_ring = QQ
+    else:
+        base_ring = GF(modp)
+
     if method == 'pair':
         pgens = tautgens(g, n, d)
         gens = [pgens[i] for i in gi]
         cogens = tautgens(g, n, 3 * g - 3 + n - d)
         maxedge_gens = max([gamma.num_edges() for a in gens for gamma in a._terms] + [0])
-        space = span(QQ, [[0 for i in range(quotdim)]])
 
         if PEBBLE_INSTALLED:
+            M = matrix(base_ring, 0, quotdim)
             # partition indices of cogens according to number of edges
             ind_list = [[] for i in range(3 * g - 3 + n - d + 1)]
             for i, t in enumerate(cogens):
@@ -5293,8 +5299,12 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1):
                         open_indices.remove(ind)  # remove completed generator from list of open cases
                         global_count += 1
 
-                        space += span(QQ, [v])
-                        new_rank = space.rank()
+                        if M and M.row(M.nrows() - 1).is_zero():
+                            M = block_matrix(base_ring, [[M[:M.nrows()]], [matrix(base_ring, [v])]], subdivide=False)
+                        else:
+                            M = block_matrix(base_ring, [[M], [matrix(base_ring, [v])]], subdivide=False)
+                        M.echelonize()
+                        new_rank = M.rank()
                         if not quiet:
                             print(f"Intersection {global_count} completed, rank : {new_rank}/{quotdim}")
 
@@ -5309,6 +5319,7 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1):
                                 future.cancel()
                                 break
         else:
+            space = span(QQ, [[0 for i in range(quotdim)]])
             per = [i - 1 for i in Permutations(len(cogens)).random_element()]
 
             @parallel(num_cpu)
