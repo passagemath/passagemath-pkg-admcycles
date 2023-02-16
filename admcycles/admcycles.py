@@ -5215,7 +5215,7 @@ def _pairvect(argtuple):
     url="https://gitlab.com/modulispaces/relations-database/-/raw/master/data/",
     remote_database_list="https://modulispaces.gitlab.io/relations-database/FZ_conjecture_holds_files",
     env_var="ADMCYCLES_CACHE_DIR",
-    key=file_cache.ignore_args_key([3,4,5]),
+    key=file_cache.ignore_args_key([4,5]),
     filename=file_cache.ignore_args_filename())
 def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1):
     r"""
