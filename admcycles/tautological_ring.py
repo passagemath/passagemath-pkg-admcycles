@@ -31,7 +31,7 @@ from sage.rings.polynomial.term_order import TermOrder
 from sage.combinat.integer_vector_weighted import WeightedIntegerVectors
 from sage.matrix.constructor import matrix
 
-from .moduli import _moduli_to_str, _str_to_moduli, MODULI_ST, MODULI_TL, get_moduli, socle_degree
+from .moduli import _moduli_to_str, _str_to_moduli, MODULI_TL, get_moduli, socle_degree
 from .admcycles import decstratum
 from .stable_graph import StableGraph
 from .identify_classes import identify_class
@@ -612,10 +612,16 @@ class TautologicalClass(ModuleElement):
         return result
 
     # TODO: full support for all moduli
-    def evaluate(self):
+    def evaluate(self, moduli=None):
         r"""
         Computes integral against the fundamental class of the corresponding moduli space,
-        e.g. the degree of the zero-cycle part of the tautological class.
+        e.g. the degree of the zero-cycle part of the tautological class (for moduli='st').
+
+        For non-standard moduli, this computes the socle-evaluation, which is given by
+        the integral against
+
+            * lambda_g for moduli='ct'
+            * lambda_g * lambda_{g-1} for moduli='rt' (and moduli='sm' for n=0)
 
         EXAMPLES::
 
@@ -623,11 +629,40 @@ class TautologicalClass(ModuleElement):
             sage: R = TautologicalRing(1, 1)
             sage: R.kappa(1).evaluate()
             1/24
+
+        Some non-standard moduli::
+
+            sage: from admcycles import *
+            sage: R = TautologicalRing(2,1,moduli='ct')
+            sage: R.kappa(2).evaluate()
+            7/5760
+            sage: (kappaclass(2,2,1)*lambdaclass(2,2,1)).evaluate()
+            7/5760
+            sage: R.kappa(2).evaluate(moduli='st') # wrong degree
+            0
+
+        TESTS::
+
+            sage: R = TautologicalRing(2,1,moduli='ct')
+            sage: Rst = TautologicalRing(2,1)
+            sage: L = lambdaclass(2,2,1)
+            sage: all((Rst(t)*L).evaluate() == t.evaluate() for t in R.generators(2))
+            True
+            sage: R = TautologicalRing(2,2,moduli='rt')
+            sage: Rst = TautologicalRing(2,2)
+            sage: LL = Rst.lambdaclass(2)*Rst.lambdaclass(1)
+            sage: all((Rst(t)*LL).evaluate() == t.evaluate() for t in R.generators(2))
+            True
         """
         P = self.parent()
-        if P._moduli != MODULI_ST:
-            raise NotImplementedError('evaluate only available for the moduli of stable curves')
-        return sum((t.evaluate() for t in self._terms.values()), P.base_ring().zero())
+        if moduli is None:
+            moduli = _moduli_to_str[P._moduli]
+        if moduli == 'tl':
+            raise ValueError('no well-defined socle evaluation for space of treelike curves')
+        if P._moduli != get_moduli(moduli):
+            R = TautologicalRing(P._g, P._markings, base_ring=P.base_ring(), moduli=moduli)
+            return R(self).evaluate()
+        return sum((t.evaluate(moduli=moduli) for t in self._terms.values()), P.base_ring().zero())
 
     # TODO: change the name
     def fund_evaluate(self):
@@ -1286,7 +1321,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         sage: TautologicalRing(1, 1, 'tl')
         TautologicalRing(g=1, n=1, moduli='tl') over Rational Field
 
-        sage: from admcycles.tautological_ring import MODULI_ST
+        sage: from admcycles.moduli import MODULI_ST
         sage: TautologicalRing(0, 5, MODULI_ST, QQ)
         TautologicalRing(g=0, n=5, moduli='st') over Rational Field
 
