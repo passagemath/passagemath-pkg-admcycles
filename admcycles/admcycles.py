@@ -3294,7 +3294,7 @@ def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
         reverseindices.reverse()
         reordrelconv = relconv.matrix_from_columns(reverseindices)
         del relconv
-        reordrelconv.echelonize()  # (algorithm='classical')
+        reordrelconv.echelonize(algorithm='flint')  # (algorithm='classical')
 
         reordnongens = reordrelconv.pivots()
         nongens = [reordrelconv.ncols() - i - 1 for i in reordnongens]
