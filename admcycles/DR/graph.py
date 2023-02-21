@@ -839,7 +839,6 @@ def strata_invariant_lookup(g, r, markings=(), moduli_type=MODULI_ST):
     return inv_dict
 
 
-@cached_function
 def num_of_stratum(G, g, r, markings=(), moduli_type=MODULI_ST):
     r"""
     Return the index of the graph ``G`` in the list of all strata with given
