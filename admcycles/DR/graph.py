@@ -772,6 +772,69 @@ def all_strata(g, r, markings=(), moduli_type=MODULI_ST):
 
 
 @cached_function
+def _all_strata_edgenum(g, r, edgenum, markings=(), moduli_type=MODULI_ST):
+    r"""
+    Return the list of strata with given genus, degree, markings and moduli
+    on graphs with edgenum edges.
+
+    EXAMPLES::
+
+        sage: from admcycles.DR.graph import all_strata
+        sage: all_strata(2, 1, (1, 1))
+        [[   -1     1     1]
+         [X + 2     1     1],
+         [   -1     1     1]
+         [    2 X + 1     1],
+         [-1  1  1  0]
+         [ 0  1  1  1]
+         [ 2  0  0  1],
+         [-1  1  1  0]
+         [ 1  0  0  1]
+         [ 1  1  1  1],
+         [-1  1  1  0]
+         [ 1  0  1  1]
+         [ 1  1  0  1],
+         [-1  0  1  1]
+         [ 1  2  1  1]]
+    """
+    mod_size = moduli_type + 1
+    if moduli_type == MODULI_SMALL:
+        mod_size = MODULI_SM + 1
+    big_list = [[] for i in range(mod_size)]
+    for loops in range(min(edgenum + 1, g + 1)):
+        if loops == 1 and moduli_type <= MODULI_CT:
+            break
+        if loops > r:
+            break
+        edges = edgenum - loops
+        if edges == 1 and moduli_type <= MODULI_SM:
+            break
+        G = Graph()
+        G.add_vertex(g - loops)
+        for k in range(loops):
+            G.add_edge(1, 1)
+        for k in markings:
+            G.add_edge(1, 0, k)
+        GGG = [[] for i in range(mod_size)]
+        if loops == 0:
+            if edges == 0:
+                GGG[MODULI_SM] = [G]
+            else:
+                GGG[MODULI_RT] = [G]
+        else:
+            GGG[MODULI_ST] = [G]
+        for k in range(edges):
+            GGG = degenerate(GGG, moduli_type)
+        GGG = decorate(GGG, r - loops - edges, moduli_type)
+        for i in range(mod_size):
+            big_list[i] += GGG[i]
+    combined_list = []
+    for i in range(mod_size):
+        combined_list += big_list[i]
+    return combined_list
+
+
+@cached_function
 def all_pure_strata(g, r, markings=(), moduli_type=MODULI_ST):
     r"""
     Return the lists of pure strata with given genus, degree, markings and moduli.

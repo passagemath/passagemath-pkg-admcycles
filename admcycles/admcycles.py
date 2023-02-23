@@ -5261,12 +5261,16 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1, modp=None
         maxedge_gens = max([gamma.num_edges() for a in gens for gamma in a._terms] + [0])
 
         if PEBBLE_INSTALLED:
-            cogens = tautgens(g, n, 3 * g - 3 + n - d)
+            from .DR.graph import _all_strata_edgenum
+            from .admcycles import Graphtodecstratum
+            from .tautological_ring import TautologicalRing
+            R = TautologicalRing(g, n)
+            # cogens = tautgens(g, n, 3 * g - 3 + n - d)
             M = matrix(base_ring, 0, quotdim)
             # partition indices of cogens according to number of edges
-            ind_list = [[] for i in range(3 * g - 3 + n - d + 1)]
-            for i, t in enumerate(cogens):
-                ind_list[max(gamma.num_edges() for gamma in t._terms)].append(i)
+            # ind_list = [[] for i in range(3 * g - 3 + n - d + 1)]
+            # for i, t in enumerate(cogens):
+            #     ind_list[max(gamma.num_edges() for gamma in t._terms)].append(i)
             open_indices = []  # list of indices not yet processed
 
             global_count = 0  # number of computed intersections
@@ -5274,15 +5278,16 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1, modp=None
             if not quiet:
                 print("Beginning intersections")
                 print(f"Basis elements in degree {d}       : {quotdim}")
-                print(f"Generators in complementary degree : {len(cogens)}")
-                print(f"Distribution of number of edges for these generators: {len(cogens)}")
-                print([len(indis) for indis in ind_list])
 
             for e in range(3 * g - 3 + n - d + 1):
                 if not quiet:
                     print(f"Beginning intersections with generators of {e} edges.")
-                _ = degeneration_graph(g, n, maxedge_gens + e)  # make sure graph is cached
-                open_indices += ind_list[e]  # add indices of generators with e edges to working list
+
+                cogens = []
+                for stratum in _all_strata_edgenum(g, 3 * g - 3 + n - d, e, tuple(range(1, n + 1)), moduli_type=get_moduli('st', DRpy=True)):
+                    cogens.append(R.element_class(R, [Graphtodecstratum(stratum)]))
+
+                open_indices += list(range(len(cogens)))  # add indices of generators with e edges to working list
 
                 # below we start feeding a random ordering of the open indices into the calculation
                 arglist = [(gens, i, cogens[i]) for i in Permutations(open_indices).random_element()]
