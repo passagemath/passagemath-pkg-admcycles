@@ -28,6 +28,7 @@ from sage.modules.free_module import span
 
 try:
     from pebble import ProcessPool
+    import multiprocessing
     PEBBLE_INSTALLED = True
 except ImportError:
     from sage.parallel.decorate import parallel
@@ -5245,7 +5246,7 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1, modp=None
     if g < 0 or n < 0 or d < 0 or d > 3 * g - 3 + n:
         return True  # nonsensical cases
     if PEBBLE_INSTALLED:
-        pool = ProcessPool(max_workers=num_cpu)
+        pool = ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn'))
     gi = generating_indices(g, n, d)
     quotdim = len(gi)
 
