@@ -5244,6 +5244,8 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1, modp=None
     """
     if g < 0 or n < 0 or d < 0 or d > 3 * g - 3 + n:
         return True  # nonsensical cases
+    if PEBBLE_INSTALLED:
+        pool = ProcessPool(max_workers=num_cpu)
     gi = generating_indices(g, n, d)
     quotdim = len(gi)
 
@@ -5255,10 +5257,10 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1, modp=None
     if method == 'pair':
         pgens = tautgens(g, n, d)
         gens = [pgens[i] for i in gi]
-        cogens = tautgens(g, n, 3 * g - 3 + n - d)
         maxedge_gens = max([gamma.num_edges() for a in gens for gamma in a._terms] + [0])
 
         if PEBBLE_INSTALLED:
+            cogens = tautgens(g, n, 3 * g - 3 + n - d)
             M = matrix(base_ring, 0, quotdim)
             # partition indices of cogens according to number of edges
             ind_list = [[] for i in range(3 * g - 3 + n - d + 1)]
@@ -5266,11 +5268,6 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1, modp=None
                 ind_list[max(gamma.num_edges() for gamma in t._terms)].append(i)
             open_indices = []  # list of indices not yet processed
 
-            # threshold after how many failures we start pairing with generators of
-            # higher edge count
-            newedge_threshold = quotdim / 10 + 5
-
-            old_rank = 0  # rank of space so far
             global_count = 0  # number of computed intersections
 
             if not quiet:
@@ -5288,37 +5285,32 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1, modp=None
 
                 # below we start feeding a random ordering of the open indices into the calculation
                 arglist = [(gens, i, cogens[i]) for i in Permutations(open_indices).random_element()]
-                frustration_count = 0
 
-                with ProcessPool(max_workers=num_cpu) as pool:
-                    future = pool.map(_pairvect, arglist)
-                    iterator = future.result()
+                future = pool.map(_pairvect, arglist)
+                iterator = future.result()
 
-                    for result in iterator:
-                        ind, v = result  # index of cogenerator and produced vector
-                        open_indices.remove(ind)  # remove completed generator from list of open cases
-                        global_count += 1
+                for result in iterator:
+                    ind, v = result  # index of cogenerator and produced vector
+                    open_indices.remove(ind)  # remove completed generator from list of open cases
+                    global_count += 1
 
-                        if M and M.row(M.nrows() - 1).is_zero():
-                            M = block_matrix(base_ring, [[M[:M.nrows()]], [matrix(base_ring, [v])]], subdivide=False)
-                        else:
-                            M = block_matrix(base_ring, [[M], [matrix(base_ring, [v])]], subdivide=False)
-                        M.echelonize()
-                        new_rank = M.rank()
-                        if not quiet:
-                            print(f"Intersection {global_count} completed, rank : {new_rank}/{quotdim}")
+                    if M and M.row(M.nrows() - 1).is_zero():
+                        M = block_matrix(base_ring, [[M[:M.nrows()]], [matrix(base_ring, [v])]], subdivide=False)
+                    else:
+                        M = block_matrix(base_ring, [[M], [matrix(base_ring, [v])]], subdivide=False)
+                    M.echelonize()
+                    new_rank = M.rank()
+                    if not quiet:
+                        print(f"Intersection {global_count} completed, rank : {new_rank}/{quotdim}")
 
-                        if new_rank > old_rank:
-                            frustration_count = 0
-                            if new_rank == quotdim:
-                                future.cancel()
-                                return True
-                        else:
-                            frustration_count += 1
-                            if e < 3 * g - 3 + n - d and frustration_count > newedge_threshold:
-                                future.cancel()
-                                break
+                    if new_rank == quotdim:
+                        future.cancel()
+                        pool.close()
+                        return True
+            pool.close()
+            return (False, M)
         else:
+            cogens = tautgens(g, n, 3 * g - 3 + n - d)
             space = span(QQ, [[0 for i in range(quotdim)]])
             per = [i - 1 for i in Permutations(len(cogens)).random_element()]
 
