@@ -164,22 +164,47 @@ def dict_mul(d1, d2, f=None, args=(), kwds={}):
     return ans
 
 
-def dict_add_inplace(d1, d2, mul):
+def dict_add_inplace(d1, d2, mul=None):
+    r"""
+    Add the content of the dictionary ``d2`` into ``d1``.
+
+    INPUT:
+
+    - ``d1``, ``d2`` - dictionaries
+
+    - ``mul`` - a coefficient to add a multiple of ``d2`` in ``d1``
+    """
     for vp, coeff in d2.items():
-        if vp in d1:
-            d1[vp] += mul * coeff
-        else:
-            d1[vp] = mul * coeff
-        if not d1[vp]:
-            del d1[vp]
+        if mul is not None:
+            coeff *= mul
+        if coeff:
+            if vp in d1:
+                d1[vp] += coeff
+                if not d1[vp]:
+                    del d1[vp]
+            else:
+                d1[vp] = coeff
     return d1
 
 
-def dict_sum(args, coeffs=None):
+def dict_linear_combination(args):
+    r"""
+    Return the linear combination in ``args``.
+    """
     ans = {}
     for dic, coeff in args:
         if coeff:
             dict_add_inplace(ans, dic, coeff)
+    return ans
+
+
+def dict_sum(args):
+    r"""
+    Return the sum of dictionaries in ``args``.
+    """
+    ans = {}
+    for dic in args:
+        dict_add_inplace(ans, dic)
     return ans
 
 
@@ -1093,7 +1118,7 @@ class VectorPartition(SageObject):
 
         EXAMPLES::
 
-            sage: from admcycles.symmetric_functions import VectorPartition, dict_sum
+            sage: from admcycles.symmetric_functions import VectorPartition, dict_linear_combination
             sage: VectorPartition('(2,1)').monomial_to_powersum()
             {VectorPartition('(2,1)^1'): 1}
             sage: VectorPartition('(1,0)(0,1)').monomial_to_powersum() == {VectorPartition('(1,0)^1(0,1)^1'): 1, VectorPartition('(1,1)^1'): -1}
@@ -1106,7 +1131,7 @@ class VectorPartition(SageObject):
             sage: for vp0 in [VectorPartition('(2,1)(1,1)(0,1)'),
             ....:             VectorPartition('(2,0)(1,1)(0,2)(1,0)(0,1)'),
             ....:             VectorPartition('(2,0,1)^2(0,1,1)^3')]:
-            ....:     x = dict_sum((vp.monomial_to_powersum(), coeff) for vp, coeff in vp0.powersum_to_monomial().items())
+            ....:     x = dict_linear_combination((vp.monomial_to_powersum(), coeff) for vp, coeff in vp0.powersum_to_monomial().items())
             ....:     assert x == {vp0: 1}
         """
         ans = {}
@@ -1139,7 +1164,7 @@ class VectorPartition(SageObject):
 
         EXAMPLES::
 
-            sage: from admcycles.symmetric_functions import VectorPartition, dict_sum
+            sage: from admcycles.symmetric_functions import VectorPartition, dict_linear_combination
             sage: v = VectorPartition('(2,1)')
             sage: v.elementary_to_powersum() == {
             ....:     VectorPartition('(2,1)'): 1,
@@ -1150,7 +1175,7 @@ class VectorPartition(SageObject):
 
             sage: for vp in [VectorPartition('(1,0)^2(0,1)'), VectorPartition('(1,1,1)(1,0,0)^2')]:
             ....:     expr1 = vp.elementary_to_powersum()
-            ....:     expr2 = dict_sum((u.monomial_to_powersum(), coeff) for u, coeff in vp.elementary_to_monomial().items())
+            ....:     expr2 = dict_linear_combination((u.monomial_to_powersum(), coeff) for u, coeff in vp.elementary_to_monomial().items())
             ....:     assert expr1 == expr2, (expr1, expr2)
         """
         ans = {VectorPartition._new(()): ZZ.one()}
@@ -1181,7 +1206,7 @@ class VectorPartition(SageObject):
 
         EXAMPLES::
 
-            sage: from admcycles.symmetric_functions import VectorPartition, dict_sum
+            sage: from admcycles.symmetric_functions import VectorPartition, dict_linear_combination
             sage: v = VectorPartition('(2,1)')
             sage: v.homogeneous_to_powersum() == {
             ....:     VectorPartition('(2,1)'): 1,
@@ -1192,7 +1217,7 @@ class VectorPartition(SageObject):
 
             sage: for vp in [VectorPartition('(1,0)^2(0,1)'), VectorPartition('(1,1,1)(1,0,0)^2')]:
             ....:     expr1 = vp.homogeneous_to_powersum()
-            ....:     expr2 = dict_sum((u.monomial_to_powersum(), coeff) for u, coeff in vp.homogeneous_to_monomial().items())
+            ....:     expr2 = dict_linear_combination((u.monomial_to_powersum(), coeff) for u, coeff in vp.homogeneous_to_monomial().items())
             ....:     assert expr1 == expr2, (expr1, expr2)
         """
         if not self:
@@ -1215,12 +1240,12 @@ class VectorPartition(SageObject):
 
         This is not implemented yet, but this is what needs to be done::
 
-            sage: from admcycles.symmetric_functions import VectorPartition, dict_sum
+            sage: from admcycles.symmetric_functions import VectorPartition, dict_linear_combination
             sage: vp = VectorPartition('(1,1)')
-            sage: ans = dict_sum((u.powersum_to_elementary(), coeff) for u, coeff in vp.monomial_to_powersum().items())
+            sage: ans = dict_linear_combination((u.powersum_to_elementary(), coeff) for u, coeff in vp.monomial_to_powersum().items())
             sage: ans
             {VectorPartition('(1,1)^1'): -1, VectorPartition('(1,0)^1(0,1)^1'): 1}
-            sage: dict_sum((u.elementary_to_monomial(), coeff) for u, coeff in ans.items())
+            sage: dict_linear_combination((u.elementary_to_monomial(), coeff) for u, coeff in ans.items())
             {VectorPartition('(1,1)^1'): 1}
         """
         if not self:
@@ -1243,7 +1268,7 @@ class VectorPartition(SageObject):
         r"""
         EXAMPLES::
 
-            sage: from admcycles.symmetric_functions import VectorPartition, dict_sum
+            sage: from admcycles.symmetric_functions import VectorPartition, dict_linear_combination
             sage: VectorPartition('(1,0)').powersum_to_elementary()
             {VectorPartition('(1,0)^1'): 1}
             sage: VectorPartition('(2,0)').powersum_to_elementary() == {
@@ -1252,7 +1277,7 @@ class VectorPartition(SageObject):
             True
 
             sage: for vp in [VectorPartition('(2,0)'), VectorPartition('(1,1)^2'), VectorPartition('(2,1,1)'), VectorPartition('(3,1,1)')]:
-            ....:     expr = dict_sum((u.elementary_to_powersum(), coeff) for u, coeff in vp.powersum_to_elementary().items())
+            ....:     expr = dict_linear_combination((u.elementary_to_powersum(), coeff) for u, coeff in vp.powersum_to_elementary().items())
             ....:     assert expr == {vp: 1}, (vp, expr)
         """
         if not self:
@@ -1297,7 +1322,7 @@ class VectorPartition(SageObject):
         r"""
         EXAMPLES::
 
-            sage: from admcycles.symmetric_functions import VectorPartition, dict_sum
+            sage: from admcycles.symmetric_functions import VectorPartition, dict_linear_combination
             sage: VectorPartition('(1,0)').powersum_to_homogeneous()
             {VectorPartition('(1,0)^1'): 1}
             sage: VectorPartition('(2,0)').powersum_to_homogeneous() == {
@@ -1306,7 +1331,7 @@ class VectorPartition(SageObject):
             True
 
             sage: for vp in [VectorPartition('(2,0)'), VectorPartition('(1,1)^2'), VectorPartition('(2,1,1)'), VectorPartition('(3,1,1)')]:
-            ....:     expr = dict_sum((u.homogeneous_to_powersum(), coeff) for u, coeff in vp.powersum_to_homogeneous().items())
+            ....:     expr = dict_linear_combination((u.homogeneous_to_powersum(), coeff) for u, coeff in vp.powersum_to_homogeneous().items())
             ....:     assert expr == {vp: 1}, (vp, expr)
         """
 
