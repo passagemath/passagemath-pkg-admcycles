@@ -148,7 +148,7 @@ class StrataAlgebraElement(ModuleElement):
         new_terms = {}
         for t1, p1 in self._terms.items():
             for t2, p2 in other._terms.items():
-                dict_add_inplace(ans, P._multiply(t1, p1, t2, p2), 1)
+                dict_add_inplace(new_terms, P._multiply(t1, p1, t2, p2), 1)
         return P.element_class(P, new_terms, self._mutable)
 
 
