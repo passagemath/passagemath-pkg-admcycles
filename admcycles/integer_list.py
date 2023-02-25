@@ -155,8 +155,6 @@ def integer_lists_lex_first(l, min_sum, max_sum, ceiling):
         sage: l
         [0, 2, 1, 3, 1]
 
-        sage: from admcycles.integer_list import integer_lists_lex_first
-        sage: l = []
         sage: integer_lists_lex_first(l, 1, 0, [1, 1, 1])
         Traceback (most recent call last):
         ...
@@ -171,6 +169,34 @@ def integer_lists_lex_first(l, min_sum, max_sum, ceiling):
         l[i] += min(n, ceiling[i])
         n -= l[i]
         i -= 1
+
+
+def integer_lists_lex_last(l, min_sum, max_sum, ceiling):
+    r"""
+    Set ``l`` to the largest integer list with the given constraints.
+
+    EXAMPLES::
+
+        sage: from admcycles.integer_list import integer_lists_lex_last
+        sage: l = []
+        sage: integer_lists_lex_last(l, 7, 7, [1, 2, 1, 3, 1])
+        sage: l
+        [1, 2, 1, 3, 0]
+
+        sage: integer_lists_lex_last(l, 1, 0, [1, 1, 1])
+        Traceback (most recent call last):
+        ...
+        ValueError: integer_lists_lex_last: empty set
+    """
+    if any(i < 0 for i in ceiling) or sum(ceiling) < min_sum or max_sum < min_sum:
+        raise ValueError('integer_lists_lex_last: empty set')
+    l[:] = [0] * len(ceiling)
+    i = 0
+    n = max_sum
+    while n:
+        l[i] += min(n, ceiling[i])
+        n -= l[i]
+        i += 1
 
 
 def integer_lists_lex_next(l, min_sum, max_sum, ceiling):
@@ -218,6 +244,7 @@ def integer_lists_lex_next(l, min_sum, max_sum, ceiling):
 
     i = len(l) - 1
     if s == max_sum:
+        # we need to compensate an increase with a decrease:
         # find largest index that we can decrease
         while i >= 0 and not l[i]:
             i -= 1
@@ -227,8 +254,7 @@ def integer_lists_lex_next(l, min_sum, max_sum, ceiling):
         l[i] = 0
         i -= 1
 
-    # find the largest index before i that we can
-    # increase
+    # from i find the largest index that we can increase
     while i >= 0 and l[i] == ceiling[i]:
         s -= l[i]
         l[i] = 0
@@ -247,6 +273,57 @@ def integer_lists_lex_next(l, min_sum, max_sum, ceiling):
 
     return True
 
+
+def integer_lists_lex_prev(l, min_sum, max_sum, ceiling):
+    r"""
+    Set ``l`` to the previous integer vector in lexicographic order.
+
+    EXAMPLES::
+
+        sage: from admcycles.integer_list import integer_lists_lex_next, integer_lists_lex_prev
+
+        sage: l = [1, 1]
+        sage: assert integer_lists_lex_next(l, 2, 2, [2, 2])
+        sage: assert integer_lists_lex_prev(l, 2, 2, [2, 2])
+        sage: assert l == [1, 1]
+
+        sage: l = [0, 0, 1]
+        sage: assert integer_lists_lex_prev(l, 0, 2, [1, 1, 1])
+        sage: l
+        [0, 0, 0]
+    """
+    s = sum(l)
+    i = len(l) - 1
+    if s == min_sum:
+        # we need to compensate a decrease with an increase:
+        # find largest index that we can increase
+        while i >= 0 and l[i] == ceiling[i]:
+            s -= l[i]
+            l[i] = 0
+            i -= 1
+        if i == -1:
+            return False
+        s -= l[i]
+        l[i] = 0
+        i -= 1
+
+    # from i find the largest index that we can decrease
+    while i >= 0 and not l[i]:
+        i -= 1
+    if i == -1:
+        return False
+    l[i] -= 1
+    s -= 1
+
+    # reset the end of the vector
+    i += 1
+    while i < len(l) and s < max_sum:
+        l[i] = min(max_sum - s, ceiling[i])
+        s += l[i]
+        i += 1
+
+    assert min_sum <= sum(l) <= max_sum and all(x <= y for x, y in zip(l, ceiling))
+    return True
 
 def integer_matrices_lex(row_min_sums, row_max_sums, col_min_sums, col_max_sums):
     r"""

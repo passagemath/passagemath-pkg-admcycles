@@ -7,4 +7,5 @@ fi
 
 cd "${0%/*}"
 ${SAGE} automorphism_groups.py
+${SAGE} integer_list.py
 ${SAGE} symmetric_functions.py
