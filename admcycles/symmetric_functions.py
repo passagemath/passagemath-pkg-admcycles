@@ -973,10 +973,6 @@ class VectorPartition(SageObject):
 
     @staticmethod
     def _base_change(basis1, basis2):
-        basis1 = get_basis(basis1)
-        basis2 = get_basis(basis2)
-        if basis1 == basis2:
-            return {self: ZZ.one()}
         method_name = '{}_to_{}'.format(_basis_to_long_str[basis1],
                                         _basis_to_long_str[basis2])
         try:
@@ -986,6 +982,9 @@ class VectorPartition(SageObject):
 
     def change_of_basis(self, basis1, basis2):
         r"""
+        Return the expression of this vector partition interpreted as an
+        element of ``basis1`` in the basis ``basis2``.
+
         EXAMPLES::
 
             sage: from admcycles.symmetric_functions import VectorPartition
@@ -995,7 +994,53 @@ class VectorPartition(SageObject):
             sage: _ = vp.change_of_basis('e', 'm')
             sage: _ = vp.change_of_basis('e', 'p')
         """
-        return self._base_change()(self)
+        basis1 = get_basis(basis1)
+        basis2 = get_basis(basis2)
+        if basis1 == basis2:
+            return {self: ZZ.one()}
+        return self._base_change(basis1, basis2)(self)
+
+    def wreath_change_of_basis(self, basis1, basis2):
+        r"""
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import VectorPartition
+            sage: vp = VectorPartition('(2,0)(1,0)^2')
+            sage: vp.wreath_change_of_basis('m', 'p')
+            sage: vp.wreath_change_of_basis('p', 'm')
+            sage: vp.wreath_change_of_basis('e', 'm')
+            sage: vp.wreath_change_of_basis('e', 'p')
+        """
+        ans = self.change_of_basis(basis1, basis2)
+        ans_sym = {}
+        for vp, coeff in ans.items():
+            data = [(x[0],) + tuple(sorted(x[1:-1], reverse=True)) + (x[-1],) for x in vp._data]
+            data.sort()
+            clean_data = []
+            i = 0
+            x = y = data[0][1:-1]
+            while i < len(data):
+                mult = data[i][-1]
+                j = i + 1
+                while j < len(data):
+                    y = data[j][1:-1]
+                    if x != y:
+                        break
+                    mult += data[j][-1]
+                    j += 1
+                clean_data.append(data[i][:-1] + (mult,))
+                i = j
+                x = y
+            vp_sym = VectorPartition._new(tuple(clean_data))
+            assert vp_sym.is_partition_partition()
+            if vp_sym in ans_sym:
+                if ans_sym[vp_sym] == -coeff:
+                    del ans_sym[vp_sym]
+                else:
+                    ans_sym[vp_sym] += coeff
+            else:
+                ans_sym[vp_sym] = coeff
+        return ans_sym
 
     def powersum_to_monomial(self):
         r"""
@@ -1357,38 +1402,6 @@ class VectorPartition(SageObject):
     #########
     # Other #
     #########
-
-    def symmetric_monomial_product(self, other, n=None):
-        if not self:
-            return other
-        if not other:
-            return self
-
-        if self.degree() != other.degree():
-            raise ValueError
-        if self.degree() > 2:
-            raise NotImplementedError
-
-        def flip(vp):
-            data = [(x[0], x[2], x[1], x[3]) for x in vp._data]
-            data.sort()
-            return vp._new(data)
-
-        if self.is_symmetric():
-            sself = [self]
-        else:
-            sself = [self, flip(self)]
-        if other.is_symmetric():
-            oother = [other]
-        else:
-            oother = [other, flip(other)]
-
-        ans = {}
-        for s in sself:
-            for o in oother:
-                dict_add_inplace(ans, s.monomial_product(o, n), 1)
-
-        return {vp: coeff for vp, coeff in ans.items() if vp.is_strict()}
 
     def monomial_product(self, other, n=None):
         r"""
