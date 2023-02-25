@@ -1550,6 +1550,7 @@ def multiplicity_splitting_rec(mult1, mult2, res, i):
         for j, v in enumerate(split):
             mult2[j] += v
 
+
 def base_change_matrix(d, n, basis1, basis2):
     r"""
     INPUT:
@@ -1594,3 +1595,62 @@ def base_change_matrix(d, n, basis1, basis2):
             ans[indices[vp1], indices[vp2]] = coeff
 
     return ans
+
+
+def vector_partitions(d, n):
+    r"""
+    Return the list of vector partitions of degree ``d`` and sum ``n``
+    """
+    vps = [VectorPartition(vp) for v in integer_lists_lex(n, n, [0]*d, [n]*d) for vp in fast_vector_partitions(v)]
+    vps.sort(reverse=True)
+    return vps
+
+
+def partition_partitions(d, n):
+    r"""
+    Return the list of partition partitions of degree ``d`` and sum ``n``
+
+    EXAMPLES::
+
+        sage: from admcycles.symmetric_functions import partition_partitions
+        sage: list(partition_partitions(1, 1))
+        [VectorPartition('((1,))^1')]
+        sage: list(partition_partitions(2, 1))
+        [VectorPartition('((1, 0))^2')]
+        sage: list(partition_partitions(1, 2))
+        [VectorPartition('(2)^1'), VectorPartition('(1)^2')]
+        sage: list(partition_partitions(2, 2))
+        [VectorPartition('(1,1)^1'),
+         VectorPartition('(2,0)^1'),
+         VectorPartition('(1,0)^2')]
+        sage: list(partition_partitions(3, 2))
+        [VectorPartition('(1,1,0)^1'),
+         VectorPartition('(2,0,0)^1'),
+         VectorPartition('(1,0,0)^2')]
+        sage: list(partition_partitions(2, 3))
+        [VectorPartition('(2,1)^1'),
+         VectorPartition('(3,0)^1'),
+         VectorPartition('(1,1)^1(1,0)^1'),
+         VectorPartition('(2,0)^1(1,0)^1'),
+         VectorPartition('(1,0)^3')]
+    """
+    from sage.combinat.partition import Partitions
+    partitions = []
+    for k in range(1, n+1):
+        partitions.append([])
+        for dd in range(1, d+1):
+            suffix = (0,) * (d - dd)
+            for p in Partitions(k, length=dd):
+                partitions[-1].append(tuple(map(int, p)) + suffix)
+    for sum_split in Partitions(n):
+        mult = [0] * n
+        for s in sum_split:
+            mult[s - 1] += 1
+        for v in itertools.product(*[integer_lists_lex(mult[s], mult[s], [0] * len(partitions[s]), [mult[s]] * len(partitions[s])) for s in range(n)]):
+            data = []
+            for s, (v, parts) in enumerate(zip(v, partitions)):
+                for i, j in enumerate(v):
+                    if j:
+                        data.append((s+1,) + parts[i] + (j,))
+            data.sort()
+            yield VectorPartition._new(tuple(data))
