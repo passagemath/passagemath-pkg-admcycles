@@ -18,12 +18,11 @@ from sage.rings.integer_ring import ZZ
 from sage.rings.polynomial.polydict import ETuple
 
 from sage.combinat.integer_vector_weighted import WeightedIntegerVectors
-from sage.combinat.fast_vector_partitions import fast_vector_partitions
 
 from .moduli import get_moduli, socle_degree, MODULI_ST
 from .decorated_graph import to_exp_list
 from .integer_list import integer_lists_lex, orbit_representatives
-from .symmetric_functions import VectorPartition, get_basis, BASIS_MONOMIAL, _basis_to_str
+from .symmetric_functions import VectorPartition, vector_partitions_v, get_basis, BASIS_POWERSUM, BASIS_ELEMENTARY, BASIS_HOMOGENEOUS, _basis_to_str
 
 
 def tuple_add(t1, t2):
@@ -79,7 +78,7 @@ class Exponent:
     - ``psi_edge`` encodes psi classes on edges. Keys are edges ``(u, v)``
       (with ``u < v``). Values are non-empty ``VectorPartition``.
     - ``psi_loop`` encodes psi classes on self-loops. Keys are vertices
-      and values are strict ``VectorPartition``.
+      and values are partition partitions
 
     EXAMPLES::
 
@@ -304,6 +303,36 @@ class Exponent:
                 ans += self.psi_loop[v].sum_sum()
             return ans
 
+    # TODO: maybe this is something we want to maintain?
+    def degrees(self):
+        r"""
+        Return the degrees as a dictionnary which to a vertex associate the degree at this vertex.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph_polynomial import Exponent, ETuple, VectorPartition
+            sage: Exponent(kappa={0: ETuple([0, 1]), 1: ETuple([2, 2])}).degrees() == {0: 2, 1: 6}
+            True
+            sage: e = Exponent(kappa={0: ETuple([0,2])},
+            ....:              psi_leg={(0, 0): VectorPartition('(1)'), (2, 1): VectorPartition('(3)^2(1)')},
+            ....:              psi_edge={(0, 1): VectorPartition('(2,0)(1,1)^2(0,1)')},
+            ....:              psi_loop={1: VectorPartition('(2,0)(1,1)')})
+            sage: e.degrees() == {0: 9, 1: 7, 2: 7}
+            True
+        """
+        ans = defaultdict(int)
+        for v, exp in self.kappa.items():
+            ans[v] += sum((i + 1) * d for i, d in zip(exp.nonzero_positions(), exp.nonzero_values()))
+        for (u, l), vp in self.psi_leg.items():
+            ans[u] += vp.sum_sum()
+        for (u1, u2), vp in self.psi_edge.items():
+            x, y = vp.sum()
+            ans[u1] += x
+            ans[u2] += y
+        for v, exp in self.psi_loop.items():
+            ans[v] += exp.sum_sum()
+        return dict(ans)
+
     def __eq__(self, other):
         if type(self) is not type(other):
             raise TypeError
@@ -365,6 +394,29 @@ class Exponent:
 
     def __ge__(self, other):
         return self._cmp_(other) >= 0
+
+    def sum_vanishes(self, other, decorated_graph=None, moduli=MODULI_ST):
+        r"""
+        Return whether adding self and other (ie multiplying monomials) produces
+        an exponent that vanishes on ``decorated_graph`` with the given ``moduli``.
+        """
+        if decorated_graph is None:
+            return False
+
+        s_degrees = self.degrees()
+        o_degrees = other.degrees()
+        s_tot = sum(s_degrees.values())
+        o_tot = sum(o_degrees.values())
+        if s_tot + o_tot > socle_degree(decorated_graph.genus(), decorated_graph.num_markings(), moduli):
+            return True
+
+        for v, s_deg in s_degrees.items():
+            if v in o_degrees:
+                o_deg = o_degrees[v]
+                if s_deg + o_deg > socle_degree(decorated_graph._genera[v], decorated_graph.degree(v), moduli):
+                    return True
+
+        return False
 
     def __add__(self, other):
         r"""
@@ -584,19 +636,16 @@ class DecoratedGraphPolynomial(SageObject):
         sage: exp2 = Exponent(psi_loop={0: VectorPartition('(1,1)(1,0)')})
         sage: data = {exp1: 1/3, exp2: -3/5}
         sage: DecoratedGraphPolynomial(data)
-        1/3*(kappa_3)_0 - 3/5*mpsi_loop(0)[(1,1)^1(1,0)^1]
+        1/3*(kappa_3)_0 - 3/5*psi_loop(0)[(1,1)^1(1,0)^1]
     """
-    # record the basis we use to implement the multiplication correctly
-    # (either monomial or multiplicative)
-    __slots__ = ['_data', '_mutable', '_basis', '_hash']
+    __slots__ = ['_data', '_mutable', '_hash']
 
-    def __init__(self, data, basis=BASIS_MONOMIAL, mutable=False):
+    def __init__(self, data, mutable=False):
         self._data = data
         self._mutable = mutable
-        self._basis = basis
 
     @staticmethod
-    def from_decstratum(ds):
+    def from_decstratum(ds, basis=BASIS_POWERSUM):
         r"""
         EXAMPLES::
 
@@ -608,7 +657,7 @@ class DecoratedGraphPolynomial(SageObject):
 
             sage: ds = decstratum(g, psi={1: 1})
             sage: DecoratedGraphPolynomial.from_decstratum(ds)
-            mpsi_leg(0,1)[(1)^1]
+            psi_leg(0,1)[(1)^1]
 
         In the following example we get a factor `1/4` and `1/2` because the
         psi loop monomials `(2,1)` and `(1, 1)` expand respectively as `psi_1^2
@@ -653,23 +702,16 @@ class DecoratedGraphPolynomial(SageObject):
     def __eq__(self, other):
         if type(self) is not type(other):
             raise TypeError
-        if self._basis == other._basis:
-            return self._data == other._data
-        else:
-            raise ValueError('polynomials in different bases')
+        return self._data == other._data
 
     def __ne__(self, other):
         if type(self) is not type(other):
             raise TypeError
-        if self._basis == other._basis:
-            return self._data != other._data
-        else:
-            raise ValueError('polynomials in different bases')
+        return self._data != other._data
 
-    def _new(self, data, basis=None, mutable=None):
+    def _new(self, data, mutable=None):
         ans = DecoratedGraphPolynomial.__new__(DecoratedGraphPolynomial)
         ans._data = data
-        ans._basis = basis if basis is not None else self._basis
         ans._mutable = mutable if mutable is not None else self._mutable
         return ans
 
@@ -709,15 +751,6 @@ class DecoratedGraphPolynomial(SageObject):
         ans._data = {exp.relabel_legs(dic): coeff for exp, coeff in self._data.items()}
         return ans
 
-    def change_of_basis(self, basis, inplace=True):
-        basis = get_basis(basis)
-        if self._basis == basis:
-            return self.copy()
-        if inplace and not self._mutable:
-            raise ValueError('immutable polynomial; use a copy instead')
-
-        raise NotImplementedError
-
     def decstratum(self, stgraph):
         r"""
         Return the :class:`decstratum` associated to this polynomial on the
@@ -750,7 +783,7 @@ class DecoratedGraphPolynomial(SageObject):
         return decstratum(stgraph, poly=poly)
 
     @staticmethod
-    def _monomial_str(exp, basis, unicode=False):
+    def _monomial_str(exp, basis=None, unicode=False):
         if unicode:
             kappa_name = "κ"
             psi_name = "ψ"
@@ -773,7 +806,7 @@ class DecoratedGraphPolynomial(SageObject):
             else:
                 return ''.join(digits_str[d] for d in reversed(ZZ(n).digits(10)))
 
-        basis_letter = _basis_to_str[basis]
+        basis_letter = '' if basis is None else _basis_to_str[basis]
 
         result = []
         kappa_str = []
@@ -794,11 +827,11 @@ class DecoratedGraphPolynomial(SageObject):
 
         return '*'.join(result)
 
-    def str(self, unicode=False):
+    def str(self, basis=None, unicode=False):
         result = ''
         for i, (m, c) in enumerate(self._data.items()):
             cs = repr(c)
-            ms = self._monomial_str(m, self._basis, unicode)
+            ms = self._monomial_str(m, basis, unicode)
             has_add_or_sub = '+' in cs[1:] or '-' in cs[1:]
             if i:
                 if cs[0] == '-':
@@ -860,7 +893,6 @@ class DecoratedGraphPolynomial(SageObject):
         ans = DecoratedGraphPolynomial.__new__(DecoratedGraphPolynomial)
         ans._data = self._data.copy()
         ans._mutable = True
-        ans._basis = self._basis
         if not mutable:
             ans.set_immutable()
         return ans
@@ -877,8 +909,6 @@ class DecoratedGraphPolynomial(SageObject):
         """
         if type(self) is not type(other):
             raise TypeError
-        if self._basis != other._basis:
-            raise ValueError('polynomials in distinct bases')
         if len(self._data) < len(other._data):
             self, other = other, self
         ans = self.copy(mutable=True)
@@ -893,28 +923,55 @@ class DecoratedGraphPolynomial(SageObject):
             ans.set_immutable()
         return ans
 
-    def mul(self, other, decorated_graph=None):
+    # TODO: In the monomial basis, the result is not a monomial but a polynomial. We
+    # should be using a multiplicative basis
+    def mul(self, other, decorated_graph=None, moduli=MODULI_ST):
         r"""
         Return the multiplication of the polynomials ``self`` and ``other``.
-        """
-        if self._basis != other._basis:
-            raise ValueError('polynomials in different basis')
 
+        The optional input ``decorated_graph`` and ``moduli`` are used for
+        capping terms beyond the socle degree.
+
+        INPUT:
+
+        - ``other`` - a :class:`DecoratedGraphPolynomial`
+
+        - ``decorated_graph`` - an optional :class:`DecoratedGraph`
+
+        - ``moduli`` - an optional moduli
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph_polynomial import ETuple, VectorPartition, Exponent, DecoratedGraphPolynomial
+            sage: e1 = Exponent(kappa={0: ETuple([1,0])}, psi_leg={(2, 1): VectorPartition('(2)(1)')})
+            sage: e2 = Exponent(kappa={0: ETuple([0,1])})
+            sage: p1 = DecoratedGraphPolynomial({e1: 1/3, e2: -3/5})
+            sage: p2 = DecoratedGraphPolynomial({e1: 1, e2: 1})
+            sage: _ = p1.mul(p2)
+        """
         data = {}
         for exp1, coeff1 in self._data.items():
             for exp2, coeff2 in other._data.items():
-                kappa = None
+                if decorated_graph is not None and exp1.sum_vanishes(exp, decorated_graph, moduli):
+                    continue
+
+                kappa = exp1.kappa.copy()
+                for v, tup in exp2.kappa.items():
+                    if v not in kappa:
+                        kappa[v] = value
+                    else:
+                        kappa[v] = kappa[v].eadd(tup)
 
                 psi_leg = {}
-                for key, mp1 in exp1.psi_leg.items():
+                for key, vp1 in exp1.psi_leg.items():
                     if key in exp2.psi_leg:
                         if decorated_graph is not None:
                             v, l = key
                             n = decorated_graph.markings(v).count(l)
-                        mp2 = exp2.psi_leg[key]
-                        psi_leg[key] = mp1.monomial_product(mp2, n)
+                        vp2 = exp2.psi_leg[key]
+                        psi_leg[key] = vp1 + vp2
                     else:
-                        psi_leg[key] = [{mp1: 1}]
+                        psi_leg[key] = vp1
 
                 psi_edge = {}
                 for key, mp1 in exp1.psi_edge.items():
@@ -923,23 +980,20 @@ class DecoratedGraphPolynomial(SageObject):
                             u, v = key
                             n = decorated_graph.multiplicity(u, v)
                         mp2 = exp2.psi_edge[key]
-                        psi_edge[key] = mp1.monomial_product(mp2, n)
+                        psi_edge[key] = vp1 + vp2
                     else:
-                        psi_edge[key] = [{mp1: 1}]
+                        psi_edge[key] = vp1
 
                 psi_loop = {}
-                for key, mp1 in exp1.psi_loop.items():
+                for key, vp1 in exp1.psi_loop.items():
                     if key in exp2.psi_loop:
                         if decorated_graph is not None:
                             v = key
                             n = decorated_graph._loops[v]
-                        mp2 = exp2.psi_loop[key]
-                        psi_loop[key] = mp1.monomial_product(mp2, n)
+                        vp2 = exp2.psi_loop[key]
+                        psi_loop[key] = vp1 + vp2
                     else:
-                        psi_loop[key] = [{mp1: 1}]
-
-                exp1.psi_edge
-                exp2.psi_edge
+                        psi_loop[key] = vp1
 
                 exp = Exponent(kappa, psi_leg, psi_edge, psi_loop, check=True)
                 if exp in data:
@@ -947,8 +1001,7 @@ class DecoratedGraphPolynomial(SageObject):
                 else:
                     data[exp] = coeff1 * coeff2
 
-        raise NotImplementedError
-        return self._new(data, self._basis, self._mutable or other._mutable)
+        return self._new(data, self._mutable or other._mutable)
 
     def scalar_multiplication(self, other, inplace=False):
         r"""
@@ -957,7 +1010,11 @@ class DecoratedGraphPolynomial(SageObject):
             raise ValueError('immutable polynomial; use a copy instead')
         if inplace:
             for exp, coeff in self._data.items():
-                self._data[exp] = other * coeff
+                coeff = other * coeff
+                if coeff:
+                    self._data[exp] = coeff
+                else:
+                    del self._data[exp]
             return self
         else:
             data = {exp: other * coeff for exp, coeff in self._data.items()}
@@ -1015,10 +1072,15 @@ def psi_edge_exponents(d1, d2, multiplicity):
         sage: list(psi_edge_exponents(2, 2, 1))
         [VectorPartition('(2,2)^1')]
         sage: list(psi_edge_exponents(2, 2, 2))
-        [VectorPartition('(2,2)^1'),  VectorPartition('(1,1)^2'),  VectorPartition('(1,2)^1(1,0)^1'),  VectorPartition('(2,0)^1(0,2)^1'),  VectorPartition('(2,1)^1(0,1)^1')]
+        [VectorPartition('(2,2)^1'), VectorPartition('(2,1)^1(0,1)^1'), VectorPartition('(1,2)^1(1,0)^1'), VectorPartition('(2,0)^1(0,2)^1'), VectorPartition('(1,1)^2')]
         sage: list(psi_edge_exponents(3, 1, 4))
-        [VectorPartition('(3,1)^1'),  VectorPartition('(2,0)^1(1,1)^1'),  VectorPartition('(2,1)^1(1,0)^1'),  VectorPartition('(1,1)^1(1,0)^2'),  VectorPartition('(3,0)^1(0,1)^1'),  VectorPartition('(2,0)^1(1,0)^1(0,1)^1'),  VectorPartition('(1,0)^3(0,1)^1')]
-
+        [VectorPartition('(3,1)^1'),
+         VectorPartition('(3,0)^1(0,1)^1'),
+         VectorPartition('(2,1)^1(1,0)^1'),
+         VectorPartition('(2,0)^1(1,1)^1'),
+         VectorPartition('(2,0)^1(1,0)^1(0,1)^1'),
+         VectorPartition('(1,1)^1(1,0)^2'),
+         VectorPartition('(1,0)^3(0,1)^1')]
         sage: list(psi_edge_exponents(0, 0, 2))
         [VectorPartition('')]
     """
@@ -1026,9 +1088,9 @@ def psi_edge_exponents(d1, d2, multiplicity):
         yield VectorPartition()
         return
 
-    for v in fast_vector_partitions((d1, d2)):
+    for v in vector_partitions_v((d1, d2)):
         if len(v) <= multiplicity:
-            yield VectorPartition(v)
+            yield v
 
 
 def psi_loop_exponents(d, multiplicity):
@@ -1044,7 +1106,14 @@ def psi_loop_exponents(d, multiplicity):
         sage: list(psi_loop_exponents(3, 2))
         [VectorPartition('(2,1)^1'), VectorPartition('(1,1)^1(1,0)^1'), VectorPartition('(3,0)^1'), VectorPartition('(2,0)^1(1,0)^1')]
         sage: list(psi_loop_exponents(4, 2))
-        [VectorPartition('(2,2)^1'), VectorPartition('(1,1)^2'), VectorPartition('(3,1)^1'), VectorPartition('(2,0)^1(1,1)^1'), VectorPartition('(2,1)^1(1,0)^1'), VectorPartition('(4,0)^1'), VectorPartition('(2,0)^2'), VectorPartition('(3,0)^1(1,0)^1')]
+        [VectorPartition('(2,2)^1'),
+         VectorPartition('(1,1)^2'),
+         VectorPartition('(3,1)^1'),
+         VectorPartition('(2,1)^1(1,0)^1'),
+         VectorPartition('(2,0)^1(1,1)^1'),
+         VectorPartition('(4,0)^1'),
+         VectorPartition('(3,0)^1(1,0)^1'),
+         VectorPartition('(2,0)^2')]
         sage: list(psi_loop_exponents(0, 2))
         [VectorPartition('')]
     """
@@ -1052,12 +1121,13 @@ def psi_loop_exponents(d, multiplicity):
         yield VectorPartition()
         return
 
+    # TODO: use partition_partitions here
     for d1 in range((d + 1) // 2, d + 1):
         d2 = d - d1
         assert d1 >= d2
-        for v in fast_vector_partitions((d1, d2)):
-            if len(v) <= multiplicity and all(x >= y for x, y in v):
-                yield VectorPartition(v)
+        for v in vector_partitions_v((d1, d2)):
+            if len(v) <= multiplicity and v.is_partition_partition():
+                yield v
 
 
 def exponents(g, min_d, max_d, with_kappa=True, with_psi=True, moduli=MODULI_ST):
