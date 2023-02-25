@@ -532,9 +532,9 @@ class VectorPartition(SageObject):
         EXAMPLES::
 
             sage: from admcycles.symmetric_functions import VectorPartition
-            sage: VectorPartition([(2, 0), (1, 1)]).is_strict()
+            sage: VectorPartition([(2, 0), (1, 1)]).is_partition_partition()
             True
-            sage: VectorPartition([(2, 0), (0, 2)]).is_strict()
+            sage: VectorPartition([(2, 0), (0, 2)]).is_partition_partition()
             False
         """
         if not self._data or len(self._data[0]) <= 3:
@@ -1000,16 +1000,16 @@ class VectorPartition(SageObject):
             return {self: ZZ.one()}
         return self._base_change(basis1, basis2)(self)
 
+    # TODO: this could be optimized a lot
     def wreath_change_of_basis(self, basis1, basis2):
         r"""
         EXAMPLES::
 
             sage: from admcycles.symmetric_functions import VectorPartition
             sage: vp = VectorPartition('(2,0)(1,0)^2')
-            sage: vp.wreath_change_of_basis('m', 'p')
-            sage: vp.wreath_change_of_basis('p', 'm')
-            sage: vp.wreath_change_of_basis('e', 'm')
-            sage: vp.wreath_change_of_basis('e', 'p')
+            sage: _ = vp.wreath_change_of_basis('p', 'e')
+            sage: _ = vp.wreath_change_of_basis('e', 'h')
+            sage: _ = vp.wreath_change_of_basis('h', 'p')
         """
         ans = self.change_of_basis(basis1, basis2)
         ans_sym = {}
@@ -1192,6 +1192,33 @@ class VectorPartition(SageObject):
             dict_add_inplace(remaining, x, -coeff)
         return ans
 
+    def _multiplicative_base_change(self, on_basis):
+        r"""
+        Generic multiplicative base change.
+
+        INPUT:
+
+        - ``on_basis`` - the base change on basis element
+        """
+        if not self:
+            return {self: ZZ.one()}
+
+        ans = {VectorPartition._new(()): ZZ.one()}
+        for x in self._data:
+            term = on_basis(x)
+            for _ in range(x[-1]):
+                ans = dict_mul(ans, term)
+        return ans
+
+    @staticmethod
+    def _elementary_to_powersum_on_basis(x):
+        ans = {}
+        s = sum(x[1:-1])
+        for v in fast_vector_partitions(x[1:-1]):
+            vp = VectorPartition(v)
+            ans[vp] = (-1)**(s - len(vp)) * prod((multinomial(v) / ZZ(sum(v)))**m / factorial(m) for v, m in vp.factored())
+        return ans
+
     def elementary_to_powersum(self):
         r"""
         Return the expression into powersum of this vector partition
@@ -1223,15 +1250,14 @@ class VectorPartition(SageObject):
             ....:     expr2 = dict_linear_combination((u.monomial_to_powersum(), coeff) for u, coeff in vp.elementary_to_monomial().items())
             ....:     assert expr1 == expr2, (expr1, expr2)
         """
-        ans = {VectorPartition._new(()): ZZ.one()}
-        for x in self._data:
-            term = {}
-            s = sum(x[1:-1])
-            for v in fast_vector_partitions(x[1:-1]):
-                vp = VectorPartition(v)
-                term[vp] = (-1)**(s - len(vp)) * prod((multinomial(v) / ZZ(sum(v)))**m / factorial(m) for v, m in vp.factored())
-            for _ in range(x[-1]):
-                ans = dict_mul(ans, term)
+        return self._multiplicative_base_change(self._elementary_to_powersum_on_basis)
+
+    @staticmethod
+    def _homogeneous_to_powersum_on_basis(x):
+        ans = {}
+        for v in fast_vector_partitions(x[1:-1]):
+            vp = VectorPartition(v)
+            ans[vp] = prod((multinomial(v) / ZZ(sum(v)))**m / factorial(m) for v, m in vp.factored())
         return ans
 
     def homogeneous_to_powersum(self):
@@ -1265,49 +1291,18 @@ class VectorPartition(SageObject):
             ....:     expr2 = dict_linear_combination((u.monomial_to_powersum(), coeff) for u, coeff in vp.homogeneous_to_monomial().items())
             ....:     assert expr1 == expr2, (expr1, expr2)
         """
-        if not self:
-            return {self: ZZ.one()}
+        return self._multiplicative_base_change(self._homogeneous_to_powersum_on_basis)
 
-        ans = {VectorPartition._new(()): ZZ.one()}
-        for x in self._data:
-            term = {}
-            for v in fast_vector_partitions(x[1:-1]):
-                vp = VectorPartition(v)
-                term[vp] = prod((multinomial(v) / ZZ(sum(v)))**m / factorial(m) for v, m in vp.factored())
-            for _ in range(x[-1]):
-                ans = dict_mul(ans, term)
-
+    @staticmethod
+    def _powersum_to_elementary_on_basis(x):
+        s = sum(x[1:-1])
+        coeff = ZZ(-1)**(s + 1) * s / multinomial(x[1:-1])
+        ans = {}
+        for v in fast_vector_partitions(x[1:-1]):
+            vp = VectorPartition(v)
+            assert len(v) == len(vp)
+            ans[vp] = (-1)**(len(v) + 1) * coeff * factorial(len(v)) / ZZ(len(vp)) / prod(factorial(m) for _, m in vp.factored())
         return ans
-
-    def monomial_to_elementary(self):
-        r"""
-        EXAMPLES:
-
-        This is not implemented yet, but this is what needs to be done::
-
-            sage: from admcycles.symmetric_functions import VectorPartition, dict_linear_combination
-            sage: vp = VectorPartition('(1,1)')
-            sage: ans = dict_linear_combination((u.powersum_to_elementary(), coeff) for u, coeff in vp.monomial_to_powersum().items())
-            sage: ans
-            {VectorPartition('(1,1)^1'): -1, VectorPartition('(1,0)^1(0,1)^1'): 1}
-            sage: dict_linear_combination((u.elementary_to_monomial(), coeff) for u, coeff in ans.items())
-            {VectorPartition('(1,1)^1'): 1}
-        """
-        if not self:
-            return {self: ZZ.one()}
-
-        if all(x[0] == 1 for x in self._data):
-            # elementary
-            y = [0] * len(self._data[0])
-            for x in self._data:
-                y[0] += x[-1]
-                i = 1
-                while not x[i]:
-                    i += 1
-                y[i] += x[-1]
-            return self._new((y,))
-
-        raise NotImplementedError
 
     def powersum_to_elementary(self):
         r"""
@@ -1325,43 +1320,29 @@ class VectorPartition(SageObject):
             ....:     expr = dict_linear_combination((u.elementary_to_powersum(), coeff) for u, coeff in vp.powersum_to_elementary().items())
             ....:     assert expr == {vp: 1}, (vp, expr)
         """
-        if not self:
-            return {self: ZZ.one()}
+        return self._multiplicative_base_change(self._powersum_to_elementary_on_basis)
 
-        ans = {VectorPartition._new(()): ZZ.one()}
-        for x in self._data:
-            s = sum(x[1:-1])
-            coeff = ZZ(-1)**(s + 1) * s / multinomial(x[1:-1])
-            term = {}
-            for v in fast_vector_partitions(x[1:-1]):
-                vp = VectorPartition(v)
-                assert len(v) == len(vp)
-                term[vp] = (-1)**(len(v) + 1) * coeff * factorial(len(v)) / ZZ(len(vp)) / prod(factorial(m) for _, m in vp.factored())
-            for _ in range(x[-1]):
-                ans = dict_mul(ans, term)
+    @staticmethod
+    def _homogeneous_to_elementary_on_basis(x):
+        s = sum(x[1:-1])
+        ans = {}
+        for v in fast_vector_partitions(x[1:-1]):
+            vp = VectorPartition(v)
+            ans[vp] = ZZ(-1)**(s + len(vp)) * multinomial(*[y[-1] for y in vp._data])
         return ans
 
     def homogeneous_to_elementary(self):
-        if not self:
-            return {self: ZZ.one()}
+        return self._multiplicative_base_change(self._homogeneous_to_elementary_on_basis)
 
-        ans = {VectorPartition._new(()): ZZ.one()}
-        for x in self._data:
-            s = sum(x[1:-1])
-            term = {}
-            for v in fast_vector_partitions(x[1:-1]):
-                vp = VectorPartition(v)
-                term[vp] = ZZ(-1)**(s + len(vp)) * multinomial(*[y[-1] for y in vp._data])
-            for _ in range(x[-1]):
-                ans = dict_mul(ans, term)
+    @staticmethod
+    def _powersum_to_homogeneous_on_basis(x):
+        s = sum(x[1:-1])
+        coeff = ZZ(s) / multinomial(x[1:-1])
+        ans = {}
+        for v in fast_vector_partitions(x[1:-1]):
+            vp = VectorPartition(v)
+            ans[vp] = ZZ(-1)**(len(v) + 1) * coeff * factorial(len(v)) / ZZ(len(vp)) / prod(factorial(m) for _, m in vp.factored())
         return ans
-
-
-    def monomomial_to_homogeneous(self):
-        if not self:
-            return {self: ZZ.one()}
-
-        raise NotImplementedError
 
     def powersum_to_homogeneous(self):
         r"""
@@ -1379,22 +1360,7 @@ class VectorPartition(SageObject):
             ....:     expr = dict_linear_combination((u.homogeneous_to_powersum(), coeff) for u, coeff in vp.powersum_to_homogeneous().items())
             ....:     assert expr == {vp: 1}, (vp, expr)
         """
-
-        if not self:
-            return {self: ZZ.one()}
-
-        ans = {VectorPartition._new(()): ZZ.one()}
-        for x in self._data:
-            s = sum(x[1:-1])
-            coeff = ZZ(s) / multinomial(x[1:-1])
-            term = {}
-            for v in fast_vector_partitions(x[1:-1]):
-                vp = VectorPartition(v)
-                assert len(v) == len(vp)
-                term[vp] = ZZ(-1)**(len(v) + 1) * coeff * factorial(len(v)) / ZZ(len(vp)) / prod(factorial(m) for _, m in vp.factored())
-            for _ in range(x[-1]):
-                ans = dict_mul(ans, term)
-        return ans
+        return self._multiplicative_base_change(self._powersum_to_homogeneous_on_basis)
 
     # NOTE: base change is exactly the same
     elementary_to_homogeneous = homogeneous_to_elementary
@@ -1551,52 +1517,6 @@ def multiplicity_splitting_rec(mult1, mult2, res, i):
             mult2[j] += v
 
 
-def base_change_matrix(d, n, basis1, basis2):
-    r"""
-    INPUT:
-
-    d - dimension
-
-    n - sum
-
-    EXAMPLES::
-
-        sage: from admcycles.symmetric_functions import base_change_matrix
-        sage: for (d, n) in [(1, 1), (1, 2), (1, 3), (2, 1), (2, 2), (2, 3), (2, 4), (3, 2), (3, 3), (3, 4)]:
-        ....:     PM = base_change_matrix(d, n, 'p', 'm')
-        ....:     EM = base_change_matrix(d, n, 'e', 'm')
-        ....:     HM = base_change_matrix(d, n, 'h', 'm')
-        ....:     PE = base_change_matrix(d, n, 'p', 'e')
-        ....:     HE = base_change_matrix(d, n, 'h', 'e')
-        ....:     MP = base_change_matrix(d, n, 'm', 'p')
-        ....:     EP = base_change_matrix(d, n, 'e', 'p')
-        ....:     HP = base_change_matrix(d, n, 'h', 'p')
-        ....:     EH = base_change_matrix(d, n, 'e', 'h')
-        ....:     PH = base_change_matrix(d, n, 'p', 'h')
-        ....:     assert EM == EP * PM
-        ....:     assert HM == HP * PM
-        ....:     assert (PH * HM * MP).is_one()
-        ....:     assert (PE * EM * MP).is_one()
-        ....:     assert ~EP == PE
-        ....:     assert ~HP == PH
-        ....:     assert ~PM == MP
-        ....:     assert ~HE == EH
-        ....:     assert HE == HM * MP * PE
-        ....:     assert EH == EM * MP * PH
-    """
-    vps = [VectorPartition(vp) for v in integer_lists_lex(n, n, [0]*d, [n]*d) for vp in fast_vector_partitions(v)]
-    vps.sort(reverse=True)
-    indices = {vp: i for i, vp in enumerate(vps)}
-    ans = matrix(QQ, len(vps))
-    f = VectorPartition._base_change(basis1, basis2)
-
-    for vp1 in vps:
-        for vp2, coeff in f(vp1).items():
-            ans[indices[vp1], indices[vp2]] = coeff
-
-    return ans
-
-
 def vector_partitions(d, n):
     r"""
     Return the list of vector partitions of degree ``d`` and sum ``n``
@@ -1614,9 +1534,9 @@ def partition_partitions(d, n):
 
         sage: from admcycles.symmetric_functions import partition_partitions
         sage: list(partition_partitions(1, 1))
-        [VectorPartition('((1,))^1')]
+        [VectorPartition('(1)^1')]
         sage: list(partition_partitions(2, 1))
-        [VectorPartition('((1, 0))^2')]
+        [VectorPartition('(1,0)^1')]
         sage: list(partition_partitions(1, 2))
         [VectorPartition('(2)^1'), VectorPartition('(1)^2')]
         sage: list(partition_partitions(2, 2))

@@ -7,12 +7,13 @@
 #                  https://www.gnu.org/licenses/
 #*****************************************************************************
 
+import itertools
 import unittest
 
-from admcycles.symmetric_functions import get_basis, VectorPartition, vector_partitions, partition_partitions
+from admcycles.symmetric_functions import get_basis, VectorPartition, vector_partitions, partition_partitions, dict_mul
 
 class TestVectorPartitions(unittest.TestCase):
-    def test_comparison(self):
+    def test_comparison2(self):
         vps = [VectorPartition('(0,1)^5'),
                VectorPartition('(4,0)'),
                VectorPartition('(3,0)(1,0)'),
@@ -33,22 +34,40 @@ class TestVectorPartitions(unittest.TestCase):
                 self.assertEqual(vps[i] <= vps[j], vps[i] < vps[j] or vps[i] == vps[j])
                 self.assertEqual(vps[i] >= vps[j], vps[i] > vps[j] or vps[i] == vps[j])
 
-    def test_vector_partitions(self):
+    def test_vector_partitions_cardinality(self):
+        # NOTE: the generating series is prod_{n >= 1} (1 / (1 - t^n))^binom(n+d-1,d-1)
+        from sage.rings.rational_field import QQ
+        from sage.arith.misc import binomial
+        from sage.misc.misc_c import prod
+        test_cases = [(d, n) for d in range(1, 5) for n in range(1, 5)]
+        QQt = QQ['t']
+        t = QQt.gen()
+        P = {}
+        for k in range(1, 5):
+            P[k] = prod(((1 - t**n)**binomial(n + k - 1, k - 1)).inverse_series_trunc(5) for n in range(1, 5))
+        for d, n in test_cases:
+            self.assertEqual(sum(1 for _ in vector_partitions(d, n)), P[d][n])
+                
+    def test_vector_partitions_output(self):
         test_cases = [(1, 1), (1, 2), (2, 1), (2, 3), (3, 2), (3, 3)]
         for d, n in test_cases:
-            for vp in vector_partitions(d, n):
+            vps = list(vector_partitions(d, n))
+            for vp in vps:
                 vp._check()
                 self.assertTrue(vp.degree() == d)
                 self.assertTrue(vp.sum_sum() == n)
+            self.assertTrue(len(set(vps)), len(vps))
 
-    def test_partition_partitions(self):
+    def test_partition_partitions_output(self):
         test_cases = [(1, 1), (1, 2), (2, 1), (2, 3), (3, 2), (3, 3)]
         for d, n in test_cases:
-            for vp in partition_partitions(d, n):
+            pps = list(partition_partitions(d, n))
+            for vp in pps:
                 vp._check()
                 self.assertTrue(vp.is_partition_partition())
                 self.assertTrue(vp.degree() == d)
                 self.assertTrue(vp.sum_sum() == n)
+            self.assertEqual(len(set(pps)), len(pps))
 
 class TestMacMahon(unittest.TestCase):
     def test_expand_against_sage(self):
@@ -105,53 +124,75 @@ class TestMacMahon(unittest.TestCase):
                 ans[indices[vp1], indices[vp2]] = coeff
         return ans
 
-    def test_change_of_basis(self):
+    def test_change_of_basis_algebra(self):
+        test_cases = [(VectorPartition('(1,0)'), VectorPartition('(0,1)')),
+                      (VectorPartition('(1,0)^2(0,1)'), VectorPartition('(1,1)')),
+                      (VectorPartition('(1,0,0)(0,1,0)(0,1,1)'), VectorPartition('(1,0,1)^2(2,0,0)'))]
+        for basis1, basis2 in itertools.combinations('peh', 2):
+            for vp1, vp2 in test_cases:
+                ans1 = vp1.change_of_basis(basis1, basis2)
+                ans2 = vp2.change_of_basis(basis1, basis2)
+                ans = (vp1 + vp2).change_of_basis(basis1, basis2)
+                self.assertEqual(dict_mul(ans1, ans2), ans)
+
+    def test_change_of_basis_compatibilities(self):
         test_cases = [(1, 1), (1, 2), (1, 3), (2, 1), (2, 2), (2, 3), (2, 4), (3, 2), (3, 3), (3, 4)]
         for d, n in test_cases:
             PM = self.base_change_matrix(d, n, 'p', 'm')
-            EM = self.base_change_matrix(d, n, 'e', 'm')
-            HM = self.base_change_matrix(d, n, 'h', 'm')
-            PE = self.base_change_matrix(d, n, 'p', 'e')
-            HE = self.base_change_matrix(d, n, 'h', 'e')
             MP = self.base_change_matrix(d, n, 'm', 'p')
+            self.assertTrue((PM * MP).is_one())
+
+            EM = self.base_change_matrix(d, n, 'e', 'm')
+
+            HM = self.base_change_matrix(d, n, 'h', 'm')
+
+            PE = self.base_change_matrix(d, n, 'p', 'e')
             EP = self.base_change_matrix(d, n, 'e', 'p')
-            HP = self.base_change_matrix(d, n, 'h', 'p')
+            self.assertTrue((PE * EP).is_one())
+
+            HE = self.base_change_matrix(d, n, 'h', 'e')
             EH = self.base_change_matrix(d, n, 'e', 'h')
+            self.assertTrue((HE * EH).is_one())
+
             PH = self.base_change_matrix(d, n, 'p', 'h')
+            HP = self.base_change_matrix(d, n, 'h', 'p')
+            self.assertTrue((PH * HP).is_one())
+
             self.assertEqual(EM, EP * PM)
             self.assertEqual(HM, HP * PM)
-            self.assertTrue((PH * HM * MP).is_one())
-            self.assertTrue((PE * EM * MP).is_one())
-            self.assertTrue((PE * EP).is_one())
-            self.assertTrue((PH * HP).is_one())
-            self.assertTrue((PM * MP).is_one())
-            self.assertTrue((HE * EH).is_one())
             self.assertEqual(HE, HM * MP * PE)
             self.assertEqual(EH, EM * MP * PH)
+            self.assertTrue((PH * HM * MP).is_one())
+            self.assertTrue((PE * EM * MP).is_one())
 
-    def test_wreath_change_of_basis(self):
+    def test_wreath_change_of_basis_algebra(self):
+        test_cases = [(VectorPartition('(1,0)'), VectorPartition('(0,1)')),
+                      (VectorPartition('(1,0)^2(0,1)'), VectorPartition('(1,1)')),
+                      (VectorPartition('(1,0,0)(0,1,0)(0,1,1)'), VectorPartition('(1,0,1)^2(2,0,0)'))]
+        for basis1, basis2 in itertools.combinations('peh', 2):
+            for vp1, vp2 in test_cases:
+                ans1 = vp1.wreath_change_of_basis(basis1, basis2)
+                ans2 = vp2.wreath_change_of_basis(basis1, basis2)
+                ans = (vp1 + vp2).wreath_change_of_basis(basis1, basis2)
+                self.assertEqual(dict_mul(ans1, ans2), ans)
+
+    def test_wreath_change_of_basis_compatibilities(self):
         test_cases = [(1, 1), (1, 2), (1, 3), (2, 1), (2, 2), (2, 3), (2, 4), (3, 2), (3, 3), (3, 4)]
         for d, n in test_cases:
-            PM = self.wreath_base_change_matrix(d, n, 'p', 'm')
-            EM = self.wreath_base_change_matrix(d, n, 'e', 'm')
-            HM = self.wreath_base_change_matrix(d, n, 'h', 'm')
             PE = self.wreath_base_change_matrix(d, n, 'p', 'e')
-            HE = self.wreath_base_change_matrix(d, n, 'h', 'e')
-            MP = self.wreath_base_change_matrix(d, n, 'm', 'p')
             EP = self.wreath_base_change_matrix(d, n, 'e', 'p')
-            HP = self.wreath_base_change_matrix(d, n, 'h', 'p')
-            EH = self.wreath_base_change_matrix(d, n, 'e', 'h')
-            PH = self.wreath_base_change_matrix(d, n, 'p', 'h')
-            self.assertEqual(EM, EP * PM)
-            self.assertEqual(HM, HP * PM)
-            self.assertTrue((PH * HM * MP).is_one())
-            self.assertTrue((PE * EM * MP).is_one())
             self.assertTrue((PE * EP).is_one())
-            self.assertTrue((PH * HP).is_one())
-            self.assertTrue((PM * MP).is_one())
+
+            HE = self.wreath_base_change_matrix(d, n, 'h', 'e')
+            EH = self.wreath_base_change_matrix(d, n, 'e', 'h')
             self.assertTrue((HE * EH).is_one())
-            self.assertEqual(HE, HM * MP * PE)
-            self.assertEqual(EH, EM * MP * PH)
+
+            PH = self.wreath_base_change_matrix(d, n, 'p', 'h')
+            HP = self.wreath_base_change_matrix(d, n, 'h', 'p')
+            self.assertTrue((PH * HP).is_one())
+
+            self.assertTrue((PE * EH * HP).is_one())
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
