@@ -522,12 +522,12 @@ class VectorPartition(SageObject):
                 ans += x[-1] * x[i + 1]
         return ans
 
-    def is_strict(self):
+    def is_partition_partition(self):
         r"""
-        Return whether this multipartition is strict.
+        Return whether this is a partition of partitions.
 
-        A multipartition is *strict* if its parts are weakly
-        decreasing vectors (e.g partitions).
+        In other words, test whether all vectors in this vector partition are
+        weakly decreasing.
 
         EXAMPLES::
 
