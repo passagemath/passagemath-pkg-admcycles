@@ -24,11 +24,10 @@ from sage.arith.misc import factorial, multinomial
 
 import sage.combinat.partition
 import sage.combinat.vector_partition
-from sage.combinat.fast_vector_partitions import fast_vector_partitions
 from sage.rings.integer_ring import ZZ
 from sage.rings.rational_field import QQ
 
-from .integer_list import integer_lists_lex, ordered_set_partitions
+from .integer_list import integer_lists_lex, ordered_set_partitions, integer_lists_lex_prev
 
 BASIS_MONOMIAL = 0
 BASIS_POWERSUM = 1
@@ -1149,7 +1148,7 @@ class VectorPartition(SageObject):
 
         ans = {VectorPartition._new(()): ZZ.one()}
         for x in self._data:
-            homogeneous = {VectorPartition(v): prod(multinomial(vv) for vv in v) for v in fast_vector_partitions(x[1:-1]) if n is None or len(v) <= n}
+            homogeneous = {vp: prod(multinomial(vv)**mult for vv, mult in vp.factored()) for vp in vector_partitions_v(x[1:-1]) if n is None or len(vp) <= n}
             for _ in range(x[-1]):
                 ans = dict_mul(ans, homogeneous, VectorPartition.monomial_product, args=(n,))
         return ans
@@ -1212,8 +1211,7 @@ class VectorPartition(SageObject):
     def _elementary_to_powersum_on_basis(x):
         ans = {}
         s = sum(x[1:-1])
-        for v in fast_vector_partitions(x[1:-1]):
-            vp = VectorPartition(v)
+        for vp in vector_partitions_v(x[1:-1]):
             ans[vp] = (-1)**(s - len(vp)) * prod((multinomial(v) / ZZ(sum(v)))**m / factorial(m) for v, m in vp.factored())
         return ans
 
@@ -1253,8 +1251,7 @@ class VectorPartition(SageObject):
     @staticmethod
     def _homogeneous_to_powersum_on_basis(x):
         ans = {}
-        for v in fast_vector_partitions(x[1:-1]):
-            vp = VectorPartition(v)
+        for vp in vector_partitions_v(x[1:-1]):
             ans[vp] = prod((multinomial(v) / ZZ(sum(v)))**m / factorial(m) for v, m in vp.factored())
         return ans
 
@@ -1296,10 +1293,8 @@ class VectorPartition(SageObject):
         s = sum(x[1:-1])
         coeff = ZZ(-1)**(s + 1) * s / multinomial(x[1:-1])
         ans = {}
-        for v in fast_vector_partitions(x[1:-1]):
-            vp = VectorPartition(v)
-            assert len(v) == len(vp)
-            ans[vp] = (-1)**(len(v) + 1) * coeff * factorial(len(v)) / ZZ(len(vp)) / prod(factorial(m) for _, m in vp.factored())
+        for vp in vector_partitions_v(x[1:-1]):
+            ans[vp] = (-1)**(len(vp) + 1) * coeff * factorial(len(vp)) / ZZ(len(vp)) / prod(factorial(m) for _, m in vp.factored())
         return ans
 
     def powersum_to_elementary(self):
@@ -1324,8 +1319,7 @@ class VectorPartition(SageObject):
     def _homogeneous_to_elementary_on_basis(x):
         s = sum(x[1:-1])
         ans = {}
-        for v in fast_vector_partitions(x[1:-1]):
-            vp = VectorPartition(v)
+        for vp in vector_partitions_v(x[1:-1]):
             ans[vp] = ZZ(-1)**(s + len(vp)) * multinomial(*[y[-1] for y in vp._data])
         return ans
 
@@ -1337,9 +1331,8 @@ class VectorPartition(SageObject):
         s = sum(x[1:-1])
         coeff = ZZ(s) / multinomial(x[1:-1])
         ans = {}
-        for v in fast_vector_partitions(x[1:-1]):
-            vp = VectorPartition(v)
-            ans[vp] = ZZ(-1)**(len(v) + 1) * coeff * factorial(len(v)) / ZZ(len(vp)) / prod(factorial(m) for _, m in vp.factored())
+        for vp in vector_partitions_v(x[1:-1]):
+            ans[vp] = ZZ(-1)**(len(vp) + 1) * coeff * factorial(len(vp)) / ZZ(len(vp)) / prod(factorial(m) for _, m in vp.factored())
         return ans
 
     def powersum_to_homogeneous(self):
@@ -1515,37 +1508,138 @@ def multiplicity_splitting_rec(mult1, mult2, res, i):
             mult2[j] += v
 
 
-def vector_partitions(d, n):
+def list_add_inplace(l1, l2, coeff=1):
+    assert len(l1) == len(l2)
+    for i in range(len(l1)):
+        l1[i] += coeff * l2[i]
+
+
+def list_sub_inplace(l1, l2, coeff=1):
+    assert len(l1) == len(l2)
+    for i in range(len(l1)):
+        l1[i] -= coeff * l2[i]
+
+
+def vector_partitions_v(v):
     r"""
-    Return the list of vector partitions of degree ``d`` and sum ``n``
+    Return the list of vector partitions with sum ``v``
     """
-    vps = [VectorPartition(vp) for v in integer_lists_lex(n, n, [0] * d, [n] * d) for vp in fast_vector_partitions(v)]
-    vps.sort(reverse=True)
-    return vps
+    # TODO: do something less stupid!!
+    v = tuple(v)
+    for vp in vector_partitions_d_n(len(v), sum(v)):
+        if vp.sum() == v:
+            yield vp
 
 
-def partition_partitions(d, n):
+def vector_partitions_d_n(d, n):
+    r"""
+    Iterator through the vector partitions with given degree ``d`` and sum sum ``n``.
+
+    EXAMPLES::
+
+        sage: from admcycles.symmetric_functions import vector_partitions_d_n
+        sage: list(vector_partitions_d_n(1, 2))
+        [VectorPartition('(2)^1'), VectorPartition('(1)^2')]
+        sage: list(vector_partitions_d_n(2, 1))
+        [VectorPartition('(1,0)^1'), VectorPartition('(0,1)^1')]
+        sage: list(vector_partitions_d_n(2, 2))
+        [VectorPartition('(2,0)^1'),
+         VectorPartition('(1,1)^1'),
+         VectorPartition('(0,2)^1'),
+         VectorPartition('(1,0)^2'),
+         VectorPartition('(1,0)^1(0,1)^1'),
+         VectorPartition('(0,1)^2')]
+    """
+    if not isinstance(n, numbers.Integral) or not isinstance(d, numbers.Integral) or n < 0 or d < 0:
+        raise ValueError('vector_partitions_d_n: d and n must be non-negative integers')
+    n = int(n)
+    d = int(d)
+    if n == 0:
+        yield VectorPartition()
+        return
+    if d == 0:
+        return
+
+    v0 = [n] + [0] * (d - 1)
+    sums = [n]
+    parts = [v0]
+    mults = [1]
+    while True:
+        assert len(sums) == len(parts) == len(mults)
+        assert all(sum(x) == s for x, s in zip(parts, sums))
+        assert sum(a * b for a, b in zip(mults, sums)) == n
+        assert len(set(map(tuple, parts))) == len(parts)
+        assert sorted(sums, reverse=True) == sums
+        data = [(s,) + tuple(x) + (m,) for s, x, m in zip(reversed(sums), reversed(parts), reversed(mults))]
+        vp = VectorPartition._new(tuple(data))
+        vp._check()
+        yield vp
+
+        m = 0  # remaining sum sum
+        # remove all parts [0, 0, ..., 1]
+        if sums[-1] == 1 and parts[-1][-1] == 1:
+            m += mults[-1]
+            sums.pop()
+            parts.pop()
+            mults.pop()
+        if not sums:
+            return
+
+        # remove the smallest part (without multiplicity)
+        if mults[-1] > 1:
+            mults[-1] -= 1
+            m += sums[-1]
+            x = parts[-1][:]
+            s = sums[-1]
+        else:
+            x = parts.pop()
+            s = sums.pop()
+            m += s
+            mults.pop()
+        assert sum(a * b for a, b in zip(mults, sums)) + m == n
+
+        # now add the largest possible parts smaller than x (which has sum s)
+        # up to total sum m
+        assert sum(x) == s
+        if m >= s:
+            if not integer_lists_lex_prev(x, s, s, [s] * d):
+                assert s > 1
+                x = [s - 1] + [0] * (d - 1)
+                s = s - 1
+            parts.append(x)
+            sums.append(s)
+            mults.append(m // s)
+            m -= s * (m // s)
+
+        assert m < s
+        if m:
+            parts.append([m] + [0] *  (d - 1))
+            sums.append(m)
+            mults.append(1)
+
+
+def partition_partitions_d_n(d, n):
     r"""
     Return the list of partition partitions of degree ``d`` and sum ``n``
 
     EXAMPLES::
 
-        sage: from admcycles.symmetric_functions import partition_partitions
-        sage: list(partition_partitions(1, 1))
+        sage: from admcycles.symmetric_functions import partition_partitions_d_n
+        sage: list(partition_partitions_d_n(1, 1))
         [VectorPartition('(1)^1')]
-        sage: list(partition_partitions(2, 1))
+        sage: list(partition_partitions_d_n(2, 1))
         [VectorPartition('(1,0)^1')]
-        sage: list(partition_partitions(1, 2))
+        sage: list(partition_partitions_d_n(1, 2))
         [VectorPartition('(2)^1'), VectorPartition('(1)^2')]
-        sage: list(partition_partitions(2, 2))
+        sage: list(partition_partitions_d_n(2, 2))
         [VectorPartition('(1,1)^1'),
          VectorPartition('(2,0)^1'),
          VectorPartition('(1,0)^2')]
-        sage: list(partition_partitions(3, 2))
+        sage: list(partition_partitions_d_n(3, 2))
         [VectorPartition('(1,1,0)^1'),
          VectorPartition('(2,0,0)^1'),
          VectorPartition('(1,0,0)^2')]
-        sage: list(partition_partitions(2, 3))
+        sage: list(partition_partitions_d_n(2, 3))
         [VectorPartition('(2,1)^1'),
          VectorPartition('(3,0)^1'),
          VectorPartition('(1,1)^1(1,0)^1'),

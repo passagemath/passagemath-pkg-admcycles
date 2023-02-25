@@ -10,7 +10,7 @@
 import itertools
 import unittest
 
-from admcycles.symmetric_functions import get_basis, VectorPartition, vector_partitions, partition_partitions, dict_mul
+from admcycles.symmetric_functions import get_basis, VectorPartition, vector_partitions_d_n, vector_partitions_v, partition_partitions_d_n, dict_mul
 
 class TestVectorPartitions(unittest.TestCase):
     def test_comparison2(self):
@@ -46,12 +46,12 @@ class TestVectorPartitions(unittest.TestCase):
         for k in range(1, 5):
             P[k] = prod(((1 - t**n)**binomial(n + k - 1, k - 1)).inverse_series_trunc(5) for n in range(1, 5))
         for d, n in test_cases:
-            self.assertEqual(sum(1 for _ in vector_partitions(d, n)), P[d][n])
+            self.assertEqual(sum(1 for _ in vector_partitions_d_n(d, n)), P[d][n])
                 
     def test_vector_partitions_output(self):
         test_cases = [(1, 1), (1, 2), (2, 1), (2, 3), (3, 2), (3, 3)]
         for d, n in test_cases:
-            vps = list(vector_partitions(d, n))
+            vps = list(vector_partitions_d_n(d, n))
             for vp in vps:
                 vp._check()
                 self.assertTrue(vp.degree() == d)
@@ -61,7 +61,7 @@ class TestVectorPartitions(unittest.TestCase):
     def test_partition_partitions_output(self):
         test_cases = [(1, 1), (1, 2), (2, 1), (2, 3), (3, 2), (3, 3)]
         for d, n in test_cases:
-            pps = list(partition_partitions(d, n))
+            pps = list(partition_partitions_d_n(d, n))
             for vp in pps:
                 vp._check()
                 self.assertTrue(vp.is_partition_partition())
@@ -97,7 +97,7 @@ class TestMacMahon(unittest.TestCase):
         """
         from sage.matrix.constructor import matrix
         from sage.rings.rational_field import QQ
-        vps = sorted(vector_partitions(d, n), reverse=True)
+        vps = sorted(vector_partitions_d_n(d, n), reverse=True)
         indices = {vp: i for i, vp in enumerate(vps)}
         ans = matrix(QQ, len(vps))
         for vp1 in vps:
@@ -116,7 +116,7 @@ class TestMacMahon(unittest.TestCase):
         """
         from sage.matrix.constructor import matrix
         from sage.rings.rational_field import QQ
-        vps = sorted(partition_partitions(d, n), reverse=True)
+        vps = sorted(partition_partitions_d_n(d, n), reverse=True)
         indices = {vp: i for i, vp in enumerate(vps)}
         ans = matrix(QQ, len(vps))
         for vp1 in vps:
