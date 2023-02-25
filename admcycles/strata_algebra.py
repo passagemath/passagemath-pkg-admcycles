@@ -24,6 +24,7 @@ from .moduli import get_moduli, _moduli_to_str, num_edges_bound, socle_degree
 from .decorated_graph import DecoratedGraph
 from .decorated_graph_polynomial import ETuple, VectorPartition, Exponent, DecoratedGraphPolynomial, exponents_mod_automorphism
 from .stable_graph_poset import StableGraphPoset
+from .symmetric_functions import dict_add_inplace
 
 _CommutativeRings = Rings().Commutative()
 
@@ -124,16 +125,31 @@ class StrataAlgebraElement(ModuleElement):
             return other.copy()
         if len(self._terms) < len(other._terms):
             self, other = other, self
-        new_terms = {g: poly.copy() for g, poly in self._terms.items()}
-        for g, term in other._terms.items():
-            if g in new_terms:
-                new_terms[g] += term
+        new_terms = {t: poly.copy() for t, poly in self._terms.items()}
+        for t, term in other._terms.items():
+            if t in new_terms:
+                new_terms[t] += term
             else:
-                new_terms[g] = term
+                new_terms[t] = term
 
         mutable = self._mutable or other._mutable
         R = self.parent()
         return R.element_class(R, new_terms, mutable)
+
+    def _mul_(self, other):
+        r"""
+        """
+        if not self._terms:
+            return self.copy()
+        if not other._terms:
+            return other.copy()
+
+        P = self.parent()
+        new_terms = {}
+        for t1, p1 in self._terms.items():
+            for t2, p2 in other._terms.items():
+                dict_add_inplace(ans, P._multiply(t1, p1, t2, p2), 1)
+        return P.element_class(P, new_terms, self._mutable)
 
 
 # NOTE: this is not quite the strata algebra as we set some terms to zero
@@ -423,7 +439,7 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
             sage: from admcycles.strata_algebra import StrataAlgebra
             sage: S = StrataAlgebra(2, 1)
             sage: S.psi(1)
-            mpsi_leg(0,1)[(1)^1]
+            psi_leg(0,1)[(1)^1]
         """
         t = 0  # index of the trivial graph in the poset
         exp = Exponent(psi_leg={(0, i): VectorPartition('(1)')})
@@ -460,11 +476,11 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
             sage: S.psi_monomials(0)
             (1,)
             sage: S.psi_monomials(1)
-            (mpsi_leg(0,1)[(1)^1],)
+            (psi_leg(0,1)[(1)^1],)
             sage: S.psi_monomials(2)
-            (mpsi_leg(0,1)[(2)^1],)
+            (psi_leg(0,1)[(2)^1],)
             sage: S.psi_monomials(3)
-            (mpsi_leg(0,1)[(3)^1],)
+            (psi_leg(0,1)[(3)^1],)
         """
         return tuple(self._monomials(0, d, False, True))
 
@@ -479,17 +495,17 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
             sage: S.kappa_psi_monomials(0)
             (1,)
             sage: S.kappa_psi_monomials(1)
-            (mpsi_leg(0,1)[(1)^1], (kappa_1)_0)
+            (psi_leg(0,1)[(1)^1], (kappa_1)_0)
             sage: S.kappa_psi_monomials(2)
-            (mpsi_leg(0,1)[(2)^1],
-             (kappa_1)_0*mpsi_leg(0,1)[(1)^1],
+            (psi_leg(0,1)[(2)^1],
+             (kappa_1)_0*psi_leg(0,1)[(1)^1],
              (kappa_2)_0,
              (kappa_1^2)_0)
             sage: S.kappa_psi_monomials(3)
-            (mpsi_leg(0,1)[(3)^1],
-             (kappa_1)_0*mpsi_leg(0,1)[(2)^1],
-             (kappa_2)_0*mpsi_leg(0,1)[(1)^1],
-             (kappa_1^2)_0*mpsi_leg(0,1)[(1)^1],
+            (psi_leg(0,1)[(3)^1],
+             (kappa_1)_0*psi_leg(0,1)[(2)^1],
+             (kappa_2)_0*psi_leg(0,1)[(1)^1],
+             (kappa_1^2)_0*psi_leg(0,1)[(1)^1],
              (kappa_3)_0,
              (kappa_1*kappa_2)_0,
              (kappa_1^3)_0)
@@ -619,24 +635,28 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
         """
         return len(self.gens(d))
 
+    def _multiply(self, t1, p1, t2, p2):
+        if t1 == t2 == 0:
+            # just kappa-psi polynomials
+            return {0: p1 * p2}
+
 
 class StrataAlgebraFunctor(ConstructionFunctor):
     r"""
-    Construction functor for tautological ring.
+    Construction functor for the strata algebra.
 
     This class is the way to implement the "promotion of base ring" (see below in the examples).
 
     EXAMPLES::
 
-        sage: from admcycles.tautological_ring import StrataAlgebra, StrataAlgebraFunctor
+        sage: from admcycles.strata_algebra import StrataAlgebra, StrataAlgebraFunctor
         sage: F = StrataAlgebraFunctor(1, (1,), 'st')
         sage: F(QQ)
         StrataAlgebra(g=1, n=1, moduli='st') over Rational Field
 
         sage: x = polygen(QQ, 'x')
-        sage: (x**2 + 2) * StrataAlgebra(1, 1).generators(1)[0]
-        Graph :      [1] [[1]] []
-        Polynomial : (x^2 + 2)*(kappa_1)_0
+        sage: (x**2 + 2) * StrataAlgebra(1, 1).gens(1)[0]
+        (x^2 + 2)*psi_leg(0,1)[(1)^1]
     """
     rank = 10
 
@@ -655,7 +675,7 @@ class StrataAlgebraFunctor(ConstructionFunctor):
 
     def merge(self, other):
         r"""
-        Return the merge of two tautological ring functors.
+        Return the merge of two strata algebra functors.
         """
         if isinstance(other, StrataAlgebraFunctor) and \
                 self.g == other.g and \
