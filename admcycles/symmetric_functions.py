@@ -24,11 +24,9 @@ from sage.arith.misc import factorial, multinomial
 
 import sage.combinat.partition
 import sage.combinat.vector_partition
-from sage.combinat.partitions import ZS1_iterator
 from sage.combinat.fast_vector_partitions import fast_vector_partitions
 from sage.rings.integer_ring import ZZ
 from sage.rings.rational_field import QQ
-from sage.matrix.constructor import matrix
 
 from .integer_list import integer_lists_lex, ordered_set_partitions
 
@@ -1521,7 +1519,7 @@ def vector_partitions(d, n):
     r"""
     Return the list of vector partitions of degree ``d`` and sum ``n``
     """
-    vps = [VectorPartition(vp) for v in integer_lists_lex(n, n, [0]*d, [n]*d) for vp in fast_vector_partitions(v)]
+    vps = [VectorPartition(vp) for v in integer_lists_lex(n, n, [0] * d, [n] * d) for vp in fast_vector_partitions(v)]
     vps.sort(reverse=True)
     return vps
 
@@ -1556,9 +1554,9 @@ def partition_partitions(d, n):
     """
     from sage.combinat.partition import Partitions
     partitions = []
-    for k in range(1, n+1):
+    for k in range(1, n + 1):
         partitions.append([])
-        for dd in range(1, d+1):
+        for dd in range(1, d + 1):
             suffix = (0,) * (d - dd)
             for p in Partitions(k, length=dd):
                 partitions[-1].append(tuple(map(int, p)) + suffix)
@@ -1571,6 +1569,6 @@ def partition_partitions(d, n):
             for s, (v, parts) in enumerate(zip(v, partitions)):
                 for i, j in enumerate(v):
                     if j:
-                        data.append((s+1,) + parts[i] + (j,))
+                        data.append((s + 1,) + parts[i] + (j,))
             data.sort()
             yield VectorPartition._new(tuple(data))
