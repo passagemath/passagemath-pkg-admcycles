@@ -1,5 +1,5 @@
 .. image:: http://img.shields.io/badge/benchmarked%20by-asv-blue.svg?style=flat
-   :target: https://gitlab.com/jo314schmitt/admcycles/builds/artifacts/master/browse/.asv/html?job=benchmark
+   :target: https://gitlab.com/modulispaces/admcycles/builds/artifacts/master/browse/.asv/html?job=benchmark
 
 admcycles
 =========
@@ -27,7 +27,19 @@ Detailed information on the package is contained in the documents
   moduli space of stable curves [arXiv:2002.01709] <https://arxiv.org/abs/2002.01709>`_
 - `diffstrata -- a Sage package for calculations in the tautological ring of the
   moduli space of Abelian differentials [arXiv:2006.12815] <https://arxiv.org/abs/2006.12815>`_
-- `online documentation <https://jo314schmitt.gitlab.io/admcycles/>`_
+- `online documentation <https://modulispaces.gitlab.io/admcycles/>`_
+
+**NEW: Online database with tautological relations (Feb 2023)**
+
+The latest version of admcycles includes an automated `online lookup <https://gitlab.com/modulispaces/relations-database>`_ of pre-calculated tautological relations (see `the list of available cases <https://modulispaces.gitlab.io/relations-database/index.html>`_).
+By default, if you attempt a calculation that needs tautological relations, the program will first try to look them up in your local storage (in the folder ``.sage/admcycles``). If not found there, the program will check the above database and download the relations to your computer in case they are available. If this fails as well, the program will then calculate the relations itself.
+
+If you would like to deactivate this online lookup, execute the following lines in a Sage session::
+
+    sage: from admcycles.admcycles import set_online_lookup_default
+    sage: set_online_lookup_default(False)
+
+If you have calculated and stored relations that are not yet in our database, we would be happy if you reach out so we can integrate them!
 
 Installation
 ------------
@@ -35,11 +47,12 @@ Installation
 Prerequisites
 ^^^^^^^^^^^^^
 
-Make sure that `SageMath <https://www.sagemath.org>`_ is installed on your
-computer. Detailed installation instructions for different operating systems
-are available `here
+Make sure that `SageMath <https://www.sagemath.org>`_ version 9.0 or later
+is installed on your computer. Detailed installation instructions for
+different operating systems are available `here
 <http://doc.sagemath.org/html/en/installation/binary.html>`_ and on the
-SageMath website.
+SageMath website. If you need to use admcycles with an older version of SageMath,
+use `admcycles version 1.3.2 <https://pypi.org/project/admcycles/1.3.2/>`_.
 
 All the command below must be run inside a console (the last character of the
 prompt is usally a ``$``). On Windows this is called ``SageMath Shell`` while
@@ -88,7 +101,7 @@ such situation you can follow the procedure below that bypass the connection of
 
 - Download the admcycles package as a ``tar.gz``-file or ``.zip`` file either from `PyPI
   <https://pypi.org/project/admcycles/>`_ or from `gitlab
-  <https://gitlab.com/jo314schmitt/admcycles/-/archive/master/admcycles-master.tar.gz>`__.
+  <https://gitlab.com/modulispaces/admcycles/-/archive/master/admcycles-master.tar.gz>`__.
 
 - Inside a shell console run::
 
@@ -104,7 +117,7 @@ Installation of the development version
 If you want to install the development version, you need to have the
 versioning software ``git`` installed. The only change in the procedure
 is to replace ``admcycles`` in the any of the command above by
-``git+https://gitlab.com/jo314schmitt/admcycles``.
+``git+https://gitlab.com/modulispaces/admcycles``.
 
 Upgrade
 ^^^^^^^
@@ -118,7 +131,7 @@ Use without installation
 To use the package without installing, download the package as a ``.zip`` or
 ``.tar.gz``-file either from `PyPI <https://pypi.org/project/admcycles/>`_ or
 from `gitlab
-<https://gitlab.com/jo314schmitt/admcycles/-/archive/master/admcycles-master.zip>`__.
+<https://gitlab.com/modulispaces/admcycles/-/archive/master/admcycles-master.zip>`__.
 Unpack the ``.zip`` or ``.tar.gz`` file. This creates a folder which should
 contain a file ``setup.py``. In order to use the
 module, you need to run Sage from this folder. For example, if the full path of
@@ -181,7 +194,7 @@ Here is a more advanced computation::
 Building documentation
 ----------------------
 
-The documentation is available online at https://jo314schmitt.gitlab.io/admcycles/
+The documentation is available online at https://modulispaces.gitlab.io/admcycles/
 
 You can alternatively build the documentation as follows. Go in the repository
 docs/ and then run in a console::
@@ -190,7 +203,12 @@ docs/ and then run in a console::
     (sage-sh)$ make html
     (sage-sh)$ exit
 
-The documentation is then available in the folder docs/build/html/.
+The documentation is then available in the folder docs/build/html/. Note that you
+need the package `nbsphinx <https://nbsphinx.readthedocs.io/en/0.8.12/>`_ to compile
+the full documentation including the example Jupyter notebooks. On most systems, you
+should be able to install nbsphinx by typing::
+
+    $ sage -pip install nbsphinx
 
 Running doctests
 ----------------

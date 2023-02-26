@@ -2,15 +2,16 @@
 .. admcycles documentation master file
 
 
-Welcome to admcycles's documentation!
-=====================================
+Welcome to the admcycles documentation!
+=======================================
 
-Some examples are available in the :ref:`tutorial`
+Some examples are available in the :ref:`tutorial`.
 
 .. toctree::
    :maxdepth: 2
 
    tutorial
+   examples
    DRmodule
    admcyclesmodule
    stable_graph

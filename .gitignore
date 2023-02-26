@@ -2,3 +2,5 @@
 docs/build
 sage_history.txt
 *.term  # terminals in cocalc
+docs/notebooks/*.rst
+docs/notebooks/*.asciidoc

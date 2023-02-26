@@ -20,6 +20,10 @@ References
    *Quadratic double ramification integrals and the noncommutative KdV hierarchy*
    :arxiv:`1909.11617` [math.AG]
 
+.. [CanLars] Samir Canning, Hannah Larson
+   *The Chow rings of the moduli spaces of curves of genus 7, 8, and 9*
+   :arxiv:`2104.05820` [math.AG]
+
 .. [CMSZ2020] D. Chen, M. Möller, A. Sauvaget, D. Zagier
    *Masur–Veech volumes and intersection theory on moduli spaces of Abelian differentials*
    Invent. Math. 222 (2020), 283-373.

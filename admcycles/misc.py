@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 # ****************************************************************************
 #       Copyright (C) 2021, Vincent Delecroix <20100.delecroix@gmail.com>
 #

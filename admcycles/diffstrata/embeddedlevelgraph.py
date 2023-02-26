@@ -1,6 +1,3 @@
-from __future__ import absolute_import
-from __future__ import print_function
-
 import itertools
 
 # pylint does not know sage
@@ -110,7 +107,7 @@ class EmbeddedLevelGraph(SageObject):
             for v in LG.verticesonlevel(internal_l):
                 print("* A vertex (number %r) of genus %r" % (v, LG.genus(v)))
         levels_of_mps = list(
-            set([LG.level_number(LG.levelofleg(leg)) for leg in self.dmp]))
+            set(LG.level_number(LG.levelofleg(leg)) for leg in self.dmp))
         print("The marked points are on level%s" %
               _list_print(sorted(levels_of_mps)))
         print("More precisely, we have:")
@@ -249,7 +246,7 @@ class EmbeddedLevelGraph(SageObject):
           corresponding to the pole that resi should be attached to.
         """
         # remove any that might already be there:
-        existing_residues = [v for v in self.LG.underlying_graph.vertices()
+        existing_residues = [v for v in self.LG.underlying_graph.vertices(sort=True)
                              if v[2] == 'res']
         for v in existing_residues:
             self.LG.underlying_graph.delete_vertex(v)
@@ -419,15 +416,12 @@ class EmbeddedLevelGraph(SageObject):
         other_level = self.LG.level_number(self.LG.levelofleg(other_leg))
         if level != other_level:
             return False
-        assert(level == other_level)
+        assert level == other_level
         emb_leg = self.level(level)._leg_dict[leg]
         emb_other_leg = self.level(level)._leg_dict[other_leg]
         for orbit in self.level(level).leg_orbits:
             if emb_leg in orbit:
-                if emb_other_leg in orbit:
-                    return True
-                else:
-                    return False
+                return emb_other_leg in orbit
         else:
             raise RuntimeError(
                 "leg %r not in any orbit %r of %r" %
@@ -744,7 +738,7 @@ class EmbeddedLevelGraph(SageObject):
 
         OUTPUT:
 
-        An iterator going trough isomorphisms. Each isomorphism is encoded by a
+        An iterator going through isomorphisms. Each isomorphism is encoded by a
         pair of dictionaries ``(vertex_map, leg_map)`` The dictionaries
         ``vertex_map`` (respectively ``leg_map``) is to the mapping of the
         vertices (resp. legs) of ``self.LG`` to the vertices (resp. legs) of
@@ -910,7 +904,7 @@ class EmbeddedLevelGraph(SageObject):
         def vertex_maps(sl, tl):
             if not sl:
                 # all entries of tl should be None at this point:
-                assert(all(tv is None for tv in tl))
+                assert all(tv is None for tv in tl)
                 legal_v_maps.append(curr_v_map.copy())
                 return
             curr_v = sl.pop()
@@ -941,7 +935,7 @@ class EmbeddedLevelGraph(SageObject):
         def leg_maps(sl, tl):
             if not sl:
                 # all entries of tl should be None at this point:
-                assert(all(tleg is None for tleg in tl))
+                assert all(tleg is None for tleg in tl)
                 legal_l_maps.append(curr_l_map.copy())
                 return
             curr_l = sl.pop()

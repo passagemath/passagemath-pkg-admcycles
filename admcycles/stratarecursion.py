@@ -1,23 +1,12 @@
-r"""
-Recursive computation of strata of k-differentials
+# -*- coding: utf-8 -*-
+r""" Recursive computation of strata of k-differentials
 
 This is following the papers [FaPa18]_ by Farkas-Pandharipande and [Sch18]_ by Schmitt.
 """
-from __future__ import absolute_import, print_function
-from six.moves import range
-from .stable_graph import StableGraph
-from admcycles.double_ramification_cycle import DR_cycle
-import admcycles.diffstrata.sig
-import admcycles.diffstrata.generalisedstratum
-import admcycles.diffstrata.spinstratum
-from .tautological_ring import TautologicalRing
 
-import itertools
+from collections.abc import Iterable
 from copy import deepcopy
-try:
-    from collections.abc import Iterable
-except ImportError:
-    from collections import Iterable
+import itertools
 
 from sage.misc.misc import subsets
 from sage.combinat.integer_vector import IntegerVectors
@@ -27,6 +16,13 @@ from sage.rings.all import ZZ
 from sage.misc.cachefunc import cached_function
 from sage.combinat.words.word import Word
 from sage.functions.other import ceil
+
+from .stable_graph import StableGraph
+from admcycles.double_ramification_cycle import DR_cycle
+import admcycles.diffstrata.sig
+import admcycles.diffstrata.generalisedstratum
+import admcycles.diffstrata.spinstratum
+from .tautological_ring import TautologicalRing
 
 # Given a genus g, an order k and a partition mu of k(2g-2), twistenum
 # returns a list of graphs with twists
@@ -360,6 +356,19 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
 
         sage: c = Strataclass(1,1,(8,-2,-2,-2,-2), res_cond=((0,1,1,0,0),))
 
+    Using the parameter xi_power, we can observe an interesting relationship between strata with
+    xi-insertions and higher terms in Pixton's formula of the double ramification cycle::
+
+        sage: from admcycles import DR_cycle
+        sage: g=0; mu = [11,4,-8,-2,-5,-2]; A = [a+1 for a in mu]
+        sage: n = len(mu); adddeg = 1
+        sage: D = DR_cycle(g,A,rpoly=True,d=g+adddeg,chiodo_coeff=True)
+        sage: v = vector(QQ,[a[adddeg] for a in D.basis_vector()])
+        sage: S = Strataclass(g,1,mu,xi_power=adddeg)
+        sage: print(v); print(-S.basis_vector())
+        (0, 0, -4, 7, 2, 4, 2, 0, -1, 0, 0, 0, 0, 2, 0, 2)
+        (0, 0, -4, 7, 2, 4, 2, 0, -1, 0, 0, 0, 0, 2, 0, 2)
+
     We can use the function to compute spin stratum class, with or without the assumption of the
     conjecture of spin Pixton formula::
 
@@ -406,10 +415,10 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
         elif res_cond == () and meromorphic and spin_conj:
             method = 'pull'  # in this cases, we do not use diffstrata
 
-    if (g == 0):
+    if (g == 0) and not (res_cond or xi_power):
         return R.fundamental_class()
 
-    if all(m == 0 for m in mu):
+    if all(m == 0 for m in mu) and not (res_cond or xi_power):
         return -R.fundamental_class() if spin else R.fundamental_class()
 
     if method == 'diffstrata' or xi_power > 0 or any(isinstance(rc, Iterable) for rc in res_cond):
