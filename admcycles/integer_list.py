@@ -92,6 +92,26 @@ def multiset_permutation_next_lex(l):
     return 1
 
 
+def multiset_permutations(l):
+    r"""
+    Iterator through the multiset permutations of ``l``.
+
+    EXAMPLES::
+
+        sage: from admcycles.integer_list import multiset_permutations
+        sage: list(multiset_permutations([0, 0, 1]))
+        [[0, 0, 1], [0, 1, 0], [1, 0, 0]]
+        sage: list(multiset_permutations([0, 1, 1]))
+        [[0, 1, 1], [1, 0, 1], [1, 1, 0]]
+        sage: list(multiset_permutations([0, 1, 0, 1]))
+        [[0, 0, 1, 1], [0, 1, 0, 1], [0, 1, 1, 0], [1, 0, 0, 1], [1, 0, 1, 0], [1, 1, 0, 0]]
+    """
+    l = sorted(l)
+    yield l[:]
+    while multiset_permutation_next_lex(l):
+        yield l[:]
+
+
 def integer_lists_lex(min_sum, max_sum, floor, ceiling):
     r"""
     Return the list of integers with sum between ``min_sum`` and ``max_sum``,

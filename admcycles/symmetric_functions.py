@@ -26,8 +26,9 @@ import sage.combinat.partition
 import sage.combinat.vector_partition
 from sage.rings.integer_ring import ZZ
 from sage.rings.rational_field import QQ
+from sage.matrix.constructor import matrix
 
-from .integer_list import integer_lists_lex, ordered_set_partitions, integer_lists_lex_prev
+from .integer_list import integer_lists_lex, ordered_set_partitions, integer_lists_lex_prev, integer_lists_lex_last, multiset_permutations
 
 BASIS_MONOMIAL = 0
 BASIS_POWERSUM = 1
@@ -215,7 +216,7 @@ class VectorPartition(SageObject):
     r"""
     VectorPartition.
 
-    A multipartition is a multiset of vectors in `\NN^k` where `\NN` is the set
+    A vector partition is a multiset of vectors in `\NN^k` where `\NN` is the set
     of non-negative integers.
 
     EXAMPLES::
@@ -441,7 +442,7 @@ class VectorPartition(SageObject):
 
     def multiplicity(self, v, with_sum=False):
         r"""
-        Return the multiplicity of the vector ``v`` in this multipartition.
+        Return the multiplicity of the vector ``v`` in this vector partition.
 
         EXAMPLES::
 
@@ -541,11 +542,34 @@ class VectorPartition(SageObject):
                 return False
         return True
 
+    def to_partition_partition(self):
+        r"""
+        Return the partition partition representing this vector partition.
+
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import VectorPartition
+            sage: vp = VectorPartition('(2, 0)^1(1,1)^2(0,2)^3(1,0)^4(0,1)^5')
+            sage: vp.to_partition_partition()
+            VectorPartition('(2,0)^4(1,1)^2(1,0)^9')
+        """
+        if not self._data:
+            return self
+        data = {}
+        for x in self._data:
+            part = tuple(sorted(x[1:-1], reverse=True))
+            mult = x[-1]
+            if part in data:
+                data[part] += mult
+            else:
+                data[part] = mult
+        return VectorPartition(data)
+
     def is_symmetric(self):
         r"""
-        Return whether this multipartition is symmetric.
+        Return whether this vector partition is symmetric.
 
-        A multipartition is *symmetric* if it is invariant
+        A vector partition is *symmetric* if it is invariant
         under the symmetric group.
 
         EXAMPLES::
@@ -814,7 +838,7 @@ class VectorPartition(SageObject):
 
     def expand_monomial(self, R):
         r"""
-        Return the monomial polynomial associated to this multipartition in the
+        Return the monomial polynomial associated to this vector partition in the
         polynomial ring ``R``.
 
         EXAMPLES::
@@ -839,10 +863,10 @@ class VectorPartition(SageObject):
             return R.one()
         k = len(self._data[0]) - 2
         gens, n = self._check_polynomial_ring(R)
-        multiplicities = [x[-1] for x in self._data]
-        ans = []
         if sum(x[-1] for x in self._data) > n:
             return R.zero()
+        multiplicities = [x[-1] for x in self._data]
+        ans = []
         for indices in ordered_set_partitions(multiplicities + [n - sum(multiplicities)]):
             ans.append(prod(gens[i][j]**x[i + 1]
                        for x, x_indices in zip(self._data, indices)
@@ -850,9 +874,82 @@ class VectorPartition(SageObject):
                        for i in range(k)))
         return R.sum(ans)
 
+    def expand_wreath_monomial(self, R):
+        r"""
+        Expansion of the wreath monomials in the polynomial ring ``R``.
+
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import VectorPartition, partition_partitions_d_n
+            sage: R = QQ['x0,y0,x1,y1,x2,y2']
+            sage: for n in range(1, 5):
+            ....:     for vp in partition_partitions_d_n(2, n):
+            ....:         print(vp)
+            ....:         print(vp.expand_wreath_monomial(R))
+            VectorPartition('(1,0)^1')
+            x0 + y0 + x1 + y1 + x2 + y2
+            VectorPartition('(1,1)^1')
+            x0*y0 + x1*y1 + x2*y2
+            VectorPartition('(2,0)^1')
+            x0^2 + y0^2 + x1^2 + y1^2 + x2^2 + y2^2
+            VectorPartition('(1,0)^2')
+            x0*x1 + y0*x1 + x0*y1 + y0*y1 + ... + y1*y2
+            VectorPartition('(2,1)^1')
+            x0^2*y0 + x0*y0^2 + x1^2*y1 + x1*y1^2 + x2^2*y2 + x2*y2^2
+            VectorPartition('(3,0)^1')
+            x0^3 + y0^3 + x1^3 + y1^3 + x2^3 + y2^3
+            VectorPartition('(1,1)^1(1,0)^1')
+            x0*y0*x1 + x0*y0*y1 + x0*x1*y1 + y0*x1*y1 + ... + y1*x2*y2
+            VectorPartition('(2,0)^1(1,0)^1')
+            x0^2*x1 + y0^2*x1 + x0*x1^2 + y0*x1^2 + x0^2*y1 + y0^2*y1 + x0*y1^2 + y0*y1^2 + ... + y1*y2^2
+            VectorPartition('(1,0)^3')
+            x0*x1*x2 + y0*x1*x2 + x0*y1*x2 + y0*y1*x2 + x0*x1*y2 + y0*x1*y2 + x0*y1*y2 + y0*y1*y2
+            VectorPartition('(2,2)^1')
+            x0^2*y0^2 + x1^2*y1^2 + x2^2*y2^2
+            VectorPartition('(3,1)^1')
+            x0^3*y0 + x0*y0^3 + x1^3*y1 + x1*y1^3 + x2^3*y2 + x2*y2^3
+            VectorPartition('(4,0)^1')
+            x0^4 + y0^4 + x1^4 + y1^4 + x2^4 + y2^4
+            VectorPartition('(2,1)^1(1,0)^1')
+            x0^2*y0*x1 + x0*y0^2*x1 + x0^2*y0*y1 + x0*y0^2*y1 + x0*x1^2*y1 + y0*x1^2*y1 + ... + y1*x2*y2^2
+            VectorPartition('(3,0)^1(1,0)^1')
+            x0^3*x1 + y0^3*x1 + x0*x1^3 + y0*x1^3 + x0^3*y1 + y0^3*y1 + x0*y1^3 + y0*y1^3 + ... + y1*y2^3
+            VectorPartition('(1,1)^2')
+            x0*y0*x1*y1 + x0*y0*x2*y2 + x1*y1*x2*y2
+            VectorPartition('(2,0)^1(1,1)^1')
+            x0*y0*x1^2 + x0^2*x1*y1 + y0^2*x1*y1 + x0*y0*y1^2 + ... + x1*y1*y2^2
+            VectorPartition('(2,0)^2')
+            x0^2*x1^2 + y0^2*x1^2 + x0^2*y1^2 + y0^2*y1^2 + ... + y1^2*y2^2
+            VectorPartition('(1,1)^1(1,0)^2')
+            x0*y0*x1*x2 + ... + y0*y1*x2*y2
+            VectorPartition('(2,0)^1(1,0)^2')
+            x0^2*x1*x2 + ... + y0*y1*y2^2
+            VectorPartition('(1,0)^4')
+            0
+        """
+        if not self:
+            return R.one()
+        if not self.is_partition_partition():
+            raise ValueError('expand_wreath_monomial: not a partition partition')
+        k = len(self._data[0]) - 2
+        gens, n = self._check_polynomial_ring(R)
+        if len(self) > n:
+            return R.zero()
+        parts = [x[1:-1] for x in self._data] + [[0] * k]
+        parts_indices = []
+        for i, x in enumerate(self._data):
+            parts_indices.extend([i] * x[-1])
+        parts_indices.extend([len(self._data)] * (n - len(self)))
+        assert len(parts_indices) == n
+        monomials = []
+        for perm_parts_indices in multiset_permutations(parts_indices):
+            for perm in itertools.product(*[multiset_permutations(parts[i]) for i in perm_parts_indices]):
+                monomials.append(prod(gens[j][i]**perm[i][j] for i in range(n) for j in range(k)))
+        return R.sum(monomials)
+
     def expand_powersum(self, R):
         r"""
-        Return the powersum associated to this multipartition in the polynomial
+        Return the powersum associated to this vector partition in the polynomial
         ring ``R``.
 
         EXAMPLES::
@@ -878,30 +975,16 @@ class VectorPartition(SageObject):
             y1 + y2 + y3
             sage: VectorPartition('(1,3,2)^1').expand_powersum(R3)
             x1*y1^3*z1^2 + x2*y2^3*z2^2 + x3*y3^3*z3^2
-
-        The powersum is a multiplicative basis::
-
-            sage: vp1 = VectorPartition('(2,1,0)^1')
-            sage: vp2 = VectorPartition('(1,1,1)^1')
-            sage: vp1.expand_powersum(R1) * vp2.expand_powersum(R1) == (vp1 + vp2).expand_powersum(R1)
-            True
-            sage: vp1.expand_powersum(R2) * vp2.expand_powersum(R2) == (vp1 + vp2).expand_powersum(R2)
-            True
-            sage: vp1.expand_powersum(R3) * vp2.expand_powersum(R3) == (vp1 + vp2).expand_powersum(R3)
-            True
         """
         if not self:
             return R.one()
         k = len(self._data[0]) - 2
         gens, n = self._check_polynomial_ring(R)
-        ans = []
-        for x in self._data:
-            ans.append(R.sum(R.prod(gens[i][j]**x[i + 1] for i in range(k)) for j in range(n)) ** x[-1])
-        return R.prod(ans)
+        return R.sum(coeff * vp.expand_monomial(R) for vp, coeff in self.powersum_to_monomial(n).items())
 
     def expand_elementary(self, R):
         r"""
-        Return the elementary polynomial associated to this multipartition in
+        Return the elementary polynomial associated to this vector partition in
         the polynomial ring ``R``.
 
         EXAMPLES::
@@ -925,20 +1008,13 @@ class VectorPartition(SageObject):
         """
         if not self:
             return R.one()
+        k = len(self._data[0]) - 2
         gens, n = self._check_polynomial_ring(R)
-        if any(x[0] > n for x in self._data):
-            return R.zero()
-        ans = []
-        for x in self._data:
-            multiplicities = x[1:-1]
-            ans.append(R.sum(R.prod(gens[i][j] for i, iindices in enumerate(indices[:-1])
-                             for j in iindices)
-                             for indices in ordered_set_partitions(multiplicities + (n - x[0],)))**x[-1])
-        return R.prod(ans)
+        return R.sum(coeff * vp.expand_monomial(R) for vp, coeff in self.elementary_to_monomial(n).items())
 
     def expand_homogeneous(self, R):
         r"""
-        Return the complete homogeneous polynomial associated to this multipartition
+        Return the complete homogeneous polynomial associated to this vector partition
         in the polynomial ring ``R``.
 
         EXAMPLES::
@@ -950,19 +1026,11 @@ class VectorPartition(SageObject):
 
             sage: VectorPartition('(2, 1)').expand_homogeneous(QQ['x1,y1,x2,y2,x3,y3,x4,y4'])
             3*x1^2*y1 + 2*x1*y1*x2 + y1*x2^2 + ... + 2*x2*x4*y4 + 2*x3*x4*y4 + 3*x4^2*y4
-
-        TESTS::
-
-            sage: from admcycles.symmetric_functions import VectorPartition
-            sage: Sh = SymmetricFunctions(QQ).homogeneous()
-            sage: R4 = QQ['x0,x1,x2,x3']
-            sage: vp = VectorPartition('(4)')
-            sage: vp.expand_homogeneous(R4) == Sh(vp.sage_partition()).expand(4)
-            True
         """
         if not self:
             return R.one()
-        return R.sum(coeff * vp.expand_monomial(R) for vp, coeff in self.homogeneous_to_monomial().items())
+        gens, n = self._check_polynomial_ring(R)
+        return R.sum(coeff * vp.expand_monomial(R) for vp, coeff in self.homogeneous_to_monomial(n).items())
 
     ###################
     # Change of bases #
@@ -997,51 +1065,44 @@ class VectorPartition(SageObject):
             return {self: ZZ.one()}
         return self._base_change(basis1, basis2)(self)
 
-    # TODO: this could be optimized a lot
     def wreath_change_of_basis(self, basis1, basis2):
         r"""
         EXAMPLES::
 
             sage: from admcycles.symmetric_functions import VectorPartition
-            sage: vp = VectorPartition('(2,0)(1,0)^2')
-            sage: _ = vp.wreath_change_of_basis('p', 'e')
-            sage: _ = vp.wreath_change_of_basis('e', 'h')
-            sage: _ = vp.wreath_change_of_basis('h', 'p')
+            sage: vp = VectorPartition('(2,0)(1,1)^2')
+            sage: _ = vp.wreath_change_of_basis('m', 'p')
+            sage: _ = vp.wreath_change_of_basis('p', 'm')
         """
-        ans = self.change_of_basis(basis1, basis2)
-        ans_sym = {}
-        for vp, coeff in ans.items():
-            data = [(x[0],) + tuple(sorted(x[1:-1], reverse=True)) + (x[-1],) for x in vp._data]
-            data.sort()
-            clean_data = []
-            i = 0
-            x = y = data[0][1:-1]
-            while i < len(data):
-                mult = data[i][-1]
-                j = i + 1
-                while j < len(data):
-                    y = data[j][1:-1]
-                    if x != y:
-                        break
-                    mult += data[j][-1]
-                    j += 1
-                clean_data.append(data[i][:-1] + (mult,))
-                i = j
-                x = y
-            vp_sym = VectorPartition._new(tuple(clean_data))
-            assert vp_sym.is_partition_partition()
-            if vp_sym in ans_sym:
-                if ans_sym[vp_sym] == -coeff:
-                    del ans_sym[vp_sym]
-                else:
-                    ans_sym[vp_sym] += coeff
-            else:
-                ans_sym[vp_sym] = coeff
-        return ans_sym
+        basis1 = get_basis(basis1)
+        basis2 = get_basis(basis2)
+        if basis1 not in [BASIS_MONOMIAL, BASIS_POWERSUM] or basis2 not in [BASIS_MONOMIAL, BASIS_POWERSUM]:
+            raise ValueError('only monomial and powersum exist for wreath polynomials')
+        if basis1 == basis2:
+            return {self: ZZ.one()}
+        elif basis1 == BASIS_MONOMIAL:
+            return self.wreath_monomial_to_wreath_powersum()
+        else:
+            return self.wreath_powersum_to_wreath_monomial()
 
-    def powersum_to_monomial(self):
+    def _multiplicative_to_monomial(self, on_basis, n=None):
+        if not self:
+            return {self: ZZ.one()}
+
+        ans = {VectorPartition._new(()): ZZ.one()}
+        for x in self._data:
+            term = on_basis(x, n)
+            for _ in range(x[-1]):
+                ans = dict_mul(ans, term, VectorPartition.monomial_product, args=(n,))
+        return ans
+
+    @staticmethod
+    def _powersum_to_monomial_on_basis(x, n):
+        return {VectorPartition._new((x[:-1] + (1,),)): ZZ.one()}
+
+    def powersum_to_monomial(self, n=None):
         r"""
-        Return a dictionary of the expression of this multipartition
+        Return a dictionary of the expression of this vector partition
         interpreted as a powersum in the monomial basis.
 
         We simply expand the product of monomials given that `p_{(a_1, a_2,
@@ -1053,29 +1114,54 @@ class VectorPartition(SageObject):
             sage: VectorPartition('(3,1,2)').powersum_to_monomial()
             {VectorPartition('(3,1,2)^1'): 1}
 
-            sage: vp = VectorPartition('(2,0)^1(0,2)^1(1,1)^2')
-            sage: ans = vp.powersum_to_monomial()
-            sage: R1 = QQ['x1,y1']
-            sage: R2 = QQ['x1,y1,x2,y2']
-            sage: R3 = QQ['x1,y1,x2,y2,x3,y3']
-            sage: R4 = QQ['x1,y1,x2,y2,x3,y3,x4,y4']
-            sage: R5 = QQ['x1,y1,x2,y2,x3,y3,x4,y4,x5,y5']
-            sage: all(vp.expand_powersum(R) == sum(coeff * vp2.expand_monomial(R) for vp2, coeff in ans.items()) for R in [R1, R2, R3, R4, R5])
+            sage: VectorPartition('(1,1)(1,0)^2').powersum_to_monomial() == {VectorPartition('(1,1)^1(1,0)^2'): 2,
+            ....:                 VectorPartition('(2,1)^1(1,0)^1'): 2, VectorPartition('(2,0)^1(1,1)^1'): 1, VectorPartition('(3,1)^1'): 1}
+            True
+        """
+        return self._multiplicative_to_monomial(self._powersum_to_monomial_on_basis, n)
+
+    def wreath_powersum_to_wreath_monomial(self, n=None):
+        r"""
+        Return a dictionary of the expression of this partition partition
+        interpreted as a wreath powersum in the wreath monomial basis.
+
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import VectorPartition
+            sage: VectorPartition('(3,2,1)').wreath_powersum_to_wreath_monomial()
+            {VectorPartition('(3,2,1)^1'): 1}
+
+            sage: vp = VectorPartition('(1,1)(1,0)^2')
+            sage: ans = {VectorPartition('(1,1)^2'): 4,
+            ....:        VectorPartition('(2,2)^1'): 2,
+            ....:        VectorPartition('(1,1)^1(1,0)^2'): 2,
+            ....:        VectorPartition('(2,1)^1(1,0)^1'): 2,
+            ....:        VectorPartition('(2,0)^1(1,1)^1'): 1,
+            ....:        VectorPartition('(3,1)^1'): 1}
+            sage: vp.wreath_powersum_to_wreath_monomial() == ans
             True
         """
         if not self:
             return {self: ZZ.one()}
+        if not self.is_partition_partition():
+            raise ValueError('wreath_powersum_to_wreath_monomial: not a partition partition')
 
         ans = {VectorPartition._new(()): ZZ.one()}
         for x in self._data:
-            powersum = {VectorPartition._new((x[:-1] + (1,),)): ZZ.one()}
+            term = self._powersum_to_monomial_on_basis(x, n)
+            assert all(vp.is_partition_partition() for vp in term)
             for _ in range(x[-1]):
-                ans = dict_mul(ans, powersum, VectorPartition.monomial_product)
+                ans = dict_mul(ans, term, VectorPartition.wreath_monomial_product, args=(n,))
         return ans
+
+    @staticmethod
+    def _elementary_to_monomial_on_basis(x, n):
+        d = len(x) - 2
+        return {VectorPartition._new(tuple((1,) + tuple_basis(d, i) + (x[i + 1],) for i in range(d - 1, -1, -1) if x[i + 1])): ZZ.one()}
 
     def elementary_to_monomial(self, n=None):
         r"""
-        Return a dictionary of the expression of this multipartition
+        Return a dictionary of the expression of this vector partition
         interpreted as a powersum in the monomial basis.
 
         We simply expand the product of monomials given that `e_{(a_1, a_2,
@@ -1095,20 +1181,15 @@ class VectorPartition(SageObject):
             sage: vp.expand_elementary(R) == sum(coeff * vp2.expand_monomial(R) for vp2, coeff in ans.items())
             True
         """
-        if not self:
-            return {self: ZZ.one()}
+        return self._multiplicative_to_monomial(self._elementary_to_monomial_on_basis, n)
 
-        deg = self.degree()
-        ans = {VectorPartition._new(()): ZZ.one()}
-        for x in self._data:
-            elementary = {VectorPartition._new(tuple((1,) + tuple_basis(deg, i) + (x[i + 1],) for i in range(deg - 1, -1, -1) if x[i + 1])): ZZ.one()}
-            for _ in range(x[-1]):
-                ans = dict_mul(ans, elementary, VectorPartition.monomial_product, args=(n,))
-        return ans
+    @staticmethod
+    def _homogeneous_to_monomial_on_basis(x, n):
+        return {vp: prod(multinomial(vv)**mult for vv, mult in vp.factored()) for vp in vector_partitions_v(x[1:-1]) if n is None or len(vp) <= n}
 
     def homogeneous_to_monomial(self, n=None):
         r"""
-        Return a dictionary of the expression of this multipartition
+        Return a dictionary of the expression of this vector partition
         interpreted as a homogeneous in the monomial basis.
 
         For a vector partition `[v]` of length one we use the formula
@@ -1143,19 +1224,11 @@ class VectorPartition(SageObject):
             ....:     VectorPartition('(1,1)^1'): 2}
             True
         """
-        if not self:
-            return {self: ZZ.one()}
-
-        ans = {VectorPartition._new(()): ZZ.one()}
-        for x in self._data:
-            homogeneous = {vp: prod(multinomial(vv)**mult for vv, mult in vp.factored()) for vp in vector_partitions_v(x[1:-1]) if n is None or len(vp) <= n}
-            for _ in range(x[-1]):
-                ans = dict_mul(ans, homogeneous, VectorPartition.monomial_product, args=(n,))
-        return ans
+        return self._multiplicative_to_monomial(self._homogeneous_to_monomial_on_basis, n)
 
     def monomial_to_powersum(self):
         r"""
-        Return a dictionary of the expression of this multipartition
+        Return a dictionary of the expression of this vector partition
         interpreted as a monomial in the powersum basis.
 
         EXAMPLES::
@@ -1181,6 +1254,34 @@ class VectorPartition(SageObject):
         while remaining:
             item = max(remaining, key=lambda vp: len(vp))
             x = item.powersum_to_monomial()
+            coeff = remaining[item] / ZZ(x[item])
+            if item in ans:
+                ans[item] += coeff
+            else:
+                ans[item] = coeff
+            dict_add_inplace(remaining, x, -coeff)
+        return ans
+
+    def wreath_monomial_to_wreath_powersum(self):
+        r"""
+        Return a dictionary of the expression of this vector partition
+        interpreted as a wreath monomial in the powersum basis.
+
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import VectorPartition
+            sage: VectorPartition('(2,1)').wreath_monomial_to_wreath_powersum()
+            {VectorPartition('(2,1)^1'): 1}
+            sage: VectorPartition('(1,1)(1,0)').wreath_monomial_to_wreath_powersum()
+            {VectorPartition('(1,1)^1(1,0)^1'): 1, VectorPartition('(2,1)^1'): -1}
+            sage: len(VectorPartition('(2,0)(1,1)(1,0)').wreath_monomial_to_wreath_powersum())
+            7
+        """
+        ans = {}
+        remaining = {self: QQ.one()}
+        while remaining:
+            item = max(remaining, key=lambda vp: len(vp))
+            x = item.wreath_powersum_to_wreath_monomial()
             coeff = remaining[item] / ZZ(x[item])
             if item in ans:
                 ans[item] += coeff
@@ -1452,6 +1553,50 @@ class VectorPartition(SageObject):
                 ans[vp] += mult
         return ans
 
+    def unsymmetrizations(self):
+        r"""
+        Iterator through the vector partition in the wreat orbit of this partition partition.
+
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import VectorPartition
+            sage: list(VectorPartition('(1,0)').unsymmetrizations())
+            [VectorPartition('(0,1)^1'), VectorPartition('(1,0)^1')]
+            sage: list(VectorPartition('(1,1)^2').unsymmetrizations())
+            [VectorPartition('(1,1)^2')]
+            sage: list(VectorPartition('(1,0)^3').unsymmetrizations())
+            [VectorPartition('(0,1)^3'),
+             VectorPartition('(1,0)^1(0,1)^2'),
+             VectorPartition('(1,0)^2(0,1)^1'),
+             VectorPartition('(1,0)^3')]
+        """
+        if not self:
+            yield self
+            return
+        if not self.is_partition_partition():
+            raise ValueError('expand_wreath_monomial: not a partition partition')
+        k = len(self._data[0]) - 2
+        parts = [x[1:-1] for x in self._data]
+        perm_parts = [list(multiset_permutations(part)) for part in parts]
+        perm_parts_indices = [range(len(pp)) for pp in perm_parts]
+        for selection in itertools.product(*[itertools.combinations_with_replacement(ppi, x[-1]) for x, ppi in zip(self._data, perm_parts_indices)]):
+            yield VectorPartition([perm_parts[i][j] for i in range(len(parts)) for j in selection[i]])
+
+    def wreath_monomial_product(self, other, n=None):
+        r"""
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import VectorPartition
+            sage: vp = VectorPartition('(1,0)')
+            sage: ans = {VectorPartition('(1,1)^1'): 2, VectorPartition('(1,0)^2'): 2, VectorPartition('(2,0)^1'): 1}
+            sage: vp.wreath_monomial_product(vp) == ans
+            True
+        """
+        # TODO: do something less naive than filtering here!
+        ans = {}
+        for vp1, vp2 in itertools.product(self.unsymmetrizations(), other.unsymmetrizations()):
+            dict_add_inplace(ans, {vp: coeff for vp, coeff in vp1.monomial_product(vp2, n).items() if vp.is_partition_partition()})
+        return ans
 
 def multiplicity_splitting_rec(mult1, mult2, res, i):
     r"""
@@ -1523,12 +1668,128 @@ def list_sub_inplace(l1, l2, coeff=1):
 def vector_partitions_v(v):
     r"""
     Return the list of vector partitions with sum ``v``
+
+    EXAMPLES::
+
+        sage: from admcycles.symmetric_functions import vector_partitions_v
+        sage: list(vector_partitions_v((1, 1)))
+        [VectorPartition('(1,1)^1'), VectorPartition('(1,0)^1(0,1)^1')]
+        sage: list(vector_partitions_v((2, 0)))
+        [VectorPartition('(2,0)^1'), VectorPartition('(1,0)^2')]
+        sage: list(vector_partitions_v((0, 2)))
+        [VectorPartition('(0,2)^1'), VectorPartition('(0,1)^2')]
+        sage: list(vector_partitions_v((2, 2)))
+        [VectorPartition('(2,2)^1'),
+         VectorPartition('(2,1)^1(0,1)^1'),
+         VectorPartition('(1,2)^1(1,0)^1'),
+         VectorPartition('(2,0)^1(0,2)^1'),
+         VectorPartition('(2,0)^1(0,1)^2'),
+         VectorPartition('(1,1)^2'),
+         VectorPartition('(1,1)^1(1,0)^1(0,1)^1'),
+         VectorPartition('(0,2)^1(1,0)^2'),
+         VectorPartition('(1,0)^2(0,1)^2')]
+
+    TESTS::
+
+        sage: from admcycles.symmetric_functions import vector_partitions_v, VectorPartition
+        sage: vps = list(vector_partitions_v((2, 2, 1)))
+        sage: assert VectorPartition('(1,0,1)^1(0,2,0)^1(1,0,0)^1') in vps
+
     """
-    # TODO: do something less stupid!!
-    v = tuple(v)
-    for vp in vector_partitions_d_n(len(v), sum(v)):
-        if vp.sum() == v:
-            yield vp
+    if not isinstance(v, (tuple, list)) or not all(isinstance(i, numbers.Integral) and i >= 0 for i in v):
+        raise ValueError
+
+    if not any(v):
+        yield VectorPartition()
+        return
+
+    v = tuple(map(int, v))
+    d = len(v)
+    n = sum(v)
+    v0 = list(v)
+    sums = [n]
+    parts = [v0]
+    mults = [1]
+    remainder = [0] * d
+    while True:
+        assert len(sums) == len(parts) == len(mults)
+        assert all(sum(x) == s for x, s in zip(parts, sums))
+        assert sum(a * b for a, b in zip(mults, sums)) == n
+        assert len(set(map(tuple, parts))) == len(parts)
+        assert sorted(sums, reverse=True) == sums
+        data = [(s,) + tuple(x) + (m,) for s, x, m in zip(reversed(sums), reversed(parts), reversed(mults))]
+        vp = VectorPartition._new(tuple(data))
+        vp._check()
+        assert vp.sum() == v
+        yield vp
+
+        # remove all parts with sum one
+        while sums and sums[-1] == 1:
+            list_add_inplace(remainder, parts[-1], mults[-1])
+            sums.pop()
+            parts.pop()
+            mults.pop()
+        if not sums:
+            return
+        data = [(s,) + tuple(x) + (m,) for s, x, m in zip(reversed(sums), reversed(parts), reversed(mults))]
+        vp = VectorPartition._new(tuple(data))
+
+        # remove the smallest part (without multiplicity)
+        list_add_inplace(remainder, parts[-1])
+        if mults[-1] > 1:
+            s = sums[-1]
+            x = parts[-1][:]
+            mults[-1] -= 1
+        else:
+            s = sums.pop()
+            x = parts.pop()
+            mults.pop()
+        assert sum(a * b for a, b in zip(mults, sums)) + sum(remainder) == n
+        data = [(s,) + tuple(x) + (m,) for s, x, m in zip(reversed(sums), reversed(parts), reversed(mults))]
+        vp = VectorPartition._new(tuple(data))
+
+        # now add the largest possible parts smaller than x (which has sum s)
+        # up to remainder
+        m = sum(remainder)
+        while m:
+            assert sum(remainder) == m
+            assert sum(x) == s
+            if s > m:
+                # we need to decrease the sum of next part, we can directly use remainder
+                parts.append(remainder)
+                sums.append(m)
+                mults.append(1)
+                remainder = [0] * d
+                break
+
+            i = 0
+            while i < d and x[i] <= remainder[i]:
+                i += 1
+            if i == d:
+                # have x <= remainder
+                if not integer_lists_lex_prev(x, s, s, remainder):
+                    assert s > 1
+                    s = s - 1
+                    integer_lists_lex_last(x, s, s, remainder)
+            else:
+                # TODO: this is really not optimal. One just need to find
+                # the previous lexicographic x smaller than ceiling
+                ceiling = [max(x[i], remainder[i]) for i in range(d)]
+                found = False
+                while integer_lists_lex_prev(x, s, s, ceiling):
+                    if all(x[i] <= remainder[i] for i in range(d)):
+                        found = True
+                        break
+                if not found:
+                    s = s - 1
+                    integer_lists_lex_last(x, s, s, remainder)
+            mult = min(i // j for i, j in zip(remainder, x) if j)
+            assert mult > 0
+            parts.append(x[:])
+            sums.append(s)
+            mults.append(mult)
+            list_sub_inplace(remainder, x, mult)
+            m -= mult * s
 
 
 def vector_partitions_d_n(d, n):
@@ -1601,17 +1862,19 @@ def vector_partitions_d_n(d, n):
         # now add the largest possible parts smaller than x (which has sum s)
         # up to total sum m
         assert sum(x) == s
-        if m >= s:
-            if not integer_lists_lex_prev(x, s, s, [s] * d):
-                assert s > 1
-                x = [s - 1] + [0] * (d - 1)
-                s = s - 1
-            parts.append(x)
-            sums.append(s)
-            mults.append(m // s)
-            m -= s * (m // s)
+        assert m >= s
+
+        if not integer_lists_lex_prev(x, s, s, [s] * d):
+            assert s > 1
+            x = [s - 1] + [0] * (d - 1)
+            s = s - 1
+        parts.append(x)
+        sums.append(s)
+        mults.append(m // s)
+        m -= s * (m // s)
 
         assert m < s
+
         if m:
             parts.append([m] + [0] *  (d - 1))
             sums.append(m)
@@ -1666,3 +1929,64 @@ def partition_partitions_d_n(d, n):
                         data.append((s + 1,) + parts[i] + (j,))
             data.sort()
             yield VectorPartition._new(tuple(data))
+
+def base_change_matrix(d, n, basis1, basis2):
+    r"""
+    INPUT:
+
+    d - dimension
+
+    n - sum
+
+    EXAMPLES::
+
+        sage: from admcycles.symmetric_functions import base_change_matrix
+        sage: base_change_matrix(2, 3, 'p', 'm')
+        [1 0 0 0 0 0 0 0 0 0 0 0 0 0]
+        [0 1 0 0 0 0 0 0 0 0 0 0 0 0]
+        [0 0 1 0 0 0 0 0 0 0 0 0 0 0]
+        [0 0 0 1 0 0 0 0 0 0 0 0 0 0]
+        [1 0 0 0 1 0 0 0 0 0 0 0 0 0]
+        [0 1 0 0 0 1 0 0 0 0 0 0 0 0]
+        [0 1 0 0 0 0 1 0 0 0 0 0 0 0]
+        [0 0 1 0 0 0 0 1 0 0 0 0 0 0]
+        [0 0 1 0 0 0 0 0 1 0 0 0 0 0]
+        [0 0 0 1 0 0 0 0 0 1 0 0 0 0]
+        [1 0 0 0 3 0 0 0 0 0 6 0 0 0]
+        [0 1 0 0 0 1 2 0 0 0 0 2 0 0]
+        [0 0 1 0 0 0 0 2 1 0 0 0 2 0]
+        [0 0 0 1 0 0 0 0 0 3 0 0 0 6]
+    """
+    vps = list(vector_partitions_d_n(d, n))
+    indices = {vp: i for i, vp in enumerate(vps)}
+    ans = matrix(QQ, len(vps))
+    for vp1 in vps:
+        for vp2, coeff in vp1.change_of_basis(basis1, basis2).items():
+            ans[indices[vp1], indices[vp2]] = coeff
+    return ans
+
+def wreath_base_change_matrix(d, n, basis1, basis2):
+    r"""
+    INPUT:
+
+    d - dimension
+
+    n - sum
+
+    EXAMPLES::
+
+        sage: from admcycles.symmetric_functions import wreath_base_change_matrix
+        sage: wreath_base_change_matrix(2, 3, 'p', 'm')
+        [1 0 0 0 0]
+        [0 1 0 0 0]
+        [1 0 1 0 0]
+        [1 1 0 1 0]
+        [3 1 6 3 6]
+    """
+    pps = list(partition_partitions_d_n(d, n))
+    indices = {pp: i for i, pp in enumerate(pps)}
+    ans = matrix(QQ, len(pps))
+    for pp1 in pps:
+        for pp2, coeff in pp1.wreath_change_of_basis(basis1, basis2).items():
+            ans[indices[pp1], indices[pp2]] = coeff
+    return ans
