@@ -1712,14 +1712,8 @@ def vector_partitions_v(v):
     mults = [1]
     remainder = [0] * d
     while True:
-        assert len(sums) == len(parts) == len(mults)
-        assert all(sum(x) == s for x, s in zip(parts, sums))
-        assert sum(a * b for a, b in zip(mults, sums)) == n
-        assert len(set(map(tuple, parts))) == len(parts)
-        assert sorted(sums, reverse=True) == sums
         data = [(s,) + tuple(x) + (m,) for s, x, m in zip(reversed(sums), reversed(parts), reversed(mults))]
         vp = VectorPartition._new(tuple(data))
-        vp._check()
         assert vp.sum() == v
         yield vp
 
@@ -1731,8 +1725,6 @@ def vector_partitions_v(v):
             mults.pop()
         if not sums:
             return
-        data = [(s,) + tuple(x) + (m,) for s, x, m in zip(reversed(sums), reversed(parts), reversed(mults))]
-        vp = VectorPartition._new(tuple(data))
 
         # remove the smallest part (without multiplicity)
         list_add_inplace(remainder, parts[-1])
@@ -1744,9 +1736,6 @@ def vector_partitions_v(v):
             s = sums.pop()
             x = parts.pop()
             mults.pop()
-        assert sum(a * b for a, b in zip(mults, sums)) + sum(remainder) == n
-        data = [(s,) + tuple(x) + (m,) for s, x, m in zip(reversed(sums), reversed(parts), reversed(mults))]
-        vp = VectorPartition._new(tuple(data))
 
         # now add the largest possible parts smaller than x (which has sum s)
         # up to remainder
@@ -1826,14 +1815,8 @@ def vector_partitions_d_n(d, n):
     parts = [v0]
     mults = [1]
     while True:
-        assert len(sums) == len(parts) == len(mults)
-        assert all(sum(x) == s for x, s in zip(parts, sums))
-        assert sum(a * b for a, b in zip(mults, sums)) == n
-        assert len(set(map(tuple, parts))) == len(parts)
-        assert sorted(sums, reverse=True) == sums
         data = [(s,) + tuple(x) + (m,) for s, x, m in zip(reversed(sums), reversed(parts), reversed(mults))]
         vp = VectorPartition._new(tuple(data))
-        vp._check()
         yield vp
 
         m = 0  # remaining sum sum
@@ -1857,13 +1840,9 @@ def vector_partitions_d_n(d, n):
             s = sums.pop()
             m += s
             mults.pop()
-        assert sum(a * b for a, b in zip(mults, sums)) + m == n
 
         # now add the largest possible parts smaller than x (which has sum s)
         # up to total sum m
-        assert sum(x) == s
-        assert m >= s
-
         if not integer_lists_lex_prev(x, s, s, [s] * d):
             assert s > 1
             x = [s - 1] + [0] * (d - 1)
