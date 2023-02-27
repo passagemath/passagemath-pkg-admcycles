@@ -2193,7 +2193,6 @@ class DecoratedGraph(SageObject):
                 print('  loops0    = {}'.format(l0))
                 print('  edges0    = {}'.format(edges0))
 
-
 class DecoratedGraphMorphism(SageObject):
     r"""
     Map between two decorated graphs obtained by contracting a certain number
