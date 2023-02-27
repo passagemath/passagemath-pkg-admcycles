@@ -901,10 +901,10 @@ class FlowOnGraph(StableGraph):
             sage: from admcycles.logtaut import FlowOnGraph
             sage: WG = FlowOnGraph([0,1,2],[[1,2,3,4],[5,6,7,8],[9]],[(1,4),(2,5),(3,6),(8,9)], {1 : 2, 4: -2, 2:1, 5:-1, 3:0, 6:0, 7:0, 8:-3, 9:3 })
             sage: D = WG._digraph()
-            sage: D.edges()
+            sage: D.edges(sort=True)
             [(0, 0, 2), (0, 1, 0), (1, 0, 0), (1, 0, 1), (1, 2, 3)]
             sage: D2 = WG._digraph(contract=True)
-            sage: D2.edges()
+            sage: D2.edges(sort=True)
             [(0, 0, 1), (0, 0, 2), (0, 1, 3)]
         """
         if contract:
