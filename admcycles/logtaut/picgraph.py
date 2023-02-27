@@ -2053,11 +2053,10 @@ class ModuliStableTropicalCurves(StackyFan):
             sage: from admcycles import StableGraph
             sage: M = ModuliStableTropicalCurves(0,5)
             sage: gamma = StableGraph([0,0],[[1,3,5,6],[2,4,9]],[(9,6)])
-            sage: M.maximal_graph_containing(gamma)
-            ([0, 0, 0] [[1, 6, 8], [2, 4, 7], [3, 5, 9]] [(6, 7), (8, 9)],
-             {0: 0, 1: 1, 2: 0},
-             {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 9: 7},
-             {(9, 6): (6, 7)})
+            sage: gamma2 = StableGraph([0, 0, 0], [[1, 6, 8], [2, 4, 7], [3, 5, 9]], [(6, 7), (8, 9)])
+            sage: MG = [gamma2,{0: 0, 1: 1, 2: 0}, {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 9: 7}, {(9, 6): (6, 7)}]
+            sage: list(M.maximal_graph_containing(gamma)) == MG
+            True
         """
         g,n = (self._g, self._n)
         r, i, _, dicl = deggrfind(gamma)
@@ -2081,7 +2080,8 @@ class ModuliStableTropicalCurves(StackyFan):
             else:
                 dice[e]=(ep[1], ep[0])
         return (Gamma, dicv, dicl, dice)
-        
+    def __repr__(self):
+        return "Moduli of stable tropical curves of genus {} with {} marked points.".format(self._g, self._n)
     
     def tautological_class(self, f, d=None):
         r"""
@@ -2101,7 +2101,7 @@ class ModuliStableTropicalCurves(StackyFan):
             sage: tau = S.phi(Cone([(1,0)]))
             sage: f = R({L[0]: tau, L[1]: S.zero()})
             sage: f
-            Piecewise polynomial on Finite category with 2 objects.
+            Piecewise polynomial on Moduli of stable tropical curves of genus 1 with 2 marked points.
             [0, 0] [[1, 2, 3], [4, 5, 6]] [(3, 4), (5, 6)] :
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
             (N(1, 0), N(0, 1)) : x0
@@ -2117,7 +2117,7 @@ class ModuliStableTropicalCurves(StackyFan):
             sage: tau2 = S.phi(Cone([(0,1)]))
             sage: g = R({L[0]: tau2, L[1]: tau+tau2})
             sage: g
-            Piecewise polynomial on Finite category with 2 objects.
+            Piecewise polynomial on Moduli of stable tropical curves of genus 1 with 2 marked points.
             [0, 0] [[1, 2, 3], [4, 5, 6]] [(3, 4), (5, 6)] :
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
             (N(1, 0), N(0, 1)) : x1
@@ -2725,7 +2725,7 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
             sage: M = ModuliStableTropicalCurves(0,4)
             sage: R = PiecewisePolynomialRing(M)
             sage: R.zero()
-            Piecewise polynomial on Finite category with 3 objects.
+            Piecewise polynomial on Moduli of stable tropical curves of genus 0 with 4 marked points.
             [0, 0] [[1, 2, 5], [3, 4, 6]] [(5, 6)] :
             Piecewise polynomial on Rational polyhedral fan in 1-d lattice N
             (N(1),) : 0
@@ -2756,7 +2756,7 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
             sage: M = ModuliStableTropicalCurves(1,1)
             sage: R = PiecewisePolynomialRing(M)
             sage: R.one()
-            Piecewise polynomial on Finite category with 1 objects.
+            Piecewise polynomial on Moduli of stable tropical curves of genus 1 with 1 marked points.
             [0] [[1, 2, 3]] [(2, 3)] :
             Piecewise polynomial on Rational polyhedral fan in 1-d lattice N
             (N(1),) : 1
