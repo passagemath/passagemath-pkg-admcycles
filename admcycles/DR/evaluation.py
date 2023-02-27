@@ -88,26 +88,26 @@ def socle_formula(g, psilist, kappalist, moduli_type=MODULI_ST):
         sage: from admcycles.DR.moduli import MODULI_SM, MODULI_RT, MODULI_CT, MODULI_ST
 
         sage: socle_formula(4, [], [2], MODULI_SM)
-        1
+        1/3225600
         sage: socle_formula(4, [], [1, 1], MODULI_SM)
-        32/3
+        1/302400
         sage: socle_formula(3, [0], [2], MODULI_SM)
-        1
+        1/120960
         sage: socle_formula(3, [0], [1, 1], MODULI_SM)
-        9
+        1/13440
         sage: socle_formula(3, [1], [1], MODULI_SM)
-        5
+        1/24192
         sage: socle_formula(3, [2], [], MODULI_SM)
-        1
+        1/120960
 
         sage: socle_formula(3, [0], [2], MODULI_RT)
-        1
+        1/120960
         sage: socle_formula(3, [0], [1, 1], MODULI_RT)
-        9
+        1/13440
         sage: socle_formula(3, [1], [1], MODULI_RT)
-        5
+        1/24192
         sage: socle_formula(3, [2], [], MODULI_RT)
-        1
+        1/120960
 
         sage: socle_formula(4, [], [5], MODULI_CT)
         127/154828800
@@ -147,7 +147,7 @@ def socle_formula(g, psilist, kappalist, moduli_type=MODULI_ST):
     if moduli_type == MODULI_CT or g == 0:
         return CTconst(g) * CTsum(psilist, kappalist)
     if moduli_type <= MODULI_SM or moduli_type == MODULI_RT:
-        return RTsum(g, psilist, kappalist)
+        return RTconst(g) * RTsum(g, psilist, kappalist)
     if moduli_type == MODULI_ST:
         return STsum(psilist, kappalist)
 
@@ -236,6 +236,48 @@ def CTconst(g):
     gg = 2 * ZZ(g)
     power = ZZ(2)**(gg - 1)
     return ((power - 1) * bernoulli(gg)).abs() / (power * ZZ(gg).factorial())
+
+
+@cached_function
+def RTconst(g):
+    r"""
+    Universal constant computing the intersection number
+
+    \int_{Mbar_{g,n}} \psi_1^{g-1} \lambda_g \lambda_{g-1}.
+
+    EXAMPLES::
+
+        sage: from admcycles.DR.evaluation import RTconst
+        sage: [RTconst(g) for g in range(12)]
+        [1,
+         1/24,
+         1/2880,
+         1/120960,
+         1/3225600,
+         1/63866880,
+         691/697426329600,
+         1/13284311040,
+         3617/541999890432000,
+         43867/64877386884710400,
+         174611/2265559542005760000,
+         77683/7958292791191142400]
+
+    TESTS::
+
+        sage: from admcycles import TautologicalRing
+        sage: R = TautologicalRing(1,1)
+        sage: (R.psi(1)^0*R.lambdaclass(1)*R.lambdaclass(0)).evaluate()
+        1/24
+        sage: R = TautologicalRing(2,1)
+        sage: (R.psi(1)^1*R.lambdaclass(2)*R.lambdaclass(1)).evaluate()
+        1/2880
+        sage: R = TautologicalRing(3,1)
+        sage: (R.psi(1)^2*R.lambdaclass(3)*R.lambdaclass(2)).evaluate()
+        1/120960
+    """
+    if g == 0:
+        return ZZ(1)
+    return (bernoulli(2 * ZZ(g))).abs() / (2**(2 * g - 1) * ZZ(2 * g - 1).multifactorial(2) * 2 * g)
 
 
 def STrecur(psi):
