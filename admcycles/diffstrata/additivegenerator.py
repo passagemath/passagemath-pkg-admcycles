@@ -1,5 +1,3 @@
-from __future__ import absolute_import
-from __future__ import print_function
 
 # pylint does not know sage
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
@@ -35,10 +33,12 @@ class AdditiveGenerator (SageObject):
         corresponding to enh_profile in X.
 
         Args:
-            X (GeneralisedStrataum): enveloping stratum
+            X (GeneralisedStratum): enveloping stratum
+
             enh_profile (tuple): enhanced profile (in X)
+
             leg_dict (dict, optional): dictionary leg of enh_profile -> exponent
-                encoding a psi monomial. Defaults to None.
+            encoding a psi monomial. Defaults to None.
         """
         self._X = X
         self._hash = hash_AG(leg_dict, enh_profile)

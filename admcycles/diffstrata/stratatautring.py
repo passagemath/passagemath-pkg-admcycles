@@ -1,5 +1,3 @@
-from __future__ import print_function
-
 # pylint does not know sage
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
 from sage.misc.flatten import flatten  # pylint: disable=import-error
@@ -539,7 +537,7 @@ class GenDegenerationGraph(SageObject):
 
         enh_profile (tuple): Enhanced profile of a 3-level graph.
 
-        OUPUT:
+        OUTPUT:
 
         dictionary: indices of bics of the middle level -> indices of X.bics
         """

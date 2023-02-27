@@ -5,17 +5,14 @@ its connected components can be partitioned to two non-empty sets.
 cf. [KZ03]_ and [Boi15]_
 
 """
-from __future__ import absolute_import
-from __future__ import print_function
 
+from copy import deepcopy
 import sage.misc.persist
 
 from sage.rings.all import QQ
 from sage.matrix.constructor import matrix, vector
 from sage.misc.cachefunc import cached_function
 from sage.combinat.all import SetPartitions
-
-from copy import deepcopy
 
 import admcycles.admcycles
 import admcycles.stratarecursion
@@ -37,16 +34,14 @@ def Spin_strataclass(sig, res_cond=[]):
     Compute the spin stratum class of given signature of even type (may
     have paired simple poles) and residue conditions.
 
+    INPUT:
 
-    INPUT::
-
-            - sig (tuple)
-            - res_cond (list): It is a list of lists corresponding to residue
-                               conditions. For example, sig=(4,-2,-1,-1) with the
-                               simple poles being paired. Then
-                               res_cond=[[(0,2), (0,3)]]. Here the zero indicate
-                               the components of a generalized stratum.
-
+    - sig (tuple)
+    - res_cond (list): It is a list of lists corresponding to residue
+      conditions. For example, sig=(4,-2,-1,-1) with the
+      simple poles being paired. Then
+      res_cond=[[(0,2), (0,3)]]. Here the zero indicate
+      the components of a generalized stratum.
 
     EXAMPLES::
 
@@ -75,15 +70,13 @@ class SpinStratum(GeneralisedStratum):
         such that their residues r_i + r_i+1 = 0. In this code, we only handle the
         cases of at most 1 pair of simple poles.
 
+        INPUT:
 
-        INPUT::
+        - sig_list (list): a list of tuples indicating the signatures
+          of the components of a generalised stratum
 
-                - sig_list (list): a list of tuples indicating the signatures
-                                   of the components of a generalised stratum
-
-                - res_cond (list): a list whose entries are lists corresponding
-                                   to residue conditions
-
+        - res_cond (list): a list whose entries are lists corresponding
+          to residue conditions
 
         EXAMPLES::
 
@@ -94,7 +87,7 @@ class SpinStratum(GeneralisedStratum):
 
         """
 
-        super(SpinStratum, self).__init__(sig_list, res_cond)
+        super().__init__(sig_list, res_cond)
 
         if res_cond:
             self._res_cond = res_cond
@@ -242,10 +235,9 @@ class SpinStratum(GeneralisedStratum):
         simple poles, are left. Hence, one can
         still recursively compute the spin classes.
 
-        INPUT::
+        INPUT:
 
-
-            - psis (list): a list of dicts indicating the psi polynomial
+        - psis (list): a list of dicts indicating the psi polynomial
 
         EXAMPLES::
 
@@ -354,8 +346,8 @@ class SpinStratum(GeneralisedStratum):
 class AG_with_spin (AdditiveGenerator):
 
     def __init__(self, X, enh_profile, leg_dict=None):
-        assert(isinstance(X, SpinStratum))
-        super(AG_with_spin, self).__init__(X, enh_profile, leg_dict)
+        assert isinstance(X, SpinStratum)
+        super().__init__(X, enh_profile, leg_dict)
         self.X = X
 
     def __repr__(self):
@@ -595,8 +587,7 @@ def smooth_stratum_standard(sig, res_cond=()):
 
 
     """
-    assert((sum([x for x in sig]) == -2 and len(sig) == 3) or
-           all(j == 0 for j in sig) or all(j != 0 for j in sig))
+    assert (sum([x for x in sig]) == -2 and len(sig) == 3) or all(j == 0 for j in sig) or all(j != 0 for j in sig)
 
     if res_cond != ():
         rc = []
@@ -787,7 +778,7 @@ def Pullback_Matrices(g, n, r):
 
 def SolveMultLin(ListM, ListV):
     dim = ListM[0].nrows()
-    assert(all(Q.nrows() == dim for Q in ListM))
+    assert all(Q.nrows() == dim for Q in ListM)
     NewM = []
     NewV = []
     for Q in ListM:
@@ -810,8 +801,8 @@ def SolveMultLin(ListM, ListV):
 class ELGT_with_spin (ELGTautClass):
 
     def __init__(self, X, psi_list):
-        assert(isinstance(X, SpinStratum))
-        super(ELGT_with_spin, self).__init__(X, psi_list)
+        assert isinstance(X, SpinStratum)
+        super().__init__(X, psi_list)
         self.X = X
 
     def __repr__(self):
@@ -870,7 +861,7 @@ def ELGT_addspin(elgt):
 # turn a AdditiveGenerator to spin version
 
 def AG_addspin(ag):
-    assert(isinstance(ag, AdditiveGenerator))
+    assert isinstance(ag, AdditiveGenerator)
     X = addspin(ag._X)
     return AG_with_spin(X, ag._enh_profile, ag._leg_dict)
 
@@ -878,7 +869,7 @@ def AG_addspin(ag):
 # turn a stratum to spin version
 
 def addspin(stratum):
-    assert(isinstance(stratum, GeneralisedStratum))
+    assert isinstance(stratum, GeneralisedStratum)
     return SpinStratum(stratum._sig_list, stratum._res_cond)
 
 

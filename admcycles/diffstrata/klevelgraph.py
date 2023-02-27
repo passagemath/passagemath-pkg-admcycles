@@ -1,5 +1,3 @@
-from __future__ import print_function
-
 from copy import deepcopy
 
 # pylint does not know sage
@@ -744,7 +742,7 @@ class KLevelGraph(SageObject):
         Returns the KLevelGraph associated to a subgraph of underlying_graph
         (with the level structure induced by self)
         """
-        vertex_list = [v[0] for v in G.vertices() if v[2] == 'LG']
+        vertex_list = [v[0] for v in G.vertices(sort=True) if v[2] == 'LG']
         return self.extract(vertex_list, G.edge_labels())
 
     def UG_vertices_above_level(self, l):
@@ -761,7 +759,7 @@ class KLevelGraph(SageObject):
         """
         # note that verticesabove checks for >l
         vertices_above = [self.UG_vertex(i) for i in self.verticesabove(l)]
-        vertices_above += [v for v in self.underlying_graph.vertices()
+        vertices_above += [v for v in self.underlying_graph.vertices(sort=True)
                            if v[2] == 'res']
         return vertices_above
 
