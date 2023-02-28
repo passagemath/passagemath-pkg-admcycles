@@ -908,3 +908,10 @@ class EmbeddedLevelGraph(SageObject):
             legdict[l] = next_l
             next_l += 1
         return quot.relabel(legdict)
+
+    def _unicode_art_(self):
+        """
+        Return unicode art for ``self``.
+
+        """
+        return self.LG._unicode_art_()

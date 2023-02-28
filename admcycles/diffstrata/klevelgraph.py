@@ -1209,3 +1209,59 @@ class KLevelGraph(SageObject):
         return G.plot(edge_labels=True, vertex_size=1000,
                       heights=h, layout='ranked') + text(legtext, (0, -0.1),
                                                          vertical_alignment='top', axis_coords=True, axes=False)
+
+    def _unicode_art_(self):
+        """
+        Return unicode art for ``self``.
+
+        """
+        from sage.typeset.unicode_art import UnicodeArt
+        N = len(self.genera)
+        all_half_edges = flatten(self.edges)
+        half_edges = {i: [j for j in legs_i if j in all_half_edges]
+                      for i, legs_i in zip(range(N), self.legs)}
+        open_edges = {i: [j for j in legs_i if j not in all_half_edges]
+                      for i, legs_i in zip(range(N), self.legs)}
+        left_box = [u' ', u'╭', u'│', u'╰', u' ']
+        right_box = [u'  ', u'╮ ', u'│ ', u'╯ ', u'  ']
+        positions = {}
+        boxes = UnicodeArt()
+        total_width = 0
+        for vertex in range(N):
+            t = list(left_box)
+            for v in half_edges[vertex]:
+                w = str(self.poleorders[v])
+                positions[v] = total_width + len(t[0])
+                t[0] += w
+                t[1] += u'┴' + u'─' * (len(w) - 1)
+            for v in open_edges[vertex]:
+                w = str(self.poleorders[v])
+                t[4] += w
+                t[3] += u'┬' + u'─' * (len(w) - 1)
+            t[2] += str(self.genera[vertex]) + " (" + str(self.levelofvertex(vertex)) + ")"
+            length = max(len(line) for line in t)
+            for i in [0, 2, 4]:
+                t[i] += u' ' * (length - len(t[i]))
+            for i in [1, 3]:
+                t[i] += u'─' * (length - len(t[i]))
+            for i in range(5):
+                t[i] += right_box[i]
+            total_width += length + 2
+            boxes += UnicodeArt(t)
+        num_edges = len(self.edges)
+        matchings = [[u' '] * (1 + max(positions.values()))
+                     for _ in range(num_edges)]
+        for i, (a, b) in enumerate(self.edges):
+            xa = positions[a]
+            xb = positions[b]
+            if xa > xb:
+                xa, xb = xb, xa
+            for j in range(xa + 1, xb):
+                matchings[i][j] = u'─'
+            matchings[i][xa] = u'╭'
+            matchings[i][xb] = u'╮'
+            for j in range(i + 1, num_edges):
+                matchings[j][xa] = u'│'
+                matchings[j][xb] = u'│'
+        matchings = [u''.join(line) for line in matchings]
+        return UnicodeArt(matchings + list(boxes))
