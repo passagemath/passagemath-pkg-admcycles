@@ -1971,6 +1971,25 @@ class ModuliStableTropicalCurves(StackyFan):
         k = ZZ(sum(Avector)/ZZ(2*g-2+n))
         weights = [k*(2*gi-2+gamma.num_legs(i))-sum(Avector[j-1] for j in gamma.list_markings(i)) for i,gi in enumerate(gamma.genera())]
         return PicGraph(gamma.genera(), gamma.legs(), gamma.edges(), weights)
+    def is_small(self, phi):
+        r"""
+        Checks whether the stability condition is small; this guarantees that the output of logDR function is actualyl logDR, rather than differing from it by some wall-crossing. 
+        
+        EXAMPLES::
+            sage: from admcycles.logtaut.picgraph import GraphStabilitySpace, ModuliStableTropicalCurves
+            sage: V = GraphStabilitySpace(1,2)
+            sage: phi = V(0,{(0,(1,2)):0.3, (1,):0.1, (2,):-0.1})
+            sage: M = ModuliStableTropicalCurves(1,2)
+            sage: M.is_small(phi)
+            True
+        
+        """
+        zvec = [0 for a in range(n)]
+        for gamma in self._maxgraphs:
+            Pgamma = self.DRPicGraph(zvec, gamma)
+            if not Pgamma.is_quasistable(phi):
+                return False
+        return True
     
     def second_PL_function(self, Avector, phi):
         r"""
@@ -2982,7 +3001,7 @@ def logDR(g, Avector, d=None, phi=None, phiout=False):
     if phi is None and sum(Avector) == 0:
         V = GraphStabilitySpace(g,n)
         LL = KassPagani_basis(g, n)
-        phi = V(0, {LL[i]:choice([-1,1])*(2**(-g-n))*random() for i in range(len(LL))})
+        phi = V(0, {LL[i]:choice([-1,1])*(2**(-g-n))*random() for i in range(len(LL))})#generates a small non-denenerate stability condition with probability 1
         # print('Chosen', phi)
     k = ZZ(sum(Avector)/ZZ(2*g-2+n))
     M = ModuliStableTropicalCurves(g,n)
