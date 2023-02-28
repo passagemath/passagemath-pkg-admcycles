@@ -12,7 +12,8 @@ import unittest
 
 from admcycles.symmetric_functions import (get_basis, VectorPartition,
         vector_partitions_d_n, vector_partitions_v, partition_partitions_d_n,
-        dict_mul, base_change_matrix, wreath_base_change_matrix)
+        dict_mul, base_change_matrix, wreath_base_change_matrix,
+        powersum_projection)
 
 class TestVectorPartitions(unittest.TestCase):
     def test_comparison2(self):
@@ -111,6 +112,18 @@ class TestVectorPartitions(unittest.TestCase):
             self.assertEqual(len(set(pps)), len(pps))
 
 class TestMacMahon(unittest.TestCase):
+    @staticmethod
+    def polynomial_ring(d, n):
+        from sage.rings.rational_field import QQ
+        from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
+        if isinstance(d, str):
+            variable_names = d
+        elif isinstance(d, int):
+            assert d < 26
+            variable_names = 'abcdefghijklmnopqrstuvwxyz'[:d]
+        variables = [name + str(i) for i in range(n) for name in variable_names]
+        return PolynomialRing(QQ, variables)
+
     def test_expand_against_sage(self):
         from sage.all import SymmetricFunctions, QQ
         S = SymmetricFunctions(QQ)
@@ -118,7 +131,7 @@ class TestMacMahon(unittest.TestCase):
         Sp = S.powersum()
         Sh = S.homogeneous()
         Se = S.elementary()
-        R4 = QQ['x0,x1,x2,x3']
+        R4 = self.polynomial_ring('x', 4)
         vps = [VectorPartition('(4)'),
                VectorPartition('(1)^2(2)'),
                VectorPartition('(2)^3')]
@@ -131,9 +144,9 @@ class TestMacMahon(unittest.TestCase):
 
     def test_expand_algebra3(self):
         from sage.rings.rational_field import QQ
-        R1 = QQ['x1,y1,z1']
-        R2 = QQ['x1,y1,z1,x2,y2,z2']
-        R3 = QQ['x1,y1,z1,x2,y2,z2,x3,y3,z3']
+        R1 = self.polynomial_ring(3, 1)
+        R2 = self.polynomial_ring(3, 2)
+        R3 = self.polynomial_ring(3, 3)
         vps = [(VectorPartition('(2,1,0)'), VectorPartition('(1,1,1)')),
                (VectorPartition('(1,0,0)^2'), VectorPartition('(0,1,0)^2')),
                (VectorPartition('(1,0,0)(0,1,0)'), VectorPartition('(1,0,0)(0,0,1)'))]
@@ -204,9 +217,9 @@ class TestMacMahon(unittest.TestCase):
 
     def test_wreath_monomial_expansion2(self):
         from sage.rings.rational_field import QQ
-        R1 = QQ['x0,y0']
-        R2 = QQ['x0,y0,x1,y1']
-        R3 = QQ['x0,y0,x1,y1,x2,y2']
+        R1 = self.polynomial_ring(2, 1)
+        R2 = self.polynomial_ring(2, 2)
+        R3 = self.polynomial_ring(2, 3)
         for n in range(1, 5):
             for R in [R1, R2, R3]:
                 ans1 = R.sum(vp.expand_monomial(R) for vp in vector_partitions_d_n(2, n))
@@ -215,12 +228,46 @@ class TestMacMahon(unittest.TestCase):
 
     def test_wreath_monomial_product_against_expansion(self):
         from sage.rings.rational_field import QQ
-        R = QQ['x0,y0,x1,y1,x2,y2,x3,y3']
+        R = self.polynomial_ring(2, 4)
         pps = [p for n in range(1, 4) for p in partition_partitions_d_n(2, n)]
         for vp1, vp2 in itertools.product(pps, repeat=2):
             ans1 = vp1.expand_wreath_monomial(R) * vp2.expand_wreath_monomial(R)
             ans2 = sum(coeff * vp.expand_wreath_monomial(R) for vp, coeff in vp1.wreath_monomial_product(vp2).items()) 
             self.assertEqual(ans1, ans2)
+
+    def test_powersum_projection1(self):
+        from sage.rings.rational_field import QQ
+        R1 = self.polynomial_ring(1, 1)
+        R2 = self.polynomial_ring(1, 2)
+        R3 = self.polynomial_ring(1, 3)
+        R4 = self.polynomial_ring(1, 4)
+        R = [None, R1, R2, R3, R4]
+        vps = [VectorPartition('(4)(2)'), VectorPartition('(5)'), VectorPartition('(2)^2(1)')]
+        for (a, b, c) in [(1, 0, 0), (0, 1, 0), (0, 0, 1), (-1, 2, 3), (1, 1, 1)]:
+            dic = {vps[0]: QQ(a), vps[1]: QQ(b), vps[2]: QQ(c)}
+            for n in range(4, 0, -1):
+                pp = powersum_projection(dic, n)
+                self.assertTrue(all(sum(part) <= n for vp in pp for part, mult in vp.factored()))
+                ans1 = sum(coeff * vp.expand_powersum(R[n]) for vp, coeff in dic.items())
+                ans2 = sum(coeff * vp.expand_powersum(R[n]) for vp, coeff in pp.items())
+                self.assertEqual(ans1, ans2, 'a={} b={} c={}'.format(a, b, c))
+
+    def test_powersum_projection2(self):
+        from sage.rings.rational_field import QQ
+        R1 = self.polynomial_ring(2, 1)
+        R2 = self.polynomial_ring(2, 2)
+        R3 = self.polynomial_ring(2, 3)
+        R4 = self.polynomial_ring(2, 4)
+        R = [None, R1, R2, R3, R4]
+        vps = [VectorPartition('(2,2)(1,0)'), VectorPartition('(4,3)'), VectorPartition('(2,1)(1,2)')]
+        for (a, b, c) in [(1, 0, 0), (0, 1, 0), (0, 0, 1), (-1, 2, 3), (1, 1, 1)]:
+            dic = {vps[0]: QQ(a), vps[1]: QQ(b), vps[2]: QQ(c)}
+            for n in range(4, 0, -1):
+                pp = powersum_projection(dic, n)
+                self.assertTrue(all(sum(part) <= n for vp in pp for part, mult in vp.factored()))
+                ans1 = sum(coeff * vp.expand_powersum(R[n]) for vp, coeff in dic.items())
+                ans2 = sum(coeff * vp.expand_powersum(R[n]) for vp, coeff in pp.items())
+                self.assertEqual(ans1, ans2, 'a={} b={} c={}'.format(a, b, c))
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

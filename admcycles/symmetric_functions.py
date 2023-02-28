@@ -162,6 +162,18 @@ def dict_mul(d1, d2, f=None, args=(), kwds={}):
     return ans
 
 
+def dict_pow(t, k, f=None, args=(), kwds={}):
+    if k == 0:
+        return {}
+    if k == 1:
+        return t
+    ans = t
+    # TODO: is fast powering better?
+    for i in range(k - 1):
+        ans = dict_mul(ans, t, f, args, kwds)
+    return ans
+
+
 def dict_add_inplace(d1, d2, mul=None):
     r"""
     Add the content of the dictionary ``d2`` into ``d1``.
@@ -210,6 +222,53 @@ def dict_sub(d1, d2):
     ans = d1.copy()
     dict_add_inplace(ans, d2, -1)
     return ans
+
+
+def powersum_projection(dic, n, inplace=False):
+    r"""
+    Projects the expression ``dic`` in the basis of powersum with vectors of sum <= n which
+    corresponds to the basis of the symmetric polynomial with n variables.
+
+    EXAMPLES::
+
+        sage: from admcycles.symmetric_functions import powersum_projection, VectorPartition
+        sage: dic = {VectorPartition('(2,3)'): 1}
+        sage: pp = powersum_projection(dic, 3)
+        sage: pp[VectorPartition('(1,0)^2(0,1)^3')]
+        1/6
+        sage: R = QQ['x0,y0,x1,y1,x2,y2']
+        sage: sum(coeff * vp.expand_powersum(R) for vp, coeff in dic.items())
+        x0^2*y0^3 + x1^2*y1^3 + x2^2*y2^3
+        sage: sum(coeff * vp.expand_powersum(R) for vp, coeff in pp.items())
+        x0^2*y0^3 + x1^2*y1^3 + x2^2*y2^3
+
+    TESTS::
+
+        sage: powersum_projection({VectorPartition():1}, 0)
+        {VectorPartition(''): 1}
+    """
+    if not inplace:
+        dic = dic.copy()
+    for m in range(max((x[0] for vp in dic for x in vp._data), default=0), n, -1):
+        for vp, coeff in list(dic.items()):
+            if all(x[0] < m for x in vp._data):
+                # nothing to do
+                continue
+            # otherwise replace vp by a combination of smaller things
+            assert max(x[0] for x in vp._data) == m
+            coeff = dic[vp]
+            del dic[vp]
+            vp_good_parts = VectorPartition._new(tuple(x for x in vp._data if x[0] < m))
+            # TODO: remove check
+            vp_good_parts._check()
+            vp_projection = {vp_good_parts: QQ.one()}
+            for x in vp._data:
+                if x[0] < m:
+                    continue
+                term = dict_pow(VectorPartition._powersum_projection_on_basis(x), x[-1])
+                vp_projection = dict_mul(vp_projection, term)
+            dict_add_inplace(dic, vp_projection, coeff)
+    return dic
 
 
 class VectorPartition(SageObject):
@@ -1091,9 +1150,8 @@ class VectorPartition(SageObject):
 
         ans = {VectorPartition._new(()): ZZ.one()}
         for x in self._data:
-            term = on_basis(x, n)
-            for _ in range(x[-1]):
-                ans = dict_mul(ans, term, VectorPartition.monomial_product, args=(n,))
+            term = dict_pow(on_basis(x, n), x[-1], VectorPartition.monomial_product, (n,))
+            ans = dict_mul(ans, term, VectorPartition.monomial_product, args=(n,))
         return ans
 
     @staticmethod
@@ -1461,9 +1519,29 @@ class VectorPartition(SageObject):
     # Other #
     #########
 
+    @staticmethod
+    def _powersum_projection_on_basis(x):
+        r"""
+        TESTS::
+
+            sage: from admcycles.symmetric_functions import VectorPartition
+            sage: VectorPartition._powersum_projection_on_basis((3r, 3r, 1r))
+            {VectorPartition('(1)^3'): -1/2, VectorPartition('(2)^1(1)^1'): 3/2}
+        """
+        # NOTE: this ignores the multiplicity x[-1]
+        s = x[0]
+        d = len(x) - 2
+        data = tuple((1,) + tuple_basis(d, i) + (x[i + 1],) for i in range(d - 1, -1, -1) if x[i + 1])
+        zero = VectorPartition._new(data).monomial_to_powersum()
+        vp = VectorPartition._new((x[:-1] + (1,),))
+        assert vp in zero, (zero, vp)
+        assert s * zero[vp] == (-1) ** (s + 1) * multinomial(x[1:-1])
+        del zero[vp]
+        return {vp: QQ(-1)**s * QQ(s) / multinomial(list(map(ZZ, x[1:-1]))) * coeff  for vp, coeff in zero.items()}
+
     def monomial_product(self, other, n=None):
         r"""
-        Given two multi-partitions ``m1`` and ``m2`` return the product of the
+        Given two vector partitions ``m1`` and ``m2`` return the product of the
         corresponding MacMahon monomials.
 
         INPUT:
