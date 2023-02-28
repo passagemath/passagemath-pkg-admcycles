@@ -1151,13 +1151,17 @@ class DecoratedGraphPolynomial(SageObject):
             return self.scalar_multiplication(other)
         return self.mul(other)
 
+    def _check_decorated_graph_compatibility(self, stgraph):
+        pass
+
     # NOTE: replace kppoly_pullback
-    def pullback(self, mor, mutable=False):
+    def pullback(self, mor, mutable=False, moduli=MODULI_ST):
         r"""
         We assume that we work in the powersum basis.
+
         INPUT:
 
-        - ``morphism`` - a :class:`~admcycles.decorated_graph.DecoratedGraphMorphism`
+        - ``mor`` - a :class:`~admcycles.decorated_graph.DecoratedGraphMorphism`
 
         EXAMPLES::
 
@@ -1167,6 +1171,8 @@ class DecoratedGraphPolynomial(SageObject):
             sage: g2 = DecoratedGraph([2], [[]], [])
             sage: p = DecoratedGraphPolynomial.kappa((
         """
+        self._check_decorated_graph_compatibility(mor.codomain())
+
         vertex_preimages = mor.domain_vertex_partition()
 
         data = {}
@@ -1176,19 +1182,18 @@ class DecoratedGraphPolynomial(SageObject):
 
             # NOTE: here we are sharing dictionaries between exponents
             # we do assume that Exponent are *never* modified
-            # NOTE: assume that markings are not relabelled
+            # NOTE: DecoratedGraphMorphism does not support markings relabelling
 
-            # TODO: double check that it is independ of basis!
-            psi_leg = {(mor.vertex_preimage(v), i): vp for (v, i), vp in exp.psi_leg.items()}
+            psi_leg = {}
             psi_edge = {}
             psi_loop = {}
+
+            # the kappa part might become a non-trivial
             for preimages in itertools.product(*(vertex_preimages[v] for v in exp.kappa)):
                 lifted_exp = Exponent(kappa={v: e for v, e in zip(preimages, exp.kappa.values())},
                                       psi_leg=psi_leg,
                                       psi_edge=psi_edge,
                                       psi_loop=psi_loop)
-                assert lifted_exp not in ans
-                ans[lifted_exp] = coeff
 
         return DecoratedGraphPolynomial(ans, mutable)
 
