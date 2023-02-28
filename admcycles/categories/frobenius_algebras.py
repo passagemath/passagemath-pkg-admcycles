@@ -150,7 +150,7 @@ class FrobeniusAlgebras(Category_over_base_ring):
                 sage: from admcycles import frobenius_algebras
                 sage: C = frobenius_algebras.Chiodo(3)
                 sage: C.polynomial_ideal()
-                Ideal (x0*x1 - x1, x0*x2 - x2, x1*x2 - x0) of Multivariate Polynomial Ring in x0, x1, x2 over Rational Field
+                Ideal (x0^2 - x0, x0*x1 - x1, x1^2 - x2, x0*x2 - x2, x1*x2 - x0, x2^2 - x1) of Multivariate Polynomial Ring in x0, x1, x2 over Rational Field
             """
             from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
             n = self.dimension()
@@ -160,7 +160,7 @@ class FrobeniusAlgebras(Category_over_base_ring):
             I = self.structure_coefficients()
             I = []
             for i in range(n):
-                for j in range(i):
+                for j in range(i+1):
                     I.append(x[i] * x[j] - sum(gamma[i][j][k]*x[k] for k in range(n)))
             return R.ideal(I)
 

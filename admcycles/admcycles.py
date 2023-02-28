@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 import itertools
+import hashlib
 import os
 import pickle
 try:
@@ -2068,7 +2069,7 @@ class KappaPsiPolynomial(SageObject):
           sage: kppoly([([[0, 0], [0,1,0]], {})], [3]).consolidate()
           3*(kappa_2)_1
           sage: kppoly([([[0, 0], [0,1,0]], {}), ([[1], [0, 1]], {}), ([[0, 0], [0,1]], {})], [3,5,4]).consolidate()
-          7*(kappa_2)_1 + 5*(kappa_1)_0*(kappa_2)_1
+          5*(kappa_1)_0*(kappa_2)_1 + 7*(kappa_2)_1
           sage: kppoly([([[], [0,1]], {})], [0]).consolidate()   # known bug
           0
         """
@@ -2086,7 +2087,8 @@ class KappaPsiPolynomial(SageObject):
                     psi.pop(l)
 
         def hash_monomial(i):
-            return hash(self._monomial_str(i[0],i[1]))
+            #np.random.seed(42)
+            return int(hashlib.sha256(str.encode(self._monomial_str(i[0],i[1]))).hexdigest(),16)
 
         # now we check for possibly newly identified duplicates
         if modified:

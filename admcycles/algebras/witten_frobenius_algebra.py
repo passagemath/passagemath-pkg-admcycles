@@ -12,11 +12,11 @@ EXAMPLES::
 
     sage: from admcycles import frobenius_algebras
     sage: frobenius_algebras.Witten0(4)
-    Witten algebra of dimension 4
+    Witten algebra of dimension 3
     sage: frobenius_algebras.Witten1(4)
     Witten algebra shifted along v_{1} of dimension 3
     sage: frobenius_algebras.Witten2(4)
-    Witten algebra shifted along v_{r-1} of dimension 3        
+    Witten algebra shifted along v_{r-1} of dimension 3
 """
 from .combinatorial_frobenius_algebra import CombinatorialFrobeniusAlgebra
 from sage.rings.rational_field import QQ

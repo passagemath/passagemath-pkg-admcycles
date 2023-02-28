@@ -228,7 +228,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
       sage: R.<a>=PolynomialRing(QQ,1)
       sage: DR_cycle(1,(2*a+1,-2*a+1),spin=True)
       Graph :      [1] [[1, 2]] []
-      Polynomial : (a^2 - a + 1/4)*psi_2 - 1/4*(kappa_1)_0 + (a^2 + a + 1/4)*psi_1
+      Polynomial : -1/4*(kappa_1)_0 + (a^2 + a + 1/4)*psi_1 + (a^2 - a + 1/4)*psi_2
       <BLANKLINE>
       Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
       Polynomial : 1/24

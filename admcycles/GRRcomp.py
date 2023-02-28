@@ -144,7 +144,7 @@ def generalized_hodge_chern(l, d, a, dmax=None, g=None, n=None):
       sage: l=0;d=[1,-1];a=[[1,[],-1]]
       sage: generalized_hodge_chern(l,d,a,1,g,n)
       Graph :      [1] [[1, 2]] []
-      Polynomial : 1/12*(kappa_1)_0 - 13/12*psi_1 - 1/12*psi_2
+      Polynomial : -13/12*psi_1 + 1/12*(kappa_1)_0 - 1/12*psi_2
       <BLANKLINE>
       Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
       Polynomial : 1/24
@@ -188,7 +188,7 @@ def generalized_hodge_chern_single(t, l, d, a, g=None, n=None):
         sage: l=0; d=[1,-1]; a=[[1,[],-1]]
         sage: generalized_hodge_chern_single(1, l, d, a, 1, 2)
         Graph :      [1] [[1, 2]] []
-        Polynomial : 1/12*(kappa_1)_0 - 13/12*psi_1 - 1/12*psi_2
+        Polynomial : -13/12*psi_1 + 1/12*(kappa_1)_0 - 1/12*psi_2
         <BLANKLINE>
         Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
         Polynomial : 1/24
@@ -203,7 +203,7 @@ def generalized_hodge_chern_single(t, l, d, a, g=None, n=None):
         See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
         sage: generalized_hodge_chern_single(1, l, d, a)
         Graph :      [1] [[1, 2]] []
-        Polynomial : 1/12*(kappa_1)_0 - 13/12*psi_1 - 1/12*psi_2
+        Polynomial : -13/12*psi_1 + 1/12*(kappa_1)_0 - 1/12*psi_2
         <BLANKLINE>
         Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
         Polynomial : 1/24
@@ -502,7 +502,7 @@ def generalized_lambda(deg, l, d, a, g=None, n=None):
         sage: l = 1; d = [0]; a = []
         sage: t = generalized_lambda(1,l,d,a,2,1);t
         Graph :      [2] [[1]] []
-        Polynomial : 1/12*(kappa_1)_0 - 1/12*psi_1
+        Polynomial : -1/12*psi_1 + 1/12*(kappa_1)_0
         <BLANKLINE>
         Graph :      [1] [[3, 4, 1]] [(3, 4)]
         Polynomial : 1/24
@@ -580,7 +580,7 @@ def DR_phi(g, d):
         sage: g = 1; d = [2,0]
         sage: (DR_phi(g,d)-DR_cycle(g,d)).FZsimplify()
         Graph :      [1] [[1, 2]] []
-        Polynomial : -(kappa_1)_0 + 4*psi_1
+        Polynomial : 4*psi_1 - (kappa_1)_0
 
     On the locus of compact type curves we have equality for all vectors d where
     the entries sum to 0.::

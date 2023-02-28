@@ -216,7 +216,7 @@ class TautologicalClass(ModuleElement):
             sage: R = TautologicalRing(0, 5)
             sage: (R.one() + R.psi(1)).inverse_of_unit()
             Graph :      [0] [[1, 2, 3, 4, 5]] []
-            Polynomial : 1 - psi_1 + psi_1^2
+            Polynomial : -psi_1 + psi_1^2 + 1
         """
         try:
             from sage.rings.polynomial.misc import inverse_of_unit
@@ -299,7 +299,7 @@ class TautologicalClass(ModuleElement):
             sage: f = (1 - 2 * R.psi(1) + 3 * R.psi(2)**2)**2
             sage: f.degree_cap(1)
             Graph :      [1] [[1, 2]] []
-            Polynomial : 1 - 4*psi_1
+            Polynomial : -4*psi_1 + 1
         """
         P = self.parent()
         new_terms = {}
@@ -546,7 +546,7 @@ class TautologicalClass(ModuleElement):
             sage: g2 = StableGraph([0], [[1,2,4,7]], [(1,2)])
             sage: R2(g2) * (1 + R2.psi(4)) * (1 + R2.psi(7))
             Graph :      [0] [[1, 2, 4, 7]] [(1, 2)]
-            Polynomial : 1 + psi_7 + psi_4
+            Polynomial : psi_7 + psi_4 + 1
         """
         if self.is_empty() or other.is_empty():
             return self.parent().zero()
@@ -1091,7 +1091,7 @@ class TautologicalClass(ModuleElement):
             sage: a = R(g, psi={4:1}) + R(g, psi={7:2}) + R(g, kappa=[[0,0,1]])
             sage: a.standard_markings()
             Graph :      [3] [[1, 2, 4, 7]] [(4, 7)]
-            Polynomial : psi_1 + psi_2^2 + (kappa_3)_0
+            Polynomial : (kappa_3)_0 + psi_1 + psi_2^2
             sage: a.standard_markings().parent()
             TautologicalRing(g=4, n=2, moduli='st') over Rational Field
         """
