@@ -57,6 +57,7 @@ class CohFT:
             Omega is implemented on general elements on V, see Omega for details
 
         EXAMPLES::
+
             sage: from admcycles import CohFT, StableGraph
             sage: V = CombinatorialFreeModule(QQ,[1])
             sage: eta = matrix([[1]])
@@ -110,6 +111,7 @@ class CohFT:
         A set indexing the basis of V
 
         EXAMPLES::
+
             sage: from admcycles import CohFT, StableGraph
             sage: V = CombinatorialFreeModule(QQ,[1])
             sage: eta = matrix([[1]])
@@ -127,6 +129,7 @@ class CohFT:
         The basis of V
 
         EXAMPLES::
+
             sage: from admcycles import CohFT, StableGraph
             sage: V = CombinatorialFreeModule(QQ,[1])
             sage: eta = matrix([[1]])
@@ -163,6 +166,7 @@ class CohFT:
         onindices : a boolean flag
 
         EXAMPLES::
+
             sage: from admcycles import CohFT, StableGraph
             sage: V = CombinatorialFreeModule(QQ,[1])
             sage: eta = matrix([[1]])
@@ -191,6 +195,7 @@ class CohFT:
         w : an element of V
 
         EXAMPLES::
+
             sage: from admcycles import CohFT, StableGraph
             sage: V = CombinatorialFreeModule(QQ,[1])
             sage: eta = matrix([[1]])
@@ -535,6 +540,7 @@ class CohFT:
         the CohFT.
 
         EXAMPLES::
+
             sage: from admcycles import CohFT, StableGraph, TautologicalRing
             sage: r = 2
             sage: def trivial_r_dimensional(g,a):
@@ -649,8 +655,6 @@ class CohFT:
 
         Implemented by following Equation (2) from https://arxiv.org/pdf/1712.02528.pdf
 
-        Use %prun -s cumulative ... to profile the time use
-
         INPUT:
 
         R : matrix of power series/
@@ -658,6 +662,7 @@ class CohFT:
             R should satify the symplectic condition.
 
         EXAMPLES::
+
             sage: from admcycles import CohFT, StableGraph, TautologicalRing, kappaclass, lambdaclass
             sage: V = CombinatorialFreeModule(QQ,[1])
             sage: eta = matrix([[1]])
@@ -829,7 +834,8 @@ class FrobeniusAlgebraFromCohFT(CombinatorialFrobeniusAlgebra):
         Return the underlying Frobenius algebra of (the topological part of)
         the CohFT.
 
-        EXAMPLES:
+        EXAMPLES::
+
             sage: from admcycles import CohFT
             sage: from admcycles.cohomological_field_theory import HodgeCohFT, FrobeniusAlgebraFromCohFT
             sage: E = HodgeCohFT()
@@ -882,6 +888,7 @@ def powerseries_ring_subs(f, sub_vars, one=1):
             This can be left default, but Sage might complain for coercion reasons.
 
     EXAMPLES::
+
         sage: from admcycles import cohomological_field_theory
         sage: R.<z> = PowerSeriesRing(QQ, 5)
         sage: S.<t> = PowerSeriesRing(QQ, 5)
