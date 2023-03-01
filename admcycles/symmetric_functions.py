@@ -286,12 +286,12 @@ class VectorPartition(SageObject):
     multiplicities::
 
         sage: VectorPartition({(2,): 3, (1,):1})
-        VectorPartition('(2)^3(1)^1')
+        VectorPartition('(2)^3(1)')
 
     Construction from a list of vectors::
 
         sage: VectorPartition([(2, 0), (2, 0), (1, 1)])
-        VectorPartition('(2,0)^2(1,1)^1')
+        VectorPartition('(2,0)^2(1,1)')
 
     Construction from a string::
 
@@ -301,11 +301,11 @@ class VectorPartition(SageObject):
     Unit exponents can be omitted::
 
         sage: VectorPartition('(3,1,1)(1,1,1)^2(2,0,0)')
-        VectorPartition('(3,1,1)^1(1,1,1)^2(2,0,0)^1')
+        VectorPartition('(3,1,1)(1,1,1)^2(2,0,0)')
         sage: VectorPartition('(3,1,1)(1,1,1)^2')
-        VectorPartition('(3,1,1)^1(1,1,1)^2')
+        VectorPartition('(3,1,1)(1,1,1)^2')
         sage: VectorPartition('(3,1,1)^2(1,1,1)')
-        VectorPartition('(3,1,1)^2(1,1,1)^1')
+        VectorPartition('(3,1,1)^2(1,1,1)')
     """
     # VectorPartition._data holds a list of tuples
     # (sum, value1, value2, ..., valuek, multiplicity)
@@ -350,11 +350,11 @@ class VectorPartition(SageObject):
 
             sage: from admcycles.symmetric_functions import VectorPartition
             sage: VectorPartition.from_sage(Partition([3,3,2,1,1,1]))
-            VectorPartition('(3)^2(2)^1(1)^3')
+            VectorPartition('(3)^2(2)(1)^3')
 
             sage: import sage.combinat.vector_partition as sage_vp
             sage: VectorPartition.from_sage(sage_vp.VectorPartition([(0,1),(1,0),(1,0)]))
-            VectorPartition('(1,0)^2(0,1)^1')
+            VectorPartition('(1,0)^2(0,1)')
         """
         if isinstance(partition, sage.combinat.partition.Partition):
             data = []
@@ -398,7 +398,7 @@ class VectorPartition(SageObject):
     def str(self):
         parts = []
         for x in reversed(self._data):
-            parts.append('(' + ','.join(map(str, x[1:-1])) + ')^' + str(x[-1]))
+            parts.append('(' + ','.join(map(str, x[1:-1])) + ')' + ('^' + str(x[-1]) if x[-1] != 1 else ''))
         return ''.join(parts)
 
     def _repr_(self):
@@ -506,7 +506,7 @@ class VectorPartition(SageObject):
         EXAMPLES::
 
             sage: from admcycles.symmetric_functions import VectorPartition
-            sage: vp = VectorPartition('(2,1,0)^3(1,2,0)^2(0,2,1)^1')
+            sage: vp = VectorPartition('(2,1,0)^3(1,2,0)^2(0,2,1)')
             sage: vp.multiplicity((2,1,0))
             3
             sage: vp.multiplicity((1,2,0))
@@ -608,7 +608,7 @@ class VectorPartition(SageObject):
         EXAMPLES::
 
             sage: from admcycles.symmetric_functions import VectorPartition
-            sage: vp = VectorPartition('(2, 0)^1(1,1)^2(0,2)^3(1,0)^4(0,1)^5')
+            sage: vp = VectorPartition('(2, 0)(1,1)^2(0,2)^3(1,0)^4(0,1)^5')
             sage: vp.to_partition_partition()
             VectorPartition('(2,0)^4(1,1)^2(1,0)^9')
         """
@@ -722,7 +722,7 @@ class VectorPartition(SageObject):
         EXAMPLES::
 
             sage: from admcycles.symmetric_functions import VectorPartition
-            sage: p = VectorPartition('(2)^3(1)^1').sage_partition()
+            sage: p = VectorPartition('(2)^3(1)').sage_partition()
             sage: p
             [2, 2, 2, 1]
             sage: p.centralizer_size()
@@ -751,21 +751,21 @@ class VectorPartition(SageObject):
             sage: from admcycles.symmetric_functions import VectorPartition
 
             sage: VectorPartition('(0,1)') + VectorPartition('(1,0)')
-            VectorPartition('(1,0)^1(0,1)^1')
+            VectorPartition('(1,0)(0,1)')
 
             sage: VectorPartition('(1)(2)^2(3)^3') + VectorPartition('(1)(2)(3)(4)')
-            VectorPartition('(4)^1(3)^4(2)^3(1)^2')
+            VectorPartition('(4)(3)^4(2)^3(1)^2')
 
-            sage: VectorPartition('(1)^1(1)^1') + VectorPartition('(2)^1(1)^1')
-            VectorPartition('(2)^1(1)^2')
-            sage: VectorPartition('(2)^1(1)^1') + VectorPartition('(1)^1')
-            VectorPartition('(2)^1(1)^2')
-            sage: VectorPartition('') + VectorPartition('(1)^1')
-            VectorPartition('(1)^1')
-            sage: VectorPartition('(1)^1') + VectorPartition('')
-            VectorPartition('(1)^1')
-            sage: VectorPartition('') + VectorPartition('(1)^1')
-            VectorPartition('(1)^1')
+            sage: VectorPartition('(1)^1') + VectorPartition('(2)(1)')
+            VectorPartition('(2)(1)^2')
+            sage: VectorPartition('(2)(1)') + VectorPartition('(1)')
+            VectorPartition('(2)(1)^2')
+            sage: VectorPartition('') + VectorPartition('(1)')
+            VectorPartition('(1)')
+            sage: VectorPartition('(1)') + VectorPartition('')
+            VectorPartition('(1)')
+            sage: VectorPartition('') + VectorPartition('(1)')
+            VectorPartition('(1)')
         """
         if type(self) is not type(other):
             raise TypeError
@@ -903,7 +903,7 @@ class VectorPartition(SageObject):
         EXAMPLES::
 
             sage: from admcycles.symmetric_functions import VectorPartition
-            sage: vp = VectorPartition('(2,1,0)^1(1,1,1)^1')
+            sage: vp = VectorPartition('(2,1,0)(1,1,1)')
             sage: R = PolynomialRing(QQ, 'x1,y1,z1,x2,y2,z2,x3,y3,z3')
             sage: poly = vp.expand_monomial(R)
             sage: poly
@@ -945,43 +945,43 @@ class VectorPartition(SageObject):
             ....:     for vp in partition_partitions_d_n(2, n):
             ....:         print(vp)
             ....:         print(vp.expand_wreath_monomial(R))
-            VectorPartition('(1,0)^1')
+            VectorPartition('(1,0)')
             x0 + y0 + x1 + y1 + x2 + y2
-            VectorPartition('(1,1)^1')
+            VectorPartition('(1,1)')
             x0*y0 + x1*y1 + x2*y2
-            VectorPartition('(2,0)^1')
+            VectorPartition('(2,0)')
             x0^2 + y0^2 + x1^2 + y1^2 + x2^2 + y2^2
             VectorPartition('(1,0)^2')
             x0*x1 + y0*x1 + x0*y1 + y0*y1 + ... + y1*y2
-            VectorPartition('(2,1)^1')
+            VectorPartition('(2,1)')
             x0^2*y0 + x0*y0^2 + x1^2*y1 + x1*y1^2 + x2^2*y2 + x2*y2^2
-            VectorPartition('(3,0)^1')
+            VectorPartition('(3,0)')
             x0^3 + y0^3 + x1^3 + y1^3 + x2^3 + y2^3
-            VectorPartition('(1,1)^1(1,0)^1')
+            VectorPartition('(1,1)(1,0)')
             x0*y0*x1 + x0*y0*y1 + x0*x1*y1 + y0*x1*y1 + ... + y1*x2*y2
-            VectorPartition('(2,0)^1(1,0)^1')
+            VectorPartition('(2,0)(1,0)')
             x0^2*x1 + y0^2*x1 + x0*x1^2 + y0*x1^2 + x0^2*y1 + y0^2*y1 + x0*y1^2 + y0*y1^2 + ... + y1*y2^2
             VectorPartition('(1,0)^3')
             x0*x1*x2 + y0*x1*x2 + x0*y1*x2 + y0*y1*x2 + x0*x1*y2 + y0*x1*y2 + x0*y1*y2 + y0*y1*y2
-            VectorPartition('(2,2)^1')
+            VectorPartition('(2,2)')
             x0^2*y0^2 + x1^2*y1^2 + x2^2*y2^2
-            VectorPartition('(3,1)^1')
+            VectorPartition('(3,1)')
             x0^3*y0 + x0*y0^3 + x1^3*y1 + x1*y1^3 + x2^3*y2 + x2*y2^3
-            VectorPartition('(4,0)^1')
+            VectorPartition('(4,0)')
             x0^4 + y0^4 + x1^4 + y1^4 + x2^4 + y2^4
-            VectorPartition('(2,1)^1(1,0)^1')
+            VectorPartition('(2,1)(1,0)')
             x0^2*y0*x1 + x0*y0^2*x1 + x0^2*y0*y1 + x0*y0^2*y1 + x0*x1^2*y1 + y0*x1^2*y1 + ... + y1*x2*y2^2
-            VectorPartition('(3,0)^1(1,0)^1')
+            VectorPartition('(3,0)(1,0)')
             x0^3*x1 + y0^3*x1 + x0*x1^3 + y0*x1^3 + x0^3*y1 + y0^3*y1 + x0*y1^3 + y0*y1^3 + ... + y1*y2^3
             VectorPartition('(1,1)^2')
             x0*y0*x1*y1 + x0*y0*x2*y2 + x1*y1*x2*y2
-            VectorPartition('(2,0)^1(1,1)^1')
+            VectorPartition('(2,0)(1,1)')
             x0*y0*x1^2 + x0^2*x1*y1 + y0^2*x1*y1 + x0*y0*y1^2 + ... + x1*y1*y2^2
             VectorPartition('(2,0)^2')
             x0^2*x1^2 + y0^2*x1^2 + x0^2*y1^2 + y0^2*y1^2 + ... + y1^2*y2^2
-            VectorPartition('(1,1)^1(1,0)^2')
+            VectorPartition('(1,1)(1,0)^2')
             x0*y0*x1*x2 + ... + y0*y1*x2*y2
-            VectorPartition('(2,0)^1(1,0)^2')
+            VectorPartition('(2,0)(1,0)^2')
             x0^2*x1*x2 + ... + y0*y1*y2^2
             VectorPartition('(1,0)^4')
             0
@@ -1018,11 +1018,11 @@ class VectorPartition(SageObject):
         Standard powersums::
 
             sage: R = QQ['x1, x2, x3']
-            sage: VectorPartition('(1)^1').expand_powersum(R)
+            sage: VectorPartition('(1)').expand_powersum(R)
             x1 + x2 + x3
-            sage: VectorPartition('(2)^1').expand_powersum(R)
+            sage: VectorPartition('(2)').expand_powersum(R)
             x1^2 + x2^2 + x3^2
-            sage: VectorPartition('(3)^1').expand_powersum(R)
+            sage: VectorPartition('(3)').expand_powersum(R)
             x1^3 + x2^3 + x3^3
 
         MacMahon powersums (several sets of variables)::
@@ -1030,9 +1030,9 @@ class VectorPartition(SageObject):
             sage: R1 = QQ['x1, y1, z1']
             sage: R2 = QQ['x1, y1, z1, x2, y2, z2']
             sage: R3 = QQ['x1, y1, z1, x2, y2, z2, x3, y3, z3']
-            sage: VectorPartition('(0,1,0)^1').expand_powersum(R3)
+            sage: VectorPartition('(0,1,0)').expand_powersum(R3)
             y1 + y2 + y3
-            sage: VectorPartition('(1,3,2)^1').expand_powersum(R3)
+            sage: VectorPartition('(1,3,2)').expand_powersum(R3)
             x1*y1^3*z1^2 + x2*y2^3*z2^2 + x3*y3^3*z3^2
         """
         if not self:
@@ -1170,10 +1170,10 @@ class VectorPartition(SageObject):
 
             sage: from admcycles.symmetric_functions import VectorPartition
             sage: VectorPartition('(3,1,2)').powersum_to_monomial()
-            {VectorPartition('(3,1,2)^1'): 1}
+            {VectorPartition('(3,1,2)'): 1}
 
-            sage: VectorPartition('(1,1)(1,0)^2').powersum_to_monomial() == {VectorPartition('(1,1)^1(1,0)^2'): 2,
-            ....:                 VectorPartition('(2,1)^1(1,0)^1'): 2, VectorPartition('(2,0)^1(1,1)^1'): 1, VectorPartition('(3,1)^1'): 1}
+            sage: VectorPartition('(1,1)(1,0)^2').powersum_to_monomial() == {VectorPartition('(1,1)(1,0)^2'): 2,
+            ....:                 VectorPartition('(2,1)(1,0)'): 2, VectorPartition('(2,0)(1,1)'): 1, VectorPartition('(3,1)'): 1}
             True
         """
         return self._multiplicative_to_monomial(self._powersum_to_monomial_on_basis, n)
@@ -1187,15 +1187,15 @@ class VectorPartition(SageObject):
 
             sage: from admcycles.symmetric_functions import VectorPartition
             sage: VectorPartition('(3,2,1)').wreath_powersum_to_wreath_monomial()
-            {VectorPartition('(3,2,1)^1'): 1}
+            {VectorPartition('(3,2,1)'): 1}
 
             sage: vp = VectorPartition('(1,1)(1,0)^2')
             sage: ans = {VectorPartition('(1,1)^2'): 4,
-            ....:        VectorPartition('(2,2)^1'): 2,
-            ....:        VectorPartition('(1,1)^1(1,0)^2'): 2,
-            ....:        VectorPartition('(2,1)^1(1,0)^1'): 2,
-            ....:        VectorPartition('(2,0)^1(1,1)^1'): 1,
-            ....:        VectorPartition('(3,1)^1'): 1}
+            ....:        VectorPartition('(2,2)'): 2,
+            ....:        VectorPartition('(1,1)(1,0)^2'): 2,
+            ....:        VectorPartition('(2,1)(1,0)'): 2,
+            ....:        VectorPartition('(2,0)(1,1)'): 1,
+            ....:        VectorPartition('(3,1)'): 1}
             sage: vp.wreath_powersum_to_wreath_monomial() == ans
             True
         """
@@ -1229,11 +1229,11 @@ class VectorPartition(SageObject):
 
             sage: from admcycles.symmetric_functions import VectorPartition
             sage: VectorPartition('(3,1,2)').elementary_to_monomial()
-            {VectorPartition('(1,0,0)^3(0,1,0)^1(0,0,1)^2'): 1}
+            {VectorPartition('(1,0,0)^3(0,1,0)(0,0,1)^2'): 1}
             sage: VectorPartition('(0,0,1)').elementary_to_monomial()
-            {VectorPartition('(0,0,1)^1'): 1}
+            {VectorPartition('(0,0,1)'): 1}
 
-            sage: vp = VectorPartition('(1,0)^1(0,1)^1(1,1)^2')
+            sage: vp = VectorPartition('(1,0)(0,1)(1,1)^2')
             sage: ans = vp.elementary_to_monomial()
             sage: R = QQ['x1,y1,x2,y2,x3,y3,x4,y4,x5,y5,x6,y6']
             sage: vp.expand_elementary(R) == sum(coeff * vp2.expand_monomial(R) for vp2, coeff in ans.items())
@@ -1269,17 +1269,17 @@ class VectorPartition(SageObject):
             sage: from admcycles.symmetric_functions import VectorPartition
 
             sage: VectorPartition('(3)').homogeneous_to_monomial() == {
-            ....:     VectorPartition('(3)^1'): 1,
-            ....:     VectorPartition('(2)^1(1)^1'): 1,
+            ....:     VectorPartition('(3)'): 1,
+            ....:     VectorPartition('(2)(1)'): 1,
             ....:     VectorPartition('(1)^3'): 1}
             True
 
             sage: VectorPartition('(1,1)').homogeneous_to_monomial() == {
-            ....:     VectorPartition('(1,1)^1'): 2,
-            ....:     VectorPartition('(1,0)^1(0,1)^1'): 1}
+            ....:     VectorPartition('(1,1)'): 2,
+            ....:     VectorPartition('(1,0)(0,1)'): 1}
             True
             sage: VectorPartition('(1,1)').homogeneous_to_monomial(1) == {
-            ....:     VectorPartition('(1,1)^1'): 2}
+            ....:     VectorPartition('(1,1)'): 2}
             True
         """
         return self._multiplicative_to_monomial(self._homogeneous_to_monomial_on_basis, n)
@@ -1293,8 +1293,8 @@ class VectorPartition(SageObject):
 
             sage: from admcycles.symmetric_functions import VectorPartition, dict_linear_combination
             sage: VectorPartition('(2,1)').monomial_to_powersum()
-            {VectorPartition('(2,1)^1'): 1}
-            sage: VectorPartition('(1,0)(0,1)').monomial_to_powersum() == {VectorPartition('(1,0)^1(0,1)^1'): 1, VectorPartition('(1,1)^1'): -1}
+            {VectorPartition('(2,1)'): 1}
+            sage: VectorPartition('(1,0)(0,1)').monomial_to_powersum() == {VectorPartition('(1,0)(0,1)'): 1, VectorPartition('(1,1)'): -1}
             True
             sage: len(VectorPartition('(2,0)(1,1)(0,2)(1,0)(0,1)').monomial_to_powersum())
             46
@@ -1329,9 +1329,9 @@ class VectorPartition(SageObject):
 
             sage: from admcycles.symmetric_functions import VectorPartition
             sage: VectorPartition('(2,1)').wreath_monomial_to_wreath_powersum()
-            {VectorPartition('(2,1)^1'): 1}
+            {VectorPartition('(2,1)'): 1}
             sage: VectorPartition('(1,1)(1,0)').wreath_monomial_to_wreath_powersum()
-            {VectorPartition('(1,1)^1(1,0)^1'): 1, VectorPartition('(2,1)^1'): -1}
+            {VectorPartition('(1,1)(1,0)'): 1, VectorPartition('(2,1)'): -1}
             sage: len(VectorPartition('(2,0)(1,1)(1,0)').wreath_monomial_to_wreath_powersum())
             7
         """
@@ -1462,9 +1462,9 @@ class VectorPartition(SageObject):
 
             sage: from admcycles.symmetric_functions import VectorPartition, dict_linear_combination
             sage: VectorPartition('(1,0)').powersum_to_elementary()
-            {VectorPartition('(1,0)^1'): 1}
+            {VectorPartition('(1,0)'): 1}
             sage: VectorPartition('(2,0)').powersum_to_elementary() == {
-            ....:     VectorPartition('(2,0)^1'): -2,
+            ....:     VectorPartition('(2,0)'): -2,
             ....:     VectorPartition('(1,0)^2'): 1}
             True
 
@@ -1500,9 +1500,9 @@ class VectorPartition(SageObject):
 
             sage: from admcycles.symmetric_functions import VectorPartition, dict_linear_combination
             sage: VectorPartition('(1,0)').powersum_to_homogeneous()
-            {VectorPartition('(1,0)^1'): 1}
+            {VectorPartition('(1,0)'): 1}
             sage: VectorPartition('(2,0)').powersum_to_homogeneous() == {
-            ....:     VectorPartition('(2,0)^1'): 2,
+            ....:     VectorPartition('(2,0)'): 2,
             ....:     VectorPartition('(1,0)^2'): -1}
             True
 
@@ -1526,7 +1526,7 @@ class VectorPartition(SageObject):
 
             sage: from admcycles.symmetric_functions import VectorPartition
             sage: VectorPartition._powersum_projection_on_basis((3r, 3r, 1r))
-            {VectorPartition('(1)^3'): -1/2, VectorPartition('(2)^1(1)^1'): 3/2}
+            {VectorPartition('(1)^3'): -1/2, VectorPartition('(2)(1)'): 3/2}
         """
         # NOTE: this ignores the multiplicity x[-1]
         s = x[0]
@@ -1551,21 +1551,21 @@ class VectorPartition(SageObject):
         EXAMPLES::
 
             sage: from admcycles.symmetric_functions import VectorPartition
-            sage: vp1 = VectorPartition('(2,1)^1')
-            sage: vp2 = VectorPartition('(2,2)^1(0,1)^1')
+            sage: vp1 = VectorPartition('(2,1)')
+            sage: vp2 = VectorPartition('(2,2)(0,1)')
             sage: vp1.monomial_product(vp2) == {
-            ....:            VectorPartition('(2,2)^1(2,1)^1(0,1)^1'): 1,
+            ....:            VectorPartition('(2,2)(2,1)(0,1)'): 1,
             ....:            VectorPartition('(2,2)^2'): 2,
-            ....:            VectorPartition('(4,3)^1(0,1)^1'): 1}
+            ....:            VectorPartition('(4,3)(0,1)'): 1}
             True
             sage: vp1.monomial_product(vp2, 3) == {
-            ....:            VectorPartition('(2,2)^1(2,1)^1(0,1)^1'): 1,
+            ....:            VectorPartition('(2,2)(2,1)(0,1)'): 1,
             ....:            VectorPartition('(2,2)^2'): 2,
-            ....:            VectorPartition('(4,3)^1(0,1)^1'): 1}
+            ....:            VectorPartition('(4,3)(0,1)'): 1}
             True
             sage: vp1.monomial_product(vp2, 2) == {
             ....:            VectorPartition('(2,2)^2'): 2,
-            ....:            VectorPartition('(4,3)^1(0,1)^1'): 1}
+            ....:            VectorPartition('(4,3)(0,1)'): 1}
             True
             sage: vp1.monomial_product(vp2, 1) == {}
             True
@@ -1639,13 +1639,13 @@ class VectorPartition(SageObject):
 
             sage: from admcycles.symmetric_functions import VectorPartition
             sage: list(VectorPartition('(1,0)').unsymmetrizations())
-            [VectorPartition('(0,1)^1'), VectorPartition('(1,0)^1')]
+            [VectorPartition('(0,1)'), VectorPartition('(1,0)')]
             sage: list(VectorPartition('(1,1)^2').unsymmetrizations())
             [VectorPartition('(1,1)^2')]
             sage: list(VectorPartition('(1,0)^3').unsymmetrizations())
             [VectorPartition('(0,1)^3'),
-             VectorPartition('(1,0)^1(0,1)^2'),
-             VectorPartition('(1,0)^2(0,1)^1'),
+             VectorPartition('(1,0)(0,1)^2'),
+             VectorPartition('(1,0)^2(0,1)'),
              VectorPartition('(1,0)^3')]
         """
         if not self:
@@ -1666,7 +1666,7 @@ class VectorPartition(SageObject):
 
             sage: from admcycles.symmetric_functions import VectorPartition
             sage: vp = VectorPartition('(1,0)')
-            sage: ans = {VectorPartition('(1,1)^1'): 2, VectorPartition('(1,0)^2'): 2, VectorPartition('(2,0)^1'): 1}
+            sage: ans = {VectorPartition('(1,1)'): 2, VectorPartition('(1,0)^2'): 2, VectorPartition('(2,0)'): 1}
             sage: vp.wreath_monomial_product(vp) == ans
             True
         """
@@ -1751,27 +1751,27 @@ def vector_partitions_v(v):
 
         sage: from admcycles.symmetric_functions import vector_partitions_v
         sage: list(vector_partitions_v((1, 1)))
-        [VectorPartition('(1,1)^1'), VectorPartition('(1,0)^1(0,1)^1')]
+        [VectorPartition('(1,1)'), VectorPartition('(1,0)(0,1)')]
         sage: list(vector_partitions_v((2, 0)))
-        [VectorPartition('(2,0)^1'), VectorPartition('(1,0)^2')]
+        [VectorPartition('(2,0)'), VectorPartition('(1,0)^2')]
         sage: list(vector_partitions_v((0, 2)))
-        [VectorPartition('(0,2)^1'), VectorPartition('(0,1)^2')]
+        [VectorPartition('(0,2)'), VectorPartition('(0,1)^2')]
         sage: list(vector_partitions_v((2, 2)))
-        [VectorPartition('(2,2)^1'),
-         VectorPartition('(2,1)^1(0,1)^1'),
-         VectorPartition('(1,2)^1(1,0)^1'),
-         VectorPartition('(2,0)^1(0,2)^1'),
-         VectorPartition('(2,0)^1(0,1)^2'),
+        [VectorPartition('(2,2)'),
+         VectorPartition('(2,1)(0,1)'),
+         VectorPartition('(1,2)(1,0)'),
+         VectorPartition('(2,0)(0,2)'),
+         VectorPartition('(2,0)(0,1)^2'),
          VectorPartition('(1,1)^2'),
-         VectorPartition('(1,1)^1(1,0)^1(0,1)^1'),
-         VectorPartition('(0,2)^1(1,0)^2'),
+         VectorPartition('(1,1)(1,0)(0,1)'),
+         VectorPartition('(0,2)(1,0)^2'),
          VectorPartition('(1,0)^2(0,1)^2')]
 
     TESTS::
 
         sage: from admcycles.symmetric_functions import vector_partitions_v, VectorPartition
         sage: vps = list(vector_partitions_v((2, 2, 1)))
-        sage: assert VectorPartition('(1,0,1)^1(0,2,0)^1(1,0,0)^1') in vps
+        sage: assert VectorPartition('(1,0,1)(0,2,0)(1,0,0)') in vps
 
     """
     if not isinstance(v, (tuple, list)) or not all(isinstance(i, numbers.Integral) and i >= 0 for i in v):
@@ -1867,15 +1867,15 @@ def vector_partitions_d_n(d, n):
 
         sage: from admcycles.symmetric_functions import vector_partitions_d_n
         sage: list(vector_partitions_d_n(1, 2))
-        [VectorPartition('(2)^1'), VectorPartition('(1)^2')]
+        [VectorPartition('(2)'), VectorPartition('(1)^2')]
         sage: list(vector_partitions_d_n(2, 1))
-        [VectorPartition('(1,0)^1'), VectorPartition('(0,1)^1')]
+        [VectorPartition('(1,0)'), VectorPartition('(0,1)')]
         sage: list(vector_partitions_d_n(2, 2))
-        [VectorPartition('(2,0)^1'),
-         VectorPartition('(1,1)^1'),
-         VectorPartition('(0,2)^1'),
+        [VectorPartition('(2,0)'),
+         VectorPartition('(1,1)'),
+         VectorPartition('(0,2)'),
          VectorPartition('(1,0)^2'),
-         VectorPartition('(1,0)^1(0,1)^1'),
+         VectorPartition('(1,0)(0,1)'),
          VectorPartition('(0,1)^2')]
     """
     if not isinstance(n, numbers.Integral) or not isinstance(d, numbers.Integral) or n < 0 or d < 0:
@@ -1946,24 +1946,24 @@ def partition_partitions_d_n(d, n):
 
         sage: from admcycles.symmetric_functions import partition_partitions_d_n
         sage: list(partition_partitions_d_n(1, 1))
-        [VectorPartition('(1)^1')]
+        [VectorPartition('(1)')]
         sage: list(partition_partitions_d_n(2, 1))
-        [VectorPartition('(1,0)^1')]
+        [VectorPartition('(1,0)')]
         sage: list(partition_partitions_d_n(1, 2))
-        [VectorPartition('(2)^1'), VectorPartition('(1)^2')]
+        [VectorPartition('(2)'), VectorPartition('(1)^2')]
         sage: list(partition_partitions_d_n(2, 2))
-        [VectorPartition('(1,1)^1'),
-         VectorPartition('(2,0)^1'),
+        [VectorPartition('(1,1)'),
+         VectorPartition('(2,0)'),
          VectorPartition('(1,0)^2')]
         sage: list(partition_partitions_d_n(3, 2))
-        [VectorPartition('(1,1,0)^1'),
-         VectorPartition('(2,0,0)^1'),
+        [VectorPartition('(1,1,0)'),
+         VectorPartition('(2,0,0)'),
          VectorPartition('(1,0,0)^2')]
         sage: list(partition_partitions_d_n(2, 3))
-        [VectorPartition('(2,1)^1'),
-         VectorPartition('(3,0)^1'),
-         VectorPartition('(1,1)^1(1,0)^1'),
-         VectorPartition('(2,0)^1(1,0)^1'),
+        [VectorPartition('(2,1)'),
+         VectorPartition('(3,0)'),
+         VectorPartition('(1,1)(1,0)'),
+         VectorPartition('(2,0)(1,0)'),
          VectorPartition('(1,0)^3')]
     """
     from sage.combinat.partition import Partitions
