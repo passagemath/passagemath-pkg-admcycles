@@ -2537,6 +2537,31 @@ class DecoratedGraphMorphism(SageObject):
             v = self._codomain._check_vertex(v)
             return [u for u in self._domain.vertices() if self._vertex_images[u] == v]
 
+    def marking_preimage(self, v, i):
+        r"""
+        Iterate through the pairs ``(u, m)`` of preimage of ``u`` and
+        multiplicity for the ``i``-th marking.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: g = DecoratedGraph([1, 1, 2],
+            ....:                    [[2], [1, 1, 1, 3], [1, 2]],
+            ....:                    [(0, 1), (0, 2), (1, 2)])
+            sage: m = g.edge_contraction_morphism([(0, 1, 1), (0, 2, 1)])
+            sage: list(m.marking_preimage(0, 1))
+            [(1, 3), (2, 1)]
+            sage: list(m.marking_preimage(0, 3))
+            [(1, 1)]
+        """
+        v = self._codomain._check_vertex(v)
+        if i not in self._codomain._markings[v]:
+            raise ValueError('marking_preimage: invalid marking')
+        for u in self.vertex_preimage(v):
+            m = self._domain._markings[u].count(i)
+            if m:
+                yield (u, m)
+
     def edge_preimage(self, u, v, check=True):
         r"""
         Return the preimage of the edge ``(u, v)`` under the morphism.
