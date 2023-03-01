@@ -15,6 +15,8 @@ def kppoly_pullback(gamma, ds, dicv, dicl):
         sage: from admcycles.stable_graph import StableGraph
         sage: from admcycles.pullback import kppoly_pullback
 
+    A simple kappa example::
+
         sage: A = StableGraph([2], [[]], [])
         sage: p = kppoly([([[1, 0]], {})], [1])
         sage: ds = decstratum(A, poly=p)
@@ -23,6 +25,19 @@ def kppoly_pullback(gamma, ds, dicv, dicl):
         sage: dicl = {}
         sage: kppoly_pullback(gam, ds, dicv, dicl)
         (kappa_1)_0 + (kappa_1)_1
+
+    A simple psi-leg example (can not really do it because of
+    repeated markings).
+
+    A simple psi-edge example::
+
+        sage: st1 = StableGraph([1, 1, 1], [[1, 3, 7], [2, 4, 5], [6, 8]], [(1, 2), (3, 4), (5, 6), (7, 8)])
+        sage: st2 = StableGraph([2, 1], [[1, 3, 6], [2, 4, 5]], [(1, 2), (3, 4), (5, 6)])
+        sage: dicv = {0: 0, 1: 1, 2: 0}
+        sage: dicl = {1:1, 2:2, 3:3, 4:4, 5:5, 6:6}
+
+    A more complicated example::
+
 
         sage: A = StableGraph([4,5], [[1,2], [3]], [(2,3)])
         sage: p = kppoly([([[1, 1],[]], {1: 2, 2: 1, 3: 3})], [17])
