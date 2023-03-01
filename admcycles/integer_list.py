@@ -1,8 +1,12 @@
 r"""
-Various iterators.
+Various iterators on integer lists.
+
+The most notable functions in this module are
 
 - :func:`ordered_set_partitions`: iterator through the ordered set
   partitions of `range(n)` of fixed part sizes
+- :func:`multiset_permutations`: iterator through the permutations
+  of the elements of a list with possibly repeated elements
 - :func:`integer_lists_lex`: iterator through the integer lists
   of fixed length with lower and upper bound constraints on sum
   and individual entries
@@ -353,14 +357,17 @@ def integer_matrices_lex(row_min_sums, row_max_sums, col_min_sums, col_max_sums)
 
     INPUT:
 
-    - ``row_min_sums`` -- a list of ``nrows`` non-negative integers -- lower bounds
-      for row sums
-    - ``row_max_sums`` -- a list of ``nrows`` non-negative integers -- upper bounds
-      for row sums
-    - ``col_min_sums`` -- a list of ``ncols`` non-negative integers -- lower bounds
-      for column sums
-    - ``col_max_sums`` -- a list of ``ncols`` non-negative integers -- upper bounds
-      for column sums
+    row_min_sums: a list of ``nrows`` non-negative integers
+      lower bounds for row sums
+
+    row_max_sums: a list of ``nrows`` non-negative integers
+      upper bounds for row sums
+
+    col_min_sums: a list of ``ncols`` non-negative integers
+      lower bounds for column sums
+
+    col_max_sums: a list of ``ncols`` non-negative integers
+      upper bounds for column sums
 
     REFERENCES:
 
@@ -580,6 +587,7 @@ def stabilizer_chain(group, domain_to_int=None):
     This function is a central tool for :func:`integer_lists_mod_perm_group`.
 
     The output is a pair ``(transversals, pre)`` where
+
     - ``transversals`` is a list of lists. Each list ``transversals[i]``
       is non-empty and made of pairs ``(element, permutation)``. The
       first element ``e`` of the first pair is the visited element (and its
