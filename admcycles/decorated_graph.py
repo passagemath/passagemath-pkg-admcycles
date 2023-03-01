@@ -8,7 +8,12 @@ A :class:`DecoratedGraph` is a graph with genera and markings
 at each vertex. It is similar to
 :class:`~admcycles.stable_graph.StableGraph` but without labellings
 of the legs. A :class:`DecoratedGraphMorphism` is an edge contraction
-between two :class:`DecoratedGraph`.
+between two :class:`DecoratedGraph` s.
+
+.. WARNING::
+
+    This module is experimental and is being developped to become
+    a replacement of :class:`~admcycles.stable_graph.StableGraph`.
 """
 
 from collections import defaultdict
@@ -28,6 +33,15 @@ from .moduli import MODULI_SM, MODULI_RT, MODULI_CT, MODULI_TL, MODULI_ST, get_m
 
 
 def _edge(u, v):
+    r"""
+    TESTS::
+
+        sage: from admcycles.decorated_graph import _edge
+        sage: _edge(0, 1)
+        (0, 1)
+        sage: _edge(1, 0)
+        (0, 1)
+    """
     return (u, v) if u <= v else (v, u)
 
 
@@ -66,6 +80,18 @@ def static_sparse_graph(graph):
 
     This function is much faster than calling ``graph.copy(immutable=True)`` but
     still not optimal. See https://gitlab.com/modulispaces/admcycles/-/issues/95.
+
+    EXAMPLES::
+
+        sage: from admcycles.decorated_graph import static_sparse_graph
+        sage: G = Graph([(0, 1, 2), (2, 3, 5), (0, 3, 4)], weighted=True, loops=False, multiedges=False)
+        sage: H = static_sparse_graph(G)
+        sage: H == G
+        True
+        sage: G._backend
+        <sage.graphs.base.sparse_graph.SparseGraphBackend object at ...>
+        sage: H._backend
+        <sage.graphs.base.static_sparse_backend.StaticSparseBackend object at ...>
     """
     ans = Graph.__new__(Graph)
     ans._backend = StaticSparseBackend(graph, loops=False, multiedges=False)
@@ -140,11 +166,14 @@ class DecoratedGraph(SageObject):
 
         genera: list
           a genus for each vertex
+
         markings: list of lists
           the marking for each vertex
+
         edges: list of pairs or triples
           the list of edges specified as pairs of vertices or pair of vertices
           and multiplicity
+
         mutable: boolean
           whether the graph is mutable
         """
@@ -198,6 +227,19 @@ class DecoratedGraph(SageObject):
     def _from_stable_graph(stgraph):
         r"""
         Build a ``DecoratedGraph`` from a ``StableGraph``.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: from admcycles.stable_graph import StableGraph
+            sage: st = StableGraph([1, 1], [[1, 2, 3], [4, 5]], [(1, 4), (2, 3)])
+            sage: G, edge_to_legs = DecoratedGraph._from_stable_graph(st)
+            sage: G
+            DecoratedGraph([1, 1], [[], [5]], [(0, 1, 1), (0, 0, 1)])
+            sage: edge_to_legs[0, 1]
+            [(1, 4)]
+            sage: edge_to_legs[0, 0]
+            [(2, 3)]
         """
         ans = DecoratedGraph.__new__(DecoratedGraph)
         nv = len(stgraph._genera)
@@ -229,6 +271,26 @@ class DecoratedGraph(SageObject):
         return ans, dict(edge_to_legs)
 
     def _check_vertex(self, v):
+        r"""
+        TESTS::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: dg = DecoratedGraph([2, 3], [[1, 2], [3]], [(0, 1, 2)])
+            sage: dg._check_vertex(0)
+            0
+            sage: dg._check_vertex('hello')
+            Traceback (most recent call last):
+            ...
+            TypeError: not a vertex
+            sage: dg._check_vertex(-1)
+            Traceback (most recent call last):
+            ...
+            ValueError: vertex out of range
+            sage: dg._check_vertex(3)
+            Traceback (most recent call last):
+            ...
+            ValueError: vertex out of range
+        """
         if not isinstance(v, numbers.Integral):
             raise TypeError('not a vertex')
         v = int(v)
@@ -237,6 +299,20 @@ class DecoratedGraph(SageObject):
         return v
 
     def _check_edge(self, u, v):
+        r"""
+        TESTS::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: dg = DecoratedGraph([2, 3, 1], [[1, 2], [3], [3]], [(0, 0, 1), (0, 1, 2), (0, 2, 1)])
+            sage: dg._check_edge(1, 1)
+            Traceback (most recent call last):
+            ...
+            ValueError: not an edge
+            sage: dg._check_edge(1, 2)
+            Traceback (most recent call last):
+            ...
+            ValueError: not an edge
+        """
         u = self._check_vertex(u)
         v = self._check_vertex(v)
         if u == v:
@@ -630,7 +706,7 @@ class DecoratedGraph(SageObject):
             return MODULI_CT
         return MODULI_RT
 
-    def to_labelled(self, edge_map=False, mutable=False):
+    def _to_stable_graph(self, edge_map=False, mutable=False):
         r"""
         Return a leg labelled graph corresponding to this decorated graph.
 
@@ -647,15 +723,13 @@ class DecoratedGraph(SageObject):
 
             sage: from admcycles.decorated_graph import DecoratedGraph
             sage: g = DecoratedGraph([0], [[]], [(0, 0, 2)])
-            sage: llg = g.to_labelled()
+            sage: llg = g._to_stable_graph()
             sage: llg
             [0] [[1, 2, 3, 4]] [(1, 2), (3, 4)]
-            sage: llg.to_unlabelled() == g
-            True
 
-            sage: g.to_labelled(edge_map=True)[0] == llg
+            sage: g._to_stable_graph(edge_map=True)[0] == llg
             True
-            sage: g.to_labelled(edge_map=True)[1]
+            sage: g._to_stable_graph(edge_map=True)[1]
             {(0, 0): [(1, 2), (3, 4)]}
         """
         from .stable_graph import StableGraph
@@ -679,10 +753,9 @@ class DecoratedGraph(SageObject):
         st._edges = sum(edge_to_legs.values(), [])
         st._maxleg = maxleg
         st._mutable = bool(mutable)
+        st._graph_cache = None
         st._canonical_label_cache = None
         st._hash = None
-        if not self._mutable and not mutable:
-            st._graph_cache = (self, edge_to_legs)
         return (st, edge_to_legs) if edge_map else st
 
     def _repr_(self):
@@ -690,9 +763,9 @@ class DecoratedGraph(SageObject):
         EXAMPLES::
 
             sage: from admcycles.decorated_graph import DecoratedGraph
-            sage: DecoratedGraph([1, 1], [[], []], [(0, 0, 3)])
+            sage: DecoratedGraph([1, 1], [[], []], [(0, 0, 3)])  # indirect doctest
             DecoratedGraph([1, 1], [[], []], [(0, 0, 3)])
-            sage: DecoratedGraph([1, 1], [[], []], [(0, 0, 3)], mutable=True)
+            sage: DecoratedGraph([1, 1], [[], []], [(0, 0, 3)], mutable=True)  # indirect doctest
             DecoratedGraph([1, 1], [[], []], [(0, 0, 3)], mutable=True)
         """
         mut_string = ', mutable=True' if self._mutable else ''
@@ -738,15 +811,15 @@ class DecoratedGraph(SageObject):
         TESTS::
 
             sage: from admcycles.decorated_graph import DecoratedGraph
-            sage: DecoratedGraph([3], [[]], []) == DecoratedGraph([3], [[]], [])
+            sage: DecoratedGraph([3], [[]], []) == DecoratedGraph([3], [[]], [])  # indirect doctest
             True
-            sage: DecoratedGraph([3], [[]], []) == DecoratedGraph([2, 1], [[], []], [])
+            sage: DecoratedGraph([3], [[]], []) == DecoratedGraph([2, 1], [[], []], [])  # indirect doctest
             False
-            sage: DecoratedGraph([3], [[]], []) == DecoratedGraph([3], [[1]], [])
+            sage: DecoratedGraph([3], [[]], []) == DecoratedGraph([3], [[1]], [])  # indirect doctest
             False
-            sage: DecoratedGraph([1, 1], [[], []], [(0, 1, 1)]) == DecoratedGraph([1, 1], [[], []], [(0, 1, 2)])
+            sage: DecoratedGraph([1, 1], [[], []], [(0, 1, 1)]) == DecoratedGraph([1, 1], [[], []], [(0, 1, 2)])  # indirect doctest
             False
-            sage: DecoratedGraph([3], [[]], []) == "hello"
+            sage: DecoratedGraph([3], [[]], []) == "hello"  # indirect doctest
             False
         """
         if type(self) is not type(other):
@@ -763,15 +836,15 @@ class DecoratedGraph(SageObject):
         TESTS::
 
             sage: from admcycles.decorated_graph import DecoratedGraph
-            sage: DecoratedGraph([3], [[]], []) != DecoratedGraph([3], [[]], [])
+            sage: DecoratedGraph([3], [[]], []) != DecoratedGraph([3], [[]], [])  # indirect doctest
             False
-            sage: DecoratedGraph([3], [[]], []) != DecoratedGraph([2, 1], [[], []], [])
+            sage: DecoratedGraph([3], [[]], []) != DecoratedGraph([2, 1], [[], []], [])  # indirect doctest
             True
-            sage: DecoratedGraph([3], [[]], []) != DecoratedGraph([3], [[1]], [])
+            sage: DecoratedGraph([3], [[]], []) != DecoratedGraph([3], [[1]], [])  # indirect doctest
             True
-            sage: DecoratedGraph([1, 1], [[], []], [(0, 1, 1)]) != DecoratedGraph([1, 1], [[], []], [(0, 1, 2)])
+            sage: DecoratedGraph([1, 1], [[], []], [(0, 1, 1)]) != DecoratedGraph([1, 1], [[], []], [(0, 1, 2)])  # indirect doctest
             True
-            sage: DecoratedGraph([3], [[]], []) != "hello"
+            sage: DecoratedGraph([3], [[]], []) != "hello"  # indirect doctest
             True
         """
         if type(self) is not type(other):
@@ -791,12 +864,12 @@ class DecoratedGraph(SageObject):
 
             sage: from admcycles.decorated_graph import DecoratedGraph
             sage: g = DecoratedGraph([2, 3], [[1, 1], [1, 2]], [(0, 1, 3), (0, 0, 2)], mutable=True)
-            sage: hash(g)
+            sage: hash(g)  # indirect doctest
             Traceback (most recent call last):
             ...
             TypeError: mutable DecoratedGraph; use .set_immutable() first
             sage: g.set_immutable()
-            sage: hash(g) # random
+            sage: hash(g)  # random # indirect doctest
             -4498902808528948456
         """
         if self._mutable:
@@ -940,8 +1013,10 @@ class DecoratedGraph(SageObject):
 
         perm: permutation (as a list or a sage permutation)
           the permutation used to relabel the vertices
+
         inplace: boolean (default ``False``)
           if ``inplace=True``, the graph is relabelled in place.
+
         mutable: boolean or ``None`` (default ``None``)
           the mutability status of the returned graph. If set to
           ``True`` or ``False`` then ``inplace`` must be ``False``.
@@ -1722,7 +1797,8 @@ class DecoratedGraph(SageObject):
         r"""
         Return whether the edge ``(u, v)`` is canonical.
 
-        TODO: test that edge_is_canonical consists of one orbit under automorphism group
+        This function is one of the crucial ingredient to make isomorphism-free
+        generation of stable graphs as in [MKa98]_.
 
         EXAMPLES::
 
@@ -1758,17 +1834,22 @@ class DecoratedGraph(SageObject):
         umax, vmax = self.canonical_edge()
         return self.edges_are_in_same_orbit(u, v, umax, vmax, oriented=True, check=check)
 
-    def parent_graph(self, mutable=False):
-        sg = self.copy(mutable=True)
-        sg.contract_edge(*self.canonical_edge())
-        if not mutable:
-            sg.set_immutable()
-        return sg
-
-    # TODO: change the name
-    def degenerate_nonsep(self, v):
+    def degenerate_non_separating(self, v):
         r"""
         Steal a genus at ``v`` to create a loop.
+
+        INPUT:
+
+        v: integer
+          a vertex in the graph with genus at least one
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: sg = DecoratedGraph([1, 1], [[], []], [(0, 1)], mutable=True)
+            sage: sg.degenerate_non_separating(0)
+            sage: sg
+            DecoratedGraph([0, 1], [[], []], [(0, 1, 1), (0, 0, 1)], mutable=True)
         """
         if not self._mutable:
             raise ValueError("immutable graph; use a copy")
@@ -1778,8 +1859,7 @@ class DecoratedGraph(SageObject):
         self._genera[v] -= 1
         self._loops[v] += 1
 
-    # TODO: change the name
-    def degenerate_sep(self, v, mult, g, markings, loops, edges, check=True):
+    def degenerate_separating(self, v, mult, g, markings, loops, edges, check=True):
         r"""
         Degenerate the vertex ``v`` into two vertices.
 
@@ -1793,13 +1873,17 @@ class DecoratedGraph(SageObject):
 
         v: integer
           the vertex to be split
+
         mult: positive integer
           the multiplicity of the edges between ``v`` and ``nv`` after
           the splitting
+
         g: non-negative integer
           the genus of the newly created vertex ``nv``
+
         markings: list of non-negative integers
           the markings to be put on ``nv``
+
         edges: list of pairs ``(u, m)``
           the list of neighbors of ``v`` with multiplicities that
           are transplanted on ``nv``.
@@ -1808,7 +1892,7 @@ class DecoratedGraph(SageObject):
 
             sage: from admcycles.decorated_graph import DecoratedGraph
             sage: sg = DecoratedGraph([0], [[2, 1]], [(0, 0, 1)], mutable=True)
-            sage: sg.degenerate_sep(0, 2, 0, [2], 0, [])
+            sage: sg.degenerate_separating(0, 2, 0, [2], 0, [])
             sage: sg
             DecoratedGraph([0, 0], [[1], [2]], [(0, 1, 2)], mutable=True)
             sage: sg.contract_edge(0, 1)
@@ -1816,7 +1900,7 @@ class DecoratedGraph(SageObject):
             DecoratedGraph([0], [[2, 1]], [(0, 0, 1)], mutable=True)
 
             sage: sg = DecoratedGraph([3, 0, 0],[[1], [1], []], [(0, 0, 3), (0, 1, 3), (0, 2, 1)], mutable=True)
-            sage: sg.degenerate_sep(0, 2, 1, [1], 2, [(1, 1), (2, 0)])
+            sage: sg.degenerate_separating(0, 2, 1, [1], 2, [(1, 1), (2, 0)])
             sage: sg
             DecoratedGraph([2, 0, 0, 1], [[], [1], [], [1]], [(0, 1, 2), (0, 2, 1), (0, 3, 2), (1, 3, 1), (3, 3, 2)], mutable=True)
             sage: sg.contract_edge(0, 3)
@@ -1884,7 +1968,7 @@ class DecoratedGraph(SageObject):
                                   max_genus):
         r"""
         Iterate through all the 5-tuples ``(mult, g, marking, loops, edges)``
-        to be fed to :meth:`degenerate_sep`.
+        to be fed to :meth:`degenerate_separating`.
 
         If ``up_to_automorphism`` is set to ``True`` then only generate data up
         to the automorphism group. If ``skip_non_canonical`` is set to ``True``
@@ -2127,7 +2211,7 @@ class DecoratedGraph(SageObject):
                     possibly_canonical = False
             if possibly_canonical:
                 sg = self.copy(mutable=True)
-                sg.degenerate_nonsep(v)
+                sg.degenerate_non_separating(v)
                 if not mutable:
                     sg.set_immutable()
                 if sg.edge_is_canonical(v, v, check=False):
@@ -2179,7 +2263,7 @@ class DecoratedGraph(SageObject):
 
         for mult, g0, markings0, l0, edges0 in splitting_data:
             sg = self.copy(mutable=True)
-            sg.degenerate_sep(v, mult, g0, markings0, l0, edges0, check=False)
+            sg.degenerate_separating(v, mult, g0, markings0, l0, edges0, check=False)
             if not mutable:
                 sg.set_immutable()
             if sg.edge_is_canonical(nv, v, check=False):
@@ -2192,6 +2276,7 @@ class DecoratedGraph(SageObject):
                 print('  markings0 = {}'.format(markings0))
                 print('  loops0    = {}'.format(l0))
                 print('  edges0    = {}'.format(edges0))
+
 
 class DecoratedGraphMorphism(SageObject):
     r"""
@@ -2263,10 +2348,9 @@ class DecoratedGraphMorphism(SageObject):
         TESTS::
 
             sage: from admcycles.decorated_graph import DecoratedGraph, DecoratedGraphMorphism
-            sage: dg = DecoratedGraphMorphism(DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)]),
-            ....:                        DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)]),
-            ....:                        (1, 0),
-            ....:                        {(0, 0): {(0, 0): 1}, (0, 1): {(0, 1): 1}, (1, 1): {(1, 1): 1}})
+            sage: dg1 = DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)])
+            sage: dg2 = DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)])
+            sage: m = DecoratedGraphMorphism(dg1, dg2, (1, 0), {(0, 0): {(0, 0): 1}, (0, 1): {(0, 1): 1}, (1, 1): {(1, 1): 1}})  # indirect doctest
         """
         if not isinstance(self._domain, DecoratedGraph):
             raise ValueError('invalid domain')
@@ -2291,22 +2375,38 @@ class DecoratedGraphMorphism(SageObject):
                 raise ValueError('invalid edge_preimages')
 
     def __eq__(self, other):
+        r"""
+        Return whether the morphism are equal.
+        """
         if type(self) is not type(other):
-            raise TypeError('incomparable')
+            return NotImplemented
         return (self._domain == other._domain and
                 self._codomain == other._codomain and
                 self._vertex_images == other._vertex_images and
                 self._edge_preimages == other._edge_preimages)
 
     def __ne__(self, other):
+        r"""
+        Return whether the morphism are different.
+        """
         if type(self) is not type(other):
-            raise TypeError('incomparable')
+            return NotImplemented
         return (self._domain != other._domain or
                 self._codomain != other._codomain or
                 self._vertex_images != other._vertex_images or
                 self._edge_preimages != other._edge_preimages)
 
     def __hash__(self):
+        r"""
+        TESTS::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph, DecoratedGraphMorphism
+            sage: dg1 = DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)])
+            sage: dg2 = DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)])
+            sage: m = DecoratedGraphMorphism(dg1, dg2, (1, 0), {(0, 0): {(0, 0): 1}, (0, 1): {(0, 1): 1}, (1, 1): {(1, 1): 1}})
+            sage: hash(m)  # random # indirect doctest
+            5458910276680072441
+        """
         try:
             return self._hash
         except AttributeError:
@@ -2316,6 +2416,9 @@ class DecoratedGraphMorphism(SageObject):
         return self._hash
 
     def _repr_(self):
+        r"""
+        String representation.
+        """
         edge_preimages_str = '{' + ', '.join('{e1}: {value}'.format(e1=e1, value='{' + ', '.join('{e2}: {mult}'.format(e2=e2, mult=self._edge_preimages[e1][e2]) for e2 in sorted(self._edge_preimages[e1])) + '}') for e1 in sorted(self._edge_preimages)) + '}'
         return 'DecoratedGraphMorphism(\n    domain={},\n    codomain={},\n    vertex_images={},\n    edge_preimages={})'.format(self._domain, self._codomain, self._vertex_images, edge_preimages_str)
 
@@ -2394,7 +2497,7 @@ class DecoratedGraphMorphism(SageObject):
 
     def vertex_preimage(self, v):
         r"""
-        Return the preimage of the vertex ``v``.
+        Return the preimage of the vertex ``v`` under the morphism.
 
         EXAMPLES::
 
@@ -2412,6 +2515,17 @@ class DecoratedGraphMorphism(SageObject):
         return [u for u in self._domain.vertices() if self._vertex_images[u] == v]
 
     def edge_preimage(self, u, v, check=True):
+        r"""
+        Return the preimage of the edge ``(u, v)`` under the morphism.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: g = DecoratedGraph([0, 1, 0, 0], [[], [], [], []], [(0, 1, 2), (1, 2, 1), (1, 3, 2), (2, 3, 1), (3, 3, 1)])
+            sage: m = g.edge_contraction_morphism([(0, 1, 1), (2, 3, 1), (3, 3, 1)])
+            sage: m.edge_preimage(0, 1)
+            {(1, 2): 1, (1, 3): 2}
+        """
         if check:
             u, v = self._codomain._check_edge(u, v)
         return self._edge_preimages[(u, v)]
@@ -2638,13 +2752,17 @@ def trivial_decorated_graph(g, markings):
 
 def stable_graphs(g, markings, rmax=None, moduli=None):
     r"""
-    Return the list of stable graphs of genus ``g`` and given ``markings``.
+    Return the list of stable graphs of genus ``g`` and given ``markings`` up
+    to isomorphism.
 
     The output is a list of lists, where each bucket corresponds to the
     decorated graphs of given dimension. This function is similar to
     :func:`admcycles.admcycles.list_strata` but returns a list of lists of
     :class:`DecoratedGraph` rather than a list of
     :class:`admcycles.stable_graph.StableGraph`.
+
+    This function uses Brendan McKay method of canonical labels to generate
+    the list of stable graphs [MKa98]_.
 
     INPUT:
 
