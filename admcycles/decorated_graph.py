@@ -2351,6 +2351,13 @@ class DecoratedGraphMorphism(SageObject):
             sage: dg1 = DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)])
             sage: dg2 = DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)])
             sage: m = DecoratedGraphMorphism(dg1, dg2, (1, 0), {(0, 0): {(0, 0): 1}, (0, 1): {(0, 1): 1}, (1, 1): {(1, 1): 1}})  # indirect doctest
+
+            sage: dg1 = DecoratedGraph([0], [[1, 2, 2]], [])
+            sage: dg2 = DecoratedGraph([0], [[1, 2, 3]], [])
+            sage: m = DecoratedGraphMorphism(dg1, dg2, (0,), {})
+            Traceback (most recent call last):
+            ...
+            ValueError: invalid markings
         """
         if not isinstance(self._domain, DecoratedGraph):
             raise ValueError('invalid domain')
@@ -2373,6 +2380,11 @@ class DecoratedGraphMorphism(SageObject):
                    (u1, v1) != _edge(self._vertex_images[u2], self._vertex_images[v2])
                    for (u2, v2), m in preimage.items()):
                 raise ValueError('invalid edge_preimages')
+        preimages = self.vertex_preimage()
+        for v in self._codomain.vertices():
+            marking_preimages = sorted(sum((self._domain._markings[u] for u in preimages[v]), []), reverse=True)
+            if self._codomain._markings[v] != marking_preimages:
+                raise ValueError('invalid markings')
 
     def __eq__(self, other):
         r"""
@@ -2495,15 +2507,20 @@ class DecoratedGraphMorphism(SageObject):
         v = self._domain._check_vertex(v)
         return self._vertex_images[v]
 
-    def vertex_preimage(self, v):
+    def vertex_preimage(self, v=None):
         r"""
-        Return the preimage of the vertex ``v`` under the morphism.
+        Return the preimage of the vertices (or a singe vertex ``v``) under the morphism.
 
         EXAMPLES::
 
             sage: from admcycles.decorated_graph import DecoratedGraph
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
             sage: g = DecoratedGraph([0, 1, 0, 0], [[], [], [], []], [(0, 1, 2), (1, 2, 1), (1, 3, 2), (2, 3, 1), (3, 3, 1)])
             sage: m = g.edge_contraction_morphism([(0, 1, 1), (2, 3, 1), (3, 3, 1)])
+            sage: m.vertex_preimage()
+            [[0, 1], [2, 3]]
+
             sage: m.codomain()
             DecoratedGraph([1, 1], [[], []], [(0, 1, 3), (0, 0, 1)])
             sage: m.vertex_preimage(0)
@@ -2511,8 +2528,14 @@ class DecoratedGraphMorphism(SageObject):
             sage: m.vertex_preimage(1)
             [2, 3]
         """
-        v = self._codomain._check_vertex(v)
-        return [u for u in self._domain.vertices() if self._vertex_images[u] == v]
+        if v is None:
+            partition = [[] for _ in range(self._codomain.num_verts())]
+            for u in self._domain.vertices():
+                partition[self._vertex_images[u]].append(u)
+            return partition
+        else:
+            v = self._codomain._check_vertex(v)
+            return [u for u in self._domain.vertices() if self._vertex_images[u] == v]
 
     def edge_preimage(self, u, v, check=True):
         r"""
@@ -2529,23 +2552,6 @@ class DecoratedGraphMorphism(SageObject):
         if check:
             u, v = self._codomain._check_edge(u, v)
         return self._edge_preimages[(u, v)]
-
-    def domain_vertex_partition(self):
-        r"""
-        Return the partition of the vertex domain induced by this morphism.
-
-        EXAMPLES::
-
-            sage: from admcycles.decorated_graph import DecoratedGraph
-            sage: g = DecoratedGraph([0, 1, 0, 0], [[], [], [], []], [(0, 1, 2), (1, 2, 1), (1, 3, 2), (2, 3, 1), (3, 3, 1)])
-            sage: m = g.edge_contraction_morphism([(0, 1, 1), (2, 3, 1), (3, 3, 1)])
-            sage: m.domain_vertex_partition()
-            [[0, 1], [2, 3]]
-        """
-        partition = [[] for _ in range(self._codomain.num_verts())]
-        for u in self._domain.vertices():
-            partition[self._vertex_images[u]].append(u)
-        return partition
 
     def inverse(self):
         r"""
