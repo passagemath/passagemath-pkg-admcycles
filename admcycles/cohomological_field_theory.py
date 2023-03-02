@@ -167,7 +167,8 @@ class CohFT:
 
         a,b : elements of V
             If onindices is true, a and b are elements of self.indices(). Else, they should be
-            elements of V
+            elements of V.
+
         onindices : a boolean flag
 
         EXAMPLES::
@@ -518,12 +519,12 @@ class CohFT:
 
         INPUT::
 
-        method : string (default: 'naive')
-          - 'naive'
-            computes full CohFT and extracts dimension 0 part
-          - 'frobenius_algebra'
-            computes the underlying Frobenius algebra using
-            genus 0 data and converts it back to a topological field theory
+          - method : string (default: 'naive')
+              - 'naive'
+                computes full CohFT and extracts dimension 0 part
+              - 'frobenius_algebra'
+                computes the underlying Frobenius algebra using
+                genus 0 data and converts it back to a topological field theory
 
         EXAMPLES::
 
@@ -922,7 +923,7 @@ def powerseries_ring_subs(f, sub_vars, one=1):
     r"""
     Substitute the variables sub_vars in the power series (given up to finite precision) f.
 
-    INPUT:
+    INPUT::
 
         f : a power series
         sub_vars: a list of elements in some ring
