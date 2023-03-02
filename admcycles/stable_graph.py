@@ -2601,9 +2601,8 @@ class StableGraph(SageObject):
         selfloop_out = 10
         selfloop_looseness = 10 
         edges_bend = 20
-        leg_rotation = 15
         leg_length = 0.2
-        leg_label_dist = 0.3
+        leg_label_dist = 0.35
 
         def plot_vertex(g, x, y):
             v = "\t\\draw [very thick] (%r, %r) circle [radius = %r];\n" % (x, y, vertex_radius)
@@ -2824,6 +2823,10 @@ class StableGraph(SageObject):
             tikz += "\\end{document}"
         return tikz
 
+    def _latex_(self):
+        from sage.misc.latex import latex
+        latex.add_package_to_preamble_if_available("tikz")
+        return self.tikz(standalone=False)
 
 
 # This function is about to be deprecated. Instead use

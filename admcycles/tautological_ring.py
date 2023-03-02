@@ -1316,10 +1316,19 @@ class TautologicalClass(ModuleElement):
                     d = ""
                     for i, e in enumerate(k):
                         if e != 0:
-                            d += "\\kappa_%r^%r" % (i, e)
+                            if e == 1:
+                                d += "\\kappa_%r" % (i+1,)
+                            else:
+                                d += "\\kappa_%r^%r" % (i+1, e)
                     if d:
                         decoration[v] = d
-                s = "%r \\left[\n" % (coeff,)
+                s = ""
+                if coeff != 1:
+                    if coeff.is_integer() or not coeff.is_rational():
+                        s += "%r" % (coeff,)
+                    else:
+                        s += "\\frac{%r}{%r}" % (coeff.numerator(), coeff.denominator())
+                s += "\\left[\n"
                 s += dec.gamma.tikz(standalone=False, psis=psis, vertex_decoration=decoration, tikz_options="baseline={([yshift=-.5ex]current bounding box.center)}")
                 s += "\\right]\n"
                 terms.append(s)
@@ -1336,6 +1345,10 @@ class TautologicalClass(ModuleElement):
 
         return tikz
 
+    def _latex_(self):
+        from sage.misc.latex import latex
+        latex.add_package_to_preamble_if_available("tikz")
+        return self.tikz()
 
 class TautologicalRing(UniqueRepresentation, Algebra):
     r"""
