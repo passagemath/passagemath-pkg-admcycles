@@ -224,7 +224,7 @@ def dict_sub(d1, d2):
     return ans
 
 
-def powersum_projection(dic, n, inplace=False):
+def powersum_projection(dic, n, wreath=False, inplace=False):
     r"""
     Projects the expression ``dic`` in the basis of powersum with vectors of sum <= n which
     corresponds to the basis of the symmetric polynomial with n variables.
@@ -262,10 +262,11 @@ def powersum_projection(dic, n, inplace=False):
             # TODO: remove check
             vp_good_parts._check()
             vp_projection = {vp_good_parts: QQ.one()}
+            # for all others we project and multiply
             for x in vp._data:
                 if x[0] < m:
                     continue
-                term = dict_pow(VectorPartition._powersum_projection_on_basis(x), x[-1])
+                term = dict_pow(VectorPartition._powersum_projection_on_basis(x, wreath), x[-1])
                 vp_projection = dict_mul(vp_projection, term)
             dict_add_inplace(dic, vp_projection, coeff)
     return dic
@@ -1041,6 +1042,31 @@ class VectorPartition(SageObject):
         gens, n = self._check_polynomial_ring(R)
         return R.sum(coeff * vp.expand_monomial(R) for vp, coeff in self.powersum_to_monomial(n).items())
 
+    def expand_wreath_powersum(self, R):
+        r"""
+        Return the wreath powersum associated to this partition partition in the polynomial
+        ring ``R``.
+
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import VectorPartition
+
+            sage: R = QQ['x1,y1,x2,y2']
+            sage: VectorPartition('(1,0)').expand_wreath_powersum(R)
+            x1 + y1 + x2 + y2
+            sage: VectorPartition('(1,1)').expand_wreath_powersum(R)
+            x1*y1 + x2*y2
+            sage: VectorPartition('(1,0)^2').expand_wreath_powersum(R)
+            x1^2 + 2*x1*y1 + y1^2 + 2*x1*x2 + 2*y1*x2 + x2^2 + 2*x1*y2 + 2*y1*y2 + 2*x2*y2 + y2^2
+        """
+        if not self:
+            return R.one()
+        if not self.is_partition_partition():
+            raise ValueError('expand_wreath_powersum: not a partition partition')
+        k = len(self._data[0]) - 2
+        gens, n = self._check_polynomial_ring(R)
+        return R.sum(coeff * vp.expand_wreath_monomial(R) for vp, coeff in self.wreath_powersum_to_wreath_monomial(n).items())
+
     def expand_elementary(self, R):
         r"""
         Return the elementary polynomial associated to this vector partition in
@@ -1284,7 +1310,7 @@ class VectorPartition(SageObject):
         """
         return self._multiplicative_to_monomial(self._homogeneous_to_monomial_on_basis, n)
 
-    def monomial_to_powersum(self):
+    def monomial_to_powersum(self, wreath=False):
         r"""
         Return a dictionary of the expression of this vector partition
         interpreted as a monomial in the powersum basis.
@@ -1299,6 +1325,15 @@ class VectorPartition(SageObject):
             sage: len(VectorPartition('(2,0)(1,1)(0,2)(1,0)(0,1)').monomial_to_powersum())
             46
 
+        And for wreath monomials to wreath powersums::
+
+            sage: VectorPartition('(2,1)').monomial_to_powersum(True)
+            {VectorPartition('(2,1)'): 1}
+            sage: VectorPartition('(1,1)(1,0)').monomial_to_powersum(True)
+            {VectorPartition('(1,1)(1,0)'): 1, VectorPartition('(2,1)'): -1}
+            sage: len(VectorPartition('(2,0)(1,1)(1,0)').monomial_to_powersum(True))
+            7
+
         TESTS::
 
             sage: for vp0 in [VectorPartition('(2,1)(1,1)(0,1)'),
@@ -1311,7 +1346,7 @@ class VectorPartition(SageObject):
         remaining = {self: QQ.one()}
         while remaining:
             item = max(remaining, key=lambda vp: len(vp))
-            x = item.powersum_to_monomial()
+            x = item.wreath_powersum_to_wreath_monomial() if wreath else item.powersum_to_monomial()
             coeff = remaining[item] / ZZ(x[item])
             if item in ans:
                 ans[item] += coeff
@@ -1321,32 +1356,7 @@ class VectorPartition(SageObject):
         return ans
 
     def wreath_monomial_to_wreath_powersum(self):
-        r"""
-        Return a dictionary of the expression of this vector partition
-        interpreted as a wreath monomial in the powersum basis.
-
-        EXAMPLES::
-
-            sage: from admcycles.symmetric_functions import VectorPartition
-            sage: VectorPartition('(2,1)').wreath_monomial_to_wreath_powersum()
-            {VectorPartition('(2,1)'): 1}
-            sage: VectorPartition('(1,1)(1,0)').wreath_monomial_to_wreath_powersum()
-            {VectorPartition('(1,1)(1,0)'): 1, VectorPartition('(2,1)'): -1}
-            sage: len(VectorPartition('(2,0)(1,1)(1,0)').wreath_monomial_to_wreath_powersum())
-            7
-        """
-        ans = {}
-        remaining = {self: QQ.one()}
-        while remaining:
-            item = max(remaining, key=lambda vp: len(vp))
-            x = item.wreath_powersum_to_wreath_monomial()
-            coeff = remaining[item] / ZZ(x[item])
-            if item in ans:
-                ans[item] += coeff
-            else:
-                ans[item] = coeff
-            dict_add_inplace(remaining, x, -coeff)
-        return ans
+        return self.monomial_to_powersum(True)
 
     def _multiplicative_base_change(self, on_basis):
         r"""
@@ -1520,19 +1530,22 @@ class VectorPartition(SageObject):
     #########
 
     @staticmethod
-    def _powersum_projection_on_basis(x):
+    def _powersum_projection_on_basis(x, wreath=False):
         r"""
         TESTS::
 
             sage: from admcycles.symmetric_functions import VectorPartition
-            sage: VectorPartition._powersum_projection_on_basis((3r, 3r, 1r))
+            sage: VectorPartition._powersum_projection_on_basis((3r, 3r, -1r))
             {VectorPartition('(1)^3'): -1/2, VectorPartition('(2)(1)'): 3/2}
+
+            sage: VectorPartition._powersum_projection_on_basis((1r, 1r, 0r, 0r, -1r), True)
+            sage: VectorPartition._powersum_projection_on_basis((5r, 2r, 2r, 1r, -1r), True)
         """
         # NOTE: this ignores the multiplicity x[-1]
         s = x[0]
         d = len(x) - 2
         data = tuple((1,) + tuple_basis(d, i) + (x[i + 1],) for i in range(d - 1, -1, -1) if x[i + 1])
-        zero = VectorPartition._new(data).monomial_to_powersum()
+        zero = VectorPartition._new(data).monomial_to_powersum(wreath)
         vp = VectorPartition._new((x[:-1] + (1,),))
         assert vp in zero, (zero, vp)
         assert s * zero[vp] == (-1) ** (s + 1) * multinomial(x[1:-1])

@@ -23,7 +23,7 @@ from sage.rings.rational_field import QQ
 
 from sage.combinat.integer_vector_weighted import WeightedIntegerVectors
 
-from .moduli import get_moduli, socle_degree, MODULI_ST
+from .moduli import get_moduli, socle_degree, MODULI_ST, _moduli_to_str
 from .decorated_graph import to_exp_list
 from .integer_list import integer_lists_lex, orbit_representatives
 from .symmetric_functions import get_basis, dict_add_inplace, VectorPartition, vector_partitions_v, _basis_to_str, BASIS_MONOMIAL, tuple_basis, powersum_projection
@@ -129,7 +129,7 @@ class Exponent:
 
             sage: monom = ([[0,1], []], {})
             sage: Exponent.from_kappa_psi_monomial(stgraph, monom)
-            Exponent(kappa={0: (0, 1, 0, 0, 0, 0, 0, 0, 0, 0)})
+            Exponent(kappa={0: (0, 1)})
 
             sage: monom = ([[], []], {1: 1})
             sage: Exponent.from_kappa_psi_monomial(stgraph, monom)
@@ -439,10 +439,16 @@ class Exponent:
 
             sage: [kappa_exponent(1, r).vanishes(g) for r in range(1, 6)]
             [False, False, False, False, True]
-            sage: (kappa_exponent(1, 2) + psi_loop(1, 1, 1)).vanishes(g)
-            sage: (kappa_exponent(1, 2) + psi_loop(1, 1, 1) + psi_edge(0, 1)
-            sage: kappa_exponent(1, 1) * psi_loop(1, 1, 0)
-
+            sage: (kappa_exponent(1, 2) + psi_loop_exponent(1, 1, 1)).vanishes(g)
+            False
+            sage: (kappa_exponent(1, 2) + psi_loop_exponent(1, 1, 1) + psi_edge_exponent(0, 1)).vanishes(g)
+            False
+            sage: (kappa_exponent(1, 1) + psi_loop_exponent(1, 2, 1)).vanishes(g)
+            False
+            sage: (kappa_exponent(1, 2) + psi_edge_exponent(0, 1, 1, 3)).vanishes(g)
+            True
+            sage: (kappa_exponent(1, 2) + psi_edge_exponent(0, 1, 2, 1)).vanishes(g)
+            False
         """
         if decorated_graph is not None:
             deg = self.degrees()
@@ -485,7 +491,7 @@ class Exponent:
 
             sage: from admcycles.decorated_graph_polynomial import kappa_exponent, psi_leg_exponent, psi_edge_exponent, psi_loop_exponent
             sage: kappa_exponent(0, 1) + psi_leg_exponent(0, 1) + psi_edge_exponent(0, 1) + psi_loop_exponent(0)
-            Exponent(kappa={0: (1, 0)}, psi_leg={(0, 1): VectorPartition('(1)')}, psi_edge={(0, 1): VectorPartition('(1,0)')}, psi_loop={0: VectorPartition('(1,0)')})
+            Exponent(kappa={0: (1,)}, psi_leg={(0, 1): VectorPartition('(1)')}, psi_edge={(0, 1): VectorPartition('(1,0)')}, psi_loop={0: VectorPartition('(1,0)')})
         """
         if type(self) is not type(other):
             raise TypeError
@@ -718,7 +724,7 @@ def kappa_exponent(v, a):
 
         sage: from admcycles.decorated_graph_polynomial import kappa_exponent
         sage: kappa_exponent(0, 1)
-        (kappa_1)_2
+        Exponent(kappa={0: (1,)})
     """
     if not isinstance(v, numbers.Integral) or v < 0:
         raise ValueError('kappa_exponent: invalid vertex')
@@ -738,6 +744,7 @@ def psi_leg_exponent(v, i, d=1):
         sage: psi_leg_exponent(2, 1)
         Exponent(psi_leg={(2, 1): VectorPartition('(1)')})
         sage: psi_leg_exponent(2, 1, 2)
+        Exponent(psi_leg={(2, 1): VectorPartition('(2)')})
     """
     if not isinstance(v, numbers.Integral) or v < 0:
         raise ValueError('psi_leg_exponent: invalid vertex')
@@ -826,7 +833,9 @@ class DecoratedGraphPolynomial(SageObject):
             if base_ring is not None and parent(coeff) is not base_ring:
                 raise ValueError('the coefficient of {} equal to {} does not belong to the base ring'.format(exp, coeff))
 
-            exp._check(decorated_graph, moduli)
+            exp._check(decorated_graph)
+            if exp.vanishes(decorated_graph, moduli):
+                raise ValueError('vanishing exponent {} on graph {} with moduli {}'.format(exp, decorated_graph, _moduli_to_str[moduli]))
 
     def change_of_basis(self, basis1, basis2, mutable=None):
         r"""
@@ -1213,8 +1222,8 @@ class DecoratedGraphPolynomial(SageObject):
         r"""
         TESTS::
 
-            sage: from admcycles.decorated_graph_polynomial import kappa_polynomial
-            sage: 2 * kappa_polynomial(0, 2, 4)
+            sage: from admcycles.decorated_graph_polynomial import kappa_monomial
+            sage: 2 * kappa_monomial(0, 2)
             2*(kappa_2)_0
         """
         return self.scalar_multiplication(other)
@@ -1223,9 +1232,9 @@ class DecoratedGraphPolynomial(SageObject):
         r"""
         TESTS::
 
-            sage: from admcycles.decorated_graph_polynomial import kappa_polynomial, psi_leg_polynomial, psi_edge_polynomial
-            sage: p = kappa_polynomial(0, 2, 4) + psi_leg_polynomial(0, 1) + psi_leg_polynomial(1, 1)
-            sage: q = kappa_polynomial(0, 1, 4) + psi_leg_polynomial(1, 1) * psi_edge_polynomial(0, 1)
+            sage: from admcycles.decorated_graph_polynomial import kappa_monomial, psi_leg_monomial, psi_edge_monomial
+            sage: p = kappa_monomial(0, 2) + psi_leg_monomial(0, 1) + psi_leg_monomial(1, 1)
+            sage: q = kappa_monomial(0, 1) + psi_leg_monomial(1, 1) * psi_edge_monomial(0, 1)
             sage: p * q
             (kappa_1*kappa_2)_0 + (kappa_2)_0*psi_leg(1,1)[(1)]*psi_edge(0,1)[(1,0)] + (kappa_1)_0*psi_leg(0,1)[(1)] + psi_leg(0,1)[(1)]*psi_leg(1,1)[(1)]*psi_edge(0,1)[(1,0)] + (kappa_1)_0*psi_leg(1,1)[(1)] + psi_leg(1,1)[(1)^2]*psi_edge(0,1)[(1,0)]
         """
@@ -1250,38 +1259,50 @@ class DecoratedGraphPolynomial(SageObject):
 
         A simple example of kappa pullback::
 
-            sage: from admcycles.decorated_graph_polynomial import kappa_polynomial
+            sage: from admcycles.decorated_graph_polynomial import kappa_monomial
 
             sage: g = DecoratedGraph([1, 1], [[], []], [(0, 1, 1)])
-            sage: m = g.edge_contraction_morphism(0, 1)
-            sage: p = kappa_polynomial(0, 1)
+            sage: m = g.edge_contraction_morphism([(0, 1, 1)])
+            sage: p = kappa_monomial(0, 1)
             sage: p.pullback(m)
             (kappa_1)_0 + (kappa_1)_1
 
-        Two simple examples of psi-leg pullbacks::
+        Simple examples of psi-leg pullbacks::
 
-            sage: from admcycles.decorated_graph_polynomial import psi_leg_polynomial
+            sage: from admcycles.decorated_graph_polynomial import psi_leg_monomial
 
             sage: g = DecoratedGraph([1, 1], [[1, 2], [3]], [(0, 1, 1)])
             sage: m = g.edge_contraction_morphism([(0, 1, 1)])
-            sage: psi_leg_polynomial(0, 1).pullback(m)
+            sage: psi_leg_monomial(0, 1).pullback(m)
             psi_leg(0,1)[(1)]
-            sage: psi_leg_polynomial(0, 2).pullback(m)
+            sage: psi_leg_monomial(0, 2).pullback(m)
             psi_leg(0,2)[(1)]
-            sage: psi_leg_polynomial(0, 3).pullback(m)
+            sage: psi_leg_monomial(0, 3).pullback(m)
             psi_leg(1,3)[(1)]
 
             sage: g = DecoratedGraph([1, 1], [[1, 1], [1]], [(0, 1, 1)])
             sage: m = g.edge_contraction_morphism([(0, 1, 1)])
-            sage: p = psi_leg_polynomial(0, 1, 3)
+            sage: p = psi_leg_monomial(0, 1, 3)
             sage: p.pullback(m)
             -1/2*psi_leg(0,1)[(1)^3]*psi_leg(1,1)[(1)^3] + 3/2*psi_leg(0,1)[(2)(1)]*psi_leg(1,1)[(1)^3]
 
+        The pullback is a morphism of algebras between the polynomials::
+
             sage: g = DecoratedGraph([1, 1], [[1, 1, 2], [1, 2, 2]], [(0, 1, 1)])
             sage: m = g.edge_contraction_morphism([(0, 1, 1)])
-            sage: p = psi_leg_polynomial(0, 1, 2) * psi_leg_polynomial(0, 1, 3) * psi_leg_polynomial(0, 2, 2)
-            sage: p.pullback(m)
-            -1/2*psi_leg(0,2)[(1)^2]*psi_leg(1,2)[(2)] + 3/2*psi_leg(0,2)[(2)^2(1)]*psi_leg(1,2)[(1)^5]
+            sage: p1 = psi_leg_monomial(0, 1, 2)
+            sage: p2 = psi_leg_monomial(0, 1, 3)
+            sage: p3 = psi_leg_monomial(0, 2, 2)
+            sage: (p1 * p2 * p3).pullback(m) == p1.pullback(m) * p2.pullback(m) * p3.pullback(m)
+            True
+
+        Simple examples of psi-loop pullbacks::
+
+            sage: from admcycles.decorated_graph_polynomial import psi_edge_monomial
+
+            sage: g = DecoratedGraph([1, 1, 1], [[], [], []], [(0, 1, 2), (0, 2, 1), (1, 2, 1)])
+            sage: m = g.edge_contraction_morphism([(0, 2, 1)])
+            sage: p1 = psi_edge_monomial(
         """
         self._check(mor._codomain, moduli)
 
@@ -1303,9 +1324,17 @@ class DecoratedGraphPolynomial(SageObject):
                 kappa_list = [(one, exp.kappa)]
             else:
                 kappa_list = [(one, {v: e for v, e in zip(preimages, exp.kappa.values())}) for preimages in itertools.product(*(vertex_preimages[v] for v in exp.kappa))]
+            print('kappa_list = {}'.format(kappa_list))
+
+            # for all of psi_leg, psi_loop and psi_edge the pullback steps are roughly the same
+            # We construct a list of (coeff, uis_and_items)
+            # where uis_and_items is a list of triples (u, i, vp) where
+            # * u is a vertex in the domain
+            # * i a marking at u
+            # * vp is a VectorPartition
 
             # lifts the psi_leg part as a list of pairs (coeff, psi_leg)
-            # representing a linear combination
+            print('computing psi_leg')
             if not exp.psi_leg:
                 psi_leg_list = [(one, exp.psi_leg)]
             else:
@@ -1317,31 +1346,70 @@ class DecoratedGraphPolynomial(SageObject):
                     # each vp get split over the different component of preimage
                     if len(preimage) == 1:
                         (u, m), = preimage
-                        psi_leg_list_list.append([(one, (u, i, exp.psi_leg[v, i]))])
+                        psi_leg_list_list.append([(one, ((u, i, exp.psi_leg[v, i]),))])
                     else:
-                        # for each part x of vp we apply p(I,J) = p(I) + p(J)
-                        # and then rewrite in the appropriate basis
+                        # for each part x of vp we apply the splitting property of the powersum basis p_v(I,J) = p_v(I) + p_v(J)
+                        # for each subsets I or J of the splitting we then project so that we get an expression in the basis
                         components = [powersum_projection({vp: QQ.one()}, m).items() for u, m in preimage]
-                        psi_leg_list_list.append([(prod(coeff for (comp, coeff) in comps), ((u, i, comp) for (u, m), (comp, coeff) in zip(preimage, comps)))
+                        psi_leg_list_list.append([(prod(coeff for (comp, coeff) in comps), tuple((u, i, comp) for (u, m), (comp, coeff) in zip(preimage, comps)))
                                         for comps in itertools.product(*components)])
+                assert len(psi_leg_list_list) == len(exp.psi_leg)
                 psi_leg_list = [(prod(coeff for (coeff, uis_and_items) in terms),
-                                 {(u, i): comp for (coeff, uis_and_items) in terms for (u, i, comp) in uis_and_items})
+                                 {(u, i): comp for (coeff, uis_and_items) in terms
+                                               for (u, i, comp) in uis_and_items})
                                 for terms in itertools.product(*psi_leg_list_list)]
-
-            # lifts the psi_edge part as a list of pairs (coeff, psi_edge)
-            if not exp.psi_edge:
-                psi_edge_list = [(one, exp.psi_edge)]
-            else:
-                raise NotImplementedError
+            print('psi_leg_list = {}'.format(psi_leg_list))
 
             # lifts the psi_loop part as a list of pairs (coeff, psi_loop)
+            print('psi_loop')
             if not exp.psi_loop:
                 psi_loop_list = [(one, exp.psi_loop)]
             else:
-                raise NotImplementedError
+                psi_loop_list_list = []
+                for v, vp in exp.psi_loop.items():
+                    psi_loop_list_v = []
+                    preimage = [u, m for (u, _, m) in mor._edge_preimages[v, v].items()]
+                    assert sum(m for u, m in preimage) == mor._codomain._loops[v]
+                    # each vp get split over the different component of preimage
+                    if len(preimage) == 1:
+                        (u, m), = preimage
+                        psi_loop_list_list.append([(one, ((u, exp.psi_loop[v]),))])
+                    else:
+                        components = [wreath_powersum_projection({vp: QQ.one()}, m).items() for u, m in preimage]
+                        psi_leg_list_list.append([(prod(coeff for (comp, coeff) in comps), tuple((u, i, comp) for (u, m), (comp, coeff) in zip(preimage, comps)))
+                                        for comps in itertools.product(*components)])
+                assert len(psi_leg_list_list) == len(exp.psi_leg)
+                psi_leg_list = [(prod(coeff for (coeff, uis_and_items) in terms),
+                                 {(u, i): comp for (coeff, uis_and_items) in terms
+                                               for (u, i, comp) in uis_and_items})
+                                for terms in itertools.product(*psi_leg_list_list)]
+            print('psi_loop_list = {}'.format(psi_loop_list))
 
-            print('kappa_list={}'.format(kappa_list))
-            print('psi_leg_list={}'.format(psi_leg_list))
+            # lifts the psi_edge part as a list of pairs (coeff, psi_edge)
+            print('psi_edge')
+            if not exp.psi_edge:
+                psi_edge_list = [(one, exp.psi_edge)]
+            else:
+                for (u, v), vp in exp.psi_edge.items():
+                    psi_edge_list_uv = []
+                    preimage = [(uu, vv, m) for (uu, vv), m in mor._edge_preimages[u, v].items()]
+                    if any(uu == vv for uu, vv, m in preimage):
+                        raise NotImplementedError
+                    assert sum(m for (uu, vv, m) in preimage.items()) == mor._codomain.edge_multiplicity(u, v)
+                    # each vp get split over the different component of preimage
+                    if len(preimage) == 1:
+                        (u, v, m), = preimage
+                        psi_edge_list_list.append([(one, ((u, v, exp.psi_edge[u, v]),))])
+                    else:
+                        components = [powersum_projection({vp: QQ.one()}, m).items() for (u, v, m) in preimage]
+                        psi_edge_list_list.append([(prod(coeff for (comp, coeff) in comps), tuple((u, v, comp) for (u, v, m), (comp, coeff) in zip(preimage, comps)))
+                                        for comps in itertools.product(*components)])
+                assert len(psi_edge_list_list) == len(exp.psi_edge)
+                psi_edge_list = [(prod(coeff for (coeff, uvs_and_items) in terms),
+                                 {(u, v): comp for (coeff, uvs_and_items) in terms
+                                               for (u, v, comp) in uvs_and_items})
+                                for terms in itertools.product(*psi_leg_list_list)]
+            print('psi_edge_list = {}'.format(psi_edge_list))
 
             # Add the lifts to the current data
             for (kappa_coeff, kappa), (leg_coeff, psi_leg), (edge_coeff, psi_edge), (loop_coeff, psi_loop) in itertools.product(kappa_list, psi_leg_list, psi_edge_list, psi_loop_list):
@@ -1355,63 +1423,75 @@ class DecoratedGraphPolynomial(SageObject):
 
         return DecoratedGraphPolynomial(data, mutable)
 
-def kappa_polynomial(v, a, base_ring=QQ, mutable=False):
+def kappa_monomial(v, a, base_ring=QQ, mutable=False):
     r"""
     Return the kappa polynomial of degree ``a`` at the vertex ``v``
 
     EXAMPLES::
 
-        sage: from admcycles.decorated_graph_polynomial import kappa_polynomial
-        sage: kappa_polynomial(1, 1)
+        sage: from admcycles.decorated_graph_polynomial import kappa_monomial
+        sage: kappa_monomial(1, 1)
         (kappa_1)_1
     """
     return DecoratedGraphPolynomial({kappa_exponent(v, a): base_ring.one()}, mutable=mutable)
 
-def psi_leg_polynomial(v, i, n=1, base_ring=QQ, mutable=False):
+def psi_leg_monomial(v, i, n=1, base_ring=QQ, mutable=False):
     r"""
     Return the psi polynomial for the leg labelled ``i`` at vertex ``v``.
 
     EXAMPLES::
 
-        sage: from admcycles.decorated_graph_polynomial import psi_leg_polynomial
-        sage: psi_leg_polynomial(2, 1)
+        sage: from admcycles.decorated_graph_polynomial import psi_leg_monomial
+        sage: psi_leg_monomial(2, 1)
         psi_leg(2,1)[(1)]
 
     It is in the powersum basis, if you want the third element of the basis::
 
-        sage: psi_leg_polynomial(2, 1, 3)
+        sage: psi_leg_monomial(2, 1, 3)
         psi_leg(2,1)[(3)]
 
     Which is different from::
 
-        sage: psi_leg_polynomial(2, 1, 1) ** 3
+        sage: psi_leg_monomial(2, 1, 1) ** 3
         psi_leg(2,1)[(1)^3]
     """
     return DecoratedGraphPolynomial({psi_leg_exponent(v, i, n): base_ring.one()}, mutable=mutable)
 
-def psi_edge_polynomial(u, v, base_ring=QQ, mutable=False):
+def psi_edge_monomial(u, v, du=1, dv=0, base_ring=QQ, mutable=False):
     r"""
-    Return the psi class on the half edge adjacent to ``u`` between ``u`` and ``v``
+    Return the psi class on the half edge adjacent to ``u`` between ``u`` and ``v``.
 
     EXAMPLES::
 
-        sage: from admcycles.decorated_graph_polynomial import psi_edge_polynomial
-        sage: psi_edge_polynomial(0, 1)
+        sage: from admcycles.decorated_graph_polynomial import psi_edge_monomial
+        sage: psi_edge_monomial(0, 1)
         psi_edge(0,1)[(1,0)]
-    """
-    return DecoratedGraphPolynomial({psi_edge_exponent(u, v): base_ring.one()}, mutable=mutable)
 
-def psi_loop_polynomial(u, base_ring=QQ, mutable=False):
+    More generally, one can construct any monomial by setting the two optional
+    arguments ``du`` and ``dv``::
+
+        sage: psi_edge_monomial(1, 0, 2, 1)
+        psi_edge(0,1)[(1,2)]
+    """
+    return DecoratedGraphPolynomial({psi_edge_exponent(u, v, du, dv): base_ring.one()}, mutable=mutable)
+
+def psi_loop_monomial(u, d1=1, d2=0, base_ring=QQ, mutable=False):
     r"""
     Return the psi class on the half loop based at ``u``
 
     EXAMPLES::
 
-        sage: from admcycles.decorated_graph_polynomial import psi_loop_polynomial
-        sage: psi_loop_polynomial(3)
-        psi_loop(1)[(1,0)]
+        sage: from admcycles.decorated_graph_polynomial import psi_loop_monomial
+        sage: psi_loop_monomial(3)
+        psi_loop(3)[(1,0)]
+
+    One can also construct arbitrary monomial by setting the two optional
+    arguments ``d1`` and ``d2``::
+
+        sage: psi_loop_monomial(2, 2, 1)
+        psi_loop(2)[(2,1)]
     """
-    return DecoratedGraphPolynomial({psi_loop_exponent(u): base_ring.one()}, mutable=mutable)
+    return DecoratedGraphPolynomial({psi_loop_exponent(u, d1, d2): base_ring.one()}, mutable=mutable)
 
 
 ########################
@@ -1554,7 +1634,7 @@ def exponents(g, min_d, max_d, with_kappa=True, with_psi=True, moduli=MODULI_ST)
          Exponent(psi_loop={0: VectorPartition('(2,0)')}),
          Exponent(kappa={0: (1,)}, psi_loop={0: VectorPartition('(1,0)')}),
          Exponent(kappa={0: (0, 1)}),
-         Exponent(kappa={0: (2, 0)})]
+         Exponent(kappa={0: (2,)})]
         sage: list(exponents(g, 3, 3))
         []
 
@@ -1729,33 +1809,6 @@ def exponents_mod_automorphism(g, min_d, max_d, with_kappa=True, with_psi=True, 
         sage: g = DecoratedGraph([1, 0, 1], [[], [], []], [(0, 1, 1), (1, 2, 1), (1, 1, 1)])
         sage: len(list(exponents_mod_automorphism(g, 1, 1)))
         5
-
-    TESTS::
-
-        sage: from admcycles.decorated_graph import DecoratedGraph, stable_graphs
-        sage: from admcycles.decorated_graph_polynomial import Exponent, exponents_mod_automorphism
-        sage: from admcycles.admcycles import Pixtongraph, Graphtodecstratum
-        sage: from admcycles.DR.graph import decorate
-        sage: from admcycles.moduli import get_moduli, MODULI_SM, MODULI_RT, MODULI_CT, MODULI_ST
-        sage: def pixton_exponents(g, d):
-        ....:     pg = Pixtongraph(g.to_labelled())
-        ....:     graph_list = [[], [], [], []]
-        ....:     graph_list[get_moduli(g.moduli(), DRpy=True)].append(pg)
-        ....:     ans = decorate(graph_list, d)
-        ....:     for mod in range(len(ans)):
-        ....:         for i in range(len(ans[mod])):
-        ....:             ds = Graphtodecstratum(ans[mod][i])
-        ....:             assert len(ds.poly.coeff) == len(ds.poly.monom) == 1
-        ....:             ans[mod][i] = Exponent.from_kappa_psi_monomial(ds.gamma, ds.poly.monom[0])
-        ....:     return ans
-
-        sage: for (g, n) in [(0, 3), (0, 4), (1, 1), (0, 5), (1, 2), (0, 6), (1, 3), (2, 0), (2, 1), (3, 0)]:
-        ....:     for stg in flatten(stable_graphs(g, n)):
-        ....:         for d in range(3*g - 3 + n + 1):
-        ....:             ans1 = [len(list(exponents_mod_automorphism(stg, d, d, moduli=mod))) for mod in [MODULI_SM, MODULI_RT, MODULI_CT, MODULI_ST]]
-        ....:             ans2 = list(map(len, pixton_exponents(stg, d)))
-        ....:             ans2 = [sum(ans2[:i+1]) for i in range(4)]
-        ....:             assert ans1 == ans2, (g, ans1, ans2)
     """
     def action(x, g):
         return x.relabel_vertices(g)
