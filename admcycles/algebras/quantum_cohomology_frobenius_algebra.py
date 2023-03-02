@@ -7,8 +7,6 @@ The below is work in progress, and does not work as of yet.
 """
 from .combinatorial_frobenius_algebra import CombinatorialFrobeniusAlgebra
 from sage.rings.rational_field import QQ
-from sage.arith.srange import srange
-from sage.rings.finite_rings.integer_mod_ring import Zmod
 
 
 class QuantumCohomologyP12FrobeniusAlgebra(CombinatorialFrobeniusAlgebra):

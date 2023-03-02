@@ -3,8 +3,6 @@ Frobenius algebra fr the Gromov-Witten theory of the projective line
 """
 from .combinatorial_frobenius_algebra import CombinatorialFrobeniusAlgebra
 from sage.rings.rational_field import QQ
-from sage.arith.srange import srange
-from sage.rings.finite_rings.integer_mod_ring import Zmod
 
 
 class GWProjectiveLineFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):

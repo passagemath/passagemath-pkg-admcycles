@@ -16,7 +16,6 @@ NOTE: This category will end up in sage source code.
 from sage.misc.abstract_method import abstract_method
 from sage.misc.cachefunc import cached_method
 from sage.categories.category_types import Category_over_base_ring
-from sage.categories.category_with_axiom import CategoryWithAxiom_over_base_ring
 from sage.categories.bialgebras import Bialgebras
 from sage.rings.qqbar import number_field_elements_from_algebraics
 

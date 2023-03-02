@@ -1,6 +1,5 @@
 from .combinatorial_frobenius_algebra import CombinatorialFrobeniusAlgebra
 from sage.rings.rational_field import QQ
-from sage.rings.finite_rings.integer_mod_ring import Zmod
 
 
 class TrivialFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):

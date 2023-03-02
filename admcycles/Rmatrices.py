@@ -6,11 +6,8 @@ from sage.matrix.constructor import matrix
 from sage.combinat.combinat import bernoulli_polynomial
 from sage.rings.integer_ring import ZZ
 from sage.rings.rational_field import QQ
-from sage.functions.log import exp
 from sage.functions.other import factorial
 from sage.misc.misc_c import prod
-
-from admcycles import TautologicalRing
 
 # Examples of R-matrices
 
@@ -58,7 +55,6 @@ def Beven(r, a, max_deg):
 def Witten2_Rmatrix(r, max_deg):
     # Create a power series ring in variable z with QQ-coefficients, which computes up to O(z^{max_deg+1})
     R = PowerSeriesRing(QQ, 'z', default_prec=max_deg + 1)
-    z = R.gens()[0]
     zero_prec = R(0, max_deg + 1)
     M = matrix(R, r - 1, r - 1, lambda i, j: zero_prec)
     # First add all the diagonal terms
@@ -71,13 +67,13 @@ def Witten2_Rmatrix(r, max_deg):
     return M.transpose()[::-1, :].transpose()
 
 
-def PPolynomial_Series(r, a):
-    # Code the series P_m(r,a) z^m polynomials from [[PPZ]] pg. 49
-    R = PowerSeriesRing(QQ, 'z', default_prec=max_deg + 1)
-    z = R.gens()[0]
-    P = 1
-    for i in range(m + 1):
-        P
+# def PPolynomial_Series(r, a):
+#     # Code the series P_m(r,a) z^m polynomials from [[PPZ]] pg. 49
+#     R = PowerSeriesRing(QQ, 'z', default_prec=max_deg + 1)
+#     z = R.gens()[0]
+#     P = 1
+#     for i in range(m + 1):
+#         P
 
 
 # Examples of easy CohFTs
