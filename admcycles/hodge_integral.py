@@ -8,6 +8,7 @@ from admcycles.admcycles import lambdaclass, psiclass
 from sage.misc.cachefunc import cached_function
 from sage.misc.misc_c import prod
 
+
 def hodge_integral(g, lambdas, psis, n=None, method='stupid'):
     r"""
         Computes a Hodge integral, i.e. the intersection number given by a monomial of psi- and
@@ -31,7 +32,10 @@ def hodge_integral(g, lambdas, psis, n=None, method='stupid'):
 
     EXAMPLES::
 
-      sage: from hodge_integral import hodge_integral
+      sage: from admcycles.hodge_integral import hodge_integral
+      sage: hodge_integral(1,[1],[],1)
+      1/24
+      sage: from admcycles.hodge_integral import hodge_integral
       sage: hodge_integral(2,[2],[1,2])
       7/1920
     """
@@ -39,15 +43,19 @@ def hodge_integral(g, lambdas, psis, n=None, method='stupid'):
     sorted_lambdas = sorted(lambdas)
     if sorted_psis != psis or sorted_lambdas != lambdas:
         return hodge_integral(g, sorted_lambdas, sorted_psis, n=n, method=method)
-    if n == None:
+    if n is None:
         n = len(psis)
     else:
         if len(psis) > n:
             raise ValueError("The number of distinct psi-clases is higher than the number of points")
     return cashable_hodge_integral(g, tuple(sorted_lambdas), tuple([0] * (n - len(psis)) + sorted_psis), method)
 
+
 @cached_function
 def cashable_hodge_integral(g, lambdas, psis, method='stupid'):
+    r"""
+        Computes a Hodge integral and is cashable. Is called by the method ``hodge_integral``.
+    """
     if method == 'stupid':
         n = len(psis)
         monomial = prod(lambdaclass(lam, g, n) for lam in lambdas) * prod(psiclass(i + 1, g, n)**psis[i] for i in range(n) if not psis[i] == 0)
