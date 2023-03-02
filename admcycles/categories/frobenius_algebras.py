@@ -3,7 +3,7 @@ The category of finite dimensional Frobenius algebras
 
 NOTE: This category will end up in sage source code.
 """
-#*****************************************************************************
+# *****************************************************************************
 #       Copyright (C) 2021 Vincent Delecroix <vincent.delecroix@u-bordeaux.fr>
 #
 # This program is free software: you can redistribute it and/or modify
@@ -11,7 +11,7 @@ NOTE: This category will end up in sage source code.
 # the Free Software Foundation, either version 2 of the License, or
 # (at your option) any later version.
 #                  http://www.gnu.org/licenses/
-#*****************************************************************************
+# *****************************************************************************
 
 from sage.misc.abstract_method import abstract_method
 from sage.misc.cachefunc import cached_method
@@ -19,6 +19,7 @@ from sage.categories.category_types import Category_over_base_ring
 from sage.categories.category_with_axiom import CategoryWithAxiom_over_base_ring
 from sage.categories.bialgebras import Bialgebras
 from sage.rings.qqbar import number_field_elements_from_algebraics
+
 
 class FrobeniusAlgebras(Category_over_base_ring):
     r"""
@@ -73,7 +74,7 @@ class FrobeniusAlgebras(Category_over_base_ring):
                 raise TypeError('sparse must be boolean')
             from sage.matrix.constructor import matrix
             B = self.basis()
-            m = matrix(self.base_ring(), len(B), [self.frobenius_form(u,v) for u in B for v in B], sparse=sparse)
+            m = matrix(self.base_ring(), len(B), [self.frobenius_form(u, v) for u in B for v in B], sparse=sparse)
             m.set_immutable()
             return m
 
@@ -160,8 +161,9 @@ class FrobeniusAlgebras(Category_over_base_ring):
             I = self.structure_coefficients()
             I = []
             for i in range(n):
-                for j in range(i+1):
-                    I.append(x[i] * x[j] - sum(gamma[i][j][k]*x[k] for k in range(n)))
+                for j in range(i + 1):
+                    I.append(x[i] * x[j] - sum(gamma[i][j][k] * x[k]
+                             for k in range(n)))
             return R.ideal(I)
 
         # TODO: this could be moved at the level of Algebras.Commutative
@@ -189,7 +191,8 @@ class FrobeniusAlgebras(Category_over_base_ring):
             I = []
             for k in range(n):
                 # want to solve sum(x[i] * B[i])) * sum(x[i] * B[i]) == sum(x[i] * B[i])
-                I.append(sum(x[i] * x[j] * gamma[i][j][k] for i in range(n) for j in range(n)) - x[k])
+                I.append(sum(x[i] * x[j] * gamma[i][j][k]
+                         for i in range(n) for j in range(n)) - x[k])
             return R.ideal(I)
 
         # TODO: this could be moved at the level of Algebras.Commutative
@@ -230,13 +233,15 @@ class FrobeniusAlgebras(Category_over_base_ring):
                 raise ValueError('non semi-simple algebra')
             X = I.ring().gens()
             flat_sols = [sol[xi] for sol in sols for xi in X]
-            K, flat_sols, phi = number_field_elements_from_algebraics(flat_sols)
+            K, flat_sols, phi = number_field_elements_from_algebraics(
+                flat_sols)
             M = K**n
-            elements = [M(flat_sols[i:i+n]) for i in range(0,n*2**n,n)]
+            elements = [M(flat_sols[i:i + n]) for i in range(0, n * 2**n, n)]
             for v in elements:
                 v.set_immutable()
             elements.remove(M.zero())
-            sums = [elements[i] + elements[j] for i in range(1,len(elements)) for j in range(i)]
+            sums = [elements[i] + elements[j]
+                    for i in range(1, len(elements)) for j in range(i)]
             for s in sums:
                 s.set_immutable()
             elements = set(elements).difference(sums)
@@ -244,4 +249,4 @@ class FrobeniusAlgebras(Category_over_base_ring):
                 raise ValueError('non semi-simple algebra')
             selfK = self.change_ring(K)
             B = selfK.basis()
-            return tuple(sum(c*b for c,b in zip(v, B)) for v in elements)
+            return tuple(sum(c * b for c, b in zip(v, B)) for v in elements)
