@@ -2611,7 +2611,7 @@ class StableGraph(SageObject):
 
         def plot_edge(x1, y1, x2, y2, bend, arrowheads):
             arrowstring = "".join("<" for _ in range(arrowheads[0])) + "-" + "".join(">" for _ in range(arrowheads[1]))
-            return "\t\\draw [%s, shorten >=%rcm, shorten <=%rcm] (%r, %r) to[bend left=%r] (%r, %r);\n" % (arrowstring, vertex_radius, vertex_radius, x1, y1, bend, x2, y2) 
+            return "\t\\draw [thick, %s, shorten >=%rcm, shorten <=%rcm] (%r, %r) to[bend left=%r] (%r, %r);\n" % (arrowstring, vertex_radius, vertex_radius, x1, y1, bend, x2, y2) 
 
         def plot_selfloop(x, y, rotation, arrowheads):
             arrowstring = "".join("<" for _ in range(arrowheads[0])) + "-" + "".join(">" for _ in range(arrowheads[1]))
@@ -2619,14 +2619,14 @@ class StableGraph(SageObject):
             y1 = float(sin(selfloop_opening)) * vertex_radius + y
             y2 = -float(sin(selfloop_opening)) * vertex_radius + y
             s = "\t\\begin{scope}[rotate around={%r:(%r,%r)}]\n" % (rotation, x, y)
-            s += "\t\t\\draw [%s] (%r, %r) to[looseness=%r, out=%r, in=-%r] (%r, %r);\n" % (arrowstring, x1, y1, selfloop_looseness, selfloop_out, selfloop_out, x2, y2)
+            s += "\t\t\\draw [thick, %s] (%r, %r) to[looseness=%r, out=%r, in=-%r] (%r, %r);\n" % (arrowstring, x1, y1, selfloop_looseness, selfloop_out, selfloop_out, x2, y2)
             s += "\t\\end{scope}\n"
             return s
 
         def plot_leg(x, y, rotation, label, arrowhead):
             arrowstring = "".join("<" for _ in range(arrowhead)) + "-"
             s = "\t\\begin{scope}[rotate around={%r:(%r,%r)}]\n" % (rotation, x, y)
-            s += "\t\t\\draw [%s] (%r, %r) to (%r, %r);\n" % (arrowstring, x + vertex_radius, y, x + leg_length + vertex_radius, y) 
+            s += "\t\t\\draw [thick, %s] (%r, %r) to (%r, %r);\n" % (arrowstring, x + vertex_radius, y, x + leg_length + vertex_radius, y) 
             s += "\t\t\\node at (%r, %r) {$%r$};\n" % (x + vertex_radius + leg_label_dist, y, label)
             s += "\t\\end{scope}\n"
             return s

@@ -1307,6 +1307,7 @@ class TautologicalClass(ModuleElement):
         return self
 
     def tikz(self, standalone=False):
+        from .moduli import MODULI_SM, MODULI_RT, MODULI_CT, MODULI_ST
         def plot_decstratum(dec):
             terms = []
             for coeff, monom in zip(dec.poly.coeff, dec.poly.monom):
@@ -1317,9 +1318,9 @@ class TautologicalClass(ModuleElement):
                     for i, e in enumerate(k):
                         if e != 0:
                             if e == 1:
-                                d += "\\kappa_%r" % (i+1,)
+                                d += "\\kappa_{%r}" % (i+1,)
                             else:
-                                d += "\\kappa_%r^%r" % (i+1, e)
+                                d += "\\kappa_{%r}^{%r}" % (i+1, e)
                     if d:
                         decoration[v] = d
                 s = ""
@@ -1328,9 +1329,35 @@ class TautologicalClass(ModuleElement):
                         s += "%r" % (coeff,)
                     else:
                         s += "\\frac{%r}{%r}" % (coeff.numerator(), coeff.denominator())
-                s += "\\left[\n"
-                s += dec.gamma.tikz(standalone=False, psis=psis, vertex_decoration=decoration, tikz_options="baseline={([yshift=-.5ex]current bounding box.center)}")
-                s += "\\right]\n"
+                if dec.gamma.num_verts() == 1 and dec.gamma.num_edges() == 0:
+                    if 0 in decoration:
+                        some_kappa = True
+                        s += decoration[0]
+                    else:
+                        some_kappa = False
+                    some_psi = False
+                    for l, e in psis.items():
+                        if e != 0:
+                            some_psi = True
+                            if e == 1:
+                                s += "\\psi_{%r}" % (l,)
+                            else:
+                                s += "\\psi_{%r}^{%r}" % (l, e)
+                    if not (some_psi or some_kappa):
+                        s += "\\left["
+                        if self.parent()._moduli == MODULI_SM:
+                            s += "\\mathcal{M}_{%r,%r}" % (self.parent()._g, self.parent()._n)
+                        else:
+                            s += "\\overline{\\mathcal{M}}_{%r,%r}" % (self.parent()._g, self.parent()._n)
+                        if self.parent()._moduli in [MODULI_RT, MODULI_CT, MODULI_TL]:
+                            s += "^{\\mathrm{%s}}" % (_moduli_to_str[self.parent()._moduli],)
+                        s += "\\right]\n"
+                    else:
+                        s += "\n"
+                else:
+                    s += "\\left[\n"
+                    s += dec.gamma.tikz(standalone=False, psis=psis, vertex_decoration=decoration, tikz_options="baseline={([yshift=-.5ex]current bounding box.center)}")
+                    s += "\\right]\n"
                 terms.append(s)
             return "+\n".join(terms)
 
