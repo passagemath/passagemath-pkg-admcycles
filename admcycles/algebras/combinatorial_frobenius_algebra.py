@@ -14,7 +14,7 @@ class CombinatorialFrobeniusAlgebra(CombinatorialFreeModule):
             category = FrobeniusAlgebras(base_ring).Commutative().WithBasis()
         else:
             raise NotImplementedError
-        CombinatorialFreeModule.__init__(self, 
+        CombinatorialFreeModule.__init__(self,
                                          base_ring,
                                          basis_keys=basis_keys,
                                          category=category,
@@ -96,7 +96,8 @@ class CombinatorialFrobeniusAlgebra(CombinatorialFreeModule):
         """
         from sage.matrix.constructor import matrix
         I = self._indices
-        h = matrix(self.dimension(), [sum(self.product_on_basis(c, d)[b] * self.coproduct_tensor_on_basis(a, c, d) for c in I for d in I) for b in I for a in I])
+        h = matrix(self.dimension(), [sum(self.product_on_basis(c, d)[b]
+                   * self.coproduct_tensor_on_basis(a, c, d) for c in I for d in I) for b in I for a in I])
         h.set_immutable()
         return h
 
@@ -164,8 +165,8 @@ class CombinatorialFrobeniusAlgebra(CombinatorialFreeModule):
                 return self._omega_g_1(g)[a[0]]
         elif n >= 2:
             result = self.base_ring().zero()
-            for i, coeff in self.product_on_basis(a[n-2], a[n-1]).monomial_coefficients().items():
-                result += coeff * self.tft_on_basis(g, a[0:n-2] + (i,))
+            for i, coeff in self.product_on_basis(a[n - 2], a[n - 1]).monomial_coefficients().items():
+                result += coeff * self.tft_on_basis(g, a[0:n - 2] + (i,))
             return result
 
     tft_on_basis = topological_field_theory_on_basis

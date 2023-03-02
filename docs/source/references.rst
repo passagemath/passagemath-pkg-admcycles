@@ -120,6 +120,10 @@ References
    *Chiodo formulas for the r-th roots and topological recursion*
    :arxiv:`1504.07439`
 
+.. [MKa98] B. D. McKay
+   *Isomorph-free exhaustive generation*
+   J Algorithms, 26 (1998) 306-324.
+
 .. [Mu83] D. Mumford
    *Towards an enumerative geometry of the moduli space of curves*
    Arithmetic and geometry, Pap. dedic. I. R. Shafarevich, Vol. II: Geometry,

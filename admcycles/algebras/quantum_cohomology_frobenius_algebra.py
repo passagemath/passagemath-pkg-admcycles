@@ -7,8 +7,7 @@ The below is work in progress, and does not work as of yet.
 """
 from .combinatorial_frobenius_algebra import CombinatorialFrobeniusAlgebra
 from sage.rings.rational_field import QQ
-from sage.arith.srange import srange
-from sage.rings.finite_rings.integer_mod_ring import Zmod
+
 
 class QuantumCohomologyP12FrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
     r"""
@@ -28,10 +27,11 @@ class QuantumCohomologyP12FrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
         sage: from admcycles import frobenius_algebras # not tested
         sage: TestSuite(frobenius_algebras.QuantumCohomologyP12()).run() # not tested
     """
-    def __init__(self,  prefix='QCohP12'):
+
+    def __init__(self, prefix='QCohP12'):
         CombinatorialFrobeniusAlgebra.__init__(self,
                                                base_ring=QQ,
-                                               basis_keys=(0,1,2),
+                                               basis_keys=(0, 1, 2),
                                                prefix=prefix)
 
     def _repr_(self):

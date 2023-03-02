@@ -15,10 +15,12 @@ Some examples are available in the :ref:`tutorial`.
    DRmodule
    admcyclesmodule
    stable_graph
+   decorated_graph
    tautological_ring
    double_ramification_cycle
    GRRcomp
    stratarecursion
+   integer_list
    diffstrata/additivegenerator
    diffstrata/adm_eval_cache
    diffstrata/auxiliary
@@ -33,4 +35,6 @@ Some examples are available in the :ref:`tutorial`.
    diffstrata/spinstratum
    diffstrata/stratatautring
    diffstrata/xi_cache
+   cohomological_field_theory
+   frobenius_algebras
    references

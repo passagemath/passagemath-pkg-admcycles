@@ -1,6 +1,5 @@
 from .combinatorial_frobenius_algebra import CombinatorialFrobeniusAlgebra
 from sage.rings.rational_field import QQ
-from sage.rings.finite_rings.integer_mod_ring import Zmod
 
 
 class TrivialFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
@@ -19,6 +18,7 @@ class TrivialFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
         sage: from admcycles import frobenius_algebras
         sage: TestSuite(frobenius_algebras.Trivial()).run()
     """
+
     def __init__(self, prefix='A1'):
         R = (0,)
         CombinatorialFrobeniusAlgebra.__init__(self,

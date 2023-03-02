@@ -38,6 +38,13 @@ Tautological relations
 
    notebooks/Getzler's relation (and symmetrizing tautological classes)
 
+Cohomological Field Theories
+----------------------------
+
+.. toctree::
+   :maxdepth: 1
+
+   notebooks/CohFT example computations
 
 Papers with code
 ================

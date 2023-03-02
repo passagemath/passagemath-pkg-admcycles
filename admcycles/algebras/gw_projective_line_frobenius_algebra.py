@@ -3,20 +3,20 @@ Frobenius algebra fr the Gromov-Witten theory of the projective line
 """
 from .combinatorial_frobenius_algebra import CombinatorialFrobeniusAlgebra
 from sage.rings.rational_field import QQ
-from sage.arith.srange import srange
-from sage.rings.finite_rings.integer_mod_ring import Zmod
+
 
 class GWProjectiveLineFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
     r"""
     The Gromov-Witten theory of the projective line P1 Frobenius algebra
 
-    The chosen basis is the flat one wrt the bilinear form eta.
+    The chosen basis is the flat one wrt the bilinear form eta. See also [DOSS14]_.
 
     TESTS::
 
         sage: from admcycles import frobenius_algebras
     """
-    def __init__(self,  prefix='GW_P1'):
+
+    def __init__(self, prefix='GW_P1'):
         CombinatorialFrobeniusAlgebra.__init__(self,
                                                base_ring=QQ,
                                                basis_keys=(0, 1),
