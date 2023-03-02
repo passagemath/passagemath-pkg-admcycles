@@ -1306,6 +1306,36 @@ class TautologicalClass(ModuleElement):
         self._terms = result._terms
         return self
 
+    def tikz(self, standalone=False):
+        def plot_decstratum(dec):
+            terms = []
+            for coeff, monom in zip(dec.poly.coeff, dec.poly.monom):
+                psis = monom[1]
+                decoration = {}
+                for v, k in enumerate(monom[0]):
+                    d = ""
+                    for i, e in enumerate(k):
+                        if e != 0:
+                            d += "\\kappa_%r^%r" % (i, e)
+                    if d:
+                        decoration[v] = d
+                s = "%r \\left[\n" % (coeff,)
+                s += dec.gamma.tikz(standalone=False, psis=psis, vertex_decoration=decoration, tikz_options="baseline={([yshift=-.5ex]current bounding box.center)}")
+                s += "\\right]\n"
+                terms.append(s)
+            return "+\n".join(terms)
+
+        tikz = ""
+        if standalone:
+            tikz += "\\documentclass{amsart}\n\\usepackage{tikz}\n\\begin{document}\n\\[\n"
+
+        tikz += "+\n".join(plot_decstratum(dec) for dec in self._terms.values())
+
+        if standalone:
+            tikz += "\\]\n\\end{document}"
+
+        return tikz
+
 
 class TautologicalRing(UniqueRepresentation, Algebra):
     r"""

@@ -2588,7 +2588,7 @@ class StableGraph(SageObject):
         matchings = [u''.join(line) for line in matchings]
         return UnicodeArt(matchings + list(boxes))
 
-    def tikz(self, standalone=True, levels=None, psis={}, vertex_decoration={}):
+    def tikz(self, standalone=True, levels=None, psis={}, vertex_decoration={}, tikz_options=""):
         from sage.functions.trig import arccos, cos, sin
         from sage.misc.functional import sqrt
         from sage.symbolic.constants import pi
@@ -2685,12 +2685,10 @@ class StableGraph(SageObject):
                     break
             return positions
 
+        tikz = ""
         if standalone:
-            tikz = "\\documentclass[crop,tikz]{standalone}\n\\begin{document}\n"
-        else:
-            tikz = ""
-        tikz += "\\begin{tikzpicture}\n"
-        tikz += "\\pgfdeclarelayer{selfloops}\n\\pgfsetlayers{selfloops,main}\n"
+            tikz += "\\documentclass[crop,tikz]{standalone}\n\\begin{document}\n"
+        tikz += "\\begin{tikzpicture}[%s]\n" % (tikz_options,)
         for l in itertools.chain(*self._legs):
             if not l in psis:
                 psis[l] = 0
@@ -2700,7 +2698,14 @@ class StableGraph(SageObject):
             min_length = None
             min_h0 = None
             min_h1 = None
-            for part in itertools.chain(*[SetPartitions(range(self.num_verts()), 2), [(list(range(self.num_verts())), [])]]):
+            if self.num_verts() >= 2:
+                parts = itertools.chain(*[SetPartitions(range(self.num_verts()), 2), [(list(range(self.num_verts())), [])]])
+            elif self.num_verts() == 1:
+                parts = [[[0], []]]
+            else:
+                raise ValueError("I refuse to plot a graph without vertices")
+
+            for part in parts:
                 vertical_penalty = 0
                 for v1 in part[0]:
                     for v2 in part[1]:
@@ -2809,8 +2814,7 @@ class StableGraph(SageObject):
             for l, rotation in zip(legs, rotations):
                 tikz += plot_leg(*vertex_position[v], rotation, l, psis[l])
 
-        if vertex_decoration:
-            tikz += "\t%% plotting all vertex decorations %%\n"
+        tikz += "\t%% plotting all vertex decorations %%\n"
         for v, decoration in vertex_decoration.items():
             bot = v in vertices_on_level[min(vertices_on_level.keys())]
             tikz += plot_vertex_decoration(*vertex_position[v], bot, decoration)
