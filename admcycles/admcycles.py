@@ -25,6 +25,7 @@ from sage.modules.free_module_element import vector
 from sage.rings.all import Integer, Rational, QQ, ZZ
 from sage.rings.finite_rings.finite_field_constructor import GF
 from sage.modules.free_module import span
+from sage.misc.persist import load
 
 try:
     from pebble import ProcessPool
@@ -5219,7 +5220,7 @@ def _pairvect(argtuple):
     env_var="ADMCYCLES_CACHE_DIR",
     key=file_cache.ignore_args_key([4, 5]),
     filename=file_cache.ignore_args_filename())
-def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1, modp=None):
+def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1, modp=None, startM=None, starte=0):
     r"""
     Checks if the set of generalized Faber-Zagier relations [PPZ15]_ in R^d(Mbar_{g,n}) is complete.
 
@@ -5266,7 +5267,10 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1, modp=None
             from .tautological_ring import TautologicalRing
             R = TautologicalRing(g, n)
             # cogens = tautgens(g, n, 3 * g - 3 + n - d)
-            M = matrix(base_ring, 0, quotdim)
+            if startM is None:
+                M = matrix(base_ring, 0, quotdim)
+            else:
+                M = load(startM)
             # partition indices of cogens according to number of edges
             # ind_list = [[] for i in range(3 * g - 3 + n - d + 1)]
             # for i, t in enumerate(cogens):
@@ -5279,7 +5283,7 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1, modp=None
                 print("Beginning intersections")
                 print(f"Basis elements in degree {d}       : {quotdim}")
 
-            for e in range(3 * g - 3 + n - d + 1):
+            for e in range(starte, 3 * g - 3 + n - d + 1):
                 if not quiet:
                     print(f"Beginning intersections with generators of {e} edges.")
 
@@ -5301,7 +5305,7 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1, modp=None
                     global_count += 1
 
                     if M and M.row(M.nrows() - 1).is_zero():
-                        M = block_matrix(base_ring, [[M[:M.nrows()]], [matrix(base_ring, [v])]], subdivide=False)
+                        M = block_matrix(base_ring, [[M[:M.nrows() - 1]], [matrix(base_ring, [v])]], subdivide=False)
                     else:
                         M = block_matrix(base_ring, [[M], [matrix(base_ring, [v])]], subdivide=False)
                     M.echelonize()
