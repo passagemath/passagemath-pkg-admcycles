@@ -1971,6 +1971,63 @@ class TautologicalRing(UniqueRepresentation, Algebra):
     # alias
     sepbdiv = separable_boundary_divisor
 
+    def boundary_classes(self, r=None):
+        r"""
+        Return the list of boundary classes.
+
+        INPUT:
+
+        r : integer (optional)
+          the degree. If provided, only returns the generators of a given degree.
+
+        .. SEEALSO::
+
+            :meth:`generators` to get all generators and not only boundary classes.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(0, 5)
+            sage: R.boundary_classes()
+            [Graph :      [0] [[1, 2, 3, 4, 5]] []
+             Polynomial : 1,
+             Graph :      [0, 0] [[4, 5, 7], [1, 2, 3, 8]] [(7, 8)]
+             Polynomial : 1,
+             Graph :      [0, 0] [[3, 5, 7], [1, 2, 4, 8]] [(7, 8)]
+             Polynomial : 1,
+             Graph :      [0, 0] [[3, 4, 7], [1, 2, 5, 8]] [(7, 8)]
+             Polynomial : 1,
+             ...
+             Graph :      [0, 0, 0] [[2, 4, 8], [3, 9, 10], [1, 5, 11]] [(8, 9), (10, 11)]
+             Polynomial : 1,
+             Graph :      [0, 0, 0] [[2, 3, 8], [5, 9, 10], [1, 4, 11]] [(8, 9), (10, 11)]
+             Polynomial : 1,
+             Graph :      [0, 0, 0] [[2, 3, 8], [4, 9, 10], [1, 5, 11]] [(8, 9), (10, 11)]
+             Polynomial : 1]
+             sage: [len(R.boundary_classes(r)) for r in range(R.socle_degree() + 1)]
+             [1, 10, 15]
+        """
+        if r is None:
+            result = []
+            for r in range(self.socle_degree() + 1):
+                result.extend(self.boundary_classes(r))
+            return result
+
+        r = ZZ(r)
+        if r < 0 or r > self.socle_degree():
+            return []
+
+        from .DR import all_pure_strata
+        from .admcycles import Graphtodecstratum
+        res = []
+        if self._markings and self._markings[-1] == self._n:
+            for stratum in all_pure_strata(self._g, r, tuple(range(1, self._n + 1)), moduli_type=get_moduli(self._moduli, DRpy=True)):
+                res.append(self.element_class(self, [Graphtodecstratum(stratum)]))
+        else:
+            for stratum in all_pure_strata(self._g, r, tuple(range(1, self._n + 1)), moduli_type=get_moduli(self._moduli, DRpy=True)):
+                res.append(self.element_class(self, [Graphtodecstratum(stratum).rename_legs({i + 1: j for i, j in enumerate(self._markings)})]))
+        return res
+
     # TODO: if immutable, we could cache the result
     # (this was wrongly cached before merge request !109)
     # @cached_method
@@ -2345,10 +2402,17 @@ class TautologicalRing(UniqueRepresentation, Algebra):
     # TODO: if elements were immutable, this could be cached
     def generators(self, r=None):
         r"""
+        Return a list of free additive generators.
+
         INPUT:
 
         r : integer (optional)
             the degree. If provided, only returns the generators of a given degree.
+
+        .. SEEALSO::
+
+            :meth:`boundary_classes` to get the subset of generators coming from
+            boundary classes
 
         EXAMPLES::
 
