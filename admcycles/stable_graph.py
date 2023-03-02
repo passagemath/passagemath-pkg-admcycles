@@ -2595,7 +2595,7 @@ class StableGraph(SageObject):
         vertex_radius = 0.3
         vertex_dist_x = 1.5
         vertex_decoration_dist = 0.9
-        level_dist = 2
+        level_dist = 1.6
         selfloop_radii = (0.25, 0.1)
         selfloop_opening = 0.2
         selfloop_out = 10

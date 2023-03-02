@@ -1308,8 +1308,8 @@ class TautologicalClass(ModuleElement):
 
     def tikz(self, standalone=False):
         from .moduli import MODULI_SM, MODULI_RT, MODULI_CT, MODULI_ST
-        def plot_decstratum(dec):
-            terms = []
+        def plot_decstratum(dec, is_first_term):
+            all_terms = ""
             for coeff, monom in zip(dec.poly.coeff, dec.poly.monom):
                 psis = monom[1]
                 decoration = {}
@@ -1324,11 +1324,22 @@ class TautologicalClass(ModuleElement):
                     if d:
                         decoration[v] = d
                 s = ""
+                if is_first_term:
+                    is_first_term = False
+                    if coeff < 0:
+                        s += "- "
+                        coeff *= (-1)
+                else:
+                    if coeff >= 0:
+                        s += "+ "
+                    else:
+                        s += "- "
+                        coeff *= (-1)
                 if coeff != 1:
                     if coeff.is_integer() or not coeff.is_rational():
-                        s += "%r" % (coeff,)
+                        s += "%r " % (coeff,)
                     else:
-                        s += "\\frac{%r}{%r}" % (coeff.numerator(), coeff.denominator())
+                        s += "\\frac{%r}{%r} " % (coeff.numerator(), coeff.denominator())
                 if dec.gamma.num_verts() == 1 and dec.gamma.num_edges() == 0:
                     if 0 in decoration:
                         some_kappa = True
@@ -1357,15 +1368,15 @@ class TautologicalClass(ModuleElement):
                 else:
                     s += "\\left[\n"
                     s += dec.gamma.tikz(standalone=False, psis=psis, vertex_decoration=decoration, tikz_options="baseline={([yshift=-.5ex]current bounding box.center)}")
-                    s += "\\right]\n"
-                terms.append(s)
-            return "+\n".join(terms)
+                    s += "\n\\right]\n"
+                all_terms += s
+            return all_terms
 
         tikz = ""
         if standalone:
             tikz += "\\documentclass{amsart}\n\\usepackage{tikz}\n\\begin{document}\n\\[\n"
 
-        tikz += "+\n".join(plot_decstratum(dec) for dec in self._terms.values())
+        tikz += "".join(plot_decstratum(dec, i==0) for i, dec in enumerate(self._terms.values()))
 
         if standalone:
             tikz += "\\]\n\\end{document}"
