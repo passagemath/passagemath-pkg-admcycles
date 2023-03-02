@@ -10,7 +10,7 @@ class GWProjectiveLineFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
     r"""
     The Gromov-Witten theory of the projective line P1 Frobenius algebra
 
-    The chosen basis is the flat one wrt the bilinear form eta.
+    The chosen basis is the flat one wrt the bilinear form eta. See also [DOSS14]_.
 
     TESTS::
 
