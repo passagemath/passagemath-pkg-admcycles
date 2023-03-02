@@ -4,11 +4,11 @@ Chiodo Frobenius algebras
 The Chiodo Frobenius algebra is determined by two parameters : the dimension
 ``r`` and a shift ``s``. See [LPSZ]_ page 7.
 """
-from sage.structure.unique_representation import UniqueRepresentation
 from sage.rings.rational_field import QQ
 from sage.rings.finite_rings.integer_mod_ring import Zmod
 
 from .combinatorial_frobenius_algebra import CombinatorialFrobeniusAlgebra
+
 
 class ChiodoFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
     r"""
@@ -34,6 +34,7 @@ class ChiodoFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
         sage: TestSuite(frobenius_algebras.Chiodo(3, 1)).run()
         sage: TestSuite(frobenius_algebras.Chiodo(3, 2)).run()
     """
+
     def __init__(self, r, s=0, base_ring=QQ, prefix='V'):
         R = Zmod(r)
         CombinatorialFrobeniusAlgebra.__init__(self,
