@@ -2087,18 +2087,18 @@ class KappaPsiPolynomial(SageObject):
                     psi.pop(l)
 
         def hash_monomial(i):
-            #np.random.seed(42)
-            return int(hashlib.sha256(str.encode(self._monomial_str(i[0],i[1]))).hexdigest(),16)
+            # np.random.seed(42)
+            return int(hashlib.sha256(str.encode(self._monomial_str(i[0], i[1]))).hexdigest(), 16)
 
         # now we check for possibly newly identified duplicates
         if modified:
-            hash_list = [tuple([hash_monomial(mon),i]) for i,mon in enumerate(self.monom)]
+            hash_list = [tuple([hash_monomial(mon), i]) for i, mon in enumerate(self.monom)]
             hash_list.sort()
-            unique_monom = [hash_list[i][1] for i in range(len(self.monom)) if i == 0 or self.monom[hash_list[i][1]] != self.monom[hash_list[i-1][1]]]
+            unique_monom = [hash_list[i][1] for i in range(len(self.monom)) if i == 0 or self.monom[hash_list[i][1]] != self.monom[hash_list[i - 1][1]]]
             new_monom = [self.monom[i] for i in unique_monom]
             new_coeff = [0 for i in unique_monom]
             counter = 0
-            for i,um in enumerate(unique_monom):
+            for i, um in enumerate(unique_monom):
                 while counter < len(self.monom) and self.monom[hash_list[counter][1]] == self.monom[um]:
                     new_coeff[i] += self.coeff[hash_list[counter][1]]
                     counter += 1
@@ -2269,7 +2269,7 @@ class decstratum(SageObject):
         for dec in psidec:
             self.poly *= dec
             self.dimension_filter()
-    
+
     def automorphism_number(self):
         r"""Returns number of automorphisms of underlying graph fixing decorations by kappa and psi-classes.
         Currently assumes that self has exaclty one nonzero term."""
@@ -3929,7 +3929,7 @@ class prodtautclass:
 
     def __pow__(self, exponent):
         if isinstance(exponent, (Integer, Rational, int)):
-            return prod(exponent * [self],prodtautclass(self.gamma))
+            return prod(exponent * [self], prodtautclass(self.gamma))
 
     def dimension_filter(self):
         for t in self.terms:
