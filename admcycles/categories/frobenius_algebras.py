@@ -208,8 +208,10 @@ class FrobeniusAlgebras(Category_over_base_ring):
                 sage: e = C.minimal_orthogonal_idempotents()
                 sage: print(len(e)) # Chiodo Frobenius algebra is semisimple
                 3
-                sage: print(e[0])
-                1/3*V[0] - (-1/3*a+1/3)*V[1] - 1/3*a*V[2]
+                sage: sorted(e)
+                [1/3*V[0] - 1/3*a*V[1] - (-1/3*a+1/3)*V[2],
+                 1/3*V[0] - (-1/3*a+1/3)*V[1] - 1/3*a*V[2],
+                 1/3*V[0] + 1/3*V[1] + 1/3*V[2]]
                 sage: e[0].base_ring()
                 Number Field in a with defining polynomial y^2 - y + 1
                 sage: e[0] * e[0] == e[0]
