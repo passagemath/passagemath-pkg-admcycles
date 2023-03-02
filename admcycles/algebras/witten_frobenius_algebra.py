@@ -23,6 +23,7 @@ from sage.rings.rational_field import QQ
 from sage.arith.srange import srange
 from sage.rings.finite_rings.integer_mod_ring import Zmod
 
+
 class Witten0FrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
     r"""
     The Witten Frobenius algebra
@@ -45,10 +46,11 @@ class Witten0FrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
         sage: W0 = frobenius_algebras.Witten0(4)
         sage: TestSuite(W0).run()
     """
+
     def __init__(self, r, prefix='W0'):
         if r <= 1:
             raise ValueError('r must be greater than one')
-        R = tuple(range(r-1))
+        R = tuple(range(r - 1))
         CombinatorialFrobeniusAlgebra.__init__(self,
                                                base_ring=QQ,
                                                basis_keys=R,
@@ -77,6 +79,7 @@ class Witten0FrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
         """
         return self.basis()[0]
 
+
 class Witten1FrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
     r"""
     The Witten (shift along v1) Frobenius algebra [[PPZ]](https://arxiv.org/pdf/1607.00978.pdf) p.46.
@@ -95,10 +98,11 @@ class Witten1FrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
         sage: W1 = frobenius_algebras.Witten1(4)
         sage: TestSuite(W1).run()
     """
+
     def __init__(self, r, prefix='W1'):
         if r <= 1:
             raise ValueError('r must be greater than one')
-        R = Zmod(r-1)
+        R = Zmod(r - 1)
         CombinatorialFrobeniusAlgebra.__init__(self,
                                                base_ring=QQ,
                                                basis_keys=R,
@@ -146,6 +150,7 @@ class Witten2FrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
         sage: W2 = frobenius_algebras.Witten2(4)
         sage: TestSuite(W2).run()
     """
+
     def __init__(self, r, prefix='W2'):
         if r <= 1:
             raise ValueError('r must be greater than one')
@@ -167,10 +172,10 @@ class Witten2FrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
 
     def product_on_basis(self, a, b):
         B = self.basis()
-        if a+b <= self.dimension() - 1:
+        if a + b <= self.dimension() - 1:
             return B[a + b]
         else:
-            return sum(B[a + b - 2*k] for k in srange(max(0,a+b - self.dimension() + 1), min(a,b)+1))
+            return sum(B[a + b - 2 * k] for k in srange(max(0, a + b - self.dimension() + 1), min(a, b) + 1))
 
     def one(self):
         r"""

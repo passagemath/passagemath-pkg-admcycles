@@ -6,6 +6,7 @@ from sage.rings.rational_field import QQ
 from sage.arith.srange import srange
 from sage.rings.finite_rings.integer_mod_ring import Zmod
 
+
 class GWProjectiveLineFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
     r"""
     The Gromov-Witten theory of the projective line P1 Frobenius algebra
@@ -16,7 +17,8 @@ class GWProjectiveLineFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
 
         sage: from admcycles import frobenius_algebras
     """
-    def __init__(self,  prefix='GW_P1'):
+
+    def __init__(self, prefix='GW_P1'):
         CombinatorialFrobeniusAlgebra.__init__(self,
                                                base_ring=QQ,
                                                basis_keys=(0, 1),

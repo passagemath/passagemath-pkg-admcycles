@@ -19,6 +19,7 @@ class TrivialFrobeniusAlgebra(CombinatorialFrobeniusAlgebra):
         sage: from admcycles import frobenius_algebras
         sage: TestSuite(frobenius_algebras.Trivial()).run()
     """
+
     def __init__(self, prefix='A1'):
         R = (0,)
         CombinatorialFrobeniusAlgebra.__init__(self,
