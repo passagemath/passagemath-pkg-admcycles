@@ -11,14 +11,16 @@ from sage.groups.perm_gps.permgroup_named import SymmetricGroup
 from sage.groups.perm_gps.permgroup import PermutationGroup
 from sage.rings.power_series_ring import PowerSeriesRing
 from sage.matrix.constructor import matrix
+from sage.matrix.special import identity_matrix
 from sage.rings.rational_field import QQ
+from sage.rings.qqbar import QQbar
 from sage.rings.integer_ring import ZZ
 from sage.misc.functional import transpose
 from sage.arith.misc import multinomial
 from sage.combinat.integer_vector import IntegerVectors
 from sage.functions.other import factorial
 from sage.modules.free_module_element import vector
-
+from copy import copy
 
 from admcycles.stable_graph import StableGraph
 from admcycles.admcycles import prodtautclass, psicl, onekppoly
@@ -870,6 +872,153 @@ class CohFT:
                         list(range(n + 1, n + m + 1)))
             return result
         return CohFT(self.V, self.eta, TOmega, self.basis(), self.unit)
+
+    def Givental_Teleman_reconstruction(self, E, mu, prec):
+        r"""
+        Blabla
+
+        INPUT:
+
+        E : a matrix representing quantum multiplication with the Euler vector field
+            E should be a matrix representing the quantum multiplication (E* ): V -> V.
+        mu : a matrix denoting the grading V -> V
+        prec : required z-adic precision of R
+        Estar: a boolean flag
+        """
+        # E is now a matrix representing (E*)
+        return Givental_Teleman_reconstruction_E_mu(E, mu, prec, k = (self.V).base_ring())
+
+def Givental_Teleman_reconstruction_E_mu(E, mu, prec, k = QQ, P = None):
+    r"""
+    Blabla
+
+    INPUT:
+
+    E : a matrix representing quantum multiplication with the Euler vector field
+        E should be a matrix representing the quantum multiplication (E* ): V -> V.
+    mu : a matrix denoting the grading V -> V
+    prec : required z-adic precision of R
+    k : the field the matrices are defined over
+
+    EXAMPLES::
+
+        sage: from admcycles import CohFT, StableGraph
+        sage: V = CombinatorialFreeModule(QQ,[1])
+        sage: eta = matrix([[1]])
+        sage: from admcycles import fundclass
+        sage: def Omega(g,a):
+        ....:     return fundclass(g,len(a))
+        sage: C = CohFT(V, eta, Omega)
+        sage: PR.<z> = PowerSeriesRing(QQ)
+        sage: T = [0]
+        sage: RC = C.translation(T)
+        sage: RC(2,[1])
+        Graph :      [2] [[1]] []
+        Polynomial : 1
+    """
+    d = E.nrows()
+
+    # Find the base change P that puts E in Jordan normal form
+    if k == QQ or k == QQbar:
+        kbar = QQbar
+    elif k == CC or k == RR:
+        kbar = CC
+    else:
+        raise ValueError("We do not know how to take an algebraic closure of the field")
+
+    if P == None:
+        [E_transformed,P] = E.jordan_form(kbar, subdivide = False, transformation=True)
+    else:
+        E_transformed = P.inverse()*E*P
+    # E_transformed = P^{-1}EP
+
+    mu_transformed = P.inverse() * mu * P
+
+    R_transformed = [identity_matrix(d)]
+    for i in range(0,prec-1):
+        # Equation to solve [E*, R[i+1]] = (mu + i)R[i]
+        # First step: call invert_commutator(E*, -(mu +i)*R[i])
+        X = invert_commutator(E_transformed, -(mu_transformed+i)*R_transformed[i])
+        # Now R[i+1] = X on the off diagonal blocks (where each of the diagonal blocks
+        # correspond to a single eigenvalue, not to generalised eigenspaces)
+        # We know [E*,R[i+2]] is 0 on the diagonal blocks, so we must have that
+        # (mu + i+1)*R[i+1] is 0 on the diagonal blocks.
+        block_sizes_E = find_sizes_Jordan(E_transformed)
+        # As mu is 0 on the diagonal blocks, we have that R[i+1] = (-mu*X)/(i+1) on the diagonal blocks
+        # and X on the off-diagonal blocks
+        Y = (-mu_transformed*X)/(ZZ(i+1))
+        R_transformed += [[[X[i][j] for j in range(d)] for i in range(d)]]
+        ind = 0
+        for block_size in block_sizes_E:
+            for j1 in range(ind, ind + block_size):
+                for j2 in range(ind, ind + block_size):
+                    R_transformed[i+1][j1][j2] = Y[j1][j2]
+            ind += block_size
+        R_transformed[i+1] = matrix(R_transformed[i+1])
+    R = [P * i * P.inverse() for i in R_transformed]
+    R_rat = [matrix([[k(mat[i][j]) for j in range(d)] for i in range(d)]) for mat in R]
+    RRing = PowerSeriesRing(k,1, names = ['z']); z = RRing.gens()[0]
+    return sum(R_rat[i]*z**i for i in range(len(R)))
+
+
+def find_sizes_Jordan(A):
+    #find the sizes of diagonal blocks of matrix A in Jordan normal form
+    J = A.jordan_form(QQbar, subdivide=False)
+    if A != J:
+        raise ValueError('A is not in Jordan normal form')
+    k = []
+    n = A.nrows()
+    j = 0
+    eig = A[0,0]
+    #first find out the diagonal blocks
+    for i in range(n):
+        if A[i,i] == eig:
+            j = j+1
+        else:
+            k.append(j)
+            j = 1
+            eig = A[i,i]
+        if i == n-1:
+            k.append(j)
+    return k
+
+def invert_commutator(A,B):
+    #Solves the equation [A,X] = B given A and B square matrices. Here A must be given in Jordan Normal form.
+    #The solution X will be such that B - [A,X] has off-diagonal blocks vanishing. 
+    if A != A.jordan_form(QQbar, subdivide=False):
+        raise ValueError('A is not in Jordan normal form')
+    n = A.nrows()
+    Bc = copy(B) #make copy of B to not mess B up
+    R = B.base_ring()
+    X = matrix(R,n)
+    k = find_sizes_Jordan(A)
+    r = len(k) #r is the number of distinct eigenvalues
+    #First kill off the off-diagonal blocks, i.e. the blocks corresponding to different eigenvalues
+    for i in range(r):
+        j = 0
+        while j<r:
+            if j == i:
+                j = j+1
+                if j == r:
+                    break
+            #find boundaries of off-diagonal block (i,j)
+            i1 = sum(k[s] for s in range(i))
+            i2 = i1+k[i]
+            j1 = sum(k[s] for s in range(j))
+            j2 = j1+k[j]
+            #now move through the block, starting in the bottom-left corner, killing that entry
+            #and adding the new terms to the element above and to the right
+            for l in range(i2-1,i1-1,-1):
+                for h in range(j1,j2):
+                    z = Bc[l,h]/(A[i1,i1] - A[j1,j1])
+                    X[l,h] = z
+                    Bc[l,h] = 0
+                    if l !=0:
+                        Bc[l-1,h] = Bc[l-1,h]- z*A[l-1,l] #if there is a 1 in the upper diagonal, get extra contribution
+                    if h !=n-1:
+                        Bc[l,h+1] = Bc[l,h+1] + z*A[h,h+1] #if there is a 1 in the upper diagonal, get extra contribution
+            j = j+1
+    return X
 
 
 class FrobeniusAlgebraFromCohFT(CombinatorialFrobeniusAlgebra):
