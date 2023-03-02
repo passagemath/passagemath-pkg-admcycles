@@ -2604,14 +2604,18 @@ class StableGraph(SageObject):
         leg_length = 0.2
         leg_label_dist = 0.35
 
-        def plot_vertex(g, x, y):
-            v = "\t\\draw [very thick] (%r, %r) circle [radius = %r];\n" % (x, y, vertex_radius)
-            v += "\t\\node at (%r, %r) {$%r$};\n" % (x, y, g)
-            return v
+        def define_vertex_coordinate(v, x, y):
+            print(v, x, y)
+            return "\t\\coordinate (v%r) at (%r, %r);\n" % (v, x, y)
 
-        def plot_edge(x1, y1, x2, y2, bend, arrowheads):
+        def plot_vertex(v, g):
+            s = "\t\\node at (v%r) {$%r$};\n" % (v, g)
+            s += "\t\\draw [very thick] (v%r) circle [radius = %r];\n" % (v, vertex_radius)
+            return s
+
+        def plot_edge(v1, v2, bend, arrowheads):
             arrowstring = "".join("<" for _ in range(arrowheads[0])) + "-" + "".join(">" for _ in range(arrowheads[1]))
-            return "\t\\draw [thick, %s, shorten >=%rcm, shorten <=%rcm] (%r, %r) to[bend left=%r] (%r, %r);\n" % (arrowstring, vertex_radius, vertex_radius, x1, y1, bend, x2, y2) 
+            return "\t\\draw [thick, %s, shorten >=%rcm, shorten <=%rcm] (v%r) to[bend left=%r] (v%r);\n" % (arrowstring, vertex_radius, vertex_radius, v1, bend, v2) 
 
         def plot_selfloop(x, y, rotation, arrowheads):
             arrowstring = "".join("<" for _ in range(arrowheads[0])) + "-" + "".join(">" for _ in range(arrowheads[1]))
@@ -2740,10 +2744,14 @@ class StableGraph(SageObject):
                 next_x += vertex_dist_x
             next_y += level_dist
 
-        tikz += "\t%% plotting all vertices and genera %%\n"
+        tikz += "\t%% defining the vertex coordinates %%"
         for v, (x, y) in vertex_position.items():
+            tikz += define_vertex_coordinate(v, x, y)
+
+        tikz += "\t%% plotting all vertices and genera %%\n"
+        for v in range(self.num_verts()):
             g = self.genera(v)
-            tikz += plot_vertex(g, x, y)
+            tikz += plot_vertex(v, g)
 
         # While adding the edges, we store for each vertex the 'positions' that
         # are used. More precisely, we store the angles to the positive x-axes
@@ -2771,7 +2779,7 @@ class StableGraph(SageObject):
                         arrowheads = [psis[e[0]], psis[e[1]]]
                     else:
                         arrowheads = [psis[e[1]], psis[e[2]]]
-                    tikz += plot_edge(*vertex_position[v1], *vertex_position[v2], bend, arrowheads)
+                    tikz += plot_edge(v1, v2, bend, arrowheads)
                     x1, y1 = vertex_position[v1]
                     x2, y2 = vertex_position[v2]
                     angle_v1_x = float(arccos((x2-x1) / sqrt((x1-x2)**2 + (y1-y2)**2)) / pi * 180)
