@@ -2710,7 +2710,6 @@ class StableGraph(SageObject):
         # If levels is not given, try to find a good distribution of the
         # vertices to two levels.
         if levels is None:
-            min_part = None
             min_length = None
             min_h0 = None
             min_h1 = None
