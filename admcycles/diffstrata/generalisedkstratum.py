@@ -3779,6 +3779,7 @@ class GeneralisedKStratum(SageObject):
 
     @property
     def c1(self):
+        # TODO: This is the first chern class of Omega^1(log D_hor)!?
         """
         The first chern class of Omega^1.
 
@@ -3793,6 +3794,36 @@ class GeneralisedKStratum(SageObject):
             l = B.ell
             c1E.append(((N - Ntop) * l - 1) * self.taut_from_graph((i,)))
         return self.k / QQ(self.ord_G()) * self.ELGsum(c1E)
+
+    @property
+    def c1_pushforward(self):
+        """
+        The push forward to M_g,n of the first chern class of Omega^1.
+
+        OUTPUT:
+
+        TautologicalClass: \\pi_*c_1(self)
+        """
+        from admcycles import list_strata, TautologicalRing
+        from admcycles.diffstrata.auxiliary import primitive_fundamental_class
+        c1_pf = self.c1.to_prodtautclass().pushforward()
+        assert self.h0_k == 1
+        k_sig = self.k_sig_list()[0]
+        g = k_sig.g
+        n = k_sig.n
+        R = TautologicalRing(g, n)
+        Stratum_class = primitive_fundamental_class(k_sig)
+        for gr in list_strata(g, n, 1):
+            if gr.num_verts() == 1:
+                continue
+            ords_v0 = sum(k_sig.sig[i-1] for i in gr.list_markings(0))
+            g_v0 = gr.genera(0)
+            ord_edge = self.k*(2*g-2) - ords_v0
+            if ord_edge == -self.k:
+                t = R(gr)
+                c1_pf -= t*Stratum_class
+            
+        return c1_pf
 
     @shared_cached
     def ch1_pow(self, n):
