@@ -2588,10 +2588,22 @@ class StableGraph(SageObject):
         matchings = [u''.join(line) for line in matchings]
         return UnicodeArt(matchings + list(boxes))
 
-    def tikz(self, standalone=False, levels=None, psis={}, vertex_decoration={}, tikz_options=""):
-        from sage.functions.trig import arccos, cos, sin
+    def tikz(self, standalone=False, levels=None, psis={}, vertex_decoration={}):
+        """
+        Returns a tikz image of ``self``.
+
+        INPUT:
+
+        - ``standalone`` - Creates a stand alone tikz document.
+        - ``levels`` - An optional list of length ``self.num_verts()`` of non-negative integers. If given, the vertices are distributed to levels according to this list.
+        - ``psis`` - A dictionaries whos keys are legs of ``self`` and whos values are positive integers. Each leg l in ``psis`` will be decorated with ``psis[l]`` many arrow heads.
+        - ``vertex_decoration`` - A dictionaries whos keys are vertices of ``self`` and whos values are strings. For each vertex in ``vertex_decoration`` the given string will be places above/below this vertex. The string is rendered in math mode. If more than two levels are specified with the ``level`` parameter, the decoration might collied with the edges.
+        """
+        from sage.functions.trig import arccos
         from sage.misc.functional import sqrt
         from sage.symbolic.constants import pi
+
+        # Some parameters that can be adjusted for esthetic reasons.
         vertex_radius = 0.3
         vertex_dist_x = 1.5
         vertex_decoration_dist = 0.9
@@ -2632,6 +2644,13 @@ class StableGraph(SageObject):
             return "\t\\node at ($ (v%r) + (0, %r) $) {$%s$};\n" % (v, dist_y, decoration)
 
         def minimize_edge_length_horizontal(vs):
+            """
+            For a subset of the vertices of self, find the permutation that
+            leads to the shortes sum of edge length when the vertices
+            are plotted in one line.
+            Returns a tuple (perm, length) where perm is the best permutation
+            and length is the minimal total edge length
+            """
             def length(vs):
                 if len(vs) <= 1:
                     return 0
@@ -2654,6 +2673,10 @@ class StableGraph(SageObject):
             return (min_perm, min_length)
 
         def best_positions(used_positions, n):
+            """
+            Tries to find the best n position around an vertex v that
+            are still unused.
+            """
             if not used_positions:
                 return [i*360/n for i in range(n)]
             up = sorted(used_positions)
@@ -2680,14 +2703,13 @@ class StableGraph(SageObject):
                     break
             return positions
 
-        tikz = ""
-        if standalone:
-            tikz += "\\documentclass[crop,tikz]{standalone}\n\\usetikzlibrary{calc}\n\\begin{document}\n"
-        tikz += "\\begin{tikzpicture}[%s]\n" % (tikz_options,)
+        # We fill up psi with zeros
         for l in itertools.chain(*self._legs):
             if not l in psis:
                 psis[l] = 0
 
+        # If levels is not given, try to find a good distribution of the
+        # vertices to two levels.
         if levels is None:
             min_part = None
             min_length = None
@@ -2724,6 +2746,7 @@ class StableGraph(SageObject):
             for l, vs in vertices_on_level.items():
                 vertices_on_level[l] = minimize_edge_length_horizontal(vs)[0]
 
+        # Determine the position of every vertex
         vertex_position = {}
         next_y = 0
         for l in sorted(vertices_on_level.keys()):
@@ -2735,6 +2758,17 @@ class StableGraph(SageObject):
                 vertex_position[v] = (next_x, next_y)
                 next_x += vertex_dist_x
             next_y += level_dist
+
+        number_of_levels = len(set(k for k in vertices_on_level.keys() if vertices_on_level[k]))
+        baseline = ((number_of_levels - 1) * level_dist) / 2
+
+        tikz = ""
+        if standalone:
+            tikz += "\\documentclass[crop,tikz]{standalone}\n\\usetikzlibrary{calc}\n\\begin{document}\n"
+        # We set the baseline to the middle of the graph (ignoring self edges
+        # and decorations) and substract ad additional .6ex to make the graphs align
+        # nicely with signs
+        tikz += "\\begin{tikzpicture}[baseline={($ (0,%r) - (0,.6ex) $)}]\n" % (baseline,)
 
         tikz += "\t%% defining the vertex coordinates %%\n"
         for v, (x, y) in vertex_position.items():
@@ -2824,6 +2858,9 @@ class StableGraph(SageObject):
         return tikz
 
     def _latex_(self):
+        """
+        Returns a tikz image of ``self``. See also ``tikz``.
+        """
         from sage.misc.latex import latex
         latex.add_to_preamble("\\usepackage{tikz}")
         latex.add_to_preamble("\\usetikzlibrary{calc}")

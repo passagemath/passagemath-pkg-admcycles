@@ -1307,6 +1307,13 @@ class TautologicalClass(ModuleElement):
         return self
 
     def tikz(self, standalone=False):
+        """
+        Returns a tikz image of ``self``. See also ``tikz``.
+
+        INPUT:
+
+        - ``standalone`` - Creates a stand alone tikz document.
+        """
         from .moduli import MODULI_SM, MODULI_RT, MODULI_CT, MODULI_ST
         def plot_decstratum(dec, is_first_term):
             all_terms = ""
@@ -1367,7 +1374,7 @@ class TautologicalClass(ModuleElement):
                         s += "\n"
                 else:
                     s += "\\left[\n"
-                    s += dec.gamma.tikz(standalone=False, psis=psis, vertex_decoration=decoration, tikz_options="baseline={([yshift=-.5ex]current bounding box.center)}")
+                    s += dec.gamma.tikz(standalone=False, psis=psis, vertex_decoration=decoration)
                     s += "\n\\right]\n"
                 all_terms += s
             return all_terms
@@ -1384,6 +1391,9 @@ class TautologicalClass(ModuleElement):
         return tikz
 
     def _latex_(self):
+        """
+        Returns a tikz image of ``self``. See also ``tikz``.
+        """
         from sage.misc.latex import latex
         latex.add_to_preamble("\\usepackage{tikz}")
         latex.add_to_preamble("\\usetikzlibrary{calc}")
