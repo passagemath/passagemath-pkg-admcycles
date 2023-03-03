@@ -2808,6 +2808,10 @@ class StableGraph(SageObject):
                     x2, y2 = vertex_position[v2]
                     angle_v1_x = float(arccos((x2 - x1) / sqrt((x1 - x2)**2 + (y1 - y2)**2)) / pi * 180)
                     angle_v2_x = float(arccos((x1 - x2) / sqrt((x1 - x2)**2 + (y1 - y2)**2)) / pi * 180)
+                    if y1 < y2:
+                        angle_v2_x *= -1
+                    else:
+                        angle_v1_x *= -1
                     # This is only an approximation, as bend does
                     # not precisely alter the outgoing angle by this amount.
                     pos_v1 = float(angle_v1_x + bend)
