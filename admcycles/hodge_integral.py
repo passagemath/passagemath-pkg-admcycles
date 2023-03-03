@@ -56,7 +56,8 @@ def cashable_hodge_integral(g, lambdas, psis, kappas, method='stupid'):
     """
     if method == 'stupid':
         n = len(psis)
-        monomial = prod(lambdaclass(lam, g, n) for lam in lambdas) * prod(psiclass(i + 1, g, n)**psis[i]
-                for i in range(n) if not psis[i] == 0) * prod(kappaclass(i, g, n) for i in kappas)
+        monomial = prod(lambdaclass(lam, g, n) for lam in lambdas)
+        monomial *= prod(psiclass(i + 1, g, n)**psis[i] for i in range(n) if not psis[i] == 0)
+        monomial *= prod(kappaclass(i, g, n) for i in kappas)
         return monomial.evaluate()
     raise NotImplementedError("please write a smart hodge integral function")
