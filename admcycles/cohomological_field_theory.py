@@ -875,9 +875,14 @@ class CohFT:
             return result
         return CohFT(self.V, self.eta, TOmega, self.basis(), self.unit)
 
+    def is_semisimple(self):
+        return self.frobenius_algebra().is_semisimple()
+
     def Givental_Teleman_reconstruction(self, E, mu, prec):
         r"""
-        Blabla
+        For a semisimple CohFT Omega, return the R-matrix guaranteed by the Givental-Teleman
+        reconstruction. The user must input the quantum multiplication by the Euler vector
+        field and the grading mu: V -> V, both in matrix form.
 
         INPUT:
 
@@ -885,14 +890,18 @@ class CohFT:
             E should be a matrix representing the quantum multiplication (E* ): V -> V.
         mu : a matrix denoting the grading V -> V
         prec : required z-adic precision of R
-        Estar: a boolean flag
+
         """
-        # E is now a matrix representing (E*)
         return Givental_Teleman_reconstruction_E_mu(E, mu, prec, k = (self.V).base_ring())
 
-def Givental_Teleman_reconstruction_E_mu(E, mu, prec, k = QQ, P = None):
+def Givental_Teleman_reconstruction_E_mu(E, mu, prec, k=QQ):
     r"""
-    Blabla
+    Return the R-matrix of power series satisfying the recurrence relation [E,R_{i+1}] = -(mu+i)*R_i
+    where R_i is the degree i part of R.
+    If this data comes from a homogeneous CohFT with unit (so that E is the matrix representing
+    quantum multiplication by the Euler vector field and mu is the matrix representing the
+    grading), then this R-matrix is the R-matrix guaranteed to exist by the Givental-Teleman
+    reconstruction theory.
 
     INPUT:
 
@@ -904,19 +913,39 @@ def Givental_Teleman_reconstruction_E_mu(E, mu, prec, k = QQ, P = None):
 
     EXAMPLES::
 
-        sage: from admcycles import CohFT, StableGraph
-        sage: V = CombinatorialFreeModule(QQ,[1])
-        sage: eta = matrix([[1]])
-        sage: from admcycles import fundclass
-        sage: def Omega(g,a):
-        ....:     return fundclass(g,len(a))
-        sage: C = CohFT(V, eta, Omega)
-        sage: PR.<z> = PowerSeriesRing(QQ)
-        sage: T = [0]
-        sage: RC = C.translation(T)
-        sage: RC(2,[1])
-        Graph :      [2] [[1]] []
-        Polynomial : 1
+        sage: from admcycles import CohFT, cohomological_field_theory
+        sage: # We do a shifted r-spin example, following [PPZ]_
+        sage: r = 3
+        sage: phi = 1
+        sage: prec = 5 # z-adic precision
+        sage: # We compute the quantum multiplication matrix for the Euler vector field and the grading mu
+        sage: E = 2*phi^(r/2)*matrix([[i + j == r-2 for j in range(r-2+1)] for i in range(r-2+1)])
+        sage: mu = 1/(2*r) * matrix([[-(r-2*(i+1))*(i==j) for j in range(r-2+1)] for i in range(r-2+1)])
+        sage: # Now we compute the matrix R
+        sage: R = cohomological_field_theory.Givental_Teleman_reconstruction_E_mu(E,mu,prec)
+        sage: # We now compute the R-matrix presented in [PPZ]_ to compare
+        sage: def Bra(r, a, var, even, prec):
+        ....:     if even:
+        ....:         start_index = 0
+        ....:     else:
+        ....:         start_index = 1
+        ....:     power_series = 0
+        ....:     for m in range(start_index, prec, 2):
+        ....:         coeff_power_series = (-1/(16*r^2))^m
+        ....:         for i in range(1,m+1):
+        ....:             coeff_power_series *= (((2*i-1)*r - 2*(a+1))*((2*i-1)*r + 2*(a+1)))/(i)
+        ....:         power_series += coeff_power_series * var^m
+        ....:     return power_series
+        sage: z = R[0][0].parent().gens()[0]
+        sage: RmatrixPPZ = [[0 for i in range(r-2+1)] for j in range(r-2+1)]
+        sage: for a in range(r-2+1):
+        ....:     RmatrixPPZ[a][a] = Bra(r, r-2-a, phi^(-r/2)*z, True, prec)
+        ....:     RmatrixPPZ[r-2-a][a] = -Bra(r, a, phi^(-r/2)*z, False, prec)
+        ....:     if 2*a == r-2:
+        ....:         RmatrixPPZ[a][a] = 1
+        sage: RmatrixPPZ = matrix(RmatrixPPZ)
+        sage: RmatrixPPZ == R
+        True
     """
     d = E.nrows()
 
@@ -928,10 +957,7 @@ def Givental_Teleman_reconstruction_E_mu(E, mu, prec, k = QQ, P = None):
     else:
         raise ValueError("We do not know how to take an algebraic closure of the field")
 
-    if P == None:
-        [E_transformed,P] = E.jordan_form(kbar, subdivide = False, transformation=True)
-    else:
-        E_transformed = P.inverse()*E*P
+    [E_transformed,P] = E.jordan_form(kbar, subdivide = False, transformation=True)
     # E_transformed = P^{-1}EP
 
     mu_transformed = P.inverse() * mu * P
