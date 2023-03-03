@@ -2608,10 +2608,9 @@ class StableGraph(SageObject):
         vertex_dist_x = 1.5
         vertex_decoration_dist = 0.9
         level_dist = 1.6
-        selfloop_radii = (0.25, 0.1)
         selfloop_opening = 15
         selfloop_out = 10
-        selfloop_looseness = 10 
+        selfloop_looseness = 10
         edges_bend = 20
         leg_length = 0.2
         leg_label_dist = 0.35
@@ -2626,7 +2625,7 @@ class StableGraph(SageObject):
 
         def plot_edge(v1, v2, bend, arrowheads):
             arrowstring = "".join("<" for _ in range(arrowheads[0])) + "-" + "".join(">" for _ in range(arrowheads[1]))
-            return "\t\\draw [thick, %s, shorten >=%rcm, shorten <=%rcm] (v%r) to[bend left=%r] (v%r);\n" % (arrowstring, vertex_radius, vertex_radius, v1, bend, v2) 
+            return "\t\\draw [thick, %s, shorten >=%rcm, shorten <=%rcm] (v%r) to[bend left=%r] (v%r);\n" % (arrowstring, vertex_radius, vertex_radius, v1, bend, v2)
 
         def plot_selfloop(v, rotation, arrowheads):
             arrowstring = "".join("<" for _ in range(arrowheads[0])) + "-" + "".join(">" for _ in range(arrowheads[1]))
@@ -2635,7 +2634,7 @@ class StableGraph(SageObject):
 
         def plot_leg(v, rotation, label, arrowhead):
             arrowstring = "".join("<" for _ in range(arrowhead)) + "-"
-            s = "\t\\draw [thick, %s, shorten <=%rcm] (v%r) to +(%r:%rcm);\n" % (arrowstring, vertex_radius, v, rotation, leg_length + vertex_radius) 
+            s = "\t\\draw [thick, %s, shorten <=%rcm] (v%r) to +(%r:%rcm);\n" % (arrowstring, vertex_radius, v, rotation, leg_length + vertex_radius)
             s += "\t\\node at ($ (v%r) + (%r:%rcm) $) {$%r$};\n" % (v, rotation, vertex_radius + leg_label_dist, label)
             return s
 
@@ -2678,22 +2677,22 @@ class StableGraph(SageObject):
             are still unused.
             """
             if not used_positions:
-                return [i*360/n for i in range(n)]
+                return [i * 360 / n for i in range(n)]
             up = sorted(used_positions)
-            up.append(up[0]+360)
-            gap_sizes = [up[i+1] - up[i] for i in range(len(up)-1)]
-            cur_space_per_pos = 360/n
-            while sum(floor(s/cur_space_per_pos) for s in gap_sizes) < n:
+            up.append(up[0] + 360)
+            gap_sizes = [up[i + 1] - up[i] for i in range(len(up) - 1)]
+            cur_space_per_pos = 360 / n
+            while sum(floor(s / cur_space_per_pos) for s in gap_sizes) < n:
                 cur_space_per_pos *= 3 / 4
 
             enumerated_gap_sizes = [(i, s) for i, s in enumerate(gap_sizes)]
-            enumerated_gap_sizes.sort(key=lambda x : x[1], reverse=True)
+            enumerated_gap_sizes.sort(key=lambda x: x[1], reverse=True)
             positions = []
             for i, s in enumerated_gap_sizes:
                 pos_in_gap = min(floor(s / cur_space_per_pos), n)
                 left = up[i]
-                right = up[i+1]
-                rot = (right-left) / (pos_in_gap + 1)
+                right = up[i + 1]
+                rot = (right - left) / (pos_in_gap + 1)
                 next_pos = left + rot
                 for _ in range(pos_in_gap):
                     positions.append(next_pos)
@@ -2705,7 +2704,7 @@ class StableGraph(SageObject):
 
         # We fill up psi with zeros
         for l in itertools.chain(*self._legs):
-            if not l in psis:
+            if l not in psis:
                 psis[l] = 0
 
         # If levels is not given, try to find a good distribution of the
@@ -2732,7 +2731,6 @@ class StableGraph(SageObject):
                 length = vertical_penalty + lh0 + lh1
                 if min_length is None or min_length > length:
                     min_length = length
-                    min_part = part
                     min_h0 = h0
                     min_h1 = h1
             if len(min_h0) > len(min_h1):
@@ -2793,11 +2791,11 @@ class StableGraph(SageObject):
                 skip_horizontal_edge = vertices_on_same_level and not vertices_horizontaly_adjacent
                 if skip_horizontal_edge:
                     if len(edges) % 2 == 0:
-                        bend = -(len(edges) + 1)*edges_bend / 2
+                        bend = -(len(edges) + 1) * edges_bend / 2
                     else:
-                        bend = -(len(edges))*edges_bend / 2
+                        bend = -(len(edges)) * edges_bend / 2
                 else:
-                    bend = -(len(edges) - 1)*edges_bend / 2
+                    bend = -(len(edges) - 1) * edges_bend / 2
                 for e in edges:
                     # We have to check which half-edge is adjacent to v1 to
                     # add the arrow heads
@@ -2808,8 +2806,8 @@ class StableGraph(SageObject):
                     tikz += plot_edge(v1, v2, bend, arrowheads)
                     x1, y1 = vertex_position[v1]
                     x2, y2 = vertex_position[v2]
-                    angle_v1_x = float(arccos((x2-x1) / sqrt((x1-x2)**2 + (y1-y2)**2)) / pi * 180)
-                    angle_v2_x = float(arccos((x1-x2) / sqrt((x1-x2)**2 + (y1-y2)**2)) / pi * 180)
+                    angle_v1_x = float(arccos((x2 - x1) / sqrt((x1 - x2)**2 + (y1 - y2)**2)) / pi * 180)
+                    angle_v2_x = float(arccos((x1 - x2) / sqrt((x1 - x2)**2 + (y1 - y2)**2)) / pi * 180)
                     # This is only an approximation, as bend does
                     # not precisely alter the outgoing angle by this amount.
                     pos_v1 = float(angle_v1_x + bend)

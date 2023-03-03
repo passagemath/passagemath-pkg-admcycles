@@ -1314,7 +1314,8 @@ class TautologicalClass(ModuleElement):
 
         - ``standalone`` - Creates a stand alone tikz document.
         """
-        from .moduli import MODULI_SM, MODULI_RT, MODULI_CT, MODULI_ST
+        from .moduli import MODULI_SM, MODULI_RT, MODULI_CT
+
         def plot_decstratum(dec, is_first_term):
             all_terms = ""
             for coeff, monom in zip(dec.poly.coeff, dec.poly.monom):
@@ -1325,9 +1326,9 @@ class TautologicalClass(ModuleElement):
                     for i, e in enumerate(k):
                         if e != 0:
                             if e == 1:
-                                d += "\\kappa_{%r}" % (i+1,)
+                                d += "\\kappa_{%r}" % (i + 1,)
                             else:
-                                d += "\\kappa_{%r}^{%r}" % (i+1, e)
+                                d += "\\kappa_{%r}^{%r}" % (i + 1, e)
                     if d:
                         decoration[v] = d
                 s = ""
@@ -1383,7 +1384,7 @@ class TautologicalClass(ModuleElement):
         if standalone:
             tikz += "\\documentclass{amsart}\n\\usepackage{tikz}\n\\usetikzlibrary{calc}\n\\begin{document}\n\\[\n"
 
-        tikz += "".join(plot_decstratum(dec, i==0) for i, dec in enumerate(self._terms.values()))
+        tikz += "".join(plot_decstratum(dec, i == 0) for i, dec in enumerate(self._terms.values()))
 
         if standalone:
             tikz += "\\]\n\\end{document}"
@@ -1398,6 +1399,7 @@ class TautologicalClass(ModuleElement):
         latex.add_to_preamble("\\usepackage{tikz}")
         latex.add_to_preamble("\\usetikzlibrary{calc}")
         return self.tikz()
+
 
 class TautologicalRing(UniqueRepresentation, Algebra):
     r"""
