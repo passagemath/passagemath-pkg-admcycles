@@ -1,4 +1,3 @@
-
 r"""
 Moduli of stable maps
 
@@ -24,6 +23,9 @@ from itertools import chain, combinations
 
 from six import add_metaclass
 
+from hodge_integral import hodge_integral
+
+from sage.combinat.integer_vector import integer_vectors_nk_fast_iter
 from sage.misc.cachefunc import cached_method, cached_function
 from sage.misc.misc_c import prod
 from sage.arith.misc import factorial
@@ -37,6 +39,8 @@ from sage.structure.parent import Parent
 from sage.categories.infinite_enumerated_sets import InfiniteEnumeratedSets
 
 from sage.graphs.graph import Graph
+from sage.rings.integer_ring import ZZ
+from sage.rings.rational_field import QQ
 
 def _powerset(iterable):
     s = list(iterable)
@@ -312,51 +316,96 @@ class StableMapGKM(ClonableElement):
             new_sm._G.add_edge(v, w, d)
         return new_sm
 
-    def localization_contribution(self):
-        """
+    def localization_contribution(self, descendents=None, verbose=False):
+        r"""
         Return the localization contribution of this stable map.
 
-        OUTPUT: a rational function.
+        INPUT:
+
+        - ``descendents`` -- a list of pairs `(a, \gamma)`, one for each marked point,
+          where the ``i``-th element means to take the descendent `\tau_a(\gamma)` at the
+          ``i``-th marked point.
+
+        OUTPUT: a rational function, in the fraction field of the coordinate
+        ring of the torus acting on the target variety.
         """
-        result = 1 / self.automorphism_group_size()
+        K = self._X._R.change_ring(QQ).fraction_field()
+        result = K.one()
+
+        def output(msg, f=None):
+            if verbose:
+                if f != None:
+                    print("%s: %s" % (msg, f))
+                else:
+                    print("%s" % msg)
+            return f
+
+        if descendents is None:
+            descendents = [(0, lambda f: self._X._R.one())] * self.marked_points()
 
         # Contribution of map deformations/obstructions from edges.
         for v, w in self.edges():
+            output("Map contributions from edge (%s, %s)" % (v, w))
             p, q = self.image(v), self.image(w)
             d = self.edge_degree(v, w)
             we = self._X.curve_weight_cohom(p, q, d)
-            result *= (-1)**d / (factorial(d))**2 / we**(2*d)
+            result *= output(" Tangent bundle", (-1)**d / (factorial(d))**2 / we**(2*d))
+
             for p1, _, a in self._X.curve_normal_bundle(p, q):
-                result *= b_function(we, self._X.curve_weight_cohom(p, p1), d*a)
+                w1 = self._X.curve_weight_cohom(p, p1)
+                if a >= 0:
+                    result *= output(" Normal line %s" % p1,
+                                     1 / prod(w1 - j*we for j in range(d*a + 1)))
+                else:
+                    result *= output(" Normal line %s" % p1,
+                                     prod(w1 + j*we for j in range(1, -d*a)))
 
         # Contribution of map deformations/obstructions from vertices.
         for v in self.vertices():
+            output("Map contributions from vertex %s" % v)
             Ev = self._X.fixed_curves(self.image(v))
             val = len(self.edges(v))
-            result *= prod(self._X.curve_weight_cohom(p, q)**val for p, q in Ev)
+            result *= output(" Tangent normalization",
+                             prod(self._X.curve_weight_cohom(p, q)**val for p, q in Ev))
+
+        # Contribution of cohomology insertions (part of descendents).
+        result *= output("Insertions", prod(f(self.marked_point_image(i+1))
+                                            for i, (_, f) in enumerate(descendents)))
 
         # Contribution of deformations/obstructions of the source curve.
+        descendent_numbers = [ai for ai, _ in descendents]
         for v in self.vertices():
+            output("Source curve contributions from vertex %s" % v)
             v_weights = self.vertex_weights(v)
+            v_target_weights = self._X.tangent_space_cohom(self.image(v))
             g = self.genus(v)
             n_edges = len(v_weights)
+            v_descendents = [ai for i, ai in enumerate(descendent_numbers) if i + 1 in self.marked_points(v)]
+            n_target_edges = len(v_target_weights)
             n = n_edges + len(self.marked_points(v))
             dim = 3*g - 3 + n
-            # TODO: not all vertices have moduli
-            if sum(Avector) > dim:
-                return 0
-            for iv in integer_vectors_nk_fast_iter(dim - sum(Avector), 2 * n_edges):
-                result *= hodge_integral(g, iv[:n_edges], Avector + iv[n_edges:]) * prod((-1)**(iv[i]) * w**(g - iv[i] - iv[n_edges + i] - 2) for i, w in enumerate(v_weights))
+            if g == 0 and n == 1:
+                result *= output(" Unstable vertex (g=0, n=1)", v_weights[0] / prod(v_target_weights))
+            elif g == 0 and n_edges == 1 and n == 2:
+                result *= output(" Unstable vertex (g=0, n=1, marking=1)",
+                                 (-v_weights[0])**v_descendents[0] / prod(v_target_weights))
+            elif g == 0 and n_edges == 2 and n == 2:
+                result *= output(" Unstable vertex (g=0, n=2, marking=0)",
+                                 1 / (v_weights[0] + v_weights[1])) / prod(v_target_weights)
+            else:
+                if sum(v_descendents) > dim:
+                    return K.zero()
+                integral_term = K.zero()
+                for iv in integer_vectors_nk_fast_iter(dim - sum(v_descendents), n_target_edges + n_edges):
+                    if any(li > g for li in iv[:n_target_edges]):
+                        continue
+                    integral_term += output(" Hodge integral (g=%s, n=%s)" % (g, n),
+                                     hodge_integral(g, iv[:n_target_edges], v_descendents + iv[n_target_edges:]) *
+                                     prod((-1)**(iv[i]) * w**(g - iv[i] - 1) for i, w in enumerate(v_target_weights)) *
+                                     prod(w**(-iv[n_target_edges + i] - 1) for i, w in enumerate(v_weights)))
+                result *= integral_term
 
-        return result
-
-
-def b_function(u, w, a):
-    if a >= 0:
-        return 1 / prod(w - j*u for j in range(a + 1))
-    if a < 0:
-        return prod(w + j*u for j in range(-a - 1))
-
+        return self._X._R.fraction_field()(result / self.automorphism_group_size())
 
 class StableMapGKMK(StableMapGKM):
     r"""
@@ -416,7 +465,7 @@ class StableMapsGKM(UniqueRepresentation, Parent):
         return "Stable maps to %s" % self._X
 
     def _latex_(self):
-        return "\\overline{\\mathcal{M}}_{*,*}(%s)" % latex(self._X)
+        return "\\overline{\\mathcal{M}}_{*,*}(%s)" % self._X._latex_()
 
     def __hash__(self):
         return hash(self._X) ^ hash("StableMapsGKM")
@@ -454,16 +503,30 @@ class StableMapsGKM(UniqueRepresentation, Parent):
                     d, gamma = d+1, gamma - self._X.curve_class(p, q)
         return res
 
-    def integrate(self, g, n, beta, integrand=lambda sm: 1):
-        """
+    def integrate(self, g, n, beta, descendents, verbose=False):
+        r"""
         Return the integral of ``integrand`` over the component of this
         moduli of genus ``g``, class ``beta``, and ``n`` marked points.
 
+        At some point in the future we want to integrate over more general classes.
+
         INPUT:
 
-        - ``integrand`` -- a functional (default: (lambda sm: 1)) which
-          takes a :class:`StableMapGKM` and returns the restriction of the desired
-          integrand to the fixed locus represented by the stable map.
+        - ``descendents`` -- a list of pairs `(a, \gamma)`, one for each marked point,
+          where the ``i``-th element means to take the descendent `\tau_a(\gamma)` at the
+          ``i``-th marked point.
+
+        EXAMPLES::
+
+          sage: from admcycles.gromov_witten.stable_map_gkm import StableMapGKM
+          sage: from admcycles.gromov_witten.stable_map_gkm_target import StableMapGKM
+          sage:
+
+
         """
-        return sum(sm.localization_contribution() * integrand(sm)
-                   for sm in self.fixed_loci(g, n, beta))
+        result = 0
+        for sm in self.fixed_loci(g, n, beta):
+            if verbose:
+                sm.show()
+            result += sm.localization_contribution(descendents, verbose=verbose)
+        return result

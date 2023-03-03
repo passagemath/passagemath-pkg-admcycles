@@ -70,6 +70,12 @@ class StableMapGKMTarget:
     def fixed_points(self):
         return self._G.vertices()
 
+    def tangent_space(self, p):
+        return [self.curve_weight(p, q) for p, q in self.fixed_curves(p)]
+
+    def tangent_space_cohom(self, p):
+        return [self.curve_weight_cohom(p, q) for p, q in self.fixed_curves(p)]
+
     def fixed_curves(self, p=None):
         edges = self._G.edges(vertices=p, labels=False, ignore_direction=True)
         if p is None:
@@ -120,9 +126,38 @@ class StableMapGKMTarget:
         else:
             return [(p1, q1, d) for (q1, p1, d) in self._normal_bundles[q, p]]
 
+    def cohomology_class(self, f):
+        """
+        Return the cohomology class on this target variety given by ``f``.
+
+        INPUT: a dictionary ``f`` whose keys are fixed points in this target
+        variety, and values in the torus-equivariant cohomology of a point.
+
+        OUTPUT: a function representing ``f``, or an error if ``f`` does not
+        satisfy the GKM condition.
+        """
+        for p, q in self.fixed_curves():
+            quo, rem = (f[p] - f[q]).quo_rem(self.curve_weight_cohom(p, q))
+            if not rem.is_zero():
+                raise ValueError("violates GKM condition at edge %s, %s" % (p, q))
+        return lambda p: f[p]
+
+    def k_theory_class(self, f):
+        """
+        Return the K-theory class on this target variety given by ``f``.
+
+        INPUT: a dictionary ``f`` whose keys are fixed points in this target
+        variety, and values in the torus-equivariant K-theory of a point.
+
+        OUTPUT: a function representing ``f``, or an error if ``f`` does not
+        satisfy the K-theoretic GKM condition.
+        """
+        raise NotImplementedError
+
 def _weight_log(w):
     es, xs = w.exponents()[0], w.parent().gens()
     if len(xs) == 1:
         return es * xs[0]
     else:
         return sum(e*x for e, x in zip(es, xs))
+
