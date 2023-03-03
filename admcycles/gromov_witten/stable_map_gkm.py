@@ -1,3 +1,4 @@
+
 r"""
 Moduli of stable maps
 
@@ -326,7 +327,7 @@ class StableMapGKM(ClonableElement):
             we = self._X.curve_weight_cohom(p, q, d)
             result *= (-1)**d / (factorial(d))**2 / we**(2*d)
             for p1, _, a in self._X.curve_normal_bundle(p, q):
-                result *= b(we, self._X.curve_weight_cohom(p, p1), d*a)
+                result *= b_function(we, self._X.curve_weight_cohom(p, p1), d*a)
 
         # Contribution of map deformations/obstructions from vertices.
         for v in self.vertices():
@@ -348,6 +349,14 @@ class StableMapGKM(ClonableElement):
                 result *= hodge_integral(g, iv[:n_edges], Avector + iv[n_edges:]) * prod((-1)**(iv[i]) * w**(g - iv[i] - iv[n_edges + i] - 2) for i, w in enumerate(v_weights))
 
         return result
+
+
+def b_function(u, w, a):
+    if a >= 0:
+        return 1 / prod(w - j*u for j in range(a + 1))
+    if a < 0:
+        return prod(w + j*u for j in range(-a - 1))
+
 
 class StableMapGKMK(StableMapGKM):
     r"""
