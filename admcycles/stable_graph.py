@@ -2588,7 +2588,7 @@ class StableGraph(SageObject):
         matchings = [u''.join(line) for line in matchings]
         return UnicodeArt(matchings + list(boxes))
 
-    def tikz(self, standalone=True, levels=None, psis={}, vertex_decoration={}, tikz_options=""):
+    def tikz(self, standalone=False, levels=None, psis={}, vertex_decoration={}, tikz_options=""):
         from sage.functions.trig import arccos, cos, sin
         from sage.misc.functional import sqrt
         from sage.symbolic.constants import pi
@@ -2597,7 +2597,7 @@ class StableGraph(SageObject):
         vertex_decoration_dist = 0.9
         level_dist = 1.6
         selfloop_radii = (0.25, 0.1)
-        selfloop_opening = 0.2
+        selfloop_opening = 15
         selfloop_out = 10
         selfloop_looseness = 10 
         edges_bend = 20
@@ -2605,7 +2605,6 @@ class StableGraph(SageObject):
         leg_label_dist = 0.35
 
         def define_vertex_coordinate(v, x, y):
-            print(v, x, y)
             return "\t\\coordinate (v%r) at (%r, %r);\n" % (v, x, y)
 
         def plot_vertex(v, g):
@@ -2617,27 +2616,20 @@ class StableGraph(SageObject):
             arrowstring = "".join("<" for _ in range(arrowheads[0])) + "-" + "".join(">" for _ in range(arrowheads[1]))
             return "\t\\draw [thick, %s, shorten >=%rcm, shorten <=%rcm] (v%r) to[bend left=%r] (v%r);\n" % (arrowstring, vertex_radius, vertex_radius, v1, bend, v2) 
 
-        def plot_selfloop(x, y, rotation, arrowheads):
+        def plot_selfloop(v, rotation, arrowheads):
             arrowstring = "".join("<" for _ in range(arrowheads[0])) + "-" + "".join(">" for _ in range(arrowheads[1]))
-            x1 = x2 = float(cos(selfloop_opening)) * vertex_radius + x
-            y1 = float(sin(selfloop_opening)) * vertex_radius + y
-            y2 = -float(sin(selfloop_opening)) * vertex_radius + y
-            s = "\t\\begin{scope}[rotate around={%r:(%r,%r)}]\n" % (rotation, x, y)
-            s += "\t\t\\draw [thick, %s] (%r, %r) to[looseness=%r, out=%r, in=-%r] (%r, %r);\n" % (arrowstring, x1, y1, selfloop_looseness, selfloop_out, selfloop_out, x2, y2)
-            s += "\t\\end{scope}\n"
+            s = "\t\\draw [thick, %s] ($ (v%r) + (%r:%rcm) $) to[looseness=%r, out=%r, in=%r] ($ (v%r) + (%r:%rcm) $);\n" % (arrowstring, v, rotation + selfloop_opening, vertex_radius, selfloop_looseness, rotation + selfloop_out, rotation - selfloop_out, v, rotation - selfloop_opening, vertex_radius)
             return s
 
-        def plot_leg(x, y, rotation, label, arrowhead):
+        def plot_leg(v, rotation, label, arrowhead):
             arrowstring = "".join("<" for _ in range(arrowhead)) + "-"
-            s = "\t\\begin{scope}[rotate around={%r:(%r,%r)}]\n" % (rotation, x, y)
-            s += "\t\t\\draw [thick, %s] (%r, %r) to (%r, %r);\n" % (arrowstring, x + vertex_radius, y, x + leg_length + vertex_radius, y) 
-            s += "\t\t\\node at (%r, %r) {$%r$};\n" % (x + vertex_radius + leg_label_dist, y, label)
-            s += "\t\\end{scope}\n"
+            s = "\t\\draw [thick, %s, shorten <=%rcm] (v%r) to +(%r:%rcm);\n" % (arrowstring, vertex_radius, v, rotation, leg_length + vertex_radius) 
+            s += "\t\\node at ($ (v%r) + (%r:%rcm) $) {$%r$};\n" % (v, rotation, vertex_radius + leg_label_dist, label)
             return s
 
-        def plot_vertex_decoration(x, y, bot, decoration):
-            pos_y = y + (-1)**int(bot) * vertex_decoration_dist
-            return "\t\t\\node at (%r, %r) {$%s$};\n" % (x, pos_y, decoration)
+        def plot_vertex_decoration(v, bot, decoration):
+            dist_y = (-1)**int(bot) * vertex_decoration_dist
+            return "\t\\node at ($ (v%r) + (0, %r) $) {$%s$};\n" % (v, dist_y, decoration)
 
         def minimize_edge_length_horizontal(vs):
             def length(vs):
@@ -2690,7 +2682,7 @@ class StableGraph(SageObject):
 
         tikz = ""
         if standalone:
-            tikz += "\\documentclass[crop,tikz]{standalone}\n\\begin{document}\n"
+            tikz += "\\documentclass[crop,tikz]{standalone}\n\\usetikzlibrary{calc}\n\\begin{document}\n"
         tikz += "\\begin{tikzpicture}[%s]\n" % (tikz_options,)
         for l in itertools.chain(*self._legs):
             if not l in psis:
@@ -2744,7 +2736,7 @@ class StableGraph(SageObject):
                 next_x += vertex_dist_x
             next_y += level_dist
 
-        tikz += "\t%% defining the vertex coordinates %%"
+        tikz += "\t%% defining the vertex coordinates %%\n"
         for v, (x, y) in vertex_position.items():
             tikz += define_vertex_coordinate(v, x, y)
 
@@ -2809,7 +2801,7 @@ class StableGraph(SageObject):
             used_positions[v].extend(rotations)
             for e, rotation in zip(edges, rotations):
                 arrowheads = [psis[e[0]], psis[e[1]]]
-                tikz += plot_selfloop(*vertex_position[v], rotation, arrowheads)
+                tikz += plot_selfloop(v, rotation, arrowheads)
 
         tikz += "\t%% plotting all markings %%\n"
         for v in range(self.num_verts()):
@@ -2819,12 +2811,12 @@ class StableGraph(SageObject):
             rotations = best_positions(used_positions[v], len(legs))
             used_positions[v].extend(rotations)
             for l, rotation in zip(legs, rotations):
-                tikz += plot_leg(*vertex_position[v], rotation, l, psis[l])
+                tikz += plot_leg(v, rotation, l, psis[l])
 
         tikz += "\t%% plotting all vertex decorations %%\n"
         for v, decoration in vertex_decoration.items():
             bot = v in vertices_on_level[min(vertices_on_level.keys())]
-            tikz += plot_vertex_decoration(*vertex_position[v], bot, decoration)
+            tikz += plot_vertex_decoration(v, bot, decoration)
 
         tikz += "\\end{tikzpicture}"
         if standalone:
@@ -2833,7 +2825,8 @@ class StableGraph(SageObject):
 
     def _latex_(self):
         from sage.misc.latex import latex
-        latex.add_package_to_preamble_if_available("tikz")
+        latex.add_to_preamble("\\usepackage{tikz}")
+        latex.add_to_preamble("\\usetikzlibrary{calc}")
         return self.tikz(standalone=False)
 
 

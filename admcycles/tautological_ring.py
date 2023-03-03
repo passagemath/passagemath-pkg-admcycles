@@ -1374,7 +1374,7 @@ class TautologicalClass(ModuleElement):
 
         tikz = ""
         if standalone:
-            tikz += "\\documentclass{amsart}\n\\usepackage{tikz}\n\\begin{document}\n\\[\n"
+            tikz += "\\documentclass{amsart}\n\\usepackage{tikz}\n\\usetikzlibrary{calc}\n\\begin{document}\n\\[\n"
 
         tikz += "".join(plot_decstratum(dec, i==0) for i, dec in enumerate(self._terms.values()))
 
@@ -1385,7 +1385,8 @@ class TautologicalClass(ModuleElement):
 
     def _latex_(self):
         from sage.misc.latex import latex
-        latex.add_package_to_preamble_if_available("tikz")
+        latex.add_to_preamble("\\usepackage{tikz}")
+        latex.add_to_preamble("\\usetikzlibrary{calc}")
         return self.tikz()
 
 class TautologicalRing(UniqueRepresentation, Algebra):
