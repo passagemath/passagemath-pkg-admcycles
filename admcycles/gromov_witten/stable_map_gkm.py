@@ -1,10 +1,9 @@
-
 r"""
 Moduli of stable maps
 
-This file implements the moduli of stable maps to a target smooth projective
-variety `X` with linearizable action of an algebraic torus
-`(\mathbb{C}^\times)^r`. Specifically:
+This file implements the moduli of stable maps to a target GKM manifold
+`X` with linearizable action of an algebraic torus `(\mathbb{C}^\times)^r`.
+Namely:
 
 - the `T`-fixed locus in `X` must consist of isolated fixed points;
 
@@ -14,12 +13,11 @@ are copies of `\mathbb{P}^1`
 - at each fixed point `p \in X^T`, the `T`-weights `T_p C_i` form a basis of
 `T_p X`, as `C_i` ranges over all `T`-invariant curves containing `p`.
 
-Specifically, `X` must be an instance of :class:`LocalizedStableMapTarget`.
+Specifically, `X` must be an instance of :class:`StableMapGKMTarget`.
 
 EXAMPLES::
 
-    sage: LocalizedStableMaps(X)
-
+    sage: StableMapsGKM(X)
 """
 from itertools import chain, combinations
 
@@ -27,6 +25,7 @@ from six import add_metaclass
 
 from sage.misc.cachefunc import cached_method, cached_function
 from sage.misc.misc_c import prod
+from sage.arith.misc import factorial
 from sage.structure.unique_representation import UniqueRepresentation
 from sage.misc.inherit_comparison import InheritComparisonClasscallMetaclass
 from sage.structure.element import parent
@@ -36,14 +35,16 @@ from sage.structure.list_clone import ClonableElement
 from sage.structure.parent import Parent
 from sage.categories.infinite_enumerated_sets import InfiniteEnumeratedSets
 
+from sage.graphs.graph import Graph
+
 def _powerset(iterable):
     s = list(iterable)
     return chain.from_iterable(combinations(s, r) for r in range(len(s)+1))
 
 @add_metaclass(InheritComparisonClasscallMetaclass)
-class LocalizedStableMap(ClonableElement):
+class StableMapGKM(ClonableElement):
     """
-    A :class:`LocalizedStableMap` is, internally, represented by an undirected graph
+    A :class:`StableMapGKM` is, internally, represented by an undirected graph
     which has a self-loop at each vertex labeled by 3-tuples `(g, S, p)` where:
 
     - `g` is the genus of the contracted component represented by the vertex;
@@ -60,7 +61,7 @@ class LocalizedStableMap(ClonableElement):
 
     EXAMPLES::
 
-        sage: LocalizedStableMap({1: {1: (1, set(), 0), 2: 2}, 2: {2: (0, {1,2}, 1)}})
+        sage: StableMapGKM({1: {1: (1, set(), 0), 2: 2}, 2: {2: (0, {1,2}, 1)}})
 
 
     """
@@ -72,7 +73,7 @@ class LocalizedStableMap(ClonableElement):
         """
         if isinstance(G, cls):
             return G
-        return LocalizedStableMaps(X)(Graph(G), check)
+        return StableMapsGKM(X)(Graph(G), check)
 
     def __init__(self, parent, G, check=True):
         """
@@ -126,7 +127,7 @@ class LocalizedStableMap(ClonableElement):
         self._G.show(edge_labels=True)
 
     def __hash__(self):
-        return ( hash(self.parent()) ^^
+        return ( hash(self.parent()) ^
                  hash(self._G.canonical_label(edge_labels=True).copy(immutable=True)) )
 
     def __eq__(self, other):
@@ -244,12 +245,12 @@ class LocalizedStableMap(ClonableElement):
         If a vertex ``v`` is specified, return the set of edges incident to the
         vertex ``v``.
         """
-        edges = self._G.edges(vertices=v, sort_vertices=False)
+        edges = self._G.edges(vertices=v)
         if v is None:
-            return [(v1, v2) for (v1, v2) in edges if v1 != v2]
+            return [(v1, v2) for v1, v2, _ in edges if v1 != v2]
         else:
             return [(v1, v2) if v1 == v else (v2, v1)
-                    for (v1, v2) in edges if v1 != v2]
+                    for v1, v2, _ in edges if v1 != v2]
 
     def vertex_weights(self, v):
         """
@@ -274,7 +275,7 @@ class LocalizedStableMap(ClonableElement):
 
     def permute_marked_points(self, tau, check=True):
         """
-        Return a new :class:`LocalizedStableMap` which is this stable map but with
+        Return a new :class:`StableMapGKM` which is this stable map but with
         marked points permuted by the permutation ``tau``.
         """
         with self.clone(check=check) as new_sm:
@@ -283,7 +284,7 @@ class LocalizedStableMap(ClonableElement):
 
     def add_edge(self, v, w, d, check=True):
         """
-        Return a new :class:`LocalizedStableMap` which is this stable map but with
+        Return a new :class:`StableMapGKM` which is this stable map but with
         a new edge of degree ``d`` connecting vertices ``v`` and ``w``.
         """
         with self.clone(check=check) as new_sm:
@@ -292,7 +293,7 @@ class LocalizedStableMap(ClonableElement):
 
     def add_vertex_and_edge(self, vdata, w, d, m, check=True):
         r"""
-        Return a new :class:`LocalizedStableMap` which is this stable map but with a
+        Return a new :class:`StableMapGKM` which is this stable map but with a
         new vertex ``vdata = (g, S, p)`` and a new edge of degree ``d`` connecting
         the new vertex and ``w``.
 
@@ -317,34 +318,39 @@ class LocalizedStableMap(ClonableElement):
         OUTPUT: a rational function.
         """
         result = 1 / self.automorphism_group_size()
-        #contribution from product over edges
-        for p_source, q_source, d in self.edges():
-            p = image(p_source)
-            q = imagine(q_source)
-            for p1, _, a in self.curve_normal_bundle(p, q):
-                result *= (-1)**d * d**(2 * d)/(d!)**2 / _X.curve_weight_cohom(p, q)**{2 * d} * prod(b(_X.curve_weight_cohom(p, q, d), _X.curve_weight_cohom(p, p1), d * a)
 
-        #contribution from w
+        # Contribution of map deformations/obstructions from edges.
+        for v, w in self.edges():
+            p, q = self.image(v), self.image(w)
+            d = self.edge_degree(v, w)
+            we = self._X.curve_weight_cohom(p, q, d)
+            result *= (-1)**d / (factorial(d))**2 / we**(2*d)
+            for p1, _, a in self._X.curve_normal_bundle(p, q):
+                result *= b(we, self._X.curve_weight_cohom(p, p1), d*a)
+
+        # Contribution of map deformations/obstructions from vertices.
         for v in self.vertices():
             Ev = self._X.fixed_curves(self.image(v))
             val = len(self.edges(v))
             result *= prod(self._X.curve_weight_cohom(p, q)**val for p, q in Ev)
 
-        #contribution from the moduli space of stable curves
+        # Contribution of deformations/obstructions of the source curve.
         for v in self.vertices():
             v_weights = self.vertex_weights(v)
             g = self.genus(v)
             n_edges = len(v_weights)
             n = n_edges + len(self.marked_points(v))
-            dim = 3 * g - 3 + n
+            dim = 3*g - 3 + n
+            # TODO: not all vertices have moduli
             if sum(Avector) > dim:
                 return 0
             for iv in integer_vectors_nk_fast_iter(dim - sum(Avector), 2 * n_edges):
                 result *= hodge_integral(g, iv[:n_edges], Avector + iv[n_edges:]) * prod((-1)**(iv[i]) * w**(g - iv[i] - iv[n_edges + i] - 2) for i, w in enumerate(v_weights))
+
         return result
 
-class LocalizedStableMapK(LocalizedStableMap):
-    """
+class StableMapGKMK(StableMapGKM):
+    r"""
     A K-theoretic stable map.
 
     Edges are now labeled by pairs ``(d, k)`` where `d` is the degree of
@@ -355,7 +361,7 @@ class LocalizedStableMapK(LocalizedStableMap):
         """
         Check that this is a valid stable map.
         """
-        LocalizedStableMap.check(self)
+        StableMapGKM.check(self)
         if not all(0 <= self.edge_sector(v, w) < self.edge_degree(v, w)
                    for v, w in self.edges()):
             raise ValueError("edge sectors must lie in {0, 1, ..., deg-1}")
@@ -365,17 +371,17 @@ class LocalizedStableMapK(LocalizedStableMap):
         Return the degree of the edge connecting vertices ``v`` and ``w``
         in this stable map.
         """
-        return LocalizedStableMap.edge_degree(self, v, w)[0]
+        return StableMapGKM.edge_degree(self, v, w)[0]
 
     def edge_sector(self, v, w):
         """
         Return the sector of the edge connecting vertices ``v`` and ``w``
         in this stable map.
         """
-        return LocalizedStableMap.edge_degree(self, v, w)[1]
+        return StableMapGKM.edge_degree(self, v, w)[1]
 
     def automorphism_group_size(self):
-        """
+        r"""
         Return the cardinality of the automorphism group of this stable map.
 
         The usual `\mathbb{Z}/d` automorphisms for an edge of degree `d`` are
@@ -383,15 +389,15 @@ class LocalizedStableMapK(LocalizedStableMap):
         """
         return len(self._G.automorphism_group(edge_labels=True))
 
-class LocalizedStableMaps(UniqueRepresentation, Parent):
+class StableMapsGKM(UniqueRepresentation, Parent):
     r"""
     Stable maps to a target ``X`` with torus action.
 
     INPUT:
 
-    - ``X`` -- an instance of :class:`LocalizedStableMapTarget`.
+    - ``X`` -- an instance of :class:`StableMapGKMTarget`.
     """
-    Element = LocalizedStableMap
+    Element = StableMapGKM
 
     def __init__(self, X):
         Parent.__init__(self, category=InfiniteEnumeratedSets())
@@ -404,7 +410,7 @@ class LocalizedStableMaps(UniqueRepresentation, Parent):
         return "\\overline{\\mathcal{M}}_{*,*}(%s)" % latex(self._X)
 
     def __hash__(self):
-        return hash(self._X) ^^ hash("LocalizedStableMaps")
+        return hash(self._X) ^ hash("StableMapsGKM")
 
     @cached_method
     def fixed_loci(self, g, n, beta):
@@ -418,8 +424,8 @@ class LocalizedStableMaps(UniqueRepresentation, Parent):
         elif beta.is_zero():
             # Must be a single vertex with no edges
             for p in self._X.fixed_points():
-                res.add(LocalizedStableMap({1: {1: (g, set(range(1,n+1)), p)}},
-                                  self._X, check=False))
+                res.add(StableMapGKM({1: {1: (g, set(range(1,n+1)), p)}},
+                                     self._X, check=False))
         else:
             for (p, q) in self._X.fixed_curves():
                 d, gamma = 1, beta - self._X.curve_class(p, q)
@@ -446,8 +452,8 @@ class LocalizedStableMaps(UniqueRepresentation, Parent):
 
         INPUT:
 
-        - ``integrand`` -- a functional (default: (lambda sm: 1)) which 
-          takes a :class:`LocalizedStableMap` and returns the restriction of the desired 
+        - ``integrand`` -- a functional (default: (lambda sm: 1)) which
+          takes a :class:`StableMapGKM` and returns the restriction of the desired
           integrand to the fixed locus represented by the stable map.
         """
         return sum(sm.localization_contribution() * integrand(sm)

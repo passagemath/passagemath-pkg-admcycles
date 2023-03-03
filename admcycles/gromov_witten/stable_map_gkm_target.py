@@ -1,65 +1,13 @@
 """
-The target smooth projective variety for a moduli of stable maps
+A GKM target manifold for the moduli of stable maps
 
-This file implements an abstract base class :class:`LocalizedStableMapTarget`
-and concrete instances of it such as :class:`LocalizedStableMapToricTarget`
-which represent target varieties for stable maps.
+TODO: add a way to initialize with a smooth projective toric variety as input
 """
-
-from abc import ABC, abstractmethod
+from sage.graphs.digraph import DiGraph
 from sage.schemes.toric.variety import ToricVariety_field
+from sage.rings.integer_ring import ZZ
 
-class LocalizedStableMapTarget(ABC):
-    """
-    The abstract base class representing a target smooth variety for
-    the moduli of stable maps.
-    """
-    @abstractmethod
-    def fixed_points(self):
-        """
-        Iterate over all torus-fixed points in the target variety.
-        """
-        pass
-
-    @abstractmethod
-    def fixed_curves(self):
-        """
-        Iterate over all torus-fixed curves in this variety.
-
-        OUTPUT: pairs ``(p, q)`` of torus-fixed points ``p`` and ``q``
-        connected by a torus-fixed curve.
-        """
-        pass
-
-    #@abstractmethod
-    #def H2(self):
-    #    r"""
-    #    Return the second integral homology (mod torsion?) of this variety.
-
-    #    This should always be a lattice isomorphic to `\mathbb{Z}^r` for some `r`.
-    #    """
-    #    pass
-
-    @abstractmethod
-    def curve_class(self, p, q):
-        """
-        Return the homology class of the invariant curve connecting
-        two given fixed points.
-
-        OUTPUT: an error if no such invariant curve exists, otherwise
-        an effective element of the group :meth:`H2`.
-        """
-        pass
-
-    @abstractmethod
-    def curve_weight(self, p, q):
-        """
-        Return the weight of the fixed curve connecting the fixed point ``p``
-        to the fixed point ``q``.
-        """
-        pass
-
-class LocalizedStableMapGKMTarget(LocalizedStableMapTarget):
+class StableMapGKMTarget:
     """
     A target smooth variety for stable maps which is a GKM manifold.
 
@@ -86,7 +34,7 @@ class LocalizedStableMapGKMTarget(LocalizedStableMapTarget):
 
         # Infer normal bundles of edges using GKM condition.
         # This also serves to check the input is a valid GKM manifold.
-        self._bundles = {}
+        self._normal_bundles = {}
         for p, q in self.fixed_curves():
             p_edges = [p1 for _, p1 in self.fixed_curves(p) if p1 != q]
             q_edges = [q1 for _, q1 in self.fixed_curves(q) if q1 != p]
@@ -97,7 +45,7 @@ class LocalizedStableMapGKMTarget(LocalizedStableMapTarget):
                     wt2 = self.curve_weight_cohom(q, q1)
                     d, rem = (wt1 - wt2).quo_rem(self.curve_weight_cohom(p, q))
                     if rem.is_zero() and d.is_constant():
-                        matching.append((j, Integer(d)))
+                        matching.append((j, ZZ(d)))
                         break
             if sorted(list(j for j, _ in matching)) != list(range(self._dim-1)):
                 raise ValueError("tangent weights at %s and %s do not satisfy GKM condition" % (p, q))
@@ -123,8 +71,7 @@ class LocalizedStableMapGKMTarget(LocalizedStableMapTarget):
         return self._G.vertices()
 
     def fixed_curves(self, p=None):
-        edges = self._G.edges(vertices=p, labels=False,
-                              ignore_direction=True, sort_vertices=False)
+        edges = self._G.edges(vertices=p, labels=False, ignore_direction=True)
         if p is None:
             return edges
         else:
@@ -153,7 +100,7 @@ class LocalizedStableMapGKMTarget(LocalizedStableMapTarget):
 
     def curve_weight(self, p, q, d=1):
         data, flipped = self._edge_data(p, q)
-        return (data[0])^(-1/d if flipped else 1/d)
+        return (data[0])**(-1/d if flipped else 1/d)
 
     def curve_weight_cohom(self, p, q, d=1):
         return _weight_log(self.curve_weight(p, q, 1)) / d
