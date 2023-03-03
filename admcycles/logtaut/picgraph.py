@@ -313,7 +313,7 @@ class PicGraph(StableGraph):
             if are_linearly_equivalent(G.expanded_graph(), self):
                 return G
 #todo: make the next function output also flows with some zeros in. 
-    def list_relevant_flows(self):
+    def list_relevant_flows(self, full = False):
         r"""
         Outputs a list of the suzumura consistent flows with the given multidegree. The current implementation seems only to include flows which are non-zero on every edge (check). If so, should expand this a bit. 
         EXAMPLES::
@@ -327,8 +327,12 @@ class PicGraph(StableGraph):
             sage: PG.list_relevant_flows() # has zero flow on some edge
             [[0, 0, 0] [[1, 2], [3, 4], [5, 6]] [(2, 3), (4, 5), (6, 1)] {1: 1, 6: -1, 2: 1, 3: -1, 4: 0, 5: 0}]
             """
-        flowlist = acyclic_flows(self.multideg, self.legs(), self.edges())
-        return [FlowOnGraph(self.genera(), self.legs(), self.edges(), flowdict) for flowdict in flowlist]
+        if not full: 
+            flowlist = acyclic_flows(self.multideg, self.legs(), self.edges())
+            return [FlowOnGraph(self.genera(), self.legs(), self.edges(), flowdict) for flowdict in flowlist]
+        if full: 
+            flowlist = weak_acyclic_flows(self.multideg, self.legs(), self.edges())
+            return [FlowOnGraph(self.genera(), self.legs(), self.edges(), flowdict) for flowdict in flowlist]            
         # BB = self.cycle_basis()
         # first = self.flow_solve(self.multideg)
         # output = [first]
@@ -341,7 +345,7 @@ class PicGraph(StableGraph):
         #     output.append(newvect)
         # return [flow_from_list(self, v) for v in output]
 
-    def incomplete_fan(self, flows = False):
+    def incomplete_fan(self, flows = False, full = False):
         r"""
         Outputs the incomplete fan for this picgraph. 
         EXAMPLES::
@@ -356,7 +360,10 @@ class PicGraph(StableGraph):
         """
         e = self.num_edges()
         NN = ToricLattice(e)
-        mylist = self.list_relevant_flows() 
+        if not full: 
+            mylist = self.list_relevant_flows() 
+        if full: 
+            mylist = self.list_relevant_flows(full = True) 
         cones_and_flows = [[FF, FF.cone()] for FF in mylist]
         # print(cones_and_flows)
         cones = [X[1] for X in cones_and_flows]
@@ -378,6 +385,7 @@ class PicGraph(StableGraph):
         if flows:
             return Dfan, mcones_and_flows
         else: return Dfan
+        
 
     def complete_fan(self, v, flows = False):
         r"""
@@ -2995,13 +3003,16 @@ def logDR(g, Avector, d=None, phi=None, phiout=False):
         sage: (DR_cycle(1,[grcd,-grcd])*DR_cycle(1,[0,0])).evaluate()
         -1/6
     """
+
     n = len(Avector)
+    M = ModuliStableTropicalCurves(g, n)
     if d is None:
         d = g
     if phi is None and sum(Avector) == 0:
         V = GraphStabilitySpace(g,n)
         LL = KassPagani_basis(g, n)
         phi = V(0, {LL[i]:choice([-1,1])*(2**(-g-n))*random() for i in range(len(LL))})#generates a small non-denenerate stability condition with probability 1
+        assert M.is_small(phi)
         # print('Chosen', phi)
     k = ZZ(sum(Avector)/ZZ(2*g-2+n))
     M = ModuliStableTropicalCurves(g,n)
@@ -3026,7 +3037,42 @@ def logDR(g, Avector, d=None, phi=None, phiout=False):
     return (expeta, (expf2*f1).truncate(d)) #TODO: extract codimension d part
     
     
+def logDR_subdivision(g, Avector, phi = None, phiout = False, complete = True, total_order = False):
+    r"""
+    Return the subdivision associated to the log double ramification cycle DR_g(Avector)
+    computed via the stability condition phi.
+    
+    If no phi is specified, it chooses (if necessary) a suitable small non-degenerate
+    phi. For phiout=True, this phi is returned as part of the data.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.logtaut.picgraph import ModuliStableTropicalCurves, GraphStabilitySpace, logDR
 
+    """
+    if complete == True and total_order == False: 
+        tpart, pppart, phi = logDR(g, Avector, phi = phi, phiout = True)
+        graphlist = pppart.get_fan().maxobjects()
+        fanlist = pppart.get_fan().fans()
+        if phiout:
+            return {graphlist[i]: fanlist[i] for i in range(len(fanlist))}, phi
+        else: 
+            return {graphlist[i]: fanlist[i] for i in range(len(fanlist))}
+    if complete == True and total_order == True: 
+        return NotImplementedError
+    if complete == False and total_order == False: 
+        n = len(Avector)
+        M = ModuliStableTropicalCurves(g, n)
+        graphs = M._maxgraphs
+        mydict = {}
+        for gamma in graphs: 
+            Pgamma = M.DRPicGraph(Avector, gamma)
+            mydict[gamma] = Pgamma.incomplete_fan(full = True)
+        return mydict
+    if complete == False and total_order == True: 
+        return NotImplementedError
+        
+    
 
 def refines(self, other):
     r"""
