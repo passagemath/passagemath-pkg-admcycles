@@ -2656,7 +2656,6 @@ class StableGraph(SageObject):
             return s
 
         def plot_vertex_decoration(v, bot, used_positions, decoration, vertex_radius):
-            assert all(0 <= up and up <= 360 for up in used_positions), used_positions
             # Check if there is a leg that would collide with the decoration
             if bot:
                 leg = any(225 <= up and up <= 315 for up in used_positions)
