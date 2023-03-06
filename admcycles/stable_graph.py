@@ -2588,7 +2588,7 @@ class StableGraph(SageObject):
         matchings = [u''.join(line) for line in matchings]
         return UnicodeArt(matchings + list(boxes))
 
-    def tikz(self, standalone=False, levels=None, psis={}, vertex_decoration={}):
+    def tikz(self, standalone=False, levels=None, psis={}, vertex_decoration={}, rational_as_bullet=True):
         """
         Returns a tikz image of ``self``.
 
@@ -2598,6 +2598,7 @@ class StableGraph(SageObject):
         - ``levels`` - An optional list of length ``self.num_verts()`` of non-negative integers. If given, the vertices are distributed to levels according to this list.
         - ``psis`` - A dictionaries whos keys are legs of ``self`` and whos values are positive integers. Each leg l in ``psis`` will be decorated with ``psis[l]`` many arrow heads.
         - ``vertex_decoration`` - A dictionaries whos keys are vertices of ``self`` and whos values are strings. For each vertex in ``vertex_decoration`` the given string will be places above/below this vertex. The string is rendered in math mode. If more than two levels are specified with the ``level`` parameter, the decoration might collied with the edges.
+        - ``rational_as_bullet`` - If true, a genus zero vertex will be plotted as a small filled circle.
         """
         from sage.functions.trig import arccos
         from sage.misc.functional import sqrt
@@ -2605,16 +2606,26 @@ class StableGraph(SageObject):
 
         # Some parameters that can be adjusted for esthetic reasons.
         vertex_radius = 0.3
+        bullet_radius = 0.1
         vertex_dist_x = 1.5
-        vertex_decoration_dist = 0.9
+        vertex_decoration_dist_leg = 0.65
+        vertex_decoration_dist_no_leg = 0.25
         level_dist = 1.6
-        selfloop_opening = 15
-        selfloop_out = 10
-        selfloop_looseness = 10
         edges_bend = 20
         leg_length = 0.2
         leg_label_dist = 0.35
 
+        # Some more parameters that depend on the radius of the vertex
+        def selfloop_opening(vertex_radius):
+            return 21 - 30 * vertex_radius
+
+        def selfloop_out(vertex_radius):
+            return 19 - 30 * vertex_radius
+
+        def selfloop_looseness(vertex_radius):
+            return 25 - 50 * vertex_radius
+
+        # Some functions to produce the actual tikz code.
         def define_vertex_coordinate(v, x, y):
             return "\t\\coordinate (v%r) at (%r, %r);\n" % (v, x, y)
 
@@ -2623,23 +2634,38 @@ class StableGraph(SageObject):
             s += "\t\\draw [very thick] (v%r) circle [radius = %r];\n" % (v, vertex_radius)
             return s
 
-        def plot_edge(v1, v2, bend, arrowheads):
-            arrowstring = "".join("<" for _ in range(arrowheads[0])) + "-" + "".join(">" for _ in range(arrowheads[1]))
-            return "\t\\draw [thick, %s, shorten >=%rcm, shorten <=%rcm] (v%r) to[bend left=%r] (v%r);\n" % (arrowstring, vertex_radius, vertex_radius, v1, bend, v2)
+        def plot_bullet(v):
+            return "\t\\draw [fill] (v%r) circle [radius = %r];\n" % (v, bullet_radius)
 
-        def plot_selfloop(v, rotation, arrowheads):
+        def plot_edge(v1, v2, bend, arrowheads, vertex_radius1, vertex_radius2):
             arrowstring = "".join("<" for _ in range(arrowheads[0])) + "-" + "".join(">" for _ in range(arrowheads[1]))
-            s = "\t\\draw [thick, %s] ($ (v%r) + (%r:%rcm) $) to[looseness=%r, out=%r, in=%r] ($ (v%r) + (%r:%rcm) $);\n" % (arrowstring, v, rotation + selfloop_opening, vertex_radius, selfloop_looseness, rotation + selfloop_out, rotation - selfloop_out, v, rotation - selfloop_opening, vertex_radius)
+            return "\t\\draw [thick, %s, shorten <=%rcm, shorten >=%rcm] (v%r) to[bend left=%r] (v%r);\n" % (arrowstring, vertex_radius1, vertex_radius2, v1, bend, v2)
+
+        def plot_selfloop(v, rotation, arrowheads, vertex_radius):
+            arrowstring = "".join("<" for _ in range(arrowheads[0])) + "-" + "".join(">" for _ in range(arrowheads[1]))
+            so = selfloop_out(vertex_radius)
+            sl = selfloop_looseness(vertex_radius)
+            sop = selfloop_opening(vertex_radius)
+            s = "\t\\draw [thick, %s] ($ (v%r) + (%r:%rcm) $) to[looseness=%r, out=%r, in=%r] ($ (v%r) + (%r:%rcm) $);\n" % (arrowstring, v, rotation + sop, vertex_radius, sl, rotation + so, rotation - so, v, rotation - sop, vertex_radius)
             return s
 
-        def plot_leg(v, rotation, label, arrowhead):
+        def plot_leg(v, rotation, label, arrowhead, vertex_radius):
             arrowstring = "".join("<" for _ in range(arrowhead)) + "-"
             s = "\t\\draw [thick, %s, shorten <=%rcm] (v%r) to +(%r:%rcm);\n" % (arrowstring, vertex_radius, v, rotation, leg_length + vertex_radius)
             s += "\t\\node at ($ (v%r) + (%r:%rcm) $) {$%r$};\n" % (v, rotation, vertex_radius + leg_label_dist, label)
             return s
 
-        def plot_vertex_decoration(v, bot, decoration):
-            dist_y = (-1)**int(bot) * vertex_decoration_dist
+        def plot_vertex_decoration(v, bot, used_positions, decoration, vertex_radius):
+            assert all(0 <= up and up <= 360 for up in used_positions), used_positions
+            # Check if there is a leg that would collide with the decoration
+            if bot:
+                leg = any(225 <= up and up <= 315 for up in used_positions)
+            else:
+                leg = any(45 <= up and up <= 135 for up in used_positions)
+            if leg:
+                dist_y = (-1)**int(bot) * (vertex_decoration_dist_leg + vertex_radius)
+            else:
+                dist_y = (-1)**int(bot) * (vertex_decoration_dist_no_leg + vertex_radius)
             return "\t\\node at ($ (v%r) + (0, %r) $) {$%s$};\n" % (v, dist_y, decoration)
 
         def minimize_edge_length_horizontal(vs):
@@ -2772,14 +2798,38 @@ class StableGraph(SageObject):
             tikz += define_vertex_coordinate(v, x, y)
 
         tikz += "\t%% plotting all vertices and genera %%\n"
+        vertex_radii = {}
         for v in range(self.num_verts()):
             g = self.genera(v)
-            tikz += plot_vertex(v, g)
+            if g == 0 and rational_as_bullet:
+                tikz += plot_bullet(v)
+                vertex_radii[v] = bullet_radius
+            else:
+                tikz += plot_vertex(v, g)
+                vertex_radii[v] = vertex_radius
 
         # While adding the edges, we store for each vertex the 'positions' that
         # are used. More precisely, we store the angles to the positive x-axes
         # in which the edges are adjacent to the vertex.
-        used_positions = {v: [] for v in range(self.num_verts())}
+        # The code assumes that the angles are stored in numbers in
+        # the interval [0, 360], we use a custom list to assure this.
+        from collections import UserList
+
+        class PositionsList(UserList):
+            def normalize(self, value):
+                while value < 0:
+                    value += 360
+                while value > 360:
+                    value -= 360
+                return value
+
+            def append(self, value):
+                super().append(self.normalize(value))
+
+            def extend(self, values):
+                super().extend(self.normalize(v) for v in values)
+
+        used_positions = {v: PositionsList() for v in range(self.num_verts())}
 
         tikz += "\t%% plotting all edges %%\n"
         for v1 in range(self.num_verts()):
@@ -2802,7 +2852,7 @@ class StableGraph(SageObject):
                         arrowheads = [psis[e[0]], psis[e[1]]]
                     else:
                         arrowheads = [psis[e[1]], psis[e[2]]]
-                    tikz += plot_edge(v1, v2, bend, arrowheads)
+                    tikz += plot_edge(v1, v2, bend, arrowheads, vertex_radii[v1], vertex_radii[v2])
                     x1, y1 = vertex_position[v1]
                     x2, y2 = vertex_position[v2]
                     angle_v1_x = float(arccos((x2 - x1) / sqrt((x1 - x2)**2 + (y1 - y2)**2)) / pi * 180)
@@ -2814,12 +2864,8 @@ class StableGraph(SageObject):
                     # This is only an approximation, as bend does
                     # not precisely alter the outgoing angle by this amount.
                     pos_v1 = float(angle_v1_x + bend)
-                    if pos_v1 < 0:
-                        pos_v1 += 360
                     used_positions[v1].append(pos_v1)
                     pos_v2 = float(angle_v2_x + bend)
-                    if pos_v2 < 0:
-                        pos_v2 += 360
                     used_positions[v2].append(pos_v2)
 
                     bend += edges_bend
@@ -2836,7 +2882,7 @@ class StableGraph(SageObject):
             used_positions[v].extend(rotations)
             for e, rotation in zip(edges, rotations):
                 arrowheads = [psis[e[0]], psis[e[1]]]
-                tikz += plot_selfloop(v, rotation, arrowheads)
+                tikz += plot_selfloop(v, rotation, arrowheads, vertex_radii[v])
 
         tikz += "\t%% plotting all markings %%\n"
         for v in range(self.num_verts()):
@@ -2846,12 +2892,12 @@ class StableGraph(SageObject):
             rotations = best_positions(used_positions[v], len(legs))
             used_positions[v].extend(rotations)
             for l, rotation in zip(legs, rotations):
-                tikz += plot_leg(v, rotation, l, psis[l])
+                tikz += plot_leg(v, rotation, l, psis[l], vertex_radii[v])
 
         tikz += "\t%% plotting all vertex decorations %%\n"
         for v, decoration in vertex_decoration.items():
             bot = v in vertices_on_level[min(vertices_on_level.keys())]
-            tikz += plot_vertex_decoration(v, bot, decoration)
+            tikz += plot_vertex_decoration(v, bot, used_positions[v], decoration, vertex_radii[v])
 
         tikz += "\\end{tikzpicture}"
         if standalone:
