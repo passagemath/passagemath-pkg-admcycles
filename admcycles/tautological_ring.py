@@ -1308,7 +1308,7 @@ class TautologicalClass(ModuleElement):
 
     def tikz(self, standalone=False):
         """
-        Returns a tikz image of ``self``. See also ``tikz``.
+        Returns a tikz image of ``self``.
 
         INPUT:
 

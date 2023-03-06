@@ -2772,8 +2772,6 @@ class StableGraph(SageObject):
         vertex_position = {}
         next_y = 0
         for l in sorted(vertices_on_level.keys()):
-            if l not in vertices_on_level:
-                continue
             # We center the vertices around x=0
             next_x = -((len(vertices_on_level[l]) - 1) * vertex_dist_x) / 2
             for v in minimize_edge_length_horizontal(vertices_on_level[l])[0]:
@@ -2850,7 +2848,7 @@ class StableGraph(SageObject):
                     if e[0] in self.legs(v1):
                         arrowheads = [psis[e[0]], psis[e[1]]]
                     else:
-                        arrowheads = [psis[e[1]], psis[e[2]]]
+                        arrowheads = [psis[e[1]], psis[e[0]]]
                     tikz += plot_edge(v1, v2, bend, arrowheads, vertex_radii[v1], vertex_radii[v2])
                     x1, y1 = vertex_position[v1]
                     x2, y2 = vertex_position[v2]
@@ -2864,7 +2862,7 @@ class StableGraph(SageObject):
                     # not precisely alter the outgoing angle by this amount.
                     pos_v1 = float(angle_v1_x + bend)
                     used_positions[v1].append(pos_v1)
-                    pos_v2 = float(angle_v2_x + bend)
+                    pos_v2 = float(angle_v2_x - bend)
                     used_positions[v2].append(pos_v2)
 
                     bend += edges_bend
@@ -2900,7 +2898,7 @@ class StableGraph(SageObject):
 
         tikz += "\\end{tikzpicture}"
         if standalone:
-            tikz += "\\end{document}"
+            tikz += "\n\\end{document}"
         return tikz
 
     def _latex_(self):
