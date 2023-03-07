@@ -1,5 +1,6 @@
 from copy import deepcopy
 from collections import defaultdict
+import itertools
 
 # pylint does not know sage
 from sage.modules.free_module import FreeModule  # pylint: disable=import-error
@@ -7,15 +8,16 @@ from sage.rings.integer_ring import ZZ  # pylint: disable=import-error
 from sage.arith.functions import lcm  # pylint: disable=import-error
 from sage.misc.misc import subsets  # pylint: disable=import-error
 from sage.misc.flatten import flatten  # pylint: disable=import-error
+from sage.structure.sage_object import SageObject  # pylint: disable=import-error
 from sage.misc.mrange import cartesian_product_iterator  # pylint: disable=import-error
+from sage.arith.misc import gcd  # pylint: disable=import-error
 
-#import admcycles.diffstrata.generalisedstratum
+from admcycles.admcycles import GraphIsom
+from admcycles.stable_graph import StableGraph as stgraph
 import admcycles.diffstrata
-from admcycles.diffstrata.sig import Signature
-from admcycles.diffstrata.klevelgraph import KLevelGraph
+from admcycles.diffstrata.sig import KSignature
 
-
-def smooth_LG(sig, cover_of_k=1, deck=None):
+def smooth_LG(sig, cover_of_k=None, deck=None):
     """
     The smooth (i.e. one vertex) LevelGraph in the stratum (sig).
 
@@ -27,13 +29,11 @@ def smooth_LG(sig, cover_of_k=1, deck=None):
 
     LevelGraph: The smooth graph in the stratum.
     """
-    if sig.k != 1:
-        raise ValueError("The signature is not for an abelian differential")
     return LevelGraph.fromPOlist(
-        [sig.g], [list(range(1, sig.n + 1))], [], sig.sig, [0], cover_of_k, deck)
+        [sig.g], [list(range(1, sig.n + 1))], [], sig.sig, [0], sig.k, cover_of_k, deck)
 
 
-class LevelGraph(KLevelGraph):
+class LevelGraph(SageObject):
     r"""
     Create a (stable) level graph.
 
@@ -110,43 +110,43 @@ class LevelGraph(KLevelGraph):
         Warning: Graph not stable!
         LevelGraph([1, 3, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9], [10]],[(3, 2), (6, 5), (7, 8), (9, 10)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0, 10: -2},[-3, -2, 0, -1],True)
     """
-    def __init__(self, genera, legs, edges, poleorders, levels, cover_of_k=1, deck=None, quiet=False):
-        super().__init__(
-            genera, legs, edges, poleorders, levels, 1, quiet)
+    def __init__(self, genera, legs, edges, poleorders, levels, k=1, cover_of_k=None, deck=None, quiet=False):
+        if len(genera) != len(legs):
+            raise ValueError('genera and legs must have the same length')
+        self.genera = genera
+        self.legs = legs
+        self.edges = edges
+        self.poleorders = poleorders
+        self.levels = levels
+        self.k = k
+        # the signature consists of the marked points that are not half-edges
+        sig_list = tuple(poleorders[l] for l in self.list_markings())
+        self.sig = KSignature(sig_list, k)
+        # associated stgraph...
+        self._stgraph = None
+        self._init_more()  # initiate some things and make sure all is in order
+        self._has_long_edge = None
+        self._is_long = {}
+        self._is_bic = None
+        self.quiet = quiet
+
+        if cover_of_k is None:
+            self.cover_of_k = k
+        else:
+            self.cover_of_k = cover_of_k
         self._extended_adjacency_list = None
-        self.cover_of_k = cover_of_k
         if deck is None:
-            if cover_of_k is None:
-                self.deck = None
-            elif cover_of_k == 1:
-                self.deck = {l : l for l in self.leglist}
-            else:
-                raise ValueError()
+            if self.cover_of_k != k:
+                raise ValueError("If cover_of_k != k you need to provide a deck transformation")
+            self.deck = {l : l for l in self.leglist}
         else:
             self.deck = deck
-            assert all((deck[e[0]], deck[e[1]]) in edges for e in edges)
-
-        """
-        #TODO: Make this check optional
-
-        if self.cover_of_k is not None:
-            # Check that the k-th power of the deck transformation is the identity
-            deck_pow = self.deck
-            for i in range(cover_of_k-1):
-                deck_pow = {l1 : self.deck[l2] for l1, l2 in deck_pow.items()}
-            assert deck_pow == {l : l for l in self.leglist}
-        """
-
-    @classmethod
-    def fromKLevelGraph(cls, kLG):
-        if kLG.k != 1:
-            raise ValueError()
-
-        return cls(kLG.genera, kLG.legs, kLG.edges, kLG.poleorders, kLG.levels, quiet=kLG.quiet)
+            if not all((deck[e[0]], deck[e[1]]) in edges for e in edges):
+                raise ValueError("The deck transformation is not valid.")
 
     @classmethod
     def fromPOlist(cls, genera, legs, edges,
-                   poleordersaslist, levels, cover_of_k=1, deck=None, quiet=False):
+                   poleordersaslist, levels, k=1, cover_of_k=1, deck=None, quiet=False):
         """
         This gives a LevelGraph where the poleorders are given as a list, not
         directly as a dictionary.
@@ -159,7 +159,7 @@ class LevelGraph(KLevelGraph):
                              " Pole orders: " + repr(len(poleordersaslist)))
         poleorderdict = {sortedlegs[i]: poleordersaslist[i]
                          for i in range(len(sortedlegs))}
-        return cls(genera, legs, edges, poleorderdict, levels, cover_of_k,
+        return cls(genera, legs, edges, poleorderdict, levels, k, cover_of_k,
                    deck, quiet)
 
     def __repr__(self):
@@ -171,7 +171,7 @@ class LevelGraph(KLevelGraph):
     def __str__(self):
         return ("LevelGraph " + repr(self.genera) + ' ' + repr(self.legs) + ' '
                 + repr(self.edges) + ' ' + repr(self.poleorders) + ' '
-                + repr(self.levels))
+                + repr(self.levels)) + ' ' + repr(self.k) + ' ' + repr(self.cover_of_k) + ' ' + repr(self.deck)
 
     def input_as_string(self):
         """
@@ -179,35 +179,661 @@ class LevelGraph(KLevelGraph):
         """
         return (repr(self.genera) + ',' + repr(self.legs) + ','
                 + repr(self.edges) + ',' + repr(self.poleorders) + ','
-                + repr(self.levels) + ',' + repr(self.cover_of_k) + ','
-                + repr(self.deck) + ',True')
+                + repr(self.levels) + ',' + repr(self.k) + ','
+                + repr(self.cover_of_k) + ',' + repr(self.deck) + ','
+                + repr(self.quiet))
 
-    ##########################################################
-    # Interface:
-    # --- provide a series of methods that translate various data
-    # (maybe this can be optimised by smart caching later, so only
-    # these should be used...)
-    # up to now, we have:
-    # * prongs_list :
-    # returns : list of tuples (edge,prong)
-    # * prong :
-    #            INPUT : edge
-    # returns : prong order at edge
-    # * _pointtype :
-    #            INPUT : order (integer)
-    # returns : pole/marked point/zero (string)
-    # * is_meromorphic :
-    # returns : boolean (check for pole among marked points)
-    # * highestorderpole :
-    #            INPUT : vertex
-    # returns : leg name (at v) or -1 if none found
-    # * rename_legs_by :
-    #            INPUT : n
-    # returns : a new level graph whose legs are obtained by adding n to each
-    #           leg of self.
-    # * deck_v :
-    # returns : the induced deck transformation on the vertices
-    #########################################################
+    def __eq__(self, other):
+        if not isinstance(other, LevelGraph):
+            return False
+        return (
+            self.genera == other.genera and
+            self.legs == other.legs and
+            set(self.edges) == set(other.edges) and
+            self.poleorders == other.poleorders and
+            self.levels == other.levels and
+            self.k == other.k and
+            self.cover_of_k == other.cover_of_k and
+            self.deck == other.deck)
+
+    def g(self):
+        genus = sum(self.genera) + len(self.edges) - \
+            len(self.genera) + ZZ.one()
+        assert genus == self.sig.g, "Signature %r does not match %r!" % (
+            self.sig, self)
+        return genus
+
+    @property
+    def stgraph(self):
+        if self._stgraph is None:
+            self._stgraph = stgraph([int(g) for g in self.genera],
+                                    [[int(l) for l in leg_list]
+                                     for leg_list in self.legs],
+                                    self.edges,
+                                    check=False)
+        return self._stgraph
+
+    def list_markings(self, v=None):
+        r"""
+        Return the list of markings (non-edge legs) of self at vertex v.
+        """
+        if v is None:
+            return tuple(j for v in range(len(self.genera))
+                          for j in self.list_markings(v))
+        s = set(self.legs[v])
+        for e in self.edges:
+            s -= set(e)
+        return tuple(s)
+
+    @property
+    def prongs(self):
+        """
+        Generate the dictionary edge : prong order.
+        The prong order is the pole order of the higher-level pole +1
+        """
+        return {e: self.prong(e) for e in self.edges}
+
+    def vertex(self, leg):
+        """
+        The vertex (as index of genera) where leg is located.
+
+        Args:
+            leg (int): leg
+
+        Returns:
+            int: index of genera
+        """
+        return self.legdict[leg]
+
+    def levelofvertex(self, v):
+        return self.levels[v]
+
+    def levelofleg(self, leg):
+        return self.levelofvertex(self.vertex(leg))
+
+    def orderatleg(self, leg):
+        return self.poleorders[leg]
+
+    def ordersonvertex(self, v):
+        return [self.orderatleg(leg) for leg in self.legsatvertex(v)]
+
+    def verticesonlevel(self, level):
+        return [v for v in range(len(self.genera))
+                if self.levelofvertex(v) == level]
+
+    def edgesatvertex(self, v):
+        return [e for e in self.edges if self.vertex(e[0]) == v or
+                self.vertex(e[1]) == v]
+
+    def legsatvertex(self, v):
+        return self.legs[v]
+
+    def is_halfedge(self, leg):
+        """
+        Check if leg has an edge attached to it.
+        """
+        return any(e[0] == leg or e[1] == leg for e in self.edges)
+
+    def genus(self, v=None):
+        """
+        Return the genus of vertex v.
+
+        If v is None, return genus of the complete KLevelGraph.
+        """
+        if v is None:
+            return self.g()  # from admcycles
+        else:
+            return self.genera[v]
+
+    def numberoflevels(self):
+        return len(set(self.levels))
+
+    def is_bic(self):
+        if self._is_bic is None:
+            self._is_bic = self.numberoflevels() == 2 and not self.is_horizontal()
+        return self._is_bic
+
+    def codim(self):
+        """
+        Return the codim = No. of levels of self + horizontal edges.
+        """
+        return (self.numberoflevels() - 1 +
+                sum(1 for e in self.edges if self.is_horizontal(e)))
+
+    def edgesatlevel(self, level):
+        """
+        Return list of edges with at least one node at level.
+        """
+        return [e for e in self.edges if self.levelofleg(e[0]) == level or
+                self.levelofleg(e[1]) == level]
+
+    def horizontaledgesatlevel(self, level):
+        return [e for e in self.edgesatlevel(level) if self.is_horizontal(e)]
+
+    def nextlowerlevel(self, l):
+        """
+        Return the next lower level number or  False if no legal level
+        (e.g. lowest level) is given as input.
+
+        Point of discussion: Is it better to tidy up the level numbers
+        to be directly ascending or not?
+
+        Pro tidy: * this becomes obsolete ;)
+                  * easier to check isomorphisms?
+        Con tidy: * we "see" where we came from
+                  * easier to undo/glue back in after cutting
+        """
+        try:
+            llindex = self.sortedlevels.index(l) - 1
+        except ValueError:
+            return False
+        if llindex == -1:
+            return False
+        else:
+            return self.sortedlevels[llindex]
+
+    def internal_level_number(self, i):
+        """
+        Return the internal i-th level, e.g.
+
+        self.levels = [0,-2,-5,-3]
+
+        then
+
+        internal_level_number(0) is 0
+        internal_level_number(1) is -2
+        internal_level_number(2) is -3
+        internal_level_number(3) is -4
+
+        Returns None if the level does not exist.
+        """
+        reference_levels = list(reversed(sorted(list(set(self.levels)))))
+        i = abs(i)
+        if i >= len(reference_levels):
+            return None
+        else:
+            return reference_levels[i]
+
+    def level_number(self, l):
+        """
+        Return the relative level number (positive!) of l, e.g.
+
+        self.levels = [0,-2,-5,-3]
+
+        then
+
+        level_number(0) is 0
+        level_number(-2) is 1
+        level_number(-3) is 2
+        level_number(-5) is 3
+
+        Returns None if the level does not exist.
+        """
+        reference_levels = list(reversed(sorted(list(set(self.levels)))))
+        try:
+            return reference_levels.index(l)
+        except ValueError:
+            return None
+
+    def is_long(self, e):
+        """
+        Check if edge e is long, i.e. passes through more than one level.
+        """
+        try:
+            return self._is_long[e]
+        except KeyError:
+            il = abs(self.level_number(self.levelofleg(
+                e[0])) - self.level_number(self.levelofleg(e[1]))) > 1
+            self._is_long[e] = il
+            return il
+
+    def has_long_edge(self):
+        if self._has_long_edge is None:
+            for e in self.edges:
+                if self.is_long(e):
+                    self._has_long_edge = True
+                    break
+            else:
+                self._has_long_edge = False
+        return self._has_long_edge
+
+    def lowest_level(self):
+        return self.sortedlevels[0]
+
+    def is_horizontal(self, e=None):
+        """
+        Check if edge e is a horizontal edge or if self has a horizontal edge.
+        """
+        if e is None:
+            return any(self.is_horizontal(e) for e in self.edges)
+        if e not in self.edges:
+            print("Warning: " + repr(e) + " is not an edge of this graph!")
+            return False
+        return self.levelofleg(e[0]) == self.levelofleg(e[1])
+
+    def has_loop(self, v):
+        """
+        Check if vertex v has a loop.
+        """
+        return any(self.vertex(e[0]) == self.vertex(e[1])
+                   for e in self.edgesatvertex(v))
+
+    def edgesgoingupfromlevel(self, l):
+        """
+        Return the edges going up from level l.
+
+        This uses that e[0] is not on a lower level than e[1]!
+        """
+        return [e for e in self.edges if self.levelofleg(e[1]) == l and
+                not self.is_horizontal(e)]
+
+    def verticesabove(self, l):
+        """
+        Return list of all vertices above level l.
+
+        If l is None, return all vertices.
+        """
+        if l is None:
+            return list(range(len(self.genera)))
+        return [v for v in range(len(self.genera))
+                if self.levelofvertex(v) > l]
+
+    def edgesabove(self, l):
+        """
+        Return a list of all edges above level l, i.e. start and end vertex
+        have level > l.
+        """
+        return [e for e in self.edges
+                if self.levelofleg(e[0]) > l and self.levelofleg(e[1]) > l]
+
+    def crosseslevel(self, e, l):
+        """
+        Check if e crosses level l (i.e. starts > l and ends <= l)
+        """
+        return self.levelofleg(e[0]) > l and self.levelofleg(e[1]) <= l
+
+    def edgesgoingpastlevel(self, l):
+        """
+        Return list of edges that go from above level l to below level l.
+        """
+        return [e for e in self.edges
+                if self.levelofleg(e[0]) > l > self.levelofleg(e[1])]
+
+    def canonical_covers(self):
+        """
+        Compute all possible normalised primitive canonical covers of self.
+        
+        WARNING: This function is only supposed to work if self is connected,
+        but for performance reasons we do not check this!
+
+        Yields:
+            (LevelGraph, dict): Yields level graphs of all possible (abelian) covers together with a dictionary legs of cover -> legs of self.
+
+        EXAMPLES ::
+
+            sage: from admcycles.diffstrata.quadraticlevelgraph import *
+            sage: G = QuadraticLevelGraph.fromPOlist([1,1], [[1],[2,3,4]], [(1,2)], [0,-4,1,3],[0,-1])
+            sage: [c.cover for c in G.canonical_covers_primitive()]
+            [LevelGraph([1, 1, 2],[[1], [2], [3, 4, 5, 6]],[(1, 3), (2, 4)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 4},[0, 0, -1],True)]
+
+            sage: G = QuadraticLevelGraph.fromPOlist([1,1,0], [[1], [2,3], [4,5,6,7]], [(1,2), (3,4)], [0,-4,4,-4,4,-3,-1], [0,-1,-2])
+            sage: [c.cover for c in G.canonical_covers_primitive()]
+            [LevelGraph([1, 1, 1, 0],[[1], [2], [3, 4, 5, 6], [7, 8, 9, 10, 11, 12]],[(1, 3), (2, 4), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -2],True),
+            LevelGraph([1, 1, 1, 1, 0],[[1], [2], [3, 5], [4, 6], [7, 8, 9, 10, 11, 12]],[(1, 3), (2, 4), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -1, -2],True),
+            LevelGraph([1, 1, 1, 1, 0],[[1], [2], [3, 5], [4, 6], [7, 8, 9, 10, 11, 12]],[(1, 4), (2, 3), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -1, -2],True)]
+        """
+        # We first build the list of all legs and edges upstears and
+        # the store the deck transformation and the legdict.
+        ldict = {} # Dictionarie {legs of cover -> legs of self}
+        ldict_inv = {} # Dictionary {legs of self -> [legs of cover]}
+        deck = {}
+        poleorders = {}
+
+        next_l = 1
+        for l in flatten(self.legs):
+            num_pre = gcd(self.poleorders[l], self.k)
+            poleord_pre = (self.k + self.poleorders[l]) / num_pre - 1
+            preimages = list(range(next_l, num_pre + next_l))
+            for ll in preimages:
+                ldict[ll] = l
+                poleorders[ll] = poleord_pre
+                deck[ll] = ll + 1 if ll + 1 < num_pre + next_l else next_l
+            next_l += num_pre
+            ldict_inv[l] = preimages
+
+        # determine ONE possible set of edges
+        edges = []
+        for e in self.edges:
+            one_pre = (ldict_inv[e[0]][0], ldict_inv[e[1]][0])
+            edges.append(one_pre)
+            next_pre = (deck[one_pre[0]], deck[one_pre[1]])
+            while next_pre != one_pre:
+                edges.append(next_pre)
+                next_pre = (deck[next_pre[0]], deck[next_pre[1]])
+        
+        # determine the maximal number of preimages of each vertex
+        max_num_pres = [ZZ(gcd([self.poleorders[l] for l in ls] + [self.k])) for ls in self.legs]
+
+        covers = []
+
+        # iterate over all possible combinations of numbers of pre-images
+        for num_pres in cartesian_product_iterator([mnp.divisors() for mnp in max_num_pres]):
+            # for each vertex, distribute the legs according to the number of preimages
+            legs = []
+            levels = []
+            for v, np in enumerate(num_pres):
+                levels.extend([self.levels[v] for _ in range(np)])
+                legs_v = [[] for _ in range(np)]
+                for l in self.legs[v]:
+                    next_l = ldict_inv[l][0]
+                    for i in range(len(ldict_inv[l])):
+                        legs_v[i % np].append(next_l)
+                        next_l = deck[next_l]
+                legs.extend(legs_v)
+            # now compute the genera
+            genera = []
+            for ls in legs:
+                sum_poles = sum(poleorders[l] for l in ls)
+                g = (sum_poles + 2) / 2
+                assert g.is_integer()
+                genera.append(ZZ(g))
+            
+            LG = admcycles.diffstrata.levelgraph.LevelGraph(genera, legs, edges, poleorders, levels, 1, self.k, deck)
+            # now we need to iterate over all criss-cross variants
+            for cc in LG.list_all_criss_cross_unique():
+                if cc.is_connected():
+                    covers.append((cc, ldict))
+
+        return covers
+
+    def is_legal(self,quiet=False):
+        """
+        Check if self has illegal vertices or edges, assuming that self is a primitive quadratic differential.
+
+        excluded_poles may be a tuple (hashing!) of poles to be excluded for r-GRC.
+        
+        WARNING: This function is only supposed to work if self is connected,
+        but for performance reasons we do not check this!
+
+        Return boolean
+        """
+        if self.k == 1:
+            return self.embedded_level_graph().is_legal()
+        else:
+            # Note that if there aren't any covers, we must return false.
+            return any(cov.is_legal() for cov, _ in self.canonical_covers())
+
+    def prongs_list(self):
+        return list(self.prongs.items())
+
+    def prong(self, e):
+        """
+        The prong order is the pole order of the higher-level pole +k
+        """
+        if self.levelofleg(e[0]) > self.levelofleg(e[1]):
+            return self.orderatleg(e[0]) + self.k 
+        else:
+            return self.orderatleg(e[1]) + self.k
+
+    def automorphisms(self):
+        """
+        Return a list of all automorphisms of self.
+        Each automorphism is given as tuple (vmap, lmap).
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
+            sage: KLG = KLevelGraph([1, 0], [[1, 2], [3, 4, 5, 6]], [(2, 4), (1, 3)], {1: 0, 2: 0, 3: -4, 4: -4, 5: -1, 6: 5}, [0, -1], 2)
+            sage: KLG.automorphisms()
+            [({1: 1, 0: 0}, {5: 5, 6: 6, 3: 3, 4: 4, 2: 2, 1: 1}),
+             ({1: 1, 0: 0}, {5: 5, 6: 6, 3: 4, 4: 3, 2: 1, 1: 2})]
+        """
+        return self.isomorphisms(self)
+
+    def isomorphisms(self, other):
+        """
+        Return a list of all isomorphisms of self and other
+        Each isomorphism is given as tuple (vmap, lmap).
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
+            sage: KLG = KLevelGraph([1, 0], [[1, 2], [3, 4, 5, 6]], [(2, 4), (1, 3)], {1: 0, 2: 0, 3: -4, 4: -4, 5: -1, 6: 5}, [0, -1], 2)
+            sage: KLG.automorphisms()
+            [({1: 1, 0: 0}, {5: 5, 6: 6, 3: 3, 4: 4, 2: 2, 1: 1}),
+             ({1: 1, 0: 0}, {5: 5, 6: 6, 3: 4, 4: 3, 2: 1, 1: 2})]
+        """
+        def div(G, v):
+            """
+            Return the ordered (!) type of the vertex, i.e. the divisor of the
+            differential on the corresponding connected component.
+            """
+            return sorted(G.poleorders[l] for l in G.legs[v])
+
+        def mapping_orders(p):
+            """
+            Given a list p, yield all possible permutations of p that fix the
+            first element.
+            """
+            for pp in itertools.permutations(p[1:]):
+                yield [p[0]] + list(pp)
+
+        def complete_lmap(vs, vmap, part_lmap):
+            """
+            Given a map of the vertices vs of self, returs all possible
+            completions of the partial leg map.
+            """
+            cur_part_maps = [part_lmap]
+            for v in vs:
+                # We need to map the unmapped legs of v to the unmapped
+                # legs of vmap[v], such that the poleorders agree
+                # TODO can be imporved by sorting first
+                maps_v = []
+                one_map = cur_part_maps[0]
+                ls_v1 = [l for l in self.legs[v] if l not in one_map]
+                ls_v2 = [l for l in other.legs[vmap[v]] if l not in one_map.values()]
+                for perm in itertools.permutations(ls_v2):
+                    candidate = {l1: l2 for l1, l2 in zip(ls_v1, perm)}
+                    if any(self.poleorders[l1] != other.poleorders[l2]
+                           for l1, l2 in candidate.items()):
+                        continue
+                    maps_v.append(candidate)
+                _cur_part_maps = cur_part_maps
+                cur_part_maps = []
+                for m, m_v in cartesian_product_iterator([_cur_part_maps, maps_v]):
+                    mm = m.copy()
+                    mm.update(m_v)
+                    cur_part_maps.append(mm)
+                if self.cover_of_k > 1:
+                    # Make sure that the current transformation is invariant
+                    # unde the deck transformations and add all legs that are
+                    # no forced.
+                    new_legs = ls_v1
+                    while new_legs:
+                        l1 = new_legs.pop()
+                        l1_deck = self.deck[l1]
+                        if l1_deck not in new_legs and l1_deck not in cur_part_maps[0]:
+                            new_legs.append(l1_deck)
+                        _cur_part_maps = cur_part_maps
+                        cur_part_maps = []
+                        for m in _cur_part_maps:
+                            bad_map = False
+                            l2 = m[l1]
+                            l2_deck = other.deck[l2]
+                            if l1_deck in m:
+                                if m[l1_deck] == l2_deck:
+                                    cur_part_maps.append(m)
+                            else:
+                                if l2_deck not in m.values():
+                                    m[l1_deck] = l2_deck
+                                    cur_part_maps.append(m)
+                        if not cur_part_maps:
+                            return []
+                            
+            return cur_part_maps
+
+        def level_isomorphisms(l_self, l_other, part_lmap):
+            """
+            An iterator yielding all isomorphisms of the given level that
+            respect the partial leg map given my part_lmap.
+            """
+            vs_self = self.verticesonlevel(l_self)
+            vs_other = other.verticesonlevel(l_other)
+            """
+            # We already checked this
+            if len(vs_self) != len(vs_other):
+                return
+            if sorted(div(self, v) for v in vs_self) != sorted(div(other, v) for v in vs_other):
+                return
+            """
+            vmap = {}
+            # Some part of vmap is already fixed by part_lmap
+            for l1, l2 in part_lmap.items():
+                v1 = self.vertex(l1)
+                if v1 in vs_self:
+                    if v1 in vmap:
+                        if vmap[v1] != other.vertex(l2):
+                            return
+                    vmap[v1] = other.vertex(l2)
+            # Make sure the vertices mapped so far have the same types
+            for v1, v2 in vmap.items():
+                if div(self, v1) != div(other, v2):
+                    return
+            # For the remaining vertices, we need to map them to a vertice
+            # of the same type.
+            vs_unmapped_self = [v for v in vs_self if v not in vmap]
+            vs_unmapped_other = [v for v in vs_other if v not in vmap.values()]
+            vs_unmapped_by_type_self = defaultdict(list)
+            vs_unmapped_by_type_other = defaultdict(list)
+            for v in vs_unmapped_self:
+                vs_unmapped_by_type_self[tuple(div(self, v))].append(v)
+            for v in vs_unmapped_other:
+                vs_unmapped_by_type_other[tuple(div(other, v))].append(v)
+            # We now iterate over all possible completions of vmap
+            part_vmaps = [vmap]
+            for mu in vs_unmapped_by_type_self:
+                part_vmaps_old = part_vmaps
+                part_vmaps = []
+                vs_self = vs_unmapped_by_type_self[mu]
+                vs_other = vs_unmapped_by_type_other[mu]
+                for perm_other in permutations(vs_other):
+                    for vmap_old in part_vmaps_old:
+                        vmap_cur = vmap_old[:]
+                        for v_self, v_other in zip(vs_self, perm_other):
+                            vmap_cur[v_self] = v_other
+                        part_vmaps.append(vmap_cur)
+                
+            for vmap_cur in part_vmaps:
+                for lmap_cur in complete_lmap(vs_self, vmap_cur, part_lmap):
+                    yield (vmap_cur, lmap_cur)
+
+        # we do some quick tests first
+        if self.k != other.k:
+            return []
+        if self.cover_of_k != other.cover_of_k:
+            return []
+        if len(self.genera) != len(other.genera):
+            return []
+        if len(self.edges) != len(other.edges):
+            return []
+        if sorted(self.list_markings()) != sorted(other.list_markings()):
+            return []
+
+        # The level might have a different numbering
+        if not self.numberoflevels() == other.numberoflevels():
+            return
+        self_levels = sorted(set(self.levels))
+        other_levels = sorted(set(other.levels))
+        level_dict = {a: b for a, b in zip(other_levels, self_levels)}
+
+        # More quick tests
+        for l_other, l_self in level_dict.items():
+            mus_self = sorted(div(self, v) for v in self.verticesonlevel(l_self))
+            mus_other = sorted(div(other, v) for v in other.verticesonlevel(l_other))
+            if mus_self != mus_other:
+                return []
+
+        vmap = {}
+        lmap = {l: l for l in self.list_markings()}
+        # Check that lmap preserves the levels
+        for l in lmap:
+            if self.levels[self.vertex(l)] != level_dict[other.levels[other.vertex(l)]]:
+                return []
+        # Check that lmap is invariant under deck
+        if self.cover_of_k > 1:
+            for l in lmap:
+                if self.deck[l] != other.deck[l]:
+                    return []
+        part_maps = [(vmap, lmap)]
+        # we travers all levels from bottom to top
+        for l_other, l_self in level_dict.items():
+            _part_maps = part_maps
+            part_maps = []
+            es_self = self.edgesgoingupfromlevel(l_self)
+            es_other = other.edgesgoingupfromlevel(l_other)
+            if len(es_self) != len(es_other):
+                return []
+            for vmap, lmap in _part_maps:
+                for vmap_level, lmap_level in level_isomorphisms(l_self, l_other, lmap):
+                    vv = vmap.copy()
+                    vv.update(vmap_level)
+                    ll = lmap.copy()
+                    ll.update(lmap_level)
+                    # we add the legs on the higher levels that are now fixed by
+                    # the edges
+                    good_map = True
+                    for e1 in es_self:
+                        # by convention, e[1] is on the current level, while
+                        # e[0] is on higher level
+                        l1_high, l1_cur = e1
+                        l2_cur = ll[l1_cur]
+                        for e2 in es_other:
+                            if e2[1] == l2_cur:
+                                l2_high = e2[0]
+                                # We need to check that l2_high is actually
+                                # on the same level as l1_high
+                                if self.levels[self.vertex(l1_high)] != \
+                                        level_dict[other.levels[other.vertex(l2_high)]]:
+                                    good_map = False
+                                    break
+                                ll[l1_high] = l2_high
+                                break
+                        else:
+                            raise RuntimeError("No edge found!")
+                        if not good_map:
+                            break
+                    if good_map:
+                        part_maps.append((vv, ll))
+        # Check that the maps are bijections
+        for vmap, lmap in part_maps:
+            #assert len(set(vmap.values())) == len(vmap.values()) # map is injective
+            assert sorted(vmap.values()) == list(range(len(other.genera))) # map is surjective
+            #assert len(set(lmap.values())) == len(lmap.values()) # map is inkective
+            assert sorted(lmap.values()) == sorted(flatten(other.legs)) # map is surjective
+        return part_maps
+
+    def is_connected(self):
+        return len(self.connected_component_containing_vertex(0)) == len(self.genera)
+
+    def connected_component_containing_vertex(self, v):
+        adjacency_dict = {v: [] for v in range(len(self.genera))}
+        for e in self.edges:
+            v1 = self.vertex(e[0])
+            v2 = self.vertex(e[1])
+            adjacency_dict[v1].append(v2)
+            adjacency_dict[v2].append(v1)
+
+        # We determine the connected component of the v
+        conn_verts = [v]
+        to_process = [v]
+        while to_process:
+            cur = to_process.pop()
+            for w in adjacency_dict[cur]:
+                if w not in conn_verts:
+                    conn_verts.append(w)
+                    to_process.append(w)
+
+        return conn_verts
 
     def _pointtype(self, order):
         if order < 0:
@@ -216,12 +842,6 @@ class LevelGraph(KLevelGraph):
             return "marked point"
         else:
             return "zero"
-
-    def is_meromorphic(self):
-        """
-        Returns True iff at least one of the MARKED POINTS is a pole.
-        """
-        return any(self.orderatleg(l) < 0 for l in self.list_markings())
 
     def highestorderpole(self, v):
         """
@@ -240,7 +860,7 @@ class LevelGraph(KLevelGraph):
         new_edges = [(e1 + n, e2 + n) for (e1, e2) in self.edges]
         new_poleorders = {l + n : o for l, o in self.poleorders.items()}
         new_deck = {l1 + n : l2 + n for l1, l2 in self.deck.items()}
-        return LevelGraph(self.genera, new_legs, new_edges, new_poleorders, self.levels, self.cover_of_k, new_deck)
+        return LevelGraph(self.genera, new_legs, new_edges, new_poleorders, self.levels, self.k, self.cover_of_k, new_deck)
 
     def deck_v(self):
         res = {}
@@ -257,8 +877,7 @@ class LevelGraph(KLevelGraph):
         """
         Return the subset of automorphisms that descend to well-defined automorphisms of the quotient.
 
-        Unlike EmbeddedLevelGraph.descending_automorphisms, this considers automorhpisms
-        of the totally marked cover.
+        # TODO ISN'T THIS NOW THE SAME AS automorphisms()??
         """
         ret = []
         for v_map, l_map in self.automorphisms():
@@ -268,9 +887,6 @@ class LevelGraph(KLevelGraph):
                     for l in flatten(self.legs)):
                 ret.append((v_map, l_map))
         return ret
-
-    def isomorphisms(self, other):
-        return KLevelGraph.isomorphisms(self, other, (self.deck, other.deck))
 
     def is_isomorphic(self, other):
         return bool(self.isomorphisms(other))
@@ -306,7 +922,7 @@ class LevelGraph(KLevelGraph):
                     new_edges.append((g[e[0]], e[1]))
                 else:
                     new_edges.append(e)
-            return LevelGraph(self.genera, self.legs, new_edges, self.poleorders, self.levels, self.cover_of_k, self.deck, self.quiet)
+            return LevelGraph(self.genera, self.legs, new_edges, self.poleorders, self.levels, self.k, self.cover_of_k, self.deck, self.quiet)
 
         top_ends = [i for i, _ in relevant_edges]
         deck_res = {i: j for i, j in self.deck.items() if i in top_ends}
@@ -379,7 +995,7 @@ class LevelGraph(KLevelGraph):
             new_edges = []
             for e in self.edges:
                 new_edges.append((g[e[0]], e[1]))
-            yield LevelGraph(self.genera, self.legs, new_edges, self.poleorders, self.levels, self.cover_of_k, self.deck, self.quiet)
+            yield LevelGraph(self.genera, self.legs, new_edges, self.poleorders, self.levels, self.k, self.cover_of_k, self.deck, self.quiet)
 
     #################################################################
     #### Methods for finding cycles
@@ -545,7 +1161,7 @@ class LevelGraph(KLevelGraph):
         leglist = flatten(newlegs)
         newdeck = {l1 : l2 for l1, l2 in self.deck.items() if l1 in leglist and l2 in leglist}
         return LevelGraph(newvertices, newlegs, newedges,
-                           newpoleorders, newlevels, self.cover_of_k, newdeck)
+                           newpoleorders, newlevels, self.k, self.cover_of_k, newdeck)
 
     def levelGraph_from_subgraph(self, G):
         """
@@ -588,8 +1204,8 @@ class LevelGraph(KLevelGraph):
         new_edges = list(set(tuple(sorted([lmap[l1], lmap[l2]])) for l1, l2 in self.edges))
         new_levels = [self.levels[o[0]] for o in v_orbits]
 
-        base = KLevelGraph(new_genera, new_legs, new_edges, new_poleorders,
-                           new_levels, self.cover_of_k, quiet=True)
+        base = LevelGraph(new_genera, new_legs, new_edges, new_poleorders,
+                           new_levels, self.k, self.cover_of_k, quiet=True)
 
         return (base, lmap)
 
@@ -612,22 +1228,11 @@ class LevelGraph(KLevelGraph):
         for l, p in dmp.items():
             deck[p] = dmp[self.deck[l]]
         dlevels = {l: l for l in self.levels}
-        sig_list = [Signature(sig)]
+        sig_list = [KSignature(sig, self.k)]
         X = admcycles.diffstrata.generalisedkstratum.GeneralisedKStratum(self.cover_of_k, sig_list, deck)
         # We need to correct dmp
         dmp = {l: X._rename_dict[p] for l, p in dmp.items()}
         return admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(X, self, dmp, dlevels)
-
-    def is_legal(self, quiet=False):
-        """
-        Check if self has illegal vertices or edges.
-
-        WARNING: This function is only supposed to work if self is connected,
-        but for performance reasons we do not check this!
-
-        Return boolean
-        """
-        return self.embedded_level_graph().is_legal()
 
     #################################################################
     # Squishing ---- i.e. contracting horizontal edges / levels
@@ -743,12 +1348,13 @@ class LevelGraph(KLevelGraph):
         # raise level
         for v in vv:
             newlevels[v] = l
-        returngraph = KLevelGraph(
+        returngraph = LevelGraph(
             newgenera,
             newlegs,
             newedges,
             newpoleorders,
             newlevels,
+            self.k,
             self.cover_of_k,
             newdeck,
             True)
@@ -874,7 +1480,7 @@ class LevelGraph(KLevelGraph):
         assert all(l in leglist for l in newdeck.values())
 
         return LevelGraph(newgenera, newlegs, newedges, newpoleorders,
-                          newlevels, self.cover_of_k, newdeck, quiet=True)
+                          newlevels, self.k, self.cover_of_k, newdeck, quiet=True)
 
     def delta(self, k, quiet=False):
         """
@@ -924,7 +1530,7 @@ class LevelGraph(KLevelGraph):
             new_edges.sort()
             new_poleorders = {a: b for a, b in sorted(new_poleorders.items())}
         newLG = LevelGraph(self.genera, new_legs, new_edges,
-                           new_poleorders, self.levels, self.cover_of_k,
+                           new_poleorders, self.levels, self.k, self.cover_of_k,
                            new_deck)
         return newLG
 
@@ -984,6 +1590,258 @@ class LevelGraph(KLevelGraph):
             return (S.index_in(tw_gr), tw_gr.index_in(E))
         else:
             return S.index_in(tw_gr)
+
+    #########################################################
+    # Checks
+    #########################################################
+    def checkadmissible(self, quiet=False):
+        """
+        Run all kinds of checks on the level graph. Currently:
+         * Check if orders on each komponent add up to k*(2g-2)
+         * Check if graph is stable
+         * Check if orders at edges sum to -k*2
+         * Check if orders respect level crossing
+        """
+        admissible = True
+        if not self.checkorders(quiet):
+            if not quiet:
+                print("Warning: Illegal orders!")
+            admissible = False
+        if not self.is_stable(quiet):
+            if not quiet:
+                print("Warning: Graph not stable!")
+            admissible = False
+        if not self.checkedgeorders(quiet):
+            if not quiet:
+                print("Warning: Illegal orders at a node!")
+            admissible = False
+        return admissible
+
+    def checkorders(self, quiet=False):
+        """
+        Check if the orders add up to k*(2g-2) on each component.
+        """
+        for v, g in enumerate(self.genera):
+            if sum(self.ordersonvertex(v)) != self.sig.k * (2 * g - 2):
+                if not quiet:
+                    print("Warning: Component " +
+                          repr(v) +
+                          " orders add up to " +
+                          repr(sum(self.ordersonvertex(v))) +
+                          " but component is of genus " +
+                          repr(g))
+                return False
+        return True
+
+    def is_stable(self, quiet=False):
+        """
+        Check if graph is stable.
+        """
+        # total graph:
+        e = 2 * self.genus() - 2 + len(self.leglist)
+        if e < 0:
+            if not quiet:
+                print("Warning: Total graph not stable! 2g-2+n = " + repr(e))
+            return False
+
+        # components:
+        for v in range(len(self.genera)):
+            if 3 * self.genus(v) - 3 + len(self.legsatvertex(v)) < 0:
+                if not quiet:
+                    print("Warning: Component " +
+                          repr(v) +
+                          " is not stable: g = " +
+                          repr(self.genus(v)) +
+                          " but only " +
+                          repr(len(self.legsatvertex(v))) +
+                          " leg(s)!")
+                return False
+        return True
+
+    def checkedgeorders(self, quiet=False):
+        """
+        Check that the orders at nodes (i.e. edges) sum to -k*2 and that lower
+        level has lower order.
+        """
+        for e in self.edges:
+            orders = self.orderatleg(e[0]) + self.orderatleg(e[1])
+            if orders != -self.sig.k * 2:
+                if not quiet:
+                    print(
+                        "Warning: Orders at edge " +
+                        repr(e) +
+                        " add up to " +
+                        repr(orders) +
+                        " instead of -k*2!")
+                return False
+            # iff the pole order at e[0] is > the poleorder at e[1], e[0]
+            # should be on a higher level than e[1]
+            if (sign(self.orderatleg(e[0]) - self.orderatleg(e[1])) !=
+                    sign(self.levelofleg(e[0]) - self.levelofleg(e[1]))):
+                if not quiet:
+                    print("Warning: Orders at edge " + repr(e) +
+                          " do not respect level crossing!")
+                    print("Poleorders are",
+                          (self.orderatleg(e[0]), self.orderatleg(e[1])),
+                          "but levels are",
+                          (self.levelofleg(e[0]), self.levelofleg(e[1]))
+                          )
+                return False
+        return True
+
+    #################################################################
+    # End checks
+    #################################################################
+
+    #################################################################
+    # Cleanup functions
+    # USE ONLY IN __init__!!! KLevelGraphs should be static!!!
+    #################################################################
+    def _init_more(self):
+        """
+        This should be used _only_ for initialisation!
+
+        Make sure everything is in order, in particular:
+        * sortedlevels is fine
+        * leglist is fine
+        * legdict is fine
+        * maxleg is fine
+        * maxlevel is fine
+        """
+        # TODO make into cached properties
+        self.sortedlevels = sorted(self.levels)
+        # legs is a nested list:
+        self.leglist = flatten(self.legs)
+        self.maxleg = max([max(j + [0]) for j in self.legs])
+        # maxlevel is named a bit misleading, as it is the LOWEST level
+        # (the max of the absolute values...)
+        self.maxlevel = max([abs(l) for l in self.levels])
+
+    @property
+    def legdict(self):
+        return {l: v for v in range(len(self.genera))
+                        for l in self.legs[v]}
+
+    #################################################################
+    # Isomorphisms
+    # DEPRECATED!!!! USE EmbeddedLevelGraphs instead!
+    ####
+    # This only remains for the BIC generation comparison tests.
+    #################################################################
+    def _init_invariant(self):
+        """
+        DEPRECATED!! DO NOT USE!!
+
+        Compute a bunch of invariants (as a quick check for not isommorphic).
+        Up to now we have:
+        * sorted list of genera (by level)
+        * number of edges
+        * number of levels
+        * names and pole orders of marked points
+        * sorted list of pole orders
+        """
+        self._invariant = (
+            len(self.edges),
+            self.codim(),
+            [(l, self.orderatleg(l))
+             for l in sorted(self.list_markings())],
+            sorted([self.orderatleg(l) for l in self.leglist]))
+
+    def invariant(self):
+        """
+        DEPRECATED!!! DO NOT USE!!!
+        """
+        self._init_invariant()
+        return self._invariant
+
+    def _genisom_preserves_levels(self, other, dV):
+        """
+        Check if a "vertex isomorphism" preserves the (relative) level structure
+        """
+        return all(self.sortedlevels.index(self.levelofvertex(sv)) ==
+                   other.sortedlevels.index(other.levelofvertex(ov))
+                   for sv, ov in dV.items())
+
+    def _legisom_preserves_poleorders(self, other, dL):
+        """
+        Check if a "leg isomorphism" preserves pole orders.
+        """
+        return all(self.orderatleg(sl) == other.orderatleg(ol)
+                   for sl, ol in dL.items())
+
+    def _leveliso(self, other, dV):
+        """
+        Give a dictionary translating the levels of self to other in accordance
+        with the dictionary of vertices dV.
+        """
+        return {l: other.levelofvertex(dV[self.verticesonlevel(l)[0]])
+                for l in self.levels}
+
+    def is_isomorphic(self, other, adddata=False):
+        """
+        TODO Use self.isomorphisms
+        DEPRECATED!!! Instead, use EmbeddedLevelGraph!!!
+
+        Check if self is isomorphic to other.
+        Return boolean + list of isomorphisms if adddata=True.
+
+        Note that our isomorphisms are stgraph isomorphisms plus a dictionary
+        translating the level structure of self into that of other.
+
+        At the moment we use admcycles.GraphIsom and check which of these
+        preserve the KLevelGraph structure (using the above invariants, though!)
+        Probably it would be much faster to reimplement this for KLevelGraphs
+        as it seems quite redundant as is...
+        """
+        isoms = GraphIsom(self.stgraph, other.stgraph)
+        # check if the stable graph isomorphisms preserve level structure
+        # GraphIsoms consist of a tuple (dV,dL), where dV is a dictionary
+        # translating the vertices and dL is one for the legs.
+        levelisoms = [[dV, dL, self._leveliso(other, dV)] for [dV, dL] in isoms
+                      if self._genisom_preserves_levels(other, dV) and
+                      self._legisom_preserves_poleorders(other, dL)]
+        if adddata:
+            return (bool(levelisoms), levelisoms)
+        else:
+            return (bool(levelisoms))
+    
+    #################################################################
+    # Plotting
+    #################################################################
+    def plot_obj(self):
+        """
+        Return a sage graphics object generated from a sage graph.
+
+        TODO: Some things that are still ugly:
+        * No legs!!
+        * currently the vertices have labels (index,genus)
+        * loops are vertical not horizontal
+        """
+        # Create the underlying graph with edge label prong order.
+        G = Graph([self.genera,
+                   [(self.vertex(e[0]), self.vertex(e[1]), self.prong(e))
+                    for e in self.edges]],
+                  format='vertices_and_edges', loops=True, multiedges=True)
+        # unfortunately, sage insists of displaying the vertex name (index)
+        # and not only the label (genus), so we display both...
+        G.relabel(list(enumerate(self.genera)))
+        h = {l: [(v, self.genus(v)) for v in self.verticesonlevel(l)]
+             for l in self.levels}
+        # at the moment we just display a list of legs and orders at the bottom
+        legtext = "Marked points: "
+        for l in sorted(set(self.levels)):
+            points_at_level = [leg for leg in self.list_markings()
+                               if self.levelofleg(leg) == l]
+            if not points_at_level:
+                continue
+            legtext += "\nAt level %s: " % l
+            for leg in points_at_level:
+                legtext += "\n" + self._pointtype(leg)
+                legtext += " of order " + repr(self.orderatleg(leg))
+        print(legtext)
+        return G.plot(edge_labels=True, vertex_size=1000,
+                      heights=h, layout='ranked') + text(legtext, (0, -0.1),
+                                                         vertical_alignment='top', axis_coords=True, axes=False)
 
     def _unicode_art_(self):
         """

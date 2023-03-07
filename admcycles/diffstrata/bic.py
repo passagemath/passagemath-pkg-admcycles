@@ -11,7 +11,6 @@ from sage.combinat.permutation import Permutations  # pylint: disable=import-err
 from sage.misc.mrange import cartesian_product_iterator  # pylin: disable=import-error
 
 import admcycles.diffstrata.levelgraph
-import admcycles.diffstrata.klevelgraph
 from admcycles.diffstrata.sig import Signature
 
 ############################################################
@@ -502,7 +501,7 @@ def construct_graphs(sig, bottom_level, edges, top_level):
         for l in range(1, len(sig.sig) + 1):
             assert poleorders_perm[l] == sig.sig[l - 1]
 
-        graph = admcycles.diffstrata.klevelgraph.KLevelGraph(genera, legs_perm, edges_graph, poleorders_perm, levels, sig.k, quiet=True)
+        graph = admcycles.diffstrata.levelgraph.LevelGraph(genera, legs_perm, edges_graph, poleorders_perm, levels, sig.k)
         if first_permutation:
             if not graph.is_legal(quiet=True):
                 return

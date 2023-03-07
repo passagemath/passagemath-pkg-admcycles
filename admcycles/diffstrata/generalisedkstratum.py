@@ -35,7 +35,6 @@ import admcycles.diffstrata.additivegenerator
 import admcycles.diffstrata.bic
 import admcycles.diffstrata.elgtautclass
 import admcycles.diffstrata.embeddedlevelgraph
-import admcycles.diffstrata.klevelgraph
 import admcycles.diffstrata.levelgraph
 import admcycles.diffstrata.sig
 import admcycles.diffstrata.stratatautring
@@ -1253,7 +1252,7 @@ class GeneralisedKStratum(SageObject):
                     comp_bics.append((g, level_dict, part_emb))
             if self.h0_k > 1:
                 # we need the smooth component on each level
-                KLG = admcycles.diffstrata.klevelgraph.smooth_KLG(sig)
+                KLG = admcycles.diffstrata.levelgraph.smooth_LG(sig)
                 g, dicl = KLG.canonical_covers()[0]
                 one_pre = {l1 : l2 for l2, l1 in dicl.items() if l1 <= len(pre_imgs[0])}
                 part_emb = [{l2 : pi[l1 - 1] for l1, l2 in one_pre.items()} for pi in pre_imgs]

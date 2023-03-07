@@ -104,7 +104,7 @@ def unite_embedded_graphs(X, gen_LGs):
         # the levels are already numbered according to the embedding dict
         newdlevels = {l: l for l in newlevels}
         newLG = admcycles.diffstrata.levelgraph.LevelGraph(
-            newgenera, newlegs, newedges, newpoleorders, newlevels, new_cover_of_k, newdeck
+            newgenera, newlegs, newedges, newpoleorders, newlevels, 1, new_cover_of_k, newdeck
         )
     return admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(
             X, newLG, newdmp, newdlevels
@@ -128,7 +128,7 @@ def prod_of_level_graph(X, LG, part_embs):
         for i in range(len(part_embs) - 1):
             new_deck[l + max_leg * i] = l + max_leg * (i + 1)
         new_deck[l + max_leg * (len(part_embs) - 1)] = LG.deck[l] 
-    new_LG = admcycles.diffstrata.levelgraph.LevelGraph(new_genera, new_legs, new_edges, new_poleorders, new_levels, X.k, new_deck)
+    new_LG = admcycles.diffstrata.levelgraph.LevelGraph(new_genera, new_legs, new_edges, new_poleorders, new_levels, 1, X.k, new_deck)
     part_embs_corrected = {l + i * max_leg : p for i, pe in enumerate(part_embs) for l, p in pe.items()}
     emb = part_embs_corrected.copy()
     for l, p in part_embs_corrected.items():
