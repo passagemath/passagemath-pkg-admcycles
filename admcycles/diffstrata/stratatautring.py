@@ -324,7 +324,7 @@ def clutch(
             list(zip(*clutch_edges_mb))
 
     LG = admcycles.diffstrata.levelgraph.LevelGraph(
-        newgenera, newlegs, newedges, newpoleorders, newlevels, X.k, newdeck
+        newgenera, newlegs, newedges, newpoleorders, newlevels, 1, X.k, newdeck
     )
 
     ELG = admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(

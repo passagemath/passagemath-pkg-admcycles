@@ -139,6 +139,8 @@ class LevelGraph(SageObject):
             if self.cover_of_k != k:
                 raise ValueError("If cover_of_k != k you need to provide a deck transformation")
             self.deck = {l : l for l in self.leglist}
+        elif deck == "UNINIT":
+            self.deck = None
         else:
             self.deck = deck
             if not all((deck[e[0]], deck[e[1]]) in edges for e in edges):
@@ -1205,7 +1207,7 @@ class LevelGraph(SageObject):
         new_levels = [self.levels[o[0]] for o in v_orbits]
 
         base = LevelGraph(new_genera, new_legs, new_edges, new_poleorders,
-                           new_levels, self.k, self.cover_of_k, quiet=True)
+                           new_levels, self.cover_of_k, self.cover_of_k, quiet=True)
 
         return (base, lmap)
 

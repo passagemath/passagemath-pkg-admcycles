@@ -1034,7 +1034,7 @@ class GeneralisedKStratum(SageObject):
         """
         graph_list = []
         for i, sig in enumerate(self._sig_list):
-            g = admcycles.diffstrata.levelgraph.smooth_LG(sig, None, None)
+            g = admcycles.diffstrata.levelgraph.smooth_LG(sig, self.k, "UNINIT")
             dmp = {j: (i, j - 1) for j in range(1, sig.n + 1)}
             graph_list.append((g, dmp, {0: 0}))
         smooth_LG = unite_embedded_graphs(self, tuple(graph_list))

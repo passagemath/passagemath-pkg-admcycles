@@ -102,6 +102,8 @@ def unite_embedded_graphs(X, gen_LGs):
                 for l in LG.leglist:
                     newdeck[leg_dict[l]] = leg_dict[LG.deck[l]]
         # the levels are already numbered according to the embedding dict
+        if newdeck == None:
+            newdeck = "UNINIT"
         newdlevels = {l: l for l in newlevels}
         newLG = admcycles.diffstrata.levelgraph.LevelGraph(
             newgenera, newlegs, newedges, newpoleorders, newlevels, 1, new_cover_of_k, newdeck
