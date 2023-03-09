@@ -26,7 +26,7 @@ from sage.combinat.integer_vector_weighted import WeightedIntegerVectors
 from .moduli import get_moduli, socle_degree, MODULI_ST, _moduli_to_str
 from .decorated_graph import to_exp_list
 from .integer_list import integer_lists_lex, orbit_representatives
-from .symmetric_functions import get_basis, dict_add_inplace, VectorPartition, vector_partitions_v, _basis_to_str, BASIS_MONOMIAL, tuple_basis, powersum_projection
+from .symmetric_functions import get_basis, dict_add_inplace, VectorPartition, vector_partitions_v, _basis_to_str, BASIS_MONOMIAL, tuple_basis
 
 
 def tuple_add(t1, t2):
@@ -451,6 +451,7 @@ class Exponent:
             False
         """
         if decorated_graph is not None:
+            # degree constraint
             deg = self.degrees()
             for v in decorated_graph.vertices():
                 d = deg.get(v, 0)
@@ -458,6 +459,18 @@ class Exponent:
                 nv = decorated_graph.degree(v)
                 if d > socle_degree(gv, nv, moduli):
                     return True
+
+            # monomial lengths
+            for (v, l), exp in self.psi_leg.items():
+                if len(exp) > decorated_graph.marking_multiplicity(l, v):
+                    return True
+            for (u, v), exp in self.psi_edge.items():
+                if len(exp) > decorated_graph.edge_multiplicity(u, v):
+                    return True
+            for u, exp in self.psi_loop.items():
+                if len(exp) > decorated_graph.edge_multiplicity(u, u):
+                    return True
+
         return False
 
     def sum_vanishes(self, other, decorated_graph=None, moduli=MODULI_ST):
@@ -485,7 +498,7 @@ class Exponent:
 
     def __add__(self, other):
         r"""
-        Adding exponent (corresponding to monomial multiplication)
+        Adding exponent (corresponding to monomial multiplication in a *multiplicative basis*)
 
         TESTS::
 
@@ -525,6 +538,117 @@ class Exponent:
                 ans.psi_loop[key] = self.psi_loop[key] + value
             else:
                 ans.psi_loop[key] = value
+
+        return ans
+
+    # TODO: use the underlying decorated graph to bound the monomial product
+    def add_monomial(self, other, decorated_graph=None, base_ring=ZZ, check=True):
+        r"""
+        Return the dictionary that expresses the product of these two exponents in the monomial basis.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph_polynomial import Exponent, VectorPartition
+            sage: Exponent(kappa={0: (1,)}) * Exponent(kappa={0: (0,1)})
+            {Exponent(kappa={0: (1, 1)}): 1}
+            sage: e1 = Exponent(psi_leg={(0, 1): VectorPartition('(1)^3)')})
+            sage: e2 = Exponent(psi_leg={(0, 1): VectorPartition('(2)')})
+            {Exponent(psi_leg={(0, 1): VectorPartition('(2)(1)^3')}): 1,
+             Exponent(psi_leg={(0, 1): VectorPartition('(3)(1)^2')}): 1}
+        """
+        if type(self) is not type(other):
+            raise TypeError
+
+        # For each possible vertex and half edge we get a dictionary and we need to take
+        # the product over all that
+        # The kappa part is a bit special since we got a single value per type
+        # TODO: for psis we could share dictionaries whenever the key is not
+        # both present in self and other
+        ans = {}
+
+        kappa = self.kappa.copy()
+        for vertex, value in other.kappa.items():
+            if vertex not in kappa:
+                kappa[vertex] = value
+            else:
+                kappa[vertex] = tuple_add(kappa[vertex], value)
+
+        one = base_ring.one()
+
+        psi_leg_keys = set(self.psi_leg)
+        psi_leg_keys.update(other.psi_leg)
+        psi_leg_keys = list(psi_leg_keys)
+        psi_leg_values = []
+        for key in psi_leg_keys:
+            if key in self.psi_leg and key in other.psi_leg:
+                if decorated_graph is not None:
+                    v, l = key
+                    n = decorated_graph.marking_multiplicity(l, v, check=check)
+                else:
+                    n = None
+                psi_leg_values.append(self.psi_leg[key].monomial_product(other.psi_leg[key], n).items())
+            elif key in self.psi_leg and key not in other.psi_leg:
+                psi_leg_values.append(((self.psi_leg[key], one),))
+            elif key not in self.psi_leg and key in other.psi_leg:
+                psi_leg_values.append(((other.psi_leg[key], one),))
+            else:
+                raise RuntimeError
+
+        psi_edge_keys = set(self.psi_edge)
+        psi_edge_keys.update(other.psi_edge)
+        psi_edge_keys = list(psi_edge_keys)
+        psi_edge_values = []
+        for key in psi_edge_keys:
+            if key in self.psi_edge and key in other.psi_edge:
+                if decorated_graph is not None:
+                    u, v = key
+                    n = decorated_graph.edge_multiplicity(u, v, check=check)
+                else:
+                    n = None
+                psi_edge_values.append(self.psi_edge[key].monomial_product(other.psi_edge[key], n).items())
+            elif key in self.psi_edge and key not in other.psi_edge:
+                psi_edge_values.append(((self.psi_edge[key], one),))
+            elif key not in self.psi_edge and key in other.psi_edge:
+                psi_edge_values.append(((other.psi_edge[key], one),))
+            else:
+                raise RuntimeError
+
+        psi_loop_keys = set(self.psi_loop)
+        psi_loop_keys.update(other.psi_loop)
+        psi_loop_keys = list(psi_loop_keys)
+        psi_loop_values = []
+        for key in psi_loop_keys:
+            if key in self.psi_loop and key in other.psi_loop:
+                if decorated_graph is not None:
+                    n = decorated_graph.edge_multiplicity(key, key, check=check)
+                else:
+                    n = None
+                psi_loop_values.append(self.psi_loop[key].wreath_monomial_product(other.psi_loop[key], n).items())
+            elif key in self.psi_loop and key not in other.psi_loop:
+                psi_loop.append(((self.psi_loop[key], one),))
+            elif key not in self.psi_loop and key in other.psi_loop:
+                psi_loop.append(((other.psi_loop[key], one),))
+            else:
+                raise RuntimeError
+
+        terms = itertools.product(itertools.product(*psi_leg_values),
+                                  itertools.product(*psi_edge_values),
+                                  itertools.product(*psi_loop_values))
+        ans = {}
+        for (psi_leg, psi_edge, psi_loop) in terms:
+            exp = Exponent.__new__(Exponent)
+            exp.kappa = kappa
+            exp.psi_leg = dict(zip(psi_leg_keys, (vp for vp, coeff in psi_leg)))
+            exp.psi_edge = dict(zip(psi_edge_keys, (vp for vp, coeff in psi_edge)))
+            exp.psi_loop = dict(zip(psi_loop_keys, (vp for vp, coeff in psi_loop)))
+            coeff = one
+            if psi_leg:
+                coeff *= prod(coeff for vp, coeff in psi_leg)
+            if psi_edge:
+                coeff *= prod(coeff for vp, coeff in psi_edge)
+            if psi_loop:
+                coeff *= prod(coeff for vp, coeff in psi_loop)
+            ans[exp] = coeff
 
         return ans
 
@@ -1152,6 +1276,18 @@ class DecoratedGraphPolynomial(SageObject):
             ans.set_immutable()
         return ans
 
+    def __sub__(self, other):
+        r"""
+        Return the subtraction of the polynomials ``self`` and ``other``.
+        """
+        if type(self) is not type(other):
+            raise TypeError
+        ans = self.copy(mutable=True)
+        dict_add_inplace(ans._data, other._data, -1)
+        if not (self._mutable or other._mutable):
+            ans.set_immutable()
+        return ans
+
     def mul_add(self, other, coeff, inplace=False):
         r"""
         Sets self to be self + coeff * other
@@ -1163,7 +1299,7 @@ class DecoratedGraphPolynomial(SageObject):
         dict_add_inplace(self._data, other._data, coeff)
         return self
 
-    def mul(self, other, decorated_graph=None, moduli=MODULI_ST):
+    def mul_monomial(self, other, decorated_graph=None, moduli=MODULI_ST, base_ring=ZZ, check=True):
         r"""
         Return the multiplication of the polynomials ``self`` and ``other``.
 
@@ -1185,7 +1321,7 @@ class DecoratedGraphPolynomial(SageObject):
             sage: e2 = Exponent(kappa={0: (0, 1)})
             sage: p1 = DecoratedGraphPolynomial({e1: 1/3, e2: -3/5})
             sage: p2 = DecoratedGraphPolynomial({e1: 1, e2: 1})
-            sage: _ = p1.mul(p2)
+            sage: _ = p1.mul_monomial(p2)
         """
         data = {}
         for exp1, coeff1 in self._data.items():
@@ -1193,13 +1329,41 @@ class DecoratedGraphPolynomial(SageObject):
                 if decorated_graph is not None and exp1.sum_vanishes(exp2, decorated_graph, moduli):
                     continue
 
-                exp = exp1 + exp2
-                if exp in data:
-                    data[exp] += coeff1 * coeff2
-                else:
-                    data[exp] = coeff1 * coeff2
+                for exp, coeff in exp1.add_monomial(exp2, decorated_graph, base_ring, check).items():
+                    if exp in data:
+                        data[exp] += coeff * coeff1 * coeff2
+                    else:
+                        data[exp] = coeff * coeff1 * coeff2
 
         return self._new(data, self._mutable or other._mutable)
+
+    # TODO: add checks that the reduced multiplication coincide with multiply then reduce
+    def reduce(self, decorated_graph, moduli=MODULI_ST, inplace=False):
+        r"""
+        Return the polynomial obtained after removing the vanishing exponents.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: from admcycles.decorated_graph_polynomial import VectorPartition, Exponent, DecoratedGraphPolynomial
+            sage: e = Exponent(psi_leg={(2, 1): VectorPartition('(2)(1)')})
+            sage: p = DecoratedGraphPolynomial({e: 1/3})
+            sage: g = DecoratedGraph([1, 1, 1], [[], [], [1]], [(0, 1, 2), (0, 2, 2)])
+            sage: p.reduce(g)
+            0
+        """
+        if inplace and not self._mutable:
+            raise ValueError('imuutable polynomial; use a copy instead')
+        if inplace:
+            ans = self
+            keys = list(self._data)
+        else:
+            ans = self._new(self._data.copy(), self._mutable)
+            keys = self._data
+        for exp in keys:
+            if exp.vanishes(decorated_graph, moduli):
+                del ans._data[exp]
+        return ans
 
     def scalar_multiplication(self, other, inplace=False):
         r"""
@@ -1232,22 +1396,34 @@ class DecoratedGraphPolynomial(SageObject):
         r"""
         TESTS::
 
-            sage: from admcycles.decorated_graph_polynomial import kappa_monomial, psi_leg_monomial, psi_edge_monomial
-            sage: p = kappa_monomial(0, 2) + psi_leg_monomial(0, 1) + psi_leg_monomial(1, 1)
-            sage: q = kappa_monomial(0, 1) + psi_leg_monomial(1, 1) * psi_edge_monomial(0, 1)
-            sage: p * q
-            (kappa_1*kappa_2)_0 + (kappa_2)_0*psi_leg(1,1)[(1)]*psi_edge(0,1)[(1,0)] + (kappa_1)_0*psi_leg(0,1)[(1)] + psi_leg(0,1)[(1)]*psi_leg(1,1)[(1)]*psi_edge(0,1)[(1,0)] + (kappa_1)_0*psi_leg(1,1)[(1)] + psi_leg(1,1)[(1)^2]*psi_edge(0,1)[(1,0)]
+            sage: from admcycles.decorated_graph_polynomial import kappa_monomial, psi_leg_monomial, psi_edge_monomial, psi_loop_monomial
+
+        Products of monomials remaining monomials::
+
+            sage: psi_leg_monomial(0, 1) * psi_edge_monomial(0, 1)
+            psi_leg(0,1)[(1)]*psi_edge(0,1)[(1,0)]
+            sage: kappa_monomial(0, 1) * psi_leg_monomial(0, 1) * psi_leg_monomial(1, 1) * psi_edge_monomial(0, 1)
+            (kappa_1)_0*psi_leg(0,1)[(1)]*psi_leg(1,1)[(1)]*psi_edge(0,1)[(1,0)]
+
+        Products of monomials that get expanded::
+
+            sage: psi_leg_monomial(0, 1) * psi_leg_monomial(0, 1)
+            2*psi_leg(0,1)[(1)^2] + psi_leg(0,1)[(2)]
+            sage: psi_edge_monomial(0, 1) * psi_edge_monomial(1, 0)
+            psi_edge(0,1)[(1,0)(0,1)] + psi_edge(0,1)[(1,1)]
+            sage: psi_loop_monomial(0) * psi_loop_monomial(0)
+            2*psi_loop(0)[(1,0)^2] + psi_loop(0)[(2,0)] + 2*psi_loop(0)[(1,0)(0,1)] + 2*psi_loop(0)[(1,1)]
         """
         if type(self) is not type(other):
             return self.scalar_multiplication(other)
-        return self.mul(other)
+        return self.mul_monomial(other)
 
     def __pow__(self, n):
         return generic_power(self, n)
 
     def pullback(self, mor, mutable=False, moduli=MODULI_ST):
         r"""
-        We assume that we work in the powersum basis.
+        We always work in the monomial basis.
 
         INPUT:
 
@@ -1264,8 +1440,8 @@ class DecoratedGraphPolynomial(SageObject):
             sage: g = DecoratedGraph([1, 1], [[], []], [(0, 1, 1)])
             sage: m = g.edge_contraction_morphism([(0, 1, 1)])
             sage: p = kappa_monomial(0, 1)
-            sage: p.pullback(m)
-            (kappa_1)_0 + (kappa_1)_1
+            sage: (2*p).pullback(m)
+            2*(kappa_1)_0 + 2*(kappa_1)_1
 
         Simple examples of psi-leg pullbacks::
 
@@ -1284,16 +1460,23 @@ class DecoratedGraphPolynomial(SageObject):
             sage: m = g.edge_contraction_morphism([(0, 1, 1)])
             sage: p = psi_leg_monomial(0, 1, 3)
             sage: p.pullback(m)
-            -1/2*psi_leg(0,1)[(1)^3]*psi_leg(1,1)[(1)^3] + 3/2*psi_leg(0,1)[(2)(1)]*psi_leg(1,1)[(1)^3]
+            psi_leg(1,1)[(3)] + psi_leg(0,1)[(3)]
 
-        The pullback is a morphism of algebras between the polynomials::
+        The pullback is a morphism of algebras::
 
             sage: g = DecoratedGraph([1, 1], [[1, 1, 2], [1, 2, 2]], [(0, 1, 1)])
             sage: m = g.edge_contraction_morphism([(0, 1, 1)])
             sage: p1 = psi_leg_monomial(0, 1, 2)
             sage: p2 = psi_leg_monomial(0, 1, 3)
             sage: p3 = psi_leg_monomial(0, 2, 2)
-            sage: (p1 * p2 * p3).pullback(m) == p1.pullback(m) * p2.pullback(m) * p3.pullback(m)
+            sage: ans1 = (p1 * p2 * p3).pullback(m)
+            sage: ans1
+            psi_leg(0,1)[(2)]*psi_leg(1,1)[(3)]*psi_leg(0,2)[(2)] + psi_leg(0,1)[(3)]*psi_leg(1,1)[(2)]*psi_leg(1,2)[(2)]
+            sage: q1 = p1.pullback(m)
+            sage: q2 = p2.pullback(m)
+            sage: q3 = p3.pullback(m)
+            sage: ans2 = q1.mul_monomial(q2, g).mul_monomial(q3, g)
+            sage: ans1 == ans2
             True
 
         Simple examples of psi-loop pullbacks::
@@ -1315,15 +1498,15 @@ class DecoratedGraphPolynomial(SageObject):
             # kappa-classes are duplicated for each vertex in the preimage of a vertex in mor.codomain()
 
             # NOTE: here we are sharing dictionaries between exponents
-            # we do assume that Exponent are *never* modified
+            #       we do assume that Exponent are *never* modified
             # NOTE: DecoratedGraphMorphism does not support markings relabelling
 
             # split the kappa parts as a list of pairs (coeff, kappa)
             # TODO: kill the parts that does vanish
             if not exp.kappa:
-                kappa_list = [(one, exp.kappa)]
+                kappa_list = [exp.kappa]
             else:
-                kappa_list = [(one, {v: e for v, e in zip(preimages, exp.kappa.values())}) for preimages in itertools.product(*(vertex_preimages[v] for v in exp.kappa))]
+                kappa_list = [{v: e for v, e in zip(preimages, exp.kappa.values())} for preimages in itertools.product(*(vertex_preimages[v] for v in exp.kappa))]
             print('kappa_list = {}'.format(kappa_list))
 
             # for all of psi_leg, psi_loop and psi_edge the pullback steps are roughly the same
@@ -1333,93 +1516,80 @@ class DecoratedGraphPolynomial(SageObject):
             # * i a marking at u
             # * vp is a VectorPartition
 
-            # lifts the psi_leg part as a list of pairs (coeff, psi_leg)
-            print('computing psi_leg')
+            # lifts the psi_leg part
+            # TODO: remove vanishing terms
+            print('computing psi_leg...')
             if not exp.psi_leg:
-                psi_leg_list = [(one, exp.psi_leg)]
+                psi_leg_list = [exp.psi_leg]
             else:
                 psi_leg_list_list = []
                 for (v, i), vp in exp.psi_leg.items():
-                    psi_leg_list_vi = []
-                    preimage = list(mor.marking_preimage(v, i))
-                    assert sum(m for u, m in preimage) == mor._codomain._markings[v].count(i)
-                    # each vp get split over the different component of preimage
+                    preimage = [((u, i), m) for u, m in mor.marking_preimage(v, i)]
+                    assert sum(m for ui, m in preimage) == mor.codomain().marking_multiplicity(i, v)
                     if len(preimage) == 1:
-                        (u, m), = preimage
-                        psi_leg_list_list.append([(one, ((u, i, exp.psi_leg[v, i]),))])
+                        # single preimage
+                        (ui, m), = preimage
+                        psi_leg_list_list.append([[(ui, vp)]])
                     else:
-                        # for each part x of vp we apply the splitting property of the powersum basis p_v(I,J) = p_v(I) + p_v(J)
-                        # for each subsets I or J of the splitting we then project so that we get an expression in the basis
-                        components = [powersum_projection({vp: QQ.one()}, m).items() for u, m in preimage]
-                        psi_leg_list_list.append([(prod(coeff for (comp, coeff) in comps), tuple((u, i, comp) for (u, m), (comp, coeff) in zip(preimage, comps)))
-                                        for comps in itertools.product(*components)])
-                assert len(psi_leg_list_list) == len(exp.psi_leg)
-                psi_leg_list = [(prod(coeff for (coeff, uis_and_items) in terms),
-                                 {(u, i): comp for (coeff, uis_and_items) in terms
-                                               for (u, i, comp) in uis_and_items})
-                                for terms in itertools.product(*psi_leg_list_list)]
+                        # splitting into several groups of legs
+                        components = vp.ordered_splittings(len(preimage), [m for ui, m in preimage])
+                        psi_leg_list_list.append([[(ui, t) for (ui, m), t in zip(preimage, comp) if t] for comp in components])
+                psi_leg_list = [{ui: t for term in terms for (ui, t) in term} for terms in itertools.product(*psi_leg_list_list)]
             print('psi_leg_list = {}'.format(psi_leg_list))
 
-            # lifts the psi_loop part as a list of pairs (coeff, psi_loop)
+            # lifts the psi_loop part
+            # TODO: remove vanishing terms
             print('psi_loop')
             if not exp.psi_loop:
-                psi_loop_list = [(one, exp.psi_loop)]
+                psi_loop_list = [exp.psi_loop]
             else:
                 psi_loop_list_list = []
                 for v, vp in exp.psi_loop.items():
-                    psi_loop_list_v = []
-                    preimage = [u, m for (u, _, m) in mor._edge_preimages[v, v].items()]
-                    assert sum(m for u, m in preimage) == mor._codomain._loops[v]
-                    # each vp get split over the different component of preimage
+                    preimage = [(pre_vv, m) for u, m in mor.edge_preimage(v, v)]
+                    assert sum(m for u, m in preimage) == mor.codomain().edge_multiplicity(v, v)
                     if len(preimage) == 1:
-                        (u, m), = preimage
-                        psi_loop_list_list.append([(one, ((u, exp.psi_loop[v]),))])
+                        # single preimage
+                        (pre_vv, m), = preimage
+                        if pre_vv[0] == pre_vv[1] or vp.is_symmetric():
+                            # preimage is a loop or the monomial is symmetric
+                            psi_loop_list_list.append([[(pre_vv, vp)]])
+                        else:
+                            # preimage is an edge and monomial is not symmetric
+                            psi_loop_list_list.append([[(pre_vv, vp)], [(pre_vv, vp.permute((1, 0)))]])
                     else:
-                        components = [wreath_powersum_projection({vp: QQ.one()}, m).items() for u, m in preimage]
-                        psi_leg_list_list.append([(prod(coeff for (comp, coeff) in comps), tuple((u, i, comp) for (u, m), (comp, coeff) in zip(preimage, comps)))
-                                        for comps in itertools.product(*components)])
-                assert len(psi_leg_list_list) == len(exp.psi_leg)
-                psi_leg_list = [(prod(coeff for (coeff, uis_and_items) in terms),
-                                 {(u, i): comp for (coeff, uis_and_items) in terms
-                                               for (u, i, comp) in uis_and_items})
-                                for terms in itertools.product(*psi_leg_list_list)]
+                        raise NotImplementedError
+                psi_loop_list = [{pre_vv: t for term in terms for (pre_vv, t) in term} for terms in itertools.product(*psi_loop_list_list)]
             print('psi_loop_list = {}'.format(psi_loop_list))
 
-            # lifts the psi_edge part as a list of pairs (coeff, psi_edge)
+            # lifts the psi_edge part
+            # TODO: remove vanishing terms
             print('psi_edge')
             if not exp.psi_edge:
-                psi_edge_list = [(one, exp.psi_edge)]
+                psi_edge_list = [exp.psi_edge]
             else:
+                psi_edge_list_list = []
                 for (u, v), vp in exp.psi_edge.items():
-                    psi_edge_list_uv = []
-                    preimage = [(uu, vv, m) for (uu, vv), m in mor._edge_preimages[u, v].items()]
-                    if any(uu == vv for uu, vv, m in preimage):
-                        raise NotImplementedError
-                    assert sum(m for (uu, vv, m) in preimage.items()) == mor._codomain.edge_multiplicity(u, v)
-                    # each vp get split over the different component of preimage
+                    preimage = list(mor.edge_preimage(u, v).items())
+                    assert sum(m for pre_uv, m in preimage) == mor.codomain().edge_multiplicity(u, v)
                     if len(preimage) == 1:
-                        (u, v, m), = preimage
-                        psi_edge_list_list.append([(one, ((u, v, exp.psi_edge[u, v]),))])
+                        # single preimage
+                        (pre_uv, m), = preimage
+                        psi_edge_list_list.append([[(pre_uv, vp)]])
                     else:
-                        components = [powersum_projection({vp: QQ.one()}, m).items() for (u, v, m) in preimage]
-                        psi_edge_list_list.append([(prod(coeff for (comp, coeff) in comps), tuple((u, v, comp) for (u, v, m), (comp, coeff) in zip(preimage, comps)))
-                                        for comps in itertools.product(*components)])
-                assert len(psi_edge_list_list) == len(exp.psi_edge)
-                psi_edge_list = [(prod(coeff for (coeff, uvs_and_items) in terms),
-                                 {(u, v): comp for (coeff, uvs_and_items) in terms
-                                               for (u, v, comp) in uvs_and_items})
-                                for terms in itertools.product(*psi_leg_list_list)]
+                        # splitting into several groups of edges
+                        components = vp.ordered_splittings(len(preimage), [m for ui, m in preimage])
+                        psi_edge_list_list.append([[(pre_uv, t) for (pre_uv, m), t in zip(preimage, comp) if t] for comp in components])
+                psi_edge_list = [{pre_uv: t for term in terms for (pre_uv, t) in term} for terms in itertools.product(*psi_edge_list_list)]
             print('psi_edge_list = {}'.format(psi_edge_list))
 
-            # Add the lifts to the current data
-            for (kappa_coeff, kappa), (leg_coeff, psi_leg), (edge_coeff, psi_edge), (loop_coeff, psi_loop) in itertools.product(kappa_list, psi_leg_list, psi_edge_list, psi_loop_list):
-                coeff = poly_coeff * kappa_coeff * leg_coeff * edge_coeff * loop_coeff
+            # compose the liftings
+            # TODO: can we be smarter than iterating through the whole product?
+            for kappa, psi_leg, psi_edge, psi_loop in itertools.product(kappa_list, psi_leg_list, psi_edge_list, psi_loop_list):
                 exp = Exponent(kappa=kappa, psi_leg=psi_leg, psi_edge=psi_edge, psi_loop=psi_loop)
                 if exp in data:
-                    # Could this case happen at all?
-                    data[exp] += coeff
-                else:
-                    data[exp] = coeff
+                    data[exp] += poly_coeff
+                elif not exp.vanishes(mor.domain(), moduli):
+                    data[exp] = poly_coeff
 
         return DecoratedGraphPolynomial(data, mutable)
 
