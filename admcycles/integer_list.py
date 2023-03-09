@@ -155,6 +155,8 @@ def integer_lists_lex(min_sum, max_sum, floor, ceiling):
     """
     if len(floor) != len(ceiling):
         raise ValueError('integer_lists_lex: invalid arguments')
+    floor = list(map(int, floor))
+    ceiling = list(map(int, ceiling))
     min_sum = max(min_sum, sum(floor))
     max_sum = min(max_sum, sum(ceiling))
     ceiling = [j - i for i, j in zip(floor, ceiling)]
