@@ -322,6 +322,29 @@ class DecoratedGraph(SageObject):
             raise ValueError('not an edge')
         return (u, v)
 
+    def _check_marking(self, l):
+        r"""
+        TESTS::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: g = DecoratedGraph([1, 1, 1], [[1, 2, 2], [2], [1, 3]], [(0, 0, 2), (0, 1), (0, 2)])
+            sage: g._check_marking('a')
+            Traceback (most recent call last):
+            ...
+            TypeError: invalid marking; must be a non-negative integer
+            sage: g._check_marking(-1)
+            Traceback (most recent call last):
+            ...
+            ValueError: negative marking; must be a non-negative integer
+        """
+
+        if not isinstance(l, numbers.Integral):
+            raise TypeError('invalid marking; must be a non-negative integer')
+        l = int(l)
+        if l < 0:
+            raise ValueError('negative marking; must be a non-negative integer')
+        return l
+
     def has_edge(self, u, v, check=True):
         r"""
         Return whether this graph has an edge between the vertices ``u` and ``v``.
@@ -580,6 +603,39 @@ class DecoratedGraph(SageObject):
             return self._graph.edge_label(u, v)
         else:
             return 0
+
+    def marking_multiplicity(self, l, v=None, check=True):
+        r"""
+        Return the marking multiplicity of ``l``.
+
+        INPUT:
+
+        l: non-negative integer
+          the label
+
+        v: optional non-negative integer
+          a vertex. If provided, will return the multiplicity of the marking at the vertex
+          ``v`` in the graph
+
+        check: boolean (default ``True``)
+          whether the input is checked for consistency
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: g = DecoratedGraph([1, 1, 1], [[1, 2, 2], [2], [1, 3]], [(0, 0, 2), (0, 1), (0, 2)])
+            sage: g.marking_multiplicity(1)
+            2
+            sage: g.marking_multiplicity(1, 1)
+            0
+        """
+        if check:
+            v = self._check_vertex(v) if v is not None else None
+            l = self._check_marking(l)
+        if v is None:
+            return sum(self._markings[v].count(l) for v in self.vertices())
+        else:
+            return self._markings[v].count(l)
 
     def vertices(self):
         r"""
