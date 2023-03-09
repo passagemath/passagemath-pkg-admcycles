@@ -881,7 +881,7 @@ def psi_leg_exponent(v, i, d=1):
     d = int(d)
     return Exponent(psi_leg={(v, i): VectorPartition._new(((d, d, 1),))})
 
-def psi_edge_exponent(u, v, du=1, dv=0):
+def psi_edge_exponent(u, v, vp=None):
     r"""
     Return the psi class on the half edge adjacent to ``u`` between ``u`` and ``v``
 
@@ -892,21 +892,22 @@ def psi_edge_exponent(u, v, du=1, dv=0):
         Exponent(psi_edge={(0, 1): VectorPartition('(1,0)')})
         sage: psi_edge_exponent(1, 0)
         Exponent(psi_edge={(0, 1): VectorPartition('(0,1)')})
-        sage: psi_edge_exponent(2, 1, 3, 2)
+        sage: psi_edge_exponent(2, 1, (3, 2))
         Exponent(psi_edge={(1, 2): VectorPartition('(2,3)')})
+        sage: psi_edge_exponent(0, 1, [(2,3),(2,3),(1,1)])
+        Exponent(psi_edge={(0, 1): VectorPartition('(3,2)^2(1,1)')})
     """
-    if not isinstance(u, numbers.Integral) or u < 0 or not isinstance(v, numbers.Integral) or v < 0 or u == v:
+    if not isinstance(u, numbers.Integral) or not isinstance(v, numbers.Integral) or u < 0 or v < 0:
         raise ValueError('psi_edge_exponent: invalid vertices')
-    if not isinstance(du, numbers.Integral) or du <= 0 or not isinstance(v, numbers.Integral) or dv < 0 or du + dv == 0:
-        raise ValueError('psi_edge_exponent: invalid degrees')
-    u = int(u)
-    v = int(v)
-    du = int(du)
-    dv = int(dv)
+    if not isinstance(vp, VectorPartition):
+        if isinstance(vp, (tuple, list)) and len(vp) == 2 and isinstance(vp[0], numbers.Integral) and isinstance(vp[1], numbers.Integral):
+            vp = [vp]
+        if not isinstance(vp, (tuple, list)) or not vp or any(len(data) != 2 for data in vp):
+            raise ValueError('invalid vector partition')
+        vp = VectorPartition(vp)
     if u < v:
-        return Exponent(psi_edge={(u, v): VectorPartition._new(((du + dv, du, dv, 1),))})
-    else:
-        return Exponent(psi_edge={(v, u): VectorPartition._new(((du + dv, dv, du, 1),))})
+        vp = vp.permute((1, 0))
+    return Exponent(psi_edge={(u, v): vp})
 
 def psi_loop_exponent(u, d1=1, d2=0):
     r"""
@@ -1423,11 +1424,21 @@ class DecoratedGraphPolynomial(SageObject):
 
     def pullback(self, mor, mutable=False, moduli=MODULI_ST):
         r"""
-        We always work in the monomial basis.
+        Return the pullback of this polynomial using ``mor``.
+
+        This polynomial is considered as sitting on ``mor.codomain()`` and the
+        result is a polynomial on ``mor.domain()``.
 
         INPUT:
 
-        - ``mor`` - a :class:`~admcycles.decorated_graph.DecoratedGraphMorphism`
+        mor: a :class:`~admcycles.decorated_graph.DecoratedGraphMorphism`
+          morphism
+
+        mutable: optional boolean (default ``False``)
+          whether the resulting polynomial should be mutable
+
+        moduli: a moduli (default ``MODULI_ST``)
+          make simplification according to the moduli
 
         EXAMPLES::
 
@@ -1481,11 +1492,13 @@ class DecoratedGraphPolynomial(SageObject):
 
         Simple examples of psi-loop pullbacks::
 
-            sage: from admcycles.decorated_graph_polynomial import psi_edge_monomial
+            sage: from admcycles.decorated_graph_polynomial import psi_loop_monomial
 
-            sage: g = DecoratedGraph([1, 1, 1], [[], [], []], [(0, 1, 2), (0, 2, 1), (1, 2, 1)])
-            sage: m = g.edge_contraction_morphism([(0, 2, 1)])
-            sage: p1 = psi_edge_monomial(
+            sage: g = DecoratedGraph([0, 0, 1], [[], [], []], [(0, 0, 2), (0, 1, 2), (0, 2, 1), (1, 2, 1)])
+            sage: m = g.edge_contraction_morphism([(0, 1, 1)])
+            sage: psi_loop_monomial(0).pullback(m)
+            sage: psi_loop_monomial(0, 1, 1).pullback(m)
+            sage: psi_loop_monomial(0, 1, 1) * psi_loop_monomial
         """
         self._check(mor._codomain, moduli)
 
@@ -1627,9 +1640,16 @@ def psi_leg_monomial(v, i, n=1, base_ring=QQ, mutable=False):
     """
     return DecoratedGraphPolynomial({psi_leg_exponent(v, i, n): base_ring.one()}, mutable=mutable)
 
-def psi_edge_monomial(u, v, du=1, dv=0, base_ring=QQ, mutable=False):
+def psi_edge_monomial(u, v, vp=None, base_ring=QQ, mutable=False):
     r"""
     Return the psi class on the half edge adjacent to ``u`` between ``u`` and ``v``.
+
+    INPUT:
+
+    u, v: non-negative integers
+      vertices that are the two endpoints of the edge
+
+    vp: a list of pairs of non-negative integers
 
     EXAMPLES::
 
