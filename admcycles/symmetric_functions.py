@@ -131,6 +131,42 @@ def get_basis(arg, default=BASIS_MONOMIAL):
         raise TypeError("invalid basis; must be a string 'm', 'p', 'e' or 'h' (got {!r})".format(arg))
 
 
+def is_wreath_symmetric(p, k):
+    r"""
+    Return whether ``p`` is a wreath-symmetric polynomial.
+
+    INPUT:
+
+    p: multivariate polynomial
+
+    k: number of variables in each group
+
+    EXAMPLES::
+
+        sage: from admcycles.symmetric_functions import is_wreath_symmetric
+        sage: R.<x1,y1,x2,y2,x3,y3> = QQ[]
+        sage: is_wreath_symmetric(x1 + y1 + x2 + y2 + x3 + y3, 2)
+        True
+        sage: is_wreath_symmetric(x1*y1 + x2*y2 + x3*y3, 2)
+        True
+        sage: is_wreath_symmetric(x1^2*y1 + x2^2*y2 + x3^2*y3, 2)
+        False
+        sage: is_wreath_symmetric(x1^2*y1 + x1*y1^2 + x2^2*y2 + x2*y2^2 + x3^2*y3 + x3*y3^2, 2)
+        True
+    """
+    R = p.parent()
+    gens = R.gens()
+    if len(gens) % k:
+        raise ValueError
+    n = len(gens) // k
+    if n == 1 or k == 1:
+        return p.is_symmetric()
+
+    from sage.libs.gap.libgap import libgap
+    G = libgap.WreathProduct(libgap.SymmetricGroup(k), libgap.SymmetricGroup(n))
+    return p.is_symmetric(G)
+
+
 def to_exp_dict(l):
     d = defaultdict(int)
     for v in l:
@@ -305,34 +341,6 @@ def powersum_projection(dic, n, inplace=False):
                 term = dict_pow(VectorPartition._powersum_projection_on_basis(x), x[-1])
                 vp_projection = dict_mul(vp_projection, term)
             dict_add_inplace(dic, vp_projection, coeff)
-    return dic
-
-def wreath_powersum_projection(dic, n, inplace=False):
-    r"""
-    EXAMPLES::
-
-        sage: from admcycles.symmetric_functions import VectorPartition, wreath_powersum_projection
-
-        sage: dic = {VectorPartition('(3,2)'): 1}
-        sage: pp = wreath_powersum_projection(dic, 3, True)
-        sage: R = QQ['x0,y0,x1,y1,x2,y2']
-        sage: sum(coeff * vp.expand_wreath_powersum(R) for vp, coeff in dic.items())
-        x0^3*y0^2 + x0^2*y0^3 + x1^3*y1^2 + x1^2*y1^3 + x2^3*y2^2 + x2^2*y2^3
-        sage: sum(coeff * vp.expand_wreath_powersum(R) for vp, coeff in pp.items())
-        x0^3*y0^2 + x0^2*y0^3 + x1^3*y1^2 + x1^2*y1^3 + x2^3*y2^2 + x2^2*y2^3
-    """
-    # TODO: too naive?
-    if not inplace:
-        dic = dic.copy()
-    for vp, coeff in list(dic.items()):
-        if not vp.is_strict():
-            raise ValueError('wreath_powersum_projection: not a strict partition')
-        for vp2 in vp.permutation_orbit():
-            dic[vp2] = coeff
-    powersum_projection(dic, n, inplace=True)
-    for vp in list(dic):
-        if not vp.is_strict():
-            del dic[vp]
     return dic
 
 
@@ -687,6 +695,33 @@ class VectorPartition(SageObject):
                     yield vp2
                     done.add(vp2)
                     todo.append(vp2)
+
+    def wreath_orbit(self):
+        r"""
+        Iterate through the wreath orbit.
+
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import VectorPartition
+
+            sage: vp = VectorPartition('(1,0)^2')
+            sage: list(vp.wreath_orbit())
+            [VectorPartition('(0,1)^2'),
+             VectorPartition('(1,0)(0,1)'),
+             VectorPartition('(1,0)^2')]
+
+            sage: vp = VectorPartition('(1,1,1)')
+            sage: list(vp.wreath_orbit())
+            [VectorPartition('(1,1,1)')]
+        """
+        if not self.is_partition_partition():
+            raise ValueError('wreath_orbit: not a partition partition')
+
+        # For each part we look at
+        permutations = [multiset_permutations(x[1:-1]) for x in self._data]
+        multiplicities = [x[-1] for x in self._data]
+        for x in itertools.product(*[itertools.combinations_with_replacement(P, m) for P, m in zip(permutations, multiplicities)]):
+            yield VectorPartition(sum(x, ()))
 
     def __getitem__(self, i):
         return self._data[i]
@@ -1166,10 +1201,14 @@ class VectorPartition(SageObject):
             sage: vp = VectorPartition('(1,0)')
             sage: vp.expand_wreath_monomial(QQ['x0,y0,x1,y1'])
             x0 + y0 + x1 + y1
+
+            sage: vp = VectorPartition('(1,0)^2')
+            sage: vp.expand_wreath_monomial(QQ['x0,y0,x1,y1'])
+            x0*x1 + y0*x1 + x0*y1 + y0*y1
         """
-        if not self.is_strict():
-            raise ValueError('expand_wreath_monomial: not a strict vector partition')
-        return R.sum(vp.expand_monomial(R) for vp in self.permutation_orbit())
+        if not self.is_partition_partition():
+            raise ValueError('expand_wreath_monomial: not a partition partition')
+        return R.sum(vp.expand_monomial(R) for vp in self.wreath_orbit())
 
     def expand_powersum(self, R):
         r"""
@@ -1206,15 +1245,6 @@ class VectorPartition(SageObject):
         gens, n = self._check_polynomial_ring(R)
         return R.sum(coeff * vp.expand_monomial(R) for vp, coeff in self.powersum_to_monomial(n).items())
 
-    def expand_wreath_powersum(self, R):
-        r"""
-        Expand the wreath powersum polynomial associated to this vector partition in
-        the polynomial ring ``R``.
-        """
-        if not self.is_strict():
-            raise ValueError('expand_wreath_powersum: not a strict vector partition')
-        return R.sum(vp.expand_powersum(R) for vp in self.permutation_orbit())
-
     def expand_elementary(self, R):
         r"""
         Return the elementary polynomial associated to this vector partition in
@@ -1245,11 +1275,6 @@ class VectorPartition(SageObject):
         gens, n = self._check_polynomial_ring(R)
         return R.sum(coeff * vp.expand_monomial(R) for vp, coeff in self.elementary_to_monomial(n).items())
 
-    def expand_wreath_elementary(self, R):
-        if not self.is_strict():
-            raise ValueError('expand_wreath_elementary: not a strict vector partition')
-        return R.sum(vp.expand_elementary() for vp in self.permutation_orbit())
-
     def expand_homogeneous(self, R):
         r"""
         Return the complete homogeneous polynomial associated to this vector partition
@@ -1269,11 +1294,6 @@ class VectorPartition(SageObject):
             return R.one()
         gens, n = self._check_polynomial_ring(R)
         return R.sum(coeff * vp.expand_monomial(R) for vp, coeff in self.homogeneous_to_monomial(n).items())
-
-    def expand_wreath_homogeneous(self):
-        if not self.is_strict():
-            raise ValueError('expand_wreath_homogeneous: not a strict vector partition')
-        return R.sum(vp.expand_homogeneous() for vp in self.permutation_orbit())
 
     ###################
     # Change of bases #
@@ -1308,26 +1328,6 @@ class VectorPartition(SageObject):
             return {self: ZZ.one()}
         return self._base_change(basis1, basis2)(self)
 
-    def wreath_change_of_basis(self, basis1, basis2):
-        r"""
-        EXAMPLES::
-
-            sage: from admcycles.symmetric_functions import VectorPartition
-            sage: vp = VectorPartition('(2,0)(1,1)^2')
-            sage: _ = vp.wreath_change_of_basis('m', 'p')
-            sage: _ = vp.wreath_change_of_basis('p', 'm')
-        """
-        basis1 = get_basis(basis1)
-        basis2 = get_basis(basis2)
-        if basis1 not in [BASIS_MONOMIAL, BASIS_POWERSUM] or basis2 not in [BASIS_MONOMIAL, BASIS_POWERSUM]:
-            raise ValueError('only monomial and powersum exist for wreath polynomials')
-        if basis1 == basis2:
-            return {self: ZZ.one()}
-        elif basis1 == BASIS_MONOMIAL:
-            return self.wreath_monomial_to_wreath_powersum()
-        else:
-            return self.wreath_powersum_to_wreath_monomial()
-
     def _multiplicative_to_monomial(self, on_basis, n=None):
         if not self:
             return {self: ZZ.one()}
@@ -1361,34 +1361,6 @@ class VectorPartition(SageObject):
             True
         """
         return self._multiplicative_to_monomial(self._powersum_to_monomial_on_basis, n)
-
-    def wreath_powersum_to_wreath_monomial(self, n=None):
-        r"""
-        Return a dictionary of the expression of this partition partition
-        interpreted as a wreath powersum in the wreath monomial basis.
-
-        EXAMPLES::
-
-            sage: from admcycles.symmetric_functions import VectorPartition
-            sage: VectorPartition('(3,2,1)').wreath_powersum_to_wreath_monomial()
-            {VectorPartition('(3,2,1)'): 1}
-
-            sage: vp = VectorPartition('(1,1)(1,0)^2')
-            sage: ans = {VectorPartition('(1,1)(1,0)^2'): 2,
-            ....:        VectorPartition('(2,0)(1,1)'): 1,
-            ....:        VectorPartition('(2,1)(1,0)'): 2,
-            ....:        VectorPartition('(3,1)'): 1}
-            sage: vp.wreath_powersum_to_wreath_monomial() == ans
-            True
-        """
-        if not self:
-            return {self: ZZ.one()}
-        if not self.is_strict():
-            raise ValueError('wreath_powersum_to_wreath_monomial: not a strict partition')
-
-        # TODO: maybe implement something less naive?
-        ans = dict_sum(vp.powersum_to_monomial() for vp in self.permutation_orbit())
-        return {vp: coeff for vp, coeff in ans.items() if vp.is_strict()}
 
     @staticmethod
     def _elementary_to_monomial_on_basis(x, n):
@@ -1490,30 +1462,6 @@ class VectorPartition(SageObject):
         while remaining:
             item = max(remaining, key=lambda vp: len(vp))
             x = item.powersum_to_monomial()
-            coeff = remaining[item] / ZZ(x[item])
-            if item in ans:
-                ans[item] += coeff
-            else:
-                ans[item] = coeff
-            dict_add_inplace(remaining, x, -coeff)
-        return ans
-
-    def wreath_monomial_to_wreath_powersum(self):
-        r"""
-        Return a dictionary of the expression of this vector partition
-        interpreted as a monomial in the powersum basis.
-
-        EXAMPLES::
-
-            sage: from admcycles.symmetric_functions import VectorPartition
-            sage: VectorPartition('(2,1)').wreath_monomial_to_wreath_powersum()
-            {VectorPartition('(2,1)'): 1}
-        """
-        ans = {}
-        remaining = {self: QQ.one()}
-        while remaining:
-            item = max(remaining, key=lambda vp: len(vp))
-            x = item.wreath_powersum_to_wreath_monomial()
             coeff = remaining[item] / ZZ(x[item])
             if item in ans:
                 ans[item] += coeff
@@ -1813,22 +1761,22 @@ class VectorPartition(SageObject):
         EXAMPLES::
 
             sage: from admcycles.symmetric_functions import VectorPartition
+
             sage: vp = VectorPartition('(1,0)')
-            sage: ans = {VectorPartition('(1,0)(0,1)'): 2,
-            ....:        VectorPartition('(1,0)^2'): 2,
-            ....:        VectorPartition('(1,1)'): 2,
-            ....:        VectorPartition('(2,0)'): 1}
-            sage: vp.wreath_monomial_product(vp) == ans
+            sage: ans = vp.wreath_monomial_product(vp)
+            sage: ans == {VectorPartition('(1,0)^2'): 2,
+            ....:         VectorPartition('(1,1)'): 2,
+            ....:         VectorPartition('(2,0)'): 1}
             True
 
             sage: R = QQ['x0,x1,y0,y1,z0,z1']
             sage: vp.expand_wreath_monomial(R)**2 == sum(coeff * vp2.expand_wreath_monomial(R) for vp2, coeff in ans.items())
             True
         """
-        # TODO: do something less naive than filtering here!
+        # TODO: highly inefficient... should do something less naive.
         ans = {}
-        for vp1, vp2 in itertools.product(self.permutation_orbit(), other.permutation_orbit()):
-            dict_add_inplace(ans, {vp: coeff for vp, coeff in vp1.monomial_product(vp2, n).items() if vp.is_strict()})
+        for vp1, vp2 in itertools.product(self.wreath_orbit(), other.wreath_orbit()):
+            dict_add_inplace(ans, {vp: coeff for vp, coeff in vp1.monomial_product(vp2, n).items() if vp.is_partition_partition()})
         return ans
 
 def multiplicity_splitting_rec(mult1, mult2, res, i):
@@ -2216,30 +2164,4 @@ def base_change_matrix(d, n, basis1, basis2):
     for vp1 in vps:
         for vp2, coeff in vp1.change_of_basis(basis1, basis2).items():
             ans[indices[vp1], indices[vp2]] = coeff
-    return ans
-
-def wreath_base_change_matrix(d, n, basis1, basis2):
-    r"""
-    INPUT:
-
-    d - dimension
-
-    n - sum
-
-    EXAMPLES::
-
-        sage: from admcycles.symmetric_functions import wreath_base_change_matrix
-        sage: wreath_base_change_matrix(2, 3, 'p', 'm')
-        [1 0 0 0 0]
-        [0 1 0 0 0]
-        [1 0 1 0 0]
-        [0 1 0 1 0]
-        [0 1 0 3 6]
-    """
-    pps = list(partition_partitions_d_n(d, n))
-    indices = {pp: i for i, pp in enumerate(pps)}
-    ans = matrix(QQ, len(pps))
-    for pp1 in pps:
-        for pp2, coeff in pp1.wreath_change_of_basis(basis1, basis2).items():
-            ans[indices[pp1], indices[pp2]] = coeff
     return ans

@@ -12,8 +12,8 @@ import unittest
 
 from admcycles.symmetric_functions import (get_basis, VectorPartition,
         vector_partitions_d_n, vector_partitions_v, partition_partitions_d_n,
-        dict_mul, base_change_matrix, wreath_base_change_matrix,
-        powersum_projection)
+        strict_vector_partitions_d_n, dict_mul, base_change_matrix, powersum_projection,
+        is_wreath_symmetric)
 
 class TestVectorPartitions(unittest.TestCase):
     def test_comparison2(self):
@@ -166,17 +166,6 @@ class TestMacMahon(unittest.TestCase):
                 ans2 = vp2.change_of_basis(basis1, basis2)
                 ans = (vp1 + vp2).change_of_basis(basis1, basis2)
                 self.assertEqual(dict_mul(ans1, ans2), ans)
-
-    def test_wreath_powersum_algebra(self):
-        test_cases = [(VectorPartition('(1,0)'), VectorPartition('(1,0)')),
-                      (VectorPartition('(1,0)^2'), VectorPartition('(1,1)')),
-                      (VectorPartition('(1,1)(1,0)'), VectorPartition('(1,0)')),
-                      (VectorPartition('(1,0,0)(1,1,0)'), VectorPartition('(2,0,0)(1,1,0)^2'))]
-        for vp1, vp2 in test_cases:
-            ans1 = vp1.wreath_powersum_to_wreath_monomial()
-            ans2 = vp2.wreath_powersum_to_wreath_monomial()
-            ans = (vp1 + vp2).wreath_powersum_to_wreath_monomial()
-            self.assertEqual(dict_mul(ans1, ans2, VectorPartition.wreath_monomial_product), ans)
  
     def test_change_of_basis_compatibilities(self):
         test_cases = [(1, 1), (1, 2), (1, 3), (2, 1), (2, 2), (2, 3), (2, 4), (3, 2), (3, 3), (3, 4)]
@@ -208,13 +197,6 @@ class TestMacMahon(unittest.TestCase):
             self.assertTrue((PH * HM * MP).is_one())
             self.assertTrue((PE * EM * MP).is_one())
 
-    def test_wreath_change_of_basis_compatibilities(self):
-        test_cases = [(1, 1), (1, 2), (1, 3), (2, 1), (2, 2), (2, 3), (2, 4), (3, 2), (3, 3), (3, 4)]
-        for d, n in test_cases:
-            PM = wreath_base_change_matrix(d, n, 'p', 'm')
-            MP = wreath_base_change_matrix(d, n, 'm', 'p')
-            self.assertTrue((PM * MP).is_one())
-
     def test_wreath_monomial_expansion2(self):
         from sage.rings.rational_field import QQ
         R1 = self.polynomial_ring(2, 1)
@@ -222,6 +204,8 @@ class TestMacMahon(unittest.TestCase):
         R3 = self.polynomial_ring(2, 3)
         for n in range(1, 5):
             for R in [R1, R2, R3]:
+                for pp in partition_partitions_d_n(2, n):
+                    self.assertTrue(is_wreath_symmetric(pp.expand_wreath_monomial(R), 2))
                 ans1 = R.sum(vp.expand_monomial(R) for vp in vector_partitions_d_n(2, n))
                 ans2 = R.sum(pp.expand_wreath_monomial(R) for pp in partition_partitions_d_n(2, n))
                 self.assertEqual(ans1, ans2)
