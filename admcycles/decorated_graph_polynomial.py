@@ -66,7 +66,7 @@ def dict_lex_cmp(d1, d2):
 # TODO: the datastructure is not optimal. We need a fast access to the list
 # of used vertices/edges.
 # It would already be better if keys were always vertices.
-# Single dict with values v -> (kappa at v, psi_leg at v, psi_edge at v, psi_loop at v)?
+# Single dict with values v -> (kappa at v, psi_leg at v, psi_edge at v)?
 # (and use a global trivial tuple and VectorPartition?)
 # where we duplicate edge information
 # (would also be more efficient to compute the local degree at v, see in the function
@@ -76,41 +76,37 @@ class Exponent:
     Exponent corresponding to a monomial in a polynomial decoration of a stable
     graph.
 
-    This exponent class holds 4 dictionary attributes: ``kappa``, ``psi_leg``,
-    ``psi_edge`` and ``psi_loop``
+    This exponent class holds 3 dictionaries attributes: ``kappa``, ``psi_leg``,
+    ``psi_edge``
     - ``kappa`` encodes kappa classes at vertices. Keys are vertices
       (non-negative integers), values are ``tuple``.
     - ``psi_leg`` encodes psi classes on legs. Keys are pairs ``(v, l)``
       where ``v`` is a vertex and ``l`` a leg class. Values are
       non-empty ``VectorPartition`` of degree one (aka partition).
     - ``psi_edge`` encodes psi classes on edges. Keys are edges ``(u, v)``
-      (with ``u < v``). Values are non-empty ``VectorPartition``.
-    - ``psi_loop`` encodes psi classes on self-loops. Keys are vertices
-      and values are partition partitions
+      (with ``u < v``). Values are non-empty ``VectorPartition``. If a
+      loop we ask furthermore for the partition to be strict.
 
     EXAMPLES::
 
         sage: from admcycles.decorated_graph_polynomial import Exponent, VectorPartition
         sage: e = Exponent(kappa={0: (1,)},
         ....:              psi_leg={(2, 1): VectorPartition('(3)^2(1)')},
-        ....:              psi_edge={(0, 1): VectorPartition('(2,0)(1,1)^2(0,1)')},
-        ....:              psi_loop={1: VectorPartition('(2,0)(1,1)')})
+        ....:              psi_edge={(0, 1): VectorPartition('(2,0)(1,1)^2(0,1)')})
         sage: e
         Exponent(kappa={0: (1,)},
                  psi_leg={(2, 1): VectorPartition('(3)^2(1)')},
-                 psi_edge={(0, 1): VectorPartition('(2,0)(1,1)^2(0,1)')},
-                 psi_loop={1: VectorPartition('(2,0)(1,1)')})
+                 psi_edge={(0, 1): VectorPartition('(2,0)(1,1)^2(0,1)')})
     """
-    __slots__ = ['kappa', 'psi_leg', 'psi_edge', 'psi_loop', '_hash']
+    __slots__ = ['kappa', 'psi_leg', 'psi_edge', '_hash']
 
     def __init__(self, kappa=None, psi_leg=None,
-                 psi_edge=None, psi_loop=None, check=True):
+                 psi_edge=None, check=True):
 
         self.kappa = kappa if kappa is not None else {}
 
         self.psi_leg = psi_leg if psi_leg is not None else {}
         self.psi_edge = psi_edge if psi_edge is not None else {}
-        self.psi_loop = psi_loop if psi_loop is not None else {}
 
         if check:
             self._check()
@@ -137,7 +133,7 @@ class Exponent:
 
             sage: monom = ([[], []], {2: 1})
             sage: Exponent.from_kappa_psi_monomial(stgraph, monom)
-            Exponent(psi_loop={0: VectorPartition('(1,0)')})
+            Exponent(psi_edge={(0, 0): VectorPartition('(1,0)')})
 
             sage: monom = ([[], []], {6: 1, 8:1})
             sage: Exponent.from_kappa_psi_monomial(stgraph, monom)
@@ -181,9 +177,11 @@ class Exponent:
                 if l0 in mpsi or l1 in mpsi:
                     exp.append((mpsi.get(l0, 0), mpsi.get(l1, 0)))
             if exp:
-                psi_edge[u, v] = VectorPartition(exp)
+                vp = VectorPartition(exp)
+                if u == v:
+                    vp = vp.to_partition_partition()
+                psi_edge[u, v] = vp
 
-        psi_loop = {}
         for v in dg.vertices():
             if not dg._loops[v]:
                 continue
@@ -197,10 +195,10 @@ class Exponent:
                     else:
                         exp.append((e1, e0))
             if exp:
-                psi_loop[v] = VectorPartition(exp)
+                psi_edge[v, v] = VectorPartition(exp)
 
         # TODO: set check=False below
-        return Exponent(kappa, psi_leg, psi_edge, psi_loop, check=True)
+        return Exponent(kappa, psi_leg, psi_edge, check=True)
 
     def _check(self, decorated_graph=None):
         r"""
@@ -210,7 +208,7 @@ class Exponent:
 
         Test that vanishing is correctly dectected::
         """
-        if not isinstance(self.kappa, dict) or not isinstance(self.psi_leg, dict) or not isinstance(self.psi_edge, dict) or not isinstance(self.psi_loop, dict):
+        if not isinstance(self.kappa, dict) or not isinstance(self.psi_leg, dict) or not isinstance(self.psi_edge, dict):
             raise ValueError('non dictionary attribute')
 
         for v, e in self.kappa.items():
@@ -218,38 +216,28 @@ class Exponent:
                 decorated_graph._check_vertex(v)
             elif not isinstance(v, numbers.Integral) or v < 0:
                 raise ValueError("invalid vertex {!r} in kappa".format(v))
-
-            if not isinstance(e, tuple) or not all(x >= 0 for x in e) or not e:
-                raise TypeError("invalid exponent {!r} in kappa".format(e))
+            if not isinstance(e, tuple) or not all(x >= 0 for x in e) or not e or not e[-1]:
+                raise TypeError("invalid exponent {!r} in kappa at vertex v={}".format(e, v))
 
         for (v, l), e in self.psi_leg.items():
             if decorated_graph is not None:
                 decorated_graph._check_vertex(v)
             elif not isinstance(v, numbers.Integral) or v < 0:
-                raise ValueError("invalid vertex {!r} in psi_leg".format(v))
-
+                raise ValueError("invalid vertex v={!r} in psi_leg".format(v))
             if not isinstance(l, numbers.Integral) or l < 0 or (decorated_graph is not None and l not in decorated_graph._markings[v]):
-                raise TypeError("invalid leg {!r} in at v={!r} in psi_leg".format(l, v))
-
-            if not isinstance(e, VectorPartition) or e.degree() != 1:
-                raise ValueError("invalid exponent {!r} in psi_leg".format(e))
+                raise TypeError("invalid leg l={!r} in at v={!r} in psi_leg".format(l, v))
+            if not isinstance(e, VectorPartition) or not e or e.degree() != 1:
+                raise ValueError("invalid exponent e={!r} in psi_leg at vertex v={}".format(e, v))
 
         for (u, v), e in self.psi_edge.items():
             if decorated_graph is not None:
-                decorated_graph._check_edge(u, v)
-            if not isinstance(u, numbers.Integral) or not isinstance(v, numbers.Integral) or u < 0 or v <= u:
+                u, v = decorated_graph._check_edge(u, v)
+            elif not isinstance(u, numbers.Integral) or not isinstance(v, numbers.Integral) or u < 0 or v < u:
                 raise TypeError("invalid edge ({!r}, {!r}) in psi_edge".format(u, v))
-            if not isinstance(e, VectorPartition) or e.degree() != 2:
-                raise ValueError("invalid exponent {!r} in psi_edge".format(e))
-
-        for v, e in self.psi_loop.items():
-            if decorated_graph is not None:
-                decorated_graph._check_vertex(v)
-            elif not isinstance(v, numbers.Integral) or v < 0:
-                raise ValueError("invalid vertex {!r} in psi_loop".format(v))
-
-            if not isinstance(e, VectorPartition) or e.degree() != 2:
-                raise TypeError("invalid exponent {!r} in psi_loop".format(e))
+            if not isinstance(e, VectorPartition) or not e or e.degree() != 2:
+                raise ValueError("invalid exponent {!r} in psi_edge at edge=({}, {})".format(e, u, v))
+            if u == v and not e.is_partition_partition():
+                raise ValueError("invalid exponent {!r} in psi_edge at edge=({}, {})".format(e, u, v))
 
     def __repr__(self):
         s = []
@@ -259,19 +247,17 @@ class Exponent:
             s.append('psi_leg={}'.format(self.psi_leg))
         if self.psi_edge:
             s.append('psi_edge={}'.format(self.psi_edge))
-        if self.psi_loop:
-            s.append('psi_loop={}'.format(self.psi_loop))
         return 'Exponent(' + ', '.join(s) + ')'
 
     def __bool__(self):
         r"""
         Return whether this exponent is non-zero.
         """
-        return bool(self.kappa or self.psi_leg or self.psi_edge or self.psi_loop)
+        return bool(self.kappa or self.psi_leg or self.psi_edge)
 
     # TODO: figure out whether we want len(...)
     def __len__(self):
-        return len(self.kappa) + len(self.psi_leg) + len(self.psi_edge) + len(self.psi_loop)
+        return len(self.kappa) + len(self.psi_leg) + len(self.psi_edge)
 
     def degree(self, v=None):
         r"""
@@ -286,8 +272,8 @@ class Exponent:
             8
             sage: e = Exponent(kappa={0: (0, 2)},
             ....:              psi_leg={(0, 0): VectorPartition('(1)'), (2, 1): VectorPartition('(3)^2(1)')},
-            ....:              psi_edge={(0, 1): VectorPartition('(2,0)(1,1)^2(0,1)')},
-            ....:              psi_loop={1: VectorPartition('(2,0)(1,1)')})
+            ....:              psi_edge={(0, 1): VectorPartition('(2,0)(1,1)^2(0,1)'),
+            ....:                        (1, 1): VectorPartition('(2,0)(1,1)')})
             sage: e.degree()
             23
             sage: e.degree(0)
@@ -302,8 +288,7 @@ class Exponent:
         if v is None:
             return (sum((i + 1) * d for e in self.kappa.values() for i, d in enumerate(e)) +
                     sum(vp.sum_sum() for vp in self.psi_leg.values()) +
-                    sum(vp.sum_sum() for vp in self.psi_edge.values()) +
-                    sum(vp.sum_sum() for vp in self.psi_loop.values()))
+                    sum(vp.sum_sum() for vp in self.psi_edge.values()))
         else:
             ans = 0
             if v in self.kappa:
@@ -312,12 +297,12 @@ class Exponent:
                 if u == v:
                     ans += vp.sum_sum()
             for (u1, u2), vp in self.psi_edge.items():
-                if u1 == v:
+                if u1 == u2 == v:
+                    ans += vp.sum_sum()
+                elif u1 == v:
                     ans += vp.sum()[0]
                 elif u2 == v:
                     ans += vp.sum()[1]
-            if v in self.psi_loop:
-                ans += self.psi_loop[v].sum_sum()
             return ans
 
     # TODO: maybe this is something we want to maintain?
@@ -332,8 +317,8 @@ class Exponent:
             True
             sage: e = Exponent(kappa={0: (0, 2)},
             ....:              psi_leg={(0, 0): VectorPartition('(1)'), (2, 1): VectorPartition('(3)^2(1)')},
-            ....:              psi_edge={(0, 1): VectorPartition('(2,0)(1,1)^2(0,1)')},
-            ....:              psi_loop={1: VectorPartition('(2,0)(1,1)')})
+            ....:              psi_edge={(0, 1): VectorPartition('(2,0)(1,1)^2(0,1)'),
+            ....:                        (1, 1): VectorPartition('(2,0)(1,1)')})
             sage: e.degrees() == {0: 9, 1: 7, 2: 7}
             True
         """
@@ -346,8 +331,6 @@ class Exponent:
             x, y = vp.sum()
             ans[u1] += x
             ans[u2] += y
-        for v, exp in self.psi_loop.items():
-            ans[v] += exp.sum_sum()
         return dict(ans)
 
     def __eq__(self, other):
@@ -355,16 +338,14 @@ class Exponent:
             raise TypeError
         return (self.kappa == other.kappa and
                 self.psi_leg == other.psi_leg and
-                self.psi_edge == other.psi_edge and
-                self.psi_loop == other.psi_loop)
+                self.psi_edge == other.psi_edge)
 
     def __ne__(self, other):
         if type(self) is not type(other):
             raise TypeError
         return (self.kappa != other.kappa or
                 self.psi_leg != other.psi_leg or
-                self.psi_edge != other.psi_edge or
-                self.psi_loop != other.psi_loop)
+                self.psi_edge != other.psi_edge)
 
     def _cmp_(self, other):
         r"""
@@ -373,8 +354,7 @@ class Exponent:
         if type(self) is not type(other):
             return NotImplemented
 
-        vertices = set().union(self.kappa, other.kappa,
-                               self.psi_loop, other.psi_loop)
+        vertices = set().union(self.kappa, other.kappa)
         vertices.update(i for i, j in self.psi_edge)
         vertices.update(j for i, j in self.psi_edge)
         vertices.update(i for i, j in other.psi_edge)
@@ -419,7 +399,7 @@ class Exponent:
         EXAMPLES::
 
             sage: from admcycles.decorated_graph import DecoratedGraph
-            sage: from admcycles.decorated_graph_polynomial import kappa_exponent, psi_leg_exponent, psi_edge_exponent, psi_loop_exponent
+            sage: from admcycles.decorated_graph_polynomial import kappa_exponent, psi_leg_exponent, psi_edge_exponent
             sage: g = DecoratedGraph([0, 1], [[1, 1, 2], []], [(0, 1, 2), (1, 1, 1)])
 
         We have (g_0, n_0) = (0, 5) hence socle degree 2::
@@ -430,24 +410,24 @@ class Exponent:
             False
             sage: (kappa_exponent(0, 1) + 2 * psi_leg_exponent(0, 1)).vanishes(g)
             True
-            sage: psi_leg_exponent(0, 1, 2).vanishes(g)
+            sage: psi_leg_exponent(0, 1, [2]).vanishes(g)
             False
-            sage: psi_leg_exponent(0, 1, 3).vanishes(g)
+            sage: psi_leg_exponent(0, 1, [3]).vanishes(g)
             True
 
         And (g_1, n_1) = (1, 4) hence socle degree 4::
 
             sage: [kappa_exponent(1, r).vanishes(g) for r in range(1, 6)]
             [False, False, False, False, True]
-            sage: (kappa_exponent(1, 2) + psi_loop_exponent(1, 1, 1)).vanishes(g)
+            sage: (kappa_exponent(1, 2) + psi_edge_exponent(1, 1)).vanishes(g)
             False
-            sage: (kappa_exponent(1, 2) + psi_loop_exponent(1, 1, 1) + psi_edge_exponent(0, 1)).vanishes(g)
+            sage: (kappa_exponent(1, 2) + psi_edge_exponent(1, 1) + psi_edge_exponent(0, 1)).vanishes(g)
             False
-            sage: (kappa_exponent(1, 1) + psi_loop_exponent(1, 2, 1)).vanishes(g)
+            sage: (kappa_exponent(1, 1) + psi_edge_exponent(0, 1)).vanishes(g)
             False
-            sage: (kappa_exponent(1, 2) + psi_edge_exponent(0, 1, 1, 3)).vanishes(g)
+            sage: (kappa_exponent(1, 2) + psi_edge_exponent(0, 1, [1, 3])).vanishes(g)
             True
-            sage: (kappa_exponent(1, 2) + psi_edge_exponent(0, 1, 2, 1)).vanishes(g)
+            sage: (kappa_exponent(1, 2) + psi_edge_exponent(0, 1, [2, 1])).vanishes(g)
             False
         """
         if decorated_graph is not None:
@@ -466,9 +446,6 @@ class Exponent:
                     return True
             for (u, v), exp in self.psi_edge.items():
                 if len(exp) > decorated_graph.edge_multiplicity(u, v):
-                    return True
-            for u, exp in self.psi_loop.items():
-                if len(exp) > decorated_graph.edge_multiplicity(u, u):
                     return True
 
         return False
@@ -502,9 +479,9 @@ class Exponent:
 
         TESTS::
 
-            sage: from admcycles.decorated_graph_polynomial import kappa_exponent, psi_leg_exponent, psi_edge_exponent, psi_loop_exponent
-            sage: kappa_exponent(0, 1) + psi_leg_exponent(0, 1) + psi_edge_exponent(0, 1) + psi_loop_exponent(0)
-            Exponent(kappa={0: (1,)}, psi_leg={(0, 1): VectorPartition('(1)')}, psi_edge={(0, 1): VectorPartition('(1,0)')}, psi_loop={0: VectorPartition('(1,0)')})
+            sage: from admcycles.decorated_graph_polynomial import kappa_exponent, psi_leg_exponent, psi_edge_exponent
+            sage: kappa_exponent(0, 1) + psi_leg_exponent(0, 1) + psi_edge_exponent(0, 1) + psi_edge_exponent(0, 0)
+            Exponent(kappa={0: (1,)}, psi_leg={(0, 1): VectorPartition('(1)')}, psi_edge={(0, 1): VectorPartition('(1,0)'), (0, 0): VectorPartition('(1,0)')})
         """
         if type(self) is not type(other):
             raise TypeError
@@ -532,13 +509,6 @@ class Exponent:
             else:
                 ans.psi_edge[key] = value
 
-        ans.psi_loop = self.psi_loop.copy()
-        for key, value in other.psi_loop.items():
-            if key in ans.psi_loop:
-                ans.psi_loop[key] = self.psi_loop[key] + value
-            else:
-                ans.psi_loop[key] = value
-
         return ans
 
     # TODO: use the underlying decorated graph to bound the monomial product
@@ -549,12 +519,13 @@ class Exponent:
         EXAMPLES::
 
             sage: from admcycles.decorated_graph_polynomial import Exponent, VectorPartition
-            sage: Exponent(kappa={0: (1,)}) * Exponent(kappa={0: (0,1)})
+            sage: Exponent(kappa={0: (1,)}).add_monomial(Exponent(kappa={0: (0,1)}))
             {Exponent(kappa={0: (1, 1)}): 1}
             sage: e1 = Exponent(psi_leg={(0, 1): VectorPartition('(1)^3)')})
             sage: e2 = Exponent(psi_leg={(0, 1): VectorPartition('(2)')})
-            {Exponent(psi_leg={(0, 1): VectorPartition('(2)(1)^3')}): 1,
-             Exponent(psi_leg={(0, 1): VectorPartition('(3)(1)^2')}): 1}
+            sage: e1.add_monomial(e2) == {Exponent(psi_leg={(0, 1): VectorPartition('(2)(1)^3')}): 1,
+            ....:                         Exponent(psi_leg={(0, 1): VectorPartition('(3)(1)^2')}): 1}
+            True
         """
         if type(self) is not type(other):
             raise TypeError
@@ -605,7 +576,10 @@ class Exponent:
                     n = decorated_graph.edge_multiplicity(u, v, check=check)
                 else:
                     n = None
-                psi_edge_values.append(self.psi_edge[key].monomial_product(other.psi_edge[key], n).items())
+                if key[0] == key[1]:
+                    psi_edge_values.append(self.psi_edge[key].wreath_monomial_product(other.psi_edge[key], n).items())
+                else:
+                    psi_edge_values.append(self.psi_edge[key].monomial_product(other.psi_edge[key], n).items())
             elif key in self.psi_edge and key not in other.psi_edge:
                 psi_edge_values.append(((self.psi_edge[key], one),))
             elif key not in self.psi_edge and key in other.psi_edge:
@@ -613,41 +587,18 @@ class Exponent:
             else:
                 raise RuntimeError
 
-        psi_loop_keys = set(self.psi_loop)
-        psi_loop_keys.update(other.psi_loop)
-        psi_loop_keys = list(psi_loop_keys)
-        psi_loop_values = []
-        for key in psi_loop_keys:
-            if key in self.psi_loop and key in other.psi_loop:
-                if decorated_graph is not None:
-                    n = decorated_graph.edge_multiplicity(key, key, check=check)
-                else:
-                    n = None
-                psi_loop_values.append(self.psi_loop[key].wreath_monomial_product(other.psi_loop[key], n).items())
-            elif key in self.psi_loop and key not in other.psi_loop:
-                psi_loop.append(((self.psi_loop[key], one),))
-            elif key not in self.psi_loop and key in other.psi_loop:
-                psi_loop.append(((other.psi_loop[key], one),))
-            else:
-                raise RuntimeError
-
-        terms = itertools.product(itertools.product(*psi_leg_values),
-                                  itertools.product(*psi_edge_values),
-                                  itertools.product(*psi_loop_values))
+        terms = itertools.product(itertools.product(*psi_leg_values), itertools.product(*psi_edge_values))
         ans = {}
-        for (psi_leg, psi_edge, psi_loop) in terms:
+        for (psi_leg, psi_edge) in terms:
             exp = Exponent.__new__(Exponent)
             exp.kappa = kappa
             exp.psi_leg = dict(zip(psi_leg_keys, (vp for vp, coeff in psi_leg)))
             exp.psi_edge = dict(zip(psi_edge_keys, (vp for vp, coeff in psi_edge)))
-            exp.psi_loop = dict(zip(psi_loop_keys, (vp for vp, coeff in psi_loop)))
             coeff = one
             if psi_leg:
                 coeff *= prod(coeff for vp, coeff in psi_leg)
             if psi_edge:
                 coeff *= prod(coeff for vp, coeff in psi_edge)
-            if psi_loop:
-                coeff *= prod(coeff for vp, coeff in psi_loop)
             ans[exp] = coeff
 
         return ans
@@ -675,8 +626,7 @@ class Exponent:
         kappa = tuple(sorted(self.kappa.items()))
         legs = tuple(sorted(self.psi_leg.items()))
         edges = tuple(sorted(self.psi_edge.items()))
-        loops = tuple(sorted(self.psi_loop.items()))
-        self._hash = hash((kappa, legs, edges, loops))
+        self._hash = hash((kappa, legs, edges))
         return self._hash
 
     def relabel_vertices(self, perm):
@@ -688,13 +638,11 @@ class Exponent:
             sage: from admcycles.decorated_graph_polynomial import Exponent, VectorPartition
             sage: e = Exponent(kappa={0: (1,)},
             ....:              psi_leg={(2, 1): VectorPartition('(3)^2(1)')},
-            ....:              psi_edge={(0, 1): VectorPartition('(2,0)(1,1)^2(0,1)')},
-            ....:              psi_loop={1: VectorPartition('(2,0)(1,1)')})
+            ....:              psi_edge={(0, 1): VectorPartition('(2,0)(1,1)^2(0,1)')})
             sage: e.relabel_vertices([3, 5, 1, 4, 0, 2])
             Exponent(kappa={3: (1,)},
                      psi_leg={(1, 1): VectorPartition('(3)^2(1)')},
-                     psi_edge={(3, 5): VectorPartition('(2,0)(1,1)^2(0,1)')},
-                     psi_loop={5: VectorPartition('(2,0)(1,1)')})
+                     psi_edge={(3, 5): VectorPartition('(2,0)(1,1)^2(0,1)')})
 
          sage: e = Exponent(psi_edge={(1, 2): VectorPartition('(1,0)')})
          sage: e.relabel_vertices([2, 1, 0])
@@ -718,7 +666,6 @@ class Exponent:
                 new_data = tuple(new_data)
                 vp = VectorPartition._new(new_data)
             ans.psi_edge[(ii, jj)] = vp
-        ans.psi_loop = {perm[i]: v for i, v in self.psi_loop.items()}
 
         return ans
 
@@ -726,19 +673,15 @@ class Exponent:
         ans = Exponent.__new__(Exponent)
         ans.kappa = self.kappa
         ans.psi_edge = self.psi_edge
-        ans.psi_loop = self.psi_loop
-        ans.psi_loop = {(i, dic.get(l, l)): v for (i, l), v in self.psi_leg.items()}
+        ans.psi_leg = {(i, dic.get(l, l)): v for (i, l), v in self.psi_leg.items()}
 
         return ans
 
-    def expand_monomial_num_terms(self, decorated_graph):
+    def expand_monomial_num_terms(self, decorated_graph, check=True):
         mult = ZZ.one()
-        for (u, v), mp in self.psi_edge.items():
-            mult *= mp.expand_monomial_num_terms(decorated_graph.edge_multiplicity(u, v, check=False))
-        for v, mp in self.psi_loop.items():
-            mult *= mp.expand_monomial_num_terms(decorated_graph._loops[v])
-            if not mp.is_symmetric():
-                mult <<= 1
+        for (u, v), vp in self.psi_edge.items():
+            edge_mult = decorated_graph.edge_multiplicity(u, v, check=check)
+            mult *= vp.expand_wreath_monomial_num_terms(edge_mult) if u == v else vp.expand_monomial_num_terms(edge_mult)
         return mult
 
     def kappa_psi_monomial(self, stgraph):
@@ -758,13 +701,13 @@ class Exponent:
             sage: exp = Exponent(kappa={0: (1,)})
             sage: exp.kappa_psi_monomial(stg)
             ([[1]], {})
-            sage: exp = Exponent(psi_loop={0: VectorPartition('(1,0)^3')})
+            sage: exp = Exponent(psi_edge={(0, 0): VectorPartition('(1,0)^3')})
             sage: exp.kappa_psi_monomial(stg)
             ([[]], {1: 1, 3: 1, 5: 1})
-            sage: exp = Exponent(psi_loop={0: VectorPartition('(2,0)(1,1)(1,0)')})
+            sage: exp = Exponent(psi_edge={(0, 0): VectorPartition('(2,0)(1,1)(1,0)')})
             sage: exp.kappa_psi_monomial(stg)
             ([[]], {1: 1, 3: 1, 4: 1, 5: 2})
-            sage: exp = Exponent(psi_loop={0: VectorPartition('(2,0)(1,1)')})
+            sage: exp = Exponent(psi_edge={(0, 0): VectorPartition('(2,0)(1,1)')})
             sage: exp.kappa_psi_monomial(stg)
             ([[]], {1: 1, 2: 1, 3: 2})
         """
@@ -788,17 +731,19 @@ class Exponent:
                 raise ValueError('marking with multiplicity')
             psi[l] = e._data[0][1]
         for (u, v), e in self.psi_edge.items():
-            for (l0, l1), (e0, e1) in zip(edge_to_legs[u, v], e.flat()):
-                if e0:
-                    psi[l0] = e0
-                if e1:
-                    psi[l1] = e1
-        for v, e in self.psi_loop.items():
-            for (l0, l1), (e0, e1) in zip(edge_to_legs[v, v], e.flat()):
-                if e0:
-                    psi[l0] = e0
-                if e1:
-                    psi[l1] = e1
+            if u == v:
+                for ee in e.wreath_orbit():
+                    for (l0, l1), (e0, e1) in zip(edge_to_legs[u, v], ee.flat()):
+                        if e0:
+                            psi[l0] = e0
+                        if e1:
+                            psi[l1] = e1
+            else:
+                for (l0, l1), (e0, e1) in zip(edge_to_legs[u, v], e.flat()):
+                    if e0:
+                        psi[l0] = e0
+                    if e1:
+                        psi[l1] = e1
 
         return (kappa, psi)
 
@@ -810,7 +755,7 @@ class Exponent:
         EXAMPLES::
 
             sage: from admcycles.decorated_graph_polynomial import DecoratedGraphPolynomial, Exponent, VectorPartition
-            sage: e = Exponent(kappa={0: (0, 0, 1)}, psi_loop={0: VectorPartition('(1,1)(1,0)')})
+            sage: e = Exponent(kappa={0: (0, 0, 1)}, psi_edge={(0, 0): VectorPartition('(1,1)(1,0)')})
         """
         ans = {}
         psi_leg_keys = list(self.psi_leg)
@@ -819,25 +764,19 @@ class Exponent:
         psi_edge_keys = list(self.psi_edge)
         psi_edge = [self.psi_edge[key].change_of_basis(basis1, basis2) for key in psi_edge_keys]
         psi_edge = list(itertools.product(*[dic.items() for dic in psi_edge]))
-        psi_loop_keys = list(self.psi_loop)
-        psi_loop = [self.psi_loop[key].wreath_change_of_basis(basis1, basis2) for key in psi_loop_keys]
-        psi_loop = list(itertools.product(*[dic.items() for dic in psi_loop]))
 
         assert all(len(x) == len(psi_leg_keys) for x in psi_leg), (psi_leg, psi_leg_keys)
         assert all(len(x) == len(psi_edge_keys) for x in psi_edge), (psi_edge, psi_edge_keys)
-        assert all(len(x) == len(psi_loop_keys) for x in psi_loop), (psi_loop, psi_loop_keys)
 
         ans = {}
-        for (leg_data, edge_data, loop_data) in itertools.product(psi_leg, psi_edge, psi_loop):
+        for (leg_data, edge_data) in itertools.product(psi_leg, psi_edge):
             leg_coeff = prod(coeff for _, coeff in leg_data)
             edge_coeff = prod(coeff for _, coeff in edge_data)
-            loop_coeff = prod(coeff for _, coeff in loop_data)
             e = Exponent(kappa=self.kappa,
                          psi_leg={key: vp for key, (vp, _) in zip(psi_leg_keys, leg_data)},
-                         psi_edge={key: vp for key, (vp, _) in zip(psi_edge_keys, edge_data)},
-                         psi_loop={key: pp for key, (pp, _) in zip(psi_loop_keys, loop_data)})
+                         psi_edge={key: vp for key, (vp, _) in zip(psi_edge_keys, edge_data)})
             assert e not in ans
-            ans[e] = leg_coeff * edge_coeff * loop_coeff
+            ans[e] = leg_coeff * edge_coeff
         return DecoratedGraphPolynomial(ans, mutable)
 
 def kappa_exponent(v, a):
@@ -858,7 +797,25 @@ def kappa_exponent(v, a):
     a = int(a)
     return Exponent(kappa={v: tuple_basis(a - 1, a - 1)})
 
-def psi_leg_exponent(v, i, d=1):
+
+def make_vector_partition(data, degree):
+    if data is None:
+        return VectorPartition._new(((1,) + tuple_basis(degree, 0) + (1,),))
+    if isinstance(data, VectorPartition):
+        pass
+    elif isinstance(data, (tuple, list)):
+        if all(isinstance(x, numbers.Integral) for x in data):
+            vp = VectorPartition([data])
+        else:
+            vp = VectorPartition(data)
+    else:
+        raise TypeError('invalid data to build a vector partition')
+    if not vp or vp.degree() != degree:
+        raise ValueError('invalid data to build a vector partition of degree %d' % degree)
+    return vp
+
+
+def psi_leg_exponent(v, i, vp=None):
     r"""
     Return the psi exponent for the leg labelled ``i`` at vertex ``v``.
 
@@ -867,19 +824,20 @@ def psi_leg_exponent(v, i, d=1):
         sage: from admcycles.decorated_graph_polynomial import psi_leg_exponent
         sage: psi_leg_exponent(2, 1)
         Exponent(psi_leg={(2, 1): VectorPartition('(1)')})
-        sage: psi_leg_exponent(2, 1, 2)
+        sage: psi_leg_exponent(2, 1, [2])
         Exponent(psi_leg={(2, 1): VectorPartition('(2)')})
+        sage: psi_leg_exponent(2, 1, [[3], [2]])
+        Exponent(psi_leg={(2, 1): VectorPartition('(3)(2)')})
     """
     if not isinstance(v, numbers.Integral) or v < 0:
         raise ValueError('psi_leg_exponent: invalid vertex')
+    v = int(v)
+
     if not isinstance(i, numbers.Integral) or i < 0:
         raise ValueError('psi_leg_exponent: invalid marking')
-    if not isinstance(d, numbers.Integral) or d < 1:
-        raise ValueError('psi_leg_exponent: invalid degree')
-    v = int(v)
     i = int(i)
-    d = int(d)
-    return Exponent(psi_leg={(v, i): VectorPartition._new(((d, d, 1),))})
+
+    return Exponent(psi_leg={(v, i): make_vector_partition(vp, 1)})
 
 def psi_edge_exponent(u, v, vp=None):
     r"""
@@ -894,38 +852,56 @@ def psi_edge_exponent(u, v, vp=None):
         Exponent(psi_edge={(0, 1): VectorPartition('(0,1)')})
         sage: psi_edge_exponent(2, 1, (3, 2))
         Exponent(psi_edge={(1, 2): VectorPartition('(2,3)')})
-        sage: psi_edge_exponent(0, 1, [(2,3),(2,3),(1,1)])
+        sage: psi_edge_exponent(1, 0, [(2,3),(2,3),(1,1)])
         Exponent(psi_edge={(0, 1): VectorPartition('(3,2)^2(1,1)')})
+
+        sage: psi_edge_exponent(3, 3)
+        Exponent(psi_edge={(3, 3): VectorPartition('(1,0)')})
+        sage: psi_edge_exponent(2, 2, (2, 1))
+        Exponent(psi_edge={(2, 2): VectorPartition('(2,1)')})
+        sage: psi_edge_exponent(1, 1, [(2,0),(2,0),(1,1),(0,1)])
+        Exponent(psi_edge={(1, 1): VectorPartition('(2,0)^2(1,1)(1,0)')})
+
+    TESTS::
+
+        sage: psi_edge_exponent(0, -1)
+        Traceback (most recent call last):
+        ...
+        ValueError: psi_edge_exponent: invalid vertices
+        sage: psi_edge_exponent(0, 0)
+        Traceback (most recent call last):
+        ...
+        ValueError: psi_edge_exponent: invalid vertices
+        sage: psi_edge_exponent(1, 0, (0, 0))
+        Traceback (most recent call last):
+        ...
+        ValueError: invalid positivity or non-negativity
+        sage: psi_edge_exponent(0, 1, (1, 0, 0))
+        Traceback (most recent call last):
+        ...
+        ValueError: invalid data to build a vector partition of degree 2
+        sage: psi_edge_exponent(0, 1, 'hello')
+        Traceback (most recent call last):
+        ...
+        TypeError: invalid data to build a vector partition
+        sage: psi_edge_exponent(0, 0, (0, 1))
+        Traceback (most recent call last):
+        ...
+        ValueError: psi_edge_exponent: not a strict vector partition
     """
     if not isinstance(u, numbers.Integral) or not isinstance(v, numbers.Integral) or u < 0 or v < 0:
         raise ValueError('psi_edge_exponent: invalid vertices')
-    if not isinstance(vp, VectorPartition):
-        if isinstance(vp, (tuple, list)) and len(vp) == 2 and isinstance(vp[0], numbers.Integral) and isinstance(vp[1], numbers.Integral):
-            vp = [vp]
-        if not isinstance(vp, (tuple, list)) or not vp or any(len(data) != 2 for data in vp):
-            raise ValueError('invalid vector partition')
-        vp = VectorPartition(vp)
-    if u < v:
+    u = int(u)
+    v = int(v)
+
+    vp = make_vector_partition(vp, 2)
+    if u > v:
+        u, v = v, u
         vp = vp.permute((1, 0))
+    elif u == v and not vp.is_partition_partition():
+        vp = vp.to_partition_partition()
+
     return Exponent(psi_edge={(u, v): vp})
-
-def psi_loop_exponent(u, d1=1, d2=0):
-    r"""
-    Return the psi class on the half loop based at ``u``
-
-    EXAMPLES::
-
-        sage: from admcycles.decorated_graph_polynomial import psi_loop_exponent
-        sage: psi_loop_exponent(3)
-        Exponent(psi_loop={3: VectorPartition('(1,0)')})
-        sage: psi_loop_exponent(2, 2, 1)
-        Exponent(psi_loop={2: VectorPartition('(2,1)')})
-    """
-    if not isinstance(u, numbers.Integral) or u < 0:
-        raise ValueError('psi_loop_exponent: invalid vertex')
-    if not isinstance(d1, numbers.Integral) or not isinstance(d2, numbers.Integral) or d1 < 0 or d2 < 0 or d1 < d2:
-        raise ValueError('psi_loop_exponent: invalid degrees')
-    return Exponent(psi_loop={u: VectorPartition._new(((d1 + d2, d1, d2, 1),))})
 
 
 class DecoratedGraphPolynomial(SageObject):
@@ -936,10 +912,10 @@ class DecoratedGraphPolynomial(SageObject):
 
         sage: from admcycles.decorated_graph_polynomial import DecoratedGraphPolynomial, Exponent, VectorPartition
         sage: exp1 = Exponent(kappa={0: (0, 0, 1)})
-        sage: exp2 = Exponent(psi_loop={0: VectorPartition('(1,1)(1,0)')})
+        sage: exp2 = Exponent(psi_edge={(0, 0): VectorPartition('(1,1)(1,0)')})
         sage: data = {exp1: 1/3, exp2: -3/5}
         sage: DecoratedGraphPolynomial(data)
-        1/3*(kappa_3)_0 - 3/5*psi_loop(0)[(1,1)(1,0)]
+        1/3*(kappa_3)_0 - 3/5*psi_edge(0, 0)[(1,1)(1,0)]
     """
     __slots__ = ['_data', '_mutable', '_hash']
 
@@ -967,13 +943,13 @@ class DecoratedGraphPolynomial(SageObject):
         EXAMPLES::
 
             sage: from admcycles.decorated_graph_polynomial import DecoratedGraphPolynomial, Exponent, VectorPartition
-            sage: e = Exponent(kappa={0: (0, 0, 1)}, psi_loop={0: VectorPartition('(1,1)(1,0)')})
+            sage: e = Exponent(kappa={0: (0, 0, 1)}, psi_edge={(0, 0): VectorPartition('(1,1)(1,0)')})
             sage: p = DecoratedGraphPolynomial({e: 1})
             sage: q = p.change_of_basis('m', 'p')
             sage: q
-            (kappa_3)_0*psi_loop(0)[(1,1)(1,0)] - (kappa_3)_0*psi_loop(0)[(2,1)]
+            (kappa_3)_0*psi_edge(0,0)[(1,1)(1,0)] - (kappa_3)_0*psi_edge(0,0)[(2,1)]
             sage: q.change_of_basis('p', 'm')
-            (kappa_3)_0*psi_loop(0)[(1,1)(1,0)]
+            (kappa_3)_0*psi_edge(0,0)[(1,1)(1,0)]
         """
         mutable = self._mutable if mutable is None else mutable
         ans = DecoratedGraphPolynomial({}, False)
@@ -1005,12 +981,12 @@ class DecoratedGraphPolynomial(SageObject):
 
             sage: ds1 = decstratum(g, psi={2: 1, 3: 2})
             sage: ds2 = decstratum(g, psi={2: 2, 3: 1})
-            sage: exp = Exponent(psi_loop={0: VectorPartition('(2,1)')})
+            sage: exp = Exponent(psi_edge={(0, 0): VectorPartition('(2,1)')})
             sage: DecoratedGraphPolynomial.from_decstratum(ds1, 'm') == DecoratedGraphPolynomial.from_decstratum(ds2, 'm') == DecoratedGraphPolynomial({exp: 1/4})
             True
 
             sage: ds1 = decstratum(g, psi={2: 1, 3: 1})
-            sage: exp = Exponent(psi_loop={0: VectorPartition('(1,1)')})
+            sage: exp = Exponent(psi_edge={(0, 0): VectorPartition('(1,1)')})
             sage: DecoratedGraphPolynomial.from_decstratum(ds1, 'm') == DecoratedGraphPolynomial({exp: 1/2})
             True
 
@@ -1173,9 +1149,6 @@ class DecoratedGraphPolynomial(SageObject):
 
         for (u, v), mp in exp.psi_edge.items():
             result.append(psi_name + index_prefix + 'edge({},{})[{}]'.format(u, v, mp.str()))
-
-        for v, mp in exp.psi_loop.items():
-            result.append(psi_name + index_prefix + 'loop({})[{}]'.format(v, mp.str()))
 
         return '*'.join(result)
 
@@ -1397,7 +1370,7 @@ class DecoratedGraphPolynomial(SageObject):
         r"""
         TESTS::
 
-            sage: from admcycles.decorated_graph_polynomial import kappa_monomial, psi_leg_monomial, psi_edge_monomial, psi_loop_monomial
+            sage: from admcycles.decorated_graph_polynomial import kappa_monomial, psi_leg_monomial, psi_edge_monomial
 
         Products of monomials remaining monomials::
 
@@ -1412,8 +1385,8 @@ class DecoratedGraphPolynomial(SageObject):
             2*psi_leg(0,1)[(1)^2] + psi_leg(0,1)[(2)]
             sage: psi_edge_monomial(0, 1) * psi_edge_monomial(1, 0)
             psi_edge(0,1)[(1,0)(0,1)] + psi_edge(0,1)[(1,1)]
-            sage: psi_loop_monomial(0) * psi_loop_monomial(0)
-            2*psi_loop(0)[(1,0)^2] + psi_loop(0)[(2,0)] + 2*psi_loop(0)[(1,0)(0,1)] + 2*psi_loop(0)[(1,1)]
+            sage: psi_edge_monomial(0, 0) * psi_edge_monomial(0, 0)
+            2*psi_edge(0,0)[(1,0)^2] + psi_edge(0,0)[(2,0)] + 2*psi_edge(0,0)[(1,0)(0,1)] + 2*psi_edge(0,0)[(1,1)]
         """
         if type(self) is not type(other):
             return self.scalar_multiplication(other)
@@ -1424,7 +1397,7 @@ class DecoratedGraphPolynomial(SageObject):
 
     def pullback(self, mor, mutable=False, moduli=MODULI_ST):
         r"""
-        Return the pullback of this polynomial using ``mor``.
+        Return the pullback of this polynomial via the morphism ``mor``.
 
         This polynomial is considered as sitting on ``mor.codomain()`` and the
         result is a polynomial on ``mor.domain()``.
@@ -1490,15 +1463,18 @@ class DecoratedGraphPolynomial(SageObject):
             sage: ans1 == ans2
             True
 
-        Simple examples of psi-loop pullbacks::
+        Simple examples of psi-edge pullbacks::
 
-            sage: from admcycles.decorated_graph_polynomial import psi_loop_monomial
+            sage: from admcycles.decorated_graph_polynomial import psi_edge_monomial
+
+            sage: g = DecoratedGraph([0, 1], [[], []], [(0, 0), (0, 1)])
+            sage: m = g.edge_contraction_morphism([(0, 1, 1)])
+            sage: psi_edge_monomial(0, 0).pullback(m)
 
             sage: g = DecoratedGraph([0, 0, 1], [[], [], []], [(0, 0, 2), (0, 1, 2), (0, 2, 1), (1, 2, 1)])
             sage: m = g.edge_contraction_morphism([(0, 1, 1)])
-            sage: psi_loop_monomial(0).pullback(m)
-            sage: psi_loop_monomial(0, 1, 1).pullback(m)
-            sage: psi_loop_monomial(0, 1, 1) * psi_loop_monomial
+            sage: psi_edge_monomial(0, 0).pullback(m)
+            sage: psi_edge_monomial(0, 0, (1, 1)).pullback(m)
         """
         self._check(mor._codomain, moduli)
 
@@ -1522,8 +1498,8 @@ class DecoratedGraphPolynomial(SageObject):
                 kappa_list = [{v: e for v, e in zip(preimages, exp.kappa.values())} for preimages in itertools.product(*(vertex_preimages[v] for v in exp.kappa))]
             print('kappa_list = {}'.format(kappa_list))
 
-            # for all of psi_leg, psi_loop and psi_edge the pullback steps are roughly the same
-            # We construct a list of (coeff, uis_and_items)
+            # for psi_leg and psi_edge 
+            # we construct a list of (coeff, uis_and_items)
             # where uis_and_items is a list of triples (u, i, vp) where
             # * u is a vertex in the domain
             # * i a marking at u
@@ -1550,30 +1526,6 @@ class DecoratedGraphPolynomial(SageObject):
                 psi_leg_list = [{ui: t for term in terms for (ui, t) in term} for terms in itertools.product(*psi_leg_list_list)]
             print('psi_leg_list = {}'.format(psi_leg_list))
 
-            # lifts the psi_loop part
-            # TODO: remove vanishing terms
-            print('psi_loop')
-            if not exp.psi_loop:
-                psi_loop_list = [exp.psi_loop]
-            else:
-                psi_loop_list_list = []
-                for v, vp in exp.psi_loop.items():
-                    preimage = [(pre_vv, m) for u, m in mor.edge_preimage(v, v)]
-                    assert sum(m for u, m in preimage) == mor.codomain().edge_multiplicity(v, v)
-                    if len(preimage) == 1:
-                        # single preimage
-                        (pre_vv, m), = preimage
-                        if pre_vv[0] == pre_vv[1] or vp.is_symmetric():
-                            # preimage is a loop or the monomial is symmetric
-                            psi_loop_list_list.append([[(pre_vv, vp)]])
-                        else:
-                            # preimage is an edge and monomial is not symmetric
-                            psi_loop_list_list.append([[(pre_vv, vp)], [(pre_vv, vp.permute((1, 0)))]])
-                    else:
-                        raise NotImplementedError
-                psi_loop_list = [{pre_vv: t for term in terms for (pre_vv, t) in term} for terms in itertools.product(*psi_loop_list_list)]
-            print('psi_loop_list = {}'.format(psi_loop_list))
-
             # lifts the psi_edge part
             # TODO: remove vanishing terms
             print('psi_edge')
@@ -1587,9 +1539,28 @@ class DecoratedGraphPolynomial(SageObject):
                     if len(preimage) == 1:
                         # single preimage
                         (pre_uv, m), = preimage
-                        psi_edge_list_list.append([[(pre_uv, vp)]])
+                        if u == v and pre_uv[0] != pre_uv[1]:
+                            # loop became an edge, need to unfold the wreath monomial
+                            psi_edge_list_list.append([[(pre_uv, vp2)] for vp2 in vp.wreath_orbit()])
+                        else:
+                            psi_edge_list_list.append([[(pre_uv, vp)]])
+                    elif u == v:
+                        # preimage of a multiloop
+                        preimage_loop = [(pre_uv, m) for (pre_uv, m) in preimage if pre_uv[0] == pre_uv[1]]
+                        preimage_edge = [(pre_uv, m) for (pre_uv, m) in preimage if pre_uv[0] != pre_uv[1]]
+                        preimage = preimage_loop + preimage_edge
+                        components = vp.ordered_splittings(len(preimage), [m for ui, m in preimage])
+                        new_list = []
+                        for comp in components:
+                            new_term = []
+                            for (pre_uv, m), t in zip(preimage_loop, comp[:len(preimage_loop)]):
+                                new_term.append((pre_uv, t))
+                            for (pre_uv, m), t in zip(preimage_edge, comp[len(preimage_loop):]):
+                                new_term.extend((pre_uv, tt) for tt in t.wreath_orbit())
+                            new_list.append(new_term)
+                        psi_edge_list_list.append(new_list)
                     else:
-                        # splitting into several groups of edges
+                        # preimage of a multiedge
                         components = vp.ordered_splittings(len(preimage), [m for ui, m in preimage])
                         psi_edge_list_list.append([[(pre_uv, t) for (pre_uv, m), t in zip(preimage, comp) if t] for comp in components])
                 psi_edge_list = [{pre_uv: t for term in terms for (pre_uv, t) in term} for terms in itertools.product(*psi_edge_list_list)]
@@ -1597,14 +1568,15 @@ class DecoratedGraphPolynomial(SageObject):
 
             # compose the liftings
             # TODO: can we be smarter than iterating through the whole product?
-            for kappa, psi_leg, psi_edge, psi_loop in itertools.product(kappa_list, psi_leg_list, psi_edge_list, psi_loop_list):
-                exp = Exponent(kappa=kappa, psi_leg=psi_leg, psi_edge=psi_edge, psi_loop=psi_loop)
+            for kappa, psi_leg, psi_edge in itertools.product(kappa_list, psi_leg_list, psi_edge_list):
+                exp = Exponent(kappa=kappa, psi_leg=psi_leg, psi_edge=psi_edge)
                 if exp in data:
                     data[exp] += poly_coeff
                 elif not exp.vanishes(mor.domain(), moduli):
                     data[exp] = poly_coeff
 
         return DecoratedGraphPolynomial(data, mutable)
+
 
 def kappa_monomial(v, a, base_ring=QQ, mutable=False):
     r"""
@@ -1618,7 +1590,8 @@ def kappa_monomial(v, a, base_ring=QQ, mutable=False):
     """
     return DecoratedGraphPolynomial({kappa_exponent(v, a): base_ring.one()}, mutable=mutable)
 
-def psi_leg_monomial(v, i, n=1, base_ring=QQ, mutable=False):
+
+def psi_leg_monomial(v, i, vp=None, base_ring=QQ, mutable=False):
     r"""
     Return the psi polynomial for the leg labelled ``i`` at vertex ``v``.
 
@@ -1630,15 +1603,16 @@ def psi_leg_monomial(v, i, n=1, base_ring=QQ, mutable=False):
 
     It is in the powersum basis, if you want the third element of the basis::
 
-        sage: psi_leg_monomial(2, 1, 3)
+        sage: psi_leg_monomial(2, 1, [3])
         psi_leg(2,1)[(3)]
 
     Which is different from::
 
-        sage: psi_leg_monomial(2, 1, 1) ** 3
+        sage: psi_leg_monomial(2, 1) ** 3
         psi_leg(2,1)[(1)^3]
     """
-    return DecoratedGraphPolynomial({psi_leg_exponent(v, i, n): base_ring.one()}, mutable=mutable)
+    return DecoratedGraphPolynomial({psi_leg_exponent(v, i, vp): base_ring.one()}, mutable=mutable)
+
 
 def psi_edge_monomial(u, v, vp=None, base_ring=QQ, mutable=False):
     r"""
@@ -1663,25 +1637,7 @@ def psi_edge_monomial(u, v, vp=None, base_ring=QQ, mutable=False):
         sage: psi_edge_monomial(1, 0, 2, 1)
         psi_edge(0,1)[(1,2)]
     """
-    return DecoratedGraphPolynomial({psi_edge_exponent(u, v, du, dv): base_ring.one()}, mutable=mutable)
-
-def psi_loop_monomial(u, d1=1, d2=0, base_ring=QQ, mutable=False):
-    r"""
-    Return the psi class on the half loop based at ``u``
-
-    EXAMPLES::
-
-        sage: from admcycles.decorated_graph_polynomial import psi_loop_monomial
-        sage: psi_loop_monomial(3)
-        psi_loop(3)[(1,0)]
-
-    One can also construct arbitrary monomial by setting the two optional
-    arguments ``d1`` and ``d2``::
-
-        sage: psi_loop_monomial(2, 2, 1)
-        psi_loop(2)[(2,1)]
-    """
-    return DecoratedGraphPolynomial({psi_loop_exponent(u, d1, d2): base_ring.one()}, mutable=mutable)
+    return DecoratedGraphPolynomial({psi_edge_exponent(u, vp): base_ring.one()}, mutable=mutable)
 
 
 ########################
@@ -1788,9 +1744,9 @@ def psi_loop_exponents(d, multiplicity):
     for d1 in range((d + 1) // 2, d + 1):
         d2 = d - d1
         assert d1 >= d2
-        for v in vector_partitions_v((d1, d2)):
-            if len(v) <= multiplicity and v.is_partition_partition():
-                yield v
+        for vp in vector_partitions_v((d1, d2)):
+            if len(vp) <= multiplicity and vp.is_partition_partition():
+                yield vp
 
 
 def exponents(g, min_d, max_d, with_kappa=True, with_psi=True, moduli=MODULI_ST):
@@ -1820,9 +1776,9 @@ def exponents(g, min_d, max_d, with_kappa=True, with_psi=True, moduli=MODULI_ST)
 
         sage: g = DecoratedGraph([1], [[]], [(0, 0, 1)])
         sage: list(exponents(g, 2, 2))
-        [Exponent(psi_loop={0: VectorPartition('(1,1)')}),
-         Exponent(psi_loop={0: VectorPartition('(2,0)')}),
-         Exponent(kappa={0: (1,)}, psi_loop={0: VectorPartition('(1,0)')}),
+        [Exponent(psi_edge={(0, 0): VectorPartition('(1,1)')}),
+         Exponent(psi_edge={(0, 0): VectorPartition('(2,0)')}),
+         Exponent(kappa={0: (1,)}, psi_edge={(0, 0): VectorPartition('(1,0)')}),
          Exponent(kappa={0: (0, 1)}),
          Exponent(kappa={0: (2,)})]
         sage: list(exponents(g, 3, 3))
@@ -1850,7 +1806,7 @@ def exponents(g, min_d, max_d, with_kappa=True, with_psi=True, moduli=MODULI_ST)
          Exponent(kappa={2: (1,)}),
          Exponent(psi_edge={(1, 2): VectorPartition('(1,0)')}),
          Exponent(psi_edge={(0, 1): VectorPartition('(0,1)')}),
-         Exponent(psi_loop={1: VectorPartition('(1,0)')}),
+         Exponent(psi_edge={(1, 1): VectorPartition('(1,0)')}),
          Exponent(kappa={1: (1,)}),
          Exponent(psi_edge={(0, 1): VectorPartition('(1,0)')}),
          Exponent(kappa={0: (1,)})]
@@ -1895,7 +1851,7 @@ def exponents(g, min_d, max_d, with_kappa=True, with_psi=True, moduli=MODULI_ST)
         if VERBOSE:
             print(' local_degrees =', local_degrees)
 
-        # 2. for each vertex split into kappa, psi_leg (if any leg), psi_edge, psi_loop (if any loop)
+        # 2. for each vertex split into kappa, psi_leg (if any leg), psi_edge
         splittings = []
         for v in range(nv):
             ceiling = [local_degrees[v] if with_kappa else 0,  # kappa
@@ -1959,7 +1915,6 @@ def exponents(g, min_d, max_d, with_kappa=True, with_psi=True, moduli=MODULI_ST)
             for kappas, psi_loops, psi_legs, psi_edges in itertools.product(kappa_list, psi_loop_list, psi_leg_list, psi_edge_list):
                 e = Exponent.__new__(Exponent)
                 e.kappa = {}
-                e.psi_loop = {}
                 e.psi_leg = {}
                 e.psi_edge = {}
                 for v, exp in enumerate(kappas):
@@ -1967,7 +1922,7 @@ def exponents(g, min_d, max_d, with_kappa=True, with_psi=True, moduli=MODULI_ST)
                         e.kappa[v] = exp
                 for v, exp in enumerate(psi_loops):
                     if exp:
-                        e.psi_loop[v] = exp
+                        e.psi_edge[v, v] = exp
                 for v, exps in enumerate(psi_legs):
                     assert num_markings[v] == len(exps), (markings[v], exps)
                     for l, exp in zip(markings[v][0], exps):

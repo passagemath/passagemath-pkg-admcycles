@@ -27,3 +27,10 @@ sage: for (g, n) in [(0, 3), (0, 4), (1, 1), (0, 5), (1, 2), (0, 6), (1, 3), (2,
 ....:             ans2 = [sum(ans2[:i+1]) for i in range(4)]
 ....:             assert ans1 == ans2, (g, ans1, ans2)
 """
+
+class TestExponent(unittest.TestCase):
+    def test_kappa_psi_monomial(self):
+        pass
+
+class TestDecoratedGraphPolynomial(unittest.TestCase):
+    pass
