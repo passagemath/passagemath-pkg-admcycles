@@ -1190,6 +1190,25 @@ class VectorPartition(SageObject):
                        for i in range(k)))
         return R.sum(ans)
 
+    def expand_wreath_monomial_num_terms(self, n):
+        r"""
+        Return the number of the expansion of the corresponding wreath monomial.
+
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import VectorPartition
+
+            sage: vp = VectorPartition('(1,0)')
+            sage: vp.expand_wreath_monomial_num_terms(2)
+            4
+
+            sage: vp = VectorPartition('(1,0)^2')
+            sage: vp.expand_wreath_monomial_num_terms(2)
+            4
+        """
+        # TODO: do something less naive
+        return R.sum(vp.expand_monomial_num_terms(n) for vp in self.wreath_orbit())
+
     def expand_wreath_monomial(self, R):
         r"""
         Expansion of the wreath monomials in the polynomial ring ``R``.
