@@ -16,7 +16,7 @@ from sage.functions.generalized import sign
 from admcycles.admcycles import GraphIsom
 from admcycles.stable_graph import StableGraph as stgraph
 import admcycles.diffstrata
-from admcycles.diffstrata.sig import KSignature
+from admcycles.diffstrata.sig import Signature
 
 def smooth_LG(sig, cover_of_k=None, deck=None):
     """
@@ -131,7 +131,7 @@ class LevelGraph(SageObject):
         self.k = k
         # the signature consists of the marked points that are not half-edges
         sig_list = tuple(poleorders[l] for l in self.list_markings())
-        self.sig = KSignature(sig_list, k)
+        self.sig = Signature(sig_list, k)
         # associated stgraph...
         self._stgraph = None
         self._init_more()  # initiate some things and make sure all is in order
@@ -1240,7 +1240,7 @@ class LevelGraph(SageObject):
         for l, p in dmp.items():
             deck[p] = dmp[self.deck[l]]
         dlevels = {l: l for l in self.levels}
-        sig_list = [KSignature(sig, self.k)]
+        sig_list = [Signature(sig, self.k)]
         X = admcycles.diffstrata.generalisedkstratum.GeneralisedKStratum(self.cover_of_k, sig_list, deck)
         # We need to correct dmp
         dmp = {l: X._rename_dict[p] for l, p in dmp.items()}

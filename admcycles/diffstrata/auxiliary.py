@@ -289,7 +289,7 @@ def primitive_fundamental_class(sig, k_1_virt = False):
     for d in dd.divisors():
         if d == 1:
             continue
-        sig_d = admcycles.diffstrata.sig.KSignature([ZZ(mu/d) for mu in sig.sig], ZZ(sig.k/d))
+        sig_d = admcycles.diffstrata.sig.Signature([ZZ(mu/d) for mu in sig.sig], ZZ(sig.k/d))
         Stratum_class -= primitive_fundamental_class(sig_d, k_1_virt=True)
     return Stratum_class
 

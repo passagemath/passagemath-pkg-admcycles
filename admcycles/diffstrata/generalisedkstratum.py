@@ -530,7 +530,7 @@ class GeneralisedKStratum(SageObject):
                     seen.add(pp)
                     pp = self.deck[pp]
                 cur_sig.append(int((sig.sig[j] + 1) * len(orbit) - self.k))
-            k_sig_list.append(admcycles.diffstrata.sig.KSignature(cur_sig, self.k))
+            k_sig_list.append(admcycles.diffstrata.sig.Signature(cur_sig, self.k))
         return k_sig_list
 
     @shared_cached
@@ -580,7 +580,7 @@ class GeneralisedKStratum(SageObject):
             # pre-images are obtained by letteng deck^q act on pre_img for q=1,...,p-1.
             pre_imgs = [pre_img] + [[self.deck_pow(q)[j] for j in pre_img] for q in range(1, p)]
             try:
-                res.append((k_i, admcycles.diffstrata.sig.KSignature(k_sig, k_i), pre_imgs))
+                res.append((k_i, admcycles.diffstrata.sig.Signature(k_sig, k_i), pre_imgs))
             except(ValueError):
                 raise ValueError("The quotient of the i-th component under \
                 the %d-th power of the deck-transformation does not give a \

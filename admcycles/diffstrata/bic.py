@@ -635,7 +635,7 @@ def bic_alt(sig):
 def bic_covers(sig):
     """
     Return the list of all primitive canonical covers of BICs of the given
-    KSignature.
+    Signature.
     """
     return [cov
             for graph in bic_alt(sig)
