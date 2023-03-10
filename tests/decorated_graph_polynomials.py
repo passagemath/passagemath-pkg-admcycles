@@ -28,9 +28,34 @@ sage: for (g, n) in [(0, 3), (0, 4), (1, 1), (0, 5), (1, 2), (0, 6), (1, 3), (2,
 ....:             assert ans1 == ans2, (g, ans1, ans2)
 """
 
+import unittest
+
+from admcycles.decorated_graph_polynomial import Exponent, DecoratedGraphPolynomial, kappa_monomial, psi_edge_monomial
+
 class TestExponent(unittest.TestCase):
     def test_kappa_psi_monomial(self):
-        pass
+        from admcycles.DR import all_strata
+        from admcycles.admcycles import Graphtodecstratum
+        for (g, n, r) in [(0, 5, 1), (0, 5, 2),
+                          (0, 6, 1), (0, 6, 2), (0, 6, 3),
+                          (1, 1, 1),
+                          (1, 2, 1), (1, 2, 2),
+                          (2, 0, 1), (2, 0, 2), (2, 0, 3),
+                          (2, 1, 1), (2, 1, 2), (2, 1, 3), (2, 1, 4)]:
+            for l in all_strata(g, r, tuple(range(1, n + 1))):
+                ds = Graphtodecstratum(l)
+                if not ds.poly.monom:
+                    continue
+                if len(ds.poly.monom) != 1 or len(ds.poly.coeff) != 1 or ds.poly.coeff[0] != 1:
+                    raise RuntimeError
+                stgraph = ds.gamma
+                exp = Exponent.from_kappa_psi_monomial(ds.gamma, ds.poly.monom[0])
+                kpmonom = exp.kappa_psi_monomial(stgraph)
+
+                self.assertEqual(ds.poly.monom[0], kpmonom)
 
 class TestDecoratedGraphPolynomial(unittest.TestCase):
     pass
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

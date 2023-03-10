@@ -1207,7 +1207,7 @@ class VectorPartition(SageObject):
             4
         """
         # TODO: do something less naive
-        return R.sum(vp.expand_monomial_num_terms(n) for vp in self.wreath_orbit())
+        return sum(vp.expand_monomial_num_terms(n) for vp in self.wreath_orbit())
 
     def expand_wreath_monomial(self, R):
         r"""
