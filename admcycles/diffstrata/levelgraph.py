@@ -11,6 +11,7 @@ from sage.misc.flatten import flatten  # pylint: disable=import-error
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
 from sage.misc.mrange import cartesian_product_iterator  # pylint: disable=import-error
 from sage.arith.misc import gcd  # pylint: disable=import-error
+from sage.functions.generalized import sign
 
 from admcycles.admcycles import GraphIsom
 from admcycles.stable_graph import StableGraph as stgraph
@@ -115,9 +116,18 @@ class LevelGraph(SageObject):
             raise ValueError('genera and legs must have the same length')
         self.genera = genera
         self.legs = legs
-        self.edges = edges
+        #self.edges = edges
         self.poleorders = poleorders
         self.levels = levels
+        self.edges = []
+        # TODO improve this somehow??
+        for e0, e1 in edges:
+            # the edges must be of the form (e0, e1) where e0 is on higher
+            # level than e1.
+            if self.levelofleg(e0) > self.levelofleg(e1):
+                self.edges.append((e0, e1))
+            else:
+                self.edges.append((e1, e0))
         self.k = k
         # the signature consists of the marked points that are not half-edges
         sig_list = tuple(poleorders[l] for l in self.list_markings())
