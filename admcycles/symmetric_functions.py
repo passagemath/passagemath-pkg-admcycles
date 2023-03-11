@@ -64,7 +64,7 @@ from sage.rings.integer_ring import ZZ
 from sage.rings.rational_field import QQ
 from sage.matrix.constructor import matrix
 
-from .integer_list import integer_lists_lex, ordered_set_partitions, integer_lists_lex_prev, integer_lists_lex_last, multiset_permutations, integer_matrices_lex
+from .integer_list import integer_lists_lex, ordered_set_partitions, integer_lists_lex_prev, integer_lists_lex_last, multiset_permutations, integer_matrices_lex, integer_matrices_lex_s
 
 BASIS_MONOMIAL = 0
 BASIS_POWERSUM = 1
@@ -1730,6 +1730,8 @@ class VectorPartition(SageObject):
         if type(other) is not VectorPartition:
             raise TypeError
 
+        if n is not None and n < max(len(self), len(other)):
+            return {}
         if not self:
             return {other: ZZ.one()}
         if not other:
@@ -1743,36 +1745,34 @@ class VectorPartition(SageObject):
         # the parts of self
         self_mults = [x[-1] for x in self._data]
         other_mults = [x[-1] for x in other._data]
-        res = [None] * len(self_mults)
         ans = defaultdict(int)
-        for splitting in multiplicity_splitting_rec(self_mults, other_mults, res, 0):
-            # splitting tells us how to split the parts of self among the parts of other (+ a rest)
+        for l1, l2, l12 in multiplicity_splitting(self_mults, other_mults, n_max=n):
+            # l1: parts of self_mults that stays alones
+            # l2: parts of other_mults that stays alone
+            # l12: matrix of matchings between the remaining parts
             new_data = defaultdict(list)
-            for part, split in zip(self._data, splitting):
-                rem = part[-1]
-                for j, mj in enumerate(split):
-                    if mj:
-                        x = tuple(part[k] + other._data[j][k] for k in range(1, d + 1))
-                        new_data[x].append(mj)
-                        rem -= mj
-                if rem:
-                    assert rem > 0
-                    new_data[part[1:-1]].append(rem)
-            for j, mj in enumerate(other_mults):
-                if mj:
-                    assert mj > 0
-                    new_data[other._data[j][1:-1]].append(mj)
-
-            mult = 1
-            for k, v in new_data.items():
-                mult *= multinomial(*v)
-                new_data[k] = sum(v)
-            vp = VectorPartition(new_data)
+            for part, m in zip(self._data, l1):
+                if m:
+                    x = part[:-1]
+                    new_data[x].append(int(m))
+            for part, m in zip(other._data, l2):
+                if m:
+                    x = part[:-1]
+                    new_data[x].append(int(m))
+            for i in range(len(self_mults)):
+                for j in range(len(other_mults)):
+                    if l12[i][j]:
+                        x = tuple(self._data[i][k] + other._data[j][k] for k in range(d + 1))
+                        new_data[x].append(int(l12[i][j]))
+            mult = prod(multinomial(*v) for v in new_data.values())
+            new_data = [x + (sum(m),) for x, m in new_data.items()]
+            new_data.sort(reverse=True)
+            new_data = tuple(new_data)
+            vp = VectorPartition._new(new_data)
             assert sum(x[0] * x[-1] for x in vp._data) == sum(x[0] * x[-1] for x in self) + sum(x[0] * x[-1] for x in other), (self, other, vp)
 
-            # TODO: this is not seriously efficient
-            if n is None or len(vp) <= n:
-                ans[vp] += mult
+            ans[vp] += mult
+
         return ans
 
     def wreath_monomial_product(self, other, n=None):
@@ -1798,59 +1798,160 @@ class VectorPartition(SageObject):
             dict_add_inplace(ans, {vp: coeff for vp, coeff in vp1.monomial_product(vp2, n).items() if vp.is_partition_partition()})
         return ans
 
-def multiplicity_splitting_rec(mult1, mult2, res, i):
+
+def multiplicity_splitting(mult1, mult2, n_min=None, n_max=None, n12_min=None, n12_max=None, n1_min=None, n1_max=None, n2_min=None, n2_max=None):
     r"""
     Helper for monomial products.
 
+    INPUT:
+
+    mult1: list of non-negative integers
+      multiplicities
+
+    mult2: list of non-negative integers
+      multiplicities
+
+    n_min, n_max: integers
+      lower and upper bounds on the total length
+
+    n12_min, n12_max: integers
+      lower and upper bounds on the number of parts that come from a sum of a part
+      of mult1 and a part of mult2
+
+    n1_min, n1_max: integers
+      lower and upper bounds on the number of parts of mult1 that remains alone
+
+    n2_min, n2_max: integers
+      lower and upper bound on the number of parts of mult2 that remains alone
+
     TESTS::
 
-        sage: from admcycles.symmetric_functions import multiplicity_splitting_rec
+        sage: from admcycles.symmetric_functions import multiplicity_splitting
         sage: mult1 = [1, 1]
         sage: mult2 = [1]
-        sage: for res in multiplicity_splitting_rec(mult1, mult2, [None, None], 0):
-        ....:     print(res, mult2)
-        [[0], [0]] [1]
-        [[0], [1]] [0]
-        [[1], [0]] [0]
-        sage: assert mult1 == [1, 1] and mult2 == [1]
+        sage: for res in multiplicity_splitting(mult1, mult2):
+        ....:     print(res)
+        ([1, 1], [1], [[0], [0]])
+        ([0, 1], [0], [[1], [0]])
+        ([1, 0], [0], [[0], [1]])
 
-        sage: for res in multiplicity_splitting_rec(mult2, mult1, [None], 0):
-        ....:     print(res, mult1)
-        [[0, 0]] [1, 1]
-        [[0, 1]] [1, 0]
-        [[1, 0]] [0, 1]
-        sage: assert mult1 == [1, 1] and mult2 == [1]
+        sage: for res in multiplicity_splitting(mult2, mult1):
+        ....:     print(res)
+        ([1], [1, 1], [[0, 0]])
+        ([0], [0, 1], [[1, 0]])
+        ([0], [1, 0], [[0, 1]])
 
         sage: mult1 = [1, 1]
         sage: mult2 = [1, 1]
-        sage: for res in multiplicity_splitting_rec(mult1, mult2, [None, None], 0):
-        ....:     print(res, mult2)
-        [[0, 0], [0, 0]] [1, 1]
-        [[0, 0], [0, 1]] [1, 0]
-        [[0, 0], [1, 0]] [0, 1]
-        [[0, 1], [0, 0]] [1, 0]
-        [[0, 1], [1, 0]] [0, 0]
-        [[1, 0], [0, 0]] [0, 1]
-        [[1, 0], [0, 1]] [0, 0]
-        sage: assert mult1 == [1, 1] and mult2 == [1, 1]
+        sage: for res in multiplicity_splitting(mult1, mult2):
+        ....:     print(res)
+        ([1, 1], [1, 1], [[0, 0], [0, 0]])
+        ([0, 1], [0, 1], [[1, 0], [0, 0]])
+        ([0, 1], [1, 0], [[0, 1], [0, 0]])
+        ([1, 0], [0, 1], [[0, 0], [1, 0]])
+        ([1, 0], [1, 0], [[0, 0], [0, 1]])
+        ([0, 0], [0, 0], [[0, 1], [1, 0]])
+        ([0, 0], [0, 0], [[1, 0], [0, 1]])
+
+        sage: mult1 = [1, 1]
+        sage: mult2 = [1, 1]
+        sage: for res in multiplicity_splitting(mult1, mult2, n1_max=1, n2_max=1, n12_max=1):
+        ....:     print(res)
+        ([0, 1], [0, 1], [[1, 0], [0, 0]])
+        ([0, 1], [1, 0], [[0, 1], [0, 0]])
+        ([1, 0], [0, 1], [[0, 0], [1, 0]])
+        ([1, 0], [1, 0], [[0, 0], [0, 1]])
+
+        sage: mult1 = [1, 1]
+        sage: mult2 = [1, 1]
+        sage: for res in multiplicity_splitting(mult1, mult2, n_max=2):
+        ....:     print(res)
+        ([0, 0], [0, 0], [[0, 1], [1, 0]])
+        ([0, 0], [0, 0], [[1, 0], [0, 1]])
+
+        sage: mult1 = [1, 1]
+        sage: mult2 = [1, 1]
+        sage: for res in multiplicity_splitting(mult1, mult2, n_min=3):
+        ....:     print(res)
+        ([1, 1], [1, 1], [[0, 0], [0, 0]])
+        ([0, 1], [0, 1], [[1, 0], [0, 0]])
+        ([0, 1], [1, 0], [[0, 1], [0, 0]])
+        ([1, 0], [0, 1], [[0, 0], [1, 0]])
+        ([1, 0], [1, 0], [[0, 0], [0, 1]])
+
+        sage: mult1 = [2]
+        sage: mult2 = [1, 1]
+        sage: for res in multiplicity_splitting(mult1, mult2, n12_max=2, n1_max=1, n2_max=1):
+        ....:     print(res)
+        ([1], [0, 1], [[1, 0]])
+        ([1], [1, 0], [[0, 1]])
+        ([0], [0, 0], [[1, 1]])
+
+        sage: mult1 = []
+        sage: mult2 = [1, 1]
+        sage: for res in multiplicity_splitting(mult1, mult2):
+        ....:     print(res)
+        ([], [1, 1], [])
+        sage: mult1 = [1, 1]
+        sage: mult2 = []
+        sage: for res in multiplicity_splitting(mult1, mult2):
+        ....:     print(res)
+        ([1, 1], [], [[], []])
     """
-    if i == len(mult1):
-        yield res
+    s1 = sum(mult1)
+    s2 = sum(mult2)
+
+    if n_min is None:
+        n_min = 0
+    if n_max is None:
+        n_max = s1 + s2
+    if n1_min is None:
+        n1_min = 0
+    if n1_max is None:
+        n1_max = s1
+    if n2_min is None:
+        n2_min = 0
+    if n2_max is None:
+        n2_max = s2
+    if n12_min is None:
+        n12_min = 0
+    if n12_max is None:
+        n12_max = min(s1, s2)
+
+    # s1 = n1 + n12  (<=> n1 = s1 - n12)
+    # s2 = n2 + n12  (<=> n2 = s2 - n12)
+    # n = n1 + n2 + n12 = s1 + s2 - n12
+    # n1_min <= s1 - n12 <= n1_max
+    # n2_min <= s2 - n12 <= n2_max
+    # n_min <= s1 + s2 - n12 <= n_max
+    n12_min = max((n12_min, s1 - n1_max, s2 - n2_max, s1 + s2 - n_max))
+    n12_max = min((n12_max, s1 - n1_min, s2 - n2_min, s1 + s2 - n_min))
+    if n12_min > n12_max:
+        raise ValueError('empty iteration')
+
+    if not s1:
+        yield (mult1, mult2, [])
         return
-    if not any(mult2):
-        for j in range(i, len(mult1)):
-            res[j] = [0] * len(mult2)
-        yield res
+    if not s2:
+        yield (mult1, mult2, [[]] * len(mult1))
         return
 
-    for split in integer_lists_lex(0, mult1[i], [0] * len(mult2), mult2):
-        for j, v in enumerate(split):
-            mult2[j] -= v
-        res[i] = split
-        for remainder in multiplicity_splitting_rec(mult1, mult2, res, i + 1):
-            yield res
-        for j, v in enumerate(split):
-            mult2[j] += v
+    mult1_dyn = list(mult1)
+    mult2_dyn = list(mult2)
+    for n12 in range(n12_min, n12_max + 1):
+        n1 = s1 - n12
+        n2 = s2 - n12
+        assert n1_min <= n1 <= n1_max
+        assert n2_min <= n2 <= n2_max
+        assert n_min <= n1 + n2 + n12 <= n_max
+        for l1, l2, in itertools.product(integer_lists_lex(n1, n1, [0] * len(mult1), mult1),
+                                         integer_lists_lex(n2, n2, [0] * len(mult2), mult2)):
+            list_sub_inplace(mult1_dyn, l1)
+            list_sub_inplace(mult2_dyn, l2)
+            for l12 in integer_matrices_lex_s(mult1_dyn, mult2_dyn):
+                yield (l1, l2, l12)
+            list_add_inplace(mult1_dyn, l1)
+            list_add_inplace(mult2_dyn, l2)
 
 
 def list_add_inplace(l1, l2, coeff=1):
