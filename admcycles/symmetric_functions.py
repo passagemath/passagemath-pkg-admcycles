@@ -1088,6 +1088,51 @@ class VectorPartition(SageObject):
         p._data = tuple(new_data)
         return p
 
+    def intersection(self, other):
+        r"""
+        Return the intersection of this vector partition with ``other``.
+
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import VectorPartition
+            sage: vp1 = VectorPartition('(10)^2(8)(7)^4(3)^2(1)^5')
+            sage: vp2 = VectorPartition('(10)(8)^2(3)^3(1)')
+            sage: vp1.intersection(vp2)
+            VectorPartition('(10)(8)(3)^2(1)')
+        """
+        if type(self) is not type(other):
+            raise TypeError('invalid input')
+        sd = self._data
+        od = other._data
+        if len(sd[0]) != len(od[0]):
+            raise ValueError('vector partition of different degrees')
+        if not sd:
+            return self
+        if not od:
+            return other
+
+        p = VectorPartition.__new__(VectorPartition)
+
+        new_data = []
+        i = 0
+        j = 0
+        while i < len(sd) and j < len(od):
+            sv = sd[i][:-1]
+            ov = od[j][:-1]
+            if sv == ov:
+                m = min(sd[i][-1], od[j][-1])
+                new_data.append(sv + (m,))
+                i += 1
+                j += 1
+            elif sv > ov:
+                i += 1
+            else:
+                j += 1
+
+        p = VectorPartition.__new__(VectorPartition)
+        p._data = tuple(new_data)
+        return p
+
     def __add__(self, other):
         return self.linear_combination(other, 1, 1)
 
