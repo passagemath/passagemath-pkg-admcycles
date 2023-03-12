@@ -167,6 +167,35 @@ def is_wreath_symmetric(p, k):
     return p.is_symmetric(G)
 
 
+def reynolds_monomial(p, k=1):
+    r"""
+    EXAMPLES::
+
+        sage: from admcycles.symmetric_functions import reynolds_monomial
+        sage: R.<x0,x1,x2> = QQ[]
+        sage: reynolds_monomial(x0*x1 + x0*x2 + x1*x2)
+        {VectorPartition('(1)^2'): 1}
+        sage: reynolds_monomial(x0*x1)
+        {VectorPartition('(1)^2'): 1/3}
+        sage: reynolds_monomial(x0*x1^2 - x0*x2^2)
+        {}
+    """
+    R = p.parent()
+    if R.ngens() % k:
+        raise ValueError
+    n = R.ngens() // k
+    ans = defaultdict(R.base_ring())
+    for exp, coeff in p.dict().items():
+        e = list(exp)
+        vp = VectorPartition([tuple(e[i:i+k]) for i in range(0, R.ngens(), k) if any(e[i:i+k])])
+        ans[vp] += coeff
+        if not ans[vp]:
+            del ans[vp]
+    ans = dict(ans)
+    for vp, coeff in ans.items():
+        ans[vp] /= vp.expand_monomial_num_terms(n)
+    return ans
+
 def to_exp_dict(l):
     d = defaultdict(int)
     for v in l:
@@ -605,7 +634,7 @@ class VectorPartition(SageObject):
         vp._check()
         return vp
 
-    def ordered_splittings(self, length, max_sizes=None):
+    def ordered_splittings(self, length, min_sizes=None, max_sizes=None):
         r"""
         Iterate through the splittings of this vector partition as a sum of vector partitions.
 
@@ -615,9 +644,9 @@ class VectorPartition(SageObject):
             sage: vp = VectorPartition('(2,0)^2(1,1)^3(1,0)')
             sage: sum(1 for _ in vp.ordered_splittings(2))
             24
-            sage: sum(1 for _ in vp.ordered_splittings(2, [3, 3]))
+            sage: sum(1 for _ in vp.ordered_splittings(2, max_sizes=[3, 3]))
             6
-            sage: sum(1 for _ in vp.ordered_splittings(2, [4, 2]))
+            sage: sum(1 for _ in vp.ordered_splittings(2, max_sizes=[4, 2]))
             5
             sage: sum(1 for _ in vp.ordered_splittings(3))
             180
@@ -629,12 +658,22 @@ class VectorPartition(SageObject):
             ....:     assert len(vps) == 3
             ....:     assert sum(vps, VectorPartition()) == vp
         """
+        if min_sizes is None:
+            min_sizes = [0] * length
+        elif sum(min_sizes) > len(self):
+            raise ValueError('ordered_splittings: empty iteration')
+
         row_sums = [x[-1] for x in self._data]
         if max_sizes is None:
             max_sizes = [sum(row_sums)] * length
         elif sum(max_sizes) < len(self):
+            raise ValueError('ordered_splittings: empty iteration')
+
+        if not self:
+            yield [self] * length
             return
-        for mat in integer_matrices_lex(row_sums, row_sums, [0] * length, max_sizes):
+
+        for mat in integer_matrices_lex(row_sums, row_sums, min_sizes, max_sizes):
             ans = []
             for j in range(length):
                 data = []
@@ -1465,6 +1504,8 @@ class VectorPartition(SageObject):
             sage: vp.expand_elementary(R) == sum(coeff * vp2.expand_monomial(R) for vp2, coeff in ans.items())
             True
         """
+        if n is not None and any(sum(x[1:-1]) > n for x in self._data):
+            return {}
         return self._multiplicative_to_monomial(self._elementary_to_monomial_on_basis, n)
 
     @staticmethod
@@ -1768,27 +1809,12 @@ class VectorPartition(SageObject):
             ....:            VectorPartition('(2,2)^2'): 2,
             ....:            VectorPartition('(4,3)(0,1)'): 1}
             True
-            sage: vp1.monomial_product(vp2, 1) == {}
-            True
-
-        TESTS::
-
-            sage: from admcycles.symmetric_functions import VectorPartition
-            sage: import sage.libs.symmetrica.all as symmetrica
-            sage: for p1, p2 in [([1], [2,1]), ([2,1], [1]), ([1, 1], [1, 1]), ([2, 1], [2, 1]), ([3, 2, 2, 1], [3, 3, 2, 1, 1, 1])]:
-            ....:     p1 = Partition(p1)
-            ....:     p2 = Partition(p2)
-            ....:     vp1 = VectorPartition.from_sage(p1)
-            ....:     vp2 = VectorPartition.from_sage(p2)
-            ....:     ans1 = symmetrica.mult_monomial_monomial({p1: 1}, {p2: 1}).monomial_coefficients()
-            ....:     ans2 = {k.sage_partition(): v for k, v in vp1.monomial_product(vp2).items()}
-            ....:     assert ans1 == ans2, (p1, p2, ans1, ans2)
         """
         if type(other) is not VectorPartition:
             raise TypeError
 
-        if n is not None and n < max(len(self), len(other)):
-            return {}
+        if n is not None and (len(self) > n or len(other) > n):
+            raise ValueError('monomial_product: invalid vector partitions self={} and other={} for n={}'.format(self, other, n))
         if not self:
             return {other: ZZ.one()}
         if not other:
@@ -1798,8 +1824,6 @@ class VectorPartition(SageObject):
         if other.degree() != d:
             raise ArithmeticError
 
-        # the vector of other multiplicities that we will distribute along
-        # the parts of self
         self_mults = [x[-1] for x in self._data]
         other_mults = [x[-1] for x in other._data]
         ans = defaultdict(int)
@@ -1807,28 +1831,146 @@ class VectorPartition(SageObject):
             # l1: parts of self_mults that stays alones
             # l2: parts of other_mults that stays alone
             # l12: matrix of matchings between the remaining parts
-            new_data = defaultdict(list)
+            new_data = defaultdict(int)
+            mult = ZZ.one()
             for part, m in zip(self._data, l1):
                 if m:
                     x = part[:-1]
-                    new_data[x].append(int(m))
+                    m = ZZ(m)
+                    new_data[x] += m
+                    mult *= new_data[x].binomial(m)
             for part, m in zip(other._data, l2):
                 if m:
                     x = part[:-1]
-                    new_data[x].append(int(m))
+                    m = ZZ(m)
+                    new_data[x] += m
+                    mult *= new_data[x].binomial(m)
             for i in range(len(self_mults)):
                 for j in range(len(other_mults)):
                     if l12[i][j]:
                         x = tuple(self._data[i][k] + other._data[j][k] for k in range(d + 1))
-                        new_data[x].append(int(l12[i][j]))
-            mult = prod(multinomial(*v) for v in new_data.values())
-            new_data = [x + (sum(m),) for x, m in new_data.items()]
+                        m = ZZ(l12[i][j])
+                        new_data[x] += m
+                        mult *= new_data[x].binomial(m)
+            new_data = [x + (int(m),) for x, m in new_data.items()]
             new_data.sort(reverse=True)
             new_data = tuple(new_data)
             vp = VectorPartition._new(new_data)
-            assert sum(x[0] * x[-1] for x in vp._data) == sum(x[0] * x[-1] for x in self) + sum(x[0] * x[-1] for x in other), (self, other, vp)
-
             ans[vp] += mult
+
+        return ans
+
+    def monomial_restricted_product(self, other, n12, n1, n2):
+        r"""
+        Return the restricted product of ``self`` and ``other``.
+
+        The set of variables is split into three buckets of sizes ``m12``,
+        ``m1`` and ``m2``. The first polynomial is considered as a polynomial
+        on ``m12 + m1`` variables while the second one on ``m12 + m2``
+        variables. In particular, these are not symmetric polynomials on
+        the full set of ``m12 + m1 + m2`` variables. The product of these
+        partially symmetric polynomials is taken, and then we apply the
+        Reynolds operator to get back a symmetric polynomial.
+
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import VectorPartition, reynolds_monomial
+            sage: R = QQ['x0,x1,x2,x3']
+            sage: R1 = QQ['x0,x1,x2']
+            sage: R2 = QQ['x0,x1,x3']
+            sage: vp1 = VectorPartition('(1)^2')
+            sage: vp2 = VectorPartition('(2)(1)^2')
+            sage: p1 = vp1.expand_monomial(R1)
+            sage: p2 = vp2.expand_monomial(R2)
+            sage: vp1.monomial_restricted_product(vp2, 2, 1, 1) == vp2.monomial_restricted_product(vp1, 2, 1, 1) == reynolds_monomial(R(p1) * R(p2))
+            True
+
+            sage: from admcycles.symmetric_functions import VectorPartition, reynolds_monomial
+            sage: R = QQ['x0,x1,x2,x3,x4']
+            sage: R1 = QQ['x0,x1,x2,x3']
+            sage: R2 = QQ['x0,x1,x2,x4']
+            sage: vp1 = VectorPartition('')
+            sage: vp2 = VectorPartition('(2)(1)^2')
+            sage: vp1.monomial_restricted_product(vp2, 3, 1, 1)
+            {VectorPartition('(2)(1)^2'): 2/5}
+            sage: vp2.monomial_restricted_product(vp1, 3, 1, 1)
+            {VectorPartition('(2)(1)^2'): 2/5}
+            sage: reynolds_monomial(R(vp1.expand_monomial(R1)) * R(vp2.expand_monomial(R2)))
+            {VectorPartition('(2)(1)^2'): 2/5}
+        """
+        if type(other) is not VectorPartition:
+            raise TypeError
+
+        if len(self) > n1 + n12 or len(other) > n2 + n12:
+            raise ValueError('monomial_restricted_product: invalid vector partitions self={} and other={} for n12={}, n1={}, n2={}'.format(self, other, n12, n1, n2))
+
+        d = self.degree()
+        if self and other and other.degree() != d:
+            raise ArithmeticError
+
+        self_mults = [x[-1] for x in self._data]
+        other_mults = [x[-1] for x in other._data]
+        ans = {}
+        n = n1 + n2 + n12
+        for l1, l2, l12 in multiplicity_splitting(self_mults, other_mults, n12_max=n12, n1_max=n1 + n12, n2_max=n2 + n12, n_max=n):
+            # l1: parts of self_mults that stays alones
+            # l2: parts of other_mults that stays alone
+            # l12: matrix of matchings between the remaining parts
+            colored_mults12 = []
+            vp12 = defaultdict(int)
+            for i in range(len(self_mults)):
+                for j in range(len(other_mults)):
+                    if l12[i][j]:
+                        x = tuple(self._data[i][k] + other._data[j][k] for k in range(d + 1))
+                        m = l12[i][j]
+                        colored_mults12.append(m)
+                        vp12[x] += m
+            vp12 = [x + (m,) for x, m in vp12.items()]
+            vp12.sort(reverse=True)
+            vp12 = tuple(vp12)
+            vp12 = VectorPartition._new(vp12)
+
+            vp1 = []
+            for part, m in zip(self._data, l1):
+                if m:
+                    vp1.append(part[:-1] + (m,))
+            vp1 = VectorPartition._new(tuple(vp1))
+
+            vp2 = []
+            for part, m in zip(other._data, l2):
+                if m:
+                    vp2.append(part[:-1] + (m,))
+            vp2 = VectorPartition._new(tuple(vp2))
+
+            if len(vp12) == n12:
+                # easy case
+                assert len(vp1) <= n1 and len(vp2) <= n2
+                mult = multinomial(*colored_mults12) * vp1.expand_monomial_num_terms(n1) * vp2.expand_monomial_num_terms(n2)
+            else:
+                # we need to steal some of the parts of n1 and/or n2 to put inside vp12
+                # steal1 + steal2 <= n12 - len(vp12)
+                # len(vp1) - steal1 <= n1  (ie steal1 >= len(vp1) - n1)
+                # len(vp2) - steal2 <= n2  (ie steal2 >= len(vp2) - n2)
+                mult = QQ.zero()
+                for steal1 in range(max(0, len(vp1) - n1), min(len(vp1), n12 - len(vp12) + n2 - len(vp2)) + 1):
+                    for steal2 in range(max(0, len(vp2) - n2), min(len(vp2), n12 - len(vp12) - steal1) + 1):
+                        assert steal1 + steal2 <= n12 - len(vp12)
+                        assert len(vp1) - steal1 <= n1
+                        assert len(vp2) - steal2 <= n2
+                        for (vp1_12, vp1_1), (vp2_12, vp2_2) in itertools.product(vp1.ordered_splittings(2, (steal1, len(vp1) - steal1), (steal1, len(vp1) - steal1)),
+                                                                                  vp2.ordered_splittings(2, (steal2, len(vp2) - steal2), (steal2, len(vp2) - steal2))):
+                            assert len(vp1_12) == steal1, (len(vp1_12), steal1)
+                            assert len(vp2_12) == steal2, (len(vp2_12), steal2)
+                            remainder = n12 - sum(colored_mults12) - steal1 - steal2
+                            mult += (multinomial(*(colored_mults12 + [x[-1] for x in vp1_12._data] + [x[-1] for x in vp2_12._data] + [remainder])) *
+                                     vp1_1.expand_monomial_num_terms(n1) *
+                                     vp2_2.expand_monomial_num_terms(n2))
+
+            vp = vp12 + vp1 + vp2
+            if vp in ans:
+                ans[vp] += mult / vp.expand_monomial_num_terms(n12 + n1 + n2)
+            else:
+                ans[vp] = mult / vp.expand_monomial_num_terms(n12 + n1 + n2)
 
         return ans
 

@@ -13,7 +13,7 @@ import unittest
 from admcycles.symmetric_functions import (get_basis, VectorPartition,
         vector_partitions_d_n, vector_partitions_v, partition_partitions_d_n,
         strict_vector_partitions_d_n, dict_mul, base_change_matrix, powersum_projection,
-        is_wreath_symmetric)
+        is_wreath_symmetric, reynolds_monomial)
 
 class TestVectorPartitions(unittest.TestCase):
     def test_comparison2(self):
@@ -210,6 +210,60 @@ class TestMacMahon(unittest.TestCase):
                 ans2 = R.sum(pp.expand_wreath_monomial(R) for pp in partition_partitions_d_n(2, n))
                 self.assertEqual(ans1, ans2)
 
+    def test_monomial_product_against_sage(self):
+        from sage.all import SymmetricFunctions, QQ, Partition
+        test_cases = [([1], [2, 1]), ([2, 1], [1]), ([1, 1], [1, 1]), ([1, 1], [1, 1, 1, 1]),
+                      ([1, 1, 1, 1], [1, 1]), ([2, 1], [2, 1]),
+                      ([3, 3, 2, 2, 1, 1], [3, 3, 3, 2, 1, 1, 1, 1])]
+        S = SymmetricFunctions(QQ).monomial()
+        for p1, p2 in test_cases:
+            p1 = Partition(p1)
+            p2 = Partition(p2)
+            vp1 = VectorPartition.from_sage(p1)
+            vp2 = VectorPartition.from_sage(p2)
+            ans1 = (S(p1) * S(p2)).monomial_coefficients()
+            ans2 = {k.sage_partition(): v for k, v in vp1.monomial_product(vp2).items()}
+            self.assertEqual(ans1, ans2, 'vp1={} vp2={}'.format(vp1, vp2))
+
+    def test_monomial_restricted_product_against_expansion211(self):
+        from sage.rings.all import QQ
+        R = QQ['x0,x1,x2,x3']
+        R1 = QQ['x0,x1,x2']
+        R2 = QQ['x0,x1,x3']
+
+        test_cases = [(VectorPartition(''), VectorPartition('(2)(1)^2')),
+                      (VectorPartition('(3)(1)'), VectorPartition('')),
+                      (VectorPartition('(1)'), VectorPartition('(1)')),
+                      (VectorPartition('(1)^2'), VectorPartition('(1)')), 
+                      (VectorPartition('(1)^3'), VectorPartition('(1)')), 
+                      (VectorPartition('(1)^3'), VectorPartition('(1)^2')), 
+                      (VectorPartition('(1)^3'), VectorPartition('(1)^3')), 
+                      (VectorPartition('(1)^2'), VectorPartition('(2)(1)^2')),
+                      (VectorPartition('(3)(2)(1)'), VectorPartition('(1)(1)(1)'))]
+
+        for vp1, vp2 in test_cases:
+            p1 = vp1.expand_monomial(R1)
+            p2 = vp2.expand_monomial(R2)
+            self.assertEqual(reynolds_monomial(R(p1) * R(p2)), vp1.monomial_restricted_product(vp2, 2, 1, 1), 'vp1={} vp2={}'.format(vp1, vp2))
+            self.assertEqual(reynolds_monomial(R(p1) * R(p2)), vp2.monomial_restricted_product(vp1, 2, 1, 1), 'vp1={} vp2={}'.format(vp1, vp2))
+
+    def test_monomial_restricted_product_against_expansion222(self):
+        from sage.rings.all import QQ
+        R = QQ['x0,x1,x2,x3,x4,x5']
+        R1 = QQ['x0,x1,x2,x3']
+        R2 = QQ['x0,x1,x4,x5']
+
+        test_cases = [(VectorPartition(''), VectorPartition('(2)(1)^2')),
+                      (VectorPartition('(3)(1)'), VectorPartition('')),
+                      (VectorPartition('(1)^3'), VectorPartition('(1)^2')), 
+                      (VectorPartition('(3)(2)(1)^2'), VectorPartition('(1)^3'))]
+
+        for vp1, vp2 in test_cases:
+            p1 = vp1.expand_monomial(R1)
+            p2 = vp2.expand_monomial(R2)
+            self.assertEqual(reynolds_monomial(R(p1) * R(p2)), vp1.monomial_restricted_product(vp2, 2, 2, 2), 'vp1={} vp2={}'.format(vp1, vp2))
+            self.assertEqual(reynolds_monomial(R(p1) * R(p2)), vp2.monomial_restricted_product(vp1, 2, 2, 2), 'vp1={} vp2={}'.format(vp1, vp2))
+
     def test_wreath_monomial_product_against_expansion(self):
         from sage.rings.rational_field import QQ
         R = self.polynomial_ring(2, 4)
@@ -241,12 +295,11 @@ class TestMacMahon(unittest.TestCase):
         R1 = self.polynomial_ring(2, 1)
         R2 = self.polynomial_ring(2, 2)
         R3 = self.polynomial_ring(2, 3)
-        R4 = self.polynomial_ring(2, 4)
-        R = [None, R1, R2, R3, R4]
+        R = [None, R1, R2, R3]
         vps = [VectorPartition('(2,2)(1,0)'), VectorPartition('(4,3)'), VectorPartition('(2,1)(1,2)')]
         for (a, b, c) in [(1, 0, 0), (0, 1, 0), (0, 0, 1), (-1, 2, 3), (1, 1, 1)]:
             dic = {vps[0]: QQ(a), vps[1]: QQ(b), vps[2]: QQ(c)}
-            for n in range(4, 0, -1):
+            for n in range(3, 0, -1):
                 pp = powersum_projection(dic, n)
                 self.assertTrue(all(sum(part) <= n for vp in pp for part, mult in vp.factored()))
                 ans1 = sum(coeff * vp.expand_powersum(R[n]) for vp, coeff in dic.items())
