@@ -455,7 +455,7 @@ def integer_matrices_lex(row_min_sums, row_max_sums, col_min_sums, col_max_sums)
 
 def integer_matrices_lex_s(row_sums, col_sums):
     if sum(row_sums) != sum(col_sums):
-        raise ValueError('integer_matrices_lex_s: empty iterator')
+        raise ValueError('integer_matrices_lex_s: different row and colun sums')
 
     nrows = len(row_sums)
     ncols = len(col_sums)
