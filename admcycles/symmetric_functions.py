@@ -1191,6 +1191,18 @@ class VectorPartition(SageObject):
         return method(self, R)
 
     def expand_monomial_num_terms(self, n):
+        r"""
+        Return the number of terms in the expansion of monomial with ``n`` set of variables.
+
+        EXAMPLES::
+
+            sage: from admcycles.symmetric_functions import VectorPartition
+            sage: vp = VectorPartition('(1,1)^2(1,0)')
+            sage: vp.expand_monomial_num_terms(3)
+            3
+            sage: vp.expand_monomial_num_terms(2)
+            0
+        """
         if n < len(self):
             return 0
         multiplicities = [x[-1] for x in self._data]
