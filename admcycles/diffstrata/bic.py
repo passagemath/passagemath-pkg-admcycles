@@ -503,7 +503,7 @@ def construct_graphs(sig, bottom_level, edges, top_level):
 
         graph = admcycles.diffstrata.levelgraph.LevelGraph(genera, legs_perm, edges_graph, poleorders_perm, levels, sig.k)
         if first_permutation:
-            if not graph.is_legal(quiet=True):
+            if not graph.is_legal():
                 return
             first_permutation = False
         if not any(gr.is_isomorphic(graph) for gr in found):

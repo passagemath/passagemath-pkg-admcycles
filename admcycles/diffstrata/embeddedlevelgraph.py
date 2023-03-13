@@ -241,7 +241,7 @@ class EmbeddedLevelGraph(SageObject):
 
     def stratum_from_level(self, l):
         """
-        Return the KLevelStratum at (relative) level l.
+        Return the LevelStratum at (relative) level l.
 
         INPUT:
 
@@ -249,7 +249,7 @@ class EmbeddedLevelGraph(SageObject):
 
         OUTPUT:
 
-        KLevelStratum: the KLevelStratum, i.e.
+        LevelStratum: the LevelStratum, i.e.
 
         * a list of Signatures (one for each vertex on the level)
         * a list of residue conditions, i.e. a list [res_1,...,res_r]
@@ -261,7 +261,7 @@ class EmbeddedLevelGraph(SageObject):
           number of the point (on the LevelGraph self) and i is the
           number of the component, j the index of the point in the signature tuple.
 
-        Note that KLevelStratum is a GeneralisedStratum together with
+        Note that LevelStratum is a GeneralisedStratum together with
         a leg dictionary.
         """
         if self.LG.is_horizontal():

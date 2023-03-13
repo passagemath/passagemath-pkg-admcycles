@@ -53,11 +53,6 @@ class LevelGraph(SageObject):
     i.e. a list of genera, a list of legs and a list of edges, plus a list of
     poleorders for each leg and a list of levels for each vertex.
 
-    Note that the class will warn if the data is not admissible, i.e. if the
-    graph is not stable or the pole orders at separating nodes across levels do
-    not add up to -2 or -1 on the same level (unless this is suppressed with
-    quiet=True).
-
     INPUT:
 
     genera : list
@@ -79,9 +74,6 @@ class LevelGraph(SageObject):
     By convention, top level is 0 and levels go down by 1, in particular
     they are NEGATIVE numbers!
 
-    quiet : optional boolean (default = False)
-    Suppresses most error messages.
-
     ALTERNATIVELY, the pole orders can be supplied as a list by calling
     LevelGraph.fromPOlist:
 
@@ -101,7 +93,7 @@ class LevelGraph(SageObject):
 
     or alternatively::
 
-        sage: LevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0},[-2, -1, 0],quiet=True)
+        sage: LevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0},[-2, -1, 0])
         LevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0},[-2, -1, 0],True)
 
     We get a warning if the graph has non-stable components: (not any more ;-))::
@@ -111,7 +103,7 @@ class LevelGraph(SageObject):
         Warning: Graph not stable!
         LevelGraph([1, 3, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9], [10]],[(3, 2), (6, 5), (7, 8), (9, 10)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0, 10: -2},[-3, -2, 0, -1],True)
     """
-    def __init__(self, genera, legs, edges, poleorders, levels, k=1, cover_of_k=None, deck=None, quiet=False):
+    def __init__(self, genera, legs, edges, poleorders, levels, k=1, cover_of_k=None, deck=None):
         if len(genera) != len(legs):
             raise ValueError('genera and legs must have the same length')
         self.genera = genera
@@ -138,7 +130,6 @@ class LevelGraph(SageObject):
         self._has_long_edge = None
         self._is_long = {}
         self._is_bic = None
-        self.quiet = quiet
 
         if cover_of_k is None:
             self.cover_of_k = k
@@ -158,7 +149,7 @@ class LevelGraph(SageObject):
 
     @classmethod
     def fromPOlist(cls, genera, legs, edges,
-                   poleordersaslist, levels, k=1, cover_of_k=1, deck=None, quiet=False):
+                   poleordersaslist, levels, k=1, cover_of_k=1, deck=None):
         """
         This gives a LevelGraph where the poleorders are given as a list, not
         directly as a dictionary.
@@ -172,7 +163,7 @@ class LevelGraph(SageObject):
         poleorderdict = {sortedlegs[i]: poleordersaslist[i]
                          for i in range(len(sortedlegs))}
         return cls(genera, legs, edges, poleorderdict, levels, k, cover_of_k,
-                   deck, quiet)
+                   deck)
 
     def __repr__(self):
         return "LevelGraph(" + self.input_as_string() + ")"
@@ -192,8 +183,7 @@ class LevelGraph(SageObject):
         return (repr(self.genera) + ',' + repr(self.legs) + ','
                 + repr(self.edges) + ',' + repr(self.poleorders) + ','
                 + repr(self.levels) + ',' + repr(self.k) + ','
-                + repr(self.cover_of_k) + ',' + repr(self.deck) + ','
-                + repr(self.quiet))
+                + repr(self.cover_of_k) + ',' + repr(self.deck))
 
     def __eq__(self, other):
         if not isinstance(other, LevelGraph):
@@ -504,7 +494,7 @@ class LevelGraph(SageObject):
         next_l = 1
         for l in flatten(self.legs):
             num_pre = gcd(self.poleorders[l], self.k)
-            poleord_pre = (self.k + self.poleorders[l]) / num_pre - 1
+            poleord_pre = ZZ((self.k + self.poleorders[l]) / num_pre) - 1
             preimages = list(range(next_l, num_pre + next_l))
             for ll in preimages:
                 ldict[ll] = l
@@ -558,7 +548,7 @@ class LevelGraph(SageObject):
 
         return covers
 
-    def is_legal(self,quiet=False):
+    def is_legal(self):
         """
         Check if self has illegal vertices or edges, assuming that self is a primitive quadratic differential.
 
@@ -934,7 +924,7 @@ class LevelGraph(SageObject):
                     new_edges.append((g[e[0]], e[1]))
                 else:
                     new_edges.append(e)
-            return LevelGraph(self.genera, self.legs, new_edges, self.poleorders, self.levels, self.k, self.cover_of_k, self.deck, self.quiet)
+            return LevelGraph(self.genera, self.legs, new_edges, self.poleorders, self.levels, self.k, self.cover_of_k, self.deck)
 
         top_ends = [i for i, _ in relevant_edges]
         deck_res = {i: j for i, j in self.deck.items() if i in top_ends}
@@ -1007,7 +997,7 @@ class LevelGraph(SageObject):
             new_edges = []
             for e in self.edges:
                 new_edges.append((g[e[0]], e[1]))
-            yield LevelGraph(self.genera, self.legs, new_edges, self.poleorders, self.levels, self.k, self.cover_of_k, self.deck, self.quiet)
+            yield LevelGraph(self.genera, self.legs, new_edges, self.poleorders, self.levels, self.k, self.cover_of_k, self.deck)
 
     #################################################################
     #### Methods for finding cycles
@@ -1217,7 +1207,7 @@ class LevelGraph(SageObject):
         new_levels = [self.levels[o[0]] for o in v_orbits]
 
         base = LevelGraph(new_genera, new_legs, new_edges, new_poleorders,
-                           new_levels, self.cover_of_k, self.cover_of_k, quiet=True)
+                           new_levels, self.cover_of_k, self.cover_of_k)
 
         return (base, lmap)
 
@@ -1492,7 +1482,7 @@ class LevelGraph(SageObject):
         assert all(l in leglist for l in newdeck.values())
 
         return LevelGraph(newgenera, newlegs, newedges, newpoleorders,
-                          newlevels, self.k, self.cover_of_k, newdeck, quiet=True)
+                          newlevels, self.k, self.cover_of_k, newdeck)
 
     def delta(self, k, quiet=False):
         """
