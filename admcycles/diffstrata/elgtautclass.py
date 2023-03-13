@@ -347,6 +347,6 @@ class ELGTautClass (SageObject):
             pf = ptc.partial_pushforward(stgraph, vertex_map, leg_map)
             total += c * pf
         if coefficient_correction:
-            return self._X.k / self._X.ord_G() * total
+            return QQ(self._X.k) / self._X.ord_G() * total
         else:
             return total
