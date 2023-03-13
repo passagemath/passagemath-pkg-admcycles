@@ -216,18 +216,18 @@ def clutch(
     if middle is None:
         # in the "simple clutch" case, it makes sense to also pass
         # the clutch points to each component; these are stored in clutch_dict
-        comp_data = ((top, emb_dict_top, clutch_dict.keys()),
-                     (bottom, emb_dict_bot, clutch_dict.values()))
+        comp_data = (("top", top, emb_dict_top, clutch_dict.keys()),
+                     ("bottom", bottom, emb_dict_bot, clutch_dict.values()))
     else:
         # We have to sort out the clutching in the loop anyway, so we just pass
         # a dummy.
-        comp_data = ((top, emb_dict_top, {}),
-                     (middle, emb_dict_mid, {}),
-                     (bottom, emb_dict_bot, {}))
+        comp_data = (("top", top, emb_dict_top, {}),
+                     ("middle", middle, emb_dict_mid, {}),
+                     ("bottom", bottom, emb_dict_bot, {}))
     # emb_g: graph to be clutched
     # emb_dict: dictionary
     #   marked points of the enveloping stratum of emb_g -> points of X
-    for emb_g, emb_dict, clutch_points in comp_data:
+    for where, emb_g, emb_dict, clutch_points in comp_data:
         leg_dict = {}  # old number -> new number
         for i, l in enumerate(flatten(emb_g.LG.legs)):
             # the point numbers on bottom component are shifted by the top
@@ -288,14 +288,14 @@ def clutch(
         #       * clutch_dict_long encodes edges top - bottom (long edges going past middle)
         else:
             # We save the tuple of legs on the current component:
-            if emb_g is top:
+            if where == "top":
                 clutch_edges_tm.append(tuple(
                     leg_dict[emb_g.dmp_inv[p]] for p in clutch_dict.keys()
                 ))
                 clutch_edges_tb.append(tuple(
                     leg_dict[emb_g.dmp_inv[p]] for p in clutch_dict_long.keys()
                 ))
-            elif emb_g is middle:
+            elif where == "middle":
                 clutch_edges_tm.append(tuple(
                     leg_dict[emb_g.dmp_inv[p]] for p in clutch_dict.values()
                 ))
@@ -303,7 +303,7 @@ def clutch(
                     leg_dict[emb_g.dmp_inv[p]] for p in clutch_dict_lower.keys()
                 ))
             else:
-                assert emb_g is bottom
+                assert where == "bottom"
                 clutch_edges_tb.append(tuple(
                     leg_dict[emb_g.dmp_inv[p]] for p in clutch_dict_long.values()
                 ))
