@@ -89,7 +89,7 @@ class SpinStratum(GeneralisedStratum):
 
         """
 
-        super().__init__(sig_list, res_cond)
+        super().__init__(sig_list, res_cond=res_cond)
 
         if res_cond:
             self._res_cond = res_cond
@@ -247,9 +247,9 @@ class SpinStratum(GeneralisedStratum):
             sage: from admcycles.diffstrata.spinstratum import SpinStratum
             sage: from admcycles.diffstrata.sig import Signature
             sage: from admcycles.admcycles import psiclass
-            sage: X = SpinStratum([Signature((4,-2,-1,-1))],res_cond=[[(0,2),(0,3)]])
+            sage: X = SpinStratum([Signature((-2,-1,-1,4))],res_cond=[[(0,1),(0,2)]])
             sage: cl1 = X.remove_pair_res().to_prodtautclass_spin().pushforward()
-            sage: (psiclass(1,1,4)**2*cl1).evaluate()
+            sage: (psiclass(4,1,4)**2*cl1).evaluate()
             5/24
 
         """
@@ -815,12 +815,8 @@ class ELGT_with_spin (ELGTautClass):
                 l_AG = AG._G.dmp_inv[mp_on_stratum]
                 LG = AG._G.LG
                 v_AG = LG.vertex(l_AG)
-                UG_v = LG.UG_vertex(v_AG)
-                T = LG.UG_without_infinity()
-                T = T.connected_component_containing_vertex(UG_v)
-                for w, g, kind in T:
-                    if kind != 'LG':
-                        continue
+                T = LG.connected_component_containing_vertex(v_AG)
+                for w in T:
                     vertex_map[w] = v
             leg_map = {i: i for i in range(1, legdictlen + 1)}
             # print(str(stgraph)+"\n"+ str(leg_map)+ "\n"+ str(vertex_map)+ "\n" + str(self)+

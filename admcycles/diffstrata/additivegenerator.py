@@ -611,7 +611,9 @@ class AdditiveGenerator (SageObject):
     def leg_dict_quotient(self):
         _, lmap = self._G.LG.quotient_with_map()
         d = {}
-        for l, e in self.leg_dict.items():
+        if self._leg_dict is None:
+            return d
+        for l, e in self._leg_dict.items():
             ll = lmap[l]
             if ll in d:
                 d[ll] += e
