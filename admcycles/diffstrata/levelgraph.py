@@ -89,19 +89,19 @@ class LevelGraph(SageObject):
 
         sage: from admcycles.diffstrata import *
         sage: G = LevelGraph.fromPOlist([1,3,0],[[1,2],[3,4,5],[6,7,8,9]],[(2,3),(5,6),(7,8)],[2,-2,0,6,-2,0,-1,-1,0],[-2,-1,0]); G  #  doctest: +SKIP
-        LevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0},[-2, -1, 0],True)
+        LevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0},[-2, -1, 0])
 
     or alternatively::
 
         sage: LevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0},[-2, -1, 0])
-        LevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0},[-2, -1, 0],True)
+        LevelGraph([1, 3, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9]],[(3, 2), (6, 5), (7, 8)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0},[-2, -1, 0])
 
     We get a warning if the graph has non-stable components: (not any more ;-))::
 
         sage: G = LevelGraph.fromPOlist([1,3,0,0],[[1,2],[3,4,5],[6,7,8,9],[10]],[(2,3),(5,6),(7,8),(9,10)],[2,-2,0,6,-2,0,-1,-1,0,-2],[-3,-2,0,-1]); G  # doctest: +SKIP
         Warning: Component 3 is not stable: g = 0 but only 1 leg(s)!
         Warning: Graph not stable!
-        LevelGraph([1, 3, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9], [10]],[(3, 2), (6, 5), (7, 8), (9, 10)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0, 10: -2},[-3, -2, 0, -1],True)
+        LevelGraph([1, 3, 0, 0],[[1, 2], [3, 4, 5], [6, 7, 8, 9], [10]],[(3, 2), (6, 5), (7, 8), (9, 10)],{1: 2, 2: -2, 3: 0, 4: 6, 5: -2, 6: 0, 7: -1, 8: -1, 9: 0, 10: -2},[-3, -2, 0, -1])
     """
     def __init__(self, genera, legs, edges, poleorders, levels, k=1, cover_of_k=None, deck=None):
         if len(genera) != len(legs):
@@ -116,7 +116,7 @@ class LevelGraph(SageObject):
         for e0, e1 in edges:
             # the edges must be of the form (e0, e1) where e0 is on higher
             # level than e1.
-            if self.levelofleg(e0) > self.levelofleg(e1):
+            if self.levelofleg(e0) >= self.levelofleg(e1):
                 self.edges.append((e0, e1))
             else:
                 self.edges.append((e1, e0))
@@ -135,7 +135,6 @@ class LevelGraph(SageObject):
             self.cover_of_k = k
         else:
             self.cover_of_k = cover_of_k
-        self._extended_adjacency_list = None
         if deck is None:
             if self.cover_of_k != k:
                 raise ValueError("If cover_of_k != k you need to provide a deck transformation")
@@ -149,7 +148,7 @@ class LevelGraph(SageObject):
 
     @classmethod
     def fromPOlist(cls, genera, legs, edges,
-                   poleordersaslist, levels, k=1, cover_of_k=1, deck=None):
+                   poleordersaslist, levels, k=1, cover_of_k=None, deck=None):
         """
         This gives a LevelGraph where the poleorders are given as a list, not
         directly as a dictionary.
@@ -172,18 +171,28 @@ class LevelGraph(SageObject):
         return hash(repr(self))
 
     def __str__(self):
-        return ("LevelGraph " + repr(self.genera) + ' ' + repr(self.legs) + ' '
-                + repr(self.edges) + ' ' + repr(self.poleorders) + ' '
-                + repr(self.levels)) + ' ' + repr(self.k) + ' ' + repr(self.cover_of_k) + ' ' + repr(self.deck)
+        if self.k == 1:
+            return ("LevelGraph " + repr(self.genera) + ' ' + repr(self.legs) + ' '
+                    + repr(self.edges) + ' ' + repr(self.poleorders) + ' '
+                    + repr(self.levels))
+        else:
+            return ("LevelGraph " + repr(self.genera) + ' ' + repr(self.legs) + ' '
+                    + repr(self.edges) + ' ' + repr(self.poleorders) + ' '
+                    + repr(self.levels)) + ' ' + repr(self.k) + ' ' + repr(self.cover_of_k) + ' ' + repr(self.deck)
 
     def input_as_string(self):
         """
         return a string that can be given as argument to __init__ to give self
         """
-        return (repr(self.genera) + ',' + repr(self.legs) + ','
-                + repr(self.edges) + ',' + repr(self.poleorders) + ','
-                + repr(self.levels) + ',' + repr(self.k) + ','
-                + repr(self.cover_of_k) + ',' + repr(self.deck))
+        if self.k == 1:
+            return (repr(self.genera) + ',' + repr(self.legs) + ','
+                    + repr(self.edges) + ',' + repr(self.poleorders) + ','
+                    + repr(self.levels))
+        else:
+            return (repr(self.genera) + ',' + repr(self.legs) + ','
+                    + repr(self.edges) + ',' + repr(self.poleorders) + ','
+                    + repr(self.levels) + ',' + repr(self.k) + ','
+                    + repr(self.cover_of_k) + ',' + repr(self.deck))
 
     def __eq__(self, other):
         if not isinstance(other, LevelGraph):
@@ -280,7 +289,7 @@ class LevelGraph(SageObject):
         """
         Return the genus of vertex v.
 
-        If v is None, return genus of the complete KLevelGraph.
+        If v is None, return genus of the complete LevelGraph.
         """
         if v is None:
             return self.g()  # from admcycles
@@ -473,16 +482,20 @@ class LevelGraph(SageObject):
 
         EXAMPLES ::
 
-            sage: from admcycles.diffstrata.quadraticlevelgraph import *
-            sage: G = QuadraticLevelGraph.fromPOlist([1,1], [[1],[2,3,4]], [(1,2)], [0,-4,1,3],[0,-1])
-            sage: [c.cover for c in G.canonical_covers_primitive()]
-            [LevelGraph([1, 1, 2],[[1], [2], [3, 4, 5, 6]],[(1, 3), (2, 4)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 4},[0, 0, -1],True)]
+            sage: from admcycles.diffstrata.levelgraph import *
+            sage: G = LevelGraph.fromPOlist([1,1], [[1],[2,3,4]], [(1,2)],[0,-4,1,3],[0,-1],2)
+            sage: [c[0] for c in G.canonical_covers()]
+            [LevelGraph([1, 2],[[1, 2], [3, 4, 5, 6]],[(1, 3), (2, 4)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 4},[0, -1]),
+            LevelGraph([1, 1, 2],[[1], [2], [3, 4, 5, 6]],[(1, 3), (2, 4)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 4},[0, 0, -1])]
+            sage: [c[0] for c in G.canonical_covers() if c[0].is_legal()]
+            []
 
-            sage: G = QuadraticLevelGraph.fromPOlist([1,1,0], [[1], [2,3], [4,5,6,7]], [(1,2), (3,4)], [0,-4,4,-4,4,-3,-1], [0,-1,-2])
-            sage: [c.cover for c in G.canonical_covers_primitive()]
-            [LevelGraph([1, 1, 1, 0],[[1], [2], [3, 4, 5, 6], [7, 8, 9, 10, 11, 12]],[(1, 3), (2, 4), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -2],True),
-            LevelGraph([1, 1, 1, 1, 0],[[1], [2], [3, 5], [4, 6], [7, 8, 9, 10, 11, 12]],[(1, 3), (2, 4), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -1, -2],True),
-            LevelGraph([1, 1, 1, 1, 0],[[1], [2], [3, 5], [4, 6], [7, 8, 9, 10, 11, 12]],[(1, 4), (2, 3), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -1, -2],True)]
+            sage: G = LevelGraph.fromPOlist([1,1,0], [[1], [2,3], [4,5,6,7]], [(1,2), (3,4)], [0,-4,4,-4,4,-3,-1], [0,-1,-2], 2)
+            sage: [c[0] for c in G.canonical_covers()]
+            [LevelGraph([1, 1, 0],[[1, 2], [3, 4, 5, 6], [7, 8, 9, 10, 11, 12]],[(1, 3), (2, 4), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, -1, -2]),
+            LevelGraph([1, 1, 1, 0],[[1, 2], [3, 5], [4, 6], [7, 8, 9, 10, 11, 12]],[(1, 3), (2, 4), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, -1, -1, -2]),
+            LevelGraph([1, 1, 1, 0],[[1], [2], [3, 4, 5, 6], [7, 8, 9, 10, 11, 12]],[(1, 3), (2, 4), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -2]),
+            LevelGraph([1, 1, 1, 1, 0],[[1], [2], [3, 5], [4, 6], [7, 8, 9, 10, 11, 12]],[(1, 3), (2, 4), (5, 7), (6, 8)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 2, 6: 2, 7: -2, 8: -2, 9: 2, 10: 2, 11: -2, 12: 0},[0, 0, -1, -1, -2])]
         """
         # We first build the list of all legs and edges upstears and
         # the store the deck transformation and the legdict.
@@ -584,11 +597,12 @@ class LevelGraph(SageObject):
 
         EXAMPLES::
 
-            sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
-            sage: KLG = KLevelGraph([1, 0], [[1, 2], [3, 4, 5, 6]], [(2, 4), (1, 3)], {1: 0, 2: 0, 3: -4, 4: -4, 5: -1, 6: 5}, [0, -1], 2)
-            sage: KLG.automorphisms()
-            [({1: 1, 0: 0}, {5: 5, 6: 6, 3: 3, 4: 4, 2: 2, 1: 1}),
-             ({1: 1, 0: 0}, {5: 5, 6: 6, 3: 4, 4: 3, 2: 1, 1: 2})]
+            sage: from admcycles.diffstrata.levelgraph import LevelGraph
+            sage: LG = LevelGraph([1, 0], [[1, 2], [3, 4, 5, 6]], [(2, 4), (1, 3)], {1: 0, 2: 0, 3: -4, 4: -4, 5: -1, 6: 5}, [0, -1], 2)
+            sage: LG.automorphisms() == \
+            ....:   [({1: 1, 0: 0}, {5: 5, 6: 6, 3: 3, 4: 4, 2: 2, 1: 1}), \
+            ....:   ({1: 1, 0: 0}, {5: 5, 6: 6, 3: 4, 4: 3, 2: 1, 1: 2})]
+            True
         """
         return self.isomorphisms(self)
 
@@ -599,11 +613,10 @@ class LevelGraph(SageObject):
 
         EXAMPLES::
 
-            sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
-            sage: KLG = KLevelGraph([1, 0], [[1, 2], [3, 4, 5, 6]], [(2, 4), (1, 3)], {1: 0, 2: 0, 3: -4, 4: -4, 5: -1, 6: 5}, [0, -1], 2)
-            sage: KLG.automorphisms()
-            [({1: 1, 0: 0}, {5: 5, 6: 6, 3: 3, 4: 4, 2: 2, 1: 1}),
-             ({1: 1, 0: 0}, {5: 5, 6: 6, 3: 4, 4: 3, 2: 1, 1: 2})]
+            sage: from admcycles.diffstrata.levelgraph import LevelGraph
+            sage: LG = LevelGraph([1, 0], [[1, 2], [3, 4, 5, 6]], [(2, 4), (1, 3)], {1: 0, 2: 0, 3: -4, 4: -4, 5: -1, 6: 5}, [0, -1], 2)
+            sage: LG.automorphisms() == LG.isomorphisms(LG)
+            True
         """
         def div(G, v):
             """
@@ -1000,145 +1013,6 @@ class LevelGraph(SageObject):
             yield LevelGraph(self.genera, self.legs, new_edges, self.poleorders, self.levels, self.k, self.cover_of_k, self.deck)
 
     #################################################################
-    #### Methods for finding cycles
-    #################################################################
-    def extended_adjacency_list(self, v):
-        """
-        Returns the list of all vertices adjacent to v together with all edges
-        between those vertices
-
-        EXAMPLES ::
-            sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
-            sage: G = KLevelGraph([1, 3, 0],[[1, 2], [3, 4, 5, 7], [6]],[(1, 3), (2, 4), (5, 6)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 0, 6: -2, 7: 8},[-2, -1, 0],1,True)
-            sage: dict(G.extended_adjacency_list(0))
-            {1: [(1, 3), (2, 4)]}
-            sage: dict(G.extended_adjacency_list(1))
-            {0: [(1, 3), (2, 4)], 2: [(5, 6)]}
-            sage: dict(G.extended_adjacency_list(2))
-            {1: [(5, 6)]}
-        """
-        if self._extended_adjacency_list is None:
-            self._extended_adjacency_list = {v : defaultdict(list) for v in range(len(self.genera))}
-            for e in self.edges:
-                l1, l2 = e
-                v1 = self.vertex(l1)
-                v2 = self.vertex(l2)
-                self._extended_adjacency_list[v1][v2].append(e)
-                self._extended_adjacency_list[v2][v1].append(e)
-        return self._extended_adjacency_list[v]
-
-    def simple_cycles(self, v):
-        """
-        For a vertex v, generate a list of all simple cycles through
-        v "at or above level", i.e. a list of tuples of edges (e_1, ..., e_n)
-        such that v is incident to e_1 and e_n.
-
-        Args:
-            v (int): vertex number (index of self.genera)
-
-        Yields:
-            ((int), (int)): tuple of tuples ((v, ..., v), (e_1, ..., e_n))
-
-        EXAMPLES ::
-            sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
-            sage: G = KLevelGraph([1, 3, 0],[[1, 2], [3, 4, 5, 7], [6]],[(1, 3), (2, 4), (5, 6)],{1: 0, 2: 0, 3: -2, 4: -2, 5: 0, 6: -2, 7: 8},[-2, -1, 0],1,True)
-            sage: sorted(G.simple_cycles(0))
-            [((0, 1, 0), ((1, 3), (2, 4))), ((0, 1, 0), ((2, 4), (1, 3)))]
-            sage: list(G.simple_cycles(1))
-            []
-            sage: list(G.simple_cycles(2))
-            []
-        """
-        L = self.levelofvertex(v)
-        def al(v1):
-            return {v: es for v, es in self.extended_adjacency_list(v1).items() \
-                    if self.levelofvertex(v) >= L}
-
-        # A list of partial cycles starting in v of the form
-        # ([e_1, ..., e_n], [v_1, ..., v_n]), where
-        # the lists are the edges (resp. vertices) used.
-        # (v_1 is the first vertex visited after visiting v.)
-        partial_cycles = [([e], [v1]) for v1, es in al(v).items() for e in es]
-
-        while partial_cycles:
-            es, vs = partial_cycles.pop()
-            if vs[-1] == v:
-                yield (tuple([v] + vs), tuple(es))
-                continue
-            possible_nexts = al(vs[-1])
-            for v1 in possible_nexts:
-                if v1 in vs:
-                    # The cycles wouldn't be simple
-                    continue
-                for e in possible_nexts[v1]:
-                    if e in es:
-                        # The cycle wouldn't be simple
-                        continue
-                    partial_cycles.append((es + [e], vs + [v1]))
-
-    def pole_paths(self, v):
-        """
-        For a vertex v, generate a list of all simple paths through
-        v "at or above level" that start and end in a marked pole.
-
-        Args:
-            v (int): vertex number (index of self.genera)
-
-        Yields:
-            ((int), (int), l1, l2): tuple of tuples ((v, ..., v), (e_1, ..., e_n), l1, l2), where l1, l2 are the poles.
-
-        EXAMPLES ::
-            sage: from admcycles.diffstrata.klevelgraph import KLevelGraph
-            sage: G = KLevelGraph([1, 3],[[1, 2, 6, 8], [3, 4, 5, 7]],[(1, 3), (2, 4)],{1: 0, 2: 0, 3: -2, 4: -2, 5: -1, 6: 2, 7: 9, 8: -2},[-1, 0],1,True)
-            sage: sorted(G.pole_paths(0))
-            [((1, 0), ((1, 3),), 5, 8), ((1, 0), ((2, 4),), 5, 8)]
-            sage: list(G.pole_paths(1))
-            []
-        """
-        L = self.levelofvertex(v)
-        def al(v1):
-            return {v: es for v, es in self.extended_adjacency_list(v1).items() \
-                    if self.levelofvertex(v) >= L}
-
-        # We first search for all paths from v to a pole and join the afterwards.
-        paths_to_poles = [] # List of tuples ([edges], [vertices], l)
-        def join_path(p):
-            es, vs, l = p
-            vs = vs[1:] # remove v for now
-            for p2 in paths_to_poles:
-                if any(v1 in vs for v1 in p2[1]) or \
-                        any(e1 in es for e1 in p2[0]):
-                    # Joined path would not be simple
-                    continue
-                yield (tuple(list(reversed(vs)) + [v] + p2[1]),
-                        tuple(list(reversed(es)) + p2[0]),
-                        l, p2[2])
-            paths_to_poles.append((es, vs, l))
-
-
-        # A list of partial paths starting in v of the form
-        # ([e_1, ..., e_n], [v, v_1, ..., v_n]), where
-        # the lists are the edges (resp. vertices) used.
-        # (v_1 is the first vertex visited after visiting v.)
-        partial_paths = [([], [v])]
-
-        while partial_paths:
-            es, vs = partial_paths.pop()
-            for l in self.freepolesatvertex(vs[-1]):
-                for p in join_path((es, vs, l)):
-                    yield p
-            possible_nexts = al(vs[-1])
-            for v1 in possible_nexts:
-                if v1 in vs:
-                    # The cycles wouldn't be simple
-                    continue
-                for e in possible_nexts[v1]:
-                    if e in es:
-                        # The cycle wouldn't be simple
-                        continue
-                    partial_paths.append((es + [e], vs + [v1]))
-
-    #################################################################
     # Extract a subgraph
     #################################################################
 
@@ -1251,7 +1125,7 @@ class LevelGraph(SageObject):
             sage: from admcycles.diffstrata import *
             sage: G = LevelGraph.fromPOlist([1,1], [[1,2],[3,4]], [(2,3)], [1,-1,-1,1],[0,0])
             sage: G.squish_horizontal((2,3))
-            LevelGraph([2],[[1, 4]],[],{1: 1, 4: 1},[0],True)
+            LevelGraph([2],[[1, 4]],[],{1: 1, 4: 1},[0])
         """
         # make sure v <= w
         [v, w] = sorted([self.vertex(e[0]), self.vertex(e[1])])
@@ -1291,7 +1165,7 @@ class LevelGraph(SageObject):
         del newpoleorders[e[1]]
         del newpoleorders[e[0]]
 
-        return [newgenera, newlegs, newedges, newpoleorders, newlevels, self.cover_of_k, newdeck]
+        return LevelGraph(newgenera, newlegs, newedges, newpoleorders, newlevels, self.k, self.cover_of_k, newdeck)
 
     def squish_vertical_slow(self, l, adddata, quiet=False):
         """
@@ -1377,7 +1251,7 @@ class LevelGraph(SageObject):
 
         Implementation:
         At the moment, we remember all the edges (ee) that connect level l to
-        level l-1. We then create a new KLevelGraph with the same data as self,
+        level l-1. We then create a new LevelGraph with the same data as self,
         the only difference being that all vertices of level l-1 have now been
         assigned level l. We then remove all edges in ee.
 
@@ -1398,7 +1272,7 @@ class LevelGraph(SageObject):
             sage: from admcycles.diffstrata import *
             sage: G = LevelGraph.fromPOlist([1,2], [[1],[2,3,4]], [(1,2)], [0,-2,1,3],[0,-1])
             sage: G.squish_vertical(0)
-            LevelGraph([3],[[3, 4]],[],{3: 1, 4: 3},[0],True)
+            LevelGraph([3],[[3, 4]],[],{3: 1, 4: 3},[0])
         """
         if l is None:
             return self
@@ -1697,7 +1571,7 @@ class LevelGraph(SageObject):
 
     #################################################################
     # Cleanup functions
-    # USE ONLY IN __init__!!! KLevelGraphs should be static!!!
+    # USE ONLY IN __init__!!! LevelGraphs should be static!!!
     #################################################################
     def _init_more(self):
         """
@@ -1791,8 +1665,8 @@ class LevelGraph(SageObject):
         translating the level structure of self into that of other.
 
         At the moment we use admcycles.GraphIsom and check which of these
-        preserve the KLevelGraph structure (using the above invariants, though!)
-        Probably it would be much faster to reimplement this for KLevelGraphs
+        preserve the LevelGraph structure (using the above invariants, though!)
+        Probably it would be much faster to reimplement this for LevelGraphs
         as it seems quite redundant as is...
         """
         isoms = GraphIsom(self.stgraph, other.stgraph)
