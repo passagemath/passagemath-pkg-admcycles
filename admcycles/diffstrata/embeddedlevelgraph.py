@@ -682,20 +682,20 @@ class EmbeddedLevelGraph(SageObject):
 
             sage: from admcycles.diffstrata.generalisedstratum import Stratum
             sage: X=Stratum((1,1))
-            sage: X.bics[0]
-            EmbeddedLevelGraph(LG=LevelGraph([1, 0],[[1, 2], [3, 4, 5, 6]],[(1, 5), (2, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1})
-            sage: X.bics[0].standard_markings()
+            sage: X.bics[1]
+            EmbeddedLevelGraph(LG=LevelGraph([1, 0],[[1, 2], [3, 4, 5, 6]],[(1, 5), (2, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, -1]),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1})
+            sage: X.bics[1].standard_markings()
             {1: 3, 2: 4, 3: 1, 4: 2, 5: 5, 6: 6}
 
         """
-        n_list = [0 for i in range(self.X._h0)]  # list of number of markings on each component of the stratum
+        n_list = [0 for i in range(self.X.h0)]  # list of number of markings on each component of the stratum
         for t in self.dmp_inv:
             n_list[t[0]] += 1
 
         # list such that the j-th entry is the sum of numbers of
         # markings on the components of smaller indices
         n_sums = [0] + [sum(n_list[i] for i in range(j))
-                        for j in range(1, self.X._h0)]
+                        for j in range(1, self.X.h0)]
         new_leg_dict = {}  # the mapping dict for relabelling the legs
         h = 1
         for i in range(1, len(self.LG.poleorders) + 1):
@@ -720,8 +720,8 @@ class EmbeddedLevelGraph(SageObject):
             sage: from admcycles.diffstrata.generalisedstratum import Stratum
             sage: X = Stratum((1,1))
             sage: dict1={1: 3, 2: 4, 3: 1, 4: 2, 5: 5, 6: 6}
-            sage: X.bics[0].relabel(dict1)
-            EmbeddedLevelGraph(LG=LevelGraph([1, 0],[[3, 4], [1, 2, 5, 6]],[(3, 5), (4, 6)],{1: 1, 2: 1, 3: 0, 4: 0, 5: -2, 6: -2},[0, -1],True),dmp={1: (0, 0), 2: (0, 1)},dlevels={0: 0, -1: -1})
+            sage: X.bics[1].relabel(dict1)
+            EmbeddedLevelGraph(LG=LevelGraph([1, 0],[[3, 4], [1, 2, 5, 6]],[(3, 5), (4, 6)],{1: 1, 2: 1, 3: 0, 4: 0, 5: -2, 6: -2},[0, -1]),dmp={1: (0, 0), 2: (0, 1)},dlevels={0: 0, -1: -1})
 
         """
         newLG = self.LG.relabel(legdict, tidyup)

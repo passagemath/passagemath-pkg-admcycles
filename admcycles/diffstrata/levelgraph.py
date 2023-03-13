@@ -1282,8 +1282,8 @@ class LevelGraph(SageObject):
             if not quiet:
                 print("Warning: Illegal level to contract: " + repr(l))
             else:
-                return (self.genera, self.legs, self.edges,
-                        self.poleorders, self.levels, self.cover_of_k, self.deck)
+                return LevelGraph(self.genera, self.legs, self.edges,
+                        self.poleorders, self.levels, self.k, self.cover_of_k, self.deck)
         vertices = self.verticesonlevel(l) + self.verticesonlevel(ll)
         # edges that go to next lower level, i.e. will be contracted
         edges = [e for e in self.edges if set(
