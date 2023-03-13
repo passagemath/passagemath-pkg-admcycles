@@ -5527,8 +5527,8 @@ class GeneralisedStratum(SageObject):
             s = sum(1 for m in sig_k.sig if m % 2 != 0)
             if r != 0 and not conjectural:
                 raise ValueError("For strata with even zeros the formula is conjectural. Use conjectural=True to use it anyway.")
-            coeff = 2**(r-s+3) * (2*pi*I)**(2*g-2+s) / \
-                    QQ(factorial(2*g - 3 + r + s))
+            coeff = (QQ(2**(r-s+3) * QQ((2*I)**(2*g-2+s))) / \
+                    QQ(factorial(2*g - 3 + r + s))) * (pi**(2*g-2+s))
             # We need to correct to coefficient
             coeff *= self.k / QQ(self.ord_G())
             psis = [self.psi(pre_imgs[0][j][1] + 1) for j, m in enumerate(sig_k.sig) if m % 2 == 0]
