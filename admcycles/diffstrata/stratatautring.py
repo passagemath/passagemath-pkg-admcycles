@@ -139,13 +139,13 @@ def clutch(
     # but here the result is embedded into a _different_ stratum!
     # In case top, middle or bottom are LevelStrata, we replace them by their smooth
     # component (this is mainly to allow clutch to eat the output of split...)
-    if isinstance(top, admcycles.diffstrata.generalisedkstratum.KLevelStratum):
+    if isinstance(top, admcycles.diffstrata.generalisedstratum.LevelStratum):
         top = top.smooth_LG
     if isinstance(
-            bottom, admcycles.diffstrata.generalisedkstratum.KLevelStratum):
+            bottom, admcycles.diffstrata.generalisedstratum.LevelStratum):
         bottom = bottom.smooth_LG
     if isinstance(
-            middle, admcycles.diffstrata.generalisedkstratum.KLevelStratum):
+            middle, admcycles.diffstrata.generalisedstratum.LevelStratum):
         # in particular, middle is not None!
         middle = middle.smooth_LG
     # genera simply get combined

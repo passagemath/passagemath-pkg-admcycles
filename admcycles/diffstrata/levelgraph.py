@@ -1241,7 +1241,7 @@ class LevelGraph(SageObject):
             deck[p] = dmp[self.deck[l]]
         dlevels = {l: l for l in self.levels}
         sig_list = [Signature(sig, self.k)]
-        X = admcycles.diffstrata.generalisedkstratum.GeneralisedKStratum(self.cover_of_k, sig_list, deck)
+        X = admcycles.diffstrata.generalisedstratum.GeneralisedStratum(sig_list, self.cover_of_k, deck)
         # We need to correct dmp
         dmp = {l: X._rename_dict[p] for l, p in dmp.items()}
         return admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(X, self, dmp, dlevels)

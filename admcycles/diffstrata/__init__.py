@@ -6,7 +6,6 @@ from admcycles.diffstrata import (levelgraph, stratatautring,
 
 from .levelgraph import smooth_LG, LevelGraph
 from .generalisedstratum import Stratum, GeneralisedStratum, LevelStratum
-from .generalisedkstratum import KStratum, GeneralisedKStratum, KLevelStratum
 from .embeddedlevelgraph import EmbeddedLevelGraph
 from .additivegenerator import AdditiveGenerator
 from .elgtautclass import ELGTautClass

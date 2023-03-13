@@ -338,8 +338,8 @@ class EmbeddedLevelGraph(SageObject):
                     continue
                 res_cond[legs_to_cc[l1]].append(leg_dict[l2])
         res_cond = [rc for rc in res_cond if rc]
-        return admcycles.diffstrata.generalisedkstratum.KLevelStratum(
-            self.LG.cover_of_k, sigs, deck, res_cond, leg_dict)
+        return admcycles.diffstrata.generalisedstratum.LevelStratum(
+            sigs, self.LG.cover_of_k, deck, res_cond, leg_dict)
 
     @property
     def residue_matrix_from_RT(self):
