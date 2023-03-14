@@ -377,6 +377,15 @@ class GeneralisedStratum(SageObject):
     def sig_list(self):
         return self._sig_list
 
+    def markings_dict(self):
+        """
+        The markings of the graphs in self differ from the order in which the
+        signature was given to __init__. This function returns a dict {new_marking: old_markings}.
+        """
+        old_markings_from_sig = {p: n+1 for n, p in enumerate(sorted(self._rename_dict.keys()))}
+        new_markings_from_sig = {p: n+1 for n, p in enumerate(sorted(self._rename_dict.values()))}
+        return {new_markings_from_sig[p_new]: old_markings_from_sig[p_old] for p_old, p_new in self._rename_dict.items()}
+
     @property
     def k(self):
         return self._k
@@ -1039,7 +1048,7 @@ class GeneralisedStratum(SageObject):
 
             sage: X=GeneralisedStratum([Signature((0,)), Signature((0,))])
             sage: X.smooth_LG
-            EmbeddedLevelGraph(LG=LevelGraph([1, 1],[[1], [2]],[],{1: 0, 2: 0},[0, 0],1,1,{1: 1, 2: 2}),dmp={1: (0, 0), 2: (1, 0)},dlevels={0: 0})
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1],[[1], [2]],[],{1: 0, 2: 0},[0, 0]),dmp={1: (0, 0), 2: (1, 0)},dlevels={0: 0})
 
         Returns:
             EmbeddedLevelGraph: The output of unite_embedded_graphs applied to
@@ -2246,7 +2255,7 @@ class GeneralisedStratum(SageObject):
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,))
             sage: X.lookup_graph(())
-            EmbeddedLevelGraph(LG=LevelGraph([2],[[1]],[],{1: 2},[0],1,1,{1: 1}),dmp={1: (0, 0)},dlevels={0: 0})
+            EmbeddedLevelGraph(LG=LevelGraph([2],[[1]],[],{1: 2},[0]),dmp={1: (0, 0)},dlevels={0: 0})
 
             Note that an enhanced profile needs to be unpacked with *:
 
@@ -2438,7 +2447,7 @@ class GeneralisedStratum(SageObject):
             sage: X=Stratum((2,))
             sage: ep = X.enhanced_profiles_of_length(2)[0]
             sage: X.sub_graph_from_level(ep, 1, 'above')
-            EmbeddedLevelGraph(LG=LevelGraph([1],[[1]],[],{1: 0},[0],1,1,{1: 1}),dmp={1: (0, 0)},dlevels={0: 0})
+            EmbeddedLevelGraph(LG=LevelGraph([1],[[1]],[],{1: 0},[0]),dmp={1: (0, 0)},dlevels={0: 0})
             sage: X.sub_graph_from_level(ep, 1, 'below')  # 'unsafe' (edge order might change)  # doctest:+SKIP
             EmbeddedLevelGraph(LG=LevelGraph([0, 0],[[2, 3, 4], [5, 6, 7]],[(2,
             6), (3, 7)],{2: 0, 3: 0, 4: -2, 5: 2, 6: -2, 7: -2},[-1, -2],1,1,{2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7}),dmp={5: (0, 0), 4: (0, 1)},dlevels={-1: -1, -2: -2})

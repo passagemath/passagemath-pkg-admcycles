@@ -672,7 +672,8 @@ class AdditiveGenerator (SageObject):
         by adding the keyword "relabel"::
 
             sage: X=diffstrata.generalisedstratum.Stratum((4,-2))
-            sage: X.additive_generator(((1,),0)).to_prodtautclass(relabel=True)
+            sage: X.additive_generator(((0,),0)).to_prodtautclass(relabel=True) #doctest:+SKIP
+            # The classes psi_4 and psi_3 are interchangeble
             Outer graph : [1, 0] [[3, 4], [1, 2, 5, 6]] [(3, 5), (4, 6)]
             Vertex 0 :
             Graph :      [1] [[1, 2]] []
@@ -697,6 +698,8 @@ class AdditiveGenerator (SageObject):
             Graph :      [0, 0] [[3, 4, 9], [1, 2, 12]] [(9, 12)]
             Polynomial : -3
 
+            sage: X.additive_generator(((0,),0)).to_prodtautclass(relabel=True).pushforward().parent()
+            TautologicalRing(g=2, n=2, moduli='st') over Rational Field
 
         We fixed the problem that when the ELGTautClass arised from removing residue conditions of a level stratum has only one term, the
         original algorithm would break down. We can test it::
@@ -714,6 +717,8 @@ class AdditiveGenerator (SageObject):
         """
         LG = self._G.LG
         KLG = LG.quotient()
+        # TODO are the legs of the quotient guaranteed to be sorted in the
+        # same way as the points in prim_k_sig_list?
         stgraph = KLG.stgraph
         if any(self.level(l).zeroStratumClass()
                for l in range(self.codim + 1)):
@@ -740,9 +745,12 @@ class AdditiveGenerator (SageObject):
         for l in range(self.codim + 1):
             psis = self.psis_on_level(l)  # the psi classes on level l
             T = self.level(l).remove_res_cond(psis)
+            # the level might have a different labeling, we need to correct this
+
 
             # turn to the to_prodtautclass of ELGTautClass which will recursively be solved
-            alpha.append(T.to_prodtautclass(coefficient_correction = False))
+            # TODO T should remember the renaming!!!
+            alpha.append(T.to_prodtautclass(coefficient_correction = False).rename_legs(self.level(l).markings_dict()))
             vertices.append(LG.quotient().verticesonlevel(LG.quotient().internal_level_number(l)))
         prod = self.stack_factor * admcycles.admcycles.prodtautclass(stgraph)
 
@@ -754,6 +762,7 @@ class AdditiveGenerator (SageObject):
             standard_legdict = self._G.standard_markings()
             newEmbLG = self._G.relabel(standard_legdict, tidyup=False)
             stgraph = newEmbLG.LG.quotient().stgraph
+            # TODO use prodtautclass.rename_legs
 
             # get the prodtaut under the standardised stable graph
             prod = admcycles.admcycles.prodtautclass(stgraph, prod.terms)

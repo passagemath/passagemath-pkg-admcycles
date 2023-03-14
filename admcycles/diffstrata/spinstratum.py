@@ -376,7 +376,7 @@ class AG_with_spin (AdditiveGenerator):
             sage: from admcycles.diffstrata.spinstratum import SpinStratum,AG_with_spin
             sage: from admcycles.diffstrata.sig import Signature
             sage: X = SpinStratum([Signature((4,-2))])
-            sage: AG_with_spin(X, ((1,),0)).to_prodtautclass_spin()
+            sage: AG_with_spin(X, ((0,),0)).to_prodtautclass_spin()
             Outer graph : [1, 0] [[3, 4], [1, 2, 5, 6]] [(3, 5), (4, 6)]
             Vertex 0 :
             Graph :      [1] [[1, 2]] []
@@ -471,6 +471,7 @@ class AG_with_spin (AdditiveGenerator):
         for l in range(self.codim + 1):
             psis = self.psis_on_level(l)
             level = self.level(l)
+            rename_dict = level.markings_dict()
             level = addspin(level)  # level stratum with spin structure
 
             if (level.eff_pair_res != [] and
@@ -483,7 +484,7 @@ class AG_with_spin (AdditiveGenerator):
                 ptc = ELGT_addspin(T).to_prodtautclass_spin()
             # print(str(ptc0))
             # print(str(ptc1))
-            alpha.append(ptc)
+            alpha.append(ptc.rename_legs(rename_dict))
             vertices.append(LG.verticesonlevel(LG.internal_level_number(l)))
 
         if rearrange_markings:  # if we want the labels of stgraph correspond to the markings
