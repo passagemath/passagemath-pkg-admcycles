@@ -118,11 +118,11 @@ def rspin_coeff(num, g, r, n=0, dvector=(), r_coeff=None, step=1,
         for weight_data in itertools.product(
                 *[list(range(m - 1)) for i in range(len(edge_list))]):
             vertex_weights = copy(given_weights_m)
-            for i in range(len(edge_list)):
-                vertex_weights[edge_list[i][0]] += weight_data[i]
-                vertex_weights[edge_list[i][1]] -= weight_data[i] + \
+            for i, edge_i in enumerate(edge_list):
+                vertex_weights[edge_i[0]] += weight_data[i]
+                vertex_weights[edge_i[1]] -= weight_data[i] + \
                     2 + exp_list[2 * i] + exp_list[2 * i + 1]
-            if len([i for i in vertex_weights if i % (m - 1) != 0]) > 0:
+            if any(i % (m - 1) for i in vertex_weights):
                 continue
             term = 1
             for i in range(len(edge_list)):
