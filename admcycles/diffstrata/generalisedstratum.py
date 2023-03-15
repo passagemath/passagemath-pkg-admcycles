@@ -191,7 +191,7 @@ class GeneralisedStratum(SageObject):
     Note that the residue theorem for each component and the restrictions
     imposed by the deck-transformation will be added automatically.
     """
-    def __init__(self, sig_list, k=1, deck=None, res_cond=None):
+    def __init__(self, sig_list, k=1, deck=None, res_cond=None, canonicalize=False):
         if deck is None:
             if k != 1:
                 raise ValueError("If k > 1 deck must be specified")
@@ -200,7 +200,15 @@ class GeneralisedStratum(SageObject):
                                         for j in range(sig.n)}
 
         assert all(sig.k == 1 for sig in sig_list)
-        self._sig_list, self._deck, self._res_cond, self._rename_dict = self.canonicalize_input(sig_list, deck, res_cond)
+        if canonicalize:
+            self._sig_list, self._deck, self._res_cond, self._rename_dict = self.canonicalize_input(sig_list, deck, res_cond)
+        else:
+            self._sig_list = sig_list
+            self._deck = deck
+            if res_cond is None:
+                self._res_cond = []
+            else:
+                self._res_cond = res_cond
 
         self._k = k
         # remember poles as (i,j) where i is the component and j is the index
@@ -356,8 +364,8 @@ class GeneralisedStratum(SageObject):
             tuple: nested tuple.
         """
         sig = tuple(tuple(sig.sig) for sig in self._sig_list)
-        assert sorted(sig) == list(sig)
-        assert all(sorted(s) == list(s) for s in sig)
+        #assert sorted(sig) == list(sig)
+        #assert all(sorted(s) == list(s) for s in sig)
         rc = tuple(tuple(c) for c in self._res_cond)
         new_deck = []
         remaining_mp = set(self._deck.values())
@@ -3379,7 +3387,7 @@ class GeneralisedStratum(SageObject):
         In the stratum (2,-2) the pole is chosen by default (there is no 'error term')::
 
             sage: from admcycles.diffstrata import *
-            sage: X=Stratum((2,-2))
+            sage: X=Stratum((-2,2))
             sage: print(X.xi)
             Tautological class on Stratum: (-2, 2)
             with residue conditions: []
@@ -4909,7 +4917,7 @@ class GeneralisedStratum(SageObject):
         else:
             return ADM_EVALS[key]
 
-    def remove_res_cond(self, psis=None):
+    def remove_res_cond(self, psis=None, canonicalize=True):
         """
         Remove residue conditions until the rank drops (or there are none left).
 
@@ -4985,7 +4993,7 @@ class GeneralisedStratum(SageObject):
         #        "No Conditions cause dimension to drop in %r!" %
         #        self._res_cond)
 
-        new_stratum = LevelStratum(self._sig_list, self.k, self.deck, new_rc, new_leg_dict)
+        new_stratum = LevelStratum(self._sig_list, self.k, self.deck, new_rc, new_leg_dict, canonicalize)
         # Because only the RCs changed, X.smooth_LG still lives inside this stratum
         # so we can use it to build our new AdditiveGenerator:
         new_AG = new_stratum.additive_generator(((), 0), psis)
@@ -5558,7 +5566,7 @@ class Stratum(GeneralisedStratum):
     no residue conditions.
     """
 
-    def __init__(self, sig, k=1, res_cond=[], vanishing_residues=[]):
+    def __init__(self, sig, k=1, res_cond=[], vanishing_residues=[], canonicalize=False):
         cover_sig = []
         j = 0
         deck = {}
@@ -5574,10 +5582,13 @@ class Stratum(GeneralisedStratum):
                     res_cond.append([(0, j+jj)])
             j += g          
         super(Stratum, self).__init__(
-            [admcycles.diffstrata.sig.Signature(cover_sig)], k, deck, res_cond)
-        self.k_psi_dict = {}
-        for l1, l2 in k_psi_dict.items():
-            self.k_psi_dict[l1] = self._rename_dict[(0, l2-1)][1] + 1
+            [admcycles.diffstrata.sig.Signature(cover_sig)], k, deck, res_cond, canonicalize)
+        if canonicalize:
+            self.k_psi_dict = {}
+            for l1, l2 in k_psi_dict.items():
+                self.k_psi_dict[l1] = self._rename_dict[(0, l2-1)][1] + 1
+        else:
+            self.k_psi_dict = k_psi_dict
 
     def k_psi(self, l):
         j = self.k_psi_dict[l]
@@ -5609,8 +5620,8 @@ class LevelStratum(GeneralisedStratum):
 
     """
 
-    def __init__(self, sig_list, k=1, deck=None, res_cond=None, leg_dict=None):
-        super(LevelStratum, self).__init__(sig_list, k, deck, res_cond)
+    def __init__(self, sig_list, k=1, deck=None, res_cond=None, leg_dict=None, canonicalize=True):
+        super(LevelStratum, self).__init__(sig_list, k, deck, res_cond, canonicalize)
         if leg_dict is None:
             # assume the points were numbered 1...n
             leg_dict = {}
@@ -5619,7 +5630,10 @@ class LevelStratum(GeneralisedStratum):
                     leg_dict[i + j + 1] = (i, j)
         # We adjust the leg_dict, because the signature of the stratum
         # has been canonicalized
-        self._leg_dict = {n: self._rename_dict[p] for n, p in leg_dict.items()}
+        if canonicalize:
+            self._leg_dict = {n: self._rename_dict[p] for n, p in leg_dict.items()}
+        else:
+            self._leg_dict = leg_dict
         # build inverse dictionary
         self._inv_leg_dict = {v: k for k, v in self._leg_dict.items()}
 

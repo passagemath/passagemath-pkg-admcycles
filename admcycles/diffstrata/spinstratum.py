@@ -247,9 +247,9 @@ class SpinStratum(GeneralisedStratum):
             sage: from admcycles.diffstrata.spinstratum import SpinStratum
             sage: from admcycles.diffstrata.sig import Signature
             sage: from admcycles.admcycles import psiclass
-            sage: X = SpinStratum([Signature((-2,-1,-1,4))],res_cond=[[(0,1),(0,2)]])
+            sage: X = SpinStratum([Signature((4,-2,-1,-1))],res_cond=[[(0,2),(0,3)]])
             sage: cl1 = X.remove_pair_res().to_prodtautclass_spin().pushforward()
-            sage: (psiclass(4,1,4)**2*cl1).evaluate()
+            sage: (psiclass(1,1,4)**2*cl1).evaluate()
             5/24
 
         """
@@ -469,9 +469,8 @@ class AG_with_spin (AdditiveGenerator):
         alpha = []
         vertices = []
         for l in range(self.codim + 1):
-            psis = self.psis_on_level(l)
-            level = self.level(l)
-            rename_dict = level.markings_dict()
+            psis = self.psis_on_noncanonical_level(l)
+            level = self._G.noncanonical_level(l)
             level = addspin(level)  # level stratum with spin structure
 
             if (level.eff_pair_res != [] and
@@ -480,11 +479,11 @@ class AG_with_spin (AdditiveGenerator):
                 # a disconnected stratum.
                 ptc = level.remove_pair_res(psis).to_prodtautclass_spin()
             else:
-                T = level.remove_res_cond(psis)
+                T = level.remove_res_cond(psis, canonicalize=False)
                 ptc = ELGT_addspin(T).to_prodtautclass_spin()
             # print(str(ptc0))
             # print(str(ptc1))
-            alpha.append(ptc.rename_legs(rename_dict))
+            alpha.append(ptc)
             vertices.append(LG.verticesonlevel(LG.internal_level_number(l)))
 
         if rearrange_markings:  # if we want the labels of stgraph correspond to the markings

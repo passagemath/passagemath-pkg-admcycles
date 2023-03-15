@@ -4002,15 +4002,6 @@ class prodtautclass:
             print('totensorTautbasis not yet implemented on graphs with more than two vertices')
             return 0
 
-    def rename_legs(self, dic):
-        r"""
-        Rename the markings according to ``dic``.
-        """
-        gamma = self.gamma.rename_legs(dic, inplace=False, mutable=False)
-        terms = [[d.rename_legs(dic, inplace=False)
-                  for d in dcs] for dcs in self.terms]
-        return prodtautclass(gamma, terms)
-
 # converts a decstratum or tautclass to a vector in Pixton's basis
 # tries to reconstruct g,n,r from first nonzero term on the first decstratum
 # if they are explicitly given, only extract the part of D that lies in right degree, ignore others

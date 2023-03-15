@@ -239,7 +239,7 @@ class EmbeddedLevelGraph(SageObject):
                     if self.LG.poleorders[l] < 0 and \
                     l not in legs_in_res]
 
-    def stratum_from_level(self, l):
+    def stratum_from_level(self, l, canonicalize=True):
         """
         Return the LevelStratum at (relative) level l.
 
@@ -339,7 +339,7 @@ class EmbeddedLevelGraph(SageObject):
                 res_cond[legs_to_cc[l1]].append(leg_dict[l2])
         res_cond = [rc for rc in res_cond if rc]
         return admcycles.diffstrata.generalisedstratum.LevelStratum(
-            sigs, self.LG.cover_of_k, deck, res_cond, leg_dict)
+            sigs, self.LG.cover_of_k, deck, res_cond, leg_dict, canonicalize)
 
     @property
     def residue_matrix_from_RT(self):
@@ -442,6 +442,9 @@ class EmbeddedLevelGraph(SageObject):
             LS = self.stratum_from_level(l)
             self._level[l] = LS
         return LS
+
+    def noncanonical_level(self, l):
+        return self.stratum_from_level(l, False)
 
     def edge_orbit(self, edge):
         """
