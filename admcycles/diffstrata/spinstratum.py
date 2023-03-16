@@ -376,7 +376,11 @@ class AG_with_spin (AdditiveGenerator):
             sage: from admcycles.diffstrata.spinstratum import SpinStratum,AG_with_spin
             sage: from admcycles.diffstrata.sig import Signature
             sage: X = SpinStratum([Signature((4,-2))])
-            sage: AG_with_spin(X, ((0,),0)).to_prodtautclass_spin()
+            sage: AG_with_spin(X, ((0,),0)).to_prodtautclass_spin().pushforward().basis_vector()
+            (-329/12, 7, -7/12, -13, 13/3, -1/4, -5/6, -52/3, -7/4, 10/3, 215/4, 11/4, -7/8, 7/8)
+
+            # The exact representation of the class might change
+            sage: AG_with_spin(X, ((0,),0)).to_prodtautclass_spin() #doctest:+SKIP
             Outer graph : [1, 0] [[3, 4], [1, 2, 5, 6]] [(3, 5), (4, 6)]
             Vertex 0 :
             Graph :      [1] [[1, 2]] []
