@@ -29,7 +29,6 @@ Some examples are available in the :ref:`tutorial`.
    diffstrata/elgtautclass
    diffstrata/embeddedlevelgraph
    diffstrata/generalisedstratum
-   diffstrata/klevelgraph
    diffstrata/levelgraph
    diffstrata/sig
    diffstrata/spinstratum
