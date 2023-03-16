@@ -52,7 +52,6 @@ class GeneralisedStratumCache:
         self.method = method
         self.name = method.__name__
         self.signature = inspect.signature(method)
-        functools.update_wrapper(self, method)
 
     def _method_key(self, obj, *args, **kwargs):
         bound_args = self.signature.bind(obj, *args, **kwargs).arguments
@@ -70,7 +69,9 @@ class GeneralisedStratumCache:
         return tuple(key)
 
     def __get__(self, obj, objtype):
-        return functools.partial(self.__call__, obj)
+        p = functools.partial(self.__call__, obj)
+        functools.update_wrapper(p, self.method)
+        return p
 
     def __call__(self, obj, *args, **kwargs):
         class_key = obj.dict_key()
