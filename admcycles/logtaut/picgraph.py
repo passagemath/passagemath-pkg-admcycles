@@ -1677,6 +1677,7 @@ def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
 # - when you compose with the `summation map' you get the identity on the edges of the original graph
 # - it takes ever vector coming by (pairing a flow with a directed cycle) to zero. 
 def subdivided_edges_to_lin_combs_of_edges(G, EG, FF):
+    #D to add doctest here! 
     # Here G is a graph, EG is a subdivision of E, and F is a flow on EG. 
     # I'm assuming that EG has the new vertices appended at the end of the vertex list, 
     # and that the new edges are built by inserting new legs inside the old edge (as in the construction in the above code). 
@@ -1844,6 +1845,7 @@ class AbstractFanMorphism():
 
 class StackyFan(FiniteCat):
     r"""
+    D: add docstring, but make this a comment! 
     There are things to decide here. The cone list should probably be complete, but how complete do we want the list of facemaps to be? Shoudl it include all the identities on cones? Is it enough just to include maps between cones of consecutive (or equal) dimensions? 
     Lemma: Let C be a strictly convex rational polyhedral cone, and F a face of C. Then there exists a chain of faces F = F_0 \sub F_1 \sub \cdots \sub F_n = C such that each F_i is a face of F_{i + 1} and dim F_i + 1 = dim(F_{i + 1}). 
     Proof. Follows from the fact that maximal faces have dimension 1 less than that of C, and that every proper face is a face of a maximal face. \qed
