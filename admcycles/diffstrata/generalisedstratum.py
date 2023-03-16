@@ -3453,7 +3453,7 @@ class GeneralisedStratum(SageObject):
     def xi_pow_immediate_evaluation(self, d, l=None):
         r"""
         Cached method for calculating the evaluations of powers of xi.
-        This is significantly faster then self.xi_pow(d).evaluate().
+        This is significantly faster then self.xi_pow(d).evaluate_H().
 
         Args:
             n (int): non-negative integer (exponent)
@@ -3471,7 +3471,7 @@ class GeneralisedStratum(SageObject):
         if d != self.dim():
             return 0
         if d == 0:
-            return self.ONE.evaluate()
+            return self.ONE.evaluate_H()
         assert d >= 0
 
         def psi_l(p):
@@ -3479,7 +3479,7 @@ class GeneralisedStratum(SageObject):
         if l is None:
             l, _, _ = self._choose_leg_for_sauvaget_relation(quiet=True)
         m = self._sig_list_H[l[0]].sig[l[1]]
-        res = (m + 1)**d * psi_l(d).evaluate()
+        res = (m + 1)**d * psi_l(d).evaluate_H()
 
         for b in self.bics_with_leg_on_bottom(l):
             B = self.bics[b]
@@ -3494,7 +3494,7 @@ class GeneralisedStratum(SageObject):
                 return B.top.xi_pow_immediate_evaluation(i)
 
             def psi_pow_bot(i):
-                return (B.bot.psi_at_leg_H(l_bot)**i).evaluate()
+                return (B.bot.psi_at_leg_H(l_bot)**i).evaluate_H()
 
             d_top = B.top.dim()
             d_bot = d - d_top - 1
@@ -4255,14 +4255,14 @@ class GeneralisedStratum(SageObject):
         for i in range(1, L + 1):
             xi_prod = self.intersection(
                 xi_prod, self.xi_at_level_pow(i, ep, Nvec[i] - Nvec[i - 1] - 1), ep)
-        xi_at_level_prod = (Nvec[0] * xi_prod).evaluate(quiet=True)
+        xi_at_level_prod = (Nvec[0] * xi_prod).evaluate_H(quiet=True)
         if not quiet:
             print("Product of xis at levels: %r" % xi_at_level_prod)
         G = self.lookup_graph(*ep)
         AG = self.additive_generator(ep)
         top_xi_at_level = [
             (G.level(i).xi_at_level_pow(
-                0, ((), 0), G.level(i).dim())).evaluate(
+                0, ((), 0), G.level(i).dim())).evaluate_H(
                 quiet=True) for i in range(
                 L + 1)]
         if not quiet:
@@ -4503,7 +4503,7 @@ class GeneralisedStratum(SageObject):
                     xi_prod = self.taut_from_graph(*p)
                     for t in (self.xi_at_level_pow(i, p, d) for i, d in enumerate(xi_pows)):
                         xi_prod = self.intersection(xi_prod, t, p)
-                    ev = (xi_prod.to_prodtautclass().pushforward() * cls).evaluate()
+                    ev = (xi_prod.to_prodtautclass().pushforward() * cls).evaluate_H()
                     print("\t", ev)
                     NGammaTop = xi_pows[0] + 1
                     res += ld_prod * NGammaTop * ev
@@ -5248,7 +5248,7 @@ class GeneralisedStratum(SageObject):
         # so we can use it to build our new AdditiveGenerator:
         new_AG = new_stratum.additive_generator(((), 0), psis)
         new_class = new_AG.as_taut() * new_stratum.res_stratum_class(lost_cond)
-        result = new_class.evaluate(quiet=quiet)
+        result = new_class.evaluate_H(quiet=quiet)
         return result
 
     def evaluate(self, psis={}, quiet=False, warnings_only=False,
