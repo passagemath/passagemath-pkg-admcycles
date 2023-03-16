@@ -408,22 +408,23 @@ def DR_coeff_setup(G, g, n, d, Avector, k, chiodo_coeff):
 
     return exp_list, given_weights, scalar_factor, exp_list_fine
 
-def DR_coeff_new(G, g, n, d, Avector, k = 0, rpoly = False, chiodo_coeff = False, r_coeff = None, directweights=False, spin = False):
+
+def DR_coeff_new(G, g, n, d, Avector, k=0, rpoly=False, chiodo_coeff=False, r_coeff=None, directweights=False, spin=False):
     r"""
     Computes the coefficient of the decorated stratum G in the DR-cycle.
-    
-    For directweights= True, assume that G is a (pre)stable graph, and 
+
+    For directweights= True, assume that G is a (pre)stable graph, and
     Avector = exp_list, given_weights, where
-      
+
       * exp_list = [c for each edge decorated with (-psi -psi')^(c-1)]
       * given_weights = [weight(v) for v in gamma.vertices()]
-    
+
     and computes the (r=0)-coefficient of x^exp_list in the expression
-    
+
     r^(-h^1(G))/Aut(G) \sum_w \prod_{e in E(Gamma)} exp(w(h) w(h')/2 * x_e).
-    
+
     EXAMPLES::
-    
+
         sage: from admcycles.double_ramification_cycle import DR_coeff_new
         sage: from admcycles import StableGraph
         sage: gamma = StableGraph([0],[[1,2,3]],[(2,3)])
@@ -440,10 +441,10 @@ def DR_coeff_new(G, g, n, d, Avector, k = 0, rpoly = False, chiodo_coeff = False
     if directweights:
         gamma = G
         exp_list, given_weights = Avector
-        m0 = sum(abs(c) for c in given_weights) #TODO: can probably be improved
-        scalar_factor = ZZ(1)/gamma.automorphism_number() / prod(factorial(c) for c in exp_list) * ZZ(2)**(-sum(exp_list))
-        exp_list_fine=None
-        
+        m0 = sum(abs(c) for c in given_weights)  # TODO: can probably be improved
+        scalar_factor = ZZ(1) / gamma.automorphism_number() / prod(factorial(c) for c in exp_list) * ZZ(2)**(-sum(exp_list))
+        exp_list_fine = None
+
     else:
         gamma = G.gamma  # underlying stable graph of decstratum G
         kappa, _ = G.poly.monom[0]
@@ -456,7 +457,7 @@ def DR_coeff_new(G, g, n, d, Avector, k = 0, rpoly = False, chiodo_coeff = False
         # value from which on the Pixton-sum below will be polynomial in m
         m0 = ceil(sum([abs(i) for i in Avector]) / ZZ(2)) + g * abs(k)
         # TODO: verify this is still ok with chiodo_coeff
-        
+
         exp_list, given_weights, scalar_factor, exp_list_fine = DR_coeff_setup(G, g, n, d, Avector, k, chiodo_coeff)
 
     h0 = gamma.num_edges() - gamma.num_verts() + 1  # first Betti number of the graph Gamma
