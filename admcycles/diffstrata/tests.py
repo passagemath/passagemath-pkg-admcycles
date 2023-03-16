@@ -579,7 +579,7 @@ def chern_poly_test(sig):
                 else:
                     psi_num = b - len(X.bics) + 1
                     print('Psi %r' % psi_num, end=' ')
-                    expr *= X.psi(psi_num)
+                    expr *= X.psi_H(psi_num)
             ev = expr.evaluate(quiet=True)
             print(ev, end=' ')
             evs.append(ev)
@@ -670,7 +670,7 @@ class C3_coefficient_hunter:
                 else:
                     psi_num = b - len(X.bics) + 1
                     print('Psi %r' % psi_num, end=' ')
-                    diff *= X.psi(psi_num)
+                    diff *= X.psi_H(psi_num)
             ev = diff.evaluate(quiet=True)
             self._add_eq(ev)
         if codim > 1:

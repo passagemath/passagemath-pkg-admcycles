@@ -425,6 +425,9 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def deck_orbits(self):
+        """
+        Compute the orbits of the deck transformation.
+        """
         return get_orbits(self.deck)
 
     @shared_cached
@@ -439,6 +442,9 @@ class GeneralisedStratum(SageObject):
         return gens
 
     def G(self):
+        """
+        An iterator over all elements of the group G.
+        """
         pows_all = []
         for g in self.gens_G():
             pows_g = [g]
@@ -455,6 +461,16 @@ class GeneralisedStratum(SageObject):
             yield elem
 
     def ord_G(self):
+        """
+        The order of the group G.
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata import Stratum
+            sage: X = Stratum((3,6,9), 3)
+            sage: len(list(X.G())) == X.ord_G()
+            True
+        """
         o = 1
         if self.k == 1:
             return 1
@@ -549,6 +565,8 @@ class GeneralisedStratum(SageObject):
     @property
     def h0(self):
         """
+        The number of connected components of self.
+
         EXAMPLES::
 
             sage: from admcycles.diffstrata import Stratum
@@ -639,6 +657,7 @@ class GeneralisedStratum(SageObject):
                 (p, k_i, k_sig))
         return res
 
+    # TODO rename
     @shared_cached
     def k_order(self, l):
         len_orbit = 1
@@ -647,7 +666,6 @@ class GeneralisedStratum(SageObject):
             len_orbit += 1
             ll = self.deck[ll]
         return (self._sig_list_H[l[0]].sig[l[1]] + 1) * len_orbit - self.k
-
 
     @shared_cached
     def is_empty(self):
@@ -714,7 +732,7 @@ class GeneralisedStratum(SageObject):
                 return False
             if valid_residues.dimension() == 0:
                 return True
-            zetas = self.zeta_pows()
+            zetas = cyclotomic_field_cache(self.k)[2]
             non_zero_indices = [i for i, m in enumerate(v) if m != 0]
             rows = RM.rows()
             for coeffs in cartesian_product_iterator([zetas for _ in range(len(non_zero_indices))]):
@@ -931,6 +949,9 @@ class GeneralisedStratum(SageObject):
             sage: X = GeneralisedStratum([Signature((5,1)),Signature((1,3))])
             sage: X.is_disconnected()
             True
+            sage: X = Stratum((2,2), 2)
+            sage: X.is_disconnected()
+            False
         """
         return self.h0 > 1
 
@@ -1157,7 +1178,7 @@ class GeneralisedStratum(SageObject):
         """
         if self.k == 1:
             return matrix(QQ, 0, len(self._polelist))
-        K, zeta = self.cyclotomic_field_with_gen()
+        K, zeta, _ = cyclotomic_field_cache(self.k)
         orbits = self.deck_orbits()
         orbit_length = {p : len(o) for o in orbits for p in o}
         rows = []
@@ -1174,14 +1195,6 @@ class GeneralisedStratum(SageObject):
             else:
                 rows.append([int(pp == p) for pp in self._polelist])
         return matrix(K, rows)
-
-    def cyclotomic_field_with_gen(self):
-        K, zeta, zeta_pows = cyclotomic_field_cache(self.k)
-        return (K, zeta)
-
-    def zeta_pows(self):
-        K, zeta, zeta_pows = cyclotomic_field_cache(self.k)
-        return zeta_pows
 
     @shared_cached
     def residue_matrix_rank(self):
@@ -1642,6 +1655,7 @@ class GeneralisedStratum(SageObject):
         """
         Alternative normal bundle formular for boundary divisors.
         """
+        # TODO
         assert False, "Still using old normalization of psi"
         G = self.bics[bic]
         e = G.LG.edges[0]
@@ -3125,7 +3139,7 @@ class GeneralisedStratum(SageObject):
 
     ###########
     # Chern class calculation:
-    def psi(self, leg):
+    def psi_H(self, leg):
         """
         CURRENTLY ONLY ALLOWED FOR CONNECTED STRATA!!!!
 
@@ -3140,7 +3154,7 @@ class GeneralisedStratum(SageObject):
         psi = self.additive_generator([tuple(), 0], {leg: 1})
         return psi.as_taut()
 
-    def psi_at_leg(self, l):
+    def psi_at_leg_H(self, l):
         G = self.smooth_LG
         ll = G.dmp_inv[l]
         return self.additive_generator(((), 0), leg_dict={ll:1}).as_taut()
@@ -3266,6 +3280,8 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: Tautological class on self.
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         N = self.dim()
         if amb is None:
             amb = ((), 0)
@@ -3303,80 +3319,24 @@ class GeneralisedStratum(SageObject):
             return self._xi
 
     @shared_cached
-    def xi_pow_chen(self, d, l=None):
-        if d == 0:
-            return self.ONE
-        #if self.res_cond:
-        #    raise NotImplementedError("Not implemented for strata with residue conditions")
-        assert d >= 0
-        def psi_l(p):
-            return self.psi_at_leg(l)**p
-        if l is None:
-            l, _, _ = self._choose_leg_for_sauvaget_relation(quiet=True)
-        m = self._sig_list_H[l[0]].sig[l[1]]
-        if m == -1:
-            res = [self.ZERO]
-        else:
-            res = [(m + 1)**d * psi_l(d)]
-
-        for b in self.bics_with_leg_on_bottom(l):
-            B = self.bics[b]
-            for i in range(1, d+1):
-                if d-i > B.top.dim():
-                    continue
-                if i-1 > B.bot.dim():
-                    continue
-                res.append(-B.ell * \
-                            (m + 1)**(i-1) * self.xi_pow_chen(d-i, l) * psi_l(i-1) * \
-                            self.additive_generator(((b,), 0)).as_taut())
-        return self.ELGsum(res)
-
-    @shared_cached
-    def xi_pow_chen_alt(self, d, l=None):
-        if d != self.dim():
-            return 0
-        if d == 0:
-            return self.ONE.evaluate()
-        assert d >= 0
-        def psi_l(p):
-            return self.psi_at_leg(l)**p
-        if l is None:
-            l, _, _ = self._choose_leg_for_sauvaget_relation(quiet=True)
-        m = self._sig_list_H[l[0]].sig[l[1]]
-        res = (m + 1)**d * psi_l(d).evaluate()
-
-        for b in self.bics_with_leg_on_bottom(l):
-            B = self.bics[b]
-            quot = B.LG.quotient()
-            prod_kappa = prod(quot.prong(e) for e in quot.edges)
-            for l1, l2 in B.emb_bot.items():
-                if l2 == l:
-                    l_bot = l1
-                    break
-            else:
-                assert False
-            def xi_pow_top(i):
-                return B.top.xi_pow_chen_alt(i)
-            def psi_pow_bot(i):
-                return (B.bot.psi_at_leg(l_bot)**i).evaluate()
-
-            d_top = B.top.dim()
-            d_bot = d - d_top - 1
-            tmp = self.additive_generator(((b,), 0)).stack_factor * B.ell * \
-                        (m + 1)**(d_bot) * xi_pow_top(d_top) * psi_pow_bot(d_bot)
-            res -= tmp
-        return res
-
-    @shared_cached
-    def xi_pow(self, n):
+    def xi_pow_explicit(self, n):
         """
-        Cached method for calculating powers of xi.
+        Cached method for calculating powers of xi by explicit squaring
+        self.xi.
+        Note that this is significanly slower then self.xi_pow.
 
         Args:
             n (int): non-negative integer (exponent)
 
         Returns:
             ELGTautClass: xi^n
+
+        EXAMPLES::
+            
+            sage: from admcycles.diffstrata import Stratum
+            sage: X = Stratum((-1,-1,2))
+            sage: X.xi_pow_explicit(2).evaluate()
+            -1/24
         """
         if n == 0:
             return self.ONE
@@ -3447,7 +3407,7 @@ class GeneralisedStratum(SageObject):
         G = self.lookup_graph(tuple())
         internal_leg = G.dmp_inv[l]  # leg number on graph
         m = self._sig_list_H[l[0]].sig[l[1]]
-        xi = (m + 1) * self.psi(internal_leg)
+        xi = (m + 1) * self.psi_H(internal_leg)
         add_gens = [self.additive_generator([(b,), 0]) for b in bot_bic_list]
         self._xi = xi + admcycles.diffstrata.elgtautclass.ELGTautClass(
             self, [(-self.bics[bot_bic_list[i]].ell, AG) for i, AG in enumerate(add_gens)])
@@ -3457,6 +3417,103 @@ class GeneralisedStratum(SageObject):
             return (self._xi, l)
         else:
             return self._xi
+
+    @shared_cached
+    def xi_pow(self, d, l=None):
+        """
+        Cached method for calculating powers of xi.
+        See also `xi_pow_immediate_evaluation()`.
+
+        Args:
+            n (int): non-negative integer (exponent)
+
+        Returns:
+            ELGTautClass: xi^n
+
+        EXAMPLES::
+            
+            sage: from admcycles.diffstrata import Stratum
+            sage: X = Stratum((-1,-1,2))
+            sage: X.xi_pow(2).evaluate()
+            -1/24
+        """
+        if d == 0:
+            return self.ONE
+        assert d >= 0
+        def psi_l(p):
+            return self.psi_at_leg_H(l)**p
+        if l is None:
+            l, _, _ = self._choose_leg_for_sauvaget_relation(quiet=True)
+        m = self._sig_list_H[l[0]].sig[l[1]]
+        if m == -1:
+            res = [self.ZERO]
+        else:
+            res = [(m + 1)**d * psi_l(d)]
+
+        for b in self.bics_with_leg_on_bottom(l):
+            B = self.bics[b]
+            for i in range(1, d+1):
+                if d-i > B.top.dim():
+                    continue
+                if i-1 > B.bot.dim():
+                    continue
+                res.append(-B.ell * \
+                            (m + 1)**(i-1) * self.xi_pow(d-i, l) * psi_l(i-1) * \
+                            self.additive_generator(((b,), 0)).as_taut())
+        return self.ELGsum(res)
+
+    @shared_cached
+    def xi_pow_immediate_evaluation(self, d, l=None):
+        """
+        Cached method for calculating the evaluations of powers of xi.
+        This is significantly faster then self.xi_pow(d).evaluate().
+
+        Args:
+            n (int): non-negative integer (exponent)
+
+        Returns:
+            Rational
+
+        EXAMPLES::
+            
+            sage: from admcycles.diffstrata import Stratum
+            sage: X = Stratum((-1,-1,2))
+            sage: X.xi_pow_immediate_evaluation(2)
+            -1/24
+        """
+        if d != self.dim():
+            return 0
+        if d == 0:
+            return self.ONE.evaluate()
+        assert d >= 0
+        def psi_l(p):
+            return self.psi_at_leg_H(l)**p
+        if l is None:
+            l, _, _ = self._choose_leg_for_sauvaget_relation(quiet=True)
+        m = self._sig_list_H[l[0]].sig[l[1]]
+        res = (m + 1)**d * psi_l(d).evaluate()
+
+        for b in self.bics_with_leg_on_bottom(l):
+            B = self.bics[b]
+            quot = B.LG.quotient()
+            prod_kappa = prod(quot.prong(e) for e in quot.edges)
+            for l1, l2 in B.emb_bot.items():
+                if l2 == l:
+                    l_bot = l1
+                    break
+            else:
+                assert False
+            def xi_pow_top(i):
+                return B.top.xi_pow_immediate_evaluation(i)
+            def psi_pow_bot(i):
+                return (B.bot.psi_at_leg_H(l_bot)**i).evaluate()
+
+            d_top = B.top.dim()
+            d_bot = d - d_top - 1
+            tmp = self.additive_generator(((b,), 0)).stack_factor * B.ell * \
+                        (m + 1)**(d_bot) * xi_pow_top(d_top) * psi_pow_bot(d_bot)
+            res -= tmp
+        return res
 
     def _choose_leg_for_sauvaget_relation(self, quiet=True):
         """
@@ -3616,7 +3673,7 @@ class GeneralisedStratum(SageObject):
         return admcycles.diffstrata.elgtautclass.ELGTautClass(self, taut_list)
 
     def zeta_pow(self, n):
-        return self.k ** n * self.xi_pow_chen(n)
+        return self.k ** n * self.xi_pow(n)
 
     @shared_cached
     def glue_AG_at_level(self, AG, enh_profile, l):
@@ -3830,9 +3887,8 @@ class GeneralisedStratum(SageObject):
 
     @property
     def c1(self):
-        # TODO: This is the first chern class of Omega^1(log D_hor)!?
         """
-        The first chern class of Omega^1.
+        The first chern class of Omega^1(log D_hor).
 
         OUTPUT:
 
@@ -3849,7 +3905,7 @@ class GeneralisedStratum(SageObject):
     @property
     def c1_pushforward(self):
         """
-        The push forward to M_g,n of the first chern class of Omega^1.
+        The push forward to M_g,n of the first chern class of Omega^1, including the horizontal divisor.
 
         OUTPUT:
 
@@ -3984,6 +4040,8 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: exp(xi)
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         if not self._polelist and self.h0_H == 1:
             stop = 2 * self.g[0]
         else:
@@ -4064,6 +4122,8 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: class of P_B
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         # Prop. 9.2
         N = QQ(self.dim() + 1)
         PB = [N * self.exp_xi() + (-1) * self.ONE]
@@ -4108,6 +4168,8 @@ class GeneralisedStratum(SageObject):
         Returns:
             list: Chern polynomial as list of ELGTautClasses (indexed by degree)
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         if not quiet:
             print('Starting charToPol...')
         C = ch.list_by_degree()
@@ -4136,6 +4198,8 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: c_top of the tangent bundle of self.
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         ch = self.ch_E_fast(quiet=quiet).list_by_degree()
         top_c = []
         N = self.dim()
@@ -4164,6 +4228,8 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: c_top of the Tangent bundle of self.
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         N = self.dim()
         top_c = []
         for L in range(N + 1):
@@ -4205,6 +4271,8 @@ class GeneralisedStratum(SageObject):
             sage: X=Stratum((2,))
             sage: assert all(X.top_xi_at_level_comparison(ep, quiet=True) for l in range(len(X.lookup_list)) for ep in X.enhanced_profiles_of_length(l))
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         N = self.dim()
         p, _ = ep
         L = len(p)
@@ -4293,7 +4361,7 @@ class GeneralisedStratum(SageObject):
             if not quiet:
                 print('(calc)', end=' ')
                 sys.stdout.flush()
-            top_xi = L.xi_pow_chen_alt(N)
+            top_xi = L.xi_pow_immediate_evaluation(N)
             TOP_XIS[key] = top_xi
             return top_xi
         else:
@@ -4385,22 +4453,6 @@ class GeneralisedStratum(SageObject):
         """
         return self.euler_char_immediate_evaluation()
 
-    def euler_characteristic_with_boundary(self):
-        """
-        Calculate the orbifold Euler characteristic of the multi scales
-        compactification of self.
-        """
-        ec = 0
-        for p in itertools.chain(*[self.enhanced_profiles_of_length(l)
-                for l in range(self.dim() + 1)]):
-            G = self.lookup_graph(*p)
-            levels = [G.level(l) for l in range(G.number_of_levels)]
-            if any(L.h0 != 1 for L in levels):
-                continue
-            ec += self.additive_generator(p).stack_factor * prod(L.euler_characteristic() for L in levels)
-            # TODO do we need to multiply by d?
-        return ec
-
     def euler_char_via_top_chern(self, quiet=True, alg='direct'):
         """
         Calculate the (Orbifold) Euler characteristic of self by computing the top
@@ -4432,6 +4484,8 @@ class GeneralisedStratum(SageObject):
             sage: X.euler_char_via_top_chern(alg='other')
             -1/40
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         if alg == 'direct':
             tcc = self.top_chern_class_direct(quiet=quiet)
         elif alg == 'alt':
@@ -4447,6 +4501,7 @@ class GeneralisedStratum(SageObject):
         Given the fundamental class of a linear submanifold in M_g,n computes
         the Euler characteristic of the linear submanifold.
         """
+        # TODO save somewhere and remove here
         if self.k != 1:
             raise NotImplementedError("Only implemented for abelian strata")
         # TODO move to Stratum!?
@@ -4513,6 +4568,8 @@ class GeneralisedStratum(SageObject):
 
         c_top(T) of self.
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         return self.chern_poly(inside=inside, prod=prod,
                                top=top, quiet=quiet, alg=alg)[-1]
 
@@ -4552,6 +4609,8 @@ class GeneralisedStratum(SageObject):
 
         The Chern polynomial as list of ELGTautClasses (indexed by degree)
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         if alg == 'bic_prod':
             ch = self.ch_E_prod(quiet=quiet)
         elif alg == 'fast':
@@ -4571,6 +4630,8 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: c_n(T) of self.
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         N = self.dim() + 1
         c_n = []
         for L in range(N):
@@ -4625,6 +4686,8 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: Chern character of the tangent bundle.
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         N = QQ(self.dim() + 1)
         ch_E = [N * self.ONE]
         for L, profiles in enumerate(self.lookup_list):
@@ -4656,6 +4719,8 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: Chern character of the tangent bundle.
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         N = QQ(self.dim() + 1)
         ch_E = [N * self.exp_xi(quiet=quiet)]
         for L in range(1, N):
@@ -4693,6 +4758,8 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: top Chern class of the tangent bundle.
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         return self.charToPol(self.P_B * self.exp_L())[-1]
 
     def first_term(self, top=False, quiet=True):
@@ -4707,6 +4774,8 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: First term of ch.
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         if not quiet:
             print('Calculating first term...')
         N = QQ(self.dim() + 1)
@@ -4759,6 +4828,8 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: Chern character of the tangent bundle of self.
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         # Prop. 9.2
         N = QQ(self.dim() + 1)
         # ch = [(N*self.exp_xi() + (-1)*self.ONE)*self.exp_L()]
@@ -5221,39 +5292,6 @@ class GeneralisedStratum(SageObject):
     #################################################################
     #################################################################
 
-    @shared_cached
-    def stack_correction(self, enhanced_profile):
-        # TODO This should be a method of EmbeddedLevelGraph
-        def list_all_embeddings(ELG):
-            for g in self.G():
-                # TODO it should suffice to do this for a set of representatives
-                # of G / \tau.
-                new_dmp = {l : g[p] for l, p in ELG.dmp.items()}
-                yield admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(ELG.X, ELG.LG, new_dmp, ELG.dlevels)
-
-        def list_all_criss_cross(ELG):
-            for new_LG in ELG.LG.list_all_criss_cross():
-                yield admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(ELG.X, new_LG, ELG.dmp, ELG.dlevels)
-
-        b = self.lookup_graph(*enhanced_profile)
-        count_total = 0
-        count_iso = 0
-        for cc in list_all_criss_cross(b):
-            for emb in list_all_embeddings(cc):
-                count_total += 1
-                if b.is_isomorphic(emb):
-                    count_iso += 1
-        factor = count_iso / QQ(count_total)
-
-        # If self has non-primitive components, we need to correct the
-        # factor
-        if self.k == 1:
-            pass
-        else:
-            for _, sig, _ in self.prim_sig_list():
-                factor *= (self.k / QQ(sig.k))**(len(sig.sig)-1)
-        return factor
-
     def boundary_pullback(self, G=None, quiet=True):
         # while our graphs have underlying stable graphs, we don't
         # guarantee the numbering (this is the reason we work with
@@ -5319,11 +5357,13 @@ class GeneralisedStratum(SageObject):
             sage: X.kappa_1.evaluate()
             -3
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         if self.h0_H > 1:
             return self.ZERO
         kappa = [self.kappa_1_AC]
         for i in range(1, self.n + 1):
-            kappa.append(-self.psi(i))
+            kappa.append(-self.psi_H(i))
         return self.ELGsum(kappa)
 
     @property
@@ -5354,6 +5394,8 @@ class GeneralisedStratum(SageObject):
             sage: (X.kappa_1_AC.to_prodtautclass().pushforward() - kappaclass(1, 2, 2)*Strataclass(2, 1, [1,1])).is_zero()
             True
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         if self.h0_H > 1:
             return self.ZERO
         kappa = [self.c1_E]
@@ -5370,11 +5412,13 @@ class GeneralisedStratum(SageObject):
 
     @property
     def kappa_1_dawei(self):
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         if self.h0_H > 1:
             return self.ZERO
         sig = self._sig_list_H[0].sig
         kappa = [sum(sig) * self.xi]
-        kappa.extend([m * self.psi(i + 1) for i, m in enumerate(sig)])
+        kappa.extend([m * self.psi_H(i + 1) for i, m in enumerate(sig)])
         for b, B in enumerate(self.bics):
             # reminder: B.emb_bot: MP on bottom level -> MP on B
             sum_mi = sum(B.bot.stratum_point_order(p) for p in B.emb_bot)
@@ -5385,6 +5429,8 @@ class GeneralisedStratum(SageObject):
 
     @property
     def kappa_1_dawei_alt(self):
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         if self.h0_H > 1:
             return self.ZERO
         kappa = [self.kappa_EKZ * self.xi]
@@ -5413,6 +5459,8 @@ class GeneralisedStratum(SageObject):
             sage: Stratum((1,1)).kappa_EKZ
             3
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         sigs = [m for sig in self._sig_list_H for m in sig.sig]
         if any(m == -1 for m in sigs):
             raise ValueError('Cannot compute EKZ kappa for simple poles!')
@@ -5559,7 +5607,7 @@ class GeneralisedStratum(SageObject):
             n = self.n
             return - 2 * (2 * I * pi)**(2 * g) / QQ(factorial(2 * g - 3 + n)) * \
                 (self.xi_pow(2 * g - 2) *
-                 prod(self.psi(l) for l in range(1, n + 1))).evaluate()
+                 prod(self.psi_H(l) for l in range(1, n + 1))).evaluate()
         elif self.k == 2:
             k, sig_k, pre_imgs = self.prim_sig_list()[0]
             g = sig_k.g
@@ -5571,7 +5619,7 @@ class GeneralisedStratum(SageObject):
                 raise ValueError("For strata with even zeros the formula is conjectural. Use conjectural=True to use it anyway.")
             coeff = (QQ(2**(r-s+3) * QQ((2*I)**(2*g-2+s))) / \
                     QQ(factorial(2*g - 3 + r + s))) * (pi**(2*g-2+s))
-            psis = [self.psi(pre_imgs[0][j][1] + 1) for j, m in enumerate(sig_k.sig) if m % 2 == 0]
+            psis = [self.psi_H(pre_imgs[0][j][1] + 1) for j, m in enumerate(sig_k.sig) if m % 2 == 0]
             cl = -self.zeta_pow(2*g+s-3) * prod(psis)
             return coeff * cl.evaluate()
         else:
@@ -5613,10 +5661,18 @@ class Stratum(GeneralisedStratum):
         else:
             self.k_psi_dict = k_psi_dict
 
-    def k_psi(self, l):
+    def psi(self, l):
+        """
+        The psi class on the open stratum at leg.
+
+        Args:
+            leg (int): leg number (as index of signature, not point of stratum!!!)
+
+        Returns:
+            ELGTautClass: Tautological class associated to psi.
+        """
         j = self.k_psi_dict[l]
-        #return self.psi(j)
-        return self.k / QQ(gcd(self.k_order((0,j-1)), self.k)) * self.psi(j)
+        return self.k / QQ(gcd(self.k_order((0,j-1)), self.k)) * self.psi_H(j)
 
 #################################################################
 #################################################################

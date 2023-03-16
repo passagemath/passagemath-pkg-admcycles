@@ -276,42 +276,6 @@ class AdditiveGenerator (SageObject):
         return level.dim()
 
     @property
-    def stack_factor_old(self):
-        """
-        The stack factor, that is the product of the prongs of the underlying graph
-        divided by the product of the ells of the BICs and the automorphisms.
-
-        Returns:
-            QQ: stack factor
-        """
-        # to get g_Gamma, we have to take the product of prongs/lcm for
-        # each bic:
-        quot_LG = self._G.LG.quotient()
-        prod_kappa = 1
-        prod_gcds = 1
-        for kappa in quot_LG.prongs.values():
-            prod_kappa *= kappa
-            prod_gcds *= gcd(kappa, self._X.k)
-
-        p, _ = self.enh_profile
-
-        ell = 1
-        for i in p:
-            ell *= self._X.bics[i].ell
-
-        stack_factor = QQ(prod_kappa) / QQ(ell *
-                                     len(quot_LG.automorphisms()) *
-                                     (prod_gcds ** 2))
-
-        # We might have to correct the above stack factor.
-        # This is the case if there are multiple partially marked graphs
-        # that cover the same k-graph.
-
-        stack_factor *= self._X.stack_correction(self.enh_profile)
-
-        return stack_factor
-
-    @property
     def stack_factor(self):
         """
         The stack factor, that is the product of the prongs of the underlying graph
@@ -691,7 +655,7 @@ class AdditiveGenerator (SageObject):
 
             sage: from admcycles import diffstrata, psiclass
             sage: X = diffstrata.generalisedstratum.GeneralisedStratum(sig_list = [diffstrata.sig.Signature(tuple([8,-3,-2,-3]))], res_cond = [[(0,1)],[(0,2)]])
-            sage: X.psi(1).evaluate()
+            sage: X.psi_H(1).evaluate()
             9
             sage: v = X.ONE.to_prodtautclass().pushforward()
             sage: (v*psiclass(1,1,4)).evaluate()
