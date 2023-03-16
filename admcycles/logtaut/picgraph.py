@@ -11,8 +11,6 @@ from sage.structure.unique_representation import UniqueRepresentation
 from sage.structure.richcmp import op_EQ, op_NE
 from sage.structure.parent import Parent
 from sage.structure.element import ModuleElement, parent
-# import sage.geometry.cone_catalog
-from sage.geometry import fan
 from sage.geometry.fan import Cone_of_fan
 
 from sage.categories.functor import Functor
@@ -42,7 +40,7 @@ from collections import defaultdict
 from copy import copy
 
 
-from admcycles import StableGraph, TautologicalRing
+from admcycles import StableGraph, TautologicalRing, list_strata
 from admcycles.admcycles import degeneration_graph, deggrfind, dicv_reconstruct
 from admcycles.double_ramification_cycle import DR_coeff_new
 
@@ -147,7 +145,7 @@ class PicGraph(StableGraph):
             return ZZ(0)
         # return self.extract_subgraph(V)[0].edges()
         EV = len((self.extract_subgraph(V)[0]).edges())
-        Vc = [i for i in range(len(self.genera())) if not i in V]
+        Vc = [i for i in range(len(self.genera())) if i not in V]
         EVc = len((self.extract_subgraph(Vc)[0]).edges())
         return len(self.edges()) - EV - EVc
 
@@ -210,7 +208,7 @@ class PicGraph(StableGraph):
                 # print(self.subset_beta(V))
                 if self.subset_beta(V) <= 0 and len(V) != len(self.genera()):
                     return False
-                Vc = [i for i in vertices if not i in V]
+                Vc = [i for i in vertices if i not in V]
                 # print(Vc)
                 # print(self.subset_beta(Vc))
                 if self.subset_beta(Vc) < 0:
@@ -289,7 +287,6 @@ class PicGraph(StableGraph):
         L = self.laplacian()
         M = L.pseudoinverse()
         mm = M * matrix(self.multideg).transpose()
-        mm0 = mm[0]
         mm = mm - matrix([mm[0] for i in range(0, mm.dimensions()[0])])
         if mm.denominator() == 1:
             return True
@@ -396,7 +393,7 @@ class PicGraph(StableGraph):
         # print(cones_and_flows)
         cones = [X[1] for X in cones_and_flows]
         Dfan = Fan(cones, discard_faces=True, lattice=NN)
-        if flows == False:
+        if not flows:
             return Dfan
         if not cones_and_flows:
             return Dfan, dict()
@@ -448,7 +445,7 @@ class PicGraph(StableGraph):
         QSlist = quasi_stable_multidegree_list(self, v)
         mycones = []
         myflows = {}
-        test = []
+        # test = []
         for PPG in QSlist:
             # print("PPG", PPG)
             oldE = PPG.edges()
@@ -496,9 +493,9 @@ class PicGraph(StableGraph):
         return Fan([a for b in mycones for a in b if a.dim() == 3 * g - 3 + n], discard_faces=True, lattice=smalllattice)
 
     def convex_pl_function(self, v):
-        CF = self.complete_fan(v)
-        maximal_cones = CF.generating_cones()
-        CFrays = FF.rays()
+        # CF = self.complete_fan(v)
+        # maximal_cones = CF.generating_cones()
+        # CFrays = FF.rays()
         return NotImplementedError
 
     def values_of_second_PL_function(self, v, vert0=0):
@@ -571,8 +568,8 @@ class PicGraph(StableGraph):
 
             # write down the piecewise polynomial function on EG
             EGweights = flow_dict[C][1][0] + [-1 for i in flow_dict[C][1][1]]
-            intlegweights = [sum(FF[l] for l in LL if l > n)
-                             for LL in EG.legs()]
+            # intlegweights = [sum(FF[l] for l in LL if l > n)
+            #                  for LL in EG.legs()]
             legweights = [sum(FF[l] for l in LL) for LL in EG.legs()]
             edge_leng_dict = {e: yi for e, yi in zip(EG.edges(), y)}
             alpha = EG.integrate(vert0, edge_leng_dict)
@@ -788,7 +785,7 @@ class PicPhiGraph(StableGraph):
         i = max(self.leglist()) + 1  # make sure we don't repeat leg labels
         new_legs = self.legs()
         # remove the edges that get divided
-        new_edges = [e for e in self.edges() if not e in self.divided_edges()]
+        new_edges = [e for e in self.edges() if e not in self.divided_edges()]
         for v in self.divided_edges():
             # add two new legs to each new vertex
             new_legs = new_legs + [[i, i + 1]]
@@ -1673,7 +1670,6 @@ def acyclic_flows(weights, legs, edges):
     Loutgoing = list(set(Loutgoing))
     internal_dicts = acyclic_recur(
         weights, [0 for i in range(len(weights))], Linternal, edges, {})
-    dicts = []
     for DD in internal_dicts:
         for L in Loutgoing:
             DD[L] = 0
@@ -1703,7 +1699,7 @@ def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
             return [flow_dict]
         return []
     i = min([j for j in range(n) if source_constraints[j] >= 0])
-    if source_constraints[i] == 0 and len([x for x in legs[i] if not x in flow_dict]) > 0:
+    if source_constraints[i] == 0 and len([x for x in legs[i] if x not in flow_dict]) > 0:
         new_weights = copy(weights)
         new_constraints = copy(source_constraints)
         new_flow_dict = copy(flow_dict)
@@ -1711,7 +1707,7 @@ def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
         ans_list += acyclic_recur(new_weights,
                                   new_constraints, legs, edges, new_flow_dict)
     if weights[i] >= 0:
-        Lincident = [x for x in legs[i] if not x in flow_dict]
+        Lincident = [x for x in legs[i] if x not in flow_dict]
         k = len(Lincident)
         Lpair = []
         for x in Lincident:
@@ -1866,8 +1862,7 @@ class ConeMorphism():
             # print("checking", self.domain_cone, self.codomain_cone, self.latticemap)
             assert latticemap in Hom(
                 domain_cone.lattice(), codomain_cone.lattice())
-            fm = FanMorphism(latticemap, Fan(
-                [domain_cone]), codomain=Fan([codomain_cone]))
+            FanMorphism(latticemap, Fan([domain_cone]), codomain=Fan([codomain_cone]))
 
     def compose(self, CM, check=True):
         r"""Composing two cone morphisms.
@@ -1992,7 +1987,7 @@ class StackyFan(FiniteCat):
             return [F for F in self._fandict.values() if F.dim() == self._dim - codim]
 
     def maxfans(self):
-        return fans(self, codim=0)
+        return self.fans(codim=0)
 
     def maxobjects(self):
         return [O for O in self._fandict if self._fandict[O].dim() == self._dim]
@@ -3191,7 +3186,7 @@ def logDR_subdivision(g, Avector, phi=None, phiout=False, complete=True, total_o
         sage: from admcycles.logtaut.picgraph import ModuliStableTropicalCurves, GraphStabilitySpace, logDR
 
     """
-    if complete == True and total_order == False:
+    if complete and not total_order:
         tpart, pppart, phi = logDR(g, Avector, phi=phi, phiout=True)
         graphlist = pppart.get_fan().maxobjects()
         fanlist = pppart.get_fan().fans()
@@ -3199,9 +3194,9 @@ def logDR_subdivision(g, Avector, phi=None, phiout=False, complete=True, total_o
             return {graphlist[i]: fanlist[i] for i in range(len(fanlist))}, phi
         else:
             return {graphlist[i]: fanlist[i] for i in range(len(fanlist))}
-    if complete == True and total_order == True:
+    if complete and total_order:
         return NotImplementedError
-    if complete == False and total_order == False:
+    if not complete and not total_order:
         n = len(Avector)
         M = ModuliStableTropicalCurves(g, n)
         graphs = M._maxgraphs
@@ -3210,7 +3205,7 @@ def logDR_subdivision(g, Avector, phi=None, phiout=False, complete=True, total_o
             Pgamma = M.DRPicGraph(Avector, gamma)
             mydict[gamma] = Pgamma.incomplete_fan(full=True)
         return mydict
-    if complete == False and total_order == True:
+    if not complete and total_order:
         return NotImplementedError
 
 
@@ -3377,7 +3372,7 @@ def weak_acyclic_flows(weights, legs, edges):
         for L in Loutgoing:
             DD[L] = 0
         # print("111", DD)
-        if not DD in nodup_internal_dicts:
+        if DD not in nodup_internal_dicts:
             # print("222", DD)
             nodup_internal_dicts.append(DD)
     return nodup_internal_dicts
@@ -3405,7 +3400,7 @@ def weak_acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
             continue
         if maxc == 1 and source_constraints[i] < 1:
             continue
-        Lincident = [x for x in legs[i] if not x in flow_dict]
+        Lincident = [x for x in legs[i] if x not in flow_dict]
         k = len(Lincident)
         if k == 0:
             continue
