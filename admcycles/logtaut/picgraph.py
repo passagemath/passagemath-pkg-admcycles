@@ -1,3 +1,4 @@
+from admcycles.admcycles import *
 import numbers
 
 from sage.all_cmdline import *   # import sage library
@@ -26,14 +27,17 @@ from admcycles.double_ramification_cycle import DR_coeff_new
 
 import itertools
 
+
 def powerset(iterable):
     "powerset([1,2,3]) --> () (1,) (2,) (3,) (1,2) (1,3) (2,3) (1,2,3)"
     s = list(iterable)
-    return [list(a) for a in itertools.chain.from_iterable(itertools.combinations(s, r) for r in range(len(s)+1))]
+    return [list(a) for a in itertools.chain.from_iterable(itertools.combinations(s, r) for r in range(len(s) + 1))]
+
 
 class PicGraph(StableGraph):
     def __init__(self, genera, legs, edges, multideg, mutable=False, check=True):
-        StableGraph.__init__(self, genera, legs, edges, mutable=False, check=True)
+        StableGraph.__init__(self, genera, legs, edges,
+                             mutable=False, check=True)
         self.multideg = multideg
         """
         INPUT:
@@ -55,27 +59,28 @@ class PicGraph(StableGraph):
         """
         if check:
             if len(genera) != len(multideg):
-                raise ValueError("multideg should be a list of integers of the same length as the list of genera")
+                raise ValueError(
+                    "multideg should be a list of integers of the same length as the list of genera")
 
     def __repr__(self):
         r"""
         Returns string representation of PicGraph.
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut import *
             sage: PGs = PicGraph([1,2,1],[[1,2],[3,4],[5]],[(2,3),(4,5)], [4,-1,-1])
             sage: PGs
             [(1, 4), (2, -1), (1, -1)] [[1, 2], [3, 4], [5]] [(2, 3), (4, 5)]
         """
-        return repr([(g,self.multideg[i]) for i, g in enumerate(self._genera)]) + ' ' + repr(self._legs) + ' ' + repr(self._edges)
+        return repr([(g, self.multideg[i]) for i, g in enumerate(self._genera)]) + ' ' + repr(self._legs) + ' ' + repr(self._edges)
 
     def total_degree(self):
         r"""
         Computes the total degree of the line bundle described by the PicGraph.
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut import PicGraph
             sage: PG = PicGraph([1,2],[[1,2],[3]],[(2,3)], [4,-2])
             sage: PG.total_degree()
@@ -83,16 +88,17 @@ class PicGraph(StableGraph):
         """
         return sum(self.multideg)
 
-    def subset_deg(self,V):#here V is a list of integers between 0 and the length of the list of vertices -1
+    # here V is a list of integers between 0 and the length of the list of vertices -1
+    def subset_deg(self, V):
         r"""
         Computes the total degree of the line bundle supported on the vertices V of the PicGraph.
-        
+
         INPUT:
-        
+
         - ``V`` -- (list) List of vertices of the PicGraph.
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut import *
             sage: PG = PicGraph([1,2,1],[[1,2],[3,4],[5]],[(2,3),(4,5)], [4,-1,-1])
             sage: PG.subset_deg([0,2])
@@ -104,47 +110,49 @@ class PicGraph(StableGraph):
     def subset_valence(self, V):
         r"""
         Computes the number of edges between V and its complement, for V a subset of the vertices of the PicGraph.
-        
+
         INPUT:
-        
+
         - ``V`` -- (list) List of vertices of the PicGraph.
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut import *
             sage: PG = PicGraph([1,2,1],[[1,2],[3,4],[5]],[(2,3),(4,5)], [4,-1,-1])
             sage: PG.subset_valence([0])
             1
         """
-        if len(V) == len(self.genera()) or len(V) == 0 :
-            return ZZ(0) 
+        if len(V) == len(self.genera()) or len(V) == 0:
+            return ZZ(0)
         # return self.extract_subgraph(V)[0].edges()
-        EV = len((self.extract_subgraph(V)[0 ]).edges())
+        EV = len((self.extract_subgraph(V)[0]).edges())
         Vc = [i for i in range(len(self.genera())) if not i in V]
-        EVc = len((self.extract_subgraph(Vc)[0 ]).edges())
-        return  len(self.edges()) - EV - EVc
-    
-    def subset_beta(self, V):#the constant from section 4 of Abreu-Pacini, The Universal...
+        EVc = len((self.extract_subgraph(Vc)[0]).edges())
+        return len(self.edges()) - EV - EVc
+
+    # the constant from section 4 of Abreu-Pacini, The Universal...
+    def subset_beta(self, V):
         r"""
         Computes the constant from section 4 of Abreu-Pacini, The Universal... for V a subset of the vertices of the PicGraph.
-        
+
         INPUT:
-        
+
         - ``V`` -- (list) List of vertices of the PicGraph.
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut import *
             sage: PG = PicGraph([1,2,1],[[1,2],[3,4],[5]],[(2,3),(4,5)], [4,-1,-1])
             sage: PG.subset_beta([0])
             9/2
         """
-        return self.subset_deg(V) + ZZ(1)/2  * self.subset_valence(V)
+        return self.subset_deg(V) + ZZ(1) / 2 * self.subset_valence(V)
 
-    def is_quasistable(self, v,  paranoid = False): #checks whether quasi-stable, with respect to the vertex v
+    # checks whether quasi-stable, with respect to the vertex v
+    def is_quasistable(self, v, paranoid=False):
         r"""
         Check whether the the PicGraph is quasi-stable with respect to the stability parameter v.
-        
+
         INPUT:
 
         - ``v`` -- Stability parameter. Might be an integer (i.e. a vertex) with respect to which stability is checked in the sense of Esteves/Abreu-Pacini. Or might be a Kass-Pagani stability condition. 
@@ -179,48 +187,48 @@ class PicGraph(StableGraph):
             for V in strict_ineq_subsets:
                 # print(V)
                 # print(self.subset_beta(V))
-                if self.subset_beta(V) <= 0  and len(V) != len(self.genera()):
+                if self.subset_beta(V) <= 0 and len(V) != len(self.genera()):
                     return False
                 Vc = [i for i in vertices if not i in V]
                 # print(Vc)
                 # print(self.subset_beta(Vc))
-                if self.subset_beta(Vc) < 0 :
+                if self.subset_beta(Vc) < 0:
                     return False
             return True
-        if isinstance(v,GraphStabilityCondition): 
+        if isinstance(v, GraphStabilityCondition):
             vnum = self.num_verts()
-            phidic = {w : v.weight(self,w) for w in range(vnum)}
+            phidic = {w: v.weight(self, w) for w in range(vnum)}
             # for numI0 in range(1,vnum):
-                # print("numI0", numI0)
+            # print("numI0", numI0)
             for I0 in Subsets(range(vnum)):
                 if len(I0) == vnum or len(I0) == 0:
-                    continue 
+                    continue
                 # print(I0, self.subset_deg(I0), self.subset_valence(I0))
                 # Implement formula from Definition 4.1 in [KassPagani - The stability space of compactified universal Jacobians]
                 s = self.subset_deg(I0) - sum(phidic[w] for w in I0)
                 # print(I0,abs(s) - self.subset_valence(I0)/ZZ(2))
-                if abs(s)>self.subset_valence(I0)/ZZ(2):
+                if abs(s) > self.subset_valence(I0) / ZZ(2):
                     return False
-            if paranoid: 
+            if paranoid:
                 MM = self.list_markings()
                 for vertn in range(1, vnum):
                     if self.genera()[vertn] == 0:
                         HH = self.legs()[vertn]
                         if len(HH) == 2:
                             if not HH[0] in MM and not HH[1] in MM:
-                                if not self.multideg[vertn] in [0,-1]:
+                                if not self.multideg[vertn] in [0, -1]:
                                     return False
-            return True #Maybe Johannes can put something here? # Jo: ok, gave it a try # D: Thanks!!
+            return True  # Maybe Johannes can put something here? # Jo: ok, gave it a try # D: Thanks!!
 
     def laplacian(self):
         r"""
         Computes the laplacian matrix of a PicGraph. This is a (symmetric) square integer matrix of size the number of vertices. 
         THe off-diagonal entries count the edges between two vertices. The diagonal entries make the row (and column) sums zero. 
-        
+
         INPUT: 
-        
+
         EXAMPLES::
-            
+
             sage: from admcycles.logtaut import *
             sage: PGs = PicGraph([1,2,1],[[1,2],[3,4],[5]],[(2,3),(4,5)], [4,-1,-1])
             sage: PGs.laplacian()
@@ -234,12 +242,12 @@ class PicGraph(StableGraph):
             this_row = []
             for u in vertexlist:
                 if u != v:
-                    this_row.append(len(self.edges_between(u,v)))
+                    this_row.append(len(self.edges_between(u, v)))
                 else:
                     nn = 0
                     for u in vertexlist:
                         if u != v:
-                            nn = nn - len(self.edges_between(u,v))
+                            nn = nn - len(self.edges_between(u, v))
                     this_row.append(nn)
             rows.append(this_row)
         return matrix(rows)
@@ -247,7 +255,7 @@ class PicGraph(StableGraph):
     def is_principal(self):
         r"""
         Check whether the multidegree on the PicGraph is the divisor of a Piecewise-linear function. If so, output such a function. 
-        
+
         INPUT:
 
         EXAMPLES::
@@ -258,18 +266,18 @@ class PicGraph(StableGraph):
             False
         """
         L = self.laplacian()
-        M  =L.pseudoinverse()
+        M = L.pseudoinverse()
         mm = M * matrix(self.multideg).transpose()
         mm0 = mm[0]
         mm = mm - matrix([mm[0] for i in range(0, mm.dimensions()[0])])
-        if denominator(mm) == 1: 
+        if denominator(mm) == 1:
             return True
         return False
 
     def pullback_to_subdivision(self, EE):
         r"""
         Given a subset of the edges, return the PicGraph obtained by inserting a vertex in the middle of each of the given edge, with degree 0. 
-        
+
         INPUT:
             - ``EE`` -- A list which is a subset of the list of edges (as ordered pairs of legs). 
 
@@ -281,13 +289,13 @@ class PicGraph(StableGraph):
             [(0, 1), (0, -1), (0, 0)] [[1, 2, 3], [4, 5, 6, 7], [8, 9]] [(2, 5), (3, 6), (1, 8), (9, 4)]
         """
         G = assign_divisions(self, EE)
-        GG = G.expanded_graph(newdeg = 0)
+        GG = G.expanded_graph(newdeg=0)
         return GG
 
     def quasistable_representative(self, v):
         r"""
         Finds the unique quasi-stable representative of the PicGraph with respect to the vertex v.
-        
+
         INPUT:
 
         - ``v`` -- condition with respect to which stability is checked
@@ -304,16 +312,17 @@ class PicGraph(StableGraph):
             sage: PGs.quasistable_representative(phi)
             [(0, 1), (0, -1)] [[1, 3, 4], [2, 5, 6]] [(3, 5), (4, 6)] []
            """
-           #old doctest:
-            # sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [3,-3])
-            # sage: PG.quasistable_representative(0)
-            # [(0, 0), (0, 0)] [[1, 2, 3], [4, 5, 6, 7]] [(1, 4), (2, 5), (3, 6)] []
+        # old doctest:
+        # sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [3,-3])
+        # sage: PG.quasistable_representative(0)
+        # [(0, 0), (0, 0)] [[1, 2, 3], [4, 5, 6, 7]] [(1, 4), (2, 5), (3, 6)] []
         QSlist = quasi_stable_multidegree_list(self, v)
         for G in QSlist:
             if are_linearly_equivalent(G.expanded_graph(), self):
                 return G
-#todo: make the next function output also flows with some zeros in. 
-    def list_relevant_flows(self, full = False):
+# todo: make the next function output also flows with some zeros in.
+
+    def list_relevant_flows(self, full=False):
         r"""
         Outputs a list of the suzumura consistent flows with the given multidegree. The current implementation seems only to include flows which are non-zero on every edge (check). If so, should expand this a bit. 
         EXAMPLES::
@@ -327,12 +336,13 @@ class PicGraph(StableGraph):
             sage: PG.list_relevant_flows() # has zero flow on some edge
             [[0, 0, 0] [[1, 2], [3, 4], [5, 6]] [(2, 3), (4, 5), (6, 1)] {1: 1, 6: -1, 2: 1, 3: -1, 4: 0, 5: 0}]
             """
-        if not full: 
+        if not full:
             flowlist = acyclic_flows(self.multideg, self.legs(), self.edges())
             return [FlowOnGraph(self.genera(), self.legs(), self.edges(), flowdict) for flowdict in flowlist]
-        if full: 
-            flowlist = weak_acyclic_flows(self.multideg, self.legs(), self.edges())
-            return [FlowOnGraph(self.genera(), self.legs(), self.edges(), flowdict) for flowdict in flowlist]            
+        if full:
+            flowlist = weak_acyclic_flows(
+                self.multideg, self.legs(), self.edges())
+            return [FlowOnGraph(self.genera(), self.legs(), self.edges(), flowdict) for flowdict in flowlist]
         # BB = self.cycle_basis()
         # first = self.flow_solve(self.multideg)
         # output = [first]
@@ -345,7 +355,7 @@ class PicGraph(StableGraph):
         #     output.append(newvect)
         # return [flow_from_list(self, v) for v in output]
 
-    def incomplete_fan(self, flows = False, full = False):
+    def incomplete_fan(self, flows=False, full=False):
         r"""
         Outputs the incomplete fan for this picgraph. 
         EXAMPLES::
@@ -357,14 +367,14 @@ class PicGraph(StableGraph):
         """
         e = self.num_edges()
         NN = ToricLattice(e)
-        if not full: 
-            mylist = self.list_relevant_flows() 
-        if full: 
-            mylist = self.list_relevant_flows(full = True) 
+        if not full:
+            mylist = self.list_relevant_flows()
+        if full:
+            mylist = self.list_relevant_flows(full=True)
         cones_and_flows = [[FF, FF.cone()] for FF in mylist]
         # print(cones_and_flows)
         cones = [X[1] for X in cones_and_flows]
-        Dfan = Fan(cones, discard_faces = True, lattice = NN)
+        Dfan = Fan(cones, discard_faces=True, lattice=NN)
         if flows == False:
             return Dfan
         if not cones_and_flows:
@@ -381,10 +391,10 @@ class PicGraph(StableGraph):
             mcones_and_flows[C] = Cflows[0]
         if flows:
             return Dfan, mcones_and_flows
-        else: return Dfan
-        
+        else:
+            return Dfan
 
-    def complete_fan(self, v, flows = False):
+    def complete_fan(self, v, flows=False):
         r"""
         Returns complete fan associated to a stability condition. 
 
@@ -418,21 +428,24 @@ class PicGraph(StableGraph):
         mycones = []
         myflows = {}
         test = []
-        for PPG in QSlist: 
+        for PPG in QSlist:
             # print("PPG", PPG)
             oldE = PPG.edges()
-            EPPGqs = PPG.expanded_graph(newdeg = -1)
+            EPPGqs = PPG.expanded_graph(newdeg=-1)
             # print("EPPGqs", EPPGqs)
             newE = EPPGqs.edges()
-            #This graph EPPG is equipped with the quasi-stable degree. Now we need to also pull abck the degree from the oridginal graph, then take the diffeerence. 
+            # This graph EPPG is equipped with the quasi-stable degree. Now we need to also pull abck the degree from the oridginal graph, then take the diffeerence.
             EPPG_other_deg = self.pullback_to_subdivision(newE)
-            EPPG = PicGraph(EPPGqs.genera(), EPPGqs.legs(), EPPGqs.edges(), [EPPGqs.multideg[i] - EPPG_other_deg.multideg[i] for i in range(0, len(EPPGqs.genera()))])
-            if not flows: newfan =EPPG.incomplete_fan(flows = False)
+            EPPG = PicGraph(EPPGqs.genera(), EPPGqs.legs(), EPPGqs.edges(), [
+                            EPPGqs.multideg[i] - EPPG_other_deg.multideg[i] for i in range(0, len(EPPGqs.genera()))])
+            if not flows:
+                newfan = EPPG.incomplete_fan(flows=False)
             else:
-                XXX = EPPG.incomplete_fan(flows = True)
+                XXX = EPPG.incomplete_fan(flows=True)
                 newfan = XXX[0]
                 flow_dict = XXX[1]
             biglattice = newfan.lattice()
+
             def oldedgemap(x):
                 i = [a for a in x.dict().keys()][0]
                 e = newE[i]
@@ -444,30 +457,31 @@ class PicGraph(StableGraph):
             HH = Hom(biglattice, smalllattice)
             latticemap = HH(oldedgemap)
             FM = FanMorphism(latticemap, newfan)
-            pushed_fan = FM.codomain_fan() #Not sure this step is justified. 
+            pushed_fan = FM.codomain_fan()  # Not sure this step is justified.
             # mycones.append([c for c in pushed_fan.cones()])
-            if flows: 
-                for CC in flow_dict.keys():#[a for b in newfan.cones() for a in b]:
+            if flows:
+                # [a for b in newfan.cones() for a in b]:
+                for CC in flow_dict.keys():
                     imCC = FM.image_cone(CC)
                     myflows[imCC] = [flow_dict[CC], PPG.gen_multideg]
             mycones = mycones + [c for c in pushed_fan.cones()]
             # print([c.rays() for c in pushed_fan.generating_cones()])#[item for sublist in pushed_fan for item in sublist])
-            #still need to take image; make them live in the same place!
+            # still need to take image; make them live in the same place!
         #     print(PPG)
         #     test.append(Fan([a for b in mycones for a in b], discard_faces=True, lattice = smalllattice))
         # return test
         if flows:
-            return Fan([a for b in mycones for a in b if a.dim()==3*g-3+n], discard_faces=True, lattice = smalllattice), myflows
-        return Fan([a for b in mycones for a in b if a.dim()==3*g-3+n], discard_faces=True, lattice = smalllattice)
+            return Fan([a for b in mycones for a in b if a.dim() == 3 * g - 3 + n], discard_faces=True, lattice=smalllattice), myflows
+        return Fan([a for b in mycones for a in b if a.dim() == 3 * g - 3 + n], discard_faces=True, lattice=smalllattice)
 
     def convex_pl_function(self, v):
         CF = self.complete_fan(v)
         maximal_cones = CF.generating_cones()
         CFrays = FF.rays()
         return NotImplementedError
-    
-    def values_of_second_PL_function(self, v, vert0 = 0):
-        XXX = self.complete_fan(v, flows = True)
+
+    def values_of_second_PL_function(self, v, vert0=0):
+        XXX = self.complete_fan(v, flows=True)
         CF = XXX[0]
         flow_dict = XXX[1]
         fdk = [a for a in flow_dict.keys()]
@@ -475,8 +489,8 @@ class PicGraph(StableGraph):
         myrays = CF.rays()
         value_dict = {}
         for RR in myrays:
-            RC = Cone([RR], lattice = mylattice)
-            if RC in fdk:#shoudl always be true, but problem with ssuzumra implementation. 
+            RC = Cone([RR], lattice=mylattice)
+            if RC in fdk:  # shoudl always be true, but problem with ssuzumra implementation.
                 myflow = flow_dict[RC][0]
                 stable_multideg = flow_dict[RC][1][0]
                 # print(stable_multideg)
@@ -485,21 +499,22 @@ class PicGraph(StableGraph):
                 for i in range(len(self.edges())):
                     edge_leng_dict[self.edges()[i]] = RR[i]
                 alpha = myflow.integrate(vert0, edge_leng_dict)
-                value_dict[RC] = sum([alpha[i] * (self.multideg[i] + stable_multideg[i]) for i in range(len(self.genera()))])
+                value_dict[RC] = sum(
+                    [alpha[i] * (self.multideg[i] + stable_multideg[i]) for i in range(len(self.genera()))])
         return value_dict
 
-    def second_PL_function(self, v, vert0 = 0):
-        mydict = self.values_of_second_PL_function(v, vert0 = vert0)
+    def second_PL_function(self, v, vert0=0):
+        mydict = self.values_of_second_PL_function(v, vert0=vert0)
         mykeys = mydict.keys()
         myrays = [[c.rays()[0].coefficients(), mydict[c]] for c in mykeys]
         return PL_from_fan_and_ray_values(self.complete_fan(v), myrays)
 
-    def second_PL_function2(self, v, vert0 = 0):
+    def second_PL_function2(self, v, vert0=0):
         r"""
         Compute function f_2 from formula of logDR via maximal cones.
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut.picgraph import *
             sage: V = GraphStabilitySpace(1,2)
             sage: phi = V(0,{(0,(1,2)):3, (1,):0.1, (2,):-0.1})
@@ -511,51 +526,56 @@ class PicGraph(StableGraph):
             (N(0, 1), N(1, 2)) : -6*x0
             (N(1, 1), N(2, 1)) : -2*x0 - 2*x1
         """
-        #print(self)
+        # print(self)
         g = self.g()
         n = self.n()
-        CF, flow_dict = self.complete_fan(v, flows = True)
-        #need to get our hands on list of
+        CF, flow_dict = self.complete_fan(v, flows=True)
+        # need to get our hands on list of
         # * maximal cones C of complete fan
         # * extended graph EG and flow FF on EG associated to C
         polydict = dict()
         # TODO: magicallist
-        for C in (C for C in flow_dict if C.dim()==3*g-3+n):
+        for C in (C for C in flow_dict if C.dim() == 3 * g - 3 + n):
             FOG = flow_dict[C][0]
-            #print(FOG)
+            # print(FOG)
             EG = FOG
             FF = FOG.flow
-            
-            S = PolynomialRing(QQ,self.num_edges(),'x') # Polynomial ring on unexpanded graph
+
+            # Polynomial ring on unexpanded graph
+            S = PolynomialRing(QQ, self.num_edges(), 'x')
             x = S.gens()
-            T = PolynomialRing(S,EG.num_edges(),'y')   # Polynomial ring on expanded graph
+            # Polynomial ring on expanded graph
+            T = PolynomialRing(S, EG.num_edges(), 'y')
             y = T.gens()
-            
+
             # write down the piecewise polynomial function on EG
-            EGweights = flow_dict[C][1][0]+[-1 for i in flow_dict[C][1][1]]
-            intlegweights = [sum(FF[l] for l in LL if l>n) for LL in EG.legs()]
+            EGweights = flow_dict[C][1][0] + [-1 for i in flow_dict[C][1][1]]
+            intlegweights = [sum(FF[l] for l in LL if l > n)
+                             for LL in EG.legs()]
             legweights = [sum(FF[l] for l in LL) for LL in EG.legs()]
-            edge_leng_dict = {e : yi for e, yi in zip(EG.edges(), y)}
+            edge_leng_dict = {e: yi for e, yi in zip(EG.edges(), y)}
             alpha = EG.integrate(vert0, edge_leng_dict)
-            #print(EG)
-            #print(alpha,EGweights,legweights,intlegweights)
-            EGpoly = sum([alpha[i] * (-2*EGweights[i]+legweights[i]) for i in range(EG.num_verts())], T.zero())
-            # now we substitute the appropriate linear combinations of the variables x_j 
+            # print(EG)
+            # print(alpha,EGweights,legweights,intlegweights)
+            EGpoly = sum([alpha[i] * (-2 * EGweights[i] + legweights[i])
+                         for i in range(EG.num_verts())], T.zero())
+            # now we substitute the appropriate linear combinations of the variables x_j
             # of self into the variables y_i of the expanded graph
             M = subdivided_edges_to_lin_combs_of_edges(self, EG, FF)
-            #print(M)
-            subsdict = {yi:sum(M[i,j]*xj for j,xj in enumerate(x)) for i,yi in enumerate(y)}
+            # print(M)
+            subsdict = {yi: sum(M[i, j] * xj for j, xj in enumerate(x))
+                        for i, yi in enumerate(y)}
             result = S(EGpoly.subs(subsdict))
             polydict[C] = result
         R = PiecewisePolynomialRing(CF)
         return R(polydict)
-        
-    def first_PP_function(self, dmax, v, vert0 = 0):
+
+    def first_PP_function(self, dmax, v, vert0=0):
         r"""
         Compute function f_1 from formula of logDR up to degree dmax.
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut.picgraph import *
             sage: V = GraphStabilitySpace(1,2)
             sage: phi = V(0,{(0,(1,2)):3, (1,):0.1, (2,):-0.1})
@@ -569,65 +589,70 @@ class PicGraph(StableGraph):
         """
         g = self.g()
         n = self.n()
-        CF, flow_dict = self.complete_fan(v, flows = True)
-        #need to get our hands on list of
+        CF, flow_dict = self.complete_fan(v, flows=True)
+        # need to get our hands on list of
         # * maximal cones C of complete fan
         # * extended graph EG and flow FF on EG associated to C
         polydict = dict()
         # TODO: magicallist
-        for C in (C for C in flow_dict if C.dim()==3*g-3+n):
+        for C in (C for C in flow_dict if C.dim() == 3 * g - 3 + n):
             FOG = flow_dict[C][0]
             EG = FOG
             FF = FOG.flow
-            
-            S = PolynomialRing(QQ,self.num_edges(),'x') # Polynomial ring on unexpanded graph
+
+            # Polynomial ring on unexpanded graph
+            S = PolynomialRing(QQ, self.num_edges(), 'x')
             x = S.gens()
-            T = PolynomialRing(S,EG.num_edges(),'y')   # Polynomial ring on expanded graph
+            # Polynomial ring on expanded graph
+            T = PolynomialRing(S, EG.num_edges(), 'y')
             y = T.gens()
 
-            # For directweights= True, assume that G is a (pre)stable graph, and 
+            # For directweights= True, assume that G is a (pre)stable graph, and
             # Avector = exp_list, given_weights, where
-              
-              # * exp_list = [c for each edge decorated with (-psi -psi')^c]
-              # * given_weights = [weight(v) for v in gamma.vertices()]
-            
+
+            # * exp_list = [c for each edge decorated with (-psi -psi')^c]
+            # * given_weights = [weight(v) for v in gamma.vertices()]
+
             # and computes the (r=0)-coefficient of x^exp_list in the expression
-            
+
             # r^(-h^1(G))/Aut(G) \sum_w \prod_{e in E(Gamma)} exp(w(h) w(h')/2 * x_e).
 
-            
             # write down the piecewise polynomial function on EG
             EGpoly = T.zero()
             numEG = EG.num_edges()
-            EGweights = flow_dict[C][1][0]+[-1 for i in flow_dict[C][1][1]]
-            for d in range(dmax+1):
+            EGweights = flow_dict[C][1][0] + [-1 for i in flow_dict[C][1][1]]
+            for d in range(dmax + 1):
                 for W in IntegerVectors(d, numEG):
-                    # want to compute the coefficient of y^W 
+                    # want to compute the coefficient of y^W
                     # for this: need graph EGc obtained from EG by contracting edges with weight 0 in W
                     if 0 in W:
                         EGc = EG.copy()
-                        diccv = EGc.contract_edge([e for i,e in enumerate(EG.edges()) if W[i]==0], adddata=True)
-                        Wc = [w for w in W if w !=0]
-                        given_weights=[sum(EGweights[w] for w in range(EG.num_verts()) if diccv[w]==v) for v in range(EGc.num_verts())]
+                        diccv = EGc.contract_edge(
+                            [e for i, e in enumerate(EG.edges()) if W[i] == 0], adddata=True)
+                        Wc = [w for w in W if w != 0]
+                        given_weights = [sum(EGweights[w] for w in range(
+                            EG.num_verts()) if diccv[w] == v) for v in range(EGc.num_verts())]
                     else:
                         EGc = EG
                         Wc = W
                         given_weights = EGweights
                     dat = (Wc, given_weights)
-                    coe = EGc.automorphism_number()*DR_coeff_new(EGc, g, n, d, dat, directweights=True)
-                    # print(EGc.automorphism_number(), self.automorphism_number()) 
+                    coe = EGc.automorphism_number() * DR_coeff_new(EGc, g, n,
+                                                                   d, dat, directweights=True)
+                    # print(EGc.automorphism_number(), self.automorphism_number())
                     EGpoly += coe * T.monomial(*W)
-                    
-            # now we substitute the appropriate linear combinations of the variables x_j 
+
+            # now we substitute the appropriate linear combinations of the variables x_j
             # of self into the variables y_i of the expanded graph
             M = subdivided_edges_to_lin_combs_of_edges(self, EG, FF)
-            subsdict = {yi:sum(M[i,j]*xj for j,xj in enumerate(x)) for i,yi in enumerate(y)}
+            subsdict = {yi: sum(M[i, j] * xj for j, xj in enumerate(x))
+                        for i, yi in enumerate(y)}
             result = S(EGpoly.subs(subsdict))
             polydict[C] = result
         R = PiecewisePolynomialRing(CF)
         return R(polydict)
 
-    def normalised_f2(self, v, vert0 = 0):
+    def normalised_f2(self, v, vert0=0):
         asd = self.values_of_second_PL_function(v, vert0)
         mylist = [[C.rays()[0], asd[C]] for C in [a for a in asd.keys()]]
         # print(mylist)
@@ -640,10 +665,11 @@ class PicGraph(StableGraph):
             newlist.append([normalisedcoords, normalisedval])
         return newlist
 
-def are_linearly_equivalent(G1,G2):
+
+def are_linearly_equivalent(G1, G2):
     r""" Check whether two PicGraphs are linearly equivalent. It first checks that the underlying graphs are the same! If you want to be 
     flexible about pullbacks, need a new function. 
-    
+
         INPUT:
     - ``G1`` -- (PicGraph) first PicGraph
     - ``G2`` -- (PicGraph) second PicGraph; must have same underlying graph as the first
@@ -654,36 +680,45 @@ def are_linearly_equivalent(G1,G2):
         sage: G2 = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [0,0])
         sage: are_linearly_equivalent(G1,G2)
         False
-    """    
-    if G1.genera() != G2.genera(): return False#, "Lists of genera do not match. "
-    if G1.legs() != G2.legs(): return False#,"Lists of legs do not match. "
-    if G1.edges() != G2.edges(): return False#,"Lists of edges do not match. "
-    G = PicGraph(G1.genera(), G1.legs(), G1.edges(), [G1.multideg[i] - G2.multideg[i] for i in range(0, len(G1.multideg))])
+    """
+    if G1.genera() != G2.genera():
+        return False  # , "Lists of genera do not match. "
+    if G1.legs() != G2.legs():
+        return False  # ,"Lists of legs do not match. "
+    if G1.edges() != G2.edges():
+        return False  # ,"Lists of edges do not match. "
+    G = PicGraph(G1.genera(), G1.legs(), G1.edges(), [
+                 G1.multideg[i] - G2.multideg[i] for i in range(0, len(G1.multideg))])
     return G.is_principal()
 
-#I think there is a problem with the next function: it shoudl require that the complement of the subdivided edges forms a connected graph (or something like that). 
-class PicPhiGraph(StableGraph):# these should correspond to points on the compactified jacobian a la Abreu-Pacini/(or Esteves or ....)
+# I think there is a problem with the next function: it shoudl require that the complement of the subdivided edges forms a connected graph (or something like that).
+
+
+# these should correspond to points on the compactified jacobian a la Abreu-Pacini/(or Esteves or ....)
+class PicPhiGraph(StableGraph):
     def __init__(self, genera, legs, edges, gen_multideg, mutable=False, check=True):
-        StableGraph.__init__(self, genera, legs, edges, mutable=False, check=True)
-        self.gen_multideg = gen_multideg 
+        StableGraph.__init__(self, genera, legs, edges,
+                             mutable=False, check=True)
+        self.gen_multideg = gen_multideg
         """
         the generalised multidegree puts an integer weight on each vertex,
          and ALSO picks out some edges to get a weight -1 `in the middle'. 
          It is given as a list containign two lists; the first ia a multidegree 
          as for a graph in PicGraph, the second is a list of edges. 
          """
+
     def __repr__(self):
         r"""
         Returns string representation of PicPhiGraph.
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut import *
             sage: PPG = PicPhiGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [[1,-1], [(1,4), (2,5)]])
             sage: PPG
             [(0, 1), (0, -1)] [[1, 2, 3], [4, 5, 6, 7]] [(1, 4), (2, 5), (3, 6)] [(1, 4), (2, 5)]
         """
-        return repr([(g,self.gen_multideg[0][i]) for i, g in enumerate(self._genera)]) + ' ' + repr(self._legs) + ' ' + repr(self._edges) + ' ' + repr(self.gen_multideg[1])
+        return repr([(g, self.gen_multideg[0][i]) for i, g in enumerate(self._genera)]) + ' ' + repr(self._legs) + ' ' + repr(self._edges) + ' ' + repr(self.gen_multideg[1])
 
     def vertex_multideg(self):
         return self.gen_multideg[0]
@@ -694,7 +729,7 @@ class PicPhiGraph(StableGraph):# these should correspond to points on the compac
     def complement_connected(self):
         r"""
         Checks if the graph obtained by cutting subdivided edges is still connected.
-        
+
         EXAMPLES::
 
             sage: from admcycles.logtaut import *
@@ -706,42 +741,49 @@ class PicPhiGraph(StableGraph):# these should correspond to points on the compac
             False
         """
         cutedges = self.divided_edges()
-        cutlegs = [e[i] for e in cutedges for i in [0,1]]
-        H = StableGraph(self.genera(), [[a for a in l if a not in cutlegs] for l in self.legs()], [e for e in self.edges() if e not in cutedges])
+        cutlegs = [e[i] for e in cutedges for i in [0, 1]]
+        H = StableGraph(self.genera(), [[a for a in l if a not in cutlegs] for l in self.legs()], [
+                        e for e in self.edges() if e not in cutedges])
         return H._graph()[0].is_connected()
 
     def contracted_graph(self):
         return PicGraph(self.genera(), self.legs(), self.edges(), self.vertex_multideg())
 
-    def expanded_graph(self, newdeg = -1):
+    def expanded_graph(self, newdeg=-1):
         r"""
         Returns the graph obtained by subdividing along the listed edges. The new edges are given multidegree newdeg, which defaults to -1. 
         The leg labels of the new graph are a superset of the leg labels of the old graph. 
         The genera of the new vertices in the expanded graph are listed after those of the old graph. 
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut import *
             sage: PPG = PicPhiGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [[1,-1], [(1,4), (2,5)]])
             sage: PPG.expanded_graph()
             [(0, 1), (0, -1), (0, -1), (0, -1)] [[1, 2, 3], [4, 5, 6, 7], [8, 9], [10, 11]] [(3, 6), (1, 8), (9, 4), (2, 10), (11, 5)]
         """
-        new_genera = self.genera() + [ZZ(0)  for a in self.divided_edges()]#add a vertex in the middle of each edge to be subdivided
+        new_genera = self.genera() + [ZZ(0) for a in self.divided_edges()
+                                      ]  # add a vertex in the middle of each edge to be subdivided
         i = max(self.leglist()) + 1  # make sure we don't repeat leg labels
         new_legs = self.legs()
-        new_edges = [e for e in self.edges() if not e in self.divided_edges()] # remove the edges that get divided
+        # remove the edges that get divided
+        new_edges = [e for e in self.edges() if not e in self.divided_edges()]
         for v in self.divided_edges():
-            new_legs = new_legs + [[i, i+1 ]] # add two new legs to each new vertex
-            new_edges = new_edges + [(v[0 ], i),(i+1 , v[1 ])] # join them up with the old half-edges
+            # add two new legs to each new vertex
+            new_legs = new_legs + [[i, i + 1]]
+            # join them up with the old half-edges
+            new_edges = new_edges + [(v[0], i), (i + 1, v[1])]
             i = i + 2
-        mymultideg = self.vertex_multideg() + [ZZ(newdeg)  for a in self.divided_edges()]#note we give the new legs weight -1 instead of 1. This is different from Sam's convention, but same as in Abreu-Pacini. I don't think it matters really.
+        # note we give the new legs weight -1 instead of 1. This is different from Sam's convention, but same as in Abreu-Pacini. I don't think it matters really.
+        mymultideg = self.vertex_multideg(
+        ) + [ZZ(newdeg) for a in self.divided_edges()]
         return PicGraph(new_genera, new_legs, new_edges, mymultideg)
-    
-    def is_quasistable(self,v):
+
+    def is_quasistable(self, v):
         Egraph = self.expanded_graph()
         vnum = self.num_verts()
         newvnum = len(self.gen_multideg[1])
-        phidic = {w : v.weight(self,w) for w in range(vnum)}
+        phidic = {w: v.weight(self, w) for w in range(vnum)}
         for vv in range(newvnum):
             phidic[vnum + vv] = 0
         # print(phidic)
@@ -751,30 +793,35 @@ class PicPhiGraph(StableGraph):# these should correspond to points on the compac
                 continue
             # Implement formula from Definition 4.1 in [KassPagani - The stability space of compactified universal Jacobians]
             s = Egraph.subset_deg(I0) - sum(phidic[w] for w in I0)
-            if abs(s)>Egraph.subset_valence(I0)/ZZ(2):
+            if abs(s) > Egraph.subset_valence(I0) / ZZ(2):
                 # print(I0, Egraph.subset_deg(I0), Egraph.subset_valence(I0))
                 # print(I0,abs(s) - Egraph.subset_valence(I0)/ZZ(2))
                 return False
         return True
 
-def assign_multidegree(G, d):# G a StableGraph, d a list of integers of same length as number of vertices
-    return PicGraph(G.genera(),G.legs(),G.edges(), d)
 
-def assign_divisions(G, E):# G a PicGraph, E a list of edges to divide
-    return PicPhiGraph(G.genera(),G.legs(),G.edges(), [G.multideg, E])
+# G a StableGraph, d a list of integers of same length as number of vertices
+def assign_multidegree(G, d):
+    return PicGraph(G.genera(), G.legs(), G.edges(), d)
 
 
-def quasi_stable_multidegree_list(G, v, td = 0): # here G is a stable graph and v a vertex
+def assign_divisions(G, E):  # G a PicGraph, E a list of edges to divide
+    return PicPhiGraph(G.genera(), G.legs(), G.edges(), [G.multideg, E])
+
+
+# here G is a stable graph and v a vertex
+def quasi_stable_multidegree_list(G, v, td=0):
     # if not td = 0:
     #     raise ValueError("Sorry, not yet implemented for non-zero total degree")
-    #Not trying to do this at all efficiently for now; just want something that works. 
+    # Not trying to do this at all efficiently for now; just want something that works.
     # valence_list = [len(stuff) for stuff in G.legs()]
     valence_list = [G.subset_valence([asd]) for asd in range(G.num_verts())]
     # print(valence_list)
     if isinstance(v, Integer):
-        weight_list = [[a for a in range(1-x,x)] for x in valence_list]
+        weight_list = [[a for a in range(1 - x, x)] for x in valence_list]
     else:
-        weight_list = [[a for a in range(floor(v.weight(G, i) - x/ZZ(2)),ceil(v.weight(G, i) + x/ZZ(2)))] for i,x in enumerate(valence_list)] #[[a for a in range(1-x,x)] for x in valence_list]
+        weight_list = [[a for a in range(floor(v.weight(G, i) - x / ZZ(2)), ceil(v.weight(G, i) + x / ZZ(2)))]
+                       for i, x in enumerate(valence_list)]  # [[a for a in range(1-x,x)] for x in valence_list]
     # print(weight_list)
     edge_subsets = powerset(G.edges())
     output = []
@@ -796,19 +843,21 @@ class FlowOnGraph(StableGraph):
         flow puts an integer (or symbolic, or ...) weight on each half-edge, satisfying 
         w(h) + w(i(h)) = 0
          """
-        StableGraph.__init__(self, genera, legs, edges, mutable=mutable, check=check)
+        StableGraph.__init__(self, genera, legs, edges,
+                             mutable=mutable, check=check)
         self.flow = flow
-        if check: 
+        if check:
             for e in self.edges():
                 if not self.flow[e[0]] + self.flow[e[1]] == 0:
-                    raise ValueError("this is not a flow! Opposite half-edges should have opposite weight. ")
+                    raise ValueError(
+                        "this is not a flow! Opposite half-edges should have opposite weight. ")
 
     def __repr__(self):
         r"""
         Returns string representation of FlowOnGraph.
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut import *
             sage: WG = FlowOnGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], {1 : 2, 4: -2, 2:1, 5:-1, 3:0, 6:0, 7:4 })
             sage: WG
@@ -855,9 +904,9 @@ class FlowOnGraph(StableGraph):
     def has_vanishing_outgoing_slopes(self):
         r"""
         Checks if slope vanishes at markings.
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut import FlowOnGraph
             sage: WG = FlowOnGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], {1 : 2, 4: -2, 2:1, 5:-1, 3:0, 6:0, 7:4 })
             sage: WG.has_vanishing_outgoing_slopes()
@@ -866,14 +915,14 @@ class FlowOnGraph(StableGraph):
             sage: WG.has_vanishing_outgoing_slopes()
             True
         """
-        return all(self.flow[h]==0 for h in self.list_markings())
-    
+        return all(self.flow[h] == 0 for h in self.list_markings())
+
     def zero_flow_contraction(self):
         r"""
         Return the FlowOnGraph obtained by contracting all edges of flow zero.
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut import FlowOnGraph
             sage: WG = FlowOnGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], {1 : 2, 4: -2, 2:1, 5:-1, 3:0, 6:0, 7:4 })
             sage: WG.zero_flow_contraction()
@@ -881,14 +930,13 @@ class FlowOnGraph(StableGraph):
         """
         G = self.copy(mutable=True)
         for e in self.edges():
-            if self.flow[e[0]]==0:
+            if self.flow[e[0]] == 0:
                 G.contract_edge(e)
                 G.flow.pop(e[0])
                 G.flow.pop(e[1])
-        return G        
-        
-    
-    def _digraph(self, contract = False, dictionaries = False):
+        return G
+
+    def _digraph(self, contract=False, dictionaries=False):
         r"""
         Return a Sage DiGraph representing the FlowOnGraph. It has a directed edge for each edge with positive flow
         and two directed edges in opposite direction for an edge with vanishing flow.
@@ -896,12 +944,12 @@ class FlowOnGraph(StableGraph):
         INPUT:
 
         - ``contract`` -- (bool, default: False) return graph where edges of flow zero are contracted 
-        
+
         - ``dictionaries`` -- (bool, default: False) return tuple (Gamma, dicv, dice) mapping vertices and 
           edges of the StableGraph to the vertices and edges of the DiGraph
 
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut import FlowOnGraph
             sage: WG = FlowOnGraph([0,1,2],[[1,2,3,4],[5,6,7,8],[9]],[(1,4),(2,5),(3,6),(8,9)], {1 : 2, 4: -2, 2:1, 5:-1, 3:0, 6:0, 7:0, 8:-3, 9:3 })
             sage: D = WG._digraph()
@@ -915,18 +963,20 @@ class FlowOnGraph(StableGraph):
             return self.zero_flow_contraction()._digraph(dictionaries=dictionaries)
         vertices = list(range(self.num_verts()))
         edges = []
-        for e0,e1 in self.edges():
-            if self.flow[e0]<=0: #negative flow = going out of vertex, in direction of half-edge e0
-                edges.append((self.vertex(e0), self.vertex(e1), -self.flow[e0]))
-            if self.flow[e0]>=0: #positive flow = going into vertex, in direction of half-edge e0
+        for e0, e1 in self.edges():
+            # negative flow = going out of vertex, in direction of half-edge e0
+            if self.flow[e0] <= 0:
+                edges.append(
+                    (self.vertex(e0), self.vertex(e1), -self.flow[e0]))
+            if self.flow[e0] >= 0:  # positive flow = going into vertex, in direction of half-edge e0
                 edges.append((self.vertex(e1), self.vertex(e0), self.flow[e0]))
             # for self.flow[e0]==0, both edges are added
-        return DiGraph([vertices,edges], format='vertices_and_edges', multiedges=True, loops=True)
+        return DiGraph([vertices, edges], format='vertices_and_edges', multiedges=True, loops=True)
 
     def is_Suzumura_consistent(self):
         r"""
         Checks that the flow has no strict directed cycles.
-        
+
         EXAMPLES::
 
             sage: from admcycles.logtaut import FlowOnGraph
@@ -956,14 +1006,14 @@ class FlowOnGraph(StableGraph):
             False
         """
         return self._digraph(contract=True).is_directed_acyclic()
-    
+
     def cone(self):
         r"""
         Returns cone of edge-length-assignments such that the flow can be realised by a PL function on the graph with those edge-lengths. 
         Cf. Lemma 4.4 of [Holmes, Extending the double ramiﬁcation cycle by resolving the Abel-Jacobi map, JIMJ]. 
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut import *
             sage: FG = FlowOnGraph([0,0],[[1,2],[4,5]],[(1,4),(2,5)], {1 : 2, 4: -2, 2:1, 5:-1})
             sage: FG.cone().rays()
@@ -981,16 +1031,18 @@ class FlowOnGraph(StableGraph):
         d = len(self.edges())
         vlist = []
         for j in range(0, d):
-            a = [0 for i in range(0, d-1)]
+            a = [0 for i in range(0, d - 1)]
             a.insert(j, 1)
             vlist.append(a)
-        for b in B: 
-            vlist.append([b[i]*self.flow[self.edges()[i][0]] for i in range(0, len(b))])
-            vlist.append([-b[i]*self.flow[self.edges()[i][0]] for i in range(0, len(b))])
+        for b in B:
+            vlist.append([b[i] * self.flow[self.edges()[i][0]]
+                         for i in range(0, len(b))])
+            vlist.append([-b[i] * self.flow[self.edges()[i][0]]
+                         for i in range(0, len(b))])
         return Cone(vlist, NN.dual()).dual()
 
-    def integrate(self, v, edge_length_dict, val_at_v = 0):
-        resultdict = {v:val_at_v}
+    def integrate(self, v, edge_length_dict, val_at_v=0):
+        resultdict = {v: val_at_v}
         nvert = len(self.genera())
         done = False
         HH = self.legs()
@@ -1000,16 +1052,17 @@ class FlowOnGraph(StableGraph):
                 for vv in donevertices:
                     if e[0] in HH[vv]:
                         outv = [a for a in range(nvert) if e[1] in HH[a]][0]
-                        resultdict[outv] = resultdict[vv] + self.flow[e[0]] * edge_length_dict[e]
+                        resultdict[outv] = resultdict[vv] + \
+                            self.flow[e[0]] * edge_length_dict[e]
                     if e[1] in HH[vv]:
                         outv = [a for a in range(nvert) if e[0] in HH[a]][0]
-                        resultdict[outv] = resultdict[vv] + self.flow[e[1]] * edge_length_dict[e]
+                        resultdict[outv] = resultdict[vv] + \
+                            self.flow[e[1]] * edge_length_dict[e]
             if len(resultdict.keys()) == len(self.genera()):
                 done = True
         return [resultdict[i] for i in range(nvert)]
 
 
-    
 def flow_from_list(G, ll):
     r"""
     Take a StableGraph and a list of integers of length equal to number of edges, and outputs a FlowOnGraph,  with zero flow on outgoing legs. 
@@ -1017,7 +1070,7 @@ def flow_from_list(G, ll):
     - ``G`` -- (StableGraph)
     - ``ll`` -- (list) must have same length as number of edges of G
     EXAMPLES::
-    
+
     """
     flowdict = {}
     for e in range(0, len(G.edges())):
@@ -1026,8 +1079,9 @@ def flow_from_list(G, ll):
     for h in G.list_markings():
         flowdict[h] = 0
     return FlowOnGraph(G.genera(), G.legs(), G.edges(), flowdict)
-            
-def KassPagani_basis(g,n):
+
+
+def KassPagani_basis(g, n):
     r"""
     Parameters
     ----------
@@ -1046,39 +1100,34 @@ def KassPagani_basis(g,n):
                       connected by 2 edges, with genus 0 vertex carrying precisely marking i
                       [gives weight of associated vertex in graph with 2 vertices, 1 edge]
     """
-    assert(2*g - 2 + n >0)
+    assert (2 * g - 2 + n > 0)
     output = []
-    if n==0:
-        for h in range(1, floor((g-1)/2) + 1):
+    if n == 0:
+        for h in range(1, floor((g - 1) / 2) + 1):
             output.append((h, ()))
     else:
-        for h in range(g+1):
-            for m in powerset(range(2,n+1)):
+        for h in range(g + 1):
+            for m in powerset(range(2, n + 1)):
                 m.append(1)
                 m.sort()
-                if 2*h-2 + len(m) + 1 >0 and 2*(g-h) - 2 + n - len(m) + 1 >0:
+                if 2 * h - 2 + len(m) + 1 > 0 and 2 * (g - h) - 2 + n - len(m) + 1 > 0:
                     output.append((h, tuple(m)))
-    if g==0:
+    if g == 0:
         return output
-    if g==1:
-        nmax = n-1
+    if g == 1:
+        nmax = n - 1
     else:
         nmax = n
-    for i in range(1, nmax+1):
+    for i in range(1, nmax + 1):
         output.append((i,))
     return output
-            
-            
-            
-        
-        
-    
 
 
 class GraphStabilityCondition(ModuleElement):
     r"""
     A Kass-Pagani stability condition.
     """
+
     def __init__(self, parent, d, degdict):
         r"""
         INPUT:
@@ -1086,17 +1135,17 @@ class GraphStabilityCondition(ModuleElement):
         parent : a class:`GraphStabilitySpace`
         d : total degree
         degdict : a dictionary
-        
+
         The dictionary degdict assigns vertex weights for basic graphs (corresponding
         to a basis of the space of stability conditions). Its keys are::
-        
+
             - (h,m) : tuple of genus h and tuple m of markings
                       gives weight of associated vertex in graph with 2 vertices, 1 edge
                       convention: 1 in m (for n>0), or h<g/2 (for n=0)
             - (i,)  : tuple of integer i, giving index of a marking
                       gives weight of vertex containing i in graph with 2 vertices (genera 0, g-1)
                       connected by 2 edges, with genus 0 vertex carrying precisely marking i
-        
+
         EXAMPLES::
 
             sage: from admcycles.logtaut import GraphStabilitySpace
@@ -1108,7 +1157,7 @@ class GraphStabilityCondition(ModuleElement):
             3
             sage: phi.weight(G,0)
             -3
-        
+
         TESTS::
 
             sage: from admcycles.logtaut import *
@@ -1130,22 +1179,23 @@ class GraphStabilityCondition(ModuleElement):
             [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] 1 -5
         """
         ModuleElement.__init__(self, parent)
-        
+
         degdict = copy(degdict)
-        
+
         # g=1 special treatment
         if self.parent()._g == 1:
             n = self.parent()._n
-            missing = [(i,) for i in range(1,n+1) if (i,) not in degdict]
+            missing = [(i,) for i in range(1, n + 1) if (i,) not in degdict]
             if len(missing) > 1:
-                raise ValueError('must specify degree on vertex (i,) for all but at most one marking i')
+                raise ValueError(
+                    'must specify degree on vertex (i,) for all but at most one marking i')
             if len(missing) == 1:
-                degdict[missing[0]] = d-sum(degdict[(i,)] for i in range(1,n+1) if (i,) != missing[0])
+                degdict[missing[0]] = d - sum(degdict[(i,)]
+                                              for i in range(1, n + 1) if (i,) != missing[0])
 
         self._degdict = degdict
         self.d = d
-               
-        
+
         @cached_function
         def zero_weight(gamma, v):
             r"""
@@ -1153,79 +1203,83 @@ class GraphStabilityCondition(ModuleElement):
             """
             g = gamma.g()
             n = gamma.n()
-            #If gamma is not in canonical_label form, call the function again
+            # If gamma is not in canonical_label form, call the function again
             H = gamma.copy()
             dicv, _ = H.set_canonical_label(certificate=True)
             H.set_immutable()
             if gamma != H:
                 return zero_weight(H, dicv[v])
-            
-            #TODO: check that g,n agree with parent g,n
-            if gamma.num_verts()==1:
+
+            # TODO: check that g,n agree with parent g,n
+            if gamma.num_verts() == 1:
                 return ZZ(0)
-            
-            if gamma.num_verts()==2 and gamma.num_edges()==1:
-                if n==0:
-                    if gamma.genera(v)<gamma.genera(1-v):
-                        return degdict[(gamma.genera(v),())]
-                    elif gamma.genera(v)==gamma.genera(1-v):
+
+            if gamma.num_verts() == 2 and gamma.num_edges() == 1:
+                if n == 0:
+                    if gamma.genera(v) < gamma.genera(1 - v):
+                        return degdict[(gamma.genera(v), ())]
+                    elif gamma.genera(v) == gamma.genera(1 - v):
                         return ZZ(0)
                     else:
-                        return -degdict[(gamma.genera(1-v),())]
+                        return -degdict[(gamma.genera(1 - v), ())]
                 if 1 not in gamma.legs(v):
-                    v=1-v
+                    v = 1 - v
                     sign = -ZZ(1)
                 else:
                     sign = ZZ(1)
-                return sign*degdict[(gamma.genera(v),gamma.list_markings(v))]
-            
-            if sorted(gamma.genera())==[0,g-1] and gamma.num_edges()==2:
+                return sign * degdict[(gamma.genera(v), gamma.list_markings(v))]
+
+            if sorted(gamma.genera()) == [0, g - 1] and gamma.num_edges() == 2:
                 u = gamma.genera().index(0)
-                if len(gamma.legs(u))==3 and len(gamma.list_markings(u))==1:
+                if len(gamma.legs(u)) == 3 and len(gamma.list_markings(u)) == 1:
                     j = gamma.list_markings(u)
                     sign = ZZ(-1)**(u != v)
-                    return sign*degdict[j]
-            
+                    return sign * degdict[j]
+
             # The above concludes the input of the base cases from degdict
             # Now we need to start the actual recursion
             # First we contract all edges not having EXACTLY one half-edge at v and see if this changes the graph
             # if so, we compute the weight of v as - sum of other weights
             H = gamma.copy()
-            dicv = H.contract_edge([e for e in gamma.edges() if sum(1 for a in e if a in gamma.legs(v))!=1],adddata=True)
-            
-            if H != gamma or gamma.num_verts()>2:
+            dicv = H.contract_edge([e for e in gamma.edges() if sum(
+                1 for a in e if a in gamma.legs(v)) != 1], adddata=True)
+
+            if H != gamma or gamma.num_verts() > 2:
                 H.set_immutable()
-                return -sum([zero_weight(H,w) for w in range(H.num_verts()) if w!=dicv[v]], ZZ(0))
-            
+                return -sum([zero_weight(H, w) for w in range(H.num_verts()) if w != dicv[v]], ZZ(0))
+
             # Now we know that gamma has precisely two vertices, at least two edges and no self-edges
             if n == 0:
-                return ZZ(0) # see Kass-Pagani, Proposition 3.9
+                return ZZ(0)  # see Kass-Pagani, Proposition 3.9
             # Compute E3 = weight of genus zero vertex in (g=0) -3 edges- (g-2; 1,...,n)
-            if g>=2:
-                E3 = -sum(degdict[(i,)] for i in range(1,n+1))/ZZ(2*g-2)
+            if g >= 2:
+                E3 = -sum(degdict[(i,)]
+                          for i in range(1, n + 1)) / ZZ(2 * g - 2)
             else:
-                E3 = 0 # will not appear with nonzero coefficient
+                E3 = 0  # will not appear with nonzero coefficient
             e = gamma.num_edges()
             h = gamma.genera(v)
-            return (e-2+2*h)*E3+sum(degdict[(i,)] for i in gamma.list_markings(v))
-        
+            return (e - 2 + 2 * h) * E3 + sum(degdict[(i,)] for i in gamma.list_markings(v))
+
         self._zero_weight = zero_weight
+
     def __repr__(self):
-        return "A Kass-Pagani stability condition in genus " + str(self.parent()._g) +  " with " + str(self.parent()._n) + " markings. \n The degree dictionary is " + str(self._degdict) + "."
+        return "A Kass-Pagani stability condition in genus " + str(self.parent()._g) + " with " + str(self.parent()._n) + " markings. \n The degree dictionary is " + str(self._degdict) + "."
+
     def weight(self, gamma, v):
         g = gamma.g()
-        zw = self._zero_weight(gamma,v)
+        zw = self._zero_weight(gamma, v)
         if g != 1:
-            return zw + self.d/(ZZ(2)*g-2)*(ZZ(2)*gamma.genera(v)-2+gamma.num_legs(v))
-        return zw + self.d*ZZ(1 in gamma.legs(v))
+            return zw + self.d / (ZZ(2) * g - 2) * (ZZ(2) * gamma.genera(v) - 2 + gamma.num_legs(v))
+        return zw + self.d * ZZ(1 in gamma.legs(v))
 
     def _compatibility_check(self, maxedge=None):
         r"""
         Checks compatibility of the stability condition with all edge contractions
         of stable graphs (for up to maxedge edges).
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut import GraphStabilitySpace
             sage: V = GraphStabilitySpace(3,2)
             sage: phi = V(0,{(0,(1,2)):17, (1,(1,)):9, (1,(1,2)):-4, (2,(1,)):-2, (2,(1,2)):0, (1,):0, (2,):-9})
@@ -1253,16 +1307,16 @@ class GraphStabilityCondition(ModuleElement):
         """
         g, n = self.parent()._g, self.parent()._n
         if maxedge is None:
-            maxedge = 3*g-3
+            maxedge = 3 * g - 3
         from admcycles import list_strata
-        for d in range(1,maxedge+1):
-            for gamma in list_strata(g,n,d):
+        for d in range(1, maxedge + 1):
+            for gamma in list_strata(g, n, d):
                 for e in gamma.edges():
                     H = gamma.copy()
-                    av, _, vnum, _ = H.contract_edge(e,adddata=True)
+                    av, _, vnum, _ = H.contract_edge(e, adddata=True)
                     H.set_immutable()
-                    if not sum(self.weight(gamma,w) for w in vnum) == self.weight(H,av):
-                        return (False, gamma,e)
+                    if not sum(self.weight(gamma, w) for w in vnum) == self.weight(H, av):
+                        return (False, gamma, e)
         return True
 
     def copy(self):
@@ -1271,7 +1325,7 @@ class GraphStabilityCondition(ModuleElement):
 
     def __neg__(self):
         P = self.parent()
-        return P.element_class(P, -self.d, {k:-self._degdict[k] for k in self._degdict})
+        return P.element_class(P, -self.d, {k: -self._degdict[k] for k in self._degdict})
 
     def _add_(self, other):
         r"""
@@ -1287,7 +1341,7 @@ class GraphStabilityCondition(ModuleElement):
             Polynomial : 2
         """
         P = self.parent()
-        return P.element_class(P, self.d+other.d, {k:self._degdict[k]+other._degdict[k] for k in self._degdict})
+        return P.element_class(P, self.d + other.d, {k: self._degdict[k] + other._degdict[k] for k in self._degdict})
 
     def _lmul_(self, other):
         r"""
@@ -1307,7 +1361,7 @@ class GraphStabilityCondition(ModuleElement):
         """
         P = self.parent()
         assert parent(other) is self.base_ring()
-        return P.element_class(P, other*self.d, {k:other*self._degdict[k] for k in self._degdict})
+        return P.element_class(P, other * self.d, {k: other * self._degdict[k] for k in self._degdict})
 
     def __bool__(self):
         r"""
@@ -1334,6 +1388,7 @@ class GraphStabilityCondition(ModuleElement):
     def __ne__(self, other):
         return not (self == other)
 
+
 class GraphStabilitySpace(UniqueRepresentation, Parent):
     r"""
     The space of Kass-Pagani stability conditions.
@@ -1357,7 +1412,8 @@ class GraphStabilitySpace(UniqueRepresentation, Parent):
         if base_ring is None:
             base_ring = QQ
         elif base_ring not in _CommutativeRings:
-            raise ValueError('base_ring (={}) must be a commutative ring'.format(base_ring))
+            raise ValueError(
+                'base_ring (={}) must be a commutative ring'.format(base_ring))
 
         if (g, n) in [(0, 0), (0, 1), (0, 2), (1, 0)]:
             raise ValueError('unstable pair (g,n) = ({}, {})'.format(g, n))
@@ -1402,13 +1458,13 @@ class GraphStabilitySpace(UniqueRepresentation, Parent):
 
     def _base_tuples(self):
         return KassPagani_basis(self._g, self._n)
-    
+
     def basis(self, d=0):
         r"""
         Returns a basis of stability conditions in degree d.
-        
+
         EXAMPLE::
-        
+
             sage: from admcycles.logtaut.picgraph import GraphStabilitySpace
             sage: V = GraphStabilitySpace(1, 2)
             sage: V.basis()
@@ -1418,10 +1474,10 @@ class GraphStabilitySpace(UniqueRepresentation, Parent):
               The degree dictionary is {(0, (1, 2)): 0, (1,): 1, (2,): -1}.]            
         """
         bt = self._base_tuples()
-        return [self(d, {c: ZZ(b==c) for c in bt}) for b in bt]
+        return [self(d, {c: ZZ(b == c) for c in bt}) for b in bt]
 
     def _an_element_(self):
-        #TODO: return something more interesting
+        # TODO: return something more interesting
         return self.zero()
 
     def some_elements(self):
@@ -1448,7 +1504,7 @@ class GraphStabilitySpace(UniqueRepresentation, Parent):
             sage: TautologicalRing(0, 4).zero()
             0
         """
-        return self.element_class(self, self.base_ring().zero(), {k:self.base_ring().zero() for k in self._base_tuples()})
+        return self.element_class(self, self.base_ring().zero(), {k: self.base_ring().zero() for k in self._base_tuples()})
 
     def _element_constructor_(self, d, degdict):
         r"""
@@ -1492,11 +1548,11 @@ class GraphStabilitySpace(UniqueRepresentation, Parent):
             0
         """
         return self.element_class(self, d, degdict)
- 
+
 
 def naive_completeness_check(FF, n):
     d = FF.dim()
-    NN = range(0,n)
+    NN = range(0, n)
     out = []
     for v in itertools.product(NN, repeat=d):
         if not FF.support_contains(v):
@@ -1508,26 +1564,27 @@ def naive_completeness_check(FF, n):
     # d = FF.lattice_dim()
     # posvlist = []
     # for j in range(0, d):
-        # a = [0 for i in range(0, d-1)]
-        # a.insert(j, 1)
-        # posvlist.append(a)
+    # a = [0 for i in range(0, d-1)]
+    # a.insert(j, 1)
+    # posvlist.append(a)
     # negvlist = [[-b for b in a] for a in posvlist]
-    # conelist = [c for C in FF.cones() for c in C]  
+    # conelist = [c for C in FF.cones() for c in C]
     # for S in powerset(range(0, d)):
-        # if len(S) != 0:
-            # rays = [negvlist[i] for i in S] + [posvlist[i] for i in range(0, d) if not i in S]
-            # conelist.append(Cone(rays, lattice = FF.lattice()))
+    # if len(S) != 0:
+    # rays = [negvlist[i] for i in S] + [posvlist[i] for i in range(0, d) if not i in S]
+    # conelist.append(Cone(rays, lattice = FF.lattice()))
     # try:
-        # return Fan(conelist, discard_faces = True).is_complete()
-    # except ValueError:  # can happen if FF union the cones above 
-        # return False
+    # return Fan(conelist, discard_faces = True).is_complete()
+    # except ValueError:  # can happen if FF union the cones above
+    # return False
+
 
 def cone_contains(P, Q):
     r"""
     Checks if cone P contains cone Q.
-    
+
     EXAMPLES::
-    
+
         sage: from admcycles.logtaut.picgraph import cone_contains
         sage: C = Cone([(1,0),(0,1)])
         sage: D = Cone([(1,0),(1,1)])
@@ -1538,12 +1595,13 @@ def cone_contains(P, Q):
     """
     return all(P.contains(v) for v in Q.rays())
 
+
 def is_affine_complete(FF):
     r"""
     Checks whether a fan in the positive orthant completely fills the interior of that orthant.
-    
+
     EXAMPLES::
-    
+
         sage: from admcycles.logtaut.picgraph import is_affine_complete
         sage: is_affine_complete(Fan([Cone([[1,0],[0,1]])]))
         True
@@ -1566,31 +1624,34 @@ def is_affine_complete(FF):
     if FF.dim() != d:
         return False
     for cone in FF:
-        if cone.dim() != d or not cone_contains(Orth,cone):
+        if cone.dim() != d or not cone_contains(Orth, cone):
             return False
     # Now we know that all generating cones are full-dimensional and contained in the positive Orthant.
     # Then boundary cones are (d-1)-dimensional.
     for cone in FF(codim=1):
-        if len(cone.star_generator_indices()) != 2 and not any(cone_contains(Fa,cone) for Fa in Facets):
+        if len(cone.star_generator_indices()) != 2 and not any(cone_contains(Fa, cone) for Fa in Facets):
             # cone is not contained in any facet of the orthant, and also not contained in precisely two d-dimensional cones
             return False
-    # If any point in the (strict) positive orthant was not contained in FF, we could draw a line from that to a generic point 
+    # If any point in the (strict) positive orthant was not contained in FF, we could draw a line from that to a generic point
     # in FF and would hit a facet of FF not contained in any of the facets of the orthant and only bounding on one maximal cone
     # of FF; since this is excluded, the fan is affine complete.
     return True
 
-#from Aaron Pixton: 
+# from Aaron Pixton:
+
+
 def acyclic_flows(weights, legs, edges):
     def leg_in_edge(l):
         for e in edges:
-            if l == e[0] or l== e[1]:
+            if l == e[0] or l == e[1]:
                 return 1
         return 0
     Linternal = [[l for l in L if leg_in_edge(l) == 1] for L in legs]
     Loutgoing = [[l for l in L if leg_in_edge(l) == 0] for L in legs]
     Loutgoing = [a for b in Loutgoing for a in b]
     Loutgoing = list(set(Loutgoing))
-    internal_dicts = acyclic_recur(weights, [0 for i in range(len(weights))], Linternal, edges, {})
+    internal_dicts = acyclic_recur(
+        weights, [0 for i in range(len(weights))], Linternal, edges, {})
     dicts = []
     for DD in internal_dicts:
         for L in Loutgoing:
@@ -1604,95 +1665,101 @@ def acyclic_flows(weights, legs, edges):
 # -1: could be dragged by a 0 edge into the current set
 #  0: candidate for current set
 #  1: definitely in current set
-def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
-  #print([weights,source_constraints,flow_dict])
-  ans_list = []
-  n = len(weights)
-  maxc = max(source_constraints)
-  if maxc < 0:
-    for i in range(n):
-      if source_constraints[i] <= -2:
-        source_constraints[i] += 2
-  maxc = max(source_constraints)
-  if maxc < 0:
-    if max(weights) == 0 and len(flow_dict) == 2*len(edges):
-      return [flow_dict]
-    return []
-  i = min([j for j in range(n) if source_constraints[j] >= 0])
-  if source_constraints[i] == 0 and len([x for x in legs[i] if not x in flow_dict]) > 0:
-    new_weights = copy(weights)
-    new_constraints = copy(source_constraints)
-    new_flow_dict = copy(flow_dict)
-    new_constraints[i] = -3
-    ans_list += acyclic_recur(new_weights, new_constraints, legs, edges, new_flow_dict)
-  if weights[i] >= 0:
-    Lincident = [x for x in legs[i] if not x in flow_dict]
-    k = len(Lincident)
-    Lpair = []
-    for x in Lincident:
-      for e in edges:
-        if e[0] == x:
-          Lpair.append(e[1])
-          break
-        if e[1] == x:
-          Lpair.append(e[0])
-          break
-    Lvert = []
-    for l in Lpair:
-      for j in range(n):
-        if l in legs[j]:
-          Lvert.append(j)
-          break
-    for new_flow in IntegerVectors(weights[i],k):
-      violates_constraints = false
-      for j in range(k):
-        if new_flow[j] == 0:
-          if source_constraints[Lvert[j]] < -1:
-            violates_constraints = true
-            break
-        else:
-          if source_constraints[Lvert[j]] == 1:
-            violates_constraints = true
-            break
-      if violates_constraints:
-        continue
-      if not set([Lvert[j] for j in range(k) if new_flow[j] == 0]).isdisjoint(set([Lvert[j] for j in range(k) if new_flow[j] > 0])):
-        continue
-      new_weights = copy(weights)
-      new_constraints = copy(source_constraints)
-      new_flow_dict = copy(flow_dict)
-      for j in range(k):
-        x = new_flow[j]
-        new_weights[Lvert[j]] += x
-        new_flow_dict[Lincident[j]] = x
-        new_flow_dict[Lpair[j]] = -x
-        if x == 0:
-          new_constraints[Lvert[j]] = 1
-        else:
-          new_constraints[Lvert[j]] = -2
-      new_weights[i] = 0
-      new_constraints[i] = -1
-      ans_list += acyclic_recur(new_weights, new_constraints, legs, edges, new_flow_dict)
-  return ans_list
 
-#The purpose of the next function is to translate from a PL function on the cone of the subdivided graph to a PL function on the cone of the original graph, given the additional data of a flow. 
-# IT gives the matrix of a linear function from edges of small graph to edges of subdivided graph. 
-#It is uniqeuly determined by the following two properties:
+
+def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
+    # print([weights,source_constraints,flow_dict])
+    ans_list = []
+    n = len(weights)
+    maxc = max(source_constraints)
+    if maxc < 0:
+        for i in range(n):
+            if source_constraints[i] <= -2:
+                source_constraints[i] += 2
+    maxc = max(source_constraints)
+    if maxc < 0:
+        if max(weights) == 0 and len(flow_dict) == 2 * len(edges):
+            return [flow_dict]
+        return []
+    i = min([j for j in range(n) if source_constraints[j] >= 0])
+    if source_constraints[i] == 0 and len([x for x in legs[i] if not x in flow_dict]) > 0:
+        new_weights = copy(weights)
+        new_constraints = copy(source_constraints)
+        new_flow_dict = copy(flow_dict)
+        new_constraints[i] = -3
+        ans_list += acyclic_recur(new_weights,
+                                  new_constraints, legs, edges, new_flow_dict)
+    if weights[i] >= 0:
+        Lincident = [x for x in legs[i] if not x in flow_dict]
+        k = len(Lincident)
+        Lpair = []
+        for x in Lincident:
+            for e in edges:
+                if e[0] == x:
+                    Lpair.append(e[1])
+                    break
+                if e[1] == x:
+                    Lpair.append(e[0])
+                    break
+        Lvert = []
+        for l in Lpair:
+            for j in range(n):
+                if l in legs[j]:
+                    Lvert.append(j)
+                    break
+        for new_flow in IntegerVectors(weights[i], k):
+            violates_constraints = false
+            for j in range(k):
+                if new_flow[j] == 0:
+                    if source_constraints[Lvert[j]] < -1:
+                        violates_constraints = true
+                        break
+                else:
+                    if source_constraints[Lvert[j]] == 1:
+                        violates_constraints = true
+                        break
+            if violates_constraints:
+                continue
+            if not set([Lvert[j] for j in range(k) if new_flow[j] == 0]).isdisjoint(set([Lvert[j] for j in range(k) if new_flow[j] > 0])):
+                continue
+            new_weights = copy(weights)
+            new_constraints = copy(source_constraints)
+            new_flow_dict = copy(flow_dict)
+            for j in range(k):
+                x = new_flow[j]
+                new_weights[Lvert[j]] += x
+                new_flow_dict[Lincident[j]] = x
+                new_flow_dict[Lpair[j]] = -x
+                if x == 0:
+                    new_constraints[Lvert[j]] = 1
+                else:
+                    new_constraints[Lvert[j]] = -2
+            new_weights[i] = 0
+            new_constraints[i] = -1
+            ans_list += acyclic_recur(new_weights,
+                                      new_constraints, legs, edges, new_flow_dict)
+    return ans_list
+
+# The purpose of the next function is to translate from a PL function on the cone of the subdivided graph to a PL function on the cone of the original graph, given the additional data of a flow.
+# IT gives the matrix of a linear function from edges of small graph to edges of subdivided graph.
+# It is uniqeuly determined by the following two properties:
 # - when you compose with the `summation map' you get the identity on the edges of the original graph
-# - it takes ever vector coming by (pairing a flow with a directed cycle) to zero. 
+# - it takes ever vector coming by (pairing a flow with a directed cycle) to zero.
+
+
 def subdivided_edges_to_lin_combs_of_edges(G, EG, FF):
-    #D to add doctest here! 
-    # Here G is a graph, EG is a subdivision of E, and F is a flow on EG. 
-    # I'm assuming that EG has the new vertices appended at the end of the vertex list, 
-    # and that the new edges are built by inserting new legs inside the old edge (as in the construction in the above code). 
+    # D to add doctest here!
+    # Here G is a graph, EG is a subdivision of E, and F is a flow on EG.
+    # I'm assuming that EG has the new vertices appended at the end of the vertex list,
+    # and that the new edges are built by inserting new legs inside the old edge (as in the construction in the above code).
     nE = len(G.edges())
     nEtilde = len(EG.edges())
-    #output will be an ne x netilde matrix with rational (maybe integer) entries. 
+    # output will be an ne x netilde matrix with rational (maybe integer) entries.
     B = EG.cycle_basis()
     flow_span_basis = []
     for gamma in B:
         Dvect = []
-        for e in range(nEtilde):   
+        for e in range(nEtilde):
             Dvect.append(FF[EG.edges()[e][0]] * gamma[e])
         # for i in range(len(gamma)):
         #     Dvect.append(gamma[i] * FF[EG.edges()[i][0]])
@@ -1710,29 +1777,27 @@ def subdivided_edges_to_lin_combs_of_edges(G, EG, FF):
     M = Matrix(Mrows)
     outmatrows = []
     for i in range(nE):
-        Vi = vector(QQ,[0 for a in B] + [0 for a in range(0, i)] + [1] + [0 for a in range(nE - i - 1)])
+        Vi = vector(QQ, [0 for a in B] + [0 for a in range(0, i)
+                                          ] + [1] + [0 for a in range(nE - i - 1)])
         # outmatrows.append(Vi)
-        outmatrows.append(M.solve_right(Vi))    
+        outmatrows.append(M.solve_right(Vi))
     return Matrix(outmatrows).transpose()
-
-
-
-
-
 
 
 """
 now moving to PL functions
 """
 
-# Jo: I think that after giving up on the composition of morphisms below, the data type FiniteCat is currently just a kind of wrapper around the 
+# Jo: I think that after giving up on the composition of morphisms below, the data type FiniteCat is currently just a kind of wrapper around the
 # directed graph underlying it; and that directed graph D in fact has all the information needed:
 # D.vertices() gives the list of objects, and each edge is of the form (domain of morphism, target of morphism, morphism)
+
+
 class FiniteCat(sage.graphs.digraph.DiGraph):
-    def __init__(self, objects, gen_morphisms, check = False):
+    def __init__(self, objects, gen_morphisms, check=False):
         r"""
         I think we want to think of this as being a (non-full!) subcategory of some given category. We give a finite list of pbjects and of morphisms between them. 
-        
+
         INPUT:
         - ``objects`` -- (list) a list of objects; shoudl all have same parent. 
         - ``gen_morphisms`` -- (list) a list of objects; sources and targets shoudl be among the objects. We will add in composites automatically. We require these to have a domain() and a codomain() which are among the given objects. 
@@ -1740,42 +1805,50 @@ class FiniteCat(sage.graphs.digraph.DiGraph):
         """
         self.objects = objects
         self.gen_morphisms = gen_morphisms
-        graph_dict = {A:defaultdict(list) for A in objects}
+        graph_dict = {A: defaultdict(list) for A in objects}
         for F in gen_morphisms:
             graph_dict[F.domain()][F.codomain()].append(F)
-        sage.graphs.digraph.DiGraph.__init__(self, data = graph_dict, format='dict_of_dicts', loops = True, vertex_labels=True,  multiedges=True, weighted = True)
+        sage.graphs.digraph.DiGraph.__init__(
+            self, data=graph_dict, format='dict_of_dicts', loops=True, vertex_labels=True, multiedges=True, weighted=True)
         if check:
             return NotImplementedError, "could try to check all hom sets are finite, but that sounds like a lot of work! Also if not finite then algorithm may not terminate (word problem for groups)"
+
     def __repr__(self):
         return "Finite category with " + str(len(self.objects)) + " objects. "
+
     def composite(self, p1, p2):
         r"""compose two paths. Here the ordering is important. This is supposed to be consistent with writing e1*e2 if e1 and e2 are functions. In other words, we assume that e2 goes from a to b and e1 goes from b to c, and the composite goes from a to c. """
         return NotImplementedError
+
     def hom_set(self, v1, v2):
         r"""homomorphisms from first to second object"""
         return NotImplementedError, "this is bascially word problem for group presentations"
+
     def objects(self):
-        return list(self.graph_dict) # don't we want to return self.objects here ? Also not good to call function same thing as internal variable objects
+        # don't we want to return self.objects here ? Also not good to call function same thing as internal variable objects
+        return list(self.graph_dict)
+
     def generating_morphisms(self):
         return self.gen_morphisms
 
 
-from admcycles.admcycles import *
-
 def list_maximal_strata(g, n):
-    return list_strata(g, n, 3*g - 3 + n)
+    return list_strata(g, n, 3 * g - 3 + n)
 
 
 class ConeMorphism():
-    def __init__(self, domain_cone, codomain_cone, latticemap, check = True):
+    def __init__(self, domain_cone, codomain_cone, latticemap, check=True):
         self.domain_cone = domain_cone
         self.codomain_cone = codomain_cone
         self.latticemap = latticemap
         if check:
             # print("checking", self.domain_cone, self.codomain_cone, self.latticemap)
-            assert latticemap in Hom(domain_cone.lattice(), codomain_cone.lattice())
-            fm = FanMorphism(latticemap, Fan([domain_cone]), codomain = Fan([codomain_cone]))
-    def compose(self, CM, check = True):
+            assert latticemap in Hom(
+                domain_cone.lattice(), codomain_cone.lattice())
+            fm = FanMorphism(latticemap, Fan(
+                [domain_cone]), codomain=Fan([codomain_cone]))
+
+    def compose(self, CM, check=True):
         r"""Composing two cone morphisms. 
         EXAMPLES::
 
@@ -1790,7 +1863,8 @@ class ConeMorphism():
             True
             """
         assert self.domain_cone == CM.codomain_cone
-        return ConeMorphism(CM.domain_cone, self.codomain_cone, self.latticemap * CM.latticemap, check = check)
+        return ConeMorphism(CM.domain_cone, self.codomain_cone, self.latticemap * CM.latticemap, check=check)
+
     def __eq__(self, other):
         if not self.domain_cone == other.domain_cone:
             return False
@@ -1800,14 +1874,18 @@ class ConeMorphism():
             if not self.latticemap(R) == other.latticemap(R):
                 return False
         return True
-    def domain(self): 
+
+    def domain(self):
         return self.domain_cone
-    def codomain(self): 
+
+    def codomain(self):
         return self.codomain_cone
 
+
 class AbstractFanMorphism():
-    def __init__(self, latticemap, domain_fan, codomain_fan, check = True):
-        self.fan_morphism = FanMorphism(latticemap, domain_fan, codomain_fan, check = check)
+    def __init__(self, latticemap, domain_fan, codomain_fan, check=True):
+        self.fan_morphism = FanMorphism(
+            latticemap, domain_fan, codomain_fan, check=check)
         self.latticemap = latticemap
         self.domain_fan = domain_fan
         self.codomain_fan = codomain_fan
@@ -1816,7 +1894,8 @@ class AbstractFanMorphism():
         #     # print("checking", self.domain_cone, self.codomain_cone, self.latticemap)
         #     assert latticemap in Hom(domain_cone.lattice(), codomain_cone.lattice())
         #     fm = FanMorphism(latticemap, Fan([domain_cone]), codomain = Fan([codomain_cone]))
-    def compose(self, CM, check = True):
+
+    def compose(self, CM, check=True):
         r"""Composing two fan morphisms. 
         EXAMPLES::
 
@@ -1831,7 +1910,8 @@ class AbstractFanMorphism():
             True
             """
         assert self.domain_fan() == CM.codomain_fan()
-        return AbstractFanMorphism(self.latticemap * CM.latticemap, CM.domain_fan(), self.codomain_fan(), check = check)
+        return AbstractFanMorphism(self.latticemap * CM.latticemap, CM.domain_fan(), self.codomain_fan(), check=check)
+
     def __eq__(self, other):
         if not self.domain_fan() == other.domain_fan():
             return False
@@ -1841,8 +1921,10 @@ class AbstractFanMorphism():
             if not self.latticemap(R) == other.latticemap(R):
                 return False
         return True
+
     def domain(self):
         return self.domain_fan()
+
     def codomain(self):
         return self.codomain_fan()
 
@@ -1856,6 +1938,7 @@ class StackyFan(FiniteCat):
     So I think perhaps we just want to include the maps which go between cones of consecutive or equal dimensions. 
     Or maybe the structure shoudl be a digraph? But then we still have to decide whether we want alll arrows or just a generating set. Is there a nice equivalence on digraphs? 
     """
+
     def __init__(self, fans, facemaps):
         r"""
         fans : dictionary sending objects to fans
@@ -1867,34 +1950,45 @@ class StackyFan(FiniteCat):
         self._facemapdict = facemaps
     # def __repr__(self):
     #     return "Stacky fan built from " + str(len(self.objects())) + " fans and some face maps. "
+
     def __eq__(self, other):
-        return self._fandict==other._fandict and self._facemapdict==other._facemapdict
+        return self._fandict == other._fandict and self._facemapdict == other._facemapdict
+
     def is_face_of(self, C1, C2):
         r"""here C1, C2 are cones, and this function will check whether C1 is a face of C2. If all facemaps are given this is fast, but if only a generating set is given then there is something to check. """
         return NotImplementedError
+
     def list_cones(self):
         return NotImplementedError
+
     def fan(self, ob):
         return self._fandict[ob]
-    def fans(self, codim = None):
+
+    def fans(self, codim=None):
         if codim is None:
             return list(self._fandict.values())
         else:
-            return [F for F in self._fandict.values() if F.dim()==self._dim-codim]
+            return [F for F in self._fandict.values() if F.dim() == self._dim - codim]
+
     def maxfans(self):
         return fans(self, codim=0)
+
     def maxobjects(self):
-        return [O for O in self._fandict if self._fandict[O].dim()==self._dim]
+        return [O for O in self._fandict if self._fandict[O].dim() == self._dim]
+
     def dim(self):
         return self._dim
+
     def refines(self, other):
-        return set(self.objects)==set(other.objects) and all(self.fan(ob).refines(other.fan(ob)) for ob in self.objects) #TODO: ignores facemaps
+        # TODO: ignores facemaps
+        return set(self.objects) == set(other.objects) and all(self.fan(ob).refines(other.fan(ob)) for ob in self.objects)
+
     def common_refinement(self, other):
         r"""
         Computes the common refinement of self and other, assuming that the underlying objects agree.
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut.picgraph import StackyFan
             sage: F11 = Fan([Cone([(1,0),(0,1)]), Cone([(1,0),(0,-1)])])
             sage: F12 = Fan([Cone([(1,1),(0,1)]), Cone([(1,1),(0,-1)])])
@@ -1908,15 +2002,16 @@ class StackyFan(FiniteCat):
             sage: SF.fan('s')==F22
             True
         """
-        return StackyFan({ob: f.common_refinement(other._fandict[ob]) for ob, f in self._fandict.items()} , self._facemapdict) #TODO: ignores facemaps
+        return StackyFan({ob: f.common_refinement(other._fandict[ob]) for ob, f in self._fandict.items()}, self._facemapdict)  # TODO: ignores facemaps
+
     def __hash__(self):
         return hash(tuple(sorted(self._fandict.items())))
-    
-    
-def stackify_fan(fan, check = True):
+
+
+def stackify_fan(fan, check=True):
     # Did = End(fan.lattice()).one()
-    return StackyFan([fan], [])#[AbstractFanMorphism(Did, fan, fan)])
-    # FCL = fan.cone_lattice()#this is terribly slow! Can we do somethign faster? Is it always enough to check inclusions of cones of consecutive dimensions? 
+    return StackyFan([fan], [])  # [AbstractFanMorphism(Did, fan, fan)])
+    # FCL = fan.cone_lattice()#this is terribly slow! Can we do somethign faster? Is it always enough to check inclusions of cones of consecutive dimensions?
     # mylist = [a for a in FCL.list()]
     # del mylist[-1]
     # long_morphism_list = list(FCL.chains())
@@ -1927,13 +2022,9 @@ def stackify_fan(fan, check = True):
     # return StackyFan(mylist, facemaps)
 
 
-
-
 # class PL_function_on_stacky_fan(StackyFan):
 #     def __init__(self):
 #         return NotImplementedError
-
-
 # note that this function already exists:
 # sage: cones.nonnegative_orthant(3)
 # 3-d cone in 3-d lattice N
@@ -1941,8 +2032,7 @@ try:
     positive_orthant = cones.nonnegative_orthant
 except NameError:
     def positive_orthant(n):
-        return Cone([[0 for j in range(0,i)] + [1] + [0 for j in range(i, n-1)] for i in range(n)])
-
+        return Cone([[0 for j in range(0, i)] + [1] + [0 for j in range(i, n - 1)] for i in range(n)])
 
 
 class ModuliStableTropicalCurves(StackyFan):
@@ -1951,8 +2041,9 @@ class ModuliStableTropicalCurves(StackyFan):
         self._n = n
         self._DG = degeneration_graph(g, n)
         if lazy:
-            self._maxgraphs = [l[0] for l in self._DG[0][3*g-3+n]]
-            StackyFan.__init__(self, {m: Fan([positive_orthant(3*g-3+n)]) for m in self._maxgraphs}, [])
+            self._maxgraphs = [l[0] for l in self._DG[0][3 * g - 3 + n]]
+            StackyFan.__init__(
+                self, {m: Fan([positive_orthant(3 * g - 3 + n)]) for m in self._maxgraphs}, [])
         else:
             raise NotImplementedError('only lazy Mgntrop implemented')
             self.strata = [[b[0] for b in a] for a in self.DG[0]]
@@ -1969,7 +2060,7 @@ class ModuliStableTropicalCurves(StackyFan):
         r"""
         Return the PicGraph on gamma with weights induced by the line bundle
         omega_log^k(-sum_i a_i p_i), as it appears in the cycle DR_g(Avector).
-        
+
         EXAMPLES::
 
             sage: from admcycles import StableGraph
@@ -1979,13 +2070,15 @@ class ModuliStableTropicalCurves(StackyFan):
             [(1, 1), (1, -1)] [[1, 2, 4], [3, 5]] [(4, 5)]
         """
         g, n = self._g, self._n
-        k = ZZ(sum(Avector)/ZZ(2*g-2+n))
-        weights = [k*(2*gi-2+gamma.num_legs(i))-sum(Avector[j-1] for j in gamma.list_markings(i)) for i,gi in enumerate(gamma.genera())]
+        k = ZZ(sum(Avector) / ZZ(2 * g - 2 + n))
+        weights = [k * (2 * gi - 2 + gamma.num_legs(i)) - sum(Avector[j - 1]
+                                                              for j in gamma.list_markings(i)) for i, gi in enumerate(gamma.genera())]
         return PicGraph(gamma.genera(), gamma.legs(), gamma.edges(), weights)
+
     def is_small(self, phi):
         r"""
         Checks whether the stability condition is small; this guarantees that the output of logDR function is actualyl logDR, rather than differing from it by some wall-crossing. 
-        
+
         EXAMPLES::
             sage: from admcycles.logtaut.picgraph import GraphStabilitySpace, ModuliStableTropicalCurves
             sage: V = GraphStabilitySpace(1,2)
@@ -1993,22 +2086,22 @@ class ModuliStableTropicalCurves(StackyFan):
             sage: M = ModuliStableTropicalCurves(1,2)
             sage: M.is_small(phi)
             True
-        
+
         """
-        zvec = [0 for a in range(n)]
+        zvec = [0 for a in range(self._n)]
         for gamma in self._maxgraphs:
             Pgamma = self.DRPicGraph(zvec, gamma)
             if not Pgamma.is_quasistable(phi):
                 return False
         return True
-    
+
     def second_PL_function(self, Avector, phi):
         r"""
         Return second PL function from logDR formula with respect to stability
         condition phi.
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut.picgraph import GraphStabilitySpace, ModuliStableTropicalCurves
             sage: V = GraphStabilitySpace(1,2)
             sage: phi = V(0,{(0,(1,2)):0.3, (1,):0.1, (2,):-0.1})
@@ -2027,12 +2120,13 @@ class ModuliStableTropicalCurves(StackyFan):
             (N(1, 1), N(1, 2)) : -2*x0 - 2*x1
             (N(2, 1), N(3, 1)) : -6*x1
         """
-        #TODO: example above currently produces a bug. maybe wrong stability condition??
+        # TODO: example above currently produces a bug. maybe wrong stability condition??
         polydict = dict()
         for gamma in self._maxgraphs:
             Pgamma = self.DRPicGraph(Avector, gamma)
             polydict[gamma] = Pgamma.second_PL_function2(phi)
-        SF = StackyFan({gamma: poly.parent()._fan for gamma, poly in polydict.items()},[])
+        SF = StackyFan({gamma: poly.parent()._fan for gamma,
+                       poly in polydict.items()}, [])
         R = PiecewisePolynomialRing(SF)
         return R(polydict)
 
@@ -2040,9 +2134,9 @@ class ModuliStableTropicalCurves(StackyFan):
         r"""
         Return first PP function from logDR formula with respect to stability
         condition phi, up to degree dmax.
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut.picgraph import GraphStabilitySpace, ModuliStableTropicalCurves
             sage: V = GraphStabilitySpace(1,2)
             sage: phi = V(0,{(0,(1,2)):0.3, (1,):0.1, (2,):-0.1})
@@ -2061,24 +2155,24 @@ class ModuliStableTropicalCurves(StackyFan):
             (N(1, 1), N(1, 2)) : -1/12*x0 - 1/12*x1 + 1
             (N(2, 1), N(3, 1)) : -1/12*x0 - 1/12*x1 + 1
         """
-        #TODO: example above currently produces a bug. maybe wrong stability condition??
+        # TODO: example above currently produces a bug. maybe wrong stability condition??
         polydict = dict()
         for gamma in self._maxgraphs:
             Pgamma = self.DRPicGraph(Avector, gamma)
             polydict[gamma] = Pgamma.first_PP_function(dmax, phi)
-        SF = StackyFan({gamma: poly.parent()._fan for gamma, poly in polydict.items()},[])
+        SF = StackyFan({gamma: poly.parent()._fan for gamma,
+                       poly in polydict.items()}, [])
         R = PiecewisePolynomialRing(SF)
         return R(polydict)
 
-    
     def maximal_graph_containing(self, gamma):
         r"""
         Given a stable graph gamma, return a tuple (Gamma, dicv, dicl, dice) of a 3-valent
         graph Gamma and maps dicv: V(Gamma) -> V(gamma), dicl: H(gamma) -> H(Gamma),
         dice: E(gamma) -> E(Gamma) writing Gamma as a specialization of gamma.
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut.picgraph import ModuliStableTropicalCurves
             sage: from admcycles import StableGraph
             sage: M = ModuliStableTropicalCurves(0,5)
@@ -2088,39 +2182,41 @@ class ModuliStableTropicalCurves(StackyFan):
             sage: list(M.maximal_graph_containing(gamma)) == MG
             True
         """
-        g,n = (self._g, self._n)
+        g, n = (self._g, self._n)
         r, i, _, dicl = deggrfind(gamma)
-        dicl = {i:dicl[i] for i in dicl if i>n} # removing the markings
-        for e in range(gamma.num_edges(), 3*g-3+n):
+        dicl = {i: dicl[i] for i in dicl if i > n}  # removing the markings
+        for e in range(gamma.num_edges(), 3 * g - 3 + n):
             he, mor = self._DG[0][r][i][1], self._DG[0][r][i][3]
             mor = next(iter(mor))
-            hetarget = self._DG[0][r+1][mor[0]][1]
-            diclnew = {a:hetarget[b] for a,b in zip(he, mor[1])}
+            hetarget = self._DG[0][r + 1][mor[0]][1]
+            diclnew = {a: hetarget[b] for a, b in zip(he, mor[1])}
             dicl = {a: diclnew[dicl[a]] for a in dicl}
-            r+=1
+            r += 1
             i = mor[0]
-        dicl.update({i:i for i in range(1,n+1)}) # putting markings back in
+        # putting markings back in
+        dicl.update({i: i for i in range(1, n + 1)})
         Gamma = self._DG[0][r][i][0]
         dicv = dicv_reconstruct(Gamma, gamma, dicl)
         dice = dict()
         for e in gamma.edges():
             ep = (dicl[e[0]], dicl[e[1]])
             if ep in Gamma.edges():
-                dice[e]=ep
+                dice[e] = ep
             else:
-                dice[e]=(ep[1], ep[0])
+                dice[e] = (ep[1], ep[0])
         return (Gamma, dicv, dicl, dice)
+
     def __repr__(self):
         return "Moduli of stable tropical curves of genus {} with {} marked points.".format(self._g, self._n)
-    
+
     def tautological_class(self, f, d=None):
         r"""
         Converts the piecewise polynomial function f on Mgntrop (with coefficients in
         the tautological ring) into a TautologicalClass. If d is given, only compute 
         codimension d (with respect to piecewise polynomial) part of the class.
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut.picgraph import ModuliStableTropicalCurves, PiecewisePolynomialRing, positive_orthant
             sage: M = ModuliStableTropicalCurves(1,2)
             sage: L = M._maxgraphs; L
@@ -2166,17 +2262,17 @@ class ModuliStableTropicalCurves(StackyFan):
             sage: (s**2-s2).simplify()
             0
         """
-        g,n = (self._g, self._n)
-        R = TautologicalRing(g,n)
+        g, n = (self._g, self._n)
+        R = TautologicalRing(g, n)
         if d is None:
-            return sum((self.tautological_class(f,e) for e in range(3*g-3+n+1)), R.zero())
+            return sum((self.tautological_class(f, e) for e in range(3 * g - 3 + n + 1)), R.zero())
         result = R.zero()
         for t in R.generators(d):
             ds = list(t._terms.values())[0]
             # if t contains kappa-classes, or psi at markings, it cannot appear
             kap, psi, _ = ds.poly[0]
             gamma = ds.gamma
-            if any(k for k in kap) or any(i<=n for i in psi):
+            if any(k for k in kap) or any(i <= n for i in psi):
                 continue
             # now we know ds is a StableGraph, decorated with powers of psi-classes at half-edges
             # look up maximal cone that can tell us the correct coefficient
@@ -2186,26 +2282,26 @@ class ModuliStableTropicalCurves(StackyFan):
             E = Gamma.edges()
             # compute the monomial which is the product of x_e ^ d_e where e runs through
             # edges of Gamma coming from gamma, and d_e = d_1 + d_2 + 1 is the correct degree to give us
-            # the decoration psi_h^d_1 psi_h'^d_2 on the edge e            
-            mono = prod((x[E.index(dice[e])]**(psi.get(e[0],0)+psi.get(e[1],0)+1) for e in gamma.edges()), R.one())
+            # the decoration psi_h^d_1 psi_h'^d_2 on the edge e
+            mono = prod((x[E.index(dice[e])]**(psi.get(e[0], 0) +
+                        psi.get(e[1], 0) + 1) for e in gamma.edges()), R.one())
             # C is coefficient of mono in the correct monomial
-            C = f.polynomial((Gamma, positive_orthant(3*g-3+n)))[mono]
+            C = f.polynomial((Gamma, positive_orthant(3 * g - 3 + n)))[mono]
             # Now you just have to stick together the correct binomial factors, signs, automorphism factors etc.
             scalar_factor = ZZ(1) / ds.automorphism_number()
-            scalar_factor *= prod(((-1)**(psi.get(e[0],0)+psi.get(e[1],0))) * binomial(psi.get(e[0],0)+psi.get(e[1],0), psi.get(e[0],0)) for e in gamma.edges())
+            scalar_factor *= prod(((-1)**(psi.get(e[0], 0) + psi.get(e[1], 0))) * binomial(
+                psi.get(e[0], 0) + psi.get(e[1], 0), psi.get(e[0], 0)) for e in gamma.edges())
             result += scalar_factor * C * t
         return result
-    
-    
-        
-        
+
+
 _CommutativeRings = Rings().Commutative()
 
 
 def multi_truncate(poly, d):
     r"""
     Truncates a multivariate polynomial to degree at most d.
-    
+
     EXAMPLES::
 
         sage: from admcycles.logtaut.picgraph import *
@@ -2223,6 +2319,7 @@ def multi_truncate(poly, d):
     return R(dict([(k, c) for k, c in di.items() if sum(k) <= d]))
 
 # NOTE: replaces admcycles.tautclass
+
 
 class PiecewisePolynomial(ModuleElement):
     r"""
@@ -2245,22 +2342,23 @@ class PiecewisePolynomial(ModuleElement):
             # TODO: can this be avoided?
             P = self.parent()
             f = P._fan
-            if not self.parent().is_stacky(): # and not all(isinstance(c,Cone_of_fan) for c in polydict)
-                polydict = {Cone_of_fan(f,[i for i,r in enumerate(f.rays()) if r in c.rays()]): polydict[c] for c in polydict} # f.cone_containing(c)
+            if not self.parent().is_stacky():  # and not all(isinstance(c,Cone_of_fan) for c in polydict)
+                polydict = {Cone_of_fan(f, [i for i, r in enumerate(f.rays()) if r in c.rays(
+                )]): polydict[c] for c in polydict}  # f.cone_containing(c)
             self._polydict = polydict
             # TODO: implement check option for parent ring and check procedure
         else:
             raise TypeError
-            
+
     def get_fan(self):
         return self.parent()._fan
-    
+
     def polynomial(self, c):
         r"""
         Return polynomial on c, where c is a cone (for non-stacky fans) or a tuple (ob, c) ...
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut.picgraph import PiecewisePolynomialRing
             sage: F = Fan([Cone([(1,0),(0,1)]), Cone([(1,0), (0,-1)])])
             sage: R = PiecewisePolynomialRing(F)
@@ -2290,11 +2388,13 @@ class PiecewisePolynomial(ModuleElement):
         return P.element_class(P, {g: copy(t) for g, t in self._polydict.items()})
 
     def _repr_(self):
-        s = 'Piecewise polynomial on '+repr(self.parent()._fan)+'\n'
+        s = 'Piecewise polynomial on ' + repr(self.parent()._fan) + '\n'
         if not self.parent()._stacky:
-            s += '\n'.join(repr(tuple(sorted(g.rays())))+' : '+repr(t) for g, t in self._polydict.items())
+            s += '\n'.join(repr(tuple(sorted(g.rays()))) + ' : ' + repr(t)
+                           for g, t in self._polydict.items())
         else:
-            s += '\n'.join(repr(g)+' :\n'+repr(t) for g, t in self._polydict.items())
+            s += '\n'.join(repr(g) + ' :\n' + repr(t)
+                           for g, t in self._polydict.items())
         return s
 
     def _unicode_art_(self):
@@ -2302,11 +2402,13 @@ class PiecewisePolynomial(ModuleElement):
         Return unicode art for the piecewise polynomial.
         """
         from sage.typeset.unicode_art import unicode_art, UnicodeArt
-        s = unicode_art('Piecewise polynomial on '+repr(self.parent()._fan))
+        s = unicode_art('Piecewise polynomial on ' + repr(self.parent()._fan))
         if not self.parent()._stacky:
-            s *= prod([unicode_art(repr(tuple(g.rays()))+' : '+repr(t)) for g, t in self._polydict.items()], UnicodeArt())
+            s *= prod([unicode_art(repr(tuple(g.rays())) + ' : ' + repr(t))
+                      for g, t in self._polydict.items()], UnicodeArt())
         else:
-            s *= prod([g._unicode_art_()*unicode_art(repr(t)) for g, t in self._polydict.items()], UnicodeArt())
+            s *= prod([g._unicode_art_() * unicode_art(repr(t))
+                      for g, t in self._polydict.items()], UnicodeArt())
         return s
 
     def truncate(self, d):
@@ -2314,7 +2416,7 @@ class PiecewisePolynomial(ModuleElement):
         Truncate polynomials to degree at most d on all cones.
 
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut.picgraph import PiecewisePolynomialRing
             sage: F1 = Fan([Cone([(1,1),(0,1)]), Cone([(1,1), (0,-1)])])
             sage: C11 = Cone([(1,1),(0,1)]); C12 = Cone([(1,1),(0,-1)])
@@ -2371,7 +2473,7 @@ class PiecewisePolynomial(ModuleElement):
             (N(0, 1), N(1, 1)) : x0^2 + 2*x0
             (N(1, -1), N(1, 1)) : x0^2 + x0 + x1
             (N(0, -1), N(1, -1)) : x1^2 + x0 + x1
-            
+
             sage: from admcycles.logtaut.picgraph import StackyFan, PiecewisePolynomialRing
             sage: F11 = Fan([Cone([(1,0),(0,1)]), Cone([(1,0),(0,-1)])])
             sage: F12 = Fan([Cone([(1,1),(0,1)]), Cone([(1,1),(0,-1)])])
@@ -2396,7 +2498,7 @@ class PiecewisePolynomial(ModuleElement):
         P = self.parent()
         Q = other.parent()
         if P._fan == Q._fan:
-            return P.element_class(P, {c:self._polydict[c] + other._polydict[c] for c in self._polydict})
+            return P.element_class(P, {c: self._polydict[c] + other._polydict[c] for c in self._polydict})
         raise ValueError('functions live on different fans')
 
     def _lmul_(self, other):
@@ -2473,7 +2575,7 @@ class PiecewisePolynomial(ModuleElement):
         P = self.parent()
         Q = other.parent()
         if P._fan == Q._fan:
-            return P.element_class(P, {c:self._polydict[c] * other._polydict[c] for c in self._polydict})
+            return P.element_class(P, {c: self._polydict[c] * other._polydict[c] for c in self._polydict})
         raise ValueError('functions live on different fans')
 
     def degree_part(self, d):
@@ -2483,22 +2585,22 @@ class PiecewisePolynomial(ModuleElement):
         P = self.parent()
         D = {}
         for g, term in self._polydict.items():
-            if hasattr(term,"_polydict"):
+            if hasattr(term, "_polydict"):
                 D[g] = term.degree_part(d)
             else:
                 D[g] = term.parent()(0)
-                for coeff,monom in term:
+                for coeff, monom in term:
                     if monom.degree() == d:
-                        D[g] += coeff*monom
+                        D[g] += coeff * monom
         return P.element_class(P, D)
 
     def pushforward(self, F):
         r"""
         Computes the pushforward of self to a (stacky) fan F that is coarser than the underlying
         fan of self. In stacky case: assume that objects of fan of self and of F agree.
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut.picgraph import PiecewisePolynomialRing
             sage: F1 = Fan([Cone([(1,0),(1,1)]), Cone([(1,1),(0,1)])])
             sage: R = PiecewisePolynomialRing(F1)
@@ -2510,9 +2612,9 @@ class PiecewisePolynomial(ModuleElement):
             sage: (tau**2).pushforward(F2) # pi_*(E^2) = - [pt]
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
             (N(0, 1), N(1, 0)) : -x0*x1
-        
+
         No longer gives errors for pushforwards in non-simplicial fans::
-        
+
             sage: T = Fan([Cone([(1,0),(2,1)]), Cone([(2,1),(0,1)])])     
             sage: Tr = PiecewisePolynomialRing(T)
             sage: Tr.one().pushforward(Fan([Cone([(1,0),(0,1)])]))
@@ -2524,9 +2626,11 @@ class PiecewisePolynomial(ModuleElement):
         if not P.is_stacky():
             S = Q.polynomial_ring()
             dic, dicinv = refinedicts(P._fan, F)
-            polydict = {C : S(Q.phiinverse(C)**(-1)*sum(P.phiinverse(D)*self.polynomial(D) for D in dicinv[C])) for C in F.cones(codim=0)}
+            polydict = {C: S(Q.phiinverse(C)**(-1) * sum(P.phiinverse(D) *
+                             self.polynomial(D) for D in dicinv[C])) for C in F.cones(codim=0)}
         else:
-            polydict = {ob : f.pushforward(F.fan(ob)) for ob, f in self._polydict.items()}
+            polydict = {ob: f.pushforward(F.fan(ob))
+                        for ob, f in self._polydict.items()}
         return Q(polydict)
 
     def _richcmp_(self, other, op):
@@ -2548,13 +2652,14 @@ class PiecewisePolynomial(ModuleElement):
         if op != op_EQ and op != op_NE:
             raise TypeError('incomparable')
 
-        equal = (self.parent()==other.parent()) and (self._polydict == other._polydict)
+        equal = (self.parent() == other.parent()) and (
+            self._polydict == other._polydict)
         return equal == (op == op_EQ)
 
     def __bool__(self):
         r"""
         Translates function to bool value (True if nonzero, False if zero).
-        
+
         TESTS::
 
             sage: from admcycles.logtaut.picgraph import PiecewisePolynomialRing
@@ -2609,12 +2714,14 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
                 raise ValueError('base ring specified twice')
             base_ring = args[1]
         if len(args) > 2:
-            raise ValueError('too many arguments for PiecewisePolynomialRing: {}'.format(args))
-        
+            raise ValueError(
+                'too many arguments for PiecewisePolynomialRing: {}'.format(args))
+
         if base_ring is None:
             base_ring = QQ
         elif base_ring not in _CommutativeRings:
-            raise ValueError('base_ring (={}) must be a commutative ring'.format(base_ring))
+            raise ValueError(
+                'base_ring (={}) must be a commutative ring'.format(base_ring))
 
         return super(PiecewisePolynomialRing, cls).__classcall__(cls, fan, base_ring)
 
@@ -2627,7 +2734,8 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
         base_ring : ring
           base ring
         """
-        Parent.__init__(self, base=base_ring, category=Algebras(base_ring).Commutative())
+        Parent.__init__(self, base=base_ring,
+                        category=Algebras(base_ring).Commutative())
         self._fan = fan
         self._phiinvdict = None
         if isinstance(fan, sage.geometry.fan.RationalPolyhedralFan):
@@ -2636,15 +2744,15 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
             self._stacky = True
         else:
             raise ValueError('fan must be RationalPolyhedralFan or StackyFan')
-        
+
     def polynomial_ring(self, ob=None):
         r"""
         The polynomial ring containing the individual polynomials on cones (with respect to common
         lattice in case of non-stacky fans).
         If ob is given (in stacky case) instead return PiecewisePolynomialRing on fan associated to ob.
-        
+
         EXAMPLES::
-        
+
             sage: from admcycles.logtaut.picgraph import *
             sage: F = Fan([Cone([(1,0),(1,1)]), Cone([(1,1),(0,1)])])
             sage: S = PiecewisePolynomialRing(F)
@@ -2767,10 +2875,10 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
             (N(1),) : 0
         """
         if not self.is_stacky():
-            return self.element_class(self, {c:self.polynomial_ring().zero() for c in self._fan.cones(codim=0)})
+            return self.element_class(self, {c: self.polynomial_ring().zero() for c in self._fan.cones(codim=0)})
         else:
             F = self._fan
-            return self.element_class(self, {c:PiecewisePolynomialRing(F.fan(c), base_ring=self.base_ring()).zero() for c in F.objects})
+            return self.element_class(self, {c: PiecewisePolynomialRing(F.fan(c), base_ring=self.base_ring()).zero() for c in F.objects})
 
     # TODO: if immutable, we could cache the method
     # @cached_method
@@ -2794,19 +2902,19 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
             True
         """
         if not self.is_stacky():
-            return self.element_class(self, {c:self.polynomial_ring().one() for c in self._fan.cones(codim=0)})
+            return self.element_class(self, {c: self.polynomial_ring().one() for c in self._fan.cones(codim=0)})
         else:
             F = self._fan
-            return self.element_class(self, {c:PiecewisePolynomialRing(F.fan(c), base_ring=self.base_ring()).one() for c in F.objects})
+            return self.element_class(self, {c: PiecewisePolynomialRing(F.fan(c), base_ring=self.base_ring()).one() for c in F.objects})
 
     def phi(self, C):
         r"""
         Return the piecewise linear function associated to the cone C of the underlying fan.
-        
+
         For a simplicial fan and C a ray, it is supported on the star of C: it is the unique linear function
         equal to 1 on the generator of that ray and zero on all other rays of the fan. For C general,
         it is the product of phi_R for R in the rays of C.
-        
+
         EXAMPLES::
 
             sage: from admcycles.logtaut.picgraph import PiecewisePolynomialRing
@@ -2828,11 +2936,11 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
             data = [[r, ZZ(r == rC)] for r in self._fan.rays()]
             return PL_from_fan_and_ray_values(self._fan, data)
             # CoF = self._fan.cone_containing(C)
-            # starcones = CoF.star_generators()            
+            # starcones = CoF.star_generators()
         else:
-            return C.span().index_in_saturation()*prod(self.phi(r) for r in C.faces(1))
+            return C.span().index_in_saturation() * prod(self.phi(r) for r in C.faces(1))
             # return C.span().index_in(C.lattice())*prod(self.phi(r) for r in C.faces(1))
-    
+
     def phiinverse(self, C):
         r"""
         Return the rational function phi_C^(-1) associated to the cone C of the
@@ -2860,7 +2968,6 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
         # We compute phiinverse without reference to the fan for optimization
         # purposes.
         return cphiinv(C)
-        
 
     def _element_constructor_(self, arg):
         r"""
@@ -2891,20 +2998,24 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
             P = arg.parent()
             if P == self:
                 return self.element_class(self, {g: term.copy() for g, term in arg._polydict.items()})
-            #if P.is_stacky() or self.is_stacky():
+            # if P.is_stacky() or self.is_stacky():
                 # raise NotImplementedError
             if not self._fan.refines(P._fan):
-                raise ValueError('can only create element from piecewise polynomial on coarser fan')
+                raise ValueError(
+                    'can only create element from piecewise polynomial on coarser fan')
             if P.is_stacky():
                 F = self._fan
-                di = {c: self.polynomial_ring(c)(arg._polydict[c])   for c in F.maxobjects()}
+                di = {c: self.polynomial_ring(c)(
+                    arg._polydict[c]) for c in F.maxobjects()}
             else:
-                di = {c:arg._polydict[P._fan.cone_containing(sum(c.rays(), c.lattice().zero()))] for c in self._fan.cones(codim=0)}
+                di = {c: arg._polydict[P._fan.cone_containing(
+                    sum(c.rays(), c.lattice().zero()))] for c in self._fan.cones(codim=0)}
             return self.element_class(self, di)
         elif isinstance(arg, dict):
             return self.element_class(self, arg)
         else:
-            raise NotImplementedError('unknown argument of type arg={}'.format(arg))
+            raise NotImplementedError(
+                'unknown argument of type arg={}'.format(arg))
 
 
 class PiecewisePolynomialRingFunctor(ConstructionFunctor):
@@ -2945,9 +3056,9 @@ class PiecewisePolynomialRingFunctor(ConstructionFunctor):
         if isinstance(other, PiecewisePolynomialRingFunctor):
             if self._fan == other._fan:
                 return PiecewisePolynomialRingFunctor(self._fan)
-            return PiecewisePolynomialRingFunctor(self._fan.common_refinement(other._fan)) 
+            return PiecewisePolynomialRingFunctor(self._fan.common_refinement(other._fan))
         # if isinstance(other, PiecewisePolynomialRingFunctor) and \
-                # self._fan == other._fan:
+            # self._fan == other._fan:
             # return PiecewisePolynomialRingFunctor(self._fan)
 
     def __eq__(self, other):
@@ -2964,12 +3075,12 @@ def logDR(g, Avector, d=None, phi=None, phiout=False):
     r"""
     Return the log double ramification cycle DR_g(Avector) in codimension d,
     computed via the stability condition phi.
-    
+
     If no phi is specified, it chooses a suitable small non-degenerate
     phi. For phiout=True, this phi is returned as part of the data.
-    
+
     EXAMPLES::
-    
+
         sage: from admcycles.logtaut.picgraph import ModuliStableTropicalCurves, GraphStabilitySpace, logDR
         sage: V = GraphStabilitySpace(1,2)
         sage: phi = V(0,{(0,(1,2)):1/3, (1,):-1/10, (2,):1/10})
@@ -2979,10 +3090,10 @@ def logDR(g, Avector, d=None, phi=None, phiout=False):
         sage: push = pppart.pushforward(M)
         sage: tpush = M.tautological_class(push)
         sage: t = tpart * tpush
-        
+
     After pushforward to Mbar_1,2, this cycle should agree with the 
     classical double ramification cycle::
-        
+
         sage: from admcycles import DR_cycle
         sage: DR_cycle(1,A).vector()
         (0, 2, 2, 0, -1/24)
@@ -3012,77 +3123,82 @@ def logDR(g, Avector, d=None, phi=None, phiout=False):
     if d is None:
         d = g
     if phi is None and sum(Avector) == 0:
-        V = GraphStabilitySpace(g,n)
+        V = GraphStabilitySpace(g, n)
         LL = KassPagani_basis(g, n)
-        phi = V(0, {LL[i]:choice([-1,1])*(2**(-g-n))*random() for i in range(len(LL))})#generates a small non-denenerate stability condition with probability 1
+        # generates a small non-denenerate stability condition with probability 1
+        phi = V(0, {LL[i]: choice([-1, 1]) * (2**(-g - n)) * random()
+                for i in range(len(LL))})
         assert M.is_small(phi)
         # print('Chosen', phi)
-    k = ZZ(sum(Avector)/ZZ(2*g-2+n))
-    M = ModuliStableTropicalCurves(g,n)
+    k = ZZ(sum(Avector) / ZZ(2 * g - 2 + n))
+    M = ModuliStableTropicalCurves(g, n)
     # if phi is None:
-      #  phi = 0 # raise NotImplementedError('currently stability condition must be specified by hand')
+    #  phi = 0 # raise NotImplementedError('currently stability condition must be specified by hand')
     # the class eta
-    R = TautologicalRing(g,n)
-    eta = k**2 *R.kappa(1)-sum(Avector[i]**2 * R.psi(i+1) for i in range(n))
-    expeta = (-ZZ(1)/2*eta).exp(d)  # exp(-1/2 eta) computed up to codimension d 
-    
+    R = TautologicalRing(g, n)
+    eta = k**2 * R.kappa(1) - \
+        sum(Avector[i]**2 * R.psi(i + 1) for i in range(n))
+    # exp(-1/2 eta) computed up to codimension d
+    expeta = (-ZZ(1) / 2 * eta).exp(d)
+
     # the class f_2
     f2 = M.second_PL_function(Avector, phi)
-    expf2 = sum(ZZ(1)/factorial(j) * (ZZ(1)/2*f2)**j for j in range(d+1))
-    
+    expf2 = sum(ZZ(1) / factorial(j) * (ZZ(1) / 2 * f2)
+                ** j for j in range(d + 1))
+
     # the class f_1
     f1 = M.first_PP_function(Avector, d, phi)
-    
+
     # expeta=ZZ(1) #TODO: remove once products of taut. classes and PP functions work
     # TODO: for now return tautological and PP part separately
     if phiout:
-        return (expeta, (expf2*f1).truncate(d), phi)
-    return (expeta, (expf2*f1).truncate(d)) #TODO: extract codimension d part
-    
-    
-def logDR_subdivision(g, Avector, phi = None, phiout = False, complete = True, total_order = False):
+        return (expeta, (expf2 * f1).truncate(d), phi)
+    # TODO: extract codimension d part
+    return (expeta, (expf2 * f1).truncate(d))
+
+
+def logDR_subdivision(g, Avector, phi=None, phiout=False, complete=True, total_order=False):
     r"""
     Return the subdivision associated to the log double ramification cycle DR_g(Avector)
     computed via the stability condition phi.
-    
+
     If no phi is specified, it chooses (if necessary) a suitable small non-degenerate
     phi. For phiout=True, this phi is returned as part of the data.
-    
+
     EXAMPLES::
-    
+
         sage: from admcycles.logtaut.picgraph import ModuliStableTropicalCurves, GraphStabilitySpace, logDR
 
     """
-    if complete == True and total_order == False: 
-        tpart, pppart, phi = logDR(g, Avector, phi = phi, phiout = True)
+    if complete == True and total_order == False:
+        tpart, pppart, phi = logDR(g, Avector, phi=phi, phiout=True)
         graphlist = pppart.get_fan().maxobjects()
         fanlist = pppart.get_fan().fans()
         if phiout:
             return {graphlist[i]: fanlist[i] for i in range(len(fanlist))}, phi
-        else: 
+        else:
             return {graphlist[i]: fanlist[i] for i in range(len(fanlist))}
-    if complete == True and total_order == True: 
+    if complete == True and total_order == True:
         return NotImplementedError
-    if complete == False and total_order == False: 
+    if complete == False and total_order == False:
         n = len(Avector)
         M = ModuliStableTropicalCurves(g, n)
         graphs = M._maxgraphs
         mydict = {}
-        for gamma in graphs: 
+        for gamma in graphs:
             Pgamma = M.DRPicGraph(Avector, gamma)
-            mydict[gamma] = Pgamma.incomplete_fan(full = True)
+            mydict[gamma] = Pgamma.incomplete_fan(full=True)
         return mydict
-    if complete == False and total_order == True: 
+    if complete == False and total_order == True:
         return NotImplementedError
-        
-    
+
 
 def refines(self, other):
     r"""
     Returns whether the fan self refines other.
-    
+
     EXAMPLES::
-    
+
         sage: from admcycles.logtaut.picgraph import refines
         sage: F1 = Fan([Cone([(1,0),(1,1)]), Cone([(1,1),(0,1)])])
         sage: F2 = Fan([Cone([(1,0),(0,1)])])
@@ -3090,17 +3206,19 @@ def refines(self, other):
         True    
     """
     return self.common_refinement(other) == self
-    
+
+
 sage.geometry.fan.RationalPolyhedralFan.refines = refines
+
 
 def refinedicts(self, other):
     r"""
     For fan self refining the fan other, return dictionaries dic, dicinv, where
     dic sends maximal cones of self to the cones of other containing them, and dicinv
     sends maximal cones of other to the list of cones of self contained in them.
-    
+
     EXAMPLES::
-    
+
         sage: from admcycles.logtaut.picgraph import refinedicts
         sage: F1 = Fan([Cone([(1,0),(1,1)]), Cone([(1,1),(0,1)])])
         sage: F2 = Fan([Cone([(1,0),(0,1)])])
@@ -3116,21 +3234,21 @@ def refinedicts(self, other):
           N(0, 1)
           in 2-d lattice N)]
     """
-    dic = {C : other.cone_containing(C) for C in self.cones(codim=0)}
+    dic = {C: other.cone_containing(C) for C in self.cones(codim=0)}
     dicinv = defaultdict(list)
     for C in dic:
         dicinv[dic[C]].append(C)
     return dic, dict(dicinv)
-    
+
 
 def PL_from_ray_values(data):
     r"""
     Takes list data with entries of the form [vector, value] and computes the minimal
     fan and convex function on the span of all vectors that take the corresponding values
     at the vectors.
-    
+
     EXAMPLES::
-    
+
         sage: from admcycles.logtaut.picgraph import PL_from_ray_values    
         sage: PL_from_ray_values([[[1,0],0], [[0,1],0], [[1,1],-1]])
         Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
@@ -3146,17 +3264,21 @@ def PL_from_ray_values(data):
         (N(0, -1), N(1, 0)) : x0 - x1
         (N(0, 1), N(1, 0)) : x0 + x1
     """
-    dim = len(data[0][0]) # dimension of underlying fan
-    zvect = vector(QQ,dim*[0]+[1])
-    veclist = [vector(QQ, a+[b]) for a,b in data]+[zvect] # maybe [0,0,...,-1] here?
+    dim = len(data[0][0])  # dimension of underlying fan
+    zvect = vector(QQ, dim * [0] + [1])
+    veclist = [vector(QQ, a + [b]) for a, b in data] + \
+        [zvect]  # maybe [0,0,...,-1] here?
     C = Cone(veclist)
-    lower_facet_data = [(c,n) for (c,n) in zip(C.facets(),C.facet_normals()) if zvect not in c]
-    R = PolynomialRing(QQ,dim,'x')
+    lower_facet_data = [(c, n) for (c, n) in zip(
+        C.facets(), C.facet_normals()) if zvect not in c]
+    R = PolynomialRing(QQ, dim, 'x')
     x = R.gens()
-    fan_data = {Cone([list(r)[:-1] for r in c.rays()]):(-1/n[dim])*sum(ai*xi for ai, xi in zip(n[:-1], x)) for c,n in lower_facet_data}
+    fan_data = {Cone([list(r)[:-1] for r in c.rays()]): (-1 / n[dim]) *
+                sum(ai * xi for ai, xi in zip(n[:-1], x)) for c, n in lower_facet_data}
     F = Fan(fan_data.keys())
     S = PiecewisePolynomialRing(F)
     return S(fan_data)
+
 
 def PL_from_fan_and_ray_values(F, data):
     r"""
@@ -3165,9 +3287,9 @@ def PL_from_fan_and_ray_values(F, data):
     at the vectors. This assumes that each maximal cone of the fan contains sufficiently
     many of the vectors above to uniquely determine the result and that vectors are 
     generators of the rays of the fan.
-    
+
     EXAMPLES::
-    
+
         sage: from admcycles.logtaut.picgraph import PL_from_fan_and_ray_values
         sage: F = Fan([Cone([[1,0],[1,1]]), Cone([[1,1],[0,1]])])
         sage: PL_from_fan_and_ray_values(F, [[[1,0],0], [[0,1],0], [[1,1],-1]])
@@ -3190,38 +3312,44 @@ def PL_from_fan_and_ray_values(F, data):
     """
     dim = F.dim()
     di = dict()
-    R = PolynomialRing(QQ,dim,'x')
+    R = PolynomialRing(QQ, dim, 'x')
     x = R.gens()
     LL = F.lattice()
     for C in F.cones(codim=0):
-        Cvecs = [[v,b] for v, b in data if LL(v) in C.rays()]
+        Cvecs = [[v, b] for v, b in data if LL(v) in C.rays()]
         A = matrix([v for v, _ in Cvecs])
         bv = vector([b for _, b in Cvecs])
         if A.rank() < dim:
-            raise ValueError('Cone with the following rays does not contain enough data:\n'+repr(sorted(C.rays())))
+            raise ValueError(
+                'Cone with the following rays does not contain enough data:\n' + repr(sorted(C.rays())))
         try:
             sol = A.solve_right(bv)
         except ValueError:
-            raise ValueError('Cone with the following rays contains contradictory data:\n'+repr(sorted(C.rays())))
-        di[C] = sum(ai*xi for ai, xi in zip(sol,x))
+            raise ValueError(
+                'Cone with the following rays contains contradictory data:\n' + repr(sorted(C.rays())))
+        di[C] = sum(ai * xi for ai, xi in zip(sol, x))
     S = PiecewisePolynomialRing(F)
-    return S(di)  
-    
+    return S(di)
 
-    #from Aaron Pixton, modified by David Holmes
-    #it now allows flows with zeros in; Suzumura consistent (so no strict directed cycles). It *seems* to work. It produces a few duplicate flows, but never mind... 
-def weak_acyclic_flows(weights, legs, edges): #we input the list of multidegrees, the list of half-edges, and the list of edges (the latter as pairs of half-edges)
+    # from Aaron Pixton, modified by David Holmes
+    # it now allows flows with zeros in; Suzumura consistent (so no strict directed cycles). It *seems* to work. It produces a few duplicate flows, but never mind...
+
+
+# we input the list of multidegrees, the list of half-edges, and the list of edges (the latter as pairs of half-edges)
+def weak_acyclic_flows(weights, legs, edges):
     def leg_in_edge(l):
         for e in edges:
-            if l == e[0] or l== e[1]:
+            if l == e[0] or l == e[1]:
                 return 1
         return 0
-    Linternal = [[l for l in L if leg_in_edge(l) == 1] for L in legs]#set of internal legs
+    # set of internal legs
+    Linternal = [[l for l in L if leg_in_edge(l) == 1] for L in legs]
     Loutgoing = [[l for l in L if leg_in_edge(l) == 0] for L in legs]
     Loutgoing = [a for b in Loutgoing for a in b]
-    Loutgoing = list(set(Loutgoing))#set of markings
+    Loutgoing = list(set(Loutgoing))  # set of markings
     # print("myinputs", (weights, [0 for i in range(len(weights))], Linternal, edges, {}))
-    internal_dicts = weak_acyclic_recur(weights, [0 for i in range(len(weights))], Linternal, edges, {})
+    internal_dicts = weak_acyclic_recur(
+        weights, [0 for i in range(len(weights))], Linternal, edges, {})
     # print("num", len(internal_dicts))
     nodup_internal_dicts = []
     for DD in internal_dicts:
@@ -3238,98 +3366,103 @@ def weak_acyclic_flows(weights, legs, edges): #we input the list of multidegrees
 # -2 if cannot be a source (skipped over when looking for earliest source)
 # -1 if cannot be a source but will be eligible after 1's are processed
 #    (connected by non-0 to a source)
+
+
 def weak_acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
-  ans_list = []
-  n = len(weights)#number of vertices
-  maxc = max(source_constraints)
-  if maxc < 1:
+    ans_list = []
+    n = len(weights)  # number of vertices
+    maxc = max(source_constraints)
+    if maxc < 1:
+        for i in range(n):
+            if source_constraints[i] == -1:
+                source_constraints[i] = 0
+    done = true
     for i in range(n):
-      if source_constraints[i] == -1:
-        source_constraints[i] = 0
-  done = true
-  for i in range(n):
-    if weights[i] < 0:
-      continue
-    if source_constraints[i] < 0:
-      continue
-    if maxc == 1 and source_constraints[i] < 1:
-      continue
-    Lincident = [x for x in legs[i] if not x in flow_dict]
-    k = len(Lincident)
-    if k == 0:
-      continue
-    done = false
-    Lpair = []
-    for x in Lincident:
-      for e in edges:
-        if e[0] == x:
-          Lpair.append(e[1])
-          break
-        if e[1] == x:
-          Lpair.append(e[0])
-          break
-    Lvert = []
-    for l in Lpair:
-      for j in range(n):
-        if l in legs[j]:
-          Lvert.append(j)
-          break
-    for new_flow in IntegerVectors(weights[i],k):#non-negative integer vectors of length k summing to weights[i]
-    #   print(new_flow)
-      violates_constraints = false
-      for j in range(k):
-        if new_flow[j] == 0:
-          if maxc < 1 and Lvert[j] < i or source_constraints[Lvert[j]] < 0:
-            # violates_constraints = true
-            break
-        else:
-          if Lvert[j] == i or source_constraints[Lvert[j]] == 1:
-            # violates_constraints = true
-            break
-    #   print("vc", violates_constraints)
-      if violates_constraints:
-        continue
-    #   if not set([Lvert[j] for j in range(k) if new_flow[j] == 0]).isdisjoint(set([Lvert[j] for j in range(k) if new_flow[j] > 0])):
-        # print("changed condition here", new_flow)
-        # continue #removed this constraint. 
-      new_weights = copy(weights)
-      new_constraints = copy(source_constraints)
-      new_flow_dict = copy(flow_dict)
-      if maxc < 1:
-        for j in range(i):
-          new_constraints[j] = -2
-      for j in range(k):
-        x = new_flow[j]
-        new_weights[Lvert[j]] += x
-        new_flow_dict[Lincident[j]] = x
-        new_flow_dict[Lpair[j]] = -x
-        if x > 0:
-          new_constraints[Lvert[j]] = 1
-        else:
-          new_constraints[Lvert[j]] = -1
-      new_weights[i] = 0
-      new_constraints[i] = 0
-    #   print("inputs", (new_weights, new_constraints, legs, edges, new_flow_dict))
-    #   print("ans_list", ans_list)
-      ans_list += weak_acyclic_recur(new_weights, new_constraints, legs, edges, new_flow_dict)
-    if maxc == 1:
-      return ans_list
-  if max(weights) == 0 and done:
-    return [flow_dict]
-  return ans_list
+        if weights[i] < 0:
+            continue
+        if source_constraints[i] < 0:
+            continue
+        if maxc == 1 and source_constraints[i] < 1:
+            continue
+        Lincident = [x for x in legs[i] if not x in flow_dict]
+        k = len(Lincident)
+        if k == 0:
+            continue
+        done = false
+        Lpair = []
+        for x in Lincident:
+            for e in edges:
+                if e[0] == x:
+                    Lpair.append(e[1])
+                    break
+                if e[1] == x:
+                    Lpair.append(e[0])
+                    break
+        Lvert = []
+        for l in Lpair:
+            for j in range(n):
+                if l in legs[j]:
+                    Lvert.append(j)
+                    break
+        # non-negative integer vectors of length k summing to weights[i]
+        for new_flow in IntegerVectors(weights[i], k):
+            #   print(new_flow)
+            violates_constraints = false
+            for j in range(k):
+                if new_flow[j] == 0:
+                    if maxc < 1 and Lvert[j] < i or source_constraints[Lvert[j]] < 0:
+                        # violates_constraints = true
+                        break
+                else:
+                    if Lvert[j] == i or source_constraints[Lvert[j]] == 1:
+                        # violates_constraints = true
+                        break
+        #   print("vc", violates_constraints)
+            if violates_constraints:
+                continue
+        #   if not set([Lvert[j] for j in range(k) if new_flow[j] == 0]).isdisjoint(set([Lvert[j] for j in range(k) if new_flow[j] > 0])):
+                # print("changed condition here", new_flow)
+                # continue #removed this constraint.
+            new_weights = copy(weights)
+            new_constraints = copy(source_constraints)
+            new_flow_dict = copy(flow_dict)
+            if maxc < 1:
+                for j in range(i):
+                    new_constraints[j] = -2
+            for j in range(k):
+                x = new_flow[j]
+                new_weights[Lvert[j]] += x
+                new_flow_dict[Lincident[j]] = x
+                new_flow_dict[Lpair[j]] = -x
+                if x > 0:
+                    new_constraints[Lvert[j]] = 1
+                else:
+                    new_constraints[Lvert[j]] = -1
+            new_weights[i] = 0
+            new_constraints[i] = 0
+        #   print("inputs", (new_weights, new_constraints, legs, edges, new_flow_dict))
+        #   print("ans_list", ans_list)
+            ans_list += weak_acyclic_recur(new_weights,
+                                           new_constraints, legs, edges, new_flow_dict)
+        if maxc == 1:
+            return ans_list
+    if max(weights) == 0 and done:
+        return [flow_dict]
+    return ans_list
+
 
 @cached_function
 def cphiinv(C):
-  r"""
-  Return the rational function phi_C^(-1) associated to a cone C.
+    r"""
+    Return the rational function phi_C^(-1) associated to a cone C.
 
-  EXAMPLES::
+    EXAMPLES::
 
-      sage: from admcycles.logtaut.picgraph import cphiinv
-      sage: cphiinv(Cone([(1,0,0),(0,1,0),(1,0,1),(0,1,1)]))
-      (-x0 - x1)/(-x0^2*x1*x2 - x0*x1^2*x2 + x0*x1*x2^2)
-  """
-  F = Fan([C])
-  Fsimp = F.make_simplicial()
-  R = PiecewisePolynomialRing(Fsimp)
-  return sum(R.phi(D).polynomial(D)**(-1) for D in Fsimp.cones(codim=0))
+        sage: from admcycles.logtaut.picgraph import cphiinv
+        sage: cphiinv(Cone([(1,0,0),(0,1,0),(1,0,1),(0,1,1)]))
+        (-x0 - x1)/(-x0^2*x1*x2 - x0*x1^2*x2 + x0*x1*x2^2)
+    """
+    F = Fan([C])
+    Fsimp = F.make_simplicial()
+    R = PiecewisePolynomialRing(Fsimp)
+    return sum(R.phi(D).polynomial(D)**(-1) for D in Fsimp.cones(codim=0))
