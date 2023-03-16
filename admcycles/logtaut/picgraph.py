@@ -1,7 +1,7 @@
-from admcycles.admcycles import *
+# from admcycles.admcycles import *
 import numbers
 
-from sage.all_cmdline import *   # import sage library
+# from sage.all_cmdline import *   # import sage library
 from sage.graphs.digraph import DiGraph
 
 from sage.structure.unique_representation import UniqueRepresentation
@@ -16,6 +16,14 @@ from sage.categories.functor import Functor
 from sage.categories.pushout import ConstructionFunctor
 from sage.categories.algebras import Algebras
 from sage.categories.rings import Rings
+from sage.rings.integer_ring import ZZ, QQ
+from sage.matrix.constructor import matrix
+from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
+from sage.combinat.integer_vector import IntegerVectors
+from sage.sets.set import Set
+from sage.functions.other import floor, ceil
+from sage.categories.homset import Hom
+from sage.geometry.fan import Fan
 
 from collections import defaultdict
 from copy import copy
@@ -490,7 +498,7 @@ class PicGraph(StableGraph):
         value_dict = {}
         for RR in myrays:
             RC = Cone([RR], lattice=mylattice)
-            if RC in fdk:  # shoudl always be true, but problem with ssuzumra implementation.
+            if RC in fdk:  # shoudl always be True, but problem with ssuzumra implementation.
                 myflow = flow_dict[RC][0]
                 stable_multideg = flow_dict[RC][1][0]
                 # print(stable_multideg)
@@ -1708,15 +1716,15 @@ def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
                     Lvert.append(j)
                     break
         for new_flow in IntegerVectors(weights[i], k):
-            violates_constraints = false
+            violates_constraints = False
             for j in range(k):
                 if new_flow[j] == 0:
                     if source_constraints[Lvert[j]] < -1:
-                        violates_constraints = true
+                        violates_constraints = True
                         break
                 else:
                     if source_constraints[Lvert[j]] == 1:
-                        violates_constraints = true
+                        violates_constraints = True
                         break
             if violates_constraints:
                 continue
@@ -3376,7 +3384,7 @@ def weak_acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
         for i in range(n):
             if source_constraints[i] == -1:
                 source_constraints[i] = 0
-    done = true
+    done = True
     for i in range(n):
         if weights[i] < 0:
             continue
@@ -3388,7 +3396,7 @@ def weak_acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
         k = len(Lincident)
         if k == 0:
             continue
-        done = false
+        done = False
         Lpair = []
         for x in Lincident:
             for e in edges:
@@ -3407,15 +3415,15 @@ def weak_acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
         # non-negative integer vectors of length k summing to weights[i]
         for new_flow in IntegerVectors(weights[i], k):
             #   print(new_flow)
-            violates_constraints = false
+            violates_constraints = False
             for j in range(k):
                 if new_flow[j] == 0:
                     if maxc < 1 and Lvert[j] < i or source_constraints[Lvert[j]] < 0:
-                        # violates_constraints = true
+                        # violates_constraints = True
                         break
                 else:
                     if Lvert[j] == i or source_constraints[Lvert[j]] == 1:
-                        # violates_constraints = true
+                        # violates_constraints = True
                         break
         #   print("vc", violates_constraints)
             if violates_constraints:
