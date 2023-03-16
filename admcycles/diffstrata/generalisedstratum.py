@@ -4419,6 +4419,14 @@ class GeneralisedStratum(SageObject):
             sage: X=Stratum((2,))
             sage: X.euler_characteristic()
             -1/40
+
+            sage: X=Stratum((2,2), 2)
+            sage: X.euler_characteristic()
+            -1/8
+
+            sage: X=Stratum((6,), 3)
+            sage: X.euler_characteristic()
+            1/3
         """
         return self.euler_char_immediate_evaluation()
 
