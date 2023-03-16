@@ -8,6 +8,7 @@ from sage.matrix.constructor import matrix  # pylint: disable=import-error
 from sage.misc.flatten import flatten  # pylint: disable=import-error
 from sage.rings.rational_field import QQ  # pylint: disable=import-error
 from sage.arith.functions import lcm  # pylint: disable=import-error
+from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
 
 import admcycles.diffstrata
 from admcycles.diffstrata.sig import Signature
@@ -68,10 +69,6 @@ class EmbeddedLevelGraph(SageObject):
         self._clutch_dict = None
         self._emb_top = None
         self._emb_bot = None
-        self._automorphisms = None
-        self._k_automorphisms = None
-        self._level = {}
-        self._ell = None
         self.codim = self.LG.codim()
         self.number_of_levels = len(set(self.dlevels.keys()))
 
@@ -153,6 +150,7 @@ class EmbeddedLevelGraph(SageObject):
         return self.LG.is_bic()
 
     @property
+    @cached_method
     def ell(self):
         r"""
         If self is a BIC: the lcm of the prongs.
@@ -163,15 +161,15 @@ class EmbeddedLevelGraph(SageObject):
         Returns:
             int: lcm of the prongs.
         """
-        if self._ell is None:
-            if not self.is_bic():
-                raise RuntimeError("ell only defined for BICs!")
-            self._ell = lcm(kappa for kappa in self.LG.prongs.values())
-        return self._ell
+        if not self.is_bic():
+            raise RuntimeError("ell only defined for BICs!")
+        return lcm(kappa for kappa in self.LG.prongs.values())
 
     # Dawei's positivity coefficients
     @property
     def b(self):
+        if self.X.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         if self.X._h0 > 1:
             raise ValueError('Cannot compute b on disconnected stratum.')
         g = self.X._sig_list[0].g
@@ -199,6 +197,8 @@ class EmbeddedLevelGraph(SageObject):
 
     @property
     def c(self):
+        if self.X.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         return self.ell * (self.bot.kappa_EKZ -
                            self.X.kappa_EKZ * QQ(self.bot.N) / QQ(self.X.N))
     ######
@@ -404,6 +404,7 @@ class EmbeddedLevelGraph(SageObject):
         else:
             return False
 
+    @cached_method
     def level(self, l):
         r"""
         The generalised stratum on level l.
@@ -436,14 +437,24 @@ class EmbeddedLevelGraph(SageObject):
         * leg_orbits, a nested list giving the orbits of the points on the level
           under the automorphism group of self.
         """
-        try:
-            LS = self._level[l]
-        except KeyError:
-            LS = self.stratum_from_level(l)
-            self._level[l] = LS
-        return LS
+        return self.stratum_from_level(l)
 
     def noncanonical_level(self, l):
+        r"""
+        The generalised stratum on level l, but without canonicalization.
+        DO NOT USE THIS. Use `level()` instead.
+        This is only here because I'm to stupid to fix to_prodtautclass for the
+        canonical levels.
+
+        INPUT:
+
+        l: integer
+        The relative level number (0,...,codim)
+
+        OUTPUT:
+
+        The LevelStratum.
+        """
         return self.stratum_from_level(l, False)
 
     def edge_orbit(self, edge):
@@ -638,6 +649,27 @@ class EmbeddedLevelGraph(SageObject):
         return True
 
     def is_connected(self, with_infty=True):
+        r"""
+        Check if `self` is connected.
+        If `with_infty` is `True`, check if the graph with the level at infinity
+        is connected.
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata import LevelGraph
+            sage: LevelGraph([1,1], [[1],[2]], [], {1:0,2:0}, [0,0]).embedded_level_graph().is_connected()
+            False
+
+            sage: LevelGraph([1,1], [[1,3],[2]], [(2,3)], {1:2,2:0,3:-2}, [1,0]).embedded_level_graph().is_connected()
+            True
+
+            sage: from admcycles.diffstrata import GeneralisedStratum, Signature
+            sage: X = GeneralisedStratum([Signature((0,0,-4)), Signature((0,0,-4))], res_cond=[[(0,2), (1,2)]])
+            sage: X.smooth_LG.is_connected()
+            True
+            sage: X.smooth_LG.is_connected(with_infty=False)
+            False
+        """
         if with_infty:
             next_l = max(max(ls) for ls in self.LG.legs) + 1
             inf_legs = []
@@ -756,21 +788,21 @@ class EmbeddedLevelGraph(SageObject):
             return False
 
     @property
-    def k_automorphisms(self):
+    @cached_method
+    def quotient_automorphisms(self):
         r"""
-        The automorphisms of the quotient k-graph.
+        The automorphisms of the quotient graph.
 
         OUTPUT:
 
         A list of pairs ``(map_of_vertices, map_of_legs)``. Both ``maps_of_vertices``
         and ``map_of_legs`` are dictionaries.
         """
-        if not self._k_automorphisms:
-            quot_LG = self.LG.quotient()
-            self._k_automorphisms = list(quot_LG.automorphisms())
-        return self._k_automorphisms
+        quot_LG = self.LG.quotient()
+        return list(quot_LG.automorphisms())
 
     @property
+    @cached_method
     def automorphisms(self):
         r"""
         The automorphisms of self (as automorphisms of the underlying LevelGraph,
@@ -781,9 +813,7 @@ class EmbeddedLevelGraph(SageObject):
         A list of pairs ``(map_of_vertices, map_of_legs)``. Both ``maps_of_vertices``
         and ``map_of_legs`` are dictionaries.
         """
-        if not self._automorphisms:
-            self._automorphisms = list(self.isomorphisms(self))
-        return self._automorphisms
+        return list(self.isomorphisms(self))
 
     def isomorphisms(self, other):
         r"""

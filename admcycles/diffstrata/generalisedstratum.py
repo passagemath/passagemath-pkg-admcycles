@@ -1667,8 +1667,8 @@ class GeneralisedStratum(SageObject):
                 G_glued_in = G.top.bics[self.DG.top_to_bic_inv(bic)[other][0]]
             else:
                 G_glued_in = G.bot.bics[self.DG.bot_to_bic_inv(bic)[other][0]]
-            coeff_gluing = len(G_big.k_automorphisms) / \
-                QQ(len(G.k_automorphisms) * len(G_glued_in.k_automorphisms)) * \
+            coeff_gluing = len(G_big.quotient_automorphisms) / \
+                QQ(len(G.quotient_automorphisms) * len(G_glued_in.quotient_automorphisms)) * \
                 G_glued_in.ell / QQ(G_squished_other.ell)
             boundary += coeff_gluing * G_squished_other.ell / QQ(G.ell) * \
                 self.additive_generator((p, q)).as_taut()

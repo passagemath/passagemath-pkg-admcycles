@@ -610,7 +610,9 @@ class LevelGraph(SageObject):
 
     def isomorphisms(self, other):
         r"""
-        Return a list of all isomorphisms of self and other
+        Return a list of all isomorphisms of self and other.
+        If deck is non-trivial, only those isomorphisms that commute with deck
+        are listed.
         Each isomorphism is given as tuple (vmap, lmap).
 
         EXAMPLES::
@@ -890,6 +892,11 @@ class LevelGraph(SageObject):
         self.deck = deck
 
     def is_isomorphic(self, other):
+        """
+        Check if self is isomorphic to other.
+        If deck is non-trivial, only those isomorphisms that commute with deck
+        are considered.
+        """
         return bool(self.isomorphisms(other))
 
     #########################################################
