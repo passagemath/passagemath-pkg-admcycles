@@ -49,7 +49,7 @@ def bics(g, orders):
     print('WARNING! This is not the normal BIC generation algorithm!')
     print("Only use if you know what you're doing!")
     n = len(orders)
-    bound = g + n
+    bound = min(g + n, 3 * g - 3 + n)
     result = []  # list of levelgraphs
     orderdict = {i + 1: orders[i] for i in range(n)}
 
@@ -123,6 +123,8 @@ def bics_on_bipgr(gr, vertup, vertdown, orderdict):
 
 
 def new_list_strata(g, n, r):
+    if r < 0 or r > 3 * g - 3 + n:
+        raise ValueError('r out of range')
     return [lis[0] for lis in admcycles.admcycles.degeneration_graph(int(g), n, r)[
         0][r]]
 

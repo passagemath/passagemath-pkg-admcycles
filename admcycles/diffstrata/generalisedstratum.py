@@ -5593,7 +5593,7 @@ class GeneralisedStratum(SageObject):
         if self.k == 1:
             g = self.g[0]
             n = self.n
-            return - 2 * (2 * I * pi)**(2 * g) / QQ(factorial(2 * g - 3 + n)) * \
+            return - QQ(2) * (2 * I * pi)**(2 * g) / QQ(factorial(2 * g - 3 + n)) * \
                 (self.xi_pow(2 * g - 2) *
                  prod(self.psi_H(l) for l in range(1, n + 1))).evaluate()
         elif self.k == 2:

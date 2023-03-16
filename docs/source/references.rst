@@ -102,6 +102,10 @@ References
    *On the tautological ring of Mg*
    Invent. Math. 121 (1995), no. 2, 411-419.
 
+.. [MKa98] B. D. McKay
+   *Isomorph-free exhaustive generation*
+   J Algorithms, 26 (1998) 306-324.
+
 .. [Mu83] D. Mumford
    *Towards an enumerative geometry of the moduli space of curves*
    Arithmetic and geometry, Pap. dedic. I. R. Shafarevich, Vol. II: Geometry,
