@@ -347,7 +347,7 @@ class AdditiveGenerator (SageObject):
             else:
                 for l in range(self._G.LG.numberoflevels()):
                     L = self._G.level(l)
-                    for k, sig, _ in L.prim_k_sig_list():
+                    for k, sig, _ in L.prim_sig_list():
                         if k == self._X.k:
                             continue
                         else:
@@ -358,7 +358,7 @@ class AdditiveGenerator (SageObject):
             if self._X.k == 1:
                 pass
             else:
-                for _, sig, _ in self._X.prim_k_sig_list():
+                for _, sig, _ in self._X.prim_sig_list():
                     self._stack_factor *= (self._X.k / QQ(sig.k))**(len(sig.sig)-1)
 
             return self._stack_factor
@@ -748,7 +748,7 @@ class AdditiveGenerator (SageObject):
         LG = self._G.LG
         KLG = LG.quotient()
         # TODO are the legs of the quotient guaranteed to be sorted in the
-        # same way as the points in prim_k_sig_list?
+        # same way as the points in prim_sig_list?
         stgraph = KLG.stgraph
         if any(self.level(l).zeroStratumClass()
                for l in range(self.codim + 1)):
@@ -757,7 +757,7 @@ class AdditiveGenerator (SageObject):
         if len(LG.quotient().genera) == 1 and self._X.res_cond == []:  # just some stratum class without res_cond
             adm_psis = admcycles.admcycles.decstratum(stgraph, psi=self.leg_dict_quotient())
             adm_psis_taut = admcycles.admcycles.tautclass([adm_psis])
-            _, ksig, _ = self._X.prim_k_sig_list()[0]
+            _, ksig, _ = self._X.prim_sig_list()[0]
             from admcycles.diffstrata.auxiliary import primitive_fundamental_class
             stratum_class = primitive_fundamental_class(ksig)
             assert self.stack_factor == 1

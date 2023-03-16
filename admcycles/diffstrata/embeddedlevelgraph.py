@@ -691,14 +691,14 @@ class EmbeddedLevelGraph(SageObject):
             {1: 3, 2: 4, 3: 1, 4: 2, 5: 5, 6: 6}
 
         """
-        n_list = [0 for i in range(self.X.h0)]  # list of number of markings on each component of the stratum
+        n_list = [0 for i in range(self.X.h0_H)]  # list of number of markings on each component of the stratum
         for t in self.dmp_inv:
             n_list[t[0]] += 1
 
         # list such that the j-th entry is the sum of numbers of
         # markings on the components of smaller indices
         n_sums = [0] + [sum(n_list[i] for i in range(j))
-                        for j in range(1, self.X.h0)]
+                        for j in range(1, self.X.h0_H)]
         new_leg_dict = {}  # the mapping dict for relabelling the legs
         h = 1
         for i in range(1, len(self.LG.poleorders) + 1):
