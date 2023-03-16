@@ -176,7 +176,7 @@ class PicGraph(StableGraph):
 
         INPUT:
 
-        - ``v`` -- Stability parameter. Might be an integer (i.e. a vertex) with respect to which stability is checked in the sense of Esteves/Abreu-Pacini. Or might be a Kass-Pagani stability condition. 
+        - ``v`` -- Stability parameter. Might be an integer (i.e. a vertex) with respect to which stability is checked in the sense of Esteves/Abreu-Pacini. Or might be a Kass-Pagani stability condition.
 
 
         EXAMPLES::
@@ -243,10 +243,10 @@ class PicGraph(StableGraph):
 
     def laplacian(self):
         r"""
-        Computes the laplacian matrix of a PicGraph. This is a (symmetric) square integer matrix of size the number of vertices. 
-        THe off-diagonal entries count the edges between two vertices. The diagonal entries make the row (and column) sums zero. 
+        Computes the laplacian matrix of a PicGraph. This is a (symmetric) square integer matrix of size the number of vertices.
+        THe off-diagonal entries count the edges between two vertices. The diagonal entries make the row (and column) sums zero.
 
-        INPUT: 
+        INPUT:
 
         EXAMPLES::
 
@@ -275,7 +275,7 @@ class PicGraph(StableGraph):
 
     def is_principal(self):
         r"""
-        Check whether the multidegree on the PicGraph is the divisor of a Piecewise-linear function. If so, output such a function. 
+        Check whether the multidegree on the PicGraph is the divisor of a Piecewise-linear function. If so, output such a function.
 
         INPUT:
 
@@ -297,16 +297,16 @@ class PicGraph(StableGraph):
 
     def pullback_to_subdivision(self, EE):
         r"""
-        Given a subset of the edges, return the PicGraph obtained by inserting a vertex in the middle of each of the given edge, with degree 0. 
+        Given a subset of the edges, return the PicGraph obtained by inserting a vertex in the middle of each of the given edge, with degree 0.
 
         INPUT:
-            - ``EE`` -- A list which is a subset of the list of edges (as ordered pairs of legs). 
+            - ``EE`` -- A list which is a subset of the list of edges (as ordered pairs of legs).
 
         EXAMPLES::
 
             sage: from admcycles.logtaut import *
             sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [1,-1])
-            sage: PG.pullback_to_subdivision([(1,4)]) 
+            sage: PG.pullback_to_subdivision([(1,4)])
             [(0, 1), (0, -1), (0, 0)] [[1, 2, 3], [4, 5, 6, 7], [8, 9]] [(2, 5), (3, 6), (1, 8), (9, 4)]
         """
         G = assign_divisions(self, EE)
@@ -345,11 +345,11 @@ class PicGraph(StableGraph):
 
     def list_relevant_flows(self, full=False):
         r"""
-        Outputs a list of the suzumura consistent flows with the given multidegree. The current implementation seems only to include flows which are non-zero on every edge (check). If so, should expand this a bit. 
+        Outputs a list of the suzumura consistent flows with the given multidegree. The current implementation seems only to include flows which are non-zero on every edge (check). If so, should expand this a bit.
         EXAMPLES::
             sage: from admcycles.logtaut import *
-            sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [-4,4]) 
-            sage: PG.list_relevant_flows() 
+            sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [-4,4])
+            sage: PG.list_relevant_flows()
             [[0, 0] [[1, 2, 3], [4, 5, 6, 7]] [(1, 4), (2, 5), (3, 6)] {4: 2, 1: -2, 5: 1, 2: -1, 6: 1, 3: -1, 7: 0},
             [0, 0] [[1, 2, 3], [4, 5, 6, 7]] [(1, 4), (2, 5), (3, 6)] {4: 1, 1: -1, 5: 2, 2: -2, 6: 1, 3: -1, 7: 0},
             [0, 0] [[1, 2, 3], [4, 5, 6, 7]] [(1, 4), (2, 5), (3, 6)] {4: 1, 1: -1, 5: 1, 2: -1, 6: 2, 3: -2, 7: 0}]
@@ -378,11 +378,11 @@ class PicGraph(StableGraph):
 
     def incomplete_fan(self, flows=False, full=False):
         r"""
-        Outputs the incomplete fan for this picgraph. 
+        Outputs the incomplete fan for this picgraph.
         EXAMPLES::
             sage: from admcycles.logtaut import *
-            sage: G1 = PicGraph([0,0],[[1,2,3],[4,5,6]],[(1,4),(2,5),(3,6)], [4,-4])                                                                
-            sage: FFF = G1.incomplete_fan()                                                                                                          
+            sage: G1 = PicGraph([0,0],[[1,2,3],[4,5,6]],[(1,4),(2,5),(3,6)], [4,-4])
+            sage: FFF = G1.incomplete_fan()
             sage: sorted(FFF.rays())
             [N(1, 2, 2), N(2, 1, 2), N(2, 2, 1)]
         """
@@ -417,17 +417,17 @@ class PicGraph(StableGraph):
 
     def complete_fan(self, v, flows=False):
         r"""
-        Returns complete fan associated to a stability condition. 
+        Returns complete fan associated to a stability condition.
 
-        INPUT:         
-            - ``v`` -- Stability parameter. 
+        INPUT:
+            - ``v`` -- Stability parameter.
 
         EXAMPLES::
-            sage: from admcycles.logtaut import *    
-            sage: V = GraphStabilitySpace(2,2) 
-            sage: phi = V(0,{(0,(1,2)):1, (1,(1,2)):0.1, (1,(1,)):0.11, (1,):0.15, (2,):0.1}) 
-            sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6]],[(1,4),(2,5),(3,6)], [4,-4]) 
-            sage: FF = PG.complete_fan(phi) 
+            sage: from admcycles.logtaut import *
+            sage: V = GraphStabilitySpace(2,2)
+            sage: phi = V(0,{(0,(1,2)):1, (1,(1,2)):0.1, (1,(1,)):0.11, (1,):0.15, (2,):0.1})
+            sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6]],[(1,4),(2,5),(3,6)], [4,-4])
+            sage: FF = PG.complete_fan(phi)
             sage: sorted(FF.rays())
             [N(0, 0, 1),
              N(0, 1, 0),
@@ -688,8 +688,8 @@ class PicGraph(StableGraph):
 
 
 def are_linearly_equivalent(G1, G2):
-    r""" Check whether two PicGraphs are linearly equivalent. It first checks that the underlying graphs are the same! If you want to be 
-    flexible about pullbacks, need a new function. 
+    r""" Check whether two PicGraphs are linearly equivalent. It first checks that the underlying graphs are the same! If you want to be
+    flexible about pullbacks, need a new function.
 
         INPUT:
     - ``G1`` -- (PicGraph) first PicGraph
@@ -723,9 +723,9 @@ class PicPhiGraph(StableGraph):
         self.gen_multideg = gen_multideg
         """
         the generalised multidegree puts an integer weight on each vertex,
-         and ALSO picks out some edges to get a weight -1 `in the middle'. 
-         It is given as a list containign two lists; the first ia a multidegree 
-         as for a graph in PicGraph, the second is a list of edges. 
+         and ALSO picks out some edges to get a weight -1 `in the middle'.
+         It is given as a list containign two lists; the first ia a multidegree
+         as for a graph in PicGraph, the second is a list of edges.
          """
 
     def __repr__(self):
@@ -772,9 +772,9 @@ class PicPhiGraph(StableGraph):
 
     def expanded_graph(self, newdeg=-1):
         r"""
-        Returns the graph obtained by subdividing along the listed edges. The new edges are given multidegree newdeg, which defaults to -1. 
-        The leg labels of the new graph are a superset of the leg labels of the old graph. 
-        The genera of the new vertices in the expanded graph are listed after those of the old graph. 
+        Returns the graph obtained by subdividing along the listed edges. The new edges are given multidegree newdeg, which defaults to -1.
+        The leg labels of the new graph are a superset of the leg labels of the old graph.
+        The genera of the new vertices in the expanded graph are listed after those of the old graph.
 
         EXAMPLES::
 
@@ -861,7 +861,7 @@ def quasi_stable_multidegree_list(G, v, td=0):
 class FlowOnGraph(StableGraph):
     def __init__(self, genera, legs, edges, flow, mutable=False, check=True):
         r"""
-        flow puts an integer (or symbolic, or ...) weight on each half-edge, satisfying 
+        flow puts an integer (or symbolic, or ...) weight on each half-edge, satisfying
         w(h) + w(i(h)) = 0
          """
         StableGraph.__init__(self, genera, legs, edges,
@@ -964,9 +964,9 @@ class FlowOnGraph(StableGraph):
 
         INPUT:
 
-        - ``contract`` -- (bool, default: False) return graph where edges of flow zero are contracted 
+        - ``contract`` -- (bool, default: False) return graph where edges of flow zero are contracted
 
-        - ``dictionaries`` -- (bool, default: False) return tuple (Gamma, dicv, dice) mapping vertices and 
+        - ``dictionaries`` -- (bool, default: False) return tuple (Gamma, dicv, dice) mapping vertices and
           edges of the StableGraph to the vertices and edges of the DiGraph
 
         EXAMPLES::
@@ -1030,8 +1030,8 @@ class FlowOnGraph(StableGraph):
 
     def cone(self):
         r"""
-        Returns cone of edge-length-assignments such that the flow can be realised by a PL function on the graph with those edge-lengths. 
-        Cf. Lemma 4.4 of [Holmes, Extending the double ramiﬁcation cycle by resolving the Abel-Jacobi map, JIMJ]. 
+        Returns cone of edge-length-assignments such that the flow can be realised by a PL function on the graph with those edge-lengths.
+        Cf. Lemma 4.4 of [Holmes, Extending the double ramiﬁcation cycle by resolving the Abel-Jacobi map, JIMJ].
 
         EXAMPLES::
 
@@ -1086,7 +1086,7 @@ class FlowOnGraph(StableGraph):
 
 def flow_from_list(G, ll):
     r"""
-    Take a StableGraph and a list of integers of length equal to number of edges, and outputs a FlowOnGraph,  with zero flow on outgoing legs. 
+    Take a StableGraph and a list of integers of length equal to number of edges, and outputs a FlowOnGraph,  with zero flow on outgoing legs.
      INPUT:
     - ``G`` -- (StableGraph)
     - ``ll`` -- (list) must have same length as number of edges of G
@@ -1448,7 +1448,7 @@ class GraphStabilitySpace(UniqueRepresentation, Parent):
         g : integer
           genus
         n : integer
-          number of markings          
+          number of markings
         base_ring : ring
           base ring
         """
@@ -1489,10 +1489,10 @@ class GraphStabilitySpace(UniqueRepresentation, Parent):
             sage: from admcycles.logtaut.picgraph import GraphStabilitySpace
             sage: V = GraphStabilitySpace(1, 2)
             sage: V.basis()
-            [A Kass-Pagani stability condition in genus 1 with 2 markings. 
+            [A Kass-Pagani stability condition in genus 1 with 2 markings.
               The degree dictionary is {(0, (1, 2)): 1, (1,): 0, (2,): 0}.,
-             A Kass-Pagani stability condition in genus 1 with 2 markings. 
-              The degree dictionary is {(0, (1, 2)): 0, (1,): 1, (2,): -1}.]            
+             A Kass-Pagani stability condition in genus 1 with 2 markings.
+              The degree dictionary is {(0, (1, 2)): 0, (1,): 1, (2,): -1}.]
         """
         bt = self._base_tuples()
         return [self(d, {c: ZZ(b == c) for c in bt}) for b in bt]
@@ -1637,7 +1637,7 @@ def is_affine_complete(FF):
         sage: F = Fan([Cone([[1,0,0],[0,1,0],[0,0,1]])])
         sage: F2 = F.subdivide(new_rays=[(1,1,0)])
         sage: is_affine_complete(F2)
-        True  
+        True
     """
     d = FF.lattice_dim()
     Orth = positive_orthant(d)
@@ -1817,11 +1817,11 @@ now moving to PL functions
 class FiniteCat(DiGraph):
     def __init__(self, objects, gen_morphisms, check=False):
         r"""
-        I think we want to think of this as being a (non-full!) subcategory of some given category. We give a finite list of pbjects and of morphisms between them. 
+        I think we want to think of this as being a (non-full!) subcategory of some given category. We give a finite list of pbjects and of morphisms between them.
 
         INPUT:
-        - ``objects`` -- (list) a list of objects; shoudl all have same parent. 
-        - ``gen_morphisms`` -- (list) a list of objects; sources and targets shoudl be among the objects. We will add in composites automatically. We require these to have a domain() and a codomain() which are among the given objects. 
+        - ``objects`` -- (list) a list of objects; shoudl all have same parent.
+        - ``gen_morphisms`` -- (list) a list of objects; sources and targets shoudl be among the objects. We will add in composites automatically. We require these to have a domain() and a codomain() which are among the given objects.
         # - ``morphism_equality`` -- (function) a function which given two morphisms in the bigger category, tells us whether they are equal
         """
         self.objects = objects
@@ -1870,7 +1870,7 @@ class ConeMorphism():
                 [domain_cone]), codomain=Fan([codomain_cone]))
 
     def compose(self, CM, check=True):
-        r"""Composing two cone morphisms. 
+        r"""Composing two cone morphisms.
         EXAMPLES::
 
             sage: from admcycles.logtaut.picgraph import ConeMorphism
@@ -1917,7 +1917,7 @@ class AbstractFanMorphism():
         #     fm = FanMorphism(latticemap, Fan([domain_cone]), codomain = Fan([codomain_cone]))
 
     def compose(self, CM, check=True):
-        r"""Composing two fan morphisms. 
+        r"""Composing two fan morphisms.
         EXAMPLES::
 
             sage: from admcycles.logtaut.picgraph import AbstractFanMorphism
@@ -1952,12 +1952,12 @@ class AbstractFanMorphism():
 
 class StackyFan(FiniteCat):
     r"""
-    D: add docstring, but make this a comment! 
-    There are things to decide here. The cone list should probably be complete, but how complete do we want the list of facemaps to be? Shoudl it include all the identities on cones? Is it enough just to include maps between cones of consecutive (or equal) dimensions? 
-    Lemma: Let C be a strictly convex rational polyhedral cone, and F a face of C. Then there exists a chain of faces F = F_0 \sub F_1 \sub \cdots \sub F_n = C such that each F_i is a face of F_{i + 1} and dim F_i + 1 = dim(F_{i + 1}). 
+    D: add docstring, but make this a comment!
+    There are things to decide here. The cone list should probably be complete, but how complete do we want the list of facemaps to be? Shoudl it include all the identities on cones? Is it enough just to include maps between cones of consecutive (or equal) dimensions?
+    Lemma: Let C be a strictly convex rational polyhedral cone, and F a face of C. Then there exists a chain of faces F = F_0 \sub F_1 \sub \cdots \sub F_n = C such that each F_i is a face of F_{i + 1} and dim F_i + 1 = dim(F_{i + 1}).
     Proof. Follows from the fact that maximal faces have dimension 1 less than that of C, and that every proper face is a face of a maximal face. \qed
-    So I think perhaps we just want to include the maps which go between cones of consecutive or equal dimensions. 
-    Or maybe the structure shoudl be a digraph? But then we still have to decide whether we want alll arrows or just a generating set. Is there a nice equivalence on digraphs? 
+    So I think perhaps we just want to include the maps which go between cones of consecutive or equal dimensions.
+    Or maybe the structure shoudl be a digraph? But then we still have to decide whether we want alll arrows or just a generating set. Is there a nice equivalence on digraphs?
     """
 
     def __init__(self, fans, facemaps):
@@ -2098,7 +2098,7 @@ class ModuliStableTropicalCurves(StackyFan):
 
     def is_small(self, phi):
         r"""
-        Checks whether the stability condition is small; this guarantees that the output of logDR function is actualyl logDR, rather than differing from it by some wall-crossing. 
+        Checks whether the stability condition is small; this guarantees that the output of logDR function is actualyl logDR, rather than differing from it by some wall-crossing.
 
         EXAMPLES::
             sage: from admcycles.logtaut.picgraph import GraphStabilitySpace, ModuliStableTropicalCurves
@@ -2233,7 +2233,7 @@ class ModuliStableTropicalCurves(StackyFan):
     def tautological_class(self, f, d=None):
         r"""
         Converts the piecewise polynomial function f on Mgntrop (with coefficients in
-        the tautological ring) into a TautologicalClass. If d is given, only compute 
+        the tautological ring) into a TautologicalClass. If d is given, only compute
         codimension d (with respect to piecewise polynomial) part of the class.
 
         EXAMPLES::
@@ -2352,7 +2352,7 @@ class PiecewisePolynomial(ModuleElement):
         INPUT:
 
         parent : a class:`TautologicalRing`
-        polydict: a dictionary 
+        polydict: a dictionary
          - sending cones to polynomials for non-stacky fans
          - sending objects to PiecewisePolynomials on their associated fan, for stacky fans
         """
@@ -2444,7 +2444,7 @@ class PiecewisePolynomial(ModuleElement):
             sage: F1 = Fan([C11, C12])
             sage: R.<x0,x1> = PolynomialRing(QQ,2)
             sage: D1 = {C11: 2*x0*x1^2 + x0 + 5, C12: x0^3+x1^3 + x1 + 5}
-            sage: a = PiecewisePolynomialRing(F1)(D1)        
+            sage: a = PiecewisePolynomialRing(F1)(D1)
             sage: a.truncate(2)
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
             (N(0, 1), N(1, 1)) : x0 + 5
@@ -2636,7 +2636,7 @@ class PiecewisePolynomial(ModuleElement):
 
         No longer gives errors for pushforwards in non-simplicial fans::
 
-            sage: T = Fan([Cone([(1,0),(2,1)]), Cone([(2,1),(0,1)])])     
+            sage: T = Fan([Cone([(1,0),(2,1)]), Cone([(2,1),(0,1)])])
             sage: Tr = PiecewisePolynomialRing(T)
             sage: Tr.one().pushforward(Fan([Cone([(1,0),(0,1)])]))
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
@@ -2668,7 +2668,7 @@ class PiecewisePolynomial(ModuleElement):
             sage: a == b
             False
             sage: b == 0*a
-            True    
+            True
         """
         if op != op_EQ and op != op_NE:
             raise TypeError('incomparable')
@@ -2982,7 +2982,7 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
             sage: F3=F2.subdivide(new_rays=[vector(QQ,(1,1,2))])
             sage: R = PiecewisePolynomialRing(F3)
             sage: sum(R.phiinverse(C) for C in F3.cones(codim=0)) # should agree with phiinverse for F2
-            x2/(x0^2*x1^2 - x0^2*x1*x2 - x0*x1^2*x2 + x0*x1*x2^2) 
+            x2/(x0^2*x1^2 - x0^2*x1*x2 - x0*x1^2*x2 + x0*x1*x2^2)
         """
         if self.is_stacky():
             raise ValueError('phiinverse only implemented for non-stacky fans')
@@ -3112,7 +3112,7 @@ def logDR(g, Avector, d=None, phi=None, phiout=False):
         sage: tpush = M.tautological_class(push)
         sage: t = tpart * tpush
 
-    After pushforward to Mbar_1,2, this cycle should agree with the 
+    After pushforward to Mbar_1,2, this cycle should agree with the
     classical double ramification cycle::
 
         sage: from admcycles import DR_cycle
@@ -3224,7 +3224,7 @@ def refines(self, other):
         sage: F1 = Fan([Cone([(1,0),(1,1)]), Cone([(1,1),(0,1)])])
         sage: F2 = Fan([Cone([(1,0),(0,1)])])
         sage: refines(F1, F2)
-        True    
+        True
     """
     return self.common_refinement(other) == self
 
@@ -3270,7 +3270,7 @@ def PL_from_ray_values(data):
 
     EXAMPLES::
 
-        sage: from admcycles.logtaut.picgraph import PL_from_ray_values    
+        sage: from admcycles.logtaut.picgraph import PL_from_ray_values
         sage: PL_from_ray_values([[[1,0],0], [[0,1],0], [[1,1],-1]])
         Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
         (N(0, 1), N(1, 1)) : -x0
@@ -3303,10 +3303,10 @@ def PL_from_ray_values(data):
 
 def PL_from_fan_and_ray_values(F, data):
     r"""
-    Takes a fan F and a list data with entries of the form [vector, value] and computes 
+    Takes a fan F and a list data with entries of the form [vector, value] and computes
     a piecewise linear function on the fan that take the corresponding values
     at the vectors. This assumes that each maximal cone of the fan contains sufficiently
-    many of the vectors above to uniquely determine the result and that vectors are 
+    many of the vectors above to uniquely determine the result and that vectors are
     generators of the rays of the fan.
 
     EXAMPLES::
