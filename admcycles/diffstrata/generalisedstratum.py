@@ -648,7 +648,7 @@ class GeneralisedStratum(SageObject):
             pre_imgs = [pre_img] + [[self.deck_pow(q)[j] for j in pre_img] for q in range(1, p)]
             try:
                 res.append((k_i, admcycles.diffstrata.sig.Signature(k_sig, k_i), pre_imgs))
-            except(ValueError):
+            except ValueError:
                 raise ValueError("The quotient of the i-th component under \
                 the %d-th power of the deck-transformation does not give a \
                 well-defined %d-differential: The signature would be %r." %
