@@ -377,8 +377,6 @@ class GeneralisedStratum(SageObject):
         if res_cond is None:
             new_rc = []
         else:
-            # TODO We should make sure that the residue conditions are
-            # invariant under deck.
             new_rc = sorted([sorted([rename_dict[cond] for cond in conds])
                              for conds in res_cond])
         new_deck = {rename_dict[p1]: rename_dict[p2] for p1, p2 in deck.items()}
@@ -655,9 +653,11 @@ class GeneralisedStratum(SageObject):
                                  (p, k_i, k_sig))
         return res
 
-    # TODO rename
     @shared_cached
-    def k_order(self, l):
+    def order_quotient(self, l):
+        """
+        The order of the image of the leg on the quotient space.
+        """
         len_orbit = 1
         ll = self.deck[l]
         while ll != l:
@@ -1301,7 +1301,6 @@ class GeneralisedStratum(SageObject):
                     else:
                         seen.append(part_emb)
                     # TODO IMPROVE!!!
-                    # print(part_emb)
                     comp_bics.append((g, level_dict, part_emb))
             if self.h0 > 1:
                 # we need the smooth component on each level
@@ -5225,14 +5224,11 @@ class GeneralisedStratum(SageObject):
                 print("Level %r disconnected." % self)
                 print("----------------------------------------------------")
             # Check if graph of residue conditions is disconnected:
+            # TODO
             if not G.is_connected():
-                print("TODO: Optimiziation potential: Even if the underlying abelian graph is disconnected, the k-graph may be connected.")
-                pass
-                """
                 if not quiet or warnings_only:
                     print("Level is product: contribution is 0.")
                 return 0
-                """
         # Create new stratum with one residue condition less:
         new_rc = [sorted(rc) for rc in self._res_cond]
         # we remove conditions until the rank drops:
@@ -5660,7 +5656,7 @@ class Stratum(GeneralisedStratum):
             ELGTautClass: Tautological class associated to psi.
         """
         j = self.k_psi_dict[l]
-        return self.k / QQ(gcd(self.k_order((0, j - 1)), self.k)) * self.psi_H(j)
+        return self.k / QQ(gcd(self.order_quotient((0, j - 1)), self.k)) * self.psi_H(j)
 
 #################################################################
 #################################################################

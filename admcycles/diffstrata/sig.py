@@ -1,5 +1,6 @@
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
 
+
 class Signature(SageObject):
     r"""
     A signature of a stratum of k-differentials.
