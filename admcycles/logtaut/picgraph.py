@@ -2,6 +2,9 @@
 import numbers
 
 # from sage.all_cmdline import *   # import sage library
+import sage
+from sage.misc.cachefunc import cached_function
+from sage.misc.misc_c import prod
 from sage.graphs.digraph import DiGraph
 
 from sage.structure.unique_representation import UniqueRepresentation
@@ -16,14 +19,24 @@ from sage.categories.functor import Functor
 from sage.categories.pushout import ConstructionFunctor
 from sage.categories.algebras import Algebras
 from sage.categories.rings import Rings
-from sage.rings.integer_ring import ZZ, QQ
-from sage.matrix.constructor import matrix
+from sage.rings.integer_ring import ZZ
+from sage.rings.rational_field import QQ
+from sage.matrix.constructor import matrix, Matrix
 from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
 from sage.combinat.integer_vector import IntegerVectors
 from sage.sets.set import Set
 from sage.functions.other import floor, ceil
 from sage.categories.homset import Hom
 from sage.geometry.fan import Fan
+from sage.combinat.subset import Subsets
+from sage.rings.integer import Integer
+from sage.categories.vector_spaces import VectorSpaces
+from sage.geometry.cone import Cone
+from sage.geometry.fan_morphism import FanMorphism
+from sage.modules.free_module_element import vector
+from sage.functions.other import factorial, binomial
+from sage.misc.prandom import random, choice
+from sage.geometry.toric_lattice import ToricLattice
 
 from collections import defaultdict
 from copy import copy
@@ -278,7 +291,7 @@ class PicGraph(StableGraph):
         mm = M * matrix(self.multideg).transpose()
         mm0 = mm[0]
         mm = mm - matrix([mm[0] for i in range(0, mm.dimensions()[0])])
-        if denominator(mm) == 1:
+        if mm.denominator() == 1:
             return True
         return False
 
@@ -1801,7 +1814,7 @@ now moving to PL functions
 # D.vertices() gives the list of objects, and each edge is of the form (domain of morphism, target of morphism, morphism)
 
 
-class FiniteCat(sage.graphs.digraph.DiGraph):
+class FiniteCat(DiGraph):
     def __init__(self, objects, gen_morphisms, check=False):
         r"""
         I think we want to think of this as being a (non-full!) subcategory of some given category. We give a finite list of pbjects and of morphisms between them. 
@@ -1816,7 +1829,7 @@ class FiniteCat(sage.graphs.digraph.DiGraph):
         graph_dict = {A: defaultdict(list) for A in objects}
         for F in gen_morphisms:
             graph_dict[F.domain()][F.codomain()].append(F)
-        sage.graphs.digraph.DiGraph.__init__(
+        DiGraph.__init__(
             self, data=graph_dict, format='dict_of_dicts', loops=True, vertex_labels=True, multiedges=True, weighted=True)
         if check:
             return NotImplementedError, "could try to check all hom sets are finite, but that sounds like a lot of work! Also if not finite then algorithm may not terminate (word problem for groups)"
