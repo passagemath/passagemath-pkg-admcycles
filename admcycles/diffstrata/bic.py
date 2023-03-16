@@ -116,8 +116,8 @@ def bics_on_bipgr(gr, vertup, vertdown, orderdict):
             gr.genera(
                 copy=False), gr.legs(
                 copy=False), gr.edges(
-                copy=False), poleorders, levels, quiet=True)
-        if CandGraph.is_legal(True) and CandGraph.checkadmissible(True):
+                copy=False), poleorders, levels)
+        if CandGraph.is_legal() and CandGraph.checkadmissible(True):
             result.append(CandGraph)
     return result
 
