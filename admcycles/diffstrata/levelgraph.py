@@ -113,7 +113,6 @@ class LevelGraph(SageObject):
         self.poleorders = poleorders
         self.levels = levels
         self.edges = []
-        # TODO improve this somehow??
         for e0, e1 in edges:
             # the edges must be of the form (e0, e1) where e0 is on higher
             # level than e1.
@@ -594,6 +593,8 @@ class LevelGraph(SageObject):
     def automorphisms(self):
         r"""
         Return a list of all automorphisms of self.
+        If deck is non-trivial, only those automorphisms that commute with deck
+        are listed.
         Each automorphism is given as tuple (vmap, lmap).
 
         EXAMPLES::
@@ -887,21 +888,6 @@ class LevelGraph(SageObject):
     def set_deck(self, cover_of_k, deck):
         self.cover_of_k = cover_of_k
         self.deck = deck
-
-    def descending_automorphisms(self):
-        r"""
-        Return the subset of automorphisms that descend to well-defined automorphisms of the quotient.
-
-        # TODO ISN'T THIS NOW THE SAME AS automorphisms()??
-        """
-        ret = []
-        for v_map, l_map in self.automorphisms():
-            # each vertex has a adjacent edge, hence it suffices to check
-            # compatibility on the legs
-            if all(l_map[self.deck[l]] == self.deck[l_map[l]]
-                    for l in flatten(self.legs)):
-                ret.append((v_map, l_map))
-        return ret
 
     def is_isomorphic(self, other):
         return bool(self.isomorphisms(other))

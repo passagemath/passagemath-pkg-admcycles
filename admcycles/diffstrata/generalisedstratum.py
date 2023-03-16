@@ -3766,26 +3766,8 @@ class GeneralisedStratum(SageObject):
         for i in range(len(AGprofile)):
             stack_factor *= QQ(self.bics[new_bics[i]].ell) / \
                 QQ(L.bics[AGprofile[i]].ell)
-        """
-        fac1 = QQ(len(glued_graph.k_automorphisms)) / \
-            QQ(len(AG._G.k_automorphisms) * len(GAG._G.k_automorphisms))
-        fac2 = QQ(len(glued_graph.LG.automorphisms())) / \
+        stack_factor *= QQ(len(glued_graph.LG.automorphisms())) / \
             QQ(len(AG._G.LG.automorphisms()) * len(GAG._G.LG.automorphisms()))
-        fac3 = QQ(len(glued_graph.descending_automorphisms())) / \
-            QQ(len(AG._G.descending_automorphisms()) * len(GAG._G.descending_automorphisms()))
-        if fac1 != fac2 or fac1 != fac3:
-            print("##################")
-            print("Kdiff:", fac1)
-            print("Abelian:", fac2)
-            print("Desc:", fac3)
-            print("Stratum:", repr(self))
-            print("AG:", AG)
-            print("enh_profile:", enh_profile)
-            print("level:", l)
-            print("##################")
-        """
-        stack_factor *= QQ(len(glued_graph.LG.descending_automorphisms())) / \
-            QQ(len(AG._G.LG.descending_automorphisms()) * len(GAG._G.LG.descending_automorphisms()))
         return (stack_factor, glued_AG)
 
     def calL(self, enh_profile=None, l=0):

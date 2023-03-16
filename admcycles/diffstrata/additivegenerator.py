@@ -301,7 +301,7 @@ class AdditiveGenerator (SageObject):
                 ell *= self._X.bics[i].ell
 
             self._stack_factor = prod_kappa / QQ(ell *
-                                                 len(self._G.LG.descending_automorphisms()) *
+                                                 len(self._G.LG.automorphisms()) *
                                                  prod_gcds)
 
             if self._X.k == 1:
