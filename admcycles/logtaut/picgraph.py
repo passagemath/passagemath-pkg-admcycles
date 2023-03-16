@@ -653,7 +653,7 @@ def are_linearly_equivalent(G1,G2):
     - ``G2`` -- (PicGraph) second PicGraph; must have same underlying graph as the first
     EXAMPLES::
 
-        sage: from admcycles.logtaut import *
+        sage: from admcycles.logtaut.picgraph import PicGraph, are_linearly_equivalent
         sage: G1 = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [1,-1])
         sage: G2 = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [0,0])
         sage: are_linearly_equivalent(G1,G2)
@@ -1317,18 +1317,26 @@ class GraphStabilityCondition(ModuleElement):
         r"""
         TESTS::
 
-            sage: from admcycles import TautologicalRing
-            sage: R = TautologicalRing(1, 1)
-            sage: bool(R.psi(1))
+            sage: from admcycles.logtaut import GraphStabilitySpace
+            sage: V = GraphStabilitySpace(3,2)
+            sage: phi = V(0,{(0,(1,2)):17, (1,(1,)):9, (1,(1,2)):-4, (2,(1,)):-2, (2,(1,2)):0, (1,):0, (2,):-9})
+            sage: bool(phi)
             True
-            sage: bool(R.zero())
+            sage: bool(0*phi)
             False
         """
-        return not (self.d.is_zero() and all(self._degdict[k] for k in self._degdict))
+        return not (self.d.is_zero() and not any(self._degdict[k] for k in self._degdict))
 
     # Python 2 support
     __nonzero__ = __bool__
 
+    def __eq__(self, other):
+        return isinstance(other, GraphStabilityCondition) and \
+            self.parent() == other.parent() and \
+            not (self - other)
+
+    def __ne__(self, other):
+        return not (self == other)
 
 class GraphStabilitySpace(UniqueRepresentation, Parent):
     r"""
@@ -1540,7 +1548,7 @@ def is_affine_complete(FF):
     
     EXAMPLES::
     
-        sage: from admcycles.logtaut import *
+        sage: from admcycles.logtaut.picgraph import is_affine_complete
         sage: is_affine_complete(Fan([Cone([[1,0],[0,1]])]))
         True
         sage: C1 = Cone([[1,0],[1,1]])
@@ -1774,7 +1782,7 @@ class ConeMorphism():
         r"""Composing two cone morphisms. 
         EXAMPLES::
 
-            sage: from admcycles.logtaut import *
+            sage: from admcycles.logtaut.picgraph import ConeMorphism
             sage: C3 = Cone([[0,1,0], [1,0,1]])
             sage: C2 = Cone([[0,1],[1,0]])
             sage: C1 = Cone([[1]])
@@ -1815,7 +1823,7 @@ class AbstractFanMorphism():
         r"""Composing two fan morphisms. 
         EXAMPLES::
 
-            sage: from admcycles.logtaut import *
+            sage: from admcycles.logtaut.picgraph import AbstractFanMorphism
             sage: F3 = Fan([Cone([[0,1,0], [1,0,1]])])
             sage: F2 = Fan([Cone([[0,1],[1,0]])])
             sage: F1 = Fan([Cone([[1]])])
@@ -3128,7 +3136,7 @@ def PL_from_ray_values(data):
     
     EXAMPLES::
     
-        sage: from admcycles.logtaut import PL_from_ray_values    
+        sage: from admcycles.logtaut.picgraph import PL_from_ray_values    
         sage: PL_from_ray_values([[[1,0],0], [[0,1],0], [[1,1],-1]])
         Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
         (N(0, 1), N(1, 1)) : -x0

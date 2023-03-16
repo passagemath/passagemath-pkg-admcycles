@@ -30,6 +30,7 @@ while l:
         l = ''
         skip = False
         too_long = False
+        plot = False
         while True:
             l = infile.readline() # read next line
             l = l.rstrip()
@@ -37,6 +38,8 @@ while l:
                 skip = True
             if "# long time" in l:
                 too_long = True
+            if ".plot(" in l:
+                plot = True
             if not l:
                 continue
             if "----" in l:
@@ -46,6 +49,8 @@ while l:
             outfile.write("\") # not tested\n")
         elif too_long:
             outfile.write("\") # long time\n")
+        elif plot:
+            outfile.write("\") # random\n")
         else:
             outfile.write("\")\n")
     if "+*Out" in l:
