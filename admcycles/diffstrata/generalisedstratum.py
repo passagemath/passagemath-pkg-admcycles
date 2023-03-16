@@ -1647,7 +1647,7 @@ class GeneralisedStratum(SageObject):
         G = self.bics[bic]
         e = G.LG.edges[0]
         KLG = G.LG.quotient()
-        kappa_e = KLG.prong((cov.lmap[e[0]], cov.lmap[e[1]]))
+        kappa_e = KLG.prong((e[0], e[1]))
 
         top_psi = self.additive_generator(((bic,), 0), {e[0]: 1}).as_taut()
         bot_psi = self.additive_generator(((bic,), 0), {e[1]: 1}).as_taut()
