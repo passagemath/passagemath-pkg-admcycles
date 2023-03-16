@@ -99,7 +99,7 @@ def unite_embedded_graphs(X, gen_LGs):
             newedges += [(leg_dict[e[0]], leg_dict[e[1]]) for e in LG.edges]
             # we collect the data for the deck transformation:
             if newdeck is not None:
-                for l in LG.leglist:
+                for l in itertools.chain(*LG.legs):
                     newdeck[leg_dict[l]] = leg_dict[LG.deck[l]]
         # the levels are already numbered according to the embedding dict
         if newdeck is None:
@@ -114,7 +114,7 @@ def unite_embedded_graphs(X, gen_LGs):
 
 
 def prod_of_level_graph(X, LG, part_embs):
-    max_leg = max(LG.leglist)
+    max_leg = max(itertools.chain(*LG.legs))
     LGs = [LG] + [LG.rename_legs_by(max_leg * n) for n in range(1, len(part_embs))]
     new_genera = flatten([LG.genera for LG in LGs])
     new_legs = flatten([LG.legs for LG in LGs], max_level=1)
@@ -127,7 +127,7 @@ def prod_of_level_graph(X, LG, part_embs):
     # of the n-th component lie on the first component and are determined by
     # LG.deck.
     new_deck = {}
-    for l in LG.leglist:
+    for l in itertools.chain(*LG.legs):
         for i in range(len(part_embs) - 1):
             new_deck[l + max_leg * i] = l + max_leg * (i + 1)
         new_deck[l + max_leg * (len(part_embs) - 1)] = LG.deck[l]

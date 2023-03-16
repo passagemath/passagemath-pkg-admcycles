@@ -1,5 +1,6 @@
 from collections import defaultdict
 from copy import deepcopy
+import itertools
 
 # pylint does not know sage
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
@@ -830,7 +831,7 @@ class EmbeddedLevelGraph(SageObject):
             ldict[l_other] = l_self
         # We need to add the edges to ldict
         next_l = max(ldict.values()) + 1
-        for l in flatten(other.LG.legs):
+        for l in itertools.chain(*other.LG.legs):
             if l not in ldict:
                 ldict[l] = next_l
                 next_l += 1
@@ -850,7 +851,7 @@ class EmbeddedLevelGraph(SageObject):
             raise ValueError("Can only fix the deck transformation for the smooth graph")
 
         new_deck = {l: self.dmp_inv[self.X.deck[self.dmp[l]]]
-                    for l in self.LG.leglist}
+                    for l in itertools.chain(*self.LG.legs)}
         self.LG.set_deck(self.X.k, new_deck)
 
     def canonical_quotient(self):
@@ -904,7 +905,7 @@ class EmbeddedLevelGraph(SageObject):
             legdict[lmap[l]] = i + 1
         # We need to add the halfedges to the dict
         next_l = len(orbits) + 1
-        for l in flatten(quot.legs):
+        for l in itertools.chain(*quot.legs):
             if l in legdict:
                 continue
             legdict[l] = next_l

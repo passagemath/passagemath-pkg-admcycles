@@ -138,7 +138,7 @@ class LevelGraph(SageObject):
         if deck is None:
             if self.cover_of_k != k:
                 raise ValueError("If cover_of_k != k you need to provide a deck transformation")
-            self.deck = {l: l for l in self.leglist}
+            self.deck = {l: l for l in itertools.chain(*self.legs)}
         elif deck == "UNINIT":
             self.deck = None
         else:
@@ -154,7 +154,7 @@ class LevelGraph(SageObject):
         directly as a dictionary.
         """
         # translate poleorder list to dictionary:
-        sortedlegs = sorted(flatten(legs))
+        sortedlegs = sorted(itertools.chain(*legs))
         if len(sortedlegs) != len(poleordersaslist):
             raise ValueError("Numbers of legs and pole orders do not agree!" +
                              " Legs: " + repr(len(sortedlegs)) +
@@ -505,7 +505,7 @@ class LevelGraph(SageObject):
         poleorders = {}
 
         next_l = 1
-        for l in flatten(self.legs):
+        for l in itertools.chain(*self.legs):
             num_pre = gcd(self.poleorders[l], self.k)
             poleord_pre = ZZ((self.k + self.poleorders[l]) / num_pre) - 1
             preimages = list(range(next_l, num_pre + next_l))
@@ -825,7 +825,7 @@ class LevelGraph(SageObject):
             # assert len(set(vmap.values())) == len(vmap.values()) # map is injective
             assert sorted(vmap.values()) == list(range(len(other.genera)))  # map is surjective
             # assert len(set(lmap.values())) == len(lmap.values()) # map is inkective
-            assert sorted(lmap.values()) == sorted(flatten(other.legs))  # map is surjective
+            assert sorted(lmap.values()) == sorted(itertools.chain(*other.legs))  # map is surjective
         return part_maps
 
     def is_connected(self):
@@ -1017,7 +1017,7 @@ class LevelGraph(SageObject):
         newlegs = deepcopy([self.legs[i] for i in vertices])
         newedges = deepcopy(edges)
         newpoleorders = deepcopy({l: self.orderatleg(l)
-                                  for l in flatten(newlegs)})
+                                  for l in itertools.chain(*newlegs)})
         newlevels = deepcopy([self.levels[i] for i in vertices])
         leglist = flatten(newlegs)
         newdeck = {l1: l2 for l1, l2 in self.deck.items() if l1 in leglist and l2 in leglist}
@@ -1083,7 +1083,7 @@ class LevelGraph(SageObject):
         sig = []
         dmp = {}
         deck = {}
-        for i, l in enumerate(flatten(self.list_markings())):
+        for i, l in enumerate(self.list_markings()):
             sig.append(self.poleorders[l])
             dmp[l] = (0, i)
         for l, p in dmp.items():
@@ -1499,7 +1499,7 @@ class LevelGraph(SageObject):
         Check if graph is stable.
         """
         # total graph:
-        e = 2 * self.genus() - 2 + len(self.leglist)
+        e = 2 * self.genus() - 2 + sum(len(legs) for legs in self.legs)
         if e < 0:
             if not quiet:
                 print("Warning: Total graph not stable! 2g-2+n = " + repr(e))
@@ -1564,15 +1564,12 @@ class LevelGraph(SageObject):
 
         Make sure everything is in order, in particular:
         * sortedlevels is fine
-        * leglist is fine
         * legdict is fine
         * maxleg is fine
         * maxlevel is fine
         """
         # TODO make into cached properties
         self.sortedlevels = sorted(self.levels)
-        # legs is a nested list:
-        self.leglist = flatten(self.legs)
         self.maxleg = max([max(j + [0]) for j in self.legs])
         # maxlevel is named a bit misleading, as it is the LOWEST level
         # (the max of the absolute values...)
@@ -1582,61 +1579,6 @@ class LevelGraph(SageObject):
     def legdict(self):
         return {l: v for v in range(len(self.genera))
                 for l in self.legs[v]}
-
-    #################################################################
-    # Isomorphisms
-    # DEPRECATED!!!! USE EmbeddedLevelGraphs instead!
-    ####
-    # This only remains for the BIC generation comparison tests.
-    #################################################################
-    def _init_invariant(self):
-        r"""
-        DEPRECATED!! DO NOT USE!!
-
-        Compute a bunch of invariants (as a quick check for not isommorphic).
-        Up to now we have:
-        * sorted list of genera (by level)
-        * number of edges
-        * number of levels
-        * names and pole orders of marked points
-        * sorted list of pole orders
-        """
-        self._invariant = (
-            len(self.edges),
-            self.codim(),
-            [(l, self.orderatleg(l))
-             for l in sorted(self.list_markings())],
-            sorted([self.orderatleg(l) for l in self.leglist]))
-
-    def invariant(self):
-        r"""
-        DEPRECATED!!! DO NOT USE!!!
-        """
-        self._init_invariant()
-        return self._invariant
-
-    def _genisom_preserves_levels(self, other, dV):
-        r"""
-        Check if a "vertex isomorphism" preserves the (relative) level structure
-        """
-        return all(self.sortedlevels.index(self.levelofvertex(sv)) ==
-                   other.sortedlevels.index(other.levelofvertex(ov))
-                   for sv, ov in dV.items())
-
-    def _legisom_preserves_poleorders(self, other, dL):
-        r"""
-        Check if a "leg isomorphism" preserves pole orders.
-        """
-        return all(self.orderatleg(sl) == other.orderatleg(ol)
-                   for sl, ol in dL.items())
-
-    def _leveliso(self, other, dV):
-        r"""
-        Give a dictionary translating the levels of self to other in accordance
-        with the dictionary of vertices dV.
-        """
-        return {l: other.levelofvertex(dV[self.verticesonlevel(l)[0]])
-                for l in self.levels}
 
     #################################################################
     # Plotting

@@ -1323,7 +1323,7 @@ class GeneralisedStratum(SageObject):
                 if len(g.genera) == 1:
                     mp_dict_inv = {l: p for p, l in mp_dict.items()}
                     deck_g = {l: mp_dict_inv[self.deck[mp_dict[l]]]
-                              for l in g_prod.leglist}
+                              for l in itertools.chain(*g_prod.legs)}
                     g_prod.set_deck(self.k, deck_g)
                 EG = (g_prod, mp_dict, level_dict)
                 emb_bic_list_cur.append(EG)

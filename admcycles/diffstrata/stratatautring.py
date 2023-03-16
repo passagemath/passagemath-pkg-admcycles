@@ -1,6 +1,7 @@
+import itertools
+
 # pylint does not know sage
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
-from sage.misc.flatten import flatten  # pylint: disable=import-error
 
 import admcycles.diffstrata.generalisedstratum
 import admcycles.diffstrata.levelgraph
@@ -229,7 +230,7 @@ def clutch(
     #   marked points of the enveloping stratum of emb_g -> points of X
     for where, emb_g, emb_dict, clutch_points in comp_data:
         leg_dict = {}  # old number -> new number
-        for i, l in enumerate(flatten(emb_g.LG.legs)):
+        for i, l in enumerate(itertools.chain(*emb_g.LG.legs)):
             # the point numbers on bottom component are shifted by the top
             # number
             newlegnumber = leg_number_shift + i + 1
