@@ -17,6 +17,7 @@ Introductory presentations
 
    notebooks/Introduction to admcycles I (Les Diablerets 2022)
    notebooks/Introduction to admcycles II (Les Diablerets 2022)
+   notebooks/admcycles - old and new (Les Diablerets 2023)
 
 Calculations ordered by topics
 ==============================
