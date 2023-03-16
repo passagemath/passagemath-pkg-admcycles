@@ -192,11 +192,11 @@ def setparts_recur(symlist, progress):
             continue
         cur = 0
         new_symlist = []
-        for k in range(len(symlist)):
-            if cur < len(j) and symlist[k] == j[cur]:
+        for sym_k in symlist:
+            if cur < len(j) and sym_k == j[cur]:
                 cur += 1
             else:
-                new_symlist.append(symlist[k])
+                new_symlist.append(sym_k)
         yield from setparts_recur(new_symlist, progress + [j])
 
 

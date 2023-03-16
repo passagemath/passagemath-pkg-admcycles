@@ -4507,7 +4507,7 @@ class GeneralisedStratum(SageObject):
             raise NotImplementedError
         g = self._g[0]
         n = self._n
-        return - 2 * (2 * I * pi)**(2 * g) / factorial(2 * g - 3 + n) * \
+        return - QQ(2) * (2 * I * pi)**(2 * g) / factorial(2 * g - 3 + n) * \
             (self.xi_pow(2 * g - 2) *
              prod(self.psi(l) for l in range(1, n + 1))).evaluate()
 

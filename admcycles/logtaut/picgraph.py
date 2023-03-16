@@ -352,11 +352,8 @@ class PicGraph(StableGraph):
             sage: from admcycles.logtaut import *
             sage: G1 = PicGraph([0,0],[[1,2,3],[4,5,6]],[(1,4),(2,5),(3,6)], [4,-4])                                                                
             sage: FFF = G1.incomplete_fan()                                                                                                          
-            sage: FFF.rays() 
-            N(1, 2, 2),
-            N(2, 1, 2),
-            N(2, 2, 1)
-            in 3-d lattice N
+            sage: sorted(FFF.rays())
+            [N(1, 2, 2), N(2, 1, 2), N(2, 2, 1)]
         """
         e = self.num_edges()
         NN = ToricLattice(e)
@@ -400,21 +397,20 @@ class PicGraph(StableGraph):
             sage: phi = V(0,{(0,(1,2)):1, (1,(1,2)):0.1, (1,(1,)):0.11, (1,):0.15, (2,):0.1}) 
             sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6]],[(1,4),(2,5),(3,6)], [4,-4]) 
             sage: FF = PG.complete_fan(phi) 
-            sage: FF.rays()  
-            N(0, 0, 1),
-            N(0, 1, 0),
-            N(1, 0, 0),
-            N(1, 1, 1),
-            N(1, 1, 2),
-            N(1, 2, 1),
-            N(1, 2, 2),
-            N(1, 3, 3),
-            N(2, 1, 1),
-            N(2, 1, 2),
-            N(2, 2, 1),
-            N(3, 1, 3),
-            N(3, 3, 1)
-            in 3-d lattice N
+            sage: sorted(FF.rays())
+            [N(0, 0, 1),
+             N(0, 1, 0),
+             N(1, 0, 0),
+             N(1, 1, 1),
+             N(1, 1, 2),
+             N(1, 2, 1),
+             N(1, 2, 2),
+             N(1, 3, 3),
+             N(2, 1, 1),
+             N(2, 1, 2),
+             N(2, 2, 1),
+             N(3, 1, 3),
+             N(3, 3, 1)]
         """
         g, n = self.g(), self.n()
         smalllattice = self.incomplete_fan().lattice()
@@ -653,7 +649,7 @@ def are_linearly_equivalent(G1,G2):
     - ``G2`` -- (PicGraph) second PicGraph; must have same underlying graph as the first
     EXAMPLES::
 
-        sage: from admcycles.logtaut import *
+        sage: from admcycles.logtaut.picgraph import PicGraph, are_linearly_equivalent
         sage: G1 = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [1,-1])
         sage: G2 = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [0,0])
         sage: are_linearly_equivalent(G1,G2)
@@ -1317,18 +1313,26 @@ class GraphStabilityCondition(ModuleElement):
         r"""
         TESTS::
 
-            sage: from admcycles import TautologicalRing
-            sage: R = TautologicalRing(1, 1)
-            sage: bool(R.psi(1))
+            sage: from admcycles.logtaut import GraphStabilitySpace
+            sage: V = GraphStabilitySpace(3,2)
+            sage: phi = V(0,{(0,(1,2)):17, (1,(1,)):9, (1,(1,2)):-4, (2,(1,)):-2, (2,(1,2)):0, (1,):0, (2,):-9})
+            sage: bool(phi)
             True
-            sage: bool(R.zero())
+            sage: bool(0*phi)
             False
         """
-        return not (self.d.is_zero() and all(self._degdict[k] for k in self._degdict))
+        return not (self.d.is_zero() and not any(self._degdict[k] for k in self._degdict))
 
     # Python 2 support
     __nonzero__ = __bool__
 
+    def __eq__(self, other):
+        return isinstance(other, GraphStabilityCondition) and \
+            self.parent() == other.parent() and \
+            not (self - other)
+
+    def __ne__(self, other):
+        return not (self == other)
 
 class GraphStabilitySpace(UniqueRepresentation, Parent):
     r"""
@@ -1540,7 +1544,7 @@ def is_affine_complete(FF):
     
     EXAMPLES::
     
-        sage: from admcycles.logtaut import *
+        sage: from admcycles.logtaut.picgraph import is_affine_complete
         sage: is_affine_complete(Fan([Cone([[1,0],[0,1]])]))
         True
         sage: C1 = Cone([[1,0],[1,1]])
@@ -1557,7 +1561,7 @@ def is_affine_complete(FF):
         True  
     """
     d = FF.lattice_dim()
-    Orth = cones.nonnegative_orthant(d)
+    Orth = positive_orthant(d)
     Facets = Orth.facets()
     if FF.dim() != d:
         return False
@@ -1775,7 +1779,7 @@ class ConeMorphism():
         r"""Composing two cone morphisms. 
         EXAMPLES::
 
-            sage: from admcycles.logtaut import *
+            sage: from admcycles.logtaut.picgraph import ConeMorphism
             sage: C3 = Cone([[0,1,0], [1,0,1]])
             sage: C2 = Cone([[0,1],[1,0]])
             sage: C1 = Cone([[1]])
@@ -1816,7 +1820,7 @@ class AbstractFanMorphism():
         r"""Composing two fan morphisms. 
         EXAMPLES::
 
-            sage: from admcycles.logtaut import *
+            sage: from admcycles.logtaut.picgraph import AbstractFanMorphism
             sage: F3 = Fan([Cone([[0,1,0], [1,0,1]])])
             sage: F2 = Fan([Cone([[0,1],[1,0]])])
             sage: F1 = Fan([Cone([[1]])])
@@ -1899,12 +1903,8 @@ class StackyFan(FiniteCat):
             sage: SF1 = StackyFan({0:F11, 's':F21},[])
             sage: SF2 = StackyFan({0:F12, 's':F22},[])
             sage: SF = SF1.common_refinement(SF2)
-            sage: SF.fan(0).rays()
-            N(0, -1),
-            N(0,  1),
-            N(1,  0),
-            N(1,  1)
-            in 2-d lattice N
+            sage: sorted(SF.fan(0).rays())
+            [N(0, -1), N(0, 1), N(1, 0), N(1, 1)]
             sage: SF.fan('s')==F22
             True
         """
@@ -1937,10 +1937,11 @@ def stackify_fan(fan, check = True):
 # note that this function already exists:
 # sage: cones.nonnegative_orthant(3)
 # 3-d cone in 3-d lattice N
-positive_orthant = cones.nonnegative_orthant
-
-#def positive_orthant(n):
-#    return Cone([[0 for j in range(0,i)] + [1] + [0 for j in range(i, n-1)] for i in range(n)])
+try:
+    positive_orthant = cones.nonnegative_orthant
+except NameError:
+    def positive_orthant(n):
+        return Cone([[0 for j in range(0,i)] + [1] + [0 for j in range(i, n-1)] for i in range(n)])
 
 
 
@@ -2013,10 +2014,10 @@ class ModuliStableTropicalCurves(StackyFan):
             sage: phi = V(0,{(0,(1,2)):0.3, (1,):0.1, (2,):-0.1})
             sage: M = ModuliStableTropicalCurves(1,2)
             sage: M.second_PL_function([3,-3], phi)
-            Piecewise polynomial on Finite category with 2 objects. 
+            Piecewise polynomial on Finite category with 2 objects.
             [0, 0] [[1, 2, 3], [4, 5, 6]] [(3, 4), (5, 6)] :
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
-            (N(1, 0), N(0, 1)) : 0
+            (N(0, 1), N(1, 0)) : 0
             [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] :
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
             (N(1, 2), N(1, 3)) : -6*x0
@@ -2047,10 +2048,10 @@ class ModuliStableTropicalCurves(StackyFan):
             sage: phi = V(0,{(0,(1,2)):0.3, (1,):0.1, (2,):-0.1})
             sage: M = ModuliStableTropicalCurves(1,2)
             sage: M.first_PP_function([3,-3], 1, phi)
-            Piecewise polynomial on Finite category with 2 objects. 
+            Piecewise polynomial on Finite category with 2 objects.
             [0, 0] [[1, 2, 3], [4, 5, 6]] [(3, 4), (5, 6)] :
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
-            (N(1, 0), N(0, 1)) : -1/12*x1 + 1
+            (N(0, 1), N(1, 0)) : -1/12*x1 + 1
             [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] :
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
             (N(1, 2), N(1, 3)) : -1/12*x0 - 1/12*x1 + 1
@@ -2133,10 +2134,10 @@ class ModuliStableTropicalCurves(StackyFan):
             Piecewise polynomial on Moduli of stable tropical curves of genus 1 with 2 marked points.
             [0, 0] [[1, 2, 3], [4, 5, 6]] [(3, 4), (5, 6)] :
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
-            (N(1, 0), N(0, 1)) : x0
+            (N(0, 1), N(1, 0)) : x0
             [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] :
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
-            (N(1, 0), N(0, 1)) : 0
+            (N(0, 1), N(1, 0)) : 0
             sage: t = M.tautological_class(f); t
             Graph :      [0, 1] [[1, 2, 4], [5]] [(4, 5)]
             Polynomial : 1
@@ -2149,10 +2150,10 @@ class ModuliStableTropicalCurves(StackyFan):
             Piecewise polynomial on Moduli of stable tropical curves of genus 1 with 2 marked points.
             [0, 0] [[1, 2, 3], [4, 5, 6]] [(3, 4), (5, 6)] :
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
-            (N(1, 0), N(0, 1)) : x1
+            (N(0, 1), N(1, 0)) : x1
             [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] :
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
-            (N(1, 0), N(0, 1)) : x0 + x1
+            (N(0, 1), N(1, 0)) : x0 + x1
             sage: s = M.tautological_class(g); s
             Graph :      [0] [[4, 5, 1, 2]] [(4, 5)]
             Polynomial : 1/2
@@ -2291,7 +2292,7 @@ class PiecewisePolynomial(ModuleElement):
     def _repr_(self):
         s = 'Piecewise polynomial on '+repr(self.parent()._fan)+'\n'
         if not self.parent()._stacky:
-            s += '\n'.join(repr(tuple(g.rays()))+' : '+repr(t) for g, t in self._polydict.items())
+            s += '\n'.join(repr(tuple(sorted(g.rays())))+' : '+repr(t) for g, t in self._polydict.items())
         else:
             s += '\n'.join(repr(g)+' :\n'+repr(t) for g, t in self._polydict.items())
         return s
@@ -2389,8 +2390,8 @@ class PiecewisePolynomial(ModuleElement):
             0 :
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
             (N(0, 1), N(1, 1)) : x1
-            (N(1, 1), N(1, 0)) : x0
-            (N(0, -1), N(1, 0)) : x0   
+            (N(1, 0), N(1, 1)) : x0
+            (N(0, -1), N(1, 0)) : x0
         """
         P = self.parent()
         Q = other.parent()
@@ -2466,7 +2467,7 @@ class PiecewisePolynomial(ModuleElement):
             0 :
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
             (N(0, 1), N(1, 1)) : -x0^2 + x0*x1
-            (N(1, 1), N(1, 0)) : 0
+            (N(1, 0), N(1, 1)) : 0
             (N(0, -1), N(1, 0)) : 0
         """
         P = self.parent()
@@ -2505,10 +2506,10 @@ class PiecewisePolynomial(ModuleElement):
             sage: F2 = Fan([Cone([(1,0),(0,1)])])
             sage: tau.pushforward(F2)  # pi_*(E) = 0
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
-            (N(1, 0), N(0, 1)) : 0
+            (N(0, 1), N(1, 0)) : 0
             sage: (tau**2).pushforward(F2) # pi_*(E^2) = - [pt]
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
-            (N(1, 0), N(0, 1)) : -x0*x1
+            (N(0, 1), N(1, 0)) : -x0*x1
         
         No longer gives errors for pushforwards in non-simplicial fans::
         
@@ -2516,7 +2517,7 @@ class PiecewisePolynomial(ModuleElement):
             sage: Tr = PiecewisePolynomialRing(T)
             sage: Tr.one().pushforward(Fan([Cone([(1,0),(0,1)])]))
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
-            (N(1, 0), N(0, 1)) : 1
+            (N(0, 1), N(1, 0)) : 1
         """
         P = self.parent()
         Q = PiecewisePolynomialRing(F, base_ring=P.base_ring())
@@ -3130,14 +3131,14 @@ def PL_from_ray_values(data):
     
     EXAMPLES::
     
-        sage: from admcycles.logtaut import PL_from_ray_values    
+        sage: from admcycles.logtaut.picgraph import PL_from_ray_values    
         sage: PL_from_ray_values([[[1,0],0], [[0,1],0], [[1,1],-1]])
         Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
         (N(0, 1), N(1, 1)) : -x0
         (N(1, 0), N(1, 1)) : -x1
         sage: PL_from_ray_values([[[1,0,0],1], [[0,1,0],2], [[0,0,1],-3]])
         Piecewise polynomial on Rational polyhedral fan in 3-d lattice N
-        (N(1, 0, 0), N(0, 1, 0), N(0, 0, 1)) : x0 + 2*x1 - 3*x2
+        (N(0, 0, 1), N(0, 1, 0), N(1, 0, 0)) : x0 + 2*x1 - 3*x2
         sage: PL_from_ray_values([[[1,0],1], [[0,1],1], [[0,-1],1], [[-1,0],1]])
         Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
         (N(-1, 0), N(0, 1)) : -x0 + x1
@@ -3185,11 +3186,7 @@ def PL_from_fan_and_ray_values(F, data):
         Traceback (most recent call last):
         ...
         ValueError: Cone with the following rays contains contradictory data:
-        N(0, 0, 1),
-        N(0, 1, 1),
-        N(1, 0, 1),
-        N(1, 1, 1)
-        in 3-d lattice N
+        [N(0, 0, 1), N(0, 1, 1), N(1, 0, 1), N(1, 1, 1)]
     """
     dim = F.dim()
     di = dict()
@@ -3201,11 +3198,11 @@ def PL_from_fan_and_ray_values(F, data):
         A = matrix([v for v, _ in Cvecs])
         bv = vector([b for _, b in Cvecs])
         if A.rank() < dim:
-            raise ValueError('Cone with the following rays does not contain enough data:\n'+repr(C.rays()))
+            raise ValueError('Cone with the following rays does not contain enough data:\n'+repr(sorted(C.rays())))
         try:
             sol = A.solve_right(bv)
         except ValueError:
-            raise ValueError('Cone with the following rays contains contradictory data:\n'+repr(C.rays()))
+            raise ValueError('Cone with the following rays contains contradictory data:\n'+repr(sorted(C.rays())))
         di[C] = sum(ai*xi for ai, xi in zip(sol,x))
     S = PiecewisePolynomialRing(F)
     return S(di)  

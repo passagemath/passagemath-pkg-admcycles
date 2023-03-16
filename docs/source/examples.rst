@@ -17,6 +17,7 @@ Introductory presentations
 
    notebooks/Introduction to admcycles I (Les Diablerets 2022)
    notebooks/Introduction to admcycles II (Les Diablerets 2022)
+   notebooks/admcycles - old and new (Les Diablerets 2023)
 
 Calculations ordered by topics
 ==============================
@@ -37,6 +38,14 @@ Tautological relations
    :maxdepth: 1
 
    notebooks/Getzler's relation (and symmetrizing tautological classes)
+
+Logarithmic intersection theory and log-double ramification cycles
+------------------------------------------------------------------
+
+.. toctree::
+   :maxdepth: 1
+
+   notebooks/Logarithmic double ramification cycles
 
 
 Papers with code
