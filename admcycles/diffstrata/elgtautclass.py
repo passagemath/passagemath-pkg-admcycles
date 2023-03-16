@@ -10,7 +10,7 @@ import admcycles.admcycles
 
 
 class ELGTautClass (SageObject):
-    """
+    r"""
     A Tautological class of a stratum X, i.e. a formal sum of of psi classes on
     EmbeddedLevelGraphs.
 
@@ -126,7 +126,7 @@ class ELGTautClass (SageObject):
 
     @cached_method
     def is_equidimensional(self):
-        """
+        r"""
         Determine if all summands of self have the same degree.
 
         Note that the empty empty tautological class (ZERO) gives True.
@@ -141,7 +141,7 @@ class ELGTautClass (SageObject):
         return True
 
     def reduce(self):
-        """
+        r"""
         Reduce self.psi_list by combining summands with the same AdditiveGenerator
         and removing those with coefficient 0 or that die for dimension reasons.
         """
@@ -156,7 +156,7 @@ class ELGTautClass (SageObject):
     # take the (weighted) sum of the AdditiveGenerators.
     def evaluate_H(self, quiet=True, warnings_only=False,
                    admcycles_output=False):
-        """
+        r"""
         Evaluation of self, i.e. cap with fundamental class of X.
 
         This is the sum of the evaluation of the AdditiveGenerators in psi_list
@@ -207,7 +207,7 @@ class ELGTautClass (SageObject):
         return self._X.k / QQ(self._X.ord_G()) * self.evaluate_H(quiet, warnings_only, admcycles_output)
 
     def extract(self, i):
-        """
+        r"""
         Return the i-th component of self.
 
         Args:
@@ -220,7 +220,7 @@ class ELGTautClass (SageObject):
 
     @cached_method
     def degree(self, d):
-        """
+        r"""
         The degree d part of self.
 
         Args:
@@ -237,7 +237,7 @@ class ELGTautClass (SageObject):
 
     @cached_method
     def list_by_degree(self):
-        """
+        r"""
         A list of length X.dim with the degree d part as item d
 
         Returns:
@@ -250,7 +250,7 @@ class ELGTautClass (SageObject):
                 for piece in deg_psi_list]
 
     def is_pure_psi(self):
-        """
+        r"""
         Check if self is ZERO or a psi-product on the stratum.
 
         Returns:
@@ -276,7 +276,7 @@ class ELGTautClass (SageObject):
             self.psi_list) == 1 and self.psi_list[0][1].enh_profile == ((), 0)
 
     def to_prodtautclass(self, relabel=False, coefficient_correction=True):
-        """
+        r"""
         Transforms self into an admcycles prodtautclass on the stable graph of the smooth
         graph of self._X.
 

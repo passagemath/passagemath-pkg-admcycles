@@ -51,7 +51,7 @@ def clutch(
         clutch_dict_lower={},
         clutch_dict_long={},
         emb_dict_mid={}):
-    """
+    r"""
     Clutch EmbeddedLevelGraphs top and bottom to get a new EmbeddedLevelGraph.
 
     If middle is specified, we do a "double clutching" top - middle - bottom to
@@ -339,7 +339,7 @@ def clutch(
 
 
 class GenDegenerationGraph(SageObject):
-    """
+    r"""
     The degeneration graph of the Generalised Stratum X.
 
     A degeneration graph of a (generalised) stratum is built recursively.
@@ -401,7 +401,7 @@ class GenDegenerationGraph(SageObject):
 
     @property
     def triple_prods(self):
-        """
+        r"""
         A list of profiles of the 3-level graphs in X.
 
         Note that this is generated on first call.
@@ -418,7 +418,7 @@ class GenDegenerationGraph(SageObject):
         return self._triple_prod_set_list
 
     def top_to_bic(self, i):
-        """
+        r"""
         A dictionary indices of BICs of X.bic[i].top -> indices of X.bics.
 
         Note that this is created once and then reused.
@@ -472,7 +472,7 @@ class GenDegenerationGraph(SageObject):
         return self._top_to_bic[i]
 
     def bot_to_bic(self, i):
-        """
+        r"""
         A dictionary indices of BICs of X.bic[i].bot -> indices of X.bics.
 
         Note that this is created once and then reused.
@@ -526,7 +526,7 @@ class GenDegenerationGraph(SageObject):
         return self._bot_to_bic[i]
 
     def middle_to_bic(self, enh_profile):
-        """
+        r"""
         A dictionary for each 3-level graph mapping (indices of) BICs of the middle level
         to (indices of) BICs of the enveloping stratum.
 
@@ -591,7 +591,7 @@ class GenDegenerationGraph(SageObject):
         return self._middle_to_bic[enh_profile]
 
     def top_to_bic_inv(self, i):
-        """
+        r"""
         Inverse of top_to_bic.
 
         More Precisely: A dictionary assigning indices of X.bics a list of indices of
@@ -618,7 +618,7 @@ class GenDegenerationGraph(SageObject):
         return self._top_to_bic_inv[i]
 
     def bot_to_bic_inv(self, i):
-        """
+        r"""
         Inverse of :meth:`bot_to_bic`.
 
         More Precisely: A dictionary assigning indices of X.bics a list of indices of
@@ -645,7 +645,7 @@ class GenDegenerationGraph(SageObject):
         return self._bot_to_bic_inv[i]
 
     def middle_to_bic_inv(self, enh_profile):
-        """
+        r"""
         Inverse of middle_to_bic.
 
         More Precisely: A dictionary assigning indices of X.bics a list of indices of

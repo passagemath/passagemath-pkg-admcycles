@@ -13,7 +13,7 @@ from admcycles.diffstrata.sig import Signature
 
 
 class EmbeddedLevelGraph(SageObject):
-    """
+    r"""
     LevelGraph inside a generalised stratum.
 
     Note that the points of the enveloping GeneralisedStratum are of the form
@@ -47,7 +47,7 @@ class EmbeddedLevelGraph(SageObject):
     """
 
     def __init__(self, X, LG, dmp, dlevels):
-        """
+        r"""
         Initialises EmbeddedLevelGraph.
 
         Args:
@@ -88,7 +88,7 @@ class EmbeddedLevelGraph(SageObject):
             (self.LG, self.dmp, self.dlevels))
 
     def explain(self):
-        """
+        r"""
         A more user-friendly display of __str__ :-)
         """
         def _list_print(L):
@@ -153,7 +153,7 @@ class EmbeddedLevelGraph(SageObject):
 
     @property
     def ell(self):
-        """
+        r"""
         If self is a BIC: the lcm of the prongs.
 
         Raises:
@@ -239,7 +239,7 @@ class EmbeddedLevelGraph(SageObject):
                 l not in legs_in_res]
 
     def stratum_from_level(self, l, canonicalize=True):
-        """
+        r"""
         Return the LevelStratum at (relative) level l.
 
         INPUT:
@@ -342,7 +342,7 @@ class EmbeddedLevelGraph(SageObject):
 
     @property
     def residue_matrix_from_RT(self):
-        """
+        r"""
         The matrix associated to the residue conditions imposed by the residue theorem
         on each vertex of self.
 
@@ -364,7 +364,7 @@ class EmbeddedLevelGraph(SageObject):
 
     @property
     def full_residue_matrix(self):
-        """
+        r"""
         Residue matrix with GRC conditions and RT conditions (for each vertex).
 
         OUTPUT:
@@ -379,7 +379,7 @@ class EmbeddedLevelGraph(SageObject):
         return M
 
     def residue_zero(self, pole):
-        """
+        r"""
         Check if the residue at pole is forced zero by residue conditions.
 
         NOTE: We DO include the RT on the vertices in this check!
@@ -404,7 +404,7 @@ class EmbeddedLevelGraph(SageObject):
             return False
 
     def level(self, l):
-        """
+        r"""
         The generalised stratum on level l.
 
         Note that this is cached, i.e. on first call, it is stored in the dictionary
@@ -446,7 +446,7 @@ class EmbeddedLevelGraph(SageObject):
         return self.stratum_from_level(l, False)
 
     def edge_orbit(self, edge):
-        """
+        r"""
         The edge orbit of edge in self.
 
         raises a ValueError if edge is not an edge of self.LG
@@ -470,7 +470,7 @@ class EmbeddedLevelGraph(SageObject):
         return s
 
     def len_edge_orbit(self, edge):
-        """
+        r"""
         Length of the edge orbit of edge in self.
 
         Args:
@@ -502,7 +502,7 @@ class EmbeddedLevelGraph(SageObject):
         return stabs
 
     def delta(self, i):
-        """
+        r"""
         Squish all levels except for i.
 
         Note that delta(1) contracts everything except top-level and that the
@@ -524,7 +524,7 @@ class EmbeddedLevelGraph(SageObject):
         return EmbeddedLevelGraph(self.X, newLG, newdmp, newdlevels)
 
     def squish_vertical(self, level):
-        """
+        r"""
         Squish level crossing below level 'level'.
 
         Note that in contrast to the levelgraph method, we work with relative
@@ -566,7 +566,7 @@ class EmbeddedLevelGraph(SageObject):
         return EmbeddedLevelGraph(self.X, newLG, newdmp, newdlevels)
 
     def split(self):
-        """
+        r"""
         Splits embedded BIC self into top and bottom component.
 
         Raises a ValueError if self is not a BIC.
@@ -625,7 +625,7 @@ class EmbeddedLevelGraph(SageObject):
                 'emb_dict_top': self._emb_top, 'emb_dict_bot': self._emb_bot, }
 
     def is_legal(self):
-        """
+        r"""
         Check the R-GRC for self.
 
         Returns:
@@ -735,7 +735,7 @@ class EmbeddedLevelGraph(SageObject):
         return newEmbLG
 
     def is_isomorphic(self, other):
-        """
+        r"""
         Check if self and other are isomorphic (as EmbeddedLevelGraphs).
 
         Args:
@@ -756,7 +756,7 @@ class EmbeddedLevelGraph(SageObject):
 
     @property
     def k_automorphisms(self):
-        """
+        r"""
         The automorphisms of the quotient k-graph.
 
         OUTPUT:
@@ -771,7 +771,7 @@ class EmbeddedLevelGraph(SageObject):
 
     @property
     def automorphisms(self):
-        """
+        r"""
         The automorphisms of self (as automorphisms of the underlying LevelGraph,
         respecting the embedding, see doc of isomorphisms).
 
@@ -785,7 +785,7 @@ class EmbeddedLevelGraph(SageObject):
         return self._automorphisms
 
     def isomorphisms(self, other):
-        """
+        r"""
         Generator yielding the "next" isomorphism of self and other.
 
         Note that while this gives an "isomorphism" from self.LG to other.LG, this
@@ -843,7 +843,7 @@ class EmbeddedLevelGraph(SageObject):
             yield (vmap, lmap_corrected)
 
     def fix_deck(self):
-        """
+        r"""
         If self is a smooth levelgraph, fix the deck transformation of the underlying level graph to match the deck transformation of the ambient stratum.
         """
         if self.LG.edges:
@@ -854,7 +854,7 @@ class EmbeddedLevelGraph(SageObject):
         self.LG.set_deck(self.X.k, new_deck)
 
     def canonical_quotient(self):
-        """
+        r"""
         Return the quotient of self where the legs are relabeled to match
         the signature of the quotient stratum in a canonical way.
         More precisely, we define an order on the points (i, j) of the underlying
@@ -912,7 +912,7 @@ class EmbeddedLevelGraph(SageObject):
         return quot.relabel(legdict)
 
     def _unicode_art_(self):
-        """
+        r"""
         Return unicode art for ``self``.
 
         """

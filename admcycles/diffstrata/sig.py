@@ -1,5 +1,7 @@
-class Signature():
-    """
+from sage.structure.sage_object import SageObject  # pylint: disable=import-error
+
+class Signature(SageObject):
+    r"""
     A signature of a stratum of k-differentials.
 
     Attributes:
@@ -36,7 +38,7 @@ class Signature():
     """
 
     def __init__(self, sig, k=1):
-        """
+        r"""
         Initialise signature
 
         Args:

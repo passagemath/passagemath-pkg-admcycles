@@ -173,7 +173,7 @@ shared_cached = GeneralisedStratumCache
 
 
 class GeneralisedStratum(SageObject):
-    """
+    r"""
     A union of (meromorphic) strata of k-differentials with residue conditions.
     More preciely, we do not work with the strata of k-differentials, but with its embeddings into strata of abelian differentials via the canonical cover construction.
 
@@ -228,42 +228,42 @@ class GeneralisedStratum(SageObject):
 
     @staticmethod
     def clear_shared_cache():
-        """
+        r"""
         Clear all data (of all strata) in the shared cache.
         """
         GeneralisedStratumCache.clear()
 
     @property
     def h0_H(self):
-        """
+        r"""
         The number of connected components of the canonical cover.
         """
         return len(self._sig_list_H)
 
     @property
     def n_H(self):
-        """
+        r"""
         The total number of marked points on the canonical cover.
         """
         return sum([sig.n for sig in self._sig_list_H])
 
     @property
     def n(self):
-        """
+        r"""
         The total number of marked points.
         """
         return sum([sig.n for sig in self.sig_list()])
 
     @property
     def g_H(self):
-        """
+        r"""
         The genera of the components of the canonical cover.
         """
         return [sig.g for sig in self._sig_list_H]
 
     @property
     def g(self):
-        """
+        r"""
         The genera of the components of self.
         """
         return [sig.g for sig in self.sig_list()]
@@ -301,7 +301,7 @@ class GeneralisedStratum(SageObject):
         return rep
 
     def info(self):
-        """
+        r"""
         Print facts about self.
 
         This calculates everything, so could take long(!)
@@ -354,7 +354,7 @@ class GeneralisedStratum(SageObject):
 
     @staticmethod
     def canonicalize_input(sig_list, deck, res_cond):
-        """
+        r"""
         Canonicalize the input datum by sorting it.
 
         # TODO: WE CAN DO BETTER! If the same signature has two different
@@ -386,7 +386,7 @@ class GeneralisedStratum(SageObject):
 
     @cached_method
     def dict_key(self):
-        """
+        r"""
         The key for the cache.
 
         More precisely, we use the canonicalized input and make eveything into a tuple.
@@ -424,14 +424,14 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def deck_orbits(self):
-        """
+        r"""
         Compute the orbits of the deck transformation.
         """
         return get_orbits(self.deck)
 
     @shared_cached
     def gens_G(self):
-        """
+        r"""
         The generators of the group G.
         """
         orbits = self.deck_orbits()
@@ -441,7 +441,7 @@ class GeneralisedStratum(SageObject):
         return gens
 
     def G(self):
-        """
+        r"""
         An iterator over all elements of the group G.
         """
         pows_all = []
@@ -460,7 +460,7 @@ class GeneralisedStratum(SageObject):
             yield elem
 
     def ord_G(self):
-        """
+        r"""
         The order of the group G.
 
         EXAMPLES::
@@ -477,7 +477,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def deck_pow(self, p):
-        """
+        r"""
         Return the p-th power of the deck-transformation.
         """
         if p == 0:
@@ -490,7 +490,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def deck_pows(self):
-        """
+        r"""
         Return a list of all powers of the deck-transformation,
         without duplicates.
         """
@@ -504,7 +504,7 @@ class GeneralisedStratum(SageObject):
         return pows
 
     def additive_generator(self, enh_profile, leg_dict=None):
-        """
+        r"""
         The AdditiveGenerator for the psi-polynomial given by leg_dict on enh_profile.
 
         For example, if psi_2 is the psi-class at leg 2 of enh_profile,
@@ -546,7 +546,7 @@ class GeneralisedStratum(SageObject):
         return admcycles.diffstrata.additivegenerator.AdditiveGenerator.from_hash(self, ag_hash)
 
     def simple_poles(self):
-        """
+        r"""
         Return an iterator over simple poles.
 
         EXAMPLES::
@@ -562,7 +562,7 @@ class GeneralisedStratum(SageObject):
 
     @property
     def h0(self):
-        """
+        r"""
         The number of connected components of self.
 
         EXAMPLES::
@@ -575,7 +575,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def sig_list(self):
-        """
+        r"""
         Return the list of signatures of the quotient by the deck-transformation.
         Note that the components do not need to be primitive k-differentials.
         """
@@ -602,7 +602,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def prim_sig_list(self):
-        """
+        r"""
         For each primitive intermediate quotient yield a tuple
         (k, sig, pre_imgs), where sig is the signature of the primitive
         k-differential and pre_imgs is a tuple (p_1, ..., p_n) where p_l[i] is a pre-image of the i-th entry of sig.
@@ -667,7 +667,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def is_empty(self):
-        """
+        r"""
         Checks if self fails to exist for residue reasons (simple pole with residue forced zero).
 
         Returns:
@@ -688,7 +688,7 @@ class GeneralisedStratum(SageObject):
             return True
 
         def all_zero(poles):
-            """
+            r"""
             Check if all residues are forced to be zero.
             """
             RM = self.smooth_LG.full_residue_matrix
@@ -713,7 +713,7 @@ class GeneralisedStratum(SageObject):
             return True
 
         def all_on_line(k, poles, v):
-            """
+            r"""
             Check if all residues are forced to be on the line spanned by
             the vector v.
             Here the vector v is a vector of k-redisued (!!).
@@ -741,7 +741,7 @@ class GeneralisedStratum(SageObject):
             return False
 
         def sig_of_special_type_1(a, b, c, s):
-            """
+            r"""
             Check if the signature is of the form
             ((2p+b-5)^2;-b,-b-2,(-4^(p-2))) or
             (2p+b-7,2p+b-5;(-b^2),(-4^(p-2)))
@@ -934,7 +934,7 @@ class GeneralisedStratum(SageObject):
         return False
 
     def is_disconnected(self):
-        """
+        r"""
         Return whether self is not connected.
 
         EXAMPLES::
@@ -953,7 +953,7 @@ class GeneralisedStratum(SageObject):
         return self.h0 > 1
 
     def stratum_point_order(self, p):
-        """
+        r"""
         The pole order at the stratum point p.
 
         Args:
@@ -972,7 +972,7 @@ class GeneralisedStratum(SageObject):
     @property
     @shared_cached
     def lookup_list(self):
-        """
+        r"""
         The list of all (ordered) profiles.
 
         Note that starting with SAGE 9.0 profile numbering is no longer deterministic.
@@ -1038,7 +1038,7 @@ class GeneralisedStratum(SageObject):
     @property
     @shared_cached
     def all_graphs(self):
-        """
+        r"""
         Nested list of all EmbeddedLevelGraphs in self.
 
         This list is built on first call.
@@ -1079,7 +1079,7 @@ class GeneralisedStratum(SageObject):
     @property
     @shared_cached
     def smooth_LG(self):
-        """
+        r"""
         The smooth EmbeddedLevelGraph inside a LevelStratum.
 
         Note that the graph might be disconnected!
@@ -1112,7 +1112,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def residue_matrix(self):
-        """
+        r"""
         Calculate the matrix associated to the residue space,
         i.e. a matrix with a line for every residue condition and a column for every pole of self.
 
@@ -1126,7 +1126,7 @@ class GeneralisedStratum(SageObject):
             return self.matrix_from_deck_transformation()
 
     def matrix_from_res_conditions(self, res_conds):
-        """
+        r"""
         Calculate the matrix for a list of residue conditions, i.e.
         a matrix with one line for every residue condition and a column for each pole of self.
 
@@ -1155,7 +1155,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def matrix_from_deck_transformation(self):
-        """
+        r"""
         Calculate the matrix for the deck transformation, i.e.
         a matrix with
         - one line for each pole whose deck-orbit is smaller as k (and whose residue hence is forced to be zero),
@@ -1199,7 +1199,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def dim(self):
-        """
+        r"""
         Return the dimension of the stratum, that is the sum of 2g_i + n_i - 1 - residue conditions -1 for projective.
 
         The residue conditions are given by the rank of the (full!) residue matrix.
@@ -1232,7 +1232,7 @@ class GeneralisedStratum(SageObject):
 
     @property
     def N(self):
-        """
+        r"""
         Unprojectivised dimension of self.
 
         Returns:
@@ -1243,7 +1243,7 @@ class GeneralisedStratum(SageObject):
     @property
     @shared_cached
     def bics(self):
-        """
+        r"""
         Generates all BICs (using bic) as EmbeddedLevelGraphs.
 
         Returns:
@@ -1387,7 +1387,7 @@ class GeneralisedStratum(SageObject):
     # TODO: This should work "smarter", see above.
     @shared_cached
     def explicit_leg_maps(self, enh_profile, enh_deg_profile, only_one=False):
-        """
+        r"""
         Provide explicit leg maps (as list of dictionaries: legs of LG to legs of LG), from
         the graph associated to enh_profile to the one associated to enh_deg_profile.
 
@@ -1459,7 +1459,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def common_degenerations(self, s_enh_profile, o_enh_profile):
-        """
+        r"""
         Find common degenerations of two graphs.
 
         INPUT:
@@ -1513,7 +1513,7 @@ class GeneralisedStratum(SageObject):
 
     # Excess intersection of two additive generators in an ambient graph
     def intersection(self, s_taut_class, o_taut_class, amb_enh_profile=None):
-        """
+        r"""
         Excess intersection of two tautological classes in Chow of ambient_enh_profile.
 
         Raises a RuntimeError if any summand of any tautological class is not on
@@ -1563,7 +1563,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def intersection_AG(self, s_add_gen, o_add_gen, amb_enh_profile=None):
-        """
+        r"""
         Excess intersection formula for two AdditiveGenerators in Chow of amb_enh_profile.
 
         Note that as AdditiveGenerators and enhanced profiles are hashable,
@@ -1639,7 +1639,7 @@ class GeneralisedStratum(SageObject):
             return self.ELGsum(list(summands))
 
     def normal_bundle_alt(self, bic):
-        """
+        r"""
         Alternative normal bundle formular for boundary divisors.
         """
         # TODO
@@ -1676,7 +1676,7 @@ class GeneralisedStratum(SageObject):
         return -psis - boundary
 
     def normal_bundle(self, enh_profile, ambient=None):
-        """
+        r"""
         Normal bundle of enh_profile in ambient.
 
         Note that this is equivalent to cnb(enh_profile, enh_profile, ambient).
@@ -1706,7 +1706,7 @@ class GeneralisedStratum(SageObject):
     # or equivalently in CH^(c+s)(B) where c is the codimension of ambient.
     @shared_cached
     def cnb(self, s_enh_profile, o_enh_profile, amb_enh_profile=None):
-        """
+        r"""
         Common Normal bundle of two graphs in an ambient graph.
 
         Note that for a trivial normal bundle (transversal intersection)
@@ -1782,7 +1782,7 @@ class GeneralisedStratum(SageObject):
     # TODO cache this?
     # @shared_cached
     def gen_pullback(self, add_gen, o_enh_profile, amb_enh_profile=None):
-        """
+        r"""
         Generalised pullback of additive generator to o_enh_profile in amb_enh_profile.
 
         Args:
@@ -1838,7 +1838,7 @@ class GeneralisedStratum(SageObject):
 
     def gen_pullback_taut(self, taut_class, o_enh_profile,
                           amb_enh_profile=None):
-        """
+        r"""
         Generalised pullback of tautological class to o_enh_profile in amb_enh_profile.
 
         This simply returns the ELGSum of gen_pullback of all AdditiveGenerators.
@@ -1864,7 +1864,7 @@ class GeneralisedStratum(SageObject):
     # marked points go ... (see discussion above)
     @shared_cached
     def explicit_edge_becomes_long(self, enh_profile, edge):
-        """
+        r"""
         A list of enhanced profiles where the (explicit) edge 'edge' became long.
 
         We go through the codim one degenerations of enh_profile and check
@@ -1917,7 +1917,7 @@ class GeneralisedStratum(SageObject):
     @shared_cached
     def explicit_edges_between_levels(
             self, enh_profile, start_level, stop_level):
-        """
+        r"""
         Edges going from (relative) level start_level to (relative) level stop_level.
 
         Note that we assume here that edges respect the level structure, i.e.
@@ -1965,7 +1965,7 @@ class GeneralisedStratum(SageObject):
     # Note that this check is bypassed if the input profile is irreducible.
     @shared_cached
     def codim_one_degenerations(self, enh_profile):
-        """
+        r"""
         Degenerations of enh_profile with one more level.
 
         Raises a RuntimeError if we find a degeneration that doesn't squish
@@ -2021,7 +2021,7 @@ class GeneralisedStratum(SageObject):
     @shared_cached
     def codim_one_common_undegenerations(
             self, s_enh_profile, o_enh_profile, amb_enh_profile=None):
-        """
+        r"""
         Profiles that are 1-level degenerations of amb_enh_profile and include
         s_enh_profile and o_enh_profile.
 
@@ -2049,7 +2049,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def minimal_common_undegeneration(self, s_enh_profile, o_enh_profile):
-        """
+        r"""
         The minimal dimension graph that is undegeneration of both s_enh_profile
         and o_enh_profile.
 
@@ -2087,7 +2087,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def is_degeneration(self, s_enh_profile, o_enh_profile):
-        """
+        r"""
         Check if s_enh_profile is a degeneration of o_enh_profile.
 
         Args:
@@ -2134,7 +2134,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def squish(self, enh_profile, l):
-        """
+        r"""
         Squish level l of the graph associated to enh_profile. Returns the enhanced profile
         associated to the squished graph.
 
@@ -2180,7 +2180,7 @@ class GeneralisedStratum(SageObject):
     # implies i > j).
     @shared_cached
     def lies_over(self, i, j):
-        """
+        r"""
         Determine if (i,j) is a 3-level graph.
 
         INPUT:
@@ -2207,7 +2207,7 @@ class GeneralisedStratum(SageObject):
     # Merging profiles (with respect to lies_over)
     @shared_cached
     def merge_profiles(self, p, q):
-        """
+        r"""
         Merge profiles with respect to the ordering "lies_over".
 
         Args:
@@ -2267,7 +2267,7 @@ class GeneralisedStratum(SageObject):
     ###
 
     def lookup_graph(self, bic_list, index=0):
-        """
+        r"""
         Return the graph associated to an enhanced profile.
 
         Note that starting in SAGE 9.0 profile numbering will change between sessions!
@@ -2301,7 +2301,7 @@ class GeneralisedStratum(SageObject):
             return None
 
     def lookup(self, bic_list, quiet=True):
-        """
+        r"""
         Take a profile (i.e. a list of indices of BIC) and return the corresponding
         EmbeddedLevelGraphs (i.e. the product of these BICs).
 
@@ -2444,7 +2444,7 @@ class GeneralisedStratum(SageObject):
     @shared_cached
     def sub_graph_from_level(self, enh_profile, l,
                              direction='below', return_split_edges=False):
-        """
+        r"""
         Extract an EmbeddedLevelGraph from the subgraph of enh_profile that is either
         above or below level l.
 
@@ -2588,7 +2588,7 @@ class GeneralisedStratum(SageObject):
 
     # @shared_cached
     def split_graph_at_level(self, enh_profile, l):
-        """
+        r"""
         Splits enh_profile self into top and bottom component at level l.
 
         (Note that the 'cut' occurs right above level l, i.e. to get the top level
@@ -2653,7 +2653,7 @@ class GeneralisedStratum(SageObject):
 
     # @shared_cached
     def doublesplit(self, enh_profile):
-        """
+        r"""
         Splits embedded 3-level graph into top, middle and bottom component, along with
         all the information required (by clutch) to reconstruct self.
 
@@ -2787,7 +2787,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def three_level_profile_for_level(self, enh_profile, l):
-        """
+        r"""
         Find the 3-level graph that has level l of enh_profile as its middle level.
 
         A RuntimeError is raised if no unique (or no) 3-level graph is found.
@@ -2820,7 +2820,7 @@ class GeneralisedStratum(SageObject):
 
     # @shared_cached
     def doublesplit_graph_before_and_after_level(self, enh_profile, l):
-        """
+        r"""
         Split the graph enh_profile directly above and below level l.
 
         This can be used for gluing an arbitrary degeneration of level l into enh_profile.
@@ -2932,7 +2932,7 @@ class GeneralisedStratum(SageObject):
 
     # @shared_cached
     def splitting_info_at_level(self, enh_profile, l):
-        """
+        r"""
         Retrieve the splitting and embedding dictionaries for splitting at level l,
         as well as the level in 'standard form', i.e. as either:
 
@@ -3000,7 +3000,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def enhanced_profiles_of_length(self, l, quiet=True):
-        """
+        r"""
         A little helper for generating all enhanced profiles in self of a given length.
 
         Note that this generates the *entire* lookup_list first!
@@ -3043,7 +3043,7 @@ class GeneralisedStratum(SageObject):
     #########################################################
 
     def check_dims(self, codim=None, quiet=False):
-        """
+        r"""
         Check if, for each non-horizontal level graph of codimension codim
         the dimensions of the levels add up to the dimension of the level graph
         (dim of stratum - codim).
@@ -3127,7 +3127,7 @@ class GeneralisedStratum(SageObject):
     ###########
     # Chern class calculation:
     def psi_H(self, leg):
-        """
+        r"""
         CURRENTLY ONLY ALLOWED FOR CONNECTED STRATA!!!!
 
         The psi class on the open stratum at leg.
@@ -3148,7 +3148,7 @@ class GeneralisedStratum(SageObject):
 
     # @shared_cached
     def taut_from_graph(self, profile, index=0):
-        """
+        r"""
         Tautological class from the graph with enhanced profile (profile, index).
 
         INPUT:
@@ -3163,7 +3163,7 @@ class GeneralisedStratum(SageObject):
         return self.additive_generator((tuple(profile), index)).as_taut()
 
     def ELGsum(self, L):
-        """
+        r"""
         Sum of tautological classes.
 
         This is generally faster than += (i.e. sum()), because reduce is only called
@@ -3184,7 +3184,7 @@ class GeneralisedStratum(SageObject):
             self, new_psi_list)
 
     def pow(self, T, k, amb=None):
-        """
+        r"""
         Calculate T^k with ambient amb.
 
         Args:
@@ -3206,7 +3206,7 @@ class GeneralisedStratum(SageObject):
         return prod
 
     def exp(self, T, amb=None, quiet=True, prod=True, stop=None):
-        """
+        r"""
         (Formal) exp of a Tautological Class.
 
         This is done (by default) by calculating exp of every AdditiveGenerator
@@ -3257,7 +3257,7 @@ class GeneralisedStratum(SageObject):
         return AG.exp(l, amb=None) - self.ONE
 
     def td_contrib(self, l, T, amb=None):
-        """
+        r"""
         (Formal) td^-1 contribution, i.e. (1-exp(-l*T))/T.
 
         Args:
@@ -3277,7 +3277,7 @@ class GeneralisedStratum(SageObject):
 
     @property
     def xi(self):
-        """
+        r"""
         xi of self in terms of psi and BICs according to Sauvaget's formula.
 
         Note that we first find an "optimal" leg.
@@ -3307,7 +3307,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def xi_pow_explicit(self, n):
-        """
+        r"""
         Cached method for calculating powers of xi by explicit squaring
         self.xi.
         Note that this is significanly slower then self.xi_pow.
@@ -3331,7 +3331,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def xi_with_leg(self, leg=None, quiet=True, with_leg=False):
-        """
+        r"""
         xi class of self expressed using Sauvaget's relation (with optionally a choice of leg)
 
         INPUT:
@@ -3407,7 +3407,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def xi_pow(self, d, l=None):
-        """
+        r"""
         Cached method for calculating powers of xi.
         See also `xi_pow_immediate_evaluation()`.
 
@@ -3452,7 +3452,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def xi_pow_immediate_evaluation(self, d, l=None):
-        """
+        r"""
         Cached method for calculating the evaluations of powers of xi.
         This is significantly faster then self.xi_pow(d).evaluate().
 
@@ -3505,7 +3505,7 @@ class GeneralisedStratum(SageObject):
         return res
 
     def _choose_leg_for_sauvaget_relation(self, quiet=True):
-        """
+        r"""
         Choose the best leg for Sauvaget's relation, i.e. the one that appears on bottom
         level for the fewest BICs.
 
@@ -3560,7 +3560,7 @@ class GeneralisedStratum(SageObject):
         return (best_leg, order, best_bot_list)
 
     def bics_with_leg_on_bottom(self, l):
-        """
+        r"""
         A list of BICs where l is on bottom level.
 
         Args:
@@ -3592,7 +3592,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def xi_at_level(self, l, enh_profile, leg=None, quiet=True):
-        """
+        r"""
         Pullback of xi on level l to enh_profile.
 
         This corresponds to xi_Gamma^[i] in the paper.
@@ -3666,7 +3666,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def glue_AG_at_level(self, AG, enh_profile, l):
-        """
+        r"""
         Glue an AdditiveGenerator into level l of enh_profile.
 
         Note that AG must be an AdditiveGenerator on the level obtained via
@@ -3790,7 +3790,7 @@ class GeneralisedStratum(SageObject):
         return (stack_factor, glued_AG)
 
     def calL(self, enh_profile=None, l=0):
-        """
+        r"""
         The error term of the normal bundle on level l of enh_profile * -ll
         (pulled back to enh_profile)
 
@@ -3829,7 +3829,7 @@ class GeneralisedStratum(SageObject):
 
     @property
     def c1_E(self):
-        """
+        r"""
         The first chern class of Omega^1(log) (Thm 1.1).
 
         OUTPUT:
@@ -3846,7 +3846,7 @@ class GeneralisedStratum(SageObject):
 
     @property
     def c2_E(self):
-        """
+        r"""
         A direct formula for the second Chern class.
 
         Returns:
@@ -3876,7 +3876,7 @@ class GeneralisedStratum(SageObject):
 
     @property
     def c1(self):
-        """
+        r"""
         The first chern class of Omega^1(log D_hor).
 
         OUTPUT:
@@ -3893,7 +3893,7 @@ class GeneralisedStratum(SageObject):
 
     @property
     def c1_pushforward(self):
-        """
+        r"""
         The push forward to M_g,n of the first chern class of Omega^1, including the horizontal divisor.
 
         OUTPUT:
@@ -3922,7 +3922,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def ch1_pow(self, n):
-        """
+        r"""
         A direct formula for powers of ch_1
 
         Args:
@@ -3956,7 +3956,7 @@ class GeneralisedStratum(SageObject):
 
     @property
     def ch2_E(self):
-        """
+        r"""
         A direct formula for ch_2.
 
         Returns:
@@ -3982,7 +3982,7 @@ class GeneralisedStratum(SageObject):
         return self.k / QQ(self.ord_G()) * self.ELGsum(ch2E)
 
     def ch_E_alt(self, d):
-        """
+        r"""
         A formula for the Chern character.
 
         Args:
@@ -4018,7 +4018,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def exp_xi(self, quiet=True):
-        """
+        r"""
         Calculate exp(xi) using that no powers higher than 2g appear for connected
         holomorphic strata.
 
@@ -4043,7 +4043,7 @@ class GeneralisedStratum(SageObject):
         return self.exp(self.xi, quiet=quiet, stop=stop)
 
     def xi_at_level_pow(self, level, enh_profile, exponent):
-        """
+        r"""
         Calculate powers of xi_at_level (using ambient enh_profile).
 
         Note that when working with xi_at_level on enh_profile, multiplication
@@ -4091,7 +4091,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def exp_L(self, quiet=True):
-        """
+        r"""
         exp(calL)
 
         Args:
@@ -4104,7 +4104,7 @@ class GeneralisedStratum(SageObject):
 
     @property
     def P_B(self):
-        """
+        r"""
         The twisted Chern character of self, see sec 9 of the paper.
 
         Returns:
@@ -4144,7 +4144,7 @@ class GeneralisedStratum(SageObject):
         return self.ELGsum(PB)
 
     def charToPol(self, ch, upto=None, quiet=True):
-        """
+        r"""
         Newton's identity to recursively translate the Chern character into the
         Chern polynomial.
 
@@ -4177,7 +4177,7 @@ class GeneralisedStratum(SageObject):
         return E
 
     def top_chern_class_alt(self, quiet=True):
-        """
+        r"""
         Top chern class from Chern polynomial.
 
         Args:
@@ -4207,7 +4207,7 @@ class GeneralisedStratum(SageObject):
         return self.ELGsum(top_c)
 
     def top_chern_class_direct(self, quiet=True):
-        """
+        r"""
         A direct formula for the top Chern class using only xi_at_level.
 
         Args:
@@ -4243,7 +4243,7 @@ class GeneralisedStratum(SageObject):
         return self.ELGsum(top_c)
 
     def top_xi_at_level_comparison(self, ep, quiet=False):
-        """
+        r"""
         Comparison of level-wise computation vs xi_at_level.
 
         Args:
@@ -4297,7 +4297,7 @@ class GeneralisedStratum(SageObject):
         return tot_prod == xi_at_level_prod
 
     def top_xi_at_level(self, ep, level, quiet=True):
-        """
+        r"""
         Evaluate the top xi power on a level.
 
         Note that this is _not_ computed on self but on the GeneralisedStratum
@@ -4359,7 +4359,7 @@ class GeneralisedStratum(SageObject):
         return TOP_XIS[key]
 
     def euler_char_immediate_evaluation(self, quiet=True):
-        """
+        r"""
         Calculate the (Orbifold) Euler characteristic of self by evaluating top xi
         powers on levels.
 
@@ -4425,7 +4425,7 @@ class GeneralisedStratum(SageObject):
         return (-1)**N * ec * self.k / QQ(self.ord_G())
 
     def euler_characteristic(self):
-        """
+        r"""
         Calculate the (Orbifold) Euler characteristic of self by evaluating top xi
         powers on levels. See also euler_char_immediate_evaluation.
 
@@ -4442,7 +4442,7 @@ class GeneralisedStratum(SageObject):
         return self.euler_char_immediate_evaluation()
 
     def euler_char_via_top_chern(self, quiet=True, alg='direct'):
-        """
+        r"""
         Calculate the (Orbifold) Euler characteristic of self by computing the top
         Chern class and evaluating this.
 
@@ -4485,7 +4485,7 @@ class GeneralisedStratum(SageObject):
         return (-1)**self.dim() * tcc.evaluate(quiet=True)
 
     def euler_char_from_fundamental_class(self, cls):
-        """
+        r"""
         Given the fundamental class of a linear submanifold in M_g,n computes
         the Euler characteristic of the linear submanifold.
         """
@@ -4530,7 +4530,7 @@ class GeneralisedStratum(SageObject):
 
     def top_chern_class(self, inside=True, prod=True,
                         top=False, quiet=True, alg='fast'):
-        """
+        r"""
         Compute the top Chern class from the Chern polynomial via the Chern character.
 
         This uses chern_poly.
@@ -4563,7 +4563,7 @@ class GeneralisedStratum(SageObject):
 
     def chern_poly(self, inside=True, prod=True, top=False,
                    quiet=True, alg='fast', upto=None):
-        """
+        r"""
         The Chern polynomial calculated from the Chern character.
 
         The optional keyword argument alg determines how the Chern character
@@ -4608,7 +4608,7 @@ class GeneralisedStratum(SageObject):
         return self.charToPol(ch, quiet=quiet, upto=upto)
 
     def chern_class(self, n, quiet=True):
-        """
+        r"""
         A direct formula for the n-th Chern class of the tangent bundle of self.
 
         Args:
@@ -4665,7 +4665,7 @@ class GeneralisedStratum(SageObject):
         return self.ELGsum(c_n)
 
     def ch_E_prod(self, quiet=True):
-        """
+        r"""
         The product version of the Chern character formula.
 
         Args:
@@ -4698,7 +4698,7 @@ class GeneralisedStratum(SageObject):
         return self.exp_xi(quiet=quiet) * self.ELGsum(ch_E)
 
     def ch_E_fast(self, quiet=True):
-        """
+        r"""
         A more direct (and faster) formula for the Chern character (see sec 9 of the paper).
 
         Args:
@@ -4737,7 +4737,7 @@ class GeneralisedStratum(SageObject):
         return self.ELGsum(ch_E)
 
     def top_chern_alt(self):
-        """
+        r"""
         The top Chern class of self.
 
         This is computed by calculating the Chern polynomial
@@ -4751,7 +4751,7 @@ class GeneralisedStratum(SageObject):
         return self.charToPol(self.P_B * self.exp_L())[-1]
 
     def first_term(self, top=False, quiet=True):
-        """
+        r"""
         The calculation of (N*self.exp_xi() - self.ONE)*self.exp_L() split into
         pieces with more debugging outputs (calculation can take a LONG time!)
 
@@ -4804,7 +4804,7 @@ class GeneralisedStratum(SageObject):
         return res
 
     def ch_E(self, inside=True, prod=True, top=False, quiet=True):
-        """
+        r"""
         The Chern character (according to sec. 9 of the paper)
 
         Args:
@@ -4891,7 +4891,7 @@ class GeneralisedStratum(SageObject):
     ################################################################
 
     def res_stratum_class(self, cond, debug=False):
-        """
+        r"""
         The class of the stratum cut out by cond inside self.
 
         INPUT:
@@ -4938,7 +4938,7 @@ class GeneralisedStratum(SageObject):
 
     def adm_evaluate(self, stgraph, psis, sig, g, quiet=False,
                      admcycles_output=False):
-        """
+        r"""
         Evaluate the psi monomial on a (connected) stratum without residue conditions
         using admcycles.
 
@@ -4998,7 +4998,7 @@ class GeneralisedStratum(SageObject):
             return ADM_EVALS[key]
 
     def remove_res_cond(self, psis=None, canonicalize=True):
-        """
+        r"""
         Remove residue conditions until the rank drops (or there are none left).
 
         We return the stratum with fewer residue conditions and, in
@@ -5087,7 +5087,7 @@ class GeneralisedStratum(SageObject):
         return new_class
 
     def zeroStratumClass(self):
-        """
+        r"""
         Check if self splits, i.e. if a subset of vertices can be scaled
         independently (then the stratum class is ZERO).
 
@@ -5147,7 +5147,7 @@ class GeneralisedStratum(SageObject):
 
     def evaluate_H(self, psis={}, quiet=False, warnings_only=False,
                    admcycles_output=False):
-        """
+        r"""
         Evaluate the psi monomial psis on self.
 
         Psis is a dictionary legs of self.smooth_LG -> exponents encoding a psi monomial.
@@ -5330,7 +5330,7 @@ class GeneralisedStratum(SageObject):
 
     @property
     def kappa_1(self):
-        """
+        r"""
         The Mumford class of self.
 
         Note that kappa_1_AC = kappa_1 + sum(psis)
@@ -5356,7 +5356,7 @@ class GeneralisedStratum(SageObject):
 
     @property
     def kappa_1_AC(self):
-        """
+        r"""
         The Arbarello--Cornalba class of self.
 
         Note that this 'corresponds' to admcycles kappaclass.
@@ -5432,7 +5432,7 @@ class GeneralisedStratum(SageObject):
 
     @property
     def kappa_EKZ(self):
-        """
+        r"""
         The EKZ kappa, i.e. sum m_i*(m_i+2)/(m_i+1) for self.
 
         Raises:
@@ -5455,7 +5455,7 @@ class GeneralisedStratum(SageObject):
         return sum(QQ(m * (m + 2)) / QQ(m + 1) for m in sigs)
 
     def horizontal_pushforward(self, graphs=None, psis=None):
-        """
+        r"""
         By default the total horizontal boundary.
         In general: takes an iterator (e.g. _horizontal_pf_iter) and
         sums over the second item (the pushforward classes)
@@ -5475,7 +5475,7 @@ class GeneralisedStratum(SageObject):
         return sum(hpf for _, hpf in graphs)
 
     def _horizontal_pf_iter(self, psis=None):
-        """
+        r"""
         Iterate over the components of the pushforward of the
         horizontal boundary.
 
@@ -5556,7 +5556,7 @@ class GeneralisedStratum(SageObject):
                 yield G, stack_factor * psi_contr * ptc.pushforward()
 
     def masur_veech_volume(self, conjectural=False):
-        """
+        r"""
         If self is a connected stratum of holomorphic differentials,
         calculate the Masur-Veech volume of self using the formula [CMSZ2020]_
         of Chen-Möller-Sauvaget-Zagier.
@@ -5620,7 +5620,7 @@ class GeneralisedStratum(SageObject):
 
 
 class Stratum(GeneralisedStratum):
-    """
+    r"""
     A simpler frontend for a GeneralisedStratum with one component and
     no residue conditions.
     """
@@ -5650,7 +5650,7 @@ class Stratum(GeneralisedStratum):
             self.k_psi_dict = k_psi_dict
 
     def psi(self, l):
-        """
+        r"""
         The psi class on the open stratum at leg.
 
         Args:
@@ -5669,7 +5669,7 @@ class Stratum(GeneralisedStratum):
 
 
 class LevelStratum(GeneralisedStratum):
-    """
+    r"""
     A stratum that appears as a level of a levelgraph.
 
     This is a ``GeneralisedStratum`` together with a dictionary mapping the
@@ -5744,14 +5744,14 @@ class LevelStratum(GeneralisedStratum):
     # to use them for the points of the graph. The leg_dicts translate between these,
     # we make this a little more user friendly.
     def stratum_number(self, n):
-        """
+        r"""
         Returns a tuple (i,j) for the point j on the component i that corresponds
         to the leg n of the graph.
         """
         return self._leg_dict[n]
 
     def leg_number(self, n):
-        """
+        r"""
         Returns the leg number (of the graph G) that corresponds to the psi class
         number n.
         """

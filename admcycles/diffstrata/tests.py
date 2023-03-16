@@ -18,7 +18,7 @@ import admcycles.admcycles
 
 
 def test_calL(sig):
-    """
+    r"""
     Compare calL and the 'error term' of cnb.
 
     EXAMPLES::
@@ -35,7 +35,7 @@ def test_calL(sig):
 
 
 def meromorphic_tests():
-    """
+    r"""
     EXAMPLES::
 
         sage: from admcycles.diffstrata import *
@@ -65,7 +65,7 @@ def meromorphic_tests():
 
 
 def gengenustwotests():
-    """
+    r"""
     EXAMPLES::
 
         sage: from admcycles.diffstrata import *
@@ -105,7 +105,7 @@ def gengenustwotests():
 
 
 def genusthreetests():
-    """
+    r"""
     Testing Normal bundles in min stratum (4):
 
     EXAMPLES::
@@ -128,7 +128,7 @@ def genusthreetests():
 
 
 def genusfourtests():
-    """
+    r"""
     Tests in H(6): (think of smart NB test...)
 
     EXAMPLES::
@@ -140,7 +140,7 @@ def genusfourtests():
 
 
 class BananaSuite:
-    """
+    r"""
     A frontend for the Stratum (k, 1, -k-1).
 
     This class models the situation of sec 10.2 of CMZ20
@@ -150,7 +150,7 @@ class BananaSuite:
     """
 
     def __init__(self, k):
-        """
+        r"""
         Initialise the genus 1 stratum (k, 1, -k-1).
 
         Args:
@@ -160,7 +160,7 @@ class BananaSuite:
         self._X = GeneralisedStratum([Signature((k, 1, -k - 1))])
 
     def D(self, i, a=1):
-        """
+        r"""
         The divisor using the notation of Sec. 10.2.
 
         Args:
@@ -211,7 +211,7 @@ class BananaSuite:
             return None
 
     def check(self, quiet=False):
-        """
+        r"""
         Check Prop 10.1
 
         Args:
@@ -244,7 +244,7 @@ class BananaSuite:
         return all(check_list)
 
     def banana_tests(self):
-        """
+        r"""
         EXAMPLES::
 
             sage: from admcycles.diffstrata.tests import BananaSuite
@@ -281,7 +281,7 @@ class BananaSuite:
 
 
 def rGRCtests():
-    """
+    r"""
     Test the surjectivity of the _to_bic maps.
 
     EXAMPLES::
@@ -295,7 +295,7 @@ def rGRCtests():
 
 
 def middle_level_degeneration(sig):
-    """
+    r"""
     Check if gluing in middle bics gives (at least as a set) all length three profiles.
 
     Maybe think of some more sophisticated test...
@@ -323,7 +323,7 @@ def middle_level_degeneration(sig):
 
 
 def leg_test(sig, quiet=False):
-    """
+    r"""
     Tests on each dimension 1 graphs of the stratum with signature sig:
     We test on each one-dimensional level if the evaluation of the xi glued in at
     that level is the same (for every leg!) as the product of the graph with xi on
@@ -375,7 +375,7 @@ def leg_test(sig, quiet=False):
 
 
 def stratumclasstests():
-    """
+    r"""
     Tests of stratum class calculations.
 
     EXAMPLES::
@@ -389,7 +389,7 @@ def stratumclasstests():
 
 
 def commutativity_check(sig):
-    """
+    r"""
     Run a (large) commutativity check on Stratum(sig)
     to check the normal bundle.
 
@@ -424,7 +424,7 @@ def commutativity_check(sig):
 
 
 def c2_banana_tests(k):
-    """
+    r"""
     Check c2 evaluation for the bananas.
 
     Args:
@@ -446,7 +446,7 @@ def c2_banana_tests(k):
 
 
 def c2_test(sig):
-    """
+    r"""
     Compare c2_E to (ch_1^2 - 2ch_2)/2.
 
     EXAMPLES::
@@ -463,7 +463,7 @@ def c2_test(sig):
 
 
 def c1_test(k):
-    """
+    r"""
     Check the Euler characteristic of (k,-k) (modular curves).
 
     EXAMPLES::
@@ -476,7 +476,7 @@ def c1_test(k):
 
 
 def ch1_pow_test(sig_tuple, deg=3):
-    """
+    r"""
     Compare ch1_pow(deg) to c1^deg in Stratum(sig_tuple).
 
     We multiply with classes to obtain top-degree and then
@@ -524,7 +524,7 @@ def ch1_pow_test(sig_tuple, deg=3):
 
 
 def chern_poly_test(sig):
-    """
+    r"""
     Compare chern_poly and chern_class.
 
     We multiply with classes to obtain top-degree and then
@@ -600,7 +600,7 @@ def chern_poly_test(sig):
 
 
 def chern_poly_tests(sig_list):
-    """
+    r"""
     Apply chern_poly_test to a list of signatures.
 
     Args:
@@ -633,7 +633,7 @@ def chern_poly_tests(sig_list):
 
 
 class C3_coefficient_hunter:
-    """
+    r"""
     A class that illustrates how to use symbolic variables to
     test coefficients in explicit formulas of c_k.
     """
@@ -709,12 +709,12 @@ class C3_coefficient_hunter:
 
 
 class IntersectionMatrix:
-    """
+    r"""
     The intersection matrix of a stratum.
     """
 
     def __init__(self, sig):
-        """
+        r"""
         Initialise stratum and cache.
 
         Args:
@@ -726,7 +726,7 @@ class IntersectionMatrix:
 
     @cached_method
     def codim_xis(self, k):
-        """
+        r"""
         Classes of codimension k, that graphs with <= k levels
         with xi powers on levels to reach deg k.
 
@@ -778,7 +778,7 @@ class IntersectionMatrix:
 
     @cached_method
     def int_matrix(self, k=1):
-        """
+        r"""
         Matrix of evaluations of top-degree classes (products of codim_xis(k)
         and codim_xis(dim-k)).
 
@@ -805,7 +805,7 @@ class IntersectionMatrix:
         return M
 
     def codim_one_summary(self):
-        """
+        r"""
         Display codim 1 matrix summary.
         """
         print(self.X)
@@ -814,7 +814,7 @@ class IntersectionMatrix:
         print('Codim 1: Rank of %r x %r matrix: %r' % (len(M), len(M[0]), rk))
 
     def summary(self):
-        """
+        r"""
         Summary of matrices in all codimensions.
         """
         print(self.X)
@@ -825,7 +825,7 @@ class IntersectionMatrix:
                   (k, len(M), len(M[0]), rk))
 
     def print_matrix(self, k=1):
-        """
+        r"""
         Human readable output of int_matrix(k) values.
 
         Args:
@@ -835,7 +835,7 @@ class IntersectionMatrix:
             self.print_row(row + 1, k)
 
     def info(self, i, k=1):
-        """
+        r"""
         A string representation of the i-th codim k class.
 
         Args:
@@ -854,7 +854,7 @@ class IntersectionMatrix:
         return s
 
     def entry(self, row, col, k=1):
-        """
+        r"""
         Human-readable representation of the entry row, col of int_matrix(k).
 
         Note that this prints the classes being multiplied, not the values.
@@ -871,7 +871,7 @@ class IntersectionMatrix:
         return self.info(row - 1, k) + ' * ' + self.info(col - 1, self.X.dim() - k)
 
     def print_row(self, row, k=1):
-        """
+        r"""
         Human-readable output of the row of int_matrix(k)
 
         Args:
@@ -886,7 +886,7 @@ class IntersectionMatrix:
                   (col + 1, self.entry(row, col + 1, k), value))
 
     def print_col(self, col, k=1):
-        """
+        r"""
         Human-readable output of the col of int_matrix(k)
 
         Args:

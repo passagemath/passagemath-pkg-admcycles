@@ -20,7 +20,7 @@ import admcycles.diffstrata.sig
 
 
 def unite_embedded_graphs(X, gen_LGs):
-    """
+    r"""
     Create a (disconnected) EmbeddedLevelGraph from a tuple of tuples that generate EmbeddedLevelGraphs.
 
     (The name is slightly misleading, but of course it does not make sense to actually unite two complete
@@ -146,7 +146,7 @@ def prod_of_level_graph(X, LG, part_embs):
 
 
 def sort_with_dict(l):
-    """
+    r"""
     Sort a list and provide a dictionary relating old and new indices.
 
     If x had index i in l, then x has index sorted_dict[i] in the sorted l.
@@ -168,7 +168,7 @@ def sort_with_dict(l):
 
 
 def get_squished_level(deg_ep, ep):
-    """
+    r"""
     Get the (relative) level number of the level squished in ep.
 
     This is the index of the corresponding BIC in the profile.
@@ -217,7 +217,7 @@ def get_orbits(d):
 
 
 def hash_AG(leg_dict, enh_profile):
-    """
+    r"""
     The hash of an AdditiveGenerator, built from the psis and the enhanced profile.
 
     The hash-tuple is (leg-tuple,profile,index), where profile is
@@ -239,7 +239,7 @@ def hash_AG(leg_dict, enh_profile):
 
 
 def adm_key(k, sig, psis):
-    """
+    r"""
     The hash of a psi monomial on a connected stratum without residue conditions.
 
     This is used for caching the values computed using admcycles (using

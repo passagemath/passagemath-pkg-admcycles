@@ -15,7 +15,7 @@ from admcycles.diffstrata.auxiliary import hash_AG
 
 
 class AdditiveGenerator (SageObject):
-    """
+    r"""
     Product of Psi classes on an EmbeddedLevelGraph (of a stratum X).
 
     The information of a product of psi-class on an EmbeddedLevelGraph, i.e. a
@@ -30,7 +30,7 @@ class AdditiveGenerator (SageObject):
     """
 
     def __init__(self, X, enh_profile, leg_dict=None):
-        """
+        r"""
         AdditiveGenerator for psi polynomial given by leg_dict on graph
         corresponding to enh_profile in X.
 
@@ -64,7 +64,7 @@ class AdditiveGenerator (SageObject):
 
     @classmethod
     def from_hash(cls, X, hash):
-        """
+        r"""
         AdditiveGenerator from a hash generated with hash_AG.
 
         Args:
@@ -106,7 +106,7 @@ class AdditiveGenerator (SageObject):
         return str
 
     def __mul__(self, other):
-        """
+        r"""
         Multiply to psi products on the same graph (add dictionaries).
 
         Args:
@@ -151,7 +151,7 @@ class AdditiveGenerator (SageObject):
 
     @property
     def psi_degree(self):
-        """
+        r"""
         Sum of powers of psi classes of self.
         """
         if self._leg_dict is None:
@@ -161,7 +161,7 @@ class AdditiveGenerator (SageObject):
 
     @cached_method
     def dim_check(self):
-        """
+        r"""
         Check if, on any level, the psi degree is higher than the dimension.
 
         Returns:
@@ -183,7 +183,7 @@ class AdditiveGenerator (SageObject):
 
     @property
     def codim(self):
-        """
+        r"""
         The codimension of the graph (number of levels)
 
         Returns:
@@ -193,7 +193,7 @@ class AdditiveGenerator (SageObject):
 
     @property
     def degree(self):
-        """
+        r"""
         Degree of class, i.e. codimension of graph + psi-degree
 
         Returns:
@@ -208,14 +208,14 @@ class AdditiveGenerator (SageObject):
 
     @property
     def level_dict(self):
-        """
+        r"""
         The dictionary mapping leg -> level
         """
         return self._level_dict
 
     @property
     def inv_level_dict(self):
-        """
+        r"""
         The dictionary mapping level -> list of legs on level.
 
         Returns:
@@ -225,7 +225,7 @@ class AdditiveGenerator (SageObject):
 
     @cached_method
     def degree_on_level(self, level):
-        """
+        r"""
         Total degree of psi classes on level.
 
         Args:
@@ -248,7 +248,7 @@ class AdditiveGenerator (SageObject):
             return 0
 
     def level(self, level_number):
-        """
+        r"""
         Level of underlying graph.
 
         Args:
@@ -261,7 +261,7 @@ class AdditiveGenerator (SageObject):
 
     @cached_method
     def level_dim(self, level_number):
-        """
+        r"""
         Dimension of level level_number.
 
         Args:
@@ -275,7 +275,7 @@ class AdditiveGenerator (SageObject):
 
     @property
     def stack_factor(self):
-        """
+        r"""
         The stack factor, that is the product of the prongs of the underlying graph
         divided by the product of the ells of the BICs and the automorphisms.
 
@@ -327,7 +327,7 @@ class AdditiveGenerator (SageObject):
 
     @cached_method
     def as_taut(self):
-        """
+        r"""
         Helper method, returns [(1,self)] as default input to ELGTautClass.
         """
         return admcycles.diffstrata.elgtautclass.ELGTautClass(self._X, [
@@ -335,7 +335,7 @@ class AdditiveGenerator (SageObject):
 
     @cached_method
     def is_in_ambient(self, ambient_enh_profile):
-        """
+        r"""
         Check if ambient_enh_profile is an ambient graph, i.e. self is a degeneration
         of ambient_enh_profile.
 
@@ -352,7 +352,7 @@ class AdditiveGenerator (SageObject):
 
     @cached_method
     def pow(self, n, amb=None):
-        """
+        r"""
         Recursively calculate the n-th power of self (in amb), caching all results.
 
         Args:
@@ -373,7 +373,7 @@ class AdditiveGenerator (SageObject):
 
     @cached_method
     def exp(self, c, amb=None, stop=None):
-        """
+        r"""
         exp(c * self) in CH(amb), calculated via exp_list.
 
         Args:
@@ -394,7 +394,7 @@ class AdditiveGenerator (SageObject):
 
     @cached_method
     def exp_list(self, c, amb=None, stop=None):
-        """
+        r"""
         Calculate exp(c * self) in CH(amb).
 
         We calculate exp as a sum of powers (using self.pow, i.e. cached)
@@ -433,7 +433,7 @@ class AdditiveGenerator (SageObject):
         return e
 
     def pull_back(self, deg_enh_profile):
-        """
+        r"""
         Pull back self to the graph associated to deg_enh_profile.
 
         Note that this returns an ELGTautClass as there could be several maps.
@@ -479,7 +479,7 @@ class AdditiveGenerator (SageObject):
                 self._X, psi_list)
 
     def psis_on_level(self, l):
-        """
+        r"""
         The psi classes on level l of self.
 
         Args:
@@ -505,7 +505,7 @@ class AdditiveGenerator (SageObject):
         return psis
 
     def psis_on_noncanonical_level(self, l):
-        """
+        r"""
         The psi classes on level l of self.
 
         Args:
@@ -532,7 +532,7 @@ class AdditiveGenerator (SageObject):
 
     def evaluate_H(self, quiet=False, warnings_only=False,
                    admcycles_output=False):
-        """
+        r"""
         Evaluate self (cap with the fundamental class of self._X).
 
         Note that this gives 0 if self is not a top-degree class.
@@ -614,7 +614,7 @@ class AdditiveGenerator (SageObject):
         return d
 
     def to_prodtautclass(self, relabel=False):
-        """
+        r"""
         Transform self into an admcycles prodtautclass on the underlying stgraph of self.
 
         Note that this gives the pushforward to M_g,n in the sense that we multiply with

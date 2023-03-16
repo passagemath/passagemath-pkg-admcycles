@@ -34,7 +34,7 @@ def SageGraph(gr):
 
 
 def bics(g, orders):
-    """
+    r"""
     Generate BICs for stratum with signature orders of genus g.
 
     DO NOT USE!!! USE bic_alt instead!!!
@@ -139,7 +139,7 @@ def new_list_strata(g, n, r):
 
 
 def MultisetPartitions(S, k=None):
-    """
+    r"""
     Return all partitions of the multiset S.
     If k is given, return only partitions of length k.
 
@@ -171,7 +171,7 @@ def MultisetPartitions(S, k=None):
 
 
 def OrderedMultisetPartitions(S, k):
-    """
+    r"""
     Return all partitions of the multiset S of length k.
 
     EXAMPLES::
@@ -194,7 +194,7 @@ def OrderedMultisetPartitions(S, k):
 
 
 def OrderedMultisetPartitionsWithEmpty(S, k):
-    """
+    r"""
     Return all partitions of S in k sets, including partitions
     where the sets are empty.
 
@@ -234,7 +234,7 @@ def OrderedMultisetPartitionsWithEmpty(S, k):
 
 
 def possible_bottom_levels(k, g_bottom, marked_points_bottom):
-    """
+    r"""
     Yields all possible bottom levels as a tuple of lists
     (genera, marked_points, sum_orders_edges).
 
@@ -351,7 +351,7 @@ def possible_bottom_levels(k, g_bottom, marked_points_bottom):
 
 
 def possible_edges(k, edge_orders_bottom):
-    """
+    r"""
     For a given tuple of edge orders at the bottom level (as returned
     as the third value by possible_bottom_levels) yield all
     possible combination of edges, given by a tuple of tuple of
@@ -383,7 +383,7 @@ def possible_edges(k, edge_orders_bottom):
 
 
 def possible_top_levels(k, g_top, num_verts, marked_points_top, ord_edges):
-    """
+    r"""
     Yields all possible top levels as a tuple of lists
     (genera, marked_points, edges),
     where edges is given as list of indices is ord_edges.
@@ -514,7 +514,7 @@ def construct_graphs(sig, bottom_level, edges, top_level):
 
 
 def bic_alt_noiso(sig):
-    """
+    r"""
     Construct all non-horizontal divisors in the stratum sig.
 
     More precisely, each BIC is LevelGraph with two levels numbered 0, -1
@@ -619,7 +619,7 @@ def bic_alt_noiso(sig):
 
 
 def bic_alt(sig):
-    """
+    r"""
     The BICs of the stratum sig up to isomorphism of LevelGraphs.
 
     This should not be used directly, use a GeneralisedStratum or Stratum
@@ -635,7 +635,7 @@ def bic_alt(sig):
 
 
 def bic_covers(sig):
-    """
+    r"""
     Return the list of all primitive canonical covers of BICs of the given
     Signature.
     """
@@ -645,7 +645,7 @@ def bic_covers(sig):
 
 
 def isom_rep(L):
-    """
+    r"""
     Return a list of representatives of isomorphism classes of L.
 
     TODO: optimise!
@@ -668,7 +668,7 @@ def comp_list(L, H):
 
 
 def is_connected(half_edges_top, half_edges_bottom):
-    """
+    r"""
     Check if graph given by the two sets of half edges is connected.
     We do this by depth-first search.
     Note that we assume that both ends of each edge have the same number,
@@ -701,7 +701,7 @@ def is_connected(half_edges_top, half_edges_bottom):
 
 
 def test_bic_algs(sig_list=None):
-    """
+    r"""
     Compare output of bics and bic_alt.
 
     EXAMPLES::

@@ -20,7 +20,7 @@ from admcycles.diffstrata.sig import Signature
 
 
 def smooth_LG(sig, cover_of_k=None, deck=None):
-    """
+    r"""
     The smooth (i.e. one vertex) LevelGraph in the stratum (sig).
 
     INPUT:
@@ -150,7 +150,7 @@ class LevelGraph(SageObject):
     @classmethod
     def fromPOlist(cls, genera, legs, edges,
                    poleordersaslist, levels, k=1, cover_of_k=None, deck=None):
-        """
+        r"""
         This gives a LevelGraph where the poleorders are given as a list, not
         directly as a dictionary.
         """
@@ -182,7 +182,7 @@ class LevelGraph(SageObject):
                     + repr(self.levels)) + ' ' + repr(self.k) + ' ' + repr(self.cover_of_k) + ' ' + repr(self.deck)
 
     def input_as_string(self):
-        """
+        r"""
         return a string that can be given as argument to __init__ to give self
         """
         if self.k == 1:
@@ -239,14 +239,14 @@ class LevelGraph(SageObject):
 
     @property
     def prongs(self):
-        """
+        r"""
         Generate the dictionary edge : prong order.
         The prong order is the pole order of the higher-level pole +1
         """
         return {e: self.prong(e) for e in self.edges}
 
     def vertex(self, leg):
-        """
+        r"""
         The vertex (as index of genera) where leg is located.
 
         Args:
@@ -281,13 +281,13 @@ class LevelGraph(SageObject):
         return self.legs[v]
 
     def is_halfedge(self, leg):
-        """
+        r"""
         Check if leg has an edge attached to it.
         """
         return any(e[0] == leg or e[1] == leg for e in self.edges)
 
     def genus(self, v=None):
-        """
+        r"""
         Return the genus of vertex v.
 
         If v is None, return genus of the complete LevelGraph.
@@ -306,14 +306,14 @@ class LevelGraph(SageObject):
         return self._is_bic
 
     def codim(self):
-        """
+        r"""
         Return the codim = No. of levels of self + horizontal edges.
         """
         return (self.numberoflevels() - 1 +
                 sum(1 for e in self.edges if self.is_horizontal(e)))
 
     def edgesatlevel(self, level):
-        """
+        r"""
         Return list of edges with at least one node at level.
         """
         return [e for e in self.edges if self.levelofleg(e[0]) == level or
@@ -323,7 +323,7 @@ class LevelGraph(SageObject):
         return [e for e in self.edgesatlevel(level) if self.is_horizontal(e)]
 
     def nextlowerlevel(self, l):
-        """
+        r"""
         Return the next lower level number or  False if no legal level
         (e.g. lowest level) is given as input.
 
@@ -345,7 +345,7 @@ class LevelGraph(SageObject):
             return self.sortedlevels[llindex]
 
     def internal_level_number(self, i):
-        """
+        r"""
         Return the internal i-th level, e.g.
 
         self.levels = [0,-2,-5,-3]
@@ -367,7 +367,7 @@ class LevelGraph(SageObject):
             return reference_levels[i]
 
     def level_number(self, l):
-        """
+        r"""
         Return the relative level number (positive!) of l, e.g.
 
         self.levels = [0,-2,-5,-3]
@@ -388,7 +388,7 @@ class LevelGraph(SageObject):
             return None
 
     def is_long(self, e):
-        """
+        r"""
         Check if edge e is long, i.e. passes through more than one level.
         """
         try:
@@ -413,7 +413,7 @@ class LevelGraph(SageObject):
         return self.sortedlevels[0]
 
     def is_horizontal(self, e=None):
-        """
+        r"""
         Check if edge e is a horizontal edge or if self has a horizontal edge.
         """
         if e is None:
@@ -424,14 +424,14 @@ class LevelGraph(SageObject):
         return self.levelofleg(e[0]) == self.levelofleg(e[1])
 
     def has_loop(self, v):
-        """
+        r"""
         Check if vertex v has a loop.
         """
         return any(self.vertex(e[0]) == self.vertex(e[1])
                    for e in self.edgesatvertex(v))
 
     def edgesgoingupfromlevel(self, l):
-        """
+        r"""
         Return the edges going up from level l.
 
         This uses that e[0] is not on a lower level than e[1]!
@@ -440,7 +440,7 @@ class LevelGraph(SageObject):
                 not self.is_horizontal(e)]
 
     def verticesabove(self, l):
-        """
+        r"""
         Return list of all vertices above level l.
 
         If l is None, return all vertices.
@@ -451,7 +451,7 @@ class LevelGraph(SageObject):
                 if self.levelofvertex(v) > l]
 
     def edgesabove(self, l):
-        """
+        r"""
         Return a list of all edges above level l, i.e. start and end vertex
         have level > l.
         """
@@ -459,20 +459,20 @@ class LevelGraph(SageObject):
                 if self.levelofleg(e[0]) > l and self.levelofleg(e[1]) > l]
 
     def crosseslevel(self, e, l):
-        """
+        r"""
         Check if e crosses level l (i.e. starts > l and ends <= l)
         """
         return self.levelofleg(e[0]) > l and self.levelofleg(e[1]) <= l
 
     def edgesgoingpastlevel(self, l):
-        """
+        r"""
         Return list of edges that go from above level l to below level l.
         """
         return [e for e in self.edges
                 if self.levelofleg(e[0]) > l > self.levelofleg(e[1])]
 
     def canonical_covers(self):
-        """
+        r"""
         Compute all possible normalised primitive canonical covers of self.
 
         WARNING: This function is only supposed to work if self is connected,
@@ -563,7 +563,7 @@ class LevelGraph(SageObject):
         return covers
 
     def is_legal(self):
-        """
+        r"""
         Check if self has illegal vertices or edges, assuming that self is a primitive quadratic differential.
 
         excluded_poles may be a tuple (hashing!) of poles to be excluded for r-GRC.
@@ -583,7 +583,7 @@ class LevelGraph(SageObject):
         return list(self.prongs.items())
 
     def prong(self, e):
-        """
+        r"""
         The prong order is the pole order of the higher-level pole +k
         """
         if self.levelofleg(e[0]) > self.levelofleg(e[1]):
@@ -592,7 +592,7 @@ class LevelGraph(SageObject):
             return self.orderatleg(e[1]) + self.k
 
     def automorphisms(self):
-        """
+        r"""
         Return a list of all automorphisms of self.
         Each automorphism is given as tuple (vmap, lmap).
 
@@ -608,7 +608,7 @@ class LevelGraph(SageObject):
         return self.isomorphisms(self)
 
     def isomorphisms(self, other):
-        """
+        r"""
         Return a list of all isomorphisms of self and other
         Each isomorphism is given as tuple (vmap, lmap).
 
@@ -620,14 +620,14 @@ class LevelGraph(SageObject):
             True
         """
         def div(G, v):
-            """
+            r"""
             Return the ordered (!) type of the vertex, i.e. the divisor of the
             differential on the corresponding connected component.
             """
             return sorted(G.poleorders[l] for l in G.legs[v])
 
         def mapping_orders(p):
-            """
+            r"""
             Given a list p, yield all possible permutations of p that fix the
             first element.
             """
@@ -635,7 +635,7 @@ class LevelGraph(SageObject):
                 yield [p[0]] + list(pp)
 
         def complete_lmap(vs, vmap, part_lmap):
-            """
+            r"""
             Given a map of the vertices vs of self, returs all possible
             completions of the partial leg map.
             """
@@ -688,7 +688,7 @@ class LevelGraph(SageObject):
             return cur_part_maps
 
         def level_isomorphisms(l_self, l_other, part_lmap):
-            """
+            r"""
             An iterator yielding all isomorphisms of the given level that
             respect the partial leg map given my part_lmap.
             """
@@ -859,7 +859,7 @@ class LevelGraph(SageObject):
             return "zero"
 
     def highestorderpole(self, v):
-        """
+        r"""
         Returns the leg with the highest order free pole at v, -1 if no poles found.
         """
         minorder = 0
@@ -889,7 +889,7 @@ class LevelGraph(SageObject):
         self.deck = deck
 
     def descending_automorphisms(self):
-        """
+        r"""
         Return the subset of automorphisms that descend to well-defined automorphisms of the quotient.
 
         # TODO ISN'T THIS NOW THE SAME AS automorphisms()??
@@ -1016,7 +1016,7 @@ class LevelGraph(SageObject):
     #################################################################
 
     def extract(self, vertices, edges):
-        """
+        r"""
         Extract the subgraph of self (as a LevelGraph) consisting of vertices
         (as list of indices) and edges (as list of edges).
 
@@ -1039,7 +1039,7 @@ class LevelGraph(SageObject):
                           newpoleorders, newlevels, self.k, self.cover_of_k, newdeck)
 
     def levelGraph_from_subgraph(self, G):
-        """
+        r"""
         Returns the LevelGraph associated to a subgraph of underlying_graph
         (with the level structure induced by self)
         """
@@ -1088,7 +1088,7 @@ class LevelGraph(SageObject):
         return self.quotient_with_map()[0]
 
     def embedded_level_graph(self):
-        """
+        r"""
         Returns one possible embedded level graph with self as the underlying graph
 
         WARNING: This function is only supposed to work if self is connected,
@@ -1114,7 +1114,7 @@ class LevelGraph(SageObject):
     #################################################################
 
     def squish_horizontal(self, e):
-        """
+        r"""
         Squish the horizontal edge e and return the new graph.
 
         Note that deck may no longer be valid afterwards.
@@ -1167,7 +1167,7 @@ class LevelGraph(SageObject):
         return LevelGraph(newgenera, newlegs, newedges, newpoleorders, newlevels, self.k, self.cover_of_k, newdeck)
 
     def squish_vertical_slow(self, l, adddata, quiet=False):
-        """
+        r"""
         Squish the level l (and the next lower level!) and return the new graph.
         If addata=True is specified, we additionally return a boolean that tells
         us if a level was squished and the legs that no longer exist.
@@ -1243,7 +1243,7 @@ class LevelGraph(SageObject):
             return returngraph
 
     def squish_vertical(self, l, quiet=True):
-        """
+        r"""
         Squish the level l (and the next lower level!) and return the new graph.
 
         WARNING: Level l-1 does not exist anymore afterwards!!!
@@ -1358,7 +1358,7 @@ class LevelGraph(SageObject):
                           newlevels, self.k, self.cover_of_k, newdeck)
 
     def delta(self, k, quiet=False):
-        """
+        r"""
         Squish all levels except for the k-th.
 
         Note that delta(1) contracts everything except top-level and that
@@ -1414,7 +1414,7 @@ class LevelGraph(SageObject):
     #################################################################
 
     def twist_group(self, quiet=True, with_degree=False):
-        """
+        r"""
         This should not be needed! The stack factor should be computed
         using AdditiveGenerator.stack_factor!!!
 
@@ -1470,7 +1470,7 @@ class LevelGraph(SageObject):
     # Checks
     #########################################################
     def checkadmissible(self, quiet=False):
-        """
+        r"""
         Run all kinds of checks on the level graph. Currently:
          * Check if orders on each komponent add up to k*(2g-2)
          * Check if graph is stable
@@ -1493,7 +1493,7 @@ class LevelGraph(SageObject):
         return admissible
 
     def checkorders(self, quiet=False):
-        """
+        r"""
         Check if the orders add up to k*(2g-2) on each component.
         """
         for v, g in enumerate(self.genera):
@@ -1509,7 +1509,7 @@ class LevelGraph(SageObject):
         return True
 
     def is_stable(self, quiet=False):
-        """
+        r"""
         Check if graph is stable.
         """
         # total graph:
@@ -1534,7 +1534,7 @@ class LevelGraph(SageObject):
         return True
 
     def checkedgeorders(self, quiet=False):
-        """
+        r"""
         Check that the orders at nodes (i.e. edges) sum to -k*2 and that lower
         level has lower order.
         """
@@ -1573,7 +1573,7 @@ class LevelGraph(SageObject):
     # USE ONLY IN __init__!!! LevelGraphs should be static!!!
     #################################################################
     def _init_more(self):
-        """
+        r"""
         This should be used _only_ for initialisation!
 
         Make sure everything is in order, in particular:
@@ -1604,7 +1604,7 @@ class LevelGraph(SageObject):
     # This only remains for the BIC generation comparison tests.
     #################################################################
     def _init_invariant(self):
-        """
+        r"""
         DEPRECATED!! DO NOT USE!!
 
         Compute a bunch of invariants (as a quick check for not isommorphic).
@@ -1623,14 +1623,14 @@ class LevelGraph(SageObject):
             sorted([self.orderatleg(l) for l in self.leglist]))
 
     def invariant(self):
-        """
+        r"""
         DEPRECATED!!! DO NOT USE!!!
         """
         self._init_invariant()
         return self._invariant
 
     def _genisom_preserves_levels(self, other, dV):
-        """
+        r"""
         Check if a "vertex isomorphism" preserves the (relative) level structure
         """
         return all(self.sortedlevels.index(self.levelofvertex(sv)) ==
@@ -1638,14 +1638,14 @@ class LevelGraph(SageObject):
                    for sv, ov in dV.items())
 
     def _legisom_preserves_poleorders(self, other, dL):
-        """
+        r"""
         Check if a "leg isomorphism" preserves pole orders.
         """
         return all(self.orderatleg(sl) == other.orderatleg(ol)
                    for sl, ol in dL.items())
 
     def _leveliso(self, other, dV):
-        """
+        r"""
         Give a dictionary translating the levels of self to other in accordance
         with the dictionary of vertices dV.
         """
@@ -1656,7 +1656,7 @@ class LevelGraph(SageObject):
     # Plotting
     #################################################################
     def plot_obj(self):
-        """
+        r"""
         Return a sage graphics object generated from a sage graph.
 
         TODO: Some things that are still ugly:
@@ -1691,7 +1691,7 @@ class LevelGraph(SageObject):
                                                          vertical_alignment='top', axis_coords=True, axes=False)
 
     def _unicode_art_(self):
-        """
+        r"""
         Return unicode art for ``self``.
 
         """
