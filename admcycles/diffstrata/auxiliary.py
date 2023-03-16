@@ -102,15 +102,16 @@ def unite_embedded_graphs(X, gen_LGs):
                 for l in LG.leglist:
                     newdeck[leg_dict[l]] = leg_dict[LG.deck[l]]
         # the levels are already numbered according to the embedding dict
-        if newdeck == None:
+        if newdeck is None:
             newdeck = "UNINIT"
         newdlevels = {l: l for l in newlevels}
         newLG = admcycles.diffstrata.levelgraph.LevelGraph(
             newgenera, newlegs, newedges, newpoleorders, newlevels, 1, new_cover_of_k, newdeck
         )
     return admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(
-            X, newLG, newdmp, newdlevels
+        X, newLG, newdmp, newdlevels
     )
+
 
 def prod_of_level_graph(X, LG, part_embs):
     max_leg = max(LG.leglist)
@@ -118,7 +119,7 @@ def prod_of_level_graph(X, LG, part_embs):
     new_genera = flatten([LG.genera for LG in LGs])
     new_legs = flatten([LG.legs for LG in LGs], max_level=1)
     new_edges = flatten([LG.edges for LG in LGs], max_level=1)
-    new_poleorders = {l : o for l, o in itertools.chain(*[LG.poleorders.items() for LG in LGs])}
+    new_poleorders = {l: o for l, o in itertools.chain(*[LG.poleorders.items() for LG in LGs])}
     new_levels = flatten([LG.levels for LG in LGs])
     # We need to build the new deck transformation: If n = len(part_mebs), then
     # the new transformation sends the legs of the first n-1 components
@@ -129,9 +130,9 @@ def prod_of_level_graph(X, LG, part_embs):
     for l in LG.leglist:
         for i in range(len(part_embs) - 1):
             new_deck[l + max_leg * i] = l + max_leg * (i + 1)
-        new_deck[l + max_leg * (len(part_embs) - 1)] = LG.deck[l] 
+        new_deck[l + max_leg * (len(part_embs) - 1)] = LG.deck[l]
     new_LG = admcycles.diffstrata.levelgraph.LevelGraph(new_genera, new_legs, new_edges, new_poleorders, new_levels, 1, X.k, new_deck)
-    part_embs_corrected = {l + i * max_leg : p for i, pe in enumerate(part_embs) for l, p in pe.items()}
+    part_embs_corrected = {l + i * max_leg: p for i, pe in enumerate(part_embs) for l, p in pe.items()}
     emb = part_embs_corrected.copy()
     for l, p in part_embs_corrected.items():
         pp = X.deck[p]
@@ -142,6 +143,7 @@ def prod_of_level_graph(X, LG, part_embs):
             ll = new_LG.deck[ll]
         assert pp == p
     return new_LG, emb
+
 
 def sort_with_dict(l):
     """
@@ -189,6 +191,7 @@ def get_squished_level(deg_ep, ep):
     else:
         raise RuntimeError("%r is not a degeneration of %r!" % (deg_ep, p))
     return i
+
 
 def get_orbits(d):
     orbits = []
@@ -280,7 +283,8 @@ def adm_key(k, sig, psis):
             i += 1
     return (k, tuple(sorted_sig), tuple(sorted(ordered_sorted_psis.items())))
 
-def primitive_fundamental_class(sig, k_1_virt = False):
+
+def primitive_fundamental_class(sig, k_1_virt=False):
     if sig.k == 1:
         return admcycles.stratarecursion.Strataclass(sig.g, sig.k, sig.sig, virt=k_1_virt)
 
@@ -289,9 +293,10 @@ def primitive_fundamental_class(sig, k_1_virt = False):
     for d in dd.divisors():
         if d == 1:
             continue
-        sig_d = admcycles.diffstrata.sig.Signature([ZZ(mu/d) for mu in sig.sig], ZZ(sig.k/d))
+        sig_d = admcycles.diffstrata.sig.Signature([ZZ(mu / d) for mu in sig.sig], ZZ(sig.k / d))
         Stratum_class -= primitive_fundamental_class(sig_d, k_1_virt=True)
     return Stratum_class
+
 
 @cached_function
 def cyclotomic_field_cache(k):
@@ -299,6 +304,7 @@ def cyclotomic_field_cache(k):
     zeta = K.gen()
     zeta_pows = [zeta**i for i in range(k)]
     return (K, zeta, zeta_pows)
+
 
 class ConsumeListIter:
     def __init__(self, lst):

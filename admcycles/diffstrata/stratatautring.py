@@ -255,7 +255,7 @@ def clutch(
         # finally, the edges are renumbered accordingly:
         newedges += [(leg_dict[e[0]], leg_dict[e[1]]) for e in emb_g.LG.edges]
         # and the deck transformation:
-        newdeck.update({leg_dict[l1] : leg_dict[l2] for l1, l2 in emb_g.LG.deck.items()})
+        newdeck.update({leg_dict[l1]: leg_dict[l2] for l1, l2 in emb_g.LG.deck.items()})
         # We now record the clutching information:
         # Note that the points to be clutched are points on the Stratum!
         #
@@ -332,7 +332,7 @@ def clutch(
 
     if not ELG.is_legal():
         # This should not happen if R-GRC is checked!
-        print("Illegal clutch attempted: %r, %r" % (top,bottom))
+        print("Illegal clutch attempted: %r, %r" % (top, bottom))
         raise RuntimeError("Illegal clutch, this should not happen anymore!")
 
     return ELG
@@ -360,6 +360,7 @@ class GenDegenerationGraph(SageObject):
     X (GeneralisedStratum): The GeneralisedStratum we give the degeneration
     graph of.
     """
+
     def __init__(self, X):
         self.X = X
         self.n = len(self.X.bics)  # possibly generates all bics of X (!)

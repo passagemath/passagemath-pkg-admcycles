@@ -1,4 +1,3 @@
-import itertools
 from collections import defaultdict
 from copy import deepcopy
 
@@ -8,11 +7,10 @@ from sage.matrix.constructor import matrix  # pylint: disable=import-error
 from sage.misc.flatten import flatten  # pylint: disable=import-error
 from sage.rings.rational_field import QQ  # pylint: disable=import-error
 from sage.arith.functions import lcm  # pylint: disable=import-error
-from sage.arith.misc import gcd  # pylint: disable=import-error
 
-from admcycles.diffstrata.auxiliary import get_orbits
 import admcycles.diffstrata
 from admcycles.diffstrata.sig import Signature
+
 
 class EmbeddedLevelGraph(SageObject):
     """
@@ -47,6 +45,7 @@ class EmbeddedLevelGraph(SageObject):
     Note that attempting to access any of the attributes top, bot, clutch_dict,
     emb_top or emb_bot will raise a ValueError if self is not a BIC.
     """
+
     def __init__(self, X, LG, dmp, dlevels):
         """
         Initialises EmbeddedLevelGraph.
@@ -236,8 +235,8 @@ class EmbeddedLevelGraph(SageObject):
     def free_poles(self):
         legs_in_res = [self.dmp_inv[p] for rc in self.X.res_cond for p in rc]
         return [l for l in self.LG.list_markings()
-                    if self.LG.poleorders[l] < 0 and \
-                    l not in legs_in_res]
+                if self.LG.poleorders[l] < 0 and
+                l not in legs_in_res]
 
     def stratum_from_level(self, l, canonicalize=True):
         """
@@ -832,11 +831,11 @@ class EmbeddedLevelGraph(SageObject):
         # We need to add the edges to ldict
         next_l = max(ldict.values()) + 1
         for l in flatten(other.LG.legs):
-            if not l in ldict:
+            if l not in ldict:
                 ldict[l] = next_l
                 next_l += 1
         other_LG = other.LG.relabel(ldict, tidyup=False)
-        
+
         # We need to translate the isomorphisms back to the original marking of other
         ldict_inv = {l2: l1 for l1, l2 in ldict.items()}
         for (vmap, lmap) in self.LG.isomorphisms(other_LG):
@@ -850,8 +849,8 @@ class EmbeddedLevelGraph(SageObject):
         if self.LG.edges:
             raise ValueError("Can only fix the deck transformation for the smooth graph")
 
-        new_deck = {l : self.dmp_inv[self.X.deck[self.dmp[l]]]
-                      for l in self.LG.leglist}
+        new_deck = {l: self.dmp_inv[self.X.deck[self.dmp[l]]]
+                    for l in self.LG.leglist}
         self.LG.set_deck(self.X.k, new_deck)
 
     def canonical_quotient(self):
@@ -873,12 +872,12 @@ class EmbeddedLevelGraph(SageObject):
 
             def __eq__(self, p2):
                 return self.p == p2.p
-            
+
             def __lt__(self, p2):
                 return (
                     (self.p[0] < p2.p[0]) or
                     (self.p[0] == p2.p[0] and self.p[1] < p2.p[1])
-                    )
+                )
 
             def __hash__(self):
                 return hash(self.p)
@@ -896,7 +895,7 @@ class EmbeddedLevelGraph(SageObject):
 
         orbits = self.X.deck_orbits
         orbits = sorted(Orbit([Pnt(p) for p in o]) for o in orbits)
-        
+
         quot, lmap = self.LG.quotient_with_map()
         # We first record how we need to rename the legs
         legdict = {}

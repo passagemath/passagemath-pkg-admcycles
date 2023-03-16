@@ -3,9 +3,7 @@
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
 from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
 from sage.rings.rational_field import QQ  # pylint: disable=import-error
-from sage.combinat.subset import Subsets  # pylint: disable=import-error
-from sage.misc.mrange import cartesian_product_iterator  # pylint: disable=import-error
-from sage.arith.misc import gcd, is_prime  # pylint: disable=import-error
+from sage.arith.misc import gcd  # pylint: disable=import-error
 
 import admcycles.admcycles
 import admcycles.stratarecursion
@@ -303,8 +301,8 @@ class AdditiveGenerator (SageObject):
                 ell *= self._X.bics[i].ell
 
             self._stack_factor = prod_kappa / QQ(ell *
-                                         len(self._G.LG.descending_automorphisms()) *
-                                         prod_gcds)
+                                                 len(self._G.LG.descending_automorphisms()) *
+                                                 prod_gcds)
 
             if self._X.k == 1:
                 pass
@@ -315,7 +313,7 @@ class AdditiveGenerator (SageObject):
                         if k == self._X.k:
                             continue
                         else:
-                            self._stack_factor /= (self._X.k / QQ(sig.k))**(len(sig.sig)-1)
+                            self._stack_factor /= (self._X.k / QQ(sig.k))**(len(sig.sig) - 1)
 
             # If self has non-primitive components, we need to correct the
             # factor
@@ -323,7 +321,7 @@ class AdditiveGenerator (SageObject):
                 pass
             else:
                 for _, sig, _ in self._X.prim_sig_list():
-                    self._stack_factor *= (self._X.k / QQ(sig.k))**(len(sig.sig)-1)
+                    self._stack_factor *= (self._X.k / QQ(sig.k))**(len(sig.sig) - 1)
 
             return self._stack_factor
 
@@ -533,7 +531,7 @@ class AdditiveGenerator (SageObject):
         return psis
 
     def evaluate_H(self, quiet=False, warnings_only=False,
-                 admcycles_output=False):
+                   admcycles_output=False):
         """
         Evaluate self (cap with the fundamental class of self._X).
 
@@ -741,7 +739,7 @@ class AdditiveGenerator (SageObject):
             T = self._G.noncanonical_level(l).remove_res_cond(psis, canonicalize=False)
 
             # turn to the to_prodtautclass of ELGTautClass which will recursively be solved
-            alpha.append(T.to_prodtautclass(coefficient_correction = False))
+            alpha.append(T.to_prodtautclass(coefficient_correction=False))
             vertices.append(LG.quotient().verticesonlevel(LG.quotient().internal_level_number(l)))
         prod = self.stack_factor * admcycles.admcycles.prodtautclass(stgraph)
 

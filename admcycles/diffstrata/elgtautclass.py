@@ -155,7 +155,7 @@ class ELGTautClass (SageObject):
     # To evaluate, we go through the AdditiveGenerators and
     # take the (weighted) sum of the AdditiveGenerators.
     def evaluate_H(self, quiet=True, warnings_only=False,
-                 admcycles_output=False):
+                   admcycles_output=False):
         """
         Evaluation of self, i.e. cap with fundamental class of X.
 
