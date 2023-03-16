@@ -385,15 +385,6 @@ class GeneralisedStratum(SageObject):
     def sig_list(self):
         return self._sig_list
 
-    def markings_dict(self):
-        """
-        The markings of the graphs in self differ from the order in which the
-        signature was given to __init__. This function returns a dict {new_marking: old_markings}.
-        """
-        old_markings_from_sig = {p: n+1 for n, p in enumerate(sorted(self._rename_dict.keys()))}
-        new_markings_from_sig = {p: n+1 for n, p in enumerate(sorted(self._rename_dict.values()))}
-        return {new_markings_from_sig[p_new]: old_markings_from_sig[p_old] for p_old, p_new in self._rename_dict.items()}
-
     @property
     def k(self):
         return self._k
@@ -5065,7 +5056,7 @@ class GeneralisedStratum(SageObject):
         # no splitting found
         return False
 
-    def evaluate(self, psis={}, quiet=False, warnings_only=False,
+    def evaluate_H(self, psis={}, quiet=False, warnings_only=False,
                  admcycles_output=False):
         """
         Evaluate the psi monomial psis on self.
@@ -5192,6 +5183,10 @@ class GeneralisedStratum(SageObject):
         new_class = new_AG.as_taut() * new_stratum.res_stratum_class(lost_cond)
         result = new_class.evaluate(quiet=quiet)
         return result
+
+    def evaluate(self, psis={}, quiet=False, warnings_only=False,
+                 admcycles_output=False):
+        return self.k / QQ(self.ord_G()) * self.evaluate_H(psis, quiet, warnings_only, admcycles_output)
 
     #################################################################
     #################################################################
@@ -5546,8 +5541,6 @@ class GeneralisedStratum(SageObject):
                 raise ValueError("For strata with even zeros the formula is conjectural. Use conjectural=True to use it anyway.")
             coeff = (QQ(2**(r-s+3) * QQ((2*I)**(2*g-2+s))) / \
                     QQ(factorial(2*g - 3 + r + s))) * (pi**(2*g-2+s))
-            # We need to correct to coefficient
-            coeff *= self.k / QQ(self.ord_G())
             psis = [self.psi(pre_imgs[0][j][1] + 1) for j, m in enumerate(sig_k.sig) if m % 2 == 0]
             cl = -self.zeta_pow(2*g+s-3) * prod(psis)
             return coeff * cl.evaluate()

@@ -568,7 +568,7 @@ class AdditiveGenerator (SageObject):
             psis = {}
         return psis
 
-    def evaluate(self, quiet=False, warnings_only=False,
+    def evaluate_H(self, quiet=False, warnings_only=False,
                  admcycles_output=False):
         """
         Evaluate self (cap with the fundamental class of self._X).
@@ -611,7 +611,7 @@ class AdditiveGenerator (SageObject):
                 raise RuntimeError(
                     "%r is of top degree, but not on level %r" % (self, l))
             L = self.level(l)
-            value = L.evaluate(
+            value = L.evaluate_H(
                 psis=self.psis_on_level(l),
                 quiet=quiet,
                 warnings_only=warnings_only,
@@ -632,6 +632,10 @@ class AdditiveGenerator (SageObject):
             print("Total: %r" % (prod * self.stack_factor))
             print("----------------------------------------------------")
         return self.stack_factor * prod
+
+    def evaluate(self, quiet=False, warnings_only=False,
+                 admcycles_output=False):
+        return self._X.k / QQ(self._X.ord_G()) * self.evaluate_H(quiet, warnings_only, admcycles_output)
 
     @cached_method
     def leg_dict_quotient(self):

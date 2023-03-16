@@ -154,7 +154,7 @@ class ELGTautClass (SageObject):
 
     # To evaluate, we go through the AdditiveGenerators and
     # take the (weighted) sum of the AdditiveGenerators.
-    def evaluate(self, quiet=True, warnings_only=False,
+    def evaluate_H(self, quiet=True, warnings_only=False,
                  admcycles_output=False):
         """
         Evaluation of self, i.e. cap with fundamental class of X.
@@ -186,7 +186,7 @@ class ELGTautClass (SageObject):
             quiet = True
         DS_list = []
         for c, AG in self.psi_list:
-            value = AG.evaluate(
+            value = AG.evaluate_H(
                 quiet=quiet,
                 warnings_only=warnings_only,
                 admcycles_output=admcycles_output)
@@ -202,8 +202,9 @@ class ELGTautClass (SageObject):
             print("----------------------------------------------------")
         return sum(DS_list)
 
-    def k_evaluate(self):
-        return self._X.k / QQ(self._X.ord_G()) * self.evaluate()
+    def evaluate(self, quiet=True, warnings_only=False,
+                 admcycles_output=False):
+        return self._X.k / QQ(self._X.ord_G()) * self.evaluate_H(quiet, warnings_only, admcycles_output)
 
     def extract(self, i):
         """
