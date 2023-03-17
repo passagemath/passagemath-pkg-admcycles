@@ -632,6 +632,110 @@ def chern_poly_tests(sig_list):
     print('All strata tests passed:', all(check_vec))
 
 
+def empty_strata_tests():
+    r"""
+    Test the conditions for empty strata.
+
+    EXAMPLES::
+
+        sage: from admcycles.diffstrata.tests import empty_strata_tests
+        sage: empty_strata_tests()
+        True
+    """
+    #
+    # k = 1
+    #
+
+    # Empty because of simple pole with residue zero
+    X = Stratum((-1, -1, 0))
+    assert not X.is_empty()
+    X = Stratum((-1, -1, 0), vanishing_residues=[0])
+    assert X.is_empty()
+
+    # Empty because of inconvenient vertex
+    X = Stratum((-2, -2, 2))
+    assert not X.is_empty()
+    X = Stratum((-2, -2, 2), vanishing_residues=[0])
+    assert X.is_empty()
+    X = Stratum((-2, -2, 2), vanishing_residues=[0, 1])
+    assert X.is_empty()
+
+    #
+    # k = 2
+    #
+
+    # g = 1
+
+    # The line (1,...,1) is missing
+    X = Stratum((4, -2, -2), 2)
+    assert not X.is_empty()
+    X = Stratum((4, -2, -2), 2, res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)]])
+    assert X.is_empty()
+
+    X = Stratum((1, 3, -2, -2), 2)
+    assert not X.is_empty()
+    X = Stratum((1, 3, -2, -2), 2, res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)]])
+    assert X.is_empty()
+
+    # g = 0
+
+    # The line (0,1,...,1) is missing
+    X = Stratum((1, 3, -4, -2, -2), 2)
+    assert not X.is_empty()
+    X = Stratum((1, 3, -4, -2, -2), 2, vanishing_residues=[2])
+    assert not X.is_empty()
+    X = Stratum((1, 3, -4, -2, -2), 2, vanishing_residues=[2, 3, 4])
+    assert X.is_empty()
+    X = Stratum((1, 3, -4, -2, -2), 2, vanishing_residues=[2], res_cond=[[(0, 4), (0, 6)], [(0, 5), (0, 7)]])
+    assert X.is_empty()
+
+    # The line (1,1,0,...,0) is missing
+    X = Stratum((5, 5, -4, -6, -4), 2)
+    assert not X.is_empty()
+    X = Stratum((5, 5, -4, -6, -4), 2, res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)], [(0, 2), (0, 6)], [(0, 3), (0, 7)]])
+    assert not X.is_empty()
+    X = Stratum((5, 5, -4, -6, -4), 2, vanishing_residues=[4], res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)]])
+    assert X.is_empty()
+
+    X = Stratum((3, 5, -4, -4, -4), 2)
+    assert not X.is_empty()
+    X = Stratum((3, 5, -4, -4, -4), 2, res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)], [(0, 2), (0, 6)], [(0, 3), (0, 7)]])
+    assert not X.is_empty()
+    X = Stratum((3, 5, -4, -4, -4), 2, vanishing_residues=[4], res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)]])
+    assert X.is_empty()
+
+    # The line (1,...,1) is missing
+    X = Stratum((1, 3, -2, -2), 2)
+    assert not X.is_empty()
+    X = Stratum((1, 3, -2, -2), 2, res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)]])
+    assert X.is_empty()
+
+    # The lines (1,1,0,...,0) and (0,1,...,1) are missing
+    X = Stratum((3, 3, -2, -2, -2, -2, -2), 2)
+    assert not X.is_empty()
+    X = Stratum((3, 3, -2, -2, -2, -2, -2), 2, vanishing_residues=[0, 1])
+    assert not X.is_empty()
+    X = Stratum((3, 3, -2, -2, -2, -2, -2), 2, vanishing_residues=[4, 5, 6], res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)]])
+    assert X.is_empty()
+
+    #
+    # k = 3
+    #
+
+    # The line (1,1,-1,-1) is missing
+    X = Stratum((2, 4, -3, -3, -3, -3), 3)
+    assert not X.is_empty()
+    X = Stratum((2, 4, -3, -3, -3, -3), 3, vanishing_residues=[0, 1, 2, 4])
+    assert X.is_empty()
+
+    # Test some non-primitive strata
+
+    X = GeneralisedStratum([Signature((-2, -2, 2)), Signature((-2, -2, 2))], k=2, deck={(i, j): ((i + 1) % 2, j) for j in range(3) for i in range(2)}, res_cond=[[(0, 0)], [(2, 0)]])
+    assert X.is_empty()
+
+    return True
+
+
 class C3_coefficient_hunter:
     r"""
     A class that illustrates how to use symbolic variables to

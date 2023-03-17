@@ -684,22 +684,16 @@ class GeneralisedStratum(SageObject):
             sage: X.is_empty()
             False
         """
-        if any(self.smooth_LG.residue_zero(p)
-               for p in self.simple_poles()):
-            return True
-
         def valid_residues(poles):
             r"""
             Compute the subspace of valid residues for the given set of poles.
             """
-            RM = self.smooth_LG.full_residue_matrix
-            ker = RM.right_kernel()
             pole_ind = [self._polelist.index(p) for p in poles]
             P = Matrix([
                 [int(i == p) for i in range(len(self._polelist))]
                 for p in pole_ind])
-            V = VectorSpace(RM.base_ring(), len(poles))
-            return V.subspace([P * b for b in ker.basis()])
+            V = VectorSpace(cyclotomic_field_cache(self.k)[0], len(poles))
+            return V.subspace([P * b for b in self.full_residue_matrix_kernel_basis()])
 
         def all_zero(poles):
             r"""
@@ -719,7 +713,7 @@ class GeneralisedStratum(SageObject):
                 return False
             if vr.dimension() == 0:
                 return True
-            zetas = cyclotomic_field_cache(self.k)[2]
+            zetas = cyclotomic_field_cache(k)[2]
             non_zero_indices = [i for i, m in enumerate(v) if m != 0]
             for coeffs in cartesian_product_iterator([zetas for _ in range(len(non_zero_indices))]):
                 v_cur = v.copy()
@@ -762,6 +756,10 @@ class GeneralisedStratum(SageObject):
                 else:
                     return False
             return False
+
+        # We first check all simple poles
+        if any(all_zero([p]) for p in self.simple_poles()):
+            return True
 
         for (k, sig, pre_imgs) in self.prim_sig_list():
             # Check for illegal vertices
@@ -829,6 +827,15 @@ class GeneralisedStratum(SageObject):
                             return True
             # We now handle the cases where exactly a line is missing
             # from the image of the residue map
+            if k == 2 and sig.g == 1:
+                if a == [2 * s] and not b and not c and s > 0:
+                    assert s % 2 == 0
+                    if all_on_line(k, s_ind, [1 for _ in range(s)]):
+                        return True
+                if a == [s - 1, s + 1] and not b and not c and s > 0:
+                    assert s % 2 == 0
+                    if all_on_line(k, s_ind, [1 for _ in range(s)]):
+                        return True
             if k == 2 and sig.g == 0:
                 if a == [s - 1, s + 1] and b == [-4] and not c \
                         and s != 0 and s % 2 == 0:
@@ -878,12 +885,10 @@ class GeneralisedStratum(SageObject):
                     if all_on_line(k, s_ind, [1, 1, 1]):
                         return True
                 if a == [2, 4] and not b and not c and s == 4:
-                    for line in [[1, 1, -1, -1], [1, -1, 1, -1], [1, -1, -1, 1]]:
-                        if all_on_line(k, s_ind, line):
-                            return True
+                    if all_zero(s_ind):
+                        return True
                 if a == [2, 7] and not b and not c and s == 5:
-                    if any(all_on_line(k, s_ind, list(perm)) for
-                           perm in Permutations([1, 1, 1, 1, -1])):
+                    if all_zero(s_ind):
                         return True
                 if a == [2, 10] and not b and not c and s == 6:
                     if all_on_line(k, s_ind, [1, 1, 1, 1, 1, 1]):
@@ -893,8 +898,7 @@ class GeneralisedStratum(SageObject):
                         return True
             if k == 4 and sig.g == 0:
                 if a == [-1, 5] and not b and not c and s == 3:
-                    if any(all_on_line(k, s_ind, list(perm)) for
-                           perm in Permutations([1, 1, -4])):
+                    if all_zero(s_ind):
                         return True
                 if a == [3, 5] and not b and not c and s == 4:
                     if all_on_line(k, s_ind, [1, 1, 1, 1]):
@@ -914,9 +918,31 @@ class GeneralisedStratum(SageObject):
                         return True
             if k >= 2 and sig.g == 0:
                 if a == [-1, 1] and not b and not c and s == 2:
-                    if all_on_line(k, s_ind, [1, (-1) ^ k]):
+                    if k % 2 == 0:
+                        if all_on_line(k, s_ind, [1, 1]):
+                            return True
+                    else:
+                        if all_zero(s_ind):
+                            return True
+
+            # We now handle the three more special quadratic cases
+            if k == 2 and sig.g == 0:
+                s_prime = QQ(s - 2) / 2
+                if s > 0 and s_prime.is_integer() and a == [2 * s_prime - 1, 2 * s_prime + 1] and not b and not c:
+                    if all_on_line(k, s_ind, [1 for _ in s]):
                         return True
-        # TODO Check the stuff from Prop. 3.24 and 3.25!!
+                s_prime = QQ(s - 1) / 2
+                if s > 0 and s_prime.is_integer() and a == [2 * s_prime - 1, 2 * s_prime - 1] and not b and not c:
+                    # The numers (0, 1, 1) is the only three numbers with entries in
+                    # {0, 1} such that the three numbers are triangluar.
+                    if all_on_line(k, s_ind, [1, 1] + [0 for _ in range(s - 2)]):
+                        return True
+                    if all_on_line(k, s_ind, [0] + [1 for _ in range(s - 1)]):
+                        return True
+                odd_a = [m for m in a if m % 2 == 1]
+                if len(odd_a) == 2 and not b and not c and s != 0:
+                    if s == 1:
+                        return True
 
         return False
 
@@ -1183,6 +1209,10 @@ class GeneralisedStratum(SageObject):
     @shared_cached
     def residue_matrix_rank(self):
         return self.residue_matrix().rank()
+
+    @shared_cached
+    def full_residue_matrix_kernel_basis(self):
+        return self.smooth_LG.full_residue_matrix.right_kernel().basis()
 
     @shared_cached
     def dim(self):
@@ -5598,7 +5628,11 @@ class Stratum(GeneralisedStratum):
     no residue conditions.
     """
 
-    def __init__(self, sig, k=1, res_cond=[], vanishing_residues=[], canonicalize=False):
+    def __init__(self, sig, k=1, res_cond=None, vanishing_residues=None, canonicalize=False):
+        if res_cond is None:
+            res_cond = []
+        if vanishing_residues is None:
+            vanishing_residues = []
         cover_sig = []
         j = 0
         deck = {}
