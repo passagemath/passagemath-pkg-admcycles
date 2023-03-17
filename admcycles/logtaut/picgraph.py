@@ -297,7 +297,8 @@ class PicGraph(StableGraph):
     def is_principal(self, certificate=False):
         r"""
         Check whether the multidegree on the PicGraph is the divisor of a
-        Piecewise-linear function. If so, output such a function.
+        piecewise-linear function (for all edge-lengths being 1).
+        If certificate=True, also output such a function.
 
         INPUT:
 
@@ -309,12 +310,7 @@ class PicGraph(StableGraph):
             False
             sage: G = PicGraph([1,3],[[1,2],[3]],[(2,3)],[7,-1])
             sage: G.is_principal()
-            True
-            sage: G.is_principal(certificate=True)
-            (
-                  [0]
-            True, [4]
-            )
+            False
             sage: H = PicGraph([1,1],[[1,2],[3,4]],[(1,3),(2,4)],[5,-5])
             sage: H.is_principal(certificate=True)
             False
@@ -325,6 +321,8 @@ class PicGraph(StableGraph):
             True, [2]
             )
         """
+        if self.total_degree() != 0:
+            return False
         L = self.laplacian()
         M = L.pseudoinverse()
         mm = M * matrix(self.multideg).transpose()
