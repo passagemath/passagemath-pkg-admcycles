@@ -6186,7 +6186,7 @@ def lambdaclass(d, g=None, n=None, pull=True, method='chiodo'):
     if n is None:
         n = globals()['n']
     from .tautological_ring import TautologicalRing
-    return TautologicalRing(g, n).lambdaclass(d, pull=pull)
+    return TautologicalRing(g, n).lambdaclass(d, pull=pull, method=method)
 
 
 def barH(g, dat, markings=None):

@@ -838,7 +838,7 @@ class TautologicalClass(ModuleElement):
             return self
 
         R = TautologicalRing(P._g, P._n + k, moduli=P._moduli, base_ring=P.base_ring())
-        return sum((R.element_class(R, c.forgetful_pullback_list(forget)) for c in self._terms.values()), R.zero())
+        return R.element_class(R, [t for c in self._terms.values() for t in c.forgetful_pullback_list(forget)])
 
     def forgetful_pushforward(self, forget=None):
         r"""
