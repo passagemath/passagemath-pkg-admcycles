@@ -48,17 +48,35 @@ import itertools
 
 
 def powerset(iterable):
-    "powerset([1,2,3]) --> () (1,) (2,) (3,) (1,2) (1,3) (2,3) (1,2,3)"
+    r"""
+    Returns the power set of iterable, as a list of lists.
+
+    EXAMPLE::
+
+        sage: from admcycles.logtaut.picgraph import powerset
+        sage: powerset([1,2,3])
+        [[], [1], [2], [3], [1, 2], [1, 3], [2, 3], [1, 2, 3]]
+    """
     s = list(iterable)
     return [list(a) for a in itertools.chain.from_iterable(itertools.combinations(s, r) for r in range(len(s) + 1))]
 
 
 class PicGraph(StableGraph):
+    r"""
+    A PicGraph is a (pre)stable graph together with an assignment multideg of
+    integers to its vertices. It describes a boundary stratum of the universal
+    Picard stack Pic_{g,n}, where multideg describes the degree of the line bundle
+    on the components of the prestable curve.
+
+    EXAMPLES::
+
+        sage: from admcycles.logtaut import PicGraph
+        sage: G = PicGraph([1,3],[[1,2],[3]],[(2,3)],[7,-1])
+        sage: G.total_degree()
+        6
+    """
     def __init__(self, genera, legs, edges, multideg, mutable=False, check=True):
-        StableGraph.__init__(self, genera, legs, edges,
-                             mutable=False, check=True)
-        self.multideg = multideg
-        """
+        r"""
         INPUT:
 
         - ``genera`` -- (list) List of genera of the vertices of length m.
@@ -76,6 +94,9 @@ class PicGraph(StableGraph):
 
         - ``multideg`` is a function from vertices to integers, represented as a list of integers
         """
+        StableGraph.__init__(self, genera, legs, edges,
+                             mutable=False, check=True)
+        self.multideg = multideg
         if check:
             if len(genera) != len(multideg):
                 raise ValueError(
@@ -152,7 +173,8 @@ class PicGraph(StableGraph):
     # the constant from section 4 of Abreu-Pacini, The Universal...
     def subset_beta(self, V):
         r"""
-        Computes the constant from section 4 of Abreu-Pacini, The Universal... for V a subset of the vertices of the PicGraph.
+        Computes the constant from section 4 of Abreu-Pacini, The Universal...
+        for V a subset of the vertices of the PicGraph.
 
         INPUT:
 
@@ -174,8 +196,9 @@ class PicGraph(StableGraph):
 
         INPUT:
 
-        - ``v`` -- Stability parameter. Might be an integer (i.e. a vertex) with respect to which stability is checked in the sense of Esteves/Abreu-Pacini. Or might be a Kass-Pagani stability condition.
-
+        - ``v`` -- Stability parameter. Might be an integer (i.e. a vertex) with respect
+                   to which stability is checked in the sense of Esteves/Abreu-Pacini. Or might be
+                   a Kass-Pagani stability condition.
 
         EXAMPLES::
 
@@ -237,14 +260,14 @@ class PicGraph(StableGraph):
                             if not HH[0] in MM and not HH[1] in MM:
                                 if not self.multideg[vertn] in [0, -1]:
                                     return False
-            return True  # Maybe Johannes can put something here? # Jo: ok, gave it a try # D: Thanks!!
+            return True
 
     def laplacian(self):
         r"""
-        Computes the laplacian matrix of a PicGraph. This is a (symmetric) square integer matrix of size the number of vertices.
-        THe off-diagonal entries count the edges between two vertices. The diagonal entries make the row (and column) sums zero.
-
-        INPUT:
+        Computes the laplacian matrix of a PicGraph. This is a (symmetric) square
+        integer matrix of size the number of vertices.
+        The off-diagonal entries count the edges between two vertices.
+        The diagonal entries make the row (and column) sums zero.
 
         EXAMPLES::
 
@@ -271,25 +294,43 @@ class PicGraph(StableGraph):
             rows.append(this_row)
         return matrix(rows)
 
-    def is_principal(self):
+    def is_principal(self, certificate=False):
         r"""
-        Check whether the multidegree on the PicGraph is the divisor of a Piecewise-linear function. If so, output such a function.
+        Check whether the multidegree on the PicGraph is the divisor of a
+        Piecewise-linear function. If so, output such a function.
 
         INPUT:
 
         EXAMPLES::
 
-            sage: from admcycles.logtaut import *
+            sage: from admcycles.logtaut import PicGraph
             sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [1,-1])
             sage: PG.is_principal()
             False
+            sage: G = PicGraph([1,3],[[1,2],[3]],[(2,3)],[7,-1])
+            sage: G.is_principal()
+            True
+            sage: G.is_principal(certificate=True)
+            (
+                  [0]
+            True, [4]
+            )
+            sage: H = PicGraph([1,1],[[1,2],[3,4]],[(1,3),(2,4)],[5,-5])
+            sage: H.is_principal(certificate=True)
+            False
+            sage: H = PicGraph([1,1],[[1,2],[3,4]],[(1,3),(2,4)],[4,-4])
+            sage: H.is_principal(certificate=True)
+            (
+                  [0]
+            True, [2]
+            )
         """
         L = self.laplacian()
         M = L.pseudoinverse()
         mm = M * matrix(self.multideg).transpose()
         mm = mm - matrix([mm[0] for i in range(0, mm.dimensions()[0])])
         if mm.denominator() == 1:
-            return True
+            return (True, mm) if certificate else True
         return False
 
     def pullback_to_subdivision(self, EE):
