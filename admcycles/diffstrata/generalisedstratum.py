@@ -669,6 +669,7 @@ class GeneralisedStratum(SageObject):
     def is_empty(self):
         r"""
         Checks if self fails to exist for residue reasons (simple pole with residue forced zero).
+        TODO
 
         Returns:
             bool: existence of simple pole with residue zero.
@@ -687,36 +688,9 @@ class GeneralisedStratum(SageObject):
                for p in self.simple_poles()):
             return True
 
-        def all_zero(poles):
+        def valid_residues(poles):
             r"""
-            Check if all residues are forced to be zero.
-            """
-            RM = self.smooth_LG.full_residue_matrix
-            RM.echelonize()
-            pivots = RM.pivots()
-            pivot_rows_cache = {}
-
-            def pivot_row(c):
-                if c not in pivot_rows_cache:
-                    for i, r in enumerate(RM.rows()):
-                        if r[c] != 0:
-                            pivot_rows_cache[c] = i
-                return pivot_rows_cache[c]
-            for p in poles:
-                i = self._polelist.index(p)
-                # We need to check if adding the row (0, ..., 0, 1, 0, ..., 0)
-                # with 1 at position i to RM changes the rank
-                if i not in pivots:
-                    return False
-                if any(a != 0 for a in RM[pivot_row(i)][i + 1:]):
-                    return False
-            return True
-
-        def all_on_line(k, poles, v):
-            r"""
-            Check if all residues are forced to be on the line spanned by
-            the vector v.
-            Here the vector v is a vector of k-redisued (!!).
+            Compute the subspace of valid residues for the given set of poles.
             """
             RM = self.smooth_LG.full_residue_matrix
             ker = RM.right_kernel()
@@ -725,10 +699,25 @@ class GeneralisedStratum(SageObject):
                 [int(i == p) for i in range(len(self._polelist))]
                 for p in pole_ind])
             V = VectorSpace(RM.base_ring(), len(poles))
-            valid_residues = V.subspace([P * b for b in ker.basis()])
-            if valid_residues.dimension() > 1:
+            return V.subspace([P * b for b in ker.basis()])
+
+        def all_zero(poles):
+            r"""
+            Check if all residues are forced to be zero.
+            """
+            return valid_residues(poles).dimension() == 0
+
+        def all_on_line(k, poles, v):
+            r"""
+            Check if all residues are forced to be on the line spanned by
+            the vector v.
+            Here the vector v is a vector of k-redisued (!!).
+            """
+            vr = valid_residues(poles)
+            V = vr.ambient_vector_space()
+            if vr.dimension() > 1:
                 return False
-            if valid_residues.dimension() == 0:
+            if vr.dimension() == 0:
                 return True
             zetas = cyclotomic_field_cache(self.k)[2]
             non_zero_indices = [i for i, m in enumerate(v) if m != 0]
@@ -736,7 +725,7 @@ class GeneralisedStratum(SageObject):
                 v_cur = v.copy()
                 for i, coeff in zip(non_zero_indices, coeffs):
                     v_cur[i] *= coeff
-                if V(v_cur) in valid_residues:
+                if V(v_cur) in vr:
                     return True
             return False
 
