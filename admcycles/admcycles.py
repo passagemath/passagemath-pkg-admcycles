@@ -6110,7 +6110,7 @@ def chern_char_to_class(t, char, g=None, n=None):
 # Then we need to see the number of ways to divide the degrees over the x's to get the right thing.
 
 
-def lambdaclass(d, g=None, n=None, pull=True):
+def lambdaclass(d, g=None, n=None, pull=True, method='chiodo'):
     r"""
     Returns the tautological class lambda_d on \bar M_{g,n} defined as the d-th Chern class
 
@@ -6128,6 +6128,10 @@ def lambdaclass(d, g=None, n=None, pull=True):
       Number of markings n of curves in \bar M_{g,n}.
     pull : boolean, default = True
       Whether lambda_d on \bar M_{g,n} is computed as pullback from \bar M_{g}
+    method: string, default = 'chiodo'
+      Which method to use for calculating lambda_i:
+        * 'chiodo'  : via a Chiodo class with r=1
+        * 'mumford' : via Mumford's computation of ch_*(EE_g,n)
 
     EXAMPLES::
 
