@@ -283,7 +283,6 @@ class GeneralisedStratum(SageObject):
                 self._sig_list_H, self._k, self.deck, self._res_cond)
 
     def __str__(self):
-        # TODO print something more useful for k > 1
         rep = ''
         if self.h0_H > 1:
             rep += 'Product of Strata:\n'
@@ -894,16 +893,11 @@ class GeneralisedStratum(SageObject):
                         if all_on_line(k, s_ind, line):
                             return True
                 if a == [2, 7] and not b and not c and s == 5:
-                    if all_on_line(k, s_ind, [1, 1, 1, 1, 1]):
-                        return True
                     if any(all_on_line(k, s_ind, list(perm)) for
                            perm in Permutations([1, 1, 1, 1, -1])):
                         return True
                 if a == [2, 10] and not b and not c and s == 6:
                     if all_on_line(k, s_ind, [1, 1, 1, 1, 1, 1]):
-                        return True
-                    if any(all_on_line(k, s_ind, [1] + list(perm)) for
-                           perm in Permutations([1, 1, -1, -1, -1])):
                         return True
                 if a == [5, 7] and not b and not c and s == 6:
                     if all_on_line(k, s_ind, [1, 1, 1, 1, 1, 1]):
@@ -925,6 +919,9 @@ class GeneralisedStratum(SageObject):
             if k == 6 and sig.g == 0:
                 if a == [-1, 7] and not b and not c and s == 3:
                     if all_on_line(k, s_ind, [1, 1, 1]):
+                        return True
+                if a == [-1, 13] and not b and not c and s == 3:
+                    if all_on_line(k, s_ind, [1, 1, 1, 1]):
                         return True
             if k >= 2 and sig.g == 0:
                 if a == [-1, 1] and not b and not c and s == 2:
