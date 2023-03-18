@@ -119,15 +119,28 @@ class FileCachedFunction(CachedFunction):
             raise ValueError("If key is provided, filename must also be provided")
 
         super(FileCachedFunction, self).__init__(f, key=key)
-        self.directory = Path(directory)
+        if directory is not None:
+            os.makedirs(directory, exist_ok=True)
+
+        self.directory = directory
         self.url = url
         self.remote_database_list = remote_database_list
         self.filename = filename
         self.pickle_wrapper, self.unpickle_wrapper = pickle_wrappers
 
-        self.__read_config()
+        self.cache_read = True
+        self.cache_write = True
+        self.file_read = True
+        self.file_write = True
+        self.online_lookup = True
+        self.read_config()
+
+        if self.directory is None:
+            self.file_read = False
+            self.file_write = False
+
         if self.url is None:
-            self.set_config(online_lookup=False)
+            self.online_lookup = False
 
     def __call__(self, *args, **kwds):
         k = self.get_key(*args, **kwds)
@@ -224,6 +237,10 @@ class FileCachedFunction(CachedFunction):
                 raise KeyError('invalid configuration keyword {!r}'.format(key))
             if not isinstance(value, bool):
                 raise ValueError('invalid configuration value={!r}; must be a boolean'.format(value))
+            if (key == 'file_read' or key == 'file_write') and value and self.directory is None:
+                raise ValueError('no directory set; can not turn file_read or file_write to True')
+            if key == 'online_lookup' and value and self.url is None:
+                raise ValueError('no url set; can not turn online_lookup to True')
             setattr(self, key, value)
 
     def get_config(self, key):
@@ -290,20 +307,23 @@ class FileCachedFunction(CachedFunction):
         print('  online_lookup: %s' % self.online_lookup)
         print('}')
 
-    def __read_config(self):
+    def read_config(self, filename=None):
         r"""
         Returns the configuration.
         """
         config = configparser.ConfigParser()
-        try:
-            self.__create_directory()
+        if filename is None:
             filename = os.path.join(self.directory, self.f.__name__ + ".conf")
-            config.read(filename)
-        except OSError:
-            pass
+            if not os.path.isfile(filename):
+                return
+        elif not os.path.isfile(filename):
+            raise ValueError('invalid filename {!r}'.format(filename))
+
+        config.read(filename)
         for key in self.config_options:
-            value = config.get('general', key, fallback='yes')
-            self.__dict__[key] = value == 'yes'
+            value = config.get('general', key, fallback=None)
+            if value is not None:
+                self.__dict__[key] = value == 'yes'
 
     def save_config(self):
         r"""
@@ -336,6 +356,8 @@ class FileCachedFunction(CachedFunction):
              online_lookup: False
             }
         """
+        if self.directory is None:
+            raise ValueError('no directory set')
         config = configparser.ConfigParser()
         config["general"] = {'cache_read': 'yes' if self.cache_read else 'no',
                              'cache_write': 'yes' if self.cache_write else 'no',
@@ -407,11 +429,10 @@ class FileCachedFunction(CachedFunction):
 
     def __create_directory(self):
         r"""
-        Creates the directory if it does not exist yet.
-
-        May throw an OSError.
+        Deprecated
         """
-        self.directory.mkdir(parents=True, exist_ok=True)
+        from .superseded import deprecation
+        deprecation(225, '__create_directory is deprecated and does nothing')
 
     def __save(self, k, dat):
         r"""
@@ -441,10 +462,6 @@ class FileCachedFunction(CachedFunction):
 
         if self.file_write:
             filename, filename_with_path = self.filename_from_args(k)
-            try:
-                self.__create_directory()
-            except OSError:
-                return
             with bz2.open(filename_with_path, 'wb') as f:
                 # We force pickle to use protocol version 3 to make
                 # sure that it works for all Python 3 version
@@ -553,10 +570,6 @@ class FileCachedFunction(CachedFunction):
         """
         if self.url is None:
             raise ValueError('no url provided')
-        try:
-            self.__create_directory()
-        except OSError:
-            return
         complete_url = urllib.parse.urljoin(self.url, filename)
         try:
             urlretrieve(complete_url, filename_with_path)
