@@ -1,8 +1,5 @@
 image: continuumio/miniconda3:24.1.2-0
 
-variables:
-  SAGE_TEST_CMD: 'sage -tp --force-lib --long'
-
 before_script:
   # These are taken from SageMath's .ci/setup-make-parallelity.sh. If anything
   # in our tests uses lots of RAM, then we should probably source the full
@@ -50,8 +47,10 @@ pep8:
     # checked out source of admcycles.
     - cd
     # doctests
-    - ${SAGE_TEST_CMD} ${CI_PROJECT_DIR}/admcycles
-    - ${SAGE_TEST_CMD} ${CI_PROJECT_DIR}/docs/source
+    - sage -tp --force-lib ${CI_PROJECT_DIR}/admcycles
+    - sage -tp --force-lib --long ${CI_PROJECT_DIR}/admcycles
+    - sage -tp --force-lib --optional=sage,internet ${CI_PROJECT_DIR}/admcycles
+    - sage -tp --force-lib ${CI_PROJECT_DIR}/docs/source
     # unittests
     - ${CI_PROJECT_DIR}/tests/run_tests.sh
     # doctests from the manual
