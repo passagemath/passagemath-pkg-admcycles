@@ -5521,15 +5521,15 @@ def convert_old_FZ_database():
         FZ_conjecture_holds.set_cache(old_dic[2][fzch], *fzch[0])
 
 
-def set_file_cache_options(cache_read=True, cache_write=True, file_read=True, file_write=True, online_lookup=True, default=False):
+def set_file_cache_options(cache_read=True, cache_write=True, file_read=True, file_write=True, online_lookup=True, save=False):
     r"""
     Set file cache behaviour for all supported functions.
 
     The currently supported functions are :func:`genstobasis`,
     :func:`generating_indices`, :func:`FZ_conjecture_holds`.
 
-    If ``default`` is set to ``True`` then the configuration is saved in a
-    configuration file and will be reset in any further session.
+    If ``save`` is set to ``True`` then the parameters are saved in a
+    configuration file and will be restored in any further session.
 
     EXAMPLES::
 
@@ -5563,7 +5563,7 @@ def set_file_cache_options(cache_read=True, cache_write=True, file_read=True, fi
     functions = [genstobasis, generating_indices, FZ_conjecture_holds]
     for f in functions:
         f.set_config(cache_read=cache_read, cache_write=cache_write, file_read=file_read, file_write=file_write, online_lookup=online_lookup)
-        if default:
+        if save:
             f.save_config()
 
 
@@ -5577,17 +5577,19 @@ def set_online_lookup(b):
         sage: from admcycles.admcycles import genstobasis, generating_indices, FZ_conjecture_holds
         sage: functions = [genstobasis, generating_indices, FZ_conjecture_holds]
         sage: set_online_lookup(True)
-        doctest:...: DeprecationWarning: set_online_lookup is deprecated; use set_file_cache_options instead
+        doctest:...: DeprecationWarning: set_online_lookup(True) is deprecated; use set_file_cache_options(online_lookup=True) instead
         See https://gitlab.com/modulispaces/admcycles/-/merge_requests/225 for details.
         sage: [f.get_config('online_lookup') for f in functions]
         [True, True, True]
         sage: set_online_lookup(False)
+        doctest:...: DeprecationWarning: set_online_lookup(False) is deprecated; use set_file_cache_options(online_lookup=False) instead
+        See https://gitlab.com/modulispaces/admcycles/-/merge_requests/225 for details.
         sage: [f.get_config('online_lookup') for f in functions]
         [False, False, False]
     """
     from .superseded import deprecation
-    deprecation(225, 'set_online_lookup is deprecated; use set_file_cache_options instead')
-    set_file_cache_options(online_lookup=b, default=False)
+    deprecation(225, 'set_online_lookup({}) is deprecated; use set_file_cache_options(online_lookup={}) instead'.format(b, b))
+    set_file_cache_options(online_lookup=b, save=False)
 
 
 def set_online_lookup_default(b):
@@ -5595,8 +5597,8 @@ def set_online_lookup_default(b):
     Deprecated.
     """
     from .superseded import deprecation
-    deprecation(225, 'set_online_lookup_default is deprecated; use set_file_cache_options instead')
-    set_file_cache_options(online_lookup=b, default=True)
+    deprecation(225, 'set_online_lookup_default({}) is deprecated; use set_file_cache_options(online_lookup=b, save=True) instead')
+    set_file_cache_options(online_lookup=b, save=True)
 
 
 def download_FZ_database():

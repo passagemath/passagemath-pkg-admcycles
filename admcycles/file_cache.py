@@ -60,23 +60,25 @@ class FileCachedFunction(CachedFunction):
     the function name and the key.  Whenever key is provided, filename must be
     provided, too.
 
-    The behavior of ``FileCacheFunction`` can be modified via boolean configuration
-    variables :meth:`set_config` and :meth:`get_config`. The available configuration
-    variables are
+    The behavior of ``FileCacheFunction`` can be modified via boolean
+    configuration variables :meth:`set_config` and :meth:`get_config`. The
+    available configuration variables are
 
     - ``'read_cache'``: whether to look in the cache dictionary for values
 
     - ``'write_cache'``: whether to add newly computed values in the cache dictionary
 
-    - ``'read_file'``: whether to read values from cached files
+    - ``'read_file'``: whether to read values from cached files (stored from previous
+      sessions or downloaded from internet)
 
-    - ``'write_file'``: whether to write files for newly computed values
+    - ``'write_file'``: whether to write files for newly computed values (and made
+      computations available in any future sessions)
 
     - ``'online_lookup'``: whether to look online for values
 
-    If all of ``'read_file'``, ``'write_file'`` and ``'online_lookup'`` are set
-    to ``False`` then the behaviour of ``FileCachedFunction`` is similar to the
-    SageMath ``CachedFunction``.
+    For example, if all of ``'read_file'``, ``'write_file'`` and
+    ``'online_lookup'`` are set to ``False`` then the behaviour of
+    ``FileCachedFunction`` is similar to the SageMath ``CachedFunction``.
 
     EXAMPLES::
 
@@ -212,6 +214,9 @@ class FileCachedFunction(CachedFunction):
             9
             sage: my_function.cached_filenames()
             ['my_function_2_3.pkl.bz2']
+
+        Activating again::
+
             sage: my_function.set_config(file_write=True)
             sage: my_function(3, 5)
             15
@@ -309,7 +314,13 @@ class FileCachedFunction(CachedFunction):
 
     def read_config(self, filename=None):
         r"""
-        Returns the configuration.
+        Load the configuration from a file.
+
+        By default the configuration file is looked for in the directory
+        where the data is saved. It is also possible to provide a custom
+        ``filename`` argument.
+
+        See also :meth:`read_config`.
         """
         config = configparser.ConfigParser()
         if filename is None:
@@ -327,7 +338,9 @@ class FileCachedFunction(CachedFunction):
 
     def save_config(self):
         r"""
-        Save configuration into the configuration file.
+        Save the current configuration in the configuration file.
+
+        See also :meth:`read_config`.
 
         EXAMPLES::
 
@@ -379,7 +392,9 @@ class FileCachedFunction(CachedFunction):
 
     def set_online_lookup_default(self, b):
         r"""
-        Saves the default for online lookup in the configuration file.
+        Deprecated.
+
+        Superseded by :meth:`set_config` and :meth:`save_config`.
         """
         from .superseded import deprecation
         deprecation(225, 'set_online_lookup_default is deprecated; use set_config and save_config instead')
@@ -391,10 +406,9 @@ class FileCachedFunction(CachedFunction):
 
     def set_online_lookup(self, b):
         r"""
-        Temporarily set whether online lookup is active.
-        Use func:`set_online_lookup_default` to save a default.
+        Deprecated.
 
-        It is set to the boolean ``b``.
+        Superseded by :meth:`set_config`.
         """
         if b and self.url is None:
             raise ValueError("no online database available for this function")
@@ -429,7 +443,7 @@ class FileCachedFunction(CachedFunction):
 
     def __create_directory(self):
         r"""
-        Deprecated
+        Deprecated.
         """
         from .superseded import deprecation
         deprecation(225, '__create_directory is deprecated and does nothing')
