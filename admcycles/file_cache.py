@@ -337,12 +337,11 @@ class FileCachedFunction(CachedFunction):
             }
         """
         config = configparser.ConfigParser()
-        config["general"] = {
-                'cache_read': 'yes' if self.cache_read else 'no',
-                'cache_write': 'yes' if self.cache_write else 'no',
-                'file_read': 'yes' if self.file_read else 'no',
-                'file_write': 'yes' if self.file_write else 'no',
-                'online_lookup': 'yes' if self.online_lookup else 'no'}
+        config["general"] = {'cache_read': 'yes' if self.cache_read else 'no',
+                             'cache_write': 'yes' if self.cache_write else 'no',
+                             'file_read': 'yes' if self.file_read else 'no',
+                             'file_write': 'yes' if self.file_write else 'no',
+                             'online_lookup': 'yes' if self.online_lookup else 'no'}
         filename = os.path.join(self.directory, self.f.__name__ + ".conf")
         with open(filename, "w") as f:
             config.write(f)
@@ -479,8 +478,8 @@ class FileCachedFunction(CachedFunction):
         for filename in os.listdir(self.directory):
             full_filename = os.path.join(self.directory, filename)
             if (os.path.isfile(full_filename) and
-                  filename.endswith('.pkl.bz2') and
-                  filename.startswith(self.f.__name__)):
+               filename.endswith('.pkl.bz2') and
+               filename.startswith(self.f.__name__)):
                 output.append(filename if relative else full_filename)
         output.sort()
         return output
