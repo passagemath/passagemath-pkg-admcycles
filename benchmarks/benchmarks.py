@@ -5,6 +5,13 @@ from admcycles.diffstrata import Stratum
 from admcycles.double_ramification_cycle import DR_cycle
 import admcycles.diffstrata.cache
 
+
+# make it so that admcycles does neither download precomputed data
+# nor reuse data from previous runs
+from admcycles.admcycles import set_file_cache_options
+set_file_cache_options(cache_read=False, cache_write=False, file_read=False, file_write=False, online_lookup=False, default=True)
+
+
 # ASV forks before running a benchmark so all caches are empty when a benchmark
 # function is first run. However, asv does not fork between repetitions of a
 # benchmark so make sure to always run asv with --quick. We could fix this by
