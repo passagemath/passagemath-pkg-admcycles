@@ -3348,7 +3348,7 @@ def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
         sage: generating_indices(9, 0, 3, FZmethod='newrels', moduli='sm')
         [0, 1, 2]
 
-    We do the same as above, but we avoid the use of any chached results.
+    We do the same as above, but we avoid the use of any cached result.
 
         sage: from admcycles import generating_indices
         sage: generating_indices.f(1, 2, 1)
@@ -3360,22 +3360,23 @@ def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
         sage: generating_indices.f(1, 1, 1, moduli='ct')
         []
 
-    Test the oneline database::
+    Test the online database::
 
         sage: from admcycles import generating_indices
         sage: from tempfile import mkdtemp
-        sage: from shutil import rmtree
         sage: import os
-        sage: import pickle
-        sage: generating_indices.set_online_lookup(True)
-        sage: filename = "generating_indices_0_3_0_st.pkl"
-        sage: tmpdir = mkdtemp()
-        sage: filename_with_path = os.path.join(tmpdir, filename)
-        sage: generating_indices._FileCachedFunction__download(filename, filename_with_path)  # optional - internet
-        sage: f = open(filename_with_path, "rb")  # optional - internet
-        sage: pickle.load(f)  # optional - internet
-        [0]
-        sage: rmtree(tmpdir)
+        sage: generating_indices.clear_cache()
+        sage: directory = generating_indices.directory
+        sage: generating_indices.directory = mkdtemp()
+        sage: generating_indices.set_online_lookup(True)  # optional - internet
+        doctest:...: DeprecationWarning: set_online_lookup is deprecated; use set_config instead
+        See https://gitlab.com/modulispaces/admcycles/-/merge_requests/225 for details.
+        sage: key = generating_indices.get_key(1, 2, 1, True, True, 'st')
+        sage: filenames = generating_indices.filename_from_args(key)
+        sage: generating_indices._FileCachedFunction__download(*filenames)  # optional - internet
+        sage: generating_indices.cached_filenames()  # optional - internet
+        ['generating_indices_1_2_1_st.pkl.bz2']
+        sage: generating_indices.directory = directory
     """
     if moduli == 'tl':
         raise NotImplementedError('generating_indices not implemented for treelike curves')
@@ -4340,22 +4341,23 @@ def genstobasis(g, n, r, moduli='st'):
 
     TESTS:
 
-    Test the oneline database::
+    Test the online database::
 
         sage: from admcycles import generating_indices
         sage: from tempfile import mkdtemp
-        sage: from shutil import rmtree
         sage: import os
-        sage: import pickle
-        sage: genstobasis.set_online_lookup(True)
-        sage: filename = "genstobasis_0_4_0_st.pkl"
-        sage: tmpdir = mkdtemp()
-        sage: filename_with_path = os.path.join(tmpdir, filename)
-        sage: genstobasis._FileCachedFunction__download(filename, filename_with_path)  # optional - internet
-        sage: f = open(filename_with_path, "rb")  # optional - internet
-        sage: pickle.load(f)  # optional - internet
-        [(1)]
-        sage: rmtree(tmpdir)
+        sage: directory = genstobasis.directory
+        sage: genstobasis.directory = mkdtemp()
+        sage: genstobasis.clear_cache()
+        sage: genstobasis.set_online_lookup(True)  # optional - internet
+        doctest:...: DeprecationWarning: set_online_lookup is deprecated; use set_config instead
+        See https://gitlab.com/modulispaces/admcycles/-/merge_requests/225 for details.
+        sage: key = genstobasis.get_key(0, 4, 0, 'st')
+        sage: filenames = genstobasis.filename_from_args(key)
+        sage: genstobasis._FileCachedFunction__download(*filenames)  # optional - internet
+        sage: genstobasis.cached_filenames()  # optional - internet
+        ['genstobasis_0_4_0_st.pkl.bz2']
+        sage: genstobasis.directory = directory
     """
     # We need to work around a caching issue:
     # If generating_indices is in the cache, the call to generatig_indices
@@ -5519,12 +5521,55 @@ def convert_old_FZ_database():
         FZ_conjecture_holds.set_cache(old_dic[2][fzch], *fzch[0])
 
 
+def set_file_cache_options(cache_read=True, cache_write=True, file_read=True, file_write=True, online_lookup=True, default=False):
+    r"""
+    Set file cache behaviour for all supported functions.
+
+    The currently supported functions are :func:`genstobasis`,
+    :func:`generating_indices`, :func:`FZ_conjecture_holds`.
+
+    If ``default`` is set to ``True`` then the configuration is saved in a
+    configuration file and will be reset in any further session.
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import set_file_cache_options, genstobasis, generating_indices, FZ_conjecture_holds
+        sage: set_file_cache_options(cache_read=True, cache_write=True, file_read=True, file_write=False, online_lookup=False)
+        sage: genstobasis.pprint_config()
+        {
+          cache_read: True,
+          cache_write: True,
+          file_read: True,
+          file_write: False,
+          online_lookup: False
+        }
+        sage: generating_indices.pprint_config()
+        {
+          cache_read: True,
+          cache_write: True,
+          file_read: True,
+          file_write: False,
+          online_lookup: False
+        }
+        sage: FZ_conjecture_holds.pprint_config()
+        {
+          cache_read: True,
+          cache_write: True,
+          file_read: True,
+          file_write: False,
+          online_lookup: False
+        }
+    """
+    functions = [genstobasis, generating_indices, FZ_conjecture_holds]
+    for f in functions:
+        f.set_config(cache_read=cache_read, cache_write=cache_write, file_read=file_read, file_write=file_write, online_lookup=online_lookup)
+        if default:
+            f.save_config()
+
+
 def set_online_lookup(b):
     r"""
-    Temporarily set online lookup for all supported functions.
-    Use func:`set_online_lookup_default` to save a default setting.
-
-    Those are currently :func:`genstobasi`, func:`generating_indices`, func:`FZ_conjecture_holds`.
+    Deprecated.
 
     EXAMPLES::
 
@@ -5532,25 +5577,26 @@ def set_online_lookup(b):
         sage: from admcycles.admcycles import genstobasis, generating_indices, FZ_conjecture_holds
         sage: functions = [genstobasis, generating_indices, FZ_conjecture_holds]
         sage: set_online_lookup(True)
-        sage: assert all(f.go_online == True for f in functions)
+        doctest:...: DeprecationWarning: set_online_lookup is deprecated; use set_file_cache_options instead
+        See https://gitlab.com/modulispaces/admcycles/-/merge_requests/225 for details.
+        sage: [f.get_config('online_lookup') for f in functions]
+        [True, True, True]
         sage: set_online_lookup(False)
-        sage: assert all(f.go_online == False for f in functions)
+        sage: [f.get_config('online_lookup') for f in functions]
+        [False, False, False]
     """
-    functions = [genstobasis, generating_indices, FZ_conjecture_holds]
-    for f in functions:
-        f.set_online_lookup(b)
+    from .superseded import deprecation
+    deprecation(225, 'set_online_lookup is deprecated; use set_file_cache_options instead')
+    set_file_cache_options(online_lookup=b, default=False)
 
 
 def set_online_lookup_default(b):
     r"""
-    Sets a default for online lookup for all supported functions.
-    Use func:`set_online_lookup` for a temporary setting.
-
-    Those are currently :func:`genstobasi`, func:`generating_indices`, func:`FZ_conjecture_holds`.
+    Deprecated.
     """
-    functions = [genstobasis, generating_indices, FZ_conjecture_holds]
-    for f in functions:
-        f.set_online_lookup_default(b)
+    from .superseded import deprecation
+    deprecation(225, 'set_online_lookup_default is deprecated; use set_file_cache_options instead')
+    set_file_cache_options(online_lookup=b, default=True)
 
 
 def download_FZ_database():
