@@ -9,7 +9,7 @@ import admcycles.diffstrata.cache
 # make it so that admcycles does neither download precomputed data
 # nor reuse data from previous runs
 from admcycles.admcycles import set_file_cache_options
-set_file_cache_options(cache_read=False, cache_write=False, file_read=False, file_write=False, online_lookup=False, default=True)
+set_file_cache_options(cache_read=False, cache_write=False, file_read=False, file_write=False, online_lookup=False, save=True)
 
 
 # ASV forks before running a benchmark so all caches are empty when a benchmark
