@@ -677,7 +677,8 @@ class StableGraphPoset(SageObject):
             for edge_preimages in pre_morphism_lifts(g1, g2, vertex_map):
                 yield DecoratedGraphMorphism(g1, g2, vertex_map, edge_preimages, check=False)
 
-    def _pre_morphisms(self, i1, i2, relabel1):
+    # TODO: handle a max on the number of edges to look for
+    def _pre_morphisms(self, i1, i2, relabel1=None):
         r"""
         Return the list of pre-morphisms between the graphs of indices ``i1``
         and ``i2``.
@@ -931,11 +932,6 @@ class StableGraphPoset(SageObject):
                 yield (mor1, mor2)
             return
 
-        def descendants(indices, moduli):
-            s = set(j for i in indices for j, _ in self._edge_degenerations[i] if self._moduli[j] <= moduli)
-            s.update(j for i in indices for j, _ in self._loop_degenerations[i] if self._moduli[j] <= moduli)
-            return s
-
         dim = 3 * self._g - 3 + self._n
         # avoid expensive group stuff when not needed
         modiso = modiso and (g1.num_verts() != 1 or g2.num_verts() != 1)
@@ -958,9 +954,49 @@ class StableGraphPoset(SageObject):
         relabel2_inv = [None] * len(relabel2)
         for i, j in enumerate(relabel2):
             relabel2_inv[j] = i
-
         i1 = self._graph_indices[h1]
         i2 = self._graph_indices[h2]
+
+        # TODO: what to do with the vertex map
+        vertex_maps1 = [tuple(relabel1_inv[v] for v in vertex_map1) for vertex_map1 in vertex_maps1]
+        vertex_maps2 = [tuple(relabel2_inv[v] for v in vertex_map2) for vertex_map2 in vertex_maps2]
+        rmax = 3 * self._g - 3 + self._n
+        for i, all_pairs in self._generic_common_degenerations(i1, i2, rmax, modiso):
+            # TODO
+            raise NotImplementedError
+
+    def _generic_common_degenerations(self, i1, i2, rmax, moduli, modiso):
+        g1 = self._graphs[i1]
+        g2 = self._graphs[i2]
+        r1 = self._ranks[i1]
+        r2 = self._ranks[i2]
+        moduli_g1_g2 = max(self._moduli[i1], self._moduli[i2])
+        if moduli_g1_g2 == MODULI_TL:
+            # NOTE: MODULI_TL is not stable under common degenerations
+            moduli_g1_g2 = MODULI_ST
+        if moduli is not None:
+            moduli = min(moduli_g1_g2, moduli)
+        else:
+            moduli = moduli_g1_g2
+
+        if not i1:
+            # avoid generating a big list of graphs
+            mor1 = g2.trivial_morphism(codomain=g1, check=False)
+            mor2 = g2.identity_morphism()
+            yield (i2, g2, [(mor1, mor2)])
+            return
+        if not r2:
+            # avoid generating a big list of graphs
+            mor1 = g1.identity_morphism()
+            mor2 = g1.trivial_morphism(codomain=g2, check=False)
+            yield (i1, g1, [(mor1, mor2)])
+            return
+
+        def descendants(indices, moduli):
+            s = set(j for i in indices for j, _ in self._edge_degenerations[i] if self._moduli[j] <= moduli)
+            s.update(j for i in indices for j, _ in self._loop_degenerations[i] if self._moduli[j] <= moduli)
+            return s
+
         if not r1:
             descendants1 = descendants2 = set([i2])
         elif not r2:
@@ -975,7 +1011,7 @@ class StableGraphPoset(SageObject):
 
         # NOTE: we can restrict the search to the descendants that correspond
         # to morphisms where the preimages of mor1 and mor2 intersect
-        for r in range(max(r1, r2), min(r1 + r2, dim) + 1):
+        for r in range(max(r1, r2), min(r1 + r2, rmax) + 1):
             for i in descendants1.intersection(descendants2):
                 h = self._graphs[i]
                 nv = h.num_verts()
@@ -985,8 +1021,6 @@ class StableGraphPoset(SageObject):
 
                 if not vertex_maps1 or not vertex_maps2:
                     continue
-                vertex_maps1 = [tuple(relabel1_inv[v] for v in vertex_map1) for vertex_map1 in vertex_maps1]
-                vertex_maps2 = [tuple(relabel2_inv[v] for v in vertex_map2) for vertex_map2 in vertex_maps2]
 
                 h = self._graphs[i]
 
@@ -1032,13 +1066,10 @@ class StableGraphPoset(SageObject):
 
                         morphism_pairs = orbit_representatives(stab, morphism_pairs, action)
 
-                    if group_by_domain:
-                        all_pairs.extend(morphism_pairs)
-                    else:
-                        yield from morphism_pairs
+                    all_pairs.extend(morphism_pairs)
 
-                if group_by_domain and all_pairs:
-                    yield (h, all_pairs)
+                if all_pairs:
+                    yield (i, h, all_pairs)
 
             if r < r1 + r2:
                 # prepare for next round

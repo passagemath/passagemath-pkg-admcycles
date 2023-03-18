@@ -2634,6 +2634,18 @@ class DecoratedGraphMorphism(SageObject):
             u, v = self._codomain._check_edge(u, v)
         return self._edge_preimages[(u, v)]
 
+    def covered_edges(self):
+        r"""
+        """
+        ans = {}
+        for edges in self._edge_preimages.values():
+            for uv, m in edges.items():
+                if uv in ans:
+                    ans[uv] += m
+                else:
+                    ans[uv] = m
+        return ans
+
     def inverse(self):
         r"""
         Return the inverse of this morphism.

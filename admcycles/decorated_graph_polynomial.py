@@ -27,7 +27,7 @@ from sage.combinat.integer_vector_weighted import WeightedIntegerVectors
 from .moduli import get_moduli, socle_degree, MODULI_ST, _moduli_to_str
 from .decorated_graph import to_exp_list
 from .integer_list import integer_lists_lex, orbit_representatives
-from .symmetric_functions import get_basis, dict_add_inplace, VectorPartition, vector_partitions_v, _basis_to_str, BASIS_MONOMIAL, tuple_basis
+from .symmetric_functions import get_basis, dict_add_inplace, dict_linear_combination, VectorPartition, vector_partitions_v, _basis_to_str, BASIS_MONOMIAL, tuple_basis
 
 
 def tuple_add(t1, t2):
@@ -548,7 +548,7 @@ class Exponent:
         return ans
 
     # TODO: use the underlying decorated graph to bound the monomial product
-    def add_monomial(self, other, decorated_graph=None, base_ring=ZZ, check=True):
+    def add_monomial(self, other, decorated_graph=None, base_ring=QQ, check=True):
         r"""
         Return the dictionary that expresses the product of these two exponents in the monomial basis.
 
@@ -724,9 +724,8 @@ class Exponent:
         r"""
         Return the ``(kappa, psi)`` corresponding to this exponent.
 
-        This is used to reconstruct the old fashioned
-        :class:`~admcycles.admcycles.KappaPsiPolynomial`. Be careful that this
-        method ignores multiplicities.
+        This is used to reconstruct the
+        :class:`~admcycles.admcycles.KappaPsiPolynomial`.
 
         EXAMPLES::
 
@@ -827,19 +826,16 @@ class Exponent:
             psi_edge(0,1)[(1,0)] + psi_edge(0,1)[(0,1)] + psi_edge(0,0)[(1,0)]
             sage: psi_edge_exponent(0, 0, (1, 1)).pullback(m)
             psi_edge(0,0)[(1,1)]
-
-        Some mixed examples::
-
-            sage: pass
         """
         # NOTE: pullback is a morphism algebra so that we only need to do it
         # for a single kappa or a single psi_leg or a single psi_edge
         # * psi-classes are transferred
         # * kappa-classes are duplicated for each vertex in the preimage of a
         #   vertex in mor.codomain()
-        ans = DecoratedGraphPolynomial({Exponent(): base_ring.one()}, False)
-        zero_poly = DecoratedGraphPolynomial({}, False)
+
         one = base_ring.one()
+        ans = DecoratedGraphPolynomial({Exponent(): one}, False)
+        zero_poly = DecoratedGraphPolynomial({}, False)
         for v, t in self.kappa.items():
             poly = DecoratedGraphPolynomial({Exponent(kappa={u: t}): one for u in mor.vertex_preimage(v)}, False)
             ans = ans.multiply(poly, mor.domain(), moduli)
@@ -912,6 +908,7 @@ class Exponent:
             assert e not in ans
             ans[e] = leg_coeff * edge_coeff
         return DecoratedGraphPolynomial(ans, mutable)
+
 
 def kappa_exponent(v, a):
     r"""
@@ -1030,6 +1027,7 @@ def psi_edge_exponent(u, v, vp=None):
     return Exponent(psi_edge={(u, v): vp})
 
 
+
 class DecoratedGraphPolynomial(SageObject):
     r"""
     Polynomial for decorated graphs.
@@ -1063,6 +1061,25 @@ class DecoratedGraphPolynomial(SageObject):
             exp._check(decorated_graph)
             if exp.vanishes(decorated_graph, moduli):
                 raise ValueError('vanishing exponent {} on graph {} with moduli {}'.format(exp, decorated_graph, _moduli_to_str[moduli]))
+
+            if base_ring is not None and parent(coeff) is not base_ring:
+                raise ValueError('invalid parent for coefficients')
+
+    def exponents(self):
+        return self._data.keys()
+
+    def coefficients(self):
+        return self._data.values()
+
+    def min_degree(self):
+        if not self:
+            return -1
+        return min(exp.degree() for exp in self._data)
+
+    def max_degree(self):
+        if not self:
+            return -1
+        return max(exp.degree() for exp in self._data)
 
     def change_of_basis(self, basis1, basis2, mutable=None):
         r"""
@@ -1479,7 +1496,7 @@ class DecoratedGraphPolynomial(SageObject):
     def __pow__(self, n):
         return generic_power(self, n)
 
-    def pullback(self, mor, mutable=False, moduli=MODULI_ST):
+    def pullback(self, mor, moduli=MODULI_ST, base_ring=QQ, check=True, mutable=False):
         r"""
         Return the pullback of this polynomial via the morphism ``mor``.
 
@@ -1500,10 +1517,17 @@ class DecoratedGraphPolynomial(SageObject):
         EXAMPLES::
 
             sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: from admcycles.decorated_graph_polynomial import one_polynomial, kappa_monomial, psi_leg_monomial, psi_edge_monomial
+
+        Pulling back constants::
+
+            sage: g = DecoratedGraph([1, 1], [[], []], [(0, 1, 1)])
+            sage: m = g.edge_contraction_morphism([(0, 1, 1)])
+            sage: one_polynomial().pullback(m)
+            1
 
         A simple example of kappa pullback::
 
-            sage: from admcycles.decorated_graph_polynomial import kappa_monomial
 
             sage: g = DecoratedGraph([1, 1], [[], []], [(0, 1, 1)])
             sage: m = g.edge_contraction_morphism([(0, 1, 1)])
@@ -1568,7 +1592,25 @@ class DecoratedGraphPolynomial(SageObject):
         """
         self._check(mor._codomain, moduli)
 
-        return DecoratedGraphPolynomial({}, True)
+        res = DecoratedGraphPolynomial({}, True)
+        for exp, coeff in self._data.items():
+            res += coeff * exp.pullback(mor, moduli, base_ring, check)
+        if not mutable:
+            res.set_immutable()
+        return res
+
+
+def one_polynomial(coeff=None, base_ring=QQ, mutable=False):
+    r"""
+    Return the constant polynomial.
+
+    EXAMPLES::
+
+        sage: from admcycles.decorated_graph_polynomial import one_polynomial
+        sage: one_polynomial()
+        1
+    """
+    return DecoratedGraphPolynomial({Exponent(): base_ring.one()}, mutable=mutable)
 
 
 def kappa_monomial(v, a, base_ring=QQ, mutable=False):
