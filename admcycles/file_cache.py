@@ -60,6 +60,24 @@ class FileCachedFunction(CachedFunction):
     the function name and the key.  Whenever key is provided, filename must be
     provided, too.
 
+    The behavior of ``FileCacheFunction`` can be modified via boolean configuration
+    variables :meth:`set_config` and :meth:`get_config`. The available configuration
+    variables are
+
+    - ``'read_cache'``: whether to look in the cache dictionary for values
+
+    - ``'write_cache'``: whether to add newly computed values in the cache dictionary
+
+    - ``'read_file'``: whether to read values from cached files
+
+    - ``'write_file'``: whether to write files for newly computed values
+
+    - ``'online_lookup'``: whether to look online for values
+
+    If all of ``'read_file'``, ``'write_file'`` and ``'online_lookup'`` are set
+    to ``False`` then the behaviour of ``FileCachedFunction`` is similar to the
+    SageMath ``CachedFunction``.
+
     EXAMPLES::
 
         sage: from admcycles.file_cache import file_cached_function, ignore_args_key, ignore_args_filename
@@ -83,6 +101,8 @@ class FileCachedFunction(CachedFunction):
         sage: assert os.path.exists(os.path.join(tmpdir, "f_1_True.pkl.bz2"))
         sage: rmtree(tmpdir)
     """
+    config_options = ('cache_read', 'cache_write', 'file_read', 'file_write', 'online_lookup')
+
     def __init__(self, f, directory, url=None, remote_database_list=None, env_var=None, key=None, filename=None, pickle_wrappers=(None, None)):
         self.env_var = env_var
         if env_var is not None:
@@ -102,90 +122,251 @@ class FileCachedFunction(CachedFunction):
         self.directory = Path(directory)
         self.url = url
         self.remote_database_list = remote_database_list
-        if self.url is None:
-            self.go_online = False
-        else:
-            self.go_online = self.__get_online_lookup_default()
         self.filename = filename
         self.pickle_wrapper, self.unpickle_wrapper = pickle_wrappers
+
+        self.__read_config()
+        if self.url is None:
+            self.set_config(online_lookup=False)
 
     def __call__(self, *args, **kwds):
         k = self.get_key(*args, **kwds)
 
         # First try to return the value from the cache.
-        try:
-            return self.cache[k]
-        except TypeError:  # k is not hashable
-            k = dict_key(k)
+        if self.cache_read:
             try:
                 return self.cache[k]
+            except TypeError:  # k is not hashable
+                k = dict_key(k)
+                try:
+                    return self.cache[k]
+                except KeyError:
+                    pass
             except KeyError:
                 pass
-        except KeyError:
-            pass
 
-        # If the value is not in the cache, check if the cache file exists.
-        # If not, maybe try to download it
-        # Note: We prefix the filename with the function name to avoid collisions if mutliple
-        # functions are cached in the same directory.
-        (filename, filename_with_path) = self.filename_from_args(k)
-        if not filename_with_path.exists() and self.go_online:
-            try:
-                self.__download(filename, filename_with_path)
-            except IOError:
-                pass
+        # The value is not in the cache, check whether the cache file exists.
+        # If it does not, attempt downloading it.
+        if self.file_read:
+            filename, filename_with_path = self.filename_from_args(k)
+            if not os.path.exists(filename_with_path) and self.online_lookup:
+                try:
+                    self.__download(filename, filename_with_path)
+                except IOError:
+                    pass
 
-        # If the cache file exists now, try to load it.
-        if filename_with_path.exists():
-            try:
-                dat = self.__load_from_file(filename_with_path)
-                self.cache[k] = dat
-                return dat
-            except IOError:
-                pass
-            except TypeError:
-                warnings.warn("can not unpickle file %s, it was probably created with a newer version of SageMath.")
+            # If the cache file exists now, load it.
+            if os.path.exists(filename_with_path):
+                try:
+                    dat = self.__load_from_file(filename_with_path)
+                    if self.cache_write:
+                        self.cache[k] = dat
+                    return dat
+                except IOError:
+                    pass
+                except TypeError:
+                    warnings.warn("can not unpickle file %s, it was probably created with a newer version of SageMath.")
 
-        # If we reach this, then all methods to retrive the data from the cache have failed.
+        # All methods to retrive the data from the cache have failed.
         dat = self.f(*args, **kwds)
         self.__save(k, dat)
         return dat
 
-    def __config_file(self) -> Path:
+    def set_config(self, **kwds):
         r"""
-        Return the path to the configuration file.
+        Set the boolean value of one or several configuration variable(s).
+
+        EXAMPLES::
+
+            sage: from admcycles.file_cache import file_cached_function
+            sage: from tempfile import mkdtemp
+            sage: import os
+
+            sage: tmpdir = mkdtemp()
+
+            sage: @file_cached_function(directory=tmpdir)
+            ....: def my_function(a, b):
+            ....:     return a * b
+            sage: my_function(2, 3)
+            6
+            sage: my_function.cached_filenames()
+            ['my_function_2_3.pkl.bz2']
+
+        Now we deactivate writing files on disk and call a new value::
+
+            sage: my_function.set_config(file_write=False)
+            sage: my_function(3, 3)
+            9
+            sage: my_function.cached_filenames()
+            ['my_function_2_3.pkl.bz2']
+            sage: my_function.set_config(file_write=True)
+            sage: my_function(3, 5)
+            15
+            sage: my_function.cached_filenames()
+            ['my_function_2_3.pkl.bz2', 'my_function_3_5.pkl.bz2']
+
+        Note that the value for arguments ``(3, 3)`` is already in the cache
+        and won't be saved in a file on subsequent calls. You need to
+        explicitely clear the cache to make that happen::
+
+            sage: my_function(3, 3)
+            9
+            sage: my_function.cached_filenames()
+            ['my_function_2_3.pkl.bz2', 'my_function_3_5.pkl.bz2']
+            sage: my_function.clear_cache()
+            sage: my_function(3, 3)
+            9
+            sage: my_function.cached_filenames()
+            ['my_function_2_3.pkl.bz2', 'my_function_3_3.pkl.bz2', 'my_function_3_5.pkl.bz2']
         """
-        return self.directory / "filecache.ini"
+        for key, value in kwds.items():
+            if key not in self.config_options:
+                raise KeyError('invalid configuration keyword {!r}'.format(key))
+            if not isinstance(value, bool):
+                raise ValueError('invalid configuration value={!r}; must be a boolean'.format(value))
+            setattr(self, key, value)
+
+    def get_config(self, key):
+        r"""
+        Get the boolean value of the configuration variable ``key``.
+
+        EXAMPLES::
+
+            sage: from admcycles.file_cache import file_cached_function
+            sage: from tempfile import mkdtemp
+            sage: import os
+
+            sage: tmpdir = mkdtemp()
+
+            sage: @file_cached_function(directory=tmpdir)
+            ....: def my_function1(a, b):
+            ....:     return a * b
+            sage: my_function1.get_config('cache_read')
+            True
+            sage: my_function1.set_config(cache_read=False)
+            sage: my_function1.get_config('cache_read')
+            False
+        """
+        if key not in self.config_options:
+            raise KeyError('invalid configuration keyword {!r}'.format(key))
+        return getattr(self, key)
+
+    def pprint_config(self, **kwds):
+        r"""
+        EXAMPLES::
+
+            sage: from admcycles.file_cache import file_cached_function
+            sage: from tempfile import mkdtemp
+            sage: import os
+
+            sage: tmpdir = mkdtemp()
+
+            sage: @file_cached_function(directory=tmpdir)
+            ....: def my_function1(a, b):
+            ....:     return a * b
+            sage: my_function1.pprint_config()
+            {
+             cache_read: True,
+             cache_write: True,
+             file_read: True,
+             file_write: True,
+             online_lookup: False
+            }
+            sage: my_function1.set_config(file_write=False)
+            sage: my_function1.pprint_config()
+            {
+             cache_read: True,
+             cache_write: True,
+             file_read: True,
+             file_write: False,
+             online_lookup: False
+            }
+        """
+        print('{')
+        print('  cache_read: %s,' % self.cache_read)
+        print('  cache_write: %s,' % self.cache_write)
+        print('  file_read: %s,' % self.file_read)
+        print('  file_write: %s,' % self.file_write)
+        print('  online_lookup: %s' % self.online_lookup)
+        print('}')
+
+    def __read_config(self):
+        r"""
+        Returns the configuration.
+        """
+        config = configparser.ConfigParser()
+        try:
+            self.__create_directory()
+            filename = os.path.join(self.directory, self.f.__name__ + ".conf")
+            config.read(filename)
+        except OSError:
+            pass
+        for key in self.config_options:
+            value = config.get('general', key, fallback='yes')
+            self.__dict__[key] = value == 'yes'
+
+    def save_config(self):
+        r"""
+        Save configuration into the configuration file.
+
+        EXAMPLES::
+
+            sage: from admcycles.file_cache import file_cached_function
+            sage: from tempfile import mkdtemp
+            sage: import os
+
+            sage: tmpdir = mkdtemp()
+
+            sage: @file_cached_function(directory=tmpdir)
+            ....: def my_function(a, b):
+            ....:     return a * b
+            sage: my_function.set_config(cache_read=False)
+            sage: my_function.set_config(cache_write=False)
+            sage: my_function.save_config()
+            sage: del my_function
+            sage: @file_cached_function(directory=tmpdir)
+            ....: def my_function(a, b):
+            ....:     return a * b
+            sage: my_function.pprint_config()
+            {
+             cache_read: False,
+             cache_write: False,
+             file_read: True,
+             file_write: True,
+             online_lookup: False
+            }
+        """
+        config = configparser.ConfigParser()
+        config["general"] = {
+                'cache_read': 'yes' if self.cache_read else 'no',
+                'cache_write': 'yes' if self.cache_write else 'no',
+                'file_read': 'yes' if self.file_read else 'no',
+                'file_write': 'yes' if self.file_write else 'no',
+                'online_lookup': 'yes' if self.online_lookup else 'no'}
+        filename = os.path.join(self.directory, self.f.__name__ + ".conf")
+        with open(filename, "w") as f:
+            config.write(f)
 
     def __get_online_lookup_default(self):
         r"""
-        Tries to obtain a user specified value from the config file.
+        Tries to obtain a user specified value from txe config file.
         Returns True if this is not possible.
         """
-        cf = self.__config_file()
-        config = configparser.ConfigParser()
-        config.read(cf)
-        try:
-            if config[self.f.__name__]['online_lookup'] == 'no':
-                return False
-        except KeyError:
-            pass
-        return True
+        from .superseded import deprecation
+        deprecation(225, '__get_online_lookup_default is deprecated; use get_config instead')
+        return self.get_config('online_lookup')
 
     def set_online_lookup_default(self, b):
         r"""
         Saves the default for online lookup in the configuration file.
         """
-        self.set_online_lookup(b)
-        cf = self.__config_file()
-        config = configparser.ConfigParser()
-        config.read(cf)
-        if b:
-            config[self.f.__name__] = {'online_lookup': 'yes'}
-        else:
-            config[self.f.__name__] = {'online_lookup': 'no'}
-        with cf.open("w") as configfile:
-            config.write(configfile)
+        from .superseded import deprecation
+        deprecation(225, 'set_online_lookup_default is deprecated; use set_config and save_config instead')
+        # TODO: deprecation
+        if b and self.url is None:
+            raise ValueError("no online database available for this function")
+        self.set_config(online_lookup=b)
+        self.save_config()
 
     def set_online_lookup(self, b):
         r"""
@@ -196,7 +377,9 @@ class FileCachedFunction(CachedFunction):
         """
         if b and self.url is None:
             raise ValueError("no online database available for this function")
-        self.go_online = b
+        from .superseded import deprecation
+        deprecation(225, 'set_online_lookup is deprecated; use set_config instead')
+        self.set_config(online_lookup=b)
 
     def set_cache(self, dat, *args, **kwds):
         r"""
@@ -254,21 +437,79 @@ class FileCachedFunction(CachedFunction):
 
             The above "test" is the file cached value, as f returns None.
         """
-        self.cache[k] = dat
+        if self.cache_write:
+            self.cache[k] = dat
 
-        (filename, filename_with_path) = self.filename_from_args(k)
-        try:
-            self.__create_directory()
-        except OSError:
-            return
-        with bz2.open(filename_with_path, 'wb') as f:
-            # We force pickle to use protocol version 3 to make
-            # sure that it works for all Python 3 version
-            # See
-            # https://docs.python.org/3/library/pickle.html
-            if self.pickle_wrapper is not None:
-                dat = self.pickle_wrapper(dat)
-            pickle.dump(dat, f, protocol=3)
+        if self.file_write:
+            filename, filename_with_path = self.filename_from_args(k)
+            try:
+                self.__create_directory()
+            except OSError:
+                return
+            with bz2.open(filename_with_path, 'wb') as f:
+                # We force pickle to use protocol version 3 to make
+                # sure that it works for all Python 3 version
+                # See
+                # https://docs.python.org/3/library/pickle.html
+                if self.pickle_wrapper is not None:
+                    dat = self.pickle_wrapper(dat)
+                pickle.dump(dat, f, protocol=3)
+
+    def cached_filenames(self, relative=True):
+        r"""
+        Iterate through the names of files that were cached.
+
+        EXAMPLES::
+
+            sage: from admcycles.file_cache import file_cached_function
+            sage: from tempfile import mkdtemp
+            sage: import os
+
+            sage: tmpdir = mkdtemp()
+
+            sage: @file_cached_function(directory=tmpdir)
+            ....: def my_function(a, b):
+            ....:     return a * b
+            sage: my_function(2, 3)
+            6
+            sage: my_function.cached_filenames()
+            ['my_function_2_3.pkl.bz2']
+        """
+        output = []
+        for filename in os.listdir(self.directory):
+            full_filename = os.path.join(self.directory, filename)
+            if (os.path.isfile(full_filename) and
+                  filename.endswith('.pkl.bz2') and
+                  filename.startswith(self.f.__name__)):
+                output.append(filename if relative else full_filename)
+        output.sort()
+        return output
+
+    def clear_cached_files(self):
+        r"""
+        Remove cached data from the disk.
+
+        EXAMPLES::
+
+            sage: from admcycles.file_cache import file_cached_function
+            sage: from tempfile import mkdtemp
+            sage: import os
+
+            sage: tmpdir = mkdtemp()
+
+            sage: @file_cached_function(directory=tmpdir)
+            ....: def my_function(a, b):
+            ....:     return a * b
+            sage: my_function(2, 3)
+            6
+            sage: my_function.cached_filenames()
+            ['my_function_2_3.pkl.bz2']
+            sage: my_function.clear_cached_files()
+            sage: my_function.cached_filenames()
+            []
+        """
+        for filename in self.cached_filenames(relative=False):
+            os.remove(filename)
 
     def filename_from_args(self, k):
         r"""
