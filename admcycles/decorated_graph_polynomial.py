@@ -113,7 +113,7 @@ class Exponent:
             self._check()
 
     @staticmethod
-    def from_kappa_psi_monomial(stgraph, monomial):
+    def _from_kappa_psi_monomial(stgraph, monomial):
         r"""
         Create an exponent from the kappa-psi monomial ``monomial`` on the stable graph ``stgraph``.
 
@@ -125,22 +125,23 @@ class Exponent:
             ....:                       [(2, 3), (4, 5), (6, 7), (8, 9)])
 
             sage: monom = ([[0,1], []], {})
-            sage: Exponent.from_kappa_psi_monomial(stgraph, monom)
+            sage: Exponent._from_kappa_psi_monomial(stgraph, monom)
             Exponent(kappa={0: (0, 1)})
 
             sage: monom = ([[], []], {1: 1})
-            sage: Exponent.from_kappa_psi_monomial(stgraph, monom)
+            sage: Exponent._from_kappa_psi_monomial(stgraph, monom)
             Exponent(psi_leg={(0, 1): VectorPartition('(1)')})
 
             sage: monom = ([[], []], {2: 1})
-            sage: Exponent.from_kappa_psi_monomial(stgraph, monom)
+            sage: Exponent._from_kappa_psi_monomial(stgraph, monom)
             Exponent(psi_edge={(0, 0): VectorPartition('(1,0)')})
 
             sage: monom = ([[], []], {6: 1, 8:1})
-            sage: Exponent.from_kappa_psi_monomial(stgraph, monom)
+            sage: Exponent._from_kappa_psi_monomial(stgraph, monom)
             Exponent(psi_edge={(0, 1): VectorPartition('(1,0)^2')})
         """
-        dg, edge_to_legs = stgraph._decorated_graph()
+        from .decorated_graph import DecoratedGraph
+        dg, edge_to_legs = DecoratedGraph._from_stable_graph(stgraph)
 
         mkappa, mpsi = monomial
 
@@ -720,7 +721,7 @@ class Exponent:
             mult *= vp.expand_wreath_monomial_num_terms(edge_mult) if u == v else vp.expand_monomial_num_terms(edge_mult)
         return mult
 
-    def kappa_psi_monomial(self, stgraph):
+    def _to_kappa_psi_monomial(self, stgraph):
         r"""
         Return the ``(kappa, psi)`` corresponding to this exponent.
 
@@ -734,22 +735,23 @@ class Exponent:
 
             sage: stg = StableGraph([0], [[1, 2, 3, 4, 5, 6]], [(1, 2), (3, 4), (5, 6)])
             sage: exp = Exponent(kappa={0: (1,)})
-            sage: exp.kappa_psi_monomial(stg)
+            sage: exp._to_kappa_psi_monomial(stg)
             ([[1]], {})
 
             sage: exp = Exponent(psi_edge={(0, 0): VectorPartition('(1,0)^3')})
-            sage: exp.kappa_psi_monomial(stg)
+            sage: exp._to_kappa_psi_monomial(stg)
             ([[]], {1: 1, 3: 1, 5: 1})
 
             sage: exp = Exponent(psi_edge={(0, 0): VectorPartition('(2,0)(1,1)(1,0)')})
-            sage: exp.kappa_psi_monomial(stg)
+            sage: exp._to_kappa_psi_monomial(stg)
             ([[]], {1: 2, 3: 1, 4: 1, 5: 1})
 
             sage: exp = Exponent(psi_edge={(0, 0): VectorPartition('(2,0)(1,1)')})
-            sage: exp.kappa_psi_monomial(stg)
+            sage: exp._to_kappa_psi_monomial(stg)
             ([[]], {1: 2, 3: 1, 4: 1})
         """
-        dg, edge_to_legs = stgraph._decorated_graph()
+        from .decorated_graph import DecoratedGraph
+        dg, edge_to_legs = DecoratedGraph._from_stable_graph(stgraph)
 
         kappa = []
         for v in range(len(stgraph._genera)):
