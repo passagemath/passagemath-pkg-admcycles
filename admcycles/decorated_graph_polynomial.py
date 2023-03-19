@@ -931,14 +931,29 @@ def kappa_exponent(v, a):
         sage: from admcycles.decorated_graph_polynomial import kappa_exponent
         sage: kappa_exponent(0, 1)
         Exponent(kappa={0: (1,)})
+        sage: kappa_exponent(0, [2, 0, 1])
+        Exponent(kappa={0: (2, 0, 1)})
     """
     if not isinstance(v, numbers.Integral) or v < 0:
         raise ValueError('kappa_exponent: invalid vertex')
-    if not isinstance(a, numbers.Integral) or a <= 0:
-        raise ValueError('kappa_exponent: invalid degree')
+    if isinstance(a, numbers.Integral):
+        if a <= 0:
+            raise ValueError('kappa_exponent: invalid degree')
+        a = int(a)
+        t = tuple_basis(a - 1, a - 1)
+    elif isinstance(a, (tuple, list)):
+        if not all(isinstance(i, numbers.Integral) and i >= 0 for i in a):
+            raise ValueError('kappa_exponent: invalid degrees')
+        a = list(a)
+        while a and not a[-1]:
+            a.pop()
+        if not a:
+            raise ValueError('kappa_exponent: invalid degrees')
+        t = tuple(a)
+    else:
+        raise TypeError
     v = int(v)
-    a = int(a)
-    return Exponent(kappa={v: tuple_basis(a - 1, a - 1)})
+    return Exponent(kappa={v: t})
 
 
 def make_vector_partition(data, degree):
@@ -1634,6 +1649,8 @@ def kappa_monomial(v, a, base_ring=QQ, mutable=False):
         sage: from admcycles.decorated_graph_polynomial import kappa_monomial
         sage: kappa_monomial(1, 1)
         (kappa_1)_1
+        sage: kappa_monomial(0, [2, 0, 1])
+        (kappa_1^2*kappa_3)_0
     """
     return DecoratedGraphPolynomial({kappa_exponent(v, a): base_ring.one()}, mutable=mutable)
 
