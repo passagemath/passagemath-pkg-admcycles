@@ -487,26 +487,36 @@ class Exponent:
 
         return False
 
-    def sum_vanishes(self, other, decorated_graph=None, moduli=MODULI_ST):
+    def sum_vanishes(self, *args, decorated_graph=None, moduli=MODULI_ST):
         r"""
         Return whether adding self and other (ie multiplying monomials) produces
         an exponent that vanishes on ``decorated_graph`` with the given ``moduli``.
+
+        INPUT:
+
+        args: other exponents
+
+        decorated_graph: an optional decorated graph
+
+        moduli: an optional moduli
         """
         if decorated_graph is None:
             return False
 
-        s_degrees = self.degrees()
-        o_degrees = other.degrees()
-        s_tot = sum(s_degrees.values())
-        o_tot = sum(o_degrees.values())
-        if s_tot + o_tot > socle_degree(decorated_graph.genus(), decorated_graph.num_markings(), moduli):
+        degrees = self.degrees()
+        for exp in args:
+            for v, m in exp.degrees().items():
+                if v in degrees:
+                    degrees[v] += m
+                else:
+                    degrees[v] = m
+
+        if sum(degrees.values()) > socle_degree(decorated_graph.genus(), decorated_graph.num_markings(), moduli):
             return True
 
-        for v, s_deg in s_degrees.items():
-            if v in o_degrees:
-                o_deg = o_degrees[v]
-                if s_deg + o_deg > socle_degree(decorated_graph._genera[v], decorated_graph.degree(v), moduli):
-                    return True
+        for v, deg in degrees.items():
+            if deg > socle_degree(decorated_graph._genera[v], decorated_graph.degree(v), moduli):
+                return True
 
         return False
 
