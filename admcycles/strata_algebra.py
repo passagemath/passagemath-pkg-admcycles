@@ -3,6 +3,7 @@ r"""
 The strata algebra.
 """
 
+import itertools
 import numbers
 
 from sage.misc.cachefunc import cached_method
@@ -13,6 +14,7 @@ from sage.categories.algebras import Algebras
 
 from sage.structure.unique_representation import UniqueRepresentation
 from sage.structure.element import ModuleElement
+from sage.structure.sage_object import SageObject
 
 from sage.categories.rings import Rings
 
@@ -20,8 +22,8 @@ from sage.rings.ring import Algebra
 from sage.rings.integer_ring import ZZ
 from sage.rings.rational_field import QQ
 
-from .moduli import get_moduli, _moduli_to_str, num_edges_bound, socle_degree
-from .decorated_graph import DecoratedGraph
+from .moduli import get_moduli, _moduli_to_str, num_edges_bound, socle_degree, MODULI_ST
+from .decorated_graph import DecoratedGraph, DecoratedGraphMorphism
 from .decorated_graph_polynomial import VectorPartition, Exponent, DecoratedGraphPolynomial, exponents_mod_automorphism, psi_leg_monomial, kappa_monomial
 from .stable_graph_poset import StableGraphPoset
 from .symmetric_functions import dict_add_inplace
@@ -29,6 +31,144 @@ from .symmetric_functions import dict_add_inplace
 _CommutativeRings = Rings().Commutative()
 
 
+class GenericCommonDegeneration(SageObject):
+    r"""
+    Generic common degeneration of two stable graphs.
+
+    This class is the cornerstone of the multiplication in the strata algebra.
+
+    EXAMPLES::
+
+        sage: from admcycles.decorated_graph import DecoratedGraph, DecoratedGraphMorphism
+        sage: from admcycles.symmetric_functions import VectorPartition
+        sage: from admcycles.decorated_graph_polynomial import Exponent, DecoratedGraphPolynomial
+        sage: from admcycles.strata_algebra import GenericCommonDegeneration
+
+        sage: g = DecoratedGraph([0], [[1]], [(0, 0, 1)])
+        sage: g1 = DecoratedGraph([1], [[1]], [])
+        sage: g2 = DecoratedGraph([0], [[1]], [(0, 0, 1)])
+        sage: m1 = DecoratedGraphMorphism(domain=g, codomain=g1, vertex_images=(0,), edge_preimages={})
+        sage: m2 = DecoratedGraphMorphism(domain=g, codomain=g2, vertex_images=(0,), edge_preimages={(0, 0): {(0, 0): 1}})
+        sage: cmd = GenericCommonDegeneration(m1, m2)
+
+        sage: g = DecoratedGraph([0, 0], [[2, 1], [5, 4, 3]], [(0, 1, 1)])
+        sage: cmd = GenericCommonDegeneration(g.identity_morphism(), g.identity_morphism())
+
+        sage: g = DecoratedGraph([0, 0, 0], [[], [], []], [(0, 0, 1), (0, 1, 3), (1, 2, 1)])
+        sage: cmd = GenericCommonDegeneration(g.identity_morphism(), g.identity_morphism())
+    """
+    def __init__(self, morphism1, morphism2, base_ring=QQ, moduli=MODULI_ST):
+        if type(morphism1) is not DecoratedGraphMorphism or type(morphism2) is not DecoratedGraphMorphism:
+            raise TypeError('arguments must be decorated graph morphisms')
+        if morphism1._domain != morphism2._domain:
+            raise ValueError('invalid pair of morphisms')
+        self._domain = morphism1._domain
+        self._mor1 = morphism1
+        self._mor2 = morphism2
+        self._base_ring = base_ring
+        self._moduli = get_moduli(moduli)
+
+        # number of edges in the intersection of the images of m1 and m2
+        self._intersection = {}
+        self._covering1 = morphism1.covered_edges()
+        self._covering2 = morphism2.covered_edges()
+        mtot = 0
+        for (u, v, m) in self._domain.edges():
+            uv = (u, v)
+            m1 = self._covering1.get(uv, 0)
+            m2 = self._covering2.get(uv, 0)
+            if m1 + m2 < m:
+                raise ValueError('invalid pair of morphisms')
+            self._intersection[uv] = m1 + m2 - m
+            mtot += m1 + m2 - m
+
+        assert sum(self._intersection.values()) == self._mor1._codomain.num_edges() + self._mor2._codomain.num_edges() - self._domain.num_edges()
+
+        # compute the excess monomial
+        # prod_{e = (h,h')} (-(psi_h + psi_{h'}))
+        # where the product is over edges in the intersection
+        coeff = -base_ring.one() if mtot % 2 else base_ring.one()
+        edges = []
+        exponents = []
+        for uv, m in self._intersection.items():
+            if not m:
+                continue
+            edges.append(uv)
+            if uv[0] == uv[1]:
+                exponents.append([VectorPartition([(1, 0)] * m)])
+            else:
+                exponents.append([VectorPartition([(1, 0)] * (m - k) + [(0, 1)] * k) for k in range(m + 1)])
+        data = {}
+        for vps in itertools.product(*exponents):
+            exp = Exponent(psi_edge={uv: vp for uv, vp in zip(edges, vps)})
+            data[exp] = coeff
+        self._excess = DecoratedGraphPolynomial(data, mutable=False)
+
+##        print(self)
+##        print('excess = {}'.format(self._excess))
+
+    def _repr_(self):
+        return 'GenericCommonDegeneration(\n' + str(self._mor1) + ',\n' + str(self._mor2) + ')'
+
+    def polynomial_pullback_and_multiply(self, p1, p2, mutable=False):
+        r"""
+        Pullback ``p1`` and ``p2`` along respectively the first and second morphism
+        and multiply them together with the excess polynomial.
+
+        The result is a :class:`DecoratedGraphPolynomial` on the common domain of
+        the two morphisms.
+        """
+##        print('polynomial_pullback_and_multiply')
+        ans = DecoratedGraphPolynomial({}, mutable=True)
+        for (exp1, coeff1), (exp2, coeff2) in itertools.product(p1._data.items(), p2._data.items()):
+            term = self.exponent_pullback_and_multiply(exp1, exp2)
+            term.scalar_multiplication(coeff1 * coeff2, inplace=True)
+            ans += term
+        if not mutable:
+            ans.set_immutable()
+        return ans
+
+    def exponent_pullback_and_multiply(self, exp1, exp2):
+        r"""
+        Helper method for :meth:`polynomial_pullback_and_multiply`.
+        """
+##        print('exponent_pullback_and_multiply(exp1={}, exp2={}'.format(exp1, exp2))
+        p1 = exp1.pullback(self._mor1, self._moduli, base_ring=self._base_ring, check=True)
+        p2 = exp2.pullback(self._mor2, self._moduli, base_ring=self._base_ring, check=True)
+##        print(' p1 = {}'.format(p1))
+##        print(' p2 = {}'.format(p2))
+        ans = DecoratedGraphPolynomial({}, True)
+        for (e12, coeff12), (e1, coeff1), (e2, coeff2) in itertools.product(self._excess._data.items(), p1._data.items(), p2._data.items()):
+            if e1.sum_vanishes(e2, e12, decorated_graph=self._domain, moduli=self._moduli):
+##                print(' e1={} e2={} e12={} has vanishing product'.format(e1, e2, e12))
+                continue
+            term = self.restricted_monomial_product(e12, e1, e2)
+            term.scalar_multiplication(coeff12 * coeff1 * coeff2, inplace=True)
+            term.set_immutable()
+            ans += term
+        return ans
+
+    def restricted_monomial_product(self, exp12, exp1, exp2):
+        r"""
+        Performs the multiplication of ``exp1`` and ``exp2`` coming from the pullbacks of
+        polynomials along the two morphisms together with the excess.
+        """
+##        print('restricted_monomial_product(exp12={} exp1={}, exp2={})'.format(exp12, exp1, exp2))
+        for (u, v, m) in self._domain.edges():
+            uv = (u, v)
+            m1 = self._covering1.get(uv, 0)
+            m2 = self._covering2.get(uv, 0)
+            m12 = self._intersection[uv]
+            if m12 != 0 and ((m1 != 0 and m1 != m12) or (m2 != 0 and m2 != m12)):
+                raise NotImplementedError('m1 = {}, m2 = {}, m12 = {}'.format(m1, m2, m12))
+
+        ans = DecoratedGraphPolynomial({exp1: self._base_ring.one()}, True)
+        ans = ans.multiply_exponent(exp2, self._domain, self._moduli, self._base_ring)
+        ans = ans.multiply_exponent(exp12, self._domain, self._moduli, self._base_ring)
+        return ans
+
+# TODO: for mutable/immutable element, do we assume that all polynomials in the
+# values of self._terms are mutable/immutable?
 class StrataAlgebraElement(ModuleElement):
     r"""
     An element of a strata algebra.
@@ -72,7 +212,30 @@ class StrataAlgebraElement(ModuleElement):
                 raise ValueError('mutable polynomial')
             p._check(g, self._moduli, self.base_ring())
 
+    def _to_tautological_ring_element(self):
+        r"""
+        Return a :class:`~admcycles.tautological_ring.TautologicalClass`
+
+        EXAMPLES::
+
+            sage: from admcycles.strata_algebra import StrataAlgebra
+            sage: S = StrataAlgebra(0, 5)
+            sage: S.separable_boundary_divisor(0, (1, 2))._to_tautological_ring_element()
+            Graph :      [0, 0] [[1, 2, 6], [3, 4, 5, 7]] [(6, 7)]
+            Polynomial : 1
+        """
+        P = self.parent()._poset
+        terms = {}
+        for t, poly in self._terms.items():
+            stgraph = P._graphs[t]._to_stable_graph()
+            terms[stgraph] = poly._to_decstratum(stgraph)
+        R = self.parent()._to_tautological_ring()
+        return R.element_class(R, terms, False)
+
     def copy(self, mutable=None):
+        r"""
+        Return a copy of ``self``.
+        """
         if mutable is None:
             mutable = self._mutable
         if not self._mutable and not mutable:
@@ -88,7 +251,7 @@ class StrataAlgebraElement(ModuleElement):
             return '0'
         if len(self._terms) == 1 and list(self._terms.keys()) == [0]:
             return str(self._terms[0])
-        lines = ['Graph (id={}): {}\nDecoratedGraphPolynomial: {}'.format(t, P._poset._graphs[t], poly) for t, poly in self._terms.items()]
+        lines = ['Graph :      {}\nPolynomial : {}'.format(P._poset._graphs[t], poly) for t, poly in self._terms.items()]
         return '\n\n'.join(lines)
 
     def _lmul_(self, other):
@@ -129,7 +292,7 @@ class StrataAlgebraElement(ModuleElement):
             return other.copy()
         if len(self._terms) < len(other._terms):
             self, other = other, self
-        new_terms = {t: poly.copy() for t, poly in self._terms.items()}
+        new_terms = {t: poly.copy(mutable=True) for t, poly in self._terms.items()}
         for t, term in other._terms.items():
             if t in new_terms:
                 new_terms[t] += term
@@ -137,6 +300,8 @@ class StrataAlgebraElement(ModuleElement):
                 new_terms[t] = term
 
         mutable = self._mutable or other._mutable
+        for poly in new_terms.values():
+            poly.set_immutable()
         R = self.parent()
         return R.element_class(R, new_terms, mutable)
 
@@ -146,7 +311,14 @@ class StrataAlgebraElement(ModuleElement):
 
             sage: from admcycles.strata_algebra import StrataAlgebra
             sage: S = StrataAlgebra(0, 5)
-            sage: gens1 = S.gens(1)
+            sage: d1 = S.separable_boundary_divisor(0, [1, 2])
+            sage: d1 * d1
+            Graph :      DecoratedGraph([0, 0], [[2, 1], [5, 4, 3]], [(0, 1, 1)])
+            Polynomial : -psi_edge(0,1)[(0,1)]
+            sage: d2 = S.separable_boundary_divisor(0, [1, 2, 3])
+            sage: d1 * d2
+            Graph :      DecoratedGraph([0, 0, 0], [[2, 1], [3], [5, 4]], [(0, 1, 1), (1, 2, 1)])
+            Polynomial : 1
         """
         if not self._terms:
             return self.copy()
@@ -165,6 +337,7 @@ class StrataAlgebraElement(ModuleElement):
 # NOTE: this is not quite the strata algebra as we set some terms to zero
 # (when the stable graph vanishes in cohomology or when the degree is
 #  beyond the socle degree)
+# TODO: introduce a "moduli" to have an implementation of the real strata algebra
 class StrataAlgebra(UniqueRepresentation, Algebra):
     r"""
     EXAMPLES::
@@ -211,7 +384,7 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
                 raise ValueError('base_ring specified twice')
             base_ring = args[3]
         if len(args) > 4:
-            raise ValueError('too many arguments for TautologicalRing: {}'.format(args))
+            raise ValueError('too many arguments for StrataAlgebra: {}'.format(args))
 
         moduli = get_moduli(moduli)
 
@@ -271,6 +444,20 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
 
     def construction(self):
         return StrataAlgebraFunctor(self._g, self._markings, self._moduli), self.base_ring()
+
+    def _to_tautological_ring(self):
+        r"""
+        Return a :class:`~admcycles.tautological_ring.TautologicalRing`.
+
+        EXAMPLES::
+
+            sage: from admcycles.strata_algebra import StrataAlgebra
+            sage: S = StrataAlgebra(0, 5)
+            sage: S._to_tautological_ring()
+            TautologicalRing(g=0, n=5, moduli='st') over Rational Field
+        """
+        from .tautological_ring import TautologicalRing
+        return TautologicalRing(self._g, self._markings, self._moduli, self.base_ring())
 
     def _an_element_(self):
         return self.one()
@@ -418,9 +605,8 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
             sage: S.one()
             1
         """
-        t = 0  # index of the trivial graph in the poset
         exp = Exponent()
-        terms = {t: DecoratedGraphPolynomial({exp: self.base_ring().one()})}
+        terms = {0: DecoratedGraphPolynomial({exp: self.base_ring().one()})}
         return self.element_class(self, terms, False)
 
     def kappa(self, a, mutable=False):
@@ -446,9 +632,12 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
             sage: from admcycles.strata_algebra import StrataAlgebra
             sage: S = StrataAlgebra(2, 1)
             sage: S.psi(1)
-            psi_leg(0,1)[(1)^1]
+            psi_leg(0,1)[(1)]
         """
-        terms = {0: self.psi_leg_monomial(0, i, base_ring=self.base_ring())}
+        if not isinstance(i, numbers.Integral) or i not in self._markings:
+            raise ValueError('invalid marking i={}'.format(i))
+        i = int(i)
+        terms = {0: psi_leg_monomial(0, i, base_ring=self.base_ring())}
         return self.element_class(self, terms, mutable)
 
     def kappa_monomials(self, d):
@@ -481,11 +670,11 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
             sage: S.psi_monomials(0)
             (1,)
             sage: S.psi_monomials(1)
-            (psi_leg(0,1)[(1)^1],)
+            (psi_leg(0,1)[(1)],)
             sage: S.psi_monomials(2)
-            (psi_leg(0,1)[(2)^1],)
+            (psi_leg(0,1)[(2)],)
             sage: S.psi_monomials(3)
-            (psi_leg(0,1)[(3)^1],)
+            (psi_leg(0,1)[(3)],)
         """
         return tuple(self._monomials(0, d, False, True))
 
@@ -500,20 +689,19 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
             sage: S.kappa_psi_monomials(0)
             (1,)
             sage: S.kappa_psi_monomials(1)
-            (psi_leg(0,1)[(1)^1], (kappa_1)_0)
+            (psi_leg(0,1)[(1)], (kappa_1)_0)
             sage: S.kappa_psi_monomials(2)
-            (psi_leg(0,1)[(2)^1],
-             (kappa_1)_0*psi_leg(0,1)[(1)^1],
-             (kappa_2)_0,
-             (kappa_1^2)_0)
+            (psi_leg(0,1)[(2)],
+             (kappa_1)_0*psi_leg(0,1)[(1)],
+             (kappa_2)_0, (kappa_1^2)_0)
             sage: S.kappa_psi_monomials(3)
-            (psi_leg(0,1)[(3)^1],
-             (kappa_1)_0*psi_leg(0,1)[(2)^1],
-             (kappa_2)_0*psi_leg(0,1)[(1)^1],
-             (kappa_1^2)_0*psi_leg(0,1)[(1)^1],
-             (kappa_3)_0,
-             (kappa_1*kappa_2)_0,
-             (kappa_1^3)_0)
+            (psi_leg(0,1)[(3)],
+             (kappa_1)_0*psi_leg(0,1)[(2)],
+            (kappa_2)_0*psi_leg(0,1)[(1)],
+            (kappa_1^2)_0*psi_leg(0,1)[(1)],
+            (kappa_3)_0,
+            (kappa_1*kappa_2)_0,
+            (kappa_1^3)_0)
         """
         return tuple(self._monomials(0, d, True, True))
 
@@ -538,15 +726,15 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
             sage: from admcycles.strata_algebra import StrataAlgebra
             sage: S = StrataAlgebra(2, 1)
             sage: S.irreducible_boundary_divisor()
-            Graph (id=2): DecoratedGraph([1], [[1]], [(0, 0, 1)])
-            DecoratedGraphPolynomial: 1
+            Graph :      DecoratedGraph([1], [[1]], [(0, 0, 1)])
+            Polynomial : 1
         """
         if self._g == 0:
             raise ValueError
         irr_bdry_graph = DecoratedGraph([self._g - 1], [self._markings], [(0, 0, 1)])
         return self._element_constructor_graph_exponent(irr_bdry_graph, None, mutable, False)
 
-    def separable_boundary_divisor(self, g1, markings1, g2, markings2, mutable=False):
+    def separable_boundary_divisor(self, g1, markings1, mutable=False):
         r"""
         Return a separable boundary divisor.
 
@@ -554,12 +742,14 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
 
             sage: from admcycles.strata_algebra import StrataAlgebra
             sage: S = StrataAlgebra(2, 3)
-            sage: S.separable_boundary_divisor(1, (1,2), 1, (3,))
-            Graph (id=5): DecoratedGraph([1, 1], [[2, 1], [3]], [(0, 1, 1)])
-            DecoratedGraphPolynomial: 1
+            sage: S.separable_boundary_divisor(1, (1,2))
+            Graph :      DecoratedGraph([1, 1], [[2, 1], [3]], [(0, 1, 1)])
+            Polynomial : 1
         """
-        if g1 + g2 != self._g:
-            raise ValueError
+        g2 = self._g - g1
+        markings2 = list(self._markings)
+        for i in markings1:
+            markings2.remove(i)
         dg = DecoratedGraph([g1, g2], [markings1, markings2], [(0, 1, 1)])
         return self._element_constructor_graph_exponent(dg, None, mutable, False)
 
@@ -644,14 +834,56 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
     def _multiply(self, i1, p1, i2, p2, mutable):
         r"""
         Return the result of multiplication of ``(t1, p1)`` with ``(t2, p2)``.
+
+        EXAMPLES::
+
+            sage: from admcycles.strata_algebra import StrataAlgebra
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: from admcycles.decorated_graph_polynomial import psi_leg_exponent, psi_edge_exponent
+
+        Test with (g, n) = (0, 5)::
+
+            sage: S = StrataAlgebra(0, 5)
+
+            sage: d1 = S.separable_boundary_divisor(0, (1, 2))
+            sage: d1 * d1
+            Graph :      DecoratedGraph([0, 0], [[2, 1], [5, 4, 3]], [(0, 1, 1)])
+            Polynomial : -psi_edge(0,1)[(0,1)]
+
+            sage: d2 = S.separable_boundary_divisor(0, (1, 2, 3))
+            sage: d1 * d2
+            Graph :      DecoratedGraph([0, 0, 0], [[2, 1], [3], [5, 4]], [(0, 1, 1), (1, 2, 1)])
+            Polynomial : 1
+
+            sage: S.psi(1) * S.separable_boundary_divisor(0, (1, 2))
+            0
+
+            sage: S.kappa(1) * S.separable_boundary_divisor(0, (1, 2))
+            Graph :      DecoratedGraph([0, 0], [[2, 1], [5, 4, 3]], [(0, 1, 1)])
+            Polynomial : (kappa_1)_1
+
+        Test with (g, n) = (0, 6)::
+
+            sage: S = StrataAlgebra(0, 6)
+            sage: g1 = S.psi(1)
+            sage: g2 = S(DecoratedGraph([0, 0], [[5, 4, 3, 1], [6, 2]], [(0, 1, 1)]), psi_leg_exponent(0, 1))
+            sage: g1 * g2
+            Graph :      DecoratedGraph([0, 0], [[5, 4, 3, 1], [6, 2]], [(0, 1, 1)])
+            Polynomial : psi_leg(0,1)[(2)]
+
+            sage: g1 = S(DecoratedGraph([0, 0], [[5, 4, 3, 2], [6, 1]], [(0, 1, 1)]))
+            sage: g2 = S(DecoratedGraph([0, 0], [[5, 4, 3], [6, 2, 1]], [(0, 1, 1)]), psi_edge_exponent(1, 0))
+            sage: g1 * g2 == g2 * g1 == 0
+            True
+
+            sage: g1 = S.separable_boundary_divisor(0, (6, 2, 1))
+            sage: g2 = S.kappa([2])
+            sage: g1 * g2
+            Graph :      DecoratedGraph([0, 0], [[5, 4, 3], [6, 2, 1]], [(0, 1, 1)])
+            Polynomial : 2*(kappa_1)_0*(kappa_1)_1
         """
-        print('_multiply')
         g1 = self._poset._graphs[i1]
         g2 = self._poset._graphs[i2]
-        print('  i1={} g1={}'.format(i1, g1))
-        print('  p1={}'.format(p1))
-        print('  i2={} g2={}'.format(i2, g2))
-        print('  p2={}'.format(p2))
         if i1 == i2 == 0:
             # just kappa-psi polynomials
             p = p1.multiply(p2, g1, self._moduli, self.base_ring())
@@ -664,79 +896,20 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
         d2 = p2.min_degree()
         rmax = self.socle_degree() - d1 - d2
         self._poset._update(rmax, self._moduli)
-        for (i, g, pairs) in self._poset._generic_common_degenerations(i1, i2, rmax, self._moduli, True):
-            print('    common degeneration i={} g={}'.format(i, g))
+        data = {}
+        for (i, g, common_degenerations) in self._poset._generic_common_degenerations(i1, i2, rmax, self._moduli, True):
             q = DecoratedGraphPolynomial({}, True)
-            for m1, m2 in pairs:
-                # the multiplication is happening on the common intersection
-                # while on the parts covered by either g1 or g2 alone we
-                # just have q1 or q2
-                # the result is something like
-                # (q1' * q2') + (q1'' * 1) + (1 * q2'')
-                # where q1 = q1' + q1''
-                # where q2 = q2' + q2''
-                g12 = generic_image_intersection(m1, m2)
-                q1 = p1.pullback(m1, self._moduli)
-                q2 = p2.pullback(m2, self._moduli)
-
-                q1.multiply(q2, g12, self._moduli, self.base_ring())
-                q = monomial_restricted_product()
-                print('m1')
-                print('q1 = {}'.format(q1))
-                print(m1)
-                print('m2')
-                print('q2 = {}'.format(q2))
-                print(m2)
-                q = q.multiply(q, excess_polynomial(m1, m2, self.base_ring()), self._moduli, self.base_ring())
-
-            q.set_immutable()
-            print('    got q={}'.format(q))
+            for m1, m2 in common_degenerations:
+                common_degeneration = GenericCommonDegeneration(m1, m2, self.base_ring(), self._moduli)
+                q += common_degeneration.polynomial_pullback_and_multiply(p1, p2)
             if q:
-                data[i] = q
+                if i in data:
+                    data[i] += q
+                    if not data[i]:
+                        del deta[i]
+                else:
+                    data[i] = q
         return data
-
-
-# WARNING: empty products give 1
-def generic_image_intersection(mor1, mor2):
-    r"""
-    Build the subgraph of the domain obtained by intersecting the preimage
-    of g1 and g2 in the common graph g.
-    """
-    g = mor1.domain()
-    if mor2.domain() != g:
-        raise ValueError('distinct domains')
-    mult1 = mor1.covered_edges()
-    mult2 = mor2.covered_edges()
-    edges = []
-    for (u, v, m) in g.edges():
-        uv = (u, v)
-        m1 = mult1.get(uv, 0)
-        m2 = mult2.get(uv, 0)
-        mult = m1 + m2 - m
-        assert mult >= 0
-        if mult:
-            edges.append((u, v, mult))
-    return DecoratedGraph(g._genera, g._markings, edges)
-
-def excess_polynomial(mor1, mor2, base_ring):
-    r"""
-    Return the excess polynomial of the pair of morphisms ``(mor1, mor2)``.
-    """
-    poly = one_polynomial(base_ring)
-
-    # compute the excess polynomial (determined by edges that are covered by both self and other)
-    if mor1.domain() != mor2.domain():
-        raise ValueError
-    covered_edges1 = mor1.covered_edges()
-    covered_edges2 = mor2.covered_edges()
-    for uv1, m1 in covered_edges1.items():
-        if uv1 not in covered_edges2:
-            continue
-        m2 = covered_edges2[uv1]
-        # this is wrong!!
-        poly *= (- (psi_edge_monomial(uv1[0], uv1[1]) + psi_edge_monomial(uv1[1], uv1[0]))) ** min(m1, m2)
-
-    return excesspoly
 
 
 class StrataAlgebraFunctor(ConstructionFunctor):
@@ -754,7 +927,7 @@ class StrataAlgebraFunctor(ConstructionFunctor):
 
         sage: x = polygen(QQ, 'x')
         sage: (x**2 + 2) * StrataAlgebra(1, 1).gens(1)[0]
-        (x^2 + 2)*psi_leg(0,1)[(1)^1]
+        (x^2 + 2)*psi_leg(0,1)[(1)]
     """
     rank = 10
 
