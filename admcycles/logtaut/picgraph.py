@@ -846,11 +846,27 @@ class PicPhiGraph(StableGraph):
         mymultideg = self.vertex_multideg() + [ZZ(newdeg) for a in self.divided_edges()]
         return PicGraph(new_genera, new_legs, new_edges, mymultideg)
 
-    def is_quasistable(self, v):
+    def is_quasistable(self, phi):
+        r"""
+        Check if PicGraph is quasi-stable with respect to stability
+        condition phi.
+
+        EXAMPLES::
+
+            sage: from admcycles.logtaut import GraphStabilitySpace, PicPhiGraph
+            sage: V = GraphStabilitySpace(1, 2)
+            sage: phi = V(0, {(1,2): 1/3, (1,): 2, (2,): -2})
+            sage: PPG = PicPhiGraph([0,0],[[1,3,5],[2,4,6]],[(3,4), (5,6)], [[3,-2], [(3,4)]])
+            sage: PPG.is_quasistable(phi)
+            True
+            sage: PPG2 = PicPhiGraph([0,0],[[1,3,5],[2,4,6]],[(3,4), (5,6)], [[4,-3], [(3,4)]])
+            sage: PPG2.is_quasistable(phi)
+            False
+        """
         Egraph = self.expanded_graph()
         vnum = self.num_verts()
         newvnum = len(self.gen_multideg[1])
-        phidic = {w: v.weight(self, w) for w in range(vnum)}
+        phidic = {w: phi.weight(self, w) for w in range(vnum)}
         for vv in range(newvnum):
             phidic[vnum + vv] = 0
         for I0 in Subsets(range(vnum + newvnum)):
@@ -864,12 +880,35 @@ class PicPhiGraph(StableGraph):
         return True
 
 
-# G a StableGraph, d a list of integers of same length as number of vertices
 def assign_multidegree(G, d):
+    r"""
+    Takes stable graph G and list d of degrees (length = number of
+    vertices of G) and returns the associated PicGraph.
+
+    EXAMPLES::
+
+        sage: from admcycles import StableGraph
+        sage: from admcycles.logtaut.picgraph import assign_multidegree
+        sage: G = StableGraph([1,3], [[1], [2]], [(1,2)])
+        sage: assign_multidegree(G, [8,-9])
+        [(1, 8), (3, -9)] [[1], [2]] [(1, 2)]
+    """
     return PicGraph(G.genera(), G.legs(), G.edges(), d)
 
+StableGraph.assign_multidegree = assign_multidegree
 
 def assign_divisions(G, E):  # G a PicGraph, E a list of edges to divide
+    r"""
+    Takes PicGraph G and list d of edges and returns the associated
+    PicPhiGraph obtained by subdividing these edges.
+
+    EXAMPLES::
+
+        sage: from admcycles.logtaut.picgraph import PicGraph, assign_divisions
+        sage: G = PicGraph([1,3], [[1, 3], [2, 4]], [(1,2), (3,4)], [8, -9])
+        sage: assign_divisions(G, [(1,2)])
+        [(1, 8), (3, -9)] [[1, 3], [2, 4]] [(1, 2), (3, 4)] [(1, 2)]
+    """
     return PicPhiGraph(G.genera(), G.legs(), G.edges(), [G.multideg, E])
 
 
