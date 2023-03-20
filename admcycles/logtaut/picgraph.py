@@ -512,16 +512,16 @@ class PicGraph(StableGraph):
         # myrays = CF.rays()
         # value_dict = {}
         # for RR in myrays:
-            # RC = Cone([RR], lattice=mylattice)
-            # if RC in fdk:  # should always be True, but problem with Suzumra implementation.
-                # myflow = flow_dict[RC][0]
-                # stable_multideg = flow_dict[RC][1][0]
-                # edge_leng_dict = {}
-                # for i in range(len(self.edges())):
-                    # edge_leng_dict[self.edges()[i]] = RR[i]
-                # alpha = myflow.integrate(vert0, edge_leng_dict)
-                # value_dict[RC] = sum(
-                    # [alpha[i] * (self.multideg[i] + stable_multideg[i]) for i in range(len(self.genera()))])
+        #     RC = Cone([RR], lattice=mylattice)
+        #     if RC in fdk:  # should always be True, but problem with Suzumra implementation.
+        #         myflow = flow_dict[RC][0]
+        #         stable_multideg = flow_dict[RC][1][0]
+        #         edge_leng_dict = {}
+        #         for i in range(len(self.edges())):
+        #             edge_leng_dict[self.edges()[i]] = RR[i]
+        #         alpha = myflow.integrate(vert0, edge_leng_dict)
+        #         value_dict[RC] = sum(
+        #             [alpha[i] * (self.multideg[i] + stable_multideg[i]) for i in range(len(self.genera()))])
         # return value_dict
 
     # def second_PL_function(self, v, vert0=0):
@@ -661,11 +661,11 @@ class PicGraph(StableGraph):
         # # print(mylist)
         # newlist = []
         # for xx in mylist:
-            # coords = xx[0]
-            # ilen = sum(coords)**(-1)
-            # normalisedcoords = [a * ilen for a in coords]
-            # normalisedval = xx[1] * ilen
-            # newlist.append([normalisedcoords, normalisedval])
+        #     coords = xx[0]
+        #     ilen = sum(coords)**(-1)
+        #     normalisedcoords = [a * ilen for a in coords]
+        #     normalisedval = xx[1] * ilen
+        #     newlist.append([normalisedcoords, normalisedval])
         # return newlist
 
 
@@ -872,7 +872,9 @@ def assign_multidegree(G, d):
     """
     return PicGraph(G.genera(), G.legs(), G.edges(), d)
 
+
 StableGraph.assign_multidegree = assign_multidegree
+
 
 def assign_divisions(G, E):  # G a PicGraph, E a list of edges to divide
     r"""
@@ -906,7 +908,7 @@ def quasi_stable_multidegree_list(G, v, td=0):
         sage: G = StableGraph([0,0], [[1, 3, 5], [2, 4, 6]], [(3,4), (5,6)])
         sage: quasi_stable_multidegree_list(G, phi)
         [[(0, 2), (0, -2)] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] []]
-    """    
+    """
     # Not trying to do this at all efficiently for now; just want something that works.
     # valence_list = [len(stuff) for stuff in G.legs()]
     valence_list = [G.subset_valence([asd]) for asd in range(G.num_verts())]
@@ -1034,7 +1036,7 @@ class FlowOnGraph(StableGraph):
     def _digraph(self, contract=False, dictionaries=False):
         r"""
         Return a Sage DiGraph representing the FlowOnGraph. It has a directed edge
-        for each edge with positive flow and two directed edges in opposite direction 
+        for each edge with positive flow and two directed edges in opposite direction
         for an edge with vanishing flow.
 
         INPUT:
@@ -1143,7 +1145,7 @@ class FlowOnGraph(StableGraph):
         Integrate the flow starting at vertex v, with respect to the
         given dictionary of edge lengths. Return the list of values
         of the function at the vertices.
-        
+
         This assumes that the given edge lengths lead to a consistent
         function (i.e. no path-dependence exists).
 
@@ -1239,7 +1241,7 @@ def KassPagani_basis(g, n):
         sage: KassPagani_basis(5, 0)
         [(1, ()), (2, ())]
     """
-    assert(2 * g - 2 + n > 0)
+    assert (2 * g - 2 + n > 0)
     output = []
     if n == 0:
         for h in range(1, floor((g - 1) / 2) + 1):
@@ -1723,9 +1725,9 @@ class GraphStabilitySpace(UniqueRepresentation, Parent):
     # NN = range(0, n)
     # out = []
     # for v in itertools.product(NN, repeat=d):
-        # if not FF.support_contains(v):
-            # out.append(v)
-            # print("missing", v)
+    #     if not FF.support_contains(v):
+    #         out.append(v)
+    #         print("missing", v)
     # return out
 
 # def is_affine_complete_old(FF):
@@ -1814,7 +1816,7 @@ def acyclic_flows(weights, legs, edges):
     set of weights on the vertices (which must sum to zero).
 
     INPUT::
-    
+
         - weights: (list) list of integer weights on the vertices
         - legs: (list) list of legs of the vertices
         - edges: (list) list of pairs of legs connected by an edge
@@ -1939,21 +1941,21 @@ def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
 def subdivided_edges_to_lin_combs_of_edges(G, EG, FF):
     r"""
     Translate from a PL function on the cone of the subdivided graph EG
-    to a PL function on the cone of the original graph G, given the 
+    to a PL function on the cone of the original graph G, given the
     additional data of a flow FF.
 
     Returns the matrix of a linear function from edge lengths of small graph
     to edge lengths of subdivided graph.
 
     It is uniquely determined by the following two properties:
-     - when you compose with the `summation map' you get the identity 
+     - when you compose with the `summation map' you get the identity
        on the edges of the original graph
-     - it takes ever vector coming by (pairing a flow with a directed cycle) to zero.    
+     - it takes ever vector coming by (pairing a flow with a directed cycle) to zero.
 
     INPUT::
 
         - G:  (StableGraph) a stable graph
-        - EG: (StableGraph) a subdivision of G; 
+        - EG: (StableGraph) a subdivision of G;
               assume: new vertices appended at end of list of vertices for G,
               edges are built by inserting new legs inside the old edge
         - FF: (dict) a flow on the edges of EG
@@ -2024,7 +2026,7 @@ class FiniteCat(DiGraph):
         INPUT:
 
             - ``objects`` -- (list) a list of objects; should all have same parent.
-            - ``gen_morphisms`` -- (list) a list of objects; sources and targets should 
+            - ``gen_morphisms`` -- (list) a list of objects; sources and targets should
               be among the objects. We will add in composites automatically. We require
               these to have a domain() and a codomain() which are among the given objects.
         """
@@ -2046,7 +2048,7 @@ class FiniteCat(DiGraph):
         Compose of two paths. Here the ordering is important. This is
         supposed to be consistent with writing e1*e2 if e1 and e2 are
         functions. In other words, we assume that e2 goes from a to b
-        and e1 goes from b to c, and the composite goes from a to c. 
+        and e1 goes from b to c, and the composite goes from a to c.
         """
         return NotImplementedError
 
@@ -2119,7 +2121,7 @@ class ConeMorphism():
             sage: CM12.domain()
             2-d cone in 2-d lattice N
             sage: sorted(CM12.domain().rays())
-            [N(0, 1), N(1, 0)]            
+            [N(0, 1), N(1, 0)]
             """
         return self.domain_cone
 
@@ -2194,7 +2196,7 @@ class AbstractFanMorphism():
             sage: F2 = Fan([Cone([[1]])])
             sage: FM12 = AbstractFanMorphism(Hom(F1.lattice(), F2.lattice())([[1],[0]]), F1, F2)
             sage: FM12.domain() == F1
-            True           
+            True
             """
         return self.domain_fan
 
@@ -2209,7 +2211,7 @@ class AbstractFanMorphism():
             sage: F2 = Fan([Cone([[1]])])
             sage: FM12 = AbstractFanMorphism(Hom(F1.lattice(), F2.lattice())([[1],[0]]), F1, F2)
             sage: FM12.domain() == F1
-            True           
+            True
             """
         return self.codomain_fan
 
@@ -2312,6 +2314,7 @@ def stackify_fan(fan, check=True):
     # facemaps = [ConeMorphism(P[0], P[-1], Hom(P[0].lattice(), P[-1].lattice())(1), check = check) for P in morphism_list]
     # return StackyFan(mylist, facemaps)
 
+
 try:
     positive_orthant = cones.nonnegative_orthant
 except NameError:
@@ -2337,7 +2340,7 @@ class ModuliStableTropicalCurves(StackyFan):
             # self.strata = [[b[0] for b in a] for a in self.DG[0]]
             # self.fanlist = []
             # for S in self.strata:
-                # self.fanlist.append(Fan([positive_orthant(S.num_edges())]))
+            #     self.fanlist.append(Fan([positive_orthant(S.num_edges())]))
             # StackyFan.__init__(self, {}, [])
             # I think this needs more thought. On the one hand StackyFan just wants the objects of the category fo be fans. On the other hand, for what we do here it is really important to remember the isomoprhism between the ambient lattive and the free group generated by edges. Shoudl think about the best way to set this up. Maybe a StackyFan together with a dictionary whose keys are stablegraphs and whose elements are the isomoprhisms between the lattice of the standard fan and the free group on the edges? But this is just the same data as an ordering of the edges, which is actualyl given to us by the graph! Hmmm...
             # I think that by fixing a representative of each stable graph with degeneration_graph, we do have a canonical ordering on the edges
@@ -3645,6 +3648,7 @@ def PL_from_fan_and_ray_values(F, data):
     S = PiecewisePolynomialRing(F)
     return S(di)
 
+
 # from Aaron Pixton, modified by David Holmes
 # it now allows flows with zeros in; Suzumura consistent (so no strict directed cycles). It *seems* to work. It produces a few duplicate flows, but never mind...
 def weak_acyclic_flows(weights, legs, edges):
@@ -3654,7 +3658,7 @@ def weak_acyclic_flows(weights, legs, edges):
     Allows to have zero flow on some edges.
 
     INPUT::
-    
+
         - weights: (list) list of integer weights on the vertices
         - legs: (list) list of legs of the vertices
         - edges: (list) list of pairs of legs connected by an edge
