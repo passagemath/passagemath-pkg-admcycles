@@ -684,6 +684,8 @@ class GeneralisedStratum(SageObject):
             sage: X.is_empty()
             False
         """
+        full_residue_matrix_right_kernel_basis = None
+
         def valid_residues(poles):
             r"""
             Compute the subspace of valid residues for the given set of poles.
@@ -693,6 +695,8 @@ class GeneralisedStratum(SageObject):
                 [int(i == p) for i in range(len(self._polelist))]
                 for p in pole_ind])
             V = VectorSpace(cyclotomic_field_cache(self.k)[0], len(poles))
+            if full_residue_matrix_right_kernel_basis is None:
+                full_residue_matrix_right_kernel_basis = self.smooth_LG.full_residue_matrix.right_kernel().basis()
             return V.subspace([P * b for b in self.full_residue_matrix_kernel_basis()])
 
         def all_zero(poles):
@@ -885,10 +889,12 @@ class GeneralisedStratum(SageObject):
                     if all_on_line(k, s_ind, [1, 1, 1]):
                         return True
                 if a == [2, 4] and not b and not c and s == 4:
-                    if all_zero(s_ind):
-                        return True
+                    for line in [[1, 1, -1, -1], [1, -1, 1, -1], [1, -1, -1, 1]]:
+                        if all_on_line(k, s_ind, line):
+                            return True
                 if a == [2, 7] and not b and not c and s == 5:
-                    if all_zero(s_ind):
+                    if any(all_on_line(k, s_ind, list(perm)) for
+                           perm in Permutations([1, 1, 1, 1, -1])):
                         return True
                 if a == [2, 10] and not b and not c and s == 6:
                     if all_on_line(k, s_ind, [1, 1, 1, 1, 1, 1]):
@@ -898,7 +904,8 @@ class GeneralisedStratum(SageObject):
                         return True
             if k == 4 and sig.g == 0:
                 if a == [-1, 5] and not b and not c and s == 3:
-                    if all_zero(s_ind):
+                    if any(all_on_line(k, s_ind, list(perm)) for
+                           perm in Permutations([1, 1, -4])):
                         return True
                 if a == [3, 5] and not b and not c and s == 4:
                     if all_on_line(k, s_ind, [1, 1, 1, 1]):
@@ -918,12 +925,8 @@ class GeneralisedStratum(SageObject):
                         return True
             if k >= 2 and sig.g == 0:
                 if a == [-1, 1] and not b and not c and s == 2:
-                    if k % 2 == 0:
-                        if all_on_line(k, s_ind, [1, 1]):
-                            return True
-                    else:
-                        if all_zero(s_ind):
-                            return True
+                    if all_on_line(k, s_ind, [1, (-1) ** k]):
+                        return True
 
             # We now handle the three more special quadratic cases
             if k == 2 and sig.g == 0:
@@ -1209,10 +1212,6 @@ class GeneralisedStratum(SageObject):
     @shared_cached
     def residue_matrix_rank(self):
         return self.residue_matrix().rank()
-
-    @shared_cached
-    def full_residue_matrix_kernel_basis(self):
-        return self.smooth_LG.full_residue_matrix.right_kernel().basis()
 
     @shared_cached
     def dim(self):
