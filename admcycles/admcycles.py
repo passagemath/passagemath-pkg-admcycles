@@ -5569,7 +5569,14 @@ def set_file_cache_options(cache_read=True, cache_write=True, file_read=True, fi
 
 def set_online_lookup(b):
     r"""
-    Deprecated.
+    Temporarily set online lookup for all supported functions.
+
+    Use :func:`set_online_lookup_default` to save a default setting and
+    :func:`set_file_cache_options` for finer tuning.
+
+     The functions that currently have file cache support are:
+     :func:`genstobasis`, :func:`generating_indices`,
+     :func:`FZ_conjecture_holds`.
 
     EXAMPLES::
 
@@ -5577,27 +5584,26 @@ def set_online_lookup(b):
         sage: from admcycles.admcycles import genstobasis, generating_indices, FZ_conjecture_holds
         sage: functions = [genstobasis, generating_indices, FZ_conjecture_holds]
         sage: set_online_lookup(True)
-        doctest:...: DeprecationWarning: set_online_lookup(True) is deprecated; use set_file_cache_options(online_lookup=True) instead
-        See https://gitlab.com/modulispaces/admcycles/-/merge_requests/225 for details.
         sage: [f.get_config('online_lookup') for f in functions]
         [True, True, True]
         sage: set_online_lookup(False)
-        doctest:...: DeprecationWarning: set_online_lookup(False) is deprecated; use set_file_cache_options(online_lookup=False) instead
-        See https://gitlab.com/modulispaces/admcycles/-/merge_requests/225 for details.
         sage: [f.get_config('online_lookup') for f in functions]
         [False, False, False]
     """
-    from .superseded import deprecation
-    deprecation(225, 'set_online_lookup({}) is deprecated; use set_file_cache_options(online_lookup={}) instead'.format(b, b))
     set_file_cache_options(online_lookup=b, save=False)
 
 
 def set_online_lookup_default(b):
     r"""
-    Deprecated.
+    Set a default for online lookup for all supported functions.
+
+    Use :func:`set_online_lookup` for a temporary setting and
+    :func:`set_file_cache_options` for finer tuning.
+
+    The functions that currently have file cache support are:
+    :func:`genstobasis`, :func:`generating_indices`,
+    :func:`FZ_conjecture_holds`.
     """
-    from .superseded import deprecation
-    deprecation(225, 'set_online_lookup_default({}) is deprecated; use set_file_cache_options(online_lookup=b, save=True) instead')
     set_file_cache_options(online_lookup=b, save=True)
 
 
