@@ -3094,15 +3094,9 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
         r"""
         TESTS::
 
-            sage: from admcycles import TautologicalRing
-            sage: TautologicalRing(1, 1, base_ring=QQ['x','y']).has_coerce_map_from(TautologicalRing(1, 1, base_ring=QQ))
-            True
-
-            sage: M11st = TautologicalRing(1, 1, moduli='st')
-            sage: M11ct = TautologicalRing(1, 1, moduli='ct')
-            sage: M11st.has_coerce_map_from(M11ct)
-            False
-            sage: M11ct.has_coerce_map_from(M11st)
+            sage: from admcycles.logtaut import PiecewisePolynomialRing
+            sage: F = Fan([Cone([(1,0),(1,1)]), Cone([(1,1),(0,1)])])
+            sage: PiecewisePolynomialRing(F, base_ring=QQ['x','y']).has_coerce_map_from(PiecewisePolynomialRing(F, base_ring=QQ))
             True
         """
         if isinstance(other, PiecewisePolynomialRing) and \
@@ -3114,24 +3108,22 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
         r"""
         Return a functorial construction (when applied to a base ring).
 
-        This function is mostly intended to make the tautological ring behave nicely
-        with Sage ecosystem.
+        This function is mostly intended to make the piecewise polynomial
+        ring behave nicely with the Sage ecosystem.
 
         EXAMPLES::
 
-            sage: from admcycles import TautologicalRing
-            sage: R = TautologicalRing(1, 1)
-            sage: QQ['x'].gen() * R.psi(1) # indirect doctest
-            Graph :      [1] [[1]] []
-            Polynomial : x*psi_1
-
-            sage: A = TautologicalRing(3, 2, moduli='st', base_ring=QQ['x'])
-            sage: B = TautologicalRing(3, 2, moduli='tl', base_ring=QQ)
-            sage: A.psi(1) + B.psi(2) # indirect doctest
-            Graph :      [3] [[1, 2]] []
-            Polynomial : psi_1 + psi_2
-            sage: (A.psi(1) + B.psi(2)).parent()
-            TautologicalRing(g=3, n=2, moduli='tl') over Univariate Polynomial Ring in x over Rational Field
+            sage: from admcycles.logtaut import PiecewisePolynomialRing
+            sage: F = Fan([Cone([(1,0),(1,1)]), Cone([(1,1),(0,1)])])
+            sage: R = PiecewisePolynomialRing(F)
+            sage: var('hbar')
+            hbar
+            sage: u = hbar * R.one(); u
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(1, 0), N(1, 1)) : hbar
+            (N(0, 1), N(1, 1)) : hbar
+            sage: u.parent()
+            PiecewisePolynomialRing(fan=Rational polyhedral fan in 2-d lattice N) over Symbolic Ring
         """
         return PiecewisePolynomialRingFunctor(self._fan), self.base_ring()
 
@@ -3146,9 +3138,9 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
 
         EXAMPLES::
 
-            sage: from admcycles import TautologicalRing
-            sage: _  = TautologicalRing(0, [4, 5, 7]).some_elements()
-            sage: _ = TautologicalRing(2, [4, 7]).some_elements()
+            sage: from admcycles.logtaut import PiecewisePolynomialRing
+            sage: F = Fan([Cone([(1,0),(1,1)]), Cone([(1,1),(0,1)])])
+            sage: _  = PiecewisePolynomialRing(F).some_elements()
         """
         base_elts = [self(s) for s in self.base_ring().some_elements()]
         elts = base_elts[:2] + base_elts[-2:]
@@ -3329,15 +3321,18 @@ class PiecewisePolynomialRingFunctor(ConstructionFunctor):
 
     EXAMPLES::
 
-        sage: from admcycles.tautological_ring import TautologicalRing, TautologicalRingFunctor
-        sage: F = TautologicalRingFunctor(1, (1,), 'st')
-        sage: F(QQ)
-        TautologicalRing(g=1, n=1, moduli='st') over Rational Field
+        sage: from admcycles.logtaut.picgraph import PiecewisePolynomialRing, PiecewisePolynomialRingFunctor
+        sage: F = Fan([Cone([(1,0),(1,1)]), Cone([(1,1),(0,1)])])
+        sage: G = PiecewisePolynomialRingFunctor(F)
+        sage: G(CC)
+        PiecewisePolynomialRing(fan=Rational polyhedral fan in 2-d lattice N) over Complex Field with 53 bits of precision
 
-        sage: x = polygen(QQ, 'x')
-        sage: (x**2 + 2) * TautologicalRing(1, 1).generators(1)[0]
-        Graph :      [1] [[1]] []
-        Polynomial : (x^2 + 2)*(kappa_1)_0
+        sage: var('hbar')
+        hbar
+        sage: (hbar^2 + 1) * PiecewisePolynomialRing(F).one()
+        Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+        (N(1, 0), N(1, 1)) : hbar^2 + 1
+        (N(0, 1), N(1, 1)) : hbar^2 + 1
     """
     rank = 10
 
@@ -3346,7 +3341,15 @@ class PiecewisePolynomialRingFunctor(ConstructionFunctor):
         self._fan = fan
 
     def _repr_(self):
-        return 'TautologicalRingFunctor(fan={})'.format(
+        r"""
+        TESTS::
+
+            sage: from admcycles.logtaut.picgraph import PiecewisePolynomialRingFunctor
+            sage: F = Fan([Cone([(1,0),(1,1)]), Cone([(1,1),(0,1)])])
+            sage: G = PiecewisePolynomialRingFunctor(F); G  # indirect doctest
+            PiecewisePolynomialRingFunctor(fan=Rational polyhedral fan in 2-d lattice N)
+        """
+        return 'PiecewisePolynomialRingFunctor(fan={})'.format(
             self._fan)
 
     def _apply_functor(self, R):
@@ -3354,15 +3357,12 @@ class PiecewisePolynomialRingFunctor(ConstructionFunctor):
 
     def merge(self, other):
         r"""
-        Return the merge of two tautological ring functors.
+        Return the merge of two piecewise polynomial ring functors.
         """
         if isinstance(other, PiecewisePolynomialRingFunctor):
             if self._fan == other._fan:
                 return PiecewisePolynomialRingFunctor(self._fan)
             return PiecewisePolynomialRingFunctor(self._fan.common_refinement(other._fan))
-        # if isinstance(other, PiecewisePolynomialRingFunctor) and \
-            # self._fan == other._fan:
-            # return PiecewisePolynomialRingFunctor(self._fan)
 
     def __eq__(self, other):
         return isinstance(other, PiecewisePolynomialRingFunctor) and \
@@ -3376,8 +3376,8 @@ class PiecewisePolynomialRingFunctor(ConstructionFunctor):
 
 def logDR(g, Avector, d=None, phi=None, phiout=False):
     r"""
-    Return the log double ramification cycle DR_g(Avector) in codimension d,
-    computed via the stability condition phi.
+    Return the log double ramification cycle DR_g(Avector) as a mixed class
+    up to codimension d, computed via the stability condition phi.
 
     If no phi is specified, it chooses a suitable small non-degenerate
     phi. For phiout=True, this phi is returned as part of the data.
@@ -3420,7 +3420,6 @@ def logDR(g, Avector, d=None, phi=None, phiout=False):
         sage: (DR_cycle(1,[grcd,-grcd])*DR_cycle(1,[0,0])).evaluate()
         -1/6
     """
-
     n = len(Avector)
     M = ModuliStableTropicalCurves(g, n)
     if d is None:
@@ -3432,11 +3431,9 @@ def logDR(g, Avector, d=None, phi=None, phiout=False):
         phi = V(0, {LL[i]: choice([-1, 1]) * (2**(-g - n)) * random()
                 for i in range(len(LL))})
         assert M.is_small(phi)
-        # print('Chosen', phi)
     k = ZZ(sum(Avector) / ZZ(2 * g - 2 + n))
     M = ModuliStableTropicalCurves(g, n)
-    # if phi is None:
-    #  phi = 0 # raise NotImplementedError('currently stability condition must be specified by hand')
+
     # the class eta
     R = TautologicalRing(g, n)
     eta = k**2 * R.kappa(1) - \
@@ -3462,7 +3459,7 @@ def logDR(g, Avector, d=None, phi=None, phiout=False):
 
 def logDR_subdivision(g, Avector, phi=None, phiout=False, complete=True, total_order=False):
     r"""
-    Return the subdivision associated to the log double ramification cycle DR_g(Avector)
+    Return the subdivision associated to the log double ramification cycle logDR_g(Avector)
     computed via the stability condition phi.
 
     If no phi is specified, it chooses (if necessary) a suitable small non-degenerate
@@ -3470,8 +3467,20 @@ def logDR_subdivision(g, Avector, phi=None, phiout=False, complete=True, total_o
 
     EXAMPLES::
 
-        sage: from admcycles.logtaut.picgraph import ModuliStableTropicalCurves, GraphStabilitySpace, logDR
-
+        sage: from admcycles.logtaut.picgraph import logDR_subdivision, GraphStabilitySpace
+        sage: V = GraphStabilitySpace(1, 2)
+        sage: phi = V(0,{(0,(1,2)):3.3, (1,):0.1, (2,):-0.1})
+        sage: dic = logDR_subdivision(1, (3,-3), phi); dic
+        {[0, 0] [[1, 2, 3], [4, 5, 6]] [(3, 4), (5, 6)]: Rational polyhedral fan in 2-d lattice N,
+         [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)]: Rational polyhedral fan in 2-d lattice N}
+        sage: for gamma, subdiv in dic.items():
+        ....:     print(gamma)
+        ....:     print(sorted(subdiv.rays()))
+        ....:
+        [0, 0] [[1, 2, 3], [4, 5, 6]] [(3, 4), (5, 6)]
+        [N(0, 1), N(1, 0)]
+        [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)]
+        [N(0, 1), N(1, 0), N(1, 1), N(1, 2), N(1, 3), N(2, 1), N(3, 1)]
     """
     if complete and not total_order:
         tpart, pppart, phi = logDR(g, Avector, phi=phi, phiout=True)
@@ -3507,6 +3516,8 @@ def refines(self, other):
         sage: F2 = Fan([Cone([(1,0),(0,1)])])
         sage: refines(F1, F2)
         True
+        sage: refines(F2, F1)
+        False
     """
     return self.common_refinement(other) == self
 
@@ -3634,12 +3645,34 @@ def PL_from_fan_and_ray_values(F, data):
     S = PiecewisePolynomialRing(F)
     return S(di)
 
-    # from Aaron Pixton, modified by David Holmes
-    # it now allows flows with zeros in; Suzumura consistent (so no strict directed cycles). It *seems* to work. It produces a few duplicate flows, but never mind...
-
-
-# we input the list of multidegrees, the list of half-edges, and the list of edges (the latter as pairs of half-edges)
+# from Aaron Pixton, modified by David Holmes
+# it now allows flows with zeros in; Suzumura consistent (so no strict directed cycles). It *seems* to work. It produces a few duplicate flows, but never mind...
 def weak_acyclic_flows(weights, legs, edges):
+    r"""
+    Calculates the acyclic flows on a graph, balancing out a given
+    set of weights on the vertices (which must sum to zero).
+    Allows to have zero flow on some edges.
+
+    INPUT::
+    
+        - weights: (list) list of integer weights on the vertices
+        - legs: (list) list of legs of the vertices
+        - edges: (list) list of pairs of legs connected by an edge
+
+    EXAMPLES::
+
+        sage: from admcycles.logtaut.picgraph import weak_acyclic_flows
+        sage: weights = [5, -3, -2]
+        sage: legs = [[1,3], [2,4,5], [6]]
+        sage: edges = [(1,2), (3,4), (5,6)]
+        sage: weak_acyclic_flows(weights, legs, edges)
+        [{1: 5, 2: -5, 3: 0, 4: 0, 5: 2, 6: -2},
+         {1: 4, 2: -4, 3: 1, 4: -1, 5: 2, 6: -2},
+         {1: 3, 2: -3, 3: 2, 4: -2, 5: 2, 6: -2},
+         {1: 2, 2: -2, 3: 3, 4: -3, 5: 2, 6: -2},
+         {1: 1, 2: -1, 3: 4, 4: -4, 5: 2, 6: -2},
+         {1: 0, 2: 0, 3: 5, 4: -5, 5: 2, 6: -2}]
+    """
     def leg_in_edge(l):
         for e in edges:
             if l == e[0] or l == e[1]:
