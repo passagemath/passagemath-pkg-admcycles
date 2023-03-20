@@ -78,6 +78,10 @@ References
    moduli spaces of curves*
    Duke Math. J. 130 (2005), no. 1, 1-37.
 
+.. [GT21] Q. Gendron and G. Tahar
+   *Abelian differentials with prescribed singularities*
+   J. de l'Ècole polytechnique - Math. 8 (2021), 1397-1428.
+
 .. [HoPiSc19] D. Holmes, A. Pixton, J. Schmitt
    *Multiplicativity of the double ramification cycle*
    `Documenta Mathematica, 24. (2019) <https://www.elibm.org/article/10011958>`_

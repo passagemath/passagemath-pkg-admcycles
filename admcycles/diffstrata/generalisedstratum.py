@@ -664,7 +664,7 @@ class GeneralisedStratum(SageObject):
 
     @shared_cached
     def order_quotient(self, l):
-        """
+        r"""
         The order of the image of the leg on the quotient space.
         """
         len_orbit = 1
@@ -677,8 +677,9 @@ class GeneralisedStratum(SageObject):
     @shared_cached
     def is_empty(self):
         r"""
-        Checks if self fails to exist for residue reasons (simple pole with residue forced zero).
-        TODO
+        Checks if self fails to exist for residue reasons.
+        This uses the description of the possible residues from the
+        series of three papers starting with [GT21]_.
 
         Returns:
             bool: existence of simple pole with residue zero.
@@ -4540,50 +4541,6 @@ class GeneralisedStratum(SageObject):
             print('Evaluating...')
         return (-1)**self.dim() * tcc.evaluate(quiet=True)
 
-    def euler_char_from_fundamental_class(self, cls):
-        r"""
-        Given the fundamental class of a linear submanifold in M_g,n computes
-        the Euler characteristic of the linear submanifold.
-        """
-        # TODO save somewhere and remove here
-        if self.k != 1:
-            raise NotImplementedError("Only implemented for abelian strata")
-        # TODO move to Stratum!?
-        if len(cls.degree_list()) != 1:
-            raise ValueError("cls is not pure dimensional")
-        degree = cls.degree_list()[0]
-        dim_H = 3 * self.g_H[0] - 3 + self.n - degree
-        print("dim H:", dim_H)
-
-        def xi_distributions(G):
-            ls = G.number_of_levels
-            level_dims = [G.level(i).dim() for i in range(ls)]
-            for p in Partitions(dim_H + 1, length=ls):
-                # We need a partionon of dim_H-ls of length ls that can include
-                # zeros.
-                p = [a - 1 for a in p]
-                if all(a <= d for a, d in zip(p, level_dims)):
-                    yield p
-
-        res = 0
-        for L in range(self.dim() + 1):
-            for p in self.enhanced_profiles_of_length(L):
-                print("Handling profile", p)
-                ld = (self.bics[b].ell for b in p[0])
-                ld_prod = 1
-                for l in ld:
-                    ld_prod *= l
-                for xi_pows in xi_distributions(self.lookup_graph(*p)):
-                    print("Handling xi_pows", xi_pows)
-                    xi_prod = self.taut_from_graph(*p)
-                    for t in (self.xi_at_level_pow(i, p, d) for i, d in enumerate(xi_pows)):
-                        xi_prod = self.intersection(xi_prod, t, p)
-                    ev = (xi_prod.to_prodtautclass().pushforward() * cls).evaluate_H()
-                    print("\t", ev)
-                    NGammaTop = xi_pows[0] + 1
-                    res += ld_prod * NGammaTop * ev
-        return res
-
     def top_chern_class(self, inside=True, prod=True,
                         top=False, quiet=True, alg='fast'):
         r"""
@@ -5280,8 +5237,6 @@ class GeneralisedStratum(SageObject):
                 print("----------------------------------------------------")
                 print("Level %r disconnected." % self)
                 print("----------------------------------------------------")
-            # Check if graph of residue conditions is disconnected:
-            # TODO
             if not G.is_connected():
                 if not quiet or warnings_only:
                     print("Level is product: contribution is 0.")
