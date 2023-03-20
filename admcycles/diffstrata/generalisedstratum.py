@@ -5618,8 +5618,53 @@ class GeneralisedStratum(SageObject):
 
 class Stratum(GeneralisedStratum):
     r"""
-    A simpler frontend for a GeneralisedStratum with one component and
-    no residue conditions.
+    A simple frontend for a stratum of connected primitive k-differentials.
+    For disconnected stratra use `GeneralisedStratum`.
+
+    INPUT:
+
+    sig (tuple): the signature of the stratum.
+
+    k (integer): k
+
+    res_cond (list): A list describing the residue conditions, see
+    `GeneralisedStratum` for details. WARNING: If supplied, this list must
+    correspond to the signature of the abelian covering of the stratum, i.e.
+    the signature of the generated `GeneralisedStratum`.
+
+    vanishing_residues (list): A list of integers with entries in
+    [0,...,len(sig)) meant as a simpler alternative compared to `res_cond`.
+    If l is in the list, then the k-residue at the marked point l is forced to
+    be zero. (If both `res_cond` and `vanishing_residues` are given the
+    conditions of both lists are combined.)
+
+    canonicalize (boolean): Whether or not to canonicalize the input, see
+    `GeneralisedStratum` for details. If you don't have specific reasons you
+    most likely want to choose `False`.
+
+    EXAMPLES::
+
+        sage: from admcycles.diffstrata import Stratum
+
+        # The stratum of abelian differentials of type \\mu = (0).
+        sage: X = Stratum((0,))
+        sage: X.dim()
+        1
+
+        # Forcing the residue at a simple pole to zero gives an empty stratum.
+        sage: X = Stratum((-1,-1,0), vanishing_residues=[0])
+        sage: X.is_empty()
+        True
+
+        # The stratum of primitive quadratic differentials of type \\mu=(-4,2,2) with k-residue zero at the fourfold pole.
+        sage: X = Stratum((-4,2,2), 2, vanishing_residues=[0])
+        sage: X.dim()
+        1
+
+        # The stratum of primitive quadratic differentials of type \\mu=(0) is empty
+        sage: X = Stratum((0,), 2)
+        sage: X.is_empty()
+        True
     """
 
     def __init__(self, sig, k=1, res_cond=None, vanishing_residues=None, canonicalize=False):
