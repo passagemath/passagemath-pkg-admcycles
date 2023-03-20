@@ -302,8 +302,7 @@ def primitive_fundamental_class(sig, k_1_virt=False):
 def cyclotomic_field_cache(k):
     K = CyclotomicField(k)
     zeta = K.gen()
-    zeta_pows = [zeta**i for i in range(k)]
-    return (K, zeta, zeta_pows)
+    return (K, zeta)
 
 
 class ConsumeListIter:

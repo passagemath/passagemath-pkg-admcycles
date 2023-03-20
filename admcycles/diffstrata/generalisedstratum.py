@@ -690,6 +690,7 @@ class GeneralisedStratum(SageObject):
             r"""
             Compute the subspace of valid residues for the given set of poles.
             """
+            nonlocal full_residue_matrix_right_kernel_basis
             pole_ind = [self._polelist.index(p) for p in poles]
             P = Matrix([
                 [int(i == p) for i in range(len(self._polelist))]
@@ -697,7 +698,7 @@ class GeneralisedStratum(SageObject):
             V = VectorSpace(cyclotomic_field_cache(self.k)[0], len(poles))
             if full_residue_matrix_right_kernel_basis is None:
                 full_residue_matrix_right_kernel_basis = self.smooth_LG.full_residue_matrix.right_kernel().basis()
-            return V.subspace([P * b for b in self.full_residue_matrix_kernel_basis()])
+            return V.subspace([P * b for b in full_residue_matrix_right_kernel_basis])
 
         def all_zero(poles):
             r"""
@@ -712,20 +713,14 @@ class GeneralisedStratum(SageObject):
             Here the vector v is a vector of k-redisued (!!).
             """
             vr = valid_residues(poles)
-            V = vr.ambient_vector_space()
             if vr.dimension() > 1:
                 return False
             if vr.dimension() == 0:
                 return True
-            zetas = cyclotomic_field_cache(k)[2]
-            non_zero_indices = [i for i, m in enumerate(v) if m != 0]
-            for coeffs in cartesian_product_iterator([zetas for _ in range(len(non_zero_indices))]):
-                v_cur = v.copy()
-                for i, coeff in zip(non_zero_indices, coeffs):
-                    v_cur[i] *= coeff
-                if V(v_cur) in vr:
-                    return True
-            return False
+            V = vr.ambient_vector_space()
+            (b,) = vr.basis()
+            b_to_k = [m**k for m in b]
+            return V(b_to_k) in V.subspace([v])
 
         def sig_of_special_type_1(a, b, c, s):
             r"""
@@ -932,7 +927,7 @@ class GeneralisedStratum(SageObject):
             if k == 2 and sig.g == 0:
                 s_prime = QQ(s - 2) / 2
                 if s > 0 and s_prime.is_integer() and a == [2 * s_prime - 1, 2 * s_prime + 1] and not b and not c:
-                    if all_on_line(k, s_ind, [1 for _ in s]):
+                    if all_on_line(k, s_ind, [1 for _ in range(s)]):
                         return True
                 s_prime = QQ(s - 1) / 2
                 if s > 0 and s_prime.is_integer() and a == [2 * s_prime - 1, 2 * s_prime - 1] and not b and not c:
@@ -1191,7 +1186,7 @@ class GeneralisedStratum(SageObject):
         """
         if self.k == 1:
             return matrix(QQ, 0, len(self._polelist))
-        K, zeta, _ = cyclotomic_field_cache(self.k)
+        K, zeta = cyclotomic_field_cache(self.k)
         orbits = self.deck_orbits()
         orbit_length = {p: len(o) for o in orbits for p in o}
         rows = []

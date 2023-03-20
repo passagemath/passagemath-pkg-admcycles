@@ -728,6 +728,18 @@ def empty_strata_tests():
     X = Stratum((2, 4, -3, -3, -3, -3), 3, vanishing_residues=[0, 1, 2, 4])
     assert X.is_empty()
 
+    #
+    # k >= 2
+    #
+
+    # The line (1,-1^k) is missing
+    for k in range(2, 5):
+        X = Stratum((-k, -k, -1, 1), k)
+        assert not X.is_empty()
+        res_cond = [[(0, j), (0, j + k)] for j in range(k)]
+        X = Stratum((-k, -k, -1, 1), k, res_cond=res_cond)
+        assert X.is_empty()
+
     # Test some non-primitive strata
 
     X = GeneralisedStratum([Signature((-2, -2, 2)), Signature((-2, -2, 2))], k=2, deck={(i, j): ((i + 1) % 2, j) for j in range(3) for i in range(2)}, res_cond=[[(0, 0)], [(2, 0)]])
