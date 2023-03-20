@@ -333,7 +333,8 @@ class PicGraph(StableGraph):
 
     def pullback_to_subdivision(self, EE):
         r"""
-        Given a subset of the edges, return the PicGraph obtained by inserting a vertex in the middle of each of the given edge, with degree 0.
+        Given a subset of the edges, return the PicGraph obtained by inserting
+        a vertex in the middle of each of the given edge, with degree 0.
 
         INPUT:
             - ``EE`` -- A list which is a subset of the list of edges (as ordered pairs of legs).
@@ -349,9 +350,10 @@ class PicGraph(StableGraph):
         GG = G.expanded_graph(newdeg=0)
         return GG
 
-    def quasistable_representative(self, v):
+    def quasistable_representative(self, phi):
         r"""
-        Finds the unique quasi-stable representative of the PicGraph with respect to the vertex v.
+        Finds the unique quasi-stable representative of the PicGraph with
+        respect to the stability condition phi.
 
         INPUT:
 
@@ -373,15 +375,19 @@ class PicGraph(StableGraph):
         # sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [3,-3])
         # sage: PG.quasistable_representative(0)
         # [(0, 0), (0, 0)] [[1, 2, 3], [4, 5, 6, 7]] [(1, 4), (2, 5), (3, 6)] []
-        QSlist = quasi_stable_multidegree_list(self, v)
+        QSlist = quasi_stable_multidegree_list(self, phi)
         for G in QSlist:
             if are_linearly_equivalent(G.expanded_graph(), self):
                 return G
-# todo: make the next function output also flows with some zeros in.
 
     def list_relevant_flows(self, full=False):
         r"""
-        Outputs a list of the suzumura consistent flows with the given multidegree. The current implementation seems only to include flows which are non-zero on every edge (check). If so, should expand this a bit.
+        Outputs a list of the Suzumura consistent flows with the given multidegree.
+
+        NOTE:
+        The current implementation seems only to include flows which are non-zero
+        on every edge (check). If so, should expand this a bit.
+
         EXAMPLES::
             sage: from admcycles.logtaut import *
             sage: PG = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [-4,4])
@@ -393,13 +399,13 @@ class PicGraph(StableGraph):
             sage: PG.list_relevant_flows() # has zero flow on some edge
             [[0, 0, 0] [[1, 2], [3, 4], [5, 6]] [(2, 3), (4, 5), (6, 1)] {1: 1, 6: -1, 2: 1, 3: -1, 4: 0, 5: 0}]
             """
+        # TODO: make this function output also flows with some zeros in.
         if not full:
             flowlist = acyclic_flows(self.multideg, self.legs(), self.edges())
-            return [FlowOnGraph(self.genera(), self.legs(), self.edges(), flowdict) for flowdict in flowlist]
-        if full:
+        else:
             flowlist = weak_acyclic_flows(
                 self.multideg, self.legs(), self.edges())
-            return [FlowOnGraph(self.genera(), self.legs(), self.edges(), flowdict) for flowdict in flowlist]
+        return [FlowOnGraph(self.genera(), self.legs(), self.edges(), flowdict) for flowdict in flowlist]
         # BB = self.cycle_basis()
         # first = self.flow_solve(self.multideg)
         # output = [first]
@@ -414,7 +420,8 @@ class PicGraph(StableGraph):
 
     def incomplete_fan(self, flows=False, full=False):
         r"""
-        Outputs the incomplete fan for this picgraph.
+        Outputs the incomplete fan for this PicGraph.
+
         EXAMPLES::
             sage: from admcycles.logtaut import *
             sage: G1 = PicGraph([0,0],[[1,2,3],[4,5,6]],[(1,4),(2,5),(3,6)], [4,-4])
@@ -424,27 +431,19 @@ class PicGraph(StableGraph):
         """
         e = self.num_edges()
         NN = ToricLattice(e)
-        if not full:
-            mylist = self.list_relevant_flows()
-        if full:
-            mylist = self.list_relevant_flows(full=True)
+        mylist = self.list_relevant_flows(full=full)
         cones_and_flows = [[FF, FF.cone()] for FF in mylist]
-        # print(cones_and_flows)
         cones = [X[1] for X in cones_and_flows]
         Dfan = Fan(cones, discard_faces=True, lattice=NN)
         if not flows:
             return Dfan
         if not cones_and_flows:
             return Dfan, dict()
-        # print([C.rays() for C in Dfan.generating_cones()])
         mcones = Dfan.generating_cones()
-        # print([C.rays() for C in mcones])
         mcones_and_flows = {}
         for C in mcones:
             Cflows = [a[0] for a in cones_and_flows if a[1].is_equivalent(C)]
             assert len(Cflows) == 1
-            # if not len(Cflows) == 1:
-            #     print(self, C.rays(), Cflows)
             mcones_and_flows[C] = Cflows[0]
         if flows:
             return Dfan, mcones_and_flows
@@ -484,23 +483,18 @@ class PicGraph(StableGraph):
         QSlist = quasi_stable_multidegree_list(self, v)
         mycones = []
         myflows = {}
-        # test = []
         for PPG in QSlist:
-            # print("PPG", PPG)
             oldE = PPG.edges()
             EPPGqs = PPG.expanded_graph(newdeg=-1)
-            # print("EPPGqs", EPPGqs)
             newE = EPPGqs.edges()
-            # This graph EPPG is equipped with the quasi-stable degree. Now we need to also pull abck the degree from the oridginal graph, then take the diffeerence.
+            # This graph EPPG is equipped with the quasi-stable degree. Now we need to also pull back the degree from the original graph, then take the difference.
             EPPG_other_deg = self.pullback_to_subdivision(newE)
             EPPG = PicGraph(EPPGqs.genera(), EPPGqs.legs(), EPPGqs.edges(), [
                             EPPGqs.multideg[i] - EPPG_other_deg.multideg[i] for i in range(0, len(EPPGqs.genera()))])
             if not flows:
                 newfan = EPPG.incomplete_fan(flows=False)
             else:
-                XXX = EPPG.incomplete_fan(flows=True)
-                newfan = XXX[0]
-                flow_dict = XXX[1]
+                newfan, flow_dict = EPPG.incomplete_fan(flows=True)
             biglattice = newfan.lattice()
 
             def oldedgemap(x):
@@ -510,12 +504,11 @@ class PicGraph(StableGraph):
                     ee = oldE[j]
                     if e[0] == ee[0] or e[1] == ee[1] or e[0] == ee[1] or e[1] == ee[0]:
                         return smalllattice.basis()[j]
-            # print(oldedgemap(biglattice.basis()[1]))
+
             HH = Hom(biglattice, smalllattice)
             latticemap = HH(oldedgemap)
             FM = FanMorphism(latticemap, newfan)
             pushed_fan = FM.codomain_fan()  # Not sure this step is justified.
-            # mycones.append([c for c in pushed_fan.cones()])
             if flows:
                 # [a for b in newfan.cones() for a in b]:
                 for CC in flow_dict.keys():
@@ -524,12 +517,10 @@ class PicGraph(StableGraph):
             mycones = mycones + [c for c in pushed_fan.cones()]
             # print([c.rays() for c in pushed_fan.generating_cones()])#[item for sublist in pushed_fan for item in sublist])
             # still need to take image; make them live in the same place!
-        #     print(PPG)
-        #     test.append(Fan([a for b in mycones for a in b], discard_faces=True, lattice = smalllattice))
-        # return test
+        resultfan = Fan([a for b in mycones for a in b if a.dim() == 3 * g - 3 + n], discard_faces=True, lattice=smalllattice)
         if flows:
-            return Fan([a for b in mycones for a in b if a.dim() == 3 * g - 3 + n], discard_faces=True, lattice=smalllattice), myflows
-        return Fan([a for b in mycones for a in b if a.dim() == 3 * g - 3 + n], discard_faces=True, lattice=smalllattice)
+            return resultfan, myflows
+        return resultfan
 
     def convex_pl_function(self, v):
         # CF = self.complete_fan(v)
