@@ -2065,18 +2065,22 @@ class FiniteCat(DiGraph):
 
 
 class ConeMorphism():
+    r"""
+    A morphism between rational polyhedral cones.
+    """
     def __init__(self, domain_cone, codomain_cone, latticemap, check=True):
         self.domain_cone = domain_cone
         self.codomain_cone = codomain_cone
         self.latticemap = latticemap
         if check:
-            # print("checking", self.domain_cone, self.codomain_cone, self.latticemap)
             assert latticemap in Hom(
                 domain_cone.lattice(), codomain_cone.lattice())
             FanMorphism(latticemap, Fan([domain_cone]), codomain=Fan([codomain_cone]))
 
     def compose(self, CM, check=True):
-        r"""Composing two cone morphisms.
+        r"""
+        Composing two cone morphisms.
+
         EXAMPLES::
 
             sage: from admcycles.logtaut.picgraph import ConeMorphism
@@ -2103,9 +2107,37 @@ class ConeMorphism():
         return True
 
     def domain(self):
+        r"""
+        Domain of cone morphisms.
+
+        EXAMPLES::
+
+            sage: from admcycles.logtaut.picgraph import ConeMorphism
+            sage: C1 = Cone([[0,1],[1,0]])
+            sage: C2 = Cone([[1]])
+            sage: CM12 = ConeMorphism(C1, C2, Hom(C1.lattice(), C2.lattice())([[1],[0]]))
+            sage: CM12.domain()
+            2-d cone in 2-d lattice N
+            sage: sorted(CM12.domain().rays())
+            [N(0, 1), N(1, 0)]            
+            """
         return self.domain_cone
 
     def codomain(self):
+        r"""
+        Codomain of cone morphisms.
+
+        EXAMPLES::
+
+            sage: from admcycles.logtaut.picgraph import ConeMorphism
+            sage: C1 = Cone([[0,1],[1,0]])
+            sage: C2 = Cone([[1]])
+            sage: CM12 = ConeMorphism(C1, C2, Hom(C1.lattice(), C2.lattice())([[1],[0]]))
+            sage: CM12.codomain()
+            1-d cone in 1-d lattice N
+            sage: sorted(CM12.codomain().rays())
+            [N(1)]
+            """
         return self.codomain_cone
 
 
@@ -2123,7 +2155,9 @@ class AbstractFanMorphism():
         #     fm = FanMorphism(latticemap, Fan([domain_cone]), codomain = Fan([codomain_cone]))
 
     def compose(self, CM, check=True):
-        r"""Composing two fan morphisms.
+        r"""
+        Composing two fan morphisms.
+
         EXAMPLES::
 
             sage: from admcycles.logtaut.picgraph import AbstractFanMorphism
@@ -2150,22 +2184,52 @@ class AbstractFanMorphism():
         return True
 
     def domain(self):
-        return self.domain_fan()
+        r"""
+        Domain of fan morphisms.
+
+        EXAMPLES::
+
+            sage: from admcycles.logtaut.picgraph import AbstractFanMorphism
+            sage: F1 = Fan([Cone([[0,1],[1,0]])])
+            sage: F2 = Fan([Cone([[1]])])
+            sage: FM12 = AbstractFanMorphism(Hom(F1.lattice(), F2.lattice())([[1],[0]]), F1, F2)
+            sage: FM12.domain() == F1
+            True           
+            """
+        return self.domain_fan
 
     def codomain(self):
-        return self.codomain_fan()
+        r"""
+        Domain of fan morphisms.
+
+        EXAMPLES::
+
+            sage: from admcycles.logtaut.picgraph import AbstractFanMorphism
+            sage: F1 = Fan([Cone([[0,1],[1,0]])])
+            sage: F2 = Fan([Cone([[1]])])
+            sage: FM12 = AbstractFanMorphism(Hom(F1.lattice(), F2.lattice())([[1],[0]]), F1, F2)
+            sage: FM12.domain() == F1
+            True           
+            """
+        return self.codomain_fan
 
 
 class StackyFan(FiniteCat):
     r"""
-    D: add docstring, but make this a comment!
-    There are things to decide here. The cone list should probably be complete, but how complete do we want the list of facemaps to be? Shoudl it include all the identities on cones? Is it enough just to include maps between cones of consecutive (or equal) dimensions?
-    Lemma: Let C be a strictly convex rational polyhedral cone, and F a face of C. Then there exists a chain of faces F = F_0 \sub F_1 \sub \cdots \sub F_n = C such that each F_i is a face of F_{i + 1} and dim F_i + 1 = dim(F_{i + 1}).
-    Proof. Follows from the fact that maximal faces have dimension 1 less than that of C, and that every proper face is a face of a maximal face. \qed
-    So I think perhaps we just want to include the maps which go between cones of consecutive or equal dimensions.
-    Or maybe the structure shoudl be a digraph? But then we still have to decide whether we want alll arrows or just a generating set. Is there a nice equivalence on digraphs?
-    """
+    A cone stack, specified by a list of objects, a dictionary sending each
+    object to a fan, and facemaps encoding how each morphism between objects
+    corresponds to a face map between the associated fans.
 
+    NOTE:
+    Currently this is a lazy implementation, with objects giving the maximal
+    fans of the stacky fan, and facemaps being trivial. In other words, the
+    current code does not check compatibility on overlaps.
+    """
+    # There are things to decide here. The cone list should probably be complete, but how complete do we want the list of facemaps to be? Shoudl it include all the identities on cones? Is it enough just to include maps between cones of consecutive (or equal) dimensions?
+    # Lemma: Let C be a strictly convex rational polyhedral cone, and F a face of C. Then there exists a chain of faces F = F_0 \sub F_1 \sub \cdots \sub F_n = C such that each F_i is a face of F_{i + 1} and dim F_i + 1 = dim(F_{i + 1}).
+    # Proof. Follows from the fact that maximal faces have dimension 1 less than that of C, and that every proper face is a face of a maximal face. \qed
+    # So I think perhaps we just want to include the maps which go between cones of consecutive or equal dimensions.
+    # Or maybe the structure shoudl be a digraph? But then we still have to decide whether we want alll arrows or just a generating set. Is there a nice equivalence on digraphs?
     def __init__(self, fans, facemaps):
         r"""
         fans : dictionary sending objects to fans
@@ -2248,13 +2312,6 @@ def stackify_fan(fan, check=True):
     # facemaps = [ConeMorphism(P[0], P[-1], Hom(P[0].lattice(), P[-1].lattice())(1), check = check) for P in morphism_list]
     # return StackyFan(mylist, facemaps)
 
-
-# class PL_function_on_stacky_fan(StackyFan):
-#     def __init__(self):
-#         return NotImplementedError
-# note that this function already exists:
-# sage: cones.nonnegative_orthant(3)
-# 3-d cone in 3-d lattice N
 try:
     positive_orthant = cones.nonnegative_orthant
 except NameError:
@@ -2263,6 +2320,10 @@ except NameError:
 
 
 class ModuliStableTropicalCurves(StackyFan):
+    r"""
+    The StackyFan given by the moduli space of tropical curves of
+    genus g with n legs/unbounded ends.
+    """
     def __init__(self, g, n, lazy=True):
         self._g = g
         self._n = n
@@ -2273,15 +2334,14 @@ class ModuliStableTropicalCurves(StackyFan):
                 self, {m: Fan([positive_orthant(3 * g - 3 + n)]) for m in self._maxgraphs}, [])
         else:
             raise NotImplementedError('only lazy Mgntrop implemented')
-            self.strata = [[b[0] for b in a] for a in self.DG[0]]
-            self.fanlist = []
-            for S in self.strata:
-                self.fanlist.append(Fan([positive_orthant(S.num_edges())]))
-            StackyFan.__init__(self, {}, [])
-        "I think this needs more thought. On the one hand StackyFan just wants the objects of the category fo be fans. On the other hand, for what we do here it is really important to remember the isomoprhism between the ambient lattive and the free group generated by edges. Shoudl think about the best way to set this up. Maybe a StackyFan together with a dictionary whose keys are stablegraphs and whose elements are the isomoprhisms between the lattice of the standard fan and the free group on the edges? But this is just the same data as an ordering of the edges, which is actualyl given to us by the graph! Hmmm..."
-        # I think that by fixing a representative of each stable graph with degeneration_graph, we do have a canonical ordering on the edges
-        # So in principle I think all the data needed is there, but probably we should write functions to conveniently access this data.
-        # return NotImplementedError
+            # self.strata = [[b[0] for b in a] for a in self.DG[0]]
+            # self.fanlist = []
+            # for S in self.strata:
+                # self.fanlist.append(Fan([positive_orthant(S.num_edges())]))
+            # StackyFan.__init__(self, {}, [])
+            # I think this needs more thought. On the one hand StackyFan just wants the objects of the category fo be fans. On the other hand, for what we do here it is really important to remember the isomoprhism between the ambient lattive and the free group generated by edges. Shoudl think about the best way to set this up. Maybe a StackyFan together with a dictionary whose keys are stablegraphs and whose elements are the isomoprhisms between the lattice of the standard fan and the free group on the edges? But this is just the same data as an ordering of the edges, which is actualyl given to us by the graph! Hmmm...
+            # I think that by fixing a representative of each stable graph with degeneration_graph, we do have a canonical ordering on the edges
+            # So in principle I think all the data needed is there, but probably we should write functions to conveniently access this data.
 
     def DRPicGraph(self, Avector, gamma):
         r"""
@@ -2304,7 +2364,9 @@ class ModuliStableTropicalCurves(StackyFan):
 
     def is_small(self, phi):
         r"""
-        Checks whether the stability condition is small; this guarantees that the output of logDR function is actualyl logDR, rather than differing from it by some wall-crossing.
+        Checks whether the stability condition phi is small.
+        This guarantees that the output of the logDR function is actually
+        logDR, rather than differing from it by some wall-crossing.
 
         EXAMPLES::
             sage: from admcycles.logtaut.picgraph import GraphStabilitySpace, ModuliStableTropicalCurves
@@ -2313,7 +2375,9 @@ class ModuliStableTropicalCurves(StackyFan):
             sage: M = ModuliStableTropicalCurves(1,2)
             sage: M.is_small(phi)
             True
-
+            sage: phi2 = V(0,{(0,(1,2)):3.3, (1,):0.1, (2,):-0.1})
+            sage: M.is_small(phi2)
+            False
         """
         zvec = [0 for a in range(self._n)]
         for gamma in self._maxgraphs:
@@ -2347,7 +2411,6 @@ class ModuliStableTropicalCurves(StackyFan):
             (N(1, 1), N(1, 2)) : -2*x0 - 2*x1
             (N(2, 1), N(3, 1)) : -6*x1
         """
-        # TODO: example above currently produces a bug. maybe wrong stability condition??
         polydict = dict()
         for gamma in self._maxgraphs:
             Pgamma = self.DRPicGraph(Avector, gamma)
@@ -2382,7 +2445,6 @@ class ModuliStableTropicalCurves(StackyFan):
             (N(1, 1), N(1, 2)) : -1/12*x0 - 1/12*x1 + 1
             (N(2, 1), N(3, 1)) : -1/12*x0 - 1/12*x1 + 1
         """
-        # TODO: example above currently produces a bug. maybe wrong stability condition??
         polydict = dict()
         for gamma in self._maxgraphs:
             Pgamma = self.DRPicGraph(Avector, gamma)
@@ -2808,6 +2870,20 @@ class PiecewisePolynomial(ModuleElement):
     def degree_part(self, d):
         r"""
         Return the homogeneous component of degree ``d``.
+
+        EXAMPLES::
+
+            sage: from admcycles.logtaut.picgraph import PiecewisePolynomialRing
+            sage: F1 = Fan([Cone([(1,1),(0,1)]), Cone([(1,1), (0,-1)])])
+            sage: C11 = Cone([(1,1),(0,1)]); C12 = Cone([(1,1),(0,-1)])
+            sage: F1 = Fan([C11, C12])
+            sage: R.<x0,x1> = PolynomialRing(QQ,2)
+            sage: D1 = {C11: 3+2*x0+x0^2-5*x0*x1, C12: 3+x0+x1-4*x1^2}
+            sage: a = PiecewisePolynomialRing(F1)(D1)
+            sage: a.degree_part(2)
+            Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
+            (N(0, 1), N(1, 1)) : x0^2 - 5*x0*x1
+            (N(0, -1), N(1, 1)) : -4*x1^2
         """
         P = self.parent()
         D = {}
