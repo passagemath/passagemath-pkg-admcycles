@@ -570,7 +570,6 @@ class PicGraph(StableGraph):
             (N(0, 1), N(1, 2)) : -6*x0
             (N(1, 1), N(2, 1)) : -2*x0 - 2*x1
         """
-        # print(self)
         g = self.g()
         n = self.n()
         CF, flow_dict = self.complete_fan(v, flows=True)
@@ -578,10 +577,8 @@ class PicGraph(StableGraph):
         # * maximal cones C of complete fan
         # * extended graph EG and flow FF on EG associated to C
         polydict = dict()
-        # TODO: magicallist
         for C in (C for C in flow_dict if C.dim() == 3 * g - 3 + n):
             FOG = flow_dict[C][0]
-            # print(FOG)
             EG = FOG
             FF = FOG.flow
 
@@ -599,14 +596,11 @@ class PicGraph(StableGraph):
             legweights = [sum(FF[l] for l in LL) for LL in EG.legs()]
             edge_leng_dict = {e: yi for e, yi in zip(EG.edges(), y)}
             alpha = EG.integrate(vert0, edge_leng_dict)
-            # print(EG)
-            # print(alpha,EGweights,legweights,intlegweights)
             EGpoly = sum([alpha[i] * (-2 * EGweights[i] + legweights[i])
                          for i in range(EG.num_verts())], T.zero())
             # now we substitute the appropriate linear combinations of the variables x_j
             # of self into the variables y_i of the expanded graph
             M = subdivided_edges_to_lin_combs_of_edges(self, EG, FF)
-            # print(M)
             subsdict = {yi: sum(M[i, j] * xj for j, xj in enumerate(x))
                         for i, yi in enumerate(y)}
             result = S(EGpoly.subs(subsdict))
@@ -638,7 +632,6 @@ class PicGraph(StableGraph):
         # * maximal cones C of complete fan
         # * extended graph EG and flow FF on EG associated to C
         polydict = dict()
-        # TODO: magicallist
         for C in (C for C in flow_dict if C.dim() == 3 * g - 3 + n):
             FOG = flow_dict[C][0]
             EG = FOG
@@ -650,16 +643,6 @@ class PicGraph(StableGraph):
             # Polynomial ring on expanded graph
             T = PolynomialRing(S, EG.num_edges(), 'y')
             y = T.gens()
-
-            # For directweights= True, assume that G is a (pre)stable graph, and
-            # Avector = exp_list, given_weights, where
-
-            # * exp_list = [c for each edge decorated with (-psi -psi')^c]
-            # * given_weights = [weight(v) for v in gamma.vertices()]
-
-            # and computes the (r=0)-coefficient of x^exp_list in the expression
-
-            # r^(-h^1(G))/Aut(G) \sum_w \prod_{e in E(Gamma)} exp(w(h) w(h')/2 * x_e).
 
             # write down the piecewise polynomial function on EG
             EGpoly = T.zero()
@@ -683,7 +666,6 @@ class PicGraph(StableGraph):
                     dat = (Wc, given_weights)
                     coe = EGc.automorphism_number() * DR_coeff_new(EGc, g, n,
                                                                    d, dat, directweights=True)
-                    # print(EGc.automorphism_number(), self.automorphism_number())
                     EGpoly += coe * T.monomial(*W)
 
             # now we substitute the appropriate linear combinations of the variables x_j
@@ -711,26 +693,31 @@ class PicGraph(StableGraph):
 
 
 def are_linearly_equivalent(G1, G2):
-    r""" Check whether two PicGraphs are linearly equivalent. It first checks that the underlying graphs are the same! If you want to be
-    flexible about pullbacks, need a new function.
+    r"""
+    Check whether two PicGraphs are linearly equivalent.
 
-        INPUT:
-    - ``G1`` -- (PicGraph) first PicGraph
-    - ``G2`` -- (PicGraph) second PicGraph; must have same underlying graph as the first
+    NOTE:
+    It first checks that the underlying graphs are the same! If you want
+    to be flexible about pullbacks, need a new function.
+
+    INPUT:
+
+        - ``G1`` -- (PicGraph) first PicGraph
+        - ``G2`` -- (PicGraph) second PicGraph; must have same underlying graph as the first
+
     EXAMPLES::
 
         sage: from admcycles.logtaut.picgraph import PicGraph, are_linearly_equivalent
         sage: G1 = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [1,-1])
         sage: G2 = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [0,0])
+        sage: G3 = PicGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [3,-3])
         sage: are_linearly_equivalent(G1,G2)
         False
+        sage: are_linearly_equivalent(G2, G3)
+        True
     """
-    if G1.genera() != G2.genera():
-        return False  # , "Lists of genera do not match. "
-    if G1.legs() != G2.legs():
-        return False  # ,"Lists of legs do not match. "
-    if G1.edges() != G2.edges():
-        return False  # ,"Lists of edges do not match. "
+    if G1.genera() != G2.genera() or G1.legs() != G2.legs() or G1.edges() != G2.edges():
+        return False
     G = PicGraph(G1.genera(), G1.legs(), G1.edges(), [
                  G1.multideg[i] - G2.multideg[i] for i in range(0, len(G1.multideg))])
     return G.is_principal()
@@ -740,6 +727,11 @@ def are_linearly_equivalent(G1, G2):
 
 # these should correspond to points on the compactified jacobian a la Abreu-Pacini/(or Esteves or ....)
 class PicPhiGraph(StableGraph):
+    r"""
+    A PicPhiGraph is a (pre)stable graph together with a multidegree (i.e. a
+    function from vertices to integers) and a list of subdivided edges. These
+    subdivided edges can be thought of as genus 0 components with degree -1.
+    """
     def __init__(self, genera, legs, edges, gen_multideg, mutable=False, check=True):
         StableGraph.__init__(self, genera, legs, edges,
                              mutable=False, check=True)
@@ -757,7 +749,7 @@ class PicPhiGraph(StableGraph):
 
         EXAMPLES::
 
-            sage: from admcycles.logtaut import *
+            sage: from admcycles.logtaut import PicPhiGraph
             sage: PPG = PicPhiGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [[1,-1], [(1,4), (2,5)]])
             sage: PPG
             [(0, 1), (0, -1)] [[1, 2, 3], [4, 5, 6, 7]] [(1, 4), (2, 5), (3, 6)] [(1, 4), (2, 5)]
@@ -765,9 +757,29 @@ class PicPhiGraph(StableGraph):
         return repr([(g, self.gen_multideg[0][i]) for i, g in enumerate(self._genera)]) + ' ' + repr(self._legs) + ' ' + repr(self._edges) + ' ' + repr(self.gen_multideg[1])
 
     def vertex_multideg(self):
+        r"""
+        Returns the list of multidegrees on (ordinary) vertices.
+
+        EXAMPLES::
+
+            sage: from admcycles.logtaut import PicPhiGraph
+            sage: PPG = PicPhiGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [[1,-1], [(1,4), (2,5)]])
+            sage: PPG.vertex_multideg()
+            [1, -1]
+        """
         return self.gen_multideg[0]
 
     def divided_edges(self):
+        r"""
+        Returns the list of divided edges.
+
+        EXAMPLES::
+
+            sage: from admcycles.logtaut import PicPhiGraph
+            sage: PPG = PicPhiGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [[1,-1], [(1,4), (2,5)]])
+            sage: PPG.divided_edges()
+            [(1, 4), (2, 5)]
+        """
         return self.gen_multideg[1]
 
     def complement_connected(self):
@@ -791,11 +803,23 @@ class PicPhiGraph(StableGraph):
         return H._graph()[0].is_connected()
 
     def contracted_graph(self):
+        r"""
+        Return PicGraph obtained by ignoring subdivided edges and taking given
+        multidegree on (ordinary) vertices.
+
+        EXAMPLES::
+
+            sage: from admcycles.logtaut import PicPhiGraph
+            sage: PPG = PicPhiGraph([0,0],[[1,2,3],[4,5,6,7]],[(1,4),(2,5),(3,6)], [[1,-1], [(1,4), (2,5)]])
+            sage: PPG.contracted_graph()
+            [(0, 1), (0, -1)] [[1, 2, 3], [4, 5, 6, 7]] [(1, 4), (2, 5), (3, 6)]
+        """
         return PicGraph(self.genera(), self.legs(), self.edges(), self.vertex_multideg())
 
     def expanded_graph(self, newdeg=-1):
         r"""
-        Returns the graph obtained by subdividing along the listed edges. The new edges are given multidegree newdeg, which defaults to -1.
+        Returns the PicGraph obtained by subdividing along the listed edges.
+        The new vertices are given multidegree newdeg, which defaults to -1.
         The leg labels of the new graph are a superset of the leg labels of the old graph.
         The genera of the new vertices in the expanded graph are listed after those of the old graph.
 
@@ -819,8 +843,7 @@ class PicPhiGraph(StableGraph):
             new_edges = new_edges + [(v[0], i), (i + 1, v[1])]
             i = i + 2
         # note we give the new legs weight -1 instead of 1. This is different from Sam's convention, but same as in Abreu-Pacini. I don't think it matters really.
-        mymultideg = self.vertex_multideg(
-        ) + [ZZ(newdeg) for a in self.divided_edges()]
+        mymultideg = self.vertex_multideg() + [ZZ(newdeg) for a in self.divided_edges()]
         return PicGraph(new_genera, new_legs, new_edges, mymultideg)
 
     def is_quasistable(self, v):
@@ -830,7 +853,6 @@ class PicPhiGraph(StableGraph):
         phidic = {w: v.weight(self, w) for w in range(vnum)}
         for vv in range(newvnum):
             phidic[vnum + vv] = 0
-        # print(phidic)
         for I0 in Subsets(range(vnum + newvnum)):
             I1 = I0.intersection(Set(range(vnum)))
             if len(I1) == vnum or len(I1) == 0:
@@ -838,8 +860,6 @@ class PicPhiGraph(StableGraph):
             # Implement formula from Definition 4.1 in [KassPagani - The stability space of compactified universal Jacobians]
             s = Egraph.subset_deg(I0) - sum(phidic[w] for w in I0)
             if abs(s) > Egraph.subset_valence(I0) / ZZ(2):
-                # print(I0, Egraph.subset_deg(I0), Egraph.subset_valence(I0))
-                # print(I0,abs(s) - Egraph.subset_valence(I0)/ZZ(2))
                 return False
         return True
 
