@@ -157,7 +157,7 @@ class ELGTautClass (SageObject):
     def evaluate_H(self, quiet=True, warnings_only=False,
                    admcycles_output=False):
         r"""
-        Evaluation of self, i.e. cap with fundamental class of X.
+        Evaluation of self on the abelian cover, i.e. cap with fundamental class of X.
 
         This is the sum of the evaluation of the AdditiveGenerators in psi_list
         (weighted with their coefficients).
@@ -204,6 +204,9 @@ class ELGTautClass (SageObject):
 
     def evaluate(self, quiet=True, warnings_only=False,
                  admcycles_output=False):
+        r"""
+        Evaluation of self on the stratum of k-differentials Q.
+        """
         return self._X.k / QQ(self._X.ord_G()) * self.evaluate_H(quiet, warnings_only, admcycles_output)
 
     def extract(self, i):
@@ -275,7 +278,7 @@ class ELGTautClass (SageObject):
         return len(
             self.psi_list) == 1 and self.psi_list[0][1].enh_profile == ((), 0)
 
-    def to_prodtautclass(self, relabel=False, coefficient_correction=True):
+    def to_prodtautclass(self, coefficient_correction=True):
         r"""
         Transforms self into an admcycles prodtautclass on the stable graph of the smooth
         graph of self._X.
@@ -308,15 +311,6 @@ class ELGTautClass (SageObject):
             Polynomial : -19/24
             sage: (X.xi^X.dim()).evaluate() == (X.xi^X.dim()).to_prodtautclass().pushforward().evaluate()
             True
-        """
-        """
-        if relabel:
-            # we standardise the marking of the EmbeddedLevelGraph
-            if self._G.X._h0 > 1:
-                raise NotImplementedError("Relabeling not implemented for disconnected/non-primitive strata")
-            standard_legdict = self._G.standard_markings()
-            newEmbLG = self._G.relabel(standard_legdict, tidyup=False)
-            stgraph = newEmbLG.LG.quotient().stgraph
         """
         G = self._X.smooth_LG
         quot, lmap = G.LG.quotient_with_map()

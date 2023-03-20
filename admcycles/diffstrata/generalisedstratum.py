@@ -17,7 +17,6 @@ from sage.rings.rational_field import QQ  # pylint: disable=import-error
 from sage.functions.other import factorial  # pylint: disable=import-error
 from sage.combinat.integer_vector_weighted import WeightedIntegerVectors  # pylint: disable=import-error
 from sage.combinat.permutation import Permutations  # pylint: disable=import-error
-from sage.combinat.partition import Partitions  # pylint: disable=import-error
 from sage.functions.other import binomial  # pylint: disable=import-error
 from sage.symbolic.constants import pi, I  # pylint: disable=import-error
 from sage.misc.misc_c import prod  # pylint: disable=import-error
@@ -396,7 +395,7 @@ class GeneralisedStratum(SageObject):
         r"""
         The key for the cache.
 
-        More precisely, we use the canonicalized input and make eveything into a tuple.
+        More precisely, we use the input and make eveything into a tuple.
 
         Returns:
             tuple: nested tuple.
@@ -450,6 +449,16 @@ class GeneralisedStratum(SageObject):
     def G(self):
         r"""
         An iterator over all elements of the group G.
+        The elements are given as dictionaries {p1: p2} where p1 and p2 are
+        of the from (i, j) corresponding to the j-th marked point on the i-th
+        connected component of self.
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata import Stratum
+            sage: X = Stratum((8,), 2)
+            sage: list(X.G())
+            [{(0, 0): (0, 1), (0, 1): (0, 0)}, {(0, 0): (0, 0), (0, 1): (0, 1)}]
         """
         pows_all = []
         for g in self.gens_G():
@@ -611,8 +620,9 @@ class GeneralisedStratum(SageObject):
     def prim_sig_list(self):
         r"""
         For each primitive intermediate quotient yield a tuple
-        (k, sig, pre_imgs), where sig is the signature of the primitive
-        k-differential and pre_imgs is a tuple (p_1, ..., p_n) where p_l[i] is a pre-image of the i-th entry of sig.
+        (sig, pre_imgs), where sig is the signature of the primitive
+        k-differential and pre_imgs is a tuple (p_1, ..., p_n) where p_l[i] is
+        a pre-image of the i-th entry of sig in self.
         Here the pre-image is given in the form (i', j') as usual.
         """
         res = []
@@ -654,7 +664,7 @@ class GeneralisedStratum(SageObject):
             # pre-images are obtained by letteng deck^q act on pre_img for q=1,...,p-1.
             pre_imgs = [pre_img] + [[self.deck_pow(q)[j] for j in pre_img] for q in range(1, p)]
             try:
-                res.append((k_i, admcycles.diffstrata.sig.Signature(k_sig, k_i), pre_imgs))
+                res.append((admcycles.diffstrata.sig.Signature(k_sig, k_i), pre_imgs))
             except ValueError:
                 raise ValueError("The quotient of the i-th component under \
                 the %d-th power of the deck-transformation does not give a \
@@ -770,7 +780,8 @@ class GeneralisedStratum(SageObject):
         if any(all_zero([p]) for p in self.simple_poles()):
             return True
 
-        for (k, sig, pre_imgs) in self.prim_sig_list():
+        for (sig, pre_imgs) in self.prim_sig_list():
+            k = sig.k
             # Check for illegal vertices
             if sig.reduced == (-1, 1):
                 return True
@@ -1235,8 +1246,8 @@ class GeneralisedStratum(SageObject):
         if self.is_empty():
             return -1
         dim = -1  # We substract one for projectivization
-        for k, sig, _ in self.prim_sig_list():
-            if k == 1:
+        for sig, _ in self.prim_sig_list():
+            if sig.k == 1:
                 dim += 2 * sig.g + sig.n - 1
             else:
                 dim += 2 * sig.g + sig.n - 2
@@ -1286,7 +1297,8 @@ class GeneralisedStratum(SageObject):
         # Note that j is the index in sig, i.e. starts at 0.
         # * on each BIC, the i-th point of the signature is the point i+1
         # mp_dict maps the points on the BIC to the points of the stratum
-        for i, (k, sig, pre_imgs) in enumerate(self.prim_sig_list()):
+        for i, (sig, pre_imgs) in enumerate(self.prim_sig_list()):
+            k = sig.k
             # We can't build the EmbeddedLevelGraph until we have the data for all
             # components (otherwise we mess up the legality check, etc.)
             # So for now, we just store the generating info for each connected
@@ -1655,43 +1667,6 @@ class GeneralisedStratum(SageObject):
                 L)
                 for L in degenerations]
             return self.ELGsum(list(summands))
-
-    def normal_bundle_alt(self, bic):
-        r"""
-        Alternative normal bundle formular for boundary divisors.
-        """
-        # TODO
-        assert False, "Still using old normalization of psi"
-        G = self.bics[bic]
-        e = G.LG.edges[0]
-        KLG = G.LG.quotient()
-        kappa_e = KLG.prong((e[0], e[1]))
-
-        top_psi = self.additive_generator(((bic,), 0), {e[0]: 1}).as_taut()
-        bot_psi = self.additive_generator(((bic,), 0), {e[1]: 1}).as_taut()
-
-        psis = kappa_e / QQ(self.k * G.ell) * (top_psi + bot_psi)
-        boundary = 0
-        for p, q in self.explicit_edge_becomes_long(((bic,), 0), e):
-            if p[0] == bic:
-                other = p[1]
-                glued_in_at = "bot"
-            else:
-                assert p[1] == bic
-                other = p[0]
-                glued_in_at = "top"
-            G_big = self.lookup(p)[q]
-            G_squished_other = self.bics[other]
-            if glued_in_at == "top":
-                G_glued_in = G.top.bics[self.DG.top_to_bic_inv(bic)[other][0]]
-            else:
-                G_glued_in = G.bot.bics[self.DG.bot_to_bic_inv(bic)[other][0]]
-            coeff_gluing = len(G_big.quotient_automorphisms) / \
-                QQ(len(G.quotient_automorphisms) * len(G_glued_in.quotient_automorphisms)) * \
-                G_glued_in.ell / QQ(G_squished_other.ell)
-            boundary += coeff_gluing * G_squished_other.ell / QQ(G.ell) * \
-                self.additive_generator((p, q)).as_taut()
-        return -psis - boundary
 
     def normal_bundle(self, enh_profile, ambient=None):
         r"""
@@ -3297,6 +3272,10 @@ class GeneralisedStratum(SageObject):
     def xi(self):
         r"""
         xi of self in terms of psi and BICs according to Sauvaget's formula.
+        Note that xi is the first chern class of the tautological bundle of
+        the abelian covering space H_k.
+        For the first chern class of the tautological bundle of the stratum
+        of k-differentials use `zeta_pow`.
 
         Note that we first find an "optimal" leg.
 
@@ -3446,24 +3425,32 @@ class GeneralisedStratum(SageObject):
 
             # xi on strata of k-differentials where one pole/zero is divisible
             # by k gives zero.
-            sage: X = Stratum((-2,2), 2)
-            sage: X._xi_pow_is_zero(1)
+            sage: X = Stratum((2,-1,-1), 2)
+            sage: X._xi_pow_is_zero(2)
             True
 
             sage: X = Stratum((-1,-1,-1,-1), 2)
             sage: X._xi_pow_is_zero(1)
             False
+
+            # the above is only true for the top power of xi
+            sage: X = Stratum((2,-1,-1), 2)
+            sage: X._xi_pow_is_zero(1)
+            False
         """
+        # TODO this might be generalised to disconnected strata.
+        if self._polelist or self.h0 > 1:
+            return False
         if self.k == 1:
-            if not self._polelist and self.h0 == 1:
-                if d >= 2 * self.g[0]:
-                    return True
+            if d >= 2 * self.g[0]:
+                return True
         elif self.k >= 2:
-            if self.h0 == 1 and not self._res_cond:
-                # TODO does this argument also work for disconnected strata?
-                prim_k, prim_sig, _ = self.prim_sig_list()[0]
-                if prim_k > 1 and any(m % prim_k == 0 for m in prim_sig.sig):
-                    return True
+            if d != self.dim():
+                return False
+            prim_sig, _ = self.prim_sig_list()[0]
+            prim_k = prim_sig.k
+            if prim_k > 1 and any(m % prim_k == 0 for m in prim_sig.sig):
+                return True
         return False
 
     @shared_cached
@@ -3729,6 +3716,17 @@ class GeneralisedStratum(SageObject):
         return admcycles.diffstrata.elgtautclass.ELGTautClass(self, taut_list)
 
     def zeta_pow(self, n):
+        r"""
+        The n-th power of the first chern class of the tautological bundle of
+        the stratum of k-differentials Q.
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata import Stratum
+            sage: X = Stratum((-1,-1,-1,-1), 2)
+            sage: X.zeta_pow(1).evaluate()
+            1
+        """
         return self.k ** n * self.xi_pow(n)
 
     @shared_cached
@@ -4383,10 +4381,14 @@ class GeneralisedStratum(SageObject):
             sage: tmp = admcycles.diffstrata.cache.TOP_XIS
             sage: admcycles.diffstrata.cache.TOP_XIS = admcycles.diffstrata.cache.FakeCache()
             sage: X = Stratum((2,))
-            sage: X.top_xi_at_level(((),0), 0) is X.top_xi_at_level(((),0), 0) # doctest:+SKIP
+            sage: xi = X.top_xi_at_level(((),0), 0)
+            sage: X.clear_shared_cache()
+            sage: xi is X.top_xi_at_level(((),0), 0)
             False
             sage: admcycles.diffstrata.cache.TOP_XIS = tmp
-            sage: X.top_xi_at_level(((),0), 0) is X.top_xi_at_level(((),0), 0)
+            sage: xi = X.top_xi_at_level(((),0), 0)
+            sage: X.clear_shared_cache()
+            sage: xi is X.top_xi_at_level(((),0), 0)
             True
         """
         G = self.lookup_graph(*ep)
@@ -5207,7 +5209,7 @@ class GeneralisedStratum(SageObject):
             if self.dim() == 0:
                 return coeff
             # We can just use admcycles to evaluate:
-            sig = self.prim_sig_list()[0][1]
+            sig = self.prim_sig_list()[0][0]
             KLG, lmap = LG.quotient_with_map()
 
             # We push down the psi-classes
@@ -5595,6 +5597,13 @@ class GeneralisedStratum(SageObject):
             ...
             NotImplementedError: Not implemented for strata that are disconnected or meromorphic
 
+            sage: X = Stratum((-1,-1,-1,-1), 2)
+            sage: X.masur_veech_volume()
+            2*pi^2
+
+            sage: X = Stratum((2,-1,-1), 2)
+            sage: X.masur_veech_volume(conjectural=True)
+            4/3*pi^2
         """
         if self.h0_H != 1 or self._p != 0:
             raise NotImplementedError("Not implemented for strata that are disconnected or meromorphic")
@@ -5605,9 +5614,9 @@ class GeneralisedStratum(SageObject):
                 (self.xi_pow(2 * g - 2) *
                  prod(self.psi_H(l) for l in range(1, n + 1))).evaluate()
         elif self.k == 2:
-            k, sig_k, pre_imgs = self.prim_sig_list()[0]
+            sig_k, pre_imgs = self.prim_sig_list()[0]
             g = sig_k.g
-            if self.k != k:
+            if self.k != sig_k.k:
                 raise NotImplementedError("Only implemented for primitive strata")
             r = sum(1 for m in sig_k.sig if m % 2 == 0)
             s = sum(1 for m in sig_k.sig if m % 2 != 0)

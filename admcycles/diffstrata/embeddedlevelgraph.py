@@ -234,6 +234,10 @@ class EmbeddedLevelGraph(SageObject):
         return self._emb_top
 
     def free_poles(self):
+        r"""
+        Return a list of all free poles (i.e. poles that are not part
+        of a residue condition) of self.
+        """
         legs_in_res = [self.dmp_inv[p] for rc in self.X.res_cond for p in rc]
         return [l for l in self.LG.list_markings()
                 if self.LG.poleorders[l] < 0 and

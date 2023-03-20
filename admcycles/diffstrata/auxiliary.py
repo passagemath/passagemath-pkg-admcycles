@@ -194,6 +194,15 @@ def get_squished_level(deg_ep, ep):
 
 
 def get_orbits(d):
+    r"""
+    Computes the orbits of a permutation given by the dictionary d.
+
+    EXAMPLES:
+
+        sage: from admcycles.diffstrata.auxiliary import get_orbits
+        sage: get_orbits({1: 1, 2: 3, 3: 2})
+        [[1], [2, 3]]
+    """
     orbits = []
     seen = set()
     for l in d:
@@ -285,6 +294,12 @@ def adm_key(k, sig, psis):
 
 
 def primitive_fundamental_class(sig, k_1_virt=False):
+    r"""
+    A wrapper for `admcycles.stratarecursion.Strataclass` that computes the
+    fundamental class of the stratum of primitive k-differentials given by sig.
+
+    The option k_1_virt is only for recursive computations.
+    """
     if sig.k == 1:
         return admcycles.stratarecursion.Strataclass(sig.g, sig.k, sig.sig, virt=k_1_virt)
 
@@ -300,12 +315,21 @@ def primitive_fundamental_class(sig, k_1_virt=False):
 
 @cached_function
 def cyclotomic_field_cache(k):
+    r"""
+    A simple cache for the cyclotomic fields of order k and there generators.
+    """
     K = CyclotomicField(k)
     zeta = K.gen()
     return (K, zeta)
 
 
 class ConsumeListIter:
+    r"""
+    A wrapper that takes a list as argument and removes the last element
+    while iterating over it. This is usefull in the bic generation, as we
+    iterate over large lists of graphs and usual iteration would esentially
+    used two times as much memory at the end of the iteration.
+    """
     def __init__(self, lst):
         self.lst = lst
 

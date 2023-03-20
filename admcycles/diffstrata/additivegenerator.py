@@ -309,8 +309,8 @@ class AdditiveGenerator (SageObject):
             else:
                 for l in range(self._G.LG.numberoflevels()):
                     L = self._G.level(l)
-                    for k, sig, _ in L.prim_sig_list():
-                        if k == self._X.k:
+                    for sig, _ in L.prim_sig_list():
+                        if sig.k == self._X.k:
                             continue
                         else:
                             self._stack_factor /= (self._X.k / QQ(sig.k))**(len(sig.sig) - 1)
@@ -320,7 +320,7 @@ class AdditiveGenerator (SageObject):
             if self._X.k == 1:
                 pass
             else:
-                for _, sig, _ in self._X.prim_sig_list():
+                for sig, _ in self._X.prim_sig_list():
                     self._stack_factor *= (self._X.k / QQ(sig.k))**(len(sig.sig) - 1)
 
             return self._stack_factor
@@ -506,7 +506,9 @@ class AdditiveGenerator (SageObject):
 
     def psis_on_noncanonical_level(self, l):
         r"""
-        The psi classes on level l of self.
+        The psi classes on the noncanonical level l of self.
+        This is only here because I am to stupid to make to_prodtautclass
+        work with the canonical levels.
 
         Args:
             l (int): level, i.e. 0,...,codim
@@ -533,7 +535,8 @@ class AdditiveGenerator (SageObject):
     def evaluate_H(self, quiet=False, warnings_only=False,
                    admcycles_output=False):
         r"""
-        Evaluate self (cap with the fundamental class of self._X).
+        Evaluate self (cap with the fundamental class of self._X) on the
+        abelian covering space H_k.
 
         Note that this gives 0 if self is not a top-degree class.
 
@@ -597,10 +600,18 @@ class AdditiveGenerator (SageObject):
 
     def evaluate(self, quiet=False, warnings_only=False,
                  admcycles_output=False):
+        r"""
+        Evaluates self on the actual k-stratum Q.
+        """
         return self._X.k / QQ(self._X.ord_G()) * self.evaluate_H(quiet, warnings_only, admcycles_output)
 
     @cached_method
     def leg_dict_quotient(self):
+        r"""
+        A dictionary with entries {l: e} where l are legs of
+        self._G.LG.quotient() and e is the exponent of \psi_l indicated by
+        self.leg_dict.
+        """
         _, lmap = self._G.LG.quotient_with_map()
         d = {}
         if self._leg_dict is None:
@@ -719,7 +730,7 @@ class AdditiveGenerator (SageObject):
         if len(LG.quotient().genera) == 1 and self._X.res_cond == []:  # just some stratum class without res_cond
             adm_psis = admcycles.admcycles.decstratum(stgraph, psi=self.leg_dict_quotient())
             adm_psis_taut = admcycles.admcycles.tautclass([adm_psis])
-            _, ksig, _ = self._X.prim_sig_list()[0]
+            ksig, _ = self._X.prim_sig_list()[0]
             from admcycles.diffstrata.auxiliary import primitive_fundamental_class
             stratum_class = primitive_fundamental_class(ksig)
             assert self.stack_factor == 1
