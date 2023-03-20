@@ -528,36 +528,32 @@ class PicGraph(StableGraph):
         # CFrays = FF.rays()
         return NotImplementedError
 
-    def values_of_second_PL_function(self, v, vert0=0):
-        XXX = self.complete_fan(v, flows=True)
-        CF = XXX[0]
-        flow_dict = XXX[1]
-        fdk = [a for a in flow_dict.keys()]
-        mylattice = CF.lattice()
-        myrays = CF.rays()
-        value_dict = {}
-        for RR in myrays:
-            RC = Cone([RR], lattice=mylattice)
-            if RC in fdk:  # shoudl always be True, but problem with ssuzumra implementation.
-                myflow = flow_dict[RC][0]
-                stable_multideg = flow_dict[RC][1][0]
-                # print(stable_multideg)
-                # print(self.multideg)
-                edge_leng_dict = {}
-                for i in range(len(self.edges())):
-                    edge_leng_dict[self.edges()[i]] = RR[i]
-                alpha = myflow.integrate(vert0, edge_leng_dict)
-                value_dict[RC] = sum(
-                    [alpha[i] * (self.multideg[i] + stable_multideg[i]) for i in range(len(self.genera()))])
-        return value_dict
+    # def values_of_second_PL_function(self, v, vert0=0):
+        # CF, flow_dict = self.complete_fan(v, flows=True)
+        # fdk = [a for a in flow_dict.keys()]
+        # mylattice = CF.lattice()
+        # myrays = CF.rays()
+        # value_dict = {}
+        # for RR in myrays:
+            # RC = Cone([RR], lattice=mylattice)
+            # if RC in fdk:  # should always be True, but problem with Suzumra implementation.
+                # myflow = flow_dict[RC][0]
+                # stable_multideg = flow_dict[RC][1][0]
+                # edge_leng_dict = {}
+                # for i in range(len(self.edges())):
+                    # edge_leng_dict[self.edges()[i]] = RR[i]
+                # alpha = myflow.integrate(vert0, edge_leng_dict)
+                # value_dict[RC] = sum(
+                    # [alpha[i] * (self.multideg[i] + stable_multideg[i]) for i in range(len(self.genera()))])
+        # return value_dict
+
+    # def second_PL_function(self, v, vert0=0):
+        # mydict = self.values_of_second_PL_function(v, vert0=vert0)
+        # mykeys = mydict.keys()
+        # myrays = [[c.rays()[0].coefficients(), mydict[c]] for c in mykeys]
+        # return PL_from_fan_and_ray_values(self.complete_fan(v), myrays)
 
     def second_PL_function(self, v, vert0=0):
-        mydict = self.values_of_second_PL_function(v, vert0=vert0)
-        mykeys = mydict.keys()
-        myrays = [[c.rays()[0].coefficients(), mydict[c]] for c in mykeys]
-        return PL_from_fan_and_ray_values(self.complete_fan(v), myrays)
-
-    def second_PL_function2(self, v, vert0=0):
         r"""
         Compute function f_2 from formula of logDR via maximal cones.
 
@@ -567,7 +563,7 @@ class PicGraph(StableGraph):
             sage: V = GraphStabilitySpace(1,2)
             sage: phi = V(0,{(0,(1,2)):3, (1,):0.1, (2,):-0.1})
             sage: PGs = PicGraph([0,0],[[1,3,4],[2, 5,6]],[(3,5),(4,6)], [3, -3])
-            sage: PGs.second_PL_function2(phi)
+            sage: PGs.second_PL_function(phi)
             Piecewise polynomial on Rational polyhedral fan in 2-d lattice N
             (N(1, 1), N(1, 2)) : -2*x0 - 2*x1
             (N(1, 0), N(2, 1)) : -6*x1
@@ -700,18 +696,18 @@ class PicGraph(StableGraph):
         R = PiecewisePolynomialRing(CF)
         return R(polydict)
 
-    def normalised_f2(self, v, vert0=0):
-        asd = self.values_of_second_PL_function(v, vert0)
-        mylist = [[C.rays()[0], asd[C]] for C in [a for a in asd.keys()]]
-        # print(mylist)
-        newlist = []
-        for xx in mylist:
-            coords = xx[0]
-            ilen = sum(coords)**(-1)
-            normalisedcoords = [a * ilen for a in coords]
-            normalisedval = xx[1] * ilen
-            newlist.append([normalisedcoords, normalisedval])
-        return newlist
+    # def normalised_f2(self, v, vert0=0):
+        # asd = self.values_of_second_PL_function(v, vert0)
+        # mylist = [[C.rays()[0], asd[C]] for C in [a for a in asd.keys()]]
+        # # print(mylist)
+        # newlist = []
+        # for xx in mylist:
+            # coords = xx[0]
+            # ilen = sum(coords)**(-1)
+            # normalisedcoords = [a * ilen for a in coords]
+            # normalisedval = xx[1] * ilen
+            # newlist.append([normalisedcoords, normalisedval])
+        # return newlist
 
 
 def are_linearly_equivalent(G1, G2):
@@ -2170,7 +2166,7 @@ class ModuliStableTropicalCurves(StackyFan):
         polydict = dict()
         for gamma in self._maxgraphs:
             Pgamma = self.DRPicGraph(Avector, gamma)
-            polydict[gamma] = Pgamma.second_PL_function2(phi)
+            polydict[gamma] = Pgamma.second_PL_function(phi)
         SF = StackyFan({gamma: poly.parent()._fan for gamma,
                        poly in polydict.items()}, [])
         R = PiecewisePolynomialRing(SF)
