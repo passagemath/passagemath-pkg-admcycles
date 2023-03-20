@@ -1464,7 +1464,6 @@ class GraphStabilityCondition(ModuleElement):
         g, n = self.parent()._g, self.parent()._n
         if maxedge is None:
             maxedge = 3 * g - 3
-        from admcycles import list_strata
         for d in range(1, maxedge + 1):
             for gamma in list_strata(g, n, d):
                 for e in gamma.edges():
@@ -1719,15 +1718,15 @@ class GraphStabilitySpace(UniqueRepresentation, Parent):
         return self.element_class(self, d, degdict)
 
 
-def naive_completeness_check(FF, n):
-    d = FF.dim()
-    NN = range(0, n)
-    out = []
-    for v in itertools.product(NN, repeat=d):
-        if not FF.support_contains(v):
-            out.append(v)
-            print("missing", v)
-    return out
+# def naive_completeness_check(FF, n):
+    # d = FF.dim()
+    # NN = range(0, n)
+    # out = []
+    # for v in itertools.product(NN, repeat=d):
+        # if not FF.support_contains(v):
+            # out.append(v)
+            # print("missing", v)
+    # return out
 
 # def is_affine_complete_old(FF):
     # d = FF.lattice_dim()
@@ -1810,6 +1809,28 @@ def is_affine_complete(FF):
 
 
 def acyclic_flows(weights, legs, edges):
+    r"""
+    Calculates the acyclic flows on a graph, balancing out a given
+    set of weights on the vertices (which must sum to zero).
+
+    INPUT::
+    
+        - weights: (list) list of integer weights on the vertices
+        - legs: (list) list of legs of the vertices
+        - edges: (list) list of pairs of legs connected by an edge
+
+    EXAMPLES::
+
+        sage: from admcycles.logtaut.picgraph import acyclic_flows
+        sage: weights = [5, -3, -2]
+        sage: legs = [[1,3], [2,4,5], [6]]
+        sage: edges = [(1,2), (3,4), (5,6)]
+        sage: acyclic_flows(weights, legs, edges)
+        [{1: 4, 2: -4, 3: 1, 4: -1, 5: 2, 6: -2},
+         {1: 3, 2: -3, 3: 2, 4: -2, 5: 2, 6: -2},
+         {1: 2, 2: -2, 3: 3, 4: -3, 5: 2, 6: -2},
+         {1: 1, 2: -1, 3: 4, 4: -4, 5: 2, 6: -2}]
+    """
     def leg_in_edge(l):
         for e in edges:
             if l == e[0] or l == e[1]:
@@ -1916,6 +1937,39 @@ def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
 
 
 def subdivided_edges_to_lin_combs_of_edges(G, EG, FF):
+    r"""
+    Translate from a PL function on the cone of the subdivided graph EG
+    to a PL function on the cone of the original graph G, given the 
+    additional data of a flow FF.
+
+    Returns the matrix of a linear function from edge lengths of small graph
+    to edge lengths of subdivided graph.
+
+    It is uniquely determined by the following two properties:
+     - when you compose with the `summation map' you get the identity 
+       on the edges of the original graph
+     - it takes ever vector coming by (pairing a flow with a directed cycle) to zero.    
+
+    INPUT::
+
+        - G:  (StableGraph) a stable graph
+        - EG: (StableGraph) a subdivision of G; 
+              assume: new vertices appended at end of list of vertices for G,
+              edges are built by inserting new legs inside the old edge
+        - FF: (dict) a flow on the edges of EG
+
+    EXAMPLES::
+
+        sage: from admcycles.logtaut.picgraph import subdivided_edges_to_lin_combs_of_edges, assign_divisions
+        sage: from admcycles import StableGraph
+        sage: G = StableGraph([0,0], [[1,3,5],[2,4,6]],[(3,4),(5,6)])
+        sage: EG = StableGraph([0,0,0], [[1,3,5],[2,4,6],[7,8]],[(3,7),(5,6),(8,4)])
+        sage: FF = {3:3,7:-3,5:2,6:-2,8:-2,4:2}
+        sage: subdivided_edges_to_lin_combs_of_edges(G, EG, FF)
+        [ 2/5  2/5]
+        [   0    1]
+        [ 3/5 -2/5]
+    """
     # D to add doctest here!
     # Here G is a graph, EG is a subdivision of E, and F is a flow on EG.
     # I'm assuming that EG has the new vertices appended at the end of the vertex list,
@@ -1964,12 +2018,15 @@ now moving to PL functions
 class FiniteCat(DiGraph):
     def __init__(self, objects, gen_morphisms, check=False):
         r"""
-        I think we want to think of this as being a (non-full!) subcategory of some given category. We give a finite list of pbjects and of morphisms between them.
+        A (non-full!) subcategory of some given category. We give
+        a finite list of objects and of morphisms between them.
 
         INPUT:
-        - ``objects`` -- (list) a list of objects; shoudl all have same parent.
-        - ``gen_morphisms`` -- (list) a list of objects; sources and targets shoudl be among the objects. We will add in composites automatically. We require these to have a domain() and a codomain() which are among the given objects.
-        # - ``morphism_equality`` -- (function) a function which given two morphisms in the bigger category, tells us whether they are equal
+
+            - ``objects`` -- (list) a list of objects; should all have same parent.
+            - ``gen_morphisms`` -- (list) a list of objects; sources and targets should 
+              be among the objects. We will add in composites automatically. We require
+              these to have a domain() and a codomain() which are among the given objects.
         """
         self.objects = objects
         self.gen_morphisms = gen_morphisms
@@ -1985,23 +2042,26 @@ class FiniteCat(DiGraph):
         return "Finite category with " + str(len(self.objects)) + " objects. "
 
     def composite(self, p1, p2):
-        r"""compose two paths. Here the ordering is important. This is supposed to be consistent with writing e1*e2 if e1 and e2 are functions. In other words, we assume that e2 goes from a to b and e1 goes from b to c, and the composite goes from a to c. """
+        r"""
+        Compose of two paths. Here the ordering is important. This is
+        supposed to be consistent with writing e1*e2 if e1 and e2 are
+        functions. In other words, we assume that e2 goes from a to b
+        and e1 goes from b to c, and the composite goes from a to c. 
+        """
         return NotImplementedError
 
     def hom_set(self, v1, v2):
-        r"""homomorphisms from first to second object"""
+        r"""
+        Homomorphisms from first to second object.
+        """
         return NotImplementedError, "this is bascially word problem for group presentations"
 
-    def objects(self):
-        # don't we want to return self.objects here ? Also not good to call function same thing as internal variable objects
-        return list(self.graph_dict)
+    # def objects(self):
+        # # don't we want to return self.objects here ? Also not good to call function same thing as internal variable objects
+        # return list(self.graph_dict)
 
     def generating_morphisms(self):
         return self.gen_morphisms
-
-
-def list_maximal_strata(g, n):
-    return list_strata(g, n, 3 * g - 3 + n)
 
 
 class ConeMorphism():
