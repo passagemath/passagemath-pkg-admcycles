@@ -1938,6 +1938,30 @@ class StableGraph(SageObject):
 
         self.tidy_up()
 
+    def subset_valence(self, V):
+        r"""
+        Computes the number of edges between V and its complement,
+        for V a subset of the vertices of the StableGraph.
+
+        INPUT:
+
+        - ``V`` -- (list) List of vertices of the StableGraph.
+
+        EXAMPLES::
+
+            sage: from admcycles.logtaut import *
+            sage: PG = PicGraph([1,2,1],[[1,2],[3,4],[5]],[(2,3),(4,5)], [4,-1,-1])
+            sage: PG.subset_valence([0])
+            1
+        """
+        if len(V) == len(self.genera()) or len(V) == 0:
+            return ZZ(0)
+        # return self.extract_subgraph(V)[0].edges()
+        EV = len((self.extract_subgraph(V)[0]).edges())
+        Vc = [i for i in range(len(self.genera())) if i not in V]
+        EVc = len((self.extract_subgraph(Vc)[0]).edges())
+        return len(self.edges()) - EV - EVc
+
     # TODO: overlaps with relabel
     def reorder_vertices(self, vord):
         r"""

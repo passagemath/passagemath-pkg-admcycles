@@ -147,29 +147,6 @@ class PicGraph(StableGraph):
         m = self.multideg
         return sum([m[i] for i in V])
 
-    def subset_valence(self, V):
-        r"""
-        Computes the number of edges between V and its complement, for V a subset of the vertices of the PicGraph.
-
-        INPUT:
-
-        - ``V`` -- (list) List of vertices of the PicGraph.
-
-        EXAMPLES::
-
-            sage: from admcycles.logtaut import *
-            sage: PG = PicGraph([1,2,1],[[1,2],[3,4],[5]],[(2,3),(4,5)], [4,-1,-1])
-            sage: PG.subset_valence([0])
-            1
-        """
-        if len(V) == len(self.genera()) or len(V) == 0:
-            return ZZ(0)
-        # return self.extract_subgraph(V)[0].edges()
-        EV = len((self.extract_subgraph(V)[0]).edges())
-        Vc = [i for i in range(len(self.genera())) if i not in V]
-        EVc = len((self.extract_subgraph(Vc)[0]).edges())
-        return len(self.edges()) - EV - EVc
-
     # the constant from section 4 of Abreu-Pacini, The Universal...
     def subset_beta(self, V):
         r"""
@@ -912,20 +889,32 @@ def assign_divisions(G, E):  # G a PicGraph, E a list of edges to divide
     return PicPhiGraph(G.genera(), G.legs(), G.edges(), [G.multideg, E])
 
 
-# here G is a stable graph and v a vertex
 def quasi_stable_multidegree_list(G, v, td=0):
-    # if not td = 0:
-    #     raise ValueError("Sorry, not yet implemented for non-zero total degree")
+    r"""
+    Return the list of all stable multidegrees on a quasi-stable
+    model of the stable graph G.
+
+    Here v specifies the stability: it's either a vertex (a la Abreu-Pacini)
+    or a stability condition (a la Kass-Pagani).
+
+    EXAMPLES::
+
+        sage: from admcycles import StableGraph
+        sage: from admcycles.logtaut.picgraph import GraphStabilitySpace, quasi_stable_multidegree_list
+        sage: V = GraphStabilitySpace(1, 2)
+        sage: phi = V(0, {(1,2): 1/3, (1,): 2, (2,): -2})
+        sage: G = StableGraph([0,0], [[1, 3, 5], [2, 4, 6]], [(3,4), (5,6)])
+        sage: quasi_stable_multidegree_list(G, phi)
+        [[(0, 2), (0, -2)] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] []]
+    """    
     # Not trying to do this at all efficiently for now; just want something that works.
     # valence_list = [len(stuff) for stuff in G.legs()]
     valence_list = [G.subset_valence([asd]) for asd in range(G.num_verts())]
-    # print(valence_list)
     if isinstance(v, Integer):
         weight_list = [[a for a in range(1 - x, x)] for x in valence_list]
     else:
         weight_list = [[a for a in range(floor(v.weight(G, i) - x / ZZ(2)), ceil(v.weight(G, i) + x / ZZ(2)))]
                        for i, x in enumerate(valence_list)]  # [[a for a in range(1-x,x)] for x in valence_list]
-    # print(weight_list)
     edge_subsets = powerset(G.edges())
     output = []
     for WW in itertools.product(*weight_list):
@@ -933,8 +922,6 @@ def quasi_stable_multidegree_list(G, v, td=0):
             WW = list(WW)
             if sum(WW) - len(EE) == td:
                 Gphi = PicPhiGraph(G.genera(), G.legs(), G.edges(), [WW, EE])
-                # print(Gphi)
-                # print(Gphi.vertex_multideg(), Gphi.divided_edges(), Gphi.is_quasistable(v))
                 if Gphi.is_quasistable(v):
                     output.append(Gphi)
     return output
