@@ -928,6 +928,11 @@ def quasi_stable_multidegree_list(G, v, td=0):
 
 
 class FlowOnGraph(StableGraph):
+    r"""
+    FlowOnGraph is a (pre)stable graph together with a flow, i.e. an
+    assignment w of integers (or symbolic expressions, ...) to its
+    half-edges, satisfying w(h) + w(i(h)) = 0.
+    """
     def __init__(self, genera, legs, edges, flow, mutable=False, check=True):
         r"""
         flow puts an integer (or symbolic, or ...) weight on each half-edge, satisfying
@@ -988,8 +993,8 @@ class FlowOnGraph(StableGraph):
         G = StableGraph.copy(self, mutable)
         return FlowOnGraph(G._genera, G._legs, G._edges, copy(self.flow), mutable)
 
-    def edge_list_format(self):
-        return [self.flow[e[0]] for e in self.edges()]
+    # def edge_list_format(self):
+        # return [self.flow[e[0]] for e in self.edges()]
 
     def has_vanishing_outgoing_slopes(self):
         r"""
@@ -1028,8 +1033,9 @@ class FlowOnGraph(StableGraph):
 
     def _digraph(self, contract=False, dictionaries=False):
         r"""
-        Return a Sage DiGraph representing the FlowOnGraph. It has a directed edge for each edge with positive flow
-        and two directed edges in opposite direction for an edge with vanishing flow.
+        Return a Sage DiGraph representing the FlowOnGraph. It has a directed edge
+        for each edge with positive flow and two directed edges in opposite direction 
+        for an edge with vanishing flow.
 
         INPUT:
 
@@ -1099,7 +1105,8 @@ class FlowOnGraph(StableGraph):
 
     def cone(self):
         r"""
-        Returns cone of edge-length-assignments such that the flow can be realised by a PL function on the graph with those edge-lengths.
+        Returns cone of edge-length-assignments such that the flow can be realised by
+        a PL function on the graph with those edge-lengths.
         Cf. Lemma 4.4 of [Holmes, Extending the double ramiﬁcation cycle by resolving the Abel-Jacobi map, JIMJ].
 
         EXAMPLES::
@@ -1132,6 +1139,23 @@ class FlowOnGraph(StableGraph):
         return Cone(vlist, NN.dual()).dual()
 
     def integrate(self, v, edge_length_dict, val_at_v=0):
+        r"""
+        Integrate the flow starting at vertex v, with respect to the
+        given dictionary of edge lengths. Return the list of values
+        of the function at the vertices.
+        
+        This assumes that the given edge lengths lead to a consistent
+        function (i.e. no path-dependence exists).
+
+        EXAMPLES::
+
+            sage: from admcycles.logtaut import FlowOnGraph
+            sage: G = FlowOnGraph([0,0,0], [[1,3],[2,4,5],[6]], [(1,2),(3,4),(5,6)], {1:3,2:-3,3:2,4:-2,5:-7,6:7})
+            sage: G.integrate(0,{(1,2):4,(3,4):6,(5,6):7})
+            [0, 12, -37]
+            sage: G.integrate(0,{(1,2):4,(3,4):6,(5,6):2})
+            [0, 12, -2]
+        """
         resultdict = {v: val_at_v}
         nvert = len(self.genera())
         done = False
@@ -1155,12 +1179,21 @@ class FlowOnGraph(StableGraph):
 
 def flow_from_list(G, ll):
     r"""
-    Take a StableGraph and a list of integers of length equal to number of edges, and outputs a FlowOnGraph,  with zero flow on outgoing legs.
-     INPUT:
-    - ``G`` -- (StableGraph)
-    - ``ll`` -- (list) must have same length as number of edges of G
+    Take a StableGraph and a list of integers of length equal to number of edges,
+    and outputs a FlowOnGraph,  with zero flow on outgoing legs.
+
+    INPUT::
+
+        - ``G`` -- (StableGraph)
+        - ``ll`` -- (list) must have same length as number of edges of G
+
     EXAMPLES::
 
+        sage: from admcycles import StableGraph
+        sage: from admcycles.logtaut.picgraph import flow_from_list
+        sage: G = StableGraph([0,0], [[1, 3, 5], [2, 4, 6]], [(3,4), (5,6)])
+        sage: flow_from_list(G, [2,4,7])
+        [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] {3: 2, 4: -2, 5: 4, 6: -4, 1: 0, 2: 0}
     """
     flowdict = {}
     for e in range(0, len(G.edges())):
@@ -1189,8 +1222,24 @@ def KassPagani_basis(g, n):
             - (i,)  : tuple of integer i, giving index of a marking
                       connected by 2 edges, with genus 0 vertex carrying precisely marking i
                       [gives weight of associated vertex in graph with 2 vertices, 1 edge]
+
+    EXAMPLES::
+
+        sage: from admcycles.logtaut.picgraph import KassPagani_basis
+        sage: KassPagani_basis(0, 4)
+        [(0, (1, 2)), (0, (1, 3)), (0, (1, 4))]
+        sage: KassPagani_basis(1, 2)
+        [(0, (1, 2)), (1,)]
+        sage: KassPagani_basis(2, 0)
+        []
+        sage: KassPagani_basis(3, 0)
+        [(1, ())]
+        sage: KassPagani_basis(4, 0)
+        [(1, ())]
+        sage: KassPagani_basis(5, 0)
+        [(1, ()), (2, ())]
     """
-    assert (2 * g - 2 + n > 0)
+    assert(2 * g - 2 + n > 0)
     output = []
     if n == 0:
         for h in range(1, floor((g - 1) / 2) + 1):
@@ -1217,7 +1266,6 @@ class GraphStabilityCondition(ModuleElement):
     r"""
     A Kass-Pagani stability condition.
     """
-
     def __init__(self, parent, d, degdict):
         r"""
         INPUT:
@@ -1357,6 +1405,24 @@ class GraphStabilityCondition(ModuleElement):
         return "A Kass-Pagani stability condition in genus " + str(self.parent()._g) + " with " + str(self.parent()._n) + " markings. \n The degree dictionary is " + str(self._degdict) + "."
 
     def weight(self, gamma, v):
+        r"""
+        Gives the weight of vertex v inside the stable graph gamma.
+
+        EXAMPLES::
+
+            sage: from admcycles.logtaut import GraphStabilitySpace
+            sage: from admcycles import StableGraph
+            sage: V = GraphStabilitySpace(1,2)
+            sage: phi = V(0,{(0,(1,2)):3, (1,):5, (2,):-5})
+            sage: G = StableGraph([0,0], [[1,2,3], [4,5,6]], [(3,4), (5,6)])
+            sage: phi.weight(G, 0)
+            3
+            sage: phi5 = V(5,{(0,(1,2)):3, (1,):5, (2,):-5})
+            sage: phi5.weight(G, 0)
+            8
+            sage: phi5.weight(G, 1)
+            -3
+        """
         g = gamma.g()
         zw = self._zero_weight(gamma, v)
         if g != 1:
@@ -1414,21 +1480,37 @@ class GraphStabilityCondition(ModuleElement):
         return P.element_class(P, {g: t.copy() for g, t in self._terms.items()})
 
     def __neg__(self):
+        r"""
+        Negative of class.
+
+        EXAMPLES::
+
+            sage: from admcycles.logtaut import GraphStabilitySpace
+            sage: V = GraphStabilitySpace(1,2)
+            sage: phi = V(0,{(0,(1,2)):3, (1,):5, (2,):-5})
+            sage: phi
+            A Kass-Pagani stability condition in genus 1 with 2 markings.
+             The degree dictionary is {(0, (1, 2)): 3, (1,): 5, (2,): -5}.
+            sage: -phi
+            A Kass-Pagani stability condition in genus 1 with 2 markings.
+             The degree dictionary is {(0, (1, 2)): -3, (1,): -5, (2,): 5}.
+        """
         P = self.parent()
         return P.element_class(P, -self.d, {k: -self._degdict[k] for k in self._degdict})
 
     def _add_(self, other):
         r"""
+        Addition of stability conditions.
+
         TESTS::
 
-            sage: from admcycles import TautologicalRing
-            sage: R = TautologicalRing(1, 1)
-            sage: R(1) + 1
-            Graph :      [1] [[1]] []
-            Polynomial : 2
-            sage: 1 + R(1)
-            Graph :      [1] [[1]] []
-            Polynomial : 2
+            sage: from admcycles.logtaut import GraphStabilitySpace
+            sage: V = GraphStabilitySpace(1,2)
+            sage: phi1 = V(0,{(0,(1,2)):3, (1,):5, (2,):-5})
+            sage: phi2 = V(0,{(0,(1,2)):-1, (1,):5, (2,):-2})
+            sage: phi1 + phi2
+            A Kass-Pagani stability condition in genus 1 with 2 markings.
+             The degree dictionary is {(0, (1, 2)): 2, (1,): 10, (2,): -7}.
         """
         P = self.parent()
         return P.element_class(P, self.d + other.d, {k: self._degdict[k] + other._degdict[k] for k in self._degdict})
@@ -1439,15 +1521,12 @@ class GraphStabilityCondition(ModuleElement):
 
         TESTS::
 
-            sage: from admcycles import TautologicalRing
-            sage: R = TautologicalRing(2, 2)
-            sage: -3/5 * R.psi(1)
-            Graph :      [2] [[1, 2]] []
-            Polynomial : -3/5*psi_1
-            sage: 0 * R.psi(1) == 1 * R.zero() == R.zero()
-            True
-            sage: assert (0 * R.psi(1)).parent() is R
-            sage: assert (1 * R.zero()).parent() is R
+            sage: from admcycles.logtaut import GraphStabilitySpace
+            sage: V = GraphStabilitySpace(1,2)
+            sage: phi1 = V(0,{(0,(1,2)):3, (1,):5, (2,):-5})
+            sage: 3*phi1
+            A Kass-Pagani stability condition in genus 1 with 2 markings.
+             The degree dictionary is {(0, (1, 2)): 9, (1,): 15, (2,): -15}.
         """
         P = self.parent()
         assert parent(other) is self.base_ring()
@@ -1455,6 +1534,8 @@ class GraphStabilityCondition(ModuleElement):
 
     def __bool__(self):
         r"""
+        Check if stability condition is nonzero.
+
         TESTS::
 
             sage: from admcycles.logtaut import GraphStabilitySpace
@@ -1471,11 +1552,47 @@ class GraphStabilityCondition(ModuleElement):
     __nonzero__ = __bool__
 
     def __eq__(self, other):
+        r"""
+        Check equality of stability conditions.
+
+        TESTS::
+
+            sage: from admcycles.logtaut import GraphStabilitySpace
+            sage: V = GraphStabilitySpace(3,2)
+            sage: V = GraphStabilitySpace(1,2)
+            sage: phi1 = V(0,{(0,(1,2)):3, (1,):5, (2,):-5})
+            sage: L = V.basis(); L
+            [A Kass-Pagani stability condition in genus 1 with 2 markings.
+              The degree dictionary is {(0, (1, 2)): 1, (1,): 0, (2,): 0}.,
+             A Kass-Pagani stability condition in genus 1 with 2 markings.
+              The degree dictionary is {(0, (1, 2)): 0, (1,): 1, (2,): -1}.]
+            sage: phi2 = 3*L[0] + 5*L[1]
+            sage: phi1 == phi2
+            True
+        """
         return isinstance(other, GraphStabilityCondition) and \
             self.parent() == other.parent() and \
             not (self - other)
 
     def __ne__(self, other):
+        r"""
+        Check non-equality of stability conditions.
+
+        TESTS::
+
+            sage: from admcycles.logtaut import GraphStabilitySpace
+            sage: V = GraphStabilitySpace(3,2)
+            sage: V = GraphStabilitySpace(1,2)
+            sage: phi1 = V(0,{(0,(1,2)):3, (1,):5, (2,):-5})
+            sage: L = V.basis(); L
+            [A Kass-Pagani stability condition in genus 1 with 2 markings.
+              The degree dictionary is {(0, (1, 2)): 1, (1,): 0, (2,): 0}.,
+             A Kass-Pagani stability condition in genus 1 with 2 markings.
+              The degree dictionary is {(0, (1, 2)): 0, (1,): 1, (2,): -1}.]
+            sage: phi2 = 3*L[0] + 4*L[1]
+            sage: phi1 != phi2
+            True
+        """
         return not (self == other)
 
 
@@ -1529,15 +1646,8 @@ class GraphStabilitySpace(UniqueRepresentation, Parent):
         r"""
         TESTS::
 
-            sage: from admcycles import TautologicalRing
-            sage: TautologicalRing(1, 1, base_ring=QQ['x','y']).has_coerce_map_from(TautologicalRing(1, 1, base_ring=QQ))
-            True
-
-            sage: M11st = TautologicalRing(1, 1, moduli='st')
-            sage: M11ct = TautologicalRing(1, 1, moduli='ct')
-            sage: M11st.has_coerce_map_from(M11ct)
-            False
-            sage: M11ct.has_coerce_map_from(M11st)
+            sage: from admcycles.logtaut import GraphStabilitySpace
+            sage: GraphStabilitySpace(1, 1, base_ring=CC).has_coerce_map_from(GraphStabilitySpace(1, 1, base_ring=QQ))
             True
         """
         if isinstance(other, GraphStabilitySpace) and \
@@ -1567,22 +1677,21 @@ class GraphStabilitySpace(UniqueRepresentation, Parent):
         return [self(d, {c: ZZ(b == c) for c in bt}) for b in bt]
 
     def _an_element_(self):
-        # TODO: return something more interesting
-        return self.zero()
+        return sum(self.basis(), self.zero())
 
     def some_elements(self):
         r"""
-        Return some elements in this tautological ring.
+        Return some elements in this GraphStabilitySpace.
 
         This is mostly used for sage test system.
 
         EXAMPLES::
 
-            sage: from admcycles import TautologicalRing
-            sage: _  = TautologicalRing(0, [4, 5, 7]).some_elements()
-            sage: _ = TautologicalRing(2, [4, 7]).some_elements()
+            sage: from admcycles.logtaut import GraphStabilitySpace
+            sage: _ = GraphStabilitySpace(0, 5).some_elements()
+            sage: _ = GraphStabilitySpace(2, 3).some_elements()
         """
-        raise NotImplementedError()
+        return self.basis() + [sum(self.basis(), self.zero())]
 
     def zero(self):
         r"""
@@ -1590,9 +1699,10 @@ class GraphStabilitySpace(UniqueRepresentation, Parent):
 
         EXAMPLES::
 
-            sage: from admcycles import TautologicalRing
-            sage: TautologicalRing(0, 4).zero()
-            0
+            sage: from admcycles.logtaut import GraphStabilitySpace
+            sage: GraphStabilitySpace(3,1).zero()
+            A Kass-Pagani stability condition in genus 3 with 1 markings.
+             The degree dictionary is {(1, (1,)): 0, (2, (1,)): 0, (1,): 0}.
         """
         return self.element_class(self, self.base_ring().zero(), {k: self.base_ring().zero() for k in self._base_tuples()})
 
@@ -1600,42 +1710,11 @@ class GraphStabilitySpace(UniqueRepresentation, Parent):
         r"""
         TESTS::
 
-            sage: from admcycles import TautologicalRing, StableGraph
-            sage: R = TautologicalRing(2,1)
-            sage: R(2/3)
-            Graph :      [2] [[1]] []
-            Polynomial : 2/3
-
-        From a stable graph with decorations::
-
-            sage: g = StableGraph([1], [[1,2,3]], [(2,3)])
-            sage: R(g)
-            Graph :      [1] [[1, 2, 3]] [(2, 3)]
-            Polynomial : 1
-
-        A stable graph outside of the open set defines by the moduli gives zero::
-
-            sage: Rct = TautologicalRing(2, 1, moduli='ct')
-            sage: Rct(g)
-            0
-
-        From a sequence of decorated strata::
-
-            sage: from admcycles.admcycles import decstratum
-            sage: gg = StableGraph([2], [[1]], [])
-            sage: arg = [decstratum(g), decstratum(gg, kappa=[[1]])]
-            sage: R(arg)
-            Graph :      [2] [[1]] []
-            Polynomial : (kappa_1)_0
-            <BLANKLINE>
-            Graph :      [1] [[1, 2, 3]] [(2, 3)]
-            Polynomial : 1
-
-        Empty argument::
-
-            sage: from admcycles import TautologicalRing
-            sage: TautologicalRing(1, 1)([])
-            0
+            sage: from admcycles.logtaut import GraphStabilitySpace
+            sage: V = GraphStabilitySpace(3,1)
+            sage: V(0, {(1, (1,)): 2, (2, (1,)): 5, (1,): 6})
+            A Kass-Pagani stability condition in genus 3 with 1 markings.
+             The degree dictionary is {(1, (1,)): 2, (2, (1,)): 5, (1,): 6}.
         """
         return self.element_class(self, d, degdict)
 
