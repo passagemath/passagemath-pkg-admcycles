@@ -46,6 +46,15 @@ from admcycles.diffstrata.auxiliary import (hash_AG, unite_embedded_graphs,
 
 
 class GeneralisedStratumCache:
+    r"""
+    This class provides a cache for methods of `GeneralisedStratum`
+    whose output only depends on the arguments that `GeneralisedStratum`
+    takes as an input.
+    The cleaner way would be to cache and reuse the classes `GeneralisedStratum`
+    directly. This is not possible (without deep changes to the code) because
+    the recursive computations use the class `LevelStratum` which derives from
+    `GeneralisedStratum` and stores some extra data.
+    """
     cache = {}
 
     def __init__(self, method):
@@ -827,12 +836,10 @@ class GeneralisedStratum(SageObject):
             # We now handle the cases where exactly a line is missing
             # from the image of the residue map
             if k == 2 and sig.g == 1:
-                if a == [2 * s] and not b and not c and s > 0:
-                    assert s % 2 == 0
+                if a == [2 * s] and not b and not c and s != 0 and s % 2 == 0:
                     if all_on_line(k, s_ind, [1 for _ in range(s)]):
                         return True
-                if a == [s - 1, s + 1] and not b and not c and s > 0:
-                    assert s % 2 == 0
+                if a == [s - 1, s + 1] and not b and not c and s != 0 and s % 2 == 0:
                     if all_on_line(k, s_ind, [1 for _ in range(s)]):
                         return True
             if k == 2 and sig.g == 0:
@@ -3337,6 +3344,8 @@ class GeneralisedStratum(SageObject):
         """
         if n == 0:
             return self.ONE
+        if self._xi_pow_is_zero(n):
+            return self.ZERO
         return self.xi * self.xi_pow(n - 1)
 
     @shared_cached
@@ -3415,6 +3424,47 @@ class GeneralisedStratum(SageObject):
         else:
             return self._xi
 
+    def _xi_pow_is_zero(self, d):
+        r"""
+        Returns True if xi^d will evaluate to zero in self for stupid reasons.
+        If False is returned xi^d might still be zero.
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata import Stratum
+
+            # xi on non-mimimal connected abelian strata without residue
+            # conditions gives zero
+            sage: X = Stratum((1, 1, 1, 1))
+            sage: X._xi_pow_is_zero(8)
+            True
+
+            sage: X = Stratum((4,))
+            sage: X._xi_pow_is_zero(5)
+            False
+
+            # xi on strata of k-differentials where one pole/zero is divisible
+            # by k gives zero.
+            sage: X = Stratum((-2,2), 2)
+            sage: X._xi_pow_is_zero(1)
+            True
+
+            sage: X = Stratum((-1,-1,-1,-1), 2)
+            sage: X._xi_pow_is_zero(1)
+            False
+        """
+        if self.k == 1:
+            if not self._polelist and self.h0 == 1:
+                if d >= 2 * self.g[0]:
+                    return True
+        elif self.k >= 2:
+            if self.h0 == 1 and not self._res_cond:
+                # TODO does this argument also work for disconnected strata?
+                prim_k, prim_sig, _ = self.prim_sig_list()[0]
+                if prim_k > 1 and any(m % prim_k == 0 for m in prim_sig.sig):
+                    return True
+        return False
+
     @shared_cached
     def xi_pow(self, d, l=None):
         r"""
@@ -3437,6 +3487,9 @@ class GeneralisedStratum(SageObject):
         if d == 0:
             return self.ONE
         assert d >= 0
+
+        if self._xi_pow_is_zero(d):
+            return self.ZERO
 
         def psi_l(p):
             return self.psi_at_leg_H(l)**p
@@ -3484,6 +3537,9 @@ class GeneralisedStratum(SageObject):
         if d == 0:
             return self.ONE.evaluate_H()
         assert d >= 0
+
+        if self._xi_pow_is_zero(d):
+            return 0
 
         def psi_l(p):
             return self.psi_at_leg_H(l)**p

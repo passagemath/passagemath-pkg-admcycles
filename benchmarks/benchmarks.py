@@ -174,6 +174,7 @@ class AbelianDifferentials(Benchmark):
     def time_euler_characteristic(self, sig):
         admcycles.diffstrata.cache.ADM_EVALS = admcycles.diffstrata.cache.FakeCache()
         admcycles.diffstrata.cache.TOP_XIS = admcycles.diffstrata.cache.FakeCache()
+        admcycles.diffstrata.generalisedstratum.shared_cache.clear()
         X = Stratum(sig)
         X.euler_characteristic()
 
@@ -182,6 +183,7 @@ class AbelianDifferentials(Benchmark):
     def time_top_xi_powers(self, sig):
         admcycles.diffstrata.cache.ADM_EVALS = admcycles.diffstrata.cache.FakeCache()
         admcycles.diffstrata.cache.TOP_XIS = admcycles.diffstrata.cache.FakeCache()
+        admcycles.diffstrata.generalisedstratum.shared_cache.clear()
         X = Stratum(sig)
         X.top_xi_at_level(((), 0), 0)
 
