@@ -1313,7 +1313,7 @@ class GeneralisedStratum(SageObject):
                 # In this case we need to consider all possible embeddings.
                 # This corresponds to the differnet possibilies
                 # for criss-cross.
-                # TODO: figure out early of the other embeddings are needed.
+                # TODO: figure out early which of the other embeddings are needed.
                 seen = []
                 for exps in cartesian_product_iterator([[0]] +
                                                        [range(k) for _ in range(len(one_pre) - 1)]):
@@ -1331,7 +1331,6 @@ class GeneralisedStratum(SageObject):
                         continue
                     else:
                         seen.append(part_emb)
-                    # TODO IMPROVE!!!
                     comp_bics.append((g, level_dict, part_emb))
             if self.h0 > 1:
                 # we need the smooth component on each level
@@ -4371,8 +4370,6 @@ class GeneralisedStratum(SageObject):
             -1/640
 
         TESTS:
-
-        # TODO fix this test
 
         Check that the cache can be deactivated and reactivated::
 
