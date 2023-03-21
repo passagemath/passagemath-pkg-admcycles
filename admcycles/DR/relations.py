@@ -4,6 +4,8 @@ Faber-Zagier relations and pairing in tautological ring
 from copy import copy
 import itertools
 
+# from memory_profiler import profile
+
 from sage.misc.cachefunc import cached_function
 from sage.modules.free_module import span
 from sage.rings.integer_ring import ZZ
@@ -13,6 +15,7 @@ from sage.functions.other import floor
 from sage.combinat.partition import Partitions
 from sage.combinat.integer_vector import IntegerVectors
 from sage.combinat.permutation import Permutations
+from sage.modules.free_module_element import vector
 
 from .algebra import multiply, insertion_pullback, kappa_multiple, psi_multiple, get_marks
 from .graph import all_strata, num_strata, contraction_table, unpurify_map, single_stratum, autom_count, graph_count_automorphisms, R, X, Graph, num_of_stratum, graph_isomorphic
@@ -511,7 +514,7 @@ def kappa_coeff(sigma, kappa_0, target_partition):
     return total
 
 
-@cached_function
+# @cached_function
 def FZ_kappa_factor(num, sigma, g, r, markings=(), moduli_type=MODULI_ST):
     G = single_stratum(num, g, r, markings, moduli_type)
     L = []
@@ -539,7 +542,7 @@ def FZ_kappa_factor(num, sigma, g, r, markings=(), moduli_type=MODULI_ST):
     return factor_vec
 
 
-@cached_function
+# @cached_function
 def FZ_marking_factor(num, marking_vec, g, r, markings=(), moduli_type=MODULI_ST):
     G = single_stratum(num, g, r, markings, moduli_type)
     nv = G.num_vertices()
@@ -639,7 +642,7 @@ def FZ_hedge_factor(num, g, r, markings=(), moduli_type=MODULI_ST):
     return hedge_factors
 
 
-@cached_function
+# @cached_function
 def FZ_coeff(num, FZ_param, g, r, markings=(), moduli_type=MODULI_ST):
     r"""
     EXAMPLES::
@@ -679,23 +682,23 @@ def FZ_coeff(num, FZ_param, g, r, markings=(), moduli_type=MODULI_ST):
     return total
 
 
-@cached_function
+# @cached_function
 def interior_FZ(g, r, markings=(), moduli_type=MODULI_ST):
     r"""
     EXAMPLES::
 
         sage: from admcycles.DR.relations import interior_FZ
         sage: interior_FZ(2, 2)
-        [[60, -60, 84, 0, 6, 0, 0, 0],
-         [473760, -100512, 33984, -10080, 6624, -10080, -288, -72],
-         [115920, -12240, 13536, -5040, 1584, -5040, -144, -36]]
+        [(60, -60, 84, 0, 6, 0, 0, 0),
+         (473760, -100512, 33984, -10080, 6624, -10080, -288, -72),
+         (115920, -12240, 13536, -5040, 1584, -5040, -144, -36)]
     """
     ngen = num_strata(g, r, markings, moduli_type)
     relations = []
     FZpl = FZ_param_list(3 * r - g - 1, markings)
     for FZ_param in FZpl:
-        relation = [FZ_coeff(i, FZ_param, g, r, markings, moduli_type)
-                    for i in range(ngen)]
+        relation = vector(QQ, [FZ_coeff(i, FZ_param, g, r, markings, moduli_type)
+                          for i in range(ngen)], sparse=True)
         relations.append(relation)
     return relations
 
@@ -739,10 +742,10 @@ def boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST):
 
         sage: from admcycles.DR.relations import boundary_FZ
         sage: boundary_FZ(2, 2)
-        [[0, 0, 102, -30, 0, 0, -3, 0],
-         [0, 0, 30, 42, 0, 0, -3, 0],
-         [0, 0, 0, 0, 66, -60, -6, -3],
-         [0, 0, 0, 0, 15, 6, -21, -3/2]]
+        [(0, 0, 102, -30, 0, 0, -3, 0),
+         (0, 0, 30, 42, 0, 0, -3, 0),
+         (0, 0, 0, 0, 66, -60, -6, -3),
+         (0, 0, 0, 0, 15, 6, -21, -3/2)]
     """
     if moduli_type <= MODULI_SM:
         return []
@@ -783,7 +786,7 @@ def boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST):
                             if which_gen_list[num] != -1:
                                 relation[which_gen_list[num]] += FZ_coeff(num, FZ_param, g2, r - r0, tuple(
                                     range(1, d + 1)), moduli_type)
-                        relations.append(relation)
+                        relations.append(vector(QQ, relation, sparse=True))
                         ccccc += 1
     return relations
 
