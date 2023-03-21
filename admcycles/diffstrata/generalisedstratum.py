@@ -5685,10 +5685,6 @@ class Stratum(GeneralisedStratum):
     """
 
     def __init__(self, sig, k=1, res_cond=None, vanishing_residues=None, canonicalize=False):
-        # The position of res_cond was moved with the introduction of k.
-        # We check if k is iterable and warn the user if it is.
-        if hasattr(k, "__iter__"):
-            raise ValueError("It seems that you are trying to call Stratum() with res_cond as second argument. The position of res_cond was moved, please use the keyword argument \"res_cond=\".")
         if res_cond is None:
             res_cond = []
         if vanishing_residues is None:
