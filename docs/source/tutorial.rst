@@ -408,7 +408,7 @@ against :math:`\lambda_1`, see [OwSo]_::
     sage: (t*lambdaclass(1,2,0)).evaluate()
     2/9
 
-Moduli space of Abelian differentials
+Moduli space of k-differentials
 =====================================
 
 The submodule ``admcycles.diffstrata`` allows to perform computations in the moduli
@@ -420,8 +420,8 @@ thing to do is to import it::
 The object :class:`admcycles.diffstrata.generalisedstratum.Stratum` represents a stratum
 of differentials on Riemann surface, that is the moduli space
 `(X, p_1, \ldots, p_n, \omega)` where `X` is a Riemann surface, the `p_i` are distinct
-marked points on `X` and `\omega` is a differential with prescribed divisor supported
-on the `p_i`. Here are the two strata of holomorphic differentials in genus 2::
+marked points on `X` and `\omega` is a k-differential with prescribed divisor supported
+on the `p_i`. Here are the two strata of holomorphic abelian differentials in genus 2::
 
     sage: S2 = Stratum((2,))  # single zero
     sage: S11 = Stratum((1,1)) # two simple zeros
@@ -439,7 +439,13 @@ Or its Euler characteristic (see [CoMoZa-b]_)::
     sage: S11.euler_characteristic()
     1/30
 
-The complete documentation of the package is available in [CoMoZa-a]_.
+For abelian and quadratic differentials also the Masur-Veech volume can be computed::
+
+    sage: Q15 = Stratum((-1,5), k=2) # quadratic differentials with simple pole and fivefold zero
+    sage: Q15.masur_veech_volume()
+    28/135*pi^4
+
+The complete documentation for an older version of the package (covering only abelian differentials) is available in [CoMoZa-a]_.
 
 Citing ``admcycles`` and ``diffstrata``
 =======================================
