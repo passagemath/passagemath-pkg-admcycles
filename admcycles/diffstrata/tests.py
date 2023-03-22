@@ -642,6 +642,11 @@ def empty_strata_tests():
         sage: empty_strata_tests()
         True
     """
+
+    def StratumRes(sig, k=1, d=1, vanishing_residues=[], res_cond=[]):
+        X = Stratum(sig, k, d, vanishing_residues)
+        return GeneralisedStratum(X._sig_list_H, X.k, X.deck, X._res_cond + res_cond)
+
     #
     # k = 1
     #
@@ -649,15 +654,15 @@ def empty_strata_tests():
     # Empty because of simple pole with residue zero
     X = Stratum((-1, -1, 0))
     assert not X.is_empty()
-    X = Stratum((-1, -1, 0), vanishing_residues=[0])
+    X = Stratum((-1, -1, 0), vanishing_residues=[1])
     assert X.is_empty()
 
     # Empty because of inconvenient vertex
     X = Stratum((-2, -2, 2))
     assert not X.is_empty()
-    X = Stratum((-2, -2, 2), vanishing_residues=[0])
+    X = Stratum((-2, -2, 2), vanishing_residues=[1])
     assert X.is_empty()
-    X = Stratum((-2, -2, 2), vanishing_residues=[0, 1])
+    X = Stratum((-2, -2, 2), vanishing_residues=[1, 2])
     assert X.is_empty()
 
     #
@@ -669,12 +674,12 @@ def empty_strata_tests():
     # The line (1,...,1) is missing
     X = Stratum((4, -2, -2), 2)
     assert not X.is_empty()
-    X = Stratum((4, -2, -2), 2, res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)]])
+    X = StratumRes((4, -2, -2), 2, res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)]])
     assert X.is_empty()
 
     X = Stratum((1, 3, -2, -2), 2)
     assert not X.is_empty()
-    X = Stratum((1, 3, -2, -2), 2, res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)]])
+    X = StratumRes((1, 3, -2, -2), 2, res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)]])
     assert X.is_empty()
 
     # g = 0
@@ -682,40 +687,40 @@ def empty_strata_tests():
     # The line (0,1,...,1) is missing
     X = Stratum((1, 3, -4, -2, -2), 2)
     assert not X.is_empty()
-    X = Stratum((1, 3, -4, -2, -2), 2, vanishing_residues=[2])
+    X = Stratum((1, 3, -4, -2, -2), 2, vanishing_residues=[3])
     assert not X.is_empty()
-    X = Stratum((1, 3, -4, -2, -2), 2, vanishing_residues=[2, 3, 4])
+    X = Stratum((1, 3, -4, -2, -2), 2, vanishing_residues=[3, 4, 5])
     assert X.is_empty()
-    X = Stratum((1, 3, -4, -2, -2), 2, vanishing_residues=[2], res_cond=[[(0, 4), (0, 6)], [(0, 5), (0, 7)]])
+    X = StratumRes((1, 3, -4, -2, -2), 2, vanishing_residues=[3], res_cond=[[(0, 4), (0, 6)], [(0, 5), (0, 7)]])
     assert X.is_empty()
 
     # The line (1,1,0,...,0) is missing
     X = Stratum((5, 5, -4, -6, -4), 2)
     assert not X.is_empty()
-    X = Stratum((5, 5, -4, -6, -4), 2, res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)], [(0, 2), (0, 6)], [(0, 3), (0, 7)]])
+    X = StratumRes((5, 5, -4, -6, -4), 2, res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)], [(0, 2), (0, 6)], [(0, 3), (0, 7)]])
     assert not X.is_empty()
-    X = Stratum((5, 5, -4, -6, -4), 2, vanishing_residues=[4], res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)]])
+    X = StratumRes((5, 5, -4, -6, -4), 2, vanishing_residues=[5], res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)]])
     assert X.is_empty()
 
     X = Stratum((3, 5, -4, -4, -4), 2)
     assert not X.is_empty()
-    X = Stratum((3, 5, -4, -4, -4), 2, res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)], [(0, 2), (0, 6)], [(0, 3), (0, 7)]])
+    X = StratumRes((3, 5, -4, -4, -4), 2, res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)], [(0, 2), (0, 6)], [(0, 3), (0, 7)]])
     assert not X.is_empty()
-    X = Stratum((3, 5, -4, -4, -4), 2, vanishing_residues=[4], res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)]])
+    X = StratumRes((3, 5, -4, -4, -4), 2, vanishing_residues=[5], res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)]])
     assert X.is_empty()
 
     # The line (1,...,1) is missing
     X = Stratum((1, 3, -2, -2), 2)
     assert not X.is_empty()
-    X = Stratum((1, 3, -2, -2), 2, res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)]])
+    X = StratumRes((1, 3, -2, -2), 2, res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)]])
     assert X.is_empty()
 
     # The lines (1,1,0,...,0) and (0,1,...,1) are missing
     X = Stratum((3, 3, -2, -2, -2, -2, -2), 2)
     assert not X.is_empty()
-    X = Stratum((3, 3, -2, -2, -2, -2, -2), 2, vanishing_residues=[0, 1])
+    X = Stratum((3, 3, -2, -2, -2, -2, -2), 2, vanishing_residues=[1, 2])
     assert not X.is_empty()
-    X = Stratum((3, 3, -2, -2, -2, -2, -2), 2, vanishing_residues=[4, 5, 6], res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)]])
+    X = StratumRes((3, 3, -2, -2, -2, -2, -2), 2, vanishing_residues=[5, 6, 7], res_cond=[[(0, 2), (0, 4)], [(0, 3), (0, 5)]])
     assert X.is_empty()
 
     #
@@ -725,7 +730,7 @@ def empty_strata_tests():
     # The line (1,1,-1,-1) is missing
     X = Stratum((2, 4, -3, -3, -3, -3), 3)
     assert not X.is_empty()
-    X = Stratum((2, 4, -3, -3, -3, -3), 3, vanishing_residues=[0, 1, 2, 4])
+    X = StratumRes((2, 4, -3, -3, -3, -3), 3, vanishing_residues=[1, 2, 3, 5])
     assert X.is_empty()
 
     #
@@ -737,7 +742,7 @@ def empty_strata_tests():
         X = Stratum((-k, -k, -1, 1), k)
         assert not X.is_empty()
         res_cond = [[(0, j), (0, j + k)] for j in range(k)]
-        X = Stratum((-k, -k, -1, 1), k, res_cond=res_cond)
+        X = StratumRes((-k, -k, -1, 1), k, res_cond=res_cond)
         assert X.is_empty()
 
     # Test some non-primitive strata

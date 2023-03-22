@@ -5635,7 +5635,8 @@ class GeneralisedStratum(SageObject):
 
 class Stratum(GeneralisedStratum):
     r"""
-    A simple frontend for a stratum of connected primitive k-differentials.
+    A simple frontend for a stratum parametrizing k-differentials on connected
+    curves which are d-th powers of primitive k/d-differentials.
     For disconnected stratra use `GeneralisedStratum`.
 
     INPUT:
@@ -5644,20 +5645,13 @@ class Stratum(GeneralisedStratum):
 
     k (integer): k
 
-    res_cond (list): A list describing the residue conditions, see
-    `GeneralisedStratum` for details. WARNING: If supplied, this list must
-    correspond to the signature of the abelian covering of the stratum, i.e.
-    the signature of the generated `GeneralisedStratum`.
+    d (integer): the stratum will parametrize d-th powers of primitive
+    k/d-differentials
 
     vanishing_residues (list): A list of integers with entries in
-    [0,...,len(sig)) meant as a simpler alternative compared to `res_cond`.
+    [1,...,len(sig)] meant as a simpler alternative compared to `res_cond`.
     If l is in the list, then the k-residue at the marked point l is forced to
-    be zero. (If both `res_cond` and `vanishing_residues` are given the
-    conditions of both lists are combined.)
-
-    canonicalize (boolean): Whether or not to canonicalize the input, see
-    `GeneralisedStratum` for details. If you don't have specific reasons you
-    most likely want to choose `False`.
+    be zero. For more involved residue conditions use `GeneralisedStratum`.
 
     EXAMPLES::
 
@@ -5669,12 +5663,12 @@ class Stratum(GeneralisedStratum):
         1
 
         # Forcing the residue at a simple pole to zero gives an empty stratum.
-        sage: X = Stratum((-1,-1,0), vanishing_residues=[0])
+        sage: X = Stratum((-1,-1,0), vanishing_residues=[1])
         sage: X.is_empty()
         True
 
         # The stratum of primitive quadratic differentials of type \\mu=(-4,2,2) with k-residue zero at the fourfold pole.
-        sage: X = Stratum((-4,2,2), 2, vanishing_residues=[0])
+        sage: X = Stratum((-4,2,2), 2, vanishing_residues=[1])
         sage: X.dim()
         1
 
@@ -5682,35 +5676,48 @@ class Stratum(GeneralisedStratum):
         sage: X = Stratum((0,), 2)
         sage: X.is_empty()
         True
+
+        # Summing up the fundamental classes of the strata for all divisors d
+        # of k gives the same result as the Strataclass.
+        # (We are not summing d=6 as this stratum has lower dimension.)
+        sage: from admcycles import Strataclass
+        sage: s = Strataclass(2, 6, (12,), virt=True) - Strataclass(2, 1, (2,), virt=True)
+        sage: for d in [1, 2, 3]:
+        ....:     X = Stratum((12,), 6, d=d)
+        ....:     s -= X.ONE.to_prodtautclass().pushforward()
+        sage: s.is_zero()
+        True
     """
 
-    def __init__(self, sig, k=1, res_cond=None, vanishing_residues=None, canonicalize=False):
-        if res_cond is None:
-            res_cond = []
+    def __init__(self, sig, k=1, d=1, vanishing_residues=None):
+        if k % d != 0:
+            raise ValueError("d must divide k.")
+        if any(m % d != 0 for m in sig):
+            raise ValueError("d must divide all entries of sig.")
+        res_cond = []
         if vanishing_residues is None:
             vanishing_residues = []
         cover_sig = []
         j = 0
         deck = {}
-        k_psi_dict = {}
+        self.k_psi_dict = {}
         for i, m in enumerate(sig):
             g = gcd(k, m)
             hat_m = int((k + m) / g) - 1
-            cover_sig.extend(hat_m for _ in range(g))
-            k_psi_dict[i + 1] = j + 1
-            for jj in range(g):
-                deck[(0, j + jj)] = (0, j + ((jj + 1) % g))
-                if i in vanishing_residues:
-                    res_cond.append([(0, j + jj)])
-            j += g
-        super(Stratum, self).__init__(
-            [admcycles.diffstrata.sig.Signature(cover_sig)], k, deck, res_cond, canonicalize)
-        if canonicalize:
-            self.k_psi_dict = {}
-            for l1, l2 in k_psi_dict.items():
-                self.k_psi_dict[l1] = self._rename_dict[(0, l2 - 1)][1] + 1
-        else:
-            self.k_psi_dict = k_psi_dict
+            cover_sig.extend(hat_m for _ in range(g / d))
+            self.k_psi_dict[i + 1] = j + 1
+            new_points = []
+            for jj in range(g / d):
+                for comp in range(d):
+                    new_points.append((comp, j + jj))
+            j += g / d
+            if i + 1 in vanishing_residues:
+                res_cond.extend([p] for p in new_points)
+            new_points.append(new_points[0])
+            for n in range(g):
+                deck[new_points[n]] = new_points[n + 1]
+        cover_sig_list = [admcycles.diffstrata.sig.Signature(cover_sig) for _ in range(d)]
+        super(Stratum, self).__init__(cover_sig_list, k, deck, res_cond, canonicalize=False)
 
     def psi(self, l):
         r"""
