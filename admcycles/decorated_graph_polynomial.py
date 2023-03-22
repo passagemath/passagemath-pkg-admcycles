@@ -27,7 +27,7 @@ from sage.combinat.integer_vector_weighted import WeightedIntegerVectors
 from .moduli import get_moduli, socle_degree, MODULI_ST, _moduli_to_str
 from .decorated_graph import to_exp_list
 from .integer_list import integer_lists_lex, orbit_representatives
-from .symmetric_functions import get_basis, dict_add_inplace, dict_linear_combination, VectorPartition, vector_partitions_v, _basis_to_str, BASIS_MONOMIAL, tuple_basis
+from .symmetric_functions import get_basis, dict_add_inplace, dict_linear_combination, VectorPartition, vector_partitions_v, _basis_to_str, BASIS_MONOMIAL, tuple_basis, list_add_inplace
 
 
 def tuple_add(t1, t2):
@@ -102,7 +102,7 @@ class Exponent:
     __slots__ = ['kappa', 'psi_leg', 'psi_edge', '_hash']
 
     def __init__(self, kappa=None, psi_leg=None,
-                 psi_edge=None, check=True):
+                 psi_edge=None, check=False):
 
         self.kappa = kappa if kappa is not None else {}
 
@@ -342,33 +342,74 @@ class Exponent:
                     ans += vp.sum()[1]
             return ans
 
-    # TODO: maybe this is something we want to maintain?
-    def degrees(self):
+    def num_verts(self):
+        if not self:
+            return 0
+        max_vertex = 0
+        if self.kappa:
+            max_vertex = max(self.kappa)
+        if self.psi_edge:
+            max_vertex = max(max_vertex, max(max(u, v) for u, v in self.psi_edge))
+        if self.psi_leg:
+            max_vertex = max(max_vertex, max(u for u, i in self.psi_leg))
+        return max_vertex + 1
+
+    # TODO: maybe this is something we want to cache?
+    # TODO: we should be using a sparse datastructure here as sage ETuple
+    #       (if the latter had no _length attribute)
+    def degrees(self, nv=None, kappa=True, psi_leg=True, psi_edge=True):
         r"""
-        Return the degrees as a dictionnary which to a vertex associate the degree at this vertex.
+        Return the degree at each vertex as a list.
+
+        INPUT:
+
+        nv: optional integer
+            the number of vertices in the underlying graph
+
+        kappa: boolean (default ``True``)
+               whether to include contribution of kappa decoration
+
+        psi_leg: boolean (default ``True``)
+                 whether to include contribution of psi_leg decoration
+
+        psi_edge: boolean (default ``True``)
+                  whether to include contribution of psi_edge decoration
 
         EXAMPLES::
 
             sage: from admcycles.decorated_graph_polynomial import Exponent, VectorPartition
-            sage: Exponent(kappa={0: (0, 1), 1: (2, 2)}).degrees() == {0: 2, 1: 6}
-            True
+            sage: Exponent(kappa={0: (0, 1), 1: (2, 2)}).degrees()
+            [2, 6]
             sage: e = Exponent(kappa={0: (0, 2)},
             ....:              psi_leg={(0, 0): VectorPartition('(1)'), (2, 1): VectorPartition('(3)^2(1)')},
             ....:              psi_edge={(0, 1): VectorPartition('(2,0)(1,1)^2(0,1)'),
             ....:                        (1, 1): VectorPartition('(2,0)(1,1)')})
-            sage: e.degrees() == {0: 9, 1: 7, 2: 7}
-            True
+            sage: e.degrees()
+            [9, 7, 7]
+            sage: e.degrees(5)
+            [9, 7, 7, 0, 0]
+            sage: e.degrees(kappa=False)
+            [5, 7, 7]
         """
-        ans = defaultdict(int)
-        for v, exp in self.kappa.items():
-            ans[v] += sum((i + 1) * d for i, d in enumerate(exp))
-        for (u, l), vp in self.psi_leg.items():
-            ans[u] += vp.sum_sum()
-        for (u1, u2), vp in self.psi_edge.items():
-            x, y = vp.sum()
-            ans[u1] += x
-            ans[u2] += y
-        return dict(ans)
+        if not self:
+            return [0] * nv if nv is not None else []
+
+        if nv is None:
+            nv = self.num_verts()
+
+        ans = [0] * nv
+        if kappa:
+            for v, exp in self.kappa.items():
+                ans[v] += sum((i + 1) * d for i, d in enumerate(exp))
+        if psi_leg:
+            for (u, l), vp in self.psi_leg.items():
+                ans[u] += vp.sum_sum()
+        if psi_edge:
+            for (u1, u2), vp in self.psi_edge.items():
+                x, y = vp.sum()
+                ans[u1] += x
+                ans[u2] += y
+        return ans
 
     def __eq__(self, other):
         if type(self) is not type(other):
@@ -469,25 +510,25 @@ class Exponent:
         """
         if decorated_graph is not None:
             # degree constraint
-            deg = self.degrees()
+            deg = self.degrees(decorated_graph.num_verts())
             for v in decorated_graph.vertices():
-                d = deg.get(v, 0)
+                d = deg[v]
                 gv = decorated_graph._genera[v]
-                nv = decorated_graph.degree(v)
+                nv = decorated_graph.degree(v, check=False)
                 if d > socle_degree(gv, nv, moduli):
                     return True
 
             # monomial lengths
             for (v, l), exp in self.psi_leg.items():
-                if len(exp) > decorated_graph.marking_multiplicity(l, v):
+                if len(exp) > decorated_graph.marking_multiplicity(l, v, check=False):
                     return True
             for (u, v), exp in self.psi_edge.items():
-                if len(exp) > decorated_graph.edge_multiplicity(u, v):
+                if len(exp) > decorated_graph.edge_multiplicity(u, v, check=False):
                     return True
 
         return False
 
-    def sum_vanishes(self, *args, decorated_graph=None, moduli=MODULI_ST):
+    def sum_vanishes(self, *args, decorated_graph=None, g=None, n=None, moduli=MODULI_ST):
         r"""
         Return whether adding self and other (ie multiplying monomials) produces
         an exponent that vanishes on ``decorated_graph`` with the given ``moduli``.
@@ -500,22 +541,31 @@ class Exponent:
 
         moduli: an optional moduli
         """
+        if (g is None or n is None) and decorated_graph is None:
+            return False
+
+        if g is None:
+            g = decorated_graph.genus()
+        if n is None:
+            n = decorated_graph.num_markings()
+
+        if decorated_graph is None:
+            nv = 3 * g - 3 + n
+        else:
+            nv = decorated_graph.num_verts()
+
+        degrees = self.degrees(nv)
+        for exp in args:
+            list_add_inplace(degrees, exp.degrees(nv))
+
+        if sum(degrees) > socle_degree(g, n, moduli):
+            return True
+
         if decorated_graph is None:
             return False
 
-        degrees = self.degrees()
-        for exp in args:
-            for v, m in exp.degrees().items():
-                if v in degrees:
-                    degrees[v] += m
-                else:
-                    degrees[v] = m
-
-        if sum(degrees.values()) > socle_degree(decorated_graph.genus(), decorated_graph.num_markings(), moduli):
-            return True
-
-        for v, deg in degrees.items():
-            if deg > socle_degree(decorated_graph._genera[v], decorated_graph.degree(v), moduli):
+        for v in range(nv):
+            if degrees[v] > socle_degree(decorated_graph._genera[v], decorated_graph.degree(v, check=False), moduli):
                 return True
 
         return False
@@ -558,6 +608,7 @@ class Exponent:
 
         return ans
 
+    # NOTE: we do not check for vanishing here! Should we?
     # TODO: use the underlying decorated graph to bound the monomial product
     def add_monomial(self, other, decorated_graph=None, base_ring=QQ, check=True):
         r"""
@@ -665,6 +716,7 @@ class Exponent:
             return self + self
         raise NotImplementedError
 
+    # TODO: this is way too slow
     def __hash__(self):
         try:
             return self._hash
@@ -793,6 +845,8 @@ class Exponent:
         r"""
         Pullback this exponent along the given morphism ``mor``.
 
+        The result is a :class:`DecoratedGraphPolynomial`.
+
         EXAMPLES::
 
             sage: from admcycles.decorated_graph import DecoratedGraph, DecoratedGraphMorphism
@@ -835,7 +889,7 @@ class Exponent:
             sage: g = DecoratedGraph([0, 1, 1], [[], [], []], [(0, 0, 2), (0, 1, 2), (0, 2, 1), (1, 2, 1)])
             sage: m = g.edge_contraction_morphism([(0, 1, 1)])
             sage: psi_edge_exponent(0, 0).pullback(m)
-            psi_edge(0,0)[(1,0)] + 1/2*psi_edge(0,1)[(0,1)] + 1/2*psi_edge(0,1)[(1,0)]
+            psi_edge(0,0)[(1,0)] + 1/2*psi_edge(0,1)[(1,0)] + 1/2*psi_edge(0,1)[(0,1)]
             sage: psi_edge_exponent(0, 0, (1, 1)).pullback(m)
             psi_edge(0,0)[(1,1)] + 1/2*psi_edge(0,1)[(1,1)]
 
@@ -858,35 +912,46 @@ class Exponent:
         # * psi-classes are transferred
         # * kappa-classes are duplicated for each vertex in the preimage of a
         #   vertex in mor.codomain()
+        # The DecoratedGraph object does not make distinction between edges
+        # with identical endpoints. A morphism models all possible such choices
+        # and the pullback is a sum over all these choices.
+
+        zero_poly = DecoratedGraphPolynomial({}, False)
+
+        st = mor._domain
+        nv = st.num_verts()
+        if self.degree() > socle_degree(st.genus(), st.num_markings(), moduli):
+            return zero_poly
 
         one = base_ring.one()
-        ans = DecoratedGraphPolynomial({Exponent(): one}, False)
-        zero_poly = DecoratedGraphPolynomial({}, False)
+        # TODO: make faster the computation of the kappa part
+        kappa_lift = DecoratedGraphPolynomial({Exponent(): one}, False)
         for v, t in self.kappa.items():
             for i, j in enumerate(t):
                 if j:
                     poly = DecoratedGraphPolynomial({Exponent(kappa={u: tuple_basis(i, i)}): one for u in mor.vertex_preimage(v)}, False)
                     for _ in range(j):
-                        ans = ans.multiply(poly, mor.domain(), moduli)
-                        if not ans:
-                            return ans
+                        kappa_lift = kappa_lift.multiply(poly, mor.domain(), moduli, base_ring)
+                        if not kappa_lift:
+                            return zero_poly
 
+        # TODO: when there is no marking multiplicity this could probably be done faster
+        psi_leg_lift = DecoratedGraphPolynomial({Exponent(): one}, False)
         for (v, i), vp in self.psi_leg.items():
-            preimage = [((u, i), mor.domain().marking_multiplicity(i, u), m) for u, m in mor.marking_preimage(v, i)]
+            preimage = [((u, i), st.marking_multiplicity(i, u, check=False), m) for u, m in mor.marking_preimage(v, i, check=False)]
             term = zero_poly.copy(mutable=True)
             for vps in vp.ordered_splittings(len(preimage), max_sizes=[mm for ui, m, mm in preimage]):
                 exp = Exponent(psi_leg={ui: vp2 for (ui, m, mm), vp2 in zip(preimage, vps) if vp2})
-                if exp.vanishes(mor.domain(), moduli):
-                    continue
                 coeff = prod(ZZ(mm).binomial(len(vp2)) / ZZ(m).binomial(len(vp2)) for (ui, m, mm), vp2 in zip(preimage, vps))
-                term += DecoratedGraphPolynomial({exp: coeff}, False)
-            ans = ans.multiply(term, mor.domain(), moduli)
-            if not ans:
+                term.iadd_exponent_coefficient(exp, coeff)
+            psi_leg_lift = psi_leg_lift.multiply(term, st, moduli, base_ring)
+            if not psi_leg_lift:
                 return zero_poly
 
+        psi_edge_lift = DecoratedGraphPolynomial({Exponent(): one}, False)
         for (v1, v2), vp in self.psi_edge.items():
-            preimage = [(u1u2, mor.domain().edge_multiplicity(*u1u2), m) for u1u2, m in mor.edge_preimage(v1, v2).items()]
-            assert sum(mm for u1u2, m, mm in preimage) == mor.codomain().edge_multiplicity(v1, v2)
+            preimage = [(u1u2, st.edge_multiplicity(*u1u2, check=False), m) for u1u2, m in mor.edge_preimage(v1, v2).items()]
+            assert sum(mm for u1u2, m, mm in preimage) == mor.codomain().edge_multiplicity(v1, v2, check=False)
             term = zero_poly.copy(mutable=True)
             for vps in vp.ordered_splittings(len(preimage), max_sizes=[mm for uv, m, mm in preimage]):
                 coeff = prod(ZZ(mm).binomial(len(vp2)) / ZZ(m).binomial(len(vp2)) for (u1u2, m, mm), vp2 in zip(preimage, vps))
@@ -895,23 +960,34 @@ class Exponent:
                     unfoldings = [[vp2] if u1u2[0] == u1u2[1] else list(vp2.wreath_orbit()) for (u1u2, m, mm), vp2 in zip(preimage, vps)]
                     for vps2 in itertools.product(*unfoldings):
                         exp_psi = Exponent(psi_edge={u1u2: vp2 for (u1u2, m, mm), vp2 in zip(preimage, vps2) if vp2})
-                        if exp_psi.vanishes(mor.domain(), moduli):
-                            continue
-                        term += DecoratedGraphPolynomial({exp_psi: coeff}, False)
+                        term.iadd_exponent_coefficient(exp_psi, coeff)
 
                 else:
                     # edge lifting to edges
                     exp_psi = Exponent(psi_edge={u1u2: vp2 if mor._vertex_images[u1u2[0]] == v1 else vp2.permute((1, 0))
                                                        for (u1u2, m, mm), vp2 in zip(preimage, vps) if vp2})
-                    if exp_psi.vanishes(mor.domain(), moduli):
-                        continue
-                    term += DecoratedGraphPolynomial({exp_psi: coeff}, False)
+                    term.iadd_exponent_coefficient(exp_psi, coeff)
 
-            ans = ans.multiply(term, mor.domain(), moduli)
-            if not ans:
+            psi_edge_lift = psi_edge_lift.multiply(term, st, moduli, base_ring)
+            if not psi_edge_lift:
                 return zero_poly
 
-        return ans
+        # NOTE: above we try to make smartly the product
+        kappa_lift_by_degrees = kappa_lift.by_degrees(nv)
+        psi_leg_lift_by_degrees = psi_leg_lift.by_degrees(nv)
+        psi_edge_lift_by_degrees = psi_edge_lift.by_degrees(nv)
+        data = {}
+        for (kappa_deg, psi_leg_deg, psi_edge_deg) in itertools.product(kappa_lift_by_degrees, psi_leg_lift_by_degrees, psi_edge_lift_by_degrees):
+            vanishes = False
+            for v in st.vertices():
+                if kappa_deg[v] + psi_leg_deg[v] + psi_edge_deg[v] > socle_degree(st._genera[v], st.degree(v, check=False), moduli):
+                    vanishes = True
+                    break
+            if not vanishes:
+                for (kappa_deg, kappa_coeff), (psi_leg_deg, psi_leg_coeff), (psi_edge_deg, psi_edge_coeff) in itertools.product(kappa_lift_by_degrees[kappa_deg], psi_leg_lift_by_degrees[psi_leg_deg], psi_edge_lift_by_degrees[psi_edge_deg]):
+                    data[Exponent(kappa=kappa_deg.kappa, psi_leg=psi_leg_deg.psi_leg, psi_edge=psi_edge_deg.psi_edge)] = kappa_coeff * psi_leg_coeff * psi_edge_coeff
+
+        return DecoratedGraphPolynomial(data, False)
 
     def change_of_basis(self, basis1, basis2, mutable=False):
         r"""
@@ -1132,26 +1208,31 @@ class DecoratedGraphPolynomial(SageObject):
             return -1
         return max(exp.degree() for exp in self._data)
 
-    def change_of_basis(self, basis1, basis2, mutable=None):
+    def by_degrees(self, nv=None):
         r"""
+        Return a dictionary whose keys are degree tuples and keys are lists of
+        pairs ``(exponent, coefficient)``.
+
         EXAMPLES::
 
-            sage: from admcycles.decorated_graph_polynomial import DecoratedGraphPolynomial, Exponent, VectorPartition
-            sage: e = Exponent(kappa={0: (0, 0, 1)}, psi_edge={(0, 0): VectorPartition('(1,1)(1,0)')})
-            sage: p = DecoratedGraphPolynomial({e: 1})
-            sage: q = p.change_of_basis('m', 'p')
-            sage: q
-            (kappa_3)_0*psi_edge(0,0)[(1,1)(1,0)] - (kappa_3)_0*psi_edge(0,0)[(2,1)]
-            sage: q.change_of_basis('p', 'm')
-            (kappa_3)_0*psi_edge(0,0)[(1,1)(1,0)]
+            sage: from admcycles.decorated_graph_polynomial import kappa_monomial, psi_leg_monomial, psi_edge_monomial
+            sage: p = (kappa_monomial(0, [2, 0, 2]) + kappa_monomial(1, [0, 2])) * (psi_edge_monomial(0, 1, [1, 2]) + psi_leg_monomial(1, 0) + psi_leg_monomial(1, 1))
+            sage: by_deg = p.by_degrees()
         """
-        mutable = self._mutable if mutable is None else mutable
-        ans = DecoratedGraphPolynomial({}, False)
-        for exp, coeff in self._data.items():
-            ans.mul_add(exp.change_of_basis(basis1, basis2), coeff)
-        ans._mutable = mutable
-        return ans
+        if not self:
+            return {}
 
+        if nv is None:
+            nv = max(exp.num_verts() for exp in self.exponents()) + 1
+
+        ans = {}
+        for exp, coeff in self._data.items():
+            deg = tuple(exp.degrees(nv))
+            if deg in ans:
+                ans[deg].append((exp, coeff))
+            else:
+                ans[deg] = [(exp, coeff)]
+        return ans
 
     @staticmethod
     def from_decstratum(ds, basis='p'):
@@ -1379,6 +1460,14 @@ class DecoratedGraphPolynomial(SageObject):
         ans._mutable = self._mutable
         return ans
 
+    def iadd_exponent_coefficient(self, exp, coeff):
+        if not self._mutable:
+            raise ValueError('immutable polynomial; change for a copy instead')
+        if exp in self._data:
+            self._data[exp] += coeff
+        else:
+            self._data[exp] = coeff
+
     def __iadd__(self, other):
         if type(self) is not type(other):
             raise TypeError
@@ -1424,10 +1513,10 @@ class DecoratedGraphPolynomial(SageObject):
         dict_add_inplace(self._data, other._data, coeff)
         return self
 
-    def multiply_exponent(self, other, decorated_graph=None, moduli=MODULI_ST, base_ring=ZZ, check=True):
+    def multiply_exponent(self, other, decorated_graph=None, moduli=MODULI_ST, base_ring=ZZ, check_vanishing=True, check=True):
         data = {}
         for exp1, coeff1 in self._data.items():
-            if decorated_graph is not None and exp1.sum_vanishes(other, decorated_graph=decorated_graph, moduli=moduli):
+            if check_vanishing and decorated_graph is not None and exp1.sum_vanishes(other, decorated_graph=decorated_graph, moduli=moduli):
                 continue
 
             for exp, coeff in exp1.add_monomial(other, decorated_graph, base_ring, check).items():
@@ -1440,7 +1529,7 @@ class DecoratedGraphPolynomial(SageObject):
 
         return self._new(data, self._mutable or other._mutable)
 
-    def multiply(self, other, decorated_graph=None, moduli=MODULI_ST, base_ring=ZZ, check=True):
+    def multiply(self, other, decorated_graph=None, moduli=MODULI_ST, base_ring=ZZ, check_vanishing=True, check=True):
         r"""
         Return the multiplication of the polynomials ``self`` and ``other``.
 
@@ -1467,7 +1556,7 @@ class DecoratedGraphPolynomial(SageObject):
         data = {}
         for exp1, coeff1 in self._data.items():
             for exp2, coeff2 in other._data.items():
-                if decorated_graph is not None and exp1.sum_vanishes(exp2, decorated_graph=decorated_graph, moduli=moduli):
+                if check_vanishing and decorated_graph is not None and exp1.sum_vanishes(exp2, decorated_graph=decorated_graph, moduli=moduli):
                     continue
 
                 for exp, coeff in exp1.add_monomial(exp2, decorated_graph, base_ring, check).items():

@@ -1,6 +1,44 @@
 # -*- coding: utf-8 -*-
 r"""
 The strata algebra.
+
+The strata algebra as defined by Pixton (TODO: reference). Its linear basis is
+indexed by certain multigraphs decorated by genus information, markings
+together with kappa and psi decorations. Our graphs always have labeled
+vertices by the integers `0`, `1`, ... An oriented edge is a pair of vertices
+`(u, v)` in the graph.  When we consider an edge, we always consider the pair
+with `u \le v`.
+
+The kappa decoration at each vertex is a polynomial in the variables
+`\kappa_1, \kappa_2, \ldots`.
+
+The psi decorations could appear on edges and markings. They are also
+encoded by polynomials but naturally indexed by edges which do not
+have labels. We use the monomial basis which is symmetric under relabelling
+and makes it unambiguous. More precisely, if we have a multiedge of
+degree 3 between the vertices 0 and 1 the psi-decoration on this
+multi-edge can be considered as elements in `\QQ[x_1, y_1, x_2, y_2, x_3, y_3]`
+invariant under the symmetric group `Sym(3)` acting on the indices (where
+each pair `(x_i, y_i)` corresponds to the decoration on the i-th edge). We
+use the monomial basis on this space indexed by vector partitions
+of dimension 2. Namely
+
+- `vp = [(0,0)]` : `1`
+- `vp = [(1,0)]` : `x_1 + x_2 + x_3`
+- `vp = [(0,1)]` : `y_1 + y_2 + y_3`
+- `vp = [(2,0)]` : `x_1^2 + x_2^2 + x_3^2`
+- `vp = [(1,0)^2]`: `x_1 x_2 + x_1 x_3 + x_2 x_3`
+- `vp = [(1,0),(0,1)]`: `x_1 y_2 + x_1 y_3 + x_2 y_1 + x_2 y_3 + x_3 y_1 + x_3 y_2`
+- \ldots
+
+We use the notation ``psi_edge(u,v)[vp]` to denote the psi decoration on the
+edge `(u,v)` in this monomial basis where `vp` is a vector partition.
+
+For markings, we have the same problem in the presence of repeated markings.
+This time we use monomial basis on univariate polynomial and the monomial basis
+is indexed by standard integer partitions. We use the notation
+``psi_leg(v,i)[p]`` to denote the psi decoration at the legs with label ``i``
+at the vertex ``v``.
 """
 
 import itertools
@@ -31,6 +69,8 @@ from .symmetric_functions import dict_add_inplace
 _CommutativeRings = Rings().Commutative()
 
 
+# TODO: This is currently wrong because of some issues in some "multiplicity" of the morphism
+# that has to be taken into account
 class GenericCommonDegeneration(SageObject):
     r"""
     Generic common degeneration of two stable graphs.
@@ -39,34 +79,37 @@ class GenericCommonDegeneration(SageObject):
 
     EXAMPLES::
 
+        sage: from admcycles.strata_algebra import StrataAlgebra
         sage: from admcycles.decorated_graph import DecoratedGraph, DecoratedGraphMorphism
         sage: from admcycles.symmetric_functions import VectorPartition
         sage: from admcycles.decorated_graph_polynomial import Exponent, DecoratedGraphPolynomial
         sage: from admcycles.strata_algebra import GenericCommonDegeneration
 
+        sage: S = StrataAlgebra(1, 1)
         sage: g = DecoratedGraph([0], [[1]], [(0, 0, 1)])
         sage: g1 = DecoratedGraph([1], [[1]], [])
         sage: g2 = DecoratedGraph([0], [[1]], [(0, 0, 1)])
         sage: m1 = DecoratedGraphMorphism(domain=g, codomain=g1, vertex_images=(0,), edge_preimages={})
         sage: m2 = DecoratedGraphMorphism(domain=g, codomain=g2, vertex_images=(0,), edge_preimages={(0, 0): {(0, 0): 1}})
-        sage: cmd = GenericCommonDegeneration(m1, m2)
+        sage: cmd = GenericCommonDegeneration(S, m1, m2)
 
+        sage: S = StrataAlgebra(0, 5)
         sage: g = DecoratedGraph([0, 0], [[2, 1], [5, 4, 3]], [(0, 1, 1)])
-        sage: cmd = GenericCommonDegeneration(g.identity_morphism(), g.identity_morphism())
+        sage: cmd = GenericCommonDegeneration(S, g.identity_morphism(), g.identity_morphism())
 
+        sage: S = StrataAlgebra(3, 0)
         sage: g = DecoratedGraph([0, 0, 0], [[], [], []], [(0, 0, 1), (0, 1, 3), (1, 2, 1)])
-        sage: cmd = GenericCommonDegeneration(g.identity_morphism(), g.identity_morphism())
+        sage: cmd = GenericCommonDegeneration(S, g.identity_morphism(), g.identity_morphism())
     """
-    def __init__(self, morphism1, morphism2, base_ring=QQ, moduli=MODULI_ST):
+    def __init__(self, strata_algebra, morphism1, morphism2):
         if type(morphism1) is not DecoratedGraphMorphism or type(morphism2) is not DecoratedGraphMorphism:
             raise TypeError('arguments must be decorated graph morphisms')
-        if morphism1._domain != morphism2._domain:
+        if morphism1._domain is not morphism2._domain:
             raise ValueError('invalid pair of morphisms')
         self._domain = morphism1._domain
         self._mor1 = morphism1
         self._mor2 = morphism2
-        self._base_ring = base_ring
-        self._moduli = get_moduli(moduli)
+        self._strata_algebra = strata_algebra
 
         # number of edges in the intersection of the images of m1 and m2
         self._intersection = {}
@@ -87,6 +130,7 @@ class GenericCommonDegeneration(SageObject):
         # compute the excess monomial
         # prod_{e = (h,h')} (-(psi_h + psi_{h'}))
         # where the product is over edges in the intersection
+        base_ring = strata_algebra.base_ring()
         coeff = -base_ring.one() if mtot % 2 else base_ring.one()
         edges = []
         exponents = []
@@ -110,6 +154,18 @@ class GenericCommonDegeneration(SageObject):
     def _repr_(self):
         return 'GenericCommonDegeneration(\n' + str(self._mor1) + ',\n' + str(self._mor2) + ')'
 
+
+    def weight(self):
+        r"""
+        As :class:`DecoratedGraphMorphism` represents several morphisms we
+        need to take some multiplicity into account.
+        """
+        # x2 for each loop in intersection
+        # x2 for each loop that becomes an edge
+        loops = 2 ** (self._mor1._codomain.num_loops() + self._mor2._codomain.num_loops() - self._domain.num_loops())
+
+        return loops * self._mor1._codomain.automorphism_group().cardinality() * self._mor2._codomain.automorphism_group().cardinality()
+
     def polynomial_pullback_and_multiply(self, p1, p2, mutable=False):
         r"""
         Pullback ``p1`` and ``p2`` along respectively the first and second morphism
@@ -124,6 +180,7 @@ class GenericCommonDegeneration(SageObject):
             term = self.exponent_pullback_and_multiply(exp1, exp2)
             term.scalar_multiplication(coeff1 * coeff2, inplace=True)
             ans += term
+        ans.scalar_multiplication(self.weight(), inplace=True)
         if not mutable:
             ans.set_immutable()
         return ans
@@ -133,13 +190,13 @@ class GenericCommonDegeneration(SageObject):
         Helper method for :meth:`polynomial_pullback_and_multiply`.
         """
 ##        print('exponent_pullback_and_multiply(exp1={}, exp2={}'.format(exp1, exp2))
-        p1 = exp1.pullback(self._mor1, self._moduli, base_ring=self._base_ring, check=True)
-        p2 = exp2.pullback(self._mor2, self._moduli, base_ring=self._base_ring, check=True)
+        p1 = exp1.pullback(self._mor1, self._strata_algebra._moduli, base_ring=self._strata_algebra.base_ring(), check=True)
+        p2 = exp2.pullback(self._mor2, self._strata_algebra._moduli, base_ring=self._strata_algebra.base_ring(), check=True)
 ##        print(' p1 = {}'.format(p1))
 ##        print(' p2 = {}'.format(p2))
         ans = DecoratedGraphPolynomial({}, True)
         for (e12, coeff12), (e1, coeff1), (e2, coeff2) in itertools.product(self._excess._data.items(), p1._data.items(), p2._data.items()):
-            if e1.sum_vanishes(e2, e12, decorated_graph=self._domain, moduli=self._moduli):
+            if e1.sum_vanishes(e2, e12, decorated_graph=self._domain, g=self._strata_algebra._g, n=self._strata_algebra._n, moduli=self._strata_algebra._moduli):
 ##                print(' e1={} e2={} e12={} has vanishing product'.format(e1, e2, e12))
                 continue
             term = self.restricted_monomial_product(e12, e1, e2)
@@ -153,6 +210,8 @@ class GenericCommonDegeneration(SageObject):
         Performs the multiplication of ``exp1`` and ``exp2`` coming from the pullbacks of
         polynomials along the two morphisms together with the excess.
         """
+        moduli = self._strata_algebra._moduli
+        base_ring = self._strata_algebra.base_ring()
 ##        print('restricted_monomial_product(exp12={} exp1={}, exp2={})'.format(exp12, exp1, exp2))
         for (u, v, m) in self._domain.edges():
             uv = (u, v)
@@ -162,9 +221,9 @@ class GenericCommonDegeneration(SageObject):
             if m12 != 0 and ((m1 != 0 and m1 != m12) or (m2 != 0 and m2 != m12)):
                 raise NotImplementedError('m1 = {}, m2 = {}, m12 = {}'.format(m1, m2, m12))
 
-        ans = DecoratedGraphPolynomial({exp1: self._base_ring.one()}, True)
-        ans = ans.multiply_exponent(exp2, self._domain, self._moduli, self._base_ring)
-        ans = ans.multiply_exponent(exp12, self._domain, self._moduli, self._base_ring)
+        ans = DecoratedGraphPolynomial({exp1: base_ring.one()}, True)
+        ans = ans.multiply_exponent(exp2, self._domain, moduli, base_ring, False, False)
+        ans = ans.multiply_exponent(exp12, self._domain, moduli, base_ring, False, False)
         return ans
 
 # TODO: for mutable/immutable element, do we assume that all polynomials in the
@@ -319,6 +378,22 @@ class StrataAlgebraElement(ModuleElement):
             sage: d1 * d2
             Graph :      DecoratedGraph([0, 0, 0], [[2, 1], [3], [5, 4]], [(0, 1, 1), (1, 2, 1)])
             Polynomial : 1
+
+            sage: S = StrataAlgebra(1, 2)
+            sage: g = S.irreducible_boundary_divisor()
+            sage: g * g
+            Graph :      DecoratedGraph([0], [[2, 1]], [(0, 0, 1)])
+            Polynomial : -2*psi_edge(0,0)[(1,0)]
+
+            Graph :      DecoratedGraph([0, 0], [[1], [2]], [(0, 1, 2)])
+            Polynomial : 4
+
+            sage: S = StrataAlgebra(2, 0)
+            sage: g1 = S(DecoratedGraph([1, 1], [[], []], [(0, 1, 1)]))
+            sage: g2 = S(DecoratedGraph([0], [[]], [(0, 0, 2)]))
+            sage: g1 * g2
+            Graph :      DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (0, 0, 1), (1, 1, 1)])
+            Polynomial : 2
         """
         if not self._terms:
             return self.copy()
@@ -898,15 +973,16 @@ class StrataAlgebra(UniqueRepresentation, Algebra):
         self._poset._update(rmax, self._moduli)
         data = {}
         for (i, g, common_degenerations) in self._poset._generic_common_degenerations(i1, i2, rmax, self._moduli, True):
+            assert self._poset._graphs[i] is g
             q = DecoratedGraphPolynomial({}, True)
             for m1, m2 in common_degenerations:
-                common_degeneration = GenericCommonDegeneration(m1, m2, self.base_ring(), self._moduli)
+                common_degeneration = GenericCommonDegeneration(self, m1, m2)
                 q += common_degeneration.polynomial_pullback_and_multiply(p1, p2)
             if q:
                 if i in data:
                     data[i] += q
                     if not data[i]:
-                        del deta[i]
+                        del data[i]
                 else:
                     data[i] = q
         return data
