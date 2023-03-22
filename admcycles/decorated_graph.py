@@ -26,6 +26,7 @@ from sage.arith.misc import binomial, factorial
 from sage.graphs.graph import Graph
 from sage.graphs.base.static_sparse_backend import StaticSparseBackend
 from sage.groups.perm_gps.permgroup import PermutationGroup
+from sage.rings.rational_field import QQ
 from sage.sets.disjoint_set import DisjointSet_of_integers
 
 from .integer_list import integer_lists_mod_perm_group, is_trivial_group
@@ -228,6 +229,8 @@ class DecoratedGraph(SageObject):
         r"""
         Build a ``DecoratedGraph`` from a ``StableGraph``.
 
+        The output is a pair ``(stgraph, edge_to_legs_dict)``.
+
         EXAMPLES::
 
             sage: from admcycles.decorated_graph import DecoratedGraph
@@ -322,7 +325,7 @@ class DecoratedGraph(SageObject):
             raise ValueError('not an edge')
         return (u, v)
 
-    def _check_marking(self, l):
+    def _check_marking(self, l, v=None):
         r"""
         TESTS::
 
@@ -343,6 +346,8 @@ class DecoratedGraph(SageObject):
         l = int(l)
         if l < 0:
             raise ValueError('negative marking; must be a non-negative integer')
+        if v is not None and l not in self._markings[v]:
+            raise ValueError('invalid marking at v={}'.format(v))
         return l
 
     def has_edge(self, u, v, check=True):
@@ -434,7 +439,7 @@ class DecoratedGraph(SageObject):
             v = self._check_vertex(v)
         self._genera[v] = int(g)
 
-    def degree(self, v=None):
+    def degree(self, v=None, check=True):
         r"""
         Return the list of degrees or the degree of a single vertex if ``v`` is specified.
 
@@ -450,9 +455,10 @@ class DecoratedGraph(SageObject):
             3
         """
         if v is not None:
-            v = self._check_vertex(v)
+            if check:
+                v = self._check_vertex(v)
             return len(self._markings[v]) + 2 * self._loops[v] + sum(self._graph.edge_label(v, w) for w in self._graph.neighbor_iterator(v))
-        return [self.degree(v) for v in self.vertices()]
+        return [self.degree(v, check) for v in self.vertices()]
 
     def copy(self, mutable=None):
         r"""
@@ -2343,10 +2349,6 @@ class DecoratedGraphMorphism(SageObject):
     methods :meth:`DecoratedGraph.relabelling_morphism` or
     :meth:`DecoratedGraph.edge_contraction_morphism`.
 
-    As with permutations, morphisms are composed from left to right using the
-    operator ``*``. In other words, morphisms should be thought as acting on
-    the right.
-
     EXAMPLES::
 
         sage: from admcycles.decorated_graph import DecoratedGraph, DecoratedGraphMorphism
@@ -2563,7 +2565,7 @@ class DecoratedGraphMorphism(SageObject):
         v = self._domain._check_vertex(v)
         return self._vertex_images[v]
 
-    def vertex_preimage(self, v=None):
+    def vertex_preimage(self, v=None, check=True):
         r"""
         Return the preimage of the vertices (or a singe vertex ``v``) under the morphism.
 
@@ -2590,10 +2592,11 @@ class DecoratedGraphMorphism(SageObject):
                 partition[self._vertex_images[u]].append(u)
             return partition
         else:
-            v = self._codomain._check_vertex(v)
+            if check:
+                v = self._codomain._check_vertex(v)
             return [u for u in self._domain.vertices() if self._vertex_images[u] == v]
 
-    def marking_preimage(self, v, i):
+    def marking_preimage(self, v, i, check=True):
         r"""
         Iterate through the pairs ``(u, m)`` of preimage of ``u`` and
         multiplicity for the ``i``-th marking.
@@ -2610,10 +2613,10 @@ class DecoratedGraphMorphism(SageObject):
             sage: list(m.marking_preimage(0, 3))
             [(1, 1)]
         """
-        v = self._codomain._check_vertex(v)
-        if i not in self._codomain._markings[v]:
-            raise ValueError('marking_preimage: invalid marking')
-        for u in self.vertex_preimage(v):
+        if check:
+            v = self._codomain._check_vertex(v)
+            i = self._codomain._check_marking(i, v)
+        for u in self.vertex_preimage(v, check):
             m = self._domain._markings[u].count(i)
             if m:
                 yield (u, m)
