@@ -1049,12 +1049,12 @@ class StableGraphPoset(SageObject):
                     if modiso:
                         if not is_trivial_group(aut):
                             partition1 = [[] for _ in range(g1.num_verts())]
-                            for v, i in enumerate(vertex_map1):
-                                partition1[i].append(aut._domain_to_gap[v])
+                            for v, vi in enumerate(vertex_map1):
+                                partition1[vi].append(aut._domain_to_gap[v])
                             stab1 = libgap.Stabilizer(aut, partition1, libgap.OnTuplesSets)
                             partition2 = [[] for _ in range(g2.num_verts())]
-                            for v, i in enumerate(vertex_map2):
-                                partition2[i].append(aut._domain_to_gap[v])
+                            for v, vi in enumerate(vertex_map2):
+                                partition2[vi].append(aut._domain_to_gap[v])
                             stab2 = libgap.Stabilizer(aut, partition2, libgap.OnTuplesSets)
                             stab = aut.subgroup(gap_group=libgap.Intersection(stab1, stab2))
                         else:
