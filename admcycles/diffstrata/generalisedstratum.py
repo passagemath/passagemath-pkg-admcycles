@@ -5086,6 +5086,8 @@ class GeneralisedStratum(SageObject):
         #        self._res_cond)
 
         new_stratum = LevelStratum(self._sig_list_H, self.k, self.deck, new_rc, new_leg_dict, canonicalize)
+        if canonicalize:
+            lost_cond = [new_stratum._rename_dict[p] for p in lost_cond]
         # Because only the RCs changed, X.smooth_LG still lives inside this stratum
         # so we can use it to build our new AdditiveGenerator:
         new_AG = new_stratum.additive_generator(((), 0), psis)
@@ -5178,6 +5180,18 @@ class GeneralisedStratum(SageObject):
 
         Returns:
             QQ: integral of psis against self.
+
+        TESTS::
+
+            # This checks that the residue condition is correctly removed
+            # even if the stratum is not in canonical form
+            sage: from admcycles.diffstrata import Stratum
+            sage: X = Stratum((-4,3,2,-5), 2, vanishing_residues=[1])
+            sage: X.evaluate(quiet=True)
+            1
+            sage: X = Stratum((3,2,-5,-4), 2, vanishing_residues=[4])
+            sage: X.evaluate(quiet=True)
+            1
         """
         G = self.smooth_LG
         LG = G.LG
@@ -5276,7 +5290,8 @@ class GeneralisedStratum(SageObject):
         # Because only the RCs changed, G still lives inside this stratum
         # so we can use it to build our new AdditiveGenerator:
         new_AG = new_stratum.additive_generator(((), 0), psis)
-        new_class = new_AG.as_taut() * new_stratum.res_stratum_class(lost_cond)
+        new_lost_cond = [new_stratum._rename_dict[p] for p in lost_cond]
+        new_class = new_AG.as_taut() * new_stratum.res_stratum_class(new_lost_cond)
         result = new_class.evaluate_H(quiet=quiet)
         return result
 
