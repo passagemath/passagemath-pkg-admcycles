@@ -848,6 +848,16 @@ def big_boundary_FZparam(g, r, markings=(), moduli_type=MODULI_ST):
                         yield (len(strata2), which_gen_list, FZ_param, g2, r0, d)
 
 
+def _boundary_FZ_worker(arglist):
+    ngen, r, moduli_type, len_strata2, which_gen_list, FZ_param, g2, r0, d = arglist
+    relation = [0] * ngen
+    for num in range(len_strata2):
+        if which_gen_list[num] != -1:
+            relation[which_gen_list[num]] += FZ_coeff(num, FZ_param, g2, r - r0, tuple(
+                range(1, d + 1)), moduli_type)
+    return vector(QQ, relation, sparse=True)
+
+
 def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1):
     r"""
     EXAMPLES::
@@ -861,14 +871,24 @@ def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1):
     """
     ngen = num_strata(g, r, markings, moduli_type)
     big_FZ_param = big_boundary_FZparam(g, r, markings, moduli_type)
-    
-    for len_strata2, which_gen_list, FZ_param, g2, r0, d in big_FZ_param:
-        relation = [0] * ngen
-        for num in range(len_strata2):
-            if which_gen_list[num] != -1:
-                relation[which_gen_list[num]] += FZ_coeff(num, FZ_param, g2, r - r0, tuple(
-                    range(1, d + 1)), moduli_type)
-        yield vector(QQ, relation, sparse=True)
+
+    if num_cpu==1 or not PEBBLE_INSTALLED:
+        for len_strata2, which_gen_list, FZ_param, g2, r0, d in big_FZ_param:
+            relation = [0] * ngen
+            for num in range(len_strata2):
+                if which_gen_list[num] != -1:
+                    relation[which_gen_list[num]] += FZ_coeff(num, FZ_param, g2, r - r0, tuple(
+                        range(1, d + 1)), moduli_type)
+            yield vector(QQ, relation, sparse=True)
+    else:
+        pool = ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn'))        
+        arglist = ((ngen, r, moduli_type, *bFZ) for bFZ in big_FZ_param)
+
+        future = pool.map(_boundary_FZ_worker, arglist)
+        iterator = future.result()
+
+        for result in iterator:
+            yield result
 
 
 def rels_matrix(g, r, n, symm, moduli_type, usespin):
