@@ -760,8 +760,21 @@ def possibly_new_FZ(g, r, n=0, moduli_type=MODULI_ST):
     return relations
 
 
-@cached_function
 def boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST):
+    r"""
+    EXAMPLES::
+
+        sage: from admcycles.DR.relations import boundary_FZ
+        sage: boundary_FZ(2, 2)
+        [(0, 0, 102, -30, 0, 0, -3, 0),
+         (0, 0, 30, 42, 0, 0, -3, 0),
+         (0, 0, 0, 0, 66, -60, -6, -3),
+         (0, 0, 0, 0, 15, 6, -21, -3/2)]
+    """
+    return(list(generate_boundary_FZ(g, r, markings, moduli_type)))
+
+
+def big_boundary_FZparam(g, r, markings=(), moduli_type=MODULI_ST):
     r"""
     EXAMPLES::
 
@@ -774,9 +787,7 @@ def boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST):
     """
     if moduli_type <= MODULI_SM:
         return []
-    generators = all_strata(g, r, markings, moduli_type)
-    ngen = len(generators)
-    relations = []
+    ngen = num_strata(g, r, markings, moduli_type)
     for r0 in range(1, r):
         strata = all_strata(g, r0, markings, moduli_type)
         for G in strata:
@@ -806,14 +817,7 @@ def boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST):
                         G, i, g2, d, 3 * (r - r0) - g2 - 1)
                     ccccc = 0
                     for FZ_param in rFZpl:
-                        relation = [0] * ngen
-                        for num in range(len(strata2)):
-                            if which_gen_list[num] != -1:
-                                relation[which_gen_list[num]] += FZ_coeff(num, FZ_param, g2, r - r0, tuple(
-                                    range(1, d + 1)), moduli_type)
-                        relations.append(vector(QQ, relation, sparse=True))
-                        ccccc += 1
-    return relations
+                        yield (len(strata2), which_gen_list, FZ_param, g2, r0, d)
 
 
 def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST):
@@ -827,9 +831,12 @@ def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST):
          (0, 0, 0, 0, 66, -60, -6, -3),
          (0, 0, 0, 0, 15, 6, -21, -3/2)]
     """
-    for strata2, which_gen_list, num, FZ_param, g2, r0, d in big_FZ_param:
+    ngen = num_strata(g, r, markings, moduli_type)
+    big_FZ_param = big_boundary_FZparam(g, r, markings, moduli_type)
+    
+    for len_strata2, which_gen_list, FZ_param, g2, r0, d in big_FZ_param:
         relation = [0] * ngen
-        for num in range(len(strata2)):
+        for num in range(len_strata2):
             if which_gen_list[num] != -1:
                 relation[which_gen_list[num]] += FZ_coeff(num, FZ_param, g2, r - r0, tuple(
                     range(1, d + 1)), moduli_type)
