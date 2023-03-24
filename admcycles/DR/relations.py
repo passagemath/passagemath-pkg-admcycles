@@ -395,14 +395,18 @@ def list_all_FZ(g, r, markings=(), moduli_type=MODULI_ST):
     return relations
 
 
-def generate_all_FZ(g, r, markings=(), moduli_type=MODULI_ST):
+def generate_all_FZ(g, r, markings=(), moduli_type=MODULI_ST, quiet=True):
     count = 0
     for rel in interior_FZ(g, r, markings, moduli_type):
         count += 1
+        if not quiet:
+            print(f"Interior relation, total number: {count}")
         yield rel
     if moduli_type > MODULI_SM:
         for rel in boundary_FZ(g, r, markings, moduli_type):
             count += 1
+            if not quiet:
+                print(f"Boundary relation, total number: {count}")
             yield rel
     if not count:
         ngen = num_strata(g, r, markings, moduli_type)
