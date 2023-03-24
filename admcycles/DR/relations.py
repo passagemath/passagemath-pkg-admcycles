@@ -395,6 +395,20 @@ def list_all_FZ(g, r, markings=(), moduli_type=MODULI_ST):
     return relations
 
 
+def generate_all_FZ(g, r, markings=(), moduli_type=MODULI_ST):
+    count = 0
+    for rel in interior_FZ(g, r, markings, moduli_type):
+        count += 1
+        yield rel
+    if moduli_type > MODULI_SM:
+        for rel in boundary_FZ(g, r, markings, moduli_type):
+            count += 1
+            yield rel
+    if not count:
+        ngen = num_strata(g, r, markings, moduli_type)
+        yield [0 for i in range(ngen)]
+
+
 def reduced_FZ_param_list(G, v, g, d, n):
     params = FZ_param_list(n, tuple(range(1, d + 1)))
     graph_params = []
@@ -693,14 +707,25 @@ def interior_FZ(g, r, markings=(), moduli_type=MODULI_ST):
          (473760, -100512, 33984, -10080, 6624, -10080, -288, -72),
          (115920, -12240, 13536, -5040, 1584, -5040, -144, -36)]
     """
+    return list(generate_interior_FZ(g, r, markings, moduli_type))
+
+
+def generate_interior_FZ(g, r, markings=(), moduli_type=MODULI_ST):
+    r"""
+    EXAMPLES::
+
+        sage: from admcycles.DR.relations import generate_interior_FZ
+        sage: list(generate_interior_FZ(2, 2))
+        [(60, -60, 84, 0, 6, 0, 0, 0),
+         (473760, -100512, 33984, -10080, 6624, -10080, -288, -72),
+         (115920, -12240, 13536, -5040, 1584, -5040, -144, -36)]
+    """
     ngen = num_strata(g, r, markings, moduli_type)
-    relations = []
     FZpl = FZ_param_list(3 * r - g - 1, markings)
     for FZ_param in FZpl:
         relation = vector(QQ, [FZ_coeff(i, FZ_param, g, r, markings, moduli_type)
                           for i in range(ngen)], sparse=True)
-        relations.append(relation)
-    return relations
+        yield relation
 
 
 def possibly_new_FZ(g, r, n=0, moduli_type=MODULI_ST):
@@ -789,6 +814,26 @@ def boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST):
                         relations.append(vector(QQ, relation, sparse=True))
                         ccccc += 1
     return relations
+
+
+def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST):
+    r"""
+    EXAMPLES::
+
+        sage: from admcycles.DR.relations import boundary_FZ
+        sage: boundary_FZ(2, 2)
+        [(0, 0, 102, -30, 0, 0, -3, 0),
+         (0, 0, 30, 42, 0, 0, -3, 0),
+         (0, 0, 0, 0, 66, -60, -6, -3),
+         (0, 0, 0, 0, 15, 6, -21, -3/2)]
+    """
+    for strata2, which_gen_list, num, FZ_param, g2, r0, d in big_FZ_param:
+        relation = [0] * ngen
+        for num in range(len(strata2)):
+            if which_gen_list[num] != -1:
+                relation[which_gen_list[num]] += FZ_coeff(num, FZ_param, g2, r - r0, tuple(
+                    range(1, d + 1)), moduli_type)
+        yield vector(QQ, relation, sparse=True)
 
 
 def rels_matrix(g, r, n, symm, moduli_type, usespin):
