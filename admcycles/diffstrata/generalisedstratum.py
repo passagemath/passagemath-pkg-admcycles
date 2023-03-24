@@ -703,6 +703,12 @@ class GeneralisedStratum(SageObject):
             sage: X = Stratum((1,1))
             sage: X.is_empty()
             False
+            sage: X = Stratum((-2,-1,-1), 2)
+            sage: X.is_empty()
+            False
+            sage: X = Stratum((-2,-1,-1), 2, vanishing_residues=[1])
+            sage: X.is_empty()
+            True
         """
         full_residue_matrix_right_kernel_basis = None
 
@@ -949,16 +955,13 @@ class GeneralisedStratum(SageObject):
                     if all_on_line(k, s_ind, [1 for _ in range(s)]):
                         return True
                 s_prime = QQ(s - 1) / 2
-                if s > 0 and s_prime.is_integer() and a == [2 * s_prime - 1, 2 * s_prime - 1] and not b and not c:
-                    # The numers (0, 1, 1) is the only three numbers with entries in
+                if s > 2 and s_prime.is_integer() and a == [2 * s_prime - 1, 2 * s_prime - 1] and not b and not c:
+                    # The are no three numbers with entries in
                     # {0, 1} such that the three numbers are triangluar.
-                    if all_on_line(k, s_ind, [1, 1] + [0 for _ in range(s - 2)]):
-                        return True
-                    if all_on_line(k, s_ind, [0] + [1 for _ in range(s - 1)]):
-                        return True
+                    pass
                 odd_a = [m for m in a if m % 2 == 1]
                 if len(odd_a) == 2 and not b and not c and s != 0:
-                    if s == 1:
+                    if s == 1 and 1 < max(odd_a) + 2:
                         return True
 
         return False
