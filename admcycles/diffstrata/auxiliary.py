@@ -3,8 +3,6 @@ import itertools
 
 # pylint does not know sage
 from sage.misc.flatten import flatten  # pylint: disable=import-error
-from sage.arith.misc import gcd  # pylint: disable=import-error
-from sage.rings.all import ZZ
 from sage.misc.cachefunc import cached_function  # pylint: disable=import-error
 from sage.rings.number_field.number_field import CyclotomicField  # pylint: disable=import-error
 
@@ -293,24 +291,12 @@ def adm_key(k, sig, psis):
     return (k, tuple(sorted_sig), tuple(sorted(ordered_sorted_psis.items())))
 
 
-def primitive_fundamental_class(sig, k_1_virt=False):
+def primitive_fundamental_class(sig):
     r"""
     A wrapper for `admcycles.stratarecursion.Strataclass` that computes the
     fundamental class of the stratum of primitive k-differentials given by sig.
-
-    The option k_1_virt is only for recursive computations.
     """
-    if sig.k == 1:
-        return admcycles.stratarecursion.Strataclass(sig.g, sig.k, sig.sig, virt=k_1_virt)
-
-    Stratum_class = admcycles.stratarecursion.Strataclass(sig.g, sig.k, sig.sig, virt=True)
-    dd = ZZ(gcd([sig.k] + list(sig.sig)))
-    for d in dd.divisors():
-        if d == 1:
-            continue
-        sig_d = admcycles.diffstrata.sig.Signature([ZZ(mu / d) for mu in sig.sig], ZZ(sig.k / d))
-        Stratum_class -= primitive_fundamental_class(sig_d, k_1_virt=True)
-    return Stratum_class
+    return admcycles.stratarecursion.Strataclass(sig.g, sig.k, sig.sig, virt=(sig.k != 1), primitive=True)
 
 
 @cached_function

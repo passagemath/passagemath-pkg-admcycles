@@ -16,6 +16,7 @@ from sage.rings.all import ZZ, QQ
 from sage.misc.cachefunc import cached_function
 from sage.combinat.words.word import Word
 from sage.functions.other import ceil
+from sage.arith.misc import gcd
 
 from .stable_graph import StableGraph
 from admcycles.double_ramification_cycle import DR_cycle
@@ -230,7 +231,7 @@ def twistenum(g, k, mu):
     return list(set(lis))
 
 
-def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', spin=False, spin_conj=False):
+def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', spin=False, spin_conj=False, primitive=False):
     r"""
     Returns the fundamental class of the closure of the stratum of k-differentials in genus g in Mbar_{g,n}
     with vanishing and pole orders mu.
@@ -259,15 +260,15 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
     - ``res_cond``   -- tuple (default: `()`); tuple of residue conditions. Each entry of
       res_cond can be of one of the following two types:
 
-        - an integer i from 1, ..., n indicating a marking pi with mu[i]<0, such that the
-          differential eta is required to have a pole with vanishing residue at the marking.
+        - an integer i from 1, ..., n indicating a marking i with mu[i]<=-k, such that the
+          differential eta is required to have a pole with vanishing (k-)residue at the marking.
 
         - a tuple (c1, ..., cn) of rational numbers indicating that a condition
           c1 * Res_{p1}(eta) + ... + cn * Res_{pn}(eta) = 0
-          is imposed. Currently only implemented for ci in {0,1}.
+          is imposed. Currently only implemented for ci in {0,1} and k=1.
 
       The function then computes the class of the closure of the locus of smooth curves
-      having such a differential eta. Currently only implemented for k=1.
+      having such a differential eta.
 
     - ``xi_power``   -- integer (default: `0`); if positive, returns the pushforward of
       the corresponding power of the first Chern class xi = c_1(O(-1)) of the tautological
@@ -285,6 +286,8 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
     - ``spin_conj``   -- bool (default: `False`); if we assume the conjecture in [CSS21]_ to be true,
       we will compute the spin stratum class by first compute the holomorphic strata of the same genus,
       then use the conjecture to recursively compute the input stratum class
+
+    - ``primitive``  -- bool (default: `False`); if true, only compute the fundamental class of the connected component of the stratum that parametrizes primitive k-differentials (i.e. those k-differentials that are not powers of k'-differentials for some k'<k).
 
     WARNING::
 
@@ -392,6 +395,27 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
         sage: prot = prodtautclass(gamma, protaut=[H1, H2])
         sage: pb.totensorTautbasis(2) == prot.totensorTautbasis(2)
         True
+
+    We test that summing up the components of a stratum gives in fact
+    the stratum::
+
+        sage: (Strataclass(2, 6, (12,), virt=True) - sum(Strataclass(2, 6 // d, (12 // d,), virt=True, primitive=True) for d in [1,2,3,6])).is_zero()
+        True
+
+    We check Conjecture 1.4 from [CGHMS]_ in some genus zero cases::
+
+        sage: def test_conjecture(mu):
+        ....:     for u in range(1, len(mu) - 2):
+        ....:         k = -sum(mu) // 2
+        ....:         A = [m + k for m in mu]
+        ....:         scl = Strataclass(0, k, mu, xi_power=u, virt=True, primitive=True)
+        ....:         v_scl = scl.basis_vector()
+        ....:         drcl = DR_cycle(0, A, d=u, chiodo_coeff=True, rpoly=True)
+        ....:         v_drcl = vector([ui[u] for ui in drcl.basis_vector()])
+        ....:         assert (-1)**u * v_scl == v_drcl
+        sage: test_conjecture((-1,-1,-1,-1))
+        sage: test_conjecture((-1,-1,-1,-3,2))
+        sage: test_conjecture((-1,-1,-1,-4,1))
     """
     n = len(mu)
     R = TautologicalRing(g, n)
@@ -407,6 +431,8 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
         if any(m % 2 != 0 for m in mu):
             raise ValueError('The signature is not of spin type')
         if k > 1:
+            if primitive:
+                raise NotImplementedError("For k>1 spin is only implemented for primitive=False")
             if k % 2 != 1:
                 raise ValueError('The integer k has to be odd if we want to have spin structure.')
             if not spin_conj or not meromorphic or res_cond != () or xi_power != 0:
@@ -416,37 +442,60 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
             method = 'pull'  # in this cases, we do not use diffstrata
 
     if (g == 0) and not (res_cond or xi_power):
-        return R.fundamental_class()
+        if primitive and not gcd(list(mu) + [k]) == 1:
+            return R.zero()
+        else:
+            return R.fundamental_class()
 
     if all(m == 0 for m in mu) and not (res_cond or xi_power):
-        return -R.fundamental_class() if spin else R.fundamental_class()
+        if primitive and k > 1:
+            return R.zero()
+        else:
+            return -R.fundamental_class() if spin else R.fundamental_class()
 
-    if method == 'diffstrata' or xi_power > 0 or any(isinstance(rc, Iterable) for rc in res_cond):
-        # preprocessing residue conditions
-        fancy_res_cond = []
-        for rc in res_cond:
-            if isinstance(rc, Iterable):
-                if not all(a == 0 or a == 1 for a in rc):
-                    raise NotImplementedError('Only residue conditions with coefficients 0,1 implemented.')
-                fancy_res_cond.append([(0, i) for i, a in enumerate(rc) if a == 1])
-            else:
-                fancy_res_cond.append([(0, rc - 1)])
+    if method == 'diffstrata' or xi_power > 0 or any(isinstance(rc, Iterable) for rc in res_cond) or (k > 1 and res_cond):
+        if k == 1:
+            if virt:
+                raise NotImplementedError('virt=True not implemented for method="diffstrata" and k=1')
+            # preprocessing residue conditions
+            fancy_res_cond = []
+            for rc in res_cond:
+                if isinstance(rc, Iterable):
+                    if not all(a == 0 or a == 1 for a in rc):
+                        raise NotImplementedError('Only residue conditions with coefficients 0,1 implemented.')
+                    fancy_res_cond.append([(0, i) for i, a in enumerate(rc) if a == 1])
+                else:
+                    fancy_res_cond.append([(0, rc - 1)])
 
-        X = admcycles.diffstrata.generalisedstratum.GeneralisedStratum(
-            sig_list=[admcycles.diffstrata.sig.Signature(tuple(mu))], res_cond=fancy_res_cond)
+            X = admcycles.diffstrata.generalisedstratum.GeneralisedStratum(
+                sig_list=[admcycles.diffstrata.sig.Signature(tuple(mu))], res_cond=fancy_res_cond)
 
-        elgtclass = X.xi ** xi_power  # ELGTautClass of the xi class with power
+            elgtclass = X.xi_pow(xi_power)  # ELGTautClass of the xi class with power
 
-        if spin:  # if spin, we turn the ELGTautClass into spin version
-            elgtspin = admcycles.diffstrata.spinstratum.ELGT_addspin(elgtclass)
-            return elgtspin.to_prodtautclass_spin().pushforward()
+            if spin:  # if spin, we turn the ELGTautClass into spin version
+                elgtspin = admcycles.diffstrata.spinstratum.ELGT_addspin(elgtclass)
+                return elgtspin.to_prodtautclass_spin().pushforward()
 
-        return elgtclass.to_prodtautclass().pushforward()
+            return elgtclass.to_prodtautclass().pushforward()
+        else:
+            if any(isinstance(rc, Iterable) for rc in res_cond):
+                raise NotImplementedError('Residue conditions of the form (c1, ..., cn) only implemented for k=1')
+            if spin:
+                raise NotImplementedError
+            if not primitive:
+                raise NotImplementedError("xi_pow>0 and k>1 only implemented for primitive=True")
+            if not virt:
+                raise ValueError('The combination of virt=False and primitive=True is not sensible for k>1')
+            X = admcycles.diffstrata.generalisedstratum.Stratum(
+                mu, k, vanishing_residues=res_cond)
+
+            elgtclass = X.zeta_pow(xi_power)  # ELGTautClass of the xi class with power
+            return elgtclass.to_prodtautclass().pushforward()
 
     if len(res_cond) > 0:
         # res_cond = tuple(res_cond) # make sure it is of type tuple
         if not k == 1:
-            raise NotImplementedError('Residue conditions only implemented for k=1')
+            raise RuntimeError('Residue conditions for k>1 should have been handled before')
         if virt:
             raise ValueError('Residue conditions not compatible with virt=True')
 
@@ -498,7 +547,18 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
     if k > 1 and not meromorphic and not virt:
         # all entries divisible by k and nonnegative AND user wants a codim g-1 class
         # return the corresponding stratum of abelian differentials
+        if primitive:
+            raise ValueError('The combination of virt=False and primitive=True is not sensible for k>1')
         return Strataclass(g, 1, tuple(m // k for m in mu))
+
+    if primitive and k > 1:
+        ans = Strataclass(g, k, mu, virt=True)
+        # We substract the non-primitive compunents
+        for d in gcd(list(mu) + [k]).divisors():
+            if d == 1:
+                continue
+            ans -= Strataclass(g, k // d, [m // d for m in mu], virt=True, primitive=True)
+        return ans
 
     ordering_permutation = Word(mu).standard_permutation().inverse()
     ordering_dict = {i + 1: j for i, j in enumerate(ordering_permutation)}
