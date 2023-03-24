@@ -740,13 +740,13 @@ def generate_interior_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1):
     """
     ngen = num_strata(g, r, markings, moduli_type)
     FZpl = FZ_param_list(3 * r - g - 1, markings)
-    if num_cpu==1 or not PEBBLE_INSTALLED:
+    if num_cpu == 1 or not PEBBLE_INSTALLED:
         for FZ_param in FZpl:
             relation = vector(QQ, [FZ_coeff(i, FZ_param, g, r, markings, moduli_type)
                               for i in range(ngen)], sparse=True)
             yield relation
     else:
-        pool = ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn'))        
+        pool = ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn'))
         arglist = ((FZ_param, g, r, markings, moduli_type, ngen) for FZ_param in FZpl)
 
         future = pool.map(_interior_FZ_worker, arglist)
@@ -799,7 +799,7 @@ def boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST):
          (0, 0, 0, 0, 66, -60, -6, -3),
          (0, 0, 0, 0, 15, 6, -21, -3/2)]
     """
-    return(list(generate_boundary_FZ(g, r, markings, moduli_type)))
+    return (list(generate_boundary_FZ(g, r, markings, moduli_type)))
 
 
 def big_boundary_FZparam(g, r, markings=(), moduli_type=MODULI_ST):
@@ -815,7 +815,6 @@ def big_boundary_FZparam(g, r, markings=(), moduli_type=MODULI_ST):
     """
     if moduli_type <= MODULI_SM:
         return []
-    ngen = num_strata(g, r, markings, moduli_type)
     for r0 in range(1, r):
         strata = all_strata(g, r0, markings, moduli_type)
         for G in strata:
@@ -843,7 +842,6 @@ def big_boundary_FZparam(g, r, markings=(), moduli_type=MODULI_ST):
                             G_copy, g, r, markings, moduli_type)
                     rFZpl = reduced_FZ_param_list(
                         G, i, g2, d, 3 * (r - r0) - g2 - 1)
-                    ccccc = 0
                     for FZ_param in rFZpl:
                         yield (len(strata2), which_gen_list, FZ_param, g2, r0, d)
 
@@ -872,7 +870,7 @@ def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1):
     ngen = num_strata(g, r, markings, moduli_type)
     big_FZ_param = big_boundary_FZparam(g, r, markings, moduli_type)
 
-    if num_cpu==1 or not PEBBLE_INSTALLED:
+    if num_cpu == 1 or not PEBBLE_INSTALLED:
         for len_strata2, which_gen_list, FZ_param, g2, r0, d in big_FZ_param:
             relation = [0] * ngen
             for num in range(len_strata2):
@@ -881,7 +879,7 @@ def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1):
                         range(1, d + 1)), moduli_type)
             yield vector(QQ, relation, sparse=True)
     else:
-        pool = ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn'))        
+        pool = ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn'))
         arglist = ((ngen, r, moduli_type, *bFZ) for bFZ in big_FZ_param)
 
         future = pool.map(_boundary_FZ_worker, arglist)
