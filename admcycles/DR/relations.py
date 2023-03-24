@@ -23,6 +23,14 @@ from .evaluation import socle_evaluation
 from .moduli import MODULI_SM, MODULI_ST, MODULI_SMALL, dim_form
 from .utils import get_memory_usage, dprint, remove_duplicates, subsequences, A_list, B_list, aut, simplify_sparse
 
+try:
+    from pebble import ProcessPool
+    import multiprocessing
+    PEBBLE_INSTALLED = True
+except ImportError:
+    # from sage.parallel.decorate import parallel
+    PEBBLE_INSTALLED = False
+
 
 def gorenstein_precompute(g, r1, markings=(), moduli_type=MODULI_ST):
     r3 = dim_form(g, len(markings), moduli_type)
@@ -395,15 +403,15 @@ def list_all_FZ(g, r, markings=(), moduli_type=MODULI_ST):
     return relations
 
 
-def generate_all_FZ(g, r, markings=(), moduli_type=MODULI_ST, quiet=True):
+def generate_all_FZ(g, r, markings=(), moduli_type=MODULI_ST, quiet=True, num_cpu=1):
     count = 0
-    for rel in interior_FZ(g, r, markings, moduli_type):
+    for rel in generate_interior_FZ(g, r, markings, moduli_type, num_cpu):
         count += 1
         if not quiet:
             print(f"Interior relation, total number: {count}")
         yield rel
     if moduli_type > MODULI_SM:
-        for rel in boundary_FZ(g, r, markings, moduli_type):
+        for rel in generate_boundary_FZ(g, r, markings, moduli_type, num_cpu):
             count += 1
             if not quiet:
                 print(f"Boundary relation, total number: {count}")
@@ -714,7 +722,13 @@ def interior_FZ(g, r, markings=(), moduli_type=MODULI_ST):
     return list(generate_interior_FZ(g, r, markings, moduli_type))
 
 
-def generate_interior_FZ(g, r, markings=(), moduli_type=MODULI_ST):
+def _interior_FZ_worker(argtuple):
+    FZ_param, g, r, markings, moduli_type, ngen = argtuple
+    return vector(QQ, [FZ_coeff(i, FZ_param, g, r, markings, moduli_type)
+                       for i in range(ngen)], sparse=True)
+
+
+def generate_interior_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1):
     r"""
     EXAMPLES::
 
@@ -726,10 +740,20 @@ def generate_interior_FZ(g, r, markings=(), moduli_type=MODULI_ST):
     """
     ngen = num_strata(g, r, markings, moduli_type)
     FZpl = FZ_param_list(3 * r - g - 1, markings)
-    for FZ_param in FZpl:
-        relation = vector(QQ, [FZ_coeff(i, FZ_param, g, r, markings, moduli_type)
-                          for i in range(ngen)], sparse=True)
-        yield relation
+    if num_cpu==1 or not PEBBLE_INSTALLED:
+        for FZ_param in FZpl:
+            relation = vector(QQ, [FZ_coeff(i, FZ_param, g, r, markings, moduli_type)
+                              for i in range(ngen)], sparse=True)
+            yield relation
+    else:
+        pool = ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn'))        
+        arglist = ((FZ_param, g, r, markings, moduli_type, ngen) for FZ_param in FZpl)
+
+        future = pool.map(_interior_FZ_worker, arglist)
+        iterator = future.result()
+
+        for result in iterator:
+            yield result
 
 
 def possibly_new_FZ(g, r, n=0, moduli_type=MODULI_ST):
@@ -824,7 +848,7 @@ def big_boundary_FZparam(g, r, markings=(), moduli_type=MODULI_ST):
                         yield (len(strata2), which_gen_list, FZ_param, g2, r0, d)
 
 
-def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST):
+def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1):
     r"""
     EXAMPLES::
 
