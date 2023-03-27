@@ -754,6 +754,7 @@ def generate_interior_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1):
 
         for result in iterator:
             yield result
+        pool.close()
 
 
 def possibly_new_FZ(g, r, n=0, moduli_type=MODULI_ST):
@@ -887,6 +888,7 @@ def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1):
 
         for result in iterator:
             yield result
+        pool.close()
 
 
 def rels_matrix(g, r, n, symm, moduli_type, usespin):
