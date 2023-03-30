@@ -1950,7 +1950,7 @@ def subdivided_edges_to_lin_combs_of_edges(G, EG, FF):
     It is uniquely determined by the following two properties:
      - when you compose with the `summation map' you get the identity
        on the edges of the original graph
-     - it takes ever vector coming by (pairing a flow with a directed cycle) to zero.
+     - the TRANSPOSE of M takes every vector coming by (pairing a flow with a directed cycle) to zero.
 
     INPUT::
 
