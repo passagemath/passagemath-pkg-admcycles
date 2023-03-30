@@ -3650,12 +3650,13 @@ def PL_from_fan_and_ray_values(F, data):
 
 
 # from Aaron Pixton, modified by David Holmes
-# it now allows flows with zeros in; Suzumura consistent (so no strict directed cycles). It *seems* to work. It produces a few duplicate flows, but never mind...
+# it now allows flows with zeros in; no strict directed cycles. It *seems* to work. It produces a few duplicate flows, but never mind...
 def weak_acyclic_flows(weights, legs, edges):
     r"""
-    Calculates the acyclic flows on a graph, balancing out a given
-    set of weights on the vertices (which must sum to zero).
-    Allows to have zero flow on some edges.
+    Calculates the 'weakly acyclic' flows on a graph, balancing out a given
+    set of weights on the vertices (which must sum to zero). Here we mean 
+    that there does not exist a cycle in the graph on which all the flows 
+    point in the same direction with positive values. 
 
     INPUT::
 
