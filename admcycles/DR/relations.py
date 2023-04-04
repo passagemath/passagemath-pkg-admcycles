@@ -746,15 +746,16 @@ def generate_interior_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1):
                               for i in range(ngen)], sparse=True)
             yield relation
     else:
-        pool = ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn'))
-        arglist = ((FZ_param, g, r, markings, moduli_type, ngen) for FZ_param in FZpl)
+        with ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn')) as pool:
+            # pool = ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn'))
+            arglist = ((FZ_param, g, r, markings, moduli_type, ngen) for FZ_param in FZpl)
 
-        future = pool.map(_interior_FZ_worker, arglist)
-        iterator = future.result()
+            future = pool.map(_interior_FZ_worker, arglist)
+            iterator = future.result()
 
-        for result in iterator:
-            yield result
-        pool.close()
+            for result in iterator:
+                yield result
+            pool.close()
 
 
 def possibly_new_FZ(g, r, n=0, moduli_type=MODULI_ST):
@@ -880,15 +881,16 @@ def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1):
                         range(1, d + 1)), moduli_type)
             yield vector(QQ, relation, sparse=True)
     else:
-        pool = ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn'))
-        arglist = ((ngen, r, moduli_type, *bFZ) for bFZ in big_FZ_param)
+        with ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn')) as pool:
+            # pool = ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn'))
+            arglist = ((ngen, r, moduli_type, *bFZ) for bFZ in big_FZ_param)
 
-        future = pool.map(_boundary_FZ_worker, arglist)
-        iterator = future.result()
+            future = pool.map(_boundary_FZ_worker, arglist)
+            iterator = future.result()
 
-        for result in iterator:
-            yield result
-        pool.close()
+            for result in iterator:
+                yield result
+            pool.close()
 
 
 def rels_matrix(g, r, n, symm, moduli_type, usespin):
