@@ -3,6 +3,7 @@ Faber-Zagier relations and pairing in tautological ring
 """
 from copy import copy
 import itertools
+from itertools import islice
 
 # from memory_profiler import profile
 
@@ -858,7 +859,7 @@ def _boundary_FZ_worker(arglist):
     return vector(QQ, relation, sparse=True)
 
 
-def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1):
+def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1, chunksize=100):
     r"""
     EXAMPLES::
 
@@ -883,14 +884,18 @@ def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1):
     else:
         with ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn')) as pool:
             # pool = ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn'))
-            arglist = ((ngen, r, moduli_type, *bFZ) for bFZ in big_FZ_param)
+            arggen = ((ngen, r, moduli_type, *bFZ) for bFZ in big_FZ_param)
 
-            future = pool.map(_boundary_FZ_worker, arglist)
-            iterator = future.result()
+            while True:
+                arglist = islice(arggen, chunksize)
+                if not arglist:
+                    return None
 
-            for result in iterator:
-                yield result
-            pool.close()
+                future = pool.map(_boundary_FZ_worker, arglist)
+                iterator = future.result()
+
+                for result in iterator:
+                    yield result
 
 
 def rels_matrix(g, r, n, symm, moduli_type, usespin):
