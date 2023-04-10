@@ -859,7 +859,7 @@ def _boundary_FZ_worker(arglist):
     return vector(QQ, relation, sparse=True)
 
 
-def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1, chunksize=100):
+def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1, chunksize=100, start=1, quiet=True):
     r"""
     EXAMPLES::
 
@@ -872,6 +872,9 @@ def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1, ch
     """
     ngen = num_strata(g, r, markings, moduli_type)
     big_FZ_param = big_boundary_FZparam(g, r, markings, moduli_type)
+    for i in range(start - 1):
+        next(big_FZ_param)
+    count = start
 
     if num_cpu == 1 or not PEBBLE_INSTALLED:
         for len_strata2, which_gen_list, FZ_param, g2, r0, d in big_FZ_param:
@@ -887,7 +890,7 @@ def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1, ch
             arggen = ((ngen, r, moduli_type, *bFZ) for bFZ in big_FZ_param)
 
             while True:
-                arglist = islice(arggen, chunksize)
+                arglist = tuple(islice(arggen, chunksize))
                 if not arglist:
                     return None
 
@@ -895,7 +898,10 @@ def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1, ch
                 iterator = future.result()
 
                 for result in iterator:
+                    if not quiet:
+                        print(count)
                     yield result
+                    count += 1
 
 
 def rels_matrix(g, r, n, symm, moduli_type, usespin):
