@@ -77,7 +77,7 @@ def DR_cycle_old(g, Avector, d=None, k=None, tautout=True, basis=False):
 #
 ############
 
-def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None, moduli='st', base_ring=QQ, spin=False, coeff_of_power_of_r=None):
+def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None, moduli='st', base_ring=QQ, spin=False, r_power=None):
     r"""Returns the k-twisted Double ramification cycle in genus g and codimension d
     for the partition Avector of k*(2g-2+n). If some elements of Avector are elements of a
     polynomial ring, compute DR-polynomial and substitute the entries of Avector - the result
@@ -115,6 +115,9 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
 
     - ``spin`` -- bool (default: `False`); if True, compute the spin DR-cycle, and
       the input ramification data has to be odd numbers
+
+    - ``r_power`` -- Integer (default: `None`); if not None, return the coefficient of a
+      particular power of the formal variable r
 
     EXAMPLES::
 
@@ -339,7 +342,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
     R = TautologicalRing(g, n, moduli, base_ring=base_ring)
     gens = tautgens(g, n, d, decst=True, moduli=moduli)
 
-    v = vector([DR_coeff_new(decs, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff, spin=spin, coeff_of_power_of_r=coeff_of_power_of_r) for decs in gens])
+    v = vector([DR_coeff_new(decs, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff, spin=spin, r_power=r_power) for decs in gens])
 
     if not chiodo_coeff:
         v *= 1 / ZZ(2)**d
@@ -409,7 +412,7 @@ def DR_coeff_setup(G, g, n, d, Avector, k, chiodo_coeff):
     return exp_list, given_weights, scalar_factor, exp_list_fine
 
 
-def DR_coeff_new(G, g, n, d, Avector, k=0, rpoly=False, chiodo_coeff=False, r_coeff=None, directweights=False, spin=False, coeff_of_power_of_r=None):
+def DR_coeff_new(G, g, n, d, Avector, k=0, rpoly=False, chiodo_coeff=False, r_coeff=None, directweights=False, spin=False, r_power=None):
     r"""
     Computes the coefficient of the decorated stratum G in the DR-cycle.
 
@@ -495,16 +498,16 @@ def DR_coeff_new(G, g, n, d, Avector, k=0, rpoly=False, chiodo_coeff=False, r_co
     # mpoly = interpolate(mrange, mvalues)
     if rpoly:
         if chiodo_coeff:
-            if coeff_of_power_of_r is not None:
-                if coeff_of_power_of_r > mpoly.degree():
+            if r_power is not None:
+                if r_power > mpoly.degree():
                     return 0
-                return mpoly.list()[coeff_of_power_of_r]
+                return mpoly.list()[r_power]
             return mpoly
         else:
-            if coeff_of_power_of_r is not None:
-                if coeff_of_power_of_r > mpoly.degree():
+            if r_power is not None:
+                if r_power > mpoly.degree():
                     return 0
-                return mpoly.list()[coeff_of_power_of_r] * scalar_factor
+                return mpoly.list()[r_power] * scalar_factor
             return mpoly * scalar_factor
     if chiodo_coeff:
         return mpoly.subs(r=0)
