@@ -495,13 +495,13 @@ def DR_coeff_new(G, g, n, d, Avector, k=0, rpoly=False, chiodo_coeff=False, r_co
     # mpoly = interpolate(mrange, mvalues)
     if rpoly:
         if chiodo_coeff:
-            if coeff_of_power_of_r != None:
+            if coeff_of_power_of_r is not None:
                 if coeff_of_power_of_r > mpoly.degree():
                     return 0
                 return mpoly.list()[coeff_of_power_of_r]
             return mpoly
         else:
-            if coeff_of_power_of_r != None:
+            if coeff_of_power_of_r is not None:
                 if coeff_of_power_of_r > mpoly.degree():
                     return 0
                 return mpoly.list()[coeff_of_power_of_r] * scalar_factor

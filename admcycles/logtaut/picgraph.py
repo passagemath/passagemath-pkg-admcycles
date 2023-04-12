@@ -3654,11 +3654,11 @@ def PL_from_fan_and_ray_values(F, data):
 def weak_acyclic_flows(weights, legs, edges):
     r"""
     Calculates the 'weakly acyclic' flows on a graph, balancing out a given
-    set of weights on the vertices (which must sum to zero). Here we mean 
-    that there does not exist a cycle in the graph on which all the flows 
-    point in the same direction with positive values. For example, on a 
+    set of weights on the vertices (which must sum to zero). Here we mean
+    that there does not exist a cycle in the graph on which all the flows
+    point in the same direction with positive values. For example, on a
     'circle graph' with 2 edges, a flow which takes zero value on at least
-    one of those edges is always weakly acyclic. 
+    one of those edges is always weakly acyclic.
 
     INPUT::
 
