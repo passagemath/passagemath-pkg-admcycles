@@ -39,6 +39,14 @@ Tautological relations
 
    notebooks/Getzler's relation (and symmetrizing tautological classes)
 
+Logarithmic intersection theory and log-double ramification cycles
+------------------------------------------------------------------
+
+.. toctree::
+   :maxdepth: 1
+
+   notebooks/Logarithmic double ramification cycles
+
 
 Papers with code
 ================

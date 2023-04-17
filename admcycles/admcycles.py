@@ -317,11 +317,13 @@ def deggrfind(Gr, markdic=None):
     - ``dicv``, ``dicl`` are dictionaries giving the morphism of stgraphs from
       Gr to ``degeneration_graph(g,n)[0][r][i][0]`` (``dicv`` for the vertex
       relabelling and ``dicl`` for the leg relabelling)
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import StableGraph, deggrfind
+        sage: deggrfind(StableGraph([0],[[1,4,6]],[(4,6)]))
+        (1, 0, {0: 0}, {1: 1, 4: 2, 6: 3})
     """
-    # global Graph1
-    # global Graph2
-    # global Grdeggrfind
-    # Grdeggrfind = deepcopy(Gr)
     g = Gr.g()
     n = len(Gr.list_markings())
     r = Gr.num_edges()
