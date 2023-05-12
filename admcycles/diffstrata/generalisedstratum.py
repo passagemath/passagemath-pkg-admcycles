@@ -17,6 +17,7 @@ from sage.rings.rational_field import QQ  # pylint: disable=import-error
 from sage.functions.other import factorial  # pylint: disable=import-error
 from sage.combinat.integer_vector_weighted import WeightedIntegerVectors  # pylint: disable=import-error
 from sage.combinat.permutation import Permutations  # pylint: disable=import-error
+from sage.combinat.partition import OrderedPartitions
 from sage.functions.other import binomial  # pylint: disable=import-error
 from sage.symbolic.constants import pi, I  # pylint: disable=import-error
 from sage.misc.misc_c import prod  # pylint: disable=import-error
@@ -4542,6 +4543,61 @@ class GeneralisedStratum(SageObject):
         if not quiet:
             print('Evaluating...')
         return (-1)**self.dim() * tcc.evaluate(quiet=True)
+
+    def euler_char_lin(self, cls, quiet=True):
+        """
+        Compute the euler characteristic of the linear submanifold with class cls.
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata import Stratum
+            sage: X = Stratum((-2,-4,6))
+            sage: cls = X.res_stratum_class([(0, 0)])
+            sage: assert X.euler_char_lin(cls) == Stratum((-2,-4,6), vanishing_residues=[1]).euler_characteristic()
+        """
+        if not cls.is_equidimensional():
+            raise ValueError("cls must be equidimensional")
+        if not cls.psi_list:
+            raise ValueError("cls must be non-zero")
+        dim = self.dim() - cls.psi_list[0][1].degree
+        d = self.dim()
+        ec = self.ZERO
+        for L in range(d + 1):
+            if not quiet:
+                total = len(self.enhanced_profiles_of_length(L, quiet=False))
+                print('Going through %r profiles of length %r...' % (total, L))
+            for i, ep in enumerate(self.enhanced_profiles_of_length(L)):
+                if not quiet:
+                    print('%r / %r, %r:' % (i + 1, total, ep), end=' ')
+                    sys.stdout.flush()
+                p, _ = ep
+                AG = self.additive_generator(ep)
+                if not quiet:
+                    print("Calculating xi at", end=' ')
+                    sys.stdout.flush()
+                ld = (self.bics[b].ell for b in p)
+                ld_prod = 1
+                for l in ld:
+                    ld_prod *= l
+                for part in OrderedPartitions(dim + 1, k=L + 1):
+                    part = [p - 1 for p in part]
+                    prod = self.ONE
+                    for i, e in zip(range(L + 1), part):
+                        if not quiet:
+                            print('level %r' % i, end=' ')
+                            sys.stdout.flush()
+                        Bl = AG.level(i)
+                        if Bl.dim() - e < 0:
+                            prod = self.ZERO
+                            break
+                        prod = self.intersection(prod, self.xi_at_level_pow(i, ep, e), ep)
+                    NGammaTop = part[0] + 1
+                    prod *= ld_prod * NGammaTop
+                    if not quiet:
+                        print('Done.')
+                        sys.stdout.flush()
+                    ec += prod
+        return ((-1)**(dim) * ec * cls).evaluate()
 
     def top_chern_class(self, inside=True, prod=True,
                         top=False, quiet=True, alg='fast'):
