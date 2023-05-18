@@ -2639,6 +2639,7 @@ class DecoratedGraphMorphism(SageObject):
 
     def covered_edges(self):
         r"""
+        Return the multiplicities of edges in the domain which do not degenerate.
         """
         ans = {}
         for edges in self._edge_preimages.values():

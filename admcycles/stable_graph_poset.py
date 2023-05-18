@@ -965,7 +965,7 @@ class StableGraphPoset(SageObject):
             # TODO
             raise NotImplementedError
 
-    def _generic_common_degenerations(self, i1, i2, rmax, moduli, modiso):
+    def _generic_common_degenerations(self, i1, i2, rmax, moduli, modiso, return_sizes=False):
         g1 = self._graphs[i1]
         g2 = self._graphs[i2]
         r1 = self._ranks[i1]
@@ -983,13 +983,13 @@ class StableGraphPoset(SageObject):
             # avoid generating a big list of graphs
             mor1 = g2.trivial_morphism(codomain=g1, check=False)
             mor2 = g2.identity_morphism()
-            yield (i2, g2, [(mor1, mor2)])
+            yield (i2, g2, [((mor1, mor2), 1)]) if return_sizes else (i2, g2, [(mor1, mor2)])
             return
         if not r2:
             # avoid generating a big list of graphs
             mor1 = g1.identity_morphism()
             mor2 = g1.trivial_morphism(codomain=g2, check=False)
-            yield (i1, g1, [(mor1, mor2)])
+            yield (i1, g1, [((mor1, mor2), 1)]) if return_sizes else (i1, g1, [((mor1, mor2), 1)])
             return
 
         def descendants(indices, moduli):
@@ -1033,13 +1033,15 @@ class StableGraphPoset(SageObject):
                         return (tuple(g._act_on_list_on_position(list(x[0]))),
                                 tuple(g._act_on_list_on_position(list(x[1]))))
 
-                    vertex_maps = orbit_representatives(aut, vertex_maps, action)
+                    vertex_maps = orbit_representatives(aut, vertex_maps, action, return_sizes=True)
+                else:
+                    vertex_maps = [(m, 1) for m in vertex_maps]
 
                 # TODO: we might have stabilizer of the g1 and g2 vertex partitions
                 # of g. In that situation, some morphisms could be identified
                 # now we look for generic (g1, g2)-morphisms that is, the union
                 # of the pre-images of the edges of g1 and g2 cover g
-                for vertex_map1, vertex_map2 in vertex_maps:
+                for (vertex_map1, vertex_map2), vertex_map_orbit_size in vertex_maps:
                     morphism_pairs = [(DecoratedGraphMorphism(h, g1, vertex_map1, edge_preimages1, check=False),
                                        DecoratedGraphMorphism(h, g2, vertex_map2, edge_preimages2, check=False))
                                       for edge_preimages1, edge_preimages2 in generic_morphisms(h, g1, g2, vertex_map1, vertex_map2)]
@@ -1064,7 +1066,9 @@ class StableGraphPoset(SageObject):
                             return (x[0].domain_automorphism_action(g),
                                     x[1].domain_automorphism_action(g))
 
-                        morphism_pairs = orbit_representatives(stab, morphism_pairs, action)
+                        morphism_pairs = [(x, vertex_map_orbit_size * orbit_size) for x, orbit_size in orbit_representatives(stab, morphism_pairs, action, return_sizes=True)]
+                        if not return_sizes:
+                            morphism_pairs = [x for x in morphism_pairs]
 
                     all_pairs.extend(morphism_pairs)
 

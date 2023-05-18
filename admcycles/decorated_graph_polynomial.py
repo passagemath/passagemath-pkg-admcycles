@@ -4,6 +4,11 @@ DecoratedGraphPolynomials to decorate pre-stable graphs
 The :class:`Exponent` and :class:`DecoratedGraphPolynomial` below are intended to replace the
 :class:`~admcycles.admcycles.KappaPsiPolynomial` class. It uses the
 :class:`~admcycles.decorated_graph.DecoratedGraph`.
+
+.. TODO:
+
+    Rather than the pair (stage_graph, moduli) pass a list of socle degrees as
+    arguments in all algebra related functions.
 """
 
 import itertools
@@ -841,6 +846,69 @@ class Exponent:
 
         return (kappa, psi)
 
+    def _kappa_pullback(self, mor, socles, base_ring):
+        # TODO: make faster the computation of the kappa part
+        # TODO: use socles to cap the degree efficiently
+        one = base_ring.one()
+        kappa_lift = DecoratedGraphPolynomial({Exponent(): one}, False)
+        for v, t in self.kappa.items():
+            for i, j in enumerate(t):
+                if j:
+                    poly = DecoratedGraphPolynomial({Exponent(kappa={u: tuple_basis(i, i)}): one for u in mor.vertex_preimage(v)}, False)
+                    for _ in range(j):
+                        kappa_lift = kappa_lift.multiply(poly, mor.domain(), moduli, base_ring)
+                        if not kappa_lift:
+                            return kappa_lift
+        return kappa_lift
+
+    def _psi_leg_pullback(self, mor, socles, base_ring):
+        # TODO: when there is no marking multiplicity this could probably be done faster
+        # TODO: use socles to cap the degree efficiently
+        stg = mor._domain
+        one = base_ring.one()
+        psi_leg_lift = DecoratedGraphPolynomial({Exponent(): one}, False)
+        for (v, i), vp in self.psi_leg.items():
+            preimage = [((u, i), stg.marking_multiplicity(i, u, check=False), m) for u, m in mor.marking_preimage(v, i, check=False)]
+            term = DecoratedGraphPolynomial({}, True)
+            for vps in vp.ordered_splittings(len(preimage), max_sizes=[mm for ui, m, mm in preimage]):
+                exp = Exponent(psi_leg={ui: vp2 for (ui, m, mm), vp2 in zip(preimage, vps) if vp2})
+                coeff = prod(ZZ(mm).binomial(len(vp2)) / ZZ(m).binomial(len(vp2)) for (ui, m, mm), vp2 in zip(preimage, vps))
+                term.iadd_exponent_coefficient(exp, coeff)
+            psi_leg_lift = psi_leg_lift.multiply(term, stg, moduli, base_ring)
+            if not psi_leg_lift:
+                return psi_leg_lift
+        return psi_leg_lift
+
+    def _psi_edge_pullback(self, mor, socles, base_ring):
+        # TODO: use socles to cap the degree efficiently
+        stg = mor._domain
+        one = base_ring.one()
+        psi_edge_lift = DecoratedGraphPolynomial({Exponent(): one}, False)
+        for (v1, v2), vp in self.psi_edge.items():
+            preimage = [(u1u2, stg.edge_multiplicity(*u1u2, check=False), m) for u1u2, m in mor.edge_preimage(v1, v2).items()]
+            assert sum(mm for u1u2, m, mm in preimage) == mor.codomain().edge_multiplicity(v1, v2, check=False)
+            term = DecoratedGraphPolynomial({}, True)
+            for vps in vp.ordered_splittings(len(preimage), max_sizes=[mm for uv, m, mm in preimage]):
+                coeff = prod(ZZ(mm).binomial(len(vp2)) / ZZ(m).binomial(len(vp2)) for (u1u2, m, mm), vp2 in zip(preimage, vps))
+                if v1 == v2 and any(u1u2[0] != u1u2[1] for (u1u2, m, mm) in preimage):
+                    # unfold vector partition on loop that became edge
+                    unfoldings = [[vp2] if u1u2[0] == u1u2[1] else list(vp2.wreath_orbit()) for (u1u2, m, mm), vp2 in zip(preimage, vps)]
+                    for vps2 in itertools.product(*unfoldings):
+                        exp_psi = Exponent(psi_edge={u1u2: vp2 for (u1u2, m, mm), vp2 in zip(preimage, vps2) if vp2})
+                        term.iadd_exponent_coefficient(exp_psi, coeff)
+
+                else:
+                    # edge lifting to edges
+                    exp_psi = Exponent(psi_edge={u1u2: vp2 if mor._vertex_images[u1u2[0]] == v1 else vp2.permute((1, 0))
+                                                       for (u1u2, m, mm), vp2 in zip(preimage, vps) if vp2})
+                    term.iadd_exponent_coefficient(exp_psi, coeff)
+
+            psi_edge_lift = psi_edge_lift.multiply(term, stg, moduli, base_ring)
+            if not psi_edge_lift:
+                return psi_edge_lift
+
+        return psi_edge_lift
+
     def pullback(self, mor, moduli=MODULI_ST, base_ring=ZZ, check=True):
         r"""
         Pullback this exponent along the given morphism ``mor``.
@@ -906,6 +974,18 @@ class Exponent:
             sage: m = DecoratedGraphMorphism(g1, g2, (0, 0), edge_preimages={})
             sage: kappa_exponent(0, [2]).pullback(m)
             2*(kappa_1)_0*(kappa_1)_1
+
+        Another genus 1 with four marked points::
+
+            sage: g = DecoratedGraph([0, 0], [[1], [2, 3, 4]], [(0, 1, 2)])
+            sage: m = g.edge_contraction_morphism([(0, 1, 1)])
+            sage: psi_edge_exponent(0, 0).pullback(m)
+            1/2*psi_edge(0,1)[(0,1)]
+
+            sage: g = DecoratedGraph([0, 0], [[1, 2], [3, 4]], [(0, 1, 2)])
+            sage: m = g.edge_contraction_morphism([(0, 1, 1)])
+            sage: psi_edge_exponent(0, 0).pullback(m)
+            1/2*psi_edge(0,1)[(0,1)] + 1/2*psi_edge(0,1)[(1,0)]
         """
         # NOTE: pullback is a morphism algebra so that we only need to do it
         # for a single kappa or a single psi_leg or a single psi_edge
@@ -916,71 +996,24 @@ class Exponent:
         # with identical endpoints. A morphism models all possible such choices
         # and the pullback is a sum over all these choices.
 
-        zero_poly = DecoratedGraphPolynomial({}, False)
+        stg = mor._domain
+        nv = stg.num_verts()
+        if self.degree() > socle_degree(stg.genus(), stg.num_markings(), moduli):
+            return DecoratedGraphPolynomial({}, False)
 
-        st = mor._domain
-        nv = st.num_verts()
-        if self.degree() > socle_degree(st.genus(), st.num_markings(), moduli):
-            return zero_poly
+        socles = [socle_degree(stg._genera[v], stg.degree(v, check=False), moduli) for v in stg.vertices()]
 
-        one = base_ring.one()
-        # TODO: make faster the computation of the kappa part
-        kappa_lift = DecoratedGraphPolynomial({Exponent(): one}, False)
-        for v, t in self.kappa.items():
-            for i, j in enumerate(t):
-                if j:
-                    poly = DecoratedGraphPolynomial({Exponent(kappa={u: tuple_basis(i, i)}): one for u in mor.vertex_preimage(v)}, False)
-                    for _ in range(j):
-                        kappa_lift = kappa_lift.multiply(poly, mor.domain(), moduli, base_ring)
-                        if not kappa_lift:
-                            return zero_poly
-
-        # TODO: when there is no marking multiplicity this could probably be done faster
-        psi_leg_lift = DecoratedGraphPolynomial({Exponent(): one}, False)
-        for (v, i), vp in self.psi_leg.items():
-            preimage = [((u, i), st.marking_multiplicity(i, u, check=False), m) for u, m in mor.marking_preimage(v, i, check=False)]
-            term = zero_poly.copy(mutable=True)
-            for vps in vp.ordered_splittings(len(preimage), max_sizes=[mm for ui, m, mm in preimage]):
-                exp = Exponent(psi_leg={ui: vp2 for (ui, m, mm), vp2 in zip(preimage, vps) if vp2})
-                coeff = prod(ZZ(mm).binomial(len(vp2)) / ZZ(m).binomial(len(vp2)) for (ui, m, mm), vp2 in zip(preimage, vps))
-                term.iadd_exponent_coefficient(exp, coeff)
-            psi_leg_lift = psi_leg_lift.multiply(term, st, moduli, base_ring)
-            if not psi_leg_lift:
-                return zero_poly
-
-        psi_edge_lift = DecoratedGraphPolynomial({Exponent(): one}, False)
-        for (v1, v2), vp in self.psi_edge.items():
-            preimage = [(u1u2, st.edge_multiplicity(*u1u2, check=False), m) for u1u2, m in mor.edge_preimage(v1, v2).items()]
-            assert sum(mm for u1u2, m, mm in preimage) == mor.codomain().edge_multiplicity(v1, v2, check=False)
-            term = zero_poly.copy(mutable=True)
-            for vps in vp.ordered_splittings(len(preimage), max_sizes=[mm for uv, m, mm in preimage]):
-                coeff = prod(ZZ(mm).binomial(len(vp2)) / ZZ(m).binomial(len(vp2)) for (u1u2, m, mm), vp2 in zip(preimage, vps))
-                if v1 == v2 and any(u1u2[0] != u1u2[1] for (u1u2, m, mm) in preimage):
-                    # unfold vector partition on loop that became edge
-                    unfoldings = [[vp2] if u1u2[0] == u1u2[1] else list(vp2.wreath_orbit()) for (u1u2, m, mm), vp2 in zip(preimage, vps)]
-                    for vps2 in itertools.product(*unfoldings):
-                        exp_psi = Exponent(psi_edge={u1u2: vp2 for (u1u2, m, mm), vp2 in zip(preimage, vps2) if vp2})
-                        term.iadd_exponent_coefficient(exp_psi, coeff)
-
-                else:
-                    # edge lifting to edges
-                    exp_psi = Exponent(psi_edge={u1u2: vp2 if mor._vertex_images[u1u2[0]] == v1 else vp2.permute((1, 0))
-                                                       for (u1u2, m, mm), vp2 in zip(preimage, vps) if vp2})
-                    term.iadd_exponent_coefficient(exp_psi, coeff)
-
-            psi_edge_lift = psi_edge_lift.multiply(term, st, moduli, base_ring)
-            if not psi_edge_lift:
-                return zero_poly
-
-        # NOTE: above we try to make smartly the product
-        kappa_lift_by_degrees = kappa_lift.by_degrees(nv)
-        psi_leg_lift_by_degrees = psi_leg_lift.by_degrees(nv)
-        psi_edge_lift_by_degrees = psi_edge_lift.by_degrees(nv)
+        # NOTE: below we can be smarter than iterationg through the product
+        # sometimes already a pair (kappa_deg, psi_leg_deg) is already above
+        # the socle (so that no psi_edge_deg could go with it)
+        kappa_lift_by_degrees = self._kappa_pullback(mor, socles, base_ring).by_degrees(nv)
+        psi_leg_lift_by_degrees = self._psi_leg_pullback(mor, socles, base_ring).by_degrees(nv)
+        psi_edge_lift_by_degrees = self._psi_edge_pullback(mor, socles, base_ring).by_degrees(nv)
         data = {}
         for (kappa_deg, psi_leg_deg, psi_edge_deg) in itertools.product(kappa_lift_by_degrees, psi_leg_lift_by_degrees, psi_edge_lift_by_degrees):
             vanishes = False
-            for v in st.vertices():
-                if kappa_deg[v] + psi_leg_deg[v] + psi_edge_deg[v] > socle_degree(st._genera[v], st.degree(v, check=False), moduli):
+            for v in stg.vertices():
+                if kappa_deg[v] + psi_leg_deg[v] + psi_edge_deg[v] > socles[v]:
                     vanishes = True
                     break
             if not vanishes:

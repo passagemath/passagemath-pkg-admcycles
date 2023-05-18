@@ -553,9 +553,16 @@ def orbit_representatives(group, domain, action, selector=None, return_sizes=Fal
          ((0, 1, 1, 0), 2),
          ((0, 1, 1, 1), 4),
          ((1, 1, 1, 1), 1)]
+
+    TESTS::
+
+        sage: sorted(orbit_representatives(None, [0, 1, 2], None, return_sizes=False))
+        [0, 1, 2]
+        sage: sorted(orbit_representatives(None, [0, 1, 2], None, return_sizes=True))
+        [(0, 1), (1, 1), (2, 1)]
     """
     if is_trivial_group(group):
-        return domain
+        return [(x, 1) for x in domain] if return_sizes else domain
 
     if selector is None:
         def selector(arg):
