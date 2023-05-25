@@ -709,6 +709,8 @@ class StableGraphPoset(SageObject):
 
         if edge_diff == 0:
             if i1 == i2:
+                if relabel1 is None:
+                    relabel1 = tuple(range(nv1))
                 return [tuple(p(v) for v in relabel1) for p in g2.automorphism_group()]
             else:
                 return []
