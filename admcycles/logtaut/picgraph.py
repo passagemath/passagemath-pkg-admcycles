@@ -145,7 +145,7 @@ class PicGraph(StableGraph):
             3
         """
         m = self.multideg
-        return sum([m[i] for i in V])
+        return sum(m[i] for i in V)
 
     # the constant from section 4 of Abreu-Pacini, The Universal...
     def subset_beta(self, V):
@@ -164,7 +164,7 @@ class PicGraph(StableGraph):
             sage: PG.subset_beta([0])
             9/2
         """
-        return self.subset_deg(V) + ZZ(1) / 2 * self.subset_valence(V)
+        return self.subset_deg(V) + ZZ.one() / 2 * self.subset_valence(V)
 
     # checks whether quasi-stable, with respect to the vertex v
     def is_quasistable(self, v, paranoid=False):
@@ -303,7 +303,7 @@ class PicGraph(StableGraph):
         L = self.laplacian()
         M = L.pseudoinverse()
         mm = M * matrix(self.multideg).transpose()
-        mm = mm - matrix([mm[0] for i in range(0, mm.dimensions()[0])])
+        mm = mm - matrix([mm[0] for i in range(mm.dimensions()[0])])
         if mm.denominator() == 1:
             return (True, mm) if certificate else True
         return False
@@ -391,7 +391,7 @@ class PicGraph(StableGraph):
         # d = dim(self.cycle_space())
         # e = len(self.edges())
         # for v in itertools.product(MM, repeat=d):
-        #     newvect = [first[i] + sum([v[f]*BB[f][i] for f in range(0, d)]) for i in range(0, e)]
+        #     newvect = [first[i] + sum([v[f]*BB[f][i] for f in range(d)]) for i in range(e)]
         #     output.append(newvect)
         # return [flow_from_list(self, v) for v in output]
 
@@ -415,7 +415,7 @@ class PicGraph(StableGraph):
         if not flows:
             return Dfan
         if not cones_and_flows:
-            return Dfan, dict()
+            return Dfan, {}
         mcones = Dfan.generating_cones()
         mcones_and_flows = {}
         for C in mcones:
@@ -467,7 +467,7 @@ class PicGraph(StableGraph):
             # This graph EPPG is equipped with the quasi-stable degree. Now we need to also pull back the degree from the original graph, then take the difference.
             EPPG_other_deg = self.pullback_to_subdivision(newE)
             EPPG = PicGraph(EPPGqs.genera(), EPPGqs.legs(), EPPGqs.edges(), [
-                            EPPGqs.multideg[i] - EPPG_other_deg.multideg[i] for i in range(0, len(EPPGqs.genera()))])
+                            EPPGqs.multideg[i] - EPPG_other_deg.multideg[i] for i in range(len(EPPGqs.genera()))])
             if not flows:
                 newfan = EPPG.incomplete_fan(flows=False)
             else:
@@ -475,9 +475,9 @@ class PicGraph(StableGraph):
             biglattice = newfan.lattice()
 
             def oldedgemap(x):
-                i = [a for a in x.dict().keys()][0]
+                i = next(a for a in x.dict())
                 e = newE[i]
-                for j in range(0, len(oldE)):
+                for j in range(len(oldE)):
                     ee = oldE[j]
                     if e[0] == ee[0] or e[1] == ee[1] or e[0] == ee[1] or e[1] == ee[0]:
                         return smalllattice.basis()[j]
@@ -553,7 +553,7 @@ class PicGraph(StableGraph):
         # need to get our hands on list of
         # * maximal cones C of complete fan
         # * extended graph EG and flow FF on EG associated to C
-        polydict = dict()
+        polydict = {}
         for C in (C for C in flow_dict if C.dim() == 3 * g - 3 + n):
             FOG = flow_dict[C][0]
             EG = FOG
@@ -608,7 +608,7 @@ class PicGraph(StableGraph):
         # need to get our hands on list of
         # * maximal cones C of complete fan
         # * extended graph EG and flow FF on EG associated to C
-        polydict = dict()
+        polydict = {}
         for C in (C for C in flow_dict if C.dim() == 3 * g - 3 + n):
             FOG = flow_dict[C][0]
             EG = FOG
@@ -696,7 +696,7 @@ def are_linearly_equivalent(G1, G2):
     if G1.genera() != G2.genera() or G1.legs() != G2.legs() or G1.edges() != G2.edges():
         return False
     G = PicGraph(G1.genera(), G1.legs(), G1.edges(), [
-                 G1.multideg[i] - G2.multideg[i] for i in range(0, len(G1.multideg))])
+                 G1.multideg[i] - G2.multideg[i] for i in range(len(G1.multideg))])
     return G.is_principal()
 
 # I think there is a problem with the next function: it shoudl require that the complement of the subdivided edges forms a connected graph (or something like that).
@@ -807,7 +807,7 @@ class PicPhiGraph(StableGraph):
             sage: PPG.expanded_graph()
             [(0, 1), (0, -1), (0, -1), (0, -1)] [[1, 2, 3], [4, 5, 6, 7], [8, 9], [10, 11]] [(3, 6), (1, 8), (9, 4), (2, 10), (11, 5)]
         """
-        new_genera = self.genera() + [ZZ(0) for a in self.divided_edges()
+        new_genera = self.genera() + [ZZ.zero() for a in self.divided_edges()
                                       ]  # add a vertex in the middle of each edge to be subdivided
         i = max(self.leglist()) + 1  # make sure we don't repeat leg labels
         new_legs = self.legs()
@@ -1129,15 +1129,15 @@ class FlowOnGraph(StableGraph):
         B = self.cycle_basis()
         d = len(self.edges())
         vlist = []
-        for j in range(0, d):
-            a = [0 for i in range(0, d - 1)]
+        for j in range(d):
+            a = [0 for i in range(d - 1)]
             a.insert(j, 1)
             vlist.append(a)
         for b in B:
             vlist.append([b[i] * self.flow[self.edges()[i][0]]
-                         for i in range(0, len(b))])
+                         for i in range(len(b))])
             vlist.append([-b[i] * self.flow[self.edges()[i][0]]
-                         for i in range(0, len(b))])
+                         for i in range(len(b))])
         return Cone(vlist, NN.dual()).dual()
 
     def integrate(self, v, edge_length_dict, val_at_v=0):
@@ -1198,7 +1198,7 @@ def flow_from_list(G, ll):
         [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] {3: 2, 4: -2, 5: 4, 6: -4, 1: 0, 2: 0}
     """
     flowdict = {}
-    for e in range(0, len(G.edges())):
+    for e in range(len(G.edges())):
         flowdict[G.edges()[e][0]] = ll[e]
         flowdict[G.edges()[e][1]] = -ll[e]
     for h in G.list_markings():
@@ -1352,21 +1352,21 @@ class GraphStabilityCondition(ModuleElement):
 
             # TODO: check that g,n agree with parent g,n
             if gamma.num_verts() == 1:
-                return ZZ(0)
+                return ZZ.zero()
 
             if gamma.num_verts() == 2 and gamma.num_edges() == 1:
                 if n == 0:
                     if gamma.genera(v) < gamma.genera(1 - v):
                         return degdict[(gamma.genera(v), ())]
                     elif gamma.genera(v) == gamma.genera(1 - v):
-                        return ZZ(0)
+                        return ZZ.zero()
                     else:
                         return -degdict[(gamma.genera(1 - v), ())]
                 if 1 not in gamma.legs(v):
                     v = 1 - v
-                    sign = -ZZ(1)
+                    sign = -ZZ.one()
                 else:
-                    sign = ZZ(1)
+                    sign = ZZ.one()
                 return sign * degdict[(gamma.genera(v), gamma.list_markings(v))]
 
             if sorted(gamma.genera()) == [0, g - 1] and gamma.num_edges() == 2:
@@ -1386,11 +1386,11 @@ class GraphStabilityCondition(ModuleElement):
 
             if H != gamma or gamma.num_verts() > 2:
                 H.set_immutable()
-                return -sum([zero_weight(H, w) for w in range(H.num_verts()) if w != dicv[v]], ZZ(0))
+                return -sum([zero_weight(H, w) for w in range(H.num_verts()) if w != dicv[v]], ZZ.zero())
 
             # Now we know that gamma has precisely two vertices, at least two edges and no self-edges
             if n == 0:
-                return ZZ(0)  # see Kass-Pagani, Proposition 3.9
+                return ZZ.zero()  # see Kass-Pagani, Proposition 3.9
             # Compute E3 = weight of genus zero vertex in (g=0) -3 edges- (g-2; 1,...,n)
             if g >= 2:
                 E3 = -sum(degdict[(i,)]
@@ -1722,7 +1722,7 @@ class GraphStabilitySpace(UniqueRepresentation, Parent):
 
 # def naive_completeness_check(FF, n):
     # d = FF.dim()
-    # NN = range(0, n)
+    # NN = range(n)
     # out = []
     # for v in itertools.product(NN, repeat=d):
     #     if not FF.support_contains(v):
@@ -1733,15 +1733,15 @@ class GraphStabilitySpace(UniqueRepresentation, Parent):
 # def is_affine_complete_old(FF):
     # d = FF.lattice_dim()
     # posvlist = []
-    # for j in range(0, d):
-    # a = [0 for i in range(0, d-1)]
+    # for j in range(d):
+    # a = [0 for i in range(d-1)]
     # a.insert(j, 1)
     # posvlist.append(a)
     # negvlist = [[-b for b in a] for a in posvlist]
     # conelist = [c for C in FF.cones() for c in C]
-    # for S in powerset(range(0, d)):
+    # for S in powerset(range(d)):
     # if len(S) != 0:
-    # rays = [negvlist[i] for i in S] + [posvlist[i] for i in range(0, d) if not i in S]
+    # rays = [negvlist[i] for i in S] + [posvlist[i] for i in range(d) if not i in S]
     # conelist.append(Cone(rays, lattice = FF.lattice()))
     # try:
     # return Fan(conelist, discard_faces = True).is_complete()
@@ -1872,8 +1872,8 @@ def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
         if max(weights) == 0 and len(flow_dict) == 2 * len(edges):
             return [flow_dict]
         return []
-    i = min([j for j in range(n) if source_constraints[j] >= 0])
-    if source_constraints[i] == 0 and len([x for x in legs[i] if x not in flow_dict]) > 0:
+    i = next(j for j in range(n) if source_constraints[j] >= 0)
+    if source_constraints[i] == 0 and any(x not in flow_dict for x in legs[i]):
         new_weights = copy(weights)
         new_constraints = copy(source_constraints)
         new_flow_dict = copy(flow_dict)
@@ -1911,7 +1911,8 @@ def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
                         break
             if violates_constraints:
                 continue
-            if not set([Lvert[j] for j in range(k) if new_flow[j] == 0]).isdisjoint(set([Lvert[j] for j in range(k) if new_flow[j] > 0])):
+            zero_set = set(Lvert[j] for j in range(k) if new_flow[j] == 0)
+            if any(Lvert[j] in zero_set for j in range(k) if new_flow[j] > 0):
                 continue
             new_weights = copy(weights)
             new_constraints = copy(source_constraints)
@@ -2001,7 +2002,7 @@ def subdivided_edges_to_lin_combs_of_edges(G, EG, FF):
     M = Matrix(Mrows)
     outmatrows = []
     for i in range(nE):
-        Vi = vector(QQ, [0 for a in B] + [0 for a in range(0, i)
+        Vi = vector(QQ, [0 for a in B] + [0 for a in range(i)
                                           ] + [1] + [0 for a in range(nE - i - 1)])
         # outmatrows.append(Vi)
         outmatrows.append(M.solve_right(Vi))
@@ -2319,7 +2320,7 @@ try:
     positive_orthant = cones.nonnegative_orthant
 except NameError:
     def positive_orthant(n):
-        return Cone([[0 for j in range(0, i)] + [1] + [0 for j in range(i, n - 1)] for i in range(n)])
+        return Cone([[0] * i + [1] + [0] * (n - 1 - i) for i in range(n)])
 
 
 class ModuliStableTropicalCurves(StackyFan):
@@ -2414,7 +2415,7 @@ class ModuliStableTropicalCurves(StackyFan):
             (N(1, 1), N(1, 2)) : -2*x0 - 2*x1
             (N(2, 1), N(3, 1)) : -6*x1
         """
-        polydict = dict()
+        polydict = {}
         for gamma in self._maxgraphs:
             Pgamma = self.DRPicGraph(Avector, gamma)
             polydict[gamma] = Pgamma.second_PL_function(phi)
@@ -2448,7 +2449,7 @@ class ModuliStableTropicalCurves(StackyFan):
             (N(1, 1), N(1, 2)) : -1/12*x0 - 1/12*x1 + 1
             (N(2, 1), N(3, 1)) : -1/12*x0 - 1/12*x1 + 1
         """
-        polydict = dict()
+        polydict = {}
         for gamma in self._maxgraphs:
             Pgamma = self.DRPicGraph(Avector, gamma)
             polydict[gamma] = Pgamma.first_PP_function(dmax, phi)
@@ -2489,7 +2490,7 @@ class ModuliStableTropicalCurves(StackyFan):
         dicl.update({i: i for i in range(1, n + 1)})
         Gamma = self._DG[0][r][i][0]
         dicv = dicv_reconstruct(Gamma, gamma, dicl)
-        dice = dict()
+        dice = {}
         for e in gamma.edges():
             ep = (dicl[e[0]], dicl[e[1]])
             if ep in Gamma.edges():
@@ -2580,7 +2581,7 @@ class ModuliStableTropicalCurves(StackyFan):
             # C is coefficient of mono in the correct monomial
             C = f.polynomial((Gamma, positive_orthant(3 * g - 3 + n)))[mono]
             # Now you just have to stick together the correct binomial factors, signs, automorphism factors etc.
-            scalar_factor = ZZ(1) / ds.automorphism_number()
+            scalar_factor = ZZ.one() / ds.automorphism_number()
             scalar_factor *= prod(((-1)**(psi.get(e[0], 0) + psi.get(e[1], 0))) * binomial(
                 psi.get(e[0], 0) + psi.get(e[1], 0), psi.get(e[0], 0)) for e in gamma.edges())
             result += scalar_factor * C * t
@@ -2608,7 +2609,7 @@ def multi_truncate(poly, d):
     """
     R = poly.parent()
     di = poly.dict()
-    return R(dict([(k, c) for k, c in di.items() if sum(k) <= d]))
+    return R({k: c for k, c in di.items() if sum(k) <= d})
 
 # NOTE: replaces admcycles.tautclass
 
@@ -3442,17 +3443,17 @@ def logDR(g, Avector, d=None, phi=None, phiout=False):
     eta = k**2 * R.kappa(1) - \
         sum(Avector[i]**2 * R.psi(i + 1) for i in range(n))
     # exp(-1/2 eta) computed up to codimension d
-    expeta = (-ZZ(1) / 2 * eta).exp(d)
+    expeta = (-ZZ.one() / 2 * eta).exp(d)
 
     # the class f_2
     f2 = M.second_PL_function(Avector, phi)
-    expf2 = sum(ZZ(1) / factorial(j) * (ZZ(1) / 2 * f2)
-                ** j for j in range(d + 1))
+    expf2 = sum((ZZ.one() / 2 * f2)**j / factorial(j)
+                for j in range(d + 1))
 
     # the class f_1
     f1 = M.first_PP_function(Avector, d, phi)
 
-    # expeta=ZZ(1) #TODO: remove once products of taut. classes and PP functions work
+    # expeta=ZZ.one() #TODO: remove once products of taut. classes and PP functions work
     # TODO: for now return tautological and PP part separately
     if phiout:
         return (expeta, (expf2 * f1).truncate(d), phi)
@@ -3628,7 +3629,7 @@ def PL_from_fan_and_ray_values(F, data):
         [N(0, 0, 1), N(0, 1, 1), N(1, 0, 1), N(1, 1, 1)]
     """
     dim = F.dim()
-    di = dict()
+    di = {}
     R = PolynomialRing(QQ, dim, 'x')
     x = R.gens()
     LL = F.lattice()
