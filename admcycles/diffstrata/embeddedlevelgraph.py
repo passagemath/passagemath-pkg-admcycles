@@ -268,8 +268,6 @@ class EmbeddedLevelGraph(SageObject):
         Note that LevelStratum is a GeneralisedStratum together with
         a leg dictionary.
         """
-        if self.LG.is_horizontal():
-            raise NotImplementedError("Cannot extract levels of a graph with horizontal edges!")
         internal_l = self.LG.internal_level_number(l)
         # first, we extract the obvious information from self at this level:
         vv = self.LG.verticesonlevel(internal_l)
@@ -336,6 +334,10 @@ class EmbeddedLevelGraph(SageObject):
         # Now assemble the residue conditions
         res_cond = [[] for _ in conn_comps]
         for (l1, l2) in self.LG.edges + inf_edges:
+            if l1 in all_legs_on_level and l2 in all_legs_on_level:
+                # The edge is horizontal
+                res_cond.append([leg_dict[l1], leg_dict[l2]])
+                continue
             if l2 in all_legs_on_level:
                 assert l1 in legs_to_verts
                 if has_free_pole[legs_to_cc[l1]]:
