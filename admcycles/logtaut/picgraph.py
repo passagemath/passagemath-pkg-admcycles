@@ -314,7 +314,8 @@ class PicGraph(StableGraph):
         a vertex in the middle of each of the given edge, with degree 0.
 
         INPUT:
-            - ``EE`` -- A list which is a subset of the list of edges (as ordered pairs of legs).
+
+        - ``EE`` -- A list which is a subset of the list of edges (as ordered pairs of legs).
 
         EXAMPLES::
 
@@ -432,9 +433,11 @@ class PicGraph(StableGraph):
         Returns complete fan associated to a stability condition.
 
         INPUT:
-            - ``v`` -- Stability parameter.
+
+        - ``v`` -- Stability parameter.
 
         EXAMPLES::
+
             sage: from admcycles.logtaut import *
             sage: V = GraphStabilitySpace(2,2)
             sage: phi = V(0,{(0,(1,2)):1, (1,(1,2)):0.1, (1,(1,)):0.11, (1,):0.15, (2,):0.1})
@@ -679,8 +682,8 @@ def are_linearly_equivalent(G1, G2):
 
     INPUT:
 
-        - ``G1`` -- (PicGraph) first PicGraph
-        - ``G2`` -- (PicGraph) second PicGraph; must have same underlying graph as the first
+    - ``G1`` -- (PicGraph) first PicGraph
+    - ``G2`` -- (PicGraph) second PicGraph; must have same underlying graph as the first
 
     EXAMPLES::
 
@@ -699,7 +702,7 @@ def are_linearly_equivalent(G1, G2):
                  G1.multideg[i] - G2.multideg[i] for i in range(len(G1.multideg))])
     return G.is_principal()
 
-# I think there is a problem with the next function: it shoudl require that the complement of the subdivided edges forms a connected graph (or something like that).
+# I think there is a problem with the next function: it should require that the complement of the subdivided edges forms a connected graph (or something like that).
 
 
 # these should correspond to points on the compactified jacobian a la Abreu-Pacini/(or Esteves or ....)
@@ -1184,10 +1187,10 @@ def flow_from_list(G, ll):
     Take a StableGraph and a list of integers of length equal to number of edges,
     and outputs a FlowOnGraph,  with zero flow on outgoing legs.
 
-    INPUT::
+    INPUT:
 
-        - ``G`` -- (StableGraph)
-        - ``ll`` -- (list) must have same length as number of edges of G
+    - ``G`` -- (StableGraph)
+    - ``ll`` -- (list) must have same length as number of edges of G
 
     EXAMPLES::
 
@@ -1208,8 +1211,11 @@ def flow_from_list(G, ll):
 
 def KassPagani_basis(g, n):
     r"""
+    Return a list of basis vectors.
+
     Parameters
     ----------
+
     g : int
         genus
     n : int
@@ -1217,13 +1223,15 @@ def KassPagani_basis(g, n):
 
     Returns
     -------
-    A list which gives the basis vectors, of the forms
-            - (h,m) : tuple of genus h and tuple m of markings
-                      convention: 1 in m (for n>0), or h<g/2 (for n=0)
-                      [gives weight of associated vertex in graph with 2 vertices, 1 edge]
-            - (i,)  : tuple of integer i, giving index of a marking
-                      connected by 2 edges, with genus 0 vertex carrying precisely marking i
-                      [gives weight of associated vertex in graph with 2 vertices, 1 edge]
+
+    A list which gives the basis vectors, of the forms:
+
+    - (h,m) : tuple of genus h and tuple m of markings
+      convention: 1 in m (for n>0), or h<g/2 (for n=0)
+      [gives weight of associated vertex in graph with 2 vertices, 1 edge]
+    - (i,)  : tuple of integer i, giving index of a marking
+      connected by 2 edges, with genus 0 vertex carrying precisely marking i
+      [gives weight of associated vertex in graph with 2 vertices, 1 edge]
 
     EXAMPLES::
 
@@ -1815,11 +1823,11 @@ def acyclic_flows(weights, legs, edges):
     Calculates the acyclic flows on a graph, balancing out a given
     set of weights on the vertices (which must sum to zero).
 
-    INPUT::
+    INPUT:
 
-        - weights: (list) list of integer weights on the vertices
-        - legs: (list) list of legs of the vertices
-        - edges: (list) list of pairs of legs connected by an edge
+    - weights: (list) list of integer weights on the vertices
+    - legs: (list) list of legs of the vertices
+    - edges: (list) list of pairs of legs connected by an edge
 
     EXAMPLES::
 
@@ -1949,17 +1957,18 @@ def subdivided_edges_to_lin_combs_of_edges(G, EG, FF):
     to edge lengths of subdivided graph.
 
     It is uniquely determined by the following two properties:
-     - when you compose with the `summation map' you get the identity
-       on the edges of the original graph
-     - the TRANSPOSE of M takes every vector coming by (pairing a flow with a directed cycle) to zero.
 
-    INPUT::
+    - when you compose with the ``summation map`` you get the identity
+      on the edges of the original graph
+    - the TRANSPOSE of M takes every vector coming by (pairing a flow with a directed cycle) to zero.
 
-        - G:  (StableGraph) a stable graph
-        - EG: (StableGraph) a subdivision of G;
-              assume: new vertices appended at end of list of vertices for G,
-              edges are built by inserting new legs inside the old edge
-        - FF: (dict) a flow on the edges of EG
+    INPUT:
+
+    - G:  (StableGraph) a stable graph
+    - EG: (StableGraph) a subdivision of G;
+      assume: new vertices appended at end of list of vertices for G,
+      edges are built by inserting new legs inside the old edge
+    - FF: (dict) a flow on the edges of EG
 
     EXAMPLES::
 
@@ -2026,10 +2035,10 @@ class FiniteCat(DiGraph):
 
         INPUT:
 
-            - ``objects`` -- (list) a list of objects; should all have same parent.
-            - ``gen_morphisms`` -- (list) a list of objects; sources and targets should
-              be among the objects. We will add in composites automatically. We require
-              these to have a domain() and a codomain() which are among the given objects.
+        - ``objects`` -- (list) a list of objects; should all have same parent.
+        - ``gen_morphisms`` -- (list) a list of objects; sources and targets should
+          be among the objects. We will add in composites automatically. We require
+          these to have a domain() and a codomain() which are among the given objects.
         """
         self.objects = objects
         self.gen_morphisms = gen_morphisms
@@ -2057,7 +2066,7 @@ class FiniteCat(DiGraph):
         r"""
         Homomorphisms from first to second object.
         """
-        return NotImplementedError, "this is bascially word problem for group presentations"
+        return NotImplementedError("this is basically word problem for group presentations")
 
     # def objects(self):
         # # don't we want to return self.objects here ? Also not good to call function same thing as internal variable objects
@@ -2228,11 +2237,11 @@ class StackyFan(FiniteCat):
     fans of the stacky fan, and facemaps being trivial. In other words, the
     current code does not check compatibility on overlaps.
     """
-    # There are things to decide here. The cone list should probably be complete, but how complete do we want the list of facemaps to be? Shoudl it include all the identities on cones? Is it enough just to include maps between cones of consecutive (or equal) dimensions?
+    # There are things to decide here. The cone list should probably be complete, but how complete do we want the list of facemaps to be? Should it include all the identities on cones? Is it enough just to include maps between cones of consecutive (or equal) dimensions?
     # Lemma: Let C be a strictly convex rational polyhedral cone, and F a face of C. Then there exists a chain of faces F = F_0 \sub F_1 \sub \cdots \sub F_n = C such that each F_i is a face of F_{i + 1} and dim F_i + 1 = dim(F_{i + 1}).
     # Proof. Follows from the fact that maximal faces have dimension 1 less than that of C, and that every proper face is a face of a maximal face. \qed
     # So I think perhaps we just want to include the maps which go between cones of consecutive or equal dimensions.
-    # Or maybe the structure shoudl be a digraph? But then we still have to decide whether we want alll arrows or just a generating set. Is there a nice equivalence on digraphs?
+    # Or maybe the structure should be a digraph? But then we still have to decide whether we want alll arrows or just a generating set. Is there a nice equivalence on digraphs?
     def __init__(self, fans, facemaps):
         r"""
         fans : dictionary sending objects to fans
@@ -2305,7 +2314,7 @@ class StackyFan(FiniteCat):
 def stackify_fan(fan, check=True):
     # Did = End(fan.lattice()).one()
     return StackyFan([fan], [])  # [AbstractFanMorphism(Did, fan, fan)])
-    # FCL = fan.cone_lattice()#this is terribly slow! Can we do somethign faster? Is it always enough to check inclusions of cones of consecutive dimensions?
+    # FCL = fan.cone_lattice()#this is terribly slow! Can we do something faster? Is it always enough to check inclusions of cones of consecutive dimensions?
     # mylist = [a for a in FCL.list()]
     # del mylist[-1]
     # long_morphism_list = list(FCL.chains())
@@ -2343,7 +2352,7 @@ class ModuliStableTropicalCurves(StackyFan):
             # for S in self.strata:
             #     self.fanlist.append(Fan([positive_orthant(S.num_edges())]))
             # StackyFan.__init__(self, {}, [])
-            # I think this needs more thought. On the one hand StackyFan just wants the objects of the category fo be fans. On the other hand, for what we do here it is really important to remember the isomoprhism between the ambient lattive and the free group generated by edges. Shoudl think about the best way to set this up. Maybe a StackyFan together with a dictionary whose keys are stablegraphs and whose elements are the isomoprhisms between the lattice of the standard fan and the free group on the edges? But this is just the same data as an ordering of the edges, which is actualyl given to us by the graph! Hmmm...
+            # I think this needs more thought. On the one hand StackyFan just wants the objects of the category fo be fans. On the other hand, for what we do here it is really important to remember the isomoprhism between the ambient lattive and the free group generated by edges. Should think about the best way to set this up. Maybe a StackyFan together with a dictionary whose keys are stablegraphs and whose elements are the isomoprhisms between the lattice of the standard fan and the free group on the edges? But this is just the same data as an ordering of the edges, which is actually given to us by the graph! Hmmm...
             # I think that by fixing a representative of each stable graph with degeneration_graph, we do have a canonical ordering on the edges
             # So in principle I think all the data needed is there, but probably we should write functions to conveniently access this data.
 
@@ -2623,10 +2632,11 @@ class PiecewisePolynomial(ModuleElement):
         r"""
         INPUT:
 
-        parent : a class:`TautologicalRing`
-        polydict: a dictionary
-         - sending cones to polynomials for non-stacky fans
-         - sending objects to PiecewisePolynomials on their associated fan, for stacky fans
+        parent: a class:`TautologicalRing`
+        polydict: a dictionary:
+
+        - sending cones to polynomials for non-stacky fans
+        - sending objects to PiecewisePolynomials on their associated fan, for stacky fans
         """
         ModuleElement.__init__(self, parent)
 
@@ -3655,17 +3665,19 @@ def PL_from_fan_and_ray_values(F, data):
 def weak_acyclic_flows(weights, legs, edges):
     r"""
     Calculates the 'weakly acyclic' flows on a graph, balancing out a given
-    set of weights on the vertices (which must sum to zero). Here we mean
+    set of weights on the vertices (which must sum to zero).
+
+    Here we mean
     that there does not exist a cycle in the graph on which all the flows
     point in the same direction with positive values. For example, on a
     'circle graph' with 2 edges, a flow which takes zero value on at least
     one of those edges is always weakly acyclic.
 
-    INPUT::
+    INPUT:
 
-        - weights: (list) list of integer weights on the vertices
-        - legs: (list) list of legs of the vertices
-        - edges: (list) list of pairs of legs connected by an edge
+    - weights: (list) list of integer weights on the vertices
+    - legs: (list) list of legs of the vertices
+    - edges: (list) list of pairs of legs connected by an edge
 
     EXAMPLES::
 
