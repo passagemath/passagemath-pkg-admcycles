@@ -13,30 +13,30 @@ def identify_class(tautring, d, pairfunction=None, pullfunction=None,
     intersection pairing with classes in complementary degree
     and/or its pullback under boundary gluing morphisms.
 
-    INPUT::
+    INPUT:
 
-        - tautring (TautologicalRing) : ring containing the class that
-          is to be identified
+    - tautring (TautologicalRing) : ring containing the class that
+      is to be identified
 
-        - d (integer): degree of the class
+    - d (integer): degree of the class
 
-        - pairfunction (function, optional): function taking classes in
-          complementary degree and returning the intersection product with
-          the desired class
+    - pairfunction (function, optional): function taking classes in
+      complementary degree and returning the intersection product with
+      the desired class
 
-        - pullfunction (function, optional): function taking stable graphs
-          with at most two vertices and returning the prodtautclass obtained
-          by pulling back the desired class under the associated boundary
-          gluing map
+    - pullfunction (function, optional): function taking stable graphs
+      with at most two vertices and returning the prodtautclass obtained
+      by pulling back the desired class under the associated boundary
+      gluing map
 
-        - kappapsifunction (function, optional): function taking as arguments
-          a list, dictionary and TautologicalClass (giving a polynomial in
-          kappa and psi-classes) and returning the intersection product of
-          the desired class with this polynomial (or None)
+    - kappapsifunction (function, optional): function taking as arguments
+      a list, dictionary and TautologicalClass (giving a polynomial in
+      kappa and psi-classes) and returning the intersection product of
+      the desired class with this polynomial (or None)
 
-        - check (bool, default = False) : whether to use FZ relations to
-          verify that intersection numbers/pullbacks are consistent with
-          known tautological relations
+    - check (bool, default = False) : whether to use FZ relations to
+      verify that intersection numbers/pullbacks are consistent with
+      known tautological relations
 
     EXAMPLES::
 
@@ -141,24 +141,21 @@ def Pullback_Matrices(g, n, d, ind_list=None):
     Compute the pullback matrices of given degree d and list of
     boundary stratum.
 
-    INPUT::
+    INPUT:
 
-
-        - ind_list (list): the list of indices of the boundary stratum,
-                           0 indicates the first nontrivial graph
-                           appearing in the generator
-                           list of degree d tautological classes
+    - ind_list (list): the list of indices of the boundary stratum,
+      0 indicates the first nontrivial graph appearing in the generator
+      list of degree d tautological classes
 
     EXAMPLES::
 
-    sage: from admcycles.identify_classes import Pullback_Matrices
-    sage: from admcycles import TautologicalRing
-    sage: Pullback_Matrices(1, 2, 1)
-    [
-    [1]  [1]
-    [0], [1]
-    ]
-
+        sage: from admcycles.identify_classes import Pullback_Matrices
+        sage: from admcycles import TautologicalRing
+        sage: Pullback_Matrices(1, 2, 1)
+        [
+        [1]  [1]
+        [0], [1]
+        ]
     """
     L1 = admcycles.admcycles.tautgens(g, n, d)
     Listgen1 = admcycles.admcycles.generating_indices(g, n, d)
@@ -191,16 +188,14 @@ def solve_perfect_pairing(g, n, d, list_evaluate):
     its intersection pairing
     with classes in complementary degree.
 
-    INPUT::
+    INPUT:
 
+    - list_evaluate (list) : the list of intersection numbers
 
-        - list_evaluate (list) : the list of intersection numbers
-
-        - list_dual_classes (list): a list of classes of dual codimension
-                                    one wants to compute the intersection
-                                    (the program will complete the list
-                                    such that one obtain a full rank matrix)
-
+    - list_dual_classes (list): a list of classes of dual codimension
+                                one wants to compute the intersection
+                                (the program will complete the list
+                                such that one obtain a full rank matrix)
 
     EXAMPLES::
 
@@ -235,15 +230,14 @@ def solve_clutch_pullback(g, n, d, bdiv_indices, pullback_classes):
     Identify a tautological class in degree d by specifying its pullback
     under boundary gluing morphisms.
 
-    INPUT::
+    INPUT:
 
-
-        - bdiv_indices(list) : the list of indices of boundary
-                               stratum(the first nontrivial graph in
-                               tautgen list will be indexed
-                               by 0) to which we will pullback
-        - pullback_classes(list) : the list of pullbacks of the tautological
-                                    class with respect to the bdiv listed
+    - bdiv_indices(list) : the list of indices of boundary
+                           stratum(the first nontrivial graph in
+                           tautgen list will be indexed
+                           by 0) to which we will pullback
+    - pullback_classes(list) : the list of pullbacks of the tautological
+                                class with respect to the bdiv listed
 
     EXAMPLES::
 
