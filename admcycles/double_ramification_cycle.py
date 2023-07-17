@@ -458,7 +458,7 @@ def DR_coeff_new(G, g, n, d, Avector, k=0, rpoly=False, chiodo_coeff=False, r_co
             return 0  # vertices can only carry powers of kappa_1, no higher kappas allowed
 
         # value from which on the Pixton-sum below will be polynomial in m
-        m0 = ceil(sum([abs(i) for i in Avector]) / ZZ(2)) + g * abs(k)
+        m0 = ceil(sum([abs(i) for i in Avector])) + g * abs(k)
         # TODO: verify this is still ok with chiodo_coeff
 
         exp_list, given_weights, scalar_factor, exp_list_fine = DR_coeff_setup(G, g, n, d, Avector, k, chiodo_coeff)
