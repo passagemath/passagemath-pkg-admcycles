@@ -13,7 +13,7 @@ import admcycles.DR as DR
 
 from sage.combinat.subset import Subsets
 from sage.arith.all import factorial
-from sage.functions.other import floor, ceil
+from sage.functions.other import floor
 from sage.misc.misc_c import prod
 from sage.rings.all import PolynomialRing, QQ, ZZ
 from sage.modules.free_module_element import vector
@@ -440,6 +440,20 @@ def DR_coeff_new(G, g, n, d, Avector, k=0, rpoly=False, chiodo_coeff=False, r_co
         -49/4
         sage: DR_coeff_new(gamma,0,0,0,([0],[7,-7]), directweights=True)
         1/2
+
+    TESTS:
+
+    Check that https://gitlab.com/modulispaces/admcycles/-/issues/124 is
+    solved::
+
+        sage: from admcycles.admcycles import decstratum
+        sage: gamma = StableGraph([0, 1, 1], [[1, 2, 8], [4, 5, 9, 10], [3, 11]], [(8, 9), (10, 11)])
+        sage: G = decstratum(gamma)
+        sage: k, A = (-5, [-50, -50, 0, 0, 65])
+        sage: DR_coeff_new(G, 2, 5, 2, A,k,False,False,None)
+        902500
+        sage: (k-A[0]-A[1])^2 * (2*k-A[2])^2
+        902500
     """
     if directweights:
         gamma = G
@@ -458,7 +472,7 @@ def DR_coeff_new(G, g, n, d, Avector, k=0, rpoly=False, chiodo_coeff=False, r_co
             return 0  # vertices can only carry powers of kappa_1, no higher kappas allowed
 
         # value from which on the Pixton-sum below will be polynomial in m
-        m0 = ceil(sum([abs(i) for i in Avector])) + g * abs(k)
+        m0 = (sum([abs(i) for i in Avector]) + (2 * g - 2 + n) * abs(k)) / ZZ(2) - abs(k)
         # TODO: verify this is still ok with chiodo_coeff
 
         exp_list, given_weights, scalar_factor, exp_list_fine = DR_coeff_setup(G, g, n, d, Avector, k, chiodo_coeff)
