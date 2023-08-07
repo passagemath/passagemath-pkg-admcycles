@@ -637,10 +637,12 @@ class LevelGraph(SageObject):
             for pp in itertools.permutations(p[1:]):
                 yield [p[0]] + list(pp)
 
-        def complete_lmap(vs, vmap, part_lmap):
+        def complete_lmap(vs, vmap, part_lmap, edges_self, edges_other):
             r"""
             Given a map of the vertices vs of self, returs all possible
             completions of the partial leg map.
+            edges_self and edges_other are (subsets of) the edges of self and
+            other that should be preserved.
             """
             cur_part_maps = [part_lmap]
             for v in vs:
@@ -687,6 +689,23 @@ class LevelGraph(SageObject):
                                     cur_part_maps.append(m)
                         if not cur_part_maps:
                             return []
+
+            # make sure that the edges are preserved
+            _cur_part_maps = cur_part_maps
+            cur_part_maps = []
+            for m in _cur_part_maps:
+                bad_map = False
+                eo = edges_other[:]
+                for l1, l2 in edges_self:
+                    if (m[l1], m[l2]) in eo:
+                        eo.remove((m[l1], m[l2]))
+                    elif (m[l2], m[l1]) in eo:
+                        eo.remove((m[l2], m[l1]))
+                    else: 
+                        bad_map = True
+                        break
+                if not bad_map and not eo:
+                    cur_part_maps.append(m)
 
             return cur_part_maps
 
@@ -742,7 +761,7 @@ class LevelGraph(SageObject):
                         part_vmaps.append(vmap_cur)
 
             for vmap_cur in part_vmaps:
-                for lmap_cur in complete_lmap(vs_self, vmap_cur, part_lmap):
+                for lmap_cur in complete_lmap(vs_self, vmap_cur, part_lmap, self.horizontaledgesatlevel(l_self), other.horizontaledgesatlevel(l_other)):
                     yield (vmap_cur, lmap_cur)
 
         # we do some quick tests first
@@ -769,6 +788,8 @@ class LevelGraph(SageObject):
             mus_self = sorted(div(self, v) for v in self.verticesonlevel(l_self))
             mus_other = sorted(div(other, v) for v in other.verticesonlevel(l_other))
             if mus_self != mus_other:
+                return []
+            if len(self.horizontaledgesatlevel(l_self)) != len(other.horizontaledgesatlevel(l_other)):
                 return []
 
         vmap = {}
