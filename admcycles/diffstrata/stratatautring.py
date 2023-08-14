@@ -526,7 +526,7 @@ class GenDegenerationGraph(SageObject):
         A dictionary for each 3-level graph mapping (indices of) BICs of the middle level
         to (indices of) BICs of the enveloping stratum.
 
-        Raises a RuntimeError if
+        Raises a :class:`RuntimeError` if
 
         * either enh_profile is not a 3-level graph
         * or if a degeneration of the middle level is isomorphic

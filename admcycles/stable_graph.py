@@ -63,7 +63,7 @@ class StableGraph(SageObject):
         sage: StableGraph([0], [[1]], [])
         [0] [[1]] []
 
-    If the input is invalid a ``ValueError`` is raised::
+    If the input is invalid a :class:`ValueError` is raised::
 
         sage: StableGraph([0, 0], [[1], [2], [3]], [])
         Traceback (most recent call last):

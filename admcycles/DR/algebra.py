@@ -236,7 +236,7 @@ def check_associativity(g, r1, r2, r3, markings=(), moduli_type=MODULI_ST):
     r"""
     Check associativity of the strata algebra.
 
-    If it fails a ``ValueError`` is raised.
+    If it fails a :class:`ValueError` is raised.
 
     EXAMPLES::
 

@@ -29,6 +29,7 @@ class FileCachedFunction(CachedFunction):
     Preface a function definition with @file_cached_function to wrap it.  When
     the wrapped function is called the following locations are visited to try
     and obtain the output data:
+
     - first the cache in working memory
     - then the local filesystem
     - then the internet If the data is not stored in any of these locations
@@ -42,7 +43,8 @@ class FileCachedFunction(CachedFunction):
     working directory.
 
     A filename is generated from the function arguments.  The default
-    implementation requires that
+    implementation requires that:
+
     - the arguments are hashable and convertible to strings via str(),
     - the resulting strings do not contain any characters not allowed in file
       names.
