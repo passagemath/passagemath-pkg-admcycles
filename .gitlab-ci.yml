@@ -145,7 +145,7 @@ benchmark:
     # Work around https://github.com/conda-forge/sagelib-feedstock/issues/99
     - ln -s `which python` $CONDA_PREFIX/bin/sage-system-python || true
     # Install ASV in a fresh environment
-    - conda create -n asv python='3.8' asv git coreutils
+    - conda create -n asv python='3.8' asv git coreutils virtualenv packaging
     - source activate asv
     # Perform minimal git configuration for ASV
     - git config --global user.name 'CI Benchmark'
