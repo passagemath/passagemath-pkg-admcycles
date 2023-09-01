@@ -5220,7 +5220,7 @@ def _pairvect(argtuple):
     env_var="ADMCYCLES_CACHE_DIR",
     key=file_cache.ignore_args_key([4, 5]),
     filename=file_cache.ignore_args_filename())
-def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1, modp=None, startM=None, starte=0):
+def FZ_conjecture_holds(g, n, d, moduli='st', method='pair', quiet=True, num_cpu=1, modp=None, startM=None, starte=0):
     r"""
     Checks if the set of generalized Faber-Zagier relations [PPZ15]_ in R^d(Mbar_{g,n}) is complete.
 
@@ -5244,12 +5244,18 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1, modp=None
         sage: FZ_conjecture_holds(2,3,1,method='pull')
         True
     """
-    if g < 0 or n < 0 or d < 0 or d > 3 * g - 3 + n:
+    if g < 0 or n < 0 or d < 0:
         return True  # nonsensical cases
+    from .tautological_ring import TautologicalRing
+    R = TautologicalRing(g, n, moduli=moduli)
+    socdeg = R.socle_degree()
+    if d > socdeg:
+        return True  # tautological ring vanishes here
+
     if PEBBLE_INSTALLED:
         pool = ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn'))
-    gi = generating_indices(g, n, d)
-    quotdim = len(gi)
+    gens = R.basis(d)
+    quotdim = len(gens)
 
     if modp is None:
         base_ring = QQ
@@ -5257,15 +5263,12 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1, modp=None
         base_ring = GF(modp)
 
     if method == 'pair':
-        pgens = tautgens(g, n, d)
-        gens = [pgens[i] for i in gi]
         maxedge_gens = max([gamma.num_edges() for a in gens for gamma in a._terms] + [0])
 
         if PEBBLE_INSTALLED:
             from .DR.graph import _all_strata_edgenum
             from .admcycles import Graphtodecstratum
-            from .tautological_ring import TautologicalRing
-            R = TautologicalRing(g, n)
+
             # cogens = tautgens(g, n, 3 * g - 3 + n - d)
             if startM is None:
                 M = matrix(base_ring, 0, quotdim)
@@ -5283,12 +5286,12 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True, num_cpu=1, modp=None
                 print("Beginning intersections")
                 print(f"Basis elements in degree {d}       : {quotdim}")
 
-            for e in range(starte, 3 * g - 3 + n - d + 1):
+            for e in range(starte, socdeg - d + 1):
                 if not quiet:
                     print(f"Beginning intersections with generators of {e} edges.")
 
                 cogens = []
-                for stratum in _all_strata_edgenum(g, 3 * g - 3 + n - d, e, tuple(range(1, n + 1)), moduli_type=get_moduli('st', DRpy=True)):
+                for stratum in _all_strata_edgenum(g, socdeg - d, e, tuple(range(1, n + 1)), moduli_type=get_moduli(moduli, DRpy=True)):
                     cogens.append(R.element_class(R, [Graphtodecstratum(stratum)]))
 
                 open_indices += list(range(len(cogens)))  # add indices of generators with e edges to working list
