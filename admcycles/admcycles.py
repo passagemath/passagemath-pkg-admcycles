@@ -3198,9 +3198,9 @@ def Graphtodecstratum(G):
     url="https://gitlab.com/modulispaces/relations-database/-/raw/master/data/",
     remote_database_list="https://modulispaces.gitlab.io/relations-database/generating_indices_files",
     env_var="ADMCYCLES_CACHE_DIR",
-    key=file_cache.ignore_args_key([3, 4]),
+    key=file_cache.ignore_args_key([3, 4, 6, 7]),
     filename=file_cache.ignore_args_filename())
-def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
+def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st', quiet=True, num_cpu=1):
     r"""
     Return the indices of a basis of `R^r(\bar M_{g,n})` in terms of the standard list of generators.
 
@@ -3285,7 +3285,7 @@ def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
         if FZmethod == 'newrels':
             spinmethod = False
         # r < 3 is an extremely rough first approximation of when it is better to use the FZ approach
-        rel = DR.rels_matrix(g, r, n, symm=0, moduli_type=get_moduli(moduli, DRpy=True), usespin=spinmethod)
+        rel = DR.rels_matrix(g, r, n, symm=0, moduli_type=get_moduli(moduli, DRpy=True), usespin=spinmethod, quiet=quiet, num_cpu=num_cpu)
         if rel.nrows() == 0:  # no relation
             genstobasis.set_cache(list((QQ**rel.ncols()).basis()), *(g, n, r, moduli))
             return list(range(rel.ncols()))

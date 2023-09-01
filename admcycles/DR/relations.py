@@ -822,14 +822,14 @@ def big_boundary_FZparam(g, r, markings=(), moduli_type=MODULI_ST, record=False)
         return []
     filename = f"boundgen_{g}_{r}_{markings}_{moduli_type}.txt"
     if record:
-    	try:
-    	    with open(filename, 'r') as file:
-    	        line = '(0,0,0,0)'
-    	        for line in file:
-    	            pass
-    	        max_stratum, max_rows, _, _ = eval(line)
-    	except (FileNotFoundError, PermissionError, OSError):
-    	    max_stratum, max_rows = 0, 0
+        try:
+            with open(filename, 'r') as file:
+                line = '(0,0,0,0)'
+                for line in file:
+                    pass
+                max_stratum, max_rows, _, _ = eval(line)
+        except (FileNotFoundError, PermissionError, OSError):
+            max_stratum, max_rows = 0, 0
     else:
         max_stratum, max_rows = 0, 0
     for i in range(max_rows):
@@ -930,7 +930,7 @@ def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1, ch
                     count += 1
 
 
-def rels_matrix(g, r, n, symm, moduli_type, usespin):
+def rels_matrix(g, r, n, symm, moduli_type, usespin, quiet=True, num_cpu=1):
     r"""
     Returns a matrix containing all FZ-relations for given ``g``, ``r``, ``n``, ``moduli_type``.
     The relations are invariant under the symmetry action on the first ``symm`` points.
@@ -963,7 +963,7 @@ def rels_matrix(g, r, n, symm, moduli_type, usespin):
         if symm != 0:
             print("FZ_matrix not implemented with symmetry")
             return
-        rel = matrix(list_all_FZ(g, r, get_marks(n, symm), moduli_type))
+        rel = matrix(generate_all_FZ(g, r, get_marks(n, symm), moduli_type, quiet, num_cpu))
         # dprint("memory diff matrix computation for g = %s, n = %s, r = %s, moduli_type = %s, 3spin = %s : %s",
         #        g, r, n, moduli_type, usespin, floor(get_memory_usage() - m))
         return rel
