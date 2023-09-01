@@ -6,6 +6,7 @@ import itertools
 from itertools import islice
 
 # from memory_profiler import profile
+from functools import lru_cache
 
 from sage.misc.cachefunc import cached_function
 from sage.modules.free_module import span
@@ -669,7 +670,7 @@ def FZ_hedge_factor(num, g, r, markings=(), moduli_type=MODULI_ST):
     return hedge_factors
 
 
-# @cached_function
+@lru_cache(maxsize=20000)
 def FZ_coeff(num, FZ_param, g, r, markings=(), moduli_type=MODULI_ST):
     r"""
     EXAMPLES::
@@ -805,7 +806,7 @@ def boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST):
     return (list(generate_boundary_FZ(g, r, markings, moduli_type)))
 
 
-def big_boundary_FZparam(g, r, markings=(), moduli_type=MODULI_ST):
+def big_boundary_FZparam(g, r, markings=(), moduli_type=MODULI_ST, record=False):
     r"""
     EXAMPLES::
 
@@ -816,11 +817,31 @@ def big_boundary_FZparam(g, r, markings=(), moduli_type=MODULI_ST):
          (0, 0, 0, 0, 66, -60, -6, -3),
          (0, 0, 0, 0, 15, 6, -21, -3/2)]
     """
+    from admcycles.admcycles import Graphtodecstratum
     if moduli_type <= MODULI_SM:
         return []
+    filename = f"boundgen_{g}_{r}_{markings}_{moduli_type}.txt"
+    if record:
+    	try:
+    	    with open(filename, 'r') as file:
+    	        line = '(0,0,0,0)'
+    	        for line in file:
+    	            pass
+    	        max_stratum, max_rows, _, _ = eval(line)
+    	except (FileNotFoundError, PermissionError, OSError):
+    	    max_stratum, max_rows = 0, 0
+    else:
+        max_stratum, max_rows = 0, 0
+    for i in range(max_rows):
+        yield None  # give dummy outputs for the rows that will not be computed
+    stratum_count = 0
+    row_count = max_rows
     for r0 in range(1, r):
         strata = all_strata(g, r0, markings, moduli_type)
         for G in strata:
+            stratum_count += 1
+            if record and stratum_count <= max_stratum:
+                continue
             vertex_orbits = graph_count_automorphisms(G, True)
             for i in [orbit[0] for orbit in vertex_orbits]:
                 good = True
@@ -846,7 +867,12 @@ def big_boundary_FZparam(g, r, markings=(), moduli_type=MODULI_ST):
                     rFZpl = reduced_FZ_param_list(
                         G, i, g2, d, 3 * (r - r0) - g2 - 1)
                     for FZ_param in rFZpl:
+                        row_count += 1
                         yield (len(strata2), which_gen_list, FZ_param, g2, r0, d)
+            if record:
+                with open(filename, 'a') as file:
+                    Gr = Graphtodecstratum(G)
+                    file.write(f"({stratum_count}, {row_count}, '{Gr.gamma}', '{Gr.poly}')\n")
 
 
 def _boundary_FZ_worker(arglist):
@@ -859,7 +885,7 @@ def _boundary_FZ_worker(arglist):
     return vector(QQ, relation, sparse=True)
 
 
-def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1, chunksize=100, start=1, quiet=True):
+def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1, chunksize=100, start=1, quiet=True, record=False):
     r"""
     EXAMPLES::
 
@@ -871,7 +897,7 @@ def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1, ch
          (0, 0, 0, 0, 15, 6, -21, -3/2)]
     """
     ngen = num_strata(g, r, markings, moduli_type)
-    big_FZ_param = big_boundary_FZparam(g, r, markings, moduli_type)
+    big_FZ_param = big_boundary_FZparam(g, r, markings, moduli_type, record=record)
     for i in range(start - 1):
         next(big_FZ_param)
     count = start
