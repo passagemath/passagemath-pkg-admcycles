@@ -5499,8 +5499,10 @@ def FZ_conjecture_holds(g, n, d, moduli='st', method='pair', quiet=True, num_cpu
                     if new_rank == quotdim:
                         future.cancel()
                         pool.close()
+                        pool.join()
                         return True
             pool.close()
+            pool.join()
             return (False, M)
         else:
             cogens = tautgens(g, n, 3 * g - 3 + n - d)
