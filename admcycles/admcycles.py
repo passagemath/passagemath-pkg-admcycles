@@ -5246,11 +5246,12 @@ def FZ_conjecture_holds(g, n, d, moduli='st', method='pair', quiet=True, num_cpu
     """
     if g < 0 or n < 0 or d < 0:
         return True  # nonsensical cases
+    from .tautological_ring import TautologicalRing
     R = TautologicalRing(g, n, moduli=moduli)
     socdeg = R.socle_degree()
-    if d > socdec:
+    if d > socdeg:
         return True  # tautological ring vanishes here
-    
+
     if PEBBLE_INSTALLED:
         pool = ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn'))
     gens = R.basis(d)
@@ -5267,8 +5268,7 @@ def FZ_conjecture_holds(g, n, d, moduli='st', method='pair', quiet=True, num_cpu
         if PEBBLE_INSTALLED:
             from .DR.graph import _all_strata_edgenum
             from .admcycles import Graphtodecstratum
-            from .tautological_ring import TautologicalRing
-            
+
             # cogens = tautgens(g, n, 3 * g - 3 + n - d)
             if startM is None:
                 M = matrix(base_ring, 0, quotdim)
