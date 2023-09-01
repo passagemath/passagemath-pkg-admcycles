@@ -25,3 +25,5 @@ from .graph_sum import graph_sum
 from .stratarecursion import Strataclass
 
 from .witten import Wittenrspin
+
+from .hodge_integral import hodge_integral
