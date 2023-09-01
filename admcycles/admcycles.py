@@ -5451,9 +5451,11 @@ def FZ_conjecture_holds(g, n, d, moduli='st', method='pair', quiet=True, num_cpu
 
             # cogens = tautgens(g, n, 3 * g - 3 + n - d)
             if startM is None:
-                M = matrix(base_ring, 0, quotdim)
+                M = matrix(base_ring, quotdim, quotdim)
             else:
                 M = load(startM)
+                if not M.nrows() == quotdim:
+                    M = matrix(base_ring, quotdim, quotdim, M)
             # partition indices of cogens according to number of edges
             # ind_list = [[] for i in range(3 * g - 3 + n - d + 1)]
             # for i, t in enumerate(cogens):
@@ -5465,6 +5467,7 @@ def FZ_conjecture_holds(g, n, d, moduli='st', method='pair', quiet=True, num_cpu
             if not quiet:
                 print("Beginning intersections")
                 print(f"Basis elements in degree {d}       : {quotdim}")
+            new_rank = 0
 
             for e in range(starte, socdeg - d + 1):
                 if not quiet:
@@ -5487,10 +5490,7 @@ def FZ_conjecture_holds(g, n, d, moduli='st', method='pair', quiet=True, num_cpu
                     open_indices.remove(ind)  # remove completed generator from list of open cases
                     global_count += 1
 
-                    if M and M.row(M.nrows() - 1).is_zero():
-                        M = block_matrix(base_ring, [[M[:M.nrows() - 1]], [matrix(base_ring, [v])]], subdivide=False)
-                    else:
-                        M = block_matrix(base_ring, [[M], [matrix(base_ring, [v])]], subdivide=False)
+                    M[new_rank] = v
                     M.echelonize()
                     new_rank = M.rank()
                     if not quiet:
