@@ -641,7 +641,7 @@ class StableGraph(SageObject):
             sage: gr1.is_isomorphic(gr2)
             False
         """
-        if type(self) != type(other):
+        if type(self) is not type(other):
             raise TypeError
 
         sG, svdat, slegs, spart = self._graph()
@@ -2685,7 +2685,7 @@ def GraphIsom(G, H, check=False):
             return []
         P = Permutations(len(gdG[gd]))
         ind = list(range(len(gdG[gd])))
-        VertIm += [[{gdG[gd][i]:gdH[gd][p[i] - 1] for i in ind} for p in P]]
+        VertIm += [[{gdG[gd][i]: gdH[gd][p[i] - 1] for i in ind} for p in P]]
 
     # Now VertIm is a list of the form [[{0:0, 1:1},{0:1, 1:0}], [{2:2}]]
     # Iterate over all possible combinations

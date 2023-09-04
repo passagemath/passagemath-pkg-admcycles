@@ -846,7 +846,7 @@ class GeneralisedStratum(SageObject):
         if return_value == 0:
             return self.ZERO
         if s_taut_class.is_equidimensional() and o_taut_class.is_equidimensional():
-            assert return_value.is_equidimensional(),\
+            assert return_value.is_equidimensional(), \
                 "Product of equidimensional classes is not equidimensional! %s * %s = %s"\
                 % (s_taut_class, o_taut_class, return_value)
         return return_value
@@ -998,7 +998,7 @@ class GeneralisedStratum(SageObject):
         if min_com == amb_enh_profile:
             return 1  # terminating condition, transversal
         else:
-            assert self.codim_one_common_undegenerations(s_enh_profile, o_enh_profile, amb_enh_profile),\
+            assert self.codim_one_common_undegenerations(s_enh_profile, o_enh_profile, amb_enh_profile), \
                 "minimal common undegeneration is %r, ambient profile is %r, but there aren't codim one common undegenerations!"\
                 % (min_com, amb_enh_profile)
         return_list = []
@@ -1020,7 +1020,7 @@ class GeneralisedStratum(SageObject):
             if summand == 0:
                 # product is zero!
                 return self.ZERO
-            assert summand.is_equidimensional(),\
+            assert summand.is_equidimensional(), \
                 "Not all summands in %s of same degree!" % summand
             return_list.append(summand)
         # product over normal bundles:
@@ -1367,7 +1367,7 @@ class GeneralisedStratum(SageObject):
             return False
         # in the irreducible case, we are done:
         if len(self.lookup(s_profile)) == len(self.lookup(o_profile)) == 1:
-            assert self.explicit_leg_maps(o_enh_profile, s_enh_profile),\
+            assert self.explicit_leg_maps(o_enh_profile, s_enh_profile), \
                 "%r and %r contain only one graph, but these are not degenerations!"\
                 % (o_enh_profile, s_enh_profile)
             return True
@@ -1446,12 +1446,12 @@ class GeneralisedStratum(SageObject):
         bool: True if (i,j) is a 3-level graph, False otherwise.
         """
         if j in self.DG.bot_to_bic(i).values():
-            assert i in self.DG.top_to_bic(j).values(),\
+            assert i in self.DG.top_to_bic(j).values(), \
                 "%r is a bottom degeneration of %r, but %r is not a top degeneration of %r!"\
                 % (j, i, i, j)
             return True
         else:
-            assert i not in self.DG.top_to_bic(j).values(),\
+            assert i not in self.DG.top_to_bic(j).values(), \
                 "%r is not a bottom degeneration of %r, but %r is a top degeneration of %r!"\
                 % (j, i, i, j)
             return False
@@ -1477,9 +1477,9 @@ class GeneralisedStratum(SageObject):
             (5,)
         """
         # input profiles should be sorted:
-        assert all(self.lies_over(p[i], p[i + 1]) for i in range(len(p) - 1)),\
+        assert all(self.lies_over(p[i], p[i + 1]) for i in range(len(p) - 1)), \
             "Profile %r not sorted!" % (p,)
-        assert all(self.lies_over(q[i], q[i + 1]) for i in range(len(q) - 1)),\
+        assert all(self.lies_over(q[i], q[i + 1]) for i in range(len(q) - 1)), \
             "Profile %r not sorted!" % (q,)
         new_profile = []
         next_p = 0
