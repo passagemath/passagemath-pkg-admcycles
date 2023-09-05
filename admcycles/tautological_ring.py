@@ -2,7 +2,12 @@
 r"""
 Tautological subring of the cohomology ring of the moduli space of curves.
 """
-from concurrent.futures import ProcessPoolExecutor
+try:
+    from pebble import ProcessPool
+    PEBBLE_INSTALLED = True
+except ImportError:
+    from sage.parallel.decorate import parallel
+    PEBBLE_INSTALLED = False
 from multiprocessing import get_context
 
 import numbers
@@ -2785,16 +2790,16 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             num_cols = len(cogens)
             M = matrix(QQ, num_rows, num_cols)
 
-            # Create a ProcessPoolExecutor with the 'spawn' context and specified number of workers
+            # Create a ProcessPool with the 'spawn' context and specified number of workers
             context = get_context('spawn')
-            with ProcessPoolExecutor(max_workers=num_cpu, mp_context=context) as executor:
+            with ProcessPool(max_workers=num_cpu, context=context) as executor:
                 for i in range(0, num_rows, chunk_size):
                     for j in range(0, num_cols, chunk_size):
                         # Generate a chunk of (a, b) pairs
                         chunk = [(a, b) for a in gens[i:i + chunk_size] for b in cogens[j:j + chunk_size]]
 
                         # Compute the entries for the current chunk in parallel
-                        results = executor.map(compute_entry, chunk)
+                        results = executor.map(compute_entry, chunk).result()
 
                         # Populate the corresponding sub-matrix with computed results
                         for ii, _ in enumerate(gens[i:i + chunk_size]):
