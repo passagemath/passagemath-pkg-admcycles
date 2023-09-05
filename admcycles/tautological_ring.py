@@ -6,7 +6,6 @@ try:
     from pebble import ProcessPool
     PEBBLE_INSTALLED = True
 except ImportError:
-    from sage.parallel.decorate import parallel
     PEBBLE_INSTALLED = False
 from multiprocessing import get_context
 
@@ -2781,7 +2780,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         else:
             cogens = self.generators(dcomp)
 
-        if num_cpu == 1:
+        if num_cpu == 1 or not PEBBLE_INSTALLED:
             M = matrix(QQ, [[(a * b).evaluate() for b in cogens] for a in gens])
         else:
             # TODO: for d = dcomp we only need to compute half of these numbers
