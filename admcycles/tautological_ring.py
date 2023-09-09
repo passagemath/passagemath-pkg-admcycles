@@ -2717,7 +2717,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         return num_strata(self._g, r, tuple(range(1, self._n + 1)), self._moduli)
 
     @cached_method
-    def pairing_matrix(self, d, basis=False, ind_d=None, ind_dcomp=None, num_cpu=1, chunk_size=500):
+    def pairing_matrix(self, d, basis=False, ind_d=None, ind_dcomp=None, num_cpu=1, chunk_size=500, quiet=True, base_ring=QQ):
         r"""
         Computes the matrix of the intersection pairing of generators in
         degree d (rows) against generators of opposite degree (columns).
@@ -2761,6 +2761,13 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             sage: M = R.pairing_matrix(3)
             sage: M == N
             True
+
+        Using a different base ring (e.g. for faster calculations
+        modulo some prime::
+
+            sage: N127 = R.pairing_matrix(3, num_cpu=8, chunk_size=6, base_ring=GF(127))
+            sage: N127 == N.change_ring(GF(127))
+            True
         """
         dcomp = self.socle_degree() - d
 
@@ -2781,19 +2788,21 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             cogens = self.generators(dcomp)
 
         if num_cpu == 1 or not PEBBLE_INSTALLED:
-            M = matrix(QQ, [[(a * b).evaluate() for b in cogens] for a in gens])
+            M = matrix(base_ring, [[(a * b).evaluate() for b in cogens] for a in gens])
         else:
             # TODO: for d = dcomp we only need to compute half of these numbers
             # Initialize an empty mutable matrix with rational entries
             num_rows = len(gens)
             num_cols = len(cogens)
-            M = matrix(QQ, num_rows, num_cols)
+            M = matrix(base_ring, num_rows, num_cols)
 
             # Create a ProcessPool with the 'spawn' context and specified number of workers
             context = get_context('spawn')
             with ProcessPool(max_workers=num_cpu, context=context) as executor:
                 for i in range(0, num_rows, chunk_size):
                     for j in range(0, num_cols, chunk_size):
+                        if not quiet:
+                            print(f'Calculating submatrix ({i}, {j}) - ({i+chunk_size}, {j+chunk_size})')
                         # Generate a chunk of (a, b) pairs
                         chunk = [(a, b) for a in gens[i:i + chunk_size] for b in cogens[j:j + chunk_size]]
 
