@@ -730,7 +730,7 @@ def _interior_FZ_worker(argtuple):
                        for i in range(ngen)], sparse=True)
 
 
-def generate_interior_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1):
+def generate_interior_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1, start=1):
     r"""
     EXAMPLES::
 
@@ -739,9 +739,21 @@ def generate_interior_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1):
         [(60, -60, 84, 0, 6, 0, 0, 0),
          (473760, -100512, 33984, -10080, 6624, -10080, -288, -72),
          (115920, -12240, 13536, -5040, 1584, -5040, -144, -36)]
+
+    TESTS::
+
+        sage: L = list(generate_interior_FZ(2,2))
+        sage: M = list(generate_interior_FZ(2,2,start=2))
+        sage: (len(L), len(M))
+        (3, 2)
+        sage: M == L[1:]
+        True
     """
     ngen = num_strata(g, r, markings, moduli_type)
     FZpl = FZ_param_list(3 * r - g - 1, markings)
+    if start > 1:
+        FZpl = FZpl[start - 1:]
+
     if num_cpu == 1 or not PEBBLE_INSTALLED:
         for FZ_param in FZpl:
             relation = vector(QQ, [FZ_coeff(i, FZ_param, g, r, markings, moduli_type)
