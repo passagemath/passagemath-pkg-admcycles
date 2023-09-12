@@ -5398,9 +5398,9 @@ def _pairvect(argtuple):
     url="https://gitlab.com/modulispaces/relations-database/-/raw/master/data/",
     remote_database_list="https://modulispaces.gitlab.io/relations-database/FZ_conjecture_holds_files",
     env_var="ADMCYCLES_CACHE_DIR",
-    key=file_cache.ignore_args_key([4, 5]),
+    key=file_cache.ignore_args_key([4, 5, 6, 7, 8, 9, 10]),
     filename=file_cache.ignore_args_filename())
-def FZ_conjecture_holds(g, n, d, moduli='st', method='pair', quiet=True, num_cpu=1, modp=None, startM=None, starte=0):
+def FZ_conjecture_holds(g, n, d, moduli='st', method='pair', quiet=True, num_cpu=1, modp=None, startM=None, starte=0, chunksize=50):
     r"""
     Checks if the set of generalized Faber-Zagier relations [PPZ15]_ in R^d(Mbar_{g,n}) is complete.
 
@@ -5451,11 +5451,11 @@ def FZ_conjecture_holds(g, n, d, moduli='st', method='pair', quiet=True, num_cpu
 
             # cogens = tautgens(g, n, 3 * g - 3 + n - d)
             if startM is None:
-                M = matrix(base_ring, quotdim, quotdim)
+                M = matrix(base_ring, quotdim + chunksize, quotdim)
             else:
                 M = load(startM)
                 if not M.nrows() == quotdim:
-                    M = matrix(base_ring, quotdim, quotdim, M)
+                    M = matrix(base_ring, quotdim + chunksize, quotdim, M)
             # partition indices of cogens according to number of edges
             # ind_list = [[] for i in range(3 * g - 3 + n - d + 1)]
             # for i, t in enumerate(cogens):
@@ -5468,14 +5468,14 @@ def FZ_conjecture_holds(g, n, d, moduli='st', method='pair', quiet=True, num_cpu
                 print("Beginning intersections")
                 print(f"Basis elements in degree {d}       : {quotdim}")
             new_rank = 0
+            chunkcount = 0
 
             for e in range(starte, socdeg - d + 1):
-                if not quiet:
-                    print(f"Beginning intersections with generators of {e} edges.")
-
                 cogens = []
                 for stratum in _all_strata_edgenum(g, socdeg - d, e, tuple(range(1, n + 1)), moduli_type=get_moduli(moduli, DRpy=True)):
                     cogens.append(R.element_class(R, [Graphtodecstratum(stratum)]))
+                if not quiet:
+                    print(f"Beginning intersections with {len(cogens)} generators of {e} edges.")
 
                 open_indices += list(range(len(cogens)))  # add indices of generators with e edges to working list
 
@@ -5489,12 +5489,15 @@ def FZ_conjecture_holds(g, n, d, moduli='st', method='pair', quiet=True, num_cpu
                     ind, v = result  # index of cogenerator and produced vector
                     open_indices.remove(ind)  # remove completed generator from list of open cases
                     global_count += 1
+                    chunkcount += 1
 
-                    M[new_rank] = v
-                    M.echelonize()
-                    new_rank = M.rank()
+                    M[new_rank + chunkcount - 1] = v
+                    if not chunkcount % chunksize:
+                        M.echelonize()
+                        new_rank = M.rank()
+                        chunkcount = 0
                     if not quiet:
-                        print(f"Intersection {global_count} completed, rank : {new_rank}/{quotdim}")
+                        print(f"Intersection {global_count} completed, last computed rank : {new_rank}/{quotdim}")
 
                     if new_rank == quotdim:
                         future.cancel()
@@ -5503,7 +5506,13 @@ def FZ_conjecture_holds(g, n, d, moduli='st', method='pair', quiet=True, num_cpu
                         return True
             pool.close()
             pool.join()
-            return (False, M)
+
+            # final check of rank
+            M.echelonize()
+            new_rank = M.rank()
+            if new_rank == quotdim:
+                return True
+            return (False, M[:quotdim])
         else:
             cogens = tautgens(g, n, 3 * g - 3 + n - d)
             space = span(QQ, [[0 for i in range(quotdim)]])
