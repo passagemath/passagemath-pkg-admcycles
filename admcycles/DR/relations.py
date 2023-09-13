@@ -727,7 +727,7 @@ def interior_FZ(g, r, markings=(), moduli_type=MODULI_ST):
 def _interior_FZ_worker(argtuple):
     FZ_param, g, r, markings, moduli_type, ngen = argtuple
     return vector(QQ, [FZ_coeff(i, FZ_param, g, r, markings, moduli_type)
-                       for i in range(ngen)], sparse=True)
+                       for i in range(ngen)])
 
 
 def generate_interior_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1, start=1):
@@ -757,7 +757,7 @@ def generate_interior_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1, st
     if num_cpu == 1 or not PEBBLE_INSTALLED:
         for FZ_param in FZpl:
             relation = vector(QQ, [FZ_coeff(i, FZ_param, g, r, markings, moduli_type)
-                              for i in range(ngen)], sparse=True)
+                              for i in range(ngen)])
             yield relation
     else:
         with ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn')) as pool:
