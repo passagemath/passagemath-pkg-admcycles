@@ -839,7 +839,7 @@ class TautologicalClass(ModuleElement):
             return self
 
         R = TautologicalRing(P._g, P._n + k, moduli=P._moduli, base_ring=P.base_ring())
-        return sum((R.element_class(R, c.forgetful_pullback_list(forget)) for c in self._terms.values()), R.zero())
+        return R.element_class(R, [t for c in self._terms.values() for t in c.forgetful_pullback_list(forget)])
 
     def forgetful_pushforward(self, forget=None):
         r"""
@@ -1826,7 +1826,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         else:
             return self(self.trivial_graph(), kappa=[[0] * (a - 1) + [1]])
 
-    def lambdaclass(self, d, pull=True):
+    def lambdaclass(self, d, pull=True, method='chiodo'):
         r"""
         Return the tautological class `\lambda_d` on `\bar M_{g,n}`.
 
@@ -1843,6 +1843,10 @@ class TautologicalRing(UniqueRepresentation, Algebra):
           the degree
         pull : boolean (optional, default to ``True``)
           whether the class is computed as pullback from `\bar M_{g}`
+        method: string, default = 'chiodo'
+          Which method to use for calculating lambda_i:
+            * 'chiodo'  : via a Chiodo class with r=1
+            * 'mumford' : via Mumford's computation of ch_*(EE_g,n)
 
         EXAMPLES::
 
@@ -1866,6 +1870,16 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             <BLANKLINE>
             Graph :      [0] [[3, 4, 1]] [(3, 4)]
             Polynomial : 1/24
+
+        We can also test that different methods of calculating lambda_i produce
+        the same result::
+
+            sage: R = TautologicalRing(3)
+            sage: LMum = R.lambdaclass(3)
+            sage: LMum = R.lambdaclass(3, method='mumford')
+            sage: LCdo = R.lambdaclass(3, method='chiodo')
+            sage: LMum == LCdo
+            True
 
         TESTS::
 
@@ -1895,13 +1909,18 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             elif g == 1:
                 newmarks = list(range(2, n + 1))
                 R = TautologicalRing(1, 1, moduli=self._moduli)
-                return R.lambdaclass(d, pull=False).forgetful_pullback(newmarks)
+                return R.lambdaclass(d, pull=False, method=method).forgetful_pullback(newmarks)
             else:
                 newmarks = list(range(1, n + 1))
                 R = TautologicalRing(g, 0, moduli=self._moduli)
-                return R.lambdaclass(d, pull=False).forgetful_pullback(newmarks)
+                return R.lambdaclass(d, pull=False, method=method).forgetful_pullback(newmarks)
 
-        return self.chern_character_to_class(d, self.hodge_chern_character)
+        if method == 'mumford':
+            return self.chern_character_to_class(d, self.hodge_chern_character)
+        elif method == 'chiodo':
+            return (-ZZ(1))**d * self.double_ramification_cycle(tuple([ZZ(0) for i in range(n)]), d, chiodo_coeff=True, r_coeff=ZZ(1))
+        else:
+            raise NotImplementedError('unknown method for calculating lambdaclass')
 
     def irreducible_boundary_divisor(self):
         r"""
@@ -2776,14 +2795,14 @@ class TautologicalRing(UniqueRepresentation, Algebra):
 
             sage: from admcycles import TautologicalRing
             sage: R = TautologicalRing(2,2)
-            sage: DR = R.double_ramification_cycle([1,3], k=1, d=1)
+            sage: DR = R.double_ramification_cycle([1,3], k=1, d=2)
             sage: (DR * R.psi(1)^3).evaluate()
             -11/1920
         """
         from .double_ramification_cycle import DR_cycle
         if len(Avector) != self._n:
             raise ValueError('length of argument Avector must be n')
-        return DR_cycle(self._g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None, moduli=self._moduli, base_ring=self.base_ring())
+        return DR_cycle(self._g, Avector, d=d, k=k, rpoly=rpoly, tautout=tautout, basis=basis, chiodo_coeff=chiodo_coeff, r_coeff=r_coeff, moduli=self._moduli, base_ring=self.base_ring())
 
     def theta_class(self):
         r"""
