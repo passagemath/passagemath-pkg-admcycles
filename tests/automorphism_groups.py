@@ -44,8 +44,7 @@ class TestAutomorphisms(unittest.TestCase):
                 yield G1
                 for G2 in randomly_multiply_edges(G1, multiply_edge_mult, multiply_edge_repeat):
                     yield G2
-                    for G3 in randomize_genera(G2, genera_max, genera_repeat):
-                        yield G3
+                    yield from randomize_genera(G2, genera_max, genera_repeat)
 
     def assertOldAndNewCoincide(self, G):
         r"""
