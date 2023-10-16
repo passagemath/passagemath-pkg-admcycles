@@ -813,12 +813,23 @@ class TautologicalClass(ModuleElement):
             sage: from admcycles import TautologicalRing
 
             sage: R = TautologicalRing(1, 2)
-            sage: b = R.psi(2).forgetful_pullback([3])
+            sage: b = R.psi(2).forgetful_pullback(1)
             sage: b
             Graph :      [1] [[1, 2, 3]] []
             Polynomial : psi_2
             <BLANKLINE>
             Graph :      [1, 0] [[1, 4], [2, 3, 5]] [(4, 5)]
+            Polynomial : -1
+            sage: b.parent()
+            TautologicalRing(g=1, n=3, moduli='st') over Rational Field
+
+            sage: R = TautologicalRing(1, [2, 3])
+            sage: b = R.psi(2).forgetful_pullback([1])
+            sage: b
+            Graph :      [1] [[1, 2, 3]] []
+            Polynomial : psi_2
+            <BLANKLINE>
+            Graph :      [1, 0] [[3, 4], [1, 2, 5]] [(4, 5)]
             Polynomial : -1
             sage: b.parent()
             TautologicalRing(g=1, n=3, moduli='st') over Rational Field
@@ -829,16 +840,22 @@ class TautologicalClass(ModuleElement):
             return self
         elif isinstance(forget, numbers.Integral):
             k = ZZ(forget)
+            if k == 0:
+                return self
             if k < 0:
                 raise ValueError("forget can only be non-negative")
+            if P._markings != tuple(range(1, P._n + 1)):
+                raise ValueError("integers as forget only allowed if the markings are 1,..,n, got forget={} inside {}".format(forget, P))
+            markings = tuple(range(1, P._n + k + 1))
+            forget = tuple(range(P._n + 1, P._n + k + 1))
         elif isinstance(forget, (tuple, list)):
-            k = ZZ(len(forget))
-            if set(forget) != set(range(P._n + 1, P._n + k + 1)):
-                raise ValueError('can only forget the highest markings, got forget={} inside {}'.format(forget, P))
-        if k == 0:
-            return self
+            if not forget:
+                return self
+            markings = sorted(set(forget).union(P._markings))
+            if len(markings) != P._n + len(forget):
+                raise ValueError('can only forget non-existent markings, got forget={} inside {}'.format(forget, P))
 
-        R = TautologicalRing(P._g, P._n + k, moduli=P._moduli, base_ring=P.base_ring())
+        R = TautologicalRing(P._g, markings, moduli=P._moduli, base_ring=P.base_ring())
         return sum((R.element_class(R, c.forgetful_pullback_list(forget)) for c in self._terms.values()), R.zero())
 
     def forgetful_pushforward(self, forget=None):
