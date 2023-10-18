@@ -1504,8 +1504,7 @@ class StableGraph(SageObject):
         """
         if v is None:
             for v in range(self.num_verts()):
-                for h in self.degenerations(v, mutable):
-                    yield h
+                yield from self.degenerations(v, mutable)
             return
 
         g = self._genera[v]

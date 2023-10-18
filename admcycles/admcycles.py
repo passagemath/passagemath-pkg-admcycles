@@ -273,7 +273,7 @@ def degeneration_graph(g, n, rmax=None):
                         upstairs = list(templist[j][2])[0][0]   # number of graph upstairs
                         # h runs through the half-edges of the graph upstairs, which are included via the same name in Gr, so dicl translates them to legs of Gr2
                         # and we record the index of this image leg in the list of half-edges of Gr2
-                        lisnew = tuple((Gr2[1].index(dicl[h]) for h in deglist[r - 1][upstairs][1]))
+                        lisnew = tuple(Gr2[1].index(dicl[h]) for h in deglist[r - 1][upstairs][1])
                         Gr2[2].add((upstairs, lisnew))
                         deglist[r - 1][upstairs][3].add((count + k, lisnew))
                         break
@@ -456,7 +456,7 @@ def Astructures(Gamma, A, identGamma=None, identA=None):
         for mor in morphisms:
             # add to new_morphisms all compositions of mor with a morphism starting at the target of mor
             for (tar, psi) in deglist[r][mor[0]][2]:
-                composition = tuple((mor[1][j] for j in psi))
+                composition = tuple(mor[1][j] for j in psi)
                 new_morphisms.add((tar, composition))
         morphisms = new_morphisms
 
@@ -471,7 +471,7 @@ def Astructures(Gamma, A, identGamma=None, identA=None):
         for mor in morphisms:
             # now composition is no longer of the format above
             # instead composition[i] is the label of the half-edge in deglist[rG][iG][0] to which half-edge number i in the target corresponds
-            composition = tuple((Autol[deglist[rG][iG][1][j]] for j in mor[1]))
+            composition = tuple(Autol[deglist[rG][iG][1][j]] for j in mor[1])
             new_morphisms.add((mor[0], composition))
     morphisms = new_morphisms
 

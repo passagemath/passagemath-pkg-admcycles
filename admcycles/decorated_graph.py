@@ -1218,7 +1218,7 @@ class DecoratedGraph(SageObject):
         partition = defaultdict(list)
         for v in range(nv):
             markings = tuple(self._markings[v])
-            multiplicities = tuple(sorted((self._graph.edge_label(v, w) for w in self._graph.neighbor_iterator(v))))
+            multiplicities = tuple(sorted(self._graph.edge_label(v, w) for w in self._graph.neighbor_iterator(v)))
             dimension = 3 * self._genera[v] - 3 + 2 * self._loops[v] + sum(multiplicities) + len(markings)
             feature = (markings, dimension, self._genera[v], self._loops[v], multiplicities)
             partition[feature].append(v)
