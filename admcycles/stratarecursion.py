@@ -17,6 +17,7 @@ from sage.misc.cachefunc import cached_function
 from sage.combinat.words.word import Word
 from sage.functions.other import ceil
 from sage.arith.misc import gcd
+from sage.combinat.posets.poset_examples import posets
 
 from .stable_graph import StableGraph
 from admcycles.double_ramification_cycle import DR_cycle
@@ -552,13 +553,17 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
         return Strataclass(g, 1, tuple(m // k for m in mu))
 
     if primitive and k > 1:
-        ans = Strataclass(g, k, mu, virt=True)
-        # We substract the non-primitive compunents
-        for d in gcd(list(mu) + [k]).divisors():
-            if d == 1:
-                continue
-            ans -= Strataclass(g, k // d, [m // d for m in mu], virt=True, primitive=True)
-        return ans
+        P = posets.DivisorLattice(gcd(list(mu) + [k]))
+        # compute primitive component by Moebius inversion formula
+        return sum(P.moebius_function(1, y) * Strataclass(g, k // y, [m // y for m in mu], virt=True) for y in P)
+        # Alternative implementation without fancy Moebius inversion
+        # ans = Strataclass(g, k, mu, virt=True)
+        # # We substract the non-primitive compunents
+        # for d in gcd(list(mu) + [k]).divisors():
+        #     if d == 1:
+        #         continue
+        #     ans -= Strataclass(g, k // d, [m // d for m in mu], virt=True, primitive=True)
+        # return ans
 
     ordering_permutation = Word(mu).standard_permutation().inverse()
     ordering_dict = {i + 1: j for i, j in enumerate(ordering_permutation)}
