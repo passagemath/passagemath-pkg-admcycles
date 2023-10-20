@@ -836,12 +836,12 @@ class TautologicalClass(ModuleElement):
         """
         P = self.parent()
         if forget is None:
-            # TODO: if elements were immutable we could return self
-            return self
+            # TODO: if elements were immutable we could return self (here and below)
+            return self.copy()
         elif isinstance(forget, numbers.Integral):
             k = ZZ(forget)
             if k == 0:
-                return self
+                return self.copy()
             if k < 0:
                 raise ValueError("forget can only be non-negative")
             if P._markings != tuple(range(1, P._n + 1)):
@@ -850,7 +850,7 @@ class TautologicalClass(ModuleElement):
             forget = tuple(range(P._n + 1, P._n + k + 1))
         elif isinstance(forget, (tuple, list)):
             if not forget:
-                return self
+                return self.copy()
             markings = sorted(set(forget).union(P._markings))
             if len(markings) != P._n + len(forget):
                 raise ValueError('can only forget non-existent markings, got forget={} inside {}'.format(forget, P))
