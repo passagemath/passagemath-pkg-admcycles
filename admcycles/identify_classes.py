@@ -144,7 +144,8 @@ def Pullback_Matrices(g, n, d, ind_list=None):
     INPUT:
 
     - ind_list (list): the list of indices of the boundary stratum,
-      0 indicates the first nontrivial graph appearing in the generator
+      0 indicates the first nontrivial graph
+      appearing in the generator
       list of degree d tautological classes
 
     EXAMPLES::
@@ -193,9 +194,9 @@ def solve_perfect_pairing(g, n, d, list_evaluate):
     - list_evaluate (list) : the list of intersection numbers
 
     - list_dual_classes (list): a list of classes of dual codimension
-                                one wants to compute the intersection
-                                (the program will complete the list
-                                such that one obtain a full rank matrix)
+      one wants to compute the intersection
+      (the program will complete the list
+      such that one obtain a full rank matrix)
 
     EXAMPLES::
 
@@ -209,7 +210,6 @@ def solve_perfect_pairing(g, n, d, list_evaluate):
         ....: [pairf(x) for x in R.generators(2)])
         sage: cl == cl2
         True
-
     """
     d_dual = 3 * g - 3 + n - d
     ind = admcycles.admcycles.generating_indices(g, n, d)
@@ -233,11 +233,11 @@ def solve_clutch_pullback(g, n, d, bdiv_indices, pullback_classes):
     INPUT:
 
     - bdiv_indices(list) : the list of indices of boundary
-                           stratum(the first nontrivial graph in
-                           tautgen list will be indexed
-                           by 0) to which we will pullback
+      stratum(the first nontrivial graph in
+      tautgen list will be indexed
+      by 0) to which we will pullback
     - pullback_classes(list) : the list of pullbacks of the tautological
-                                class with respect to the bdiv listed
+      class with respect to the bdiv listed
 
     EXAMPLES::
 

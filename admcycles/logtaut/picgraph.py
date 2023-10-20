@@ -51,7 +51,7 @@ def powerset(iterable):
     r"""
     Returns the power set of iterable, as a list of lists.
 
-    EXAMPLE::
+    EXAMPLES::
 
         sage: from admcycles.logtaut.picgraph import powerset
         sage: powerset([1,2,3])
@@ -1673,7 +1673,7 @@ class GraphStabilitySpace(UniqueRepresentation, Parent):
         r"""
         Returns a basis of stability conditions in degree d.
 
-        EXAMPLE::
+        EXAMPLES::
 
             sage: from admcycles.logtaut.picgraph import GraphStabilitySpace
             sage: V = GraphStabilitySpace(1, 2)

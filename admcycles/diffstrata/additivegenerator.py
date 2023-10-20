@@ -232,7 +232,7 @@ class AdditiveGenerator (SageObject):
             level (int): (relative) level number (i.e. 0...codim)
 
         Raises:
-            RuntimeError: Raised for level number out of range.
+            :class:`RuntimeError`: Raised for level number out of range.
 
         Returns:
             int: sum of exponents of psis appearing on this level.
@@ -445,7 +445,7 @@ class AdditiveGenerator (SageObject):
             deg_enh_profile (tuple): enhanced profile of graph to pull back to.
 
         Raises:
-            RuntimeError: raised if deg_enh_profile is not a degeneration of the
+            :class:`RuntimeError`: raised if deg_enh_profile is not a degeneration of the
                 underlying graph of self.
 
         Returns:
@@ -547,7 +547,7 @@ class AdditiveGenerator (SageObject):
         The psi monomials on the levels are evaluated using admcycles (after
         removing residue conditions).
 
-        Raises a RuntimeError if there are inconsistencies with the psi degrees
+        Raises a :class:`RuntimeError` if there are inconsistencies with the psi degrees
         on the levels.
 
         INPUT:
