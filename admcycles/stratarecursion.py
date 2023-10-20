@@ -586,7 +586,7 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
         bdry_list.pop(indfind1[0])  # remove the trivial graph
 
         # right hand side of recursion
-        result = DR_cycle(g, tuple((m + k for m in sortmu)), spin=spin)
+        result = DR_cycle(g, tuple(m + k for m in sortmu), spin=spin)
         result -= Strataboundarysum(g, k, sortmu, bdry_list=bdry_list, spin=spin, spin_conj=spin_conj)
 
         v = result.vector(g)

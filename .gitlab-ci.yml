@@ -87,37 +87,37 @@ test-90:
 test-91:
   extends: .test
   variables:
-    CONDA_PKGS: "libiconv ipython_genutils sagelib=9.1 numpy<1.20.0 markupsafe<2.1.0 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make nbconvert nbsphinx"
+    CONDA_PKGS: "libiconv ipython_genutils sagelib=9.1 numpy<1.20.0 markupsafe<2.1.0 gap-defaults sympy scipy matplotlib-base maxima ipywidgets sphinx make nbconvert nbsphinx"
 
 test-92:
   extends: .test
   variables:
-    CONDA_PKGS: "sagelib=9.2 numpy<1.20.0 markupsafe<2.1.0 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make nbconvert nbsphinx"
+    CONDA_PKGS: "sagelib=9.2 numpy<1.20.0 markupsafe<2.1.0 gap-defaults sympy scipy matplotlib-base maxima ipywidgets sphinx make nbconvert nbsphinx"
 
 test-93:
   extends: .test
   variables:
-    CONDA_PKGS: "sagelib=9.3 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make nbconvert nbsphinx"
+    CONDA_PKGS: "sagelib=9.3 gap-defaults sympy scipy matplotlib-base maxima ipywidgets sphinx make nbconvert nbsphinx"
 
 test-94:
   extends: .test
   variables:
-    CONDA_PKGS: "sagelib=9.4 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make nbconvert nbsphinx"
+    CONDA_PKGS: "sagelib=9.4 gap-defaults sympy scipy matplotlib-base maxima ipywidgets sphinx make nbconvert nbsphinx"
 
 test-95:
   extends: .test
   variables:
-    CONDA_PKGS: "sagelib=9.5 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make nbconvert nbsphinx"
+    CONDA_PKGS: "sagelib=9.5 gap-defaults sympy scipy matplotlib-base maxima ipywidgets sphinx make nbconvert nbsphinx"
 
 test-96:
   extends: .test
   variables:
-    CONDA_PKGS: "sagelib=9.6 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make nbconvert nbsphinx"
+    CONDA_PKGS: "sagelib=9.6 gap-defaults sympy scipy matplotlib-base maxima ipywidgets sphinx make nbconvert nbsphinx"
 
 test-97:
   extends: .test
   variables:
-    CONDA_PKGS: "sagelib=9.7 gap-defaults sympy matplotlib-base maxima ipywidgets sphinx make nbconvert nbsphinx"
+    CONDA_PKGS: "sagelib=9.7 gap-defaults sympy scipy matplotlib-base maxima ipywidgets sphinx make nbconvert nbsphinx"
 
 benchmark:
   # Run benchmarks and publish the results as build artifacts.
@@ -145,7 +145,7 @@ benchmark:
     # Work around https://github.com/conda-forge/sagelib-feedstock/issues/99
     - ln -s `which python` $CONDA_PREFIX/bin/sage-system-python || true
     # Install ASV in a fresh environment
-    - conda create -n asv python='3.8' asv git coreutils
+    - conda create -n asv python='3.8' asv='0.5.1' git coreutils packaging mamba
     - source activate asv
     # Perform minimal git configuration for ASV
     - git config --global user.name 'CI Benchmark'

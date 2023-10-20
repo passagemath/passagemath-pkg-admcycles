@@ -177,14 +177,14 @@ class BananaSuite:
                     len(B.LG.ordersonvertex(v)) == 3 and
                     len(B.LG.edges) == 2 and
                         a in B.LG.prongs.values()):
-                    assert -self._k - 1 in B.LG.ordersonvertex(v),\
+                    assert -self._k - 1 in B.LG.ordersonvertex(v), \
                         "%r" % B
                     return self._X.taut_from_graph((b,))
         elif i == 2:
             for b, B in enumerate(self._X.bics):
                 v = B.LG.verticesonlevel(0)[0]
                 if (B.LG.genus(v) == 1 and len(B.LG.ordersonvertex(v)) == 2):
-                    assert -self._k - 1 in B.LG.ordersonvertex(v),\
+                    assert -self._k - 1 in B.LG.ordersonvertex(v), \
                         "%r" % B
                     return self._X.taut_from_graph((b,))
         elif i == 3:
@@ -204,7 +204,7 @@ class BananaSuite:
                     len(B.LG.ordersonvertex(v)) == 4 and
                     len(B.LG.edges) == 2 and
                         a in B.LG.prongs.values()):
-                    assert -self._k - 1 in B.LG.ordersonvertex(v),\
+                    assert -self._k - 1 in B.LG.ordersonvertex(v), \
                         "%r" % B
                     return self._X.taut_from_graph((b,))
         else:
