@@ -1,6 +1,7 @@
+import itertools
+
 # pylint does not know sage
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
-from sage.misc.flatten import flatten  # pylint: disable=import-error
 
 import admcycles.diffstrata.generalisedstratum
 import admcycles.diffstrata.levelgraph
@@ -51,7 +52,7 @@ def clutch(
         clutch_dict_lower={},
         clutch_dict_long={},
         emb_dict_mid={}):
-    """
+    r"""
     Clutch EmbeddedLevelGraphs top and bottom to get a new EmbeddedLevelGraph.
 
     If middle is specified, we do a "double clutching" top - middle - bottom to
@@ -184,6 +185,7 @@ def clutch(
     newedges = []
     newpoleorders = {}
     newdmp = {}  # the new embedding is given by the emb_dicts
+    newdeck = {}
     # For adding the new edges, we have to record the new leg numbers and this will
     # happen at different stages (on each component).
     # The idea is, for each set of edges, to create a list of the form
@@ -215,20 +217,20 @@ def clutch(
     if middle is None:
         # in the "simple clutch" case, it makes sense to also pass
         # the clutch points to each component; these are stored in clutch_dict
-        comp_data = ((top, emb_dict_top, clutch_dict.keys()),
-                     (bottom, emb_dict_bot, clutch_dict.values()))
+        comp_data = (("top", top, emb_dict_top, clutch_dict.keys()),
+                     ("bottom", bottom, emb_dict_bot, clutch_dict.values()))
     else:
         # We have to sort out the clutching in the loop anyway, so we just pass
         # a dummy.
-        comp_data = ((top, emb_dict_top, {}),
-                     (middle, emb_dict_mid, {}),
-                     (bottom, emb_dict_bot, {}))
+        comp_data = (("top", top, emb_dict_top, {}),
+                     ("middle", middle, emb_dict_mid, {}),
+                     ("bottom", bottom, emb_dict_bot, {}))
     # emb_g: graph to be clutched
     # emb_dict: dictionary
     #   marked points of the enveloping stratum of emb_g -> points of X
-    for emb_g, emb_dict, clutch_points in comp_data:
+    for where, emb_g, emb_dict, clutch_points in comp_data:
         leg_dict = {}  # old number -> new number
-        for i, l in enumerate(flatten(emb_g.LG.legs)):
+        for i, l in enumerate(itertools.chain(*emb_g.LG.legs)):
             # the point numbers on bottom component are shifted by the top
             # number
             newlegnumber = leg_number_shift + i + 1
@@ -253,6 +255,8 @@ def clutch(
         newlegs += [[leg_dict[l] for l in comp] for comp in emb_g.LG.legs]
         # finally, the edges are renumbered accordingly:
         newedges += [(leg_dict[e[0]], leg_dict[e[1]]) for e in emb_g.LG.edges]
+        # and the deck transformation:
+        newdeck.update({leg_dict[l1]: leg_dict[l2] for l1, l2 in emb_g.LG.deck.items()})
         # We now record the clutching information:
         # Note that the points to be clutched are points on the Stratum!
         #
@@ -285,14 +289,14 @@ def clutch(
         #       * clutch_dict_long encodes edges top - bottom (long edges going past middle)
         else:
             # We save the tuple of legs on the current component:
-            if emb_g is top:
+            if where == "top":
                 clutch_edges_tm.append(tuple(
                     leg_dict[emb_g.dmp_inv[p]] for p in clutch_dict.keys()
                 ))
                 clutch_edges_tb.append(tuple(
                     leg_dict[emb_g.dmp_inv[p]] for p in clutch_dict_long.keys()
                 ))
-            elif emb_g is middle:
+            elif where == "middle":
                 clutch_edges_tm.append(tuple(
                     leg_dict[emb_g.dmp_inv[p]] for p in clutch_dict.values()
                 ))
@@ -300,7 +304,7 @@ def clutch(
                     leg_dict[emb_g.dmp_inv[p]] for p in clutch_dict_lower.keys()
                 ))
             else:
-                assert emb_g is bottom
+                assert where == "bottom"
                 clutch_edges_tb.append(tuple(
                     leg_dict[emb_g.dmp_inv[p]] for p in clutch_dict_long.values()
                 ))
@@ -321,7 +325,7 @@ def clutch(
             list(zip(*clutch_edges_mb))
 
     LG = admcycles.diffstrata.levelgraph.LevelGraph(
-        newgenera, newlegs, newedges, newpoleorders, newlevels
+        newgenera, newlegs, newedges, newpoleorders, newlevels, 1, X.k, newdeck
     )
 
     ELG = admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(
@@ -329,14 +333,14 @@ def clutch(
 
     if not ELG.is_legal():
         # This should not happen if R-GRC is checked!
-        # print("Illegal clutch attempted: %r, %r" % (top,bottom))
+        print("Illegal clutch attempted: %r, %r" % (top, bottom))
         raise RuntimeError("Illegal clutch, this should not happen anymore!")
 
     return ELG
 
 
 class GenDegenerationGraph(SageObject):
-    """
+    r"""
     The degeneration graph of the Generalised Stratum X.
 
     A degeneration graph of a (generalised) stratum is built recursively.
@@ -357,6 +361,7 @@ class GenDegenerationGraph(SageObject):
     X (GeneralisedStratum): The GeneralisedStratum we give the degeneration
     graph of.
     """
+
     def __init__(self, X):
         self.X = X
         self.n = len(self.X.bics)  # possibly generates all bics of X (!)
@@ -397,7 +402,7 @@ class GenDegenerationGraph(SageObject):
 
     @property
     def triple_prods(self):
-        """
+        r"""
         A list of profiles of the 3-level graphs in X.
 
         Note that this is generated on first call.
@@ -414,7 +419,7 @@ class GenDegenerationGraph(SageObject):
         return self._triple_prod_set_list
 
     def top_to_bic(self, i):
-        """
+        r"""
         A dictionary indices of BICs of X.bic[i].top -> indices of X.bics.
 
         Note that this is created once and then reused.
@@ -462,13 +467,13 @@ class GenDegenerationGraph(SageObject):
                         break
                 else:  # no break
                     raise RuntimeError(
-                        "delta(1) of %s, %s, not found in list of BICs of %s" %
+                        "delta(1) of %s, %s, not found in list of BICs of %r" %
                         (G, squished_bic, self.X))
             self._top_to_bic[i] = top_to_bic.copy()
         return self._top_to_bic[i]
 
     def bot_to_bic(self, i):
-        """
+        r"""
         A dictionary indices of BICs of X.bic[i].bot -> indices of X.bics.
 
         Note that this is created once and then reused.
@@ -522,7 +527,7 @@ class GenDegenerationGraph(SageObject):
         return self._bot_to_bic[i]
 
     def middle_to_bic(self, enh_profile):
-        """
+        r"""
         A dictionary for each 3-level graph mapping (indices of) BICs of the middle level
         to (indices of) BICs of the enveloping stratum.
 
@@ -587,7 +592,7 @@ class GenDegenerationGraph(SageObject):
         return self._middle_to_bic[enh_profile]
 
     def top_to_bic_inv(self, i):
-        """
+        r"""
         Inverse of top_to_bic.
 
         More Precisely: A dictionary assigning indices of X.bics a list of indices of
@@ -614,7 +619,7 @@ class GenDegenerationGraph(SageObject):
         return self._top_to_bic_inv[i]
 
     def bot_to_bic_inv(self, i):
-        """
+        r"""
         Inverse of :meth:`bot_to_bic`.
 
         More Precisely: A dictionary assigning indices of X.bics a list of indices of
@@ -641,7 +646,7 @@ class GenDegenerationGraph(SageObject):
         return self._bot_to_bic_inv[i]
 
     def middle_to_bic_inv(self, enh_profile):
-        """
+        r"""
         Inverse of middle_to_bic.
 
         More Precisely: A dictionary assigning indices of X.bics a list of indices of

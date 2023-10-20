@@ -273,7 +273,7 @@ def degeneration_graph(g, n, rmax=None):
                         upstairs = list(templist[j][2])[0][0]   # number of graph upstairs
                         # h runs through the half-edges of the graph upstairs, which are included via the same name in Gr, so dicl translates them to legs of Gr2
                         # and we record the index of this image leg in the list of half-edges of Gr2
-                        lisnew = tuple((Gr2[1].index(dicl[h]) for h in deglist[r - 1][upstairs][1]))
+                        lisnew = tuple(Gr2[1].index(dicl[h]) for h in deglist[r - 1][upstairs][1])
                         Gr2[2].add((upstairs, lisnew))
                         deglist[r - 1][upstairs][3].add((count + k, lisnew))
                         break
@@ -456,7 +456,7 @@ def Astructures(Gamma, A, identGamma=None, identA=None):
         for mor in morphisms:
             # add to new_morphisms all compositions of mor with a morphism starting at the target of mor
             for (tar, psi) in deglist[r][mor[0]][2]:
-                composition = tuple((mor[1][j] for j in psi))
+                composition = tuple(mor[1][j] for j in psi)
                 new_morphisms.add((tar, composition))
         morphisms = new_morphisms
 
@@ -471,7 +471,7 @@ def Astructures(Gamma, A, identGamma=None, identA=None):
         for mor in morphisms:
             # now composition is no longer of the format above
             # instead composition[i] is the label of the half-edge in deglist[rG][iG][0] to which half-edge number i in the target corresponds
-            composition = tuple((Autol[deglist[rG][iG][1][j]] for j in mor[1]))
+            composition = tuple(Autol[deglist[rG][iG][1][j]] for j in mor[1])
             new_morphisms.add((mor[0], composition))
     morphisms = new_morphisms
 
@@ -631,7 +631,7 @@ def common_degenerations(G1, G2, modiso=False, rename=False):
 
             if modiso is True:
                 AutGamma = GraphIsom(Gamma, Gamma)
-                AutGammatild = [(dicv, {dicl[l]:l for l in dicl}) for (dicv, dicl) in AutGamma]
+                AutGammatild = [(dicv, {dicl[l]: l for l in dicl}) for (dicv, dicl) in AutGamma]
             tempdeg = []
 
             # now need to identify the generic G1,G2-structures
@@ -3915,7 +3915,7 @@ class prodtautclass:
         # push those forward obtaining tautclasses on the moduli spaces corresponding to the vertices of gamma0 (but wrong leg labels)
         # rename them according to the inverse of dicl, then multiply all factors together using distributivity
         result = prodtautclass(gamma0, [])
-        rndics = [{dicl[gamma0.legs(v, copy=False)[j]]:j + 1 for j in range(gamma0.num_legs(v))}
+        rndics = [{dicl[gamma0.legs(v, copy=False)[j]]: j + 1 for j in range(gamma0.num_legs(v))}
                   for v in range(gamma0.num_verts())]
 
         for v in range(gamma0.num_verts()):
@@ -3973,7 +3973,7 @@ class prodtautclass:
                 edges += [(renamedic[e0], renamedic[e1]) for (e0, e1) in gr._edges]
                 spaces.update({j: [genera[j], HurwitzData(trivgp, [(trivgpel, 1, 0)
                               for counter in range(len(legs[j]))])] for j in range(start, len(genera))})
-                vertdata += [[j, {legs[j][lcount]:lcount +
+                vertdata += [[j, {legs[j][lcount]: lcount +
                                   1 for lcount in range(len(legs[j]))}] for j in range(start, len(genera))]
 
                 grpoly = s.poly.copy()
@@ -4755,7 +4755,7 @@ def Hbdrystructures(g, H, bdry):
         (e0, e1) = bdry.edges(copy=False)[0]
         result = []
         for (Gr, mult, dicv, dicl) in tempresult:
-            result.append([Gr, mult, dicv, {e0: dicl[N + 1], e1:dicl[N + 2]}])
+            result.append([Gr, mult, dicv, {e0: dicl[N + 1], e1: dicl[N + 2]}])
         return result
 
     if bdry.num_verts() == 2:

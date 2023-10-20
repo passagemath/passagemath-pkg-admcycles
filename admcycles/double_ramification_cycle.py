@@ -681,7 +681,7 @@ def multivariate_interpolate(f, d, n, gridwidth=1, R=None, generator=None, grids
         # pvalex=pval
         if n == 1:  # avoid problems with multiplication of polynomial with vector
             mult = lagr / value
-            result += vector((e * mult for e in f(*pval)))
+            result += vector(e * mult for e in f(*pval))
         else:
             result += f(*pval) / value * lagr
     return result

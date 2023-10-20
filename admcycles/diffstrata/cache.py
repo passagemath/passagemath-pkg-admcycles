@@ -142,7 +142,7 @@ TOP_XIS = Cache(XI_TOP_CACHE, TOP_XIS_FILENAME)
 
 
 def list_top_xis(xi_dict=TOP_XIS):
-    """
+    r"""
     A generator for decyphering LevelStratum.dict_key
 
     By default, the xi cache is used, alternatively a different
@@ -160,7 +160,7 @@ def list_top_xis(xi_dict=TOP_XIS):
 
 
 def print_top_xis(xi_dict=TOP_XIS):
-    """
+    r"""
     The top xi powers in the cache are printed in human-readable form.
 
     Alternatively, any valid xi cache dictionary may be specified.
@@ -213,7 +213,7 @@ def print_top_xis(xi_dict=TOP_XIS):
 
 
 def print_adm_evals(adm_dict=ADM_EVALS):
-    """
+    r"""
     The cached evaluations are printed in human-readable form.
 
     Alternatively, any valid adm cache dictionary may be specified (see load_adm_evals
@@ -273,7 +273,7 @@ def unjsonify_dict(json_dict):
 
 
 def import_adm_evals(filename):
-    """
+    r"""
     Import a dictionary of the form adm_key : value into the cache.
 
     Args:
@@ -283,7 +283,7 @@ def import_adm_evals(filename):
 
 
 def import_top_xis(filename):
-    """
+    r"""
     Import a dictionary of the form LevelStratum.dict_key : value into the cache.
 
     Args:
@@ -293,7 +293,7 @@ def import_top_xis(filename):
 
 
 def load_adm_evals():
-    """
+    r"""
     The cache dictionary for the admcycles evaluations (via GeneralisedStratum.adm_evaluate)
 
     The cache dictionary is of the form:
@@ -307,7 +307,7 @@ def load_adm_evals():
 
 
 def load_xis():
-    """
+    r"""
     The cache dictionary for the top xi powers (evaluated)
 
     The cache dictionary is of the form:

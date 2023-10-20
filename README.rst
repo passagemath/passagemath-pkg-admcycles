@@ -18,8 +18,9 @@ admcycles already installed:
 
 admcycles includes the `SageMath <https://www.sagemath.org>`_ module diffstrata
 to compute with the tautological ring of the moduli space of multi-scale 
-differentials, a compactification of strata of flat surfaces. It is particularly
-tailored towards computing Euler characteristics of these spaces.
+k-differentials, a compactification of strata of flat surfaces (for k=1) or
+k-translation surfaces (for k>1). It is particularly tailored towards computing
+Euler characteristics of these spaces.
 
 Detailed information on the package is contained in the documents
 
@@ -185,6 +186,12 @@ minimal stratum H(2) in genus 2::
     sage: X.euler_characteristic()
     -1/40
 
+The Euler characteristic of the minimal stratum Q(8) of quadratic differentials in genus 3 can be computed similarly::
+
+    sage: X = Stratum((8,), k=2)
+    sage: X.euler_characteristic()
+    25/24
+
 Here is a more advanced computation::
 
     sage: X = Stratum((1,1))
@@ -236,6 +243,7 @@ Authors
 - `Vincent Delecroix <http://www.labri.fr/perso/vdelecro/>`_
 - `Jason van Zelm <https://sites.google.com/view/jasonvanzelm>`_
 - `Jonathan Zachhuber <https://www.uni-frankfurt.de/50278800>`_
+- `Johannes Schwab <https://www.uni-frankfurt.de/115634639/Johannes_Schwab>`_
 
 Funding
 -------

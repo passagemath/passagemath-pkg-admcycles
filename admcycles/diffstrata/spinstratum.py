@@ -89,7 +89,7 @@ class SpinStratum(GeneralisedStratum):
 
         """
 
-        super().__init__(sig_list, res_cond)
+        super().__init__(sig_list, res_cond=res_cond)
 
         if res_cond:
             self._res_cond = res_cond
@@ -100,7 +100,7 @@ class SpinStratum(GeneralisedStratum):
         else:
             self.pair_res_cond = []
         self.odd_sing_list = []
-        for i in range(0, len(self._sig_list)):
+        for i in range(0, len(self._sig_list_H)):
             for j in range(0, len(sig_list[i].sig)):
                 if sig_list[i].sig[j] % 2 != 0:
                     self.odd_sing_list.append((i, j))
@@ -116,7 +116,7 @@ class SpinStratum(GeneralisedStratum):
 
     def __repr__(self):
         return "SpinStratum(sig_list=%r,res_cond=%r)" % (
-            self._sig_list, self._res_cond)
+            self._sig_list_H, self._res_cond)
 
     def __str__(self):
         rep = ''
@@ -124,7 +124,7 @@ class SpinStratum(GeneralisedStratum):
             rep += 'Product of Strata with spin:\n'
         else:
             rep += 'Spin Stratum: '
-        for sig in self._sig_list:
+        for sig in self._sig_list_H:
             rep += repr(sig.sig) + '\n'
         rep += 'with residue conditions: '
         if not self._res_cond:
@@ -258,7 +258,7 @@ class SpinStratum(GeneralisedStratum):
             res_cond = deepcopy(self._res_cond)
             lost_rc = res_cond.pop()
             leg = lost_rc[0]
-            new_stratum = SpinStratum(self._sig_list, res_cond,
+            new_stratum = SpinStratum(self._sig_list_H, res_cond,
                                       pair_res_cond=self.pair_res_cond)
             new_AG = new_stratum.additive_generator(((), 0), psis)
             elgt = new_AG.as_taut() * (new_stratum.res_stratum_class(lost_rc) +
@@ -295,8 +295,8 @@ class SpinStratum(GeneralisedStratum):
 
         """
         res_cond = self._res_cond
-        sig = self._sig_list[0].sig
-        g = self._sig_list[0].g
+        sig = self._sig_list_H[0].sig
+        g = self._sig_list_H[0].g
         LG = self.smooth_LG.LG
         stgraph0 = LG.stgraph
 
@@ -376,7 +376,11 @@ class AG_with_spin (AdditiveGenerator):
             sage: from admcycles.diffstrata.spinstratum import SpinStratum,AG_with_spin
             sage: from admcycles.diffstrata.sig import Signature
             sage: X = SpinStratum([Signature((4,-2))])
-            sage: AG_with_spin(X, ((1,),0)).to_prodtautclass_spin()
+            sage: AG_with_spin(X, ((0,),0)).to_prodtautclass_spin().pushforward().basis_vector()
+            (-329/12, 7, -7/12, -13, 13/3, -1/4, -5/6, -52/3, -7/4, 10/3, 215/4, 11/4, -7/8, 7/8)
+
+            # The exact representation of the class might change
+            sage: AG_with_spin(X, ((0,),0)).to_prodtautclass_spin() #doctest:+SKIP
             Outer graph : [1, 0] [[3, 4], [1, 2, 5, 6]] [(3, 5), (4, 6)]
             Vertex 0 :
             Graph :      [1] [[1, 2]] []
@@ -469,8 +473,8 @@ class AG_with_spin (AdditiveGenerator):
         alpha = []
         vertices = []
         for l in range(self.codim + 1):
-            psis = self.psis_on_level(l)
-            level = self.level(l)
+            psis = self.psis_on_noncanonical_level(l)
+            level = self._G.noncanonical_level(l)
             level = addspin(level)  # level stratum with spin structure
 
             if (level.eff_pair_res != [] and
@@ -479,7 +483,7 @@ class AG_with_spin (AdditiveGenerator):
                 # a disconnected stratum.
                 ptc = level.remove_pair_res(psis).to_prodtautclass_spin()
             else:
-                T = level.remove_res_cond(psis)
+                T = level.remove_res_cond(psis, canonicalize=False)
                 ptc = ELGT_addspin(T).to_prodtautclass_spin()
             # print(str(ptc0))
             # print(str(ptc1))
@@ -602,8 +606,8 @@ def smooth_stratum_standard(sig, res_cond=()):
 
     # LG = X.smooth_LG.LG
     # stgraph = LG.stgraph
-    g = X._sig_list[0].g
-    n = X._sig_list[0].n
+    g = X._sig_list_H[0].g
+    n = X._sig_list_H[0].n
     r = 0
     if any(x < 0 for x in sig):
         r = len(res_cond) + 1
@@ -663,9 +667,9 @@ def is_base_case(sig, g, n, k):
 
 def bdry_pullback_classify(stratum):
     X = stratum
-    sig = X._sig_list[0].sig
-    g = X._sig_list[0].g
-    n = X._sig_list[0].n
+    sig = X._sig_list_H[0].sig
+    g = X._sig_list_H[0].g
+    n = X._sig_list_H[0].n
     # r = 0
     # if any(m < 0 for m in sig):
     #    r = len(X.res_cond) + 1
@@ -815,12 +819,8 @@ class ELGT_with_spin (ELGTautClass):
                 l_AG = AG._G.dmp_inv[mp_on_stratum]
                 LG = AG._G.LG
                 v_AG = LG.vertex(l_AG)
-                UG_v = LG.UG_vertex(v_AG)
-                T = LG.UG_without_infinity()
-                T = T.connected_component_containing_vertex(UG_v)
-                for w, g, kind in T:
-                    if kind != 'LG':
-                        continue
+                T = LG.connected_component_containing_vertex(v_AG)
+                for w in T:
                     vertex_map[w] = v
             leg_map = {i: i for i in range(1, legdictlen + 1)}
             # print(str(stgraph)+"\n"+ str(leg_map)+ "\n"+ str(vertex_map)+ "\n" + str(self)+
@@ -839,7 +839,7 @@ class ELGT_with_spin (ELGTautClass):
 # turn a ELGTautClass to spin version
 
 def ELGT_addspin(elgt):
-    X = SpinStratum(elgt._X._sig_list, elgt._X._res_cond)
+    X = SpinStratum(elgt._X._sig_list_H, elgt._X._res_cond)
     psi_list = [(c, AG_addspin(AG)) for c, AG in elgt._psi_list]
     return ELGT_with_spin(X, psi_list)
 
@@ -856,7 +856,7 @@ def AG_addspin(ag):
 
 def addspin(stratum):
     assert isinstance(stratum, GeneralisedStratum)
-    return SpinStratum(stratum._sig_list, stratum._res_cond)
+    return SpinStratum(stratum._sig_list_H, stratum._res_cond)
 
 
 def save_spin_stratum():

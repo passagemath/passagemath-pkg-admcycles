@@ -3,17 +3,19 @@
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
 from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
 from sage.rings.rational_field import QQ  # pylint: disable=import-error
+from sage.arith.misc import gcd  # pylint: disable=import-error
 
 import admcycles.admcycles
 import admcycles.stratarecursion
 
 import admcycles.diffstrata.elgtautclass
+import admcycles.diffstrata.embeddedlevelgraph
 
 from admcycles.diffstrata.auxiliary import hash_AG
 
 
 class AdditiveGenerator (SageObject):
-    """
+    r"""
     Product of Psi classes on an EmbeddedLevelGraph (of a stratum X).
 
     The information of a product of psi-class on an EmbeddedLevelGraph, i.e. a
@@ -28,7 +30,7 @@ class AdditiveGenerator (SageObject):
     """
 
     def __init__(self, X, enh_profile, leg_dict=None):
-        """
+        r"""
         AdditiveGenerator for psi polynomial given by leg_dict on graph
         corresponding to enh_profile in X.
 
@@ -62,7 +64,7 @@ class AdditiveGenerator (SageObject):
 
     @classmethod
     def from_hash(cls, X, hash):
-        """
+        r"""
         AdditiveGenerator from a hash generated with hash_AG.
 
         Args:
@@ -104,7 +106,7 @@ class AdditiveGenerator (SageObject):
         return str
 
     def __mul__(self, other):
-        """
+        r"""
         Multiply to psi products on the same graph (add dictionaries).
 
         Args:
@@ -149,7 +151,7 @@ class AdditiveGenerator (SageObject):
 
     @property
     def psi_degree(self):
-        """
+        r"""
         Sum of powers of psi classes of self.
         """
         if self._leg_dict is None:
@@ -159,7 +161,7 @@ class AdditiveGenerator (SageObject):
 
     @cached_method
     def dim_check(self):
-        """
+        r"""
         Check if, on any level, the psi degree is higher than the dimension.
 
         Returns:
@@ -181,7 +183,7 @@ class AdditiveGenerator (SageObject):
 
     @property
     def codim(self):
-        """
+        r"""
         The codimension of the graph (number of levels)
 
         Returns:
@@ -191,7 +193,7 @@ class AdditiveGenerator (SageObject):
 
     @property
     def degree(self):
-        """
+        r"""
         Degree of class, i.e. codimension of graph + psi-degree
 
         Returns:
@@ -206,14 +208,14 @@ class AdditiveGenerator (SageObject):
 
     @property
     def level_dict(self):
-        """
+        r"""
         The dictionary mapping leg -> level
         """
         return self._level_dict
 
     @property
     def inv_level_dict(self):
-        """
+        r"""
         The dictionary mapping level -> list of legs on level.
 
         Returns:
@@ -223,7 +225,7 @@ class AdditiveGenerator (SageObject):
 
     @cached_method
     def degree_on_level(self, level):
-        """
+        r"""
         Total degree of psi classes on level.
 
         Args:
@@ -246,7 +248,7 @@ class AdditiveGenerator (SageObject):
             return 0
 
     def level(self, level_number):
-        """
+        r"""
         Level of underlying graph.
 
         Args:
@@ -259,7 +261,7 @@ class AdditiveGenerator (SageObject):
 
     @cached_method
     def level_dim(self, level_number):
-        """
+        r"""
         Dimension of level level_number.
 
         Args:
@@ -273,7 +275,7 @@ class AdditiveGenerator (SageObject):
 
     @property
     def stack_factor(self):
-        """
+        r"""
         The stack factor, that is the product of the prongs of the underlying graph
         divided by the product of the ells of the BICs and the automorphisms.
 
@@ -285,25 +287,47 @@ class AdditiveGenerator (SageObject):
         except AttributeError:
             # to get g_Gamma, we have to take the product of prongs/lcm for
             # each bic:
-            prod = 1
-            for k in self._G.LG.prongs.values():
-                prod *= k
+            quot_LG = self._G.LG.quotient()
+            prod_kappa = 1
+            prod_gcds = 1
+            for kappa in quot_LG.prongs.values():
+                prod_kappa *= kappa
+                prod_gcds *= gcd(kappa, self._X.k)
 
             p, _ = self.enh_profile
 
-            bic_contr = 1
+            ell = 1
             for i in p:
-                bic_contr *= self._X.bics[i].ell
+                ell *= self._X.bics[i].ell
 
-            stack_factor = QQ(prod) / QQ(bic_contr *
-                                         len(self._G.automorphisms))
+            self._stack_factor = prod_kappa / QQ(ell *
+                                                 len(self._G.LG.automorphisms()) *
+                                                 prod_gcds)
 
-            self._stack_factor = stack_factor
+            if self._X.k == 1:
+                pass
+            else:
+                for l in range(self._G.LG.numberoflevels()):
+                    L = self._G.level(l)
+                    for sig, _ in L.prim_sig_list():
+                        if sig.k == self._X.k:
+                            continue
+                        else:
+                            self._stack_factor /= (self._X.k / QQ(sig.k))**(len(sig.sig) - 1)
+
+            # If self has non-primitive components, we need to correct the
+            # factor
+            if self._X.k == 1:
+                pass
+            else:
+                for sig, _ in self._X.prim_sig_list():
+                    self._stack_factor *= (self._X.k / QQ(sig.k))**(len(sig.sig) - 1)
+
             return self._stack_factor
 
     @cached_method
     def as_taut(self):
-        """
+        r"""
         Helper method, returns [(1,self)] as default input to ELGTautClass.
         """
         return admcycles.diffstrata.elgtautclass.ELGTautClass(self._X, [
@@ -311,7 +335,7 @@ class AdditiveGenerator (SageObject):
 
     @cached_method
     def is_in_ambient(self, ambient_enh_profile):
-        """
+        r"""
         Check if ambient_enh_profile is an ambient graph, i.e. self is a degeneration
         of ambient_enh_profile.
 
@@ -328,7 +352,7 @@ class AdditiveGenerator (SageObject):
 
     @cached_method
     def pow(self, n, amb=None):
-        """
+        r"""
         Recursively calculate the n-th power of self (in amb), caching all results.
 
         Args:
@@ -349,7 +373,7 @@ class AdditiveGenerator (SageObject):
 
     @cached_method
     def exp(self, c, amb=None, stop=None):
-        """
+        r"""
         exp(c * self) in CH(amb), calculated via exp_list.
 
         Args:
@@ -370,7 +394,7 @@ class AdditiveGenerator (SageObject):
 
     @cached_method
     def exp_list(self, c, amb=None, stop=None):
-        """
+        r"""
         Calculate exp(c * self) in CH(amb).
 
         We calculate exp as a sum of powers (using self.pow, i.e. cached)
@@ -403,13 +427,13 @@ class AdditiveGenerator (SageObject):
             stop = self._X.dim() + 1
         while k < stop and f != self._X.ZERO:
             k += 1
-            coeff *= c / k
+            coeff *= c / QQ(k)
             f = self.pow(k, amb)
             e.append(coeff * f)
         return e
 
     def pull_back(self, deg_enh_profile):
-        """
+        r"""
         Pull back self to the graph associated to deg_enh_profile.
 
         Note that this returns an ELGTautClass as there could be several maps.
@@ -429,6 +453,10 @@ class AdditiveGenerator (SageObject):
                 undegeneration map divided by the number of such maps.
 
         """
+        # TODO for k > 1 there is some potetial for optimization: If two explicit
+        # leg maps only differ by the deck transformation, it should be enough to consider one of them.
+        # (Is the same true for all k and leg maps that only differ by an
+        # automorphism?)
         if self._leg_dict is None:
             # trivial pullback
             return admcycles.diffstrata.elgtautclass.ELGTautClass(
@@ -451,7 +479,7 @@ class AdditiveGenerator (SageObject):
                 self._X, psi_list)
 
     def psis_on_level(self, l):
-        """
+        r"""
         The psi classes on level l of self.
 
         Args:
@@ -476,10 +504,39 @@ class AdditiveGenerator (SageObject):
             psis = {}
         return psis
 
-    def evaluate(self, quiet=False, warnings_only=False,
-                 admcycles_output=False):
+    def psis_on_noncanonical_level(self, l):
+        r"""
+        The psi classes on the noncanonical level l of self.
+        This is only here because I am to stupid to make to_prodtautclass
+        work with the canonical levels.
+
+        Args:
+            l (int): level, i.e. 0,...,codim
+
+        Returns:
+            dict: psi dictionary on self.level(l).smooth_LG
         """
-        Evaluate self (cap with the fundamental class of self._X).
+        L = self._G.noncanonical_level(l)
+        # The psi classes on this level should be expressed in terms of the legs
+        # of the smooth_LG of L:
+        EG = L.smooth_LG
+        try:
+            # Careful: the legs of the smooth_LG are numbered 1,...,n
+            # The psi classes are still numbered inside the whole graph
+            # The conversion runs through the embedding of the LevelStratum
+            # and back through the embedding of smooth_LG (dmp_inv)
+            psis = {EG.dmp_inv[L.leg_dict[leg]]: self.leg_dict[leg]
+                    for leg in self.inv_level_dict[l]}
+        except KeyError:
+            # no psis on this level
+            psis = {}
+        return psis
+
+    def evaluate_H(self, quiet=False, warnings_only=False,
+                   admcycles_output=False):
+        r"""
+        Evaluate self (cap with the fundamental class of self._X) on the
+        abelian covering space H_k.
 
         Note that this gives 0 if self is not a top-degree class.
 
@@ -519,7 +576,7 @@ class AdditiveGenerator (SageObject):
                 raise RuntimeError(
                     "%r is of top degree, but not on level %r" % (self, l))
             L = self.level(l)
-            value = L.evaluate(
+            value = L.evaluate_H(
                 psis=self.psis_on_level(l),
                 quiet=quiet,
                 warnings_only=warnings_only,
@@ -541,8 +598,34 @@ class AdditiveGenerator (SageObject):
             print("----------------------------------------------------")
         return self.stack_factor * prod
 
-    def to_prodtautclass(self, relabel=False):
+    def evaluate(self, quiet=False, warnings_only=False,
+                 admcycles_output=False):
+        r"""
+        Evaluates self on the actual k-stratum Q.
         """
+        return self._X.k / QQ(self._X.ord_G()) * self.evaluate_H(quiet, warnings_only, admcycles_output)
+
+    @cached_method
+    def leg_dict_quotient(self):
+        r"""
+        A dictionary with entries {l: e} where l are legs of
+        self._G.LG.quotient() and e is the exponent of \psi_l indicated by
+        self.leg_dict.
+        """
+        _, lmap = self._G.LG.quotient_with_map()
+        d = {}
+        if self._leg_dict is None:
+            return d
+        for l, e in self._leg_dict.items():
+            ll = lmap[l]
+            if ll in d:
+                d[ll] += e
+            else:
+                d[ll] = e
+        return d
+
+    def to_prodtautclass(self, relabel=False):
+        r"""
         Transform self into an admcycles prodtautclass on the underlying stgraph of self.
 
         Note that this gives the pushforward to M_g,n in the sense that we multiply with
@@ -581,7 +664,7 @@ class AdditiveGenerator (SageObject):
 
             sage: from admcycles import diffstrata, psiclass
             sage: X = diffstrata.generalisedstratum.GeneralisedStratum(sig_list = [diffstrata.sig.Signature(tuple([8,-3,-2,-3]))], res_cond = [[(0,1)],[(0,2)]])
-            sage: X.psi(1).evaluate()
+            sage: X.psi_H(1).evaluate()
             9
             sage: v = X.ONE.to_prodtautclass().pushforward()
             sage: (v*psiclass(1,1,4)).evaluate()
@@ -592,7 +675,8 @@ class AdditiveGenerator (SageObject):
         by adding the keyword "relabel"::
 
             sage: X=diffstrata.generalisedstratum.Stratum((4,-2))
-            sage: X.additive_generator(((1,),0)).to_prodtautclass(relabel=True)
+            sage: X.additive_generator(((0,),0)).to_prodtautclass(relabel=True) #doctest:+SKIP
+            # The classes psi_4 and psi_3 are interchangeble
             Outer graph : [1, 0] [[3, 4], [1, 2, 5, 6]] [(3, 5), (4, 6)]
             Vertex 0 :
             Graph :      [1] [[1, 2]] []
@@ -617,6 +701,8 @@ class AdditiveGenerator (SageObject):
             Graph :      [0, 0] [[3, 4, 9], [1, 2, 12]] [(9, 12)]
             Polynomial : -3
 
+            sage: X.additive_generator(((0,),0)).to_prodtautclass(relabel=True).pushforward().parent()
+            TautologicalRing(g=2, n=2, moduli='st') over Rational Field
 
         We fixed the problem that when the ELGTautClass arised from removing residue conditions of a level stratum has only one term, the
         original algorithm would break down. We can test it::
@@ -633,30 +719,39 @@ class AdditiveGenerator (SageObject):
 
         """
         LG = self._G.LG
-        stgraph = LG.stgraph
+        KLG = LG.quotient()
+        # TODO are the legs of the quotient guaranteed to be sorted in the
+        # same way as the points in prim_sig_list?
+        stgraph = KLG.stgraph
         if any(self.level(l).zeroStratumClass()
                for l in range(self.codim + 1)):
             return admcycles.admcycles.prodtautclass(stgraph, terms=[])  # ZERO
 
-        if len(LG.genera) == 1 and self._X.res_cond == []:  # just some stratum class without res_cond
-            adm_psis = admcycles.admcycles.decstratum(stgraph, psi=self.leg_dict)
+        if len(LG.quotient().genera) == 1 and self._X.res_cond == []:  # just some stratum class without res_cond
+            adm_psis = admcycles.admcycles.decstratum(stgraph, psi=self.leg_dict_quotient())
             adm_psis_taut = admcycles.admcycles.tautclass([adm_psis])
-            sig = self._X._sig_list[0].sig
-            g = self._X._sig_list[0].g
-            stratum_class = admcycles.stratarecursion.Strataclass(g, 1, sig)
-            result = admcycles.admcycles.prodtautclass(stgraph, protaut=[adm_psis_taut * stratum_class])
+            ksig, _ = self._X.prim_sig_list()[0]
+            from admcycles.diffstrata.auxiliary import primitive_fundamental_class
+            stratum_class = primitive_fundamental_class(ksig)
+            assert self.stack_factor == 1
+            coeff = self._X.ord_G() / QQ(self._X.k)
+            # We need to correct the coefficent, because the psis on the cover
+            # and the psis differ by gcd(mi, k) / k
+            for l, e in self.leg_dict_quotient().items():
+                coeff *= (gcd(KLG.poleorders[l], self._X.k) / QQ(self._X.k)) ** e
+            result = admcycles.admcycles.prodtautclass(stgraph, protaut=[coeff * adm_psis_taut * stratum_class])
             return result
 
         # Now, we are dealing with nontrivial graphs
         alpha = []  # prodtautclasses on levels
         vertices = []  # embedding of level into stgraph
         for l in range(self.codim + 1):
-            psis = self.psis_on_level(l)  # the psi classes on level l
-            T = self.level(l).remove_res_cond(psis)
+            psis = self.psis_on_noncanonical_level(l)  # the psi classes on level l
+            T = self._G.noncanonical_level(l).remove_res_cond(psis, canonicalize=False)
 
             # turn to the to_prodtautclass of ELGTautClass which will recursively be solved
-            alpha.append(T.to_prodtautclass())
-            vertices.append(LG.verticesonlevel(LG.internal_level_number(l)))
+            alpha.append(T.to_prodtautclass(coefficient_correction=False))
+            vertices.append(LG.quotient().verticesonlevel(LG.quotient().internal_level_number(l)))
         prod = self.stack_factor * admcycles.admcycles.prodtautclass(stgraph)
 
         for l, ptc in enumerate(alpha):
@@ -666,7 +761,7 @@ class AdditiveGenerator (SageObject):
             # we standardise the marking of the EmbeddedLevelGraph and leg_dict for psi
             standard_legdict = self._G.standard_markings()
             newEmbLG = self._G.relabel(standard_legdict, tidyup=False)
-            stgraph = newEmbLG.LG.stgraph
+            stgraph = newEmbLG.LG.quotient().stgraph
 
             # get the prodtaut under the standardised stable graph
             prod = admcycles.admcycles.prodtautclass(stgraph, prod.terms)

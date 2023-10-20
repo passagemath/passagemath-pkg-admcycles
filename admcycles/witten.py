@@ -368,7 +368,7 @@ def Wittenrspin(g, Avector, r_coeff=None, d=None, rpoly=False, moduli='st'):
         rvect, g, d, tuple(range(1, n + 1)), modu)
 
     if rpoly:
-        rvect = vector((b.subs(X=r) for b in rvect))
+        rvect = vector(b.subs(X=r) for b in rvect)
 
     R = TautologicalRing(g, n, moduli=moduli)
     return R.from_vector(rvect, d)
