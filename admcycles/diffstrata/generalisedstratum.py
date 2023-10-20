@@ -1,36 +1,103 @@
 # -*- coding: utf-8 -*-
+from __future__ import absolute_import
+from __future__ import print_function
 
 import itertools
 import sys
+import inspect
 from sympy.utilities.iterables import partitions
+import functools
 
 # pylint does not know sage
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
-from sage.matrix.constructor import matrix  # pylint: disable=import-error
+from sage.matrix.constructor import matrix, Matrix  # pylint: disable=import-error
 from sage.misc.flatten import flatten  # pylint: disable=import-error
 from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
 from sage.rings.rational_field import QQ  # pylint: disable=import-error
 from sage.functions.other import factorial  # pylint: disable=import-error
 from sage.combinat.integer_vector_weighted import WeightedIntegerVectors  # pylint: disable=import-error
+from sage.combinat.permutation import Permutations  # pylint: disable=import-error
+from sage.combinat.partition import OrderedPartitions
 from sage.functions.other import binomial  # pylint: disable=import-error
 from sage.symbolic.constants import pi, I  # pylint: disable=import-error
 from sage.misc.misc_c import prod  # pylint: disable=import-error
+from sage.arith.misc import gcd  # pylint: disable=import-error
+from sage.misc.mrange import cartesian_product_iterator  # pylin: disable=import-error
+from sage.modules.free_module import VectorSpace  # pylin: disable=import-error
 
 from copy import deepcopy
 
 import admcycles.admcycles
 import admcycles.stratarecursion
 
-import admcycles.diffstrata.levelgraph
+import admcycles.diffstrata.additivegenerator
 import admcycles.diffstrata.bic
+import admcycles.diffstrata.elgtautclass
+import admcycles.diffstrata.embeddedlevelgraph
+import admcycles.diffstrata.levelgraph
 import admcycles.diffstrata.sig
 import admcycles.diffstrata.stratatautring
-import admcycles.diffstrata.embeddedlevelgraph
-import admcycles.diffstrata.additivegenerator
-import admcycles.diffstrata.elgtautclass
 
 from admcycles.diffstrata.auxiliary import (hash_AG, unite_embedded_graphs,
-                                            adm_key, get_squished_level)
+                                            adm_key, get_squished_level,
+                                            prod_of_level_graph,
+                                            get_orbits, cyclotomic_field_cache,
+                                            ConsumeListIter)
+
+
+class GeneralisedStratumCache:
+    r"""
+    This class provides a cache for methods of `GeneralisedStratum`
+    whose output only depends on the arguments that `GeneralisedStratum`
+    takes as an input.
+    The cleaner way would be to cache and reuse the classes `GeneralisedStratum`
+    directly. This is not possible (without deep changes to the code) because
+    the recursive computations use the class `LevelStratum` which derives from
+    `GeneralisedStratum` and stores some extra data.
+    """
+    cache = {}
+
+    def __init__(self, method):
+        self.method = method
+        self.name = method.__name__
+        self.signature = inspect.signature(method)
+
+    def _method_key(self, obj, *args, **kwargs):
+        bound_args = self.signature.bind(obj, *args, **kwargs).arguments
+        first = True
+        key = [self.name]
+        for param, default in self.signature.parameters.items():
+            if first:
+                assert param == "self"
+                first = False
+                continue
+            if param in bound_args:
+                key.append(bound_args[param])
+            else:
+                key.append(default.default)
+        return tuple(key)
+
+    def __get__(self, obj, objtype):
+        p = functools.partial(self.__call__, obj)
+        functools.update_wrapper(p, self.method)
+        return p
+
+    def __call__(self, obj, *args, **kwargs):
+        class_key = obj.dict_key()
+        if class_key not in self.cache:
+            self.cache[class_key] = {}
+        c = self.cache[class_key]
+        method_key = self._method_key(obj, *args, **kwargs)
+        if method_key not in c:
+            c[method_key] = self.method(obj, *args, **kwargs)
+        return c[method_key]
+
+    @staticmethod
+    def clear():
+        GeneralisedStratumCache.cache.clear()
+
+
+shared_cached = GeneralisedStratumCache
 
 #######################################################################
 #######################################################################
@@ -116,70 +183,134 @@ from admcycles.diffstrata.auxiliary import (hash_AG, unite_embedded_graphs,
 
 
 class GeneralisedStratum(SageObject):
-    """
-    A union of (meromorphic) strata with residue conditions.
+    r"""
+    A union of (meromorphic) strata of k-differentials with residue conditions.
+    More preciely, we do not work with the strata of k-differentials, but with its embeddings into strata of abelian differentials via the canonical cover construction.
 
     A GeneralisedStratum is uniquely identified by the following information:
 
+    * k
     * sig_list : list of signatures [sig_1,...,sig_n], where sig_i is the Signature
       of the component i,
+    * deck : The action of the order k deck-transformation on the marked
+      points, given as a dictionary {(i,j) : (i', j')} where (i, j) corresponds
+      to the j-th component of sig_i.
     * res_cond : list of residue conditions, i.e. [R_1,...,R_n] where each R_l is
       a list of tuples (i,j), corresponding to the j-th component of sig_i, that
       share a residue condition (i.e. the residues at these poles add up to 0).
 
-    Note that the residue theorem for each component will be added automatically.
+    Note that the residue theorem for each component and the restrictions
+    imposed by the deck-transformation will be added automatically.
+
+    If canonicalize is True, the input data is made into a canonical form.
+    This is useful for the internal caching, but be aware that the signature
+    is permuted in the process.
     """
-    def __init__(self, sig_list, res_cond=None):
+
+    def __init__(self, sig_list, k=1, deck=None, res_cond=None, canonicalize=False):
+        if deck is None:
+            if k != 1:
+                raise ValueError("If k > 1 deck must be specified")
+            else:
+                deck = {(i, j): (i, j) for i, sig in enumerate(sig_list)
+                        for j in range(sig.n)}
+
         assert all(sig.k == 1 for sig in sig_list)
-        self._h0 = len(sig_list)
-        self._sig_list = sig_list
-        self._n = sum([sig.n for sig in sig_list])  # total number of points
-        self._g = [sig.g for sig in sig_list]
+        if canonicalize:
+            self._sig_list_H, self._deck, self._res_cond, self._rename_dict = self.canonicalize_input(sig_list, deck, res_cond)
+        else:
+            self._sig_list_H = sig_list
+            self._deck = deck
+            if res_cond is None:
+                self._res_cond = []
+            else:
+                self._res_cond = res_cond
+
+        self._k = k
         # remember poles as (i,j) where i is the component and j is the index
         # in sig_i
-        self._polelist = [(i, j) for i, sig in enumerate(sig_list)
+        self._polelist = [(i, j) for i, sig in enumerate(self._sig_list_H)
                           for j in sig.pole_ind]
         self._p = len(self._polelist)
-        if res_cond is None:
-            res_cond = []
-        self._res_cond = res_cond
-        self.init_more()
 
-    def init_more(self):
-        self._bics = None
-        self._smooth_LG = None
-        self._all_graphs = None
-        self._lookup_list = None
-        self._lookup = {}
-        self._DG = None
-        # cache AdditiveGenerators:
-        self._AGs = {}
-        # tautological class of self:
-        self._ONE = None
-        # tautological class of zero:
-        self._ZERO = None
+    def __eq__(self, other):
+        return self.dict_key() == other.dict_key()
+
+    @staticmethod
+    def clear_shared_cache():
+        r"""
+        Clear all data (of all strata) in the shared cache.
+        """
+        GeneralisedStratumCache.clear()
+
+    @property
+    def h0_H(self):
+        r"""
+        The number of connected components of the canonical cover.
+        """
+        return len(self._sig_list_H)
+
+    @property
+    def n_H(self):
+        r"""
+        The total number of marked points on the canonical cover.
+        """
+        return sum([sig.n for sig in self._sig_list_H])
+
+    @property
+    def n(self):
+        r"""
+        The total number of marked points.
+        """
+        return sum([sig.n for sig in self.sig_list()])
+
+    @property
+    def g_H(self):
+        r"""
+        The genera of the components of the canonical cover.
+        """
+        return [sig.g for sig in self._sig_list_H]
+
+    @property
+    def g(self):
+        r"""
+        The genera of the components of self.
+        """
+        return [sig.g for sig in self.sig_list()]
+
+    @property
+    @shared_cached
+    def _lookup(self):
+        return {}
 
     def __repr__(self):
-        return "GeneralisedStratum(sig_list=%r,res_cond=%r)" % (
-            self._sig_list, self._res_cond)
+        if self.k == 1:
+            return "GeneralisedStratum(sig_list=%r,res_cond=%r)" % (
+                self._sig_list_H, self._res_cond)
+        else:
+            return "GeneralisedStratum(sig_list=%r,k=%r,deck=%r,res_cond=%r)" % (
+                self._sig_list_H, self._k, self.deck, self._res_cond)
 
     def __str__(self):
         rep = ''
-        if self._h0 > 1:
+        if self.h0_H > 1:
             rep += 'Product of Strata:\n'
         else:
             rep += 'Stratum: '
-        for sig in self._sig_list:
+        for sig in self._sig_list_H:
             rep += repr(sig.sig) + '\n'
         rep += 'with residue conditions: '
         if not self._res_cond:
             rep += repr([]) + '\n'
         for res in self._res_cond:
             rep += repr(res) + '\n'
+        if self.k > 1:
+            rep += 'with deck transformation: '
+            rep += repr(self.deck)
         return rep
 
     def info(self):
-        """
+        r"""
         Print facts about self.
 
         This calculates everything, so could take long(!)
@@ -220,7 +351,7 @@ class GeneralisedStratum(SageObject):
             else:
                 return "graphs"
         print(self)
-        print("Genus: %s" % self._g)
+        print("Genus: %s" % self.g)
         print("Dimension: %s" % self.dim())
         print("Boundary Graphs (without horizontal edges):")
         tot = 0
@@ -230,8 +361,167 @@ class GeneralisedStratum(SageObject):
             tot += n
         print("Total graphs: %s" % tot)
 
-    def additive_generator(self, enh_profile, leg_dict=None):
+    @staticmethod
+    def canonicalize_input(sig_list, deck, res_cond):
+        r"""
+        Canonicalize the input datum by sorting it.
+
+        # TODO: WE CAN DO BETTER! If the same signature has two different
+        # (but equivalent) reisdue conditions, we may not recognize it!
+
+        More precisely, we sort each signature, sort this list and renumber
+        the residue conditions and the deck transformation accordingly.
+
+        Returns:
+            tuple: (sig_list, deck, res_cond, rename_dict)
         """
+        assert all(sig.k == 1 for sig in sig_list)
+        labeled_sig = [[(m, (i, j)) for j, m in enumerate(sig.sig)]
+                       for i, sig in enumerate(sig_list)]
+        labeled_sig = [sorted(sig, key=lambda t: t[0]) for sig in labeled_sig]
+        labeled_sig = sorted(labeled_sig, key=lambda sig: [m for m, p in sig])
+        new_sig_list_H = tuple(admcycles.diffstrata.sig.Signature(tuple(m for m, p in sig)) for sig in labeled_sig)
+        rename_dict = {p: (i, j) for i, sig in enumerate(labeled_sig)
+                       for j, (m, p) in enumerate(sig)}
+        if res_cond is None:
+            new_rc = []
+        else:
+            new_rc = sorted([sorted([rename_dict[cond] for cond in conds])
+                             for conds in res_cond])
+        new_deck = {rename_dict[p1]: rename_dict[p2] for p1, p2 in deck.items()}
+        return (new_sig_list_H, new_deck, new_rc, rename_dict)
+
+    @cached_method
+    def dict_key(self):
+        r"""
+        The key for the cache.
+
+        More precisely, we use the input and make eveything into a tuple.
+
+        Returns:
+            tuple: nested tuple.
+        """
+        sig = tuple(tuple(sig.sig) for sig in self._sig_list_H)
+        rc = tuple(tuple(c) for c in self._res_cond)
+        new_deck = []
+        remaining_mp = set(self._deck.values())
+        while remaining_mp:
+            m = min(remaining_mp)
+            o = [m]
+            n = self.deck[m]
+            while n != m:
+                o.append(n)
+                n = self._deck[n]
+            remaining_mp.difference_update(o)
+            new_deck.append(tuple(o))
+        new_deck = tuple(new_deck)
+        return (self._k, sig, rc, new_deck)
+
+    @property
+    def sig_list_H(self):
+        return self._sig_list_H
+
+    @property
+    def k(self):
+        return self._k
+
+    @property
+    def deck(self):
+        return self._deck
+
+    @shared_cached
+    def deck_orbits(self):
+        r"""
+        Compute the orbits of the deck transformation.
+        """
+        return get_orbits(self.deck)
+
+    @shared_cached
+    def gens_G(self):
+        r"""
+        The generators of the group G.
+        """
+        orbits = self.deck_orbits()
+        gens = []
+        for o in orbits:
+            gens.append({p: self.deck[p] for p in o})
+        return gens
+
+    def G(self):
+        r"""
+        An iterator over all elements of the group G.
+        The elements are given as dictionaries {p1: p2} where p1 and p2 are
+        of the from (i, j) corresponding to the j-th marked point on the i-th
+        connected component of self.
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata import Stratum
+            sage: X = Stratum((8,), 2)
+            sage: list(X.G())
+            [{(0, 0): (0, 1), (0, 1): (0, 0)}, {(0, 0): (0, 0), (0, 1): (0, 1)}]
+        """
+        pows_all = []
+        for g in self.gens_G():
+            pows_g = [g]
+            gg = g
+            for _ in range(len(g) - 1):
+                gg = {a: g[b] for a, b in gg.items()}
+                pows_g.append(gg)
+            pows_all.append(pows_g)
+
+        for gs in cartesian_product_iterator(pows_all):
+            elem = {}
+            for g in gs:
+                elem.update(g)
+            yield elem
+
+    def ord_G(self):
+        r"""
+        The order of the group G.
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata import Stratum
+            sage: X = Stratum((3,6,9), 3)
+            sage: len(list(X.G())) == X.ord_G()
+            True
+        """
+        if self.k == 1:
+            return 1
+        return prod(gcd(m, self.k) for sig in self.sig_list()
+                    for m in sig.sig)
+
+    @shared_cached
+    def deck_pow(self, p):
+        r"""
+        Return the p-th power of the deck-transformation.
+        """
+        if p == 0:
+            return {a: a for a in self.deck.keys()}
+        assert p >= 1
+        if p == 1:
+            return self.deck
+        dd = self.deck_pow(p - 1)
+        return {a: dd[b] for a, b in self.deck.items()}
+
+    @shared_cached
+    def deck_pows(self):
+        r"""
+        Return a list of all powers of the deck-transformation,
+        without duplicates.
+        """
+        pows = [self.deck]
+        for i in range(2, self.k + 1):
+            d = self.deck_pow(i)
+            if d == self.deck:
+                break
+            else:
+                pows.append(d)
+        return pows
+
+    def additive_generator(self, enh_profile, leg_dict=None):
+        r"""
         The AdditiveGenerator for the psi-polynomial given by leg_dict on enh_profile.
 
         For example, if psi_2 is the psi-class at leg 2 of enh_profile,
@@ -268,14 +558,12 @@ class GeneralisedStratum(SageObject):
         ag_hash = hash_AG(leg_dict, enh_profile)
         return self.additive_generator_from_hash(ag_hash)
 
+    @shared_cached
     def additive_generator_from_hash(self, ag_hash):
-        if ag_hash not in self._AGs:
-            self._AGs[ag_hash] = admcycles.diffstrata.additivegenerator.AdditiveGenerator.from_hash(
-                self, ag_hash)
-        return self._AGs[ag_hash]
+        return admcycles.diffstrata.additivegenerator.AdditiveGenerator.from_hash(self, ag_hash)
 
     def simple_poles(self):
-        """
+        r"""
         Return an iterator over simple poles.
 
         EXAMPLES::
@@ -289,10 +577,120 @@ class GeneralisedStratum(SageObject):
             if self.stratum_point_order(p) == -1:
                 yield p
 
-    @cached_method
-    def is_empty(self):
+    @property
+    def h0(self):
+        r"""
+        The number of connected components of self.
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata import Stratum
+            sage: Stratum((2, 2), 2).h0
+            1
         """
-        Checks if self fails to exist for residue reasons (simple pole with residue forced zero).
+        return len(self.sig_list())
+
+    @shared_cached
+    def sig_list(self):
+        r"""
+        Return the list of signatures of the quotient by the deck-transformation.
+        Note that the components do not need to be primitive k-differentials.
+        """
+        seen = set()
+        sig_list = []
+        for i, sig in enumerate(self._sig_list_H):
+            if (i, 0) in seen:
+                continue
+            cur_sig = []
+            for j in range(sig.n):
+                if (i, j) in seen:
+                    continue
+                p = (i, j)
+                orbit = [p]
+                seen.add(p)
+                pp = self.deck[p]
+                while p != pp:
+                    orbit.append(pp)
+                    seen.add(pp)
+                    pp = self.deck[pp]
+                cur_sig.append(int((sig.sig[j] + 1) * len(orbit) - self.k))
+            sig_list.append(admcycles.diffstrata.sig.Signature(cur_sig, self.k))
+        return sig_list
+
+    @shared_cached
+    def prim_sig_list(self):
+        r"""
+        For each primitive intermediate quotient yield a tuple
+        (sig, pre_imgs), where sig is the signature of the primitive
+        k-differential and pre_imgs is a tuple (p_1, ..., p_n) where p_l[i] is
+        a pre-image of the i-th entry of sig in self.
+        Here the pre-image is given in the form (i', j') as usual.
+        """
+        res = []
+        handled_components = set()
+        for i, sig in enumerate(self._sig_list_H):
+            # It's sufficient to consider one component of each
+            # deck-orbit.
+            if i in handled_components:
+                continue
+            # Find the smallest power of deck that stabilizes the connected
+            # component.
+            deck_i = None
+            for p in range(1, self._k + 1):
+                img_comp = self.deck_pow(p)[(i, 0)][0]
+                handled_components.add(img_comp)
+                if img_comp == i:
+                    deck_i = self.deck_pow(p)
+                    break
+            assert deck_i is not None
+
+            # Compute the signatuer of the quotient k/p differential
+            k_i = self._k / p
+            assert k_i.is_integer()
+            k_i = int(k_i)
+            k_sig = []
+            pre_img = []
+            js = set(range(sig.n))
+            while js:
+                j = js.pop()
+                orbit = [j]
+                jj = deck_i[(i, j)][1]
+                while jj != j:
+                    orbit.append(jj)
+                    js.remove(jj)
+                    jj = deck_i[(i, jj)][1]
+                k_sig.append(int((sig.sig[j] + 1) * len(orbit) - k_i))
+                pre_img.append((i, j))
+            # We have stored one possible pre-image in pre_img. The other
+            # pre-images are obtained by letteng deck^q act on pre_img for q=1,...,p-1.
+            pre_imgs = [pre_img] + [[self.deck_pow(q)[j] for j in pre_img] for q in range(1, p)]
+            try:
+                res.append((admcycles.diffstrata.sig.Signature(k_sig, k_i), pre_imgs))
+            except ValueError:
+                raise ValueError("The quotient of the i-th component under \
+                the %d-th power of the deck-transformation does not give a \
+                well-defined %d-differential: The signature would be %r." %
+                                 (p, k_i, k_sig))
+        return res
+
+    @shared_cached
+    def order_quotient(self, l):
+        r"""
+        The order of the image of the leg on the quotient space.
+        """
+        len_orbit = 1
+        ll = self.deck[l]
+        while ll != l:
+            len_orbit += 1
+            ll = self.deck[ll]
+        return (self._sig_list_H[l[0]].sig[l[1]] + 1) * len_orbit - self.k
+
+    @shared_cached
+    def is_empty(self):
+        r"""
+        Checks if self fails to exist for residue reasons.
+        This uses the description of the possible residues from the
+        series of three papers starting with [GT21]_.
 
         Returns:
             bool: existence of simple pole with residue zero.
@@ -306,12 +704,271 @@ class GeneralisedStratum(SageObject):
             sage: X = Stratum((1,1))
             sage: X.is_empty()
             False
+            sage: X = Stratum((-2,-1,-1), 2)
+            sage: X.is_empty()
+            False
+            sage: X = Stratum((-2,-1,-1), 2, vanishing_residues=[1])
+            sage: X.is_empty()
+            True
         """
-        return any(self.smooth_LG.residue_zero(p)
-                   for p in self.simple_poles())
+        full_residue_matrix_right_kernel_basis = None
+
+        def valid_residues(poles):
+            r"""
+            Compute the subspace of valid residues for the given set of poles.
+            """
+            nonlocal full_residue_matrix_right_kernel_basis
+            pole_ind = [self._polelist.index(p) for p in poles]
+            P = Matrix([
+                [int(i == p) for i in range(len(self._polelist))]
+                for p in pole_ind])
+            V = VectorSpace(cyclotomic_field_cache(self.k)[0], len(poles))
+            if full_residue_matrix_right_kernel_basis is None:
+                full_residue_matrix_right_kernel_basis = self.smooth_LG.full_residue_matrix.right_kernel().basis()
+            return V.subspace([P * b for b in full_residue_matrix_right_kernel_basis])
+
+        def all_zero(poles):
+            r"""
+            Check if all residues are forced to be zero.
+            """
+            return valid_residues(poles).dimension() == 0
+
+        def all_on_line(k, poles, v):
+            r"""
+            Check if all residues are forced to be on the line spanned by
+            the vector v.
+            Here the vector v is a vector of k-redisued (!!).
+            """
+            vr = valid_residues(poles)
+            if vr.dimension() > 1:
+                return False
+            if vr.dimension() == 0:
+                return True
+            V = vr.ambient_vector_space()
+            (b,) = vr.basis()
+            b_to_k = [m**k for m in b]
+            return V(b_to_k) in V.subspace([v])
+
+        def sig_of_special_type_1(a, b, c, s):
+            r"""
+            Check if the signature is of the form
+            ((2p+b-5)^2;-b,-b-2,(-4^(p-2))) or
+            (2p+b-7,2p+b-5;(-b^2),(-4^(p-2)))
+            for p >= 2 and even b >= 4.
+            """
+            if c or s != 0:
+                return False
+            if len(a) != 2:
+                return False
+            p = len(b)
+            if p < 2:
+                return False
+            if a[0] == a[1]:
+                # This can only be the first case
+                b_cand = a[0] + 5 - 2 * p
+                if b_cand % 2 == 1 or b_cand < 4:
+                    return False
+                if sorted(b) == sorted([-b_cand, -b_cand - 2] + [-4 for _ in range(p - 2)]):
+                    return True
+                else:
+                    return False
+            elif a[0] + 2 == a[1]:
+                # This can only be the second case
+                b_cand = a[0] + 7 - 2 * p
+                if b_cand % 2 == 1 or b_cand < 4:
+                    return False
+                if sorted(b) == sorted([-b_cand, -b_cand] + [-4 for _ in range(p - 2)]):
+                    return True
+                else:
+                    return False
+            return False
+
+        # We first check all simple poles
+        if any(all_zero([p]) for p in self.simple_poles()):
+            return True
+
+        for (sig, pre_imgs) in self.prim_sig_list():
+            k = sig.k
+            # Check for illegal vertices
+            if sig.reduced == (-1, 1):
+                return True
+            if sig.g == 0 and gcd([k] + list(sig.sig)) != 1:
+                return True
+            if k == 2:
+                if sig.reduced == (1, 3):
+                    return True
+                if sig.reduced == (4,):
+                    return True
+            if k >= 2:
+                if not sig.reduced:
+                    return True
+
+            # To make our life easier, we disassemble the reduced signature
+            # into three lists
+            a = sorted(p for p in sig.reduced if p > -k)
+            b = sorted(p for p in sig.reduced if p < -k and p % k == 0)
+            c = sorted(p for p in sig.reduced if p < -k and p % k != 0)
+            # Caution: The signs of the entries in b and c differ from the once
+            # in [GT]
+            p = len(b)
+            s = len([p for p in sig.reduced if p == -k])
+            b_tmp = [(p, pre_imgs[0][i]) for i, p in enumerate(sig.sig)
+                     if p < -k and p % k == 0]
+            b_tmp.sort(key=lambda x: x[0])
+            b_ind = [pre for p, pre in b_tmp]
+            s_ind = [pre_imgs[0][i] for i, p in enumerate(sig.sig) if p == -k]
+
+            # Check for inconvenient vertices
+            # We first handle the cases where exactly the origin is missing
+            # from the image of the residue map
+            if k == 1 and sig.g == 0 and s == 0:
+                ss = -sum(b) - (len(b) + 1)
+                if any(aa > ss for aa in a):
+                    if all_zero(b_ind):
+                        return True
+            if k == 2 and sig.g == 1:
+                if a == [4 * p] and all(bb == -4 for bb in b) and not c and s == 0:
+                    # The case mu_red = (4p; (-4^p))
+                    if all_zero(b_ind):
+                        return True
+                if a == [2 * p - 1, 2 * p + 1] and all(bb == -4 for bb in b) and not c and s == 0:
+                    # The case mu_red = (2p-1,2p+1; (-4^p))
+                    if all_zero(b_ind):
+                        return True
+            if k >= 2 and sig.g == 0:
+                if len(c) == 1 and s == 0 \
+                        and len([aa for aa in a if aa % k != 0]) <= 1 \
+                        and sum(aa for aa in a if aa % k == 0) < k * p:
+                    if all_zero(b_ind):
+                        return True
+                if b and not c and s == 0:
+                    if not (
+                            (p == 1 and len(a) >= 3) or
+                            (p >= 2 and len(a) >= 3 and
+                             len([aa for aa in a if aa % k != 0]) >= 3) or
+                            (p >= 2 and len(a) >= 3 and
+                             len([aa for aa in a if aa % k != 0]) == 2 and
+                             sum(aa for aa in a if aa % k == 0) >= k * p) or
+                            (k == 2 and sig_of_special_type_1(a, b, c, s))):
+                        if all_zero(b_ind):
+                            return True
+            # We now handle the cases where exactly a line is missing
+            # from the image of the residue map
+            if k == 2 and sig.g == 1:
+                if a == [2 * s] and not b and not c and s != 0 and s % 2 == 0:
+                    if all_on_line(k, s_ind, [1 for _ in range(s)]):
+                        return True
+                if a == [s - 1, s + 1] and not b and not c and s != 0 and s % 2 == 0:
+                    if all_on_line(k, s_ind, [1 for _ in range(s)]):
+                        return True
+            if k == 2 and sig.g == 0:
+                if a == [s - 1, s + 1] and b == [-4] and not c \
+                        and s != 0 and s % 2 == 0:
+                    if all_on_line(k, b_ind + s_ind, [0] + [1 for _ in range(s)]):
+                        return True
+                if a == [2 * p - 1, 2 * p + 1] and all(bb == -4 for bb in b) \
+                        and not c and s == 2:
+                    if all_on_line(k, b_ind + s_ind, [0 for _ in range(p)] + [1 for _ in range(s)]):
+                        return True
+                if a == [s, s] and b == [-4] and not c and s % 2 == 1:
+                    if all_on_line(k, b_ind + s_ind, [1 for _ in range(s + 1)]):
+                        return True
+                if p >= 1 and a == [2 * p - 1, 2 * p - 1] \
+                        and all(bb == -4 for bb in b) and not c and s == 1:
+                    if any(all_on_line(k, b_ind + s_ind, list(perm) + [1])
+                           for perm in Permutations([0 for _ in range(p - 1)] + [1])):
+                        return True
+                if sig_of_special_type_1(a, b, c, s):
+                    if a[0] == a[1]:
+                        # If b = (-6, -4, ..., -4), then the missing line is
+                        # not unique.
+                        if b[0] != -6:
+                            if all_on_line(k, b_ind, [1, 1] + [0 for _ in range(p - 2)]):
+                                return True
+                        else:
+                            if any(all_on_line(k, b_ind, [1] + list(perm)) for
+                                   perm in Permutations([1] + [0 for _ in
+                                                               range(p - 2)])):
+                                return True
+                    else:
+                        assert a[0] + 2 == a[1]
+                        # If b == (-4, ..., -4), then the missing line is not
+                        # unique.
+                        if b[0] != -4:
+                            if all_on_line(k, b_ind, [1, 1] + [0 for _ in range(p - 2)]):
+                                return True
+                        else:
+                            if any(all_on_line(k, b_ind, list(perm)) for
+                                   perm in Permutations([1, 1] + [0 for _ in
+                                                                  range(p - 2)])):
+                                return True
+            if k == 3 and sig.g == 0:
+                if a == [-1, 4] and not b and not c and s == 3:
+                    if all_on_line(k, s_ind, [1, 1, 1]):
+                        return True
+                if a == [1, 2] and not b and not c and s == 3:
+                    if all_on_line(k, s_ind, [1, 1, 1]):
+                        return True
+                if a == [2, 4] and not b and not c and s == 4:
+                    for line in [[1, 1, -1, -1], [1, -1, 1, -1], [1, -1, -1, 1]]:
+                        if all_on_line(k, s_ind, line):
+                            return True
+                if a == [2, 7] and not b and not c and s == 5:
+                    if any(all_on_line(k, s_ind, list(perm)) for
+                           perm in Permutations([1, 1, 1, 1, -1])):
+                        return True
+                if a == [2, 10] and not b and not c and s == 6:
+                    if all_on_line(k, s_ind, [1, 1, 1, 1, 1, 1]):
+                        return True
+                if a == [5, 7] and not b and not c and s == 6:
+                    if all_on_line(k, s_ind, [1, 1, 1, 1, 1, 1]):
+                        return True
+            if k == 4 and sig.g == 0:
+                if a == [-1, 5] and not b and not c and s == 3:
+                    if any(all_on_line(k, s_ind, list(perm)) for
+                           perm in Permutations([1, 1, -4])):
+                        return True
+                if a == [3, 5] and not b and not c and s == 4:
+                    if all_on_line(k, s_ind, [1, 1, 1, 1]):
+                        return True
+                if a == [-1, 9] and not b and not c and s == 4:
+                    if all_on_line(k, s_ind, [1, 1, 1, 1]):
+                        return True
+                if a == [3, 13] and not b and not c and s == 6:
+                    if all_on_line(k, s_ind, [1, 1, 1, 1, 1, 1]):
+                        return True
+            if k == 6 and sig.g == 0:
+                if a == [-1, 7] and not b and not c and s == 3:
+                    if all_on_line(k, s_ind, [1, 1, 1]):
+                        return True
+                if a == [-1, 13] and not b and not c and s == 3:
+                    if all_on_line(k, s_ind, [1, 1, 1, 1]):
+                        return True
+            if k >= 2 and sig.g == 0:
+                if a == [-1, 1] and not b and not c and s == 2:
+                    if all_on_line(k, s_ind, [1, (-1) ** k]):
+                        return True
+
+            # We now handle the three more special quadratic cases
+            if k == 2 and sig.g == 0:
+                s_prime = QQ(s - 2) / 2
+                if s > 0 and s_prime.is_integer() and a == [2 * s_prime - 1, 2 * s_prime + 1] and not b and not c:
+                    if all_on_line(k, s_ind, [1 for _ in range(s)]):
+                        return True
+                s_prime = QQ(s - 1) / 2
+                if s > 2 and s_prime.is_integer() and a == [2 * s_prime - 1, 2 * s_prime - 1] and not b and not c:
+                    # The are no three numbers with entries in
+                    # {0, 1} such that the three numbers are triangluar.
+                    pass
+                odd_a = [m for m in a if m % 2 == 1]
+                if len(odd_a) == 2 and not b and not c and s != 0:
+                    if s == 1 and 1 < max(odd_a) + 2:
+                        return True
+
+        return False
 
     def is_disconnected(self):
-        """
+        r"""
         Return whether self is not connected.
 
         EXAMPLES::
@@ -323,11 +980,14 @@ class GeneralisedStratum(SageObject):
             sage: X = GeneralisedStratum([Signature((5,1)),Signature((1,3))])
             sage: X.is_disconnected()
             True
+            sage: X = Stratum((2,2), 2)
+            sage: X.is_disconnected()
+            False
         """
-        return self._h0 > 1
+        return self.h0 > 1
 
     def stratum_point_order(self, p):
-        """
+        r"""
         The pole order at the stratum point p.
 
         Args:
@@ -337,30 +997,16 @@ class GeneralisedStratum(SageObject):
             int: Pole order of p.
         """
         i, j = p
-        return self._sig_list[i].sig[j]
-
-    @property
-    def bics(self):
-        """
-        Initialise BIC list on first call.
-
-        Note that _bics is a list of tuples of EmbeddedLevelGraphs
-        (each tuple consists of one EmbeddedLevelGraph for every
-        connected component).
-        """
-        if self.is_empty():
-            return []
-        if self._bics is None:
-            return self.gen_bic()
-        return self._bics
+        return self._sig_list_H[i].sig[j]
 
     @property
     def res_cond(self):
         return self._res_cond
 
     @property
+    @shared_cached
     def lookup_list(self):
-        """
+        r"""
         The list of all (ordered) profiles.
 
         Note that starting with SAGE 9.0 profile numbering is no longer deterministic.
@@ -383,56 +1029,50 @@ class GeneralisedStratum(SageObject):
         """
         if self.is_empty():
             return []
-        if self._lookup_list is None:
-            # First, we build the "lookup-list", i.e. the list of all profiles:
-            # the non-empty profiles can be found recursively:
-            # given a profile, we create new profiles by adding top and bottom
-            # degenerations of the corresponding bic to the beginning and end.
-            self._lookup_list = [[tuple()]]  # only one with 0 levels
-            n = len(self.bics)
-            self._lookup_list += [[(i,) for i in range(n)]]  # bics
-            new_profiles = n
-            while new_profiles:
-                # we temporarily work with a set to avoid duplicates
-                self._lookup_list.append(set())
-                for profile in self._lookup_list[-2]:
-                    first = profile[0]
-                    for i in self.DG.top_to_bic(first).values():
-                        self._lookup_list[-1].add((i,) + profile)
-                    if len(profile) > 1:
-                        last = profile[-1]
-                        for i in self.DG.bot_to_bic(last).values():
-                            self._lookup_list[-1].add(profile + (i,))
-                self._lookup_list[-1] = list(self._lookup_list[-1])
-                new_profiles = len(self._lookup_list[-1])
-            self._lookup_list.pop()
-        return self._lookup_list
+        # First, we build the "lookup-list", i.e. the list of all profiles:
+        # the non-empty profiles can be found recursively:
+        # given a profile, we create new profiles by adding top and bottom
+        # degenerations of the corresponding bic to the beginning and end.
+        lookup_list = [[tuple()]]  # only one with 0 levels
+        n = len(self.bics)
+        lookup_list += [[(i,) for i in range(n)]]  # bics
+        new_profiles = n
+        while new_profiles:
+            # we temporarily work with a set to avoid duplicates
+            lookup_list.append(set())
+            for profile in lookup_list[-2]:
+                first = profile[0]
+                for i in self.DG.top_to_bic(first).values():
+                    lookup_list[-1].add((i,) + profile)
+                if len(profile) > 1:
+                    last = profile[-1]
+                    for i in self.DG.bot_to_bic(last).values():
+                        lookup_list[-1].add(profile + (i,))
+            lookup_list[-1] = list(lookup_list[-1])
+            new_profiles = len(lookup_list[-1])
+        lookup_list.pop()
+        return lookup_list
 
     @property
+    @shared_cached
     def DG(self):
         assert not self.is_empty()
-        if self._DG is None:
-            self._DG = admcycles.diffstrata.stratatautring.GenDegenerationGraph(
-                self)
-        return self._DG
+        return admcycles.diffstrata.stratatautring.GenDegenerationGraph(self)
 
     @property
+    @shared_cached
     def ONE(self):
-        if self._ONE is None:
-            one = self.additive_generator((tuple(), 0))
-            self._ONE = one.as_taut()
-        return self._ONE
+        return self.additive_generator((tuple(), 0)).as_taut()
 
     @property
+    @shared_cached
     def ZERO(self):
-        if self._ZERO is None:
-            self._ZERO = admcycles.diffstrata.elgtautclass.ELGTautClass(self, [
-            ])
-        return self._ZERO
+        return admcycles.diffstrata.elgtautclass.ELGTautClass(self, [])
 
     @property
+    @shared_cached
     def all_graphs(self):
-        """
+        r"""
         Nested list of all EmbeddedLevelGraphs in self.
 
         This list is built on first call.
@@ -456,24 +1096,24 @@ class GeneralisedStratum(SageObject):
         """
         if self.is_empty():
             return []
-        if self._all_graphs is None:
-            # We build the graph list from the lookup list:
-            # Note that lookup returns a list of graphs.
-            self._all_graphs = []
-            for l in self.lookup_list:
-                self._all_graphs.append(
-                    list(itertools.chain.from_iterable(self.lookup(g)
-                                                       for g in l))
-                )
-            # Ensure that degenerations of top and bottom match up:
-            assert all(k in self.DG.bot_to_bic(j).values()
-                       for k in range(self.DG.n)
-                       for j in self.DG.top_to_bic(k).values())
-        return self._all_graphs
+        # We build the graph list from the lookup list:
+        # Note that lookup returns a list of graphs.
+        all_graphs = []
+        for l in self.lookup_list:
+            all_graphs.append(
+                list(itertools.chain.from_iterable(self.lookup(g)
+                                                   for g in l))
+            )
+        # Ensure that degenerations of top and bottom match up:
+        assert all(k in self.DG.bot_to_bic(j).values()
+                   for k in range(self.DG.n)
+                   for j in self.DG.top_to_bic(k).values())
+        return all_graphs
 
     @property
+    @shared_cached
     def smooth_LG(self):
-        """
+        r"""
         The smooth EmbeddedLevelGraph inside a LevelStratum.
 
         Note that the graph might be disconnected!
@@ -489,34 +1129,38 @@ class GeneralisedStratum(SageObject):
 
             sage: X=GeneralisedStratum([Signature((0,)), Signature((0,))])
             sage: X.smooth_LG
-            EmbeddedLevelGraph(LG=LevelGraph([1, 1],[[1], [2]],[],{1: 0, 2: 0},[0, 0],True),dmp={1: (0, 0), 2: (1, 0)},dlevels={0: 0})
+            EmbeddedLevelGraph(LG=LevelGraph([1, 1],[[1], [2]],[],{1: 0, 2: 0},[0, 0]),dmp={1: (0, 0), 2: (1, 0)},dlevels={0: 0})
 
         Returns:
             EmbeddedLevelGraph: The output of unite_embedded_graphs applied to
                 the (embedded) smooth_LGs of each component of self.
         """
-        if not self._smooth_LG:
-            graph_list = []
-            for i, sig in enumerate(self._sig_list):
-                g = admcycles.diffstrata.levelgraph.smooth_LG(sig)
-                dmp = {j: (i, j - 1) for j in range(1, sig.n + 1)}
-                graph_list.append((self, g, dmp, {0: 0}))
-            self._smooth_LG = unite_embedded_graphs(tuple(graph_list))
-        return self._smooth_LG
+        graph_list = []
+        for i, sig in enumerate(self._sig_list_H):
+            g = admcycles.diffstrata.levelgraph.smooth_LG(sig, self.k, "UNINIT")
+            dmp = {j: (i, j - 1) for j in range(1, sig.n + 1)}
+            graph_list.append((g, dmp, {0: 0}))
+        smooth_LG = unite_embedded_graphs(self, tuple(graph_list))
+        smooth_LG.fix_deck()
+        return smooth_LG
 
-    @cached_method
+    @shared_cached
     def residue_matrix(self):
-        """
+        r"""
         Calculate the matrix associated to the residue space,
         i.e. a matrix with a line for every residue condition and a column for every pole of self.
 
-        The residue conditions consist ONLY of the ones coming from the GRC (in _res_cond)
+        The residue conditions consist ONLY of the ones coming from the GRC (in _res_cond) and the deck transformation.
         For inclusion of the residue theorem on each component, use smooth_LG.full_residue_matrix!
         """
-        return self.matrix_from_res_conditions(self._res_cond)
+        M = self.matrix_from_res_conditions(self._res_cond)
+        if M:
+            return M.stack(self.matrix_from_deck_transformation())
+        else:
+            return self.matrix_from_deck_transformation()
 
     def matrix_from_res_conditions(self, res_conds):
-        """
+        r"""
         Calculate the matrix for a list of residue conditions, i.e.
         a matrix with one line for every residue condition and a column for each pole of self.
 
@@ -531,8 +1175,8 @@ class GeneralisedStratum(SageObject):
         EXAMPLES::
 
             sage: from admcycles.diffstrata import *
-            sage: X=GeneralisedStratum([Signature((2,-2,-2)),Signature((2,-2,-2))])
-            sage: X.matrix_from_res_conditions([[(0,1),(0,2),(1,2)],[(0,1),(1,1)],[(1,1),(1,2)]])
+            sage: X=GeneralisedStratum([Signature((-2,-2,2)),Signature((-2,-2,2))])
+            sage: X.matrix_from_res_conditions([[(0,0),(0,1),(1,1)],[(0,0),(1,0)],[(1,0),(1,1)]])
             [1 1 0 1]
             [1 0 1 0]
             [0 0 1 1]
@@ -543,13 +1187,53 @@ class GeneralisedStratum(SageObject):
             res_vec += [[int(p in res_c) for p in self._polelist]]
         return matrix(QQ, res_vec)
 
-    @cached_method
+    @shared_cached
+    def matrix_from_deck_transformation(self):
+        r"""
+        Calculate the matrix for the deck transformation, i.e.
+        a matrix with
+        - one line for each pole whose deck-orbit is smaller as k (and whose residue hence is forced to be zero),
+        - k lines for each orbit of poles of length k
+
+        Returns:
+            SAGE matrix: residue matrix (with coefficients in the cyclotomic field of degree k)
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata import *
+            sage: X=Stratum((-3, -2, 1), 2)
+            sage: X.matrix_from_deck_transformation()
+            [ 1  0  0]
+            [ 0 -1 -1]
+            [ 0 -1 -1]
+        """
+        if self.k == 1:
+            return matrix(QQ, 0, len(self._polelist))
+        K, zeta = cyclotomic_field_cache(self.k)
+        orbits = self.deck_orbits()
+        orbit_length = {p: len(o) for o in orbits for p in o}
+        rows = []
+        for p in self._polelist:
+            if orbit_length[p] == self.k:
+                def v(pp):
+                    if pp == p:
+                        return zeta
+                    elif pp == self.deck[p]:
+                        return -1
+                    else:
+                        return 0
+                rows.append([v(pp) for pp in self._polelist])
+            else:
+                rows.append([int(pp == p) for pp in self._polelist])
+        return matrix(K, rows)
+
+    @shared_cached
     def residue_matrix_rank(self):
         return self.residue_matrix().rank()
 
-    @cached_method
+    @shared_cached
     def dim(self):
-        """
+        r"""
         Return the dimension of the stratum, that is the sum of 2g_i + n_i - 1 - residue conditions -1 for projective.
 
         The residue conditions are given by the rank of the (full!) residue matrix.
@@ -565,14 +1249,24 @@ class GeneralisedStratum(SageObject):
         """
         if self.is_empty():
             return -1
-        # add residue conditions from RT for every connected component:
+        dim = -1  # We substract one for projectivization
+        for sig, _ in self.prim_sig_list():
+            if sig.k == 1:
+                dim += 2 * sig.g + sig.n - 1
+            else:
+                dim += 2 * sig.g + sig.n - 2
         M = self.smooth_LG.full_residue_matrix
-        return (sum([2 * sig.g + sig.n - 1 for sig in self._sig_list])
-                - M.rank() - 1)
+        if self.k == 1:
+            # add residue conditions from RT for every connected component:
+            dim -= M.rank()
+        else:
+            MD = self.matrix_from_deck_transformation()
+            dim += MD.rank() - M.rank()
+        return dim
 
     @property
     def N(self):
-        """
+        r"""
         Unprojectivised dimension of self.
 
         Returns:
@@ -580,8 +1274,10 @@ class GeneralisedStratum(SageObject):
         """
         return self.dim() + 1
 
-    def gen_bic(self):
-        """
+    @property
+    @shared_cached
+    def bics(self):
+        r"""
         Generates all BICs (using bic) as EmbeddedLevelGraphs.
 
         Returns:
@@ -591,9 +1287,8 @@ class GeneralisedStratum(SageObject):
                 EmbeddedLevelGraph for every connected component that has
                 been fed to unite_embedded_graphs).
         """
-        self._bics = []
         if self.is_empty():
-            return
+            return []
         # The BICs are the products of BICs for each connected component
         # (satisfying the residue condition).
         # Moreover, if there are several connected components, we also need
@@ -606,42 +1301,90 @@ class GeneralisedStratum(SageObject):
         # Note that j is the index in sig, i.e. starts at 0.
         # * on each BIC, the i-th point of the signature is the point i+1
         # mp_dict maps the points on the BIC to the points of the stratum
-        for i, sig in enumerate(self._sig_list):
-            mp_dict = {j: (i, j - 1) for j in range(1, sig.n + 1)}
+        for i, (sig, pre_imgs) in enumerate(self.prim_sig_list()):
+            k = sig.k
             # We can't build the EmbeddedLevelGraph until we have the data for all
             # components (otherwise we mess up the legality check, etc.)
             # So for now, we just store the generating info for each connected
             # component separately.
-            emb_bic_list_cur = []
-            for g in admcycles.diffstrata.bic.bic_alt_noiso(sig.sig):
+            comp_bics = []
+            for g, dicl in admcycles.diffstrata.bic.bic_covers(sig):
                 level_dict = {g.internal_level_number(0): 0,
                               g.internal_level_number(-1): -1}
-                EG = (self, g, mp_dict, level_dict)
-                emb_bic_list_cur.append(EG)
-            if self._h0 > 1:
+                one_pre = {l1: l2 for l2, l1 in dicl.items() if l1 <= len(pre_imgs[0])}
+                # One embedding may not be sufficient if the pre-images
+                # of one point lie on different vertices on the cover.
+                # In this case we need to consider all possible embeddings.
+                # This corresponds to the differnet possibilies
+                # for criss-cross.
+                # TODO: figure out early which of the other embeddings are needed.
+                seen = []
+                for exps in cartesian_product_iterator([[0]] +
+                                                       [range(k) for _ in range(len(one_pre) - 1)]):
+                    # The exponents are in 0..k-1, i.e. are exponents for the
+                    # restriction of the deck-transformation to the current
+                    # connected component.
+                    # We need the exponents in "absolute" exponent for the
+                    # deck-transformation of self.
+
+                    exps_abs = [(self.k / k) * e for e in exps]
+                    part_emb = [{l2: self.deck_pow(e)[pi[l1 - 1]]
+                                for e, (l1, l2) in zip(exps_abs, one_pre.items())}
+                                for pi in pre_imgs]
+                    if part_emb in seen:
+                        continue
+                    else:
+                        seen.append(part_emb)
+                    comp_bics.append((g, level_dict, part_emb))
+            if self.h0 > 1:
                 # we need the smooth component on each level
+                KLG = admcycles.diffstrata.levelgraph.smooth_LG(sig)
+                g, dicl = KLG.canonical_covers()[0]
+                one_pre = {l1: l2 for l2, l1 in dicl.items() if l1 <= len(pre_imgs[0])}
+                part_emb = [{l2: pi[l1 - 1] for l1, l2 in one_pre.items()} for pi in pre_imgs]
                 for l in [0, -1]:
-                    emb_bic_list_cur.append((self, admcycles.diffstrata.levelgraph.smooth_LG(sig), mp_dict,
-                                             {0: l},  # one for each level
-                                             )
-                                            )
+                    comp_bics.append((
+                        g,
+                        {0: l},  # one for each level
+                        part_emb
+                    ))
+            emb_bic_list_cur = []
+            for g, level_dict, part_emb in ConsumeListIter(comp_bics):
+                mult = self.k / k
+                assert mult == len(pre_imgs)
+                g_prod, mp_dict = prod_of_level_graph(self, g, part_emb)
+                # For the smooth LG, we need to set the deck transformation
+                if len(g.genera) == 1:
+                    mp_dict_inv = {l: p for p, l in mp_dict.items()}
+                    deck_g = {l: mp_dict_inv[self.deck[mp_dict[l]]]
+                              for l in itertools.chain(*g_prod.legs)}
+                    g_prod.set_deck(self.k, deck_g)
+                EG = (g_prod, mp_dict, level_dict)
+                emb_bic_list_cur.append(EG)
+            del comp_bics
             emb_bic_list.append(emb_bic_list_cur)
+            del emb_bic_list_cur
         # The elements of _bics are now products of the (embedded) bics of the components
         # Careful: The only ones that are not allowed are those, where all
         #       components are on one level!!
-        prod_bics = itertools.product(*emb_bic_list)
+        if len(emb_bic_list) > 1:
+            prod_bics = itertools.product(*emb_bic_list)
+        else:
+            prod_bics = ((elm,) for elm in ConsumeListIter(emb_bic_list[0]))
+        bics = []
         for prod_graph in prod_bics:
-            # levels are stored in values of the dict in component 3 of each
+            # levels are stored in values of the dict in component 2 of each
             # tuple:
-            if any(0 in g[3].values() for g in prod_graph) and \
-               any(-1 in g[3].values() for g in prod_graph):
+            if any(0 in g[2].values() for g in prod_graph) and \
+               any(-1 in g[2].values() for g in prod_graph):
                 # NOTE: This actually builds the EmbeddedLevelGraphs!
-                pg = unite_embedded_graphs(prod_graph)
+                pg = unite_embedded_graphs(self, prod_graph)
                 if pg.is_legal():  # check r-GRC
-                    self._bics.append(pg)
+                    bics.append(pg)
+        del emb_bic_list
+        del prod_bics
         # isomorphism classes:  (possibly figure out how to check earlier?)
-        self._bics = admcycles.diffstrata.bic.isom_rep(self._bics)
-        return self._bics
+        return admcycles.diffstrata.bic.isom_rep(bics)
 
     # Ideally, we could always work with enhanced profiles, never with graphs.
     # Then edge maps could work like this:
@@ -675,9 +1418,9 @@ class GeneralisedStratum(SageObject):
     ####
 
     # TODO: This should work "smarter", see above.
-    @cached_method
+    @shared_cached
     def explicit_leg_maps(self, enh_profile, enh_deg_profile, only_one=False):
-        """
+        r"""
         Provide explicit leg maps (as list of dictionaries: legs of LG to legs of LG), from
         the graph associated to enh_profile to the one associated to enh_deg_profile.
 
@@ -747,9 +1490,9 @@ class GeneralisedStratum(SageObject):
     # TODO: There should be a smart way! For that one has to understand
     # how to correctly encode the irreducible components of the profiles.
 
-    @cached_method
+    @shared_cached
     def common_degenerations(self, s_enh_profile, o_enh_profile):
-        """
+        r"""
         Find common degenerations of two graphs.
 
         INPUT:
@@ -803,7 +1546,7 @@ class GeneralisedStratum(SageObject):
 
     # Excess intersection of two additive generators in an ambient graph
     def intersection(self, s_taut_class, o_taut_class, amb_enh_profile=None):
-        """
+        r"""
         Excess intersection of two tautological classes in Chow of ambient_enh_profile.
 
         Raises a RuntimeError if any summand of any tautological class is not on
@@ -851,9 +1594,9 @@ class GeneralisedStratum(SageObject):
                 % (s_taut_class, o_taut_class, return_value)
         return return_value
 
-    @cached_method
+    @shared_cached
     def intersection_AG(self, s_add_gen, o_add_gen, amb_enh_profile=None):
-        """
+        r"""
         Excess intersection formula for two AdditiveGenerators in Chow of amb_enh_profile.
 
         Note that as AdditiveGenerators and enhanced profiles are hashable,
@@ -929,7 +1672,7 @@ class GeneralisedStratum(SageObject):
             return self.ELGsum(list(summands))
 
     def normal_bundle(self, enh_profile, ambient=None):
-        """
+        r"""
         Normal bundle of enh_profile in ambient.
 
         Note that this is equivalent to cnb(enh_profile, enh_profile, ambient).
@@ -957,9 +1700,9 @@ class GeneralisedStratum(SageObject):
 
     # This is an element of CH^s(ambient) where s is the cardinality of the intersection of profiles
     # or equivalently in CH^(c+s)(B) where c is the codimension of ambient.
-    @cached_method
+    @shared_cached
     def cnb(self, s_enh_profile, o_enh_profile, amb_enh_profile=None):
-        """
+        r"""
         Common Normal bundle of two graphs in an ambient graph.
 
         Note that for a trivial normal bundle (transversal intersection)
@@ -1032,9 +1775,10 @@ class GeneralisedStratum(SageObject):
         assert NBprod.is_equidimensional(), "Not all summands in %s of same degree!" % NBprod
         return NBprod
 
-    @cached_method
+    # TODO cache this?
+    # @shared_cached
     def gen_pullback(self, add_gen, o_enh_profile, amb_enh_profile=None):
-        """
+        r"""
         Generalised pullback of additive generator to o_enh_profile in amb_enh_profile.
 
         Args:
@@ -1090,7 +1834,7 @@ class GeneralisedStratum(SageObject):
 
     def gen_pullback_taut(self, taut_class, o_enh_profile,
                           amb_enh_profile=None):
-        """
+        r"""
         Generalised pullback of tautological class to o_enh_profile in amb_enh_profile.
 
         This simply returns the ELGSum of gen_pullback of all AdditiveGenerators.
@@ -1114,9 +1858,9 @@ class GeneralisedStratum(SageObject):
 
     # TODO: There should be a better way for this, using just BICs and where
     # marked points go ... (see discussion above)
-    @cached_method
+    @shared_cached
     def explicit_edge_becomes_long(self, enh_profile, edge):
-        """
+        r"""
         A list of enhanced profiles where the (explicit) edge 'edge' became long.
 
         We go through the codim one degenerations of enh_profile and check
@@ -1142,7 +1886,7 @@ class GeneralisedStratum(SageObject):
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((1,1))
-            sage: V=[ep for ep in X.enhanced_profiles_of_length(1) if X.lookup_graph(*ep).level(0)._h0 == 2]
+            sage: V=[ep for ep in X.enhanced_profiles_of_length(1) if X.lookup_graph(*ep).level(0).h0 == 2]
             sage: epV=V[0]
             sage: VLG=X.lookup_graph(*epV).LG
             sage: assert len(X.explicit_edge_becomes_long(epV, VLG.edges[1])) == 1
@@ -1166,10 +1910,10 @@ class GeneralisedStratum(SageObject):
                             (edge, enh_profile))
         return ep_list
 
-    @cached_method
+    @shared_cached
     def explicit_edges_between_levels(
             self, enh_profile, start_level, stop_level):
-        """
+        r"""
         Edges going from (relative) level start_level to (relative) level stop_level.
 
         Note that we assume here that edges respect the level structure, i.e.
@@ -1215,9 +1959,9 @@ class GeneralisedStratum(SageObject):
     # We then check "by hand", if this is ok with the enhanced structure, i.e.
     # on connected components.
     # Note that this check is bypassed if the input profile is irreducible.
-    @cached_method
+    @shared_cached
     def codim_one_degenerations(self, enh_profile):
-        """
+        r"""
         Degenerations of enh_profile with one more level.
 
         Raises a RuntimeError if we find a degeneration that doesn't squish
@@ -1270,10 +2014,10 @@ class GeneralisedStratum(SageObject):
                     enh_list.append((p, i))
         return enh_list
 
-    @cached_method
+    @shared_cached
     def codim_one_common_undegenerations(
             self, s_enh_profile, o_enh_profile, amb_enh_profile=None):
-        """
+        r"""
         Profiles that are 1-level degenerations of amb_enh_profile and include
         s_enh_profile and o_enh_profile.
 
@@ -1299,9 +2043,9 @@ class GeneralisedStratum(SageObject):
                 profile_list.append(ep)
         return profile_list
 
-    @cached_method
+    @shared_cached
     def minimal_common_undegeneration(self, s_enh_profile, o_enh_profile):
-        """
+        r"""
         The minimal dimension graph that is undegeneration of both s_enh_profile
         and o_enh_profile.
 
@@ -1337,9 +2081,9 @@ class GeneralisedStratum(SageObject):
                 raise RuntimeError(
                     "No common undegeneration in profile %r" % intersection)
 
-    @cached_method
+    @shared_cached
     def is_degeneration(self, s_enh_profile, o_enh_profile):
-        """
+        r"""
         Check if s_enh_profile is a degeneration of o_enh_profile.
 
         Args:
@@ -1384,9 +2128,9 @@ class GeneralisedStratum(SageObject):
                 # expected profile...
                 return False
 
-    @cached_method
+    @shared_cached
     def squish(self, enh_profile, l):
-        """
+        r"""
         Squish level l of the graph associated to enh_profile. Returns the enhanced profile
         associated to the squished graph.
 
@@ -1430,9 +2174,9 @@ class GeneralisedStratum(SageObject):
     # Partial order
     # The lookup graph gives a partial order on the BICs (the 3-level graph (i,j)
     # implies i > j).
-    @cached_method
+    @shared_cached
     def lies_over(self, i, j):
-        """
+        r"""
         Determine if (i,j) is a 3-level graph.
 
         INPUT:
@@ -1457,9 +2201,9 @@ class GeneralisedStratum(SageObject):
             return False
 
     # Merging profiles (with respect to lies_over)
-    @cached_method
+    @shared_cached
     def merge_profiles(self, p, q):
-        """
+        r"""
         Merge profiles with respect to the ordering "lies_over".
 
         Args:
@@ -1519,7 +2263,7 @@ class GeneralisedStratum(SageObject):
     ###
 
     def lookup_graph(self, bic_list, index=0):
-        """
+        r"""
         Return the graph associated to an enhanced profile.
 
         Note that starting in SAGE 9.0 profile numbering will change between sessions!
@@ -1537,7 +2281,7 @@ class GeneralisedStratum(SageObject):
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,))
             sage: X.lookup_graph(())
-            EmbeddedLevelGraph(LG=LevelGraph([2],[[1]],[],{1: 2},[0],True),dmp={1: (0, 0)},dlevels={0: 0})
+            EmbeddedLevelGraph(LG=LevelGraph([2],[[1]],[],{1: 2},[0]),dmp={1: (0, 0)},dlevels={0: 0})
 
             Note that an enhanced profile needs to be unpacked with *:
 
@@ -1553,7 +2297,7 @@ class GeneralisedStratum(SageObject):
             return None
 
     def lookup(self, bic_list, quiet=True):
-        """
+        r"""
         Take a profile (i.e. a list of indices of BIC) and return the corresponding
         EmbeddedLevelGraphs (i.e. the product of these BICs).
 
@@ -1693,10 +2437,10 @@ class GeneralisedStratum(SageObject):
                 sys.stdout.flush()  # MPI computer has congestion issues...
             return rep_list
 
-    @cached_method
+    @shared_cached
     def sub_graph_from_level(self, enh_profile, l,
                              direction='below', return_split_edges=False):
-        """
+        r"""
         Extract an EmbeddedLevelGraph from the subgraph of enh_profile that is either
         above or below level l.
 
@@ -1729,13 +2473,14 @@ class GeneralisedStratum(SageObject):
             sage: X=Stratum((2,))
             sage: ep = X.enhanced_profiles_of_length(2)[0]
             sage: X.sub_graph_from_level(ep, 1, 'above')
-            EmbeddedLevelGraph(LG=LevelGraph([1],[[1]],[],{1: 0},[0],True),dmp={1: (0, 0)},dlevels={0: 0})
+            EmbeddedLevelGraph(LG=LevelGraph([1],[[1]],[],{1: 0},[0]),dmp={1: (0, 0)},dlevels={0: 0})
             sage: X.sub_graph_from_level(ep, 1, 'below')  # 'unsafe' (edge order might change)  # doctest:+SKIP
-            EmbeddedLevelGraph(LG=LevelGraph([0, 0],[[2, 3, 4], [5, 6, 7]],[(2, 6), (3, 7)],{2: 0, 3: 0, 4: -2, 5: 2, 6: -2, 7: -2},[-1, -2],True),dmp={5: (0, 0), 4: (0, 1)},dlevels={-1: -1, -2: -2})
+            EmbeddedLevelGraph(LG=LevelGraph([0, 0],[[2, 3, 4], [5, 6, 7]],[(2,
+            6), (3, 7)],{2: 0, 3: 0, 4: -2, 5: 2, 6: -2, 7: -2},[-1, -2],1,1,{2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7}),dmp={5: (0, 0), 4: (0, 1)},dlevels={-1: -1, -2: -2})
             sage: X.bics[ep[0][0]].top
-            LevelStratum(sig_list=[Signature((0,))],res_cond=[],leg_dict={1: (0, 0)})
+            LevelStratum(sig_list=(Signature((0,)),),res_cond=[],leg_dict={1: (0, 0)})
             sage: X.bics[ep[0][1]].bot
-            LevelStratum(sig_list=[Signature((2, -2, -2))],res_cond=[[(0, 1), (0, 2)]],leg_dict={3: (0, 0), 4: (0, 1), 5: (0, 2)})
+            LevelStratum(sig_list=(Signature((-2, -2, 2)),),res_cond=[[(0, 0), (0, 1)]],leg_dict={3: (0, 2), 4: (0, 0), 5: (0, 1)})
         """
         G = self.lookup_graph(*enh_profile)
         if l == 0:
@@ -1815,12 +2560,14 @@ class GeneralisedStratum(SageObject):
         # Note that the choice of map *should* not matter, as they should differ
         # only by an automorphism of B... (except for psi classes, where we have
         # to be careful with xi_on_level!!!)
-        B_to_G = self.explicit_leg_maps(
-            ((bic_number,), 0), enh_profile, only_one=True)
-        assert B_to_G  # G is actually a degeneration of B!
-        G_to_B = {v: k for k, v in B_to_G.items()}
-        # check the points we already placed are consistent:
-        assert all(L.leg_dict[G_to_B[leg]] == new_dmp[leg] for leg in new_dmp)
+        for B_to_G in self.explicit_leg_maps(
+                ((bic_number,), 0), enh_profile):
+            G_to_B = {v: k for k, v in B_to_G.items()}
+            # check the points we already placed are consistent:
+            if all(L.leg_dict[G_to_B[leg]] == new_dmp[leg] for leg in new_dmp):
+                break
+        else:
+            assert False
         while split_half_edges:
             leg = split_half_edges.pop()
             new_dmp[leg] = L.leg_dict[G_to_B[leg]]
@@ -1835,9 +2582,9 @@ class GeneralisedStratum(SageObject):
             return (sub_graph, tuple(split_edges))
         return sub_graph
 
-    # @cached_method
+    # @shared_cached
     def split_graph_at_level(self, enh_profile, l):
-        """
+        r"""
         Splits enh_profile self into top and bottom component at level l.
 
         (Note that the 'cut' occurs right above level l, i.e. to get the top level
@@ -1900,9 +2647,9 @@ class GeneralisedStratum(SageObject):
             top_graph.dmp[e[0]]: bot_graph.dmp[e[1]] for e in split_edges}
         return clutching_info
 
-    # @cached_method
+    # @shared_cached
     def doublesplit(self, enh_profile):
-        """
+        r"""
         Splits embedded 3-level graph into top, middle and bottom component, along with
         all the information required (by clutch) to reconstruct self.
 
@@ -2034,9 +2781,9 @@ class GeneralisedStratum(SageObject):
             'clutch_dict_lower': clutch_dict_lower,
             'clutch_dict_long': clutch_dict_long}
 
-    @cached_method
+    @shared_cached
     def three_level_profile_for_level(self, enh_profile, l):
-        """
+        r"""
         Find the 3-level graph that has level l of enh_profile as its middle level.
 
         A RuntimeError is raised if no unique (or no) 3-level graph is found.
@@ -2067,9 +2814,9 @@ class GeneralisedStratum(SageObject):
                 (three_level_profile, l, enhancements))
         return (three_level_profile, enhancements[0])
 
-    # @cached_method
+    # @shared_cached
     def doublesplit_graph_before_and_after_level(self, enh_profile, l):
-        """
+        r"""
         Split the graph enh_profile directly above and below level l.
 
         This can be used for gluing an arbitrary degeneration of level l into enh_profile.
@@ -2179,9 +2926,9 @@ class GeneralisedStratum(SageObject):
             top_graph.dmp[e[0]]: bot_graph.dmp[e[1]] for e in top_to_bot}
         return clutching_info
 
-    # @cached_method
+    # @shared_cached
     def splitting_info_at_level(self, enh_profile, l):
-        """
+        r"""
         Retrieve the splitting and embedding dictionaries for splitting at level l,
         as well as the level in 'standard form', i.e. as either:
 
@@ -2247,9 +2994,9 @@ class GeneralisedStratum(SageObject):
                   if k in d['middle'].leg_dict}
         return d, L_to_m, d['middle']
 
-    @cached_method
+    @shared_cached
     def enhanced_profiles_of_length(self, l, quiet=True):
-        """
+        r"""
         A little helper for generating all enhanced profiles in self of a given length.
 
         Note that this generates the *entire* lookup_list first!
@@ -2292,7 +3039,7 @@ class GeneralisedStratum(SageObject):
     #########################################################
 
     def check_dims(self, codim=None, quiet=False):
-        """
+        r"""
         Check if, for each non-horizontal level graph of codimension codim
         the dimensions of the levels add up to the dimension of the level graph
         (dim of stratum - codim).
@@ -2353,7 +3100,7 @@ class GeneralisedStratum(SageObject):
                 if not quiet:
                     print("Codimension", c, "Graph", repr(i) + ":", end=" ")
                 for l in range(g.numberoflevels()):
-                    L = g.stratum_from_level(l)
+                    L = emb_g.stratum_from_level(l)
                     if L.dim() == -1:
                         if quiet:
                             print("Codimension", c, "Graph",
@@ -2375,8 +3122,8 @@ class GeneralisedStratum(SageObject):
 
     ###########
     # Chern class calculation:
-    def psi(self, leg):
-        """
+    def psi_H(self, leg):
+        r"""
         CURRENTLY ONLY ALLOWED FOR CONNECTED STRATA!!!!
 
         The psi class on the open stratum at leg.
@@ -2390,9 +3137,14 @@ class GeneralisedStratum(SageObject):
         psi = self.additive_generator([tuple(), 0], {leg: 1})
         return psi.as_taut()
 
-    # @cached_method
+    def psi_at_leg_H(self, l):
+        G = self.smooth_LG
+        ll = G.dmp_inv[l]
+        return self.additive_generator(((), 0), leg_dict={ll: 1}).as_taut()
+
+    # @shared_cached
     def taut_from_graph(self, profile, index=0):
-        """
+        r"""
         Tautological class from the graph with enhanced profile (profile, index).
 
         INPUT:
@@ -2407,7 +3159,7 @@ class GeneralisedStratum(SageObject):
         return self.additive_generator((tuple(profile), index)).as_taut()
 
     def ELGsum(self, L):
-        """
+        r"""
         Sum of tautological classes.
 
         This is generally faster than += (i.e. sum()), because reduce is only called
@@ -2428,7 +3180,7 @@ class GeneralisedStratum(SageObject):
             self, new_psi_list)
 
     def pow(self, T, k, amb=None):
-        """
+        r"""
         Calculate T^k with ambient amb.
 
         Args:
@@ -2450,7 +3202,7 @@ class GeneralisedStratum(SageObject):
         return prod
 
     def exp(self, T, amb=None, quiet=True, prod=True, stop=None):
-        """
+        r"""
         (Formal) exp of a Tautological Class.
 
         This is done (by default) by calculating exp of every AdditiveGenerator
@@ -2494,14 +3246,14 @@ class GeneralisedStratum(SageObject):
             print('Done!')
         return e
 
-    @cached_method
+    @shared_cached
     def exp_bic(self, i):
         l = self.bics[i].ell
         AG = self.additive_generator(((i,), 0))
         return AG.exp(l, amb=None) - self.ONE
 
     def td_contrib(self, l, T, amb=None):
-        """
+        r"""
         (Formal) td^-1 contribution, i.e. (1-exp(-l*T))/T.
 
         Args:
@@ -2511,6 +3263,8 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: Tautological class on self.
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         N = self.dim()
         if amb is None:
             amb = ((), 0)
@@ -2519,8 +3273,12 @@ class GeneralisedStratum(SageObject):
 
     @property
     def xi(self):
-        """
+        r"""
         xi of self in terms of psi and BICs according to Sauvaget's formula.
+        Note that xi is the first chern class of the tautological bundle of
+        the abelian covering space H_k.
+        For the first chern class of the tautological bundle of the stratum
+        of k-differentials use `zeta_pow`.
 
         Note that we first find an "optimal" leg.
 
@@ -2547,24 +3305,35 @@ class GeneralisedStratum(SageObject):
             self._xi = self.xi_with_leg(quiet=True)
             return self._xi
 
-    @cached_method
-    def xi_pow(self, n):
-        """
-        Cached method for calculating powers of xi.
+    @shared_cached
+    def xi_pow_explicit(self, n):
+        r"""
+        Cached method for calculating powers of xi by explicit squaring
+        self.xi.
+        Note that this is significanly slower then self.xi_pow.
 
         Args:
             n (int): non-negative integer (exponent)
 
         Returns:
             ELGTautClass: xi^n
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata import Stratum
+            sage: X = Stratum((-1,-1,2))
+            sage: X.xi_pow_explicit(2).evaluate()
+            -1/24
         """
         if n == 0:
             return self.ONE
+        if self._xi_pow_is_zero(n):
+            return self.ZERO
         return self.xi * self.xi_pow(n - 1)
 
-    @cached_method
+    @shared_cached
     def xi_with_leg(self, leg=None, quiet=True, with_leg=False):
-        """
+        r"""
         xi class of self expressed using Sauvaget's relation (with optionally a choice of leg)
 
         INPUT:
@@ -2588,27 +3357,27 @@ class GeneralisedStratum(SageObject):
         In the stratum (2,-2) the pole is chosen by default (there is no 'error term')::
 
             sage: from admcycles.diffstrata import *
-            sage: X=Stratum((2,-2))
+            sage: X=Stratum((-2,2))
             sage: print(X.xi)
-            Tautological class on Stratum: (2, -2)
+            Tautological class on Stratum: (-2, 2)
             with residue conditions: []
             <BLANKLINE>
-            -1 * Psi class 2 with exponent 1 on level 0 * Graph ((), 0) +
+            -1 * Psi class 1 with exponent 1 on level 0 * Graph ((), 0) +
             <BLANKLINE>
-            sage: print(X.xi_with_leg(leg=(0,1)))
-            Tautological class on Stratum: (2, -2)
+            sage: print(X.xi_with_leg(leg=(0,0)))
+            Tautological class on Stratum: (-2, 2)
             with residue conditions: []
             <BLANKLINE>
-            -1 * Psi class 2 with exponent 1 on level 0 * Graph ((), 0) +
+            -1 * Psi class 1 with exponent 1 on level 0 * Graph ((), 0) +
             <BLANKLINE>
 
         We can specify the zero instead and pick up the extra divisor::
 
-            sage: print(X.xi_with_leg(leg=(0,0)))  # 'unsafe' (order of summands might change) # doctest:+SKIP
-            Tautological class on Stratum: (2, -2)
+            sage: print(X.xi_with_leg(leg=(0,1)))  # 'unsafe' (order of summands might change) # doctest:+SKIP
+            Tautological class on Stratum: (-2, 2)
             with residue conditions: []
             <BLANKLINE>
-            3 * Psi class 1 with exponent 1 on level 0 * Graph ((), 0) +
+            3 * Psi class 2 with exponent 1 on level 0 * Graph ((), 0) +
             -1 * Graph ((0,), 0) +
             <BLANKLINE>
         """
@@ -2618,15 +3387,16 @@ class GeneralisedStratum(SageObject):
                 self)
         if leg is None:
             # choose a "good" leg:
-            l, k, bot_bic_list = self._choose_leg_for_sauvaget_relation(quiet)
+            l, m, bot_bic_list = self._choose_leg_for_sauvaget_relation(quiet)
         else:
             l = leg
-            k = self._sig_list[l[0]].sig[l[1]]
+            m = self._sig_list_H[l[0]].sig[l[1]]
             bot_bic_list = self.bics_with_leg_on_bottom(l)
         # find internal leg number on smooth graph corresponding to l:
         G = self.lookup_graph(tuple())
         internal_leg = G.dmp_inv[l]  # leg number on graph
-        xi = (k + 1) * self.psi(internal_leg)
+        m = self._sig_list_H[l[0]].sig[l[1]]
+        xi = (m + 1) * self.psi_H(internal_leg)
         add_gens = [self.additive_generator([(b,), 0]) for b in bot_bic_list]
         self._xi = xi + admcycles.diffstrata.elgtautclass.ELGTautClass(
             self, [(-self.bics[bot_bic_list[i]].ell, AG) for i, AG in enumerate(add_gens)])
@@ -2637,8 +3407,162 @@ class GeneralisedStratum(SageObject):
         else:
             return self._xi
 
-    def _choose_leg_for_sauvaget_relation(self, quiet=True):
+    def _xi_pow_is_zero(self, d):
+        r"""
+        Returns True if xi^d will evaluate to zero in self for stupid reasons.
+        If False is returned xi^d might still be zero.
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata import Stratum
+
+            # xi on non-mimimal connected abelian strata without residue
+            # conditions gives zero
+            sage: X = Stratum((1, 1, 1, 1))
+            sage: X._xi_pow_is_zero(8)
+            True
+
+            sage: X = Stratum((4,))
+            sage: X._xi_pow_is_zero(5)
+            False
+
+            # xi on strata of k-differentials where one pole/zero is divisible
+            # by k gives zero.
+            sage: X = Stratum((2,-1,-1), 2)
+            sage: X._xi_pow_is_zero(2)
+            True
+
+            sage: X = Stratum((-1,-1,-1,-1), 2)
+            sage: X._xi_pow_is_zero(1)
+            False
+
+            # the above is only true for the top power of xi
+            sage: X = Stratum((2,-1,-1), 2)
+            sage: X._xi_pow_is_zero(1)
+            False
         """
+        # TODO this might be generalised to disconnected strata.
+        if self._polelist or self.h0 > 1:
+            return False
+        if self.k == 1:
+            if d >= 2 * self.g[0]:
+                return True
+        elif self.k >= 2:
+            if d != self.dim():
+                return False
+            prim_sig, _ = self.prim_sig_list()[0]
+            prim_k = prim_sig.k
+            if prim_k > 1 and any(m % prim_k == 0 for m in prim_sig.sig):
+                return True
+        return False
+
+    @shared_cached
+    def xi_pow(self, d, l=None):
+        r"""
+        Cached method for calculating powers of xi.
+        See also `xi_pow_immediate_evaluation()`.
+
+        Args:
+            n (int): non-negative integer (exponent)
+
+        Returns:
+            ELGTautClass: xi^n
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata import Stratum
+            sage: X = Stratum((-1,-1,2))
+            sage: X.xi_pow(2).evaluate()
+            -1/24
+        """
+        if d == 0:
+            return self.ONE
+        assert d >= 0
+
+        if self._xi_pow_is_zero(d):
+            return self.ZERO
+
+        def psi_l(p):
+            return self.psi_at_leg_H(l)**p
+        if l is None:
+            l, _, _ = self._choose_leg_for_sauvaget_relation(quiet=True)
+        m = self._sig_list_H[l[0]].sig[l[1]]
+        if m == -1:
+            res = [self.ZERO]
+        else:
+            res = [(m + 1)**d * psi_l(d)]
+
+        for b in self.bics_with_leg_on_bottom(l):
+            B = self.bics[b]
+            for i in range(1, d + 1):
+                if d - i > B.top.dim():
+                    continue
+                if i - 1 > B.bot.dim():
+                    continue
+                res.append(-B.ell *
+                           (m + 1)**(i - 1) * self.xi_pow(d - i, l) * psi_l(i - 1) *
+                           self.additive_generator(((b,), 0)).as_taut())
+        return self.ELGsum(res)
+
+    @shared_cached
+    def xi_pow_immediate_evaluation(self, d, l=None):
+        r"""
+        Cached method for calculating the evaluations of powers of xi.
+        This is significantly faster then self.xi_pow(d).evaluate_H().
+
+        Args:
+            n (int): non-negative integer (exponent)
+
+        Returns:
+            Rational
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata import Stratum
+            sage: X = Stratum((-1,-1,2))
+            sage: X.xi_pow_immediate_evaluation(2)
+            -1/24
+        """
+        if d != self.dim():
+            return 0
+        if d == 0:
+            return self.ONE.evaluate_H()
+        assert d >= 0
+
+        if self._xi_pow_is_zero(d):
+            return 0
+
+        def psi_l(p):
+            return self.psi_at_leg_H(l)**p
+        if l is None:
+            l, _, _ = self._choose_leg_for_sauvaget_relation(quiet=True)
+        m = self._sig_list_H[l[0]].sig[l[1]]
+        res = (m + 1)**d * psi_l(d).evaluate_H()
+
+        for b in self.bics_with_leg_on_bottom(l):
+            B = self.bics[b]
+            for l1, l2 in B.emb_bot.items():
+                if l2 == l:
+                    l_bot = l1
+                    break
+            else:
+                assert False
+
+            def xi_pow_top(i):
+                return B.top.xi_pow_immediate_evaluation(i)
+
+            def psi_pow_bot(i):
+                return (B.bot.psi_at_leg_H(l_bot)**i).evaluate_H()
+
+            d_top = B.top.dim()
+            d_bot = d - d_top - 1
+            tmp = self.additive_generator(((b,), 0)).stack_factor * B.ell * \
+                (m + 1)**(d_bot) * xi_pow_top(d_top) * psi_pow_bot(d_bot)
+            res -= tmp
+        return res
+
+    def _choose_leg_for_sauvaget_relation(self, quiet=True):
+        r"""
         Choose the best leg for Sauvaget's relation, i.e. the one that appears on bottom
         level for the fewest BICs.
 
@@ -2652,9 +3576,9 @@ class GeneralisedStratum(SageObject):
         EXAMPLES::
 
             sage: from admcycles.diffstrata import *
-            sage: X=Stratum((2,-2))
+            sage: X=Stratum((-2,2))
             sage: X._choose_leg_for_sauvaget_relation()
-            ((0, 1), -2, [])
+            ((0, 0), -2, [])
 
             In the minimal stratum, we always find all BICS:
 
@@ -2672,7 +3596,7 @@ class GeneralisedStratum(SageObject):
             bot_list = self.bics_with_leg_on_bottom(l)
             # none is best we can do:
             if not bot_list:
-                order = self._sig_list[l[0]].sig[l[1]]
+                order = self._sig_list_H[l[0]].sig[l[1]]
                 if not quiet:
                     print(
                         "Choosing leg %r (of order %r) because it never appears on bottom level." %
@@ -2684,7 +3608,7 @@ class GeneralisedStratum(SageObject):
                 best_leg = l
                 best_bot_list = bot_list[:]  # copy!
         assert best_leg != -1, "No best leg found for %r!" % self
-        order = self._sig_list[best_leg[0]].sig[best_leg[1]]
+        order = self._sig_list_H[best_leg[0]].sig[best_leg[1]]
         if not quiet:
             print(
                 "Choosing leg %r (of order %r), because it only appears on bottom %r out of %r times." %
@@ -2693,7 +3617,7 @@ class GeneralisedStratum(SageObject):
         return (best_leg, order, best_bot_list)
 
     def bics_with_leg_on_bottom(self, l):
-        """
+        r"""
         A list of BICs where l is on bottom level.
 
         Args:
@@ -2723,9 +3647,9 @@ class GeneralisedStratum(SageObject):
                 bot_list.append(i)
         return bot_list
 
-    @cached_method
+    @shared_cached
     def xi_at_level(self, l, enh_profile, leg=None, quiet=True):
-        """
+        r"""
         Pullback of xi on level l to enh_profile.
 
         This corresponds to xi_Gamma^[i] in the paper.
@@ -2794,9 +3718,23 @@ class GeneralisedStratum(SageObject):
             taut_list.append(next_taut)
         return admcycles.diffstrata.elgtautclass.ELGTautClass(self, taut_list)
 
-    @cached_method
-    def glue_AG_at_level(self, AG, enh_profile, l):
+    def zeta_pow(self, n):
+        r"""
+        The n-th power of the first chern class of the tautological bundle of
+        the stratum of k-differentials Q.
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata import Stratum
+            sage: X = Stratum((-1,-1,-1,-1), 2)
+            sage: X.zeta_pow(1).evaluate()
+            1
         """
+        return self.k ** n * self.xi_pow(n)
+
+    @shared_cached
+    def glue_AG_at_level(self, AG, enh_profile, l):
+        r"""
         Glue an AdditiveGenerator into level l of enh_profile.
 
         Note that AG must be an AdditiveGenerator on the level obtained via
@@ -2858,12 +3796,12 @@ class GeneralisedStratum(SageObject):
         # For this, we split the enh_profile apart, replace one part by the BIC and
         # and glue it back together again.
         comp_list = []
-        assert len(self.lookup(p)) > 0, "Error: Glued into empty profile %r" % p
+        assert len(self.lookup(p)) > 0, "Error: Glued into empty profile %r" % (p,)
         # The splitting information and the level in 'standard form' (i.e. one
         # of the three above possibilities), is given by
         # splitting_info_at_level:
         d, leg_dict, L = self.splitting_info_at_level(enh_profile, l)
-        if AG._X is not L:
+        if AG._X != L:
             print(
                 "Warning! Additive Generator should live on level %r of %r! I hope you know what you're doing...." %
                 (l, enh_profile))
@@ -2897,12 +3835,12 @@ class GeneralisedStratum(SageObject):
         for i in range(len(AGprofile)):
             stack_factor *= QQ(self.bics[new_bics[i]].ell) / \
                 QQ(L.bics[AGprofile[i]].ell)
-        stack_factor *= QQ(len(glued_graph.automorphisms)) / \
-            QQ(len(AG._G.automorphisms) * len(GAG._G.automorphisms))
+        stack_factor *= QQ(len(glued_graph.LG.automorphisms())) / \
+            QQ(len(AG._G.LG.automorphisms()) * len(GAG._G.LG.automorphisms()))
         return (stack_factor, glued_AG)
 
     def calL(self, enh_profile=None, l=0):
-        """
+        r"""
         The error term of the normal bundle on level l of enh_profile * -ll
         (pulled back to enh_profile)
 
@@ -2941,7 +3879,7 @@ class GeneralisedStratum(SageObject):
 
     @property
     def c1_E(self):
-        """
+        r"""
         The first chern class of Omega^1(log) (Thm 1.1).
 
         OUTPUT:
@@ -2954,11 +3892,11 @@ class GeneralisedStratum(SageObject):
             Ntop = B.top.dim() + 1
             l = B.ell
             c1E.append(((N - Ntop) * l) * self.taut_from_graph((i,)))
-        return self.ELGsum(c1E)
+        return self.k / QQ(self.ord_G()) * self.ELGsum(c1E)
 
     @property
     def c2_E(self):
-        """
+        r"""
         A direct formula for the second Chern class.
 
         Returns:
@@ -2971,8 +3909,8 @@ class GeneralisedStratum(SageObject):
             xitop = self.xi_at_level(0, ((i,), 0))
             xibot = self.xi_at_level(1, ((i,), 0))
             l = QQ(B.ell)
-            c2E.append(l / 2 * ((N * (N - 1) - Ntop * (Ntop - 1)) * xitop +
-                                ((N - Ntop)**2 + Ntop - N) * xibot))
+            c2E.append(l / QQ(2) * ((N * (N - 1) - Ntop * (Ntop - 1)) * xitop +
+                                    ((N - Ntop)**2 + Ntop - N) * xibot))
         for ep in self.enhanced_profiles_of_length(2):
             p, _ = ep
             delta0 = self.bics[p[0]]
@@ -2984,11 +3922,57 @@ class GeneralisedStratum(SageObject):
             factor = QQ(1) / QQ(2) * ld0 * ld1 * \
                 (N * (N - 2 * Nd0) - Nd1 * (Nd1 - 2 * Nd0) - N + Nd1)
             c2E.append(factor * self.taut_from_graph(*ep))
-        return self.ELGsum(c2E)
+        return self.k / QQ(self.ord_G()) * self.ELGsum(c2E)
 
-    @cached_method
-    def ch1_pow(self, n):
+    @property
+    def c1(self):
+        r"""
+        The first chern class of Omega^1(log D_hor).
+
+        OUTPUT:
+
+        ELGTautClass: c_1(E)
         """
+        N = self.dim() + 1
+        c1E = [N * self.xi]
+        for i, B in enumerate(self.bics):
+            Ntop = B.top.dim() + 1
+            l = B.ell
+            c1E.append(((N - Ntop) * l - 1) * self.taut_from_graph((i,)))
+        return self.k / QQ(self.ord_G()) * self.ELGsum(c1E)
+
+    @property
+    def c1_pushforward(self):
+        r"""
+        The push forward to M_g,n of the first chern class of Omega^1, including the horizontal divisor.
+
+        OUTPUT:
+
+        TautologicalClass: \\pi_*c_1(self)
+        """
+        from admcycles import list_strata, TautologicalRing
+        from admcycles.diffstrata.auxiliary import primitive_fundamental_class
+        c1_pf = self.c1.to_prodtautclass().pushforward()
+        assert self.h0 == 1
+        k_sig = self.sig_list()[0]
+        g = k_sig.g
+        n = k_sig.n
+        R = TautologicalRing(g, n)
+        Stratum_class = primitive_fundamental_class(k_sig)
+        for gr in list_strata(g, n, 1):
+            if gr.num_verts() == 1:
+                continue
+            ords_v0 = sum(k_sig.sig[i - 1] for i in gr.list_markings(0))
+            ord_edge = self.k * (2 * g - 2) - ords_v0
+            if ord_edge == -self.k:
+                t = R(gr)
+                c1_pf -= t * Stratum_class
+
+        return c1_pf
+
+    @shared_cached
+    def ch1_pow(self, n):
+        r"""
         A direct formula for powers of ch_1
 
         Args:
@@ -3018,11 +4002,11 @@ class GeneralisedStratum(SageObject):
                 prod = self.intersection(exi, td_prod, ep)
                 summand.append(factor * prod.degree(n))
             chpow.append(self.ELGsum(summand))
-        return factorial(n) * self.ELGsum(chpow)
+        return self.k / QQ(self.ord_G()) * factorial(n) * self.ELGsum(chpow)
 
     @property
     def ch2_E(self):
-        """
+        r"""
         A direct formula for ch_2.
 
         Returns:
@@ -3035,7 +4019,7 @@ class GeneralisedStratum(SageObject):
             xitop = self.xi_at_level(0, ((i,), 0))
             xibot = self.xi_at_level(1, ((i,), 0))
             l = QQ(B.ell)
-            ch2E.append(l / 2 * ((N - Ntop) * (xitop + xibot)))
+            ch2E.append(l / QQ(2) * ((N - Ntop) * (xitop + xibot)))
         for ep in self.enhanced_profiles_of_length(2):
             p, _ = ep
             delta0 = self.bics[p[0]]
@@ -3045,10 +4029,10 @@ class GeneralisedStratum(SageObject):
             ld1 = QQ(delta1.ell)
             factor = QQ(1) / QQ(2) * ld0 * ld1 * (N - Nd1)
             ch2E.append(factor * self.taut_from_graph(*ep))
-        return self.ELGsum(ch2E)
+        return self.k / QQ(self.ord_G()) * self.ELGsum(ch2E)
 
     def ch_E_alt(self, d):
-        """
+        r"""
         A formula for the Chern character.
 
         Args:
@@ -3080,11 +4064,11 @@ class GeneralisedStratum(SageObject):
                     inner_sum.append(QQ(1) / QQ(factorial(j)) * pr)
                 summand.append(factor * self.ELGsum(inner_sum))
             ch_E.append(self.ELGsum(summand))
-        return self.ELGsum(ch_E)
+        return self.k / QQ(self.ord_G()) * self.ELGsum(ch_E)
 
-    @cached_method
+    @shared_cached
     def exp_xi(self, quiet=True):
-        """
+        r"""
         Calculate exp(xi) using that no powers higher than 2g appear for connected
         holomorphic strata.
 
@@ -3094,8 +4078,10 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: exp(xi)
         """
-        if not self._polelist and len(self._g) == 1:
-            stop = 2 * self._g[0]
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
+        if not self._polelist and self.h0_H == 1:
+            stop = 2 * self.g[0]
         else:
             stop = None
         if not quiet:
@@ -3107,7 +4093,7 @@ class GeneralisedStratum(SageObject):
         return self.exp(self.xi, quiet=quiet, stop=stop)
 
     def xi_at_level_pow(self, level, enh_profile, exponent):
-        """
+        r"""
         Calculate powers of xi_at_level (using ambient enh_profile).
 
         Note that when working with xi_at_level on enh_profile, multiplication
@@ -3129,8 +4115,8 @@ class GeneralisedStratum(SageObject):
         """
         G = self.lookup_graph(*enh_profile)
         L = G.level(level)
-        if not L._polelist and len(L._g) == 1:
-            if exponent >= 2 * L._g[0]:
+        if not L._polelist and len(L.g) == 1:
+            if exponent >= 2 * L.g[0]:
                 return self.ZERO
         if enh_profile == ((), 0):
             assert level == 0
@@ -3153,9 +4139,9 @@ class GeneralisedStratum(SageObject):
             power = self.intersection(power, xi, enh_profile)
         return power
 
-    @cached_method
+    @shared_cached
     def exp_L(self, quiet=True):
-        """
+        r"""
         exp(calL)
 
         Args:
@@ -3168,12 +4154,14 @@ class GeneralisedStratum(SageObject):
 
     @property
     def P_B(self):
-        """
+        r"""
         The twisted Chern character of self, see sec 9 of the paper.
 
         Returns:
             ELGTautClass: class of P_B
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         # Prop. 9.2
         N = QQ(self.dim() + 1)
         PB = [N * self.exp_xi() + (-1) * self.ONE]
@@ -3206,7 +4194,7 @@ class GeneralisedStratum(SageObject):
         return self.ELGsum(PB)
 
     def charToPol(self, ch, upto=None, quiet=True):
-        """
+        r"""
         Newton's identity to recursively translate the Chern character into the
         Chern polynomial.
 
@@ -3218,6 +4206,8 @@ class GeneralisedStratum(SageObject):
         Returns:
             list: Chern polynomial as list of ELGTautClasses (indexed by degree)
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         if not quiet:
             print('Starting charToPol...')
         C = ch.list_by_degree()
@@ -3237,7 +4227,7 @@ class GeneralisedStratum(SageObject):
         return E
 
     def top_chern_class_alt(self, quiet=True):
-        """
+        r"""
         Top chern class from Chern polynomial.
 
         Args:
@@ -3246,6 +4236,8 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: c_top of the tangent bundle of self.
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         ch = self.ch_E_fast(quiet=quiet).list_by_degree()
         top_c = []
         N = self.dim()
@@ -3265,7 +4257,7 @@ class GeneralisedStratum(SageObject):
         return self.ELGsum(top_c)
 
     def top_chern_class_direct(self, quiet=True):
-        """
+        r"""
         A direct formula for the top Chern class using only xi_at_level.
 
         Args:
@@ -3274,6 +4266,8 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: c_top of the Tangent bundle of self.
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         N = self.dim()
         top_c = []
         for L in range(N + 1):
@@ -3299,7 +4293,7 @@ class GeneralisedStratum(SageObject):
         return self.ELGsum(top_c)
 
     def top_xi_at_level_comparison(self, ep, quiet=False):
-        """
+        r"""
         Comparison of level-wise computation vs xi_at_level.
 
         Args:
@@ -3315,6 +4309,8 @@ class GeneralisedStratum(SageObject):
             sage: X=Stratum((2,))
             sage: assert all(X.top_xi_at_level_comparison(ep, quiet=True) for l in range(len(X.lookup_list)) for ep in X.enhanced_profiles_of_length(l))
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         N = self.dim()
         p, _ = ep
         L = len(p)
@@ -3328,14 +4324,14 @@ class GeneralisedStratum(SageObject):
         for i in range(1, L + 1):
             xi_prod = self.intersection(
                 xi_prod, self.xi_at_level_pow(i, ep, Nvec[i] - Nvec[i - 1] - 1), ep)
-        xi_at_level_prod = (Nvec[0] * xi_prod).evaluate(quiet=True)
+        xi_at_level_prod = (Nvec[0] * xi_prod).evaluate_H(quiet=True)
         if not quiet:
             print("Product of xis at levels: %r" % xi_at_level_prod)
         G = self.lookup_graph(*ep)
         AG = self.additive_generator(ep)
         top_xi_at_level = [
             (G.level(i).xi_at_level_pow(
-                0, ((), 0), G.level(i).dim())).evaluate(
+                0, ((), 0), G.level(i).dim())).evaluate_H(
                 quiet=True) for i in range(
                 L + 1)]
         if not quiet:
@@ -3351,7 +4347,7 @@ class GeneralisedStratum(SageObject):
         return tot_prod == xi_at_level_prod
 
     def top_xi_at_level(self, ep, level, quiet=True):
-        """
+        r"""
         Evaluate the top xi power on a level.
 
         Note that this is _not_ computed on self but on the GeneralisedStratum
@@ -3386,10 +4382,14 @@ class GeneralisedStratum(SageObject):
             sage: tmp = admcycles.diffstrata.cache.TOP_XIS
             sage: admcycles.diffstrata.cache.TOP_XIS = admcycles.diffstrata.cache.FakeCache()
             sage: X = Stratum((2,))
-            sage: X.top_xi_at_level(((),0), 0) is X.top_xi_at_level(((),0), 0)
+            sage: xi = X.top_xi_at_level(((),0), 0)
+            sage: X.clear_shared_cache()
+            sage: xi is X.top_xi_at_level(((),0), 0)
             False
             sage: admcycles.diffstrata.cache.TOP_XIS = tmp
-            sage: X.top_xi_at_level(((),0), 0) is X.top_xi_at_level(((),0), 0)
+            sage: xi = X.top_xi_at_level(((),0), 0)
+            sage: X.clear_shared_cache()
+            sage: xi is X.top_xi_at_level(((),0), 0)
             True
         """
         G = self.lookup_graph(*ep)
@@ -3401,17 +4401,17 @@ class GeneralisedStratum(SageObject):
             if not quiet:
                 print('(calc)', end=' ')
                 sys.stdout.flush()
-            top_xi = L.xi_at_level_pow(0, ((), 0), N)
-            answer = TOP_XIS[key] = top_xi.evaluate(quiet=True)
-            return answer
+            top_xi = L.xi_pow_immediate_evaluation(N)
+            TOP_XIS[key] = top_xi
+            return top_xi
         else:
             if not quiet:
                 print('(cache)', end=' ')
                 sys.stdout.flush()
-            return TOP_XIS[key]
+        return TOP_XIS[key]
 
     def euler_char_immediate_evaluation(self, quiet=True):
-        """
+        r"""
         Calculate the (Orbifold) Euler characteristic of self by evaluating top xi
         powers on levels.
 
@@ -3445,16 +4445,8 @@ class GeneralisedStratum(SageObject):
                     print('%r / %r, %r:' % (i + 1, total, ep), end=' ')
                     sys.stdout.flush()
                 p, _ = ep
-                ld = [self.bics[b].ell for b in p]
-                if p:
-                    NGammaTop = self.bics[p[0]].top.dim() + 1
-                else:
-                    NGammaTop = N + 1
-                ld_prod = 1
-                for l in ld:
-                    ld_prod *= l
                 AG = self.additive_generator(ep)
-                prod = ld_prod * NGammaTop * AG.stack_factor
+                prod = 1
                 if not quiet:
                     print("Calculating xi at", end=' ')
                     sys.stdout.flush()
@@ -3468,14 +4460,24 @@ class GeneralisedStratum(SageObject):
                             print("Product 0.", end=' ')
                             sys.stdout.flush()
                         break
+                if prod != 0:
+                    ld = (self.bics[b].ell for b in p)
+                    ld_prod = 1
+                    for l in ld:
+                        ld_prod *= l
+                    if p:
+                        NGammaTop = self.bics[p[0]].top.dim() + 1
+                    else:
+                        NGammaTop = N + 1
+                    prod *= ld_prod * NGammaTop * AG.stack_factor
                 if not quiet:
                     print('Done.')
                     sys.stdout.flush()
                 ec += prod
-        return (-1)**N * ec
+        return (-1)**N * ec * self.k / QQ(self.ord_G())
 
     def euler_characteristic(self):
-        """
+        r"""
         Calculate the (Orbifold) Euler characteristic of self by evaluating top xi
         powers on levels. See also euler_char_immediate_evaluation.
 
@@ -3488,11 +4490,19 @@ class GeneralisedStratum(SageObject):
             sage: X=Stratum((2,))
             sage: X.euler_characteristic()
             -1/40
+
+            sage: X=Stratum((2,2), 2)
+            sage: X.euler_characteristic()
+            -1/8
+
+            sage: X=Stratum((6,), 3)
+            sage: X.euler_characteristic()
+            1/3
         """
         return self.euler_char_immediate_evaluation()
 
-    def euler_char(self, quiet=True, alg='direct'):
-        """
+    def euler_char_via_top_chern(self, quiet=True, alg='direct'):
+        r"""
         Calculate the (Orbifold) Euler characteristic of self by computing the top
         Chern class and evaluating this.
 
@@ -3515,13 +4525,15 @@ class GeneralisedStratum(SageObject):
 
             sage: from admcycles.diffstrata import *
             sage: X=Stratum((2,))
-            sage: X.euler_char()
+            sage: X.euler_char_via_top_chern()
             -1/40
-            sage: X.euler_char(alg='alt')
+            sage: X.euler_char_via_top_chern(alg='alt')
             -1/40
-            sage: X.euler_char(alg='other')
+            sage: X.euler_char_via_top_chern(alg='other')
             -1/40
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         if alg == 'direct':
             tcc = self.top_chern_class_direct(quiet=quiet)
         elif alg == 'alt':
@@ -3532,9 +4544,64 @@ class GeneralisedStratum(SageObject):
             print('Evaluating...')
         return (-1)**self.dim() * tcc.evaluate(quiet=True)
 
+    def euler_char_lin(self, cls, quiet=True):
+        """
+        Compute the euler characteristic of the linear submanifold with class cls.
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata import Stratum
+            sage: X = Stratum((-2,-4,6))
+            sage: cls = X.res_stratum_class([(0, 0)])
+            sage: assert X.euler_char_lin(cls) == Stratum((-2,-4,6), vanishing_residues=[1]).euler_characteristic()
+        """
+        if not cls.is_equidimensional():
+            raise ValueError("cls must be equidimensional")
+        if not cls.psi_list:
+            raise ValueError("cls must be non-zero")
+        dim = self.dim() - cls.psi_list[0][1].degree
+        d = self.dim()
+        ec = self.ZERO
+        for L in range(d + 1):
+            if not quiet:
+                total = len(self.enhanced_profiles_of_length(L, quiet=False))
+                print('Going through %r profiles of length %r...' % (total, L))
+            for i, ep in enumerate(self.enhanced_profiles_of_length(L)):
+                if not quiet:
+                    print('%r / %r, %r:' % (i + 1, total, ep), end=' ')
+                    sys.stdout.flush()
+                p, _ = ep
+                AG = self.additive_generator(ep)
+                if not quiet:
+                    print("Calculating xi at", end=' ')
+                    sys.stdout.flush()
+                ld = (self.bics[b].ell for b in p)
+                ld_prod = 1
+                for l in ld:
+                    ld_prod *= l
+                for part in OrderedPartitions(dim + 1, k=L + 1):
+                    part = [p - 1 for p in part]
+                    prod = self.ONE
+                    for i, e in zip(range(L + 1), part):
+                        if not quiet:
+                            print('level %r' % i, end=' ')
+                            sys.stdout.flush()
+                        Bl = AG.level(i)
+                        if Bl.dim() - e < 0:
+                            prod = self.ZERO
+                            break
+                        prod = self.intersection(prod, self.xi_at_level_pow(i, ep, e), ep)
+                    NGammaTop = part[0] + 1
+                    prod *= ld_prod * NGammaTop
+                    if not quiet:
+                        print('Done.')
+                        sys.stdout.flush()
+                    ec += prod
+        return ((-1)**(dim) * ec * cls).evaluate()
+
     def top_chern_class(self, inside=True, prod=True,
                         top=False, quiet=True, alg='fast'):
-        """
+        r"""
         Compute the top Chern class from the Chern polynomial via the Chern character.
 
         This uses chern_poly.
@@ -3560,12 +4627,14 @@ class GeneralisedStratum(SageObject):
 
         c_top(T) of self.
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         return self.chern_poly(inside=inside, prod=prod,
                                top=top, quiet=quiet, alg=alg)[-1]
 
     def chern_poly(self, inside=True, prod=True, top=False,
                    quiet=True, alg='fast', upto=None):
-        """
+        r"""
         The Chern polynomial calculated from the Chern character.
 
         The optional keyword argument alg determines how the Chern character
@@ -3599,6 +4668,8 @@ class GeneralisedStratum(SageObject):
 
         The Chern polynomial as list of ELGTautClasses (indexed by degree)
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         if alg == 'bic_prod':
             ch = self.ch_E_prod(quiet=quiet)
         elif alg == 'fast':
@@ -3608,7 +4679,7 @@ class GeneralisedStratum(SageObject):
         return self.charToPol(ch, quiet=quiet, upto=upto)
 
     def chern_class(self, n, quiet=True):
-        """
+        r"""
         A direct formula for the n-th Chern class of the tangent bundle of self.
 
         Args:
@@ -3618,6 +4689,8 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: c_n(T) of self.
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         N = self.dim() + 1
         c_n = []
         for L in range(N):
@@ -3663,7 +4736,7 @@ class GeneralisedStratum(SageObject):
         return self.ELGsum(c_n)
 
     def ch_E_prod(self, quiet=True):
-        """
+        r"""
         The product version of the Chern character formula.
 
         Args:
@@ -3672,6 +4745,8 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: Chern character of the tangent bundle.
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         N = QQ(self.dim() + 1)
         ch_E = [N * self.ONE]
         for L, profiles in enumerate(self.lookup_list):
@@ -3694,7 +4769,7 @@ class GeneralisedStratum(SageObject):
         return self.exp_xi(quiet=quiet) * self.ELGsum(ch_E)
 
     def ch_E_fast(self, quiet=True):
-        """
+        r"""
         A more direct (and faster) formula for the Chern character (see sec 9 of the paper).
 
         Args:
@@ -3703,6 +4778,8 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: Chern character of the tangent bundle.
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         N = QQ(self.dim() + 1)
         ch_E = [N * self.exp_xi(quiet=quiet)]
         for L in range(1, N):
@@ -3731,7 +4808,7 @@ class GeneralisedStratum(SageObject):
         return self.ELGsum(ch_E)
 
     def top_chern_alt(self):
-        """
+        r"""
         The top Chern class of self.
 
         This is computed by calculating the Chern polynomial
@@ -3740,10 +4817,12 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: top Chern class of the tangent bundle.
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         return self.charToPol(self.P_B * self.exp_L())[-1]
 
     def first_term(self, top=False, quiet=True):
-        """
+        r"""
         The calculation of (N*self.exp_xi() - self.ONE)*self.exp_L() split into
         pieces with more debugging outputs (calculation can take a LONG time!)
 
@@ -3754,6 +4833,8 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: First term of ch.
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         if not quiet:
             print('Calculating first term...')
         N = QQ(self.dim() + 1)
@@ -3794,7 +4875,7 @@ class GeneralisedStratum(SageObject):
         return res
 
     def ch_E(self, inside=True, prod=True, top=False, quiet=True):
-        """
+        r"""
         The Chern character (according to sec. 9 of the paper)
 
         Args:
@@ -3806,6 +4887,8 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: Chern character of the tangent bundle of self.
         """
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         # Prop. 9.2
         N = QQ(self.dim() + 1)
         # ch = [(N*self.exp_xi() + (-1)*self.ONE)*self.exp_L()]
@@ -3879,7 +4962,7 @@ class GeneralisedStratum(SageObject):
     ################################################################
 
     def res_stratum_class(self, cond, debug=False):
-        """
+        r"""
         The class of the stratum cut out by cond inside self.
 
         INPUT:
@@ -3926,7 +5009,7 @@ class GeneralisedStratum(SageObject):
 
     def adm_evaluate(self, stgraph, psis, sig, g, quiet=False,
                      admcycles_output=False):
-        """
+        r"""
         Evaluate the psi monomial on a (connected) stratum without residue conditions
         using admcycles.
 
@@ -3953,12 +5036,12 @@ class GeneralisedStratum(SageObject):
         Check that the cache can be deactivated and reactivated::
 
             sage: from admcycles import StableGraph
-            sage: from admcycles.diffstrata import Stratum
+            sage: from admcycles.diffstrata import Stratum, Signature
             sage: import admcycles.diffstrata.cache
             sage: X = Stratum((1,1))
             sage: stg = StableGraph([2], [[1,2]], [])
             sage: psis = {1: 1, 2: 3}
-            sage: sig = (1, 1)
+            sage: sig = Signature((1, 1))
             sage: g = 2
             sage: tmp = admcycles.diffstrata.cache.ADM_EVALS
             sage: admcycles.diffstrata.cache.ADM_EVALS = admcycles.diffstrata.cache.FakeCache()
@@ -3969,11 +5052,12 @@ class GeneralisedStratum(SageObject):
             True
         """
         # key = (tuple(sorted(psis.items())), tuple(sig))
-        key = adm_key(sig, psis)
+        key = adm_key(sig.k, sig.sig, psis)
         from .cache import ADM_EVALS
-        if key not in ADM_EVALS:
+        if key not in ADM_EVALS or self.k != 1:
             DS = admcycles.admcycles.decstratum(stgraph, psi=psis)
-            Stratum_class = admcycles.stratarecursion.Strataclass(g, 1, sig)
+            from admcycles.diffstrata.auxiliary import primitive_fundamental_class
+            Stratum_class = primitive_fundamental_class(sig)
             if not quiet or admcycles_output:
                 print("DS: %r\n Stratum_class: %r" % (DS, Stratum_class))
             product = Stratum_class * DS  # in admcycles!
@@ -3984,8 +5068,8 @@ class GeneralisedStratum(SageObject):
         else:
             return ADM_EVALS[key]
 
-    def remove_res_cond(self, psis=None):
-        """
+    def remove_res_cond(self, psis=None, canonicalize=True):
+        r"""
         Remove residue conditions until the rank drops (or there are none left).
 
         We return the stratum with fewer residue conditions and, in
@@ -4003,14 +5087,14 @@ class GeneralisedStratum(SageObject):
         EXAMPLES::
 
             sage: from admcycles.diffstrata import *
-            sage: X=GeneralisedStratum([Signature((1,1,-2,-2))], res_cond=[[(0,2)], [(0,3)]])
+            sage: X=GeneralisedStratum([Signature((-2,-2,1,1))], res_cond=[[(0,0)], [(0,1)]])
             sage: print(X.remove_res_cond())
-            Tautological class on Stratum: Signature((1, 1, -2, -2))
+            Tautological class on Stratum: Signature((-2, -2, 1, 1))
             with residue conditions:
             dimension: 1
             leg dictionary: {}
             <BLANKLINE>
-            1 * Psi class 3 with exponent 1 on level 0 * Graph ((), 0) +
+            1 * Psi class 1 with exponent 1 on level 0 * Graph ((), 0) +
             <BLANKLINE>
             sage: X.evaluate(quiet=True) == X.remove_res_cond().evaluate()
             True
@@ -4026,22 +5110,43 @@ class GeneralisedStratum(SageObject):
         except AttributeError:
             new_leg_dict = {}
 
-        # Create new stratum with one residue condition less:
-        new_rc = deepcopy(self._res_cond)
+        G = self.smooth_LG
+        # Build the matrix consisting of the residue conditions from RT
+        # and the deck transformations.
         # conditions from RT:
-        RT_M = self.smooth_LG.residue_matrix_from_RT
+        RT_M = G.residue_matrix_from_RT
+        # conditions fom deck transformation:
+        if self.k != 1:
+            RT_M = RT_M.stack(self.matrix_from_deck_transformation())
+        # Create new stratum with one residue condition less:
+        new_rc = [sorted(rc) for rc in self._res_cond]
         # we remove conditions until the rank drops:
         while new_rc:
             lost_cond = new_rc.pop()
+            # remove the complete orbit of residue conditions
+            lost_cond_tmp = lost_cond.copy()
+            for _ in range(self.k):
+                lost_cond_tmp = sorted(self.deck[l] for l in lost_cond_tmp)
+                if lost_cond_tmp == lost_cond:
+                    break
+                new_rc.remove(lost_cond_tmp)
+
             new_M = self.matrix_from_res_conditions(new_rc)
             if new_M:
                 full_M = new_M.stack(RT_M)
             else:
                 full_M = RT_M
-            if full_M.rank() == self.smooth_LG.full_residue_matrix.rank() - 1:
+            if full_M.rank() == G.full_residue_matrix.rank() - 1:
                 # rank dropped
                 break
-        new_stratum = LevelStratum(self._sig_list, new_rc, new_leg_dict)
+        # else:
+        #    raise RuntimeError(
+        #        "No Conditions cause dimension to drop in %r!" %
+        #        self._res_cond)
+
+        new_stratum = LevelStratum(self._sig_list_H, self.k, self.deck, new_rc, new_leg_dict, canonicalize)
+        if canonicalize:
+            lost_cond = [new_stratum._rename_dict[p] for p in lost_cond]
         # Because only the RCs changed, X.smooth_LG still lives inside this stratum
         # so we can use it to build our new AdditiveGenerator:
         new_AG = new_stratum.additive_generator(((), 0), psis)
@@ -4055,7 +5160,7 @@ class GeneralisedStratum(SageObject):
         return new_class
 
     def zeroStratumClass(self):
-        """
+        r"""
         Check if self splits, i.e. if a subset of vertices can be scaled
         independently (then the stratum class is ZERO).
 
@@ -4078,9 +5183,9 @@ class GeneralisedStratum(SageObject):
             True
             sage: GeneralisedStratum([Signature((2,))]).zeroStratumClass()
             False
-            sage: GeneralisedStratum([Signature((4,-2,-2,-2)),Signature((4,-2,-2,-2))], res_cond=[[(0,2),(1,2)]]).zeroStratumClass()
+            sage: GeneralisedStratum([Signature((-2,-2,-2,4)),Signature((-2,-2,-2,4))], res_cond=[[(0,0),(1,0)]]).zeroStratumClass()
             True
-            sage: GeneralisedStratum([Signature((2, -2, -2)), Signature((1, 1, -2, -2))],[[(0, 2), (1, 2)], [(0, 1), (1, 3)]]).zeroStratumClass()
+            sage: GeneralisedStratum([Signature((-2, -2, 2)), Signature((-2, -2, 1, 1))], res_cond=[[(0, 0), (1, 0)], [(0, 1), (1, 1)]]).zeroStratumClass()
             False
         """
         bics_no_edges = [b for b in self.bics if not b.LG.edges]
@@ -4099,8 +5204,12 @@ class GeneralisedStratum(SageObject):
             new_legs = deepcopy(b.LG.legs)
             new_edges = []
             new_poleorders = deepcopy(b.LG.poleorders)
+            new_k = b.LG.k
+            new_cover_of_k = b.LG.cover_of_k
+            new_deck = deepcopy(b.LG.deck)
             new_LG = admcycles.diffstrata.levelgraph.LevelGraph(
-                new_vertices, new_legs, new_edges, new_poleorders, new_levels)
+                new_vertices, new_legs, new_edges, new_poleorders, new_levels,
+                new_k, new_cover_of_k, new_deck)
             new_ELG = admcycles.diffstrata.embeddedlevelgraph.EmbeddedLevelGraph(
                 self, new_LG, deepcopy(b.dmp), deepcopy(b.dlevels))
             # check if new graph is legal:
@@ -4109,9 +5218,9 @@ class GeneralisedStratum(SageObject):
         # no splitting found
         return False
 
-    def evaluate(self, psis={}, quiet=False, warnings_only=False,
-                 admcycles_output=False):
-        """
+    def evaluate_H(self, psis={}, quiet=False, warnings_only=False,
+                   admcycles_output=False):
+        r"""
         Evaluate the psi monomial psis on self.
 
         Psis is a dictionary legs of self.smooth_LG -> exponents encoding a psi monomial.
@@ -4130,15 +5239,34 @@ class GeneralisedStratum(SageObject):
 
         Returns:
             QQ: integral of psis against self.
+
+        TESTS::
+
+            # This checks that the residue condition is correctly removed
+            # even if the stratum is not in canonical form
+            sage: from admcycles.diffstrata import Stratum
+            sage: X = Stratum((-4,3,2,-5), 2, vanishing_residues=[1])
+            sage: X.evaluate(quiet=True)
+            1
+            sage: X = Stratum((3,2,-5,-4), 2, vanishing_residues=[4])
+            sage: X.evaluate(quiet=True)
+            1
         """
         G = self.smooth_LG
         LG = G.LG
+        # Build the matrix consisting of the residue conditions from RT
+        # and the deck transformations.
+        # conditions from RT:
+        RT_M = G.residue_matrix_from_RT
+        # conditions fom deck transformation:
+        if self.k != 1:
+            RT_M = RT_M.stack(self.matrix_from_deck_transformation())
         # Check if the rGRC doesn't cut down the dimension:
         # Recall:
         # * residue_matrix_from_RT has the RT on each component of G as rows
         # * full_residue_matrix is this + the res_cond of self
-        if G.full_residue_matrix.rank() == G.residue_matrix_from_RT.rank():
-            if self._h0 > 1:
+        if G.full_residue_matrix.rank() == RT_M.rank():
+            if self.h0 > 1:
                 if not quiet or warnings_only:
                     print("----------------------------------------------------")
                     print("Level %r disconnected." % self)
@@ -4146,35 +5274,58 @@ class GeneralisedStratum(SageObject):
                     print("No residue conditions: contribution is 0.")
                 return 0
             # stratum is connected!
-            # 0 dimensional strata contribute 1
+            coeff = self.ord_G() / QQ(self.k)
+            # 0 dimensional strata contribute coeff*1
             if self.dim() == 0:
-                return 1
+                return coeff
             # We can just use admcycles to evaluate:
-            return self.adm_evaluate(
-                LG.stgraph,
-                psis,
-                self._sig_list[0].sig,
-                LG.g(),
+            sig = self.prim_sig_list()[0][0]
+            KLG, lmap = LG.quotient_with_map()
+
+            # We push down the psi-classes
+            psis_k = {}
+            for l, e in psis.items():
+                base_l = lmap[l]
+                if base_l not in psis_k:
+                    psis_k[base_l] = e
+                else:
+                    psis_k[base_l] += e
+
+            # We need to correct the coefficent, because the psis on the cover
+            # and the psis differ by gcd(mi, k) / k
+            for l, e in psis_k.items():
+                coeff *= (gcd(KLG.poleorders[l], self.k) / QQ(self.k)) ** e
+
+            return coeff * self.adm_evaluate(
+                KLG.stgraph,
+                psis_k,
+                sig,
+                KLG.g(),
                 quiet=quiet,
                 admcycles_output=admcycles_output)
         # There *are* non-trivial residue conditions!
-        if self._h0 > 1:
+        if self.h0 > 1:
             if not quiet or warnings_only:
                 print("----------------------------------------------------")
                 print("Level %r disconnected." % self)
                 print("----------------------------------------------------")
-            # Check if graph of residue conditions is disconnected:
-            if not LG.underlying_graph.is_connected():
+            if not G.is_connected():
                 if not quiet or warnings_only:
                     print("Level is product: contribution is 0.")
                 return 0
         # Create new stratum with one residue condition less:
-        new_rc = deepcopy(self._res_cond)
-        # conditions from RT:
-        RT_M = G.residue_matrix_from_RT
+        new_rc = [sorted(rc) for rc in self._res_cond]
         # we remove conditions until the rank drops:
         while new_rc:
             lost_cond = new_rc.pop()
+            # remove the complete orbit of residue conditions
+            lost_cond_tmp = lost_cond.copy()
+            for _ in range(self.k):
+                lost_cond_tmp = sorted(self.deck[l] for l in lost_cond_tmp)
+                if lost_cond_tmp == lost_cond:
+                    break
+                new_rc.remove(lost_cond_tmp)
+
             new_M = self.matrix_from_res_conditions(new_rc)
             if new_M:
                 full_M = new_M.stack(RT_M)
@@ -4191,16 +5342,21 @@ class GeneralisedStratum(SageObject):
             new_leg_dict = deepcopy(self._leg_dict)
         except AttributeError:
             new_leg_dict = {}
-        new_stratum = LevelStratum(self._sig_list, new_rc, new_leg_dict)
+        new_stratum = LevelStratum(self._sig_list_H, self.k, self.deck, new_rc, new_leg_dict)
         if not quiet:
             print("Recursing into stratum %r" % new_stratum)
         assert new_stratum.dim() == self.dim() + 1
         # Because only the RCs changed, G still lives inside this stratum
         # so we can use it to build our new AdditiveGenerator:
         new_AG = new_stratum.additive_generator(((), 0), psis)
-        new_class = new_AG.as_taut() * new_stratum.res_stratum_class(lost_cond)
-        result = new_class.evaluate(quiet=quiet)
+        new_lost_cond = [new_stratum._rename_dict[p] for p in lost_cond]
+        new_class = new_AG.as_taut() * new_stratum.res_stratum_class(new_lost_cond)
+        result = new_class.evaluate_H(quiet=quiet)
         return result
+
+    def evaluate(self, psis={}, quiet=False, warnings_only=False,
+                 admcycles_output=False):
+        return self.k / QQ(self.ord_G()) * self.evaluate_H(psis, quiet, warnings_only, admcycles_output)
 
     #################################################################
     #################################################################
@@ -4214,11 +5370,11 @@ class GeneralisedStratum(SageObject):
             # make sure the marked points of stgraph are numbered 1,...,n
             num = 0
             mp_dict = {}  # dict: leg of marked point -> number of mp
-            for i in range(self._h0):
-                for j in range(len(self._sig_list[i].sig)):
+            for i in range(self.h0_H):
+                for j in range(len(self._sig_list_H[i].sig)):
                     num += 1
                     mp_dict[ELG.dmp_inv[(i, j)]] = num
-            assert num == self._n
+            assert num == self.n_H
             stgraph.rename_legs(mp_dict, shift=num)  # shift edges accordingly
         if G is None:
             # total pullback
@@ -4237,7 +5393,7 @@ class GeneralisedStratum(SageObject):
             # calculate preimage of edge:
             # note that leg names were shifted by n above!
             e = G.edges()[0]
-            pre_e = [(m[1][e[0]] - self._n, m[1][e[1]] - self._n)
+            pre_e = [(m[1][e[0]] - self.n_H, m[1][e[1]] - self.n_H)
                      for m in graph_morphisms]
             coeff = sum(QQ(B.ell) / QQ(B.LG.prong(e)) for e in pre_e)
             if not quiet:
@@ -4255,7 +5411,7 @@ class GeneralisedStratum(SageObject):
 
     @property
     def kappa_1(self):
-        """
+        r"""
         The Mumford class of self.
 
         Note that kappa_1_AC = kappa_1 + sum(psis)
@@ -4270,16 +5426,18 @@ class GeneralisedStratum(SageObject):
             sage: X.kappa_1.evaluate()
             -3
         """
-        if self._h0 > 1:
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
+        if self.h0_H > 1:
             return self.ZERO
         kappa = [self.kappa_1_AC]
-        for i in range(1, self._n + 1):
-            kappa.append(-self.psi(i))
+        for i in range(1, self.n + 1):
+            kappa.append(-self.psi_H(i))
         return self.ELGsum(kappa)
 
     @property
     def kappa_1_AC(self):
-        """
+        r"""
         The Arbarello--Cornalba class of self.
 
         Note that this 'corresponds' to admcycles kappaclass.
@@ -4305,13 +5463,15 @@ class GeneralisedStratum(SageObject):
             sage: (X.kappa_1_AC.to_prodtautclass().pushforward() - kappaclass(1, 2, 2)*Strataclass(2, 1, [1,1])).is_zero()
             True
         """
-        if self._h0 > 1:
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
+        if self.h0_H > 1:
             return self.ZERO
         kappa = [self.c1_E]
         for b, B in enumerate(self.bics):
             # note that every component has a pole!
             factor = B.ell * \
-                (B.bot.smooth_LG.full_residue_matrix.rank() - B.bot._h0)
+                (B.bot.smooth_LG.full_residue_matrix.rank() - B.bot.h0_H)
             if factor != 0:
                 kappa.append(factor * self.taut_from_graph((b,)))
         if not self._polelist:
@@ -4321,11 +5481,13 @@ class GeneralisedStratum(SageObject):
 
     @property
     def kappa_1_dawei(self):
-        if self._h0 > 1:
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
+        if self.h0_H > 1:
             return self.ZERO
-        sig = self._sig_list[0].sig
+        sig = self._sig_list_H[0].sig
         kappa = [sum(sig) * self.xi]
-        kappa.extend([m * self.psi(i + 1) for i, m in enumerate(sig)])
+        kappa.extend([m * self.psi_H(i + 1) for i, m in enumerate(sig)])
         for b, B in enumerate(self.bics):
             # reminder: B.emb_bot: MP on bottom level -> MP on B
             sum_mi = sum(B.bot.stratum_point_order(p) for p in B.emb_bot)
@@ -4336,7 +5498,9 @@ class GeneralisedStratum(SageObject):
 
     @property
     def kappa_1_dawei_alt(self):
-        if self._h0 > 1:
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
+        if self.h0_H > 1:
             return self.ZERO
         kappa = [self.kappa_EKZ * self.xi]
         for b, B in enumerate(self.bics):
@@ -4349,7 +5513,7 @@ class GeneralisedStratum(SageObject):
 
     @property
     def kappa_EKZ(self):
-        """
+        r"""
         The EKZ kappa, i.e. sum m_i*(m_i+2)/(m_i+1) for self.
 
         Raises:
@@ -4364,13 +5528,15 @@ class GeneralisedStratum(SageObject):
             sage: Stratum((1,1)).kappa_EKZ
             3
         """
-        sigs = [m for sig in self._sig_list for m in sig.sig]
+        if self.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
+        sigs = [m for sig in self._sig_list_H for m in sig.sig]
         if any(m == -1 for m in sigs):
             raise ValueError('Cannot compute EKZ kappa for simple poles!')
         return sum(QQ(m * (m + 2)) / QQ(m + 1) for m in sigs)
 
     def horizontal_pushforward(self, graphs=None, psis=None):
-        """
+        r"""
         By default the total horizontal boundary.
         In general: takes an iterator (e.g. _horizontal_pf_iter) and
         sums over the second item (the pushforward classes)
@@ -4390,7 +5556,7 @@ class GeneralisedStratum(SageObject):
         return sum(hpf for _, hpf in graphs)
 
     def _horizontal_pf_iter(self, psis=None):
-        """
+        r"""
         Iterate over the components of the pushforward of the
         horizontal boundary.
 
@@ -4405,11 +5571,11 @@ class GeneralisedStratum(SageObject):
                 is the pushed forward class of the horizontal divisor
                 corresponding to G.
         """
-        if self._h0 > 1:
+        if self.h0_H > 1:
             raise StopIteration
-        g = self._g[0]
-        sig = self._sig_list[0].sig
-        n = self._n
+        g = self.g[0]
+        sig = self._sig_list_H[0].sig
+        n = self.n
         if psis:
             H = admcycles.admcycles.StableGraph(
                 [g], [list(range(1, n + 1))], [])
@@ -4470,8 +5636,8 @@ class GeneralisedStratum(SageObject):
                 stack_factor = QQ(1) / QQ(G.automorphism_number())
                 yield G, stack_factor * psi_contr * ptc.pushforward()
 
-    def masur_veech_volume(self):
-        """
+    def masur_veech_volume(self, conjectural=False):
+        r"""
         If self is a connected stratum of holomorphic differentials,
         calculate the Masur-Veech volume of self using the formula [CMSZ2020]_
         of Chen-Möller-Sauvaget-Zagier.
@@ -4500,16 +5666,40 @@ class GeneralisedStratum(SageObject):
             sage: X.masur_veech_volume()
             Traceback (most recent call last):
             ...
-            NotImplementedError
+            NotImplementedError: Not implemented for strata that are disconnected or meromorphic
 
+            sage: X = Stratum((-1,-1,-1,-1), 2)
+            sage: X.masur_veech_volume()
+            2*pi^2
+
+            sage: X = Stratum((2,-1,-1), 2)
+            sage: X.masur_veech_volume(conjectural=True)
+            4/3*pi^2
         """
-        if self._h0 != 1 or self._p != 0:
-            raise NotImplementedError
-        g = self._g[0]
-        n = self._n
-        return - QQ(2) * (2 * I * pi)**(2 * g) / factorial(2 * g - 3 + n) * \
-            (self.xi_pow(2 * g - 2) *
-             prod(self.psi(l) for l in range(1, n + 1))).evaluate()
+        if self.h0_H != 1 or self._p != 0:
+            raise NotImplementedError("Not implemented for strata that are disconnected or meromorphic")
+        if self.k == 1:
+            g = self.g[0]
+            n = self.n
+            return - QQ(2) * (2 * I * pi)**(2 * g) / QQ(factorial(2 * g - 3 + n)) * \
+                (self.xi_pow(2 * g - 2) *
+                 prod(self.psi_H(l) for l in range(1, n + 1))).evaluate()
+        elif self.k == 2:
+            sig_k, pre_imgs = self.prim_sig_list()[0]
+            g = sig_k.g
+            if self.k != sig_k.k:
+                raise NotImplementedError("Only implemented for primitive strata")
+            r = sum(1 for m in sig_k.sig if m % 2 == 0)
+            s = sum(1 for m in sig_k.sig if m % 2 != 0)
+            if r != 0 and not conjectural:
+                raise ValueError("For strata with even zeros the formula is conjectural. Use conjectural=True to use it anyway.")
+            coeff = (QQ(2**(r - s + 3) * QQ((2 * I)**(2 * g - 2 + s))) /
+                     QQ(factorial(2 * g - 3 + r + s))) * (pi**(2 * g - 2 + s))
+            psis = [self.psi_H(pre_imgs[0][j][1] + 1) for j, m in enumerate(sig_k.sig) if m % 2 == 0]
+            cl = -self.zeta_pow(2 * g + s - 3) * prod(psis)
+            return coeff * cl.evaluate()
+        else:
+            return NotImplementedError()
 
 #################################################################
 #################################################################
@@ -4518,14 +5708,103 @@ class GeneralisedStratum(SageObject):
 
 
 class Stratum(GeneralisedStratum):
-    """
-    A simpler frontend for a GeneralisedStratum with one component and
-    no residue conditions.
+    r"""
+    A simple frontend for a stratum parametrizing k-differentials on connected
+    curves which are d-th powers of primitive k/d-differentials.
+    For disconnected stratra use `GeneralisedStratum`.
+
+    INPUT:
+
+    sig (tuple): the signature of the stratum.
+
+    k (integer): k
+
+    d (integer): the stratum will parametrize d-th powers of primitive
+    k/d-differentials
+
+    vanishing_residues (list): A list of integers with entries in
+    [1,...,len(sig)] meant as a simpler alternative compared to `res_cond`.
+    If l is in the list, then the k-residue at the marked point l is forced to
+    be zero. For more involved residue conditions use `GeneralisedStratum`.
+
+    EXAMPLES::
+
+        sage: from admcycles.diffstrata import Stratum
+
+        # The stratum of abelian differentials of type \\mu = (0).
+        sage: X = Stratum((0,))
+        sage: X.dim()
+        1
+
+        # Forcing the residue at a simple pole to zero gives an empty stratum.
+        sage: X = Stratum((-1,-1,0), vanishing_residues=[1])
+        sage: X.is_empty()
+        True
+
+        # The stratum of primitive quadratic differentials of type \\mu=(-4,2,2) with k-residue zero at the fourfold pole.
+        sage: X = Stratum((-4,2,2), 2, vanishing_residues=[1])
+        sage: X.dim()
+        1
+
+        # The stratum of primitive quadratic differentials of type \\mu=(0) is empty
+        sage: X = Stratum((0,), 2)
+        sage: X.is_empty()
+        True
+
+        # Summing up the fundamental classes of the strata for all divisors d
+        # of k gives the same result as the Strataclass.
+        # (We are not summing d=6 as this stratum has lower dimension.)
+        sage: from admcycles import Strataclass
+        sage: s = Strataclass(2, 6, (12,), virt=True) - Strataclass(2, 1, (2,), virt=True)
+        sage: for d in [1, 2, 3]:
+        ....:     X = Stratum((12,), 6, d=d)
+        ....:     s -= X.ONE.to_prodtautclass().pushforward()
+        sage: s.is_zero()
+        True
     """
 
-    def __init__(self, sig):
-        super().__init__(
-            [admcycles.diffstrata.sig.Signature(sig)])
+    def __init__(self, sig, k=1, d=1, vanishing_residues=None):
+        if k % d != 0:
+            raise ValueError("d must divide k.")
+        if any(m % d != 0 for m in sig):
+            raise ValueError("d must divide all entries of sig.")
+        res_cond = []
+        if vanishing_residues is None:
+            vanishing_residues = []
+        cover_sig = []
+        j = 0
+        deck = {}
+        self.k_psi_dict = {}
+        for i, m in enumerate(sig):
+            g = gcd(k, m)
+            hat_m = int((k + m) / g) - 1
+            cover_sig.extend(hat_m for _ in range(g / d))
+            self.k_psi_dict[i + 1] = j + 1
+            new_points = []
+            for jj in range(g / d):
+                for comp in range(d):
+                    new_points.append((comp, j + jj))
+            j += g / d
+            if i + 1 in vanishing_residues:
+                res_cond.extend([p] for p in new_points)
+            new_points.append(new_points[0])
+            for n in range(g):
+                deck[new_points[n]] = new_points[n + 1]
+        cover_sig_list = [admcycles.diffstrata.sig.Signature(cover_sig) for _ in range(d)]
+        super(Stratum, self).__init__(cover_sig_list, k, deck, res_cond, canonicalize=False)
+
+    def psi(self, l):
+        r"""
+        The psi class on the open stratum at leg.
+
+        Args:
+            leg (int): leg number (as index of signature, not point of stratum!!!)
+
+        Returns:
+            ELGTautClass: Tautological class associated to psi.
+        """
+        j = self.k_psi_dict[l]
+        return self.k / QQ(gcd(self.order_quotient((0, j - 1)), self.k)) * self.psi_H(j)
 
 #################################################################
 #################################################################
@@ -4534,7 +5813,7 @@ class Stratum(GeneralisedStratum):
 
 
 class LevelStratum(GeneralisedStratum):
-    """
+    r"""
     A stratum that appears as a level of a levelgraph.
 
     This is a ``GeneralisedStratum`` together with a dictionary mapping the
@@ -4552,30 +5831,38 @@ class LevelStratum(GeneralisedStratum):
 
     """
 
-    def __init__(self, sig_list, res_cond=None, leg_dict=None):
-        super().__init__(sig_list, res_cond)
+    def __init__(self, sig_list, k=1, deck=None, res_cond=None, leg_dict=None, canonicalize=True):
+        super(LevelStratum, self).__init__(sig_list, k, deck, res_cond, canonicalize)
         if leg_dict is None:
             # assume the points were numbered 1...n
-            self._leg_dict = {}
+            leg_dict = {}
             for i in range(len(sig_list)):
                 for j in range(sig_list[i].n):
-                    self._leg_dict[i + j + 1] = (i, j)
+                    leg_dict[i + j + 1] = (i, j)
+        # We adjust the leg_dict, because the signature of the stratum
+        # has been canonicalized
+        if canonicalize:
+            self._leg_dict = {n: self._rename_dict[p] for n, p in leg_dict.items()}
         else:
             self._leg_dict = leg_dict
         # build inverse dictionary
         self._inv_leg_dict = {v: k for k, v in self._leg_dict.items()}
 
     def __repr__(self):
-        return "LevelStratum(sig_list=%r,res_cond=%r,leg_dict=%r)" % (
-            self._sig_list, self._res_cond, self.leg_dict)
+        if self.k == 1:
+            return "LevelStratum(sig_list=%r,res_cond=%r,leg_dict=%r)" % (
+                self._sig_list_H, self._res_cond, self.leg_dict)
+        else:
+            return "LevelStratum(sig_list=%r,k=%r,deck=%r,res_cond=%r,leg_dict=%r)" % (
+                self._sig_list_H, self._k, self.deck, self._res_cond, self.leg_dict)
 
     def __str__(self):
         rep = ''
-        if self._h0 > 1:
+        if self.h0_H > 1:
             rep += 'Product of Strata:\n'
         else:
             rep += 'Stratum: '
-        for sig in self._sig_list:
+        for sig in self._sig_list_H:
             rep += repr(sig) + '\n'
         rep += 'with residue conditions: '
         for res in self._res_cond:
@@ -4589,35 +5876,6 @@ class LevelStratum(GeneralisedStratum):
             pass
         return rep
 
-    @cached_method
-    def dict_key(self):
-        """
-        The hash-key for the cache of top-xi-powers.
-
-        More precisely, we sort each signature, sort this list and renumber
-        the residue conditions accordingly. Finally, everything is made into a tuple.
-
-        Returns:
-            tuple: nested tuple.
-        """
-        rc_dict = {}
-        sig = []
-        for new_i, new_sign in enumerate(
-                sorted(enumerate(self._sig_list), key=lambda k: k[1].sig)):
-            i, sign = new_sign
-            curr_sig = []
-            for new_j, s in enumerate(
-                    sorted(enumerate(sign.sig), key=lambda k: k[1])):
-                j, a = s
-                curr_sig.append(a)
-                rc_dict[(i, j)] = (new_i, new_j)
-            sig.append(tuple(curr_sig))
-        sig = tuple(sig)
-        rc = sorted([sorted([rc_dict[cond] for cond in conds])
-                     for conds in self._res_cond])
-        rc = tuple(tuple(c) for c in rc)
-        return (sig, rc)
-
     @property
     def leg_dict(self):
         return self._leg_dict
@@ -4630,14 +5888,14 @@ class LevelStratum(GeneralisedStratum):
     # to use them for the points of the graph. The leg_dicts translate between these,
     # we make this a little more user friendly.
     def stratum_number(self, n):
-        """
+        r"""
         Returns a tuple (i,j) for the point j on the component i that corresponds
         to the leg n of the graph.
         """
         return self._leg_dict[n]
 
     def leg_number(self, n):
-        """
+        r"""
         Returns the leg number (of the graph G) that corresponds to the psi class
         number n.
         """
