@@ -12,7 +12,7 @@ from sage.misc.misc import subsets
 from sage.combinat.integer_vector import IntegerVectors
 from sage.combinat.partition import Partitions
 from sage.misc.misc_c import prod
-from sage.rings.all import ZZ
+from sage.rings.all import ZZ, QQ
 from sage.misc.cachefunc import cached_function
 from sage.combinat.words.word import Word
 from sage.functions.other import ceil
@@ -557,7 +557,7 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
         preresult = DR_cycle(g, tuple(m + k for m in sortmuprime))
         preresult -= Strataboundarysum(g, k, sortmuprime, bdry_list=bdry_list)
         result = preresult.forgetful_pushforward([n + 1])
-        result *= (1 / sortmuprime[n - 1])
+        result *= QQ(1) / sortmuprime[n - 1]
 
         v = result.vector(g - 1)
         StrataDB.set_cache(v, *(g, k, sortmu, virt, spin))
