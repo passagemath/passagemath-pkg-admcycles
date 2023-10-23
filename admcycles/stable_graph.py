@@ -2601,7 +2601,7 @@ class StableGraph(SageObject):
         - ``rational_as_bullet`` - If true, a genus zero vertex will be plotted as a small filled circle.
         """
         from sage.functions.trig import arccos
-        from sage.misc.functional import sqrt
+        from sage.functions.other import sqrt
         from sage.symbolic.constants import pi
 
         # Some parameters that can be adjusted for esthetic reasons.
