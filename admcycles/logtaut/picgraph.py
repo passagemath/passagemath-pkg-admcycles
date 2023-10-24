@@ -256,7 +256,7 @@ class PicGraph(StableGraph):
             [ 0  1 -1]
         """
         rows = []
-        vertexlist = [a for a in range(len(self.genera()))]
+        vertexlist = list(range(len(self.genera())))
         for v in vertexlist:
             this_row = []
             for u in vertexlist:
@@ -494,7 +494,7 @@ class PicGraph(StableGraph):
                 for CC, fCC in flow_dict.items():
                     imCC = FM.image_cone(CC)
                     myflows[imCC] = [fCC, PPG.gen_multideg]
-            mycones = mycones + [c for c in pushed_fan.cones()]
+            mycones = mycones + list(pushed_fan.cones())
             # print([c.rays() for c in pushed_fan.generating_cones()])#[item for sublist in pushed_fan for item in sublist])
             # still need to take image; make them live in the same place!
         resultfan = Fan([a for b in mycones for a in b if a.dim() == 3 * g - 3 + n], discard_faces=True, lattice=smalllattice)
@@ -574,7 +574,7 @@ class PicGraph(StableGraph):
             # intlegweights = [sum(FF[l] for l in LL if l > n)
             #                  for LL in EG.legs()]
             legweights = [sum(FF[l] for l in LL) for LL in EG.legs()]
-            edge_leng_dict = {e: yi for e, yi in zip(EG.edges(), y)}
+            edge_leng_dict = dict(zip(EG.edges(), y))
             alpha = EG.integrate(vert0, edge_leng_dict)
             EGpoly = sum([alpha[i] * (-2 * EGweights[i] + legweights[i])
                          for i in range(EG.num_verts())], T.zero())
@@ -916,9 +916,9 @@ def quasi_stable_multidegree_list(G, v, td=0):
     # valence_list = [len(stuff) for stuff in G.legs()]
     valence_list = [G.subset_valence([asd]) for asd in range(G.num_verts())]
     if isinstance(v, Integer):
-        weight_list = [[a for a in range(1 - x, x)] for x in valence_list]
+        weight_list = [list(range(1 - x, x)) for x in valence_list]
     else:
-        weight_list = [[a for a in range(floor(v.weight(G, i) - x / ZZ(2)), ceil(v.weight(G, i) + x / ZZ(2)))]
+        weight_list = [list(range(floor(v.weight(G, i) - x / ZZ(2)), ceil(v.weight(G, i) + x / ZZ(2))))
                        for i, x in enumerate(valence_list)]  # [[a for a in range(1-x,x)] for x in valence_list]
     edge_subsets = powerset(G.edges())
     output = []
@@ -1848,7 +1848,7 @@ def acyclic_flows(weights, legs, edges):
                 return True
         return False
     Linternal = [[l for l in L if leg_in_edge(l)] for L in legs]
-    Loutgoing = set(l for L in legs for l in L if not leg_in_edge(l))
+    Loutgoing = {l for L in legs for l in L if not leg_in_edge(l)}
     internal_dicts = acyclic_recur(
         weights, [0 for _ in range(len(weights))], Linternal, edges, {})
     for DD in internal_dicts:
@@ -1918,7 +1918,7 @@ def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
                         break
             if violates_constraints:
                 continue
-            zero_set = set(Lvert[j] for j in range(k) if new_flow[j] == 0)
+            zero_set = {Lvert[j] for j in range(k) if new_flow[j] == 0}
             if any(Lvert[j] in zero_set for j in range(k) if new_flow[j] > 0):
                 continue
             new_weights = copy(weights)

@@ -231,7 +231,7 @@ def degeneration_graph(g, n, rmax=None):
                 # returns the half-edges in this order, half-edge alpha of Gr
                 # corresponds to half-edge alpha in deg_Gr
                 lis = tuple(range(len(deglist[r - 1][i][1])))
-                templist += [[dGr, dGr.halfedges(), set([(i, lis)]), set([])]]
+                templist += [[dGr, dGr.halfedges(), {(i, lis)}, set()]]
 
         # now templist contains a temporary list of all possible degenerations of deglist[r-1]
         # we now proceed to consolidate this list to deglist[r], combining isomorphic entries
@@ -449,7 +449,7 @@ def Astructures(Gamma, A, identGamma=None, identA=None):
     # a morphism is encoded by a tuple (j,(i0,i1,...,im)), where j is the number of the current target of the morphism (in the list deglist[r])
     # and i0,i1,..,im give the numbers of the half-edges in Gamma, to which the m+1 half-edges of the target correspond
 
-    morphisms = set([(iG, tuple(range(len(deglist[rG][iG][1]))))])  # start with the identity on Gamma
+    morphisms = {(iG, tuple(range(len(deglist[rG][iG][1]))))}  # start with the identity on Gamma
 
     for r in range(rG, rA, -1):
         new_morphisms = set()
@@ -461,7 +461,7 @@ def Astructures(Gamma, A, identGamma=None, identA=None):
         morphisms = new_morphisms
 
     # now pick out the morphisms actually landing in position (rA,iA)
-    new_morphisms = set(mor for mor in morphisms if mor[0] == iA)
+    new_morphisms = {mor for mor in morphisms if mor[0] == iA}
     morphisms = new_morphisms
 
     # at the end we have to precompose with the automorphisms of Gamma
@@ -497,8 +497,8 @@ def Astructures(Gamma, A, identGamma=None, identA=None):
 
             dicv = {Gamma.vertex(dicl[h]): A.vertex(h) for h in dicl}
             remaining_vertices = set(range(Gamma.num_verts())) - set(dicv)
-            remaining_edges = set(e for e in Gamma.edges(copy=False)
-                                  if e[0] not in dicl.values())
+            remaining_edges = {e for e in Gamma.edges(copy=False)
+                                  if e[0] not in dicl.values()}
             current_vertices = set(dicv)
 
             while remaining_vertices:
@@ -614,12 +614,12 @@ def common_degenerations(G1, G2, modiso=False, rename=False):
 
     commdeg = []
 
-    descendants1 = set([i1])
+    descendants1 = {i1}
     for r in range(r1 + 1, r2 + 1):
-        descendants1 = set(d[0] for i in descendants1
-                           for d in deglist[r - 1][i][3])
+        descendants1 = {d[0] for i in descendants1
+                           for d in deglist[r - 1][i][3]}
 
-    descendants2 = set([i2])
+    descendants2 = {i2}
 
     for r in range(r2, r1 + r2 + 1):
         # look for intersection of descendants1, descendants2 and find generic (G1,G2)-struct
@@ -669,8 +669,8 @@ def common_degenerations(G1, G2, modiso=False, rename=False):
 
         # (except in last step) compute new descendants
         if r < r1 + r2:
-            descendants1 = set(d[0] for i in descendants1 for d in deglist[r][i][3])
-            descendants2 = set(d[0] for i in descendants2 for d in deglist[r][i][3])
+            descendants1 = {d[0] for i in descendants1 for d in deglist[r][i][3]}
+            descendants2 = {d[0] for i in descendants2 for d in deglist[r][i][3]}
 
     return commdeg
 
@@ -1007,7 +1007,7 @@ class Gstgraph:
 
         for l in leglist[:]:
             if l in leglist:  # has not yet been part of orbit of previous point
-                orbit = set(self.legact[(g, l)] for g in self.G)
+                orbit = {self.legact[(g, l)] for g in self.G}
                 min_l = min(orbit)
                 for ll in orbit:
                     # note that leg-names in quotient graph equal the name of one preimage in self
@@ -2946,7 +2946,7 @@ class Htautclass:
 
         # result = quotient pullback of pro to trivGg
         result = Htautclass([])
-        edgenums = set(t.gamma.num_edges() for t in pro._terms.values())
+        edgenums = {t.gamma.num_edges() for t in pro._terms.values()}
         Hstrata = {i: list_Hstrata(g, hdata, i) for i in edgenums}
         Hquots = {i: list_quotgraphs(g, hdata, i, True) for i in edgenums}
 
@@ -5231,8 +5231,8 @@ def dicv_reconstruct(Gamma, A, dicl):
     else:
         dicv = {Gamma.vertex(dicl[h]): A.vertex(h) for h in dicl}
         remaining_vertices = set(range(Gamma.num_verts())) - set(dicv)
-        remaining_edges = set(e for e in Gamma.edges(copy=False)
-                              if e[0] not in dicl.values())
+        remaining_edges = {e for e in Gamma.edges(copy=False)
+                              if e[0] not in dicl.values()}
         current_vertices = set(dicv)
 
         while remaining_vertices:
@@ -5424,7 +5424,7 @@ def FZresulttable(output='betti'):
     if output == 'FZconfirm':
         gicache = FZ_conjecture_holds.cache
         bettidict = {(a[0], a[1], a[2]): b for a, b in gicache.items()}
-    gnknowns = sorted(list(set((g, n) for g, n, _ in bettidict)))
+    gnknowns = sorted({(g, n) for g, n, _ in bettidict})
 
     rmax = max(r for _, _, r in bettidict)
     result = 'g\tn\t'

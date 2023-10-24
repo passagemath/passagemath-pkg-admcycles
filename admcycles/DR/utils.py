@@ -122,7 +122,7 @@ def subsequences(n, l, symm):
     answer = []
     for ones in range(min(l, sym) + 1):
         for others in Subsets(tuple(range(2, n - sym + 2)), l - ones):
-            answer.append([1 for _ in range(ones)] + sorted(list(others)))
+            answer.append([1 for _ in range(ones)] + sorted(others))
     return answer
 
 

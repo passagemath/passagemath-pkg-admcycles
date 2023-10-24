@@ -1997,7 +1997,7 @@ class StableGraph(SageObject):
             sage: gam.extract_subgraph([0])
             ([3] [[1, 2, 3]] [], {0: 0}, {1: 1, 3: 2, 7: 3})
         """
-        attachedlegs = set(l for v in vertices for l in self._legs[v])
+        attachedlegs = {l for v in vertices for l in self._legs[v]}
         if outgoing_legs is None:
             alllegs = attachedlegs.copy()
             for (e0, e1) in self._edges:

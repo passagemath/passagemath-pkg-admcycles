@@ -796,7 +796,7 @@ class TautologicalClass(ModuleElement):
             sage: ((1 + R.psi(1))**2).degree_list()
             [0, 1, 2]
         """
-        return sorted(set(d for t in self._terms.values() for g, n, d in t.gnr_list()))
+        return sorted({d for t in self._terms.values() for g, n, d in t.gnr_list()})
 
     def forgetful_pullback(self, forget=None):
         r"""
