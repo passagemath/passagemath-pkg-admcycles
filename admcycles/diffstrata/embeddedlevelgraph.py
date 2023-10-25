@@ -113,7 +113,7 @@ class EmbeddedLevelGraph(SageObject):
             for v in LG.verticesonlevel(internal_l):
                 print("* A vertex (number %r) of genus %r" % (v, LG.genus(v)))
         levels_of_mps = list(
-            set(LG.level_number(LG.levelofleg(leg)) for leg in self.dmp))
+            {LG.level_number(LG.levelofleg(leg)) for leg in self.dmp})
         print("The marked points are on level%s" %
               _list_print(sorted(levels_of_mps)))
         print("More precisely, we have:")
@@ -479,7 +479,7 @@ class EmbeddedLevelGraph(SageObject):
         """
         if edge not in self.LG.edges:
             raise ValueError("%r is not an edge of %r!" % (edge, self))
-        s = set([edge])
+        s = {edge}
         for v_map, l_map in self.automorphisms:
             new_edge = (l_map[edge[0]], l_map[edge[1]])
             s.add(new_edge)
@@ -766,7 +766,7 @@ class EmbeddedLevelGraph(SageObject):
         newLG = self.LG.relabel(legdict, tidyup)
         new_dmp = {legdict[i]: j for i, j in self.dmp.items()}
         if tidyup:
-            new_dmp = {a: b for a, b in sorted(new_dmp.items())}
+            new_dmp = dict(sorted(new_dmp.items()))
         newEmbLG = EmbeddedLevelGraph(self.X, newLG, new_dmp, self.dlevels)
 
         return newEmbLG

@@ -442,7 +442,7 @@ def construct_graphs(sig, bottom_level, edges, top_level):
     # We first number the edges comming from marked points
     marked_point_orders = top_level[1] + bottom_level[1]
     legs = [[] for _ in genera]
-    poleorders = dict()
+    poleorders = {}
     l = 1
     for v, mpo in enumerate(marked_point_orders):
         for o in mpo:
@@ -489,12 +489,12 @@ def construct_graphs(sig, bottom_level, edges, top_level):
             list(Permutations(list(range(len(ord_to_leg[o]))))) for o in orders]):
         # We build a dict "mapping", such that mapping[l] is the index (counted form 1!)
         # in the signature the leg l should be mapped to.
-        mapping = dict()
+        mapping = {}
         for o, perm in zip(orders, mapping_perm):
             for i, l in enumerate(ord_to_leg[o]):
                 mapping[l] = ord_to_sig_index[o][perm[i]]
         legs_perm = [[mapping[l] if l in mapping else l for l in ls] for ls in legs]
-        poleorders_perm = dict()
+        poleorders_perm = {}
         for l in poleorders:
             if l in mapping:
                 poleorders_perm[mapping[l]] = poleorders[l]

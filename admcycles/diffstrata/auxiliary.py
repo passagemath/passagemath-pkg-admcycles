@@ -117,7 +117,7 @@ def prod_of_level_graph(X, LG, part_embs):
     new_genera = flatten([LG.genera for LG in LGs])
     new_legs = flatten([LG.legs for LG in LGs], max_level=1)
     new_edges = flatten([LG.edges for LG in LGs], max_level=1)
-    new_poleorders = {l: o for l, o in itertools.chain(*[LG.poleorders.items() for LG in LGs])}
+    new_poleorders = dict(itertools.chain(*[LG.poleorders.items() for LG in LGs]))
     new_levels = flatten([LG.levels for LG in LGs])
     # We need to build the new deck transformation: If n = len(part_mebs), then
     # the new transformation sends the legs of the first n-1 components

@@ -358,7 +358,7 @@ class LevelGraph(SageObject):
 
         Returns None if the level does not exist.
         """
-        reference_levels = list(reversed(sorted(list(set(self.levels)))))
+        reference_levels = sorted(set(self.levels), reverse=True)
         i = abs(i)
         if i >= len(reference_levels):
             return None
@@ -380,7 +380,7 @@ class LevelGraph(SageObject):
 
         Returns None if the level does not exist.
         """
-        reference_levels = list(reversed(sorted(list(set(self.levels)))))
+        reference_levels = sorted(set(self.levels), reverse=True)
         try:
             return reference_levels.index(l)
         except ValueError:
@@ -652,7 +652,7 @@ class LevelGraph(SageObject):
                 ls_v1 = [l for l in self.legs[v] if l not in one_map]
                 ls_v2 = [l for l in other.legs[vmap[v]] if l not in one_map.values()]
                 for perm in itertools.permutations(ls_v2):
-                    candidate = {l1: l2 for l1, l2 in zip(ls_v1, perm)}
+                    candidate = dict(zip(ls_v1, perm))
                     if any(self.poleorders[l1] != other.poleorders[l2]
                            for l1, l2 in candidate.items()):
                         continue
@@ -762,7 +762,7 @@ class LevelGraph(SageObject):
             return
         self_levels = sorted(set(self.levels))
         other_levels = sorted(set(other.levels))
-        level_dict = {a: b for a, b in zip(other_levels, self_levels)}
+        level_dict = dict(zip(other_levels, self_levels))
 
         # More quick tests
         for l_other, l_self in level_dict.items():
@@ -1069,7 +1069,7 @@ class LevelGraph(SageObject):
         attached_poles = [[new_poleorders[l] for l in ls] for ls in new_legs]
         new_genera = [int((sum(poles) / self.cover_of_k + 2) / 2) for poles in attached_poles]
 
-        new_edges = list(set(tuple(sorted([lmap[l1], lmap[l2]])) for l1, l2 in self.edges))
+        new_edges = list({tuple(sorted([lmap[l1], lmap[l2]])) for l1, l2 in self.edges})
         new_levels = [self.levels[o[0]] for o in v_orbits]
 
         base = LevelGraph(new_genera, new_legs, new_edges, new_poleorders,
@@ -1269,7 +1269,7 @@ class LevelGraph(SageObject):
         if l is None:
             return self
         ll = self.nextlowerlevel(l)
-        levelset = set([l, ll])
+        levelset = {l, ll}
         if ll is False:
             if not quiet:
                 print("Warning: Illegal level to contract: " + repr(l))
@@ -1278,8 +1278,7 @@ class LevelGraph(SageObject):
                                   self.poleorders, self.levels, self.k, self.cover_of_k, self.deck)
         vertices = self.verticesonlevel(l) + self.verticesonlevel(ll)
         # edges that go to next lower level, i.e. will be contracted
-        edges = [e for e in self.edges if set(
-            [self.levelofleg(e[0]), self.levelofleg(e[1])]) == levelset]
+        edges = [e for e in self.edges if {self.levelofleg(e[0]), self.levelofleg(e[1])} == levelset]
         # we use two dictionaries for quick lookup while we reorder the info:
         genus_of_vertex = {v: self.genus(v) for v in vertices}
         vertex_of_leg = {
@@ -1396,7 +1395,7 @@ class LevelGraph(SageObject):
         new_deck = {legdict[i]: legdict[j] for i, j in self.deck.items()}
         if tidyup:
             new_edges.sort()
-            new_poleorders = {a: b for a, b in sorted(new_poleorders.items())}
+            new_poleorders = dict(sorted(new_poleorders.items()))
         newLG = LevelGraph(self.genera, new_legs, new_edges,
                            new_poleorders, self.levels, self.k, self.cover_of_k,
                            new_deck)

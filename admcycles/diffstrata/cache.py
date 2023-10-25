@@ -201,7 +201,7 @@ def print_top_xis(xi_dict=TOP_XIS):
         else:
             sig = list(sig_list)
         if not res_conds:
-            rcs = tuple()
+            rcs = ()
         else:
             if len(res_conds) == 1:
                 rcs = list(res_conds[0])

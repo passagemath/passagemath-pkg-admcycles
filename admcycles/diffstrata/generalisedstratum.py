@@ -1033,7 +1033,7 @@ class GeneralisedStratum(SageObject):
         # the non-empty profiles can be found recursively:
         # given a profile, we create new profiles by adding top and bottom
         # degenerations of the corresponding bic to the beginning and end.
-        lookup_list = [[tuple()]]  # only one with 0 levels
+        lookup_list = [[()]]  # only one with 0 levels
         n = len(self.bics)
         lookup_list += [[(i,) for i in range(n)]]  # bics
         new_profiles = n
@@ -1062,7 +1062,7 @@ class GeneralisedStratum(SageObject):
     @property
     @shared_cached
     def ONE(self):
-        return self.additive_generator((tuple(), 0)).as_taut()
+        return self.additive_generator(((), 0)).as_taut()
 
     @property
     @shared_cached
@@ -2486,18 +2486,18 @@ class GeneralisedStratum(SageObject):
         if l == 0:
             if direction == 'below':
                 if return_split_edges:
-                    return (G, tuple())
+                    return (G, ())
                 return G
             if return_split_edges:
-                return (None, tuple())
+                return (None, ())
             return None
         if l == G.number_of_levels:
             if direction == 'above':
                 if return_split_edges:
-                    return (G, tuple())
+                    return (G, ())
                 return G
             if return_split_edges:
-                return (None, tuple())
+                return (None, ())
             return None
         profile, _i = enh_profile
         # The BIC that will give us the level is BIC l-1 in the profile:
@@ -3022,7 +3022,7 @@ class GeneralisedStratum(SageObject):
             print('Generating enhanced profiles of length %r...' % l)
             sys.stdout.flush()
         if l >= len(self.lookup_list):
-            return tuple()
+            return ()
         ep_list = []
         for c, p in enumerate(self.lookup_list[l]):
             if not quiet:
@@ -3134,7 +3134,7 @@ class GeneralisedStratum(SageObject):
         Returns:
             ELGTautClass: Tautological class associated to psi.
         """
-        psi = self.additive_generator([tuple(), 0], {leg: 1})
+        psi = self.additive_generator([(), 0], {leg: 1})
         return psi.as_taut()
 
     def psi_at_leg_H(self, l):
@@ -3393,7 +3393,7 @@ class GeneralisedStratum(SageObject):
             m = self._sig_list_H[l[0]].sig[l[1]]
             bot_bic_list = self.bics_with_leg_on_bottom(l)
         # find internal leg number on smooth graph corresponding to l:
-        G = self.lookup_graph(tuple())
+        G = self.lookup_graph(())
         internal_leg = G.dmp_inv[l]  # leg number on graph
         m = self._sig_list_H[l[0]].sig[l[1]]
         xi = (m + 1) * self.psi_H(internal_leg)
@@ -3590,8 +3590,7 @@ class GeneralisedStratum(SageObject):
         best_leg = -1
         # points of the stratum are best accessed through the embedding of the smooth graph:
         # (we sort for better testing...)
-        leg_list = sorted(list(self.smooth_LG.dmp_inv.keys()),
-                          key=lambda x: x[1])
+        leg_list = sorted(self.smooth_LG.dmp_inv.keys(), key=lambda x: x[1])
         for l in leg_list:
             bot_list = self.bics_with_leg_on_bottom(l)
             # none is best we can do:

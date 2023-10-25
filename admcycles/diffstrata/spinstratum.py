@@ -593,12 +593,12 @@ def smooth_stratum_standard(sig, res_cond=()):
 
 
     """
-    assert (sum([x for x in sig]) == -2 and len(sig) == 3) or all(j == 0 for j in sig) or all(j != 0 for j in sig)
+    assert (sum(list(sig)) == -2 and len(sig) == 3) or all(j == 0 for j in sig) or all(j != 0 for j in sig)
 
     if res_cond != ():
         rc = []
         for q in res_cond:
-            res_single_cond = [t for t in q]
+            res_single_cond = list(q)
             rc.append(res_single_cond)
         X = SpinStratum([Signature(sig)], rc)
     else:
