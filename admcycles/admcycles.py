@@ -498,7 +498,7 @@ def Astructures(Gamma, A, identGamma=None, identA=None):
             dicv = {Gamma.vertex(dicl[h]): A.vertex(h) for h in dicl}
             remaining_vertices = set(range(Gamma.num_verts())) - set(dicv)
             remaining_edges = {e for e in Gamma.edges(copy=False)
-                                  if e[0] not in dicl.values()}
+                               if e[0] not in dicl.values()}
             current_vertices = set(dicv)
 
             while remaining_vertices:
@@ -617,7 +617,7 @@ def common_degenerations(G1, G2, modiso=False, rename=False):
     descendants1 = {i1}
     for r in range(r1 + 1, r2 + 1):
         descendants1 = {d[0] for i in descendants1
-                           for d in deglist[r - 1][i][3]}
+                        for d in deglist[r - 1][i][3]}
 
     descendants2 = {i2}
 
@@ -5232,7 +5232,7 @@ def dicv_reconstruct(Gamma, A, dicl):
         dicv = {Gamma.vertex(dicl[h]): A.vertex(h) for h in dicl}
         remaining_vertices = set(range(Gamma.num_verts())) - set(dicv)
         remaining_edges = {e for e in Gamma.edges(copy=False)
-                              if e[0] not in dicl.values()}
+                           if e[0] not in dicl.values()}
         current_vertices = set(dicv)
 
         while remaining_vertices:
