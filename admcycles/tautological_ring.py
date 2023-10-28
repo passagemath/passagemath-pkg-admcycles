@@ -2,6 +2,12 @@
 r"""
 Tautological subring of the cohomology ring of the moduli space of curves.
 """
+try:
+    from pebble import ProcessPool
+    PEBBLE_INSTALLED = True
+except ImportError:
+    PEBBLE_INSTALLED = False
+from multiprocessing import get_context
 
 import numbers
 
@@ -38,6 +44,11 @@ from .identify_classes import identify_class
 
 
 _CommutativeRings = Rings().Commutative()
+
+
+def compute_entry(argtuple):
+    a, b = argtuple
+    return (a * b).evaluate()
 
 
 # NOTE: replaces admcycles.tautclass
@@ -531,7 +542,7 @@ class TautologicalClass(ModuleElement):
             Polynomial : psi_1*psi_2
 
             sage: R.generators(1)[3] * R.generators(2)[23]
-            Graph :      [0, 1, 1] [[1, 2, 4], [5, 6], [7]] [(4, 5), (6, 7)]
+            Graph :      [0, 1, 1] [[1, 2, 3], [4, 5], [6]] [(3, 4), (5, 6)]
             Polynomial : (kappa_1)_2
 
             sage: (R.zero() * R.one()) == (R.one() * R.zero()) == R.zero()
@@ -2723,7 +2734,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         return num_strata(self._g, r, tuple(range(1, self._n + 1)), self._moduli)
 
     @cached_method
-    def pairing_matrix(self, d, basis=False, ind_d=None, ind_dcomp=None):
+    def pairing_matrix(self, d, basis=False, ind_d=None, ind_dcomp=None, num_cpu=1, chunk_size=500, quiet=True, base_ring=QQ):
         r"""
         Computes the matrix of the intersection pairing of generators in
         degree d (rows) against generators of opposite degree (columns).
@@ -2759,6 +2770,21 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             sage: R.pairing_matrix(1, ind_d=(0,1), ind_dcomp=(1,2,3))
             [1/12 1/12 1/24]
             [1/24 1/24    0]
+
+        Testing parallel implementation::
+
+            sage: R = TautologicalRing(2,2)
+            sage: N = R.pairing_matrix(3, num_cpu=8, chunk_size=6)
+            sage: M = R.pairing_matrix(3)
+            sage: M == N
+            True
+
+        Using a different base ring (e.g. for faster calculations
+        modulo some prime::
+
+            sage: N127 = R.pairing_matrix(3, num_cpu=8, chunk_size=6, base_ring=GF(127))
+            sage: N127 == N.change_ring(GF(127))
+            True
         """
         dcomp = self.socle_degree() - d
 
@@ -2778,8 +2804,32 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         else:
             cogens = self.generators(dcomp)
 
-        # TODO: for d = dcomp we only need to compute half of these numbers
-        M = matrix(QQ, [[(a * b).evaluate() for b in cogens] for a in gens])
+        if num_cpu == 1 or not PEBBLE_INSTALLED:
+            M = matrix(base_ring, [[(a * b).evaluate() for b in cogens] for a in gens])
+        else:
+            # TODO: for d = dcomp we only need to compute half of these numbers
+            # Initialize an empty mutable matrix with rational entries
+            num_rows = len(gens)
+            num_cols = len(cogens)
+            M = matrix(base_ring, num_rows, num_cols)
+
+            # Create a ProcessPool with the 'spawn' context and specified number of workers
+            context = get_context('spawn')
+            with ProcessPool(max_workers=num_cpu, context=context) as executor:
+                for i in range(0, num_rows, chunk_size):
+                    for j in range(0, num_cols, chunk_size):
+                        if not quiet:
+                            print(f'Calculating submatrix ({i}, {j}) - ({i+chunk_size}, {j+chunk_size})')
+                        # Generate a chunk of (a, b) pairs
+                        chunk = [(a, b) for a in gens[i:i + chunk_size] for b in cogens[j:j + chunk_size]]
+
+                        # Compute the entries for the current chunk in parallel
+                        results = executor.map(compute_entry, chunk).result()
+
+                        # Populate the corresponding sub-matrix with computed results
+                        for ii, _ in enumerate(gens[i:i + chunk_size]):
+                            for jj, _ in enumerate(cogens[j:j + chunk_size]):
+                                M[i + ii, j + jj] = next(results)
         M.set_immutable()
         return M
 

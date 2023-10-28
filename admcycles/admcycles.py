@@ -23,7 +23,17 @@ from sage.misc.misc_c import prod
 from sage.misc.flatten import flatten
 from sage.modules.free_module_element import vector
 from sage.rings.all import Integer, Rational, QQ, ZZ
+from sage.rings.finite_rings.finite_field_constructor import GF
 from sage.modules.free_module import span
+from sage.misc.persist import load
+
+try:
+    from pebble import ProcessPool
+    import multiprocessing
+    PEBBLE_INSTALLED = True
+except ImportError:
+    from sage.parallel.decorate import parallel
+    PEBBLE_INSTALLED = False
 
 from .moduli import MODULI_ST, get_moduli, socle_degree
 from .stable_graph import StableGraph, GraphIsom
@@ -2551,15 +2561,35 @@ class decstratum(SageObject):
 
         # TODO: be more clever in the multiplication. Many terms could be
         # zero because of the moduli encoded in R.
-        if other.gamma.num_edges() > self.gamma.num_edges():
-            return other.multiply(self, R)
         if self.gamma.num_edges() == other.gamma.num_edges() == 0:
             # both are just vertices with some markings and some kappa-psi-classes
             # multiply those kappa-psi-classes and return the result
             return R(self.gamma, poly=self.poly * other.poly)
-        p1 = self.convert_to_prodtautclass()
-        p2 = self.gamma.boundary_pullback(other)
-        return (p1 * p2).pushforward(R)
+
+        commdeg = common_degenerations(self.gamma, other.gamma, modiso=True)
+        result_list = []
+
+        for (Gamma, dicv1, dicl1, dicv2, dicl2) in commdeg:
+            numvert = Gamma.num_verts()
+            # first determine edges that are covered by self and other - for excess int. terms
+            legcount = {l: 0 for l in Gamma.leglist()}
+            for l in dicl1.values():
+                legcount[l] += 1
+            for l in dicl2.values():
+                legcount[l] += 1
+
+            excesspoly = onekppoly(numvert)
+            for e in Gamma._edges:
+                if legcount[e[0]] == 2:
+                    excesspoly *= ((-1) * (psicl(e[0], numvert) + psicl(e[1], numvert)))
+
+            resultpoly = kppoly_pullback(Gamma, self, dicv1, dicl1)
+            resultpoly *= kppoly_pullback(Gamma, other, dicv2, dicl2)
+            resultpoly *= excesspoly
+
+            result_list.append(decstratum(Gamma, poly=resultpoly))
+
+        return R.element_class(R, result_list, clean=True)
 
     def to_tautological_class(self):
         r"""
@@ -2864,6 +2894,51 @@ class decstratum(SageObject):
         return list(set(L))
 
 # stores list of Hdecstratums, together with methods for scalar multiplication from left and sum
+
+
+def kppoly_pullback(gamma, ds, dicv, dicl):
+    r"""
+    Given the decstratum ds and a morphism xi from gamma to
+    its underlying stable graph, specified by dicv, dicl,
+    calculate the pullback of the KappaPsiPolynomial on ds
+    under the map xi, and return it as a KappaPsiPolynomial
+    on gamma.
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import *
+        sage: A = StableGraph([4,5],[[1,2],[3]],[(2,3)])
+        sage: p = kppoly([([[1,1],[]],{1:2, 2:1,3:3})],[17])
+        sage: ds = decstratum(A, poly=p)
+        sage: gam = StableGraph([1,2,5],[[1,2,4],[3,5,6],[7]],[(2,3),(4,5),(6,7)])
+        sage: dicv = {0:0, 1:0, 2:1}
+        sage: dicl = {1:1, 2:6, 3:7}
+        sage: kppoly_pullback(gam, ds, dicv, dicl)
+        17*(kappa_1*kappa_2)_0*psi_1^2*psi_6*psi_7^3 + 17*(kappa_1)_0*(kappa_2)_1*psi_1^2*psi_6*psi_7^3 + 17*(kappa_2)_0*(kappa_1)_1*psi_1^2*psi_6*psi_7^3 + 17*(kappa_1*kappa_2)_1*psi_1^2*psi_6*psi_7^3
+    """
+    A = ds.gamma
+    pol = ds.poly
+    numvert = gamma.num_verts()
+
+    # partition vertices of gamma according to where they go in A
+    vpreim = [[] for v in range(A.num_verts())]
+    for w in dicv:
+        vpreim[dicv[w]].append(w)
+
+    resultpoly = kppoly([], [])
+    # now the stage is set to go through the polynomial of ds term by term, pull them back according to dicv, dicl
+    for (kappa, psi, coeff) in pol:
+        # psi-classes are transferred by dicl, but kappa-classes might be split up if dicv has multiple preimages of same vertex
+        # multiply everything together in a kppoly on gamma
+        psipolydict = {dicl[l]: psi[l] for l in psi}
+        psipoly = kppoly([([[] for i in range(numvert)], psipolydict)], [1])
+
+        kappapoly = prod([prod([sum([kappacl(w, k + 1, numvert) for w in vpreim[v]])**kappa[v][k]
+                         for k in range(len(kappa[v]))]) for v in range(A.num_verts())])
+
+        resultpoly += coeff * psipoly * kappapoly
+
+    return resultpoly
 
 
 class Htautclass:
@@ -3303,9 +3378,9 @@ def Graphtodecstratum(G):
     url="https://gitlab.com/modulispaces/relations-database/-/raw/master/data/",
     remote_database_list="https://modulispaces.gitlab.io/relations-database/generating_indices_files",
     env_var="ADMCYCLES_CACHE_DIR",
-    key=file_cache.ignore_args_key([3, 4]),
+    key=file_cache.ignore_args_key([3, 4, 6, 7]),
     filename=file_cache.ignore_args_filename())
-def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
+def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st', quiet=True, num_cpu=1):
     r"""
     Return the indices of a basis of `R^r(\bar M_{g,n})` in terms of the standard list of generators.
 
@@ -3390,7 +3465,7 @@ def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
         if FZmethod == 'newrels':
             spinmethod = False
         # r < 3 is an extremely rough first approximation of when it is better to use the FZ approach
-        rel = DR.rels_matrix(g, r, n, symm=0, moduli_type=get_moduli(moduli, DRpy=True), usespin=spinmethod)
+        rel = DR.rels_matrix(g, r, n, symm=0, moduli_type=get_moduli(moduli, DRpy=True), usespin=spinmethod, quiet=quiet, num_cpu=num_cpu)
         if rel.nrows() == 0:  # no relation
             genstobasis.set_cache(list((QQ**rel.ncols()).basis()), *(g, n, r, moduli))
             return list(range(rel.ncols()))
@@ -3401,7 +3476,7 @@ def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
         reverseindices.reverse()
         reordrelconv = relconv.matrix_from_columns(reverseindices)
         del relconv
-        reordrelconv.echelonize()  # (algorithm='classical')
+        reordrelconv.echelonize(algorithm='flint')  # (algorithm='classical')
 
         reordnongens = reordrelconv.pivots()
         nongens = [reordrelconv.ncols() - i - 1 for i in reordnongens]
@@ -5313,14 +5388,19 @@ def cohom_is_taut(g, n, r):
 # we give a reference for each of the claims, though we do not claim that this is the historically first such reference
 
 
+def _pairvect(argtuple):
+    alist, ind, b = argtuple
+    return (ind, [(a * b).evaluate() for a in alist])
+
+
 @file_cache.file_cached_function(
     directory=os.path.join(DOT_SAGE, "admcycles"),
     url="https://gitlab.com/modulispaces/relations-database/-/raw/master/data/",
     remote_database_list="https://modulispaces.gitlab.io/relations-database/FZ_conjecture_holds_files",
     env_var="ADMCYCLES_CACHE_DIR",
-    key=file_cache.ignore_args_key([4]),
+    key=file_cache.ignore_args_key([4, 5, 6, 7, 8, 9, 10]),
     filename=file_cache.ignore_args_filename())
-def FZ_conjecture_holds(g, n, d, method='pair', quiet=True):
+def FZ_conjecture_holds(g, n, d, moduli='st', method='pair', quiet=True, num_cpu=1, modp=None, startM=None, starte=0, chunksize=50):
     r"""
     Checks if the set of generalized Faber-Zagier relations [PPZ15]_ in R^d(Mbar_{g,n}) is complete.
 
@@ -5344,26 +5424,117 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True):
         sage: FZ_conjecture_holds(2,3,1,method='pull')
         True
     """
-    if g < 0 or n < 0 or d < 0 or d > 3 * g - 3 + n:
+    if g < 0 or n < 0 or d < 0:
         return True  # nonsensical cases
-    gi = generating_indices(g, n, d)
-    quotdim = len(gi)
+    from .tautological_ring import TautologicalRing
+    R = TautologicalRing(g, n, moduli=moduli)
+    socdeg = R.socle_degree()
+    if d > socdeg:
+        return True  # tautological ring vanishes here
+
+    if PEBBLE_INSTALLED:
+        pool = ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn'))
+    gens = R.basis(d)
+    quotdim = len(gens)
+
+    if modp is None:
+        base_ring = QQ
+    else:
+        base_ring = GF(modp)
 
     if method == 'pair':
-        pgens = tautgens(g, n, d)
-        gens = [pgens[i] for i in gi]
-        cogens = tautgens(g, n, 3 * g - 3 + n - d)
-        per = [i - 1 for i in Permutations(len(cogens)).random_element()]
+        maxedge_gens = max([gamma.num_edges() for a in gens for gamma in a._terms] + [0])
 
-        space = span(QQ, [[0 for i in range(quotdim)]])
+        if PEBBLE_INSTALLED:
+            from .DR.graph import _all_strata_edgenum
+            from .admcycles import Graphtodecstratum
 
-        for i, p in enumerate(per):
-            space += span(QQ, [[(a * cogens[p]).evaluate() for a in gens]])
+            # cogens = tautgens(g, n, 3 * g - 3 + n - d)
+            if startM is None:
+                M = matrix(base_ring, quotdim + chunksize, quotdim)
+            else:
+                M = load(startM)
+                if not M.nrows() == quotdim:
+                    M = matrix(base_ring, quotdim + chunksize, quotdim, M)
+            # partition indices of cogens according to number of edges
+            # ind_list = [[] for i in range(3 * g - 3 + n - d + 1)]
+            # for i, t in enumerate(cogens):
+            #     ind_list[max(gamma.num_edges() for gamma in t._terms)].append(i)
+            open_indices = []  # list of indices not yet processed
+
+            global_count = 0  # number of computed intersections
+
             if not quiet:
-                print((i + 1, space.rank()))
-            if space.rank() == quotdim:
+                print("Beginning intersections")
+                print(f"Basis elements in degree {d}       : {quotdim}")
+            new_rank = 0
+            chunkcount = 0
+
+            for e in range(starte, socdeg - d + 1):
+                cogens = []
+                for stratum in _all_strata_edgenum(g, socdeg - d, e, tuple(range(1, n + 1)), moduli_type=get_moduli(moduli, DRpy=True)):
+                    cogens.append(R.element_class(R, [Graphtodecstratum(stratum)]))
+                if not quiet:
+                    print(f"Beginning intersections with {len(cogens)} generators of {e} edges.")
+
+                open_indices += list(range(len(cogens)))  # add indices of generators with e edges to working list
+
+                # below we start feeding a random ordering of the open indices into the calculation
+                arglist = [(gens, i, cogens[i]) for i in Permutations(open_indices).random_element()]
+
+                future = pool.map(_pairvect, arglist)
+                iterator = future.result()
+
+                for result in iterator:
+                    ind, v = result  # index of cogenerator and produced vector
+                    open_indices.remove(ind)  # remove completed generator from list of open cases
+                    global_count += 1
+                    chunkcount += 1
+
+                    M[new_rank + chunkcount - 1] = v
+                    if not chunkcount % chunksize:
+                        M.echelonize()
+                        new_rank = M.rank()
+                        chunkcount = 0
+                    if not quiet:
+                        print(f"Intersection {global_count} completed, last computed rank : {new_rank}/{quotdim}")
+
+                    if new_rank == quotdim:
+                        future.cancel()
+                        pool.close()
+                        pool.join()
+                        return True
+            pool.close()
+            pool.join()
+
+            # final check of rank
+            M.echelonize()
+            new_rank = M.rank()
+            if new_rank == quotdim:
                 return True
-        return False
+            return (False, M[:quotdim])
+        else:
+            cogens = tautgens(g, n, 3 * g - 3 + n - d)
+            space = span(QQ, [[0 for i in range(quotdim)]])
+            per = [i - 1 for i in Permutations(len(cogens)).random_element()]
+
+            @parallel(num_cpu)
+            def pairvect(ab):
+                alist, b = ab
+                return [(a * b).evaluate() for a in alist]
+
+            for i in range((len(per) / ZZ(num_cpu)).ceil()):
+                blist = [cogens[per[num_cpu * i + j]] for j in range(num_cpu) if num_cpu * i + j < len(per)]
+                ablist = [[gens, b] for b in blist]
+                maxedge_cogens = max([gamma.num_edges() for b in blist for gamma in b._terms] + [0])
+                _ = degeneration_graph(g, n, maxedge_gens + maxedge_cogens)  # make sure graph is cached
+
+                space += span(QQ, [vec for _, vec in pairvect(ablist)])
+                if not quiet:
+                    print((i + 1, space.rank()))
+                if space.rank() == quotdim:
+                    return True
+        return (False, space)
 
     # Below is the code in case method == 'pull'
 

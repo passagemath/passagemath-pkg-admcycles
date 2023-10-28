@@ -3,6 +3,10 @@ Faber-Zagier relations and pairing in tautological ring
 """
 from copy import copy
 import itertools
+from itertools import islice
+
+# from memory_profiler import profile
+from functools import lru_cache
 
 from sage.misc.cachefunc import cached_function
 from sage.modules.free_module import span
@@ -13,12 +17,21 @@ from sage.functions.other import floor
 from sage.combinat.partition import Partitions
 from sage.combinat.integer_vector import IntegerVectors
 from sage.combinat.permutation import Permutations
+from sage.modules.free_module_element import vector
 
 from .algebra import multiply, insertion_pullback, kappa_multiple, psi_multiple, get_marks
 from .graph import all_strata, num_strata, contraction_table, unpurify_map, single_stratum, autom_count, graph_count_automorphisms, R, X, Graph, num_of_stratum, graph_isomorphic
 from .evaluation import socle_evaluation
 from .moduli import MODULI_SM, MODULI_ST, MODULI_SMALL, dim_form
 from .utils import get_memory_usage, dprint, remove_duplicates, subsequences, A_list, B_list, aut, simplify_sparse
+
+try:
+    from pebble import ProcessPool
+    import multiprocessing
+    PEBBLE_INSTALLED = True
+except ImportError:
+    # from sage.parallel.decorate import parallel
+    PEBBLE_INSTALLED = False
 
 
 def gorenstein_precompute(g, r1, markings=(), moduli_type=MODULI_ST):
@@ -392,6 +405,24 @@ def list_all_FZ(g, r, markings=(), moduli_type=MODULI_ST):
     return relations
 
 
+def generate_all_FZ(g, r, markings=(), moduli_type=MODULI_ST, quiet=True, num_cpu=1):
+    count = 0
+    for rel in generate_interior_FZ(g, r, markings, moduli_type, num_cpu):
+        count += 1
+        if not quiet:
+            print(f"Interior relation, total number: {count}")
+        yield rel
+    if moduli_type > MODULI_SM:
+        for rel in generate_boundary_FZ(g, r, markings, moduli_type, num_cpu):
+            count += 1
+            if not quiet:
+                print(f"Boundary relation, total number: {count}")
+            yield rel
+    if not count:
+        ngen = num_strata(g, r, markings, moduli_type)
+        yield [0 for i in range(ngen)]
+
+
 def reduced_FZ_param_list(G, v, g, d, n):
     params = FZ_param_list(n, tuple(range(1, d + 1)))
     graph_params = []
@@ -511,7 +542,7 @@ def kappa_coeff(sigma, kappa_0, target_partition):
     return total
 
 
-@cached_function
+# @cached_function
 def FZ_kappa_factor(num, sigma, g, r, markings=(), moduli_type=MODULI_ST):
     G = single_stratum(num, g, r, markings, moduli_type)
     L = []
@@ -539,7 +570,7 @@ def FZ_kappa_factor(num, sigma, g, r, markings=(), moduli_type=MODULI_ST):
     return factor_vec
 
 
-@cached_function
+# @cached_function
 def FZ_marking_factor(num, marking_vec, g, r, markings=(), moduli_type=MODULI_ST):
     G = single_stratum(num, g, r, markings, moduli_type)
     nv = G.num_vertices()
@@ -639,7 +670,7 @@ def FZ_hedge_factor(num, g, r, markings=(), moduli_type=MODULI_ST):
     return hedge_factors
 
 
-@cached_function
+@lru_cache(maxsize=20000)
 def FZ_coeff(num, FZ_param, g, r, markings=(), moduli_type=MODULI_ST):
     r"""
     EXAMPLES::
@@ -679,25 +710,66 @@ def FZ_coeff(num, FZ_param, g, r, markings=(), moduli_type=MODULI_ST):
     return total
 
 
-@cached_function
+# @cached_function
 def interior_FZ(g, r, markings=(), moduli_type=MODULI_ST):
     r"""
     EXAMPLES::
 
         sage: from admcycles.DR.relations import interior_FZ
         sage: interior_FZ(2, 2)
-        [[60, -60, 84, 0, 6, 0, 0, 0],
-         [473760, -100512, 33984, -10080, 6624, -10080, -288, -72],
-         [115920, -12240, 13536, -5040, 1584, -5040, -144, -36]]
+        [(60, -60, 84, 0, 6, 0, 0, 0),
+         (473760, -100512, 33984, -10080, 6624, -10080, -288, -72),
+         (115920, -12240, 13536, -5040, 1584, -5040, -144, -36)]
+    """
+    return list(generate_interior_FZ(g, r, markings, moduli_type))
+
+
+def _interior_FZ_worker(argtuple):
+    FZ_param, g, r, markings, moduli_type, ngen = argtuple
+    return vector(QQ, [FZ_coeff(i, FZ_param, g, r, markings, moduli_type)
+                       for i in range(ngen)])
+
+
+def generate_interior_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1, start=1):
+    r"""
+    EXAMPLES::
+
+        sage: from admcycles.DR.relations import generate_interior_FZ
+        sage: list(generate_interior_FZ(2, 2))
+        [(60, -60, 84, 0, 6, 0, 0, 0),
+         (473760, -100512, 33984, -10080, 6624, -10080, -288, -72),
+         (115920, -12240, 13536, -5040, 1584, -5040, -144, -36)]
+
+    TESTS::
+
+        sage: L = list(generate_interior_FZ(2,2))
+        sage: M = list(generate_interior_FZ(2,2,start=2))
+        sage: (len(L), len(M))
+        (3, 2)
+        sage: M == L[1:]
+        True
     """
     ngen = num_strata(g, r, markings, moduli_type)
-    relations = []
     FZpl = FZ_param_list(3 * r - g - 1, markings)
-    for FZ_param in FZpl:
-        relation = [FZ_coeff(i, FZ_param, g, r, markings, moduli_type)
-                    for i in range(ngen)]
-        relations.append(relation)
-    return relations
+    if start > 1:
+        FZpl = FZpl[start - 1:]
+
+    if num_cpu == 1 or not PEBBLE_INSTALLED:
+        for FZ_param in FZpl:
+            relation = vector(QQ, [FZ_coeff(i, FZ_param, g, r, markings, moduli_type)
+                              for i in range(ngen)])
+            yield relation
+    else:
+        with ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn')) as pool:
+            # pool = ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn'))
+            arglist = ((FZ_param, g, r, markings, moduli_type, ngen) for FZ_param in FZpl)
+
+            future = pool.map(_interior_FZ_worker, arglist)
+            iterator = future.result()
+
+            for result in iterator:
+                yield result
+            pool.close()
 
 
 def possibly_new_FZ(g, r, n=0, moduli_type=MODULI_ST):
@@ -732,26 +804,56 @@ def possibly_new_FZ(g, r, n=0, moduli_type=MODULI_ST):
     return relations
 
 
-@cached_function
 def boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST):
     r"""
     EXAMPLES::
 
         sage: from admcycles.DR.relations import boundary_FZ
         sage: boundary_FZ(2, 2)
-        [[0, 0, 102, -30, 0, 0, -3, 0],
-         [0, 0, 30, 42, 0, 0, -3, 0],
-         [0, 0, 0, 0, 66, -60, -6, -3],
-         [0, 0, 0, 0, 15, 6, -21, -3/2]]
+        [(0, 0, 102, -30, 0, 0, -3, 0),
+         (0, 0, 30, 42, 0, 0, -3, 0),
+         (0, 0, 0, 0, 66, -60, -6, -3),
+         (0, 0, 0, 0, 15, 6, -21, -3/2)]
     """
+    return (list(generate_boundary_FZ(g, r, markings, moduli_type)))
+
+
+def big_boundary_FZparam(g, r, markings=(), moduli_type=MODULI_ST, record=False):
+    r"""
+    EXAMPLES::
+
+        sage: from admcycles.DR.relations import boundary_FZ
+        sage: boundary_FZ(2, 2)
+        [(0, 0, 102, -30, 0, 0, -3, 0),
+         (0, 0, 30, 42, 0, 0, -3, 0),
+         (0, 0, 0, 0, 66, -60, -6, -3),
+         (0, 0, 0, 0, 15, 6, -21, -3/2)]
+    """
+    from admcycles.admcycles import Graphtodecstratum
     if moduli_type <= MODULI_SM:
         return []
-    generators = all_strata(g, r, markings, moduli_type)
-    ngen = len(generators)
-    relations = []
+    filename = f"boundgen_{g}_{r}_{markings}_{moduli_type}.txt"
+    if record:
+        try:
+            with open(filename, 'r') as file:
+                line = '(0,0,0,0)'
+                for line in file:
+                    pass
+                max_stratum, max_rows, _, _ = eval(line)
+        except (FileNotFoundError, PermissionError, OSError):
+            max_stratum, max_rows = 0, 0
+    else:
+        max_stratum, max_rows = 0, 0
+    for i in range(max_rows):
+        yield None  # give dummy outputs for the rows that will not be computed
+    stratum_count = 0
+    row_count = max_rows
     for r0 in range(1, r):
         strata = all_strata(g, r0, markings, moduli_type)
         for G in strata:
+            stratum_count += 1
+            if record and stratum_count <= max_stratum:
+                continue
             vertex_orbits = graph_count_automorphisms(G, True)
             for i in [orbit[0] for orbit in vertex_orbits]:
                 good = True
@@ -776,19 +878,71 @@ def boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST):
                             G_copy, g, r, markings, moduli_type)
                     rFZpl = reduced_FZ_param_list(
                         G, i, g2, d, 3 * (r - r0) - g2 - 1)
-                    ccccc = 0
                     for FZ_param in rFZpl:
-                        relation = [0] * ngen
-                        for num in range(len(strata2)):
-                            if which_gen_list[num] != -1:
-                                relation[which_gen_list[num]] += FZ_coeff(num, FZ_param, g2, r - r0, tuple(
-                                    range(1, d + 1)), moduli_type)
-                        relations.append(relation)
-                        ccccc += 1
-    return relations
+                        row_count += 1
+                        yield (len(strata2), which_gen_list, FZ_param, g2, r0, d)
+            if record:
+                with open(filename, 'a') as file:
+                    Gr = Graphtodecstratum(G)
+                    file.write(f"({stratum_count}, {row_count}, '{Gr.gamma}', '{Gr.poly}')\n")
 
 
-def rels_matrix(g, r, n, symm, moduli_type, usespin):
+def _boundary_FZ_worker(arglist):
+    ngen, r, moduli_type, len_strata2, which_gen_list, FZ_param, g2, r0, d = arglist
+    relation = [0] * ngen
+    for num in range(len_strata2):
+        if which_gen_list[num] != -1:
+            relation[which_gen_list[num]] += FZ_coeff(num, FZ_param, g2, r - r0, tuple(
+                range(1, d + 1)), moduli_type)
+    return vector(QQ, relation, sparse=True)
+
+
+def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1, chunksize=100, start=1, quiet=True, record=False):
+    r"""
+    EXAMPLES::
+
+        sage: from admcycles.DR.relations import boundary_FZ
+        sage: boundary_FZ(2, 2)
+        [(0, 0, 102, -30, 0, 0, -3, 0),
+         (0, 0, 30, 42, 0, 0, -3, 0),
+         (0, 0, 0, 0, 66, -60, -6, -3),
+         (0, 0, 0, 0, 15, 6, -21, -3/2)]
+    """
+    ngen = num_strata(g, r, markings, moduli_type)
+    big_FZ_param = big_boundary_FZparam(g, r, markings, moduli_type, record=record)
+    for i in range(start - 1):
+        next(big_FZ_param)
+    count = start
+
+    if num_cpu == 1 or not PEBBLE_INSTALLED:
+        for len_strata2, which_gen_list, FZ_param, g2, r0, d in big_FZ_param:
+            relation = [0] * ngen
+            for num in range(len_strata2):
+                if which_gen_list[num] != -1:
+                    relation[which_gen_list[num]] += FZ_coeff(num, FZ_param, g2, r - r0, tuple(
+                        range(1, d + 1)), moduli_type)
+            yield vector(QQ, relation, sparse=True)
+    else:
+        with ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn')) as pool:
+            # pool = ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn'))
+            arggen = ((ngen, r, moduli_type, *bFZ) for bFZ in big_FZ_param)
+
+            while True:
+                arglist = tuple(islice(arggen, chunksize))
+                if not arglist:
+                    return None
+
+                future = pool.map(_boundary_FZ_worker, arglist)
+                iterator = future.result()
+
+                for result in iterator:
+                    if not quiet:
+                        print(count)
+                    yield result
+                    count += 1
+
+
+def rels_matrix(g, r, n, symm, moduli_type, usespin, quiet=True, num_cpu=1):
     r"""
     Returns a matrix containing all FZ-relations for given ``g``, ``r``, ``n``, ``moduli_type``.
     The relations are invariant under the symmetry action on the first ``symm`` points.
@@ -821,7 +975,7 @@ def rels_matrix(g, r, n, symm, moduli_type, usespin):
         if symm != 0:
             print("FZ_matrix not implemented with symmetry")
             return
-        rel = matrix(list_all_FZ(g, r, get_marks(n, symm), moduli_type))
+        rel = matrix(generate_all_FZ(g, r, get_marks(n, symm), moduli_type, quiet, num_cpu))
         # dprint("memory diff matrix computation for g = %s, n = %s, r = %s, moduli_type = %s, 3spin = %s : %s",
         #        g, r, n, moduli_type, usespin, floor(get_memory_usage() - m))
         return rel

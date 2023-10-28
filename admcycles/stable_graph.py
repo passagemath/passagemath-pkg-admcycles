@@ -5,8 +5,6 @@ Stable graphs
 import itertools
 from collections import defaultdict
 
-from sage.misc.misc_c import prod
-
 from sage.structure.sage_object import SageObject
 
 from sage.combinat.permutation import Permutations
@@ -2054,8 +2052,8 @@ class StableGraph(SageObject):
             sage: B=StableGraph([2,1],[[4,1,2],[3,5]],[(4,5)])
             sage: Bclass=B.boundary_pushforward() # class of undecorated boundary divisor
             sage: Bclass*Bclass
-            Graph :      [2, 1] [[4, 1, 2], [3, 5]] [(4, 5)]
-            Polynomial : -psi_5 - psi_4
+            Graph :      [1, 2] [[3, 4], [1, 2, 5]] [(4, 5)]
+            Polynomial : -psi_4 - psi_5
             sage: R1 = TautologicalRing(2,3)
             sage: R2 = TautologicalRing(1,2)
             sage: si1=B.boundary_pushforward([R1.fundamental_class(),-R2.psi(2)]); si1
@@ -2107,7 +2105,7 @@ class StableGraph(SageObject):
             # NOTE: this is using much more than just stable graphs
             # I would suggest to move it out of this class
             from .admcycles import (common_degenerations, prodtautclass,
-                                    onekppoly, kppoly, kappacl, psicl)
+                                    onekppoly, psicl, kppoly_pullback)
             rename = not (set(self.list_markings()) == set(range(1, self.n() + 1)))
             commdeg = common_degenerations(self, other.gamma, modiso=True, rename=rename)
             result = prodtautclass(self.copy(mutable=False), [])
@@ -2134,23 +2132,9 @@ class StableGraph(SageObject):
                 graphpartition = [Gamma.extract_subgraph(
                     v1preim[v], outgoing_legs=[dicl1[l] for l in self._legs[v]]) for v in range(len(self._genera))]
 
-                v2preim = [[] for v in range(len(other.gamma._genera))]
-                for w in dicv2:
-                    v2preim[dicv2[w]].append(w)
-
-                resultpoly = kppoly([], [])
-                # now the stage is set to go through the polynomial of other term by term, pull them back according to dicv2, dicl2 and also add the excess-intersection terms
-                for (kappa, psi, coeff) in other.poly:
-                    # psi-classes are transferred by dicl2, but kappa-classes might be split up if dicv2 has multiple preimages of same vertex
-                    # multiply everything together in a kppoly on Gamma, then split up this polynomial according to graphpartition
-                    psipolydict = {dicl2[l]: psi[l] for l in psi}
-                    psipoly = kppoly([([[] for i in range(numvert)], psipolydict)], [1])
-
-                    kappapoly = prod([prod([sum([kappacl(w, k + 1, numvert) for w in v2preim[v]])**kappa[v][k]
-                                     for k in range(len(kappa[v]))]) for v in range(len(other.gamma._genera))])
-
-                    resultpoly += coeff * psipoly * kappapoly
-
+                # pull back the KappaPsiPolynomial on other via the map
+                # (dicv2, dicl2) : Gamma -> other.gamma
+                resultpoly = kppoly_pullback(Gamma, other, dicv2, dicl2)
                 resultpoly *= excesspoly
                 # TODO: filter for terms that vanish by dimension reasons?
 
