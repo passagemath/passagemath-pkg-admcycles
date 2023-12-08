@@ -33,7 +33,12 @@ def get_memory_usage():
         sage: type(t)
         <... 'float'>
     """
-    import psutil
+    try:
+        import psutil
+    except ImportError:
+        # To perform memory analysis with this function, install the Python package psutil, e.g. via
+        #   $ sage -pip install psutil
+        return float(0)
     return psutil.Process().memory_info().vms / float(1048576)
 
 
