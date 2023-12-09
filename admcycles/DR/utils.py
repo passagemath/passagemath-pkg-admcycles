@@ -5,6 +5,7 @@ from sage.rings.integer_ring import ZZ
 from sage.rings.rational_field import QQ
 from sage.combinat.subset import Subsets
 from sage.combinat.combination import Combinations
+from ..feature import psutil_feature
 
 
 ENABLE_DPRINT = False
@@ -33,8 +34,13 @@ def get_memory_usage():
         sage: type(t)
         <... 'float'>
     """
-    import psutil
-    return psutil.Process().memory_info().vms / float(1048576)
+    if psutil_feature.is_present():
+        import psutil
+        return psutil.Process().memory_info().vms / float(1048576)
+    else:
+        # To perform memory analysis with this function, install the Python package psutil, e.g. via
+        #   $ sage -pip install psutil
+        return float(0)
 
 
 def dprint(string, *args):
