@@ -8,6 +8,8 @@ from sage.modules.free_module_element import vector
 from sage.modules.free_quadratic_module_integer_symmetric import IntegralLattice
 from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
 
+import itertools
+
 from admcycles.logtaut.picgraph import logDR
 
 
@@ -383,3 +385,124 @@ def GL_stabilizer(f, list_out=True):
         O = GL_stabilizer(M)
         S = set([vector(r) for r in f.rays()])
         return [o for o in O if set([vector(act(o, r), immutable=True) for r in S]) == S]
+
+
+def GL_n_ZZ_enumerate(n, C = None, r=1):
+    r"""
+    Return all matrices in GL_n(ZZ) whose infinity-distance to the matrix C
+    is at most r (defaults: C = 0, r = 1).
+
+    EXAMPLES::
+
+        sage: from admcycles.logtaut.Agtrop import GL_n_ZZ_enumerate
+        sage: list(GL_n_ZZ_enumerate(2))
+        [
+        [-1 -1]  [-1 -1]  [-1 -1]  [-1 -1]  [-1  0]  [-1  0]  [-1  0]  [-1  0]
+        [-1  0], [ 0 -1], [ 0  1], [ 1  0], [-1 -1], [-1  1], [ 0 -1], [ 0  1],
+        <BLANKLINE>
+        [-1  0]  [-1  0]  [-1  1]  [-1  1]  [-1  1]  [-1  1]  [ 0 -1]  [ 0 -1]
+        [ 1 -1], [ 1  1], [-1  0], [ 0 -1], [ 0  1], [ 1  0], [-1 -1], [-1  0],
+        <BLANKLINE>
+        [ 0 -1]  [ 0 -1]  [ 0 -1]  [ 0 -1]  [ 0  1]  [ 0  1]  [ 0  1]  [ 0  1]
+        [-1  1], [ 1 -1], [ 1  0], [ 1  1], [-1 -1], [-1  0], [-1  1], [ 1 -1],
+        <BLANKLINE>
+        [0 1]  [0 1]  [ 1 -1]  [ 1 -1]  [ 1 -1]  [ 1 -1]  [ 1  0]  [ 1  0]
+        [1 0], [1 1], [-1  0], [ 0 -1], [ 0  1], [ 1  0], [-1 -1], [-1  1],
+        <BLANKLINE>
+        [ 1  0]  [1 0]  [ 1  0]  [1 0]  [ 1  1]  [ 1  1]  [1 1]  [1 1]
+        [ 0 -1], [0 1], [ 1 -1], [1 1], [-1  0], [ 0 -1], [0 1], [1 0]
+        ]
+    """
+    if C is None:
+        C = matrix(ZZ, n, n)
+    
+    for diff in itertools.product(*[range(-r, r+1) for i in range(n**2)]):
+        diffmat = matrix(n, n, diff)
+        if (C+diffmat).is_invertible():
+            yield C + diffmat
+            
+def is_internal_cone(F, C):
+    r"""
+    Given fan F and full-dimensional cone C in F, decide whether C is internal
+    in the sense that behind every facet of C there is another full-dimensional
+    cone of F.
+
+    EXAMPLES::
+
+        sage: from admcycles.logtaut.Agtrop import is_internal_cone
+        sage: C1, C2, C3 = Cone([(1,0), (1,1)]), Cone([(1,1), (1,2)]), Cone([(1,2), (0,1)])
+        sage: F = Fan([C1, C2, C3])
+        sage: is_internal_cone(F, C2)
+        True
+        sage: is_internal_cone(F, C1)
+        False
+        sage: is_internal_cone(F, C3)
+        False
+    """
+    n = F.dim()
+    Cbar = F.cone_containing(sum(C.rays()))  # convert C to a cone_of_fan Cbar in F
+    # P = F.cone_lattice()
+    other_maxcones = [Ci for Ci in F(n) if Ci != Cbar]
+    return all(any(Fi.is_face_of(Ci) for Ci in other_maxcones) for Fi in Cbar.facets())
+    
+def point_beyond_facet(C, F, eps=None):
+    r"""
+    Given a full-dimensional cone C and a facet F of C, return a point just slightly
+    outside of the cone F, close to the sum of rays of F.
+
+    EXAMPLES::
+
+        sage: from admcycles.logtaut.Agtrop import point_beyond_facet
+        sage: C = Cone([[1,0,0], [0,1,0], [0,0,1]])
+        sage: F = Cone([[1,0,0], [0,1,0]])
+        sage: v = point_beyond_facet(C, F); v
+        (999/1000, 999/1000, -1/1000)
+        sage: v in C
+        False
+        sage: v + vector([0,0,1]) in C
+        True
+    """
+    if eps is None:
+        eps = ZZ(1)/1000
+    return vector(QQ, sum(F.rays())) - eps * vector(QQ, sum(C.rays()))
+    
+def cover_fundamental_domain(conelist, r=1):
+    r"""
+    Try to check whether the given list of full-dimensional cones covers everything, by
+    translating with matrices in GL_n(ZZ) of entries bounded by r.
+    
+    TODO: this assumes that translates of conelist form maximal cones of a nice fan
+
+    EXAMPLES::
+
+        sage: from admcycles.logtaut.Agtrop import cover_fundamental_domain
+        sage: C = Cone([(1, 1, 1), (1, 0, 0), (0, 0, 1)])
+        sage: cover_fundamental_domain([C])
+        True
+        sage: C2 = Cone([(1, 1/7, 1), (1, 0, 0), (0, 0, 1)])
+        sage: cover_fundamental_domain([C2])
+        False
+    """
+    if not conelist:
+        return False
+    n = conelist[0].dim()
+    if n == 1:
+        return True
+    g = g_from_n(n)
+    for C in conelist:
+        for F in C.facets():
+            p = point_beyond_facet(C, F)
+            good = False
+            for G in GL_n_ZZ_enumerate(g, r):
+                for C2 in conelist:
+                    if act(G, p) in C2:
+                        # C2 candidate for cone beyond facet F of C1
+                        if C.intersection(act(G.inverse(), C2)).is_equivalent(F):
+                            good = True
+                            break
+                if good:
+                    break
+            if not good:
+                # print(C, F, G)
+                return False
+    return True
