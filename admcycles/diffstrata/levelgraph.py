@@ -701,7 +701,7 @@ class LevelGraph(SageObject):
                         eo.remove((m[l1], m[l2]))
                     elif (m[l2], m[l1]) in eo:
                         eo.remove((m[l2], m[l1]))
-                    else: 
+                    else:
                         bad_map = True
                         break
                 if not bad_map and not eo:
