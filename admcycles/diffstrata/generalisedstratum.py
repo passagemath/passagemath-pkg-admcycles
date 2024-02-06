@@ -3691,7 +3691,7 @@ class GeneralisedStratum(SageObject):
         if leg is None:
             l_xi, level_leg = L.xi_with_leg(with_leg=True, quiet=quiet)
         else:
-            if not (leg in leg_dict):
+            if leg not in leg_dict:
                 raise ValueError('Leg %r is not on level %r of %r!' %
                                  (leg, l, enh_profile))
             level_leg = leg_dict[leg]

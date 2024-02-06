@@ -1523,7 +1523,7 @@ class StableGraph(SageObject):
             for M in Subsets(set(self._legs[v])):
                 if (g1 == 0 and len(M) < 2) or \
                    (g == g1 and l - len(M) < 2) or \
-                   (2 * g1 == g and l > 0 and (not self._legs[v][0] in M)):
+                   (2 * g1 == g and l > 0 and (self._legs[v][0] not in M)):
                     continue
                 G = self.copy()
                 G.degenerate_sep(v, g1, M)
