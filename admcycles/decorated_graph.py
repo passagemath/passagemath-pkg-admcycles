@@ -223,6 +223,40 @@ class DecoratedGraph(SageObject):
         if not mutable:
             self.set_immutable()
 
+    def __getstate__(self):
+        r"""
+        Return a tuple for (efficient) serialization.
+        """
+        return (self._genera,
+                self._markings,
+                self._loops,
+                list(self._graph.edges(labels=True, sort=False)),
+                self._mutable)
+
+    def __setstate__(self, state):
+        r"""
+        Restore a decorated graph from its serialized state.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: g = DecoratedGraph([1, 1], [[], []], [(0, 1, 4), (0, 0)])
+            sage: loads(dumps(g)) == g
+            True
+            sage: g = DecoratedGraph([1, 1], [[], []], [(0, 1, 4), (0, 0)], mutable=True)
+            sage: loads(dumps(g)).is_mutable()
+            True
+            sage: g = DecoratedGraph([1, 1], [[], []], [(0, 1, 4), (0, 0)], mutable=False)
+            sage: loads(dumps(g)).is_mutable()
+            False
+        """
+        self._genera, self._markings, self._loops, edges, mutable = state
+        self._graph = Graph(len(self._genera), loops=False, multiedges=False, weighted=True)
+        self._graph.add_edges(edges)
+        self._mutable = True
+        if not mutable:
+            self.set_immutable()
+
     @staticmethod
     def _from_stable_graph(stgraph):
         r"""
