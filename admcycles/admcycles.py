@@ -2726,6 +2726,8 @@ class decstratum(SageObject):
 
             result.dimension_filter()
 
+        if len(vertim) != self.gamma.num_verts():
+            result.gamma.set_canonical_label()
         result.gamma.set_immutable()
         if dicv:
             return (result, {v: vertim[v] for v in range(len(vertim))})
