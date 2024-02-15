@@ -117,5 +117,5 @@ def insort(a, x, key=None):
         py_bisect.insort(a, x, key=key)
     else:
         i = bisect(a, x, key=key)
-        a[i+1:] = a[i:]
+        a[i + 1:] = a[i:]
         a[i] = x
