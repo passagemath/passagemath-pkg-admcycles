@@ -17,7 +17,6 @@ between two :class:`DecoratedGraph` s.
 """
 
 from collections import defaultdict
-import bisect
 import itertools
 import numbers
 
@@ -30,6 +29,7 @@ from sage.groups.perm_gps.permgroup import PermutationGroup
 from sage.sets.disjoint_set import DisjointSet_of_integers
 
 from .integer_list import integer_lists_mod_perm_group, is_trivial_group
+from .misc import bisect, insort
 from .moduli import MODULI_SM, MODULI_RT, MODULI_CT, MODULI_TL, MODULI_ST, get_moduli, num_edges_bound
 
 
@@ -690,7 +690,7 @@ class DecoratedGraph(SageObject):
             if not isinstance(m, numbers.Integral):
                 raise ValueError('m must be integral')
             m = int(m)
-        bisect.insort(self._markings[v], m, key=lambda x: -x)
+        insort(self._markings[v], m, key=lambda x: -x)
 
     def delete_marking(self, v, m, check=True):
         r"""
@@ -721,7 +721,7 @@ class DecoratedGraph(SageObject):
             if not isinstance(m, numbers.Integral):
                 raise ValueError('m must be integral')
             m = int(m)
-        i = bisect.bisect(self._markings[v], -m, key=lambda x: -x)
+        i = bisect(self._markings[v], -m, key=lambda x: -x)
         if i == 0 or self._markings[v][i - 1] != m:
             raise ValueError('invalid marking')
         del self._markings[v][i - 1]
