@@ -17,7 +17,9 @@ between two :class:`DecoratedGraph` s.
 """
 
 from collections import defaultdict
-import bisect, itertools, numbers
+import bisect
+import itertools
+import numbers
 
 from sage.structure.sage_object import SageObject
 from sage.libs.gap.libgap import libgap
@@ -528,7 +530,7 @@ class DecoratedGraph(SageObject):
                 if m > m0:
                     raise ValueError('invalid edge')
                 if m < m0:
-                    self._graph.set_edge_label(u, v,  m0 - m)
+                    self._graph.set_edge_label(u, v, m0 - m)
                 else:
                     self._graph.delete_edge(u, v)
             else:
