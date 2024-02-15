@@ -3016,6 +3016,22 @@ def stable_graphs(g, markings, rmax=None, moduli=None):
         0 6 [1, 25, 105, 105]
         0 7 [1, 56, 490, 1260, 945]
 
+    Stable trees `ST(n, f)` with labels `\{1, 2, \ldots, n\}` and `f` internal
+    edges are counted by the elementary recursion `|ST(n, f)| = (n+f-2)
+    |ST(n-1, f-1)| + (f+1) |ST(n-1, f)|`. Indeed a tree in `ST(n,f)` can be
+    uniquely obtained by inserting the n-th leg on either a vertex in a tree of
+    `ST(n-1, f)` or on an edge or half-edge of `ST(n-1, f-1)`.::
+
+        sage: l = [1]
+        sage: for n in range(4, 8):
+        ....:     l.append(0)
+        ....:     l = [1] + [(n + f - 2) * l[f - 1] + (f + 1) * l[f] for f in range(1, n - 2)]
+        ....:     print(0, n, l)
+        0 4 [1, 3]
+        0 5 [1, 10, 15]
+        0 6 [1, 25, 105, 105]
+        0 7 [1, 56, 490, 1260, 945]
+
     Genus 1::
 
         sage: for n in range(1, 6):
