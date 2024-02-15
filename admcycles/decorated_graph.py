@@ -2974,6 +2974,75 @@ def trivial_decorated_graph(g, markings):
     return DecoratedGraph([g], [markings])
 
 
+def labelled_stable_trees(n, rmax=None):
+    r"""
+    Return the list of stable trees with marings `\{1, ..., n\}` and at most
+    ``rmax`` edges.
+
+    EXAMPLES::
+
+        sage: from admcycles.decorated_graph import labelled_stable_trees
+        sage: for n in range(3, 8):
+        ....:     print(0, n, list(map(len, labelled_stable_trees(n))))
+        0 3 [1]
+        0 4 [1, 3]
+        0 5 [1, 10, 15]
+        0 6 [1, 25, 105, 105]
+        0 7 [1, 56, 490, 1260, 945]
+    """
+    if rmax is None:
+        rmax = n - 3
+
+    # TODO: each creation actually makes two copies instead of one! Indeed, we
+    # first create a mutable copy of the current graph
+    #     tt = t.copy(mutable=True)
+    # then make some modifications and finally make it immutable
+    #     tt.set_immutable()
+    # The above operation makes a static copy of the underlying graph.
+    ST = [[trivial_decorated_graph(0, [3, 2, 1])]]
+    for i in range(4, n + 1):
+        STnew = []
+        for f in range(0, min(i - 2, rmax + 1)):
+            STnew.append([])
+
+            # trees obtained by pluggin the n-th leg on a vertex
+            if f < i - 3:
+                for t in ST[f]:
+                    for v in range(t.num_verts()):
+                        tt = t.copy(mutable=True)
+                        tt.add_marking(v, i, check=False)
+                        tt.set_immutable()
+                        STnew[-1].append(tt.copy(mutable=False))
+
+            if f > 0:
+                for t in ST[f - 1]:
+                    # trees obtained by plugging the n-th leg on an edge
+                    for u, v in t.edges(multiplicities=False, loops=False):
+                        tt = t.copy(mutable=True)
+                        tt.delete_edge(u, v, check=False)
+                        w = tt.add_vertex()
+                        tt.add_marking(w, i, check=False)
+                        tt.add_edge(u, w, check=False)
+                        tt.add_edge(v, w, check=False)
+                        tt.set_immutable()
+                        STnew[-1].append(tt)
+
+                    # trees obtained by plugging the n-th leg on a half-edge
+                    for v in t.vertices():
+                        for m in t._markings[v]:
+                            tt = t.copy(mutable=True)
+                            tt.delete_marking(v, m, check=False)
+                            w = tt.add_vertex()
+                            tt.add_edge(v, w, check=False)
+                            tt.add_marking(w, m, check=False)
+                            tt.add_marking(w, i, check=False)
+                            tt.set_immutable()
+                            STnew[-1].append(tt)
+
+        ST = STnew
+    return ST
+
+
 def stable_graphs(g, markings, rmax=None, moduli=None):
     r"""
     Return the list of stable graphs of genus ``g`` and given ``markings`` up
