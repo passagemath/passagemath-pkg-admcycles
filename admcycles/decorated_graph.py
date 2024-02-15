@@ -508,7 +508,11 @@ class DecoratedGraph(SageObject):
         ans._genera = self._genera[:]
         ans._loops = self._loops[:]
         ans._mutable = mutable
-        ans._graph = self._graph.copy(immutable=not mutable)
+        if not mutable and self._mutable:
+            # faster immutable copy
+            ans._graph = static_sparse_graph(self._graph)
+        else:
+            ans._graph = self._graph.copy(immutable=not mutable)
         return ans
 
     def markings(self, v=None):
