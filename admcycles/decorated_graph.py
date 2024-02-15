@@ -17,8 +17,7 @@ between two :class:`DecoratedGraph` s.
 """
 
 from collections import defaultdict
-import itertools
-import numbers
+import bisect, itertools, numbers
 
 from sage.structure.sage_object import SageObject
 from sage.libs.gap.libgap import libgap
@@ -378,6 +377,37 @@ class DecoratedGraph(SageObject):
             v = self._check_vertex(v)
         return bool(self._loops[u]) if u == v else self._graph.has_edge(u, v)
 
+    def add_vertex(self, g=0):
+        r"""
+        Add a vertex and return its index.
+
+        INPUT:
+
+        g : optional integer
+          the genus of the newly created vertex
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: G = DecoratedGraph([], [], [], mutable=True)
+            sage: G.add_vertex()
+            0
+            sage: G.add_vertex(1)
+            1
+            sage: G
+            DecoratedGraph([0, 1], [[], []], [], mutable=True)
+        """
+        if not self._mutable:
+            raise ValueError('immutable decorated graph; use a mutable copy instead')
+        if not isinstance(g, numbers.Integral) or g < 0:
+            raise ValueError('invalid genus')
+        g = int(g)
+        v = self._graph.add_vertex()
+        self._genera.append(g)
+        self._loops.append(0)
+        self._markings.append([])
+        return v
+
     def add_edge(self, u, v, m=1, check=True):
         r"""
         Add an edge ``(u, v)`` in this graph.
@@ -410,7 +440,7 @@ class DecoratedGraph(SageObject):
         if not self._mutable:
             raise ValueError('immutable graph')
         if check:
-            if not isinstance(m, numbers.Integral) and m >= 0:
+            if not isinstance(m, numbers.Integral) and m > 0:
                 raise ValueError('invalid multiplicity')
             u = self._check_vertex(u)
             v = self._check_vertex(v)
@@ -422,6 +452,87 @@ class DecoratedGraph(SageObject):
                 self._graph.set_edge_label(u, v, self._graph.edge_label(u, v) + m)
             else:
                 self._graph.add_edge(u, v, m)
+
+    def delete_vertex(self, v, check=False):
+        r"""
+        Delete the vertex ``v``.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: g = DecoratedGraph([1, 2, 3], [[2, 1], [1], []], [(0, 1, 2), (0, 2, 1)], mutable=True)
+            sage: g.delete_vertex(2)
+            sage: g
+            DecoratedGraph([1, 2], [[2, 1], [1]], [(0, 1, 2)], mutable=True)
+        """
+        if not self._mutable:
+            raise ValueError('immutable graph; use a multable copy instead')
+        if check:
+            v = self._check_vertex(v)
+        if v != self._graph.num_verts() - 1:
+            # NOTE: if we do not remove the last vertex, the vertices will not be
+            # {0, 1, ..., num_verts - 1} anymore. We can handle this case
+            # by performing some relabelling but maybe it is better not to?
+            raise NotImplementedError('only the vertex with highest index can be removed')
+        self._loops.pop()
+        self._markings.pop()
+        self._genera.pop()
+        self._graph.delete_vertex(v)
+
+    def delete_edge(self, u, v, m=1, check=True):
+        r"""
+        Remove an edge ``(u, v)`` in this graph.
+
+        Both ``u`` and ``v`` must be vertices in the graph.
+
+        INPUT:
+
+        u, v : non-negative integers
+          vertex indices in the graph
+
+        m : optional integer (default ``1``)
+          the multiplicity to be removed
+
+        check : optional boolean (default ``True``)
+          whether to check input data
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: g = DecoratedGraph([0, 0], [[], []], [(0, 0, 1), (0, 1, 2), (1, 1, 2)], mutable=True)
+            sage: g.delete_edge(0, 0)
+            sage: g
+            DecoratedGraph([0, 0], [[], []], [(0, 1, 2), (1, 1, 2)], mutable=True)
+            sage: g.delete_edge(0, 1)
+            sage: g
+            DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (1, 1, 2)], mutable=True)
+            sage: g.delete_edge(1, 1, 2)
+            sage: g
+            DecoratedGraph([0, 0], [[], []], [(0, 1, 1)], mutable=True)
+        """
+        if not self._mutable:
+            raise ValueError('immutable graph')
+        if check:
+            if not isinstance(m, numbers.Integral) and m > 0:
+                raise ValueError('invalid multiplicity')
+            u = self._check_vertex(u)
+            v = self._check_vertex(v)
+            m = int(m)
+        if u == v:
+            if m > self._loops[u]:
+                raise ValueError('invalid edge')
+            self._loops[u] -= m
+        else:
+            if self._graph.has_edge(u, v):
+                m0 = self._graph.edge_label(u, v)
+                if m > m0:
+                    raise ValueError('invalid edge')
+                if m < m0:
+                    self._graph.set_edge_label(u, v,  m0 - m)
+                else:
+                    self._graph.delete_edge(u, v)
+            else:
+                raise ValueError('invalid edge')
 
     def set_genus(self, v, g, check=True):
         r"""
@@ -537,6 +648,81 @@ class DecoratedGraph(SageObject):
             all_markings.sort(reverse=True)
             return all_markings
         return self._markings[v][:]
+
+    def add_marking(self, v, m, check=True):
+        r"""
+        Add an extra marking ``m`` on vertex ``v``.
+
+        INPUT:
+
+        v : non-negative integer
+          vertex index
+
+        m : integer
+          marking
+
+        check: optional boolean (default ``True``)
+          whether to perform checks on the input
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: g = DecoratedGraph([0, 0], [[3, 1], [3, 3]], [(0, 1)], mutable=True)
+            sage: g.add_marking(0, 1)
+            sage: g
+            DecoratedGraph([0, 0], [[3, 1, 1], [3, 3]], [(0, 1, 1)], mutable=True)
+            sage: g.add_marking(0, 2)
+            sage: g
+            DecoratedGraph([0, 0], [[3, 2, 1, 1], [3, 3]], [(0, 1, 1)], mutable=True)
+            sage: g.add_marking(0, 3)
+            sage: g
+            DecoratedGraph([0, 0], [[3, 3, 2, 1, 1], [3, 3]], [(0, 1, 1)], mutable=True)
+            sage: g.add_marking(0, 4)
+            sage: g
+            DecoratedGraph([0, 0], [[4, 3, 3, 2, 1, 1], [3, 3]], [(0, 1, 1)], mutable=True)
+        """
+        if not self._mutable:
+            raise ValueError("immutable decorated graph; use a mutable copy instead")
+        if check:
+            v = self._check_vertex(v)
+            if not isinstance(m, numbers.Integral):
+                raise ValueError('m must be integral')
+            m = int(m)
+        bisect.insort(self._markings[v], m, key=lambda x: -x)
+
+    def delete_marking(self, v, m, check=True):
+        r"""
+        Remove a marking ``m`` on vertex ``v``.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+
+            sage: g = DecoratedGraph([0], [[3, 2, 1]], [], mutable=True)
+            sage: g.delete_marking(0, 3)
+            sage: g
+            DecoratedGraph([0], [[2, 1]], [], mutable=True)
+
+            sage: g = DecoratedGraph([0, 0], [[2, 1], [3, 3]], [(0, 1)], mutable=True)
+            sage: g.delete_marking(0, 1)
+            sage: g
+            DecoratedGraph([0, 0], [[2], [3, 3]], [(0, 1, 1)], mutable=True)
+            sage: g.delete_marking(0, 2)
+            sage: g
+            DecoratedGraph([0, 0], [[], [3, 3]], [(0, 1, 1)], mutable=True)
+        """
+
+        if not self._mutable:
+            raise ValueError("immutable decorated graph; use a mutable copy instead")
+        if check:
+            v = self._check_vertex(v)
+            if not isinstance(m, numbers.Integral):
+                raise ValueError('m must be integral')
+            m = int(m)
+        i = bisect.bisect(self._markings[v], -m, key=lambda x: -x)
+        if i == 0 or self._markings[v][i - 1] != m:
+            raise ValueError('invalid marking')
+        del self._markings[v][i - 1]
 
     def num_verts(self):
         r"""
