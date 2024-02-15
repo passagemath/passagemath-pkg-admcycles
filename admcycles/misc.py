@@ -73,16 +73,13 @@ def bisect(a, x, key=None):
     if sys.version_info[1] >= 10:
         return py_bisect.bisect(a, x, key=key)
     elif key is None:
+        return py_bisect.bisect(a, x)
+    else:
         # TODO: bisection
         for i, j in enumerate(a):
-            if j >= a:
+            if key(j) > x:
                 return i
-            return len(a)
-    else:
-        for i, j in enumerate(a):
-            if key(j) >= a:
-                return i
-            return len(a)
+        return len(a)
 
 
 def insort(a, x, key=None):
@@ -115,7 +112,12 @@ def insort(a, x, key=None):
         raise ValueError
     if sys.version_info[1] >= 10:
         py_bisect.insort(a, x, key=key)
+    elif key is None:
+        py_bisect.insort(a, x)
     else:
-        i = bisect(a, x, key=key)
-        a[i + 1:] = a[i:]
-        a[i] = x
+        i = bisect(a, key(x), key=key)
+        if i == len(a):
+            a.append(x)
+        else:
+            a[i + 1:] = a[i:]
+            a[i] = x
