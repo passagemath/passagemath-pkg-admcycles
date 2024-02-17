@@ -442,10 +442,7 @@ class GeneralisedStratum(SageObject):
         The generators of the group G.
         """
         orbits = self.deck_orbits()
-        gens = []
-        for o in orbits:
-            gens.append({p: self.deck[p] for p in o})
-        return gens
+        return [{p: self.deck[p] for p in o} for o in orbits]
 
     def G(self):
         r"""

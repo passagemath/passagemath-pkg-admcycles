@@ -921,11 +921,9 @@ class StableGraph(SageObject):
         # NOTE: this is too much generators. It is enough to move around the multiple
         # edges in each orbit of the vertex automorphism group.
         S = SymmetricGroup(legs)
-        gens = []
-        for g in self.vertex_automorphism_group().gens():
-            gens.append(self.vertex_automorphism_lift(g, S))
-        for g in self.leg_automorphism_group_vertex_stabilizer().gens():
-            gens.append(g)
+        gens = [self.vertex_automorphism_lift(g, S)
+                for g in self.vertex_automorphism_group().gens()]
+        gens.extend(self.leg_automorphism_group_vertex_stabilizer().gens())
 
         return S.subgroup(gens, *args, **kwds)
 

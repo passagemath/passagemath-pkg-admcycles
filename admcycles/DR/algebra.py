@@ -101,10 +101,8 @@ def multiply(r1, i1, r2, i2, g, rmax, markings=(), moduli_type=MODULI_ST):
         H = pure_strata[L[0][0]][L[0][1]]
         Hloops = []
         if moduli_type > MODULI_CT:
-            for i in range(1, H.M.nrows()):
-                for j in range(1, H.M.ncols()):
-                    if H.M[i, j][0] == 2:
-                        Hloops.append((i, j))
+            Hloops = ((i, j) for i in range(1, H.M.nrows())
+                      for j in range(1, H.M.ncols()) if H.M[i, j][0] == 2)
         auts = pure_strata_autom_count(
             L[0][1], g, L[0][0], markings, moduli_type)
         B = L[1]
@@ -429,10 +427,10 @@ def insertion_pullback(vec, new_mark, g, r, n, symm, moduli_type=MODULI_ST, from
     r"""
     For a relation ``vec`` we return its pullback along the forgetfulmap that forgets a point.
     """
-    vec2 = []
-    for x in vec:
-        for y in single_insertion_pullback(x[0], new_mark, g, r, n, symm, moduli_type, from_small):
-            vec2.append([y[0], x[1] * y[1]])
+    vec2 = [[y[0], x[1] * y[1]] for x in vec
+            for y in single_insertion_pullback(x[0], new_mark, g, r, n, symm,
+                                               moduli_type, from_small)]
+
     return simplify_sparse(vec2)
 
 

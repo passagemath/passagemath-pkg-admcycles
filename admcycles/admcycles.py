@@ -2699,9 +2699,7 @@ class decstratum(SageObject):
                     psivpoly = kppoly([([[] for i in range(numvert)], psiv)], [1])
                     a_m = psi.get(m, 0)
 
-                    cposs = []
-                    for b in kappav:
-                        cposs.append(list(range(b + 1)))
+                    cposs = [list(range(b + 1)) for b in kappav]
                     # if kappav=[3,0,1] then cposs = [[0,1,2,3],[0],[0,1]]
 
                     currpoly = kppoly([], [])
@@ -5573,7 +5571,6 @@ def Hdb_lookup(g, dat, markings):
     li = dat.l
     sort_li = sorted(enumerate(li), key=lambda x: x[1])
     # [2,0,1] means that li looking like [a,b,c] now is reordered as li_reord=[c,a,b]
-    ind_reord = [i[0] for i in sort_li]
     li_reord = [i[1] for i in sort_li]
     dat_reord = HurwitzData(dat.G, li_reord)
 
@@ -5584,10 +5581,6 @@ def Hdb_lookup(g, dat, markings):
     for count in range(len(li)):
         new_marks = QQ(Gord) / li[count][1]
         mn_list.append(list(range(num_marks + 1, num_marks + new_marks + 1)))
-
-    mn_reord = []
-    for i in ind_reord:
-        mn_reord.append(mn_list[i])
 
     Hdb = Hdatabase[(g, dat_reord)]
     for marks in Hdb:

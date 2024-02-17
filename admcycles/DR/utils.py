@@ -1,6 +1,8 @@
 r"""
 Mixcellaneous functions
 """
+from itertools import repeat
+
 from sage.rings.integer_ring import ZZ
 from sage.rings.rational_field import QQ
 from sage.combinat.subset import Subsets
@@ -125,11 +127,9 @@ def subsequences(n, l, symm):
         [[2, 3], [2, 4], [3, 4], [1, 2], [1, 3], [1, 4], [1, 1]]
     """
     sym = max(symm, 1)
-    answer = []
-    for ones in range(min(l, sym) + 1):
-        for others in Subsets(tuple(range(2, n - sym + 2)), l - ones):
-            answer.append([1 for _ in range(ones)] + sorted(others))
-    return answer
+    return [list(repeat(1, ones)) + sorted(others)
+            for ones in range(min(l, sym) + 1)
+            for others in Subsets(tuple(range(2, n - sym + 2)), l - ones)]
 
 
 def interpolate(A, B, var='x'):
