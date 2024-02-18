@@ -1254,6 +1254,7 @@ def KassPagani_basis(g, n):
     if n == 0:
         output = [(h, ()) for h in range(1, (g - 1) // 2 + 1)]
     else:
+        output = []
         for h in range(g + 1):
             for m in powerset(range(2, n + 1)):
                 m.append(1)
