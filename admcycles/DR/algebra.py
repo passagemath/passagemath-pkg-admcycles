@@ -101,8 +101,8 @@ def multiply(r1, i1, r2, i2, g, rmax, markings=(), moduli_type=MODULI_ST):
         H = pure_strata[L[0][0]][L[0][1]]
         Hloops = []
         if moduli_type > MODULI_CT:
-            Hloops = ((i, j) for i in range(1, H.M.nrows())
-                      for j in range(1, H.M.ncols()) if H.M[i, j][0] == 2)
+            Hloops = [(i, j) for i in range(1, H.M.nrows())
+                      for j in range(1, H.M.ncols()) if H.M[i, j][0] == 2]
         auts = pure_strata_autom_count(
             L[0][1], g, L[0][0], markings, moduli_type)
         B = L[1]
