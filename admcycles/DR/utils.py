@@ -118,18 +118,18 @@ def remove_duplicates(L):
 
 def subsequences(n, l, symm):
     """
-    Return all subsequences of length ``l`` of ``n`` points with symmetry in the first ``symm`` points.
+    Yield all subsequences of length ``l`` of ``n`` points with symmetry in the first ``symm`` points.
 
     EXAMPLES::
 
         sage: from admcycles.DR.utils import subsequences
-        sage: subsequences(5,2,2)
+        sage: list(subsequences(5,2,2))
         [[2, 3], [2, 4], [3, 4], [1, 2], [1, 3], [1, 4], [1, 1]]
     """
     sym = max(symm, 1)
-    return [list(repeat(1, ones)) + sorted(others)
-            for ones in range(min(l, sym) + 1)
-            for others in Subsets(tuple(range(2, n - sym + 2)), l - ones)]
+    for ones in range(min(l, sym) + 1):
+        for others in Subsets(tuple(range(2, n - sym + 2)), l - ones):
+            yield [1] * ones + sorted(others)
 
 
 def interpolate(A, B, var='x'):
