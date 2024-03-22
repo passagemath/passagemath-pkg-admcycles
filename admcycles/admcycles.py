@@ -4,6 +4,7 @@ from copy import deepcopy
 import itertools
 import os
 import pickle
+import random
 try:
     from collections.abc import Iterable
 except ImportError:
@@ -5571,6 +5572,210 @@ def FZ_conjecture_holds(g, n, d, moduli='st', method='pair', quiet=True, num_cpu
         print('Rank of quotient by FZ-relations  : ' + repr(quotdim))
         print('Rank of intersection and pullback : ' + repr(A.rank()))
     return False
+
+
+def stratasource(g, n, d, moduli='st', old_indices=[], next_edge_threshold=0.5):
+    r"""
+    Return generators of R^d(M_{g,n}^{moduli}) one at a time, randomly among gens
+    with few edges, only going to the next edge number e+1 when having returned about
+    next_edge_threshold many of the gens with at most e edges.
+    
+    Returns pairs (ind, alpha) of generator alpha and its index ind in the full
+    generator list. Don't return any pairs where ind is contained in old_indices.
+    """
+    from .DR.graph import _all_strata_edgenum
+    from .tautological_ring import TautologicalRing
+    R = TautologicalRing(g, n, moduli=moduli)
+    gens = []
+    count = 0
+    for e in range(d+1):
+        # add graphs with e edges to the list
+        for stratum in _all_strata_edgenum(g, d, e, tuple(range(1, n + 1)), moduli_type=get_moduli(moduli, DRpy=True)):
+            gens.append((count, R.element_class(R, [Graphtodecstratum(stratum)])))
+        
+        # now we have list of tuples (i, alpha_i)
+        # proceed to return random ones until there are fewer than (1-next_edge_threshold) * count many left
+        # before returning, check that i is not in old_indices - those pairs can just be skipped
+        # Determine the number of generators to return at this edge level before moving to the next
+        num_to_return = int(next_edge_threshold * len(gens))
+        returned_count = 0
+
+        while returned_count < num_to_return:
+            if not gens:  # Break if there are no generators left to return
+                break
+
+            index = random.randint(0, len(gens) - 1)
+            ind, alpha = gens.pop(index)
+
+            if ind in old_indices:  # Skip but count towards the threshold
+                returned_count += 1
+                continue
+
+            yield (ind, alpha)
+            returned_count += 1
+
+
+def gens_fetch(g, n, d, 'moduli', gens_indices):
+    r"""
+    Return generators of the tautological ring associated to gens_indices
+    not generating more than the maximal necessary number of decorated strata.
+    """
+    from .tautological_ring import TautologicalRing
+    R = TautologicalRing(g, n, moduli=moduli)
+    maxind = max(gens_indices, 0)
+    gens = []
+    for e in range(d+1):
+        for stratum in _all_strata_edgenum(g, d, e, tuple(range(1, n + 1)), moduli_type=get_moduli(moduli, DRpy=True)):
+            gens.append((count, R.element_class(R, [Graphtodecstratum(stratum)])))
+        if len(gens) > maxind:
+            break
+    return [gens[i] for i in gens_indices]
+
+
+def _pairwithindices(argtuple):
+    i, j, a, b = argtuple
+    return (i, j, (a * b).evaluate())
+
+
+def FZ_conjecture_monte_carlo(g, n, d, expected_rank, moduli='st', quiet=False, num_cpu=1, modp=None, filename=None, chunksize=50, num_chunks=10, next_edge_threshold=0.5):
+    r"""
+    Checks if the set of generalized Faber-Zagier relations [PPZ15]_ in R^d(Mbar_{g,n}) is 
+    complete by intersecting random classes and hoping to get the expected degree.
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import FZ_conjecture_holds
+        sage: FZ_conjecture_holds(1,4,1)
+        True
+        sage: FZ_conjecture_holds(2,3,1,method='pull')
+        True
+    """
+    if g < 0 or n < 0 or d < 0:
+        return True  # nonsensical cases
+    from .tautological_ring import TautologicalRing
+    R = TautologicalRing(g, n, moduli=moduli)
+    socdeg = R.socle_degree()
+    if d > socdeg:
+        return True  # tautological ring vanishes here
+
+    if modp is None:
+        base_ring = QQ
+    else:
+        base_ring = GF(modp)
+
+    if filename is None:
+        filename = f'FZ_MC_{g}_{n}_{d}_{moduli}_{modp}'
+    
+    gensfilename = filename + '_gens.txt'
+    cogensfilename = filename + '_cogens.txt'
+    matrixfilename = filename + '_matrix.txt'
+
+    # Initialize empty lists for storing the integers
+    gens_indices = []
+    cogens_indices = []
+
+    try:
+        # Open gensfilename.txt and read the integers
+        with open(gensfilename, 'r') as gens_file:
+            for line in gens_file:
+                # Convert each line to an integer and append to the list
+                gens_indices.append(int(line.strip()))
+
+        # Open cogensfilename.txt and read the integers
+        with open(cogensfilename, 'r') as cogens_file:
+            for line in cogens_file:
+                # Convert each line to an integer and append to the list
+                cogens_indices.append(int(line.strip()))
+    except FileNotFoundError:
+        pass
+    
+    # Recover the generators mentioned above
+    gens = gens_fetch(g, n, d, 'moduli', gens_indices)
+    cogens = gens_fetch(g, n, socdeg - d, 'moduli', cogens_indices)
+    
+    # Creating the generators that spit out the new gens and cogens
+    gens_generator = stratasource(g, n, d, moduli=moduli, old_indices=gens_indices, next_edge_threshold=next_edge_threshold)
+    cogens_generator = stratasource(g, n, socdeg - d, moduli=moduli, old_indices=cogens_indices, next_edge_threshold=next_edge_threshold)
+
+    pool = ProcessPool(max_workers=num_cpu, context=multiprocessing.get_context('spawn'))
+    
+    while True:
+        mat_dim = len(gens_indices)
+        M = matrix(base_ring, mat_dim + num_chunks*chunksize, mat_dim + num_chunks*chunksize)
+
+        with open(matrixfilename, 'r') as file:
+            for line in file:
+                # Split line into parts
+                a_str, b_str, c_str = line.strip().split()
+                
+                # Convert a and b to integers
+                a = int(a_str)
+                b = int(b_str)
+                
+                # Check if c is an integer or a fraction
+                if '/' in c_str:
+                    # c is a fraction, so we parse it as a Fraction object
+                    c = QQ(c_str)
+                else:
+                    # c is an integer
+                    c = int(c_str)
+                
+                # Assign the parsed value to the matrix
+                M[a,b] = c
+
+        for chunkindex in range(num_chunks):
+            next_gens = list(itertools.islice(gens_generator, chunksize))
+            gens += [b for _, b in next_gens]
+            next_cogens = list(itertools.islice(cogens_generator, chunksize))
+            cogens += [b for _, b in next_cogens]
+
+            for i in range(chunksize):
+                next_cases = [(mat_dim + chunkindex*chunksize + i, j) for j in range(mat_dim + chunkindex*chunksize + i+1)]
+                next_cases += [(j, mat_dim + chunkindex*chunksize + i) for j in range(mat_dim + chunkindex*chunksize + i)]
+                
+                next_cases = [(a, b, gens[a], cogens[b]) for a,b in next_cases]
+                
+                future = pool.map(_pairwithindices, next_cases)
+                iterator = future.result()
+
+                matstring = ''  # to be appended to matrix file once all calculations are through
+
+                for result in iterator:
+                    a, b, intnum = result  # index of matrix entry and intersection number
+                    M[a, b] = intnum
+                    matstring += f'{a} {b} {intnum}\n'
+
+                if not quiet:
+                    print(f"Square matrix of size {mat_dim + chunkindex*chunksize + i+1} completed.")
+
+                # now we write all new developments to the files above
+                # Append next_gens to gensfilename
+                with open(gensfilename, 'a') as file:
+                    file.write(f'{next_gens[i][0]}\n')
+
+                # Append next_cogens to cogensfilename
+                with open(cogensfilename, 'a') as file:
+                    file.write(f'{next_cogens[i][0]}\n')
+
+                # Append matstring to matrixfilename
+                with open(matrixfilename, 'a') as file:
+                    # Directly write matstring as it already contains newline characters
+                    file.write(matstring)
+
+            # Now the matrix is ready to have its rank calculated
+            if not quiet:
+                print(f"Square matrix of size {mat_dim + (chunkindex+1)*chunksize} completed, starting rank calculation.")
+            r = M.rank()
+            if not quiet:
+                print(f"New rank : {new_rank}/{expected_rank}")
+
+
+            if r == expected_rank:
+                print(f'Success! Matrix has expected rank {r}')
+                future.cancel()
+                pool.close()
+                pool.join()
+                return True
 
 
 def FZresulttable(output='betti'):
