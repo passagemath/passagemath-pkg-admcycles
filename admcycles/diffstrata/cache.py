@@ -1,10 +1,8 @@
 r"""
 Cache of computations of top xi evaluations and various evaluation of tautological classes.
 """
-
+from pathlib import Path
 from ast import literal_eval
-import os
-import os.path
 
 from sage.env import DOT_SAGE
 import sage.misc.persist
@@ -38,7 +36,7 @@ class Cache(dict):
     """
 
     def __init__(self, values=None, filename=None):
-        self._filename = filename
+        self._filename = None if filename is None else Path(filename)
         if values is None:
             self._default = {}
             dict.__init__(self)
@@ -85,10 +83,8 @@ class Cache(dict):
             sage: Cache(filename=filename2)
             {3: 'three'}
         """
-        if filename is None:
-            filename = self._filename
-        if filename is not None and os.path.isfile(
-                filename) and os.stat(filename).st_size:
+        filename = self._filename if filename is None else Path(filename)
+        if filename.is_file() and filename.stat().st_size:
             self.update(sage.misc.persist.load(filename))
             if filename != self._filename:
                 self.save_to_sobj_file()
@@ -134,8 +130,8 @@ class FakeCache(Cache):
         pass
 
 
-ADM_EVALS_FILENAME = os.path.join(DOT_SAGE, 'adm_evals.sobj')
-TOP_XIS_FILENAME = os.path.join(DOT_SAGE, 'top_xis.sobj')
+ADM_EVALS_FILENAME = Path(DOT_SAGE) / 'adm_evals.sobj'
+TOP_XIS_FILENAME = Path(DOT_SAGE) / 'top_xis.sobj'
 
 ADM_EVALS = Cache(ADM_EVAL_CACHE, ADM_EVALS_FILENAME)
 TOP_XIS = Cache(XI_TOP_CACHE, TOP_XIS_FILENAME)

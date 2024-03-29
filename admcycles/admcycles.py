@@ -1,8 +1,7 @@
 # -*- coding: utf-8 -*-
-
+from pathlib import Path
 from copy import deepcopy
 import itertools
-import os
 import pickle
 try:
     from collections.abc import Iterable
@@ -3299,7 +3298,7 @@ def Graphtodecstratum(G):
 
 
 @file_cache.file_cached_function(
-    directory=os.path.join(DOT_SAGE, "admcycles"),
+    directory=Path(DOT_SAGE) / "admcycles",
     url="https://gitlab.com/modulispaces/relations-database/-/raw/master/data/",
     remote_database_list="https://modulispaces.gitlab.io/relations-database/generating_indices_files",
     env_var="ADMCYCLES_CACHE_DIR",
@@ -4312,7 +4311,7 @@ def Tautvecttobasis(v, g, n, r, moduli='st'):
 # gives a list whose ith entry is the representation of the ith generator in all_strata(g,r,(1,..,n)) in the preferred basis computed by generating_indices(g,n,r)
 
 @file_cache.file_cached_function(
-    directory=os.path.join(DOT_SAGE, "admcycles"),
+    directory=Path(DOT_SAGE) / "admcycles",
     url="https://gitlab.com/modulispaces/relations-database/-/raw/master/data/",
     remote_database_list="https://modulispaces.gitlab.io/relations-database/genstobasis_files",
     env_var="ADMCYCLES_CACHE_DIR",
@@ -5314,7 +5313,7 @@ def cohom_is_taut(g, n, r):
 
 
 @file_cache.file_cached_function(
-    directory=os.path.join(DOT_SAGE, "admcycles"),
+    directory=Path(DOT_SAGE) / "admcycles",
     url="https://gitlab.com/modulispaces/relations-database/-/raw/master/data/",
     remote_database_list="https://modulispaces.gitlab.io/relations-database/FZ_conjecture_holds_files",
     env_var="ADMCYCLES_CACHE_DIR",
@@ -5510,8 +5509,8 @@ def convert_old_FZ_database():
     Converts the `new_geminddb.pkl` file to a different file for each combination of a function and its arguments.
     The old file contains data for the functions ``generating_indices``, ``genstobasis`` and ``FZ_conjecture_holds``.
     """
-    old_file = "new_geninddb.pkl"
-    with open(old_file, 'rb') as old_rels:
+    old_file = Path("new_geninddb.pkl")
+    with old_file.open('rb') as old_rels:
         old_dic = pickle.load(old_rels)
 
     for gi in old_dic[0].keys():
