@@ -284,7 +284,7 @@ class FileCachedFunction(CachedFunction):
             ....:     pass
             sage: k = f.get_key(1)
             sage: f.filename_from_args(k)
-            ('f_1_True.pkl.bz2', 'dir/f_1_True.pkl.bz2')
+            ('f_1_True.pkl.bz2', PosixPath('dir/f_1_True.pkl.bz2'))
         """
         if self.filename is None:
             filename = self.f.__name__
