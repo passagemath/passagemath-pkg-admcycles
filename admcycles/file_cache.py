@@ -99,7 +99,7 @@ class FileCachedFunction(CachedFunction):
             raise ValueError("If key is provided, filename must also be provided")
 
         super(FileCachedFunction, self).__init__(f, key=key)
-        self.directory = directory
+        self.directory = Path(directory)
         self.url = url
         self.remote_database_list = remote_database_list
         if self.url is None:
@@ -184,7 +184,7 @@ class FileCachedFunction(CachedFunction):
             config[self.f.__name__] = {'online_lookup': 'yes'}
         else:
             config[self.f.__name__] = {'online_lookup': 'no'}
-        with cf.open( "w") as configfile:
+        with cf.open("w") as configfile:
             config.write(configfile)
 
     def set_online_lookup(self, b):
