@@ -104,7 +104,7 @@ class Cache(dict):
         if filename is not None:
             cache = self.diff() if only_diff else self.copy()
             if cache:
-                sage.misc.persist.save(cache, filename)
+                sage.misc.persist.save(cache, str(filename))
 
     def __setitem__(self, key, value):
         dict.__setitem__(self, key, value)
