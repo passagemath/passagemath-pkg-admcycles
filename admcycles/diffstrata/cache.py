@@ -84,7 +84,8 @@ class Cache(dict):
             {3: 'three'}
         """
         filename = self._filename if filename is None else Path(filename)
-        if filename.is_file() and filename.stat().st_size:
+        if (filename is not None and filename.is_file()
+                and filename.stat().st_size):
             self.update(sage.misc.persist.load(str(filename)))
             if filename != self._filename:
                 self.save_to_sobj_file()
