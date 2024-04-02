@@ -5582,6 +5582,19 @@ def stratasource(g, n, d, moduli='st', old_indices=[], next_edge_threshold=0.5):
     
     Returns pairs (ind, alpha) of generator alpha and its index ind in the full
     generator list. Don't return any pairs where ind is contained in old_indices.
+
+    TESTS::
+
+        sage: from admcycles.admcycles import stratasource
+        sage: from admcycles import TautologicalRing
+        sage: G = TautologicalRing(3,1).generators(2)
+        sage: StratS = stratasource(3,1,2,old_indices=[1,3,4,6,8])
+        sage: count = 0
+        sage: for (i, alpha) in StratS:
+        ....:     count += 1
+        ....:     assert i not in [1,3,4,6,8]
+        ....:     assert G[i] == alpha
+        ....: assert len(G)-5 == count
     """
     from .DR.graph import _all_strata_edgenum
     from .tautological_ring import TautologicalRing
@@ -5592,6 +5605,7 @@ def stratasource(g, n, d, moduli='st', old_indices=[], next_edge_threshold=0.5):
         # add graphs with e edges to the list
         for stratum in _all_strata_edgenum(g, d, e, tuple(range(1, n + 1)), moduli_type=get_moduli(moduli, DRpy=True)):
             gens.append((count, R.element_class(R, [Graphtodecstratum(stratum)])))
+            count += 1
         
         # now we have list of tuples (i, alpha_i)
         # proceed to return random ones until there are fewer than (1-next_edge_threshold) * count many left
@@ -5613,20 +5627,24 @@ def stratasource(g, n, d, moduli='st', old_indices=[], next_edge_threshold=0.5):
 
             yield (ind, alpha)
             returned_count += 1
+    for (ind, alpha) in gens:
+        if ind not in old_indices:
+            yield (ind, alpha)
 
 
-def gens_fetch(g, n, d, 'moduli', gens_indices):
+def gens_fetch(g, n, d, moduli, gens_indices):
     r"""
     Return generators of the tautological ring associated to gens_indices
     not generating more than the maximal necessary number of decorated strata.
     """
     from .tautological_ring import TautologicalRing
+    from .DR.graph import _all_strata_edgenum
     R = TautologicalRing(g, n, moduli=moduli)
-    maxind = max(gens_indices, 0)
+    maxind = max(gens_indices+[0])
     gens = []
     for e in range(d+1):
         for stratum in _all_strata_edgenum(g, d, e, tuple(range(1, n + 1)), moduli_type=get_moduli(moduli, DRpy=True)):
-            gens.append((count, R.element_class(R, [Graphtodecstratum(stratum)])))
+            gens.append(R.element_class(R, [Graphtodecstratum(stratum)]))
         if len(gens) > maxind:
             break
     return [gens[i] for i in gens_indices]
@@ -5687,11 +5705,13 @@ def FZ_conjecture_monte_carlo(g, n, d, expected_rank, moduli='st', quiet=False, 
                 # Convert each line to an integer and append to the list
                 cogens_indices.append(int(line.strip()))
     except FileNotFoundError:
-        pass
+        # files above did not exist, so we create an empty file to avoid problems below
+        with open(matrixfilename, 'w') as file:
+            pass
     
     # Recover the generators mentioned above
-    gens = gens_fetch(g, n, d, 'moduli', gens_indices)
-    cogens = gens_fetch(g, n, socdeg - d, 'moduli', cogens_indices)
+    gens = gens_fetch(g, n, d, moduli, gens_indices)
+    cogens = gens_fetch(g, n, socdeg - d, moduli, cogens_indices)
     
     # Creating the generators that spit out the new gens and cogens
     gens_generator = stratasource(g, n, d, moduli=moduli, old_indices=gens_indices, next_edge_threshold=next_edge_threshold)
@@ -5726,8 +5746,10 @@ def FZ_conjecture_monte_carlo(g, n, d, expected_rank, moduli='st', quiet=False, 
         for chunkindex in range(num_chunks):
             next_gens = list(itertools.islice(gens_generator, chunksize))
             gens += [b for _, b in next_gens]
+            gens_indices += [a for a, _ in next_gens]
             next_cogens = list(itertools.islice(cogens_generator, chunksize))
             cogens += [b for _, b in next_cogens]
+            cogens_indices += [a for a, _ in next_cogens]
 
             for i in range(chunksize):
                 next_cases = [(mat_dim + chunkindex*chunksize + i, j) for j in range(mat_dim + chunkindex*chunksize + i+1)]
@@ -5767,7 +5789,7 @@ def FZ_conjecture_monte_carlo(g, n, d, expected_rank, moduli='st', quiet=False, 
                 print(f"Square matrix of size {mat_dim + (chunkindex+1)*chunksize} completed, starting rank calculation.")
             r = M.rank()
             if not quiet:
-                print(f"New rank : {new_rank}/{expected_rank}")
+                print(f"New rank : {r}/{expected_rank}")
 
 
             if r == expected_rank:
@@ -5777,6 +5799,60 @@ def FZ_conjecture_monte_carlo(g, n, d, expected_rank, moduli='st', quiet=False, 
                 pool.join()
                 return True
 
+
+def FZ_MC_test(g, n, d, moduli='st', modp=None, filename=None):
+    from .tautological_ring import TautologicalRing
+    R = TautologicalRing(g, n, moduli=moduli)
+    if modp is None:
+        base_ring = QQ
+    else:
+        base_ring = GF(modp)
+
+    if filename is None:
+        filename = f'FZ_MC_{g}_{n}_{d}_{moduli}_{modp}'
+
+    gensfilename = filename + '_gens.txt'
+    cogensfilename = filename + '_cogens.txt'
+    matrixfilename = filename + '_matrix.txt'
+
+    gens_indices = []
+    cogens_indices = []
+
+    # Open gensfilename.txt and read the integers
+    with open(gensfilename, 'r') as gens_file:
+        for line in gens_file:
+            # Convert each line to an integer and append to the list
+            gens_indices.append(int(line.strip()))
+
+    # Open cogensfilename.txt and read the integers
+    with open(cogensfilename, 'r') as cogens_file:
+        for line in cogens_file:
+            # Convert each line to an integer and append to the list
+            cogens_indices.append(int(line.strip()))
+
+    M = matrix(base_ring, len(gens_indices), len(cogens_indices))
+
+    with open(matrixfilename, 'r') as file:
+        for line in file:
+            # Split line into parts
+            a_str, b_str, c_str = line.strip().split()
+            
+            # Convert a and b to integers
+            a = int(a_str)
+            b = int(b_str)
+            
+            # Check if c is an integer or a fraction
+            if '/' in c_str:
+                # c is a fraction, so we parse it as a Fraction object
+                c = QQ(c_str)
+            else:
+                # c is an integer
+                c = int(c_str)
+            
+            # Assign the parsed value to the matrix
+            M[a,b] = c
+    N = R.pairing_matrix.f(R, d, ind_d=gens_indices, ind_dcomp=cogens_indices,base_ring=base_ring)
+    return (M, N, M==N)
 
 def FZresulttable(output='betti'):
     r"""
