@@ -146,31 +146,27 @@ def rspin_coeff(num, g, r, n=0, dvector=(), r_coeff=None, step=1,
 
 def rspin_compute(g, r, n=0, dvector=(), r_coeff=None,
                   step=1, m0=-1, deg=-1, moduli_type=MODULI_ST):
-    answer = []
     markings = tuple(range(1, n + 1))
-    for i in range(num_strata(g, r, markings, moduli_type)):
-        answer.append(rspin_coeff(i, g, r, n, dvector,
-                      r_coeff, step, m0, deg, moduli_type))
+    answer = [rspin_coeff(i, g, r, n, dvector,
+                          r_coeff, step, m0, deg, moduli_type)
+              for i in range(num_strata(g, r, markings, moduli_type))]
     return vector(answer)
 
 
 def rspin_degree_test(g, r, n=0, dvector=(), step=1,
                       m0=-1, deg=-1, moduli_type=MODULI_ST):
-    answer = []
     markings = tuple(range(1, n + 1))
-    for i in range(num_strata(g, r, markings, moduli_type)):
-        answer.append(rspin_coeff(i, g, r, n, dvector,
-                      step, m0, deg, moduli_type).degree(X))
-    return answer
+    return [rspin_coeff(i, g, r, n, dvector,
+                        step, m0, deg, moduli_type).degree(X)
+            for i in range(num_strata(g, r, markings, moduli_type))]
 
 
 def rspin_constant(g, r, n=0, dvector=(), step=1, m0=-
                    1, deg=-1, moduli_type=MODULI_ST):
-    answer = []
     markings = tuple(range(1, n + 1))
-    for i in range(num_strata(g, r, markings, moduli_type)):
-        answer.append(rspin_coeff(i, g, r, n, dvector,
-                      step, m0, deg, moduli_type).subs(X=0))
+    answer = [rspin_coeff(i, g, r, n, dvector,
+                          step, m0, deg, moduli_type).subs(X=0)
+              for i in range(num_strata(g, r, markings, moduli_type))]
     return vector(answer)
 
 

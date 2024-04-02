@@ -1250,12 +1250,11 @@ def KassPagani_basis(g, n):
         sage: KassPagani_basis(5, 0)
         [(1, ()), (2, ())]
     """
-    assert (2 * g - 2 + n > 0)
-    output = []
+    assert 2 * g - 2 + n > 0
     if n == 0:
-        for h in range(1, (g - 1) // 2 + 1):
-            output.append((h, ()))
+        output = [(h, ()) for h in range(1, (g - 1) // 2 + 1)]
     else:
+        output = []
         for h in range(g + 1):
             for m in powerset(range(2, n + 1)):
                 m.append(1)
@@ -1268,8 +1267,7 @@ def KassPagani_basis(g, n):
         nmax = n - 1
     else:
         nmax = n
-    for i in range(1, nmax + 1):
-        output.append((i,))
+    output.extend((i,) for i in range(1, nmax + 1))
     return output
 
 
@@ -1991,9 +1989,8 @@ def subdivided_edges_to_lin_combs_of_edges(G, EG, FF):
     B = EG.cycle_basis()
     flow_span_basis = []
     for gamma in B:
-        Dvect = []
-        for e in range(nEtilde):
-            Dvect.append(FF[EG.edges()[e][0]] * gamma[e])
+        Dvect = [FF[EG.edges()[e][0]] * gamma[e]
+                 for e in range(nEtilde)]
         # for i in range(len(gamma)):
         #     Dvect.append(gamma[i] * FF[EG.edges()[i][0]])
         flow_span_basis.append(Dvect)

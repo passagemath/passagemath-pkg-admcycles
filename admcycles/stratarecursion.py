@@ -105,11 +105,8 @@ def SetPart(S, s):
     if s == 1:
         return [[S]]
 
-    resu = []
-    for T in subsets(S):
-        for r in SetPart(S - set(T), s - 1):
-            resu.append([set(T)] + r)
-    return resu
+    return [[set(T)] + r for T in subsets(S)
+            for r in SetPart(S - set(T), s - 1)]
 
 
 def twistenum(g, k, mu):

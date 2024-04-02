@@ -2440,14 +2440,16 @@ class TautologicalRing(UniqueRepresentation, Algebra):
 
         from .DR import all_strata
         from .admcycles import Graphtodecstratum
-        res = []
+        moduli = get_moduli(self._moduli, DRpy=True)
         if self._markings and self._markings[-1] == self._n:
-            for stratum in all_strata(self._g, r, tuple(range(1, self._n + 1)), moduli_type=get_moduli(self._moduli, DRpy=True)):
-                res.append(self.element_class(self, [Graphtodecstratum(stratum)]))
-        else:
-            for stratum in all_strata(self._g, r, tuple(range(1, self._n + 1)), moduli_type=get_moduli(self._moduli, DRpy=True)):
-                res.append(self.element_class(self, [Graphtodecstratum(stratum).rename_legs({i + 1: j for i, j in enumerate(self._markings)})]))
-        return res
+            return [self.element_class(self, [Graphtodecstratum(stratum)])
+                    for stratum in all_strata(self._g, r,
+                                              tuple(range(1, self._n + 1)),
+                                              moduli_type=moduli)]
+        return [self.element_class(self, [Graphtodecstratum(stratum).rename_legs({i + 1: j for i, j in enumerate(self._markings)})])
+                for stratum in all_strata(self._g, r,
+                                          tuple(range(1, self._n + 1)),
+                                          moduli_type=moduli)]
 
     # NOTE: by convention we make gens return a tuple. We do not use the generic gens
     # which performs some caching and does not allow extra arguments.

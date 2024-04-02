@@ -92,8 +92,7 @@ class EmbeddedLevelGraph(SageObject):
         def _list_print(L):
             if len(L) > 1:
                 s = ['s ']
-                for x in L[:-2]:
-                    s.append('%r, ' % x)
+                s.extend('%r, ' % x for x in L[:-2])
                 s.append('%r ' % L[-2])
                 s.append('and %r.' % L[-1])
                 return ''.join(s)
@@ -361,10 +360,8 @@ class EmbeddedLevelGraph(SageObject):
                 poles_by_vertex[vertex].append(p)
             except KeyError:
                 poles_by_vertex[vertex] = [p]
-        rows = []
-        for v in poles_by_vertex:
-            rows.append([int(p in poles_by_vertex[v])
-                         for p in self.X._polelist])
+        rows = [[int(p in poles_by_vertex[v]) for p in self.X._polelist]
+                for v in poles_by_vertex]
         return matrix(QQ, rows)
 
     @property
