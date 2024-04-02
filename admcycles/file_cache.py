@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-
+from pathlib import Path
 import os
 import pickle
 import bz2
@@ -87,11 +87,11 @@ class FileCachedFunction(CachedFunction):
         self.env_var = env_var
         if env_var is not None:
             try:
-                env_dir = os.environ[env_var]
-                if not os.path.isdir(env_dir):
+                env_dir = Path(os.environ[env_var])
+                if not env_dir.is_dir():
                     warnings.warn("%s=%s is not a directory. Ignoring it." % env_var, env_dir)
                 else:
-                    directory = os.path.join(env_dir, directory)
+                    directory = env_dir / directory
             except KeyError:
                 pass
 
@@ -99,7 +99,7 @@ class FileCachedFunction(CachedFunction):
             raise ValueError("If key is provided, filename must also be provided")
 
         super(FileCachedFunction, self).__init__(f, key=key)
-        self.directory = directory
+        self.directory = Path(directory)
         self.url = url
         self.remote_database_list = remote_database_list
         if self.url is None:
@@ -129,14 +129,14 @@ class FileCachedFunction(CachedFunction):
         # Note: We prefix the filename with the function name to avoid collisions if mutliple
         # functions are cached in the same directory.
         (filename, filename_with_path) = self.filename_from_args(k)
-        if not os.path.exists(filename_with_path) and self.go_online:
+        if not filename_with_path.exists() and self.go_online:
             try:
                 self.__download(filename, filename_with_path)
             except IOError:
                 pass
 
         # If the cache file exists now, try to load it.
-        if os.path.exists(filename_with_path):
+        if filename_with_path.exists():
             try:
                 dat = self.__load_from_file(filename_with_path)
                 self.cache[k] = dat
@@ -151,11 +151,11 @@ class FileCachedFunction(CachedFunction):
         self.__save(k, dat)
         return dat
 
-    def __config_file(self):
+    def __config_file(self) -> Path:
         r"""
-        Returns the path to the configuration file.
+        Return the path to the configuration file.
         """
-        return os.path.join(self.directory, "filecache.ini")
+        return self.directory / "filecache.ini"
 
     def __get_online_lookup_default(self):
         r"""
@@ -184,7 +184,7 @@ class FileCachedFunction(CachedFunction):
             config[self.f.__name__] = {'online_lookup': 'yes'}
         else:
             config[self.f.__name__] = {'online_lookup': 'no'}
-        with open(cf, "w") as configfile:
+        with cf.open("w") as configfile:
             config.write(configfile)
 
     def set_online_lookup(self, b):
@@ -226,14 +226,10 @@ class FileCachedFunction(CachedFunction):
     def __create_directory(self):
         r"""
         Creates the directory if it does not exist yet.
+
         May throw an OSError.
         """
-        try:
-            if not os.path.isdir(self.directory):
-                os.mkdir(self.directory)
-        except OSError as e:
-            print("Can not create directory", self.directory, e)
-            raise e
+        self.directory.mkdir(parents=True, exist_ok=True)
 
     def __save(self, k, dat):
         r"""
@@ -276,7 +272,9 @@ class FileCachedFunction(CachedFunction):
 
     def filename_from_args(self, k):
         r"""
-        Constructs a file name of the form func_name_arg1_arg2_arg3.pkl.bz2
+        Construct a file name of the form func_name_arg1_arg2_arg3.pkl.bz2
+
+        OUTPUT: a list of Path objects
 
         EXAMPLES::
 
@@ -286,7 +284,7 @@ class FileCachedFunction(CachedFunction):
             ....:     pass
             sage: k = f.get_key(1)
             sage: f.filename_from_args(k)
-            ('f_1_True.pkl.bz2', 'dir/f_1_True.pkl.bz2')
+            ('f_1_True.pkl.bz2', PosixPath('dir/f_1_True.pkl.bz2'))
         """
         if self.filename is None:
             filename = self.f.__name__
@@ -295,7 +293,7 @@ class FileCachedFunction(CachedFunction):
             filename += '.pkl.bz2'
         else:
             filename = self.filename(self.f, k)
-        filename_with_path = os.path.join(self.directory, filename)
+        filename_with_path = self.directory / filename
         return (filename, filename_with_path)
 
     def __load_from_file(self, filename_with_path):
@@ -340,10 +338,10 @@ class FileCachedFunction(CachedFunction):
                 # may result in downloading from or saving to an unwanted location.
                 allowed = set(string.ascii_letters + string.digits + '.' + '_')
                 if not set(filename) <= allowed:
-                    print("Recived an invalid filename, aborting.")
+                    print("Received an invalid filename, aborting.")
                     return
-                filename_with_path = os.path.join(self.directory, filename)
-                if not os.path.exists(filename_with_path):
+                filename_with_path = self.directory / filename
+                if not filename_with_path.exists():
                     print("Downloading", filename)
                     self.__download(filename, filename_with_path)
         except HTTPError as e:
