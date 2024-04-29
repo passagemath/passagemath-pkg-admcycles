@@ -5585,16 +5585,17 @@ def stratasource(g, n, d, moduli='st', old_indices=[], next_edge_threshold=0.5):
 
     TESTS::
 
-        sage: from admcycles.admcycles import stratasource
+        sage: from admcycles.admcycles import stratasource, gens_fetch
         sage: from admcycles import TautologicalRing
-        sage: G = TautologicalRing(3,1).generators(2)
+        sage: gens_indices = list(range(27))
+        sage: G = list(gens_fetch(3,1,2,'st', gens_indices))
         sage: StratS = stratasource(3,1,2,old_indices=[1,3,4,6,8])
         sage: count = 0
         sage: for (i, alpha) in StratS:
         ....:     count += 1
         ....:     assert i not in [1,3,4,6,8]
         ....:     assert G[i] == alpha
-        ....: assert len(G)-5 == count
+        sage: assert len(G)-5 == count
     """
     from .DR.graph import _all_strata_edgenum
     from .tautological_ring import TautologicalRing
