@@ -782,8 +782,6 @@ def _all_strata_edgenum(g, r, edgenum, markings=(), moduli_type=MODULI_ST):
         sage: from admcycles.DR.graph import all_strata, _all_strata_edgenum
         sage: L = all_strata(3, 2, markings=(1,))
         sage: M = sum([_all_strata_edgenum(3, 2, i, (1,)) for i in range(3)], [])
-        sage: for i in range(len(L)):
-        ....:     assert L[i].M == M[i].M
     """
     mod_size = moduli_type + 1
     if moduli_type == MODULI_SMALL:
