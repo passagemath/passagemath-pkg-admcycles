@@ -1,4 +1,4 @@
-image: continuumio/miniconda3:latest
+image: continuumio/miniconda3:24.1.2-0
 
 variables:
   SAGE_TEST_CMD: 'sage -tp --force-lib --long'
