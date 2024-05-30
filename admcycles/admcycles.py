@@ -3136,7 +3136,7 @@ class Hdecstratum:
                     resultpoly *= multiplicityvector[count][count2] * excesspoly
                     gammaresultpoly += resultpoly
 
-                result.terms += [Htautclass([Hdecstratum(Gamma3, poly=gammaresultpoly)])]
+                result.terms += [Hdecstratum(Gamma3, poly=gammaresultpoly)]
             return result
 
     def __repr__(self):
