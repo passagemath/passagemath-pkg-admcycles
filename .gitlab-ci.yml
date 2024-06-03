@@ -47,9 +47,7 @@ pep8:
     # checked out source of admcycles.
     - cd
     # doctests
-    - sage -tp --force-lib ${CI_PROJECT_DIR}/admcycles
-    - sage -tp --force-lib --long ${CI_PROJECT_DIR}/admcycles
-    - sage -tp --force-lib --optional=sage,internet ${CI_PROJECT_DIR}/admcycles
+    - sage -tp --force-lib --long --optional=sage,internet ${CI_PROJECT_DIR}/admcycles
     - sage -tp --force-lib ${CI_PROJECT_DIR}/docs/source
     # unittests
     - ${CI_PROJECT_DIR}/tests/run_tests.sh
