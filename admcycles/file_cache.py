@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-from pathlib import Path
 import os
 import pickle
 import bz2
@@ -109,11 +108,11 @@ class FileCachedFunction(CachedFunction):
         self.env_var = env_var
         if env_var is not None:
             try:
-                env_dir = Path(os.environ[env_var])
-                if not env_dir.is_dir():
+                env_dir = os.environ[env_var]
+                if not os.path.isdir(env_dir):
                     warnings.warn("%s=%s is not a directory. Ignoring it." % env_var, env_dir)
                 else:
-                    directory = env_dir / directory
+                    directory = os.path.join(env_dir, directory)
             except KeyError:
                 pass
 
@@ -545,8 +544,6 @@ class FileCachedFunction(CachedFunction):
         r"""
         Construct a file name of the form func_name_arg1_arg2_arg3.pkl.bz2
 
-        OUTPUT: a list of Path objects
-
         EXAMPLES::
 
             sage: from admcycles.file_cache import file_cached_function
@@ -555,7 +552,7 @@ class FileCachedFunction(CachedFunction):
             ....:     pass
             sage: k = f.get_key(1)
             sage: f.filename_from_args(k)
-            ('f_1_True.pkl.bz2', PosixPath('dir/f_1_True.pkl.bz2'))
+            ('f_1_True.pkl.bz2', 'dir/f_1_True.pkl.bz2')
         """
         if self.filename is None:
             filename = self.f.__name__
@@ -564,7 +561,7 @@ class FileCachedFunction(CachedFunction):
             filename += '.pkl.bz2'
         else:
             filename = self.filename(self.f, k)
-        filename_with_path = self.directory / filename
+        filename_with_path = os.path.join(self.directory, filename)
         return (filename, filename_with_path)
 
     def __load_from_file(self, filename_with_path):
@@ -607,8 +604,8 @@ class FileCachedFunction(CachedFunction):
                 if not set(filename) <= allowed:
                     print("Received an invalid filename, aborting.")
                     return
-                filename_with_path = self.directory / filename
-                if not filename_with_path.exists():
+                filename_with_path = os.path.join(self.directory, filename)
+                if not os.path.exists(filename_with_path):
                     print("Downloading", filename)
                     self.__download(filename, filename_with_path)
         except HTTPError as e:
