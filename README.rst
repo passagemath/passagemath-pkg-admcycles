@@ -40,7 +40,11 @@ If you would like to deactivate this online lookup, execute the following lines 
     sage: from admcycles.admcycles import set_online_lookup_default
     sage: set_online_lookup_default(False)
 
-If you have calculated and stored relations that are not yet in our database, we would be happy if you reach out so we can integrate them!
+If you want finer tuning of the cache, we refer to the documentation of the
+`file_cache module
+<https://modulispaces.gitlab.io/admcycles/file_cache.html>`_. If you have
+calculated and stored relations that are not yet in our database, we would be
+happy if you reach out so we can integrate them!
 
 Installation
 ------------
