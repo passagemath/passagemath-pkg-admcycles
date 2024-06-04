@@ -7,8 +7,9 @@ This is following the papers [FaPa18]_ by Farkas-Pandharipande and [Sch18]_ by S
 from collections.abc import Iterable
 from copy import deepcopy
 import itertools
+from packaging.version import Version
 
-from sage.misc.misc import subsets
+from sage.env import SAGE_VERSION
 from sage.combinat.integer_vector import IntegerVectors
 from sage.combinat.partition import Partitions
 from sage.misc.misc_c import prod
@@ -25,6 +26,17 @@ import admcycles.diffstrata.sig
 import admcycles.diffstrata.generalisedstratum
 import admcycles.diffstrata.spinstratum
 from .tautological_ring import TautologicalRing
+
+
+sage_version = Version(SAGE_VERSION)
+
+# Stuff moved inside sage
+# https://github.com/sagemath/sage/pull/35564
+# https://groups.google.com/g/sage-release/c/J6mGYH56FKA
+if sage_version >= Version('10.1.beta4'):
+    from sage.combinat.subset import subsets
+else:
+    from sage.misc.misc import subsets
 
 # Given a genus g, an order k and a partition mu of k(2g-2), twistenum
 # returns a list of graphs with twists
