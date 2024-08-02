@@ -5,6 +5,13 @@ import itertools
 import os
 import pickle
 import random
+
+from queue import Queue
+import queue
+from concurrent.futures import TimeoutError
+import multiprocessing
+import time
+
 try:
     from collections.abc import Iterable
 except ImportError:
@@ -5399,9 +5406,9 @@ def _pairvect(argtuple):
     url="https://gitlab.com/modulispaces/relations-database/-/raw/master/data/",
     remote_database_list="https://modulispaces.gitlab.io/relations-database/FZ_conjecture_holds_files",
     env_var="ADMCYCLES_CACHE_DIR",
-    key=file_cache.ignore_args_key([4, 5, 6, 7, 8, 9, 10]),
+    key=file_cache.ignore_args_key([4, 5, 6, 7, 8, 9, 10, 11, 12]),
     filename=file_cache.ignore_args_filename())
-def FZ_conjecture_holds(g, n, d, moduli='st', method='pair', quiet=True, num_cpu=1, modp=None, startM=None, starte=0, chunksize=50):
+def FZ_conjecture_holds(g, n, d, moduli='st', method='pair', quiet=True, num_cpu=1, modp=None, startM=None, starte=0, chunksize=50, max_retries=3, timeout=9600):
     r"""
     Checks if the set of generalized Faber-Zagier relations [PPZ15]_ in R^d(Mbar_{g,n}) is complete.
 
@@ -5450,18 +5457,44 @@ def FZ_conjecture_holds(g, n, d, moduli='st', method='pair', quiet=True, num_cpu
             from .DR.graph import _all_strata_edgenum
             from .admcycles import Graphtodecstratum
 
-            # cogens = tautgens(g, n, 3 * g - 3 + n - d)
             if startM is None:
                 M = matrix(base_ring, quotdim + chunksize, quotdim)
             else:
                 M = load(startM)
                 if not M.nrows() == quotdim:
                     M = matrix(base_ring, quotdim + chunksize, quotdim, M)
-            # partition indices of cogens according to number of edges
-            # ind_list = [[] for i in range(3 * g - 3 + n - d + 1)]
-            # for i, t in enumerate(cogens):
-            #     ind_list[max(gamma.num_edges() for gamma in t._terms)].append(i)
-            open_indices = []  # list of indices not yet processed
+
+            task_queue = multiprocessing.Queue()
+            result_queue = multiprocessing.Queue()
+            status_queue = multiprocessing.Queue()
+            
+            def process_task(task):
+                alist, ind, b = task
+                return (ind, [(a * b).evaluate() for a in alist])
+
+            def worker(task_queue, result_queue, status_queue):
+                worker_id = multiprocessing.current_process().name
+                while True:
+                    try:
+                        i, task = task_queue.get(timeout=1)
+                        if task is None:
+                            break
+                        status_queue.put(('started', i))
+                        result = process_task(task)
+                        result_queue.put(('success', i, result))
+                        status_queue.put(('finished', i))
+                    except queue.Empty:
+                        status_queue.put(('idle', worker_id))
+                    except Exception as e:
+                        result_queue.put(('failure', i, task, str(e)))
+                        status_queue.put(('error', i, str(e)))
+                status_queue.put(('terminated', worker_id))
+
+            processes = []
+            for _ in range(num_cpu):
+                p = multiprocessing.Process(target=worker, args=(task_queue, result_queue, status_queue))
+                p.start()
+                processes.append(p)
 
             global_count = 0  # number of computed intersections
 
@@ -5478,35 +5511,95 @@ def FZ_conjecture_holds(g, n, d, moduli='st', method='pair', quiet=True, num_cpu
                 if not quiet:
                     print(f"Beginning intersections with {len(cogens)} generators of {e} edges.")
 
-                open_indices += list(range(len(cogens)))  # add indices of generators with e edges to working list
+                arglist = [(gens, i, cogens[i]) for i in range(len(cogens))]
+                random.shuffle(arglist)  # Randomize the order of tasks
+                for i, arg in enumerate(arglist):
+                    task_queue.put((i, arg))
 
-                # below we start feeding a random ordering of the open indices into the calculation
-                arglist = [(gens, i, cogens[i]) for i in Permutations(open_indices).random_element()]
+                task_status = {i: 'pending' for i in range(len(arglist))}
+                completed_tasks = 0
+                retries = {}
 
-                future = pool.map(_pairvect, arglist)
-                iterator = future.result()
+                timeout_counter = 0
+                pulse_interval = 5  # Check status every 5 seconds
+                start_time = time.time()
 
-                for result in iterator:
-                    ind, v = result  # index of cogenerator and produced vector
-                    open_indices.remove(ind)  # remove completed generator from list of open cases
-                    global_count += 1
-                    chunkcount += 1
+                while completed_tasks < len(arglist):
+                    try:
+                        status, *data = result_queue.get(timeout=pulse_interval)
+                        timeout_counter = 0  # Reset counter on successful get
+                        if status == 'success':
+                            i, result = data
+                            ind, v = result
+                            M[new_rank + chunkcount] = v
+                            chunkcount += 1
+                            completed_tasks += 1
+                            global_count += 1
+                            task_status[i] = 'completed'
 
-                    M[new_rank + chunkcount - 1] = v
-                    if not chunkcount % chunksize:
-                        M.echelonize()
-                        new_rank = M.rank()
-                        chunkcount = 0
-                    if not quiet:
-                        print(f"Intersection {global_count} completed, last computed rank : {new_rank}/{quotdim}")
+                            if chunkcount == chunksize:
+                                M.echelonize()
+                                new_rank = M.rank()
+                                chunkcount = 0
+
+                            if not quiet:
+                                print(f"Intersection {global_count} completed, last computed rank : {new_rank}/{quotdim}")
+
+                            if new_rank == quotdim:
+                                break
+
+                        elif status == 'failure':
+                            i, task, error = data
+                            if i not in retries:
+                                retries[i] = 0
+                            if retries[i] < max_retries:
+                                retries[i] += 1
+                                task_queue.put((i, task))
+                                if not quiet:
+                                    print(f"Retrying task {i}, attempt {retries[i]}")
+                            else:
+                                if not quiet:
+                                    print(f"Task {i} failed after {max_retries} attempts. Error: {error}")
+                                completed_tasks += 1
+                                task_status[i] = f'failed: {error}'
+
+                    except queue.Empty:
+                        timeout_counter += 1
+                        if timeout_counter * pulse_interval >= timeout:
+                            print(f"Operation timed out after {timeout} seconds")
+                            break
+                        print(f"No results for {timeout_counter * pulse_interval} seconds. Tasks completed: {completed_tasks}/{len(arglist)}")
+
+                    # Update task status
+                    while not status_queue.empty():
+                        status, i, *extra = status_queue.get()
+                        if status == 'started':
+                            task_status[i] = 'in progress'
+                        elif status == 'finished':
+                            task_status[i] = 'completed'
+                        elif status == 'error':
+                            task_status[i] = f'error: {extra[0]}'
+                        elif status in ['idle', 'terminated']:
+                            pass  # These are worker statuses, not task statuses
+
+                    if timeout_counter % 10 == 0:
+                        pass
+                        #print(f"Task status: {task_status}")
+                        #print(f"Time elapsed: {time.time() - start_time:.2f} seconds")
 
                     if new_rank == quotdim:
-                        future.cancel()
-                        pool.close()
-                        pool.join()
-                        return True
-            pool.close()
-            pool.join()
+                        break
+
+                if new_rank == quotdim:
+                    break
+
+            # Terminate workers
+            for _ in range(num_cpu):
+                task_queue.put((None, None))
+            for p in processes:
+                p.join(timeout=5)
+                if p.is_alive():
+                    p.terminate()
 
             # final check of rank
             M.echelonize()
