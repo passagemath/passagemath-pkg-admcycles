@@ -5460,8 +5460,10 @@ def FZ_conjecture_holds(g, n, d, moduli='st', method='pair', quiet=True, num_cpu
             if startM is None:
                 M = matrix(base_ring, quotdim + chunksize, quotdim)
             else:
-                M = load(startM)
-                if not M.nrows() == quotdim:
+                import pickle
+                with open(startM, 'rb') as file: 
+                    M = pickle.load(file)
+                if not M.nrows() == quotdim + chunksize:
                     M = matrix(base_ring, quotdim + chunksize, quotdim, M)
 
             task_queue = multiprocessing.Queue()
