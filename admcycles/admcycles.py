@@ -4289,6 +4289,17 @@ def Pixtongraph(G, kappa, psi):
 
 
 def Tautvecttobasis(v, g, n, r, moduli='st'):
+    r"""
+    TESTS::
+
+        sage: from admcycles import TautologicalRing
+        sage: R = PolynomialRing(QQ, 'z', 1)
+        sage: z = R.gen()
+        sage: T = TautologicalRing(1,1,base_ring=R)
+        sage: t = z * T.psi(1)
+        sage: t.basis_vector()
+        (z)
+    """
     if (2 * g - 2 + n <= 0) or (r < 0) or (r > socle_degree(g, n, get_moduli(moduli))):
         return vector([])
     if moduli == 'tl':
@@ -4300,10 +4311,11 @@ def Tautvecttobasis(v, g, n, r, moduli='st'):
         return sum(res[i] * W(vector(QQ, reslen, {i: 1})) for i in range(reslen) if not res[i].is_zero())
     vecs = genstobasis(g, n, r, moduli=moduli)
     assert len(vecs) == len(v), (vecs, v)
-    res = vector(QQ, len(vecs[0]))
+    R = v.parent().base_ring()
+    res = vector(R, len(vecs[0]))
     for i in range(len(v)):
         if v[i] != 0:
-            res += v[i] * vecs[i]
+            res += v[i] * vector(R, vecs[i])
     return res
 
 
