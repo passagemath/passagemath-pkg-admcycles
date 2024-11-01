@@ -2578,9 +2578,33 @@ class decstratum(SageObject):
         return TautologicalRing(g, n)([self])
 
     def toTautvect(self, g=None, n=None, r=None):
+        r"""
+        Convert self to vector with respect to standard generators.
+
+        Note: Not specifying g, n, r is in general not safe!
+
+        EXAMPLES::
+
+            sage: from admcycles.admcycles import decstratum, StableGraph
+            sage: d = decstratum(StableGraph([1],[[1,2,3]],[(2,3)]),psi={1:1})
+            sage: d.toTautvect()
+            (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0)
+        """
         return converttoTautvect(self, g, n, r)
 
     def toTautbasis(self, g=None, n=None, r=None):
+        r"""
+        Convert self to vector with respect to standard basis.
+
+        Note: Not specifying g, n, r is in general not safe!
+
+        EXAMPLES::
+
+            sage: from admcycles.admcycles import decstratum, StableGraph
+            sage: d = decstratum(StableGraph([1],[[1,2,3]],[(2,3)]),psi={1:1})
+            sage: d.toTautbasis(2,1,2)
+            (42, -14, 52, -108, -14)
+        """
         return Tautvecttobasis(converttoTautvect(self, g, n, r), g, n, r)
 
     # remove all terms that must vanish for dimension reasons
@@ -4133,27 +4157,57 @@ class prodtautclass:
         result.simplify()
         return 1 / prod(otherintersection, QQ(1)) * result
 
-    # returns the cohomological degree 2r part of self, where we see self as a cohomology vector in
-    # H*(\bar M_{g1,n1} x \bar M_{g2,n2} x ... x \bar M_{gm,nm}) with m the number of vertices of self.gamma
-    # currently only implemented for m=1 (returns vector) or m=2 (returns list of matrices of length r+1)
-    # if vecout=True, in the case m=2 a vector is returned that is the concatenation of all row vectors of the matrices
     # TODO: make r optional argument?
-    def totensorTautbasis(self, r, vecout=False):
+    def totensorTautbasis(self, r, vecout=False, moduli='st'):
+        r"""
+        Returns the degree r part of self, where we see self as a cohomology vector in
+        R*(\bar M_{g1,n1} x \bar M_{g2,n2} x ... x \bar M_{gm,nm})
+        with m the number of vertices of self.gamma.
+
+        Currently only implemented for m=1 (returns vector)
+        or m=2 (returns list of matrices of length r+1).
+
+        If vecout=True, in the case m=2 a vector is returned that is the concatenation
+        of all row vectors of the matrices.
+
+        EXAMPLES::
+
+            sage: from admcycles.admcycles import prodtautclass
+            sage: from admcycles import psiclass, fundclass, StableGraph
+            sage: gamma = StableGraph([1,2], [[1,2,3],[4]], [(3,4)])
+            sage: p1 = prodtautclass(gamma, protaut=[psiclass(3,1,3), fundclass(2,1)])
+            sage: p2 = prodtautclass(gamma, protaut=[fundclass(1,3), psiclass(1,2,1)])
+            sage: q = p1 + p2
+            sage: q.totensorTautbasis(1)
+            [
+                     [0]
+                     [0]
+                     [0]
+                     [1]
+            [0 1 0], [0]
+            ]
+            sage: q.totensorTautbasis(1, vecout=True, moduli='ct')
+            (0, 1, 0, 0, 0, 1)
+        """
+        from .tautological_ring import TautologicalRing
         if self.gamma.num_verts() == 1:
             g = self.gamma.genera(0)
             n = self.gamma.num_legs(0)
+            R = TautologicalRing(g, n, moduli=moduli)
             result = vector(QQ, len(generating_indices(g, n, r)))
             for t in self.terms:
                 # t is a one-element list containing a decstratum
-                result += t[0].toTautbasis(g, n, r)
+                result += R([t[0]]).basis_vector(r)
             return result
         if self.gamma.num_verts() == 2:
             g1 = self.gamma.genera(0)
             n1 = self.gamma.num_legs(0)
             g2 = self.gamma.genera(1)
             n2 = self.gamma.num_legs(1)
-            rmax1 = 3 * g1 - 3 + n1
-            rmax2 = 3 * g2 - 3 + n2
+            R1 = TautologicalRing(g1, n1, moduli=moduli)
+            R2 = TautologicalRing(g2, n2, moduli=moduli)
+            rmax1 = R1.socle_degree()
+            rmax2 = R2.socle_degree()
 
             rmin = max(0, r - rmax2)  # the degree r1 in the first factor can only vary between rmin and rmax
             rmax = min(r, rmax1)
@@ -4161,11 +4215,11 @@ class prodtautclass:
             result = [matrix(QQ, 0, 0) for i in range(rmin)]
 
             for r1 in range(rmin, rmax + 1):
-                M = matrix(QQ, len(generating_indices(g1, n1, r1)), len(generating_indices(g2, n2, r - r1)))
+                M = matrix(QQ, len(generating_indices(g1, n1, r1, moduli=moduli)), len(generating_indices(g2, n2, r - r1, moduli=moduli)))
                 for t in self.terms:
                     # t is a list [d1,d2] of two decstratums
-                    vec1 = t[0].toTautbasis(g1, n1, r1)
-                    vec2 = t[1].toTautbasis(g2, n2, r - r1)
+                    vec1 = R1([t[0]]).basis_vector(r1)
+                    vec2 = R2([t[1]]).basis_vector(r - r1)
                     M += matrix(vec1).transpose() * matrix(vec2)
                 result.append(M)
 
