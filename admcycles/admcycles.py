@@ -2577,11 +2577,35 @@ class decstratum(SageObject):
         n = self.gamma.n()  # TODO: adapt to nonstandard markings
         return TautologicalRing(g, n)([self])
 
-    def toTautvect(self, g=None, n=None, r=None, moduli='st'):
-        return converttoTautvect(self, g, n, r, moduli=moduli)
+    def toTautvect(self, g=None, n=None, r=None):
+        r"""
+        Convert self to vector with respect to standard generators.
 
-    def toTautbasis(self, g=None, n=None, r=None, moduli='st'):
-        return Tautvecttobasis(converttoTautvect(self, g, n, r, moduli=moduli), g, n, r, moduli=moduli)
+        Note: Not specifying g, n, r is in general not safe!
+
+        EXAMPLES::
+
+            sage: from admcycles.admcycles import decstratum, StableGraph
+            sage: d = decstratum(StableGraph([1],[[1,2,3]],[(2,3)]),psi={1:1})
+            sage: d.toTautvect()
+            (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0)
+        """
+        return converttoTautvect(self, g, n, r)
+
+    def toTautbasis(self, g=None, n=None, r=None):
+        r"""
+        Convert self to vector with respect to standard basis.
+
+        Note: Not specifying g, n, r is in general not safe!
+
+        EXAMPLES::
+
+            sage: from admcycles.admcycles import decstratum, StableGraph
+            sage: d = decstratum(StableGraph([1],[[1,2,3]],[(2,3)]),psi={1:1})
+            sage: d.toTautbasis(2,1,2)
+            (42, -14, 52, -108, -14)
+        """
+        return Tautvecttobasis(converttoTautvect(self, g, n, r), g, n, r)
 
     # remove all terms that must vanish for dimension reasons
     def dimension_filter(self, moduli='st'):
