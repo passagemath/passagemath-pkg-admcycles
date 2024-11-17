@@ -4431,7 +4431,7 @@ class GeneralisedStratum(SageObject):
             -1/40
         """
         N = self.dim()
-        ec = 0
+        ec = QQ(0)
         for L in range(N + 1):
             if not quiet:
                 total = len(self.enhanced_profiles_of_length(L, quiet=False))
@@ -4470,7 +4470,7 @@ class GeneralisedStratum(SageObject):
                     print('Done.')
                     sys.stdout.flush()
                 ec += prod
-        return (-1)**N * ec * self.k / QQ(self.ord_G())
+        return (-QQ(1))**N * ec * self.k / QQ(self.ord_G())
 
     def euler_characteristic(self):
         r"""
