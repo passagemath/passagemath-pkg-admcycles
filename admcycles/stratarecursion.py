@@ -829,7 +829,7 @@ def stratum_euler_characteristic(mu, k=1):
     r"""
     Calculates the orbifold Euler characteristic of the stratum of
     k-differentials with signature mu.
-    
+
     Note: Here we mean the WHOLE stratum, not just the primitive
     components. For those, use Stratum(mu, k=k).euler_characteristic().
 
@@ -852,8 +852,8 @@ def stratum_euler_characteristic(mu, k=1):
 
     # perform Möbius inversion to obtain full Euler characteristic
     # from smaller, cached cases
-    G = gcd([mui for mui in mu]+[k])
+    G = gcd([mui for mui in mu] + [k])
     for d in divisors(G):
         if d < G:
             result -= moebius(G // d) * stratum_euler_characteristic([mui // (G // d) for mui in mu], k // (G // d))
-    return result 
+    return result
