@@ -17,7 +17,7 @@ from sage.rings.all import ZZ, QQ
 from sage.misc.cachefunc import cached_function
 from sage.combinat.words.word import Word
 from sage.functions.other import ceil
-from sage.arith.misc import gcd
+from sage.arith.misc import gcd, divisors, moebius
 from sage.combinat.posets.poset_examples import posets
 
 from .stable_graph import StableGraph
@@ -829,7 +829,31 @@ def stratum_euler_characteristic(mu, k=1):
     r"""
     Calculates the orbifold Euler characteristic of the stratum of
     k-differentials with signature mu.
+    
+    Note: Here we mean the WHOLE stratum, not just the primitive
+    components. For those, use Stratum(mu, k=k).euler_characteristic().
+
+    EXAMPLES::
+
+        sage: from admcycles.diffstrata import Stratum
+        sage: from admcycles.stratarecursion import stratum_euler_characteristic
+        sage: stratum_euler_characteristic((8,-4), k=2)
+        -427/24
+        sage: a = Stratum((8,-4), k=2).euler_characteristic(); a
+        -17
+        sage: b = Stratum((4,-2), k=1).euler_characteristic(); b
+        -19/24
+        sage: a+b
+        -427/24
     """
     from admcycles.diffstrata import Stratum
     X = Stratum(mu, k=k)
-    return X.euler_characteristic()
+    result = X.euler_characteristic()
+
+    # perform Möbius inversion to obtain full Euler characteristic
+    # from smaller, cached cases
+    G = gcd([mui for mui in mu]+[k])
+    for d in divisors(G):
+        if d < G:
+            result -= moebius(G // d) * stratum_euler_characteristic([mui // (G // d) for mui in mu], k // (G // d))
+    return result 
