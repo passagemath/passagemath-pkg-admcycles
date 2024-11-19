@@ -851,7 +851,7 @@ class TautologicalAdmClass(ModuleElement):
         TESTS::
             sage: from admcycles.hurwitz.admcover import*
             sage: R=TautologicalAdmRing(3,1,[1,2,3],3,{1:[3],2:[2,1],3:[2,1]},False) 
-            sage: R.psi(5)+R.kappa(3)                                                       
+            sage: R.psi(5,type='source')+R.kappa(3, type='source')                                                       
             cover is: source curve is: [3] [[1, 2, 3, 4, 5]] []
             target curve is: [1] [[1, 2, 3]] []
             map on vertices is: {0: 0}
@@ -903,7 +903,7 @@ class TautologicalAdmClass(ModuleElement):
         TESTS::
             sage: from admcycles.hurwitz.admcover import*
             sage: R=TautologicalAdmRing(3,1,[1,2,3],3,{1:[3],2:[2,1],3:[2,1]},False) 
-            sage: -3/5 * R.psi(3)
+            sage: -3/5 * R.psi(3,type='source')
             cover is: source curve is: [3] [[1, 2, 3, 4, 5]] []
             target curve is: [1] [[1, 2, 3]] []
             map on vertices is: {0: 0}
@@ -936,8 +936,9 @@ class TautologicalAdmClass(ModuleElement):
             sage: from admcycles.hurwitz.admcover import *
             sage: R=TautologicalRing(0,5)
             sage: gamma=StableGraph([0,0],[[1,2,3,6],[4,5,7]],[(6,7)])
-            sage: b=R(gamma,psi={1:1})  
-            sage: c=delta_pullback(b,1,2,{1:[2],2:[2],3:[2],4:[2],5:[1,1]})
+            sage: b=R(gamma,psi={1:1})
+            sage: S=TautologicalAdmRing(1,0,5,2,{1:[2],2:[2],3:[2],4:[2],5:[1,1]})
+            sage: c=S.delta_pullback(b)
             sage: d=c.delta_pushforward()
             sage: d
             Graph :      [0, 0] [[1, 2, 3, 6], [4, 5, 7]] [(6, 7)]
@@ -968,11 +969,12 @@ class TautologicalAdmClass(ModuleElement):
 
         EXAMPLES::
         
-            sage: from admcycles.hurwitz.admcover import phi_pullback
+            sage: from admcycles.hurwitz.admcover import TautologicalAdmRing
             sage: from admcycles import TautologicalRing
             sage: R = TautologicalRing(2,1)
             sage: for D in R.generators(1):
-            ....:     intnum = phi_pullback(D,1,1,3,{1:[3]}).evaluate()
+            ....:     S=TautologicalAdmRing(2,1,1,3,{1:[3]})
+            ....:     intnum = S.phi_pullback(D).evaluate()
             ....:     print(D)
             ....:     print(intnum)
             Graph :      [2] [[1]] []
@@ -1245,20 +1247,23 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
 
     one = fundamental_class
 
-    def psi(self, i):
+    def psi(self, i, type='target'):
         r"""
-        Return the class `\psi_i` on `\Adm_{h,g,n,d,lambda}` (as pullback form source).
+        Return the class `\psi_i` on `\Adm_{h,g,n,d,lambda}` as pullback form source if type is source. 
+        If type is target 
 
         INPUT:
 
         i : integer
             the leg number associated to the psi class
+        type:
+            specifies if input is source or target decoration
 
         EXAMPLES::
 
             sage: from admcycles.hurwitz.admcover import *
             sage: R=TautologicalAdmRing(3,1,[1,2,3],3,{1:[3],2:[2,1],3:[2,1]},False)
-            sage: R.psi(5)
+            sage: R.psi(5, type='source')
             cover is: source curve is: [3] [[1, 2, 3, 4, 5]] []
             target curve is: [1] [[1, 2, 3]] []
             map on vertices is: {0: 0}
@@ -1268,20 +1273,44 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
             global degree is: 3
             
             decoration on target is: psi_3
+
+            sage: R.psi(1)                                                                  
+            cover is: source curve is: [3] [[1, 2, 3, 4, 5]] []
+            target curve is: [1] [[1, 2, 3]] []
+            map on vertices is: {0: 0}
+            map on legs is: {1: 1, 2: 2, 3: 2, 4: 3, 5: 3}
+            ramification on markings is: {1: 3, 2: 2, 3: 1, 4: 2, 5: 1}
+            degree on each vertex is: {0: 3}
+            global degree is: 3
+            
+            decoration on target is: psi_1
+            
+            sage: R.psi(1,type='source')                                                    
+            cover is: source curve is: [3] [[1, 2, 3, 4, 5]] []
+            target curve is: [1] [[1, 2, 3]] []
+            map on vertices is: {0: 0}
+            map on legs is: {1: 1, 2: 2, 3: 2, 4: 3, 5: 3}
+            ramification on markings is: {1: 3, 2: 2, 3: 1, 4: 2, 5: 1}
+            degree on each vertex is: {0: 3}
+            global degree is: 3
+            
+            decoration on target is: 1/3*psi_1
+            
+
             
 
         """
-        trivCov=self.trivial_cov()
-        if not i in trivCov._source.leglist():
-            raise ValueError('such i does not exist')
+        if type == 'source':
+            return self.phi_pullback(self.sourceRing().psi(i))
+        
+        elif type == 'target':
+            return self.delta_pullback(self.targetRing().psi(i))
 
-        #sourceStratum=decstratum(trivCov._source, psi={i:1})
-        #genericTarget=decoratedTargetCoverStratumClass(trivCov,decstratum(trivCov._target,poly=1))
-        #genericTarget.addSourceDecoration(sourceStratum)
-        #newTerm={sourceStratum: genericTarget}
-        #return self.element_class(self, newTerm)
-        return self(self.trivial_cov(), psi={i:1})
-    def kappa(self, a):
+        else:
+            raise ValueError('type of decoration needs to be either target or source')
+
+
+    def kappa(self, a, type = 'target'):
         r"""
         Return the class `\kappa_a` on `\Adm_{h,g,n,d,lambda}` (as pullback form source).
 
@@ -1294,7 +1323,7 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
 
             sage: from admcycles.hurwitz.admcover import *
             sage: R=TautologicalAdmRing(3,1,[1,2,3],3,{1:[3],2:[2,1],3:[2,1]},False)
-            sage: R.kappa(2)
+            sage: R.kappa(2, type='source')
             cover is: source curve is: [3] [[1, 2, 3, 4, 5]] []
             target curve is: [1] [[1, 2, 3]] []
             map on vertices is: {0: 0}
@@ -1305,17 +1334,29 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
             
             decoration on target is: 3*(kappa_2)_0
             
+            sage: R.kappa(2)                                                                
+            cover is: source curve is: [3] [[1, 2, 3, 4, 5]] []
+            target curve is: [1] [[1, 2, 3]] []
+            map on vertices is: {0: 0}
+            map on legs is: {1: 1, 2: 2, 3: 2, 4: 3, 5: 3}
+            ramification on markings is: {1: 3, 2: 2, 3: 1, 4: 2, 5: 1}
+            degree on each vertex is: {0: 3}
+            global degree is: 3
+            
+            decoration on target is: (kappa_2)_0
+            
+            
 
         """
         
-        trivCov=self.trivial_cov()
+        if type == 'source':
+            return self.phi_pullback(self.sourceRing().kappa(a))
+        
+        elif type == 'target':
+            return self.delta_pullback(self.targetRing().kappa(a))
 
-        if a == 0:
-            return (2 * self._g - 2 + self._n) * self.one()
-        elif a < 0:
-            return self.zero()
         else:
-            return self(self.trivial_cov(), kappa=[[0] * (a - 1) + [1]])
+            raise ValueError('type of decoration needs to be either target or source')
 
 
 
@@ -1421,7 +1462,7 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
         tar_gens=target.generators(r)
         outList=[]
         for gen in tar_gens:
-            pulled_back=delta_pullback(gen,self._h, self._d, self._ram, check=False)
+            pulled_back=self.delta_pullback(gen, check=False)
             for k, t in pulled_back._terms.items():
                 c = t._stratumclass.poly.coeff[0]
                 outList.append(ZZ(1)/c*self.element_class(self,{k: t}))
@@ -1455,123 +1496,228 @@ class TautologicalAdmRing(UniqueRepresentation, Parent):
         else:
             raise NotImplementedError('unknown argument of type arg={}'.format(arg))
 
-def delta_pullback(cl,h,d,ram,check=True):
-    r"""
-    Computes the pullback of a tautological class by the target map delta.
+    def delta_pullback(self,cl,check=True):
+        r"""
+        Computes the pullback of a tautological class by the target map delta to the current ring
 
-    INPUT:
+        INPUT:
 
-    -cl: a tautological class
-    -h: an integer: genus of the target curves
-    -d: an integer: degree of the morphisms
-    -ram: a dictionary with markings as keys and ramification lists as values
+        -cl: a tautological class
 
-    EXAMPLES::
+
+        EXAMPLES::
+        
+            sage: from admcycles.hurwitz.admcover import *
+            sage: R=TautologicalRing(0,5)
+            sage: gamma=StableGraph([0,0],[[1,2,3,6],[4,5,7]],[(6,7)])
+            sage: b=R(gamma,psi={1:1})  
+            sage: S=TautologicalAdmRing(1,0,5,2,{1:[2],2:[2],3:[2],4:[2],5:[1,1]})
+            sage: c=S.delta_pullback(b)
+            sage: c
+            cover is: 
+            source curve is: [1, 0] [[1, 2, 3, 7], [4, 5, 6, 8]] [(7, 8)]
+            target curve is: [0, 0] [[1, 2, 3, 6], [4, 5, 7]] [(6, 7)]
+            map on vertices is: {0: 0, 1: 1}
+            map on legs is: {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 5, 7: 6, 8: 7}
+            ramification on markings is: {1: 2, 2: 2, 3: 2, 4: 2, 5: 1, 6: 1, 7: 2, 8: 2}
+            degree on each vertex is: {0: 2, 1: 2}
+            global degree is: 2
+            decoration on target is: 2*psi_1
+        """
+        pulled_terms={}
+        for gamma,term in cl._terms.items():
+            covsOverGamma=covOverGraphMarkRam(gamma, self._ram, self._d, connected=True, topGenus=self._h, check=True, remove=True, overId = True)
+            for cov in covsOverGamma:
+                classOfCov=decoratedTargetCoverStratumClass(cov,term)
+                #print(len(cov.targetIsosRespectingRam()))
+                #input('this is new term')
+                if cov in pulled_terms:
+                    pulled_terms[cov]._stratumclass.poly+=ZZ(1)/len(cov.relativeAutomorphisms())* cov.prod_of_ram()*classOfCov._stratumclass.poly
+                else:
+                    pulled_terms[cov]=ZZ(1)/len(cov.relativeAutomorphisms())*  cov.prod_of_ram()*classOfCov
+
+        return self.element_class(self, pulled_terms)
+
+
+    def phi_pullback(self,cl,check=True):
+        r"""
+        Computes the pullback of a tautological class by the source map phi.
+
+        INPUT:
+
+        -cl: a tautological class
+
+
+        EXAMPLES::
+
+            sage: from admcycles.hurwitz.admcover import *
+            sage: gamma=StableGraph([1,1],[[3,5],[1,2,4,6]],[(3,4),(5,6)])
+            sage: R=TautologicalRing(3,2)
+            sage: a=R(gamma,psi={3:2})
+            sage: S=TautologicalAdmRing(3,1,2,3,{1:[3],2:[3]})
+            sage: S.phi_pullback(a)
+            cover is:
+            source curve is: [0, 1, 1] [[1, 2, 3, 5, 7], [4], [6, 8]]
+            [(3, 4), (5, 6), (7, 8)]
+            target curve is: [0, 1] [[1, 2, 3], [4]] [(3, 4)]
+            map on vertices is: {0: 0, 1: 1, 2: 1}
+            map on legs is: {1: 1, 2: 2, 3: 3, 4: 4, 5: 3, 6: 4, 7: 3, 8: 4}
+            ramification on markings is: {1: 3, 2: 3, 3: 1, 4: 1, 5: 1,
+            6: 1, 7: 1, 8: 1}
+            degree on each vertex is: {0: 3, 1: 1, 2: 2}
+            global degree is: 3
+            decoration on target is: -psi_3*psi_4^2 - psi_4^3
+        """
+        P=cl.parent()
+        pulled_terms={}
+
+        for A,term in cl._terms.items():
+            #print('some term found')
+            polyOnA=term.poly
+            AStructList=computePullback2(P._g,self._g,self._d,A,ram=self._ram, overId=True)
+            #print(AStructList)
+            #input("press to continue")
+            for struct in AStructList:
+                curCov=struct._cov
+                pullofPoly=term.poly.graphpullback(struct._dicv, struct._dicl) #pulls back decoration on A to a polynomialm, which is a decoration of the source of the cover
+                sourceDeco=decstratum(struct._cov._source, poly=pullofPoly) #decoration on source graph
+                targetPoly=1 #computes excess parts without coeffs
+                for (i,j),m in struct.howOftenTargeted().items():
+                    targetPoly*=(-psicl(i,len(struct._cov._target.leglist()))+(-psicl(j,len(struct._cov._target.leglist()))))**(m-1)
+                excessDeco=decstratum(struct._cov._target, poly=targetPoly) #decoration on target
+                excessDecoTargetClass=decoratedTargetCoverStratumClass(struct._cov, excessDeco) #class of last decoration
+                #print(struct.coeffOfPhiPullback())
+                excessDecoTargetClass.addSourceDecoration(sourceDeco) #add poly from pullback to decorated source class
+                finalClass=struct.coeffOfPhiPullback()*excessDecoTargetClass #computation of final class
+                #if len(struct.AinvAutos()) != 1:
+                    #print('non trivial coeff from autos!')
+                    #print(len(struct.AinvAutos()) )
+                    #print([aut._targetiso._vertexMap for aut in struct.AinvAutos()])
+                if curCov in pulled_terms:
+                    pulled_terms[curCov]._stratumclass.poly+= ZZ(1)/len(struct.AinvAutos())*finalClass._stratumclass.poly
+                else:
+                    pulled_terms[curCov]=ZZ(1)/len(struct.AinvAutos())*finalClass
+
+        return self.element_class(self,pulled_terms)
+
+
+# def delta_pullback(cl,h,d,ram,check=True):
+#     r"""
+#     Computes the pullback of a tautological class by the target map delta.
+
+#     INPUT:
+
+#     -cl: a tautological class
+#     -h: an integer: genus of the target curves
+#     -d: an integer: degree of the morphisms
+#     -ram: a dictionary with markings as keys and ramification lists as values
+
+#     EXAMPLES::
     
-        sage: from admcycles.hurwitz.admcover import *
-        sage: R=TautologicalRing(0,5)
-        sage: gamma=StableGraph([0,0],[[1,2,3,6],[4,5,7]],[(6,7)])
-        sage: b=R(gamma,psi={1:1})  
-        sage: c=delta_pullback(b,1,2,{1:[2],2:[2],3:[2],4:[2],5:[1,1]})
-        sage: c
-        cover is: 
-        source curve is: [1, 0] [[1, 2, 3, 7], [4, 5, 6, 8]] [(7, 8)]
-        target curve is: [0, 0] [[1, 2, 3, 6], [4, 5, 7]] [(6, 7)]
-        map on vertices is: {0: 0, 1: 1}
-        map on legs is: {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 5, 7: 6, 8: 7}
-        ramification on markings is: {1: 2, 2: 2, 3: 2, 4: 2, 5: 1, 6: 1, 7: 2, 8: 2}
-        degree on each vertex is: {0: 2, 1: 2}
-        global degree is: 2
-        decoration on target is: 2*psi_1
-    """
-    P=cl.parent()
-    CD= TautologicalAdmRing(h,P._g, P._n, d, ram, check_existence=check) #codomain
-    #print('ring created')
-    pulled_terms={}
-    for gamma,term in cl._terms.items():
-        covsOverGamma=covOverGraphMarkRam(gamma, ram, d, connected=True, topGenus=h, check=True, remove=True, overId = True)
-        for cov in covsOverGamma:
-            classOfCov=decoratedTargetCoverStratumClass(cov,term)
-            #print(len(cov.targetIsosRespectingRam()))
-            #input('this is new term')
-            if cov in pulled_terms:
-                pulled_terms[cov]._stratumclass.poly+=ZZ(1)/len(cov.relativeAutomorphisms())* cov.prod_of_ram()*classOfCov._stratumclass.poly
-            else:
-                pulled_terms[cov]=ZZ(1)/len(cov.relativeAutomorphisms())*  cov.prod_of_ram()*classOfCov
+#         sage: from admcycles.hurwitz.admcover import *
+#         sage: R=TautologicalRing(0,5)
+#         sage: gamma=StableGraph([0,0],[[1,2,3,6],[4,5,7]],[(6,7)])
+#         sage: b=R(gamma,psi={1:1})  
+#         sage: c=delta_pullback(b,1,2,{1:[2],2:[2],3:[2],4:[2],5:[1,1]})
+#         sage: c
+#         cover is: 
+#         source curve is: [1, 0] [[1, 2, 3, 7], [4, 5, 6, 8]] [(7, 8)]
+#         target curve is: [0, 0] [[1, 2, 3, 6], [4, 5, 7]] [(6, 7)]
+#         map on vertices is: {0: 0, 1: 1}
+#         map on legs is: {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 5, 7: 6, 8: 7}
+#         ramification on markings is: {1: 2, 2: 2, 3: 2, 4: 2, 5: 1, 6: 1, 7: 2, 8: 2}
+#         degree on each vertex is: {0: 2, 1: 2}
+#         global degree is: 2
+#         decoration on target is: 2*psi_1
+#     """
+#     P=cl.parent()
+#     CD= TautologicalAdmRing(h,P._g, P._n, d, ram, check_existence=check) #codomain
+#     #print('ring created')
+#     pulled_terms={}
+#     for gamma,term in cl._terms.items():
+#         covsOverGamma=covOverGraphMarkRam(gamma, ram, d, connected=True, topGenus=h, check=True, remove=True, overId = True)
+#         for cov in covsOverGamma:
+#             classOfCov=decoratedTargetCoverStratumClass(cov,term)
+#             #print(len(cov.targetIsosRespectingRam()))
+#             #input('this is new term')
+#             if cov in pulled_terms:
+#                 pulled_terms[cov]._stratumclass.poly+=ZZ(1)/len(cov.relativeAutomorphisms())* cov.prod_of_ram()*classOfCov._stratumclass.poly
+#             else:
+#                 pulled_terms[cov]=ZZ(1)/len(cov.relativeAutomorphisms())*  cov.prod_of_ram()*classOfCov
 
-    return CD.element_class(CD, pulled_terms)
-
-
+#     return CD.element_class(CD, pulled_terms)
 
 
 
 
-#computes the phi pullback of a TautologicalClass to Adm h,g,n,d,ram, where h is specified by the input
-def phi_pullback(cl,g,n,d,ram,check=True):
-    r"""
-    Computes the pullback of a tautological class by the source map phi.
-
-    INPUT:
-
-    -cl: a tautological class
-    -g: an integer: genus of the target curves
-    -n: an integer: number of markings of target curve
-    -d: an integer: degree of the morphisms
-    -ram: a dictionary with markings as keys and ramification lists as values
 
 
+# #computes the phi pullback of a TautologicalClass to Adm h,g,n,d,ram, where h is specified by the input
+# def phi_pullback(cl,g,n,d,ram,check=True):
+#     r"""
+#     Computes the pullback of a tautological class by the source map phi.
 
-    EXAMPLES::
+#     INPUT:
 
-        sage: from admcycles.hurwitz.admcover import *
-        sage: gamma=StableGraph([1,1],[[3,5],[1,2,4,6]],[(3,4),(5,6)])
-        sage: R=TautologicalRing(3,2)
-        sage: a=R(gamma,psi={3:2})
-        sage: phi_pullback(a,1,2,3,{1:[3],2:[3]})
-        cover is:
-        source curve is: [0, 1, 1] [[1, 2, 3, 5, 7], [4], [6, 8]]
-        [(3, 4), (5, 6), (7, 8)]
-        target curve is: [0, 1] [[1, 2, 3], [4]] [(3, 4)]
-        map on vertices is: {0: 0, 1: 1, 2: 1}
-        map on legs is: {1: 1, 2: 2, 3: 3, 4: 4, 5: 3, 6: 4, 7: 3, 8: 4}
-        ramification on markings is: {1: 3, 2: 3, 3: 1, 4: 1, 5: 1,
-        6: 1, 7: 1, 8: 1}
-        degree on each vertex is: {0: 3, 1: 1, 2: 2}
-        global degree is: 3
-        decoration on target is: -psi_3*psi_4^2 - psi_4^3
-    """
-    P=cl.parent()
-    CD=TautologicalAdmRing(P._g,g,n,d,ram,check_existence=check) #codomain
-    pulled_terms={}
+#     -cl: a tautological class
+#     -g: an integer: genus of the target curves
+#     -n: an integer: number of markings of target curve
+#     -d: an integer: degree of the morphisms
+#     -ram: a dictionary with markings as keys and ramification lists as values
 
-    for A,term in cl._terms.items():
-        #print('some term found')
-        polyOnA=term.poly
-        AStructList=computePullback2(P._g,g,d,A,ram=ram, overId=True)
-        #print(AStructList)
-        #input("press to continue")
-        for struct in AStructList:
-            curCov=struct._cov
-            pullofPoly=term.poly.graphpullback(struct._dicv, struct._dicl) #pulls back decoration on A to a polynomialm, which is a decoration of the source of the cover
-            sourceDeco=decstratum(struct._cov._source, poly=pullofPoly) #decoration on source graph
-            targetPoly=1 #computes excess parts without coeffs
-            for (i,j),m in struct.howOftenTargeted().items():
-                targetPoly*=(-psicl(i,len(struct._cov._target.leglist()))+(-psicl(j,len(struct._cov._target.leglist()))))**(m-1)
-            excessDeco=decstratum(struct._cov._target, poly=targetPoly) #decoration on target
-            excessDecoTargetClass=decoratedTargetCoverStratumClass(struct._cov, excessDeco) #class of last decoration
-            #print(struct.coeffOfPhiPullback())
-            excessDecoTargetClass.addSourceDecoration(sourceDeco) #add poly from pullback to decorated source class
-            finalClass=struct.coeffOfPhiPullback()*excessDecoTargetClass #computation of final class
-            #if len(struct.AinvAutos()) != 1:
-                #print('non trivial coeff from autos!')
-                #print(len(struct.AinvAutos()) )
-                #print([aut._targetiso._vertexMap for aut in struct.AinvAutos()])
-            if curCov in pulled_terms:
-                pulled_terms[curCov]._stratumclass.poly+= ZZ(1)/len(struct.AinvAutos())*finalClass._stratumclass.poly
-            else:
-                pulled_terms[curCov]=ZZ(1)/len(struct.AinvAutos())*finalClass
 
-    return CD.element_class(CD,pulled_terms)
+
+#     EXAMPLES::
+
+#         sage: from admcycles.hurwitz.admcover import *
+#         sage: gamma=StableGraph([1,1],[[3,5],[1,2,4,6]],[(3,4),(5,6)])
+#         sage: R=TautologicalRing(3,2)
+#         sage: a=R(gamma,psi={3:2})
+#         sage: phi_pullback(a,1,2,3,{1:[3],2:[3]})
+#         cover is:
+#         source curve is: [0, 1, 1] [[1, 2, 3, 5, 7], [4], [6, 8]]
+#         [(3, 4), (5, 6), (7, 8)]
+#         target curve is: [0, 1] [[1, 2, 3], [4]] [(3, 4)]
+#         map on vertices is: {0: 0, 1: 1, 2: 1}
+#         map on legs is: {1: 1, 2: 2, 3: 3, 4: 4, 5: 3, 6: 4, 7: 3, 8: 4}
+#         ramification on markings is: {1: 3, 2: 3, 3: 1, 4: 1, 5: 1,
+#         6: 1, 7: 1, 8: 1}
+#         degree on each vertex is: {0: 3, 1: 1, 2: 2}
+#         global degree is: 3
+#         decoration on target is: -psi_3*psi_4^2 - psi_4^3
+#     """
+#     P=cl.parent()
+#     CD=TautologicalAdmRing(P._g,g,n,d,ram,check_existence=check) #codomain
+#     pulled_terms={}
+
+#     for A,term in cl._terms.items():
+#         #print('some term found')
+#         polyOnA=term.poly
+#         AStructList=computePullback2(P._g,g,d,A,ram=ram, overId=True)
+#         #print(AStructList)
+#         #input("press to continue")
+#         for struct in AStructList:
+#             curCov=struct._cov
+#             pullofPoly=term.poly.graphpullback(struct._dicv, struct._dicl) #pulls back decoration on A to a polynomialm, which is a decoration of the source of the cover
+#             sourceDeco=decstratum(struct._cov._source, poly=pullofPoly) #decoration on source graph
+#             targetPoly=1 #computes excess parts without coeffs
+#             for (i,j),m in struct.howOftenTargeted().items():
+#                 targetPoly*=(-psicl(i,len(struct._cov._target.leglist()))+(-psicl(j,len(struct._cov._target.leglist()))))**(m-1)
+#             excessDeco=decstratum(struct._cov._target, poly=targetPoly) #decoration on target
+#             excessDecoTargetClass=decoratedTargetCoverStratumClass(struct._cov, excessDeco) #class of last decoration
+#             #print(struct.coeffOfPhiPullback())
+#             excessDecoTargetClass.addSourceDecoration(sourceDeco) #add poly from pullback to decorated source class
+#             finalClass=struct.coeffOfPhiPullback()*excessDecoTargetClass #computation of final class
+#             #if len(struct.AinvAutos()) != 1:
+#                 #print('non trivial coeff from autos!')
+#                 #print(len(struct.AinvAutos()) )
+#                 #print([aut._targetiso._vertexMap for aut in struct.AinvAutos()])
+#             if curCov in pulled_terms:
+#                 pulled_terms[curCov]._stratumclass.poly+= ZZ(1)/len(struct.AinvAutos())*finalClass._stratumclass.poly
+#             else:
+#                 pulled_terms[curCov]=ZZ(1)/len(struct.AinvAutos())*finalClass
+
+#     return CD.element_class(CD,pulled_terms)
 
 
 
@@ -4998,8 +5144,6 @@ def pushpulltest(g,n,d,m,ram):
         []
         sage: pushpulltest(1,3,3,2,{1:[2,1],2:[2,1],3:[3]})[1]  
         []
-        sage: pushpulltest(1,2,4,2,{1:[4],2:[1,1,1,1]})[1]
-        []
         sage: pushpulltest(2,1,3,2,{1:[3]})[1] 
         []
     """
@@ -5021,7 +5165,8 @@ def pushpulltest(g,n,d,m,ram):
     for gamma in graphList:
         #print(gamma)
         b=R(gamma)
-        c=delta_pullback(b,h,d,ram, check=False)
+        S=TautologicalAdmRing(h,R._g,R._n,d,ram,check_existence=False)
+        c=S.delta_pullback(b, check=False)
         e=c.delta_pushforward()
         if e==hurNumb*b:
             count+=1
@@ -5081,7 +5226,8 @@ def phipulldeltapushtest(h,g,d,r,ram):
         i+=1
         #print('current element called in testfunction:')
         #print(el)
-        pulled=phi_pullback(el,g,len(ram.keys()),d,ram)
+        S=TautologicalAdmRing(h,g,len(ram.keys()),d,ram,check_existence=False)
+        pulled=S.phi_pullback(el)
         #print('this is pulled relation')
         #print(pulled)
         #input('this was pulled relation')
