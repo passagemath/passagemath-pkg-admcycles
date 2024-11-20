@@ -1,4 +1,3 @@
-from __future__ import absolute_import
 
 from admcycles.diffstrata import (levelgraph, stratatautring,
                                   generalisedstratum, embeddedlevelgraph,

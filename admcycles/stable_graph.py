@@ -3,11 +3,13 @@ r"""
 Stable graphs
 """
 import itertools
-from sage.combinat.permutation import Permutations
 from collections import defaultdict
 
 from sage.misc.misc_c import prod
 
+from sage.structure.sage_object import SageObject
+
+from sage.combinat.permutation import Permutations
 from sage.combinat.subset import Subsets
 from sage.rings.integer_ring import ZZ
 from sage.modules.free_module import FreeModule
@@ -16,9 +18,7 @@ from sage.graphs.graph import Graph
 from sage.rings.all import Integer
 from sage.arith.all import factorial
 from sage.groups.perm_gps.permgroup_named import SymmetricGroup
-from sage.structure.sage_object import SageObject
 
-# graphics:
 from sage.plot.polygon import polygon2d
 from sage.plot.text import text
 from sage.plot.bezier_path import bezier_path
@@ -63,7 +63,7 @@ class StableGraph(SageObject):
         sage: StableGraph([0], [[1]], [])
         [0] [[1]] []
 
-    If the input is invalid a ``ValueError`` is raised::
+    If the input is invalid a :class:`ValueError` is raised::
 
         sage: StableGraph([0, 0], [[1], [2], [3]], [])
         Traceback (most recent call last):
@@ -463,7 +463,7 @@ class StableGraph(SageObject):
         new_legs = [sorted(self.list_markings(invdicv[i])) for i in range(self.num_verts())]
 
         can_edges = []
-        for e0, e1, mult in G.edges():
+        for e0, e1, mult in G.edges(sort=False):
             f0 = dicv[e0]
             f1 = dicv[e1]
             inv = False
@@ -643,7 +643,7 @@ class StableGraph(SageObject):
             sage: gr1.is_isomorphic(gr2)
             False
         """
-        if type(self) != type(other):
+        if type(self) is not type(other):
             raise TypeError
 
         sG, svdat, slegs, spart = self._graph()
@@ -787,7 +787,7 @@ class StableGraph(SageObject):
         Note that there is no check that ``g`` defines a valid automorphism of
         the vertices.
 
-        INPUT::
+        INPUT:
 
         - ``g`` - permutation automorphism of the vertices
 
@@ -817,7 +817,7 @@ class StableGraph(SageObject):
         G, _, edge_to_legs, partition = self._graph()
 
         # promote automorphisms of G as automorphisms of the stable graph
-        for u, v, lab in G.edges():
+        for u, v, lab in G.edges(sort=True):
             gu = g(u)
             gv = g(v)
 
@@ -860,7 +860,7 @@ class StableGraph(SageObject):
 
         S = SymmetricGroup(legs)
         gens = []
-        for u, v, lab in G.edges():
+        for u, v, lab in G.edges(sort=True):
             if lab == 1 and u != v:
                 continue
 
@@ -921,11 +921,9 @@ class StableGraph(SageObject):
         # NOTE: this is too much generators. It is enough to move around the multiple
         # edges in each orbit of the vertex automorphism group.
         S = SymmetricGroup(legs)
-        gens = []
-        for g in self.vertex_automorphism_group().gens():
-            gens.append(self.vertex_automorphism_lift(g, S))
-        for g in self.leg_automorphism_group_vertex_stabilizer().gens():
-            gens.append(g)
+        gens = [self.vertex_automorphism_lift(g, S)
+                for g in self.vertex_automorphism_group().gens()]
+        gens.extend(self.leg_automorphism_group_vertex_stabilizer().gens())
 
         return S.subgroup(gens, *args, **kwds)
 
@@ -965,7 +963,7 @@ class StableGraph(SageObject):
         aut = self.vertex_automorphism_group().cardinality()
 
         # edge automorphism
-        for i, j, lab in G.edges():
+        for i, j, lab in G.edges(sort=False):
             aut *= factorial(lab)
             if i == j:
                 aut *= 2**lab
@@ -1023,12 +1021,59 @@ class StableGraph(SageObject):
             return self._genera[i]
 
     def edges(self, copy=True):
+        r"""
+        Return the list of edges.
+
+        By default, this returns a copy of the corresponding list,
+        set copy=False to obtain the internal variable of the graph.
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+            sage: Gamma = StableGraph([1,1], [[1,2,3,4,5,6],[7,8,9]], [(2,3), (4,5), (6,7)])
+            sage: L = Gamma.edges(); L
+            [(2, 3), (4, 5), (6, 7)]
+            sage: L.append((8,9)); L
+            [(2, 3), (4, 5), (6, 7), (8, 9)]
+            sage: Gamma # not changed by above operation
+            [1, 1] [[1, 2, 3, 4, 5, 6], [7, 8, 9]] [(2, 3), (4, 5), (6, 7)]
+        """
         return self._edges[:] if copy else self._edges
 
     def num_verts(self):
+        r"""
+        Return the number of vertices.
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+            sage: Gamma = StableGraph([1,1], [[1,2,3,4,5,6],[7,8,9]], [(2,3), (4,5), (6,7), (8,9)])
+            sage: Gamma.num_verts()
+            2
+        """
         return len(self._genera)
 
     def legs(self, v=None, copy=True):
+        r"""
+        Return the list of legs at vertex v, or the whole list of
+        legs if v is not specified.
+
+        By default, this returns a copy of the corresponding list(s),
+        set copy=False to obtain the internal variable of the graph.
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+            sage: Gamma = StableGraph([1,1], [[1,2,3,4,5,6],[7,8,9]], [(2,3), (4,5), (6,7)])
+            sage: L = Gamma.legs(0); L
+            [1, 2, 3, 4, 5, 6]
+            sage: L.append(10); L
+            [1, 2, 3, 4, 5, 6, 10]
+            sage: Gamma # not changed by above operation
+            [1, 1] [[1, 2, 3, 4, 5, 6], [7, 8, 9]] [(2, 3), (4, 5), (6, 7)]
+            sage: Gamma.legs()
+            [[1, 2, 3, 4, 5, 6], [7, 8, 9]]
+        """
         if v is None:
             return [l[:] for l in self._legs] if copy else self._legs
         else:
@@ -1040,12 +1085,26 @@ class StableGraph(SageObject):
     def num_edges(self):
         r"""
         Return the number of edges.
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+            sage: Gamma = StableGraph([1,1], [[1,2,3,4,5,6],[7,8,9]], [(2,3), (4,5), (6,7), (8,9)])
+            sage: Gamma.num_edges()
+            4
         """
         return len(self._edges)
 
     def num_loops(self):
         r"""
         Return the number of loops (ie edges attached twice to a vertex).
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+            sage: Gamma = StableGraph([1,1], [[1,2,3,4,5,6],[7,8,9]], [(2,3), (4,5), (6,7), (8,9)])
+            sage: Gamma.num_loops()
+            3
         """
         n = 0
         for h0, h1 in self._edges:
@@ -1054,7 +1113,17 @@ class StableGraph(SageObject):
 
     def num_legs(self, i=None):
         r"""
-        Return the number of legs.
+        Return the number of legs at vertex i, or the total number of legs
+        if i is not specified.
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+            sage: Gamma = StableGraph([0,2], [[1,2,3,4],[6,8]], [(4,6)])
+            sage: Gamma.num_legs(0)
+            4
+            sage: Gamma.num_legs()
+            6
         """
         if i is None:
             return sum(len(l) for l in self._legs)
@@ -1150,7 +1219,16 @@ class StableGraph(SageObject):
 
     def vertex(self, l):
         r"""
-        Return vertex number of leg l
+        Return vertex number of leg l.
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+            sage: Gamma = StableGraph([0,2], [[1,2,3,4],[6,8]], [(4,6)])
+            sage: Gamma.vertex(1)
+            0
+            sage: Gamma.vertex(6)
+            1
         """
         for v in range(len(self._legs)):
             if l in self._legs[v]:
@@ -1229,6 +1307,13 @@ class StableGraph(SageObject):
     def forget_markings(self, markings):
         r"""
         Erase all legs in the list markings, do not check if this gives well-defined graph
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+            sage: Gamma = StableGraph([0,2], [[1,2,3,4],[6,8]], [(4,6)], mutable=True)
+            sage: Gamma.forget_markings([1,3,8])
+            [0, 2] [[2, 4], [6]] [(4, 6)]
         """
         if not self._mutable:
             raise ValueError("the graph is not mutable; use a copy instead")
@@ -1417,8 +1502,7 @@ class StableGraph(SageObject):
         """
         if v is None:
             for v in range(self.num_verts()):
-                for h in self.degenerations(v, mutable):
-                    yield h
+                yield from self.degenerations(v, mutable)
             return
 
         g = self._genera[v]
@@ -1437,7 +1521,7 @@ class StableGraph(SageObject):
             for M in Subsets(set(self._legs[v])):
                 if (g1 == 0 and len(M) < 2) or \
                    (g == g1 and l - len(M) < 2) or \
-                   (2 * g1 == g and l > 0 and (not self._legs[v][0] in M)):
+                   (2 * g1 == g and l > 0 and (self._legs[v][0] not in M)):
                     continue
                 G = self.copy()
                 G.degenerate_sep(v, g1, M)
@@ -1656,7 +1740,7 @@ class StableGraph(SageObject):
 
     def contract_edge(self, e, adddata=False):
         r"""
-        Contracts the edge e=(e0,e1).
+        Contracts the edge e=(e0,e1) or the list of edges e.
 
         This method returns nothing by default. But if ``adddata`` is set to
         ``True``, then it returns a tuple ``(av, edgegraph, vnum)`` where
@@ -1673,6 +1757,8 @@ class StableGraph(SageObject):
 
           - ``diccv`` is a dictionary mapping old vertex numbers to new vertex
             numbers
+
+        When e is a list of edges, only ``diccv`` is returned.
 
         EXAMPLES::
 
@@ -1705,9 +1791,35 @@ class StableGraph(SageObject):
             Traceback (most recent call last):
             ...
             ValueError: the graph is not mutable; use a copy instead
+
+        Contracting multiple edges at once::
+
+            sage: from admcycles import StableGraph
+            sage: G = StableGraph([0,1,2],[[1,2,3,4],[5,6],[7]],[(2,3),(4,5),(6,7)],mutable=True)
+            sage: G.contract_edge([(2,3),(4,5)],adddata=True)
+            {0: 0, 1: 0, 2: 1}
+            sage: G
+            [2, 2] [[1, 6], [7]] [(6, 7)]
+            sage: G.contract_edge([(6,7)])
+            sage: G
+            [4] [[1]] []
+            sage: G.contract_edge([],adddata=True)
+            {0: 0}
         """
         if not self._mutable:
             raise ValueError("the graph is not mutable; use a copy instead")
+
+        if len(e) == 0 or isinstance(e[0], tuple):
+            # e is a list of edges
+            if adddata:
+                diccv = {i: i for i in range(self.num_verts())}
+                for ed in e:
+                    _, _, _, dicnew = self.contract_edge(ed, adddata=True)
+                    diccv = {i: dicnew[diccv[i]] for i in diccv}
+                return diccv
+            for ed in e:
+                self.contract_edge(ed)
+            return None
 
         v0 = self.vertex(e[0])
         v1 = self.vertex(e[1])
@@ -1757,6 +1869,24 @@ class StableGraph(SageObject):
 
         - every leg of i is also a leg in Gr
         - every leg of Gr that is not a leg of i in self gets a new name
+
+        EXAMPLES::
+
+            sage: from admcycles import StableGraph
+            sage: Gamma = StableGraph([2,1], [[1,2,3,4],[5]], [(2,3),(4,5)], mutable=True)
+            sage: Gr = StableGraph([0,1,1], [[1,2,5],[6,3,7],[8,4]], [(5,6),(7,8)])
+            sage: divGr=dict()
+            sage: divs=dict()
+            sage: dil=dict()
+            sage: Gamma.glue_vertex(0, Gr, divGr, divs, dil)
+            sage: Gamma
+            [1, 0, 1, 1] [[5], [1, 2, 10], [3, 11, 12], [4, 9]] [(4, 5), (9, 12), (10, 11)]
+            sage: divGr
+            {0: 1, 1: 2, 2: 3}
+            sage: divs
+            {1: 0}
+            sage: dil
+            {5: 10, 6: 11, 7: 12, 8: 9}
         """
         if not self._mutable:
             raise ValueError("the graph is not mutable; use a copy instead")
@@ -1805,6 +1935,30 @@ class StableGraph(SageObject):
 
         self.tidy_up()
 
+    def subset_valence(self, V):
+        r"""
+        Computes the number of edges between V and its complement,
+        for V a subset of the vertices of the StableGraph.
+
+        INPUT:
+
+        - ``V`` -- (list) List of vertices of the StableGraph.
+
+        EXAMPLES::
+
+            sage: from admcycles.logtaut import *
+            sage: PG = PicGraph([1,2,1],[[1,2],[3,4],[5]],[(2,3),(4,5)], [4,-1,-1])
+            sage: PG.subset_valence([0])
+            1
+        """
+        if len(V) == len(self.genera()) or len(V) == 0:
+            return ZZ(0)
+        # return self.extract_subgraph(V)[0].edges()
+        EV = len((self.extract_subgraph(V)[0]).edges())
+        Vc = [i for i in range(len(self.genera())) if i not in V]
+        EVc = len((self.extract_subgraph(Vc)[0]).edges())
+        return len(self.edges()) - EV - EVc
+
     # TODO: overlaps with relabel
     def reorder_vertices(self, vord):
         r"""
@@ -1841,7 +1995,7 @@ class StableGraph(SageObject):
             sage: gam.extract_subgraph([0])
             ([3] [[1, 2, 3]] [], {0: 0}, {1: 1, 3: 2, 7: 3})
         """
-        attachedlegs = set(l for v in vertices for l in self._legs[v])
+        attachedlegs = {l for v in vertices for l in self._legs[v]}
         if outgoing_legs is None:
             alllegs = attachedlegs.copy()
             for (e0, e1) in self._edges:
@@ -2544,7 +2698,7 @@ def GraphIsom(G, H, check=False):
             return []
         P = Permutations(len(gdG[gd]))
         ind = list(range(len(gdG[gd])))
-        VertIm += [[{gdG[gd][i]:gdH[gd][p[i] - 1] for i in ind} for p in P]]
+        VertIm += [[{gdG[gd][i]: gdH[gd][p[i] - 1] for i in ind} for p in P]]
 
     # Now VertIm is a list of the form [[{0:0, 1:1},{0:1, 1:0}], [{2:2}]]
     # Iterate over all possible combinations

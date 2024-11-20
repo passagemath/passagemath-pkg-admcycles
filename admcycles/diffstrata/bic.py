@@ -1,17 +1,14 @@
-from __future__ import print_function
-
 import itertools
-from math import ceil
-
-from sympy.utilities.iterables import partitions, permutations, multiset_partitions
+from collections import defaultdict
 
 # pylint does not know sage
 from sage.graphs.graph import Graph  # pylint: disable=import-error
 # sage documentation says compositions are better than OrderedPartitions,
 # no idea why....
-from sage.combinat.composition import Compositions as sage_part  # pylint: disable=import-error
-from sage.combinat.partition import OrderedPartitions  # pylint: disable=import-error
-from sage.misc.cachefunc import cached_function  # pylint: disable=import-error
+from sage.combinat.partition import Partitions, OrderedPartitions  # pylint: disable=import-error
+from sage.combinat.set_partition import SetPartitions  # pylint: disable=import-error
+from sage.combinat.permutation import Permutations  # pylint: disable=import-error
+from sage.misc.mrange import cartesian_product_iterator  # pylin: disable=import-error
 
 import admcycles.diffstrata.levelgraph
 from admcycles.diffstrata.sig import Signature
@@ -37,7 +34,7 @@ def SageGraph(gr):
 
 
 def bics(g, orders):
-    """
+    r"""
     Generate BICs for stratum with signature orders of genus g.
 
     DO NOT USE!!! USE bic_alt instead!!!
@@ -52,7 +49,7 @@ def bics(g, orders):
     print('WARNING! This is not the normal BIC generation algorithm!')
     print("Only use if you know what you're doing!")
     n = len(orders)
-    bound = g + n
+    bound = min(g + n, 3 * g - 3 + n)
     result = []  # list of levelgraphs
     orderdict = {i + 1: orders[i] for i in range(n)}
 
@@ -92,12 +89,11 @@ def bics_on_bipgr(gr, vertup, vertdown, orderdict):
               for ll in gr.legs(copy=False)]  # list of half-edges of each vertex
     # list (with len numvert) of orders that need to be provided by pole
     # orders of half-edges (not legs)
-    degs = []
-    for v in range(numvert):
-        degs.append(2 * gr.genera(v) - 2 - sum([orderdict[l]
-                                                for l in gr.list_markings(v)]))
-        # if degs<0:
-        #     return []
+    degs = [2 * gr.genera(v) - 2 - sum([orderdict[l]
+                                        for l in gr.list_markings(v)])
+            for v in range(numvert)]
+    # if degs < 0:
+    #     return []
 
     weightparts = []
     for v in vertup:
@@ -119,13 +115,15 @@ def bics_on_bipgr(gr, vertup, vertdown, orderdict):
             gr.genera(
                 copy=False), gr.legs(
                 copy=False), gr.edges(
-                copy=False), poleorders, levels, quiet=True)
-        if CandGraph.is_legal(True) and CandGraph.checkadmissible(True):
+                copy=False), poleorders, levels)
+        if CandGraph.is_legal() and CandGraph.checkadmissible(True):
             result.append(CandGraph)
     return result
 
 
 def new_list_strata(g, n, r):
+    if r < 0 or r > 3 * g - 3 + n:
+        raise ValueError('r out of range')
     return [lis[0] for lis in admcycles.admcycles.degeneration_graph(int(g), n, r)[
         0][r]]
 
@@ -139,9 +137,383 @@ def new_list_strata(g, n, r):
 ############################################################
 
 
-@cached_function
-def bic_alt_noiso(sig):
+def MultisetPartitions(S, k=None):
+    r"""
+    Return all partitions of the multiset S.
+    If k is given, return only partitions of length k.
+
+    EXAMPLES::
+
+        sage: from admcycles.diffstrata.bic import MultisetPartitions
+        sage: sorted(MultisetPartitions([1, 1]))
+        [((1,), (1,)), ((1, 1),)]
+
+        sage: list(MultisetPartitions([1, 1], 2))
+        [((1,), (1,))]
+
+        sage: sorted(MultisetPartitions([1, 1, 2], 2))
+        [((1,), (1, 2)), ((1, 1), (2,))]
+
+        sage: list(MultisetPartitions([1], 2))
+        []
     """
+    if k is not None and len(S) < k:
+        return
+
+    seen = set()
+    for int_part in SetPartitions(list(range(len(S))), k):
+        part = tuple(sorted(tuple(sorted(S[i] for i in p)) for p in int_part))
+        if part in seen:
+            continue
+        seen.add(part)
+        yield part
+
+
+def OrderedMultisetPartitions(S, k):
+    r"""
+    Return all partitions of the multiset S of length k.
+
+    EXAMPLES::
+
+        sage: from admcycles.diffstrata.bic import OrderedMultisetPartitions
+        sage: list(OrderedMultisetPartitions([1, 1], 2))
+        [((1,), (1,))]
+
+        sage: sorted(OrderedMultisetPartitions([1, 1, 2], 2))
+        [((1,), (1, 2)), ((1, 1), (2,)), ((1, 2), (1,)), ((2,), (1, 1))]
+    """
+    seen = set()
+    for part in MultisetPartitions(S, k):
+        for perm in Permutations(part):
+            perm = tuple(perm)
+            if perm in seen:
+                continue
+            seen.add(perm)
+            yield perm
+
+
+def OrderedMultisetPartitionsWithEmpty(S, k):
+    r"""
+    Return all partitions of S in k sets, including partitions
+    where the sets are empty.
+
+    EXAMPLES::
+
+        sage: from admcycles.diffstrata.bic import OrderedMultisetPartitionsWithEmpty
+        sage: list(OrderedMultisetPartitionsWithEmpty([], 2))
+        [((), ())]
+
+        sage: sorted(OrderedMultisetPartitionsWithEmpty([1, 2], 2))
+        [((), (1, 2)), ((1,), (2,)), ((1, 2), ()), ((2,), (1,))]
+
+        sage: sorted(OrderedMultisetPartitionsWithEmpty([1, 1], 2))
+        [((), (1, 1)), ((1,), (1,)), ((1, 1), ())]
+    """
+
+    if not S:
+        yield tuple(() for _ in range(k))
+        return
+
+    seen = set()
+
+    for kk in range(1, min(k, len(S)) + 1):
+        for part in MultisetPartitions(S, kk):
+            # We iterate over all permuations (a_0, ..., a_kk) of length kk of
+            # the numbers 0..k-1.
+            # At position a_i write the element i of the current partition,
+            # all other positions are filled with empty tuples.
+            for perm in Permutations(range(k), kk):
+                perm_dict = {j: i for i, j in enumerate(perm)}
+                res = tuple(part[perm_dict[i]] if i in perm_dict else ()
+                            for i in range(k))
+                if res in seen:
+                    continue
+                seen.add(res)
+                yield tuple(res)
+
+
+def possible_bottom_levels(k, g_bottom, marked_points_bottom):
+    r"""
+    Yields all possible bottom levels as a tuple of lists
+    (genera, marked_points, sum_orders_edges).
+
+    EXAMPLES::
+
+        sage: from admcycles.diffstrata.bic import possible_bottom_levels
+        sage: list(possible_bottom_levels(1, 0, [0, 0, 0, 0]))
+        [((0,), ((0, 0, 0, 0),), (-2,)), ((0, 0), ((0, 0), (0, 0)), (-2, -2))]
+
+        sage: list(possible_bottom_levels(1, 2, [2, 2]))
+        [((2,), ((2, 2),), (-2,)), ((1, 1), ((2,), (2,)), (-2, -2))]
+
+        sage: list(possible_bottom_levels(1, 1, [0, 2, 2]))
+        [((1,), ((0, 2, 2),), (-4,)),
+         ((1, 0), ((0, 2), (2,)), (-2, -4)),
+         ((1, 0), ((2,), (0, 2)), (-2, -4))]
+
+        sage: list(possible_bottom_levels(1, 2, []))
+        []
+
+        sage: list(possible_bottom_levels(2, 2, [2, 2]))
+        []
+
+        sage: list(possible_bottom_levels(1, 0, [0]))
+        []
+
+        sage: list(possible_bottom_levels(1, 0, []))
+        []
+    """
+    # Catch a pathological case early
+    if g_bottom == 0 and not marked_points_bottom:
+        return
+
+    # For faster computation, we cache the set partitions of all
+    # marked points of length up to g_bottom + 1.
+    # More precisely, we cache only those where the sum of the entries in
+    # each of the first g_bottom subsets are at least k+1 and the last
+    # subset is allowed to be the empty set.
+
+    if g_bottom == 0:
+        parts = [[[marked_points_bottom]]]
+    else:
+        parts = [[] for _ in range(g_bottom + 1)]
+        for l in range(1, g_bottom + 1):
+            for part in OrderedMultisetPartitions(marked_points_bottom, l):
+                if any(sum(p) < k + 1 for p in part):
+                    continue
+                parts[l].append(list(part) + [[]])
+            for part in OrderedMultisetPartitions(marked_points_bottom, l + 1):
+                if any(sum(p) < k + 1 for p in part[:-1]):
+                    continue
+                parts[l].append(list(part))
+
+    # Now replace the last subset with a list of possible distributions
+    # to P1's.
+    # If the sum of the values on a P1 is < 2k there need to be at
+    # least two marked
+    # points (in this case there must be a single edge downwards),
+    # otherwise there need to be at least one marked point.
+    parts2 = [[] for _ in range(len(parts))]
+    for l in range(len(parts)):
+        for part in parts[l]:
+            if not part[-1]:
+                # All legs are already distributed to the vertices
+                # with g >= 1.
+                parts2[l].append(part)
+                continue
+            for Ppart in MultisetPartitions(part[-1]):
+                PpartSum = [sum(p) for p in Ppart]
+                if any(s < 1 - k for s in PpartSum):
+                    continue
+                if any(s < 2 and len(p) == 1
+                       for s, p in zip(PpartSum, Ppart)):
+                    continue
+                parts2[l].append(part[:-1] + [Ppart])
+
+    seen = set()
+
+    def canonicalize(genera, marked_points):
+        assert len(genera) == len(marked_points)
+        # The genera should already be sorted in descending order. Check it!
+        assert all(genera[i] >= genera[i + 1] for i in range(len(genera) - 1))
+        marked_points = [tuple(sorted(m)) for m in marked_points]
+        while True:
+            changed = False
+            for i in range(len(genera) - 1):
+                if genera[i] != genera[i + 1]:
+                    continue
+                if marked_points[i] > marked_points[i + 1]:
+                    tmp = marked_points[i]
+                    marked_points[i] = marked_points[i + 1]
+                    marked_points[i + 1] = tmp
+                    changed = True
+            if not changed:
+                return (tuple(genera), tuple(marked_points))
+
+    for genPart in Partitions(g_bottom):
+        genPart = sorted(genPart)
+        genPart.reverse()  # Make the order descinding
+        for part in parts2[len(genPart)]:
+            num_rational_comps = len(part[-1])
+            genera = genPart + [0 for _ in range(num_rational_comps)]
+            marked_points = part[:-1] + list(part[-1])
+            # The edges add at least one pole of order -k-1. We discard the current combination if the
+            # sum of the current orders is already to low.
+            sum_ords = [sum(ms) for ms in marked_points]
+            if any(k * (2 * g - 2) > s - k - 1 for g, s in zip(genera, sum_ords)):
+                continue
+            res = canonicalize(genera, marked_points)
+            if res not in seen:
+                seen.add(res)
+                sum_edge_orders = tuple(k * (2 * g - 2) - s for g, s in zip(genera, sum_ords))
+                yield (res[0], res[1], sum_edge_orders)
+
+
+def possible_edges(k, edge_orders_bottom):
+    r"""
+    For a given tuple of edge orders at the bottom level (as returned
+    as the third value by possible_bottom_levels) yield all
+    possible combination of edges, given by a tuple of tuple of
+    k-enhancements.
+
+    EXAMPLES::
+
+        sage: from admcycles.diffstrata.bic import possible_edges
+        sage: list(possible_edges(1, (-2,)))
+        [((1,),)]
+
+        sage: list(possible_edges(1, (-2, -2)))
+        [((1,), (1,))]
+
+        sage: list(possible_edges(2, (-5,)))
+        [((3,),)]
+
+        sage: list(possible_edges(2, (0,)))
+        [((),)]
+    """
+    for part in cartesian_product_iterator([Partitions(-o, min_part=k + 1) for o in edge_orders_bottom]):
+        # Part is a tuple of tuples of the negativ of the orders of the edges at bottom level.
+        # We want a tuple of tuples of k-enhancements.
+        yield tuple(tuple(abs(-o + k) for o in p) for p in part)
+
+    # TODO: is there a good way to remove duplicates here?
+    # (Duplicates may only appear if the bottom level has multiple "similar"
+    # vertices.)
+
+
+def possible_top_levels(k, g_top, num_verts, marked_points_top, ord_edges):
+    r"""
+    Yields all possible top levels as a tuple of lists
+    (genera, marked_points, edges),
+    where edges is given as list of indices is ord_edges.
+
+    EXAMPLES::
+
+        sage: from admcycles.diffstrata.bic import possible_top_levels
+        sage: list(possible_top_levels(1, 2, 2, (), ((0, 0),)))
+        [((1, 1), ((), ()), (((0, 0),), ((0, 1),)))]
+
+        sage: list(possible_top_levels(1, 2, 2, (), ((0,), (0,),)))
+        [((1, 1), ((), ()), (((0, 0),), ((1, 0),)))]
+
+        sage: list(possible_top_levels(1, 3, 2, (2,), ((0, 0),)))
+        [((2, 1), ((2,), ()), (((0, 0),), ((0, 1),))),
+         ((1, 2), ((), (2,)), (((0, 0),), ((0, 1),)))]
+
+        sage: list(possible_top_levels(1, 0, 2, (-4,), ((0, 0),)))
+        []
+
+        sage: list(possible_top_levels(2, 3, 2, (2,), ((2, 0),)))
+        [((2, 1), ((2,), ()), (((0, 0),), ((0, 1),)))]
+    """
+    # Return early if there is no solution
+    if g_top != (sum(marked_points_top) + sum(e for es in ord_edges for e in es)) / (k * 2) + num_verts:
+        return
+
+    # Each component needs at least one edge
+    edge_indices = [(v_bot, i) for v_bot in range(len(ord_edges))
+                    for i in range(len(ord_edges[v_bot]))]
+    for edges in SetPartitions(edge_indices, num_verts):
+        # Now distribute the marked points
+        for marked_points in OrderedMultisetPartitionsWithEmpty(marked_points_top, num_verts):
+            # If the sum at each vertex is not divisible by 2k, discard the current partition
+            if any((sum(ms) + sum(ord_edges[v_bot][e] for v_bot, e in es)) % (2 * k) != 0
+                    for ms, es in zip(marked_points, edges)):
+                continue
+            # The partition look valid, calculate the genera
+            genera = tuple((sum(ms) + sum(ord_edges[v_bot][e] for v_bot, e in es)) / (2 * k) + 1
+                           for ms, es in zip(marked_points, edges))
+            # Check that all genera are >= 0
+            if any(g < 0 for g in genera):
+                continue
+            # Check that all rational components are stable
+            if any(g == 0 and len(es) + len(ms) < 3 for g, es, ms in zip(genera, edges, marked_points)):
+                continue
+            edges = tuple(tuple(es) for es in edges)
+            yield (genera, marked_points, edges)
+
+
+def construct_graphs(sig, bottom_level, edges, top_level):
+    # The genera
+    genera = top_level[0] + bottom_level[0]
+    levels = [0 for _ in top_level[0]] + [-1 for _ in bottom_level[0]]
+
+    # We first number the edges comming from marked points
+    marked_point_orders = top_level[1] + bottom_level[1]
+    legs = [[] for _ in genera]
+    poleorders = {}
+    l = 1
+    for v, mpo in enumerate(marked_point_orders):
+        for o in mpo:
+            legs[v].append(l)
+            poleorders[l] = o
+            l += 1
+
+    # Now we handle the edges.
+    # Recall that top_level[2] is a list of list with entries of the form (v_bot, i),
+    # refering the the i-th edge for the vertes v_bot, i.e. the entry edges[v_bot][i].
+    num_vertices_top_level = len(top_level[0])
+    edges_graph = []
+    for v_top, es in enumerate(top_level[2]):
+        for v_bot, e in es:
+            legs[v_top].append(l)
+            legs[v_bot + num_vertices_top_level].append(l + 1)
+            enh = edges[v_bot][e]
+            poleorders[l] = enh - sig.k
+            poleorders[l + 1] = -enh - sig.k
+            # Some parts of the code expect the first index of the edge
+            # to be the leg on lower level.
+            # TODO: either improve the code such that the order does not matter
+            # or at least correctly document and test it!!!
+            edges_graph.append((l, l + 1))
+            l += 2
+
+    # Up to now, we have completely ignored the order of the marked points.
+    # We need to relabel them to match all possible orders of the stratum.
+    ord_to_sig_index = defaultdict(list)
+    for i, o in enumerate(sig.sig):
+        ord_to_sig_index[o].append(i + 1)
+    ord_to_leg = defaultdict(list)
+    for i in range(1, len(sig.sig) + 1):
+        o = poleorders[i]
+        ord_to_leg[o].append(i)
+    assert sorted(ord_to_leg.keys()) == sorted(ord_to_sig_index.keys())
+    orders = ord_to_leg.keys()
+    # We iterate over the cartesian product of all permutations of the numers (0, ..., o_i-1)
+    # where o_i is the multiplicity the order o appears in the signature.
+    first_permutation = True
+    # A lot of permutations give isomorphic graph. TODO maybe figure this out befor creating all the graphs?
+    found = []
+    for mapping_perm in cartesian_product_iterator([
+            list(Permutations(list(range(len(ord_to_leg[o]))))) for o in orders]):
+        # We build a dict "mapping", such that mapping[l] is the index (counted form 1!)
+        # in the signature the leg l should be mapped to.
+        mapping = {}
+        for o, perm in zip(orders, mapping_perm):
+            for i, l in enumerate(ord_to_leg[o]):
+                mapping[l] = ord_to_sig_index[o][perm[i]]
+        legs_perm = [[mapping[l] if l in mapping else l for l in ls] for ls in legs]
+        poleorders_perm = {}
+        for l in poleorders:
+            if l in mapping:
+                poleorders_perm[mapping[l]] = poleorders[l]
+            else:
+                poleorders_perm[l] = poleorders[l]
+        for l in range(1, len(sig.sig) + 1):
+            assert poleorders_perm[l] == sig.sig[l - 1]
+
+        graph = admcycles.diffstrata.levelgraph.LevelGraph(genera, legs_perm, edges_graph, poleorders_perm, levels, sig.k)
+        if first_permutation:
+            if not graph.is_legal():
+                return
+            first_permutation = False
+        if not any(gr.is_isomorphic(graph) for gr in found):
+            found.append(graph)
+            yield graph
+
+
+def bic_alt_noiso(sig):
+    r"""
     Construct all non-horizontal divisors in the stratum sig.
 
     More precisely, each BIC is LevelGraph with two levels numbered 0, -1
@@ -190,262 +562,63 @@ def bic_alt_noiso(sig):
     """
     if isinstance(sig, tuple):
         sig = Signature(sig)
-    # for keeping track of the numbered half-edges, we remember the index
-    zeros = [i + 1 for i, a in enumerate(sig.sig) if a > 0]
-    z = sig.z
-    poles = [i + 1 for i, a in enumerate(sig.sig) if a < 0]
-    p = sig.p
-    marked_points = [i + 1 for i, a in enumerate(sig.sig) if a == 0]
-    mp = len(marked_points)
-    g = sig.g
-    orders = {i + 1: ord for i, ord in enumerate(sig.sig)}
-
-    n = sig.n
 
     if sig.k == 1:
         # As every g=0 top component needs at least one pole, the bottom max
         # depends on this:
-        if p > 0:
-            g_bot_max = g
+        if sig.p > 0:
+            g_bot_max = sig.g
             g_top_min = 0
-            pole_ind = [0, 1]
         else:
-            g_bot_max = g - 1
+            g_bot_max = sig.g - 1
             g_top_min = 1
-            pole_ind = [0]  # poles don't need to be distributed...
-    elif sig.k == 2:
-        # For quadratic differentials, g=0 top components without poles are
-        # possible.
-        g_bot_max = g
-        g_top_min = 0
-        pole_ind = [0, 1] if p > 0 else [0]
     else:
-        raise ValueError("Not implemented for k>2")
+        # For k>1-differentials, g=0 top components without poles are
+        # possible.
+        g_bot_max = sig.g
+        g_top_min = 0
 
-    only_even = sig.k == 2 and sig.difftype == "gs"
+    found = set()
 
-    found = []
-
-    for bot_comp_len in range(1, z + mp + 1):
-        # every component on bottom level needs at least one zero or two marked points
-        # (in case it's genus 0 and has only one edge with a pole of order -2k going up...)
-        # Therefore, we split the zeros into top and bottom and distribute
-        # these:
-        for parts in itertools.chain(
-                multiset_partitions(zeros, 2), iter([[zeros, []]])):
-            for i in [0, 1]:
-                if mp > 0 or len(parts[i]) >= bot_comp_len:
-                    bottom_zeros = parts[i]
-                    top_zeros = parts[1 - i]
-                else:
+    for g_bot, (marked_points_bottom, marked_points_top) in cartesian_product_iterator([
+            list(range(g_bot_max + 1)),
+            list(OrderedMultisetPartitionsWithEmpty(sig.sig, 2))]):
+        for bottom_level in possible_bottom_levels(sig.k, g_bot, marked_points_bottom):
+            for edges in possible_edges(sig.k, bottom_level[2]):
+                # Check that rational components on bottom level are stable
+                if any(g == 0 and len(ms) + len(es) < 3
+                        for g, ms, es in zip(bottom_level[0], bottom_level[1], edges)):
                     continue
-                # if there are no marked points, every component needs a zero
-                # otherwise we are more flexible (this could be improved, but
-                # is good enoug for now)
-                if mp == 0:
-                    bot_zero_gen = _distribute_fully(
-                        bottom_zeros, bot_comp_len)
-                else:
-                    bot_zero_gen = _distribute_points(
-                        bottom_zeros, bot_comp_len)
-                for distr_bot_zeros in bot_zero_gen:
-                    # partition genus into top, bottom and graph:
-                    for total_g_bot in range(g_bot_max + 1):
-                        for total_g_top in range(
-                                g_top_min, g - total_g_bot + 1):
-                            total_g_graph = g - total_g_bot - total_g_top
-                            # partition bottom genus into components
-                            for distr_bot_g in _distribute_part_ordered(
-                                    total_g_bot, bot_comp_len):
-                                # first test:
-                                # orders on each component must add up to k(2g-2), from now on only poles get
-                                # added and we need at least one edge going up (adding at least a pole of order -(k+1))
-                                # So if sum(zeros) < k(2g-2)+(k+1), we're
-                                # screwed
-                                if not all(sum(orders[bz] for bz in distr_bot_zeros[c]) >= sig.k * (
-                                        distr_bot_g[c] - 2) + sig.k + 1 for c in range(bot_comp_len)):
-                                    continue
-                                # start distributing poles, first between top
-                                # and bottom:
-                                for pole_parts in itertools.chain(
-                                        multiset_partitions(poles, 2), iter([[poles, []]])):
-                                    for ip in pole_ind:  # no poles => nothing to distribute
-                                        bottom_poles = pole_parts[ip]
-                                        top_poles = pole_parts[1 - ip]
-                                        # if k == 1, poles on top necessary for g=0 components
-                                        if sig.k == 1 and total_g_top == 0 and len(
-                                                top_poles) == 0:
-                                            continue
-                                        # poles are optional (i.e. not every vertex needs a pole)
-                                        for distr_bot_poles in _distribute_points(
-                                                bottom_poles, bot_comp_len):
-                                            # we save the "space" left to distribute among poles from
-                                            # half-edges:
-                                            spaces_bot = [(-sum(orders[tz] for tz in distr_bot_zeros[c])
-                                                           - sum(orders[tp] for tp in distr_bot_poles[c])
-                                                           + sig.k * (2 * distr_bot_g[c] - 2)) for c in range(bot_comp_len)]
-                                            # retest: each space must be at least -(k+1)
-                                            if not all(s <= -(sig.k + 1)
-                                                       for s in spaces_bot):
-                                                continue
-                                            # get the total orders of poles on the top components.
-                                            # Note that for k>1 there are poles coming from the edges.
-                                            if sig.k == 1:
-                                                # the total order of all poles on the top components
-                                                max_total_pole_order_top = sum(
-                                                    orders[p] for p in top_poles)
-                                                # the maximal number of poles on the top components
-                                                max_poles_top = len(top_poles)
-                                            elif sig.k == 2:
-                                                # we get poles of order -1 from edges at the top iff we can
-                                                # add edges with poles of order -3 at the bottom end
-                                                max_poles_from_edges = sum(
-                                                    [(-s / 3) if s % 3 == 0 else (int(-s / 3) - 1) for s in spaces_bot])
-                                                max_total_pole_order_top = sum(
-                                                    orders[p] for p in top_poles) - max_poles_from_edges
-                                                max_poles_top = len(
-                                                    top_poles) + max_poles_from_edges
-                                            else:
-                                                raise ValueError(
-                                                    "Not implemented for k>2")
-                                            # each g=0 component on top level needs at least poles of total order -2*k
-                                            max_g0_top = min(
-                                                int(-max_total_pole_order_top / (2 * sig.k)), max_poles_top)
-                                            # iterate over top components
-                                            for top_comp_len in range(
-                                                    1, total_g_top + max_g0_top + 1):
-                                                # now we know all vertices and the genus distribution, we know the number of edges:
-                                                num_of_edges = top_comp_len + bot_comp_len + total_g_graph - 1
-                                                # "global" condition on bottom: for each edge there will be
-                                                # at least another pole of order k+1
-                                                if (sum(sum(orders[bz] for bz in distr_bot_zeros[c])
-                                                        + sum(orders[bp] for bp in distr_bot_poles[c])
-                                                        for c in range(bot_comp_len))
-                                                        - (sig.k + 1) * num_of_edges < sig.k * (2 * total_g_bot - 2 * bot_comp_len)):
-                                                    continue
-                                                # distribute genus and poles
-                                                for distr_top_g in _distribute_part_ordered(
-                                                        total_g_top, top_comp_len):
-                                                    for distr_top_poles in _distribute_points(
-                                                            top_poles, top_comp_len):
-                                                        # test: if orders add up to more than k(2g-2) this won't work
-                                                        # (effectively this should only concern g=0 components here...)
-                                                        if not all(sum(orders[tp] for tp in distr_top_poles[c])
-                                                                   # Edges may give additional poles if k > 1
-                                                                   + (1 - sig.k) * \
-                                                                   num_of_edges
-                                                                   <= sig.k * (2 * distr_top_g[c] - 2)
-                                                                   for c in range(top_comp_len)):
-                                                            continue
-                                                        # distribute remaining zeros optionally
-                                                        for distr_top_zeros in _distribute_points(
-                                                                top_zeros, top_comp_len):
-                                                            # again, we record the spaces:
-                                                            spaces_top = [-sum(orders[tp] for tp in distr_top_poles[c])
-                                                                          - sum(orders[tz] for tz in distr_top_zeros[c])
-                                                                          + sig.k *
-                                                                          (2 *
-                                                                           distr_top_g[c] - 2)
-                                                                          for c in range(top_comp_len)]  # yapf: disable
-                                                            # retest:
-                                                            if not all(
-                                                                    s >= (1 - sig.k) * num_of_edges for s in spaces_top):
-                                                                continue
-                                                            # We distribute the edges together with their prongs/poleorders
-                                                            # before we check for connectednes
-                                                            # We start on bottom level, because there each half-edge
-                                                            # comes with a mandatory pole:
-                                                            for half_edges_bot, orders_he in _place_legs_on_bot(
-                                                                    spaces_bot, num_of_edges, n + num_of_edges, sig.k, only_even):
-                                                                # note for the numbering of half-edges:
-                                                                # * the HE on bot are numbered n+num_of_edges+1,...,n+2*num_of_edges
-                                                                # * the HE on top are numbered the same for now, i.e. edges are (l,l) ,
-                                                                #   (and will be renumbered n+1,...,n+num_of_edges in a moment)
-                                                                for half_edges_top in _place_legs_on_top(
-                                                                        spaces_top, orders_he, sig.k):
-                                                                    # check if graph is connected
-                                                                    if not is_connected(
-                                                                            half_edges_bot, half_edges_top):
-                                                                        continue
-                                                                    # add in the orders for top edges (note the offset)
-                                                                    for c in half_edges_bot:
-                                                                        for l in c:
-                                                                            orders_he[l - num_of_edges] = - \
-                                                                                2 * sig.k - orders_he[l]
-                                                                    genera = distr_top_g + distr_bot_g
-                                                                    # Distribute order 0 marked points
-                                                                    for distr_mp in _distribute_points(
-                                                                            marked_points, len(genera)):
-                                                                        # combine nested lists of legs:
-                                                                        legs = ([distr_top_zeros[c] + distr_top_poles[c]
-                                                                                 + distr_mp[c]
-                                                                                 # renumber top HE
-                                                                                 + [l - num_of_edges for l in half_edges_top[c]]
-                                                                                 for c in range(top_comp_len)]  # top component
-                                                                                + [distr_bot_zeros[c] + distr_bot_poles[c]
-                                                                                    # offset
-                                                                                    + distr_mp[c + top_comp_len]
-                                                                                    + half_edges_bot[c]
-                                                                                    for c in range(bot_comp_len)]  # bot component
-                                                                                )  # yapf: disable
-                                                                        # check stability:
-                                                                        if any(
-                                                                                len(ls) < 3 for c, ls in enumerate(legs) if genera[c] == 0):
-                                                                            continue
-                                                                        lg_data = (genera, legs,
-                                                                                   [(l, l + num_of_edges) for l in range(
-                                                                                       n + 1, n + num_of_edges + 1)],
-                                                                                   # orders as dict
-                                                                                   _merge_dicts(
-                                                                                       orders, orders_he),
-                                                                                   # levels
-                                                                                   [0] * top_comp_len + \
-                                                                                   [-1] * \
-                                                                                   bot_comp_len,
-                                                                                   # True
-                                                                                   # #
-                                                                                   # quiet
-                                                                                   )
-                                                                        if sig.k == 1:
-                                                                            LG = admcycles.diffstrata.levelgraph.LevelGraph(
-                                                                                *lg_data)
-                                                                        elif sig.k == 2:
-                                                                            LG = admcycles.diffstrata.quadraticlevelgraph.QuadraticLevelGraph(
-                                                                                *lg_data)
-                                                                        else:
-                                                                            raise ValueError(
-                                                                                "Not implemented for k>2")
-                                                                        if LG.checkadmissible(
-                                                                                quiet=True):
-                                                                            if sig.k == 1:
-                                                                                if LG.is_legal(
-                                                                                        quiet=True):
-                                                                                    found.append(
-                                                                                        LG)
-                                                                            elif sig.k == 2:
-                                                                                if (sig.difftype == "gs" and LG.is_legal_global_square(quiet=True)) \
-                                                                                        or (sig.difftype == "p" and LG.is_legal_primitive(quiet=True)):
-                                                                                    found.append(
-                                                                                        LG)
-                                                                            else:
-                                                                                raise ValueError(
-                                                                                    "Not implemented for k>2")
-                                                                        else:
-                                                                            # this should not happen!
-                                                                            print(
-                                                                                "Not admissible(!): ", LG)
-    found_new = []
-    found_set = set()
-    for x in found:
-        if x not in found_set:
-            found_new.append(x)
-            found_set.add(x)
-    # found = list(set(found))  # remove duplicates
-    return found_new
+                num_verts_bottom = len(bottom_level[0])
+                num_edges = sum(len(es) for es in edges)
+                ord_edges_top = [[e - sig.k for e in es] for es in edges]
+                for num_verts_top in range(1, num_edges + 1):
+                    num_verts = num_verts_top + num_verts_bottom
+                    h_0 = num_edges - num_verts + 1
+                    g_top = sig.g - g_bot - h_0
+                    if g_top < g_top_min:
+                        continue
+                    for top_level in possible_top_levels(sig.k, g_top, num_verts_top, marked_points_top, ord_edges_top):
+                        # Check that the graph is connected.
+                        edges_top = [[] for _ in range(num_verts_top)]
+                        edges_bottom = [[] for _ in range(num_verts_bottom)]
+                        e = 1
+                        for v_top, es in enumerate(top_level[2]):
+                            for v_bot, _ in es:
+                                edges_bottom[v_bot].append(e)
+                                edges_top[v_top].append(e)
+                                e += 1
+                        if not is_connected(edges_top, edges_bottom):
+                            continue
+
+                        for graph in construct_graphs(sig, bottom_level, edges, top_level):
+                            if graph not in found:
+                                found.add(graph)
+                                yield graph
 
 
 def bic_alt(sig):
-    """
+    r"""
     The BICs of the stratum sig up to isomorphism of LevelGraphs.
 
     This should not be used directly, use a GeneralisedStratum or Stratum
@@ -460,167 +633,18 @@ def bic_alt(sig):
     return isom_rep(bic_alt_noiso(sig))  # remove duplicates up to iso
 
 
-def _merge_dicts(x, y):
-    z = x.copy()
-    z.update(y)
-    return z
-
-
-def _place_legs_on_bot(space, num_of_points, start, k, only_even):
-    # iterator distributing n legs with pole orders on (bottom) components according to space (each pole order is at least -(k+1))
-    # here space is a list of k(2g-2)-stuff we already placed on each bottom component
-    # return a pair (pointlist,orderdict) where
-    # * pointlist is a nested list of points (numbered start+1,...,n)
-    # * orderdict is a dictionary leg number : order
-    legal_splits = []
-    distr = []  # list to hold the current distribution
-
-    def split(n):
-        # distribute n points onto space and add to distr
-        # note that space and distr are accessed from back to front...
-        if n == 0:
-            # done
-            # correct signs and reverse order
-            legal_splits.append([[-a for a in c] for c in reversed(distr)])
-            return
-        else:
-            if not space:  # check if empty
-                return
-            current = space.pop()
-            remaining_comp = len(space)
-            # there is a sign issue here: partitions are of positive integers, our pole orders are negative
-            # each leg has pole order at least k+1, so we only list these partitions
-            # moreover, we may place at most n-remaining_comp points on this
-            # component
-            if only_even:
-                possibilities = [[c * 2 for c in pos]
-                                 for pos in sage_part(-current / 2, min_part=ceil((k + 1) / 2.), max_length=n - remaining_comp)]
-            else:
-                possibilities = sage_part(-current, min_part=k + 1,
-                                          max_length=n - remaining_comp).list()
-            if possibilities:  # check if non-empty
-                for possibility in possibilities:
-                    distr.append(possibility)
-                    # recursion
-                    split(n - len(possibility))
-                    # undo damage
-                    distr.pop()
-            space.append(current)
-    # generate splits:
-    split(num_of_points)
-    # we now convert the generated lists (of pole orders) into the format: nested list of numbered legs
-    # Note:
-    # * the legs are numbered starting from start+1 to start+num_of_points+1
-    # * the orders are saved in the list of dictionaries edge_orders_bot
-    for dist in legal_splits:
-        order_dic = {}
-        p = start + 1
-        for c in range(len(dist)):
-            for a in range(len(dist[c])):
-                order_dic[p] = dist[c][a]
-                dist[c][a] = p
-                p += 1
-        yield (dist, order_dic)
-
-
-def _place_legs_on_top(space, orders_bot, k):
-    # iterator distributing n legs with zero orders (determined by their friends on the bottom component)
-    # onto the top components according to space
-    # here space is a list of k(2g_comp-2)-stuff we already placed on each top component
-    # return a pointlist (numbered according to keys of orders_bot for now...)
-    legal_splits = []
-    distr = [[] for _ in space]  # list to hold current distribution
-    # we sort the points by order, as the ones with the highest order are the hardest to place
-    # note that this is actually reverse sorted, as the top order is -2k-bottom order, but this
-    # is good, as we want to manipulate the list from the end
-    ordered_keys = [l for l, _ in reversed(
-        sorted(orders_bot.items(), key=lambda o: o[1]))]
-
-    def splits(keys):
-        # distribute the points (keys) onto spaces
-        if not keys:
-            # done if we hit all components and all spaces are 0
-            if all(distr) and all(s == 0 for s in space):
-                legal_splits.append([list(c) for c in distr])
-            return
-        else:
-            # check if there are enough points left
-            # components that don't have a point yet
-            remaining_comp = len([hit for hit in distr if not hit])
-            remaining_pole_order = 0 if k == 1 else sum(
-                o for o in [-2 * k - orders_bot[l] for l in keys] if o < 0)
-            if remaining_comp > len(keys):
-                return
-            current = keys.pop()
-            current_order = -2 * k - orders_bot[current]
-            # try to place current on all components
-            for i in range(len(space)):
-                if space[i] >= current_order + remaining_pole_order:
-                    space[i] -= current_order
-                    distr[i].append(current)
-                    splits(keys)  # recursion
-                    # undo changes:
-                    space[i] += current_order
-                    distr[i].pop()
-            keys.append(current)
-    # generate splits:
-    splits(ordered_keys)
-    return legal_splits
-
-
-def _distribute_fully(points, n):
-    # iterator distributing list of points onto n components, where each component gets at least one point
-    # return a nested list of points
-    # generate partitions into n subsets of permuted_points:
-    for part in multiset_partitions(points, n):
-        # we need to consider all permutations (multiset_partitions sorts!)
-        for permuted_points in permutations(part):
-            yield list(permuted_points)  # permutations give tuples...
-
-
-def _b_ary_gen(x, b, n):
-    # generator for reverse b-ary integers x of length n
-    for _ in itertools.repeat(None, n):
-        r = x % b
-        x = (x - r) // b
-        yield r
-
-
-def _distribute_points(points, n):
-    # iterator distributing list of points onto n components (some might not receive any)
-    # return a nested list of points
-    l = len(points)
-    # n^l possibilities:
-    for i in range(n**l):
-        point_list = [[] for j in range(n)]
-        # n-ary representation of i tells us where the points should go
-        for pos, d in enumerate(_b_ary_gen(i, n, l)):
-            point_list[d].append(points[pos])
-        yield point_list
-
-
-def _distribute_part_ordered(g, n):
-    # iterator of partitions (g_1,...,g_k) of g of length k <= n distributed onto n points
-    # return a list of length n (that sums to g)
-    if n < g:
-        maxi = n
-    else:
-        maxi = None
-    for part_dict in partitions(g, m=maxi):
-        # partitions are dictionaries {g_i : multiplicity}
-        part = []
-        for k in part_dict.keys():
-            part += [k] * part_dict[k]
-        # fill up with zeros:
-        part += (n - len(part)) * [0]
-        yield part
-        # we do not have to permute if everything else is permuted....
-        # for perm_part in set(permutations(part)):
-        #     yield perm_part
+def bic_covers(sig):
+    r"""
+    Return the list of all primitive canonical covers of BICs of the given
+    Signature.
+    """
+    return [cov
+            for graph in bic_alt(sig)
+            for cov in graph.canonical_covers()]
 
 
 def isom_rep(L):
-    """
+    r"""
     Return a list of representatives of isomorphism classes of L.
 
     TODO: optimise!
@@ -643,7 +667,7 @@ def comp_list(L, H):
 
 
 def is_connected(half_edges_top, half_edges_bottom):
-    """
+    r"""
     Check if graph given by the two sets of half edges is connected.
     We do this by depth-first search.
     Note that we assume that both ends of each edge have the same number,
@@ -676,7 +700,7 @@ def is_connected(half_edges_top, half_edges_bottom):
 
 
 def test_bic_algs(sig_list=None):
-    """
+    r"""
     Compare output of bics and bic_alt.
 
     EXAMPLES::

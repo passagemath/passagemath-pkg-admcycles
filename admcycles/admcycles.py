@@ -1,17 +1,14 @@
 # -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function
-from .stable_graph import StableGraph, GraphIsom
-from six.moves import range
-
+from pathlib import Path
 from copy import deepcopy
 import itertools
 import pickle
-
 try:
-    # NOTE: on Python 3.10 Iterable is only in collections.abc
     from collections.abc import Iterable
 except ImportError:
     from collections import Iterable
+
+from sage.env import DOT_SAGE
 
 from sage.structure.sage_object import SageObject
 from sage.arith.all import factorial, bernoulli, gcd, lcm, multinomial
@@ -28,7 +25,9 @@ from sage.rings.all import Integer, Rational, QQ, ZZ
 from sage.modules.free_module import span
 
 from .moduli import MODULI_ST, get_moduli, socle_degree
+from .stable_graph import StableGraph, GraphIsom
 from . import DR
+from . import file_cache
 
 initialized = True
 g = Integer(0)
@@ -49,23 +48,6 @@ def reset_g_n(gloc, nloc):
 
 Hdatabase = {}
 
-# stgraph is a class modelling stable graphs G
-# all vertices and all legs are uniquely globally numbered by integers, vertices numbered by 1,2...,m
-# G.genera = list of genera of m vertices
-# G.legs = list of length m, where ith entry is set of legs attached to vertex i
-# CONVENTION: usually legs are labelled 1,2,3,4,....
-# G.edges = edges of G, given as list of ordered 2-tuples, sorted in ascending order by smallest element
-# TODO: do I really need sorted in ascending order ...
-#
-# G.g() = total genus of G
-
-#  Examples
-#  --------
-#  Creating a stgraph with two vertices of genera 3,5 joined
-#  by an edge with a self-loop at the genus 3 vertex.
-#     sage: stgraph([3,5],[[1,3,5],[2]],[(1,2),(3,5)])
-#     [3, 5] [[1, 3, 5], [2]] [(1, 2), (3, 5)]
-
 stgraph = StableGraph
 
 
@@ -85,6 +67,21 @@ def trivgraph(g, n):
 # gives a list of dual graphs for \bar M_{g,n} of codimension r, i.e. with r edges
 # TODO: Huge potential for optimization, at the moment consecutively degenerate and check for isomorphisms
 def list_strata(g, n, r):
+    r"""
+    Return the list of dual graphs on `\bar{M}_{g,n}` of codimension ``r``, ie
+    with ``r`` edges.
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import list_strata
+        sage: list_strata(0, 4, 1)
+        [[0, 0] [[1, 2, 5], [3, 4, 6]] [(5, 6)],
+         [0, 0] [[1, 3, 5], [2, 4, 6]] [(5, 6)],
+         [0, 0] [[1, 4, 5], [2, 3, 6]] [(5, 6)]]
+        sage: list_strata(1, 2, 2)
+        [[0, 0] [[1, 2, 5], [3, 4, 6]] [(3, 4), (5, 6)],
+         [0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)]]
+    """
     if r == 0:
         return [stgraph([g], [list(range(1, n + 1))], [])]
     Lold = list_strata(g, n, r - 1)
@@ -114,22 +111,90 @@ def list_strata(g, n, r):
 
     return Ldupfree
 
-# degeneration_graph computes a data structure containing all isomorphism classes of stable graphs of genus g with n markings 1,...,n and the information about one-edge degenerations between them as well as a lookup table for graph-invariants, to quickly identify the index of a given graph
-# optional argument: rmax = maximal number of edges that should be computed (so rmax < 3*g-3+n means only a partial degeneration graph is computed - if function had been called with higher rmax before, a larger degeneration_graph will be returned
-# the function will look for previous calls in the dictionary of cached_function and restart from there
-# output = (deglist,invlist)
-# deglist is a list [L0,L1,L2,...] where Lk is itself a list [G0,G1,G2,...] with all isomorphism classes of stable graphs having k edges
-# the entries Gj have the form [stgraph Gr, (tuple of the half-edges of Gr), set of morphisms to L(j-1), set of morphisms from L(j+1)]
-# a morphism A->B is of the form (DT,halfedgeimages), where
-#   * DT is the number of B in L(j-1) or of A in L(j+1)
-#   * halfedgeimages is a tuple (of length #halfedges(B)) with entries 0,1,...,#halfedges(A)-1, where halfedgeimages[i]=j means halfedge number i of B corresponds to halfedge number j in A
-# invlist is a list [I0,I1,I2,...] where Ik is a list [invariants,boundaries], where
-#   * invariants is a list of all Gr.invariant() for Gr in Lk
-#   * boundaries is a list [i0,i1,i2,...] of indices such that the Graphs in Lk with invariant number N (in invariants) are G(i(N)+1), ..., G(i(N+1))
-
 
 @cached_function
 def degeneration_graph(g, n, rmax=None):
+    r"""
+    Return a data structure with all isomorphism classes of stable graphs of
+    genus ``g`` with ``n`` markings (from 1 to n).
+
+    The output contains all stable graphs and the information about one-edge
+    degenerations between them as well as a lookup table for graph-invariants,
+    to quickly identify the index of a given graph.
+
+    The optional argument ``rmax`` is the maximal number of edges that should
+    be computed (so ``rmax < 3*g-3+n`` means only a partial degeneration graph
+    is computed). If the function had been called with higher ``rmax`` before,
+    a larger degeneration_graph will be returned the function will look for
+    previous calls in the dictionary of cached_function and restart from there.
+
+    OUTPUT:
+
+    A pair ``(deglist, invlist)`` where ``deglist`` is a list
+    ``[L0,L1,L2,...]`` where each ``Lj`` is itself a list ``[G0, G1, G2, ...]``
+    with all isomorphism classes of stable graphs having ``k`` edges. The
+    entries ``Gj`` is a list of the form ``[stgraph, half_edges, morphisms_up,
+    morphisms_down]`` where
+
+    - ``stgraph`` is a :class:`~admcycles.stable_graph.StableGraph`
+
+    - ``half_edges`` is a tuple of half-edges of ``stgraph``
+
+    - ``morphisms_up`` is a set of morphisms to ``L(j-1)``
+
+    - ``morphisms_down`` is a set of morphisms from ``L(j+1)``
+
+    A morphism A->B between two stable graphs is a pair ``(DT, halfedgeimages)`` where
+
+    - ``DT`` is the index of ``B`` in L(j-1) or of ``A`` in L(j+1)
+
+    - ``halfedgeimages`` is a tuple of length the number of halfedges of ``B``
+      with entries 0,1,...,#halfedges(A)-1, where halfedgeimages[i]=j means
+      halfedge number i of B corresponds to halfedge number j in A
+
+    The second part ``invlist`` of the output is a list ``[I0, I1, I2, ...]``
+    where ``Ij`` is a pair ``[invariants, boundaries]`` where
+
+    - ``invariants`` is a list of all ``stgraph.invariant()`` for ``stgraph`` in Lj
+
+    - ``boundaries`` is a list ``[i0, i1, i2, ...]`` of indices such that the
+      Graphs in Lj with invariant number N (in invariants) are ``G(i(N)+1)``, ...,
+      ``G(i(N+1))``
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import degeneration_graph, trivgraph
+
+    Let us check some elementary properties for g=0 and n=4::
+
+        sage: deglist, invlist = degeneration_graph(0, 4)
+
+    The first element of ``deglist`` concerns the trivial graph (no edge). It
+    has three possible degenerations correspond to the three partitions of the
+    markings {1, 2, 3, 4} into two subsets of size two::
+
+        sage: len(deglist[0])
+        1
+        sage: stgraph, half_edges, morphisms_up, morphisms_down = deglist[0][0]
+        sage: stgraph == trivgraph(0, 4)
+        True
+        sage: morphisms_down
+        {(0, ()), (1, ()), (2, ())}
+        sage: len(morphisms_down) == len(deglist[1])
+        True
+
+    Here the invariants entirely determine the isomorphism class of the graph::
+
+        sage: all(boundaries[j+1] - boundaries[j] == 1 for _, boundaries in invlist for j in range(len(boundaries) - 1))
+        True
+
+    But this is not true anymore for 6 markings::
+
+        sage: deglist, invlist = degeneration_graph(0, 6)
+        sage: boundaries3 = invlist[3][1]
+        sage: all(boundaries3[j+1] - boundaries3[j] == 1 for j in range(len(boundaries3) - 1))
+        False
+    """
     if rmax is None:
         rmax = 3 * g - 3 + n
     if rmax > 3 * g - 3 + n:
@@ -151,18 +216,21 @@ def degeneration_graph(g, n, rmax=None):
         deglist = [[[stgraph([g], [list(range(1, n + 1))], []), (), set(), set()]]]
         invlist = [[[deglist[0][0][0].invariant()], [-1, 0]]]
 
-    for r in range(r0 + 1, rmax + 1):
+    for r in range(r0 + 1 + (r0 == -1), rmax + 1):
         deglist += [[]]  # add empty list L(r)
         templist = []
 
-        # first we must degenerate all stgraphs in degree r-1 and record how the degeneration went
+        # degenerate stgraphs from degree r-1 and record how the degeneration went
         for i in range(len(deglist[r - 1])):
             Gr = deglist[r - 1][i][0]
             deg_Gr = Gr.degenerations()
             for dGr in deg_Gr:
-                # since all degenerations deg_Gr have the same list of edges as Gr with the new edge appended and since stgraph.halfedges() returns the half-edges in this order, half-edge alpha of Gr corresponds to half-edge alpha in deg_Gr
+                # since all degenerations deg_Gr have the same list of edges as
+                # Gr with the new edge appended and since stgraph.halfedges()
+                # returns the half-edges in this order, half-edge alpha of Gr
+                # corresponds to half-edge alpha in deg_Gr
                 lis = tuple(range(len(deglist[r - 1][i][1])))
-                templist += [[dGr, dGr.halfedges(), set([(i, lis)]), set([])]]
+                templist += [[dGr, dGr.halfedges(), {(i, lis)}, set()]]
 
         # now templist contains a temporary list of all possible degenerations of deglist[r-1]
         # we now proceed to consolidate this list to deglist[r], combining isomorphic entries
@@ -204,7 +272,7 @@ def degeneration_graph(g, n, rmax=None):
                         upstairs = list(templist[j][2])[0][0]   # number of graph upstairs
                         # h runs through the half-edges of the graph upstairs, which are included via the same name in Gr, so dicl translates them to legs of Gr2
                         # and we record the index of this image leg in the list of half-edges of Gr2
-                        lisnew = tuple((Gr2[1].index(dicl[h]) for h in deglist[r - 1][upstairs][1]))
+                        lisnew = tuple(Gr2[1].index(dicl[h]) for h in deglist[r - 1][upstairs][1])
                         Gr2[2].add((upstairs, lisnew))
                         deglist[r - 1][upstairs][3].add((count + k, lisnew))
                         break
@@ -229,17 +297,32 @@ def degeneration_graph(g, n, rmax=None):
 
     return (deglist, invlist)
 
-# finds Gr in the degeneration_graph of the corresponding (g,n), where markdic is a dictionary sending markings of Gr to 1,2,..,n
-# returns a tuple (r,i,dicv,dicl), where
-#   * the graph isomorphic to Gr is in degeneration_graph(g,n)[0][r][i][0]
-#   * dicv, dicl are dictionaries giving the morphism of stgraphs from Gr to degeneration_graph(g,n)[0][r][i][0]
-
 
 def deggrfind(Gr, markdic=None):
-    # global Graph1
-    # global Graph2
-    # global Grdeggrfind
-    # Grdeggrfind = deepcopy(Gr)
+    r"""
+    Find the stable graph ``Gr`` in the ``degeneration_graph`` data structure
+    (with corresponding (g,n)).
+
+    If specified, ``markdic`` is a dictionary sending markings of ``Gr`` to the
+    standard markings 1, 2,.., n.
+
+    OUTPUT:
+
+    A quadruple ``(r, i, dicv, dicl)`` where
+
+    - the graph isomorphic to ``Gr`` is in
+      ``degeneration_graph(g,n)[0][r][i][0]``
+
+    - ``dicv``, ``dicl`` are dictionaries giving the morphism of stgraphs from
+      Gr to ``degeneration_graph(g,n)[0][r][i][0]`` (``dicv`` for the vertex
+      relabelling and ``dicl`` for the leg relabelling)
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import StableGraph, deggrfind
+        sage: deggrfind(StableGraph([0],[[1,4,6]],[(4,6)]))
+        (1, 0, {0: 0}, {1: 1, 4: 2, 6: 3})
+    """
     g = Gr.g()
     n = len(Gr.list_markings())
     r = Gr.num_edges()
@@ -262,18 +345,76 @@ def deggrfind(Gr, markdic=None):
             dicl = {l: Isom[1][markdic[l]] for l in markdic}
             dicl.update({l: Isom[1][l] for l in Gr.halfedges()})
             return (r, i, Isom[0], dicl)
-    print('Help, cannot find ' + repr(Gr))
-    print((g, n, r))
-    print((Inv, list_strata(2, 2, 0)[0].invariant()))
+    raise RuntimeError("Gr={} with g={} n={} r={} was not found".format(Gr, g, n, r))
 
 
-# returns the list of all A-structures on Gamma, for two stgraphs A,Gamma
-# the output is a list [(dicv1,dicl1),(dicv2,dicl2),...], where
-#   * dicv are (surjective) dictionaries from the vertices of Gamma to the vertices of A
-#   * dicl are (injective)  dictionaries from the legs of A to the legs of Gamma
-# optional input: identGamma, identA of the form  (rA,iA,dicvA,diclA) are result of deggrfind(A,markdic)
 # TODO: for now assume that markings are 1,2,...,n
 def Astructures(Gamma, A, identGamma=None, identA=None):
+    r"""
+    Return the list of all ``A``-structures on ``Gamma``.
+
+    The ``A``-structures is the list of edge contractions of ``Gamma``
+    that gives ``A``.
+
+    INPUT:
+
+    Gamma : stable graph
+
+    A : stable graph
+
+    identGamma : an optional quadruple ``(r, i, dicv, dicl)``
+      if provided, it must correspond to the result of ``deggrfind(Gamma, markdic)``
+
+    identA: an optional quadruple ``(r, i ,dicv , dicl)``
+      if provided, it must correspond to the result of ``deggrfind(A, markdic)``
+
+    OUTPUT:
+
+    List of pairs ``[(dicv0, dicl0), (dicv1, dicl1), ...]``, where
+
+    - ``dicv`` are (surjective) dictionaries from the vertices of Gamma to the vertices of A
+
+    - ``dicl`` are (injective)  dictionaries from the legs of A to the legs of Gamma
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import StableGraph, Astructures
+
+        sage: Gamma = StableGraph([0, 0], [[1, 2, 5], [3, 4, 6]], [(1, 2), (3, 4), (5, 6)])
+        sage: A = StableGraph([0], [[1, 2, 3, 4]], [(1, 2), (3, 4)])
+        sage: morphisms = Astructures(Gamma, A)
+        sage: len(morphisms)
+        8
+        sage: morphisms_as_lists = [((dicv[0], dicv[1]), (dicl[1], dicl[2], dicl[3], dicl[4])) for dicv, dicl in morphisms]
+        sage: print(sorted(morphisms_as_lists))
+        [((0, 0), (1, 2, 3, 4)),
+         ((0, 0), (1, 2, 4, 3)),
+         ((0, 0), (2, 1, 3, 4)),
+         ((0, 0), (2, 1, 4, 3)),
+         ((0, 0), (3, 4, 1, 2)),
+         ((0, 0), (3, 4, 2, 1)),
+         ((0, 0), (4, 3, 1, 2)),
+         ((0, 0), (4, 3, 2, 1))]
+
+        sage: Gamma = StableGraph([0], [[1, 2, 3, 4]], [(1, 2), (3, 4)])
+        sage: A = StableGraph([1], [[1, 2]], [(1, 2)])
+        sage: len(Astructures(Gamma, A))
+        4
+
+        sage: Gamma = StableGraph([0, 0], [[1, 3, 5], [2, 4, 6]], [(1, 2), (3, 4), (5, 6)])
+        sage: A = StableGraph([0], [[1, 2, 3, 4]], [(1, 2), (3, 4)])
+        sage: len(Astructures(Gamma, A))
+        24
+
+        sage: Gamma = StableGraph([0, 0], [[1, 2, 4], [3, 5, 6, 7]], [(4, 5), (6, 7)])
+        sage: A = StableGraph([0], [[1, 2, 3, 4, 5]], [(4, 5)])
+        sage: len(Astructures(Gamma, A))
+        2
+
+        sage: Gamma = StableGraph([1, 1], [[1], [2]], [(1, 2)])
+        sage: len(Astructures(Gamma, Gamma))
+        2
+    """
     if A.num_edges() > Gamma.num_edges():
         return []
     g = Gamma.g()
@@ -307,19 +448,19 @@ def Astructures(Gamma, A, identGamma=None, identA=None):
     # a morphism is encoded by a tuple (j,(i0,i1,...,im)), where j is the number of the current target of the morphism (in the list deglist[r])
     # and i0,i1,..,im give the numbers of the half-edges in Gamma, to which the m+1 half-edges of the target correspond
 
-    morphisms = set([(iG, tuple(range(len(deglist[rG][iG][1]))))])  # start with the identity on Gamma
+    morphisms = {(iG, tuple(range(len(deglist[rG][iG][1]))))}  # start with the identity on Gamma
 
     for r in range(rG, rA, -1):
         new_morphisms = set()
         for mor in morphisms:
             # add to new_morphisms all compositions of mor with a morphism starting at the target of mor
             for (tar, psi) in deglist[r][mor[0]][2]:
-                composition = tuple((mor[1][j] for j in psi))
+                composition = tuple(mor[1][j] for j in psi)
                 new_morphisms.add((tar, composition))
         morphisms = new_morphisms
 
     # now pick out the morphisms actually landing in position (rA,iA)
-    new_morphisms = set([mor for mor in morphisms if mor[0] == iA])
+    new_morphisms = {mor for mor in morphisms if mor[0] == iA}
     morphisms = new_morphisms
 
     # at the end we have to precompose with the automorphisms of Gamma
@@ -329,7 +470,7 @@ def Astructures(Gamma, A, identGamma=None, identA=None):
         for mor in morphisms:
             # now composition is no longer of the format above
             # instead composition[i] is the label of the half-edge in deglist[rG][iG][0] to which half-edge number i in the target corresponds
-            composition = tuple((Autol[deglist[rG][iG][1][j]] for j in mor[1]))
+            composition = tuple(Autol[deglist[rG][iG][1][j]] for j in mor[1])
             new_morphisms.add((mor[0], composition))
     morphisms = new_morphisms
 
@@ -355,7 +496,8 @@ def Astructures(Gamma, A, identGamma=None, identA=None):
 
             dicv = {Gamma.vertex(dicl[h]): A.vertex(h) for h in dicl}
             remaining_vertices = set(range(Gamma.num_verts())) - set(dicv)
-            remaining_edges = set([e for e in Gamma.edges(copy=False) if e[0] not in dicl.values()])
+            remaining_edges = {e for e in Gamma.edges(copy=False)
+                               if e[0] not in dicl.values()}
             current_vertices = set(dicv)
 
             while remaining_vertices:
@@ -386,14 +528,52 @@ def Astructures(Gamma, A, identGamma=None, identA=None):
     return finalmorphisms
 
 
-# find a list commdeg of generic (G1,G2)-stgraphs G3
-# Elements of this list will have the form (G3,vdict1,ldict1,vdict2,ldict2), where
-#   * G3 is a stgraph
-#   * vdict1, vdict2 are the vertex-maps from vertices of G3 to G1 and G2
-#   * ldict1, ldict2 are the leg-maps from legs of G1 and G2 to G3
-# modiso = True means we give a list of generic (G1,G2)-stgraphs G3 up to isomorphisms of G3
-# if rename=True, the operation will also work if the markings of G1,G2 are not labelled 1,2,...,n; since this involves more bookkeeping, rename=False should run slightly faster
 def common_degenerations(G1, G2, modiso=False, rename=False):
+    r"""
+    Return a list of generic common degenerations of the two stable graphs ``G1`` and ``G2``.
+
+    INPUT:
+
+    modiso: boolean
+      if ``True`` means we give a list of generic (G1,G2)-stgraphs G3 up
+      to isomorphisms of G3
+
+    rename: boolean
+      if ``True``, the operation will also work if the markings of G1,G2
+      are not labelled 1,2,...,n; since this involves more bookkeeping,
+      ``rename=False`` should run slightly faster
+
+    OUTPUT:
+
+    A list of 5-tuples ``(G3, vdict1, ldict1, vdict2, ldict2)`` where
+
+    - ``G3`` is a :class:`~admcycles.stable_graph.StableGraph`
+
+    - ``vdict1`` and ``vdict2`` are the vertex-maps from vertices of ``G3`` to
+      ``G1`` and ``G2``
+
+    - ``ldict1`` and ``ldict2`` are the leg-maps from legs of ``G1`` and ``G2``
+      to ``G3``
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import common_degenerations
+        sage: from admcycles import StableGraph
+
+    An example with six (generic) common degenerations::
+
+        sage: g1 = StableGraph([0], [[1, 2, 3, 4, 5]], [(4, 5)])
+        sage: g2 = StableGraph([0, 0], [[1, 2, 6], [3, 4, 5, 7]], [(4, 5), (6, 7)])
+        sage: cd = common_degenerations(g1, g2, modiso=True)
+        sage: len(cd)
+        6
+
+    Note that the target actually consists of two (non-isomorphic) graphs::
+
+        sage: sorted(set(g3 for g3, _, _, _, _ in cd))
+        [[0, 0] [[1, 2, 4], [3, 5, 6, 7]] [(4, 5), (6, 7)],
+         [0, 0, 0] [[1, 2, 4], [3, 6, 8], [5, 7, 9]] [(4, 5), (6, 7), (8, 9)]]
+    """
     # TODO: fancy graph-theoretic implementation in case that G1 has a single edge?
 
     # almost brute force implementation below
@@ -433,11 +613,12 @@ def common_degenerations(G1, G2, modiso=False, rename=False):
 
     commdeg = []
 
-    descendants1 = set([i1])
+    descendants1 = {i1}
     for r in range(r1 + 1, r2 + 1):
-        descendants1 = set([d[0] for i in descendants1 for d in deglist[r - 1][i][3]])
+        descendants1 = {d[0] for i in descendants1
+                        for d in deglist[r - 1][i][3]}
 
-    descendants2 = set([i2])
+    descendants2 = {i2}
 
     for r in range(r2, r1 + r2 + 1):
         # look for intersection of descendants1, descendants2 and find generic (G1,G2)-struct
@@ -449,7 +630,7 @@ def common_degenerations(G1, G2, modiso=False, rename=False):
 
             if modiso is True:
                 AutGamma = GraphIsom(Gamma, Gamma)
-                AutGammatild = [(dicv, {dicl[l]:l for l in dicl}) for (dicv, dicl) in AutGamma]
+                AutGammatild = [(dicv, {dicl[l]: l for l in dicl}) for (dicv, dicl) in AutGamma]
             tempdeg = []
 
             # now need to identify the generic G1,G2-structures
@@ -487,8 +668,8 @@ def common_degenerations(G1, G2, modiso=False, rename=False):
 
         # (except in last step) compute new descendants
         if r < r1 + r2:
-            descendants1 = set([d[0] for i in descendants1 for d in deglist[r][i][3]])
-            descendants2 = set([d[0] for i in descendants2 for d in deglist[r][i][3]])
+            descendants1 = {d[0] for i in descendants1 for d in deglist[r][i][3]}
+            descendants2 = {d[0] for i in descendants2 for d in deglist[r][i][3]}
 
     return commdeg
 
@@ -503,7 +684,7 @@ def common_degenerations(G1, G2, modiso=False, rename=False):
 #   * the order e of the stabilizer
 #   * an integer 0<=k<e such that h acts on the tangent space of the curve at the leg l by exp(2 pi i/e * k)
 
-class Gstgraph(object):
+class Gstgraph:
     def __init__(self, G, gamma, vertact, legact, character, hdata=None):
         self.G = G
         self.gamma = gamma
@@ -618,7 +799,7 @@ class Gstgraph(object):
 
             vertdata.append([a, wdicl])
 
-        return decHstratum(deepcopy(self.gamma), spaces, vertdata)
+        return decHstratum(self.gamma.copy(mutable=False), spaces, vertdata)
 
     # takes vertex v_i of the stable graph and returns a one-vertex Gstgraph with group G_{v_i} and all the legs and self-loops attached to v_i
     def extract_vertex(self, i):
@@ -638,7 +819,7 @@ class Gstgraph(object):
 
         character_new = {}
         for j in lgs:
-            character_new[j] = deepcopy(self.character[j])
+            character_new[j] = self.character[j]  # self.character[j] is a tuple, so no deepcopy is required
 
         return Gstgraph(G_new, gamma_new, vertact_new, legact_new, character_new)
 
@@ -814,7 +995,7 @@ class Gstgraph(object):
 
         countv = 0
         # compute orbits of G-action
-        for v in deepcopy(vertlist):
+        for v in vertlist[:]:
             if v in vertlist:  # has not yet been part of orbit of previous point
                 dicvinv[countv] = v
                 for g in self.G:
@@ -823,13 +1004,13 @@ class Gstgraph(object):
                         vertlist.remove(self.vertact[(g, v)])
                 countv += 1
 
-        for l in deepcopy(leglist):
+        for l in leglist[:]:
             if l in leglist:  # has not yet been part of orbit of previous point
-                orbit = set(self.legact[(g, l)] for g in self.G)
+                orbit = {self.legact[(g, l)] for g in self.G}
                 min_l = min(orbit)
                 for ll in orbit:
                     # note that leg-names in quotient graph equal the name of one preimage in self
-                    # and as a "canoncial" choice we choose the smallest one
+                    # and as a "canonical" choice we choose the smallest one
                     dicl[ll] = min_l
                     leglist.remove(ll)
 
@@ -966,9 +1147,10 @@ class Gstgraph(object):
         # We rename the edges of dege such that dege_contr IS self.quotient_graph
         dege_contr = dege.copy(mutable=True)
         dege_contr.contract_edge(contracted_edge)
-        is_iso, (_, legdict) = dege_contr.is_isomorphic(quot_Graph, certificate=True)
+        is_iso, dicts = dege_contr.is_isomorphic(quot_Graph, certificate=True)
         if not is_iso:
             raise ValueError("The supplied graph and edge contraction do not give rise to a graph isomorphic to self.quotient_graph(relabel=True)")
+        (_, legdict) = dicts
         max_leg = max(legdict.values())
         legdict[contracted_edge[0]] = max_leg + 1
         legdict[contracted_edge[1]] = max_leg + 2
@@ -1025,7 +1207,7 @@ class Gstgraph(object):
             v_tmp = [v1_dege, v2_dege] if v1_dege != v2_dege else [v1_dege]
             dege_sub = dege.extract_subgraph(v_tmp, rename=False, mutable=True)[0]
             dicl_v0 = {}
-            v0.quotient_graph(dicl=dicl_v0, relabel=True)
+            v0_quot = v0.quotient_graph(dicl=dicl_v0, relabel=True)
 
             # For the relevant legs j1 in self.quotient_graph() we need a pre-
             # image i that is actually contained in v0.
@@ -1043,8 +1225,12 @@ class Gstgraph(object):
             lm[contracted_edge[0]] = max_leg + 1
             lm[contracted_edge[1]] = max_leg + 2
             dege_sub.relabel({}, lm, inplace=True)
-            dege_sub.set_immutable()
             contracted_edge_sub = (max_leg + 1, max_leg + 2)
+            # We need to remove all the edges that are not the edges of the
+            # quotient of v0 or the contracted edge (those edges are the images
+            # of edges between different G-images of v0).
+            dege_sub._edges = v0_quot.edges() + [contracted_edge_sub]
+            dege_sub.set_immutable()
 
             L = v0.degenerations(dege_sub, contracted_edge_sub)
             M = [self.copy() for j in range(len(L))]
@@ -1134,7 +1320,7 @@ class Gstgraph(object):
                                     # we must make sure that the order e of the stabilizer of the preimage of the separating edge and the
                                     # corresponding characters (described by k1,k2) at the legs produce nonempty Hurwitz spaces
                                     # this amounts to a congruence relation mod n1, n2, which can be explicitly solved
-                                    A1 = -(sum([QQ(n1) / e[alpha] * nu[alpha] for alpha in I1])).floor()
+                                    A1 = -QQ(sum([QQ(n1) / e[alpha] * nu[alpha] for alpha in I1])).floor()
                                     e_new = ZZ(n1) // n1.gcd(A1)
                                     nu1 = (QQ(A1 % n1) / (QQ(n1) / e_new)).floor()
                                     nu2 = e_new - nu1
@@ -1142,8 +1328,8 @@ class Gstgraph(object):
                                     k2 = nu2.inverse_mod(e_new)
 
                                     # now we list all ways to distribute the markings, avoiding duplicates by symmetries
-                                    I1_temp = deepcopy(I1)
-                                    I2_temp = deepcopy(I2)
+                                    I1_temp = I1[:]
+                                    I2_temp = I2[:]
                                     # dictionary associating to a leg l in I the possible positions of l (from 0 to n/n1-1 if l in I1, ...)
                                     possi = {}
 
@@ -1151,16 +1337,16 @@ class Gstgraph(object):
                                         possi[I1[0]] = [0]  # use G-action to move marking I1[0] to zeroth vertex on the left
                                         I1_temp.pop(0)
                                         if I2:  # if there is one more leg on the other vertex, use stabilizer of zeroth left vertex to move
-                                            possi[I2[0]] = list(range(gcd(n1, QQ(n) / n2)))
+                                            possi[I2[0]] = list(range(gcd(n1, n // n2)))
                                             I2_temp.pop(0)
                                     else:
                                         if I2:
                                             possi[I2[0]] = [0]
                                             I2_temp.pop(0)
                                     for i in I1_temp:
-                                        possi[i] = list(range(QQ(n) / n1))
+                                        possi[i] = list(range(n // n1))
                                     for i in I2_temp:
-                                        possi[i] = list(range(QQ(n) / n2))
+                                        possi[i] = list(range(n // n2))
 
                                     # mark_dist is a list of the form [(v1,v2,...), ...] where leg I[0] goes to vertex number v1 in its orbit, ....
                                     mark_dist = itertools.product(*[possi[j] for j in I])
@@ -1176,11 +1362,11 @@ class Gstgraph(object):
                                     if g1 < 0 or g2 < 0:
                                         continue
 
-                                    new_genera = [g1 for j in range(QQ(n) / n1)] + [g2 for j in range(QQ(n) / n2)]
-                                    new_legs = [[] for j in range(QQ(n) / n1 + QQ(n) / n2)]
-                                    new_legact = deepcopy(self.legact)
+                                    new_genera = [g1 for j in range(n // n1)] + [g2 for j in range(QQ(n) / n2)]
+                                    new_legs = [[] for j in range(n // n1 + n // n2)]
+                                    new_legact = self.legact.copy()
                                     new_edges = self.gamma.edges()
-                                    new_character = deepcopy(self.character)
+                                    new_character = self.character.copy()
 
                                     # now go through the orbit of the edge and adjust all necessary data
                                     # TODO: to be changed (access to private maxleg attribute)
@@ -1188,31 +1374,31 @@ class Gstgraph(object):
                                     m = self.gamma._maxleg + 1
 
                                     for j in range(ZZ(n) // e_new):
-                                        new_legs[j % (QQ(n) / n1)] += [m]
-                                        new_legs[(j % (QQ(n) / n2)) + (QQ(n) / n1)] += [m + 1]
+                                        new_legs[j % (n // n1)] += [m]
+                                        new_legs[(j % (n // n2)) + (n // n1)] += [m + 1]
                                         new_edges += [(m, m + 1)]
-                                        new_legact[(sigma, m)] = m0 + ((m + 2 - m0) % (2 * QQ(n) / e_new))
+                                        new_legact[(sigma, m)] = m0 + ((m + 2 - m0) % (2 * n // e_new))
                                         new_legact[(sigma, m + 1)] = new_legact[(sigma, m)] + 1
-                                        new_character[m] = (NumtoG[(QQ(n) / e_new) % n], e_new, k1)
-                                        new_character[m + 1] = (NumtoG[(QQ(n) / e_new) % n], e_new, k2)
+                                        new_character[m] = (NumtoG[(n // e_new) % n], e_new, k1)
+                                        new_character[m + 1] = (NumtoG[(n // e_new) % n], e_new, k2)
 
                                         m += 2
 
                                     # take care of remaining actions of g in G-{sigma} on legs belonging to orbit of new edge
                                     for jplus in range(2, n + 1):
-                                        for m in range(m0, m0 + 2 * QQ(n) / e_new):
+                                        for m in range(m0, m0 + 2 * n // e_new):
                                             new_legact[(NumtoG[jplus % n], m)] = new_legact[(
                                                 sigma, new_legact[(NumtoG[(jplus - 1) % n], m)])]
 
                                     for md in mark_dist:
-                                        new_legs_plus = deepcopy(new_legs)
+                                        new_legs_plus = [l[:] for l in new_legs]
                                         for alpha in range(len(I1)):
-                                            for j in range(QQ(n) / e[I[alpha]]):
-                                                new_legs_plus[(md[alpha] + j) % (QQ(n) / n1)
+                                            for j in range(n // e[I[alpha]]):
+                                                new_legs_plus[(md[alpha] + j) % (n // n1)
                                                               ] += [self.legact[(NumtoG[j], dicl_pre[I[alpha]][0])]]
                                         for alpha in range(len(I1), len(I)):
-                                            for j in range(QQ(n) / e[I[alpha]]):
-                                                new_legs_plus[(md[alpha] + j) % (QQ(n) / n2) + (QQ(n) / n1)
+                                            for j in range(n // e[I[alpha]]):
+                                                new_legs_plus[(md[alpha] + j) % (n // n2) + (n // n1)
                                                               ] += [self.legact[(NumtoG[j], dicl_pre[I[alpha]][0])]]
 
                                         # all the data is now ready to generate the new graph
@@ -1234,7 +1420,7 @@ class Gstgraph(object):
                             n0 = n0_add * n0_min  # n0 is the order of the stabilizer of any of the vertices
                             if n0.divides(n):
                                 for e_new in n0.divisors():
-                                    for g0 in [x for x in range(ZZ(n) // (2 * n0) + 1) if gcd(x, QQ(n) / n0) == 1]:
+                                    for g0 in [x for x in range(ZZ(n) // (2 * n0) + 1) if gcd(x, n // n0) == 1]:
                                         for nu1 in [j for j in range(e_new) if gcd(j, e_new) == 1]:
                                             # g0==0 means only one vertex and then there is a symmetry inverting edges
                                             if g0 == 0 and nu1 > QQ(e_new) / 2:
@@ -1244,7 +1430,7 @@ class Gstgraph(object):
                                             k2 = Integer(nu2).inverse_mod(e_new)
 
                                             # now we list all ways to distribute the markings, avoiding duplicates by symmetries
-                                            I_temp = deepcopy(I)
+                                            I_temp = I[:]
 
                                             # dictionary associating to a leg l in I the possible positions of l (from 0 to n/n1-1 if l in I1, ...)
                                             possi = {}
@@ -1253,7 +1439,7 @@ class Gstgraph(object):
                                                 possi[I[0]] = [0]  # use G-action to move marking I1[0] to zeroth vertex
                                                 I_temp.pop(0)
                                             for i in I_temp:
-                                                possi[i] = list(range(QQ(n) / n0))
+                                                possi[i] = list(range(n // n0))
 
                                             # mark_dist is a list of the form [(v1,v2,...), ...] where leg I[0] goes to vertex number v1 in its orbit, ....
                                             mark_dist = itertools.product(*[possi[j] for j in I])
@@ -1267,11 +1453,11 @@ class Gstgraph(object):
                                             if gen0 < 0:
                                                 continue
 
-                                            new_genera = [gen0 for j in range(QQ(n) / n0)]
-                                            new_legs = [[] for j in range(QQ(n) / n0)]
-                                            new_legact = deepcopy(self.legact)
+                                            new_genera = [gen0 for j in range(n // n0)]
+                                            new_legs = [[] for j in range(n // n0)]
+                                            new_legact = self.legact.copy()
                                             new_edges = self.gamma.edges()
-                                            new_character = deepcopy(self.character)
+                                            new_character = self.character.copy()
 
                                             # now go through the orbit of the edge and adjust all necessary data
                                             # TODO: to be changed (access to private _maxleg attribute)
@@ -1279,27 +1465,27 @@ class Gstgraph(object):
                                             m = self.gamma._maxleg + 1
 
                                             for j in range(ZZ(n) // e_new):
-                                                new_legs[j % (QQ(n) / n0)] += [m]
-                                                new_legs[(j + g0) % (QQ(n) / n0)] += [m + 1]
+                                                new_legs[j % (n // n0)] += [m]
+                                                new_legs[(j + g0) % (n // n0)] += [m + 1]
                                                 new_edges += [(m, m + 1)]
-                                                new_legact[(sigma, m)] = m0 + ((m + 2 - m0) % (2 * QQ(n) / e_new))
+                                                new_legact[(sigma, m)] = m0 + ((m + 2 - m0) % (2 * n // e_new))
                                                 new_legact[(sigma, m + 1)] = new_legact[(sigma, m)] + 1
-                                                new_character[m] = (NumtoG[(QQ(n) / e_new) % n], e_new, k1)
-                                                new_character[m + 1] = (NumtoG[(QQ(n) / e_new) % n], e_new, k2)
+                                                new_character[m] = (NumtoG[(n // e_new) % n], e_new, k1)
+                                                new_character[m + 1] = (NumtoG[(n // e_new) % n], e_new, k2)
 
                                                 m += 2
 
                                             # take care of remaining actions of g in G-{sigma} on legs belonging to orbit of new edge
                                             for jplus in range(2, n + 1):
-                                                for m in range(m0, m0 + 2 * QQ(n) / e_new):
+                                                for m in range(m0, m0 + 2 * n // e_new):
                                                     new_legact[(NumtoG[jplus % n], m)] = new_legact[(
                                                         sigma, new_legact[(NumtoG[(jplus - 1) % n], m)])]
 
                                             for md in mark_dist:
-                                                new_legs_plus = deepcopy(new_legs)
+                                                new_legs_plus = [l[:] for l in new_legs]
                                                 for alpha in range(len(I)):
-                                                    for j in range(QQ(n) / e[I[alpha]]):
-                                                        new_legs_plus[(md[alpha] + j) % (QQ(n) / n0)
+                                                    for j in range(n // e[I[alpha]]):
+                                                        new_legs_plus[(md[alpha] + j) % (n // n0)
                                                                       ] += [self.legact[(NumtoG[j], dicl_pre[I[alpha]][0])]]
 
                                                 # all the data is now ready to generate the new graph
@@ -1381,7 +1567,7 @@ class HurwitzData:
         return repr((self.G, self.l))
 
     def __deepcopy__(self, memo):
-        return HurwitzData(self.G, deepcopy(self.l))
+        return HurwitzData(self.G, self.l.copy())
 
     def nummarks(self):
         g = self.G.order()
@@ -1470,7 +1656,7 @@ def Hcovers_degeneration_graph(g, H, rmax=None):
     # compute the possible covers for each degeneration
     degGr = degeneration_graph(g_base, n_base, rmax)[0]
 
-    for r in range(max(r0 + 1, 1), rmax + 1):
+    for r in range(r0 + 1 + (r0 == -1), rmax + 1):
         covermap.append([])  # add empty list L(r)
 
         for (Gr, halfedges, edge_contractions, _) in degGr[r]:
@@ -1534,6 +1720,13 @@ def list_Hcovers(Gr, H, g=None):
         sage: Gr = stgraph([0, 0], [[1,2,5], [3,4,6]], [(5,6)])
         sage: list_Hcovers(Gr, H)
         [[0, 0] [[5, 7, 1, 2], [6, 8, 3, 4]] [(5, 6), (7, 8)]]
+
+        # Test that a previous bug in Gstgraph.degenerations is fixed
+        sage: H = HurData(G, [g*g, g, g])
+        sage: gr = stgraph([1, 0], [[4], [2, 3, 1, 5]], [(4, 5)])
+        sage: list_Hcovers(gr, H)
+        [[1, 1, 0] [[5], [7], [6, 8, 3, 4, 1, 2]] [(5, 6), (7, 8)],
+         [1, 0] [[5, 7], [6, 8, 3, 4, 1, 2]] [(5, 6), (7, 8)]]
     """
 
     if g is None:
@@ -1787,9 +1980,6 @@ class KappaPsiPolynomial(SageObject):
     def __bool__(self):
         return bool(self.monom)
 
-    # Python2 compatibility
-    __nonzero__ = __bool__
-
     def copy(self):
         r"""
         TESTS::
@@ -1928,12 +2118,12 @@ class KappaPsiPolynomial(SageObject):
         Return the string representation of the monomial ``kappa``, ``psi``.
         """
         if unicode:
-            kappa_name = u"κ"
-            psi_name = u"ψ"
-            index_prefix = u""
-            exponent_prefix = u""
-            indices = u"₀₁₂₃₄₅₆₇₈₉"
-            exponents = u"⁰¹²³⁴⁵⁶⁷⁸⁹"
+            kappa_name = "κ"
+            psi_name = "ψ"
+            index_prefix = ""
+            exponent_prefix = ""
+            indices = "₀₁₂₃₄₅₆₇₈₉"
+            exponents = "⁰¹²³⁴⁵⁶⁷⁸⁹"
         else:
             kappa_name = "kappa"
             psi_name = "psi"
@@ -2219,9 +2409,6 @@ class decstratum(SageObject):
     def __bool__(self):
         return bool(self.poly)
 
-    # Python2 compatibility
-    __nonzero__ = __bool__
-
     def copy(self, mutable=False):
         S = decstratum.__new__(decstratum)
         S.gamma = self.gamma.copy(mutable)
@@ -2391,9 +2578,33 @@ class decstratum(SageObject):
         return TautologicalRing(g, n)([self])
 
     def toTautvect(self, g=None, n=None, r=None):
+        r"""
+        Convert self to vector with respect to standard generators.
+
+        Note: Not specifying g, n, r is in general not safe!
+
+        EXAMPLES::
+
+            sage: from admcycles.admcycles import decstratum, StableGraph
+            sage: d = decstratum(StableGraph([1],[[1,2,3]],[(2,3)]),psi={1:1})
+            sage: d.toTautvect()
+            (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0)
+        """
         return converttoTautvect(self, g, n, r)
 
     def toTautbasis(self, g=None, n=None, r=None):
+        r"""
+        Convert self to vector with respect to standard basis.
+
+        Note: Not specifying g, n, r is in general not safe!
+
+        EXAMPLES::
+
+            sage: from admcycles.admcycles import decstratum, StableGraph
+            sage: d = decstratum(StableGraph([1],[[1,2,3]],[(2,3)]),psi={1:1})
+            sage: d.toTautbasis(2,1,2)
+            (42, -14, 52, -108, -14)
+        """
         return Tautvecttobasis(converttoTautvect(self, g, n, r), g, n, r)
 
     # remove all terms that must vanish for dimension reasons
@@ -2433,7 +2644,8 @@ class decstratum(SageObject):
 
     # computes integral against the fundamental class of the corresponding moduli space
     # will not complain if terms are mixed degree or if some of them do not have the right codimension
-    def evaluate(self):
+    def evaluate(self, moduli='st'):
+        DRmoduli = get_moduli(moduli, DRpy=True)
         answer = 0
         for (kappa, psi, coeff) in self.poly:
             temp = 1
@@ -2442,10 +2654,10 @@ class decstratum(SageObject):
                 kappalist = []
                 for j in range(len(kappa[v])):
                     kappalist += [j + 1 for k in range(kappa[v][j])]
-                if sum(psilist + kappalist) != 3 * self.gamma.genera(v) - 3 + len(psilist):
+                if sum(psilist + kappalist) != socle_degree(self.gamma.genera(v), len(psilist), DRmoduli):
                     temp = 0
                     break
-                temp *= DR.socle_formula(self.gamma.genera(v), psilist, kappalist)
+                temp *= DR.socle_formula(self.gamma.genera(v), psilist, kappalist, moduli_type=DRmoduli)
             answer += coeff * temp
         return answer
 
@@ -2510,9 +2722,7 @@ class decstratum(SageObject):
                     psivpoly = kppoly([([[] for i in range(numvert)], psiv)], [1])
                     a_m = psi.get(m, 0)
 
-                    cposs = []
-                    for b in kappav:
-                        cposs.append(list(range(b + 1)))
+                    cposs = [list(range(b + 1)) for b in kappav]
                     # if kappav=[3,0,1] then cposs = [[0,1,2,3],[0],[0,1]]
 
                     currpoly = kppoly([], [])
@@ -2677,18 +2887,23 @@ class decstratum(SageObject):
 # stores list of Hdecstratums, together with methods for scalar multiplication from left and sum
 
 
-class Htautclass(object):
+class Htautclass:
     def __init__(self, terms):
         self.terms = terms
+
+    def copy(self):
+        ans = Htautclass.__new__(Htautclass)
+        ans.terms = [Hds.copy(mutable=False) for Hds in self.terms]
+        return ans
 
     def __neg__(self):
         return (-1) * self
 
     def __add__(self, other):        # TODO: add += operation
         if other == 0:
-            return deepcopy(self)
-        new = deepcopy(self)
-        new.terms += deepcopy(other.terms)
+            return self.copy()
+        new = self.copy()
+        new.terms += [Hds.copy(mutable=False) for Hds in other.terms]
         return new.consolidate()
 
     def __radd__(self, other):
@@ -2698,7 +2913,7 @@ class Htautclass(object):
             return self + other
 
     def __rmul__(self, other):
-        new = deepcopy(self)
+        new = self.copy()
         for i in range(len(new.terms)):
             new.terms[i] = other * new.terms[i]
         return new
@@ -2752,7 +2967,7 @@ class Htautclass(object):
 
         # result = quotient pullback of pro to trivGg
         result = Htautclass([])
-        edgenums = set(t.gamma.num_edges() for t in pro._terms.values())
+        edgenums = {t.gamma.num_edges() for t in pro._terms.values()}
         Hstrata = {i: list_Hstrata(g, hdata, i) for i in edgenums}
         Hquots = {i: list_quotgraphs(g, hdata, i, True) for i in edgenums}
 
@@ -2795,7 +3010,7 @@ class Htautclass(object):
 # self.kappa = list of length len(self.gamma.genera) of lists of the form (3,0,2) meaning that this vertex carries kappa_1^3*kappa_3^2
 # self.psi   = dictionary, associating nonnegative integers to some legs, where psi[l]=3 means that there is a psi^3 at this leg
 # Convention: kappa_a = pi_*(c_1(omega_pi(sum p_i))^{a+1}), where pi is the universal curve over the moduli space, omega_pi the relative dualizing sheaf and p_i are the (images of the) sections of pi given by the marked points
-class Hdecstratum(object):
+class Hdecstratum:
     def __init__(self, Gr, kappa=None, psi=None, poly=None):
         self.Gr = Gr
         if kappa is None:
@@ -2809,6 +3024,12 @@ class Hdecstratum(object):
     # def deg(self):
         # return len(self.gamma.edges)+sum([sum([k[i]*(i+1) for i in range(len(k))]) for k in kappa])+sum(psi.values())
 
+    def copy(self, mutable=True):
+        ans = Hdecstratum.__new__(Hdecstratum)
+        ans.Gr = self.Gr.copy(mutable=mutable)
+        ans.poly = self.poly.copy()
+        return ans
+
     def __neg__(self):
         return (-1) * self
 
@@ -2817,7 +3038,7 @@ class Hdecstratum(object):
             return self.__mul__(other)
         # if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational):
         else:
-            new = deepcopy(self)
+            new = self.copy()
             new.poly *= other
             return new
 
@@ -2939,7 +3160,7 @@ class Hdecstratum(object):
                     resultpoly *= multiplicityvector[count][count2] * excesspoly
                     gammaresultpoly += resultpoly
 
-                result.terms += [Htautclass([Hdecstratum(Gamma3, poly=gammaresultpoly)])]
+                result.terms += [Hdecstratum(Gamma3, poly=gammaresultpoly)]
             return result
 
     def __repr__(self):
@@ -3031,11 +3252,24 @@ def kappaadd(a, b):
         bprime = b
     return [aprime[i] + bprime[i] for i in range(len(aprime))]
 
-# converts a Pixton-style Graph (Matrix with univariate-Polynomial entries) into a decstratum
-# assume that markings on Graph are called 1,2,3,...,n
-
 
 def Graphtodecstratum(G):
+    r"""
+    Converts a Pixton-style Graph (matrix with univariate-Polynomial entries) into a decstratum.
+
+    Assume that markings on Graph are called 1, 2, 3, ..., n.
+
+    The function :func:`Pixtongraph` provides the conversion in the other direction.
+
+    EXAMPLES::
+
+        sage: from admcycles.DR.graph import Graph, R, X
+        sage: from admcycles.admcycles import Graphtodecstratum
+        sage: G = Graph(matrix(R, 3, 2, [-1, 0, 1, 1, X + 2, 1]))
+        sage: Graphtodecstratum(G)
+        Graph :      [1, 2] [[2], [3]] [(2, 3)]
+        Polynomial : (kappa_1)_1
+    """
     # first care about vertices, i.e. genera and kappa-classes
     genera = []
     kappa = []
@@ -3085,39 +3319,23 @@ def Graphtodecstratum(G):
     return decstratum(stgraph(genera, legs, edges), kappa=kappa, psi=psi)
 
 
-def check_FZ_consistency(g, n, r, moduli):
-    r"""
-    Check if the different methods of computing the FZ relations give the same result.
-
-    EXAMPLES::
-
-        sage: from admcycles.admcycles import check_FZ_consistency
-        sage: check_FZ_consistency(2,2,2,'st')
-        True
-        sage: all(check_FZ_consistency(9,0,i,'sm') for i in range(10))
-        True
-        sage: import itertools
-        sage: data = [(0,5), (1,3), (2,2), (3,0), (4,1)]
-        sage: degrees = [0,1,2,3]
-        sage: moduli = ['st', 'ct', 'rt', 'sm']
-        sage: all(check_FZ_consistency(*a, r=b, moduli=c) for a,b,c in itertools.product(data,degrees,moduli))
-        True
-    """
-    if moduli == 'tl':
-        raise NotImplementedError('generating_indices not implemented for treelike curves')
-    return DR.FZ_methods_sanity_check(g, r, n, moduli_type=get_moduli(moduli, DRpy=True))
-
-
-# returns the indices of a generating set of R^r \bar M_{g,n} in Pixton's all_strata(g,r,(1,..,n),MODULI_ST)
-# usually this is computed by using the FZ-relations
-# however, if r is greater than half the dimension of \bar M_{g,n} and all cohomology is tautological, we rather compute a generating set using Poincare duality and the intersection pairing
-
-
-@cached_function
+@file_cache.file_cached_function(
+    directory=Path(DOT_SAGE) / "admcycles",
+    url="https://gitlab.com/modulispaces/relations-database/-/raw/master/data/",
+    remote_database_list="https://modulispaces.gitlab.io/relations-database/generating_indices_files",
+    env_var="ADMCYCLES_CACHE_DIR",
+    key=file_cache.ignore_args_key([3, 4]),
+    filename=file_cache.ignore_args_filename())
 def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
     r"""
-    Returns the indices of a basis of `R^r(\bar M_{g,n})` in terms of the standard list of generators.
-    This assumes that the generalized Faber-Zagier relations [PPZ15]_ are a complete set of relations.
+    Return the indices of a basis of `R^r(\bar M_{g,n})` in terms of the standard list of generators.
+
+    This function assumes that the generalized Faber-Zagier relations [PPZ15]_
+    are a complete set of relations. For most parameters this is computed by
+    using the FZ-relations. However, if r is greater than half the dimension of
+    \bar M_{g,n} and all cohomology is tautological, we rather compute a
+    generating set using Poincare duality and the intersection pairing
+
 
     INPUT:
 
@@ -3136,15 +3354,53 @@ def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
 
     EXAMPLES::
 
-      sage: from admcycles import generating_indices
-      sage: generating_indices(1,2,1)
-      [0, 1]
-      sage: generating_indices(1,2,1, FZ=False)
-      [0, 1]
-      sage: generating_indices(1,2,1,moduli='ct')
-      [0]
-      sage: generating_indices(1,1,1,moduli='ct')
-      []
+        sage: from admcycles import generating_indices
+        sage: generating_indices(1, 2, 1)
+        [0, 1]
+        sage: generating_indices(1, 2, 1, FZ=False)
+        [0, 1]
+        sage: generating_indices(1, 2, 1, moduli='ct')
+        [0]
+        sage: generating_indices(1, 1, 1, moduli='ct')
+        []
+
+    TESTS::
+
+        sage: from admcycles import generating_indices
+        sage: generating_indices(9, 0, 3, FZmethod='3spin', moduli='sm')
+        [0, 1, 2]
+        sage: generating_indices(9, 0, 3, FZmethod='newrels', moduli='sm')
+        [0, 1, 2]
+
+    We do the same as above, but we avoid the use of any cached result.
+
+        sage: from admcycles import generating_indices
+        sage: generating_indices.f(1, 2, 1)
+        [0, 1]
+        sage: generating_indices.f(1, 2, 1, FZ=False)
+        [0, 1]
+        sage: generating_indices.f(1, 2, 1, moduli='ct')
+        [0]
+        sage: generating_indices.f(1, 1, 1, moduli='ct')
+        []
+
+    Test the online database::
+
+        sage: from admcycles import generating_indices
+        sage: from tempfile import mkdtemp
+        sage: import os
+        sage: generating_indices.clear_cache()
+        sage: directory = generating_indices.directory
+        sage: generating_indices.directory = mkdtemp()
+        sage: generating_indices.set_online_lookup(True)  # optional - internet
+        doctest:...: DeprecationWarning: set_online_lookup is deprecated; use set_config instead
+        See https://gitlab.com/modulispaces/admcycles/-/merge_requests/225 for details.
+        sage: key = generating_indices.get_key(1, 2, 1, True, True, 'st')
+        sage: filenames = generating_indices.filename_from_args(key)
+        sage: generating_indices._FileCachedFunction__download(*filenames)  # optional - internet
+        sage: generating_indices.cached_filenames()  # optional - internet
+        ['generating_indices_1_2_1_st.pkl.bz2']
+        sage: generating_indices.directory = directory
     """
     if moduli == 'tl':
         raise NotImplementedError('generating_indices not implemented for treelike curves')
@@ -3157,6 +3413,9 @@ def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
             spinmethod = False
         # r < 3 is an extremely rough first approximation of when it is better to use the FZ approach
         rel = DR.rels_matrix(g, r, n, symm=0, moduli_type=get_moduli(moduli, DRpy=True), usespin=spinmethod)
+        if rel.nrows() == 0:  # no relation
+            genstobasis.set_cache(list((QQ**rel.ncols()).basis()), *(g, n, r, moduli))
+            return list(range(rel.ncols()))
         relconv = matrix([DR.convert_vector_to_monomial_basis(rel.row(i), g, r, tuple(range(1, n + 1)),
                          moduli_type=get_moduli(moduli, DRpy=True)) for i in range(rel.nrows())])
         del rel
@@ -3174,8 +3433,7 @@ def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
         gtob = {gens[j]: vector(QQ, len(gens), {j: 1}) for j in range(len(gens))}
         for i in range(len(reordnongens)):
             gtob[nongens[i]] = vector([-reordrelconv[i, reordrelconv.ncols() - j - 1] for j in gens])
-        genstobasis.set_cache([gtob[i] for i in range(reordrelconv.ncols())],
-                              *(g, n, r, moduli))
+        genstobasis.set_cache([gtob[i] for i in range(reordrelconv.ncols())], g, n, r, moduli)
         return gens
     else:
         if moduli != 'st':
@@ -3285,7 +3543,7 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
       will return a vector for the space with smaller number of markings, where the
       markings are renamed in an order-preserving way.
 
-    - ``redundancy`` -- bool (default: `True`); compute pairings with all possible
+    - ``redundancy`` -- bool (default: `False`); compute pairings with all possible
       generators of complementary dimension (not only a generating set) and use the
       redundant intersections to check consistency of the result; only valid in case
       method='pair'.
@@ -3305,6 +3563,15 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
       <BLANKLINE>
       Graph :      [1, 1] [[2], [3]] [(2, 3)]
       Polynomial : -9
+
+    Check that pair and pull methods are compatible::
+
+      sage: from admcycles.admcycles import Hdatabase
+      sage: Hdatabase.clear() # remove the cached results from the previous computation
+      sage: t2 = Hidentify(2, H, markings=[], method='pair')
+      sage: t == t2
+      True
+
       sage: G = PermutationGroup([(1, 2, 3)])
       sage: H = HurData(G, [G[1]])
       sage: t = Hidentify(2, H, markings=[]); t.is_zero()  # corresponding space is empty
@@ -3312,9 +3579,13 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
 
     TESTS::
 
-      Hidentify(2, H, markings=[2], vecout=True)
+      sage: G = PermutationGroup([(1, 2)])
+      sage: H = HurData(G, [G[1], G[1]])
+      sage: Hidentify(2, H, markings=[2], vecout=True)
       (60, -21, 66, -123, -9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-
+      sage: Hdatabase.clear() # remove the cached results from the previous computation
+      sage: Hidentify(2, H, markings=[2], vecout=True, method='pair')
+      (60, -21, 66, -123, -9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
     """
     Hbar = trivGgraph(g, dat)
     r = Hbar.dim()
@@ -3358,29 +3629,17 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
 
     # if not, proceed according to method given
     if method == 'pair' and not found:
-        if not (g <= 1 or (g == 2 and n <= 19)):
-            print('Careful, potentially outside of Gorenstein range!\n')
-        genscompl = generating_indices(g, n, r)      # indices of generators in rank with which \bar H will be paired
-        gens = generating_indices(g, n, 3 * g - 3 + n - r)  # indices of generators in rank in which \bar H sits
+        Hbar = Htautclass([Hdecstratum(trivGgraph(g, dat), poly=onekppoly(1))])
 
-        intnumbers = Hintnumbers(g, dat, indices=genscompl, redundancy=redundancy)
-        Mpairing = matrix(DR.pairing_submatrix(tuple(genscompl), tuple(gens), g, r, tuple(range(1, n + 1))))
+        def pairf(a):
+            prod = Hbar * a
+            if not prod.terms:
+                return QQ(0)
+            return prod.quotient_pushforward().evaluate()
+        from .tautological_ring import TautologicalRing
+        R = TautologicalRing(g, n)
+        result = R.identify_class(3 * g - 3 + n - r, pairfunction=pairf, check=redundancy)
 
-        # in Mpairing, the rows correspond to generators in genscompl, the columns to generators in gens
-        # we want to solve the equation Mpairing * x = intnumbers, which should have a unique solution
-        # then \bar H = sum_i x_i * generator(gens[i]) in R^(3g-3+n-r) \bar M_{g,n}
-        x = Mpairing.solve_right(vector(intnumbers))
-
-        strata = DR.all_strata(g, 3 * g - 3 + n - r, tuple(range(1, n + 1)))
-        stratmod = []
-        for i in range(len(gens)):
-            if x[i] == 0:
-                continue
-            currstrat = Graphtodecstratum(strata[gens[i]])
-            currstrat.poly *= x[i]
-            stratmod.append(currstrat)
-
-        result = tautclass(stratmod)
         if (g, dat) not in Hdatabase:
             Hdatabase[(g, dat)] = {}
         Hdatabase[(g, dat)][tuple(range(1, n + 1))] = result
@@ -3388,65 +3647,18 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
         if len(markings) < n:
             result = Hidentify(g, dat, method, False, redundancy, markings)
     if method == 'pull' and not found:
-        # indices of generators in rank in which forgetful_* \bar H sits
-        gens = generating_indices(g, N, 3 * g - 3 + N - r)
-        ngens = len(gens)
-        bdrydiv = list_strata(g, N, 1)
-
-        # first compute matrix describing the pullbacks of the generators in gens to the boundary
-        # NEW: omit pullback to irreducible boundary, since this leads to computing FZ-relations on spaces with many markings
-        A = pullback_matrix(g, N, 3 * g - 3 + N - r, irrbdry=False)
-
-        irrpullback = False
-        if g >= 1 and (A.rank() < ngens or redundancy):
-            irrpullback = True
-            irrbd = stgraph([g - 1], [list(range(1, N + 3))], [(N + 1, N + 2)])
-            A = block_matrix([[A], [pullback_matrix(g, N, 3 * g - 3 + N - r, bdry=irrbd)]], subdivide=False)
-
-        kpinters = False
-        if A.rank() < ngens or redundancy:
-            # pullback to boundary not injective, try to throw in intersection numbers with kappa-psi-polynomials of complementary degree as well
-            kpinters = True
-            (B, kppolynomials) = kpintersection_matrix(g, N, 3 * g - 3 + N - r)
-            A = block_matrix([[A], [B]], subdivide=False)
-
-        if A.rank() < ngens:
-            print('Matrix rank in computation of ' + repr((g, dat)) + ' not full!\n')
-
-        # now we must compute the pullbacks of ( forgetful_* \bar H) to the boundary, collect in vector b
-        # if kpinters, we also must compute the intersection numbers with polynomials in kppolynomials and concatenate to b
-        b = []
+        from .tautological_ring import TautologicalRing
+        R = TautologicalRing(g, N)
         bar_H = prodHclass(stgraph([g], [list(range(1, N + 1))], []), [decHstratum(stgraph([g],
                            [list(range(1, N + 1))], []), {0: (g, dat)}, [[0, markingdictionary]])])
 
-        for bdry in bdrydiv:
-            if bdry.num_verts() != 1:
-                b += list(bar_H.gamma0_pullback(bdry).toprodtautclass().totensorTautbasis(3 * g - 3 + N - r, vecout=True))
+        def pullfun(gamma):
+            return bar_H.gamma0_pullback(gamma).toprodtautclass()
 
-        if irrpullback:
-            b += list(bar_H.gamma0_pullback(irrbd).toprodtautclass().totensorTautbasis(3 * g - 3 + N - r, vecout=True))
+        def kpfun(kappa, psi, cl):
+            return (bar_H * cl).evaluate()
 
-        if kpinters:
-            b += [(bar_H * kppo).evaluate() for kppo in kppolynomials]
-
-        # finally, the coefficients x of ( forgetful_* \bar H) in basis gens are the solutions of A*x=b
-        # the matrix A likely has many more rows than ngens, providing some redundancy
-        # if its rank is smaller than ngens, we cannot obtain ( forgetful_* \bar H) like this (at most restrict it to affine subvectorspace)
-        # this CANNOT happen if both degree r and degree 3*g-3+N-r are completely tautological!
-        try:
-            x = A.solve_right(vector(b))
-        except ValueError:
-            global examA
-            examA = A
-            global examb
-            examb = b
-            global Hexam
-            Hexam = (g, dat, method, vecout, redundancy, markings)
-            raise ValueError('In Hidentify, matrix equation has no solution')
-
-        from .tautological_ring import TautologicalRing
-        R = TautologicalRing(g, N)
-        result = R.from_basis_vector(x, 3 * g - 3 + N - r)
+        result = R.identify_class(3 * g - 3 + N - r, pullfunction=pullfun, kappapsifunction=kpfun, check=redundancy)
         result = result.rename_legs(markingdictionary, inplace=False)
 
     # return section
@@ -3461,12 +3673,39 @@ def Hidentify(g, dat, method='pull', vecout=False, redundancy=False, markings=No
     else:
         return result
 
-# if bdry is given (as a stgraph with exactly one edge) it computes the matrix whose columns are the pullback of our preferred generating_indices(g,n,d) to the divisor bdry, identified in the (tensor product) Tautbasis
-# if bdry=None, concatenate all matrices for all possible boundary divisors (in their order inside list_strata(g,n,1))
-# if additionally irrbdry=False, omit the pullback to the irreducible boundary, since there computations get more complicated
 
-
+@cached_function
 def pullback_matrix(g, n, d, bdry=None, irrbdry=True):
+    r"""
+    Compute matrix representing pullback of basis of the tautological ring
+    of Mbar_g,n in degree d under boundary pullbacks.
+
+    If bdry is given (as a StableGraph with exactly one edge) it computes
+    the matrix whose columns are the pullback of our preferred basis to the
+    divisor bdry, identified in the (tensor product) Tautbasis.
+    If bdry=None, concatenate all matrices for all possible boundary
+    divisors (in their order inside list_strata(g,n,1)).
+
+    If additionally irrbdry=False, omit the pullback to the irreducible
+    boundary (since there computations get more complicated).
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import StableGraph, pullback_matrix, list_strata
+        sage: pullback_matrix(2, 0, 1)
+        [ 1 -2]
+        [ 0  4]
+        [ 1 -2]
+        [ 1 -2]
+        sage: L = list_strata(2,0,1); L
+        [[1] [[1, 2]] [(1, 2)], [1, 1] [[1], [2]] [(1, 2)]]
+        sage: pullback_matrix(2, 0, 1, L[0])
+        [ 1 -2]
+        [ 0  4]
+        sage: pullback_matrix(2, 0, 1, L[1])
+        [ 1 -2]
+        [ 1 -2]
+    """
     genindices = generating_indices(g, n, d)  # indices of generators corresponding to columns of A
     strata = DR.all_strata(g, d, tuple(range(1, n + 1)))
     gens = [Graphtodecstratum(strata[i]) for i in genindices]
@@ -3479,10 +3718,13 @@ def pullback_matrix(g, n, d, bdry=None, irrbdry=True):
         for bdry in bdrydiv:
             if irrbdry or bdry.num_verts() != 1:
                 A = block_matrix([[A], [pullback_matrix(g, n, d, bdry)]], subdivide=False)
+        A.set_immutable()
         return A
     else:
         pullbacks = [bdry.boundary_pullback(cl).totensorTautbasis(d, True) for cl in gens]
-        return matrix(pullbacks).transpose()
+        A = matrix(pullbacks).transpose()
+        A.set_immutable()
+        return A
 
 
 def kpintersection_matrix(g, n, d):
@@ -3516,7 +3758,7 @@ def kpintersection_matrix(g, n, d):
     return (matrix(B), kppolynomials)
 
 
-class prodtautclass(object):
+class prodtautclass:
     r"""
     A tautological class on the product of several spaces \bar M_{g_i, n_i},
     which correspond to the vertices of a stable graph.
@@ -3548,10 +3790,16 @@ class prodtautclass(object):
                     declists.append(t.terms)
                 except AttributeError:
                     declists.append(t._terms.values())
-            self.terms = [deepcopy(list(c)) for c in itertools.product(*declists)]
+            self.terms = [[ds.copy() for ds in c] for c in itertools.product(*declists)]
         else:
             self.terms = [[decstratum(StableGraph([self.gamma.genera(i)], [list(
                 range(1, self.gamma.num_legs(i) + 1))], [])) for i in range(self.gamma.num_verts())]]
+
+    def copy(self):
+        ans = prodtautclass.__new__(prodtautclass)
+        ans.gamma = self.gamma
+        ans.terms = [[ds.copy() for ds in t] for t in self.terms]
+        return ans
 
     def _tautological_ring(self):
         r"""
@@ -3645,14 +3893,14 @@ class prodtautclass(object):
         the corresponding edges in self.gamma; otherwise the method rename_legs will not
         function.
 
-        INPUT::
+        INPUT:
 
-                - gamma0 (StableGraph): the graph obtained by some contraction of edges
-                                        of self.gamma
-                - dicv (dict): a dictionary describing the map of vertice of self.gamma
-                               to vertices gamma0
-                - dicl (dict): a dictionary describing the map of legs of gamma0 to
-                               self.gamma
+        - gamma0 (StableGraph): the graph obtained by some contraction of edges
+          of self.gamma
+        - dicv (dict): a dictionary describing the map of vertice of self.gamma
+          to vertices gamma0
+        - dicl (dict): a dictionary describing the map of legs of gamma0 to
+          self.gamma
 
         EXAMPLES::
 
@@ -3689,7 +3937,7 @@ class prodtautclass(object):
         # push those forward obtaining tautclasses on the moduli spaces corresponding to the vertices of gamma0 (but wrong leg labels)
         # rename them according to the inverse of dicl, then multiply all factors together using distributivity
         result = prodtautclass(gamma0, [])
-        rndics = [{dicl[gamma0.legs(v, copy=False)[j]]:j + 1 for j in range(gamma0.num_legs(v))}
+        rndics = [{dicl[gamma0.legs(v, copy=False)[j]]: j + 1 for j in range(gamma0.num_legs(v))}
                   for v in range(gamma0.num_verts())]
 
         for v in range(gamma0.num_verts()):
@@ -3747,7 +3995,7 @@ class prodtautclass(object):
                 edges += [(renamedic[e0], renamedic[e1]) for (e0, e1) in gr._edges]
                 spaces.update({j: [genera[j], HurwitzData(trivgp, [(trivgpel, 1, 0)
                               for counter in range(len(legs[j]))])] for j in range(start, len(genera))})
-                vertdata += [[j, {legs[j][lcount]:lcount +
+                vertdata += [[j, {legs[j][lcount]: lcount +
                                   1 for lcount in range(len(legs[j]))}] for j in range(start, len(genera))]
 
                 grpoly = s.poly.copy()
@@ -3769,7 +4017,7 @@ class prodtautclass(object):
                         for i in range(self.gamma.num_verts())]  # collect 1-terms on various factors here
         other.terms = []
         for t in prodcl.terms:
-            newterm = deepcopy(defaultterms)
+            newterm = [ds.copy() for ds in defaultterms]
             for j in range(len(vertices)):
                 newterm[vertices[j]] = t[j]
             other.terms.append(newterm)
@@ -3780,9 +4028,9 @@ class prodtautclass(object):
 
     def __add__(self, other):
         if other == 0:
-            return deepcopy(self)
-        new = deepcopy(self)
-        new.terms += deepcopy(other.terms)
+            return self.copy()
+        new = self.copy()
+        new.terms += [[ds.copy() for ds in t] for t in other.terms]
         return new.consolidate()
 
     def __radd__(self, other):
@@ -3831,8 +4079,7 @@ class prodtautclass(object):
             return result
         # if isinstance(other,sage.rings.integer.Integer) or isinstance(other,sage.rings.rational.Rational) or isinstance(other,int):
         else:
-            # new = self.copy()
-            new = deepcopy(self)
+            new = self.copy()
             for t in new.terms:
                 t[0] = other * t[0]
             return new
@@ -3910,27 +4157,57 @@ class prodtautclass(object):
         result.simplify()
         return 1 / prod(otherintersection, QQ(1)) * result
 
-    # returns the cohomological degree 2r part of self, where we see self as a cohomology vector in
-    # H*(\bar M_{g1,n1} x \bar M_{g2,n2} x ... x \bar M_{gm,nm}) with m the number of vertices of self.gamma
-    # currently only implemented for m=1 (returns vector) or m=2 (returns list of matrices of length r+1)
-    # if vecout=True, in the case m=2 a vector is returned that is the concatenation of all row vectors of the matrices
     # TODO: make r optional argument?
-    def totensorTautbasis(self, r, vecout=False):
+    def totensorTautbasis(self, r, vecout=False, moduli='st'):
+        r"""
+        Returns the degree r part of self, where we see self as a cohomology vector in
+        R*(\bar M_{g1,n1} x \bar M_{g2,n2} x ... x \bar M_{gm,nm})
+        with m the number of vertices of self.gamma.
+
+        Currently only implemented for m=1 (returns vector)
+        or m=2 (returns list of matrices of length r+1).
+
+        If vecout=True, in the case m=2 a vector is returned that is the concatenation
+        of all row vectors of the matrices.
+
+        EXAMPLES::
+
+            sage: from admcycles.admcycles import prodtautclass
+            sage: from admcycles import psiclass, fundclass, StableGraph
+            sage: gamma = StableGraph([1,2], [[1,2,3],[4]], [(3,4)])
+            sage: p1 = prodtautclass(gamma, protaut=[psiclass(3,1,3), fundclass(2,1)])
+            sage: p2 = prodtautclass(gamma, protaut=[fundclass(1,3), psiclass(1,2,1)])
+            sage: q = p1 + p2
+            sage: q.totensorTautbasis(1)
+            [
+                     [0]
+                     [0]
+                     [0]
+                     [1]
+            [0 1 0], [0]
+            ]
+            sage: q.totensorTautbasis(1, vecout=True, moduli='ct')
+            (0, 1, 0, 0, 0, 1)
+        """
+        from .tautological_ring import TautologicalRing
         if self.gamma.num_verts() == 1:
             g = self.gamma.genera(0)
             n = self.gamma.num_legs(0)
+            R = TautologicalRing(g, n, moduli=moduli)
             result = vector(QQ, len(generating_indices(g, n, r)))
             for t in self.terms:
                 # t is a one-element list containing a decstratum
-                result += t[0].toTautbasis(g, n, r)
+                result += R([t[0]]).basis_vector(r)
             return result
         if self.gamma.num_verts() == 2:
             g1 = self.gamma.genera(0)
             n1 = self.gamma.num_legs(0)
             g2 = self.gamma.genera(1)
             n2 = self.gamma.num_legs(1)
-            rmax1 = 3 * g1 - 3 + n1
-            rmax2 = 3 * g2 - 3 + n2
+            R1 = TautologicalRing(g1, n1, moduli=moduli)
+            R2 = TautologicalRing(g2, n2, moduli=moduli)
+            rmax1 = R1.socle_degree()
+            rmax2 = R2.socle_degree()
 
             rmin = max(0, r - rmax2)  # the degree r1 in the first factor can only vary between rmin and rmax
             rmax = min(r, rmax1)
@@ -3938,11 +4215,11 @@ class prodtautclass(object):
             result = [matrix(QQ, 0, 0) for i in range(rmin)]
 
             for r1 in range(rmin, rmax + 1):
-                M = matrix(QQ, len(generating_indices(g1, n1, r1)), len(generating_indices(g2, n2, r - r1)))
+                M = matrix(QQ, len(generating_indices(g1, n1, r1, moduli=moduli)), len(generating_indices(g2, n2, r - r1, moduli=moduli)))
                 for t in self.terms:
                     # t is a list [d1,d2] of two decstratums
-                    vec1 = t[0].toTautbasis(g1, n1, r1)
-                    vec2 = t[1].toTautbasis(g2, n2, r - r1)
+                    vec1 = R1([t[0]]).basis_vector(r1)
+                    vec2 = R2([t[1]]).basis_vector(r - r1)
                     M += matrix(vec1).transpose() * matrix(vec2)
                 result.append(M)
 
@@ -3996,10 +4273,27 @@ def converttoTautvect(D, g=None, n=None, r=None, moduli='st'):
                                  g, r, markings, moduli_type=get_moduli(moduli, DRpy=True)): coeff})
         return result
 
-# returns a Pixton-style graph given a stgraph G and data kappa and psi as in kppoly
-
 
 def Pixtongraph(G, kappa, psi):
+    r"""
+    Return a Pixton-style graph given a stgraph ``G`` and data ``kappa`` and
+    ``psi`` as in a :class:`KappaPsiPolynomial`.
+
+    The function :func:`Graphtodecstratum` provides the conversion in the other direction.
+
+    EXAMPLES::
+
+        sage: from admcycles import StableGraph
+        sage: from admcycles.admcycles import Pixtongraph, Graphtodecstratum
+        sage: st = StableGraph([0, 2], [[1, 2, 4], [3, 5]], [(4, 5)])
+        sage: G = Pixtongraph(st, [[], [0, 1]], {1: 1})
+        sage: G
+        [     -1       1       2       3       0]
+        [      0   X + 1       1       0       1]
+        [X^2 + 2       0       0       1       1]
+        sage: ds = Graphtodecstratum(G)
+        sage: assert ds.gamma.is_isomorphic(st)
+    """
     firstcol = [-1]
     for v in range(G.num_verts()):
         entry = 0 * DR.X + G.genera(v)
@@ -4049,6 +4343,17 @@ def Pixtongraph(G, kappa, psi):
 
 
 def Tautvecttobasis(v, g, n, r, moduli='st'):
+    r"""
+    TESTS::
+
+        sage: from admcycles import TautologicalRing
+        sage: R = PolynomialRing(QQ, 'z', 1)
+        sage: z = R.gen()
+        sage: T = TautologicalRing(1,1,base_ring=R)
+        sage: t = z * T.psi(1)
+        sage: t.basis_vector()
+        (z)
+    """
     if (2 * g - 2 + n <= 0) or (r < 0) or (r > socle_degree(g, n, get_moduli(moduli))):
         return vector([])
     if moduli == 'tl':
@@ -4059,17 +4364,23 @@ def Tautvecttobasis(v, g, n, r, moduli='st'):
         reslen = len(res)
         return sum(res[i] * W(vector(QQ, reslen, {i: 1})) for i in range(reslen) if not res[i].is_zero())
     vecs = genstobasis(g, n, r, moduli=moduli)
-    assert len(vecs) == len(v)
-    res = vector(QQ, len(vecs[0]))
+    assert len(vecs) == len(v), (vecs, v)
+    R = v.parent().base_ring()
+    res = vector(R, len(vecs[0]))
     for i in range(len(v)):
         if v[i] != 0:
-            res += v[i] * vecs[i]
+            res += v[i] * vector(R, vecs[i])
     return res
 
 
 # gives a list whose ith entry is the representation of the ith generator in all_strata(g,r,(1,..,n)) in the preferred basis computed by generating_indices(g,n,r)
 
-@cached_function
+@file_cache.file_cached_function(
+    directory=Path(DOT_SAGE) / "admcycles",
+    url="https://gitlab.com/modulispaces/relations-database/-/raw/master/data/",
+    remote_database_list="https://modulispaces.gitlab.io/relations-database/genstobasis_files",
+    env_var="ADMCYCLES_CACHE_DIR",
+    pickle_wrappers=(file_cache.rational_vectors_to_py, file_cache.py_to_rational_vectors))
 def genstobasis(g, n, r, moduli='st'):
     r"""
     Returns the list of vectors expressing the generators of `R^r(\bar M_{g,n})` in terms of the
@@ -4085,14 +4396,47 @@ def genstobasis(g, n, r, moduli='st'):
 
         sage: from admcycles import TautologicalRing
         sage: from admcycles.admcycles import genstobasis
-        sage: genstobasis(1,1,1)
+        sage: genstobasis(1, 1, 1)
         [(1), (1), (24)]
         sage: [t.evaluate() for t in TautologicalRing(1,1).generators(1)]
         [1/24, 1/24, 1]
-        sage: genstobasis(2,1,1,moduli='ct')
+        sage: genstobasis(2, 1, 1, moduli='ct')
         [(1, 0), (0, 1), (5/7, -5/7)]
+        sage: genstobasis(9, 0, 3, moduli='sm')
+        [(1, 0, 0), (0, 1, 0), (0, 0, 1)]
+
+    TESTS:
+
+    Test the online database::
+
+        sage: from admcycles import generating_indices
+        sage: from tempfile import mkdtemp
+        sage: import os
+        sage: directory = genstobasis.directory
+        sage: genstobasis.directory = mkdtemp()
+        sage: genstobasis.clear_cache()
+        sage: genstobasis.set_online_lookup(True)  # optional - internet
+        doctest:...: DeprecationWarning: set_online_lookup is deprecated; use set_config instead
+        See https://gitlab.com/modulispaces/admcycles/-/merge_requests/225 for details.
+        sage: key = genstobasis.get_key(0, 4, 0, 'st')
+        sage: filenames = genstobasis.filename_from_args(key)
+        sage: genstobasis._FileCachedFunction__download(*filenames)  # optional - internet
+        sage: genstobasis.cached_filenames()  # optional - internet
+        ['genstobasis_0_4_0_st.pkl.bz2']
+        sage: genstobasis.directory = directory
     """
-    generating_indices(g, n, r, True, moduli=moduli)
+    # We need to work around a caching issue:
+    # If generating_indices is in the cache, the call to generatig_indices
+    # will return the cached value without actually running the function,
+    # in particular without setting the cache for genstobasis.
+    # If at the same time genstobasis is not in the cache
+    # (which is the case if this function is actually executed), we have
+    # created an infinite loop.
+    # In this case we must force generating_indices to be executed.
+    if (g, n, r, moduli) in generating_indices.cache:
+        generating_indices.f(g, n, r, True, moduli=moduli)
+    else:
+        generating_indices(g, n, r, True, moduli=moduli)
     return genstobasis(g, n, r, moduli=moduli)
 
 
@@ -4116,7 +4460,7 @@ def Tautvb_to_tautclass(v, g, n, r):
     return TautologicalRing(g, n).from_basis_vector(v, r)
 
 
-class prodHclass(object):
+class prodHclass:
     r"""
     A sum of gluing pushforwards of pushforwards of fundamental classes of
     Hurwitz spaces under products of forgetful morphisms.
@@ -4476,7 +4820,7 @@ def Hbdrystructures(g, H, bdry):
         (e0, e1) = bdry.edges(copy=False)[0]
         result = []
         for (Gr, mult, dicv, dicl) in tempresult:
-            result.append([Gr, mult, dicv, {e0: dicl[N + 1], e1:dicl[N + 2]}])
+            result.append([Gr, mult, dicv, {e0: dicl[N + 1], e1: dicl[N + 2]}])
         return result
 
     if bdry.num_verts() == 2:
@@ -4601,7 +4945,7 @@ def preHbdrystructures(g, H):
 #  * poly is a kppoly on gamma
 #  * dicv0 is a surjective dictionary mapping vertices of gamma to vertices of the including prodHclass
 #  * dicl0 is an injective dictionary mapping legs of gamma0 to legs of gamma
-class decHstratum(object):
+class decHstratum:
     def __init__(self, gamma, spaces, vertdata, dicv0=None, dicl0=None, poly=None):
         self.gamma = gamma
         self.spaces = spaces
@@ -4773,7 +5117,7 @@ class decHstratum(object):
             # now repair self.poly, term by term, collecting the results in newpoly, which replaces self.poly at the end
             newpoly = kppoly([], [])
             for (kappa, psi, coeff) in self.poly:
-                trunckappa = deepcopy(kappa)
+                trunckappa = [l[:] for l in kappa]
                 kappav = trunckappa.pop(v)
                 trunckappa += [[] for i in range(num_newvert)]
                 trunckppoly = kppoly([(trunckappa, psi)], [coeff])
@@ -4860,7 +5204,7 @@ def forgetful_diagonal(g, n, leglists, legdics, T=None):
             # note: there can be no half-edge names in the range 1,..,n so simply renaming legs is possible
             t[i].rename_legs(rndics[i])
 
-    result.gamma = stgraph([g for i in range(r)], deepcopy(leglists), [])
+    result.gamma = stgraph([g for i in range(r)], [l[:] for l in leglists], [])
 
     return result.consolidate()
 
@@ -4952,12 +5296,13 @@ def dicv_reconstruct(Gamma, A, dicl):
     else:
         dicv = {Gamma.vertex(dicl[h]): A.vertex(h) for h in dicl}
         remaining_vertices = set(range(Gamma.num_verts())) - set(dicv)
-        remaining_edges = set([e for e in Gamma.edges(copy=False) if e[0] not in dicl.values()])
+        remaining_edges = {e for e in Gamma.edges(copy=False)
+                           if e[0] not in dicl.values()}
         current_vertices = set(dicv)
 
         while remaining_vertices:
             newcurrent_vertices = set()
-            for e in deepcopy(remaining_edges):
+            for e in remaining_edges.copy():
                 if Gamma.vertex(e[0]) in current_vertices:
                     vnew = Gamma.vertex(e[1])
                     remaining_edges.remove(e)
@@ -5033,7 +5378,13 @@ def cohom_is_taut(g, n, r):
 # we give a reference for each of the claims, though we do not claim that this is the historically first such reference
 
 
-@cached_function
+@file_cache.file_cached_function(
+    directory=Path(DOT_SAGE) / "admcycles",
+    url="https://gitlab.com/modulispaces/relations-database/-/raw/master/data/",
+    remote_database_list="https://modulispaces.gitlab.io/relations-database/FZ_conjecture_holds_files",
+    env_var="ADMCYCLES_CACHE_DIR",
+    key=file_cache.ignore_args_key([4]),
+    filename=file_cache.ignore_args_filename())
 def FZ_conjecture_holds(g, n, d, method='pair', quiet=True):
     r"""
     Checks if the set of generalized Faber-Zagier relations [PPZ15]_ in R^d(Mbar_{g,n}) is complete.
@@ -5052,11 +5403,11 @@ def FZ_conjecture_holds(g, n, d, method='pair', quiet=True):
 
     EXAMPLES::
 
-      sage: from admcycles.admcycles import FZ_conjecture_holds
-      sage: FZ_conjecture_holds(1,4,1)
-      True
-      sage: FZ_conjecture_holds(2,3,1,method='pull')
-      True
+        sage: from admcycles.admcycles import FZ_conjecture_holds
+        sage: FZ_conjecture_holds(1,4,1)
+        True
+        sage: FZ_conjecture_holds(2,3,1,method='pull')
+        True
     """
     if g < 0 or n < 0 or d < 0 or d > 3 * g - 3 + n:
         return True  # nonsensical cases
@@ -5124,16 +5475,21 @@ def FZresulttable(output='betti'):
     EXAMPLES::
 
         sage: from admcycles.admcycles import FZresulttable
+        sage: # FZresulttable throws an error if there aren't any results stored
+        sage: # To make the success of the doctest independend from the order in which
+        sage: # the doctests are executed we just store something.
+        sage: from admcycles import generating_indices
+        sage: g = generating_indices(0,3,0)
         sage: s = FZresulttable(output='betti')
     """
     result = 'g\tn\tr=0'
     if output == 'betti':
         gicache = generating_indices.cache
-        bettidict = {(a[0], a[1], a[2]): len(gicache[(a, b)]) for a, b in dict(gicache)}
+        bettidict = {(a[0], a[1], a[2]): len(b) for a, b in gicache.items()}
     if output == 'FZconfirm':
         gicache = FZ_conjecture_holds.cache
-        bettidict = {(a[0], a[1], a[2]): gicache[(a, b)] for a, b in dict(gicache)}
-    gnknowns = sorted(list(set((g, n) for g, n, _ in bettidict)))
+        bettidict = {(a[0], a[1], a[2]): b for a, b in gicache.items()}
+    gnknowns = sorted({(g, n) for g, n, _ in bettidict})
 
     rmax = max(r for _, _, r in bettidict)
     result = 'g\tn\t'
@@ -5190,75 +5546,140 @@ def kappapsipolys(g, n, d):
 ############
 
 
-# To ensure future compatibility: only append functions to this list! Do not change order of existing functions.
-PICKLED_FUNCTIONS = [generating_indices, genstobasis, FZ_conjecture_holds]
-
-
 def save_FZrels():
     """
     Saving previously computed Faber-Zagier relations [PPZ15]_ to file new_geninddb.pkl.
 
-    TESTS::
-
-        sage: from admcycles import *
-        sage: generating_indices(0,3,0)
-        [0]
-        sage: admcycles.genstobasis(0,3,0)
-        [(1)]
-        sage: cache1=deepcopy(dict(generating_indices.cache))
-        sage: cache2=deepcopy(dict(admcycles.genstobasis.cache))
-        sage: save_FZrels()
-        sage: generating_indices.clear_cache()
-        sage: admcycles.genstobasis.clear_cache()
-        sage: load_FZrels()
-        sage: cache1==dict(generating_indices.cache)
-        True
-        sage: cache2==dict(admcycles.genstobasis.cache)
-        True
+    Deprecated. Saving and loading of FZ relations is now handled automatically.
     """
-    with open('new_geninddb.pkl', 'wb') as file:
-        dumped = {fun[0]: dict(fun[1].cache)
-                  for fun in enumerate(PICKLED_FUNCTIONS)}
-        pickle.dump(dumped, file)
+    from .superseded import deprecation
+    deprecation(168, 'Saving and loading of FZ relations is now handled automatically.')
 
 
 def load_FZrels():
     """
-    Loading values
+    Loading values -- Deprecated
+    Please run convert_old_FZ_database() ones to convert your cache to the new format.
+    Saving and loading of FZ relations is handled automatically afterwards.
     """
-    try:
-        with open('new_geninddb.pkl', 'rb') as file:
-            dumped = pickle.load(file)
-            for k, cache in dumped.items():
-                # add some lines to account for additional argument in 'generating_indices' and 'genstobasis'
-                if (k == 0 and any(len(c[0]) == 4 for c in cache) or k == 1 and any(len(c[0]) == 3 for c in cache)):
-                    from sage.misc.cachefunc import NonpicklingDict
-                    d = NonpicklingDict()
-                    for u1, u2 in cache:
-                        d[(u1 + ('st',), u2)] = cache[(u1, u2)]
-                    cache = d
-                PICKLED_FUNCTIONS[k].cache.update(cache)
-    except IOError:
-        raise IOError('Could not find file new_geninddb.pkl\nIf you previously saved FZ relations in geninddb.pkl, try old_load_FZrels() followed by save_FZrels() to go to new format.\nType old_load_FZrels? for more info.')
+    from .superseded import deprecation
+    deprecation(168, ('The format of the cache file has changed. '
+                      'Please run convert_old_FZ_database() ones to convert your cache to the '
+                      'new format. '
+                      'Saving and loading of FZ relations is handled automatically afterwards.'))
 
 
-def old_load_FZrels():
+def convert_old_FZ_database():
+    r"""
+    Converts the relations saved using the old method.
+    Converts the `new_geminddb.pkl` file to a different file for each combination of a function and its arguments.
+    The old file contains data for the functions ``generating_indices``, ``genstobasis`` and ``FZ_conjecture_holds``.
     """
-    Loading values from old format in 'geninddb.pkl'.
-    If you previously saved FZ relations to this file, you should first call old_load_FZrels(), followed by save_FZrels() to save them to the new location 'new_geninddb.pkl'. From now on, you can load the relations from this new file using load_FZrels().
-    Once you are certain that the transfer worked, you can delete the file 'geninddb.pkl'.
+    old_file = Path("new_geninddb.pkl")
+    with old_file.open('rb') as old_rels:
+        old_dic = pickle.load(old_rels)
+
+    for gi in old_dic[0].keys():
+        generating_indices.set_cache(old_dic[0][gi], *gi[0])
+    for gb in old_dic[1].keys():
+        genstobasis.set_cache(old_dic[1][gb], *gb[0])
+    for fzch in old_dic[2].keys():
+        FZ_conjecture_holds.set_cache(old_dic[2][fzch], *fzch[0])
+
+
+def set_file_cache_options(cache_read=True, cache_write=True, file_read=True, file_write=True, online_lookup=True, save=False):
+    r"""
+    Set file cache behaviour for all supported functions.
+
+    The currently supported functions are :func:`genstobasis`,
+    :func:`generating_indices`, :func:`FZ_conjecture_holds`.
+
+    If ``save`` is set to ``True`` then the parameters are saved in a
+    configuration file and will be restored in any further session.
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import set_file_cache_options, genstobasis, generating_indices, FZ_conjecture_holds
+        sage: set_file_cache_options(cache_read=True, cache_write=True, file_read=True, file_write=False, online_lookup=False)
+        sage: genstobasis.pprint_config()
+        {
+          cache_read: True,
+          cache_write: True,
+          file_read: True,
+          file_write: False,
+          online_lookup: False
+        }
+        sage: generating_indices.pprint_config()
+        {
+          cache_read: True,
+          cache_write: True,
+          file_read: True,
+          file_write: False,
+          online_lookup: False
+        }
+        sage: FZ_conjecture_holds.pprint_config()
+        {
+          cache_read: True,
+          cache_write: True,
+          file_read: True,
+          file_write: False,
+          online_lookup: False
+        }
     """
-    pkl_file = open('geninddb.pkl', 'rb')
-    dumpdic = pickle.load(pkl_file)
-    # Dictionary of the form
-    # {('generating_indices', (0, 3, 0)): [0],
-    # ('genstobasis', (2, 1, 0)): [(1)], ... }
-    for k, cache in dumpdic.items():
-        if k[0] == 'generating_indices':
-            generating_indices.set_cache(cache, *(k[1]))
-        if k[0] == 'genstobasis':
-            genstobasis.set_cache(cache, *(k[1]))
-    pkl_file.close()
+    functions = [genstobasis, generating_indices, FZ_conjecture_holds]
+    for f in functions:
+        f.set_config(cache_read=cache_read, cache_write=cache_write, file_read=file_read, file_write=file_write, online_lookup=online_lookup)
+        if save:
+            f.save_config()
+
+
+def set_online_lookup(b):
+    r"""
+    Temporarily set online lookup for all supported functions.
+
+    Use :func:`set_online_lookup_default` to save a default setting and
+    :func:`set_file_cache_options` for finer tuning.
+
+     The functions that currently have file cache support are:
+     :func:`genstobasis`, :func:`generating_indices`,
+     :func:`FZ_conjecture_holds`.
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import set_online_lookup
+        sage: from admcycles.admcycles import genstobasis, generating_indices, FZ_conjecture_holds
+        sage: functions = [genstobasis, generating_indices, FZ_conjecture_holds]
+        sage: set_online_lookup(True)
+        sage: [f.get_config('online_lookup') for f in functions]
+        [True, True, True]
+        sage: set_online_lookup(False)
+        sage: [f.get_config('online_lookup') for f in functions]
+        [False, False, False]
+    """
+    set_file_cache_options(online_lookup=b, save=False)
+
+
+def set_online_lookup_default(b):
+    r"""
+    Set a default for online lookup for all supported functions.
+
+    Use :func:`set_online_lookup` for a temporary setting and
+    :func:`set_file_cache_options` for finer tuning.
+
+    The functions that currently have file cache support are:
+    :func:`genstobasis`, :func:`generating_indices`,
+    :func:`FZ_conjecture_holds`.
+    """
+    set_file_cache_options(online_lookup=b, save=True)
+
+
+def download_FZ_database():
+    r"""
+    Download the remove database for all supported functions.
+    """
+    functions = [genstobasis, generating_indices, FZ_conjecture_holds]
+    for f in functions:
+        f.download_all()
 
 
 # looks up if the Hurwitz cycle for (g,dat) has already been computed. If yes, returns a fresh tautclass representing this
@@ -5269,7 +5690,6 @@ def Hdb_lookup(g, dat, markings):
     li = dat.l
     sort_li = sorted(enumerate(li), key=lambda x: x[1])
     # [2,0,1] means that li looking like [a,b,c] now is reordered as li_reord=[c,a,b]
-    ind_reord = [i[0] for i in sort_li]
     li_reord = [i[1] for i in sort_li]
     dat_reord = HurwitzData(dat.G, li_reord)
 
@@ -5280,10 +5700,6 @@ def Hdb_lookup(g, dat, markings):
     for count in range(len(li)):
         new_marks = QQ(Gord) / li[count][1]
         mn_list.append(list(range(num_marks + 1, num_marks + new_marks + 1)))
-
-    mn_reord = []
-    for i in ind_reord:
-        mn_reord.append(mn_list[i])
 
     Hdb = Hdatabase[(g, dat_reord)]
     for marks in Hdb:

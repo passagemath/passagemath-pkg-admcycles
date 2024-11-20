@@ -1,19 +1,21 @@
-from __future__ import absolute_import
-from __future__ import print_function
-
+from collections import defaultdict
+from copy import deepcopy
 import itertools
 
 # pylint does not know sage
 from sage.structure.sage_object import SageObject  # pylint: disable=import-error
 from sage.matrix.constructor import matrix  # pylint: disable=import-error
 from sage.misc.flatten import flatten  # pylint: disable=import-error
-from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
 from sage.rings.rational_field import QQ  # pylint: disable=import-error
 from sage.arith.functions import lcm  # pylint: disable=import-error
+from sage.misc.cachefunc import cached_method  # pylint: disable=import-error
+
+import admcycles.diffstrata
+from admcycles.diffstrata.sig import Signature
 
 
 class EmbeddedLevelGraph(SageObject):
-    """
+    r"""
     LevelGraph inside a generalised stratum.
 
     Note that the points of the enveloping GeneralisedStratum are of the form
@@ -45,8 +47,9 @@ class EmbeddedLevelGraph(SageObject):
     Note that attempting to access any of the attributes top, bot, clutch_dict,
     emb_top or emb_bot will raise a ValueError if self is not a BIC.
     """
+
     def __init__(self, X, LG, dmp, dlevels):
-        """
+        r"""
         Initialises EmbeddedLevelGraph.
 
         Args:
@@ -59,7 +62,6 @@ class EmbeddedLevelGraph(SageObject):
         self.X = X
         self.dmp = dmp
         self.dmp_inv = {value: key for key, value in dmp.items()}
-        self.add_vertices_at_infinity()
         self.dlevels = dlevels
         self.dlevels_inv = {value: key for key, value in dlevels.items()}
         self._top = None
@@ -67,11 +69,12 @@ class EmbeddedLevelGraph(SageObject):
         self._clutch_dict = None
         self._emb_top = None
         self._emb_bot = None
-        self._automorphisms = None
-        self._level = {}
-        self._ell = None
         self.codim = self.LG.codim()
         self.number_of_levels = len(set(self.dlevels.keys()))
+
+        if LG.deck is not None:
+            for l, p in self.dmp.items():
+                assert dmp[self.LG.deck[l]] == self.X.deck[p]
 
     def __repr__(self):
         return "EmbeddedLevelGraph(LG=%r,dmp=%r,dlevels=%r)" % (
@@ -83,14 +86,13 @@ class EmbeddedLevelGraph(SageObject):
             (self.LG, self.dmp, self.dlevels))
 
     def explain(self):
-        """
+        r"""
         A more user-friendly display of __str__ :-)
         """
         def _list_print(L):
             if len(L) > 1:
                 s = ['s ']
-                for x in L[:-2]:
-                    s.append('%r, ' % x)
+                s.extend('%r, ' % x for x in L[:-2])
                 s.append('%r ' % L[-2])
                 s.append('and %r.' % L[-1])
                 return ''.join(s)
@@ -110,7 +112,7 @@ class EmbeddedLevelGraph(SageObject):
             for v in LG.verticesonlevel(internal_l):
                 print("* A vertex (number %r) of genus %r" % (v, LG.genus(v)))
         levels_of_mps = list(
-            set([LG.level_number(LG.levelofleg(leg)) for leg in self.dmp]))
+            {LG.level_number(LG.levelofleg(leg)) for leg in self.dmp})
         print("The marked points are on level%s" %
               _list_print(sorted(levels_of_mps)))
         print("More precisely, we have:")
@@ -143,13 +145,13 @@ class EmbeddedLevelGraph(SageObject):
             return False
         return self.LG == other.LG and self.dmp == other.dmp and self.dlevels == other.dlevels
 
-    @cached_method
     def is_bic(self):
         return self.LG.is_bic()
 
     @property
+    @cached_method
     def ell(self):
-        """
+        r"""
         If self is a BIC: the lcm of the prongs.
 
         Raises:
@@ -158,15 +160,15 @@ class EmbeddedLevelGraph(SageObject):
         Returns:
             int: lcm of the prongs.
         """
-        if self._ell is None:
-            if not self.is_bic():
-                raise RuntimeError("ell only defined for BICs!")
-            self._ell = lcm(self.LG.prongs.values())
-        return self._ell
+        if not self.is_bic():
+            raise RuntimeError("ell only defined for BICs!")
+        return lcm(kappa for kappa in self.LG.prongs.values())
 
     # Dawei's positivity coefficients
     @property
     def b(self):
+        if self.X.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         if self.X._h0 > 1:
             raise ValueError('Cannot compute b on disconnected stratum.')
         g = self.X._sig_list[0].g
@@ -194,6 +196,8 @@ class EmbeddedLevelGraph(SageObject):
 
     @property
     def c(self):
+        if self.X.k != 1:
+            raise NotImplementedError("Not implemented for k != 1")
         return self.ell * (self.bot.kappa_EKZ -
                            self.X.kappa_EKZ * QQ(self.bot.N) / QQ(self.X.N))
     ######
@@ -228,46 +232,121 @@ class EmbeddedLevelGraph(SageObject):
             self.split()
         return self._emb_top
 
-    def add_vertices_at_infinity(self):
+    def free_poles(self):
+        r"""
+        Return a list of all free poles (i.e. poles that are not part
+        of a residue condition) of self.
         """
-        We add the vertices at infinity to the underlying_graph of self.LG.
+        legs_in_res = [self.dmp_inv[p] for rc in self.X.res_cond for p in rc]
+        return [l for l in self.LG.list_markings()
+                if self.LG.poleorders[l] < 0 and
+                l not in legs_in_res]
 
-        These are given by the residue conditions.
+    def stratum_from_level(self, l, canonicalize=True):
+        r"""
+        Return the LevelStratum at (relative) level l.
 
-        More precisely: Recall that the underlying_graph of self.LG has vertices
-        and edges of self.LG stored in the form UG_vertex = (vertex number, genus, 'LG')
-        and edges of the underlying graph are of the form: (UG_vertex, UG_vertex, edge name)
-        We now add vertices 'at level infinity' by adding, for each res_cond of self.X
+        INPUT:
 
-        * a UG_vertex called (i, 0, 'res') (where i is the index of the condition in res_cond
-          we are currently considering) and edges so that each residue
-          condition corresponds to an edge from the corresponding pole to some
-          residue at 'level infinity'. We store these in the form:
-        * (res_vertex, UG_vertex, resiedgej)
-          Here UG_vertex is the vertex of self.LG, in the form (vertex number, genus, 'LG'),
-          that res_vertex is attached to and j is the leg of that vertex (as a leg of self.LG!)
-          corresponding to the pole that resi should be attached to.
+        l (int): relative level number (0,...,codim)
+
+        OUTPUT:
+
+        LevelStratum: the LevelStratum, i.e.
+
+        * a list of Signatures (one for each vertex on the level)
+        * a list of residue conditions, i.e. a list [res_1,...,res_r]
+          where each res_k is a list of tuples [(i_1,j_1),...,(i_n,j_n)]
+          where each tuple (i,j) refers to the point j (i.e. index) on the
+          component i and such that the residues at these points add up
+          to 0.
+        * a dictionary of legs, i.e. n -> (i,j) where n is the original
+          number of the point (on the LevelGraph self) and i is the
+          number of the component, j the index of the point in the signature tuple.
+
+        Note that LevelStratum is a GeneralisedStratum together with
+        a leg dictionary.
         """
-        # remove any that might already be there:
-        existing_residues = [v for v in self.LG.underlying_graph.vertices()
-                             if v[2] == 'res']
-        for v in existing_residues:
-            self.LG.underlying_graph.delete_vertex(v)
-        # add a vertex for every residue condition:
-        # TODO: remove duplicates?
-        edges = []
-        for i, rc in enumerate(self.X.res_cond):
-            v_name = (i, 0, 'res')
-            for p in rc:
-                e_name = 'res%redge%r' % (i, self.dmp_inv[p])
-                v_on_graph = self.LG.vertex(self.dmp_inv[p])
-                edges.append((self.LG.UG_vertex(v_on_graph), v_name, e_name))
-        self.LG.underlying_graph.add_edges(edges)
+        if self.LG.is_horizontal():
+            raise NotImplementedError("Cannot extract levels of a graph with horizontal edges!")
+        internal_l = self.LG.internal_level_number(l)
+        # first, we extract the obvious information from self at this level:
+        vv = self.LG.verticesonlevel(internal_l)
+        legs_on_level = []
+        sigs = []
+        res_cond = []
+        leg_dict = {}
+        for i, v in enumerate(vv):
+            legs_on_level += [deepcopy(self.LG.legsatvertex(v))]
+            leg_dict.update([(n, (i, j))
+                             for j, n in enumerate(legs_on_level[-1])])
+            sig_v = Signature(tuple(self.LG.orderatleg(leg)
+                                    for leg in legs_on_level[-1]))
+            sigs += [sig_v]
+        # Now we construct the deck transformation for the new signature
+        deck = {}
+        for n, p in leg_dict.items():
+            deck[p] = leg_dict[self.LG.deck[n]]
+        # Now we hunt for residue conditions.
+        # We first build an adjacency list for the vertices above level l,
+        # including the vertices at infinity.
+        # We represent each vertex by its adjacent half-edges.
+        verts_above_l = [ls for i, ls in enumerate(self.LG.legs) if self.LG.levels[i] > internal_l]
+        # For each residue condition, we add a vertex and pseude-edges
+        next_l = max(max(ls) for ls in self.LG.legs) + 1
+        inf_edges = []
+        for rc in self.X.res_cond:
+            rc_legs = [self.dmp_inv[p] for p in rc]
+            v = []
+            for l in rc_legs:
+                v.append(next_l)
+                inf_edges.append((next_l, l))
+                next_l += 1
+            verts_above_l.append(v)
+        legs_to_verts = {l: i for i, ls in enumerate(verts_above_l) for l in ls}
+        adjacency = defaultdict(list)
+        for (l1, l2) in self.LG.edges + inf_edges:
+            if l1 in legs_to_verts and l2 in legs_to_verts:
+                adjacency[legs_to_verts[l1]].append(legs_to_verts[l2])
+                adjacency[legs_to_verts[l2]].append(legs_to_verts[l1])
+
+        conn_comps = []
+        to_handle = set(range(len(verts_above_l)))
+        while to_handle:
+            v = to_handle.pop()
+            current = [v]
+            current_new = [v]
+            while current_new:
+                v = current_new.pop()
+                for vv in adjacency[v]:
+                    if vv in current:
+                        continue
+                    else:
+                        current.append(vv)
+                        current_new.append(vv)
+                        to_handle.remove(vv)
+            conn_comps.append(current)
+
+        free_poles = self.free_poles()
+        has_free_pole = [any(l in free_poles for v in cc for l in verts_above_l[v]) for cc in conn_comps]
+
+        legs_to_cc = {l: i for i, cc in enumerate(conn_comps) for v in cc for l in verts_above_l[v]}
+        all_legs_on_level = flatten(legs_on_level)
+        # Now assemble the residue conditions
+        res_cond = [[] for _ in conn_comps]
+        for (l1, l2) in self.LG.edges + inf_edges:
+            if l2 in all_legs_on_level:
+                assert l1 in legs_to_verts
+                if has_free_pole[legs_to_cc[l1]]:
+                    continue
+                res_cond[legs_to_cc[l1]].append(leg_dict[l2])
+        res_cond = [rc for rc in res_cond if rc]
+        return admcycles.diffstrata.generalisedstratum.LevelStratum(
+            sigs, self.LG.cover_of_k, deck, res_cond, leg_dict, canonicalize)
 
     @property
-    @cached_method
     def residue_matrix_from_RT(self):
-        """
+        r"""
         The matrix associated to the residue conditions imposed by the residue theorem
         on each vertex of self.
 
@@ -281,16 +360,13 @@ class EmbeddedLevelGraph(SageObject):
                 poles_by_vertex[vertex].append(p)
             except KeyError:
                 poles_by_vertex[vertex] = [p]
-        rows = []
-        for v in poles_by_vertex:
-            rows.append([int(p in poles_by_vertex[v])
-                         for p in self.X._polelist])
+        rows = [[int(p in poles_by_vertex[v]) for p in self.X._polelist]
+                for v in poles_by_vertex]
         return matrix(QQ, rows)
 
     @property
-    @cached_method
     def full_residue_matrix(self):
-        """
+        r"""
         Residue matrix with GRC conditions and RT conditions (for each vertex).
 
         OUTPUT:
@@ -305,7 +381,7 @@ class EmbeddedLevelGraph(SageObject):
         return M
 
     def residue_zero(self, pole):
-        """
+        r"""
         Check if the residue at pole is forced zero by residue conditions.
 
         NOTE: We DO include the RT on the vertices in this check!
@@ -329,8 +405,9 @@ class EmbeddedLevelGraph(SageObject):
         else:
             return False
 
+    @cached_method
     def level(self, l):
-        """
+        r"""
         The generalised stratum on level l.
 
         Note that this is cached, i.e. on first call, it is stored in the dictionary
@@ -361,81 +438,28 @@ class EmbeddedLevelGraph(SageObject):
         * leg_orbits, a nested list giving the orbits of the points on the level
           under the automorphism group of self.
         """
-        try:
-            LS = self._level[l]
-        except KeyError:
-            # for the residue conditions: We add the residue conditions from
-            # the enveloping stratum:
-            # We do this by passing those poles with residue forced
-            # zero as those to be ignored in the residue calculations
-            # performed by the LevelGraph:
-            # We have to translate them to points on self:
-            # Note that self.LG knows the "level at infinity"
-            excluded_poles = tuple(self.dmp_inv[p] for p in flatten(
-                self.X.res_cond, max_level=1))
-            LS = self.LG.stratum_from_level(l, excluded_poles=excluded_poles)
-            # add automorphism info
-            LS.leg_orbits = []
-            seen = set()
-            for leg in LS._leg_dict:
-                if leg in seen:
-                    continue
-                curr_orbit = [LS._leg_dict[leg]]
-                for _v_map, l_map in self.automorphisms:
-                    curr_orbit.append(LS._leg_dict[l_map[leg]])
-                    seen.update([l_map[leg]])
-                LS.leg_orbits.append(list(set(curr_orbit))
-                                     )  # remove duplicates
-            self._level[l] = LS
-        return LS
+        return self.stratum_from_level(l)
 
-    def legs_are_isomorphic(self, leg, other_leg):
+    def noncanonical_level(self, l):
+        r"""
+        The generalised stratum on level l, but without canonicalization.
+        DO NOT USE THIS. Use `level()` instead.
+        This is only here because I'm to stupid to fix to_prodtautclass for the
+        canonical levels.
+
+        INPUT:
+
+        l: integer
+        The relative level number (0,...,codim)
+
+        OUTPUT:
+
+        The LevelStratum.
         """
-        Check if leg and other_leg are in the same Aut-orbit of self.
+        return self.stratum_from_level(l, False)
 
-        Args:
-            leg (int): leg on self.LG
-            other_leg (int): leg on self.LG
-
-        Raises:
-            RuntimeError: If leg is not in any aut-orbit of the level it should be on.
-
-        Returns:
-            bool: True if they are in the same orbit of self.level(levelofleg),
-                    False, otherwise.
-
-        EXAMPLES::
-
-            Note the asymmetric banana graph.
-
-            The symmetric one has isomorphisms.
-
-            Legs are isomorphic to themselves.
-
-            It's symmetric.
-
-        """
-        level = self.LG.level_number(self.LG.levelofleg(leg))
-        other_level = self.LG.level_number(self.LG.levelofleg(other_leg))
-        if level != other_level:
-            return False
-        assert level == other_level
-        emb_leg = self.level(level)._leg_dict[leg]
-        emb_other_leg = self.level(level)._leg_dict[other_leg]
-        for orbit in self.level(level).leg_orbits:
-            if emb_leg in orbit:
-                if emb_other_leg in orbit:
-                    return True
-                else:
-                    return False
-        else:
-            raise RuntimeError(
-                "leg %r not in any orbit %r of %r" %
-                (leg, self.level(level).leg_orbits, self.level(level)))
-
-    @cached_method
     def edge_orbit(self, edge):
-        """
+        r"""
         The edge orbit of edge in self.
 
         raises a ValueError if edge is not an edge of self.LG
@@ -452,14 +476,14 @@ class EmbeddedLevelGraph(SageObject):
         """
         if edge not in self.LG.edges:
             raise ValueError("%r is not an edge of %r!" % (edge, self))
-        s = set([edge])
+        s = {edge}
         for v_map, l_map in self.automorphisms:
             new_edge = (l_map[edge[0]], l_map[edge[1]])
             s.add(new_edge)
         return s
 
     def len_edge_orbit(self, edge):
-        """
+        r"""
         Length of the edge orbit of edge in self.
 
         Args:
@@ -491,7 +515,7 @@ class EmbeddedLevelGraph(SageObject):
         return stabs
 
     def delta(self, i):
-        """
+        r"""
         Squish all levels except for i.
 
         Note that delta(1) contracts everything except top-level and that the
@@ -513,7 +537,7 @@ class EmbeddedLevelGraph(SageObject):
         return EmbeddedLevelGraph(self.X, newLG, newdmp, newdlevels)
 
     def squish_vertical(self, level):
-        """
+        r"""
         Squish level crossing below level 'level'.
 
         Note that in contrast to the levelgraph method, we work with relative
@@ -555,7 +579,7 @@ class EmbeddedLevelGraph(SageObject):
         return EmbeddedLevelGraph(self.X, newLG, newdmp, newdlevels)
 
     def split(self):
-        """
+        r"""
         Splits embedded BIC self into top and bottom component.
 
         Raises a ValueError if self is not a BIC.
@@ -614,25 +638,75 @@ class EmbeddedLevelGraph(SageObject):
                 'emb_dict_top': self._emb_top, 'emb_dict_bot': self._emb_bot, }
 
     def is_legal(self):
-        """
+        r"""
         Check the R-GRC for self.
 
         Returns:
             bool: result of R-GRC.
         """
-        # Check if any levels are empty:
-        # Note that this can only happen if self.X has simple poles (as we never
-        # have horizontal edges)
-        if list(self.X.simple_poles()):
-            if any(self.level(l).is_empty()
-                   for l in range(self.number_of_levels)):
-                return False
-        # poles are excluded if they are contained in _any_ residue condition of the stratum.
-        # In particular, they are _not_ excluded if they are only restrained by
-        # the RT on some component!
-        poles_in_rc_stratum = flatten(self.X.res_cond, max_level=1)
-        poles_in_rc_graph = tuple(self.dmp_inv[p] for p in poles_in_rc_stratum)
-        return self.LG.is_legal(excluded_poles=poles_in_rc_graph, quiet=True)
+        if any(self.level(l).is_empty()
+               for l in range(self.number_of_levels)):
+            return False
+        return True
+
+    def is_connected(self, with_infty=True):
+        r"""
+        Check if `self` is connected.
+        If `with_infty` is `True`, check if the graph with the level at infinity
+        is connected.
+
+        EXAMPLES::
+
+            sage: from admcycles.diffstrata import LevelGraph
+            sage: LevelGraph([1,1], [[1],[2]], [], {1:0,2:0}, [0,0]).embedded_level_graph().is_connected()
+            False
+
+            sage: LevelGraph([1,1], [[1,3],[2]], [(2,3)], {1:2,2:0,3:-2}, [1,0]).embedded_level_graph().is_connected()
+            True
+
+            sage: from admcycles.diffstrata import GeneralisedStratum, Signature
+            sage: X = GeneralisedStratum([Signature((0,0,-4)), Signature((0,0,-4))], res_cond=[[(0,2), (1,2)]])
+            sage: X.smooth_LG.is_connected()
+            True
+            sage: X.smooth_LG.is_connected(with_infty=False)
+            False
+        """
+        if with_infty:
+            next_l = max(max(ls) for ls in self.LG.legs) + 1
+            inf_legs = []
+            inf_edges = []
+            for rc in self.X.res_cond:
+                rc_legs = [self.dmp_inv[p] for p in rc]
+                v = []
+                for l in rc_legs:
+                    v.append(next_l)
+                    inf_edges.append((next_l, l))
+                    next_l += 1
+                inf_legs.append(v)
+        else:
+            inf_legs = []
+            inf_edges = []
+
+        legs_to_verts = {l: i for i, ls in enumerate(self.LG.legs + inf_legs) for l in ls}
+        adjacency = defaultdict(list)
+        for (l1, l2) in self.LG.edges + inf_edges:
+            if l1 in legs_to_verts and l2 in legs_to_verts:
+                adjacency[legs_to_verts[l1]].append(legs_to_verts[l2])
+                adjacency[legs_to_verts[l2]].append(legs_to_verts[l1])
+
+        not_seen = set(range(1, len(self.LG.legs) + len(inf_legs)))
+        seen = [0]
+        new = [0]
+        while new:
+            v = new.pop()
+            for vv in adjacency[v]:
+                if vv in seen:
+                    continue
+                else:
+                    seen.append(vv)
+                    new.append(vv)
+                    not_seen.remove(vv)
+        return not bool(not_seen)
 
     def standard_markings(self):
         r"""
@@ -644,20 +718,20 @@ class EmbeddedLevelGraph(SageObject):
 
             sage: from admcycles.diffstrata.generalisedstratum import Stratum
             sage: X=Stratum((1,1))
-            sage: X.bics[0]
-            EmbeddedLevelGraph(LG=LevelGraph([1, 0],[[1, 2], [3, 4, 5, 6]],[(1, 5), (2, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, -1],True),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1})
-            sage: X.bics[0].standard_markings()
+            sage: X.bics[1]
+            EmbeddedLevelGraph(LG=LevelGraph([1, 0],[[1, 2], [3, 4, 5, 6]],[(1, 5), (2, 6)],{1: 0, 2: 0, 3: 1, 4: 1, 5: -2, 6: -2},[0, -1]),dmp={3: (0, 0), 4: (0, 1)},dlevels={0: 0, -1: -1})
+            sage: X.bics[1].standard_markings()
             {1: 3, 2: 4, 3: 1, 4: 2, 5: 5, 6: 6}
 
         """
-        n_list = [0 for i in range(self.X._h0)]  # list of number of markings on each component of the stratum
+        n_list = [0 for i in range(self.X.h0_H)]  # list of number of markings on each component of the stratum
         for t in self.dmp_inv:
             n_list[t[0]] += 1
 
         # list such that the j-th entry is the sum of numbers of
         # markings on the components of smaller indices
         n_sums = [0] + [sum(n_list[i] for i in range(j))
-                        for j in range(1, self.X._h0)]
+                        for j in range(1, self.X.h0_H)]
         new_leg_dict = {}  # the mapping dict for relabelling the legs
         h = 1
         for i in range(1, len(self.LG.poleorders) + 1):
@@ -682,20 +756,20 @@ class EmbeddedLevelGraph(SageObject):
             sage: from admcycles.diffstrata.generalisedstratum import Stratum
             sage: X = Stratum((1,1))
             sage: dict1={1: 3, 2: 4, 3: 1, 4: 2, 5: 5, 6: 6}
-            sage: X.bics[0].relabel(dict1)
-            EmbeddedLevelGraph(LG=LevelGraph([1, 0],[[3, 4], [1, 2, 5, 6]],[(3, 5), (4, 6)],{1: 1, 2: 1, 3: 0, 4: 0, 5: -2, 6: -2},[0, -1],True),dmp={1: (0, 0), 2: (0, 1)},dlevels={0: 0, -1: -1})
+            sage: X.bics[1].relabel(dict1)
+            EmbeddedLevelGraph(LG=LevelGraph([1, 0],[[3, 4], [1, 2, 5, 6]],[(3, 5), (4, 6)],{1: 1, 2: 1, 3: 0, 4: 0, 5: -2, 6: -2},[0, -1]),dmp={1: (0, 0), 2: (0, 1)},dlevels={0: 0, -1: -1})
 
         """
         newLG = self.LG.relabel(legdict, tidyup)
         new_dmp = {legdict[i]: j for i, j in self.dmp.items()}
         if tidyup:
-            new_dmp = {a: b for a, b in sorted(new_dmp.items())}
+            new_dmp = dict(sorted(new_dmp.items()))
         newEmbLG = EmbeddedLevelGraph(self.X, newLG, new_dmp, self.dlevels)
 
         return newEmbLG
 
     def is_isomorphic(self, other):
-        """
+        r"""
         Check if self and other are isomorphic (as EmbeddedLevelGraphs).
 
         Args:
@@ -715,8 +789,23 @@ class EmbeddedLevelGraph(SageObject):
             return False
 
     @property
-    def automorphisms(self):
+    @cached_method
+    def quotient_automorphisms(self):
+        r"""
+        The automorphisms of the quotient graph.
+
+        OUTPUT:
+
+        A list of pairs ``(map_of_vertices, map_of_legs)``. Both ``maps_of_vertices``
+        and ``map_of_legs`` are dictionaries.
         """
+        quot_LG = self.LG.quotient()
+        return list(quot_LG.automorphisms())
+
+    @property
+    @cached_method
+    def automorphisms(self):
+        r"""
         The automorphisms of self (as automorphisms of the underlying LevelGraph,
         respecting the embedding, see doc of isomorphisms).
 
@@ -725,12 +814,10 @@ class EmbeddedLevelGraph(SageObject):
         A list of pairs ``(map_of_vertices, map_of_legs)``. Both ``maps_of_vertices``
         and ``map_of_legs`` are dictionaries.
         """
-        if not self._automorphisms:
-            self._automorphisms = list(self.isomorphisms(self))
-        return self._automorphisms
+        return list(self.isomorphisms(self))
 
     def isomorphisms(self, other):
-        """
+        r"""
         Generator yielding the "next" isomorphism of self and other.
 
         Note that while this gives an "isomorphism" from self.LG to other.LG, this
@@ -744,252 +831,121 @@ class EmbeddedLevelGraph(SageObject):
 
         OUTPUT:
 
-        An iterator going trough isomorphisms. Each isomorphism is encoded by a
+        An iterator going through isomorphisms. Each isomorphism is encoded by a
         pair of dictionaries ``(vertex_map, leg_map)`` The dictionaries
         ``vertex_map`` (respectively ``leg_map``) is to the mapping of the
         vertices (resp. legs) of ``self.LG`` to the vertices (resp. legs) of
         ``other.LG``.
         """
-        # Isomorphisms of EmbeddedLevelGraphs:
-        # An isomorphism of EmbeddedLevelGraph is a set of compatible level isomorphisms.
-        # We iterate through the isomorphisms on each level and yield whenever we find
-        # compatible levelisomorphisms for all levels.
-        # Note that we use dlevels for this, as these should be compatible.
-        # There are (at least) two ways in which this can be optimised:
-        # * don't go through the entire product before checking edge compatibility!
-        # * choose a smart ordering of levels (e.g. number of vertices)
-        isom_vertices = {}
-        isom_legs = {}
-        for level_isos in itertools.product(
-                *[self._level_iso(other, l) for l in self.dlevels.values()]):
-            for level_iso_v, level_iso_l in level_isos:
-                isom_vertices.update(level_iso_v)
-                isom_legs.update(level_iso_l)
-            # check edge compatibility
-            for e in self.LG.edges:
-                if (isom_legs[e[0]], isom_legs[e[1]]) not in other.LG.edges:
-                    break
-            else:  # no break
-                yield isom_vertices.copy(), isom_legs.copy()
+        # Befor doing the more involved computiations, do some quick heuristics.
+        # Compare the genera
+        if sorted(self.LG.genera) != sorted(other.LG.genera):
+            return
+        # Compare the number of adjacent legs
+        if sorted(len(ls) for ls in self.LG.legs) != sorted(len(ls) for ls in other.LG.legs):
+            return
+        # Compare the number of edges
+        if len(self.LG.edges) != len(other.LG.edges):
+            return
+        # Compare the appearing poleorders
+        if sorted(self.LG.poleorders.values()) != sorted(other.LG.poleorders.values()):
+            return
+        # Compare the number of levels
+        if self.LG.numberoflevels() != other.LG.numberoflevels():
+            return
 
-    def _level_iso(self, other, l):
+        # We relabel the underlying level graph of other to fit the labeling
+        # of self.
+        ldict = {}
+        for l_self, p in self.dmp.items():
+            l_other = other.dmp_inv[p]
+            ldict[l_other] = l_self
+        # We need to add the edges to ldict
+        next_l = max(ldict.values()) + 1
+        for l in itertools.chain(*other.LG.legs):
+            if l not in ldict:
+                ldict[l] = next_l
+                next_l += 1
+        other_LG = other.LG.relabel(ldict, tidyup=False)
+
+        # We need to translate the isomorphisms back to the original marking of other
+        ldict_inv = {l2: l1 for l1, l2 in ldict.items()}
+        for (vmap, lmap) in self.LG.isomorphisms(other_LG):
+            lmap_corrected = {l1: ldict_inv[l2] for l1, l2 in lmap.items()}
+            yield (vmap, lmap_corrected)
+
+    def fix_deck(self):
+        r"""
+        If self is a smooth levelgraph, fix the deck transformation of the underlying level graph to match the deck transformation of the ambient stratum.
         """
-        Generator yielding the "next" isomorphism of level l of self and other.
+        if self.LG.edges:
+            raise ValueError("Can only fix the deck transformation for the smooth graph")
 
-        Here, l is a value of dlevels (this should be compatible).
+        new_deck = {l: self.dmp_inv[self.X.deck[self.dmp[l]]]
+                    for l in itertools.chain(*self.LG.legs)}
+        self.LG.set_deck(self.X.k, new_deck)
 
-        Note that we require the graph to have no horizontal edges, i.e. the level
-        contains no edges!
-
-        TODO: * Maybe add future horizontal support?
-              * Maybe use relative level number instead? (this seems to give weird behaviour
-                right now...)
-
-        Args:
-            other (EmbeddedLevelGraph): The embedded graph we are checking for isomorphism.
-            l (int): Level number (embedded into the stratum, i.e. value of dlevels).
-
-        Yields:
-            tuple: the next isomorphism of levels:
-                dict: vertices of self.LG -> vertices of other.LG
-                dict: legs of self.LG -> legs of other.LG
+    def canonical_quotient(self):
+        r"""
+        Return the quotient of self where the legs are relabeled to match
+        the signature of the quotient stratum in a canonical way.
+        More precisely, we define an order on the points (i, j) of the underlying
+        stratum as
+        (i1, j1) < (i2, j2) iff i1 < i2 or (i1 == i2 and j1 < j2).
+        Then we consider the induced order on the G-orbits of the points, i.e.
+        O1 < O2 iff min(O1) < min(O2).
+        If the G-orbits are O1 < O2 < ... < On, then the leg i of the returned
+        graph corresponds to the image of Oi.
         """
-        # Isomorphisms of levels:
-        # An isomorphism of levels consist of
-        # * a map: vertices to vertices
-        # * a map: legs to legs
-        # respecting:
-        # * the genus,
-        # * the number of legs on every vertex,
-        # * the order at every leg,
-        # * the marked points of the stratum (via dmp).
-        ####
-        # First, we extract the data for level l from self and other.
-        # Note that we do not use stratum_from_level to avoid all the overhead.
-        # TODO: All this should be cached!!
-        l_self = self.LG.internal_level_number(l)
-        l_other = other.LG.internal_level_number(l)
-        # we need to be careful to distinguish the indices in the list of genera
-        # of the LevelGraph from the actual genera.
-        vv_self_idx = self.LG.verticesonlevel(l_self)  # list of indices
-        vv_other_idx = other.LG.verticesonlevel(l_other)  # list of indices
-        if len(vv_self_idx) != len(vv_other_idx):
-            return
-        vv_self = [self.LG.genus(i) for i in vv_self_idx]  # list of genera
-        vv_other = [other.LG.genus(i) for i in vv_other_idx]  # list of genera
-        # extract the legs: (nested lists)
-        legs_self = [self.LG.legsatvertex(v) for v in vv_self_idx]
-        legs_other = [other.LG.legsatvertex(v) for v in vv_other_idx]
-        # build dictionary: leg -> index in vv
-        leg_dict_self = {l: i for i, legs in enumerate(
-            legs_self) for l in legs}
-        leg_dict_other = {l: i for i, legs in enumerate(
-            legs_other) for l in legs}
-        if len(leg_dict_self) != len(leg_dict_other):
-            return
-        # for quick checks, we create sorted lists of the orders at each vertex
-        order_sorted_self = [sorted([self.LG.orderatleg(l) for l in legs])
-                             for legs in legs_self]
-        order_sorted_other = [sorted([other.LG.orderatleg(l) for l in legs])
-                              for legs in legs_other]
-        # We create the two maps as dictionaries:
-        # index of vv_self -> index of vv_other
-        isom_vert = {}
-        # leg number (on self.LG) -> leg number (on other.LG)
-        isom_legs = {}
-        # We also want to keep track of whom we've already mapped:
-        # source is a dictionary: genus -> list of indices of vv_self
-        source = {}
-        for i, g in enumerate(vv_self):
-            try:
-                source[g].append(i)
-            except KeyError:
-                source[g] = [i]
-        # target is a dictionary: genus -> list of indices of vv_other
-        target = {}
-        for i, g in enumerate(vv_other):
-            try:
-                target[g].append(i)
-            except KeyError:
-                target[g] = [i]
-        # for the legs we build copies of the nested lists to manipulate
-        legs_source = [legs[:] for legs in legs_self]
-        legs_target = [legs[:] for legs in legs_other]
-        # Next, we exclude some deal-breakers:
-        # * The same genera must appear.
-        if sorted(vv_self) != sorted(vv_other):
-            return
-        # * The same embedded points have to be on this level (they have to be
-        # mapped to each other!)
-        # In particular, this gives a part of the leg map (and thus also of the
-        # vertex map).
-        for p_self, p in self.dmp.items(
-        ):  # p is the "shared" point of the stratum
-            p_other = other.dmp_inv[p]
-            # If neither point is on this level, we continue:
-            if not (p_self in leg_dict_self or p_other in leg_dict_other):
+
+        class Pnt:
+            def __init__(self, p):
+                self.p = p
+
+            def __eq__(self, p2):
+                return self.p == p2.p
+
+            def __lt__(self, p2):
+                return (
+                    (self.p[0] < p2.p[0]) or
+                    (self.p[0] == p2.p[0] and self.p[1] < p2.p[1])
+                )
+
+            def __hash__(self):
+                return hash(self.p)
+
+        class Orbit:
+            def __init__(self, o):
+                self.o = o
+                self.m = min(o)
+
+            def __eq__(self, o2):
+                return self.m == o2.m
+
+            def __lt__(self, o2):
+                return self.m < o2.m
+
+        orbits = self.X.deck_orbits
+        orbits = sorted(Orbit([Pnt(p) for p in o]) for o in orbits)
+
+        quot, lmap = self.LG.quotient_with_map()
+        # We first record how we need to rename the legs
+        legdict = {}
+        for i, o in enumerate(orbits):
+            l = self.dmp_inv[o.o[0].p]
+            legdict[lmap[l]] = i + 1
+        # We need to add the halfedges to the dict
+        next_l = len(orbits) + 1
+        for l in itertools.chain(*quot.legs):
+            if l in legdict:
                 continue
-            # The vertex of p_self must map to that of p_other.
-            # Three things can fail here:
-            # * only one of the two points is on this level.
-            if ((p_self in leg_dict_self and p_other not in leg_dict_other) or (
-                    p_self not in leg_dict_self and p_other in leg_dict_other)):
-                return
-            v_self = leg_dict_self[p_self]
-            v_other = leg_dict_other[p_other]
-            # * the points are on incompatible vertices (genus or numbers/orders of legs!)
-            if (vv_self[v_self] != vv_other[v_other] or
-                len(legs_self[v_self]) != len(legs_other[v_other]) or
-                    order_sorted_self[v_self] != order_sorted_other[v_other]):
-                return
-            # * two points are on the same vertex in one case, but on different vertices
-            #   in the other. I.e. v_self is already being mapped somewhere other than v_other
-            #   or v_other is already being mapped to (by someone else)
-            try:
-                if isom_vert[v_self] != v_other:
-                    return
-            except KeyError:  # v_self not being mapped yet, i.e. still in source
-                g = vv_other[v_other]
-                if v_other in target[g]:  # make sure v_other is still a possible target
-                    isom_vert[v_self] = v_other
-                    source[g].remove(v_self)
-                    target[g].remove(v_other)
-                else:
-                    return
-            # now we can safely map the legs:
-            isom_legs[p_self] = p_other
-            # and remove them from source and target (so they won't be
-            # reassigned later)
-            legs_source[v_self].remove(p_self)
-            legs_target[v_other].remove(p_other)
-        # Next, we construct maps of the remaining vertices.
-        # For this, we use a small recursive function:
-        curr_v_map = {}
-        legal_v_maps = []
+            legdict[l] = next_l
+            next_l += 1
+        return quot.relabel(legdict)
 
-        def vertex_maps(sl, tl):
-            if not sl:
-                # all entries of tl should be None at this point:
-                assert all(tv is None for tv in tl)
-                legal_v_maps.append(curr_v_map.copy())
-                return
-            curr_v = sl.pop()
-            curr_legs = len(legs_self[curr_v])
-            # try to map curr_v to tl:
-            for i, tv in enumerate(tl):
-                # we temporarily set "hit" targets to None so we don't have to worry
-                # about indexing...
-                if tv is None:
-                    continue
-                # check if legs _can_ be compatible:
-                if (curr_legs != len(legs_other[tv]) or
-                        order_sorted_self[curr_v] != order_sorted_other[tv]):
-                    continue
-                tl[i] = None
-                curr_v_map[curr_v] = tv
-                vertex_maps(sl, tl)
-                # undo
-                del curr_v_map[curr_v]
-                tl[i] = tv
-            # undo
-            sl.append(curr_v)
-        # the function for the legs is almost the same, just the condition is
-        # different:
-        curr_l_map = {}
-        legal_l_maps = []
+    def _unicode_art_(self):
+        r"""
+        Return unicode art for ``self``.
 
-        def leg_maps(sl, tl):
-            if not sl:
-                # all entries of tl should be None at this point:
-                assert all(tleg is None for tleg in tl)
-                legal_l_maps.append(curr_l_map.copy())
-                return
-            curr_l = sl.pop()
-            # try to map curr_l to tl:
-            for i, tleg in enumerate(tl):
-                # we temporarily set "hit" targets to None so we don't have to worry
-                # about indexing...
-                if tleg is None:
-                    continue
-                # check if orders are compatible:
-                if self.LG.orderatleg(curr_l) == other.LG.orderatleg(tleg):
-                    tl[i] = None
-                    curr_l_map[curr_l] = tleg
-                    leg_maps(sl, tl)
-                    # undo
-                    del curr_l_map[curr_l]
-                    tl[i] = tleg
-            # undo
-            sl.append(curr_l)
-        # Now we build the list of all vertex isomorphisms going through the
-        # vertices by genus
-        v_isom_list = []
-        for g in source:
-            legal_v_maps = []  # will get filled by vertex_maps
-            vertex_maps(source[g], target[g])
-            v_isom_list.append(legal_v_maps[:])  # copy!
-        # v_isom_list is now a nested list of maps for each genus.
-        # the product consists of tuples, one map for every genus.
-        for v_maps in itertools.product(*v_isom_list):
-            for v_map in v_maps:
-                # this overwrites exactly the vertices in source.
-                isom_vert.update(v_map)
-            # Finally, the returned vertex map should use the indexing of the
-            # LevelGraph, not of the level:
-            return_isom_vert = {vv_self_idx[k]: vv_other_idx[v]
-                                for k, v in isom_vert.items()}
-            # Now we build all leg maps, again as a product of all maps at vertices.
-            # Note: This also included the previously assigned vertices (with
-            # marked points...)
-            l_isom_list = []
-            for v in isom_vert:
-                # Construct leg maps:
-                # We work with legs_source and legs_target, i.e. the list
-                # of legs with the marked points removed.
-                legal_l_maps = []
-                leg_maps(legs_source[v], legs_target[isom_vert[v]])
-                l_isom_list.append(legal_l_maps[:])  # copy!
-            for l_maps in itertools.product(*l_isom_list):
-                for l_map in l_maps:
-                    isom_legs.update(l_map)
-                yield return_isom_vert.copy(), isom_legs.copy()
+        """
+        return self.LG._unicode_art_()
