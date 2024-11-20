@@ -6,6 +6,9 @@
 #  the License, or (at your option) any later version.
 #                  https://www.gnu.org/licenses/
 # ****************************************************************************
+from sage.combinat.partition import Partition
+from sage.functions.other import factorial
+from sage.misc.misc_c import prod
 
 def inverse_of_unit(elt):
     """
@@ -29,3 +32,20 @@ def inverse_of_unit(elt):
         res += nn
         nn *= n
     return ui * res
+
+def aut_mu(P):
+    r"""
+    Calculate the number of automorphisms of the partition P.
+
+    EXAMPLES::
+
+        sage: from admcycles.misc import aut_mu
+        sage: aut_mu([4,4,4,2,1,1])
+        12
+        sage: aut_mu([1,2,3,4,5,1,2,3,4])
+        16
+        sage: aut_mu([1,1,1,2,2,2])
+        36
+    """
+    P = sorted(P, reverse=True)
+    return prod(factorial(ei) for ei in Partition(P).to_exp())
