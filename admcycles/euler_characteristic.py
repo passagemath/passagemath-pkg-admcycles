@@ -11,6 +11,10 @@ from sage.misc.misc_c import prod
 from admcycles.hurwitz import hurwitz_number
 from .misc import aut_mu
 
+from pathlib import Path
+from sage.env import DOT_SAGE
+from . import file_cache
+
 
 def intvecs(n, s, m, descending=False):
     """
@@ -140,7 +144,65 @@ def chi_g_n(g, n):
         raise ValueError("g must be ≥0")
 
 
+def list_to_string(l):
+    r"""
+    Convert a list to a URL-safe string representation.
+    
+    EXAMPLES::
 
+        sage: from admcycles.euler_characteristic import list_to_string
+        sage: list_to_string([3, 2, -5])
+        '3_2_-5'
+        sage: list_to_string([2, -2, 0])
+        '2_-2_0'
+    """
+    return '_'.join(str(x) for x in l)
+
+def hurwitz_key(g, mu):
+    r"""
+    Custom key function for chi_hurwitz.
+    Converts the arguments into a hashable format while preserving the structure.
+    The list mu is sorted in decreasing order since the result is invariant 
+    under permutation of the entries.
+    
+    EXAMPLES::
+
+        sage: from admcycles.euler_characteristic import hurwitz_key
+        sage: hurwitz_key(0, [2, 3, -5])
+        (0, (3, 2, -5))
+        sage: hurwitz_key(1, [0, 0])
+        (1, (0, 0))
+        sage: hurwitz_key(2, [-2, 2])
+        (2, (2, -2))
+    """
+    sorted_mu = tuple(sorted(mu, reverse=True))
+    return (g, sorted_mu)
+
+def hurwitz_filename(func, key):
+    r"""
+    Custom filename function for chi_hurwitz.
+    Creates a URL-safe filename from the function arguments.
+    
+    EXAMPLES::
+
+        sage: from admcycles.euler_characteristic import hurwitz_filename
+        sage: def test(): pass
+        sage: hurwitz_filename(test, (0, (3, 2, -5)))
+        'test_0_3_2_-5.pkl.bz2'
+        sage: hurwitz_filename(test, (2, (2, -2)))
+        'test_2_2_-2.pkl.bz2'
+    """
+    g, mu = key
+    return f"{func.__name__}_{g}_{list_to_string(mu)}.pkl.bz2"
+
+
+@file_cache.file_cached_function(
+    directory=Path(DOT_SAGE) / "admcycles",
+    url="https://gitlab.com/modulispaces/relations-database/-/raw/master/data/",
+    remote_database_list="https://modulispaces.gitlab.io/relations-database/chi_hurwitz_files",
+    env_var="ADMCYCLES_CACHE_DIR",
+    key=hurwitz_key,
+    filename=hurwitz_filename)
 def chi_hurwitz(g, mu):
     r"""
     Calculate chi^orb(Hcal_g^{k=0}(mu)) via Hurwitz numbers, stratifying the
