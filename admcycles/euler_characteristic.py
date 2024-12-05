@@ -304,7 +304,7 @@ def known_mu_k():
         first_num = int(parts[2])
         
         # Get all remaining numbers as a tuple
-        remaining_nums = list(int(x) for x in parts[3:])
+        remaining_nums = list(int(x) for x in parts[3:] if x)
         
         M.append((first_num, remaining_nums, 0))
     return M
