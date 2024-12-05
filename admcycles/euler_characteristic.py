@@ -272,4 +272,39 @@ def chi_hurwitz(g, mu):
     # number of ways to identify the len(mu) markings with the ramification points over 0, infty
     # respecting that i maps to a marking of ramification degree mu[i]
     
-    return coeff*result        
+    return coeff*result
+
+def known_mu_k():
+    r"""
+    Return the list of all cases (g, mu, k) of the function
+    stratum_euler_characteristic that have been calculated and stored
+    in the local file-cache.
+    """
+    from .stratarecursion import stratum_euler_characteristic
+    L = stratum_euler_characteristic.cached_filenames()
+    M = []
+    for filename in L:
+        # Remove .pkl.bz2 and split by underscore
+        parts = filename.replace('.pkl.bz2', '').split('_')
+        
+        # Get the last number (second entry of tuple)
+        last_num = int(parts[-1])
+        
+        # Get all numbers except the last one (first entry of tuple)
+        numbers = [int(x) for x in parts[3:-1]]
+        
+        M.append((sum(numbers) // (2*last_num) + 1, numbers, last_num))
+
+    N = chi_hurwitz.cached_filenames()
+    for filename in N:
+        # Remove .pkl.bz2 and split by underscore
+        parts = filename.replace('.pkl.bz2', '').split('_')
+        
+        # Get the first number after 'hurwitz'
+        first_num = int(parts[2])
+        
+        # Get all remaining numbers as a tuple
+        remaining_nums = list(int(x) for x in parts[3:])
+        
+        M.append((first_num, remaining_nums, 0))
+    return M
