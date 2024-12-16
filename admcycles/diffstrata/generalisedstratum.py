@@ -5305,10 +5305,10 @@ class GeneralisedStratum(SageObject):
                 print("----------------------------------------------------")
                 print("Level %r disconnected." % self)
                 print("----------------------------------------------------")
-            if not G.is_connected():
-                if not quiet or warnings_only:
-                    print("Level is product: contribution is 0.")
-                return 0
+            #if not G.is_connected():
+            #    if not quiet or warnings_only:
+            #        print("Level is product: contribution is 0.")
+            #    return 0
         # Create new stratum with one residue condition less:
         new_rc = [sorted(rc) for rc in self._res_cond]
         # we remove conditions until the rank drops:
