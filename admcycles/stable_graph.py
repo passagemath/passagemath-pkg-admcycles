@@ -15,8 +15,8 @@ from sage.rings.integer_ring import ZZ
 from sage.modules.free_module import FreeModule
 from sage.functions.other import floor
 from sage.graphs.graph import Graph
-from sage.rings.all import Integer
-from sage.arith.all import factorial
+from sage.rings.integer import Integer
+from sage.arith.misc import factorial
 from sage.groups.perm_gps.permgroup_named import SymmetricGroup
 
 from sage.plot.polygon import polygon2d

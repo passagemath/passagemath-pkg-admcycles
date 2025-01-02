@@ -14,9 +14,12 @@ from admcycles.DR import X, MODULI_ST, MODULI_RT, MODULI_CT, MODULI_SM, single_s
 from admcycles import TautologicalRing
 
 # from sage.combinat.subset import Subsets
-from sage.arith.all import factorial, lcm
+from sage.arith.misc import factorial
+from sage.arith.functions import lcm
 from sage.functions.other import ceil
-from sage.rings.all import PolynomialRing, QQ, ZZ
+from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
+from sage.rings.rational_field import Q as QQ
+from sage.rings.integer_ring import Z as ZZ
 from sage.modules.free_module_element import vector
 # from sage.rings.polynomial.polynomial_ring import polygen
 from sage.rings.polynomial.multi_polynomial_element import MPolynomial
