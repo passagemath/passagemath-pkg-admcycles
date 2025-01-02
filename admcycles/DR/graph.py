@@ -11,8 +11,10 @@ import itertools
 from sage.misc.cachefunc import cached_function
 from sage.misc.lazy_attribute import lazy_attribute
 
-from sage.rings.all import PolynomialRing, ZZ
-from sage.combinat.all import IntegerVectors, Partitions
+from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
+from sage.rings.integer_ring import Z as ZZ
+from sage.combinat.integer_vector import IntegerVectors
+from sage.combinat.partition import Partitions
 from sage.functions.other import floor
 from sage.matrix.constructor import matrix
 

@@ -19,8 +19,10 @@ from sage.categories.pushout import ConstructionFunctor
 from sage.categories.algebras import Algebras
 from sage.categories.rings import Rings
 
-from sage.arith.all import factorial, bernoulli, multinomial
-from sage.combinat.all import Partitions
+from sage.arith.misc import factorial
+from sage.arith.misc import bernoulli
+from sage.arith.misc import multinomial
+from sage.combinat.partition import Partitions
 from sage.combinat.integer_vector import IntegerVectors
 from sage.rings.ring import Algebra
 from sage.rings.integer_ring import ZZ
