@@ -153,6 +153,22 @@ If you run Sage in Windows using cygwin, the path above should be a cygwin path
 and will looks something like
 ``/cygdrive/c/Users/You/Downloads/admcycles-master``.
 
+Using admcycles in a virtual Python environment (no SageMath installation required)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Create and activate a virtual environment:
+
+    python3 -m venv venv_admcycles
+    . venv_admcycles/bin/activate
+
+Install the package in the virtual environment:
+
+    pip install "git+https://gitlab.com/modulispaces/admcycles[passagemath]"
+
+This automatically installs the modularized parts of the Sage library that are
+needed by the package. (These modularized distributions are provided by
+https://github.com/passagemath.)
+
 Example
 -------
 
