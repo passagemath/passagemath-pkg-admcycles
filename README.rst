@@ -186,6 +186,10 @@ Or start the Sage shell::
     sage: kappaclass(1,1,1).evaluate()
     1/24
 
+The virtual environment is only active in the current shell / terminal session.
+When starting a new session, activate the virtual environment::
+
+    $ . venv_admcycles/bin/activate
 
 Example
 -------
