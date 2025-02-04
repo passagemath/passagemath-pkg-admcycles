@@ -907,10 +907,23 @@ def quasi_stable_multidegree_list(G, v, td=0):
         sage: from admcycles import StableGraph
         sage: from admcycles.logtaut.picgraph import GraphStabilitySpace, quasi_stable_multidegree_list
         sage: V = GraphStabilitySpace(1, 2)
-        sage: phi = V(0, {(1,2): 1/3, (1,): 2, (2,): -2})
+        sage: phi = V(0, {(1,2): 1/3, (1,): 2.1, (2,): -2.1})
         sage: G = StableGraph([0,0], [[1, 3, 5], [2, 4, 6]], [(3,4), (5,6)])
         sage: quasi_stable_multidegree_list(G, phi)
-        [[(0, 2), (0, -2)] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] []]
+        [[(0, 2), (0, -2)] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] [],
+         [(0, 3), (0, -3)] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] [],
+         [(0, 3), (0, -2)] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] [(3, 4)],
+         [(0, 3), (0, -2)] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] [(5, 6)]]
+
+    TESTS:
+
+    Verify that graph with one vertex has a stable multidegree::
+
+        sage: V = GraphStabilitySpace(2,0)
+        sage: phi=V.zero()
+        sage: gamma = StableGraph([0],[[1,2,3,4]],[(1,2),(3,4)])
+        sage: quasi_stable_multidegree_list(gamma, phi)
+        [[(0, 0)] [[1, 2, 3, 4]] [(1, 2), (3, 4)] []]
     """
     # Not trying to do this at all efficiently for now; just want something that works.
     # valence_list = [len(stuff) for stuff in G.legs()]
@@ -918,7 +931,7 @@ def quasi_stable_multidegree_list(G, v, td=0):
     if isinstance(v, Integer):
         weight_list = [list(range(1 - x, x)) for x in valence_list]
     else:
-        weight_list = [list(range(floor(v.weight(G, i) - x / ZZ(2)), ceil(v.weight(G, i) + x / ZZ(2))))
+        weight_list = [list(range(floor(v.weight(G, i) - x / ZZ(2)), ceil(v.weight(G, i) + x / ZZ(2)) + 1))
                        for i, x in enumerate(valence_list)]  # [[a for a in range(1-x,x)] for x in valence_list]
     edge_subsets = powerset(G.edges())
     output = []
