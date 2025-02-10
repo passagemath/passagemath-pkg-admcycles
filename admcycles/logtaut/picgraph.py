@@ -923,11 +923,14 @@ def quasi_stable_multidegree_list(G, v, td=0):
         sage: phi=V.zero()
         sage: gamma = StableGraph([0],[[1,2,3,4]],[(1,2),(3,4)])
         sage: quasi_stable_multidegree_list(gamma, phi)
-        [[(0, 0)] [[1, 2, 3, 4]] [(1, 2), (3, 4)] []]
+        [[(0, 0)] [[1, 2, 3, 4]] [(1, 2), (3, 4)] [],
+         [(0, 1)] [[1, 2, 3, 4]] [(1, 2), (3, 4)] [(1, 2)],
+         [(0, 1)] [[1, 2, 3, 4]] [(1, 2), (3, 4)] [(3, 4)],
+         [(0, 2)] [[1, 2, 3, 4]] [(1, 2), (3, 4)] [(1, 2), (3, 4)]]
     """
     # Not trying to do this at all efficiently for now; just want something that works.
     # valence_list = [len(stuff) for stuff in G.legs()]
-    valence_list = [G.subset_valence([asd]) for asd in range(G.num_verts())]
+    valence_list = [G.num_legs(asd) for asd in range(G.num_verts())]
     if isinstance(v, Integer):
         weight_list = [list(range(1 - x, x)) for x in valence_list]
     else:
