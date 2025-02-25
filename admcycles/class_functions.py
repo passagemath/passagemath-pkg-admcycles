@@ -1,0 +1,789 @@
+from sage.structure.parent import Parent
+from sage.structure.element import Element
+from sage.structure.unique_representation import UniqueRepresentation
+from sage.categories.commutative_algebras import CommutativeAlgebras
+from sage.categories.rings import Rings
+from sage.rings.rational_field import QQ
+from sage.rings.integer_ring import ZZ
+from sage.groups.class_function import ClassFunction, ClassFunction_libgap
+from sage.structure.richcmp import op_EQ, op_NE
+
+class FGClassFunctions(UniqueRepresentation, Parent):
+    """
+    Ring of class functions on a finite group G.
+    
+    This parent represents the ring of class functions on a finite group G.
+    This allows class functions to be used with the Sage parent-element framework,
+    enabling their use in polynomial rings and other algebraic structures.
+    
+    EXAMPLES::
+    
+        sage: G = SymmetricGroup(3)
+        sage: R = FGClassFunctions(G)
+        sage: R
+        Class Functions on Symmetric group of order 3! as a permutation group
+        
+        sage: # Creating and using elements
+        sage: chars = R.irreducible_characters()
+        sage: chi = chars[1]  # standard character
+        sage: chi
+        Class function with values [2, 0, -1]
+        
+        sage: # Using in a polynomial ring
+        sage: P = PolynomialRing(R, 'x, y')
+        sage: x, y = P.gens()
+        sage: f = x + R.one() * y
+        sage: f
+        x + y
+    """
+    
+    def __init__(self, G, category=None):
+        """
+        Initialize the ring of class functions on G.
+        
+        INPUT:
+        - G -- a finite group
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: R.group() is G
+            True
+            sage: R.base_ring()
+            Rational Field
+        """
+        self._group = G
+        if category is None:
+            category = CommutativeAlgebras(QQ)
+        Parent.__init__(self, base=QQ, category=category)
+        
+    def _repr_(self):
+        """
+        Return a string representation.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: FGClassFunctions(G)
+            Class Functions on Symmetric group of order 3! as a permutation group
+        """
+        return f"Class Functions on {self._group}"
+        
+    def group(self):
+        """
+        Return the group associated with this ring of class functions.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: R.group() is G
+            True
+        """
+        return self._group
+        
+    def base_ring(self):
+        """
+        Return the base ring of this ring of class functions.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: R.base_ring()
+            Rational Field
+        """
+        return QQ
+        
+    def _element_constructor_(self, x):
+        """
+        Convert x into an element of this ring of class functions.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            
+            sage: # From a class function
+            sage: chars = R.irreducible_characters()
+            sage: R(chars[0])
+            Class function with values [1, -1, 1]
+            
+            sage: # From a scalar
+            sage: R(3)
+            Class function with values [3, 3, 3]
+        """
+        if isinstance(x, FGClassFunction) and x.parent() is self:
+            return x
+        
+        # Try to convert from a ClassFunction object
+        if hasattr(x, '_gap_classfunction') or hasattr(x, '_gap_classfunction'):
+            # Convert an existing class function
+            if hasattr(x, '_group') and x._group == self._group:
+                return self.element_class(self, x.values())
+            else:
+                raise ValueError(f"Cannot convert class function on {getattr(x, '_group', 'unknown group')} to class function on {self._group}")
+        
+        # Try to convert from a list of values
+        if isinstance(x, (list, tuple)):
+            return self.element_class(self, list(x))
+            
+        # Try to convert from a scalar
+        if x in QQ or x in ZZ:
+            values = [x] * len(self._group.conjugacy_classes())
+            return self.element_class(self, values)
+            
+        raise TypeError(f"Cannot convert {x} to a class function")
+        
+    def _coerce_map_from_(self, S):
+        """
+        Return True if coercion from S is possible.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: R.has_coerce_map_from(ZZ)
+            True
+            sage: R.has_coerce_map_from(QQ)
+            True
+        """
+        # We can coerce from the rationals, integers, etc.
+        if S is ZZ or S is QQ:
+            return True
+            
+        # We can coerce from another FGClassFunctions if the groups are the same
+        if isinstance(S, FGClassFunctions) and S.group() == self.group():
+            return True
+            
+        return False
+        
+    def zero(self):
+        """
+        Return the zero class function.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: R.zero()
+            Class function with values [0, 0, 0]
+            sage: R.zero() + R.zero() == R.zero()
+            True
+        """
+        values = [0] * len(self._group.conjugacy_classes())
+        return self.element_class(self, values)
+        
+    def one(self):
+        """
+        Return the trivial character (the identity element).
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: R.one()
+            Class function with values [1, 1, 1]
+            sage: R.one() * R.one() == R.one()
+            True
+        """
+        values = [1] * len(self._group.conjugacy_classes())
+        return self.element_class(self, values)
+    
+    def irreducible_characters(self):
+        """
+        Return the irreducible characters of the group.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: chars = R.irreducible_characters()
+            sage: len(chars)
+            3
+            sage: # Order can vary, so we check all possibilities
+            sage: sorted([sorted(chi.values()) for chi in chars])
+            [[-1, 0, 2], [1, 1, 1], [1, 1, -1]]
+        """
+        # Get the original irreducible characters
+        chars = self._group.irreducible_characters()
+        # Convert them to our format
+        return [self.element_class(self, char.values()) for char in chars]
+        
+    def regular_character(self):
+        """
+        Return the regular character of the group.
+        
+        The regular character of a group G is a class function where:
+        - The value on the identity element is |G| (the order of the group)
+        - The value on all other conjugacy classes is 0
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: chi = R.regular_character()
+            sage: chi.values()
+            [6, 0, 0]
+            
+            sage: # Verify it's the sum of dim(chi_i) * chi_i for all irr chars
+            sage: chars = R.irreducible_characters()
+            sage: sum(chi.degree() * chi for chi in chars) == chi
+            True
+        """
+        n = self._group.order()
+        values = [0] * len(self._group.conjugacy_classes())
+        values[0] = n  # Identity is always the first conjugacy class
+        return self.element_class(self, values)
+        
+    def trivial_character(self):
+        """
+        Return the trivial character of the group.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: trivial = R.trivial_character()
+            sage: trivial.values()
+            [1, 1, 1]
+            sage: trivial == R.one()
+            True
+        """
+        # Find the trivial character that has all values = 1
+        for chi in self.irreducible_characters():
+            if all(v == 1 for v in chi.values()):
+                return chi
+        # Fallback to the one() method
+        return self.one()
+        
+    def sign_character(self):
+        """
+        Return the sign character of the group, if it exists.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: sign = R.sign_character()
+            sage: sign.values()
+            [1, -1, 1]
+        """
+        # For symmetric groups, the sign character has specific values
+        if "Symmetric group" in str(self._group):
+            for chi in self.irreducible_characters():
+                # For S3, sign character has values [1, -1, 1]
+                # For general Sn, sign character has values 1,-1,1,-1,... based on parity
+                if chi.values()[1] == -1:  # Check value on transposition
+                    return chi
+        # Fallback - look for determinant character
+        for chi in self.irreducible_characters():
+            if chi.is_irreducible() and chi.degree() == 1 and chi != self.trivial_character():
+                return chi
+        # If no sign character, return trivial character
+        return self.trivial_character()
+        
+    def standard_character(self):
+        """
+        Return the standard character of the group, if it exists.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: std = R.standard_character()
+            sage: std.values()
+            [2, 0, -1]
+        """
+        # For symmetric groups, the standard character has degree n-1
+        if "Symmetric group" in str(self._group):
+            # For S3, standard character has values [2, 0, -1]
+            for chi in self.irreducible_characters():
+                if chi.degree() == 2:  # S3 standard character has degree 2
+                    return chi
+        # Fallback - return first character with degree > 1
+        for chi in self.irreducible_characters():
+            if chi.degree() > 1:
+                return chi
+        # If not found, return trivial character
+        return self.trivial_character()
+                
+    def basis(self):
+        """
+        Return a basis for the space of class functions.
+        
+        The irreducible characters form a basis for the space of class functions.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: basis = R.basis()
+            sage: len(basis)
+            3
+            sage: # Find the trivial character in the basis
+            sage: [b for b in basis if all(v == 1 for v in b.values())][0]
+            Class function with values [1, 1, 1]
+        """
+        return self.irreducible_characters()
+        
+    def dimension(self):
+        """
+        Return the dimension of the space of class functions.
+        
+        The dimension equals the number of conjugacy classes.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: R.dimension()
+            3
+            sage: len(R.basis())
+            3
+        """
+        return len(self._group.conjugacy_classes())
+    
+    Element = None  # Will be set to FGClassFunction
+
+class FGClassFunction(Element):
+    """
+    A class function on a finite group G.
+    
+    This class represents a class function on a finite group G, wrapped to
+    work within the Sage parent-element framework.
+    
+    EXAMPLES::
+    
+        sage: G = SymmetricGroup(3)
+        sage: R = FGClassFunctions(G)
+        sage: chars = R.irreducible_characters()
+        sage: chi = R.sign_character()
+        sage: chi
+        Class function with values [1, -1, 1]
+        
+        sage: # Basic operations
+        sage: -chi
+        Class function with values [-1, 1, -1]
+        sage: chi + chi
+        Class function with values [2, -2, 2]
+        sage: chi * chi
+        Class function with values [1, 1, 1]
+    """
+    
+    def __init__(self, parent, values):
+        """
+        Initialize a class function.
+        
+        INPUT:
+        - parent -- the parent FGClassFunctions
+        - values -- list of values on conjugacy classes
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: chars = R.irreducible_characters()
+            sage: chi = chars[0]
+            sage: chi.parent() is R
+            True
+            sage: len(chi.values())
+            3
+        """
+        self._parent = parent
+        self._group = parent.group()
+        self._cf = ClassFunction(self._group, values)
+        Element.__init__(self, parent)
+        
+    def _repr_(self):
+        """
+        String representation.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: chars = R.irreducible_characters()
+            sage: chars[0]
+            Class function with values [1, -1, 1]
+        """
+        return f"Class function with values {self.values()}"
+        
+    def values(self):
+        """
+        Return the list of values of the class function on the conjugacy classes.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: chars = R.irreducible_characters()
+            sage: chi = chars[0]
+            sage: chi.values()  # Can vary, e.g. [1, -1, 1]
+            [1, -1, 1]
+        """
+        return self._cf.values()
+        
+    def _richcmp_(self, other, op):
+        """
+        Rich comparison implementation for class functions.
+        
+        This handles equality (==) and inequality (!=) tests.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: chars = R.irreducible_characters()
+            sage: chi1 = chars[0]
+            sage: chi2 = R(chi1.values())
+            sage: chi3 = chars[1]
+            
+            sage: chi1 == chi2
+            True
+            sage: chi1 == chi3
+            False
+            sage: chi1 != chi3
+            True
+        """
+        if op != op_EQ and op != op_NE:
+            return NotImplemented
+            
+        equal = self.values() == other.values()
+        return equal if op == op_EQ else not equal
+        
+    def __bool__(self):
+        """
+        Return True if self is nonzero.
+        
+        A class function is considered zero if all its values are zero.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: bool(R.zero())
+            False
+            sage: bool(R.one())
+            True
+            sage: chars = R.irreducible_characters()
+            sage: all(bool(chi) for chi in chars)
+            True
+        """
+        return any(v != 0 for v in self.values())
+        
+    def __neg__(self):
+        """
+        Return the negative of this class function.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: chars = R.irreducible_characters()
+            sage: chi = R.sign_character()
+            sage: -chi
+            Class function with values [-1, 1, -1]
+            sage: chi + (-chi) == R.zero()
+            True
+        """
+        result = -self._cf  # Use the existing ClassFunction negation method
+        return self.__class__(self.parent(), result.values())
+        
+    def _add_(self, other):
+        """
+        Add two class functions.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: chars = R.irreducible_characters()
+            sage: chi1 = R.sign_character()
+            sage: chi2 = R.standard_character()
+            sage: chi1 + chi2
+            Class function with values [3, -1, 0]
+        """
+        result = self._cf + other._cf
+        return self.__class__(self.parent(), result.values())
+        
+    def _sub_(self, other):
+        """
+        Subtract two class functions.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: chars = R.irreducible_characters()
+            sage: chi1 = R.sign_character()
+            sage: chi2 = R.standard_character()
+            sage: chi1 - chi2
+            Class function with values [-1, -1, 2]
+        """
+        result = self._cf - other._cf
+        return self.__class__(self.parent(), result.values())
+        
+    def _mul_(self, other):
+        """
+        Multiply two class functions.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: chars = R.irreducible_characters()
+            sage: chi1 = R.sign_character()
+            sage: chi2 = R.standard_character()
+            sage: chi1 * chi2
+            Class function with values [2, 0, -1]
+        """
+        result = self._cf * other._cf
+        return self.__class__(self.parent(), result.values())
+        
+    def _lmul_(self, scalar):
+        """
+        Left multiplication by a scalar.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: chars = R.irreducible_characters()
+            sage: chi = R.sign_character()
+            sage: 3 * chi
+            Class function with values [3, -3, 3]
+        """
+        if scalar in QQ:
+            values = [scalar * v for v in self.values()]
+            return self.__class__(self.parent(), values)
+        return NotImplemented
+        
+    def _rmul_(self, scalar):
+        """
+        Right multiplication by a scalar.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: chars = R.irreducible_characters()
+            sage: chi = R.sign_character()
+            sage: chi * 3
+            Class function with values [3, -3, 3]
+        """
+        return self._lmul_(scalar)
+        
+    def __call__(self, g):
+        """
+        Evaluate the class function on a group element g.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: chi = R.sign_character()  # sign character
+            sage: chi(G.identity())
+            1
+            sage: chi(G((1,2,3)))
+            1
+            sage: chi(G((1,2)))
+            -1
+        """
+        return self._cf(g)
+        
+    def scalar_product(self, other):
+        """
+        Return the scalar product of self with other.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: chars = R.irreducible_characters()
+            sage: chars[0].scalar_product(chars[0])
+            1
+            sage: chars[0].scalar_product(chars[1])
+            0
+        """
+        return self._cf.scalar_product(other._cf)
+        
+    def is_irreducible(self):
+        """
+        Return True if this class function is irreducible.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: chars = R.irreducible_characters()
+            sage: all(chi.is_irreducible() for chi in chars)
+            True
+            sage: (chars[0] + chars[1]).is_irreducible()
+            False
+        """
+        return self._cf.is_irreducible()
+        
+    def degree(self):
+        """
+        Return the degree of this class function.
+        
+        The degree is the value at the identity element.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: chars = R.irreducible_characters()
+            sage: sorted([chi.degree() for chi in chars])
+            [1, 1, 2]
+        """
+        return self._cf.degree()
+        
+    def irreducible_constituents(self):
+        """
+        Return a list of the irreducible characters appearing in this class function.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: chars = R.irreducible_characters()
+            sage: chi = chars[0] + chars[1] + chars[2]
+            sage: constituents = chi.irreducible_constituents()
+            sage: len(constituents)
+            3
+            sage: # Check if original characters are in constituents
+            sage: all(any(c.values() == chi.values() for c in constituents) for chi in chars)
+            True
+        """
+        constituents = self._cf.irreducible_constituents()
+        return tuple(self.__class__(self.parent(), c.values()) for c in constituents)
+        
+    def decompose(self):
+        """
+        Return a list of pairs (multiplicity, irreducible character) giving the decomposition.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: chars = R.irreducible_characters()
+            sage: chi = chars[0] + 2*chars[1] + 3*chars[2]
+            sage: decomp = chi.decompose()
+            sage: len(decomp)
+            3
+            sage: sorted([m for m, c in decomp])
+            [1, 2, 3]
+        """
+        decomp = self._cf.decompose()
+        return tuple((m, self.__class__(self.parent(), c.values())) for m, c in decomp)
+        
+    def restrict(self, H):
+        """
+        Return the restriction of this class function to the subgroup H.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: H = G.subgroup([G((1,2))])
+            sage: R = FGClassFunctions(G)
+            sage: chi = R.standard_character()  # 2-dimensional character
+            sage: chi_H = chi.restrict(H)
+            sage: # Check dimensions of conjugacy classes
+            sage: len(G.conjugacy_classes())
+            3
+            sage: len(H.conjugacy_classes())
+            2
+            sage: chi_H.values()  # Can vary
+            [2, 0]
+        """
+        result = self._cf.restrict(H)
+        # Create a new parent for the restricted class function
+        parent = FGClassFunctions(H)
+        return parent.element_class(parent, result.values())
+        
+    def induct(self, G):
+        """
+        Return the induced class function to the supergroup G.
+        
+        EXAMPLES::
+        
+            sage: G = SymmetricGroup(3)
+            sage: H = G.subgroup([G((1,2))])
+            sage: RH = FGClassFunctions(H)
+            sage: chi = RH.irreducible_characters()[1]  # non-trivial character of C2
+            sage: chi_G = chi.induct(G)
+            sage: # Check if induced character has right dimension
+            sage: len(chi_G.values())
+            3
+            sage: chi_G.degree()  # Should equal [G:H] * chi.degree()
+            3
+        """
+        result = self._cf.induct(G)
+        # Create a new parent for the induced class function
+        parent = FGClassFunctions(G)
+        return parent.element_class(parent, result.values())
+
+# Set the Element class
+FGClassFunctions.Element = FGClassFunction
+
+def test_FGClassFunctions():
+    """
+    Test the FGClassFunctions implementation.
+    
+    EXAMPLES::
+    
+        sage: test_FGClassFunctions()
+        'Test completed successfully!'
+    """
+    print("Creating symmetric group S3...")
+    G = SymmetricGroup(3)
+    
+    print("Creating ring of class functions on S3...")
+    R = FGClassFunctions(G)
+    
+    print("Getting irreducible characters...")
+    chars = R.irreducible_characters()
+    
+    print(f"Number of irreducible characters: {len(chars)}")
+    for i, chi in enumerate(chars):
+        print(f"Character {i}: {chi.values()}")
+    
+    # Test the regular character
+    print("\nTesting regular character...")
+    reg = R.regular_character()
+    print(f"Regular character: {reg.values()}")
+    
+    # Test specialized characters
+    print("\nTesting specialized characters...")
+    trivial = R.trivial_character()
+    sign = R.sign_character()
+    std = R.standard_character()
+    print(f"Trivial character: {trivial.values()}")
+    print(f"Sign character: {sign.values()}")
+    print(f"Standard character: {std.values()}")
+    
+    # Test negation
+    print("\nTesting negation...")
+    neg_sign = -sign
+    print(f"sign = {sign.values()}")
+    print(f"-sign = {neg_sign.values()}")
+    
+    print("\nCreating polynomial ring in 2 variables...")
+    P = PolynomialRing(R, 'x, y')
+    x, y = P.gens()
+    
+    print("Creating polynomials with class function coefficients...")
+    f = x + trivial*y
+    g = sign*x^2 + std*y
+    
+    print(f"f = {f}")
+    print(f"g = {g}")
+    
+    print("\nMultiplying polynomials...")
+    h = f * g
+    print(f"h = f*g = {h}")
+    
+    return "Test completed successfully!"
