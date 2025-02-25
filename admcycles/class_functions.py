@@ -18,6 +18,7 @@ class FGClassFunctions(UniqueRepresentation, Parent):
     
     EXAMPLES::
     
+        sage: from admcycles.class_functions import FGClassFunctions
         sage: G = SymmetricGroup(3)
         sage: R = FGClassFunctions(G)
         sage: R
@@ -46,6 +47,7 @@ class FGClassFunctions(UniqueRepresentation, Parent):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: R.group() is G
@@ -64,6 +66,7 @@ class FGClassFunctions(UniqueRepresentation, Parent):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: FGClassFunctions(G)
             Class Functions on Symmetric group of order 3! as a permutation group
@@ -76,6 +79,7 @@ class FGClassFunctions(UniqueRepresentation, Parent):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: R.group() is G
@@ -89,6 +93,7 @@ class FGClassFunctions(UniqueRepresentation, Parent):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: R.base_ring()
@@ -102,6 +107,7 @@ class FGClassFunctions(UniqueRepresentation, Parent):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             
@@ -142,6 +148,7 @@ class FGClassFunctions(UniqueRepresentation, Parent):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: R.has_coerce_map_from(ZZ)
@@ -165,6 +172,7 @@ class FGClassFunctions(UniqueRepresentation, Parent):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: R.zero()
@@ -181,6 +189,7 @@ class FGClassFunctions(UniqueRepresentation, Parent):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: R.one()
@@ -197,6 +206,7 @@ class FGClassFunctions(UniqueRepresentation, Parent):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: chars = R.irreducible_characters()
@@ -205,9 +215,9 @@ class FGClassFunctions(UniqueRepresentation, Parent):
             sage: # Order matters, but these characters should match standard S3 characters
             sage: # For S3, we should have: identity, transpositions, 3-cycles
             sage: G.conjugacy_classes() # doctest: +NORMALIZE_WHITESPACE
-            [Conjugacy class of () in Symmetric group of order 3! as a permutation group,
-             Conjugacy class of (1,2) in Symmetric group of order 3! as a permutation group,
-             Conjugacy class of (1,2,3) in Symmetric group of order 3! as a permutation group]
+            [Conjugacy class of cycle type [1, 1, 1] in Symmetric group of order 3! as a permutation group,
+             Conjugacy class of cycle type [2, 1] in Symmetric group of order 3! as a permutation group,
+             Conjugacy class of cycle type [3] in Symmetric group of order 3! as a permutation group]
             sage: chars # doctest: +NORMALIZE_WHITESPACE
             [Class function with values [1, -1, 1],
              Class function with values [2, 0, -1],
@@ -229,6 +239,7 @@ class FGClassFunctions(UniqueRepresentation, Parent):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: chi = R.regular_character()
@@ -251,6 +262,7 @@ class FGClassFunctions(UniqueRepresentation, Parent):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: trivial = R.trivial_character()
@@ -272,6 +284,7 @@ class FGClassFunctions(UniqueRepresentation, Parent):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: sign = R.sign_character()
@@ -298,6 +311,7 @@ class FGClassFunctions(UniqueRepresentation, Parent):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: std = R.standard_character()
@@ -325,6 +339,7 @@ class FGClassFunctions(UniqueRepresentation, Parent):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: basis = R.basis()
@@ -344,6 +359,7 @@ class FGClassFunctions(UniqueRepresentation, Parent):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: R.dimension()
@@ -364,6 +380,7 @@ class FGClassFunction(Element):
     
     EXAMPLES::
     
+        sage: from admcycles.class_functions import FGClassFunctions
         sage: G = SymmetricGroup(3)
         sage: R = FGClassFunctions(G)
         sage: chars = R.irreducible_characters()
@@ -390,6 +407,7 @@ class FGClassFunction(Element):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: chars = R.irreducible_characters()
@@ -410,6 +428,7 @@ class FGClassFunction(Element):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: chars = R.irreducible_characters()
@@ -424,6 +443,7 @@ class FGClassFunction(Element):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: chars = R.irreducible_characters()
@@ -441,6 +461,7 @@ class FGClassFunction(Element):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: chars = R.irreducible_characters()
@@ -469,6 +490,7 @@ class FGClassFunction(Element):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: bool(R.zero())
@@ -487,6 +509,7 @@ class FGClassFunction(Element):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: chars = R.irreducible_characters()
@@ -505,6 +528,7 @@ class FGClassFunction(Element):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: chars = R.irreducible_characters()
@@ -522,6 +546,7 @@ class FGClassFunction(Element):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: chars = R.irreducible_characters()
@@ -539,6 +564,7 @@ class FGClassFunction(Element):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: chars = R.irreducible_characters()
@@ -556,6 +582,7 @@ class FGClassFunction(Element):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: chars = R.irreducible_characters()
@@ -574,6 +601,7 @@ class FGClassFunction(Element):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: chars = R.irreducible_characters()
@@ -589,6 +617,7 @@ class FGClassFunction(Element):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: chi = R.sign_character()  # sign character
@@ -607,6 +636,7 @@ class FGClassFunction(Element):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: chars = R.irreducible_characters()
@@ -623,6 +653,7 @@ class FGClassFunction(Element):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: chars = R.irreducible_characters()
@@ -641,6 +672,7 @@ class FGClassFunction(Element):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: chars = R.irreducible_characters()
@@ -655,6 +687,7 @@ class FGClassFunction(Element):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: chars = R.irreducible_characters()
@@ -675,6 +708,7 @@ class FGClassFunction(Element):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: R = FGClassFunctions(G)
             sage: chars = R.irreducible_characters()
@@ -694,6 +728,7 @@ class FGClassFunction(Element):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: H = G.subgroup([G((1,2))])
             sage: R = FGClassFunctions(G)
@@ -718,6 +753,7 @@ class FGClassFunction(Element):
         
         EXAMPLES::
         
+            sage: from admcycles.class_functions import FGClassFunctions
             sage: G = SymmetricGroup(3)
             sage: H = G.subgroup([G((1,2))])
             sage: RH = FGClassFunctions(H)
@@ -743,6 +779,7 @@ def test_FGClassFunctions():
     
     EXAMPLES::
     
+        sage: from admcycles.class_functions import test_FGClassFunctions
         sage: test_FGClassFunctions()
         Creating symmetric group S3...
         Creating ring of class functions on S3...
@@ -773,6 +810,8 @@ def test_FGClassFunctions():
         h = f*g = (Class function with values [1, -1, 1])*x^3 + (Class function with values [1, -1, 1])*x^2*y + (Class function with values [2, 0, -1])*x*y + (Class function with values [2, 0, -1])*y^2
         'Test completed successfully!'
     """
+    from sage.groups.perm_gps.permgroup_named import SymmetricGroup
+    from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
     print("Creating symmetric group S3...")
     G = SymmetricGroup(3)
     
@@ -812,7 +851,7 @@ def test_FGClassFunctions():
     
     print("Creating polynomials with class function coefficients...")
     f = x + trivial*y
-    g = sign*x^2 + std*y
+    g = sign*x**2 + std*y
     
     print(f"f = {f}")
     print(f"g = {g}")
