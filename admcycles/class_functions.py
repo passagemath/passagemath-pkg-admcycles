@@ -202,9 +202,17 @@ class FGClassFunctions(UniqueRepresentation, Parent):
             sage: chars = R.irreducible_characters()
             sage: len(chars)
             3
-            sage: # Order can vary, so we check all possibilities
-            sage: sorted([sorted(chi.values()) for chi in chars])
-            [[-1, 0, 2], [1, 1, 1], [1, 1, -1]]
+            sage: # Order matters, but these characters should match standard S3 characters
+            sage: # For S3, we should have: identity, transpositions, 3-cycles
+            sage: G.conjugacy_classes() # doctest: +NORMALIZE_WHITESPACE
+            [Conjugacy class of () in Symmetric group of order 3! as a permutation group,
+             Conjugacy class of (1,2) in Symmetric group of order 3! as a permutation group,
+             Conjugacy class of (1,2,3) in Symmetric group of order 3! as a permutation group]
+            sage: chars # doctest: +NORMALIZE_WHITESPACE
+            [Class function with values [1, -1, 1],
+             Class function with values [2, 0, -1],
+             Class function with values [1, 1, 1]]
+            sage: # These are: sign character, standard character, trivial character
         """
         # Get the original irreducible characters
         chars = self._group.irreducible_characters()
@@ -736,6 +744,33 @@ def test_FGClassFunctions():
     EXAMPLES::
     
         sage: test_FGClassFunctions()
+        Creating symmetric group S3...
+        Creating ring of class functions on S3...
+        Getting irreducible characters...
+        Number of irreducible characters: 3
+        Character 0: [1, -1, 1]
+        Character 1: [2, 0, -1]
+        Character 2: [1, 1, 1]
+        <BLANKLINE>
+        Testing regular character...
+        Regular character: [6, 0, 0]
+        <BLANKLINE>
+        Testing specialized characters...
+        Trivial character: [1, 1, 1]
+        Sign character: [1, -1, 1]
+        Standard character: [2, 0, -1]
+        <BLANKLINE>
+        Testing negation...
+        sign = [1, -1, 1]
+        -sign = [-1, 1, -1]
+        <BLANKLINE>
+        Creating polynomial ring in 2 variables...
+        Creating polynomials with class function coefficients...
+        f = x + y
+        g = (Class function with values [1, -1, 1])*x^2 + (Class function with values [2, 0, -1])*y
+        <BLANKLINE>
+        Multiplying polynomials...
+        h = f*g = (Class function with values [1, -1, 1])*x^3 + (Class function with values [1, -1, 1])*x^2*y + (Class function with values [2, 0, -1])*x*y + (Class function with values [2, 0, -1])*y^2
         'Test completed successfully!'
     """
     print("Creating symmetric group S3...")
