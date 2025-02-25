@@ -101,6 +101,20 @@ class FGClassFunctions(UniqueRepresentation, Parent):
         """
         return QQ
 
+    def is_prime_field(self):
+        """
+        Check if the ring is a prime field.
+
+        EXAMPLES::
+
+            sage: from admcycles.class_functions import FGClassFunctions
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: R.is_prime_field()
+            False
+        """
+        return False
+
     def _element_constructor_(self, x):
         """
         Convert x into an element of this ring of class functions.
