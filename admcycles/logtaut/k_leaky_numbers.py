@@ -1,0 +1,256 @@
+from admcycles import *
+from admcycles.logtaut.picgraph import *
+from sage.modules.free_module_integer import IntegerLattice
+from sage.combinat.posets.posets import FinitePoset
+from admcycles.double_ramification_cycle import multivariate_interpolate
+
+def psi_hurwitz_number(g,A):
+    n = len(A)
+    s = 0
+    for gamma in list_strata(g,n,3*g-3+n-1):
+        # check gamma is 4-valent at first marking
+        if gamma.num_legs(gamma.vertex(1)) == 4:
+            weights = [sum(A[i-1] for i in gamma.list_markings(v)) for v in range(gamma.num_verts())]
+            AF = acyclic_flows(weights, gamma.legs(), gamma.edges())
+            # print(gamma)
+            # print(AF)
+            # assert(len(set([tuple((di[h] for h in gamma.leglist())) for di in AF])) == len(AF))
+            for Idi in AF:
+                Fgamma = FlowOnGraph(gamma.genera(), gamma.legs(), gamma.edges(), Idi)
+                assert Fgamma.is_Suzumura_consistent()
+                assert weights == [sum(Idi[h] for h in gamma.legs(v)) for v in range(gamma.num_verts())]
+
+                digr = Fgamma._digraph(contract=True)
+                P = FinitePoset(digr)
+
+                s += len(P.linear_extensions())*1/gamma.automorphism_number() * prod(abs(Idi[e0]) for e0, _ in gamma.edges())
+    return s
+
+@cached_function
+def monodromy_graphs(g, A, num_target_edges=None, scalar_out=True):
+    r"""
+    Return list of stable graphs of genus g with an acyclic flow that balances
+    the input vector A (summing to zero).
+    Does not list graphs with multiple vertices over same vertex in image.
+    
+    By default, the output is a list of entries gamma of type FlowOnGraph.
+    For scalar_out=True, the entries of the list are
+    
+    (gamma, Itot, num_ext, num_aut)
+    
+    where Itot is the product of slopes on edges, num_ext is the number of linear 
+    extensions of the ordering on the vertices, and num_aut is the number of automorphisms
+    of the abstract graph Gamma.
+    
+    NOTE:
+    Currently the program will not remove duplicates in the list obtained by acting
+    with automorphisms of the graph Gamma. In formulas, one should divide by num_aut.
+    """
+    n = len(A)
+    assert sum(A)%(2*g-2+n) == 0
+    k = sum(A)//(2*g-2+n)
+    if num_target_edges is not None:
+        maxedge = num_target_edges + g
+    else:
+        maxedge = 3*g-3+n
+    result = [[] for i in range(maxedge+1)]
+    for gamma in (gam for e in range(maxedge+1) for gam in list_strata(g,n,e)):
+        weights = [k*(2*gamma.genera(v)-2+len(gamma.legs(v)))-sum(A[i-1] for i in gamma.list_markings(v)) for v in range(gamma.num_verts())]
+        AF = acyclic_flows(weights, gamma.legs(), gamma.edges())
+        for Idi in AF:
+            Idi.update({i+1:ai for i,ai in enumerate(A)})
+            Fgamma = FlowOnGraph(gamma.genera(), gamma.legs(), gamma.edges(), Idi)
+            assert Fgamma.is_Suzumura_consistent()
+            assert all([sum(Idi[h] for h in gamma.legs(v))==k*(2*gamma.genera(v)-2+len(gamma.legs(v))) for v in range(gamma.num_verts())])
+
+            digr = Fgamma._digraph(contract=True)
+            P = FinitePoset(digr)
+            
+            nte = gamma.num_verts()-1  # number of target edges
+            
+            if not scalar_out:
+                result[nte].append(Fgamma)
+            else:
+                Itot = prod(abs(Idi[e0]) for e0, _ in gamma.edges())
+                num_ext = len(P.linear_extensions())
+                num_aut = gamma.automorphism_number()
+                result[nte].append((Fgamma, Itot, num_ext, num_aut))  
+
+    if num_target_edges is not None:
+        return result[num_target_edges]
+    return sum(result, [])
+
+def tropical_double_Hurwitz(g, A):
+    r"""
+    Compute the double Hurwitz number h_{g,A} by enumerating monodromy graphs.
+    
+    EXAMPLES::
+    
+        sage: tropical_double_Hurwitz(0,[5,4,-4,-2,-3])
+        240
+        sage: tropical_double_Hurwitz(2,[2,-2])
+        1/2
+        sage: tropical_double_Hurwitz(1,[5,-2,-3])
+        75
+    """
+    n = len(A)
+    mg = monodromy_graphs(g, tuple(A), num_target_edges=2*g-3+n, scalar_out=True)
+    return sum(Itot*num_ext/num_aut for _, Itot, num_ext, num_aut in mg)
+
+def DR_branch_psi_intersection(g, A, psi_exp = None, termsout=False):
+    n = len(A)
+    if psi_exp is None:
+        psi_exp = [0 for a in A]
+    b = 2*g-3+n-sum(psi_exp)
+    if termsout:
+        result = []
+    else:
+        result = 0
+    for gamma, Itot, num_ext, num_aut in monodromy_graphs(g, tuple(A), num_target_edges=b):
+        contrib=1
+        for v in range(gamma.num_verts()):
+            gv, nv = gamma.genera(v), gamma.num_legs(v)
+            if gv == 0:
+                D = fundclass(0,nv)
+            else:
+                D = DR_cycle(gamma.genera(v), [gamma.flow[l] for l in gamma.legs(v)])
+            p = prod(psiclass(i+1, gv, nv)**psi_exp[l-1] for i, l in enumerate(gamma.legs(v)) if l<=n)
+            contrib *= (D*p).evaluate()
+        if termsout:
+            result += [(gamma, Itot , contrib * Itot * num_ext/num_aut)]
+        else:
+            result += contrib * Itot * num_ext/num_aut
+    return result
+
+def tot_ram_formula(g, n, psi_exp = None):
+    r"""
+    Return double Hurwitz number with branch conditions and psi-insertions for total ramification
+    d over 0 and a1, ..., an over the other points.
+    This lives on Mbar_{g,n+1}!
+    """
+    if psi_exp is None:
+        psi_exp = [0 for i in range(n+1)]
+    b = 2*g-3+(n+1)-sum(psi_exp)
+    deg = b+1+2*g
+    def f(*A):
+        d = sum(A)
+        return DR_branch_psi_intersection(g, [-d]+list(A), psi_exp)
+    R = PolynomialRing(QQ, 'd,'+','.join(f"a{i}" for i in range(1,n+1)))
+    generator = R.gens()[1:]
+    d = R.gens()[0]
+    shift = [1 + floor((deg + 1) / QQ(2)) for i in range(n+1)]
+    
+    prelim = multivariate_interpolate(f, deg, n, R=R, generator=generator, gridshift=shift)
+    prelim = prelim.subs({generator[-1]:d-sum(generator[:-1])})
+    
+    return prelim
+
+def k_tot_ram_formula(g, n, psi_exp = None):
+    r"""
+    Return double Hurwitz number with branch conditions and psi-insertions for total ramification
+    d over 0 and a1, ..., an over the other points.
+    This lives on Mbar_{g,n+1}!
+    """
+    if psi_exp is None:
+        psi_exp = [0 for i in range(n+1)]
+    b = 2*g-3+(n+1)-sum(psi_exp)
+    deg = b+1+2*g+1
+    def f(*A):
+        return DR_branch_psi_intersection(g, list(A), psi_exp)
+        # return tropical_double_Hurwitz(g, list(A))
+    R = PolynomialRing(QQ, 'k,d,'+','.join(f"a{i}" for i in range(1,n+1)))
+    generator = list(R.gens()[1:])
+    # generator[0] = - generator[0] # d has negative sign
+    k = R.gens()[0]
+    shift = [(n+3)*(2*g-2+n+1)*(1 + floor((deg + 1) / QQ(2)))]+[-(2*g-2+n+1)*(1 + floor((deg + 1) / QQ(2))) for i in range(n+1)]
+    
+    prelim = multivariate_interpolate(f, deg, n+1, R=R, generator=generator, gridshift=shift, gridwidth=2*g-2+n+1)
+    prelim = prelim.subs({generator[i]:-generator[i] for i in range(1,n+1)})
+    return prelim
+    # print(prelim)
+    # previous: prelim = prelim.subs({generator[-1]:-sum(generator[:-1])+k*(2*g-2+n+1)})
+    prelim = prelim.subs({generator[-1]:generator[0]-sum(generator[1:-1])+k*(2*g-2+n+1)})
+    
+    return prelim
+
+def fast_k_tot_ram_formula(g, n, psi_exp = None):
+    r"""
+    Return double Hurwitz number with branch conditions and psi-insertions for total ramification
+    d over 0 and a1, ..., an over the other points.
+    This lives on Mbar_{g,n+1}!
+    """
+    if psi_exp is None:
+        psi_exp = [0 for i in range(n+1)]
+    b = 2*g-3+(n+1)-sum(psi_exp)
+    deg = b+1+2*g+1
+    A = [-n]+[1 for i in range(n)]
+    R = PolynomialRing(QQ, 'd,'+','.join(f"a{i}" for i in range(1,n+1))+',k')
+    marking_weights = list(R.gens()[:-1])
+    marking_weights[0] = - marking_weights[0]  # -d
+    k = R.gens()[-1]
+    result = 0
+    
+    for gamma, _, num_ext, num_aut in monodromy_graphs(g, tuple(A), num_target_edges=b):
+        coef = (gamma.to_tautological_class()*prod(psiclass(i+1, g, n+1)**psi_exp[i] for i in range(n+1))).evaluate()
+        if coef == 0:
+            continue
+        
+        flows = fancy_flow_solve(gamma, marking_weights, k)
+        
+        result += coef * prod(flows) * num_ext/num_aut
+    return (-1)**b * result.subs({marking_weights[-1]:-sum(marking_weights[:-1])+k*(2*g-2+n+1)}).subs(k=-k)
+
+def fancy_flow_solve(gamma, marking_weights, k):
+    if gamma.num_verts() == 1:
+        return []
+    v0 = min(v for v in range(gamma.num_verts()) if gamma.num_legs(v)-len(gamma.list_markings(v))==1 and 1 not in gamma.legs(v)) # find leaf
+    wt = k*(-2+gamma.num_legs(v0))-sum(marking_weights[i-1] for i in gamma.list_markings(v0))
+    e = [e for e in gamma.edges() if e[0] in gamma.legs(v0) or e[1] in gamma.legs(v0)][0]
+    if e[0] in gamma.legs(v0):
+        otherhe = e[1]
+    else:
+        otherhe = e[0]
+    gc = gamma.copy()
+    mw = marking_weights.copy()
+    newverts = list(range(gamma.num_verts()))
+    newverts.pop(v0)
+    outgoing_legs = [l for l in range(1,gamma.n()+1) if l not in gamma.legs(v0)]
+    newweights = [marking_weights[i-1] for i in outgoing_legs]
+    outgoing_legs.append(otherhe)
+    newweights.append(-wt)
+    
+    gc, _, _ = gamma.extract_subgraph(newverts, outgoing_legs = outgoing_legs)
+    return [wt]+fancy_flow_solve(gc, newweights, k)
+
+@cached_function
+def J(e0, e1, d, a, n):
+    r"""
+    Returns the number
+    
+    \int_{logDR_{0,A} psi_0^e0 psi_1^e1 branch_{n-2-e0-e1}}
+    
+    for A = (d, -a, -x2, ..., -xn).
+    """
+    k = SR('k')
+    j = SR('j')
+    # if no psi_1-term appears, use known formula
+    if e1 == 0:
+        return product(j,j,e0+2,n-1)*product(d-j*k/2,j,e0+1,n-2)
+    # if e0 = 0, e1 = n-2, then the answer is 1
+    if e0+e1 == n-2:
+        return binomial(n-2, e0)
+    
+    # otherwise, do induction by rightmost vertex
+    s1 = d-a-k*(n-1)  # s1 = sum_{2 <= i <= n} x_i
+    
+    # summand when 1 on rightmost vertex    
+    fac1 = (k*(e1+1)+a)*binomial(n-1, e1+1) + s1*binomial(n-2,e1)
+    result = fac1 * J(e0, 0, d, None, n-e1-1)
+    
+    # summand when rightmost vertex has two markings != 1
+    fac2 = k*binomial(n-1, 2) + s1*binomial(n-2, 1)
+    result += fac2 * J(e0, e1, d, a, n-1)
+    
+    # print(f'fac1 : {fac1}\nJ1 : {J(e0, 0, d, None, n-e1-1)}\nfac2: {fac2}\nJ2 : {J(e0, e1, d, a, n-1)}')
+    
+    return result.expand().simplify()
