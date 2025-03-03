@@ -69,23 +69,6 @@ def monodromy_graphs(g, A, num_target_edges=None, scalar_out=True):
         return result[num_target_edges]
     return sum(result, [])
 
-def tropical_double_Hurwitz(g, A):
-    r"""
-    Compute the k-leaky double Hurwitz number h_{g,A} by enumerating monodromy graphs.
-    
-    EXAMPLES::
-    
-        sage: tropical_double_Hurwitz(0,[5,4,-4,-2,-3])
-        240
-        sage: tropical_double_Hurwitz(2,[2,-2])
-        1/2
-        sage: tropical_double_Hurwitz(1,[5,-2,-3])
-        75
-    """
-    n = len(A)
-    mg = monodromy_graphs(g, tuple(A), num_target_edges=2*g-3+n, scalar_out=True)
-    return sum(Itot*num_ext/num_aut for _, Itot, num_ext, num_aut in mg)
-
 def k_leaky_descendant(g, A, psi_exp = None, termsout=False):
     r"""
     Compute the k-leaky double Hurwitz descendant h_{g,A} by enumerating monodromy graphs.
@@ -94,6 +77,7 @@ def k_leaky_descendant(g, A, psi_exp = None, termsout=False):
     
       Some classical double Hurwitz numbers (k=0)::
     
+        sage: from admcycles.logtaut.k_leaky_numbers import k_leaky_descendant
         sage: k_leaky_descendant(0,[5,4,-4,-2,-3])
         240
         sage: k_leaky_descendant(2,[2,-2])
@@ -114,7 +98,7 @@ def k_leaky_descendant(g, A, psi_exp = None, termsout=False):
       It's also possible to print the individual contributions from monodromy graphs::
     
         sage: k_leaky_descendant(1, [5,-3], termsout=True)
-        [([0, 1] [[1, 2, 3], [4]] [(3, 4)] {4: 1, 3: -1, 1: 5, 2: -3}, 1, 1),
+        [([0, 1] [[1, 2, 3], [4]] [(3, 4)] {4: 1, 3: -1, 1: 5, 2: -3}, 1, -1/24),
          ([0, 0] [[1, 2, 5], [3, 4, 6]] [(3, 4), (5, 6)] {3: 0, 4: 0, 6: 1, 5: -1, 1: 5, 2: -3},
           0,
           0),
@@ -137,8 +121,8 @@ def k_leaky_descendant(g, A, psi_exp = None, termsout=False):
     else:
         result = 0
     for gamma, Itot, num_ext, num_aut in monodromy_graphs(g, tuple(A), num_target_edges=b):
-        contrib=1
         if any(ei != 0 for ei in psi_exp):
+            contrib = 1
             # only run the block below if we have psi-insertions; otherwise the contribution is 1
             for v in range(gamma.num_verts()):
                 gv, nv = gamma.genera(v), gamma.num_legs(v)
@@ -148,6 +132,9 @@ def k_leaky_descendant(g, A, psi_exp = None, termsout=False):
                     D = DR_cycle(gamma.genera(v), [gamma.flow[l] for l in gamma.legs(v)])
                 p = prod(psiclass(i+1, gv, nv)**psi_exp[l-1] for i, l in enumerate(gamma.legs(v)) if l<=n)
                 contrib *= (D*p).evaluate()
+        else:
+            # manually note contributions from cul-de-sacs
+            contrib = (-ZZ(1)/24)**sum(1 for v, gv in enumerate(gamma.genera()) if gv == 1 and gamma.num_legs(v) == 1)
         if termsout:
             result += [(gamma, Itot , contrib * Itot * num_ext/num_aut)]
         else:
