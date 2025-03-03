@@ -1,36 +1,25 @@
-from admcycles import *
-from admcycles.logtaut.picgraph import *
 from sage.modules.free_module_integer import IntegerLattice
 from sage.combinat.posets.posets import FinitePoset
-from admcycles.double_ramification_cycle import multivariate_interpolate
+from sage.rings.integer_ring import ZZ
+from sage.functions.other import floor, binomial
+from sage.misc.functional import symbolic_prod
+from sage.misc.misc_c import prod
+from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
+from sage.rings.rational_field import QQ
+from sage.symbolic.ring import SR
 
-def psi_hurwitz_number(g,A):
-    n = len(A)
-    s = 0
-    for gamma in list_strata(g,n,3*g-3+n-1):
-        # check gamma is 4-valent at first marking
-        if gamma.num_legs(gamma.vertex(1)) == 4:
-            weights = [sum(A[i-1] for i in gamma.list_markings(v)) for v in range(gamma.num_verts())]
-            AF = acyclic_flows(weights, gamma.legs(), gamma.edges())
-            # print(gamma)
-            # print(AF)
-            # assert(len(set([tuple((di[h] for h in gamma.leglist())) for di in AF])) == len(AF))
-            for Idi in AF:
-                Fgamma = FlowOnGraph(gamma.genera(), gamma.legs(), gamma.edges(), Idi)
-                assert Fgamma.is_Suzumura_consistent()
-                assert weights == [sum(Idi[h] for h in gamma.legs(v)) for v in range(gamma.num_verts())]
+from sage.misc.cachefunc import cached_function
 
-                digr = Fgamma._digraph(contract=True)
-                P = FinitePoset(digr)
+from admcycles.double_ramification_cycle import multivariate_interpolate, DR_cycle
+from admcycles.admcycles import fundclass, psiclass, list_strata
+from admcycles.logtaut.picgraph import acyclic_flows, FlowOnGraph
 
-                s += len(P.linear_extensions())*1/gamma.automorphism_number() * prod(abs(Idi[e0]) for e0, _ in gamma.edges())
-    return s
 
 @cached_function
 def monodromy_graphs(g, A, num_target_edges=None, scalar_out=True):
     r"""
     Return list of stable graphs of genus g with an acyclic flow that balances
-    the input vector A (summing to zero).
+    the input vector A (summing to the degree of omega_log^k).
     Does not list graphs with multiple vertices over same vertex in image.
     
     By default, the output is a list of entries gamma of type FlowOnGraph.
@@ -48,7 +37,7 @@ def monodromy_graphs(g, A, num_target_edges=None, scalar_out=True):
     """
     n = len(A)
     assert sum(A)%(2*g-2+n) == 0
-    k = sum(A)//(2*g-2+n)
+    k = ZZ(sum(A)//(2*g-2+n))
     if num_target_edges is not None:
         maxedge = num_target_edges + g
     else:
@@ -82,7 +71,7 @@ def monodromy_graphs(g, A, num_target_edges=None, scalar_out=True):
 
 def tropical_double_Hurwitz(g, A):
     r"""
-    Compute the double Hurwitz number h_{g,A} by enumerating monodromy graphs.
+    Compute the k-leaky double Hurwitz number h_{g,A} by enumerating monodromy graphs.
     
     EXAMPLES::
     
@@ -97,7 +86,48 @@ def tropical_double_Hurwitz(g, A):
     mg = monodromy_graphs(g, tuple(A), num_target_edges=2*g-3+n, scalar_out=True)
     return sum(Itot*num_ext/num_aut for _, Itot, num_ext, num_aut in mg)
 
-def DR_branch_psi_intersection(g, A, psi_exp = None, termsout=False):
+def k_leaky_descendant(g, A, psi_exp = None, termsout=False):
+    r"""
+    Compute the k-leaky double Hurwitz descendant h_{g,A} by enumerating monodromy graphs.
+    
+    EXAMPLES:
+    
+      Some classical double Hurwitz numbers (k=0)::
+    
+        sage: k_leaky_descendant(0,[5,4,-4,-2,-3])
+        240
+        sage: k_leaky_descendant(2,[2,-2])
+        1/2
+        sage: k_leaky_descendant(1,[5,-2,-3])
+        75
+
+      Some k-leaky Hurwitz numbers::
+    
+        sage: k_leaky_descendant(1, [5,-1,-1])
+        47/2
+
+      Inserting a psi_1^1 at the first marked point::
+    
+        sage: k_leaky_descendant(1, [7,-3,-1], psi_exp = [1,0,0])
+        51/4
+
+      It's also possible to print the individual contributions from monodromy graphs::
+    
+        sage: k_leaky_descendant(1, [5,-3], termsout=True)
+        [([0, 1] [[1, 2, 3], [4]] [(3, 4)] {4: 1, 3: -1, 1: 5, 2: -3}, 1, 1),
+         ([0, 0] [[1, 2, 5], [3, 4, 6]] [(3, 4), (5, 6)] {3: 0, 4: 0, 6: 1, 5: -1, 1: 5, 2: -3},
+          0,
+          0),
+         ([0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] {4: 3, 3: -3, 6: 1, 5: -1, 1: 5, 2: -3},
+          3,
+          3/2),
+         ([0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] {4: 2, 3: -2, 6: 2, 5: -2, 1: 5, 2: -3},
+          4,
+          2),
+         ([0, 0] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] {4: 1, 3: -1, 6: 3, 5: -3, 1: 5, 2: -3},
+          3,
+          3/2)]
+    """
     n = len(A)
     if psi_exp is None:
         psi_exp = [0 for a in A]
@@ -108,14 +138,16 @@ def DR_branch_psi_intersection(g, A, psi_exp = None, termsout=False):
         result = 0
     for gamma, Itot, num_ext, num_aut in monodromy_graphs(g, tuple(A), num_target_edges=b):
         contrib=1
-        for v in range(gamma.num_verts()):
-            gv, nv = gamma.genera(v), gamma.num_legs(v)
-            if gv == 0:
-                D = fundclass(0,nv)
-            else:
-                D = DR_cycle(gamma.genera(v), [gamma.flow[l] for l in gamma.legs(v)])
-            p = prod(psiclass(i+1, gv, nv)**psi_exp[l-1] for i, l in enumerate(gamma.legs(v)) if l<=n)
-            contrib *= (D*p).evaluate()
+        if any(ei != 0 for ei in psi_exp):
+            # only run the block below if we have psi-insertions; otherwise the contribution is 1
+            for v in range(gamma.num_verts()):
+                gv, nv = gamma.genera(v), gamma.num_legs(v)
+                if gv == 0:
+                    D = fundclass(0,nv)
+                else:
+                    D = DR_cycle(gamma.genera(v), [gamma.flow[l] for l in gamma.legs(v)])
+                p = prod(psiclass(i+1, gv, nv)**psi_exp[l-1] for i, l in enumerate(gamma.legs(v)) if l<=n)
+                contrib *= (D*p).evaluate()
         if termsout:
             result += [(gamma, Itot , contrib * Itot * num_ext/num_aut)]
         else:
@@ -134,7 +166,7 @@ def tot_ram_formula(g, n, psi_exp = None):
     deg = b+1+2*g
     def f(*A):
         d = sum(A)
-        return DR_branch_psi_intersection(g, [-d]+list(A), psi_exp)
+        return k_leaky_descendant(g, [-d]+list(A), psi_exp)
     R = PolynomialRing(QQ, 'd,'+','.join(f"a{i}" for i in range(1,n+1)))
     generator = R.gens()[1:]
     d = R.gens()[0]
@@ -156,7 +188,7 @@ def k_tot_ram_formula(g, n, psi_exp = None):
     b = 2*g-3+(n+1)-sum(psi_exp)
     deg = b+1+2*g+1
     def f(*A):
-        return DR_branch_psi_intersection(g, list(A), psi_exp)
+        return k_leaky_descendant(g, list(A), psi_exp)
         # return tropical_double_Hurwitz(g, list(A))
     R = PolynomialRing(QQ, 'k,d,'+','.join(f"a{i}" for i in range(1,n+1)))
     generator = list(R.gens()[1:])
