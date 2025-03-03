@@ -3,6 +3,7 @@ from sage.combinat.posets.posets import FinitePoset
 from sage.rings.integer_ring import ZZ
 from sage.functions.other import floor, binomial, factorial
 from sage.misc.functional import symbolic_prod as product
+from sage.misc.functional import symbolic_sum as sum
 from sage.misc.misc_c import prod
 from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
 from sage.rings.rational_field import QQ
@@ -266,6 +267,17 @@ def J_formula(e0, e1, d, a, n):
     \int_{logDR_{0,A} psi_0^e0 psi_1^e1 branch_{n-2-e0-e1}}
     
     for A = (d, -a, -x2, ..., -xn).
+
+    EXAMPLES::
+
+        sage: from admcycles.logtaut.k_leaky_numbers import J_formula
+        sage: d, a = var('d,a')
+        sage: factor(J_formula(0, 0, d, a, 4))
+        3*(2*d - k)*(d - k)
+        sage: factor(J_formula(1, 0, d, a, 4))
+        3*d - 3*k
+        sage: factor(J_formula(2, 0, d, a, 6))
+        10*(2*d - 3*k)*(d - 2*k)
     """
     k = SR('k')
     j = SR('j')
@@ -303,11 +315,11 @@ def H_formula(g, n, convention='dk'):
     m, ell = SR('m'), SR('ell')
     A = [SR(f'a{i}') for i in N]
     if g < 0:
-        return 0
+        return ZZ(0)
     if g == 0:
         result = factorial(n-1)*prod(d-i*k/2 for i in range(1,n-1))
     if g >= 1:
-        result = 0
+        result = ZZ(0)
         # last vertex carries markings i,j
         for IJ in Subsets(N, 2):
             i, j = list(IJ)
@@ -317,13 +329,13 @@ def H_formula(g, n, convention='dk'):
         
         # print(n, H_formula(0,n+1), sum(sum(m*(A[i-1]+k-m),m,1,A[i-1]+k) for i in N))
         # last vertex carries marking i, connected to rest of the tropical curve by two edges
-        result += 1/2*sum(sum(m*(A[i-1]+k-m)*H_eval(g-1,[A[ell-1] for ell in N if ell != i]+[m, A[i-1]+k-m]),m,1,A[i-1]+k) for i in N)
+        result += ZZ(1)/2*sum(sum(m*(A[i-1]+k-m)*H_eval(g-1,[A[ell-1] for ell in N if ell != i]+[m, A[i-1]+k-m]),m,1,A[i-1]+k) for i in N)
         
         # last vertex is cul-de-sac
-        result += -k/24*H_eval(g-1,A+[k])
+        result += -k/ZZ(24)*H_eval(g-1,A+[k])
         
         # last vertex has three incoming edges from the left, no outgoing ones
-        result += 1/6*sum(sum(m*ell*(k-m-ell)*H_eval(g-2, A+[m,ell,k-m-ell]),ell,0,k-m),m,0,k)
+        result += ZZ(1)/6*sum(sum(m*ell*(k-m-ell)*H_eval(g-2, A+[m,ell,k-m-ell]),ell,0,k-m),m,0,k)
     result = SR(result).expand()
     if convention is None:
         return result
