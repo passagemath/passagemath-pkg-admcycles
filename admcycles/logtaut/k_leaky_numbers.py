@@ -1,12 +1,14 @@
 from sage.modules.free_module_integer import IntegerLattice
 from sage.combinat.posets.posets import FinitePoset
 from sage.rings.integer_ring import ZZ
-from sage.functions.other import floor, binomial
-from sage.misc.functional import symbolic_prod
+from sage.functions.other import floor, binomial, factorial
+from sage.misc.functional import symbolic_prod as product
 from sage.misc.misc_c import prod
 from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
 from sage.rings.rational_field import QQ
 from sage.symbolic.ring import SR
+from sage.combinat.subset import Subsets
+from sage.misc.prandom import randint
 
 from sage.misc.cachefunc import cached_function
 
@@ -187,8 +189,18 @@ def k_tot_ram_formula(g, n, psi_exp = None, convention='da'):
 def fast_k_tot_ram_formula(n, psi_exp = None):
     r"""
     Return double Hurwitz number with branch conditions and psi-insertions for total ramification
-    d over 0 and a1, ..., an over the other points, in genus 0.
+    d over 0 and a1, ..., an over the other points, in genus 0, expressed in variables d,k.
     This lives on Mbar_{0,n+1}!
+
+    EXAMPLES::
+
+        sage: from admcycles.logtaut.k_leaky_numbers import fast_k_tot_ram_formula
+        sage: factor(fast_k_tot_ram_formula(3))
+        2*d - k
+        sage: factor(fast_k_tot_ram_formula(4))
+        (3) * (d - k) * (2*d - k)
+        sage: factor(fast_k_tot_ram_formula(5))
+        (6) * (d - k) * (2*d - 3*k) * (2*d - k)
     """
     g = 0
     if psi_exp is None:
@@ -213,6 +225,18 @@ def fast_k_tot_ram_formula(n, psi_exp = None):
     return (-1)**b * result.subs({marking_weights[-1]:-sum(marking_weights[:-1])+k*(2*g-2+n+1)}).subs(k=-k)
 
 def fancy_flow_solve(gamma, marking_weights, k):
+    r"""
+    Return the absolute values of the flow on the tree gamma which balances out
+    the line bundle omega_log^k(sum_i marking_weights[i] * p_i).
+
+    EXAMPLES::
+
+        sage: from admcycles import StableGraph
+        sage: from admcycles.logtaut.k_leaky_numbers import fancy_flow_solve
+        sage: gamma = StableGraph([0, 0],[[1,3,5], [2,4,6]],[(5,6)])
+        sage: fancy_flow_solve(gamma, [1,2,3,-6], 0)
+        [4]
+    """
     if gamma.num_verts() == 1:
         return []
     v0 = min(v for v in range(gamma.num_verts()) if gamma.num_legs(v)-len(gamma.list_markings(v))==1 and 1 not in gamma.legs(v)) # find leaf
@@ -235,7 +259,7 @@ def fancy_flow_solve(gamma, marking_weights, k):
     return [wt]+fancy_flow_solve(gc, newweights, k)
 
 @cached_function
-def J(e0, e1, d, a, n):
+def J_formula(e0, e1, d, a, n):
     r"""
     Returns the number
     
@@ -257,21 +281,22 @@ def J(e0, e1, d, a, n):
     
     # summand when 1 on rightmost vertex    
     fac1 = (k*(e1+1)+a)*binomial(n-1, e1+1) + s1*binomial(n-2,e1)
-    result = fac1 * J(e0, 0, d, None, n-e1-1)
+    result = fac1 * J_formula(e0, 0, d, None, n-e1-1)
     
     # summand when rightmost vertex has two markings != 1
     fac2 = k*binomial(n-1, 2) + s1*binomial(n-2, 1)
-    result += fac2 * J(e0, e1, d, a, n-1)
+    result += fac2 * J_formula(e0, e1, d, a, n-1)
     
-    # print(f'fac1 : {fac1}\nJ1 : {J(e0, 0, d, None, n-e1-1)}\nfac2: {fac2}\nJ2 : {J(e0, e1, d, a, n-1)}')
+    # print(f'fac1 : {fac1}\nJ1 : {J_formula(e0, 0, d, None, n-e1-1)}\nfac2: {fac2}\nJ2 : {J_formula(e0, e1, d, a, n-1)}')
     
     return result.expand().simplify()
 
 
 @cached_function
-def H(g, n, convention='dk'):
+def H_formula(g, n, convention='dk'):
     r"""
-    Returns the one-part Hurwitz number H_g(d,-a1,...,-an) as a symbolic expression.
+    Returns the one-part k-leaky Hurwitz number H_g(d,-a1,...,-an) as a symbolic expression
+    in d, k, a1, ..., a(n-1), calculated using the general recursion formula.
     """
     N = list(range(1,n+1))
     d, k = SR('d'), SR('k')
@@ -290,7 +315,7 @@ def H(g, n, convention='dk'):
             Arg = [A[ell-1] for ell in N if ell not in IJ]+[aijk]
             result += aijk * H_eval(g, Arg)
         
-        # print(n, H(0,n+1), sum(sum(m*(A[i-1]+k-m),m,1,A[i-1]+k) for i in N))
+        # print(n, H_formula(0,n+1), sum(sum(m*(A[i-1]+k-m),m,1,A[i-1]+k) for i in N))
         # last vertex carries marking i, connected to rest of the tropical curve by two edges
         result += 1/2*sum(sum(m*(A[i-1]+k-m)*H_eval(g-1,[A[ell-1] for ell in N if ell != i]+[m, A[i-1]+k-m]),m,1,A[i-1]+k) for i in N)
         
@@ -304,6 +329,12 @@ def H(g, n, convention='dk'):
         return result
     if convention == 'dk':
         return result.subs({A[-1]:d-sum(A[:-1])-k*(2*g-2+n+1)})
+
+def H_eval(g, Arg):
+    n = len(Arg)
+    N = list(range(1,n+1))
+    A = [SR(f'a{i}') for i in N]
+    return H_formula(g, n).subs({avar : aval for avar, aval in zip(A,Arg)})
 
 def GJV_defo(g,n):
     N = list(range(1,n+1))
@@ -319,9 +350,9 @@ def test_formula(g, d, A):
     if not s % (2*g-2+n+1) == 0:
         raise ValueError('Divisibility not satisfied')
     k = ZZ(s / (2*g-2+n+1))
-    num1 = DR_branch_psi_intersection(g, [d]+[-ai for ai in A])
+    num1 = k_leaky_descendant(g, [d]+[-ai for ai in A])
     
-    form = H(g, n)
+    form = H_formula(g, n)
     N = list(range(1,n+1))
     dvar, kvar = SR('d'), SR('k')
     Avar = [SR(f'a{i}') for i in N]
