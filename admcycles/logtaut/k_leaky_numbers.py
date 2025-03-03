@@ -141,39 +141,28 @@ def k_leaky_descendant(g, A, psi_exp = None, termsout=False):
             result += contrib * Itot * num_ext/num_aut
     return result
 
-def tot_ram_formula(g, n, psi_exp = None):
-    r"""
-    Return double Hurwitz number with branch conditions and psi-insertions for total ramification
-    d over 0 and a1, ..., an over the other points.
-    This lives on Mbar_{g,n+1}!
-    """
-    if psi_exp is None:
-        psi_exp = [0 for i in range(n+1)]
-    b = 2*g-3+(n+1)-sum(psi_exp)
-    deg = b+1+2*g
-    def f(*A):
-        d = sum(A)
-        return k_leaky_descendant(g, [-d]+list(A), psi_exp)
-    R = PolynomialRing(QQ, 'd,'+','.join(f"a{i}" for i in range(1,n+1)))
-    generator = R.gens()[1:]
-    d = R.gens()[0]
-    shift = [1 + floor((deg + 1) / QQ(2)) for i in range(n+1)]
-    
-    prelim = multivariate_interpolate(f, deg, n, R=R, generator=generator, gridshift=shift)
-    prelim = prelim.subs({generator[-1]:d-sum(generator[:-1])})
-    
-    return prelim
 
-def k_tot_ram_formula(g, n, psi_exp = None):
+def k_tot_ram_formula(g, n, psi_exp = None, convention='da'):
     r"""
     Return double Hurwitz number with branch conditions and psi-insertions for total ramification
-    d over 0 and a1, ..., an over the other points.
-    This lives on Mbar_{g,n+1}!
+    d > 0 over 0 and a1, ..., an > 0 over infinity.
+    
+    For convention = 'da', express answer in variables, d, a1, ..., an.
+    For convention = 'dk', use variables d, k, a1, ..., a(n-1).
+    
+    Note: This intersection lives on Mbar_{g,n+1}.
+
+    EXAMPLES::
+
+        sage: from admcycles.logtaut.k_leaky_numbers import k_tot_ram_formula
+        sage: g = k_tot_ram_formula(0, 4, convention='dk')
+        sage: factor(g)
+        (3) * (k - 2*d) * (k - d)
     """
     if psi_exp is None:
         psi_exp = [0 for i in range(n+1)]
     b = 2*g-3+(n+1)-sum(psi_exp)
-    deg = b+1+2*g+1
+    deg = b+2*g
     def f(*A):
         return k_leaky_descendant(g, list(A), psi_exp)
         # return tropical_double_Hurwitz(g, list(A))
@@ -185,19 +174,23 @@ def k_tot_ram_formula(g, n, psi_exp = None):
     
     prelim = multivariate_interpolate(f, deg, n+1, R=R, generator=generator, gridshift=shift, gridwidth=2*g-2+n+1)
     prelim = prelim.subs({generator[i]:-generator[i] for i in range(1,n+1)})
-    return prelim
+    if convention == 'da':
+        return prelim
     # print(prelim)
     # previous: prelim = prelim.subs({generator[-1]:-sum(generator[:-1])+k*(2*g-2+n+1)})
-    prelim = prelim.subs({generator[-1]:generator[0]-sum(generator[1:-1])+k*(2*g-2+n+1)})
-    
-    return prelim
+    elif convention == 'dk':
+        prelim = prelim.subs({generator[-1]:generator[0]-sum(generator[1:-1])-k*(2*g-2+n+1)})
+        return prelim
+    else:
+        raise ValueError('convention must be "da" or "dk"')
 
-def fast_k_tot_ram_formula(g, n, psi_exp = None):
+def fast_k_tot_ram_formula(n, psi_exp = None):
     r"""
     Return double Hurwitz number with branch conditions and psi-insertions for total ramification
-    d over 0 and a1, ..., an over the other points.
-    This lives on Mbar_{g,n+1}!
+    d over 0 and a1, ..., an over the other points, in genus 0.
+    This lives on Mbar_{0,n+1}!
     """
+    g = 0
     if psi_exp is None:
         psi_exp = [0 for i in range(n+1)]
     b = 2*g-3+(n+1)-sum(psi_exp)
@@ -273,3 +266,76 @@ def J(e0, e1, d, a, n):
     # print(f'fac1 : {fac1}\nJ1 : {J(e0, 0, d, None, n-e1-1)}\nfac2: {fac2}\nJ2 : {J(e0, e1, d, a, n-1)}')
     
     return result.expand().simplify()
+
+
+@cached_function
+def H(g, n, convention='dk'):
+    r"""
+    Returns the one-part Hurwitz number H_g(d,-a1,...,-an) as a symbolic expression.
+    """
+    N = list(range(1,n+1))
+    d, k = SR('d'), SR('k')
+    m, ell = SR('m'), SR('ell')
+    A = [SR(f'a{i}') for i in N]
+    if g < 0:
+        return 0
+    if g == 0:
+        result = factorial(n-1)*prod(d-i*k/2 for i in range(1,n-1))
+    if g >= 1:
+        result = 0
+        # last vertex carries markings i,j
+        for IJ in Subsets(N, 2):
+            i, j = list(IJ)
+            aijk = A[i-1]+A[j-1]+k
+            Arg = [A[ell-1] for ell in N if ell not in IJ]+[aijk]
+            result += aijk * H_eval(g, Arg)
+        
+        # print(n, H(0,n+1), sum(sum(m*(A[i-1]+k-m),m,1,A[i-1]+k) for i in N))
+        # last vertex carries marking i, connected to rest of the tropical curve by two edges
+        result += 1/2*sum(sum(m*(A[i-1]+k-m)*H_eval(g-1,[A[ell-1] for ell in N if ell != i]+[m, A[i-1]+k-m]),m,1,A[i-1]+k) for i in N)
+        
+        # last vertex is cul-de-sac
+        result += -k/24*H_eval(g-1,A+[k])
+        
+        # last vertex has three incoming edges from the left, no outgoing ones
+        result += 1/6*sum(sum(m*ell*(k-m-ell)*H_eval(g-2, A+[m,ell,k-m-ell]),ell,0,k-m),m,0,k)
+    result = SR(result).expand()
+    if convention is None:
+        return result
+    if convention == 'dk':
+        return result.subs({A[-1]:d-sum(A[:-1])-k*(2*g-2+n+1)})
+
+def GJV_defo(g,n):
+    N = list(range(1,n+1))
+    d, k = SR('d'), SR('k')
+    m = SR('m')
+    A = [SR(f'a{i}') for i in N]
+    result = factorial(n+1)/24*(d-k/2)*prod(d-i*k/2 for i in range(2,n+1))*(sum(ai^2 for ai in A)-1)
+    return result.subs({A[-1]:d-sum(A[:-1])-k*(2*g-2+n+1)})
+
+def test_formula(g, d, A):
+    n = len(A)
+    s = d - sum(A)
+    if not s % (2*g-2+n+1) == 0:
+        raise ValueError('Divisibility not satisfied')
+    k = ZZ(s / (2*g-2+n+1))
+    num1 = DR_branch_psi_intersection(g, [d]+[-ai for ai in A])
+    
+    form = H(g, n)
+    N = list(range(1,n+1))
+    dvar, kvar = SR('d'), SR('k')
+    Avar = [SR(f'a{i}') for i in N]
+    num2 = QQ(form.subs({kvar:k, dvar:d}).subs({aivar:ai for aivar, ai in zip(Avar, A)}))
+    
+    return (num1==num2, num1, num2)
+
+def test_case(g, n, maxval=10):
+    A = [randint(1,maxval) for i in range(n)]
+    k = randint(0,maxval)
+    d = k*(2*g-2+n+1)+sum(A)
+    return (d,A)
+
+def auto_test(g,n,number=10,maxval=10):
+    for i in range(number):
+        d, A = test_case(g,n,maxval)
+        print(d,A,*test_formula(g,d,A))
