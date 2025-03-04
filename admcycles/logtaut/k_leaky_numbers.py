@@ -309,6 +309,14 @@ def H_formula(g, n, convention='dk'):
     r"""
     Returns the one-part k-leaky Hurwitz number H_g(d,-a1,...,-an) as a symbolic expression
     in d, k, a1, ..., a(n-1), calculated using the general recursion formula.
+
+    EXAMPLES::
+
+        sage: from admcycles.logtaut.k_leaky_numbers import H_formula
+        sage: factor(H_formula(0, 4))
+        3*(2*d - k)*(d - k)
+        sage: factor(H_formula(1, 2))
+        1/8*(4*a1^2*d - 4*a1*d^2 + 2*d^3 - 2*a1^2*k + 14*a1*d*k - 10*d^2*k - 6*a1*k^2 + 16*d*k^2 - 6*k^3 - 2*d + k)*(d - k)
     """
     N = list(range(1,n+1))
     d, k = SR('d'), SR('k')
@@ -325,24 +333,37 @@ def H_formula(g, n, convention='dk'):
             i, j = list(IJ)
             aijk = A[i-1]+A[j-1]+k
             Arg = [A[ell-1] for ell in N if ell not in IJ]+[aijk]
-            result += aijk * H_eval(g, Arg)
+            result += aijk * _H_eval(g, Arg)
         
         # print(n, H_formula(0,n+1), sum(sum(m*(A[i-1]+k-m),m,1,A[i-1]+k) for i in N))
         # last vertex carries marking i, connected to rest of the tropical curve by two edges
-        result += ZZ(1)/2*sum(sum(m*(A[i-1]+k-m)*H_eval(g-1,[A[ell-1] for ell in N if ell != i]+[m, A[i-1]+k-m]),m,1,A[i-1]+k) for i in N)
+        result += ZZ(1)/2*sum(sum(m*(A[i-1]+k-m)*_H_eval(g-1,[A[ell-1] for ell in N if ell != i]+[m, A[i-1]+k-m]),m,1,A[i-1]+k) for i in N)
         
         # last vertex is cul-de-sac
-        result += -k/ZZ(24)*H_eval(g-1,A+[k])
+        result += -k/ZZ(24)*_H_eval(g-1,A+[k])
         
         # last vertex has three incoming edges from the left, no outgoing ones
-        result += ZZ(1)/6*sum(sum(m*ell*(k-m-ell)*H_eval(g-2, A+[m,ell,k-m-ell]),ell,0,k-m),m,0,k)
+        result += ZZ(1)/6*sum(sum(m*ell*(k-m-ell)*_H_eval(g-2, A+[m,ell,k-m-ell]),ell,0,k-m),m,0,k)
     result = SR(result).expand()
     if convention is None:
         return result
     if convention == 'dk':
-        return result.subs({A[-1]:d-sum(A[:-1])-k*(2*g-2+n+1)})
+        return result.subs({A[-1]:d-sum(A[:-1])-k*(2*g-2+n+1)}) if A else result
 
-def H_eval(g, Arg):
+def _H_eval(g, Arg):
+    r"""
+    Evaluate the one-part k-leaky Hurwitz number H_g(d,-a1,...,-an) at
+    a given vector Arg = (a1, ..., an).
+
+    Note: Variables d, k remain unaffected, since they are invariant
+    in the recursion for which _H_eval is used.
+
+    TESTS::
+
+        sage: from admcycles.logtaut.k_leaky_numbers import _H_eval
+        sage: factor(_H_eval(1, [0, 0]))
+        1/8*(2*d^3 - 10*d^2*k + 16*d*k^2 - 6*k^3 - 2*d + k)*(d - k)
+    """
     n = len(Arg)
     N = list(range(1,n+1))
     A = [SR(f'a{i}') for i in N]
@@ -356,7 +377,23 @@ def GJV_defo(g,n):
     result = factorial(n+1)/24*(d-k/2)*prod(d-i*k/2 for i in range(2,n+1))*(sum(ai^2 for ai in A)-1)
     return result.subs({A[-1]:d-sum(A[:-1])-k*(2*g-2+n+1)})
 
-def test_formula(g, d, A):
+def _test_formula(g, d, A):
+    r"""
+    Check that the recursion formula for H_g(d,-a1,...,-an) gives the same
+    result as the calculation via a sum of monodromy graphs.
+
+    TESTS::
+
+        sage: from admcycles.logtaut.k_leaky_numbers import _test_formula
+        sage: _test_formula(0, 5, [1, 2, 2])
+        (True, 10, 10)
+        sage: _test_formula(1, 13, [1, 2, 2])
+        (True, 39490, 39490)
+        sage: _test_formula(2, 12, [])
+        (True, 469/36, 469/36)
+        sage: _test_formula(2, 11, [7])
+        (True, 5310665/96, 5310665/96)
+    """
     n = len(A)
     s = d - sum(A)
     if not s % (2*g-2+n+1) == 0:
@@ -372,13 +409,51 @@ def test_formula(g, d, A):
     
     return (num1==num2, num1, num2)
 
-def test_case(g, n, maxval=10):
+def _test_case(g, n, maxval=10):
+    r"""
+    Generate a random test case (d, A=(a1,..,an)) for calculating the k-leaky
+    double Hurwitz number H_g(d,-a1,...,-an).
+
+    TESTS::
+
+        sage: from admcycles.logtaut.k_leaky_numbers import _test_case
+        sage: _test_case(2,3)  # random
+        (69, [3, 5, 7])
+        sage: (69 - 3 - 5 - 7)/(2*2-2+4) # checking divisibility
+        9
+    """
     A = [randint(1,maxval) for i in range(n)]
     k = randint(0,maxval)
     d = k*(2*g-2+n+1)+sum(A)
     return (d,A)
 
-def auto_test(g,n,number=10,maxval=10):
+def _auto_test(g,n,number=10,maxval=10):
+    r"""
+    Check that the recursion formula for H_g(d,-a1,...,-an) gives the same
+    result as the calculation via a sum of monodromy graphs for the given
+    g, n in a number of randomly generated test cases.
+
+    TESTS::
+
+        sage: from admcycles.logtaut.k_leaky_numbers import _auto_test
+        sage: b = _auto_test(1, 3)  # random
+        29 [10, 9, 10] True 6828920 6828920
+        39 [4, 10, 5] True 25473735/2 25473735/2
+        42 [10, 7, 1] True 17296092 17296092
+        51 [6, 2, 3] True 26159148 26159148
+        37 [7, 9, 9] True 26529945/2 26529945/2
+        21 [2, 5, 2] True 1020195/2 1020195/2
+        15 [2, 6, 7] True 297000 297000
+        41 [5, 1, 3] True 8932638 8932638
+        39 [10, 10, 7] True 17938827 17938827
+        68 [9, 10, 9] True 165390422 165390422
+        sage: b
+        True
+    """
     for i in range(number):
-        d, A = test_case(g,n,maxval)
-        print(d,A,*test_formula(g,d,A))
+        d, A = _test_case(g,n,maxval)
+        bo, num1, num2 = _test_formula(g,d,A)
+        if not bo:
+            return False
+        print(d,A,bo, num1, num2)
+    return True
