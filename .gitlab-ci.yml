@@ -20,7 +20,7 @@ before_script:
 
 coverage:
   script:
-    - sage -coverage --summary ${CI_PROJECT_DIR}/admcycles/*.py
+    - find ${CI_PROJECT_DIR}/admcycles -name "*.py" | xargs sage -coverage --summary
   coverage: '/^Global score: (\d+.\d+)\%/'
   variables:
     CONDA_PKGS: "sagelib"
