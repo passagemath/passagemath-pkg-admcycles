@@ -80,7 +80,7 @@ def cashable_hodge_integral(g, lambdas, psis, kappas, method='macaulay2'):
 
         # Set up the hodgeRing with appropriate dimensions
         # print(f'R = hodgeRing({g}, {n})')
-        macaulay2(f'R = hodgeRing({g+1}, {n+1})')
+        macaulay2(f'R = hodgeRing({g + 1}, {n + 1})')
 
         # Create the monomial expression
         # Lambda classes
@@ -88,7 +88,7 @@ def cashable_hodge_integral(g, lambdas, psis, kappas, method='macaulay2'):
                                ) if lambdas else '1'
 
         # Psi classes
-        psi_expr = '*'.join([f'psi_{i+1}^{psis[i]}' for i in range(n)
+        psi_expr = '*'.join([f'psi_{i + 1}^{psis[i]}' for i in range(n)
                             if psis[i] > 0])
         if not psi_expr:
             psi_expr = '1'
