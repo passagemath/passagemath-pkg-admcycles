@@ -54,7 +54,8 @@ def hodge_integral(g, lambdas, psis, kappas=[], n=None, method='macaulay2'):
         n = len(psis)
     else:
         if len(psis) > n:
-            raise ValueError("The number of distinct psi-clases is higher than the number of points")
+            raise ValueError(
+                "The number of distinct psi-clases is higher than the number of points")
     return cashable_hodge_integral(g, tuple(sorted(lambdas)), tuple([0] * (n - len(psis)) + sorted(psis)), tuple(sorted(kappas)), method=method)
 
 
@@ -66,49 +67,53 @@ def cashable_hodge_integral(g, lambdas, psis, kappas, method='macaulay2'):
     if method == 'stupid':
         n = len(psis)
         monomial = prod(lambdaclass(lam, g, n) for lam in lambdas)
-        monomial *= prod(psiclass(i + 1, g, n)**psis[i] for i in range(n) if not psis[i] == 0)
+        monomial *= prod(psiclass(i + 1, g, n) **
+                         psis[i] for i in range(n) if not psis[i] == 0)
         monomial *= prod(kappaclass(i, g, n) for i in kappas)
         return monomial.evaluate()
     elif method == 'macaulay2':
         n = len(psis)
-        
+
         # Initialize Macaulay2 interface and load the HodgeIntegrals package
         # print('needsPackage "HodgeIntegrals"')
         macaulay2('needsPackage "HodgeIntegrals"')
-        
+
         # Set up the hodgeRing with appropriate dimensions
         # print(f'R = hodgeRing({g}, {n})')
         macaulay2(f'R = hodgeRing({g+1}, {n+1})')
-        
+
         # Create the monomial expression
         # Lambda classes
-        lambda_expr = '*'.join([f'lambda_{lam}' for lam in lambdas]) if lambdas else '1'
-        
+        lambda_expr = '*'.join([f'lambda_{lam}' for lam in lambdas]
+                               ) if lambdas else '1'
+
         # Psi classes
-        psi_expr = '*'.join([f'psi_{i+1}^{psis[i]}' for i in range(n) if psis[i] > 0])
+        psi_expr = '*'.join([f'psi_{i+1}^{psis[i]}' for i in range(n)
+                            if psis[i] > 0])
         if not psi_expr:
             psi_expr = '1'
-            
+
         # Kappa classes
-        kappa_expr = '*'.join([f'kappa_{kap}' for kap in kappas]) if kappas else '1'
-        
+        kappa_expr = '*'.join([f'kappa_{kap}' for kap in kappas]
+                              ) if kappas else '1'
+
         # Combine all expressions
         if lambda_expr == '1' and psi_expr == '1' and kappa_expr == '1':
             expr = '1'  # Special case for trivial integral
         else:
-            expr = '*'.join([e for e in [lambda_expr, psi_expr, kappa_expr] if e != '1'])
-        
-        
+            expr = '*'.join([e for e in [lambda_expr,
+                            psi_expr, kappa_expr] if e != '1'])
+
         # print(f'result = integral({g}, {n}, {expr})')
         # Calculate the integral
         macaulay2(f'result = integral({g}, {n}, {expr})')
-        
+
         # Lift the result to QQ and convert to a Sage rational
         macaulay2('qq_result = lift(result, QQ)')
         m2_result = macaulay2('qq_result')
         # print(m2_result)
-        
+
         # Convert to Sage rational
         return m2_result.sage()
-        
+
     raise NotImplementedError("Invalid method. Choose 'macaulay2' or 'stupid'")
