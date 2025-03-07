@@ -4,6 +4,7 @@ Hodge integrals
 """
 
 from admcycles.admcycles import lambdaclass, psiclass, kappaclass
+from admcycles.tautological_ring import TautologicalRing
 
 from sage.misc.cachefunc import cached_function
 from sage.misc.misc_c import prod
@@ -64,23 +65,24 @@ def cashable_hodge_integral(g, lambdas, psis, kappas, method='macaulay2'):
     r"""
         Computes a Hodge integral and is cashable. Is called by the method ``hodge_integral``.
     """
+    n = len(psis)
+    if (g, n) == (0, 3):
+        method = 'stupid'  # avoid problems with Macaulay2 in trivial case
     if method == 'stupid':
-        n = len(psis)
-        monomial = prod(lambdaclass(lam, g, n) for lam in lambdas)
+        R = TautologicalRing(g, n)
+        monomial = prod(lambdaclass(lam, g, n) for lam in lambdas)*R.one()
         monomial *= prod(psiclass(i + 1, g, n) **
                          psis[i] for i in range(n) if not psis[i] == 0)
         monomial *= prod(kappaclass(i, g, n) for i in kappas)
         return monomial.evaluate()
     elif method == 'macaulay2':
-        n = len(psis)
-
         # Initialize Macaulay2 interface and load the HodgeIntegrals package
         # print('needsPackage "HodgeIntegrals"')
         macaulay2('needsPackage "HodgeIntegrals"')
 
         # Set up the hodgeRing with appropriate dimensions
         # print(f'R = hodgeRing({g}, {n})')
-        macaulay2(f'R = hodgeRing({g + 1}, {n + 1})')
+        macaulay2(f'R = hodgeRing({g + n + 1}, {g + n + 1})')
 
         # Create the monomial expression
         # Lambda classes
