@@ -21,6 +21,7 @@ Some examples are available in the :ref:`tutorial`.
    GRRcomp
    stratarecursion
    integer_list
+   file_cache
    diffstrata/additivegenerator
    diffstrata/adm_eval_cache
    diffstrata/auxiliary
@@ -29,7 +30,6 @@ Some examples are available in the :ref:`tutorial`.
    diffstrata/elgtautclass
    diffstrata/embeddedlevelgraph
    diffstrata/generalisedstratum
-   diffstrata/klevelgraph
    diffstrata/levelgraph
    diffstrata/sig
    diffstrata/spinstratum

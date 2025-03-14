@@ -51,7 +51,7 @@ def powerset(iterable):
     r"""
     Returns the power set of iterable, as a list of lists.
 
-    EXAMPLE::
+    EXAMPLES::
 
         sage: from admcycles.logtaut.picgraph import powerset
         sage: powerset([1,2,3])
@@ -234,8 +234,8 @@ class PicGraph(StableGraph):
                     if self.genera()[vertn] == 0:
                         HH = self.legs()[vertn]
                         if len(HH) == 2:
-                            if not HH[0] in MM and not HH[1] in MM:
-                                if not self.multideg[vertn] in [0, -1]:
+                            if HH[0] not in MM and HH[1] not in MM:
+                                if self.multideg[vertn] not in [0, -1]:
                                     return False
             return True
 
@@ -256,7 +256,7 @@ class PicGraph(StableGraph):
             [ 0  1 -1]
         """
         rows = []
-        vertexlist = [a for a in range(len(self.genera()))]
+        vertexlist = list(range(len(self.genera())))
         for v in vertexlist:
             this_row = []
             for u in vertexlist:
@@ -491,10 +491,10 @@ class PicGraph(StableGraph):
             pushed_fan = FM.codomain_fan()  # Not sure this step is justified.
             if flows:
                 # [a for b in newfan.cones() for a in b]:
-                for CC in flow_dict.keys():
+                for CC, fCC in flow_dict.items():
                     imCC = FM.image_cone(CC)
-                    myflows[imCC] = [flow_dict[CC], PPG.gen_multideg]
-            mycones = mycones + [c for c in pushed_fan.cones()]
+                    myflows[imCC] = [fCC, PPG.gen_multideg]
+            mycones = mycones + list(pushed_fan.cones())
             # print([c.rays() for c in pushed_fan.generating_cones()])#[item for sublist in pushed_fan for item in sublist])
             # still need to take image; make them live in the same place!
         resultfan = Fan([a for b in mycones for a in b if a.dim() == 3 * g - 3 + n], discard_faces=True, lattice=smalllattice)
@@ -510,7 +510,7 @@ class PicGraph(StableGraph):
 
     # def values_of_second_PL_function(self, v, vert0=0):
         # CF, flow_dict = self.complete_fan(v, flows=True)
-        # fdk = [a for a in flow_dict.keys()]
+        # fdk = [a for a in flow_dict]
         # mylattice = CF.lattice()
         # myrays = CF.rays()
         # value_dict = {}
@@ -529,7 +529,7 @@ class PicGraph(StableGraph):
 
     # def second_PL_function(self, v, vert0=0):
         # mydict = self.values_of_second_PL_function(v, vert0=vert0)
-        # mykeys = mydict.keys()
+        # mykeys = mydict
         # myrays = [[c.rays()[0].coefficients(), mydict[c]] for c in mykeys]
         # return PL_from_fan_and_ray_values(self.complete_fan(v), myrays)
 
@@ -574,7 +574,7 @@ class PicGraph(StableGraph):
             # intlegweights = [sum(FF[l] for l in LL if l > n)
             #                  for LL in EG.legs()]
             legweights = [sum(FF[l] for l in LL) for LL in EG.legs()]
-            edge_leng_dict = {e: yi for e, yi in zip(EG.edges(), y)}
+            edge_leng_dict = dict(zip(EG.edges(), y))
             alpha = EG.integrate(vert0, edge_leng_dict)
             EGpoly = sum([alpha[i] * (-2 * EGweights[i] + legweights[i])
                          for i in range(EG.num_verts())], T.zero())
@@ -660,7 +660,7 @@ class PicGraph(StableGraph):
 
     # def normalised_f2(self, v, vert0=0):
         # asd = self.values_of_second_PL_function(v, vert0)
-        # mylist = [[C.rays()[0], asd[C]] for C in [a for a in asd.keys()]]
+        # mylist = [[C.rays()[0], asd[C]] for C in [a for a in asd]]
         # # print(mylist)
         # newlist = []
         # for xx in mylist:
@@ -907,18 +907,34 @@ def quasi_stable_multidegree_list(G, v, td=0):
         sage: from admcycles import StableGraph
         sage: from admcycles.logtaut.picgraph import GraphStabilitySpace, quasi_stable_multidegree_list
         sage: V = GraphStabilitySpace(1, 2)
-        sage: phi = V(0, {(1,2): 1/3, (1,): 2, (2,): -2})
+        sage: phi = V(0, {(1,2): 1/3, (1,): 2.1, (2,): -2.1})
         sage: G = StableGraph([0,0], [[1, 3, 5], [2, 4, 6]], [(3,4), (5,6)])
         sage: quasi_stable_multidegree_list(G, phi)
-        [[(0, 2), (0, -2)] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] []]
+        [[(0, 2), (0, -2)] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] [],
+         [(0, 3), (0, -3)] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] [],
+         [(0, 3), (0, -2)] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] [(3, 4)],
+         [(0, 3), (0, -2)] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] [(5, 6)]]
+
+    TESTS:
+
+    Verify that graph with one vertex has a stable multidegree::
+
+        sage: V = GraphStabilitySpace(2,0)
+        sage: phi=V.zero()
+        sage: gamma = StableGraph([0],[[1,2,3,4]],[(1,2),(3,4)])
+        sage: quasi_stable_multidegree_list(gamma, phi)
+        [[(0, 0)] [[1, 2, 3, 4]] [(1, 2), (3, 4)] [],
+         [(0, 1)] [[1, 2, 3, 4]] [(1, 2), (3, 4)] [(1, 2)],
+         [(0, 1)] [[1, 2, 3, 4]] [(1, 2), (3, 4)] [(3, 4)],
+         [(0, 2)] [[1, 2, 3, 4]] [(1, 2), (3, 4)] [(1, 2), (3, 4)]]
     """
     # Not trying to do this at all efficiently for now; just want something that works.
     # valence_list = [len(stuff) for stuff in G.legs()]
-    valence_list = [G.subset_valence([asd]) for asd in range(G.num_verts())]
+    valence_list = [G.num_legs(asd) for asd in range(G.num_verts())]
     if isinstance(v, Integer):
-        weight_list = [[a for a in range(1 - x, x)] for x in valence_list]
+        weight_list = [list(range(1 - x, x)) for x in valence_list]
     else:
-        weight_list = [[a for a in range(floor(v.weight(G, i) - x / ZZ(2)), ceil(v.weight(G, i) + x / ZZ(2)))]
+        weight_list = [list(range(floor(v.weight(G, i) - x / ZZ(2)), ceil(v.weight(G, i) + x / ZZ(2)) + 1))
                        for i, x in enumerate(valence_list)]  # [[a for a in range(1-x,x)] for x in valence_list]
     edge_subsets = powerset(G.edges())
     output = []
@@ -1112,6 +1128,7 @@ class FlowOnGraph(StableGraph):
         r"""
         Returns cone of edge-length-assignments such that the flow can be realised by
         a PL function on the graph with those edge-lengths.
+
         Cf. Lemma 4.4 of [Holmes, Extending the double ramiﬁcation cycle by resolving the Abel-Jacobi map, JIMJ].
 
         EXAMPLES::
@@ -1133,7 +1150,7 @@ class FlowOnGraph(StableGraph):
         d = len(self.edges())
         vlist = []
         for j in range(d):
-            a = [0 for i in range(d - 1)]
+            a = [0 for _ in range(d - 1)]
             a.insert(j, 1)
             vlist.append(a)
         for b in B:
@@ -1166,7 +1183,7 @@ class FlowOnGraph(StableGraph):
         done = False
         HH = self.legs()
         while not done:
-            donevertices = [a for a in resultdict.keys()]
+            donevertices = list(resultdict)
             for e in self.edges():
                 for vv in donevertices:
                     if e[0] in HH[vv]:
@@ -1177,7 +1194,7 @@ class FlowOnGraph(StableGraph):
                         outv = [a for a in range(nvert) if e[0] in HH[a]][0]
                         resultdict[outv] = resultdict[vv] + \
                             self.flow[e[1]] * edge_length_dict[e]
-            if len(resultdict.keys()) == len(self.genera()):
+            if len(resultdict) == len(self.genera()):
                 done = True
         return [resultdict[i] for i in range(nvert)]
 
@@ -1249,12 +1266,11 @@ def KassPagani_basis(g, n):
         sage: KassPagani_basis(5, 0)
         [(1, ()), (2, ())]
     """
-    assert (2 * g - 2 + n > 0)
-    output = []
+    assert 2 * g - 2 + n > 0
     if n == 0:
-        for h in range(1, floor((g - 1) / 2) + 1):
-            output.append((h, ()))
+        output = [(h, ()) for h in range(1, (g - 1) // 2 + 1)]
     else:
+        output = []
         for h in range(g + 1):
             for m in powerset(range(2, n + 1)):
                 m.append(1)
@@ -1267,8 +1283,7 @@ def KassPagani_basis(g, n):
         nmax = n - 1
     else:
         nmax = n
-    for i in range(1, nmax + 1):
-        output.append((i,))
+    output.extend((i,) for i in range(1, nmax + 1))
     return output
 
 
@@ -1672,7 +1687,7 @@ class GraphStabilitySpace(UniqueRepresentation, Parent):
         r"""
         Returns a basis of stability conditions in degree d.
 
-        EXAMPLE::
+        EXAMPLES::
 
             sage: from admcycles.logtaut.picgraph import GraphStabilitySpace
             sage: V = GraphStabilitySpace(1, 2)
@@ -1844,14 +1859,12 @@ def acyclic_flows(weights, legs, edges):
     def leg_in_edge(l):
         for e in edges:
             if l == e[0] or l == e[1]:
-                return 1
-        return 0
-    Linternal = [[l for l in L if leg_in_edge(l) == 1] for L in legs]
-    Loutgoing = [[l for l in L if leg_in_edge(l) == 0] for L in legs]
-    Loutgoing = [a for b in Loutgoing for a in b]
-    Loutgoing = list(set(Loutgoing))
+                return True
+        return False
+    Linternal = [[l for l in L if leg_in_edge(l)] for L in legs]
+    Loutgoing = {l for L in legs for l in L if not leg_in_edge(l)}
     internal_dicts = acyclic_recur(
-        weights, [0 for i in range(len(weights))], Linternal, edges, {})
+        weights, [0 for _ in range(len(weights))], Linternal, edges, {})
     for DD in internal_dicts:
         for L in Loutgoing:
             DD[L] = 0
@@ -1919,7 +1932,7 @@ def acyclic_recur(weights, source_constraints, legs, edges, flow_dict):
                         break
             if violates_constraints:
                 continue
-            zero_set = set(Lvert[j] for j in range(k) if new_flow[j] == 0)
+            zero_set = {Lvert[j] for j in range(k) if new_flow[j] == 0}
             if any(Lvert[j] in zero_set for j in range(k) if new_flow[j] > 0):
                 continue
             new_weights = copy(weights)
@@ -1992,9 +2005,8 @@ def subdivided_edges_to_lin_combs_of_edges(G, EG, FF):
     B = EG.cycle_basis()
     flow_span_basis = []
     for gamma in B:
-        Dvect = []
-        for e in range(nEtilde):
-            Dvect.append(FF[EG.edges()[e][0]] * gamma[e])
+        Dvect = [FF[EG.edges()[e][0]] * gamma[e]
+                 for e in range(nEtilde)]
         # for i in range(len(gamma)):
         #     Dvect.append(gamma[i] * FF[EG.edges()[i][0]])
         flow_span_basis.append(Dvect)
@@ -2247,7 +2259,7 @@ class StackyFan(FiniteCat):
         fans : dictionary sending objects to fans
         facemaps: dictionary sending morphisms between objects to morphisms between fans
         """
-        FiniteCat.__init__(self, list(fans.keys()), facemaps)
+        FiniteCat.__init__(self, list(fans), facemaps)
         self._dim = max(f.dim() for f in fans.values())
         self._fandict = fans
         self._facemapdict = facemaps
@@ -3020,7 +3032,7 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
         fan = kwds.pop('fan', None)
         base_ring = kwds.pop('base_ring', None)
         if kwds:
-            raise ValueError('unknown arguments {}'.format(list(kwds.keys())))
+            raise ValueError('unknown arguments {}'.format(list(kwds)))
         if len(args) >= 1:
             if fan is not None:
                 raise ValueError('fan specified twice')

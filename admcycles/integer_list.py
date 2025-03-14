@@ -564,7 +564,7 @@ def orbit_representatives(group, domain, action, selector=None, return_sizes=Fal
     while domain:
         x = domain.pop()
         todo = [x]
-        orbit = set([x])
+        orbit = {x}
         while todo:
             x = todo.pop()
             assert x in orbit and x not in domain
@@ -726,7 +726,7 @@ def vector_canonical_representative(v, group, sgs, flag=0):
         else:
             raise ValueError('invalid flag argument')
     if flag == 0 or flag == 1:
-        todo = set([v0])
+        todo = {v0}
         new_todo = set()
     elif flag == 2:
         todo = {v0: group.one()}

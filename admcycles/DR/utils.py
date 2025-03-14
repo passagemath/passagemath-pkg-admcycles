@@ -5,6 +5,7 @@ from sage.rings.integer_ring import ZZ
 from sage.rings.rational_field import QQ
 from sage.combinat.subset import Subsets
 from sage.combinat.combination import Combinations
+from ..feature import psutil_feature
 
 
 ENABLE_DPRINT = False
@@ -33,8 +34,13 @@ def get_memory_usage():
         sage: type(t)
         <... 'float'>
     """
-    import psutil
-    return psutil.Process().memory_info().vms / float(1048576)
+    if psutil_feature.is_present():
+        import psutil
+        return psutil.Process().memory_info().vms / float(1048576)
+    else:
+        # To perform memory analysis with this function, install the Python package psutil, e.g. via
+        #   $ sage -pip install psutil
+        return float(0)
 
 
 def dprint(string, *args):
@@ -110,20 +116,18 @@ def remove_duplicates(L):
 
 def subsequences(n, l, symm):
     """
-    Return all subsequences of length ``l`` of ``n`` points with symmetry in the first ``symm`` points.
+    Yield all subsequences of length ``l`` of ``n`` points with symmetry in the first ``symm`` points.
 
     EXAMPLES::
 
         sage: from admcycles.DR.utils import subsequences
-        sage: subsequences(5,2,2)
+        sage: list(subsequences(5,2,2))
         [[2, 3], [2, 4], [3, 4], [1, 2], [1, 3], [1, 4], [1, 1]]
     """
     sym = max(symm, 1)
-    answer = []
     for ones in range(min(l, sym) + 1):
         for others in Subsets(tuple(range(2, n - sym + 2)), l - ones):
-            answer.append([1 for _ in range(ones)] + sorted(list(others)))
-    return answer
+            yield [1] * ones + sorted(others)
 
 
 def interpolate(A, B, var='x'):

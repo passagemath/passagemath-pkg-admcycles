@@ -1,7 +1,4 @@
-image: continuumio/miniconda3:latest
-
-variables:
-  SAGE_TEST_CMD: 'sage -tp --force-lib --long'
+image: continuumio/miniconda3:24.1.2-0
 
 before_script:
   # These are taken from SageMath's .ci/setup-make-parallelity.sh. If anything
@@ -23,7 +20,7 @@ before_script:
 
 coverage:
   script:
-    - sage -coverage --summary ${CI_PROJECT_DIR}/admcycles/*.py
+    - find ${CI_PROJECT_DIR}/admcycles -name "*.py" | xargs sage -coverage --summary
   coverage: '/^Global score: (\d+.\d+)\%/'
   variables:
     CONDA_PKGS: "sagelib"
@@ -50,8 +47,8 @@ pep8:
     # checked out source of admcycles.
     - cd
     # doctests
-    - ${SAGE_TEST_CMD} ${CI_PROJECT_DIR}/admcycles
-    - ${SAGE_TEST_CMD} ${CI_PROJECT_DIR}/docs/source
+    - sage -tp --force-lib --long --optional=sage,internet ${CI_PROJECT_DIR}/admcycles
+    - sage -tp --force-lib ${CI_PROJECT_DIR}/docs/source
     # unittests
     - ${CI_PROJECT_DIR}/tests/run_tests.sh
     # doctests from the manual
@@ -107,17 +104,17 @@ test-94:
 test-95:
   extends: .test
   variables:
-    CONDA_PKGS: "sagelib=9.5 gap-defaults sympy scipy matplotlib-base maxima ipywidgets sphinx make nbconvert nbsphinx"
+    CONDA_PKGS: "sagelib=9.5 gap-defaults sympy scipy matplotlib-base maxima<5.47.0 ipywidgets sphinx make nbconvert nbsphinx"
 
 test-96:
   extends: .test
   variables:
-    CONDA_PKGS: "sagelib=9.6 gap-defaults sympy scipy matplotlib-base maxima ipywidgets sphinx make nbconvert nbsphinx"
+    CONDA_PKGS: "sagelib=9.6 gap-defaults sympy scipy matplotlib-base maxima<5.47.0 ipywidgets sphinx make nbconvert nbsphinx"
 
 test-97:
   extends: .test
   variables:
-    CONDA_PKGS: "sagelib=9.7 gap-defaults sympy scipy matplotlib-base maxima ipywidgets sphinx make nbconvert nbsphinx"
+    CONDA_PKGS: "sagelib=9.7 gap-defaults sympy scipy matplotlib-base maxima<5.47.0 ipywidgets sphinx make nbconvert nbsphinx"
 
 benchmark:
   # Run benchmarks and publish the results as build artifacts.

@@ -43,16 +43,31 @@ same result if we do not mod out by Pixton relations. i.e.
 is not zero.
 """
 import operator
+from packaging.version import Version
 
 from .admcycles import tautclass, decstratum, stgraph, psicl, kappacl, psiclass, kappaclass
 from .admcycles import chern_char_to_poly, chern_char_to_class, fundclass
 
-from sage.rings.all import ZZ, QQ
+from sage.env import SAGE_VERSION
+from sage.rings.integer_ring import Z as ZZ
+from sage.rings.rational_field import Q as QQ
 from sage.matrix.constructor import matrix
-from sage.misc.misc import powerset
 from sage.misc.misc_c import prod
-from sage.arith.all import bernoulli, binomial, multinomial
-from sage.combinat.all import bernoulli_polynomial, IntegerVectors
+from sage.arith.misc import bernoulli
+from sage.arith.misc import binomial
+from sage.arith.misc import multinomial
+from sage.combinat.combinat import bernoulli_polynomial
+from sage.combinat.integer_vector import IntegerVectors
+
+sage_version = Version(SAGE_VERSION)
+
+# Stuff moved inside sage
+# https://github.com/sagemath/sage/pull/35564
+# https://groups.google.com/g/sage-release/c/J6mGYH56FKA
+if sage_version >= Version('10.1.beta4'):
+    from sage.combinat.subset import powerset
+else:
+    from sage.misc.misc import powerset
 
 
 def divided_bernoulli(n):

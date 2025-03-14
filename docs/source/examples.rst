@@ -59,7 +59,9 @@ The following is a list of calculations which illustrate results from various pa
    notebooks/Castorena-Gendron (2020) - On the locus of genus 3 curves that admit meromorphic differentials with a zero of order 6 and a pole of order 2
    notebooks/Faber (1995) - Intersection-theoretical computations on Mbar
    notebooks/Norbury (2017) - A new cohomology class on the moduli space of curves
+   notebooks/Rossi-Buryak (2023) - Counting meromorphic differentials on CP1
    notebooks/Zograf (2020) - An explicit formula for Witten's 2-correlators
+   notebooks/Lee-Tahar (2023) - One-dimensional strata of residueless meromorphic differentials
 
 Contributors
 ============

@@ -15,8 +15,8 @@ from sage.rings.integer_ring import ZZ
 from sage.modules.free_module import FreeModule
 from sage.functions.other import floor
 from sage.graphs.graph import Graph
-from sage.rings.all import Integer
-from sage.arith.all import factorial
+from sage.rings.integer import Integer
+from sage.arith.misc import factorial
 from sage.groups.perm_gps.permgroup_named import SymmetricGroup
 from sage.combinat.set_partition import SetPartitions
 
@@ -64,7 +64,7 @@ class StableGraph(SageObject):
         sage: StableGraph([0], [[1]], [])
         [0] [[1]] []
 
-    If the input is invalid a ``ValueError`` is raised::
+    If the input is invalid a :class:`ValueError` is raised::
 
         sage: StableGraph([0, 0], [[1], [2], [3]], [])
         Traceback (most recent call last):
@@ -922,11 +922,9 @@ class StableGraph(SageObject):
         # NOTE: this is too much generators. It is enough to move around the multiple
         # edges in each orbit of the vertex automorphism group.
         S = SymmetricGroup(legs)
-        gens = []
-        for g in self.vertex_automorphism_group().gens():
-            gens.append(self.vertex_automorphism_lift(g, S))
-        for g in self.leg_automorphism_group_vertex_stabilizer().gens():
-            gens.append(g)
+        gens = [self.vertex_automorphism_lift(g, S)
+                for g in self.vertex_automorphism_group().gens()]
+        gens.extend(self.leg_automorphism_group_vertex_stabilizer().gens())
 
         return S.subgroup(gens, *args, **kwds)
 
@@ -1505,8 +1503,7 @@ class StableGraph(SageObject):
         """
         if v is None:
             for v in range(self.num_verts()):
-                for h in self.degenerations(v, mutable):
-                    yield h
+                yield from self.degenerations(v, mutable)
             return
 
         g = self._genera[v]
@@ -1525,7 +1522,7 @@ class StableGraph(SageObject):
             for M in Subsets(set(self._legs[v])):
                 if (g1 == 0 and len(M) < 2) or \
                    (g == g1 and l - len(M) < 2) or \
-                   (2 * g1 == g and l > 0 and (not self._legs[v][0] in M)):
+                   (2 * g1 == g and l > 0 and (self._legs[v][0] not in M)):
                     continue
                 G = self.copy()
                 G.degenerate_sep(v, g1, M)
@@ -1999,7 +1996,7 @@ class StableGraph(SageObject):
             sage: gam.extract_subgraph([0])
             ([3] [[1, 2, 3]] [], {0: 0}, {1: 1, 3: 2, 7: 3})
         """
-        attachedlegs = set(l for v in vertices for l in self._legs[v])
+        attachedlegs = {l for v in vertices for l in self._legs[v]}
         if outgoing_legs is None:
             alllegs = attachedlegs.copy()
             for (e0, e1) in self._edges:
