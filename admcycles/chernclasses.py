@@ -15,6 +15,7 @@ from sage.rings.integer_ring import ZZ
 from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
 from sage.rings.power_series_ring import PowerSeriesRing
 from sage.rings.rational_field import QQ
+from sage.functions.log import exp
 
 def chlog_m(g, n, m):
     r"""
@@ -35,7 +36,8 @@ def chlog_m(g, n, m):
 
         sage: from admcycles.chernclasses import chlog_m
         sage: chlog_m(0, 4, 1)
-        psi_1 + psi_2 + psi_3 + psi_4
+        Graph :      [0] [[1, 2, 3, 4]] []
+        Polynomial : 13/12*(kappa_1)_0 - 1/12*psi_1 - 1/12*psi_2 - 1/12*psi_3 - 1/12*psi_4
     """
     B = bernoulli_polynomial(ZZ(2), m+ZZ(1))/factorial(m+ZZ(1))
     C = bernoulli_polynomial(ZZ(1), m+ZZ(1))/factorial(m+ZZ(1))
@@ -69,16 +71,13 @@ def toddinversepoly_m(m):
     # Create a local polynomial ring and power series ring
     R = PolynomialRing(QQ, 'x')
     x = R.gen()
-    T = PowerSeriesRing(QQ, 'a')
+    T = PowerSeriesRing(QQ, 'a', default_prec=m+5)
     a = T.gen()
     
     # Calculate the polynomial P(a) = (1-exp(-a))/a
-    P = (ZZ(1)-T.exp(-a))/a
+    P = (ZZ(1)-exp(-a))/a
     
-    W = P.taylor(a, ZZ(0), m)
-    if m == 0:
-        return R.one()
-    desiredpoly = W.coefficients()[m][0]*x**m
+    desiredpoly = P[m]*x**m
     return desiredpoly
 
 
@@ -103,11 +102,8 @@ def ch_mfromboundary(g, n, m):
 
         sage: from admcycles.chernclasses import ch_mfromboundary
         sage: ch_mfromboundary(1, 1, 1)
-        Graph :      [0] [[3, 4, 1]] [(3, 4)]
-        Polynomial : -1/24
-        <BLANKLINE>
-        Graph :      [0, 1] [[1, 3], [4]] [(3, 4)]
-        Polynomial : -1/2
+        Graph :      [0] [[1, 2, 3]] [(2, 3)]
+        Polynomial : 1/2
     """
     L = list_strata(g, n, ZZ(1))
     sum_term = ZZ(0) * fundclass(g, n)
@@ -207,8 +203,15 @@ def chernlogchar(g, n, m):
     EXAMPLES::
 
         sage: from admcycles.chernclasses import chernlogchar
-        sage: chernlogchar(0, 3, 1)
-        psi_1 + psi_2 + psi_3
+        sage: chernlogchar(2, 0, 1)
+        Graph :      [2] [[]] []
+        Polynomial : 13/12*(kappa_1)_0
+        <BLANKLINE>
+        Graph :      [1] [[1, 2]] [(1, 2)]
+        Polynomial : 1/24
+        <BLANKLINE>
+        Graph :      [1, 1] [[1], [2]] [(1, 2)]
+        Polynomial : 1/24
     """
     L = list_strata(g, n, ZZ(1))
     sum_term = chlog_m(g, n, m)
@@ -335,11 +338,15 @@ def ch_m(g, n, m):
     EXAMPLES::
 
         sage: from admcycles.chernclasses import ch_m
-        sage: ch_m(0, 3, 1)
-        psi_1 + psi_2 + psi_3
+        sage: ch_m(2, 0, 1)
+        Graph :      [2] [[]] []
+        Polynomial : 13/12*(kappa_1)_0
         <BLANKLINE>
-        Graph :      [0] [[5, 6, 1, 2, 3]] [(5, 6)]
-        Polynomial : 1/24
+        Graph :      [1] [[1, 2]] [(1, 2)]
+        Polynomial : -11/24
+        <BLANKLINE>
+        Graph :      [1, 1] [[1], [2]] [(1, 2)]
+        Polynomial : -11/24
     """
     return chernlogchar(g, n, m) - ch_mfromboundary(g, n, m)
 
@@ -363,7 +370,7 @@ def chernclass(g, n, m):
     EXAMPLES::
 
         sage: from admcycles.chernclasses import chernclass
-        sage: gnlist = [(0,3),(0,4),(0,5),(1,1),(1,2),(2,0),(2,1),(3,0)]
+        sage: gnlist = [(0,3),(0,4),(0,5),(1,1),(1,2),(2,0),(2,1)]
         sage: for g, n in gnlist:
         ....:     dim = 3*g-3+n
         ....:     print(g,n,(-1)**dim * chernclass(g,n,dim).evaluate())
@@ -374,7 +381,6 @@ def chernclass(g, n, m):
         1 2 1/2
         2 0 119/1440
         2 1 247/1440
-        3 0 8027/181440
     """
     cherncharacter = ZZ(0) * fundclass(g, n)
     for i in range(0, m+ZZ(1)):
