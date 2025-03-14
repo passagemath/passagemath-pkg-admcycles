@@ -2898,6 +2898,100 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         from .GRRcomp import generalized_lambda
         return self(generalized_lambda(deg, l, d, a, self._g, self._n))
 
+    def cotangent_chern_class(self, d):
+        r"""
+        Return the d-th Chern class of the cotangent bundle of the moduli space.
+
+        This represents the Chern class of the ordinary cotangent bundle on the moduli
+        space of curves.
+
+        INPUT:
+
+        - ``d`` -- non-negative integer; degree of the Chern class
+
+        OUTPUT:
+
+        A tautological class representing the d-th Chern class of the cotangent bundle.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2, 0)
+            sage: R.cotangent_chern_class(1)
+            Graph :      [2] [[]] []
+            Polynomial : 13/12*(kappa_1)_0
+            <BLANKLINE>
+            Graph :      [1] [[2, 3]] [(2, 3)]
+            Polynomial : -11/24
+            <BLANKLINE>
+            Graph :      [1, 1] [[2], [3]] [(2, 3)]
+            Polynomial : -11/24
+
+            sage: R = TautologicalRing(1, 1)
+            sage: (-1)^1 * R.cotangent_chern_class(1).evaluate()  # = chiorb(Mbar_1,1)
+            5/12
+
+            sage: R = TautologicalRing(0, 4)
+            sage: (-1)^1 * R.cotangent_chern_class(1).evaluate()  # = chiorb(Mbar_0,4)
+            2
+        """
+        from admcycles.chernclasses import chernclass
+        return self(chernclass(self._g, self._n, d))
+
+    def log_cotangent_chern_class(self, d):
+        r"""
+        Return the d-th Chern class of the logarithmic cotangent bundle of the moduli space.
+
+        The logarithmic cotangent bundle is the cotangent bundle with logarithmic poles along
+        the boundary divisors.
+
+        These classes are also related to double ramification cycles with specific parameters.
+
+        INPUT:
+
+        - ``d`` -- non-negative integer; degree of the Chern class
+
+        OUTPUT:
+
+        A tautological class representing the d-th Chern class of the logarithmic cotangent bundle.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2, 0)
+            sage: R.log_cotangent_chern_class(1)
+            Graph :      [2] [[]] []
+            Polynomial : 13/12*(kappa_1)_0
+            <BLANKLINE>
+            Graph :      [1] [[2, 3]] [(2, 3)]
+            Polynomial : 1/24
+            <BLANKLINE>
+            Graph :      [1, 1] [[2], [3]] [(2, 3)]
+            Polynomial : 1/24
+
+            sage: R = TautologicalRing(1, 1)
+            sage: (-1)^1 * R.log_cotangent_chern_class(1).evaluate()  # = chiorb(Mcal_1,1)
+            -1/12
+
+            sage: from admcycles.double_ramification_cycle import DR_cycle
+            sage: R = TautologicalRing(1, 2)
+            sage: d = 2
+            sage: A = R.log_cotangent_chern_class(d)
+            sage: B = (-1)**d * DR_cycle(1, [0, 0], chiodo_coeff=True, k=-1, r_coeff=1, d=d)
+            sage: A == B
+            True
+
+            sage: for g, n in [(0,4), (1,1), (2,0)]:
+            ....:     dim = 3*g-3+n
+            ....:     R = TautologicalRing(g, n)
+            ....:     print(g, n, R.log_cotangent_chern_class(dim).evaluate())
+            0 4 1
+            1 1 1/12
+            2 0 1/240
+        """
+        from admcycles.chernclasses import chernlogclass
+        return self(chernlogclass(self._g, self._n, d))
+
     def differential_stratum(self, k, mu, virt=False, res_cond=(), xi_power=0, method='pull'):
         r"""
         Return the fundamental class of the closure of the stratum of ``k``-differentials
