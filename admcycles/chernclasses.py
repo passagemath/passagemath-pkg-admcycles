@@ -2,7 +2,7 @@
 r"""
 Chern Classes and Characters
 
-This module provides functions to compute the Chern classes and characters 
+This module provides functions to compute the Chern classes and characters
 of (logarithmic) cotangent bundles of the moduli space of stable curves $\overline{\mathcal{M}}_{g,n}$.
 
 This code was originally developed by Lycka Drakengren at ETH Zurich.
@@ -17,19 +17,20 @@ from sage.rings.power_series_ring import PowerSeriesRing
 from sage.rings.rational_field import QQ
 from sage.functions.log import exp
 
+
 def chlog_m(g, n, m):
     r"""
     Compute the m'th Chern character of the logarithmic cotangent bundle minus
     some terms which will be added later.
 
     INPUT:
-    
+
     - ``g`` -- non-negative integer; genus
     - ``n`` -- non-negative integer; number of marked points
     - ``m`` -- non-negative integer; order of the Chern character
-    
+
     OUTPUT:
-    
+
     A tautological class representing part of the m'th Chern character.
 
     EXAMPLES::
@@ -39,27 +40,27 @@ def chlog_m(g, n, m):
         Graph :      [0] [[1, 2, 3, 4]] []
         Polynomial : 13/12*(kappa_1)_0 - 1/12*psi_1 - 1/12*psi_2 - 1/12*psi_3 - 1/12*psi_4
     """
-    B = bernoulli_polynomial(ZZ(2), m+ZZ(1))/factorial(m+ZZ(1))
-    C = bernoulli_polynomial(ZZ(1), m+ZZ(1))/factorial(m+ZZ(1))
+    B = bernoulli_polynomial(ZZ(2), m + ZZ(1)) / factorial(m + ZZ(1))
+    C = bernoulli_polynomial(ZZ(1), m + ZZ(1)) / factorial(m + ZZ(1))
     km = kappaclass(m, g, n)
     psisum = ZZ(0) * fundclass(g, n)
     for i in range(n):
-        psisum = psisum + psiclass(i+ZZ(1), g, n)**m
-    return B*km - C*psisum
+        psisum = psisum + psiclass(i + ZZ(1), g, n)**m
+    return B * km - C * psisum
 
 
 def toddinversepoly_m(m):
     r"""
     Compute the degree m term of the polynomial P(x) of Td^(-1)(N), where x = c1.
-    
+
     This gives the inverse Todd class of the normal bundle.
 
     INPUT:
-    
+
     - ``m`` -- non-negative integer; degree of the term
-    
+
     OUTPUT:
-    
+
     A polynomial in x representing the degree m term.
 
     EXAMPLES::
@@ -71,31 +72,31 @@ def toddinversepoly_m(m):
     # Create a local polynomial ring and power series ring
     R = PolynomialRing(QQ, 'x')
     x = R.gen()
-    T = PowerSeriesRing(QQ, 'a', default_prec=m+5)
+    T = PowerSeriesRing(QQ, 'a', default_prec=m + 5)
     a = T.gen()
-    
+
     # Calculate the polynomial P(a) = (1-exp(-a))/a
-    P = (ZZ(1)-exp(-a))/a
-    
-    desiredpoly = P[m]*x**m
+    P = (ZZ(1) - exp(-a)) / a
+
+    desiredpoly = P[m] * x**m
     return desiredpoly
 
 
 def ch_mfromboundary(g, n, m):
     r"""
     Compute the boundary term that is added to chlog_m to get the usual ch_m.
-    
+
     This calculates the contribution to the m-th Chern character from
     the boundary strata.
 
     INPUT:
-    
+
     - ``g`` -- non-negative integer; genus
     - ``n`` -- non-negative integer; number of marked points
     - ``m`` -- non-negative integer; order of the Chern character
-    
+
     OUTPUT:
-    
+
     A tautological class representing the boundary contribution.
 
     EXAMPLES::
@@ -116,10 +117,11 @@ def ch_mfromboundary(g, n, m):
                     aut = ZZ(2)
         if divisor.numvert() == ZZ(1):
             aut = ZZ(2)
-        
+
         # Handle the divisor with 2 vertices
         if divisor.numvert() == ZZ(2):
-            edges = divisor.edges()  # finds edges, e.g. [(5,6)] (there is only one)
+            # finds edges, e.g. [(5,6)] (there is only one)
+            edges = divisor.edges()
             indexx = edges[0][0]  # outputs 5 in above example
             indexy = edges[0][1]  # outputs 6
             legs = divisor.legs()  # finds both sets of legs
@@ -135,7 +137,8 @@ def ch_mfromboundary(g, n, m):
             for i in legs[0]:
                 countx = countx + ZZ(1)
                 if i == indexx:
-                    indx = countx + ZZ(1)  # this is the index in the psiclass of marking 5 in first vertex
+                    # this is the index in the psiclass of marking 5 in first vertex
+                    indx = countx + ZZ(1)
             for i in legs[1]:
                 county = county + ZZ(1)
                 if i == indexy:
@@ -144,22 +147,22 @@ def ch_mfromboundary(g, n, m):
             psix = psiclass(indx, genera[0], n1)
             psiy = psiclass(indy, genera[1], n2)
 
-            p = toddinversepoly_m(m-ZZ(1))
+            p = toddinversepoly_m(m - ZZ(1))
             R = PolynomialRing(QQ, 'x')
-            x = R.gen()
-            polyinc1c2 = prodtautclass(divisor, protaut=[ZZ(0)*fundclass(genera[0], n1), ZZ(0)*fundclass(genera[1], n2)])
+            polyinc1c2 = prodtautclass(divisor, protaut=[ZZ(0) * fundclass(genera[0], n1), ZZ(0) * fundclass(genera[1], n2)])
 
             for s in range(m):
-                bincoeff = binomial(m-ZZ(1), s)
-                exponent2 = m-ZZ(1)-s
+                bincoeff = binomial(m - ZZ(1), s)
+                exponent2 = m - ZZ(1) - s
                 exponent1 = s
-                polyinc1c2 = polyinc1c2 + R(p).coefficients()[0]*(-ZZ(1))**(m-ZZ(1))*bincoeff*prodtautclass(divisor, protaut=[psix**exponent1, psiy**exponent2])
+                polyinc1c2 = polyinc1c2 + R(p).coefficients()[0] * (-ZZ(1))**(m - ZZ(1)) * bincoeff * prodtautclass(divisor, protaut=[psix**exponent1, psiy**exponent2])
 
-            sum_term = sum_term + (ZZ(1)/aut)*polyinc1c2.pushforward()
+            sum_term = sum_term + (ZZ(1) / aut) * polyinc1c2.pushforward()
 
         # Handle the divisor with 1 vertex
         if divisor.numvert() == ZZ(1):
-            edges = divisor.edges()  # finds edges, e.g. [(5,6)] (there is only one)
+            # finds edges, e.g. [(5,6)] (there is only one)
+            edges = divisor.edges()
             indx = edges[0][0]  # outputs 5 in above example
             indy = edges[0][1]  # outputs 6
             legs = divisor.legs()  # finds both sets of legs
@@ -168,36 +171,36 @@ def ch_mfromboundary(g, n, m):
             psix = psiclass(indx, genera[0], n1)
             psiy = psiclass(indy, genera[0], n1)
 
-            p = toddinversepoly_m(m-ZZ(1))
+            p = toddinversepoly_m(m - ZZ(1))
             R = PolynomialRing(QQ, 'x')
-            x = R.gen()
-            polyinc1c2 = ZZ(0)*divisor.boundary_pushforward([fundclass(genera[0], n1)])
+            polyinc1c2 = ZZ(
+                0) * divisor.boundary_pushforward([fundclass(genera[0], n1)])
 
             for s in range(m):
-                bincoeff = binomial(m-ZZ(1), s)
-                exponent2 = m-ZZ(1)-s
+                bincoeff = binomial(m - ZZ(1), s)
+                exponent2 = m - ZZ(1) - s
                 exponent1 = s
-                polyinc1c2 = polyinc1c2 + R(p).coefficients()[0]*(-ZZ(1))**(m-ZZ(1))*bincoeff*divisor.boundary_pushforward([psix**exponent1*psiy**exponent2])
-            
-            sum_term = sum_term + (ZZ(1)/aut)*polyinc1c2
-    
+                polyinc1c2 = polyinc1c2 + R(p).coefficients()[0] * (-ZZ(1))**(m - ZZ(1)) * bincoeff * divisor.boundary_pushforward([psix**exponent1 * psiy**exponent2])
+
+            sum_term = sum_term + (ZZ(1) / aut) * polyinc1c2
+
     return sum_term
 
 
 def chernlogchar(g, n, m):
     r"""
     Compute the actual m-th Chern character of the logarithmic cotangent bundle.
-    
+
     This function adds the contribution from the singular locus to chlog_m.
 
     INPUT:
-    
+
     - ``g`` -- non-negative integer; genus
     - ``n`` -- non-negative integer; number of marked points
     - ``m`` -- non-negative integer; order of the Chern character
-    
+
     OUTPUT:
-    
+
     A tautological class representing the m-th Chern character of the logarithmic cotangent bundle.
 
     EXAMPLES::
@@ -249,11 +252,13 @@ def chernlogchar(g, n, m):
             psiy = psiclass(indy, genera[1], n2)
 
             # Add the final term coming from the singular locus:
-            C = bernoulli_polynomial(ZZ(1), m+ZZ(1))/factorial(m+ZZ(1))
-            psipoly = prodtautclass(divisor, protaut=[ZZ(0)*fundclass(genera[0], n1), ZZ(0)*fundclass(genera[1], n2)])
+            C = bernoulli_polynomial(ZZ(1), m + ZZ(1)) / factorial(m + ZZ(1))
+            psipoly = prodtautclass(divisor, protaut=[ZZ(
+                0) * fundclass(genera[0], n1), ZZ(0) * fundclass(genera[1], n2)])
             for i in range(0, m):
-                psipoly = psipoly + (prodtautclass(divisor, protaut=[(-psix)**i, fundclass(genera[1], n2)]))*(prodtautclass(divisor, protaut=[fundclass(genera[0], n1), psiy**(m-ZZ(1)-i)]))
-            sum_term = sum_term + C*(ZZ(1)/aut)*psipoly.pushforward()
+                psipoly = psipoly + (prodtautclass(divisor, protaut=[(-psix)**i, fundclass(genera[1], n2)])) * (
+                    prodtautclass(divisor, protaut=[fundclass(genera[0], n1), psiy**(m - ZZ(1) - i)]))
+            sum_term = sum_term + C * (ZZ(1) / aut) * psipoly.pushforward()
 
         # Handle the divisor with 1 vertex
         if divisor.numvert() == ZZ(1):
@@ -264,29 +269,32 @@ def chernlogchar(g, n, m):
             psiy = psiclass(indy, genera[0], n1)
 
             # Add the final term coming from the singular locus:
-            C = bernoulli_polynomial(ZZ(1), m+ZZ(1))/factorial(m+ZZ(1))
-            psipoly = ZZ(0)*divisor.boundary_pushforward([fundclass(genera[0], n1)])
+            C = bernoulli_polynomial(ZZ(1), m + ZZ(1)) / factorial(m + ZZ(1))
+            psipoly = ZZ(
+                0) * divisor.boundary_pushforward([fundclass(genera[0], n1)])
             for i in range(0, m):
-                psipoly = psipoly + divisor.boundary_pushforward([(-psix)**i*psiy**(m-ZZ(1)-i)])
-            sum_term = sum_term + C*(ZZ(1)/aut)*psipoly
-    
+                psipoly = psipoly + \
+                    divisor.boundary_pushforward(
+                        [(-psix)**i * psiy**(m - ZZ(1) - i)])
+            sum_term = sum_term + C * (ZZ(1) / aut) * psipoly
+
     return sum_term
 
 
 def chernlogclass(g, n, m):
     r"""
     Compute the m-th Chern class of the logarithmic cotangent bundle.
-    
+
     This function converts the Chern character to a Chern class.
 
     INPUT:
-    
+
     - ``g`` -- non-negative integer; genus
     - ``n`` -- non-negative integer; number of marked points
     - ``m`` -- non-negative integer; order of the Chern class
-    
+
     OUTPUT:
-    
+
     A tautological class representing the m-th Chern class of the logarithmic cotangent bundle.
 
     EXAMPLES::
@@ -297,7 +305,7 @@ def chernlogclass(g, n, m):
         ....:     dim = 3*g-3+n
         ....:     for d in range(dim+1):
         ....:         A = chernlogclass(g,n,d)
-        ....:         B = (-1)^ d * DR_cycle(g, [0 for i in range(n)], chiodo_coeff=True, k=-1, r_coeff=1, d=d) 
+        ....:         B = (-1)^ d * DR_cycle(g, [0 for i in range(n)], chiodo_coeff=True, k=-1, r_coeff=1, d=d)
         ....:         print(g,n,d, A == B)
         0 3 0 True
         0 4 0 True
@@ -316,7 +324,7 @@ def chernlogclass(g, n, m):
         2 0 3 True
     """
     chernlogcharacter = ZZ(0) * fundclass(g, n)
-    for i in range(0, m+ZZ(1)):
+    for i in range(0, m + ZZ(1)):
         chernlogcharacter = chernlogcharacter + chernlogchar(g, n, i)
     return chern_char_to_class(m, chernlogcharacter, g, n)
 
@@ -326,13 +334,13 @@ def ch_m(g, n, m):
     Compute the m-th Chern character of the ordinary cotangent bundle of M_{g,n}^ct.
 
     INPUT:
-    
+
     - ``g`` -- non-negative integer; genus
     - ``n`` -- non-negative integer; number of marked points
     - ``m`` -- non-negative integer; order of the Chern character
-    
+
     OUTPUT:
-    
+
     A tautological class representing the m-th Chern character of the cotangent bundle.
 
     EXAMPLES::
@@ -358,13 +366,13 @@ def chernclass(g, n, m):
     This function converts the Chern character to a Chern class.
 
     INPUT:
-    
+
     - ``g`` -- non-negative integer; genus
     - ``n`` -- non-negative integer; number of marked points
     - ``m`` -- non-negative integer; order of the Chern class
-    
+
     OUTPUT:
-    
+
     A tautological class representing the m-th Chern class of the cotangent bundle.
 
     EXAMPLES::
@@ -383,6 +391,6 @@ def chernclass(g, n, m):
         2 1 247/1440
     """
     cherncharacter = ZZ(0) * fundclass(g, n)
-    for i in range(0, m+ZZ(1)):
+    for i in range(0, m + ZZ(1)):
         cherncharacter = cherncharacter + ch_m(g, n, i)
     return chern_char_to_class(m, cherncharacter, g, n)
