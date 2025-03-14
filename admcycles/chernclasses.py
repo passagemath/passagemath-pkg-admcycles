@@ -33,7 +33,7 @@ def chlog_m(g, n, m):
 
     EXAMPLES::
 
-        sage: from admcycles import *
+        sage: from admcycles.chernclasses import chlog_m
         sage: chlog_m(0, 4, 1)
         psi_1 + psi_2 + psi_3 + psi_4
     """
@@ -62,7 +62,7 @@ def toddinversepoly_m(m):
 
     EXAMPLES::
 
-        sage: from admcycles import *
+        sage: from admcycles.chernclasses import toddinversepoly_m
         sage: [toddinversepoly_m(e) for e in range(5)]
         [1, -1/2*x, 1/6*x^2, -1/24*x^3, 1/120*x^4]
     """
@@ -101,7 +101,7 @@ def ch_mfromboundary(g, n, m):
 
     EXAMPLES::
 
-        sage: from admcycles import *
+        sage: from admcycles.chernclasses import ch_mfromboundary
         sage: ch_mfromboundary(1, 1, 1)
         Graph :      [0] [[3, 4, 1]] [(3, 4)]
         Polynomial : -1/24
@@ -206,7 +206,7 @@ def chernlogchar(g, n, m):
 
     EXAMPLES::
 
-        sage: from admcycles import *
+        sage: from admcycles.chernclasses import chernlogchar
         sage: chernlogchar(0, 3, 1)
         psi_1 + psi_2 + psi_3
     """
@@ -288,7 +288,8 @@ def chernlogclass(g, n, m):
 
     EXAMPLES::
 
-        sage: from admcycles import *
+        sage: from admcycles.chernclasses import chernlogclass
+        sage: from admcycles.double_ramification_cycle import DR_cycle
         sage: for g, n in [(0,3),(0,4),(0,5),(1,1),(1,2),(2,0)]:
         ....:     dim = 3*g-3+n
         ....:     for d in range(dim+1):
@@ -333,7 +334,7 @@ def ch_m(g, n, m):
 
     EXAMPLES::
 
-        sage: from admcycles import *
+        sage: from admcycles.chernclasses import ch_m
         sage: ch_m(0, 3, 1)
         psi_1 + psi_2 + psi_3
         <BLANKLINE>
@@ -361,7 +362,7 @@ def chernclass(g, n, m):
 
     EXAMPLES::
 
-        sage: from admcycles import *
+        sage: from admcycles.chernclasses import chernclass
         sage: gnlist = [(0,3),(0,4),(0,5),(1,1),(1,2),(2,0),(2,1),(3,0)]
         sage: for g, n in gnlist:
         ....:     dim = 3*g-3+n
