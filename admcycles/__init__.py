@@ -1,7 +1,10 @@
 # -*- coding: utf-8 -*-
 
 # to avoid running into trouble when admcycles is run from Python
-import sage.all
+try:
+    import sage.all
+except ImportError:
+    import sage.all__sagemath_modules
 
 from .stable_graph import StableGraph
 
@@ -31,3 +34,5 @@ from sage.misc.lazy_import import lazy_import
 lazy_import('admcycles.cohomological_field_theory', 'CohFT')
 del lazy_import
 from .witten import Wittenrspin
+
+from .hodge_integral import hodge_integral

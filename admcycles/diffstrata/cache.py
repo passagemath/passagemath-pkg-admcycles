@@ -1,10 +1,8 @@
 r"""
 Cache of computations of top xi evaluations and various evaluation of tautological classes.
 """
-
+from pathlib import Path
 from ast import literal_eval
-import os
-import os.path
 
 from sage.env import DOT_SAGE
 import sage.misc.persist
@@ -38,7 +36,7 @@ class Cache(dict):
     """
 
     def __init__(self, values=None, filename=None):
-        self._filename = filename
+        self._filename = None if filename is None else Path(filename)
         if values is None:
             self._default = {}
             dict.__init__(self)
@@ -85,11 +83,10 @@ class Cache(dict):
             sage: Cache(filename=filename2)
             {3: 'three'}
         """
-        if filename is None:
-            filename = self._filename
-        if filename is not None and os.path.isfile(
-                filename) and os.stat(filename).st_size:
-            self.update(sage.misc.persist.load(filename))
+        filename = self._filename if filename is None else Path(filename)
+        if (filename is not None and filename.is_file()
+                and filename.stat().st_size):
+            self.update(sage.misc.persist.load(str(filename)))
             if filename != self._filename:
                 self.save_to_sobj_file()
 
@@ -108,7 +105,7 @@ class Cache(dict):
         if filename is not None:
             cache = self.diff() if only_diff else self.copy()
             if cache:
-                sage.misc.persist.save(cache, filename)
+                sage.misc.persist.save(cache, str(filename))
 
     def __setitem__(self, key, value):
         dict.__setitem__(self, key, value)
@@ -134,15 +131,15 @@ class FakeCache(Cache):
         pass
 
 
-ADM_EVALS_FILENAME = os.path.join(DOT_SAGE, 'adm_evals.sobj')
-TOP_XIS_FILENAME = os.path.join(DOT_SAGE, 'top_xis.sobj')
+ADM_EVALS_FILENAME = Path(DOT_SAGE) / 'adm_evals.sobj'
+TOP_XIS_FILENAME = Path(DOT_SAGE) / 'top_xis.sobj'
 
 ADM_EVALS = Cache(ADM_EVAL_CACHE, ADM_EVALS_FILENAME)
 TOP_XIS = Cache(XI_TOP_CACHE, TOP_XIS_FILENAME)
 
 
 def list_top_xis(xi_dict=TOP_XIS):
-    """
+    r"""
     A generator for decyphering LevelStratum.dict_key
 
     By default, the xi cache is used, alternatively a different
@@ -160,7 +157,7 @@ def list_top_xis(xi_dict=TOP_XIS):
 
 
 def print_top_xis(xi_dict=TOP_XIS):
-    """
+    r"""
     The top xi powers in the cache are printed in human-readable form.
 
     Alternatively, any valid xi cache dictionary may be specified.
@@ -201,7 +198,7 @@ def print_top_xis(xi_dict=TOP_XIS):
         else:
             sig = list(sig_list)
         if not res_conds:
-            rcs = tuple()
+            rcs = ()
         else:
             if len(res_conds) == 1:
                 rcs = list(res_conds[0])
@@ -213,7 +210,7 @@ def print_top_xis(xi_dict=TOP_XIS):
 
 
 def print_adm_evals(adm_dict=ADM_EVALS):
-    """
+    r"""
     The cached evaluations are printed in human-readable form.
 
     Alternatively, any valid adm cache dictionary may be specified (see load_adm_evals
@@ -273,7 +270,7 @@ def unjsonify_dict(json_dict):
 
 
 def import_adm_evals(filename):
-    """
+    r"""
     Import a dictionary of the form adm_key : value into the cache.
 
     Args:
@@ -283,7 +280,7 @@ def import_adm_evals(filename):
 
 
 def import_top_xis(filename):
-    """
+    r"""
     Import a dictionary of the form LevelStratum.dict_key : value into the cache.
 
     Args:
@@ -293,7 +290,7 @@ def import_top_xis(filename):
 
 
 def load_adm_evals():
-    """
+    r"""
     The cache dictionary for the admcycles evaluations (via GeneralisedStratum.adm_evaluate)
 
     The cache dictionary is of the form:
@@ -307,7 +304,7 @@ def load_adm_evals():
 
 
 def load_xis():
-    """
+    r"""
     The cache dictionary for the top xi powers (evaluated)
 
     The cache dictionary is of the form:

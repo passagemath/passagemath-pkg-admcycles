@@ -8,9 +8,9 @@ from copy import copy
 
 from sage.combinat.integer_vector import IntegerVectors
 from sage.combinat.combinat import bernoulli_polynomial
-from sage.arith.all import factorial
+from sage.arith.misc import factorial
 from sage.functions.log import exp
-from sage.rings.all import QQ
+from sage.rings.rational_field import Q as QQ
 from sage.rings.power_series_ring import PowerSeriesRing
 
 from admcycles.admcycles import list_strata

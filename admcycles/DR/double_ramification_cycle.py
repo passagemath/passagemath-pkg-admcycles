@@ -64,7 +64,7 @@ def find_nonsep_pairs(num, g, r, markings=(), moduli_type=MODULI_ST):
                     break
             if not found_edge:
                 continue
-            S = set([i1])
+            S = {i1}
             did_something = True
             while did_something:
                 did_something = False
@@ -149,7 +149,7 @@ def DR_coeff(num, g, r, n=0, dvector=(), moduli_type=MODULI_ST):
             if G.M[0, j1] != 0:
                 for i3 in range(1, nr):
                     if G.M[i3, j1] != 0:
-                        S = set([i3])
+                        S = {i3}
                         did_something = True
                         while did_something:
                             did_something = False

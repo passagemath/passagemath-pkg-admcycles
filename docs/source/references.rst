@@ -24,6 +24,10 @@ References
    *The Chow rings of the moduli spaces of curves of genus 7, 8, and 9*
    :arxiv:`2104.05820` [math.AG]
 
+.. [CGHMS] D. Chen, S. Grushevsky, D. Holmes, M. Möller, J. Schmitt
+   *A tale of two moduli spaces: logarithmic and multi-scale differentials*
+   :arxiv:`2212.04704` [math.AG]
+
 .. [CMSZ2020] D. Chen, M. Möller, A. Sauvaget, D. Zagier
    *Masur–Veech volumes and intersection theory on moduli spaces of Abelian differentials*
    Invent. Math. 222 (2020), 283-373.
@@ -87,6 +91,10 @@ References
    *Relative virtual localization and vanishing of tautological classes on
    moduli spaces of curves*
    Duke Math. J. 130 (2005), no. 1, 1-37.
+
+.. [GT21] Q. Gendron and G. Tahar
+   *Abelian differentials with prescribed singularities*
+   J. de l'Ècole polytechnique - Math. 8 (2021), 1397-1428.
 
 .. [HoPiSc19] D. Holmes, A. Pixton, J. Schmitt
    *Multiplicativity of the double ramification cycle*

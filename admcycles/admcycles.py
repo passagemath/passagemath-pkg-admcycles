@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-
+from pathlib import Path
 from copy import deepcopy
 import itertools
 import hashlib
@@ -13,17 +13,26 @@ except ImportError:
 from sage.env import DOT_SAGE
 
 from sage.structure.sage_object import SageObject
-from sage.arith.all import factorial, bernoulli, gcd, lcm, multinomial
+from sage.arith.misc import factorial
+from sage.arith.misc import bernoulli
+from sage.arith.misc import GCD as gcd
+from sage.arith.functions import lcm
+from sage.arith.misc import multinomial
 from sage.arith.misc import binomial
 from sage.groups.perm_gps.permgroup import PermutationGroup
 from sage.matrix.constructor import matrix
 from sage.matrix.special import block_matrix
-from sage.combinat.all import Permutations, Subsets, Partitions
+from sage.combinat.permutation import Permutations
+from sage.combinat.subset import Subsets
+from sage.combinat.partition import Partitions
 from sage.misc.cachefunc import cached_function
 from sage.misc.misc_c import prod
 from sage.misc.flatten import flatten
 from sage.modules.free_module_element import vector
-from sage.rings.all import Integer, Rational, QQ, ZZ
+from sage.rings.integer import Integer
+from sage.rings.rational import Rational
+from sage.rings.rational_field import Q as QQ
+from sage.rings.integer_ring import Z as ZZ
 from sage.modules.free_module import span
 
 from .moduli import MODULI_ST, get_moduli, socle_degree
@@ -232,7 +241,7 @@ def degeneration_graph(g, n, rmax=None):
                 # returns the half-edges in this order, half-edge alpha of Gr
                 # corresponds to half-edge alpha in deg_Gr
                 lis = tuple(range(len(deglist[r - 1][i][1])))
-                templist += [[dGr, dGr.halfedges(), set([(i, lis)]), set([])]]
+                templist += [[dGr, dGr.halfedges(), {(i, lis)}, set()]]
 
         # now templist contains a temporary list of all possible degenerations of deglist[r-1]
         # we now proceed to consolidate this list to deglist[r], combining isomorphic entries
@@ -274,7 +283,7 @@ def degeneration_graph(g, n, rmax=None):
                         upstairs = list(templist[j][2])[0][0]   # number of graph upstairs
                         # h runs through the half-edges of the graph upstairs, which are included via the same name in Gr, so dicl translates them to legs of Gr2
                         # and we record the index of this image leg in the list of half-edges of Gr2
-                        lisnew = tuple((Gr2[1].index(dicl[h]) for h in deglist[r - 1][upstairs][1]))
+                        lisnew = tuple(Gr2[1].index(dicl[h]) for h in deglist[r - 1][upstairs][1])
                         Gr2[2].add((upstairs, lisnew))
                         deglist[r - 1][upstairs][3].add((count + k, lisnew))
                         break
@@ -318,11 +327,13 @@ def deggrfind(Gr, markdic=None):
     - ``dicv``, ``dicl`` are dictionaries giving the morphism of stgraphs from
       Gr to ``degeneration_graph(g,n)[0][r][i][0]`` (``dicv`` for the vertex
       relabelling and ``dicl`` for the leg relabelling)
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import StableGraph, deggrfind
+        sage: deggrfind(StableGraph([0],[[1,4,6]],[(4,6)]))
+        (1, 0, {0: 0}, {1: 1, 4: 2, 6: 3})
     """
-    # global Graph1
-    # global Graph2
-    # global Grdeggrfind
-    # Grdeggrfind = deepcopy(Gr)
     g = Gr.g()
     n = len(Gr.list_markings())
     r = Gr.num_edges()
@@ -448,19 +459,19 @@ def Astructures(Gamma, A, identGamma=None, identA=None):
     # a morphism is encoded by a tuple (j,(i0,i1,...,im)), where j is the number of the current target of the morphism (in the list deglist[r])
     # and i0,i1,..,im give the numbers of the half-edges in Gamma, to which the m+1 half-edges of the target correspond
 
-    morphisms = set([(iG, tuple(range(len(deglist[rG][iG][1]))))])  # start with the identity on Gamma
+    morphisms = {(iG, tuple(range(len(deglist[rG][iG][1]))))}  # start with the identity on Gamma
 
     for r in range(rG, rA, -1):
         new_morphisms = set()
         for mor in morphisms:
             # add to new_morphisms all compositions of mor with a morphism starting at the target of mor
             for (tar, psi) in deglist[r][mor[0]][2]:
-                composition = tuple((mor[1][j] for j in psi))
+                composition = tuple(mor[1][j] for j in psi)
                 new_morphisms.add((tar, composition))
         morphisms = new_morphisms
 
     # now pick out the morphisms actually landing in position (rA,iA)
-    new_morphisms = set(mor for mor in morphisms if mor[0] == iA)
+    new_morphisms = {mor for mor in morphisms if mor[0] == iA}
     morphisms = new_morphisms
 
     # at the end we have to precompose with the automorphisms of Gamma
@@ -470,7 +481,7 @@ def Astructures(Gamma, A, identGamma=None, identA=None):
         for mor in morphisms:
             # now composition is no longer of the format above
             # instead composition[i] is the label of the half-edge in deglist[rG][iG][0] to which half-edge number i in the target corresponds
-            composition = tuple((Autol[deglist[rG][iG][1][j]] for j in mor[1]))
+            composition = tuple(Autol[deglist[rG][iG][1][j]] for j in mor[1])
             new_morphisms.add((mor[0], composition))
     morphisms = new_morphisms
 
@@ -496,8 +507,8 @@ def Astructures(Gamma, A, identGamma=None, identA=None):
 
             dicv = {Gamma.vertex(dicl[h]): A.vertex(h) for h in dicl}
             remaining_vertices = set(range(Gamma.num_verts())) - set(dicv)
-            remaining_edges = set(e for e in Gamma.edges(copy=False)
-                                  if e[0] not in dicl.values())
+            remaining_edges = {e for e in Gamma.edges(copy=False)
+                               if e[0] not in dicl.values()}
             current_vertices = set(dicv)
 
             while remaining_vertices:
@@ -613,12 +624,12 @@ def common_degenerations(G1, G2, modiso=False, rename=False):
 
     commdeg = []
 
-    descendants1 = set([i1])
+    descendants1 = {i1}
     for r in range(r1 + 1, r2 + 1):
-        descendants1 = set(d[0] for i in descendants1
-                           for d in deglist[r - 1][i][3])
+        descendants1 = {d[0] for i in descendants1
+                        for d in deglist[r - 1][i][3]}
 
-    descendants2 = set([i2])
+    descendants2 = {i2}
 
     for r in range(r2, r1 + r2 + 1):
         # look for intersection of descendants1, descendants2 and find generic (G1,G2)-struct
@@ -630,7 +641,7 @@ def common_degenerations(G1, G2, modiso=False, rename=False):
 
             if modiso is True:
                 AutGamma = GraphIsom(Gamma, Gamma)
-                AutGammatild = [(dicv, {dicl[l]:l for l in dicl}) for (dicv, dicl) in AutGamma]
+                AutGammatild = [(dicv, {dicl[l]: l for l in dicl}) for (dicv, dicl) in AutGamma]
             tempdeg = []
 
             # now need to identify the generic G1,G2-structures
@@ -668,8 +679,8 @@ def common_degenerations(G1, G2, modiso=False, rename=False):
 
         # (except in last step) compute new descendants
         if r < r1 + r2:
-            descendants1 = set(d[0] for i in descendants1 for d in deglist[r][i][3])
-            descendants2 = set(d[0] for i in descendants2 for d in deglist[r][i][3])
+            descendants1 = {d[0] for i in descendants1 for d in deglist[r][i][3]}
+            descendants2 = {d[0] for i in descendants2 for d in deglist[r][i][3]}
 
     return commdeg
 
@@ -1006,7 +1017,7 @@ class Gstgraph:
 
         for l in leglist[:]:
             if l in leglist:  # has not yet been part of orbit of previous point
-                orbit = set(self.legact[(g, l)] for g in self.G)
+                orbit = {self.legact[(g, l)] for g in self.G}
                 min_l = min(orbit)
                 for ll in orbit:
                     # note that leg-names in quotient graph equal the name of one preimage in self
@@ -2611,9 +2622,33 @@ class decstratum(SageObject):
         return TautologicalRing(g, n)([self])
 
     def toTautvect(self, g=None, n=None, r=None):
+        r"""
+        Convert self to vector with respect to standard generators.
+
+        Note: Not specifying g, n, r is in general not safe!
+
+        EXAMPLES::
+
+            sage: from admcycles.admcycles import decstratum, StableGraph
+            sage: d = decstratum(StableGraph([1],[[1,2,3]],[(2,3)]),psi={1:1})
+            sage: d.toTautvect()
+            (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0)
+        """
         return converttoTautvect(self, g, n, r)
 
     def toTautbasis(self, g=None, n=None, r=None):
+        r"""
+        Convert self to vector with respect to standard basis.
+
+        Note: Not specifying g, n, r is in general not safe!
+
+        EXAMPLES::
+
+            sage: from admcycles.admcycles import decstratum, StableGraph
+            sage: d = decstratum(StableGraph([1],[[1,2,3]],[(2,3)]),psi={1:1})
+            sage: d.toTautbasis(2,1,2)
+            (42, -14, 52, -108, -14)
+        """
         return Tautvecttobasis(converttoTautvect(self, g, n, r), g, n, r)
 
     # remove all terms that must vanish for dimension reasons
@@ -2731,9 +2766,7 @@ class decstratum(SageObject):
                     psivpoly = kppoly([([[] for i in range(numvert)], psiv)], [1])
                     a_m = psi.get(m, 0)
 
-                    cposs = []
-                    for b in kappav:
-                        cposs.append(list(range(b + 1)))
+                    cposs = [list(range(b + 1)) for b in kappav]
                     # if kappav=[3,0,1] then cposs = [[0,1,2,3],[0],[0,1]]
 
                     currpoly = kppoly([], [])
@@ -2978,7 +3011,7 @@ class Htautclass:
 
         # result = quotient pullback of pro to trivGg
         result = Htautclass([])
-        edgenums = set(t.gamma.num_edges() for t in pro._terms.values())
+        edgenums = {t.gamma.num_edges() for t in pro._terms.values()}
         Hstrata = {i: list_Hstrata(g, hdata, i) for i in edgenums}
         Hquots = {i: list_quotgraphs(g, hdata, i, True) for i in edgenums}
 
@@ -3171,7 +3204,7 @@ class Hdecstratum:
                     resultpoly *= multiplicityvector[count][count2] * excesspoly
                     gammaresultpoly += resultpoly
 
-                result.terms += [Htautclass([Hdecstratum(Gamma3, poly=gammaresultpoly)])]
+                result.terms += [Hdecstratum(Gamma3, poly=gammaresultpoly)]
             return result
 
     def __repr__(self):
@@ -3331,7 +3364,7 @@ def Graphtodecstratum(G):
 
 
 @file_cache.file_cached_function(
-    directory=os.path.join(DOT_SAGE, "admcycles"),
+    directory=Path(DOT_SAGE) / "admcycles",
     url="https://gitlab.com/modulispaces/relations-database/-/raw/master/data/",
     remote_database_list="https://modulispaces.gitlab.io/relations-database/generating_indices_files",
     env_var="ADMCYCLES_CACHE_DIR",
@@ -3383,7 +3416,7 @@ def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
         sage: generating_indices(9, 0, 3, FZmethod='newrels', moduli='sm')
         [0, 1, 2]
 
-    We do the same as above, but we avoid the use of any chached results.
+    We do the same as above, but we avoid the use of any cached result.
 
         sage: from admcycles import generating_indices
         sage: generating_indices.f(1, 2, 1)
@@ -3395,22 +3428,23 @@ def generating_indices(g, n, r, FZ=True, FZmethod=None, moduli='st'):
         sage: generating_indices.f(1, 1, 1, moduli='ct')
         []
 
-    Test the oneline database::
+    Test the online database::
 
         sage: from admcycles import generating_indices
         sage: from tempfile import mkdtemp
-        sage: from shutil import rmtree
         sage: import os
-        sage: import pickle
-        sage: generating_indices.set_online_lookup(True)
-        sage: filename = "generating_indices_0_3_0_st.pkl"
-        sage: tmpdir = mkdtemp()
-        sage: filename_with_path = os.path.join(tmpdir, filename)
-        sage: generating_indices._FileCachedFunction__download(filename, filename_with_path)  # optional - internet
-        sage: f = open(filename_with_path, "rb")  # optional - internet
-        sage: pickle.load(f)  # optional - internet
-        [0]
-        sage: rmtree(tmpdir)
+        sage: generating_indices.clear_cache()
+        sage: directory = generating_indices.directory
+        sage: generating_indices.directory = mkdtemp()
+        sage: generating_indices.set_online_lookup(True)  # optional - internet
+        doctest:...: DeprecationWarning: set_online_lookup is deprecated; use set_config instead
+        See https://gitlab.com/modulispaces/admcycles/-/merge_requests/225 for details.
+        sage: key = generating_indices.get_key(1, 2, 1, True, True, 'st')
+        sage: filenames = generating_indices.filename_from_args(key)
+        sage: generating_indices._FileCachedFunction__download(*filenames)  # optional - internet
+        sage: generating_indices.cached_filenames()  # optional - internet
+        ['generating_indices_1_2_1_st.pkl.bz2']
+        sage: generating_indices.directory = directory
     """
     if moduli == 'tl':
         raise NotImplementedError('generating_indices not implemented for treelike curves')
@@ -3958,7 +3992,7 @@ class prodtautclass:
         # push those forward obtaining tautclasses on the moduli spaces corresponding to the vertices of gamma0 (but wrong leg labels)
         # rename them according to the inverse of dicl, then multiply all factors together using distributivity
         result = prodtautclass(gamma0, [])
-        rndics = [{dicl[gamma0.legs(v, copy=False)[j]]:j + 1 for j in range(gamma0.num_legs(v))}
+        rndics = [{dicl[gamma0.legs(v, copy=False)[j]]: j + 1 for j in range(gamma0.num_legs(v))}
                   for v in range(gamma0.num_verts())]
 
         for v in range(gamma0.num_verts()):
@@ -4016,7 +4050,7 @@ class prodtautclass:
                 edges += [(renamedic[e0], renamedic[e1]) for (e0, e1) in gr._edges]
                 spaces.update({j: [genera[j], HurwitzData(trivgp, [(trivgpel, 1, 0)
                               for counter in range(len(legs[j]))])] for j in range(start, len(genera))})
-                vertdata += [[j, {legs[j][lcount]:lcount +
+                vertdata += [[j, {legs[j][lcount]: lcount +
                                   1 for lcount in range(len(legs[j]))}] for j in range(start, len(genera))]
 
                 grpoly = s.poly.copy()
@@ -4182,27 +4216,57 @@ class prodtautclass:
         result.simplify()
         return 1 / prod(otherintersection, QQ(1)) * result
 
-    # returns the cohomological degree 2r part of self, where we see self as a cohomology vector in
-    # H*(\bar M_{g1,n1} x \bar M_{g2,n2} x ... x \bar M_{gm,nm}) with m the number of vertices of self.gamma
-    # currently only implemented for m=1 (returns vector) or m=2 (returns list of matrices of length r+1)
-    # if vecout=True, in the case m=2 a vector is returned that is the concatenation of all row vectors of the matrices
     # TODO: make r optional argument?
-    def totensorTautbasis(self, r, vecout=False):
+    def totensorTautbasis(self, r, vecout=False, moduli='st'):
+        r"""
+        Returns the degree r part of self, where we see self as a cohomology vector in
+        R*(\bar M_{g1,n1} x \bar M_{g2,n2} x ... x \bar M_{gm,nm})
+        with m the number of vertices of self.gamma.
+
+        Currently only implemented for m=1 (returns vector)
+        or m=2 (returns list of matrices of length r+1).
+
+        If vecout=True, in the case m=2 a vector is returned that is the concatenation
+        of all row vectors of the matrices.
+
+        EXAMPLES::
+
+            sage: from admcycles.admcycles import prodtautclass
+            sage: from admcycles import psiclass, fundclass, StableGraph
+            sage: gamma = StableGraph([1,2], [[1,2,3],[4]], [(3,4)])
+            sage: p1 = prodtautclass(gamma, protaut=[psiclass(3,1,3), fundclass(2,1)])
+            sage: p2 = prodtautclass(gamma, protaut=[fundclass(1,3), psiclass(1,2,1)])
+            sage: q = p1 + p2
+            sage: q.totensorTautbasis(1)
+            [
+                     [0]
+                     [0]
+                     [0]
+                     [1]
+            [0 1 0], [0]
+            ]
+            sage: q.totensorTautbasis(1, vecout=True, moduli='ct')
+            (0, 1, 0, 0, 0, 1)
+        """
+        from .tautological_ring import TautologicalRing
         if self.gamma.num_verts() == 1:
             g = self.gamma.genera(0)
             n = self.gamma.num_legs(0)
+            R = TautologicalRing(g, n, moduli=moduli)
             result = vector(QQ, len(generating_indices(g, n, r)))
             for t in self.terms:
                 # t is a one-element list containing a decstratum
-                result += t[0].toTautbasis(g, n, r)
+                result += R([t[0]]).basis_vector(r)
             return result
         if self.gamma.num_verts() == 2:
             g1 = self.gamma.genera(0)
             n1 = self.gamma.num_legs(0)
             g2 = self.gamma.genera(1)
             n2 = self.gamma.num_legs(1)
-            rmax1 = 3 * g1 - 3 + n1
-            rmax2 = 3 * g2 - 3 + n2
+            R1 = TautologicalRing(g1, n1, moduli=moduli)
+            R2 = TautologicalRing(g2, n2, moduli=moduli)
+            rmax1 = R1.socle_degree()
+            rmax2 = R2.socle_degree()
 
             rmin = max(0, r - rmax2)  # the degree r1 in the first factor can only vary between rmin and rmax
             rmax = min(r, rmax1)
@@ -4210,11 +4274,11 @@ class prodtautclass:
             result = [matrix(QQ, 0, 0) for i in range(rmin)]
 
             for r1 in range(rmin, rmax + 1):
-                M = matrix(QQ, len(generating_indices(g1, n1, r1)), len(generating_indices(g2, n2, r - r1)))
+                M = matrix(QQ, len(generating_indices(g1, n1, r1, moduli=moduli)), len(generating_indices(g2, n2, r - r1, moduli=moduli)))
                 for t in self.terms:
                     # t is a list [d1,d2] of two decstratums
-                    vec1 = t[0].toTautbasis(g1, n1, r1)
-                    vec2 = t[1].toTautbasis(g2, n2, r - r1)
+                    vec1 = R1([t[0]]).basis_vector(r1)
+                    vec2 = R2([t[1]]).basis_vector(r - r1)
                     M += matrix(vec1).transpose() * matrix(vec2)
                 result.append(M)
 
@@ -4338,6 +4402,17 @@ def Pixtongraph(G, kappa, psi):
 
 
 def Tautvecttobasis(v, g, n, r, moduli='st'):
+    r"""
+    TESTS::
+
+        sage: from admcycles import TautologicalRing
+        sage: R = PolynomialRing(QQ, 'z', 1)
+        sage: z = R.gen()
+        sage: T = TautologicalRing(1,1,base_ring=R)
+        sage: t = z * T.psi(1)
+        sage: t.basis_vector()
+        (z)
+    """
     if (2 * g - 2 + n <= 0) or (r < 0) or (r > socle_degree(g, n, get_moduli(moduli))):
         return vector([])
     if moduli == 'tl':
@@ -4349,17 +4424,18 @@ def Tautvecttobasis(v, g, n, r, moduli='st'):
         return sum(res[i] * W(vector(QQ, reslen, {i: 1})) for i in range(reslen) if not res[i].is_zero())
     vecs = genstobasis(g, n, r, moduli=moduli)
     assert len(vecs) == len(v), (vecs, v)
-    res = vector(QQ, len(vecs[0]))
+    R = v.parent().base_ring()
+    res = vector(R, len(vecs[0]))
     for i in range(len(v)):
         if v[i] != 0:
-            res += v[i] * vecs[i]
+            res += v[i] * vector(R, vecs[i])
     return res
 
 
 # gives a list whose ith entry is the representation of the ith generator in all_strata(g,r,(1,..,n)) in the preferred basis computed by generating_indices(g,n,r)
 
 @file_cache.file_cached_function(
-    directory=os.path.join(DOT_SAGE, "admcycles"),
+    directory=Path(DOT_SAGE) / "admcycles",
     url="https://gitlab.com/modulispaces/relations-database/-/raw/master/data/",
     remote_database_list="https://modulispaces.gitlab.io/relations-database/genstobasis_files",
     env_var="ADMCYCLES_CACHE_DIR",
@@ -4390,22 +4466,23 @@ def genstobasis(g, n, r, moduli='st'):
 
     TESTS:
 
-    Test the oneline database::
+    Test the online database::
 
         sage: from admcycles import generating_indices
         sage: from tempfile import mkdtemp
-        sage: from shutil import rmtree
         sage: import os
-        sage: import pickle
-        sage: genstobasis.set_online_lookup(True)
-        sage: filename = "genstobasis_0_4_0_st.pkl"
-        sage: tmpdir = mkdtemp()
-        sage: filename_with_path = os.path.join(tmpdir, filename)
-        sage: genstobasis._FileCachedFunction__download(filename, filename_with_path)  # optional - internet
-        sage: f = open(filename_with_path, "rb")  # optional - internet
-        sage: pickle.load(f)  # optional - internet
-        [(1)]
-        sage: rmtree(tmpdir)
+        sage: directory = genstobasis.directory
+        sage: genstobasis.directory = mkdtemp()
+        sage: genstobasis.clear_cache()
+        sage: genstobasis.set_online_lookup(True)  # optional - internet
+        doctest:...: DeprecationWarning: set_online_lookup is deprecated; use set_config instead
+        See https://gitlab.com/modulispaces/admcycles/-/merge_requests/225 for details.
+        sage: key = genstobasis.get_key(0, 4, 0, 'st')
+        sage: filenames = genstobasis.filename_from_args(key)
+        sage: genstobasis._FileCachedFunction__download(*filenames)  # optional - internet
+        sage: genstobasis.cached_filenames()  # optional - internet
+        ['genstobasis_0_4_0_st.pkl.bz2']
+        sage: genstobasis.directory = directory
     """
     # We need to work around a caching issue:
     # If generating_indices is in the cache, the call to generatig_indices
@@ -4802,7 +4879,7 @@ def Hbdrystructures(g, H, bdry):
         (e0, e1) = bdry.edges(copy=False)[0]
         result = []
         for (Gr, mult, dicv, dicl) in tempresult:
-            result.append([Gr, mult, dicv, {e0: dicl[N + 1], e1:dicl[N + 2]}])
+            result.append([Gr, mult, dicv, {e0: dicl[N + 1], e1: dicl[N + 2]}])
         return result
 
     if bdry.num_verts() == 2:
@@ -5278,8 +5355,8 @@ def dicv_reconstruct(Gamma, A, dicl):
     else:
         dicv = {Gamma.vertex(dicl[h]): A.vertex(h) for h in dicl}
         remaining_vertices = set(range(Gamma.num_verts())) - set(dicv)
-        remaining_edges = set(e for e in Gamma.edges(copy=False)
-                              if e[0] not in dicl.values())
+        remaining_edges = {e for e in Gamma.edges(copy=False)
+                           if e[0] not in dicl.values()}
         current_vertices = set(dicv)
 
         while remaining_vertices:
@@ -5361,7 +5438,7 @@ def cohom_is_taut(g, n, r):
 
 
 @file_cache.file_cached_function(
-    directory=os.path.join(DOT_SAGE, "admcycles"),
+    directory=Path(DOT_SAGE) / "admcycles",
     url="https://gitlab.com/modulispaces/relations-database/-/raw/master/data/",
     remote_database_list="https://modulispaces.gitlab.io/relations-database/FZ_conjecture_holds_files",
     env_var="ADMCYCLES_CACHE_DIR",
@@ -5471,7 +5548,7 @@ def FZresulttable(output='betti'):
     if output == 'FZconfirm':
         gicache = FZ_conjecture_holds.cache
         bettidict = {(a[0], a[1], a[2]): b for a, b in gicache.items()}
-    gnknowns = sorted(list(set((g, n) for g, n, _ in bettidict)))
+    gnknowns = sorted({(g, n) for g, n, _ in bettidict})
 
     rmax = max(r for _, _, r in bettidict)
     result = 'g\tn\t'
@@ -5557,8 +5634,8 @@ def convert_old_FZ_database():
     Converts the `new_geminddb.pkl` file to a different file for each combination of a function and its arguments.
     The old file contains data for the functions ``generating_indices``, ``genstobasis`` and ``FZ_conjecture_holds``.
     """
-    old_file = "new_geninddb.pkl"
-    with open(old_file, 'rb') as old_rels:
+    old_file = Path("new_geninddb.pkl")
+    with old_file.open('rb') as old_rels:
         old_dic = pickle.load(old_rels)
 
     for gi in old_dic[0].keys():
@@ -5569,12 +5646,62 @@ def convert_old_FZ_database():
         FZ_conjecture_holds.set_cache(old_dic[2][fzch], *fzch[0])
 
 
+def set_file_cache_options(cache_read=True, cache_write=True, file_read=True, file_write=True, online_lookup=True, save=False):
+    r"""
+    Set file cache behaviour for all supported functions.
+
+    The currently supported functions are :func:`genstobasis`,
+    :func:`generating_indices`, :func:`FZ_conjecture_holds`.
+
+    If ``save`` is set to ``True`` then the parameters are saved in a
+    configuration file and will be restored in any further session.
+
+    EXAMPLES::
+
+        sage: from admcycles.admcycles import set_file_cache_options, genstobasis, generating_indices, FZ_conjecture_holds
+        sage: set_file_cache_options(cache_read=True, cache_write=True, file_read=True, file_write=False, online_lookup=False)
+        sage: genstobasis.pprint_config()
+        {
+          cache_read: True,
+          cache_write: True,
+          file_read: True,
+          file_write: False,
+          online_lookup: False
+        }
+        sage: generating_indices.pprint_config()
+        {
+          cache_read: True,
+          cache_write: True,
+          file_read: True,
+          file_write: False,
+          online_lookup: False
+        }
+        sage: FZ_conjecture_holds.pprint_config()
+        {
+          cache_read: True,
+          cache_write: True,
+          file_read: True,
+          file_write: False,
+          online_lookup: False
+        }
+    """
+    functions = [genstobasis, generating_indices, FZ_conjecture_holds]
+    for f in functions:
+        f.set_config(cache_read=cache_read, cache_write=cache_write, file_read=file_read, file_write=file_write, online_lookup=online_lookup)
+        if save:
+            f.save_config()
+
+
 def set_online_lookup(b):
     r"""
     Temporarily set online lookup for all supported functions.
-    Use func:`set_online_lookup_default` to save a default setting.
 
-    Those are currently :func:`genstobasi`, func:`generating_indices`, func:`FZ_conjecture_holds`.
+    Use :func:`set_online_lookup_default` to save a default setting and
+    :func:`set_file_cache_options` for finer tuning.
+
+     The functions that currently have file cache support are:
+     :func:`genstobasis`, :func:`generating_indices`,
+     :func:`FZ_conjecture_holds`.
 
     EXAMPLES::
 
@@ -5582,25 +5709,27 @@ def set_online_lookup(b):
         sage: from admcycles.admcycles import genstobasis, generating_indices, FZ_conjecture_holds
         sage: functions = [genstobasis, generating_indices, FZ_conjecture_holds]
         sage: set_online_lookup(True)
-        sage: assert all(f.go_online == True for f in functions)
+        sage: [f.get_config('online_lookup') for f in functions]
+        [True, True, True]
         sage: set_online_lookup(False)
-        sage: assert all(f.go_online == False for f in functions)
+        sage: [f.get_config('online_lookup') for f in functions]
+        [False, False, False]
     """
-    functions = [genstobasis, generating_indices, FZ_conjecture_holds]
-    for f in functions:
-        f.set_online_lookup(b)
+    set_file_cache_options(online_lookup=b, save=False)
 
 
 def set_online_lookup_default(b):
     r"""
-    Sets a default for online lookup for all supported functions.
-    Use func:`set_online_lookup` for a temporary setting.
+    Set a default for online lookup for all supported functions.
 
-    Those are currently :func:`genstobasi`, func:`generating_indices`, func:`FZ_conjecture_holds`.
+    Use :func:`set_online_lookup` for a temporary setting and
+    :func:`set_file_cache_options` for finer tuning.
+
+    The functions that currently have file cache support are:
+    :func:`genstobasis`, :func:`generating_indices`,
+    :func:`FZ_conjecture_holds`.
     """
-    functions = [genstobasis, generating_indices, FZ_conjecture_holds]
-    for f in functions:
-        f.set_online_lookup_default(b)
+    set_file_cache_options(online_lookup=b, save=True)
 
 
 def download_FZ_database():
@@ -5620,7 +5749,6 @@ def Hdb_lookup(g, dat, markings):
     li = dat.l
     sort_li = sorted(enumerate(li), key=lambda x: x[1])
     # [2,0,1] means that li looking like [a,b,c] now is reordered as li_reord=[c,a,b]
-    ind_reord = [i[0] for i in sort_li]
     li_reord = [i[1] for i in sort_li]
     dat_reord = HurwitzData(dat.G, li_reord)
 
@@ -5631,10 +5759,6 @@ def Hdb_lookup(g, dat, markings):
     for count in range(len(li)):
         new_marks = QQ(Gord) / li[count][1]
         mn_list.append(list(range(num_marks + 1, num_marks + new_marks + 1)))
-
-    mn_reord = []
-    for i in ind_reord:
-        mn_reord.append(mn_list[i])
 
     Hdb = Hdatabase[(g, dat_reord)]
     for marks in Hdb:

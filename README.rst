@@ -18,8 +18,9 @@ admcycles already installed:
 
 admcycles includes the `SageMath <https://www.sagemath.org>`_ module diffstrata
 to compute with the tautological ring of the moduli space of multi-scale 
-differentials, a compactification of strata of flat surfaces. It is particularly
-tailored towards computing Euler characteristics of these spaces.
+k-differentials, a compactification of strata of flat surfaces (for k=1) or
+k-translation surfaces (for k>1). It is particularly tailored towards computing
+Euler characteristics of these spaces.
 
 Detailed information on the package is contained in the documents
 
@@ -39,7 +40,11 @@ If you would like to deactivate this online lookup, execute the following lines 
     sage: from admcycles.admcycles import set_online_lookup_default
     sage: set_online_lookup_default(False)
 
-If you have calculated and stored relations that are not yet in our database, we would be happy if you reach out so we can integrate them!
+If you want finer tuning of the cache, we refer to the documentation of the
+`file_cache module
+<https://modulispaces.gitlab.io/admcycles/file_cache.html>`_. If you have
+calculated and stored relations that are not yet in our database, we would be
+happy if you reach out so we can integrate them!
 
 Installation
 ------------
@@ -148,6 +153,44 @@ If you run Sage in Windows using cygwin, the path above should be a cygwin path
 and will looks something like
 ``/cygdrive/c/Users/You/Downloads/admcycles-master``.
 
+Using admcycles in a virtual Python environment (no SageMath installation required)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Create and activate a virtual environment::
+
+    $ python3 -m venv venv_admcycles
+    $ . venv_admcycles/bin/activate
+
+Install the package in the virtual environment::
+
+    $ pip install "git+https://gitlab.com/modulispaces/admcycles[passagemath]"
+
+This automatically installs the modularized parts of the Sage library that are
+needed by the package. (These modularized distributions are provided by
+https://github.com/passagemath.)
+
+Then, either start Python or IPython::
+
+    $ python3
+    >>> import sage.all__sagemath_groups
+    >>> from admcycles import *
+    >>> kappaclass(1,1,1).evaluate()
+    1/24
+
+Or start the Sage shell::
+
+    $ sage
+    Warning: sage.all is not available; this is a limited REPL.
+    sage: import sage.all__sagemath_groups
+    sage: from admcycles import *
+    sage: kappaclass(1,1,1).evaluate()
+    1/24
+
+The virtual environment is only active in the current shell / terminal session.
+When starting a new session, activate the virtual environment::
+
+    $ . venv_admcycles/bin/activate
+
 Example
 -------
 
@@ -184,6 +227,12 @@ minimal stratum H(2) in genus 2::
     sage: X = Stratum((2,))
     sage: X.euler_characteristic()
     -1/40
+
+The Euler characteristic of the minimal stratum Q(8) of quadratic differentials in genus 3 can be computed similarly::
+
+    sage: X = Stratum((8,), k=2)
+    sage: X.euler_characteristic()
+    25/24
 
 Here is a more advanced computation::
 
@@ -236,6 +285,7 @@ Authors
 - `Vincent Delecroix <http://www.labri.fr/perso/vdelecro/>`_
 - `Jason van Zelm <https://sites.google.com/view/jasonvanzelm>`_
 - `Jonathan Zachhuber <https://www.uni-frankfurt.de/50278800>`_
+- `Johannes Schwab <https://www.uni-frankfurt.de/115634639/Johannes_Schwab>`_
 
 Funding
 -------

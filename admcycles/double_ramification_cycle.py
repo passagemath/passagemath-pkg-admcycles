@@ -12,10 +12,12 @@ from .DR import interpolate
 import admcycles.DR as DR
 
 from sage.combinat.subset import Subsets
-from sage.arith.all import factorial
-from sage.functions.other import floor, ceil
+from sage.arith.misc import factorial
+from sage.functions.other import floor
 from sage.misc.misc_c import prod
-from sage.rings.all import PolynomialRing, QQ, ZZ
+from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
+from sage.rings.rational_field import Q as QQ
+from sage.rings.integer_ring import Z as ZZ
 from sage.modules.free_module_element import vector
 from sage.rings.polynomial.multi_polynomial_element import MPolynomial
 from sage.misc.cachefunc import cached_function
@@ -77,7 +79,7 @@ def DR_cycle_old(g, Avector, d=None, k=None, tautout=True, basis=False):
 #
 ############
 
-def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None, moduli='st', base_ring=QQ, spin=False):
+def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None, moduli='st', base_ring=QQ, spin=False, r_power=None):
     r"""Returns the k-twisted Double ramification cycle in genus g and codimension d
     for the partition Avector of k*(2g-2+n). If some elements of Avector are elements of a
     polynomial ring, compute DR-polynomial and substitute the entries of Avector - the result
@@ -115,6 +117,9 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
 
     - ``spin`` -- bool (default: `False`); if True, compute the spin DR-cycle, and
       the input ramification data has to be odd numbers
+
+    - ``r_power`` -- Integer (default: `None`); if not None, return the coefficient of a
+      particular power of the formal variable r
 
     EXAMPLES::
 
@@ -339,7 +344,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
     R = TautologicalRing(g, n, moduli, base_ring=base_ring)
     gens = tautgens(g, n, d, decst=True, moduli=moduli)
 
-    v = vector([DR_coeff_new(decs, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff, spin=spin) for decs in gens])
+    v = vector([DR_coeff_new(decs, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff, spin=spin, r_power=r_power) for decs in gens])
 
     if not chiodo_coeff:
         v *= 1 / ZZ(2)**d
@@ -409,20 +414,72 @@ def DR_coeff_setup(G, g, n, d, Avector, k, chiodo_coeff):
     return exp_list, given_weights, scalar_factor, exp_list_fine
 
 
-def DR_coeff_new(G, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff, spin=False):
-    gamma = G.gamma  # underlying stable graph of decstratum G
-    kappa, _ = G.poly.monom[0]
-    # kappa is a list of length = # vertices, of entries like [3,0,2] meaning that at this vertex there is a kappa_1^3 * kappa_3^2
-    # _ = psi is a dictionary and psi[3]=4 means there is a decoration psi^4 at marking/half-edge 3
+def DR_coeff_new(G, g, n, d, Avector, k=0, rpoly=False, chiodo_coeff=False, r_coeff=None, directweights=False, spin=False, r_power=None):
+    r"""
+    Computes the coefficient of the decorated stratum G in the DR-cycle.
 
-    if not chiodo_coeff and any(len(kalist) > 1 for kalist in kappa):
-        return 0  # vertices can only carry powers of kappa_1, no higher kappas allowed
+    For directweights= True, assume that G is a (pre)stable graph, and
+    Avector = exp_list, given_weights, where
 
-    # value from which on the Pixton-sum below will be polynomial in m
-    m0 = ceil(sum([abs(i) for i in Avector]) / ZZ(2)) + g * abs(k)
-    # TODO: verify this is still ok with chiodo_coeff
+      * exp_list = [c for each edge decorated with (-psi -psi')^(c-1)]
+      * given_weights = [weight(v) for v in gamma.vertices()]
+
+    and computes the (r=0)-coefficient of x^exp_list in the expression
+
+    r^(-h^1(G))/Aut(G) \sum_w \prod_{e in E(Gamma)} exp(w(h) w(h')/2 * x_e).
+
+    EXAMPLES::
+
+        sage: from admcycles.double_ramification_cycle import DR_coeff_new
+        sage: from admcycles import StableGraph
+        sage: gamma = StableGraph([0],[[1,2,3]],[(2,3)])
+        sage: DR_coeff_new(gamma,1,1,1,([1],[0]), directweights=True)
+        -1/24
+        sage: DR_coeff_new(gamma,1,1,1,([2],[0]), directweights=True)
+        -1/480
+        sage: gamma = StableGraph([0,0],[[1],[2]],[(1,2)])
+        sage: DR_coeff_new(gamma,0,0,1,([1],[7,-7]), directweights=True)
+        -49/4
+        sage: DR_coeff_new(gamma,0,0,0,([0],[7,-7]), directweights=True)
+        1/2
+
+    TESTS:
+
+    Check that https://gitlab.com/modulispaces/admcycles/-/issues/124 is
+    solved::
+
+        sage: from admcycles.admcycles import decstratum
+        sage: gamma = StableGraph([0, 1, 1], [[1, 2, 8], [4, 5, 9, 10], [3, 11]], [(8, 9), (10, 11)])
+        sage: G = decstratum(gamma)
+        sage: k, A = (-5, [-50, -50, 0, 0, 65])
+        sage: DR_coeff_new(G, 2, 5, 2, A,k,False,False,None)
+        902500
+        sage: (k-A[0]-A[1])^2 * (2*k-A[2])^2
+        902500
+    """
+    if directweights:
+        gamma = G
+        exp_list, given_weights = Avector
+        m0 = sum(abs(c) for c in given_weights)  # TODO: can probably be improved
+        scalar_factor = ZZ(1) / gamma.automorphism_number() / prod(factorial(c) for c in exp_list) * ZZ(2)**(-sum(exp_list))
+        exp_list_fine = None
+
+    else:
+        gamma = G.gamma  # underlying stable graph of decstratum G
+        kappa, _ = G.poly.monom[0]
+        # kappa is a list of length = # vertices, of entries like [3,0,2] meaning that at this vertex there is a kappa_1^3 * kappa_3^2
+        # _ = psi is a dictionary and psi[3]=4 means there is a decoration psi^4 at marking/half-edge 3
+
+        if not chiodo_coeff and any(len(kalist) > 1 for kalist in kappa):
+            return 0  # vertices can only carry powers of kappa_1, no higher kappas allowed
+
+        # value from which on the Pixton-sum below will be polynomial in m
+        m0 = (sum([abs(i) for i in Avector]) + (2 * g - 2 + n) * abs(k)) / ZZ(2) - abs(k)
+        # TODO: verify this is still ok with chiodo_coeff
+
+        exp_list, given_weights, scalar_factor, exp_list_fine = DR_coeff_setup(G, g, n, d, Avector, k, chiodo_coeff)
+
     h0 = gamma.num_edges() - gamma.num_verts() + 1  # first Betti number of the graph Gamma
-    exp_list, given_weights, scalar_factor, exp_list_fine = DR_coeff_setup(G, g, n, d, Avector, k, chiodo_coeff)
 
     if chiodo_coeff:
         deg = 2 * d
@@ -457,8 +514,16 @@ def DR_coeff_new(G, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff, spin=Fals
     # mpoly = interpolate(mrange, mvalues)
     if rpoly:
         if chiodo_coeff:
+            if r_power is not None:
+                if r_power > mpoly.degree():
+                    return 0
+                return mpoly.list()[r_power]
             return mpoly
         else:
+            if r_power is not None:
+                if r_power > mpoly.degree():
+                    return 0
+                return mpoly.list()[r_power] * scalar_factor
             return mpoly * scalar_factor
     if chiodo_coeff:
         return mpoly.subs(r=0)
@@ -618,7 +683,7 @@ def multivariate_interpolate(f, d, n, gridwidth=1, R=None, generator=None, grids
         # pvalex=pval
         if n == 1:  # avoid problems with multiplication of polynomial with vector
             mult = lagr / value
-            result += vector((e * mult for e in f(*pval)))
+            result += vector(e * mult for e in f(*pval))
         else:
             result += f(*pval) / value * lagr
     return result
