@@ -3,7 +3,6 @@ from pathlib import Path
 from copy import deepcopy
 import itertools
 import hashlib
-import os
 import pickle
 try:
     from collections.abc import Iterable

@@ -1,8 +1,3 @@
-try:
-    from collections.abc import Iterable
-except ImportError:
-    from collections import Iterable
-
 from sage.combinat.free_module import CombinatorialFreeModule
 from sage.misc.cachefunc import cached_function
 from sage.misc.misc_c import prod
@@ -20,11 +15,14 @@ from sage.arith.misc import multinomial
 from sage.combinat.integer_vector import IntegerVectors
 from sage.functions.other import factorial
 from sage.modules.free_module_element import vector
+from sage.categories.vector_spaces import VectorSpaces
+from sage.rings.cc import CC
+from sage.rings.real_mpfr import RR
 from copy import copy
 
 from admcycles.stable_graph import StableGraph
 from admcycles.admcycles import prodtautclass, psicl, onekppoly
-from admcycles import list_strata, TautologicalRing, psiclass, fundclass, lambdaclass
+from admcycles import list_strata, TautologicalRing, psiclass, lambdaclass
 from admcycles.algebras.combinatorial_frobenius_algebra import CombinatorialFrobeniusAlgebra
 
 import itertools
@@ -56,7 +54,7 @@ class CohFT:
             given. If V is a VectorSpace, a basis must be given.
         unit : a unit of the Frobenius algebra V, optional
         onindices : a boolean flag.
-            This should be true if Omega is implemented only on basis vectors and false if 
+            This should be true if Omega is implemented only on basis vectors and false if
             Omega is implemented on general elements on V, see Omega for details
 
         EXAMPLES::
@@ -85,12 +83,12 @@ class CohFT:
             raise ValueError('eta must be a non-degenerate pairing')
         self.V = V
         if isinstance(V, CombinatorialFreeModule):
-            if basis != None and basis != V.basis():
+            if basis is not None and basis != V.basis():
                 raise ValueError(
                     'For a CombinatorialFreeModule the basis argument must be left empty or equal to the canonical basis')
             self._basis = V.basis()
             self._indices = tuple(V.basis().keys())
-        elif basis == None:
+        elif basis is None:
             raise NotImplementedError
         else:
             self._basis = basis
@@ -189,7 +187,7 @@ class CohFT:
             sage: C.eta_eval(1,1)
             1
         """
-        if onindices == True:
+        if onindices:
             return self.eta[self._indices.index(a)][self._indices.index(b)]
         a = self._to_basis(a)
         b = self._to_basis(b)
@@ -229,7 +227,7 @@ class CohFT:
 
         g : the genus
         v : the list of n insertions
-            The entries represent elements of V. 
+            The entries represent elements of V.
             If onindices is true, the entries are elements of self.indices(), and represent the
             corresponding basis vectors. If onindices is false, the entries should be elements of V
             If onindices == None, then the code attempts to figure out whether onindices should
@@ -244,7 +242,7 @@ class CohFT:
             sage: from admcycles import fundclass
             sage: def Omega(g,a):
             ....:     return fundclass(g,len(a))
-            ....: 
+            ....:
             sage: Omega(2,[1,1,1])
             Graph :      [2] [[1, 2, 3]] []
             Polynomial : 1
@@ -261,7 +259,7 @@ class CohFT:
 
         """
         n = len(v)
-        if onindices == None:
+        if onindices is None:
             onindices = not all([i in self.V for i in v])
         if onindices:
             return self.Omega(g, tuple(v))
@@ -332,7 +330,7 @@ class CohFT:
         """
         if n <= 1:
             return True
-        d = self.V.rank()
+        # d = self.V.rank()
         vectors = itertools.product(*[self._indices for i in range(n)])
         switchdict = {1: 2, 2: 1}
         switchdict.update({i: i for i in range(3, n + 1)})
@@ -402,7 +400,7 @@ class CohFT:
     def check_pullback_separating(self, g, n):
         r"""
         For all partitions g = g_1 + g_2, n = n_1 + n_2 with 2g_i -2 + n_i + 1 > 0, let
-        q: M_{g_1,n_1 + 1} x M_{g_1,n_1 + 1} -> M_{g,n} be the glueing map. 
+        q: M_{g_1,n_1 + 1} x M_{g_1,n_1 + 1} -> M_{g,n} be the glueing map.
         Check whether Omega_{g,n} satisfies the CohFT condition for this glueing map.
 
         This function assumes S_n invariance
@@ -420,7 +418,7 @@ class CohFT:
             sage: from admcycles import fundclass
             sage: def Omega(g,a):
             ....:     return g*fundclass(g,len(a))
-            ....: 
+            ....:
             sage: C = CohFT(V,eta,Omega)
             sage: print(C.check_pullback_separating(2,3))
             False
@@ -474,7 +472,7 @@ class CohFT:
         * Glueing axiom for separating edges
         * Glueing axiom for non-separating edges
 
-        If the function is not Sn invariant, the second and third condition will 
+        If the function is not Sn invariant, the second and third condition will
         not be checked.
 
         INPUT:
@@ -490,7 +488,7 @@ class CohFT:
             sage: from admcycles import fundclass
             sage: def Omega(g,a):
             ....:     return g*fundclass(g,len(a))
-            ....: 
+            ....:
             sage: C = CohFT(V,eta,Omega)
             sage: C.analyze(2,1)
             Respects Sn action  True
@@ -498,7 +496,7 @@ class CohFT:
             Respects pullback along non-separating edges:  False
             sage: def Omega(g,a):
             ....:     return Hyperell(g,len(a))
-            ....: 
+            ....:
             sage: C = CohFT(V,eta,Omega)
             sage: C.analyze(2,1)
             Respects Sn action  True
@@ -726,7 +724,7 @@ class CohFT:
             R_prec = (Rmat[0][0]).prec()
             z = RRing.gens()[0]
             TR = TautologicalRing(g, n)
-            result = TR(0)
+            # result = TR(0)
 
             # Computing the universal formula for the edge insertions
             EdgeContPowerRing = PowerSeriesRing(
@@ -763,7 +761,7 @@ class CohFT:
                         QQ, 'p', num_gens=m, default_prec=3 * g - 3 + n + 1)
                 psis = PsiPowerRing.gens()
                 he_to_psis = {a: b for a, b in zip(half_edges, psis)}
-                psis_to_he = {b: a for a, b in zip(half_edges, psis)}
+                # psis_to_he = {b: a for a, b in zip(half_edges, psis)}
 
                 # Computing R(psi_i)(a_i) as an element of V[[psi_i]]
                 Rpsi_applied_to_ai = []
@@ -851,8 +849,8 @@ class CohFT:
         def TOmega(g, a):
             n = len(a)
             d = len(self._indices)
-            a_indices = [self._indices.index(ai) for ai in a]
-            z = T[0].parent().gens()[0]
+            # a_indices = [self._indices.index(ai) for ai in a]
+            # z = T[0].parent().gens()[0]
             TR = TautologicalRing(g, n)
             result = TR(0)
 
@@ -1128,7 +1126,7 @@ def powerseries_ring_subs(f, sub_vars, one=1):
     n = len(sub_vars)
     result = 0 * sub_vars[0]
     # print("substituting in ", f)
-    g = f
+    # g = f
     f = f.dict()
     for monomial in f:
         # print(n, monomial, f[monomial], [sub_vars[i]**(monomial if n == 1 else monomial[i]) for i in range(n)])
