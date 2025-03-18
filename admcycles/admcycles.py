@@ -6323,7 +6323,7 @@ def lambdaclass(d, g=None, n=None, pull=True):
       sage: R = TautologicalRing(1, 1)
       sage: R.lambdaclass(1)
       Graph :      [1] [[1]] []
-      Polynomial : 1/12*(kappa_1)_0 - 1/12*psi_1
+      Polynomial : -1/12*psi_1 + 1/12*(kappa_1)_0
       <BLANKLINE>
       Graph :      [0] [[3, 4, 1]] [(3, 4)]
       Polynomial : 1/24
@@ -6342,7 +6342,7 @@ def lambdaclass(d, g=None, n=None, pull=True):
       doctest:...: DeprecationWarning: Use of lambdaclass without specifying g,n is deprecated.
       See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
       Graph :      [1] [[1]] []
-      Polynomial : 1/12*(kappa_1)_0 - 1/12*psi_1
+      Polynomial : -1/12*psi_1 + 1/12*(kappa_1)_0
       <BLANKLINE>
       Graph :      [0] [[3, 4, 1]] [(3, 4)]
       Polynomial : 1/24
