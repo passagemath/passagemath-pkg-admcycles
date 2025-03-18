@@ -16,7 +16,7 @@ from sage.combinat.integer_vector import IntegerVectors
 from sage.functions.other import factorial
 from sage.modules.free_module_element import vector
 from sage.categories.vector_spaces import VectorSpaces
-from sage.rings.cc import CC
+from sage.rings.all import CC
 from sage.rings.real_mpfr import RR
 from copy import copy
 
