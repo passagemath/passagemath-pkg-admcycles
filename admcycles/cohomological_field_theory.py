@@ -891,7 +891,8 @@ class CohFT:
             mu : a matrix denoting the grading V -> V
             prec : required z-adic precision of R
         """
-        return Givental_Teleman_reconstruction_E_mu(E, mu, prec, k = (self.V).base_ring())
+        return Givental_Teleman_reconstruction_E_mu(E, mu, prec, k=(self.V).base_ring())
+
 
 def Givental_Teleman_reconstruction_E_mu(E, mu, prec, k=QQ):
     r"""
@@ -954,18 +955,21 @@ def Givental_Teleman_reconstruction_E_mu(E, mu, prec, k=QQ):
     elif k == CC or k == RR:
         kbar = CC
     else:
-        raise ValueError("We do not know how to take an algebraic closure of the field")
+        raise ValueError(
+            "We do not know how to take an algebraic closure of the field")
 
-    [E_transformed,P] = E.jordan_form(kbar, subdivide = False, transformation=True)
+    [E_transformed, P] = E.jordan_form(
+        kbar, subdivide=False, transformation=True)
     # E_transformed = P^{-1}EP
 
     mu_transformed = P.inverse() * mu * P
 
     R_transformed = [identity_matrix(d)]
-    for i in range(0,prec-1):
+    for i in range(0, prec - 1):
         # Equation to solve [E*, R[i+1]] = (mu + i)R[i]
         # First step: call invert_commutator(E*, -(mu +i)*R[i])
-        X = invert_commutator(E_transformed, -(mu_transformed+i)*R_transformed[i])
+        X = invert_commutator(
+            E_transformed, -(mu_transformed + i) * R_transformed[i])
         # Now R[i+1] = X on the off diagonal blocks (where each of the diagonal blocks
         # correspond to a single eigenvalue, not to generalised eigenspaces)
         # We know [E*,R[i+2]] is 0 on the diagonal blocks, so we must have that
@@ -973,78 +977,83 @@ def Givental_Teleman_reconstruction_E_mu(E, mu, prec, k=QQ):
         block_sizes_E = find_sizes_Jordan(E_transformed)
         # As mu is 0 on the diagonal blocks, we have that R[i+1] = (-mu*X)/(i+1) on the diagonal blocks
         # and X on the off-diagonal blocks
-        Y = (-mu_transformed*X)/(ZZ(i+1))
+        Y = (-mu_transformed * X) / (ZZ(i + 1))
         R_transformed += [[[X[i][j] for j in range(d)] for i in range(d)]]
         ind = 0
         for block_size in block_sizes_E:
             for j1 in range(ind, ind + block_size):
                 for j2 in range(ind, ind + block_size):
-                    R_transformed[i+1][j1][j2] = Y[j1][j2]
+                    R_transformed[i + 1][j1][j2] = Y[j1][j2]
             ind += block_size
-        R_transformed[i+1] = matrix(R_transformed[i+1])
+        R_transformed[i + 1] = matrix(R_transformed[i + 1])
     R = [P * i * P.inverse() for i in R_transformed]
-    R_rat = [matrix([[k(mat[i][j]) for j in range(d)] for i in range(d)]) for mat in R]
-    RRing = PowerSeriesRing(k,1, names = ['z']); z = RRing.gens()[0]
-    return sum(R_rat[i]*z**i for i in range(len(R)))
+    R_rat = [matrix([[k(mat[i][j]) for j in range(d)]
+                    for i in range(d)]) for mat in R]
+    RRing = PowerSeriesRing(k, 1, names=['z'])
+    z = RRing.gens()[0]
+    return sum(R_rat[i] * z**i for i in range(len(R)))
 
 
 def find_sizes_Jordan(A):
-    #find the sizes of diagonal blocks of matrix A in Jordan normal form
+    # find the sizes of diagonal blocks of matrix A in Jordan normal form
     J = A.jordan_form(QQbar, subdivide=False)
     if A != J:
         raise ValueError('A is not in Jordan normal form')
     k = []
     n = A.nrows()
     j = 0
-    eig = A[0,0]
-    #first find out the diagonal blocks
+    eig = A[0, 0]
+    # first find out the diagonal blocks
     for i in range(n):
-        if A[i,i] == eig:
-            j = j+1
+        if A[i, i] == eig:
+            j = j + 1
         else:
             k.append(j)
             j = 1
-            eig = A[i,i]
-        if i == n-1:
+            eig = A[i, i]
+        if i == n - 1:
             k.append(j)
     return k
 
-def invert_commutator(A,B):
-    #Solves the equation [A,X] = B given A and B square matrices. Here A must be given in Jordan Normal form.
-    #The solution X will be such that B - [A,X] has off-diagonal blocks vanishing. 
+
+def invert_commutator(A, B):
+    # Solves the equation [A,X] = B given A and B square matrices. Here A must be given in Jordan Normal form.
+    # The solution X will be such that B - [A,X] has off-diagonal blocks vanishing.
     if A != A.jordan_form(QQbar, subdivide=False):
         raise ValueError('A is not in Jordan normal form')
     n = A.nrows()
-    Bc = copy(B) #make copy of B to not mess B up
+    Bc = copy(B)  # make copy of B to not mess B up
     R = B.base_ring()
-    X = matrix(R,n)
+    X = matrix(R, n)
     k = find_sizes_Jordan(A)
-    r = len(k) #r is the number of distinct eigenvalues
-    #First kill off the off-diagonal blocks, i.e. the blocks corresponding to different eigenvalues
+    r = len(k)  # r is the number of distinct eigenvalues
+    # First kill off the off-diagonal blocks, i.e. the blocks corresponding to different eigenvalues
     for i in range(r):
         j = 0
-        while j<r:
+        while j < r:
             if j == i:
-                j = j+1
+                j = j + 1
                 if j == r:
                     break
-            #find boundaries of off-diagonal block (i,j)
+            # find boundaries of off-diagonal block (i,j)
             i1 = sum(k[s] for s in range(i))
-            i2 = i1+k[i]
+            i2 = i1 + k[i]
             j1 = sum(k[s] for s in range(j))
-            j2 = j1+k[j]
-            #now move through the block, starting in the bottom-left corner, killing that entry
-            #and adding the new terms to the element above and to the right
-            for l in range(i2-1,i1-1,-1):
-                for h in range(j1,j2):
-                    z = Bc[l,h]/(A[i1,i1] - A[j1,j1])
-                    X[l,h] = z
-                    Bc[l,h] = 0
-                    if l !=0:
-                        Bc[l-1,h] = Bc[l-1,h]- z*A[l-1,l] #if there is a 1 in the upper diagonal, get extra contribution
-                    if h !=n-1:
-                        Bc[l,h+1] = Bc[l,h+1] + z*A[h,h+1] #if there is a 1 in the upper diagonal, get extra contribution
-            j = j+1
+            j2 = j1 + k[j]
+            # now move through the block, starting in the bottom-left corner, killing that entry
+            # and adding the new terms to the element above and to the right
+            for l in range(i2 - 1, i1 - 1, -1):
+                for h in range(j1, j2):
+                    z = Bc[l, h] / (A[i1, i1] - A[j1, j1])
+                    X[l, h] = z
+                    Bc[l, h] = 0
+                    if l != 0:
+                        # if there is a 1 in the upper diagonal, get extra contribution
+                        Bc[l - 1, h] = Bc[l - 1, h] - z * A[l - 1, l]
+                    if h != n - 1:
+                        # if there is a 1 in the upper diagonal, get extra contribution
+                        Bc[l, h + 1] = Bc[l, h + 1] + z * A[h, h + 1]
+            j = j + 1
     return X
 
 
