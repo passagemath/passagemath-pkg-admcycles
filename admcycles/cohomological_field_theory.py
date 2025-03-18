@@ -884,13 +884,12 @@ class CohFT:
         reconstruction. The user must input the quantum multiplication by the Euler vector
         field and the grading mu: V -> V, both in matrix form.
 
-        INPUT:
+        INPUT::
 
-        E : a matrix representing quantum multiplication with the Euler vector field
-            E should be a matrix representing the quantum multiplication (E* ): V -> V.
-        mu : a matrix denoting the grading V -> V
-        prec : required z-adic precision of R
-
+            E : a matrix representing quantum multiplication with the Euler vector field
+                E should be a matrix representing the quantum multiplication (E* ): V -> V.
+            mu : a matrix denoting the grading V -> V
+            prec : required z-adic precision of R
         """
         return Givental_Teleman_reconstruction_E_mu(E, mu, prec, k = (self.V).base_ring())
 
@@ -903,13 +902,13 @@ def Givental_Teleman_reconstruction_E_mu(E, mu, prec, k=QQ):
     grading), then this R-matrix is the R-matrix guaranteed to exist by the Givental-Teleman
     reconstruction theory.
 
-    INPUT:
+    INPUT::
 
-    E : a matrix representing quantum multiplication with the Euler vector field
-        E should be a matrix representing the quantum multiplication (E* ): V -> V.
-    mu : a matrix denoting the grading V -> V
-    prec : required z-adic precision of R
-    k : the field the matrices are defined over
+        E : a matrix representing quantum multiplication with the Euler vector field
+            E should be a matrix representing the quantum multiplication (E* ): V -> V.
+        mu : a matrix denoting the grading V -> V
+        prec : required z-adic precision of R
+        k : the field the matrices are defined over
 
     EXAMPLES::
 
