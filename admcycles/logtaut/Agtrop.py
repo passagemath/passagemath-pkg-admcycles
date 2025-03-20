@@ -9,12 +9,10 @@ from sage.matrix.constructor import matrix
 from sage.modules.free_module_element import vector
 from sage.modules.free_quadratic_module_integer_symmetric import IntegralLattice
 from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
-from sage.quadratic_forms.quadratic_form import QuadraticForm
 
 
 # Section to monkey-patch in missing methods to IntegralLattice in older Sage versions
 # Check if minimum and short_vectors methods exist, and monkey patch them if not
-import inspect
 from sage.modules.free_quadratic_module_integer_symmetric import FreeQuadraticModule_integer_symmetric
 
 # Check if the methods are already available
