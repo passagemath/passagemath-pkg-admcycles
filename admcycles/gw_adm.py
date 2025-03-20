@@ -220,9 +220,18 @@ def stable_star_graph(graph_partition, outlying_vertices):
     and a list of partitions for its outlying vertices (as from ``discnonected_partitions``)
     return a tuple:
     
-      * gamma : Stable graph associated to these partitions
-      * 
+      * gamma : Stable graph associated to these partitions; the 0-th vertex is the root
+      * etadict : dictionary sending legs and half-edges of gamma to ramification orders
     """
+    if len(graph_partition) != len(outlying_vertices) + 1:
+        raise ValueError('length of graph_partition must be precisely one larger than length of outlying_vertices')
+    markings = sum(Ni for _, _, Ni in graph_partition[1:] , ())
+    n = max(markings + (0,))  # edges can start at (n+1, n+2), ...
+    genera = [graph_partition[0]]  # central vertex
+    legs = [[]]
+    edges = []
+    
+    gamma0 = StableGraph(genera, legs, edges)
 
 
 def hurwitz_cycle(g, muvec, etavec, d=None, gamma=None, alpha=None):
