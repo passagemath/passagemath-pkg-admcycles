@@ -7,6 +7,88 @@ from sage.matrix.constructor import matrix
 from sage.modules.free_module_element import vector
 from sage.modules.free_quadratic_module_integer_symmetric import IntegralLattice
 from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
+from sage.quadratic_forms.quadratic_form import QuadraticForm
+
+
+
+# Section to monkey-patch in missing methods to IntegralLattice in older Sage versions
+# Check if minimum and short_vectors methods exist, and monkey patch them if not
+import inspect
+from sage.modules.free_quadratic_module_integer_symmetric import FreeQuadraticModule_integer_symmetric
+
+# Check if the methods are already available
+has_minimum = hasattr(IntegralLattice, 'minimum') and callable(getattr(IntegralLattice, 'minimum'))
+has_short_vectors = hasattr(IntegralLattice, 'short_vectors') and callable(getattr(IntegralLattice, 'short_vectors'))
+
+# Monkey patch the methods if they don't exist
+if not has_minimum:
+    # Try to use cached_method (preferred) or fall back to cached_function
+    try:
+        from sage.misc.cachefunc import cached_method
+        
+        @cached_method
+        def minimum(self):
+            """
+            Return the minimum of this lattice.
+            
+            This is min{x^2 | x ∈ L\\{0}}
+            """
+            p, n = self.signature_pair()
+            if self.rank() == 0:
+                raise ValueError("the empty set does not have a minimum")
+            if n != 0:
+                from sage.rings.infinity import MinusInfinity
+                return MinusInfinity()
+            mpari = self.gram_matrix().__pari__().qfminim(None, 0)[1]
+            return mpari
+        
+        # Add the decorated method to the class
+        FreeQuadraticModule_integer_symmetric.minimum = minimum
+        
+    except ImportError:
+        # Fall back to cached_function
+        from sage.misc.cachefunc import cached_function
+        from sage.rings.infinity import MinusInfinity
+        
+        def _minimum(self):
+            p, n = self.signature_pair()
+            if self.rank() == 0:
+                raise ValueError("the empty set does not have a minimum")
+            if n != 0:
+                return MinusInfinity()
+            mpari = self.gram_matrix().__pari__().qfminim(None, 0)[1]
+            return mpari
+        
+        # Create a cached version and bind it to the class
+        FreeQuadraticModule_integer_symmetric.minimum = cached_function(_minimum)
+
+if not has_short_vectors:
+    def _short_vectors(self, n, **kwargs):
+        """
+        Return the short vectors of length < n.
+        
+        INPUT:
+        - ``n`` -- an integer
+        - further keyword arguments are passed on to
+          sage.quadratic_forms.short_vector_list_up_to_length.
+          
+        OUTPUT:
+        - a list L where L[k] is the list of vectors of lengths k
+        """
+        p, m = self.signature_pair()
+        if p * m != 0:
+            raise NotImplementedError("the lattice has to be positive definite")
+        e = 2
+        if m != 0:
+            e = -2
+        from sage.quadratic_forms.quadratic_form import QuadraticForm
+        q = QuadraticForm(e * self.gram_matrix())
+        short = q.short_vector_list_up_to_length(n, **kwargs)
+        return [[self(v * self.basis_matrix()) for v in L] for L in short]
+    
+    # Add the method to the class
+    FreeQuadraticModule_integer_symmetric.short_vectors = _short_vectors
+
 
 import itertools
 
@@ -338,13 +420,13 @@ def GL_stabilizer(f, list_out=True):
 
         sage: from admcycles.logtaut.Agtrop import GL_stabilizer, act
         sage: M = matrix([[2,1],[1,2]])
-        sage: L = GL_stabilizer(M); L
+        sage: L = GL_stabilizer(M); L.sort(); L
         [
-        [1 0]  [ 1 -1]  [ 0 -1]  [-1  0]  [-1  1]  [ 0  1]  [ 1  0]  [ 1 -1]
-        [0 1], [ 1  0], [ 1 -1], [ 0 -1], [-1  0], [-1  1], [ 1 -1], [ 0 -1],
+        [-1  0]  [-1  0]  [-1  1]  [-1  1]  [ 0 -1]  [ 0 -1]  [ 0  1]  [0 1]
+        [-1  1], [ 0 -1], [-1  0], [ 0  1], [-1  0], [ 1 -1], [-1  1], [1 0],
         <BLANKLINE>
-        [ 0 -1]  [-1  0]  [-1  1]  [0 1]
-        [-1  0], [-1  1], [ 0  1], [1 0]
+        [ 1 -1]  [ 1 -1]  [1 0]  [ 1  0]
+        [ 0 -1], [ 1  0], [0 1], [ 1 -1]
         ]
         sage: [O*M*O.transpose() for O in L]
         [
@@ -380,7 +462,7 @@ def GL_stabilizer(f, list_out=True):
         assert O.is_finite()
         return [matrix(m) for m in O]
     elif isinstance(f, ConvexRationalPolyhedralCone):
-        barycenter = sum(f.rays(), f.ambient_vector_space().zero())
+        barycenter = sum(f.rays(), f.lattice().zero())
         M = vect_to_mat(barycenter)
         O = GL_stabilizer(M)
         S = set([vector(r) for r in f.rays()])
@@ -506,3 +588,138 @@ def cover_fundamental_domain(conelist, r=1):
                 # print(C, F, G)
                 return False
     return True
+
+def mu_invariant(Q):
+    r"""
+    For a pos. def. matrix Q over ZZ returns min(Q(v): v != 0 integer vector).
+
+        EXAMPLES::
+
+        sage: from admcycles.logtaut.Agtrop import mu_invariant, principal_Q_matrix
+        sage: mu_invariant(diagonal_matrix([3,3,5,4]))
+        3
+        sage: mu_invariant(principal_Q_matrix(5))
+        2
+    """
+    L = IntegralLattice(Q)
+    return L.minimum()
+
+def sigma_cone_generators(Q):
+    r"""
+    Return the generators of the cone sigma[Q] from the perfect cone decomposition.
+
+    EXAMPLES::
+
+        sage: from admcycles.logtaut.Agtrop import sigma_cone_generators, principal_Q_matrix
+        sage: sigma_cone_generators(principal_Q_matrix(2))
+        [
+        [0 0]  [ 1 -1]  [1 0]
+        [0 1], [-1  1], [0 0]
+        ]
+        sage: sigma_cone_generators(identity_matrix(2))
+        [
+        [0 0]  [1 0]
+        [0 1], [0 0]
+        ]
+    """
+    L = []
+    for v in Mvecs(Q):
+        M = matrix(v).transpose() * matrix(v)
+        L.append(M)
+    return L
+
+def Mvecs(Q, modsign=True):
+    r"""
+    Return the list of vectors on which Q takes minimal value, up to sign.
+
+    EXAMPLES::
+
+        sage: from admcycles.logtaut.Agtrop import Mvecs, bad_Q_matrix, principal_Q_matrix
+        sage: Mvecs(matrix(ZZ, [[2,0],[0,1]]))
+        [(0, 1)]
+        sage: Mvecs(matrix(ZZ, [[2,0],[0,1]]), modsign=False)
+        [(0, 1), (0, -1)]
+        sage: Mvecs(bad_Q_matrix(4))
+        [(0, 0, 0, 1),
+         (1, 0, 0, -1),
+         (0, 0, 1, -1),
+         (1, 1, -1, -1),
+         (0, 1, 0, -1),
+         (1, 1, 0, -1),
+         (0, 1, 0, 0),
+         (1, 1, -1, 0),
+         (0, 1, -1, 0),
+         (0, 0, 1, 0),
+         (1, 0, -1, 0),
+         (1, 0, 0, 0)]
+        sage: Mvecs(principal_Q_matrix(3))
+        [(0, 0, 1), (1, 0, -1), (0, 1, -1), (0, 1, 0), (1, -1, 0), (1, 0, 0)]
+    """
+    mu = mu_invariant(Q)
+    L = IntegralLattice(Q).short_vectors(mu+1)[mu]
+    if modsign:
+        return [v for v in L if v[v.nonzero_positions()[0]]>0]
+    return L
+    
+
+def sigma_cone(Q):
+    r"""
+    Return the cone sigma[Q] of the perfect cone decomposition.
+
+    EXAMPLES::
+
+        sage: from admcycles.logtaut.Agtrop import sigma_cone, principal_Q_matrix
+        sage: sigma_cone(identity_matrix(2)).rays()
+        N(0, 0, 1),
+        N(1, 0, 0)
+        in 3-d lattice N
+        sage: sigma_cone(principal_Q_matrix(3))
+        6-d cone in 6-d lattice N
+        sage: C1 = sigma_cone(principal_Q_matrix(3)); C1
+        6-d cone in 6-d lattice N
+        sage: C1.rays()
+        N(0,  0,  0, 0,  0, 1),
+        N(1,  0, -1, 0,  0, 1),
+        N(0,  0,  0, 1, -1, 1),
+        N(0,  0,  0, 1,  0, 0),
+        N(1, -1,  0, 1,  0, 0),
+        N(1,  0,  0, 0,  0, 0)
+        in 6-d lattice N
+    """
+    return Cone([mat_to_vect(M) for M in sigma_cone_generators(Q)])
+
+def bad_Q_matrix(g):
+    r"""
+    Return the bad gxg matrix Q such that sigma(Q) is non-simplicial for g>=4.
+
+    EXAMPLES::
+
+        sage: from admcycles.logtaut.Agtrop import bad_Q_matrix
+        sage: bad_Q_matrix(4)
+        [2 0 1 1]
+        [0 2 1 1]
+        [1 1 2 1]
+        [1 1 1 2]
+    """
+    M = matrix(ZZ, [[1 for i in range(g)] for j in range(g)])
+    M[0,1]=0
+    M[1,0]=0
+    for i in range(g):
+        M[i,i]=2
+    return M
+
+def principal_Q_matrix(g):
+    r"""
+    Return the gxg matrix associated to the principal cone.
+
+    EXAMPLES::
+
+        sage: from admcycles.logtaut.Agtrop import principal_Q_matrix
+        sage: principal_Q_matrix(5)
+        [2 1 1 1 1]
+        [1 2 1 1 1]
+        [1 1 2 1 1]
+        [1 1 1 2 1]
+        [1 1 1 1 2]
+    """
+    return matrix(QQ, [[2 if i == j else 1 for i in range(g)] for j in range(g)])
