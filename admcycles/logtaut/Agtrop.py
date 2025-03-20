@@ -463,8 +463,8 @@ def GL_stabilizer(f, list_out=True):
         barycenter = sum(f.rays(), f.lattice().zero())
         M = vect_to_mat(barycenter)
         O = GL_stabilizer(M)
-        S = set([vector(r) for r in f.rays()])
-        return [o for o in O if set([vector(act(o, r), immutable=True) for r in S]) == S]
+        S = set([tuple(r) for r in f.rays()])
+        return [o for o in O if set([tuple(act(o, vector(r))) for r in S]) == S]
 
 
 def GL_n_ZZ_enumerate(n, C=None, r=1):
