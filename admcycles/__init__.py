@@ -1,7 +1,10 @@
 # -*- coding: utf-8 -*-
 
 # to avoid running into trouble when admcycles is run from Python
-import sage.all
+try:
+    import sage.all
+except ImportError:
+    import sage.all__sagemath_modules
 
 from .stable_graph import StableGraph
 

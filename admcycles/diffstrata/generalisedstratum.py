@@ -442,10 +442,7 @@ class GeneralisedStratum(SageObject):
         The generators of the group G.
         """
         orbits = self.deck_orbits()
-        gens = []
-        for o in orbits:
-            gens.append({p: self.deck[p] for p in o})
-        return gens
+        return [{p: self.deck[p] for p in o} for o in orbits]
 
     def G(self):
         r"""
@@ -3691,7 +3688,7 @@ class GeneralisedStratum(SageObject):
         if leg is None:
             l_xi, level_leg = L.xi_with_leg(with_leg=True, quiet=quiet)
         else:
-            if not (leg in leg_dict):
+            if leg not in leg_dict:
                 raise ValueError('Leg %r is not on level %r of %r!' %
                                  (leg, l, enh_profile))
             level_leg = leg_dict[leg]

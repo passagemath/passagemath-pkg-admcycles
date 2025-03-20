@@ -234,8 +234,8 @@ class PicGraph(StableGraph):
                     if self.genera()[vertn] == 0:
                         HH = self.legs()[vertn]
                         if len(HH) == 2:
-                            if not HH[0] in MM and not HH[1] in MM:
-                                if not self.multideg[vertn] in [0, -1]:
+                            if HH[0] not in MM and HH[1] not in MM:
+                                if self.multideg[vertn] not in [0, -1]:
                                     return False
             return True
 
@@ -907,18 +907,34 @@ def quasi_stable_multidegree_list(G, v, td=0):
         sage: from admcycles import StableGraph
         sage: from admcycles.logtaut.picgraph import GraphStabilitySpace, quasi_stable_multidegree_list
         sage: V = GraphStabilitySpace(1, 2)
-        sage: phi = V(0, {(1,2): 1/3, (1,): 2, (2,): -2})
+        sage: phi = V(0, {(1,2): 1/3, (1,): 2.1, (2,): -2.1})
         sage: G = StableGraph([0,0], [[1, 3, 5], [2, 4, 6]], [(3,4), (5,6)])
         sage: quasi_stable_multidegree_list(G, phi)
-        [[(0, 2), (0, -2)] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] []]
+        [[(0, 2), (0, -2)] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] [],
+         [(0, 3), (0, -3)] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] [],
+         [(0, 3), (0, -2)] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] [(3, 4)],
+         [(0, 3), (0, -2)] [[1, 3, 5], [2, 4, 6]] [(3, 4), (5, 6)] [(5, 6)]]
+
+    TESTS:
+
+    Verify that graph with one vertex has a stable multidegree::
+
+        sage: V = GraphStabilitySpace(2,0)
+        sage: phi=V.zero()
+        sage: gamma = StableGraph([0],[[1,2,3,4]],[(1,2),(3,4)])
+        sage: quasi_stable_multidegree_list(gamma, phi)
+        [[(0, 0)] [[1, 2, 3, 4]] [(1, 2), (3, 4)] [],
+         [(0, 1)] [[1, 2, 3, 4]] [(1, 2), (3, 4)] [(1, 2)],
+         [(0, 1)] [[1, 2, 3, 4]] [(1, 2), (3, 4)] [(3, 4)],
+         [(0, 2)] [[1, 2, 3, 4]] [(1, 2), (3, 4)] [(1, 2), (3, 4)]]
     """
     # Not trying to do this at all efficiently for now; just want something that works.
     # valence_list = [len(stuff) for stuff in G.legs()]
-    valence_list = [G.subset_valence([asd]) for asd in range(G.num_verts())]
+    valence_list = [G.num_legs(asd) for asd in range(G.num_verts())]
     if isinstance(v, Integer):
         weight_list = [list(range(1 - x, x)) for x in valence_list]
     else:
-        weight_list = [list(range(floor(v.weight(G, i) - x / ZZ(2)), ceil(v.weight(G, i) + x / ZZ(2))))
+        weight_list = [list(range(floor(v.weight(G, i) - x / ZZ(2)), ceil(v.weight(G, i) + x / ZZ(2)) + 1))
                        for i, x in enumerate(valence_list)]  # [[a for a in range(1-x,x)] for x in valence_list]
     edge_subsets = powerset(G.edges())
     output = []
@@ -1250,12 +1266,11 @@ def KassPagani_basis(g, n):
         sage: KassPagani_basis(5, 0)
         [(1, ()), (2, ())]
     """
-    assert (2 * g - 2 + n > 0)
-    output = []
+    assert 2 * g - 2 + n > 0
     if n == 0:
-        for h in range(1, (g - 1) // 2 + 1):
-            output.append((h, ()))
+        output = [(h, ()) for h in range(1, (g - 1) // 2 + 1)]
     else:
+        output = []
         for h in range(g + 1):
             for m in powerset(range(2, n + 1)):
                 m.append(1)
@@ -1268,8 +1283,7 @@ def KassPagani_basis(g, n):
         nmax = n - 1
     else:
         nmax = n
-    for i in range(1, nmax + 1):
-        output.append((i,))
+    output.extend((i,) for i in range(1, nmax + 1))
     return output
 
 
@@ -1991,9 +2005,8 @@ def subdivided_edges_to_lin_combs_of_edges(G, EG, FF):
     B = EG.cycle_basis()
     flow_span_basis = []
     for gamma in B:
-        Dvect = []
-        for e in range(nEtilde):
-            Dvect.append(FF[EG.edges()[e][0]] * gamma[e])
+        Dvect = [FF[EG.edges()[e][0]] * gamma[e]
+                 for e in range(nEtilde)]
         # for i in range(len(gamma)):
         #     Dvect.append(gamma[i] * FF[EG.edges()[i][0]])
         flow_span_basis.append(Dvect)

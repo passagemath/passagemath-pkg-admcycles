@@ -14,9 +14,12 @@ from admcycles.DR import X, MODULI_ST, MODULI_RT, MODULI_CT, MODULI_SM, single_s
 from admcycles import TautologicalRing
 
 # from sage.combinat.subset import Subsets
-from sage.arith.all import factorial, lcm
+from sage.arith.misc import factorial
+from sage.arith.functions import lcm
 from sage.functions.other import ceil
-from sage.rings.all import PolynomialRing, QQ, ZZ
+from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
+from sage.rings.rational_field import Q as QQ
+from sage.rings.integer_ring import Z as ZZ
 from sage.modules.free_module_element import vector
 # from sage.rings.polynomial.polynomial_ring import polygen
 from sage.rings.polynomial.multi_polynomial_element import MPolynomial
@@ -146,31 +149,27 @@ def rspin_coeff(num, g, r, n=0, dvector=(), r_coeff=None, step=1,
 
 def rspin_compute(g, r, n=0, dvector=(), r_coeff=None,
                   step=1, m0=-1, deg=-1, moduli_type=MODULI_ST):
-    answer = []
     markings = tuple(range(1, n + 1))
-    for i in range(num_strata(g, r, markings, moduli_type)):
-        answer.append(rspin_coeff(i, g, r, n, dvector,
-                      r_coeff, step, m0, deg, moduli_type))
+    answer = [rspin_coeff(i, g, r, n, dvector,
+                          r_coeff, step, m0, deg, moduli_type)
+              for i in range(num_strata(g, r, markings, moduli_type))]
     return vector(answer)
 
 
 def rspin_degree_test(g, r, n=0, dvector=(), step=1,
                       m0=-1, deg=-1, moduli_type=MODULI_ST):
-    answer = []
     markings = tuple(range(1, n + 1))
-    for i in range(num_strata(g, r, markings, moduli_type)):
-        answer.append(rspin_coeff(i, g, r, n, dvector,
-                      step, m0, deg, moduli_type).degree(X))
-    return answer
+    return [rspin_coeff(i, g, r, n, dvector,
+                        step, m0, deg, moduli_type).degree(X)
+            for i in range(num_strata(g, r, markings, moduli_type))]
 
 
 def rspin_constant(g, r, n=0, dvector=(), step=1, m0=-
                    1, deg=-1, moduli_type=MODULI_ST):
-    answer = []
     markings = tuple(range(1, n + 1))
-    for i in range(num_strata(g, r, markings, moduli_type)):
-        answer.append(rspin_coeff(i, g, r, n, dvector,
-                      step, m0, deg, moduli_type).subs(X=0))
+    answer = [rspin_coeff(i, g, r, n, dvector,
+                          step, m0, deg, moduli_type).subs(X=0)
+              for i in range(num_strata(g, r, markings, moduli_type))]
     return vector(answer)
 
 

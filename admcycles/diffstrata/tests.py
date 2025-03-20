@@ -770,7 +770,7 @@ class C3_coefficient_hunter:
         self.var_list = list(t)
         self.M = None
         self.constants = []
-        if not (sig is None):
+        if sig is not None:
             self.add_stratum(sig)
 
     def add_stratum(self, sig):

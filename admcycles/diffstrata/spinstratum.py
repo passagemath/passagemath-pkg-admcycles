@@ -9,10 +9,10 @@ cf. [KZ03]_ and [Boi15]_
 from copy import deepcopy
 import sage.misc.persist
 
-from sage.rings.all import QQ
+from sage.rings.rational_field import Q as QQ
 from sage.matrix.constructor import matrix, vector
 from sage.misc.cachefunc import cached_function
-from sage.combinat.all import SetPartitions
+from sage.combinat.set_partition import SetPartitions
 
 import admcycles.admcycles
 import admcycles.stratarecursion
@@ -253,7 +253,7 @@ class SpinStratum(GeneralisedStratum):
             5/24
 
         """
-        if not self.eff_pair_res == []:
+        if self.eff_pair_res != []:
             # print("removing pair res")
             res_cond = deepcopy(self._res_cond)
             lost_rc = res_cond.pop()
@@ -264,18 +264,15 @@ class SpinStratum(GeneralisedStratum):
             elgt = new_AG.as_taut() * (new_stratum.res_stratum_class(lost_rc) +
                                        new_stratum.xi_with_leg() -
                                        new_stratum.xi_with_leg(leg))
-            temp_psi_list = []
-            for a in elgt._psi_list:
-                if all(kappa % 2 != 0
-                       for e, kappa in a[1]._G.LG.prongs_list()):
-                    temp_psi_list.append(a)
+            temp_psi_list = [a for a in elgt._psi_list
+                             if all(kappa % 2
+                                    for e, kappa in a[1]._G.LG.prongs_list())]
             psi_list = [(c, AG_with_spin(new_stratum,
                         AG._enh_profile, AG._leg_dict))
                         for c, AG in temp_psi_list]
             elgt_odd_enh = ELGT_with_spin(new_stratum, psi_list)
             # print(str(elgt_odd_enh))
-            result = elgt_odd_enh
-            return result
+            return elgt_odd_enh
         else:
             raise NotImplementedError
 

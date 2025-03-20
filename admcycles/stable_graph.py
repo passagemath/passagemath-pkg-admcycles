@@ -15,8 +15,8 @@ from sage.rings.integer_ring import ZZ
 from sage.modules.free_module import FreeModule
 from sage.functions.other import floor
 from sage.graphs.graph import Graph
-from sage.rings.all import Integer
-from sage.arith.all import factorial
+from sage.rings.integer import Integer
+from sage.arith.misc import factorial
 from sage.groups.perm_gps.permgroup_named import SymmetricGroup
 
 from sage.plot.polygon import polygon2d
@@ -921,11 +921,9 @@ class StableGraph(SageObject):
         # NOTE: this is too much generators. It is enough to move around the multiple
         # edges in each orbit of the vertex automorphism group.
         S = SymmetricGroup(legs)
-        gens = []
-        for g in self.vertex_automorphism_group().gens():
-            gens.append(self.vertex_automorphism_lift(g, S))
-        for g in self.leg_automorphism_group_vertex_stabilizer().gens():
-            gens.append(g)
+        gens = [self.vertex_automorphism_lift(g, S)
+                for g in self.vertex_automorphism_group().gens()]
+        gens.extend(self.leg_automorphism_group_vertex_stabilizer().gens())
 
         return S.subgroup(gens, *args, **kwds)
 
@@ -1523,7 +1521,7 @@ class StableGraph(SageObject):
             for M in Subsets(set(self._legs[v])):
                 if (g1 == 0 and len(M) < 2) or \
                    (g == g1 and l - len(M) < 2) or \
-                   (2 * g1 == g and l > 0 and (not self._legs[v][0] in M)):
+                   (2 * g1 == g and l > 0 and (self._legs[v][0] not in M)):
                     continue
                 G = self.copy()
                 G.degenerate_sep(v, g1, M)

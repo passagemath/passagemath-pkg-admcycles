@@ -7,12 +7,14 @@ This is following the papers [FaPa18]_ by Farkas-Pandharipande and [Sch18]_ by S
 from collections.abc import Iterable
 from copy import deepcopy
 import itertools
+from packaging.version import Version
 
-from sage.misc.misc import subsets
+from sage.env import SAGE_VERSION
 from sage.combinat.integer_vector import IntegerVectors
 from sage.combinat.partition import Partitions
 from sage.misc.misc_c import prod
-from sage.rings.all import ZZ, QQ
+from sage.rings.integer_ring import Z as ZZ
+from sage.rings.rational_field import Q as QQ
 from sage.misc.cachefunc import cached_function
 from sage.combinat.words.word import Word
 from sage.functions.other import ceil
@@ -25,6 +27,17 @@ import admcycles.diffstrata.sig
 import admcycles.diffstrata.generalisedstratum
 import admcycles.diffstrata.spinstratum
 from .tautological_ring import TautologicalRing
+
+
+sage_version = Version(SAGE_VERSION)
+
+# Stuff moved inside sage
+# https://github.com/sagemath/sage/pull/35564
+# https://groups.google.com/g/sage-release/c/J6mGYH56FKA
+if sage_version >= Version('10.1.beta4'):
+    from sage.combinat.subset import subsets
+else:
+    from sage.misc.misc import subsets
 
 # Given a genus g, an order k and a partition mu of k(2g-2), twistenum
 # returns a list of graphs with twists
@@ -105,11 +118,8 @@ def SetPart(S, s):
     if s == 1:
         return [[S]]
 
-    resu = []
-    for T in subsets(S):
-        for r in SetPart(S - set(T), s - 1):
-            resu.append([set(T)] + r)
-    return resu
+    return [[set(T)] + r for T in subsets(S)
+            for r in SetPart(S - set(T), s - 1)]
 
 
 def twistenum(g, k, mu):

@@ -555,9 +555,9 @@ class LevelGraph(SageObject):
 
             LG = admcycles.diffstrata.levelgraph.LevelGraph(genera, legs, edges, poleorders, levels, 1, self.k, deck)
             # now we need to iterate over all criss-cross variants
-            for cc in LG.list_all_criss_cross_unique():
-                if cc.is_connected():
-                    covers.append((cc, ldict))
+            covers.extend((cc, ldict)
+                          for cc in LG.list_all_criss_cross_unique()
+                          if cc.is_connected())
 
         return covers
 
@@ -999,9 +999,7 @@ class LevelGraph(SageObject):
                     group.append(g)
                 deck_o = {i: self.deck[j] for i, j in deck_o.items()}
         for g in group:
-            new_edges = []
-            for e in self.edges:
-                new_edges.append((g[e[0]], e[1]))
+            new_edges = [(g[e[0]], e[1]) for e in self.edges]
             yield LevelGraph(self.genera, self.legs, new_edges, self.poleorders, self.levels, self.k, self.cover_of_k, self.deck)
 
     #################################################################

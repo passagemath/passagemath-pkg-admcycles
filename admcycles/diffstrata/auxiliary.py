@@ -273,7 +273,7 @@ def adm_key(k, sig, psis):
         psi_old_i = old_i + 1
         sorted_sig.append(order)
         if psi_old_i in psis:
-            assert not (psi_new_i in sorted_psis)
+            assert psi_new_i not in sorted_psis
             psi_exp = psis[psi_old_i]
             sorted_psis[psi_new_i] = psi_exp
             psi_by_order[order].append(psi_exp)

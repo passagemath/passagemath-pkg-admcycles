@@ -19,8 +19,10 @@ from sage.categories.pushout import ConstructionFunctor
 from sage.categories.algebras import Algebras
 from sage.categories.rings import Rings
 
-from sage.arith.all import factorial, bernoulli, multinomial
-from sage.combinat.all import Partitions
+from sage.arith.misc import factorial
+from sage.arith.misc import bernoulli
+from sage.arith.misc import multinomial
+from sage.combinat.partition import Partitions
 from sage.combinat.integer_vector import IntegerVectors
 from sage.rings.ring import Algebra
 from sage.rings.integer_ring import ZZ
@@ -2440,14 +2442,16 @@ class TautologicalRing(UniqueRepresentation, Algebra):
 
         from .DR import all_strata
         from .admcycles import Graphtodecstratum
-        res = []
+        moduli = get_moduli(self._moduli, DRpy=True)
         if self._markings and self._markings[-1] == self._n:
-            for stratum in all_strata(self._g, r, tuple(range(1, self._n + 1)), moduli_type=get_moduli(self._moduli, DRpy=True)):
-                res.append(self.element_class(self, [Graphtodecstratum(stratum)]))
-        else:
-            for stratum in all_strata(self._g, r, tuple(range(1, self._n + 1)), moduli_type=get_moduli(self._moduli, DRpy=True)):
-                res.append(self.element_class(self, [Graphtodecstratum(stratum).rename_legs({i + 1: j for i, j in enumerate(self._markings)})]))
-        return res
+            return [self.element_class(self, [Graphtodecstratum(stratum)])
+                    for stratum in all_strata(self._g, r,
+                                              tuple(range(1, self._n + 1)),
+                                              moduli_type=moduli)]
+        return [self.element_class(self, [Graphtodecstratum(stratum).rename_legs({i + 1: j for i, j in enumerate(self._markings)})])
+                for stratum in all_strata(self._g, r,
+                                          tuple(range(1, self._n + 1)),
+                                          moduli_type=moduli)]
 
     # NOTE: by convention we make gens return a tuple. We do not use the generic gens
     # which performs some caching and does not allow extra arguments.
@@ -2893,6 +2897,100 @@ class TautologicalRing(UniqueRepresentation, Algebra):
             raise ValueError('the number of entries of d equal the total number of marked points')
         from .GRRcomp import generalized_lambda
         return self(generalized_lambda(deg, l, d, a, self._g, self._n))
+
+    def cotangent_chern_class(self, d):
+        r"""
+        Return the d-th Chern class of the cotangent bundle of the moduli space.
+
+        This represents the Chern class of the ordinary cotangent bundle on the moduli
+        space of curves.
+
+        INPUT:
+
+        - ``d`` -- non-negative integer; degree of the Chern class
+
+        OUTPUT:
+
+        A tautological class representing the d-th Chern class of the cotangent bundle.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2, 0)
+            sage: R.cotangent_chern_class(1)
+            Graph :      [2] [[]] []
+            Polynomial : 13/12*(kappa_1)_0
+            <BLANKLINE>
+            Graph :      [1] [[2, 3]] [(2, 3)]
+            Polynomial : -11/24
+            <BLANKLINE>
+            Graph :      [1, 1] [[2], [3]] [(2, 3)]
+            Polynomial : -11/24
+
+            sage: R = TautologicalRing(1, 1)
+            sage: (-1)^1 * R.cotangent_chern_class(1).evaluate()  # = chiorb(Mbar_1,1)
+            5/12
+
+            sage: R = TautologicalRing(0, 4)
+            sage: (-1)^1 * R.cotangent_chern_class(1).evaluate()  # = chiorb(Mbar_0,4)
+            2
+        """
+        from admcycles.chernclasses import chernclass
+        return self(chernclass(self._g, self._n, d))
+
+    def log_cotangent_chern_class(self, d):
+        r"""
+        Return the d-th Chern class of the logarithmic cotangent bundle of the moduli space.
+
+        The logarithmic cotangent bundle is the cotangent bundle with logarithmic poles along
+        the boundary divisors.
+
+        These classes are also related to double ramification cycles with specific parameters.
+
+        INPUT:
+
+        - ``d`` -- non-negative integer; degree of the Chern class
+
+        OUTPUT:
+
+        A tautological class representing the d-th Chern class of the logarithmic cotangent bundle.
+
+        EXAMPLES::
+
+            sage: from admcycles import TautologicalRing
+            sage: R = TautologicalRing(2, 0)
+            sage: R.log_cotangent_chern_class(1)
+            Graph :      [2] [[]] []
+            Polynomial : 13/12*(kappa_1)_0
+            <BLANKLINE>
+            Graph :      [1] [[2, 3]] [(2, 3)]
+            Polynomial : 1/24
+            <BLANKLINE>
+            Graph :      [1, 1] [[2], [3]] [(2, 3)]
+            Polynomial : 1/24
+
+            sage: R = TautologicalRing(1, 1)
+            sage: (-1)^1 * R.log_cotangent_chern_class(1).evaluate()  # = chiorb(Mcal_1,1)
+            -1/12
+
+            sage: from admcycles.double_ramification_cycle import DR_cycle
+            sage: R = TautologicalRing(1, 2)
+            sage: d = 2
+            sage: A = R.log_cotangent_chern_class(d)
+            sage: B = (-1)**d * DR_cycle(1, [0, 0], chiodo_coeff=True, k=-1, r_coeff=1, d=d)
+            sage: A == B
+            True
+
+            sage: for g, n in [(0,4), (1,1), (2,0)]:
+            ....:     dim = 3*g-3+n
+            ....:     R = TautologicalRing(g, n)
+            ....:     print(g, n, R.log_cotangent_chern_class(dim).evaluate())
+            0 4 1
+            1 1 1/12
+            2 0 1/240
+        """
+        from admcycles.chernclasses import chernlogclass
+        return self(chernlogclass(self._g, self._n, d))
 
     def differential_stratum(self, k, mu, virt=False, res_cond=(), xi_power=0, method='pull'):
         r"""
