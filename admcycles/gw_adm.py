@@ -72,15 +72,15 @@ def star_shaped_graphs(g,n,muvec,h=0,d=None):
 
         sage: from admcycles.gw_adm import star_shaped_graphs
         sage: star_shaped_graphs(2, 0, [[1], [1]], d=1)
-        [(0, (1, [1], ()), (1, [1], ())), (0, (2, [1], ()))]
+        [(0, (2, [1], ())), (0, (1, [1], ()), (1, [1], ()))]
         sage: [len(list(star_shaped_graphs(g, 0, [], d=1))) == len(Partitions(g)) for g in range(2,9)]
         [True, True, True, True, True, True, True]
         sage: star_shaped_graphs(2, 0, [[2], [2]])
-        [(1, (0, [2], ()), (1, [2], ())),
+        [(2, (0, [2], ()), (0, [2], ()), (0, [2], ()), (0, [2], ())),
+         (1, (0, [2], ()), (1, [2], ())),
+         (1, (0, [1, 1], ()), (0, [2], ()), (0, [2], ())),
          (0, (1, [1, 1], ())),
-         (0, (0, [1, 1], ()), (0, [1, 1], ())),
-         (2, (0, [2], ()), (0, [2], ()), (0, [2], ()), (0, [2], ())),
-         (1, (0, [1, 1], ()), (0, [2], ()), (0, [2], ()))]
+         (0, (0, [1, 1], ()), (0, [1, 1], ()))]
     """
     if d is None:
         if not muvec:
@@ -126,7 +126,7 @@ def star_shaped_graphs(g,n,muvec,h=0,d=None):
                             if not all(2*gi-2+d+len(etai)+len(Ni)>0 for gi, etai, Ni in cand_vect):
                                 continue
                             resultlist.append((g0, *sorted(cand_vect)))
-    return list(set(resultlist))
+    return sorted(set(resultlist), reverse=True)
 
 def aut_star_shaped_graph(gamma):
     r"""
@@ -140,28 +140,28 @@ def aut_star_shaped_graph(gamma):
         ....:     print(f'Graph partition: {gamma}')
         ....:     print(f'Automorphism number : {aut_star_shaped_graph(gamma)}')
         ....:
-        Graph partition: (0, (2, [1, 1], ()))
-        Automorphism number : 2
-        Graph partition: (0, (0, [1, 1], ()), (0, [1, 1], ()), (0, [1, 1], ()))
+        Graph partition: (3, (0, [2], ()), (0, [2], ()), (0, [2], ()), (0, [2], ()), (0, [2], ()), (0, [2], ()))
+        Automorphism number : 720
+        Graph partition: (2, (0, [2], ()), (0, [2], ()), (0, [2], ()), (1, [2], ()))
+        Automorphism number : 6
+        Graph partition: (2, (0, [1, 1], ()), (0, [2], ()), (0, [2], ()), (0, [2], ()), (0, [2], ()))
         Automorphism number : 48
-        Graph partition: (1, (0, [1, 1], ()), (0, [2], ()), (1, [2], ()))
+        Graph partition: (1, (1, [2], ()), (1, [2], ()))
         Automorphism number : 2
         Graph partition: (1, (0, [2], ()), (2, [2], ()))
         Automorphism number : 1
-        Graph partition: (1, (0, [1, 1], ()), (0, [1, 1], ()), (0, [2], ()), (0, [2], ()))
-        Automorphism number : 16
-        Graph partition: (2, (0, [1, 1], ()), (0, [2], ()), (0, [2], ()), (0, [2], ()), (0, [2], ()))
-        Automorphism number : 48
-        Graph partition: (3, (0, [2], ()), (0, [2], ()), (0, [2], ()), (0, [2], ()), (0, [2], ()), (0, [2], ()))
-        Automorphism number : 720
         Graph partition: (1, (0, [2], ()), (0, [2], ()), (1, [1, 1], ()))
         Automorphism number : 4
-        Graph partition: (1, (1, [2], ()), (1, [2], ()))
+        Graph partition: (1, (0, [1, 1], ()), (0, [2], ()), (1, [2], ()))
+        Automorphism number : 2
+        Graph partition: (1, (0, [1, 1], ()), (0, [1, 1], ()), (0, [2], ()), (0, [2], ()))
+        Automorphism number : 16
+        Graph partition: (0, (2, [1, 1], ()))
         Automorphism number : 2
         Graph partition: (0, (0, [1, 1], ()), (1, [1, 1], ()))
         Automorphism number : 4
-        Graph partition: (2, (0, [2], ()), (0, [2], ()), (0, [2], ()), (1, [2], ()))
-        Automorphism number : 6
+        Graph partition: (0, (0, [1, 1], ()), (0, [1, 1], ()), (0, [1, 1], ()))
+        Automorphism number : 48
     """
     aut = ZZ(1)
     m = len(gamma)
@@ -214,6 +214,17 @@ def disconnected_partitions(g, e, n):
             result.append([(gi, tuple(sorted(Ni))) for gi, Ni in zip(gvec, Spartlist)])
     return result
 
+def stable_star_graph(graph_partition, outlying_vertices):
+    r"""
+    Given a partition describing a star-shaped graph (as from ``star_shaped_graphs``)
+    and a list of partitions for its outlying vertices (as from ``discnonected_partitions``)
+    return a tuple:
+    
+      * gamma : Stable graph associated to these partitions
+      * 
+    """
+
+
 def hurwitz_cycle(g, muvec, etavec, d=None, gamma=None, alpha=None):
     r"""
     Implement the Hurwitz cycle from [NS25, Section 2.3] in the cases
@@ -234,3 +245,4 @@ def hurwitz_cycle(g, muvec, etavec, d=None, gamma=None, alpha=None):
     n = sum(len(etai) for etai in etavec)
     if d == 1:
         return fundclass(g, m+n) if g == 0 else TautologicalRing(g,m+n).zero()
+    raise NotImplementedError('only small degrees are supported for now')
