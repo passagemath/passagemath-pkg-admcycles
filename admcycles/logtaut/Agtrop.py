@@ -1,3 +1,5 @@
+from admcycles.logtaut.picgraph import logDR
+import itertools
 from sage.structure.element import is_Matrix, is_Vector
 from sage.all import sqrt, ZZ
 from sage.rings.rational_field import QQ
@@ -10,27 +12,28 @@ from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
 from sage.quadratic_forms.quadratic_form import QuadraticForm
 
 
-
 # Section to monkey-patch in missing methods to IntegralLattice in older Sage versions
 # Check if minimum and short_vectors methods exist, and monkey patch them if not
 import inspect
 from sage.modules.free_quadratic_module_integer_symmetric import FreeQuadraticModule_integer_symmetric
 
 # Check if the methods are already available
-has_minimum = hasattr(IntegralLattice, 'minimum') and callable(getattr(IntegralLattice, 'minimum'))
-has_short_vectors = hasattr(IntegralLattice, 'short_vectors') and callable(getattr(IntegralLattice, 'short_vectors'))
+has_minimum = hasattr(IntegralLattice, 'minimum') and callable(
+    getattr(IntegralLattice, 'minimum'))
+has_short_vectors = hasattr(IntegralLattice, 'short_vectors') and callable(
+    getattr(IntegralLattice, 'short_vectors'))
 
 # Monkey patch the methods if they don't exist
 if not has_minimum:
     # Try to use cached_method (preferred) or fall back to cached_function
     try:
         from sage.misc.cachefunc import cached_method
-        
+
         @cached_method
         def minimum(self):
             """
             Return the minimum of this lattice.
-            
+
             This is min{x^2 | x ∈ L\\{0}}
             """
             p, n = self.signature_pair()
@@ -41,15 +44,15 @@ if not has_minimum:
                 return MinusInfinity()
             mpari = self.gram_matrix().__pari__().qfminim(None, 0)[1]
             return mpari
-        
+
         # Add the decorated method to the class
         FreeQuadraticModule_integer_symmetric.minimum = minimum
-        
+
     except ImportError:
         # Fall back to cached_function
         from sage.misc.cachefunc import cached_function
         from sage.rings.infinity import MinusInfinity
-        
+
         def _minimum(self):
             p, n = self.signature_pair()
             if self.rank() == 0:
@@ -58,26 +61,28 @@ if not has_minimum:
                 return MinusInfinity()
             mpari = self.gram_matrix().__pari__().qfminim(None, 0)[1]
             return mpari
-        
+
         # Create a cached version and bind it to the class
-        FreeQuadraticModule_integer_symmetric.minimum = cached_function(_minimum)
+        FreeQuadraticModule_integer_symmetric.minimum = cached_function(
+            _minimum)
 
 if not has_short_vectors:
     def _short_vectors(self, n, **kwargs):
         """
         Return the short vectors of length < n.
-        
+
         INPUT:
         - ``n`` -- an integer
         - further keyword arguments are passed on to
           sage.quadratic_forms.short_vector_list_up_to_length.
-          
+
         OUTPUT:
         - a list L where L[k] is the list of vectors of lengths k
         """
         p, m = self.signature_pair()
         if p * m != 0:
-            raise NotImplementedError("the lattice has to be positive definite")
+            raise NotImplementedError(
+                "the lattice has to be positive definite")
         e = 2
         if m != 0:
             e = -2
@@ -85,14 +90,9 @@ if not has_short_vectors:
         q = QuadraticForm(e * self.gram_matrix())
         short = q.short_vector_list_up_to_length(n, **kwargs)
         return [[self(v * self.basis_matrix()) for v in L] for L in short]
-    
+
     # Add the method to the class
     FreeQuadraticModule_integer_symmetric.short_vectors = _short_vectors
-
-
-import itertools
-
-from admcycles.logtaut.picgraph import logDR
 
 
 def varname(g, i, j):
@@ -469,7 +469,7 @@ def GL_stabilizer(f, list_out=True):
         return [o for o in O if set([vector(act(o, r), immutable=True) for r in S]) == S]
 
 
-def GL_n_ZZ_enumerate(n, C = None, r=1):
+def GL_n_ZZ_enumerate(n, C=None, r=1):
     r"""
     Return all matrices in GL_n(ZZ) whose infinity-distance to the matrix C
     is at most r (defaults: C = 0, r = 1).
@@ -497,12 +497,13 @@ def GL_n_ZZ_enumerate(n, C = None, r=1):
     """
     if C is None:
         C = matrix(ZZ, n, n)
-    
-    for diff in itertools.product(*[range(-r, r+1) for i in range(n**2)]):
+
+    for diff in itertools.product(*[range(-r, r + 1) for i in range(n**2)]):
         diffmat = matrix(n, n, diff)
-        if (C+diffmat).is_invertible():
+        if (C + diffmat).is_invertible():
             yield C + diffmat
-            
+
+
 def is_internal_cone(F, C):
     r"""
     Given fan F and full-dimensional cone C in F, decide whether C is internal
@@ -522,11 +523,13 @@ def is_internal_cone(F, C):
         False
     """
     n = F.dim()
-    Cbar = F.cone_containing(sum(C.rays()))  # convert C to a cone_of_fan Cbar in F
+    # convert C to a cone_of_fan Cbar in F
+    Cbar = F.cone_containing(sum(C.rays()))
     # P = F.cone_lattice()
     other_maxcones = [Ci for Ci in F(n) if Ci != Cbar]
     return all(any(Fi.is_face_of(Ci) for Ci in other_maxcones) for Fi in Cbar.facets())
-    
+
+
 def point_beyond_facet(C, F, eps=None):
     r"""
     Given a full-dimensional cone C and a facet F of C, return a point just slightly
@@ -545,14 +548,15 @@ def point_beyond_facet(C, F, eps=None):
         True
     """
     if eps is None:
-        eps = ZZ(1)/1000
+        eps = ZZ(1) / 1000
     return vector(QQ, sum(F.rays())) - eps * vector(QQ, sum(C.rays()))
-    
+
+
 def cover_fundamental_domain(conelist, r=1):
     r"""
     Try to check whether the given list of full-dimensional cones covers everything, by
     translating with matrices in GL_n(ZZ) of entries bounded by r.
-    
+
     TODO: this assumes that translates of conelist form maximal cones of a nice fan
 
     EXAMPLES::
@@ -589,6 +593,7 @@ def cover_fundamental_domain(conelist, r=1):
                 return False
     return True
 
+
 def mu_invariant(Q):
     r"""
     For a pos. def. matrix Q over ZZ returns min(Q(v): v != 0 integer vector).
@@ -603,6 +608,7 @@ def mu_invariant(Q):
     """
     L = IntegralLattice(Q)
     return L.minimum()
+
 
 def sigma_cone_generators(Q):
     r"""
@@ -627,6 +633,7 @@ def sigma_cone_generators(Q):
         M = matrix(v).transpose() * matrix(v)
         L.append(M)
     return L
+
 
 def Mvecs(Q, modsign=True):
     r"""
@@ -656,11 +663,11 @@ def Mvecs(Q, modsign=True):
         [(0, 0, 1), (1, 0, -1), (0, 1, -1), (0, 1, 0), (1, -1, 0), (1, 0, 0)]
     """
     mu = mu_invariant(Q)
-    L = IntegralLattice(Q).short_vectors(mu+1)[mu]
+    L = IntegralLattice(Q).short_vectors(mu + 1)[mu]
     if modsign:
-        return [v for v in L if v[v.nonzero_positions()[0]]>0]
+        return [v for v in L if v[v.nonzero_positions()[0]] > 0]
     return L
-    
+
 
 def sigma_cone(Q):
     r"""
@@ -688,6 +695,7 @@ def sigma_cone(Q):
     """
     return Cone([mat_to_vect(M) for M in sigma_cone_generators(Q)])
 
+
 def bad_Q_matrix(g):
     r"""
     Return the bad gxg matrix Q such that sigma(Q) is non-simplicial for g>=4.
@@ -702,11 +710,12 @@ def bad_Q_matrix(g):
         [1 1 1 2]
     """
     M = matrix(ZZ, [[1 for i in range(g)] for j in range(g)])
-    M[0,1]=0
-    M[1,0]=0
+    M[0, 1] = 0
+    M[1, 0] = 0
     for i in range(g):
-        M[i,i]=2
+        M[i, i] = 2
     return M
+
 
 def principal_Q_matrix(g):
     r"""
