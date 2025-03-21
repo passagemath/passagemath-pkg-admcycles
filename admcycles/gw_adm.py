@@ -66,7 +66,9 @@ def star_shaped_graphs(g,n,muvec,h=0,d=None):
     ((g0, muvec), (g1, eta1, N1), ..., (gk, etak, Nk))
     
     with the list of tuples (gi, etai, Ni) ordered.
-    Here etai is a Partition and Ni is an ordered tuple.
+    Here etai is a Partition and Ni is an ordered tuple of markings
+    from m+1, ..., m+n, where m is the number of points with relative
+    conditions, which all go to v0.
     
     EXAMPLES::
 
@@ -90,6 +92,7 @@ def star_shaped_graphs(g,n,muvec,h=0,d=None):
     etalist = [list(Partitions(d, length=ell)) for ell in range(d+1)]
     etanums = [len(Pi) for Pi in etalist]
     muvectuple = tuple([tuple(mui) for mui in muvec])
+    m = sum(len(mui) for mui in muvec)
     resultlist = []
     
     for g0 in range(g+1):
@@ -123,7 +126,7 @@ def star_shaped_graphs(g,n,muvec,h=0,d=None):
                     k = len(etavec)
                     g_remaining = g-g0-sum(len(etai)-1 for etai in etavec)  # = sum_{i=1}^k g_i
                     for gvec in IntegerVectors(g_remaining, k):
-                        for Nvec in ordered_set_decompositions(set(range(1,n+1)), k):
+                        for Nvec in ordered_set_decompositions(set(range(m+1,m+n+1)), k):
                             cand_vect = tuple((gvec[i], etavec[i], tuple(sorted(Nvec[i]))) for i in range(k))
                             if not all(2*gi-2+d+len(etai)+len(Ni)>0 for gi, etai, Ni in cand_vect):
                                 continue
@@ -181,11 +184,11 @@ def aut_star_shaped_graph(gamma):
                 count = 1
     return aut
 
-def disconnected_partitions(g, e, n):
+def disconnected_partitions(g, e, P):
     r"""
     Enumerates data of all moduli spaces of possibly disconnected curves
     of arithmetic genus g with markings 1, ..., e associated to half-edges
-    and markings e+1, ..., e+n associated to free markings.
+    and markings P associated to free markings (assumed larger than e).
     
     Here the genus condition is
     
@@ -197,13 +200,13 @@ def disconnected_partitions(g, e, n):
     EXAMPLES::
 
         sage: from admcycles.gw_adm import disconnected_partitions
-        sage: disconnected_partitions(1, 2, 0)
+        sage: disconnected_partitions(1, 2, [])
         [[(1, (1, 2))],
          [(2, (1,)), (0, (2,))],
          [(1, (1,)), (1, (2,))],
          [(0, (1,)), (2, (2,))]]
     """
-    N = set(range(1,e+n+1))
+    N = set(list(range(1,e+1)) + list(P))
     result = []
     for Spart in SetPartitions(N):
         if any(all(si > e for si in Si) for Si in Spart):
@@ -223,17 +226,100 @@ def stable_star_graph(graph_partition, outlying_vertices):
     return a tuple:
     
       * gamma : Stable graph associated to these partitions; the 0-th vertex is the root
-      * etadict : dictionary sending legs and half-edges of gamma to ramification orders
+      * etadict : dictionary sending half-edges of gamma to ramification orders
+      * out_half_edges: list of lists of half-edges on central vertex going to each of the (possibly disconnected)
+        outlying vertex groups; has the same length as outlying_vertices
+
+    EXAMPLES::
+
+        sage: from admcycles.gw_adm import stable_star_graph, star_shaped_graphs, disconnected_partitions
+        sage: import itertools
+        sage: for graph_partition in star_shaped_graphs(2, 1, [[2], [2]]):
+        ....:     for outlying_vertices in itertools.product(*[disconnected_partitions(gi, len(etai), Ni) for gi, etai, Ni in graph_partition[1:]]):
+        ....:         gamma, etadict, out_half_edges = stable_star_graph(graph_partition, outlying_vertices)
+        ....:         print(graph_partition)
+        ....:         print(outlying_vertices)
+        ....:         print(gamma)
+        ....:         print(etadict)
+        ....:         print(out_half_edges)
+        ....:         print('')
+        ....:
+        ((2, ((2,), (2,))), (0, [2], ()), (0, [2], ()), (0, [2], ()), (0, [2], (3,)))
+        ([(0, (1,))], [(0, (1,))], [(0, (1,))], [(0, (1, 3))])
+        [2] [[1, 2, 3]] []
+        {4: 2, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 2, 11: 2}
+        [[4], [6], [8], [10]]
+        <BLANKLINE>
+        ((1, ((2,), (2,))), (0, [2], (3,)), (1, [2], ()))
+        ([(0, (1, 3))], [(1, (1,))])
+        [1, 1] [[1, 2, 6, 3], [7]] [(6, 7)]
+        {4: 2, 5: 2, 6: 2, 7: 2}
+        [[4], [6]]
+        <BLANKLINE>
+        ((1, ((2,), (2,))), (0, [2], ()), (1, [2], (3,)))
+        ([(0, (1,))], [(1, (1, 3))])
+        [1, 1] [[1, 2, 6], [7, 3]] [(6, 7)]
+        {4: 2, 5: 2, 6: 2, 7: 2}
+        [[4], [6]]
+        <BLANKLINE>
+        ((1, ((2,), (2,))), (0, [1, 1], (3,)), (0, [2], ()), (0, [2], ()))
+        ([(0, (1, 2, 3))], [(0, (1,))], [(0, (1,))])
+        [1, 0] [[1, 2, 4, 6], [5, 7, 3]] [(4, 5), (6, 7)]
+        {4: 1, 5: 1, 6: 1, 7: 1, 8: 2, 9: 2, 10: 2, 11: 2}
+        [[4, 6], [8], [10]]
+        ...
+        ((0, ((2,), (2,))), (0, [1, 1], ()), (0, [1, 1], (3,)))
+        ([(0, (1,)), (1, (2,))], [(0, (1, 3)), (1, (2,))])
+        [0, 1, 1] [[1, 2, 6, 10, 3], [7], [11]] [(6, 7), (10, 11)]
+        {4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1}
+        [[4, 6], [8, 10]]
+        <BLANKLINE>
+        ((0, ((2,), (2,))), (0, [1, 1], ()), (0, [1, 1], (3,)))
+        ([(0, (1,)), (1, (2,))], [(1, (1,)), (0, (2, 3))])
+        [0, 1, 1] [[1, 2, 6, 8, 3], [7], [9]] [(6, 7), (8, 9)]
+        {4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1}
+        [[4, 6], [8, 10]]
+        <BLANKLINE>
+        ((0, ((2,), (2,))), (0, [1, 1], ()), (0, [1, 1], (3,)))
+        ([(0, (1,)), (1, (2,))], [(0, (1,)), (1, (2, 3))])
+        [0, 1, 1] [[1, 2, 6, 10], [7], [11, 3]] [(6, 7), (10, 11)]
+        {4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1}
+        [[4, 6], [8, 10]]
     """
     if len(graph_partition) != len(outlying_vertices) + 1:
         raise ValueError('length of graph_partition must be precisely one larger than length of outlying_vertices')
     markings = sum([Ni for _, _, Ni in graph_partition[1:] ], ())
-    n = max(markings + (0,))  # edges can start at (n+1, n+2), ...
-    genera = [graph_partition[0]]  # central vertex
-    legs = [[]]
+    N = max(markings + (0,))  # edges can start at (N+1, N+2), ...
+    genera = [graph_partition[0][0]]  # central vertex
+    muvec = graph_partition[0][1]
+    m = sum(len(mui) for mui in muvec)
+    legs = [list(range(1,m+1))]  # markings for relative conditions on v0
     edges = []
+    count = N+1  # running count for half-edge indices
+    out_half_edges = []
+    etadict = dict()
     
+    for (gi, etai, Ni), Vout in zip(graph_partition[1:], outlying_vertices):
+        old_genera = len(genera)
+        genera += [gi for gi, _ in Vout]  # genera done
+        newlegs = [[(pi if pi in Ni else 2*(pi-1) + count + 1) for pi in P] for _, P in Vout]
+        legs += newlegs  
+        new_out_half_edges = []
+        for i, ram in enumerate(etai):
+            edges.append((count, count+1))  # edges done
+            etadict[count] = ram
+            etadict[count+1] = ram  # etadict done
+            legs[0].append(count)
+            new_out_half_edges.append(count)
+            count += 2
+        out_half_edges.append(new_out_half_edges)
+        # legs done
+
     gamma0 = StableGraph(genera, legs, edges)
+    gamma = gamma0.copy()
+    gamma.stabilize()
+    
+    return gamma, etadict, out_half_edges
 
 
 def hurwitz_cycle(g, muvec, etavec, d=None, gamma=None, alpha=None):
