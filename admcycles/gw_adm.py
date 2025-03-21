@@ -229,6 +229,7 @@ def stable_star_graph(graph_partition, outlying_vertices):
       * etadict : dictionary sending half-edges of gamma to ramification orders
       * out_half_edges: list of lists of half-edges on central vertex going to each of the (possibly disconnected)
         outlying vertex groups; has the same length as outlying_vertices
+      * out_vertices: list of lists of outlying vertices (that are stable)
 
     EXAMPLES::
 
@@ -236,25 +237,26 @@ def stable_star_graph(graph_partition, outlying_vertices):
         sage: import itertools
         sage: for graph_partition in star_shaped_graphs(2, 1, [[2], [2]]):
         ....:     for outlying_vertices in itertools.product(*[disconnected_partitions(gi, len(etai), Ni) for gi, etai, Ni in graph_partition[1:]]):
-        ....:         gamma, etadict, out_half_edges = stable_star_graph(graph_partition, outlying_vertices)
+        ....:         gamma, etadict, out_half_edges, out_vertices = stable_star_graph(graph_partition, outlying_vertices)
         ....:         print(graph_partition)
         ....:         print(outlying_vertices)
         ....:         print(gamma)
         ....:         print(etadict)
         ....:         print(out_half_edges)
+        ....:         print(out_vertices)
         ....:         print('')
         ....:
         ((2, ((2,), (2,))), (0, [2], ()), (0, [2], ()), (0, [2], ()), (0, [2], (3,)))
         ([(0, (1,))], [(0, (1,))], [(0, (1,))], [(0, (1, 3))])
         [2] [[1, 2, 3]] []
-        {4: 2, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 2, 11: 2}
-        [[4], [6], [8], [10]]
+        {4: 2, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 3: 2, 11: 2}
+        [[4], [6], [8], [3]]
         <BLANKLINE>
         ((1, ((2,), (2,))), (0, [2], (3,)), (1, [2], ()))
         ([(0, (1, 3))], [(1, (1,))])
         [1, 1] [[1, 2, 6, 3], [7]] [(6, 7)]
-        {4: 2, 5: 2, 6: 2, 7: 2}
-        [[4], [6]]
+        {3: 2, 5: 2, 6: 2, 7: 2}
+        [[3], [6]]
         <BLANKLINE>
         ((1, ((2,), (2,))), (0, [2], ()), (1, [2], (3,)))
         ([(0, (1,))], [(1, (1, 3))])
@@ -269,22 +271,17 @@ def stable_star_graph(graph_partition, outlying_vertices):
         [[4, 6], [8], [10]]
         ...
         ((0, ((2,), (2,))), (0, [1, 1], ()), (0, [1, 1], (3,)))
-        ([(0, (1,)), (1, (2,))], [(0, (1, 3)), (1, (2,))])
-        [0, 1, 1] [[1, 2, 6, 10, 3], [7], [11]] [(6, 7), (10, 11)]
-        {4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1}
-        [[4, 6], [8, 10]]
-        <BLANKLINE>
-        ((0, ((2,), (2,))), (0, [1, 1], ()), (0, [1, 1], (3,)))
         ([(0, (1,)), (1, (2,))], [(1, (1,)), (0, (2, 3))])
         [0, 1, 1] [[1, 2, 6, 8, 3], [7], [9]] [(6, 7), (8, 9)]
-        {4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1}
-        [[4, 6], [8, 10]]
+        {4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 3: 1, 11: 1}
+        [[4, 6], [8, 3]]
         <BLANKLINE>
         ((0, ((2,), (2,))), (0, [1, 1], ()), (0, [1, 1], (3,)))
         ([(0, (1,)), (1, (2,))], [(0, (1,)), (1, (2, 3))])
         [0, 1, 1] [[1, 2, 6, 10], [7], [11, 3]] [(6, 7), (10, 11)]
         {4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1}
         [[4, 6], [8, 10]]
+        <BLANKLINE>
     """
     if len(graph_partition) != len(outlying_vertices) + 1:
         raise ValueError('length of graph_partition must be precisely one larger than length of outlying_vertices')
@@ -297,11 +294,13 @@ def stable_star_graph(graph_partition, outlying_vertices):
     edges = []
     count = N+1  # running count for half-edge indices
     out_half_edges = []
+    out_vertices = []
     etadict = dict()
     
     for (gi, etai, Ni), Vout in zip(graph_partition[1:], outlying_vertices):
         old_genera = len(genera)
         genera += [gi for gi, _ in Vout]  # genera done
+        out_vertices.append(list(range(old_genera, old_genera+len(Vout))))
         newlegs = [[(pi if pi in Ni else 2*(pi-1) + count + 1) for pi in P] for _, P in Vout]
         legs += newlegs  
         new_out_half_edges = []
@@ -317,12 +316,18 @@ def stable_star_graph(graph_partition, outlying_vertices):
 
     gamma0 = StableGraph(genera, legs, edges)
     gamma = gamma0.copy()
-    gamma.stabilize()
+    dicv, dicl, _ = gamma.stabilize()
+    diclinv = {b:a for a, b in dicl.items()}  # sends forgotten half-edges to markings that replaced them
     
-    return gamma, etadict, out_half_edges
+    # annoying relabeling in etadict and out_half_edges from contracted components
+    etadict = {diclinv.get(a, a): b for a, b in etadict.items()}
+    out_half_edges = [[diclinv.get(a, a) for a in ohe] for ohe in out_half_edges]
+    out_vertices = [[v for v in dicv if dicv[v] in ov] for ov in out_vertices]
+    
+    return gamma, etadict, out_half_edges, out_vertices
 
 
-def hurwitz_cycle(g, muvec, etavec, d=None, gamma=None, alpha=None):
+def hurwitz_cycle(g, muvec, etavec, remembered_markings, d=None, gamma=[], alpha=None):
     r"""
     Implement the Hurwitz cycle from [NS25, Section 2.3] in the cases
     where we know it.
@@ -331,7 +336,7 @@ def hurwitz_cycle(g, muvec, etavec, d=None, gamma=None, alpha=None):
 
         sage: from admcycles.gw_adm import hurwitz_cycle
     """
-    if gamma is not None or alpha is not None:
+    if gamma or alpha is not None:
         raise NotImplementedError('Insertions from the target are not implemented yet')
     if (not muvec) and (not etavec) and d is None:
         raise ValueError('For empty ramification lists the degree d must be specified manually')
@@ -343,3 +348,111 @@ def hurwitz_cycle(g, muvec, etavec, d=None, gamma=None, alpha=None):
     if d == 1:
         return fundclass(g, m+n) if g == 0 else TautologicalRing(g,m+n).zero()
     raise NotImplementedError('only small degrees are supported for now')
+
+def gw_sum(g, muvec,  h=0, gamma=[], d=None, alpha=None, termsout=False):
+    r"""
+    Return the right-hand side formula from [NS25, Theorem 2.7].
+    """
+    m = len(muvec)
+    M = sum(len(mui) for mui in muvec)
+    n = len(gamma)    
+    if gamma or alpha is not None:
+        raise NotImplementedError('Insertions from the target are not implemented yet')
+    if (h, m) == (0, 1):
+        raise ValueError('(h,m) = (0,1) is excluded in the theorem')
+    if (not muvec) and d is None:
+        raise ValueError('For empty ramification lists the degree d must be specified manually')
+    if d is None:
+        d = sum(muvec[0])
+    R = TautologicalRing(g, M+n)  # first M markings from muvec, last n markings from gamma
+    terms = [] # list of lists [graph_partition, outlying_vertices, contrib]
+    
+    for graph_partition in star_shaped_graphs(g,n,muvec,h=h,d=d):
+        aut = aut_star_shaped_graph(graph_partition)
+        etavec = [etai for _, etai, _ in graph_partition[1:]]
+        ell = len(etavec)  # number of outlying vertex groups
+        for outlying_vertices in itertools.product(*[disconnected_partitions(gi, len(etai), Ni) for gi, etai, Ni in graph_partition[1:]]):
+            Gamma, etadict, out_half_edges, out_vertices = stable_star_graph(graph_partition, outlying_vertices)
+            ram_degs = [[[etadict[h] for h in Gamma.legs(v) if h>M+n] for v in out_vertices[i]] for i in range(ell)]
+            contrib = R.zero()
+            remembered_markings = list(range(1,M+1))
+            ohe = [a for oh in out_half_edges for a in oh]
+            remembered_markings += [M+1+i for i, he in enumerate(ohe) if he in Gamma.legs(0)]
+            g0 = Gamma.genera(0)
+            n0 = Gamma.num_legs(0)
+            assert len(remembered_markings) == n0
+            H0 = hurwitz_cycle(g0, muvec, etavec, remembered_markings, d=d, gamma=gamma, alpha=alpha)
+            if H0.is_empty():
+                continue
+            dim0 = 3*g0 - 3 + n0 - H0.degree_list()[0]  # dimension of cycle on central vertex
+            psi0_vecs = (psi0_vec for e in range(dim0+1) for psi0_vec in IntegerVectors(e, ell))
+            for psi0_vec in psi0_vecs:
+                # insertion at the central vertex
+                Ins0 = ZZ(1)
+                for i, ei in enumerate(psi0_vecs):
+                    out_he = out_half_edges[i][0]
+                    psitild = etadict[out_he]*psiclass(gamma.legs(0).index(out_he)+1, g0, n0)
+                    Ins0 *= (-psitild) ** ei
+                Ins0 *= H0
+                
+                # for each outlying vertex group, we now want to sum over all contributions
+                # having term z^psi_0vec[j] inside I_{g_j, n_j, eta_j}(z)
+                # first we record the exponent of z that comes in independent of choices
+                # and the coefficient coming from unstable vertices
+                e0_vec = []
+                unst_coeff = ZZ(1)
+                for i, ov in enumerate(outlying_vertices):
+                    etai = graph_partition[i+1][1]
+                    etai = {k+1:ZZ(ramk) for k, ramk in enumerate(etai)}  # dictionary sending markings in outlying_vertices to eta-values
+                    ev = ZZ(1)  # factor z^1 in equation (2.5)
+                    for gk, Pk in ov:
+                        if gk == 0 and len(Pk) <= 2:
+                            # (g,n) = (0,0), (0,1) case
+                            if sum(1 for p in Pk if p in etai) == 1:
+                                # single edge going to the central vertex
+                                dv = etai[Pk[0]]
+                                nv = len(Pk)
+                                ev += 1-dv-nv
+                                unst_coeff *= dv**(dv-1+nv)/factorial(dv)
+                            else:
+                                # two edges going to central vertex, no marking
+                                etav = [etai[uw] for uw in Pk]
+                                dv = sum(etav)
+                                ev += -dv
+                                unst_cooeff *= etav[0]**(etav[0]+1) * etav[1]**(etav[1]+1) / factorial(etav[0]) / factorial(etav[1]) / dv
+                        else:
+                            # looking at a stable vertex
+                            dv = sum(etai.get(www, 0) for www in Pk)
+                            ev += -dv-1+gk
+                    e0_vec.append(ev)
+                # at this point in the code e0_vec and unst_coeff are finished
+                remaining_degrees = [a - b for a, b in zip(psi0_vec, e0_vec)]
+                if any(rd < 0 for rd in remaining_degrees):
+                    continue
+                outers = [[3*Gamma.genera(v)-3+Gamma.num_legs(v) for v in out_vertices[i]] for i in range(ell)]
+                deg_parts = [IntegerVectors(remaining_degrees[i], len(out_vertices[i]), outer=o) for i, o in enumerate(outers)]
+                
+                for deg_part in itertools.product(*deg_parts):
+                    # deg_part[i] = [di_1, ..., di_l] means the i-th outlying vertex group
+                    # has l stable vertices v_u (from out_vertices[i]) and the lambda-psi-insertion
+                    # at v_u has total degree precisely di_u
+                    degs = [di for dp in deg_part for di in dp]
+                    out_data = [(v, Gamma.genera(v), rdegs) for i, ov in enumerate(out_vertices) for v, rdegs in zip(ov, ram_degs[i])]
+                    assert out_data[v][0] == v+1 for v in range(Gamma.num_verts()-1)
+                    assert len(degs) == len(out_data)
+                    ievecs = [IntegerVectors(di, 1+len(rdegsi), outer=[g]+[di for _ in rdegsi]) for di, (_, gi, rdegsi) in zip(degs, out_data)]
+                    for ievec in itertools.product(*ievecs):
+                        insertions = [Ins0]
+                        for ie, (v, gi, rdegsi) in zip(ievec, out_data):
+                            ni = Gamma.num_legs(v)
+                            Ins = (-1)**ie[0]  * lambdaclass(ie[0] , gi, ni)
+                            Ins *= prod( rdegsi[i]^(rdegsi[i]+1+expo)/factorial(rdegsi[i]) * psiclass(i+1, gi, ni) for i, expo in enumerate(ie[1:]) )
+                            insertions.append(Ins)
+                            
+                        contrib += unst_cooeff * gamma.boundary_pushforward(insertions)
+            
+            terms.append([graph_partition, outlying_vertices, contrib])
+    
+    if termsout:
+        return terms
+    return R.sum(contrib for _, _, contrib in terms) # TODO: replace
