@@ -63,7 +63,7 @@ def star_shaped_graphs(g,n,muvec,h=0,d=None):
     
     Output format:
     
-    (g0, (g1, eta1, N1), ..., (gk, etak, Nk))
+    ((g0, muvec), (g1, eta1, N1), ..., (gk, etak, Nk))
     
     with the list of tuples (gi, etai, Ni) ordered.
     Here etai is a Partition and Ni is an ordered tuple.
@@ -72,15 +72,16 @@ def star_shaped_graphs(g,n,muvec,h=0,d=None):
 
         sage: from admcycles.gw_adm import star_shaped_graphs
         sage: star_shaped_graphs(2, 0, [[1], [1]], d=1)
-        [(0, (2, [1], ())), (0, (1, [1], ()), (1, [1], ()))]
+        [((0, ((1,), (1,))), (2, [1], ())),
+         ((0, ((1,), (1,))), (1, [1], ()), (1, [1], ()))]
         sage: [len(list(star_shaped_graphs(g, 0, [], d=1))) == len(Partitions(g)) for g in range(2,9)]
         [True, True, True, True, True, True, True]
         sage: star_shaped_graphs(2, 0, [[2], [2]])
-        [(2, (0, [2], ()), (0, [2], ()), (0, [2], ()), (0, [2], ())),
-         (1, (0, [2], ()), (1, [2], ())),
-         (1, (0, [1, 1], ()), (0, [2], ()), (0, [2], ())),
-         (0, (1, [1, 1], ())),
-         (0, (0, [1, 1], ()), (0, [1, 1], ()))]
+        [((2, ((2,), (2,))), (0, [2], ()), (0, [2], ()), (0, [2], ()), (0, [2], ())),
+         ((1, ((2,), (2,))), (0, [2], ()), (1, [2], ())),
+         ((1, ((2,), (2,))), (0, [1, 1], ()), (0, [2], ()), (0, [2], ())),
+         ((0, ((2,), (2,))), (1, [1, 1], ())),
+         ((0, ((2,), (2,))), (0, [1, 1], ()), (0, [1, 1], ()))]
     """
     if d is None:
         if not muvec:
@@ -88,6 +89,7 @@ def star_shaped_graphs(g,n,muvec,h=0,d=None):
         d = ZZ(sum(muvec[0]))
     etalist = [list(Partitions(d, length=ell)) for ell in range(d+1)]
     etanums = [len(Pi) for Pi in etalist]
+    muvectuple = tuple([tuple(mui) for mui in muvec])
     resultlist = []
     
     for g0 in range(g+1):
@@ -125,7 +127,7 @@ def star_shaped_graphs(g,n,muvec,h=0,d=None):
                             cand_vect = tuple((gvec[i], etavec[i], tuple(sorted(Nvec[i]))) for i in range(k))
                             if not all(2*gi-2+d+len(etai)+len(Ni)>0 for gi, etai, Ni in cand_vect):
                                 continue
-                            resultlist.append((g0, *sorted(cand_vect)))
+                            resultlist.append(((g0, muvectuple), *sorted(cand_vect)))
     return sorted(set(resultlist), reverse=True)
 
 def aut_star_shaped_graph(gamma):
@@ -140,27 +142,27 @@ def aut_star_shaped_graph(gamma):
         ....:     print(f'Graph partition: {gamma}')
         ....:     print(f'Automorphism number : {aut_star_shaped_graph(gamma)}')
         ....:
-        Graph partition: (3, (0, [2], ()), (0, [2], ()), (0, [2], ()), (0, [2], ()), (0, [2], ()), (0, [2], ()))
+        Graph partition: ((3, ((2,), (2,))), (0, [2], ()), (0, [2], ()), (0, [2], ()), (0, [2], ()), (0, [2], ()), (0, [2], ()))
         Automorphism number : 720
-        Graph partition: (2, (0, [2], ()), (0, [2], ()), (0, [2], ()), (1, [2], ()))
+        Graph partition: ((2, ((2,), (2,))), (0, [2], ()), (0, [2], ()), (0, [2], ()), (1, [2], ()))
         Automorphism number : 6
-        Graph partition: (2, (0, [1, 1], ()), (0, [2], ()), (0, [2], ()), (0, [2], ()), (0, [2], ()))
+        Graph partition: ((2, ((2,), (2,))), (0, [1, 1], ()), (0, [2], ()), (0, [2], ()), (0, [2], ()), (0, [2], ()))
         Automorphism number : 48
-        Graph partition: (1, (1, [2], ()), (1, [2], ()))
+        Graph partition: ((1, ((2,), (2,))), (1, [2], ()), (1, [2], ()))
         Automorphism number : 2
-        Graph partition: (1, (0, [2], ()), (2, [2], ()))
+        Graph partition: ((1, ((2,), (2,))), (0, [2], ()), (2, [2], ()))
         Automorphism number : 1
-        Graph partition: (1, (0, [2], ()), (0, [2], ()), (1, [1, 1], ()))
+        Graph partition: ((1, ((2,), (2,))), (0, [2], ()), (0, [2], ()), (1, [1, 1], ()))
         Automorphism number : 4
-        Graph partition: (1, (0, [1, 1], ()), (0, [2], ()), (1, [2], ()))
+        Graph partition: ((1, ((2,), (2,))), (0, [1, 1], ()), (0, [2], ()), (1, [2], ()))
         Automorphism number : 2
-        Graph partition: (1, (0, [1, 1], ()), (0, [1, 1], ()), (0, [2], ()), (0, [2], ()))
+        Graph partition: ((1, ((2,), (2,))), (0, [1, 1], ()), (0, [1, 1], ()), (0, [2], ()), (0, [2], ()))
         Automorphism number : 16
-        Graph partition: (0, (2, [1, 1], ()))
+        Graph partition: ((0, ((2,), (2,))), (2, [1, 1], ()))
         Automorphism number : 2
-        Graph partition: (0, (0, [1, 1], ()), (1, [1, 1], ()))
+        Graph partition: ((0, ((2,), (2,))), (0, [1, 1], ()), (1, [1, 1], ()))
         Automorphism number : 4
-        Graph partition: (0, (0, [1, 1], ()), (0, [1, 1], ()), (0, [1, 1], ()))
+        Graph partition: ((0, ((2,), (2,))), (0, [1, 1], ()), (0, [1, 1], ()), (0, [1, 1], ()))
         Automorphism number : 48
     """
     aut = ZZ(1)
@@ -225,7 +227,7 @@ def stable_star_graph(graph_partition, outlying_vertices):
     """
     if len(graph_partition) != len(outlying_vertices) + 1:
         raise ValueError('length of graph_partition must be precisely one larger than length of outlying_vertices')
-    markings = sum(Ni for _, _, Ni in graph_partition[1:] , ())
+    markings = sum([Ni for _, _, Ni in graph_partition[1:] ], ())
     n = max(markings + (0,))  # edges can start at (n+1, n+2), ...
     genera = [graph_partition[0]]  # central vertex
     legs = [[]]
