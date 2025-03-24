@@ -406,6 +406,9 @@ def gw_sum(g, muvec,  h=0, gamma=[], d=None, alpha=None, termsout=False):
         True
         sage: gw_sum(3, muvec) == DR_cycle(3, [1,-1])
         True
+        sage: muvec = [[2], [2]]
+        sage: gw_sum(1, muvec) == DR_cycle(1, [2, -2])
+        True
     """
     m = len(muvec)
     M = sum(len(mui) for mui in muvec)
@@ -437,6 +440,7 @@ def gw_sum(g, muvec,  h=0, gamma=[], d=None, alpha=None, termsout=False):
             assert len(remembered_markings) == n0
             H0 = hurwitz_cycle(g0, muvec, etavec, remembered_markings, d=d, gamma=gamma, alpha=alpha)
             if H0.is_empty():
+                # print('empty hurwitz cycle')
                 continue
             dim0 = 3*g0 - 3 + n0 - H0.degree_list()[0]  # dimension of cycle on central vertex
             # add extra info to rule out placing psi-classes on entirely unstable outlying vertices
@@ -454,6 +458,8 @@ def gw_sum(g, muvec,  h=0, gamma=[], d=None, alpha=None, termsout=False):
                     psitild = etadict[out_he]*psiclass(Gamma.legs(0).index(out_he)+1, g0, n0)
                     Ins0 *= (-psitild) ** ei
                 Ins0 *= H0
+                # print('H0 cycle: ')
+                # print(H0)
                 
                 # for each outlying vertex group, we now want to sum over all contributions
                 # having term z^psi_0vec[j] inside I_{g_j, n_j, eta_j}(z)
@@ -466,13 +472,15 @@ def gw_sum(g, muvec,  h=0, gamma=[], d=None, alpha=None, termsout=False):
                     etai = {k+1:ZZ(ramk) for k, ramk in enumerate(etai)}  # dictionary sending markings in outlying_vertices to eta-values
                     ev = ZZ(1)  # factor z^1 in equation (2.5)
                     for gk, Pk in ov:
+                        # print(outlying_vertices, gk, Pk, etai)
                         if gk == 0 and len(Pk) <= 2:
                             # (g,n) = (0,0), (0,1) case
                             if sum(1 for p in Pk if p in etai) == 1:
                                 # single edge going to the central vertex
                                 dv = etai[Pk[0]]
-                                nv = len(Pk)
+                                nv = len(Pk) -1  # ignore the marking corresponding to an edge
                                 ev += 1-dv-nv
+                                # print(ev)
                                 unst_coeff *= dv**(dv-1+nv)/factorial(dv)
                             else:
                                 # two edges going to central vertex, no marking
