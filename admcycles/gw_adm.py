@@ -7,6 +7,9 @@ from sage.combinat.set_partition import SetPartitions
 from sage.functions.other import factorial, floor
 from sage.misc.misc_c import prod
 from sage.rings.integer_ring import ZZ
+from admcycles.admcycles import HurData, Hidentify
+from sage.groups.perm_gps.permgroup import PermutationGroup
+from sage.rings.rational_field import QQ
 
 import itertools
 
@@ -257,7 +260,7 @@ def stable_star_graph(graph_partition, outlying_vertices):
         ([(0, (1,))], [(0, (1,))], [(0, (1,))], [(0, (1, 3))])
         [2] [[1, 2, 3]] []
         {4: 2, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 3: 2, 11: 2}
-        [[4], [6], [8], [3]]
+        [[], [], [], [3]]
         [[], [], [], []]
         <BLANKLINE>
         ((1, ((2,), (2,))), (0, [2], (3,)), (1, [2], ()))
@@ -271,35 +274,28 @@ def stable_star_graph(graph_partition, outlying_vertices):
         ([(0, (1,))], [(1, (1, 3))])
         [1, 1] [[1, 2, 6], [7, 3]] [(6, 7)]
         {4: 2, 5: 2, 6: 2, 7: 2}
-        [[4], [6]]
+        [[], [6]]
         [[], [1]]
-        <BLANKLINE>
-        ((1, ((2,), (2,))), (0, [1, 1], (3,)), (0, [2], ()), (0, [2], ()))
-        ([(0, (1, 2, 3))], [(0, (1,))], [(0, (1,))])
-        [1, 0] [[1, 2, 4, 6], [5, 7, 3]] [(4, 5), (6, 7)]
-        {4: 1, 5: 1, 6: 1, 7: 1, 8: 2, 9: 2, 10: 2, 11: 2}
-        [[4, 6], [8], [10]]
-        [[1], [], []]
         ...
         ((0, ((2,), (2,))), (0, [1, 1], ()), (0, [1, 1], (3,)))
         ([(0, (1,)), (1, (2,))], [(0, (1, 3)), (1, (2,))])
         [0, 1, 1] [[1, 2, 6, 10, 3], [7], [11]] [(6, 7), (10, 11)]
         {4: 1, 5: 1, 6: 1, 7: 1, 3: 1, 9: 1, 10: 1, 11: 1}
-        [[4, 6], [3, 10]]
+        [[6], [3, 10]]
         [[1], [2]]
         <BLANKLINE>
         ((0, ((2,), (2,))), (0, [1, 1], ()), (0, [1, 1], (3,)))
         ([(0, (1,)), (1, (2,))], [(1, (1,)), (0, (2, 3))])
         [0, 1, 1] [[1, 2, 6, 8, 3], [7], [9]] [(6, 7), (8, 9)]
         {4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 3: 1, 11: 1}
-        [[4, 6], [8, 3]]
+        [[6], [8, 3]]
         [[1], [2]]
         <BLANKLINE>
         ((0, ((2,), (2,))), (0, [1, 1], ()), (0, [1, 1], (3,)))
         ([(0, (1,)), (1, (2,))], [(0, (1,)), (1, (2, 3))])
         [0, 1, 1] [[1, 2, 6, 10], [7], [11, 3]] [(6, 7), (10, 11)]
         {4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1}
-        [[4, 6], [8, 10]]
+        [[6], [10]]
         [[1], [2]]
         <BLANKLINE>
     """
@@ -341,7 +337,7 @@ def stable_star_graph(graph_partition, outlying_vertices):
     
     # annoying relabeling in etadict and out_half_edges from contracted components
     etadict = {diclinv.get(a, a): b for a, b in etadict.items()}
-    out_half_edges = [[diclinv.get(a, a) for a in ohe] for ohe in out_half_edges]
+    out_half_edges = [[diclinv.get(a, a) for a in ohe if diclinv.get(a, a) in gamma.legs(0)] for ohe in out_half_edges]
     out_vertices = [[v for v in dicv if dicv[v] in ov] for ov in out_vertices]
     
     return gamma, etadict, out_half_edges, out_vertices
@@ -367,11 +363,49 @@ def hurwitz_cycle(g, muvec, etavec, remembered_markings, d=None, gamma=[], alpha
     n = sum(len(etai) for etai in etavec)
     if d == 1:
         return fundclass(g, m+n) if g == 0 else TautologicalRing(g,m+n).zero()
+    if d == 2:
+        G = PermutationGroup([(1, 2)])
+        HDat = []
+        n_weierstrass = 0
+        for etai in list(muvec) + list(etavec):
+            if len(etai) == 1:
+                HDat.append(G[1])
+                n_weierstrass += 1
+            elif len(etai) == 2:
+                HDat.append(G[0])
+            else:
+                raise ValueError('invalid etai')
+        HDat += [G[1] for i in range(2 * g + 2 - n_weierstrass)]  # fill up with missing Weierstrass points
+        H = HurData(G, HDat)
+        factor = QQ(1) / factorial(2 * g + 2 - n_weierstrass)
+        result = factor * Hidentify(g, H, markings=remembered_markings)
+
+        # currently, the markings on result are named 1,2,..,n, 2*g+3, ..., 2*g+2+2*m
+        # shift the last set of markings down by 2*g+3-(n+1)
+        # rndict = {i: i for i in range(1, n + 1)}
+        # rndict.update({j: j - (2 * g + 2 - n) for j in range(2 * g + 2 + 1, 2 * g + 2 + 1 + 2 * m)})
+        rndict = {marki: i+1 for i, marki in enumerate(remembered_markings)}
+        return result.rename_legs(rndict, inplace=False)
     raise NotImplementedError('only small degrees are supported for now')
+
+
+
 
 def gw_sum(g, muvec,  h=0, gamma=[], d=None, alpha=None, termsout=False):
     r"""
     Return the right-hand side formula from [NS25, Theorem 2.7].
+
+    EXAMPLES::
+
+        sage: from admcycles.gw_adm import gw_sum
+        sage: from admcycles import DR_cycle
+        sage: muvec = [[1], [1]]
+        sage: gw_sum(1, muvec) == DR_cycle(1, [1,-1])
+        True
+        sage: gw_sum(2, muvec) == DR_cycle(2, [1,-1])
+        True
+        sage: gw_sum(3, muvec) == DR_cycle(3, [1,-1])
+        True
     """
     m = len(muvec)
     M = sum(len(mui) for mui in muvec)
@@ -405,12 +439,17 @@ def gw_sum(g, muvec,  h=0, gamma=[], d=None, alpha=None, termsout=False):
             if H0.is_empty():
                 continue
             dim0 = 3*g0 - 3 + n0 - H0.degree_list()[0]  # dimension of cycle on central vertex
-            psi0_vecs = (psi0_vec for e in range(dim0+1) for psi0_vec in IntegerVectors(e, ell))
+            # add extra info to rule out placing psi-classes on entirely unstable outlying vertices
+            # i.e. those with g=0, no marking
+            outer = [ (dim0+1) * ZZ( (gi>0) or (len(etai)>1) or bool(Ni) ) for gi, etai, Ni in graph_partition[1:]]
+            psi0_vecs = (psi0_vec for e in range(dim0+1) for psi0_vec in IntegerVectors(e, ell, outer=outer))
             for psi0_vec in psi0_vecs:
                 # insertion at the central vertex
                 # print(f'psi0_vec : {psi0_vec}')
                 Ins0 = ZZ(1)
                 for i, ei in enumerate(psi0_vec):
+                    if ei == 0:
+                        continue
                     out_he = out_half_edges[i][0]
                     psitild = etadict[out_he]*psiclass(Gamma.legs(0).index(out_he)+1, g0, n0)
                     Ins0 *= (-psitild) ** ei
