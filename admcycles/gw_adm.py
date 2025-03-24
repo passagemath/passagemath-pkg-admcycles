@@ -239,6 +239,7 @@ def stable_star_graph(graph_partition, outlying_vertices):
       * etadict : dictionary sending half-edges of gamma to ramification orders
       * out_half_edges: list of lists of half-edges on central vertex going to each of the (possibly disconnected)
         outlying vertex groups; has the same length as outlying_vertices
+        this a priori contains half-edges that were forgotten when stabilizing the graph gamma
       * out_vertices: list of lists of outlying vertices (that are stable)
 
     EXAMPLES::
@@ -260,7 +261,7 @@ def stable_star_graph(graph_partition, outlying_vertices):
         ([(0, (1,))], [(0, (1,))], [(0, (1,))], [(0, (1, 3))])
         [2] [[1, 2, 3]] []
         {4: 2, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 3: 2, 11: 2}
-        [[], [], [], [3]]
+        [[4], [6], [8], [3]]
         [[], [], [], []]
         <BLANKLINE>
         ((1, ((2,), (2,))), (0, [2], (3,)), (1, [2], ()))
@@ -274,28 +275,35 @@ def stable_star_graph(graph_partition, outlying_vertices):
         ([(0, (1,))], [(1, (1, 3))])
         [1, 1] [[1, 2, 6], [7, 3]] [(6, 7)]
         {4: 2, 5: 2, 6: 2, 7: 2}
-        [[], [6]]
+        [[4], [6]]
         [[], [1]]
+        <BLANKLINE>
+        ((1, ((2,), (2,))), (0, [1, 1], (3,)), (0, [2], ()), (0, [2], ()))
+        ([(0, (1, 2, 3))], [(0, (1,))], [(0, (1,))])
+        [1, 0] [[1, 2, 4, 6], [5, 7, 3]] [(4, 5), (6, 7)]
+        {4: 1, 5: 1, 6: 1, 7: 1, 8: 2, 9: 2, 10: 2, 11: 2}
+        [[4, 6], [8], [10]]
+        [[1], [], []]
         ...
         ((0, ((2,), (2,))), (0, [1, 1], ()), (0, [1, 1], (3,)))
         ([(0, (1,)), (1, (2,))], [(0, (1, 3)), (1, (2,))])
         [0, 1, 1] [[1, 2, 6, 10, 3], [7], [11]] [(6, 7), (10, 11)]
         {4: 1, 5: 1, 6: 1, 7: 1, 3: 1, 9: 1, 10: 1, 11: 1}
-        [[6], [3, 10]]
+        [[4, 6], [3, 10]]
         [[1], [2]]
         <BLANKLINE>
         ((0, ((2,), (2,))), (0, [1, 1], ()), (0, [1, 1], (3,)))
         ([(0, (1,)), (1, (2,))], [(1, (1,)), (0, (2, 3))])
         [0, 1, 1] [[1, 2, 6, 8, 3], [7], [9]] [(6, 7), (8, 9)]
         {4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 3: 1, 11: 1}
-        [[6], [8, 3]]
+        [[4, 6], [8, 3]]
         [[1], [2]]
         <BLANKLINE>
         ((0, ((2,), (2,))), (0, [1, 1], ()), (0, [1, 1], (3,)))
         ([(0, (1,)), (1, (2,))], [(0, (1,)), (1, (2, 3))])
         [0, 1, 1] [[1, 2, 6, 10], [7], [11, 3]] [(6, 7), (10, 11)]
         {4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1}
-        [[6], [10]]
+        [[4, 6], [8, 10]]
         [[1], [2]]
         <BLANKLINE>
     """
@@ -337,7 +345,7 @@ def stable_star_graph(graph_partition, outlying_vertices):
     
     # annoying relabeling in etadict and out_half_edges from contracted components
     etadict = {diclinv.get(a, a): b for a, b in etadict.items()}
-    out_half_edges = [[diclinv.get(a, a) for a in ohe if diclinv.get(a, a) in gamma.legs(0)] for ohe in out_half_edges]
+    out_half_edges = [[diclinv.get(a, a) for a in ohe] for ohe in out_half_edges]
     out_vertices = [[v for v in dicv if dicv[v] in ov] for ov in out_vertices]
     
     return gamma, etadict, out_half_edges, out_vertices
@@ -367,17 +375,19 @@ def hurwitz_cycle(g, muvec, etavec, remembered_markings, d=None, gamma=[], alpha
         G = PermutationGroup([(1, 2)])
         HDat = []
         n_weierstrass = 0
+        n_hyperell = 0
         for etai in list(muvec) + list(etavec):
             if len(etai) == 1:
                 HDat.append(G[1])
                 n_weierstrass += 1
             elif len(etai) == 2:
                 HDat.append(G[0])
+                n_hyperell += 1
             else:
                 raise ValueError('invalid etai')
         HDat += [G[1] for i in range(2 * g + 2 - n_weierstrass)]  # fill up with missing Weierstrass points
         H = HurData(G, HDat)
-        factor = QQ(1) / factorial(2 * g + 2 - n_weierstrass)
+        factor = QQ(1) / factorial(2 * g + 2 - n_weierstrass) #  / factorial(n_hyperell) / (ZZ(2)**n_hyperell)
         result = factor * Hidentify(g, H, markings=remembered_markings)
 
         # currently, the markings on result are named 1,2,..,n, 2*g+3, ..., 2*g+2+2*m
@@ -409,6 +419,8 @@ def gw_sum(g, muvec,  h=0, gamma=[], d=None, alpha=None, termsout=False):
         sage: muvec = [[2], [2]]
         sage: gw_sum(1, muvec) == DR_cycle(1, [2, -2])
         True
+        sage: gw_sum(2, muvec) == DR_cycle(2, [2, -2])
+        True
     """
     m = len(muvec)
     M = sum(len(mui) for mui in muvec)
@@ -434,13 +446,19 @@ def gw_sum(g, muvec,  h=0, gamma=[], d=None, alpha=None, termsout=False):
             contrib = R.zero()
             remembered_markings = list(range(1,M+1))
             ohe = [a for oh in out_half_edges for a in oh]
+            # remembered_markings += [M+1+i for i, he in enumerate(ohe) if he in Gamma.legs(0)]
             remembered_markings += [M+1+i for i, he in enumerate(ohe) if he in Gamma.legs(0)]
+            actual_out_half_edges = [[he for he in oh if he in Gamma.legs(0)] for oh in out_half_edges]
             g0 = Gamma.genera(0)
             n0 = Gamma.num_legs(0)
             assert len(remembered_markings) == n0
             H0 = hurwitz_cycle(g0, muvec, etavec, remembered_markings, d=d, gamma=gamma, alpha=alpha)
-            if H0.is_empty():
+            deg_list = H0.degree_list()
+            if not deg_list:
                 # print('empty hurwitz cycle')
+                # print(graph_partition)
+                # print(outlying_vertices)
+                # print(g0, muvec, etavec, remembered_markings)
                 continue
             dim0 = 3*g0 - 3 + n0 - H0.degree_list()[0]  # dimension of cycle on central vertex
             # add extra info to rule out placing psi-classes on entirely unstable outlying vertices
@@ -454,7 +472,7 @@ def gw_sum(g, muvec,  h=0, gamma=[], d=None, alpha=None, termsout=False):
                 for i, ei in enumerate(psi0_vec):
                     if ei == 0:
                         continue
-                    out_he = out_half_edges[i][0]
+                    out_he = actual_out_half_edges[i][0]
                     psitild = etadict[out_he]*psiclass(Gamma.legs(0).index(out_he)+1, g0, n0)
                     Ins0 *= (-psitild) ** ei
                 Ins0 *= H0
