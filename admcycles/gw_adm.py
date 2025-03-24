@@ -1,5 +1,12 @@
-from admcycles import *
-from sage.all import *
+from admcycles.admcycles import fundclass, psiclass, lambdaclass
+from admcycles.stable_graph import StableGraph
+from admcycles.tautological_ring import TautologicalRing
+from sage.combinat.integer_vector import IntegerVectors
+from sage.combinat.partition import Partition, Partitions
+from sage.combinat.set_partition import SetPartitions
+from sage.functions.other import factorial, floor
+from sage.misc.misc_c import prod
+from sage.rings.integer_ring import ZZ
 
 import itertools
 
@@ -251,45 +258,58 @@ def stable_star_graph(graph_partition, outlying_vertices):
         [2] [[1, 2, 3]] []
         {4: 2, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 3: 2, 11: 2}
         [[4], [6], [8], [3]]
+        [[], [], [], []]
         <BLANKLINE>
         ((1, ((2,), (2,))), (0, [2], (3,)), (1, [2], ()))
         ([(0, (1, 3))], [(1, (1,))])
         [1, 1] [[1, 2, 6, 3], [7]] [(6, 7)]
         {3: 2, 5: 2, 6: 2, 7: 2}
         [[3], [6]]
+        [[], [1]]
         <BLANKLINE>
         ((1, ((2,), (2,))), (0, [2], ()), (1, [2], (3,)))
         ([(0, (1,))], [(1, (1, 3))])
         [1, 1] [[1, 2, 6], [7, 3]] [(6, 7)]
         {4: 2, 5: 2, 6: 2, 7: 2}
         [[4], [6]]
+        [[], [1]]
         <BLANKLINE>
         ((1, ((2,), (2,))), (0, [1, 1], (3,)), (0, [2], ()), (0, [2], ()))
         ([(0, (1, 2, 3))], [(0, (1,))], [(0, (1,))])
         [1, 0] [[1, 2, 4, 6], [5, 7, 3]] [(4, 5), (6, 7)]
         {4: 1, 5: 1, 6: 1, 7: 1, 8: 2, 9: 2, 10: 2, 11: 2}
         [[4, 6], [8], [10]]
+        [[1], [], []]
         ...
+        ((0, ((2,), (2,))), (0, [1, 1], ()), (0, [1, 1], (3,)))
+        ([(0, (1,)), (1, (2,))], [(0, (1, 3)), (1, (2,))])
+        [0, 1, 1] [[1, 2, 6, 10, 3], [7], [11]] [(6, 7), (10, 11)]
+        {4: 1, 5: 1, 6: 1, 7: 1, 3: 1, 9: 1, 10: 1, 11: 1}
+        [[4, 6], [3, 10]]
+        [[1], [2]]
+        <BLANKLINE>
         ((0, ((2,), (2,))), (0, [1, 1], ()), (0, [1, 1], (3,)))
         ([(0, (1,)), (1, (2,))], [(1, (1,)), (0, (2, 3))])
         [0, 1, 1] [[1, 2, 6, 8, 3], [7], [9]] [(6, 7), (8, 9)]
         {4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 3: 1, 11: 1}
         [[4, 6], [8, 3]]
+        [[1], [2]]
         <BLANKLINE>
         ((0, ((2,), (2,))), (0, [1, 1], ()), (0, [1, 1], (3,)))
         ([(0, (1,)), (1, (2,))], [(0, (1,)), (1, (2, 3))])
         [0, 1, 1] [[1, 2, 6, 10], [7], [11, 3]] [(6, 7), (10, 11)]
         {4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1}
         [[4, 6], [8, 10]]
+        [[1], [2]]
         <BLANKLINE>
     """
     if len(graph_partition) != len(outlying_vertices) + 1:
         raise ValueError('length of graph_partition must be precisely one larger than length of outlying_vertices')
     markings = sum([Ni for _, _, Ni in graph_partition[1:] ], ())
-    N = max(markings + (0,))  # edges can start at (N+1, N+2), ...
-    genera = [graph_partition[0][0]]  # central vertex
     muvec = graph_partition[0][1]
     m = sum(len(mui) for mui in muvec)
+    N = max(markings + (m,))  # edges can start at (N+1, N+2), ...
+    genera = [graph_partition[0][0]]  # central vertex
     legs = [list(range(1,m+1))]  # markings for relative conditions on v0
     edges = []
     count = N+1  # running count for half-edge indices
@@ -388,10 +408,11 @@ def gw_sum(g, muvec,  h=0, gamma=[], d=None, alpha=None, termsout=False):
             psi0_vecs = (psi0_vec for e in range(dim0+1) for psi0_vec in IntegerVectors(e, ell))
             for psi0_vec in psi0_vecs:
                 # insertion at the central vertex
+                print(f'psi0_vec : {psi0_vec}')
                 Ins0 = ZZ(1)
-                for i, ei in enumerate(psi0_vecs):
+                for i, ei in enumerate(psi0_vec):
                     out_he = out_half_edges[i][0]
-                    psitild = etadict[out_he]*psiclass(gamma.legs(0).index(out_he)+1, g0, n0)
+                    psitild = etadict[out_he]*psiclass(Gamma.legs(0).index(out_he)+1, g0, n0)
                     Ins0 *= (-psitild) ** ei
                 Ins0 *= H0
                 
@@ -419,14 +440,16 @@ def gw_sum(g, muvec,  h=0, gamma=[], d=None, alpha=None, termsout=False):
                                 etav = [etai[uw] for uw in Pk]
                                 dv = sum(etav)
                                 ev += -dv
-                                unst_cooeff *= etav[0]**(etav[0]+1) * etav[1]**(etav[1]+1) / factorial(etav[0]) / factorial(etav[1]) / dv
+                                unst_coeff *= etav[0]**(etav[0]+1) * etav[1]**(etav[1]+1) / factorial(etav[0]) / factorial(etav[1]) / dv
                         else:
                             # looking at a stable vertex
                             dv = sum(etai.get(www, 0) for www in Pk)
                             ev += -dv-1+gk
                     e0_vec.append(ev)
                 # at this point in the code e0_vec and unst_coeff are finished
+                print(f'e0_vec : {e0_vec}')
                 remaining_degrees = [b - a for a, b in zip(psi0_vec, e0_vec)]
+                print(f'remaining_degrees : {remaining_degrees}')
                 if any(rd < 0 for rd in remaining_degrees):
                     continue
                 outers = [[3*Gamma.genera(v)-3+Gamma.num_legs(v) for v in out_vertices[i]] for i in range(ell)]
@@ -446,10 +469,10 @@ def gw_sum(g, muvec,  h=0, gamma=[], d=None, alpha=None, termsout=False):
                         for ie, (v, gi, rdegsi) in zip(ievec, out_data):
                             ni = Gamma.num_legs(v)
                             Ins = (-1)**ie[0]  * lambdaclass(ie[0] , gi, ni)
-                            Ins *= prod( rdegsi[i]^(rdegsi[i]+1+expo)/factorial(rdegsi[i]) * psiclass(i+1, gi, ni) for i, expo in enumerate(ie[1:]) )
+                            Ins *= prod( rdegsi[i]**(rdegsi[i]+1+expo)/factorial(rdegsi[i]) * psiclass(i+1, gi, ni) for i, expo in enumerate(ie[1:]) )
                             insertions.append(Ins)
                             
-                        contrib += unst_cooeff * gamma.boundary_pushforward(insertions)
+                        contrib += unst_coeff * Gamma.boundary_pushforward(insertions)
             
             terms.append([graph_partition, outlying_vertices, contrib])
     
