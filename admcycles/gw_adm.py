@@ -426,7 +426,7 @@ def gw_sum(g, muvec,  h=0, gamma=[], d=None, alpha=None, termsout=False):
                             ev += -dv-1+gk
                     e0_vec.append(ev)
                 # at this point in the code e0_vec and unst_coeff are finished
-                remaining_degrees = [a - b for a, b in zip(psi0_vec, e0_vec)]
+                remaining_degrees = [b - a for a, b in zip(psi0_vec, e0_vec)]
                 if any(rd < 0 for rd in remaining_degrees):
                     continue
                 outers = [[3*Gamma.genera(v)-3+Gamma.num_legs(v) for v in out_vertices[i]] for i in range(ell)]
@@ -438,7 +438,7 @@ def gw_sum(g, muvec,  h=0, gamma=[], d=None, alpha=None, termsout=False):
                     # at v_u has total degree precisely di_u
                     degs = [di for dp in deg_part for di in dp]
                     out_data = [(v, Gamma.genera(v), rdegs) for i, ov in enumerate(out_vertices) for v, rdegs in zip(ov, ram_degs[i])]
-                    assert out_data[v][0] == v+1 for v in range(Gamma.num_verts()-1)
+                    assert all(out_data[v][0] == v+1 for v in range(Gamma.num_verts()-1))
                     assert len(degs) == len(out_data)
                     ievecs = [IntegerVectors(di, 1+len(rdegsi), outer=[g]+[di for _ in rdegsi]) for di, (_, gi, rdegsi) in zip(degs, out_data)]
                     for ievec in itertools.product(*ievecs):
