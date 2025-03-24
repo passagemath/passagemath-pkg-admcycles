@@ -408,7 +408,7 @@ def gw_sum(g, muvec,  h=0, gamma=[], d=None, alpha=None, termsout=False):
             psi0_vecs = (psi0_vec for e in range(dim0+1) for psi0_vec in IntegerVectors(e, ell))
             for psi0_vec in psi0_vecs:
                 # insertion at the central vertex
-                print(f'psi0_vec : {psi0_vec}')
+                # print(f'psi0_vec : {psi0_vec}')
                 Ins0 = ZZ(1)
                 for i, ei in enumerate(psi0_vec):
                     out_he = out_half_edges[i][0]
@@ -447,9 +447,9 @@ def gw_sum(g, muvec,  h=0, gamma=[], d=None, alpha=None, termsout=False):
                             ev += -dv-1+gk
                     e0_vec.append(ev)
                 # at this point in the code e0_vec and unst_coeff are finished
-                print(f'e0_vec : {e0_vec}')
+                # print(f'e0_vec : {e0_vec}')
                 remaining_degrees = [b - a for a, b in zip(psi0_vec, e0_vec)]
-                print(f'remaining_degrees : {remaining_degrees}')
+                # print(f'remaining_degrees : {remaining_degrees}')
                 if any(rd < 0 for rd in remaining_degrees):
                     continue
                 outers = [[3*Gamma.genera(v)-3+Gamma.num_legs(v) for v in out_vertices[i]] for i in range(ell)]
@@ -469,10 +469,10 @@ def gw_sum(g, muvec,  h=0, gamma=[], d=None, alpha=None, termsout=False):
                         for ie, (v, gi, rdegsi) in zip(ievec, out_data):
                             ni = Gamma.num_legs(v)
                             Ins = (-1)**ie[0]  * lambdaclass(ie[0] , gi, ni)
-                            Ins *= prod( rdegsi[i]**(rdegsi[i]+1+expo)/factorial(rdegsi[i]) * psiclass(i+1, gi, ni) for i, expo in enumerate(ie[1:]) )
+                            Ins *= prod( rdegsi[i]**(rdegsi[i]+1+expo)/factorial(rdegsi[i]) * psiclass(i+1, gi, ni)**expo for i, expo in enumerate(ie[1:]) )
                             insertions.append(Ins)
                             
-                        contrib += unst_coeff * Gamma.boundary_pushforward(insertions)
+                        contrib += 1/aut * unst_coeff * Gamma.boundary_pushforward(insertions)
             
             terms.append([graph_partition, outlying_vertices, contrib])
     
