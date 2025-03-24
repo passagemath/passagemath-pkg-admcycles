@@ -399,6 +399,33 @@ def hurwitz_cycle(g, muvec, etavec, remembered_markings, d=None, gamma=[], alpha
     raise NotImplementedError('only small degrees are supported for now')
 
 
+def hurwitz_cycle_dimension(g, muvec, etavec, remembered_markings, d=None, gamma=[], alpha=None):
+    r"""
+    Implement the complex dimension of the Hurwitz cycle from [NS25, Section 2.3] in the cases
+    where we know it.
+
+        EXAMPLES::
+
+        sage: from admcycles.gw_adm import hurwitz_cycle
+    """
+    if gamma or alpha is not None:
+        raise NotImplementedError('Insertions from the target are not implemented yet')
+    if (not muvec) and (not etavec) and d is None:
+        raise ValueError('For empty ramification lists the degree d must be specified manually')
+    if d is None:
+        d = sum((list(muvec) + list(etavec))[0])
+        
+    m = sum(len(mui) for mui in muvec)
+    n = sum(len(etai) for etai in etavec)
+    if d == 1:
+        return ZZ(3)*g-3+m+n if g == 0 else -ZZ(1)
+    if d == 2:
+        n_hyperell = 0
+        for etai in list(muvec) + list(etavec):
+            if len(etai) == 2:
+                n_hyperell += 1
+        return ZZ(2) * g + 2 - 3 + n_hyperell
+    raise NotImplementedError('only small degrees are supported for now')
 
 
 def gw_sum(g, muvec,  h=0, gamma=[], d=None, alpha=None, termsout=False):
@@ -452,15 +479,15 @@ def gw_sum(g, muvec,  h=0, gamma=[], d=None, alpha=None, termsout=False):
             g0 = Gamma.genera(0)
             n0 = Gamma.num_legs(0)
             assert len(remembered_markings) == n0
-            H0 = hurwitz_cycle(g0, muvec, etavec, remembered_markings, d=d, gamma=gamma, alpha=alpha)
-            deg_list = H0.degree_list()
-            if not deg_list:
-                # print('empty hurwitz cycle')
-                # print(graph_partition)
-                # print(outlying_vertices)
-                # print(g0, muvec, etavec, remembered_markings)
-                continue
-            dim0 = 3*g0 - 3 + n0 - H0.degree_list()[0]  # dimension of cycle on central vertex
+            # H0 = hurwitz_cycle(g0, muvec, etavec, remembered_markings, d=d, gamma=gamma, alpha=alpha)
+            # deg_list = H0.degree_list()
+            # if not deg_list:
+                  # print('empty hurwitz cycle')
+                  # print(graph_partition)
+                  # print(outlying_vertices)
+                  # print(g0, muvec, etavec, remembered_markings)
+                  # continue
+            dim0 = hurwitz_cycle_dimension(g0, muvec, etavec, remembered_markings, d=d, gamma=gamma, alpha=alpha)  # dimension of cycle on central vertex
             # add extra info to rule out placing psi-classes on entirely unstable outlying vertices
             # i.e. those with g=0, no marking
             outer = [ (dim0+1) * ZZ( (gi>0) or (len(etai)>1) or bool(Ni) ) for gi, etai, Ni in graph_partition[1:]]
@@ -468,14 +495,7 @@ def gw_sum(g, muvec,  h=0, gamma=[], d=None, alpha=None, termsout=False):
             for psi0_vec in psi0_vecs:
                 # insertion at the central vertex
                 # print(f'psi0_vec : {psi0_vec}')
-                Ins0 = ZZ(1)
-                for i, ei in enumerate(psi0_vec):
-                    if ei == 0:
-                        continue
-                    out_he = actual_out_half_edges[i][0]
-                    psitild = etadict[out_he]*psiclass(Gamma.legs(0).index(out_he)+1, g0, n0)
-                    Ins0 *= (-psitild) ** ei
-                Ins0 *= H0
+
                 # print('H0 cycle: ')
                 # print(H0)
                 
@@ -530,6 +550,17 @@ def gw_sum(g, muvec,  h=0, gamma=[], d=None, alpha=None, termsout=False):
                     assert len(degs) == len(out_data)
                     ievecs = [IntegerVectors(di, 1+len(rdegsi), outer=[g]+[di for _ in rdegsi]) for di, (_, gi, rdegsi) in zip(degs, out_data)]
                     for ievec in itertools.product(*ievecs):
+
+                        H0 = hurwitz_cycle(g0, muvec, etavec, remembered_markings, d=d, gamma=gamma, alpha=alpha)
+                        Ins0 = ZZ(1)
+                        for i, ei in enumerate(psi0_vec):
+                            if ei == 0:
+                                continue
+                            out_he = actual_out_half_edges[i][0]
+                            psitild = etadict[out_he]*psiclass(Gamma.legs(0).index(out_he)+1, g0, n0)
+                            Ins0 *= (-psitild) ** ei
+                        Ins0 *= H0
+
                         insertions = [Ins0]
                         for ie, (v, gi, rdegsi) in zip(ievec, out_data):
                             ni = Gamma.num_legs(v)
