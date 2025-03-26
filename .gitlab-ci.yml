@@ -119,7 +119,7 @@ test-97:
 test-105:
   extends: .test
   variables:
-    CONDA_PKGS: "sagelib=10.5 gap-defaults sympy scipy matplotlib-base maxima<5.47.0 ipywidgets sphinx make nbconvert nbsphinx"
+    CONDA_PKGS: "sagelib=10.5 gap-defaults sympy scipy matplotlib-base maxima ipywidgets sphinx make nbconvert nbsphinx"
 
 benchmark:
   # Run benchmarks and publish the results as build artifacts.
