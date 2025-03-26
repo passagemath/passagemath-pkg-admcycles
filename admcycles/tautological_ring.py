@@ -18,13 +18,13 @@ from sage.categories.functor import Functor
 from sage.categories.pushout import ConstructionFunctor
 from sage.categories.algebras import Algebras
 from sage.categories.rings import Rings
+from sage.structure.parent import Parent
 
 from sage.arith.misc import factorial
 from sage.arith.misc import bernoulli
 from sage.arith.misc import multinomial
 from sage.combinat.partition import Partitions
 from sage.combinat.integer_vector import IntegerVectors
-from sage.rings.ring import Algebra
 from sage.rings.integer_ring import ZZ
 from sage.rings.rational_field import QQ
 from sage.modules.free_module_element import vector
@@ -1327,7 +1327,7 @@ class TautologicalClass(ModuleElement):
         return self
 
 
-class TautologicalRing(UniqueRepresentation, Algebra):
+class TautologicalRing(UniqueRepresentation, Parent):
     r"""
     The tautological subgring of the (even degree) cohomology of the moduli space of curves.
 
@@ -1471,7 +1471,7 @@ class TautologicalRing(UniqueRepresentation, Algebra):
         base_ring : ring
           base ring
         """
-        Algebra.__init__(self, base_ring, category=Algebras(base_ring).Commutative().FiniteDimensional())
+        Parent.__init__(self, base=base_ring, category=Algebras(base_ring).Commutative().FiniteDimensional())
         self._g = g
         self._markings = markings
         self._n = len(markings)
