@@ -598,8 +598,8 @@ def gw_sum(g, muvec, h=0, gamma=[], d=None, alpha=None, termsout=False):
                         if not any(ei for ei in psi0_vec):
                             Ins0 = H0 = hurwitz_cycle(g0, muvec, etavec, remembered_markings, d=d, gamma=gamma, alpha=alpha)
                         else:
-                            b_orig = sum(len(mui) for mui in muvec)+sum(len(etai) for etai in etavec)
-                            extra_markings = [i for i in range(1,b_orig+1) if i not in remembered_markings]
+                            b_orig = sum(len(mui) for mui in muvec) + sum(len(etai) for etai in etavec)
+                            extra_markings = [i for i in range(1, b_orig + 1) if i not in remembered_markings]
                             all_markings = remembered_markings + extra_markings
                             H0 = hurwitz_cycle(
                                 g0, muvec, etavec, all_markings, d=d, gamma=gamma, alpha=alpha)
@@ -613,7 +613,7 @@ def gw_sum(g, muvec, h=0, gamma=[], d=None, alpha=None, termsout=False):
                                         out_he) + 1, g0, b_orig)
                                 Ins0 *= (-psitild) ** ei
                             Ins0 *= H0
-                            Ins0 = Ins0.forgetful_pushforward(list(range(len(remembered_markings)+1, b_orig+1)))
+                            Ins0 = Ins0.forgetful_pushforward(list(range(len(remembered_markings) + 1, b_orig + 1)))
 
                         insertions = [Ins0]
                         for ie, (v, gi, rdegsi) in zip(ievec, out_data):
