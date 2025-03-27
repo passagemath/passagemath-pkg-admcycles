@@ -595,19 +595,25 @@ def gw_sum(g, muvec, h=0, gamma=[], d=None, alpha=None, termsout=False):
                     ievecs = [IntegerVectors(di, 1 + len(rdegsi), outer=[g] + [di for _ in rdegsi])
                               for di, (_, gi, rdegsi) in zip(degs, out_data)]
                     for ievec in itertools.product(*ievecs):
-
-                        H0 = hurwitz_cycle(
-                            g0, muvec, etavec, remembered_markings, d=d, gamma=gamma, alpha=alpha)
-                        Ins0 = ZZ(1)
-                        for i, ei in enumerate(psi0_vec):
-                            if ei == 0:
-                                continue
-                            out_he = actual_out_half_edges[i][0]
-                            psitild = etadict[out_he] * \
-                                psiclass(Gamma.legs(0).index(
-                                    out_he) + 1, g0, n0)
-                            Ins0 *= (-psitild) ** ei
-                        Ins0 *= H0
+                        if not any(ei for ei in psi0_vec):
+                            Ins0 = H0 = hurwitz_cycle(g0, muvec, etavec, remembered_markings, d=d, gamma=gamma, alpha=alpha)
+                        else:
+                            b_orig = sum(len(mui) for mui in muvec)+sum(len(etai) for etai in etavec)
+                            extra_markings = [i for i in range(1,b_orig+1) if i not in remembered_markings]
+                            all_markings = remembered_markings + extra_markings
+                            H0 = hurwitz_cycle(
+                                g0, muvec, etavec, all_markings, d=d, gamma=gamma, alpha=alpha)
+                            Ins0 = ZZ(1)
+                            for i, ei in enumerate(psi0_vec):
+                                if ei == 0:
+                                    continue
+                                out_he = actual_out_half_edges[i][0]
+                                psitild = etadict[out_he] * \
+                                    psiclass(Gamma.legs(0).index(
+                                        out_he) + 1, g0, b_orig)
+                                Ins0 *= (-psitild) ** ei
+                            Ins0 *= H0
+                            Ins0 = Ins0.forgetful_pushforward(list(range(len(remembered_markings)+1, b_orig+1)))
 
                         insertions = [Ins0]
                         for ie, (v, gi, rdegsi) in zip(ievec, out_data):
