@@ -18,7 +18,6 @@ from sage.categories.functor import Functor
 from sage.categories.pushout import ConstructionFunctor
 from sage.categories.algebras import Algebras
 from sage.categories.rings import Rings
-from sage.structure.parent import Parent
 
 from sage.arith.misc import factorial
 from sage.arith.misc import bernoulli
@@ -37,6 +36,17 @@ from .moduli import _moduli_to_str, _str_to_moduli, MODULI_TL, get_moduli, socle
 from .admcycles import decstratum
 from .stable_graph import StableGraph
 from .identify_classes import identify_class
+
+from sage.env import SAGE_VERSION
+major, minor = SAGE_VERSION.split('.')[:2]
+while not minor[-1].isdigit():
+    minor = minor[:-1]
+major = int(major)
+minor = int(minor)
+if (major, minor) >= (10, 5):
+    from sage.structure.parent import Parent as AlgebraOrParent
+else:
+    from sage.rings.ring import Algebra as AlgebraOrParent
 
 
 _CommutativeRings = Rings().Commutative()
@@ -1327,7 +1337,7 @@ class TautologicalClass(ModuleElement):
         return self
 
 
-class TautologicalRing(UniqueRepresentation, Parent):
+class TautologicalRing(UniqueRepresentation, AlgebraOrParent):
     r"""
     The tautological subgring of the (even degree) cohomology of the moduli space of curves.
 
@@ -1471,7 +1481,7 @@ class TautologicalRing(UniqueRepresentation, Parent):
         base_ring : ring
           base ring
         """
-        Parent.__init__(self, base=base_ring, category=Algebras(base_ring).Commutative().FiniteDimensional())
+        AlgebraOrParent.__init__(self, base_ring, category=Algebras(base_ring).Commutative().FiniteDimensional())
         self._g = g
         self._markings = markings
         self._n = len(markings)
