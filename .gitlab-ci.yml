@@ -47,15 +47,15 @@ pep8:
     # checked out source of admcycles.
     - cd
     # doctests
-    - sage -tp --force-lib --long --optional=sage,internet ${CI_PROJECT_DIR}/admcycles
-    - sage -tp --force-lib ${CI_PROJECT_DIR}/docs/source
+    - sage -tp --warn-long 1000 --force-lib --long --optional=sage,internet ${CI_PROJECT_DIR}/admcycles
+    - sage -tp --warn-long 1000 --force-lib ${CI_PROJECT_DIR}/docs/source
     # unittests
     - ${CI_PROJECT_DIR}/tests/run_tests.sh
     # doctests from the manual
     - cd ${CI_PROJECT_DIR}/docs/manual/
     - sage -python extract_tests.py
     - cd
-    - sage -t --force-lib ${CI_PROJECT_DIR}/docs/manual/doctests.rst
+    - sage -t --warn-long 1000 --force-lib ${CI_PROJECT_DIR}/docs/manual/doctests.rst
     # doctests from the notebooks
     - cd ${CI_PROJECT_DIR}/docs/source/notebooks/
     - sage -python -m nbconvert *.ipynb --to asciidoc
@@ -64,7 +64,7 @@ pep8:
           sage extract_tests.py "$file";
       done
     - cd
-    - sage -t --force-lib ${CI_PROJECT_DIR}/docs/source/notebooks/*.rst
+    - sage -t --warn-long 1000 --force-lib ${CI_PROJECT_DIR}/docs/source/notebooks/*.rst
     - cd ${CI_PROJECT_DIR}/docs/source/notebooks/
     - rm *.rst
     - rm *.asciidoc
@@ -115,6 +115,11 @@ test-97:
   extends: .test
   variables:
     CONDA_PKGS: "sagelib=9.7 gap-defaults sympy scipy matplotlib-base maxima<5.47.0 ipywidgets sphinx make nbconvert nbsphinx"
+
+test-105:
+  extends: .test
+  variables:
+    CONDA_PKGS: "sagelib=10.5 gap-defaults sympy scipy matplotlib-base maxima ipywidgets sphinx make nbconvert nbsphinx"
 
 benchmark:
   # Run benchmarks and publish the results as build artifacts.
