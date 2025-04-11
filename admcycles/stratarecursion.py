@@ -584,7 +584,7 @@ def Strataclass(g, k, mu, virt=False, res_cond=(), xi_power=0, method='pull', sp
     sortmu = tuple(sorted(mu))
 
     try:
-        v = StrataDB.cached(g, k, sortmu, virt, spin)
+        v = StrataDB(g, k, sortmu, virt, spin)
         if meromorphic or virt:  # return codim g class
             ans_preord = R.from_vector(v, g)
         else:
@@ -725,10 +725,56 @@ def Strataboundarysum(g, k, mu, bdry_list=None, termsout=False, spin=False, spin
         return result
 
 
-@cached_function
-def StrataDB(g, k, mu):
-    raise NotImplementedError('StrataDB is just an internal database '
-                              'for strata classes, use Strataclass instead')
+def stratadb_key(g, k, mu, virt, spin):
+    """
+    Custom key function for StrataDB.
+    Converts the arguments into a hashable format.
+    
+    EXAMPLES::
+        sage: from admcycles.stratadb import stratadb_key
+        sage: stratadb_key(3, 1, (2, 1, 1))
+        (3, 1, (2, 1, 1))
+    """
+    # Since mu is already expected to be a tuple, we just ensure it is
+    return (g, k, tuple(mu), virt, spin)
+
+def stratadb_filename(func, key):
+    """
+    Custom filename function for StrataDB.
+    Creates a URL-safe filename from the function arguments.
+    
+    EXAMPLES::
+        sage: from admcycles.stratadb import stratadb_filename
+        sage: def test(): pass
+        sage: stratadb_filename(test, (3, 1, (2, 1, 1)))
+        'test_3_1_2_1_1.pkl.bz2'
+    """
+    g, k, mu, virt, spin = key
+    mu_str = '_'.join(str(m) for m in mu)
+    return f"{func.__name__}_{g}_{k}_{mu_str}_{virt}_{spin}.pkl.bz2"
+
+@file_cache.file_cached_function(
+    directory=str(Path(DOT_SAGE) / "admcycles" / "stratadb"),
+    env_var="ADMCYCLES_CACHE_DIR",
+    key=stratadb_key,
+    filename=stratadb_filename)
+def StrataDB(g, k, mu, virt, spin):
+    """
+    Internal database for strata classes.
+    
+    Parameters:
+    - g (int): genus
+    - k (int): order of differential
+    - mu (tuple): sorted tuple of integers representing the signature
+    
+    Returns:
+    - Vector: A vector representation of the stratum
+    
+    NOTE: This function is not meant to be called directly.
+    Use Strataclass instead.
+    """
+    raise KeyError('StrataDB does not contain the desired key and is just an internal database '
+                             'for strata classes, use Strataclass instead')
 
 
 def automorphism_number_fixing_twist(gr, I):
