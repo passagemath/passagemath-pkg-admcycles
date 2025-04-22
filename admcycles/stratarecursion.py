@@ -13,7 +13,8 @@ from sage.env import SAGE_VERSION
 from sage.combinat.integer_vector import IntegerVectors
 from sage.combinat.partition import Partitions
 from sage.misc.misc_c import prod
-from sage.rings.all import ZZ, QQ
+from sage.rings.integer_ring import Z as ZZ
+from sage.rings.rational_field import Q as QQ
 from sage.misc.cachefunc import cached_function
 from sage.combinat.words.word import Word
 from sage.functions.other import ceil

@@ -12,10 +12,12 @@ from .DR import interpolate
 import admcycles.DR as DR
 
 from sage.combinat.subset import Subsets
-from sage.arith.all import factorial
+from sage.arith.misc import factorial
 from sage.functions.other import floor
 from sage.misc.misc_c import prod
-from sage.rings.all import PolynomialRing, QQ, ZZ
+from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
+from sage.rings.rational_field import Q as QQ
+from sage.rings.integer_ring import Z as ZZ
 from sage.modules.free_module_element import vector
 from sage.rings.polynomial.multi_polynomial_element import MPolynomial
 from sage.misc.cachefunc import cached_function

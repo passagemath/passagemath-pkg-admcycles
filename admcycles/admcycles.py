@@ -11,17 +11,26 @@ except ImportError:
 from sage.env import DOT_SAGE
 
 from sage.structure.sage_object import SageObject
-from sage.arith.all import factorial, bernoulli, gcd, lcm, multinomial
+from sage.arith.misc import factorial
+from sage.arith.misc import bernoulli
+from sage.arith.misc import GCD as gcd
+from sage.arith.functions import lcm
+from sage.arith.misc import multinomial
 from sage.arith.misc import binomial
 from sage.groups.perm_gps.permgroup import PermutationGroup
 from sage.matrix.constructor import matrix
 from sage.matrix.special import block_matrix
-from sage.combinat.all import Permutations, Subsets, Partitions
+from sage.combinat.permutation import Permutations
+from sage.combinat.subset import Subsets
+from sage.combinat.partition import Partitions
 from sage.misc.cachefunc import cached_function
 from sage.misc.misc_c import prod
 from sage.misc.flatten import flatten
 from sage.modules.free_module_element import vector
-from sage.rings.all import Integer, Rational, QQ, ZZ
+from sage.rings.integer import Integer
+from sage.rings.rational import Rational
+from sage.rings.rational_field import Q as QQ
+from sage.rings.integer_ring import Z as ZZ
 from sage.modules.free_module import span
 
 from .moduli import MODULI_ST, get_moduli, socle_degree

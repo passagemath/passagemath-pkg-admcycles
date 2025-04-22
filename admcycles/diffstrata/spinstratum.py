@@ -9,10 +9,10 @@ cf. [KZ03]_ and [Boi15]_
 from copy import deepcopy
 import sage.misc.persist
 
-from sage.rings.all import QQ
+from sage.rings.rational_field import Q as QQ
 from sage.matrix.constructor import matrix, vector
 from sage.misc.cachefunc import cached_function
-from sage.combinat.all import SetPartitions
+from sage.combinat.set_partition import SetPartitions
 
 import admcycles.admcycles
 import admcycles.stratarecursion
