@@ -19,7 +19,7 @@ from sage.combinat.integer_vector import IntegerVectors
 from sage.combinat.permutation import Permutations
 from sage.modules.free_module_element import vector
 
-from .algebra import multiply, insertion_pullback, kappa_multiple, psi_multiple, get_marks
+from .algebra import multiply, insertion_pullback, kappa_multiple, psi_multiple, get_marks, convert_vector_to_monomial_basis
 from .graph import all_strata, num_strata, contraction_table, unpurify_map, single_stratum, autom_count, graph_count_automorphisms, R, X, Graph, num_of_stratum, graph_isomorphic
 from .evaluation import socle_evaluation
 from .moduli import MODULI_SM, MODULI_ST, MODULI_SMALL, dim_form
@@ -768,7 +768,8 @@ def generate_interior_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1, st
             iterator = future.result()
 
             for result in iterator:
-                yield result
+                relconv = vector(QQ, convert_vector_to_monomial_basis(result, g, r, markings, moduli_type=moduli_type))
+                yield relconv
             pool.close()
 
 
@@ -938,7 +939,8 @@ def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1, ch
                 for result in iterator:
                     if not quiet:
                         print(count)
-                    yield result
+                    relconv = vector(QQ, convert_vector_to_monomial_basis(result, g, r, markings, moduli_type=moduli_type))
+                    yield relconv
                     count += 1
 
 
