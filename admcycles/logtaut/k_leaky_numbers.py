@@ -328,7 +328,7 @@ def J_formula(e0, e1, d, a, m):
 
 
 @cached_function
-def H_formula(g, n, convention='dk'):
+def H_formula(g, m, convention='dk'):
     r"""
     Returns the one-part k-leaky Hurwitz number H_g(d,-nu1,...,-num) as a symbolic expression
     in d, k, nu1, ..., nu(m-1), calculated using the general recursion formula.
@@ -339,7 +339,7 @@ def H_formula(g, n, convention='dk'):
         sage: factor(H_formula(0, 4))
         3*(2*d - k)*(d - k)
         sage: factor(H_formula(1, 2))
-        1/8*(4*nu1^2*d - 4*nu1*d^2 + 2*d^3 - 2*nu1^2*k + 14*nu1*d*k - 10*d^2*k - 6*nu1*k^2 + 16*d*k^2 - 6*k^3 - 2*d + k)*(d - k)
+        1/8*(2*d^3 - 10*d^2*k + 16*d*k^2 - 6*k^3 - 4*d^2*nu1 + 14*d*k*nu1 - 6*k^2*nu1 + 4*d*nu1^2 - 2*k*nu1^2 - 2*d + k)*(d - k)
     """
     n = m  # artifact from relabelling late in development
     N = list(range(1, n + 1))
