@@ -151,15 +151,15 @@ def k_leaky_descendant(g, A, psi_exp=None, termsout=False):
     return result
 
 
-def k_tot_ram_formula(g, n, psi_exp=None, convention='da'):
+def k_tot_ram_formula(g, m, psi_exp=None, convention='dnu'):
     r"""
     Return double Hurwitz number with branch conditions and psi-insertions for total ramification
-    d > 0 over 0 and a1, ..., an > 0 over infinity.
+    d > 0 over 0 and nu1, ..., num > 0 over infinity.
 
-    For convention = 'da', express answer in variables, d, a1, ..., an.
-    For convention = 'dk', use variables d, k, a1, ..., a(n-1).
+    For convention = 'dnu', express answer in variables, d, nu1, ..., num.
+    For convention = 'dk', use variables d, k, nu1, ..., nu(m-1).
 
-    Note: This intersection lives on Mbar_{g,n+1}.
+    Note: This intersection lives on Mbar_{g,m+1}.
 
     EXAMPLES::
 
@@ -168,6 +168,7 @@ def k_tot_ram_formula(g, n, psi_exp=None, convention='da'):
         sage: factor(g)
         (3) * (k - 2*d) * (k - d)
     """
+    n = m  # artifact from relabelling late in development
     if psi_exp is None:
         psi_exp = [0 for i in range(n + 1)]
     b = 2 * g - 3 + (n + 1) - sum(psi_exp)
@@ -176,7 +177,7 @@ def k_tot_ram_formula(g, n, psi_exp=None, convention='da'):
     def f(*A):
         return k_leaky_descendant(g, list(A), psi_exp)
         # return tropical_double_Hurwitz(g, list(A))
-    R = PolynomialRing(QQ, 'k,d,' + ','.join(f"a{i}" for i in range(1, n + 1)))
+    R = PolynomialRing(QQ, 'k,d,' + ','.join(f"nu{i}" for i in range(1, n + 1)))
     generator = list(R.gens()[1:])
     # generator[0] = - generator[0] # d has negative sign
     k = R.gens()[0]
@@ -188,7 +189,7 @@ def k_tot_ram_formula(g, n, psi_exp=None, convention='da'):
         f, deg, n + 1, R=R, generator=generator, gridshift=shift, gridwidth=2 * g - 2 + n + 1)
     prelim = prelim.subs({generator[i]: -generator[i]
                          for i in range(1, n + 1)})
-    if convention == 'da':
+    if convention == 'dnu':
         return prelim
     # print(prelim)
     # previous: prelim = prelim.subs({generator[-1]:-sum(generator[:-1])+k*(2*g-2+n+1)})
@@ -197,14 +198,14 @@ def k_tot_ram_formula(g, n, psi_exp=None, convention='da'):
             {generator[-1]: generator[0] - sum(generator[1:-1]) - k * (2 * g - 2 + n + 1)})
         return prelim
     else:
-        raise ValueError('convention must be "da" or "dk"')
+        raise ValueError('convention must be "dnu" or "dk"')
 
 
-def fast_k_tot_ram_formula(n, psi_exp=None):
+def fast_k_tot_ram_formula(m, psi_exp=None):
     r"""
     Return double Hurwitz number with branch conditions and psi-insertions for total ramification
-    d over 0 and a1, ..., an over the other points, in genus 0, expressed in variables d,k.
-    This lives on Mbar_{0,n+1}!
+    d over 0 and nu1, ..., num over the other points, in genus 0, expressed in variables d,k.
+    This lives on Mbar_{0,m+1}!
 
     EXAMPLES::
 
@@ -216,13 +217,14 @@ def fast_k_tot_ram_formula(n, psi_exp=None):
         sage: factor(fast_k_tot_ram_formula(5))
         (6) * (d - k) * (2*d - 3*k) * (2*d - k)
     """
+    n = m  # artifact from relabelling late in development
     g = 0
     if psi_exp is None:
         psi_exp = [0 for i in range(n + 1)]
     b = 2 * g - 3 + (n + 1) - sum(psi_exp)
     A = [-n] + [1 for i in range(n)]
     R = PolynomialRing(
-        QQ, 'd,' + ','.join(f"a{i}" for i in range(1, n + 1)) + ',k')
+        QQ, 'd,' + ','.join(f"nu{i}" for i in range(1, n + 1)) + ',k')
     marking_weights = list(R.gens()[:-1])
     marking_weights[0] = - marking_weights[0]  # -d
     k = R.gens()[-1]
@@ -279,13 +281,13 @@ def fancy_flow_solve(gamma, marking_weights, k):
 
 
 @cached_function
-def J_formula(e0, e1, d, a, n):
+def J_formula(e0, e1, d, a, m):
     r"""
     Returns the number
 
-    \int_{logDR_{0,A} psi_0^e0 psi_1^e1 branch_{n-2-e0-e1}}
+    \int_{logDR_{0,A} psi_0^e0 psi_1^e1 branch_{m-2-e0-e1}}
 
-    for A = (d, -a, -x2, ..., -xn).
+    for A = (d, -a, -x2, ..., -xm).
 
     EXAMPLES::
 
@@ -298,6 +300,7 @@ def J_formula(e0, e1, d, a, n):
         sage: factor(J_formula(2, 0, d, a, 6))
         10*(2*d - 3*k)*(d - 2*k)
     """
+    n = m  # artifact from relabelling late in development
     k = SR('k')
     j = SR('j')
     # if no psi_1-term appears, use known formula
@@ -327,8 +330,8 @@ def J_formula(e0, e1, d, a, n):
 @cached_function
 def H_formula(g, n, convention='dk'):
     r"""
-    Returns the one-part k-leaky Hurwitz number H_g(d,-a1,...,-an) as a symbolic expression
-    in d, k, a1, ..., a(n-1), calculated using the general recursion formula.
+    Returns the one-part k-leaky Hurwitz number H_g(d,-nu1,...,-num) as a symbolic expression
+    in d, k, nu1, ..., nu(m-1), calculated using the general recursion formula.
 
     EXAMPLES::
 
@@ -336,12 +339,13 @@ def H_formula(g, n, convention='dk'):
         sage: factor(H_formula(0, 4))
         3*(2*d - k)*(d - k)
         sage: factor(H_formula(1, 2))
-        1/8*(4*a1^2*d - 4*a1*d^2 + 2*d^3 - 2*a1^2*k + 14*a1*d*k - 10*d^2*k - 6*a1*k^2 + 16*d*k^2 - 6*k^3 - 2*d + k)*(d - k)
+        1/8*(4*nu1^2*d - 4*nu1*d^2 + 2*d^3 - 2*nu1^2*k + 14*nu1*d*k - 10*d^2*k - 6*nu1*k^2 + 16*d*k^2 - 6*k^3 - 2*d + k)*(d - k)
     """
+    n = m  # artifact from relabelling late in development
     N = list(range(1, n + 1))
     d, k = SR('d'), SR('k')
     m, ell = SR('m'), SR('ell')
-    A = [SR(f'a{i}') for i in N]
+    A = [SR(f'nu{i}') for i in N]
     if g < 0:
         return ZZ(0)
     if g == 0:
@@ -376,8 +380,8 @@ def H_formula(g, n, convention='dk'):
 
 def _H_eval(g, Arg):
     r"""
-    Evaluate the one-part k-leaky Hurwitz number H_g(d,-a1,...,-an) at
-    a given vector Arg = (a1, ..., an).
+    Evaluate the one-part k-leaky Hurwitz number H_g(d,-a1,...,-am) at
+    a given vector Arg = (a1, ..., am).
 
     Note: Variables d, k remain unaffected, since they are invariant
     in the recursion for which _H_eval is used.
@@ -390,13 +394,13 @@ def _H_eval(g, Arg):
     """
     n = len(Arg)
     N = list(range(1, n + 1))
-    A = [SR(f'a{i}') for i in N]
+    A = [SR(f'nu{i}') for i in N]
     return H_formula(g, n).subs({avar: aval for avar, aval in zip(A, Arg)})
 
 
 def _test_formula(g, d, A):
     r"""
-    Check that the recursion formula for H_g(d,-a1,...,-an) gives the same
+    Check that the recursion formula for H_g(d,-a1,...,-am) gives the same
     result as the calculation via a sum of monodromy graphs.
 
     TESTS::
@@ -421,17 +425,17 @@ def _test_formula(g, d, A):
     form = H_formula(g, n)
     N = list(range(1, n + 1))
     dvar, kvar = SR('d'), SR('k')
-    Avar = [SR(f'a{i}') for i in N]
+    Avar = [SR(f'nu{i}') for i in N]
     num2 = QQ(form.subs({kvar: k, dvar: d}).subs(
         {aivar: ai for aivar, ai in zip(Avar, A)}))
 
     return (num1 == num2, num1, num2)
 
 
-def _test_case(g, n, maxval=10):
+def _test_case(g, m, maxval=10):
     r"""
-    Generate a random test case (d, A=(a1,..,an)) for calculating the k-leaky
-    double Hurwitz number H_g(d,-a1,...,-an).
+    Generate a random test case (d, nu=(nu1,..,num)) for calculating the k-leaky
+    double Hurwitz number H_g(d,-nu1,...,-num).
 
     TESTS::
 
@@ -441,17 +445,18 @@ def _test_case(g, n, maxval=10):
         sage: (69 - 3 - 5 - 7)/(2*2-2+4) # checking divisibility
         9
     """
+    n = m  # artifact from relabelling late in development
     A = [randint(1, maxval) for i in range(n)]
     k = randint(0, maxval)
     d = k * (2 * g - 2 + n + 1) + sum(A)
     return (d, A)
 
 
-def _auto_test(g, n, number=10, maxval=10):
+def _auto_test(g, m, number=10, maxval=10):
     r"""
-    Check that the recursion formula for H_g(d,-a1,...,-an) gives the same
+    Check that the recursion formula for H_g(d,-nu1,...,-num) gives the same
     result as the calculation via a sum of monodromy graphs for the given
-    g, n in a number of randomly generated test cases.
+    g, m in a number of randomly generated test cases.
 
     TESTS::
 
@@ -470,6 +475,7 @@ def _auto_test(g, n, number=10, maxval=10):
         sage: b
         True
     """
+    n = m  # artifact from relabelling late in development
     for i in range(number):
         d, A = _test_case(g, n, maxval)
         bo, num1, num2 = _test_formula(g, d, A)
