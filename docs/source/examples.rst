@@ -62,6 +62,7 @@ The following is a list of calculations which illustrate results from various pa
    notebooks/Rossi-Buryak (2023) - Counting meromorphic differentials on CP1
    notebooks/Zograf (2020) - An explicit formula for Witten's 2-correlators
    notebooks/Lee-Tahar (2023) - One-dimensional strata of residueless meromorphic differentials
+   notebooks/Cavalieri-Markwig-Schmitt (2025) - One part leaky covers
 
 Contributors
 ============
