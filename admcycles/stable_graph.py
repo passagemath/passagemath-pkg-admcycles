@@ -18,6 +18,7 @@ from sage.graphs.graph import Graph
 from sage.rings.integer import Integer
 from sage.arith.misc import factorial
 from sage.groups.perm_gps.permgroup_named import SymmetricGroup
+from sage.combinat.set_partition import SetPartitions
 
 from sage.plot.polygon import polygon2d
 from sage.plot.text import text
@@ -2641,6 +2642,328 @@ class StableGraph(SageObject):
                 matchings[j][xb] = u'│'
         matchings = [u''.join(line) for line in matchings]
         return UnicodeArt(matchings + list(boxes))
+
+    def tikz(self, standalone=False, levels=None, psis={}, vertex_decoration={}, rational_as_bullet=True):
+        """
+        Returns a tikz image of ``self``.
+
+        INPUT:
+
+        - ``standalone`` - Creates a stand alone tikz document.
+        - ``levels`` - An optional list of length ``self.num_verts()`` of non-negative integers. If given, the vertices are distributed to levels according to this list.
+        - ``psis`` - A dictionaries whos keys are legs of ``self`` and whos values are positive integers. Each leg l in ``psis`` will be decorated with ``psis[l]`` many arrow heads.
+        - ``vertex_decoration`` - A dictionaries whos keys are vertices of ``self`` and whos values are strings. For each vertex in ``vertex_decoration`` the given string will be places above/below this vertex. The string is rendered in math mode. If more than two levels are specified with the ``level`` parameter, the decoration might collied with the edges.
+        - ``rational_as_bullet`` - If true, a genus zero vertex will be plotted as a small filled circle.
+        """
+        from sage.functions.trig import arccos
+        from sage.functions.other import sqrt
+        from sage.symbolic.constants import pi
+
+        # Some parameters that can be adjusted for esthetic reasons.
+        vertex_radius = 0.3
+        bullet_radius = 0.1
+        vertex_dist_x = 1.5
+        vertex_decoration_dist_leg = 0.65
+        vertex_decoration_dist_no_leg = 0.25
+        level_dist = 1.6
+        edges_bend = 20
+        leg_length = 0.2
+        leg_label_dist = 0.35
+
+        # Some more parameters that depend on the radius of the vertex
+        def selfloop_opening(vertex_radius):
+            return 21 - 30 * vertex_radius
+
+        def selfloop_out(vertex_radius):
+            return 19 - 30 * vertex_radius
+
+        def selfloop_looseness(vertex_radius):
+            return 25 - 50 * vertex_radius
+
+        # Some functions to produce the actual tikz code.
+        def define_vertex_coordinate(v, x, y):
+            return "\t\\coordinate (v%r) at (%r, %r);\n" % (v, x, y)
+
+        def plot_vertex(v, g):
+            s = "\t\\node at (v%r) {$%r$};\n" % (v, g)
+            s += "\t\\draw [very thick] (v%r) circle [radius = %r];\n" % (v, vertex_radius)
+            return s
+
+        def plot_bullet(v):
+            return "\t\\draw [fill] (v%r) circle [radius = %r];\n" % (v, bullet_radius)
+
+        def plot_edge(v1, v2, bend, arrowheads, vertex_radius1, vertex_radius2):
+            arrowstring = "".join("<" for _ in range(arrowheads[0])) + "-" + "".join(">" for _ in range(arrowheads[1]))
+            return "\t\\draw [thick, %s, shorten <=%rcm, shorten >=%rcm] (v%r) to[bend left=%r] (v%r);\n" % (arrowstring, vertex_radius1, vertex_radius2, v1, bend, v2)
+
+        def plot_selfloop(v, rotation, arrowheads, vertex_radius):
+            arrowstring = "".join("<" for _ in range(arrowheads[0])) + "-" + "".join(">" for _ in range(arrowheads[1]))
+            so = selfloop_out(vertex_radius)
+            sl = selfloop_looseness(vertex_radius)
+            sop = selfloop_opening(vertex_radius)
+            s = "\t\\draw [thick, %s] ($ (v%r) + (%r:%rcm) $) to[looseness=%r, out=%r, in=%r] ($ (v%r) + (%r:%rcm) $);\n" % (arrowstring, v, rotation + sop, vertex_radius, sl, rotation + so, rotation - so, v, rotation - sop, vertex_radius)
+            return s
+
+        def plot_leg(v, rotation, label, arrowhead, vertex_radius):
+            arrowstring = "".join("<" for _ in range(arrowhead)) + "-"
+            s = "\t\\draw [thick, %s, shorten <=%rcm] (v%r) to +(%r:%rcm);\n" % (arrowstring, vertex_radius, v, rotation, leg_length + vertex_radius)
+            s += "\t\\node at ($ (v%r) + (%r:%rcm) $) {$%r$};\n" % (v, rotation, vertex_radius + leg_label_dist, label)
+            return s
+
+        def plot_vertex_decoration(v, bot, used_positions, decoration, vertex_radius):
+            # Check if there is a leg that would collide with the decoration
+            if bot:
+                leg = any(225 <= up and up <= 315 for up in used_positions)
+            else:
+                leg = any(45 <= up and up <= 135 for up in used_positions)
+            if leg:
+                dist_y = (-1)**int(bot) * (vertex_decoration_dist_leg + vertex_radius)
+            else:
+                dist_y = (-1)**int(bot) * (vertex_decoration_dist_no_leg + vertex_radius)
+            return "\t\\node at ($ (v%r) + (0, %r) $) {$%s$};\n" % (v, dist_y, decoration)
+
+        def minimize_edge_length_horizontal(vs):
+            """
+            For a subset of the vertices of self, find the permutation that
+            leads to the shortes sum of edge length when the vertices
+            are plotted in one line.
+            Returns a tuple (perm, length) where perm is the best permutation
+            and length is the minimal total edge length
+            """
+            def length(vs):
+                if len(vs) <= 1:
+                    return 0
+                length = 0
+                for v1, v2 in Subsets(vs, 2):
+                    length += abs(vs.index(v1) - vs.index(v2)) * len(self.edges_between(v1, v2))
+                return length
+
+            perms = [list(p) for p in Permutations(vs)]
+            min_perm = perms.pop()
+            min_length = length(min_perm)
+            while perms:
+                p = perms.pop()
+                if length(p) < min_length:
+                    min_length = length(p)
+                    min_perm = p
+                p.reverse()
+                if p in perms:
+                    perms.remove(p)
+            return (min_perm, min_length)
+
+        def best_positions(used_positions, n):
+            """
+            Tries to find the best n position around an vertex v that
+            are still unused.
+            """
+            if not used_positions:
+                return [i * 360 / n for i in range(n)]
+            up = sorted(used_positions)
+            up.append(up[0] + 360)
+            gap_sizes = [up[i + 1] - up[i] for i in range(len(up) - 1)]
+            cur_space_per_pos = 360 / n
+            while sum(floor(s / cur_space_per_pos) for s in gap_sizes) < n:
+                cur_space_per_pos *= 3 / 4
+
+            enumerated_gap_sizes = [(i, s) for i, s in enumerate(gap_sizes)]
+            enumerated_gap_sizes.sort(key=lambda x: x[1], reverse=True)
+            positions = []
+            for i, s in enumerated_gap_sizes:
+                pos_in_gap = min(floor(s / cur_space_per_pos), n)
+                left = up[i]
+                right = up[i + 1]
+                rot = (right - left) / (pos_in_gap + 1)
+                next_pos = left + rot
+                for _ in range(pos_in_gap):
+                    positions.append(next_pos)
+                    next_pos += rot
+                n -= pos_in_gap
+                if n == 0:
+                    break
+            return positions
+
+        # We fill up psi with zeros
+        for l in itertools.chain(*self._legs):
+            if l not in psis:
+                psis[l] = 0
+
+        # If levels is not given, try to find a good distribution of the
+        # vertices to two levels.
+        if levels is None:
+            min_length = None
+            min_h0 = None
+            min_h1 = None
+            if self.num_verts() >= 2:
+                parts = itertools.chain(*[SetPartitions(range(self.num_verts()), 2), [(list(range(self.num_verts())), [])]])
+            elif self.num_verts() == 1:
+                parts = [[[0], []]]
+            else:
+                raise ValueError("I refuse to plot a graph without vertices")
+
+            for part in parts:
+                vertical_penalty = 0
+                for v1 in part[0]:
+                    for v2 in part[1]:
+                        vertical_penalty += 1.2 * len(self.edges_between(v1, v2))
+                h0, lh0 = minimize_edge_length_horizontal(part[0])
+                h1, lh1 = minimize_edge_length_horizontal(part[1])
+                length = vertical_penalty + lh0 + lh1
+                if min_length is None or min_length > length:
+                    min_length = length
+                    min_h0 = h0
+                    min_h1 = h1
+            if len(min_h0) > len(min_h1):
+                vertices_on_level = {0: min_h0, 1: min_h1}
+            else:
+                vertices_on_level = {0: min_h1, 1: min_h0}
+        else:
+            vertices_on_level = {l: [] for l in levels}
+            for v in range(self.num_verts()):
+                vertices_on_level[levels[v]].append(v)
+            for l, vs in vertices_on_level.items():
+                vertices_on_level[l] = minimize_edge_length_horizontal(vs)[0]
+
+        # Determine the position of every vertex
+        vertex_position = {}
+        next_y = 0
+        for l in sorted(vertices_on_level.keys()):
+            # We center the vertices around x=0
+            next_x = -((len(vertices_on_level[l]) - 1) * vertex_dist_x) / 2
+            for v in minimize_edge_length_horizontal(vertices_on_level[l])[0]:
+                vertex_position[v] = (next_x, next_y)
+                next_x += vertex_dist_x
+            next_y += level_dist
+
+        number_of_levels = len(set(k for k in vertices_on_level.keys() if vertices_on_level[k]))
+        baseline = ((number_of_levels - 1) * level_dist) / 2
+
+        tikz = ""
+        if standalone:
+            tikz += "\\documentclass[crop,tikz]{standalone}\n\\usetikzlibrary{calc}\n\\begin{document}\n"
+        # We set the baseline to the middle of the graph (ignoring self edges
+        # and decorations) and substract ad additional .6ex to make the graphs align
+        # nicely with signs
+        tikz += "\\begin{tikzpicture}[baseline={($ (0,%r) - (0,.6ex) $)}]\n" % (baseline,)
+
+        tikz += "\t%% defining the vertex coordinates %%\n"
+        for v, (x, y) in vertex_position.items():
+            tikz += define_vertex_coordinate(v, x, y)
+
+        tikz += "\t%% plotting all vertices and genera %%\n"
+        vertex_radii = {}
+        for v in range(self.num_verts()):
+            g = self.genera(v)
+            if g == 0 and rational_as_bullet:
+                tikz += plot_bullet(v)
+                vertex_radii[v] = bullet_radius
+            else:
+                tikz += plot_vertex(v, g)
+                vertex_radii[v] = vertex_radius
+
+        # While adding the edges, we store for each vertex the 'positions' that
+        # are used. More precisely, we store the angles to the positive x-axes
+        # in which the edges are adjacent to the vertex.
+        # The code assumes that the angles are stored in numbers in
+        # the interval [0, 360], we use a custom list to assure this.
+        from collections import UserList
+
+        class PositionsList(UserList):
+            def normalize(self, value):
+                while value < 0:
+                    value += 360
+                while value > 360:
+                    value -= 360
+                return value
+
+            def append(self, value):
+                super().append(self.normalize(value))
+
+            def extend(self, values):
+                super().extend(self.normalize(v) for v in values)
+
+        used_positions = {v: PositionsList() for v in range(self.num_verts())}
+
+        tikz += "\t%% plotting all edges %%\n"
+        for v1 in range(self.num_verts()):
+            for v2 in range(v1 + 1, self.num_verts()):
+                edges = self.edges_between(v1, v2)
+                vertices_on_same_level = vertex_position[v1][1] == vertex_position[v2][1]
+                vertices_horizontaly_adjacent = abs(vertex_position[v1][0] - vertex_position[v2][0]) == vertex_dist_x
+                skip_horizontal_edge = vertices_on_same_level and not vertices_horizontaly_adjacent
+                if skip_horizontal_edge:
+                    if len(edges) % 2 == 0:
+                        bend = -(len(edges) + 1) * edges_bend / 2
+                    else:
+                        bend = -(len(edges)) * edges_bend / 2
+                else:
+                    bend = -(len(edges) - 1) * edges_bend / 2
+                for e in edges:
+                    # We have to check which half-edge is adjacent to v1 to
+                    # add the arrow heads
+                    if e[0] in self.legs(v1):
+                        arrowheads = [psis[e[0]], psis[e[1]]]
+                    else:
+                        arrowheads = [psis[e[1]], psis[e[0]]]
+                    tikz += plot_edge(v1, v2, bend, arrowheads, vertex_radii[v1], vertex_radii[v2])
+                    x1, y1 = vertex_position[v1]
+                    x2, y2 = vertex_position[v2]
+                    angle_v1_x = float(arccos((x2 - x1) / sqrt((x1 - x2)**2 + (y1 - y2)**2)) / pi * 180)
+                    angle_v2_x = float(arccos((x1 - x2) / sqrt((x1 - x2)**2 + (y1 - y2)**2)) / pi * 180)
+                    if y1 < y2:
+                        angle_v2_x *= -1
+                    else:
+                        angle_v1_x *= -1
+                    # This is only an approximation, as bend does
+                    # not precisely alter the outgoing angle by this amount.
+                    pos_v1 = float(angle_v1_x + bend)
+                    used_positions[v1].append(pos_v1)
+                    pos_v2 = float(angle_v2_x - bend)
+                    used_positions[v2].append(pos_v2)
+
+                    bend += edges_bend
+                    if skip_horizontal_edge:
+                        while abs(bend) < edges_bend:
+                            bend += edges_bend
+
+        tikz += "\t%% plotting all self-edges %%\n"
+        for v in range(self.num_verts()):
+            edges = self.edges_between(v, v)
+            if not edges:
+                continue
+            rotations = best_positions(used_positions[v], len(edges))
+            used_positions[v].extend(rotations)
+            for e, rotation in zip(edges, rotations):
+                arrowheads = [psis[e[0]], psis[e[1]]]
+                tikz += plot_selfloop(v, rotation, arrowheads, vertex_radii[v])
+
+        tikz += "\t%% plotting all markings %%\n"
+        for v in range(self.num_verts()):
+            legs = self.list_markings(v)
+            if not legs:
+                continue
+            rotations = best_positions(used_positions[v], len(legs))
+            used_positions[v].extend(rotations)
+            for l, rotation in zip(legs, rotations):
+                tikz += plot_leg(v, rotation, l, psis[l], vertex_radii[v])
+
+        tikz += "\t%% plotting all vertex decorations %%\n"
+        for v, decoration in vertex_decoration.items():
+            bot = v in vertices_on_level[min(vertices_on_level.keys())]
+            tikz += plot_vertex_decoration(v, bot, used_positions[v], decoration, vertex_radii[v])
+
+        tikz += "\\end{tikzpicture}"
+        if standalone:
+            tikz += "\n\\end{document}"
+        return tikz
+
+    def _latex_(self):
+        """
+        Returns a tikz image of ``self``. See also ``tikz``.
+        """
+        from sage.misc.latex import latex
+        latex.add_to_preamble("\\usepackage{tikz}")
+        latex.add_to_preamble("\\usetikzlibrary{calc}")
+        return self.tikz(standalone=False)
 
 
 # This function is about to be deprecated. Instead use

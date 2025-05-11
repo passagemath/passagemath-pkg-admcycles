@@ -1336,6 +1336,100 @@ class TautologicalClass(ModuleElement):
         self._terms = result._terms
         return self
 
+    def tikz(self, standalone=False):
+        """
+        Returns a tikz image of ``self``.
+
+        INPUT:
+
+        - ``standalone`` - Creates a stand alone tikz document.
+        """
+        from .moduli import MODULI_SM, MODULI_RT, MODULI_CT
+
+        def plot_decstratum(dec, is_first_term):
+            all_terms = ""
+            for coeff, monom in zip(dec.poly.coeff, dec.poly.monom):
+                psis = monom[1]
+                decoration = {}
+                for v, k in enumerate(monom[0]):
+                    d = ""
+                    for i, e in enumerate(k):
+                        if e != 0:
+                            if e == 1:
+                                d += "\\kappa_{%r}" % (i + 1,)
+                            else:
+                                d += "\\kappa_{%r}^{%r}" % (i + 1, e)
+                    if d:
+                        decoration[v] = d
+                s = ""
+                if is_first_term:
+                    is_first_term = False
+                    if coeff < 0:
+                        s += "- "
+                        coeff *= (-1)
+                else:
+                    if coeff >= 0:
+                        s += "+ "
+                    else:
+                        s += "- "
+                        coeff *= (-1)
+                if coeff != 1:
+                    if coeff.is_integer() or not coeff.is_rational():
+                        s += "%r " % (coeff,)
+                    else:
+                        s += "\\frac{%r}{%r} " % (coeff.numerator(), coeff.denominator())
+                if dec.gamma.num_verts() == 1 and dec.gamma.num_edges() == 0:
+                    if 0 in decoration:
+                        some_kappa = True
+                        s += decoration[0]
+                    else:
+                        some_kappa = False
+                    some_psi = False
+                    for l, e in psis.items():
+                        if e != 0:
+                            some_psi = True
+                            if e == 1:
+                                s += "\\psi_{%r}" % (l,)
+                            else:
+                                s += "\\psi_{%r}^{%r}" % (l, e)
+                    if not (some_psi or some_kappa):
+                        s += "\\left["
+                        if self.parent()._moduli == MODULI_SM:
+                            s += "\\mathcal{M}_{%r,%r}" % (self.parent()._g, self.parent()._n)
+                        else:
+                            s += "\\overline{\\mathcal{M}}_{%r,%r}" % (self.parent()._g, self.parent()._n)
+                        if self.parent()._moduli in [MODULI_RT, MODULI_CT, MODULI_TL]:
+                            s += "^{\\mathrm{%s}}" % (_moduli_to_str[self.parent()._moduli],)
+                        s += "\\right]\n"
+                    else:
+                        s += "\n"
+                else:
+                    s += "\\left[\n"
+                    s += dec.gamma.tikz(standalone=False, psis=psis, vertex_decoration=decoration)
+                    s += "\n\\right]\n"
+                all_terms += s
+            return all_terms
+
+        tikz = ""
+        if standalone:
+            tikz += "\\documentclass{amsart}\n\\usepackage{tikz}\n\\usetikzlibrary{calc}\n\\begin{document}\n\\[\n"
+
+        tikz += "".join(plot_decstratum(dec, i == 0) for i, dec in enumerate(self._terms.values()))
+
+        if standalone:
+            tikz += "\\]\n\\end{document}"
+
+        return tikz
+
+    def _latex_(self):
+        """
+        Returns a tikz image of ``self``. See also ``tikz``.
+        """
+        from sage.misc.latex import latex
+        latex.add_to_preamble("\\usepackage{tikz}")
+        latex.add_to_preamble("\\usetikzlibrary{calc}")
+        return self.tikz()
+
 
 class TautologicalRing(UniqueRepresentation, AlgebraOrParent):
     r"""
