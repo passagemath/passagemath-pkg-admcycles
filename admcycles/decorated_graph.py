@@ -29,6 +29,7 @@ from sage.groups.perm_gps.permgroup import PermutationGroup
 from sage.sets.disjoint_set import DisjointSet_of_integers
 
 from .integer_list import integer_lists_mod_perm_group, is_trivial_group
+from .misc import bisect, insort
 from .moduli import MODULI_SM, MODULI_RT, MODULI_CT, MODULI_TL, MODULI_ST, get_moduli, num_edges_bound
 
 
@@ -378,6 +379,37 @@ class DecoratedGraph(SageObject):
             v = self._check_vertex(v)
         return bool(self._loops[u]) if u == v else self._graph.has_edge(u, v)
 
+    def add_vertex(self, g=0):
+        r"""
+        Add a vertex and return its index.
+
+        INPUT:
+
+        g : optional integer
+          the genus of the newly created vertex
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: G = DecoratedGraph([], [], [], mutable=True)
+            sage: G.add_vertex()
+            0
+            sage: G.add_vertex(1)
+            1
+            sage: G
+            DecoratedGraph([0, 1], [[], []], [], mutable=True)
+        """
+        if not self._mutable:
+            raise ValueError('immutable decorated graph; use a mutable copy instead')
+        if not isinstance(g, numbers.Integral) or g < 0:
+            raise ValueError('invalid genus')
+        g = int(g)
+        v = self._graph.add_vertex()
+        self._genera.append(g)
+        self._loops.append(0)
+        self._markings.append([])
+        return v
+
     def add_edge(self, u, v, m=1, check=True):
         r"""
         Add an edge ``(u, v)`` in this graph.
@@ -410,7 +442,7 @@ class DecoratedGraph(SageObject):
         if not self._mutable:
             raise ValueError('immutable graph')
         if check:
-            if not isinstance(m, numbers.Integral) and m >= 0:
+            if not isinstance(m, numbers.Integral) and m > 0:
                 raise ValueError('invalid multiplicity')
             u = self._check_vertex(u)
             v = self._check_vertex(v)
@@ -422,6 +454,87 @@ class DecoratedGraph(SageObject):
                 self._graph.set_edge_label(u, v, self._graph.edge_label(u, v) + m)
             else:
                 self._graph.add_edge(u, v, m)
+
+    def delete_vertex(self, v, check=False):
+        r"""
+        Delete the vertex ``v``.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: g = DecoratedGraph([1, 2, 3], [[2, 1], [1], []], [(0, 1, 2), (0, 2, 1)], mutable=True)
+            sage: g.delete_vertex(2)
+            sage: g
+            DecoratedGraph([1, 2], [[2, 1], [1]], [(0, 1, 2)], mutable=True)
+        """
+        if not self._mutable:
+            raise ValueError('immutable graph; use a multable copy instead')
+        if check:
+            v = self._check_vertex(v)
+        if v != self._graph.num_verts() - 1:
+            # NOTE: if we do not remove the last vertex, the vertices will not be
+            # {0, 1, ..., num_verts - 1} anymore. We can handle this case
+            # by performing some relabelling but maybe it is better not to?
+            raise NotImplementedError('only the vertex with highest index can be removed')
+        self._loops.pop()
+        self._markings.pop()
+        self._genera.pop()
+        self._graph.delete_vertex(v)
+
+    def delete_edge(self, u, v, m=1, check=True):
+        r"""
+        Remove an edge ``(u, v)`` in this graph.
+
+        Both ``u`` and ``v`` must be vertices in the graph.
+
+        INPUT:
+
+        u, v : non-negative integers
+          vertex indices in the graph
+
+        m : optional integer (default ``1``)
+          the multiplicity to be removed
+
+        check : optional boolean (default ``True``)
+          whether to check input data
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: g = DecoratedGraph([0, 0], [[], []], [(0, 0, 1), (0, 1, 2), (1, 1, 2)], mutable=True)
+            sage: g.delete_edge(0, 0)
+            sage: g
+            DecoratedGraph([0, 0], [[], []], [(0, 1, 2), (1, 1, 2)], mutable=True)
+            sage: g.delete_edge(0, 1)
+            sage: g
+            DecoratedGraph([0, 0], [[], []], [(0, 1, 1), (1, 1, 2)], mutable=True)
+            sage: g.delete_edge(1, 1, 2)
+            sage: g
+            DecoratedGraph([0, 0], [[], []], [(0, 1, 1)], mutable=True)
+        """
+        if not self._mutable:
+            raise ValueError('immutable graph')
+        if check:
+            if not isinstance(m, numbers.Integral) and m > 0:
+                raise ValueError('invalid multiplicity')
+            u = self._check_vertex(u)
+            v = self._check_vertex(v)
+            m = int(m)
+        if u == v:
+            if m > self._loops[u]:
+                raise ValueError('invalid edge')
+            self._loops[u] -= m
+        else:
+            if self._graph.has_edge(u, v):
+                m0 = self._graph.edge_label(u, v)
+                if m > m0:
+                    raise ValueError('invalid edge')
+                if m < m0:
+                    self._graph.set_edge_label(u, v, m0 - m)
+                else:
+                    self._graph.delete_edge(u, v)
+            else:
+                raise ValueError('invalid edge')
 
     def set_genus(self, v, g, check=True):
         r"""
@@ -508,7 +621,11 @@ class DecoratedGraph(SageObject):
         ans._genera = self._genera[:]
         ans._loops = self._loops[:]
         ans._mutable = mutable
-        ans._graph = self._graph.copy(immutable=not mutable)
+        if not mutable and self._mutable:
+            # faster immutable copy
+            ans._graph = static_sparse_graph(self._graph)
+        else:
+            ans._graph = self._graph.copy(immutable=not mutable)
         return ans
 
     def markings(self, v=None):
@@ -533,6 +650,81 @@ class DecoratedGraph(SageObject):
             all_markings.sort(reverse=True)
             return all_markings
         return self._markings[v][:]
+
+    def add_marking(self, v, m, check=True):
+        r"""
+        Add an extra marking ``m`` on vertex ``v``.
+
+        INPUT:
+
+        v : non-negative integer
+          vertex index
+
+        m : integer
+          marking
+
+        check: optional boolean (default ``True``)
+          whether to perform checks on the input
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+            sage: g = DecoratedGraph([0, 0], [[3, 1], [3, 3]], [(0, 1)], mutable=True)
+            sage: g.add_marking(0, 1)
+            sage: g
+            DecoratedGraph([0, 0], [[3, 1, 1], [3, 3]], [(0, 1, 1)], mutable=True)
+            sage: g.add_marking(0, 2)
+            sage: g
+            DecoratedGraph([0, 0], [[3, 2, 1, 1], [3, 3]], [(0, 1, 1)], mutable=True)
+            sage: g.add_marking(0, 3)
+            sage: g
+            DecoratedGraph([0, 0], [[3, 3, 2, 1, 1], [3, 3]], [(0, 1, 1)], mutable=True)
+            sage: g.add_marking(0, 4)
+            sage: g
+            DecoratedGraph([0, 0], [[4, 3, 3, 2, 1, 1], [3, 3]], [(0, 1, 1)], mutable=True)
+        """
+        if not self._mutable:
+            raise ValueError("immutable decorated graph; use a mutable copy instead")
+        if check:
+            v = self._check_vertex(v)
+            if not isinstance(m, numbers.Integral):
+                raise ValueError('m must be integral')
+            m = int(m)
+        insort(self._markings[v], m, key=lambda x: -x)
+
+    def delete_marking(self, v, m, check=True):
+        r"""
+        Remove a marking ``m`` on vertex ``v``.
+
+        EXAMPLES::
+
+            sage: from admcycles.decorated_graph import DecoratedGraph
+
+            sage: g = DecoratedGraph([0], [[3, 2, 1]], [], mutable=True)
+            sage: g.delete_marking(0, 3)
+            sage: g
+            DecoratedGraph([0], [[2, 1]], [], mutable=True)
+
+            sage: g = DecoratedGraph([0, 0], [[2, 1], [3, 3]], [(0, 1)], mutable=True)
+            sage: g.delete_marking(0, 1)
+            sage: g
+            DecoratedGraph([0, 0], [[2], [3, 3]], [(0, 1, 1)], mutable=True)
+            sage: g.delete_marking(0, 2)
+            sage: g
+            DecoratedGraph([0, 0], [[], [3, 3]], [(0, 1, 1)], mutable=True)
+        """
+
+        if not self._mutable:
+            raise ValueError("immutable decorated graph; use a mutable copy instead")
+        if check:
+            v = self._check_vertex(v)
+            if not isinstance(m, numbers.Integral):
+                raise ValueError('m must be integral')
+            m = int(m)
+        i = bisect(self._markings[v], -m, key=lambda x: -x)
+        if i == 0 or self._markings[v][i - 1] != m:
+            raise ValueError('invalid marking')
+        del self._markings[v][i - 1]
 
     def num_verts(self):
         r"""
@@ -2784,6 +2976,75 @@ def trivial_decorated_graph(g, markings):
     return DecoratedGraph([g], [markings])
 
 
+def labelled_stable_trees(n, rmax=None):
+    r"""
+    Return the list of stable trees with marings `\{1, ..., n\}` and at most
+    ``rmax`` edges.
+
+    EXAMPLES::
+
+        sage: from admcycles.decorated_graph import labelled_stable_trees
+        sage: for n in range(3, 8):
+        ....:     print(0, n, list(map(len, labelled_stable_trees(n))))
+        0 3 [1]
+        0 4 [1, 3]
+        0 5 [1, 10, 15]
+        0 6 [1, 25, 105, 105]
+        0 7 [1, 56, 490, 1260, 945]
+    """
+    if rmax is None:
+        rmax = n - 3
+
+    # TODO: each creation actually makes two copies instead of one! Indeed, we
+    # first create a mutable copy of the current graph
+    #     tt = t.copy(mutable=True)
+    # then make some modifications and finally make it immutable
+    #     tt.set_immutable()
+    # The above operation makes a static copy of the underlying graph.
+    ST = [[trivial_decorated_graph(0, [3, 2, 1])]]
+    for i in range(4, n + 1):
+        STnew = []
+        for f in range(0, min(i - 2, rmax + 1)):
+            STnew.append([])
+
+            # trees obtained by pluggin the n-th leg on a vertex
+            if f < i - 3:
+                for t in ST[f]:
+                    for v in range(t.num_verts()):
+                        tt = t.copy(mutable=True)
+                        tt.add_marking(v, i, check=False)
+                        tt.set_immutable()
+                        STnew[-1].append(tt.copy(mutable=False))
+
+            if f > 0:
+                for t in ST[f - 1]:
+                    # trees obtained by plugging the n-th leg on an edge
+                    for u, v in t.edges(multiplicities=False, loops=False):
+                        tt = t.copy(mutable=True)
+                        tt.delete_edge(u, v, check=False)
+                        w = tt.add_vertex()
+                        tt.add_marking(w, i, check=False)
+                        tt.add_edge(u, w, check=False)
+                        tt.add_edge(v, w, check=False)
+                        tt.set_immutable()
+                        STnew[-1].append(tt)
+
+                    # trees obtained by plugging the n-th leg on a half-edge
+                    for v in t.vertices():
+                        for m in t._markings[v]:
+                            tt = t.copy(mutable=True)
+                            tt.delete_marking(v, m, check=False)
+                            w = tt.add_vertex()
+                            tt.add_edge(v, w, check=False)
+                            tt.add_marking(w, m, check=False)
+                            tt.add_marking(w, i, check=False)
+                            tt.set_immutable()
+                            STnew[-1].append(tt)
+
+        ST = STnew
+    return ST
+
+
 def stable_graphs(g, markings, rmax=None, moduli=None):
     r"""
     Return the list of stable graphs of genus ``g`` and given ``markings`` up
@@ -2821,6 +3082,22 @@ def stable_graphs(g, markings, rmax=None, moduli=None):
         sage: for n in range(3, 8):
         ....:     print(0, n, list(map(len, stable_graphs(0, n, -3 + n))))
         0 3 [1]
+        0 4 [1, 3]
+        0 5 [1, 10, 15]
+        0 6 [1, 25, 105, 105]
+        0 7 [1, 56, 490, 1260, 945]
+
+    Stable trees `ST(n, f)` with labels `\{1, 2, \ldots, n\}` and `f` internal
+    edges are counted by the elementary recursion `|ST(n, f)| = (n+f-2)
+    |ST(n-1, f-1)| + (f+1) |ST(n-1, f)|`. Indeed a tree in `ST(n,f)` can be
+    uniquely obtained by inserting the n-th leg on either a vertex in a tree of
+    `ST(n-1, f)` or on an edge or half-edge of `ST(n-1, f-1)`.::
+
+        sage: l = [1]
+        sage: for n in range(4, 8):
+        ....:     l.append(0)
+        ....:     l = [1] + [(n + f - 2) * l[f - 1] + (f + 1) * l[f] for f in range(1, n - 2)]
+        ....:     print(0, n, l)
         0 4 [1, 3]
         0 5 [1, 10, 15]
         0 6 [1, 25, 105, 105]
