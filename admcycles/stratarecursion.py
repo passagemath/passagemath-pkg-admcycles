@@ -18,7 +18,7 @@ from sage.rings.rational_field import Q as QQ
 from sage.misc.cachefunc import cached_function
 from sage.combinat.words.word import Word
 from sage.functions.other import ceil
-from sage.arith.misc import gcd
+from sage.arith.misc import gcd, divisors, moebius
 from sage.combinat.posets.poset_examples import posets
 
 from .stable_graph import StableGraph
@@ -27,6 +27,10 @@ import admcycles.diffstrata.sig
 import admcycles.diffstrata.generalisedstratum
 import admcycles.diffstrata.spinstratum
 from .tautological_ring import TautologicalRing
+
+from pathlib import Path
+from sage.env import DOT_SAGE
+from . import file_cache
 
 
 sage_version = Version(SAGE_VERSION)
@@ -750,3 +754,107 @@ def automorphism_number_fixing_twist(gr, I):
     halfedges = gr.halfedges()
     G = gr.leg_automorphism_group()
     return len([1 for g in G if all(I[g(h)] == I[h] for h in halfedges)])
+
+
+def tuple_to_string(t):
+    r"""
+    Convert a tuple to a URL-safe string representation.
+
+    EXAMPLES::
+
+        sage: from admcycles.stratarecursion import tuple_to_string
+        sage: tuple_to_string((1, 1))
+        '1_1'
+        sage: tuple_to_string((2, -1, 3))
+        '2_-1_3'
+    """
+    return '_'.join(str(x) for x in t)
+
+
+def stratum_key(mu, k=1):
+    r"""
+    Custom key function for stratum_euler_characteristic.
+    Converts the arguments into a hashable format while preserving the structure.
+    The tuple mu is sorted in decreasing order since the Euler characteristic
+    is invariant under permutation of the entries.
+
+    EXAMPLES::
+
+        sage: from admcycles.stratarecursion import stratum_key
+        sage: stratum_key((1, 3, 2), 1)
+        ((3, 2, 1), 1)
+        sage: stratum_key((1, 1, 2), 2)
+        ((2, 1, 1), 2)
+    """
+    sorted_mu = tuple(sorted(mu, reverse=True))
+    return (sorted_mu, k)
+
+
+def stratum_filename(func, key):
+    r"""
+    Custom filename function for stratum_euler_characteristic.
+    Creates a URL-safe filename from the function arguments.
+
+    EXAMPLES::
+
+        sage: from admcycles.stratarecursion import stratum_filename
+        sage: def test(): pass
+        sage: stratum_filename(test, ((3, 2, 1), 1))
+        'test_3_2_1_1.pkl.bz2'
+        sage: stratum_filename(test, ((2, 1, 1), 2))
+        'test_2_1_1_2.pkl.bz2'
+    """
+    mu, k = key
+    return f"{func.__name__}_{tuple_to_string(mu)}_{k}.pkl.bz2"
+
+# Usage example:
+# @file_cached_function(
+#     directory=Path(DOT_SAGE) / "admcycles",
+#     url="https://gitlab.com/modulispaces/relations-database/-/raw/master/data/",
+#     remote_database_list="https://modulispaces.gitlab.io/relations-database/stratum_euler_characteristic_files",
+#     env_var="ADMCYCLES_CACHE_DIR",
+#     key=stratum_key,
+#     filename=stratum_filename)
+# def stratum_euler_characteristic(mu, k=1):
+#     ...
+
+
+@file_cache.file_cached_function(
+    directory=Path(DOT_SAGE) / "admcycles",
+    url="https://gitlab.com/modulispaces/relations-database/-/raw/master/data/",
+    remote_database_list="https://modulispaces.gitlab.io/relations-database/stratum_euler_characteristic_files",
+    env_var="ADMCYCLES_CACHE_DIR",
+    key=stratum_key,
+    filename=stratum_filename)
+def stratum_euler_characteristic(mu, k=1):
+    r"""
+    Calculates the orbifold Euler characteristic of the stratum of
+    k-differentials with signature mu.
+
+    Note: Here we mean the WHOLE stratum, not just the primitive
+    components. For those, use Stratum(mu, k=k).euler_characteristic().
+
+    EXAMPLES::
+
+        sage: from admcycles.diffstrata import Stratum
+        sage: from admcycles.stratarecursion import stratum_euler_characteristic
+        sage: stratum_euler_characteristic((8,-4), k=2)
+        -427/24
+        sage: a = Stratum((8,-4), k=2).euler_characteristic(); a
+        -17
+        sage: b = Stratum((4,-2), k=1).euler_characteristic(); b
+        -19/24
+        sage: a+b
+        -427/24
+    """
+    from admcycles.diffstrata import Stratum
+    X = Stratum(mu, k=k)
+    result = X.euler_characteristic()
+
+    # perform Möbius inversion to obtain full Euler characteristic
+    # from smaller, cached cases
+    G = gcd([mui for mui in mu] + [k])
+    for d in divisors(G):
+        if d < G:
+            result -= moebius(G // d) * stratum_euler_characteristic([mui // (G // d) for mui in mu], k // (G // d))
+    return result
