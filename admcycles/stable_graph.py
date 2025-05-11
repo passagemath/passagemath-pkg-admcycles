@@ -2547,6 +2547,104 @@ class StableGraph(SageObject):
         G.axes(False)
         return G
 
+    def _repr_svg_(self):
+        """
+        Return the svg file to display ``self`` in Jupyter notebooks.
+
+        EXAMPLES::
+
+            sage: from admcycles import *
+            sage: A = StableGraph([1, 2],[[1, 2, 3], [4]],[(3, 4)])
+            sage: A._repr_svg_()
+            '<?xml version="1.0" ...</svg>'
+        """
+        def surface(g, shift=0, extra_width=0):
+            st = [r'<g style="stroke:black;stroke-width:0.05;fill:tomato;fill-rule:evenodd">']
+            st += [rf'<path d="M {shift} 0 A 0.5 0.5, 0,0,0 {shift} 1 h {g+extra_width} A0.5 0.5 0,0,0 {shift+g+extra_width},0 Z m 0,0.5']
+            for k in range(g):
+                st += ['m 0.2,0 a 0.3,0.1 0,0,0 0.6,0 Z m 0.8,0']
+            st += [r'"/></g>']
+            return "\n".join(st)
+
+        def open_bottom(tags, a, b):
+            l = len(tags)
+            if l == 1:
+                cx = (a + b) * 0.5
+                st = rf'<path d="M {cx} 1 v 0.5" fill="none"/>'
+                st += rf'<text x="{cx}" y="2" style="font-size:0.05em;fill:black;dominant-baseline:middle;text-anchor:middle">{tags[0]}</text>'
+                return st
+            st = ''
+            for i, t in enumerate(tags):
+                cx = float(a + i * (b - a) / (l - 1))
+                st += rf'<path d="M {cx} 1 v 0.5" fill="none"/>'
+                st += rf'<text x="{cx}" y="2" style="font-size:0.05em;fill:black;dominant-baseline:middle;text-anchor:middle">{t}</text>'
+            return st
+
+        resu = '<?xml version=\"1.0\" standalone=\"no\"?>'
+        resu += '<!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 1.1//EN\" '
+        resu += '\"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd\">'
+        resu += '<svg xmlns=\"http://www.w3.org/2000/svg\" '
+        resu += 'xmlns:xlink=\"http://www.w3.org/1999/xlink\" '
+
+        N = self.num_verts()
+        all_half_edges = self.halfedges()
+        half_edges = {i: [j for j in legs_i if j in all_half_edges]
+                      for i, legs_i in zip(range(N), self._legs)}
+        open_edges = {i: [j for j in legs_i if j not in all_half_edges]
+                      for i, legs_i in zip(range(N), self._legs)}
+
+        resu2 = ''
+        total_width = 0
+        bands = []
+        delta = 1.5
+        for vertex in range(N):
+            g = self._genera[vertex]
+            ed_top = len(half_edges[vertex])
+            ed_bot = len(open_edges[vertex])
+            if g == 0 and (ed_top > 1 or ed_bot > 1):
+                extra = max(ed_top, ed_bot) - 1
+            else:
+                extra = 0
+            resu2 += surface(g, shift=total_width, extra_width=extra)
+            bands.append((total_width, total_width + g + extra))
+            total_width += g + extra + delta
+
+        resu3 = r'<g style="stroke:black;stroke-width:0.05;fill:none">'
+        for vertex in range(N):
+            open_here = open_edges[vertex]
+            minx, maxx = bands[vertex]
+            resu3 += open_bottom(open_here, minx, maxx)
+        resu3 += r"</g>"
+
+        positions = {}
+        for vertex in range(N):
+            close_here = half_edges[vertex]
+            minx, maxx = bands[vertex]
+            l = len(close_here)
+            if l == 1:
+                positions[close_here[0]] = (minx + maxx) * 0.5
+            else:
+                for i, v in enumerate(close_here):
+                    positions[v] = float(minx + i * (maxx - minx) / (l - 1))
+
+        resu4 = r'<g style="stroke:black;stroke-width:0.05;fill:none">'
+        for a, b in self.edges():
+            xa = positions[a]
+            xb = positions[b]
+            if xa > xb:
+                xa, xb = xb, xa
+            resu4 += rf'<path d="M {xa} 0 C {xa},-1 {xb},-1 {xb}, 0"/>'
+        resu4 += r'</g>'
+
+        ymin = -1 if any(h for h in half_edges.values()) else -0.2
+        ymax = 2.5 if any(h for h in open_edges.values()) else 1.2
+        resu += f'width=\"400\" viewBox=\"-0.6 {ymin} {total_width-delta+1.2} {ymax-ymin}\">'
+        resu += resu2
+        resu += resu3
+        resu += resu4
+
+        return resu + '</svg>'
+
     def _unicode_art_(self):
         """
         Return unicode art for the stable graph ``self``.
