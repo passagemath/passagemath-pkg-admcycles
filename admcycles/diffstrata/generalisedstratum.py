@@ -4431,7 +4431,7 @@ class GeneralisedStratum(SageObject):
             -1/40
         """
         N = self.dim()
-        ec = 0
+        ec = QQ(0)
         for L in range(N + 1):
             if not quiet:
                 total = len(self.enhanced_profiles_of_length(L, quiet=False))
@@ -4470,7 +4470,7 @@ class GeneralisedStratum(SageObject):
                     print('Done.')
                     sys.stdout.flush()
                 ec += prod
-        return (-1)**N * ec * self.k / QQ(self.ord_G())
+        return (-QQ(1))**N * ec * self.k / QQ(self.ord_G())
 
     def euler_characteristic(self):
         r"""
@@ -5305,10 +5305,10 @@ class GeneralisedStratum(SageObject):
                 print("----------------------------------------------------")
                 print("Level %r disconnected." % self)
                 print("----------------------------------------------------")
-            if not G.is_connected():
-                if not quiet or warnings_only:
-                    print("Level is product: contribution is 0.")
-                return 0
+            #if not G.is_connected():
+            #    if not quiet or warnings_only:
+            #        print("Level is product: contribution is 0.")
+            #    return 0
         # Create new stratum with one residue condition less:
         new_rc = [sorted(rc) for rc in self._res_cond]
         # we remove conditions until the rank drops:

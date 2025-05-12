@@ -79,7 +79,7 @@ def DR_cycle_old(g, Avector, d=None, k=None, tautout=True, basis=False):
 #
 ############
 
-def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None, moduli='st', base_ring=QQ, spin=False, r_power=None):
+def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False, chiodo_coeff=False, r_coeff=None, moduli='st', base_ring=QQ, spin=False, r_power=None, graph_filter=None):
     r"""Returns the k-twisted Double ramification cycle in genus g and codimension d
     for the partition Avector of k*(2g-2+n). If some elements of Avector are elements of a
     polynomial ring, compute DR-polynomial and substitute the entries of Avector - the result
@@ -298,7 +298,18 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
       sage: Dr.subs({r:8}) == D8
       True
 
+      sage: Df = DR_cycle(2, [1,2,-3], graph_filter=lambda G : G.gamma.num_verts()==1); Df
+      Graph :      [2] [[1, 2, 3]] []
+      Polynomial : 1/8*psi_1^2 + psi_1*psi_2 + 9/4*psi_1*psi_3 + 2*psi_2^2 + 9*psi_2*psi_3 + 81/8*psi_3^2
+
+      Graph :      [1] [[5, 6, 1, 2, 3]] [(5, 6)]
+      Polynomial : 1/240*psi_5 - 1/48*psi_1 - 1/12*psi_2 - 3/16*psi_3
+
+      Graph :      [0] [[6, 7, 8, 9, 1, 2, 3]] [(6, 7), (8, 9)]
+      Polynomial : 1/1152
     """
+    if graph_filter is None:
+        graph_filter = lambda gamma : True
     if d is None:
         d = g
     n = len(Avector)
@@ -308,7 +319,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
         Avector = vector(Avector)
         BR = Avector.parent().base_ring()
         pol, gens = DRpoly(g, d, n, tautout=False, basis=basis, gensout=True,
-                           chiodo_coeff=chiodo_coeff, moduli=moduli, spin=spin)
+                           chiodo_coeff=chiodo_coeff, moduli=moduli, spin=spin, graph_filter=graph_filter)
         subsdict = {gens[i]: Avector[i] for i in range(n)}
         pol = pol.apply_map(lambda x: x.subs(subsdict))
 
@@ -344,7 +355,7 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
     R = TautologicalRing(g, n, moduli, base_ring=base_ring)
     gens = tautgens(g, n, d, decst=True, moduli=moduli)
 
-    v = vector([DR_coeff_new(decs, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff, spin=spin, r_power=r_power) for decs in gens])
+    v = vector([DR_coeff_new(decs, g, n, d, Avector, k, rpoly, chiodo_coeff, r_coeff, spin=spin, r_power=r_power, graph_filter=graph_filter) for decs in gens])
 
     if not chiodo_coeff:
         v *= 1 / ZZ(2)**d
@@ -414,7 +425,7 @@ def DR_coeff_setup(G, g, n, d, Avector, k, chiodo_coeff):
     return exp_list, given_weights, scalar_factor, exp_list_fine
 
 
-def DR_coeff_new(G, g, n, d, Avector, k=0, rpoly=False, chiodo_coeff=False, r_coeff=None, directweights=False, spin=False, r_power=None):
+def DR_coeff_new(G, g, n, d, Avector, k=0, rpoly=False, chiodo_coeff=False, r_coeff=None, directweights=False, spin=False, r_power=None, graph_filter=None):
     r"""
     Computes the coefficient of the decorated stratum G in the DR-cycle.
 
@@ -457,6 +468,10 @@ def DR_coeff_new(G, g, n, d, Avector, k=0, rpoly=False, chiodo_coeff=False, r_co
         sage: (k-A[0]-A[1])^2 * (2*k-A[2])^2
         902500
     """
+    if graph_filter is not None:
+        if not graph_filter(G):
+            return QQ(0)
+    
     if directweights:
         gamma = G
         exp_list, given_weights = Avector
@@ -689,7 +704,7 @@ def multivariate_interpolate(f, d, n, gridwidth=1, R=None, generator=None, grids
     return result
 
 
-def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, gensout=False, chiodo_coeff=False, moduli='st', spin=False):
+def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, gensout=False, chiodo_coeff=False, moduli='st', spin=False, graph_filter=None):
     r"""
     Return the Double ramification cycle in genus g with n markings in degree d as a
     tautclass with polynomial coefficients. Evaluated at a point (a_1, ..., a_n) with
@@ -759,7 +774,7 @@ def DRpoly(g, d, n, dplus=0, tautout=True, basis=False, ring=None, gens=None, ge
       True
     """
     def f(*Avector):
-        return DR_cycle(g, Avector, d, tautout=False, basis=basis, moduli=moduli, spin=spin)
+        return DR_cycle(g, Avector, d, tautout=False, basis=basis, moduli=moduli, spin=spin, graph_filter=graph_filter)
         # k=floor(QQ(sum(Avector))/(2 * g - 2 + n))
         # return vector([QQ(e) for e in DR_red(g,d,n,Avector, k, basis)])
         # return vector(DR_compute(g,d,n,Avector, k))
