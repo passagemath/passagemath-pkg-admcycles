@@ -298,7 +298,7 @@ class ELGTautClass (SageObject):
             Outer graph : [2] [[1]] []
             Vertex 0 :
             Graph :      [2] [[1]] []
-            Polynomial : -7/24*(kappa_1)_0 + 79/24*psi_1
+            Polynomial : 79/24*psi_1 - 7/24*(kappa_1)_0
             <BLANKLINE>
             <BLANKLINE>
             Vertex 0 :

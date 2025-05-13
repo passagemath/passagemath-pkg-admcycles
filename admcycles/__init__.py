@@ -26,7 +26,13 @@ from .double_ramification_cycle import (Hain_divisor, DR_cycle, DR_cycle_old, DR
 from .graph_sum import graph_sum
 
 from .stratarecursion import Strataclass
+from .cohomological_field_theory import CohFT
 
+import admcycles.algebras.catalog as frobenius_algebras
+
+from sage.misc.lazy_import import lazy_import
+lazy_import('admcycles.cohomological_field_theory', 'CohFT')
+del lazy_import
 from .witten import Wittenrspin
 
 from .hodge_integral import hodge_integral

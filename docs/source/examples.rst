@@ -39,6 +39,14 @@ Tautological relations
 
    notebooks/Getzler's relation (and symmetrizing tautological classes)
 
+Cohomological Field Theories
+----------------------------
+
+.. toctree::
+   :maxdepth: 1
+
+   notebooks/CohFT example computations
+
 Logarithmic intersection theory and log-double ramification cycles
 ------------------------------------------------------------------
 
@@ -46,7 +54,6 @@ Logarithmic intersection theory and log-double ramification cycles
    :maxdepth: 1
 
    notebooks/Logarithmic double ramification cycles
-
 
 Papers with code
 ================

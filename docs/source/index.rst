@@ -35,4 +35,6 @@ Some examples are available in the :ref:`tutorial`.
    diffstrata/spinstratum
    diffstrata/stratatautring
    diffstrata/xi_cache
+   cohomological_field_theory
+   frobenius_algebras
    references

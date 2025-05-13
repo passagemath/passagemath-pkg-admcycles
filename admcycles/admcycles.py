@@ -2,6 +2,7 @@
 from pathlib import Path
 from copy import deepcopy
 import itertools
+import hashlib
 import pickle
 try:
     from collections.abc import Iterable
@@ -2255,6 +2256,8 @@ class KappaPsiPolynomial(SageObject):
           5*(kappa_2)_1
           sage: kppoly([([[0, 0], [0,1,0]], {})], [3]).consolidate()
           3*(kappa_2)_1
+          sage: kppoly([([[0, 0], [0,1,0]], {}), ([[1], [0, 1]], {}), ([[0, 0], [0,1]], {})], [3,5,4]).consolidate()
+          5*(kappa_1)_0*(kappa_2)_1 + 7*(kappa_2)_1
           sage: kppoly([([[], [0,1]], {})], [0]).consolidate()   # known bug
           0
         """
@@ -2270,6 +2273,27 @@ class KappaPsiPolynomial(SageObject):
                 if not psi[l]:
                     modified = True
                     psi.pop(l)
+
+        def hash_monomial(i):
+            # np.random.seed(42)
+            return int(hashlib.sha256(str.encode(self._monomial_str(i[0], i[1]))).hexdigest(), 16)
+
+        # now we check for possibly newly identified duplicates
+        if modified:
+            hash_list = [tuple([hash_monomial(mon), i]) for i, mon in enumerate(self.monom)]
+            hash_list.sort()
+            unique_monom = [hash_list[i][1] for i in range(len(self.monom)) if i == 0 or self.monom[hash_list[i][1]] != self.monom[hash_list[i - 1][1]]]
+            new_monom = [self.monom[i] for i in unique_monom]
+            new_coeff = [0 for i in unique_monom]
+            counter = 0
+            for i, um in enumerate(unique_monom):
+                while counter < len(self.monom) and self.monom[hash_list[counter][1]] == self.monom[um]:
+                    new_coeff[i] += self.coeff[hash_list[counter][1]]
+                    counter += 1
+            self.monom = [new_monom[i] for i in range(len(unique_monom)) if new_coeff[i] != 0]
+            self.coeff = [new_coeff[i] for i in range(len(unique_monom)) if new_coeff[i] != 0]
+
+        return self
 
         # now we check for possibly newly identified duplicates
         if modified:
@@ -2423,6 +2447,16 @@ class decstratum(SageObject):
         S.gamma = self.gamma.copy(mutable)
         S.poly = self.poly.copy()
         return S
+
+    def internal_mult(self, psidec):
+        r"""
+        Given list psidec of KappaPsiPolynomials, multiply the underlying polynomial
+        of the decstratum with all of them, taking care of dimensional vanishings at
+        each step.
+        """
+        for dec in psidec:
+            self.poly *= dec
+            self.dimension_filter()
 
     def automorphism_number(self):
         r"""Returns number of automorphisms of underlying graph fixing decorations by kappa and psi-classes.
@@ -3837,7 +3871,7 @@ class prodtautclass:
     # def forgetful_pullback(self,newmark,rename=True):
     #     return sum([c.forgetful_pullback(newmark,rename) for c in self.terms])
 
-    def pushforward(self, R=None):
+    def pushforward(self, R=None, psidec=None):
         r"""
         Return the tautological class obtained by pushing forward under the gluing
         map associated to gamma.
@@ -3889,7 +3923,18 @@ class prodtautclass:
                 grpoly.rename_legs(renamedic)
                 grpoly.expand_vertices(start, numvert)
                 poly *= grpoly
-            result += R(StableGraph(genera, legs, edges), poly=poly)
+            tempres = decstratum(StableGraph(genera, legs, edges), poly=poly)
+            if psidec is not None:
+                # continue here next time
+                # do internal multiplication of decstratum with list psidec of decorations
+                # this should check if psidec is a single KappaPsiPolynomial, or a list of such polynomials
+                # and do dimension filter after each step
+                # change Raction to give list of decorations instead of their product
+                psideccopy = [i.copy() for i in psidec]
+                for i in psideccopy:
+                    i.expand_vertices(0, numvert)
+                tempres.internal_mult(psideccopy)
+            result += R([tempres])
         return result
 
     def partial_pushforward(self, gamma0, dicv, dicl):
@@ -4092,6 +4137,10 @@ class prodtautclass:
             for t in new.terms:
                 t[0] = other * t[0]
             return new
+
+    def __pow__(self, exponent):
+        if isinstance(exponent, (Integer, Rational, int)):
+            return prod(exponent * [self], prodtautclass(self.gamma))
 
     def dimension_filter(self):
         for t in self.terms:
@@ -6273,7 +6322,7 @@ def lambdaclass(d, g=None, n=None, pull=True):
       sage: R = TautologicalRing(1, 1)
       sage: R.lambdaclass(1)
       Graph :      [1] [[1]] []
-      Polynomial : 1/12*(kappa_1)_0 - 1/12*psi_1
+      Polynomial : -1/12*psi_1 + 1/12*(kappa_1)_0
       <BLANKLINE>
       Graph :      [0] [[3, 4, 1]] [(3, 4)]
       Polynomial : 1/24
@@ -6292,7 +6341,7 @@ def lambdaclass(d, g=None, n=None, pull=True):
       doctest:...: DeprecationWarning: Use of lambdaclass without specifying g,n is deprecated.
       See https://gitlab.com/modulispaces/admcycles/-/merge_requests/109 for details.
       Graph :      [1] [[1]] []
-      Polynomial : 1/12*(kappa_1)_0 - 1/12*psi_1
+      Polynomial : -1/12*psi_1 + 1/12*(kappa_1)_0
       <BLANKLINE>
       Graph :      [0] [[3, 4, 1]] [(3, 4)]
       Polynomial : 1/24

@@ -26,7 +26,7 @@ setup(
       "Programming Language :: Python :: 3"
     ], # classifiers list: https://pypi.python.org/pypi?%3Aaction=list_classifiers
     keywords = "SageMath geometry moduli space curve",
-    packages = ["admcycles", "admcycles/DR", "admcycles/diffstrata", "admcycles/logtaut"],
+    packages = ["admcycles", "admcycles/DR", "admcycles/diffstrata", "admcycles/logtaut", "admcycles/algebras", "admcycles/categories"],
     extras_require={
         'passagemath': [
             'passagemath-combinat',
