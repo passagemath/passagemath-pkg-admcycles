@@ -939,7 +939,7 @@ def generate_boundary_FZ(g, r, markings=(), moduli_type=MODULI_ST, num_cpu=1, ch
                 for result in iterator:
                     if not quiet:
                         print(count)
-                    relconv = vector(QQ, convert_vector_to_monomial_basis(result, g, r, markings, moduli_type=moduli_type))
+                    relconv = vector(QQ, convert_vector_to_monomial_basis(result, g, r, markings, moduli_type=moduli_type), sparse=True)
                     yield relconv
                     count += 1
 
