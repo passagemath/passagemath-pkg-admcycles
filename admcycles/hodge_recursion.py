@@ -584,33 +584,29 @@ def hodge_integral(g, n, lamb_tuple, kappa_tuple, psi_tuple):
 
 import time
 # Measure execution time
-
+"""
 start_time = time.time()
 result1 = hodge_integral(4, 0, (9,), (), ())
 end_time = time.time()
 execution_time1 = end_time - start_time
-print(f"hodge_integral(4, 0, (9,), (), ())= {result1}")
+#print(f"hodge_integral(4, 0, (9,), (), ())= {result1}")
 print(f"execution_time: {execution_time1:.6f} s")
 
-#"""
+
 start_time = time.time()
 result2 = hodge_integral(5, 0, (12,), (), ())
 end_time = time.time()
 execution_time2 = end_time - start_time
 print(f"hodge_integral(5, 0, (12,), (), ())= {result2}")
 print(f"execution_time: {execution_time2:.6f} s")
-#"""
 
-#"""
 start_time = time.time()
 result3 = hodge_integral(6, 0, (15,), (), ())
 end_time = time.time()
 execution_time3 = end_time - start_time
 print(f"hodge_integral(6, 0, (15,), (), ())= {result3}")
 print(f"execution_time: {execution_time3:.6f} s")
-#"""
 
-"""
 start_time = time.time()
 result4 = hodge_integral(7, 0, (18,), (), ())
 end_time = time.time()
@@ -703,8 +699,8 @@ def cache_info():
     print(f"hodge_integral: {hodge_integral.cache_info()}")
     #print(f"DeltaSet cache size: {len(DeltaSet._cache)}")
 
-cache_info()
-clear_all_caches()
+# cache_info()
+# clear_all_caches()
 
 """
 if __name__ == "__main__":
