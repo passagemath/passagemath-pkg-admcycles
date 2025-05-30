@@ -192,7 +192,7 @@ def psi_split(part_tuple, psi_tuple):
     psi_tuple1 = ()
     psi_tuple2 = ()
     for i in range(0, len(psi_tuple)):
-        if i + 1 in part_tuple:  # leg labels in admcycles st
+        if i + 1 in part_tuple:  # leg labels in admcycles start from 1
             psi_tuple1 += (psi_tuple[i],)
         else:
             psi_tuple2 += (psi_tuple[i],)
@@ -327,8 +327,7 @@ class DeltaSet:
         """
         num_legs_list = []
         for index in range(1, len(self.strata_list)):
-            num_legs_list.append([self.strata_list[index].num_legs(
-                0), self.strata_list[index].num_legs(1)])
+            num_legs_list.append([self.strata_list[index].num_legs(0), self.strata_list[index].num_legs(1)])
         return num_legs_list
 
     @cached_property
@@ -450,8 +449,7 @@ def integral(g, n, ch_tuple, kappa_tuple, psi_tuple):
     if not norm_ch_tuple:
         # normalize the ch_tuple, delete trailing zeros
         R = TautologicalRing(g, n)
-        kappa_psi_cycle = R.one() * prod([R.kappa(i + 1)**e_i for i, e_i in enumerate(
-            kappa_tuple)]) * prod([R.psi(j + 1)**e_j for j, e_j in enumerate(psi_tuple)])
+        kappa_psi_cycle = R.one() * prod([R.kappa(i + 1)**e_i for i, e_i in enumerate(kappa_tuple)]) * prod([R.psi(j + 1)**e_j for j, e_j in enumerate(psi_tuple)])
         return kappa_psi_cycle.evaluate()
     else:
         # record the largest position where the exponent is positive
@@ -477,11 +475,9 @@ def integral(g, n, ch_tuple, kappa_tuple, psi_tuple):
         # shortcut for psi_tuple consists of pos zeros at the beginning, by symmetry!
         temp_psi_tuple1 = tuple(
             x + p + 1 if i == 0 else x for i, x in enumerate(psi_tuple))
-        term2 += pos * integral(g, n, new_ch_tuple,
-                                kappa_tuple, temp_psi_tuple1)
+        term2 += pos * integral(g, n, new_ch_tuple, kappa_tuple, temp_psi_tuple1)
         for index in range(pos, n):
-            temp_psi_tuple2 = tuple(
-                x + p + 1 if i == index else x for i, x in enumerate(psi_tuple))
+            temp_psi_tuple2 = tuple(x + p + 1 if i == index else x for i, x in enumerate(psi_tuple))
             term2 += integral(g, n, new_ch_tuple, kappa_tuple, temp_psi_tuple2)
 
         # calculate non-loop boundary terms
@@ -521,8 +517,7 @@ def integral(g, n, ch_tuple, kappa_tuple, psi_tuple):
         # calculate loop term
         term4 = QQ(0)
         for t in range(p + 1):
-            term4 += QQ(-1)**t * integral(g - 1, n + 2, new_ch_tuple,
-                                          kappa_tuple, psi_tuple + (p - t, t,))
+            term4 += QQ(-1)**t * integral(g - 1, n + 2, new_ch_tuple, kappa_tuple, psi_tuple + (p - t, t,))
 
         return QQ(cached_bernoulli(p + 2)) / cached_factorial(p + 2) * (term1 - term2 + term3 + QQ(1) / 2 * term4)
 
