@@ -8,7 +8,41 @@ from sage.rings.integer_ring import ZZ
 from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
 from sage.rings.rational_field import QQ
 from functools import lru_cache
-from functools import cached_property
+try:
+    from functools import cached_property
+except ImportError:
+    # For Python < 3.8, implement a simple cached_property
+    class cached_property:
+        def __init__(self, func):
+            self.func = func
+            self.attrname = None
+            self.__doc__ = func.__doc__
+        
+        def __set_name__(self, owner, name):
+            if self.attrname is None:
+                self.attrname = name
+            elif name != self.attrname:
+                raise RuntimeError(f"Cannot assign the same cached_property to two different names ({self.attrname!r} and {name!r}).")
+        
+        def __get__(self, instance, owner=None):
+            if instance is None:
+                return self
+            if self.attrname is None:
+                raise TypeError("Cannot use cached_property instance without calling __set_name__ on it.")
+            try:
+                cache = instance.__dict__
+            except AttributeError:
+                msg = f"No '__dict__' attribute on {type(instance).__name__!r} instance to cache {self.attrname!r} property."
+                raise TypeError(msg) from None
+            val = cache.get(self.attrname, None)
+            if val is None:
+                val = self.func(instance)
+                try:
+                    cache[self.attrname] = val
+                except TypeError:
+                    msg = f"The '__dict__' attribute on {type(instance).__name__!r} instance does not support item assignment for caching {self.attrname!r} property."
+                    raise TypeError(msg) from None
+            return val
 
 
 @lru_cache(maxsize=1024)
