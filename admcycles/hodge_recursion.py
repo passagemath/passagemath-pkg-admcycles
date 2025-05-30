@@ -17,13 +17,13 @@ except ImportError:
             self.func = func
             self.attrname = None
             self.__doc__ = func.__doc__
-        
+
         def __set_name__(self, owner, name):
             if self.attrname is None:
                 self.attrname = name
             elif name != self.attrname:
                 raise RuntimeError(f"Cannot assign the same cached_property to two different names ({self.attrname!r} and {name!r}).")
-        
+
         def __get__(self, instance, owner=None):
             if instance is None:
                 return self
