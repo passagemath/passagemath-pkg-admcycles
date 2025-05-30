@@ -1,3 +1,4 @@
+import itertools
 from admcycles.admcycles import list_strata
 from admcycles.tautological_ring import TautologicalRing
 from sage.arith.misc import bernoulli
@@ -9,15 +10,18 @@ from sage.rings.rational_field import QQ
 from functools import lru_cache
 from functools import cached_property
 
+
 @lru_cache(maxsize=1024)
 def cached_bernoulli(n):
     """cached bernoulli"""
     return bernoulli(n)
 
+
 @lru_cache(maxsize=1024)
 def cached_factorial(n):
     """cached factorial"""
     return factorial(n)
+
 
 @lru_cache(maxsize=1024)
 def ch_dim(ch_tuple):
@@ -39,43 +43,45 @@ def ch_dim(ch_tuple):
         sage: ch_dim(())
         0
     """
-    return sum((i+1)*e_i for i, e_i in enumerate(ch_tuple))
+    return sum((i + 1) * e_i for i, e_i in enumerate(ch_tuple))
+
 
 @lru_cache(maxsize=None)
 def dim_check(g, m, ch_tuple, kappa_tuple, psi_tuple):
-     """
-     INPUT:
+    """
+    INPUT:
 
-     * g: genus
-     * n: number of markings
-     * ch_tuple: the chern character tuple (b1,...bn) which represents ch_1^b1*...ch_n^bn
-     * kappa_tuple: the kappa tuple (b1,...bm) which represents kappa_1^b1*...kappa_m^bn
-     * psi_tuple: the psi tuple (d1,...dn) which represents psi_1^d1*...psi_m^dn
+    * g: genus
+    * n: number of markings
+    * ch_tuple: the chern character tuple (b1,...bn) which represents ch_1^b1*...ch_n^bn
+    * kappa_tuple: the kappa tuple (b1,...bm) which represents kappa_1^b1*...kappa_m^bn
+    * psi_tuple: the psi tuple (d1,...dn) which represents psi_1^d1*...psi_m^dn
 
-     OUTPUT:
+    OUTPUT:
 
-     True if codimension of the cycle class = dimension of \bar{M}_{g,n}, false otherwise
+    True if codimension of the cycle class = dimension of \bar{M}_{g,n}, false otherwise
 
-     EXAMPLES::
+    EXAMPLES::
 
-        sage: from admcycles.hodge_recursion import dim_check
-        sage: dim_check(2, 1, (4,), (), ())
-        True
-        sage: dim_check(2, 1, (3,), (), (1,))
-        True
-        sage: dim_check(2, 1, (1,), (2,), (1,))
-        True
-        sage: dim_check(2, 1, (0, 2), (), ())
-        True
-        sage: dim_check(0, 3, (1,), (), ())
-        False
-        sage: dim_check(1, 1, (1,), (1,), ())
-        False
-     """
-     #ch_dim = sum(i for i in ch_tuple)
-     kappa_dim = sum((i+1)*e_i for i, e_i in enumerate(kappa_tuple))
-     psi_dim = sum(j for j in psi_tuple)
-     return 3*g - 3 + m == ch_dim(ch_tuple) + kappa_dim + psi_dim
+       sage: from admcycles.hodge_recursion import dim_check
+       sage: dim_check(2, 1, (4,), (), ())
+       True
+       sage: dim_check(2, 1, (3,), (), (1,))
+       True
+       sage: dim_check(2, 1, (1,), (2,), (1,))
+       True
+       sage: dim_check(2, 1, (0, 2), (), ())
+       True
+       sage: dim_check(0, 3, (1,), (), ())
+       False
+       sage: dim_check(1, 1, (1,), (1,), ())
+       False
+    """
+    # ch_dim = sum(i for i in ch_tuple)
+    kappa_dim = sum((i + 1) * e_i for i, e_i in enumerate(kappa_tuple))
+    psi_dim = sum(j for j in psi_tuple)
+    return 3 * g - 3 + m == ch_dim(ch_tuple) + kappa_dim + psi_dim
+
 
 @lru_cache(maxsize=16384)
 def normalize(num_tuple):
@@ -101,13 +107,14 @@ def normalize(num_tuple):
             if num_tuple[index] != 0:
                 return num_tuple[:index + 1]
 
+
 @lru_cache(maxsize=16384)
 def first_non_zero(psi_tuple):
     """
     Find the first position where the tuple is nonzero
 
     EXAMPLES::
-        
+
         sage: from admcycles.hodge_recursion import first_non_zero
         sage: first_non_zero(())
         0
@@ -122,6 +129,7 @@ def first_non_zero(psi_tuple):
         for index in range(len(psi_tuple)):
             if psi_tuple[index] != 0:
                 return index
+
 
 @lru_cache(maxsize=None)
 def psi_split(part_tuple, psi_tuple):
@@ -156,10 +164,11 @@ def psi_split(part_tuple, psi_tuple):
             psi_tuple2 += (psi_tuple[i],)
     return psi_tuple1, psi_tuple2
 
-import itertools
+
 @lru_cache(maxsize=16384)
 def cart_prod(p, a, b, c):
     return tuple(itertools.product(tuple(range(p + 1)), tuple(range(a)), tuple(range(b)), tuple(range(c))))
+
 
 @lru_cache(maxsize=16384)
 def split(chkatuple):
@@ -188,8 +197,8 @@ def split(chkatuple):
     """
     # generate a auxiliary polynomial ring
     l = len(chkatuple)
-    x_vars = [f'x{i}' for i in range(1, l + 1)] # x1,...,xl
-    y_vars = [f'y{i}' for i in range(1, l + 1)] # y1,...,yl
+    x_vars = [f'x{i}' for i in range(1, l + 1)]  # x1,...,xl
+    y_vars = [f'y{i}' for i in range(1, l + 1)]  # y1,...,yl
     all_vars = x_vars + y_vars
     R = PolynomialRing(ZZ, all_vars)
     all_vars = R.gens()
@@ -199,7 +208,7 @@ def split(chkatuple):
     # generating polynomial product_{i=1}^{n} (x_i+y_i)^d_i
     poly = R(1)
     for i in range(0, l):
-        poly *= (vars_x[i]+vars_y[i])**chkatuple[i]
+        poly *= (vars_x[i] + vars_y[i])**chkatuple[i]
 
     # write the splitting into a tuple (corresponding to the degree of a monomial) and the coefs
     result = ()
@@ -215,10 +224,12 @@ def split(chkatuple):
         result += ((x_degs, y_degs, coef),)
     return result
 
+
 @lru_cache(maxsize=16384)
 def cached_list_strata(g, n, edge_num):
     """Cached wrapper for list_strata function."""
     return list_strata(g, n, edge_num)
+
 
 class DeltaSet:
     """
@@ -235,7 +246,7 @@ class DeltaSet:
         The number of marked points for list_strata
 
     EXAMPLES::
-    
+
         sage: from admcycles.hodge_recursion import DeltaSet
         sage: DeltaSet(2,1).legs
         [[[1, 2], [3]]]
@@ -282,7 +293,8 @@ class DeltaSet:
         """
         num_legs_list = []
         for index in range(1, len(self.strata_list)):
-            num_legs_list.append([self.strata_list[index].num_legs(0), self.strata_list[index].num_legs(1)])
+            num_legs_list.append([self.strata_list[index].num_legs(
+                0), self.strata_list[index].num_legs(1)])
         return num_legs_list
 
     @cached_property
@@ -300,6 +312,8 @@ class DeltaSet:
         return len(self.strata_list) - 1
 
 # main function
+
+
 @lru_cache(maxsize=None)
 def integral(g, n, ch_tuple, kappa_tuple, psi_tuple):
     """
@@ -378,11 +392,11 @@ def integral(g, n, ch_tuple, kappa_tuple, psi_tuple):
     """
 
     # well-defined check
-    if g < 0 or n<0 or 3*g-3+n < 0 or 2*g-2+n<0 or not dim_check(g,n,ch_tuple,kappa_tuple,psi_tuple):
+    if g < 0 or n < 0 or 3 * g - 3 + n < 0 or 2 * g - 2 + n < 0 or not dim_check(g, n, ch_tuple, kappa_tuple, psi_tuple):
         return QQ(0)
-    elif len(psi_tuple) > n: #length does not exceed n
+    elif len(psi_tuple) > n:  # length does not exceed n
         return QQ(0)
-    elif any(num <0 for num in tuple(ch_tuple)+tuple(kappa_tuple)+tuple(psi_tuple)): #negative exponent
+    elif any(num < 0 for num in tuple(ch_tuple) + tuple(kappa_tuple) + tuple(psi_tuple)):  # negative exponent
         return QQ(0)
 
     # shortcut1: chern characters in even deg are 0
@@ -394,41 +408,47 @@ def integral(g, n, ch_tuple, kappa_tuple, psi_tuple):
         return QQ(0)
     elif g == 1 and ch_dim(ch_tuple) > 1:
         return QQ(0)
-    elif g > 1 and ch_dim(ch_tuple) >3*g-3:
+    elif g > 1 and ch_dim(ch_tuple) > 3 * g - 3:
         return QQ(0)
 
     # integral only involving kappa and psi classes
     norm_ch_tuple = normalize(ch_tuple)
     if not norm_ch_tuple:
-        #normalize the ch_tuple, delete trailing zeros
+        # normalize the ch_tuple, delete trailing zeros
         R = TautologicalRing(g, n)
-        kappa_psi_cycle = R.one()*prod([R.kappa(i+1)**e_i for i, e_i in enumerate(kappa_tuple)])*prod([R.psi(j+1)**e_j for j, e_j in enumerate(psi_tuple)])
+        kappa_psi_cycle = R.one() * prod([R.kappa(i + 1)**e_i for i, e_i in enumerate(
+            kappa_tuple)]) * prod([R.psi(j + 1)**e_j for j, e_j in enumerate(psi_tuple)])
         return kappa_psi_cycle.evaluate()
     else:
-        p = len(norm_ch_tuple) -1 #record the largest position where the exponent is positive
+        # record the largest position where the exponent is positive
+        p = len(norm_ch_tuple) - 1
         temp_ch_list = list(norm_ch_tuple)
         temp_ch_list[p] -= 1
-        new_ch_tuple = normalize(tuple(temp_ch_list)) # reduce the last term by 1, then normalize e.g. ch_tuple=(1,1,0), new_ch_tuple = (1,)
+        # reduce the last term by 1, then normalize e.g. ch_tuple=(1,1,0), new_ch_tuple = (1,)
+        new_ch_tuple = normalize(tuple(temp_ch_list))
 
         # extend kappa_tuple to at least length p+1 and modify the position p
-        if len(kappa_tuple) < p+1:
-            kappa_tuple += (0,)*(p+1-len(kappa_tuple))
+        if len(kappa_tuple) < p + 1:
+            kappa_tuple += (0,) * (p + 1 - len(kappa_tuple))
 
-        new_kappa_tuple = tuple(x+1 if i==p else x for i, x in enumerate(kappa_tuple))
+        new_kappa_tuple = tuple(
+            x + 1 if i == p else x for i, x in enumerate(kappa_tuple))
         term1 = integral(g, n, new_ch_tuple, new_kappa_tuple, psi_tuple)
 
         # extend psi_tuple to length n and modify position 0,...n-1
-        psi_tuple += (0,)*(n-len(psi_tuple))
+        psi_tuple += (0,) * (n - len(psi_tuple))
         pos = first_non_zero(psi_tuple)
 
         term2 = QQ(0)
-        #shortcut for psi_tuple consists of pos zeros at the beginning, by symmetry!
-        temp_psi_tuple1 = tuple(x+p+1 if i==0 else x for i, x in enumerate(psi_tuple))
-        term2 += pos*integral(g, n, new_ch_tuple, kappa_tuple, temp_psi_tuple1)
+        # shortcut for psi_tuple consists of pos zeros at the beginning, by symmetry!
+        temp_psi_tuple1 = tuple(
+            x + p + 1 if i == 0 else x for i, x in enumerate(psi_tuple))
+        term2 += pos * integral(g, n, new_ch_tuple,
+                                kappa_tuple, temp_psi_tuple1)
         for index in range(pos, n):
-            temp_psi_tuple2 = tuple(x+p+1 if i==index else x for i, x in enumerate(psi_tuple))
+            temp_psi_tuple2 = tuple(
+                x + p + 1 if i == index else x for i, x in enumerate(psi_tuple))
             term2 += integral(g, n, new_ch_tuple, kappa_tuple, temp_psi_tuple2)
-       
 
         # calculate non-loop boundary terms
         dset = DeltaSet(g, n)
@@ -456,22 +476,26 @@ def integral(g, n, ch_tuple, kappa_tuple, psi_tuple):
 
             if dim_check(g2, n2, ch2, kappa2, psi2):
                 val1 = integral(g1, n1, ch1, kappa1, psi1)
-                if val1 !=0:
+                if val1 != 0:
                     val2 = integral(g2, n2, ch2, kappa2, psi2)
                     coef = QQ((-1) ** m) * coef_ch * coef_kappa
-                    if g1 == g2 and n == 0:# Key observation: the non-loop stable graph with one edge has nontrivial automorphism group (=2) iff the genera are equal and there are no markings. original version: dset.non_loop[k].automorphism_number() == 1
-                        coef *= QQ(1)/2
+                    # Key observation: the non-loop stable graph with one edge has nontrivial automorphism group (=2) iff the genera are equal and there are no markings. original version: dset.non_loop[k].automorphism_number() == 1
+                    if g1 == g2 and n == 0:
+                        coef *= QQ(1) / 2
                     term3 += coef * val1 * val2
 
-        #calculate loop term
+        # calculate loop term
         term4 = QQ(0)
         for t in range(p + 1):
-            term4 += QQ(-1)**t * integral(g-1, n+2, new_ch_tuple, kappa_tuple, psi_tuple + (p-t,t,))
+            term4 += QQ(-1)**t * integral(g - 1, n + 2, new_ch_tuple,
+                                          kappa_tuple, psi_tuple + (p - t, t,))
 
-        return QQ(cached_bernoulli(p+2))/cached_factorial(p+2) * (term1 - term2 + term3 + QQ(1)/2 * term4)
+        return QQ(cached_bernoulli(p + 2)) / cached_factorial(p + 2) * (term1 - term2 + term3 + QQ(1) / 2 * term4)
 
 # Transfer from lambda basis to Chern character basis
 # 1+lambda_1+...+lambda_g=exp(ch_1-ch_2+2*ch_3-...+(-1)**(g-1)*(g-1)!*ch_g)
+
+
 @lru_cache(maxsize=1024)
 def exp(g, x):
     """expand the exponential function until the g-th power"""
@@ -479,6 +503,7 @@ def exp(g, x):
     for w in range(1, g + 1):
         result += x ** w / cached_factorial(w)
     return result
+
 
 @lru_cache(maxsize=1024)
 def lamb_to_ch(lamb_tuple):
@@ -509,19 +534,19 @@ def lamb_to_ch(lamb_tuple):
         l = len(lamb_tuple)
 
         # generate an auxiliary polynomial ring to get the lambda expressions via chern characters
-        chRing = PolynomialRing(QQ, 'ch', l+1)
+        chRing = PolynomialRing(QQ, 'ch', l + 1)
         ch = chRing.gens()
         chRingt = PolynomialRing(chRing, 't')
         t = chRingt.gen()
         temp = 0
         for i in range(1, l + 1, 2):
             temp += cached_factorial(i - 1) * (ch[i]) * t ** i
-        expression = exp(l, temp).coefficients()[1:l+1]
+        expression = exp(l, temp).coefficients()[1:l + 1]
         # possible improvement: to calculate the degree k term, only need to expand the list to the k-th power and involves the first k-terms in temp instead of g.
         # OR: whenever degree exceeds what we want, drop it
 
         generating_poly = prod(expression[k]**lamb_tuple[k] for k in range(l))
-        #print(generating_poly)
+        # print(generating_poly)
 
         result = ()
         for term in generating_poly.monomials():
@@ -531,7 +556,9 @@ def lamb_to_ch(lamb_tuple):
             result += ((exponents, coef),)
         return result
 
-#calculates hodge_integral involving lambda classes
+# calculates hodge_integral involving lambda classes
+
+
 @lru_cache(maxsize=1024)
 def hodge_integral(g, n, lamb_tuple, kappa_tuple, psi_tuple):
     """
@@ -561,7 +588,7 @@ def hodge_integral(g, n, lamb_tuple, kappa_tuple, psi_tuple):
         hodge_integral(5, 0, (0,0,0,0,0,2), (), ())=0 # around 45s, why 0??? shortcut?
 
         EXAMPLES:
-            
+
             sage: from admcycles.hodge_recursion import hodge_integral
             sage: hodge_integral(3, 0, (1,2), (1,), ())
             1/30240
@@ -576,20 +603,20 @@ def hodge_integral(g, n, lamb_tuple, kappa_tuple, psi_tuple):
             sage: hodge_integral(3, 0, (0, 0, 2), (), ())
             0
     """
-    if g < 0 or n<0 or 3*g-3+n < 0 or 2*g-2+n<0 or not dim_check(g,n,lamb_tuple,kappa_tuple,psi_tuple):
+    if g < 0 or n < 0 or 3 * g - 3 + n < 0 or 2 * g - 2 + n < 0 or not dim_check(g, n, lamb_tuple, kappa_tuple, psi_tuple):
         return QQ(0)
-    elif len(psi_tuple) > n: #length does not exceed n
+    elif len(psi_tuple) > n:  # length does not exceed n
         return QQ(0)
-    elif any(num <0 for num in tuple(lamb_tuple)+tuple(kappa_tuple)+tuple(psi_tuple)): #negative exponent
+    elif any(num < 0 for num in tuple(lamb_tuple) + tuple(kappa_tuple) + tuple(psi_tuple)):  # negative exponent
         return QQ(0)
 
     if g == 0 and ch_dim(lamb_tuple) > 0:
         return QQ(0)
     elif g == 1 and ch_dim(lamb_tuple) > 1:
         return QQ(0)
-    elif g > 1 and ch_dim(lamb_tuple) >3*g-3:
+    elif g > 1 and ch_dim(lamb_tuple) > 3 * g - 3:
         return QQ(0)
-    #improvement: dim check twice! how to reduce it???
+    # improvement: dim check twice! how to reduce it???
 
     if not lamb_tuple or all(num <= 0 for num in lamb_tuple):
         return integral(g, n, (), kappa_tuple, psi_tuple)
@@ -598,9 +625,9 @@ def hodge_integral(g, n, lamb_tuple, kappa_tuple, psi_tuple):
         l = len(data_set)
         val = QQ(0)
         for q in range(l):
-            val += data_set[q][1] * integral(g, n, data_set[q][0], kappa_tuple, psi_tuple)
+            val += data_set[q][1] * \
+                integral(g, n, data_set[q][0], kappa_tuple, psi_tuple)
         return val
-
 
 
 """
@@ -636,6 +663,7 @@ print(f"hodge_integral(7, 0, (18,), (), ())= {result4}")
 print(f"execution_time: {execution_time4:.6f} s")
 """
 
+
 def hodge_ring(g, n):
     """
     OUTPUT: the polynomial ring
@@ -653,16 +681,20 @@ def hodge_ring(g, n):
     MAXlambda = MAXg
     MAXpsi = MAXn
     # MAXch = 2 * MAXg - 1
-    lambda_vars = [f'lambda_{i}' for i in range(1, MAXlambda + 1)]  # lambda_1,...,lambda_MAXlambda
-    kappa_vars = [f'kappa_{i}' for i in range(1, MAXkappa + 1)]  # kappa_1,...,kappa_MAXkappa
-    psi_vars = [f'psi_{i}' for i in range(1, MAXpsi + 1)]  # psi_1,...,psi_MAXpsi
+    # lambda_1,...,lambda_MAXlambda
+    lambda_vars = [f'lambda_{i}' for i in range(1, MAXlambda + 1)]
+    kappa_vars = [f'kappa_{i}' for i in range(
+        1, MAXkappa + 1)]  # kappa_1,...,kappa_MAXkappa
+    psi_vars = [f'psi_{i}' for i in range(
+        1, MAXpsi + 1)]  # psi_1,...,psi_MAXpsi
     all_vars = lambda_vars + kappa_vars + psi_vars
     hodge_ring = PolynomialRing(QQ, all_vars)
     all_vars = hodge_ring.gens()
     vars_lambda = all_vars[:MAXlambda]
-    vars_kappa = all_vars[MAXlambda:MAXlambda+MAXkappa]
-    vars_psi = all_vars[MAXlambda+MAXkappa:]
+    vars_kappa = all_vars[MAXlambda:MAXlambda + MAXkappa]
+    vars_psi = all_vars[MAXlambda + MAXkappa:]
     return hodge_ring, vars_lambda, vars_kappa, vars_psi
+
 
 def hodge_integral_modified(g, n, lambda_kappa_psi_expression):
     """
@@ -700,8 +732,9 @@ def clear_all_caches():
     exp.cache_clear()
     lamb_to_ch.cache_clear()
     hodge_integral.cache_clear()
-    #DeltaSet._cache.clear()
+    # DeltaSet._cache.clear()
     print("All caches cleared.")
+
 
 def cache_info():
     """Print cache statistics"""
@@ -719,10 +752,11 @@ def cache_info():
     print(f"exp: {exp.cache_info()}")
     print(f"lamb_to_ch: {lamb_to_ch.cache_info()}")
     print(f"hodge_integral: {hodge_integral.cache_info()}")
-    #print(f"DeltaSet cache size: {len(DeltaSet._cache)}")
+    # print(f"DeltaSet cache size: {len(DeltaSet._cache)}")
 
 # cache_info()
 # clear_all_caches()
+
 
 """
 if __name__ == "__main__":
