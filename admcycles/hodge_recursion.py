@@ -1,5 +1,11 @@
-from sage.all import *
-from admcycles import *
+from admcycles.admcycles import list_strata
+from admcycles.tautological_ring import TautologicalRing
+from sage.arith.misc import bernoulli
+from sage.functions.other import factorial
+from sage.misc.misc_c import prod
+from sage.rings.integer_ring import ZZ
+from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
+from sage.rings.rational_field import QQ
 from functools import lru_cache
 from functools import cached_property
 
@@ -596,9 +602,10 @@ def hodge_integral(g, n, lamb_tuple, kappa_tuple, psi_tuple):
         return val
 
 
+
+"""
 import time
 # Measure execution time
-"""
 start_time = time.time()
 result1 = hodge_integral(4, 0, (9,), (), ())
 end_time = time.time()
