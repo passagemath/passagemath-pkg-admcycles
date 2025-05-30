@@ -25,11 +25,12 @@ def ch_dim(ch_tuple):
     codimension of the chern character class
 
     EXAMPLES:
-        >>> ch_dim((1, 2))
+        sage: from admcycles.hodge_recursion import ch_dim
+        sage: ch_dim((1, 2))
         5
-        >>> ch_dim((1, 0, 0))
+        sage: ch_dim((1, 0, 0))
         1
-        >>> ch_dim(())
+        sage: ch_dim(())
         0
     """
     return sum((i+1)*e_i for i, e_i in enumerate(ch_tuple))
@@ -51,17 +52,18 @@ def dim_check(g, m, ch_tuple, kappa_tuple, psi_tuple):
 
      EXAMPLES::
 
-        >>> dim_check(2, 1, (4,), (), ())
+        sage: from admcycles.hodge_recursion import dim_check
+        sage: dim_check(2, 1, (4,), (), ())
         True
-        >>> dim_check(2, 1, (3,), (), (1,))
+        sage: dim_check(2, 1, (3,), (), (1,))
         True
-        >>> dim_check(2, 1, (1,), (2,), (1,))
+        sage: dim_check(2, 1, (1,), (2,), (1,))
         True
-        >>> dim_check(2, 1, (0, 2), (), ())
+        sage: dim_check(2, 1, (0, 2), (), ())
         True
-        >>> dim_check(0, 3, (1,), (), ())
+        sage: dim_check(0, 3, (1,), (), ())
         False
-        >>> dim_check(1, 1, (1,), (1,), ())
+        sage: dim_check(1, 1, (1,), (1,), ())
         False
      """
      #ch_dim = sum(i for i in ch_tuple)
@@ -75,13 +77,15 @@ def normalize(num_tuple):
     Delete trailing zeros in a tuple.
 
     EXAMPLES::
-        >>> normalize((1, 0, 0, 0))
+
+        sage: from admcycles.hodge_recursion import normalize
+        sage: normalize((1, 0, 0, 0))
         (1,)
-        >>> normalize((1, 0, 0, 2, 4, 0))
+        sage: normalize((1, 0, 0, 2, 4, 0))
         (1, 0, 0, 2, 4)
-        >>> normalize(())
+        sage: normalize(())
         ()
-        >>> normalize((0,))
+        sage: normalize((0,))
         ()
     """
     if not num_tuple or all(num <= 0 for num in num_tuple):
@@ -97,12 +101,14 @@ def first_non_zero(psi_tuple):
     Find the first position where the tuple is nonzero
 
     EXAMPLES::
-    >>> first_non_zero(())
-    0
-    >>> first_non_zero((0,))
-    1
-    >>> first_non_zero((0,0,1,0,5))
-    2
+        
+        sage: from admcycles.hodge_recursion import first_non_zero
+        sage: first_non_zero(())
+        0
+        sage: first_non_zero((0,))
+        1
+        sage: first_non_zero((0,0,1,0,5))
+        2
     """
     if not psi_tuple or all(num == 0 for num in psi_tuple):
         return len(psi_tuple)
@@ -126,11 +132,12 @@ def psi_split(part_tuple, psi_tuple):
 
     EXAMPLES::
 
-        >>> psi_split((1,2),(1,2,3))
+        sage: from admcycles.hodge_recursion import psi_split
+        sage: psi_split((1,2),(1,2,3))
         ((1, 2), (3,))
-        >>> psi_split((1,),(2,3,4))
+        sage: psi_split((1,),(2,3,4))
         ((2,), (3, 4))
-        >>> psi_split((2,),(2,3,4))
+        sage: psi_split((2,),(2,3,4))
         ((3,), (2, 4))
     """
 
@@ -157,17 +164,18 @@ def split(chkatuple):
 
     OUTPUT:
 
-    the splitting monomials list in the poly \product_{i=1}^{n} (x_i+y_i)^d_i, degrees in x and y correspond to the splitting and coefs correspond to iterations
+    the splitting monomials list in the poly product_{i=1}^{n} (x_i+y_i)^d_i, degrees in x and y correspond to the splitting and coefs correspond to iterations
 
     EXAMPLES::
 
-        >>> split((1,2))
+        sage: from admcycles.hodge_recursion import split
+        sage: split((1,2))
         (((1, 2), (0, 0), 1), ((0, 2), (1, 0), 1), ((1, 1), (0, 1), 2), ((0, 1), (1, 1), 2), ((1, 0), (0, 2), 1), ((0, 0), (1, 2), 1))
-        >>> len(split((1,2))) == 6
+        sage: len(split((1,2))) == 6
         True
-        >>> split((1,1))
+        sage: split((1,1))
         (((1, 1), (0, 0), 1), ((0, 1), (1, 0), 1), ((1, 0), (0, 1), 1), ((0, 0), (1, 1), 1))
-        >>> split(())
+        sage: split(())
         (((), (), 1),)
 
     Improvements: revoke split generates one polynomial, Can we reduce that?
@@ -182,7 +190,7 @@ def split(chkatuple):
     vars_x = all_vars[l:]
     vars_y = all_vars[:l]
 
-    # generating polynomial \product_{i=1}^{n} (x_i+y_i)^d_i
+    # generating polynomial product_{i=1}^{n} (x_i+y_i)^d_i
     poly = R(1)
     for i in range(0, l):
         poly *= (vars_x[i]+vars_y[i])**chkatuple[i]
@@ -221,18 +229,20 @@ class DeltaSet:
         The number of marked points for list_strata
 
     EXAMPLES::
-         >>> DeltaSet(2,1).legs
-         [[[1, 2], [3]]]
-         >>> DeltaSet(2,1).num_legs
-         [[2, 1]]
-         >>> DeltaSet(2,1).genera
-         [[1, 1]]
-         >>> DeltaSet(3,1).legs
-         [[[2], [1, 3]], [[1, 2], [3]]]
-         >>> DeltaSet(3,1).num_legs
-         [[1, 2], [2, 1]]
-         >>> DeltaSet(3,1).genera
-         [[1, 2], [1, 2]]
+    
+        sage: from admcycles.hodge_recursion import DeltaSet
+        sage: DeltaSet(2,1).legs
+        [[[1, 2], [3]]]
+        sage: DeltaSet(2,1).num_legs
+        [[2, 1]]
+        sage: DeltaSet(2,1).genera
+        [[1, 1]]
+        sage: DeltaSet(3,1).legs
+        [[[2], [1, 3]], [[1, 2], [3]]]
+        sage: DeltaSet(3,1).num_legs
+        [[1, 2], [2, 1]]
+        sage: DeltaSet(3,1).genera
+        [[1, 2], [1, 2]]
     """
 
     def __init__(self, g, n):
@@ -300,63 +310,64 @@ def integral(g, n, ch_tuple, kappa_tuple, psi_tuple):
     hodge integral of the cycle ch_1^a1*...*ch_k^ak*kappa_1^b1*...*kappa_m^bm*psi_1^d1*...*psi_n^dn
 
     EXAMPLES::
-        >>> integral(2, 1, (4,), (), ())  # ch_dim exceeds
+        sage: from admcycles.hodge_recursion import integral
+        sage: integral(2, 1, (4,), (), ())  # ch_dim exceeds
         0
-        >>> integral(2, 1, (1, 1), (1,), ())  # dim_check is false
+        sage: integral(2, 1, (1, 1), (1,), ())  # dim_check is false
         0
-        >>> integral(2, 1, (), (1,), (3,))  # reduce to integral only involving kappa and psi classes
+        sage: integral(2, 1, (), (1,), (3,))  # reduce to integral only involving kappa and psi classes
         29/5760
-        >>> integral(3, 1, (), (1, 1), (4,))  # reduce to integral only involving kappa and psi classes
+        sage: integral(3, 1, (), (1, 1), (4,))  # reduce to integral only involving kappa and psi classes
         6119/1451520
-        >>> integral(2, 1, (1,), (2,), (1,))  # 1/12*(term1-term2+term3+(1/2)*term4), term3=2*val1*val2
+        sage: integral(2, 1, (1,), (2,), (1,))  # 1/12*(term1-term2+term3+(1/2)*term4), term3=2*val1*val2
         41/1440
-        >>> integral(2, 1, (), (3,), (1,))  # term1
+        sage: integral(2, 1, (), (3,), (1,))  # term1
         169/1920
-        >>> integral(2, 1, (), (2,), (2,))  # term2
+        sage: integral(2, 1, (), (2,), (2,))  # term2
         139/5760
-        >>> integral(1, 2, (), (1,), (1,))  # val1
+        sage: integral(1, 2, (), (1,), (1,))  # val1
         1/12
-        >>> integral(1, 1, (), (1,), ())  # val2
+        sage: integral(1, 1, (), (1,), ())  # val2
         1/24
-        >>> integral(1, 3, (), (2,), (1,))  # term4
+        sage: integral(1, 3, (), (2,), (1,))  # term4
         13/24
-        >>> integral(1, 1, (1,), (), ())  # 1/24
+        sage: integral(1, 1, (1,), (), ())  # 1/24
         1/24
-        >>> integral(2, 0, (3,), (), ())  # 1/2880
+        sage: integral(2, 0, (3,), (), ())  # 1/2880
         1/2880
-        >>> integral(2, 0, (2,), (1,), ())  # 7/2880
+        sage: integral(2, 0, (2,), (1,), ())  # 7/2880
         7/2880
-        >>> integral(2, 0, (1,), (2,), ())  # 19/2880
+        sage: integral(2, 0, (1,), (2,), ())  # 19/2880
         19/2880
-        >>> integral(2, 3, (1,), (1, 2), ())  # 1579/2880
+        sage: integral(2, 3, (1,), (1, 2), ())  # 1579/2880
         1579/2880
-        >>> integral(2, 1, (2,), (1,), (1,))  # 7/960
+        sage: integral(2, 1, (2,), (1,), (1,))  # 7/960
         7/960
-        >>> integral(2, 1, (1,), (2,), (1,))  # term1
+        sage: integral(2, 1, (1,), (2,), (1,))  # term1
         41/1440
-        >>> integral(2, 1, (1,), (1,), (2,))  # term2
+        sage: integral(2, 1, (1,), (1,), (2,))  # term2
         5/576
-        >>> integral(1, 2, (1,), (), (1,))  # val1
+        sage: integral(1, 2, (1,), (), (1,))  # val1
         1/24
-        >>> integral(1, 1, (), (1,), ())  # val2
+        sage: integral(1, 1, (), (1,), ())  # val2
         1/24
-        >>> integral(1, 2, (), (1,), (1,))  # val1'
+        sage: integral(1, 2, (), (1,), (1,))  # val1'
         1/12
-        >>> integral(1, 1, (1,), (), ())  # val2'
+        sage: integral(1, 1, (1,), (), ())  # val2'
         1/24
-        >>> integral(1, 3, (1,), (1,), (1,))  # term4
+        sage: integral(1, 3, (1,), (1,), (1,))  # term4
         1/8
-        >>> integral(3, 0, (2,), (2, 1), ())  # 407/32256
+        sage: integral(3, 0, (2,), (2, 1), ())  # 407/32256
         407/32256
-        >>> integral(3, 0, (3,), (1, 1), ())  # 997/483840
+        sage: integral(3, 0, (3,), (1, 1), ())  # 997/483840
         997/483840
-        >>> integral(3, 0, (4,), (0, 1), ())  # 41/181440
+        sage: integral(3, 0, (4,), (0, 1), ())  # 41/181440
         41/181440
-        >>> integral(2, 2, (3,), (1,), (1,))  # 1/360
+        sage: integral(2, 2, (3,), (1,), (1,))  # 1/360
         1/360
-        >>> integral(3, 0, (6,), (), ()) #1/90720
+        sage: integral(3, 0, (6,), (), ()) #1/90720
         1/90720
-        >>> integral(3, 0, (3, 0, 1), (), ()) #-1/4354560
+        sage: integral(3, 0, (3, 0, 1), (), ()) #-1/4354560
         -1/4354560
     """
 
@@ -476,13 +487,14 @@ def lamb_to_ch(lamb_tuple):
     (exponents of each monomial, coefs of each monomial) in the expansion of generating polynomial ch_1^d_1*(1/2*ch_1^2)^d_2*...
 
     EXAMPLES:
-        >>> lamb_to_ch((1, 2))
+        sage: from admcycles.hodge_recursion import lamb_to_ch
+        sage: lamb_to_ch((1, 2))
         (((5, 0), 1/4),)
-        >>> lamb_to_ch((1, 0, 2))
+        sage: lamb_to_ch((1, 0, 2))
         (((7, 0, 0), 1/36), ((4, 0, 1), 2/3), ((1, 0, 2), 4))
-        >>> lamb_to_ch((0,))
+        sage: lamb_to_ch((0,))
         (((), 1),)
-        >>> lamb_to_ch(())
+        sage: lamb_to_ch(())
         (((), 1),)
     """
     if not lamb_tuple or all(num <= 0 for num in lamb_tuple):
@@ -543,18 +555,20 @@ def hodge_integral(g, n, lamb_tuple, kappa_tuple, psi_tuple):
         hodge_integral(5, 0, (0,0,0,0,0,2), (), ())=0 # around 45s, why 0??? shortcut?
 
         EXAMPLES:
-        >>> hodge_integral(3, 0, (1,2), (1,), ())
-        1/30240
-        >>> hodge_integral(2, 0, (3,), (), ())
-        1/2880
-        >>> hodge_integral(3, 0, (6,), (), ())
-        1/90720
-        >>> hodge_integral(4, 0, (9,), (), ())
-        1/113400
-        >>> hodge_integral(2, 0, (), (0, 0, 1), ())
-        1/1152
-        >>> hodge_integral(3, 0, (0, 0, 2), (), ())
-        0
+            
+            sage: from admcycles.hodge_recursion import hodge_integral
+            sage: hodge_integral(3, 0, (1,2), (1,), ())
+            1/30240
+            sage: hodge_integral(2, 0, (3,), (), ())
+            1/2880
+            sage: hodge_integral(3, 0, (6,), (), ())
+            1/90720
+            sage: hodge_integral(4, 0, (9,), (), ())
+            1/113400
+            sage: hodge_integral(2, 0, (), (0, 0, 1), ())
+            1/1152
+            sage: hodge_integral(3, 0, (0, 0, 2), (), ())
+            0
     """
     if g < 0 or n<0 or 3*g-3+n < 0 or 2*g-2+n<0 or not dim_check(g,n,lamb_tuple,kappa_tuple,psi_tuple):
         return QQ(0)
@@ -621,8 +635,9 @@ def hodge_ring(g, n):
         QQ[lambda_1..lambda_MAXlambda, kappa_1..kappa_MAXkappa, psi_1..psi_MAXpsi]
 
     EXAMPLES::
-    >>> hodge_ring(1,1)
-    (Multivariate Polynomial Ring in lambda_1, kappa_1, kappa_2, psi_1, psi_2 over Rational Field, (lambda_1,), (kappa_1, kappa_2), (psi_1, psi_2))
+        sage: from admcycles.hodge_recursion import hodge_ring
+        sage: hodge_ring(1,1)
+        (Multivariate Polynomial Ring in lambda_1, kappa_1, kappa_2, psi_1, psi_2 over Rational Field, (lambda_1,), (kappa_1, kappa_2), (psi_1, psi_2))
     """
 
     MAXg = g
