@@ -22,9 +22,13 @@ from sage.modules.free_module_element import vector
 from sage.rings.polynomial.multi_polynomial_element import MPolynomial
 from sage.misc.cachefunc import cached_function
 from sage.rings.power_series_ring import PowerSeriesRing
-from sage.combinat.combinat import bernoulli_polynomial
+from sage.combinat.combinat import bernoulli_polynomial as uncached_bernoulli_polynomial
 from sage.functions.log import exp
 from sage.combinat.partition import Partitions
+
+@cached_function
+def bernoulli_polynomial(x, n):
+    return uncached_bernoulli_polynomial(x, n)
 
 ############
 #
@@ -564,10 +568,14 @@ def mpoly_special(exp_list, h0, u, Vbasis, start, degr, chiodo_coeff, r_coeff, s
     ulen = len(u)
 
     for m in mrange:
+        um = u.__copy__()
+        for i in range(len(um)):
+            um[i] %= m
         total = 0
-        for coeff in itertools.product(*[list(range(m)) for i in range(rank)]):
-            v = u + sum([coeff[i] * Vbasis[i] for i in range(rank)])
-            v = [vi % m for vi in v]
+        for coeff in itertools.product(range(m), repeat=rank):
+            v = um + sum([coeff[i] * Vbasis[i] for i in range(rank)])
+            for i in range(len(v)):
+                v[i] = v[i] % m
             if chiodo_coeff:
                 if not spin or all(x % 2 == 1 for x in v):  # if spin is true, only count the odd weightings
                     total += prod(econtrib(exp_list_fine[i][0], exp_list_fine[i][1], -v[i] % m, m) for i in range(ulen))
@@ -578,12 +586,15 @@ def mpoly_special(exp_list, h0, u, Vbasis, start, degr, chiodo_coeff, r_coeff, s
             mvalues.append(scalar_factor(0, m) * total * (m ** (2 * d - h0)))
         else:
             mvalues.append(total / QQ(m ** h0))
+
     result = interpolate(mrange, mvalues, 'r')
+
     if result.degree() > degr:
         raise ValueError('Polynomial has higher degree in r than expected!')
     return result
 
 
+@cached_function
 def econtrib(e1, e2, w1, r):
     polycoeff = edge_power_series(e1 + e2)[(e1, e2)]
     return polycoeff(*((-1)**m * bernoulli_polynomial(w1 / ZZ(r), m + 2) / (m + 1) / (m + 2) for m in range(e1 + e2 + 1)))
