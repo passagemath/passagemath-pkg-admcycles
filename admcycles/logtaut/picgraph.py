@@ -1647,9 +1647,9 @@ class GraphStabilitySpace(UniqueRepresentation, Parent):
                 'base_ring (={}) must be a commutative ring'.format(base_ring))
 
         if (g, n) in [(0, 0), (0, 1), (0, 2), (1, 0)]:
-            raise ValueError('unstable pair (g,n) = ({}, {})'.format(g, n))
+            raise ValueError(f'unstable pair (g,n) = ({g}, {n})')
 
-        return super(GraphStabilitySpace, cls).__classcall__(cls, g, n, base_ring)
+        return super().__classcall__(cls, g, n, base_ring)
 
     def __init__(self, g, n, base_ring):
         r"""
@@ -1857,10 +1857,7 @@ def acyclic_flows(weights, legs, edges):
          {1: 1, 2: -1, 3: 4, 4: -4, 5: 2, 6: -2}]
     """
     def leg_in_edge(l):
-        for e in edges:
-            if l == e[0] or l == e[1]:
-                return True
-        return False
+        return any(l == e[0] or l == e[1] for e in edges)
     Linternal = [[l for l in L if leg_in_edge(l)] for L in legs]
     Loutgoing = {l for L in legs for l in L if not leg_in_edge(l)}
     internal_dicts = acyclic_recur(
@@ -3052,7 +3049,7 @@ class PiecewisePolynomialRing(UniqueRepresentation, Parent):
             raise ValueError(
                 'base_ring (={}) must be a commutative ring'.format(base_ring))
 
-        return super(PiecewisePolynomialRing, cls).__classcall__(cls, fan, base_ring)
+        return super().__classcall__(cls, fan, base_ring)
 
     def __init__(self, fan, base_ring):
         r"""

@@ -5773,14 +5773,12 @@ class Stratum(GeneralisedStratum):
         self.k_psi_dict = {}
         for i, m in enumerate(sig):
             g = gcd(k, m)
-            hat_m = int((k + m) / g) - 1
-            cover_sig.extend(hat_m for _ in range(g / d))
+            hat_m = int((k + m) // g) - 1
+            cover_sig.extend(hat_m for _ in range(g // d))
             self.k_psi_dict[i + 1] = j + 1
-            new_points = []
-            for jj in range(g / d):
-                for comp in range(d):
-                    new_points.append((comp, j + jj))
-            j += g / d
+            new_points = [(comp, j + jj) for jj in range(g // d)
+                          for comp in range(d)]
+            j += g // d
             if i + 1 in vanishing_residues:
                 res_cond.extend([p] for p in new_points)
             new_points.append(new_points[0])

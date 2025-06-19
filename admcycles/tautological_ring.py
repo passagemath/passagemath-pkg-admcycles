@@ -1076,10 +1076,7 @@ class TautologicalClass(ModuleElement):
         if G is None:
             from sage.groups.perm_gps.permgroup_named import SymmetricGroup
             G = SymmetricGroup(num_leg)
-        for g in G.gens():
-            if self.permutation_action(g) != self:
-                return False
-        return True
+        return all(self.permutation_action(g) == self for g in G.gens())
 
     def symmetrize(self, G=None):
         r"""

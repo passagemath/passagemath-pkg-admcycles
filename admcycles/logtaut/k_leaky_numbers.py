@@ -54,8 +54,9 @@ def monodromy_graphs(g, A, num_target_edges=None, scalar_out=True):
             Fgamma = FlowOnGraph(
                 gamma.genera(), gamma.legs(), gamma.edges(), Idi)
             assert Fgamma.is_Suzumura_consistent()
-            assert all([sum(Idi[h] for h in gamma.legs(v)) == k * (2 * gamma.genera(v) -
-                       2 + len(gamma.legs(v))) for v in range(gamma.num_verts())])
+            assert all(sum(Idi[h] for h in gamma.legs(v)) ==
+                       k * (2 * gamma.genera(v) - 2 + len(gamma.legs(v)))
+                       for v in range(gamma.num_verts()))
 
             digr = Fgamma._digraph(contract=True)
             P = FinitePoset(digr)
@@ -393,9 +394,9 @@ def _H_eval(g, Arg):
         1/8*(2*d^3 - 10*d^2*k + 16*d*k^2 - 6*k^3 - 2*d + k)*(d - k)
     """
     n = len(Arg)
-    N = list(range(1, n + 1))
-    A = [SR(f'nu{i}') for i in N]
-    return H_formula(g, n).subs({avar: aval for avar, aval in zip(A, Arg)})
+    N = range(1, n + 1)
+    A = (SR(f'nu{i}') for i in N)
+    return H_formula(g, n).subs(dict(zip(A, Arg)))
 
 
 def _test_formula(g, d, A):
@@ -423,11 +424,10 @@ def _test_formula(g, d, A):
     num1 = k_leaky_descendant(g, [d] + [-ai for ai in A])
 
     form = H_formula(g, n)
-    N = list(range(1, n + 1))
+    N = range(1, n + 1)
     dvar, kvar = SR('d'), SR('k')
     Avar = [SR(f'nu{i}') for i in N]
-    num2 = QQ(form.subs({kvar: k, dvar: d}).subs(
-        {aivar: ai for aivar, ai in zip(Avar, A)}))
+    num2 = QQ(form.subs({kvar: k, dvar: d}).subs(dict(zip(Avar, A))))
 
     return (num1 == num2, num1, num2)
 

@@ -238,10 +238,10 @@ def disconnected_partitions(g, e, P):
             continue
         Spartlist = list(Spart)
         ell = len(Spartlist)
-        gsum = g + ell - ZZ(1)
-        for gvec in IntegerVectors(gsum, ell):
-            result.append([(gi, tuple(sorted(Ni)))
-                          for gi, Ni in zip(gvec, Spartlist)])
+        gsum = g + ell - ZZ.one()
+        result.extend([(gi, tuple(sorted(Ni)))
+                       for gi, Ni in zip(gvec, Spartlist)]
+                      for gvec in IntegerVectors(gsum, ell))
     return result
 
 
