@@ -733,8 +733,8 @@ def stratadb_key(g, k, mu, virt, spin):
     
     EXAMPLES::
         sage: from admcycles.stratarecursion import stratadb_key
-        sage: stratadb_key(3, 1, (2, 1, 1))
-        (3, 1, (2, 1, 1))
+        sage: stratadb_key(3, 1, [2, 1, 1], False, False)
+        (3, 1, (2, 1, 1), False, False)
     """
     # Since mu is already expected to be a tuple, we just ensure it is
     return (g, k, tuple(mu), virt, spin)
@@ -747,8 +747,8 @@ def stratadb_filename(func, key):
     EXAMPLES::
         sage: from admcycles.stratarecursion import stratadb_filename
         sage: def test(): pass
-        sage: stratadb_filename(test, (3, 1, (2, 1, 1)))
-        'test_3_1_2_1_1.pkl.bz2'
+        sage: stratadb_filename(test, (3, 1, (2, 1, 1), False, True))
+        'test_3_1_2_1_1_False_True.pkl.bz2'
     """
     g, k, mu, virt, spin = key
     mu_str = '_'.join(str(m) for m in mu)
