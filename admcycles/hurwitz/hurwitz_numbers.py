@@ -376,7 +376,7 @@ def tuple_to_list(profiles):
         [[3, 2, 1], [6], [5, 1]]
     """
     for i in range(len(profiles)):
-        if type(profiles[i]) == sage.rings.integer.Integer:
+        if type(profiles[i]) is sage.rings.integer.Integer:
 
             x = [(profiles[i])]
             my_profiles.append(x)
@@ -504,7 +504,7 @@ def monodromy_representations(target_g, degree, profiles, connected=True):
     list_of_the_rest_of_the_generators = []
     profiles = tuple_to_list(profiles)
     for each_profile in profiles:
-        counter = _sage_const_0
+        # counter = _sage_const_0
         monodromy_class = monodromy_generator(list(each_profile))
 
         g = G(monodromy_class)
@@ -568,7 +568,7 @@ def monodromy_representations(target_g, degree, profiles, connected=True):
 
                     big_counter = big_counter + _sage_const_1
                     final_results.append(group_elements)
-    hurwitz_number = big_counter / factorial(degree)
+    # hurwitz_number = big_counter / factorial(degree)
 
     return final_results
 
@@ -605,8 +605,8 @@ def simple_ramification_ELSV(mu, g):
     product = _sage_const_1
     for i in range(h):
         product = product * mu[i]**(mu[i]) / factorial(mu[i])
-    simple_ramification_number = _sage_const_2 * \
-        g - _sage_const_2 + sum(mu) + len(mu)
+    # simple_ramification_number = _sage_const_2 * \
+    #     g - _sage_const_2 + sum(mu) + len(mu)
     aut_mu = _sage_const_1  # count |aut(mu)|
     counter = collections.Counter(mu)
     occurences = counter.values()
@@ -664,7 +664,7 @@ def conjugacy_size(profile):
     """
 
     product = _sage_const_1
-    profile_lengths = []
+    # profile_lengths = []
     degree_lengths = {}
     for degree in profile:
         if degree in degree_lengths:
@@ -744,7 +744,7 @@ def disconnected_burnside(target_g, degree, profiles):
     degree = ZZ(degree)
     n = factorial(degree)
     all_partitions = Partitions(degree).list()
-    G = SymmetricGroup(degree)
+    # G = SymmetricGroup(degree)
 
     identity_permu = [i for i in range(_sage_const_1, degree + _sage_const_1)]
     product = _sage_const_1
@@ -1083,7 +1083,7 @@ def R_ELSV_Reader(profiles):
             return (False, -_sage_const_1)
 
         r = profiles[_sage_const_1][my_len - _sage_const_1] - _sage_const_1
-        r_ramification = profiles[_sage_const_1]
+        # r_ramification = profiles[_sage_const_1]
 
         for i in range(_sage_const_1, len(profiles)):
             profiles[i].sort()
@@ -1102,7 +1102,7 @@ def R_ELSV_Reader(profiles):
             # print(1);
             return (False, -_sage_const_1)
         r = profiles[_sage_const_0][my_len - _sage_const_1] - _sage_const_1
-        r_ramification = profiles[_sage_const_0]
+        # r_ramification = profiles[_sage_const_0]
         if [degree] not in profiles:
             # print(2);
             return (False, -_sage_const_1)
@@ -1494,11 +1494,11 @@ def connected_recursion(target_g, degree, profiles):
     profiles = another_tuple_to_list(profiles)
     old_profiles = profile_translator_to_old(profiles)
 
-    if R_ELSV_Reader(old_profiles)[_sage_const_0] == True and target_g == _sage_const_0:
+    if R_ELSV_Reader(old_profiles)[_sage_const_0] and target_g == _sage_const_0:
 
         return R_ELSV_Reader(old_profiles)[_sage_const_1]
 
-    if ELSV_reader(old_profiles)[_sage_const_0] == True and target_g == _sage_const_0:
+    if ELSV_reader(old_profiles)[_sage_const_0] and target_g == _sage_const_0:
         mu = ELSV_reader(old_profiles)[_sage_const_1]
 
         g = two_times_domain_genus_computer(
@@ -1531,7 +1531,7 @@ def connected_recursion(target_g, degree, profiles):
         all_length_k_partitions = itertools.product(*my_list)
 
         all_admissible_k_partitions = []
-        debug = _sage_const_0
+        # debug = _sage_const_0
         for one_possible_partitions in all_length_k_partitions:
 
             ref_degree = _sage_const_0
@@ -1579,8 +1579,8 @@ def connected_recursion(target_g, degree, profiles):
                     all_admissible_k_partitions.append(geometric_partition)
 
         all_admissible_partitions.append(all_admissible_k_partitions)
-    result_list_1 = []
-    result_list_2 = []
+    # result_list_1 = []
+    # result_list_2 = []
 
     for k in range(_sage_const_2, minimum_length + _sage_const_1):
         for one_partition in all_admissible_partitions[k - _sage_const_2]:
