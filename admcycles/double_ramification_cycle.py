@@ -305,10 +305,10 @@ def DR_cycle(g, Avector, d=None, k=None, rpoly=False, tautout=True, basis=False,
       sage: Df = DR_cycle(2, [1,2,-3], graph_filter=lambda G : G.gamma.num_verts()==1); Df
       Graph :      [2] [[1, 2, 3]] []
       Polynomial : 1/8*psi_1^2 + psi_1*psi_2 + 9/4*psi_1*psi_3 + 2*psi_2^2 + 9*psi_2*psi_3 + 81/8*psi_3^2
-
+      <BLANKLINE>
       Graph :      [1] [[5, 6, 1, 2, 3]] [(5, 6)]
       Polynomial : 1/240*psi_5 - 1/48*psi_1 - 1/12*psi_2 - 3/16*psi_3
-
+      <BLANKLINE>
       Graph :      [0] [[6, 7, 8, 9, 1, 2, 3]] [(6, 7), (8, 9)]
       Polynomial : 1/1152
     """

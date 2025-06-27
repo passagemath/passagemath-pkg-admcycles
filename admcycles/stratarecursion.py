@@ -732,7 +732,7 @@ def stratadb_key(g, k, mu, virt, spin):
     Converts the arguments into a hashable format.
     
     EXAMPLES::
-        sage: from admcycles.stratadb import stratadb_key
+        sage: from admcycles.stratarecursion import stratadb_key
         sage: stratadb_key(3, 1, (2, 1, 1))
         (3, 1, (2, 1, 1))
     """
@@ -745,7 +745,7 @@ def stratadb_filename(func, key):
     Creates a URL-safe filename from the function arguments.
     
     EXAMPLES::
-        sage: from admcycles.stratadb import stratadb_filename
+        sage: from admcycles.stratarecursion import stratadb_filename
         sage: def test(): pass
         sage: stratadb_filename(test, (3, 1, (2, 1, 1)))
         'test_3_1_2_1_1.pkl.bz2'
