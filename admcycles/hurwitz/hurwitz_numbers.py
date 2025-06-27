@@ -96,7 +96,7 @@ def hurwitz_number(target_g, profiles=None, degree=None, source_g=None, connecte
         sage: hurwitz_number(None, [[2,2,1]], source_g=2)
         24
 
-    If we give data inconsistent with Riemann-Hurwitz, the function returns 0 for 
+    If we give data inconsistent with Riemann-Hurwitz, the function returns 0 for
     check_RH = False, and raises an error for check_RH = True::
 
         sage: hurwitz_number(1, profiles=[[4],[3,1],[2],[2],[2]], source_g=6, check_RH=False)
@@ -104,7 +104,7 @@ def hurwitz_number(target_g, profiles=None, degree=None, source_g=None, connecte
         sage: hurwitz_number(1, profiles=[[4],[3,1],[2],[2],[2]], source_g=6, check_RH=True)
         Traceback (most recent call last):
         ...
-        ValueError: Riemann-Hurwitz formula not satisfied: 2*6-2 != 4*(2*1-2)+8        
+        ValueError: Riemann-Hurwitz formula not satisfied: 2*6-2 != 4*(2*1-2)+8
 
     Instead of counting connected covers, we can also allow disconnected covers, where the
     source curve has arithmetic genus determined by Riemann-Hurwitz. In the following
@@ -115,7 +115,7 @@ def hurwitz_number(target_g, profiles=None, degree=None, source_g=None, connecte
         sage: hurwitz_number(2, [], degree=2)
         15/2
         sage: hurwitz_number(2, [], degree=2, connected=False)
-        8        
+        8
 
     Different methods are implemented for computing the Hurwitz numbers, e.g. using the
     GAP package MapClass (if it is installed)::
@@ -123,7 +123,7 @@ def hurwitz_number(target_g, profiles=None, degree=None, source_g=None, connecte
         sage: hurwitz_number(1, [[2],[2]], degree=4, method='mapclass') # optional - gap_packages
         60
 
-    While method = 'burnside', 'mapclass' are quite fast, the naive enumeration of 
+    While method = 'burnside', 'mapclass' are quite fast, the naive enumeration of
     monodromy representations via method = 'monodromies' quickly becomes very slow::
 
         sage: from admcycles.hurwitz import *
@@ -148,7 +148,7 @@ def hurwitz_number(target_g, profiles=None, degree=None, source_g=None, connecte
     is 2 in the above example::
 
         sage: hurwitz_number(0,[[2,2]],source_g=1,fill_profiles=[2], labelled_ramification=True)
-        960    
+        960
 
     Some further checks and examples:
 
@@ -156,12 +156,12 @@ def hurwitz_number(target_g, profiles=None, degree=None, source_g=None, connecte
     we can check a formula proven by Graber-Pandharipande. If profiles is not specified,
     it is always assumed to consist of simple ramification points::
 
-        sage: H0 = {d:hurwitz_number(0,degree=d,source_g=0) for d in range(1,7)}    
+        sage: H0 = {d:hurwitz_number(0,degree=d,source_g=0) for d in range(1,7)}
         sage: d = 6
         sage: H0[d]
         1088640
         sage: (2*d-3)/d*sum(binomial(2*d-4,2*i-2)*i^2*(d-i)^2*H0[i]*H0[d-i] for i in range(1,d))
-        1088640    
+        1088640
 
     A similar recursion for covers from g=1 to g=0::
 
@@ -169,7 +169,7 @@ def hurwitz_number(target_g, profiles=None, degree=None, source_g=None, connecte
         sage: d=5
         sage: H1[d]
         1189440
-        sage: d/6*binomial(d,2)*(2*d-1)*H0[d]+sum(binomial(2*d-2,2*i-2)*(4*d-2)*i^2*(d-i)*H0[i]*H1[d-i] for i in range(1,d))    
+        sage: d/6*binomial(d,2)*(2*d-1)*H0[d]+sum(binomial(2*d-2,2*i-2)*(4*d-2)*i^2*(d-i)*H0[i]*H1[d-i] for i in range(1,d))
         1189440
 
     hurwitz_number(0, degree=2, source_g=3)
@@ -304,7 +304,7 @@ def aut_mu(mu):
 def monodromy_generator(each_profile, trivial_tuple=False):
     r"""
     Given a list of positive integers each_profile=[a_1,..,a_2], this gives a list of tuples which corresponds to an
-    element in the symmetric group of order the sum of elements in the input list 
+    element in the symmetric group of order the sum of elements in the input list
     whose cycle decomposition type is precisely that of the input.
     INPUT::
 
@@ -364,7 +364,7 @@ def tuple_to_list(profiles):
         - each_profile : tuple of tuples of integers or list of lists of integers
 
     EXAMPLES::
-        
+
         sage: from admcycles.hurwitz.hurwitz_numbers import tuple_to_list
         sage: tuple_to_list((()))
         []
@@ -389,8 +389,8 @@ def tuple_to_list(profiles):
 def connected_hurwitz(target_g, degree, profiles):
     r"""
     Given profiles: tuple of tuple of positive integers (or a list of list of positive integers):
-    ((a_1,...,a_p),(b_1,...,b_q),...,(c_1,...,c_r)). The output is the Hurwitz number: 
-    H_{g -> target_g}(((a_1,...,a_p),(b_1,...,b_q),...,(c_1,...,c_r))) i.e. the weighted counts of the maps of degree connected       Riemann surfaces 
+    ((a_1,...,a_p),(b_1,...,b_q),...,(c_1,...,c_r)). The output is the Hurwitz number:
+    H_{g -> target_g}(((a_1,...,a_p),(b_1,...,b_q),...,(c_1,...,c_r))) i.e. the weighted counts of the maps of degree connected       Riemann surfaces
     ramified over a fixed Riemann surface of genus target_g with ramification profiles specified by the input profiles.
 
     INPUT::
@@ -422,9 +422,9 @@ def connected_hurwitz(target_g, degree, profiles):
 
 def disconnected_hurwitz(target_g, degree, profiles):
     r"""
-    Computes the possibly disconnected Hurwitz number given the target genus, 
-    degree of the map, and ramification profiles given as a list/tuple of 
-    partitions of degree. 
+    Computes the possibly disconnected Hurwitz number given the target genus,
+    degree of the map, and ramification profiles given as a list/tuple of
+    partitions of degree.
 
     This uses an enumeration of monodromy representations within Sage.
 
@@ -469,7 +469,7 @@ def monodromy_representations(target_g, degree, profiles, connected=True):
 
         - profiles : a tuple of tuples of positive integers or empty
 
-        - connected : bool (default: True) whether to restrict to representations 
+        - connected : bool (default: True) whether to restrict to representations
                       leading to a connected cover
 
     EXAMPLES::
@@ -575,7 +575,7 @@ def monodromy_representations(target_g, degree, profiles, connected=True):
 
 def simple_ramification_ELSV(mu, g):
     r"""
-    Given a partition mu and domain genus g, the function computes the hurwitz number of genus g to PP^1 cover with 
+    Given a partition mu and domain genus g, the function computes the hurwitz number of genus g to PP^1 cover with
     fixed ramification profile over infinity and simple ramifications elsewhere using ELSV formula.
     The program does not assume that 3g-3+n>0.
 
@@ -714,9 +714,9 @@ def cycle_to_permu(cycles, degree):
 
 def disconnected_burnside(target_g, degree, profiles):
     r"""
-    Computes the possibly disconnected Hurwitz number given the target genus, 
-    degree of the map, and ramification profiles given as a list/tuple of 
-    partitions of degree. 
+    Computes the possibly disconnected Hurwitz number given the target genus,
+    degree of the map, and ramification profiles given as a list/tuple of
+    partitions of degree.
 
     This uses the Burnside character formula for computation.
 
@@ -938,7 +938,7 @@ def profile_translator_to_old(profiles):
     r"""
     Given ramification profiles labelled by each branch point: i.e. in a form of a list of tuples. This functions returns
     their unlabelled versions i.e. put them into an ordered list.
-    This is used in the connected recursions function. 
+    This is used in the connected recursions function.
     Best see the examples below:
 
     INPUT::
@@ -1039,7 +1039,7 @@ def ELSV_reader(profiles):
 
 def R_ELSV_Reader(profiles):
     r"""
-    Given a "old" ramification profile i.e. a list(tuple) of list(tuple) of postive integers, check whether it is of the form: 
+    Given a "old" ramification profile i.e. a list(tuple) of list(tuple) of postive integers, check whether it is of the form:
     One full ramification and the rest are r ramified (i.e.(r+1,...,1)). And also check whether the domain has genus 0.
     The output is a tuple where the first entry is True/False
     the second entry is the r-Huriwtz number computed by Leigh. If the first entry is false,then the second entry is automatically -1
@@ -1136,7 +1136,7 @@ def branch_k_partition(profiles, k):
     the set of ordered k partition of the profiles. Within each subset of the k partition, however, the elements are no longer  ordered
     One should see this as a multiset ordered partition function.
     The first element of each tuple is redundant, but it is kept for conveneince of usage in the main function.
-    This is used in the connected recursions function. 
+    This is used in the connected recursions function.
     Best see the examples below:
 
     INPUT::
@@ -1170,7 +1170,7 @@ def branch_k_partition(profiles, k):
          [[(1, 2), (1, 3)], [(1, 1)]],
          [[(1, 1)], [(1, 2), (1, 3)]],
          [[(1, 2)], [(1, 1), (1, 3)]],
-         [[(1, 3)], [(1, 1), (1, 2)]]]  
+         [[(1, 3)], [(1, 1), (1, 2)]]]
         sage: branch_k_partition([(1,2),(1,2),(1,3),(1,3)],2)
         [[[(1, 2), (1, 2), (1, 3)], [(1, 3)]],
          [[(1, 2), (1, 3), (1, 3)], [(1, 2)]],
@@ -1181,7 +1181,7 @@ def branch_k_partition(profiles, k):
          [[(1, 3)], [(1, 2), (1, 2), (1, 3)]]]
         sage: branch_k_partition([(1,2),(1,2),(1,2)],2)
         [[[(1, 2), (1, 2)], [(1, 2)]], [[(1, 2)], [(1, 2), (1, 2)]]]
-        sage: branch_k_partition([(1,2),(1,2),(1,3),(1,3)],5) 
+        sage: branch_k_partition([(1,2),(1,2),(1,3),(1,3)],5)
         []
         sage: branch_k_partition([(1,2),(1,3),(1,3),(1,3)],3)
         [[[(1, 2), (1, 3)], [(1, 3)], [(1, 3)]],
@@ -1302,7 +1302,7 @@ def branch_k_partition(profiles, k):
 
 def sumup_degrees(profiles):
     r"""
-    Given ramification profiles labelled by each branch point: i.e. in a form of a list of tuples. 
+    Given ramification profiles labelled by each branch point: i.e. in a form of a list of tuples.
     This functions returns the sum of their degrees
 
     Best see the examples below:
@@ -1328,7 +1328,7 @@ def sumup_degrees(profiles):
 
 def degree_coumpter(profiles):
     r"""
-    Given ramification profiles labelled by each branch point: i.e. in a form of a list of tuples. 
+    Given ramification profiles labelled by each branch point: i.e. in a form of a list of tuples.
     and the genus of the target curves and the degree of the map, This function compute the degree of
     profiles.
     Best see the examples below:
@@ -1358,7 +1358,7 @@ def degree_coumpter(profiles):
 
 def two_times_domain_genus_computer(profiles, target_g, degree):
     r"""
-    Given ramification profiles labelled by each branch point: i.e. in a form of a list of tuples. 
+    Given ramification profiles labelled by each branch point: i.e. in a form of a list of tuples.
     and the genus of the target curves and the degree of the map, this function computes two times the
     domain genus of the curve.
     The factor two is merely added for convenience in the big function
@@ -1392,7 +1392,7 @@ def breakup_list(profiles):
     r"""
     Given ramification profiles labelled by branch points, i.e. in the form of a tuple of integers,
     this function break up this list of tuples into ramfication profiles above each branch point.
-    It returns a length 2 tuple where the first entry is the breaked up list while the second one 
+    It returns a length 2 tuple where the first entry is the breaked up list while the second one
     is the minimum length of partitions among the branch points
 
     INPUT::
@@ -1654,9 +1654,9 @@ def connected_hurwitz_recursion(target_g, degree, profiles):
 
 def gap_disconnected_hurwitz(target_g, degree, profiles):
     r"""
-    Computes the possibly disconnected Hurwitz number given the target genus, 
-    degree of the map, and ramification profiles given as a list/tuple of 
-    partitions of degree. 
+    Computes the possibly disconnected Hurwitz number given the target genus,
+    degree of the map, and ramification profiles given as a list/tuple of
+    partitions of degree.
 
     This uses the optional package MapClass for GAP to compute the number of
     monodromy representations.
@@ -1691,9 +1691,9 @@ def gap_disconnected_hurwitz(target_g, degree, profiles):
 
 def gap_connected_hurwitz(target_g, degree, profiles, mapclass_terms=False):
     r"""
-    Computes the connected Hurwitz number given the target genus, 
-    degree of the map, and ramification profiles given as a list/tuple of 
-    partitions of degree. 
+    Computes the connected Hurwitz number given the target genus,
+    degree of the map, and ramification profiles given as a list/tuple of
+    partitions of degree.
 
     This uses the optional package MapClass for GAP to enumerate
     monodromy representations and then checks which ones are transitive.
@@ -1742,7 +1742,7 @@ def gap_connected_hurwitz(target_g, degree, profiles, mapclass_terms=False):
         sage: gap_connected_hurwitz(0,2,[[2],[2],[2],[2]],mapclass_terms=True) # optional - gap_packages
         {((1,2), (1,2), (1,2), (1,2)): 1/2}
         sage: gap_connected_hurwitz(0,5,[[2,2,1],[4,1],[4,1]],mapclass_terms=True) # optional - gap_packages
-        {((1,3)(4,5), (1,2,5,3), (2,3,4,5)): 1, ((1,3)(2,5), (1,2,4,3), (2,3,4,5)): 1}    
+        {((1,3)(4,5), (1,2,5,3), (2,3,4,5)): 1, ((1,3)(2,5), (1,2,4,3), (2,3,4,5)): 1}
     """
     profiles = sorted(profiles)
     if not profiles:
