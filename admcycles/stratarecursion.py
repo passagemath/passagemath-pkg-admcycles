@@ -15,7 +15,6 @@ from sage.combinat.partition import Partitions
 from sage.misc.misc_c import prod
 from sage.rings.integer_ring import Z as ZZ
 from sage.rings.rational_field import Q as QQ
-from sage.misc.cachefunc import cached_function
 from sage.combinat.words.word import Word
 from sage.functions.other import ceil
 from sage.arith.misc import gcd, divisors, moebius
@@ -730,7 +729,7 @@ def stratadb_key(g, k, mu, virt, spin):
     """
     Custom key function for StrataDB.
     Converts the arguments into a hashable format.
-    
+
     EXAMPLES::
         sage: from admcycles.stratarecursion import stratadb_key
         sage: stratadb_key(3, 1, [2, 1, 1], False, False)
@@ -739,11 +738,12 @@ def stratadb_key(g, k, mu, virt, spin):
     # Since mu is already expected to be a tuple, we just ensure it is
     return (g, k, tuple(mu), virt, spin)
 
+
 def stratadb_filename(func, key):
     """
     Custom filename function for StrataDB.
     Creates a URL-safe filename from the function arguments.
-    
+
     EXAMPLES::
         sage: from admcycles.stratarecursion import stratadb_filename
         sage: def test(): pass
@@ -754,6 +754,7 @@ def stratadb_filename(func, key):
     mu_str = '_'.join(str(m) for m in mu)
     return f"{func.__name__}_{g}_{k}_{mu_str}_{virt}_{spin}.pkl.bz2"
 
+
 @file_cache.file_cached_function(
     directory=str(Path(DOT_SAGE) / "admcycles" / "stratadb"),
     env_var="ADMCYCLES_CACHE_DIR",
@@ -762,20 +763,20 @@ def stratadb_filename(func, key):
 def StrataDB(g, k, mu, virt, spin):
     """
     Internal database for strata classes.
-    
+
     Parameters:
     - g (int): genus
     - k (int): order of differential
     - mu (tuple): sorted tuple of integers representing the signature
-    
+
     Returns:
     - Vector: A vector representation of the stratum
-    
+
     NOTE: This function is not meant to be called directly.
     Use Strataclass instead.
     """
     raise KeyError('StrataDB does not contain the desired key and is just an internal database '
-                             'for strata classes, use Strataclass instead')
+                   'for strata classes, use Strataclass instead')
 
 
 def automorphism_number_fixing_twist(gr, I):
