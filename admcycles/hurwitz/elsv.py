@@ -7,22 +7,15 @@ from admcycles.admcycles import lambdaclass, psiclass, kappaclass
 from admcycles.double_ramification_cycle import DR_cycle
 from admcycles.stable_graph import StableGraph
 from admcycles.tautological_ring import TautologicalRing
-import sage
 from sage.arith.misc import factorial
-from sage.arith.srange import ellipsis_range
 from sage.calculus.functional import taylor
 from sage.combinat.integer_vector import IntegerVectors
 from sage.combinat.integer_vectors_mod_permgroup import IntegerVectorsModPermutationGroup
-from sage.combinat.partition import Partitions, OrderedPartitions
-from sage.combinat.permutation import Permutation
-from sage.combinat.symmetric_group_representations import SymmetricGroupRepresentation
+from sage.combinat.partition import Partitions
 from sage.functions.gamma import gamma
 from sage.functions.hyperbolic import sinh, tanh
 from sage.functions.other import floor, binomial
-from sage.groups.perm_gps.permgroup import PermutationGroup
 from sage.groups.perm_gps.permgroup_named import SymmetricGroup
-from sage.interfaces.gap import gap
-from sage.misc.cachefunc import cached_function
 from sage.misc.functional import log
 from sage.misc.misc_c import prod
 from sage.rings.integer import Integer
@@ -462,7 +455,7 @@ def StrictlyMonotoneHurwitzNumber(g, mu):
     P = prod(binomial(ZZ(2) * mu[i], mu[i]) * mu[i]
              for i in range(n)) * (ZZ(2)**g)
     AA = IntegerVectors(3 * g - 3 + n, 3)
-    KK = AA.cardinality() - _sage_const_1
+    # KK = AA.cardinality() - _sage_const_1
     BB = (sum(crocodile(a[0], g, n) * TripleLambdaterm(a[1], g, n)
           * WeightPsiMonomials(mu, a[2], g) for a in AA)).evaluate()
     return (P * BB) / partition_automorphism_number(mu)
