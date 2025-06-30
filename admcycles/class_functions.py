@@ -324,6 +324,10 @@ class FGClassFunctions(UniqueRepresentation, Parent):
         """
         Return the standard character of the group, if it exists.
 
+        For symmetric groups S_n, the standard character is the character of the 
+        (n-1)-dimensional standard representation, obtained from the natural 
+        permutation representation by removing the trivial subrepresentation.
+
         EXAMPLES::
 
             sage: from admcycles.class_functions import FGClassFunctions
@@ -332,13 +336,23 @@ class FGClassFunctions(UniqueRepresentation, Parent):
             sage: std = R.standard_character()
             sage: std.values()
             [2, 0, -1]
+            sage: std.degree()
+            2
+            
+            sage: G4 = SymmetricGroup(4)
+            sage: R4 = FGClassFunctions(G4)
+            sage: std4 = R4.standard_character()
+            sage: std4.degree()
+            3
         """
         # For symmetric groups, the standard character has degree n-1
         if "Symmetric group" in str(self._group):
-            # For S3, standard character has values [2, 0, -1]
+            n = self._group.degree()  # Get the degree of S_n
+            # Look for irreducible character with degree n-1
             for chi in self.irreducible_characters():
-                if chi.degree() == 2:  # S3 standard character has degree 2
+                if chi.degree() == n - 1:
                     return chi
+        
         # Fallback - return first character with degree > 1
         for chi in self.irreducible_characters():
             if chi.degree() > 1:
@@ -785,6 +799,107 @@ class FGClassFunction(Element):
         # Create a new parent for the induced class function
         parent = FGClassFunctions(G)
         return parent.element_class(parent, result.values())
+
+    def homomorphism_pullback(self, f, H=None):
+        """
+        Return the pullback of this class function along a group homomorphism f: H -> G.
+
+        This implements the functorial behavior of class functions: given a homomorphism
+        f: H -> G and a class function chi on G, returns the class function chi ∘ f on H.
+        This is a more general (functorial) version of the restrict method.
+
+        INPUT:
+
+        - ``f`` -- a group homomorphism from some group H to self._group (G).
+                   This can be either:
+                   * A Sage PermutationGroupMorphism object (which has a domain() method)
+                   * Any callable that takes elements of H and returns elements of G
+        - ``H`` -- (optional) the domain group of the homomorphism f. Required if f
+                   doesn't have a domain() method.
+
+        OUTPUT:
+
+        A class function on H obtained by composing self with f.
+
+        EXAMPLES::
+
+            sage: from admcycles.class_functions import FGClassFunctions
+            sage: G = SymmetricGroup(3)
+            sage: H = G.subgroup([G((1,2))])
+            sage: RG = FGClassFunctions(G)
+            sage: chi = RG.sign_character()  # sign character on S3
+            sage: chi.values()
+            [1, -1, 1]
+            
+            sage: # Method 1: Using a Sage group homomorphism
+            sage: from sage.groups.perm_gps.permgroup_morphism import PermutationGroupMorphism_im_gens
+            sage: inclusion = PermutationGroupMorphism_im_gens(H, G, H.gens())
+            sage: chi_H = chi.homomorphism_pullback(inclusion)
+            sage: chi_H.values()  # Should be [1, -1] since H = {id, (1,2)}
+            [1, -1]
+            
+            sage: # Method 2: Using a simple function with explicit domain
+            sage: def inclusion_func(h):
+            ....:     return G(h)
+            sage: chi_H2 = chi.homomorphism_pullback(inclusion_func, H)
+            sage: chi_H2.values()
+            [1, -1]
+            sage: chi_H == chi_H2
+            True
+
+        TESTS::
+
+            sage: from admcycles.class_functions import FGClassFunctions
+            sage: G = SymmetricGroup(4)
+            sage: H = G.subgroup([G((1,2)), G((3,4))])  # Klein four-group in S4
+            sage: RG = FGClassFunctions(G)
+            sage: chi = RG.trivial_character()  # Use trivial character for reliable test
+            
+            sage: # Using inclusion homomorphism
+            sage: from sage.groups.perm_gps.permgroup_morphism import PermutationGroupMorphism_im_gens
+            sage: inclusion = PermutationGroupMorphism_im_gens(H, G, H.gens())
+            sage: chi_H = chi.homomorphism_pullback(inclusion)
+            sage: chi_H.degree()  # Should equal chi.degree() = 1
+            1
+
+            sage: # Compare with restrict method when f is inclusion
+            sage: chi_restricted = chi.restrict(H)
+            sage: chi_H == chi_restricted
+            True
+            
+            sage: # Test with sign character too
+            sage: sign_chi = RG.sign_character()
+            sage: sign_chi_H = sign_chi.homomorphism_pullback(inclusion)
+            sage: sign_chi_restricted = sign_chi.restrict(H)
+            sage: sign_chi_H == sign_chi_restricted
+            True
+        """
+        # Determine the domain group H from the homomorphism f or the parameter
+        if H is None:
+            if hasattr(f, 'domain'):
+                H = f.domain()
+            elif hasattr(f, '_domain'):
+                H = f._domain
+            else:
+                raise ValueError("Cannot determine domain group H from homomorphism f. "
+                               "Either provide H as a parameter, or use a homomorphism object "
+                               "that has a 'domain()' method (like PermutationGroupMorphism).")
+        
+        # Get representatives of conjugacy classes of H
+        H_conjugacy_classes = H.conjugacy_classes()
+        H_representatives = [cc.representative() for cc in H_conjugacy_classes]
+        
+        # Compute the values of the pulled-back class function
+        # For each conjugacy class representative h in H, compute self(f(h))
+        pullback_values = []
+        for h in H_representatives:
+            fh = f(h)  # Apply the homomorphism
+            value = self(fh)  # Evaluate the class function at f(h)
+            pullback_values.append(value)
+        
+        # Create the parent ring for class functions on H
+        parent_H = FGClassFunctions(H)
+        return parent_H.element_class(parent_H, pullback_values)
 
 
 # Set the Element class
