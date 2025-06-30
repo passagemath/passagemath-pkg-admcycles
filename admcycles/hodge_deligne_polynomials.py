@@ -1,0 +1,537 @@
+from admcycles import *
+from admcycles.logtaut.picgraph import *
+
+def stable_multidegrees(gamma, d):
+    r"""
+    Return list of stable multidegrees on gamma for Phi_can^d.
+    """
+    g = gamma.g()
+    n = gamma.n()
+    V = GraphStabilitySpace(g, n)
+    di = defaultdict(QQ)
+    phi = V(d, di)
+    U = quasi_stable_multidegree_list(gamma, phi, td=d)
+    # print(U)
+    U0 = [u for u in U if not u.gen_multideg[1]]
+    return [u.gen_multideg[0] for u in U0]
+
+def quasi_stable_multidegrees(gamma, d):
+    r"""
+    Return list of quasi-stable multidegrees on gamma for Phi_can^d.
+    """
+    g = gamma.g()
+    n = gamma.n()
+    V = GraphStabilitySpace(g, n)
+    di = defaultdict(QQ)
+    phi = V(d, di)
+    U = quasi_stable_multidegree_list(gamma, phi, td=d)
+    # print(U)
+    return U
+
+from sage.interfaces.gap import gap
+
+def permute_list(g, x):
+    """
+    Action of permutation g on a list x of length m:
+    new_x[i] = x[g^-1(i)].
+    """
+    m = len(x)
+    new_x = [None]*m
+    g_inv = ~g  # inverse of g
+    for i in range(m):
+        new_x[i] = x[g_inv(i)]
+    return tuple(new_x)  # return as an immutable tuple
+
+def orbits_custom(G, X, action):
+    """
+    Compute the orbits of the set/list X under the group G, 
+    using the given action(g, x) -> 'g*x'.
+    
+    X is an iterable of objects (in this case, lists or tuples).
+    We return a list of orbits, each orbit being a list of representatives.
+    """
+    # Convert X to a set of tuples (immutable) if not already
+    X_set = set(tuple(x) for x in X)
+    visited = set()
+    orbits = []
+    
+    def apply(g, x):
+        return action(g, x)
+    
+    for x0 in X_set:
+        if x0 in visited:
+            continue
+        # Build the orbit of x0 by BFS/DFS:
+        stack = [x0]
+        orbit = []
+        visited.add(x0)
+        while stack:
+            x = stack.pop()
+            orbit.append(x)
+            # Apply every g in G to x
+            for g in G:
+                y = apply(g, x)
+                if y not in visited and y in X_set:
+                    visited.add(y)
+                    stack.append(y)
+        orbits.append(orbit)
+    return orbits
+
+def stabilizer_custom(G, x, action):
+    """
+    Return the subgroup of G consisting of elements that stabilize x 
+    under the given action. i.e. all g in G for which action(g, x) == x.
+    """
+    fixers = []
+    for g in G:
+        if action(g, x) == x:
+            fixers.append(g)
+    return G.subgroup(fixers)
+
+def is_conjugate_in_G(G, H1, H2):
+    """
+    Return True if subgroups H1, H2 of G are conjugate in G, otherwise False.
+    Uses GAP’s RepresentativeAction.
+    """
+    r = gap.RepresentativeAction(gap(G), gap(H1), gap(H2))
+    return str(r) != "fail"
+
+def equiclass(G, L):
+    """
+    G: a permutation group on {0,1,...,m-1}.
+    L: a list (or set) of lists of length m. (G acts by permuting indices)
+    
+    Return a dictionary:
+      { subgroup_rep : count }
+    where 'subgroup_rep' ranges over representatives of subgroups 
+    of G up to conjugacy (from G.conjugacy_classes_subgroups()),
+    and 'count' is the number of distinct G-orbits in L whose stabilizer 
+    is in that conjugacy class.
+    """
+    # Step 1: gather all subgroup representatives up to conjugacy
+    subgroup_reps = G.conjugacy_classes_subgroups()
+    
+    # Initialize the dictionary
+    eq_dict = { Hrep: 0 for Hrep in subgroup_reps }
+    
+    # Step 2: compute orbits of L under the custom action
+    orb_list = orbits_custom(G, L, permute_list)
+    
+    # Step 3: for each orbit, pick a representative, find its stabilizer,
+    #         then see which subgroup-rep it is conjugate to.
+    for orbit in orb_list:
+        rep = orbit[0]  # pick first as representative
+        stab = stabilizer_custom(G, rep, permute_list)
+        
+        # Compare stab with each subgroup representative
+        for Hrep in subgroup_reps:
+            if is_conjugate_in_G(G, stab, Hrep):
+                eq_dict[Hrep] += 1
+                break
+    
+    return eq_dict
+
+def possible_total_degrees(g, maximum=None):
+    if maximum is None:
+        maximum = g-1
+    return [d for d in range(maximum) if gcd(d-g+1,2*g-2)==1]
+
+def check_conjecture(g, D=None, maximum=None, quiet=True):
+    if D is None:
+        D = possible_total_degrees(g, maximum)
+    for e in range(3*g-2):
+        print(f'Starting check for g={g}, number of edges e={e}, degrees={D}')
+        for gamma in list_strata(g,0,e):
+            G = gamma.vertex_automorphism_group()
+            L = [equiclass(G, stable_multidegrees(gamma, d)) for d in D]
+            bo = all(l==L[0] for l in L[1:])
+            assert bo, gamma
+            if not quiet:
+                print(gamma)
+                print(bo, L[0])
+
+# parallel implementation
+
+@parallel(7)
+def gamma_check(gamma, D):
+    #gamma, D = arg
+    G = gamma.vertex_automorphism_group()
+    if len(G) == 1:
+        return True
+    L = [equiclass(G, stable_multidegrees(gamma, d)) for d in D]
+    bo = all(l==L[0] for l in L[1:])
+    return bo
+
+def parallel_check_conjecture(g, D=None, maximum=None, quiet=True):
+    if D is None:
+        D = possible_total_degrees(g, maximum)
+    for e in range(3*g-2):
+        print(f'Starting check for g={g}, number of edges e={e}, degrees={D}')
+        U = list(gamma_check([(gamma, D) for gamma in list_strata(g,0,e)]))
+        worked = all(bo for _, bo in U)
+        print(worked)
+        if not worked:
+            return U
+
+def invariant_check(g):
+    for e in range(1,3*g-2):
+        for gamma in list_strata(g,0,e):
+            A = gamma.vertex_automorphism_group()
+            for d in possible_total_degrees(g):
+                E = equiclass(A, stable_multidegrees(gamma, d))
+                # print(stable_multidegrees(gamma, d))
+                # show(gamma)
+                # print(E)
+                for k, v in E.items():
+                    if len(k) == len(A):
+                        print(v)
+                        if v == 0:
+                            print(gamma, d, E)
+                        break
+
+def canonical_subgroup(H, S, subgroup_reps=None):
+    r"""
+    Given:
+      - H: a permutation group.
+      - S: a subgroup of H.
+    
+    Returns:
+      A unique representative (from H.conjugacy_classes_subgroups()) that is conjugate to S.
+      (Assumes that is_conjugate_in_G(H, S, Hrep) is defined.)
+    """
+    if subgroup_reps is None:
+        subgroup_reps = H.conjugacy_classes_subgroups()
+    for Hrep in subgroup_reps:
+        if is_conjugate_in_G(H, S, Hrep):
+            return Hrep
+    return None
+
+def action_on_divisor(g, D):
+    r"""
+    Given:
+      - g: an element of the automorphism group H of the graph G,
+           acting as a permutation on the vertex set.
+      - D: a SandpileDivisor (an element of Pic^d(G)); it is assumed that D can be converted
+           to a dictionary via dict(D), has a method .q_reduced(), and that the underlying sandpile
+           is available via D.sandpile().
+    
+    The action is defined as follows:
+      1. For each vertex v, set the new coefficient to be D(g⁻¹(v)).
+      2. Construct a new SandpileDivisor from these values.
+      3. Return the q_reduced representative of the new divisor.
+    """
+    g_inv = ~g  # inverse of g
+    new_dict = {}
+    for v in dict(D).keys():
+        new_dict[v] = dict(D)[g_inv(v)]
+    S = D.sandpile()   # retrieve the underlying sandpile
+    new_D = SandpileDivisor(S, new_dict)
+    return new_D.q_reduced()
+
+def divisor_orbits(H, divisor_list):
+    r"""
+    Given:
+      - H: a permutation group acting on the vertices.
+      - divisor_list: a list of SandpileDivisor objects (assumed already q_reduced).
+      
+    Returns the H-orbits (as sets of canonical tuples) under the custom action defined by action_on_divisor.
+    """
+    def canon(D):
+        # Convert D to a canonical tuple using dict(D) and sorted vertex labels.
+        keys = sorted(dict(D).keys())
+        return tuple(dict(D)[k] for k in keys)
+    
+    unvisited = set(canon(D) for D in divisor_list)
+    orbits = []
+    while unvisited:
+        rep = unvisited.pop()
+        orbit = set([rep])
+        stack = [rep]
+        while stack:
+            current = stack.pop()
+            # Reconstruct a SandpileDivisor from the canonical tuple.
+            # We assume all divisors come from the same sandpile S.
+            S = divisor_list[0].sandpile()
+            v_sorted = sorted(Graph(S).vertices(sort=True))
+            current_dict = dict(zip(v_sorted, current))
+            current_div = SandpileDivisor(S, current_dict).q_reduced()
+            for g in H:
+                new_div = action_on_divisor(g, current_div)
+                new_can = canon(new_div)
+                if new_can not in orbit:
+                    orbit.add(new_can)
+                    stack.append(new_can)
+                    if new_can in unvisited:
+                        unvisited.remove(new_can)
+        orbits.append(orbit)
+    return orbits
+
+def Pic_representation(G, d, subgroup_reps=None):
+    r"""
+    Given a Sage graph G and an integer degree d, compute an 
+    \(\mathrm{Aut}(G)\)-representation of \(\mathrm{Pic}^d(G)\) as follows:
+    
+      - Construct the Sandpile object S = Sandpile(G).
+      - Obtain a list of q_reduced representatives for \(\mathrm{Pic}^d(G)\) via S.picard_representatives(d).
+      - Compute the automorphism group H = G.automorphism_group().
+      - Compute the H-orbits of these representatives using the custom action defined by action_on_divisor.
+      - For each orbit, choose a representative and compute its stabilizer subgroup (via the custom action).
+      - Return a dictionary mapping (a string representing) the stabilizer (up to conjugacy)
+        to the number of orbits having that stabilizer type.
+    
+    (Note: This template assumes that your SandpileDivisor objects support dict(D),
+    .q_reduced(), and .sandpile().)
+    """
+    # Construct the sandpile object for G.
+    S = Sandpile(G)
+    
+    # Obtain the list of representatives for Pic^d(G) as SandpileDivisor objects.
+    reps = S.picard_representatives(d)
+    reps = [D.q_reduced() for D in reps]  # ensure each is q_reduced
+    
+    # Compute the automorphism group H.
+    H = G.automorphism_group()
+    
+    # Compute the orbits under the custom action.
+    orbits = divisor_orbits(H, reps)
+    
+    # For each orbit, pick a representative and compute its stabilizer.
+    orbit_dict = {}
+    for orbit in orbits:
+        rep_tuple = next(iter(orbit))
+        S = reps[0].sandpile()  # assume all divisors share the same underlying sandpile
+        v_sorted = sorted(Graph(S).vertices(sort=True))
+        rep_dict = dict(zip(v_sorted, rep_tuple))
+        rep_div = SandpileDivisor(S, rep_dict).q_reduced()
+        
+        # Compute the stabilizer in H: elements g such that action_on_divisor(g, rep_div) equals rep_div.
+        stab_elements = [g for g in H if action_on_divisor(g, rep_div) == rep_div]
+        stab_subgroup = H.subgroup(stab_elements)
+        key = canonical_subgroup(H, stab_subgroup, subgroup_reps)
+        orbit_dict.setdefault(key, 0)
+        orbit_dict[key] += 1
+    
+    return orbit_dict
+
+
+def gamma_classification(G):
+    r"""
+    Given a Sage graph G, compute for each degree \(d=0,\dots,n-1\) (where
+    \(n=\#V(G)\)) the \(\mathrm{Pic}\)-representation of \(\mathrm{Pic}^d(G)\) via
+    Pic_representation(G, d) (which returns a dictionary of the orbit-type).
+    
+    Then group degrees that yield the same representation. That is, define an equivalence
+    relation on the set \(\{0,1,\dots,n-1\}\) by saying \(d\sim d'\) if
+    Pic_representation(G, d) equals Pic_representation(G, d').
+    
+    Returns a dictionary mapping a sorted tuple of degrees (the equivalence class) to the
+    common Pic_representation.
+    """
+    n = G.num_verts()
+    H = G.automorphism_group()
+    L = H.conjugacy_classes_subgroups()
+    # Dictionary: rep_key -> list of degrees. We convert each representation to a canonical key.
+    rep_to_degrees = {}
+    for d in range(n):
+        rep = Pic_representation(G, d, subgroup_reps=L)
+        # Convert the rep dictionary to a canonical tuple.
+        # We sort the items (as (key, value) pairs) to get an invariant key.
+        rep_key = tuple(rep.get(li,0) for li in L)
+        rep_to_degrees.setdefault(rep_key, []).append(d)
+    
+    # Now build the final classification dictionary.
+    classification = {}
+    for rep_key, degree_list in rep_to_degrees.items():
+        # Use a sorted tuple of degrees as the key.
+        key_degrees = tuple(sorted(degree_list))
+        # Convert rep_key back to a dictionary.
+        classification[key_degrees] = {sg:i for sg, i in zip(L, rep_key) if i>0}
+    
+    return classification
+
+def Pic_representation2(G, d, subgroup_reps=None):
+    r"""
+    Given a Sage graph G and an integer degree d, compute an 
+    \(\mathrm{Aut}(G)\)-mark for the action on \(\mathrm{Pic}^d(G)\) as follows:
+    
+      - Construct the sandpile object S = Sandpile(G).
+      - Obtain a list of \(q\)-reduced representatives for \(\mathrm{Pic}^d(G)\)
+        via S.picard_representatives(d).
+      - Compute the automorphism group H = G.automorphism_group().
+      - For each subgroup (up to conjugacy) in H.conjugacy_classes_subgroups(),
+        count the number of divisors that are fixed by all elements of the subgroup.
+    
+    Returns a dictionary mapping a subgroup (representative of its conjugacy class)
+    to the number of elements of \(\mathrm{Pic}^d(G)\) fixed by all elements of that subgroup.
+    (This dictionary is the mark of the group action.)
+    """
+    # Construct the sandpile object and obtain the list of q_reduced representatives.
+    S = Sandpile(G)
+    reps = S.picard_representatives(d)
+    reps = [D.q_reduced() for D in reps]
+    
+    # Compute the automorphism group.
+    H = G.automorphism_group()
+    
+    # Get the list of subgroup representatives (up to conjugacy).
+    if subgroup_reps is None:
+        subgroup_reps = H.conjugacy_classes_subgroups()
+    
+    # For each subgroup, count the fixed points (i.e. divisors fixed by every element in the subgroup).
+    mark = {}
+    for subgroup in subgroup_reps:
+        fixed_count = 0
+        for D in reps:
+            # Check if every g in the subgroup fixes D.
+            if all(action_on_divisor(g, D) == D for g in subgroup.gens()):
+                fixed_count += 1
+        mark[subgroup] = fixed_count
+    return mark
+
+def gamma_classification2(G):
+    r"""
+    Given a Sage graph G, compute for each degree \(d=0,\dots,n-1\) (with \(n=\#V(G)\))
+    the \(\mathrm{Aut}(G)\)-mark for \(\mathrm{Pic}^d(G)\) via Pic_representation2(G, d) (which returns
+    a dictionary mapping each subgroup (up to conjugacy) to the number of fixed points).
+    
+    Then group degrees that yield the same mark. That is, define an equivalence
+    relation on the set \(\{0,1,\dots,n-1\}\) by saying \(d\sim d'\) if
+    Pic_representation2(G, d) equals Pic_representation2(G, d').
+    
+    Returns a dictionary mapping a sorted tuple of degrees (the equivalence class) to the
+    common mark (as a dictionary mapping a subgroup to its fixed-point count).
+    """
+    n = G.num_verts()
+    H = G.automorphism_group()
+    # Use the same list of subgroup representatives as in Pic_representation2.
+    subgroup_reps = H.conjugacy_classes_subgroups()
+    
+    # Group degrees by their marks.
+    rep_to_degrees = {}
+    for d in range(n):
+        rep_mark = Pic_representation2(G, d, subgroup_reps)
+        # Create a canonical key by listing the fixed counts for the subgroups in subgroup_reps.
+        rep_key = tuple(rep_mark[subg] for subg in subgroup_reps)
+        rep_to_degrees.setdefault(rep_key, []).append(d)
+    
+    # Build the final classification dictionary.
+    classification = {}
+    for rep_key, degree_list in rep_to_degrees.items():
+        key_degrees = tuple(sorted(degree_list))
+        # Reconstruct the mark dictionary from subgroup_reps and rep_key.
+        mark_dict = {subg: count for subg, count in zip(subgroup_reps, rep_key)}
+        classification[key_degrees] = mark_dict
+    return classification
+
+
+
+
+# Dan Petersen's calculations
+
+R.<L> = PolynomialRing(QQ)
+s=SymmetricFunctions(R).schur()
+
+
+m0n = [s([3]),L*s([4])-s([2,2]),L^2*s([5])-L*s([3,2])+s([3,1,1]),L^3*s([6])-L^2*(s([4,2]))+L*(s([4,1,1])+s([3,2,1]))-(s([4,1,1])+s([3,3])+s([2,2,1,1]))]  # These entries were copied by hand from the table on p. 22 of Getzler's "Operads and moduli spaces..."
+m1n = [L*s([1]),L^2*s([2]),L^3*s([3])-s([1,1,1]),L^4*s([4])-s([4])*L^2-s([2,1,1])*L+s([3,1]),s([5])*L^5-(s([5])+s([4,1]))*L^3+(s([3,2])-s([3,1,1]))*L^2+(s([4,1])+s([3,2])+s([3,1,1]))*L-(s([5])+s([3,2])+s([2,2,1])+s([1,1,1,1,1])) ] # These entries were copied by hand from the table on p. 200 of Getzler's "Resolving mixed Hodge modules..."
+j1n = []
+
+for k in range(len(m1n)-1):
+    j1n.append(m1n[k+1].derivative_with_respect_to_p1()+(m1n[k].derivative_with_respect_to_p1())*s([1]))
+
+
+j2n = [L^3+L^4+L^5-1, s([1])*((1+L)*(L^3+L^4+L^5-1) + (1+L)*(L^4-1)),s([2])*( (1+L+L^2)*(L^5+L^4-1) + (L+L^2)*(L^4-2) + (L^5-L^4) ) + s([1,1])*( (1+L+L^2)*L^4 + (1+L)^2*(L^4-1)+ (L^2-L-1)) ]  # computed by pen and paper, here be dragons
+j3n = [(L^6+L^5+1)*(1+L+L^2+L^3)-L^5*(1+L)+(-L^7-L^2+L+1)]
+
+
+
+
+# Code for patching things together
+def HDpoly_interior_Mcal(g, n):
+    r"""
+    Return HDpoly(Mcal_g,n) for small g,n.
+    """
+    if g == 0:
+        return m0n[n-3]
+    if g == 1:
+        return m1n[n-1]
+
+    
+
+# Finally, the main function. For fixed genus g and n markings,
+# sum the contributions of all stable graphs (grouped by the number of edges).
+def Hpoly_Mbar(g, n):
+    r"""
+    Return HDpoly(Mbar_{g,n}) (i.e. the Hodge–Deligne polynomial) for small g, n.
+    
+    It is computed as a sum over stable graphs Gamma:
+    
+      HDpoly(Mbar_{g,n}) = Sum_{Gamma} ( ⨂_{v in Vert(Gamma)} HDpoly(Mcal_{g(v), n(v)}))^{Aut(Gamma)},
+      
+    where on the right we take the Aut(Gamma)-invariant part (via averaging)
+    and then specialize by sending a representation to its dimension.
+    """
+    result = 0
+    # The expected number of edges is bounded by 3*g-2+n.
+    for e in range(3*g - 2 + n):
+        for gamma in list_strata(g, n, e):
+            result += contribution_of_graph(gamma)
+    return result    
+    
+    
+# Now, given a stable graph gamma, we form the product over vertices
+# of HDpoly_interior_Mcal(g(v), n(v)) (where n(v) is the number of legs
+# at vertex v), view this as a representation of the permutation group on all legs,
+# and then take the Aut(gamma)-invariant part by averaging the character.
+def contribution_of_graph(gamma):
+    """
+    Given a stable graph gamma, return its contribution to HDpoly(Mbar)
+    after taking the Aut(gamma)-invariants.
+    
+    In other words, if at each vertex v we have the representation 
+      R_v = HDpoly_interior_Mcal(g(v), len(legs_v)),
+    then we form the external product R = ⨂_v R_v (which is a representation
+    of S_{total number of legs}). The contribution is the dimension of
+      R^{Aut(gamma)} = (1/|Aut(gamma)|) * sum_{sigma in Aut(gamma)} chi_R(sigma).
+    """
+    GL, GV, LV_dict, vert_orbits = get_action_data(gamma)
+    
+    # for a representative of each vertex orbit, get the stabilizer
+    for orbit in vert_orbits:
+        v = orbit[0]  # vertex of gamma
+        nv = gamma.num_legs(v)
+        Stab = GL.subgroup([g for g in GL if LV_dict[g](v)==v])
+        legdict = {i+1:l for i,l in enumerate(gamma.legs(v))}
+        legdictinv = {b:a for a,b in legdict.items()}
+        
+        # determine action of Stab on legs at v
+        Snv = SymmetricGroup(nv)
+        
+
+
+
+
+
+def get_action_data(gamma):
+    """
+    Return leg-automorphism group, vertex automorphism group, a dictionary between them and the vertex orbits.
+    """
+    # Get leg automorphism group
+    leg_aut = gamma.leg_automorphism_group()
+    
+    # Get number of vertices
+    n_verts = len(gamma.genera())
+    
+    # Domain for vertex permutations 
+    domain = list(range(n_verts))
+    
+    # For each permutation in leg_aut, get induced vertex permutation
+    vertex_perms = {g : gamma.leg_automorphism_induce(g) for g in leg_aut}
+    
+    # Generate vertex permutation group with explicit domain
+    from sage.groups.perm_gps.permgroup import PermutationGroup
+    vertex_aut = PermutationGroup(vertex_perms.values(), domain=domain)
+    
+    # Get orbits
+    return leg_aut, vertex_aut, vertex_perms, vertex_aut.orbits()
+
