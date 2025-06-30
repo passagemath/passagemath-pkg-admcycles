@@ -565,7 +565,7 @@ def contribution_of_graph(gamma):
         
         # calculations with characters
         FGCF = FGClassFunctions(Snv)
-        Fv = HDpoly_interior_Mcal(gv, n)  # Schur function[L] representation
+        Fv = HDpoly_interior_Mcal(gv, nv)  # Schur function[L] representation
         
         # now convert into a polynomial in L over FGCF(Snv)
         Fvclassfnct = Fv.map_coefficients(lambda x: FGCF.from_schur_function(x))
@@ -574,11 +574,16 @@ def contribution_of_graph(gamma):
         # see as a function on the stabilizer (in the leg automorphism group)
         rest_fct =  Fvclassfnct.map_coefficients(lambda x: x.homomorphism_pullback(Stab_morphism))
         
-        # take the induced representation in the leg automorphism group GL 
-        
-    
+        # take the tensor induced representation in the leg automorphism group GL 
+        tensor_induced_rep = rest_fct.map_coefficients(lambda x: x.tensor_induct(GL))
+        HDfactors.append(tensor_induced_rep)
+    # get GL-equivariant representation for \prod_{v in V(gamma)} HDpoly(Mcal_{g(v),n(v)}) as product
     Hprod = prod(HDfactors)
     
+    # extract GL-invariant part via scalar product
+    FGCF_GL = FGClassFunctions(GL)
+    O = FGCF_GL.one()
+    return Hprod.map_coefficients(lambda x: x.scalar_product(O))
 
 
 
