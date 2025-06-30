@@ -1,5 +1,6 @@
 from admcycles import *
 from admcycles.logtaut.picgraph import *
+from admcycles.class_functions import FGClassFunctions
 from sage.all import *
 
 from sage.parallel.decorate import parallel
@@ -464,9 +465,9 @@ def HDpoly_interior_Mcal(g, n):
         sage: HDpoly_interior_Mcal(1,1)
         L*s[1]
     """
-    R = PolynomialRing(QQ, 'L')
+    s=SymmetricFunctions(ZZ).schur()
+    R = PolynomialRing(s, 'L')
     L = R.gens()[0]
-    s=SymmetricFunctions(R).schur()
 
     m0n = [s([3]),L*s([4])-s([2,2]),L**2*s([5])-L*s([3,2])+s([3,1,1]),L**3*s([6])-L**2*(s([4,2]))+L*(s([4,1,1])+s([3,2,1]))-(s([4,1,1])+s([3,3])+s([2,2,1,1]))]  # These entries were copied by hand from the table on p. 22 of Getzler's "Operads and moduli spaces..."
     m1n = [L*s([1]),L**2*s([2]),L**3*s([3])-s([1,1,1]),L**4*s([4])-s([4])*L**2-s([2,1,1])*L+s([3,1]),s([5])*L**5-(s([5])+s([4,1]))*L**3+(s([3,2])-s([3,1,1]))*L**2+(s([4,1])+s([3,2])+s([3,1,1]))*L-(s([5])+s([3,2])+s([2,2,1])+s([1,1,1,1,1])) ] # These entries were copied by hand from the table on p. 200 of Getzler's "Resolving mixed Hodge modules..."
@@ -482,9 +483,10 @@ def HDpoly_interior_Jcal(g, n):
     r"""
     Return HDpoly(Jcal_g,n) for small g,n.
     """
-    R = PolynomialRing(QQ, 'L')
+    s=SymmetricFunctions(ZZ).schur()
+    R = PolynomialRing(s, 'L')
     L = R.gens()[0]
-    s=SymmetricFunctions(R).schur()
+    
 
     m0n = [s([3]),L*s([4])-s([2,2]),L**2*s([5])-L*s([3,2])+s([3,1,1]),L**3*s([6])-L**2*(s([4,2]))+L*(s([4,1,1])+s([3,2,1]))-(s([4,1,1])+s([3,3])+s([2,2,1,1]))]  # These entries were copied by hand from the table on p. 22 of Getzler's "Operads and moduli spaces..."
     m1n = [L*s([1]),L**2*s([2]),L**3*s([3])-s([1,1,1]),L**4*s([4])-s([4])*L**2-s([2,1,1])*L+s([3,1]),s([5])*L**5-(s([5])+s([4,1]))*L**3+(s([3,2])-s([3,1,1]))*L**2+(s([4,1])+s([3,2])+s([3,1,1]))*L-(s([5])+s([3,2])+s([2,2,1])+s([1,1,1,1,1])) ] # These entries were copied by hand from the table on p. 200 of Getzler's "Resolving mixed Hodge modules..."
@@ -547,17 +549,26 @@ def contribution_of_graph(gamma):
     """
     GL, GV, LV_dict, vert_orbits = get_action_data(gamma)
     
+    HDfactors = []
     # for a representative of each vertex orbit, get the stabilizer
     for orbit in vert_orbits:
         v = orbit[0]  # vertex of gamma
-        nv = gamma.num_legs(v)
+        gv, nv = gamma.genera(v), gamma.num_legs(v)
         Stab = GL.subgroup([g for g in GL if LV_dict[g](v)==v])
         legdict = {i+1:l for i,l in enumerate(gamma.legs(v))}
         legdictinv = {b:a for a,b in legdict.items()}
         
         # determine action of Stab on legs at v
         Snv = SymmetricGroup(nv)
+        FGCF = FGClassFunctions(Snv)
+        Fv = HDpoly_interior_Mcal(gv, n)  # Schur function[L] representation
         
+        # now convert into a polynomial in L over FGCF(Snv)
+        Fvclassfnct = Fv.map_coefficients(lambda x: FGCF.from_schur_function(x))
+        
+    
+    Hprod = prod(HDfactors)
+    
 
 
 

@@ -398,6 +398,132 @@ class FGClassFunctions(UniqueRepresentation, Parent):
         """
         return len(self._group.conjugacy_classes())
 
+    def from_schur_function(self, F):
+        """
+        Convert a Schur function to a class function on the symmetric group.
+
+        Given a symmetric function F in the Schur basis, interpret it as a
+        virtual character of the symmetric group S_n, where n is determined
+        by the size of the partitions appearing in F.
+
+        This uses the fundamental correspondence between Schur functions s_λ
+        and irreducible characters of symmetric groups S_n.
+
+        INPUT:
+
+        - ``F`` -- an element of SymmetricFunctions(R).schur() for some ring R
+
+        OUTPUT:
+
+        A class function on the symmetric group corresponding to F.
+
+        EXAMPLES::
+
+            sage: from admcycles.class_functions import FGClassFunctions
+            sage: s = SymmetricFunctions(ZZ).schur()
+            
+            sage: # Test with S3
+            sage: G3 = SymmetricGroup(3)
+            sage: R3 = FGClassFunctions(G3)
+            
+            sage: # Convert s[2,1] (standard character of S3)
+            sage: f1 = s([2,1])
+            sage: chi1 = R3.from_schur_function(f1)
+            sage: chi1.values()
+            [2, 0, -1]
+            sage: chi1 == R3.standard_character()
+            True
+            
+            sage: # Convert s[3] (trivial character of S3)
+            sage: f2 = s([3])
+            sage: chi2 = R3.from_schur_function(f2)
+            sage: chi2.values()
+            [1, 1, 1]
+            sage: chi2 == R3.trivial_character()
+            True
+            
+            sage: # Convert s[1,1,1] (sign character of S3)
+            sage: f3 = s([1,1,1])
+            sage: chi3 = R3.from_schur_function(f3)
+            sage: chi3.values()
+            [1, -1, 1]
+            sage: chi3 == R3.sign_character()
+            True
+            
+            sage: # Test linear combination: s[2,1] + 2*s[3]
+            sage: f4 = s([2,1]) + 2*s([3])
+            sage: chi4 = R3.from_schur_function(f4)
+            sage: chi4.values()
+            [4, 2, 1]
+            sage: chi4 == chi1 + 2*chi2
+            True
+
+        TESTS::
+
+            sage: from admcycles.class_functions import FGClassFunctions
+            sage: s = SymmetricFunctions(QQ).schur()
+            
+            sage: # Test with S4
+            sage: G4 = SymmetricGroup(4)
+            sage: R4 = FGClassFunctions(G4)
+            
+            sage: # Standard representation
+            sage: f = s([3,1])
+            sage: chi = R4.from_schur_function(f)
+            sage: chi.degree()
+            3
+            
+            sage: # Zero function
+            sage: zero_f = s.zero()
+            sage: zero_chi = R4.from_schur_function(zero_f)
+            sage: zero_chi == R4.zero()
+            True
+        """
+        from sage.combinat.symmetric_group_representations import SymmetricGroupRepresentation
+        
+        # Get the monomial coefficients (partition -> coefficient mapping)
+        coeffs = F.monomial_coefficients()
+        
+        if not coeffs:
+            # Empty/zero function
+            return self.zero()
+        
+        # Determine the degree n from the partitions
+        partitions = list(coeffs.keys())
+        if not partitions:
+            return self.zero()
+            
+        # All partitions should have the same size for a homogeneous symmetric function
+        sizes = [sum(partition) for partition in partitions]
+        if len(set(sizes)) > 1:
+            raise ValueError(f"Partitions have different sizes: {sizes}. "
+                           "The symmetric function must be homogeneous.")
+        
+        n = sizes[0] if sizes else 0
+        
+        # Verify that the group is S_n
+        if not (hasattr(self._group, 'degree') and self._group.degree() == n):
+            raise ValueError(f"The symmetric function has degree {n}, but the group is not S_{n}. "
+                           f"Group: {self._group}")
+        
+        # Build the class function as a linear combination
+        result = self.zero()
+        
+        for partition, coeff in coeffs.items():
+            # Create the symmetric group representation for this partition
+            rho = SymmetricGroupRepresentation(partition)
+            
+            # Convert to character (this gives a Sage ClassFunction)
+            sage_char = rho.to_character()
+            
+            # Convert to our FGClassFunction format
+            fg_char = self.element_class(self, sage_char.values())
+            
+            # Add to the result with the appropriate coefficient
+            result = result + coeff * fg_char
+        
+        return result
+
     Element = None  # Will be set to FGClassFunction
 
 
