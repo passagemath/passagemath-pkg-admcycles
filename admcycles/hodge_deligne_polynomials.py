@@ -523,6 +523,26 @@ def Hpoly_Mbar(g, n):
       
     where on the right we take the Aut(Gamma)-invariant part (via averaging)
     and then specialize by sending a representation to its dimension.
+
+    EXAMPLES::
+
+        sage: from admcycles.hodge_deligne_polynomials import *
+        sage: Hpoly_Mbar(0,3)
+        1
+        sage: Hpoly_Mbar(0,4)
+        L + 1
+        sage: Hpoly_Mbar(0,5)
+        L^2 + 5*L + 1
+        sage: Hpoly_Mbar(0,6)
+        L^3 + 16*L^2 + 16*L + 1
+        sage: Hpoly_Mbar(1,1)
+        L + 1
+        sage: Hpoly_Mbar(1,2)
+        L^2 + 2*L + 1
+        sage: Hpoly_Mbar(1,3)
+        L^3 + 5*L^2 + 5*L + 1
+        sage: Hpoly_Mbar(1,4)
+        L^4 + 12*L^3 + 23*L^2 + 12*L + 1
     """
     result = 0
     # The expected number of edges is bounded by 3*g-2+n.
