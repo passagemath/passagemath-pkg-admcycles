@@ -560,11 +560,21 @@ def contribution_of_graph(gamma):
         
         # determine action of Stab on legs at v
         Snv = SymmetricGroup(nv)
+        gens_im = [Snv([ legdictinv[sig(legdict[i])] for i in range(1,nv+1)]) for sig in Stab.gens()]
+        Stab_morphism = PermutationGroupMorphism_im_gens(Stab, Snv, gens_im)
+        
+        # calculations with characters
         FGCF = FGClassFunctions(Snv)
         Fv = HDpoly_interior_Mcal(gv, n)  # Schur function[L] representation
         
         # now convert into a polynomial in L over FGCF(Snv)
         Fvclassfnct = Fv.map_coefficients(lambda x: FGCF.from_schur_function(x))
+        
+        
+        # see as a function on the stabilizer (in the leg automorphism group)
+        rest_fct =  Fvclassfnct.map_coefficients(lambda x: x.homomorphism_pullback(Stab_morphism))
+        
+        # take the induced representation in the leg automorphism group GL 
         
     
     Hprod = prod(HDfactors)
