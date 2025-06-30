@@ -1,5 +1,8 @@
 from admcycles import *
 from admcycles.logtaut.picgraph import *
+from sage.all import *
+
+from sage.parallel.decorate import parallel
 
 def stable_multidegrees(gamma, d):
     r"""
@@ -425,7 +428,7 @@ def gamma_classification2(G):
 
 
 
-
+"""
 # Dan Petersen's calculations
 
 R.<L> = PolynomialRing(QQ)
@@ -443,20 +446,68 @@ for k in range(len(m1n)-1):
 j2n = [L^3+L^4+L^5-1, s([1])*((1+L)*(L^3+L^4+L^5-1) + (1+L)*(L^4-1)),s([2])*( (1+L+L^2)*(L^5+L^4-1) + (L+L^2)*(L^4-2) + (L^5-L^4) ) + s([1,1])*( (1+L+L^2)*L^4 + (1+L)^2*(L^4-1)+ (L^2-L-1)) ]  # computed by pen and paper, here be dragons
 j3n = [(L^6+L^5+1)*(1+L+L^2+L^3)-L^5*(1+L)+(-L^7-L^2+L+1)]
 
-
+"""
 
 
 # Code for patching things together
 def HDpoly_interior_Mcal(g, n):
     r"""
     Return HDpoly(Mcal_g,n) for small g,n.
+
+    EXAMPLES::
+
+        sage: from admcycles.hodge_deligne_polynomials import HDpoly_interior_Mcal
+        sage: HDpoly_interior_Mcal(0,3)
+        s[3]
+        sage: HDpoly_interior_Mcal(0,4)
+        -s[2, 2] + L*s[4]
+        sage: HDpoly_interior_Mcal(1,1)
+        L*s[1]
     """
+    R = PolynomialRing(QQ, 'L')
+    L = R.gens()[0]
+    s=SymmetricFunctions(R).schur()
+
+    m0n = [s([3]),L*s([4])-s([2,2]),L**2*s([5])-L*s([3,2])+s([3,1,1]),L**3*s([6])-L**2*(s([4,2]))+L*(s([4,1,1])+s([3,2,1]))-(s([4,1,1])+s([3,3])+s([2,2,1,1]))]  # These entries were copied by hand from the table on p. 22 of Getzler's "Operads and moduli spaces..."
+    m1n = [L*s([1]),L**2*s([2]),L**3*s([3])-s([1,1,1]),L**4*s([4])-s([4])*L**2-s([2,1,1])*L+s([3,1]),s([5])*L**5-(s([5])+s([4,1]))*L**3+(s([3,2])-s([3,1,1]))*L**2+(s([4,1])+s([3,2])+s([3,1,1]))*L-(s([5])+s([3,2])+s([2,2,1])+s([1,1,1,1,1])) ] # These entries were copied by hand from the table on p. 200 of Getzler's "Resolving mixed Hodge modules..."
+    
     if g == 0:
         return m0n[n-3]
     if g == 1:
         return m1n[n-1]
 
+
+# Code for patching things together
+def HDpoly_interior_Jcal(g, n):
+    r"""
+    Return HDpoly(Jcal_g,n) for small g,n.
+    """
+    R = PolynomialRing(QQ, 'L')
+    L = R.gens()[0]
+    s=SymmetricFunctions(R).schur()
+
+    m0n = [s([3]),L*s([4])-s([2,2]),L**2*s([5])-L*s([3,2])+s([3,1,1]),L**3*s([6])-L**2*(s([4,2]))+L*(s([4,1,1])+s([3,2,1]))-(s([4,1,1])+s([3,3])+s([2,2,1,1]))]  # These entries were copied by hand from the table on p. 22 of Getzler's "Operads and moduli spaces..."
+    m1n = [L*s([1]),L**2*s([2]),L**3*s([3])-s([1,1,1]),L**4*s([4])-s([4])*L**2-s([2,1,1])*L+s([3,1]),s([5])*L**5-(s([5])+s([4,1]))*L**3+(s([3,2])-s([3,1,1]))*L**2+(s([4,1])+s([3,2])+s([3,1,1]))*L-(s([5])+s([3,2])+s([2,2,1])+s([1,1,1,1,1])) ] # These entries were copied by hand from the table on p. 200 of Getzler's "Resolving mixed Hodge modules..."
+
+    j1n = []
+
+    for k in range(len(m1n)-1):
+        j1n.append(m1n[k+1].derivative_with_respect_to_p1()+(m1n[k].derivative_with_respect_to_p1())*s([1]))
+
+
+    j2n = [L**3+L**4+L**5-1, s([1])*((1+L)*(L**3+L**4+L**5-1) + (1+L)*(L**4-1)),s([2])*( (1+L+L**2)*(L**5+L**4-1) + (L+L**2)*(L**4-2) + (L**5-L**4) ) + s([1,1])*( (1+L+L**2)*L**4 + (1+L)**2*(L**4-1)+ (L**2-L-1)) ]  # computed by pen and paper, here be dragons
+    j3n = [(L**6+L**5+1)*(1+L+L**2+L**3)-L**5*(1+L)+(-L**7-L**2+L+1)]
     
+    if g == 0:
+        return m0n[n-3]
+    if g == 1:
+        return j1n[n-1]
+    if g == 2:
+        return j2n[n]
+    if g == 3:
+        return j3n[n]
+
+
 
 # Finally, the main function. For fixed genus g and n markings,
 # sum the contributions of all stable graphs (grouped by the number of edges).
