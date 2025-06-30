@@ -963,7 +963,12 @@ class FGClassFunction(Element):
             True
             
             sage: # Tensor induction of sign character of C2
-            sage: chi_sign = RH.irreducible_characters()[1]
+            sage: # Find the sign character (the one that sends (1,2) to -1)
+            sage: chi_sign = None
+            sage: for chi in RH.irreducible_characters():
+            ....:     if chi(G((1,2))) == -1:
+            ....:         chi_sign = chi
+            ....:         break
             sage: chi_sign.values()
             [1, -1]
             sage: chi_sign_up = chi_sign.tensor_induct(G)
@@ -980,7 +985,7 @@ class FGClassFunction(Element):
             sage: RH = FGClassFunctions(H)
             
             sage: # Check dimension formula: dim(χ^{⊗↑G}) = χ(1)^{[G:H]}
-            sage: chi = RH.irreducible_characters()[1]
+            sage: chi = RH.irreducible_characters()[1]  # Any non-trivial character
             sage: chi_up = chi.tensor_induct(G)
             sage: chi_up.degree()
             1
@@ -992,6 +997,25 @@ class FGClassFunction(Element):
             sage: trivial_up = trivial.tensor_induct(G)
             sage: trivial_up == FGClassFunctions(G).trivial_character()
             True
+            
+            sage: # Test with cyclic subgroup C4 < S4
+            sage: H_cyclic = G.subgroup([G((1,2,3,4))])  # Cyclic group of order 4
+            sage: RH_cyclic = FGClassFunctions(H_cyclic)
+            sage: chi_cyclic = RH_cyclic.trivial_character()
+            sage: chi_cyclic_up = chi_cyclic.tensor_induct(G)
+            sage: chi_cyclic_up == FGClassFunctions(G).trivial_character()
+            True
+            
+            sage: # Test with dihedral group D4 < S4
+            sage: D4 = G.subgroup([G((1,2,3,4)), G((1,3))])
+            sage: RD4 = FGClassFunctions(D4)
+            sage: chars_D4 = RD4.irreducible_characters()
+            sage: chi_D4 = chars_D4[0]  # Trivial character
+            sage: chi_D4_up = chi_D4.tensor_induct(G)
+            sage: chi_D4_up.degree()
+            1
+            sage: chi_D4.degree() ** (G.order() // D4.order())
+            1
         """
         H = self._group
         
