@@ -926,6 +926,132 @@ class FGClassFunction(Element):
         parent = FGClassFunctions(G)
         return parent.element_class(parent, result.values())
 
+    def tensor_induct(self, G):
+        """
+        Return the tensor-induced class function to the supergroup G.
+
+        This implements tensor induction as defined by Gluck and Isaacs, which
+        generalizes ordinary induction by replacing direct sums with tensor products.
+        
+        The tensor-induced character χ^{⊗↑G} is defined by:
+        χ^{⊗↑G}(g) = ∏_{t ∈ T_0} χ(t g^{n(t)} t^{-1})
+        
+        where T is a right transversal of H in G, T_0 contains one representative
+        from each g-orbit on T, and n(t) is the size of the g-orbit of t.
+
+        INPUT:
+
+        - ``G`` -- a finite group containing self._group as a subgroup
+
+        OUTPUT:
+
+        The tensor-induced class function on G.
+
+        EXAMPLES::
+
+            sage: from admcycles.class_functions import FGClassFunctions
+            sage: G = SymmetricGroup(3)
+            sage: H = G.subgroup([G((1,2))])
+            sage: RH = FGClassFunctions(H)
+            
+            sage: # Tensor induction of trivial character
+            sage: chi_trivial = RH.trivial_character()
+            sage: chi_trivial_up = chi_trivial.tensor_induct(G)
+            sage: chi_trivial_up.values()
+            [1, 1, 1]
+            sage: chi_trivial_up == FGClassFunctions(G).trivial_character()
+            True
+            
+            sage: # Tensor induction of sign character of C2
+            sage: chi_sign = RH.irreducible_characters()[1]
+            sage: chi_sign.values()
+            [1, -1]
+            sage: chi_sign_up = chi_sign.tensor_induct(G)
+            sage: chi_sign_up.values()
+            [1, -1, 1]
+            sage: chi_sign_up == FGClassFunctions(G).sign_character()
+            True
+
+        TESTS::
+
+            sage: from admcycles.class_functions import FGClassFunctions
+            sage: G = SymmetricGroup(4)
+            sage: H = G.subgroup([G((1,2)), G((3,4))])  # Klein four-group
+            sage: RH = FGClassFunctions(H)
+            
+            sage: # Check dimension formula: dim(χ^{⊗↑G}) = χ(1)^{[G:H]}
+            sage: chi = RH.irreducible_characters()[1]
+            sage: chi_up = chi.tensor_induct(G)
+            sage: chi_up.degree()
+            1
+            sage: chi.degree() ** (G.order() // H.order())
+            1
+            
+            sage: # Tensor induction preserves the trivial character
+            sage: trivial = RH.trivial_character()
+            sage: trivial_up = trivial.tensor_induct(G)
+            sage: trivial_up == FGClassFunctions(G).trivial_character()
+            True
+        """
+        H = self._group
+        
+        # Verify that H is a subgroup of G
+        if not H.is_subgroup(G):
+            raise ValueError(f"{H} is not a subgroup of {G}")
+        
+        # Get coset representatives
+        # G.cosets(H) returns left cosets gH
+        # For right cosets Hg, we use the same representatives g
+        left_cosets = G.cosets(H)
+        right_reps = [coset[0] for coset in left_cosets]  # Representatives for right cosets Hg
+        
+        # Create index dictionary for fast lookup
+        index = {t: i for i, t in enumerate(right_reps)}
+        
+        # Compute character values for each conjugacy class representative of G
+        G_conjugacy_classes = G.conjugacy_classes()
+        G_representatives = [cc.representative() for cc in G_conjugacy_classes]
+        
+        tensor_induced_values = []
+        
+        for g in G_representatives:
+            # For this g, find the permutation it induces on right cosets
+            # The action is: coset Ht maps to coset Htg
+            # We need to find which index j has Ht_j = Htg
+            perm_list = []
+            for i, t in enumerate(right_reps):
+                tg = t * g
+                # Find j such that tg and right_reps[j] are in the same right coset
+                # This means tg * right_reps[j]^{-1} is in H
+                for j, s in enumerate(right_reps):
+                    if (tg * s.inverse()) in H:
+                        perm_list.append(j)
+                        break
+            
+            # Convert to permutation (Sage uses 1-based indexing for permutations)
+            from sage.combinat.permutation import Permutation
+            perm = Permutation([p + 1 for p in perm_list])
+            
+            # Compute the product over cycle representatives
+            product = 1
+            for cycle in perm.cycle_tuples(singletons=True):
+                # Get cycle length and a representative
+                cycle_length = len(cycle)
+                t_index = cycle[0] - 1  # Convert back to 0-based
+                t = right_reps[t_index]
+                
+                # Compute h = t g^{cycle_length} t^{-1}
+                h = t * (g ** cycle_length) * t.inverse()
+                
+                # Multiply by χ(h)
+                product *= self(h)
+            
+            tensor_induced_values.append(product)
+        
+        # Create the tensor-induced class function on G
+        parent_G = FGClassFunctions(G)
+        return parent_G.element_class(parent_G, tensor_induced_values)
+
     def homomorphism_pullback(self, f, H=None):
         """
         Return the pullback of this class function along a group homomorphism f: H -> G.
