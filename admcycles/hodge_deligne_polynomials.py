@@ -534,11 +534,183 @@ def Hpoly_Mbar(g, n):
 
 def coeff_map(f, phi):
     r"""
-    Take polynomial f in one (or several) variables and a function phi which is
-    well-defined on the coefficients of f and sends them into a common base ring.
-    Return the polynomial (over that image base ring) obtained by applying phi to
-    all these coefficient functions.
+    Apply a function to all coefficients of a polynomial and return the result.
+
+    Given a polynomial f and a function phi, this applies phi to each coefficient
+    of f and returns a new polynomial with the transformed coefficients. The 
+    function automatically determines the appropriate base ring for the result.
+
+    INPUT:
+
+    - ``f`` -- a polynomial (univariate or multivariate)
+    - ``phi`` -- a function that can be applied to coefficients of f
+
+    OUTPUT:
+
+    A polynomial over a base ring determined by the images of the coefficients
+    under phi, with the same variables as f.
+
+    EXAMPLES::
+
+        sage: from admcycles.hodge_deligne_polynomials import coeff_map
+        sage: R.<x, y> = PolynomialRing(ZZ)
+        sage: f = 2*x^2 + 3*x*y + 5
+        sage: double = lambda c: 2*c
+        sage: g = coeff_map(f, double)
+        sage: g
+        4*x^2 + 6*x*y + 10
+        sage: g.parent()
+        Multivariate Polynomial Ring in x, y over Integer Ring
+
+    Test with ring change::
+
+        sage: to_rational = lambda c: QQ(c) / 2
+        sage: h = coeff_map(f, to_rational)
+        sage: h
+        x^2 + 3/2*x*y + 5/2
+        sage: h.parent()
+        Multivariate Polynomial Ring in x, y over Rational Field
+
+    Test with complex transformation::
+
+        sage: add_i = lambda c: c + I
+        sage: k = coeff_map(f, add_i)
+        sage: k
+        (I + 2)*x^2 + (I + 3)*x*y + (I + 5)
+        sage: k.parent().base_ring()
+        Number Field in I with defining polynomial x^2 + 1 with I = 1*I
+
+    Univariate case::
+
+        sage: R.<t> = PolynomialRing(QQ)
+        sage: p = t^3 + 2*t + 1
+        sage: square = lambda c: c^2
+        sage: q = coeff_map(p, square)
+        sage: q
+        t^3 + 4*t + 1
+
+    Zero polynomial::
+
+        sage: zero = R.zero()
+        sage: coeff_map(zero, double)
+        0
+
+    Constant polynomial::
+
+        sage: const = R(42)
+        sage: coeff_map(const, lambda c: c/6)
+        7
+
+    TESTS::
+
+        sage: # Test with symmetric functions transformation
+        sage: s = SymmetricFunctions(QQ).schur()
+        sage: R.<L> = PolynomialRing(s)
+        sage: f = s[2,1]*L^2 + s[3]*L + s[1,1,1]
+        sage: # Apply a simple transformation to Schur functions
+        sage: phi = lambda schur_func: schur_func.degree()
+        sage: result = coeff_map(f, phi)
+        sage: result
+        3*L^2 + 3*L + 3
+        sage: result.parent()
+        Univariate Polynomial Ring in L over Integer Ring
     """
+    from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
+    from sage.structure.sequence import Sequence
+    
+    # Handle zero polynomial
+    if f.is_zero():
+        return f.parent().zero()
+    
+    # Get polynomial info
+    var_names = f.parent().variable_names()
+    coeff_dict = f.dict()
+    
+    # Apply phi to all coefficients
+    new_coeffs = {}
+    for exp_tuple, coeff in coeff_dict.items():
+        try:
+            new_coeffs[exp_tuple] = phi(coeff)
+        except Exception as e:
+            raise ValueError(f"Failed to apply phi to coefficient {coeff}: {e}")
+    
+    # Handle case where phi eliminates all coefficients (makes them zero)
+    non_zero_coeffs = {exp: coeff for exp, coeff in new_coeffs.items() if coeff != 0}
+    if not non_zero_coeffs:
+        # All coefficients became zero
+        # Return zero in original polynomial ring (phi might not preserve ring)
+        return f.parent().zero()
+    
+    # Determine the base ring for the result
+    coeff_values = list(non_zero_coeffs.values())
+    
+    # Convert Python basic types to Sage elements
+    sage_coeff_values = []
+    for c in coeff_values:
+        if isinstance(c, (int, float)):
+            from sage.rings.integer_ring import ZZ
+            from sage.rings.rational_field import QQ
+            if isinstance(c, int):
+                sage_coeff_values.append(ZZ(c))
+            else:
+                sage_coeff_values.append(QQ(c))
+        else:
+            sage_coeff_values.append(c)
+    
+    try:
+        new_base_ring = Sequence(sage_coeff_values).universe()
+    except Exception:
+        # Fallback: try to find a common parent manually
+        new_base_ring = sage_coeff_values[0].parent()
+        for c in sage_coeff_values[1:]:
+            new_base_ring = new_base_ring.common_parent(c.parent())
+    
+    # Create new polynomial ring
+    if len(var_names) == 1:
+        # Univariate case
+        new_poly_ring = PolynomialRing(new_base_ring, var_names[0])
+    else:
+        # Multivariate case
+        new_poly_ring = PolynomialRing(new_base_ring, var_names)
+    
+    # Handle constant polynomial case
+    def is_constant_exponent(exp_tuple):
+        if isinstance(exp_tuple, int):
+            return exp_tuple == 0
+        return all(exp == 0 for exp in exp_tuple)
+    
+    if len(var_names) == 0 or all(is_constant_exponent(exp_tuple) for exp_tuple in non_zero_coeffs.keys()):
+        # This is a constant polynomial
+        # Find the constant term
+        const_coeff = 0
+        for exp_tuple, coeff in non_zero_coeffs.items():
+            if is_constant_exponent(exp_tuple):
+                const_coeff = coeff
+                break
+        if const_coeff != 0:
+            return new_poly_ring(const_coeff)
+        else:
+            return new_poly_ring.zero()
+    
+    # Build result polynomial
+    result = new_poly_ring.zero()
+    gens = new_poly_ring.gens()
+    
+    for exp_tuple, coeff in non_zero_coeffs.items():
+        # Build monomial
+        monomial = new_poly_ring.one()
+        if isinstance(exp_tuple, int):
+            # Univariate case: exp_tuple is just the exponent
+            if exp_tuple > 0:
+                monomial = gens[0] ** exp_tuple
+        else:
+            # Multivariate case: exp_tuple is a tuple of exponents
+            for i, exp in enumerate(exp_tuple):
+                if exp > 0:
+                    monomial *= gens[i] ** exp
+        result += new_poly_ring(coeff) * monomial
+    
+    return result
     
 # Now, given a stable graph gamma, we form the product over vertices
 # of HDpoly_interior_Mcal(g(v), n(v)) (where n(v) is the number of legs
@@ -576,14 +748,14 @@ def contribution_of_graph(gamma):
         Fv = HDpoly_interior_Mcal(gv, nv)  # Schur function[L] representation
         
         # now convert into a polynomial in L over FGCF(Snv)
-        Fvclassfnct = Fv.map_coefficients(lambda x: FGCF.from_schur_function(x))
+        Fvclassfnct = coeff_map(Fv, lambda x: FGCF.from_schur_function(x))
         
         
         # see as a function on the stabilizer (in the leg automorphism group)
-        rest_fct =  Fvclassfnct.map_coefficients(lambda x: x.homomorphism_pullback(Stab_morphism))
+        rest_fct = coeff_map(Fvclassfnct, lambda x: x.homomorphism_pullback(Stab_morphism))
         
         # take the tensor induced representation in the leg automorphism group GL 
-        tensor_induced_rep = rest_fct.map_coefficients(lambda x: x.tensor_induct(GL))
+        tensor_induced_rep = coeff_map(rest_fct, lambda x: x.tensor_induct(GL))
         HDfactors.append(tensor_induced_rep)
     # get GL-equivariant representation for \prod_{v in V(gamma)} HDpoly(Mcal_{g(v),n(v)}) as product
     Hprod = prod(HDfactors)
@@ -591,7 +763,7 @@ def contribution_of_graph(gamma):
     # extract GL-invariant part via scalar product
     FGCF_GL = FGClassFunctions(GL)
     O = FGCF_GL.one()
-    return Hprod.map_coefficients(lambda x: x.scalar_product(O))
+    return coeff_map(Hprod, lambda x: x.scalar_product(O))
 
 
 
