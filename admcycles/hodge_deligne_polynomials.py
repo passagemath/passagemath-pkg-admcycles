@@ -473,9 +473,9 @@ def HDpoly_interior_Mcal(g, n):
     m1n = [L*s([1]),L**2*s([2]),L**3*s([3])-s([1,1,1]),L**4*s([4])-s([4])*L**2-s([2,1,1])*L+s([3,1]),s([5])*L**5-(s([5])+s([4,1]))*L**3+(s([3,2])-s([3,1,1]))*L**2+(s([4,1])+s([3,2])+s([3,1,1]))*L-(s([5])+s([3,2])+s([2,2,1])+s([1,1,1,1,1])) ] # These entries were copied by hand from the table on p. 200 of Getzler's "Resolving mixed Hodge modules..."
     
     if g == 0:
-        return m0n[n-3]
+        return R(m0n[n-3])
     if g == 1:
-        return m1n[n-1]
+        return R(m1n[n-1])
 
 
 # Code for patching things together
@@ -530,7 +530,15 @@ def Hpoly_Mbar(g, n):
         for gamma in list_strata(g, n, e):
             result += contribution_of_graph(gamma)
     return result    
-    
+
+
+def coeff_map(f, phi):
+    r"""
+    Take polynomial f in one (or several) variables and a function phi which is
+    well-defined on the coefficients of f and sends them into a common base ring.
+    Return the polynomial (over that image base ring) obtained by applying phi to
+    all these coefficient functions.
+    """
     
 # Now, given a stable graph gamma, we form the product over vertices
 # of HDpoly_interior_Mcal(g(v), n(v)) (where n(v) is the number of legs
