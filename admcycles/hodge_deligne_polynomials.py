@@ -461,9 +461,9 @@ def HDpoly_interior_Mcal(g, n):
         sage: HDpoly_interior_Mcal(0,3)
         s[3]
         sage: HDpoly_interior_Mcal(0,4)
-        -s[2, 2] + L*s[4]
+        s[4]*L - s[2, 2]
         sage: HDpoly_interior_Mcal(1,1)
-        L*s[1]
+        s[1]*L
     """
     s=SymmetricFunctions(ZZ).schur()
     R = PolynomialRing(s, 'L')
@@ -501,13 +501,13 @@ def HDpoly_interior_Jcal(g, n):
     j3n = [(L**6+L**5+1)*(1+L+L**2+L**3)-L**5*(1+L)+(-L**7-L**2+L+1)]
     
     if g == 0:
-        return m0n[n-3]
+        return R(m0n[n-3])
     if g == 1:
-        return j1n[n-1]
+        return R(j1n[n-1])
     if g == 2:
-        return j2n[n]
+        return R(j2n[n])
     if g == 3:
-        return j3n[n]
+        return R(j3n[n])
 
 
 
