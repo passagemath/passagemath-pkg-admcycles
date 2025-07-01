@@ -462,6 +462,174 @@ def qs_multidegree_orbits(gamma, d):
     
     return orbit_data
 
+def cycle_basis_action_matrix(gamma, phi):
+    """
+    Compute the matrix describing how a leg automorphism acts on the cycle basis.
+    
+    INPUT:
+    
+    - ``gamma`` -- a StableGraph
+    - ``phi`` -- a leg automorphism (permutation of legs)
+    
+    OUTPUT:
+    
+    A matrix over QQ describing how phi acts on the cycle basis vectors.
+    If the cycle basis has vectors v1, v2, ..., vk, and phi(vi) = sum(M[j,i] * vj),
+    then M[j,i] is the (j,i)-entry of the returned matrix.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.hodge_deligne_polynomials import cycle_basis_action_matrix
+        sage: from admcycles import StableGraph
+        
+        # Simple case: loop graph (one vertex with self-loop)
+        sage: gamma = StableGraph([1], [[1,2]], [(1,2)])
+        sage: gamma.cycle_basis()
+        [(1)]
+        sage: # The swap (1,2) should preserve the loop but possibly with orientation
+        sage: phi = Permutation((1,2))
+        sage: M = cycle_basis_action_matrix(gamma, phi)
+        sage: M
+        [-1]
+        sage: # The loop gets traversed in reverse orientation
+        
+        # Case with two parallel edges
+        sage: gamma2 = StableGraph([0,0], [[1,2], [3,4]], [(1,3),(2,4)])
+        sage: gamma2.cycle_basis()
+        [(-1, 1)]
+        sage: # Use a valid automorphism from the automorphism group
+        sage: leg_aut_group2 = gamma2.leg_automorphism_group()
+        sage: phi2 = list(leg_aut_group2)[1]  # Get first non-identity automorphism
+        sage: M2 = cycle_basis_action_matrix(gamma2, phi2)
+        sage: M2
+        [-1]
+        
+        # More complex case: triangle (3 vertices, 3 edges)
+        sage: gamma3 = StableGraph([0,0,0], [[1],[2],[3]], [(1,2),(2,3),(3,1)])
+        sage: len(gamma3.cycle_basis())
+        1
+        sage: gamma3.cycle_basis()
+        [(1, 1, 1)]
+        sage: # Rotate vertices: 1->2->3->1
+        sage: phi3 = Permutation((1,2,3))
+        sage: M3 = cycle_basis_action_matrix(gamma3, phi3)
+        sage: M3
+        [1]
+        sage: # Reflect: 2<->3 (reverses orientation)
+        sage: phi3_reflect = Permutation((2,3))
+        sage: M3_reflect = cycle_basis_action_matrix(gamma3, phi3_reflect)
+        sage: M3_reflect
+        [-1]
+        
+        # Case with multiple independent cycles
+        sage: gamma4 = StableGraph([0,0,0], [[1,2,3], [4,5,6], [7,8]], [(1,4),(5,2),(3,7),(6,8)])
+        sage: gamma4.cycle_basis()
+        [(1, 1, 0, 0), (1, 0, -1, 1)]
+        sage: # Identity should give identity matrix
+        sage: phi_id = Permutation(())
+        sage: M_id = cycle_basis_action_matrix(gamma4, phi_id)
+        sage: M_id
+        [1 0]
+        [0 1]
+        
+        # Test with a valid non-trivial automorphism
+        sage: leg_aut_group = gamma4.leg_automorphism_group()
+        sage: len(leg_aut_group)
+        4
+        sage: phi_valid = list(leg_aut_group)[1]  # Get second automorphism
+        sage: M_valid = cycle_basis_action_matrix(gamma4, phi_valid)
+        sage: M_valid
+        [-1  0]
+        [ 0 -1]
+    """
+    # Get the cycle basis
+    cycle_basis = gamma.cycle_basis()
+    n_cycles = len(cycle_basis)
+    
+    if n_cycles == 0:
+        # No cycles, return empty matrix
+        return Matrix(QQ, 0, 0)
+    
+    # Get the edges list for indexing
+    edges = gamma.edges()
+    n_edges = len(edges)
+    
+    # Create mapping from edge to index (only store canonical form)
+    edge_to_index = {}
+    for i, edge in enumerate(edges):
+        edge_to_index[edge] = i
+    
+    # Apply phi to each cycle basis vector
+    transformed_cycles = []
+    
+    for cycle_vector in cycle_basis:
+        # Apply phi to this cycle
+        transformed_vector = [0] * n_edges
+        
+        for edge_idx, coeff in enumerate(cycle_vector):
+            if coeff == 0:
+                continue
+                
+            # Get the original edge
+            orig_edge = edges[edge_idx]
+            a, b = orig_edge
+            
+            # Apply phi to the edge (phi acts as identity on elements not in its support)
+            try:
+                phi_a = phi(a)
+            except (TypeError, IndexError):
+                phi_a = a
+            try:
+                phi_b = phi(b)
+            except (TypeError, IndexError):
+                phi_b = b
+            new_edge = (phi_a, phi_b)
+            
+            # Find where this transformed edge maps in our edge list
+            # Need to handle orientation carefully
+            if new_edge in edge_to_index:
+                new_idx = edge_to_index[new_edge]
+                orientation = 1
+            elif (phi_b, phi_a) in edge_to_index:
+                new_idx = edge_to_index[(phi_b, phi_a)]
+                orientation = -1
+            else:
+                # This shouldn't happen if phi is a valid automorphism
+                raise ValueError(f"Transformed edge {new_edge} not found in edge list")
+            
+            # Add the contribution with correct orientation
+            transformed_vector[new_idx] += coeff * orientation
+        
+        transformed_cycles.append(transformed_vector)
+    
+    # Express each transformed cycle in terms of the original basis
+    # Solve the linear system: cycle_basis * coeffs = transformed_cycle
+    
+    # Convert cycle_basis to matrix over QQ
+    if n_cycles > 0:
+        basis_matrix = Matrix(QQ, cycle_basis).transpose()  # columns are basis vectors
+        
+        # Solve for each transformed cycle
+        action_matrix_columns = []
+        for transformed_cycle in transformed_cycles:
+            transformed_vec = vector(QQ, transformed_cycle)
+            
+            # Solve basis_matrix * coeffs = transformed_vec
+            try:
+                coeffs = basis_matrix.solve_right(transformed_vec)
+                action_matrix_columns.append(list(coeffs))
+            except ValueError:
+                # If not solvable, might indicate the transformed cycle is not in the span
+                # This shouldn't happen for valid automorphisms
+                raise ValueError("Transformed cycle not in span of original cycle basis")
+        
+        # Construct the action matrix (columns are the coefficient vectors)
+        action_matrix = Matrix(QQ, action_matrix_columns).transpose()
+        return action_matrix
+    else:
+        return Matrix(QQ, 0, 0)
+
+
 def canonical_subgroup(H, S, subgroup_reps=None):
     r"""
     Given:

@@ -1177,6 +1177,58 @@ class FGClassFunction(Element):
         parent_H = FGClassFunctions(H)
         return parent_H.element_class(parent_H, pullback_values)
 
+    def exterior_power(self, n):
+        """
+        Return the antisymmetrized product of self with itself n times.
+
+        INPUT:
+
+        - ``n`` -- positive integer
+
+        OUTPUT: 
+
+        The n-th antisymmetrized power of self as a FGClassFunction
+
+        EXAMPLES::
+
+            sage: from admcycles.class_functions import FGClassFunctions
+            sage: G = SymmetricGroup(4)
+            sage: R = FGClassFunctions(G)
+            sage: chi = R([3, 1, -1, 0, -1])
+            sage: p = chi.exterior_power(3)   # the highest antisymmetric power for a 3-d character
+            sage: p
+            Class function with values [1, -1, 1, 1, -1]
+            sage: p.values()
+            [1, -1, 1, 1, -1]
+            sage: # For a 3-dimensional character, the 3rd exterior power is the determinant character
+            sage: # We can verify this is correct by checking it matches the expected values
+            sage: p.values() == [1, -1, 1, 1, -1]
+            True
+
+            sage: # Test with a simple character
+            sage: G = SymmetricGroup(3)
+            sage: R = FGClassFunctions(G)
+            sage: chi = R.sign_character()
+            sage: chi.exterior_power(1) == chi
+            True
+            sage: chi.exterior_power(2).values()  # Exterior square of 1-d character is zero
+            [0, 0, 0]
+
+            sage: # Test with standard character
+            sage: std = R.standard_character()
+            sage: std.values()
+            [2, 0, -1]
+            sage: ext2 = std.exterior_power(2)
+            sage: ext2.values()
+            [1, -1, 1]
+        """
+        if n <= 0:
+            raise ValueError("n must be a positive integer")
+        
+        # Use the Sage ClassFunction exterior_power method
+        result = self._cf.exterior_power(n)
+        return self.__class__(self.parent(), result.values())
+
 
 # Set the Element class
 FGClassFunctions.Element = FGClassFunction
