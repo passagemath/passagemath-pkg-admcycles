@@ -731,7 +731,10 @@ def first_homology_character(picphi, stab):
     # Compute character values for each conjugacy class representative
     character_values = []
     
-    for g_rep in stab.conjugacy_classes_representatives():
+    G_conjugacy_classes = stab.conjugacy_classes()
+    G_representatives = [cc.representative() for cc in G_conjugacy_classes]
+    
+    for g_rep in G_representatives:
         # Compute how g_rep acts on the cycle basis
         action_matrix = cycle_basis_action_matrix(cut_gamma, g_rep)
         
@@ -1046,10 +1049,14 @@ def HDpoly_interior_Jcal(g, n):
     m0n = [s([3]),L*s([4])-s([2,2]),L**2*s([5])-L*s([3,2])+s([3,1,1]),L**3*s([6])-L**2*(s([4,2]))+L*(s([4,1,1])+s([3,2,1]))-(s([4,1,1])+s([3,3])+s([2,2,1,1]))]  # These entries were copied by hand from the table on p. 22 of Getzler's "Operads and moduli spaces..."
     m1n = [L*s([1]),L**2*s([2]),L**3*s([3])-s([1,1,1]),L**4*s([4])-s([4])*L**2-s([2,1,1])*L+s([3,1]),s([5])*L**5-(s([5])+s([4,1]))*L**3+(s([3,2])-s([3,1,1]))*L**2+(s([4,1])+s([3,2])+s([3,1,1]))*L-(s([5])+s([3,2])+s([2,2,1])+s([1,1,1,1,1])) ] # These entries were copied by hand from the table on p. 200 of Getzler's "Resolving mixed Hodge modules..."
 
-    j1n = []
+    # j1n = []
 
-    for k in range(len(m1n)-1):
-        j1n.append(m1n[k+1].derivative_with_respect_to_p1()+(m1n[k].derivative_with_respect_to_p1())*s([1]))
+    # for k in range(len(m1n)-1):
+    #     j1n.append(m1n[k+1].derivative_with_respect_to_p1()+(m1n[k].derivative_with_respect_to_p1())*s([1]))
+    j1n = [(L**2+L)*s[1],
+           (L**2-1)*s[1, 1] + (L**3+L**2)*s[2],
+           (-L-1)*s[1, 1, 1] + (L**3-L)*s[2, 1] + (L**4+L**3-L**2+1)*s[3],
+           (-L-1)*s[1, 1, 1, 1] + (-L**2-L)*s[2, 1, 1] + (L**2-1)*s[2, 2] + (L**4-L**3-L**2+2*L+1)*s[3, 1] + (L**5+L**4-2*L**3-L**2+L)*s[4]]
 
 
     j2n = [L**3+L**4+L**5-1, s([1])*((1+L)*(L**3+L**4+L**5-1) + (1+L)*(L**4-1)),s([2])*( (1+L+L**2)*(L**5+L**4-1) + (L+L**2)*(L**4-2) + (L**5-L**4) ) + s([1,1])*( (1+L+L**2)*L**4 + (1+L)**2*(L**4-1)+ (L**2-L-1)) ]  # computed by pen and paper, here be dragons
@@ -1341,12 +1348,83 @@ def contribution_of_graph(gamma):
     return coeff_map(Hprod, lambda x: x.scalar_product(O))
 
 
+def Hpoly_Jbar(g, n, d, phi=None):
+    r"""
+    Return HDpoly(Jbar_{g,n}^d(phi)) (i.e. the Hodge–Deligne polynomial) for small g, n.
+    """
+    result = 0
+    # The expected number of edges is bounded by 3*g-2+n.
+    for e in range(3*g - 2 + n):
+        for gamma in list_strata(g, n, e):
+            for picphi, stab in qs_multidegree_orbits(gamma, d):
+                result += contribution_of_picgraph(gamma, picphi, stab)
+    return result   
+
+
+def contribution_of_picgraph(gamma, picphi, stab):
+    """
+    Given a stable graph gamma, a quasi-stable multidegree picphi on gamma and the stabilizer group
+    stab of picphi, return its contribution to HDpoly(Jbar)
+    after taking the Aut(gamma)-invariants.
+    """
+    GL = gamma.leg_automorphism_group()
+    _ , _, LV_dict, vert_orbits = get_action_data(gamma, stab)
+    
+    HDfactors = []
+    # for a representative of each vertex orbit, get the stabilizer
+    for orbit in vert_orbits:
+        v = orbit[0]  # vertex of gamma
+        gv, nv = gamma.genera(v), gamma.num_legs(v)
+        vStab = stab.subgroup([g for g in stab if LV_dict[g](v)==v])
+        legdict = {i+1:l for i,l in enumerate(gamma.legs(v))}
+        legdictinv = {b:a for a,b in legdict.items()}
+        
+        # determine action of vStab on legs at v
+        Snv = SymmetricGroup(nv)
+        gens_im = [Snv([ legdictinv[sig(legdict[i])] for i in range(1,nv+1)]) for sig in vStab.gens()]
+        Stab_morphism = PermutationGroupMorphism_im_gens(vStab, Snv, gens_im)
+        
+        # calculations with characters
+        FGCF = FGClassFunctions(Snv)
+        Fv = HDpoly_interior_Jcal(gv, nv)  # Schur function[L] representation
+        
+        # now convert into a polynomial in L over FGCF(Snv)
+        Fvclassfnct = coeff_map(Fv, lambda x: FGCF.from_schur_function(x))
+        
+        
+        # see as a function on the stabilizer (in the leg automorphism group)
+        rest_fct = coeff_map(Fvclassfnct, lambda x: x.homomorphism_pullback(Stab_morphism))
+        
+        # take the tensor induced representation in the leg automorphism group GL 
+        tensor_induced_rep = coeff_map(rest_fct, lambda x: x.tensor_induct(stab))
+        HDfactors.append(tensor_induced_rep)
+    # get stab-equivariant representation for \prod_{v in V(gamma)} HDpoly(Jcal_{g(v),n(v)}) as product
+    Hprod = prod(HDfactors)
+    
+    # multiply by torus equivariant factor
+    V = first_homology_character(picphi, stab)
+    r = V.degree()
+    R = PolynomialRing(FGClassFunctions(stab), 'L')
+    L = R.gen()
+    Tfactor = R(sum((-1)^k * V.exterior_power(k) * L^(r-k) for k in range(r+1)))
+    Hprod *= Tfactor
+    
+    # take induced representation in GL (this will give sum of all contributions from the GL-orbit of picphi)
+    Hinduct = coeff_map(Hprod, lambda x: x.induct(GL))
+    
+    # extract GL-invariant part via scalar product
+    FGCF_GL = FGClassFunctions(GL)
+    O = FGCF_GL.one()
+    return coeff_map(Hinduct, lambda x: x.scalar_product(O))
 
 
 
-def get_action_data(gamma):
+
+def get_action_data(gamma, leg_aut=None):
     """
     Return leg-automorphism group, vertex automorphism group, a dictionary between them and the vertex orbits.
+    
+    If leg_aut is manually specified, use that group instead of the full leg automorphism group.
 
     EXAMPLES::
 
@@ -1363,8 +1441,9 @@ def get_action_data(gamma):
         ....:         assert gamma.vertex_automorphism_group().is_isomorphic(get_action_data(gamma)[1])
         ....:
     """
-    # Get leg automorphism group
-    leg_aut = gamma.leg_automorphism_group()
+    if leg_aut is None:
+        # Get leg automorphism group
+        leg_aut = gamma.leg_automorphism_group()
     
     # Get number of vertices
     n_verts = len(gamma.genera())

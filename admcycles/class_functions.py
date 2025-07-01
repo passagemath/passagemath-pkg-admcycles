@@ -1222,8 +1222,8 @@ class FGClassFunction(Element):
             sage: ext2.values()
             [1, -1, 1]
         """
-        if n <= 0:
-            raise ValueError("n must be a positive integer")
+        if n < 0:
+            raise ValueError("n must be a non-negative integer")
         
         # Use the Sage ClassFunction exterior_power method
         result = self._cf.exterior_power(n)
