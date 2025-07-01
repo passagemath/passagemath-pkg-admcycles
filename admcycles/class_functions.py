@@ -1224,6 +1224,8 @@ class FGClassFunction(Element):
         """
         if n < 0:
             raise ValueError("n must be a non-negative integer")
+        if n == 0:
+            return self.parent().one()
         
         # Use the Sage ClassFunction exterior_power method
         result = self._cf.exterior_power(n)

@@ -1351,6 +1351,20 @@ def contribution_of_graph(gamma):
 def Hpoly_Jbar(g, n, d, phi=None):
     r"""
     Return HDpoly(Jbar_{g,n}^d(phi)) (i.e. the Hodge–Deligne polynomial) for small g, n.
+
+    EXAMPLES::
+
+        sage: from admcycles.hodge_deligne_polynomials import *
+        sage: Hpoly_Jbar(0,3,0)
+        1
+        sage: Hpoly_Jbar(0,4,0)
+        L + 1
+        sage: Hpoly_Jbar(0,5,0)
+        L^2 + 5*L + 1
+        sage: Hpoly_Jbar(0,6,0)
+        L^3 + 16*L^2 + 16*L + 1
+        sage: Hpoly_Jbar(1,1,0)  # to be confirmed mathematically
+        L^2 + 2*L + 1
     """
     result = 0
     # The expected number of edges is bounded by 3*g-2+n.
@@ -1406,7 +1420,7 @@ def contribution_of_picgraph(gamma, picphi, stab):
     r = V.degree()
     R = PolynomialRing(FGClassFunctions(stab), 'L')
     L = R.gen()
-    Tfactor = R(sum((-1)^k * V.exterior_power(k) * L^(r-k) for k in range(r+1)))
+    Tfactor = R(sum((-1)**k * V.exterior_power(k) * L**(r-k) for k in range(r+1)))
     Hprod *= Tfactor
     
     # take induced representation in GL (this will give sum of all contributions from the GL-orbit of picphi)
