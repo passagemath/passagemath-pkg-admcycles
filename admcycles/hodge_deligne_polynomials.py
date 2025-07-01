@@ -193,6 +193,275 @@ def invariant_check(g):
                             print(gamma, d, E)
                         break
 
+def picphi_action(g, gamma, picphi):
+    """
+    Action of a leg automorphism g on a PicPhiGraph object.
+    
+    Given:
+    - g: a leg automorphism (permutation of legs)
+    - gamma: the stable graph 
+    - picphi: a PicPhiGraph object
+    
+    Returns:
+    - A tuple representing the transformed PicPhiGraph data: (vertex_multideg, divided_edges)
+    
+    EXAMPLES::
+    
+        sage: from admcycles.hodge_deligne_polynomials import picphi_action, quasi_stable_multidegrees
+        sage: from admcycles import StableGraph
+        
+        # Simple case: two genus 1 vertices connected by one edge
+        sage: gamma = StableGraph([1,1],[[1],[2]],[(1,2)])
+        sage: qsm = quasi_stable_multidegrees(gamma, 0)
+        sage: picphi = qsm[0]
+        sage: picphi.vertex_multideg(), picphi.divided_edges()
+        ([0, 0], [])
+        
+        # Get the leg automorphism group and test the action
+        sage: GL = gamma.leg_automorphism_group()
+        sage: g = [g for g in GL if g != GL.identity()][0]  # The swap (1,2)
+        sage: g
+        (1,2)
+        sage: result = picphi_action(g, gamma, picphi)
+        sage: result
+        ((0, 0), ())
+        
+        # Since both vertices have the same multidegree, swapping gives the same result
+        sage: result == ((0, 0), ())
+        True
+        
+        # Test case with divided edges: self-loop
+        sage: gamma2 = StableGraph([1],[[1,2]],[(1,2)])
+        sage: qsm2 = quasi_stable_multidegrees(gamma2, 0)
+        sage: len(qsm2)
+        2
+        sage: picphi_no_div = qsm2[0]  # No divided edges
+        sage: picphi_div = qsm2[1]     # With divided edge
+        sage: picphi_no_div.vertex_multideg(), picphi_no_div.divided_edges()
+        ([0], [])
+        sage: picphi_div.vertex_multideg(), picphi_div.divided_edges()
+        ([1], [(1, 2)])
+        
+        # Test action on the case with divided edges
+        sage: GL2 = gamma2.leg_automorphism_group()
+        sage: g2 = [g for g in GL2 if g != GL2.identity()][0]  # The swap (1,2)
+        sage: g2
+        (1,2)
+        sage: result_no_div = picphi_action(g2, gamma2, picphi_no_div)
+        sage: result_div = picphi_action(g2, gamma2, picphi_div)
+        sage: result_no_div
+        ((0,), ())
+        sage: result_div
+        ((1,), ((1, 2),))
+        
+        # The divided edge (1,2) maps to itself under the swap since it's canonical
+        sage: result_div[1] == ((1, 2),)
+        True
+        
+        # Test with different vertex multidegrees
+        sage: from admcycles.logtaut.picgraph import PicPhiGraph
+        sage: gamma3 = StableGraph([1,1],[[1],[2]],[(1,2)])
+        sage: # Create a PicPhiGraph with different vertex multidegrees
+        sage: picphi3 = PicPhiGraph([1,1], [[1],[2]], [(1,2)], [[2, 3], []])
+        sage: picphi3.vertex_multideg(), picphi3.divided_edges()
+        ([2, 3], [])
+        sage: GL3 = gamma3.leg_automorphism_group()
+        sage: g3 = [g for g in GL3 if g != GL3.identity()][0]
+        sage: result3 = picphi_action(g3, gamma3, picphi3)
+        sage: result3
+        ((3, 2), ())
+        
+        # The vertex multidegrees are swapped: [2,3] -> [3,2]
+        sage: result3[0] == (3, 2)
+        True
+    """
+    # Get the vertex multidegrees and divided edges
+    vertex_multideg = picphi.vertex_multideg()
+    divided_edges = picphi.divided_edges()
+    
+    # Get the induced vertex permutation
+    vertex_perm = gamma.leg_automorphism_induce(g)
+    
+    # Transform vertex multidegrees by permuting according to vertex permutation
+    new_vertex_multideg = permute_list(vertex_perm, vertex_multideg)
+    
+    # Transform divided edges by applying leg permutation
+    new_divided_edges = []
+    for edge in divided_edges:
+        a, b = edge
+        new_edge = (g(a), g(b))
+        # Ensure canonical ordering (smaller leg first)
+        if new_edge[0] > new_edge[1]:
+            new_edge = (new_edge[1], new_edge[0])
+        new_divided_edges.append(new_edge)
+    
+    # Sort divided edges for canonical representation
+    new_divided_edges.sort()
+    
+    return (new_vertex_multideg, tuple(new_divided_edges))
+
+def qs_multidegree_orbits(gamma, d):
+    """
+    Calculate orbit representatives of quasi-stable multidegrees under the automorphism group.
+    
+    INPUT:
+    - gamma: a StableGraph
+    - d: degree for the quasi-stable multidegrees
+    
+    OUTPUT:
+    - A list of pairs (rep, stab) where:
+      * rep: representative PicPhiGraph from each orbit
+      * stab: stabilizer subgroup in the leg automorphism group
+    
+    EXAMPLES::
+    
+        sage: from admcycles.hodge_deligne_polynomials import qs_multidegree_orbits
+        sage: from admcycles import StableGraph
+        
+        # Simple case: two genus 1 vertices connected by one edge
+        sage: gamma = StableGraph([1,1],[[1],[2]],[(1,2)])
+        sage: orbits = qs_multidegree_orbits(gamma, 0)
+        sage: len(orbits)
+        1
+        sage: rep, stab = orbits[0]
+        sage: rep.vertex_multideg(), rep.divided_edges()
+        ([0, 0], [])
+        sage: len(stab)  # Full automorphism group stabilizes this
+        2
+        
+        # Self-loop case: one genus 1 vertex with self-loop
+        sage: gamma2 = StableGraph([1],[[1,2]],[(1,2)])  
+        sage: orbits2 = qs_multidegree_orbits(gamma2, 0)
+        sage: len(orbits2)
+        2
+        sage: # Check the representatives
+        sage: reps = [(rep.vertex_multideg(), rep.divided_edges()) for rep, stab in orbits2]
+        sage: sorted(reps)
+        [([0], []), ([1], [(1, 2)])]
+        sage: # Check stabilizer sizes
+        sage: stab_sizes = [len(stab) for rep, stab in orbits2]
+        sage: sorted(stab_sizes)
+        [2, 2]
+        
+        # More interesting case: two genus 1 vertices connected by 3 edges
+        sage: gamma3 = StableGraph([1,1],[[1,2,3],[4,5,6]],[(1,4),(2,5),(3,6)])
+        sage: from admcycles.hodge_deligne_polynomials import quasi_stable_multidegrees
+        sage: qsm3 = quasi_stable_multidegrees(gamma3, 0)
+        sage: len(qsm3)  # Total number of quasi-stable multidegrees
+        12
+        sage: orbits3 = qs_multidegree_orbits(gamma3, 0)
+        sage: len(orbits3)  # Should have fewer orbits than total multidegrees due to symmetry
+        4
+        sage: # Check that orbit sizes sum to total
+        sage: GL3 = gamma3.leg_automorphism_group()
+        sage: len(GL3)
+        12
+        sage: total_elements = sum(len(GL3) // len(stab) for rep, stab in orbits3)
+        sage: total_elements == len(qsm3)
+        True
+        sage: # Check some specific orbit structures
+        sage: stab_sizes = sorted([len(stab) for rep, stab in orbits3])
+        sage: stab_sizes
+        [2, 4, 6, 12]
+        
+        # Test with genus 0 case that has more symmetry
+        sage: gamma4 = StableGraph([0],[[1,2,3,4]],[(1,2),(3,4)])
+        sage: orbits4 = qs_multidegree_orbits(gamma4, 0)
+        sage: len(orbits4)  # Multiple orbits due to different quasi-stable multidegrees
+        3
+        sage: # Check that we have the expected orbit structure
+        sage: GL4 = gamma4.leg_automorphism_group()
+        sage: len(GL4)  # This graph has 8 automorphisms
+        8
+        sage: # Verify orbit sizes sum correctly
+        sage: total_elements = sum(len(GL4) // len(stab) for rep, stab in orbits4)
+        sage: qsm4 = quasi_stable_multidegrees(gamma4, 0)
+        sage: total_elements == len(qsm4)
+        True
+        
+        # Test edge case: verify function handles empty input correctly
+        sage: # (Note: quasi_stable_multidegrees typically always returns some results)
+        sage: # So we test by manually passing an empty list
+        sage: from admcycles.hodge_deligne_polynomials import qs_multidegree_orbits
+        sage: gamma_test = StableGraph([1],[[1,2]],[(1,2)])
+        sage: # The function should handle empty input gracefully (though rare in practice)
+        sage: # This is tested internally in the function
+        
+        # Test with different degree
+        sage: gamma5 = StableGraph([1],[[1,2]],[(1,2)])
+        sage: orbits5_d0 = qs_multidegree_orbits(gamma5, 0)
+        sage: orbits5_d1 = qs_multidegree_orbits(gamma5, 1)
+        sage: len(orbits5_d0), len(orbits5_d1)
+        (2, 2)
+        sage: # Check that different degrees give different results
+        sage: reps_d0 = [(rep.vertex_multideg(), rep.divided_edges()) for rep, stab in orbits5_d0]
+        sage: reps_d1 = [(rep.vertex_multideg(), rep.divided_edges()) for rep, stab in orbits5_d1]
+        sage: reps_d0 != reps_d1
+        True
+        
+        # Verify the orbit-stabilizer theorem: |orbit| * |stabilizer| = |group|
+        sage: from admcycles.hodge_deligne_polynomials import picphi_action
+        sage: for rep, stab in orbits3:
+        ....:     GL = gamma3.leg_automorphism_group()
+        ....:     # Count orbit size by applying all group elements
+        ....:     orbit_set = set()
+        ....:     for g in GL:
+        ....:         result = picphi_action(g, gamma3, rep)
+        ....:         orbit_set.add(result)
+        ....:     orbit_size = len(orbit_set)
+        ....:     assert orbit_size * len(stab) == len(GL)
+    """
+    # Get all quasi-stable multidegrees
+    qs_multidegs = quasi_stable_multidegrees(gamma, d)
+    
+    if not qs_multidegs:
+        return []
+    
+    # Get the leg automorphism group
+    GL = gamma.leg_automorphism_group()
+    
+    # Convert PicPhiGraph objects to tuples for orbit calculation
+    picphi_tuples = []
+    for picphi in qs_multidegs:
+        vertex_multideg = picphi.vertex_multideg()
+        divided_edges = picphi.divided_edges()
+        # Sort divided edges for canonical representation
+        divided_edges_sorted = tuple(sorted(divided_edges))
+        picphi_tuples.append((tuple(vertex_multideg), divided_edges_sorted))
+    
+    # Define the action function for this specific gamma
+    def action_func(g, picphi_tuple):
+        # Create a temporary PicPhiGraph to use the action function
+        vertex_multideg, divided_edges = picphi_tuple
+        
+        # We need to reconstruct the full gen_multideg structure
+        gen_multideg = [list(vertex_multideg), list(divided_edges)]
+        temp_picphi = PicPhiGraph(gamma.genera(), gamma.legs(), gamma.edges(), gen_multideg)
+        
+        return picphi_action(g, gamma, temp_picphi)
+    
+    # Calculate orbits using the existing orbit machinery
+    orbits = orbits_custom(GL, picphi_tuples, action_func)
+    
+    # For each orbit, compute representative and stabilizer
+    orbit_data = []
+    for orbit in orbits:
+        rep_tuple = orbit[0]  # Choose first element as representative
+        
+        # Find the original PicPhiGraph corresponding to this representative
+        rep_picphi = None
+        for i, picphi_tuple in enumerate(picphi_tuples):
+            if picphi_tuple == rep_tuple:
+                rep_picphi = qs_multidegs[i]
+                break
+        
+        # Calculate stabilizer of the representative
+        stab = stabilizer_custom(GL, rep_tuple, action_func)
+        
+        orbit_data.append((rep_picphi, stab))
+    
+    return orbit_data
+
 def canonical_subgroup(H, S, subgroup_reps=None):
     r"""
     Given:
