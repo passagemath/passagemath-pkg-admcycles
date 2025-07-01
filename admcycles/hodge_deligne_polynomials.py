@@ -630,6 +630,124 @@ def cycle_basis_action_matrix(gamma, phi):
         return Matrix(QQ, 0, 0)
 
 
+def first_homology_character(picphi, stab):
+    """
+    Compute the character of the stabilizer action on the first homology of the cut graph.
+    
+    INPUT:
+    
+    - ``picphi`` -- a PicPhiGraph object (representative from qs_multidegree_orbits)
+    - ``stab`` -- stabilizer subgroup (permutation group on legs)
+    
+    OUTPUT:
+    
+    A class function in FGClassFunctions(stab) representing the character of the 
+    action on H_1 of the graph obtained by cutting the subdivided edges.
+    
+    EXAMPLES::
+    
+        sage: from admcycles.hodge_deligne_polynomials import first_homology_character, qs_multidegree_orbits
+        sage: from admcycles import StableGraph
+        sage: from admcycles.class_functions import FGClassFunctions
+        
+        # Simple case: self-loop with no subdivided edges
+        sage: gamma = StableGraph([1], [[1,2]], [(1,2)])
+        sage: orbits = qs_multidegree_orbits(gamma, 0)
+        sage: picphi, stab = orbits[0]  # Take first orbit
+        sage: picphi.divided_edges()
+        []
+        sage: chi = first_homology_character(picphi, stab)
+        sage: chi.values()
+        [1, -1]
+        sage: # H_1 is 1-dimensional, identity gives 1, non-identity gives -1
+        
+        # Case with subdivided edges (should have trivial H_1 after cutting)
+        sage: gamma2 = StableGraph([1], [[1,2]], [(1,2)])
+        sage: orbits2 = qs_multidegree_orbits(gamma2, 0)
+        sage: # Find orbit with subdivided edges
+        sage: for picphi2, stab2 in orbits2:
+        ....:     if picphi2.divided_edges():
+        ....:         chi2 = first_homology_character(picphi2, stab2)
+        ....:         print(f"Divided edges: {picphi2.divided_edges()}")
+        ....:         print(f"Character values: {chi2.values()}")
+        ....:         break
+        Divided edges: [(1, 2)]
+        Character values: [0, 0]
+        
+        # More complex case: triangle graph (manual construction)
+        sage: from admcycles.logtaut.picgraph import PicPhiGraph
+        sage: gamma3 = StableGraph([0,0,0], [[1],[2],[3]], [(1,2),(2,3),(3,1)])
+        sage: picphi3 = PicPhiGraph([0,0,0], [[1],[2],[3]], [(1,2),(2,3),(3,1)], [[0,0,0], []])
+        sage: stab3 = gamma3.leg_automorphism_group()
+        sage: chi3 = first_homology_character(picphi3, stab3)
+        sage: len(stab3)
+        6
+        sage: # H_1 is 1-dimensional for triangle  
+        sage: chi3.values()[0]  # Identity element should give dimension
+        1
+        
+        # Case with multiple cycles (use orbit with no subdivided edges)
+        sage: gamma4 = StableGraph([0,0,0], [[1,2,3], [4,5,6], [7,8]], [(1,4),(5,2),(3,7),(6,8)])
+        sage: orbits4 = qs_multidegree_orbits(gamma4, 0)
+        sage: # Find orbit with no subdivided edges  
+        sage: for picphi4, stab4 in orbits4:
+        ....:     if not picphi4.divided_edges():
+        ....:         chi4 = first_homology_character(picphi4, stab4)
+        ....:         vals = chi4.values()
+        ....:         print(f"Character values: {vals}")
+        ....:         print(f"Identity gives dimension: {vals[0]}")
+        ....:         break
+        Character values: [2, 0]
+        Identity gives dimension: 2
+    """
+    from admcycles.class_functions import FGClassFunctions
+    
+    # Extract the underlying stable graph structure
+    gamma = StableGraph(picphi.genera(), picphi.legs(), picphi.edges())
+    
+    # Get the divided edges (edges to be cut)
+    divided_edges = set(picphi.divided_edges())
+    
+    # Create the cut graph by removing subdivided edges
+    all_edges = gamma.edges()
+    cut_edges = []
+    for edge in all_edges:
+        # Check if this edge should be kept (not subdivided)
+        if edge not in divided_edges and (edge[1], edge[0]) not in divided_edges:
+            cut_edges.append(edge)
+    
+    # Create the cut graph
+    cut_gamma = StableGraph(gamma.genera(), gamma.legs(), cut_edges)
+    
+    # Get the cycle basis for the cut graph
+    cycle_basis = cut_gamma.cycle_basis()
+    b1 = len(cycle_basis)  # First Betti number
+    
+    if b1 == 0:
+        # No H_1, character is identically zero
+        R = FGClassFunctions(stab)
+        return R.zero()
+    
+    # Compute character values for each conjugacy class representative
+    character_values = []
+    
+    for g_rep in stab.conjugacy_classes_representatives():
+        # Compute how g_rep acts on the cycle basis
+        action_matrix = cycle_basis_action_matrix(cut_gamma, g_rep)
+        
+        # The character value is the trace of the action matrix
+        if action_matrix.nrows() > 0:
+            char_value = action_matrix.trace()
+        else:
+            char_value = 0
+            
+        character_values.append(char_value)
+    
+    # Create and return the class function
+    R = FGClassFunctions(stab)
+    return R(character_values)
+
+
 def canonical_subgroup(H, S, subgroup_reps=None):
     r"""
     Given:
