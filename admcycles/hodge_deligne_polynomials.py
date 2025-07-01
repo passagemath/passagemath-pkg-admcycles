@@ -505,18 +505,18 @@ def cycle_basis_action_matrix(gamma, phi):
         [-1]
         
         # More complex case: triangle (3 vertices, 3 edges)
-        sage: gamma3 = StableGraph([0,0,0], [[1],[2],[3]], [(1,2),(2,3),(3,1)])
+        sage: gamma3 = StableGraph([0,0,0], [[1,2],[3,4],[5,6]], [(2,3),(4,5),(6,1)])
         sage: len(gamma3.cycle_basis())
         1
         sage: gamma3.cycle_basis()
         [(1, 1, 1)]
         sage: # Rotate vertices: 1->2->3->1
-        sage: phi3 = Permutation((1,2,3))
+        sage: phi3 = Permutation('(2,4,6)(3,5,1)')
         sage: M3 = cycle_basis_action_matrix(gamma3, phi3)
         sage: M3
         [1]
         sage: # Reflect: 2<->3 (reverses orientation)
-        sage: phi3_reflect = Permutation((2,3))
+        sage: phi3_reflect = Permutation('(2,3)(1,4)(5,6)')
         sage: M3_reflect = cycle_basis_action_matrix(gamma3, phi3_reflect)
         sage: M3_reflect
         [-1]
