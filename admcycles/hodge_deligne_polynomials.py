@@ -1,6 +1,7 @@
 from admcycles import *
 from admcycles.logtaut.picgraph import *
 from admcycles.class_functions import FGClassFunctions
+from random import randint
 from sage.all import *
 
 from sage.parallel.decorate import parallel
@@ -19,15 +20,63 @@ def stable_multidegrees(gamma, d):
     U0 = [u for u in U if not u.gen_multideg[1]]
     return [u.gen_multideg[0] for u in U0]
 
-def quasi_stable_multidegrees(gamma, d):
+def random_vector(ell, s, max_modulus=3, denom_bound=1000, max_attempts=10000):
+    """
+    Return a random QQ-vector of length ell with total s and
+    |entry| ≤ max_modulus.
+
+    Parameters
+    ----------
+    ell : int
+        Desired length (ell ≥ 2).
+    max_modulus : int, optional (default 3)
+        The inclusive bound on |v_i|.
+    denom_bound : int, optional (default 6)
+        Random denominators are chosen in [1, denom_bound].
+    max_attempts : int, optional (default 10_000)
+        Number of tries before giving up.
+
+    Examples
+    --------
+    sage: random_zero_sum_vector(5) # random
+    ( 7/6, -2, -5/3,  1/2,  23/6)
+
+    sage: random_zero_sum_vector(8, max_modulus=1)  # random
+    (-1,  1, -1/2,  3/2, -1,  1/2, 1,  0)
+    """
+    for _ in range(max_attempts):
+        # Pick ell-1 random rationals in range
+        entries = []
+        for _ in range(ell - 1):
+            num = randint(-max_modulus * denom_bound, max_modulus * denom_bound)
+            den = randint(1, denom_bound)
+            entries.append(QQ(num)/den)
+
+        # Force the sum to zero
+        last = s-sum(entries)
+        if abs(last) <= max_modulus:
+            return vector(QQ, entries + [last])
+
+    raise RuntimeError(
+        f"Failed after {max_attempts} attempts. "
+        "Try increasing max_modulus or denom_bound."
+    )
+
+
+
+def quasi_stable_multidegrees(gamma, d, phi=None):
     r"""
-    Return list of quasi-stable multidegrees on gamma for Phi_can^d.
+    Return list of quasi-stable multidegrees on gamma for a stability
+    condition phi in degree d. If phi is not specified, generate a random
+    stability condition.
     """
     g = gamma.g()
     n = gamma.n()
-    V = GraphStabilitySpace(g, n)
-    di = defaultdict(QQ)
-    phi = V(d, di)
+    if phi is None:
+        V = GraphStabilitySpace(g, n)
+        B = V.basis(d)
+        cv = random_vector(len(B), 1)
+        phi = sum([cvi * bi for cvi, bi in zip(cv, B)], V.zero())
     U = quasi_stable_multidegree_list(gamma, phi, td=d)
     # print(U)
     return U

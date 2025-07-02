@@ -812,7 +812,7 @@ class PicPhiGraph(StableGraph):
         """
         new_genera = self.genera() + [ZZ.zero() for a in self.divided_edges()
                                       ]  # add a vertex in the middle of each edge to be subdivided
-        i = max(self.leglist()) + 1  # make sure we don't repeat leg labels
+        i = max(list(self.leglist())+[0]) + 1  # make sure we don't repeat leg labels
         new_legs = self.legs()
         # remove the edges that get divided
         new_edges = [e for e in self.edges() if e not in self.divided_edges()]
