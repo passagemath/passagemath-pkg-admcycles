@@ -38,11 +38,12 @@ def random_vector(ell, s, max_modulus=3, denom_bound=1000, max_attempts=10000):
 
     Examples
     --------
-    sage: random_zero_sum_vector(5) # random
+    sage: from admcycles.hodge_deligne_polynomials import random_vector
+    sage: random_vector(5, 0) # random
     ( 7/6, -2, -5/3,  1/2,  23/6)
 
-    sage: random_zero_sum_vector(8, max_modulus=1)  # random
-    (-1,  1, -1/2,  3/2, -1,  1/2, 1,  0)
+    sage: random_vector(8, 2, max_modulus=1)  # random
+    (1,  1, -1/2,  3/2, -1,  1/2, 1,  0)
     """
     for _ in range(max_attempts):
         # Pick ell-1 random rationals in range
@@ -64,12 +65,21 @@ def random_vector(ell, s, max_modulus=3, denom_bound=1000, max_attempts=10000):
 
 
 
-def quasi_stable_multidegrees(gamma, d, phi):
+def quasi_stable_multidegrees(gamma, d, phi=None):
     r"""
     Return list of quasi-stable multidegrees on gamma for a stability
     condition phi in degree d. If phi is not specified, generate a random
     stability condition.
     """
+    g, n = gamma.g(), gamma.n()
+    if phi is None:
+        V = GraphStabilitySpace(g, n)
+        B = V.basis(d)
+        if not B:
+            phi = V.zero(d)
+        else:
+            cv = random_vector(len(B), 1)
+            phi = sum([cvi * bi for cvi, bi in zip(cv, B)], V.zero())
     g = gamma.g()
     n = gamma.n()
     U = quasi_stable_multidegree_list(gamma, phi, td=d)
@@ -344,7 +354,7 @@ def picphi_action(g, gamma, picphi):
     
     return (new_vertex_multideg, tuple(new_divided_edges))
 
-def qs_multidegree_orbits(gamma, d, phi):
+def qs_multidegree_orbits(gamma, d, phi=None):
     """
     Calculate orbit representatives of quasi-stable multidegrees under the automorphism group.
     
