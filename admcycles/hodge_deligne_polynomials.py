@@ -1083,11 +1083,15 @@ def HDpoly_interior_Mcal(g, n):
 
     m0n = [s([3]),L*s([4])-s([2,2]),L**2*s([5])-L*s([3,2])+s([3,1,1]),L**3*s([6])-L**2*(s([4,2]))+L*(s([4,1,1])+s([3,2,1]))-(s([4,1,1])+s([3,3])+s([2,2,1,1]))]  # These entries were copied by hand from the table on p. 22 of Getzler's "Operads and moduli spaces..."
     m1n = [L*s([1]),L**2*s([2]),L**3*s([3])-s([1,1,1]),L**4*s([4])-s([4])*L**2-s([2,1,1])*L+s([3,1]),s([5])*L**5-(s([5])+s([4,1]))*L**3+(s([3,2])-s([3,1,1]))*L**2+(s([4,1])+s([3,2])+s([3,1,1]))*L-(s([5])+s([3,2])+s([2,2,1])+s([1,1,1,1,1])) ] # These entries were copied by hand from the table on p. 200 of Getzler's "Resolving mixed Hodge modules..."
+    m2n = [L**3*s([]), (L**4+L**3)*s([1]), L**4*s([1,1])+(L**5+L**4-1)*s([2])] # eM23 := (L^6+L^5-L^4-L)*s[3]+(L^5-L)*s[2,1];
     
     if g == 0:
         return R(m0n[n-3])
     if g == 1:
         return R(m1n[n-1])
+    if g == 2:
+        return R(m2n[n])
+
 
 
 # Code for patching things together
@@ -1129,7 +1133,7 @@ def HDpoly_interior_Jcal(g, n):
 
 # Finally, the main function. For fixed genus g and n markings,
 # sum the contributions of all stable graphs (grouped by the number of edges).
-def Hpoly_Mbar(g, n):
+def Hpoly_Mbar(g, n, termsout=False):
     r"""
     Return HDpoly(Mbar_{g,n}) (i.e. the Hodge–Deligne polynomial) for small g, n.
     
@@ -1160,12 +1164,14 @@ def Hpoly_Mbar(g, n):
         sage: Hpoly_Mbar(1,4)
         L^4 + 12*L^3 + 23*L^2 + 12*L + 1
     """
-    result = 0
+    result = []
     # The expected number of edges is bounded by 3*g-2+n.
     for e in range(3*g - 2 + n):
         for gamma in list_strata(g, n, e):
-            result += contribution_of_graph(gamma)
-    return result    
+            result.append((gamma,contribution_of_graph(gamma)))
+    if termsout:
+        return result    
+    return sum(t for _, t in result)
 
 
 def coeff_map(f, phi):
@@ -1347,7 +1353,172 @@ def coeff_map(f, phi):
         result += new_poly_ring(coeff) * monomial
     
     return result
+
+
+
+def manual_tensor_induct(cf, G, H):
+    """
+    Return the tensor-induced class function to the supergroup G.
+
+    This implements tensor induction as defined by Gluck and Isaacs, which
+    generalizes ordinary induction by replacing direct sums with tensor products.
     
+    The tensor-induced character χ^{⊗↑G} is defined by:
+    χ^{⊗↑G}(g) = ∏_{t ∈ T_0} χ(t g^{n(t)} t^{-1})
+    
+    where T is a right transversal of H in G, T_0 contains one representative
+    from each g-orbit on T, and n(t) is the size of the g-orbit of t.
+
+    INPUT:
+
+    - ``G`` -- a finite group containing self._group as a subgroup
+
+    OUTPUT:
+
+    The tensor-induced class function on G.
+
+    EXAMPLES::
+
+        sage: from admcycles.class_functions import FGClassFunctions
+        sage: G = SymmetricGroup(3)
+        sage: H = G.subgroup([G((1,2))])
+        sage: RH = FGClassFunctions(H)
+        
+        sage: # Tensor induction of trivial character
+        sage: chi_trivial = RH.trivial_character()
+        sage: chi_trivial_up = chi_trivial.tensor_induct(G)
+        sage: chi_trivial_up.values()
+        [1, 1, 1]
+        sage: chi_trivial_up == FGClassFunctions(G).trivial_character()
+        True
+        
+        sage: # Tensor induction of sign character of C2
+        sage: # Find the sign character (the one that sends (1,2) to -1)
+        sage: chi_sign = None
+        sage: for chi in RH.irreducible_characters():
+        ....:     if chi(G((1,2))) == -1:
+        ....:         chi_sign = chi
+        ....:         break
+        sage: chi_sign.values()
+        [1, -1]
+        sage: chi_sign_up = chi_sign.tensor_induct(G)
+        sage: chi_sign_up.values()
+        [1, -1, 1]
+        sage: chi_sign_up == FGClassFunctions(G).sign_character()
+        True
+
+    TESTS::
+
+        sage: from admcycles.class_functions import FGClassFunctions
+        sage: G = SymmetricGroup(4)
+        sage: H = G.subgroup([G((1,2)), G((3,4))])  # Klein four-group
+        sage: RH = FGClassFunctions(H)
+        
+        sage: # Check dimension formula: dim(χ^{⊗↑G}) = χ(1)^{[G:H]}
+        sage: chi = RH.irreducible_characters()[1]  # Any non-trivial character
+        sage: chi_up = chi.tensor_induct(G)
+        sage: chi_up.degree()
+        1
+        sage: chi.degree() ** (G.order() // H.order())
+        1
+        
+        sage: # Tensor induction preserves the trivial character
+        sage: trivial = RH.trivial_character()
+        sage: trivial_up = trivial.tensor_induct(G)
+        sage: trivial_up == FGClassFunctions(G).trivial_character()
+        True
+        
+        sage: # Test with cyclic subgroup C4 < S4
+        sage: H_cyclic = G.subgroup([G((1,2,3,4))])  # Cyclic group of order 4
+        sage: RH_cyclic = FGClassFunctions(H_cyclic)
+        sage: chi_cyclic = RH_cyclic.trivial_character()
+        sage: chi_cyclic_up = chi_cyclic.tensor_induct(G)
+        sage: chi_cyclic_up == FGClassFunctions(G).trivial_character()
+        True
+        
+        sage: # Test with dihedral group D4 < S4
+        sage: D4 = G.subgroup([G((1,2,3,4)), G((1,3))])
+        sage: RD4 = FGClassFunctions(D4)
+        sage: chars_D4 = RD4.irreducible_characters()
+        sage: chi_D4 = chars_D4[0]  # Trivial character
+        sage: chi_D4_up = chi_D4.tensor_induct(G)
+        sage: chi_D4_up.degree()
+        1
+        sage: chi_D4.degree() ** (G.order() // D4.order())
+        1
+    """
+    # Verify that H is a subgroup of G
+    if not H.is_subgroup(G):
+        raise ValueError(f"{H} is not a subgroup of {G}")
+    
+    # Get coset representatives
+    # G.cosets(H) returns left cosets gH
+    # For right cosets Hg, we use the same representatives g
+    left_cosets = G.cosets(H)
+    right_reps = [coset[0] for coset in left_cosets]  # Representatives for right cosets Hg
+    
+    # Create index dictionary for fast lookup
+    index = {t: i for i, t in enumerate(right_reps)}
+    
+    # Compute character values for each conjugacy class representative of G
+    G_conjugacy_classes = G.conjugacy_classes()
+    G_representatives = [cc.representative() for cc in G_conjugacy_classes]
+    
+    tensor_induced_values = []
+    
+    for g in G_representatives:
+        # For this g, find the permutation it induces on right cosets
+        # The action is: coset Ht maps to coset Htg
+        # We need to find which index j has Ht_j = Htg
+        perm_list = []
+        for i, t in enumerate(right_reps):
+            tg = t * g
+            # Find j such that tg and right_reps[j] are in the same right coset
+            # This means tg * right_reps[j]^{-1} is in H
+            for j, s in enumerate(right_reps):
+                if (tg * s.inverse()) in H:
+                    perm_list.append(j)
+                    break
+        
+        # Convert to permutation (Sage uses 1-based indexing for permutations)
+        from sage.combinat.permutation import Permutation
+        perm = Permutation([p + 1 for p in perm_list])
+        
+        # Compute the product over cycle representatives
+        product = 1
+        for cycle in perm.cycle_tuples(singletons=True):
+            # Get cycle length and a representative
+            cycle_length = len(cycle)
+            t_index = cycle[0] - 1  # Convert back to 0-based
+            t = right_reps[t_index]
+            
+            # Compute h = t g^{cycle_length} t^{-1}
+            h = t * (g ** cycle_length) * t.inverse()
+            
+            # Multiply by χ(h)
+            product *= coeff_map(cf, lambda x : x(h))    ## make work with polynomials
+        
+        tensor_induced_values.append(product)
+    
+    # Create the tensor-induced class function on G
+    # parent_G = FGClassFunctions(G)
+    # return parent_G.element_class(parent_G, tensor_induced_values)
+    return manual_construct_FGClassFunction(G, tensor_induced_values)
+
+
+def manual_construct_FGClassFunction(G, values):
+    r"""
+    Construct element of polynomial ring over FGClassFunctions(G),
+    with values being element of Polynomial Ring in same variables over integers.
+    """
+    parent_G = FGClassFunctions(G)
+    R = sum(values).parent()
+    vnames = R.variable_names()
+    T = PolynomialRing(parent_G, vnames)
+    monos = set(a for b in values for a in R(b).monomials())
+    return T(sum(parent_G.element_class(parent_G, [vi.monomial_coefficient(m) for vi in values]) * T(m) for m in monos))
+
+
 # Now, given a stable graph gamma, we form the product over vertices
 # of HDpoly_interior_Mcal(g(v), n(v)) (where n(v) is the number of legs
 # at vertex v), view this as a representation of the permutation group on all legs,
@@ -1391,10 +1562,11 @@ def contribution_of_graph(gamma):
         rest_fct = coeff_map(Fvclassfnct, lambda x: x.homomorphism_pullback(Stab_morphism))
         
         # take the tensor induced representation in the leg automorphism group GL 
-        tensor_induced_rep = coeff_map(rest_fct, lambda x: x.tensor_induct(GL))
+        tensor_induced_rep = manual_tensor_induct(rest_fct, GL, Stab)  # coeff_map(rest_fct, lambda x: x.tensor_induct(GL))
         HDfactors.append(tensor_induced_rep)
     # get GL-equivariant representation for \prod_{v in V(gamma)} HDpoly(Mcal_{g(v),n(v)}) as product
     Hprod = prod(HDfactors)
+    print(Hprod)
     
     # extract GL-invariant part via scalar product
     FGCF_GL = FGClassFunctions(GL)
