@@ -1566,7 +1566,7 @@ def contribution_of_graph(gamma):
         HDfactors.append(tensor_induced_rep)
     # get GL-equivariant representation for \prod_{v in V(gamma)} HDpoly(Mcal_{g(v),n(v)}) as product
     Hprod = prod(HDfactors)
-    print(Hprod)
+    # print(Hprod)
     
     # extract GL-invariant part via scalar product
     FGCF_GL = FGClassFunctions(GL)
