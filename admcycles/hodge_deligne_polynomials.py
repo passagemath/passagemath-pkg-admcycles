@@ -64,7 +64,7 @@ def random_vector(ell, s, max_modulus=3, denom_bound=1000, max_attempts=10000):
 
 
 
-def quasi_stable_multidegrees(gamma, d, phi=None):
+def quasi_stable_multidegrees(gamma, d, phi):
     r"""
     Return list of quasi-stable multidegrees on gamma for a stability
     condition phi in degree d. If phi is not specified, generate a random
@@ -72,11 +72,6 @@ def quasi_stable_multidegrees(gamma, d, phi=None):
     """
     g = gamma.g()
     n = gamma.n()
-    if phi is None:
-        V = GraphStabilitySpace(g, n)
-        B = V.basis(d)
-        cv = random_vector(len(B), 1)
-        phi = sum([cvi * bi for cvi, bi in zip(cv, B)], V.zero())
     U = quasi_stable_multidegree_list(gamma, phi, td=d)
     # print(U)
     return U
@@ -349,7 +344,7 @@ def picphi_action(g, gamma, picphi):
     
     return (new_vertex_multideg, tuple(new_divided_edges))
 
-def qs_multidegree_orbits(gamma, d):
+def qs_multidegree_orbits(gamma, d, phi):
     """
     Calculate orbit representatives of quasi-stable multidegrees under the automorphism group.
     
@@ -461,7 +456,7 @@ def qs_multidegree_orbits(gamma, d):
         ....:     assert orbit_size * len(stab) == len(GL)
     """
     # Get all quasi-stable multidegrees
-    qs_multidegs = quasi_stable_multidegrees(gamma, d)
+    qs_multidegs = quasi_stable_multidegrees(gamma, d, phi)
     
     if not qs_multidegs:
         return []
@@ -1397,7 +1392,7 @@ def contribution_of_graph(gamma):
     return coeff_map(Hprod, lambda x: x.scalar_product(O))
 
 
-def Hpoly_Jbar(g, n, d, phi=None):
+def Hpoly_Jbar(g, n, d, phi=None, termsout=False):
     r"""
     Return HDpoly(Jbar_{g,n}^d(phi)) (i.e. the Hodge–Deligne polynomial) for small g, n.
 
@@ -1414,14 +1409,30 @@ def Hpoly_Jbar(g, n, d, phi=None):
         L^3 + 16*L^2 + 16*L + 1
         sage: Hpoly_Jbar(1,1,0)  # to be confirmed mathematically
         L^2 + 2*L + 1
+        sage: Hpoly_Jbar(1,2,0)  # to be confirmed mathematically
+        L^3 + 4*L^2 + 4*L + 1
+        sage: Hpoly_Jbar(1,3,0)  # to be confirmed mathematically
+        L^4 + 8*L^3 + 15*L^2 + 8*L + 1
+        sage: Hpoly_Jbar(1,4,0)  # to be confirmed mathematically
+        L^5 + 16*L^4 + 54*L^3 + 54*L^2 + 16*L + 1
     """
-    result = 0
+    if phi is None:
+        V = GraphStabilitySpace(g, n)
+        B = V.basis(d)
+        if not B:
+            phi = V.zero(d)
+        else:
+            cv = random_vector(len(B), 1)
+            phi = sum([cvi * bi for cvi, bi in zip(cv, B)], V.zero())
+    result = []
     # The expected number of edges is bounded by 3*g-2+n.
     for e in range(3*g - 2 + n):
         for gamma in list_strata(g, n, e):
-            for picphi, stab in qs_multidegree_orbits(gamma, d):
-                result += contribution_of_picgraph(gamma, picphi, stab)
-    return result   
+            for picphi, stab in qs_multidegree_orbits(gamma, d, phi):
+                result.append((gamma, picphi, stab, contribution_of_picgraph(gamma, picphi, stab)))
+    if termsout:
+        return phi, result
+    return sum(t for _, _, _, t in result)   
 
 
 def contribution_of_picgraph(gamma, picphi, stab):

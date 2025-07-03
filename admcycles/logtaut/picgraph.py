@@ -930,11 +930,12 @@ def quasi_stable_multidegree_list(G, v, td=0):
     """
     # Not trying to do this at all efficiently for now; just want something that works.
     # valence_list = [len(stuff) for stuff in G.legs()]
+    g = G.g()
     valence_list = [G.num_legs(asd) for asd in range(G.num_verts())]
     if isinstance(v, Integer):
         weight_list = [list(range(1 - x, x)) for x in valence_list]
     else:
-        weight_list = [list(range(floor(v.weight(G, i) - x / ZZ(2)), ceil(v.weight(G, i) + x / ZZ(2)) + 1))
+        weight_list = [list(range(floor(v.weight(G, i) - x / ZZ(2))-1, ceil(v.weight(G, i) + x / ZZ(2)) + 1))
                        for i, x in enumerate(valence_list)]  # [[a for a in range(1-x,x)] for x in valence_list]
     edge_subsets = powerset(G.edges())
     output = []
@@ -1353,7 +1354,7 @@ class GraphStabilityCondition(ModuleElement):
                 raise ValueError(
                     'must specify degree on vertex (i,) for all but at most one marking i')
             if len(missing) == 1:
-                degdict[missing[0]] = d - sum(degdict[(i,)]
+                degdict[missing[0]] = - sum(degdict[(i,)]
                                               for i in range(1, n + 1) if (i,) != missing[0])
 
         self._degdict = degdict
@@ -1717,9 +1718,9 @@ class GraphStabilitySpace(UniqueRepresentation, Parent):
         """
         return self.basis() + [sum(self.basis(), self.zero())]
 
-    def zero(self):
+    def zero(self, d=0):
         r"""
-        Return the zero element.
+        Return the zero element (possibly shifted to degree d).
 
         EXAMPLES::
 
@@ -1728,7 +1729,7 @@ class GraphStabilitySpace(UniqueRepresentation, Parent):
             A Kass-Pagani stability condition in genus 3 with 1 markings.
              The degree dictionary is {(1, (1,)): 0, (2, (1,)): 0, (1,): 0}.
         """
-        return self.element_class(self, self.base_ring().zero(), {k: self.base_ring().zero() for k in self._base_tuples()})
+        return self.element_class(self, self.base_ring()(d), {k: self.base_ring().zero() for k in self._base_tuples()})
 
     def _element_constructor_(self, d, degdict):
         r"""
